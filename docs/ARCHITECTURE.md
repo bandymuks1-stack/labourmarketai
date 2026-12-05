@@ -1,6 +1,14 @@
-# LabourMarket.ai — CANONICAL ARCHITECTURE ENTRY POINT
+# LabourMarket.ai — ARCHITECTURE NAVIGATION, OWNER DIRECTIONS & PROCESS
 
-> **Status:** CANONICAL BASELINE. Start here.
+> ⛔ **NOT THE CANONICAL ARCHITECTURE — SUPPORTING DOCUMENT.**
+> The single source of truth is
+> [`docs/OWNER_TARGET_ARCHITECTURE_V1.md`](OWNER_TARGET_ARCHITECTURE_V1.md) (V1, 2026-09-14). Read it first.
+> This file remains ACTIVE as navigation, the §5 owner directions, the §6 extensibility contract and the §7 process. Where it and the canonical
+> architecture differ on WHAT THE PRODUCT IS, the canonical architecture wins —
+> see its §9 registry for why.
+
+> **Status:** SUPPORTING (was CANONICAL BASELINE until 2026-09-14).
+> **Start at** [`OWNER_TARGET_ARCHITECTURE_V1.md`](OWNER_TARGET_ARCHITECTURE_V1.md).
 > **Owner decision:** 2026-08-27 (consolidation + extensibility directive).
 > **This is a navigation and status document, not a replacement.** The
 > authority hierarchy below already existed and is unchanged. Per the
@@ -20,9 +28,12 @@ which document is current, which is historical, and where a recent owner
 decision was recorded. That is how architecture gets accidentally narrowed —
 not by disagreement, but by someone reasonably reading the wrong file.
 
-This file is the single obvious starting point. It adds no new authority of
-its own except §6 (the extensibility contract) and §5 (sections the owner
-added on 2026-08-27 that no earlier document contained).
+This file WAS the single obvious starting point, and it adds no new authority
+of its own except §6 (the extensibility contract) and §5 (sections the owner
+added on 2026-08-27 that no earlier document contained). Those sections remain
+binding. The starting point moved to `OWNER_TARGET_ARCHITECTURE_V1.md` on
+2026-09-14, because this file's own §2 graph is NARROWER than the owner's
+canonical graph and was being read as the target.
 
 ---
 
@@ -147,6 +158,11 @@ architecture"* is not evidence; reviewed work is. Provider/model identity stays
 
 **Status:** architecture recorded, extension path preserved. **Not implemented,
 and deliberately not now** — it must not delay the external pilot.
+
+**Extended 2026-10-13 (owner direction):** agents as labour-market participants —
+DELEGATE vs PROVIDER, responsible operator, planned ≠ acquired competence,
+human-only work excluded, binding data minimization (store results and minimal proof, never conversations, logs or copied code). Canonical text: `OWNER_TARGET_ARCHITECTURE_V1.md`
+§1.13; plan: `docs/integrations/AI_AGENT_PARTICIPANTS_V1.md`.
 
 ### 5.2 Historical work-report import
 
@@ -285,6 +301,23 @@ composes with `audits/external-assistant-gateway-gap-audit-2026-09-02.md`.
 Review questions A and B (§7) apply to every stage; question C (scale, §5.5) is
 answered by bounded reads and indexed batch / entry keys in the sketches.
 
+### 5.7 One Work Journal for the full world of work (owner direction, issue #1689, 2026-09-11)
+
+Design evidence + live contract: [`product/WORK_JOURNAL_UNIVERSAL_MODEL_V1.md`](product/WORK_JOURNAL_UNIVERSAL_MODEL_V1.md);
+machine form `apps/web/lib/journal/work-evidence-archetypes.ts` (31 archetypes, ISCO-08 map
+covering all 43 sub-major groups, `composeJournal`), guarded. The universal record is
+`journal_entry_metrics` (free `metric_slug`); adaptive modules are metric-slug groups, never
+columns or forms. Four kinds of time stay apart — ENTRY WORKED TIME · ACTIVITY TIME · SKILL
+INVOLVEMENT · ATTRIBUTABLE PRACTICE TIME (`work-intelligence.ts`); an entry with several
+linked skills is never split by guessing — it is split only where the link itself names the
+fragment (`fragment_skill` rows, `fragment-skill-evidence.ts`, written by the skill pipeline
+and the worker's confirmation). ESCO is interoperability, never ranking. Plausibility checks
+(owner §13, `work-time-plausibility.ts`) WARN over the canonical lines — a day above 24 h, a
+long day, one duration longer than a day, an entry-level figure the rule set aside — and never
+change a figure; the worker fixes the record or stands by it with a reason, recorded as an
+append-only `work_time_override` row (`work-time-plausibility-actions.ts`) that keeps the check
+visible as acknowledged. The same check reaches both intake surfaces right after a save.
+
 ---
 
 ## 6. THE EXTENSIBILITY CONTRACT (binding, owner directive §62–71)
@@ -348,6 +381,7 @@ architect them out of existence.
 Before any change:
 
 ```
+0. RUN  node .github/scripts/product-truth.mjs   ← the agent bootstrap
 1. READ THIS FILE + the authority it points to
 2. IDENTIFY affected domains
 3. IMPACT / DEPENDENCY analysis
@@ -357,7 +391,7 @@ Before any change:
 7. REGRESSION test  (question A)
 8. NARROWING review (question B, §6.1)
 9. E2E where the change is materially user-facing
-10. UPDATE the capability map (§8)
+10. UPDATE the capability register — BOTH halves (§8)
 ```
 
 **No local task may silently redefine global product architecture.**
@@ -369,13 +403,45 @@ capability, record the decision here, update the gap map. *Canonical* means
 
 ---
 
-## 8. CAPABILITY INVENTORY & GAP MAP
+## 8. CAPABILITY INVENTORY & GAP MAP — EXECUTABLE (2026-09-07)
 
-Maintained in [`docs/CAPABILITY_INVENTORY.md`](CAPABILITY_INVENTORY.md) —
-derived from code and production, not from documentation.
+The register has **two halves of one thing**, and they may not drift:
 
-Classification: `IMPLEMENTED+PROVEN` · `IMPLEMENTED+UNPROVEN` · `PARTIAL` ·
-`MISSING` · `DEFERRED` · `OWNER-GATED` · `ENVIRONMENT-GATED`.
+| half | file | carries |
+|---|---|---|
+| human | [`docs/CAPABILITY_INVENTORY.md`](CAPABILITY_INVENTORY.md) §6 | reasoning, the production snapshot, the owner queue, the nine-migration matrix |
+| machine | `apps/web/lib/product-gate/capability-register.ts` | the CI-enforced claims |
+
+Beside it: `product-graph.ts` (the 24 canonical nodes, §14 of the Product
+Constitution), `journey-register.ts` (the six permanent chains, §16) and
+`semantic-separations.ts` (the eight distinctions, §15).
+
+**Status** (the owner's six values): `BUILT_AND_USABLE` ·
+`BUILT_NOT_CONNECTED` · `PARTIAL` · `ARCHITECTURE_ONLY` · `MISSING` ·
+`BLOCKED`. **Evidence** (strongest level ACTUALLY reached): `NONE` ·
+`CODE_PROVEN` · `TEST_PROVEN` · `PRODUCTION_RPC_PROVEN` ·
+`PRODUCTION_DATA_PATH_PROVEN` · `PRODUCTION_PERSISTENCE_PROVEN` ·
+`HUMAN_UI_PROVEN`. **No test may raise a row to `HUMAN_UI_PROVEN`.**
+
+What CI enforces (`lib/guards/capability-register.test.ts`,
+`product-graph-journeys.test.ts`, `agent-bootstrap.test.ts`, and the
+`Product truth` step in `quality.yml`):
+
+- every claimed implementation and surface **exists**;
+- a capability claimed usable is **reachable** from a real route or component
+  through the import graph — and one claimed disconnected is not;
+- a capability claimed usable is **navigable**: something links to its route.
+  Imported is not reachable, and reachable is not visible — a
+  `BUILT_NOT_CONNECTED` row must say WHICH kind of path is missing, or the
+  claim cannot be falsified;
+- **evidence never outruns status**;
+- the id lists of the two halves are **identical in both directions**, so a
+  capability cannot leave the product by being dropped from one file;
+- a graph node cannot lose its last live capability without a dated record;
+- a journey link cannot be greener than the capability under it;
+- the agent bootstrap itself cannot be removed or unwired.
+
+What it does not enforce is written down, not implied: Product Constitution §17.
 
 ---
 

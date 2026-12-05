@@ -6,6 +6,11 @@ import {
   PRIVACY_REQUEST_TYPES,
   isPrivacyRequestType,
 } from "@/lib/privacy/privacy-request-model";
+import {
+  EXPORTED_RELATIONS,
+  ROOT_RELATIONS,
+  WITHHELD_RELATIONS,
+} from "@/lib/privacy/personal-relations";
 
 /**
  * Privacy self-service guard (quality-train PR G).
@@ -36,19 +41,36 @@ const migrationIt = hasMigration ? it : it.skip;
 
 describe("the data export reads ONLY the caller's own data", () => {
   it("every exported table is on the own-data allowlist", () => {
+    // The allowlist used to be six table names inlined here, matching six
+    // `.from()` calls. PER-12 moved the set to `lib/privacy/personal-relations`
+    // because the bundle covered six relations out of sixty and named neither
+    // the gap nor most of the omissions. The allowlist is now that register,
+    // and its completeness is enforced by
+    // `privacy-export-completeness.test.ts`. What THIS guard keeps is the
+    // narrower property it always had: the exporter must not read a table
+    // off its own bat. Only the two ROOT relations may be named in the file;
+    // everything else has to come from the register, where classifying it is
+    // mandatory.
     const fromCalls = [...EXPORT_LIB.matchAll(/\.from\("([a-z_]+)"\)/g)].map(
       (m) => m[1],
     );
-    expect(fromCalls.sort()).toEqual(
-      [
-        "profiles",
-        "consents",
-        "workers",
-        "journal_entries",
-        "worker_skills",
-        "worker_documents",
-      ].sort(),
-    );
+    expect(fromCalls.sort()).toEqual(ROOT_RELATIONS.slice().sort());
+    // And every register entry is joined to the caller by a person column —
+    // never by an id the caller could choose. The two chained keys resolve
+    // from rows the earlier stages returned AS the caller (their roster
+    // links, the evidence records on those links), so they are still the
+    // caller's own identity, one hop removed.
+    for (const r of EXPORTED_RELATIONS) {
+      expect([
+        "profile_id",
+        "worker_id",
+        "organization_person_id",
+        "organization_evidence_record_id",
+        // PER-12: a child read from ids of rows already delivered AS the caller.
+        "parent_row",
+      ]).toContain(r.key);
+    }
+    expect(EXPORTED_RELATIONS.length).toBeGreaterThan(20);
   });
 
   it("scoped by the caller's identity, never a service role", () => {
@@ -63,9 +85,18 @@ describe("the data export reads ONLY the caller's own data", () => {
     }
   });
 
-  it("the excluded categories are stated inside the bundle itself", () => {
-    expect(EXPORT_LIB).toMatch(/other party's words/);
-    expect(EXPORT_LIB).toMatch(/excluded/);
+  it("the withheld categories are stated inside the bundle itself", () => {
+    // Renamed `excluded` -> `withheld` in bundle format v2, and the reasons
+    // moved to the register so the SAME text is both the rule and what the
+    // person reads. The property is unchanged and stricter: the bundle must
+    // carry the reasons, not merely the fact that something was left out.
+    expect(EXPORT_LIB).toMatch(/withheld:/);
+    expect(EXPORT_LIB).toMatch(/WITHHELD_RELATIONS/);
+    const reasons = WITHHELD_RELATIONS.map((w) => w.reason).join(" ");
+    expect(reasons).toMatch(/other party's words/);
+    for (const w of WITHHELD_RELATIONS) {
+      expect(w.reason.length, `${w.table} is withheld without a reason`).toBeGreaterThan(30);
+    }
   });
 
   it("the download route serves an attachment and never caches", () => {
@@ -118,7 +149,10 @@ describe("deletion is a reviewed REQUEST — never a destructive action", () => 
     expect(down).toMatch(/drop function if exists public\.submit_privacy_request_v1/);
   });
 
-  it("the page copy says a person reviews it, in every served locale", () => {
+  // Owner decision 2026-10-19: deletion is AUTOMATIC after the holder's
+  // confirmation; a case the database plan cannot settle goes to human review.
+  // The copy must say both — and still never claim an instant deletion.
+  it("the page copy says the system deletes it and unclear cases are reviewed, in every served locale", () => {
     for (const loc of ["lt", "en", "ru"] as const) {
       const msgs = JSON.parse(read(`messages/${loc}.json`)) as {
         privacySelfService: {
@@ -129,9 +163,10 @@ describe("deletion is a reviewed REQUEST — never a destructive action", () => 
       };
       const ns = msgs.privacySelfService;
       expect(ns, `${loc}: privacySelfService missing`).toBeTruthy();
-      // Human-review honesty is stated, not implied.
       const deletionBlob = JSON.stringify(ns.deletion).toLowerCase();
-      expect(deletionBlob).toMatch(/žmogus|person|человек/);
+      expect(deletionBlob).toMatch(/sistema|system|систем/);
+      expect(deletionBlob).toMatch(/peržiūr|review|провер/);
+      expect(deletionBlob).toMatch(/15/); // the fresh sign-in window is stated
       // No instant-deletion claim anywhere.
       expect(deletionBlob).not.toMatch(
         /ištrinta iš karto|deleted immediately|удалено немедленно/,

@@ -11,14 +11,24 @@ import type { DemandLifecycleResult } from "@/lib/demand/demand-lifecycle";
 import { setShortlistAction } from "@/lib/scouting/scouting-actions";
 import { requestWorkerConversationAction } from "@/lib/communication/request-worker-conversation";
 import { proposeBookingAction } from "@/lib/booking/booking-actions";
-import { assignWorkerToProjectAction, createProjectAction, endAssignmentAction, type ProjectActionResult } from "@/lib/projects/actions";
-import { inviteClientAction, respondCandidateOfferAction, submitOfferAction, type BridgeActionState } from "@/lib/agency/bridge-actions";
+import { assignWorkerToProjectAction, createProjectAction, endAssignmentAction, keepAssignmentAction, type ProjectActionOk, type ProjectActionResult } from "@/lib/projects/actions";
+import {
+  acceptConnectionAction,
+  declineConnectionAction,
+  inviteClientAction,
+  respondCandidateOfferAction,
+  shareRequestAction,
+  submitOfferAction,
+  type BridgeActionState,
+} from "@/lib/agency/bridge-actions";
 import { inviteCompanyWorkerAction } from "@/lib/company/actions";
+import { answerableTermsVersionAction, respondToTeamOfferAction } from "@/lib/company/team-offer-actions";
+import { renameActiveOrganization } from "@/lib/company/organization-rename";
 import { createWorkTaskForChatAction, setWorkTaskStatusForChatAction } from "@/lib/tasks/task-chat-actions";
 import { updateStageStatusAction } from "@/lib/projects/stages-actions";
 import { seedReadinessItemsAction, upsertReadinessItemAction } from "@/lib/projects/operations-actions";
 import { getProjectOperations } from "@/lib/projects/operations";
-import { DEFAULT_READINESS_ITEM_KEYS } from "@/lib/projects/readiness-items";
+import { suggestedReadinessItemKeys } from "@/lib/projects/readiness-items";
 import { sendWorkInstructionAction } from "@/lib/instructions/actions";
 import { quickConfirmEntry } from "@/lib/journal/quick-confirm-actions";
 import { setEngagementJournalReview } from "@/lib/operations/org-membership";
@@ -45,6 +55,27 @@ import {
   type ExecCtx,
   type ExecResult,
 } from "@/lib/conversation/executor-contract";
+import { structuredV2FromDeclaredDemand } from "@/lib/demand/structured-demand-v2";
+
+/**
+ * CAL-7 — the reservation verdict, carried from the canonical action to the
+ * chat instead of being dropped at this seam.
+ *
+ * The projects page already renders it. Discarding it here is what made the
+ * two surfaces disagree about the same assignment, which the repo's own rule
+ * forbids: chat and page reach the same state through the same reads. It is a
+ * note on a write that ALREADY HAPPENED and can never block one.
+ *
+ * Returns `undefined` rather than an empty object when there is nothing to
+ * carry — an executor that answered `data: {}` where it used to answer
+ * nothing is a shape change every caller would have to learn about.
+ */
+function assignPayload(r: ProjectActionOk): Record<string, unknown> | undefined {
+  const data: Record<string, unknown> = {};
+  if (r.id) data.id = r.id;
+  if (r.reservation) data.reservation = r.reservation;
+  return Object.keys(data).length > 0 ? data : undefined;
+}
 
 /**
  * Employer-side executors (PR-E: company.* + agency.*). Same contract as the
@@ -111,6 +142,8 @@ function mapBridge(r: BridgeActionState): ExecResult {
   const code =
     r.status === "needs-migration"
       ? "needs_migration"
+      : r.status === "rate-limited"
+        ? "rate_limited"
       : r.status === "forbidden"
         ? "not_authorized"
         : r.status === "not-found"
@@ -156,6 +189,9 @@ export const COMPANY_EXECUTORS: {
             input.teamSize == null ? undefined : String(input.teamSize),
           // The declared opportunity type survives the draft leg too.
           opportunityType: input.opportunityType ?? undefined,
+          // The work country the person entered: saveDemandDraft stamps it on
+          // the column the wizard prefills, so continuing the draft keeps it.
+          country: input.country ?? undefined,
           notes: input.notes ?? undefined,
         });
         return row
@@ -165,6 +201,9 @@ export const COMPANY_EXECUTORS: {
         return { ok: false, code: "save_failed" };
       }
     }
+    // Teams of a stated size ride along; the canonical submit keeps them only
+    // while they still explain the number of workers the person confirmed
+    // (3 × 4 = 12) — an edited count drops them, server-side.
     const r = await submitDemandRequestAction(input.intent, {
       description: input.description,
       role: input.role ?? undefined,
@@ -180,20 +219,8 @@ export const COMPANY_EXECUTORS: {
       // Declared opportunity type → the structured cluster the worker board
       // and the Learning Compass read (`payload.structured_v2`). Absent when
       // the employer stated none — nothing is inferred.
-      structuredV2:
-        input.opportunityType || input.startDate || input.endDate
-          ? {
-              ...(input.opportunityType ? { opportunity_type: input.opportunityType } : {}),
-              ...(input.startDate || input.endDate
-                ? {
-                    time: {
-                      ...(input.startDate ? { start_earliest: input.startDate } : {}),
-                      ...(input.endDate ? { end_date: input.endDate } : {}),
-                    },
-                  }
-                : {}),
-            }
-          : undefined,
+      // The ONE mapper MCP uses too (lib/demand/structured-demand-v2.ts).
+      structuredV2: structuredV2FromDeclaredDemand(input),
     });
     // The REAL id + status come from the canonical action — never invented.
     if (r.ok) return { ok: true, data: { requestId: r.requestId, status: "submitted" } };
@@ -255,13 +282,19 @@ export const COMPANY_EXECUTORS: {
       role: input.role ?? null,
       note: input.note ?? null,
     });
-    return r.kind === "ok"
-      ? { ok: true, data: { status: r.status ?? null } }
-      : {
-          ok: false,
-          code: mapKind(r.kind),
-          message: r.kind === "error" ? r.message : undefined,
-        };
+    if (r.kind === "ok") return { ok: true, data: { status: r.status ?? null } };
+    // The RPC's refusal (20261021095200) stays a named, honest code in chat:
+    // worker_not_reachable | need_closed | already_answered.
+    if (r.kind === "refused") return { ok: false, code: r.reason.replace(/-/g, "_") };
+    // The plan does not include booking: its own code, so the chat shows the
+    // plan-limit sentence and the plan link like the standalone form. Missing
+    // employer access (or an unlabelled refusal) stays `not_authorized`.
+    if (r.kind === "not-entitled" && r.reason === "plan") return { ok: false, code: "plan_limit" };
+    return {
+      ok: false,
+      code: mapKind(r.kind),
+      message: r.kind === "error" ? r.message : undefined,
+    };
   },
 
   "company.assign-worker": async (input) => {
@@ -269,9 +302,21 @@ export const COMPANY_EXECUTORS: {
       null,
       fd({ project_id: input.projectId, worker_profile_id: input.workerProfileId }),
     );
-    return r.ok
-      ? { ok: true, data: r.id ? { id: r.id } : undefined }
-      : { ok: false, code: r.code, message: r.message };
+    if (!r.ok) return { ok: false, code: r.code, message: r.message };
+    const data = assignPayload(r);
+    return data ? { ok: true, data } : { ok: true };
+  },
+
+  "company.keep-assignment": async (input) => {
+    // J-TIME-FREEDOM, the chat door of the SAME decision the project page
+    // offers after an assignment over a known clash. `keepAssignmentAction` ->
+    // the ONE keep core: collisions recomputed SERVER-SIDE (the input carries
+    // only ids and a CLOSED reason code), fail-loud — "ok" only when the
+    // receipt exists (or the clash is gone), so the chat can never say
+    // "kept" for a decision nobody recorded.
+    const r = await keepAssignmentAction(input.projectId, input.workerProfileId, input.reasonCode ?? null);
+    if (!r.ok) return { ok: false, code: r.code };
+    return { ok: true, data: { receipt: r.receipt } };
   },
 
   "company.move-worker": async (input) => {
@@ -287,7 +332,13 @@ export const COMPANY_EXECUTORS: {
     );
     if (!r.ok) return { ok: false, code: r.code, message: r.message };
     const ended = await endAssignmentAction(input.fromProjectId, input.workerProfileId);
-    return { ok: true, data: { assigned: true, ended: ended.ok } };
+    // CAL-7, as above. The verdict is about the DESTINATION project and is
+    // computed before the source assignment ends, so a person moving between
+    // two overlapping projects is reported against the one they came from —
+    // which is the collision worth naming, not a bookkeeping artefact.
+    return r.ok
+      ? { ok: true, data: { assigned: true, ended: ended.ok, ...assignPayload(r) } }
+      : { ok: false, code: "error" };
   },
 
   "company.invite-worker": async (input) => {
@@ -309,12 +360,35 @@ export const COMPANY_EXECUTORS: {
       : { ok: false, code: r.outcome === "not_owner" ? "not_authorized" : "invalid" };
   },
 
+  "company.rename-organization": async (input) => {
+    // RENAME THE ACTIVE ORGANIZATION (owner program 2026-09-23). The input is
+    // the NAME only. The organization comes from the SERVER-resolved active
+    // workspace inside the domain core (lib/company/organization-rename.ts:
+    // employer context → `manage-company-profile` → the verified-name lock →
+    // the canonical `saveCompanySetup` → readback). Refusals keep their own
+    // codes so the person hears WHY — never a generic failure, never success.
+    // `expectedOrganizationId` can only make it refuse (see the schema).
+    const r = await renameActiveOrganization(input.name, {
+      expectedOrganizationId: input.expectedOrganizationId ?? null,
+    });
+    if (!r.ok) return { ok: false, code: r.code };
+    return {
+      ok: true,
+      data: {
+        organizationId: r.organizationId,
+        previousName: r.previousName,
+        name: r.name,
+        unchanged: r.unchanged,
+      },
+    };
+  },
+
   "company.create-project": async (input, ctx) => {
     // F2 — the SITE as a project object, by sentence. The ONE project-create
     // core (`insertProjectForCompany`) sits behind the canonical server action
     // the company page uses; RLS `projects_insert` (owns_company) gates the
     // row. Never a second insert path.
-    const r = await createProjectAction(null, fd({ title: input.title, city: input.city ?? "" }));
+    const r = await createProjectAction(null, fd({ title: input.title, city: input.city ?? "", country: input.country ?? "" }));
     if (!r.ok) return mapProjectCreate(r);
     emitServerFunnelEvent(FUNNEL_EVENTS.firstRealAction, {
       source: "projects-chat",
@@ -345,7 +419,7 @@ export const COMPANY_EXECUTORS: {
     }
     if (r.kind === "needs_migration") return { ok: false, code: "needs_migration" };
     if (r.kind === "not_authorized") return { ok: false, code: "not_authorized" };
-    if (r.kind === "invalid" || r.kind === "not_found" || r.kind === "limit_reached" || r.kind === "cycle") return { ok: false, code: "invalid" };
+    if (r.kind === "invalid" || r.kind === "not_found" || r.kind === "limit_reached" || r.kind === "cycle" || r.kind === "invalid_structure") return { ok: false, code: "invalid" };
     return { ok: false, code: "error" };
   },
 
@@ -392,14 +466,16 @@ export const COMPANY_EXECUTORS: {
   },
 
   "company.seed-readiness-checklist": async (input, ctx) => {
-    // Start the standard checklist for EVERY person on the project — the same
-    // seed the operations page runs per person, with the same default labels
+    // Add the SUGGESTED rows to agree for every person on the project — the
+    // same suggestions the operations page offers per person (never a
+    // universal mandatory list, decision 0021 extension 2026-10-24; rows are
+    // "to agree before the agreement", never "missing"), with the same labels
     // (`projectOps.defaults`, in the caller's locale). The people come from the
     // operations centre's own read (RLS: null = not the caller's project).
     const ops = await getProjectOperations(input.projectId);
     if (!ops) return { ok: false, code: "not_authorized" };
     const t = await getTranslations({ locale: ctx.locale, namespace: "projectOps.defaults" });
-    const items = DEFAULT_READINESS_ITEM_KEYS.map((itemKey) => ({ itemKey, label: t(itemKey) }));
+    const items = suggestedReadinessItemKeys({ crossBorder: false }).map((itemKey) => ({ itemKey, label: t(itemKey) }));
     let seeded = 0;
     for (const w of ops.workers) {
       if (w.readinessItems.length > 0) continue;
@@ -462,6 +538,27 @@ export const COMPANY_EXECUTORS: {
     return { ok: false, code: "error", message: r.status === "error" ? r.reason : undefined };
   },
 
+  "company.respond-team-offer": async (input) => {
+    // The receiver's answer to a brigade / company offer — the SAME canonical
+    // action the scouting page's buttons call; the RPC re-checks that the
+    // caller receives this need and that the offer is still open.
+    // An accept agrees to the terms version the person can see right now
+    // (the same answerable version the offer card shows) — v2 refuses when
+    // another version is proposed by the time it runs.
+    const accepting = input.decision === "accepted";
+    const expectedVersion = accepting ? await answerableTermsVersionAction({ offerId: input.offerId }) : null;
+    const r = await respondToTeamOfferAction({
+      offerId: input.offerId,
+      decision: accepting ? "accept" : "decline",
+      expectedVersion,
+    });
+    if (r.status === "ok") return { ok: true, data: { decision: input.decision, outcome: r.outcome } };
+    if (r.status === "needs_migration") return { ok: false, code: "needs_migration" };
+    if (r.status === "not_authorized" || r.status === "not_authed") return { ok: false, code: "not_authorized" };
+    if (r.status === "error") return { ok: false, code: "error" };
+    return { ok: false, code: "invalid", message: r.status };
+  },
+
   "agency.invite-client": async (input) => {
     // The chat never carries a company id: the ACTIVE workspace's company is
     // the agency (M-P0-3 — the one employer resolver). A fail-closed resolve
@@ -480,6 +577,33 @@ export const COMPANY_EXECUTORS: {
     // client accepts — the real state, stated as such.
     return r.status === "ok" ? { ok: true, data: { status: "pending" } } : mapBridge(r);
   },
+
+  // The CLIENT's side of the bridge (2026-09-19): accept / decline an
+  // agency's invitation, share one of the company's own needs. The client
+  // company is the ACTIVE workspace's (never client-supplied); the RPCs
+  // re-check ownership and, for the accept, that the invited e-mail is the
+  // caller's own.
+  "company.accept-connection": async (input) => {
+    const company = await requireEmployerCompany();
+    if (!company.ok) return { ok: false, code: "not_authorized" };
+    return mapBridge(
+      await acceptConnectionAction(
+        { status: "idle" },
+        fd({ connectionId: input.connectionId, clientCompanyId: company.companyId }),
+      ),
+    );
+  },
+  "company.decline-connection": async (input) =>
+    mapBridge(
+      await declineConnectionAction({ status: "idle" }, fd({ connectionId: input.connectionId })),
+    ),
+  "company.share-request": async (input) =>
+    mapBridge(
+      await shareRequestAction(
+        { status: "idle" },
+        fd({ connectionId: input.connectionId, requestId: input.requestId }),
+      ),
+    ),
 
   "agency.propose-candidate": async (input) =>
     mapBridge(
@@ -571,6 +695,9 @@ export const COMPANY_EXECUTORS: {
 function mapProjectCreate(r: Extract<ProjectActionResult, { ok: false }>): ExecResult {
   if (r.code === "needs_migration") return { ok: false, code: "needs_migration" };
   if (r.code === "invalid") return { ok: false, code: "invalid" };
+  // A place without a (resolvable) country is the person's input to correct,
+  // never a permission refusal.
+  if (r.code === "country_required") return { ok: false, code: "country_required" };
   if (r.code === "error") return { ok: false, code: "error", message: r.message };
   return { ok: false, code: "not_authorized" };
 }

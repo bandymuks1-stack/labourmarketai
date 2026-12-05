@@ -56,7 +56,12 @@ describe("Guard: requireRoleOrRedirect helper is correct", () => {
     const codeOnly = src
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/\/\/[^\n]*\n/g, "");
-    expect(codeOnly).toMatch(/\.from\(["']profile_roles["']\)/);
+    // Through the request-cached `readActiveRoleRows` (perf 2026-10-23),
+    // whose body is the `profile_roles` select.
+    expect(codeOnly).toMatch(/readActiveRoleRows\(/);
+    expect(
+      read("lib/auth/profile-roles.ts"),
+    ).toMatch(/const readActiveRoleRowsOnce = cache\([\s\S]{0,300}\.from\(["']profile_roles["']\)/);
     expect(codeOnly).not.toMatch(/active_role/);
   });
 });
@@ -114,7 +119,7 @@ describe("Guard: each role dashboard calls the gate FIRST", () => {
       it("uses the matching i18n namespace + data-testid", () => {
         expect(src).toMatch(
           new RegExp(
-            `getTranslations\\(["']${i18nKey.replace(/\./g, "\\.")}["']\\)`,
+            `getTranslations\\(["']${escapeRegExp(i18nKey)}["']\\)`,
           ),
         );
         expect(src).toMatch(
@@ -126,9 +131,14 @@ describe("Guard: each role dashboard calls the gate FIRST", () => {
         // PR B inlined the shell on each role page (the shared
         // RoleDashboard component was removed once each page had its
         // own draft form layout). Re-assert the per-page invariants
-        // that used to live on the shared component.
-        expect(src).toMatch(/pilotDisclaimer/);
-        expect(src).toMatch(/href=["']\/dashboard\/profile["']/);
+        // that used to live on the shared component. For the company the
+        // two live on the Settings door since the IA correction 2026-09-16.
+        const shell =
+          route === "app/[locale]/dashboard/company/page.tsx"
+            ? read("app/[locale]/dashboard/company/settings/page.tsx")
+            : src;
+        expect(shell).toMatch(/pilotDisclaimer/);
+        expect(shell).toMatch(/href=["']\/dashboard\/profile["']/);
       });
     });
   }
@@ -220,3 +230,8 @@ describe("Guard: roleDashboards i18n is honest (LT + EN)", () => {
     });
   }
 });
+
+/** Every RegExp metacharacter escaped (a partial escape is a different pattern). */
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+}

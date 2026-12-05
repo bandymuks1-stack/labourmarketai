@@ -1,14 +1,30 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
-import { getBillingConfig } from "@/lib/billing/config";
+import {
+  billingPilotPassEnabled,
+  billingStripeTaxEnabled,
+  billingTrialEnabled,
+  getBillingConfigFor,
+} from "@/lib/billing/config";
+import { readLatestTaxEvidence } from "@/lib/billing/tax-evidence-read";
+import { createClient } from "@/lib/supabase/server";
 import { getEffectiveEntitlements } from "@/lib/billing/effective-entitlements";
+import { VIP_PLAN_LABEL } from "@/lib/billing/vip-organizations";
 import { findBillingCustomer } from "@/lib/billing/customer-store";
 import { BillingPortalButton } from "@/components/app/billing-portal-button";
+import { RefreshBillingStatusButton } from "@/components/app/refresh-billing-status-button";
 import { TestCheckoutButton } from "@/components/marketing/test-checkout-button";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
-import { ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
+import { getPlan, ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
 import { subscriptionBlocksCheckout } from "@/lib/billing/checkout-operations-core";
+import {
+  awaitingProviderSync,
+  classifyCheckoutReturn,
+} from "@/lib/billing/checkout-return-core";
 import { Card } from "@/components/ui/Card";
+import { AccountBillingTaxLine } from "@/components/app/account-billing-tax-line";
+import type { OpenNeedsUsageView } from "@/lib/billing/open-needs-usage";
+import { openNeedsUsageReading } from "@/lib/navigation/account-plan-view";
 
 /**
  * Account → billing/subscription state (commercial safe-prep v1; harvested
@@ -33,26 +49,71 @@ import { Card } from "@/components/ui/Card";
  */
 export async function AccountBillingSection({
   billingReturn,
+  readOnly = false,
+  openNeedsUsage = null,
 }: {
   billingReturn?: string | null;
+  /** The organization-scoped account view (`?org=`): the plan and its status
+   *  only — no order, refresh or portal control and no tax line. It only
+   *  withholds controls at render; it activates or binds nothing. */
+  readOnly?: boolean;
+  /** Read-only view only: the active-position use the submit gate enforces
+   *  (`readOpenNeedsUsage`, read by the page). Display only. */
+  openNeedsUsage?: OpenNeedsUsageView | null;
 }) {
   const t = await getTranslations("accountBilling");
-  const cfg = getBillingConfig();
+  // Pilot-aware (2026-10-21): the workspace's organization decides whether
+  // billing is on for this section; outside a pilot list it reads as off.
+  // resolveBillingSubject is request-cached (the entitlement read uses it too).
+  const workspace = await resolveBillingSubject();
+  const cfg = getBillingConfigFor(
+    workspace.subject?.type === "organization" ? workspace.subject.id : null,
+  );
   const ent = await getEffectiveEntitlements();
 
+  const returnKind = classifyCheckoutReturn(billingReturn);
+  // The success words follow the ADAPTER MODE, not the flag: `returned.success`
+  // says "test-mode … no real money moved", which was rendered for a LIVE
+  // success return too (measured 2026-09-22). Live gets the live sentence.
   const returnNotice =
-    billingReturn === "test_success" || billingReturn === "success"
-      ? t("returned.success")
-      : billingReturn === "test_cancelled" || billingReturn === "cancelled"
+    returnKind === "success"
+      ? (cfg.testMode ? t("returned.success") : t("returned.successLive"))
+      : returnKind === "cancelled"
         ? t("returned.cancelled")
-        : billingReturn === "portal_return"
+        : returnKind === "portal"
           ? t("returned.portal")
           : null;
 
   const status = ent.subscriptionStatus ?? "none";
+  const locale = await getLocale();
+  const endsOnDate = formatPeriodEnd(ent.currentPeriodEnd, locale);
   const hasSubscription = ent.source === "subscription";
   // D3: the section is live for BOTH adapter states; the TEST badge only in test.
   const billingOn = cfg.state === "stripe_test" || cfg.state === "stripe_live";
+  // Payments production calm v1 (owner §6, measured 2026-09-22): after a
+  // paid return with NO subscription row yet (the webhook is still in
+  // flight) the section used to say "No subscription" and offer the Order
+  // button again. While the return says success and no row exists, the
+  // button is withheld and a "syncing with the payment provider" notice
+  // replaces it. UI withholding only — the flag activates nothing (P7); the
+  // checkout route is untouched and still refuses a duplicate on its own.
+  const syncing = awaitingProviderSync({
+    billingOn,
+    billingReturn,
+    subscriptionStatus: ent.subscriptionStatus,
+  });
+
+  // Stripe Tax (owner order 2026-10-23): the last payment's VAT, read ONLY
+  // while the switch is on, under the person's own RLS, for this workspace's
+  // organization and adapter mode. Off → no read at all.
+  const taxOrganizationId = workspace.subject?.type === "organization" ? workspace.subject.id : null;
+  const taxEvidence =
+    billingOn && taxOrganizationId && billingStripeTaxEnabled()
+      ? await readLatestTaxEvidence(await createClient(), {
+          organizationId: taxOrganizationId,
+          testMode: cfg.testMode,
+        })
+      : null;
 
   // The portal opens ONLY for a stored billing customer — never offered
   // while payments are disabled, and never a dead button.
@@ -66,7 +127,7 @@ export async function AccountBillingSection({
   // server-bound to the organization the person acts for with billing
   // authority; never from a public page, never for a person (PERSON stays
   // free). The route re-checks membership, plan and price before any session.
-  const subject = billingOn ? await resolveBillingSubject() : null;
+  const subject = billingOn ? workspace : null;
   // Billing safety v1: the order button is also withheld while the subject's
   // row sits in ANY billing state (incomplete / unpaid included) — the route
   // refuses those with `subscription_exists` regardless; this keeps the UI
@@ -74,7 +135,47 @@ export async function AccountBillingSection({
   const canOrder =
     Boolean(subject && subject.subject?.type === "organization" && subject.billingAuthority) &&
     !hasSubscription &&
-    !subscriptionBlocksCheckout(status);
+    !subscriptionBlocksCheckout(status) &&
+    !syncing &&
+    // While the owner runs the 1 € pilot pass, the pass IS the way into the
+    // paid plan: a recurring €99 order beside it invites the one purchase the
+    // owner ruled out for the pilot (no automatic €99 renewal, 2026-10-22).
+    !billingPilotPassEnabled();
+
+  // "Refresh billing status": a calm optional control, shown ONLY while the page
+  // is waiting on the payment provider (redirect says paid but no row yet) or
+  // the row is still incomplete, and only for a person who may act on this
+  // workspace's billing. The click sends nothing; the server resolves everything
+  // and the page re-reads the row afterwards. The flag stays a redirect, never
+  // authority (P7).
+  const showRefresh =
+    billingOn &&
+    Boolean(subject?.billingAuthority) &&
+    (syncing || status === "incomplete");
+
+  // Read-only organization view (a plan-limit refusal linked here): a plan
+  // without a subscription is named, with its active-position use: a manual
+  // override, or the free plan. The free fallback is also what a FAILED
+  // subscription read yields and the resolver does not say which (OI-140,
+  // owner). The booking / need gate that sent the person here already treats
+  // that case as free, so this view shows the same plan as the gate until the
+  // owner decides OI-140.
+  const showEffectivePlan =
+    readOnly && billingOn && !hasSubscription && !syncing &&
+    (ent.source === "manual_override" || ent.source === "free");
+  // A plan is named by its localized name only (planBoundary.plans.*), never
+  // by its raw key; a key outside the plan catalogue names nothing.
+  const tBoundary = billingOn && (hasSubscription || showEffectivePlan) && getPlan(ent.effectivePlanKey)
+    ? await getTranslations("planBoundary")
+    : null;
+  const planName = tBoundary ? tBoundary(`plans.${ent.effectivePlanKey}` as never) : null;
+  const effectivePlanName = showEffectivePlan ? planName : null;
+  // A count that could not be read is shown as nothing, never as "0 of 1".
+  const usageReading = openNeedsUsage ? openNeedsUsageReading(openNeedsUsage) : null;
+  const usage = usageReading?.kind === "ok" && usageReading.view.visible ? usageReading.view : null;
+  const tUsage = showEffectivePlan && usage
+    ? await getTranslations("auth.dashboard.wow.demand")
+    : null;
 
   return (
     <Card compact>
@@ -104,7 +205,13 @@ export async function AccountBillingSection({
         </p>
       ) : null}
 
-      {!billingOn ? (
+      {ent.source === "vip" ? (
+        // A permanent VIP organization (owner decision 2026-11-15): the plan's
+        // name only — no status, no end date, no order, card or portal.
+        <p className="mt-2 text-sm text-text-primary" data-testid="account-billing-vip">
+          {t("planLabel")}: {VIP_PLAN_LABEL}
+        </p>
+      ) : !billingOn ? (
         <p className="mt-2 text-sm leading-relaxed text-text-secondary">
           {t("disabled")}
         </p>
@@ -112,20 +219,55 @@ export async function AccountBillingSection({
         <div className="mt-2 flex flex-col gap-2">
           {hasSubscription ? (
             <>
-              <p className="text-sm text-text-primary" data-testid="account-billing-plan">
-                {t("planLabel")}: {ent.effectivePlanKey}
-              </p>
+              {planName ? (
+                <p className="text-sm text-text-primary" data-testid="account-billing-plan"
+                  data-plan-key={ent.effectivePlanKey}>
+                  {t("planLabel")}: {planName}
+                </p>
+              ) : null}
               <p className="text-sm text-text-secondary">
                 {t("statusLabel")}: {t(`status.${status}` as never)}
               </p>
               {ent.grace ? (
                 <p className="text-xs text-state-warning">{t("graceNotice")}</p>
               ) : null}
+              {/* Cancelled in the portal "at period end": still entitled until then,
+                  and said so, with the date the provider reported (registry 7.18). */}
+              {ent.cancelAtPeriodEnd && ent.active ? (
+                <p className="text-sm text-text-secondary" data-testid="account-billing-ends-on">
+                  {endsOnDate ? t("endsOn", { date: endsOnDate }) : t("endsAtPeriodEnd")}
+                </p>
+              ) : null}
             </>
           ) : (
             <>
-              <p className="text-sm text-text-secondary">{t("none")}</p>
-              {canOrder ? (
+              {syncing ? (
+                <p
+                  className="text-sm text-text-secondary"
+                  data-testid="account-billing-syncing"
+                >
+                  {t("returned.syncing")}
+                </p>
+              ) : effectivePlanName ? (
+                <>
+                  <p className="text-sm text-text-primary" data-testid="account-billing-effective-plan"
+                    data-plan-key={ent.effectivePlanKey}>
+                    {t("planLabel")}: {effectivePlanName}
+                  </p>
+                  {tUsage && usage ? (
+                    <p className="text-sm text-text-secondary" data-testid="account-billing-open-needs-usage">
+                      {tUsage("openNeedUsage", {
+                        used: usage.used,
+                        limit: usage.limit,
+                        remaining: usage.remaining,
+                      })}
+                    </p>
+                  ) : null}
+                </>
+              ) : (
+                <p className="text-sm text-text-secondary">{t("none")}</p>
+              )}
+              {canOrder && !readOnly ? (
                 <div className="flex flex-col gap-1" data-testid="account-billing-order">
                   <p className="text-sm font-semibold text-text-primary">{t("subscribe.title")}</p>
                   <TestCheckoutButton
@@ -133,12 +275,56 @@ export async function AccountBillingSection({
                     labels={{ start: t("subscribe.cta"), starting: t("manage.opening"), error: t("manage.error") }}
                   />
                   <p className="text-meta text-text-muted">{t("subscribe.note")}</p>
+                  {/* Paid from the first day (owner 2026-10-21): said before the
+                      person leaves for Stripe, which then shows the amount due today. */}
+                  {!billingTrialEnabled() && (
+                    <p className="text-meta text-text-secondary" data-testid="billing-charged-today">
+                      {t("subscribe.chargedToday")}
+                    </p>
+                  )}
                 </div>
               ) : null}
             </>
           )}
 
-          {portalAvailable ? (
+          {/* Stripe Tax: VAT of the last payment — renders nothing unless the
+              owner switched Stripe Tax on and Stripe recorded tax evidence. */}
+          <AccountBillingTaxLine
+            row={readOnly ? null : taxEvidence}
+            locale={locale}
+            labels={{
+              lastPayment: t("tax.lastPayment"),
+              total: t("tax.total"),
+              reverseCharge: t("tax.reverseCharge"),
+              vatId: t("tax.vatId"),
+              invoice: t("tax.invoice"),
+              vatIdStatus: {
+                pending: t("tax.vatIdStatus.pending"),
+                verified: t("tax.vatIdStatus.verified"),
+                unverified: t("tax.vatIdStatus.unverified"),
+                unavailable: t("tax.vatIdStatus.unavailable"),
+                unknown: t("tax.vatIdStatus.unknown"),
+              },
+            }}
+          />
+
+          {showRefresh && !readOnly ? (
+            <>
+              <RefreshBillingStatusButton
+                labels={{
+                  cta: t("refresh.cta"),
+                  working: t("refresh.working"),
+                  updated: t("refresh.updated"),
+                  alreadyCurrent: t("refresh.alreadyCurrent"),
+                  notFound: t("refresh.notFound"),
+                  tryLater: t("refresh.tryLater"),
+                }}
+              />
+              <p className="text-meta text-text-muted">{t("refresh.hint")}</p>
+            </>
+          ) : null}
+
+          {portalAvailable && !readOnly ? (
             <>
               <BillingPortalButton
                 labels={{
@@ -155,4 +341,12 @@ export async function AccountBillingSection({
       </section>
     </Card>
   );
+}
+
+/** The provider's period end as a calendar date in the page's language; null if absent or unparsable. */
+export function formatPeriodEnd(iso: string | null, locale: string): string | null {
+  if (!iso) return null;
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return null;
+  return new Intl.DateTimeFormat(locale, { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }).format(at);
 }

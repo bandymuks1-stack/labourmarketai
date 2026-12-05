@@ -35,7 +35,7 @@ const stripComments = (s: string) =>
 const COMPONENT = "components/marketing/public-entry.tsx";
 const HOOK = "lib/marketing/public-entry.ts";
 const FOCUS = "app/[locale]/focus-landing/focus-landing.tsx";
-const ROUTED_LOCALES = ["lt", "en", "ru", "nl", "de"] as const;
+const ROUTED_LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const;
 
 type Entry = Record<string, unknown>;
 function entryOf(locale: string): Entry {
@@ -172,7 +172,15 @@ describe("the sentence never enters telemetry", () => {
 });
 
 describe("the sentence reaches the conversation through the existing return path", () => {
-  const hook = stripComments(read(HOOK));
+  // The carry half (return path, sign-in links) was split from the reading
+  // half on 2026-11-12 so the landing can render the field without loading
+  // the router; the hook re-exports it. Same contract, read where it lives.
+  const hook = stripComments(read("lib/marketing/public-entry-carry.ts"));
+  it("the reading module still exposes the carry half as its own API", () => {
+    expect(stripComments(read(HOOK))).toMatch(
+      /export \{[\s\S]*entryDoorHref,[\s\S]*entryReturnPath,[\s\S]*\} from "\.\/public-entry-carry"/,
+    );
+  });
 
   it("uses lib/auth/redirect's buildReturnValue and the conversation root", () => {
     expect(hook).toContain('from "@/lib/auth/redirect"');
@@ -271,17 +279,27 @@ describe("the entry copy is honest in every routed locale", () => {
       }
     });
 
-    it(`${locale}: the six examples and the per-intent lines are present`, () => {
+    it(`${locale}: the ten examples and the per-intent lines are present`, () => {
       const entry = entryOf(locale);
       // Window 6 (G-D1): the three P1 sentences plus a professional worker,
       // a service need and a service offer — each routed LIVE when tapped
       // (lib/marketing/public-entry.test.ts pins every reading).
+      //
+      // Window 11 (§16/§18): four more, because the first six are all one
+      // side of the market looking for the other, and a visitor reading only
+      // those leaves believing this is a job board. Spare CAPACITY, a TEAM
+      // for a site, REAL WORK recorded, and WHO CAN VERIFY it are the
+      // directions that reading has no room for.
       expect(Object.keys(entry.examples as Entry).sort()).toEqual([
+        "brigade",
         "hire",
         "internship",
+        "logWork",
         "needService",
+        "offerCapacity",
         "offerService",
         "professional",
+        "verifyWork",
         "work",
       ]);
       const understood = entry.understood as Record<string, string>;
@@ -291,6 +309,10 @@ describe("the entry copy is honest in every routed locale", () => {
         "opportunities",
         "need-service",
         "offer-value",
+        "offer-capacity",
+        "find-workers",
+        "log-work",
+        "who-verifies-work",
       ]) {
         expect(understood[intent], `${locale}.understood.${intent}`).toBeTypeOf("string");
       }

@@ -2,8 +2,13 @@
 
 import { useState, useTransition } from "react";
 
-import { requestContactDisclosureAction } from "@/lib/privacy/contact-disclosure-actions";
+import {
+  requestContactDisclosureAction,
+  withdrawContactDisclosureAction,
+} from "@/lib/privacy/contact-disclosure-actions";
 import type { ContactDisclosureStatus } from "@/lib/privacy/contact-disclosure-shared";
+import { useDisplayedWorkspaceId } from "@/components/app/workspace/displayed-workspace-field";
+import { Button } from "@/components/ui/Button";
 
 /**
  * Company "request contact details" on a scouting candidate (Wagon 1, shared
@@ -21,11 +26,19 @@ import type { ContactDisclosureStatus } from "@/lib/privacy/contact-disclosure-s
  *     enabled" note;
  *   - a granted disclosure shows the granted state — never contact data
  *     (disclosure execution stays server-enforced elsewhere).
+ *
+ * WITHDRAW (2026-09-14, owner decision 3). An OPEN ask — and only an open one —
+ * can be taken back. The employer could ask for a person's contact details and
+ * watch the answer arrive, and had no way to un-ask, while the worker already
+ * had both a response and a revocation path. The control appears only on
+ * `created`; the database refuses anything else, so an ask the worker has
+ * already answered stays part of the record rather than becoming editable.
  */
 export function RequestContactDetailsButton({
   locale,
   requestId,
   workerId,
+  requestRowId,
   currentStatus,
   disclosureGranted,
   modelApplied,
@@ -34,6 +47,8 @@ export function RequestContactDetailsButton({
   locale: string;
   requestId: string;
   workerId: string;
+  /** The ask ROW's id — null when no ask exists yet. Needed to withdraw one. */
+  requestRowId: string | null;
   /** The newest ask status for this (demand, worker), if any. */
   currentStatus: ContactDisclosureStatus | null;
   /** The SEPARATE consent-ledger grant state (live-verified server-side). */
@@ -53,11 +68,20 @@ export function RequestContactDetailsButton({
     noOrganization: string;
     fieldsNote: string;
     error: string;
+    withdraw: string;
+    withdrawing: string;
+    withdrawn: string;
+    withdrawNotOpen: string;
+    withdrawError: string;
   };
 }) {
   const [pending, startTransition] = useTransition();
+  const expectedWorkspaceId = useDisplayedWorkspaceId();
   const [state, setState] = useState<
     "idle" | "sent" | "rate_limited" | "no_organization" | "unavailable" | "error"
+  >("idle");
+  const [withdrawState, setWithdrawState] = useState<
+    "idle" | "done" | "not_open" | "error"
   >("idle");
 
   if (!modelApplied) {
@@ -76,14 +100,63 @@ export function RequestContactDetailsButton({
 
   // A live or positively-answered ask → status line, never a second button
   // for the same ask (declined / withdrawn / expired may be re-asked below).
-  if (effectiveStatus === "created") {
+  function withdraw() {
+    if (!requestRowId) return;
+    startTransition(async () => {
+      const res = await withdrawContactDisclosureAction({
+        locale,
+        id: requestRowId,
+      });
+      if (res.kind === "ok") setWithdrawState("done");
+      else if (res.kind === "not-open") setWithdrawState("not_open");
+      else setWithdrawState("error");
+    });
+  }
+
+  if (effectiveStatus === "created" && withdrawState !== "done") {
+    return (
+      <div className="flex flex-col gap-1">
+        <p
+          className="text-meta text-text-secondary"
+          data-testid={`contact-request-status-${workerId}`}
+          data-status="created"
+        >
+          {labels.pending}
+        </p>
+        {/* Only an OPEN ask can be taken back, and only when we actually know
+            which row it is. `state === "sent"` means the ask was just created
+            in this render pass and its id has not come back from the server
+            yet — offering a control we cannot address would be a dead button. */}
+        {requestRowId && state !== "sent" ? (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={withdraw}
+            disabled={pending}
+            data-testid={`contact-request-withdraw-${workerId}`}
+            className="min-h-11 w-fit"
+          >
+            {pending ? labels.withdrawing : labels.withdraw}
+          </Button>
+        ) : null}
+        {withdrawState === "not_open" ? (
+          <p className="text-meta text-text-muted">{labels.withdrawNotOpen}</p>
+        ) : null}
+        {withdrawState === "error" ? (
+          <p className="text-meta text-state-danger">{labels.withdrawError}</p>
+        ) : null}
+      </div>
+    );
+  }
+  if (withdrawState === "done") {
     return (
       <p
-        className="text-meta text-text-secondary"
+        className="text-meta text-text-muted"
         data-testid={`contact-request-status-${workerId}`}
-        data-status="created"
+        data-status="withdrawn"
       >
-        {labels.pending}
+        {labels.withdrawn}
       </p>
     );
   }
@@ -108,6 +181,7 @@ export function RequestContactDetailsButton({
         locale,
         requestId,
         workerId,
+        expectedWorkspaceId,
       });
       if (res.kind === "ok" || res.kind === "already-accepted") setState("sent");
       else if (res.kind === "rate-limited") setState("rate_limited");
@@ -120,15 +194,17 @@ export function RequestContactDetailsButton({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          size="sm"
           onClick={send}
           disabled={pending}
           data-testid={`contact-request-open-${workerId}`}
-          className="w-fit rounded-md border border-brand-blue/40 px-2.5 py-1 text-meta font-medium text-brand-blue transition-colors hover:bg-brand-blue/10 disabled:opacity-60"
+          className="min-h-11 w-fit"
         >
           {pending ? labels.sending : labels.button}
-        </button>
+        </Button>
         {effectiveStatus === "declined" ? (
           <span className="text-meta text-text-muted" data-status="declined">
             {labels.declined}
@@ -156,7 +232,9 @@ export function RequestContactDetailsButton({
         <p className="text-meta text-text-muted">{labels.unavailable}</p>
       ) : null}
       {state === "error" ? (
-        <p className="text-meta text-state-danger">{labels.error}</p>
+        <p className="text-meta text-state-danger" data-testid={`contact-request-error-${workerId}`}>
+          {labels.error}
+        </p>
       ) : null}
     </div>
   );

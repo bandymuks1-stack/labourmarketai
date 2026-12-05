@@ -149,7 +149,7 @@ function ExperiencesList() {
     );
   }
 
-  const { counts, aboutMe, mine } = phase.view;
+  const { counts, aboutMe, mine, responsesRead } = phase.view;
 
   return (
     <div className="flex flex-col gap-5" data-testid="experiences-result">
@@ -172,12 +172,19 @@ function ExperiencesList() {
           <ul className="flex flex-col gap-3">
             {aboutMe.map((r) => (
               <li key={r.id}>
-                <ExperienceCard row={r}>
+                <ExperienceCard row={r} responsesRead={responsesRead}>
                   {/* The dispute door opens only where a dispute can exist. */}
                   {r.disputeStatus === "none" ? (
                     <ExperienceDisputeForm experienceId={r.id} />
                   ) : null}
-                  <ExperienceResponseForm experienceId={r.id} />
+                  {/* One reply per experience, by schema. Offering the form
+                      again once a reply exists is a door that can only fail —
+                      the RPC answers `response_exists`. It stays open while
+                      replies are UNREADABLE, because a form that might work is
+                      better than silently removing the right of reply. */}
+                  {r.response === null ? (
+                    <ExperienceResponseForm experienceId={r.id} />
+                  ) : null}
                 </ExperienceCard>
               </li>
             ))}
@@ -199,7 +206,11 @@ function ExperiencesList() {
               <li key={r.id}>
                 {/* No reply and no dispute door on my OWN submission: both
                     belong to the person it is about. */}
-                <ExperienceCard row={r} testId="experience-mine-item" />
+                <ExperienceCard
+                  row={r}
+                  testId="experience-mine-item"
+                  responsesRead={responsesRead}
+                />
               </li>
             ))}
           </ul>
@@ -384,10 +395,14 @@ function ExperienceSubmitDepth({
 function ExperienceCard({
   row,
   testId = "experience-about-me-item",
+  responsesRead,
   children,
 }: {
   row: ExperienceRow;
   testId?: string;
+  /** Whether replies could be READ. False = nothing is known about replies
+   *  here, which is not the same as there being none. */
+  responsesRead: boolean;
   children?: React.ReactNode;
 }) {
   const t = useTranslations("experience");
@@ -395,6 +410,7 @@ function ExperienceCard({
     <div
       className="flex flex-col gap-2 rounded-md border border-border-subtle bg-surface-1/40 p-3"
       data-testid={testId}
+      data-experience-id={row.id}
       data-sentiment={row.sentiment}
       data-moderation={row.moderationStatus}
       data-dispute={row.disputeStatus}
@@ -427,6 +443,71 @@ function ExperienceCard({
         ) : null}
       </div>
       <p className="text-sm leading-relaxed text-text-secondary break-words">{row.body}</p>
+
+      {/* THE DECISION AND ITS REASON, to both parties (owner rule 2026-11-13).
+          The marker above names the outcome; this is why. RLS returns this row
+          only to the author and to the subject side. */}
+      {row.disputeStatus.startsWith("resolved_") && row.disputeResolutionReason ? (
+        <div
+          className="flex flex-col gap-1 rounded-md border border-border-subtle bg-surface-2/40 p-2"
+          data-testid="experience-dispute-decision"
+          data-dispute={row.disputeStatus}
+        >
+          <span className="font-mono text-meta uppercase tracking-label text-text-muted">
+            {t("dispute.decisionReasonLabel")}
+          </span>
+          <p className="text-sm leading-relaxed text-text-primary break-words">
+            {row.disputeResolutionReason}
+          </p>
+        </div>
+      ) : null}
+
+      {/* THE RIGHT OF REPLY, RENDERED.
+          A reply is shown to the person who WROTE it in every state, and to the
+          author of the experience only once it is PUBLISHED. That second
+          condition is enforced here AS WELL AS by RLS. The v1 select policy
+          compared an unqualified `moderation_status` inside a subquery over
+          `experience_records`, so it resolved to the RECORD's status and
+          handed the experience's author a reply still submitted, in moderation
+          or rejected. The policy was corrected in production on 2026-10-03
+          (EVID-6, ledger 20261003090939, read back 2026-11-13); this check
+          stays as the second line, so the surface never discloses what
+          moderation has not released even on a stack without that migration.
+          `experience_responses` shipped with a schema, an RPC and a form, and
+          no reader: a person could reply and nobody — including them — ever saw
+          it again. The reply carries its own moderation state, because a
+          submitted reply and a published one are different facts to both
+          sides. When replies could not be read at all, the card says so instead
+          of leaving an absence that reads as "no reply". */}
+      {row.response !== null && (row.response.moderationStatus === "published" || !row.isAuthor) ? (
+        <div
+          className="flex flex-col gap-1 rounded-md border border-border-subtle bg-surface-2/40 p-2"
+          data-testid="experience-response"
+          data-response-moderation={row.response.moderationStatus}
+        >
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-meta font-medium text-text-primary">
+              {t("response.heading")}
+            </span>
+            <span className="text-meta text-text-muted">
+              · {t(`moderation.${row.response.moderationStatus}`)}
+            </span>
+          </div>
+          <p className="text-sm leading-relaxed text-text-secondary break-words">
+            {row.response.body}
+          </p>
+          {row.response.moderationStatus !== "published" ? (
+            <p className="text-meta text-text-muted" data-testid="experience-response-not-public">
+              {t("response.notPublicYet")}
+            </p>
+          ) : null}
+        </div>
+      ) : !responsesRead ? (
+        <p className="text-meta text-text-muted" data-testid="experience-response-unknown">
+          {t("response.unreadable")}
+        </p>
+      ) : null}
+
       {children}
     </div>
   );

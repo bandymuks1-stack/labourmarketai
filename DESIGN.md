@@ -299,7 +299,11 @@ Badges must not overpromise verification.
 
 ### Navigation
 
-Navigation should be capability-aware and profile-centred.
+Navigation is capability-aware, profile-centred and specific to the active
+workspace. Keep one canonical destination for each function. Use the existing
+public or signed-in shell to present the function under a plain-language
+category. Give the user an obvious next action on entry and preserve familiar
+direct shortcuts for frequent work.
 
 Primary product areas:
 
@@ -311,7 +315,28 @@ Primary product areas:
 - Opportunities / Requests
 - Company / Team context where applicable
 
-Avoid duplicate pages and duplicate navigation paths that lead to similar screens with different names.
+Use the existing navigation and card components. Give each category an address
+and show its functions in full, wrapping cards. Open a function in its own view.
+Keep the primary action within the initial viewport. Back and Escape return
+to the invoking link. Preserve local form drafts. Keep consent choices in the
+document flow, in the same visual and keyboard order.
+
+Navigation controls need a usable hit area of at least 44 × 44 CSS px. Check
+both dimensions and that the target actually receives input. Normal text needs
+at least 4.5:1 contrast against its painted background in light and dark themes.
+Resolve inconclusive automated contrast results against the actual rendered
+surface. Check the initial and expanded states at 375, 390, 768 and 1440 CSS px
+in every routed locale for the affected role flows. Keep the 320 px reflow
+check for the narrowest phone layout. Check both document overflow and clipped
+controls. See the [role-aware navigation contract](docs/launch/role-aware-navigation-contract-v1.md)
+for interaction evidence.
+
+Make the entire single-action notice, including its number and label, a keyboard-
+accessible link to the exact record, filtered queue or form. Keep independent
+actions as sibling controls. Use the existing `Notice` destination for a
+navigable message. Pure status text may remain static. Show a lawful recovery
+action when access has changed, and test the displayed count against the
+destination in the same workspace.
 
 ---
 
@@ -548,6 +573,68 @@ Create a profile page that feels like a valuable work passport. Show identity, p
 Create a private market map surface that uses real data only. Show honest empty/config states, approximate vs exact location rules, visible signals, and navigation only where privacy permits. Never render fake markers or fake demand.
 
 ---
+
+## 10. The shared system: how to use it
+
+One design system for every module (owner decision 2026-11-12). Build screens
+from the parts below. Do not write a second version of any of them; if a part
+does not fit, extend it in place (a prop or a variant) and say so in the PR.
+`apps/web/lib/guards/shared-ui-system.test.ts` checks that this table matches
+the code. All paths are under `apps/web/components/`.
+
+| You need | Use | Notes |
+|---|---|---|
+| Button, link styled as a button | `ui/Button` | One primary action per screen. |
+| Card, panel | `ui/Card` | Variants include `empty` and `error`. |
+| Text field | `ui/Field` + `ui/Input` | `Field` is the form-field wrapper: it binds label, hint and error to the control. A width in `className` (`w-40`) replaces the default full width. |
+| Longer text | `ui/Field` + `ui/Textarea` | Grows by rows; the person can resize it. |
+| Yes / no, several of many | `ui/Choice` (`Checkbox`) | The label is the 44px hit area. |
+| One of a few, as a list | `ui/Choice` (`RadioGroup`) | `fieldset` + `legend`. As cards: `ui/OptionCards`. |
+| Filter or choice that is on / off | `ui/Chip` (`ToggleChip`) | `aria-pressed`; a check mark shows the pressed state. |
+| Chosen value that can be removed | `ui/Chip` (`RemovableChip`) | The remove button has its own name, e.g. "Remove Welding". |
+| Choice from a list | `ui/Field` + `ui/Select` or `ui/DarkListbox` | `DarkListbox` when the list is long or searchable. |
+| Choice shown as cards | `ui/OptionCards` | Radio semantics. |
+| Label on its own | `ui/Label` | |
+| Status, role or access indication | `app/status-chip` (`StatusChip`) | Five tones. Words carry the meaning; colour supports it. Role icon: `app/role-icon`. Meaning icon (person, team, evidence state): `app/semantic-icon`. |
+| Message on a screen or form | `ui/Notice` | `info`, `success`, `warning`, `error`. Purpose-built notices that exist stay. |
+| Nothing here yet | `ui/EmptyState` | Say why it is empty and what to do next. The same component as `app/empty-state`. |
+| Loading | `app/skeleton` (`SkeletonBlock`, `SkeletonText`, `SkeletonCardGrid`, `SkeletonScreen`) | Reserve the height; never a spinner over a blank page. |
+| Could not read, retry | `ui/Notice` with a retry action | A failed read is never shown as empty or zero. |
+| Confirm a consequential action | `ui/InlineConfirm` | Two steps, in place. No modal. |
+| Sheet on a phone, popover | `ui/MobileSheet`, `ui/anchored-overlay` | |
+| Page title, back link | `app/premium/page-title`, `app/premium/page-back` | One `h1` per page. |
+| Section head, collapsible section | `app/premium/grammar` (`RegionHead`, `Fold`) | |
+| Search + filters + sort + result count | `ui/FilterBar` | A layout; pass shared controls into it. `as="form"` for a GET search. |
+| Record in a list | `ui/ListRow` inside `<ul>` | Title is the link; status and actions are separate controls. |
+| Records grouped (people by team, teams by company) | `ui/GroupedList` | Headings and lists, no tree lines. Counts only from data. |
+| Structure, two levels or more (company → teams → people; project → teams → people) | `ui/StructureTree` | Nested lists that open and close without JavaScript. Counts only from data. |
+| Data compared across columns (hours, amounts, dates) | `ui/Table` | Real table with a caption; scrolls sideways inside its own box. Records a person opens are `ui/ListRow`, not a table. |
+| Worker card | `app/worker-player-card` (`WorkerPlayerCard`) | The one person card. |
+| Goals, functions, catalogues in a rail | `navigation/card-rail` (`CardRail`) | The one rail. Pin toggle via `RailCard.pin`. |
+| Icon on a navigation card | `navigation/nav-card-icon` | Ids in `lib/navigation/nav-card-icons.ts`. |
+| Public header and menu | `layouts/site-nav`, `layouts/mobile-nav-menu`, `layouts/intent-mega-menu` | One navigation. |
+| Logo | `ui/lm-logo` | The original mark only. |
+
+Rules that hold on every screen:
+
+- **Tokens only.** Colours, type, radii and motion come from `apps/web/tokens/`
+  through Tailwind classes. No hex, no inline colour, no typeface name in a
+  component. Use the `ink-*` / `text-text-*` / `brand-*` / `state-*` classes;
+  `bg-surface-*` and `border-border-*` are older aliases of the same colours
+  and are not for new code.
+- **Light and dark.** Both are real themes. Check both.
+- **Touch targets** are at least 44px. **Focus** is always visible.
+- **Motion** is short and optional: every transition has a
+  `motion-reduce:` variant; nothing moves on its own.
+- **States are words.** Empty, error, loading and success each have their
+  component above; a status is never colour alone.
+- **Copy** lives in `apps/web/messages/` for every locale, short and plain.
+  No promise the product does not keep. A function that is not built is
+  labelled as not available, never shown as working.
+- **Phone first.** Check 320, 375, 390, 768 and 1440px: no sideways scroll,
+  no clipped primary action.
+- **Not in the system:** a second carousel, a second card style, a modal
+  dialog, decorative illustration, an icon set other than lucide.
 
 ## Final Quality Gate
 

@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Globe } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname } from "@/lib/i18n/navigation";
-import { activeLocales, tier1Locales } from "@/lib/i18n/config";
+import { AnchoredOverlay } from "@/components/ui/anchored-overlay";
+import { activeLocales } from "@/lib/i18n/config";
+import { localeSwitchPath } from "@/lib/i18n/alternate-path";
 import { persistLocalePreferenceAction } from "@/lib/i18n/locale-actions";
 import { cn } from "@/lib/utils";
-
-const TIER1 = new Set<string>(tier1Locales);
 
 // Native language names — language-invariant, so not in the i18n bundle.
 // Exported for other language pickers (the invitation recipient-language
@@ -31,20 +31,60 @@ export const NATIVE_LOCALE_NAMES: Record<string, string> = {
  * Compact premium locale selector (§2.4, 10 locales). Replaces the long inline
  * code list with a globe + current-language button that opens a tidy popover of
  * language NAMES. `usePathname` returns the path without the locale prefix, so
- * each entry re-links the same page in another language. Non-Tier-1 locales are
- * tagged as preview ([EN] placeholders until translated).
+ * each entry re-links the same page in another language.
+ *
+ * NO STATUS BADGE ON A LANGUAGE (owner ruling 2026-09-22). Every ACTIVE locale
+ * ships a complete catalog (zero `[EN]` placeholders — guarded by the i18n
+ * debt ratchets), so the person sees clean language names. Which locales are
+ * human-verified (Tier 1) versus AI-seeded pending §7.4 review (Tier 2) is an
+ * OPERATIONS fact, tracked in `lib/i18n/config.ts` + `docs/LANGUAGE_MATRIX.md`
+ * — it is not a label a person choosing their language has to read. The old
+ * "peržiūra" / "preview" tag leaked an internal state into the product.
  *
  * Changing language must change ONLY the locale: the same page, the same
  * query string (?next=, ?editing=, ?view=…) and the same #hash travel with
  * the switch. `usePathname` strips both, so the live search+hash is read
  * from `window.location` at the moment the menu opens (client-only —
  * avoids a useSearchParams Suspense boundary on statically rendered pages).
+ *
+ * ── THE MENU ESCAPES THE HEADER (owner window 11 §25/§27, 2026-09-07) ──────
+ * The owner opened this selector on the production dashboard and the language
+ * options rendered BEHIND the map. The cause is written down one file over,
+ * in `components/ui/anchored-overlay.tsx`: the authenticated header carries
+ * `backdrop-blur`, which creates a stacking context with `z-index: auto`, so
+ * a dropdown rendered inside it competes as part of the whole header group
+ * against later siblings — and Leaflet's panes run 400–700. **No z value
+ * inside the header can win that.** `NotificationPanel`, `AccountMenu` and
+ * `WorkspaceChip` were moved to the portal for exactly this reason (owner
+ * audit P0.3) and this component — their immediate neighbour in the same
+ * header cluster — was left behind, still painting an `absolute z-50` panel.
+ *
+ * It also explains the owner's §27 observation that only "Lietuvių" and
+ * "English" appeared: five rows are rendered from `activeLocales`, and the
+ * map card begins a few dozen pixels below the header — the rows past the
+ * first two were behind it, not missing.
  */
 export function LocaleSwitcher({
   className,
   compactBelowSm = false,
+  compactBelowLg = false,
+  compactUntilWide = false,
+  inline = false,
 }: {
   className?: string;
+  /**
+   * Render the panel in place instead of through the ONE overlay portal.
+   *
+   * OPT-OUT, and there is exactly one legitimate caller: the account menu
+   * renders this switcher INSIDE its own `AnchoredOverlay`, so the panel is
+   * already free of the header's stacking context — and portalling again
+   * would put the language rows outside `panelRef`, which is what
+   * AnchoredOverlay's outside-close test uses. A tap on a language would
+   * then count as "outside" the account menu, unmounting it between
+   * mousedown and click so the link never navigates (the failure mode
+   * `anchored-overlay.tsx` documents for the mobile sheet).
+   */
+  inline?: boolean;
   /**
    * Show the locale CODE ("LT") instead of the native name ("Lietuvių")
    * below `sm`. OPT-IN, because it is a downgrade in clarity that only a
@@ -54,20 +94,43 @@ export function LocaleSwitcher({
    * the full name.
    */
   compactBelowSm?: boolean;
+  /**
+   * With `compactBelowSm`: keep the CODE up to `lg` too, where the public
+   * header also carries the assistant entry (owner P0 2026-11-23,
+   * CAROUSEL_NAVIGATION_SPEC N2) and has no room for the native name.
+   */
+  compactBelowLg?: boolean;
+  /**
+   * Show the locale CODE until the host bar is wide enough for every label
+   * (≥1800px), then the native name. OPT-IN for the ONE authenticated header,
+   * whose row carries the logo, the workspace chip, the nav and four controls
+   * and must never scroll or overlap (owner order 2026-10-25).
+   */
+  compactUntilWide?: boolean;
 }) {
   const pathname = usePathname();
   const active = useLocale();
   const t = useTranslations("common");
   const [open, setOpen] = useState(false);
   const [suffix, setSuffix] = useState("");
+  const [alternates, setAlternates] = useState<{ hreflang: string | null; href: string }[]>([]);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (open) setSuffix(window.location.search + window.location.hash);
+    if (!open) return;
+    setSuffix(window.location.search + window.location.hash);
+    setAlternates(
+      Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][hreflang]')).map(
+        (el) => ({ hreflang: el.getAttribute("hreflang"), href: el.href }),
+      ),
+    );
   }, [open]);
 
+  // Outside-click + Escape are owned by AnchoredOverlay in the portal case
+  // (the ONE overlay contract); the `inline` case keeps its own listeners
+  // because there is no overlay to own them.
   useEffect(() => {
-    if (!open) return;
+    if (!open || !inline) return;
     const onDocClick = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
@@ -78,7 +141,7 @@ export function LocaleSwitcher({
       document.removeEventListener("mousedown", onDocClick);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, inline]);
 
   return (
     <div ref={ref} className={cn("relative", className)}>
@@ -93,19 +156,31 @@ export function LocaleSwitcher({
           // this 30px tall in the public header, next to a disclosure button
           // the floor is guard-pinned on. The minimum only takes effect where
           // the box was too short — padding, radius and colours are unchanged.
-          "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-ink-500 bg-ink-800/70 px-3 py-1.5",
+          "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-ink-500 bg-ink-800/70 px-3 py-1.5",
           "text-xs font-medium text-text-secondary transition-colors hover:border-brand-blue hover:text-text-primary",
         )}
       >
-        <Globe aria-hidden className="h-3.5 w-3.5 text-text-muted" />
+        {/* Compact phone header: the code alone ("LT") marks the control;
+            the globe returns from `sm`, where there is room. */}
+        <Globe
+          aria-hidden
+          className={cn("h-3.5 w-3.5 text-text-muted", compactBelowSm && "hidden sm:block")}
+        />
         {/* The button keeps its `localeSwitch` aria-label in both modes, so
             the ACCESSIBLE name never shrinks with the visible text. */}
-        {compactBelowSm ? (
+        {compactUntilWide ? (
           <>
-            <span className="hidden sm:inline">
+            <span className="hidden min-[1800px]:inline">
               {NATIVE_LOCALE_NAMES[active] ?? active.toUpperCase()}
             </span>
-            <span className="sm:hidden">{active.toUpperCase()}</span>
+            <span className="min-[1800px]:hidden">{active.toUpperCase()}</span>
+          </>
+        ) : compactBelowSm ? (
+          <>
+            <span className={compactBelowLg ? "hidden lg:inline" : "hidden sm:inline"}>
+              {NATIVE_LOCALE_NAMES[active] ?? active.toUpperCase()}
+            </span>
+            <span className={compactBelowLg ? "lg:hidden" : "sm:hidden"}>{active.toUpperCase()}</span>
           </>
         ) : (
           <span>{NATIVE_LOCALE_NAMES[active] ?? active.toUpperCase()}</span>
@@ -114,23 +189,31 @@ export function LocaleSwitcher({
           aria-hidden
           className={cn(
             "h-3 w-3 text-text-muted transition-transform",
+            // Compact phone header: the globe already marks the control, and
+            // the 18px the arrow takes is what keeps the brand name whole.
+            compactBelowSm && "hidden sm:block",
             open && "rotate-180",
           )}
         />
       </button>
 
-      {open && (
+      <Panel inline={inline} open={open} anchorRef={ref} onClose={() => setOpen(false)}>
         <div
           role="menu"
-          className="absolute right-0 z-50 mt-2 max-h-[60vh] w-48 overflow-auto rounded-xl border border-ink-600 bg-ink-900/95 p-1.5 shadow-xl backdrop-blur-md"
+          data-testid="locale-switcher-menu"
+          className={cn(
+            "max-h-[60vh] w-48 overflow-auto rounded-xl border border-ink-600 bg-ink-900/95 p-1.5 shadow-xl backdrop-blur-md",
+            // Positioning belongs to the host: the portal panel is placed by
+            // AnchoredOverlay; the inline one hangs off the trigger itself.
+            inline && "absolute right-0 z-50 mt-2",
+          )}
         >
           {activeLocales.map((l) => {
-            const preview = !TIER1.has(l);
             const isActive = l === active;
             return (
               <Link
                 key={l}
-                href={`${pathname}${suffix}`}
+                href={`${localeSwitchPath(l, alternates, pathname)}${suffix}`}
                 locale={l}
                 role="menuitem"
                 aria-current={isActive ? "true" : undefined}
@@ -154,14 +237,7 @@ export function LocaleSwitcher({
                     : "text-text-secondary hover:bg-ink-800 hover:text-text-primary",
                 )}
               >
-                <span className="flex items-center gap-2">
-                  {NATIVE_LOCALE_NAMES[l] ?? l.toUpperCase()}
-                  {preview && (
-                    <span className="font-mono text-meta uppercase tracking-label text-text-muted">
-                      {t("localePreview")}
-                    </span>
-                  )}
-                </span>
+                <span>{NATIVE_LOCALE_NAMES[l] ?? l.toUpperCase()}</span>
                 {isActive && (
                   <Check aria-hidden className="h-3.5 w-3.5 text-brand-blue" />
                 )}
@@ -169,7 +245,34 @@ export function LocaleSwitcher({
             );
           })}
         </div>
-      )}
+      </Panel>
     </div>
+  );
+}
+
+/**
+ * The panel host. Portal by default — the header's `backdrop-blur` stacking
+ * context is escaped the same way every other header dropdown escapes it, so
+ * the map can never paint over the language options again. `inline` keeps the
+ * in-place render for the ONE caller that is already inside a portal.
+ */
+function Panel({
+  inline,
+  open,
+  anchorRef,
+  onClose,
+  children,
+}: {
+  inline: boolean;
+  open: boolean;
+  anchorRef: React.RefObject<HTMLDivElement | null>;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  if (inline) return open ? <>{children}</> : null;
+  return (
+    <AnchoredOverlay anchorRef={anchorRef} open={open} onClose={onClose} align="right">
+      {children}
+    </AnchoredOverlay>
   );
 }

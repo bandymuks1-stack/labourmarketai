@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 import { OPPORTUNITY_TYPES } from "@/lib/demand/structured-demand-v2";
+import { OVERRIDE_REASON_CODES } from "@/lib/projects/override-receipt-model";
+import { PROJECT_CITY_MAX, PROJECT_TITLE_MAX, PROJECT_TITLE_MIN } from "@/lib/projects/project-title-limits";
 
 /**
  * Zod input schemas for the executable EMPLOYER-side conversation actions
@@ -32,8 +34,8 @@ const isoDate = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/);
  */
 /** The demand fields WITHOUT the web-chat `mode` switch — exported so the
  *  capability layer can reuse the exact shape (its draft is a token preview,
- *  not a persisted `customer_requests` draft row; see registry). A refined
- *  schema cannot be `.extend()`ed, hence the split. */
+ *  not a persisted `customer_requests` draft row; see registry). Consumers
+ *  use `.safeExtend()` so the declared date-range check stays intact. */
 export const companyCreateDemandFields = z.object({
   intent: z.enum(["hire_workers", "partner"]).default("hire_workers"),
   description: z.string().trim().min(3).max(4000),
@@ -44,7 +46,11 @@ export const companyCreateDemandFields = z.object({
   notes: z.string().trim().max(4000).nullable().optional(),
   /** Work-type slug — validated against the shared taxonomy canonically. */
   workType: z.string().trim().max(64).nullable().optional(),
-  country: z.string().trim().length(2).nullable().optional(),
+  /** An ISO-3166 alpha-2 code, or a country name in any supported language
+   *  ("Sweden", "Švedija") — resolved to the code by `resolveCountryCode`
+   *  before anything is drafted or hashed (the phone and MCP clients type
+   *  names; the web forms already send codes). */
+  country: z.string().trim().min(2).max(80).nullable().optional(),
   teamSize: z.number().int().min(1).max(100000).nullable().optional(),
   accommodation: z
     .enum(["provided_free", "provided_paid", "provided_deducted", "not_provided"])
@@ -58,44 +64,35 @@ export const companyCreateDemandFields = z.object({
    *  cluster) — internship / apprenticeship / temporary assignment … Never
    *  inferred from the description; absent = the employer stated none. */
   opportunityType: z.enum(OPPORTUNITY_TYPES).nullable().optional(),
-});
+  /** Stated start day (ISO) → `structured_v2.time.start_earliest`. */
+  startDate: z.iso.date()
+    .nullable()
+    .optional(),
+  /** Stated end day (ISO) → `structured_v2.time.end_date`. */
+  endDate: z.iso.date()
+    .nullable()
+    .optional(),
+  /** Teams of a stated size → `structured_v2.team` (only while
+   *  `teamSize` = teamCount × perTeamSize; the canonical submit checks). */
+  teamCount: z.number().int().min(1).max(100).nullable().optional(),
+  perTeamSize: z.number().int().min(1).max(100).nullable().optional(),
+}).refine(
+  // Refuse before preview/confirm: the canonical sanitizer drops a reversed
+  // range, which would otherwise silently discard the confirmed facts.
+  ({ startDate, endDate }) => !startDate || !endDate || startDate <= endDate,
+  { path: ["endDate"] },
+);
 
-export const companyCreateDemandSchema = z
-  .object({
-    intent: z.enum(["hire_workers", "partner"]).default("hire_workers"),
+/**
+ * The web chat's demand input: THE SAME base fields (one schema, so the chat
+ * and MCP can no longer drift apart — duplication audit AI-2), plus the chat's
+ * `mode` switch. The chat forms send ISO codes, so its country stays exactly
+ * two letters; MCP and the phone also accept a country name, resolved later.
+ */
+export const companyCreateDemandSchema = companyCreateDemandFields
+  .safeExtend({
     mode: z.enum(["draft", "submit"]).default("submit"),
-    description: z.string().trim().min(3).max(4000),
-    role: z.string().trim().max(120).nullable().optional(),
-    location: z.string().trim().max(120).nullable().optional(),
-    skills: z.string().trim().max(4000).nullable().optional(),
-    urgency: z.enum(["flexible", "this_week", "urgent"]).nullable().optional(),
-    notes: z.string().trim().max(4000).nullable().optional(),
-    /** Work-type slug — validated against the shared taxonomy canonically. */
-    workType: z.string().trim().max(64).nullable().optional(),
     country: z.string().trim().length(2).nullable().optional(),
-    teamSize: z.number().int().min(1).max(100000).nullable().optional(),
-    accommodation: z
-      .enum(["provided_free", "provided_paid", "provided_deducted", "not_provided"])
-      .nullable()
-      .optional(),
-    transport: z
-      .enum(["provided", "compensated", "not_provided", "unknown"])
-      .nullable()
-      .optional(),
-    /** Same declared opportunity type as `companyCreateDemandFields`. */
-    opportunityType: z.enum(OPPORTUNITY_TYPES).nullable().optional(),
-    /** Stated start day (ISO) → `structured_v2.time.start_earliest`. */
-    startDate: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .nullable()
-      .optional(),
-    /** Stated end day (ISO) → `structured_v2.time.end_date`. */
-    endDate: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .nullable()
-      .optional(),
   })
   .refine((v) => v.mode !== "draft" || v.intent === "hire_workers", {
     message: "drafts exist only for the hire_workers intent",
@@ -141,6 +138,15 @@ export const companyAssignWorkerSchema = z.object({
   workerProfileId: uuid,
 });
 
+/** J-TIME-FREEDOM: the manager KEEPS an assignment knowing a calendar clash.
+ *  The closed reason code is the ONLY context a model or client can supply; the
+ *  collisions are NEVER an input — they are recomputed server-side. */
+export const companyKeepAssignmentSchema = z.object({
+  projectId: uuid,
+  workerProfileId: uuid,
+  reasonCode: z.enum(OVERRIDE_REASON_CODES).optional(),
+});
+
 /** §11 what-if MOVE: the person leaves project X for project Y. Both ids are
  *  re-checked by the two canonical RPCs (assign, end); X ≠ Y here. */
 export const companyMoveWorkerSchema = z
@@ -155,7 +161,7 @@ export const agencyInviteClientSchema = z.object({
   /** Optional since 2026-09-04: the chat never knows the company id — the
    *  executor resolves the ACTIVE workspace's company (M-P0-3, the same
    *  resolver every employer write uses). A supplied id is still re-checked
-   *  by the RPC (`owns_company` + staffing_agency). */
+   *  by the RPC (`owns_company` + `company_acts_as_agency`). */
   agencyCompanyId: uuid.optional(),
   /** Shape gate only — the canonical `validateInviteEmail` stays authoritative. */
   email: z.string().trim().email().max(254),
@@ -205,17 +211,36 @@ export const educationAssignLearnerSchema = z.object({
  *  `createProjectAction` → `insertProjectForCompany` validates the title and
  *  RLS `projects_insert` (owns_company) gates the row. */
 export const companyCreateProjectSchema = z.object({
-  title: z.string().trim().min(2).max(120),
-  city: z.string().trim().max(120).nullable().optional(),
+  // The SAME limits as the canonical core and MCP (AI-1 sweep).
+  title: z.string().trim().min(PROJECT_TITLE_MIN).max(PROJECT_TITLE_MAX),
+  city: z.string().trim().max(PROJECT_CITY_MAX).nullable().optional(),
+  /** ISO-3166 alpha-2 (or a name the core resolves); the canonical core
+   *  requires it when a city is given and refuses a value that is not a
+   *  country, so it is not narrowed here. */
+  country: z.string().trim().min(1).max(80).nullable().optional(),
 });
 
 /** CLIENT: the decision on an agency's candidate offer (canonical:
  *  `respondCandidateOfferAction` → `respond_agency_candidate_offer_v1`, which
  *  re-checks that the caller owns the demand and the offer is open). */
+/** The client's side of the agency bridge, by chip (2026-09-19). Ids only —
+ *  the RPCs re-check the connection/request belong to the ACTIVE company. */
+export const companyAcceptConnectionSchema = z.object({ connectionId: uuid });
+export const companyDeclineConnectionSchema = z.object({ connectionId: uuid });
+export const companyShareRequestSchema = z.object({ connectionId: uuid, requestId: uuid });
+
 export const companyRespondOfferSchema = z.object({
   offerId: uuid,
   decision: z.enum(["accepted", "declined"]),
   note: z.string().trim().max(1000).nullable().optional(),
+});
+
+/** The receiver's answer to a brigade / company offered against its need
+ *  (`respond_team_demand_offer_v1` re-checks the receiver and that the offer
+ *  is open). Agreeing is agreed IN PRINCIPLE — never a signed contract. */
+export const companyRespondTeamOfferSchema = z.object({
+  offerId: uuid,
+  decision: z.enum(["accepted", "declined"]),
 });
 
 /** A work package (task) on the company's project, by sentence — the shape
@@ -287,6 +312,24 @@ export const companyEnableJournalReviewSchema = z.object({
   engagementId: uuid,
 });
 
+/**
+ * RENAME THE ACTIVE ORGANIZATION (owner program 2026-09-23). The NAME is the
+ * input: the organization is never client input — the executor resolves it
+ * from the server-side active workspace. Same bounds as the canonical writer
+ * (`save_company_setup_v3`: trimmed, 2–200 characters).
+ *
+ * `expectedOrganizationId` is NOT a target. It is the organization the form
+ * was opened FOR, and it can only REFUSE: when the server-resolved workspace
+ * is a different one at save time (switched in another tab), nothing is
+ * renamed. Strict: any other key — an `organizationId` above all — fails.
+ */
+export const companyRenameOrganizationSchema = z
+  .object({
+    name: z.string().trim().min(2).max(200),
+    expectedOrganizationId: uuid.optional(),
+  })
+  .strict();
+
 export const agencyProposeCandidateSchema = z.object({
   shareId: uuid,
   workerId: uuid,
@@ -317,8 +360,13 @@ export const COMPANY_ACTION_SCHEMAS = {
   "company.propose-booking": companyProposeBookingSchema,
   "company.assign-worker": companyAssignWorkerSchema,
   "company.move-worker": companyMoveWorkerSchema,
+  "company.keep-assignment": companyKeepAssignmentSchema,
   "company.create-project": companyCreateProjectSchema,
   "company.respond-offer": companyRespondOfferSchema,
+  "company.respond-team-offer": companyRespondTeamOfferSchema,
+  "company.accept-connection": companyAcceptConnectionSchema,
+  "company.decline-connection": companyDeclineConnectionSchema,
+  "company.share-request": companyShareRequestSchema,
   "company.create-task": companyCreateTaskSchema,
   "company.update-stage-status": companyUpdateStageStatusSchema,
   "company.update-task-status": companyUpdateTaskStatusSchema,
@@ -328,6 +376,7 @@ export const COMPANY_ACTION_SCHEMAS = {
   "company.confirm-work": companyConfirmWorkSchema,
   "company.enable-journal-review": companyEnableJournalReviewSchema,
   "company.invite-worker": companyInviteWorkerSchema,
+  "company.rename-organization": companyRenameOrganizationSchema,
   "agency.invite-client": agencyInviteClientSchema,
   "agency.propose-candidate": agencyProposeCandidateSchema,
   "company.create-programme": educationCreateProgrammeSchema,

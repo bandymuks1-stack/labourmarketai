@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
+import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
+import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { z } from "zod";
 
 import { createClient } from "@/lib/supabase/server";
 import { CANONICAL_ORIGIN } from "@/lib/domain/canonical";
-import { getBillingConfig } from "@/lib/billing/config";
+import { billingTrialEnabled, getBillingConfigFor } from "@/lib/billing/config";
 import { getBillingProvider } from "@/lib/billing/provider";
 import { testPriceIdFor } from "@/lib/billing/prices";
 import {
@@ -13,12 +15,14 @@ import {
 } from "@/lib/billing/checkout-core";
 import { getPlan } from "@/lib/billing/plans";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
+import { isVipOrganization } from "@/lib/billing/vip-organizations";
 import { ensureBillingCustomer } from "@/lib/billing/customer-store";
 import {
   checkoutIdempotencyKey,
   checkoutMetadata,
 } from "@/lib/billing/metadata-core";
-import { admitCheckout } from "@/lib/billing/checkout-admission";
+import { admitCheckout, readTrialHistory } from "@/lib/billing/checkout-admission";
+import { decideTrial } from "@/lib/billing/trial-core";
 import {
   attachProviderSession,
   markCheckoutOperationFailed,
@@ -90,18 +94,28 @@ export async function POST(req: Request) {
   // id, no price, no subject can be supplied.
   let orgBinding: OrgBindingResult = "not_required";
   let organizationId: string | null = null;
+  // The workspace organization, authority or not — the pilot list is checked
+  // against it so a non-pilot organization reads billing as off.
+  let workspaceOrganizationId: string | null = null;
   const planAudience = getPlan(planKey)?.audience;
   if (user && planAudience && planRequiresOrganization(planAudience)) {
     const subject = await resolveBillingSubject();
     if (subject.subject?.type === "organization") {
       orgBinding = subject.billingAuthority ? "verified" : "not_member";
+      workspaceOrganizationId = subject.subject.id;
       organizationId = subject.billingAuthority ? subject.subject.id : null;
     } else {
       orgBinding = "missing";
     }
   }
 
-  const config = getBillingConfig();
+  // A permanent VIP organization already holds the highest plan at no charge
+  // (owner decision 2026-11-15): no checkout, no card, no subscription for it.
+  if (isVipOrganization(workspaceOrganizationId)) {
+    return NextResponse.json({ ok: false, reason: "vip_organization" }, { status: 409 });
+  }
+
+  const config = getBillingConfigFor(workspaceOrganizationId);
   const gate = evaluateCheckoutRequest({
     config,
     authenticated: Boolean(user),
@@ -167,9 +181,26 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, reason: "checkout_unavailable", testMode: config.testMode }, { status: 503 });
   }
   const operation = opened.kind === "needs-migration" ? null : opened.operation;
-  const idempotencyKey = operation
+  const operationKey = operation
     ? operation.idempotencyKey
     : checkoutIdempotencyKey({ ownerId: user.id, planKey, organizationId });
+
+  // 3. TRIAL — 14 days, Organization plan only, once per organization. Decided
+  //    server-side from the subject's stored history; unreadable history → no
+  //    trial (fail closed), checkout itself is unaffected.
+  const trial = decideTrial({
+    planKey,
+    subjectType: scope.type,
+    history: await readTrialHistory({ scope, planKey, testMode: config.testMode }),
+    enabled: billingTrialEnabled(),
+  });
+  // The Stripe key carries the trial terms: an open operation reused after the
+  // owner's trial switch changed must not replay its key with different
+  // parameters (Stripe answers an idempotency error). A trial checkout keeps
+  // the operation's key unchanged; a checkout the switch made trial-less gets
+  // its own (every other no-trial checkout keeps its key as before).
+  const idempotencyKey =
+    !trial.trial && trial.reason === "trial_switched_off" ? `${operationKey}_nt` : operationKey;
 
   const result = await provider.createCheckoutSession({
     planKey,
@@ -181,6 +212,7 @@ export async function POST(req: Request) {
     metadata: checkoutMetadata({ planKey, ownerId: user.id, organizationId }),
     idempotencyKey,
     expiresAt: operation ? expiresAtUnixFromIso(operation.expiresAt) : undefined,
+    ...(trial.trial ? { trialPeriodDays: trial.days } : {}),
     successUrl: `${origin}/dashboard/account?billing=${config.testMode ? "test_success" : "success"}`,
     cancelUrl: `${origin}/pricing?billing=${config.testMode ? "test_cancelled" : "cancelled"}`,
   });
@@ -191,6 +223,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, reason: result.reason }, { status: 400 });
   }
   if (operation) await attachProviderSession(operation.id, result.sessionId);
+  // Revenue funnel (2026-10-19): a provider session exists — the person is at
+  // the payment step. Bounded metadata only: no identity, no price figures.
+  emitServerFunnelEvent(FUNNEL_EVENTS.checkoutStarted, {
+    source: "billing",
+    route: "/api/billing/test-checkout",
+    metadata: { entity_type: "checkout", surface: planKey, success: true },
+  });
   return NextResponse.json({
     ok: true,
     url: result.url,
@@ -198,5 +237,6 @@ export async function POST(req: Request) {
     // Evidence for support: which server-side operation this session belongs to.
     operationId: operation?.id ?? null,
     reused: opened.kind === "reused",
+    trialDays: trial.trial ? trial.days : null,
   });
 }

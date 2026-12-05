@@ -22,7 +22,33 @@ export interface ClientChatOffer {
   readonly createdAt: string;
 }
 
+/** A brigade (or a company offering itself) against one of the company's
+ *  own needs — team-level only, never a member (2026-10-11). */
+export interface ClientChatTeamOffer {
+  readonly offerId: string;
+  readonly requestId: string;
+  readonly demandTitle: string;
+  readonly teamName: string;
+  readonly status: "offered" | "accepted" | "assigned";
+  readonly memberCount: number;
+  readonly offeredAt: string;
+}
+
 export type ClientOffersChatResult =
-  | { readonly kind: "ok"; readonly offers: readonly ClientChatOffer[]; readonly openDemands: number }
+  | {
+      readonly kind: "ok";
+      readonly offers: readonly ClientChatOffer[];
+      readonly teamOffers: readonly ClientChatTeamOffer[];
+      /**
+       * True when at least one scanned need's team-offer read did not answer,
+       * so `teamOffers` may be incomplete. An
+       * empty list is then "could not read", never "nobody offered"
+       * (decision 0022, SEP-7) — the same rule the bell and the count use.
+       */
+      readonly teamOffersUnreadable: boolean;
+      /** The same for the agency-offered candidates in `offers`. */
+      readonly offersUnreadable: boolean;
+      readonly openDemands: number;
+    }
   | { readonly kind: "no-company" }
   | { readonly kind: "error" };

@@ -3,9 +3,19 @@ import "server-only";
 import { cache } from "react";
 
 import { createClient } from "@/lib/supabase/server";
+import { readMyTeamWorkContexts } from "@/lib/projects/team-work-context";
+import {
+  teamProjectsFromRows,
+  viaTeamLabel,
+} from "@/lib/projects/team-work-context-model";
 import { listMyDocuments } from "@/lib/documents/readiness";
 import { listWorkerInstructions } from "@/lib/instructions/instructions";
 import { deriveWorkerProjectAsks, type WorkerProjectAsk } from "@/lib/projects/worker-project-asks";
+import {
+  UNKNOWN_RECORDED_WORK,
+  getOwnRecognitionRows,
+  getOwnRecordedWorkEvidence,
+} from "@/lib/qualification/capability-evidence";
 
 /**
  * Worker-side project access (F11 / RC2 — role-aware project routing).
@@ -37,6 +47,10 @@ export interface WorkerAssignment {
 
 export interface WorkerProjectView {
   readonly assignment: WorkerAssignment;
+  /** Team name(s) when the caller reaches this project ONLY through an
+   *  actively assigned team (20261003150700) — "via team ...". Null/absent for
+   *  a person on the project roster. */
+  readonly viaTeam?: string | null;
   /** Null when the project row is not RLS-readable (e.g. no longer live). */
   readonly project: {
     readonly id: string;
@@ -57,23 +71,53 @@ export interface WorkerProjectListItem {
   readonly country: string | null;
   readonly assignmentStatus: "active" | "ended";
   readonly assignedAt: string;
+  /** Team name(s) when this project is reached ONLY through an actively
+   *  assigned team (20261003150700). Absent for a person assignment. */
+  readonly viaTeam?: string | null;
 }
 
-/** The caller's own worker id, or null when they have no worker row.
- *  Request-cached: the ledger, the project view and the asks read all ask
- *  for it in one render (QA F3 — five queries per project became three). */
-export const getOwnWorkerId = cache(async (): Promise<string | null> => {
+/** The caller's own profile id. Request-cached beside `getOwnWorkerId`, which
+ *  already resolves the same session — the capability read needs the PROFILE
+ *  id to tell a self-confirmation from an independent one. */
+export const getOwnProfileId = cache(async (): Promise<string | null> => {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return null;
-  const { data } = await supabase
-    .from("workers")
-    .select("id")
-    .eq("profile_id", user.id)
-    .maybeSingle();
-  return data?.id ?? null;
+  return user?.id ?? null;
+});
+
+/** The caller's own worker id, with a FAILED worker-row read told apart from
+ *  "no worker row" (UNKNOWN is not ZERO). Request-cached: the ledger, the
+ *  project view and the asks read all ask for it in one render (QA F3 — five
+ *  queries per project became three). */
+export const getOwnWorkerIdResult = cache(
+  async (): Promise<{ readonly status: "ok"; readonly workerId: string | null } | { readonly status: "unavailable" }> => {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    // A failed auth call is UNKNOWN, not "no worker row": only a clean
+    // no-session answer means there is no own worker id (decision 0022).
+    if (authError && authError.name !== "AuthSessionMissingError") return { status: "unavailable" };
+    if (!user) return { status: "ok", workerId: null };
+    const { data, error } = await supabase
+      .from("workers")
+      .select("id")
+      .eq("profile_id", user.id)
+      .maybeSingle();
+    if (error) return { status: "unavailable" };
+    return { status: "ok", workerId: (data?.id as string | undefined) ?? null };
+  },
+);
+
+/** The caller's own worker id, or null when they have no worker row — or when
+ *  that row could not be read (the historical lossy shape; a reader that must
+ *  not turn a failure into "none" uses `getOwnWorkerIdResult`). */
+export const getOwnWorkerId = cache(async (): Promise<string | null> => {
+  const r = await getOwnWorkerIdResult();
+  return r.status === "ok" ? r.workerId : null;
 });
 
 /**
@@ -93,7 +137,14 @@ export async function getWorkerProjectView(
     .eq("project_id", projectId)
     .eq("worker_id", workerId)
     .maybeSingle();
-  if (!assignment) return null;
+  // No person assignment: the caller may still work here through a team that is
+  // ACTIVELY assigned (20261003150700). A person assignment always wins.
+  const teamProject = assignment
+    ? null
+    : teamProjectsFromRows(await readMyTeamWorkContexts(supabase)).find(
+        (t) => t.projectId === projectId,
+      ) ?? null;
+  if (!assignment && !teamProject) return null;
 
   const { data: project } = await supabase
     .from("projects")
@@ -102,12 +153,20 @@ export async function getWorkerProjectView(
     .maybeSingle();
 
   return {
-    assignment: {
-      assignmentId: assignment.id as string,
-      status: (assignment.status as "active" | "ended") ?? "active",
-      assignedAt: assignment.assigned_at as string,
-      endedAt: (assignment.ended_at as string | null) ?? null,
-    },
+    assignment: assignment
+      ? {
+          assignmentId: assignment.id as string,
+          status: (assignment.status as "active" | "ended") ?? "active",
+          assignedAt: assignment.assigned_at as string,
+          endedAt: (assignment.ended_at as string | null) ?? null,
+        }
+      : {
+          assignmentId: teamProject!.assignmentId,
+          status: "active" as const,
+          assignedAt: teamProject!.assignedAt ?? "",
+          endedAt: null,
+        },
+    viaTeam: teamProject ? viaTeamLabel(teamProject.teamNames) : null,
     project: project
       ? {
           id: project.id as string,
@@ -122,29 +181,51 @@ export async function getWorkerProjectView(
   };
 }
 
-/** All projects the caller is or was assigned to (own assignments only). */
-export async function listWorkerProjects(): Promise<WorkerProjectListItem[]> {
-  const workerId = await getOwnWorkerId();
-  if (!workerId) return [];
+/**
+ * All projects the caller is or was assigned to (own assignments only), with
+ * a FAILED read told apart from an EMPTY one (SEP-7: UNKNOWN ≠ ZERO). The
+ * home needs the difference: "could not read your projects" is not "you have
+ * none". `listWorkerProjects` below keeps its historical, lossy shape by
+ * delegating. The team-reached rows come from the existing lossy
+ * `readMyTeamWorkContexts`: a failed team read only drops the team-only
+ * rows, never the person's own assignments.
+ */
+export type WorkerProjectsResult =
+  | { readonly status: "ok"; readonly rows: WorkerProjectListItem[] }
+  | { readonly status: "unavailable" };
+
+export async function listWorkerProjectsResult(): Promise<WorkerProjectsResult> {
+  const ownWorker = await getOwnWorkerIdResult();
+  if (ownWorker.status !== "ok") return { status: "unavailable" };
+  const workerId = ownWorker.workerId;
+  if (!workerId) return { status: "ok", rows: [] };
 
   const supabase = await createClient();
-  const { data: assignments } = await supabase
+  const { data: assignments, error } = await supabase
     .from("project_worker_assignments")
     .select("project_id, status, assigned_at")
     .eq("worker_id", workerId)
     .order("assigned_at", { ascending: false });
-  if (!assignments || assignments.length === 0) return [];
+  if (error) return { status: "unavailable" };
+  const own = assignments ?? [];
+  // Projects reached ONLY through an actively assigned team (20261003150700).
+  const ownIds = new Set(own.map((a) => a.project_id as string));
+  const teamOnly = teamProjectsFromRows(await readMyTeamWorkContexts(supabase)).filter(
+    (t) => !ownIds.has(t.projectId),
+  );
+  if (own.length === 0 && teamOnly.length === 0) return { status: "ok", rows: [] };
 
-  const ids = assignments.map((a) => a.project_id as string);
-  const { data: projects } = await supabase
+  const ids = [...own.map((a) => a.project_id as string), ...teamOnly.map((t) => t.projectId)];
+  const { data: projects, error: projectsError } = await supabase
     .from("projects")
     .select("id, title, status, city, country")
     .in("id", ids);
+  if (projectsError) return { status: "unavailable" };
   const byId = new Map(
     (projects ?? []).map((p) => [p.id as string, p] as const),
   );
 
-  return assignments.map((a) => {
+  const fromPerson: WorkerProjectListItem[] = own.map((a) => {
     const p = byId.get(a.project_id as string);
     return {
       projectId: a.project_id as string,
@@ -156,6 +237,26 @@ export async function listWorkerProjects(): Promise<WorkerProjectListItem[]> {
       assignedAt: a.assigned_at as string,
     };
   });
+  const fromTeam: WorkerProjectListItem[] = teamOnly.map((t) => {
+    const p = byId.get(t.projectId);
+    return {
+      projectId: t.projectId,
+      title: (p?.title as string | null) ?? t.title,
+      status: (p?.status as string | null) ?? null,
+      city: (p?.city as string | null) ?? null,
+      country: (p?.country as string | null) ?? null,
+      assignmentStatus: "active" as const,
+      assignedAt: t.assignedAt ?? "",
+      viaTeam: viaTeamLabel(t.teamNames),
+    };
+  });
+  return { status: "ok", rows: [...fromPerson, ...fromTeam] };
+}
+
+/** All projects the caller is or was assigned to (own assignments only). */
+export async function listWorkerProjects(): Promise<WorkerProjectListItem[]> {
+  const result = await listWorkerProjectsResult();
+  return result.status === "ok" ? result.rows : [];
 }
 
 /**
@@ -203,6 +304,16 @@ export async function listOwnReadinessItems(
   projectIds: readonly string[],
   options?: { readonly statuses: readonly string[] },
 ): Promise<OwnReadinessItem[] | OwnReadinessLedgerItem[]> {
+  return (await queryOwnReadinessItems(workerId, projectIds, options?.statuses)) ?? [];
+}
+
+/** The checklist query itself. `null` = the read did not answer (an error),
+ *  which a caller that SHOWS asks must not render as "nothing is open". */
+async function queryOwnReadinessItems(
+  workerId: string,
+  projectIds: readonly string[],
+  statuses?: readonly string[],
+): Promise<OwnReadinessLedgerItem[] | null> {
   if (!workerId || projectIds.length === 0) return [];
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -210,10 +321,10 @@ export async function listOwnReadinessItems(
     .select("project_id, item_key, label, status, updated_at")
     .eq("worker_id", workerId)
     .in("project_id", projectIds.slice(0, 10))
-    .in("status", [...(options?.statuses ?? OPEN_READINESS_STATUSES)])
+    .in("status", [...(statuses ?? OPEN_READINESS_STATUSES)])
     .order("updated_at", { ascending: false })
     .limit(OWN_READINESS_ITEMS_LIMIT);
-  if (error || !data) return [];
+  if (error || !data) return null;
   return data.map((r) => ({
     projectId: r.project_id as string,
     itemKey: r.item_key as string,
@@ -237,17 +348,83 @@ export async function listOwnReadinessItems(
  */
 export interface OwnProjectAsks {
   readonly asks: readonly WorkerProjectAsk[];
+  /** How many open rows the project has for the person. `asks` names at
+   *  most WORKER_PROJECT_ASK_LIMIT of them, so a surface that shows a count
+   *  says "N of total", never the preview length as the total. */
+  readonly asksTotal: number;
   readonly instruction: { readonly conversationId: string; readonly authorName: string | null; readonly text: string } | null;
 }
 
 export async function loadOwnProjectAsks(projectIds: readonly string[]): Promise<Map<string, OwnProjectAsks>> {
+  return (await loadOwnProjectAsksResult(projectIds)).byProject;
+}
+
+/**
+ * The same read, saying whether the checklist ANSWERED. `checklistRead:
+ * false` = the checklist query failed: the asks are unknown, never "nothing
+ * is open". `totalsAtLeast` = the query hit OWN_READINESS_ITEMS_LIMIT, so a
+ * project's `asksTotal` is a lower bound.
+ */
+export interface OwnProjectAsksResult {
+  readonly checklistRead: boolean;
+  readonly totalsAtLeast: boolean;
+  readonly byProject: Map<string, OwnProjectAsks>;
+}
+
+export async function loadOwnProjectAsksResult(projectIds: readonly string[]): Promise<OwnProjectAsksResult> {
   const out = new Map<string, OwnProjectAsks>();
   const ids = [...new Set(projectIds)].slice(0, 10);
-  if (ids.length === 0) return out;
+  if (ids.length === 0) return { checklistRead: true, totalsAtLeast: false, byProject: out };
   const workerId = await getOwnWorkerId();
-  if (!workerId) return out;
-  const [items, docs, read] = await Promise.all([listOwnReadinessItems(workerId, ids), listMyDocuments(), listWorkerInstructions()]);
-  const asks = items.length > 0 ? deriveWorkerProjectAsks(items, docs.kind === "ok" ? docs.documents : null, new Date()) : new Map<string, WorkerProjectAsk[]>();
+  if (!workerId) return { checklistRead: false, totalsAtLeast: false, byProject: out };
+  const [checklist, docs, read, ownProfileId] = await Promise.all([
+    queryOwnReadinessItems(workerId, ids) as Promise<OwnReadinessItem[] | null>,
+    listMyDocuments(),
+    listWorkerInstructions(),
+    getOwnProfileId(),
+  ]);
+  const items = checklist ?? [];
+  /**
+   * REAL WORK IS READ BESIDE THE PAPER (owner correction 2026-09-07).
+   *
+   * The `qualification_or_skill_evidence` row used to be answered by two
+   * document types and nothing else, so a person with years of confirmed work
+   * and no certificate read exactly like a person with nothing. The counts
+   * below let the derivation say both things at once — the certificate is
+   * still required, AND the work exists. A caller that cannot answer hands in
+   * the UNKNOWN shape rather than zeros.
+   */
+  const evidence =
+    items.length > 0 && ownProfileId
+      ? await getOwnRecordedWorkEvidence(workerId, ownProfileId).catch(
+          () => UNKNOWN_RECORDED_WORK,
+        )
+      : null;
+  // SKL-9: the person's own recognition records. Empty today (the relation is
+  // an unapplied owner packet); `null` = unknown, which claims nothing.
+  const recognitions =
+    items.length > 0 && ownProfileId
+      ? await getOwnRecognitionRows(ownProfileId).catch(() => null)
+      : null;
+  const asks =
+    items.length > 0
+      ? deriveWorkerProjectAsks(
+          items,
+          docs.kind === "ok" ? docs.documents : null,
+          new Date(),
+          evidence
+            ? {
+                ...evidence,
+                // The document layer already decided what is recorded and in
+                // date; the derivation fills these from `own`.
+                hasValidCredential: false,
+                hasExpiringCredential: false,
+                hasRecognizedEquivalence: false,
+              }
+            : null,
+          recognitions,
+        )
+      : new Map<string, WorkerProjectAsk[]>();
   const instructions = new Map<string, OwnProjectAsks["instruction"]>();
   if (read.kind === "ok") {
     for (const ins of read.instructions) {
@@ -256,10 +433,16 @@ export async function loadOwnProjectAsks(projectIds: readonly string[]): Promise
       }
     }
   }
+  const totals = new Map<string, number>();
+  for (const it of items) totals.set(it.projectId, (totals.get(it.projectId) ?? 0) + 1);
   for (const id of ids) {
     const a = asks.get(id) ?? [];
     const ins = instructions.get(id) ?? null;
-    if (a.length > 0 || ins) out.set(id, { asks: a, instruction: ins });
+    if (a.length > 0 || ins) out.set(id, { asks: a, asksTotal: totals.get(id) ?? a.length, instruction: ins });
   }
-  return out;
+  return {
+    checklistRead: checklist !== null,
+    totalsAtLeast: items.length >= OWN_READINESS_ITEMS_LIMIT,
+    byProject: out,
+  };
 }

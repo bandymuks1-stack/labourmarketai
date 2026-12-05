@@ -2,7 +2,13 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { readOpenDemandForWorkersOnce } from "@/lib/demand/canonical-demand";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
+import {
+  DEMAND_KIND_OR_FILTER,
+  NON_EMPLOYER_DEMAND_KIND_OR_FILTER,
+  isDemandKind,
+} from "@/lib/demand/market-direction";
 import {
   dedupeCanonicalDemand,
   placeableDemand,
@@ -45,8 +51,9 @@ import {
  *           · customer_requests  select id, role_or_work_type, country,
  *             team_size, location, created_at
  *             where status = 'submitted' and country in ($countries)
- *             [and kind is null / buyer_request / customer_request — when the
- *             caller has no employer workspace, the Stage-A gate verbatim]
+ *             and kind in the DEMAND allow-list (market-direction.ts; the
+ *             narrower non-employer set when the Stage-A gate does not resolve
+ *             an employer workspace)
  *             order by created_at desc limit WORLD_ROW_LIMIT + 1
  *             — RLS `profile_id = auth.uid()` → index
  *             customer_requests_profile_idx (profile_id, created_at desc)
@@ -173,6 +180,10 @@ interface OwnRequestRow {
   readonly team_size: number | null;
   readonly location: string | null;
   readonly created_at: string | null;
+  /** The market DIRECTION of the row. Selected because the map cannot tell an
+   *  offer from a need without it — the four columns it draws are identical
+   *  for both (`@/lib/demand/market-direction`). */
+  readonly kind: string | null;
 }
 
 async function readDemand(
@@ -186,7 +197,8 @@ async function readDemand(
   // Leg 1 — worker-visible demand through the EXISTING gated RPC. Absent RPC
   // or non-worker caller → no rows (known states, not errors). It has no
   // viewport parameter, so its ≤100 rows are filtered on country here.
-  const workerDemand = await asAny(supabase).rpc("list_open_demand_for_workers");
+  // The SAME request-scoped read the canonical demand read uses.
+  const workerDemand = await readOpenDemandForWorkersOnce(supabase);
   if (!workerDemand.error) {
     out.notes.push("worker_demand_filtered_after_read");
     for (const row of (workerDemand.data ?? []) as WorkerDemandRow[]) {
@@ -209,16 +221,26 @@ async function readDemand(
   // Leg 2 — the caller's OWN submitted requests, bounded by the viewport's
   // countries and by WORLD_ROW_LIMIT. Same Stage-A workspace gate as the
   // canonical read: no employer workspace → only the non-employer kinds.
+  //
+  // DIRECTION (SEP-4). The four columns this layer draws — role, country,
+  // team size, city — are IDENTICAL for "we need 8 electricians" and "we have
+  // 20 welders looking for work". Until 2026-09-07 the employer path applied
+  // no `kind` filter at all and mapped every own row with `actionable: true`,
+  // so an agency's own supply offer was drawn on the shared market map as a
+  // need somebody could act on.
+  //
+  // The Stage-A gate is UNCHANGED — a caller without an employer workspace
+  // still sees the narrower set — but neither path writes its own list of
+  // kinds any more. Both filters are derived from the one set in
+  // `market-direction.ts`, so a kind added there reaches this layer instead of
+  // silently disagreeing with it.
   const employer = await requireEmployerCompany();
-  let ownQuery = supabase
+  const own = await supabase
     .from("customer_requests")
-    .select("id, role_or_work_type, country, team_size, location, created_at")
+    .select("id, role_or_work_type, country, team_size, location, created_at, kind")
     .eq("status", "submitted")
-    .in("country", [...countries]);
-  if (!employer.ok) {
-    ownQuery = ownQuery.or("kind.is.null,kind.eq.buyer_request,kind.eq.customer_request");
-  }
-  const own = await ownQuery
+    .in("country", [...countries])
+    .or(employer.ok ? DEMAND_KIND_OR_FILTER : NON_EMPLOYER_DEMAND_KIND_OR_FILTER)
     .order("created_at", { ascending: false })
     .limit(WORLD_ROW_LIMIT + 1);
   if (own.error) return { ...out, error: "own_demand_read_failed" };
@@ -226,6 +248,10 @@ async function readDemand(
   const ownRows = (own.data ?? []) as unknown as OwnRequestRow[];
   if (ownRows.length > WORLD_ROW_LIMIT) out.truncated = true;
   for (const row of ownRows.slice(0, WORLD_ROW_LIMIT)) {
+    // Belt and braces on the direction: the database filtered, and a row that
+    // still does not classify as demand is dropped rather than guessed at. An
+    // unrecognised kind resolves to "other", never to demand.
+    if (!isDemandKind(row.kind)) continue;
     const mapped = toCanonicalDemand({
       id: row.id,
       source: "customer_request",

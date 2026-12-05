@@ -3,6 +3,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { extractJournalSuggestions } from "@/lib/structuring/extract-journal-suggestions";
 import { SKILL_HINTS_LT } from "@/lib/structuring/keywords";
+import { activeLocales } from "@/lib/i18n/config";
 
 /**
  * Journal stale/wrong-skill review state guard (PR B).
@@ -52,7 +53,12 @@ describe("Guard: owner examples — no random construction bundle", () => {
 describe("Guard: journal page computes a real per-entry chip source", () => {
   const page = read("app/[locale]/dashboard/journal/page.tsx");
   it("reads worker_skills.verified for the confirmed source", () => {
-    expect(page).toMatch(/select\(\s*["']skill_id,\s*verified,\s*skills\(slug\)["']/);
+    // `source` rides along since #1689 (the evidence-tier input for "work in
+    // numbers"); the assertion is that `verified` is READ, not the exact
+    // column list.
+    expect(page).toMatch(
+      /select\(\s*["']skill_id,\s*verified,(?:\s*verified_by,)?(?:\s*verified_at,)?(?:\s*source,)?\s*skills\(slug\)["']/,
+    );
   });
   it("recognizes skills from THIS entry's real text", () => {
     // One render-time recognition pass per entry: buildEntryDetectedSignals
@@ -97,7 +103,7 @@ describe("Guard: entry card surfaces review state + safe actions, not a profile-
 });
 
 describe("Guard: honest-source i18n exists in all active locales", () => {
-  for (const loc of ["lt", "en", "ru"] as const) {
+  for (const loc of activeLocales) {
     it(`${loc}: journalSkillLinks source + review keys present`, () => {
       const j = JSON.parse(read(`messages/${loc}.json`)) as Record<string, unknown>;
       const jsl = j.journalSkillLinks as Record<string, unknown>;

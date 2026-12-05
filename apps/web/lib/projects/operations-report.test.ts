@@ -27,9 +27,11 @@ const worker = (over: Partial<WorkerOps>): WorkerOps => ({
   ready: true,
   missing: [],
   needsFollowUp: false,
+  readinessUnknown: false,
   operationalStatus: null,
   readinessItems: [],
   docsMissing: 0,
+  docsToAgree: 0,
   docsReceived: 0,
   docsChecked: 0,
   docsBlocked: 0,
@@ -55,6 +57,7 @@ const ops = (workers: WorkerOps[]): ProjectOperations => ({
     needsFollowUp: 0,
     openReviewItems: 0,
     instructionsSent: 0,
+    readinessUnknown: 0,
     byOperationalStatus: {
       candidate: 0,
       contacted: 0,
@@ -67,6 +70,7 @@ const ops = (workers: WorkerOps[]): ProjectOperations => ({
     },
     withMissingDocs: 0,
     docsMissing: 0,
+    docsToAgree: 0,
     docsReceived: 0,
     docsChecked: 0,
     docsBlocked: 0,
@@ -100,9 +104,29 @@ describe("buildOperationsCsv — real data only", () => {
     expect(csv).not.toMatch(/verified|approved|guaranteed/i);
   });
 
+  it("a person whose readiness could not be read is 'unknown', never 'not_ready' or 0 (decision 0022)", () => {
+    const row = buildOperationsCsv(
+      ops([worker({ ready: false, readinessUnknown: true, missing: [], declaredSkills: null, journalEntries: null, openReviewItems: null })]),
+    )
+      .trimEnd()
+      .split("\r\n")[1];
+    expect(row).toContain("unknown");
+    expect(row).not.toContain("not_ready");
+  });
+
   it("escapes a worker name with a comma so columns stay aligned", () => {
     const csv = buildOperationsCsv(ops([worker({ name: "Doe, John" })]));
     expect(csv).toContain('"Doe, John"');
+  });
+
+  it("a worker name that starts like a formula is shown as text, never evaluated", () => {
+    for (const name of ['=HYPERLINK("x")', "+1", "-2", "@SUM(A1)"]) {
+      const row = buildOperationsCsv(ops([worker({ name })])).trimEnd().split("\r\n")[1];
+      expect(row.startsWith("'") || row.startsWith(`"'`), `${name} is neutralised`).toBe(true);
+    }
+    // An ordinary name is untouched.
+    const plain = buildOperationsCsv(ops([worker({ name: "Ona" })])).trimEnd().split("\r\n")[1];
+    expect(plain.startsWith("Ona,")).toBe(true);
   });
 
   it("includes v2 operational status + checklist columns from real data", () => {
@@ -126,5 +150,12 @@ describe("buildOperationsCsv — real data only", () => {
 
   it("filename is scoped to the project and filesystem-safe", () => {
     expect(operationsCsvFilename(ops([]))).toBe("operations-vilnius-site.csv");
+  });
+
+  it("filename keeps the letters of a name with diacritics", () => {
+    const o = ops([]);
+    expect(operationsCsvFilename({ ...o, project: { ...o.project, title: "Šiaulių objektas" } })).toBe(
+      "operations-siauliu-objektas.csv",
+    );
   });
 });

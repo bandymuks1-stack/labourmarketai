@@ -16,7 +16,10 @@ export type WaiverRejection =
   | "sha-not-covered"
   | "expired"
   | "axiom-not-waivable"
-  | "file-not-covered";
+  | "file-not-covered"
+  /** The run's PR is listed in the waiver AND changes owner-waivers.mjs
+   *  (owner order 2026-12-05, §1.14 P11). */
+  | "self-granted";
 
 export interface ExpectedFinding {
   code: string;
@@ -39,8 +42,13 @@ export interface ScopedOwnerWaiver {
   expectedFindings: readonly ExpectedFinding[];
   reason: string;
   resolvedBy: string;
-  /** ISO date, inclusive. */
-  expiresAt: string;
+  /** ISO date of the owner ruling. The waiver holds the 12-month rolling
+   *  internal term from it (owner P0 2026-10-22,
+   *  `apps/web/lib/authority/internal-authority-validity.mjs`). */
+  approvedAt: string;
+  /** ONLY when the owner set a term for this specific record: inclusive ISO
+   *  date that still expires by the calendar. Never set by an agent. */
+  ownerSetExpiresAt?: string;
   owner: string;
 }
 
@@ -74,7 +82,17 @@ export interface WaiverVerdict {
   blockingFindings: { finding: GateFinding; decision: WaiverDecision }[];
 }
 
+export declare const WAIVER_FILE: string;
+
 export declare const SCOPED_OWNER_WAIVERS: readonly ScopedOwnerWaiver[];
+
+/** The waivers of `headWaivers` that exist unchanged in `baseWaivers` (the
+ *  list on the PR's base commit). Added or edited records are dropped; a
+ *  `null` base list yields `[]` (fail closed). Owner order 2026-12-05. */
+export declare function waiversOnBase(
+  headWaivers: readonly ScopedOwnerWaiver[],
+  baseWaivers: readonly ScopedOwnerWaiver[] | null,
+): ScopedOwnerWaiver[];
 
 export declare function decideWaiver(
   finding: GateFinding,
@@ -92,3 +110,11 @@ export declare function waiverContextFromEnv(
   env?: Record<string, string | undefined>,
   now?: Date,
 ): WaiverContext;
+
+/** Last valid day (inclusive ISO date) of a waiver as of `today`: the
+ *  owner-set term if any, else the end of the current 12-month rolling term
+ *  from `approvedAt`. `null` = unreadable `approvedAt` (fail closed). */
+export declare function waiverValidUntil(
+  w: Pick<ScopedOwnerWaiver, "approvedAt" | "ownerSetExpiresAt">,
+  today: string,
+): string | null;

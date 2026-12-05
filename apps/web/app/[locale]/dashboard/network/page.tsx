@@ -1,31 +1,46 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { PageBack } from "@/components/app/premium/page-back";
+import { HomeRetry } from "@/components/app/home/home-retry";
+import { Notice } from "@/components/ui/Notice";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
+import { workspaceDisplayLabels } from "@/lib/company/organization-switch";
 import { redirect } from "next/navigation";
 
 import { Link } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getOwnedOrganizations } from "@/lib/company/owned-organizations";
-import { getGovernedOrganizations } from "@/lib/company/managed-organizations";
+import {
+  getGovernedOrganizations,
+  getInvitationOrganizations,
+} from "@/lib/company/managed-organizations";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
 import { listManagedProjects } from "@/lib/projects/projects";
+import { WorkerInvitations } from "@/components/app/worker-invitations";
+import { resolveWorkerInvitations } from "@/lib/worker/invitation-view";
+import { listMyPendingWorkerInvitations } from "@/lib/worker/invitations";
 import {
   listInvitationsForMe,
-  listMyEngagements,
+  listMyEngagementsResult,
   listMySentInvitations,
   searchPeopleAndCompanies,
 } from "@/lib/invitations/network";
 import { listMyTeamEnquiries } from "@/lib/company/team-enquiries";
 import { getEmployerOwnerProfileId } from "@/lib/communication/employer-resolution";
 import { InvitePanel } from "@/components/app/invite-panel";
+import { loadCanonicalDemand } from "@/lib/demand/canonical-demand";
 import {
   IncomingInvitationList,
   SentInvitationList,
 } from "@/components/app/invitation-list";
 import { MessageButton } from "@/components/app/message-button";
+import { VerifyEmailPrompt } from "@/components/app/verify-email-prompt";
+import { resolveContactPermission } from "@/lib/communication/contact-permission";
+import { isContactPermitted } from "@/lib/communication/communication-eligibility";
 import {
   MyTeamEnquiriesList,
   TeamEnquiryButton,
 } from "@/components/app/team-enquiry-entry";
-import { isWorkflowNotice } from "@/lib/approvals/approvals-model";
+import { isWorkflowNotice, parseWorkflowInstanceId, workflowApprovalsHref } from "@/lib/approvals/approvals-model";
 import {
   isEmployeeRequestNotice,
   isValidEmployeeRequestStatus,
@@ -34,7 +49,16 @@ import {
 import { DevelopmentReviewsSection } from "@/components/app/development-reviews-section";
 import { ManagementDecisionsSection } from "@/components/app/management-decisions-section";
 import { ApprovalsSection } from "./approvals-section";
+import { EndedEngagementNotice } from "./ended-engagement-notice";
+import { parseEndedEngagementId } from "@/lib/engagements/engagements-result-contract";
 import { RequestsSection } from "./requests-section";
+import { PageTitle } from "@/components/app/premium/page-title";
+import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { NEW_ORGANIZATION_HREF } from "@/lib/navigation/work-areas";
+
+// The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
+export const generateMetadata = dashboardPageMetadata("/dashboard/network", "network.title");
+
 
 /**
  * "Mano tinklas" (core-network area B) — a SUB-SURFACE of the person /
@@ -63,7 +87,12 @@ export default async function NetworkPage({
     /** Pre-selects the relationship in the invite panel (e.g. `student` from
      *  the institution's "Invite learners"); validated inside the panel. */
     relationship?: string;
+    /** `1` opens the invite panel on arrival — the exit the empty search and
+     *  the empty relationships list offer (no preset, nothing pre-selected). */
+    invite?: string;
     wf?: string;
+    instance?: string | string[];
+    engagement?: string | string[];
     req?: string;
     reqStatus?: string;
     reqType?: string;
@@ -74,12 +103,21 @@ export default async function NetworkPage({
     /** Which administration area the reader explicitly opened. Absent on the
      *  default screen, which is the whole point — see ADMIN_AREAS below. */
     area?: string;
+    /** Result of the progressive email proof the auth callback appended
+     *  (`ok` | `failed`); only ever used to word the prompt, never to claim
+     *  a verified state (the database alone establishes that). */
+    email_verify?: string;
+    view?: string;
+    sentInvitation?: string | string[];
   }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const { q, type, org, project, relationship, wf, req, reqStatus, reqType, rev, dec, area } =
+  const { q, type, org, project, relationship, invite, wf, instance, engagement, req, reqStatus, reqType, rev, dec, area, email_verify, view, sentInvitation } =
     await searchParams;
+  // The invitation door, for the two empty states below. The search text is
+  // kept so the reader lands back on the same screen with the panel open.
+  const inviteHref = `/dashboard/network?${q ? `q=${encodeURIComponent(q)}&` : ""}invite=1#network-invite` as "/dashboard";
   // Approvals-area outcome notice (Workflow & Approval Engine v1) —
   // validated against the closed notice vocabulary, never rendered raw.
   const workflowNotice = wf && isWorkflowNotice(wf) ? wf : null;
@@ -136,6 +174,8 @@ export default async function NetworkPage({
     (requestNotice ? "requests" : null) ??
     (rev ? "reviews" : null) ??
     (dec ? "decisions" : null);
+  const approvalInstanceId = openArea === "approvals" ? parseWorkflowInstanceId(instance) : undefined;
+  const engagementId = parseEndedEngagementId(engagement);
 
   // W7 marketplaceHub reconciliation: the three strings the W7-S4 move
   // carried here were the LAST live keys of the `marketplaceHub` namespace —
@@ -144,11 +184,88 @@ export default async function NetworkPage({
   // dead namespace (title "Marketplace", map/offers/shop cards, prepareBadge)
   // was deleted; the user reads exactly the same sentences.
   const t = await getTranslations("network");
+  // The unnamed-organization phrases live with the switcher's vocabulary so
+  // both surfaces say the same thing (owner walk 2026-09-07).
+  const tChat = await getTranslations("conversation.chat");
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect(`/${locale}/auth/login?next=/${locale}/dashboard/network`);
+  if (!user) {
+    if (!openArea && sentInvitation !== undefined) {
+      const target = isUuid(sentInvitation) ? sentInvitation : "unavailable";
+      redirect(`/${locale}/auth/login?next=${encodeURIComponent(`/${locale}/dashboard/network?sentInvitation=${target}`)}`);
+    }
+    const next = approvalInstanceId
+      ? encodeURIComponent(`/${locale}${workflowApprovalsHref(approvalInstanceId)}`)
+      : encodeURIComponent(`/${locale}/dashboard/network${engagementId ? `?engagement=${engagementId}` : view === "pending-invitations" ? "?view=pending-invitations" : ""}`);
+    redirect(`/${locale}/auth/login?next=${next}`);
+  }
+
+  if (approvalInstanceId) {
+    return (
+      <div className="flex flex-col gap-6" data-testid="network-page">
+        <ApprovalsSection
+          locale={locale}
+          notice={workflowNotice}
+          instanceId={approvalInstanceId}
+        />
+      </div>
+    );
+  }
+
+  if (!openArea && engagement !== undefined) {
+    return <EndedEngagementNotice engagementId={engagementId} backLabel={t("title")} />;
+  }
+
+  if (!openArea && sentInvitation !== undefined) {
+    const notice = await getTranslations("auth.notifications");
+    const result = await listMySentInvitations(isUuid(sentInvitation) ? sentInvitation : "");
+    const invitation = result.status === "ok" ? result.items[0] : null;
+    if (invitation) return <section className="flex flex-col gap-4" data-testid="sent-invitation-notice">
+      <PageTitle>{t("sent.title")}</PageTitle>
+      <SentInvitationList items={[invitation]} locale={locale} />
+    </section>;
+    if (result.status !== "ok") {
+      const retry = await getTranslations("homeRegions");
+      return <Notice tone="warning" title={<h1>{t("sent.title")}</h1>}
+        action={<HomeRetry label={retry("retry")} pendingLabel={retry("retrying")} testid="sent-invitation-retry" />}>
+        {notice("recordReadFailed")}
+      </Notice>;
+    }
+    return <Notice title={<h1>{t("sent.title")}</h1>} destination={{ href: "/dashboard/communication?support=access", label: (await getTranslations("communication.launcher"))("openLabel") }}>
+      {notice("recordUnavailable")}
+    </Notice>;
+  }
+
+  if (!openArea && view === "pending-invitations") {
+    const incoming = await listInvitationsForMe();
+    // The same mailbox proof as the bell gates both sources together.
+    const roster = incoming.status === "ok"
+      ? await resolveWorkerInvitations(locale, await listMyPendingWorkerInvitations())
+      : null;
+    return (
+      <div className="flex flex-col gap-4" data-testid="network-pending-invitations">
+        <PageTitle>{t("incoming.title")}</PageTitle>
+        {incoming.status === "email_unverified" ? (
+          <VerifyEmailPrompt
+            locale={locale}
+            next="/dashboard/network?view=pending-invitations"
+            result={email_verify ?? null}
+          />
+        ) : incoming.status !== "ok" ? (
+          <p role="status" className="text-sm text-text-secondary">{t("incoming.notices.error")}</p>
+        ) : incoming.items.length === 0 && !roster ? (
+          <p role="status" className="font-mono text-sm tabular-nums text-text-secondary">0</p>
+        ) : (
+          <>
+            {incoming.items.length > 0 && <IncomingInvitationList items={incoming.items} locale={locale} />}
+            {roster && <WorkerInvitations invitations={roster.rows} labels={roster.labels} />}
+          </>
+        )}
+      </div>
+    );
+  }
 
   // The organization list is the ONE read both screens need: the relationship
   // screen lists them, and the two org-scoped administration sections are
@@ -185,19 +302,37 @@ export default async function NetworkPage({
    * appeared to show "duplicated approval templates". The rows were never
    * duplicates; the two owners of them were indistinguishable.
    */
+  /**
+   * ONE resolver, not a second copy of the rule (owner walk 2026-09-07).
+   *
+   * This block used to hand-roll the switcher's positional suffix —
+   * `${unnamed} ${n}` — which is the same invented identity the owner read on
+   * production as "Įmonės erdvė 1 / 2". Two surfaces, one lie, and only one of
+   * them would ever have been fixed. It now calls `workspaceDisplayLabels`,
+   * so the honest type-aware phrase and the id-fragment tiebreak are defined
+   * in exactly one place.
+   */
   const organizations =
     orgsResult.kind === "ok"
-      ? orgsResult.organizations.map((o, i, all) => ({
-          id: o.id,
-          name:
-            o.name ||
-            // Numbered only when more than one is unnamed, so a single
-            // nameless company reads plainly. Same rule as the workspace
-            // switcher (workspaceDisplayLabels).
-            (all.filter((x) => !x.name).length > 1
-              ? `${t("organizations.unnamed")} ${all.filter((x, j) => !x.name && j <= i).length}`
-              : t("organizations.unnamed")),
-        }))
+      ? (() => {
+          const infos = orgsResult.organizations.map((o) => ({
+            id: o.id,
+            name: o.name,
+            kind: "organization" as const,
+            organizationType: o.organizationType,
+            accentIndex: 0,
+          }));
+          const byId = workspaceDisplayLabels(infos, {
+            personal: "",
+            unnamedOrganization: {
+              company: tChat("workspaceUnnamedCompany"),
+              agency: tChat("workspaceUnnamedAgency"),
+              team: tChat("workspaceUnnamedTeam"),
+              other: tChat("workspaceUnnamed"),
+            },
+          });
+          return infos.map((o) => ({ id: o.id, name: byId.get(o.id) ?? o.name }));
+        })()
       : [];
 
   /**
@@ -235,6 +370,27 @@ export default async function NetworkPage({
     capabilities: organizationCapabilities[i] ?? [],
   }));
 
+  /**
+   * The invite panel's organizations: the owned ones above, plus every other
+   * organization whose invitations this person may manage — an owner/admin
+   * membership, or a member the owner delegated invitation management to
+   * (owner direction 2026-09-24; never a job title). The mirror of
+   * `invitation_org_authority_v1`; `create_invitation_v2` re-checks it.
+   */
+  const invitationOrganizations = (await getInvitationOrganizations())
+    .filter((g) => !organizations.some((o) => o.id === g.id))
+    .map((g) => ({ id: g.id, name: g.name || t("organizations.unnamed") }));
+  const invitationCapabilities = await Promise.all(
+    invitationOrganizations.map((o) => readOrganizationCapabilities(o.id)),
+  );
+  const inviteOrganizations = [
+    ...organizationsWithCapabilities,
+    ...invitationOrganizations.map((o, i) => ({
+      ...o,
+      capabilities: invitationCapabilities[i] ?? [],
+    })),
+  ];
+
   // The strip reads each area its OWN title, from the namespace that section
   // already owns — so a link can never drift from the heading it opens, and
   // no fifth copy of these four names enters the catalogue.
@@ -255,13 +411,7 @@ export default async function NetworkPage({
     return (
       <div className="flex flex-col gap-6" data-testid="network-page">
         <header className="flex flex-col gap-1">
-          <Link
-            href={"/dashboard/network" as "/dashboard"}
-            className="inline-flex min-h-11 items-center gap-1 self-start font-mono text-meta uppercase tracking-label text-brand-orange transition-colors hover:text-text-primary"
-            data-testid="network-admin-back"
-          >
-            ← {t("admin.back")}
-          </Link>
+          <PageBack href={"/dashboard/network" as "/dashboard"} data-testid="network-admin-back">{t("admin.back")}</PageBack>
         </header>
         {openArea === "approvals" && (
           <ApprovalsSection
@@ -290,36 +440,136 @@ export default async function NetworkPage({
 
   const [
     projects,
-    engagements,
+    engagementsRead,
     sent,
     incoming,
     myTeamEnquiries,
     // W7-S4: joins the existing batch rather than adding a serial stage — the
     // move must not re-introduce the waterfall W7-S3 removed from the profile.
     employerOwnerProfileId,
+    // Universal network v1: the caller's OWN open needs, as targets of an
+    // employer → person invitation. Composed from the ONE canonical demand
+    // read (never a second `customer_requests` reader).
+    canonicalDemand,
   ] = await Promise.all([
     listManagedProjects(),
-    listMyEngagements(),
+    listMyEngagementsResult(),
     listMySentInvitations(),
     listInvitationsForMe(),
     listMyTeamEnquiries(),
     getEmployerOwnerProfileId(),
+    loadCanonicalDemand(),
   ]);
+  // A failed engagement read is UNKNOWN: the section says "could not load"
+  // rather than showing the empty state that invites a first invitation.
+  const engagements = engagementsRead.kind === "ok" ? engagementsRead.rows : [];
+  const myDemands =
+    canonicalDemand.state === "ok"
+      ? canonicalDemand.rows
+          .filter((r) => r.ownedByViewer && r.source === "customer_request" && r.actionable)
+          .map((r) => ({
+            id: r.id,
+            label: [r.roleText, r.country].filter(Boolean).join(" · ") || r.id.slice(0, 8),
+          }))
+      : [];
+  /**
+   * THE BUTTON IS THE ACTION (owner directive 2026-11-21, P1).
+   *
+   * "Kviesti studentus" led here with `?type=…&org=…&relationship=student`,
+   * and the person landed on the whole relationships page: its title and
+   * first screen are about "your companies, teams, partners", then an e-mail
+   * proof card and a people search — the invite form was the fourth block,
+   * below the first screen. The button named one action and opened a page
+   * about the organisation.
+   *
+   * `?invite=1` is the explicit action (every invite CTA carries it), so the
+   * page opens AS that action: the form first, titled after it, with the
+   * invitations already sent under it and one way back to every relationship.
+   * Nothing is removed — the full page is one tap away, unchanged.
+   */
+  if (invite === "1") {
+    const tLearners = await getTranslations("roleDashboards.company.learners");
+    const actionTitle = relationship === "student" ? tLearners("invite") : t("invite.title");
+    return (
+      <div className="flex flex-col gap-6" data-testid="network-page" data-view="invite">
+        <PageBack href={"/dashboard/network" as "/dashboard"} data-testid="network-invite-back">
+          {t("admin.back")}
+        </PageBack>
+        <div id="network-invite">
+          <InvitePanel
+            locale={locale}
+            organizations={inviteOrganizations}
+            projects={projects.map((p) => ({ id: p.id, title: p.title }))}
+            demands={myDemands}
+            defaultType={type}
+            defaultOrganizationId={org}
+            defaultProjectId={project}
+            defaultRelationshipSlug={relationship}
+            defaultOpen
+            pageTitle={actionTitle}
+          />
+        </div>
+        <section className="flex flex-col gap-2" data-testid="network-sent">
+          <h2 className="font-mono text-meta uppercase tracking-label text-text-secondary">
+            {t("sent.title")}
+          </h2>
+          {sent.status === "ok" ? (
+            <SentInvitationList items={sent.items} locale={locale} />
+          ) : sent.status === "needs-migration" ? (
+            <p className="text-xs text-text-muted" data-testid="network-sent-not-enabled">
+              {t("notEnabled")}
+            </p>
+          ) : (
+            <p className="text-xs text-text-muted">{t("sent.error")}</p>
+          )}
+        </section>
+      </div>
+    );
+  }
+
   const search = q ? await searchPeopleAndCompanies(q) : null;
+  // WHICH discovered people may actually be messaged (§8.1, default-closed):
+  // the same resolver the open-conversation action uses, so the button is
+  // drawn only where pressing it can succeed.
+  const contactable = new Set<string>();
+  if (search) {
+    await Promise.all(
+      search.people.map(async (p) => {
+        if (!p.profileId) return;
+        try {
+          if (isContactPermitted(await resolveContactPermission(p.profileId))) {
+            contactable.add(p.profileId);
+          }
+        } catch {
+          /* unknown → not contactable (default-closed) */
+        }
+      }),
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6" data-testid="network-page">
       <header className="flex flex-col gap-1">
-        <p className="font-mono text-meta uppercase tracking-label text-brand-orange">
+        <p className="font-mono text-meta uppercase tracking-label text-text-muted">
           {t("eyebrow")}
         </p>
-        <h1 className="font-display text-3xl font-bold tracking-tightest text-text-primary">
-          {t("title")}
-        </h1>
+        <PageTitle>{t("title")}</PageTitle>
         <p className="text-sm text-text-secondary">{t("intro")}</p>
       </header>
 
       {/* Invitations addressed to ME — the most actionable thing first. */}
+      {/* An invitation addressed to an EMAIL is only shown to that mailbox's
+          proven owner. An unverified person is not blocked from anything else
+          — they are offered the one-tap proof, here, where it is needed. */}
+      {incoming.status === "email_unverified" && (
+        <section className="flex flex-col gap-2" data-testid="network-email-unverified">
+          <VerifyEmailPrompt
+            locale={locale}
+            next="/dashboard/network"
+            result={email_verify ?? null}
+          />
+        </section>
+      )}
       {incoming.status === "ok" && incoming.items.length > 0 && (
         <section className="flex flex-col gap-2" data-testid="network-incoming">
           <h2 className="font-mono text-meta uppercase tracking-label text-text-secondary">
@@ -351,11 +601,11 @@ export default async function NetworkPage({
             maxLength={80}
             placeholder={t("search.placeholder")}
             data-testid="network-search-input"
-            className="min-h-10 min-w-0 flex-1 rounded-md border border-ink-500 bg-ink-800/40 px-3 py-2 text-sm text-text-primary"
+            className="min-h-11 min-w-0 flex-1 rounded-md border border-ink-500 bg-ink-800/40 px-3 py-2 text-sm text-text-primary"
           />
           <button
             type="submit"
-            className="inline-flex min-h-10 items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm font-medium text-brand-blue hover:border-brand-blue"
+            className="inline-flex min-h-11 items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm font-medium text-brand-blue hover:border-brand-blue"
           >
             {t("search.submit")}
           </button>
@@ -375,7 +625,16 @@ export default async function NetworkPage({
             )}
             {search.people.length === 0 && search.companies.length === 0 ? (
               <p className="text-xs text-text-muted" data-testid="network-search-empty">
-                {t("search.empty")}
+                {t("search.empty")}{" "}
+                {/* Zero results is not a dead end: the person who is not on the
+                    platform (or not discoverable) is reached by invitation. */}
+                <Link
+                  href={inviteHref}
+                  className="font-medium text-brand-blue underline-offset-2 hover:underline"
+                  data-testid="network-search-empty-cta"
+                >
+                  {t("search.emptyCta")}
+                </Link>
               </p>
             ) : (
               <>
@@ -398,10 +657,26 @@ export default async function NetworkPage({
                         <span className="ml-auto">
                           {/* Contact goes through the existing permission-
                               gated message flow — never a raw channel. */}
-                          <MessageButton
-                            profileId={p.profileId}
-                            labelKey="messageWorker"
-                          />
+                          {p.profileId && contactable.has(p.profileId) ? (
+                            <MessageButton
+                              profileId={p.profileId}
+                              labelKey="messageWorker"
+                            />
+                          ) : (
+                            // WAS A DEAD END (walked 2026-10-01): the button
+                            // was drawn for every discovered person, but
+                            // opening a thread needs a recorded relationship
+                            // (§8.1) — so for anyone without one it bounced
+                            // to the inbox with "cannot open". Say so, and
+                            // point at the two real ways in.
+                            <Link
+                              href={inviteHref}
+                              className="max-w-xs text-meta leading-snug text-text-muted underline-offset-2 hover:text-brand-blue hover:underline"
+                              data-testid={`network-person-no-contact-${p.workerId}`}
+                            >
+                              {t("search.noContactYet")}
+                            </Link>
+                          )}
                         </span>
                       </li>
                     ))}
@@ -418,7 +693,7 @@ export default async function NetworkPage({
                         <span className="text-sm font-medium text-text-primary">
                           {c.displayName}
                         </span>
-                        <span className="font-mono text-meta uppercase tracking-label text-text-muted">
+                        <span className="text-meta text-text-muted">
                           {t(`search.orgType.${c.organizationType}`)}
                         </span>
                         {c.country && (
@@ -442,16 +717,21 @@ export default async function NetworkPage({
         )}
       </section>
 
-      {/* The canonical Pakviesti action. */}
-      <InvitePanel
-        locale={locale}
-        organizations={organizationsWithCapabilities}
-        projects={projects.map((p) => ({ id: p.id, title: p.title }))}
-        defaultType={type}
-        defaultOrganizationId={org}
-        defaultProjectId={project}
-        defaultRelationshipSlug={relationship}
-      />
+      {/* The canonical Pakviesti action. `id` is the anchor the two empty
+          states above link to; `?invite=1` opens it on arrival. */}
+      <div id="network-invite">
+        <InvitePanel
+          locale={locale}
+          organizations={inviteOrganizations}
+          projects={projects.map((p) => ({ id: p.id, title: p.title }))}
+          demands={myDemands}
+          defaultType={type}
+          defaultOrganizationId={org}
+          defaultProjectId={project}
+          defaultRelationshipSlug={relationship}
+          defaultOpen={invite === "1"}
+        />
+      </div>
 
       {/* My sent invitations with the real lifecycle. */}
       <section className="flex flex-col gap-2" data-testid="network-sent">
@@ -526,7 +806,7 @@ export default async function NetworkPage({
                 identity, so without this link a one-company owner had no
                 route to a second organization anywhere in the product. */}
             <Link
-              href="/dashboard/start/company"
+              href={NEW_ORGANIZATION_HREF as "/dashboard/start/company"}
               className="inline-flex min-h-11 w-fit items-center font-mono text-meta uppercase tracking-label text-brand-blue hover:underline"
               data-testid="network-add-company"
             >
@@ -542,7 +822,7 @@ export default async function NetworkPage({
               {t("organizations.noCompanyDesc")}
             </p>
             <Link
-              href="/dashboard/start/company"
+              href={NEW_ORGANIZATION_HREF as "/dashboard/start/company"}
               className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md border border-brand-blue/40 bg-brand-blue/5 px-3 py-1.5 text-sm text-brand-blue hover:bg-brand-blue/10"
               data-testid="network-add-company"
             >
@@ -597,8 +877,25 @@ export default async function NetworkPage({
             {t("relationships.why")}
           </p>
         )}
-        {engagements.length === 0 ? (
-          <p className="text-xs text-text-muted">{t("relationships.empty")}</p>
+        {engagementsRead.kind !== "ok" ? (
+          <p
+            role="alert"
+            className="text-xs text-text-secondary"
+            data-testid="network-relationships-unavailable"
+          >
+            {t("relationships.unavailable")}
+          </p>
+        ) : engagements.length === 0 ? (
+          <p className="text-xs text-text-muted" data-testid="network-relationships-empty">
+            {t("relationships.empty")}{" "}
+            <Link
+              href={inviteHref}
+              className="font-medium text-brand-blue underline-offset-2 hover:underline"
+              data-testid="network-relationships-empty-cta"
+            >
+              {t("relationships.emptyCta")}
+            </Link>
+          </p>
         ) : (
           <ul className="flex flex-col gap-2">
             {engagements.map((e) => (
@@ -610,7 +907,7 @@ export default async function NetworkPage({
                 <span className="text-sm text-text-primary">
                   {e.organizationName ?? t("relationships.noOrg")}
                 </span>
-                <span className="font-mono text-meta uppercase tracking-label text-text-muted">
+                <span className="text-meta text-text-muted">
                   {t(`relationships.slug.${e.relationshipSlug}`)}
                 </span>
                 {e.title && (

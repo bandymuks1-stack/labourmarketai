@@ -346,7 +346,7 @@ const stripComments = (src: string): string =>
 
 describe("conversation attachments — orphan story (pre-send remove + honest register failure)", () => {
   const composer = read("components/app/communication-composer.tsx");
-  const actions = read("lib/communication/actions.ts");
+  const actions = read("lib/communication/communication-core.ts");
 
   it("removing an UPLOADED tray attachment deletes its blob (exact storagePath)", () => {
     expect(stripComments(composer)).toMatch(
@@ -403,7 +403,6 @@ describe("reads are short-TTL signed URLs only — getPublicUrl is banned", () =
     "lib/journal/personal-gallery.ts",
     "lib/journal/project-gallery.ts",
     "lib/profile/avatar.ts",
-    "lib/communication/attachments.ts",
     "lib/buyer/customer-request-attachments.ts",
     "app/api/documents/file/[fileId]/route.ts",
   ] as const;
@@ -422,6 +421,17 @@ describe("reads are short-TTL signed URLs only — getPublicUrl is banned", () =
       expect(code).not.toMatch(/getPublicUrl/i);
     });
   }
+  // Chat attachments are the exception that serves NO link at all: the app's
+  // own door streams the bytes after a per-request RLS check (a cached storage
+  // URL outlived a removal in production walk 46509628944).
+  it("chat attachments: the reader links the app door; the door streams with no-store and mints no link", () => {
+    const reader = stripComments(read("lib/communication/attachments.ts"));
+    expect(reader).not.toMatch(/createSignedUrls?\(|getPublicUrl/i);
+    const door = stripComments(read("app/api/communication/attachments/[attachmentId]/route.ts"));
+    expect(door).toMatch(/\.download\(row\.storage_path\)/);
+    expect(door).toMatch(/private, no-store/);
+    expect(door).not.toMatch(/createSignedUrls?\(|getPublicUrl|redirect\(/i);
+  });
   for (const rel of WRITE_PATHS) {
     it(`${rel}: upload path never mints a public URL`, () => {
       expect(stripComments(read(rel))).not.toMatch(/getPublicUrl/i);

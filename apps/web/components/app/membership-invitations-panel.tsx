@@ -28,6 +28,8 @@ export type InvitationsPanelLabels = {
   readonly roleLabels: Record<MembershipRole, string>;
   readonly accept: string;
   readonly decline: string;
+  /** "Invited by {name}" — `{name}` is replaced with the inviter's name. */
+  readonly invitedBy: string;
   readonly outcomes: Record<string, string>;
 };
 
@@ -59,7 +61,8 @@ export function MembershipInvitationsPanel({
   return (
     <Card compact>
       <div
-        className="flex flex-col gap-3"
+        id="membership-invitations"
+        className="flex scroll-mt-20 flex-col gap-3"
         data-testid="membership-invitations-panel"
       >
         <header className="flex flex-col gap-1">
@@ -81,13 +84,18 @@ export function MembershipInvitationsPanel({
               <span className="rounded-sm border border-ink-500 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-text-secondary">
                 {labels.roleLabels[inv.role]}
               </span>
+              {inv.inviterName ? (
+                <span className="text-xs text-text-secondary" data-testid={`membership-invitation-inviter-${inv.membershipId}`}>
+                  {labels.invitedBy.replace("{name}", inv.inviterName)}
+                </span>
+              ) : null}
               <form action={action}>
                 <input type="hidden" name="intent" value="accept" />
                 <input type="hidden" name="membershipId" value={inv.membershipId} />
                 <button
                   type="submit"
                   disabled={pending}
-                  className="rounded-md bg-brand-blue px-3 py-1 text-xs font-semibold text-white disabled:opacity-50"
+                  className="rounded-md bg-brand-blue px-3 py-1 text-xs font-semibold text-text-on-brand disabled:opacity-50"
                   data-testid={`membership-accept-${inv.membershipId}`}
                 >
                   {labels.accept}

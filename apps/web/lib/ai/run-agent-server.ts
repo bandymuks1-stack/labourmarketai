@@ -23,13 +23,25 @@
  */
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { readRequestHost } from "@/lib/config/request-host";
 import { getAiRuntimeConfig, getAiProviderStates } from "./runtime/config";
+import { sharedProviderCooldown } from "./runtime/provider-cooldown";
+import { sharedProviderCounters } from "./runtime/provider-counters";
 import {
   auditDispositionFor,
   countAiRunsTodayBestEffort,
   persistAiRunAudit,
 } from "./runtime/audit-store";
-import { persistUsageCostEvent } from "@/lib/usage/usage-cost-store";
+import {
+  countOrgAiRunsTodayBestEffort,
+  resolveOrgDailyRunCap,
+} from "./runtime/org-run-cap";
+import {
+  noteMonthAiSpend,
+  readMonthAiSpendEurBestEffort,
+  resolveMonthlyCostCapEur,
+} from "./runtime/monthly-cost-cap";
+import { buildUsageCostEventRow, persistUsageCostEvent } from "@/lib/usage/usage-cost-store";
 import { resolveAnalyticsAttribution } from "@/lib/telemetry/analytics-attribution";
 import { getPromptEntry } from "./registry/registry";
 import { runAiAgentCore, type AiAgentOutcome, type RunAgentOptions } from "./run-agent";
@@ -41,7 +53,10 @@ export async function runAiAgent<T = unknown>(
   opts: RunAgentOptions,
 ): Promise<AiAgentOutcome<T>> {
   const entry = getPromptEntry(agent);
-  const cfg = getAiRuntimeConfig();
+  // The request's Host (null outside a request) is the second production
+  // evidence for the local-runtime host policy; read once, handed down.
+  const ctx = { requestHost: await readRequestHost() };
+  const cfg = getAiRuntimeConfig(ctx);
 
   // Persisted daily-run counter (live runs only; best-effort — see docblock).
   let runsToday = opts.runsToday;
@@ -50,13 +65,58 @@ export async function runAiAgent<T = unknown>(
     if (counted !== null) runsToday = counted;
   }
 
+  // Per-organization vendor-run cap (live runs only; fail-open, see
+  // runtime/org-run-cap.ts). Personal / cron runs have no organization and are
+  // governed by the global budget alone.
+  let orgRunsToday = opts.orgRunsToday;
+  let orgDailyRunCap = opts.orgDailyRunCap;
+  if (orgRunsToday === undefined && cfg.state === "live") {
+    try {
+      const { organizationId } = await resolveAnalyticsAttribution();
+      if (organizationId) {
+        const counted = await countOrgAiRunsTodayBestEffort(organizationId);
+        if (counted !== null) {
+          orgRunsToday = counted;
+          orgDailyRunCap = orgDailyRunCap ?? resolveOrgDailyRunCap();
+        }
+      }
+    } catch {
+      // no request context — honest skip
+    }
+  }
+
+  // Monthly euro cap (live runs only; OFF unless AI_MONTHLY_COST_CAP_EUR is
+  // set). FAIL-CLOSED: an unreadable spend stays null and the core refuses —
+  // see runtime/monthly-cost-cap.ts.
+  let monthlyCostCapEur = opts.monthlyCostCapEur;
+  let monthAiSpendEur = opts.monthAiSpendEur;
+  if (monthlyCostCapEur === undefined && cfg.state === "live") {
+    monthlyCostCapEur = resolveMonthlyCostCapEur();
+    if (monthlyCostCapEur !== null && monthAiSpendEur === undefined) {
+      monthAiSpendEur = await readMonthAiSpendEurBestEffort(undefined, new Date(), monthlyCostCapEur);
+    }
+  }
+
   // The server boundary is the only place that can observe what the operator
   // configured, so it is the only place that can hand the core a chain. Callers
   // that pass their own states (tests, evals) keep them.
   const outcome = await runAiAgentCore<T>(entry, input, cfg, {
     ...opts,
     runsToday,
-    providerStates: opts.providerStates ?? getAiProviderStates(),
+    orgRunsToday,
+    orgDailyRunCap,
+    monthlyCostCapEur,
+    monthAiSpendEur,
+    providerStates: opts.providerStates ?? getAiProviderStates(ctx),
+    // A provider that just answered 429 / 5xx / timed out is tried LAST on the
+    // next run (free allowances stay spent for a window). Callers that supply
+    // their own states keep their own (absent) cooldown.
+    providerCooldown:
+      opts.providerCooldown ?? (opts.providerStates ? undefined : sharedProviderCooldown),
+    // Per-provider requests / latency / rate limits / errors, in memory only
+    // (no payload, no export). Same rule as the cooldown for injected states.
+    providerCounters:
+      opts.providerCounters ?? (opts.providerStates ? undefined : sharedProviderCounters),
   });
 
   // Append-only audit trail for REAL runs — never blocks the outcome.
@@ -104,7 +164,12 @@ export async function runAiAgent<T = unknown>(
     // for a model that never ran. It belongs in the audit trail above, which
     // says what happened, and NOT here, which says what it cost.
     let costPersisted = true;
-    if (disposition === "vendor_run") {
+    // A refusal by the data egress gate engaged no vendor: it is audited
+    // above (blocked_reason = egress_refused) and NEVER costed — the ledger
+    // used to receive the pre-run estimate of a model that did not run, and
+    // the per-organization cap counted it as usage (audit 2026-10-16, AI-1).
+    const egressRefused = outcome.routing.blocked === "egress_refused";
+    if (disposition === "vendor_run" && !egressRefused) {
       let organizationId: string | null = null;
       try {
         const attribution = await resolveAnalyticsAttribution();
@@ -118,6 +183,11 @@ export async function runAiAgent<T = unknown>(
         requestContext: agent,
         eventId: runId,
       });
+      // Keep this instance's month total current without re-reading the
+      // ledger (runtime/monthly-cost-cap.ts). Only a row that landed counts.
+      if (costPersisted && monthlyCostCapEur !== undefined && monthlyCostCapEur !== null) {
+        noteMonthAiSpend(buildUsageCostEventRow(outcome.routing));
+      }
     }
     if (!persisted) {
       // W14 audit P0-2. `persistAiRunAudit` reports whether the row landed,

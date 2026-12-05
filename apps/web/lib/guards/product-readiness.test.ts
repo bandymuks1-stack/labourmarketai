@@ -166,7 +166,7 @@ describe("account page marks roles from a single honest status source", () => {
     expect(txt).not.toMatch(/account\.preview_workspace/);
     const lt = readWeb("messages/lt.json");
     // The label itself still exists (role switcher owns it now).
-    expect(lt).toMatch(/"preview_workspace":\s*"Ruošiama"/);
+    expect(lt).toMatch(/"preview_workspace":\s*"Peržiūra"/);
     expect(lt).toMatch(/"rolesIntro":/);
   });
 });
@@ -274,9 +274,11 @@ describe("confirmation-required copy is present", () => {
 // ── 11. Role switcher exposes the non-locking intro inside the menu ─────
 
 describe("role switcher honest framing", () => {
-  it("RoleSwitcher renders the rolesIntro copy in its menu", () => {
-    const txt = readWeb("components/app/role-switcher.tsx");
-    expect(txt).toMatch(/tAccount\("rolesIntro"\)/);
+  it("the account page renders the rolesIntro copy", () => {
+    // RE-ANCHORED 2026-10-25: the role switcher was retired with the one
+    // header; the non-locking framing lives on the account page.
+    const txt = readWeb("app/[locale]/dashboard/account/page.tsx");
+    expect(txt).toMatch(/t\("account\.rolesIntro"\)/);
   });
 });
 
@@ -297,10 +299,8 @@ describe("central config drives role + suggestion + activity surfaces", () => {
       .filter((id): id is string => !!id);
     expect(new Set(active)).toEqual(new Set(["worker"]));
   });
-  it("RoleSwitcher + account page read availability from the catalogue", () => {
-    const rs = readWeb("components/app/role-switcher.tsx");
+  it("the account page reads availability from the catalogue", () => {
     const acct = readWeb("app/[locale]/dashboard/account/page.tsx");
-    expect(rs).toMatch(/ROLE_BY_ID|LABOUR_MARKET_ROLES/);
     expect(acct).toMatch(/ROLE_BY_ID/);
   });
   it("suggestion-statuses config exists and externally_confirmed is preparing", () => {
@@ -312,7 +312,7 @@ describe("central config drives role + suggestion + activity surfaces", () => {
       /id:\s*"externally_confirmed",[\s\S]{0,300}availability:\s*"preparing"/,
     );
   });
-  it("activity-type config exists, only work_done + skill_claim are active", () => {
+  it("activity-type config exists, only the production-proven types are active", () => {
     const txt = readWeb("lib/config/activity-types.ts");
     expect(txt).toMatch(/ACTIVITY_TYPES/);
     // Split by `id:` and read each row's availability independently — a
@@ -326,16 +326,21 @@ describe("central config drives role + suggestion + activity surfaces", () => {
         return id && avail === "active" ? id : null;
       })
       .filter((id): id is string => !!id);
-    expect(new Set(active)).toEqual(new Set(["work_done", "skill_claim"]));
+    // 2026-11-10 (owner P0): five more types run in production and are proven
+    // by walks; each active row names its FUNCTION_REGISTER proof, checked by
+    // lib/guards/catalog-status-evidence.test.ts.
+    expect(new Set(active)).toEqual(
+      new Set(["work_done", "skill_claim", "service_offer", "worker_need", "project_need", "team_offer", "document_record"]),
+    );
   });
-  it("feature-availability blocks matching / marketplace by config", () => {
+  it("feature-availability keeps AI matching / marketplace out of the active set", () => {
     // The catalogue was reshaped in PR #36 to use FeatureKey ids instead
-    // of dotted keys. Matching + marketplace remain `hidden` here; the
-    // earlier ai.* / score.* rows are covered by the messages-level
-    // honest-claims guard above (which forbids "AI verified", etc.).
+    // of dotted keys. Marketplace remains `hidden`; AI matching is switched
+    // off and listed as `preparing` with its reason (2026-11-10), while
+    // rule-based matching is the separate proven `rule_matching` row.
     const txt = readWeb("lib/config/feature-availability.ts");
     expect(txt).toMatch(
-      /key:\s*"matching",[\s\S]{0,200}availability:\s*"hidden"/,
+      /key:\s*"matching",[\s\S]{0,200}availability:\s*"preparing"/,
     );
     expect(txt).toMatch(
       /key:\s*"marketplace",[\s\S]{0,200}availability:\s*"hidden"/,
@@ -501,14 +506,30 @@ describe("feature-availability + config-driven dashboard", () => {
         "planning",
         "network",
         "account_roles",
+        // Registry row 6.1: the service-offer loop (publish → found in the
+        // one market → requested → accepted → conversation) is live and
+        // proven on production; the catalogue said "preparing" (stale).
+        "service_offers",
+        // 2026-11-10 (owner P0): shipped and proven by production walks, still
+        // "preparing" in the catalogue. Each names its register proof
+        // (lib/guards/catalog-status-evidence.test.ts).
+        "role_expansion",
+        "external_confirmation",
+        "company_workspace",
+        "agency_workspace",
+        "customer_workspace",
+        "document_records",
+        "team_offers",
+        "work_needs",
+        "rule_matching",
       ]),
     );
   });
 
-  it("matching + marketplace are hidden by config", () => {
+  it("AI matching is not active and marketplace is hidden by config", () => {
     const txt = readWeb("lib/config/feature-availability.ts");
     expect(txt).toMatch(
-      /key:\s*"matching",[\s\S]{0,200}availability:\s*"hidden"/,
+      /key:\s*"matching",[\s\S]{0,200}availability:\s*"preparing"/,
     );
     expect(txt).toMatch(
       /key:\s*"marketplace",[\s\S]{0,200}availability:\s*"hidden"/,
@@ -592,14 +613,13 @@ describe("catalogue-driven primary nav", () => {
     expect(txt).toMatch(/TAB_META/);
   });
 
-  it("BottomNav + DashboardTabs read VISIBLE_PRIMARY_NAV_ITEMS", () => {
-    const bn = readWeb("components/app/bottom-nav.tsx");
-    const dt = readWeb("components/app/dashboard-tabs.tsx");
-    expect(bn).toMatch(/getAdvancedNavItems|VISIBLE_PRIMARY_NAV_ITEMS/);
-    expect(dt).toMatch(/getAdvancedNavItems|VISIBLE_PRIMARY_NAV_ITEMS/);
+  it("the one header reads the catalogue-derived nav items", () => {
+    // RE-ANCHORED 2026-10-25: BottomNav + DashboardTabs retired with the one header.
+    const header = readWeb("components/app/conversation/chat/conversation-header.tsx");
+    expect(header).toMatch(/getCoreNavItems\(\)/);
+    expect(header).toMatch(/getHeaderOverflowNavItems\(/);
     // No hardcoded TABS arrays left behind.
-    expect(bn).not.toMatch(/^const TABS\s*=/m);
-    expect(dt).not.toMatch(/^const TABS\s*=/m);
+    expect(header).not.toMatch(/^const TABS\s*=/m);
   });
 
   it("only the expected active surfaces become primary nav tabs", () => {
@@ -740,11 +760,10 @@ describe("role catalogue + shared role-card model", () => {
     expect(txt).not.toMatch(/getVisibleRoleOptions/);
   });
 
-  it("RoleSwitcher + account page still consume the role catalogue", () => {
-    const rs = readWeb("components/app/role-switcher.tsx");
+  it("the account page still consumes the role catalogue", () => {
     const acct = readWeb("app/[locale]/dashboard/account/page.tsx");
-    // PR #35 wired both through ROLE_BY_ID — this guard prevents drift.
-    expect(rs).toMatch(/ROLE_BY_ID|LABOUR_MARKET_ROLES/);
+    // PR #35 wired it through ROLE_BY_ID — this guard prevents drift. (The
+    // header role switcher it was paired with retired 2026-10-25.)
     expect(acct).toMatch(/ROLE_BY_ID/);
   });
 
@@ -862,13 +881,18 @@ describe("supergrand vision surface", () => {
     expect(page).toMatch(/t\("honesty"\)/);
   });
 
-  it("vision control room declares PR #18 BLOCKED + owner smoke PENDING", () => {
+  it("vision control room carries no internal owner-smoke / PR status rows (public page)", () => {
     const lt = JSON.parse(readWeb("messages/lt.json"));
     const en = JSON.parse(readWeb("messages/en.json"));
-    expect(lt.vision.controlRoom.ownerSmokeStatus).toBe("PENDING");
-    expect(en.vision.controlRoom.ownerSmokeStatus).toBe("PENDING");
-    expect(lt.vision.controlRoom.pr18Status).toMatch(/BLOCKED/);
-    expect(en.vision.controlRoom.pr18Status).toMatch(/BLOCKED/);
+    // Internal engineering status ("Owner production smoke: PENDING",
+    // "PR #18: BLOCKED (issue #32)") was rendered to the public /vision page
+    // in every locale. Removed 2026-09-20 — the rows and their keys are gone.
+    for (const k of ["ownerSmokeLabel", "ownerSmokeStatus", "pr18Label", "pr18Status"]) {
+      expect(lt.vision.controlRoom[k], `lt vision.controlRoom.${k}`).toBeUndefined();
+      expect(en.vision.controlRoom[k], `en vision.controlRoom.${k}`).toBeUndefined();
+    }
+    const page = readWeb("components/marketing/labour-market-os-map.tsx");
+    expect(page).not.toMatch(/ownerSmoke|pr18/);
     // The fake-claims row must read "never used" in both locales.
     expect(lt.vision.controlRoom.fakeClaimsStatus).toMatch(/Niekada/);
     expect(en.vision.controlRoom.fakeClaimsStatus).toMatch(/Never/);
@@ -2371,21 +2395,342 @@ describe("no migration files added by this sprint", () => {
     // additive evidence columns + billing_checkout_operations table + the
     // billing_customers (owner, provider, test_mode) key. No data loss.
     // summed: `ls supabase/migrations/*.sql | wc -l` = 265.
-    // Bumped 265 -> 266 for the office & professional profession catalogue
-    // seed (20260906120000_professions_catalogue_office_v1, paired rollback;
-    // window 6 G-D2). INSERT … ON CONFLICT DO NOTHING only — 15 skills, 9
-    // professions, 50 profession_skills links; no DDL, no grants, no RLS.
-    // Human-gated by the catalogue-DML policy (draft + needs-human-gate;
-    // owner applies via Supabase MCP, APPLY BEFORE MERGE). RECOUNTED from the
-    // tree on this branch alone: `ls supabase/migrations/*.sql | wc -l` = 266
-    // (two other open drafts, #1566 and #1572, each add one on top of 265;
-    // whichever merges later re-counts).
     // Bumped 265 -> 266 for public_vacancies_active_last_seen_idx_v1 (Lane H
     // window 6, 2026-09-06, GREEN additive: one partial index for the board
     // supply-freshness read measured 270.8 ms mean / 6,747 ms max; paired
     // rollback; applied by the orchestrator via MCP). RECOUNTED from the
     // tree: `ls supabase/migrations/*.sql | wc -l` = 266.
-const SPRINT_BASELINE = 267;
+    // Bumped 266 -> 267 for worker_board_excludes_supply_v1 (owner window 7
+    // §4, 2026-09-06): the worker board's gated read had NO `kind` filter, so
+    // agency SUPPLY offers (kind='agency_offer') were served to every worker
+    // as open jobs — measured 2 of 9 rows on production. RED class
+    // (SECURITY DEFINER body replace); draft + needs-human-gate, NOT applied.
+    // Bumped 267 -> 268 for agency_board_excludes_supply_v1 (2026-09-06):
+    // list_open_demand_for_agencies had no `kind` filter either, so an agency
+    // browsing for work to staff was served OTHER agencies' offers as demand —
+    // measured on production as 2 of 12 rows, through the real RPC under the
+    // agency's own auth. RED class (SECURITY DEFINER body replace).
+    // RECOUNTED FROM THE TREE, never summed: `ls supabase/migrations/*.sql`
+    // = 273 files.
+    //
+    // 269 -> 270: the two 2026-09-07 owner-approved migrations
+    // (organization_evidence_import_v1, employer_supply_discovery_v1). Both
+    // are now APPLIED (ledger 20260907180944 and 20260907180546) and both
+    // carry `@human-gate-approved` naming the decisions EVID-1 / DEM-9. The
+    // comments that stood here called them "NOT applied" and said they carry
+    // "NO marker"; that was true when written and is false now, so it is
+    // corrected rather than carried forward. They remain RED class - a marker
+    // acknowledges risk, it never reclassifies a file to GREEN.
+    //
+    // 270 -> 271: the notification-spine service_role grant (20260906060000,
+    // #1566). Two additive grants - select/insert/update on
+    // notification_events, select on notification_preferences - so the
+    // emitters and the email dispatcher's consent read stop failing 42501.
+    // Measured on production 2026-09-07: service_role holds NO privilege on
+    // either table, and `rolbypassrls` is true, so RLS is not the blocker -
+    // the missing GRANT is. RED (privilege surface), owner-gated. The line
+    // here once said "NOT applied"; the owner approved it and it went to
+    // production 2026-09-08 as ledger 20260908061619, so that is corrected
+    // rather than carried forward. RED class is unchanged by having applied.
+    //
+    // 271 -> 272: the recipient-discovery reads (20260908070000, same PR).
+    // The write grant alone did NOT fix the cron. The first real invocation
+    // after it landed still returned HTTP 503 - not 401, so auth was fine and
+    // the function ran ~930 ms before failing. The digest sweep opens by
+    // reading journal_entries.worker_id and then workers(id, profile_id), and
+    // service_role held no privilege on EITHER, so PostgREST answered 42501
+    // and `if (error) return { kind: "unavailable" }` became the 503 before a
+    // single row could be written (notification_events was still 2 rows / 0
+    // digests afterwards - nothing was half-delivered). Reproduced under
+    // `set local role service_role` in a deliberately aborted transaction:
+    // journal_entries=BLOCKED_42501 workers=BLOCKED_42501. SELECT ONLY on
+    // both; no write privilege, because the spine reads domain rows and never
+    // writes them. It also un-breaks `workerProfileId()`, which discards its
+    // error and so reported a denied read as "row_unreadable" - the booking
+    // and absence emitters were silently dead for the same reason. Email is
+    // NOT implicated: the email hop runs only after a successful insert, is
+    // wholly try/caught, and stops at `channel_disabled` with 0 opt-ins.
+    // RED (privilege surface), owner-approved, APPLIED to production
+    // 2026-09-08 as ledger 20260908065654.
+    //
+    // 272 -> 273: the evidence-parties recursion repair (20260907220000,
+    // #1618). Owner decision EVID-1, approved 2026-09-08 and applied via
+    // Supabase MCP apply_migration as ledger 20260908080950. It breaks the
+    // mutual organization_evidence_records <-> _parties policy cycle with a
+    // SECURITY DEFINER boolean holding the predicate the policy used to
+    // inline. Verified after the apply: all four formerly-recursing tables
+    // read under a real manager, a full write chain ran in a rolled-back
+    // transaction (records + parties INSERT ... RETURNING), a person who
+    // manages nothing read 0 with no error, anon is REFUSED EXECUTE on the
+    // resolver, and residue was re-counted at 0. RED class (SECURITY DEFINER
+    // + policy replace) - applying it does not make it GREEN.
+    //
+    // 273 -> 274: the 67-row ESCO canonical linkage (20260830100000, #1635).
+    // Owner-approved 2026-09-08 and applied as ledger 20260908082301. It is a
+    // write-if-null curation: 65 mappings land (31 skills, 34 professions) and
+    // the two ambiguous cases stay UNMAPPED on purpose, because generic
+    // "teacher" had mapped to a tertiary POLITICS LECTURER and generic
+    // "caregiver" to COMPANIONS/VALETS. UNKNOWN is the correct answer for an
+    // ambiguous occupation; confidently wrong is the defect this removes.
+    // Verified by fingerprint match between production and the file.
+    //
+    // 274 -> 275: the anonymous board's total_count (20260906080000, #1572).
+    // Owner-approved 2026-09-08 WITH A CONDITION (a dedicated guard, which is
+    // lib/guards/jobs-count-secdef-v2.test.ts). `count(*) over ()` window-
+    // counted every live row on every anon call; measured on production with
+    // both bodies timed back-to-back in one transaction, warmed: unfiltered
+    // 97/90 ms warm and 3351 ms COLD -> 1/1 ms, against anon's
+    // statement_timeout=3s. The profession filter costs ~14 ms more because
+    // the filtered total became a second scan - a real regression, far below
+    // the timeout, recorded rather than hidden. RED (SECURITY DEFINER body
+    // replace); body only - same signature, same projection, no GRANT.
+    //
+    // 275 -> 276: the accepted-worker organization binding (20260902230000,
+    // #1436, port). REPRODUCED on production 2026-09-08: the legacy roster
+    // accept links a worker into company_workers and writes NO
+    // engagement_contexts row, so `belongs_to_organization` is false for them
+    // and SIX RLS policies lock them out of their own employer - including the
+    // `organizations` row itself. Four of seven active company_workers are in
+    // that state today. It binds a RELATIONSHIP, never a governance seat:
+    // company_memberships is deliberately untouched, because a membership row
+    // would hand demand-shaped access to every accepted employee and collapse
+    // the multi-actor model. Body re-derived from the LIVE function rather than
+    // the 227-commit-stale branch. RED (SECURITY DEFINER body replace);
+    // UNAPPLIED and owner-gated.
+    //
+    // 277 -> 278: EDU-7, an institution can correct a programme it created
+    //   (20260908120000, paired rollback). RED, owner-gated, UNAPPLIED.
+    //   Rebased over the supply bridge on 2026-09-09; RECOUNTED from the
+    //   tree: `ls supabase/migrations/*.sql | wc -l` = 278 files.
+    // 276 -> 277: the first-party supply bridge
+    // (20260904120000_first_party_supply_representation_v1, paired rollback).
+    // A new consent purpose, the partner_supply_representation declaration
+    // table with three owner-only policies and no delete policy, and six
+    // SECURITY DEFINER functions — one of them (first_party_supply_feed_v1)
+    // revoked from authenticated and granted to service_role ONLY. Additive:
+    // no existing table, policy or column is altered and nothing is dropped.
+    // RED class; owner approval given 2026-09-09 for THIS migration only.
+    // RECOUNTED FROM THE TREE, never summed: `ls supabase/migrations/*.sql`
+    // = 277 files.
+    // 278 -> 279: `candidate` added to organization_people.relationship_kind
+    //   (owner approval 2026-09-10). ONE additive CHECK widening — a strict
+    //   superset, 0 rows in the table, no policy/grant/function touched.
+    // 279 -> 280: four platform rows in the `productivity_units` registry —
+    //   kilometers / pallets / covers / cases
+    //   (20260911130000_productivity_units_universal_v1, paired guarded
+    //   rollback; issue #1689). INSERT … ON CONFLICT DO NOTHING only: no
+    //   table, column, policy, grant or function touched. GREEN class;
+    //   self-applied via MCP under the conditional prod-apply rule.
+    //   RECOUNTED from the tree: `ls supabase/migrations/*.sql | wc -l` = 280.
+    // Bumped 280 -> 281 for the WRK-8 assignee read widening
+    //   (20260914200000_defects_assignee_read_v1, owner decision 2a of
+    //   2026-09-14, paired rollback). RED by route — the scanner flags any
+    //   ALTER/DROP POLICY — and semantically a pure one-disjunct WIDENING of
+    //   `defects_select`: every caller who could read a row before still can,
+    //   and exactly one new class is admitted, the person named in
+    //   `assignee_profile_id`, for that row only. `defects` held 0 rows at
+    //   apply time, so no existing row's visibility changed.
+    //   RECOUNTED from the tree: `ls supabase/migrations/*.sql | wc -l` = 281.
+    // Bumped 281 -> 282 for the PER-11 split
+    //   (20260914210000_external_profiles_v1, owner decision 4e of 2026-09-14,
+    //   paired rollback). PREPARED FOR REVIEW ONLY and deliberately carries NO
+    //   @human-gate-approved annotation: the owner approved preparing it, not
+    //   applying it. Ships UNAPPLIED.
+    //   RECOUNTED from the tree: `ls supabase/migrations/*.sql | wc -l` = 282.
+    // Bumped 282 -> 284: #1739 (MKT-3 asset_single_open_assignment_v1,
+    //   DEM-8 worker_saved_searches_v1) reconciled onto main after #1740. Both
+    //   were APPLIED to production as ledger 20260914144053 / 20260914144310
+    //   before the reconciliation; the files land here so main = production.
+    //   RECOUNTED from the tree: `ls supabase/migrations/*.sql | wc -l` = 284.
+// 284 -> 285: RED #4 + #5 — the subject-scoped contest policy and the
+//   clash-acknowledgement receipt, ONE migration
+//   (20260915180000_subject_contest_and_clash_receipt). PREPARED, NOT
+//   APPLIED: owner PREPARE approval 2026-09-15, packet in
+//   docs/DECISIONS/RED-4-5-subject-authority-packet.md. The baseline grows
+//   because the FILE exists, not because the authority is live.
+//   RECOUNTED from the tree: `ls supabase/migrations/*.sql | wc -l` = 285.
+// 285 -> 286: universal invitation / referral network v1, ONE migration
+//   (20260917120000_universal_invitation_referral_network_v1). RED
+//   (SECURITY DEFINER + GRANT/REVOKE + DROP NOT NULL + CHECK widening),
+//   PREPARED, NOT APPLIED — draft PR behind `needs-human-gate`, no owner
+//   approval recorded yet. The baseline grows because the FILE exists, not
+//   because the door is live. If another migration PR merges first, this
+//   must be re-bumped to that PR's count + 1.
+//   RECOUNTED from the tree: `ls supabase/migrations/*.sql | wc -l` = 286.
+// 286 -> 287: forward correction 20260917130000_invitation_preview_demand_
+//   column_fix_v1 — `get_invitation_preview_v2` read `role_text` from
+//   customer_requests (the worker-board projection name); the column is
+//   `role_or_work_type`. Found by the post-apply production proof of
+//   20260917120000 (APPLIED 2026-09-17, ledger 20260917080303). RED (SECDEF
+//   replace), PREPARED, NOT APPLIED — owner gate.
+//   RECOUNTED from the tree: `ls supabase/migrations/*.sql | wc -l` = 287.
+// Bumped 287 -> 288 for 20260917140000_widen_original_language_uk_ka
+// (owner RED-1 2026-09-17): a GREEN-shaped CHECK widening (+uk,+ka) across the
+// four original_language tables, @human-gate-approved, paired rollback. Global
+// migration-count baseline — recounted from the tree, never summed.
+// Bumped 288 -> 289 for 20260917160000_vacancy_interest_commercial_handoff_v1
+// (worker → real vacancy → interest → Nonstop commercial handoff): the second
+// source on demand_interest_signals + commercial_handoffs + two SECDEF
+// functions + a trigger. RED, PREPARED, NOT APPLIED — owner gate; dry-run
+// proven in a rolled-back production transaction. RECOUNTED: 289.
+// Bumped 289 -> 290 for 20260917170000_commercial_handoff_requeue_on_reexpress_v1
+// (forward fix: a closed, never-delivered handoff is re-queued when the hand is
+// raised again; found on the production-data walk of #1760). RED, PREPARED,
+// NOT APPLIED — owner gate; dry-run proven, rolled back. RECOUNTED: 290.
+// Bumped 290 -> 291 for 20260918070000_roster_link_subject_consent_guard_v1
+// (BEFORE UPDATE trigger: only the linked subject may turn a roster row into
+// linked/worker_confirmed; a manager's forgery was ADMITTED live before it).
+// RED, APPLIED 2026-09-18 under owner approval, ledger 20260918070510;
+// hostile tests proven live, rolled back. RECOUNTED: 291.
+// Bumped 291 -> 292 for 20260919100000_roster_writes_rpc_only_v1 (R-1 HIGH:
+// revoke direct writes + drop the two FOR ALL write policies on company_workers
+// / agency_workers; every legitimate writer is a SECURITY DEFINER RPC). RED,
+// APPLIED 2026-09-19 under the owner's verbatim approval, ledger 20260919104526;
+// forge ADMITTED live rows=1 before, 42501 ×5 after, legitimate path proven —
+// all rolled back (PR #1791). RECOUNTED: 292.
+// Bumped 292 -> 293 for 20260919120000_add_org_member_requires_consented_roster_v1
+// (R-16 HIGH: add_org_member minted an active employee engagement context for
+// ANY worker — no roster row, no invitation, no consent — which unlocks
+// can_view_worker; the RPC now requires an active consent-backed roster row).
+// RED, owner-approved and APPLIED 2026-09-19 (ledger 20260919143247); forge
+// ADMITTED live rows=1 before, the LIVE function refuses (not_linked / rows=0)
+// after, invite → worker accepts → already_member — all rolled back (PR #1794).
+// RECOUNTED: 293.
+// Bumped 293 -> 294 for 20260919130000_update_project_facts_v1 (R-3: the ONE
+// gated write for projects.title/city/country/start_date/end_date — no write
+// path existed after creation; every production project has country NULL and
+// no dates). RED (new SECURITY DEFINER function), owner-approved and APPLIED
+// 2026-09-19 (ledger 20260919145731); the seven-case contract run on the LIVE
+// function and rolled back (PR #1795). RECOUNTED: 294.
+// Bumped 294 -> 295 for 20260919150000_end_roster_link_v1 (R-9: the ONE gated
+// end for a roster link — the worker withdraws the relationship they accepted
+// or the owner removes them; status → 'removed', employee engagement ended,
+// audited; never a DELETE). RED (new SECURITY DEFINER function), owner-approved
+// and APPLIED 2026-09-19 (ledger 20260919151920); the contract run on the LIVE
+// function and rolled back (PR #1798). RECOUNTED: 295.
+// Bumped 295 -> 296 for 20260919140000_usage_cost_trigger_search_path_v1 (R-13:
+// pin search_path on the two append-only trigger functions — advisor WARN,
+// hygiene only; no body / grant / policy / row change). Listed in the owner
+// packet → kept on the human gate; owner-approved and APPLIED 2026-09-19
+// (ledger 20260919153945), proconfig read back on both (PR #1797). RECOUNTED: 296.
+// Bumped 296 -> 297 for 20260919190000_demand_lifecycle_colleague_v1 (R-15: the
+// two gated lifecycle writes — close_demand_v1 / reopen_demand_v1 — for the
+// creator, an admin or a colleague with has_org_demand_access; status +
+// updated_at only, UPDATE policy untouched). RED (new SECURITY DEFINER
+// functions), owner-approved and APPLIED 2026-09-20 (ledger 20260920051619);
+// contract run on the LIVE functions and rolled back (PR #1805). RECOUNTED: 297.
+// Bumped 297 -> 298 for 20260919210000_relationship_journal_reviewable_v1
+// (INSTITUTION loop, EVIDENCE → COMPETENCY: the rule "which relationships may
+// be opened to journal review" becomes DATA on relationship_types, seeded for
+// employee + student; set_engagement_journal_review reads it). RED (column +
+// SECDEF redefinition), owner-approved and APPLIED 2026-09-20 (ledger
+// 20260920052103); contract run live and rolled back (PR #1807). RECOUNTED: 298.
+// Bumped 298 -> 299 for 20260920173000_privacy_consent_locale_pl_hash_repin_v1
+// (PL consent legal texts, owner approval 2026-09-20 with the required
+// "without direct identifying data" correction): three data-only UPDATE rows
+// on privacy_consent_purposes re-pinning current_text_hash because
+// consentTextHash() covers every locale in CONSENT_LOCALES and `pl` joined
+// it; versions unchanged, no DDL/grant/policy (GREEN). Paired rollback file.
+// Applied in the same step as the #1810 production deploy. RECOUNTED: 299.
+// Bumped 299 -> 300 for 20260922120000_countries_all_iso_v1 (global-access rule: every
+// ISO code seeded into public.countries with is_target_market=false; additive insert ...
+// on conflict do nothing; owner-gated apply). RECOUNTED: 300.
+// Bumped 300 -> 301 for 20260922140000_privacy_consent_rpc_locale_pl_v1 (consent grant RPCs accept
+// locale pl; RED SECDEF body replace, human-gated; owner-applied). RECOUNTED: 301.
+// Bumped 301 -> 302 for 20260922130000_company_need_intake_country_registry_v1 (anonymous company-need
+// intake accepts any code in public.countries; RED SECDEF body replace, human-gated; owner-applied). RECOUNTED: 302.
+// Bumped 302 -> 303 for 20260922150000_public_vacancy_translations_v1 (owner P0
+// §9 foreign-language vacancies): ONE additive jsonb column
+// public_vacancies.translations holding per-locale DERIVED renderings beside the
+// original (status, title, description, sourceLanguage, sourceHash, provider,
+// model, generatedAt) + an object-shape CHECK. No grant, policy or row change -
+// a column, not a table, because pg_default_acl is empty and a table would need
+// GRANTs (RED). GREEN by shape; paired .down.sql; APPLIED 2026-09-22, ledger
+// 20260922102211. RECOUNTED: 303.
+// Bumped 303 -> 304 for 20260923114500_nonstop_org_consolidation_v1 (owner decision
+// 2026-09-23, one canonical Nonstop Group): additive organizations.archived_at +
+// archived_reason (+ one CHECK) and ONE data DO block — workforce_provider granted to
+// 20b2c802, Donatas' manager membership added, two workspace pointers repointed, one
+// obsolete engagement ended, one test need closed, four duplicate/test organizations
+// archived (nothing deleted), every change logged old/new to audit_logs. RED (data DML),
+// human-gated, paired .down.sql, UNAPPLIED until the lead's rolled-back production dry
+// run. RECOUNTED: 304.
+// Bumped 304 -> 305 for 20260924100000_historical_timesheet_m1 (historical timesheet
+// import PR-3 = design §14 M1a–M1i + §8 P1–P9): additive NULLABLE columns —
+// projects.historical_key / created_session_id, project_clients.customer_key /
+// customer_code / customer_kind / created_session_id, records.project_id /
+// source_row_index / row_origin, sessions.source_bytes_sha256, rows.row_origin /
+// customer_label / customer_code / customer_key / project_id — unique
+// (id, organization_id) on projects and work_objects, composite FKs, the historical
+// CHECK, partial unique indexes, two event_type CHECK widenings (drop + re-add with the
+// full old list + `decided` / `source_preserved`), and 13 CREATE POLICY … AS RESTRICTIVE
+// (P1–P9, P7 split i/u/d, no SELECT restriction). No grant, no SECURITY DEFINER, no
+// trigger, no data DML, no `(true)`. GREEN by shape; paired .down.sql that refuses while
+// any new column is non-null; UNAPPLIED — applied by the lead after PR-2 (#1857) is on
+// production and the rolled-back dry run (docs/design/historical-timesheet-m1-dryrun.sql)
+// passes. RECOUNTED: 305.
+// Bumped 305 -> 306 for 20260924120000_companies_contact_minimization_v2 (K2-1 v2,
+// supersedes the unapplied #1430 draft): REVOKE the whole-table SELECT on companies
+// from authenticated + a column grant of the discovery columns + ONE SECURITY DEFINER
+// reader (creator, active ROLES_THAT_OPEN member, admin). No data change. RED
+// (grant/revoke + definer), human-gated, paired .down.sql; owner-approved 2026-09-24,
+// app half deployed first (#1868), then APPLIED (ledger 20260924083740). RECOUNTED: 306.
+// Bumped 306 -> 307 for 20260924130000_set_company_description_v1 (the public business
+// page's description save): ONE SECURITY DEFINER write gated by owns_company (creator +
+// active owner/admin), description only, <= 2000; EXECUTE for authenticated only; no
+// table grant. RED (definer + grant/revoke), owner-approved; APPLIED 2026-09-24
+// (ledger 20260924092646) after #1870 deployed; paired .down.sql. RECOUNTED: 307.
+// Bumped 307 -> 308 for 20260924140000_manager_projects_roster_rls_v1 (the approved
+// manager / recruiter role usable): four ALTER POLICY — projects select/insert/update and
+// company_workers select gain OR manages_organization(...) (the existing SECURITY DEFINER
+// helper can_manage_project already uses); projects_delete and every other table
+// untouched. RED (ALTER POLICY), owner-approved; APPLIED 2026-09-24 (ledger
+// 20260924092836) BEFORE this app half merged; paired .down.sql restores the exact
+// expressions. RECOUNTED: 308.
+// Bumped 308 -> 309 for 20260924150000_invitation_management_delegation_v1 (owner
+// direction 2026-09-24: invitation management by permission, never by job title):
+// company_memberships.manages_invitations (default false), invitation_org_authority_v1
+// = owner / owner-admin membership / delegated member, the org branch of
+// create_invitation_v1/v2 and invite_company_worker use it, one audited grant command.
+// RED (definer + grant/revoke + ALTER POLICY); owner-approved (#1875); APPLIED 2026-09-24
+// (ledger 20260924120147) BEFORE its app half merged; paired .down.sql restores production
+// byte-identically. RECOUNTED: 309.
+// Bumped 309 -> 310 for 20260927053000_worker_self_declared_profession_v1 (owner
+// direction 2026-09-27: a classifier may not be the list of permitted human answers).
+// `worker_professions` gains `label` (the person's verbatim words), a GENERATED
+// `normalized_label` dedupe key and a separate nullable `esco_occupation_id`, and
+// `profession_id` becomes nullable so a profession the 49-row registry does not carry
+// can be recorded at all. No new table, policy, grant, definer or RPC; no UPDATE/DELETE
+// and no backfill; `is_primary` gains no new constraint and no new meaning. RED for
+// exactly one reason — rule (l), `alter column ... drop not null`; owner-approved and
+// APPLIED 2026-09-27 (ledger 20260927060325), readback in docs/APPLIED_LEDGER.md: 26 rows
+// unchanged, 0 labels written. Paired rollback REFUSES while any self-declared row exists
+// and otherwise restores the pre-migration shape. RECOUNTED: 310.
+// Bumped 310 -> 311 for 20260927063000_worker_self_declared_profession_language_v1
+// (owner ruling 2026-09-27 on a Codex finding against doctrine §2.1): the person's
+// own words carry the language they were written in. ONE nullable `original_language`
+// column plus two CHECKs — a real locale or nothing, and a language only where words
+// exist. No other table, no translation, no backfill, and the value comes from the
+// real input locale, never detected from the text. Purely additive: the static gate
+// reports GREEN with zero risk findings, so the file carries no @human-gate-approved
+// annotation; it was owner-gated by procedure and APPLIED 2026-09-27, ledger
+// 20260927062927 — deliberately BEFORE any writer, so no row ever needs a backfill.
+// RECOUNTED: 311.
+// Bumped 311 -> 312 for 20260928140000_booking_accepted_not_rewritten_v1: one
+// guard in the SECURITY DEFINER propose_booking_request so an ACCEPTED booking is
+// not rewritten by proposing again (production walk 2026-09-28). RED by rule
+// (redefined definer), carries @human-gate-approved, ships as a DRAFT and is NOT
+// APPLIED until the owner approves the exact diff. RECOUNTED: 312.
+// Bumped 312 -> 314 for 20260928180000_agency_capability_one_rule_v1 (one agency rule in
+// two definers) and 20260928181000_booking_reopen_lifecycle_edges_v1 (reopened-booking
+// engagement end + expiry clock). Both RED, owner-approved 2026-09-28. RECOUNTED: 314.
+// +1 20261025190000_booking_clash_acknowledged_marker_v1 (RED draft, NOT APPLIED).
+// Recounted 2026-11-25: +1 public personal-service search draft, NOT APPLIED; owner gate remains.
+// Recounted 2026-11-27: 496 files, including the owner-approved source-label migration.
+// +2: report schedule settings and their erasure integration, outside this historical sprint.
+// Includes the owner-approved booking relationship protection.
+// #2946 adds one accepted service request to proposal migration.
+const SPRINT_BASELINE = 513; // +1 #1577 office catalogue seed (human-gated). // +1 20261204120000_public_vacancy_board_page_on_index_v1 (RED draft, needs-human-gate, NOT applied) // +1 20261130090000_billing_tax_evidence_v1 (#2685; RED draft, needs-human-gate, NOT applied) // +1 20261201061500_external_referral_renewal_v1 (P3 partner renewal + address guard; RED draft, needs-human-gate, NOT applied) // +1 20261201090000_referral_declared_context_to_profile_v1 (own referral read RPC; RED draft, needs-human-gate, NOT applied) // +2 20261130210000_external_referral_link_and_reservation_v1 + 20261130210100_nonstop_referral_acceptance_repair_v1 (Nonstop referral P1/P4/P6; RED draft, needs-human-gate, NOT applied) // was 506: // +1 20261130080000_conversation_participant_add_and_visible_from_v1 (chat participants; RED draft, needs-human-gate, NOT applied) // +1 20261129124056_plans_start_95_v1 (START €95; RED draft, needs-human-gate, NOT applied) // +1 #3111 CV statement uniqueness (RED draft, not applied). // +1 20261112213100_team_offer_counterpart_v1: gated SECURITY DEFINER recipient of a team offer; RED draft, needs-human-gate, NOT applied // was 486: // +1 20261124053000_history_read_grant_v1 (RED draft, needs-human-gate, NOT applied) // was 484: +1 20261122190500_privacy_deletion_within_one_month_v1 (owner-approved, APPLIED ledger 20261124052729) // was 483: +1 20261123060000_revoke_bypassed_v1_doors_v1 (RED draft, needs-human-gate, NOT applied) // was 482: +1 20261120190000_former_employer_chain_fixes_v1 (two #3474 SECURITY DEFINER bodies; RED draft, needs-human-gate, NOT applied) // was 481: +1 20261118164500_former_employer_limited_access_v1 (owner-approved 2026-11-20, APPLIED ledger 20261120163844) // +1 20261118100100_profiles_communication_locale_v1 (COMM-1 profiles.communication_locale, nullable, CHECK = the 13 communication languages; renamed from 20260920122000 after the main merge; RED by owner classification, needs-human-gate, NOT applied) // was 478: +1 20261115120000_journal_learning_access_follows_link_v1 (learning-relationship journal read follows the link; RED draft, needs-human-gate, NOT applied) // was 477: // +1 20261114100000_booking_refuses_closed_need_v1 (RED draft, NOT applied) // +1 20261114120000_lm_registrations_daily_v1 (owner 2026-11-14 NEW/ACTIVE per platform group; aggregate-only service_role function; RED draft, needs-human-gate, NOT applied)  // was 475 (+1 20261114150000_invitation_known_historical_unknown_v1, #3358) // was 474: +1 20261113190000_invitation_delivery_attempts_v1 (owner P0 invitation delivery reliability: codes-only send diagnostics, retry/dead-letter/bounce fields, service_role-only functions; additive; RED draft #3318, needs-human-gate, NOT applied) // was 473: +1 20261110190000_organization_claim_invitation_v1 (partner registration Slice 1: company takeover invitation, two-operator decision, link; RED draft, needs-human-gate, NOT applied) // was 472: +1 20261110140000_company_need_intake_keep_locale_v1 (intake keeps the visitor's locale; RED draft #3195, needs-human-gate, NOT applied) // was 471: +2 20261105100000_public_vacancy_search_table_v1 + 20261105100100_search_public_vacancy_previews_narrow_v6 (RED draft, NOT applied) // was 469: +1 20261109120000_privacy_cancel_account_deletion (holder cancels own account-deletion request + 30-day grace + row lock; RED draft #3172, needs-human-gate, NOT applied) // was 468: +2 20261104160000_public_vacancies_live_scan_idx_v1 + 20261104160100_search_public_vacancy_previews_live_scan_v5 (RED draft, NOT applied) // was 466: +1 20261104060000_public_vacancies_autovacuum_v2 (absolute autovacuum thresholds so the search count stays index-only; storage parameters only, RED draft by owner instruction, needs-human-gate, NOT applied) // was 465: +1 20261103171300_public_vacancies_occupation_trgm_idx_rollback_v1 (production rollback record of the trigram index; RED, APPLIED ledger 20261103194208) // was 464: +2 20261103171000_pg_trgm_extension_v1 + 20261103171100_public_vacancies_occupation_trgm_idx_v1 (job search trigram index; RED draft, needs-human-gate, NOT applied) // was 462: +1 20261103140000_agency_clients_company_authority_v1 (agency client records follow owns_company; RED, owner-approved, APPLIED ledger 20261103171134) // was 461: +1 20261103130000_agency_pool_docs_readiness_live_roster_v1 (agency docs readiness reads the live agency roster; RED, owner-approved, APPLIED ledger 20261103171024) // was 460: +1 20261103120000_work_plan_worker_in_scope_internal_only_v1 (work-plan scope predicate made internal only (client EXECUTE revoked); RED, owner-approved, APPLIED ledger 20261103170942) // was 459: +1 20261103090000_education_cohort_member_request_guard_v1 (J-12 follow-up; RED draft, needs-human-gate, NOT applied) // was 458: +1 20261102160000_education_cohort_join_requests_v1 (J-12 learner join requests; RED draft #2959, needs-human-gate, NOT applied) // was 457: +6 #2913 restored six production-applied migrations byte-exact (owner option 2, 2026-11-01): no new schema, history parity only // was 451: +1 20261029190000_worker_board_need_skill_slugs_v1 (the worker reader projects the need's required skills as catalogue slugs; RED, owner-approved, APPLIED ledger 20261029180012) // was 450: +1 20261028123000_synthetic_demand_cross_org_readers_v1 (synthetic QA needs out of the three cross-org demand readers; RED, owner-approved, APPLIED ledger 20261028161106) // was 449: +1 20261028090000_resolve_reservation_exact_window_v1 (reservation recovery counts only this reservation's ledger row; RED, owner-approved, APPLIED ledger 20261028091725) // was 448: +1 20261028070000_referral_send_address_guard_v1 (address lock + send reservation in the partner referral reissue; RED, owner-approved, APPLIED ledger 20261028081810) // was 447: +1 20261027210000_external_referral_reprocess_candidates_v2 (read-only service_role candidate list flagging already-mailed addresses; RED, owner-approved, APPLIED ledger 20261028044705) // was 446: 20261027231000_list_invitations_for_me_source_slug_v1 (one more key in the caller-scoped invitations read; RED by SECURITY DEFINER replace, needs-human-gate, NOT applied) // was 445: +1 20261027120000_reissue_external_referral_v1 (one service_role-only reissue of an unsent partner referral; RED, needs-human-gate, NOT applied) // was 444: +1 20261025180000_public_vacancies_importer_cover_indexes_v1 (two additive indexes; GREEN) // was 443: +1 20261025140000_history_employer_party_vivatrex_v1 (employer party label Vivat Rex PL for 675 records; RED owner-gated, APPLIED 2026-10-25) // +1 20261025120000_business_history_periods_vivatrex_lmai_bounds_v1 (Vivat Rex + Labour Market AI business-history period bounds; RED owner-gated, APPLIED 2026-10-25) // was 441: +1 20261024090000_market_lifecycle_closed_outcome_v1 (one lifecycle contract: closed_outcome on customer_requests + service_offerings, services closed status; strict CHECK superset, GREEN) // was 440: +1 20261023132610_journal_evidence_integrity_v1 (server-side journal hash chain + immutable evidence, erasure-executor compatible; owner-approved RED 2026-10-23) // was 439: +1 20261023190000_ops_runtime_samples_v1 (runtime stall sampler evidence table; RED by GRANT/REVOKE, needs-human-gate) // was 438: +1 20261023171500_web_push_subscriptions_v1 (COM-3 web push channel; owner-approved RED 2026-10-23, flag OFF) // was 437: +1 20261023160000_work_plan_shift_patterns_v1 (CAL-8 shift patterns; RED draft, needs-human-gate, NOT applied) // was 436: +1 20261021095500_worker_skill_confirmation_standing_v1 (RED draft #2608) // was 435: +1 20261022150000_agentai_capability_readback_counts_v1 (aggregate counts for the Agentai OS capability readback route; RED by SECURITY DEFINER + GRANT, needs-human-gate) // was 434: // +1 20261021130000_booking_expiry_system_schedule_v1 (owner-approved #2621) // was 433: +1 20261021120000_team_disband_closed_need_offers_v1 (owner-approved #2613) // was 432: +2 20261021093000_membership_end_closes_owner_authority_v1 + 20261021094000_invitations_follow_org_authority_v1 (membership end closes governance authority; invitations follow authority; RED, owner-approved #2607) // was 430: +3 20261021095000_demand_interest_org_managers_v1 + 20261021095100_demand_interest_worker_writes_v1 + 20261021095200_booking_propose_reachable_open_v1 (interest + booking proposal integrity; RED, owner-approved #2606) // was 427: +2 20261021091000_project_team_journal_hours_v3 + 20261021092000_team_assignment_names_v1 (B2B hours supersede walk + hired team names; RED, owner-approved #2604) // was 425: +1 20261021090000_work_hours_corrections_atomic_v1 (an hour record changes only by a one-step correction; RED by SECURITY DEFINER + GRANT + guard replace, needs-human-gate, NOT applied) // was 424: +2 20261020173000_conversation_activity_server_clock_v1 + 20261020174000_team_offer_agree_lock_offer_v1 (review hardening of #2590/#2591; RED by SECURITY DEFINER replace + trigger, needs-human-gate, NOT applied) // was 422: +1 20261020172000_team_offer_agree_seen_terms_v1 (Agree accepts the terms version the person saw; RED by SECURITY DEFINER + GRANT, owner-approved #2591 with conditions) // was 421: +1 20261020171000_conversation_last_activity_v1 (a message moves its thread last activity; RED by SECURITY DEFINER trigger + backfill, owner-approved #2590 with conditions) // was 420: +1 20261020170000_roster_link_clears_both_sides_v1 (a roster link is cleared whole: GDPR erasure no longer fails on a confirmed roster row; RED by CREATE TRIGGER, needs-human-gate, NOT applied) // was 419: +1 20261020100000_worked_organization_history_v1 (people who worked for an organization read its name and stated earlier periods; RED by SECURITY DEFINER + GRANT, needs-human-gate, NOT applied) // was 418: +1 20261020080000_counterparty_detail_metric_order_v1 (counterparty detail metrics carry created_at + id, ordered by both; RED by SECURITY DEFINER replace, needs-human-gate, NOT applied) // was 417: +1 20261020025900_workspace_pins_language_set_v2 (pin label language = the communication set incl. uk/ka; APPLIED) // was 416: +1 20261020025000_workspace_pins_original_language_v1 (doctrine §2.3: a pin label carries its language; review fix, APPLIED) // was 415: +1 20261020020000_workspace_pins_v1 (My Space pins table restored: every pins read answered 404; owner-only RLS, erasure registry row; owner instruction 2026-10-20, APPLIED) // was 414: +1 20261020015000_demand_company_one_rule_v2 (an org-less need resolves to no company, never the poster's oldest; review fix, APPLIED) // was 413: +1 20261020010000_demand_company_one_rule_v1 (a need's company through its own organization, one helper for five functions; RED by SECURITY DEFINER replace, owner-approved #2531 scope, APPLIED) // was 412: +1 20261019220000_project_team_journal_hours_v2 (review fixes: no review notes, corrections anchored to the chain root, admins excluded; RED by SECURITY DEFINER replace, owner-approved, APPLIED) // was 411: +1 20261019210000_project_team_journal_hours_v1 (B2B-9: the project manager reads hours a brigade logged on the project, hours-only door, no RLS change; RED by SECURITY DEFINER + GRANT, owner-approved) // was 410: +1 20261019200000_worker_board_org_company_v1 (worker board joins the need's own organization company, not every company its poster owns; RED by SECURITY DEFINER replace, needs-human-gate) // was 409: +1 20261019190000_erasure_sentinel_finite_ban_v1 (sentinel banned until 2999 instead of 'infinity', which GoTrue cannot scan; incident fix) // was 408: +1 20261019180000_worker_language_uk_rpc_v1 (save_worker_language_v1 accepts uk; RED by SECURITY DEFINER replace, forward fix) // was 407: +1 20261019170000_worker_language_uk_v1 (Ukrainian as a worker and requirement language; strict CHECK superset + non-definer projection) // was 406: +1 20261019160000_worker_public_summary_v1 (the person writes their own employer-facing headline/summary; RED by SECURITY DEFINER + GRANT) // was 405: +1 20261019150000_privacy_erasure_registry_not_null_authors_v1 (two registry rows; data-only) // was 404: // +1 20261019140000_privacy_erasure_executor_v3 (automated GDPR account erasure; RED, needs-human-gate) // was 403: // +1 20261019070000_discoverability_paused_by_open_deletion_request_v1 (open account deletion request pauses discoverability; RED, needs-human-gate) // was 402: +1 20261018160000_worker_identity_split_v1 (workers row only with a working relationship + anonymous discovery projection; RED RLS policy + SECURITY DEFINER + GRANT, needs-human-gate, NOT applied) // was 401: // +1 20261014190000_team_disband_v1 (brigade disband keeping history + cap counts active brigades; RED SECURITY DEFINER + GRANT, needs-human-gate, NOT applied) // was 400: +2 20261014090000_historical_consolidation_ledger_v1 + 20261014090100_historical_consolidation_package_v1 (historical consolidation ledger + package; RED, needs-human-gate, NOT applied) // was 398: +1 20261013200000_roster_link_offered_notification_type_v1 (notification type for a roster history-link offer; strict CHECK superset, no RLS/grant) // was 397: +1 20261013140000_ops_product_metrics_staff_acceptance_v2 (monitor integrity rule: staff acceptance without relationship; RED by SECURITY DEFINER replace, owner-approved, APPLIED) // was 396: +1 20261011090000_search_public_vacancy_previews_c_like_v4 (free-text search without per-row ICU ilike, RED by SECURITY DEFINER replace, needs-human-gate) // was 395: +1 20261013120000_confirmation_spends_v1 (single-use confirmation tokens; RED by GRANT, needs-human-gate) // was 394: +1 20261012180000_conversation_message_team_offer_v1 (message-level offer label + party guard trigger; owner-approved RED) // was 393: +1 20261012190000_staff_review_notice_on_acceptance_v1 (staff review notice acceptance fact; RED, needs-human-gate, NOT applied) // was 392: +1 20261012170000_practice_in_company_relationship_v1 (intern relationship type row; GREEN, data-only) // was 391: +2 20261012110000_team_offer_thread_party_v1 + 20261012120000_service_role_notification_reads_v1 (owner-approved RED 2026-10-12, APPLIED) // was 389: +1 20261012100000_assistant_transcript_v1 (Chat First transcript per person + workspace; owner-approved RED 2026-10-12, APPLIED) // was 388: // +1 20261012090000_ops_product_metrics_v1 (service_role-only aggregate metrics; owner-approved RED 2026-10-12, APPLIED) // was 387: // +1 20261011200000_supply_offer_negotiation_v1 (company/agency offers itself + versioned terms; owner-approved RED 2026-10-12, APPLIED) // was 386: // +1 20261011160000_absence_authority_engagement_v1 (absence authority for engagement employees; RED by SECURITY DEFINER + RLS policy, needs-human-gate) // was 385: +1 20261008210000_rls_tables_missing_select_grant_v1 (SELECT grant on five RLS tables whose policies were unreachable; RED by GRANT, needs-human-gate) // was 384: +1 20261007180000_evidence_media_bucket_v1 (private evidence-media bucket + storage.objects policies; RED, owner-approved in chat 2026-10-08, APPLIED, PR #2189) // was 383: +1 20261007210000_worker_recognitions_for_viewer_v1 (owner-approved RED 2026-10-08, #2195; subject + current engagement audience) // was 382: +1 vs 381: 20261008120000_manager_approval_skill_confidence_v1 (R-5, owner-approved RED, APPLIED 2026-10-08) // +1 20261007150000_team_demand_offer_v1 (E6 brigade offer against a demand; owner-approved RED 2026-10-08, separate hand-off RPC) // was 380: +1 20261008090000_chain_proof_unshare_withdraws_offers_v1 (owner-approved RED 2026-10-08, #2191) // was 379: +1 vs 378: 20261007140000_work_plan_scope_roster_engagement_v1 (owner-approved RED 2026-10-08, planning scope only; does not widen assignment authority) // +8 vs main: RED tiers A2-G release (20260930130000, 20260930140000, 20260930160000, 20261006120000, 20261006130000, 20261007100000, 20261007120000, 20261007130000; all applied individually before merge) // was 370: +20 vs main: 15 RED tier B-D migrations (20261003150100..20261003151400 and 20261005100000) and 5 from #2161/#2164 (20261006100000..20261006100400); all RED, needs-human-gate, applied individually before merge // +20261006100500_invitation_signup_context_v1 (service-role-only read of the invited address for the signup page; RED, needs-human-gate, NOT applied) // +20261003150000_org2_agency_capability_authority_v1 (ORG-2 RED, needs-human-gate, NOT applied) // +20261002150000_work_tasks_stage_and_subtask_v1 (RED, needs-human-gate #2123) // +20261003120000_privacy_export_import_lines_subject_v1 (PER-12 RED SECURITY DEFINER read fn, needs-human-gate, NOT applied) // +20261003140000_subject_contest_withdraw_constraint_reconcile_v1 (forward-fix of the event_type CHECK lineage, RED, needs-human-gate, NOT applied) // +20261003110000_subject_contest_withdraw_v1 (EVID subject contest withdraw, RED, needs-human-gate, NOT applied) // +20261002142000_manager_assigns_roster_worker_on_managed_project_v1 (owner-approved RED #2079, manager authority; apply after merge) // +20261003100000_list_agency_offered_candidates_v2_connection_gate_v1 (#1815/ARCH-4 RED forward fix, needs-human-gate) // +20261002143000_experience_responses_select_reply_status_v1 (EVID-6 RED policy narrowing, needs-human-gate, NOT applied; count guards need a trivial rebase if merged after #2079/#2123/#2124) // +20261002141500_work_task_authz_null_safe_v1 (SECURITY forward-fix, RED auth-core, needs-human-gate, NOT applied; count guards need a trivial rebase if merged after #2123/#2124) // +20261002140000_message_journal_review_notification_types_v1 (additive CHECK widening, GREEN) // +20261001120000_job_alert_sweep_service_role_select (owner-approved RED 2026-10-01) +20260928190000_agency_delegated_demand_and_placement_v1 (owner-approved RED A/B/D) // +20260928200000_booking_reaccept_restores_engagement_v1 // +20260928210000_agency_placement_booking_role_v1 // +20260928220000_placement_opens_client_collaboration_v1 // +20260928230000_placement_end_closes_client_collaboration_v1 // +20260929090000_historical_organization_names_v1 // +20260930090000_external_action_receipts_v1 (owner-approved RED 2026-09-30) // +20260930100000_account_classifications_v1 // +20260930110000_discovered_organizations_v1 // +20260930120000_project_duplicate_marker_v1 // +20260930133500_worker_avatar_path_for_relations_v1 (owner-approved RED D1 2026-09-30, APPLIED) // +20261001100000_assignment_decision_audit_v1 (owner-approved RED 2026-10-01) // +20261001110000_public_vacancy_search_indexes_v1 (additive covering index, GREEN) // +20261001110000_job_alert_notification_type_v1 (additive CHECK widening, stream N) // +20261001180000_public_vacancy_board_no_parallel_v1 // +20261001180100_drop_unused_vacancy_fulltext_gin_v1 (both RED, owner-approved in chat) // +20261001200000_public_vacancy_profession_published_idx_v1 (additive index, GREEN) // +20261002120000_journal_explicit_project_attribution_v1 (additive overload, RED by GRANT; owner-approved in the 2026-10-02 handoff, APPLIED) // +20261005100000_roster_link_subject_answer_v1 (RED SECURITY DEFINER door for the subject's refuse/withdraw; needs-human-gate, NOT applied+20261001163000_applicant_identity_v1 (applicant name+photo to the demand owner only, RED SECURITY DEFINER + grant, needs-human-gate, NOT applied+20261001200100_search_public_vacancy_previews_plan_v3 (anon-reachable SECURITY DEFINER plan rewrite, RED, needs-human-gate, NOT applied+20261003150000_org2_agency_capability_authority_v1 (ORG-2 agency capability authority, RED SECURITY DEFINER re-gate + policy replace, needs-human-gate) //  +20261003150800_ai_runs_retention_classes_v2 (retention classes, RED SECURITY DEFINER + trigger, needs-human-gate, NOT applied; supersedes #1266) // +20261006100500_invitation_signup_context_v1 (service-role-only read of the invited address for the signup page; RED, needs-human-gate, NOT applied) // +20261003151000_email_verified_boundary_v1 (WORKER_REGISTRATION_FRICTION_REMOVAL #2152, RED, needs-human-gate) // +20261003151500_invitation_v1_doors_not_api_callable_v1 (revokes API EXECUTE on the v1 invitation doors, RED privilege change, needs-human-gate, NOT applied) // +20261003151100_staff_invitation_email_binding_v1 (invitation token doors bound to the invited e-mail, RED SECURITY DEFINER, needs-human-gate, NOT applied) // +20261002150000_work_tasks_stage_and_subtask_v1 (RED, needs-human-gate #2123) // +20261003120000_privacy_export_import_lines_subject_v1 (PER-12 RED SECURITY DEFINER read fn, needs-human-gate, NOT applied) // +20261003140000_subject_contest_withdraw_constraint_reconcile_v1 (forward-fix of the event_type CHECK lineage, RED, needs-human-gate, NOT applied) // +20261003110000_subject_contest_withdraw_v1 (EVID subject contest withdraw, RED, needs-human-gate, NOT applied) // +20261002142000_manager_assigns_roster_worker_on_managed_project_v1 (owner-approved RED #2079, manager authority; apply after merge) // +20261003100000_list_agency_offered_candidates_v2_connection_gate_v1 (#1815/ARCH-4 RED forward fix, needs-human-gate) // +20261002143000_experience_responses_select_reply_status_v1 (EVID-6 RED policy narrowing, needs-human-gate, NOT applied; count guards need a trivial rebase if merged after #2079/#2123/#2124) // +20261002141500_work_task_authz_null_safe_v1 (SECURITY forward-fix, RED auth-core, needs-human-gate, NOT applied; count guards need a trivial rebase if merged after #2123/#2124) // +20261002140000_message_journal_review_notification_types_v1 (additive CHECK widening, GREEN) // +20261001120000_job_alert_sweep_service_role_select (owner-approved RED 2026-10-01) +20260928190000_agency_delegated_demand_and_placement_v1 (owner-approved RED A/B/D) // +20260928200000_booking_reaccept_restores_engagement_v1 // +20260928210000_agency_placement_booking_role_v1 // +20260928220000_placement_opens_client_collaboration_v1 // +20260928230000_placement_end_closes_client_collaboration_v1 // +20260929090000_historical_organization_names_v1 // +20260930090000_external_action_receipts_v1 (owner-approved RED 2026-09-30) // +20260930100000_account_classifications_v1 // +20260930110000_discovered_organizations_v1 // +20260930120000_project_duplicate_marker_v1 // +20260930133500_worker_avatar_path_for_relations_v1 (owner-approved RED D1 2026-09-30, APPLIED) // +20261001100000_assignment_decision_audit_v1 (owner-approved RED 2026-10-01) // +20261001110000_public_vacancy_search_indexes_v1 (additive covering index, GREEN) // +20261001110000_job_alert_notification_type_v1 (additive CHECK widening, stream N) // +20261001180000_public_vacancy_board_no_parallel_v1 // +20261001180100_drop_unused_vacancy_fulltext_gin_v1 (both RED, owner-approved in chat) // +20261001200000_public_vacancy_profession_published_idx_v1 (additive index, GREEN) // +20261002120000_journal_explicit_project_attribution_v1 (additive overload, RED by GRANT; owner-approved in the 2026-10-02 handoff, APPLIED) // +1 20261118143000_training_assignment_engaged_groups_v1 (registry 11.8: assign_training_v1 admits the four owner-decided groups; RED draft, needs-human-gate, NOT applied) // was 478: +1 20261115120000_journal_learning_access_follows_link_v1 (learning-relationship journal read follows the link; RED draft, needs-human-gate, NOT applied) // was 477: // +1 20261114100000_booking_refuses_closed_need_v1 (RED draft, NOT applied) // +1 20261114120000_lm_registrations_daily_v1 (owner 2026-11-14 NEW/ACTIVE per platform group; aggregate-only service_role function; RED draft, needs-human-gate, NOT applied)  // was 475 (+1 20261114150000_invitation_known_historical_unknown_v1, #3358) // was 474: +1 20261113190000_invitation_delivery_attempts_v1 (owner P0 invitation delivery reliability: codes-only send diagnostics, retry/dead-letter/bounce fields, service_role-only functions; additive; RED draft #3318, needs-human-gate, NOT applied) // was 473: +1 20261110190000_organization_claim_invitation_v1 (partner registration Slice 1: company takeover invitation, two-operator decision, link; RED draft, needs-human-gate, NOT applied) // was 472: +1 20261110140000_company_need_intake_keep_locale_v1 (intake keeps the visitor's locale; RED draft #3195, needs-human-gate, NOT applied) // was 471: +2 20261105100000_public_vacancy_search_table_v1 + 20261105100100_search_public_vacancy_previews_narrow_v6 (RED draft, NOT applied) // was 469: +1 20261109120000_privacy_cancel_account_deletion (holder cancels own account-deletion request + 30-day grace + row lock; RED draft #3172, needs-human-gate, NOT applied) // was 468: +2 20261104160000_public_vacancies_live_scan_idx_v1 + 20261104160100_search_public_vacancy_previews_live_scan_v5 (RED draft, NOT applied) // was 466: +1 20261104060000_public_vacancies_autovacuum_v2 (absolute autovacuum thresholds so the search count stays index-only; storage parameters only, RED draft by owner instruction, needs-human-gate, NOT applied) // was 465: +1 20261103171300_public_vacancies_occupation_trgm_idx_rollback_v1 (production rollback record of the trigram index; RED, APPLIED ledger 20261103194208) // was 464: +2 20261103171000_pg_trgm_extension_v1 + 20261103171100_public_vacancies_occupation_trgm_idx_v1 (job search trigram index; RED draft, needs-human-gate, NOT applied) // was 462: +1 20261103140000_agency_clients_company_authority_v1 (agency client records follow owns_company; RED, owner-approved, APPLIED ledger 20261103171134) // was 461: +1 20261103130000_agency_pool_docs_readiness_live_roster_v1 (agency docs readiness reads the live agency roster; RED, owner-approved, APPLIED ledger 20261103171024) // was 460: +1 20261103120000_work_plan_worker_in_scope_internal_only_v1 (work-plan scope predicate made internal only (client EXECUTE revoked); RED, owner-approved, APPLIED ledger 20261103170942) // was 459: +1 20261103090000_education_cohort_member_request_guard_v1 (J-12 follow-up; RED draft, needs-human-gate, NOT applied) // was 458: +1 20261102160000_education_cohort_join_requests_v1 (J-12 learner join requests; RED draft #2959, needs-human-gate, NOT applied) // was 457: +6 #2913 restored six production-applied migrations byte-exact (owner option 2, 2026-11-01): no new schema, history parity only // was 451: +1 20261029190000_worker_board_need_skill_slugs_v1 (the worker reader projects the need's required skills as catalogue slugs; RED, owner-approved, APPLIED ledger 20261029180012) // was 450: +1 20261028123000_synthetic_demand_cross_org_readers_v1 (synthetic QA needs out of the three cross-org demand readers; RED, owner-approved, APPLIED ledger 20261028161106) // was 449: +1 20261028090000_resolve_reservation_exact_window_v1 (reservation recovery counts only this reservation's ledger row; RED, owner-approved, APPLIED ledger 20261028091725) // was 448: +1 20261028070000_referral_send_address_guard_v1 (address lock + send reservation in the partner referral reissue; RED, owner-approved, APPLIED ledger 20261028081810) // was 447: +1 20261027210000_external_referral_reprocess_candidates_v2 (read-only service_role candidate list flagging already-mailed addresses; RED, owner-approved, APPLIED ledger 20261028044705) // was 446: 20261027231000_list_invitations_for_me_source_slug_v1 (one more key in the caller-scoped invitations read; RED by SECURITY DEFINER replace, needs-human-gate, NOT applied) // was 445: +1 20261027120000_reissue_external_referral_v1 (one service_role-only reissue of an unsent partner referral; RED, needs-human-gate, NOT applied) // was 444: +1 20261025180000_public_vacancies_importer_cover_indexes_v1 (two additive indexes; GREEN) // was 443: +1 20261025140000_history_employer_party_vivatrex_v1 (employer party label Vivat Rex PL for 675 records; RED owner-gated, APPLIED 2026-10-25) // +1 20261025120000_business_history_periods_vivatrex_lmai_bounds_v1 (Vivat Rex + Labour Market AI business-history period bounds; RED owner-gated, APPLIED 2026-10-25) // was 441: +1 20261024090000_market_lifecycle_closed_outcome_v1 (one lifecycle contract: closed_outcome on customer_requests + service_offerings, services closed status; strict CHECK superset, GREEN) // was 440: +1 20261023132610_journal_evidence_integrity_v1 (server-side journal hash chain + immutable evidence, erasure-executor compatible; owner-approved RED 2026-10-23) // was 439: +1 20261023190000_ops_runtime_samples_v1 (runtime stall sampler evidence table; RED by GRANT/REVOKE, needs-human-gate) // was 438: +1 20261023171500_web_push_subscriptions_v1 (COM-3 web push channel; owner-approved RED 2026-10-23, flag OFF) // was 437: +1 20261023160000_work_plan_shift_patterns_v1 (CAL-8 shift patterns; RED draft, needs-human-gate, NOT applied) // was 436: +1 20261021095500_worker_skill_confirmation_standing_v1 (RED draft #2608) // was 435: +1 20261022150000_agentai_capability_readback_counts_v1 (aggregate counts for the Agentai OS capability readback route; RED by SECURITY DEFINER + GRANT, needs-human-gate) // was 434: // +1 20261021130000_booking_expiry_system_schedule_v1 (owner-approved #2621) // was 433: +1 20261021120000_team_disband_closed_need_offers_v1 (owner-approved #2613) // was 432: +2 20261021093000_membership_end_closes_owner_authority_v1 + 20261021094000_invitations_follow_org_authority_v1 (membership end closes governance authority; invitations follow authority; RED, owner-approved #2607) // was 430: +3 20261021095000_demand_interest_org_managers_v1 + 20261021095100_demand_interest_worker_writes_v1 + 20261021095200_booking_propose_reachable_open_v1 (interest + booking proposal integrity; RED, owner-approved #2606) // was 427: +2 20261021091000_project_team_journal_hours_v3 + 20261021092000_team_assignment_names_v1 (B2B hours supersede walk + hired team names; RED, owner-approved #2604) // was 425: +1 20261021090000_work_hours_corrections_atomic_v1 (an hour record changes only by a one-step correction; RED by SECURITY DEFINER + GRANT + guard replace, needs-human-gate, NOT applied) // was 424: +2 20261020173000_conversation_activity_server_clock_v1 + 20261020174000_team_offer_agree_lock_offer_v1 (review hardening of #2590/#2591; RED by SECURITY DEFINER replace + trigger, needs-human-gate, NOT applied) // was 422: +1 20261020172000_team_offer_agree_seen_terms_v1 (Agree accepts the terms version the person saw; RED by SECURITY DEFINER + GRANT, owner-approved #2591 with conditions) // was 421: +1 20261020171000_conversation_last_activity_v1 (a message moves its thread last activity; RED by SECURITY DEFINER trigger + backfill, owner-approved #2590 with conditions) // was 420: +1 20261020170000_roster_link_clears_both_sides_v1 (a roster link is cleared whole: GDPR erasure no longer fails on a confirmed roster row; RED by CREATE TRIGGER, needs-human-gate, NOT applied) // was 419: +1 20261020100000_worked_organization_history_v1 (people who worked for an organization read its name and stated earlier periods; RED by SECURITY DEFINER + GRANT, needs-human-gate, NOT applied) // was 418: +1 20261020080000_counterparty_detail_metric_order_v1 (counterparty detail metrics carry created_at + id, ordered by both; RED by SECURITY DEFINER replace, needs-human-gate, NOT applied) // was 417: +1 20261020025900_workspace_pins_language_set_v2 (pin label language = the communication set incl. uk/ka; APPLIED) // was 416: +1 20261020025000_workspace_pins_original_language_v1 (doctrine §2.3: a pin label carries its language; review fix, APPLIED) // was 415: +1 20261020020000_workspace_pins_v1 (My Space pins table restored: every pins read answered 404; owner-only RLS, erasure registry row; owner instruction 2026-10-20, APPLIED) // was 414: +1 20261020015000_demand_company_one_rule_v2 (an org-less need resolves to no company, never the poster's oldest; review fix, APPLIED) // was 413: +1 20261020010000_demand_company_one_rule_v1 (a need's company through its own organization, one helper for five functions; RED by SECURITY DEFINER replace, owner-approved #2531 scope, APPLIED) // was 412: +1 20261019220000_project_team_journal_hours_v2 (review fixes: no review notes, corrections anchored to the chain root, admins excluded; RED by SECURITY DEFINER replace, owner-approved, APPLIED) // was 411: +1 20261019210000_project_team_journal_hours_v1 (B2B-9: the project manager reads hours a brigade logged on the project, hours-only door, no RLS change; RED by SECURITY DEFINER + GRANT, owner-approved) // was 410: +1 20261019200000_worker_board_org_company_v1 (worker board joins the need's own organization company, not every company its poster owns; RED by SECURITY DEFINER replace, needs-human-gate) // was 409: +1 20261019190000_erasure_sentinel_finite_ban_v1 (sentinel banned until 2999 instead of 'infinity', which GoTrue cannot scan; incident fix) // was 408: +1 20261019180000_worker_language_uk_rpc_v1 (save_worker_language_v1 accepts uk; RED by SECURITY DEFINER replace, forward fix) // was 407: +1 20261019170000_worker_language_uk_v1 (Ukrainian as a worker and requirement language; strict CHECK superset + non-definer projection) // was 406: +1 20261019160000_worker_public_summary_v1 (the person writes their own employer-facing headline/summary; RED by SECURITY DEFINER + GRANT) // was 405: +1 20261019150000_privacy_erasure_registry_not_null_authors_v1 (two registry rows; data-only) // was 404: // +1 20261019140000_privacy_erasure_executor_v3 (automated GDPR account erasure; RED, needs-human-gate) // was 403: // +1 20261019070000_discoverability_paused_by_open_deletion_request_v1 (open account deletion request pauses discoverability; RED, needs-human-gate) // was 402: +1 20261018160000_worker_identity_split_v1 (workers row only with a working relationship + anonymous discovery projection; RED RLS policy + SECURITY DEFINER + GRANT, needs-human-gate, NOT applied) // was 401: // +1 20261014190000_team_disband_v1 (brigade disband keeping history + cap counts active brigades; RED SECURITY DEFINER + GRANT, needs-human-gate, NOT applied) // was 400: +2 20261014090000_historical_consolidation_ledger_v1 + 20261014090100_historical_consolidation_package_v1 (historical consolidation ledger + package; RED, needs-human-gate, NOT applied) // was 398: +1 20261013200000_roster_link_offered_notification_type_v1 (notification type for a roster history-link offer; strict CHECK superset, no RLS/grant) // was 397: +1 20261013140000_ops_product_metrics_staff_acceptance_v2 (monitor integrity rule: staff acceptance without relationship; RED by SECURITY DEFINER replace, owner-approved, APPLIED) // was 396: +1 20261011090000_search_public_vacancy_previews_c_like_v4 (free-text search without per-row ICU ilike, RED by SECURITY DEFINER replace, needs-human-gate) // was 395: +1 20261013120000_confirmation_spends_v1 (single-use confirmation tokens; RED by GRANT, needs-human-gate) // was 394: +1 20261012180000_conversation_message_team_offer_v1 (message-level offer label + party guard trigger; owner-approved RED) // was 393: +1 20261012190000_staff_review_notice_on_acceptance_v1 (staff review notice acceptance fact; RED, needs-human-gate, NOT applied) // was 392: +1 20261012170000_practice_in_company_relationship_v1 (intern relationship type row; GREEN, data-only) // was 391: +2 20261012110000_team_offer_thread_party_v1 + 20261012120000_service_role_notification_reads_v1 (owner-approved RED 2026-10-12, APPLIED) // was 389: +1 20261012100000_assistant_transcript_v1 (Chat First transcript per person + workspace; owner-approved RED 2026-10-12, APPLIED) // was 388: // +1 20261012090000_ops_product_metrics_v1 (service_role-only aggregate metrics; owner-approved RED 2026-10-12, APPLIED) // was 387: // +1 20261011200000_supply_offer_negotiation_v1 (company/agency offers itself + versioned terms; owner-approved RED 2026-10-12, APPLIED) // was 386: // +1 20261011160000_absence_authority_engagement_v1 (absence authority for engagement employees; RED by SECURITY DEFINER + RLS policy, needs-human-gate) // was 385: +1 20261008210000_rls_tables_missing_select_grant_v1 (SELECT grant on five RLS tables whose policies were unreachable; RED by GRANT, needs-human-gate) // was 384: +1 20261007180000_evidence_media_bucket_v1 (private evidence-media bucket + storage.objects policies; RED, owner-approved in chat 2026-10-08, APPLIED, PR #2189) // was 383: +1 20261007210000_worker_recognitions_for_viewer_v1 (owner-approved RED 2026-10-08, #2195; subject + current engagement audience) // was 382: +1 vs 381: 20261008120000_manager_approval_skill_confidence_v1 (R-5, owner-approved RED, APPLIED 2026-10-08) // +1 20261007150000_team_demand_offer_v1 (E6 brigade offer against a demand; owner-approved RED 2026-10-08, separate hand-off RPC) // was 380: +1 20261008090000_chain_proof_unshare_withdraws_offers_v1 (owner-approved RED 2026-10-08, #2191) // was 379: +1 vs 378: 20261007140000_work_plan_scope_roster_engagement_v1 (owner-approved RED 2026-10-08, planning scope only; does not widen assignment authority) // +8 vs main: RED tiers A2-G release (20260930130000, 20260930140000, 20260930160000, 20261006120000, 20261006130000, 20261007100000, 20261007120000, 20261007130000; all applied individually before merge) // was 370: +20 vs main: 15 RED tier B-D migrations (20261003150100..20261003151400 and 20261005100000) and 5 from #2161/#2164 (20261006100000..20261006100400); all RED, needs-human-gate, applied individually before merge // +20261006100500_invitation_signup_context_v1 (service-role-only read of the invited address for the signup page; RED, needs-human-gate, NOT applied) // +20261003150000_org2_agency_capability_authority_v1 (ORG-2 RED, needs-human-gate, NOT applied) // +20261002150000_work_tasks_stage_and_subtask_v1 (RED, needs-human-gate #2123) // +20261003120000_privacy_export_import_lines_subject_v1 (PER-12 RED SECURITY DEFINER read fn, needs-human-gate, NOT applied) // +20261003140000_subject_contest_withdraw_constraint_reconcile_v1 (forward-fix of the event_type CHECK lineage, RED, needs-human-gate, NOT applied) // +20261003110000_subject_contest_withdraw_v1 (EVID subject contest withdraw, RED, needs-human-gate, NOT applied) // +20261002142000_manager_assigns_roster_worker_on_managed_project_v1 (owner-approved RED #2079, manager authority; apply after merge) // +20261003100000_list_agency_offered_candidates_v2_connection_gate_v1 (#1815/ARCH-4 RED forward fix, needs-human-gate) // +20261002143000_experience_responses_select_reply_status_v1 (EVID-6 RED policy narrowing, needs-human-gate, NOT applied; count guards need a trivial rebase if merged after #2079/#2123/#2124) // +20261002141500_work_task_authz_null_safe_v1 (SECURITY forward-fix, RED auth-core, needs-human-gate, NOT applied; count guards need a trivial rebase if merged after #2123/#2124) // +20261002140000_message_journal_review_notification_types_v1 (additive CHECK widening, GREEN) // +20261001120000_job_alert_sweep_service_role_select (owner-approved RED 2026-10-01) +20260928190000_agency_delegated_demand_and_placement_v1 (owner-approved RED A/B/D) // +20260928200000_booking_reaccept_restores_engagement_v1 // +20260928210000_agency_placement_booking_role_v1 // +20260928220000_placement_opens_client_collaboration_v1 // +20260928230000_placement_end_closes_client_collaboration_v1 // +20260929090000_historical_organization_names_v1 // +20260930090000_external_action_receipts_v1 (owner-approved RED 2026-09-30) // +20260930100000_account_classifications_v1 // +20260930110000_discovered_organizations_v1 // +20260930120000_project_duplicate_marker_v1 // +20260930133500_worker_avatar_path_for_relations_v1 (owner-approved RED D1 2026-09-30, APPLIED) // +20261001100000_assignment_decision_audit_v1 (owner-approved RED 2026-10-01) // +20261001110000_public_vacancy_search_indexes_v1 (additive covering index, GREEN) // +20261001110000_job_alert_notification_type_v1 (additive CHECK widening, stream N) // +20261001180000_public_vacancy_board_no_parallel_v1 // +20261001180100_drop_unused_vacancy_fulltext_gin_v1 (both RED, owner-approved in chat) // +20261001200000_public_vacancy_profession_published_idx_v1 (additive index, GREEN) // +20261002120000_journal_explicit_project_attribution_v1 (additive overload, RED by GRANT; owner-approved in the 2026-10-02 handoff, APPLIED) // +20261005100000_roster_link_subject_answer_v1 (RED SECURITY DEFINER door for the subject's refuse/withdraw; needs-human-gate, NOT applied+20261001163000_applicant_identity_v1 (applicant name+photo to the demand owner only, RED SECURITY DEFINER + grant, needs-human-gate, NOT applied+20261001200100_search_public_vacancy_previews_plan_v3 (anon-reachable SECURITY DEFINER plan rewrite, RED, needs-human-gate, NOT applied+20261003150000_org2_agency_capability_authority_v1 (ORG-2 agency capability authority, RED SECURITY DEFINER re-gate + policy replace, needs-human-gate) //  +20261003150800_ai_runs_retention_classes_v2 (retention classes, RED SECURITY DEFINER + trigger, needs-human-gate, NOT applied; supersedes #1266) // +20261006100500_invitation_signup_context_v1 (service-role-only read of the invited address for the signup page; RED, needs-human-gate, NOT applied) // +20261003151000_email_verified_boundary_v1 (WORKER_REGISTRATION_FRICTION_REMOVAL #2152, RED, needs-human-gate) // +20261003151500_invitation_v1_doors_not_api_callable_v1 (revokes API EXECUTE on the v1 invitation doors, RED privilege change, needs-human-gate, NOT applied) // +20261003151100_staff_invitation_email_binding_v1 (invitation token doors bound to the invited e-mail, RED SECURITY DEFINER, needs-human-gate, NOT applied) // +20261002150000_work_tasks_stage_and_subtask_v1 (RED, needs-human-gate #2123) // +20261003120000_privacy_export_import_lines_subject_v1 (PER-12 RED SECURITY DEFINER read fn, needs-human-gate, NOT applied) // +20261003140000_subject_contest_withdraw_constraint_reconcile_v1 (forward-fix of the event_type CHECK lineage, RED, needs-human-gate, NOT applied) // +20261003110000_subject_contest_withdraw_v1 (EVID subject contest withdraw, RED, needs-human-gate, NOT applied) // +20261002142000_manager_assigns_roster_worker_on_managed_project_v1 (owner-approved RED #2079, manager authority; apply after merge) // +20261003100000_list_agency_offered_candidates_v2_connection_gate_v1 (#1815/ARCH-4 RED forward fix, needs-human-gate) // +20261002143000_experience_responses_select_reply_status_v1 (EVID-6 RED policy narrowing, needs-human-gate, NOT applied; count guards need a trivial rebase if merged after #2079/#2123/#2124) // +20261002141500_work_task_authz_null_safe_v1 (SECURITY forward-fix, RED auth-core, needs-human-gate, NOT applied; count guards need a trivial rebase if merged after #2123/#2124) // +20261002140000_message_journal_review_notification_types_v1 (additive CHECK widening, GREEN) // +20261001120000_job_alert_sweep_service_role_select (owner-approved RED 2026-10-01) +20260928190000_agency_delegated_demand_and_placement_v1 (owner-approved RED A/B/D) // +20260928200000_booking_reaccept_restores_engagement_v1 // +20260928210000_agency_placement_booking_role_v1 // +20260928220000_placement_opens_client_collaboration_v1 // +20260928230000_placement_end_closes_client_collaboration_v1 // +20260929090000_historical_organization_names_v1 // +20260930090000_external_action_receipts_v1 (owner-approved RED 2026-09-30) // +20260930100000_account_classifications_v1 // +20260930110000_discovered_organizations_v1 // +20260930120000_project_duplicate_marker_v1 // +20260930133500_worker_avatar_path_for_relations_v1 (owner-approved RED D1 2026-09-30, APPLIED) // +20261001100000_assignment_decision_audit_v1 (owner-approved RED 2026-10-01) // +20261001110000_public_vacancy_search_indexes_v1 (additive covering index, GREEN) // +20261001110000_job_alert_notification_type_v1 (additive CHECK widening, stream N) // +20261001180000_public_vacancy_board_no_parallel_v1 // +20261001180100_drop_unused_vacancy_fulltext_gin_v1 (both RED, owner-approved in chat) // +20261001200000_public_vacancy_profession_published_idx_v1 (additive index, GREEN) // +20261002120000_journal_explicit_project_attribution_v1 (additive overload, RED by GRANT; owner-approved in the 2026-10-02 handoff, APPLIED)
     // Bumped 236 -> 237 for the notification channel preferences v1 DRAFT
     // (20260823160000_notification_preferences_v1, value train 2 Wagon B3) —
     // RED by route (table grants; fail-closed), deliberately NOT
@@ -2506,6 +2851,25 @@ const SPRINT_BASELINE = 267;
     // orphaned from every crawler. ZERO tables, columns, policies, triggers,
     // indexes or DML. RECOUNTED from the tree, never summed:
     // `ls supabase/migrations/*.sql | wc -l` = 229 real files.
+    // 281 -> the count below: MKT-3, one open assignment per asset
+    //   (20260914120000_asset_single_open_assignment_v1, paired rollback).
+    //   Owner approval "OWNER DECISIONS — APPROVED EXECUTION WAVE"
+    //   (2026-09-14) for the minimum RED tightening that stops the same asset
+    //   being issued twice. Adds ONE partial unique index and replaces three
+    //   SECURITY DEFINER bodies to take the asset row lock; no table, column,
+    //   policy or authority change, and the only privilege statements are
+    //   three revokes of anon. RED class (definer replacement): merged behind
+    //   the human gate, production apply is a separate owner act.
+    //   RECOUNTED from the tree: `ls supabase/migrations/*.sql | wc -l` = 281.
+    // 281 -> the count below: DEM-8 saved searches
+    //   (20260914140000_worker_saved_searches_v1, paired guarded rollback).
+    //   Owner approval "OWNER DECISIONS — APPROVED EXECUTION WAVE"
+    //   (2026-09-14) for narrow query/criteria persistence. ONE new
+    //   worker-owned table with three gated RPCs + the notification type
+    //   widening by the v2..v6 drop-and-re-add idiom (a strict superset).
+    //   RED class: merged behind the human gate, production apply is a
+    //   separate owner act.
+    //   RECOUNTED from the tree: `ls supabase/migrations/*.sql | wc -l` = 282.
     expect(files.length).toBeLessThanOrEqual(SPRINT_BASELINE);
   });
 });

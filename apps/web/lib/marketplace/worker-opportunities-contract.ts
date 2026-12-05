@@ -111,9 +111,11 @@ export interface MarkShownInput {
   readonly shownRequestIds: readonly string[];
 }
 
-/* Types only — both modules are pure, so this file stays pure. */
+/* Types only — every module below is pure, so this file stays pure. */
 import type { InterestStatus } from "@/lib/opportunities/interest-snapshot";
 import type { JobRecommendation } from "@/lib/opportunities/recommendations-model";
+import type { FitBand } from "@/lib/opportunities/fit-band";
+import type { MatchGap, MatchMissingDataCode, MatchStatus } from "@/lib/market/match-v1";
 
 /**
  * How many matches the conversation's opportunities RESULT shows (W3 row 5).
@@ -200,6 +202,7 @@ export interface InterestLabelBag {
   readonly contacted: string;
   readonly withdraw: string;
   readonly internalNote: string;
+  readonly identityConsent: string;
   readonly error: string;
   readonly contactedLink: string;
   readonly contactEmployer: string;
@@ -239,6 +242,23 @@ export interface OpportunitiesResultExternalRow {
    * attribution wording.
    */
   readonly attributionText: string;
+  /** Known publisher from recorded provenance; optional for older result payloads. */
+  readonly sourceName?: string | null;
+  /**
+   * The ONE engine's own status for this worker against this ad — a
+   * passthrough, never recomputed (#1689, defect H). It used to be DROPPED
+   * here, and the panel then listed `insufficient_data` rows under a heading
+   * that called them suitable.
+   */
+  readonly fitStatus: MatchStatus;
+  /** The honest group the row belongs in, derived by `deriveFitBand` from
+   *  the status above. A found posting is not a suitable one: only `strong`
+   *  and `possible` may ever be called a fit. */
+  readonly band: FitBand;
+  /** WHY the row sits in its band — the engine's gap codes… */
+  readonly gapCodes: readonly MatchGap["code"][];
+  /** …and what it could NOT judge. Rendered as unknowns, never as failures. */
+  readonly missingDataCodes: readonly MatchMissingDataCode[];
 }
 
 /**
@@ -262,7 +282,15 @@ export interface OpportunitiesResultMatch {
     readonly matchedConfirmed: number;
   };
   readonly salary: "within" | "negotiable" | "unknown";
+  /** The need's skills this worker already holds (canonical slugs) — the
+   *  demonstrated half of the basis, so a reader (the panel or an external
+   *  assistant over MCP) can say WHICH recorded skills made the fit. */
+  readonly matchedSkillSlugs: readonly string[];
   readonly missingSkillSlugs: readonly string[];
+  /** The need's skill set was recognized from the demand text (or expanded
+   *  from its profession) and the company has not confirmed it yet — a
+   *  probable requirement set, never stated as the company's own. */
+  readonly needSkillsUnconfirmed: boolean;
   readonly isNew: boolean;
   /** The company name, when the demand carries one. The result IS the answer
    *  to "find me work" now, so a row must name who is hiring. */

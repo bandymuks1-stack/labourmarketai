@@ -2,6 +2,9 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { readCounterpartIdentities } from "@/lib/communication/contact-permission";
+import { CONVERSATION_ID_BATCH, readActiveConversationParticipants } from "@/lib/communication/unread";
+import { readActiveAssignmentRowsForProjects } from "@/lib/projects/operations";
 
 /**
  * Work-instructions read service (slice work-instructions-v1).
@@ -52,31 +55,78 @@ function migMissing(code?: string): boolean {
   );
 }
 
-/** Instructions addressed to the current worker (RLS-scoped to their threads). */
-export async function listWorkerInstructions(): Promise<InstructionRead> {
+async function readExactInstructionParticipants(
+  supabase: SupabaseClient,
+  profileId: string,
+  instructionId: string,
+) {
+  const candidate = await asAny(supabase).from("conversation_messages")
+    .select("conversation_id")
+    .eq("id", instructionId)
+    .eq("is_instruction", true)
+    .neq("author_id", profileId)
+    .limit(1);
+  if (candidate.error || !candidate.data?.[0]) return { data: [], error: candidate.error };
+  // Administrators can read broader message metadata. Only an active personal
+  // participant of this one conversation can read its instruction here.
+  return asAny(supabase).from("conversation_participants")
+    .select("conversation_id")
+    .eq("profile_id", profileId)
+    .eq("conversation_id", candidate.data[0].conversation_id)
+    .is("revoked_at", null)
+    .limit(1);
+}
+
+/** Instructions addressed to the current worker, within their own threads. */
+export async function listWorkerInstructions(
+  options: { instructionId?: string; strict?: boolean } = {},
+): Promise<InstructionRead> {
   const supabase = await createClient();
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
+  if (authError && options.strict) throw new Error("instructions_unavailable");
   if (!user) return { kind: "ok", instructions: [] };
 
-  const res = await asAny(supabase)
-    .from("conversation_messages")
-    .select(
-      "id, conversation_id, project_id, body, original_language, translated_text, translation_status, created_at, author_id, author:profiles!conversation_messages_author_id_fkey(full_name)",
-    )
-    .eq("is_instruction", true)
-    .neq("author_id", user.id) // instructions TO the worker, not ones they sent
-    .order("created_at", { ascending: false })
-    .limit(100);
-
-  if (res.error) {
-    if (migMissing(res.error.code)) return { kind: "needs-migration" };
-    return { kind: "ok", instructions: [] };
+  // Broader database visibility is not a personal instruction inbox. Apply
+  // the same membership scope as the attention summary BEFORE the row limit,
+  // so another conversation cannot displace the caller's own older instruction.
+  const parts = options.instructionId
+    ? await readExactInstructionParticipants(supabase, user.id, options.instructionId)
+    : await readActiveConversationParticipants(supabase, user.id);
+  if (parts.error) {
+    if (migMissing(parts.error.code)) return { kind: "needs-migration" };
+    throw new Error(options.instructionId ? "instructions_unavailable" : "instruction_participants_unavailable");
   }
+  const conversationIds = [...new Set(
+    ((parts.data ?? []) as { conversation_id: string }[]).map(p => p.conversation_id),
+  )];
+  if (conversationIds.length === 0) return { kind: "ok", instructions: [] };
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const rows = (res.data ?? []) as any[];
+  const rows: any[] = [];
+  const limit = options.instructionId ? 1 : 100;
+  for (let offset = 0; offset < conversationIds.length; offset += CONVERSATION_ID_BATCH) {
+    const batch = conversationIds.slice(offset, offset + CONVERSATION_ID_BATCH);
+    const query = asAny(supabase).from("conversation_messages")
+      .select("id, conversation_id, project_id, body, original_language, translated_text, translation_status, created_at, author_id, author:profiles!conversation_messages_author_id_fkey(full_name)")
+      .eq("is_instruction", true)
+      .in("conversation_id", batch)
+      .neq("author_id", user.id);
+    const scoped = options.instructionId ? query.eq("id", options.instructionId) : query;
+    const res = await scoped.order("created_at", { ascending: false }).limit(limit);
+    if (res.error) {
+      if (migMissing(res.error.code)) return { kind: "needs-migration" };
+      if (options.strict) throw new Error("instructions_unavailable");
+      return { kind: "ok", instructions: [] };
+    }
+    rows.push(...(res.data ?? []));
+    if (offset > 0) {
+      rows.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || String(a.id).localeCompare(String(b.id)));
+      rows.splice(limit);
+    }
+  }
   const instructions: WorkerInstruction[] = rows.map((r) => ({
     id: r.id,
     conversationId: r.conversation_id,
@@ -92,6 +142,21 @@ export async function listWorkerInstructions(): Promise<InstructionRead> {
     authorName:
       (r.author as { full_name: string | null } | null)?.full_name ?? null,
   }));
+  // The embedded `profiles` read is RLS-scoped: a worker may not read their
+  // manager's profile row, so the sender came back null and the card said
+  // "—" (UX review 2026-10-24, 3.26). An instruction lives in a 2-person
+  // direct thread whose OTHER participant is its author (only messages not
+  // written by the viewer are read), so the permission-gated counterpart
+  // reader names the sender — the same name the Messages thread shows.
+  const unnamed = instructions.filter((i) => !i.authorName).map((i) => i.conversationId);
+  if (unnamed.length > 0) {
+    const names = await readCounterpartIdentities(unnamed).catch(
+      () => new Map<string, string>() as ReadonlyMap<string, string>,
+    );
+    for (const i of instructions) {
+      if (!i.authorName) i.authorName = names.get(i.conversationId) ?? null;
+    }
+  }
   return { kind: "ok", instructions };
 }
 
@@ -104,20 +169,20 @@ export async function listWorkerInstructions(): Promise<InstructionRead> {
  * "Kas dabar svarbu / Mano pranešimai".
  */
 export async function listAttentionInstructions(): Promise<WorkerInstruction[]> {
-  const read = await listWorkerInstructions();
-  if (read.kind !== "ok" || read.instructions.length === 0) return [];
+  const read = await listWorkerInstructions({ strict: true });
+  if (read.kind !== "ok") throw new Error("instructions_unavailable");
+  if (read.instructions.length === 0) return [];
 
   const supabase = await createClient();
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
+  if (authError) throw new Error("instructions_unavailable");
   if (!user) return [];
 
-  const parts = await asAny(supabase)
-    .from("conversation_participants")
-    .select("conversation_id, last_read_at")
-    .eq("profile_id", user.id);
-  if (parts.error) return [];
+  const parts = await readActiveConversationParticipants(supabase, user.id);
+  if (parts.error) throw new Error("instructions_unavailable");
 
   const lastRead = new Map<string, string | null>();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -125,8 +190,13 @@ export async function listAttentionInstructions(): Promise<WorkerInstruction[]> 
     lastRead.set(p.conversation_id, p.last_read_at ?? null);
 
   return read.instructions.filter((ins) => {
+    // Only the viewer's OWN threads (2026-10-18): the instruction read also
+    // admits is_admin(), and a thread the viewer is not part of used to read
+    // as "never opened", so an admin's attention card showed other people's
+    // instructions (including a documented test fixture's).
+    if (!lastRead.has(ins.conversationId)) return false;
     const lr = lastRead.get(ins.conversationId);
-    if (lr == null) return true; // never opened → needs attention
+    if (lr == null) return true; // a participant who never opened it → needs attention
     return Date.parse(ins.createdAt) > Date.parse(lr);
   });
 }
@@ -134,6 +204,10 @@ export async function listAttentionInstructions(): Promise<WorkerInstruction[]> 
 export interface ManagedWorker {
   profileId: string;
   name: string;
+  /** Set when the worker is reachable ONLY through an active assignment on these
+   *  projects (a direct hire, a placement): the database admits a project-scoped
+   *  instruction there and nothing team-level (send_work_instruction_to_project). */
+  projectIds?: string[];
 }
 
 /** Workers the caller manages (active roster link to a company/agency they own).
@@ -152,13 +226,12 @@ export async function listManagedWorkers(): Promise<ManagedWorker[]> {
   const select =
     "worker:workers!inner(profile_id, display_name, profiles(full_name))";
 
-  const [cw, aw] = await Promise.all([
-    asAny(supabase)
-      .from("company_workers")
-      .select(select)
-      .eq("status", "active"),
-    asAny(supabase).from("agency_workers").select(select).eq("status", "active"),
-  ]);
+  // Legacy `agency_workers` is not API-exposed (no SELECT grant, Model A
+  // retired) — see lib/guards/agency-workers-not-api-exposed.test.ts.
+  const cw = await asAny(supabase)
+    .from("company_workers")
+    .select(select)
+    .eq("status", "active");
 
   const out = new Map<string, ManagedWorker>();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -177,7 +250,82 @@ export async function listManagedWorkers(): Promise<ManagedWorker[]> {
     }
   };
   if (!cw.error) collect(cw.data);
-  if (!aw.error) collect(aw.data);
+  return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Workers ACTIVELY assigned to the given projects (the caller's managed
+ * projects), through the same batched, RLS-scoped read the company home uses.
+ * A direct hire is on a project, not on the roster, so the instructions picker
+ * reads both (the project-scoped RPC admits exactly this pair). A failed read
+ * reaches the existing page error boundary; it never looks like no workers.
+ */
+export async function listProjectAssignedWorkers(projectIds: readonly string[]): Promise<ManagedWorker[]> {
+  if (projectIds.length === 0) return [];
+  const supabase = await createClient();
+  const rows = await readActiveAssignmentRowsForProjects(supabase, projectIds);
+  const out = new Map<string, ManagedWorker>();
+  for (const [projectId, res] of rows) {
+    if (res.error) throw new Error("instruction_recipients_unavailable");
+    for (const r of (res.data ?? []) as Array<{
+      worker?: { profile_id?: string | null; display_name?: string | null; profiles?: { full_name?: string | null } | null } | null;
+    }>) {
+      const w = r.worker;
+      if (!w?.profile_id) continue;
+      const prev = out.get(w.profile_id);
+      if (prev) {
+        if (!prev.projectIds!.includes(projectId)) prev.projectIds!.push(projectId);
+        continue;
+      }
+      out.set(w.profile_id, {
+        profileId: w.profile_id,
+        name: w.profiles?.full_name ?? w.display_name ?? w.profile_id.slice(0, 8),
+        projectIds: [projectId],
+      });
+    }
+  }
+  return [...out.values()];
+}
+
+/** The picker: the roster (team-level and project-level), then anyone reachable
+ *  only through a project assignment (project-level only). One row per person. */
+export function mergeInstructionRecipients(roster: ManagedWorker[], assigned: ManagedWorker[]): ManagedWorker[] {
+  const seen = new Set(roster.map((w) => w.profileId));
+  return [...roster, ...assigned.filter((w) => !seen.has(w.profileId))].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Workers on the ACTIVE roster of ONE company (`company_workers` only — never
+ * agency rosters). The manager assign form's candidate list: the database
+ * admits a manager only for workers on the roster of the company that owns the
+ * project (migration 20261002142000). RLS-scoped; empty on any failure.
+ */
+export async function listCompanyRosterWorkers(companyId: string): Promise<ManagedWorker[]> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user || !companyId) return [];
+  const res = await asAny(supabase)
+    .from("company_workers")
+    .select("worker:workers!inner(profile_id, display_name, profiles(full_name))")
+    .eq("company_id", companyId)
+    .eq("status", "active");
+  if (res.error) return [];
+  const out = new Map<string, ManagedWorker>();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  for (const r of (res.data ?? []) as any[]) {
+    const w = r.worker as {
+      profile_id: string | null;
+      display_name: string | null;
+      profiles: { full_name: string | null } | null;
+    } | null;
+    if (!w?.profile_id) continue;
+    out.set(w.profile_id, {
+      profileId: w.profile_id,
+      name: w.profiles?.full_name ?? w.display_name ?? w.profile_id.slice(0, 8),
+    });
+  }
   return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 

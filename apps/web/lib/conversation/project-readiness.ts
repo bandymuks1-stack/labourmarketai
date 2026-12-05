@@ -59,15 +59,25 @@ export async function loadProjectReadinessForChat(input: {
     if (!ops) return { kind: "not-found", projects: live.slice(0, READINESS_CHAT_ASK_LIMIT) };
     // The people's answers in the instruction threads (the instruction channel's own read; empty on failure).
     const replies = await listProjectInstructionReplies(projectId).catch(() => new Map<string, InstructionReply>());
+    // A person whose skills or journal could not be read is neither ready nor
+    // missing anything (decision 0022): the chat would call them "not ready"
+    // with no gap to name. The reads are one batch for the whole crew, so the
+    // answer is "could not be read", the chat's existing unavailable line.
+    if (ops.workers.some((w) => w.readinessUnknown)) return { kind: "error" };
     const workers: ReadinessChatWorker[] = ops.workers.map((w) => {
       const ratio = deriveReadinessRatio(w.readinessItems);
       return {
         workerProfileId: w.workerProfileId,
         name: w.name,
-        ready: w.ready && w.docsMissing === 0 && w.docsBlocked === 0,
+        // Readiness is competencies + recorded work (deriveWorkerOps). Documents
+        // never lower it (decision 0021 extension, 2026-10-24): rows to agree
+        // and rows a manager marked are listed below, beside it, not inside it.
+        ready: w.ready,
         missing: w.missing.filter((c): c is ReadinessMissingCode => (MISSING_CODES as readonly string[]).includes(c)),
         itemsMissing: w.readinessItems
-          .filter((i) => i.status === "needed" || i.status === "missing")
+          // only rows the manager EXPLICITLY marked missing; a suggested row
+          // ("needed" = to agree before the agreement) is not a gap
+          .filter((i) => i.status === "missing")
           .map((i) => ({ key: i.itemKey, label: i.label }))
           .slice(0, READINESS_CHAT_ITEM_LIMIT),
         itemsReceived: w.readinessItems

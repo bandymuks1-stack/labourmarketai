@@ -1,3 +1,5 @@
+import { ClipboardList } from "lucide-react";
+import { OrganizationDoorsServer } from "@/components/app/organization/organization-doors-server";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Link } from "@/lib/i18n/navigation";
@@ -10,11 +12,13 @@ import {
   visibleConflictPartners,
   hiddenConflictSources,
   detectConflicts,
+  effectiveEndDay,
   isPlanningSourceType,
   isPlanningView,
   itemsForDay,
   navAnchors,
   parseIsoDay,
+  rangesOverlapInclusive,
   visibleRange,
   PLANNING_SOURCE_TYPES,
   PLANNING_VIEWS,
@@ -31,12 +35,50 @@ import {
   workloadHasSignal,
 } from "@/lib/planning/workload-model";
 import { getMyJournalWorkHours } from "@/lib/timesheets/timesheets";
-import {
-  isTimesheetNotice,
-  type TimesheetNotice,
-} from "@/lib/timesheets/timesheets-model";
+import { isTimesheetNotice } from "@/lib/timesheets/timesheets-model";
 import { TimesheetsSection } from "./timesheets-section";
+import { TimeReality } from "@/components/app/work-world/primitives";
+import { temporalReality } from "@/lib/planning/temporal-reality";
+import { DerivedPeriodEvidence } from "@/components/app/planning/derived-period-evidence";
+import { WorkWeek } from "@/components/app/planning/work-week";
+import { WorkDay } from "@/components/app/planning/work-day";
+import { buildWorkRhythm, compactHours } from "@/lib/planning/work-rhythm";
 import { createUtcFormatter } from "@/lib/time/display";
+import { viewerWorkToday } from "@/lib/time/viewer-day";
+import { HashTabRedirect } from "@/components/app/hash-tab-redirect";
+import { PageBack } from "@/components/app/premium/page-back";
+import { PremiumActionCard } from "@/components/ui/premium-action-card";
+import { PLANNING_PATH, TIMESHEETS_PATH, planningOriginParams } from "@/lib/planning/timesheets-navigation";
+import { PageTitle } from "@/components/app/premium/page-title";
+import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { planningFocusItemId, planningFocusNote } from "@/lib/booking/clash-calendar-href";
+import { RevealOnMount } from "@/components/app/hash-scroll-on-load";
+
+type PlanningPageProps = {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{
+    source?: string;
+    view?: string;
+    date?: string;
+    /** Day view only: a booking id whose RENDERED row is marked (3.35). */
+    focus?: string;
+    ts?: string;
+    section?: string;
+  }>;
+};
+
+const TIMESHEET_HASH = { timesheets: "timesheets" };
+
+function selectedTimesheets({ section, ts }: Awaited<PlanningPageProps["searchParams"]>) {
+  const notice = typeof ts === "string" && isTimesheetNotice(ts) ? ts : null;
+  return { selected: section === "timesheets" || notice !== null, notice };
+}
+
+export async function generateMetadata(props: PlanningPageProps) {
+  const { selected } = selectedTimesheets(await props.searchParams);
+  return dashboardPageMetadata("/dashboard/planning", selected ? "timesheets.title" : "planning.title")(props);
+}
+
 
 /**
  * THE canonical calendar (core-network area C) — one planning surface over
@@ -64,7 +106,7 @@ import { createUtcFormatter } from "@/lib/time/display";
 export const dynamic = "force-dynamic";
 
 /**
- * Toolbar control base. `min-h-[2.75rem]` is the product's 44px touch minimum —
+ * Toolbar control base. Both dimensions use the 44px touch minimum —
  * the same value the feedback trigger is pinned to and the one an external
  * tester measured this toolbar failing.
  *
@@ -76,8 +118,11 @@ export const dynamic = "force-dynamic";
  * rather than on something recoverable.
  */
 const CHIP_BASE =
-  "inline-flex min-h-[2.75rem] items-center rounded-md border px-3 py-1.5 font-mono text-meta uppercase tracking-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+  "inline-flex min-h-[2.75rem] min-w-[2.75rem] items-center justify-center rounded-md border px-3 py-1.5 font-mono text-meta uppercase tracking-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 const CHIP_ACTIVE = "border-brand-blue text-brand-blue";
+/** The day view's focused row (`?focus=`): the selected tone of the chips. */
+const FOCUSED_ROW = "border-brand-blue bg-brand-blue/10 ring-1 ring-brand-blue";
+const PLANNING_FOCUS_ANCHOR = "planning-focus";
 const CHIP_IDLE = "border-ink-500 text-text-secondary hover:border-brand-blue";
 
 const SOURCE_TONE: Record<PlanningSourceType, string> = {
@@ -90,9 +135,14 @@ const SOURCE_TONE: Record<PlanningSourceType, string> = {
   // Time Engine W2: the W6/W7 sources joined the canonical calendar.
   absence: "border-state-amber/40 text-state-amber",
   stage: "border-brand-violet/40 text-brand-violet",
+  // 2026-09-14: an approved trip is the person being somewhere else, so it
+  // reads as a place, not as an absence — its own tone, not the amber one.
+  trip: "border-brand-cyan/40 text-brand-cyan",
+  // CAL-8: a planned work window — a FORECAST in the plan family's own tone.
+  plan: "border-brand-blue/40 text-brand-blue",
 };
 
-/** Canonical href — omits defaults so the clean URL stays canonical. */
+/** Preserve an explicitly selected view while navigating dates and sources. */
 function planningHref(opts: {
   view?: PlanningView;
   date?: string | null;
@@ -100,43 +150,46 @@ function planningHref(opts: {
   today: string;
 }): string {
   const params = new URLSearchParams();
-  if (opts.view && opts.view !== "agenda") params.set("view", opts.view);
+  if (opts.view) params.set("view", opts.view);
   if (opts.date && opts.date !== opts.today) params.set("date", opts.date);
   if (opts.source) params.set("source", opts.source);
   const qs = params.toString();
   return qs ? `/dashboard/planning?${qs}` : "/dashboard/planning";
 }
 
-export default async function PlanningPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ locale: string }>;
-  searchParams: Promise<{
-    source?: string;
-    view?: string;
-    date?: string;
-    ts?: string;
-  }>;
-}) {
+export default async function PlanningPage({ params, searchParams }: PlanningPageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const {
-    source: rawSource,
-    view: rawView,
-    date: rawDate,
-    ts: rawTs,
-  } = await searchParams;
-  const tsNotice: TimesheetNotice | null =
-    rawTs && isTimesheetNotice(rawTs) ? rawTs : null;
+  const query = await searchParams;
+  const { source: rawSource, view: rawView, date: rawDate } = query;
+  const t = await getTranslations("planning");
+  const { selected, notice } = selectedTimesheets(query);
+  const calendarOrigin = planningOriginParams(query).toString();
+  if (selected) {
+    return (
+      <div className="flex flex-col gap-6" id="timesheets" data-testid="planning-timesheets-view">
+        <PageBack
+          href={calendarOrigin ? PLANNING_PATH + "?" + calendarOrigin : PLANNING_PATH}
+          prefetch={false}
+          data-testid="planning-timesheets-back"
+        >
+          {t("title")}
+        </PageBack>
+        <TimesheetsSection locale={locale} notice={notice} calendarOrigin={calendarOrigin} />
+      </div>
+    );
+  }
   const sourceFilter = isPlanningSourceType(rawSource) ? rawSource : null;
-  const view: PlanningView = isPlanningView(rawView) ? rawView : "agenda";
-  const today = new Date().toISOString().slice(0, 10);
+  // The MONTH grid is the first view (owner production walk 2026-09-28: the
+  // calendar the owner found good was the journal's month grid — hours on the
+  // date, little else). The agenda stays one tap away.
+  const view: PlanningView = isPlanningView(rawView) ? rawView : "month";
+  const today = (await viewerWorkToday()).todayIso;
   const anchor = parseIsoDay(rawDate) ?? today;
   const range = visibleRange(view, anchor);
 
-  const t = await getTranslations("planning");
+  const tDoors = await getTranslations("organizationDoors");
   // Un-namespaced translator for the source-native status keys the items
   // carry (bookings.status.*, tasks.status.*, planning.*Status.*).
   const tAll = await getTranslations();
@@ -168,14 +221,8 @@ export default async function PlanningPage({
       : [];
 
   const header = (
-    <header className="flex flex-col gap-1">
-      <p className="font-mono text-meta uppercase tracking-label text-brand-orange">
-        {t("eyebrow")}
-      </p>
-      <h1 className="font-display text-3xl font-bold tracking-tightest text-text-primary">
-        {t("title")}
-      </h1>
-      <p className="text-sm text-text-secondary">{t("intro")}</p>
+    <header>
+      <PageTitle>{t("title")}</PageTitle>
     </header>
   );
 
@@ -239,7 +286,10 @@ export default async function PlanningPage({
     year: "numeric",
   });
   const monthOnlyFmt = createUtcFormatter(locale, { month: "long" });
-  const stripFmt = createUtcFormatter(locale, { weekday: "narrow" });
+  // "short", not "narrow": narrow LT weekdays read "P A T K P Š S" (two P,
+  // Š/S) and differed from the journal calendar's "PR AN TR…" — one
+  // calendar grammar across the product (production audit 2026-10-25).
+  const stripFmt = createUtcFormatter(locale, { weekday: "short" });
   const utc = (dayIso: string) => new Date(`${dayIso}T00:00:00Z`);
   const fmtDay = (dayIso: string) => dayFmt(dayIso) ?? "";
   const fmtShort = (dayIso: string) => shortFmt(dayIso) ?? "";
@@ -263,7 +313,7 @@ export default async function PlanningPage({
     return `${days} ${t("meta.unit.days")}`;
   }
 
-  function ItemRow({ item }: { item: PlanningItem }) {
+  function ItemRow({ item, focused = false }: { item: PlanningItem; focused?: boolean }) {
     const conflict = conflictIds.has(item.id);
     // Non-empty only when the filter is hiding every partner of this conflict.
     const hiddenSources = hiddenConflicts.get(item.id) ?? [];
@@ -279,8 +329,11 @@ export default async function PlanningPage({
             no record and owns no detail page. */}
         <Link
           href={item.href as "/dashboard"}
+          id={focused ? PLANNING_FOCUS_ANCHOR : undefined}
+          aria-current={focused ? "true" : undefined}
           data-testid={`planning-item-${item.id}`}
-          className="flex flex-col gap-1 rounded-md border border-ink-500 bg-ink-800/30 px-4 py-3 transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+          data-focused={focused ? "true" : undefined}
+          className={`flex flex-col gap-1 rounded-md border px-4 py-3 transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${focused ? FOCUSED_ROW : "border-ink-500 bg-ink-800/30"}`}
         >
           <span className="flex flex-wrap items-center gap-2">
             <span
@@ -291,6 +344,15 @@ export default async function PlanningPage({
             <span className="min-w-0 break-words text-sm font-semibold text-text-primary">
               {item.label ?? t(`fallback.${item.sourceType}`)}
             </span>
+            {/* TEMPORAL REALITY (work-world grammar): OBSERVED (a journal
+                fact) · COMMITTED (binds the person — exactly the conflict-
+                eligible set) · PLANNED (every other dated row) · UNKNOWN
+                (no date). One rule, `temporalReality`; the conflict flag
+                beside it stays the relation between two committed rows. */}
+            <TimeReality
+              kind={temporalReality(item)}
+              label={t(`reality.${temporalReality(item)}`)}
+            />
             {conflict ? (
               <span
                 className="inline-flex items-center rounded-full border border-state-danger/50 bg-state-danger/10 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-state-danger"
@@ -407,14 +469,16 @@ export default async function PlanningPage({
   function ItemList({
     items,
     testid,
+    focusedId = null,
   }: {
     items: readonly PlanningItem[];
     testid: string;
+    focusedId?: string | null;
   }) {
     return (
       <ul className="flex flex-col gap-2" data-testid={testid}>
         {items.map((item) => (
-          <ItemRow key={item.id} item={item} />
+          <ItemRow key={item.id} item={item} focused={item.id === focusedId} />
         ))}
       </ul>
     );
@@ -438,11 +502,64 @@ export default async function PlanningPage({
       : null;
   const weekDays =
     view === "week" ? buildWeekView(anchor, visibleItems, today) : null;
+  // THE WORK RHYTHM (premium calendar 2026-09-29): the week's days re-shaped
+  // into recorded work blocks + plan bands. Render follows the filter; the
+  // confirmation and conflict truths come from the full model.
+  const weekRhythm = weekDays
+    ? buildWorkRhythm({
+        days: weekDays,
+        todayIso: today,
+        confirmedIds: result.journalConfirmedIds,
+        conflictIds,
+      })
+    : null;
+  // The month cells get the journal grid's facts back — the HOURS on the
+  // date and the confirmation state — read from the FULL model, like the
+  // journal mark: a filter changes what is shown, never what was worked.
+  const monthRhythm = monthGrid
+    ? new Map(
+        buildWorkRhythm({
+          days: monthGrid.weeks
+            .flat()
+            .map((c) => ({ day: c.day, items: itemsForDay(result.items, c.day) })),
+          todayIso: today,
+          confirmedIds: result.journalConfirmedIds,
+          conflictIds,
+        }).days.map((d) => [d.day, d]),
+      )
+    : null;
   const yearCells =
     view === "year"
       ? buildYearOverview(Number(anchor.slice(0, 4)), visibleItems, today)
       : null;
   const dayItems = view === "day" ? itemsForDay(visibleItems, anchor) : null;
+  // 3.35 — `?focus=<bookingId>` from a booking clash marks the booking that
+  // blocked the offer, ONLY when it is one of the rows rendered here.
+  const focusedId = dayItems ? planningFocusItemId(query.focus, dayItems) : null;
+  // …and says so when that booking is not among them as an accepted booking:
+  // "no longer blocks" only after a COMPLETE successful bookings read; a
+  // failed, unavailable or possibly cut (row-cap) read says the bookings
+  // could not be read instead.
+  const focusNote = dayItems
+    ? planningFocusNote(
+        query.focus,
+        focusedId,
+        result.sources.booking.status,
+        result.sources.booking.mayBeCut === true,
+      )
+    : null;
+  // THE DAY STAGE (premium day view, 2026-09-29): the same rhythm model the
+  // week and month draw, over the FULL model — a filter changes the rows
+  // shown below, never the day's recorded time.
+  const dayRhythm =
+    view === "day"
+      ? buildWorkRhythm({
+          days: [{ day: anchor, items: itemsForDay(result.items, anchor) }],
+          todayIso: today,
+          confirmedIds: result.journalConfirmedIds,
+          conflictIds,
+        }).days[0]
+      : null;
 
   const { prev, next } = navAnchors(view, anchor);
 
@@ -459,13 +576,38 @@ export default async function PlanningPage({
     return `${dayIso.slice(0, 7)}-01`;
   }
 
+  // Dated items that touch the visible period — the one count the filter
+  // banner compares ("all" vs "shown"). Same inclusive overlap rule as the year
+  // tiles and the month cells.
+  const itemsInRange = (list: readonly PlanningItem[]): number =>
+    list.filter((it) => {
+      const end = effectiveEndDay(it);
+      return it.startDate && end && rangesOverlapInclusive(it.startDate, end, range.start, range.end);
+    }).length;
+
   const hasAnything = agenda
     ? agenda.days.length > 0 || agenda.later.length > 0 || agenda.undated.length > 0
     : visibleItems.length > 0;
 
   return (
     <div className="flex flex-col gap-6" data-testid="planning-page">
+      {/* The calendar is one of the organization's doors: the strip stays in
+          view here too (carousel spec N7a). It renders nothing outside an
+          organization context, so a person's own calendar is unchanged. */}
+      <OrganizationDoorsServer ariaLabel={tDoors("label")} />
       {header}
+      {query.ts === undefined && (
+        <HashTabRedirect tabByAnchor={TIMESHEET_HASH} current="calendar" param="section" />
+      )}
+      <div className="w-full sm:max-w-sm">
+        <PremiumActionCard
+          href={calendarOrigin ? TIMESHEETS_PATH + "&" + calendarOrigin : TIMESHEETS_PATH}
+          label={tAll("timesheets.title")}
+          icon={ClipboardList}
+          prefetch={false}
+          testId="planning-timesheets-link"
+        />
+      </div>
 
       <SourceNotes sources={result.sources} t={t} />
 
@@ -529,7 +671,7 @@ export default async function PlanningPage({
           className="ml-auto flex items-center gap-2"
           data-testid="planning-date-picker"
         >
-          {view !== "agenda" ? <input type="hidden" name="view" value={view} /> : null}
+          <input type="hidden" name="view" value={view} />
           {sourceFilter ? <input type="hidden" name="source" value={sourceFilter} /> : null}
           <label className="sr-only" htmlFor="planning-date-input">
             {t("nav.dateLabel")}
@@ -548,15 +690,12 @@ export default async function PlanningPage({
       </div>
 
       {/* Source filter — plain searchParams links. */}
-      {result.items.length > 0 && (
+      {(presentSources.size > 1 || sourceFilter !== null) && (
       <nav
         className="flex flex-wrap items-center gap-2"
         aria-label={t("filters.label")}
         data-testid="planning-filters"
       >
-        <span className="font-mono text-meta uppercase tracking-label text-text-muted">
-          {t("filters.label")}
-        </span>
         <Link
           href={planningHref({ view, date: anchor, source: null, today }) as "/dashboard"}
           aria-current={sourceFilter === null ? "true" : undefined}
@@ -580,6 +719,36 @@ export default async function PlanningPage({
         ))}
       </nav>
       )}
+
+      {/* An active type filter must be SAID, not only inferred from one
+          highlighted chip (owner walk 2026-10-01: the year read "no records"
+          under a filter nobody knew was on). Both counts are over the visible
+          period, so the gap between "all" and "shown" explains itself. */}
+      {sourceFilter ? (
+        <div
+          role="status"
+          data-testid="planning-filter-active"
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-brand-blue/40 bg-brand-blue/5 px-3 py-2 text-xs text-text-secondary"
+        >
+          <span>
+            {t("filterActive", {
+              type: t(`source.${sourceFilter}`),
+              total: itemsInRange(result.items),
+              shown: itemsInRange(visibleItems),
+            })}
+          </span>
+          {view === "month" || view === "week" || view === "day" ? (
+            <span className="text-text-muted">{t("filterNote")}</span>
+          ) : null}
+          <Link
+            href={planningHref({ view, date: anchor, source: null, today }) as "/dashboard"}
+            data-testid="planning-filter-clear"
+            className="font-medium text-brand-blue hover:underline"
+          >
+            {t("filterClear")}
+          </Link>
+        </div>
+      ) : null}
 
       {/* ---------------- WORKLOAD (week + agenda) ---------------- */}
       {showWorkload && workloadHasSignal(workloadWeeks) ? (
@@ -610,7 +779,6 @@ export default async function PlanningPage({
               </li>
             ))}
           </ul>
-          <p className="text-xs text-text-muted">{t("workload.note")}</p>
         </section>
       ) : null}
 
@@ -631,7 +799,7 @@ export default async function PlanningPage({
                 key={cell.day}
                 href={planningHref({ view: "day", date: cell.day, source: sourceFilter, today }) as "/dashboard"}
                 data-testid={`planning-month-cell-${cell.day}`}
-                className={`flex min-h-14 min-w-0 flex-col items-center gap-0.5 rounded-md border px-1 py-1.5 transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${
+                className={`relative flex min-h-16 min-w-0 flex-col items-start gap-1 overflow-hidden rounded-lg border px-1.5 py-1.5 transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue sm:min-h-24 sm:px-2.5 sm:py-2 ${
                   cell.isToday
                     ? "border-brand-blue/60 bg-brand-blue/5"
                     : cell.isUnfilled
@@ -641,22 +809,75 @@ export default async function PlanningPage({
                         : "border-ink-700/60 bg-transparent opacity-50"
                 }`}
               >
-                <span className="text-sm font-semibold tabular-nums text-text-primary">
-                  {cell.day.slice(8, 10)}
-                </span>
-                {cell.count > 0 ? (
-                  <span
-                    className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-meta font-bold leading-none tabular-nums ${
-                      cell.hasConflict
-                        ? "bg-state-danger/15 text-state-danger"
-                        : "bg-brand-blue/15 text-brand-blue"
-                    }`}
-                  >
-                    {cell.count}
-                  </span>
-                ) : (
-                  <span className="h-5 text-meta text-text-muted">·</span>
-                )}
+                {(() => {
+                  const r = monthRhythm?.get(cell.day);
+                  // The plan's band on the date: a committed booking /
+                  // project / stage is a gold line, leave an amber one.
+                  const band = r?.hasAbsence
+                    ? "bg-state-amber/70"
+                    : r?.plans.some((p) => p.sourceType === "booking" || p.sourceType === "project" || p.sourceType === "stage")
+                      ? "bg-brand-blue/70"
+                      : null;
+                  const planCount = r ? r.plans.length : cell.count;
+                  return (
+                    <>
+                      {band ? (
+                        <span aria-hidden className={`absolute inset-x-1.5 top-0 h-0.5 rounded-b-full ${band}`} />
+                      ) : null}
+                      <span className="flex w-full items-start justify-between gap-1">
+                        <span className="font-display text-sm font-semibold tabular-nums text-text-primary sm:text-base">
+                          {Number(cell.day.slice(8, 10))}
+                        </span>
+                        {/* Plans still counted — the number no longer
+                            stands in for the day's work. */}
+                        {planCount > 0 ? (
+                          <span
+                            className={`mr-3 hidden h-4 min-w-4 items-center justify-center rounded-full px-1 text-[0.625rem] font-bold leading-none tabular-nums sm:inline-flex ${
+                              cell.hasConflict
+                                ? "bg-state-danger/15 text-state-danger"
+                                : "bg-brand-blue/15 text-brand-blue"
+                            }`}
+                            data-testid={`planning-month-plans-${cell.day}`}
+                          >
+                            {planCount}
+                          </span>
+                        ) : cell.hasConflict ? (
+                          <span className="size-1.5 rounded-full bg-state-danger" />
+                        ) : null}
+                      </span>
+                      {/* THE HOURS ON THE DATE — the journal grid's own
+                          grammar, the calendar the owner remembers. */}
+                      {r && r.recordedMinutes > 0 ? (
+                        <span
+                          className="mt-auto self-start font-mono text-base font-semibold leading-none tabular-nums text-brand-cyan sm:text-lg"
+                          data-testid={`planning-month-hours-${cell.day}`}
+                        >
+                          {compactHours(r.recordedMinutes, locale)}
+                          <span className="ml-0.5 hidden text-[0.625rem] font-normal text-text-muted sm:inline">
+                            {t("rhythm.hoursUnit")}
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="mt-auto" />
+                      )}
+                      {r && r.confirmation !== "none" && r.confirmation !== "unknown" ? (
+                        <span
+                          className="absolute right-1 top-1 flex items-center sm:right-2 sm:top-2"
+                          data-testid={`planning-month-confirmed-${cell.day}`}
+                          data-confirmation={r.confirmation}
+                        >
+                          <span
+                            aria-hidden
+                            className={`size-2 rounded-full border border-trust-accent ${
+                              r.confirmation === "all" ? "bg-trust-accent" : "bg-transparent"
+                            }`}
+                          />
+                          <span className="sr-only">{t(`rhythm.confirmation.${r.confirmation}`)}</span>
+                        </span>
+                      ) : null}
+                    </>
+                  );
+                })()}
                 {/* D-13 — WHICH DAYS DID I FILL, AND WHICH DID I MISS.
                     The count alone cannot answer either: a day holding one
                     booking and a day holding one journal entry both read "1".
@@ -666,20 +887,20 @@ export default async function PlanningPage({
                 {cell.hasJournal ? (
                   <span
                     data-testid={`planning-month-journal-${cell.day}`}
-                    className="size-1.5 rounded-full bg-brand-cyan"
+                    className={`size-1.5 rounded-full bg-brand-cyan ${
+                      (monthRhythm?.get(cell.day)?.recordedMinutes ?? 0) > 0 ? "sr-only" : "absolute bottom-2 left-2"
+                    }`}
                   >
                     <span className="sr-only">{t("month.legend.journal")}</span>
                   </span>
                 ) : cell.isUnfilled ? (
                   <span
                     data-testid={`planning-month-unfilled-${cell.day}`}
-                    className="size-1.5 rounded-full border border-state-warning"
+                    className="absolute bottom-1.5 left-1.5 size-1.5 rounded-full border border-state-warning"
                   >
                     <span className="sr-only">{t("month.legend.unfilled")}</span>
                   </span>
-                ) : (
-                  <span className="size-1.5" />
-                )}
+                ) : null}
               </Link>
             ))}
           </div>
@@ -700,44 +921,44 @@ export default async function PlanningPage({
               />
               {t("month.legend.unfilled")}
             </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span aria-hidden className="size-2 rounded-full border border-trust-accent bg-trust-accent" />
+              {t("rhythm.confirmed")}
+            </span>
           </div>
-          <p className="text-xs text-text-muted">{t("month.hint")}</p>
+          {/* DERIVED period evidence for this month — a confirmed period
+              record's even monthly share, on the same PeriodBand the profile
+              draws, with this month emphasised. Never a calendar item, never
+              a day, never counted in a cell (see the component). */}
+          <DerivedPeriodEvidence month={anchor.slice(0, 7)} locale={locale} />
         </section>
       ) : null}
 
-      {/* ---------------- WEEK ---------------- */}
-      {weekDays ? (
-        <section className="flex flex-col gap-4" data-testid="planning-week-view">
-          {weekDays.map((d) => (
-            <div key={d.day} className="flex flex-col gap-2">
-              <h2 className="flex flex-wrap items-center gap-2 font-mono text-meta uppercase tracking-label text-text-secondary">
-                <Link
-                  href={planningHref({ view: "day", date: d.day, source: sourceFilter, today }) as "/dashboard"}
-                  className="hover:text-brand-blue"
-                >
-                  {fmtDay(d.day)}
-                </Link>
-                {d.isToday ? (
-                  <span className="inline-flex items-center rounded-full border border-brand-blue/50 bg-brand-blue/10 px-2 py-0.5 text-meta text-brand-blue">
-                    {t("today")}
-                  </span>
-                ) : null}
-              </h2>
-              {d.items.length > 0 ? (
-                <ItemList items={d.items} testid={`planning-week-day-${d.day}`} />
-              ) : (
-                <p className="text-xs text-text-muted">—</p>
-              )}
-            </div>
-          ))}
-        </section>
+      {/* ---------------- WEEK ----------------
+          The week as the RHYTHM of working time (premium calendar
+          2026-09-29): seven bars, then seven days of recorded work blocks and
+          plan bands — see components/app/planning/work-week.tsx. */}
+      {weekRhythm ? (
+        <div data-testid="planning-week-view">
+        <WorkWeek
+          rhythm={weekRhythm}
+          locale={locale}
+          dayViewHref={(day: string) =>
+            planningHref({ view: "day", date: day, source: sourceFilter, today })
+          }
+        />
+        </div>
       ) : null}
 
       {/* ---------------- DAY ---------------- */}
       {dayItems ? (
-        <section className="flex flex-col gap-2" data-testid="planning-day-view">
+        <section className="flex flex-col gap-4" data-testid="planning-day-view">
+          {dayRhythm ? <WorkDay day={dayRhythm} locale={locale} /> : null}
           {dayItems.length > 0 ? (
-            <ItemList items={dayItems} testid={`planning-day-${anchor}`} />
+            <>
+              <ItemList items={dayItems} testid={`planning-day-${anchor}`} focusedId={focusedId} />
+              {focusedId ? <RevealOnMount targetId={PLANNING_FOCUS_ANCHOR} /> : null}
+            </>
           ) : (
             <p
               className="rounded-md border border-dashed border-ink-500 p-5 text-sm text-text-secondary"
@@ -746,15 +967,25 @@ export default async function PlanningPage({
               {t("day.empty")}
             </p>
           )}
+          {focusNote === "missing" ? (
+            <p className="text-sm text-text-secondary" role="status" data-testid="planning-focus-missing">
+              {t("day.focusMissing")}
+            </p>
+          ) : focusNote === "unread" ? (
+            <p className="text-sm text-text-secondary" role="status" data-testid="planning-focus-unread">
+              {t("day.focusUnread")}
+            </p>
+          ) : null}
         </section>
       ) : null}
 
       {/* ---------------- YEAR ---------------- */}
       {yearCells ? (
-        <section
-          className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4"
-          data-testid="planning-year-view"
-        >
+        <section className="flex flex-col gap-2" data-testid="planning-year-view">
+          <p className="text-xs leading-relaxed text-text-secondary" data-testid="planning-year-hint">
+            {t("year.hint")}
+          </p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
           {yearCells.map((m) => (
             <Link
               key={m.month}
@@ -770,10 +1001,18 @@ export default async function PlanningPage({
                 {monthOnlyFmt(`${m.month}-01`)}
               </span>
               <span className="font-mono text-meta uppercase tracking-label text-text-muted">
-                {t("year.count", { count: m.count })}
+                {/* Under a source filter the count is the filtered one, but the
+                    month view still draws the journal's hours and marks from
+                    the full model. A bare "no records" here contradicted the
+                    month the tile opens (owner walk 2026-10-01): a zero under
+                    a filter says WHICH records are absent. */}
+                {m.count === 0 && sourceFilter
+                  ? t("emptyFiltered")
+                  : t("year.count", { count: m.count })}
               </span>
             </Link>
           ))}
+          </div>
         </section>
       ) : null}
 
@@ -872,7 +1111,6 @@ export default async function PlanningPage({
                   <h2 className="font-mono text-meta uppercase tracking-label text-text-secondary">
                     {t("undated.title")}
                   </h2>
-                  <p className="text-xs text-text-muted">{t("undated.hint")}</p>
                   <ItemList items={agenda.undated} testid="planning-undated" />
                 </div>
               ) : null}
@@ -891,9 +1129,6 @@ export default async function PlanningPage({
             className="flex flex-wrap items-center gap-2 text-xs text-text-muted"
             data-testid="planning-past-note"
           >
-            {agenda.pastCount > 0
-              ? t("pastHidden", { count: agenda.pastCount })
-              : null}
             <Link
               href={planningHref({ view: "month", date: anchor, source: sourceFilter, today }) as "/dashboard"}
               data-testid="planning-past-link"
@@ -911,8 +1146,6 @@ export default async function PlanningPage({
         <EmptyState t={t} sourceFilter={sourceFilter} />
       ) : null}
 
-      {/* ---------------- TIMESHEETS (#timesheets) ---------------- */}
-      <TimesheetsSection locale={locale} notice={tsNotice} />
     </div>
   );
 }
@@ -944,7 +1177,7 @@ function EmptyState({
             key={a.key}
             href={a.href as "/dashboard"}
             data-testid={a.testid}
-            className="inline-flex min-h-9 items-center rounded-md border border-brand-blue/40 px-3 py-1.5 text-xs font-medium text-brand-blue transition-colors hover:border-brand-blue"
+            className="inline-flex min-h-11 items-center rounded-md border border-brand-blue/40 px-3 py-1.5 text-xs font-medium text-brand-blue transition-colors hover:border-brand-blue"
           >
             {t(a.key)}
           </Link>
@@ -964,28 +1197,14 @@ function SourceNotes({
   t: Awaited<ReturnType<typeof getTranslations>>;
 }) {
   const notes: { key: string; testid: string }[] = [];
-  if (sources.booking.status === "unavailable") {
-    notes.push({
-      key: "sourceNotes.bookingUnavailable",
-      testid: "planning-source-note-booking",
-    });
-  }
-  if (sources.task.status === "unavailable") {
-    notes.push({
-      key: "sourceNotes.taskUnavailable",
-      testid: "planning-source-note-task",
-    });
-  }
+  // Only a FAILED read is said (SEP-7: unknown is not zero). A source that is
+  // not switched on here, or that only managers read, is simply absent from
+  // the grid — "X will appear when Y is built" is backlog, not calendar
+  // content (owner production walk 2026-09-28).
   if (sources.task.status === "error") {
     notes.push({
       key: "sourceNotes.taskError",
       testid: "planning-source-note-task-error",
-    });
-  }
-  if (sources.project.status === "managers-only") {
-    notes.push({
-      key: "sourceNotes.projectManagersOnly",
-      testid: "planning-source-note-project",
     });
   }
   if (sources.project.status === "error") {
@@ -1000,22 +1219,10 @@ function SourceNotes({
       testid: "planning-source-note-journal-error",
     });
   }
-  if (sources.finance.status === "unavailable") {
-    notes.push({
-      key: "sourceNotes.financeUnavailable",
-      testid: "planning-source-note-finance",
-    });
-  }
   if (sources.finance.status === "error") {
     notes.push({
       key: "sourceNotes.financeError",
       testid: "planning-source-note-finance-error",
-    });
-  }
-  if (sources.invitation.status === "unavailable") {
-    notes.push({
-      key: "sourceNotes.invitationUnavailable",
-      testid: "planning-source-note-invitation",
     });
   }
   if (sources.invitation.status === "error") {
@@ -1024,22 +1231,10 @@ function SourceNotes({
       testid: "planning-source-note-invitation-error",
     });
   }
-  if (sources.absence.status === "unavailable") {
-    notes.push({
-      key: "sourceNotes.absenceUnavailable",
-      testid: "planning-source-note-absence",
-    });
-  }
   if (sources.absence.status === "error") {
     notes.push({
       key: "sourceNotes.absenceError",
       testid: "planning-source-note-absence-error",
-    });
-  }
-  if (sources.stage.status === "unavailable") {
-    notes.push({
-      key: "sourceNotes.stageUnavailable",
-      testid: "planning-source-note-stage",
     });
   }
   if (sources.stage.status === "error") {
@@ -1048,9 +1243,6 @@ function SourceNotes({
       testid: "planning-source-note-stage-error",
     });
   }
-  // journal "workers-only" is silent by design: a company owner without a
-  // worker profile simply has no journal facts — that is normal, not a
-  // condition to explain.
   if (notes.length === 0) return null;
   return (
     <div className="flex flex-col gap-2" data-testid="planning-source-notes">

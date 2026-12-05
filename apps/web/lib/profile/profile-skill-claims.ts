@@ -16,7 +16,10 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
+import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import {
+  cleanClaimLabel,
   extractProfileSkillClaims,
   normalizeClaimLabel,
   type SkillClaimSuggestion,
@@ -34,7 +37,6 @@ export type ProfileSkillClaimRow = {
   updated_at: string;
 };
 
-const MAX_LABEL_LEN = 80;
 const MAX_CLAIMS_PER_SAVE = 12;
 
 function table(supabase: SupabaseClient) {
@@ -46,10 +48,6 @@ function table(supabase: SupabaseClient) {
       from: (name: string) => ReturnType<SupabaseClient["from"]>;
     }
   ).from("profile_skill_claims");
-}
-
-function cleanLabel(input: string): string {
-  return input.trim().replace(/\s+/g, " ").slice(0, MAX_LABEL_LEN);
 }
 
 /**
@@ -104,7 +102,7 @@ export async function saveProfileSkillClaims(
   if (!user) throw new Error("Not authenticated");
 
   const cleaned = labels
-    .map(cleanLabel)
+    .map(cleanClaimLabel)
     .filter((l) => l.length > 0)
     .slice(0, MAX_CLAIMS_PER_SAVE);
   if (cleaned.length === 0) return listProfileSkillClaims();
@@ -141,6 +139,13 @@ export async function saveProfileSkillClaims(
     throw new Error(`save failed: ${error.message}`);
   }
 
+  // Recognition funnel (2026-09-17): the person CONFIRMED suggestions —
+  // a count only, never a label.
+  emitServerFunnelEvent(FUNNEL_EVENTS.recognitionConfirmed, {
+    source: "profile",
+    route: "/dashboard/profile",
+    metadata: { surface: "profile_text", role_context: "worker", success: true },
+  });
   revalidatePath("/", "layout");
   return listProfileSkillClaims();
 }
@@ -164,5 +169,11 @@ export async function deleteProfileSkillClaim(id: string): Promise<void> {
     throw new Error(`delete failed: ${error.message}`);
   }
 
+  // Recognition funnel: the person REJECTED a suggestion they had once kept.
+  emitServerFunnelEvent(FUNNEL_EVENTS.recognitionRejected, {
+    source: "profile",
+    route: "/dashboard/profile",
+    metadata: { surface: "profile_text", role_context: "worker", success: true },
+  });
   revalidatePath("/", "layout");
 }

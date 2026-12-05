@@ -14,7 +14,13 @@ import { CHIP_FOR_STEP } from "@/lib/conversation/worker-activity-chips";
 import { listMyEngagements } from "@/lib/invitations/network";
 import { listInvitationsAddressedToMe } from "@/lib/invitations/attention";
 import type { WorkerDocumentGapResult } from "@/lib/conversation/documents-gap-server";
+import {
+  DOCUMENT_GAP_LINE_CAP,
+  groupMissingDocumentsByType,
+} from "@/lib/conversation/documents-gap";
 import { getUnreadConversationCount } from "@/lib/communication/unread";
+import { getUnreadConversationIdsForOrganization } from "@/lib/communication/organization-scope";
+import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getPendingIncomingBookingCount } from "@/lib/booking/booking-actions";
 import { loadOwnRecentConfirmations } from "@/lib/journal/own-recent-confirmations";
 import { getOwnWorkerId } from "@/lib/projects/worker-project-access";
@@ -42,17 +48,54 @@ import { getOwnWorkerId } from "@/lib/projects/worker-project-access";
  * brief never blocks the chat (any failure degrades to `none`).
  */
 
-export type OpeningChip = { id: string; label: string };
+/**
+ * `line`: the index of the brief line this chip is the door of, when the line
+ * names one record or queue the chip opens (a screen may then make the line
+ * itself the link, one activation from the fact to the place to act).
+ */
+export type OpeningChip = { id: string; label: string; line?: number };
 
 export type OpeningBrief =
   | { kind: "brief"; lines: string[]; chips: OpeningChip[] }
   | { kind: "none" };
 
+/**
+ * The worker-brief rungs a caller may ask to leave out because the SAME
+ * screen already states them. The one caller today is the worker's home:
+ * ŠIANDIEN renders the booking offers, invitations and unread messages as
+ * doors, the matches as its opportunity line and the next step from the
+ * work-card engine (`TODAY_COVERED_BRIEF_RUNGS`, lib/today/today-route.ts),
+ * so the brief under it says only what ŠIANDIEN does not.
+ */
+export type OpeningBriefRung = "bookings" | "invitations" | "matches" | "unread" | "profile-gap";
+
+export type OpeningBriefOptions = {
+  readonly omit?: readonly OpeningBriefRung[];
+};
+
+const OMITTABLE_RUNGS: ReadonlySet<string> = new Set<OpeningBriefRung>([
+  "bookings",
+  "invitations",
+  "matches",
+  "unread",
+  "profile-gap",
+]);
+
+/** The caller's omit list, from a client — only known rung names count. */
+function omittedRungs(options: OpeningBriefOptions | undefined): ReadonlySet<string> {
+  const omit = options?.omit;
+  if (!Array.isArray(omit)) return new Set();
+  return new Set(omit.filter((r): r is OpeningBriefRung => OMITTABLE_RUNGS.has(r)));
+}
+
 const MAX_LINES = 3;
 const MAX_CHIPS = 3;
 
-export async function loadOpeningBrief(): Promise<OpeningBrief> {
+export async function loadOpeningBrief(options?: OpeningBriefOptions): Promise<OpeningBrief> {
   const t = await getTranslations("conversation.chat");
+  // Omitting only ever REMOVES a line from the caller's own brief: every read
+  // below is still the caller's own, so the list is never an authority.
+  const omitted = omittedRungs(options);
 
   const lines: string[] = [];
   const chips: OpeningChip[] = [];
@@ -76,7 +119,7 @@ export async function loadOpeningBrief(): Promise<OpeningBrief> {
   // lib/guards/booking-visibility-honest.test.ts) — which is exactly why the
   // conversation has to carry the signal.
   try {
-    const pending = await getPendingIncomingBookingCount();
+    const pending = omitted.has("bookings") ? 0 : await getPendingIncomingBookingCount();
     if (pending > 0) {
       const tBookings = await getTranslations("bookings");
       lines.push(`${tBookings("pendingLink")} — ${tBookings("pendingNote")}`);
@@ -95,7 +138,7 @@ export async function loadOpeningBrief(): Promise<OpeningBrief> {
   // e-mail); the chip opens the in-chat decision over the SAME accept those
   // pages call. Names the inviter when known, never invents one.
   try {
-    if (lines.length < MAX_LINES) {
+    if (lines.length < MAX_LINES && !omitted.has("invitations")) {
       const inv = await listInvitationsAddressedToMe();
       if (inv.status === "ok" && inv.total > 0) {
         const first = inv.items[0];
@@ -141,8 +184,11 @@ export async function loadOpeningBrief(): Promise<OpeningBrief> {
         lines.push(t("briefInterestContacted", { count: contacted }));
         addChip("jobs", t("chipMyOwnInterest"));
       }
-      const fresh = view.newCount > 0 ? view.newCount : 0;
-      const total = view.totalRecommendable;
+      // The match COUNT is a rung a screen may already state (ŠIANDIEN's
+      // opportunity line reads the same projection); the "contacted" line
+      // above is not, and stays.
+      const fresh = view.newCount > 0 && !omitted.has("matches") ? view.newCount : 0;
+      const total = omitted.has("matches") ? 0 : view.totalRecommendable;
       if (fresh > 0) {
         lines.push(t("briefNewMatches", { count: fresh }));
         addChip("jobs", t("chipJobs"));
@@ -221,7 +267,7 @@ export async function loadOpeningBrief(): Promise<OpeningBrief> {
   // Messages is a conversation-driven projection — the brief is where a real
   // unread thread announces itself, with the one chip that opens it).
   try {
-    if (lines.length < MAX_LINES) {
+    if (lines.length < MAX_LINES && !omitted.has("unread")) {
       const unread = await getUnreadConversationCount();
       if (unread > 0) {
         lines.push(t("briefUnreadMessages", { count: unread }));
@@ -234,9 +280,32 @@ export async function loadOpeningBrief(): Promise<OpeningBrief> {
 
   // 3b ── documents missing for the person's OWN stated countries. No
   // country stated → no line (the chat asks, the brief never guesses).
+  //
+  // NAMED, NOT COUNTED (owner window 11 §24). Production said "Trūksta 9
+  // dokumentų jūsų šalims." and nothing else: not which document, not which
+  // country, not whether it is required or merely conditional. The product
+  // already knew all three — `deriveDocumentGap` carries `documentTypeSlug`,
+  // `country` and `requirementLevel` per row, and `runDocumentsReadiness`
+  // renders them — so the brief was the ONE surface throwing the answer away.
+  // It now reuses the SAME `groupMissingDocumentsByType` the workflow uses
+  // (one name per type, its countries beside it), so the two can never
+  // disagree. `missing` never contains a `recommended` row, so naming these
+  // as things the countries require is a fact, not an inference.
   try {
     if (docGap && docGap.kind === "ok" && docGap.gap.expiring.length === 0 && docGap.gap.missing.length > 0 && docGap.countries.length > 0 && lines.length < MAX_LINES) {
-      lines.push(t("briefDocumentsMissing", { count: docGap.gap.missing.length }));
+      const tDocs = await getTranslations("documents");
+      const tLm = await getTranslations("labourMarket");
+      const countryName = (code: string) =>
+        tLm.has(`countryNames.${code}`) ? (tLm(`countryNames.${code}` as never) as string) : code;
+      const list = groupMissingDocumentsByType(docGap.gap.missing, DOCUMENT_GAP_LINE_CAP)
+        .map((g) => {
+          const name = tDocs.has(`types.${g.documentTypeSlug}`)
+            ? (tDocs(`types.${g.documentTypeSlug}` as never) as string)
+            : g.documentTypeSlug;
+          return `${name} (${g.countries.map(countryName).join(", ")})`;
+        })
+        .join("; ");
+      lines.push(t("briefDocumentsMissing", { count: docGap.gap.missing.length, list }));
       addChip("documents-centre", t("documentsChip"));
     }
   } catch {
@@ -270,7 +339,7 @@ export async function loadOpeningBrief(): Promise<OpeningBrief> {
   }
 
   try {
-    if (lines.length < MAX_LINES) {
+    if (lines.length < MAX_LINES && !omitted.has("profile-gap")) {
       const summary = await loadProfileSummaryForChat("resume");
       if (summary.kind === "summary" && summary.missing.length > 0) {
         lines.push(t("briefProfileGap", { step: summary.missing[0] }));
@@ -316,10 +385,10 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
   const lines: string[] = [];
   const chips: OpeningChip[] = [];
   const seenChip = new Set<string>();
-  const addChip = (id: string, label: string) => {
+  const addChip = (id: string, label: string, line?: number) => {
     if (chips.length >= MAX_CHIPS || seenChip.has(id)) return;
     seenChip.add(id);
-    chips.push({ id, label });
+    chips.push(line === undefined ? { id, label } : { id, label, line });
   };
 
   // 0 ── ATTENTION for the workspace's OTHER capabilities (owner contract
@@ -331,18 +400,46 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
   try {
     const { loadCompanyStarterContext } = await import("@/lib/conversation/starter-signals");
     const ws = await loadCompanyStarterContext();
-    if (ws.signals.staffingAgency) {
+    // The ONE agency rule (type OR declared workforce role), as computed by
+    // the starter context — never the company type alone.
+    if (ws.agencyWorkspace) {
       const { listAgencyOfferProgress, listSharedRequestsForAgency } = await import("@/lib/agency/bridge-read");
-      const [progress, shared] = await Promise.all([listAgencyOfferProgress(), listSharedRequestsForAgency()]);
+      const { listAgencyPlacements } = await import("@/lib/agency/delegation-read");
+      const { sharedNeedsAwaitingWorker } = await import("@/lib/agency/bridge-model");
+      // The starter context above already ran both bridge reads for this
+      // request. This is a server action, where React cache() does not
+      // dedupe, so asking again ran the slowest RPC a second time. An `ok`
+      // answer is reused; anything else is read again, exactly as before.
+      const reads = ws.agencyBridgeReads;
+      const [[progress, shared], placements] = await Promise.all([
+        Promise.all([
+          reads?.progress?.kind === "ok" ? reads.progress : listAgencyOfferProgress(),
+          reads?.shared?.kind === "ok" ? reads.shared : listSharedRequestsForAgency(),
+        ]),
+        listAgencyPlacements(),
+      ]);
       if (progress.kind === "ok") {
+        // A client's shared need whose accepted person did not start (the
+        // worker declined) or whose placement ended is OPEN AGAIN: the client
+        // still needs someone and this agency may propose another roster
+        // worker. First, because it is the one thing that stops the client's
+        // work (production walk 2026-09-29: the need stayed open and shared
+        // while this Home said nothing).
+        const awaitingWorker = sharedNeedsAwaitingWorker(shared, progress, placements);
+        const reopened = awaitingWorker.filter((n) => n.reason === "placement_did_not_proceed");
+        if (reopened.length > 0 && lines.length < MAX_LINES) {
+          lines.push(t("briefAgencyNeedReopened", { count: reopened.length }));
+          // The in-chat shared-needs read, where each need carries its own
+          // "propose someone" action — the existing presentation path.
+          addChip("agency:demand", t("chipProposeReplacement"));
+        }
         const awaiting = progress.rows.filter((r) => r.offerStatus === "offered").length;
         if (awaiting > 0 && lines.length < MAX_LINES) {
           lines.push(t("briefAgencyOffersAwaiting", { count: awaiting }));
           addChip("agency:progress", t("chipProposalStatus"));
         }
         if (shared.kind === "ok") {
-          const offeredFor = new Set(progress.rows.map((r) => r.requestId));
-          const withoutOffer = shared.rows.filter((s) => s.status !== "closed" && !offeredFor.has(s.requestId)).length;
+          const withoutOffer = awaitingWorker.filter((n) => n.reason === "no_offer").length;
           if (withoutOffer > 0 && lines.length < MAX_LINES) {
             lines.push(t("briefAgencySharedWithoutOffer", { count: withoutOffer }));
             addChip("agency:demand", t("chipClientDemand"));
@@ -359,7 +456,22 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
       const learners = await readInstitutionLearners(ws.organizationId);
       if (learners.status === "ok" && learners.counts.pending > 0 && lines.length < MAX_LINES) {
         lines.push(t("briefEduLearnerInvitesPending", { count: learners.counts.pending }));
-        addChip("link:/dashboard/network?relationship=student", t("chipInviteStudent"));
+        addChip("link:/dashboard/network?invite=1&type=join_organization&relationship=student", t("chipInviteStudent"));
+      }
+      // A learner's own request to join a group (J-12) waits for the
+      // institution's answer. Counted only for the institution's decider and
+      // only when the count is known; the door opens the programmes section AT
+      // the group holding them (or filtered to the groups holding them, when
+      // several do), where each is accepted or declined.
+      if (lines.length < MAX_LINES) {
+        const { readOpenCohortJoinRequests, joinRequestsHref } = await import("@/lib/education/programs");
+        const requests = await readOpenCohortJoinRequests(ws.organizationId);
+        if (requests !== null && requests.count > 0) {
+          lines.push(t("briefEduJoinRequests", { count: requests.count }));
+          // The door names the institution (`org=`); TODO(brief-workspace-links):
+          // the destination check is the app-wide `workspaceHref` fix (own PR).
+          addChip(`link:${joinRequestsHref(requests.cohortId, ws.organizationId)}`, t("chipProgrammes"), lines.length - 1);
+        }
       }
     }
     // Agency offers on the company's OWN demands still awaiting the client's
@@ -416,6 +528,32 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
     /* no line — a failed read never invents a queue */
   }
 
+  // 1a ── learning suggestions awaiting review (EDU-5) ─────────────────────
+  // A worker accepted a recognised skill on an entry of THIS organisation
+  // (review enabled). The one producer turns that observation into a pending
+  // suggestion under the manager's own RLS; the line states only the count of
+  // pending ones and appears only when there is one, with the one door to
+  // the review page (owner: no count without a door, no door without a count).
+  try {
+    if (lines.length < MAX_LINES) {
+      const { createClient } = await import("@/lib/supabase/server");
+      const { produceReviewQueueFromSignals, countPendingReviewQueue } = await import(
+        "@/lib/learning/signal-queue-producer"
+      );
+      const sb = await createClient();
+      await produceReviewQueueFromSignals(sb);
+      const waiting = await countPendingReviewQueue(sb);
+      if (waiting > 0) {
+        lines.push(t("briefEmployerLearningReview", { count: waiting }));
+        // The door exists ONLY in this N>0 state, so it is never empty
+        // navigation: the review page then has real items to show.
+        addChip("link:/dashboard/learning", t("chipEmployerLearningReview"));
+      }
+    }
+  } catch {
+    /* no line — a failed read never invents a queue */
+  }
+
   // 2 ── absence requests awaiting decision ────────────────────────────────
   try {
     const { getManagerPendingAbsences } = await import("@/lib/leave/absences");
@@ -447,9 +585,17 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
   }
 
   // 4 ── unread human messages ─────────────────────────────────────────────
+  // SCOPED TO THE COMPANY (owner 2026-10-01): a person's private threads are
+  // not their company's inbox. Only the unread conversations that belong to
+  // the organization acted for are counted; with no resolvable company there
+  // is nothing to count, never the person's whole inbox.
   try {
     if (lines.length < MAX_LINES) {
-      const unread = await getUnreadConversationCount();
+      const ctx = await resolveEmployerCompanyContext();
+      const unread =
+        ctx.kind === "ok"
+          ? (await getUnreadConversationIdsForOrganization(ctx.organizationId)).size
+          : 0;
       if (unread > 0) {
         lines.push(t("briefUnreadMessages", { count: unread }));
         addChip("link:/dashboard/communication", t("navMessages"));

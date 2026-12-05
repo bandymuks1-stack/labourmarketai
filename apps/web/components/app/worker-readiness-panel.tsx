@@ -25,7 +25,8 @@ export async function WorkerReadinessPanel({ card }: { card: WorkerPlayerCard })
   const readiness = deriveWorkerReadiness(card);
   const steps = readinessNextSteps(readiness);
   const stepKeys = new Set(steps.map((s) => s.pillar));
-  const complete = readiness.met === readiness.total;
+  // Never "all ready" while a pillar could not be read.
+  const complete = readiness.met === readiness.total && !readiness.pillars.some((p) => p.unknown);
 
   // F8 (production UX repair v2): ONE readiness model. When everything is
   // done the improvement checklist may not keep occupying a large section —
@@ -70,6 +71,27 @@ export async function WorkerReadinessPanel({ card }: { card: WorkerPlayerCard })
             ))}
           </ul>
         </details>
+
+        {/* OWNER-REPORTED CONTRADICTION, fixed at the root (2026-09-07).
+            Production showed this panel saying the profile was complete while
+            another surface reported missing documents. Both statements were
+            true of their OWN scope and neither said so: `deriveWorkerReadiness`
+            measures six PROFILE-CARD pillars (profession, availability, skills,
+            journal, evidence, work card) and documents are not among them.
+
+            The wording now names its scope, and the country-fit line below is
+            rendered HERE TOO. It used to appear only in the incomplete branch,
+            so the one sentence that explains documents disappeared at exactly
+            the moment the panel made its strongest claim - which is what made
+            two honest surfaces read as a contradiction. A caveat is needed most
+            where the claim is largest. */}
+        <div
+          className="flex items-start gap-2 rounded-md border border-border-subtle bg-surface-1/60 px-3 py-2 text-meta leading-relaxed text-text-secondary"
+          data-testid="readiness-country-fit"
+        >
+          <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-text-muted" aria-hidden />
+          <span>{t("readinessPanel.countryFit")}</span>
+        </div>
       </section>
     );
   }
@@ -97,7 +119,7 @@ export async function WorkerReadinessPanel({ card }: { card: WorkerPlayerCard })
               key={p.key}
               className="flex items-center justify-between gap-3 rounded-md border border-ink-600 bg-ink-800/40 px-3 py-2"
               data-pillar={p.key}
-              data-met={p.met ? "yes" : "no"}
+              data-met={p.unknown ? "unknown" : p.met ? "yes" : "no"}
             >
               {/* `min-w-0` lets this label shrink. Without it the label's
                   `min-width: auto` floor wins over `justify-between`, and the
@@ -118,11 +140,16 @@ export async function WorkerReadinessPanel({ card }: { card: WorkerPlayerCard })
                   {p.met ? <Check className="h-3 w-3" /> : null}
                 </span>
                 {t(`readinessSteps.pillar.${p.key}`)}
+                {p.unknown ? (
+                  <span className="text-meta text-text-muted" data-testid={`readiness-unknown-${p.key}`}>
+                    — {t("skillsUnavailable")}
+                  </span>
+                ) : null}
               </span>
               {!p.met && isStep && step ? (
                 <Link
                   href={step.href as "/dashboard"}
-                  className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-brand-blue hover:text-brand-cyan"
+                  className="inline-flex min-h-11 shrink-0 items-center gap-1 text-xs font-medium text-brand-blue hover:text-brand-champagne"
                   data-testid={`readiness-step-${p.key}`}
                 >
                   {t(`readinessSteps.action.${step.labelKey}`)}

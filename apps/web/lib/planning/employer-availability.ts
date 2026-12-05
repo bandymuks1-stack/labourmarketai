@@ -1,5 +1,8 @@
 import "server-only";
 
+import { cache } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
 import { createClient } from "@/lib/supabase/server";
 import {
   effectiveEndDay,
@@ -107,18 +110,77 @@ const UNDEFINED_COLUMN = "42703";
  * this process computed would be a weaker guarantee than the database's own
  * `caller_manages_worker`.
  */
-export async function getEmployerWorkerAvailability(): Promise<EmployerAvailabilityResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { status: "not-authed" };
+export async function getEmployerWorkerAvailability(
+  /** OPTIONAL explicit caller (G4 bridge). Absent = the cookie session, which
+   *  is every existing call site and is unchanged. Present = a bearer or agent
+   *  transport handing in ITS OWN RLS-scoped client. Never service-role: the
+   *  privacy minimisation above is enforced by the SELECT list, and RLS still
+   *  decides which workers the caller may see at all. */
+  caller?: { readonly supabase: SupabaseClient; readonly userId: string },
+): Promise<EmployerAvailabilityResult> {
+  // The cookie session's read is shared within ONE render; an explicit caller
+  // (bearer / agent transport, its own client) always reads for itself.
+  return caller ? readEmployerWorkerAvailability(caller) : readSessionEmployerAvailabilityOnce();
+}
 
-  const workersRes = await (supabase as AnyClient)
-    .from("company_workers")
-    .select("worker_id, workers(id, display_name)")
-    .eq("status", "active")
-    .limit(MANAGED_WORKER_LIMIT);
+/**
+ * REQUEST-SCOPED (perf 2026-10-22): one `/dashboard/company` render read the
+ * session's availability three times — the opening brief's "absent today",
+ * the planning-conflicts count and the who-is-free answer — each the same
+ * roster, absence and own-identity round trips. React `cache()` deduplicates
+ * within ONE render only: every navigation reads again, and a server action
+ * (no render) reads itself, so a leave decision is never answered from an
+ * earlier read. Callers treat the result as read-only.
+ */
+const readSessionEmployerAvailabilityOnce = cache(
+  async (): Promise<EmployerAvailabilityResult> => readEmployerWorkerAvailability(undefined),
+);
+
+async function readEmployerWorkerAvailability(
+  caller: { readonly supabase: SupabaseClient; readonly userId: string } | undefined,
+): Promise<EmployerAvailabilityResult> {
+  const supabase = caller?.supabase ?? (await createClient());
+  let userId = caller?.userId ?? null;
+  if (!userId) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    userId = user?.id ?? null;
+  }
+  if (!userId) return { status: "not-authed" };
+
+  // MINIMISED SELECT — `note` and `absence_type` are never requested. See the
+  // module header: this is the enforcement point, not the component.
+  //
+  // DEFENCE IN DEPTH, and the database now offers it. `worker_absence_scheduling`
+  // (migration 20260808120000) is a relation with no reason column at all, so
+  // the guarantee no longer depends on this module's discipline alone. It is
+  // APPLIED — verified on production 2026-09-07; this comment said "not applied
+  // yet" until then, which under-reported a privacy guarantee that was already
+  // in force. The base-table fallback below is kept for environments without
+  // it, and reads the same minimised column list either way.
+  const SCHEDULING_COLUMNS = "id, worker_id, start_date, end_date, status";
+  const readAbsences = (relation: string) =>
+    (supabase as AnyClient)
+      .from(relation)
+      .select(SCHEDULING_COLUMNS)
+      .in("status", [...UNAVAILABLE_STATUSES])
+      .order("start_date", { ascending: true })
+      .limit(ABSENCE_READ_LIMIT);
+
+  // ONE STAGE (perf 2026-10-23): the roster, the leave rows and the caller's
+  // own worker ids depend on nothing but the caller, so they are read together
+  // (they used to be three stages on the People page and the company home).
+  // Each answer is handled exactly as before, in the same order.
+  const [workersRes, firstAbsRes, ownRes] = await Promise.all([
+    (supabase as AnyClient)
+      .from("company_workers")
+      .select("worker_id, workers(id, display_name)")
+      .eq("status", "active")
+      .limit(MANAGED_WORKER_LIMIT),
+    readAbsences("worker_absence_scheduling"),
+    (supabase as AnyClient).from("workers").select("id").eq("profile_id", userId).limit(5),
+  ]);
   if (workersRes.error) return { status: "error" };
 
   type WorkerRow = {
@@ -130,25 +192,7 @@ export async function getEmployerWorkerAvailability(): Promise<EmployerAvailabil
     managed.map((r) => [r.worker_id, r.workers?.display_name ?? null]),
   );
 
-  // MINIMISED SELECT — `note` and `absence_type` are never requested. See the
-  // module header: this is the enforcement point, not the component.
-  //
-  // DEFENCE IN DEPTH, when the database offers it. `worker_absence_scheduling`
-  // (migration 20260808120000, OWNER-GATED — not applied yet) is a relation
-  // that has no reason column at all, so the guarantee stops depending on this
-  // module's discipline. Until it exists the base table is read exactly as
-  // before, with the same minimised column list; the fallback is what makes
-  // this change inert until the migration is approved and applied.
-  const SCHEDULING_COLUMNS = "id, worker_id, start_date, end_date, status";
-  const readAbsences = (relation: string) =>
-    (supabase as AnyClient)
-      .from(relation)
-      .select(SCHEDULING_COLUMNS)
-      .in("status", [...UNAVAILABLE_STATUSES])
-      .order("start_date", { ascending: true })
-      .limit(ABSENCE_READ_LIMIT);
-
-  let absRes = await readAbsences("worker_absence_scheduling");
+  let absRes = firstAbsRes;
   if (absRes.error) {
     const code = (absRes.error as { code?: string }).code;
     // The hardened relation is absent on a stack where the owner-gated
@@ -173,12 +217,43 @@ export async function getEmployerWorkerAvailability(): Promise<EmployerAvailabil
     end_date: string;
     status: string;
   };
+  const absenceRows = (absRes.data ?? []) as AbsenceRow[];
+
+  // The caller's OWN absences come back too (the worker-themselves branch of
+  // the same policy) — an employer who is also a worker should not appear in
+  // their own workforce availability list. That is the ONLY row dropped:
+  // RLS (`caller_manages_worker`) already decided every other row, and since
+  // 20261011160000 it admits people who joined by invitation (an engagement,
+  // no `company_workers` row). Filtering by the roster list hid exactly their
+  // approved leave from the employer's plan.
+  // (`ownRes` was read in the first stage above.)
+  const ownWorkerIds = new Set<string>(
+    ((ownRes.data ?? []) as { id: string }[]).map((r) => r.id),
+  );
+  // Unknown own identity → the old roster-only rule, never a self row.
+  const rosterOnly = Boolean(ownRes.error);
+  const unnamed = rosterOnly ? [] : [
+    ...new Set(
+      absenceRows
+        .map((r) => r.worker_id)
+        .filter((id) => !nameByWorker.has(id) && !ownWorkerIds.has(id)),
+    ),
+  ];
+  if (unnamed.length > 0) {
+    const namesRes = await (supabase as AnyClient)
+      .from("workers")
+      .select("id, display_name")
+      .in("id", unnamed.slice(0, MANAGED_WORKER_LIMIT));
+    for (const w of (namesRes.data ?? []) as { id: string; display_name: string | null }[]) {
+      nameByWorker.set(w.id, w.display_name ?? null);
+    }
+    for (const id of unnamed) if (!nameByWorker.has(id)) nameByWorker.set(id, null);
+  }
+
   const unavailability: WorkerUnavailability[] = [];
-  for (const row of (absRes.data ?? []) as AbsenceRow[]) {
-    // The caller's OWN absences come back too (the worker-themselves branch of
-    // the same policy) — an employer who is also a worker should not appear in
-    // their own workforce availability list.
-    if (!nameByWorker.has(row.worker_id)) continue;
+  for (const row of absenceRows) {
+    if (ownWorkerIds.has(row.worker_id)) continue;
+    if (rosterOnly && !nameByWorker.has(row.worker_id)) continue;
     const item = projectAbsenceItem({
       id: row.id,
       startDate: row.start_date,

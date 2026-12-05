@@ -25,9 +25,46 @@ const READ = "lib/market-map/world-read.ts";
 const ACTIONS = "lib/market-map/world-actions.ts";
 const COMPONENT = "components/app/market-map/world-discovery.tsx";
 const PAGE = "app/[locale]/dashboard/market-map/page.tsx";
+/**
+ * THE CANONICAL MOUNTS — the closed list of pages that may render the World
+ * (owner direction 2026-09-13, receipt
+ * `docs/design/final/02-MOBILE-COMPACTION-RECEIPT-2026-09-13.md`).
+ *
+ * The subset's rule was "one mount, one entry". Its INTENT is intact and is
+ * still enforced below: one implementation, one reader, one action, one
+ * Leaflet bootstrap, no new world/map route. What changed is the count: the
+ * owner ruled that PASAULIS' natural base is the interactive map, and
+ * PASAULIS is `/dashboard/opportunities` (target worker IA §2 — it is that
+ * route's own job, case A of decision 0015; a redirect or a third route
+ * would have been the violation). So the map is mounted there too, as the
+ * SAME component with the SAME reader — discovery above, fit below, and a
+ * place links into the page's own `?country=` filter rather than into a
+ * second board.
+ *
+ * This list is closed on purpose. Adding to it is a product decision with a
+ * receipt, never a convenience import.
+ *
+ * ── THE OPPORTUNITIES MOUNT IS WITHDRAWN (owner decision 2026-09-27)
+ *
+ * The 2026-09-13 direction above stood on the map being an HONEST base for
+ * PASAULIS. Walked on production it was not: the embedded viewport opened on
+ * `EUROPE_CENTER = [52.2, 6.0]`, a coordinate inside the NETHERLANDS, so a
+ * person who had told us they are in Germany was shown NL as their work
+ * geography — and the demand layer had nothing true to draw either, because
+ * all 111 187 `public_vacancies` rows were `country = 'SE'` with NO lat/lng.
+ *
+ * So the owner withdrew the viewport from that page and kept the capability.
+ * This is a REMOVAL FROM THE MOUNT LIST, not a loosening of the subset rule:
+ * the count went 2 → 1, and every other clause below (one implementation, one
+ * reader, one action, one Leaflet bootstrap, no new world/map route) is
+ * untouched and still enforced. The mount returns when the demand layer can
+ * answer "where are these opportunities" from real coordinates.
+ */
+const OPPORTUNITIES_PAGE = "app/[locale]/dashboard/opportunities/page.tsx";
+const WORLD_MOUNT_PAGES = [PAGE] as const;
 const WORLD_FILES = [MODEL, READ, ACTIONS, COMPONENT];
 
-const ROUTED_LOCALES = ["lt", "en", "ru", "nl", "de"] as const;
+const ROUTED_LOCALES = ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const;
 
 function* walk(dir: string): Generator<string> {
   for (const name of readdirSync(dir)) {
@@ -51,8 +88,15 @@ describe("1 · the World is read-only", () => {
     });
   }
   it("the only RPC is the EXISTING gated worker demand read", () => {
+    // Since 2026-12-02 the World reaches it through the canonical demand
+    // read's request-scoped helper (one call per render, shared with the
+    // canonical demand read); that helper is the only RPC it calls.
     const rpcs = [...read(READ).matchAll(/\.rpc\(\s*"([^"]+)"/g)].map((m) => m[1]);
-    expect(rpcs).toEqual(["list_open_demand_for_workers"]);
+    expect(rpcs).toEqual([]);
+    expect(read(READ)).toContain("readOpenDemandForWorkersOnce(supabase)");
+    const helper = read("lib/demand/canonical-demand.ts");
+    const once = helper.slice(helper.indexOf("export const readOpenDemandForWorkersOnce"));
+    expect([...once.slice(0, 400).matchAll(/\.rpc\(\s*"([^"]+)"/g)].map((m) => m[1])).toEqual(["list_open_demand_for_workers"]);
     expect(read(MODEL)).not.toMatch(/\.rpc\(/);
     expect(read(COMPONENT)).not.toMatch(/\.rpc\(|\.from\(/);
   });
@@ -73,7 +117,10 @@ describe("2 · one cap constant, read everywhere", () => {
   it("clustering defaults its cap to the constant; the component prints the constant, not a literal", () => {
     expect(read(MODEL)).toMatch(/options\.cap \?\? WORLD_OBJECT_CAP/);
     const comp = read(COMPONENT);
-    expect(comp).toMatch(/WORLD_OBJECT_CAP/);
+    // The visible "at most N places drawn" sentence (`counts.cap`) was removed
+    // from the human UI by the one-canonical-map change (limits text); the cap
+    // itself is unchanged and still read from the one constant. What stays
+    // pinned is that no consumer hard-codes the literal.
     expect(comp).not.toMatch(/cap:\s*60\b/);
   });
   it("every DB leg carries the country predicate and a LIMIT bound to WORLD_ROW_LIMIT", () => {
@@ -102,10 +149,27 @@ describe("3 · no second map surface", () => {
     expect(comp).toMatch(/<MarketMap\b/);
     expect(comp).not.toMatch(/mountLeafletMap|from "leaflet"|import\("leaflet"\)|tile\.openstreetmap/);
   });
-  it("the market-map page mounts it exactly once, on the existing route", () => {
-    const page = read(PAGE);
-    expect([...page.matchAll(/<WorldDiscovery\b/g)]).toHaveLength(1);
-    expect(existsSync(join(APP, PAGE))).toBe(true);
+  it("each canonical mount renders it exactly once, on an existing route", () => {
+    for (const rel of WORLD_MOUNT_PAGES) {
+      expect(existsSync(join(APP, rel)), rel).toBe(true);
+      expect([...read(rel).matchAll(/<WorldDiscovery\b/g)], rel).toHaveLength(1);
+    }
+  });
+  it("PASAULIS' viewport is withheld, and it still builds no map of its own", () => {
+    // The owner withdrew the embedded viewport (see the mount-list note above).
+    // What this test must now protect is that withholding it did NOT become a
+    // licence to grow a private map here later: no mount, and above all no
+    // second Leaflet bootstrap or hand-rolled tile layer on this page.
+    const opp = read(OPPORTUNITIES_PAGE);
+    expect(opp).not.toMatch(/<WorldDiscovery\b/);
+    expect(opp).not.toMatch(/from "leaflet"|import\("leaflet"\)|tile\.openstreetmap/);
+    // THE CAPABILITY IS NOT GONE — only this page's viewport is. The canonical
+    // mount still exists, and the page still carries a visible door to it, so
+    // the map never became unreachable for the worker (the R-11 point: the
+    // primary nav tabs are invisible to non-admins, so this link is the door).
+    expect([...read(PAGE).matchAll(/<WorldDiscovery\b/g)]).toHaveLength(1);
+    expect(opp).toMatch(/data-testid="opportunities-map-full-link"/);
+    expect(opp).toMatch(/\/dashboard\/market-map/);
   });
   it("no new world/map route exists beside /dashboard/market-map", () => {
     const offenders: string[] = [];
@@ -117,13 +181,18 @@ describe("3 · no second map surface", () => {
     }
     expect(offenders).toEqual([]);
   });
-  it("no other file imports the World read or action (one mount, one entry)", () => {
+  it("no file outside the canonical mounts imports the World read or action", () => {
     const importers: string[] = [];
     for (const dir of ["app", "components", "lib"]) {
       for (const p of walk(join(APP, dir))) {
         if (!/\.(ts|tsx)$/.test(p) || /\.test\.tsx?$/.test(p)) continue;
         const rel = p.slice(APP.length + 1).replace(/\\/g, "/");
-        if (WORLD_FILES.includes(rel) || rel === PAGE) continue;
+        if (
+          WORLD_FILES.includes(rel) ||
+          (WORLD_MOUNT_PAGES as readonly string[]).includes(rel)
+        ) {
+          continue;
+        }
         if (/market-map\/world-(read|actions)"/.test(readFileSync(p, "utf8"))) importers.push(rel);
       }
     }
@@ -154,17 +223,18 @@ describe("4 · strings in all five routed locales", () => {
 
   it("en defines the subset's vocabulary", () => {
     for (const k of [
-      "title",
       "layers.demand",
       "layers.supply",
       "layers.projects",
+      // data layers of the SAME map (public vacancies, company territory)
+      "layers.jobs",
+      "layers.territory",
       "counts.inView",
       "counts.overflow",
       "counts.truncated",
-      "counts.cap",
-      "provenance.fact",
-      "provenance.derived",
       "state.empty.demand",
+      "state.empty.jobs",
+      "state.empty.territory",
       "state.error",
       "state.noPlaces",
       "list.title",

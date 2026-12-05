@@ -112,6 +112,24 @@ describe("1. composition-only: existing reads, nothing new, nothing privileged",
     expect(PAGE).not.toMatch(/\.from\("(?!profiles")/);
   });
 
+  it("perf 2026-12-02: work-proof counts run beside the verification reads and only for callers that show them", () => {
+    // The two journal reads (entry list + photo HEAD count) are started, not
+    // awaited, before the verification reads, and only when asked for.
+    expect(COMPOSE).toMatch(/options\.workProof !== false\s*\?\s*readOwnJournalProofCounts\(supabase, workerId\)\s*:\s*Promise\.resolve\(NO_COUNTS\)/);
+    expect(COMPOSE).not.toMatch(/await readOwnJournalProofCounts/);
+    expect(COMPOSE.match(/workProof: await workProofRead/g)).toHaveLength(2);
+    // Inventory-only callers opt out; the documents page and reports hub keep the counts.
+    const root = join(__dirname, "..", "..");
+    const gap = readFileSync(join(root, "lib", "conversation", "documents-gap-server.ts"), "utf8");
+    const assist = readFileSync(join(root, "lib", "assist", "assist.ts"), "utf8");
+    const hub = readFileSync(join(root, "lib", "reports", "reports-hub.ts"), "utf8");
+    const page = readFileSync(join(root, "app", "[locale]", "dashboard", "documents", "page.tsx"), "utf8");
+    expect(gap).toMatch(/getWorkerDocumentCentre\(undefined, \{ workProof: false \}\)/);
+    expect(assist).toMatch(/getWorkerDocumentCentre\(undefined, \{ workProof: false \}\)/);
+    expect(hub).not.toMatch(/workProof: false/);
+    expect(page).not.toMatch(/workProof: false/);
+  });
+
   it("Train E1: current validity is derived by the pure rule; history is read, never written or reshaped", () => {
     const VALIDITY = read("lib/documents/credential-validity.ts");
     // Pure: no IO, no ambient clock.
@@ -276,7 +294,9 @@ describe("4. enums pass through VERBATIM", () => {
     expect(PAGE).toMatch(/t\(`status\.\$\{d\.derivedStatus\}` as never\)/);
     expect(PAGE).toMatch(/tc\(`verification\.\$\{d\.verification\}`\)/);
     // Verification is shown ONLY when the axis is really readable.
-    expect(PAGE).toMatch(/inv\.verificationAvailable && d\.verification/);
+    expect(PAGE).toMatch(/verificationAvailable && d\.verification/);
+    expect(PAGE).toContain("verificationAvailable={inv.verificationAvailable}");
+    expect(PAGE).toContain("verificationAvailable={inventory.verificationAvailable}");
   });
 
   it("filters validate against the real value sets and never error", () => {
@@ -393,7 +413,7 @@ describe("6. honest degradation per source + the preparing gate stays", () => {
     const orgEnd = PAGE.indexOf("getWorkerDocumentCentre()");
     expect(orgEnd).toBeGreaterThan(0);
     const orgBranch = PAGE.slice(
-      PAGE.indexOf("ORG_ROLES.has(activeRole)"),
+      PAGE.indexOf("if (activeRoleOpensOrgRegister(activeRole)) {"),
       orgEnd,
     );
     expect(orgBranch.length).toBeGreaterThan(0);

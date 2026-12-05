@@ -28,7 +28,7 @@ import { PROFESSION_SKILLS, PROFESSION_SLUGS } from "@/lib/taxonomy/profession-s
  * This guard pins the whole installation chain of the fix (the chain the
  * installation-chain guard enforces in the abstract): the seed migration is
  * additive and human-gated, the static matching mirror carries the links, all
- * 12 taxonomy locales carry real names (no "[EN]" shells — these are the words
+ * 13 taxonomy locales carry real names (no "[EN]" shells — these are the words
  * real people will read), and the ONE profession lexicon resolves the walked
  * sentences to the new slugs WITHOUT stealing sentences that belong to an
  * existing row (sales assistant, site engineer, software developer) and
@@ -38,7 +38,7 @@ import { PROFESSION_SKILLS, PROFESSION_SLUGS } from "@/lib/taxonomy/profession-s
 const WEB = join(__dirname, "..", "..");
 const REPO = join(WEB, "..", "..");
 const MIGRATION = "20260906120000_professions_catalogue_office_v1.sql";
-const LOCALES = ["da", "de", "en", "et", "fi", "lt", "lv", "nl", "no", "pl", "ru", "sv"];
+const LOCALES = ["da", "de", "en", "et", "fi", "lt", "lv", "nl", "no", "pl", "ru", "sv", "uk"];
 
 const NEW_PROFESSIONS: Record<string, string> = {
   accountant: "finance_legal",
@@ -132,7 +132,7 @@ describe("the static matching mirror carries the new professions", () => {
   });
 });
 
-describe("all 12 taxonomy locales carry REAL names — no [EN] shells for what real people read", () => {
+describe("all 13 taxonomy locales carry REAL names — no [EN] shells for what real people read", () => {
   for (const loc of LOCALES) {
     it(`${loc}: 9 professions + 15 skills named`, () => {
       const profs = readJson(`messages/${loc}/professions.json`);

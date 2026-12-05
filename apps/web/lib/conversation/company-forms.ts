@@ -1,5 +1,7 @@
 import type { FormState, WorkerFormSpec } from "@/lib/conversation/worker-forms";
 import { OPPORTUNITY_TYPES } from "@/lib/demand/structured-demand-v2";
+import { resolveCountryCode } from "@/lib/location/country-model";
+import { PROJECT_CITY_MAX, PROJECT_TITLE_MAX } from "@/lib/projects/project-title-limits";
 
 /**
  * Declarative inline-form specs for the EMPLOYER-side conversation actions
@@ -52,6 +54,19 @@ export const COMPANY_FORMS: readonly WorkerFormSpec[] = [
         labelKey: "conversation.forms.fields.demandLocation",
         placeholderKey: "conversation.forms.fields.demandLocationPlaceholder",
         maxLength: 120,
+      },
+      {
+        // WHERE the work is, as a country: visible and required. It used to
+        // ride hidden state from the sentence only, so a sentence naming no
+        // known place created a need no country filter could find. A code or
+        // a name ("SE", "Sweden") — resolved to ISO in `build`; the
+        // structurer still prefills it.
+        name: "country",
+        kind: "text",
+        labelKey: "conversation.forms.fields.demandCountry",
+        placeholderKey: "conversation.forms.fields.demandCountryPlaceholder",
+        required: true,
+        maxLength: 80,
       },
       {
         name: "teamSize",
@@ -123,10 +138,105 @@ export const COMPANY_FORMS: readonly WorkerFormSpec[] = [
       // state so the canonical columns (`role_or_work_type`, `country`) are
       // set — before this the chat intake stored only the free-text label.
       workType: s(st.workType) || null,
-      country: s(st.country) || null,
+      country: resolveCountryCode(s(st.country)) ?? null,
+      // Teams of a stated size ("3 brigados po 4"), derived the same way and
+      // never typed: they reach `structured_v2.team` beside the total.
+      teamCount: numOrNull(st.teamCount),
+      perTeamSize: numOrNull(st.perTeamSize),
+    }),
+  },
+  {
+    // RENAME THE ACTIVE ORGANIZATION (owner program 2026-09-23). ONE field —
+    // the new name, prefilled from the sentence ("… į Nonstop Group UAB"),
+    // visible and editable, reviewed, then confirmed with a one-time token.
+    // No organization field exists on purpose: the server resolves it from
+    // the active workspace, so no value typed here can point elsewhere. The
+    // chat seeds `expectedOrganizationId` (not a field, never shown) with the
+    // organization the form was opened for — it can only make the save
+    // REFUSE if the workspace changed meanwhile, never choose a target.
+    actionId: "company.rename-organization",
+    titleKey: "conversation.actions.company.renameOrganization.label",
+    requiresConfirmation: true,
+    fields: [
+      {
+        name: "name",
+        kind: "text",
+        labelKey: "conversation.forms.fields.organizationName",
+        placeholderKey: "conversation.forms.fields.organizationNamePlaceholder",
+        required: true,
+        maxLength: 200,
+      },
+    ],
+    build: (st: FormState) => ({
+      name: s(st.name),
+      ...(s(st.expectedOrganizationId) ? { expectedOrganizationId: s(st.expectedOrganizationId) } : {}),
     }),
   },
 ] as const;
+
+/**
+ * THE SUPPLY SIDE OF THE SAME INTAKE (owner window 7 §4, 2026-09-06).
+ *
+ * "Turime 20 suvirintojų ir ieškome jiems darbo Nyderlanduose." is not a
+ * need — it is capacity offered to the market. The canonical object for it
+ * already exists and is already written by the agency's own dashboard form:
+ * a `customer_requests` row with `kind = 'agency_offer'`, which the
+ * `company.create-demand` schema has always accepted as `intent: "partner"`.
+ *
+ * What was missing was only the DOOR: the sentence had nowhere to go, so an
+ * agency stating capacity was read as a person hunting for a job.
+ *
+ * So this is the same action id, the same fields, the same zod schema, the
+ * same confirmation token, the same dispatcher and the same executor — one
+ * intake, not a second one. Exactly two things differ, and both are what the
+ * person READS:
+ *
+ *   * the labels say "offer" rather than "need" (asking an agency to
+ *     "describe the need" for twenty welders it HAS is the same inversion in
+ *     the copy that the router had in its patterns);
+ *   * `build` stamps `intent: "partner"`, so the row lands as `agency_offer`
+ *     and is never mistaken for demand.
+ *
+ * A draft is not offered: the draft payload shape is defined for the
+ * `company_request` kind only (see `companyCreateDemandSchema`), so the
+ * supply form submits or does nothing.
+ */
+export function supplyOfferFormSpec(): WorkerFormSpec {
+  const base = COMPANY_FORMS.find((f) => f.actionId === "company.create-demand");
+  if (!base) throw new Error("company.create-demand form spec missing");
+  return {
+    ...base,
+    titleKey: "conversation.actions.company.offerCapacity.label",
+    fields: base.fields
+      // The draft checkbox has no meaning for this kind — see above.
+      .filter((f) => f.name !== "asDraft")
+      .map((f) =>
+        f.name === "description"
+          ? {
+              ...f,
+              labelKey: "conversation.forms.fields.supplyDescription",
+              placeholderKey: "conversation.forms.fields.supplyDescriptionPlaceholder",
+            }
+          : f.name === "role"
+            ? {
+                ...f,
+                labelKey: "conversation.forms.fields.supplyRole",
+                placeholderKey: "conversation.forms.fields.supplyRolePlaceholder",
+              }
+            : f.name === "teamSize"
+              ? { ...f, labelKey: "conversation.forms.fields.supplyTeamSize" }
+              : f.name === "location"
+                ? { ...f, labelKey: "conversation.forms.fields.supplyLocation" }
+                : f,
+      ),
+    build: (st: FormState) => ({
+      ...base.build(st),
+      intent: "partner",
+      // `mode` is fixed: the draft shape is defined for company_request only.
+      mode: "submit",
+    }),
+  };
+}
 
 /**
  * AGENCY — real recruiter pilot (2026-09-04). "Noriu pakviesti klientą" needs
@@ -187,17 +297,33 @@ export const AGENCY_FORMS: readonly WorkerFormSpec[] = [
         labelKey: "conversation.forms.fields.projectTitle",
         placeholderKey: "conversation.forms.fields.projectTitlePlaceholder",
         required: true,
-        maxLength: 120,
+        maxLength: PROJECT_TITLE_MAX,
       },
       {
         name: "city",
         kind: "text",
         labelKey: "conversation.forms.fields.projectCity",
         placeholderKey: "conversation.forms.fields.projectCityPlaceholder",
-        maxLength: 120,
+        maxLength: PROJECT_CITY_MAX,
+      },
+      {
+        // The country of the place: a code or a name, resolved to ISO. The
+        // canonical core requires it whenever a city is given.
+        name: "country",
+        kind: "text",
+        labelKey: "conversation.forms.fields.projectCountry",
+        placeholderKey: "conversation.forms.fields.projectCountryPlaceholder",
+        maxLength: 80,
       },
     ],
-    build: (st: FormState) => ({ title: s(st.title), city: s(st.city) || null }),
+    build: (st: FormState) => ({
+      title: s(st.title),
+      city: s(st.city) || null,
+      // Resolved to ISO; a typed value that is NOT a country travels as typed
+      // so the canonical core refuses it (country_required), instead of
+      // reading as "no country" and silently creating a project without one.
+      country: resolveCountryCode(s(st.country)) ?? (s(st.country) || null),
+    }),
   },
 ] as const;
 

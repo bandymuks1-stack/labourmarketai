@@ -3,8 +3,11 @@
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
+
+import { AuthCarriedIntent } from "@/components/app/auth-carried-intent";
 import { Button } from "@/components/ui/Button";
 import { AuthLegalNotice } from "@/components/app/auth-legal-notice";
+import { InAppBrowserNotice } from "@/components/app/in-app-browser-notice";
 import {
   FacebookButton,
   GoogleButton,
@@ -12,9 +15,12 @@ import {
 } from "@/components/app/google-button";
 import { Link } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { mapAuthError } from "@/lib/auth-errors";
+import { authErrorMessage, mapAuthError } from "@/lib/auth-errors";
+import { bindWorkerIntakeDraft } from "@/lib/staffing/worker-intake-draft";
+import { isWorkerProfileDoorNext } from "@/lib/marketing/worker-profile-door";
 import { getSafeReturnPath } from "@/lib/auth/redirect";
 import { buildEmailConfirmRedirectTo } from "@/lib/auth/email-confirm";
+import { retryInvitationAcceptanceAtSignIn } from "@/lib/invitations/signup-accept-action";
 import {
   needsOnboardingCheck,
   postLoginDestination,
@@ -23,6 +29,7 @@ import { isVercelPreviewHost } from "@/lib/auth/oauth-trace";
 import { clearSignupPending, trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
+import { pruneExpiredSends } from "@/lib/auth/mail-link-guard";
 
 /** Map of callback-route `?error=…` codes to a translation key under
  *  `auth.errors.oauth.*`. Any code not listed here falls through to the
@@ -42,11 +49,18 @@ const OAUTH_ERROR_KEYS: Record<string, string> = {
   // confirmed — sign in here).
   link_expired: "oauth.link_expired",
   confirmed_sign_in: "oauth.confirmed_sign_in",
+  // A confirmation link that came back with nothing the server can read: a
+  // re-sent link does that. The address is most likely confirmed — sign in,
+  // or ask for a new link right here.
+  confirm_link_opened: "oauth.confirm_link_opened",
+  // The provider (or the auth server behind it) refused or failed: a retry
+  // rarely changes that, so the copy names the ways that do work.
+  provider_error: "oauth.provider_error",
 };
 
 /** Outcomes that are a person's own choice or a normal cross-device return,
  *  rendered as a neutral status line — never as a red system-fault alert. */
-const NEUTRAL_OAUTH_OUTCOMES = new Set(["cancelled", "confirmed_sign_in"]);
+const NEUTRAL_OAUTH_OUTCOMES = new Set(["cancelled", "confirmed_sign_in", "confirm_link_opened"]);
 
 function isValidEmail(v: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
@@ -103,6 +117,9 @@ export function LoginForm({
     "idle" | "sending" | "sent" | "error"
   >("idle");
   const [resendError, setResendError] = useState<string | null>(null);
+  // Sent-link records this browser kept (lib/auth/mail-link-guard.ts) whose
+  // window is over go on every auth page, this one included.
+  useEffect(() => pruneExpiredSends(), []);
 
   // Detect Vercel preview host (e.g. labourmarketai-<sha>.vercel.app)
   // client-side only — the host is window-bound. Production
@@ -124,7 +141,8 @@ export function LoginForm({
   // failure: neutral styling, `role="status"` (below).
   const oauthNeutral =
     oauthErrorCode !== null && NEUTRAL_OAUTH_OUTCOMES.has(oauthErrorCode);
-  const offerResend = needsConfirmation || oauthErrorCode === "link_expired";
+  const offerResend =
+    needsConfirmation || oauthErrorCode === "link_expired" || oauthErrorCode === "confirm_link_opened";
 
   async function resendConfirmation() {
     if (!isValidEmail(email)) {
@@ -154,7 +172,7 @@ export function LoginForm({
     } catch (e) {
       console.error("[login] resend confirmation failed:", e);
       const info = mapAuthError(e);
-      setResendError(tErr(info.key, info.params));
+      setResendError(authErrorMessage(tErr, info));
       setResendState("error");
     }
   }
@@ -181,6 +199,9 @@ export function LoginForm({
       setError(t("error_password_required"));
       return;
     }
+    // The intake draft, if this tab has one, is bound to this email only
+    // (decision 0024; lib/staffing/worker-intake-draft.ts).
+    if (nextParam && isWorkerProfileDoorNext(nextPath)) bindWorkerIntakeDraft(email);
     setStatus("signing");
     trackFunnel(FUNNEL_EVENTS.loginStarted, { surface: "password" });
     try {
@@ -207,6 +228,15 @@ export function LoginForm({
           .maybeSingle();
         if (!profErr && prof) onboardedAt = prof.onboarded_at ?? null;
       }
+      // The retry of a still-pending partner invitation (P1): same server
+      // helper as the auth callback; best effort, never blocks the sign-in.
+      if (onboardedAt !== null) {
+        try {
+          await retryInvitationAcceptanceAtSignIn({ locale });
+        } catch {
+          // The next sign-in retries again.
+        }
+      }
       // `next` already includes the locale prefix (or got one from
       // `getSafeReturnPath`), so use the raw `window.location` navigation
       // route instead of the locale-aware Link.
@@ -217,7 +247,7 @@ export function LoginForm({
       console.error("[login] signInWithPassword failed:", e);
       setStatus("error");
       const info = mapAuthError(e);
-      setError(tErr(info.key, info.params));
+      setError(authErrorMessage(tErr, info));
       if (info.key === "emailNotConfirmed") {
         // Not a wrong password and not a Google account: the person simply
         // has not opened the confirmation link yet. Offer a fresh one.
@@ -243,7 +273,7 @@ export function LoginForm({
          /lt/auth/login?email=…&password=…
        Reproduced in a real browser on 2026-08-07. POST keeps the values in a
        request body that nothing here reads. */
-    <form onSubmit={onSubmit} method="post" className="flex flex-col gap-6" noValidate>
+    <form onSubmit={onSubmit} method="post" className="flex flex-col gap-5 sm:gap-6" noValidate>
       <header>
         <h1 className="font-display text-3xl font-bold tracking-tightest text-text-primary">
           {t("headline")}
@@ -252,6 +282,10 @@ export function LoginForm({
           {t("subcopy")}
         </p>
       </header>
+
+      {/* Owner window 11 §21 — the sentence the visitor typed on the
+          landing travels in `?next=`; this is where they can see that it did. */}
+      <AuthCarriedIntent next={nextParam} />
 
       {passwordWasReset && (
         // Confirms the reset actually saved, in the place the reset flow
@@ -305,50 +339,64 @@ export function LoginForm({
         </div>
       )}
 
-      {/* The Google button on LOGIN also creates an account for a new Google
-          identity, so the same pre-collection notice must appear here — the
-          OAuth path may not bypass it. Email/password login below creates no
-          account and needs no notice. */}
-      <AuthLegalNotice variant="googleLogin" />
+      {/* One social group (UX friction batch 2026-10-28): the notice and the
+          provider buttons sit tight together (gap-3) instead of each taking
+          the form's gap-6, so the e-mail form and its one primary action
+          move up on a phone. The notice still precedes every account-creating
+          button in document order. */}
+      <div className="flex flex-col gap-3" data-testid="auth-social-group">
+        {/* The Google button on LOGIN also creates an account for a new Google
+            identity, so the same pre-collection notice must appear here — the
+            OAuth path may not bypass it. Email/password login below creates no
+            account and needs no notice. */}
+        <AuthLegalNotice variant="googleLogin" />
+        <InAppBrowserNotice text={tSocial("inAppBrowser")} />
 
-      {/* `context="signup"` because this button is ACCOUNT-CREATING for a new
-          Google identity (see the notice above) — the press mirrors the signup
-          form exactly: first-touch attribution + `registration_started` +
-          the pending-signup marker. A returning login is never mis-counted:
-          only the /onboarding surface (which a returning user never mounts)
-          emits `signup_completed` from that marker. */}
-      <GoogleButton
-        label={t("google_label")}
-        redirectingLabel={t("google_redirecting")}
-        errorLabel={t("error_generic")}
-        disabled={disabled}
-        nextPath={nextPath}
-        context="signup"
-      />
-
-      {/* LinkedIn/Facebook render ONLY when the auth server reports the
-          provider enabled — same account-creating same-tab flow as Google,
-          so `context="signup"` for the same attribution reasons. */}
-      {linkedinEnabled && (
-        <LinkedInButton
-          label={tSocial("continueWithLinkedIn")}
+        {/* `context="signup"` because this button is ACCOUNT-CREATING for a new
+            Google identity (see the notice above) — the press mirrors the signup
+            form exactly: first-touch attribution + `registration_started` +
+            the pending-signup marker. A returning login is never mis-counted:
+            only the /onboarding surface (which a returning user never mounts)
+            emits `signup_completed` from that marker.
+            `registrationStep="login_page"` (2026-09-22) names THIS page on the
+            event, so the admin funnel can keep the raw count and stop counting
+            a returning user's login-page press as a registration conversion. */}
+        <GoogleButton
+          label={t("google_label")}
           redirectingLabel={t("google_redirecting")}
           errorLabel={t("error_generic")}
           disabled={disabled}
           nextPath={nextPath}
           context="signup"
+          registrationStep="login_page"
         />
-      )}
-      {facebookEnabled && (
-        <FacebookButton
-          label={tSocial("continueWithFacebook")}
-          redirectingLabel={t("google_redirecting")}
-          errorLabel={t("error_generic")}
-          disabled={disabled}
-          nextPath={nextPath}
-          context="signup"
-        />
-      )}
+
+        {/* LinkedIn/Facebook render ONLY when the auth server reports the
+            provider enabled — same account-creating same-tab flow as Google,
+            so `context="signup"` for the same attribution reasons. */}
+        {linkedinEnabled && (
+          <LinkedInButton
+            label={tSocial("continueWithLinkedIn")}
+            redirectingLabel={t("google_redirecting")}
+            errorLabel={t("error_generic")}
+            disabled={disabled}
+            nextPath={nextPath}
+            context="signup"
+            registrationStep="login_page"
+          />
+        )}
+        {facebookEnabled && (
+          <FacebookButton
+            label={tSocial("continueWithFacebook")}
+            redirectingLabel={t("google_redirecting")}
+            errorLabel={t("error_generic")}
+            disabled={disabled}
+            nextPath={nextPath}
+            context="signup"
+            registrationStep="login_page"
+          />
+        )}
+      </div>
 
       <div className="flex items-center gap-3" aria-hidden>
         <span className="h-px flex-1 bg-ink-500" />
@@ -379,7 +427,7 @@ export function LoginForm({
           {t("password_label")}
           <Link
             href="/auth/forgot-password"
-            className="text-brand-blue hover:text-brand-cyan"
+            className="inline-flex min-h-11 items-center text-brand-blue hover:text-brand-champagne"
           >
             {t("forgot_password")}
           </Link>
@@ -445,8 +493,10 @@ export function LoginForm({
         </p>
       )}
 
-      <div className="flex items-center justify-between">
-        <Button type="submit" loading={disabled}>
+      {/* One primary action: full width on a phone (the sign-in/sign-up
+          link drops beneath it instead of squeezing it), inline from sm up. */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Button type="submit" className="w-full sm:w-auto" loading={disabled}>
           {disabled ? t("signing") : t("submit_label")}
         </Button>
         <span className="text-xs text-text-muted">
@@ -460,7 +510,9 @@ export function LoginForm({
                 ? `/auth/signup?next=${encodeURIComponent(nextPath)}`
                 : "/auth/signup"
             }
-            className="text-brand-blue hover:text-brand-cyan"
+            // Underlined for the same reason as the signup page's sign-in
+            // link: in a sentence, colour alone does not mark a link (WCAG 1.4.1).
+            className="text-brand-blue underline underline-offset-2 hover:text-brand-champagne"
             data-testid="login-signup-link"
           >
             {t("signup_link")}
@@ -477,7 +529,7 @@ export function LoginForm({
       >
         <Link
           href="/auth/forgot-password"
-          className="text-sm font-semibold text-brand-blue hover:text-brand-cyan"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-blue hover:text-brand-champagne"
           data-testid="login-recover-link"
         >
           {t("reset_password_cta")}

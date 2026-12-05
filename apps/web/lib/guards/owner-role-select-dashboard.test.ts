@@ -109,7 +109,7 @@ describe("company + agency sections mount the gated role-select control", () => 
   }
   // Direction A (2026-07-05): only the canonical company page mounts a
   // workers section now — /dashboard/agency is a redirect stub into it.
-  for (const p of ["app/[locale]/dashboard/company/page.tsx"]) {
+  for (const p of ["app/[locale]/dashboard/company/people/page.tsx"]) {
     it(`${p} passes canAssignRoles to the section`, () => {
       expect(read(p)).toMatch(/canAssignRoles/);
     });
@@ -162,12 +162,12 @@ describe("FeatureAvailabilityGrid never gives preparing cards a primary CTA", ()
   });
 });
 
-describe("Coming-later heading copy present (LT + EN)", () => {
-  it("lt = 'Vėliau įjungiami moduliai', en = 'Modules coming later'", () => {
+describe("Not-available-yet modules heading copy present (LT + EN)", () => {
+  it("lt = 'Dar neprieinami moduliai', en = 'Modules not available yet'", () => {
     const lt = JSON.parse(read("messages/lt.json"));
     const en = JSON.parse(read("messages/en.json"));
-    expect(lt.dashboard.comingLater.title).toBe("Vėliau įjungiami moduliai");
-    expect(en.dashboard.comingLater.title).toBe("Modules coming later");
+    expect(lt.dashboard.comingLater.title).toBe("Dar neprieinami moduliai");
+    expect(en.dashboard.comingLater.title).toBe("Modules not available yet");
   });
 });
 

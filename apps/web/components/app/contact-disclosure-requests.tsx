@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import {
   grantContactDisclosureAction,
   respondContactDisclosureAction,
+  withdrawContactDisclosureGrantAction,
 } from "@/lib/privacy/contact-disclosure-actions";
 import type { ContactDisclosureStatus } from "@/lib/privacy/contact-disclosure-shared";
 
@@ -53,6 +54,9 @@ export function ContactDisclosureRequests({
   locale: string;
   requests: readonly ContactRequestCard[];
   labels: {
+    /** Set only when the legal text is NOT in the reader's language (a routed
+     *  locale whose consent texts are not approved yet reads the English ones). */
+    legalLanguageNote?: string | null;
     empty: string;
     requestedFields: string;
     acceptNote: string;
@@ -71,6 +75,9 @@ export function ContactDisclosureRequests({
     showDetails: string;
     grant: string;
     grantedNote: string;
+    withdrawGrant: string;
+    withdrawGrantNote: string;
+    withdrawnNote: string;
     error: string;
   };
 }) {
@@ -78,7 +85,9 @@ export function ContactDisclosureRequests({
   const [answered, setAnswered] = useState<
     Record<string, "accepted" | "declined" | "error">
   >({});
-  const [granted, setGranted] = useState<Record<string, "granted" | "error">>({});
+  const [granted, setGranted] = useState<
+    Record<string, "granted" | "withdrawn" | "error">
+  >({});
   const [, startTransition] = useTransition();
 
   if (requests.length === 0) {
@@ -110,6 +119,15 @@ export function ContactDisclosureRequests({
     });
   }
 
+  function withdrawDisclosure(id: string) {
+    setPendingId(id);
+    startTransition(async () => {
+      const res = await withdrawContactDisclosureGrantAction({ locale, id });
+      setPendingId(null);
+      setGranted((prev) => ({ ...prev, [id]: res.kind === "ok" ? "withdrawn" : "error" }));
+    });
+  }
+
   function grantDisclosure(id: string) {
     setPendingId(id);
     startTransition(async () => {
@@ -125,7 +143,13 @@ export function ContactDisclosureRequests({
         const local = answered[r.id];
         const status: ContactDisclosureStatus =
           local === "accepted" || local === "declined" ? local : r.status;
-        const isGranted = r.disclosureGranted || granted[r.id] === "granted";
+        // The live ledger answer, overridden only by what THIS session just
+        // did: a grant, or a withdrawal of one.
+        const isGranted =
+          granted[r.id] === "withdrawn"
+            ? false
+            : r.disclosureGranted || granted[r.id] === "granted";
+        const justWithdrawn = granted[r.id] === "withdrawn";
         return (
           <li
             key={r.id}
@@ -192,7 +216,9 @@ export function ContactDisclosureRequests({
 
             {/* Decision 2 (SEPARATE, shared contract): the actual contact-
                 detail disclosure grant — offered only after an accept, with
-                the exact versioned legal wording shown first. */}
+                the exact versioned legal wording shown first. A withdrawal
+                does not end the person's choice: the same block is offered
+                again right away (it used to stay hidden until a reload). */}
             {status === "accepted" && !isGranted ? (
               <div
                 className="flex flex-col gap-2 rounded-md border border-brand-blue/25 bg-brand-blue/5 px-3 py-2"
@@ -204,14 +230,28 @@ export function ContactDisclosureRequests({
                 <p className="text-xs leading-relaxed text-text-secondary">
                   {labels.grantIntro}
                 </p>
-                <p className="text-xs leading-relaxed text-text-secondary">
+                {labels.legalLanguageNote ? (
+                  <p
+                    className="text-xs leading-relaxed text-text-secondary"
+                    data-testid="contact-disclosure-legal-language-note"
+                  >
+                    {labels.legalLanguageNote}
+                  </p>
+                ) : null}
+                <p
+                  className="text-xs leading-relaxed text-text-secondary"
+                  lang={labels.legalLanguageNote ? "en" : undefined}
+                >
                   {r.legal.summary}
                 </p>
                 <details className="group rounded-md border border-ink-600 bg-ink-800/40">
                   <summary className="cursor-pointer select-none px-3 py-2 text-xs font-medium text-text-primary marker:text-text-muted">
                     {labels.showDetails}
                   </summary>
-                  <div className="flex flex-col gap-2 px-3 pb-3 text-xs leading-relaxed text-text-secondary">
+                  <div
+                    className="flex flex-col gap-2 px-3 pb-3 text-xs leading-relaxed text-text-secondary"
+                    lang={labels.legalLanguageNote ? "en" : undefined}
+                  >
                     <p>{r.legal.visibleData}</p>
                     <p>{r.legal.invisibleData}</p>
                     <p>{r.legal.freedom}</p>
@@ -234,8 +274,37 @@ export function ContactDisclosureRequests({
               </div>
             ) : null}
             {status === "accepted" && isGranted ? (
-              <p className="text-xs text-state-success" data-testid={`contact-request-granted-${r.id}`}>
-                {labels.grantedNote}
+              <div
+                className="flex flex-col gap-2"
+                data-testid={`contact-request-granted-${r.id}`}
+              >
+                <p className="text-xs text-state-success">{labels.grantedNote}</p>
+                {/* WITHDRAWAL IS A FIRST-CLASS ANSWER. The consent wording
+                    promises it; the ledger has supported it since day one;
+                    the person must be able to reach it without asking us. */}
+                <p className="text-xs leading-relaxed text-text-secondary">
+                  {labels.withdrawGrantNote}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => withdrawDisclosure(r.id)}
+                  disabled={pendingId !== null}
+                  data-testid={`contact-request-withdraw-${r.id}`}
+                  className="min-h-11 w-fit rounded-md border border-ink-500 px-4 text-sm font-medium text-text-secondary transition-colors hover:border-state-warning/60 disabled:opacity-60"
+                >
+                  {pendingId === r.id ? labels.working : labels.withdrawGrant}
+                </button>
+                {granted[r.id] === "error" ? (
+                  <p className="text-xs text-state-danger">{labels.error}</p>
+                ) : null}
+              </div>
+            ) : null}
+            {status === "accepted" && justWithdrawn ? (
+              <p
+                className="text-xs text-text-secondary"
+                data-testid={`contact-request-withdrawn-${r.id}`}
+              >
+                {labels.withdrawnNote}
               </p>
             ) : null}
 

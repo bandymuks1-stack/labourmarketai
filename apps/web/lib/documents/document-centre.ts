@@ -1,5 +1,6 @@
 import "server-only";
 
+import { countedOnceTotal, readCountedRows } from "@/lib/journal/counted-once-count";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
@@ -114,16 +115,19 @@ async function getOwnWorkerId(
 async function readVerificationByDocument(
   supabase: SupabaseClient,
   workerId: string,
+  documentId?: string,
 ): Promise<ReadonlyMap<
   string,
   { verification: DocumentVerificationState; verifiedAt: string | null }
 > | null> {
   try {
-    const { data, error } = await asAny(supabase)
+    const query = asAny(supabase)
       .from("worker_documents")
       .select("id, verification, verified_at")
-      .eq("worker_id", workerId)
-      .limit(DOC_CENTRE_VERIFICATION_READ_LIMIT);
+      .eq("worker_id", workerId);
+    const { data, error } = documentId
+      ? await query.eq("id", documentId).limit(1)
+      : await query.limit(DOC_CENTRE_VERIFICATION_READ_LIMIT);
     if (error) return null; // 42703 column absent, or any other failure
     const map = new Map<
       string,
@@ -196,26 +200,30 @@ async function readOwnJournalProofCounts(
 ): Promise<WorkProofSummary> {
   try {
     const [entriesRes, photosRes] = await Promise.all([
-      asAny(supabase)
-        .from("journal_entries")
-        .select("*", { count: "exact", head: true })
-        .eq("worker_id", workerId)
-        .is("deleted_at", null),
+      readCountedRows(() =>
+        asAny(supabase)
+          .from("journal_entries")
+          // id + correction_of so a corrected-and-resubmitted entry counts ONCE
+          // (counted-once-count.ts) — a head count cannot de-duplicate.
+          .select("id, correction_of")
+          .eq("worker_id", workerId)
+          .is("deleted_at", null)
+          .is("superseded_by", null)
+          .order("id", { ascending: true }),
+      ),
       asAny(supabase)
         .from("journal_entry_photos")
-        .select("id, journal_entries!inner(worker_id, deleted_at)", {
+        .select("id, journal_entries!inner(worker_id, deleted_at, superseded_by)", {
           count: "exact",
           head: true,
         })
         .eq("journal_entries.worker_id", workerId)
         .is("journal_entries.deleted_at", null)
+        .is("journal_entries.superseded_by", null)
         .eq("upload_status", "uploaded"),
     ]);
     return {
-      journalEntryCount:
-        !entriesRes.error && typeof entriesRes.count === "number"
-          ? entriesRes.count
-          : null,
+      journalEntryCount: countedOnceTotal(entriesRes),
       journalPhotoCount:
         !photosRes.error && typeof photosRes.count === "number"
           ? photosRes.count
@@ -226,29 +234,40 @@ async function readOwnJournalProofCounts(
   }
 }
 
-/** Compose the worker view. Every source degrades independently. */
-export async function getWorkerDocumentCentre(): Promise<WorkerDocumentCentre> {
+/** Compose the worker view. Every source degrades independently.
+ *
+ *  `workProof: false` is for callers that read only the inventory (the chat's
+ *  document gap, the assist attention): they skip the two journal work-proof
+ *  reads and get `NO_COUNTS`, the same "unknown" a single-document view gets.
+ *  The documents page and the reports hub keep the default. */
+export async function getWorkerDocumentCentre(
+  documentId?: string,
+  options: { readonly workProof?: boolean } = {},
+): Promise<WorkerDocumentCentre> {
   const supabase = await createClient();
   const [readiness, workerId] = await Promise.all([
-    listMyDocuments(),
+    documentId ? listMyDocuments(documentId) : listMyDocuments(),
     getOwnWorkerId(supabase),
   ]);
 
-  const workProof = workerId
-    ? await readOwnJournalProofCounts(supabase, workerId)
-    : NO_COUNTS;
+  // Independent of the verification reads below, so it runs beside them
+  // instead of before them. readOwnJournalProofCounts never rejects.
+  const workProofRead: Promise<WorkProofSummary> =
+    workerId && !documentId && options.workProof !== false
+      ? readOwnJournalProofCounts(supabase, workerId)
+      : Promise.resolve(NO_COUNTS);
 
   if (readiness.kind !== "ok") {
     return {
       inventory:
         readiness.kind === "error" ? { kind: "error" } : { kind: readiness.kind },
-      workProof,
+      workProof: await workProofRead,
     };
   }
 
   const verification =
     workerId !== null
-      ? await readVerificationByDocument(supabase, workerId)
+      ? await readVerificationByDocument(supabase, workerId, documentId)
       : null;
 
   // History (append-only events) is read ONLY to tell revoked from rejected;
@@ -299,7 +318,7 @@ export async function getWorkerDocumentCentre(): Promise<WorkerDocumentCentre> {
       attention: deriveDocumentAttention(documents),
       readiness,
     },
-    workProof,
+    workProof: await workProofRead,
   };
 }
 

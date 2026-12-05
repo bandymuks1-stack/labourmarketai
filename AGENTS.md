@@ -1,6 +1,92 @@
 # Agent Operating Contract — labourmarket.ai
 
 > 📜 **Read [`docs/PLATFORM_DOCTRINE.md`](docs/PLATFORM_DOCTRINE.md) first** — canonical, permanent, binding platform doctrine. If a task spec contradicts it, the doctrine wins (flag the conflict in the PR).
+>
+> 🧭 **Binding decisions in one place:** [`docs/OWNER_TARGET_ARCHITECTURE_V1.md`](docs/OWNER_TARGET_ARCHITECTURE_V1.md) §1.14 — the person-centred foundational principles P1–P11 (owner decision 2026-12-05), each with its decision (0016, 0023, 0024, 0025, 0028, 0030, 0033) and its enforcing test — and §1.14.1, the document hierarchy: recorded owner decisions → §1.14 + the canonical architecture → `PLATFORM_DOCTRINE` → numbered decisions → supporting documents. Superseded provisions are annotated, never deleted. Interface changes also follow decisions 0032 and 0034 (one screen per block).
+
+---
+
+## Mandatory continuity between agents
+
+**Owner instruction, 2026-11-27. Binding on Codex, Claude Code and every other
+agent, including a new or resumed session.**
+
+Before starting work or changing a file:
+
+1. Read the [current Claude Code handoff](docs/program/COORDINATION_REGISTER.md#claude-code-handoff) for the release, open PRs and private evidence paths, then read the function register and current PR
+   bodies. Establish what the previous executor completed, where it stopped,
+   which acceptance criteria remain and which approvals already apply. A new
+   chat does not reset the task or invalidate an existing approval.
+2. Verify the repository, branch and working-tree changes; inspect relevant
+   open/merged PRs, their current heads/checks, and pending migrations or
+   deployments. Reconcile them with the affected production build and existing
+   production evidence. A historic handover is context, not current truth.
+3. Continue the existing unfinished implementation before creating another
+   branch or solution for the same problem. Preserve useful uncommitted work,
+   history and proven functionality; do not overwrite another active claim.
+   Repeat successful checks only for a concrete change, regression or missing
+   acceptance criterion. Do not restart a full audit to regain context.
+4. Confirm that a named executor is actually active before assigning work or
+   waiting for it. A tool, model name, old assignment or local process alone is
+   not evidence of an active executor. When no other executor is active, carry
+   out the authorized work yourself under the existing claim/takeover rules;
+   do not leave tasks assigned to an inactive agent or require the owner to
+   relay routine progress. A genuine gate blocks its dependent action only:
+   continue independent authorized work while CI or an approval is pending.
+
+Before ending or handing over work, and before a context transition when possible,
+record a continuation receipt in the **existing PR and/or coordination entry**:
+
+- objective, repository/branch, current SHA and relevant PRs;
+- what changed, what is committed/pushed, and any remaining local changes with
+  their paths; never call an uncommitted change shared or available elsewhere;
+- validation and actual production state, with existing run/build references;
+  distinguish implemented, reviewed, merged, deployed and production-verified;
+- remaining acceptance criteria, the next concrete action, and each real
+  blocker with the exact required decision/input and its governing rule;
+- already granted approvals and their scope, so the next executor neither
+  asks again nor extends them to a different migration or action.
+
+The next executor must be able to continue from that receipt without rebuilding
+the prior analysis. A chat transcript alone is not a shared handover. Use the
+existing private evidence location for sensitive details and only permitted
+identifiers/statuses in public GitHub records. **Do not create another register,
+audit, orchestration process or handoff system.** This rule extends the existing
+`docs/CHATGPT_CLAUDE_EXECUTION_PROTOCOL.md` and coordination protocol; it does
+not replace their safety, ownership, review or production gates.
+
+### Finish existing work first
+
+The owner set a project-wide limit of **10 open PRs** including drafts and
+approval waits, and **5 active work items** across all sessions on 2026-12-05.
+Resume an existing PR before starting another item. While the backlog is
+above the cap, work on existing PRs. Waiting work releases its active slot.
+Check the registers, remote and local branches, worktrees, open PRs and
+merged implementations before creating a branch. Use one register item, one
+implementation direction and one executor. Keep fixes on their existing PR.
+
+Follow the reservation and branch preflight in
+[Coordination §1.2](docs/program/COORDINATION_REGISTER.md#12-claiming-and-project-wide-limits).
+Only a separately authorized critical production or security incident may
+exceed the limits. Every previous owner merge and migration gate applies.
+
+## One register
+
+**Owner instruction, 2026-11-29. Binding on Codex, Claude Code and every other
+agent.** Every result is recorded in the one central register, in the same PR
+as the work, or in the next docs PR when the result comes later:
+
+| What | Where |
+|---|---|
+| a merged PR, its work and its open follow-ups | [`docs/program/COORDINATION_REGISTER.md`](docs/program/COORDINATION_REGISTER.md) |
+| an owner decision (linked to its `docs/DECISIONS/` file when it has one) | [`docs/program/COORDINATION_REGISTER.md`](docs/program/COORDINATION_REGISTER.md) |
+| a function's status, including each production walk result (run, build, outcome) | [`docs/program/FUNCTION_REGISTER.md`](docs/program/FUNCTION_REGISTER.md) |
+| an applied migration | [`docs/APPLIED_LEDGER.md`](docs/APPLIED_LEDGER.md) |
+
+A result that exists only in a PR body, a chat, a private note or another file
+is not recorded. Codex and Claude Code use the same three files; no agent keeps
+a parallel register. Sensitive detail stays in the private evidence location,
+with only a pointer in the register.
 
 ---
 
@@ -26,6 +112,47 @@ records and were deliberately left intact rather than rewritten.
 
 ---
 
+## FIRST COMMAND — the agent bootstrap (binding, 2026-09-07)
+
+Before any architectural or product change, run:
+
+```bash
+node .github/scripts/product-truth.mjs
+```
+
+No network, no database, no credentials. It prints, from the same files CI
+enforces:
+
+- **what LabourMarket.ai is** — one living labour/work graph, 28 nodes;
+- **what it must never be narrowed into** — eleven reductions, each with the
+  specific change that would cause it. A job board, a recruitment site, a CV
+  builder and an AI chatbot are each ONE EDGE of the graph. A task may work on
+  one edge; it may never redefine the product as that edge;
+- **the eight distinctions that may never collapse** — each has already
+  collapsed once and cost a real user a wrong answer;
+- **the honest status of every capability** — seven values, plus the evidence
+  ladder, with the strongest level actually reached;
+- **the canonical journeys and which links are broken** — the real backlog;
+- **the open owner decisions** — none of which an agent may resolve.
+
+This is not advice. The same data is enforced by
+`apps/web/lib/guards/capability-register.test.ts`,
+`apps/web/lib/guards/product-graph-journeys.test.ts` and the `Product truth`
+step in `quality.yml`. If you add a capability, add its row. If you wire one up,
+raise its status. If you find a claim in the register that is false, fix the
+register in the same PR — a wrong register is worse than none, and saying so is
+never a failure.
+
+**Why this exists.** On 2026-09-07 a full reconciliation found capabilities that
+were built, tested, merged and unreachable by any human; sixteen migrations
+documented as unapplied that were applied; and a code comment claiming zero AI
+runs while production held 47. None of it was a crash and none of it failed CI.
+The register, the graph and the journey contracts are the machine-checked answer
+to the question this repository could not previously answer: **what does this
+product actually do today?**
+
+---
+
 ## Capability pre-flight — before changing ANY product capability
 
 **This repository is PUBLIC.** Detailed capability truth — the functionality
@@ -33,6 +160,22 @@ registry, production evidence, capability graph, strategy and security analysis
 — is deliberately NOT kept here. It lives in the owner's private Agentai OS
 Internal Brain, namespaced per project. Ask the owner for access; do not
 reconstruct it from guesses, and do not copy it back into this repo.
+
+**Owner-approved exception (2026-10-28):** the per-function STATUS register
+[`docs/program/FUNCTION_REGISTER.md`](docs/program/FUNCTION_REGISTER.md) lives
+in this repository so every session and agent reads the same status. It holds
+only function, status, date, PR / commit / run id, whether it runs in
+production, and a one-line remaining issue. Production volumes, money amounts,
+infrastructure measurements, personal or partner names and any security or
+permission detail stay in the private Internal Brain; a security row says only
+that an item is open.
+
+**Living CV (binding, decision 0023):** any change to classifiers, skill
+taxonomy, evidence, CV display, review or matching must keep direct AND
+indirect/potential capability discovery and keep evidence states apart —
+fix a wrong label or a false certainty without disabling inference
+(`docs/DECISIONS/0023-living-cv-direct-indirect-potential-capabilities.md`,
+pinned by `apps/web/lib/guards/living-cv-potential-inference.test.ts`).
 
 Before you modify or create a material product capability:
 
@@ -46,6 +189,11 @@ Before you modify or create a material product capability:
 8. identify the regression guards that already protect it;
 9. classify the change: `CONNECT` · `FIX` · `EXTEND` · `REPLACE` · `NEW`;
 10. **search for an existing implementation before creating a new one.**
+
+    The concrete, reviewable form of this step (register lookup, similar
+    implementations, open PRs, decisions, extend-vs-new proof, one owner per
+    capability) is [`docs/AGENT_CHANGE_RULES.md`](docs/AGENT_CHANGE_RULES.md);
+    the PR template's "Reuse check" section records it.
 
 Hard rules:
 
@@ -79,6 +227,26 @@ professional profile"). The mechanics behind matching, ranking, scoring,
 verification, provenance calculation, trust, market-signal generation, AI
 orchestration and commercial prioritization are not public material — in copy,
 in docs, or in this repository.
+
+### Public claims registry — public copy is a contract (binding, 2026-10-23)
+
+What the public pages promise is served as data at `GET /api/public/claims/v1`
+(contract `lm-public-claims/v1`; Agentai OS re-verifies every claim it cites in
+outreach against the live page). The claims live in
+`apps/web/lib/public-claims/registry.ts` as **message keys, not sentences**, so
+a reworded key updates the claim automatically.
+
+- **Changing, moving or removing a message key that a public claim uses — or
+  removing the element that renders it from its page — requires updating
+  `lib/public-claims/registry.ts` in the same PR.** When the page stops saying
+  a claim, or it stops being true, mark it `RETIRED` (never delete it — the
+  consumer must be told to stop citing it).
+- Every LIVE claim names the capability (`lib/product-gate/capability-register.ts`)
+  that makes it true; a claim never rests on an unbuilt or withdrawn capability.
+- `apps/web/lib/guards/public-claims-registry.test.ts` enforces it: keys exist
+  in every listed locale, each key is rendered by its page's component tree,
+  capability ids are real and usable, ids are unique and append-only, RETIRED
+  claims carry no pages. Never change the contract's field names.
 
 ---
 
@@ -137,6 +305,50 @@ is claimed — **local `HEAD` == the PR's `headRefOid`**. Never claim exact
 PR/repository identity without this evidence.
 
 If identity does not match → **STOP** for this repository.
+
+**An existing worktree may be reused (owner decision 2026-11-24).** A clean
+existing worktree or clone whose `git remote` names `bandymuks1-stack/labourmarketai`
+and whose checked-out branch is the PR's head branch may be used for that PR,
+even when its directory differs from the default path for new worktrees. The
+directory name or location is never a reason to stop, and never a reason to
+create another copy. Stop only for a real risk: a remote that does not match,
+uncommitted changes whose content is not yours, or a branch that is not the PR's.
+
+### Project knowledge graph (Graphify) — query before you read
+
+The owner approved Graphify (Apache-2.0, `graphifyy`, pinned **0.9.118**) on
+2026-11-24 as a local development aid, so that every agent works from the same
+checkable map of the code. It runs locally, uses no paid cloud, and changes no
+product or production setting.
+
+```bash
+python3 -m venv .graphify-venv && .graphify-venv/bin/pip install "graphifyy[sql,mcp]==0.9.118"
+.graphify-venv/bin/graphify update .                  # AST only, no LLM; 1–3 min on this repo
+.graphify-venv/bin/graphify explain "professional-experience.ts"   # a module and its importers, with file:line
+.graphify-venv/bin/graphify path "A" "B" --undirected # how two things connect
+.graphify-venv/bin/graphify query "<question>"        # keyword BFS: broad, check the hits
+```
+
+Rules:
+- **Facts versus inferences.** An edge tagged `EXTRACTED` was read from the
+  source at the cited file:line, and counts as a fact *about that checkout*. An
+  edge tagged `INFERRED`, a community label or a `query` answer is an inference:
+  confirm it in the code before you rely on it.
+- **The graph describes one commit, not production.** It is built from the
+  checkout you ran it on. Rebuild after `git pull`, because a graph older than
+  your `HEAD` is stale and is never the current state. Production state (what is
+  deployed, applied or walked) comes only from `/api/health`, the migration
+  ledger and production walks.
+- **Known gap.** Supabase table names used as strings (`.from("table")`) are
+  not edges, so the graph does not link app code to database tables. Use
+  `git grep` for those.
+- **Not memory.** `graphify-out/` (gitignored) is a per-checkout cache.
+  Decisions and history stay in `docs/DECISIONS/`, `docs/program/FUNCTION_REGISTER.md`,
+  `docs/program/COORDINATION_REGISTER.md` and git (decision 0024: no second
+  memory). `graphify save-result` and `reflect` output is not a record.
+- **No hooks in the repository.** Do not commit `graphify install` /
+  `hook install` output or a PreToolUse guard: agents without Graphify would be
+  blocked. Install it per user or per session only.
 
 ### Repository mission
 
@@ -200,6 +412,56 @@ into a fact.
     tree that contains only your slice.
 
 ---
+
+## No interface noise (binding, decision 0032, owner rule 2026-11-15)
+
+No primitive, redundant, self-evident or patronising text in the user interface, in any locale. That
+includes „Paskyros nereikia" / "No account needed", instructions for obvious actions, repeated
+explanations, demonstration captions and other informational noise. The bar is professional,
+minimal, Apple/macOS-level design: short clear function names, only what the user needs, no new
+helper text without a real need. Legal, consent, security and essential action-consequence texts
+stay. Reviews apply this as a criterion (`.claude/skills/code-review/SKILL.md`). Full text:
+`docs/DECISIONS/0032-no-interface-noise.md`.
+
+## Platform navigation (binding)
+
+Use the [role-aware navigation contract](docs/launch/role-aware-navigation-contract-v1.md)
+for new functions, moved entry points, route changes and shell changes. Keep a
+visible primary action for the current role and workspace. A user must be able
+to find an eligible function through its category using the existing public or
+signed-in navigation. A direct URL, search result or AI suggestion is insufficient
+evidence of discovery. Keep server-side authorization and canonical routes intact.
+
+Render a selected category and a selected function as separate, addressable
+views. The prior page must leave the screen and the keyboard reading order.
+Check the entry, function action and return path on both mobile and desktop.
+
+Every actionable banner, warning, notification and count must open its named
+record, filtered set or action in one activation. Preserve the workspace and
+record on reload. Verify the destination with another record present and with
+access absent or revoked. Give a clear reason and a lawful next step without
+disclosing restricted details. Opening a notice must never submit a decision.
+
+Before reporting completion, verify the affected paths by real interactions on
+the isolated stack using the [navigation design rules](DESIGN.md#navigation).
+Record click depth, the exact localized destination and any unverified matrix
+cells. The existing `core-journeys` and `e2e-smoke` results cover their configured
+specs. A Playwright listing or static guard alone does not prove browser behavior.
+
+## Direct counterparty and responsibility chain (binding, decision 0033, owner rule 2026-11-19)
+
+This applies to every party: employers, workers, agencies, contractors, subcontractors, suppliers,
+service providers and other partners.
+- A client works only with its direct partner.
+- Each party sees only the data its own relationships and functions need.
+- Each party answers to its direct client for its own obligations and for the partners it brings in.
+- Other chain participants' identity and commercial terms are not disclosed, unless the law requires
+  it.
+- The whole chain is kept for internal audit, under access rights.
+
+The rule applies to LabourMarket.ai, Agentai OS and related projects. It is not a mandate to build or
+rework anything without a concrete need and the owner's permission. Full text:
+`docs/DECISIONS/0033-direct-counterparty-and-responsibility-chain.md`.
 
 ## Auto-commit policy
 
@@ -289,20 +551,33 @@ First line ≤72 chars, present tense, no period. Body (optional) explains WHY.
   only after asserting the target has zero rows, and must still ship a
   reversible recreate.
 
-## Merge model — Auto-merge Safety Envelope
+## Merge model — owner approval by PR number (binding, owner order 2026-11-10, reconfirmed 2026-12-05)
 
-**Claude Code controls merge timing.** DI is removed from routine merges; a hard
-stop fires only for the irreversible RED class. Two CI checks gate `main`:
-`quality` (Quality Gates) and `migration-safety` (static, secret-free, no-DB —
+**Every merge into `main` needs the owner's approval naming that PR number in
+chat** (for example "merge #1234"). This holds for GREEN and RED alike: no class
+merges with zero humans. An approval covers only the PR it names, at the scope
+it was given; it never covers another PR or a list not given by number.
+**Agents never enable GitHub auto-merge** (`gh pr merge --auto`), never merge
+without that approval, never grant themselves a waiver, and never use the
+owner's account or identity to simulate an approval
+(`docs/OWNER_TARGET_ARCHITECTURE_V1.md` §1.14 P11). Agent sessions act through
+the owner's GitHub account, so GitHub cannot tell an agent's merge from the
+owner's: the rule binds the agent. A separate agent identity with required
+reviews is open item OI-172 in the coordination register.
+
+This replaces the former "Auto-merge Safety Envelope" (GREEN → zero-human
+auto-merge), superseded by the owner order above. The RED rules below are
+unchanged. Two CI checks gate `main`: `quality` (Quality Gates) and
+`migration-safety` (static, secret-free, no-DB —
 `.github/scripts/migration-safety.mjs`).
 
-**GREEN class → zero-human auto-merge.** Scope = code / docs / tests / additive
-or guarded migrations that **pass `migration-safety`** (no RED flags).
-- Claude Code opens the PR **only once the slice is fully pushed** (no more
-  commits coming). This kills the mid-slice merge race.
-- Claude Code then enables **GitHub native auto-merge (squash)**
-  (`gh pr merge --auto --squash`). It merges automatically the moment the
-  required checks pass. No DI action, no manual merge, no waiting human.
+**GREEN class → merge after the owner's approval by PR number.** Scope = code /
+docs / tests / additive or guarded migrations that **pass `migration-safety`**
+(no RED flags).
+- Open the PR **only once the slice is fully pushed** (no more commits coming).
+- Wait for the required checks and the independent review on the current head.
+- Report the PR number, head and checks to the owner, and merge (squash) only
+  after the owner approves that PR by number.
 
 **RED class → hard human gate (no auto-merge).** Any of:
 - a migration that trips `migration-safety` — unguarded `drop`, missing
@@ -332,21 +607,36 @@ approval). It is an acknowledgement, not an auto-merge pass.
 **Structural rules always hold** (NOT bypassable by the annotation): §16
 filename convention; no reuse of an existing migration version (re-run hazard).
 
-**One-time prerequisites (DI, GitHub UI — see the envelope PR for exact steps):**
-repo setting *Allow auto-merge* must be ON, and branch protection on `main` must
-require both `quality` and `migration-safety` status checks. Until those are set,
-auto-merge is inert and Claude Code falls back to waiting for CI then merging.
+**Repository settings (owner, GitHub UI):** branch protection on `main` must
+require both `quality` and `migration-safety` status checks. The *Allow
+auto-merge* setting does not change this policy: agents do not use it.
+
+## Deploy freeze emergency — the owner only, in person (binding — follows from owner P0 2026-11-24; owner to confirm)
+
+`deploy-vps.yml` refuses every deploy while an issue labelled `deploy-freeze` is
+open (a post-deploy check genuinely failed). Its `emergency=true` dispatch goes
+through the freeze. The workflow can only check that the actor is the
+repository owner's GitHub ACCOUNT — and every agent session acts through that
+same account, so the check cannot tell an agent from the owner.
+
+Therefore: **agents never dispatch `deploy-vps.yml` with `emergency=true`, and
+never remove the `deploy-freeze` label or close a freeze issue to get a deploy
+through.** Only the owner does, in person. An agent that needs a deploy during a
+freeze reports the blocker and the fix PR to the owner and waits.
 
 ## Branch strategy
 
-- `main` — production branch, auto-deployed by Vercel
-- Small fixes (≤3 files OR ≤200 LOC): commit directly to `main` is OK
+- `main` — production branch, deployed to the VPS by `.github/workflows/deploy-vps.yml` after Quality Gates passes on `main`
+- Small fixes (≤3 files OR ≤200 LOC) also go through a PR, the `quality` and
+  `migration-safety` checks and the **Merge model** above (owner approval by PR
+  number); no direct pushes to `main`.
 - Larger features (>3 files OR new module): use feature branch
   - Claude Code: `feat/cc/<short-name>` or `fix/cc/<short-name>`
   - Antigravity/Codex: `feat/ag/...`, `fix/ag/...`
   - Manual DI work: `feat/manual/...`
-- Feature branches: GREEN-class PRs auto-merge once CI is green (see **Merge
-  model** above); RED-class PRs open as **draft** with `needs-human-gate` for DI.
+- Feature branches: GREEN-class PRs merge after green CI and the owner's
+  approval by PR number (see **Merge model** above); RED-class PRs open as
+  **draft** with `needs-human-gate` for DI.
 
 ## Policy overrides
 
@@ -358,6 +648,8 @@ that task.
 
 This policy supersedes any prior "review-only / no merge / no deploy / no send" 
 slice rules. Auto-commit is now the default; manual review is the exception.
+It does not relax the **Merge model**: every merge needs the owner's approval
+by PR number.
 
 ## Universal Architecture Migration (May 2026)
 

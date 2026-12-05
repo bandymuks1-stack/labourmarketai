@@ -60,6 +60,11 @@ export function emitServerFunnelEvent(
     route?: string;
     /** Allowlisted, bounded scalars only — enforced again server-side. */
     metadata?: FunnelMetadata;
+    /** `error` for a recorded failure (default `info`), as the client's
+     *  `trackFunnelFailure` does; the row's own CHECK holds the closed set. */
+    result?: "info" | "error";
+    /** The failure's bounded reason code (≤ 64 chars), never free text. */
+    errorCode?: string;
   },
 ): void {
   // M-P0-8: every server-emitted event carries the validated workspace
@@ -67,6 +72,11 @@ export function emitServerFunnelEvent(
   // billing_subject) — resolved HERE so all emit sites inherit it and no
   // call site can fabricate an organization. Explicit metadata wins on key
   // collision (there is none today; the attribution keys are reserved).
+  // Since 2026-09-22 the same resolver also carries the authenticated user's
+  // OWN first-touch campaign keys (utm_* / referrer_host / landing_path) read
+  // back from their auth user_metadata — the record the signup form stored
+  // — so a server-emitted conversion is attributable to the campaign that
+  // brought the person, with no client-supplied value on a product action.
   void Promise.all([
     analyticsAttributionMetadata(),
     serverEventLocale(),
@@ -81,7 +91,8 @@ export function emitServerFunnelEvent(
         // Lithuanian by every server-emitted event in the funnel.
         locale,
         eventName: event,
-        result: "info",
+        result: opts.result ?? "info",
+        errorCode: opts.errorCode ?? null,
         // W14 item 5: the preview marker, from the SAME host rule the client
         // emitter uses. Server events carried none, so a localhost or preview
         // session had its client half excluded from the funnel and its server

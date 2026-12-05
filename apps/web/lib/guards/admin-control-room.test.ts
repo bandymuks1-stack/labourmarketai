@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { activeLocales } from "@/lib/i18n/config";
 
 /**
  * Admin Owner/Operations Control Room guard (admin-control-room-map-visual-v1).
@@ -22,17 +23,20 @@ const ROOT = join(__dirname, "..", "..");
 const read = (rel: string): string => readFileSync(join(ROOT, rel), "utf8");
 const page = read("app/[locale]/dashboard/admin/page.tsx");
 
-describe("admin home is a grouped control room, not a flat tile grid", () => {
-  it("renders the Overview KPI band + the grouped control areas", () => {
-    expect(page).toMatch(/data-testid="admin-overview-kpis"/);
-    expect(page).toMatch(/data-testid="admin-control-areas"/);
-    // The old flat hub of equal chips is gone.
+describe("admin console keeps its overview and groups addressable", () => {
+  it("keeps the platform summary and decisions on the overview view", () => {
+    // Owner directive 2026-09-16: the KPI band is gone — a number lives on
+    // the queue it counts, and the platform's size is one sentence.
+    expect(page).toMatch(/data-testid="admin-attention"/);
+    expect(page).toMatch(/data-testid="admin-platform-summary"/);
+    expect(page).not.toMatch(/data-testid="admin-overview-kpis"/);
+    expect(page).toMatch(/testId="admin-control-areas"/);
+    expect(page).toMatch(/testId="admin-area-functions"/);
     expect(page).not.toMatch(/data-testid="admin-tools-hub"/);
   });
 
   it("groups surfaces by real operational purpose", () => {
-    // The control areas render `data-testid={`admin-area-${g.key}`}` from a
-    // groups array; assert each purpose-group key is defined.
+    // The directory keeps the named purpose groups.
     expect(page).toMatch(/admin-area-/);
     for (const g of [
       "companies",
@@ -48,12 +52,12 @@ describe("admin home is a grouped control room, not a flat tile grid", () => {
     }
   });
 
-  it("surfaces real KPI tiles framed by status (with a risk tone path)", () => {
-    expect(page).toMatch(/admin-kpi-/);
-    // Status framing: a risk tone exists alongside the neutral default.
-    expect(page).toMatch(/"risk"/);
-    expect(page).toMatch(/"neutral"/);
-    // KPIs come from real reads, never invented numbers.
+  it("every attention row is a real queue with a real count, from real reads", () => {
+    expect(page).toMatch(/admin-attention-\$\{a\.key\}/);
+    // Zero waiting is said out loud, never faked as urgency.
+    expect(page).toMatch(/\.filter\(\(a\) => a\.count > 0\)/);
+    expect(page).toMatch(/data-testid="admin-attention-none"/);
+    // Counts come from real reads, never invented numbers.
     expect(page).toMatch(/profileCount/);
     expect(page).toMatch(/incompleteCount/);
     expect(page).toMatch(/companyCount/);
@@ -81,7 +85,7 @@ describe("admin control-area links all resolve to real pages (no dead links)", (
       const rel = join(
         "app",
         "[locale]",
-        href.replace(/^\//, ""),
+        new URL(href, "https://example.test").pathname.slice(1),
         "page.tsx",
       );
       expect(existsSync(join(ROOT, rel)), `missing page for ${href}`).toBe(true);
@@ -115,7 +119,7 @@ describe("admin-visible operational copy carries no internal sprint/build jargon
     /миграц/i,
   ];
 
-  for (const loc of ["en", "lt", "ru"] as const) {
+  for (const loc of activeLocales) {
     const msg = JSON.parse(read(`messages/${loc}.json`));
     for (const ns of OPERATIONAL_NS) {
       if (!msg[ns]) continue;

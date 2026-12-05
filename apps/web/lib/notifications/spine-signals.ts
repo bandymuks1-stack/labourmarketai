@@ -35,6 +35,15 @@ export interface SpineCounts {
   readonly bookingResponsesNew: number;
   /** Pending company/agency invitations addressed to this user's email. */
   readonly pendingInvitations: number;
+  /** GOVERNANCE invitations addressed to this person — `company_memberships`
+   *  rows in status `invited`, read through the caller-scoped
+   *  `membership_my_invitations_v1` (the SAME read the Activity Setup Hub
+   *  renders its panel from). A roster invitation (above) is employment; this
+   *  one is a seat in the organization's governance (owner / admin / manager
+   *  / member) — the two truths stay separate (doctrine, membership ≠
+   *  engagement). Accepting or declining IS what clears it; 0 while the
+   *  membership schema is unapplied. */
+  readonly pendingMembershipInvitations: number;
   /** Open work tasks needing attention (overdue or blocked) for the caller
    *  (assignee or creator). State-derived like pending bookings — resolving
    *  or rescheduling the task IS what clears it.
@@ -66,11 +75,32 @@ export interface SpineCounts {
    *  tell someone their own time off is waiting for their approval, and no
    *  review they could perform would ever clear it.
    *
-   *  0 for roles that never review (worker / client), and 0 while the leave
-   *  migration is unapplied — state-derived like pending-bookings, so
-   *  approving or rejecting IS what clears it. No seen-marker exists or is
-   *  needed. */
-  readonly pendingAbsenceReviews: number;
+   *  0 for roles that never review (worker / client). Null means the queue
+   *  could not be read. Approving or rejecting clears the signal. */
+  readonly pendingAbsenceReviews: number | null;
+  /** CLIENT side of the agency ↔ client bridge (2026-09-24): connection
+   *  invitations addressed to this person's e-mail still `pending` — a
+   *  staffing agency is waiting on an answer. Accepting or declining on the
+   *  partners door IS what clears it (state-derived like pending-bookings;
+   *  no seen marker). 0 for people with no company workspace and 0 for a
+   *  staffing agency (it is never the invited side of its own bridge). */
+  readonly pendingConnectionInvites: number;
+  /** AGENCY side: requests a connected client shared with this agency that
+   *  carry no open or accepted offer from it yet — the client is waiting on
+   *  a candidate. Offering one on the partners door clears it; a withdrawn
+   *  or declined offer makes the share wait again. 0 for non-agencies. */
+  readonly sharedRequestsAwaitingOffer: number;
+  /** CLIENT side: agency candidate offers on this company's requests still
+   *  `offered` — awaiting the client's own decision on its scouting page,
+   *  where accepting or declining clears it. Offer DECISIONS (the agency
+   *  learning it was accepted / declined) are deliberately NOT a spine
+   *  count: a terminal state never clears by visiting and no seen marker
+   *  exists — that fact belongs to the durable notification_events channel. */
+  readonly openCandidateOffers: number;
+  /** CLIENT side: team / brigade offers on this company's own needs still
+   *  `offered` — accepting or declining on the need's scouting page clears
+   *  it (state-derived, like openCandidateOffers). 0 for everyone else. */
+  readonly openTeamOffers: number;
 }
 
 export interface SpineSignalDef {
@@ -112,43 +142,91 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
   {
     id: "pending-invitations",
     type: "pending_invitations",
-    // The invitations card (accept/decline) lives on the dashboard overview —
-    // accepting or declining there IS what clears the signal, so the overview
-    // tab may carry this count as a badge.
-    href: "/dashboard",
-    featureKey: "overview",
+    // The pending view combines both invitation systems represented by this count.
+    href: "/dashboard/network?view=pending-invitations",
     count: (c) => c.pendingInvitations,
+  },
+  {
+    id: "pending-membership-invitations",
+    type: "pending_membership_invitations",
+    // The INVITEE's own surface. An invitee holds no company role and no
+    // membership yet, so the inviting organization's Settings door (where
+    // its members are administered) cannot be the clearing surface — it is
+    // gated. The Activity Setup Hub renders the invitations panel for every
+    // authenticated person, and accepting or declining there clears the
+    // count. No featureKey: the hub is not a primary-nav tab.
+    href: "/dashboard/start#membership-invitations",
+    count: (c) => c.pendingMembershipInvitations,
+  },
+  {
+    id: "pending-connection-invites",
+    type: "pending_connection_invites",
+    // A staffing agency is waiting on this company's answer. The partners
+    // door carries the accept / decline controls, so answering there IS
+    // what clears it. No featureKey: partners is a door inside the company
+    // workspace, not a primary-nav tab (the badge stays on the company card).
+    href: "/dashboard/company/partners#pending-connection-invites",
+    count: (c) => c.pendingConnectionInvites,
   },
   {
     id: "unread-messages",
     type: "unread_messages",
-    href: "/dashboard/communication",
+    href: "/dashboard/communication?view=unread",
     featureKey: "communication",
     count: (c) => c.unreadConversations,
   },
   {
     id: "incoming-service-requests",
     type: "incoming_service_requests",
-    href: "/dashboard/service-requests",
+    href: "/dashboard/service-requests?view=incoming-pending",
     count: (c) => c.pendingIncomingServiceRequests,
   },
   {
     id: "service-request-responses",
     type: "service_request_responses",
-    href: "/dashboard/service-requests",
+    href: "/dashboard/service-requests?view=responses",
     count: (c) => c.serviceRequestResponsesNew,
   },
   {
     id: "pending-bookings",
     type: "pending_bookings",
-    href: "/dashboard/bookings",
+    href: "/dashboard/bookings?view=incoming-pending",
     count: (c) => c.pendingIncomingBookings,
   },
   {
     id: "booking-responses",
     type: "booking_responses",
-    href: "/dashboard/bookings",
+    href: "/dashboard/bookings?view=responses",
     count: (c) => c.bookingResponsesNew,
+  },
+  {
+    id: "shared-requests-awaiting-offer",
+    type: "shared_requests_awaiting_offer",
+    // A connected client shared a request and this agency has not offered
+    // anyone yet — offering a roster worker on the partners door clears it
+    // (state-derived; a withdrawn offer, or a placement the worker declined /
+    // that ended, makes it wait again — `sharedNeedsAwaitingWorker`). No featureKey,
+    // same reasoning as the connection invites above.
+    href: "/dashboard/company/partners?view=awaiting-offer#shared-requests-awaiting-offer",
+    count: (c) => c.sharedRequestsAwaitingOffer,
+  },
+  {
+    id: "open-candidate-offers",
+    type: "open_candidate_offers",
+    // An agency proposed a candidate for one of this company's requests and
+    // the company has not decided — accepting or declining on its own
+    // scouting page clears it. No featureKey: scouting is a door inside the
+    // company workspace.
+    href: "/dashboard/company/scouting?pendingOffers=candidates",
+    count: (c) => c.openCandidateOffers,
+  },
+  {
+    id: "open-team-offers",
+    type: "open_team_offers",
+    // A brigade offered itself as one unit against one of this company's
+    // needs. The focused scouting view shows all still offered rows.
+    href: "/dashboard/company/scouting?pendingOffers=teams",
+    count: (c) => c.openTeamOffers,
   },
   {
     id: "open-task-attention",
@@ -157,7 +235,7 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // what clears this signal — the count is derived from current task state
     // (like pending-bookings), never from a fake read marker. No featureKey:
     // tasks is a module card, not a primary-nav tab (badge stays card-level).
-    href: "/dashboard/tasks",
+    href: "/dashboard/tasks?view=attention",
     count: (c) => c.openTaskAttention,
   },
   {
@@ -168,8 +246,8 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // (same shape as pending-bookings). A person waiting on you, so it ranks
     // above passive news; no featureKey because absences is a module card,
     // not a primary-nav tab, so the badge stays card-level.
-    href: "/dashboard/absences",
-    count: (c) => c.pendingAbsenceReviews,
+    href: "/dashboard/absences?view=pending#pending-absence-reviews",
+    count: (c) => c.pendingAbsenceReviews ?? 0,
   },
   {
     id: "new-job-matches",
@@ -181,7 +259,7 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // Passive news ranks below people waiting on you → last in the ladder.
     // No featureKey: opportunities is a module card, not a primary-nav tab
     // (the badge stays card-level via the module registry).
-    href: "/dashboard/opportunities",
+    href: "/dashboard/opportunities?view=new-matches#unseen-job-matches",
     count: (c) => c.newJobMatches,
   },
 ];
@@ -208,4 +286,65 @@ export function buildSpineNotifications(
       },
     ];
   });
+}
+
+/**
+ * WHICH ROLE A STORED EVENT BELONGS TO — the bell's cross-role CTA reads it.
+ *
+ * A stored `notification_events` row is addressed to a PERSON, not to a role:
+ * the table has no role column. The bell used to tag every stored row
+ * "worker" except two booking outcomes, so an employer working as the company
+ * was told "Switch to worker to view" on the very row that says a worker
+ * raised a hand on THEIR need — and following that CTA took them away from
+ * the scouting page the row links to.
+ *
+ * Only events whose recipient is unambiguous by type carry a role here:
+ *   - ORG_SIDE: the recipient acts for an organization (the demand owner, the
+ *     booking proposer, the document assigner). Any organization role the
+ *     person is already in (company / agency / customer) is the right one,
+ *     so the CTA appears only while they work as a worker;
+ *   - WORKER_SIDE: the recipient is the person as a worker (their bookings,
+ *     their job alerts, their journal, their history links).
+ * Everything else (messages, invitations, workflows, engagements, absences,
+ * expiring documents) can reach either side, so it follows the active role
+ * and never asks for a switch it cannot justify.
+ */
+const ORG_SIDE_EVENT_TYPES: ReadonlySet<string> = new Set([
+  "event_demand_interest_expressed",
+  "event_booking_accepted",
+  "event_booking_declined",
+  "event_document_ack_completed",
+  // v12 B2B offers: the demand owner, and the team / agency that offered —
+  // all act for an organization.
+  "event_team_offer_received",
+  "event_team_offer_answered",
+  "event_team_offer_answered_accepted",
+  "event_team_offer_answered_declined",
+  "event_candidate_offer_received",
+  "event_candidate_offer_answered",
+  "event_candidate_offer_answered_accepted",
+  "event_candidate_offer_answered_declined",
+]);
+const WORKER_SIDE_EVENT_TYPES: ReadonlySet<string> = new Set([
+  "event_booking_proposed",
+  "event_booking_withdrawn",
+  "event_demand_interest_reviewed",
+  "event_saved_search_match",
+  "event_job_alert",
+  "event_document_ack_assigned",
+  "event_history_link_offered",
+  "event_weekly_digest",
+  "event_weekly_digest_profile_completion",
+  "event_weekly_digest_journal",
+  "event_journal_review_decided",
+  "event_journal_review_decided_approved",
+  "event_journal_review_decided_rejected",
+  "event_journal_review_decided_changes_requested",
+]);
+
+export function durableNotificationRole(renderedType: string, activeRole: Role | null): Role {
+  const current: Role = activeRole ?? "worker";
+  if (WORKER_SIDE_EVENT_TYPES.has(renderedType)) return "worker";
+  if (ORG_SIDE_EVENT_TYPES.has(renderedType)) return current === "worker" ? "company" : current;
+  return current;
 }

@@ -1,10 +1,13 @@
+import { liveJournalEntriesOnly } from "@/lib/journal/journal-list-core";
+import { OrganizationsLeadership } from "@/components/app/organization/organizations-leadership";
+import { readOwnExperienceRelationships } from "@/lib/journal/professional-experience-read";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { WorkerTradeProfile } from "@/components/app/worker-trade-profile";
 import { ProfileTextFirstFlow } from "@/components/app/profile-text-first-flow";
-import { ProfileHubOverview } from "@/components/app/profile-hub-overview";
+import { ProfileHubOverview, startProfileHubReads } from "@/components/app/profile-hub-overview";
 import { FeatureNote } from "@/components/app/feature-note";
 import { NonWorkerIdentityNotice } from "@/components/app/non-worker-identity-notice";
 import { deriveNonWorkerIdentityNotice } from "@/lib/profile/non-worker-identity";
@@ -12,14 +15,18 @@ import { ProfileAvatar } from "@/components/app/profile-avatar";
 import { getOwnAvatar } from "@/lib/profile/avatar";
 import {
   deriveSkillEvidence,
+  skillEvidenceOfPresentation,
   type SkillEvidenceInput,
 } from "@/lib/profile/skill-evidence";
 import {
   supportedSkillIds,
   type EntrySkillLinkRow,
 } from "@/lib/journal/journal-entry-skills";
+import { RecognisedByBlock } from "@/components/app/recognised-by-block";
 import { CapabilityProfileSection } from "@/components/app/capability-profile-section";
 import { DetailsHashOpener } from "@/components/app/details-hash-opener";
+import { HashTabRedirect } from "@/components/app/hash-tab-redirect";
+import { IntakeDraftOpensEditor } from "@/components/app/intake-draft-opens-editor";
 import { SkillClarifySection } from "@/components/app/skill-clarify-section";
 import { listProfileSkillClaims } from "@/lib/profile/profile-skill-claims";
 import { type CvSkill } from "@/components/app/cv-preview";
@@ -58,11 +65,12 @@ import {
   getOwnExternalProfiles,
   type ExternalProfilesRead,
 } from "@/lib/worker/external-profiles";
-import { PageQuickNav } from "@/components/app/page-quick-nav";
 import { Link } from "@/lib/i18n/navigation";
 import { type CvSectionCard } from "@/components/app/cv-completeness-grid";
 import { WorkerEducationSection } from "@/components/app/worker-education-section";
 import { LearningCompassSection } from "@/components/app/learning-compass-section";
+import { LearnerCohortJoinSection } from "@/components/app/learner-cohort-join-section";
+import { readJoinableCohorts, type CohortJoinRead } from "@/lib/education/cohort-join";
 import { readLearningCompass, type LearningCompassRead } from "@/lib/learning/learning-compass";
 import { WorkerAchievementsSection } from "@/components/app/worker-achievements-section";
 import {
@@ -73,28 +81,121 @@ import {
   getOwnWorkerAchievements,
   type WorkerAchievementsRead,
 } from "@/lib/worker/worker-achievements";
+import { PROFESSIONAL_HISTORY_RELATIONSHIPS } from "@/lib/player-card/work-history-model";
+import {
+  loadPlayerCardResult,
+  type PlayerCardResult,
+} from "@/lib/player-card/player-card-result";
+import { WorkCardEditor } from "@/components/app/work-card-editor";
+import { RequirementLedgerRows } from "@/components/app/instruction-project-asks";
+import { OWN_ROLE_LEDGERS_LIMIT, loadOwnRoleLedgers } from "@/lib/player-card/requirement-ledger-server";
+import { buildRequirementLedgerLabels } from "@/lib/player-card/requirement-ledger-labels";
+import { countryDisplayName } from "@/lib/location/country-model";
+import { WorkerPublicSummaryEditor } from "@/components/app/worker-public-summary-editor";
+import { listMyOrganizationEvidence } from "@/lib/organization-evidence/import-core";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
+import { RosterHistoryNotice } from "./roster-history-notice";
+import { OrganizationHistorySkillSuggestionsSection } from "@/components/app/organization-history-skill-suggestions-section";
+import { listMyTeamLinks } from "@/lib/company/team-links";
+import { TeamLinkWithdrawals } from "@/components/app/roster-link-end";
+import { loadWorkIntelligence } from "@/lib/journal/work-intelligence-read";
+import type { ContextWorkTime, WorkPeriodTotals } from "@/lib/journal/work-intelligence";
+import {
+  presentSkills,
+  skillMagnitude,
+  skillPracticeFromIntelligence,
+  type SkillPresentation,
+} from "@/lib/cv-export/skill-presentation";
+import { groupCvSkillTiers } from "@/lib/cv-export/skill-tiers";
+import { mapClaimLabelsToCatalogSlugs } from "@/lib/profile/claim-catalog-promotion";
+import {
+  OrganizationEvidenceSection,
+  OrganizationEvidenceSummary,
+  RosterLinkOffers,
+  RosterLinkWithdrawals,
+} from "@/components/app/organization-evidence-section";
+import { PageTitle } from "@/components/app/premium/page-title";
+import { experienceFiguresOf } from "@/lib/journal/experience-figures";
+import { withHistoricalOrgNames } from "@/lib/company/historical-org-names";
+import { orgDisplayName } from "@/lib/company/org-display";
+import { endedUnnamedOrganizationContexts } from "@/lib/journal/engagement-label";
+import { anyRecordedConfirmation, withStandingConfirmation } from "@/lib/evidence/skill-confirmation-standing";
+import { readOwnStandingConfirmedSkillIds } from "@/lib/evidence/skill-confirmation-standing-read";
+import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { ReferralReviews } from "@/components/app/referral-reviews";
+import type { ReferralReviewLabels } from "@/components/app/referral-context-review";
+import { readMyReferralContext, type MyReferralContext } from "@/lib/invitations/my-referral-context";
+import { loadReferralReviewLabels } from "@/lib/invitations/referral-review-labels";
+
+// The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
+export const generateMetadata = dashboardPageMetadata("/dashboard/profile", "skills.pageTitle");
+
 
 type WorkerDirection = { id: string; slug: string; name: string; isPrimary: boolean };
 
-const WORKER_RELATIONSHIPS = [
-  "employee",
-  "freelancer",
-  "consultant",
-  "owner",
-  "collaborator",
-];
+/**
+ * WHICH RELATIONSHIPS THE PROFILE'S HISTORY SHOWS.
+ *
+ * This used to be a LOCAL copy of `WORKER_RELATIONSHIPS`, which is the PAID /
+ * CONTRACTED list — so a study placement or volunteering was filtered out of
+ * the person's own profile. `save_self_declared_work_history_v1` has accepted
+ * `student` and `volunteer` in production since 2026-08-27, and the CV, the
+ * read model and the onboarding student step already render them; only this
+ * page dropped them, because it kept its own list.
+ *
+ * The canonical list is `PROFESSIONAL_HISTORY_RELATIONSHIPS` (employment +
+ * practice, `manager` deliberately excluded — an administrative relationship
+ * to an organisation is not the person's own work). Every history surface
+ * filters by that one, and each renders practice under its own heading:
+ * "this happened, and it was a placement" — never "this was a job".
+ */
+const HISTORY_RELATIONSHIPS = [...PROFESSIONAL_HISTORY_RELATIONSHIPS];
 
 const ROLES = new Set<Role>(["worker", "company", "agency", "customer"]);
 
 /** Worker "Profession & skills" page — profession + skills + CV preview.
  *  The CV preview is a read model of SAVED data fetched here, so its counts
  *  always equal what is persisted (refreshed after each save). */
+/**
+ * ONE FUNCTIONAL BLOCK PER SCREEN (decision 0034, owner 2026-11-24). The page
+ * is five blocks, each with its own address (`?tab=`); nothing was removed —
+ * every mount below still renders, on its own tab. Links written before the
+ * split (`#capabilities`, `#cv-availability`, …) reach the right tab through
+ * `HashTabRedirect`, and the tab's own `DetailsHashOpener` still opens and
+ * scrolls to the section.
+ */
+const PROFILE_TABS = ["overview", "edit", "details", "background", "skills", "about"] as const;
+type ProfileTab = (typeof PROFILE_TABS)[number];
+const PROFILE_TAB_BY_ANCHOR: Readonly<Record<string, ProfileTab>> = {
+  "profile-edit": "edit",
+  "cv-details": "details",
+  "profile-identity": "details",
+  "profile-public-summary": "details",
+  "cv-availability": "details",
+  "work-card-editor-section": "details",
+  "cv-background": "background",
+  "cv-languages": "background",
+  "cv-education": "background",
+  "cv-achievements": "background",
+  capabilities: "skills",
+  "candidate-skills": "skills",
+  "profile-about": "about",
+};
+
 export default async function ProfilePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams?: Promise<{ tab?: string | string[]; historyOffer?: string | string[] }>;
 }) {
-  const { locale } = await params;
+  const [{ locale }, query] = await Promise.all([params, searchParams]);
+  const rawTab = query?.tab;
+  const tab: ProfileTab = (PROFILE_TABS as readonly string[]).includes(
+    typeof rawTab === "string" ? rawTab : "",
+  )
+    ? (rawTab as ProfileTab)
+    : "overview";
   setRequestLocale(locale);
 
   /**
@@ -125,6 +226,11 @@ export default async function ProfilePage({
     tFeatureNotes,
     tIdentityNotice,
     tPrivacySections,
+    tEvidenceMine,
+    tPublicSummary,
+    tRoleLedger,
+    tJournal,
+    tCapability,
   ] = await Promise.all([
     getTranslations("skills"),
     getTranslations("spaces"),
@@ -156,6 +262,15 @@ export default async function ProfilePage({
     // supply stayed structurally invisible to scouting. Reuses the existing
     // privacyConsent.sections.visibility label in every locale.
     getTranslations("privacyConsent.sections"),
+    // Summary first: the organization-history bar names its section with the
+    // card's own title. Same ONE batch — never a standalone await (W7-S3).
+    getTranslations("evidenceImport.mine"),
+    getTranslations("workerPublicSummary"),
+    getTranslations("roleLedger"),
+    // The ONE "no name" phrase set (`journal.unnamedOrganization.*`, #3356).
+    getTranslations("journal"),
+    // the one existing "Saving…" of this page's editors (`capabilityProfile.expSaving`)
+    getTranslations("capabilityProfile"),
   ]);
 
   /**
@@ -170,7 +285,16 @@ export default async function ProfilePage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect(`/${locale}/auth/login`);
+  const historyOffer = query?.historyOffer;
+  const offerId = isUuid(historyOffer) ? historyOffer : "";
+  const loginNext = historyOffer === undefined
+    ? ""
+    : `?next=${encodeURIComponent(`/${locale}/dashboard/profile?historyOffer=${offerId || "unavailable"}`)}`;
+  if (!user) redirect(`/${locale}/auth/login${loginNext}`);
+  if (historyOffer !== undefined) {
+    return <RosterHistoryNotice caller={{ supabase, userId: user.id, locale }} offerId={offerId}
+      offersTitle={tEvidenceMine("offersTitle")} linksTitle={tEvidenceMine("linksTitle")} />;
+  }
 
   /**
    * ── W7-S3 STAGE 4 — everything that needs only `user`, ONE stage ────────
@@ -201,6 +325,8 @@ export default async function ProfilePage({
     workerRes,
     profRowsRes,
     avatar,
+    myOrgEvidence,
+    myTeamLinks,
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -222,12 +348,31 @@ export default async function ProfilePage({
     supabase
       .from("workers")
       .select(
-        "id, availability_status, available_from, current_location_country, salary_min_eur, salary_max_eur",
+        "id, availability_status, available_from, current_location_country, preferred_countries, salary_min_eur, salary_max_eur, headline, bio",
       )
       .eq("profile_id", user.id)
       .maybeSingle(),
     supabase.from("professions").select("id, slug").eq("is_active", true),
     getOwnAvatar(),
+    /**
+     * The SUBJECT'S side of the organization evidence import (2026-09-07).
+     *
+     * Keyed on `user.id` alone, so it belongs in THIS batch and not after it —
+     * a standalone await would add a serial stage to the render for a read
+     * that depends on nothing the batch produces (W7-S3 ratchet).
+     *
+     * It is outside the worker branch on purpose: a pending offer is about a
+     * PERSON, and someone still deciding whether to accept it must be able to
+     * see it. RLS shows only rows already naming this caller, and only a link
+     * they confirmed produces records — the core does that filtering, not this
+     * page. The migration ships owner-gated, so `needs-migration` renders the
+     * card's honest note rather than a silently empty list.
+     */
+    listMyOrganizationEvidence({ supabase, userId: user.id, locale }, { limit: 100 }),
+    // R-9: the person's own active roster links (the relationship they
+    // accepted), so the withdrawal can stand beside the history withdrawal.
+    // Same parallel stage — no new serial stage.
+    listMyTeamLinks(supabase, user.id),
   ]);
   const profile = profileRes.data;
   const worker = workerRes.data;
@@ -248,6 +393,10 @@ export default async function ProfilePage({
     .filter((r): r is Role => ROLES.has(r as Role));
 
   const workerId = worker?.id ?? null;
+  // The overview's own reads need only the worker: started here, beside every
+  // later stage, instead of after them (see `startProfileHubReads`).
+  const hubReads = startProfileHubReads({ workerId, hasWorker: workerId !== null });
+  hubReads.catch(() => {}); // awaited (and so thrown) by the overview
 
   // W7-S5b: derived from data already read above — no new request stage.
   const identityNotice = deriveNonWorkerIdentityNotice({ workerId, roles });
@@ -261,10 +410,25 @@ export default async function ProfilePage({
 
   let currentProfessionId: string | null = null;
   let workerDirections: WorkerDirection[] = [];
+  // PER-13 role context: what is missing for my primary profession in the
+  // countries I aim at (filled in the second stage below; empty = not shown).
+  let roleLedgers: Awaited<ReturnType<typeof loadOwnRoleLedgers>> = [];
+  let roleLedgerLabels: Awaited<ReturnType<typeof buildRequirementLedgerLabels>> | null = null;
+  /** The professions this person named in their OWN WORDS — shown exactly as
+   *  typed. Separate from `workerDirections`, which are registry professions
+   *  the skills editor is keyed to. */
+  let ownProfessions: { id: string; label: string }[] = [];
   let initialSkillIds: string[] = [];
   let savedSkills: CvSkill[] = [];
   let skillDots: SkillDot[] = [];
+  // ONE skill presentation for the profile (owner defects C + D): the same
+  // fold/magnitude rules the Living CV uses (lib/cv-export/skill-presentation).
+  let skillPresentation: SkillPresentation | null = null;
   let engagementCards: EngagementCard[] = [];
+  // FAILED ≠ EMPTY (SEP-7): true when the saved-skills or work-history read
+  // failed. The rows stay empty (nothing is invented), the CV section cards are
+  // withheld (they would read "not filled"), and one notice names the state.
+  let recordReadUnavailable = false;
   let professionIconSlug: string | null = null;
   // Per-skill evidence-support inputs (provenance + DURABLE journal links).
   let skillEvidenceInputs: SkillEvidenceInput[] = [];
@@ -277,26 +441,117 @@ export default async function ProfilePage({
   // here (server component) so the form gets real saved values, null = "not
   // stated" (never rendered as a fabricated "no").
   let availabilityPrefs: AvailabilityPrefsRead | null = null;
-  // Self-stated languages (P2-PR3) — worker_languages from DRAFT migration
-  // 20260711250000 (PR #720). Until the owner applies it the read reports
-  // needs-migration and the section renders its honest explanation state.
+  // The work card — availability status, available-from, country, pay — is
+  // what the match engine actually reads. Its ONE editor lived only behind
+  // the conversation's player-card result (found 2026-09-19); the profile,
+  // where a person expects to say when and where they are available, could
+  // not reach it. Same loader, same editor, same save RPCs.
+  let playerCardResult: PlayerCardResult | null = null;
+  // The journal's per-engagement figures (the ONE hour ledger), handed to
+  // the hub so each history row can say "recorded h / confirmed h". Stays
+  // null when the journal was not read → no hours line, never "0 h".
+  let workContexts: readonly ContextWorkTime[] | null = null;
+  // The identity stage's fact strip: the SAME model's all-time row.
+  let workAllTime: { totals: WorkPeriodTotals; truncated: boolean } | null = null;
+  let organizationHistoryHours: number | null = null;
+  // The ONE continuous professional history's total (decision 0025): every
+  // work hour once over the journal and the organization history.
+  let professionalExperienceHours: number | null = null;
+  let unrecordedHours: { entries: number; earliestDay: string } | null = null;
+  // Self-stated languages (P2-PR3) — `worker_languages`, APPLIED in production
+  // 2026-07-11 (ledger `20260711203623`; 11 real rows). The needs-migration
+  // branch is kept for fresh/local databases, not because production lacks it.
   let workerLanguages: WorkerLanguagesRead | null = null;
-  // External profile links (Labour Market OS P6) — worker_external_profiles
-  // from DRAFT migration 20260713210000. Until the owner applies it the read
-  // reports needs-migration and the section renders its honest explanation
-  // state. No automatic import exists — links are worker-added only.
+  // External profile links (Labour Market OS P6) — `worker_external_profiles`
+  // from migration 20260713210000, which is genuinely **NOT applied** (checked
+  // against production 2026-09-07: the table does not exist). This section
+  // therefore renders its honest "not enabled yet" state to every real user,
+  // and has since it shipped. Owner decision 2 in
+  // docs/CAPABILITY_INVENTORY.md §6.3: apply it, or retire the section.
+  // No automatic import exists — links are worker-added only.
   let externalProfiles: ExternalProfilesRead | null = null;
   // Full CV System v1: education + achievements (DRAFT migration
   // 20260714160000 — needs-migration until the owner applies it) and the
   // count of project-linked journal entries powering the completeness grid.
   let workerEducation: WorkerEducationRead | null = null;
   let learningCompass: LearningCompassRead | null = null;
+  let cohortJoin: CohortJoinRead | null = null;
   let workerAchievements: WorkerAchievementsRead | null = null;
-  let projectLinkedEntryCount = 0;
-  let certificateDocCount = 0;
+  // null = the count read failed (SEP-7): that card is left out, never "empty".
+  let projectLinkedEntryCount: number | null = 0;
+  let certificateDocCount: number | null = 0;
   // Trust signals were awaited inside the JSX; resolved in stage 5 now.
   let trustSignals: Awaited<ReturnType<typeof getOwnTrustSignals>> | null = null;
+  let referralReviews: { read: readonly MyReferralContext[]; labels: ReferralReviewLabels } | null = null;
   if (workerId) {
+    /**
+     * ── STAGE 6, CHAINED ON ITS OWN INPUT (phone LCP 2026-12-02) ───────────
+     *
+     * The stage-6 reads need only `worker_professions` (and the worker row
+     * and the catalogue already in hand), but they waited for the WHOLE
+     * stage-5 batch, whose slowest member (the player-card result) returns
+     * long after `worker_professions`. They now start the moment that one read
+     * lands. Same reads, same inputs; awaited where stage 6 was awaited.
+     */
+    const workerProfessionsRead = Promise.resolve(
+      supabase
+        .from("worker_professions")
+        .select("id, profession_id, is_primary, label")
+        .eq("worker_id", workerId)
+        .order("is_primary", { ascending: false }),
+    );
+    const readProfessionStage = (wpAll: Awaited<typeof workerProfessionsRead>["data"]) => {
+      const primaryProfessionId =
+        (wpAll ?? []).find((r) => r.is_primary)?.profession_id ?? null;
+      const workerProfIds = (wpAll ?? [])
+        .map((r) => r.profession_id)
+        .filter((id): id is string => !!id);
+      const primaryProfessionSlug =
+        professions.find((p) => p.id === primaryProfessionId)?.slug ?? null;
+      const workerRow = worker as { preferred_countries?: string[] | null; current_location_country?: string | null } | null;
+      const roleCountries: (string | null)[] = (workerRow?.preferred_countries ?? []).length > 0
+        ? (workerRow?.preferred_countries ?? []).slice(0, OWN_ROLE_LEDGERS_LIMIT)
+        : [workerRow?.current_location_country ?? null];
+      return Promise.all([
+        // is_core per skill for the current profession (the [PAGRINDINIS] tag).
+        primaryProfessionId
+          ? supabase
+              .from("profession_skills")
+              .select("skill_id, is_core")
+              .eq("profession_id", primaryProfessionId)
+          : Promise.resolve(null),
+        // Catalogue of skills allowed for this worker (all directions). Used by
+        // the text-first flow to resolve confirmed parser matches to skill_ids.
+        workerProfIds.length > 0
+          ? supabase
+              .from("profession_skills")
+              .select("skills(id, slug)")
+              .in("profession_id", workerProfIds)
+          : Promise.resolve(null),
+        // Profession-level icon — stored in
+        // profession_templates.template->>'icon_slug' (the spec referenced a flat
+        // icon_slug column; the actual schema nests it in the template jsonb).
+        // Platform default for the worker's primary profession.
+        primaryProfessionId
+          ? supabase
+              .from("profession_templates")
+              .select("template")
+              .eq("profession_id", primaryProfessionId)
+              .eq("is_platform_default", true)
+              .is("organization_id", null)
+              .maybeSingle()
+          : Promise.resolve(null),
+        // Same stage: the role ledgers need the primary profession too.
+        primaryProfessionSlug
+          ? loadOwnRoleLedgers(
+              roleCountries.map((country) => ({ professionSlug: primaryProfessionSlug, country })),
+            ).catch(() => [])
+          : Promise.resolve([]),
+        primaryProfessionSlug ? buildRequirementLedgerLabels() : Promise.resolve(null),
+      ]);
+    };
+    const professionStageRead = workerProfessionsRead.then(({ data }) => readProfessionStage(data));
+    professionStageRead.catch(() => {}); // awaited (and so thrown) below
     /**
      * ── W7-S3 STAGE 5 — everything that needs only `workerId` / `user.id` ──
      *
@@ -328,6 +583,13 @@ export default async function ProfilePage({
       linkRes,
       ecRes,
       trust,
+      workIntelligence,
+      playerCardRes,
+      experienceRelationships,
+      standingSkills,
+      cohortJoinRes,
+      referralRead,
+      referralLabels,
     ] = await Promise.all([
       getOwnAvailabilityPrefs(),
       // Learning Compass (Track C): own records + the board's match results;
@@ -337,11 +599,12 @@ export default async function ProfilePage({
       getOwnExternalProfiles(),
       getOwnWorkerEducation(),
       getOwnWorkerAchievements(),
-      supabase
-        .from("journal_entries")
-        .select("*", { count: "exact", head: true })
-        .eq("worker_id", workerId)
-        .not("project_id", "is", null),
+      liveJournalEntriesOnly(
+        supabase
+          .from("journal_entries")
+          .select("*", { count: "exact", head: true })
+          .eq("worker_id", workerId),
+      ).not("project_id", "is", null),
       // Certificate/licence documents count (worker_documents is applied prod
       // schema; cert-type slugs mirror lib/cv-export/cv-sections.ts).
       supabase
@@ -352,15 +615,11 @@ export default async function ProfilePage({
           "professional_certificate",
           "a1_certificate",
         ]),
-      supabase
-        .from("worker_professions")
-        .select("profession_id, is_primary")
-        .eq("worker_id", workerId)
-        .order("is_primary", { ascending: false }),
+      workerProfessionsRead,
       // ALL of the worker's saved skills (read model — never filtered down).
       supabase
         .from("worker_skills")
-        .select("skill_id, confidence_bin, verified, source, skills(slug)")
+        .select("skill_id, confidence_bin, verified, verified_by, verified_at, source, skills(slug)")
         .eq("worker_id", workerId)
         .order("created_at", { ascending: true }),
       // DURABLE journal→skill links (v1) — graceful no-op if the migration is
@@ -375,25 +634,79 @@ export default async function ProfilePage({
       supabase
         .from("engagement_contexts")
         .select(
-          "id, relationship_slug, title, is_primary, started_at, ended_at, organizations(display_name, legal_name, organization_type)",
+          "id, organization_id, relationship_slug, title, is_primary, started_at, ended_at, organizations(display_name, legal_name, organization_type)",
         )
         .eq("profile_id", user.id)
-        .in("relationship_slug", WORKER_RELATIONSHIPS)
+        .in("relationship_slug", HISTORY_RELATIONSHIPS)
         .order("is_primary", { ascending: false })
-        .order("started_at", { ascending: false, nullsFirst: false }),
+        .order("started_at", { ascending: false, nullsFirst: false })
+        // An ENDED relationship's organization is outside the organizations
+        // RLS (active relationships only), so its embed is empty: the shared
+        // historical-name reader fills it inside this same parallel stage
+        // (system audit 2026-10-20: former employers showed "—").
+        .then(
+          (res): Promise<typeof res> =>
+            res.data
+              ? withHistoricalOrgNames(supabase, res.data).then((data) => ({ ...res, data }) as typeof res)
+              : Promise.resolve(res),
+        ),
       // Was awaited INSIDE the JSX (`signals={await getOwnTrustSignals(…)}`),
       // so it could not overlap anything at all.
       getOwnTrustSignals(workerId),
+      // The journal's per-skill figures (attributed / confirmed hours, share,
+      // entries) through the ONE reader the journal section and the Living
+      // CV use — so the profile's skills carry their magnitude. Best-effort:
+      // an unreadable journal yields null (UNKNOWN), never zeros.
+      loadWorkIntelligence({ supabase, userId: user.id }, workerId).catch(
+        () => null,
+      ),
+      // The work-card editor's reads, in the SAME parallel stage (the render
+      // path is stage-budgeted by profile-render-stages guards).
+      loadPlayerCardResult().catch((): PlayerCardResult | null => null),
+      // Every relationship to an organization (jobs, ownership, management)
+      // for the one professional-experience reading (decision 0025).
+      readOwnExperienceRelationships(supabase, user.id).catch(() => null),
+      // Whether each recorded skill confirmation still STANDS
+      // (lib/evidence/skill-confirmation-standing.ts) — request-cached, the
+      // player card above shares the same read.
+      readOwnStandingConfirmedSkillIds(workerId),
+      // J-12: learning groups open for a learner's own join request, and the
+      // learner's requests (migration 20261102160000; absent → renders nothing).
+      readJoinableCohorts().catch((): CohortJoinRead | null => null),
+      // Nonstop referral P2: what a partner declared, still to answer — in
+      // this SAME parallel stage (no Suspense on this page, #1011).
+      readMyReferralContext(),
+      loadReferralReviewLabels(),
     ]);
+    referralReviews = referralRead.status === "ok" ? { read: referralRead.items, labels: referralLabels } : null;
 
     availabilityPrefs = prefsRes;
+    playerCardResult = playerCardRes;
+    workContexts = workIntelligence?.contexts ?? null;
+    // Entries whose written hours never became recorded time (pre-2026-08-20
+    // composer) — counted from the SAME entries the totals read, so the
+    // profile does not present an incomplete total as the whole story.
+    unrecordedHours = workIntelligence?.unrecordedHours ?? null;
+    {
+      const all = workIntelligence?.periods.find((p) => p.key === "all");
+      // Imported organization history counts as experience (#2169): the ONE
+      // all-time rule, day + period records, no invoice consulted.
+      ({ organizationHistoryHours, professionalExperienceHours } = experienceFiguresOf(
+        workIntelligence,
+        experienceRelationships,
+      ));
+      workAllTime = all
+        ? { totals: all, truncated: workIntelligence?.coverage.truncated ?? false }
+        : null;
+    }
     workerLanguages = langsRes;
     externalProfiles = extRes;
     workerEducation = eduRes;
     learningCompass = compassRes;
+    cohortJoin = cohortJoinRes;
     workerAchievements = achRes;
-    projectLinkedEntryCount = projCountRes.count ?? 0;
-    certificateDocCount = certDocsRes.count ?? 0;
+    projectLinkedEntryCount = projCountRes.error ? null : (projCountRes.count ?? 0);
+    certificateDocCount = certDocsRes.error ? null : (certDocsRes.count ?? 0);
     trustSignals = trust;
 
     const wpAll = wpAllRes.data;
@@ -411,6 +724,18 @@ export default async function ProfilePage({
       .filter((d): d is WorkerDirection => d !== null)
       .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
 
+    // A profession the registry does not carry is still this person's answer
+    // (ledger 20260927060325). It has no catalogue row, so it cannot join the
+    // directions above — those drive the per-profession skills editor — but it
+    // must be visible, and it is shown verbatim.
+    ownProfessions = (wpAll ?? [])
+      .map((r) => {
+        const row = r as { id?: string; label?: string | null };
+        const label = (row.label ?? "").trim();
+        return row.id && label ? { id: row.id, label } : null;
+      })
+      .filter((v): v is { id: string; label: string } => v !== null);
+
     /**
      * ── W7-S3 STAGE 6 — the only reads that GENUINELY depend on stage 5 ────
      *
@@ -420,44 +745,18 @@ export default async function ProfilePage({
      * instead of one after another, and the two conditionals resolve to
      * `null` rather than skipping into their own awaits.
      */
-    const workerProfIds = (wpAll ?? [])
-      .map((r) => r.profession_id)
-      .filter((id): id is string => !!id);
-    const [coreRes, allowedRes, tmplRes] = await Promise.all([
-      // is_core per skill for the current profession (the [PAGRINDINIS] tag).
-      currentProfessionId
-        ? supabase
-            .from("profession_skills")
-            .select("skill_id, is_core")
-            .eq("profession_id", currentProfessionId)
-        : Promise.resolve(null),
-      // Catalogue of skills allowed for this worker (all directions). Used by
-      // the text-first flow to resolve confirmed parser matches to skill_ids.
-      workerProfIds.length > 0
-        ? supabase
-            .from("profession_skills")
-            .select("skills(id, slug)")
-            .in("profession_id", workerProfIds)
-        : Promise.resolve(null),
-      // Profession-level icon — stored in
-      // profession_templates.template->>'icon_slug' (the spec referenced a flat
-      // icon_slug column; the actual schema nests it in the template jsonb).
-      // Platform default for the worker's primary profession.
-      currentProfessionId
-        ? supabase
-            .from("profession_templates")
-            .select("template")
-            .eq("profession_id", currentProfessionId)
-            .eq("is_platform_default", true)
-            .is("organization_id", null)
-            .maybeSingle()
-        : Promise.resolve(null),
-    ]);
+    const [coreRes, allowedRes, tmplRes, roleLedgersRes, roleLedgerLabelsRes] = await professionStageRead;
+    roleLedgers = roleLedgersRes;
+    roleLedgerLabels = roleLedgerLabelsRes;
 
     const coreMap = new Map<string, boolean>();
     for (const r of coreRes?.data ?? []) coreMap.set(r.skill_id, r.is_core);
 
-    const rows = wsRes.data ?? [];
+    recordReadUnavailable = Boolean(wsRes.error) || Boolean(ecRes.error);
+    // A recorded confirmation reads as confirmed only while it STANDS
+    // (lib/evidence/skill-confirmation-standing.ts).
+    const storedRows = wsRes.data ?? [];
+    const rows = withStandingConfirmation(storedRows, anyRecordedConfirmation(storedRows) ? standingSkills : null);
     initialSkillIds = rows
       .map((r) => r.skill_id)
       .filter((id): id is string => id !== null);
@@ -487,24 +786,85 @@ export default async function ProfilePage({
       // core first; stable sort preserves the created_at ascending order within.
       .sort((a, b) => Number(b.isCore) - Number(a.isCore));
 
-    // CV engagement-card skill dots (confidence bin + core flag), core first.
+    // The journal's per-skill figures, keyed by slug; null = journal unread.
+    const practice = workIntelligence
+      ? skillPracticeFromIntelligence(workIntelligence)
+      : null;
+    const MAG_RANK = { major: 4, supported: 3, trace: 2, none: 1, unknown: 0 } as const;
+
+    // CV engagement-card skill dots (confidence bin + core flag) — ordered by
+    // MAGNITUDE first (a skill with 25 h before one with 0.5 h), core as the
+    // tiebreak; each dot carries its own figures so the list is never an
+    // unweighted tag cloud again.
     skillDots = rows
       .map((r) => {
         const slug = (r.skills as { slug: string | null } | null)?.slug ?? null;
-        return slug
-          ? {
-              slug,
-              name: tSkill(slug),
-              bin: (r.confidence_bin as string) ?? "red",
-              isCore: coreMap.get(r.skill_id as string) ?? false,
-              verified: r.verified === true,
-              source: (r.source as string | null) ?? "self_declared",
-            }
-          : null;
+        if (!slug) return null;
+        const facts = practice ? (practice[slug] ?? null) : null;
+        return {
+          slug,
+          name: tSkill(slug),
+          bin: (r.confidence_bin as string) ?? "red",
+          isCore: coreMap.get(r.skill_id as string) ?? false,
+          verified: r.verified === true,
+          source: (r.source as string | null) ?? "self_declared",
+          practice: facts,
+          magnitude: skillMagnitude(facts, practice !== null),
+        };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null)
-      .sort((a, b) => Number(b.isCore) - Number(a.isCore));
+      .sort(
+        (a, b) =>
+          MAG_RANK[b.magnitude] - MAG_RANK[a.magnitude] ||
+          (b.practice?.attributedHours ?? 0) - (a.practice?.attributedHours ?? 0) ||
+          Number(b.isCore) - Number(a.isCore),
+      );
 
+    // The free-label claims folded by the same rules as the Living CV: a claim
+    // that is a held catalogue skill is shown as that skill; case/diacritic
+    // variants are one item. Nothing is written.
+    const tiers = groupCvSkillTiers(
+      rows
+        .map((r) => {
+          const slug = (r.skills as { slug: string | null } | null)?.slug ?? null;
+          return slug
+            ? {
+                slug,
+                verified: r.verified === true,
+                source: (r.source as string | null) ?? "self_declared",
+                journalSupported: r.skill_id ? durableSupported.has(r.skill_id) : false,
+              }
+            : null;
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null),
+    );
+    const mappedByLabel = mapClaimLabelsToCatalogSlugs(savedSkillClaims.map((c) => c.label));
+    skillPresentation = presentSkills({
+      tiers,
+      claims: savedSkillClaims.map((c) => ({
+        id: c.id,
+        label: c.label,
+        origin: "profile" as const,
+        mappedSlugs: mappedByLabel.get(c.label.trim()) ?? [],
+      })),
+      practice,
+      nameOf: (slug) => tSkill(slug),
+    });
+
+    // An organization without a name the person no longer works with is
+    // called so (owner 2026-11-15, #3356): renamed, never hidden. Judged per
+    // organization over every card, from the rows this page already read.
+    const endedUnnamedCards = endedUnnamedOrganizationContexts(
+      (ecRes.data ?? []).map((e) => {
+        const org = e.organizations as { display_name: string | null; legal_name: string | null } | null;
+        return {
+          engagementContextId: e.id,
+          organizationId: e.organization_id,
+          organizationName: orgDisplayName(org?.display_name, org?.legal_name),
+          endedAt: e.ended_at,
+        };
+      }),
+    );
     // Engagement-context cards (current first): primary first, then most-recent.
     engagementCards = (ecRes.data ?? []).map((e) => {
       const org = e.organizations as
@@ -526,12 +886,22 @@ export default async function ProfilePage({
       return {
         id: e.id,
         orgName:
-          org?.display_name ?? org?.legal_name ?? typeLabel ?? e.title ?? "—",
+          org?.display_name ??
+          org?.legal_name ??
+          (endedUnnamedCards.has(e.id) ? tJournal("unnamedOrganization.ended") : null) ??
+          typeLabel ??
+          e.title ??
+          "—",
         relationship: e.relationship_slug,
         startedAt: e.started_at,
         endedAt: e.ended_at,
         title: e.title,
         isPrimary: e.is_primary,
+        // Exactly the RPC's preconditions, computed from rows already read.
+        // The RPC's own precondition is `organization_id is null` — an ENDED
+        // organization relationship whose name RLS hides is NOT self-declared
+        // (it showed a Remove button the RPC then refused).
+        selfDeclared: e.organization_id === null && e.is_primary !== true,
       };
     });
 
@@ -562,11 +932,17 @@ export default async function ProfilePage({
    * reads — this is the duplicate-work removal the slice measured.
    */
   const skillEvidenceSummary = workerId
-    ? deriveSkillEvidence(skillEvidenceInputs, savedSkillClaims.length)
+    ? skillPresentation
+      ? skillEvidenceOfPresentation(skillPresentation)
+      : deriveSkillEvidence(skillEvidenceInputs, savedSkillClaims.length)
     : undefined;
+  // ONE declared-skills number for the whole page (audit CV-16): the items
+  // the skills list shows. Without a worker row there are only claims.
+  const declaredSkillCount =
+    skillPresentation?.visible ?? savedSkillClaims.length + savedSkills.length;
 
   const cvSectionCards: CvSectionCard[] | undefined = (() => {
-    if (!workerId) return undefined;
+    if (!workerId || recordReadUnavailable) return undefined;
     const eduCount =
       workerEducation?.kind === "ok" ? workerEducation.entries.length : 0;
     const achEntries =
@@ -574,7 +950,7 @@ export default async function ProfilePage({
     const declaredCerts = achEntries.filter(
       (a) => a.achievementTypeSlug === "declared_certificate",
     ).length;
-    return [
+    const cards: (Omit<CvSectionCard, "filled"> & { filled: boolean | null })[] = [
       {
         key: "summary",
         filled: savedProfileText.trim().length > 0,
@@ -594,7 +970,8 @@ export default async function ProfilePage({
       },
       {
         key: "certificates",
-        filled: certificateDocCount > 0 || declaredCerts > 0,
+        filled:
+          declaredCerts > 0 ? true : certificateDocCount === null ? null : certificateDocCount > 0,
         href: DOCUMENTS_READINESS_ENABLED
           ? `/${locale}/dashboard/documents`
           : "#cv-achievements",
@@ -606,7 +983,7 @@ export default async function ProfilePage({
       },
       {
         key: "projects",
-        filled: projectLinkedEntryCount > 0,
+        filled: projectLinkedEntryCount === null ? null : projectLinkedEntryCount > 0,
         href: `/${locale}/dashboard/journal`,
       },
       {
@@ -627,7 +1004,47 @@ export default async function ProfilePage({
         href: "#cv-availability",
       },
     ];
+    // A card whose read failed is not shown at all — never as "○ empty".
+    return cards.filter((c): c is CvSectionCard => c.filled !== null);
   })();
+
+  /**
+   * SUMMARY FIRST (owner P0/P1 §17, 2026-09-23). Organization history used to
+   * stand here as EVERY record card, open, above the person's own overview —
+   * each one with its provenance internals and a per-month list (28 cards for
+   * the first real offer, once accepted). It is now ONE summary line heading
+   * a disclosure, and the cards, the skill suggestions they named and the
+   * consent withdrawals that govern the same relationships live inside it.
+   *
+   * The disclosure exists whenever there is anything of that relationship to
+   * show — records, a confirmed roster link, or an active team link (or a
+   * team-link read that failed and says so) — so a withdrawal is never left
+   * without a home when there are no records. Derived from reads already
+   * made; no new request.
+   */
+  const orgHistoryVisible =
+    (myOrgEvidence.kind === "ok" &&
+      (myOrgEvidence.records.length > 0 ||
+        myOrgEvidence.links.some((l) => l.linkState === "linked"))) ||
+    myTeamLinks.kind === "error" ||
+    (myTeamLinks.kind === "ok" && myTeamLinks.rows.length > 0);
+  // WHICH organization recorded each row, keyed by the roster record. The
+  // record view carries no organization name of its own; the subject read
+  // resolves it on the roster link (the ONE org-name rule). Built once, handed
+  // to both the summary line and the cards so they cannot name a record's
+  // origin differently.
+  const orgNamesByPerson: Record<string, string> =
+    myOrgEvidence.kind === "ok"
+      ? Object.fromEntries(
+          myOrgEvidence.links.flatMap((l) =>
+            l.organizationName ? [[l.id, l.organizationName] as const] : [],
+          ),
+        )
+      : {};
+  // The work behind each record (project, client, capacity, source, proof
+  // facts) is composed INSIDE the evidence read already in the page's one
+  // batch (`listMyOrganizationEvidence`), so it adds no serial stage here.
+  const historyContexts = myOrgEvidence.kind === "ok" ? myOrgEvidence.contexts : {};
 
   return (
     <div className="flex flex-col gap-6">
@@ -637,9 +1054,7 @@ export default async function ProfilePage({
       />
       <header id="profile-top" className="scroll-mt-20">
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <h1 className="font-display text-3xl font-bold tracking-tightest text-text-primary">
-            {t("pageTitle")}
-          </h1>
+          <PageTitle>{t("pageTitle")}</PageTitle>
           {/* systemic-ux-mobile-v1: action cluster never clips on 360px — it
               stacks to a 2-column grid on mobile (max 2 actions across) and
               flows inline only from sm+. */}
@@ -658,6 +1073,15 @@ export default async function ProfilePage({
               Measured at 768: shrink-0 -> 903px wide, +183px, one line;
               without it -> 672px, +0px, wraps to two lines. `min-w-0` alone
               changes nothing, which is why the shrink flag is the fix. */}
+          {/* WHERE TO GO FROM HERE (owner direction 2026-09-13: "per daug
+              kortelių/mygtukų/teksto"). Seven equal chips opened this page
+              on a phone as a two-column wall of decisions before the person
+              had seen their own profile. The two a worker actually leaves
+              this page for stay visible; the other five — all still real,
+              all still one tap — moved behind ONE disclosure. Same links,
+              same targets, same affordance class: only how many shout at
+              once changed. */}
+          <div className="flex w-full flex-col gap-2 sm:w-auto" data-testid="profile-destinations">
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:justify-center sm:[&>a]:justify-start">
             {workerId ? (
               <Link
@@ -671,18 +1095,27 @@ export default async function ProfilePage({
             {workerId ? (
               <Link
                 href="/cv"
-                className="rounded-md border border-brand-blue/40 px-2.5 py-1 text-xs font-medium text-brand-blue transition-colors hover:bg-brand-blue/10"
+                className="rounded-md px-2.5 py-1 text-xs font-medium text-text-secondary underline-offset-4 transition-colors hover:text-text-primary hover:underline"
                 data-testid="profile-cv-export-link"
               >
                 {tCv("exportButton")}
               </Link>
             ) : null}
+          </div>
+          <details className="group" data-testid="profile-more-destinations">
+            <summary className="inline-flex min-h-11 cursor-pointer select-none list-none items-center text-sm font-medium text-text-secondary transition-colors hover:text-text-primary [&::-webkit-details-marker]:hidden">
+              {tQuick("moreDestinations")}
+              <span aria-hidden className="ml-1 transition-transform group-open:rotate-90">
+                ›
+              </span>
+            </summary>
+            <div className="mt-2 grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:justify-center sm:[&>a]:justify-start">
             {/* Documents & readiness entry point (flag-flip slice) — the
                 page is not in the primary nav yet (separate IA slice). */}
             {workerId && DOCUMENTS_READINESS_ENABLED ? (
               <Link
                 href={"/dashboard/documents" as "/dashboard"}
-                className="rounded-md border border-brand-blue/40 px-2.5 py-1 text-xs font-medium text-brand-blue transition-colors hover:bg-brand-blue/10"
+                className="rounded-md border border-border-subtle px-2.5 py-1 text-xs font-medium text-text-secondary transition-colors hover:border-ink-500 hover:text-text-primary"
                 data-testid="profile-documents-link"
               >
                 {tDocs("title")}
@@ -695,7 +1128,7 @@ export default async function ProfilePage({
             {workerId ? (
               <Link
                 href={"/dashboard/privacy" as "/dashboard"}
-                className="rounded-md border border-brand-blue/40 px-2.5 py-1 text-xs font-medium text-brand-blue transition-colors hover:bg-brand-blue/10"
+                className="rounded-md border border-border-subtle px-2.5 py-1 text-xs font-medium text-text-secondary transition-colors hover:border-ink-500 hover:text-text-primary"
                 data-testid="profile-visibility-link"
               >
                 {tPrivacySections("visibility")}
@@ -705,7 +1138,7 @@ export default async function ProfilePage({
             {workerId ? (
               <Link
                 href={"/dashboard/gallery" as "/dashboard"}
-                className="rounded-md border border-brand-blue/40 px-2.5 py-1 text-xs font-medium text-brand-blue transition-colors hover:bg-brand-blue/10"
+                className="rounded-md border border-border-subtle px-2.5 py-1 text-xs font-medium text-text-secondary transition-colors hover:border-ink-500 hover:text-text-primary"
                 data-testid="profile-gallery-link"
               >
                 {tGallery("title")}
@@ -717,50 +1150,78 @@ export default async function ProfilePage({
                 in an existing row, not a replacement card. */}
             <Link
               href={"/dashboard/network" as "/dashboard"}
-              className="rounded-md border border-brand-blue/40 px-2.5 py-1 text-xs font-medium text-brand-blue transition-colors hover:bg-brand-blue/10"
+              className="rounded-md border border-border-subtle px-2.5 py-1 text-xs font-medium text-text-secondary transition-colors hover:border-ink-500 hover:text-text-primary"
               data-testid="profile-network-link"
             >
               {tNetwork("title")} →
             </Link>
             <Link
               href="/dashboard"
-              className="rounded-md border border-brand-blue/40 px-2.5 py-1 text-xs font-medium text-brand-blue transition-colors hover:bg-brand-blue/10"
+              className="rounded-md border border-border-subtle px-2.5 py-1 text-xs font-medium text-text-secondary transition-colors hover:border-ink-500 hover:text-text-primary"
               data-testid="room-my-spaces-link"
             >
               {tSpaces("mySpaces")} →
             </Link>
+            </div>
+          </details>
           </div>
         </div>
-        <p className="mt-2 text-sm text-text-secondary">
-          {t("pageSubtitle")}
-        </p>
       </header>
 
-      {/* Page-local quick nav (IA cleanup v2 #3) — anchors relevant to the
-          person identity surface so a long profile never loses the user. */}
-      <PageQuickNav
-        ariaLabel={tQuick("ariaLabel")}
-        items={[
-          { href: "#profile-top", label: tQuick("top") },
-          { href: "#profile-identity", label: tQuick("identity") },
-          // W7-S4: `#managed-companies` removed — the anchor's target moved to
-          // `/dashboard/network`. A jump chip pointing at a section that is no
-          // longer on the page is a dead control, and this bar is in-page
-          // anchors only. The route link lives in the header action row.
-          { href: "#profile-edit", label: tQuick("skills") },
-          // The CV detail editors moved into one disclosure below; without a
-          // chip they would be discoverable only by scrolling past the skills
-          // composer. `DetailsHashOpener` opens the disclosure on the jump.
-          { href: "#cv-details", label: tQuick("details") },
-          // Student path (Track C): the Learning Compass is the student's
-          // home and sits far down this page — without a chip it is
-          // reachable only by scrolling past every other section.
-          ...(learningCompass?.status === "ok" && learningCompass.student
-            ? [{ href: "#learning-compass", label: tQuick("compass") }]
-            : []),
-        ]}
-      />
+      {/* What a partner declared about me — every line still to decide,
+          reachable at every sign-in (Nonstop referral P2). A confirmed line
+          is written to the profile below; nothing shows when nothing waits. */}
+      {referralReviews ? (
+        <ReferralReviews items={referralReviews.read} labels={referralReviews.labels} />
+      ) : null}
 
+      <nav aria-label={t("pageTitle")} data-testid="profile-tabs" className="flex flex-wrap gap-2">
+        {PROFILE_TABS.map((id) => {
+          const label = {
+            overview: tQuick("identity"),
+            edit: t("editDisclosure"),
+            details: tQuick("details"),
+            background: tQuick("background"),
+            skills: tQuick("capabilities"),
+            about: t("aboutDisclosure"),
+          }[id];
+          const active = id === tab;
+          return (
+            <Link
+              key={id}
+              href={(id === "overview" ? "/dashboard/profile" : `/dashboard/profile?tab=${id}`) as "/dashboard"}
+              aria-current={active ? "page" : undefined}
+              data-testid={`profile-tab-${id}`}
+              className={
+                active
+                  ? "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border border-brand-blue bg-ink-800 px-4 text-sm font-semibold text-text-primary"
+                  : "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border border-ink-600 bg-ink-800/50 px-4 text-sm font-medium text-text-secondary hover:border-ink-500 hover:text-text-primary"
+              }
+            >
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
+      <HashTabRedirect tabByAnchor={PROFILE_TAB_BY_ANCHOR} current={tab} />
+      {tab === "overview" && savedProfileText.trim().length === 0 ? (
+        <IntakeDraftOpensEditor viewerEmail={user.email ?? null} />
+      ) : null}
+
+      {/* NO QUICK-NAV STRIP HERE ANY MORE (worker mobile IA 2026-09-13 §4:
+          PageQuickNav "REMOVE (worker)"; owner P0/P1 §17). The strip existed
+          because the page was a long sheet of open sections a reader could
+          get lost in. It is now summary → current state → action → closed
+          disclosures, each a one-tap bar in reading order, so the strip was
+          a second table of contents for a page that no longer needs one.
+          Every anchor it carried still resolves: `#profile-edit`,
+          `#cv-details` and `#profile-identity` (now inside `#cv-details`)
+          open their disclosures through `DetailsHashOpener`, and
+          `#learning-compass` stands open above the fold. `/cv` keeps its own
+          strip. */}
+
+      {tab === "overview" ? (
+        <>
       {/* W7-S5b: when the account holds NO person identity (identity truth =
           `profile_roles`, the same set the RoleSwitcher offers "add person"
           from), this page is worker-framed copy around person sections that
@@ -789,6 +1250,117 @@ export default async function ProfilePage({
         />
       ) : null}
 
+      {/* A DECISION WAITING FOR THIS PERSON (2026-09-17). An organization's
+          offer to link one of its roster records to this account is rendered
+          HERE, above every overview and disclosure, because it is the one
+          thing on this page that somebody else is waiting on. It used to sit
+          inside `OrganizationEvidenceSection`, i.e. inside the closed
+          `#cv-details` bar below — on the first real production offer the
+          target opened this page and saw nothing to accept or refuse. Same
+          read, same offer, same action; only where it stands changed. Empty
+          when nothing is pending. */}
+      <RosterLinkOffers
+        offers={myOrgEvidence.kind === "ok" ? myOrgEvidence.pendingOffers : []}
+      />
+
+      {/* WHAT AN ORGANIZATION HAS RECORDED ABOUT THIS PERSON — SUMMARY FIRST.
+          History (2026-09-18): the first real accepted roster link rendered
+          inside the closed `#cv-details` bar; #1771 fixed that class-F
+          defect (rendered ≠ reachable) by hoisting the WHOLE card list open
+          above the overview. The lesson holds — linked history must be
+          discoverable on arrival — but discoverable is a SUMMARY, not every
+          card: the bar below says how many records, from whom, over which
+          dates and in which standing, on arrival, in its own closed state.
+          One tap (or any hash naming the bar or a section inside it, via
+          `DetailsHashOpener`) opens the same cards, the skills they named
+          and the withdrawals that govern the same relationships. When there
+          are no records the empty card keeps its quiet place inside
+          `#cv-details`. Same reads, same cards, same derivation. */}
+      {orgHistoryVisible ? (
+        <>
+          <DetailsHashOpener targetId="organization-history" />
+          <details
+            id="organization-history"
+            className="group scroll-mt-4 rounded-md border border-border-subtle bg-surface-1/40"
+            data-testid="organization-history-disclosure"
+          >
+            <summary className="flex min-h-11 cursor-pointer list-none flex-col items-start justify-center gap-1 px-4 py-2 font-mono text-meta uppercase tracking-label text-text-secondary hover:text-text-primary [&::-webkit-details-marker]:hidden">
+              <span className="inline-flex items-center gap-2">
+                <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
+                {tEvidenceMine("title")}
+              </span>
+              <OrganizationEvidenceSummary
+                records={myOrgEvidence.kind === "ok" ? myOrgEvidence.records : []}
+                organizationNames={orgNamesByPerson}
+              />
+            </summary>
+            <div className="flex flex-col gap-6 px-4 pb-4">
+              {myOrgEvidence.kind === "ok" && myOrgEvidence.records.length > 0 ? (
+                <OrganizationEvidenceSection
+                  records={myOrgEvidence.records}
+                  needsMigration={false}
+                  organizationNames={orgNamesByPerson}
+                  contexts={historyContexts}
+                  showTitle={false}
+                />
+              ) : null}
+
+              {/* SKILLS THOSE RECORDS NAMED (2026-09-20). The competency
+                  signals the import derives were written and never read; this
+                  is the one place they reach the person — as SUGGESTIONS with
+                  their provenance (organization history), accepted only by
+                  the person's own tap and then self-declared, never verified.
+                  Worker only; nothing when there is nothing to suggest. */}
+              {workerId && myOrgEvidence.kind === "ok" && myOrgEvidence.records.length > 0 ? (
+                <OrganizationHistorySkillSuggestionsSection
+                  records={myOrgEvidence.records}
+                  declaredSlugs={skillDots.map((d) => d.slug)}
+                />
+              ) : null}
+
+              {/* THE LINK CAN BE WITHDRAWN (2026-09-19). A confirmed roster
+                  link was the one consent on this page with no way back: the
+                  policy admitted "unlinked" from the subject all along, the
+                  product offered only the two answers to an OFFER. Stands
+                  beside the history it governs; empty when nothing is
+                  confirmed. */}
+              {myOrgEvidence.kind === "ok" ? (
+                <RosterLinkWithdrawals links={myOrgEvidence.links} />
+              ) : null}
+
+              {/* "I NO LONGER WORK HERE" (R-9). The roster relationship the
+                  person accepted (company_workers / agency_workers) had no
+                  withdrawal at all — the one relationship on this page that
+                  consent created and consent could not end. Empty when there
+                  is no active link; its presence alone keeps this bar on the
+                  page (`orgHistoryVisible`). */}
+              <TeamLinkWithdrawals result={myTeamLinks} />
+            </div>
+          </details>
+        </>
+      ) : null}
+
+      {/* THE STUDENT'S IDENTITY, ABOVE THE FOLD (2026-09-18). The Learning
+          Compass — what this person is becoming, in which cohort, and the
+          real demand for it — is a learner's primary identity, so it stands
+          here, not inside the closed `#cv-details` bar where it lived until
+          the two-sided institution walk found a learner who had accepted a
+          cohort could reach its context only by expanding "Details" (the
+          same class-F reachability defect #1770/#1771 fixed for offers and
+          imported history). Student path only; nothing generated. */}
+      {learningCompass?.status === "ok" && learningCompass.student ? (
+        <LearningCompassSection compass={learningCompass.compass} />
+      ) : null}
+
+      {/* J-12: ask to join a learning group; the learner's own record stays
+          their declaration until the institution confirms it. */}
+      {cohortJoin ? (
+        <LearnerCohortJoinSection
+          read={cohortJoin}
+          student={learningCompass?.status === "ok" && learningCompass.student}
+        />
+      ) : null}
+
       {/* W7-S1: the readiness/summary surfaces that used to stand here —
           `ProfileStateStrip`, `LiveProfileSection`, `WorkerSetupJourney`, the
           standalone `CvCompletenessGrid` and `SkillsReviewBanner` — are
@@ -807,15 +1379,23 @@ export default async function ProfilePage({
           section grid behind one disclosure. Absorbs the four surfaces that
           used to precede it plus the review banner that used to follow it. */}
       <ProfileHubOverview
+        reads={hubReads}
         personName={personName}
         avatarUrl={avatar.signedUrl}
         workerId={workerId}
         cvProvided={savedProfileText.trim().length > 0}
-        selfDeclaredCount={savedSkillClaims.length + savedSkills.length}
+        selfDeclaredCount={declaredSkillCount}
         hasWorker={workerId !== null}
         // Derived ONCE and shared (it was computed three times per render).
         skillEvidence={skillEvidenceSummary}
         cvSections={cvSectionCards}
+        // The journal's per-engagement hours, joined on engagement id in the
+        // hub's history list (the same ledger the skills above read).
+        workContexts={workContexts}
+        workAllTime={workAllTime}
+        organizationHistoryHours={organizationHistoryHours}
+        professionalExperienceHours={professionalExperienceHours}
+        unrecordedHours={unrecordedHours}
         // Identity-essential presence sourced from the ONE minimum card contract
         // (launch audit §7.3) — only data already fetched above, no new reads.
         cardSource={{
@@ -823,7 +1403,7 @@ export default async function ProfilePage({
           email: profile?.email ?? null,
           avatarUrl: avatar.signedUrl,
           about: savedProfileText,
-          skillsDeclared: savedSkillClaims.length + savedSkills.length,
+          skillsDeclared: declaredSkillCount,
           // Real saved country signal (worker-owned) — lets the ONE minimum
           // contract count "location" honestly instead of always-missing.
           location: worker?.current_location_country ?? null,
@@ -838,14 +1418,16 @@ export default async function ProfilePage({
            journal-entry count query went with them — it had no other consumer,
            so the slice removes one DB round trip as well as one number. */
       />
+      {/* Organizations the person owns or manages + their business history
+          (owner request 2026-10-09) - a relationship, never personal hours. */}
+      <OrganizationsLeadership locale={locale} variant="profile" />
+        </>
+      ) : null}
 
-      <section
-        id="profile-identity"
-        className="card-border flex flex-col gap-3 p-5 scroll-mt-20"
-        data-testid="profile-avatar-section"
-      >
-        <ProfileAvatar signedUrl={avatar.signedUrl} displayName={personName} />
-      </section>
+      {/* The avatar EDITOR moved into `#cv-details` (summary first,
+          2026-09-23): the hub above already shows the avatar, so a second
+          open avatar block was the same face twice on one screen. The
+          upload is one tap away, under its old `#profile-identity` anchor. */}
 
       {/* W7-S4 — `#managed-companies` MOVED to `/dashboard/network`
           (`network-organizations`), which already rendered this exact
@@ -859,35 +1441,10 @@ export default async function ProfilePage({
           read went with the block; it had no other consumer here, so the
           profile does one fewer DB round trip. */}
 
-      {/* Workstream C: the trust chain made VISIBLE on the person — counts
-          straight from canonical tables (verified skills, manager
-          confirmations, journal entries). Honest zeros with a growth hint. */}
-      {workerId && trustSignals ? (
-        <TrustBlock
-          signals={trustSignals}
-          labels={{
-            title: tTrust("title"),
-            caption: tTrust("caption"),
-            verifiedSkills: tTrust("verifiedSkills"),
-            managerConfirmations: tTrust("managerConfirmations"),
-            journalEntries: tTrust("journalEntries"),
-            zeroHint: tTrust("zeroHint"),
-          }}
-        />
-      ) : null}
-
-      {/* W7-S5b: "Your professional passport: CV, skills and work journal…"
-          was rendered unconditionally — worker-framed copy shown verbatim to
-          accounts holding no person identity. Keyed on identity (roles), NOT
-          `workerId`: the 0009 trigger makes `workerId` non-null for every
-          normal account, so a workerId gate would never fire. A non-worker
-          identity gets the two-identities model note instead; the identity
-          notice above carries the full explanation. */}
-      <FeatureNote testId="feature-note-profile">
-        {identityNotice.kind === "hidden"
-          ? tFeatureNotes("workerProfile")
-          : tFeatureNotes("identityModel")}
-      </FeatureNote>
+      {/* The trust counts and the profile note moved to the END of the page,
+          into one disclosure (`#profile-about`, summary first 2026-09-23):
+          the hub above already states the same evidence counts, so the
+          open block repeated figures the reader had just read. */}
       {/* Consolidated (P0 profile rescue): the ProfileHubOverview above is the
           SINGLE output summary — CV + skills + journal-evidence pillars (which
           also show what's missing), the compact "Supported by work entries: N",
@@ -912,8 +1469,34 @@ export default async function ProfilePage({
           composer + chips, which is the right canonical surface for
           their narrative-derived skills. The wrapper id is the anchor target
           for the hub overview's single "Complete profile" primary action. */}
-      <div id="profile-edit" className="scroll-mt-4">
+      {/* EDITING IS SECONDARY (summary first, 2026-09-23). The composer and
+          its CV input stood open on arrival, so the page opened as a form.
+          It is one closed bar now — and every one of the SIX hub links that
+          point here (the primary "add what is missing" action among them),
+          the chat's "set profession" chip and the CV grid's summary/skills
+          cards name `#profile-edit`, which `DetailsHashOpener` opens on
+          arrival and on every later in-page hash change. A worker with no
+          primary profession lands straight in the profession picker (the
+          flow's `manual` stage), which is what that chip promised. */}
+      {tab === "edit" ? (
+        <>
+      <DetailsHashOpener targetId="profile-edit" />
+      <details
+        id="profile-edit"
+        open
+        className="group scroll-mt-4 rounded-md border border-border-subtle bg-surface-1/40"
+        data-testid="profile-edit-disclosure"
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 text-sm font-medium text-text-secondary hover:text-text-primary [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
+            {t("editDisclosure")}
+          </span>
+        </summary>
+        <div className="px-4 pb-4">
         <ProfileTextFirstFlow
+        viewerEmail={user.email ?? null}
+        hasPrimaryProfession={currentProfessionId !== null}
         initialText={savedProfileText}
         savedClaimNormalizedLabels={savedSkillClaims.map(
           (c) => c.normalized_label,
@@ -925,6 +1508,7 @@ export default async function ProfilePage({
               professions={professions}
               currentProfessionId={currentProfessionId}
               directions={workerDirections}
+              ownProfessions={ownProfessions}
               initialSkillIds={initialSkillIds}
               personName={personName}
               roles={roles}
@@ -934,7 +1518,39 @@ export default async function ProfilePage({
           ) : undefined
         }
         />
-      </div>
+        </div>
+      </details>
+
+        </>
+      ) : null}
+      {tab === "overview" ? (
+        <>
+      {/* PER-13 role context: "what do I have and what is missing to work as
+          my profession in the countries I aim at" — the SAME ledger rows and
+          copy as the project and opportunity surfaces. */}
+      {roleLedgerLabels && roleLedgers.some((r) => r.ledger.rows.length > 0) ? (
+        <section className="flex flex-col gap-3" data-testid="profile-role-ledgers">
+          {roleLedgers
+            .filter((r) => r.ledger.rows.length > 0)
+            .map((r) => (
+              <div
+                key={`${r.professionSlug}-${r.country ?? "any"}`}
+                className="flex flex-col gap-2 rounded-md border border-brand-blue/30 bg-brand-blue/5 p-3"
+                data-testid="profile-role-ledger"
+              >
+                <p className="text-sm font-medium text-text-primary">
+                  {tRoleLedger("title", {
+                    profession: tProf(r.professionSlug),
+                    country: r.country ? countryDisplayName(r.country, locale) : tRoleLedger("anyCountry"),
+                  })}
+                </p>
+                <RequirementLedgerRows ledger={r.ledger} labels={roleLedgerLabels!} />
+              </div>
+            ))}
+        </section>
+      ) : null}
+        </>
+      ) : null}
 
       {/* IA (profile hierarchy): these five CV detail editors — work
           preferences, languages, education, achievements and external
@@ -948,24 +1564,76 @@ export default async function ProfilePage({
           `DetailsHashOpener` opens this wrapper for `#cv-details` AND for a
           hash targeting a section INSIDE it (`#cv-availability` is a hub
           readiness step's deep link), so no deep link lands on a closed bar. */}
+      {tab === "details" ? (
+        <>
       <DetailsHashOpener targetId="cv-details" />
       <details
         id="cv-details"
+        open
         className="group scroll-mt-4 rounded-md border border-border-subtle bg-surface-1/40"
       >
-        <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 font-mono text-meta uppercase tracking-label text-text-secondary hover:text-text-primary">
+        <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 text-sm font-medium text-text-secondary hover:text-text-primary">
           <span className="inline-flex items-center gap-2">
             <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
             {tQuick("details")}
           </span>
         </summary>
         <div className="flex flex-col gap-6 px-4 pb-4">
+      {/* PER-2: the employer-facing summary the person writes themselves
+          (save_worker_public_summary_v1). Worker-only: it lives on the
+          workers row. */}
+      {workerId ? (
+        <WorkerPublicSummaryEditor
+          initialHeadline={(worker as { headline?: string | null } | null)?.headline ?? ""}
+          initialBio={(worker as { bio?: string | null } | null)?.bio ?? ""}
+          draftOwner={user.id}
+          labels={{
+            title: tPublicSummary("title"),
+            audience: tPublicSummary("audience"),
+            headline: tPublicSummary("headline"),
+            headlinePlaceholder: tPublicSummary("headlinePlaceholder"),
+            bio: tPublicSummary("bio"),
+            bioPlaceholder: tPublicSummary("bioPlaceholder"),
+            save: tPublicSummary("save"),
+            saving: tCapability("expSaving"),
+            saved: tPublicSummary("saved"),
+            tooLong: tPublicSummary("tooLong"),
+            error: tPublicSummary("error"),
+          }}
+        />
+      ) : null}
+      {/* The avatar EDITOR (upload / replace). The hub shows the avatar on
+          arrival; changing it is a personal detail like the ones below, so
+          it opens with them. `#profile-identity` still lands here: the
+          opener above resolves a hash naming any section inside this
+          disclosure. */}
+      <section
+        id="profile-identity"
+        className="flex flex-col gap-3 scroll-mt-20"
+        data-testid="profile-avatar-section"
+      >
+        <ProfileAvatar signedUrl={avatar.signedUrl} displayName={personName} />
+      </section>
+
       {/* Structured work preferences (PR 3) — after the trust/availability
           area, worker-only (needs a workers row: the RPC targets it). Saves go
           through the owner-scoped save_worker_availability_prefs RPC; every
           boolean pref is tri-state so "not stated" stays an honest null. */}
       {workerId && availabilityPrefs ? (
         <div id="cv-availability" className="scroll-mt-20">
+        {playerCardResult?.kind === "card" &&
+        playerCardResult.workEditor &&
+        playerCardResult.workEditorLabels ? (
+          <div className="mb-6 flex flex-col gap-2" data-testid="profile-work-card-editor">
+            <WorkCardEditor
+              state={playerCardResult.workEditor.state}
+              nextHref={playerCardResult.workEditor.next.href}
+              values={playerCardResult.workEditor.values}
+              labels={playerCardResult.workEditorLabels}
+              checks={playerCardResult.workEditor.checks}
+            />
+          </div>
+        ) : null}
         <WorkerAvailabilityPrefsForm
           initial={
             availabilityPrefs.kind === "ok" ? availabilityPrefs.values : EMPTY_PREFS
@@ -1033,6 +1701,28 @@ export default async function ProfilePage({
         </div>
       ) : null}
 
+        </div>
+      </details>
+        </>
+      ) : null}
+      {/* LANGUAGES, EDUCATION, CERTIFICATES, LINKS — their own block
+          (decision 0034): the work card above is one screen's job; these
+          four editors are another. Same editors, same anchors, same reads. */}
+      {tab === "background" ? (
+        <>
+      <DetailsHashOpener targetId="cv-background" />
+      <details
+        id="cv-background"
+        open
+        className="group scroll-mt-4 rounded-md border border-border-subtle bg-surface-1/40"
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 text-sm font-medium text-text-secondary hover:text-text-primary">
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
+            {tQuick("background")}
+          </span>
+        </summary>
+        <div className="flex flex-col gap-6 px-4 pb-4">
       {/* Self-stated languages (P2-PR3) — worker_languages (draft PR #720),
           right next to the preferences card on the same identity surface.
           Renders its honest not-enabled state until the owner applies the
@@ -1052,6 +1742,7 @@ export default async function ProfilePage({
               levelNative: tLangs("levelNative"),
               add: tLangs("add"),
               adding: tLangs("adding"),
+              added: tLangs("added"),
               remove: tLangs("remove"),
               empty: tLangs("empty"),
               notEnabled: tLangs("notEnabled"),
@@ -1074,13 +1765,17 @@ export default async function ProfilePage({
         />
       ) : null}
 
-      {/* Learning Compass (Track C, 2026-09-03) — the student home's five
-          answers, rendered only on the student path (a current education row
-          or an active learner link). Reads the person's own records and the
-          same match engine the opportunity board uses; nothing generated. */}
-      {learningCompass?.status === "ok" && learningCompass.student ? (
-        <LearningCompassSection compass={learningCompass.compass} />
-      ) : null}
+      {/* What organizations have recorded about me (2026-09-07) — the subject
+          side of the evidence import. It sits beside education because it is
+          the same question from the other direction: what is on record, who
+          put it there, and in what capacity. Never shown as verified. */}
+      {myOrgEvidence.kind === "ok" && myOrgEvidence.records.length > 0 ? null : (
+        <OrganizationEvidenceSection
+          records={[]}
+          needsMigration={myOrgEvidence.kind === "needs-migration"}
+        />
+      )}
+
       {workerId && workerAchievements ? (
         <WorkerAchievementsSection
           initial={
@@ -1138,6 +1833,8 @@ export default async function ProfilePage({
       ) : null}
         </div>
       </details>
+        </>
+      ) : null}
 
 
       {/* Unified CAPABILITY surface — the canonical home for self-declared
@@ -1157,9 +1854,20 @@ export default async function ProfilePage({
       {/* Deep links (#capabilities) must land on an OPEN disclosure — six
           senders across work-card, journal composer, player card and readiness
           steps link this anchor (audit PR4). */}
+      {tab === "skills" ? (
+        <>
+      {recordReadUnavailable ? (
+        <p
+          role="status"
+          data-testid="profile-record-read-unavailable"
+          className="rounded-md border border-border-subtle bg-surface-1/40 px-4 py-3 text-sm leading-relaxed text-text-secondary"
+        >
+          {t("profileReadUnavailable")}
+        </p>
+      ) : null}
       <DetailsHashOpener targetId="capabilities" />
-      <details id="capabilities" className="group scroll-mt-4 rounded-md border border-border-subtle bg-surface-1/40">
-        <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 font-mono text-meta uppercase tracking-label text-text-secondary hover:text-text-primary">
+      <details id="capabilities" open className="group scroll-mt-4 rounded-md border border-border-subtle bg-surface-1/40">
+        <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 text-sm font-medium text-text-secondary hover:text-text-primary">
           <span className="inline-flex items-center gap-2">
             <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
             {tQuick("capabilities")}
@@ -1168,7 +1876,7 @@ export default async function ProfilePage({
         <div className="flex flex-col gap-3 px-4 pb-4">
           <Link
             href="/dashboard/journal"
-            className="inline-flex min-h-11 w-fit items-center font-mono text-meta uppercase tracking-label text-brand-blue hover:underline"
+            className="inline-flex min-h-11 w-fit items-center text-sm font-medium text-text-secondary underline-offset-4 hover:text-text-primary hover:underline"
             data-testid="profile-mano-cv-records-link"
           >
             {tQuick("fullRecordsInCv")} →
@@ -1177,17 +1885,75 @@ export default async function ProfilePage({
             claims={savedSkillClaims}
             engagements={workerId ? engagementCards : []}
             workerSkillDots={workerId ? skillDots : []}
+            skillPresentation={workerId ? skillPresentation : null}
             professionIconSlug={workerId ? professionIconSlug : null}
           />
+          <RecognisedByBlock profileId={user.id} variant="profile" locale={locale} />
+          {/* Candidate skill clarify-capture (slice skill-clarify-capture-v1)
+              — on the canonical capability surface, NOT a new route.
+              Worker-only. It stood OPEN after this disclosure as a four-field
+              form (summary first, 2026-09-23); it is part of the capability
+              surface, so it lives inside it. `#candidate-skills` keeps
+              landing on it: the opener above resolves a hash naming a
+              section INSIDE `#capabilities`. */}
+          {workerId ? (
+            <div id="candidate-skills" className="scroll-mt-4">
+              <SkillClarifySection />
+            </div>
+          ) : null}
         </div>
       </details>
+        </>
+      ) : null}
 
-      {/* Candidate skill clarify-capture (slice skill-clarify-capture-v1) — on
-          the canonical capability surface, NOT a new route. Worker-only. */}
-      {workerId ? (
-        <div id="candidate-skills" className="scroll-mt-4">
-          <SkillClarifySection />
+      {/* HOW TO READ THIS PROFILE — one closed bar at the end (summary first,
+          2026-09-23). The trust counts (Workstream C: verified skills,
+          manager confirmations, journal entries — honest zeros with a growth
+          hint, an unread count never shown as zero) and the profile note used
+          to stand open between the overview and the editors. The overview
+          already states the evidence counts, so the open block repeated
+          figures; both are still here, one tap away.
+          W7-S5b rule kept: the note is keyed on identity (roles), not
+          `workerId` — a non-worker identity gets the two-identities model
+          note. */}
+      {tab === "about" ? (
+        <>
+      <DetailsHashOpener targetId="profile-about" />
+      <details
+        id="profile-about"
+        open
+        className="group scroll-mt-4 rounded-md border border-border-subtle bg-surface-1/40"
+        data-testid="profile-about-disclosure"
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 text-sm font-medium text-text-secondary hover:text-text-primary [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
+            {t("aboutDisclosure")}
+          </span>
+        </summary>
+        <div className="flex flex-col gap-4 px-4 pb-4">
+          {workerId && trustSignals ? (
+            <TrustBlock
+              signals={trustSignals}
+              labels={{
+                title: tTrust("title"),
+                caption: tTrust("caption"),
+                verifiedSkills: tTrust("verifiedSkills"),
+                managerConfirmations: tTrust("managerConfirmations"),
+                journalEntries: tTrust("journalEntries"),
+                zeroHint: tTrust("zeroHint"),
+                unreadHint: tTrust("unreadHint"),
+              }}
+            />
+          ) : null}
+          <FeatureNote testId="feature-note-profile">
+            {identityNotice.kind === "hidden"
+              ? tFeatureNotes("workerProfile")
+              : tFeatureNotes("identityModel")}
+          </FeatureNote>
         </div>
+      </details>
+        </>
       ) : null}
     </div>
   );

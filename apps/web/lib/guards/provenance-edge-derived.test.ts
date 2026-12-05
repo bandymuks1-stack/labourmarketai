@@ -28,7 +28,7 @@ import { join, relative } from "node:path";
 
 const ROOT = join(__dirname, "..", "..");
 const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
-const ACTIVE = ["lt", "en", "ru", "nl", "de"] as const;
+const ACTIVE = ["lt", "en", "ru", "nl", "de", "pl", "sv"] as const;
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
@@ -63,6 +63,14 @@ const PROVENANCE_KEYS = [
   "evidenceEntries",
   "evidenceDocument",
   "evidenceEntriesAndDocument",
+  // Added 2026-09-07 (owner P0): approved, but only by the subject themselves.
+  // Production carries 3 such rows out of 13, and they used to render exactly
+  // like a supervisor's confirmation. See
+  // lib/guards/self-confirmation-not-independent.test.ts.
+  "evidenceSelfConfirmed",
+  // Added 2026-10-04 (EVID-2 slice 2): the CLIENT accepted the work - a different
+  // claim by a different party than the employer class, never the gold edge.
+  "evidenceClientAccepted",
   "employerConfirmed",
   "employerConfirmedNoDate",
   "systemDerived",
@@ -137,7 +145,8 @@ describe("2. derived, not stored", () => {
     expect(MODEL).toMatch(/\.eq\("journal_entries\.worker_id", workerId\)/);
     expect(MODEL).toMatch(/\.limit\(PROVENANCE_CONFIRMATION_LIMIT\)/);
     // The confirming organisation is a LEFT join: unreadable → null → dash.
-    expect(MODEL).toMatch(/engagement_contexts\(organizations\(display_name, legal_name\)\)/);
+    // organization_id rides along so an ENDED relationship keeps its name (owner 2026-09-29).
+    expect(MODEL).toMatch(/engagement_contexts\(organization_id, organizations\(display_name, legal_name\)\)/);
     expect(MODEL).not.toMatch(/engagement_contexts!inner/);
   });
 
@@ -185,7 +194,9 @@ describe("3. words", () => {
     for (const f of files) {
       expect(readFileSync(f, "utf8"), rel(f)).not.toMatch(/#\$\{\w+(?:\.\w+)*\.slice\(0, ?\d\)\}/);
     }
-    expect(read("lib/conversation/capacity.ts")).toMatch(/t\("unnamedPerson"\)/);
+    // The capacity logic moved to `capacity-core.ts` when the same answer
+    // became reachable by an authorized agent; the fallback noun moved with it.
+    expect(read("lib/conversation/capacity-core.ts")).toMatch(/t\("unnamedPerson"\)/);
     expect(read("lib/conversation/agency-workspace.ts")).toMatch(/tChat\("unnamedPerson"\)/);
     expect(read("lib/conversation/agency-workspace.ts")).toMatch(/tChat\("unnamedNeed"\)/);
   });

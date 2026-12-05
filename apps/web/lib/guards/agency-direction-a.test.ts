@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isCanonicallyRedirected } from "./canonical-redirects";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { activeLocales } from "@/lib/i18n/config";
 
 /**
  * Agency Direction A guard (owner decision, 2026-07-05).
@@ -28,7 +29,7 @@ import { join } from "node:path";
 const APP = join(__dirname, "..", "..");
 const read = (rel: string) => readFileSync(join(APP, rel), "utf8");
 
-const companyPage = read("app/[locale]/dashboard/company/page.tsx");
+const companyPage = read("app/[locale]/dashboard/company/partners/page.tsx");
 const truthMap = read("lib/guards/route-truth-map.test.ts");
 
 // W1: these three were redirect-only page files. The files are gone; the
@@ -40,17 +41,15 @@ const STUBS = [
 ] as const;
 
 describe("staffing-agency mode is a typed view on the company room", () => {
-  it("renders only behind companyType === 'staffing_agency'", () => {
-    // The section testid appears exactly once, inside the typed conditional.
-    expect(companyPage).toMatch(
-      /companyRow && companyRow\.companyType === "staffing_agency" \? \(/,
-    );
+  it("renders only behind the ONE agency rule (type OR declared workforce role)", () => {
+    // Owner decision 2026-09-28: a construction company that declared
+    // workforce_provider / recruitment_partner is an agency too. The section
+    // testid appears exactly once, inside that conditional.
+    expect(companyPage).toMatch(/const isStaffingAgency = await readActsAsAgency\(/);
     expect(
       companyPage.match(/data-testid="company-agency-mode"/g) ?? [],
     ).toHaveLength(1);
-    const condIdx = companyPage.indexOf(
-      'companyRow.companyType === "staffing_agency" ? (',
-    );
+    const condIdx = companyPage.indexOf("if (isStaffingAgency) {");
     const modeIdx = companyPage.indexOf('data-testid="company-agency-mode"');
     expect(condIdx).toBeGreaterThan(-1);
     expect(modeIdx).toBeGreaterThan(condIdx);
@@ -66,8 +65,10 @@ describe("staffing-agency mode is a typed view on the company room", () => {
     // "offer" is a plain anchor link since W3 rows 7/8/25: the wizard lives
     // ON this page under #demand-intake, so the old workspace-switching
     // detour is unnecessary here.
-    expect(companyPage).toMatch(/\/dashboard\/company#company-team/);
-    expect(companyPage).toMatch(/\/dashboard\/company#demand-intake/);
+    // The three actions are the organization's doors (IA 2026-09-16).
+    expect(companyPage).toMatch(/\/dashboard\/company\/people#company-team/);
+    // "Offer workers" opens the needs page in OFFER mode (button = action).
+    expect(companyPage).toMatch(/\/dashboard\/company\/needs\?audience=offer#demand-intake/);
     expect(companyPage).toMatch(/\/dashboard\/company\/scouting/);
   });
 
@@ -81,6 +82,12 @@ describe("staffing-agency mode is a typed view on the company room", () => {
     );
     const agencyImports =
       companyPage.match(/@\/lib\/agency\/[a-z-]+/g) ?? [];
+    // This is the canonical bridge's placement-aware predicate, shared with
+    // the attention count. Only its named pure import serves this pane.
+    const bridgeModel = companyPage.match(/import\s+([^;]+?)\s+from "@\/lib\/agency\/bridge-model"/g);
+    expect(bridgeModel).toEqual(['import { sharedNeedsAwaitingWorker } from "@/lib/agency/bridge-model"']);
+    expect(companyPage).toMatch(/const awaitingOfferIds = awaitingOfferOnly\s*\? new Set\(sharedNeedsAwaitingWorker\(bridgeShared, bridgeProgress, delegatedPlacements\)/);
+    expect(companyPage).toMatch(/visibleShared[\s\S]*?row\.status !== "closed" && row\.status !== "draft" && awaitingOfferIds\.delete\(row\.requestId\)/);
     for (const imp of agencyImports) {
       expect([
         "@/lib/agency/clients",
@@ -88,6 +95,9 @@ describe("staffing-agency mode is a typed view on the company room", () => {
         "@/lib/agency/clients-actions",
         // real two-subject bridge (issue #859) — read service imported by the page
         "@/lib/agency/bridge-read",
+        "@/lib/agency/bridge-model",
+        // the agency's delegated demand + placement lifecycle (owner 2026-09-28)
+        "@/lib/agency/delegation-read",
       ]).toContain(imp);
     }
     // The components the company room mounts stay clean too.
@@ -136,7 +146,7 @@ describe("route-truth-map ratchet honoured", () => {
 });
 
 describe("agency-mode copy: present (en/lt/ru), honest, no old terminology", () => {
-  for (const locale of ["en", "lt", "ru"] as const) {
+  for (const locale of activeLocales) {
     const json = JSON.parse(read(`messages/${locale}.json`)) as {
       roleDashboards?: { company?: { agencyMode?: Record<string, unknown> } };
     };

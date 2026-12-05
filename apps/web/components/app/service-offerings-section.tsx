@@ -1,18 +1,24 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Pencil, Trash2, Eye, Pause, Play } from "lucide-react";
+import { Plus } from "lucide-react";
+import {
+  MarketEntryActions,
+  MarketEntryChip,
+  MarketEntryVisibility,
+} from "@/components/app/market-entry-lifecycle";
+import { serviceAdapter } from "@/lib/market-lifecycle/adapters";
+import type { EntryAction } from "@/lib/market-lifecycle/contract";
 import {
   createServiceOffering,
   updateServiceOffering,
-  setServiceOfferingStatus,
+  applyServiceOfferingAction,
   deleteServiceOffering,
 } from "@/lib/services/service-offerings";
-import type {
-  ServiceOfferingRow,
-  ServiceOfferingStatus,
-} from "@/lib/services/service-offerings-shared";
+import { PARTNERSHIP_CATEGORY } from "@/lib/services/service-offerings-shared";
+import type { ServiceOfferingRow } from "@/lib/services/service-offerings-shared";
 
 /**
  * Provider-owned service offerings manager (W8 Phase 1). Real data only — every
@@ -30,6 +36,8 @@ export type ServiceOfferingsLabels = {
   notAvailable: string;
   empty: string;
   addButton: string;
+  /** Quick path: publish a "we are looking for partners" offering. */
+  addPartnership: string;
   formTitleLabel: string;
   formTitlePlaceholder: string;
   formDescriptionLabel: string;
@@ -39,24 +47,22 @@ export type ServiceOfferingsLabels = {
   formCountryLabel: string;
   formCountryPlaceholder: string;
   formRemoteLabel: string;
+  formPublicLabel: string;
+  formPublicHint: string;
+  publicAudience: string;
+  memberAudience: string;
   formRateLabel: string;
-  formRatePlaceholder: string;
   formRateHint: string;
   save: string;
   saving: string;
   cancel: string;
   edit: string;
-  remove: string;
-  activate: string;
-  pause: string;
   errorTitleRequired: string;
   errorCountry: string;
   errorGeneric: string;
+  /** Delete refused: the offering has requests — pause it instead. */
+  errorHasRequests: string;
   remoteBadge: string;
-  status: Record<ServiceOfferingStatus, string>;
-  /** Per-status discoverability hint — explains the draft/paused → active funnel
-   *  (only an active offering is findable by signed-in members). */
-  discoverability: Record<ServiceOfferingStatus, string>;
 };
 
 type Draft = {
@@ -66,6 +72,7 @@ type Draft = {
   locationCountry: string;
   remote: boolean;
   rateText: string;
+  publicSearchEnabled: boolean;
 };
 
 const EMPTY_DRAFT: Draft = {
@@ -75,23 +82,37 @@ const EMPTY_DRAFT: Draft = {
   locationCountry: "",
   remote: false,
   rateText: "",
+  publicSearchEnabled: false,
 };
 
-const STATUS_RING: Record<ServiceOfferingStatus, string> = {
-  draft: "border-ink-500 bg-ink-800/40 text-text-muted",
-  active: "border-state-success/40 bg-state-success/5 text-state-success",
-  paused: "border-state-warning/40 bg-state-warning/5 text-state-warning",
+/** Test ids the walk specs already use, one per contract action. Publish,
+ *  pause and resume never appear together, so they share the toggle id. */
+const SERVICE_TEST_ID: Record<EntryAction, (id: string) => string> = {
+  publish: (id) => `service-offering-toggle-${id}`,
+  pause: (id) => `service-offering-toggle-${id}`,
+  resume: (id) => `service-offering-toggle-${id}`,
+  complete: (id) => `service-offering-close-${id}`,
+  withdraw: (id) => `service-offering-withdraw-${id}`,
+  edit: (id) => `service-offering-edit-${id}`,
 };
 
 export function ServiceOfferingsSection({
   initialRows,
   needsMigration,
+  closedSupported = false,
+  publicSearchSupported = false,
   labels,
 }: {
   initialRows: ServiceOfferingRow[];
   needsMigration: boolean;
+  /** The closed state is stored (lifecycle migration applied). */
+  closedSupported?: boolean;
+  /** Explicit public visibility is available only after its migration. */
+  publicSearchSupported?: boolean;
   labels: ServiceOfferingsLabels;
 }) {
+  // The ONE lifecycle contract's view of an offering (lib/market-lifecycle).
+  const adapter = serviceAdapter({ closedSupported });
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [mode, setMode] = useState<
@@ -101,11 +122,17 @@ export function ServiceOfferingsSection({
   const [error, setError] = useState<string | null>(null);
 
   const inputCls =
-    "w-full rounded-md border border-ink-500 bg-ink-800 px-3 py-2 text-sm text-text-primary outline-none placeholder:text-text-muted focus:border-brand-blue";
+    "min-h-11 w-full rounded-md border border-ink-500 bg-ink-800 px-3 py-2 text-sm text-text-primary outline-none placeholder:text-text-muted focus:border-brand-blue";
 
   function openCreate() {
     setError(null);
     setDraft(EMPTY_DRAFT);
+    setMode({ kind: "create" });
+  }
+
+  function openCreatePartnership() {
+    setError(null);
+    setDraft({ ...EMPTY_DRAFT, categorySlug: PARTNERSHIP_CATEGORY });
     setMode({ kind: "create" });
   }
 
@@ -118,6 +145,7 @@ export function ServiceOfferingsSection({
       locationCountry: row.locationCountry ?? "",
       remote: row.remote,
       rateText: row.rateText ?? "",
+      publicSearchEnabled: row.publicSearchEnabled === true,
     });
     setMode({ kind: "edit", id: row.id });
   }
@@ -154,6 +182,7 @@ export function ServiceOfferingsSection({
       locationCountry: draft.locationCountry,
       remote: draft.remote,
       rateText: draft.rateText,
+      ...(publicSearchSupported ? { publicSearchEnabled: draft.publicSearchEnabled } : {}),
     };
     startTransition(async () => {
       const result =
@@ -164,10 +193,14 @@ export function ServiceOfferingsSection({
     });
   }
 
-  function toggleStatus(row: ServiceOfferingRow) {
-    const next: ServiceOfferingStatus = row.status === "active" ? "paused" : "active";
+  /** A lifecycle contract action from the row (`MarketEntryActions`). */
+  function runAction(row: ServiceOfferingRow, action: EntryAction) {
+    if (action === "edit") {
+      openEdit(row);
+      return;
+    }
     startTransition(async () => {
-      const result = await setServiceOfferingStatus(row.id, next);
+      const result = await applyServiceOfferingAction(row.id, action);
       if (result.kind === "ok") router.refresh();
       else setError(labels.errorGeneric);
     });
@@ -177,6 +210,7 @@ export function ServiceOfferingsSection({
     startTransition(async () => {
       const result = await deleteServiceOffering(row.id);
       if (result.kind === "ok") router.refresh();
+      else if (result.kind === "has-requests") setError(labels.errorHasRequests);
       else setError(labels.errorGeneric);
     });
   }
@@ -205,15 +239,29 @@ export function ServiceOfferingsSection({
       ) : (
         <>
           {mode.kind === "idle" ? (
-            <button
-              type="button"
-              onClick={openCreate}
-              data-testid="service-offering-add"
-              className="inline-flex w-fit items-center gap-1.5 rounded-md border border-brand-blue/40 px-3 py-1.5 text-xs font-medium text-brand-blue transition-colors hover:bg-brand-blue/10"
-            >
-              <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
-              {labels.addButton}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                onClick={openCreate}
+                size="sm"
+                data-testid="service-offering-add"
+                className="min-h-11 gap-1.5"
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
+                {labels.addButton}
+              </Button>
+              <Button
+                type="button"
+                onClick={openCreatePartnership}
+                variant="secondary"
+                size="sm"
+                data-testid="service-offering-add-partnership"
+                className="min-h-11 gap-1.5"
+              >
+                <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
+                {labels.addPartnership}
+              </Button>
+            </div>
           ) : (
             <div
               className="flex flex-col gap-3 rounded-lg border border-ink-500 bg-ink-800/40 p-4"
@@ -246,6 +294,7 @@ export function ServiceOfferingsSection({
                   <input
                     className={inputCls}
                     value={draft.categorySlug}
+                    data-testid="service-offering-category"
                     onChange={(e) => setDraft({ ...draft, categorySlug: e.target.value })}
                     placeholder={labels.formCategoryPlaceholder}
                     maxLength={80}
@@ -256,6 +305,7 @@ export function ServiceOfferingsSection({
                   <input
                     className={inputCls}
                     value={draft.locationCountry}
+                    data-testid="service-offering-country"
                     onChange={(e) => setDraft({ ...draft, locationCountry: e.target.value })}
                     placeholder={labels.formCountryPlaceholder}
                     maxLength={2}
@@ -267,8 +317,8 @@ export function ServiceOfferingsSection({
                 <input
                   className={inputCls}
                   value={draft.rateText}
+                  data-testid="service-offering-rate"
                   onChange={(e) => setDraft({ ...draft, rateText: e.target.value })}
-                  placeholder={labels.formRatePlaceholder}
                   maxLength={120}
                 />
                 <span className="text-meta text-text-muted">{labels.formRateHint}</span>
@@ -282,28 +332,45 @@ export function ServiceOfferingsSection({
                 />
                 {labels.formRemoteLabel}
               </label>
+              {publicSearchSupported ? (
+                <label className="flex min-h-11 items-start gap-3 text-sm text-text-primary">
+                  <input
+                    type="checkbox"
+                    checked={draft.publicSearchEnabled}
+                    onChange={(e) => setDraft({ ...draft, publicSearchEnabled: e.target.checked })}
+                    disabled={pending}
+                    aria-describedby="service-offering-public-hint"
+                    data-testid="service-offering-public-search"
+                    className="mt-1 h-4 w-4 shrink-0 accent-brand-blue"
+                  />
+                  <span>
+                    {labels.formPublicLabel}
+                    <span id="service-offering-public-hint" className="mt-1 block text-xs leading-relaxed text-text-secondary">
+                      {labels.formPublicHint}
+                    </span>
+                  </span>
+                </label>
+              ) : null}
               {error && (
                 <p className="text-xs text-state-danger" role="alert" data-testid="service-offering-error">
                   {error}
                 </p>
               )}
               <div className="flex items-center gap-2">
-                <button
+                <Button
                   type="button"
                   onClick={submit}
-                  disabled={pending}
+                  loading={pending}
+                  variant="secondary"
+                  size="sm"
                   data-testid="service-offering-save"
-                  className="rounded-md border border-brand-blue/50 bg-brand-blue/10 px-3 py-1.5 text-xs font-semibold text-brand-blue hover:border-brand-blue disabled:opacity-60"
+                  className="min-h-11"
                 >
                   {pending ? labels.saving : labels.save}
-                </button>
-                <button
-                  type="button"
-                  onClick={close}
-                  className="rounded-md border border-ink-500 px-3 py-1.5 text-xs font-medium text-text-secondary hover:text-text-primary"
-                >
+                </Button>
+                <Button type="button" onClick={close} variant="ghost" size="sm" className="min-h-11 px-3">
                   {labels.cancel}
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -327,11 +394,11 @@ export function ServiceOfferingsSection({
                     <span className="break-words text-sm font-medium text-text-primary">
                       {row.title}
                     </span>
-                    <span
-                      className={`shrink-0 rounded-full border px-2 py-0.5 font-mono text-meta uppercase tracking-label ${STATUS_RING[row.status]}`}
-                      data-testid={`service-offering-status-${row.id}`}
-                    >
-                      {labels.status[row.status]}
+                    <span className="shrink-0">
+                      <MarketEntryChip
+                        facts={adapter.facts(row)}
+                        testId={`service-offering-status-${row.id}`}
+                      />
                     </span>
                   </div>
                   {row.description && (
@@ -343,64 +410,28 @@ export function ServiceOfferingsSection({
                     {row.remote && <span>{labels.remoteBadge}</span>}
                     {row.rateText && <span>{row.rateText}</span>}
                   </div>
-                  {/* Discoverability funnel hint — only an ACTIVE offering is
-                      findable by signed-in members; draft/paused stay private. */}
-                  <p
-                    data-testid={`service-offering-discoverability-${row.id}`}
-                    className={`text-meta leading-relaxed ${
-                      row.status === "active" ? "text-state-success" : "text-text-muted"
-                    }`}
-                  >
-                    {labels.discoverability[row.status]}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => toggleStatus(row)}
-                      disabled={pending}
-                      data-testid={`service-offering-toggle-${row.id}`}
-                      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium disabled:opacity-60 ${
-                        row.status === "active"
-                          ? "border-ink-500 text-text-secondary hover:border-brand-blue hover:text-text-primary"
-                          : "border-brand-blue/50 text-brand-blue hover:bg-brand-blue/10"
-                      }`}
-                    >
-                      {row.status === "active" ? (
-                        <>
-                          <Pause className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
-                          {labels.pause}
-                        </>
-                      ) : (
-                        <>
-                          {row.status === "paused" ? (
-                            <Play className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
-                          ) : (
-                            <Eye className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
-                          )}
-                          {labels.activate}
-                        </>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openEdit(row)}
-                      className="inline-flex items-center gap-1 rounded-md border border-ink-500 px-2.5 py-1 text-xs font-medium text-text-secondary hover:border-brand-blue hover:text-text-primary"
-                      data-testid={`service-offering-edit-${row.id}`}
-                    >
-                      <Pencil className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
-                      {labels.edit}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => remove(row)}
-                      disabled={pending}
-                      className="inline-flex items-center gap-1 rounded-md border border-ink-500 px-2.5 py-1 text-xs font-medium text-text-muted hover:border-state-danger hover:text-state-danger disabled:opacity-60"
-                      data-testid={`service-offering-delete-${row.id}`}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" strokeWidth={2} aria-hidden />
-                      {labels.remove}
-                    </button>
-                  </div>
+                  {/* Whether others can find it now — the ONE lifecycle
+                      contract's line; only an ACTIVE offering is findable. */}
+                  <MarketEntryVisibility
+                    facts={adapter.facts(row)}
+                    testId={`service-offering-discoverability-${row.id}`}
+                  />
+                  {/* The contract's actions in words; permanent deletion is
+                      data erasure, apart, behind the strong-tier confirmation
+                      (refused for an offering that has requests). */}
+                  {publicSearchSupported && row.status === "active" ? (
+                    <p className="text-xs text-text-secondary" data-testid={"service-offering-audience-" + row.id}>
+                      {row.publicSearchEnabled === true ? labels.publicAudience : labels.memberAudience}
+                    </p>
+                  ) : null}
+                  <MarketEntryActions
+                    support={adapter.support}
+                    facts={adapter.facts(row)}
+                    onAction={(action) => runAction(row, action)}
+                    pending={pending}
+                    testIdFor={(action) => SERVICE_TEST_ID[action](row.id)}
+                    erase={{ onConfirm: () => remove(row), testId: `service-offering-delete-${row.id}` }}
+                  />
                 </li>
               ))}
             </ul>

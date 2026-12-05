@@ -81,6 +81,8 @@ export const DE_PACK: LanguagePack = {
     },
     // ── hospitality & food ─────────────────────────────────────────────────
     cooking: {
+      // "kochte" matches only as a whole word (skill-recognition
+      // WHOLE_WORD_TERMS): inside Dutch "aangekochte" it means bought.
       exact: ["kochte", "in der kuche", "in der küche", "als koch", "essen zubereitet", "mahlzeiten zubereitet"],
     },
     "kitchen-help": {
@@ -200,7 +202,10 @@ export const DE_PACK: LanguagePack = {
       exact: ["dachdecker", "dach gedeckt", "dacher gedeckt", "dächer gedeckt", "dacharbeiten"],
     },
     "electrical-install": {
-      exact: ["steckdosen", "verkabelt", "elektroinstallation", "verdrahtet"],
+      // "elektriker" / "elektroniker" were carried by the LT base stem
+      // "elektr" until it was anchored (#1689, 2026-09-12) — the DE forms
+      // belong here
+      exact: ["steckdosen", "verkabelt", "elektroinstallation", "verdrahtet", "elektriker", "elektroniker"],
     },
     plumbing: {
       exact: ["klempner", "installateur", "rohre verlegt", "wasserleitung", "sanitarinstallation", "sanitärinstallation"],

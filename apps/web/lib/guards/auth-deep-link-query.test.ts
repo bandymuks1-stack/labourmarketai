@@ -38,8 +38,20 @@ const redirect = readApp("lib/auth/redirect.ts");
 
 describe("W7 slice 3 — the middleware preserves the deep link", () => {
   it("builds `next` through the shared sanitiser, not by hand", () => {
-    expect(middleware).toContain(
-      'import { buildReturnValue } from "@/lib/auth/redirect"',
+    // WHAT MATTERS is that `buildReturnValue` comes from the shared module and
+    // is fed the real pathname + search — not how the import statement is
+    // punctuated. This used to pin the exact one-line form, which turned a
+    // pure re-grouping of the import list (when `ONBOARDING_RETURN_HEADER` and
+    // `getSafeReturnPath` joined it for the onboarding gate) into a red guard
+    // while the wiring it protects was untouched. A guard that fails on
+    // formatting teaches people to edit the guard, which is how a real one
+    // gets weakened by habit.
+    // No `s` flag: `[^}]` is a negated class, so it already spans the newlines
+    // of a multi-line import list, and the flag needs an es2018 target this
+    // tsconfig does not set. (vitest transpiles happily; `tsc --noEmit` is what
+    // catches it, which is why typecheck runs on guards too.)
+    expect(middleware).toMatch(
+      /import\s*\{[^}]*\bbuildReturnValue\b[^}]*\}\s*from\s*"@\/lib\/auth\/redirect"/,
     );
     expect(middleware).toMatch(/buildReturnValue\(\s*request\.nextUrl\.pathname,/);
     expect(middleware).toMatch(/request\.nextUrl\.search,/);
@@ -54,7 +66,7 @@ describe("W7 slice 3 — the middleware preserves the deep link", () => {
 
   it("clears the cloned query so login carries only `next`", () => {
     const block = middleware.slice(
-      middleware.indexOf("if (!user) {"),
+      middleware.indexOf("function redirectToLogin("),
       middleware.indexOf("NextResponse.redirect(loginUrl)"),
     );
     expect(block).toContain("loginUrl.searchParams.delete(key)");
@@ -66,7 +78,7 @@ describe("W7 slice 3 — the middleware preserves the deep link", () => {
 
   it("omits `next` entirely when there is nothing safe to carry", () => {
     const block = middleware.slice(
-      middleware.indexOf("if (!user) {"),
+      middleware.indexOf("function redirectToLogin("),
       middleware.indexOf("NextResponse.redirect(loginUrl)"),
     );
     expect(block).toMatch(/if \(returnValue\) loginUrl\.searchParams\.set\("next"/);

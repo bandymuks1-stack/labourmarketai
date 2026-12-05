@@ -86,6 +86,20 @@ describe("legacy host aliases (single-domain policy 2026-07-19)", () => {
 describe("stray OAuth code forwarding (Site-URL fallback safety net)", () => {
   const CODE = "6f2d71e2-9b5a-4a01-8b8c-2f4f2b9a7d10";
 
+  it("forwards a failed provider return (GoTrue error) on the home page to the callback (2026-10-18)", async () => {
+    const res = await middleware(
+      req("/lt?error=invalid_request&error_code=bad_oauth_state&error_description=OAuth+state+has+expired"),
+    );
+    const loc = res.headers.get("location")!;
+    expect(loc).toContain("/lt/auth/callback");
+    expect(loc).toContain("error_code=bad_oauth_state");
+  });
+
+  it("leaves an ordinary ?error= marketing param without a GoTrue error_code alone", async () => {
+    const res = await middleware(req("/en?error=1"));
+    expect(res.headers.get("location") ?? "").not.toContain("/auth/callback");
+  });
+
   it("forwards a UUID code on the root to the default-locale callback", async () => {
     const res = await middleware(req(`/?code=${CODE}`));
     const loc = res.headers.get("location")!;
@@ -129,6 +143,22 @@ describe("anonymous traffic", () => {
     const loc = res.headers.get("location")!;
     expect(loc).toContain("/lt/auth/login");
     expect(loc).toContain("next=%2Flt%2Fdashboard");
+  });
+
+  it("sends a cookieless visitor of a protected route to login without asking Supabase (perf 2026-11-22)", async () => {
+    for (const p of ["/lt/dashboard", "/en/dashboard/company", "/en/dashboard/assist?x=1"]) {
+      getUserMock.mockClear();
+      const res = await middleware(req(p));
+      expect(res.status, p).toBe(307);
+      expect(res.headers.get("location"), p).toContain("/auth/login?next=");
+      expect(getUserMock, p).not.toHaveBeenCalled();
+    }
+  });
+
+  it("still validates a protected route that carries an auth cookie", async () => {
+    const res = await middleware(req("/lt/dashboard", { authed: true }));
+    expect(getUserMock).toHaveBeenCalledTimes(1);
+    expect(res.headers.get("location")).toContain("/lt/auth/login");
   });
 
   it("protects market-map + communication too", async () => {

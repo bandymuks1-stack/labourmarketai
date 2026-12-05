@@ -56,8 +56,11 @@ export type PersonalWorkspaceIntro =
       /** Canonical pillar keys already met (labelled from the SAME i18n
        *  namespace the Player Card uses — no second copy of the names). */
       readonly met: readonly ReadinessPillarKey[];
-      /** The one signal that matters most right now; null = nothing missing. */
+      /** The one signal that matters most right now; null = nothing KNOWN is
+       *  missing (with `hasUnknown`, that is not "complete"). */
       readonly nextMissing: ReadinessPillarKey | null;
+      /** A pillar's read did not answer: never shown as complete (SEP-7). */
+      readonly hasUnknown: boolean;
       readonly primary: IntroAction;
       /** At most two, never a repeat of the primary. */
       readonly secondary: readonly IntroAction[];
@@ -67,7 +70,12 @@ export type HiddenReason =
   | "signed-out"
   | "organization-workspace"
   | "not-person-identity"
-  | "no-worker-profile";
+  | "no-worker-profile"
+  /** The worker's space is introduced by ŠIANDIEN's header now (worker
+   *  mobile IA 2026-09-13 §4: this card is REPLACED); the conversation the
+   *  worker opens on demand does not show it a second time. Set by the
+   *  dashboard root, never derived here. */
+  | "replaced-by-today";
 
 /**
  * Which REAL action closes which readiness pillar.
@@ -142,6 +150,45 @@ const SECONDARY_CANDIDATES: readonly IntroActionId[] = [
   "link:/dashboard/profile",
 ];
 
+/**
+ * CAN THE BLOCK RENDER AT ALL? — decided BEFORE the slow readiness read
+ * (home CLS P0, 2026-10-26).
+ *
+ * The dashboard root streams the S2 payload without awaiting it (#1011). With
+ * nothing known up front, its boundary could only be `fallback={null}`, so a
+ * block that did arrive appeared out of nothing above the greeting and pushed
+ * the screen down. This answers, from facts the page ALREADY holds (session,
+ * the one workspace resolution, the acting identity, its own ŠIANDIEN
+ * decision), whether `derivePersonalWorkspaceIntro` could return anything but
+ * `hidden` — exactly its gates that do not depend on the slow read:
+ *
+ *   signed in · NOT replaced by ŠIANDIEN · personal workspace · person.
+ *
+ * `false` ⇒ the derive below returns `hidden` whatever the worker row and the
+ * readiness say (pinned for every combination in
+ * `personal-intro-may-show.test.ts`), so the page skips the read and reserves
+ * nothing. `true` ⇒ a block is likely and its space is reserved; the only
+ * outcome still decided late is a person with no worker row (`hidden`).
+ *
+ * `identity` must be derived the SAME way the loader derives it
+ * (`baseIdentityForRole(profile.active_role ?? "worker")`), or the two could
+ * disagree.
+ */
+export function personalIntroMayShow(input: {
+  readonly signedIn: boolean;
+  readonly workspaceKind: "personal" | "organization";
+  readonly identity: "person" | "company" | null;
+  /** The dashboard root's own ŠIANDIEN decision (`replaced-by-today`). */
+  readonly replacedByToday: boolean;
+}): boolean {
+  return (
+    input.signedIn &&
+    !input.replacedByToday &&
+    input.workspaceKind === "personal" &&
+    input.identity === "person"
+  );
+}
+
 export function derivePersonalWorkspaceIntro(input: {
   /** Base identity of the ACTIVE role (`baseIdentityForRole`). */
   readonly identity: "person" | "company" | null;
@@ -176,8 +223,10 @@ export function derivePersonalWorkspaceIntro(input: {
   }
 
   const met = input.readiness.pillars.filter((p) => p.met).map((p) => p.key);
+  // An unknown pillar (its read did not answer) is never the next action:
+  // "log your first entry" to a person whose journal could not be read.
   const nextMissing =
-    input.readiness.pillars.find((p) => !p.met)?.key ?? null;
+    input.readiness.pillars.find((p) => !p.met && !p.unknown)?.key ?? null;
 
   const primary: IntroAction =
     nextMissing === null
@@ -187,8 +236,11 @@ export function derivePersonalWorkspaceIntro(input: {
         }
       : actionForPillar(nextMissing);
 
+  const hasUnknown = input.readiness.pillars.some((p) => p.unknown);
+  // The "add to my work profile" door is dropped only when the profile is
+  // KNOWN to be complete — never while a pillar could not be read.
   const candidates =
-    nextMissing === null
+    nextMissing === null && !hasUnknown
       ? SECONDARY_CANDIDATES.filter((id) => id !== "profile")
       : SECONDARY_CANDIDATES;
   const secondary = candidates
@@ -201,6 +253,7 @@ export function derivePersonalWorkspaceIntro(input: {
     displayName: input.displayName,
     met,
     nextMissing,
+    hasUnknown,
     primary,
     secondary,
   };

@@ -12,8 +12,10 @@ import {
   listMyPendingWorkerInvitations,
   type PendingWorkerInvitation,
 } from "@/lib/worker/invitations";
+import { resolveWorkerInvitations } from "@/lib/worker/invitation-view";
 import type { WorkerInvitationsLabels } from "@/components/app/worker-invitations";
 import type { ContextFact, ContextRecommendation } from "./entity-context";
+import { viewerWorkToday } from "@/lib/time/viewer-day";
 
 /**
  * The Context Panel with NOTHING selected — "what is going on with my work
@@ -88,7 +90,7 @@ export async function resolveWorkContext(locale: string): Promise<WorkContextRes
     getTranslations({ locale }),
   ]);
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = (await viewerWorkToday()).todayIso;
   const range = visibleRange("agenda", todayIso);
   // Independent reads — the Time Engine window and "who is waiting on me" have
   // nothing to say to each other, so they run together.
@@ -96,7 +98,7 @@ export async function resolveWorkContext(locale: string): Promise<WorkContextRes
     getPlanning({ rangeStart: range.start, rangeEnd: range.end }),
     listMyPendingWorkerInvitations(),
   ]);
-  const invitations = await resolveInvitations(locale, pendingInvitations);
+  const invitations = await resolveWorkerInvitations(locale, pendingInvitations);
 
   if (planning.status !== "ok") {
     // The time read failed. An invitation does not depend on it, and somebody
@@ -178,35 +180,6 @@ export async function resolveWorkContext(locale: string): Promise<WorkContextRes
       facts,
       recommendations,
       invitations,
-    },
-  };
-}
-
-/** The copy the canonical accept control needs, resolved ONLY when there is
- *  something to accept — an empty list costs no translation lookup and sends
- *  no labels over the wire. */
-async function resolveInvitations(
-  locale: string,
-  rows: readonly PendingWorkerInvitation[],
-): Promise<WorkContextView["invitations"]> {
-  if (rows.length === 0) return null;
-  const t = await getTranslations({ locale, namespace: "workerInvitations" });
-  return {
-    rows,
-    labels: {
-      title: t("title"),
-      body: t("body"),
-      companyLabel: t("companyLabel"),
-      agencyLabel: t("agencyLabel"),
-      accept: t("accept"),
-      accepting: t("accepting"),
-      noteLabel: t("noteLabel"),
-      outcomeLinked: t("outcomeLinked"),
-      outcomeAlreadyLinked: t("outcomeAlreadyLinked"),
-      outcomeNoInvitation: t("outcomeNoInvitation"),
-      outcomeNoWorker: t("outcomeNoWorker"),
-      outcomeError: t("outcomeError"),
-      outcomeNeedsMigration: t("outcomeNeedsMigration"),
     },
   };
 }

@@ -5,6 +5,8 @@ import {
   PLATFORM_OPERATOR,
   PRIVACY_CONTACT_EMAIL,
 } from "@/lib/legal/entity-identity";
+import type { Metadata } from "next";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
 /**
  * Canonical legal notice / imprint (legal-entity truth v1).
@@ -16,6 +18,22 @@ import {
  * i18n. Deliberately NO bank accounts, personal codes or private data.
  * Guarded by legal-entity-truth.test.ts.
  */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "legal.legalNotice" });
+  return buildPageMetadata({
+    locale,
+    path: "/legal/legal-notice",
+    title: t("title"),
+    // The page's own intro, not the inherited homepage description.
+    description: t("intro"),
+  });
+}
+
 export default async function LegalNoticePage({
   params,
 }: {
@@ -60,7 +78,7 @@ export default async function LegalNoticePage({
       className="mx-auto max-w-3xl px-6 py-16 sm:px-12"
       data-testid="legal-notice"
     >
-      <h1 className="font-display text-4xl font-bold tracking-tightest text-text-primary">
+      <h1 className="font-display text-3xl font-bold tracking-tightest text-text-primary break-words hyphens-auto sm:text-4xl">
         {t("title")}
       </h1>
       <p className="mt-4 text-sm leading-relaxed text-text-secondary">

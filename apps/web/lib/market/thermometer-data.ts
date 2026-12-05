@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
+import { readWorkerCoreRow } from "@/lib/data/worker-core";
 import {
   computeThermometer,
   type ThermometerResult,
@@ -59,35 +60,74 @@ export async function getOwnThermometer(): Promise<OwnThermometer | null> {
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const { data: worker } = await asAny(supabase)
-    .from("workers")
-    .select("id, current_location_country")
-    .eq("profile_id", user.id)
-    .maybeSingle();
+  // The ONE request-cached `workers` row (lib/data/worker-core). A failed or
+  // absent row is "no thermometer", as before.
+  const workerRead = await readWorkerCoreRow({ supabase, userId: user.id });
+  const worker = workerRead.ok ? workerRead.value : null;
   if (!worker?.id) return null;
   const country: string | null = worker.current_location_country ?? null;
 
+  // THE TWO WORKER-KEYED READS RUN TOGETHER, AND SO DO THE TWO AVERAGES
+  // (phone LCP 2026-12-02). The profession and the assignment need only
+  // `worker.id`; the position average and the market average need only
+  // what those two return. Production traces showed them as five sequential
+  // waves at the tail of the journal and the profile. Same reads, same
+  // inputs, same degradations — two waves fewer.
+  //
   // Primary profession — the "position" of the formula.
-  const { data: wp } = await asAny(supabase)
-    .from("worker_professions")
-    .select("profession_id")
-    .eq("worker_id", worker.id)
-    .eq("is_primary", true)
-    .maybeSingle();
-  const professionId: string | null = wp?.profession_id ?? null;
-
   // The worker's single active project assignment (ambiguous → no link).
+  // This is NOT a headcount: it only finds the one roster project the salary
+  // aggregate (project_position_salary_avg) is asked about. That aggregate is a
+  // peer-salary read and is deliberately NOT widened to team members
+  // (20261003150700), so a team-only worker honestly gets no project link here
+  // rather than a figure computed over people they are not rostered with.
+  const [{ data: wp }, { data: pwa }] = await Promise.all([
+    asAny(supabase)
+      .from("worker_professions")
+      .select("profession_id")
+      .eq("worker_id", worker.id)
+      .eq("is_primary", true)
+      .maybeSingle(),
+    asAny(supabase)
+      .from("project_worker_assignments")
+      .select("project_id")
+      .eq("worker_id", worker.id)
+      .eq("status", "active"),
+  ]);
+  const professionId: string | null = wp?.profession_id ?? null;
   let projectId: string | null = null;
-  const { data: pwa } = await asAny(supabase)
-    .from("project_worker_assignments")
-    .select("project_id")
-    .eq("worker_id", worker.id)
-    .eq("status", "active");
   if (Array.isArray(pwa) && pwa.length === 1) {
     projectId = pwa[0]?.project_id ?? null;
   }
 
-  // Component 1 — position average (aggregate RPC; missing fn → missing).
+  const [position, market] = await Promise.all([
+    // Component 1 — position average (aggregate RPC; missing fn → missing).
+    readPositionAverage(supabase, projectId, professionId),
+    // Component 2 — admin-entered market average for profession × country.
+    readMarketAverage(supabase, professionId, country),
+  ]);
+  const { positionAvgEur, positionSampleN } = position;
+  const marketAvgEur = market;
+
+  const result = computeThermometer({ positionAvgEur, marketAvgEur });
+  return {
+    result,
+    positionSampleN,
+    smallSample:
+      result.kind === "score" &&
+      (positionSampleN === null || positionSampleN < SMALL_SAMPLE_N),
+    country,
+  };
+}
+
+/** Component 1 of the thermometer — the position average (aggregate RPC;
+ *  a missing function or any error degrades to missing, never a partial
+ *  score). Unchanged logic, lifted so it can run beside component 2. */
+async function readPositionAverage(
+  supabase: SupabaseClient,
+  projectId: string | null,
+  professionId: string | null,
+): Promise<{ positionAvgEur: number | null; positionSampleN: number | null }> {
   let positionAvgEur: number | null = null;
   let positionSampleN: number | null = null;
   if (projectId && professionId) {
@@ -113,8 +153,16 @@ export async function getOwnThermometer(): Promise<OwnThermometer | null> {
       positionAvgEur = null;
     }
   }
+  return { positionAvgEur, positionSampleN };
+}
 
-  // Component 2 — admin-entered market average for profession × country.
+/** Component 2 — the admin-entered market average for profession × country
+ *  (a missing table or any error degrades to missing). Unchanged logic. */
+async function readMarketAverage(
+  supabase: SupabaseClient,
+  professionId: string | null,
+  country: string | null,
+): Promise<number | null> {
   let marketAvgEur: number | null = null;
   if (professionId && country) {
     const { data, error } = await asAny(supabase)
@@ -131,14 +179,5 @@ export async function getOwnThermometer(): Promise<OwnThermometer | null> {
       marketAvgEur = null;
     }
   }
-
-  const result = computeThermometer({ positionAvgEur, marketAvgEur });
-  return {
-    result,
-    positionSampleN,
-    smallSample:
-      result.kind === "score" &&
-      (positionSampleN === null || positionSampleN < SMALL_SAMPLE_N),
-    country,
-  };
+  return marketAvgEur;
 }

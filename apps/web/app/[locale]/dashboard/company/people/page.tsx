@@ -1,0 +1,676 @@
+import { Suspense } from "react";
+import { actsAsAgency } from "@/lib/company/agency-capability";
+import { setRequestLocale, getTranslations } from "next-intl/server";
+import { ClipboardList, Network, Upload, UserPlus, UserRoundCheck, Users } from "lucide-react";
+import { OfferNoticePanel } from "../offer-notice-panel";
+
+import { Link } from "@/lib/i18n/navigation";
+import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+import { getAccessibleCompanyById } from "@/lib/company/company-setup";
+import { ManagerScopeNotice } from "@/components/app/organization/manager-scope-notice";
+import { projectOrganizationAuthority } from "@/lib/company/organization-authority";
+import {
+  getActiveOrganizationContext,
+  getWorkspaceContext,
+  governedActiveOrganizationId,
+} from "@/lib/company/active-organization";
+import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
+import {
+  listActiveCompanyWorkers,
+  listCompanyWorkerInvitations,
+} from "@/lib/company/company-workers";
+import { getOrgMembersData, readOrgMemberReviewSelection } from "@/lib/operations/org-members";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
+import { REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
+import { getTeamBrigadesData } from "@/lib/company/team-brigades";
+import { listManagedProjects } from "@/lib/projects/projects";
+import { getWorkerReadiness } from "@/lib/company/worker-readiness";
+import { getManagerEvidence } from "@/lib/operations/manager-evidence";
+import {
+  listRosterLinkCandidatesFromEngagements,
+  mergeRosterLinkCandidates,
+} from "@/lib/organization-evidence/roster-link-candidates";
+import { createClient } from "@/lib/supabase/server";
+import { getAvatarForVisibleWorker } from "@/lib/profile/avatar";
+import { isOperationsRoleEnabled } from "@/lib/operations/role-capabilities";
+import { isLifecycleNotice } from "@/lib/lifecycle/lifecycle-model";
+import {
+  readOrgMembersLabels,
+  readWorkersLabels,
+} from "@/lib/company/company-section-labels";
+import { whoIsAvailableCore } from "@/lib/conversation/capacity-core";
+import { derivePeopleTeamState } from "@/lib/company/people-team-state";
+import { createUtcFormatter } from "@/lib/time/display";
+import { professionDisplayName } from "@/lib/worker/self-declared-profession";
+import { listBookedPeople } from "@/lib/company/booked-people";
+import { BookedPeopleSection } from "@/components/app/booked-people-section";
+import {
+  CompanyWorkersSection,
+  type CompanyWorkersTeamView,
+} from "@/components/app/company-workers-section";
+import { TeamRecordedWork, TeamRecordedWorkPending } from "@/components/app/organization/team-recorded-work";
+import { TeamBrigadesPanel } from "@/components/app/team-brigades-panel";
+import { TeamRosterEmptyState } from "@/components/app/team-roster-empty-state";
+import { PeopleImportPanel } from "@/components/app/people-import-panel";
+import { OrganizationRosterSection } from "@/components/app/organization-roster-section";
+import { WorkerReadinessSummary } from "@/components/app/worker-readiness-summary";
+import { ManagerEvidenceCard } from "@/components/app/manager-evidence-card";
+import { OrgMembersPanel } from "@/components/app/org-members-panel";
+import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
+import { LifecycleSection } from "../lifecycle-section";
+import { CompanyNoProfileGuide } from "@/components/app/company-next-actions";
+import { PageTitle } from "@/components/app/premium/page-title";
+import { PageBack } from "@/components/app/premium/page-back";
+import { Notice } from "@/components/ui/Notice";
+import { HashTabRedirect } from "@/components/app/hash-tab-redirect";
+import { PremiumActionDeck } from "@/components/ui/premium-action-card";
+import { TeamDemandOfferForm } from "@/components/app/team-demand-offer-form";
+import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { dashboardGoalHref } from "@/lib/navigation/dashboard-goal";
+import { PEOPLE_MENU_HREF, workerInviteHref } from "@/lib/navigation/work-areas";
+
+// The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
+export const generateMetadata = dashboardPageMetadata("/dashboard/company/people", "organizationDoors.pages.people.title");
+
+const PEOPLE_HREF = "/dashboard/company/people";
+const MEMBERS_LINK = "?view=members#org-members";
+
+async function ReviewWorkspaceRecovery({ organizationId, title }: { organizationId: string | null; title: string }) {
+  const review = await getTranslations("companyModel.today");
+  const workspaces = organizationId ? (await getWorkspaceContext()).workspaces : [];
+  const target = workspaces.find((workspace) => workspace.kind === "organization"
+    && workspace.companyBound === true && workspace.id === organizationId);
+  if (!target) {
+    return <Notice title={<PageTitle>{title}</PageTitle>} testId="member-review-workspace-unavailable"
+      destination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }}>{review("workspaceUnavailable")}</Notice>;
+  }
+  const open = await getTranslations("companyWorkHistory.business.workspace");
+  return (
+    <Notice title={<PageTitle>{title}</PageTitle>} testId="member-review-workspace-changed"
+      action={<OpenWorkspaceButton organizationId={target.id} label={review("openWorkspace")}
+        pendingLabel={open("opening")} errorLabel={open("error")} />}>
+      {review("workspaceChanged")}
+    </Notice>
+  );
+}
+
+async function MemberReviewStation({ organizationId, mode, title }: {
+  organizationId: string;
+  mode: "off" | "recorded";
+  title: string;
+}) {
+  const [selection, labels, activity, review, attention] = await Promise.all([
+    readOrgMemberReviewSelection(organizationId, mode),
+    readOrgMembersLabels(),
+    getTranslations("activityCentre"),
+    getTranslations("companyModel.today"),
+    getTranslations("todayScreen.home.open"),
+  ]);
+  return (
+    <section id="org-members" className="flex scroll-mt-20 flex-col gap-4" data-testid="company-people-review"
+      data-review={mode}>
+      <header className="flex flex-col gap-1">
+        <PageBack href={`${PEOPLE_HREF}${MEMBERS_LINK}`} prefetch={false}>{labels.title}</PageBack>
+        <PageTitle>{title}</PageTitle>
+      </header>
+      {selection.kind === "unavailable" ? (
+        <Notice testId="member-review-unavailable" tone="warning"
+          destination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }}>{review("notReviewer")}</Notice>
+      ) : selection.kind === "unreadable" ? (
+        <Notice testId="member-review-unreadable" tone="warning">{attention("unknown")}</Notice>
+      ) : selection.members.length === 0 ? (
+        <Notice testId="member-review-empty">{activity("rowClear")}</Notice>
+      ) : (
+        <OrgMembersPanel orgId={organizationId} members={selection.members} addable={[]} labels={labels} reviewOnly />
+      )}
+    </section>
+  );
+}
+
+/**
+ * The organization’s people directory opens on the team’s daily work.
+ * Import and its roster readback, member review, and employment each have a
+ * focused view over the same authorized organization and existing actions.
+ */
+export default async function CompanyPeoplePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const sp = (await searchParams) ?? {};
+  const rawLc = typeof sp.lc === "string" ? sp.lc : "";
+  const lifecycleNotice = isLifecycleNotice(rawLc) ? rawLc : null;
+  const requestedView = typeof sp.view === "string" ? sp.view : lifecycleNotice ? "employment" : "team";
+  const reviewMode = requestedView === "members" && (sp.review === "off" || sp.review === "recorded") ? sp.review : null;
+  const wantsTeam = !["menu", "import", "members", "employment", "more"].includes(requestedView);
+  await requireRoleOrRedirect(locale, "company");
+
+  const t = await getTranslations("organizationDoors.pages.people");
+  const tNetwork = await getTranslations("network");
+
+  const employerCtx = await resolveEmployerCompanyContext();
+  if (sp.offerNotice !== undefined) {
+    return <OfferNoticePanel employer={employerCtx} surface="people" rawKind={sp.offerNotice}
+      rawOfferId={sp.offer} backLabel={t("title")} />;
+  }
+  const reviewedOrganizationId = isUuid(sp.organization) ? sp.organization.toLowerCase() : null;
+  const reviewTitle = reviewMode === "off" ? (await getTranslations("orgMembers"))("reviewOff")
+    : reviewMode === "recorded" ? (await getTranslations("roleDashboards.company.decisions"))("reviewOff") : null;
+  if (reviewMode && reviewTitle && (!reviewedOrganizationId || employerCtx.kind !== "ok"
+    || employerCtx.organizationId !== reviewedOrganizationId)) {
+    return <ReviewWorkspaceRecovery organizationId={reviewedOrganizationId} title={reviewTitle} />;
+  }
+  // READ access (any governance role the resolver accepted) — a manager
+  // opens the People door of the organization they belong to.
+  const companyProfile =
+    employerCtx.kind === "ok" ? await getAccessibleCompanyById(employerCtx.companyId) : null;
+  const companyRow =
+    companyProfile && companyProfile.kind === "ok" ? companyProfile.row : null;
+  if (!companyRow || companyRow.legalName === null) {
+    return (
+      <div className="flex flex-col gap-6" data-testid="company-people">
+        <CompanyNoProfileGuide
+          reason={employerCtx.kind === "ok" ? null : employerCtx.reason}
+          activeWorkspaceName={employerCtx.kind === "ok" ? null : employerCtx.activeWorkspaceName}
+        />
+      </div>
+    );
+  }
+  if (reviewMode && reviewTitle && employerCtx.kind === "ok") {
+    return <MemberReviewStation organizationId={employerCtx.organizationId} mode={reviewMode} title={reviewTitle} />;
+  }
+  // `manage-invitations` (owner direction 2026-09-24): owner/admin, never a
+  // job title. Without it the invitations are not read at all — the database
+  // would answer zero rows, which is not "nobody is invited" — and the page
+  // says who handles them instead.
+  const canManageInvitations =
+    employerCtx.kind === "ok" &&
+    projectOrganizationAuthority({
+      role: employerCtx.role,
+      isCreator: employerCtx.isCreator,
+      invitationDelegate: employerCtx.invitationDelegate,
+    }).canManageInvitations;
+  // Operational roles are an owner/admin write (`assign_company_worker_role`
+  // is `owns_company`; the action refuses anyone else). A manager used to be
+  // shown the form and answered "could not save" - the button is not offered
+  // to someone the database will refuse.
+  const canAssignRoles =
+    employerCtx.kind === "ok" &&
+    projectOrganizationAuthority({
+      role: employerCtx.role,
+      isCreator: employerCtx.isCreator,
+    }).canGovern;
+
+  // WAVE A (2026-10-18 perf: this page ran ~9 reads one after another, 4.5 s
+  // in production). The organization context and the six company reads need
+  // only `companyRow`, so they run together.
+  const [
+    orgContext,
+    [rWorkers, rInvitations, orgMembers, initialBrigades, managerEvidence, initialProjects],
+  ] = await Promise.all([
+    getActiveOrganizationContext(),
+    Promise.all([
+      requestedView === "menu" ? null : listActiveCompanyWorkers(companyRow.id),
+      canManageInvitations && requestedView !== "menu" ? listCompanyWorkerInvitations(companyRow.id) : null,
+      getOrgMembersData("company", companyRow.id),
+      wantsTeam ? getTeamBrigadesData() : null,
+      getManagerEvidence(),
+      wantsTeam ? listManagedProjects() : null,
+    ]),
+  ]);
+  const capabilityOrgId =
+    orgContext.organizations.find((o) => o.legacyCompanyId === companyRow.id)?.id ??
+    // Only a GOVERNED active organization — never an employee-only one.
+    governedActiveOrganizationId(orgContext);
+  const workersResult = rWorkers ?? ({ kind: "ok", rows: [] } as const);
+  const invitationsResult = rInvitations ?? ({ kind: "ok", rows: [] } as const);
+  const activeWorkerRows = workersResult.kind === "ok" ? workersResult.rows : [];
+  const availableViews = {
+    menu: true,
+    team: true,
+    import: Boolean(capabilityOrgId),
+    members: Boolean(orgMembers || managerEvidence),
+    employment: Boolean(orgMembers),
+    // Keep the old general disclosure bookmark available to its callers.
+    more: Boolean(capabilityOrgId || orgMembers || managerEvidence),
+  };
+  const view =
+    (Object.keys(availableViews) as (keyof typeof availableViews)[]).find(
+      (key) => key === requestedView && availableViews[key],
+    ) ?? "team";
+  const showTeam = view === "team";
+  const showImport = availableViews.import && (view === "import" || view === "more");
+
+  // WAVE B: everything below needs only wave A's answers, so it runs together.
+  const [
+    declaredCapabilities,
+    engagementCandidates,
+    availability,
+    readinessMap,
+    avatarPairs,
+    bookedPeople,
+    teamBrigades,
+    managedProjects,
+  ] = await Promise.all([
+    capabilityOrgId ? readOrganizationCapabilities(capabilityOrgId) : Promise.resolve([]),
+    // Roster-link candidates = the DATABASE's rule (active engagement or
+    // membership + a worker row), not the legacy company_workers list alone —
+    // the organization's own owner, named on its timesheet, is eligible too.
+    showImport && capabilityOrgId
+      ? createClient().then((client) => listRosterLinkCandidatesFromEngagements(client, capabilityOrgId))
+      : Promise.resolve([]),
+    // The team's STATE (free / working / away) is the ONE capacity read the chat,
+    // the home and the planning page already use — handed the roster read above so
+    // the roster is not queried twice, for today, every person. A failed read says
+    // nothing about anyone (unknown is not zero).
+    showTeam
+      ? whoIsAvailableCore(
+          companyRow.id,
+          null,
+          { roster: workersResult },
+          new Date().toISOString().slice(0, 10),
+          500,
+        )
+      : null,
+    showTeam ? getWorkerReadiness(activeWorkerRows.map((w) => w.workerId)) : null,
+    showTeam
+      ? Promise.all(
+          activeWorkerRows.map(
+            async (w) => [w.workerId, await getAvatarForVisibleWorker(w.workerId)] as const,
+          ),
+        )
+      : [],
+    showTeam
+      ? listBookedPeople(companyRow.id, {
+          excludeWorkerIds: new Set(activeWorkerRows.map((w) => w.workerId)),
+          memberProfileIds: new Set(
+            (orgMembers?.members ?? [])
+              .map((m) => m.profileId)
+              .filter((v): v is string => Boolean(v)),
+          ),
+        })
+      : null,
+    // An inaccessible focused view falls back to the authorized team view.
+    showTeam ? initialBrigades ?? getTeamBrigadesData() : null,
+    showTeam ? initialProjects ?? listManagedProjects() : [],
+  ]);
+  // ORG-2: the ONE agency rule (type OR declared workforce role).
+  const isStaffingAgency = actsAsAgency(companyRow.companyType, declaredCapabilities);
+  const teamState = availability ? derivePeopleTeamState(availability) : null;
+  const tTeam = await getTranslations("roleDashboards.company.workers.team");
+  // JOINED THROUGH AN INVITATION (walk 2026-10-11): a worker who accepts a
+  // "join as employee" link gets the CANONICAL engagement_contexts relationship
+  // only; the roster above reads the legacy company_workers store, so the
+  // owner was told "no linked workers yet" about someone already working and
+  // already reviewable. They are named here from the same org-members read,
+  // with the review state and the one place that manages it.
+  const tInviteLinked = await getTranslations("roleDashboards.company.workers.inviteLinked");
+  const rosterProfileIds = new Set(activeWorkerRows.map((w) => w.profileId).filter(Boolean));
+  const inviteLinked = (orgMembers?.members ?? []).filter(
+    (m) =>
+      m.role === "employee" &&
+      !m.isRegisteredOwner &&
+      m.profileId !== null &&
+      !rosterProfileIds.has(m.profileId),
+  );
+  const dayFmt = createUtcFormatter(locale, { day: "numeric", month: "short" });
+  const teamView: CompanyWorkersTeamView = {
+    counts: teamState?.counts ?? null,
+    byWorker: Object.fromEntries(
+      Object.entries(teamState?.byWorker ?? {}).map(([id, r]) => {
+        const date = r.until ? (dayFmt(r.until) ?? r.until) : null;
+        const text =
+          r.state === "free"
+            ? tTeam("free")
+            : r.state === "away"
+              ? date
+                ? tTeam("awayUntil", { date })
+                : tTeam("away")
+              : [
+                  r.project ? tTeam("workingOn", { project: r.project }) : tTeam("working"),
+                  date ? tTeam("until", { date }) : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+        return [id, { state: r.state, text }] as const;
+      }),
+    ),
+  };
+  // The team's PHOTOS (owner D1, 2026-09-30): an ACTIVE company_workers row is
+  // a real work relationship, which the one photo rule
+  // (worker_avatar_path_v1) already admits. The database decides per person;
+  // anything else stays initials.
+  const avatarByWorker: Record<string, string | null> = Object.fromEntries(avatarPairs);
+  const tProf = await getTranslations("professions");
+  const professionsByWorker: Record<string, string[]> = Object.fromEntries(
+    activeWorkerRows.map((w) => [
+      w.workerId,
+      w.professions
+        .map((e) => professionDisplayName(e, (slug) => (tProf.has(slug) ? tProf(slug) : null)))
+        .filter((n): n is string => !!n),
+    ]),
+  );
+  // Booked people (R-2 GREEN half): the direct-booking relationship, visible
+  // beside the roster it is not part of, with its honest journal state. The
+  // read is RLS-scoped to this company's own engagement rows.
+  const readinessRows = activeWorkerRows.map((w) => ({
+    workerName: w.displayName ?? (w.email ? w.email.split("@")[0] : "—"),
+    readiness: readinessMap?.get(w.workerId) ?? {
+      journalEntries: 0,
+      declaredSkills: 0,
+      confirmedSkills: 0,
+      openReviewItems: 0,
+      lastActivity: null,
+    },
+  }));
+  // UNKNOWN IS NOT ZERO (SEP-7): a failed invitations read must not read as
+  // "0 invitations pending" - it renders its own "could not be read" summary.
+  const pendingCount: number | null =
+    invitationsResult.kind === "ok"
+      ? invitationsResult.rows.filter((i) => i.status === "pending").length
+      : null;
+  const memberCount = orgMembers?.members.length ?? 0;
+  const reviewCount = orgMembers?.members.filter((m) => m.reviewEnabled).length ?? 0;
+
+  const [workersLabels, orgMembersLabels, tImport, tRoster, tBrigades, tLifecycle, tManagerEvidence, tNav] =
+    await Promise.all([
+      readWorkersLabels(),
+      readOrgMembersLabels(),
+      getTranslations("peopleImport"),
+      getTranslations("organizationRoster"),
+      getTranslations("teamBrigades"),
+      getTranslations("lifecycle"),
+      getTranslations("managerEvidence"),
+      getTranslations("common.nav"),
+    ]);
+  const titles = {
+    menu: t("title"),
+    team: workersLabels.title,
+    import: tImport("title"),
+    members: orgMembers ? orgMembersLabels.title : tManagerEvidence("title"),
+    employment: tLifecycle("title"),
+    more: t("title"),
+  };
+  const inviteLeads = isStaffingAgency && canManageInvitations;
+  const inviteHref = canManageInvitations && employerCtx.kind === "ok" ? workerInviteHref(employerCtx.organizationId) : null;
+  const inviteCard = inviteHref ? {
+    key: "invite",
+    icon: UserPlus,
+    label: tNetwork("invite.title"),
+    href: inviteHref,
+    emphasis: isStaffingAgency ? "primary" as const : "default" as const,
+    testId: "company-invite-link",
+  } : null;
+  const tabByAnchor = {
+    "company-team": "team",
+    "company-invitations": "team",
+    "team-brigades": "team",
+    operations: "team",
+    ...(availableViews.import ? {
+      "people-import-section": "import",
+      "people-import": "import",
+      "organization-roster": "import",
+    } : {}),
+    ...(orgMembers ? { "org-members": "members", lifecycle: "employment" } : {}),
+    ...(availableViews.more ? { "people-more": "more" } : {}),
+  };
+
+  return (
+    <div className="flex flex-col gap-6" data-testid="company-people">
+      <header className="flex flex-col gap-1">
+        {view === "menu" ? (
+          <PageBack href={dashboardGoalHref("menu")}>{tNav("areas")}</PageBack>
+        ) : (
+          <PageBack href={PEOPLE_MENU_HREF} data-testid="company-people-back">{t("title")}</PageBack>
+        )}
+        <PageTitle>{titles[view]}</PageTitle>
+        {showTeam && <p
+          className="font-mono text-meta text-text-muted tabular-nums"
+          data-testid="company-people-summary"
+        >
+          {canManageInvitations && pendingCount === null
+            ? t("summaryInvitationsUnread", {
+                active: activeWorkerRows.length,
+                members: memberCount,
+                review: reviewCount,
+              })
+            : canManageInvitations
+              ? t("summary", {
+                  active: activeWorkerRows.length,
+                  pending: pendingCount ?? 0,
+                  members: memberCount,
+                  review: reviewCount,
+                })
+            : t("summaryWithoutInvitations", {
+                active: activeWorkerRows.length,
+                members: memberCount,
+                review: reviewCount,
+              })}
+        </p>}
+      </header>
+
+      {view === "menu" && <PremiumActionDeck
+        layout="directory"
+        ariaLabel={t("title")}
+        testId="company-people-functions"
+        items={[
+          ...(inviteCard && isStaffingAgency ? [inviteCard] : []),
+          {
+            key: "team",
+            icon: Users,
+            label: workersLabels.title,
+            href: PEOPLE_HREF,
+            prefetch: false,
+            emphasis: inviteLeads ? "default" : "primary",
+            testId: "company-people-team-card",
+          },
+          {
+            key: "brigades",
+            icon: Network,
+            label: tBrigades("title"),
+            href: `${PEOPLE_HREF}#team-brigades`,
+            prefetch: false,
+            testId: "company-people-brigades-card",
+          },
+          ...(inviteCard && !isStaffingAgency ? [inviteCard] : []),
+          ...(availableViews.import ? [{
+            key: "import",
+            icon: Upload,
+            label: tImport("title"),
+            hint: tRoster("title"),
+            hintAlways: true,
+            href: `${PEOPLE_HREF}?view=import`,
+            prefetch: false,
+            testId: "company-people-import-card",
+          }] : []),
+          ...(availableViews.members ? [{
+            key: "members",
+            icon: UserRoundCheck,
+            label: orgMembers ? orgMembersLabels.title : tManagerEvidence("title"),
+            href: `${PEOPLE_HREF}?view=members`,
+            prefetch: false,
+            testId: "company-people-members-card",
+          }] : []),
+          ...(availableViews.employment ? [{
+            key: "employment",
+            icon: ClipboardList,
+            label: tLifecycle("title"),
+            href: `${PEOPLE_HREF}?view=employment`,
+            prefetch: false,
+            testId: "company-people-employment-card",
+          }] : []),
+        ]}
+      />}
+      <HashTabRedirect tabByAnchor={tabByAnchor} current={view} param="view" />
+
+      {showTeam && inviteLeads && inviteCard && <PremiumActionDeck ariaLabel={workersLabels.title} items={[inviteCard]} />}
+
+      {showTeam ? (
+        <div className="flex flex-col gap-6" data-testid="company-people-team-view">
+          {employerCtx.kind === "ok" ? <ManagerScopeNotice role={employerCtx.role} /> : null}
+          <div id="company-team" className="scroll-mt-20">
+            <CompanyWorkersSection
+              workersResult={workersResult}
+              invitationsResult={invitationsResult}
+              labels={workersLabels}
+              avatarByWorker={avatarByWorker}
+              professionsByWorker={professionsByWorker}
+              roleCoordinationEnabled={isOperationsRoleEnabled("foreman")}
+              canAssignRoles={canAssignRoles}
+              canManageInvitations={canManageInvitations}
+              team={teamView}
+              reviewElsewhere={
+                orgMembers ? { href: MEMBERS_LINK, label: orgMembersLabels.title } : undefined
+              }
+              inviteFirst={isStaffingAgency}
+            />
+            {/* Užfiksuotas darbas (owner req. 15–17, #1724): the roster's
+                recorded work through THE one work-intelligence reader, one call
+                per row as this manager, bounded to the rows above. */}
+            {/* STREAMED (DB load, 2026-12-02): one work-intelligence read per
+                roster row (up to TEAM_ROLLUP_MAX, ~7 queries each) used to hold
+                the whole page; the roster above now paints first and this
+                block follows into a placeholder of its own collapsed structure. */}
+            {activeWorkerRows.length > 0 ? (
+              <Suspense fallback={<TeamRecordedWorkPending />}>
+                <TeamRecordedWork
+                  locale={locale}
+                  members={activeWorkerRows.map((w) => ({
+                    workerId: w.workerId,
+                    displayName: w.displayName,
+                    email: w.email,
+                  }))}
+                />
+              </Suspense>
+            ) : null}
+          </div>
+
+          {inviteLinked.length > 0 ? (
+            <section
+              className="card-border flex flex-col gap-3 p-5"
+              data-testid="people-invite-linked"
+              aria-labelledby="people-invite-linked-title"
+            >
+              <h2 id="people-invite-linked-title" className="font-display text-lg font-semibold text-text-primary">
+                {tInviteLinked("title", { count: inviteLinked.length })}
+              </h2>
+              <p className="text-sm text-text-secondary">{tInviteLinked("body")}</p>
+              <ul className="flex flex-col gap-1.5 text-sm">
+                {inviteLinked.map((m) => (
+                  <li key={m.engagementId} className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="text-text-primary">{m.name}</span>
+                    <span className="text-meta text-text-muted">
+                      {m.reviewEnabled ? tInviteLinked("reviewOn") : tInviteLinked("reviewOff")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <Link href={`${PEOPLE_HREF}${MEMBERS_LINK}` as "/dashboard"} className="w-fit text-sm text-brand-blue hover:underline">
+                {tInviteLinked("manage")}
+              </Link>
+            </section>
+          ) : null}
+
+          {/* People the company BOOKED directly: a real work relationship that no
+              roster section shows, with the truthful reason its journal is not
+              reviewable and the one legitimate way to change that. */}
+          {bookedPeople && <BookedPeopleSection result={bookedPeople} inviteHref={inviteHref} />}
+
+          {/* WHO NEEDS ATTENTION — daily information, always open. */}
+          <WorkerReadinessSummary rows={readinessRows} />
+
+          {/* Teams / brigades (§8.3): a brigade is an organizations row
+              (organization_type='team'); membership arrives ONLY via an accepted
+              join_team invitation; honest not-applied state otherwise. */}
+          <div id="team-brigades" className="scroll-mt-20">
+            {teamBrigades?.applied ? (
+              <TeamBrigadesPanel
+                teams={teamBrigades.teams}
+                locale={locale}
+                invitationsApplied={teamBrigades.invitationsApplied}
+                detailsApplied={teamBrigades.detailsApplied}
+                enquiriesApplied={teamBrigades.enquiriesApplied}
+                disbanded={teamBrigades.disbanded ?? []}
+                projects={managedProjects
+                  .filter((p) => p.status !== "completed")
+                  .map((p) => ({ id: p.id, title: p.title }))}
+              />
+            ) : (
+              <TeamRosterEmptyState variant={isStaffingAgency ? "agency" : "company"} />
+            )}
+          </div>
+
+          {/* The company / agency offers ITSELF against an open need — its people,
+              its service, as a subcontractor — with no brigade to create first
+              (owner P0 2026-10-11). Managers only; the database re-checks. */}
+          {canManageInvitations && employerCtx.kind === "ok" ? (
+            <TeamDemandOfferForm teamId={employerCtx.organizationId} memberCount={memberCount} kind="organization" />
+          ) : null}
+        </div>
+      ) : view !== "menu" ? (
+        <div id={view === "more" ? "people-more" : undefined} className="flex scroll-mt-20 flex-col gap-6">
+          {/* BRINGING PEOPLE IN. The relationship that LEADS follows what the
+              workspace declared; every other truthful relationship stays
+              available, because an agency still employs people and a school
+              still hires. */}
+          {showImport ? (
+            <div id="people-import-section" className="scroll-mt-20">
+              <PeopleImportPanel
+                organizationName={(companyRow.displayName || companyRow.legalName || "").trim()}
+                suggested={
+                  declaredCapabilities.includes("training_provider")
+                    ? "student"
+                    : isStaffingAgency ||
+                        declaredCapabilities.includes("workforce_provider") ||
+                        declaredCapabilities.includes("recruitment_partner")
+                      ? "candidate"
+                      : "employee"
+                }
+              />
+            </div>
+          ) : null}
+
+          {/* THE ROSTER, READ BACK — directly under the panel that fills it. */}
+          {showImport ? (
+            <OrganizationRosterSection
+              locale={locale}
+              linkCandidates={mergeRosterLinkCandidates(
+                activeWorkerRows
+                  .filter((w) => w.status === "active")
+                  .map((w) => ({ workerId: w.workerId, profileId: w.profileId, name: w.displayName ?? w.email ?? w.workerId })),
+                engagementCandidates,
+              )}
+            />
+          ) : null}
+
+          {(view === "members" || view === "more") && orgMembers && (
+            <div id="org-members" className="scroll-mt-20">
+              <OrgMembersPanel
+                orgId={orgMembers.orgId}
+                members={orgMembers.members}
+                addable={orgMembers.addable}
+                labels={orgMembersLabels}
+                viewerIsRegisteredOwner={orgMembers.viewerIsRegisteredOwner}
+                governanceWithoutReviewer={orgMembers.governanceWithoutReviewer}
+              />
+            </div>
+          )}
+          {(view === "members" || view === "more") && managerEvidence && (
+            <ManagerEvidenceCard evidence={managerEvidence} />
+          )}
+
+          {/* Employment lifecycle on the SAME canonical engagement_contexts rows
+              the members panel above manages. Honest gated state until applied. */}
+          {(view === "employment" || view === "more") && orgMembers && (
+            <LifecycleSection locale={locale} orgId={orgMembers.orgId} notice={lifecycleNotice} />
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}

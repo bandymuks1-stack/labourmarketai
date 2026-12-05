@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { composerErrorKey } from "@/lib/communication/composer-error-key";
 import { Link } from "@/lib/i18n/navigation";
 
 import { sendMessage } from "@/lib/communication/actions";
@@ -48,6 +49,7 @@ function ThreadReply({
   locale: string;
   t: ReturnType<typeof useTranslations>;
 }) {
+  const tErr = useTranslations("communication.composer.errors");
   const [draft, setDraft] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [sent, setSent] = useState(false);
@@ -68,7 +70,7 @@ function ThreadReply({
         setSent(true);
         setConfirming(false);
       } else {
-        setError(res.message);
+        setError(tErr(composerErrorKey(res.code)));
         setConfirming(false);
       }
     });
@@ -111,7 +113,7 @@ function ThreadReply({
               onClick={send}
               disabled={pending}
               data-testid={`chat-reply-confirm-${thread.conversationId}`}
-              className="min-h-11 rounded-full bg-brand-blue px-4 text-support font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+              className="min-h-11 rounded-full bg-brand-blue px-4 text-support font-semibold text-text-on-brand transition-opacity hover:opacity-90 disabled:opacity-40"
             >
               {pending ? t("sending") : t("confirmSend")}
             </button>

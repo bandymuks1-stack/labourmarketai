@@ -7,6 +7,7 @@ import {
   WITHDRAW_REASON_KINDS,
   REASON_NOTE_MAX,
   canRescheduleProposal,
+  reschedulingReopensDecision,
   isResponseDeadlinePast,
   normalizeBookingReason,
   withDeadlineDisplayState,
@@ -50,8 +51,8 @@ const ALL_STATUSES: readonly BookingStatus[] = [
 ];
 
 // The page renders incoming (worker) before outgoing (company).
-const INCOMING_START = PAGE.indexOf('title={t("incoming.title")}');
-const OUTGOING_START = PAGE.indexOf('title={t("outgoing.title")}');
+const INCOMING_START = PAGE.indexOf('direction="incoming"');
+const OUTGOING_START = PAGE.indexOf('direction="outgoing"');
 const INCOMING = PAGE.slice(INCOMING_START, OUTGOING_START);
 const OUTGOING = PAGE.slice(OUTGOING_START);
 
@@ -155,11 +156,16 @@ describe("listMyBookings tolerates the future response_deadline_date column", ()
     expect(ACTIONS).toMatch(/"42703"/);
     expect(ACTIONS).toMatch(/EXTENDED_BOOKING_COLUMNS/);
     expect(ACTIONS).toMatch(/BASE_BOOKING_COLUMNS/);
-    // Downgrade decision precedes the base-list retry.
-    const detect = ACTIONS.indexOf("ABSENT_COLUMN");
-    const retry = ACTIONS.indexOf("select(BASE_BOOKING_COLUMNS)");
-    expect(detect).toBeGreaterThan(-1);
-    expect(retry).toBeGreaterThan(-1);
+    // Both the obsolete-column probe and its retry run through the same
+    // scope builder. The ordinary register keeps its RLS rows, and neither
+    // attempt of the alert reader can lose its worker/status/owner filters.
+    const exactPending = 'query.eq("worker_id", workerId).eq("status", "proposed").neq("owner_id", user.id)';
+    const reader = ACTIONS.slice(ACTIONS.indexOf("async function readMyBookings("));
+    expect(reader).toContain(exactPending);
+    expect(reader).toMatch(/if \(scope === "one"\) \{\s*query = query\.eq\("id", bookingId\);\s*query = workerId\s*\? query\.or\([^\n]+\)\s*: query\.eq\("owner_id", user\.id\);\s*\} else if \(scope === "own-pending"\) \{\s*query = [^\n]+;\s*\} else if \(scope === "own-outgoing"\) \{\s*query = query\.eq\("owner_id", user\.id\);\s*\}\s*return query\.order\("created_at", \{ ascending: false \}\)/);
+    expect(reader).toContain('`owner_id.eq.${user.id},worker_id.eq.${workerId}`');
+    expect(reader).toMatch(/await readColumns\(EXTENDED_BOOKING_COLUMNS\);\s*if \(res\?\.error\?\.code === ABSENT_COLUMN\) \{[\s\S]{0,180}res = null;/);
+    expect(reader).toMatch(/if \(res === null\) \{\s*res = await readColumns\(BASE_BOOKING_COLUMNS\);/);
   });
 
   it("the downgrade is memoized per request (no doomed re-attempts in one render)", () => {
@@ -228,11 +234,27 @@ describe("no client/action code writes the reserved terminal status", () => {
 
 // ── 5. Reschedule is a PROPOSED-only affordance ─────────────────────────────
 
-describe("reschedule exists ONLY on open proposals — accepted rows are never mutated", () => {
-  it("canRescheduleProposal allows exactly 'proposed'", () => {
+describe("reschedule: open proposals change in place; an accepted booking reopens for a new decision", () => {
+  it("canRescheduleProposal allows exactly 'proposed' and 'accepted'", () => {
     for (const s of ALL_STATUSES) {
-      expect(canRescheduleProposal(s), s).toBe(s === "proposed");
+      expect(canRescheduleProposal(s), s).toBe(s === "proposed" || s === "accepted");
     }
+  });
+
+  it("changing an ACCEPTED booking reopens the worker's decision — never stays accepted", () => {
+    for (const s of ALL_STATUSES) {
+      expect(reschedulingReopensDecision(s), s).toBe(s === "accepted");
+    }
+    const MIG = readFileSync(
+      join(__dirname, "..", "..", "..", "..", "supabase", "migrations", "20260928140000_booking_accepted_not_rewritten_v1.sql"),
+      "utf8",
+    );
+    const fn = MIG.slice(MIG.indexOf("create or replace function public.reschedule_booking_proposal_v1"));
+    // the accepted branch moves the row back to 'proposed' and keeps the old terms
+    expect(fn).toMatch(/status = 'proposed',/);
+    expect(fn).toMatch(/'rescheduled', 'accepted', 'proposed'/);
+    expect(fn).toMatch(/previous_terms/);
+    expect(ACTIONS).toMatch(/"reopened"/);
   });
 
   it("the page mounts the manage controls behind canRescheduleProposal, outgoing list only", () => {

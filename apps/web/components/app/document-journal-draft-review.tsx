@@ -35,7 +35,13 @@ export async function DocumentJournalDraftReview({
   let body: React.ReactNode;
   if (draft.kind === "ok") {
     const eng = await listWorkLogEngagements();
-    if (eng.kind !== "ok" || eng.engagements.length === 0) {
+    if (eng.kind === "unavailable") {
+      body = (
+        <p className={NOTICE_CLASS} data-testid="doc-journal-draft-engagements-unavailable">
+          {t("journalDraft.engagementsUnavailable")}
+        </p>
+      );
+    } else if (eng.kind !== "ok" || eng.engagements.length === 0) {
       body = (
         <p className={NOTICE_CLASS} data-testid="doc-journal-draft-notice">
           {t("journalDraft.noEngagement")}
@@ -64,6 +70,8 @@ export async function DocumentJournalDraftReview({
             initialText={draft.text}
             engagements={eng.engagements}
             defaultEngagementId={eng.resolution.selectedId ?? null}
+            contextCandidates={eng.candidates}
+            activeOrganizationId={eng.activeOrganizationId ?? null}
             labels={{
               notesLabel: t("journalDraft.notesLabel"),
               engagementLabel: t("journalDraft.engagementLabel"),
@@ -72,6 +80,7 @@ export async function DocumentJournalDraftReview({
               saved: t("journalDraft.saved"),
               savedLink: t("journalDraft.savedLink"),
               error: t("journalDraft.error"),
+              workDateHint: t("journalDraft.workDateHint"),
             }}
           />
         </div>
