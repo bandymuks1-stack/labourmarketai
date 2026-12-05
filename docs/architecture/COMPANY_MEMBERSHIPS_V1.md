@@ -56,6 +56,13 @@ company profile). It is NOT employment:
   and `organizations.owner_profile_id`, which moves to another active owner
   (or the exit is refused as `last_owner`) (revoke / leave,
   20261021093000; decision 0016 amendment);
+- the reverse holds too (owner order 2026-12-05): ending a person's last live
+  governance engagement in an organization through `end_org_membership_v1`
+  (or `end_engagement_lifecycle_v1`, which calls it) revokes their live
+  governance membership (`owner` / `admin` / `manager` / `external_manager`,
+  status `revoked`, row kept), or is refused as `last_owner` when it is the
+  organization's last owner membership (20261205090000). A `member`
+  membership is not governance and is not touched;
 - membership creates NO project assignment and ends none;
 - membership never alters the person's identity (no `profiles` /
   `profile_roles` writes);
