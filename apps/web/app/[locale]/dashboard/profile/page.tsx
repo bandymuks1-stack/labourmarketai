@@ -1,4 +1,5 @@
 import { liveJournalEntriesOnly } from "@/lib/journal/journal-list-core";
+import { readTimer } from "@/lib/ops/read-timing";
 import { OrganizationsLeadership } from "@/components/app/organization/organizations-leadership";
 import { readOwnExperienceRelationships } from "@/lib/journal/professional-experience-read";
 import { redirect } from "next/navigation";
@@ -497,6 +498,9 @@ export default async function ProfilePage({
      * whether the "Rašyti įmonei" button could render, and that button now
      * lives on `/dashboard/communication`, which resolves it there.
      */
+    // Which of these reads holds the page (counts and ms only, slow batches
+    // only): lib/ops/read-timing.ts.
+    const reads = readTimer("profile.worker");
     const [
       prefsRes,
       compassRes,
@@ -519,51 +523,51 @@ export default async function ProfilePage({
       referralRead,
       referralLabels,
     ] = await Promise.all([
-      getOwnAvailabilityPrefs(),
+      reads.time("prefs", getOwnAvailabilityPrefs()),
       // Learning Compass (Track C): own records + the board's match results;
       // any failure is `null` → the section simply does not render.
-      readLearningCompass().catch((): LearningCompassRead | null => null),
-      getOwnWorkerLanguages(),
-      getOwnExternalProfiles(),
-      getOwnWorkerEducation(),
-      getOwnWorkerAchievements(),
-      liveJournalEntriesOnly(
+      reads.time("compass", readLearningCompass().catch((): LearningCompassRead | null => null)),
+      reads.time("languages", getOwnWorkerLanguages()),
+      reads.time("externalProfiles", getOwnExternalProfiles()),
+      reads.time("education", getOwnWorkerEducation()),
+      reads.time("achievements", getOwnWorkerAchievements()),
+      reads.time("projectEntryCount", liveJournalEntriesOnly(
         supabase
           .from("journal_entries")
           .select("*", { count: "exact", head: true })
           .eq("worker_id", workerId),
-      ).not("project_id", "is", null),
+      ).not("project_id", "is", null)),
       // Certificate/licence documents count (worker_documents is applied prod
       // schema; cert-type slugs mirror lib/cv-export/cv-sections.ts).
-      supabase
+      reads.time("certificateDocCount", supabase
         .from("worker_documents")
         .select("*", { count: "exact", head: true })
         .eq("worker_id", workerId)
         .in("document_type_slug", [
           "professional_certificate",
           "a1_certificate",
-        ]),
-      supabase
+        ])),
+      reads.time("professions", supabase
         .from("worker_professions")
         .select("id, profession_id, is_primary, label")
         .eq("worker_id", workerId)
-        .order("is_primary", { ascending: false }),
+        .order("is_primary", { ascending: false })),
       // ALL of the worker's saved skills (read model — never filtered down).
-      supabase
+      reads.time("skills", supabase
         .from("worker_skills")
         .select("skill_id, confidence_bin, verified, verified_by, verified_at, source, skills(slug)")
         .eq("worker_id", workerId)
-        .order("created_at", { ascending: true }),
+        .order("created_at", { ascending: true })),
       // DURABLE journal→skill links (v1) — graceful no-op if the migration is
       // not applied yet.
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (supabase as any)
+      reads.time("journalSkillLinks", (supabase as any)
         .from("journal_entry_skills")
         .select("journal_entry_id, skill_id")
-        .eq("worker_id", workerId),
+        .eq("worker_id", workerId)),
       // Engagement-context cards (current first): primary first, then
       // most-recent.
-      supabase
+      reads.time("history", supabase
         .from("engagement_contexts")
         .select(
           "id, organization_id, relationship_slug, title, is_primary, started_at, ended_at, organizations(display_name, legal_name, organization_type)",
@@ -581,35 +585,37 @@ export default async function ProfilePage({
             res.data
               ? withHistoricalOrgNames(supabase, res.data).then((data) => ({ ...res, data }) as typeof res)
               : Promise.resolve(res),
-        ),
+        )),
       // Was awaited INSIDE the JSX (`signals={await getOwnTrustSignals(…)}`),
       // so it could not overlap anything at all.
-      getOwnTrustSignals(workerId),
+      reads.time("trust", getOwnTrustSignals(workerId)),
       // The journal's per-skill figures (attributed / confirmed hours, share,
       // entries) through the ONE reader the journal section and the Living
       // CV use — so the profile's skills carry their magnitude. Best-effort:
       // an unreadable journal yields null (UNKNOWN), never zeros.
-      loadWorkIntelligence({ supabase, userId: user.id }, workerId).catch(
+      reads.time("workIntelligence", loadWorkIntelligence({ supabase, userId: user.id }, workerId).catch(
         () => null,
-      ),
+      )),
       // The work-card editor's reads, in the SAME parallel stage (the render
       // path is stage-budgeted by profile-render-stages guards).
-      loadPlayerCardResult().catch((): PlayerCardResult | null => null),
+      reads.time("playerCard", loadPlayerCardResult().catch((): PlayerCardResult | null => null)),
       // Every relationship to an organization (jobs, ownership, management)
       // for the one professional-experience reading (decision 0025).
-      readOwnExperienceRelationships(supabase, user.id).catch(() => null),
+      reads.time("experienceRelationships", readOwnExperienceRelationships(supabase, user.id).catch(() => null)),
       // Whether each recorded skill confirmation still STANDS
       // (lib/evidence/skill-confirmation-standing.ts) — request-cached, the
       // player card above shares the same read.
-      readOwnStandingConfirmedSkillIds(workerId),
+      reads.time("standingSkills", readOwnStandingConfirmedSkillIds(workerId)),
       // J-12: learning groups open for a learner's own join request, and the
       // learner's requests (migration 20261102160000; absent → renders nothing).
-      readJoinableCohorts().catch((): CohortJoinRead | null => null),
+      reads.time("cohortJoin", readJoinableCohorts().catch((): CohortJoinRead | null => null)),
       // Nonstop referral P2: what a partner declared, still to answer — in
       // this SAME parallel stage (no Suspense on this page, #1011).
-      readMyReferralContext(),
-      loadReferralReviewLabels(),
-    ]);
+      reads.time("referral", readMyReferralContext()),
+      reads.time("referralLabels", loadReferralReviewLabels()),
+      // `finally`: the line is written when a read rejects too — the slow
+      // failure is the case most worth reading.
+    ]).finally(() => reads.flush());
     referralReviews = referralRead.status === "ok" ? { read: referralRead.items, labels: referralLabels } : null;
 
     availabilityPrefs = prefsRes;
