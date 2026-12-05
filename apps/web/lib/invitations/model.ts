@@ -773,3 +773,21 @@ export function tokenInvitationLapsed(
   const at = Date.parse(preview.expiresAt);
   return Number.isFinite(at) && at <= now;
 }
+
+/**
+ * The outcome of an acceptance door (token or id). ANOTHER REFERRAL FROM THE
+ * SAME PARTNER (review round 23): the database answers `already_accepted`
+ * WITH `same_source_accepted: true` - the code an app deployed before
+ * 20261204070000 understands - and nothing is written. That pair is this
+ * app's own notice, `same_partner_already_accepted` (THIS row was never
+ * accepted; review round 6). An acceptance of THIS row never carries the
+ * field. Pure.
+ */
+export function acceptOutcomeOf(data: unknown): string {
+  const d = data as { outcome?: unknown; same_source_accepted?: unknown } | null;
+  const outcome = typeof d?.outcome === "string" ? d.outcome : "error";
+  if (outcome === "already_accepted" && d?.same_source_accepted === true) {
+    return "same_partner_already_accepted";
+  }
+  return outcome;
+}

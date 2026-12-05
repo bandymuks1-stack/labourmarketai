@@ -199,6 +199,23 @@ export function readFeedPage(data: unknown): FeedPage {
   return { items, next };
 }
 
+/**
+ * ONE call of `list_my_referral_context_v1`. REVIVED ROWS ONLY WHEN ASKED
+ * (review round 23, as the inbox in round 22): without `p_include_revived`
+ * the database reads live pending rows only (an app deployed before
+ * 20261204070000). This app always asks; on a database before that migration
+ * (no such parameter, PGRST202 / 42883) it falls back to the same call
+ * without it - which has nothing to revive there.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function rpcReferralContext(sb: any, args: Record<string, unknown>) {
+  const first = await sb.rpc("list_my_referral_context_v1", { ...args, p_include_revived: true });
+  if (first?.error && isMissingFunctionError(first.error)) {
+    return sb.rpc("list_my_referral_context_v1", args);
+  }
+  return first;
+}
+
 /** The whole feed, newest first, page by page (Codex P2 on #3888: an older
  *  acceptance is never cut off by one fixed limit). Null on any read error. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -206,7 +223,7 @@ export async function readReferralFeed(sb: any): Promise<unknown[] | null> {
   const out: unknown[] = [];
   let cursor: FeedPage["next"] = null;
   for (let i = 0; i < REFERRAL_FEED_MAX_PAGES; i += 1) {
-    const { data, error } = await sb.rpc("list_my_referral_context_v1", {
+    const { data, error } = await rpcReferralContext(sb, {
       p_limit: REFERRAL_FEED_PAGE,
       ...(cursor ? { p_before: cursor.before, p_before_id: cursor.beforeId } : {}),
     });
@@ -235,7 +252,7 @@ export async function readMyReferralByInvitation(
   sb: any,
   invitationId: string,
 ): Promise<{ row: MyReferralContext | null } | "missing" | null> {
-  const { data, error } = await sb.rpc("list_my_referral_context_v1", { p_invitation_id: invitationId });
+  const { data, error } = await rpcReferralContext(sb, { p_invitation_id: invitationId });
   if (error) return isMissingFunctionError(error) ? "missing" : null;
   const row = readFeedPage(data)
     .items.map((r) => toMyReferralContext(r))

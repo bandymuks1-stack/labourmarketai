@@ -21,9 +21,10 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/lib/telemetry/server-funnel", () => ({ emitServerFunnelEvent: vi.fn() }));
 
-const { acceptInvitationByIdAction } = await import("./actions");
+const { acceptInvitationByIdAction, acceptInvitationAction } = await import("./actions");
 const { readSameSourceAnswer, listInvitationsForMe, readIncomingInvitationById } = await import("./network");
-const { resolveFocusedIncomingInvitation, INCOMING_INVITATIONS_LIMIT } = await import("./model");
+const { resolveFocusedIncomingInvitation, INCOMING_INVITATIONS_LIMIT, acceptOutcomeOf } = await import("./model");
+const { readReferralFeed, readMyReferralByInvitation, REFERRAL_FEED_PAGE } = await import("./my-referral-context");
 
 beforeEach(() => rpc.mockReset());
 
@@ -250,5 +251,140 @@ describe("the focused invitation past the 50-row cap (review round 22)", () => {
 
   it("no focused id: the list as it is", async () => {
     expect(await resolveFocusedIncomingInvitation(null, many(2), vi.fn())).toEqual({ items: many(2), gone: false });
+  });
+});
+
+/**
+ * Review round 23: the onboarding suggestions read is migration-first too
+ * (as the inbox, round 22). The call without `p_include_revived` (an app
+ * deployed before 20261204070000) reads live pending rows only.
+ */
+describe("list_my_referral_context_v1 — revived rows only when asked (review round 23)", () => {
+  const at = MIGRATION.indexOf("create or replace function public.list_my_referral_context_v1(");
+  const body = MIGRATION.slice(at, MIGRATION.indexOf("end $$;", at));
+
+  it("the new signature defaults to the old behaviour: live pending rows only", () => {
+    expect(body).toMatch(/p_limit\s+integer\s+default 20,\s+p_include_revived boolean\s+default false\s+\)/);
+    expect(body).toMatch(
+      /\(\(i\.status = 'pending' and i\.expires_at > now\(\)\)[\s\S]{0,300}?or \(coalesce\(p_include_revived, false\)\s+and public\.invitation_registered_in_time_v1\(i\.id\)\)\)/,
+    );
+    expect(body).not.toMatch(/or public\.invitation_registered_in_time_v1\(i\.id\)/);
+  });
+
+  it("the four-argument function is md5-guarded, dependency-guarded, dropped, and its production ACL restored", () => {
+    expect(MIGRATION).toMatch(
+      /\('public\.list_my_referral_context_v1\(uuid,timestamp with time zone,uuid,integer\)',\s+array\['97be23ed68132171a233ad653c08df77'\]\)/,
+    );
+    const guard = MIGRATION.indexOf(
+      "where p.oid = 'public.list_my_referral_context_v1(uuid,timestamp with time zone,uuid,integer)'::regprocedure",
+    );
+    const drop = MIGRATION.indexOf(
+      "drop function if exists public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer);",
+    );
+    expect(guard).toBeGreaterThan(0);
+    expect(drop).toBeGreaterThan(guard);
+    expect(at).toBeGreaterThan(drop);
+    expect(MIGRATION).toContain(
+      "revoke all on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer, boolean) from public, anon, service_role;",
+    );
+    expect(MIGRATION).toContain(
+      "grant execute on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer, boolean) to authenticated;",
+    );
+  });
+
+  it("the rollback drops the five-argument function before restoring the four-argument one, with the same ACL", () => {
+    const drop = ROLLBACK.indexOf(
+      "drop function if exists public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer, boolean);",
+    );
+    expect(drop).toBeGreaterThan(0);
+    expect(ROLLBACK.indexOf("create or replace function public.list_my_referral_context_v1(")).toBeGreaterThan(drop);
+    expect(ROLLBACK).toContain(
+      "revoke all on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer) from public, anon, service_role;",
+    );
+    expect(ROLLBACK).toContain(
+      "grant execute on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer) to authenticated;",
+    );
+  });
+
+  it("this app asks for revived rows, in the feed and by invitation", async () => {
+    const sb = { rpc: vi.fn().mockResolvedValue({ data: { items: [], next: null }, error: null }) };
+    await readReferralFeed(sb);
+    expect(sb.rpc).toHaveBeenCalledWith("list_my_referral_context_v1", {
+      p_limit: REFERRAL_FEED_PAGE,
+      p_include_revived: true,
+    });
+    await readMyReferralByInvitation(sb, "inv-1");
+    expect(sb.rpc).toHaveBeenLastCalledWith("list_my_referral_context_v1", {
+      p_invitation_id: "inv-1",
+      p_include_revived: true,
+    });
+  });
+
+  it.each(["PGRST202", "42883"])("on a database before the migration (%s) it falls back to the call without it", async (code) => {
+    const sb = {
+      rpc: vi
+        .fn()
+        .mockResolvedValueOnce({ data: null, error: { code, message: "missing" } })
+        .mockResolvedValueOnce({ data: { items: [], next: null }, error: null })
+        .mockResolvedValueOnce({ data: null, error: { code, message: "missing" } })
+        .mockResolvedValueOnce({ data: null, error: { code, message: "missing" } }),
+    };
+    expect(await readReferralFeed(sb)).toEqual([]);
+    expect(sb.rpc).toHaveBeenNthCalledWith(2, "list_my_referral_context_v1", { p_limit: REFERRAL_FEED_PAGE });
+    // No function at all (both calls missing): still "missing", never a row.
+    expect(await readMyReferralByInvitation(sb, "inv-1")).toBe("missing");
+    expect(sb.rpc).toHaveBeenNthCalledWith(4, "list_my_referral_context_v1", { p_invitation_id: "inv-1" });
+  });
+
+  it("any other error is not retried", async () => {
+    const sb = { rpc: vi.fn().mockResolvedValue({ data: null, error: { code: "57014", message: "timeout" } }) };
+    expect(await readReferralFeed(sb)).toBeNull();
+    expect(sb.rpc).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * Review round 23: another referral from the same partner is answered with
+ * the code every deployed app understands - `already_accepted` - WITH
+ * `same_source_accepted: true`; this app reads the pair as its own notice.
+ */
+describe("the same-partner answer is understood by an older app (review round 23)", () => {
+  const fn = (name: string) => {
+    const a = MIGRATION.indexOf(`create or replace function public.${name}(`);
+    return MIGRATION.slice(a, MIGRATION.indexOf("end $function$;", a));
+  };
+
+  it("neither acceptance door returns a new outcome code", () => {
+    for (const door of [fn("accept_invitation_by_id_v2"), fn("accept_invitation_v2")]) {
+      expect(door).not.toContain("'same_partner_already_accepted'");
+      expect(door).toMatch(/'outcome', 'already_accepted',[\s\S]{0,400}?'same_source_accepted', true\);/);
+    }
+    // The token door keeps its one argument.
+    expect(MIGRATION).toMatch(/create or replace function public\.accept_invitation_v2\(p_token text\)/);
+    // An acceptance of THIS row (the revival step) never carries the field.
+    expect(fn("accept_invitation_revival_v1")).not.toContain("same_source_accepted");
+  });
+
+  it("the pair maps to this app's own notice; everything else passes through", () => {
+    expect(acceptOutcomeOf({ outcome: "already_accepted", same_source_accepted: true })).toBe(
+      "same_partner_already_accepted",
+    );
+    expect(acceptOutcomeOf({ outcome: "already_accepted" })).toBe("already_accepted");
+    expect(acceptOutcomeOf({ outcome: "already_accepted", same_source_accepted: "true" })).toBe("already_accepted");
+    expect(acceptOutcomeOf({ outcome: "accepted", same_source_accepted: true })).toBe("accepted");
+    expect(acceptOutcomeOf(null)).toBe("error");
+  });
+
+  it("both actions report it as same_partner_already_accepted", async () => {
+    rpc.mockResolvedValue({
+      data: { outcome: "already_accepted", same_source_accepted: true, relationship: "none" },
+      error: null,
+    });
+    expect(await acceptInvitationByIdAction({ invitationId: "inv-1", locale: "en" })).toEqual({
+      status: "ok",
+      outcome: "same_partner_already_accepted",
+    });
+    const byToken = await acceptInvitationAction({ token: "t", locale: "en" });
+    expect(byToken.status === "ok" && byToken.outcome).toBe("same_partner_already_accepted");
   });
 });

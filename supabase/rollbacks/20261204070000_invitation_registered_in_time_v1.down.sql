@@ -75,6 +75,11 @@ begin
   return jsonb_build_object('items', v_items);
 end $function$;
 
+-- The forward migration re-created the onboarding suggestions with
+-- p_include_revived (review round 23): drop that one, then restore the
+-- four-argument function.
+drop function if exists public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer, boolean);
+
 create or replace function public.list_my_referral_context_v1(
   p_invitation_id uuid        default null,
   p_before        timestamptz default null,
@@ -316,7 +321,7 @@ revoke all on function public.accept_invitation_by_id_v2(uuid) from public, anon
 grant execute on function public.accept_invitation_by_id_v2(uuid) to authenticated;
 revoke all on function public.list_invitations_for_me_v1() from public, anon, service_role;
 grant execute on function public.list_invitations_for_me_v1() to authenticated;
-revoke all on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer) from public, anon;
+revoke all on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer) from public, anon, service_role;
 grant execute on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer) to authenticated;
 revoke all on function public.accept_invitation_v2(text) from public, anon;
 grant execute on function public.accept_invitation_v2(text) to authenticated;

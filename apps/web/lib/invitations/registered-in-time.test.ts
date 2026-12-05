@@ -307,18 +307,19 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     for (const fn of [
       "accept_invitation_by_id_v2(uuid, boolean)",
       "list_invitations_for_me_v1(boolean, uuid)",
-      "list_my_referral_context_v1(uuid, timestamptz, uuid, integer)",
+      "list_my_referral_context_v1(uuid, timestamptz, uuid, integer, boolean)",
     ]) {
       expect(MIGRATION).toContain(`grant execute on function public.${fn} to authenticated;`);
     }
   });
 
   it("the lists widen only by the rule; the referral's own date is never changed", () => {
-    // The inbox only when the caller asks (p_include_revived, review round 22).
-    expect(MIGRATION.match(/or public\.invitation_registered_in_time_v1\(i\.id\)/g)).toHaveLength(1);
-    expect(MIGRATION).toMatch(
-      /or \(coalesce\(p_include_revived, false\)\s+and public\.invitation_registered_in_time_v1\(i\.id\)\)\)/,
-    );
+    // Both lists only when the caller asks (p_include_revived; the inbox in
+    // review round 22, the onboarding suggestions in round 23).
+    expect(MIGRATION).not.toMatch(/\bor public\.invitation_registered_in_time_v1\(i\.id\)/);
+    expect(
+      MIGRATION.match(/or \(coalesce\(p_include_revived, false\)\s+and public\.invitation_registered_in_time_v1\(i\.id\)\)\)/g),
+    ).toHaveLength(2);
     expect(MIGRATION).not.toMatch(/set expires_at|expires_at\s*=\s*now\(\)/i);
   });
 
@@ -433,7 +434,7 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
 describe("both doors give the same sibling answer (review round 5)", () => {
   const sibling =
     /if (?:v_addressee\s+and )?exists \(\s+select 1\s+from public\.invitation_acceptances a\s+join public\.invitations s on s\.id = a\.invitation_id\s+where a\.profile_id = uid\s+and a\.decision = 'accepted'\s+and s\.id <> (p_invitation_id|v_id)\s+and s\.external_source_slug = v_slug\)/;
-  it("by id and by token: another accepted referral from the partner -> same_partner_already_accepted, nothing written", () => {
+  it("by id and by token: another accepted referral from the partner -> already_accepted + same_source_accepted, nothing written", () => {
     const byId = MIGRATION.slice(
       MIGRATION.indexOf("create or replace function public.accept_invitation_by_id_v2"),
       MIGRATION.indexOf("create or replace function public.accept_invitation_v2"),
@@ -449,8 +450,11 @@ describe("both doors give the same sibling answer (review round 5)", () => {
       expect(door.indexOf("pg_advisory_xact_lock")).toBeLessThan(at);
       expect(at).toBeLessThan(door.indexOf("return public.accept_invitation_apply_v2"));
       const answer = door.slice(at, door.indexOf("end if;", door.indexOf("'same_source_accepted', true")));
-      // Its OWN outcome (review round 6): this row was never accepted.
-      expect(answer).toMatch(/return jsonb_build_object\('outcome', 'same_partner_already_accepted'/);
+      // The code every deployed app understands (review round 23), WITH the
+      // field that says it was ANOTHER referral (review round 6).
+      expect(answer).toMatch(/return jsonb_build_object\('outcome', 'already_accepted',/);
+      expect(answer).toContain("'same_source_accepted', true");
+      expect(answer).not.toContain("'same_partner_already_accepted'");
       expect(answer).not.toMatch(/insert into|update public/);
     }
     expect(byId.indexOf("'same_source_accepted', true")).toBeLessThan(
@@ -605,7 +609,7 @@ describe("a signed-in eligible person on an expired link can accept it (review r
     expect(tokenDoor.indexOf("pg_advisory_xact_lock")).toBeLessThan(recheck);
     // A RETIRED LINK answers not_found, never the partner notice (review round 12):
     // the sibling answer comes only after the locked token re-check.
-    expect(recheck).toBeLessThan(tokenDoor.indexOf("'same_partner_already_accepted'"));
+    expect(recheck).toBeLessThan(tokenDoor.indexOf("'same_source_accepted', true"));
     expect(recheck).toBeLessThan(tokenDoor.indexOf("v_revived := public.accept_invitation_revival_v1(v_id);"));
     expect(tokenDoor.indexOf("accept_invitation_revival_v1(v_id)")).toBeLessThan(
       tokenDoor.indexOf("return public.accept_invitation_apply_v2(v_id, uid);"),
@@ -979,7 +983,7 @@ describe("review round 16", () => {
     // The by-id door's sibling check reads ANY accepted row of the partner,
     // addressed or not (symmetric).
     const byId = fn("accept_invitation_by_id_v2");
-    const sibling = byId.slice(byId.indexOf("if exists ("), byId.indexOf("same_partner_already_accepted"));
+    const sibling = byId.slice(byId.indexOf("if exists ("), byId.indexOf("'same_source_accepted', true"));
     expect(sibling).not.toMatch(/invited_email/);
   });
 

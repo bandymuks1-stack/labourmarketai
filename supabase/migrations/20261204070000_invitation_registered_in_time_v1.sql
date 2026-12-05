@@ -7,9 +7,10 @@
 -- RED tier (needs-human-gate): adds two SECURITY DEFINER predicates, one
 -- SECURITY DEFINER decline door by id (review round 19), two internal
 -- revival steps (accept and decline; no client grant), re-creates six SECURITY DEFINER
--- functions (same grants; the same signatures except two that gain defaulted
--- parameters - the inbox and the by-id door, review rounds 20 and 22;
--- each guarded by its production md5 before it is replaced)
+-- functions (same grants; the same signatures except three that gain defaulted
+-- parameters - the inbox, the onboarding suggestions and the by-id door,
+-- review rounds 20, 22 and 23; each guarded by its production md5 before it
+-- is replaced)
 -- and adds one BEFORE INSERT/UPDATE trigger on profiles (onboarded_at is
 -- written only by the onboarding completion path), so that a partner
 -- referral stays visible and acceptable to its addressee who REGISTERED IN
@@ -141,8 +142,20 @@
 --     moment it can be accepted, by the database clock: a live row's own
 --     date, a revived row's expires_at + 90 days (review round 6). The app never auto-accepts
 --     such an item (pickAddressedJoinPlatform); the person still sees it.
---   * list_my_referral_context_v1(...): the 20261201090000 body with the same
---     widening in its 'pending' branch only.
+--   * list_my_referral_context_v1(uuid, timestamptz, uuid, integer) ->
+--     list_my_referral_context_v1(..., p_include_revived boolean default
+--     false) (review round 23): the 20261201090000 body with the same
+--     widening in its 'pending' branch only, and ONLY WHEN ASKED, exactly as
+--     the inbox (round 22). The call without it - every app deployed before
+--     this migration - reads the 'pending' branch as before: live rows only
+--     (an old onboarding that saw a revived row beside a live one would offer
+--     both referrals' trades as one context). The new app passes
+--     p_include_revived = true on every read and falls back to the call
+--     without it on a database before this migration (PGRST202 / 42883).
+--     Re-created like the inbox: dropped after its md5 guard and a dependency
+--     guard, exactly the production ACL restored (owner and authenticated);
+--     the rollback drops the five-argument function and restores the
+--     four-argument body.
 --   * accept_invitation_by_id_v2(uuid) -> accept_invitation_by_id_v2(uuid,
 --     p_allow_revival boolean default false) (review rounds 20 and 21): the
 --     SAME door with one parameter. SAFE BY DEFAULT (review round 21): the
@@ -177,11 +190,17 @@
 --     by-id door (above) and the token door (accept_invitation_v2, below).
 --     Lock order in both: the advisory lock, then the row lock. Under the
 --     lock BOTH doors then answer the same: when the caller already accepted
---     ANOTHER referral from the same partner, the answer is its own outcome,
---     'same_partner_already_accepted' (with "same_source_accepted": true;
---     review round 6 - 'already_accepted' wrongly said THIS row was accepted)
---     and nothing is written - live link or lapsed, token or id; the row
---     stays as it is. Two concurrent acceptances of two referrals
+--     ANOTHER referral from the same partner, nothing is written - live link
+--     or lapsed, token or id; the row stays as it is. THE ANSWER (review
+--     rounds 6 and 23): outcome 'already_accepted' - the code every deployed
+--     app already understands (an app deployed before this migration has no
+--     translation for a new code, and its onboarding would record a failed
+--     acceptance and retry it at every sign-in) - WITH "same_source_accepted":
+--     true, which says it was ANOTHER referral from the partner, not this
+--     row (review round 6). An acceptance of THIS row ('already_accepted' from
+--     the revival step or the shared core) never carries that field. The new
+--     app reads the pair as its own notice, same_partner_already_accepted.
+--     No signature changes for it (the token door keeps its one argument). Two concurrent acceptances of two referrals
 --     from the same partner therefore run one after the other, and the second
 --     sees the first one's committed acceptance.
 --     Every other case goes to accept_invitation_apply_v2 unchanged.
@@ -259,7 +278,8 @@
 -- re-created functions keep exactly their production grants (the by-id door,
 -- re-created with its new parameter, gets exactly the one-argument door's
 -- production ACL: owner and authenticated; so does the inbox, re-created
--- with its two new parameters).
+-- with its two new parameters, and the onboarding suggestions, re-created
+-- with p_include_revived).
 --
 -- ROLLBACK: supabase/rollbacks/20261204070000_invitation_registered_in_time_v1.down.sql
 
@@ -588,11 +608,27 @@ begin
   return jsonb_build_object('items', v_items);
 end $function$;
 
+-- THE ONBOARDING SUGGESTIONS GAIN p_include_revived (review round 23; see
+-- the header). The four-argument body was md5-guarded above; nothing may
+-- depend on it.
+do $$
+begin
+  if (select count(*) from pg_depend d
+        join pg_proc p on p.oid = d.refobjid
+       where p.oid = 'public.list_my_referral_context_v1(uuid,timestamp with time zone,uuid,integer)'::regprocedure
+         and d.deptype = 'n') > 0 then
+    raise exception 'list_my_referral_context_v1(uuid, timestamptz, uuid, integer) has dependants; refusing to drop';
+  end if;
+end $$;
+
+drop function if exists public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer);
+
 create or replace function public.list_my_referral_context_v1(
-  p_invitation_id uuid        default null,
-  p_before        timestamptz default null,
-  p_before_id     uuid        default null,
-  p_limit         integer     default 20
+  p_invitation_id   uuid        default null,
+  p_before          timestamptz default null,
+  p_before_id       uuid        default null,
+  p_limit           integer     default 20,
+  p_include_revived boolean     default false
 )
 returns jsonb
 language plpgsql
@@ -646,7 +682,11 @@ begin
          and lower(i.invited_email) = v_email
          and i.status in ('pending', 'expired')
          and ((i.status = 'pending' and i.expires_at > now())
-              or public.invitation_registered_in_time_v1(i.id))
+              -- A REVIVED row only when the caller asks (review round 23):
+              -- the call without it - every app deployed before this
+              -- migration - reads live rows only, exactly as before.
+              or (coalesce(p_include_revived, false)
+                  and public.invitation_registered_in_time_v1(i.id)))
          and i.external_source_slug is not null
          and i.declared_context is not null
          and (p_invitation_id is null or i.id = p_invitation_id)
@@ -824,8 +864,10 @@ begin
       hashtextextended('invitation_partner_accept:' || uid::text || ':' || v_slug, 0));
     -- The caller already accepted ANOTHER referral from this partner: one
     -- partner referring one person is one referral. Its own answer
-    -- (review round 6): 'same_partner_already_accepted' - THIS row was never
-    -- accepted and stays as it is; nothing written.
+    -- (review rounds 6 and 23): 'already_accepted' WITH same_source_accepted
+    -- true - the code every deployed app understands; the field says it was
+    -- ANOTHER referral (THIS row was never accepted and stays as it is;
+    -- nothing written). The new app reads the pair as its own notice.
     if exists (
          select 1
            from public.invitation_acceptances a
@@ -839,7 +881,7 @@ begin
           where a.invitation_id = p_invitation_id and a.profile_id = uid
             and a.decision = 'accepted') then
       select * into v_row from public.invitations where id = p_invitation_id;
-      return jsonb_build_object('outcome', 'same_partner_already_accepted',
+      return jsonb_build_object('outcome', 'already_accepted',
         'relationship', 'none', 'relationship_id', null,
         'invitation_type', v_row.invitation_type,
         'organization_id', v_row.organization_id, 'project_id', v_row.project_id,
@@ -928,7 +970,8 @@ begin
   end if;
   -- The SAME answer as the by-id door, under the row lock and after the
   -- token re-check: another referral from this partner already accepted by
-  -- the caller -> same_partner_already_accepted, nothing written.
+  -- the caller -> 'already_accepted' with same_source_accepted true (review
+  -- round 23: the code every deployed app understands), nothing written.
   if v_addressee
      and exists (
          select 1
@@ -942,7 +985,7 @@ begin
          select 1 from public.invitation_acceptances a
           where a.invitation_id = v_id and a.profile_id = uid
             and a.decision = 'accepted') then
-    return jsonb_build_object('outcome', 'same_partner_already_accepted',
+    return jsonb_build_object('outcome', 'already_accepted',
       'relationship', 'none', 'relationship_id', null,
       'invitation_type', v_row.invitation_type,
       'organization_id', v_row.organization_id, 'project_id', v_row.project_id,
@@ -1229,8 +1272,8 @@ grant execute on function public.revoke_invitation_v1(uuid) to authenticated;
 -- (owner and authenticated), whatever default privileges granted at create.
 revoke all on function public.list_invitations_for_me_v1(boolean, uuid) from public, anon, service_role;
 grant execute on function public.list_invitations_for_me_v1(boolean, uuid) to authenticated;
-revoke all on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer) from public, anon;
-grant execute on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer) to authenticated;
+revoke all on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer, boolean) from public, anon, service_role;
+grant execute on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer, boolean) to authenticated;
 revoke all on function public.decline_invitation_v2(text) from public, anon;
 grant execute on function public.decline_invitation_v2(text) to authenticated;
 revoke all on function public.decline_invitation_by_id_v1(uuid) from public, anon;

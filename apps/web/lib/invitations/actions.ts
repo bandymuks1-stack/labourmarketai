@@ -36,6 +36,7 @@ import {
   resolveRecipientLocale,
 } from "@/lib/invitations/email-content";
 import {
+  acceptOutcomeOf,
   buildInviteLink,
   clampCampaignUses,
   DEFAULT_INVITATION_EXPIRY_DAYS,
@@ -549,7 +550,7 @@ export async function acceptInvitationAction(input: {
       ? { status: "needs-migration" }
       : { status: "ok", outcome: "error" };
   }
-  const outcome = (data?.outcome ?? "error") as string;
+  const outcome = acceptOutcomeOf(data);
   const invitationId = (data?.invitation_id ?? null) as string | null;
   const relationship = (data?.relationship ?? null) as string | null;
   if (outcome === "accepted") {
@@ -702,7 +703,7 @@ export async function acceptInvitationByIdAction(input: {
       ? { status: "needs-migration" }
       : { status: "ok", outcome: "error" };
   }
-  const outcome = (data?.outcome ?? "error") as string;
+  const outcome = acceptOutcomeOf(data);
   if (outcome === "accepted") {
     await afterInvitationAccepted({
       userId: user.id,
