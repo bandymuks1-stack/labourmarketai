@@ -72,15 +72,16 @@ export function extractProfileSuggestions(text: string): ProfileSuggestions {
   if (skillSlugs.includes("flooring") && isCleaningFloorContext(foldText(lower))) {
     skillSlugs = skillSlugs.filter((s) => s !== "flooring");
   }
-  // Competence directions (owner 2026-12-05): their short-lead phrases ("ai
-  // integracij", "b2b …") and the bare architecture word carry the journal
-  // recogniser's word-start and building-context rules. Ask that recogniser,
-  // so "Studijavau pastatų architektūrą" never reads as software architecture
-  // here either.
-  if (skillSlugs.some((s) => COMPETENCE_DIRECTION_SLUGS.has(s))) {
-    const agreed = new Set(recognizeSkills(text, Number.MAX_SAFE_INTEGER).map((s) => s.slug));
-    skillSlugs = skillSlugs.filter((s) => !COMPETENCE_DIRECTION_SLUGS.has(s) || agreed.has(s));
-  }
+  // Competence directions (owner 2026-12-05): decided by the journal
+  // recogniser alone, on its FOLDED text (Codex P3: "duomenu bazes" written
+  // without diacritics is the same database design), with its word-start and
+  // context rules, so "Studijavau pastatų architektūrą" never reads as
+  // software architecture here either. Exact and synonym readings only (no
+  // fuzzy), as this extractor never guessed before.
+  const directions = recognizeSkills(text, Number.MAX_SAFE_INTEGER)
+    .filter((s) => s.via !== "fuzzy" && COMPETENCE_DIRECTION_SLUGS.has(s.slug))
+    .map((s) => s.slug);
+  skillSlugs = [...new Set([...skillSlugs.filter((s) => !COMPETENCE_DIRECTION_SLUGS.has(s)), ...directions])];
   const workDirectionSlugs = pickSlug(lower, WORK_DIRECTION_HINTS_LT);
   const professionSlugs = pickSlug(lower, PROFESSION_HINTS_LT);
 

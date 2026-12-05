@@ -871,7 +871,29 @@ describe("owner competence directions 2026-12-05 — recognised from real activi
     ["Prižiūrėjau gamybos linijos automatiką", ["business-process-automation"]],
     // sour cream is not an estimate
     ["Купил сметану и хлеб", ["cost-estimation"]],
+    // Codex P2 2026-12-05: a tool name alone is not programming, a backlog
+    // alone is any queue, a building's systems architecture is a building's
+    ["Installed GitHub Copilot for a colleague", ["ai-agent-programming"]],
+    ["Įdiegiau Claude Code kolegai", ["ai-agent-programming"]],
+    ["Cleared the backlog of invoices", ["technology-project-management"]],
+    ["Sutvarkiau sąskaitų backlog", ["technology-project-management"]],
+    ["Projektavau pastato vėdinimo sistemų architektūrą", ["software-architecture"]],
+    ["Designed the systems architecture of the building's HVAC", ["software-architecture"]],
   ];
+
+  // ...and with the context they need, the same words still count.
+  const WITH_CONTEXT: ReadonlyArray<[string, string]> = [
+    ["Wrote the code for the export with GitHub Copilot", "ai-agent-programming"],
+    ["Programavau su Claude Code naują modulį", "ai-agent-programming"],
+    ["Groomed the sprint backlog and the Jira tickets", "technology-project-management"],
+    ["Tvarkiau programinės įrangos backlog", "technology-project-management"],
+    ["Projektavau informacinės sistemos sistemų architektūrą su duomenų baze", "software-architecture"],
+  ];
+  for (const [text, slug] of WITH_CONTEXT) {
+    it(`with its context: "${text}" → ${slug}`, () => {
+      expect(firm(text), text).toContain(slug);
+    });
+  }
 
   for (const [text, forbidden] of NEGATIVE) {
     it(`negative control: "${text}"`, () => {
@@ -894,6 +916,18 @@ describe("owner competence directions 2026-12-05 — recognised from real activi
     expect(
       extractProfileSuggestions("Kuriu sistemos architektūrą ir duomenų bazės schemas").skillSlugs,
     ).toEqual(expect.arrayContaining(["software-architecture", "database-design"]));
+  });
+
+  it("the profile extractor reads text without diacritics like the journal recogniser (Codex P3)", () => {
+    expect(extractProfileSuggestions("Projektavau duomenu bazes schema").skillSlugs).toContain("database-design");
+    expect(extractProfileSuggestions("Kuriu sistemos architektura ir duomenu bazes schemas").skillSlugs).toEqual(
+      expect.arrayContaining(["software-architecture", "database-design"]),
+    );
+    expect(extractProfileSuggestions("Atlikau kodo perziura").skillSlugs).toContain("code-review");
+    // the same context rules: no software, no software architecture
+    expect(extractProfileSuggestions("Projektavau pastato vedinimo sistemu architektura").skillSlugs).not.toContain(
+      "software-architecture",
+    );
   });
 });
 

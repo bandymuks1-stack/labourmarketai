@@ -8,13 +8,13 @@
 -- after the person confirms it (doctrine §7, decision 0023). Nothing here
 -- assigns anything to anyone: these are catalogue rows only.
 --
--- ── THE MEASUREMENT (audit OI-163..OI-168, PR #4016) ───────────────────────
+-- ── WHY ────────────────────────────────────────────────────────────────────
 -- The IT family held four slugs (programming, qa-testing, it-support,
 -- web-design) and the business family held negotiation,
 -- partnership-development and project-coordination. Software architecture,
 -- code review, AI-agent work, B2B sales, estimates and strategy had no slug,
--- so 41% of the owner-context journal entries linked no skill at all and the
--- claim "AI integracijos" could never become a confirmable catalogue skill.
+-- so work of those kinds could be recorded but never linked to a
+-- confirmable catalogue skill.
 --
 -- ── REUSE FIRST ────────────────────────────────────────────────────────────
 -- Directions an existing slug already covers get SYNONYMS in the recogniser,
@@ -35,6 +35,14 @@
 -- existing row is updated or deleted. Same shape as 20260827060000 (the
 -- transversal capability seed), the precedent for this file.
 --
+-- ── PROVENANCE MARK (for the rollback) ─────────────────────────────────────
+-- Every row THIS migration inserts carries `created_at` =
+-- '2026-12-05 13:00:00+00' (this migration's version time), a value no row
+-- created at run time by `default now()` carries. A slug that already
+-- existed (e.g. `b2b-sales` from another seed) is skipped by `on conflict`
+-- and keeps its own `created_at`, so the rollback, which deletes only rows
+-- with this mark, never removes a row this migration did not create.
+--
 -- `b2b-sales` is also proposed by the unmerged draft #1577 with the same slug;
 -- whichever applies first wins and the other is a no-op.
 --
@@ -44,7 +52,9 @@
 -- ROLLBACK: supabase/rollbacks/20261205130000_competence_registry_directions_v1.down.sql
 -- ============================================================================
 
-insert into public.skills (slug, category, esco_uri) values
+insert into public.skills (slug, category, esco_uri, created_at)
+select v.slug, v.category, v.esco_uri, timestamptz '2026-12-05 13:00:00+00'
+  from (values
   -- technology
   ('software-architecture',         'it.software',
      'http://data.europa.eu/esco/skill/f7e2eb04-3e50-4561-bce1-7e51a1fec308'), -- define software architecture
@@ -74,6 +84,7 @@ insert into public.skills (slug, category, esco_uri) values
   ('cost-estimation',               'transversal.business',  null),
   ('commercial-risk-management',    'transversal.business',
      'http://data.europa.eu/esco/skill/80ae18bf-f3a4-4f83-b372-7c5c9d686865')  -- manage commercial risks
+  ) as v(slug, category, esco_uri)
 on conflict (slug) do nothing;
 
 -- POST-APPLY VERIFICATION:
@@ -86,5 +97,7 @@ on conflict (slug) do nothing;
 --      'technical-specification','strategic-management','business-development',
 --      'b2b-sales','international-business','cost-estimation',
 --      'commercial-risk-management')
---    order by slug;                                  -- expect 17 rows, active
---   select count(*) from public.skills;              -- expect 161 -> 178
+--    order by slug;                     -- expect 17 rows, active
+--   select count(*) from public.skills
+--    where created_at = timestamptz '2026-12-05 13:00:00+00';
+--                                       -- rows this migration inserted

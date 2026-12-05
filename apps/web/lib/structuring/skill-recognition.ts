@@ -293,27 +293,70 @@ const WHOLE_WORD_MAX_LEN = 3;
 const WHOLE_WORD_TERMS: ReadonlySet<string> = new Set(["kochte"].map((t) => foldText(t).trim()));
 
 /**
- * A BUILDING'S ARCHITECTURE STAYS A BUILDING'S (owner 2026-12-05, precision
- * first). The bare words "architektūra" / "architecture" / "архитектура" are
- * how a person writes "projektavau architektūrą", so they are needles of
- * software-architecture; in construction they mean the building. A
- * software-architecture reading whose ONLY evidence is a bare architecture
- * word (or a fuzzy hit) is kept only when the text is about software.
- * Anchored phrases ("sistemos architektūra", "software architecture") never
- * need this.
+ * A NAME IS NOT A COMPETENCE WITHOUT ITS CONTEXT (owner 2026-12-05, precision
+ * first; Codex P2). Some needles name the capability only in the right
+ * context, so a reading whose ONLY evidence is such a WEAK term (or a fuzzy
+ * hit) is kept only when the rest of the text supplies that context. The
+ * matched weak terms are blanked out of the text before the context test, so
+ * a tool's own name ("claude CODE") never counts as its context. Anchored
+ * phrases ("software architecture", "programavau su ai agentais") never need
+ * this.
+ *
+ *  - software-architecture: the bare words "architektūra" / "architecture" /
+ *    "архитектура" and the plural "sistemų architektūra" / "systems
+ *    architecture" are how a person writes it, but in construction they mean
+ *    the building ("pastato vėdinimo sistemų architektūra"): software context
+ *    required.
+ *  - ai-agent-programming: a tool name alone ("GitHub Copilot", "Claude
+ *    Code", "OpenAI Codex") is not programming ("installed Copilot for a
+ *    colleague"): a verb of writing or building code required.
+ *  - technology-project-management: "backlog" alone is any queue ("the
+ *    backlog of invoices"): software, sprint or ticket context required.
  */
-const BARE_ARCHITECTURE_TERMS: ReadonlySet<string> = new Set(
-  ["architektūr", "architecture", "архитектур"].map((t) => foldText(t)),
-);
 const SOFTWARE_CONTEXT_RE =
   /programin|programav|programuo|\bkod[oa]\b|\bkodas\b|kodav|software|duomenu baz|database|\bapi\b|backend|frontend|aplikacij|\bapp\b|debesij|\bcloud\b|\bserver|serveri|microservice|mikroservis|\bdi agent|\bai agent|postgres|\bsql\b|typescript|javascript|\breact\b|github|repozitor|repository|\bsaas\b|\bit sistem|informacin|программ|бэкенд|сервер|баз[аыу] данных/;
+const CODING_ACTION_RE =
+  /kodav|koduo|programav|programuo|parasiau (?:koda|programa|funkcij|skript|testus)|\bcoded\b|\bcoding\b|programmed|programming|wrote (?:the |some |a )?(?:code|function|script|feature|tests)|implemented|refactor|debugg|\bbuilt (?:an? |the )?(?:app|feature|api|service|tool|website|site|backend|frontend)|sukuriau (?:programa|aplikacij|funkcij|svetain|sistem)|написал (?:код|программ|функци|скрипт)|программировал|кодил|разрабатывал/;
+const DELIVERY_CONTEXT_RE =
+  new RegExp(SOFTWARE_CONTEXT_RE.source + /|sprint|\bscrum|kanban|\bjira\b|ticket|tiket|user stor|\bissue|\bbug|feature|release|спринт|тикет/.source);
+const WEAK_EVIDENCE_GUARDS: ReadonlyMap<string, { weak: ReadonlySet<string>; context: RegExp }> = new Map(
+  (
+    [
+      [
+        "software-architecture",
+        [
+          "architektūr",
+          "architecture",
+          "архитектур",
+          "sistemų architektūr",
+          "systems architecture",
+        ],
+        SOFTWARE_CONTEXT_RE,
+      ],
+      ["ai-agent-programming", ["claude code", "openai codex", "github copilot"], CODING_ACTION_RE],
+      ["technology-project-management", ["backlog"], DELIVERY_CONTEXT_RE],
+    ] as const
+  ).map(([slug, weak, context]) => [slug, { weak: new Set(weak.map((t) => foldText(t))), context }]),
+);
+
+/** Pure: true when `slug`'s reading rests only on weak terms (or a fuzzy hit)
+ *  and the rest of `foldedText` lacks the context it needs: drop it. */
+export function lacksRequiredContext(slug: string, foldedText: string, matchedTerms: Iterable<string>): boolean {
+  const guard = WEAK_EVIDENCE_GUARDS.get(slug);
+  if (!guard) return false;
+  const terms = [...matchedTerms];
+  if (!terms.every((t) => guard.weak.has(t))) return false;
+  let rest = foldedText;
+  for (const t of terms) rest = rest.split(t).join(" ");
+  return !guard.context.test(rest);
+}
+
+/** A building's architecture stays a building's (see lacksRequiredContext). */
 export function isBuildingArchitectureContext(
   foldedText: string,
   architectureTerms: Iterable<string>,
 ): boolean {
-  const terms = [...architectureTerms];
-  if (!terms.every((t) => BARE_ARCHITECTURE_TERMS.has(t))) return false;
-  return !SOFTWARE_CONTEXT_RE.test(foldedText);
+  return lacksRequiredContext("software-architecture", foldedText, architectureTerms);
 }
 
 /**
@@ -467,12 +510,12 @@ export function recognizeSkills(
     best.delete("warehouse-operations");
   }
 
-  // Building-architecture guard (see isBuildingArchitectureContext).
-  if (
-    best.has("software-architecture") &&
-    isBuildingArchitectureContext(folded, matchedTerms.get("software-architecture") ?? [])
-  ) {
-    best.delete("software-architecture");
+  // Weak-evidence guards (see lacksRequiredContext): a building's
+  // architecture, a tool name without coding, a backlog without software.
+  for (const slug of WEAK_EVIDENCE_GUARDS.keys()) {
+    if (best.has(slug) && lacksRequiredContext(slug, folded, matchedTerms.get(slug) ?? [])) {
+      best.delete(slug);
+    }
   }
 
   // Kitchen-place guard (see isKitchenPlaceOnlyCooking). It runs AFTER the

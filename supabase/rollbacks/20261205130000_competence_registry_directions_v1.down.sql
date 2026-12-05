@@ -1,21 +1,34 @@
 -- ============================================================================
 -- ROLLBACK for 20261205130000_competence_registry_directions_v1.sql
 --
--- The forward migration only INSERTed 17 catalogue rows. Reverting removes
--- them, but ONLY while nothing points at them. A competence a person has
--- earned from their own journal is evidence (PLATFORM_DOCTRINE §3); several
--- FKs to `skills` are ON DELETE CASCADE, so a blind delete would silently
--- destroy that evidence.
+-- The forward migration only INSERTed catalogue rows, each marked with
+-- `created_at` = '2026-12-05 13:00:00+00' (its provenance mark). Reverting
+-- removes ONLY rows that carry that mark: a slug that already existed before
+-- the migration (e.g. `b2b-sales` from another seed) was skipped by
+-- `on conflict` and keeps its own `created_at`, so it is never deleted here.
 --
--- So this script REFUSES (raises, changes nothing) if ANY row in ANY table
--- with a foreign key to public.skills references one of these slugs. The FK
--- list is read from pg_constraint at run time, so a table added later is
--- covered without editing this file. If it refuses, retire the slug instead
--- (`update public.skills set is_active = false where slug = ...`), which is the
+-- A competence a person has earned from their own journal is evidence
+-- (PLATFORM_DOCTRINE §3), and several FKs to `skills` are ON DELETE CASCADE.
+-- So this script never relies on any ON DELETE behaviour: it REFUSES
+-- (raises, changes nothing) if ANY row references one of the marked skills,
+-- and it makes that check race-free:
+--   1. `public.skills` is locked SHARE ROW EXCLUSIVE (no concurrent insert,
+--      update or delete of catalogue rows), and the marked rows are locked
+--      FOR UPDATE. FOR UPDATE conflicts with the FOR KEY SHARE lock every FK
+--      check takes, so a transaction that already inserted a reference is
+--      waited for (and then seen), and one that tries after this point waits
+--      until the rollback ends and then fails its FK check: no reference can
+--      appear between the check and the delete.
+--   2. Under that lock, every FK to public.skills (read from pg_constraint at
+--      run time, so a table added later is covered without editing this
+--      file) is counted against the referenced column. A multi-column FK to
+--      skills is not handled and REFUSES (fail closed). Every `uuid[]` column
+--      in schema public whose name contains "skill" (FK-less id arrays, e.g.
+--      a demand's required skills) is checked too.
+--   3. Only then are the locked, marked, unreferenced rows deleted, by id.
+-- If it refuses, retire the slug instead
+-- (`update public.skills set is_active = false where slug = ...`), the
 -- taxonomy's supported way to stop offering a skill without losing evidence.
---
--- `b2b-sales` may have been created by #1577 instead; if that seed linked it
--- to a profession, the guard refuses here too, which is the safe outcome.
 --
 -- The recogniser half (lib/structuring/keywords.ts) is reverted by reverting
 -- the code, not by this file.
@@ -23,7 +36,8 @@
 
 do $$
 declare
-  v_slugs text[] := array[
+  v_mark constant timestamptz := timestamptz '2026-12-05 13:00:00+00';
+  v_slugs constant text[] := array[
     'software-architecture','database-design','code-review',
     'ai-agent-programming','ai-agent-orchestration','ai-systems-integration',
     'information-security','technology-project-management',
@@ -32,22 +46,55 @@ declare
     'b2b-sales','international-business','cost-estimation',
     'commercial-risk-management'
   ];
+  v_ids uuid[];
   v_fk record;
+  v_arr record;
   v_refs bigint;
+  v_deleted bigint;
 begin
+  perform set_config('lock_timeout', '10s', true);
+  lock table public.skills in share row exclusive mode;
+
+  select coalesce(array_agg(locked.id order by locked.id), '{}'::uuid[])
+    into v_ids
+    from (
+      select s.id
+        from public.skills s
+       where s.slug = any (v_slugs)
+         and s.created_at = v_mark
+       order by s.id
+         for update
+    ) locked;
+
+  if cardinality(v_ids) = 0 then
+    raise notice 'competence registry rollback: no row carries this migration''s mark; nothing to delete';
+    return;
+  end if;
+
+  if exists (
+    select 1
+      from pg_constraint c
+     where c.contype = 'f'
+       and c.confrelid = 'public.skills'::regclass
+       and array_length(c.conkey, 1) <> 1
+  ) then
+    raise exception 'competence registry rollback refused: a multi-column foreign key references public.skills; check it by hand';
+  end if;
+
   for v_fk in
-    select c.conrelid::regclass as tbl, a.attname as col
+    select c.conrelid::regclass as tbl, a.attname as col, r.attname as ref_col
       from pg_constraint c
       join pg_attribute a
         on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+      join pg_attribute r
+        on r.attrelid = c.confrelid and r.attnum = c.confkey[1]
      where c.contype = 'f'
        and c.confrelid = 'public.skills'::regclass
-       and array_length(c.conkey, 1) = 1
   loop
     execute format(
-      'select count(*) from %s t join public.skills s on s.id = t.%I where s.slug = any($1)',
-      v_fk.tbl, v_fk.col)
-      into v_refs using v_slugs;
+      'select count(*) from %s t join public.skills s on s.%I = t.%I where s.id = any ($1)',
+      v_fk.tbl, v_fk.ref_col, v_fk.col)
+      into v_refs using v_ids;
     if v_refs > 0 then
       raise exception
         'competence registry rollback refused: % row(s) in % reference these skills; retire them with is_active = false instead',
@@ -55,5 +102,32 @@ begin
     end if;
   end loop;
 
-  delete from public.skills where slug = any(v_slugs);
+  for v_arr in
+    select c.table_name::text as table_name, c.column_name::text as column_name
+      from information_schema.columns c
+      join information_schema.tables t
+        on t.table_schema = c.table_schema and t.table_name = c.table_name
+     where c.table_schema = 'public'
+       and t.table_type = 'BASE TABLE'
+       and c.data_type = 'ARRAY'
+       and c.udt_name = '_uuid'
+       and c.column_name ilike '%skill%'
+  loop
+    execute format(
+      'select count(*) from public.%I t where t.%I && $1',
+      v_arr.table_name, v_arr.column_name)
+      into v_refs using v_ids;
+    if v_refs > 0 then
+      raise exception
+        'competence registry rollback refused: % row(s) in public.%.% list these skills; retire them with is_active = false instead',
+        v_refs, v_arr.table_name, v_arr.column_name;
+    end if;
+  end loop;
+
+  delete from public.skills where id = any (v_ids) and created_at = v_mark;
+  get diagnostics v_deleted = row_count;
+  if v_deleted <> cardinality(v_ids) then
+    raise exception 'competence registry rollback: deleted % of % locked rows; aborted', v_deleted, cardinality(v_ids);
+  end if;
+  raise notice 'competence registry rollback: % marked row(s) deleted', v_deleted;
 end $$;

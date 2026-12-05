@@ -725,7 +725,7 @@ export const SKILL_HINTS_LT: SkillHintRow[] = [
     // ── Owner directions 2026-12-05: technology competences ────────────────
     //
     // The IT family held four slugs, so architecture, code review and work
-    // with AI agents linked no skill at all (OI-163..OI-168). Every row below
+    // with AI agents linked no skill at all. Every row below
     // is a catalogue slug seeded by 20261205130000. Needle discipline as in
     // the transversal block: an exact hit becomes an UNVERIFIED suggestion the
     // person confirms, so each needle names the capability, not a bare noun.
@@ -748,9 +748,10 @@ export const SKILL_HINTS_LT: SkillHintRow[] = [
         "it sistemos projektav",
         "it sistemų projektav",
         // BARE architecture words: kept, because "projektavau architektūrą"
-        // is how the person writes it, but a context guard drops them unless
+        // is how the person writes it, but a context guard drops them (and
+        // the plural "sistemų architektūra") unless
         // the text is about software (skill-recognition:
-        // isBuildingArchitectureContext) — a building's architecture stays a
+        // lacksRequiredContext) — a building's architecture stays a
         // building's.
         "architektūr",
         "architecture",
@@ -815,7 +816,9 @@ export const SKILL_HINTS_LT: SkillHintRow[] = [
     {
       slug: "ai-agent-programming",
       needles: [
-        // The incident entry: "Kodavau programą su chat gpt ir claude code".
+        // A tool name alone is not programming: these three need a verb of
+        // writing or building code in the same text (skill-recognition:
+        // lacksRequiredContext).
         "claude code",
         "openai codex",
         "github copilot",
@@ -960,6 +963,8 @@ export const SKILL_HINTS_LT: SkillHintRow[] = [
         "sprintų planav",
         "sprint planning",
         "sprint review",
+        // Any queue has a backlog: kept only with software, sprint or ticket
+        // context (skill-recognition: lacksRequiredContext).
         "backlog",
         "scrum",
         "release planning",
