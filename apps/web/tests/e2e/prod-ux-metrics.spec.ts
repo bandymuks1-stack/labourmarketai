@@ -412,18 +412,29 @@ async function pickLink(page: Page, links: ReturnType<Page["locator"]>, accept: 
   return pick ? links.nth(pick.i) : null;
 }
 
-/** The header navigation: the bar's own links, or the phone's area sheet. */
-async function headerLink(page: Page, locale: Locale): Promise<ReturnType<Page["locator"]> | null> {
+/**
+ * The header navigation: the bar's own links, or the phone's area sheet. `why`
+ * names the step that found nothing (logged as `l1_why`), so a failed click run
+ * says whether the product or the walk stopped it: `no_trigger` (no bar link and
+ * no visible menu button), `trigger_click` (the button could not be clicked),
+ * `no_directory` (the menu screen did not show), `no_link` (it showed with no
+ * area link a read-only click may follow).
+ */
+async function headerLink(page: Page, locale: Locale): Promise<{ link: ReturnType<Page["locator"]> | null; why: string }> {
   const area = (p: string) => p.startsWith(`/${locale}/dashboard`);
   // The journal item opens the journal over the page instead of navigating: not an area link.
   const bar = await pickLink(page, page.locator('a[data-testid^="header-core-nav-"]:not([data-testid="header-core-nav-journal"])'), area, false);
-  if (bar) return bar;
+  if (bar) return { link: bar, why: "bar" };
   const trigger = page.getByTestId("header-nav-sheet-trigger").filter({ visible: true }).first();
-  if ((await trigger.count()) === 0) return null;
-  await trigger.click({ timeout: 10_000 }).catch(() => undefined);
+  if ((await trigger.count()) === 0) return { link: null, why: "no_trigger" };
+  const clicked = await trigger.click({ timeout: 10_000 }).then(() => true, () => false);
+  if (!clicked) return { link: null, why: "trigger_click" };
   const sheet = page.getByTestId("header-nav-directory");
-  await sheet.waitFor({ state: "visible", timeout: 10_000 }).catch(() => undefined);
-  return pickLink(page, sheet.locator("a[href]"), area, false);
+  // The menu is its own screen: as long as any other page load (clickAway's budget).
+  const shown = await sheet.waitFor({ state: "visible", timeout: 20_000 }).then(() => true, () => false);
+  if (!shown) return { link: null, why: "no_directory" };
+  const link = await pickLink(page, sheet.locator("a[href]"), area, false);
+  return { link, why: link ? "sheet" : "no_link" };
 }
 
 async function clickJourney(browser: Browser, w: Where, start: string): Promise<void> {
@@ -440,9 +451,15 @@ async function clickJourney(browser: Browser, w: Where, start: string): Promise<
       return;
     }
     // L1 — the header navigation (a must: every role reaches its areas from the bar or the sheet).
-    const l1 = await headerLink(page, w.locale);
+    const { link: l1, why: l1Why } = await headerLink(page, w.locale);
     const l1Ms = l1 ? await clickAway(page, l1) : null;
-    steps.push(["l1", l1Ms === null ? "0" : "1"], ["l1_ms", l1Ms === null ? "na" : n(l1Ms)]);
+    steps.push(
+      ["l1", l1Ms === null ? "0" : "1"],
+      ["l1_ms", l1Ms === null ? "na" : n(l1Ms)],
+      // Where the header step ended: its reason, and the page it left the walk on.
+      ["l1_why", l1 && l1Ms === null ? "click_stayed" : l1Why],
+      ["l1_at", staticPath(page.url())],
+    );
     if (l1Ms === null) defects.push(`${w.role} ${w.screen.label}: the header navigation did not open another area`);
     else defects.push(...(await measureHere(page, w, staticPath(page.url()), [["role", w.role], ["status", "click"], ["level", "1"]], consoleErrors, { clientNav: true })).defects);
     // L2, L3 — a link inside the page. A page with no such link is reported, not judged.
@@ -462,6 +479,12 @@ async function clickJourney(browser: Browser, w: Where, start: string): Promise<
       () => false,
     );
     steps.push(["ai_open", opened ? "1" : "0"]);
+    if (!opened) {
+      // Which page the AI step ended on, and whether a composer exists there at
+      // all (0) or exists but is not shown (hidden) — product vs walk.
+      const all = await page.getByTestId("composer-input").count().catch(() => -1);
+      steps.push(["ai_at", staticPath(page.url())], ["composer_total", n(all)]);
+    }
     if (!opened) defects.push(`${w.role} ${w.screen.label}: the AI entry did not open the conversation`);
   } finally {
     await ctx.close();
