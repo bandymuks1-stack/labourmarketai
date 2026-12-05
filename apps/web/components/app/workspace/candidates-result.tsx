@@ -9,6 +9,7 @@ import {
   prepareConfirmationAction,
 } from "@/lib/conversation/dispatch";
 import { useAuthOptional } from "@/lib/auth/context";
+import { PlanLimitLink } from "@/components/app/plan-limit-link";
 import {
   loadEmployerCandidatesForChat,
   loadEmployerDemandsForChat,
@@ -856,6 +857,9 @@ function ActionButton({
   const expectedWorkspaceId = useAuthOptional()?.activeWorkspaceId ?? undefined;
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  // The plan does not include this action (`plan_limit`): the refusal links
+  // the plan of the organization on screen, like the standalone booking form.
+  const [planLink, setPlanLink] = useState(false);
   const [done, setDone] = useState(false);
 
   // The registry's confirmation tier decides this, not the caller's opinion:
@@ -867,6 +871,7 @@ function ActionButton({
 
   const run = useCallback(() => {
     setError(null);
+    setPlanLink(false);
     start(async () => {
       let confirmationToken: string | undefined;
       if (needsToken) {
@@ -897,8 +902,18 @@ function ActionButton({
         onDone();
         return;
       }
+      // Reopening a closed need over the free plan's active-position limit is
+      // the same refusal the chat form names (inline-action-form): the limit
+      // message and the plan link; the paid ceiling names the individual plan.
+      setPlanLink(res.code === "plan_limit" || res.code === "over_open_need_limit_upgrade");
       setError(
-        res.code === "stale_context"
+        res.code === "plan_limit"
+          ? t("actionPlanLimit")
+          : res.code === "over_open_need_limit_upgrade"
+          ? tUi("errorOpenNeedLimitUpgrade")
+          : res.code === "over_open_need_limit_individual"
+          ? tUi("errorOpenNeedLimitIndividual")
+          : res.code === "stale_context"
           ? tChat("staleContext")
           : res.code === "invalid"
             ? tUi("errorInvalid")
@@ -935,6 +950,7 @@ function ActionButton({
           data-testid={`${testId}-error`}
         >
           {error}
+          {planLink ? <PlanLimitLink workspaceId={expectedWorkspaceId} testId={`${testId}-plan-link`} /> : null}
         </span>
       )}
     </span>

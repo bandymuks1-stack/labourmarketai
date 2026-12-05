@@ -113,6 +113,7 @@ export default async function PersonPage({
     offeringInactive: tMarket("offeringInactive"),
     notAvailable: tMarket("notAvailable"),
     errorGeneric: tMarket("errorGeneric"),
+    profileNote: tMarket("requestProfileNote"),
   };
   const format = await getFormatter();
 

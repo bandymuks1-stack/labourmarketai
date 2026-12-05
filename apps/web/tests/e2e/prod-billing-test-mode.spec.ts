@@ -6,6 +6,7 @@ import { closeOpenSyntheticNeedsOrFail } from "./prod-synthetic-needs";
 
 import { bearerOf, qaApi } from "./prod-qa-api";
 import { ORGANIZATION_PLAN_KEY } from "../../lib/billing/plans";
+import lt from "../../messages/lt.json";
 import { PROD_QA_MANAGER_EMAIL, PROD_QA_OWNER_EMAIL } from "../../lib/testing/prod-qa-guard";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
 
@@ -63,6 +64,9 @@ const PAYER =
 const OTHER = BILLING_ORG === "gama" ? { slot: "owner", org: ALFA } : { slot: "manager", org: GAMA };
 const NEED_LABEL = "QA-SYNTHETIC apmokėjimo patikra";
 const NOTE = `QA-SYNTHETIC ${RUN}`;
+// The account page names a plan by its localized catalog name (planBoundary.plans.*),
+// never by its raw key; this walk runs on /lt, so it expects the lt name.
+const PLAN_NAME = lt.planBoundary.plans[ORGANIZATION_PLAN_KEY];
 const state = (slot: string) => resolve(__dirname, `.storage-state.prod-qa.${slot}.json`);
 const ENABLED =
   process.env.PROD_QA_WALK === "1" &&
@@ -474,7 +478,7 @@ test("3 (7.16, 7.18, 7.17). the webhook activates the plan; a second checkout is
   evidence(`7.16/7.18 after webhook status=${view.status} within<=${POLL_MS / 1000}s`);
   expect(["active", "trialing"], `webhook_not_arrived: status=${view.status} after ${POLL_MS / 1000}s`).toContain(view.status);
   paidStatus = view.status;
-  await expect(page.getByTestId("account-billing-plan"), "the paid plan is named").toContainText(ORGANIZATION_PLAN_KEY);
+  await expect(page.getByTestId("account-billing-plan"), "the paid plan is named").toContainText(PLAN_NAME);
   await expect(page.getByTestId("account-billing-order"), "no second order button while subscribed").toHaveCount(0);
   await expect(page.getByTestId("billing-portal-open"), "the payer can manage the subscription").toBeVisible();
 
@@ -510,7 +514,7 @@ test("5 (7.18). persistence: a new browser context still shows the plan active",
   const view = await openAccount(page);
   evidence(`7.18 fresh context status=${view.status}`);
   expect(view.status, "the subscription persists").toBe(paidStatus || "active");
-  await expect(page.getByTestId("account-billing-plan")).toContainText(ORGANIZATION_PLAN_KEY);
+  await expect(page.getByTestId("account-billing-plan")).toContainText(PLAN_NAME);
   await ctx.close();
 });
 

@@ -291,6 +291,8 @@
     "conflictReload": "Last siden på nytt"
   },
   "errors": {
+    "projectsUnreadable": "[EN] Your projects could not be read right now, so nothing was saved. Try again in a moment.",
+    "projectAmbiguous": "Du er tildelt flere prosjekter. Velg før du lagrer hvilket prosjekt disse timene hører til (eller marker dem som ikke prosjektarbeid).",
     "sessionExpired": "Økten er utløpt. Logg inn på nytt.",
     "noWorkerProfile": "Fant ikke arbeidstakerprofil. Åpne kontoinnstillingene og aktiver arbeidstakerrollen.",
     "engagementRequired": "Velg arbeidskonteksten (organisasjon eller prosjekt) som denne oppføringen hører til.",
