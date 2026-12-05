@@ -82,6 +82,11 @@ export function evaluateSignals(s: MetricsSnapshot, p: MonitorProbes): SignalRes
   // be SMALLER than the people who really finished, so a mismatch can never
   // raise a BREACH by itself. Missing (the ops body before migration
   // 20261204150000) → UNKNOWN, never a guess.
+  // RESIDUAL (Codex P2, 2026-12-05; stated, no code change): onboarded_at
+  // has no environment, so onboardings finished on a PREVIEW deployment
+  // (same database) count as completions too and can keep this alert at OK
+  // while production registration is broken. Same root as the open owner
+  // decision on environment trust (no trusted per-deployment credential).
   {
     const started = metricTotal(metric(s, "registration_started_7d"));
     const done = metricTotal(metric(s, "onboarding_completed_7d"));

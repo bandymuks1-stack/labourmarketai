@@ -53,7 +53,7 @@ language sql as $$
   select count(*)::int, min(f.first_at) from (
     select sc.profile_id,
            coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'),
-                    min(sc.created_at) filter (where sc.session_id not like 'server:signup%'
+                    min(op.onboarded_at) filter (where sc.session_id not like 'server:signup%'
                       and op.onboarded_at < (select co.cutover_at from public.signup_completed_cutover co))) as first_at
       from public.pilot_events sc
       join public.profiles op on op.id = sc.profile_id and op.onboarded_at is not null

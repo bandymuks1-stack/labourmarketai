@@ -207,8 +207,9 @@ const NO_REPAIR_FIRST_TOUCH: SignupRepairFirstTouch = Object.freeze({ firstTouch
  * server would not credit it anyway. Otherwise only the six keys the
  * recorder keeps (no `utm_term`) with plain string values survive,
  * sanitized, and `landing_path` is reduced to its route template (no
- * invitation or auth token). The onboarding submit applies the same rule
- * (lib/telemetry/signup-repair-marker.ts submitOnboardingWithSignupConsent).
+ * invitation or auth token). The onboarding submit applies the same
+ * templating and allowlist but not the capture-time requirement
+ * ({@link onboardingFirstTouchPayload}).
  */
 export function signupRepairFirstTouchPayload(
   stored: Record<string, unknown> | null | undefined,
@@ -218,6 +219,14 @@ export function signupRepairFirstTouchPayload(
   if (typeof at !== "string" || at.length === 0 || at.length > 64 || !Number.isFinite(Date.parse(at))) {
     return NO_REPAIR_FIRST_TOUCH;
   }
+  const record = templatedSignupFirstTouch(stored);
+  if (!record) return NO_REPAIR_FIRST_TOUCH;
+  return { firstTouch: record, capturedAt: at };
+}
+
+/** The six recorder keys of a stored record, plain strings only, sanitized,
+ *  `landing_path` reduced to its route template; null when none survives. */
+function templatedSignupFirstTouch(stored: Record<string, unknown>): FirstTouchAttribution | null {
   const record: FirstTouchAttribution = {};
   for (const key of SIGNUP_FIRST_TOUCH_KEYS) {
     const raw = stored[key];
@@ -225,8 +234,23 @@ export function signupRepairFirstTouchPayload(
     const value = sanitizeValue(key === "landing_path" ? signupRouteTemplate(raw) : raw);
     if (value) record[key] = value;
   }
-  if (Object.keys(record).length === 0) return NO_REPAIR_FIRST_TOUCH;
-  return { firstTouch: record, capturedAt: at };
+  return Object.keys(record).length === 0 ? null : record;
+}
+
+/**
+ * Pure: the first-touch campaign of the ONBOARDING SUBMIT (Codex P2,
+ * 2026-12-05). The submit is the same request as the completion, so the
+ * campaign plainly came before it: a legacy record stored before capture
+ * times existed is accepted here, after the same templating and allowlist
+ * as the repair (no `utm_term`, no token, no other key). The capture time is
+ * required only by the later-visit repair ({@link signupRepairFirstTouchPayload}),
+ * which must show that the campaign preceded a completion in the past.
+ */
+export function onboardingFirstTouchPayload(
+  stored: Record<string, unknown> | null | undefined,
+): FirstTouchAttribution | null {
+  if (!stored || typeof stored !== "object" || Array.isArray(stored)) return null;
+  return templatedSignupFirstTouch(stored);
 }
 
 /** The repair's first-touch payload from this device, or nothing without
@@ -238,7 +262,7 @@ export function getSignupRepairFirstTouch(): SignupRepairFirstTouch {
 
 /** This device's stored first-touch record AS STORED (with its capture
  *  time), or null without consent. Only for the onboarding submit, which
- *  validates it with {@link signupRepairFirstTouchPayload} before anything
+ *  validates it with {@link onboardingFirstTouchPayload} before anything
  *  leaves the device (Codex P2, round 15). */
 export function getStoredFirstTouchRecord(): Record<string, unknown> | null {
   if (!hasAnalyticsConsent()) return null;

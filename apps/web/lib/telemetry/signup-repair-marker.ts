@@ -23,7 +23,7 @@
 import { hasAnalyticsConsent } from "@/lib/consent/analytics-consent";
 import { createClient } from "@/lib/supabase/client";
 import { boundCampaignRecord } from "@/lib/telemetry/first-touch-user-metadata";
-import { signupRepairFirstTouchPayload } from "@/lib/telemetry/attribution";
+import { onboardingFirstTouchPayload } from "@/lib/telemetry/attribution";
 
 /** The retired device-wide marker (one marker for every account). */
 export const LEGACY_SIGNUP_REPAIR_KEY = "lm.funnel.signup_repair";
@@ -267,14 +267,15 @@ export async function submitOnboardingWithSignupConsent(
   form.set("analytics_consent", choice === "granted" || choice === "refused" ? choice : "none");
   form.delete("analytics_first_touch");
   if (choice === "granted") {
-    // The SAME validation as the later-visit repair's payload (Codex P2,
-    // round 15): a record without a valid capture time (stored before
-    // capture times existed, perhaps with a raw invitation landing path)
-    // sends nothing; otherwise only the six recorder keys survive and
-    // `landing_path` is its route template (no invitation or auth token).
-    // Then bounded by bytes (Codex P2, 2026-12-05): a record stored before
-    // the byte cap may hold 120 multibyte characters per value.
-    const { firstTouch: validated } = signupRepairFirstTouchPayload(steps.readFirstTouch());
+    // The repair's templating and allowlist (Codex P2, round 15): only the
+    // six recorder keys survive and `landing_path` is its route template (no
+    // invitation or auth token). A legacy record WITHOUT a capture time is
+    // accepted here (Codex P2, 2026-12-05): this is the completion's own
+    // request, so its campaign plainly came first; only the later-visit
+    // repair needs the capture time. Then bounded by bytes (Codex P2,
+    // 2026-12-05): a record stored before the byte cap may hold 120
+    // multibyte characters per value.
+    const validated = onboardingFirstTouchPayload(steps.readFirstTouch());
     const firstTouch = boundCampaignRecord(validated ?? {});
     if (Object.keys(firstTouch).length > 0) form.set("analytics_first_touch", JSON.stringify(firstTouch));
   }

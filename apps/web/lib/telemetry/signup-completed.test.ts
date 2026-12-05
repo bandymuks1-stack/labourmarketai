@@ -773,7 +773,7 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     const g = body.indexOf("do $rb_guard$");
     expect(g).toBeGreaterThan(0);
     const block = body.slice(g, body.indexOf("$rb_guard$;", g));
-    expect(block).toContain("'8a1b083c1d90053909abcd7a962846f9'");
+    expect(block).toContain("'2111cd753e6f640be28b71af9ae82e85'");
     expect(block).toMatch(/raise exception/);
     // Before anything changes (after the lock).
     expect(g).toBeLessThan(body.indexOf("do $keep_recorder_rows$"));
@@ -820,7 +820,7 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     // The server decides these three itself, and the organization keys are
     // never taken from a caller (Codex P2); every other app key is the SQL list.
     const decided = ["surface", "preview_host", "deploy_env"];
-    expect([...SIGNUP_COMPLETED_DROPPED_KEYS].sort()).toEqual(["billing_subject", "org_role", "organization_id"]);
+    expect([...SIGNUP_COMPLETED_DROPPED_KEYS].sort()).toEqual(["billing_subject", "org_role", "organization_id", "utm_term"]);
     expect(sqlKeys).toEqual(
       appKeys.filter((k) => !decided.includes(k!) && !SIGNUP_COMPLETED_DROPPED_KEYS.includes(k!)).sort(),
     );
@@ -857,7 +857,7 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
   });
   it("the SQL reader counts ONBOARDED ACCOUNTS: the canonical row first, else a legacy row of a pre-cutover onboarding; synthetic excluded (Codex P1/P2)", () => {
     expect(code).toContain(
-      "'signup_completed_7d',     (select count(*) from (select sc.profile_id, coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'), min(sc.created_at) filter (where sc.session_id not like 'server:signup%' and op.onboarded_at < (select co.cutover_at from public.signup_completed_cutover co))) as first_at from public.pilot_events sc join public.profiles op on op.id = sc.profile_id and op.onboarded_at is not null where sc.event_name = 'signup_completed' and public.pilot_event_environment_v1(sc.metadata) = 'production' and not exists (select 1 from auth.users su where su.id = sc.profile_id and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data)) group by sc.profile_id) sc1 where sc1.first_at > now() - interval '7 days'),",
+      "'signup_completed_7d',     (select count(*) from (select sc.profile_id, coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'), min(op.onboarded_at) filter (where sc.session_id not like 'server:signup%' and op.onboarded_at < (select co.cutover_at from public.signup_completed_cutover co))) as first_at from public.pilot_events sc join public.profiles op on op.id = sc.profile_id and op.onboarded_at is not null where sc.event_name = 'signup_completed' and public.pilot_event_environment_v1(sc.metadata) = 'production' and not exists (select 1 from auth.users su where su.id = sc.profile_id and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data)) group by sc.profile_id) sc1 where sc1.first_at > now() - interval '7 days'),",
     );
     expect(code).not.toMatch(/count\(\*\) from events where event_name = 'signup_completed'/);
   });

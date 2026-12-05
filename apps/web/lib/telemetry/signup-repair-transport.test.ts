@@ -262,10 +262,24 @@ describe("the onboarding submit validates its first-touch like the repair (Codex
     expect(sent).toEqual({ utm_campaign: "w1", landing_path: "/lt/invite/[token]" });
     expect(JSON.stringify(sent)).not.toMatch(/tok3n|captured_at/);
   });
-  it("a record without a valid capture time sends no campaign at all", async () => {
-    expect(await submitWith({ utm_campaign: "w1", landing_path: "/lt/invite/Zx81kQ_tok3n" })).toBeNull();
-    expect(await submitWith({ utm_campaign: "w1", captured_at: "not a date" })).toBeNull();
+  it("a legacy record without a capture time is sent, templated and allowlisted (Codex P2, 2026-12-05)", async () => {
+    // The completion's own request: the campaign plainly came first, so the
+    // capture time is not needed here (only the later-visit repair needs it).
+    const legacy = await submitWith({
+      utm_campaign: "w1",
+      utm_term: "my own search words",
+      email: "x@y.z",
+      landing_path: "/lt/invite/Zx81kQ_tok3n?ref=mail",
+    });
+    expect(legacy).toEqual({ utm_campaign: "w1", landing_path: "/lt/invite/[token]" });
+    expect(JSON.stringify(legacy)).not.toMatch(/tok3n|search words|x@y|captured_at/);
+    expect(await submitWith({ utm_campaign: "w1", captured_at: "not a date" })).toEqual({ utm_campaign: "w1" });
+    // The later-visit repair still refuses the same legacy record.
+    expect(signupRepairFirstTouchPayload({ utm_campaign: "w1" })).toEqual({ firstTouch: null, capturedAt: null });
+  });
+  it("nothing to send: no record, or no allowlisted key", async () => {
     expect(await submitWith(null)).toBeNull();
+    expect(await submitWith({ utm_term: "q", email: "x@y.z" })).toBeNull();
   });
   it("utm_term and unknown keys never leave the device", async () => {
     const sent = await submitWith({ utm_source: "g", utm_term: "my own search words", email: "x@y.z", captured_at: AT });

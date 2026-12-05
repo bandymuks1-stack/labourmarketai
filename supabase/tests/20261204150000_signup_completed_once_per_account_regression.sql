@@ -256,14 +256,15 @@ create or replace function pg_temp.rows_of(p_uid uuid) returns int language sql 
 -- THE READING (the migration's header and ops_product_metrics_v1): one per
 -- ONBOARDED account, synthetic QA accounts excluded; an account WITH a
 -- canonical production row counts at that row (its legacy rows ignored), an
--- account WITHOUT one at its earliest legacy production row, only when its
--- onboarding completed before the recorded cutover (Codex P2).
+-- account WITHOUT one, through a legacy production row, at its onboarded_at
+-- (the completion, Codex P3 2026-12-05), only when its onboarding completed
+-- before the recorded cutover (Codex P2).
 create or replace function pg_temp.first_counted() returns table (profile_id uuid, first_at timestamptz)
 language sql as $$
   select f.profile_id, f.first_at from (
     select sc.profile_id,
            coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'),
-                    min(sc.created_at) filter (where sc.session_id not like 'server:signup%'
+                    min(op.onboarded_at) filter (where sc.session_id not like 'server:signup%'
                       and op.onboarded_at < (select co.cutover_at from public.signup_completed_cutover co))) as first_at
       from public.pilot_events sc
       join public.profiles op on op.id = sc.profile_id and op.onboarded_at is not null
@@ -599,6 +600,7 @@ begin
       'organization_id', '5c0e0000-0000-4000-8000-0000000000ff', -- never from a caller
       'org_role', 'owner',                          -- never from a caller
       'billing_subject', 'organization',            -- never from a caller
+      'utm_term', 'my own search words',            -- outside the documented keys (Codex P2, 2026-12-05)
       'deploy_env', 'production'));
   if v_res <> 'recorded' then raise exception 'FAIL C17: %', v_res; end if;
   select metadata into v_meta from public.pilot_events
@@ -608,13 +610,16 @@ begin
     raise exception 'FAIL C17: allowlisted values lost: %', v_meta;
   end if;
   if v_meta ?| array['email', 'full_name', 'intent', 'trace', 'resolution', 'preview_host',
-                     'organization_id', 'org_role', 'billing_subject'] then
+                     'organization_id', 'org_role', 'billing_subject', 'utm_term'] then
     raise exception 'FAIL C17: a key outside the allowlist survived: %', v_meta;
   end if;
   if v_meta ->> 'surface' is distinct from 'email' or v_meta ->> 'deploy_env' <> 'production' then
     raise exception 'FAIL C17: server keys not decided by the server: %', v_meta;
   end if;
-  raise notice 'PASS C17 metadata rebuilt from the allowlist; junk, nested, server and organization keys stripped';
+  if v_meta::text like '%search words%' then
+    raise exception 'FAIL C17: the caller''s utm_term value was stored: %', v_meta;
+  end if;
+  raise notice 'PASS C17 metadata rebuilt from the allowlist; junk, nested, server, organization and utm_term keys stripped';
 end $$;
 
 -- ── C18. ENVIRONMENT is one-way; the server-only setting wins ─────────
@@ -793,8 +798,10 @@ end $$;
 --   row of an account that DID finish onboarding; a relabelled duplicate
 --   never; a synthetic QA account never; an account that never finished
 --   onboarding never, whatever its label. Fixture (production):
---   a1 a4 a5 a6 a7 a8 c2 c5 d3 (canonical) and b9 (three legacy rows, the
---   first 3 days ago, onboarded) = 10 accounts in 7 days; a9 (its one
+--   a1 a4 a5 a6 a7 a8 c2 c5 d3 (canonical) = 9 accounts in 7 days; b9
+--   (three legacy rows in the last 3 days, onboarded 30 days ago, before
+--   the cutover) counts ONCE, at its completion 30 days ago (Codex P3,
+--   2026-12-05), so not in these 7 days; a9 (its one
 --   canonical row is the preview one, C15), c1 (legacy row,
 --   never onboarded), c6 (a canonical label, never onboarded), c3
 --   (non-production), c4 (completion 20 days ago), c8 (a pre-cutover
@@ -806,7 +813,7 @@ begin
   select count(*) into v_7d from pg_temp.first_counted() f
    where f.profile_id::text like '5c0e0000-0000-4000-8000-0000000000%'
      and f.first_at > now() - interval '7 days';
-  if v_7d <> 10 then raise exception 'FAIL C16: 7-day accounts % (want 10)', v_7d; end if;
+  if v_7d <> 9 then raise exception 'FAIL C16: 7-day accounts % (want 9)', v_7d; end if;
   if exists (select 1 from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000c6') then
     raise exception 'FAIL C16: a canonical label on a never-onboarded account counts (Codex P1)';
   end if;
@@ -814,20 +821,21 @@ begin
     raise exception 'FAIL C16: a person who never finished onboarding counts';
   end if;
   select count(*) into v_b9 from pg_temp.first_counted() f
-   where f.profile_id = '5c0e0000-0000-4000-8000-0000000000b9' and f.first_at > now() - interval '7 days';
+   where f.profile_id = '5c0e0000-0000-4000-8000-0000000000b9';
   if v_b9 <> 1 then raise exception 'FAIL C16: the 3-row duplicate account counts %', v_b9; end if;
-  -- The relabelled duplicate (20 days ago) does not move b9's first row.
+  -- b9 counts at its completion: neither its legacy rows (3, 2, 1 days ago)
+  -- nor the relabelled duplicate (20 days ago) date it (Codex P3).
   if (select first_at from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000b9')
-     < now() - interval '4 days' then
-    raise exception 'FAIL C16: a server:signup:dup row was counted';
+     is distinct from (select onboarded_at from public.profiles where id = '5c0e0000-0000-4000-8000-0000000000b9') then
+    raise exception 'FAIL C16: b9 is not counted at its onboarded_at';
   end if;
-  -- Its later duplicates never make it count again in a later window.
+  -- Its later legacy rows never make it count in a later window.
   select count(*) into v_36h from pg_temp.first_counted() f
-   where f.profile_id = '5c0e0000-0000-4000-8000-0000000000b9' and f.first_at > now() - interval '36 hours';
-  if v_36h <> 0 then raise exception 'FAIL C16: a duplicate counted in a later window'; end if;
+   where f.profile_id = '5c0e0000-0000-4000-8000-0000000000b9' and f.first_at > now() - interval '7 days';
+  if v_36h <> 0 then raise exception 'FAIL C16: a legacy arrival row counted in a later window'; end if;
   -- ops_product_metrics_v1 carries the same definition…
   if (select prosrc from pg_proc where oid = 'public.ops_product_metrics_v1()'::regprocedure)
-       not like '%coalesce(min(sc.created_at) filter (where sc.session_id = ''server:signup''), min(sc.created_at) filter (where sc.session_id not like ''server:signup%%'' and op.onboarded_at < (select co.cutover_at from public.signup_completed_cutover co))) as first_at%'
+       not like '%coalesce(min(sc.created_at) filter (where sc.session_id = ''server:signup''), min(op.onboarded_at) filter (where sc.session_id not like ''server:signup%%'' and op.onboarded_at < (select co.cutover_at from public.signup_completed_cutover co))) as first_at%'
      or (select prosrc from pg_proc where oid = 'public.ops_product_metrics_v1()'::regprocedure)
        not like '%from public.pilot_events sc join public.profiles op on op.id = sc.profile_id and op.onboarded_at is not null where%'
      or (select prosrc from pg_proc where oid = 'public.ops_product_metrics_v1()'::regprocedure)
@@ -1239,6 +1247,68 @@ begin
     raise exception 'FAIL C35: server-keys case %', v_meta;
   end if;
   raise notice 'PASS C35 the final metadata (server fields and recorder mark) never exceeds 2048 bytes: campaign dropped first, then caller keys';
+end $$;
+
+-- ── C36. THE 7-DAY KPI BUCKETS A LEGACY ROW BY THE COMPLETION (Codex P3,
+--        2026-12-05). e5 ARRIVED at onboarding 8 days ago (legacy row) and
+--        FINISHED yesterday, before the cutover: counted in the 7-day KPI,
+--        at its onboarded_at. e6 arrived 2 days ago but finished 9 days ago
+--        (dates as stored): not in it. The cutover is moved to 1 hour ago
+--        for this case only (inside the rolled-back transaction) and put
+--        back after.
+do $$
+declare v_saved timestamptz; v_e5 timestamptz; v_e6 timestamptz; v_ops jsonb; v_ref int;
+begin
+  select cutover_at into v_saved from public.signup_completed_cutover;
+  update public.signup_completed_cutover set cutover_at = now() - interval '1 hour';
+  insert into auth.users
+    (instance_id, id, aud, role, email, encrypted_password,
+     email_confirmed_at, created_at, updated_at,
+     raw_app_meta_data, raw_user_meta_data,
+     confirmation_token, recovery_token, email_change,
+     email_change_token_new, email_change_token_current,
+     phone_change, phone_change_token, reauthentication_token,
+     email_change_confirm_status, is_sso_user)
+  select '00000000-0000-0000-0000-000000000000',
+         ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid,
+         'authenticated', 'authenticated', 'signup-once.' || n || '@local.test', '',
+         now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
+         '{"locale":"en"}'::jsonb, '', '', '', '', '', '', '', '', 0, false
+    from unnest(array['e5', 'e6']) as n;
+  insert into public.profiles (id, email)
+  select ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid, 'signup-once.' || n || '@local.test'
+    from unnest(array['e5', 'e6']) as n
+  on conflict (id) do nothing;
+  update public.profiles set onboarded_at = now() - interval '1 day'
+   where id = '5c0e0000-0000-4000-8000-0000000000e5';
+  update public.profiles set onboarded_at = now() - interval '9 days'
+   where id = '5c0e0000-0000-4000-8000-0000000000e6';
+  set local session_replication_role = replica;
+  insert into public.pilot_events (profile_id, session_id, route, locale, event_name, result, metadata, created_at)
+  values
+    ('5c0e0000-0000-4000-8000-0000000000e5', 'legacy-arrival-e5', '/onboarding', 'en',
+     'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '8 days'),
+    ('5c0e0000-0000-4000-8000-0000000000e6', 'legacy-arrival-e6', '/onboarding', 'en',
+     'signup_completed', 'info', '{"deploy_env":"production"}'::jsonb, now() - interval '2 days');
+  set local session_replication_role = origin;
+  select first_at into v_e5 from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000e5';
+  select first_at into v_e6 from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000e6';
+  if v_e5 is distinct from (select onboarded_at from public.profiles where id = '5c0e0000-0000-4000-8000-0000000000e5')
+     or v_e5 <= now() - interval '7 days' then
+    raise exception 'FAIL C36: arrived 8 days ago, finished yesterday: counted at % (want its onboarded_at, inside 7 days)', v_e5;
+  end if;
+  if v_e6 is null or v_e6 > now() - interval '7 days' then
+    raise exception 'FAIL C36: finished 9 days ago, arrival row 2 days ago: counted at % (want outside 7 days)', v_e6;
+  end if;
+  if to_regclass('public.team_demand_offers') is not null then
+    v_ops := public.ops_product_metrics_v1();
+    select count(*) into v_ref from pg_temp.first_counted() f where f.first_at > now() - interval '7 days';
+    if (v_ops ->> 'signup_completed_7d')::int <> v_ref then
+      raise exception 'FAIL C36: ops signup_completed_7d % <> accounts %', v_ops ->> 'signup_completed_7d', v_ref;
+    end if;
+  end if;
+  update public.signup_completed_cutover set cutover_at = v_saved;
+  raise notice 'PASS C36 the 7-day KPI buckets a legacy row by the account''s onboarded_at (arrived 8 days ago, finished yesterday: counted)';
 end $$;
 
 -- ── C19. Apply order (Codex P2 #1): the precondition is in the file ───

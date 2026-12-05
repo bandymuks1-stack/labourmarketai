@@ -29,22 +29,29 @@
  * without an account.
  *
  * The SQL reader (`ops_product_metrics_v1.signup_completed_7d`) holds the
- * same definition. PURE: no IO, so the rule is pinned by unit tests.
+ * same definition; its 7-day bucket is the COMPLETION for every account (a
+ * legacy row counts at the account's `onboarded_at`, Codex P3 2026-12-05),
+ * while a reader of one window's rows (the admin funnel) sees a legacy row
+ * at its own time. PURE: no IO, so the rule is pinned by unit tests.
  */
 import { FUNNEL_EVENTS } from "./funnel-events";
 
 /** The canonical row's session label (SIGNUP_COMPLETED_SOURCE = "signup"). */
 export const CANONICAL_SIGNUP_SESSION = "server:signup";
 
-/** Metadata keys never sent with `signup_completed` (Codex P2): a
- *  registration is the person's own, so no caller-supplied organization
- *  attribution rides on it. The database recorder drops them too (its
- *  allowlist is the app's minus these); if an organization is ever
- *  attributed to a registration, the server derives it. */
+/** Metadata keys never sent with `signup_completed`. A registration is the
+ *  person's own, so no caller-supplied organization attribution rides on it
+ *  (Codex P2); if an organization is ever attributed to a registration, the
+ *  server derives it. `utm_term` is outside the documented campaign keys (a
+ *  search campaign can fill it with the visitor's own typed query), so it
+ *  never rides in the general metadata either (Codex P2, 2026-12-05). The
+ *  database recorder drops them too (its allowlist is the app's minus
+ *  these). */
 export const SIGNUP_COMPLETED_DROPPED_KEYS: readonly string[] = [
   "organization_id",
   "org_role",
   "billing_subject",
+  "utm_term",
 ];
 
 export type SignupCompletedRowLike = {

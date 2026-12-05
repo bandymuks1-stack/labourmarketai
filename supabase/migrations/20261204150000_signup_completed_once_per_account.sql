@@ -44,14 +44,17 @@
 --   - an account WITH a canonical production row counts at that row's date
 --     (its completion); its legacy rows are ignored, so an early arrival row
 --     can never hide or move a real completion (Codex P2);
---   - an account WITHOUT a canonical row counts at its earliest legacy
---     production row, ONLY when its onboarding completed before the cutover.
+--   - an account WITHOUT a canonical row counts through its legacy
+--     production row(s), ONLY when its onboarding completed before the
+--     cutover. The SQL 7-day KPI (step 6) dates that count at the account's
+--     `onboarded_at`, its completion, like the canonical row (Codex P3,
+--     2026-12-05: a legacy row is an ARRIVAL); a reader of one window's rows
+--     (the app's admin funnel) sees it at the row's own date.
 -- Why the legacy rows of finished accounts still count: no
 -- canonical row can be written for a past completion (the consent of that
 -- moment is not known on the server), so dropping them would empty every
--- past week; keeping them, at their own date, keeps past weeks exactly as
--- they were for everyone who really finished, and removes only the people
--- who never did. After the cutover no legacy row can be written (step 5),
+-- past week; keeping them keeps every past completion of everyone who
+-- really finished, and removes only the people who never did. After the cutover no legacy row can be written (step 5),
 -- and a legacy row written BEFORE it (an arrival) no longer counts for a
 -- completion AFTER it: the cutover is recorded durably (step C), not a date
 -- constant in code.
@@ -116,7 +119,7 @@
 --   0. GUARD: `ops_product_metrics_v1` must still be the body production runs
 --      (md5 1c73da29de1863deefc64c1677afe098 =
 --      20261013140000_ops_product_metrics_staff_acceptance_v2.sql, or this
---      migration's own body md5 8a1b083c1d90053909abcd7a962846f9 on a re-run); otherwise
+--      migration's own body md5 2111cd753e6f640be28b71af9ae82e85 on a re-run); otherwise
 --      the whole migration stops before changing anything.
 --   1. `pilot_event_environment_v1(metadata)` — IMMUTABLE, pure: 'production'
 --      unless the row carries `deploy_env` <> 'production' or
@@ -196,6 +199,8 @@
 --          organization attribution (`organization_id`, `org_role`,
 --          `billing_subject`): a registration is the person's own, and if an
 --          organization is ever attributed to it, the server derives it;
+--          nor utm_term, outside the documented campaign keys, from ANY
+--          caller input (general metadata included: Codex P2, 2026-12-05);
 --        - CAMPAIGN (Codex P5): the account's OWN stored first-touch campaign
 --          (auth.users.raw_user_meta_data, the six keys, bounded like
 --          lib/telemetry/first-touch-user-metadata.ts) always wins; the
@@ -243,8 +248,10 @@
 --      (metadata.recorder = 'v1', step 2a).
 --   6. READER: `ops_product_metrics_v1.signup_completed_7d` counts ACCOUNTS
 --      with `profiles.onboarded_at` set whose COUNTED completion (THE
---      READING above: the canonical row's date, else the earliest legacy
---      row of an onboarding completed before the cutover) is in the last 7
+--      READING above: the canonical row's date, else, for an account with a
+--      legacy row of an onboarding completed before the cutover, its
+--      onboarded_at: every account bucketed by its completion, never by an
+--      arrival row's date, Codex P3 2026-12-05) is in the last 7
 --      days (was: every row), synthetic QA accounts
 --      excluded. The result also carries `signup_completed_definition` =
 --      'accounts_v1' (Codex P2, round 15): the app labels the count by that
@@ -254,8 +261,12 @@
 --      onboarding completed in the last 7 days (profiles.onboarded_at),
 --      synthetic QA accounts excluded, an aggregate only and NOT consent-
 --      gated; the signup-health alerts read it, never the consent-gated
---      count (a completion without consent would raise a false P1). Every
---      other metric is byte-identical.
+--      count (a completion without consent would raise a false P1).
+--      RESIDUAL (Codex P2, 2026-12-05; stated, no code change):
+--      onboarded_at has no environment, so a completion on a PREVIEW
+--      deployment (same database) counts too and can mask a production
+--      signup-broken alert; same root as the open owner decision on
+--      environment trust. Every other metric is byte-identical.
 --   7. `is_synthetic_qa_account_v1(email, app_metadata)` — IMMUTABLE, pure,
 --      no client role: the app's synthetic QA identity rule in SQL.
 --   8. `pilot_event_route_template_v1(route)` — IMMUTABLE, pure, no client
@@ -347,7 +358,7 @@
 --   and the two-session race (…_race_a.sql with …_race_b.sql, concurrently).
 -- ROLLBACK: supabase/rollbacks/20261204150000_signup_completed_once_per_account.down.sql
 --   (it first refuses, changing nothing, unless ops_product_metrics_v1 is
---   still this migration's body, md5 8a1b083c1d90053909abcd7a962846f9, or
+--   still this migration's body, md5 2111cd753e6f640be28b71af9ae82e85, or
 --   already the restored one: a later reader change is never undone blindly;
 --   then, while the guard still stands, it adds the ids of every
 --   'server:signup' row — all the recorder's, the guard refused every other
@@ -387,9 +398,9 @@ begin
   select md5(p.prosrc) into v_md5
     from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.proname = 'ops_product_metrics_v1';
-  -- 1c73…: the 20261013140000 body (production 2026-12-04); 8a1b…: this
+  -- 1c73…: the 20261013140000 body (production 2026-12-04); 2111…: this
   -- migration's own body (a re-run, e.g. the isolated dedupe case).
-  if v_md5 is null or v_md5 not in ('1c73da29de1863deefc64c1677afe098', '8a1b083c1d90053909abcd7a962846f9') then
+  if v_md5 is null or v_md5 not in ('1c73da29de1863deefc64c1677afe098', '2111cd753e6f640be28b71af9ae82e85') then
     raise exception 'ops_product_metrics_v1 drifted (md5 %), expected 1c73da29de1863deefc64c1677afe098; migration stopped', v_md5;
   end if;
 end
@@ -709,14 +720,17 @@ declare
   -- (ENVIRONMENT), and minus the organization attribution
   -- (`organization_id`, `org_role`, `billing_subject`), never taken from a
   -- caller for this event (the app does not send it either,
-  -- SIGNUP_COMPLETED_DROPPED_KEYS). Pinned equal by
+  -- SIGNUP_COMPLETED_DROPPED_KEYS), and minus utm_term (Codex P2,
+  -- 2026-12-05): outside the documented campaign keys, so it is stripped
+  -- from the caller's general metadata too, not only from the attribution
+  -- (a search campaign can fill it with the visitor's own query). Pinned equal by
   -- lib/telemetry/signup-completed.test.ts.
   v_allowed_keys constant text[] := array[
     'trace', 'provider', 'origin', 'draft_type', 'fragment_count',
     'unresolved_unknown_count', 'skill_count', 'cls', 'fcp_ms', 'ttfb_ms',
     'had_selection', 'comment_length', 'result_kind', 'step', 'role_context',
     'intent', 'entity_type', 'success', 'audience', 'cta_id', 'utm_source',
-    'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'referrer_host',
+    'utm_medium', 'utm_campaign', 'utm_content', 'referrer_host',
     'landing_path', 'mode', 'candidate_count', 'workspace_type',
     'ref_type', 'ref_id', 'status', 'resolution'];
 begin
@@ -1128,7 +1142,11 @@ select jsonb_build_object(
   'active_wau',      (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from active where last_event > now() - interval '7 days'),
   'active_mau',      (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from active),
   'registration_started_7d', (select count(*) from events where event_name = 'registration_started' and created_at > now() - interval '7 days'),
-  'signup_completed_7d',     (select count(*) from (select sc.profile_id, coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'), min(sc.created_at) filter (where sc.session_id not like 'server:signup%' and op.onboarded_at < (select co.cutover_at from public.signup_completed_cutover co))) as first_at from public.pilot_events sc join public.profiles op on op.id = sc.profile_id and op.onboarded_at is not null where sc.event_name = 'signup_completed' and public.pilot_event_environment_v1(sc.metadata) = 'production' and not exists (select 1 from auth.users su where su.id = sc.profile_id and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data)) group by sc.profile_id) sc1 where sc1.first_at > now() - interval '7 days'),
+  -- Every counted account is bucketed by its COMPLETION (Codex P3,
+  -- 2026-12-05): the canonical row is dated at onboarded_at, and a legacy
+  -- row (an ARRIVAL at onboarding) stands for a completion at the account's
+  -- onboarded_at, never at the row's own time.
+  'signup_completed_7d',     (select count(*) from (select sc.profile_id, coalesce(min(sc.created_at) filter (where sc.session_id = 'server:signup'), min(op.onboarded_at) filter (where sc.session_id not like 'server:signup%' and op.onboarded_at < (select co.cutover_at from public.signup_completed_cutover co))) as first_at from public.pilot_events sc join public.profiles op on op.id = sc.profile_id and op.onboarded_at is not null where sc.event_name = 'signup_completed' and public.pilot_event_environment_v1(sc.metadata) = 'production' and not exists (select 1 from auth.users su where su.id = sc.profile_id and public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data)) group by sc.profile_id) sc1 where sc1.first_at > now() - interval '7 days'),
   -- Which definition signup_completed_7d has, in the SAME response (Codex P2):
   -- the app labels the number by this field, never by a second request.
   'signup_completed_definition', 'accounts_v1',
@@ -1138,6 +1156,12 @@ select jsonb_build_object(
   -- controlled since PR #4003), synthetic QA accounts excluded. The
   -- consent-gated signup_completed_7d can be 0 while people do finish (a
   -- completion without consent), so it never drives the P1 alert.
+  -- RESIDUAL (Codex P2, 2026-12-05; stated, no code change): onboarded_at
+  -- carries no environment, so an onboarding finished on a PREVIEW
+  -- deployment (same database) counts here too and can hold the
+  -- signup-broken alert at OK while production registration is broken.
+  -- Same root as the open owner decision on environment trust (no trusted
+  -- per-deployment credential); closed with that decision, not here.
   'onboarding_completed_7d', (select count(*) from public.profiles op join auth.users su on su.id = op.id where op.onboarded_at > now() - interval '7 days' and not public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data)),
   'first_real_action_30d',   (select count(*) from events where event_name = 'first_real_action'),
   'organizations_by_type_company', (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from orgs where organization_type = 'company'),
