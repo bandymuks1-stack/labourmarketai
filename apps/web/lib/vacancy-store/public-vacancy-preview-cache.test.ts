@@ -1,0 +1,127 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * The anonymous job preview is shared across requests for a few minutes
+ * (DB load, 2026-12-02): crawlers render the job pages often (measured in
+ * production; evidence in the private record). These tests drive the real
+ * reader and count the RPCs that reach the database.
+ */
+const state = vi.hoisted(() => ({
+  calls: [] as string[],
+  rows: [] as Record<string, unknown>[],
+  error: null as { code: string } | null,
+}));
+
+// The shared read goes through the cookie-less anon client, never a caller's
+// session client: the server client must not be touched at all.
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => {
+    throw new Error("the shared preview read must not use a caller's session client");
+  },
+}));
+vi.mock("@/lib/supabase/anon", () => ({
+  anonClient: () => ({
+    rpc: async (name: string, params: { p_id: string }) => {
+      state.calls.push(`${name}:${params.p_id}`);
+      await new Promise((r) => setTimeout(r, 5));
+      return { data: state.rows, error: state.error };
+    },
+  }),
+}));
+
+import { __resetPublicVacancyCache, getPublicVacancyPreview } from "./public-vacancy-preview";
+
+const ID = "11111111-1111-4111-8111-111111111111";
+const ROW = {
+  id: ID,
+  profession_slug: "welder",
+  occupation_raw: "Svetsare",
+  employment_form: null,
+  working_time: null,
+  positions: 1,
+  compensation_currency: null,
+  compensation_min: null,
+  compensation_max: null,
+  source_language: "sv",
+  published_at: "2026-09-01T00:00:00Z",
+};
+
+beforeEach(() => {
+  __resetPublicVacancyCache();
+  state.calls = [];
+  state.rows = [ROW];
+  state.error = null;
+  vi.useRealTimers();
+});
+
+describe("the anonymous preview is shared across requests", () => {
+  it("a second render of the same job within the window asks the database once", async () => {
+    const a = await getPublicVacancyPreview(ID);
+    const b = await getPublicVacancyPreview(ID);
+    expect(state.calls).toEqual([`get_public_vacancy_preview_v1:${ID}`]);
+    expect(b).toEqual(a);
+  });
+
+  it("simultaneous renders of the same job become one query", async () => {
+    await Promise.all(Array.from({ length: 8 }, () => getPublicVacancyPreview(ID)));
+    expect(state.calls).toHaveLength(1);
+  });
+
+  it("asks again once the window has passed, so a closed ad leaves the page", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-02T12:00:00Z"));
+    await getPublicVacancyPreview(ID);
+    vi.setSystemTime(new Date("2026-12-02T12:05:01Z"));
+    state.rows = [];
+    expect(await getPublicVacancyPreview(ID)).toBeNull();
+    expect(state.calls).toHaveLength(2);
+  });
+
+  it("never keeps 'not found' or 'not provisioned', so a new ad shows at once", async () => {
+    state.rows = [];
+    expect(await getPublicVacancyPreview(ID)).toBeNull();
+    state.rows = [ROW];
+    expect(await getPublicVacancyPreview(ID)).not.toBeNull();
+    state.error = { code: "PGRST202" };
+    __resetPublicVacancyCache();
+    await getPublicVacancyPreview(ID);
+    state.error = null;
+    expect(await getPublicVacancyPreview(ID)).not.toBeNull();
+    expect(state.calls).toHaveLength(4);
+  });
+
+  it("an ad far from its own expiry is shared for the window", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-02T12:00:00Z"));
+    state.rows = [{ ...ROW, expires_at: "2026-12-02T12:30:00Z" }];
+    await getPublicVacancyPreview(ID);
+    await getPublicVacancyPreview(ID);
+    expect(state.calls).toHaveLength(1);
+    // Far from expiry the window applies; the expiry itself is never exposed.
+    expect(JSON.stringify(await getPublicVacancyPreview(ID))).not.toMatch(/expires/i);
+  });
+
+  it("does not cache an ad that expires inside the window, so it leaves the page on time", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-02T12:00:00Z"));
+    state.rows = [{ ...ROW, expires_at: "2026-12-02T12:01:00Z" }];
+    expect(await getPublicVacancyPreview(ID)).not.toBeNull();
+    vi.setSystemTime(new Date("2026-12-02T12:01:01Z"));
+    state.rows = [];
+    expect(await getPublicVacancyPreview(ID)).toBeNull();
+    expect(state.calls).toHaveLength(2);
+  });
+
+  it("does not trust an unreadable expiry", async () => {
+    state.rows = [{ ...ROW, expires_at: "not a date" }];
+    await getPublicVacancyPreview(ID);
+    await getPublicVacancyPreview(ID);
+    expect(state.calls).toHaveLength(2);
+  });
+
+  it("keeps only the anonymous projection: no title, employer or place", async () => {
+    const preview = await getPublicVacancyPreview(ID);
+    expect(preview && preview !== "not_provisioned" ? preview.title : "x").toBeNull();
+    expect(JSON.stringify(preview)).not.toMatch(/employer|apply|location|city/i);
+  });
+});

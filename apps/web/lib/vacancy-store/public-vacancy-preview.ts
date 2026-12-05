@@ -29,6 +29,7 @@ import { cache } from "react";
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { anonClient } from "@/lib/supabase/anon";
 
 /**
  * These three functions were applied to production on 2026-08-18 but are not in
@@ -138,6 +139,8 @@ interface PreviewRow {
   source_language: string | null;
   attribution_code: string | null;
   published_at: string | null;
+  /** Not in the anonymous projection today; honoured by the preview cache when present. */
+  expires_at?: string | null;
   total_count?: number | string | null;
 }
 
@@ -255,6 +258,8 @@ function remember(key: string, entry: CacheEntry): void {
 export function __resetPublicVacancyCache(): void {
   resultCache.clear();
   inFlight.clear();
+  previewCache.clear();
+  previewInFlight.clear();
   lastTimeoutAt = 0;
 }
 
@@ -378,8 +383,81 @@ async function runSearch(
 export const getPublicVacancyPreview = cache(async function getPublicVacancyPreview(
   id: string,
 ): Promise<PublicVacancyPreview | null | "not_provisioned"> {
-  return readPublicVacancyPreviewWith(await createClient(), id);
+  const hit = previewCache.get(id);
+  if (hit) {
+    // Read-time check: an entry is a miss once its window has passed; a kept
+    // entry's window never reaches past the ad's own expiry (rememberPreview).
+    if (Date.now() < hit.until) return hit.value;
+    previewCache.delete(id);
+  }
+  const pending = previewInFlight.get(id);
+  if (pending) return pending;
+  const run = (async () => {
+    // The cookie-less anon client: the read is shared by every waiter, so it
+    // must not ride one caller's session (an expired token would fail them all).
+    const read = await readPreviewRowWith(anonClient(), id);
+    // Only a found, live ad is kept: "not found" and "not provisioned" are
+    // re-asked every time, so a new or reopened ad is never hidden by a cache.
+    if (read && read !== "not_provisioned") rememberPreview(id, read.preview, read.expiresAt);
+    return read && read !== "not_provisioned" ? read.preview : read;
+  })();
+  previewInFlight.set(id, run);
+  try {
+    return await run;
+  } finally {
+    previewInFlight.delete(id);
+  }
 });
+
+/**
+ * ── THE ANONYMOUS PREVIEW, SHARED ACROSS REQUESTS (DB load, 2026-12-02) ────
+ * Job pages are rendered mostly for crawlers, and each render asked the
+ * database for the same preview (measured in production; evidence in the
+ * private record). The page itself is `force-dynamic`, and stays so: a
+ * member's full ad must never be replayed from a shared cache.
+ *
+ * What IS shareable is this RPC's RESULT, for the same reason as the search
+ * cache above: `get_public_vacancy_preview_v1` reads no `auth.uid()`, no
+ * `auth.jwt()` and no `current_setting` (verified against the live function
+ * 2026-12-02); it depends on `p_id` and `now()` only, and returns the
+ * anonymous projection (no employer, no place, no apply URL; `title_raw` is
+ * NULL). Two callers asking for the same id are entitled to identical bytes.
+ *
+ * FRESHNESS. An entry lives at most PREVIEW_FRESH_MS and never past the ad's
+ * own `expires_at` when the row carries it: an ad that expires inside the
+ * window is not kept at all, and a kept entry is a miss at read time once
+ * either bound passes.
+ * REMAINING WINDOW, documented: (1) an ad withdrawn at the source
+ * (`is_active` turned false) leaves the page within PREVIEW_FRESH_MS, the
+ * same order as the 10-minute supply counters the board already shows;
+ * (2) the anonymous projection does not return `expires_at` today, so until
+ * it does (an anonymous-disclosure change, owner-gated) an expiry inside the
+ * window is also honoured only within PREVIEW_FRESH_MS. Nothing on the page
+ * claims to be newer than that.
+ * Bounded: at most PREVIEW_MAX_ENTRIES ids (small records), oldest out first.
+ */
+const PREVIEW_FRESH_MS = 5 * 60_000;
+const PREVIEW_MAX_ENTRIES = 2_000;
+const previewCache = new Map<string, { readonly until: number; readonly value: PublicVacancyPreview }>();
+const previewInFlight = new Map<string, Promise<PublicVacancyPreview | null | "not_provisioned">>();
+
+function rememberPreview(id: string, value: PublicVacancyPreview, expiresAt: string | null): void {
+  const now = Date.now();
+  const until = now + PREVIEW_FRESH_MS;
+  if (expiresAt) {
+    const expiry = Date.parse(expiresAt);
+    // An unreadable expiry is not trusted to be far away: do not keep it.
+    if (!Number.isFinite(expiry)) return;
+    // An ad expiring inside the window is not cached: every render re-asks,
+    // so the RPC's own expiry check answers the moment it lapses.
+    if (expiry <= until) return;
+  }
+  if (previewCache.size >= PREVIEW_MAX_ENTRIES) {
+    const oldest = previewCache.keys().next();
+    if (!oldest.done) previewCache.delete(oldest.value);
+  }
+  previewCache.set(id, { until, value });
+}
 
 /**
  * The same single-preview read over a SUPPLIED client — the capability door
@@ -391,6 +469,15 @@ export async function readPublicVacancyPreviewWith(
   supabase: SupabaseClient,
   id: string,
 ): Promise<PublicVacancyPreview | null | "not_provisioned"> {
+  const read = await readPreviewRowWith(supabase, id);
+  return read && read !== "not_provisioned" ? read.preview : read;
+}
+
+/** The one RPC read; also hands back the row's own expiry when it carries one. */
+async function readPreviewRowWith(
+  supabase: SupabaseClient,
+  id: string,
+): Promise<{ preview: PublicVacancyPreview; expiresAt: string | null } | null | "not_provisioned"> {
   const { data, error } = await asAny(supabase).rpc("get_public_vacancy_preview_v1", {
     p_id: id,
   });
@@ -404,7 +491,7 @@ export async function readPublicVacancyPreviewWith(
 
   const rows = (data ?? []) as PreviewRow[];
   const row = rows[0];
-  return row ? toPreview(row) : null;
+  return row ? { preview: toPreview(row), expiresAt: row.expires_at ?? null } : null;
 }
 
 /**
