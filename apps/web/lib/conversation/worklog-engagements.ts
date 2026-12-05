@@ -213,7 +213,10 @@ export async function listWorkLogEngagements(
 
   // The active projects per organization — one bounded read, so the flow can
   // ask "which project?" instead of the hours landing against none.
-  const projectsByOrg = await readActiveProjectsByOrg(supabase, worker.id);
+  // Null = the projects could not be read: the flow then offers no project
+  // question, and the save is refused visibly by the write core
+  // (`projects_unreadable`) — never filed against no project (decision 0022).
+  const projectsByOrg = (await readActiveProjectsByOrg(supabase, worker.id)) ?? new Map();
 
   // Context Intelligence (rebuild phase 3): the ACTIVE WORKSPACE orders the
   // choice — the ONE order (owner P0 2026-10-29): the active workspace's
