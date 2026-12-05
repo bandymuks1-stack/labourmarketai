@@ -1737,7 +1737,8 @@
       "today": "Seneste registrering — i dag",
       "yesterday": "Seneste registrering — i går",
       "onDate": "Seneste registrering — {date}",
-      "none": "Ingen registreringer endnu"
+      "none": "Ingen registreringer endnu",
+      "unread": "Seneste post — kunne ikke læses lige nu"
     },
     "activity": {
       "label": "Aktivitet i dag",

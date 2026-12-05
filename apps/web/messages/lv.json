@@ -3711,7 +3711,8 @@
       "today": "Pēdējais ieraksts — šodien",
       "yesterday": "Pēdējais ieraksts — vakar",
       "onDate": "Pēdējais ieraksts — {date}",
-      "none": "Ierakstu vēl nav"
+      "none": "Ierakstu vēl nav",
+      "unread": "[EN] Last entry — could not be read right now"
     },
     "activity": {
       "label": "Šodienas aktivitāte",

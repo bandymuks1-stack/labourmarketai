@@ -3711,7 +3711,8 @@
       "today": "Viimane sissekanne — täna",
       "yesterday": "Viimane sissekanne — eile",
       "onDate": "Viimane sissekanne — {date}",
-      "none": "Sissekandeid veel pole"
+      "none": "Sissekandeid veel pole",
+      "unread": "[EN] Last entry — could not be read right now"
     },
     "activity": {
       "label": "Tänane tegevus",
