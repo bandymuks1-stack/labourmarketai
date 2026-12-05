@@ -6110,19 +6110,19 @@
       "analyticsItems": [
         {
           "name": "First-visit campaign (lm.attr.first)",
-          "purpose": "Browser storage. The campaign tags (utm_*), the referring site and the landing page of your first visit. At sign-up they are copied into your own account record, so the campaign that brought you can be counted."
+          "purpose": "Browser storage. The campaign tags (utm_*), the referring site and the landing page of your first visit. At sign-up they are copied into your own account record, so the campaign that brought you can be counted. The record also keeps when that visit happened, to check that the campaign came before your sign-up."
         },
         {
           "name": "Session identifier (lm.pilot.session)",
           "purpose": "Tab storage, removed when the tab closes. A random identifier sent with each measurement event, so the steps in one tab can be counted together."
         },
         {
-          "name": "Activity markers (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
-          "purpose": "Browser storage. The last day you were active, and a marker that a sign-up is in progress."
+          "name": "Activity markers (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
+          "purpose": "Browser storage. The last day you were active, and, for each account signed in on this device, a marker that this browser has finished checking its sign-up (counted, or not countable) or that the check is still pending. The marker's name does not contain the account identifier."
         },
         {
-          "name": "Count-once markers (lm.funnel.*)",
-          "purpose": "Tab storage. Stops the same measurement event being counted twice."
+          "name": "Count-once markers (lm.funnel.login_succeeded, lm.funnel.landing_fired, lm.funnel.<event>)",
+          "purpose": "Tab storage. Stops the same measurement event, such as a page view (lm.funnel.pricing_viewed.pricing), being counted twice."
         }
       ],
       "analyticsBasis": "Refusing or withdrawing removes these items from this device at once; if you are signed in, the campaign kept with your account is cleared too. The measurement itself is based on our legitimate interest in improving the product (GDPR Art. 6(1)(f)), and you can object to it as described in the Privacy Policy."

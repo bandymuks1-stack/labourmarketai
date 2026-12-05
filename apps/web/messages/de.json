@@ -6110,19 +6110,19 @@
       "analyticsItems": [
         {
           "name": "Kampagne des ersten Besuchs (lm.attr.first)",
-          "purpose": "Browserspeicher. Die Kampagnen-Tags (utm_*), die verweisende Website und die Einstiegsseite Ihres ersten Besuchs. Bei der Registrierung werden sie in Ihren eigenen Kontodatensatz übernommen, damit die Kampagne, die Sie gebracht hat, gezählt werden kann."
+          "purpose": "Browserspeicher. Die Kampagnen-Tags (utm_*), die verweisende Website und die Einstiegsseite Ihres ersten Besuchs. Bei der Registrierung werden sie in Ihren eigenen Kontodatensatz übernommen, damit die Kampagne, die Sie gebracht hat, gezählt werden kann. Der Eintrag enthält auch den Zeitpunkt dieses Besuchs, um zu prüfen, dass die Kampagne vor Ihrer Registrierung lag."
         },
         {
           "name": "Sitzungskennung (lm.pilot.session)",
           "purpose": "Tab-Speicher, wird beim Schließen des Tabs entfernt. Eine zufällige Kennung, die mit jedem Messereignis gesendet wird, damit die Schritte in einem Tab zusammen gezählt werden können."
         },
         {
-          "name": "Aktivitätsmarker (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
-          "purpose": "Browserspeicher. Der letzte Tag, an dem Sie aktiv waren, und ein Marker, dass eine Registrierung läuft."
+          "name": "Aktivitätsmarker (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
+          "purpose": "Browserspeicher. Der letzte Tag, an dem Sie aktiv waren, und für jedes auf diesem Gerät angemeldete Konto ein Marker, dass dieser Browser die Prüfung seiner Registrierung abgeschlossen hat (gezählt oder nicht zählbar) oder dass die Prüfung noch aussteht. Der Name des Markers enthält nicht die Kontokennung."
         },
         {
-          "name": "Einmal-Zählmarker (lm.funnel.*)",
-          "purpose": "Tab-Speicher. Verhindert, dass dasselbe Messereignis doppelt gezählt wird."
+          "name": "Einmal-Zählmarker (lm.funnel.login_succeeded, lm.funnel.landing_fired, lm.funnel.<event>)",
+          "purpose": "Tab-Speicher. Verhindert, dass dasselbe Messereignis, etwa ein Seitenaufruf (lm.funnel.pricing_viewed.pricing), doppelt gezählt wird."
         }
       ],
       "analyticsBasis": "Eine Ablehnung oder ein Widerruf entfernt diese Einträge sofort von diesem Gerät; wenn Sie angemeldet sind, wird auch die bei Ihrem Konto gespeicherte Kampagne gelöscht. Die Messung selbst beruht auf unserem berechtigten Interesse an der Verbesserung des Produkts (Art. 6 Abs. 1 lit. f DSGVO), und Sie können ihr wie in der Datenschutzerklärung beschrieben widersprechen."

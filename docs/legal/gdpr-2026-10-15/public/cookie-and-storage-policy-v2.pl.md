@@ -77,9 +77,9 @@ Mierzymy, jak korzysta się z produktu: do których stron i kroków docierają u
 |---|---|---|---|
 | `lm.attr.first` | pamięć lokalna | do czasu wyczyszczenia | dane kampanii z pierwszej wizyty (tagi `utm_*`, strona odsyłająca, strona docelowa). Przy rejestracji są kopiowane do rekordu Twojego konta |
 | `lm.funnel.last_seen_day` | pamięć lokalna | do czasu wyczyszczenia | ostatni dzień Twojej aktywności, do liczenia dziennie aktywnych użytkowników |
-| `lm.funnel.signup_pending` | pamięć lokalna | do czasu wyczyszczenia | oznacza, że rejestracja jest w toku |
+| `lm.funnel.signup_repair.<hash>` | pamięć lokalna | do czasu wyczyszczenia | dla każdego konta zalogowanego na tym urządzeniu – że ta przeglądarka zakończyła sprawdzanie jego rejestracji (policzona lub niepodlegająca liczeniu) albo że sprawdzanie jeszcze trwa; nazwa to skrót (hash), a nie identyfikator konta |
 | `lm.pilot.session` | pamięć sesji | do zamknięcia karty | losowy identyfikator sesji wysyłany z każdym zdarzeniem analitycznym |
-| `lm.funnel.*` (na przykład `landing_fired`, `login_succeeded`) | pamięć sesji | do zamknięcia karty | zapobiega podwójnemu liczeniu tego samego zdarzenia analitycznego |
+| `lm.funnel.*` (na przykład `landing_fired`, `login_succeeded`, `pricing_viewed.pricing`) | pamięć sesji | do zamknięcia karty | zapobiega podwójnemu liczeniu tego samego zdarzenia analitycznego |
 
 Jeśli nie wyrazisz zgody, produkt działa tak samo.
 
