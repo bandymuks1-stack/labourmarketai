@@ -201,17 +201,13 @@ export function signupRepairGraceRemainingMs(
  *  the response is sent. complete_onboarding writes
  *  `coalesce(onboarded_at, now())`, so only a value set by THIS request's RPC
  *  can be later than the moment the request started it.
- *  THE PRE-RPC START ONLY, STRICTLY (Codex P2, 2026-12-05, round 26): the
- *  value must be strictly after `windowStartMs`, with NO clock tolerance
- *  below it and no tolerance above the end. A stale tab that submits even
- *  100 ms after another tab completed finds a value BEFORE its own start and
- *  is a repair. A value equal to the start (a tie) is the repair rule too.
- *  The end only validates the window: a successful RPC sets the value no
- *  later than it returns, so an upper bound adds nothing.
- *  RESIDUAL (stated): if the database clock runs behind the app's, a real
- *  completion can read as "before the start" and is recorded under the
- *  repair rule (still counted once, campaign judged by the repair's window);
- *  never the other way round. Two submits that BOTH started before the
+ *  The timestamp must fall after the request started and no later than its
+ *  RPC return. A tie at the start, an earlier completion from another tab,
+ *  or a timestamp beyond the observed end all use the repair rule.
+ *  RESIDUAL (stated): if the database and application clocks disagree, a
+ *  real completion can fall outside this request's window and is recorded
+ *  under the repair rule (still counted once, campaign judged by the repair's
+ *  window). Two submits that BOTH started before the
  *  write (within the same few milliseconds) both carry `completed_now`; the
  *  recorder's per-account lock and the unique index keep one row (first
  *  write wins), and both read the same account record.
@@ -225,7 +221,7 @@ export function onboardingCompletedInWindow(
   const at = Date.parse(onboardedAt);
   if (!Number.isFinite(at) || !Number.isFinite(windowStartMs) || !Number.isFinite(windowEndMs)) return false;
   if (windowEndMs < windowStartMs) return false;
-  return at > windowStartMs;
+  return at > windowStartMs && at <= windowEndMs;
 }
 
 /** Pure (Codex P2): may the later-visit repair credit this device's

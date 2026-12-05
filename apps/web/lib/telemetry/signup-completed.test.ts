@@ -606,7 +606,7 @@ describe("server funnel: a known refusal never reads the account's campaign", ()
     expect(funnel).toContain("analyticsAttributionMetadata({ campaign: withAccountCampaign })");
     expect(funnel).toContain("omitAccountCampaign: true");
     expect(attribution).toMatch(/opts\.campaign === false \? Promise\.resolve\(\{\}\) : resolveFirstTouchAttribution\(\)/);
-    expect(actionsSrc).toMatch(/input\.omitAccountCampaign !== true \? firstTouchFromUserMetadata/);
+    expect(actionsSrc).toMatch(/input\.omitAccountCampaign !== true\s+\? firstTouchFromUserMetadata/);
   });
 });
 
@@ -821,7 +821,7 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
   });
   it("the ACCOUNT's stored campaign wins over the caller's; a caller campaign is replaced by it later (Codex P5)", () => {
     // Read from the account record by the recorder itself, never from the caller.
-    expect(recorder).toMatch(/select u\.raw_user_meta_data, u\.created_at into v_user_meta, v_created_at\s+from auth\.users u where u\.id = v_uid;/);
+    expect(recorder).toMatch(/else\s+select u\.raw_user_meta_data into v_user_meta from auth\.users u where u\.id = v_uid;/);
     // Bounded like lib/telemetry/first-touch-user-metadata.ts: 120 characters
     // AND 240 bytes (capCampaignValue), cut on a character boundary, trimmed
     // (Codex P3, 2026-12-05; SQL C38).
@@ -1531,7 +1531,10 @@ describe("a later-visit repair never reads the account metadata (Codex P2 round 
   const sql = read(MIGRATION);
   it("the app: no account campaign on a repair's metadata; the capture time goes to the recorder", () => {
     expect(funnel).toContain("analyticsAttributionMetadata({ campaign: withAccountCampaign })");
+    expect(actionsSrc).toContain('const signupRepair = eventName === "signup_completed" && input.signupRepaired === true;');
+    expect(actionsSrc).toMatch(/user && !signupRepair && input\.omitAccountCampaign !== true\s*\? firstTouchFromUserMetadata\(user\.user_metadata\)/);
     expect(actionsSrc).toContain("if (repaired) for (const k of USER_METADATA_FIRST_TOUCH_KEYS) delete signupMetadata[k];");
+    expect(sql).toMatch(/if v_campaign_repair then\s+select u\.created_at into v_created_at from auth\.users u where u\.id = v_uid;\s+else\s+select u\.raw_user_meta_data into v_user_meta/);
     expect(actionsSrc).toMatch(/repaired && typeof input\.firstTouchCapturedAt === "string"[^?]*\? \{ captured_at: input\.firstTouchCapturedAt \}/);
   });
   it("the recorder: account metadata only on the immediate write; a repair only an in-window first touch", () => {
@@ -1580,7 +1583,7 @@ describe("only the request that completed onboarding prefers the account campaig
     );
     expect(code).toContain("await recordSignupCompleted(user, null, analyticsConsent, options);");
   });
-  it("onboardingCompletedInWindow: only a value strictly after this request's pre-RPC start is the completion", () => {
+  it("onboardingCompletedInWindow: only a value inside this request window is the completion", () => {
     const start = Date.parse("2026-12-05T10:00:00.000Z");
     const end = start + 120;
     const iso = (ms: number) => new Date(ms).toISOString();
@@ -1593,8 +1596,10 @@ describe("only the request that completed onboarding prefers the account campaig
     expect(onboardingCompletedInWindow(iso(start), start, end)).toBe(false);
     expect(onboardingCompletedInWindow(iso(start - 1), start, end)).toBe(false);
     expect(onboardingCompletedInWindow(iso(start - 250), start, end)).toBe(false);
-    // The end is not a bound (a successful RPC sets the value before it returns).
-    expect(onboardingCompletedInWindow(iso(end + 1_000), start, end)).toBe(true);
+    // A completion outside this request's window takes the repair path.
+    expect(onboardingCompletedInWindow(iso(end), start, end)).toBe(true);
+    expect(onboardingCompletedInWindow(iso(end + 1), start, end)).toBe(false);
+    expect(onboardingCompletedInWindow(iso(end + 1_000), start, end)).toBe(false);
     // Missing / unreadable / inverted window: not this request.
     expect(onboardingCompletedInWindow(null, start, end)).toBe(false);
     expect(onboardingCompletedInWindow("", start, end)).toBe(false);

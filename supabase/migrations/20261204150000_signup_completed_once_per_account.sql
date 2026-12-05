@@ -903,8 +903,11 @@ begin
   v_campaign_repair := v_repaired
                        or not v_completed_now
                        or v_onboarded_at < now() - interval '10 minutes';
-  select u.raw_user_meta_data, u.created_at into v_user_meta, v_created_at
-    from auth.users u where u.id = v_uid;
+  if v_campaign_repair then
+    select u.created_at into v_created_at from auth.users u where u.id = v_uid;
+  else
+    select u.raw_user_meta_data into v_user_meta from auth.users u where u.id = v_uid;
+  end if;
   if v_campaign_repair then
     if jsonb_typeof(p_attribution) = 'object'
        and jsonb_typeof(p_attribution -> 'captured_at') = 'string'

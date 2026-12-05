@@ -321,8 +321,11 @@ export async function recordTelemetryEvent(
   // (Codex P2, 2026-12-05): 120 multibyte characters per value could take the
   // row over the cap and fail it before the database could drop them.
   const callerMetadata = boundCallerCampaign(input.metadata ?? {});
+  const signupRepair = eventName === "signup_completed" && input.signupRepaired === true;
   const accountFirstTouch =
-    user && input.omitAccountCampaign !== true ? firstTouchFromUserMetadata(user.user_metadata) : {};
+    user && !signupRepair && input.omitAccountCampaign !== true
+      ? firstTouchFromUserMetadata(user.user_metadata)
+      : {};
   const withAccountFirstTouch =
     Object.keys(accountFirstTouch).length > 0
       ? sanitizeMetadata({ ...accountFirstTouch, ...callerMetadata }, originStamp)
@@ -394,7 +397,7 @@ export async function recordTelemetryEvent(
         Object.entries(sanitizedMetadata).filter(([k]) => !SIGNUP_COMPLETED_DROPPED_KEYS.includes(k)),
       ),
     );
-    const repaired = input.signupRepaired === true;
+    const repaired = signupRepair;
     // A repair never sends the account's campaign keys in its metadata
     // (Codex P2, round 21); the recorder ignores them on a repair as well.
     if (repaired) for (const k of USER_METADATA_FIRST_TOUCH_KEYS) delete signupMetadata[k];
