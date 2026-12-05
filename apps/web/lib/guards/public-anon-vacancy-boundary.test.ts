@@ -74,9 +74,13 @@ describe("anonymous public-vacancy boundary (owner directive 2026-08-24)", () =>
   });
 
   it("both latest functions expose only the two approved codes, including every search branch", () => {
-    for (const [name, count] of [["get_public_vacancy_preview_v1", 1], ["search_public_vacancy_previews_v1", 6]] as const) {
+    for (const [name, count, latest] of [
+      ["get_public_vacancy_preview_v1", 1, "20261127120000_public_vacancy_source_labels_v1.sql"],
+      // 2026-12-04: the board and profession pages page on the index, then join; same projection.
+      ["search_public_vacancy_previews_v1", 6, "20261204120000_public_vacancy_board_page_on_index_v1.sql"],
+    ] as const) {
       const { file, body } = latestDefinition(name);
-      expect(file).toBe("20261127120000_public_vacancy_source_labels_v1.sql");
+      expect(file).toBe(latest);
       expect(body.match(/when 'nav' then 'vacancySources.attribution.nav'::text/g)).toHaveLength(count);
       expect(body.match(/when 'arbetsformedlingen' then 'vacancySources.attribution.arbetsformedlingen'::text/g)).toHaveLength(count);
       expect(body.match(/else null::text end/g)).toHaveLength(count);

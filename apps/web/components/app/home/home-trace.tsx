@@ -98,6 +98,7 @@ export async function HomeTraceView({
       href="/dashboard/activity"
       data-testid="home-trace-all"
       className="inline-flex min-h-11 items-center text-support text-text-secondary underline-offset-4 hover:text-text-primary hover:underline"
+      prefetch={false}
     >
       {t("all")}
     </Link>
@@ -162,6 +163,7 @@ export async function HomeTraceView({
           <Link
             href="/dashboard/journal"
             className="inline-flex min-h-11 items-center text-support text-text-primary underline-offset-4 hover:underline"
+            prefetch={false}
           >
             {t("openJournal")}
           </Link>
@@ -230,6 +232,7 @@ export function TraceChainList({
               href={item.href as "/dashboard"}
               className="group -mx-2 flex flex-col gap-2 rounded-control px-2 py-1 transition-colors hover:bg-ink-700/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
               data-testid={`home-trace-${item.origin}`}
+              prefetch={false}
             >
               <span className="flex items-baseline justify-between gap-3">
                 <span className="min-w-0 truncate text-body font-medium text-text-primary">{title(item)}</span>

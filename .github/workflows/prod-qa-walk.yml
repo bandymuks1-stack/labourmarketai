@@ -349,7 +349,7 @@ jobs:
       # the health brake cannot catch that kind of stall until its cause is fixed. Raise after that.
       PROD_QA_WALK_DAILY_BUDGET: "48"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/scripts
 
@@ -447,7 +447,7 @@ jobs:
       PROD_QA_WALK: "1"
       PROD_QA_EXPERIENCE_STAGE: ${{ github.event_name == 'workflow_dispatch' && (inputs.spec == 'experience-dispute-prepare' || inputs.spec == 'experience-dispute-verify') && inputs.spec || '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The brakes again, AFTER the concurrency wait and BEFORE anything touches
       # production: the budget job's answers may be minutes old by now. The gap
@@ -746,7 +746,8 @@ jobs:
             const listed = new Set(m.screens.filter((s) => s.privacy === "PASS" && s.file).map((s) => s.file));
             const pngs = fs.readdirSync(dir).filter((f) => f.endsWith(".png"));
             const stray = pngs.filter((f) => !listed.has(f));
-            // Owner 2026-12-02: the synthetic worker's own CV only, 3 blocks x 3 widths.
+            // Owner 2026-12-02: the synthetic worker CV only, 3 blocks x 3 widths. This script is
+            // single-quoted shell: an apostrophe here ends the quote (run 47020626872 read "own").
             const ok = m.expected === 9 && m.screens.length === m.expected;
             if (!ok || stray.length > 0) { console.error(`screens=${m.screens.length} expected=${m.expected} stray=${stray.length}`); process.exit(1); }
             const pass = m.screens.filter((s) => s.status === "PASS").length;
@@ -762,7 +763,11 @@ jobs:
         if: always() && steps.lcv.outputs.encrypted == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: prod-qa-living-cv-screens-${{ github.run_id }}
+          # NOT `prod-qa-<spec>-<run_id>`: that is the result upload's name for this
+          # spec, and a second artifact with the same name answers 409 Conflict,
+          # so the result (and its walk log) was never published and the job
+          # failed even on a passing walk (runs 47033624726, 47334236258).
+          name: prod-qa-living-cv-screens-encrypted-${{ github.run_id }}
           retention-days: 7
           if-no-files-found: error
           path: |

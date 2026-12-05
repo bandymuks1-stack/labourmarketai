@@ -243,7 +243,16 @@ export function ReservationNotice({
       <p className="text-xs font-semibold text-state-warning">{labels.reservationCollidesTitle}</p>
       <ul className="flex flex-col gap-0.5">
         {verdict.collisions.map((c) => (
-          <li key={`${c.source}:${c.sourceId}`} className="text-xs text-text-secondary">
+          <li
+            key={`${c.source}:${c.sourceId}`}
+            className="text-xs text-text-secondary"
+            data-collision-kind={c.source}
+            // The row id the override receipt stores (an opaque id); never
+            // for an absence, whose id the receipt does not keep either.
+            data-collision-source-id={c.source === "absence" ? undefined : c.sourceId}
+            data-overlap-start={c.overlapStart}
+            data-overlap-end={c.overlapEnd}
+          >
             <span className="font-mono uppercase tracking-label text-text-muted">
               {labels.reservationSource[c.source]}
             </span>{" "}
@@ -267,6 +276,7 @@ export function ReservationNotice({
                   disabled={busy}
                   onClick={() => onSwap(a.profileId)}
                   data-testid="assign-reservation-swap"
+                  data-profile-id={a.profileId}
                   variant="secondary"
                   size="sm"
                   className="min-h-11"
@@ -383,7 +393,9 @@ export function ProjectAssignmentManager({
   const [endPending, startEnd] = useTransition();
   // The human decision on a collision, keyed to the result it answers so a new
   // assignment never inherits the previous decision.
-  const [decision, setDecision] = useState<{ for: unknown } | null>(null);
+  // `receiptId`: the override receipt the Keep action returned (an opaque id;
+  // the existing receipt on an idempotent replay), absent for undo / swap.
+  const [decision, setDecision] = useState<{ for: unknown; receiptId?: string } | null>(null);
   const [deciding, startDeciding] = useTransition();
   const decided = decision !== null && decision.for === assignState;
   // Undo / swap that did not happen must say so: the manager otherwise reads
@@ -415,7 +427,7 @@ export function ProjectAssignmentManager({
         setKeepFailed(true);
         return;
       }
-      setDecision({ for: assignState });
+      setDecision({ for: assignState, receiptId: r.receipt === "recorded" ? r.receiptId : undefined });
     });
   };
   const swapAssignment = (profileId: string) => {
@@ -680,7 +692,12 @@ export function ProjectAssignmentManager({
             ) : null}
           </div>
           {decided ? (
-            <p className="text-xs text-state-success" role="status" data-testid="assign-reservation-decided">
+            <p
+              className="text-xs text-state-success"
+              role="status"
+              data-testid="assign-reservation-decided"
+              data-receipt-id={decision?.receiptId}
+            >
               {labels.reservationDecided}
             </p>
           ) : assignState?.ok && assignState.reservation ? (
