@@ -211,7 +211,7 @@ function boundCallerCampaign(raw: Record<string, unknown>): Record<string, unkno
   for (const key of CAMPAIGN_METADATA_KEYS) {
     if (key in raw) campaign[key] = raw[key];
   }
-  const bounded = boundCampaignRecord(campaign);
+  const bounded = boundCampaignRecord(campaign, CAMPAIGN_METADATA_KEYS);
   return { ...withoutCampaignKeys(raw), ...bounded };
 }
 

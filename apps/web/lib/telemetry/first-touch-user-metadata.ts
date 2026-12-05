@@ -79,17 +79,16 @@ export function capCampaignValue(value: string): string {
   return out;
 }
 
-/** Every campaign key a first-touch record may carry: the six above plus
- *  `utm_term` (kept by the browser record; never read back from the account). */
-export const CAMPAIGN_RECORD_KEYS = [...USER_METADATA_FIRST_TOUCH_KEYS, "utm_term"] as const;
-
 /** Pure: a first-touch record bounded for sending (the browser, before the
- *  onboarding submit; the server's caller metadata): only the campaign keys
- *  ({@link CAMPAIGN_RECORD_KEYS}, a fixed list, never a caller's key), string
+ *  onboarding submit; the server's caller metadata): only the given fixed
+ *  key list (default: the six read-back keys; never a caller's key), string
  *  values only, each capped by {@link capCampaignValue}; empty values dropped. */
-export function boundCampaignRecord(record: Record<string, unknown>): Record<string, string> {
+export function boundCampaignRecord(
+  record: Record<string, unknown>,
+  keys: readonly string[] = USER_METADATA_FIRST_TOUCH_KEYS,
+): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const key of CAMPAIGN_RECORD_KEYS) {
+  for (const key of keys) {
     const value = Object.prototype.hasOwnProperty.call(record, key) ? record[key] : undefined;
     if (typeof value !== "string") continue;
     const capped = capCampaignValue(value).trim();
