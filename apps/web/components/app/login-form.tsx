@@ -91,7 +91,7 @@ export function LoginForm({
   // `getSafeReturnPath` so an open-redirect query can't survive.
   // Read with `useUrlQuery`, not `useSearchParams()`: the latter keeps this
   // whole form out of the server HTML (see lib/auth/use-url-query.ts).
-  const searchParams = useUrlQuery();
+  const { searchParams, ready: queryReady } = useUrlQuery();
   const nextParam = searchParams.get("next");
   const nextPath = getSafeReturnPath(nextParam, locale);
   const oauthErrorCode = searchParams.get("error");
@@ -514,22 +514,18 @@ export function LoginForm({
         </Button>
         <span className="text-xs text-text-muted">
           {t("no_account")}{" "}
-          <Link
-            // Preserve the `?next=…` the middleware attached, so a user
-            // bounced from /dashboard/journal → login → signup still
-            // returns to /dashboard/journal after onboarding.
-            href={
-              nextParam
-                ? `/auth/signup?next=${encodeURIComponent(nextPath)}`
-                : "/auth/signup"
-            }
-            // Underlined for the same reason as the signup page's sign-in
-            // link: in a sentence, colour alone does not mark a link (WCAG 1.4.1).
-            className="text-brand-blue underline underline-offset-2 hover:text-brand-champagne"
-            data-testid="login-signup-link"
-          >
-            {t("signup_link")}
-          </Link>
+          {/* A bare signup URL would discard a pending invitation or request. */}
+          {queryReady ? (
+            <Link
+              href={nextParam ? `/auth/signup?next=${encodeURIComponent(nextPath)}` : "/auth/signup"}
+              className="text-brand-blue underline underline-offset-2 hover:text-brand-champagne"
+              data-testid="login-signup-link"
+            >
+              {t("signup_link")}
+            </Link>
+          ) : (
+            <span role="link" aria-disabled="true">{t("signup_link")}</span>
+          )}
         </span>
       </div>
 

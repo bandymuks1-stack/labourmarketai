@@ -12,11 +12,9 @@ import { useMemo, useSyncExternalStore } from "react";
  * appeared only after every script had loaded and run (6.9 s in the mobile
  * lab), and pushed the consent banner down when it did (layout shift 0.154).
  *
- * Here the server render and the first client render see an EMPTY query, so
- * the form is in the HTML and hydration matches it; React then re-renders
- * with the real query before the person can act. The parameters only add to
- * the form (a notice, a return path), so the empty first render is the plain
- * form, never a wrong one.
+ * The server and first hydration render have no query snapshot yet. A real
+ * browser snapshot can be empty, so keep that distinct from the pending state.
+ * The form renders immediately, but query-dependent links must wait.
  */
 function subscribe(onChange: () => void): () => void {
   window.addEventListener("popstate", onChange);
@@ -24,9 +22,10 @@ function subscribe(onChange: () => void): () => void {
 }
 
 const readClient = (): string => window.location.search;
-const readServer = (): string => "";
+const readServer = (): null => null;
 
-export function useUrlQuery(): URLSearchParams {
-  const search = useSyncExternalStore(subscribe, readClient, readServer);
-  return useMemo(() => new URLSearchParams(search), [search]);
+export function useUrlQuery() {
+  const search = useSyncExternalStore<string | null>(subscribe, readClient, readServer);
+  const searchParams = useMemo(() => new URLSearchParams(search ?? ""), [search]);
+  return { searchParams, ready: search !== null };
 }

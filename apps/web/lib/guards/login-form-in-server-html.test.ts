@@ -1,6 +1,21 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import * as query from "@/lib/auth/use-url-query";
+import { LoginForm } from "@/components/app/login-form";
+
+vi.mock("next-intl", () => ({
+  useLocale: () => "lt",
+  useTranslations: () => (key: string) => key,
+}));
+vi.mock("@/lib/i18n/navigation", () => ({ Link: "a" }));
+vi.mock("@/components/app/google-button", () => ({ GoogleButton: () => null }));
+vi.mock("@/components/app/auth-legal-notice", () => ({ AuthLegalNotice: () => null }));
+vi.mock("@/components/app/in-app-browser-notice", () => ({ InAppBrowserNotice: () => null }));
+vi.mock("@/lib/invitations/signup-accept-action", () => ({}));
+vi.mock("@/lib/supabase/client", () => ({}));
 
 /**
  * Speed P0 (2026-11-12). The login page arrived with NO form in its HTML: the
@@ -12,21 +27,41 @@ describe("the login form is part of the server HTML", () => {
   const root = join(__dirname, "..", "..");
   const form = readFileSync(join(root, "components", "app", "login-form.tsx"), "utf8");
   const page = readFileSync(join(root, "app", "[locale]", "auth", "login", "page.tsx"), "utf8");
-  const hook = readFileSync(join(root, "lib", "auth", "use-url-query.ts"), "utf8");
+
+  it("renders the POST form and sign-up label without a target until the URL is known", () => {
+    const html = renderToStaticMarkup(createElement(LoginForm));
+    expect(html).toMatch(/<form[^>]*method="post"/);
+    expect(html).toContain('type="email"');
+    expect(html).toContain('type="password"');
+    expect(html).toContain("signup_link");
+    expect(html).not.toContain("/auth/signup");
+  });
 
   it("the form does not call useSearchParams()", () => {
     expect(form).not.toMatch(/import \{[^}]*useSearchParams[^}]*\} from "next\/navigation"/);
-    expect(form).toContain("const searchParams = useUrlQuery();");
+    expect(form).toContain("= useUrlQuery();");
   });
 
   it("the page renders the form directly, with no empty Suspense fallback", () => {
     expect(page).not.toContain("fallback={null}");
     expect(page).toContain("<LoginForm");
+    expect(page).toContain("export const revalidate = 300;");
   });
 
-  it("the query hook gives the server and the first client render an empty query", () => {
-    expect(hook).toContain("useSyncExternalStore(subscribe, readClient, readServer)");
-    expect(hook).toContain('const readServer = (): string => "";');
+  it.each([
+    ["", "/auth/signup"],
+    ["?next=%2Fdashboard%2Fjournal%3Fview%3Dweek", "/auth/signup?next=%2Flt%2Fdashboard%2Fjournal%3Fview%3Dweek"],
+    ["?next=https%3A%2F%2Fexample.org", "/auth/signup?next=%2Flt%2Fdashboard"],
+  ])("enables the sanitized sign-up target after reading %j", (search, href) => {
+    const snapshot = vi.spyOn(query, "useUrlQuery").mockReturnValue({
+      searchParams: new URLSearchParams(search),
+      ready: true,
+    });
+    try {
+      expect(renderToStaticMarkup(createElement(LoginForm))).toContain(`href="${href}"`);
+    } finally {
+      snapshot.mockRestore();
+    }
   });
 
   it("text typed before React attaches is kept, not wiped by the query re-render", () => {
