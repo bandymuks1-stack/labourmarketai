@@ -2495,6 +2495,9 @@
     }
   },
   "scouting": {
+    "comms": {
+      "pausedUnread": "Ühenduse võtmine on ajutiselt peatatud. Praegu ei õnnestunud huviavaldusi laadida ja keegi võis oma huviavalduse tagasi võtta."
+    },
     "pool": {
       "factsUnreadable": "Osa sellest, mille need inimesed on kirja pannud, ei õnnestunud praegu lugeda, seega see järjestus ei ole usaldusväärne. Kedagi ei näidata siin väiksemana, kui ta on — puuduvad lihtsalt võrdluse aluseks olevad faktid. Laadige hetke pärast uuesti.",
       "statesUnreadable": "[EN] Some candidate states (raised hands, shortlist, bookings, conversations) could not be read just now. A missing marker below does not mean it did not happen.",
@@ -4695,6 +4698,8 @@
       "sent": "[EN] Reply sent."
     },
     "results": {
+      "candidatesStatesUnreadable": "Osa kandidaatide andmeid (huviavaldused, eelvalik, broneeringud ja vestlused) ei õnnestunud praegu laadida. Kui allpool mõni märge puudub, võib vastav toiming siiski olla tehtud.",
+      "candidateContactPaused": "Ühenduse võtmine on ajutiselt peatatud. Praegu ei õnnestunud huviavaldusi laadida ja keegi võis oma huviavalduse tagasi võtta.",
       "openFull": "Ava täisekraan",
       "station": {
         "profile": "Ava profiil",
