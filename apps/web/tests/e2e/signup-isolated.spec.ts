@@ -379,8 +379,7 @@ test("S-6. a forgotten password: the reset mail arrives, the new password works,
   await page.locator('input[type="email"][name="email"]').fill(address);
   await page.locator('form button[type="submit"]').first().click();
   const link = await lastMailLink(address);
-  await page.goto(link);
-  await page.waitForURL(/reset-password/, { timeout: 60_000 });
+  await openRecoveryLink(page, link, /reset-password/);
   await changePasswordAndVerify(page, address);
 });
 
@@ -397,28 +396,56 @@ test("S-6b. a recovery template link waits for confirmation before the password 
   const callback = new URL("/en/auth/callback", BASE);
   callback.searchParams.set("token_hash", data.properties.hashed_token);
   callback.searchParams.set("type", "recovery");
-  await page.goto(callback.href);
+  await openRecoveryLink(page, callback.href, `${BASE}/en/auth/forgot-password`);
 
   const confirm = page.locator("form[data-recovery-confirm]")
     .getByRole("button", { name: "Continue", exact: true });
   await expect(confirm).toBeVisible();
-  await expect(page).toHaveURL(`${BASE}/en/auth/forgot-password`, { timeout: 30_000 });
   await expect(page.locator('input[name="confirm_password"]')).toHaveCount(0);
 
-  const posted = page.waitForResponse((response) =>
-    response.url() === `${BASE}/en/auth/callback` && response.request().method() === "POST",
-  );
-  await confirm.click();
-  expect((await posted).status()).toBe(303);
-  await expect(page).toHaveURL(`${BASE}/en/auth/reset-password`, { timeout: 60_000 });
+  // A failed POST can redirect back to a URL containing the unspent token.
+  let status: number | undefined;
+  try {
+    const [posted] = await Promise.all([
+      page.waitForResponse((response) =>
+        response.url() === `${BASE}/en/auth/callback` && response.request().method() === "POST",
+      ),
+      confirm.click(),
+    ]);
+    await page.waitForURL(`${BASE}/en/auth/reset-password`, { timeout: 60_000 });
+    status = posted.status();
+  } catch {
+    status = undefined;
+  }
+  if (status === undefined) throw new Error("Recovery confirmation did not open the password form");
+  expect(status).toBe(303);
   await changePasswordAndVerify(page, address);
 });
 
+// Playwright errors may include the full recovery URL. Like the mail-reset
+// walk, surface only a fixed message, with no original error or call log.
+async function openRecoveryLink(page: Page, link: string, destination: string | RegExp): Promise<void> {
+  let opened = true;
+  try {
+    await page.goto(link, { timeout: 30_000 });
+    await page.waitForURL(destination, { timeout: 60_000 });
+  } catch {
+    opened = false;
+  }
+  if (!opened) throw new Error("Recovery link did not reach its expected page");
+}
+
 async function changePasswordAndVerify(page: Page, address: string): Promise<void> {
-  await page.locator('input[name="password"]').fill(NEW_PASSWORD);
-  await page.locator('input[name="confirm_password"]').fill(NEW_PASSWORD);
-  await page.locator('form button[type="submit"]').first().click();
-  await page.waitForURL(/\/en\/(auth\/login|dashboard)/, { timeout: 60_000 });
+  let saved = true;
+  try {
+    await page.locator('input[name="password"]').fill(NEW_PASSWORD);
+    await page.locator('input[name="confirm_password"]').fill(NEW_PASSWORD);
+    await page.locator('form button[type="submit"]').first().click();
+    await page.waitForURL(/\/en\/(auth\/login|dashboard)/, { timeout: 60_000 });
+  } catch {
+    saved = false;
+  }
+  if (!saved) throw new Error("The local recovery form did not save the new password");
   await page.goto(`${BASE}/en/auth/logout`);
   // The old password is refused…
   await page.goto(`${BASE}/en/auth/login`);
