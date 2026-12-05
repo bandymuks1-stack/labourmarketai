@@ -87,6 +87,14 @@ export default async function OnboardingPage({
     ]);
     const myDecision = record?.decision ?? null;
     tradesInvitationId = record?.invitationId ?? null;
+    // A LINK THE PERSON DECLINED (review round 17): the page takes the SAME
+    // resolver result as completeOnboarding (resolveInvitedWorkerContext,
+    // below): no invitation, so the role question is shown, no trades are
+    // offered and the wizard never tries the token.
+    if (myDecision === "declined") {
+      inviteToken = null;
+      tradesInvitationId = null;
+    }
     // A LAPSED LINK is not tried (the token door would only mark it expired):
     // only THAT invitation may still count, decided below exactly as
     // resolveInvitedWorkerContext decides it for completeOnboarding. A link

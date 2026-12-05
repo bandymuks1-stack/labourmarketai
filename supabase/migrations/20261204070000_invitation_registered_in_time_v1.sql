@@ -29,12 +29,7 @@
 -- OWNER DECISION (2026-12-04): the 90-day revival limit is approved as a
 -- business rule, for eligible invitations only (not a blanket extension).
 --
--- OWNER DECISION PENDING (review round 8) - residual identity-proof case of
---   the Google branch: owner decision pending (details in the private owner
---   channel). Options: (a) keep the Google branch, or (b) require the
---   mailbox proof (email_verifications_v1 before the lapse) for Google
---   accounts too. This migration ships (a); (b) is deleting the second
---   argument of least() in the rule.
+-- Google branch: owner decision pending.
 --
 -- THE RULE - `invitation_registered_in_time_v1(invitation)`, true only when
 -- ALL hold for the CALLER:
@@ -80,7 +75,7 @@
 --     branch is not limited to consumer Gmail addresses - a Google Workspace
 --     account (Google identity, organisation domain) cannot obtain the mailbox
 --     proof once its address counts as verified, so the Google identity is
---     its only proof. Google branch: owner decision pending (see above).
+--     its only proof.
 --     FAIL-SAFE: LinkedIn and every other provider need the mailbox proof
 --     (email_verifications_v1) from before the lapse; their identity is
 --     never proof here.
@@ -196,6 +191,16 @@
 --     11): the `same_source_accepted` answer for ONE invitation addressed to
 --     the caller; the list's field calls it (one definition).
 --
+-- INDEXES (additive, review round 17): the inbox and the onboarding
+-- suggestions now read expired rows too, so the pending-only address index
+-- no longer covers them. Two new indexes:
+--   * invitations_invited_email_open_idx - lower(invited_email) for rows in
+--     status pending or expired (both list queries name that status set);
+--   * audit_logs_invitation_link_retired_idx - entity_id of the partner
+--     renewal's 'link_retired' audit rows (the rule's retired-link check).
+-- Plain CREATE INDEX IF NOT EXISTS (inside the migration's transaction); the
+-- rollback drops both.
+--
 -- PRIVILEGES: authenticated EXECUTE on the two new read-only predicates;
 -- anon/public none.
 -- The trigger function and the revival step are not callable by
@@ -243,6 +248,17 @@ begin
   end loop;
 end
 $guard$;
+
+-- INDEXES (additive; see the header).
+create index if not exists invitations_invited_email_open_idx
+  on public.invitations (lower(invited_email))
+  where status in ('pending', 'expired');
+
+create index if not exists audit_logs_invitation_link_retired_idx
+  on public.audit_logs (entity_id)
+  where entity = 'invitations'
+    and action = 'resend_invitation_v1'
+    and (payload ->> 'result') = 'link_retired';
 
 create or replace function public.invitation_registered_in_time_v1(p_invitation_id uuid)
 returns boolean
@@ -470,6 +486,9 @@ begin
         select public.invitation_same_source_accepted_v1(i.id) as answered
       ) ans
       where lower(i.invited_email) = v_email
+        -- Only these two states can qualify; naming them lets the partial
+        -- address index serve the query (review round 17).
+        and i.status in ('pending', 'expired')
         and ((i.status = 'pending' and i.expires_at > now())
              or public.invitation_registered_in_time_v1(i.id))
       -- ACTIONABLE rows first (review round 12): a row already answered by
@@ -540,6 +559,7 @@ begin
        where v_email <> ''
          and public.session_email_verified_v1()
          and lower(i.invited_email) = v_email
+         and i.status in ('pending', 'expired')
          and ((i.status = 'pending' and i.expires_at > now())
               or public.invitation_registered_in_time_v1(i.id))
          and i.external_source_slug is not null

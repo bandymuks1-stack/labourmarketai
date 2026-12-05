@@ -715,15 +715,12 @@ describe("revoke within the revival window, previous_status under the lock (revi
   });
 });
 
-describe("the Google branch residual is an owner decision (review rounds 8 and 10)", () => {
-  it("the header names the pending decision and both choices", () => {
-    expect(MIGRATION).toContain("OWNER DECISION PENDING (review round 8)");
-    expect(MIGRATION).toMatch(/\(a\) keep the Google branch/);
-    expect(MIGRATION).toMatch(/\(b\) require the\s+(--\s+)?mailbox proof/);
+describe("the Google branch is an owner decision (review rounds 8, 10 and 17)", () => {
+  it("the header names it in one neutral line (round 17)", () => {
+    expect(MIGRATION).toMatch(/^-- Google branch: owner decision pending\.$/m);
   });
 
-  it("the public file carries no walkthrough of the residual case (round 10: private owner channel)", () => {
-    expect(MIGRATION).toMatch(/details in the private\s+(--\s+)?owner/);
+  it("the public file carries no walkthrough of the residual case (round 10)", () => {
     expect(MIGRATION).not.toMatch(/SCENARIO:/);
     expect(MIGRATION).not.toMatch(/smiht|other\.person@/);
     expect(MIGRATION).not.toMatch(/renamed to the mistyped one/);
@@ -994,5 +991,46 @@ describe("review round 16", () => {
     expect(revived).toMatch(/<form action=\{declineInviteFormAction\}>/);
     expect(revived).toMatch(/data-testid="invite-decline-registered-in-time"/);
     expect(revived).toMatch(/\{t\("decline"\)\}/);
+  });
+});
+
+describe("review round 17", () => {
+  it("onboarding: a DECLINED link takes the resolver's answer (no invitation), so the role question is shown", () => {
+    const page = read("app/[locale]/onboarding/page.tsx");
+    // The declined branch clears the token before any role decision is made
+    // from it, and the page then takes the resolver's result.
+    expect(page).toMatch(/if \(myDecision === "declined"\) \{\s*inviteToken = null;\s*tradesInvitationId = null;\s*\}/);
+    const declinedAt = page.indexOf('if (myDecision === "declined")');
+    expect(declinedAt).toBeGreaterThan(-1);
+    expect(declinedAt).toBeLessThan(page.indexOf("impliedWorker =\n"));
+    // impliedWorker from the token preview requires a token; without one the
+    // resolver decides it (resolveInvitedWorkerContext answers NO_INVITATION
+    // for a declined link: workerImplied false).
+    expect(page).toMatch(/impliedWorker =\s+inviteToken !== null &&/);
+    expect(page).toMatch(/if \(!inviteToken\) \{[\s\S]*?const invited = await resolveInvitedWorkerContext\(safeNext\);\s*impliedWorker = invited\.workerImplied;/);
+    expect(page).toMatch(/skipRoleStep=\{impliedWorker\}/);
+    const resolver = read("lib/onboarding/invited-worker-context.ts");
+    expect(resolver).toMatch(/if \(myDecision === "declined"\) return NO_INVITATION;/);
+  });
+
+  it("the widened inbox and suggestions name the status set the partial address index covers", () => {
+    expect(MIGRATION).toMatch(
+      /create index if not exists invitations_invited_email_open_idx\s+on public\.invitations \(lower\(invited_email\)\)\s+where status in \('pending', 'expired'\);/,
+    );
+    expect(MIGRATION).toMatch(
+      /create index if not exists audit_logs_invitation_link_retired_idx\s+on public\.audit_logs \(entity_id\)\s+where entity = 'invitations'\s+and action = 'resend_invitation_v1'\s+and \(payload ->> 'result'\) = 'link_retired';/,
+    );
+    for (const name of ["list_invitations_for_me_v1", "list_my_referral_context_v1"]) {
+      const at = MIGRATION.indexOf(`create or replace function public.${name}(`);
+      const body = MIGRATION.slice(at, MIGRATION.indexOf("$;", MIGRATION.indexOf("as $", at) + 5));
+      expect(body, name).toMatch(/lower\(i\.invited_email\) = v_email[\s\S]{0,200}?and i\.status in \('pending', 'expired'\)\s+and \(\(i\.status = 'pending'/);
+    }
+    expect(ROLLBACK).toMatch(/drop index if exists public\.audit_logs_invitation_link_retired_idx;/);
+    expect(ROLLBACK).toMatch(/drop index if exists public\.invitations_invited_email_open_idx;/);
+  });
+
+  it("the header keeps the Google branch to one neutral line", () => {
+    expect(MIGRATION.match(/owner decision pending/gi)?.length).toBe(1);
+    expect(MIGRATION).not.toMatch(/residual identity-proof/);
   });
 });
