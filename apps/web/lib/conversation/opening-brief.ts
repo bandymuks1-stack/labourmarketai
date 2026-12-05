@@ -48,7 +48,12 @@ import { getOwnWorkerId } from "@/lib/projects/worker-project-access";
  * brief never blocks the chat (any failure degrades to `none`).
  */
 
-export type OpeningChip = { id: string; label: string };
+/**
+ * `line`: the index of the brief line this chip is the door of, when the line
+ * names one record or queue the chip opens (a screen may then make the line
+ * itself the link, one activation from the fact to the place to act).
+ */
+export type OpeningChip = { id: string; label: string; line?: number };
 
 export type OpeningBrief =
   | { kind: "brief"; lines: string[]; chips: OpeningChip[] }
@@ -380,10 +385,10 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
   const lines: string[] = [];
   const chips: OpeningChip[] = [];
   const seenChip = new Set<string>();
-  const addChip = (id: string, label: string) => {
+  const addChip = (id: string, label: string, line?: number) => {
     if (chips.length >= MAX_CHIPS || seenChip.has(id)) return;
     seenChip.add(id);
-    chips.push({ id, label });
+    chips.push(line === undefined ? { id, label } : { id, label, line });
   };
 
   // 0 ── ATTENTION for the workspace's OTHER capabilities (owner contract
@@ -401,8 +406,16 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
       const { listAgencyOfferProgress, listSharedRequestsForAgency } = await import("@/lib/agency/bridge-read");
       const { listAgencyPlacements } = await import("@/lib/agency/delegation-read");
       const { sharedNeedsAwaitingWorker } = await import("@/lib/agency/bridge-model");
+      // The starter context above already ran both bridge reads for this
+      // request. This is a server action, where React cache() does not
+      // dedupe, so asking again ran the slowest RPC a second time. An `ok`
+      // answer is reused; anything else is read again, exactly as before.
+      const reads = ws.agencyBridgeReads;
       const [[progress, shared], placements] = await Promise.all([
-        Promise.all([listAgencyOfferProgress(), listSharedRequestsForAgency()]),
+        Promise.all([
+          reads?.progress?.kind === "ok" ? reads.progress : listAgencyOfferProgress(),
+          reads?.shared?.kind === "ok" ? reads.shared : listSharedRequestsForAgency(),
+        ]),
         listAgencyPlacements(),
       ]);
       if (progress.kind === "ok") {
@@ -443,7 +456,22 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
       const learners = await readInstitutionLearners(ws.organizationId);
       if (learners.status === "ok" && learners.counts.pending > 0 && lines.length < MAX_LINES) {
         lines.push(t("briefEduLearnerInvitesPending", { count: learners.counts.pending }));
-        addChip("link:/dashboard/network?relationship=student", t("chipInviteStudent"));
+        addChip("link:/dashboard/network?invite=1&type=join_organization&relationship=student", t("chipInviteStudent"));
+      }
+      // A learner's own request to join a group (J-12) waits for the
+      // institution's answer. Counted only for the institution's decider and
+      // only when the count is known; the door opens the programmes section AT
+      // the group holding them (or filtered to the groups holding them, when
+      // several do), where each is accepted or declined.
+      if (lines.length < MAX_LINES) {
+        const { readOpenCohortJoinRequests, joinRequestsHref } = await import("@/lib/education/programs");
+        const requests = await readOpenCohortJoinRequests(ws.organizationId);
+        if (requests !== null && requests.count > 0) {
+          lines.push(t("briefEduJoinRequests", { count: requests.count }));
+          // The door names the institution (`org=`); TODO(brief-workspace-links):
+          // the destination check is the app-wide `workspaceHref` fix (own PR).
+          addChip(`link:${joinRequestsHref(requests.cohortId, ws.organizationId)}`, t("chipProgrammes"), lines.length - 1);
+        }
       }
     }
     // Agency offers on the company's OWN demands still awaiting the client's

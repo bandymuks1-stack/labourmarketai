@@ -19,9 +19,26 @@ describe("the employer brief carries agency and institution attention", () => {
     expect(FN).toMatch(/loadCompanyStarterContext\(\)/);
     // the agency rung follows the ONE agency rule (type OR declared role)
     expect(FN).toMatch(/if \(ws\.agencyWorkspace\) \{/);
-    expect(FN).toMatch(/listAgencyOfferProgress\(\), listSharedRequestsForAgency\(\)/);
+    // the bridge reads: the starter context's own ok answers, else read again
+    expect(FN).toMatch(/reads\?\.progress\?\.kind === "ok" \? reads\.progress : listAgencyOfferProgress\(\)/);
+    expect(FN).toMatch(/reads\?\.shared\?\.kind === "ok" \? reads\.shared : listSharedRequestsForAgency\(\)/);
     expect(FN).toMatch(/ws\.signals\.capabilities\.includes\("training_provider"\)/);
     expect(FN).toMatch(/readInstitutionLearners\(ws\.organizationId\)/);
+  });
+
+  it("the agency rung reuses the starter context's bridge reads instead of running the RPCs twice per brief", () => {
+    // perf 2026-12-02: list_agency_offer_progress_v1 took 2.9-3.7 s per call in
+    // production, and the brief (a server action, no React cache()) ran it a
+    // second time right after the starter context had.
+    const STARTER = readFileSync(join(__dirname, "starter-signals.ts"), "utf8");
+    const LOADER = STARTER.slice(STARTER.indexOf("export async function loadCompanyStarterContext"));
+    expect(LOADER.match(/listAgencyOfferProgress\(\)/g)).toHaveLength(1);
+    expect(LOADER.match(/listSharedRequestsForAgency\(\)/g)).toHaveLength(1);
+    expect(LOADER).toMatch(/agencyBridgeReads: agencyWorkspace\s*\?\s*\{ shared: await sharedRead, progress: await progressRead \}\s*:\s*null/);
+    expect(FN).toMatch(/const reads = ws\.agencyBridgeReads;/);
+    // only an ok answer is reused; a degraded one is read again as before
+    expect(FN).not.toMatch(/reads\?\.progress \?\?/);
+    expect(FN).not.toMatch(/reads\?\.shared \?\?/);
   });
 
   it("names the three agency states and the learner state, each a real count, each with its chat action", () => {
@@ -116,7 +133,7 @@ describe("the employer brief carries agency and institution attention", () => {
   });
 
   it("the brief copy exists in the five routed locales (same parity as the existing brief keys)", () => {
-    for (const locale of ["lt", "en", "ru", "nl", "de", "pl"]) {
+    for (const locale of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
       const chat = JSON.parse(readFileSync(join(APP, "messages", `${locale}.json`), "utf8")).conversation.chat as Record<string, string>;
       for (const key of ["briefAgencyOffersAwaiting", "briefAgencySharedWithoutOffer", "briefAgencyClientsPending", "briefEduLearnerInvitesPending", "briefDocumentsExpiring", "briefDocumentsMissing", "briefEmployerInterestWaiting", "briefEmployerAgencyOffersWaiting", "briefInterestContacted"]) {
         expect(chat[key], `${locale}.${key}`).toMatch(/\{count, plural/);

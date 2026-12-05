@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| **Version** | V1.2 |
-| **Date** | 2026-09-14 (V1.2 — ARCH-1, ARCH-2 and ARCH-4 resolved same day) |
+| **Version** | V1.3 |
+| **Date** | 2026-12-05 (V1.3 — §1.14 person-centred foundational principles P1–P11 and the document hierarchy, owner decision 2026-12-05; the foundational concept is unchanged). V1.2: 2026-09-14 — ARCH-1, ARCH-2 and ARCH-4 resolved same day |
 | **Status** | **ACTIVE — THE canonical architecture. Read this first, before any other architecture, product, vision or completion document.** |
 | **Sources** | Owner text 2026-09-07 (`PRODUCT_CONSTITUTION` §14–16) + owner text 2026-09-14 (§1.2 below) + **owner decisions ARCH-1, ARCH-2 and ARCH-4, 2026-09-14**, reconciled. Every earlier owner lock is preserved, not replaced |
 | **Supersedes as ENTRY POINT** | `docs/ARCHITECTURE.md` (now SUPPORTING — navigation and process), `docs/ARCHITECTURE_UNIVERSAL_LABOURMARKETAI.md` (now SUPPORTING — one vertical) |
@@ -399,6 +399,63 @@ Status, plan, the data-minimization rules and the four owner decisions this open
 **Target recorded; not implemented** — it lands after the universal LLM
 integration is approved, as an extension of the same platform.
 
+### 1.14 Person-centred foundational principles (owner decision 2026-12-05)
+
+**The foundational concept is not changed.** On 2026-12-05 the owner ruled
+that what gets fixed is implementation that deviates from it. P1–P11 restate,
+in one place, principles the owner had already decided; they extend §1.4,
+§1.6, §1.12 and §3 and replace none of them. Each names its primary source, a
+short quote from it, and the test that enforces it. Where no test enforces it
+yet, the row says **to add** and names the open item in
+[`docs/program/COORDINATION_REGISTER.md`](program/COORDINATION_REGISTER.md)
+§7 that tracks the gap. The 2026-12-05 audit findings are OI-142 to OI-182
+there; none is dropped.
+
+An implementation that contradicts a principle is a defect in the
+implementation (§6 rule 4), never a reason to edit the principle.
+
+Paths in the "Enforced by" column are under `apps/web/`.
+
+| Id | Principle | Primary source | Quote (≤ 15 words) | Enforced by |
+|---|---|---|---|---|
+| **P1** | **One person, one lifelong identity.** Every role, organization, workspace and project hangs off one person record. The same human is never split into a second person. | `PLATFORM_DOCTRINE.md` §5.1; decision 0025 (2026-10-17) | "One human ↔ exactly one `profiles` row, always." | `lib/guards/professional-experience-one-history.test.ts`, `lib/guards/people-ingestion-is-not-identity-invention.test.ts`. **To add:** confirmed link of two sign-ins to one person (OI-159), one primary personal context (OI-160) |
+| **P2** | **Roles are context and access attributes, not identities.** A role says how the person stands in a context and what they may do there. It never splits or reclassifies the person, and a display mode never grants data access. | §1.4 and SEP-5 (owner text 2026-09-07, reconciled 2026-09-14) | "These are relationships and contexts, never mutually exclusive identities" | SEP-5 in `lib/product-gate/semantic-separations.ts` via `lib/guards/owner-target-architecture.test.ts` (vocabulary only, OI-174). **To add:** OI-144; one relationship vocabulary (OI-162) |
+| **P3** | **Organizations, workspaces and projects do not split history.** Work done anywhere, under any role, recorded by anyone, is one continuous history of the person. | Decision 0025 (2026-10-17) | "one continuous history, whoever recorded the work, in whichever organization it happened" | `lib/guards/professional-experience-one-history.test.ts`, `lib/journal/professional-experience.test.ts`. **To add:** OI-155, OI-156, OI-157, OI-158 |
+| **P4** | **Organization isolation never costs the person their history.** One organization's context never shows in another. Ending a relationship ends access, not the person's record of the work. | Decision 0024 (2026-10-11); decision 0033 (2026-11-19); decision 0030 rule 2 (2026-11-04) | "One organization's context never appears in another" | `lib/guards/memory-architecture-0024.test.ts`. **To add:** OI-142, OI-143, OI-145, OI-155, OI-158 |
+| **P5** | **The journal records actual activity.** An entry states work, learning or other professional activity that happened, in the context where it happened. An ended context is history, not a place for new activity. The person describes the work in their own words; the system never asks for technical ids. | `docs/product/WORK_JOURNAL_UNIVERSAL_MODEL_V1.md` (owner 2026-09-11); decision 0028 J-2 (2026-11-02) | "ONE Work Journal engine capable of representing work across the whole ESCO/ISCO occupational universe" | `lib/guards/journal-canonical-work-time.test.ts`, `lib/journal/work-time.test.ts`. **To add:** OI-153, OI-170, OI-171 |
+| **P6** | **The Living CV is all accumulated experience.** It reads every recorded, declared, confirmed and organization-supplied piece of the person's work, learning and roles, from every context. | Decision 0023 (2026-10-11); decision 0025; decision 0030 rule 3 | "a continuously evolving model of a person's real work, education, practice, projects" | `lib/guards/living-cv-chain.test.ts`, `lib/guards/living-cv-potential-inference.test.ts`. **To add:** OI-156, OI-164, OI-167 |
+| **P7** | **Competences are not limited by profession, role or a closed list.** The competence registry stays open: synonyms and new competences enter through the existing slug registry, in every sector, including software, architecture, AI-agent and business work. | `PLATFORM_DOCTRINE.md` §5.3 and §10; decision 0023 rule 6; owner 2026-12-05 (non-exhaustive list) | "A person may carry several professions; skills accumulate across the lifetime." | `lib/guards/living-cv-potential-inference.test.ts`, `lib/guards/profession-presence-not-registry-bound.test.ts`. **To add:** OI-165, OI-166, OI-169 |
+| **P8** | **Nothing is counted twice.** Time, competences and achievements each count once. Overlaps are classified (true duplicate, complementary, independent, overlapping interval), never assumed from same day plus same organization. Originals and provenance are kept, and no figure claims more precision than its sources. Learning, work and other professional activity are shown apart; their sum is never called work hours. | Decision 0025 rule 1; decision 0028 J-2 rule 4; decision 0030 rule 5; owner 2026-12-05 | "Every work hour once." | `lib/journal/professional-experience-ledger.test.ts`, `lib/guards/cv-each-item-once.test.ts`. **To add:** OI-146, OI-147, OI-148, OI-150, OI-154 |
+| **P9** | **Declarations, organization confirmations and verified facts stay apart.** A person's own declaration, an organization's confirmation and an independently verified fact are never merged, and each names its confirmer. P9 concerns the provenance of confirmations. Decision 0023's evidence states (recorded / declared / potential / confirmed / certified) remain the Living CV evidence model; neither list is closed. | Decision 0028 (2026-11-02); SEP-3; decision 0023 rule 3; decision 0030 | "A self-confirmation is a lawful **personal declaration**." | `lib/guards/self-confirmation-not-external-proof.test.ts`, `lib/guards/confirmation-honesty.test.ts`. **To add:** OI-161, OI-168 |
+| **P10** | **No parallel systems.** One owner, one module and one change path per capability. No second register, memory, journal, CV, market, identity or vocabulary. | Decision 0016 (2026-09-13); `docs/AGENT_CHANGE_RULES.md` (owner P0 2026-11-23); decision 0024 | "Never create parallel implementations of the same responsibility." | `lib/guards/canonical-seams-not-duplicates.test.ts`, `lib/guards/capability-register.test.ts`. **To add:** OI-157, OI-162, OI-180, OI-181 |
+| **P11** | **Owner approval gates, including over the gates themselves.** Merging any PR needs the owner's approval naming that PR number; agents never enable auto-merge. RED changes, production SQL, deploy-freeze emergencies, billing and live outreach keep their owner gates. A change to a protection mechanism (CI gate, guard, hook, branch protection, waiver rule, this principle) is itself owner-gated. Agents never grant themselves a waiver and never use the owner's account or identity to simulate an approval. | Owner order 2026-11-10 (merge approval by PR number), reconfirmed 2026-12-05; deploy-freeze rule (owner P0 2026-11-24); scoped owner waivers (`.github/scripts/owner-waivers.mjs`) | "merging any PR requires the owner's approval naming the specific PR number" | `lib/guards/owner-target-architecture.test.ts` (merge rule in `CLAUDE.md` and `AGENTS.md`), `lib/guards/deploy-queue.test.ts` (freeze), `lib/guards/scoped-owner-waiver.test.ts`. **To add:** OI-172, OI-173, OI-176 |
+
+#### 1.14.1 Document hierarchy (owner decision 2026-12-05)
+
+One hierarchy, read top-down. A lower document that contradicts a higher one
+is stale on that point:
+
+1. **Owner decisions**, as given by the owner and recorded in
+   [`docs/program/COORDINATION_REGISTER.md`](program/COORDINATION_REGISTER.md)
+   An explicit owner instruction given in chat takes effect immediately
+   (`CLAUDE.md` / `AGENTS.md` "Policy overrides"). Recording it in the
+   register is required for traceability, but recording never delays it and
+   never overrides a later owner instruction: a withdrawal or change given in
+   chat applies at once (AGENTS.md "One register").
+2. **§1.14 (P1–P11) and this canonical architecture**: what the product is.
+3. **`docs/PLATFORM_DOCTRINE.md`**: the binding technical and legal safety
+   floor. No text above it authorizes an unsafe change. On what the product
+   *is*, this file governs.
+4. **Numbered decisions** `docs/DECISIONS/*.md`, with the owner locks and
+   `PRODUCT_CONSTITUTION` listed in §6.
+5. **Supporting documents** (§9 SUPPORTING), contracts, plans, audits.
+
+**Superseded provisions are annotated, never deleted.** An outdated provision
+keeps its original text. An appended status block names exactly which
+provision is replaced, by which owner decision, and when. The §9 registry
+lists every such annotation. `AGENTS.md` and `CLAUDE.md` say HOW agents work,
+never WHAT the product is (§9 ACTIVE).
+
 ---
 
 ## 2. THE ELEVEN REDUCTIONS — each is one edge, never the product
@@ -487,12 +544,22 @@ capabilities are not live in the capability register fails CI.
 
 ## 6. PRECEDENCE RULE (binding)
 
+The order below is the document hierarchy of §1.14.1 (owner decision
+2026-12-05), with the owner locks and the constitution placed in it. Recorded
+owner decisions stand above every document. On safety, the doctrine is a floor
+that nothing below or above it overrides. On WHAT the product is, this file
+governs. The two never compete: the doctrine says how a change must be safe,
+this file says what the product is.
+
 ```
+0. OWNER DECISIONS                    ← as recorded in COORDINATION_REGISTER
+                                        (§1.14.1)
+
 1. PLATFORM_DOCTRINE                  ← supreme for technical/legal SAFETY only
                                         (security, RLS, migrations, evidence,
                                         translations, canonical structures)
 
-2. THIS FILE (OWNER_TARGET_ARCHITECTURE_V1)
+2. THIS FILE (OWNER_TARGET_ARCHITECTURE_V1), incl. §1.14 P1–P11
                                       ← WHAT the product is; the entry point
 
 3. The owner locks, all still binding, all detail UNDER this file:
@@ -515,10 +582,13 @@ capabilities are not live in the capability register fails CI.
    architecture document says.
 2. **This file defines scope.** If a lower document narrows the product below
    §1, this file wins and the lower document is stale — record it in §9.
-3. **Breadth wins between owner texts.** Where an older owner requirement is
-   BROADER, the older one stands. Where a newer text is CLEARER about the same
-   thing, the newer governs. Nothing owner-authored is deleted to resolve a
-   conflict.
+3. **Breadth wins between concurrent or ambiguous owner texts.** Where an
+   older owner requirement is BROADER and no later owner text explicitly
+   narrows or withdraws it, the older one stands. Where a newer text is CLEARER
+   about the same thing, the newer governs. An explicit later narrowing or
+   withdrawal by the owner always prevails, at once (§1.14.1). Nothing
+   owner-authored is deleted to resolve a conflict; the superseded text is
+   annotated.
 4. **Code never redefines an owner decision.** An implementation that
    contradicts §1 is a defect in the implementation, recorded as such — never a
    reason to edit §1.
@@ -583,7 +653,7 @@ second document reads as the canonical architecture.
 | `docs/product/UNIFIED_WORLD_MODEL_V1.md` | Canonical world data model |
 | `docs/product/OWNER_MASTER_EXECUTION_CONTRACT_2026-09-04.md` | Interaction + execution rules |
 | `docs/product/LABOURMARKET_AI_CANONICAL_PRODUCT_VISION.md` | Product scope and reach (LT) |
-| `docs/DECISIONS/*.md` | Numbered owner decisions |
+| `docs/DECISIONS/*.md` | Numbered owner decisions (provisions superseded in part are annotated, see below) |
 | `docs/CAPABILITY_INVENTORY.md` | Capability register, human half |
 | `docs/launch/DISTRIBUTION_SURFACE_READINESS_2026-09-14.md` | Distribution status (§1.8) |
 | `docs/mobile/STORE_RELEASE_READINESS_2026-09-13.md` | Store gates |
@@ -603,6 +673,12 @@ second document reads as the canonical architecture.
 | `docs/integrations/AI_AGENT_PARTICIPANTS_V1.md` | Coverage and phased plan for §1.13 (AI agents as participants); adds no graph node — agents are a subject KIND on the existing ACTOR model | AGENT-1..4, data minimization §4a, phases P0–P7 |
 | `docs/plans/not-implemented-architecture-2026-10-23.md` | Implementation plans for capabilities not built yet (goods purchases + delivery, the cross-border-deals memo, LMC / paid tiers, agents runtime, AI agent providers, voice door, RPL structure, store release); adds no graph node and settles no §10 decision | The exact owner question each plan waits on |
 | `docs/design/historical-timesheet-import-v3.md` + `docs/design/historical-timesheet-fixture-v3.md` | A PROPOSED feature design under §1.6 (historical timesheet import, owner rules 2026-09-23); adds no graph node; its migrations are owner-gated. Its v2 commercial expansion (invoices, payments, payroll) is SUPERSEDED by owner decision A | Historical import slices PR-2 to PR-7 |
+| `docs/design/ux-system-2026-11/UX_UI_SYSTEM_PROPOSAL_2026-11-03.md` | A PROPOSED UX/UI system (tools, three visual directions, staged plan) under the existing design chain (`docs/DESIGN_SYSTEM.md`); adds no graph node and no second design system; implementation waits for the owner's direction choice | UX/UI stages S0–S7 |
+| `docs/AGENT_CHANGE_RULES.md` | HOW agents avoid building a second implementation (owner P0 2026-11-23, #3679); adds no graph node and no coordination system — it uses the capability register, the lane register and the existing PR review | The pre-build Reuse check and the one-owner rule |
+| `docs/architecture/PLATFORM_FUNCTION_MAP.md` | Plain-language map of what each user group can do, with the state of each step (owner P0 2026-11-23, #3679 A); a status view, not a target | Owner and newcomer orientation |
+| `docs/architecture/TECHNICAL_ARCHITECTURE_MAP.md` | Measured map of routes, modules, MCP/AI, database, identity and reliability (#3679 B); a point-in-time status, not a target | Where code lives; measured reliability |
+| `docs/audits/DUPLICATION_AUDIT.md` | Register of confirmed and suspected duplicates with proposals (#3679 C); supersedes the 2026-08-17 freeze register and the canonical-paths audit as registers | The one duplicate register |
+| `docs/architecture/SIMPLIFICATION_PLAN.md` | Ordered, phased steps that fold the duplicates into the canonical paths (#3679 E); adds no graph node and decides nothing the owner has not | The simplification order and its guards |
 
 ### SUPERSEDED AS ARCHITECTURE — historical evidence only
 
@@ -613,6 +689,33 @@ second document reads as the canonical architecture.
 | `LABOURMARKET_AI_WORK_OS_VECTICUM_COMPLETION_REPORT.md` | Same train, 2026-08-17. **Historical.** |
 | `docs/reconciliation/FULL_PRODUCT_RECONCILIATION_2026-09-07.md` | Superseded as reconciliation by this file. |
 | Any document asserting a product graph other than §1.2 | Superseded on that point only. |
+
+### SUPERSEDED IN PART — provisions annotated, original text kept (owner decision 2026-12-05)
+
+Each file carries an appended status block that names the exact provisions,
+what replaced them and when (§1.14.1). Provisions not named there stay as
+they were.
+
+| Document | Status | Superseded provisions → by what, when |
+|---|---|---|
+| `docs/DECISIONS/0006-profession-specific-journals.md` | SUPERSEDED IN PART | Profession-specific journals and per-family templates → `docs/product/WORK_JOURNAL_UNIVERSAL_MODEL_V1.md` (owner direction 2026-09-11). Feeding OVR / trust scoring → Doctrine §19(a) (owner 2026-06-11) and decision 0025 rule 6 (2026-10-17) |
+| `docs/DECISIONS/0009-five-skill-verification-levels.md` | SUPERSEDED IN PART | "Exactly one of five levels" → evidence states kept apart, decision 0023 rule 3 (2026-10-11) and decision 0028 (2026-11-02). OVR / trust scoring by level → Doctrine §19(a) (2026-06-11) and decision 0025 rule 6. Levels 4–5 not implemented (OI-168) |
+| `docs/DECISIONS/0012-multi-role-per-user.md` | SUPERSEDED IN PART | "Work identities" vocabulary → §1.4 / SEP-5 (2026-09-14). RLS helpers gating on `active_role` → §1.4 / SEP-5 and migration `20261006100200_employer_authority_not_self_asserted_v1`; remainder open (OI-144) |
+| `docs/product/canonical-identity-workspace-contract-v1.md` | SUPPORTING; vocabulary SUPERSEDED IN PART | "Identity" as a name for a workspace mode → SEP-5 (2026-09-14). The work-centre mapping stays |
+| `docs/PROJECT_VISION.md` | SUPPORTING; NOT the canonical vision | Its "canonical vision source" banner → `docs/product/LABOURMARKET_AI_CANONICAL_PRODUCT_VISION.md` (vision) and this file (architecture, 2026-09-14). Recorded 2026-12-05 (OI-180) |
+
+### Decision numbering — duplicates and gaps (recorded 2026-12-05, OI-182)
+
+Numbers are never reused and files are never renumbered (links point at
+them). A new decision takes the next number after the highest on `main`.
+
+| Number | State |
+|---|---|
+| 0009 | Two files: `0009-five-skill-verification-levels.md` and `0009-multilingual-answer-engine.md`. Cite with the file name |
+| 0010 | Two files: `0010-nine-priority-launch-markets.md` and `0010-owner-migration-decision-package-2026-08-31.md` |
+| 0011 | Two files: `0011-ai-agents-deferred-to-m4.md` and `0011-google-oauth-brand-domain-owner-package-2026-08-31.md` |
+| 0019, 0031 | No file on `main` |
+| 0026 | No file on `main`; named by open draft PR #2463 |
 
 **Rule for the future:** a new architecture direction **extends this file**. It
 never spawns a competing one. If a change cannot be expressed as an extension
@@ -633,15 +736,16 @@ decisions, each with its exact owner question, are in
 |---|---|
 | **PER-11** | Apply a split `external_profiles_v1` carrying only the one table its live UI needs, or retire the section |
 | **ORG-2** | Migrate the seven gates to `organization_roles`, or keep the industry lock deliberately |
-| **EVID-2** | Block self-confirmation in `review_journal_entry`, or rely on the weaker classification |
-| **EVID-6** | The v1 select policy resolves `moderation_status` to the RECORD's status and hands the experience author a reply moderation has not published. Correcting it is a schema change (RED) |
-| **MKT-7** | Two independent owner acts arm real charging |
+| ~~**EVID-2**~~ | ✅ **RESOLVED — owner, 2026-11-02 ([decision 0028](DECISIONS/0028-self-declared-and-independently-confirmed-work.md)).** A person may create, correct and confirm their own journal as a lawful personal declaration, with or without a registered employer; what is forbidden is presenting oneself as the independent confirmer. Self-declared and independently confirmed experience stay apart on the Living CV, the same hours are never counted twice, a later-joining employer can confirm earlier declared work with history kept. Institutions (J-12): an authorised teacher / practice supervisor confirms the learner's declared work bound to work, hours, competency and confirmer; no formal qualification without an assessment procedure. One person — one journal — one hours ledger |
+| ~~**EVID-6**~~ | ✅ **RESOLVED — applied to production 2026-10-03** (owner-approved RED migration `20261002143000_experience_responses_select_reply_status_v1`, ledger `20261003090939`; read back from production `pg_policies` on 2026-10-03 and again on 2026-11-13). The reply's own moderation state now decides whether the experience's author reads it. *What stayed open under the same id was not a decision but unbuilt wiring:* a dispute could not be decided and a reply could not be published from the product (register row 2.24, PR #3301) |
+| **MKT-7** | Two independent owner acts arm real charging — *Pointer:* arming decides **when** money may be taken (G-7 price table, G-8 live keys and approval). **Whether** what is sold pays for itself is recorded in ONE place, [decision 0029](DECISIONS/0029-commercial-sustainability-and-business-health.md): the commercial sustainability principles CSP-001…005, the financial safety rules FSR-001…005, the economic-model fields, the commercial-gate conditions and the business-health metrics, warnings and score (carried from PRs #896, #897 and #895, now closed). All are held by review until a gate is built; nothing there sets a price or arms a payment. |
+| **FIN-1** *(new, 2026-11-03)* | **The economic model of what is sold today** ([decision 0029](DECISIONS/0029-commercial-sustainability-and-business-health.md) §8). For each of these, the owner records the owner, unit cost, expected margin and what funds any subsidy: (a) the live Organization plan; (b) the 14-day trial, the 1 € / 30-day pilot pass and the VIP grant of #2474; (c) the **FSR-002 bound for unlimited open positions**, i.e. whether the existing rate limits and intake throttles count as the technical abuse bound or a fair-use ceiling is needed; (d) the free-tier funding statement; (e) whether the one-time pilot-pass payment is an accepted exception to "Stripe sells only subscriptions and LMC top-ups". Not decided by any agent; pricing and payment state unchanged |
 | **GOV-1** | Add a READ-ONLY `SUPABASE_DB_URL` GitHub Actions secret. Two live security gates stay inactive without it |
 | ~~**ARCH-1**~~ | ✅ **RESOLVED — APPROVED by the owner, 2026-09-14.** INSTITUTIONS, SUPPLY, MATCHING and RECOGNITION/RPL are first-class nodes. All 28 are now in `product-graph.ts` and guarded. The decision was explicitly *architectural/semantic, not authorization to create four duplicate modules, routes, databases or UI sections* — see §1.9 for what that means in practice. |
 | ~~**ARCH-2**~~ | ✅ **PRINCIPLE APPROVED, IMPLEMENTATION DEFERRED — owner, 2026-09-14.** The rule is binding now and recorded in **§1.10**. The structure is NOT to be built yet: it lands only when the Institution/RPL end-to-end chain reaches its dependency point, and then through the normal owner schema gate (RED). **No longer a sequencing ambiguity** — RPL is scheduled, not blocked |
 | **ARCH-3** *(new)* | **Is zero usage a broken journey?** `EDU-2` is classed BROKEN for zero cohort members while `WRK-6` calls the identical fact *"a human fact and not a code gap"*. One standard must go. Until then, "10 broken links" mixes missing code with missing users and is not a usable backlog number |
 | ~~**ARCH-4**~~ | ✅ **APPROVED — owner, 2026-09-14: consent-scoped.** Recorded in **§1.11**. An employer reaches a team's aggregate capability summary only through explicit consent; arbitrary authenticated employers never do. **No longer a sequencing ambiguity** |
-| **ARCH-5** *(new)* | **The subject's right to refuse an imported record** (§1.6). RED — no INSERT policy admits a subject and no SECURITY DEFINER function writes for one. Note when prioritising: `organization_evidence_records` currently holds **0 rows** |
+| **ARCH-5** *(new)* | **The subject's right to refuse an imported record** (§1.6). A linked person's contest is live (`subject_contest_and_clash_receipt`, RED-4/5); the record stays. Still open: what a person without an account can do. *Pointer:* [decision 0030](DECISIONS/0030-historical-work-experience-records.md) (owner, 2026-11-04): the records stay in use and are not paused for this |
 | **ARCH-6** *(new)* | **Distribution scope for mobile.** The phone ships a 6-screen record-and-review slice against 72 web routes. Which further capabilities the native clients must carry before "complete" is a product decision, not a parity gap to close by default |
 | **AGENT-1** *(new, 2026-10-13)* | Where an AI agent subject lives (a subject kind on the ACTOR model — recommended, one graph — versus any separate structure), and whether an agent may hold its own sign-in credential or acts only through its operator's grant (recommended: operator's grant only). §1.13 |
 | **AGENT-2** *(new, 2026-10-13)* | The human-only eligibility marker on demand: which requirements (physical presence, licence, human qualification) exclude agents, who sets them, and the default when a demand says nothing (recommended: human-only unless digital work is stated). §1.13 |
@@ -679,8 +783,8 @@ suite here means less than it looks like.
 3. Identify which of the 28 nodes and which of the six journeys the change
    touches.
 4. Answer **both** review questions in §7, in writing, in the PR.
-5. Check the change against the eleven reductions (§2) and the eight
-   separations (§3).
+5. Check the change against the eleven reductions (§2), the eight
+   separations (§3) and the foundational principles P1–P11 (§1.14).
 6. If the change needs something in §10, **stop and ask the owner.**
 7. If the change cannot be expressed as an extension of §1, **stop and ask** —
    do not write a second architecture.

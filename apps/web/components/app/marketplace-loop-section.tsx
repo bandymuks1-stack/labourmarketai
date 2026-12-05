@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale } from "next-intl";
 import { Send, Check, X, Undo2, MessageSquare } from "lucide-react";
+import { Link } from "@/lib/i18n/navigation";
+import { buttonLinkClassName } from "@/components/ui/Button";
 import {
   requestServiceOffering,
   respondToRequest,
@@ -49,6 +51,8 @@ export type MarketplaceLabels = {
   partnershipRequest: string;
   /** Placeholder of the optional first message sent WITH a request. */
   requestMessagePlaceholder: string;
+  /** What the provider will see of the requester (owner request 2026-12-03). */
+  requestProfileNote?: string;
   remoteBadge: string;
   outgoingHeading: string;
   outgoingEmpty: string;
@@ -90,6 +94,7 @@ export type MarketplaceLabels = {
   /** Accepted rows are never a dead end — the next step is the conversation
    *  (audit PR4: "the loop dies at acceptance"). */
   messageCta: string;
+  proposalCta: string | null;
   errorGeneric: string;
   duplicate: string;
   requesterMessage: string;
@@ -260,6 +265,7 @@ export function MarketplaceLoopSection({
   needsMigration,
   labels,
   filter = { country: "", category: "", active: false },
+  view = "all",
 }: {
   discoverable: DiscoverableOfferingRow[];
   outgoing: OutgoingRequestRow[];
@@ -269,6 +275,7 @@ export function MarketplaceLoopSection({
   /** The discovery filter as applied by the page (already normalized) —
    *  rendered back into the plain GET form so the URL stays the truth. */
   filter?: { country: string; category: string; active: boolean };
+  view?: "all" | "incoming" | "outgoing";
 }) {
   const router = useRouter();
   const locale = useLocale();
@@ -340,7 +347,7 @@ export function MarketplaceLoopSection({
           find/request → see what I sent → respond to incoming. */}
 
       {/* 1 — Discover active offerings (find / request a service) */}
-      <section className="space-y-2">
+      {view === "all" && <section className="space-y-2">
         <h3 className="text-sm font-medium text-text-secondary">{labels.discoverHeading}</h3>
         {/* Discovery filter (G-E1): a plain GET form — the URL carries the
             filter, the server applies the exact country equality (bounded,
@@ -457,6 +464,11 @@ export function MarketplaceLoopSection({
                       className="mt-2 w-full rounded-md border border-ink-500 bg-ink-900/40 px-2 py-1.5 text-xs text-text-primary placeholder:text-text-muted"
                     />
                   )}
+                  {!openRequestOfferingIds.has(o.id) && labels.requestProfileNote ? (
+                    <p className="mt-1 text-meta text-text-muted" data-testid="marketplace-offer-profile-note">
+                      {labels.requestProfileNote}
+                    </p>
+                  ) : null}
                 </div>
                 {openRequestOfferingIds.has(o.id) ? (
                   <span
@@ -497,14 +509,16 @@ export function MarketplaceLoopSection({
             ))}
           </ul>
         )}
-      </section>
+      </section>}
 
       {/* 2 — My requests (see what I sent) — buyer-facing status of my own
           outgoing requests, shown before the provider inbox per the real-use
           journey order. */}
-      <section className="space-y-2">
+      {view !== "incoming" && <section className="space-y-2">
         <h3 className="text-sm font-medium text-text-secondary">{labels.outgoingHeading}</h3>
-        {outgoing.length === 0 ? (
+        {outgoing.length === 0 ? view === "outgoing" ? (
+          <p role="status" className="text-sm text-text-secondary">{labels.outgoingEmpty}</p>
+        ) : (
           <EmptyState
             testId="marketplace-outgoing-empty"
             title={labels.outgoingEmpty}
@@ -546,6 +560,7 @@ export function MarketplaceLoopSection({
                     type="button"
                     disabled={pending}
                     onClick={() => run(() => withdrawRequest(r.id))}
+                    data-testid="marketplace-outgoing-withdraw"
                     className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md border border-ink-500 px-3 py-1.5 text-xs text-text-muted disabled:opacity-50"
                   >
                     <Undo2 className="h-3 w-3" /> {labels.withdraw}
@@ -571,13 +586,15 @@ export function MarketplaceLoopSection({
             ))}
           </ul>
         )}
-      </section>
+      </section>}
 
       {/* 3 — Provider inbox (respond to incoming) — incoming requests for my
           own offerings. */}
-      <section className="space-y-2">
+      {view !== "outgoing" && <section className="space-y-2">
         <h3 className="text-sm font-medium text-text-secondary">{labels.incomingHeading}</h3>
-        {incoming.length === 0 ? (
+        {incoming.length === 0 ? view === "incoming" ? (
+          <p role="status" className="text-sm text-text-secondary">{labels.incomingEmpty}</p>
+        ) : (
           <EmptyState
             testId="marketplace-incoming-empty"
             title={labels.incomingEmpty}
@@ -691,14 +708,29 @@ export function MarketplaceLoopSection({
                   </div>
                 )}
                 {r.status === "accepted" && (
-                  <MessageCta requestId={r.id} testId="marketplace-incoming-message-cta" />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <MessageCta requestId={r.id} testId="marketplace-incoming-message-cta" />
+                    {labels.proposalCta ? (
+                      <Link
+                        href={{
+                          pathname: "/dashboard/commercial",
+                          query: { serviceRequest: r.id },
+                          hash: "proposals-panel",
+                        }}
+                        className={buttonLinkClassName("secondary", "sm")}
+                        data-testid="marketplace-incoming-proposal-cta"
+                      >
+                        {labels.proposalCta}
+                      </Link>
+                    ) : null}
+                  </div>
                 )}
               </li>
               );
             })}
           </ul>
         )}
-      </section>
+      </section>}
 
       {error && (
         <p role="alert" className="text-sm text-state-warning" data-testid="marketplace-loop-error">

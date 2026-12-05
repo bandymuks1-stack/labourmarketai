@@ -1,15 +1,26 @@
 import { getLocale, getTranslations } from "next-intl/server";
+import { BookOpen } from "lucide-react";
 
 import { PlaceTimeStamp } from "@/components/app/work-world/primitives";
+import { learnerInviteHref } from "@/lib/navigation/work-areas";
 import { Card } from "@/components/ui/Card";
+import { SectionHead } from "@/components/app/premium/section-head";
 import { Link } from "@/lib/i18n/navigation";
-import { readInstitutionPrograms } from "@/lib/education/programs";
+import {
+  cohortJoinRequestsAnchorId,
+  programActiveMemberIds,
+  programsWithPendingRequests,
+  readInstitutionPrograms,
+} from "@/lib/education/programs";
 import { PROFESSION_SLUGS } from "@/lib/taxonomy/profession-skills";
 import { EDUCATION_TYPE_SLUGS } from "@/lib/worker/worker-education-model";
+import { MissingCohortNote, TargetedCohortNote } from "@/components/app/cohort-anchor-notes";
 
 import {
   AssignLearnerForm,
+  DecideJoinRequest,
   EditProgramForm,
+  JoinRequestsToggle,
   CreateCohortForm,
   CreateProgramForm,
   RemoveMemberButton,
@@ -24,12 +35,21 @@ import {
  * names it typed itself; no learner data is read (least-privilege ruling).
  * Until the batch is applied the section says so and offers nothing fake.
  */
-export async function InstitutionProgramsSection({ organizationId }: { readonly organizationId: string }) {
+export async function InstitutionProgramsSection({
+  organizationId,
+  pendingOnly = false,
+}: {
+  readonly organizationId: string;
+  /** `?pending=1` (the brief's door when requests wait in several groups): only the groups holding them. */
+  readonly pendingOnly?: boolean;
+}) {
   const locale = await getLocale();
   const t = await getTranslations("roleDashboards.company.programs");
   const tProf = await getTranslations("professions");
   const tEdu = await getTranslations("cvSections.educationTypes");
+  const tRoot = await getTranslations();
   const read = await readInstitutionPrograms(organizationId);
+  const shown = read.status === "ok" ? (pendingOnly ? programsWithPendingRequests(read.programs) : read.programs) : [];
 
   const labels: ProgramFormLabels = {
     programName: t("form.programName"),
@@ -50,6 +70,13 @@ export async function InstitutionProgramsSection({ organizationId }: { readonly 
     chooseLearner: t("form.chooseLearner"),
     assign: t("form.assign"),
     remove: t("form.remove"),
+    openRequests: t("form.openRequests"),
+    closeRequests: t("form.closeRequests"),
+    requestsOpenHint: t("form.requestsOpenHint"),
+    accept: t("form.accept"),
+    acceptConfirm: t("form.acceptConfirm"),
+    cancel: t("form.cancelDecision"),
+    decline: t("form.decline"),
     saving: t("form.saving"),
     saved: t("form.saved"),
     forbidden: t("form.forbidden"),
@@ -67,17 +94,21 @@ export async function InstitutionProgramsSection({ organizationId }: { readonly 
   return (
     <Card compact>
       <section className="flex flex-col gap-4" data-testid="institution-programs" aria-labelledby="institution-programs-title">
-        <header className="flex flex-col gap-1">
-          <h2 id="institution-programs-title" className="font-display text-base font-semibold text-text-primary">
-            {t("title")}
-          </h2>
-          <p className="text-xs leading-relaxed text-text-secondary">{t("subtitle")}</p>
-        </header>
+        <SectionHead as="h1" id="institution-programs-title" icon={BookOpen} title={t("title")} />
 
         {read.status === "unavailable" ? (
           <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-unavailable">{t("unavailable")}</p>
         ) : (
           <>
+            {/* A link to one group (the brief's door) that this view no longer
+                shows, because the group or its programme was archived since. */}
+            {/* Past the read's bound a group may exist unshown: not "no longer available". */}
+            {read.listMayBeIncomplete ? null : (
+              <MissingCohortNote
+                renderedAnchorIds={shown.flatMap((p) => p.cohorts.map((c) => cohortJoinRequestsAnchorId(c.id)))}
+                text={t("groupUnavailable")}
+              />
+            )}
             {(() => {
               // Adoption nudge: learners already accepted (and eligible) who sit
               // in no cohort while a cohort is still empty. Derived from the
@@ -91,7 +122,7 @@ export async function InstitutionProgramsSection({ organizationId }: { readonly 
               const hasEmptyCohort = read.programs.some((p) =>
                 p.cohorts.some((c) => c.members.every((m) => m.status !== "active")),
               );
-              return waiting > 0 && hasEmptyCohort ? (
+              return read.membersVisible && waiting > 0 && hasEmptyCohort ? (
                 <p className="text-xs leading-relaxed text-state-warning" data-testid="institution-learners-not-in-cohort">
                   {t("unassignedLearners", { count: waiting })}
                 </p>
@@ -99,10 +130,35 @@ export async function InstitutionProgramsSection({ organizationId }: { readonly 
             })()}
             {read.programs.length === 0 ? (
               <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-empty">{t("empty")}</p>
+            ) : pendingOnly && !read.membersVisible ? (
+              // `?pending=1` for someone who cannot read the queue (not the
+              // institution's own decider): the existing access state, never
+              // "nothing is waiting" — the requests are not known (decision 0022).
+              <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-pending-not-for-role">{t("membersNotForRole")}</p>
+            ) : shown.length === 0 && read.listMayBeIncomplete ? (
+              // The read stopped at its bound: a request may wait in a group past it.
+              <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-pending-incomplete">
+                {tRoot("evidenceMedia.import.truncated")}
+              </p>
+            ) : shown.length === 0 ? (
+              // `?pending=1` once every request was answered: said, not widened into the whole list.
+              <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-no-pending">{t("noPendingRequests")}</p>
             ) : (
-              <ul className="flex flex-col gap-4" data-testid="institution-programs-list">
-                {read.programs.map((p) => {
-                  const memberIds = new Set(p.cohorts.flatMap((c) => c.members.filter((m) => m.status === "active").map((m) => m.profileId)));
+              <>
+              {pendingOnly && read.listMayBeIncomplete ? (
+                // Some requests are listed, but the read stopped at its bound: more may wait past it.
+                <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-programs-pending-incomplete">
+                  {tRoot("evidenceMedia.import.truncated")}
+                </p>
+              ) : null}
+              <ul
+                className="flex flex-col gap-4"
+                data-testid="institution-programs-list"
+                data-pending-only={pendingOnly ? "true" : undefined}
+              >
+                {shown.map((p) => {
+                  // From the WHOLE programme, before the pending filter narrowed its groups.
+                  const memberIds = programActiveMemberIds(read.programs.find((full) => full.id === p.id) ?? p);
                   return (
                     <li key={p.id} className="flex flex-col gap-3 rounded-md border border-ink-600 p-3" data-testid={`program-${p.id}`}>
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -143,11 +199,15 @@ export async function InstitutionProgramsSection({ organizationId }: { readonly 
                       {p.cohorts.length > 0 ? (
                         <ul className="flex flex-col gap-2">
                           {p.cohorts.map((c) => (
-                            <li key={c.id} className="flex flex-col gap-2 rounded-md bg-ink-800/60 p-2" data-testid={`cohort-${c.id}`}>
+                            <li
+                              key={c.id}
+                              className="flex flex-col gap-2 rounded-md bg-ink-800/60 p-2"
+                              data-testid={`cohort-${c.id}`}
+                            >
                               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                                 <span className="text-text-primary">{c.name}</span>
                                 <span className="font-mono text-meta uppercase tracking-label text-text-muted">
-                                  {t("members", { count: c.members.filter((m) => m.status === "active").length })}
+                                  {read.membersVisible ? t("members", { count: c.members.filter((m) => m.status === "active").length }) : null}
                                   {/* The cohort's time span as a mono stamp
                                       (work-world grammar) — the dates the
                                       institution recorded, nothing derived. */}
@@ -162,6 +222,13 @@ export async function InstitutionProgramsSection({ organizationId }: { readonly 
                                   ) : null}
                                 </span>
                               </div>
+                              {!read.membersVisible ? (
+                                // J-12: an external manager reads the group, not its
+                                // membership — unknown, never "0 members".
+                                <p className="text-xs text-text-muted" data-testid={`cohort-members-not-for-role-${c.id}`}>
+                                  {t("membersNotForRole")}
+                                </p>
+                              ) : null}
                               {c.members.filter((m) => m.status === "active").length > 0 ? (
                                 <ul className="flex flex-wrap gap-1.5">
                                   {c.members
@@ -174,21 +241,71 @@ export async function InstitutionProgramsSection({ organizationId }: { readonly 
                                     ))}
                                 </ul>
                               ) : null}
-                              <AssignLearnerForm
-                                cohortId={c.id}
-                                learners={read.assignable.filter((l) => !c.members.some((m) => m.profileId === l.profileId && m.status === "active"))}
-                                labels={labels}
-                              />
+                              {/* J-12: learners' own requests to join, decided here by
+                                  the institution's authorised person. The learner
+                                  is named only by what they typed on the request. */}
+                              {/* The brief's door lands HERE, on the group's request
+                                  list, not on its header: on a phone a long roster
+                                  above would hide the queue. Rendered even when
+                                  nothing waits, so a link followed after the last
+                                  answer still lands on this group. */}
+                              <div id={cohortJoinRequestsAnchorId(c.id)} className="scroll-mt-20" data-testid={`cohort-join-requests-anchor-${c.id}`}>
+                              {c.requests.length > 0 ? (
+                                <ul className="flex flex-col gap-1.5" data-testid={`cohort-join-requests-${c.id}`}>
+                                  {c.requests.map((r) => (
+                                    <li
+                                      key={r.profileId}
+                                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-ink-600 px-2 py-1.5 text-xs"
+                                      data-testid={`cohort-join-request-${c.id}-${r.profileId}`}
+                                    >
+                                      <span className="flex flex-col">
+                                        <span className="text-text-primary">{t("requestFrom", { name: r.label })}</span>
+                                        <span className="text-meta text-text-muted" data-testid={`cohort-join-request-unverified-${c.id}-${r.profileId}`}>
+                                          {t("requestUnverified")}
+                                        </span>
+                                        {r.note ? <span className="text-text-secondary">{r.note}</span> : null}
+                                      </span>
+                                      <DecideJoinRequest cohortId={c.id} profileId={r.profileId} labels={labels} />
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : read.membersVisible ? (
+                                // Only on the group a saved link named, after its last
+                                // request was answered; every other empty group stays
+                                // silent (decision 0032).
+                                <TargetedCohortNote
+                                  anchorId={cohortJoinRequestsAnchorId(c.id)}
+                                  text={t("noPendingRequests")}
+                                  testId={`cohort-join-requests-none-${c.id}`}
+                                />
+                              ) : null}
+                              {c.requestsMayBeIncomplete ? (
+                                // The list reached the server's row cap: more may wait.
+                                <p className="text-meta text-text-muted" data-testid={`cohort-join-requests-incomplete-${c.id}`}>
+                                  {tRoot("evidenceMedia.import.truncated")}
+                                </p>
+                              ) : null}
+                              </div>
+                              {read.membersVisible && c.joinRequestsOpen !== null ? (
+                                <JoinRequestsToggle cohortId={c.id} open={c.joinRequestsOpen} labels={labels} />
+                              ) : null}
+                              {read.membersVisible ? (
+                                <AssignLearnerForm
+                                  cohortId={c.id}
+                                  learners={read.assignable.filter((l) => !c.members.some((m) => m.profileId === l.profileId && m.status === "active"))}
+                                  labels={labels}
+                                />
+                              ) : null}
                             </li>
                           ))}
                         </ul>
                       ) : null}
                       <CreateCohortForm programId={p.id} labels={labels} />
-                      {memberIds.size === 0 && read.assignable.length === 0 ? (
+                      {read.membersVisible && memberIds.size === 0 && read.assignable.length === 0 ? (
                         <p className="text-meta text-text-muted">
                           {t("noLearnersYet")}{" "}
                           <Link
-                            href={`/dashboard/network?type=join_organization&org=${organizationId}&relationship=student` as "/dashboard/network"}
+                            href={learnerInviteHref(organizationId) as "/dashboard/network"}
                             className="text-brand-blue hover:underline"
                             data-testid="program-invite-learners"
                           >
@@ -200,6 +317,7 @@ export async function InstitutionProgramsSection({ organizationId }: { readonly 
                   );
                 })}
               </ul>
+              </>
             )}
             {read.programs.length > 0 ? (
               <p className="text-xs leading-relaxed text-text-secondary">
@@ -221,7 +339,7 @@ export async function InstitutionProgramsSection({ organizationId }: { readonly 
                 only door, so it starts open instead of hiding behind a
                 collapsed disclosure. */}
             <details className="rounded-md border border-ink-600 p-3" open={read.programs.length === 0}>
-              <summary className="cursor-pointer text-xs font-semibold text-text-primary">{t("addProgram")}</summary>
+              <summary className="min-h-11 cursor-pointer content-center text-xs font-semibold text-text-primary">{t("addProgram")}</summary>
               <div className="mt-3">
                 <CreateProgramForm organizationId={organizationId} professions={professions} educationTypes={educationTypes} labels={labels} />
               </div>

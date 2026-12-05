@@ -170,7 +170,9 @@ describe("external worker referral contract v1", () => {
       "destinations:0",
       "destinations:1",
     ]);
-    expect(items[0]).toEqual({ key: "professions:0", group: "professions", label: "plytelių klojėjas" });
+    // The partner's code travels with the item so the server can resolve it
+    // against the registry and its aliases (Nonstop referral P2).
+    expect(items[0]).toEqual({ key: "professions:0", group: "professions", label: "plytelių klojėjas", code: "tiler" });
     // A malformed stored blob renders as nothing to review, never as a crash.
     expect(declaredContextItems(null)).toEqual([]);
     expect(declaredContextItems("garbage")).toEqual([]);

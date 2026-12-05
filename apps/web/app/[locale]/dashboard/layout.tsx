@@ -10,6 +10,10 @@ import { AmbientGlow } from "@/components/decor/ambient-glow";
 import { LanguageFeedbackWidget } from "@/components/app/language-feedback-widget";
 import { SessionTelemetry } from "@/components/app/session-telemetry";
 import { SpineStream } from "@/components/app/spine-stream";
+import { DashboardGoalMenuProvider } from "@/components/navigation/dashboard-goal-choices";
+import { dashboardGoalHref } from "@/lib/navigation/dashboard-goal";
+import { PUBLIC_INTENTS } from "@/lib/navigation/public-intents";
+import { GOAL_ICONS } from "@/lib/navigation/nav-card-icons";
 import { DashboardChrome } from "@/components/app/dashboard-chrome";
 import type { ConversationNavLabels } from "@/components/app/conversation/chat/conversation-header";
 import { AuthProvider } from "@/lib/auth/context";
@@ -17,13 +21,18 @@ import { type Role } from "@/lib/auth/actions";
 import { deriveIsAdmin } from "@/lib/auth/admin-signal";
 import { readActiveRoleRows } from "@/lib/auth/profile-roles";
 import {
+  DASHBOARD_ORG_LINK_HEADER,
   DASHBOARD_PATHNAME_HEADER,
+  EDUCATION_DOOR_PATH,
   refusalDestination,
   routeRequirement,
 } from "@/lib/auth/role-gated-routes";
 import { readAdminUiHidden } from "@/lib/auth/admin-ui-pref";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
 import { workspaceOpensCompanySpace } from "@/lib/company/organization-authority";
+import { isHistoryGrantPath } from "@/lib/organization-evidence/history-grant-paths";
+import { hasLiveHistoryReadGrant } from "@/lib/organization-evidence/history-read-access";
 import type { SwitchableOrganization } from "@/lib/company/organization-switch";
 import { getSessionProfile } from "@/lib/auth/session-profile";
 import { StaleBuildRecovery } from "@/components/app/stale-build-recovery";
@@ -160,7 +169,8 @@ export default async function DashboardLayout({
   // (React reuses this layout, so it does not re-run) and on any request where
   // the middleware header never arrived. Nothing here can grant access that
   // they would refuse: this gate only ever refuses EARLIER.
-  const gatedPath = (await headers()).get(DASHBOARD_PATHNAME_HEADER);
+  const gateHeaders = await headers();
+  const gatedPath = gateHeaders.get(DASHBOARD_PATHNAME_HEADER);
   const requirement = gatedPath ? routeRequirement(gatedPath) : null;
   // MEMBERSHIP IS THE COMPANY GATE TOO (capability matrix P1, 2026-09-23):
   // a governance membership in the ACTIVE workspace opens the employer
@@ -207,7 +217,26 @@ export default async function DashboardLayout({
   // switcher and the auth context below all read THIS binding.
   const workspace = await getWorkspaceContext();
 
-  if (companyMembershipArm && requirement && !workspaceOpensCompanySpace(workspace)) {
+  // THE HISTORY READ GRANT (20261124053000, owner-approved 2026-11-23): an
+  // owner-granted, time-boxed read of ONE organization's history opens
+  // exactly two pages (`isHistoryGrantPath`) and nothing else; those pages
+  // render read-only content for it (`requireCompanyOrHistoryGrant`). No live
+  // grant, or any other path: the refusal below is unchanged.
+  const historyGrantPage =
+    companyMembershipArm && isHistoryGrantPath(gatedPath) && (await hasLiveHistoryReadGrant());
+  // THE EDUCATION DOOR'S `?org=` LINK: a manager invited into an institution
+  // holds its governance membership but no `profile_roles.company`, and while
+  // another workspace is active this frame used to refuse before the page's
+  // workspace gate could offer the switch. This frame cannot see the query, so
+  // the middleware says whether it carries `org` (DASHBOARD_ORG_LINK_HEADER):
+  // only a `?org=` link to the education path is left to the page, and a plain
+  // education URL is refused HERE exactly as before. The page admits a `?org=`
+  // link only when it names an organization the person governs
+  // (`workspaceGovernsOrganization`), says one that is not (or no longer) theirs
+  // to govern is unavailable, and otherwise runs `requireRoleOrRedirect`.
+  const educationOrgLinkPage =
+    companyMembershipArm && gatedPath === EDUCATION_DOOR_PATH && gateHeaders.get(DASHBOARD_ORG_LINK_HEADER) === "1";
+  if (companyMembershipArm && requirement && !workspaceOpensCompanySpace(workspace) && !historyGrantPage && !educationOrgLinkPage) {
     redirect(refusalDestination(locale, requirement));
   }
 
@@ -251,8 +280,16 @@ export default async function DashboardLayout({
   );
   // Simple-mode nav labels + the Rexora footer credit, resolved once and passed
   // to the client chrome selector (which needs no data fetch of its own).
-  const tChat = await getTranslations("conversation.chat");
-  const tFooter = await getTranslations("footer");
+  // The active organization's declared capabilities name the education area
+  // in the header (UX_GAPS I-1). Request-cached: the organization pages read
+  // the same rows in the same render. Read beside the labels, not after them.
+  const [tChat, tMenu, activeOrganizationCapabilities] = await Promise.all([
+    getTranslations("conversation.chat"),
+    getTranslations(),
+    activeOrganizationId
+      ? readOrganizationCapabilities(activeOrganizationId)
+      : Promise.resolve<readonly string[]>([]),
+  ]);
   const nav: ConversationNavLabels = {
     chat: tChat("navChat"),
     journal: tChat("navJournal"),
@@ -260,42 +297,6 @@ export default async function DashboardLayout({
     calendar: tChat("navCalendar"),
     profile: tChat("navProfile"),
   };
-
-  const rexora = (
-    // WHO BUILDS THIS — quiet product credit (owner directive 2026-07-14;
-    // meaning corrected 2026-09-27). Pinned by legal-entity-truth.test.ts.
-    //
-    // It used to read "Sukurta Rexora" / "Created by Rexora", which stated the
-    // relationship wrongly: Rexora is the technology and automation
-    // collaborator and a co-advertised brand, not the sole author of the
-    // product. Nonstop Group is the real labour-market / hiring operating
-    // partner, and LabourMarket.ai is the product itself. The line now names
-    // all three as collaborators.
-    //
-    // Only REXORA is the link, because the approved external attribution URL is
-    // Rexora's; wrapping the whole sentence in it would have pointed the other
-    // two partners' names at Rexora's site. Hence `t.rich` and the `<rexora>`
-    // tag in the message rather than a plain `t()` inside an anchor.
-    //
-    // It stays deliberately quiet — one small muted line, never competing with
-    // the person's actual next action.
-    <div className="mt-10 text-center">
-      <p className="text-xs text-text-muted">
-        {tFooter.rich("rexora", {
-          rexora: (chunks) => (
-            <a
-              href="https://aiprocessautomation.eu"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline-offset-4 transition-colors hover:text-text-secondary hover:underline"
-            >
-              {chunks}
-            </a>
-          ),
-        })}
-      </p>
-    </div>
-  );
 
   return (
     <NextIntlClientProvider messages={pickClientMessages(await getMessages())}>
@@ -313,6 +314,7 @@ export default async function DashboardLayout({
           activeOrgName,
           organizations,
           activeOrganizationId,
+          activeOrganizationCapabilities,
           workspaces: [...workspace.workspaces],
           activeWorkspaceId: workspace.activeWorkspaceId,
           workspacePointerAvailable: workspace.pointerAvailable,
@@ -335,18 +337,28 @@ export default async function DashboardLayout({
             failing its next action ("Failed to find Server Action"). */}
         <StaleBuildRecovery />
         <AmbientGlow />
-        <DashboardChrome
-          nav={nav}
-          headerTitle={tChat("headerTitle")}
-          rexora={rexora}
-        >
-          {/* Same reason: after a switch the shell and the chip commit as soon
-              as the layout's own reads finish; the page streams in under the
-              section skeleton. Same workspace = same key = navigation as before. */}
-          <Suspense key={workspace.activeWorkspaceId} fallback={<DashboardSectionLoading />}>
-            {children}
+        <DashboardGoalMenuProvider menu={{
+          heading: tMenu("siteNav.nav.heading"),
+          organization: tMenu("organizationDoors.label"),
+          otherPlaces: tMenu("todayScreen.home.stations.title"),
+          previous: tMenu("common.nav.previous"),
+          next: tMenu("common.nav.next"),
+          cards: PUBLIC_INTENTS.map(({ id }) => ({
+            id,
+            href: dashboardGoalHref(id),
+            iconKey: GOAL_ICONS[id],
+            label: tMenu(`siteNav.intents.${id}.short`),
+          })),
+        }}>
+          <Suspense fallback={<DashboardSectionLoading />}>
+            <DashboardChrome nav={nav} headerTitle={tChat("headerTitle")}>
+              {/* Keep the page's existing workspace-switch boundary inside the header. */}
+              <Suspense key={workspace.activeWorkspaceId} fallback={<DashboardSectionLoading />}>
+                {children}
+              </Suspense>
+            </DashboardChrome>
           </Suspense>
-        </DashboardChrome>
+        </DashboardGoalMenuProvider>
         {/* v1 tester language-feedback widget — authenticated sessions only. */}
         <LanguageFeedbackWidget />
       </AuthProvider>

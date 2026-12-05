@@ -129,6 +129,18 @@ export type ExportedRelation = {
    * (never silently empty).
    */
   readonly rpc?: string;
+  /**
+   * The columns to read instead of `*`, for a table whose `authenticated`
+   * grant is column-level: `select *` there is refused (42501) and the
+   * relation would read as unavailable for everyone. Must stay inside the
+   * table's granted columns.
+   */
+  readonly selectColumns?: readonly string[];
+  /**
+   * The stable order column for the paged read when `id` is not readable
+   * (column-level grant). Defaults to `id`.
+   */
+  readonly orderColumn?: string;
 };
 
 /**
@@ -176,6 +188,8 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
   { table: "journal_entry_work_items", key: "worker_id" },
   { table: "journal_entry_photos", key: "profile_id" },
   { table: "timesheets", key: "worker_id" },
+  // Own delivery preferences, self-only RLS; no recipient identities or document content.
+  { table: "timesheet_schedules", key: "profile_id" },
   { table: "work_hour_allocations", key: "worker_id" },
   { table: "worker_documents", key: "worker_id" },
 
@@ -361,6 +375,24 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
   { table: "billing_customers", key: "profile_id", column: "owner_id" },
   { table: "billing_subscriptions", key: "profile_id", column: "owner_id" },
   { table: "billing_checkout_operations", key: "profile_id", column: "owner_id" },
+  // Stripe Tax evidence of the person's own payments (2026-10-23); read under
+  // RLS (the payer, while an active member of that organization). The table's
+  // authenticated grant is column-level, so the read names those columns; the
+  // internal review fields (reviewer, reason, provider ids) are not granted.
+  {
+    table: "billing_tax_evidence",
+    key: "profile_id",
+    column: "owner_id",
+    redactActors: ["reviewed_by"],
+    selectColumns: [
+      "owner_id", "organization_id", "test_mode", "amount_tax", "amount_total", "currency",
+      "reverse_charge", "tax_id_value", "tax_id_verification_status", "invoice_url",
+      "created_at", "last_event_created_at", "object_kind", "provider_object_id",
+    ],
+    orderColumn: "provider_object_id",
+    rlsNote:
+      "Payments made for an organization you are no longer an active member of are not shown here; the payment records are kept for accounting.",
+  },
   { table: "lmc_transactions", key: "profile_id", column: "actor_profile_id" },
 
   // -- PER-12 (2026-10-03): children that hang off exported rows ---------
@@ -567,6 +599,11 @@ export type WithheldRelation = {
  * still withheld, because handing it over would hand over someone else too.
  */
 export const WITHHELD_RELATIONS: readonly WithheldRelation[] = [
+  {
+    table: "organization_history_read_grants_v1",
+    reason:
+      "a time-boxed permission an organization's owner gave you to read that organization's work history (20261124053000) — the row names the owner who granted it; ask us and we will tell you which organizations and when",
+  },
   {
     table: "privacy_erasure_confirmations_v1",
     reason:
@@ -785,6 +822,11 @@ export type ReviewedChild = {
   readonly reason: string;
 };
 export const CHILD_TABLES_NOT_EXPORTED: readonly ReviewedChild[] = [
+  {
+    table: "invitation_delivery_attempts_v1",
+    reason:
+      "transport diagnostics of an invitation send (reason and SMTP status codes, timing, our Message-ID) — no address, no reply text, no content; the invitation itself, with its delivery status, is exported to the inviter",
+  },
   {
     table: "decision_document_links",
     reason:

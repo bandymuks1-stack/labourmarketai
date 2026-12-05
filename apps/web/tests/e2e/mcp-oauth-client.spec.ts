@@ -1,6 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
 
 import { type Browser, expect, test } from "./prod-walk";
 
@@ -39,37 +38,40 @@ import { type Browser, expect, test } from "./prod-walk";
  * registration / token, 30 s refresh). Nothing is uploaded but the Playwright
  * JSON the walk already keeps; no value of any token is written anywhere.
  *
- * WHERE IT RUNS
- *  - prod-qa-walk.yml, spec `mcp-oauth-client`: the walk sets E2E_BASE_URL to
- *    the public origin (PLAYWRIGHT_BASE_URL is honoured first when set), the
- *    signed-in context is the walk's minted `worker2` storage state (the
- *    review identity). Dispatch it only on a host that runs #2450: O-1 asserts
- *    the `/api/mcp` resource identity that PR introduces.
- *  - e2e:local (scripts/e2e-local.ts): E2E_BASE_URL is the local server, the
- *    signed-in context is tests/e2e/.storage-state.json from
- *    scripts/e2e-mint-session.ts, and the local Supabase must run the OAuth
- *    2.1 server (supabase/config.toml `[auth.oauth_server]`). Without
- *    `registration_endpoint` in the AS metadata the spec SKIPS by name.
- *
- * WHAT A RUN LEAVES BEHIND (stated, not hidden): (1) one journal entry for
- * the synthetic review identity, tagged QA-SYNTHETIC — the journal is
- * append-only and has no delete tool, the same class of write the
- * `journal-confirm` walk performs; (2) one dynamically registered OAuth
- * client row at the authorization server (every fresh Claude connection
- * creates one too — finding C-1); (3) one revoked grant. Nothing else.
+ * Run only with OAUTH_ISOLATED=1 and a disposable loopback Supabase project.
+ * OAUTH_ISOLATED_AUTH_ORIGIN identifies the local gateway and
+ * OAUTH_ISOLATED_STATE points to its synthetic browser storage state.
+ * The app and every discovered OAuth endpoint are restricted to the two
+ * configured loopback origins. Discard the whole test database afterward.
  *
  * WHAT IT DOES NOT CLAIM: that ChatGPT or Claude work. Only their own client
  * connecting is that proof (programme document §H, walks W-1 / W-2).
  */
 
-const ORIGIN = (process.env.PLAYWRIGHT_BASE_URL ?? process.env.E2E_BASE_URL ?? "").replace(/\/$/, "");
-const PROD = process.env.PROD_QA_WALK === "1";
-const stateFile = PROD
-  ? resolve(__dirname, ".storage-state.prod-qa.worker2.json")
-  : resolve(__dirname, ".storage-state.json");
-const ENABLED = ORIGIN !== "" && existsSync(stateFile);
-test.skip(!ENABLED, "mcp-oauth-client: needs an origin (PLAYWRIGHT_BASE_URL / E2E_BASE_URL) and a minted signed-in storage state");
+const ENABLED = process.env.OAUTH_ISOLATED === "1";
+const ORIGIN = (process.env.E2E_BASE_URL ?? "").replace(/\/$/, "");
+const AUTH_ORIGIN = (process.env.OAUTH_ISOLATED_AUTH_ORIGIN ?? "").replace(/\/$/, "");
+const stateFile = process.env.OAUTH_ISOLATED_STATE ?? "";
+
+test.skip(!ENABLED, "OAuth conformance requires an opt-in disposable stack");
 test.describe.configure({ mode: "serial", timeout: 180_000, retries: 0 });
+test.use({ trace: "off", video: "off", screenshot: "off" });
+
+function isLoopbackOrigin(value: string): boolean {
+  const url = new URL(value);
+  return url.origin === value && url.protocol === "http:"
+    && (url.hostname === "127.0.0.1" || url.hostname === "localhost");
+}
+
+function allowedOrigin(value: string): boolean {
+  const origin = new URL(value).origin;
+  return origin === ORIGIN || origin === AUTH_ORIGIN;
+}
+
+async function localFetch(url: string, init?: RequestInit): Promise<Response> {
+  if (!allowedOrigin(url)) throw new Error("OAuth conformance refused a non-local endpoint");
+  return fetch(url, { ...init, redirect: "manual" });
+}
 
 const RUN = process.env.GITHUB_RUN_ID ?? `local${Date.now().toString(36)}`;
 const TAG = `QA-SYNTHETIC ${RUN} oauth-client`;
@@ -77,6 +79,35 @@ const MCP_URL = `${ORIGIN}/api/mcp`;
 /** Loopback redirect like Claude Code's: exact-match registered, never served. */
 const REDIRECT_URI = "http://127.0.0.1:4455/callback";
 const CLIENT_NAME = `LabourMarket.ai conformance client ${RUN}`;
+
+function isCallback(url: URL): boolean {
+  return url.origin + url.pathname === REDIRECT_URI;
+}
+
+async function isolatedContext(browser: Browser, captureCallback?: (url: URL) => void) {
+  const context = await browser.newContext({ storageState: stateFile, locale: "en-GB", serviceWorkers: "block" });
+  await context.route("**/*", async (route) => {
+    const url = new URL(route.request().url());
+    if (isCallback(url)) {
+      return route.fulfill({ status: 200, contentType: "text/plain", body: "callback received" });
+    }
+    if (!allowedOrigin(url.href)) return route.abort();
+    const response = await route.fetch({ maxRedirects: 0 });
+    const location = response.headers().location;
+    if (location && response.status() >= 300 && response.status() < 400) {
+      const redirect = new URL(location, url);
+      if (isCallback(redirect)) {
+        if (!captureCallback || response.status() !== 303 || url.origin !== ORIGIN || url.pathname !== "/en/oauth/consent"
+          || route.request().method() !== "POST") return route.abort();
+        captureCallback(redirect);
+        return route.fulfill({ status: 200, contentType: "text/plain", body: "callback received" });
+      }
+      if (!allowedOrigin(redirect.href)) return route.abort();
+    }
+    return route.fulfill({ response });
+  });
+  return context;
+}
 
 const LIMIT_MS = { discovery: 10_000, registration: 10_000, token: 10_000, refresh: 30_000 } as const;
 
@@ -92,7 +123,7 @@ async function timed<T>(label: string, fn: () => Promise<T>): Promise<{ value: T
 }
 
 async function getJson(url: string, headers: Record<string, string> = {}, timeoutMs: number = LIMIT_MS.discovery) {
-  const res = await fetch(url, { headers: { accept: "application/json", ...headers }, redirect: "manual", signal: AbortSignal.timeout(timeoutMs) });
+  const res = await localFetch(url, { headers: { accept: "application/json", ...headers }, redirect: "manual", signal: AbortSignal.timeout(timeoutMs) });
   const text = await res.text();
   let json: Json | null = null;
   try {
@@ -104,7 +135,7 @@ async function getJson(url: string, headers: Record<string, string> = {}, timeou
 }
 
 async function postForm(url: string, form: Record<string, string>) {
-  const res = await fetch(url, {
+  const res = await localFetch(url, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
     body: new URLSearchParams(form).toString(),
@@ -119,12 +150,6 @@ async function postForm(url: string, form: Record<string, string>) {
   return { status: res.status, json, text };
 }
 
-/** The only parts of an OAuth error body a report may show: never a token, never a secret. */
-function oauthErrorOf(json: Json | null, text: string): string {
-  if (json && (json.error || json.error_description)) return JSON.stringify({ error: json.error ?? null, error_description: json.error_description ?? null });
-  return text.length > 0 ? `${text.length} bytes, no error field` : "empty body";
-}
-
 /**
  * RFC 8414 §3 discovery for an issuer that may carry a path: the path-insertion
  * form first, then the root form, then OpenID Connect Discovery — the MCP
@@ -133,6 +158,7 @@ function oauthErrorOf(json: Json | null, text: string): string {
  */
 async function discoverAuthorizationServer(issuer: string): Promise<{ url: string; json: Json; ms: number } | { url: null; tried: string[] }> {
   const u = new URL(issuer);
+  if (u.origin !== AUTH_ORIGIN) throw new Error("OAuth conformance refused an unexpected authorization server");
   const path = u.pathname.replace(/\/$/, "");
   const candidates = [
     `${u.origin}/.well-known/oauth-authorization-server${path}`,
@@ -152,7 +178,7 @@ async function discoverAuthorizationServer(issuer: string): Promise<{ url: strin
 let rpcId = 0;
 type ToolResult = { ok: boolean; code?: string; data?: Json; message?: string };
 async function rpc(token: string | null, method: string, params: Json = {}) {
-  const res = await fetch(MCP_URL, {
+  const res = await localFetch(MCP_URL, {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -205,6 +231,18 @@ const note = (type: string, description: string) => test.info().annotations.push
  * successors, so each step carries its own skip.
  */
 test.beforeAll(async () => {
+  expect(ORIGIN !== "" && isLoopbackOrigin(ORIGIN), "loopback application origin").toBe(true);
+  expect(AUTH_ORIGIN !== "" && isLoopbackOrigin(AUTH_ORIGIN), "loopback authorization origin").toBe(true);
+  expect(stateFile !== "" && existsSync(stateFile), "disposable synthetic storage state").toBe(true);
+  const localHosts = [new URL(ORIGIN).hostname, new URL(AUTH_ORIGIN).hostname];
+  const storage = JSON.parse(readFileSync(stateFile, "utf8")) as {
+    cookies: { domain: string }[];
+    origins: { origin: string }[];
+  };
+  expect(storage.cookies.length > 0 && storage.cookies.every((cookie) => localHosts.includes(cookie.domain)),
+    "browser cookies are restricted to the isolated hosts").toBe(true);
+  expect(storage.origins.every((origin) => allowedOrigin(origin.origin)),
+    "browser storage is restricted to the isolated origins").toBe(true);
   try {
     const unauth = await rpc(null, "initialize", { protocolVersion: "2026-07-28", capabilities: {}, clientInfo: { name: "conformance", version: "0" } });
     const challenge = unauth.headers.get("www-authenticate") ?? "";
@@ -233,7 +271,7 @@ test.beforeAll(async () => {
  *  run never leaves its OAuth grant active. */
 let grantRevoked = false;
 async function revokeInConnectedApps(browser: Browser): Promise<void> {
-  const ctx = await browser.newContext({ storageState: stateFile, locale: "en-GB" });
+  const ctx = await isolatedContext(browser);
   try {
     const page = await ctx.newPage();
     await page.goto(`${ORIGIN}/en/dashboard/account#connected-apps`, { waitUntil: "domcontentloaded" });
@@ -293,6 +331,10 @@ test("O-1. discovery: 401 pointer → protected resource metadata → authorizat
   asMeta = found.json;
   hasDcr = typeof asMeta.registration_endpoint === "string";
   expect(String(asMeta.issuer).replace(/\/$/, ""), "issuer equals the advertised authorization server").toBe(issuer);
+  for (const endpoint of ["authorization_endpoint", "registration_endpoint", "token_endpoint"]) {
+    expect(typeof asMeta[endpoint], endpoint).toBe("string");
+    expect(new URL(String(asMeta[endpoint])).origin, endpoint).toBe(AUTH_ORIGIN);
+  }
   expect(asMeta.code_challenge_methods_supported as string[], "S256 must be advertised").toContain("S256");
   for (const k of ["authorization_endpoint", "token_endpoint"]) expect(typeof asMeta[k], k).toBe("string");
   note("as-metadata", JSON.stringify({
@@ -304,13 +346,13 @@ test("O-1. discovery: 401 pointer → protected resource metadata → authorizat
     grant_types_supported: asMeta.grant_types_supported ?? null,
     revocation_endpoint: asMeta.revocation_endpoint ?? null,
   }));
-  note("dcr", hasDcr ? "registration_endpoint advertised" : NO_DCR);
+  expect(hasDcr, NO_DCR).toBe(true);
 });
 
 test("O-2. dynamic client registration as a public native client with a loopback redirect", async () => {
   test.skip(!hasDcr, NO_DCR);
   const r = await timed("registration", async () => {
-    const res = await fetch(String(asMeta.registration_endpoint), {
+    const res = await localFetch(String(asMeta.registration_endpoint), {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify({
@@ -324,7 +366,7 @@ test("O-2. dynamic client registration as a public native client with a loopback
     });
     return { status: res.status, json: (await res.json().catch(() => null)) as Json | null };
   });
-  expect([200, 201], `DCR answered ${r.value.status}: ${oauthErrorOf(r.value.json, "")}`).toContain(r.value.status);
+  expect([200, 201], "dynamic client registration succeeded").toContain(r.value.status);
   expect(r.ms).toBeLessThan(LIMIT_MS.registration);
   clientId = String(r.value.json?.client_id ?? "");
   expect(clientId).toBeTruthy();
@@ -355,36 +397,27 @@ test("O-3. authorization: PKCE S256 + resource; the signed-in person approves on
     resource: MCP_URL,
   }).toString();
 
-  const ctx = await browser.newContext({ storageState: stateFile, locale: "en-GB" });
+  const callbacks: URL[] = [];
+  const ctx = await isolatedContext(browser, (callback) => callbacks.push(callback));
   const page = await ctx.newPage();
-  // The loopback callback is never served: answer it ourselves and read the URL.
-  await page.route("http://127.0.0.1:4455/**", (route) => route.fulfill({ status: 200, contentType: "text/plain", body: "callback received" }));
-  // The authorization server sends the person to `<Site URL><Authorization Path>`.
-  // On production that is this origin. On the LOCAL stack Supabase's Site URL
-  // is `http://localhost:3000` (supabase/config.toml [auth]) while the e2e
-  // server listens on 127.0.0.1:<E2E_PORT>: the ONE hop from one loopback
-  // host to another is re-homed, under exactly these conditions — the origin
-  // under test is loopback, the run is not the production walk, and the
-  // redirect target is itself loopback. Anything else is a real Site URL /
-  // Authorization Path mismatch and FAILS by name below.
-  const originHost = new URL(ORIGIN).host;
-  const loopback = (host: string) => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
-  let consentRedirectMismatch: string | null = null;
-  await page.route(/\/oauth\/consent(\?|$)/, (route) => {
-    const u = new URL(route.request().url());
-    if (u.host === originHost) return route.continue();
-    if (!PROD && loopback(originHost) && loopback(u.host)) {
-      return route.fulfill({ status: 302, headers: { location: `${ORIGIN}${u.pathname}${u.search}` } });
-    }
-    consentRedirectMismatch = u.origin;
-    return route.fulfill({ status: 500, contentType: "text/plain", body: "consent redirect mismatch (see test failure)" });
-  });
+  expect(new URL(authorize).origin, "local authorization endpoint").toBe(AUTH_ORIGIN);
 
-  await page.goto(authorize.toString(), { waitUntil: "domcontentloaded" });
-  // The AS redirects to the product's consent page (authorization_url_path /oauth/consent → /{locale}/oauth/consent).
-  await page.waitForURL(/\/oauth\/consent\?authorization_id=/, { timeout: 30_000 }).catch(() => undefined);
-  expect(consentRedirectMismatch, `the authorization server redirected the consent step to ${consentRedirectMismatch ?? "?"}, expected ${ORIGIN} — Supabase Site URL / Authorization Path mismatch`).toBeNull();
-  expect(page.url(), "landed on the consent page").toMatch(/\/oauth\/consent\?authorization_id=/);
+  // Follow the validated consent redirect in the same authenticated context.
+  // Choosing the existing English route avoids a second, unrelated locale redirect.
+  const authorization = await ctx.request.get(authorize.toString(), { maxRedirects: 0 });
+  expect([302, 303, 307, 308]).toContain(authorization.status());
+  const location = authorization.headers().location;
+  expect(Boolean(location), "authorization supplies a consent redirect").toBe(true);
+  const target = new URL(location!, authorize);
+  const authorizationId = target.searchParams.get("authorization_id");
+  expect(target.origin === ORIGIN && ["/oauth/consent", "/en/oauth/consent"].includes(target.pathname)
+    && Boolean(authorizationId), "authorization redirects to the isolated consent page").toBe(true);
+  const localized = new URL("/en/oauth/consent", ORIGIN);
+  localized.searchParams.set("authorization_id", authorizationId!);
+  await page.goto(localized.toString(), { waitUntil: "domcontentloaded" });
+  const consent = new URL(page.url());
+  expect(consent.origin === ORIGIN && /\/oauth\/consent$/.test(consent.pathname)
+    && consent.searchParams.has("authorization_id"), "landed on the isolated consent page").toBe(true);
   // The consent screen names the client and the exact redirect URI (spec: display
   // the redirect hostname). Located structurally — the page's definition list
   // (`dd`) and the form's named decision button — not by free text, which can
@@ -394,14 +427,15 @@ test("O-3. authorization: PKCE S256 + resource; the signed-in person approves on
   await expect(page.locator("dl dd").filter({ hasText: REDIRECT_URI })).toHaveCount(1);
   // Approve — the only human-shaped step of the chain.
   await page.locator('form button[name="decision"][value="approve"]').click();
-  await page.waitForURL(/^http:\/\/127\.0\.0\.1:4455\/callback\?/, { timeout: 30_000 });
-  const cb = new URL(page.url());
+  await expect.poll(() => callbacks.length, { timeout: 30_000 }).toBe(1);
+  const cb = callbacks[0];
+  if (!cb) throw new Error("OAuth approval did not provide the isolated callback");
   await ctx.close();
 
-  expect(cb.searchParams.get("error"), `authorization error: ${cb.searchParams.get("error_description") ?? ""}`).toBeNull();
-  expect(cb.searchParams.get("state")).toBe(state);
+  expect(cb.searchParams.has("error"), "authorization returned without an error").toBe(false);
+  expect(cb.searchParams.get("state") === state, "authorization state matches").toBe(true);
   const code = cb.searchParams.get("code");
-  expect(code).toBeTruthy();
+  expect(Boolean(code), "authorization code present").toBe(true);
   // RFC 9207 — when advertised, `iss` MUST be present and equal the issuer.
   const iss = cb.searchParams.get("iss");
   note("rfc9207", `advertised=${String(asMeta.authorization_response_iss_parameter_supported ?? null)} iss_present=${iss !== null}`);
@@ -420,11 +454,11 @@ test("O-3. authorization: PKCE S256 + resource; the signed-in person approves on
       resource: MCP_URL,
     }),
   );
-  expect(t.value.status, `token endpoint: ${oauthErrorOf(t.value.json, t.value.text)}`).toBe(200);
+  expect(t.value.status, "token endpoint accepted the authorization code").toBe(200);
   expect(t.ms).toBeLessThan(LIMIT_MS.token);
   accessToken = String(t.value.json?.access_token ?? "");
   refreshToken = t.value.json?.refresh_token ? String(t.value.json.refresh_token) : undefined;
-  expect(accessToken).toBeTruthy();
+  expect(Boolean(accessToken), "access token present").toBe(true);
   expect(String(t.value.json?.token_type ?? "").toLowerCase()).toBe("bearer");
   const claims = claimsOf(accessToken);
   // C-3 (audience binding) is RECORDED, not asserted: the MCP server validates
@@ -436,7 +470,7 @@ test("O-3. authorization: PKCE S256 + resource; the signed-in person approves on
 test("O-4. use the OAuth-issued bearer: initialize, tools/list, a read, a draft → confirm → idempotent replay", async () => {
   test.skip(!hasDcr, NO_DCR);
   const init = await rpc(accessToken, "initialize", { protocolVersion: "2026-07-28", capabilities: {}, clientInfo: { name: "conformance", version: "0" } });
-  expect(init.status, init.text.slice(0, 200)).toBe(200);
+  expect(init.status, "authorization permits initialize").toBe(200);
   const version = String(init.body?.result?.serverInfo?.version ?? "");
   expect(version).toMatch(/^0\.1\.0\+t\d+\./);
   note("serverInfo.version", version);
@@ -450,7 +484,7 @@ test("O-4. use the OAuth-issued bearer: initialize, tools/list, a read, a draft 
   for (const n of ["profile_get", "journal_create_draft", "journal_confirm", "context_list"]) expect(names, n).toContain(n);
 
   const profile = await tool(accessToken, "profile_get");
-  expect(profile.ok, JSON.stringify(profile).slice(0, 200)).toBe(true);
+  expect(profile.ok, "authorization permits reading the synthetic profile").toBe(true);
 
   // One canonical write, tagged, through the OAuth bearer: the SAME two calls
   // the phone's composer makes (apps/mobile/src/screens/journal-composer.tsx).
@@ -459,6 +493,7 @@ test("O-4. use the OAuth-issued bearer: initialize, tools/list, a read, a draft 
   const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
   const draftInput: Json = {
     workDate: yesterday,
+    projectId: "none",
     siteName: `${TAG} site`,
     notes: `${TAG}: one hour of conformance work, dictated through an OAuth client; synthetic record.`,
   };
@@ -478,18 +513,19 @@ test("O-4. use the OAuth-issued bearer: initialize, tools/list, a read, a draft 
       // labelled option stands in for the person's answer.
       const first = (draft.data.options as { engagementContextId?: string; id?: string }[])[0];
       const chosen = first?.engagementContextId ?? first?.id;
-      expect(chosen, `context choice offered without an id: ${JSON.stringify(draft.data).slice(0, 300)}`).toBeTruthy();
+      expect(Boolean(chosen), "context choice has an id").toBeTruthy();
       input = { ...input, engagementContextId: chosen };
     } else break;
     draft = await tool(accessToken, "journal_create_draft", input);
   }
-  expect(draft.ok, `draft: ${JSON.stringify(draft).slice(0, 300)}`).toBe(true);
+  expect(draft.ok, "journal draft succeeded").toBe(true);
   const preview = draft.data?.preview as
     | { engagementContextId: string; notes: string; workDate: string; siteName: string | null; projectId?: string | null }
     | undefined;
   const confirmationToken = String(draft.data?.confirmationToken ?? "");
-  expect(preview, `draft returned a preview: ${JSON.stringify(draft.data).slice(0, 300)}`).toBeTruthy();
-  expect(confirmationToken).toBeTruthy();
+  expect(Boolean(preview), "draft returned a preview").toBe(true);
+  expect(preview?.projectId === "none", "synthetic journal entry explicitly excludes project attribution").toBe(true);
+  expect(Boolean(confirmationToken), "confirmation token present").toBe(true);
   const confirmInput: Json = {
     engagementContextId: preview!.engagementContextId,
     notes: preview!.notes,
@@ -499,15 +535,15 @@ test("O-4. use the OAuth-issued bearer: initialize, tools/list, a read, a draft 
     confirmationToken,
   };
   const confirm = await tool(accessToken, "journal_confirm", confirmInput);
-  expect(confirm.ok, `confirm: ${JSON.stringify(confirm).slice(0, 300)}`).toBe(true);
+  expect(confirm.ok, "journal confirmation succeeded").toBe(true);
   confirmedEntryId = typeof confirm.data?.entryId === "string" ? (confirm.data.entryId as string) : undefined;
   // A spent token never writes twice. The door answers a repeat of the SAME
   // confirm idempotently (registry `alreadyRecordedEntry`: the first call's
   // entry, `alreadyRecorded: true`) — a client retrying after a lost
   // response must not see an error for a write that happened.
   const replay = await tool(accessToken, "journal_confirm", confirmInput);
-  expect(replay.ok, `replay must answer the recorded entry: ${JSON.stringify(replay).slice(0, 200)}`).toBe(true);
-  expect(replay.data?.alreadyRecorded, `replay wrote again: ${JSON.stringify(replay.data).slice(0, 200)}`).toBe(true);
+  expect(replay.ok, "replay answered with the recorded entry").toBe(true);
+  expect(replay.data?.alreadyRecorded, "replay reused the recorded entry").toBe(true);
   expect(replay.data?.entryId, "replay answers the first call's entry").toBe(confirmedEntryId);
 });
 
@@ -517,14 +553,14 @@ test("O-5. refresh: the refresh grant answers; rotation of the old token is reco
   const r = await timed("refresh", () =>
     postForm(String(asMeta.token_endpoint), { grant_type: "refresh_token", refresh_token: refreshToken!, client_id: clientId }),
   );
-  expect(r.value.status, `refresh: ${oauthErrorOf(r.value.json, r.value.text)}`).toBe(200);
+  expect(r.value.status, "refresh endpoint accepted the grant").toBe(200);
   expect(r.ms).toBeLessThan(LIMIT_MS.refresh);
   const newAccess = String(r.value.json?.access_token ?? "");
   const newRefresh = r.value.json?.refresh_token ? String(r.value.json.refresh_token) : undefined;
-  expect(newAccess).toBeTruthy();
+  expect(Boolean(newAccess), "refreshed access token present").toBe(true);
   const again = await postForm(String(asMeta.token_endpoint), { grant_type: "refresh_token", refresh_token: refreshToken!, client_id: clientId });
-  note("refresh-rotation", JSON.stringify({ new_refresh_token_issued: Boolean(newRefresh), old_refresh_token_reuse_status: again.status, old_refresh_token_reuse_error: again.json?.error ?? null }));
-  if (again.status !== 200) expect(again.json?.error, "a dead refresh token must answer invalid_grant (Claude's rule)").toBe("invalid_grant");
+  note("refresh-rotation", JSON.stringify({ new_refresh_token_issued: Boolean(newRefresh), old_refresh_token_reuse_status: again.status, old_refresh_token_invalid_grant: again.json?.error === "invalid_grant" }));
+  if (again.status !== 200) expect(again.json?.error === "invalid_grant", "a refused refresh token returns invalid_grant").toBe(true);
   accessToken = newAccess;
   refreshToken = newRefresh ?? refreshToken;
   const ping = await rpc(accessToken, "ping");
@@ -536,7 +572,7 @@ test("O-6. revoke in Connected apps: the next call with the still-unexpired acce
   await revokeInConnectedApps(browser);
 
   const after = await rpc(accessToken, "ping");
-  expect(after.status, `after revoke: ${after.text.slice(0, 200)}`).toBe(401);
+  expect(after.status, "revoked access token refused").toBe(401);
   expect(after.headers.get("www-authenticate") ?? "").toMatch(/error="invalid_token"/);
   if (refreshToken) {
     const dead = await postForm(String(asMeta.token_endpoint), { grant_type: "refresh_token", refresh_token: refreshToken, client_id: clientId });

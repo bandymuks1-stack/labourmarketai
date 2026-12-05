@@ -14,6 +14,7 @@ import {
 import type { FeatureKey, PlanAudience } from "@/lib/billing/plans";
 import type { SubStatus } from "@/lib/billing/webhook-core";
 import { resolveBillingSubject, type BillingSubject } from "@/lib/billing/billing-subject";
+import { isVipOrganization } from "@/lib/billing/vip-organizations";
 
 /**
  * Effective entitlements (Stripe sprint PR5) — the server read path. Joins the
@@ -124,8 +125,20 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
   // refused every need while billing is live. Roles still pick the audience
   // for the personal workspace. This changes the FALLBACK plan only - never
   // access: the employer gate / membership proof is decided before this read.
+  //
+  // The same holds for a PLATFORM ADMIN acting inside an organization
+  // (production defect measured 2026-11-02): the admin shortcut resolved the
+  // member to `admin_internal` BEFORE the organization's plan was read, and
+  // that internal plan carries no organization feature — a manager of a PAID
+  // organization who also holds the platform `admin` role was refused every
+  // new need (`over_open_need_limit`, limit 0) while the colleague who paid was
+  // not. Platform admin rights are RBAC-gated on their own surfaces
+  // (`requireSuperadmin`), never through an organization's entitlement, so an
+  // organization subject resolves the ORGANIZATION's plan whoever acts in it.
+  const actsForOrganization = subject?.type === "organization";
   const audience: PlanAudience =
-    subject?.type === "organization" && heldAudience === "worker" ? "company" : heldAudience;
+    actsForOrganization && (heldAudience === "worker" || heldAudience === "admin") ? "company" : heldAudience;
+  const adminShortcut = isAdmin && !actsForOrganization;
 
   // Real subscription + manual override (degrade if the billing tables are
   // not applied yet → null, i.e. free/permissive).
@@ -227,12 +240,17 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
 
   const ctx = resolveEntitlements({
     billingActive,
-    isAdmin,
+    isAdmin: adminShortcut,
     audience,
     subscriptionPlanKey,
     subscriptionStatus,
     manualOverridePlanKey,
+    // The PROVEN organization subject, never a client value (owner 2026-11-15).
+    vip: actsForOrganization && isVipOrganization(subject?.id),
   });
+  // A VIP plan has no period and nothing ends at it: the old pilot pass's end
+  // date and cancel flag are not shown as the plan's (owner 2026-11-15).
+  if (ctx.source === "vip") return { ...ctx, profileId: user.id, cancelAtPeriodEnd: false, currentPeriodEnd: null };
   return { ...ctx, profileId: user.id, cancelAtPeriodEnd, currentPeriodEnd };
 }
 

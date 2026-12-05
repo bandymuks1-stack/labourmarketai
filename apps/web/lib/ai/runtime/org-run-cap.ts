@@ -7,7 +7,8 @@
  * chat, deterministic matching and vendorless AI resolutions never touch it.
  *
  * SOURCE OF TRUTH: `usage_cost_events` (event_type='usage'), which is already
- * written once per live vendor run and carries `organization_id`. `ai_runs`
+ * written once per live vendor run and carries `organization_id`. Rows with
+ * `status='rejected'` (pre-dispatch refusals, no vendor ran) are not counted. `ai_runs`
  * has no organization column, so no migration is needed.
  *
  * FAILURE POLICY (owner-reviewable): FAIL-OPEN on an unreadable count, with a
@@ -50,10 +51,12 @@ export interface OrgRunCountDb {
     ): {
       eq(col: string, v: string): {
         eq(col: string, v: string): {
-          gte(col: string, v: string): PromiseLike<{
-            count: number | null;
-            error: { message?: string } | null;
-          }>;
+          neq(col: string, v: string): {
+            gte(col: string, v: string): PromiseLike<{
+              count: number | null;
+              error: { message?: string } | null;
+            }>;
+          };
         };
       };
     };
@@ -77,6 +80,11 @@ export async function countOrgAiRunsTodayBestEffort(
       .select("event_id", { count: "exact", head: true })
       .eq("organization_id", organizationId)
       .eq("event_type", "usage")
+      // `rejected` = refused BEFORE dispatch (a cap, a ceiling, a gate): no
+      // vendor ran, so it is not a run — otherwise repeated refusals would
+      // exhaust the allowance with zero vendor calls. Same rule as the global
+      // counter, which skips blocked ai_runs rows.
+      .neq("status", "rejected")
       .gte("occurred_at", start.toISOString());
     if (error) {
       console.warn("[ai/org-cap] org run count unavailable — failing open", {

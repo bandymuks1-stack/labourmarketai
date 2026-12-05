@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 
 import type { ExecResult } from "@/lib/conversation/executor-contract";
-import { locales } from "@/lib/i18n/config";
+import { EVIDENCE_IMPORT_SOURCE_LANGUAGES } from "@/lib/organization-evidence/source-languages";
 import { REPORTED_EVIDENCE_STATES } from "@/lib/organization-evidence/evidence-state";
 import {
   SOURCE_KINDS,
@@ -311,7 +311,7 @@ const sessionCreateInput = z
     supplierRole: z.enum(SUPPLIER_ROLES),
     /** THE canonical UI locale set — the same list the DB CHECK carries, so a
      *  new locale can never be accepted here and refused there. */
-    sourceLanguage: z.enum(locales),
+    sourceLanguage: z.enum(EVIDENCE_IMPORT_SOURCE_LANGUAGES),
     sourceFilename: z.string().min(1).max(300).nullish(),
     sourceReference: z.string().min(1).max(500).nullish(),
     /** THE SOURCE'S IDENTITY, stated explicitly — a digest of its CONTENT
@@ -424,7 +424,7 @@ const stageFileInput = z
     organization: z.string().min(1).max(200).optional(),
     supplierRole: z.enum(SUPPLIER_ROLES),
     /** Optional: derived from the source's own header words when absent. */
-    sourceLanguage: z.enum(locales).optional(),
+    sourceLanguage: z.enum(EVIDENCE_IMPORT_SOURCE_LANGUAGES).optional(),
     notes: z.string().max(1000).nullish(),
     file: fileArgument,
   })

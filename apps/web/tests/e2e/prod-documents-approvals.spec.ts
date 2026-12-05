@@ -2,8 +2,10 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
+import { closeOpenSyntheticNeedsOrFail } from "./prod-synthetic-needs";
 
 import { bearerOf, qaApi } from "./prod-qa-api";
+import { chooseDemandCountryIfEmpty } from "./demand-country";
 
 /**
  * PRODUCTION DOCUMENTS, CONTRACTS, APPROVALS — owner area 14 (registry rows
@@ -209,6 +211,24 @@ test("A-1 (3.24). Alfa keeps a published approval template", async ({ browser })
 const REQUEST_TITLE = `${NOTE} įrankių pirkimo prašymas`;
 let instanceId = "";
 
+async function openWorkflowNotice(page: Page, type: "workflow_step_pending" | "workflow_decided") {
+  const href = `/lt/dashboard/network?area=approvals&instance=${instanceId}#approvals`;
+  const bell = page.getByTestId("notification-bell");
+  const notice = page.locator(`[data-notification-type="event_${type}"][data-durable="true"] a[href="${href}"]:visible`);
+  // First follow the notice from the list, then reopen it on its own detail URL.
+  for (let visit = 0; visit < 2; visit++) {
+    await bell.click();
+    await expect(notice).toBeVisible({ timeout: 30_000 });
+    await notice.click();
+    await expect(page).toHaveURL(url => url.pathname + url.search + url.hash === href);
+    await expect(bell).toHaveAttribute("aria-expanded", "false");
+  }
+  const detail = inMain(page).getByTestId("network-approval-detail");
+  await expect(detail.getByRole("heading", { name: REQUEST_TITLE, exact: true })).toBeVisible();
+  await expect(inMain(page).getByTestId("approvals-start")).toHaveCount(0);
+  return detail;
+}
+
 test("A-2 (3.24). the employee files a request with that template", async ({ browser }) => {
   const { ctx, page } = await as(browser, "worker");
   await page.goto("/lt/dashboard/network?area=approvals");
@@ -236,7 +256,12 @@ test("A-3 (3.24). Alfa's owner approves the request from the inbox", async ({ br
   await page.goto("/lt/dashboard/network?area=approvals");
   const item = inMain(page).getByTestId(`approvals-inbox-${instanceId}`);
   await expect(item, "the request reached the approver's inbox").toBeVisible({ timeout: 30_000 });
-  await act(page, item.getByTestId(`approvals-approve-${instanceId}`), "wf");
+  const detail = await openWorkflowNotice(page, "workflow_step_pending");
+  await expect(detail).toHaveAttribute("data-approval-status", "pending");
+  expect(await act(page, detail.getByTestId(`approvals-approve-${instanceId}`), "wf")).toBe("approved");
+  await expect(page).toHaveURL(url => url.searchParams.get("instance") === instanceId);
+  await expect(detail).toHaveAttribute("data-approval-status", "approved");
+  await expect(detail.getByTestId(`approvals-approve-${instanceId}`)).toHaveCount(0);
   await page.goto("/lt/dashboard/network?area=approvals");
   await expect(inMain(page).getByTestId(`approvals-inbox-${instanceId}`)).toHaveCount(0, { timeout: 30_000 });
   await ctx.close();
@@ -248,6 +273,12 @@ test("A-4 (3.24). the employee sees the decision; the request is no longer open"
   const mine = inMain(page).getByTestId(`approvals-request-${instanceId}`);
   await expect(mine).toBeVisible({ timeout: 30_000 });
   await expect(inMain(page).getByTestId(`approvals-withdraw-${instanceId}`)).toHaveCount(0);
+  const detail = await openWorkflowNotice(page, "workflow_decided");
+  await expect(detail).toHaveAttribute("data-approval-status", "approved");
+  await expect(detail.getByTestId(`approvals-withdraw-${instanceId}`)).toHaveCount(0);
+  await expect(detail.getByTestId(`approvals-approve-${instanceId}`)).toHaveCount(0);
+  await page.reload();
+  await expect(detail.getByRole("heading", { name: REQUEST_TITLE, exact: true })).toBeVisible();
   await ctx.close();
 });
 
@@ -379,6 +410,7 @@ async function submitNeed(page: Page): Promise<"done" | "limit"> {
   await inMain(page).getByTestId("demand-next").click();
   const size = inMain(page).getByTestId("demand-team-size");
   if (await size.isVisible().catch(() => false)) await size.fill("1");
+  await chooseDemandCountryIfEmpty(page);
   await inMain(page).getByTestId("demand-next").click();
   await inMain(page).getByTestId("demand-create").click();
   const done = inMain(page).getByTestId("demand-done");
@@ -518,4 +550,12 @@ test("G-5 (4.18). the worker withdraws the grant; Gama sees it withdrawn; the ne
   );
   expect(await closeNeed(gama.page, requestId)).toBe("closed");
   await gama.ctx.close();
+});
+
+// Owner order 2026-11-22: no synthetic need this walk posted — or an earlier
+// run left — stays open on the market, even when a step above failed
+// (tests/e2e/prod-synthetic-needs.ts; the workflow sweeps again in always()).
+test.afterAll(async () => {
+  test.setTimeout(120_000);
+  await closeOpenSyntheticNeedsOrFail("documents-approvals");
 });

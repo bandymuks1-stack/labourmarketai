@@ -591,7 +591,7 @@ const ORGANIZATION: readonly CapabilityRow[] = [
     anchors: ["lib/candidates", "lib/scouting"],
     coreModule: "lib/candidates/candidate-drafts.ts",
     surfaces: ["app/[locale]/dashboard/candidates"],
-    note: "The surface a person actually reaches is `/dashboard/candidates`, linked from the planning zone, the operations board and the setup choice. `/dashboard/talent` is a superadmin sample preview with NO inbound link anywhere — it was named as this row's surface until the navigation guard proved nothing leads there.",
+    note: "The surface a person actually reaches is `/dashboard/candidates`, linked from the planning zone, the operations board and the setup choice. `/dashboard/talent` is a superadmin sample preview with NO inbound link — the public /for-companies lifecycle step linked there until 2026-11-03 and now opens `/dashboard/company/scouting`; the preview-surface guard covers that component too.",
   },
   {
     id: "ORG-8",
@@ -794,6 +794,18 @@ const WORK_EXECUTION: readonly CapabilityRow[] = [
     note:
       "Corrected 2026-09-15 (falsifiability sweep). Claimed `no_navigation` with no module and no surface named. Measured: `lib/economics/economics.ts` is the read service and `ProjectEconomicsPanel` renders at `app/[locale]/dashboard/projects/[id]/operations/page.tsx:570`, a route linked from six places. `project_budgets` holds 0 rows — that is ADOPTION, not disconnection, the same distinction this register already applied to WRK-6 and WRK-8. PARTIAL because the manager path is wired and nobody has used it yet.",
   },
+  {
+    id: "WRK-11",
+    domain: "work_execution",
+    title: "Project forecast",
+    worldElement: "projects",
+    status: "PARTIAL",
+    strongestEvidence: "TEST_PROVEN",
+    anchors: ["lib/forecast/forecast-engine.ts", "lib/forecast/forecast-facts.ts", "lib/forecast/forecast-read.ts", "components/app/projects/project-forecast-panel.tsx"],
+    coreModule: "lib/forecast/forecast-engine.ts",
+    surfaces: ["app/[locale]/dashboard/projects/[id]"],
+    note: "2026-11-01 (register 3.34, owner order 2026-10-24 Stage 7): the deterministic forecast engine (#2733) is wired to the manager project page beside the project course. It is computed ON READ: the viewer's own session must pass can_manage_project, then the service-role-only facts door forecast_project_facts_v1 (applied migration 20261025045152) supplies opaque fact rows and the pure engine computes completion, deadline risk, people needed, quality risk, actions and stated assumptions, labelled as a forecast and never a fact (SEP-1); too little evidence renders as its own state (SEP-7). Still PARTIAL: forecast STORAGE, the recompute scheduler and the cadence modes (weekly/daily/hourly/live) are not wired (draft #2738 carries their app code; its tables and triggers are applied, so project_forecast_signals accumulate with no consumer), no version history or actual-vs-forecast is shown, and the panel is not yet production-walked.",
+  },
 ];
 
 // ── E. EVIDENCE · JOURNAL ───────────────────────────────────────────────────
@@ -858,9 +870,8 @@ const EVIDENCE: readonly CapabilityRow[] = [
     anchors: ["lib/journal"],
     coreModule: null,
     surfaces: ["app/[locale]/dashboard/journal"],
-    note: "13 confirmations in production, 3 of them self-confirmed by one person holding an owner engagement.",
-    ownerDecision:
-      "Block self-confirmation in review_journal_entry, or rely on the weaker classification (§6.3 item 1).",
+    note:
+      "13 confirmations in production, 3 of them self-confirmed by one person holding an owner engagement. RESOLVED by the owner 2026-11-02 (decision 0028): a person's own confirmation is a lawful personal declaration, kept apart from independent confirmation; only presenting oneself as the independent confirmer is refused (enforced since 20261003150500). Re-proof against 0028 by the journal-confirm production walk.",
   },
   {
     id: "EVID-3",
@@ -912,7 +923,7 @@ const EVIDENCE: readonly CapabilityRow[] = [
     anchors: ["lib/evidence", "lib/trust/experience-records.ts"],
     coreModule: "lib/trust/experience-records.ts",
     surfaces: ["components/app/workspace/experiences-result.tsx"],
-    note: "The right of reply got a READER on 2026-09-07 — `experience_responses` had shipped with a schema, an RPC, a policy and a form, and no surface had ever rendered a reply, to either side. The reply now shows with its own moderation state, and an unreadable reply says so rather than reading as none. Not yet walked by a human, so the evidence drops to TEST_PROVEN until it is. POLICY DEFECT CLOSED 2026-10-03 (#2131, ledger 20261003090939 experience_responses_select_reply_status_v1): the v1 select policy compared an unqualified `moderation_status` inside a subquery over `experience_records`, so it resolved to the RECORD's status and handed the experience author a reply moderation had not published. The live policy now reads `experience_responses.moderation_status = 'published'` AND the record's own published status (read back from pg_policies 2026-10-03). No human walk and no authenticated probe of the reader exists, so the evidence stays TEST_PROVEN.",
+    note: "The right of reply got a READER on 2026-09-07 — `experience_responses` had shipped with a schema, an RPC, a policy and a form, and no surface had ever rendered a reply, to either side. The reply now shows with its own moderation state, and an unreadable reply says so rather than reading as none. Not yet walked by a human, so the evidence drops to TEST_PROVEN until it is. POLICY DEFECT CLOSED 2026-10-03 (#2131, ledger 20261003090939 experience_responses_select_reply_status_v1): the v1 select policy compared an unqualified `moderation_status` inside a subquery over `experience_records`, so it resolved to the RECORD's status and handed the experience author a reply moderation had not published. The live policy now reads `experience_responses.moderation_status = 'published'` AND the record's own published status (read back from pg_policies 2026-10-03). No human walk and no authenticated probe of the reader exists, so the evidence stays TEST_PROVEN. READ BACK AGAIN 2026-11-13 (production pg_policies + ledger): unchanged, the fix is live. WIRING GAP FOUND 2026-11-13 (register 2.24, draft PR #3301): nothing in the product called `review_experience_dispute` or `moderate_experience_response`, so a dispute could be opened and never decided and a reply written and never published. The status stays PARTIAL until #3301 is deployed and an administrator walks one dispute and one reply.",
   },
   {
     id: "EVID-7",
@@ -1217,7 +1228,7 @@ const MARKETPLACE: readonly CapabilityRow[] = [
     anchors: ["lib/services"],
     coreModule: "lib/services/service-offerings-shared.ts",
     surfaces: ["app/[locale]/dashboard/service-requests"],
-    note: "CORRECTED 2026-09-07: the note this row carried — \"no navigation leads to it, a human reaches it only by typing the URL\" — was false. Bookings, the market map, the opportunities board, the services page, the marketplace loop section, the spine signals and the planning zone all link to it. The claim came from the reconciliation\'s prose and was never checked; the navigation guard added with this correction is what would have caught it. What is actually true: the loop is complete and reachable, and the 2026-09-07 snapshot records no service offerings in production, so nothing has been through it. PROD WALK 2026-10-12 (automated real-browser walk on production, synthetic cast, prod-qa-walk.yml): service offered → found from the market → requested → accepted → conversation opened by both sides (run 38249533050). Not a human walk.",
+    note: "CORRECTED 2026-09-07: the note this row carried — \"no navigation leads to it, a human reaches it only by typing the URL\" — was false. Bookings, the market map, the opportunities board, the services page, the marketplace loop section, the spine signals and the planning zone all link to it. The claim came from the reconciliation\'s prose and was never checked; the navigation guard added with this correction is what would have caught it. What is actually true: the loop is complete and reachable, and the 2026-09-07 snapshot records no service offerings in production, so nothing has been through it. PROD WALK 2026-10-12 (automated real-browser walk on production, synthetic cast, prod-qa-walk.yml): service offered → found from the market → requested → accepted → conversation opened by both sides (run 38249533050). Not a human walk. PUBLIC SEARCH ADDITION (2026-11-26): PR #3818 reuses the existing offering/request loop for explicitly published personal services, with a separate author choice that defaults off. Existing member-only offers remain private. Deployment and public publisher-path evidence are tracked in docs/program/FUNCTION_REGISTER.md, SC-13. Organization/subcontractor discovery and indexing remain unfinished. This addition does not raise this capability's status or evidence tier.",
   },
   {
     id: "MKT-2",
@@ -1407,7 +1418,7 @@ const COMMUNICATION: readonly CapabilityRow[] = [
     coreModule: null,
     surfaces: ["components/app/command-finder.tsx"],
     note:
-      "SHIPPED #796 (2026-07-17): a browser Web Speech mic button that only fills the search box; the person must still choose a result (no auto-execution, no transcript persisted). Probably denied by the same microphone=() Permissions-Policy (live behaviour UNKNOWN - headless Chromium has no speech recognition); the error handler is empty, so a denial is silent. Audio goes to the browser vendor with no disclosure, outside the AI-runtime governance. Not an action path.",
+      "SHIPPED #796 (2026-07-17): a browser Web Speech mic button that only fills the search box; the person must still choose a result (no auto-execution; the app does not store the transcript; the search request URL may appear in infrastructure access logs). CORRECTED 2026-12-02 (the three earlier claims were stale): the Permissions-Policy is `microphone=(self)` (next.config.ts, pinned by security-headers.test.ts), so the page may ask for the microphone; a failure is NAMED — `recognition.onerror` sets `voiceFailed` and the finder shows `commandFinder.voiceFailed`; and the first use shows a disclosure (`commandFinder.voiceConsentText`), accepted once per browser profile (kept in that browser's local storage, not on the account, so another browser or a cleared profile asks again). What leaves the browser, precisely: the AUDIO goes only to the browser vendor's speech service (depending on the browser), never to LabourMarket.ai; the recognised TRANSCRIPT fills the search box and, like typed text, is sent to LabourMarket.ai as the finder's search query (`GET /api/dashboard-search?q=…`, authenticated, rate-limited, answered `no-store`). The app does not store that query (the route only normalises it and runs RLS-scoped reads); like any request URL, it may appear in infrastructure access logs. So the consent text's `Nothing is saved by us` holds for the audio and for the app's own storage. Still outside the AI-runtime governance by design (browser-native), and live behaviour is UNKNOWN in automated walks — headless Chromium has no speech recognition. Not an action path.",
   },
   {
     id: "COM-8",

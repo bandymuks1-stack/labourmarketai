@@ -11,15 +11,15 @@ import {
  * Worker document verification request (2026-08-17 audit fix).
  *
  * `request_worker_document_verification` (20260613100200) is applied in
- * production and had ZERO callers — the admin review queue could never be
+ * production and had ZERO callers ā€” the admin review queue could never be
  * filled by a worker, so the document approval chain was broken at its
  * first link. These pins keep the new caller honest:
  *
  *   1. eligibility is the pure rule (stored `ready` + actionable
- *      verification state) — no dead buttons on pending/verified rows or
+ *      verification state) ā€” no dead buttons on pending/verified rows or
  *      unreadable axes;
  *   2. the server action calls exactly that RPC and maps every failure
- *      SQLSTATE to an honest state (incl. needs_migration — never a fake
+ *      SQLSTATE to an honest state (incl. needs_migration ā€” never a fake
  *      success);
  *   3. the documents page renders the button through the eligibility rule;
  *   4. every locale that carries the documentCentre namespace carries the
@@ -77,7 +77,9 @@ describe("wiring", () => {
     expect(src).toContain("canRequestVerification(d)");
     expect(src).toContain("WorkerDocumentVerifyRequestButton");
     // The axis-readable gate stays in front of the eligibility rule.
-    expect(src).toContain("inv.verificationAvailable && canRequestVerification(d)");
+    expect(src).toContain("verificationAvailable={inv.verificationAvailable}");
+    expect(src).toContain("verificationAvailable={inventory.verificationAvailable}");
+    expect(src).toContain("verificationAvailable && canRequestVerification(d)");
   });
 
   it("the button component keeps the honest degradation states", () => {
@@ -115,7 +117,7 @@ describe("AI action boundary (same audit, gap AI-13)", () => {
       expect(src, rel).toContain("supabase.auth.getUser()");
       expect(src, rel).toContain("rateLimit(");
       // The unauthenticated/over-budget answer is the SAME honest `off`
-      // the disabled runtime shows — never an error oracle.
+      // the disabled runtime shows ā€” never an error oracle.
       expect(src, rel).toContain('if (!user) return { status: "off" }');
     }
   });

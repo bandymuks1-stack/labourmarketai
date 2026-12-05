@@ -13,6 +13,7 @@
  */
 import { MARKETING_ORIGIN } from "@/lib/domain/canonical";
 import { activeLocales, defaultLocale } from "@/lib/i18n/config";
+import { WORKER_GUIDES } from "@/lib/seo/worker-guides";
 
 /** Public marketing paths that carry the canonical explanation, in reading order. */
 export const LLMS_TXT_PUBLIC_PATHS: ReadonlyArray<{ path: string; label: string }> = [
@@ -45,26 +46,41 @@ export function buildLlmsTxt(
   const pages = LLMS_TXT_PUBLIC_PATHS.map(
     ({ path, label }) => `- [${label}](${url(path, "en")})`,
   ).join("\n");
+  // Worker guides are written in ONE content language each and served under
+  // the UI locale that language maps to (lib/seo/worker-guides.ts), so they
+  // are listed by their own URL — swapping the prefix would 404.
+  const guides = WORKER_GUIDES.map(
+    (g) => `- [${g.h1}](${o}/${g.homeLocale}${g.path}) (${g.language})`,
+  ).join("\n");
 
   return [
     "# LabourMarket.ai",
     "",
-    "> LabourMarket.ai is a work and professional-life platform. A person keeps a Work Journal whose entries become evidence, skills and a living CV; companies, staffing agencies and education institutions describe real workforce needs and connect to matching people. It is operated chat-first, on the web and on mobile, and is built for the European labour market.",
+    "> LabourMarket.ai is an international platform for work, specialists and services, where people and companies find jobs, workers, clients, services and project partners. A person keeps a Work Journal whose entries become evidence, skills and a living CV. It is operated chat-first, on the web and on mobile.",
     "",
     "## How to read this site",
     "",
-    `- Canonical origin: ${o} (www. and app. are permanent redirects).`,
+    `- Canonical origin: ${o} (www. is a permanent redirect to it).`,
     `- Every page is served under a locale prefix: ${activeLocales.map((l) => `/${l}`).join(", ")}; the default is /${defaultLocale}. English pages are linked below; swap the prefix for another language.`,
-    "- Authenticated product areas (/{locale}/dashboard, /onboarding, /auth, /cv) are private and excluded from crawling by robots.txt.",
+    "- Authenticated product areas (/{locale}/dashboard, /onboarding, /auth, /cv, /invite, /oauth) are private and excluded from crawling by robots.txt.",
     "- Sitemaps: /sitemap.xml (marketing pages, with hreflang alternates), /questions-sitemap.xml (answer pages), /jobs-sitemap.xml (public job board, sharded).",
     "",
     "## Public pages",
     "",
     pages,
     "",
+    "## Guides for workers already in Europe",
+    "",
+    "Country and profession guides in the language the worker searches in: who may work in the country, what is needed on site, official sources, and how to register. Turkish guides are served under /en because the interface has no Turkish yet; their text is Turkish. They are general information, not legal advice.",
+    "",
+    guides,
+    "",
     "## Facts to keep straight",
     "",
-    "- Vacancies on the public job board are imported market data from official public employment sources; the job board states which. The employers named there are not customers of LabourMarket.ai and do not publish through it.",
+    "- Vacancies on the public job board are imported market data from official public employment services. The employers behind these ads are not customers of LabourMarket.ai and do not publish through it.",
+    "- A signed-out job page shows the occupation, contract type, working time and publication date. The employer, the place and how to apply are for signed-in members, so do not state them from a public page.",
+    "- Ads are shown in the language the source published them in. Do not describe them as automatically translated.",
+    "- Service offers are visible to signed-in members only; there are no public service pages to cite.",
     "- Work Journals, CVs, profiles and organisation data are private to their owners. Nothing personal is exposed to crawlers or to this file.",
     "- Matching on the platform is deterministic and explainable; do not attribute accuracy figures or AI-ranking claims to it.",
     facts.paymentsEnabled

@@ -7,7 +7,7 @@ import {
 } from "@/lib/country-readiness/requirement-rows";
 
 /**
- * A1 — "we cannot check this" must never render as "this does not exist".
+ * A1 ā€” "we cannot check this" must never render as "this does not exist".
  *
  * `matrixRequirementRows` filters to `documentTypeSlug !== null` because the
  * documents pipeline joins on a document type. Correct for the join, and
@@ -15,7 +15,7 @@ import {
  * document slug and were invisible on every surface, so a worker reading
  * their readiness saw no trace of a requirement that genuinely applies.
  *
- * This is SEP-7 on a live surface, and the fix is additive — the document-keyed
+ * This is SEP-7 on a live surface, and the fix is additive ā€” the document-keyed
  * contract is untouched (four consumers, non-null slug in its type) and the
  * dropped rows get their own read and their own clearly-labelled group.
  */
@@ -29,7 +29,7 @@ const pageCode = PAGE.replace(/\{\/\*[\s\S]*?\*\/\}/g, " ").replace(
   " ",
 );
 
-describe("1. the two reads partition the requirements — nothing falls through", () => {
+describe("1. the two reads partition the requirements ā€” nothing falls through", () => {
   it("DE worker_posted: both reads are non-empty and disjoint", () => {
     const matched = matrixRequirementRows("DE", "worker_posted");
     const unmatched = unmatchableRequirementRows("DE", "worker_posted");
@@ -79,7 +79,7 @@ describe("3. the surface shows them, and cannot fold them into a verdict", () =>
   });
 
   it("they are NOT passed into the readiness computation or the overall status", () => {
-    // computeCountryReadiness takes inv.readiness.requirements — the
+    // computeCountryReadiness takes inv.readiness.requirements ā€” the
     // document-keyed set. Feeding unmatchable rows into it, or into
     // workerReadinessFromChecklist, would let an uncheckable condition move a
     // status it cannot evidence.
@@ -88,9 +88,11 @@ describe("3. the surface shows them, and cannot fold them into a verdict", () =>
   });
 
   it("the group carries an explicit not-checked state, not a status tone", () => {
-    const block = pageCode.slice(
-      pageCode.indexOf('data-testid="documents-unmatchable-requirements"'),
-    );
+    const start = pageCode.indexOf('data-testid="documents-unmatchable-requirements"');
+    const end = pageCode.indexOf("readiness.nextActionSlug", start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const block = pageCode.slice(start, end);
     expect(block).toMatch(/unmatchable\.state/);
     expect(block).not.toMatch(/STATUS_TONE|OVERALL_TONE/);
   });
@@ -101,7 +103,7 @@ describe("3. the surface shows them, and cannot fold them into a verdict", () =>
 });
 
 describe("4. no parallel recognition module was left behind", () => {
-  it("lib/recognition does not exist — the existing pipeline does this job", () => {
+  it("lib/recognition does not exist ā€” the existing pipeline does this job", () => {
     // An earlier draft added a second comparison module. `computeCountryReadiness`
     // already joins worker documents to requirements on the authenticated
     // surface; the only real gap was the silent drop, which is what this fixes.
