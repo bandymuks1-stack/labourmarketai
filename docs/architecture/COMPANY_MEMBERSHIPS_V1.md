@@ -56,6 +56,37 @@ company profile). It is NOT employment:
   and `organizations.owner_profile_id`, which moves to another active owner
   (or the exit is refused as `last_owner`) (revoke / leave,
   20261021093000; decision 0016 amendment);
+- the reverse holds too (owner order 2026-12-05): ending a person's last active
+  governance engagement in an organization through `end_org_membership_v1`
+  (or `end_engagement_lifecycle_v1`, which calls it) revokes their live
+  governance membership (`owner` / `admin` / `manager` / `external_manager`,
+  status `revoked`, row kept), or is refused as `last_owner` when it is the
+  organization's last owner membership (20261205090000). A `member`
+  membership is not governance and is not touched. Pausing is not access: a
+  paused governance engagement ends with a live removal. A repeat closes paused
+  siblings only after repairing a stale membership and only when every paused
+  sibling predates the original end and has stayed unchanged since then. Mixed
+  periods need separate review. Repeating the end revokes only the
+  membership that engagement was granted on and left behind (for a manager
+  engagement `grant_org_manager` created: the governance membership of the
+  grant, whatever its role, recorded as `membership_id` in the grant's audit
+  row; otherwise the engagement's own role), never one created or changed since
+  it ended;
+- one organization governance lock (20261205090000): `end_org_membership_v1`,
+  `grant_org_manager`, `membership_accept_v1`, `membership_revoke_v1`,
+  `membership_leave_v1`, `membership_change_role_v1` and the last-owner trigger
+  take `pg_advisory_xact_lock(hashtextextended('org_governance:' || org, 0))`
+  first and re-read the rows and the caller's authority under it, so a removal
+  and a grant, two owner removals, or an accept and a revocation cannot
+  interleave under PostgreSQL READ COMMITTED (also READ UNCOMMITTED). The
+  last-owner trigger rejects an active owner departure under REPEATABLE READ
+  or SERIALIZABLE (`owner_departure_requires_read_committed`, SQLSTATE `0A000`)
+  because a fixed snapshot can miss a departure committed during the wait.
+  Account erasure (`erase_user_account_v3`) locks the person's organizations
+  in sorted order and then the matching unused authorization. It checks expiry
+  against the wall clock after both waits. An expired authorization stays unused.
+  For a valid token, `consumed_at = now()` identifies the executing transaction
+  to the evidence guard until the executor records its outcome.
 - membership creates NO project assignment and ends none;
 - membership never alters the person's identity (no `profiles` /
   `profile_roles` writes);
