@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Page, type Route } from "@playwright/test";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
 import { onboardInvited } from "./isolated-web-a-helpers";
 
@@ -1124,12 +1124,38 @@ test("J-NAV. one category from a projection shows only the worker's or employer'
     await page.goBack();
     await expect(page).toHaveURL(categoryUrl);
     await expect(panel).toHaveAttribute("data-goal", "workers");
+    const actor = address === CO ? "employer" : "worker";
+    // (a) Back after a reload, once the page has HYDRATED. The marker is
+    // React's own: the panel's DOM node carries its fiber only after hydration.
     await page.reload();
     await expect(panel).toHaveAttribute("data-goal", "workers");
+    await page.waitForFunction(() => {
+      const node = document.querySelector('[data-testid="goal-panel"]');
+      return !!node && Object.keys(node).some((key) => key.startsWith("__reactFiber"));
+    });
     await page.goBack();
     await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu`);
-    const actor = address === CO ? "employer" : "worker";
-    await expect(menu, `${actor} at ${width}px sees the restored menu after Back and reload`).toBeVisible({ timeout: 10_000 });
+    await expect(menu, `${actor} at ${width}px sees the restored menu after Back and a hydrated reload`).toBeVisible({ timeout: 10_000 });
+    // (b) Back IMMEDIATELY after a reload, before hydration (#3850's case):
+    // the previous screen must still come back, not only its address.
+    await menu.locator('[data-card-id="workers"]').click();
+    await expect(page).toHaveURL(categoryUrl);
+    await expect(panel).toHaveAttribute("data-goal", "workers");
+    // Deterministic pre-hydration window: hold every app chunk until Back has
+    // been issued, so the router cannot be listening yet. Released right after.
+    let releaseChunks!: () => void;
+    const chunksHeld = new Promise<void>((resolve) => { releaseChunks = resolve; });
+    const holdChunks = async (route: Route) => {
+      await chunksHeld;
+      await route.continue();
+    };
+    await page.route("**/_next/static/chunks/**", holdChunks);
+    await page.reload({ waitUntil: "commit" });
+    await page.goBack({ waitUntil: "commit" });
+    releaseChunks();
+    await page.unroute("**/_next/static/chunks/**", holdChunks);
+    await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu`);
+    await expect(menu, `${actor} at ${width}px sees the restored menu after Back before hydration`).toBeVisible({ timeout: 10_000 });
     const back = page.getByTestId("navigation-back");
     await expect(back, `${actor} at ${width}px can return to the journal`).toHaveAccessibleName("Atgal");
     await back.click({ timeout: 10_000 });
