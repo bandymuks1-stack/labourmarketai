@@ -24,6 +24,7 @@ import {
   DASHBOARD_ORG_LINK_HEADER,
   DASHBOARD_PATHNAME_HEADER,
   EDUCATION_DOOR_PATH,
+  DASHBOARD_RETURN_HEADER,
   refusalDestination,
   routeRequirement,
 } from "@/lib/auth/role-gated-routes";
@@ -38,6 +39,8 @@ import { getSessionProfile } from "@/lib/auth/session-profile";
 import { StaleBuildRecovery } from "@/components/app/stale-build-recovery";
 import DashboardSectionLoading from "./loading";
 import { createClient } from "@/lib/supabase/server";
+import { getSafeReturnPath } from "@/lib/auth/redirect";
+import { onboardingPathFromDashboard } from "@/lib/invitations/model";
 
 const ROLES = new Set<Role>(["worker", "company", "agency", "customer"]);
 
@@ -129,7 +132,12 @@ export default async function DashboardLayout({
   // state (or keeps the person's own durable workspace choice); the shell
   // carries on with what it does know — nothing below fabricates a role.
   if (session.profileRead !== "failed" && !profile?.onboarded_at) {
-    redirect(`/${locale}/onboarding`);
+    // A FOCUSED INVITATION LINK keeps its invitation (review round 28): the
+    // requested address rides as onboarding's `next`, sanitised again here
+    // (a non-GET keeps any client-sent header), so onboarding settles only
+    // that row. Every other address goes to the bare onboarding, as before.
+    const requested = (await headers()).get(DASHBOARD_RETURN_HEADER);
+    redirect(onboardingPathFromDashboard(locale, requested ? getSafeReturnPath(requested, locale) : null));
   }
 
   const roles = (rolesRows ?? [])

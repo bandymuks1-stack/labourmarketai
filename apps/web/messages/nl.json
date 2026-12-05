@@ -12834,6 +12834,7 @@
       "notices": {
         "accepted": "Uitnodiging geaccepteerd.",
         "already_accepted": "Deze uitnodiging is al geaccepteerd.",
+        "same_partner_already_accepted": "U hebt al een doorverwijzing van deze partner aangenomen.",
         "expired": "Deze uitnodiging is verlopen.",
         "revoked": "Deze uitnodiging is ingetrokken.",
         "declined": "Uitnodiging afgewezen.",
@@ -13049,6 +13050,7 @@
       "notices": {
         "not_enabled": "Momenteel niet beschikbaar.",
         "already_accepted": "Al geaccepteerd.",
+        "same_partner_already_accepted": "U hebt al een doorverwijzing van deze partner aangenomen.",
         "expired": "Deze uitnodiging is verlopen.",
         "revoked": "Deze uitnodiging is ingetrokken.",
         "declined": "Uitnodiging afgewezen.",

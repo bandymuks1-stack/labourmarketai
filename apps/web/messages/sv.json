@@ -12834,6 +12834,7 @@
       "notices": {
         "accepted": "Inbjudan har accepterats.",
         "already_accepted": "Den här inbjudan har redan accepterats.",
+        "same_partner_already_accepted": "Du har redan accepterat en hänvisning från den här partnern.",
         "expired": "Den här inbjudan har gått ut.",
         "revoked": "Den här inbjudan har återkallats.",
         "declined": "Inbjudan har avböjts.",
@@ -13049,6 +13050,7 @@
       "notices": {
         "not_enabled": "Inte tillgängligt just nu.",
         "already_accepted": "Redan accepterad.",
+        "same_partner_already_accepted": "Du har redan accepterat en hänvisning från den här partnern.",
         "expired": "Den här inbjudan har gått ut.",
         "revoked": "Den här inbjudan har återkallats.",
         "declined": "Inbjudan har avböjts.",

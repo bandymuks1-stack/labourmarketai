@@ -8516,6 +8516,18 @@
       "errorCountry": "Valige riik, kus projekti asukoht on."
     }
   },
+  "network": {
+    "incoming": {
+      "notices": {
+        "same_partner_already_accepted": "Olete selle partneri soovituse juba vastu võtnud."
+      }
+    },
+    "invitePage": {
+      "notices": {
+        "same_partner_already_accepted": "Olete selle partneri soovituse juba vastu võtnud."
+      }
+    }
+  },
   "companyModel": {
     "today": {
       "workspaceChanged": "Teie aktiivne tööruum on muutunud. Valige organisatsioon, milles selle teate avasite.",
