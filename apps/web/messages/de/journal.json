@@ -920,7 +920,12 @@
       "rulePeriods": "Die Zeitraum-Kacheln zählen nur Journaleinträge. Ein von einer Organisation bereitgestellter Zeitraum wird nie auf Tage oder Wochen aufgeteilt.",
       "ruleRoles": "Leitung oder Eigentum gehört zu Ihrer Berufshistorie, bringt aber keine Stunden: Die Projektstunden einer Organisation sind die Arbeit ihrer Leute, nicht Ihre persönlichen Stunden. Ein Bestätigungsstatus verbirgt keine Erfahrung — der bestätigte Teil wird getrennt gezeigt.",
       "periodsLabel": "Journal-Zeiträume",
-      "totalLabel": "Berufserfahrung insgesamt",
+      "totalLabel": "Berufliche Tätigkeitszeit insgesamt",
+      "categoryLearning": "Lernen {hours} Std.",
+      "categoryWork": "Arbeit {hours} Std.",
+      "categoryOther": "Sonstige berufliche Tätigkeit {hours} Std.",
+      "mayOverlap": "Bis zu {hours} Std. können dieselbe Tätigkeit sein, die zweimal erfasst wurde; die Summe wird daher als Spanne gezeigt.",
+      "rangeValue": "{min}–{max} Std.",
       "totalSub": "Arbeitsjournal {journal} Std. · Organisationshistorie {org} Std.",
       "totalSubJournalOnly": "Nur Arbeitsjournal — die Organisationshistorie konnte nicht gelesen werden",
       "totalSource": "Jede Arbeit einmal gezählt · Quellen getrennt ausgewiesen",
@@ -943,7 +948,9 @@
       "notCounted": {
         "describes_journal_entry": "der Organisationseintrag beschreibt Ihren Journaleintrag — dieselbe Arbeit ist bereits gezählt",
         "period_spans_day_records": "die Zeitraumsumme umfasst Tageseinträge derselben Organisation — sie kann deren Zusammenfassung sein",
-        "journal_within_organization_period": "die Journaltage liegen in einem Zeitraum, den dieselbe Organisation angegeben hat — die Zahl der Organisation gilt bereits"
+        "journal_within_organization_period": "die Journaltage liegen in einem Zeitraum, den dieselbe Organisation angegeben hat — die Zahl der Organisation gilt bereits",
+        "probable_same_work": "gleicher Tag, gleiches Projekt und ähnliche Dauer wie Ihr Journaleintrag — kann dieselbe Arbeit beschreiben; gezeigt, nicht addiert",
+        "same_time_as_journal": "die Uhrzeit liegt innerhalb der Zeit Ihres Journals an diesem Tag — dieselbe Zeit ist bereits gezählt"
       },
       "rolesUnknown": "Ihre Beziehungen zu Organisationen konnten gerade nicht gelesen werden — Rollen werden nicht aufgeführt; die Stunden sind unverändert.",
       "source": {

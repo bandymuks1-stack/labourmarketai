@@ -137,6 +137,7 @@ export async function ProfileHubOverview({
   workAllTime = null,
   organizationHistoryHours = null,
   professionalExperienceHours = null,
+  professionalExperienceMinHours = null,
   unrecordedHours = null,
 }: {
   cvProvided: boolean;
@@ -174,6 +175,8 @@ export async function ProfileHubOverview({
   organizationHistoryHours?: number | null;
   /** The one continuous professional history's total (decision 0025). */
   professionalExperienceHours?: number | null;
+  /** Its lower end when same-day records may be the same work (a range). */
+  professionalExperienceMinHours?: number | null;
   /** Entries whose written hours were never recorded as time, and the
    *  earliest such work day (lib/journal/unrecorded-hours.ts). */
   unrecordedHours?: { readonly entries: number; readonly earliestDay: string } | null;
@@ -473,6 +476,7 @@ export async function ProfileHubOverview({
           truncated: workAllTime?.truncated ?? false,
           organizationHistoryHours,
           professionalExperienceHours,
+          professionalExperienceMinHours,
           locale,
           t: (key, values) => tIdentity(key, values),
         })}

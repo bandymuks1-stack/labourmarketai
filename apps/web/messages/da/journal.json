@@ -920,7 +920,12 @@
       "rulePeriods": "Periodefelterne tæller kun journalposter. En periode leveret af en organisation opdeles aldrig i dage eller uger.",
       "ruleRoles": "Ledelse eller ejerskab er en del af din erhvervshistorik, men tilføjer ingen timer: en organisations projekttimer er dens folks arbejde, ikke dine personlige timer. En bekræftelsesstatus skjuler aldrig erfaring — den del, en leder har bekræftet, vises separat.",
       "periodsLabel": "Journalperioder",
-      "totalLabel": "Erhvervserfaring i alt",
+      "totalLabel": "Faglig aktivitetstid i alt",
+      "categoryLearning": "Læring {hours} t",
+      "categoryWork": "Arbejde {hours} t",
+      "categoryOther": "Anden faglig aktivitet {hours} t",
+      "mayOverlap": "Op til {hours} t kan være den samme aktivitet registreret to gange, så summen vises som et interval.",
+      "rangeValue": "{min}–{max} t",
       "totalSub": "Arbejdsjournal {journal} t · organisationshistorik {org} t",
       "totalSubJournalOnly": "Kun arbejdsjournal — organisationshistorikken kunne ikke læses",
       "totalSource": "Hvert stykke arbejde tælles én gang · kilder vises separat",
@@ -943,7 +948,9 @@
       "notCounted": {
         "describes_journal_entry": "organisationens registrering beskriver din journalpost — det samme arbejde er allerede talt med",
         "period_spans_day_records": "periodetotalen dækker samme organisations dagsregistreringer — den kan være deres sammendrag",
-        "journal_within_organization_period": "journaldagene ligger inden for en periode, som samme organisation har angivet — organisationens tal gælder allerede"
+        "journal_within_organization_period": "journaldagene ligger inden for en periode, som samme organisation har angivet — organisationens tal gælder allerede",
+        "probable_same_work": "samme dag, projekt og lignende varighed som din journalpost — kan beskrive det samme arbejde; vist, ikke lagt til",
+        "same_time_as_journal": "tidspunktet ligger inden for din journals tid den dag — den samme tid er allerede talt med"
       },
       "rolesUnknown": "Dine relationer til organisationer kunne ikke læses lige nu — roller vises ikke; timerne er uændrede.",
       "source": {

@@ -671,10 +671,16 @@ export default async function VerifiedCvPage({
     if (experience.projects.length > 0)
       premiumFacts.push({ value: String(experience.projects.length), label: tPremium("facts.projects"), testid: "premium-cv-fact-projects" });
     // The total keeps its qualifier: it holds every provenance (journal,
-    // organization-reported, estimated), so it is "professional experience in
+    // organization-reported, estimated), so it is "professional activity in
     // total", never "hours worked"; the manager-confirmed part stands beside it.
     if (experience.hours !== null && experience.hours.total > 0) {
-      premiumFacts.push({ value: premiumHours(experience.hours.total), label: tPremium("facts.experienceTotal"), testid: "premium-cv-fact-hours" });
+      // A range when same-day records may be the same work (owner 2026-12-05).
+      const range = experience.hours.range;
+      premiumFacts.push({
+        value: range ? `${premiumHours(range.min)} – ${premiumHours(range.max)}` : premiumHours(experience.hours.total),
+        label: tPremium("facts.experienceTotal"),
+        testid: "premium-cv-fact-hours",
+      });
       if (experience.hours.journalConfirmed > 0)
         premiumFacts.push({ value: premiumHours(experience.hours.journalConfirmed), label: tPremium("facts.confirmed"), testid: "premium-cv-fact-confirmed-hours" });
     }
@@ -1164,7 +1170,11 @@ export default async function VerifiedCvPage({
                 title={tPremium("analytics.evidenceTitle")}
                 locale={locale}
                 total={experience?.hours !== null ? experience?.ledger.total ?? 0 : 0}
-                totalValue={premiumHours(experience?.ledger.total ?? 0)}
+                totalValue={
+                  experience?.hours?.range
+                    ? `${premiumHours(experience.hours.range.min)} – ${premiumHours(experience.hours.range.max)}`
+                    : premiumHours(experience?.ledger.total ?? 0)
+                }
                 totalLabel={tPremium("facts.experienceTotal")}
                 slices={evidenceSlices}
                 scope={evidenceScope}
@@ -1621,6 +1631,15 @@ export default async function VerifiedCvPage({
                 })}
                 {experienceTotal.notCounted > 0
                   ? ` ${t("professionalExperienceNotCounted", { hours: fmtHours(experienceTotal.notCounted) })}`
+                  : ""}
+                {/* Same-day records that may be the same work: the range is
+                    said, never one falsely precise figure (owner 2026-12-05). */}
+                {experienceTotal.range
+                  ? ` ${t("professionalExperienceMayOverlap", {
+                      hours: fmtHours(experienceTotal.mayOverlap),
+                      min: fmtHours(experienceTotal.range.min),
+                      max: fmtHours(experienceTotal.range.max),
+                    })}`
                   : ""}
               </p>
             )}

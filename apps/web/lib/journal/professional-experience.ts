@@ -61,6 +61,24 @@ import type { HistoryContext } from "@/lib/organization-evidence/professional-hi
  *     total (`hours-ledger.ts`): states (actual / reported / estimated /
  *     confirmed), confidence, the overlap-capacity check and the skill split
  *     are read over these same lines, never over a second ledger.
+ *  9. SAME DAY IS NOT THE SAME WORK (owner 2026-12-05). A person can do
+ *     several different jobs on one day in one organization. An organization
+ *     day record and the person's journal on the same day and organization
+ *     are CLASSIFIED, never assumed duplicates (`SameDayClass`): an explicit
+ *     link is the same work (rule 1); clock spans on both sides decide
+ *     overlap; the same project with a similar duration is PROBABLY the same
+ *     work (listed, not added); a different named project is complementary
+ *     (both counted); anything else is UNCERTAIN — both stay counted and the
+ *     hours that may be the same work are carried as `mayOverlapHours`, so a
+ *     surface shows the total as a RANGE (`hours.range`), never as a falsely
+ *     precise figure. Personal-context journal days beside a counted
+ *     organization record add to the same range; nothing is re-attributed.
+ *     No source row is deleted, moved or relabelled.
+ * 10. LEARNING, WORK AND OTHER PROFESSIONAL ACTIVITY APART (owner
+ *     2026-12-05). Every line carries its `activityCategory` (from the
+ *     relationship of its context or the record's own activity kind);
+ *     `hours.byCategory` keeps the three apart. Their sum is professional
+ *     activity time — never "work hours".
  *  8. PERFORMER AT THE TIME BY DATE. A record no source label places is
  *     placed in a stated EARLIER LEGAL ENTITY (sold / succeeded — never a
  *     former name) when its whole span lies inside that entity's DATED
@@ -186,7 +204,124 @@ export type ExperiencePeriodPlacement = "source_label" | "date_within_period";
 export type ExperienceNotCountedReason =
   | "describes_journal_entry"
   | "period_spans_day_records"
-  | "journal_within_organization_period";
+  | "journal_within_organization_period"
+  /** Same organization, day and project as the person's journal, with a
+   *  similar duration and no clock times: probably the same work described
+   *  twice. Listed beside the journal, not added. */
+  | "probable_same_work"
+  /** The record's clock span lies inside the journal's clock spans of the
+   *  same organization and day: the same time, already counted. */
+  | "same_time_as_journal";
+
+/** What an organization day record is to the person's journal on the same
+ *  day and organization (owner 2026-12-05). */
+export type SameDayClass =
+  /** No journal hours of that organization on that day. */
+  | "independent"
+  /** The organization linked the record to the journal entry (rule 1). */
+  | "linked_duplicate"
+  /** Same project, similar duration, no clock times. Not added. */
+  | "probable_duplicate"
+  /** Clock spans: the record's time lies inside the journal's. Not added. */
+  | "same_time"
+  /** Clock spans overlap in part: the overlap may be counted twice. */
+  | "overlapping_interval"
+  /** Different named project, or clock spans that do not meet: different
+   *  work on the same day. Both counted. */
+  | "complementary"
+  /** Not enough to tell: both counted, the possible overlap carried as a
+   *  range (`mayOverlapHours`). */
+  | "uncertain";
+
+/** Learning (education / practice), work, or other professional activity
+ *  (ownership, management, volunteering). Kept apart (owner 2026-12-05). */
+export type ActivityCategory = "learning" | "work" | "other";
+
+/** Relationships (`relationship_types`) whose time is learning: category
+ *  `education` (student, intern). */
+export const LEARNING_RELATIONSHIPS: ReadonlySet<string> = new Set(["student", "intern"]);
+/** Relationships whose time is other professional activity, not work:
+ *  ownership, management, volunteering (owner 2026-12-05), and the
+ *  non-work statuses. */
+export const OTHER_ACTIVITY_RELATIONSHIPS: ReadonlySet<string> = new Set([
+  "owner",
+  "manager",
+  "volunteer",
+  "viewer",
+  "unemployed",
+]);
+/** Imported records' own activity kinds that are learning. */
+export const LEARNING_ACTIVITY_KINDS: ReadonlySet<string> = new Set([
+  "training",
+  "study",
+  "practice",
+  "placement",
+  "apprenticeship",
+  "assessment",
+]);
+/** Imported records' own activity kinds that are other professional activity. */
+export const OTHER_ACTIVITY_KINDS: ReadonlySet<string> = new Set(["volunteering", "other"]);
+
+/** The category of a journal context by its relationship. No relationship
+ *  read (a personal context) = the Work Journal's own record of work. */
+export function activityCategoryOfRelationship(slug: string | null | undefined): ActivityCategory {
+  if (slug && LEARNING_RELATIONSHIPS.has(slug)) return "learning";
+  if (slug && OTHER_ACTIVITY_RELATIONSHIPS.has(slug)) return "other";
+  return "work";
+}
+
+/** The category of an organization record by its own activity kind; a
+ *  timesheet line (no kind) records work. */
+export function activityCategoryOfKind(kind: string | null | undefined): ActivityCategory {
+  if (kind && LEARNING_ACTIVITY_KINDS.has(kind)) return "learning";
+  if (kind && OTHER_ACTIVITY_KINDS.has(kind)) return "other";
+  return "work";
+}
+
+/** Two durations are "similar" when they differ by at most half an hour or
+ *  a fifth of the larger one. A classification threshold only: it decides
+ *  whether a same-project pair is listed as probably the same work, never a
+ *  figure. */
+export const SIMILAR_DURATION_ABS_HOURS = 0.5;
+export const SIMILAR_DURATION_SHARE = 0.2;
+export function similarDuration(a: number, b: number): boolean {
+  return Math.abs(a - b) <= Math.max(SIMILAR_DURATION_ABS_HOURS, SIMILAR_DURATION_SHARE * Math.max(a, b)) + 1e-9;
+}
+
+/** Minutes of "HH:MM"; null when malformed. */
+function clockMinutes(s: string): number | null {
+  const m = /^(\d{2}):(\d{2})$/.exec(s.trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  return h <= 24 && min < 60 ? h * 60 + min : null;
+}
+/** [start, end) in minutes of the day; an end before the start runs past
+ *  midnight. null when malformed or empty. */
+function clockInterval(c: { readonly start: string; readonly end: string }): [number, number] | null {
+  const a = clockMinutes(c.start);
+  let b = clockMinutes(c.end);
+  if (a === null || b === null) return null;
+  if (b <= a) b += 24 * 60;
+  return b > a ? [a, b] : null;
+}
+/** Hours two sets of clock spans share. */
+export function clockOverlapHours(
+  xs: readonly { readonly start: string; readonly end: string }[],
+  ys: readonly { readonly start: string; readonly end: string }[],
+): number {
+  let minutes = 0;
+  for (const x of xs) {
+    const a = clockInterval(x);
+    if (!a) continue;
+    for (const y of ys) {
+      const b = clockInterval(y);
+      if (!b) continue;
+      minutes += Math.max(0, Math.min(a[1], b[1]) - Math.max(a[0], b[0]));
+    }
+  }
+  return minutes / 60;
+}
 
 /** One line of the person's experience: a figure, where it came from, and
  *  whether the total holds it. */
@@ -229,6 +364,14 @@ export type ExperienceHourLine = {
   readonly hoursBasis?: { readonly value: string; readonly method: string | null; readonly note: string | null } | null;
   /** Somebody with standing contests (part of) the line right now. */
   readonly contested?: boolean;
+  /** Learning, work or other professional activity (owner 2026-12-05). */
+  readonly activityCategory: ActivityCategory;
+  /** Organization day lines: what the records are to the journal of the
+   *  same day and organization. null on journal and period lines. */
+  readonly sameDay: SameDayClass | null;
+  /** Of `hours` (counted lines only), the part that MAY be the same work as
+   *  another counted line — the width of the total's range. 0 = none. */
+  readonly mayOverlapHours: number;
 };
 
 export type ExperienceRole = Pick<
@@ -319,6 +462,18 @@ export type ProfessionalExperienceHours = {
   /** The organization ledger could not be read: the total holds the journal
    *  only and says so. */
   readonly organizationUnknown: boolean;
+  /** Counted hours (after the capacity check) by activity category. The
+   *  three add up to `total`; `total` is professional activity time, never
+   *  "work hours" (owner 2026-12-05). */
+  readonly byCategory: Readonly<Record<ActivityCategory, number>>;
+  /** Hours inside `total` that may be the same work recorded twice (same
+   *  day, not enough to tell — `SameDayClass` "uncertain" / overlapping
+   *  clock spans, and personal journal days beside a counted organization
+   *  record). 0 = the total is as precise as its sources. */
+  readonly mayOverlap: number;
+  /** The total as a range when `mayOverlap` > 0: `min` counts the uncertain
+   *  hours once, `max` (= `total`) counts both records. null = precise. */
+  readonly range: { readonly min: number; readonly max: number } | null;
 };
 
 /** Work an organization recorded about the person with NO stated duration,
@@ -417,10 +572,12 @@ export function deriveProfessionalExperience(input: {
 
   // ── who the person's contexts belong to ──────────────────────────────
   const orgByContext = new Map<string, OrgRef>();
+  const relationshipByContext = new Map<string, string>();
   const orgNameById = new Map<string, string>();
   const periodsByOrg = new Map<string, ExperienceBusinessPeriod[]>();
   for (const r of relationships) {
     if (r.engagementContextId) {
+      relationshipByContext.set(r.engagementContextId, r.relationship);
       orgByContext.set(r.engagementContextId, {
         organizationId: r.organizationId,
         organizationName: r.organizationName,
@@ -475,9 +632,165 @@ export function deriveProfessionalExperience(input: {
         );
     const periodRecords = organizationUnknown ? [] : (wi.organizationPeriodRecords ?? []);
 
+    // A period whose span holds a same-organization day record may be their
+    // summary — listed, not added (rule 1). Journal days inside a counted
+    // same-organization period are the period's detail.
+    const periodSpansDayRecords = (p: WorkIntelligenceOrganizationPeriodRecord): boolean =>
+      dayRecords.some(
+        (d) => d.organizationId === p.organizationId && d.workDate >= p.periodStart && d.workDate <= p.periodEnd,
+      );
+    const countedPeriods = periodRecords.filter((p) => !periodSpansDayRecords(p));
+    const insideCountedPeriod = (organizationId: string | null, day: string): boolean =>
+      organizationId !== null &&
+      countedPeriods.some(
+        (p) => p.organizationId === organizationId && day >= p.periodStart && day <= p.periodEnd,
+      );
+    const orgOfJournal = (l: JournalAllTimeLine): OrgRef =>
+      (l.engagementContextId ? orgByContext.get(l.engagementContextId) : null) ?? {
+        organizationId: null,
+        organizationName: null,
+      };
+
+    // ── same day, same organization: classified, never assumed (rule 9) ──
+    // The person's COUNTED journal hours per (organization, day), by project,
+    // with the day's clock spans when every entry stated them.
+    type JournalDay = {
+      hours: number;
+      byProject: Map<string, number>;
+      unprojected: number;
+      spans: { start: string; end: string }[] | null;
+    };
+    const journalByOrgDay = new Map<string, JournalDay>();
+    const personalByDay = new Map<string, number>();
+    for (const l of wi.journalAllTime) {
+      const org = orgOfJournal(l);
+      for (const d of l.hoursByDay) {
+        if (!(d.hours > 0) || insideCountedPeriod(org.organizationId, d.day)) continue;
+        if (org.organizationId === null) {
+          personalByDay.set(d.day, (personalByDay.get(d.day) ?? 0) + d.hours);
+          continue;
+        }
+        const k = `${org.organizationId}|${d.day}`;
+        let j = journalByOrgDay.get(k);
+        if (!j) {
+          j = { hours: 0, byProject: new Map(), unprojected: 0, spans: d.clockSpans ? [] : null };
+          journalByOrgDay.set(k, j);
+        }
+        j.hours += d.hours;
+        if (l.projectId) j.byProject.set(l.projectId, (j.byProject.get(l.projectId) ?? 0) + d.hours);
+        else j.unprojected += d.hours;
+        if (j.spans && d.clockSpans) j.spans.push(...d.clockSpans);
+        else j.spans = null;
+      }
+    }
+    const projectOfRecord = (r: WorkIntelligenceOrganizationRecord): string | null =>
+      r.context?.project?.id ?? r.projectId ?? null;
+    const classOf = new Map<string, SameDayClass>();
+    const mayOverlapOf = new Map<string, number>();
+    {
+      const byOrgDay = new Map<string, WorkIntelligenceOrganizationRecord[]>();
+      for (const r of dayRecords) {
+        if (r.journalEntryId !== null && liveEntryIds.has(r.journalEntryId)) {
+          classOf.set(r.id, "linked_duplicate");
+          continue;
+        }
+        const k = `${r.organizationId}|${r.workDate}`;
+        byOrgDay.set(k, [...(byOrgDay.get(k) ?? []), r]);
+      }
+      for (const [k, recs] of byOrgDay) {
+        const j = journalByOrgDay.get(k);
+        if (!j || j.hours <= 0) {
+          for (const r of recs) classOf.set(r.id, "independent");
+          continue;
+        }
+        const byProject = new Map<string, WorkIntelligenceOrganizationRecord[]>();
+        for (const r of recs) {
+          const p = projectOfRecord(r) ?? "";
+          byProject.set(p, [...(byProject.get(p) ?? []), r]);
+        }
+        let matchedJournal = 0;
+        const uncertain: WorkIntelligenceOrganizationRecord[] = [];
+        for (const [p, group] of byProject) {
+          const groupHours = group.reduce((s, r) => s + r.hours, 0);
+          const clocks = group.map((r) => r.clock ?? null);
+          if (j.spans && j.spans.length > 0 && clocks.every((c) => c !== null)) {
+            // Clock spans on both sides: the strongest signal there is.
+            const overlap = Math.min(groupHours, clockOverlapHours(clocks as { start: string; end: string }[], j.spans));
+            if (overlap >= groupHours - 1e-9) {
+              for (const r of group) classOf.set(r.id, "same_time");
+              matchedJournal += groupHours;
+            } else if (overlap > 1e-9) {
+              for (const r of group) {
+                classOf.set(r.id, "overlapping_interval");
+                mayOverlapOf.set(r.id, (overlap * r.hours) / groupHours);
+              }
+              matchedJournal += overlap;
+            } else {
+              for (const r of group) classOf.set(r.id, "complementary");
+            }
+            continue;
+          }
+          const journalOnProject = p ? (j.byProject.get(p) ?? 0) : 0;
+          if (p && journalOnProject > 0 && similarDuration(journalOnProject, groupHours)) {
+            for (const r of group) classOf.set(r.id, "probable_duplicate");
+            matchedJournal += journalOnProject;
+          } else if (p && journalOnProject <= 0 && j.unprojected <= 1e-9) {
+            // Every journal hour of the day names another project.
+            for (const r of group) classOf.set(r.id, "complementary");
+          } else {
+            uncertain.push(...group);
+          }
+        }
+        // Uncertain: both stay counted; at most the journal hours not
+        // already matched may be the same work.
+        const ambiguous = uncertain.reduce((s, r) => s + r.hours, 0);
+        const possible = Math.min(ambiguous, Math.max(0, j.hours - matchedJournal));
+        for (const r of uncertain) {
+          // Every journal hour of the day is already matched to other
+          // records: what is left is more work, not the same work.
+          classOf.set(r.id, possible > 1e-9 ? "uncertain" : "complementary");
+          if (possible > 1e-9) mayOverlapOf.set(r.id, (possible * r.hours) / ambiguous);
+        }
+      }
+    }
+    // Personal-context journal days (no organization) beside a counted
+    // organization record may describe that organization's work: never
+    // re-attributed, carried in the same range (H2).
+    const personalMayOverlap = new Map<string, number>();
+    {
+      const orgCountedByDay = new Map<string, number>();
+      for (const r of dayRecords) {
+        const c = classOf.get(r.id);
+        if (c === "linked_duplicate" || c === "probable_duplicate" || c === "same_time") continue;
+        const free = r.hours - (mayOverlapOf.get(r.id) ?? 0);
+        if (free > 0) orgCountedByDay.set(r.workDate, (orgCountedByDay.get(r.workDate) ?? 0) + free);
+      }
+      for (const [day, p] of personalByDay) {
+        const u = Math.min(p, orgCountedByDay.get(day) ?? 0);
+        if (u > 0) personalMayOverlap.set(day, u);
+      }
+      const personalDays = [...personalByDay.keys()].sort();
+      for (const per of countedPeriods) {
+        let room = per.hours;
+        for (const day of personalDays) {
+          if (room <= 1e-9) break;
+          if (day < per.periodStart || day > per.periodEnd) continue;
+          const left = (personalByDay.get(day) ?? 0) - (personalMayOverlap.get(day) ?? 0);
+          const u = Math.min(left, room);
+          if (u > 1e-9) {
+            personalMayOverlap.set(day, (personalMayOverlap.get(day) ?? 0) + u);
+            room -= u;
+          }
+        }
+      }
+    }
+
     // ── organization day records, grouped by what they describe ──────────
     type DayAcc = {
       organizationId: string;
+      sameDay: SameDayClass;
+      category: ActivityCategory;
+      mayOverlap: number;
       projectId: string | null;
       projectName: string | null;
       place: string | null;
@@ -496,15 +809,33 @@ export function deriveProfessionalExperience(input: {
     };
     const dayAcc = new Map<string, DayAcc>();
     for (const r of dayRecords) {
-      const describesJournal = r.journalEntryId !== null && liveEntryIds.has(r.journalEntryId);
+      const sameDay = classOf.get(r.id) ?? "independent";
+      const describesJournal = sameDay === "linked_duplicate";
       const projectId = r.context?.project?.id ?? null;
       const place = r.context?.place?.name ?? null;
+      const category = activityCategoryOfKind(r.context?.activityKind);
       const { label: periodLabel, placement } = periodOf(r.organizationId, r.context?.source.label, r.workDate, r.workDate);
-      const key = [r.organizationId, projectId ?? "", place ?? "", periodLabel ?? "", describesJournal ? "j" : "o"].join("|");
+      // The class is part of the line: a line is counted or listed as a whole.
+      const classKey =
+        sameDay === "linked_duplicate"
+          ? "j"
+          : sameDay === "probable_duplicate"
+            ? "d"
+            : sameDay === "same_time"
+              ? "s"
+              : sameDay === "uncertain" || sameDay === "overlapping_interval"
+                ? "u"
+                : sameDay === "complementary"
+                  ? "c"
+                  : "o";
+      const key = [r.organizationId, projectId ?? "", place ?? "", periodLabel ?? "", classKey, category].join("|");
       let a = dayAcc.get(key);
       if (!a) {
         a = {
           organizationId: r.organizationId,
+          sameDay: classKey === "u" ? "uncertain" : sameDay,
+          category,
+          mayOverlap: 0,
           projectId,
           projectName: r.context?.project?.name ?? null,
           place,
@@ -524,6 +855,11 @@ export function deriveProfessionalExperience(input: {
         dayAcc.set(key, a);
       }
       a.hours += r.hours;
+      a.mayOverlap += mayOverlapOf.get(r.id) ?? 0;
+      // A group holding both overlapping clock spans and plain uncertainty is
+      // said as uncertain; one holding only overlapping spans says so.
+      if (classKey === "u" && sameDay === "overlapping_interval" && a.records === 0) a.sameDay = "overlapping_interval";
+      else if (classKey === "u" && sameDay !== a.sameDay) a.sameDay = "uncertain";
       const att = attestationOf(r.context);
       if (att.independent) a.attested += r.hours;
       else if (att.self) a.selfAttested += r.hours;
@@ -552,23 +888,28 @@ export function deriveProfessionalExperience(input: {
         hours: round2(a.hours),
         confirmedHours: 0,
         records: a.records,
-        counted: !a.describesJournal,
-        notCountedReason: a.describesJournal ? "describes_journal_entry" : null,
+        counted: !a.describesJournal && a.sameDay !== "probable_duplicate" && a.sameDay !== "same_time",
+        notCountedReason: a.describesJournal
+          ? "describes_journal_entry"
+          : a.sameDay === "probable_duplicate"
+            ? "probable_same_work"
+            : a.sameDay === "same_time"
+              ? "same_time_as_journal"
+              : null,
         spanProvenance: null,
         periodPlacement: a.placement,
         attestedHours: round2(a.attested),
         selfAttestedHours: round2(a.selfAttested),
         contested: a.contested,
+        activityCategory: a.category,
+        sameDay: a.sameDay,
+        mayOverlapHours: round2(a.mayOverlap),
       });
     }
 
     // ── period records: one figure over a span, never spread ─────────────
-    const countedPeriods: WorkIntelligenceOrganizationPeriodRecord[] = [];
     for (const p of periodRecords) {
-      const spansDayRecords = dayRecords.some(
-        (d) => d.organizationId === p.organizationId && d.workDate >= p.periodStart && d.workDate <= p.periodEnd,
-      );
-      if (!spansDayRecords) countedPeriods.push(p);
+      const spansDayRecords = periodSpansDayRecords(p);
       const placed = periodOf(p.organizationId, p.context?.source.label, p.periodStart, p.periodEnd);
       const att = attestationOf(p.context);
       lines.push({
@@ -596,15 +937,13 @@ export function deriveProfessionalExperience(input: {
         selfAttestedHours: att.self ? round2(p.hours) : 0,
         hoursBasis: p.hoursBasis ?? null,
         contested: att.contested,
+        activityCategory: activityCategoryOfKind(p.context?.activityKind),
+        sameDay: null,
+        mayOverlapHours: 0,
       });
     }
 
     // ── journal lines: the person's own record, once per entry ───────────
-    const insideCountedPeriod = (organizationId: string | null, day: string): boolean =>
-      organizationId !== null &&
-      countedPeriods.some(
-        (p) => p.organizationId === organizationId && day >= p.periodStart && day <= p.periodEnd,
-      );
     const journalLine = (
       l: JournalAllTimeLine,
       org: OrgRef,
@@ -614,6 +953,15 @@ export function deriveProfessionalExperience(input: {
     ): ExperienceHourLine => {
       const hours = round2(days.reduce((s, d) => s + d.hours, 0));
       const confirmed = round2(days.reduce((s, d) => s + d.confirmedHours, 0));
+      // A personal line's share of the day's possible overlap (H2).
+      const mayOverlap =
+        counted && org.organizationId === null
+          ? days.reduce((s, d) => {
+              const u = personalMayOverlap.get(d.day) ?? 0;
+              const p = personalByDay.get(d.day) ?? 0;
+              return u > 0 && p > 0 ? s + (u * d.hours) / p : s;
+            }, 0)
+          : 0;
       const key = `journal:${l.engagementContextId ?? ""}|${l.projectId ?? ""}|${counted ? "c" : "p"}`;
       daysByKey.set(key, days.map((d) => ({ day: d.day, hours: d.hours })));
       return {
@@ -636,13 +984,15 @@ export function deriveProfessionalExperience(input: {
         counted,
         notCountedReason: counted ? null : "journal_within_organization_period",
         spanProvenance: null,
+        activityCategory: activityCategoryOfRelationship(
+          l.engagementContextId ? relationshipByContext.get(l.engagementContextId) : null,
+        ),
+        sameDay: null,
+        mayOverlapHours: round2(mayOverlap),
       };
     };
     for (const l of wi.journalAllTime) {
-      const org: OrgRef = (l.engagementContextId ? orgByContext.get(l.engagementContextId) : null) ?? {
-        organizationId: null,
-        organizationName: null,
-      };
+      const org = orgOfJournal(l);
       const outside = l.hoursByDay.filter((d) => !insideCountedPeriod(org.organizationId, d.day));
       const inside = l.hoursByDay.filter((d) => insideCountedPeriod(org.organizationId, d.day));
       // Entries without a duration still belong to the counted line: they
@@ -669,21 +1019,28 @@ export function deriveProfessionalExperience(input: {
     let organizationDays = 0;
     let organizationPeriods = 0;
     let notCounted = 0;
+    let mayOverlap = 0;
+    const byCategory: Record<ActivityCategory, number> = { learning: 0, work: 0, other: 0 };
+    const cuts = new Map(ledger.capacity.reductions.map((r) => [r.key, r.hours]));
     for (const l of lines) {
       if (!l.counted) {
         notCounted += l.hours;
         continue;
       }
+      byCategory[l.activityCategory] += l.hours - (cuts.get(l.key) ?? 0);
+      mayOverlap += l.mayOverlapHours;
       if (l.source === "journal") {
         journal += l.hours;
         journalConfirmed += l.confirmedHours;
       } else if (l.source === "organization_day") organizationDays += l.hours;
       else organizationPeriods += l.hours;
     }
+    const total = round2(journal + organizationDays + organizationPeriods - ledger.capacity.excessHours);
+    const uncertain = round2(Math.min(total, mayOverlap));
     hours = {
       // The ledger's total: every counted line once, minus what the overlap
       // capacity check took from estimates (0 when nothing overlaps).
-      total: round2(journal + organizationDays + organizationPeriods - ledger.capacity.excessHours),
+      total,
       journal: round2(journal),
       journalConfirmed: round2(journalConfirmed),
       organizationDays: round2(organizationDays),
@@ -691,6 +1048,13 @@ export function deriveProfessionalExperience(input: {
       notCounted: round2(notCounted),
       capacityExcess: ledger.capacity.excessHours,
       organizationUnknown: wi.organizationRecords === null,
+      byCategory: {
+        learning: round2(byCategory.learning),
+        work: round2(byCategory.work),
+        other: round2(byCategory.other),
+      },
+      mayOverlap: uncertain,
+      range: uncertain > 0 ? { min: round2(total - uncertain), max: total } : null,
     };
   }
 

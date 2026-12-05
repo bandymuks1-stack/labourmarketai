@@ -227,6 +227,9 @@ describe("the owner's real history (production rows, 2026-10-17)", () => {
       notCounted: 0,
       capacityExcess: 0,
       organizationUnknown: false,
+      byCategory: { learning: 0, work: 825.58, other: 0 },
+      mayOverlap: 0,
+      range: null,
     });
     expect(exp.from).toBe("2025-06-01");
     expect(exp.to).toBe("2026-07-02");
@@ -387,6 +390,9 @@ describe("owner scenarios (2026-10-17 §8)", () => {
       notCounted: 8,
       capacityExcess: 0,
       organizationUnknown: false,
+      byCategory: { learning: 0, work: 17, other: 0 },
+      mayOverlap: 0,
+      range: null,
     });
     const listed = exp.lines.find((l) => !l.counted)!;
     expect(listed).toMatchObject({ source: "organization_day", hours: 8, notCountedReason: "describes_journal_entry" });

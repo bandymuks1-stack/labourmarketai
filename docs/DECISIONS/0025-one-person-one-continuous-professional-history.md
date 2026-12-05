@@ -300,3 +300,39 @@ lines as this decision's reading — never a second ledger, never stored.
   basis; its absence never erases experience proven by other sources.
 
 Pinned by `lib/journal/hours-ledger.test.ts` and `lib/journal/professional-experience-ledger.test.ts`.
+
+## Addendum D (owner decision 2026-12-05) — same day is not the same work; activity kinds apart
+
+Register rows OI-146 (H1), OI-147 (H2), OI-148 (H3). The 16-hour cap and every ledger formula are
+unchanged until the owner's source text is restored (OI-149).
+
+- **Classified, never assumed.** A person can do several different jobs on one day in one
+  organization. An organization day record and the person's counted journal of the same day and
+  organization get a class (`SameDayClass`, strongest signal first): explicit link
+  (`journalEntryId`) = the same work (rule 1, unchanged) · clock spans on both sides: inside the
+  journal's time = the same time (listed, not added), partly overlapping = the shared time is
+  uncertain, apart = complementary · same project and a similar duration
+  (`similarDuration`: within 0.5 h or a fifth of the larger) with no clock times = probably the same
+  work (listed beside the journal, not added) · a different named project while every journal hour
+  of the day names a project = complementary (both counted) · anything else = **uncertain**: both stay
+  counted and the hours that may be the same work (at most the journal hours not already matched)
+  are carried as `mayOverlapHours`. No journal that day = independent.
+- **No false precision.** `hours.mayOverlap` and `hours.range` (`min` = the uncertain hours counted
+  once, `max` = `total`): every surface that states the total shows `min–max` when a range exists
+  (Work in Numbers, the Living CV fact and line, the profile and Player Card fact strip, the
+  organization's person page); the MCP `cv.verified.get` carries the same fields.
+- **Personal-context entries (H2).** A personal journal day (no organization) beside a counted
+  organization day record, or inside a counted organization period, is never re-attributed; up to the
+  organization's figure it joins the same range.
+- **Learning, work, other professional activity (H3).** Every line carries `activityCategory`: a
+  journal line from its context's relationship (`student`, `intern` → learning; `owner`, `manager`,
+  `volunteer`, `viewer`, `unemployed` → other; the rest and personal contexts → work); an imported
+  record from its own `activity_kind` (training / study / practice / placement / apprenticeship /
+  assessment → learning; volunteering / other → other); a timesheet line → work.
+  `hours.byCategory` adds up to `total`, and `total` is labelled **professional activity time**, never
+  "work hours" or "experience" alone.
+- **Provenance kept.** No row is deleted, moved or relabelled; every record stays listed with its
+  class and, when not added, its reason (`probable_same_work`, `same_time_as_journal`). Timesheet
+  lines now carry their work object's project (read under the same RLS) so the class can see it.
+  No organization source records clock times today: the clock-span rules are in place for when one
+  does. Pinned by `lib/journal/professional-time-classification.test.ts`.

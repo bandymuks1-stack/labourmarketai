@@ -920,7 +920,12 @@
       "rulePeriods": "Kafelki okresów liczą wyłącznie wpisy dziennika. Okres przekazany przez organizację nie jest dzielony na dni ani tygodnie.",
       "ruleRoles": "Kierowanie lub własność jest częścią Państwa historii zawodowej, ale nie dodaje godzin: godziny projektów organizacji to praca jej ludzi, nie Państwa osobiste godziny. Status potwierdzenia nigdy nie ukrywa doświadczenia — część potwierdzona jest pokazana osobno.",
       "periodsLabel": "Okresy dziennika",
-      "totalLabel": "Doświadczenie zawodowe łącznie",
+      "totalLabel": "Czas aktywności zawodowej łącznie",
+      "categoryLearning": "Nauka {hours} h",
+      "categoryWork": "Praca {hours} h",
+      "categoryOther": "Inna aktywność zawodowa {hours} h",
+      "mayOverlap": "Do {hours} h może być tą samą aktywnością zapisaną dwa razy, dlatego suma jest pokazana jako przedział.",
+      "rangeValue": "{min}–{max} h",
       "totalSub": "Dziennik pracy {journal} godz. · historia organizacji {org} godz.",
       "totalSubJournalOnly": "Tylko dziennik pracy — historii organizacji nie udało się odczytać",
       "totalSource": "Każda praca liczona raz · źródła pokazane osobno",
@@ -943,7 +948,9 @@
       "notCounted": {
         "describes_journal_entry": "zapis organizacji opisuje Państwa wpis w dzienniku — ta sama praca jest już policzona",
         "period_spans_day_records": "suma za okres obejmuje zapisy dzienne tej samej organizacji — może być ich podsumowaniem",
-        "journal_within_organization_period": "dni z dziennika mieszczą się w okresie podanym przez tę samą organizację — liczba organizacji już obowiązuje"
+        "journal_within_organization_period": "dni z dziennika mieszczą się w okresie podanym przez tę samą organizację — liczba organizacji już obowiązuje",
+        "probable_same_work": "ten sam dzień, projekt i podobny czas trwania co Państwa wpis w dzienniku — może opisywać tę samą pracę; pokazane, nie dodane",
+        "same_time_as_journal": "godziny mieszczą się w czasie Państwa dziennika tego dnia — ten sam czas jest już policzony"
       },
       "rolesUnknown": "Nie udało się teraz odczytać Państwa relacji z organizacjami — role nie są wymienione; godziny bez zmian.",
       "source": {

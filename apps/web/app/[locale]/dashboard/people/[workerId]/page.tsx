@@ -311,10 +311,14 @@ export default async function PersonPage({
   const visibleRelationships = orgWorkIntelligence
     ? await readVisibleExperienceRelationships(supabase, (worker.profile_id as string | null) ?? "")
     : null;
-  const experienceHours =
+  const experienceFigures =
     orgWorkIntelligence && !orgWorkIntelligence.coverage.truncated
-      ? experienceFiguresOf(orgWorkIntelligence, visibleRelationships).professionalExperienceHours
+      ? experienceFiguresOf(orgWorkIntelligence, visibleRelationships)
       : null;
+  const experienceHours = experienceFigures?.professionalExperienceHours ?? null;
+  // Same-day records that may be the same work make the figure a range
+  // (owner 2026-12-05) — never one falsely precise number.
+  const experienceMinHours = experienceFigures?.professionalExperienceMinHours ?? null;
   const tProfessions = await getTranslations("professions");
   const tUnits = await getTranslations("productivityUnits");
   const catalogueName =
@@ -449,7 +453,10 @@ export default async function PersonPage({
               data-testid="person-experience-total"
             >
               {t("recordedExperienceHours", {
-                hours: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(experienceHours),
+                hours:
+                  experienceMinHours !== null && experienceMinHours < experienceHours
+                    ? `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(experienceMinHours)}–${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(experienceHours)}`
+                    : new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(experienceHours),
               })}
             </span>
           ) : null}

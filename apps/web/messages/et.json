@@ -3093,7 +3093,7 @@
     "available": "Saadaval",
     "availableFrom": "Alates {date}",
     "experienceYears": "{n} a kogemust",
-    "recordedExperienceHours": "Nähtavates tööarvestuse kirjetes: {hours} h",
+    "recordedExperienceHours": "Kutsetegevus nähtavates kirjetes: {hours} h",
     "skillsTitle": "Oskused",
     "skillsEmpty": "Pole oskusi, mida sul on lubatud näha.",
     "skillVerified": "[EN] Confirmed by a manager's record",
