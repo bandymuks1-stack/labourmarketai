@@ -620,12 +620,13 @@ export function OnboardingWizard({
     // corrected choice ("Ieškau darbo" after the institution door) is not
     // dragged back to the organisation setup.
     const cameThroughDoor = doorIntents.length > 0;
-    if (returnTo && !cameThroughDoor) form.set("next", returnTo);
-    if (addressedInvitationId) form.set("addressed_invitation_id", addressedInvitationId);
-    else {
+    if (returnTo && !cameThroughDoor) {
+      form.set("next", returnTo);
+    } else {
       const routedNext = nextPathForIntents(intentList);
       if (routedNext) form.set("next", routedNext);
     }
+    if (addressedInvitationId) form.set("addressed_invitation_id", addressedInvitationId);
     // Primary role = first selected in canonical order (mirrors the
     // server-side primary derivation). Coarse, non-identifying.
     const primaryRole = ROLE_CARDS.map((c) => c.key).find((k) =>

@@ -947,7 +947,11 @@ describe("review round 30: the submit accepts only the referral the page showed"
     const page = readFileSync(join(root, "app", "[locale]", "onboarding", "page.tsx"), "utf8");
     expect(page).toMatch(/addressedInvitationId=\{addressedInvitationId\}/);
     const wizard = readFileSync(join(root, "components", "app", "onboarding-wizard.tsx"), "utf8");
-    expect(wizard).toMatch(/form\.set\("addressed_invitation_id", addressedInvitationId\)/);
+    // The fallback belongs to the explicit return path check. Adding the
+    // invitation field must never replace a company-need form's return URL.
+    expect(wizard).toMatch(
+      /if \(returnTo && !cameThroughDoor\) \{\s*form\.set\("next", returnTo\);\s*\} else \{\s*const routedNext = nextPathForIntents\(intentList\);\s*if \(routedNext\) form\.set\("next", routedNext\);\s*\}\s*if \(addressedInvitationId\) form\.set\("addressed_invitation_id", addressedInvitationId\);/,
+    );
     const actions = readFileSync(join(root, "lib", "auth", "actions.ts"), "utf8");
     expect(actions).toMatch(/formData\.get\("addressed_invitation_id"\)/);
     expect(actions).toMatch(/\{ displayedAddressedId: typeof rawDisplayed === "string" \? rawDisplayed : null \}/);
