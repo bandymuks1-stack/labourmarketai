@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
 
 import { FIRST_VISIT_CAMPAIGN, refuseOnFirstVisit, storedAnalytics } from "./first-visit-consent";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
@@ -380,6 +381,40 @@ test("S-6. a forgotten password: the reset mail arrives, the new password works,
   const link = await lastMailLink(address);
   await page.goto(link);
   await page.waitForURL(/reset-password/, { timeout: 60_000 });
+  await changePasswordAndVerify(page, address);
+});
+
+test("S-6b. a recovery template link waits for confirmation before the password can change", async ({ page }) => {
+  // S-3b created this local account. The company still uses S-6's password in S-8.
+  const address = email("student");
+  const admin = createClient(SB_URL, SB_SERVICE, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  // Use GoTrue's real single-use token in the template's callback URL.
+  // generateLink sends no mail. The default mail link is exercised separately in S-6.
+  const { data, error } = await admin.auth.admin.generateLink({ type: "recovery", email: address });
+  if (error || !data.properties?.hashed_token) throw new Error("Local recovery link was not issued");
+  const callback = new URL("/en/auth/callback", BASE);
+  callback.searchParams.set("token_hash", data.properties.hashed_token);
+  callback.searchParams.set("type", "recovery");
+  await page.goto(callback.href);
+
+  const confirm = page.locator("form[data-recovery-confirm]")
+    .getByRole("button", { name: "Continue", exact: true });
+  await expect(confirm).toBeVisible();
+  await expect(page).toHaveURL(`${BASE}/en/auth/forgot-password`, { timeout: 30_000 });
+  await expect(page.locator('input[name="confirm_password"]')).toHaveCount(0);
+
+  const posted = page.waitForResponse((response) =>
+    response.url() === `${BASE}/en/auth/callback` && response.request().method() === "POST",
+  );
+  await confirm.click();
+  expect((await posted).status()).toBe(303);
+  await expect(page).toHaveURL(`${BASE}/en/auth/reset-password`, { timeout: 60_000 });
+  await changePasswordAndVerify(page, address);
+});
+
+async function changePasswordAndVerify(page: Page, address: string): Promise<void> {
   await page.locator('input[name="password"]').fill(NEW_PASSWORD);
   await page.locator('input[name="confirm_password"]').fill(NEW_PASSWORD);
   await page.locator('form button[type="submit"]').first().click();
@@ -397,7 +432,7 @@ test("S-6. a forgotten password: the reset mail arrives, the new password works,
   await expect(page).toHaveURL(/\/en\/auth\/login/);
   // …the new one works.
   await signIn(page, address, NEW_PASSWORD);
-});
+}
 
 // ── Worker: Work Journal → Living CV ────────────────────────────────────────
 
