@@ -92,7 +92,9 @@ describe("no late region appears out of nothing above the stations", () => {
     expect(REGIONS).toMatch(/const PENDING_RESERVE = \{\s*action: "min-h-\d+[^"]*",\s*region: "min-h-\d+[^"]*",/);
     const pending = REGIONS.slice(REGIONS.indexOf("export function HomeRegionPending"));
     expect(pending.slice(0, 900)).toMatch(/PENDING_RESERVE\[size\]/);
-    expect(REGIONS).toMatch(/data-testid="home-line-pending"[\s\S]{0,80}LINE_PENDING_RESERVE\[reserve\]/);
+    const linePending = REGIONS.match(/<div\b[^<>]*\sdata-testid="home-line-pending"[^<>]*>/)?.[0] ?? "";
+    expect(linePending).toMatch(/\sdata-reserve=\{reserve\}/);
+    expect(linePending).toMatch(/\sclassName=\{cn\([^<>]*,\s*LINE_PENDING_RESERVE\[reserve\]\)\}/);
     // The visibility line resolves at 221–261 px on a 390 px phone and about
     // 170 px from sm (ux-metrics 2026-12-02); a one-line reserve made it the
     // home's biggest shift. Without a worker row the answer is nothing or one
@@ -107,7 +109,7 @@ describe("no late region appears out of nothing above the stations", () => {
     const start = PAGE.indexOf("if (workerToday) void getWorkerCoreRow();");
     expect(start).toBeGreaterThan(PAGE.indexOf(') === "today";'));
     expect(start).toBeLessThan(PAGE.indexOf("loadBookingOffers(activeRole),"));
-    const head = fnBody(SCREEN, /async function TodayScreenHead/);
+    const head = fnBody(SCREEN, /async function TodayScreenHead\b/);
     expect(head).toMatch(/getWorkerCoreRow\(\)/);
   });
 
