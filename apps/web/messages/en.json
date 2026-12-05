@@ -8821,6 +8821,7 @@
     "proofEmpty": "No linked records yet.",
     "generatedAt": "Generated",
     "notWorker": "CV export is available for worker profiles.",
+    "unavailable": "Your CV could not be read right now. Try again in a moment.",
     "summaryTitle": "Professional summary",
     "facts": {
       "recorded": "The work journal records {hours} h across {count, plural, one {# entry} other {# entries}}.",
@@ -11274,6 +11275,7 @@
     "print": "Print / save PDF",
     "back": "Profile",
     "notWorker": "This report is built from a worker profile's journal and skills. Create your worker profile to generate it.",
+    "unavailable": "This report could not be built right now. Try again in a moment.",
     "ladderNote": "The records ladder: waiting for review → supported by a work entry → reviewed. This is not a score; review is a human decision.",
     "s": {
       "profileEvidence": "Profile records",

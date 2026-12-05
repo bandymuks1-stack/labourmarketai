@@ -8821,6 +8821,7 @@
     "proofEmpty": "Susietų įrašų dar nėra.",
     "generatedAt": "Sugeneruota",
     "notWorker": "CV eksportas galimas tik darbuotojo profiliui.",
+    "unavailable": "Jūsų CV dabar nepavyko perskaityti. Bandykite dar kartą po akimirkos.",
     "summaryTitle": "Profesinis aprašymas",
     "facts": {
       "recorded": "Darbo žurnale užfiksuota {hours} val. per {count, plural, one {# įrašą} few {# įrašus} other {# įrašų}}.",
@@ -11274,6 +11275,7 @@
     "print": "Spausdinti / išsaugoti PDF",
     "back": "Profilis",
     "notWorker": "Ši ataskaita sudaroma iš darbuotojo profilio žurnalo ir įgūdžių. Susikurkite darbuotojo profilį, kad ją sugeneruotumėte.",
+    "unavailable": "Šios ataskaitos dabar nepavyko sudaryti. Bandykite dar kartą po akimirkos.",
     "ladderNote": "CV pakopos: jūsų nurodyta → pagrįsta darbo įrašu → peržiūrėta.",
     "s": {
       "profileEvidence": "Profilio įrašai",

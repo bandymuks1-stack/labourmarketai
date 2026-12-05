@@ -8821,6 +8821,7 @@
     "proofEmpty": "Noch keine bestätigten Einträge.",
     "generatedAt": "Erstellt",
     "notWorker": "Der Lebenslauf-Export ist für Arbeitskraft-Profile verfügbar — er wird aus dem Arbeitsjournal und bestätigten Fähigkeiten erstellt.",
+    "unavailable": "Ihr Lebenslauf konnte gerade nicht gelesen werden. Versuchen Sie es gleich noch einmal.",
     "summaryTitle": "Berufliches Profil",
     "facts": {
       "recorded": "Das Arbeitsjournal verzeichnet {hours} Std. in {count, plural, one {# Eintrag} other {# Einträgen}}.",
@@ -11274,6 +11275,7 @@
     "print": "Drucken / als PDF speichern",
     "back": "Profil",
     "notWorker": "Dieser Bericht wird aus dem Journal und den Fähigkeiten eines Arbeitskraft-Profils erstellt. Erstellen Sie Ihr Arbeitskraft-Profil, um ihn zu generieren.",
+    "unavailable": "Dieser Bericht konnte gerade nicht erstellt werden. Versuchen Sie es gleich noch einmal.",
     "ladderNote": "Die Nachweisleiter: wartet auf Prüfung → durch einen Arbeitseintrag gestützt → geprüft. Das ist keine Bewertung; die Prüfung ist eine menschliche Entscheidung.",
     "s": {
       "profileEvidence": "Profilnachweise",

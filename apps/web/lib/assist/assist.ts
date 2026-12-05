@@ -82,6 +82,9 @@ export interface AssistView {
   readonly attentionPartlyUnreadable: boolean;
   /** Worker deterministic summary; null = caller has no worker evidence. */
   readonly workerSummary: WorkerEvidenceSummary | null;
+  /** The Living CV could not be read (decision 0022): the page says so
+   *  instead of "no summary exists for this role". */
+  readonly workerSummaryUnavailable: boolean;
   /** Org deterministic summary rows (empty array = honestly no projects). */
   readonly projects: {
     readonly state: AssistProjectsState;
@@ -121,10 +124,10 @@ async function readFinanceAttention(): Promise<FinanceAttentionInput | null> {
 
 /** The evidence-report page's own input mapping, reused verbatim so the
  *  assist summary can never disagree with the report it links. */
-async function readWorkerSummary(): Promise<WorkerEvidenceSummary | null> {
+async function readWorkerSummary(): Promise<WorkerEvidenceSummary | null | "unavailable"> {
   try {
     const cvRes = await buildVerifiedCv();
-    if (!cvRes.ok) return null;
+    if (!cvRes.ok) return cvRes.code === "unavailable" ? "unavailable" : null;
     const cv = cvRes.cv;
     const supported = cv.tiers.evidence;
     const report = buildEvidenceReport({
@@ -145,8 +148,12 @@ async function readWorkerSummary(): Promise<WorkerEvidenceSummary | null> {
       hasWorkNeedContext: false,
     });
     return buildWorkerEvidenceSummary(report);
-  } catch {
-    return null;
+  } catch (err) {
+    // A thrown read did not answer: never "no summary exists" (decision 0022).
+    // Logged (the error's kind only, never its message) so a code bug is
+    // visible rather than hidden behind "cannot be read".
+    console.error("[assist] worker summary read threw:", err instanceof Error ? err.name : typeof err);
+    return "unavailable";
   }
 }
 
@@ -272,7 +279,8 @@ export async function getAssistView(role: Role): Promise<AssistView> {
   return {
     attention: buildAttentionItems({ counts, journalReviews, documents, finance }),
     attentionPartlyUnreadable: attentionPartlyUnreadable({ journalReviews }),
-    workerSummary,
+    workerSummary: workerSummary === "unavailable" ? null : workerSummary,
+    workerSummaryUnavailable: workerSummary === "unavailable",
     projects,
     provider: buildAiProviderView(
       getAiRuntimeConfig({ requestHost: await readRequestHost() }),

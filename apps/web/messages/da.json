@@ -8360,6 +8360,7 @@
     "proofEmpty": "Ingen bekræftede registreringer endnu.",
     "generatedAt": "Genereret",
     "notWorker": "CV-eksport er tilgængelig for medarbejderprofiler — det opbygges af arbejdsjournalen og bekræftede færdigheder.",
+    "unavailable": "Dit CV kunne ikke læses lige nu. Prøv igen om et øjeblik.",
     "summaryTitle": "Faglig sammenfatning",
     "facts": {
       "recorded": "Arbejdsjournalen registrerer {hours} t fordelt på {count, plural, one {# journalpost} other {# journalposter}}.",
@@ -10813,6 +10814,7 @@
     "print": "Udskriv / gem PDF",
     "back": "Profil",
     "notWorker": "Denne rapport bygges ud fra en arbejdstagerprofils journal og færdigheder. Opret din arbejdstagerprofil for at generere den.",
+    "unavailable": "Rapporten kunne ikke laves lige nu. Prøv igen om et øjeblik.",
     "ladderNote": "Registreringsstigen: afventer gennemgang → understøttet af en journalpost → gennemgået. Dette er ikke en score; gennemgang er en menneskelig beslutning.",
     "s": {
       "profileEvidence": "Profilregistreringer",
