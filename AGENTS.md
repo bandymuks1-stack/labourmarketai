@@ -569,6 +569,9 @@ diff** in the description for explicit **DI / Chat-Claude approval**. Prod
 migration APPLY for RED stays **manual via Supabase MCP `apply_migration` after
 approval** — never `supabase db push` (the repo's filenames don't match the
 ledger versions; a push would re-run applied migrations).
+Once a RED PR's SQL is final, mark it ready for review so the journeys, E2E
+smoke and CodeQL run before the owner approves (they skip drafts); it still
+cannot auto-merge without approval.
 
 **The `-- @human-gate-approved` annotation** lets an intentional risky migration
 *pass CI*, but it **moves the PR to the RED class** (draft + label + human
