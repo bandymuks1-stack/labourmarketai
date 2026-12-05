@@ -94,6 +94,7 @@ export const RPC_CATALOGUE: readonly Def[] = [
   def("active_mau", "users", "pilot_events (production)", "distinct identified people with any event", "30 days"),
   def("registration_started_7d", "users", "pilot_events", "registration_started events (anonymous included, no split)", "7 days"),
   def("signup_completed_7d", "users", "pilot_events", "accounts whose first signup_completed (completed registration) is in the window, once each", "7 days"),
+  def("onboarding_completed_7d", "users", "profiles", "accounts whose onboarding completed in the window (onboarded_at; server-side, not consent-gated; synthetic QA excluded)", "7 days"),
   def("first_real_action_30d", "users", "pilot_events", "activation: first real action", "30 days"),
   def("organizations_by_type_company", "users", "organizations", "active company organizations", "now"),
   def("organizations_by_type_agency", "users", "organizations", "active agency organizations", "now"),

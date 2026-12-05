@@ -24,6 +24,17 @@ const WEB = resolve(__dirname, "..", "..");
 const read = (...p: string[]) => readFileSync(join(WEB, ...p), "utf8");
 
 const repairMock = vi.hoisted(() => ({ calls: [] as unknown[][] }));
+const authMock = vi.hoisted(() => ({ user: { id: "u-1" } as { id: string } | null, calls: 0 }));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    auth: {
+      getUser: async () => {
+        authMock.calls += 1;
+        return { data: { user: authMock.user }, error: null };
+      },
+    },
+  }),
+}));
 vi.mock("@/lib/telemetry/signup-completed-actions", () => ({
   repairSignupCompleted: async (...args: unknown[]) => {
     repairMock.calls.push(args);
@@ -130,7 +141,10 @@ describe("the route handler", () => {
     const res = await POST(post(JSON.stringify({ consent: "granted", firstTouch: { utm_campaign: "w1" }, capturedAt: "x", extra: 1 })));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ result: "done", account: "a".repeat(24) });
-    expect(repairMock.calls).toEqual([["granted", { utm_campaign: "w1" }, "x"]]);
+    expect(repairMock.calls.map((c) => c.slice(0, 3))).toEqual([["granted", { utm_campaign: "w1" }, "x"]]);
+    // The route's own authenticated session is handed on: the auth server
+    // is asked once per request.
+    expect((repairMock.calls[0]![3] as { user: { id: string } }).user.id).toBe("u-1");
   });
   it("a cross-site, oversized or malformed request never reaches the repair", async () => {
     const { POST } = await import("@/app/api/telemetry/signup-repair/route");
@@ -140,6 +154,90 @@ describe("the route handler", () => {
     expect((await POST(post("not json"))).status).toBe(400);
     expect((await POST(post("[1]"))).status).toBe(400);
     expect(repairMock.calls).toHaveLength(0);
+  });
+
+  /** A body whose reads are counted: proves what the route never touched. */
+  const countedStream = (chunks: Uint8Array[]) => {
+    const seen = { pulls: 0 };
+    let i = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        seen.pulls += 1;
+        if (i < chunks.length) controller.enqueue(chunks[i++]!);
+        else controller.close();
+      },
+    }, { highWaterMark: 0 });
+    return { stream, seen };
+  };
+  const streamed = (stream: ReadableStream<Uint8Array>, headers: Record<string, string> = {}) =>
+    new Request("http://localhost/api/telemetry/signup-repair", {
+      method: "POST",
+      body: stream,
+      headers: { "sec-fetch-site": "same-origin", ...headers },
+      duplex: "half",
+    } as RequestInit & { duplex: "half" });
+
+  it("checks the session BEFORE reading the body: no session = 401, nothing read (Codex P2, round 16)", async () => {
+    const { POST } = await import("@/app/api/telemetry/signup-repair/route");
+    repairMock.calls.length = 0;
+    authMock.user = null;
+    try {
+      const { stream, seen } = countedStream([new TextEncoder().encode('{"consent":"granted"}')]);
+      const res = await POST(streamed(stream));
+      expect(res.status).toBe(401);
+      expect(seen.pulls).toBe(0);
+      expect(repairMock.calls).toHaveLength(0);
+    } finally {
+      authMock.user = { id: "u-1" };
+    }
+    const route = read("app", "api", "telemetry", "signup-repair", "route.ts");
+    const code = route.slice(route.indexOf("export async function POST"));
+    expect(code.indexOf("auth.getUser()")).toBeGreaterThan(0);
+    expect(code.indexOf("auth.getUser()")).toBeLessThan(code.indexOf("readBodyCapped(request"));
+    expect(code.indexOf('request.headers.get("content-length")')).toBeLessThan(code.indexOf("readBodyCapped(request"));
+    expect(route).not.toMatch(/request\.(text|json|arrayBuffer|formData)\(/);
+  });
+
+  it("a declared Content-Length over 4096 is refused before a byte is read", async () => {
+    const { POST } = await import("@/app/api/telemetry/signup-repair/route");
+    repairMock.calls.length = 0;
+    const { stream, seen } = countedStream([new TextEncoder().encode('{"consent":"granted"}')]);
+    const res = await POST(streamed(stream, { "content-length": "4097" }));
+    expect(res.status).toBe(413);
+    expect(seen.pulls).toBe(0);
+    expect(repairMock.calls).toHaveLength(0);
+  });
+
+  it("counts BYTES, not UTF-16 units: 2100 two-byte characters (4200 bytes) are over the cap", async () => {
+    const { POST } = await import("@/app/api/telemetry/signup-repair/route");
+    repairMock.calls.length = 0;
+    const text = JSON.stringify({ consent: "granted", capturedAt: "ą".repeat(2100) });
+    expect(text.length).toBeLessThan(4096 + 40);
+    const bytes = new TextEncoder().encode(text);
+    expect(bytes.byteLength).toBeGreaterThan(4096);
+    const { stream } = countedStream([bytes]);
+    expect((await POST(streamed(stream))).status).toBe(413);
+    expect(repairMock.calls).toHaveLength(0);
+  });
+
+  it("a body without a declared length is read only up to the cap, then the stream is cancelled", async () => {
+    const { POST } = await import("@/app/api/telemetry/signup-repair/route");
+    repairMock.calls.length = 0;
+    const chunk = new Uint8Array(1024).fill(0x20);
+    const { stream, seen } = countedStream(Array.from({ length: 64 }, () => chunk));
+    expect((await POST(streamed(stream))).status).toBe(413);
+    // 5 chunks pass the 4096-byte cap; the other 59 are never pulled.
+    expect(seen.pulls).toBeLessThanOrEqual(6);
+    expect(repairMock.calls).toHaveLength(0);
+  });
+
+  it("a valid multi-byte body under the cap still reaches the repair", async () => {
+    const { POST } = await import("@/app/api/telemetry/signup-repair/route");
+    repairMock.calls.length = 0;
+    const body = JSON.stringify({ consent: "granted", firstTouch: { utm_campaign: "žiema" }, capturedAt: "x" });
+    const { stream } = countedStream([new TextEncoder().encode(body)]);
+    expect((await POST(streamed(stream))).status).toBe(200);
+    expect(repairMock.calls.map((c) => c.slice(0, 3))).toEqual([["granted", { utm_campaign: "žiema" }, "x"]]);
   });
 });
 

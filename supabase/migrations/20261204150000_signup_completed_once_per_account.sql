@@ -116,7 +116,7 @@
 --   0. GUARD: `ops_product_metrics_v1` must still be the body production runs
 --      (md5 1c73da29de1863deefc64c1677afe098 =
 --      20261013140000_ops_product_metrics_staff_acceptance_v2.sql, or this
---      migration's own body md5 217e7a4116e595c4e3acfe1ed13fe277 on a re-run); otherwise
+--      migration's own body md5 8a1b083c1d90053909abcd7a962846f9 on a re-run); otherwise
 --      the whole migration stops before changing anything.
 --   1. `pilot_event_environment_v1(metadata)` — IMMUTABLE, pure: 'production'
 --      unless the row carries `deploy_env` <> 'production' or
@@ -183,8 +183,10 @@
 --          preview whose immediate write failed and that is repaired later
 --          by a production request is recorded (and counted) as production;
 --        - a canonical row of the account in ANY environment → 'exists'
---          (one completion, one row), checked under a lock on the account's
---          profile row; the unique index on the account is the backstop;
+--          (one completion, one row), checked under the account's ADVISORY
+--          lock (never a lock on the profiles row: Codex P2, round 16; the
+--          wait is bounded by the function's lock_timeout, 2 s); the unique
+--          index on the account is the backstop;
 --        - METADATA IS REBUILT HERE, never taken as sent: the app's metadata
 --          allowlist (lib/telemetry/actions.ts ALLOWED_METADATA_KEYS, the
 --          same keys, pinned by a guard test), scalar values only, strings
@@ -226,7 +228,8 @@
 --          'unknown' (the column is NOT NULL; the app's own "unknown" word)
 --          and app_version NULL: the return visit's locale and build are not
 --          the registration's (Codex P3, round 11). It can only REMOVE data.
---      A concurrent second call waits on the account lock (or, as a
+--      A concurrent second call waits on the account's advisory lock (at
+--      most 2 s, then a retryable failure; or, as a
 --      backstop, loses on the unique index) and then takes the
 --      'exists' path above (Codex P2): it fills or replaces the winner's
 --      campaign by the same rule as the repair.
@@ -246,8 +249,13 @@
 --      excluded. The result also carries `signup_completed_definition` =
 --      'accounts_v1' (Codex P2, round 15): the app labels the count by that
 --      field of the SAME response; a response without it (the old body) is
---      never shown as completed registrations. Every other metric is
---      byte-identical.
+--      never shown as completed registrations. It also adds
+--      `onboarding_completed_7d` (Codex P2, round 16): accounts whose
+--      onboarding completed in the last 7 days (profiles.onboarded_at),
+--      synthetic QA accounts excluded, an aggregate only and NOT consent-
+--      gated; the signup-health alerts read it, never the consent-gated
+--      count (a completion without consent would raise a false P1). Every
+--      other metric is byte-identical.
 --   7. `is_synthetic_qa_account_v1(email, app_metadata)` — IMMUTABLE, pure,
 --      no client role: the app's synthetic QA identity rule in SQL.
 --   8. `pilot_event_route_template_v1(route)` — IMMUTABLE, pure, no client
@@ -339,7 +347,7 @@
 --   and the two-session race (…_race_a.sql with …_race_b.sql, concurrently).
 -- ROLLBACK: supabase/rollbacks/20261204150000_signup_completed_once_per_account.down.sql
 --   (it first refuses, changing nothing, unless ops_product_metrics_v1 is
---   still this migration's body, md5 217e7a4116e595c4e3acfe1ed13fe277, or
+--   still this migration's body, md5 8a1b083c1d90053909abcd7a962846f9, or
 --   already the restored one: a later reader change is never undone blindly;
 --   then, while the guard still stands, it adds the ids of every
 --   'server:signup' row — all the recorder's, the guard refused every other
@@ -379,9 +387,9 @@ begin
   select md5(p.prosrc) into v_md5
     from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.proname = 'ops_product_metrics_v1';
-  -- 1c73…: the 20261013140000 body (production 2026-12-04); e629…: this
+  -- 1c73…: the 20261013140000 body (production 2026-12-04); 8a1b…: this
   -- migration's own body (a re-run, e.g. the isolated dedupe case).
-  if v_md5 is null or v_md5 not in ('1c73da29de1863deefc64c1677afe098', '217e7a4116e595c4e3acfe1ed13fe277') then
+  if v_md5 is null or v_md5 not in ('1c73da29de1863deefc64c1677afe098', '8a1b083c1d90053909abcd7a962846f9') then
     raise exception 'ops_product_metrics_v1 drifted (md5 %), expected 1c73da29de1863deefc64c1677afe098; migration stopped', v_md5;
   end if;
 end
@@ -662,6 +670,12 @@ returns text
 language plpgsql
 security definer
 set search_path = public, pg_temp
+-- Every lock wait inside the call (the account's advisory lock, an index
+-- entry of an uncommitted concurrent row) gives up after 2 s (Codex P2,
+-- round 16). statement_timeout cannot be set here: it is armed when the
+-- calling statement starts, so a value set inside the call does not bound
+-- it (measured); the app bounds the whole call (2 s per attempt, 3 s total).
+set lock_timeout = '2s'
 as $$
 declare
   v_uid          uuid := auth.uid();
@@ -911,13 +925,20 @@ begin
   -- ONE COMPLETION, ONE ROW, IN ANY ENVIRONMENT (Codex P2, rounds 12 and
   -- 13). An account onboards once; once its canonical row exists in ANY
   -- environment, every later call is about that same completion → 'exists',
-  -- nothing written (a row of ANOTHER environment is never filled). The
-  -- account's profile row is locked first (FOR NO KEY UPDATE: it blocks only
-  -- another recorder call of the same account, never a reader or a
-  -- foreign-key insert); the unique index on the ACCOUNT is the backstop
-  -- under any isolation level (a REPEATABLE READ caller whose snapshot
-  -- predates the winner's commit loses on the index, below).
-  perform 1 from public.profiles p where p.id = v_uid for no key update;
+  -- nothing written (a row of ANOTHER environment is never filled).
+  -- THE ACCOUNT LOCK IS AN ADVISORY LOCK, NOT A ROW LOCK (Codex P2, round
+  -- 16, registration-delay): a transaction-scoped advisory lock on the pair
+  -- (20261204 = this recorder's namespace, hashtext(account id)) serializes
+  -- the recorder calls of one account and NOTHING else. The profiles row is
+  -- never locked here, so a stalled recorder can never make onboarding's own
+  -- profile writes (the locale, active_role) wait. The wait for the lock is
+  -- bounded by the function's lock_timeout (2 s): past it the call fails
+  -- (55P03, retryable in the app: the later-visit repair records it). A
+  -- hash collision between two accounts only orders their calls. The unique
+  -- index on the ACCOUNT stays the backstop under any isolation level (a
+  -- REPEATABLE READ caller whose snapshot predates the winner's commit loses
+  -- on the index, below).
+  perform pg_advisory_xact_lock(20261204, hashtext(v_uid::text));
   if exists (select 1
                from public.pilot_events x
               where x.profile_id = v_uid
@@ -1111,6 +1132,13 @@ select jsonb_build_object(
   -- Which definition signup_completed_7d has, in the SAME response (Codex P2):
   -- the app labels the number by this field, never by a second request.
   'signup_completed_definition', 'accounts_v1',
+  -- The signup-health monitor's completion count (Codex P2, round 16): NOT
+  -- consent-gated, server-side, an aggregate only — accounts whose
+  -- onboarding completed in the window (profiles.onboarded_at, server-
+  -- controlled since PR #4003), synthetic QA accounts excluded. The
+  -- consent-gated signup_completed_7d can be 0 while people do finish (a
+  -- completion without consent), so it never drives the P1 alert.
+  'onboarding_completed_7d', (select count(*) from public.profiles op join auth.users su on su.id = op.id where op.onboarded_at > now() - interval '7 days' and not public.is_synthetic_qa_account_v1(su.email, su.raw_app_meta_data)),
   'first_real_action_30d',   (select count(*) from events where event_name = 'first_real_action'),
   'organizations_by_type_company', (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from orgs where organization_type = 'company'),
   'organizations_by_type_agency',  (select jsonb_build_object('REAL', count(*) filter (where pop = 'REAL'), 'TEST', count(*) filter (where pop = 'TEST'), 'INTERNAL', count(*) filter (where pop = 'INTERNAL')) from orgs where organization_type = 'agency'),

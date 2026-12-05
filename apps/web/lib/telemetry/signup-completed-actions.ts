@@ -46,6 +46,8 @@
  */
 import "server-only";
 
+import type { User } from "@supabase/supabase-js";
+
 import { createClient } from "@/lib/supabase/server";
 import {
   firstTouchWithinSignupWindow,
@@ -59,10 +61,19 @@ import {
 export type SignupRepairResult = "done" | "retry";
 export type SignupRepairAnswer = { result: SignupRepairResult; account: string | null };
 
+/** The session the route handler already authenticated (Codex P2, round
+ *  16: the route checks the session BEFORE it reads the body), so the
+ *  repair does not ask the auth server a second time. */
+export type SignupRepairSession = {
+  readonly supabase: Awaited<ReturnType<typeof createClient>>;
+  readonly user: User;
+};
+
 export async function repairSignupCompleted(
   consentValue: unknown,
   firstTouchValue: unknown = null,
   firstTouchCapturedAtValue: unknown = null,
+  session: SignupRepairSession | null = null,
 ): Promise<SignupRepairAnswer> {
   // No yes: nothing is read and nothing is written.
   const consent = parseAnalyticsConsent(consentValue);
@@ -70,10 +81,8 @@ export async function repairSignupCompleted(
   let account: string | null = null;
   const answer = (result: SignupRepairResult): SignupRepairAnswer => ({ result, account });
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const supabase = session?.supabase ?? (await createClient());
+    const user = session ? session.user : (await supabase.auth.getUser()).data.user;
     if (!user) return answer("retry");
     account = signupRepairAccountKey(user.id);
     const { data, error } = await supabase

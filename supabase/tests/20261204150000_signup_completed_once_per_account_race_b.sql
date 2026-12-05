@@ -3,7 +3,8 @@
 -- session B (see …_race_a.sql). THROWAWAY local database only.
 --
 -- R1. B calls while A's row is inserted but NOT committed:
---     B waits on A's transaction in the recorder (the account lock) until
+--     B waits on A's transaction in the recorder (the account's advisory
+--     lock, never a profiles row lock: Codex P2 round 16) until
 --     A commits. B must then take the 'exists' path and FILL its
 --     campaign into A's row, which has none ('attribution_filled').
 -- R2. Exactly one canonical row; it carries B's campaign.
@@ -12,6 +13,11 @@
 --     transaction whose snapshot predates A's commit. B cannot see A's row;
 --     the unique index on the account refuses B's insert: B answers
 --     'exists', and the account has exactly one row, A's production one.
+-- R4. PHASE 3 (Codex P2 round 16, registration-delay): A's recorder call
+--     STALLS with its transaction open (advisory lock + uncommitted row).
+--     B's profile UPDATE (the onboarding locale write) must not wait at all,
+--     and a second recorder call of the account must give up within the
+--     recorder's lock_timeout (2 s) with 55P03, a retryable failure.
 -- The fixture accounts and their rows are removed at the end.
 -- =====================================================================
 
@@ -124,6 +130,97 @@ begin
   raise notice 'PASS R3 production and preview raced under repeatable read: one row per account (the index decides)';
 end $$;
 
+-- ── PHASE 3: A STALLED RECORDER NEVER BLOCKS A PROFILE WRITE (R4) ────
+set application_name = 'signup_race_b3';
+do $$
+declare i int := 0;
+begin
+  loop
+    exit when exists (
+      select 1 from pg_locks l
+       where l.locktype = 'advisory' and l.classid = 5204 and l.objid = 1503
+         and l.objsubid = 2 and l.granted and l.pid <> pg_backend_pid());
+    i := i + 1;
+    if i > 400 then raise exception 'FAIL R0: session A never took the third race gate'; end if;
+    perform pg_sleep(0.05);
+  end loop;
+end $$;
+-- Granted only once A's recorder call has returned with its transaction
+-- still open (A releases the gate right after the call).
+select pg_advisory_lock(5204, 1503);
+select pg_advisory_unlock(5204, 1503);
+
+do $$
+declare
+  v_t0 timestamptz;
+  v_ms numeric;
+  v text;
+begin
+  if not exists (select 1 from pg_locks l join pg_stat_activity a on a.pid = l.pid
+                  where a.application_name = 'signup_race_a3'
+                    and l.locktype = 'advisory' and l.classid = 20261204 and l.granted) then
+    raise exception 'FAIL R4: A does not hold the recorder''s account lock (the stall is not set up)';
+  end if;
+  -- R4a. Profile writes like onboarding's (the locale, active_role; the
+  -- columns every schema has), while the recorder stalls.
+  perform set_config('lock_timeout', '500ms', true);
+  v_t0 := clock_timestamp();
+  begin
+    update public.profiles set email = email where id = '5c0e0000-0000-4000-8000-0000000000e4';
+    update public.profiles set active_role = active_role where id = '5c0e0000-0000-4000-8000-0000000000e4';
+  exception when lock_not_available then
+    raise exception 'FAIL R4: a profile UPDATE waited on the stalled recorder';
+  end;
+  v_ms := extract(epoch from clock_timestamp() - v_t0) * 1000;
+  if v_ms > 400 then
+    raise exception 'FAIL R4: the profile UPDATE took % ms next to the stalled recorder', round(v_ms);
+  end if;
+  raise notice 'PASS R4 a stalled recorder never blocks a profiles UPDATE (% ms)', round(v_ms);
+  -- R4b. A second recorder call of the same account: bounded by the
+  -- recorder's own lock_timeout (2 s), then a retryable failure.
+  perform set_config('lock_timeout', '30s', true);
+  perform set_config('request.jwt.claims',
+    '{"sub":"5c0e0000-0000-4000-8000-0000000000e4","role":"authenticated"}', true);
+  v_t0 := clock_timestamp();
+  begin
+    execute 'set local role authenticated';
+    v := public.record_signup_completed_v1('granted', '/onboarding', 'en', 'race-b3', '{}'::jsonb, '{}'::jsonb);
+    raise exception 'FAIL R4: the second recorder call did not wait for the stalled one (answered %)', v;
+  exception when lock_not_available then
+    null;
+  end;
+  execute 'reset role';
+  v_ms := extract(epoch from clock_timestamp() - v_t0) * 1000;
+  if v_ms < 1500 or v_ms > 5000 then
+    raise exception 'FAIL R4: the second recorder call gave up after % ms (want about 2000)', round(v_ms);
+  end if;
+  raise notice 'PASS R4 a second recorder call gives up after its lock_timeout (% ms), retryable', round(v_ms);
+end $$;
+set application_name = 'signup_race_b3_done';
+-- Wait for A's commit before the fixture is removed: the recorder's
+-- transaction-scoped account lock is released by it (A may already be gone).
+do $$
+declare i int := 0;
+begin
+  loop
+    exit when not exists (select 1 from pg_locks l
+                           where l.locktype = 'advisory' and l.classid = 20261204 and l.granted);
+    i := i + 1;
+    if i > 400 then raise exception 'FAIL R0: session A never committed the stalled recorder'; end if;
+    perform pg_sleep(0.05);
+    perform pg_stat_clear_snapshot();
+  end loop;
+end $$;
+do $$
+declare v_n int;
+begin
+  select count(*) into v_n from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000e4'
+     and event_name = 'signup_completed' and session_id = 'server:signup';
+  if v_n <> 1 then raise exception 'FAIL R4: % canonical rows after the stall (want 1)', v_n; end if;
+  raise notice 'PASS R4 the stalled recorder committed its one row afterwards';
+end $$;
+
 -- Remove the fixture (the trigger only guards inserts).
 delete from public.pilot_events where profile_id = '5c0e0000-0000-4000-8000-0000000000e1';
 delete from auth.identities where user_id = '5c0e0000-0000-4000-8000-0000000000e1';
@@ -133,3 +230,7 @@ delete from public.pilot_events where profile_id = '5c0e0000-0000-4000-8000-0000
 delete from auth.identities where user_id = '5c0e0000-0000-4000-8000-0000000000e3';
 delete from public.profiles where id = '5c0e0000-0000-4000-8000-0000000000e3';
 delete from auth.users where id = '5c0e0000-0000-4000-8000-0000000000e3';
+delete from public.pilot_events where profile_id = '5c0e0000-0000-4000-8000-0000000000e4';
+delete from auth.identities where user_id = '5c0e0000-0000-4000-8000-0000000000e4';
+delete from public.profiles where id = '5c0e0000-0000-4000-8000-0000000000e4';
+delete from auth.users where id = '5c0e0000-0000-4000-8000-0000000000e4';

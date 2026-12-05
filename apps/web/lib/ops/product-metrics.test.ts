@@ -50,7 +50,9 @@ describe("the SQL function is the one computation", () => {
   });
 
   it("produces every catalogue key", () => {
-    const produced = new Set([...SQL.matchAll(/^\s+'([a-z0-9_]+)',/gm)].map((m) => m[1]));
+    // The first body, plus the keys the latest body (20261204150000) adds.
+    const LATEST = readFileSync(join(WEB, "..", "..", "supabase/migrations/20261204150000_signup_completed_once_per_account.sql"), "utf8");
+    const produced = new Set([...(SQL + "\n" + LATEST).matchAll(/^\s+'([a-z0-9_]+)',/gm)].map((m) => m[1]));
     const nested: Record<string, RegExp> = {
       invites: /^invites_/,
       team_offers: /^team_offers_/,
@@ -225,7 +227,7 @@ describe("monitor signals", () => {
   it("fires on the condition, stays OK otherwise, and treats a missing input as UNKNOWN", () => {
     const res = evaluateSignals(
       snap(
-        { registration_started_7d: 5, signup_completed_7d: 0, teams_total: split(2), teams_with_member: split(0) },
+        { registration_started_7d: 5, onboarding_completed_7d: 0, teams_total: split(2), teams_with_member: split(0) },
         { integrity_offer_on_missing_need: 1, stale_offers_real_7d: 1 },
       ),
       { searchMedianMs: 6900 },
@@ -238,6 +240,48 @@ describe("monitor signals", () => {
     expect(st("b2b-offers-unanswered")).toBe("BREACH");
     expect(st("review-queue-stale")).toBe("UNKNOWN");
     expect(st("metrics-unreadable")).toBe("OK");
+  });
+
+  it("signup health compares like with like: the server-side onboarding count, never the consent-gated one (Codex P2 round 16)", () => {
+    const st = (v: Record<string, unknown>, id: string) =>
+      evaluateSignals(snap(v), { searchMedianMs: 700 }).find((r) => r.id === id)!;
+    // People finished onboarding, but without analytics consent: the
+    // consent-gated count is 0. No false P1, no false P2.
+    const noConsent = { registration_started_7d: 12, signup_completed_7d: 0, onboarding_completed_7d: 7 };
+    expect(st(noConsent, "signup-broken").state).toBe("OK");
+    expect(st(noConsent, "signup-unfinished").state).toBe("OK");
+    expect(st(noConsent, "signup-broken").observed).toBe("started 12, onboarding completed 7 (7 d)");
+    // Nobody finished onboarding at all: the real breakage still fires.
+    const broken = { registration_started_7d: 12, signup_completed_7d: 0, onboarding_completed_7d: 0 };
+    expect(st(broken, "signup-broken").state).toBe("BREACH");
+    expect(st(broken, "signup-unfinished").state).toBe("BREACH");
+    // Few finish: P2 only.
+    expect(st({ registration_started_7d: 20, onboarding_completed_7d: 2 }, "signup-unfinished").state).toBe("BREACH");
+    expect(st({ registration_started_7d: 20, onboarding_completed_7d: 2 }, "signup-broken").state).toBe("OK");
+    // The completion count unreadable (the ops body before the migration): UNKNOWN, never a guess
+    // from the consent-gated number.
+    const before = { registration_started_7d: 12, signup_completed_7d: 0 };
+    expect(st(before, "signup-broken").state).toBe("UNKNOWN");
+    expect(st(before, "signup-unfinished").state).toBe("UNKNOWN");
+    for (const id of ["signup-broken", "signup-unfinished"]) {
+      expect(SIGNALS.find((d) => d.id === id)!.condition).toContain("onboarding_completed");
+      expect(SIGNALS.find((d) => d.id === id)!.condition).not.toContain("signup_completed");
+    }
+  });
+
+  it("onboarding_completed_7d is an admin-only aggregate of the ops function, not consent-gated", async () => {
+    const sql = await readFile(
+      join(WEB, "..", "..", "supabase", "migrations", "20261204150000_signup_completed_once_per_account.sql"),
+      "utf8",
+    );
+    const line = sql.split("\n").find((l) => l.trimStart().startsWith("'onboarding_completed_7d',"))!;
+    expect(line).toBeDefined();
+    // A count of accounts, from profiles.onboarded_at, synthetic QA excluded; no pilot_events (consent) read.
+    expect(line).toMatch(/^\s*'onboarding_completed_7d', \(select count\(\*\) from public\.profiles op join auth\.users su on su\.id = op\.id where op\.onboarded_at > now\(\) - interval '7 days' and not public\.is_synthetic_qa_account_v1\(su\.email, su\.raw_app_meta_data\)\),$/);
+    expect(line).not.toMatch(/pilot_events/);
+    // The function stays service_role only.
+    expect(sql).toContain("revoke all on function public.ops_product_metrics_v1() from authenticated;");
+    expect(RPC_CATALOGUE.find((d) => d.key === "onboarding_completed_7d")?.source).toBe("profiles");
   });
 
   it("a switched-off AI runtime is a breach, not silence (provider 'disabled' carries no blocked_reason)", () => {

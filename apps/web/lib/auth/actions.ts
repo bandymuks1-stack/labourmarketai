@@ -236,48 +236,6 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
     throw new Error(`complete_onboarding RPC failed: ${error.message}`);
   }
 
-  // THE REGISTRATION IS COMPLETE: record `signup_completed` once for this
-  // account, ONLY with the analytics consent the form carries (the choice
-  // lives in the browser's storage; lib/telemetry/signup-completed.ts).
-  // ANALYTICS NEVER PRECEDES THE ONBOARDING WRITE (Codex P2, 2026-12-05,
-  // registration-blocking): no analytics read or write runs before
-  // complete_onboarding above. Without an explicit yes nothing analytics-
-  // related runs at all. With a yes, the recorder is the only step, bounded
-  // in total by SIGNUP_RECORD_TOTAL_BUDGET_MS, and never throws; the account
-  // is already onboarded whatever it answers. There is no "was it onboarded
-  // before" read: the database's once-per-account rule decides (a re-submit
-  // answers "exists"; an account whose completion was never counted is
-  // counted once, dated at its onboarding, exactly as the later-visit repair).
-  // A lost row is repaired at a later visit
-  // (lib/telemetry/signup-completed-actions.ts). The device's first-touch
-  // record rides along (sent only after a yes) as the fallback when the
-  // account record carries no campaign.
-  // The outcome is KEPT (Codex P1): a retryable failure is logged as pending.
-  // It cannot reach the browser through the redirect below, so the wizard
-  // marks this account's later-visit repair pending before it submits
-  // (lib/telemetry/signup-repair-marker.ts), and SessionTelemetry asks again
-  // at the next authenticated surface and whenever consent is given later.
-  // CONSENT IS THE CHOICE AT SUBMIT (Codex P2, 2026-12-05): the form's value
-  // is read ONCE, here, and is the person's choice when they submitted (the
-  // wizard reads it after its last await, lib/telemetry/signup-repair-marker.ts).
-  // The server cannot observe a withdrawal made later in another tab: the
-  // choice lives in the browser's storage. That value is used by at most the
-  // two attempts of THIS call, inside THIS request (recordSignupCompleted:
-  // the second only after a retryable failure of the first, within the total
-  // budget); nothing is queued, scheduled or retried after the request ends,
-  // and the wizard does no further signup_completed work after the action
-  // returns or redirects. Any later attempt is the later-visit repair, which
-  // re-reads the device's CURRENT choice and sends nothing without a yes.
-  const analyticsConsent = parseAnalyticsConsent(formData.get("analytics_consent"));
-  if (analyticsConsent === "granted") {
-    const signupOutcome = await recordSignupCompleted(user, null, analyticsConsent, {
-      firstTouch: parseFirstTouchField(formData.get("analytics_first_touch")),
-    });
-    if (signupOutcome === "failed") {
-      console.warn("[completeOnboarding] signup_completed pending: the later-visit repair records it");
-    }
-  }
-
   // THE ACCOUNT LANGUAGE IS THE ONE THE PERSON ONBOARDED IN (audit 2026-10-20).
   // The shell upsert above never overwrites (ignoreDuplicates), the signup
   // trigger defaults to 'lt' when OAuth carries no locale, and
@@ -427,6 +385,53 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
   // A failure is recorded with its reason code and retried at the next
   // sign-in, never fatal — the person is onboarded.
   await acceptInvitedInvitation(invited, { locale, surface: "onboarding" });
+
+  // THE REGISTRATION IS COMPLETE: record `signup_completed` once for this
+  // account, ONLY with the analytics consent the form carries (the choice
+  // lives in the browser's storage; lib/telemetry/signup-completed.ts).
+  // ANALYTICS NEVER PRECEDES AN ONBOARDING WRITE (Codex P2, 2026-12-05,
+  // registration-blocking; round 16): this is the LAST step before the
+  // redirect. Every write of the onboarding (complete_onboarding, the
+  // account language, the professions, add_role and active_role, the
+  // education row, the invitation acceptance) has already run, so no
+  // onboarding write can ever wait on telemetry. The recorder takes no lock
+  // on the profile row either (an advisory lock per account, with its own
+  // lock_timeout: migration 20261204150000). Without an explicit yes nothing analytics-
+  // related runs at all. With a yes, the recorder is the only step, bounded
+  // in total by SIGNUP_RECORD_TOTAL_BUDGET_MS, and never throws; the account
+  // is already onboarded whatever it answers. There is no "was it onboarded
+  // before" read: the database's once-per-account rule decides (a re-submit
+  // answers "exists"; an account whose completion was never counted is
+  // counted once, dated at its onboarding, exactly as the later-visit repair).
+  // A lost row is repaired at a later visit
+  // (lib/telemetry/signup-completed-actions.ts). The device's first-touch
+  // record rides along (sent only after a yes) as the fallback when the
+  // account record carries no campaign.
+  // The outcome is KEPT (Codex P1): a retryable failure is logged as pending.
+  // It cannot reach the browser through the redirect below, so the wizard
+  // marks this account's later-visit repair pending before it submits
+  // (lib/telemetry/signup-repair-marker.ts), and SessionTelemetry asks again
+  // at the next authenticated surface and whenever consent is given later.
+  // CONSENT IS THE CHOICE AT SUBMIT (Codex P2, 2026-12-05): the form's value
+  // is read ONCE, here, and is the person's choice when they submitted (the
+  // wizard reads it after its last await, lib/telemetry/signup-repair-marker.ts).
+  // The server cannot observe a withdrawal made later in another tab: the
+  // choice lives in the browser's storage. That value is used by at most the
+  // two attempts of THIS call, inside THIS request (recordSignupCompleted:
+  // the second only after a retryable failure of the first, within the total
+  // budget); nothing is queued, scheduled or retried after the request ends,
+  // and the wizard does no further signup_completed work after the action
+  // returns or redirects. Any later attempt is the later-visit repair, which
+  // re-reads the device's CURRENT choice and sends nothing without a yes.
+  const analyticsConsent = parseAnalyticsConsent(formData.get("analytics_consent"));
+  if (analyticsConsent === "granted") {
+    const signupOutcome = await recordSignupCompleted(user, null, analyticsConsent, {
+      firstTouch: parseFirstTouchField(formData.get("analytics_first_touch")),
+    });
+    if (signupOutcome === "failed") {
+      console.warn("[completeOnboarding] signup_completed pending: the later-visit repair records it");
+    }
+  }
 
   revalidatePath(`/${locale}/dashboard`);
   // Deep-link continuity (core-network area B): a safe ?next= carried

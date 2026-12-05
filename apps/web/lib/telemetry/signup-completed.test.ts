@@ -348,6 +348,33 @@ describe("the onboarding action records it once, after the RPC, with the form's 
     expect(code).toContain('firstTouch: parseFirstTouchField(formData.get("analytics_first_touch"))');
     expect(code).not.toContain('.select("onboarded_at")');
   });
+  it("every onboarding write (profile, locale, professions, roles, education, invitation) runs BEFORE the telemetry (Codex P2 round 16)", () => {
+    const fn = actions.slice(actions.indexOf("export async function completeOnboarding"));
+    const code = fn.slice(0, fn.indexOf("\n}\n")).replace(/^\s*\/\/.*$/gm, "");
+    const consentAt = code.indexOf("parseAnalyticsConsent(");
+    const recorded = code.indexOf("await recordSignupCompleted(");
+    expect(consentAt).toBeGreaterThan(0);
+    expect(recorded).toBeGreaterThan(consentAt);
+    // The last write of the onboarding comes before the first analytics step.
+    const writes = [
+      /\.from\("profiles"\)/g,
+      /\.update\(\{ locale: onboardedLocale \}\)/g,
+      /\.update\(\{ active_role: primary \}\)/g,
+      /supabase\.rpc\("(complete_onboarding|add_role)"/g,
+      /\.from\("(worker_professions|worker_education|workers)"\)/g,
+      /acceptInvitedInvitation\(/g,
+    ];
+    for (const re of writes) {
+      const hits = [...code.matchAll(re)].map((m) => m.index ?? -1);
+      expect(hits.length, String(re)).toBeGreaterThan(0);
+      for (const at of hits) expect(at, String(re)).toBeLessThan(consentAt);
+    }
+    // After the telemetry only the cache revalidation and the redirect remain.
+    expect(code.slice(recorded)).not.toMatch(/\.from\(|supabase\.rpc\(|acceptInvitedInvitation\(/);
+    // And the recorder never locks the profile row (an advisory lock instead).
+    const sqlCode = read(MIGRATION).replace(/--[^\n]*/g, "");
+    expect(sqlCode).not.toMatch(/from public\.profiles[^;]*for (no key )?(update|share)/i);
+  });
   it("without consent the action awaits no analytics step at all, and with it the wait is bounded", async () => {
     // No yes: the recorder is never reached (behaviour of the gate's callee).
     const record = vi.fn().mockResolvedValue(ok);
@@ -517,7 +544,7 @@ describe("the later-visit repair (a lost row, or consent given after onboarding)
   });
 });
 
-describe("the signup monitor compares two consent-gated counts", () => {
+describe("the signup monitor never compares a consent-gated completion count (Codex P2 round 16)", () => {
   it("registration_started is sent only by the consent-gated client pipe; signup_completed only on a yes", () => {
     const task = read(join(WEB, "lib", "telemetry", "task.ts"));
     expect(task).toMatch(/function fire\([\s\S]*?if \(!hasAnalyticsConsent\(\)\) return;/);
@@ -526,7 +553,9 @@ describe("the signup monitor compares two consent-gated counts", () => {
     }
     expect(shouldRecordSignupCompleted(person, false, "none")).toBe(false);
     const monitor = read(join(WEB, "lib", "ops", "product-monitor.ts"));
-    expect(monitor).toContain("signup_completed / registration_started");
+    // The completion side is the server-side onboarding count, not consent-gated.
+    expect(monitor).toContain("onboarding_completed / registration_started");
+    expect(monitor).not.toMatch(/metric\(s, "signup_completed_7d"\)/);
   });
 });
 
@@ -658,8 +687,23 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(sql).toMatch(/MUST be applied within 2 hours after the app deploy is healthy/);
     expect(read(REGRESSION)).toMatch(/C29c\. THE GAP WINDOW/);
   });
+  it("the account lock is an advisory lock with its own lock_timeout, never a profiles row lock (Codex P2 round 16)", () => {
+    expect(recorder).toContain("perform pg_advisory_xact_lock(20261204, hashtext(v_uid::text));");
+    expect(recorder).not.toMatch(/for no key update|for update|for share/i);
+    // The wait is bounded inside the database: a stalled holder makes the
+    // call fail (retryable, the later-visit repair), never hang.
+    const header = recorder.slice(0, recorder.indexOf("declare"));
+    expect(header).toMatch(/set lock_timeout = '2s'/);
+    // statement_timeout cannot be set from inside the call (it is armed when
+    // the calling statement starts), so it is not pretended here.
+    expect(recorder).not.toMatch(/statement_timeout/);
+    // Proven in two real sessions (race phase 3, CI and scratch).
+    expect(read(RACE_B)).toContain("PASS R4 a stalled recorder never blocks a profiles UPDATE");
+    expect(read(RACE_B)).toContain("PASS R4 a second recorder call gives up after its lock_timeout");
+    expect(read(RACE_A)).toContain("FAIL R4: session B never finished its checks against the stalled recorder");
+  });
   it("one canonical row per account in ANY environment, checked under the account lock (Codex P2 round 12)", () => {
-    const lock = recorder.indexOf("perform 1 from public.profiles p where p.id = v_uid for no key update;");
+    const lock = recorder.indexOf("perform pg_advisory_xact_lock(20261204, hashtext(v_uid::text));");
     const cross = recorder.indexOf("and public.pilot_event_environment_v1(x.metadata) <> v_env) then\n    return 'exists';");
     expect(lock).toBeGreaterThan(0);
     expect(cross).toBeGreaterThan(lock);
@@ -682,7 +726,7 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     const at = recorder.indexOf("if v_repaired and v_env_word <> 'production' then\n    return 'skipped';\n  end if;");
     expect(at).toBeGreaterThan(recorder.indexOf("v_env_word := case"));
     // Before any write, any fill and any lock.
-    expect(at).toBeLessThan(recorder.indexOf("for no key update"));
+    expect(at).toBeLessThan(recorder.indexOf("perform pg_advisory_xact_lock("));
     expect(at).toBeLessThan(recorder.indexOf("update public.pilot_events"));
     expect(at).toBeLessThan(recorder.indexOf("insert into public.pilot_events"));
     const reg = read(REGRESSION);
@@ -729,7 +773,7 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     const g = body.indexOf("do $rb_guard$");
     expect(g).toBeGreaterThan(0);
     const block = body.slice(g, body.indexOf("$rb_guard$;", g));
-    expect(block).toContain("'217e7a4116e595c4e3acfe1ed13fe277'");
+    expect(block).toContain("'8a1b083c1d90053909abcd7a962846f9'");
     expect(block).toMatch(/raise exception/);
     // Before anything changes (after the lock).
     expect(g).toBeLessThan(body.indexOf("do $keep_recorder_rows$"));
@@ -1082,7 +1126,7 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     const unlockA = raceA.indexOf("select pg_advisory_unlock(5204, 1501);");
     expect(unlockA).toBeGreaterThan(recordA);
     expect(raceA.slice(recordA, unlockA)).toContain("a.wait_event = 'advisory'");
-    const waitIndex = raceA.indexOf("a.wait_event = 'transactionid'");
+    const waitIndex = raceA.indexOf("l.classid = 20261204 and not l.granted");
     expect(waitIndex).toBeGreaterThan(unlockA);
     expect(raceA.slice(waitIndex)).toMatch(/pg_backend_pid\(\) = any \(pg_blocking_pids\(a\.pid\)\)[\s\S]*\ncommit;/);
     expect(raceB.indexOf("select pg_advisory_lock(5204, 1501);")).toBeLessThan(raceB.indexOf("public.record_signup_completed_v1("));
