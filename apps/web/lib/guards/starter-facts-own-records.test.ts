@@ -2,15 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-/**
- * KNOWN-STATE-FIRST COUNTS ARE ABOUT THE PERSON (decision 0022 fix,
- * 2026-12-02). `loadPersonStarterFacts` answers "does this account already
- * hold something real about THIS person?". Its journal count had no owner
- * filter, so it counted every entry the caller's RLS lets them read. On
- * production, an organization owner with no entries of their own was counted
- * as holding 201 — their team's records. Every count in the person facts is
- * scoped to the caller's own worker row.
- */
+/** Starter facts count only the current worker's own journal records. */
 const SRC = readFileSync(join(__dirname, "..", "conversation", "starter-signals.ts"), "utf8");
 const body = SRC.slice(
   SRC.indexOf("export async function loadPersonStarterFacts"),

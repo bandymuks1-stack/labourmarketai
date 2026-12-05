@@ -144,13 +144,7 @@ export async function loadPersonStarterFacts(): Promise<PersonStarterFacts> {
         .is("organization_id", null)
         .not("title", "is", null),
     ),
-    // The person's OWN live entries — joined to their worker row in the same
-    // request, exactly like the skills count above (decision 0022 fix,
-    // 2026-12-02). Unfiltered, this counted EVERY entry the caller's RLS
-    // lets them see: a manager or owner who may read their team's journal
-    // was told "you already hold records" from other people's work, and the
-    // policy ran over every visible row (p90 ~470 ms on production) for a
-    // question about one person. No worker row → 0; a failed read → null.
+    // Count journal entries belonging to the current worker.
     count((c) =>
       liveJournalEntriesOnly(
         c
