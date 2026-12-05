@@ -5,6 +5,7 @@ import {
   invitationImpliesWorkerContext,
   invitationJoinsExistingOrganization,
   inviteTokenFromNextPath,
+  nextFocusesInvitation,
   nextIsAfterRenewal,
   nextNamesInviteLink,
   pickAddressedJoinPlatform,
@@ -400,6 +401,11 @@ export async function acceptInvitedInvitation(
  * time (invitation_registered_in_time_v1) the same Accept or Decline. Another
  * invitation addressed to the person is never accepted in its place.
  *
+ * A SIGN-IN TOWARD A FOCUSED INVITATION (`invitation=<id>` on the Network
+ * page, its row anchor or the incoming list; review round 25) accepts nothing
+ * either, exactly as the after-renewal marker: the person returns to that
+ * focused path and answers the row there.
+ *
  * A REVIVED (LAPSED) REFERRAL IS NEVER ACCEPTED AT A SIGN-IN (review round
  * 18): an onboarded person keeps the choice, on the link's page or on the
  * Network list. Accepting a revived referral without a click stays only inside
@@ -419,6 +425,12 @@ export async function retryInvitedAcceptanceAtSignIn(
     if (nextIsAfterRenewal(nextPath)) return { kind: "none" };
     // A sign-in from a link: its own page answers it (review round 18).
     if (nextNamesInviteLink(nextPath)) return { kind: "none" };
+    // A sign-in toward ONE FOCUSED INVITATION on the Network page (review
+    // round 25): `invitation=<id>` from the calendar or the incoming list, its
+    // row anchor, or the incoming list itself. That page answers the row the
+    // person opened; the generic retry could otherwise accept another live
+    // referral in its place.
+    if (nextFocusesInvitation(nextPath)) return { kind: "none" };
     const invited = await resolveInvitedWorkerContext(null);
     // A REVIVABLE ROW ON MY LIST (past its date, listed only through the
     // database rule; review round 5) is left for the person to answer

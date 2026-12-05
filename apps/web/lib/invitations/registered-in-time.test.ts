@@ -17,11 +17,13 @@ import {
   INCOMING_INVITATIONS_LIMIT,
   incomingRowRevived,
   inviteTokenFromNextPath,
+  nextFocusesInvitation,
   nextIsAfterRenewal,
   nextNamesInviteLink,
   pickAddressedJoinPlatform,
   tokenInvitationLapsed,
 } from "./model";
+import { incomingInvitationHref } from "@/lib/planning/planning-model";
 
 /**
  * REGISTERED IN TIME (registration continuity, 2026-12-04).
@@ -903,6 +905,45 @@ describe("review round 14: the renewal result page's sign-in marker", () => {
     expect(nextIsAfterRenewal("/en/dashboard/network?after=renewals")).toBe(false);
     expect(nextIsAfterRenewal("/en/dashboard/network#after=renewal")).toBe(false);
     expect(nextIsAfterRenewal(null)).toBe(false);
+  });
+});
+
+describe("review round 25: a sign-in toward a focused invitation accepts nothing", () => {
+  it("recognises the calendar / incoming-list focus in every shape", () => {
+    const A = "11111111-2222-3333-4444-555555555555";
+    expect(nextFocusesInvitation(incomingInvitationHref(A))).toBe(true);
+    expect(nextFocusesInvitation(`/en${incomingInvitationHref(A)}`)).toBe(true);
+    expect(nextFocusesInvitation(`/lt/dashboard/network?invitation=${A}`)).toBe(true);
+    expect(nextFocusesInvitation("/lt/dashboard/network?invitation=")).toBe(true);
+    expect(nextFocusesInvitation("/lt/dashboard/network?Invitation=x")).toBe(true);
+    expect(nextFocusesInvitation(`/lt/dashboard/network#incoming-invitation-${A}`)).toBe(true);
+    expect(nextFocusesInvitation("/lt/dashboard/network?view=pending-invitations")).toBe(true);
+    expect(nextFocusesInvitation(encodeURIComponent(`/lt/dashboard/network?invitation=${A}`))).toBe(true);
+    expect(nextFocusesInvitation(`/lt/dashboard/network%3Finvitation%3D${A}`)).toBe(true);
+  });
+
+  it("leaves other paths alone", () => {
+    expect(nextFocusesInvitation("/en/dashboard")).toBe(false);
+    expect(nextFocusesInvitation("/en/dashboard/network")).toBe(false);
+    expect(nextFocusesInvitation("/en/dashboard/network?view=connections")).toBe(false);
+    expect(nextFocusesInvitation("/en/dashboard/network?invitations=1")).toBe(false);
+    expect(nextFocusesInvitation("/en/dashboard/network?x=invitation")).toBe(false);
+    expect(nextFocusesInvitation("/en/dashboard#invitation")).toBe(false);
+    expect(nextFocusesInvitation("/en/dashboard/planning")).toBe(false);
+    expect(nextFocusesInvitation(null)).toBe(false);
+    expect(nextFocusesInvitation(undefined)).toBe(false);
+    expect(nextFocusesInvitation("%E0%A4%A")).toBe(false);
+  });
+
+  it("the sign-in retry returns before reading any addressed invitation", () => {
+    const resolver = read("lib/onboarding/invited-worker-context.ts");
+    const retry = resolver.slice(resolver.indexOf("export async function retryInvitedAcceptanceAtSignIn"));
+    expect(retry).toMatch(/if \(nextFocusesInvitation\(nextPath\)\) return \{ kind: "none" \};/);
+    expect(retry.indexOf("nextFocusesInvitation(nextPath)")).toBeGreaterThan(0);
+    expect(retry.indexOf("resolveInvitedWorkerContext(null)")).toBeGreaterThan(
+      retry.indexOf("nextFocusesInvitation(nextPath)"),
+    );
+    expect(retry.indexOf("acceptInvitedInvitation(")).toBeGreaterThan(retry.indexOf("nextFocusesInvitation(nextPath)"));
   });
 });
 

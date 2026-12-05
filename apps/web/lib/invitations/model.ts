@@ -530,6 +530,51 @@ export function nextIsAfterRenewal(next: string | null | undefined): boolean {
 }
 
 /**
+ * Does `next` FOCUS an invitation on the Network page (review round 25,
+ * 2026-12-05)? The calendar and the incoming list send a person to one row
+ * (`incomingInvitationHref`: `invitation=<id>` in the query and the
+ * `incoming-invitation-<id>` anchor), or to the incoming list itself
+ * (`view=pending-invitations`). A sign-in toward such a path answers that row
+ * on its page: the generic retry must never accept a DIFFERENT live referral
+ * in its place (opening invitation A from a stale calendar after the session
+ * lapsed could otherwise accept B). Deliberately broad: any `invitation`
+ * query key (even empty or unreadable), the row anchor, or the incoming list
+ * view. A single percent-decoding pass is tried too, so an encoded `next`
+ * cannot slip past. Pure.
+ */
+export function nextFocusesInvitation(next: string | null | undefined): boolean {
+  if (!next) return false;
+  const raw = next.trim();
+  let decoded = raw;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    decoded = raw;
+  }
+  return [raw, decoded].some((candidate) => {
+    const hashAt = candidate.indexOf("#");
+    const beforeHash = hashAt >= 0 ? candidate.slice(0, hashAt) : candidate;
+    const hash = hashAt >= 0 ? candidate.slice(hashAt + 1) : "";
+    if (/(^|[^A-Za-z0-9_-])incoming-invitation-/.test(hash)) return true;
+    const qAt = beforeHash.indexOf("?");
+    if (qAt < 0) return false;
+    const params = beforeHash
+      .slice(qAt + 1)
+      .split("&")
+      .map((pair) => {
+        const eq = pair.indexOf("=");
+        return {
+          key: (eq >= 0 ? pair.slice(0, eq) : pair).trim().toLowerCase(),
+          value: (eq >= 0 ? pair.slice(eq + 1) : "").trim(),
+        };
+      });
+    return params.some(
+      (p) => p.key === "invitation" || (p.key === "view" && p.value === "pending-invitations"),
+    );
+  });
+}
+
+/**
  * Whether an addressed invitation CANONICALLY implies worker (person)
  * onboarding, so the first-run role picker is redundant. Deliberately narrow:
  * only an external-source referral of a person (the source's own consent notice
