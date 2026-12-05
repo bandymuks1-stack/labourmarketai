@@ -24,6 +24,7 @@ import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-co
 import { getPendingIncomingBookingCount } from "@/lib/booking/booking-actions";
 import { loadOwnRecentConfirmations } from "@/lib/journal/own-recent-confirmations";
 import { getOwnWorkerId } from "@/lib/projects/worker-project-access";
+import { withReadOnlyScope } from "@/lib/supabase/request-scope";
 
 /**
  * THE OPENING BRIEF (owner ruling 2026-07-29, W2).
@@ -92,6 +93,10 @@ const MAX_LINES = 3;
 const MAX_CHIPS = 3;
 
 export async function loadOpeningBrief(options?: OpeningBriefOptions): Promise<OpeningBrief> {
+  // Loader action that never changes the workspace, the role or the session
+  // (the employer brief does write its learning review queue rows): those
+  // three resolutions run once for the whole brief (lib/supabase/request-scope.ts).
+  return withReadOnlyScope(async () => {
   const t = await getTranslations("conversation.chat");
   // Omitting only ever REMOVES a line from the caller's own brief: every read
   // below is still the caller's own, so the list is never an authority.
@@ -356,6 +361,7 @@ export async function loadOpeningBrief(options?: OpeningBriefOptions): Promise<O
 
   if (lines.length === 0) return { kind: "none" };
   return { kind: "brief", lines: lines.slice(0, MAX_LINES), chips };
+  });
 }
 
 /**
@@ -380,6 +386,10 @@ export async function loadOpeningBrief(options?: OpeningBriefOptions): Promise<O
  * appear here — hiring is episodic; the daily loop is the product.
  */
 export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
+  // Loader action that never changes the workspace, the role or the session
+  // (the employer brief does write its learning review queue rows): those
+  // three resolutions run once for the whole brief (lib/supabase/request-scope.ts).
+  return withReadOnlyScope(async () => {
   const t = await getTranslations("conversation.chat");
 
   const lines: string[] = [];
@@ -607,4 +617,5 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
 
   if (lines.length === 0) return { kind: "none" };
   return { kind: "brief", lines: lines.slice(0, MAX_LINES), chips };
+  });
 }
