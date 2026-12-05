@@ -6,8 +6,9 @@
 --
 -- A creates one synthetic onboarded account (committed, so B can see it),
 -- then records the completion WITHOUT any campaign and holds its
--- transaction open; B (with a campaign) races past the existence check,
--- waits on the unique index, loses when A commits, and must then fill the
+-- transaction open; B (with a campaign) calls meanwhile, waits on A's
+-- transaction (the recorder's account lock, Codex P2 round 12; the unique
+-- index is the backstop behind it), and once A commits must fill the
 -- campaign into A's row (Codex P2). B asserts and removes the fixture.
 --
 -- THE HANDSHAKE (Codex P3, 2026-12-05): no sleep decides the order.
@@ -19,8 +20,8 @@
 --      uncommitted.
 --   3. A commits only once it sees B BLOCKED BY A's OWN transaction on a
 --      transactionid lock (pg_blocking_pids): B is inside the recorder,
---      waiting on A's uncommitted key in the unique index. The unique-index
---      branch (`exception when unique_violation`) is therefore what B takes.
+--      waiting on A's lock of the account's profile row. B then reads A's
+--      committed row and takes the 'exists' / fill path.
 -- Every wait is bounded (lock_timeout, and 20 s loops that raise FAIL).
 -- =====================================================================
 
@@ -77,7 +78,7 @@ begin
 end $$;
 select pg_advisory_unlock(5204, 1501);
 -- 3. Commit only once B waits on THIS transaction inside the recorder (the
---    unique index's wait for an uncommitted duplicate key).
+--    account lock's wait on A's transaction).
 do $$
 declare i int := 0;
 begin
@@ -91,12 +92,12 @@ begin
          and pg_backend_pid() = any (pg_blocking_pids(a.pid)));
     i := i + 1;
     if i > 400 then
-      raise exception 'FAIL R0: session B never waited on A''s uncommitted row in the unique index';
+      raise exception 'FAIL R0: session B never waited on A''s transaction in the recorder';
     end if;
     perform pg_sleep(0.05);
     perform pg_stat_clear_snapshot();
   end loop;
-  raise notice 'A: B is blocked by this transaction on the unique index; committing';
+  raise notice 'A: B is blocked by this transaction in the recorder; committing';
 end $$;
 commit;
 set application_name = 'signup_race_a_done';

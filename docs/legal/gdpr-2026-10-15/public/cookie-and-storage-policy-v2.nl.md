@@ -77,7 +77,7 @@ Wij meten hoe het product wordt gebruikt: welke pagina's en stappen mensen berei
 |---|---|---|---|
 | `lm.attr.first` | lokale opslag | totdat u die wist | campagnegegevens van het eerste bezoek (`utm_*`-tags, verwijzende website, landingspagina). Bij de registratie worden deze in uw accountgegevens overgenomen |
 | `lm.funnel.last_seen_day` | lokale opslag | totdat u die wist | de laatste dag waarop u actief was, om dagelijks actieve gebruikers te tellen |
-| `lm.funnel.signup_repair.<hash>` | lokale opslag | totdat u die wist | voor elk account dat op dit apparaat is aangemeld, of de registratie ervan is geteld; de naam is een hash, niet de account-ID |
+| `lm.funnel.signup_repair.<hash>` | lokale opslag | totdat u die wist | voor elk account dat op dit apparaat is aangemeld, dat deze browser de controle van de registratie ervan heeft afgerond (geteld of niet telbaar); de naam is een hash, niet de account-ID |
 | `lm.pilot.session` | sessieopslag | totdat het tabblad wordt gesloten | een willekeurige sessie-ID die met elke analysegebeurtenis wordt meegestuurd |
 | `lm.funnel.*` (bijvoorbeeld `landing_fired`, `login_succeeded`) | sessieopslag | totdat het tabblad wordt gesloten | voorkomt dat dezelfde analysegebeurtenis twee keer wordt geteld |
 

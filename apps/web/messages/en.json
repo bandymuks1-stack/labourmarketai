@@ -6118,7 +6118,7 @@
         },
         {
           "name": "Activity markers (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
-          "purpose": "Browser storage. The last day you were active, and, for each account signed in on this device, a marker of whether its sign-up has been counted. The marker's name does not contain the account identifier."
+          "purpose": "Browser storage. The last day you were active, and, for each account signed in on this device, a marker that this browser has finished checking its sign-up (counted, or not countable). The marker's name does not contain the account identifier."
         },
         {
           "name": "Count-once markers (lm.funnel.login_succeeded, lm.funnel.landing_fired)",

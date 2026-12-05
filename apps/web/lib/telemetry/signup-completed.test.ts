@@ -541,6 +541,28 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(reg).toMatch(/C29b\. PRE-CUTOVER ONBOARDING WITHOUT A LEGACY ROW/);
     expect(reg).toContain("update public.signup_completed_cutover set cutover_at = now() - interval '25 days';");
   });
+  it("bounds the deploy-gap exception to 1 day before the cutover (Codex P2 round 12)", () => {
+    const legacy = recorder.indexOf("if v_onboarded_at < v_cutover_at\n");
+    const gap = recorder.indexOf("if v_onboarded_at < v_cutover_at - interval '1 day' then\n    return 'skipped';\n  end if;");
+    expect(legacy).toBeGreaterThan(0);
+    expect(gap).toBeGreaterThan(legacy);
+    expect(gap).toBeLessThan(recorder.indexOf("for v_round in 1 .. 2 loop"));
+    expect(sql).toMatch(/THE GAP WINDOW \(Codex P2, round 12\)/);
+    expect(read(REGRESSION)).toMatch(/C29c\. THE GAP WINDOW/);
+  });
+  it("one canonical row per account in ANY environment, checked under the account lock (Codex P2 round 12)", () => {
+    const lock = recorder.indexOf("perform 1 from public.profiles p where p.id = v_uid for no key update;");
+    const cross = recorder.indexOf("and public.pilot_event_environment_v1(x.metadata) <> v_env) then\n    return 'exists';");
+    expect(lock).toBeGreaterThan(0);
+    expect(cross).toBeGreaterThan(lock);
+    // Before any write or fill; after every skip rule.
+    expect(cross).toBeLessThan(recorder.indexOf("for v_round in 1 .. 2 loop"));
+    expect(lock).toBeGreaterThan(recorder.indexOf("if v_evidence_env <> 'production' then"));
+    expect(lock).toBeGreaterThan(recorder.indexOf("if v_onboarded_at < v_cutover_at - interval '1 day' then"));
+    const reg = read(REGRESSION);
+    expect(reg).toContain("FAIL C15: a production repair after a preview row answered %");
+    expect(reg).toContain("FAIL C15: preview after a production row answered %");
+  });
   it("skips a production row when the LATEST onboarding evidence (completion first) is outside production (Codex P2 rounds 10, 11)", () => {
     const at = recorder.indexOf("if v_env = 'production' then\n    select public.pilot_event_environment_v1(o.metadata) into v_evidence_env");
     expect(at).toBeGreaterThan(0);
@@ -738,12 +760,13 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
   it("relabels every 'server:signup' row the recorder did not write untrusted, on every apply (Codex P1/P2)", () => {
     const at = code.indexOf("set session_id = 'server:signup:untrusted'");
     const stmt = code.slice(code.lastIndexOf("update public.pilot_events", at), code.indexOf(";", at + 100) + 1);
-    expect(stmt).toMatch(/where e\.event_name = 'signup_completed'\s+and e\.session_id = 'server:signup'\s+and not \(/);
     // ONLY the ids the cutover row lists keep a row canonical: no mark, no
-    // date, nothing a client could write (Codex P2).
-    expect(stmt).toContain(
-      "and not (e.id = any (coalesce((select c.recorder_row_ids from public.signup_completed_cutover c), '{}'::uuid[])));",
+    // date, nothing a client could write (Codex P2). Set-based: the list is
+    // unnested once and anti-joined, never scanned per row (Codex P3 round 12).
+    expect(stmt).toMatch(
+      /where e\.event_name = 'signup_completed'\s+and e\.session_id = 'server:signup'\s+and not exists \(select 1\s+from public\.signup_completed_cutover c\s+cross join lateral unnest\(c\.recorder_row_ids\) as t\(id\)\s+where t\.id = e\.id\);/,
     );
+    expect(stmt).not.toContain("= any (");
     expect(stmt).not.toContain("recorder'");
     expect(stmt).not.toContain("created_at");
     expect(code).not.toContain("do $untrusted$");
@@ -1372,6 +1395,11 @@ describe("the cookie notice lists the storage keys the code uses today (Codex P2
       expect(text, loc).not.toContain("(lm.funnel.*)");
     }
     for (const f of files) expect(read(join(MESSAGES, f)), f).not.toContain("signup_pending");
+    // The marker means "this browser finished checking the account's sign-up
+    // (counted or not countable)", not "counted" (Codex P3 round 12).
+    const en = JSON.stringify((JSON.parse(read(join(MESSAGES, "en.json"))) as Catalog).legal!.cookies!.analyticsItems);
+    expect(en).toContain("finished checking its sign-up (counted, or not countable)");
+    expect(en).not.toContain("whether its sign-up has been counted");
   });
   it("the keys it names are the keys the code writes", () => {
     const marker = read(join(WEB, "lib", "telemetry", "signup-repair-marker.ts"));

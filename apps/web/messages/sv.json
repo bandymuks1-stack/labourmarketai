@@ -6118,7 +6118,7 @@
         },
         {
           "name": "Aktivitetsmarkörer (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
-          "purpose": "Webbläsarlagring. Den senaste dagen du var aktiv och, för varje konto som loggat in på den här enheten, en markör för om dess registrering har räknats. Markörens namn innehåller inte kontots id."
+          "purpose": "Webbläsarlagring. Den senaste dagen du var aktiv och, för varje konto som loggat in på den här enheten, en markör för att den här webbläsaren har slutfört kontrollen av dess registrering (räknad eller inte möjlig att räkna). Markörens namn innehåller inte kontots id."
         },
         {
           "name": "Markörer för engångsräkning (lm.funnel.login_succeeded, lm.funnel.landing_fired)",

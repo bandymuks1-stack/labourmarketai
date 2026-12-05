@@ -2,9 +2,9 @@
 -- Two-session race for 20261204150000_signup_completed_once_per_account,
 -- session B (see …_race_a.sql). THROWAWAY local database only.
 --
--- R1. B calls while A's row is inserted but NOT committed: B's existence
---     check cannot see it, B's insert waits on the unique index and loses
---     when A commits. B must then take the 'exists' path and FILL its
+-- R1. B calls while A's row is inserted but NOT committed:
+--     B waits on A's transaction in the recorder (the account lock) until
+--     A commits. B must then take the 'exists' path and FILL its
 --     campaign into A's row, which has none ('attribution_filled').
 -- R2. Exactly one canonical row; it carries B's campaign.
 -- The fixture account and its rows are removed at the end.
@@ -35,7 +35,7 @@ end $$;
 select pg_advisory_lock(5204, 1501);
 select pg_advisory_unlock(5204, 1501);
 
--- Blocks on A's uncommitted row in the unique index until A commits.
+-- Blocks on A's transaction (the recorder's account lock) until A commits.
 do $$
 declare v text;
 begin
@@ -53,7 +53,7 @@ declare v_answer text; v_n int; v_meta jsonb;
 begin
   v_answer := current_setting('lm_race.answer', true);
   -- B started only once A held its uncommitted row, and A committed only
-  -- once B waited on it in the unique index (the handshake): this answer is
+  -- once B waited on it in the recorder (the handshake): this answer is
   -- the raced path.
   if v_answer is distinct from 'attribution_filled' then
     raise exception 'FAIL R1: the raced call answered % (want attribution_filled)', v_answer;
@@ -65,7 +65,7 @@ begin
   if v_meta ->> 'utm_campaign' is distinct from 'race-b' or v_meta ->> 'utm_source' is distinct from 'mail' then
     raise exception 'FAIL R2: the campaign of the raced call was not filled: %', v_meta;
   end if;
-  raise notice 'PASS R1 the raced call lost on the unique index and filled its campaign into the winner''s row';
+  raise notice 'PASS R1 the raced call waited for the winner and filled its campaign into the winner''s row';
   raise notice 'PASS R2 one canonical row, carrying the raced call''s campaign';
 end $$;
 

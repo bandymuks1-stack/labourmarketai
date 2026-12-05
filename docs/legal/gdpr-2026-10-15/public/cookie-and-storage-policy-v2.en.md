@@ -77,7 +77,7 @@ We measure how the product is used: which pages and steps people reach, sign-up 
 |---|---|---|---|
 | `lm.attr.first` | local storage | until you clear it | first-visit campaign data (`utm_*` tags, referring site, landing page). At sign-up this is copied into your account record |
 | `lm.funnel.last_seen_day` | local storage | until you clear it | the last day you were active, to count daily active users |
-| `lm.funnel.signup_repair.<hash>` | local storage | until you clear it | for each account signed in on this device, whether its sign-up has been counted; the name is a hash, not the account identifier |
+| `lm.funnel.signup_repair.<hash>` | local storage | until you clear it | for each account signed in on this device, that this browser has finished checking its sign-up (counted, or not countable); the name is a hash, not the account identifier |
 | `lm.pilot.session` | session storage | until the tab closes | a random session ID sent with each analytics event |
 | `lm.funnel.*` (for example `landing_fired`, `login_succeeded`) | session storage | until the tab closes | stops the same analytics event being counted twice |
 

@@ -41,8 +41,10 @@
  *     consent word "granted", onboarding within the window, dates the row
  *     at the completion (`profiles.onboarded_at`), rebuilds the metadata
  *     from the app's allowlist, decides the environment one-way, and writes
- *     ONE row per (account, environment) (unique index; a preview row never
- *     blocks the production one; an old browser row never blocks it);
+ *     ONE row per account: a canonical row in any environment answers
+ *     "exists" to a call from every other (Codex P2 round 12; the unique
+ *     index per (account, environment) is the backstop); an old browser row
+ *     never blocks it;
  *   - every reader counts ONE completion per account
  *     (lib/telemetry/signup-completed-canonical.ts).
  * So the retry below and the later-visit repair are safe: a second attempt

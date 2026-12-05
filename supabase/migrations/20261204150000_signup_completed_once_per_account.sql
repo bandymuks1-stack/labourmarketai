@@ -77,6 +77,13 @@
 --      onboarded_at. A completion of that gap is BEFORE the cutover and has
 --      no legacy row (the new app writes none), so the recorder's
 --      pre-cutover skip does not apply to it (Codex P1, round 10).
+--      THE GAP WINDOW (Codex P2, round 12): that exception holds only for
+--      an onboarding at most 1 DAY before the cutover (cutover_at -
+--      interval '1 day'). One earlier finished under the old app (with
+--      analytics off, so no legacy row) and is 'skipped': consenting after
+--      the cutover must not add it to an earlier period. So the migration
+--      MUST be applied within a day of the deploy (minutes is the plan); a
+--      completion of a longer gap older than that day would be skipped.
 --      RESIDUAL (inherent, stated): the analytics consent lives only in the
 --      person's browser, so the server cannot backfill. A person who
 --      completes onboarding in the deploy gap AND never returns within 30
@@ -130,9 +137,11 @@
 --         earliest per (account, environment) keeps its label.
 --      Neither relabelled kind is ever counted or blocks the recorder.
 --   3. A partial UNIQUE index on (profile_id, environment) among canonical
---      rows: one per account in production AND one per account outside it, so
---      a preview / local row never blocks the production row (and is never
---      counted by a production reader).
+--      rows: one per account in production AND one per account outside it
+--      (the recorder itself writes ONE row per account in any environment:
+--      a canonical row in one environment answers 'exists' to every other,
+--      Codex P2 round 12); a preview / local row is never counted by a
+--      production reader.
 --   4. THE RECORDER `record_signup_completed_v1(...)`, SECURITY DEFINER, the
 --      ONLY way a `signup_completed` row can be written. For the CALLER'S OWN
 --      account (auth.uid(); there is no account parameter, so no oracle):
@@ -148,7 +157,13 @@
 --          its legacy row, so its reporting week never moves (Codex P2). A
 --          pre-cutover onboarding WITHOUT a legacy row (completed in the
 --          app-deploy → migration gap) is recorded, dated at onboarded_at
---          (Codex P1, round 10);
+--          (Codex P1, round 10), but ONLY within the GAP WINDOW: an
+--          onboarding more than 1 day before the cutover without a legacy
+--          row → 'skipped' (Codex P2, round 12);
+--        - a canonical row of the account in ANOTHER environment → 'exists',
+--          nothing written (one completion, one row; Codex P2, round 12),
+--          checked under a lock on the account's profile row so two
+--          environments cannot both record;
 --        - production, and the account's onboarding evidence says the
 --          onboarding happened outside production → 'skipped' (a preview
 --          onboarding; Codex P2, rounds 10 and 11). The evidence is the
@@ -199,7 +214,8 @@
 --          'unknown' (the column is NOT NULL; the app's own "unknown" word)
 --          and app_version NULL: the return visit's locale and build are not
 --          the registration's (Codex P3, round 11). It can only REMOVE data.
---      A concurrent second call loses on the unique index and then takes the
+--      A concurrent second call waits on the account lock (or, as a
+--      backstop, loses on the unique index) and then takes the
 --      'exists' path above (Codex P2): it fills or replaces the winner's
 --      campaign by the same rule as the repair.
 --   5. A BEFORE INSERT trigger on `signup_completed` rows (SECURITY INVOKER):
@@ -514,11 +530,17 @@ $recorder_rows$;
 --     pre-cutover row is relabelled 'server:signup:untrusted'; a re-apply
 --     after the rollback keeps exactly the recorder's rows the rollback
 --     listed. Relabelled, never removed.
+--     SET-BASED (Codex P3, round 12): the trusted list is unnested ONCE and
+--     joined (an anti-join the planner can hash), never scanned per row, so
+--     the step stays linear in rows + ids while it holds the write lock.
 update public.pilot_events e
    set session_id = 'server:signup:untrusted'
  where e.event_name = 'signup_completed'
    and e.session_id = 'server:signup'
-   and not (e.id = any (coalesce((select c.recorder_row_ids from public.signup_completed_cutover c), '{}'::uuid[])));
+   and not exists (select 1
+                     from public.signup_completed_cutover c
+                    cross join lateral unnest(c.recorder_row_ids) as t(id)
+                    where t.id = e.id);
 
 -- 2b. Every apply: a canonical label on an account that never finished
 --     onboarding is not a completion (the recorder never writes one).
@@ -805,6 +827,15 @@ begin
                     and public.pilot_event_environment_v1(l.metadata) = v_env) then
     return 'skipped';
   end if;
+  -- THE GAP IS BOUNDED (Codex P2, round 12): the exception above is for the
+  -- app-deploy → migration gap only, which lasts minutes (APPLY ORDER). An
+  -- onboarding more than the GAP WINDOW (1 day) before the cutover is not
+  -- from that gap: it finished under the old app with analytics off (so no
+  -- legacy row), and consenting now must not add it to an earlier period →
+  -- 'skipped', nothing written.
+  if v_onboarded_at < v_cutover_at - interval '1 day' then
+    return 'skipped';
+  end if;
 
   -- PREVIEW ONBOARDING (Codex P2 rounds 10 and 11). Every deployment shares
   -- this database, so a production call (above all the later-visit repair)
@@ -861,8 +892,29 @@ begin
      where v_meta ? k;
   end if;
 
+  -- ONE COMPLETION, ONE ROW, IN ANY ENVIRONMENT (Codex P2, round 12). An
+  -- account onboards once; once a canonical row exists in ANY environment
+  -- (a preview row recorded first, say), a call from another environment
+  -- (a production later-visit repair, or any other) is about that same
+  -- completion → 'exists', nothing written. The account's profile row is
+  -- locked first (FOR NO KEY UPDATE: it blocks only another recorder call
+  -- of the same account, never a reader or a foreign-key insert), so two
+  -- calls from two environments cannot both pass this check; a second call
+  -- of the same environment waits here too and then takes the 'exists' /
+  -- fill path below.
+  perform 1 from public.profiles p where p.id = v_uid for no key update;
+  if exists (select 1
+               from public.pilot_events x
+              where x.profile_id = v_uid
+                and x.event_name = 'signup_completed'
+                and x.session_id = 'server:signup'
+                and public.pilot_event_environment_v1(x.metadata) <> v_env) then
+    return 'exists';
+  end if;
+
   -- At most two rounds: the second only after losing a race on the unique
-  -- index, so the loser takes the same 'exists' path as any later call.
+  -- index (a backstop: the account lock above already orders the calls), so
+  -- the loser takes the same 'exists' path as any later call.
   for v_round in 1 .. 2 loop
     -- Already counted in this environment? Only the CANONICAL row answers;
     -- a legacy browser row (arrival, not completion) never does.
@@ -934,7 +986,7 @@ end
 $$;
 
 comment on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) is
-  'The one writer of signup_completed: the caller''s own account, explicit consent, within 30 days of onboarding, once per environment; dated at onboarded_at; metadata rebuilt from the app allowlist; route and landing_path reduced to their template; recorder mark; one-way environment; skipped for an onboarding before the cutover that has a legacy row in the same environment (one without is recorded); skipped in production when the latest onboarding evidence (onboarding_completed first) is outside production; the final metadata (server fields and recorder mark included) and a campaign fill never exceed 2048 bytes; a later-visit repair stores repaired=true, locale unknown, app_version null; the account''s stored campaign wins over the caller''s (campaign_source account | first_touch), filled into a row without one or replacing a first_touch one (also after a lost race). 20261204150000.';
+  'The one writer of signup_completed: the caller''s own account, explicit consent, within 30 days of onboarding, once per account (a canonical row in any environment answers exists to every other); dated at onboarded_at; metadata rebuilt from the app allowlist; route and landing_path reduced to their template; recorder mark; one-way environment; skipped for an onboarding before the cutover that has a legacy row in the same environment (one without is recorded only within 1 day before the cutover); skipped in production when the latest onboarding evidence (onboarding_completed first) is outside production; the final metadata (server fields and recorder mark included) and a campaign fill never exceed 2048 bytes; a later-visit repair stores repaired=true, locale unknown, app_version null; the account''s stored campaign wins over the caller''s (campaign_source account | first_touch), filled into a row without one or replacing a first_touch one (also after a lost race). 20261204150000.';
 
 revoke all on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) from public;
 revoke all on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) from anon;

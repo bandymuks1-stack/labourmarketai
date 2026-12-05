@@ -6118,7 +6118,7 @@
         },
         {
           "name": "Aktyvumo žymės (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
-          "purpose": "Naršyklės saugykla. Paskutinė diena, kai naudojaisi platforma, ir kiekvienai šiame įrenginyje prisijungusiai paskyrai žymė, ar jos registracija jau suskaičiuota. Žymės pavadinime nėra paskyros identifikatoriaus."
+          "purpose": "Naršyklės saugykla. Paskutinė diena, kai naudojaisi platforma, ir kiekvienai šiame įrenginyje prisijungusiai paskyrai žymė, kad ši naršyklė jau baigė tikrinti jos registraciją (suskaičiuota arba neskaičiuojama). Žymės pavadinime nėra paskyros identifikatoriaus."
         },
         {
           "name": "Vienkartinio skaičiavimo žymės (lm.funnel.login_succeeded, lm.funnel.landing_fired)",

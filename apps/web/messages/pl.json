@@ -6118,7 +6118,7 @@
         },
         {
           "name": "Znaczniki aktywności (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
-          "purpose": "Pamięć przeglądarki. Ostatni dzień Twojej aktywności oraz, dla każdego konta zalogowanego na tym urządzeniu, znacznik, czy jego rejestracja została policzona. Nazwa znacznika nie zawiera identyfikatora konta."
+          "purpose": "Pamięć przeglądarki. Ostatni dzień Twojej aktywności oraz, dla każdego konta zalogowanego na tym urządzeniu, znacznik, że ta przeglądarka zakończyła sprawdzanie jego rejestracji (policzona lub niepodlegająca liczeniu). Nazwa znacznika nie zawiera identyfikatora konta."
         },
         {
           "name": "Znaczniki jednorazowego liczenia (lm.funnel.login_succeeded, lm.funnel.landing_fired)",

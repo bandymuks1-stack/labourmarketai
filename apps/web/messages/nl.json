@@ -6118,7 +6118,7 @@
         },
         {
           "name": "Activiteitsmarkeringen (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
-          "purpose": "Browseropslag. De laatste dag dat je actief was, en voor elk account dat op dit apparaat is aangemeld een markering of de registratie ervan is geteld. De naam van de markering bevat niet de account-ID."
+          "purpose": "Browseropslag. De laatste dag dat je actief was, en voor elk account dat op dit apparaat is aangemeld een markering dat deze browser de controle van de registratie ervan heeft afgerond (geteld of niet telbaar). De naam van de markering bevat niet de account-ID."
         },
         {
           "name": "Eenmaal-tellen-markeringen (lm.funnel.login_succeeded, lm.funnel.landing_fired)",

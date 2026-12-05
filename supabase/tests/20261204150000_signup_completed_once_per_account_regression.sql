@@ -46,8 +46,11 @@ update public.signup_completed_cutover set cutover_at = now() - interval '25 day
 --       cutover) with analytics refused: no canonical row (C28)
 --   …e2 e-mail, onboarded now                   (caller campaign replaced
 --       by the account's own, C30)
---   …f1 e-mail, onboarded 26 days ago (BEFORE the cutover), only a PREVIEW
---       legacy row: no countable production legacy row (C29b)
+--   …f1 e-mail, onboarded 25.5 days ago (BEFORE the cutover, inside the
+--       1-day gap window), only a PREVIEW legacy row: no countable
+--       production legacy row (C29b)
+--   …fa e-mail, onboarded 28 days ago (BEFORE the cutover, OUTSIDE the
+--       1-day gap window), no row at all: skipped (C29c)
 --   …f2 e-mail, onboarded now, onboarding evidence only from a preview (C31)
 --   …f3 e-mail, onboarded now                   (campaign fill byte cap, C32)
 --   …f4 e-mail, onboarded 1 s before the cutover, no row at all (C29b)
@@ -71,7 +74,7 @@ select '00000000-0000-0000-0000-000000000000',
        'authenticated', 'authenticated', 'signup-once.' || n || '@local.test', '',
        now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
        '{"locale":"en"}'::jsonb, '', '', '', '', '', '', '', '', 0, false
-  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d3','e2','f1','f2','f3','f4','f5','f6','f7','f8','f9']) as n;
+  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d3','e2','f1','f2','f3','f4','f5','f6','f7','f8','f9','fa']) as n;
 -- The two synthetic QA identities, by marker and by address (isSyntheticViewer).
 insert into auth.users
   (instance_id, id, aud, role, email, encrypted_password,
@@ -94,7 +97,7 @@ values
 -- The sign-up trigger creates the profile shells; make sure they exist.
 insert into public.profiles (id, email)
 select ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid, 'signup-once.' || n || '@local.test'
-  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d1','d3','e2','f1','f2','f3','f4','f5','f6','f7','f8','f9']) as n
+  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d1','d3','e2','f1','f2','f3','f4','f5','f6','f7','f8','f9','fa']) as n
 on conflict (id) do nothing;
 insert into public.profiles (id, email)
 values ('5c0e0000-0000-4000-8000-0000000000d2', 'qa.walk-d2@labourmarket.ai')
@@ -105,7 +108,7 @@ insert into auth.identities (id, user_id, provider_id, provider, identity_data, 
 select gen_random_uuid(), ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid,
        '5c0e0000-0000-4000-8000-0000000000' || n, 'email',
        jsonb_build_object('sub', '5c0e0000-0000-4000-8000-0000000000' || n), now(), now(), now()
-  from unnest(array['a2','a3','a4','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c8','d1','d2','d3','e2','f1','f2','f3','f4','f5','f6','f7','f8','f9']) as n;
+  from unnest(array['a2','a3','a4','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c8','d1','d2','d3','e2','f1','f2','f3','f4','f5','f6','f7','f8','f9','fa']) as n;
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, created_at, updated_at, last_sign_in_at)
 values
   (gen_random_uuid(), '5c0e0000-0000-4000-8000-0000000000a1', 'g-1', 'google',
@@ -127,8 +130,10 @@ update public.profiles set onboarded_at = now()
               '5c0e0000-0000-4000-8000-0000000000f3', '5c0e0000-0000-4000-8000-0000000000f5',
               '5c0e0000-0000-4000-8000-0000000000f6', '5c0e0000-0000-4000-8000-0000000000f7',
               '5c0e0000-0000-4000-8000-0000000000f8', '5c0e0000-0000-4000-8000-0000000000f9');
-update public.profiles set onboarded_at = now() - interval '26 days'
+update public.profiles set onboarded_at = now() - interval '25 days 12 hours'
  where id = '5c0e0000-0000-4000-8000-0000000000f1';
+update public.profiles set onboarded_at = now() - interval '28 days'
+ where id = '5c0e0000-0000-4000-8000-0000000000fa';
 update public.profiles set onboarded_at = now() - interval '3 days'
  where id = '5c0e0000-0000-4000-8000-0000000000d2';
 update public.profiles set onboarded_at = now() - interval '31 days'
@@ -513,7 +518,10 @@ begin
   raise notice 'PASS C14 the account''s stored campaign wins over the caller''s metadata and the browser''s record';
 end $$;
 
--- ── C15. Environment (Codex P2 #3): a preview row never blocks production ─
+-- ── C15. Environment (Codex P2 #3, round 12): ONE canonical row per
+--        account in any environment. A preview row recorded first answers
+--        'exists' to a production call (a later-visit repair included) and
+--        nothing is written; the same the other way round.
 do $$
 declare v_res text;
 begin
@@ -522,11 +530,20 @@ begin
   v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a9', 'granted', '{"deploy_env":"production","preview_host":true}'::jsonb);
   if v_res <> 'exists' then raise exception 'FAIL C15: a second non-production row %', v_res; end if;
   v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a9', 'granted', '{"deploy_env":"production"}'::jsonb);
-  if v_res <> 'recorded' then raise exception 'FAIL C15: production blocked by preview: %', v_res; end if;
-  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a9', 'granted', '{}'::jsonb);
-  if v_res <> 'exists' then raise exception 'FAIL C15: a second production row %', v_res; end if;
-  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a9') <> 2 then raise exception 'FAIL C15: row count'; end if;
-  raise notice 'PASS C15 one canonical row per (account, environment)';
+  if v_res <> 'exists' then raise exception 'FAIL C15: production after a preview row answered %', v_res; end if;
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a9', 'granted', '{"repaired":true}'::jsonb,
+                             '{"utm_source":"repair"}'::jsonb);
+  if v_res <> 'exists' then raise exception 'FAIL C15: a production repair after a preview row answered %', v_res; end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a9') <> 1 then raise exception 'FAIL C15: row count'; end if;
+  if exists (select 1 from public.pilot_events where profile_id = '5c0e0000-0000-4000-8000-0000000000a9'
+               and event_name = 'signup_completed' and metadata ? 'utm_source') then
+    raise exception 'FAIL C15: the cross-environment call filled the preview row';
+  end if;
+  -- The other way round: a1 has its production row (C1); a preview call writes nothing.
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000a1', 'granted', '{"deploy_env":"preview"}'::jsonb);
+  if v_res <> 'exists' then raise exception 'FAIL C15: preview after a production row answered %', v_res; end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000a1') <> 1 then raise exception 'FAIL C15: a1 row count'; end if;
+  raise notice 'PASS C15 one canonical row per account: another environment answers exists and writes nothing';
 end $$;
 
 -- ── C17. METADATA IS REBUILT BY THE RECORDER (Codex P2 #2) ────────────
@@ -745,8 +762,9 @@ end $$;
 --   row of an account that DID finish onboarding; a relabelled duplicate
 --   never; a synthetic QA account never; an account that never finished
 --   onboarding never, whatever its label. Fixture (production):
---   a1 a4 a5 a6 a7 a8 a9 c2 c5 d3 (canonical) and b9 (three legacy rows, the
---   first 3 days ago, onboarded) = 11 accounts in 7 days; c1 (legacy row,
+--   a1 a4 a5 a6 a7 a8 c2 c5 d3 (canonical) and b9 (three legacy rows, the
+--   first 3 days ago, onboarded) = 10 accounts in 7 days; a9 (its one
+--   canonical row is the preview one, C15), c1 (legacy row,
 --   never onboarded), c6 (a canonical label, never onboarded), c3
 --   (non-production), c4 (completion 20 days ago), c8 (a pre-cutover
 --   arrival, onboarded after the cutover, no canonical row), d1 and d2
@@ -757,7 +775,7 @@ begin
   select count(*) into v_7d from pg_temp.first_counted() f
    where f.profile_id::text like '5c0e0000-0000-4000-8000-0000000000%'
      and f.first_at > now() - interval '7 days';
-  if v_7d <> 11 then raise exception 'FAIL C16: 7-day accounts % (want 11)', v_7d; end if;
+  if v_7d <> 10 then raise exception 'FAIL C16: 7-day accounts % (want 10)', v_7d; end if;
   if exists (select 1 from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000c6') then
     raise exception 'FAIL C16: a canonical label on a never-onboarded account counts (Codex P1)';
   end if;
@@ -916,7 +934,8 @@ do $$
 declare v_res text; v_cut timestamptz; v_at timestamptz; v_ob timestamptz;
 begin
   select cutover_at into v_cut from public.signup_completed_cutover;
-  -- f1: onboarded 26 days ago (before the cutover), a preview legacy row only.
+  -- f1: onboarded 25.5 days ago (before the cutover, inside the 1-day gap
+  -- window), a preview legacy row only.
   select onboarded_at into v_ob from public.profiles where id = '5c0e0000-0000-4000-8000-0000000000f1';
   if v_ob >= v_cut then raise exception 'FAIL C29b setup: f1 onboarded at/after the cutover'; end if;
   v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000f1', 'granted', '{}'::jsonb);
@@ -945,6 +964,33 @@ begin
     raise exception 'FAIL C29b: b9 no longer skipped';
   end if;
   raise notice 'PASS C29b a pre-cutover onboarding without a countable legacy row is recorded at onboarded_at (deploy gap kept)';
+end $$;
+
+-- ── C29c. THE GAP WINDOW (Codex P2, round 12): the exception of C29b holds
+--         only for an onboarding at most 1 day before the cutover. fa
+--         (onboarded 28 days ago, 3 days before the cutover, no row at all:
+--         finished under the old app with analytics off) is 'skipped' and
+--         never counted; so is one 1 second outside the window. The window
+--         edge itself (exactly 1 day before) is recorded.
+do $$
+declare v_res text; v_cut timestamptz;
+begin
+  select cutover_at into v_cut from public.signup_completed_cutover;
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000fa', 'granted', '{"repaired":true}'::jsonb);
+  if v_res <> 'skipped' then raise exception 'FAIL C29c: an onboarding 3 days before the cutover answered %', v_res; end if;
+  update public.profiles set onboarded_at = v_cut - interval '1 day' - interval '1 second'
+   where id = '5c0e0000-0000-4000-8000-0000000000fa';
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000fa', 'granted', '{}'::jsonb);
+  if v_res <> 'skipped' then raise exception 'FAIL C29c: 1 day + 1 s before the cutover answered %', v_res; end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000fa') <> 0 then raise exception 'FAIL C29c: a row was written'; end if;
+  if exists (select 1 from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000fa') then
+    raise exception 'FAIL C29c: an onboarding outside the gap window counts';
+  end if;
+  update public.profiles set onboarded_at = v_cut - interval '1 day'
+   where id = '5c0e0000-0000-4000-8000-0000000000fa';
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000fa', 'granted', '{}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C29c: exactly 1 day before the cutover answered %', v_res; end if;
+  raise notice 'PASS C29c the deploy-gap exception is bounded to 1 day before the cutover; older onboardings are skipped';
 end $$;
 
 -- ── C30. A CALLER campaign is REPLACED by the account's own once the
@@ -1001,14 +1047,17 @@ begin
   if exists (select 1 from pg_temp.first_counted() where profile_id = '5c0e0000-0000-4000-8000-0000000000f2') then
     raise exception 'FAIL C31: a preview onboarding counted in production';
   end if;
-  -- Production evidence too (the wizard also ran on production): recorded.
+  -- Production evidence too (the wizard also ran on production): the preview
+  -- row already holds the one completion → 'exists', nothing written
+  -- (Codex P2, round 12).
   insert into public.pilot_events (profile_id, session_id, route, locale, event_name, result, metadata, created_at)
   values ('5c0e0000-0000-4000-8000-0000000000f2', 'prod-wizard-f2', '/onboarding', 'en',
           'onboarding_started', 'info', '{"deploy_env":"production"}'::jsonb, now());
   v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000f2', 'granted', '{}'::jsonb);
-  if v_res <> 'recorded' then raise exception 'FAIL C31: production with production evidence answered %', v_res; end if;
+  if v_res <> 'exists' then raise exception 'FAIL C31: production after the preview row answered %', v_res; end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000f2') <> 1 then raise exception 'FAIL C31: row count'; end if;
   -- No evidence at all (a1, a6 …) stays recorded: C1 and C12.
-  raise notice 'PASS C31 preview-only onboarding evidence: production skipped, preview recorded; production evidence records';
+  raise notice 'PASS C31 preview-only onboarding evidence: production skipped, preview recorded; a later production call answers exists';
 end $$;
 
 -- ── C32. CAMPAIGN FILL BYTE CAP (Codex P3, round 10): a fill that would

@@ -6118,7 +6118,7 @@
         },
         {
           "name": "Aktivitätsmarker (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
-          "purpose": "Browserspeicher. Der letzte Tag, an dem Sie aktiv waren, und für jedes auf diesem Gerät angemeldete Konto ein Marker, ob seine Registrierung gezählt wurde. Der Name des Markers enthält nicht die Kontokennung."
+          "purpose": "Browserspeicher. Der letzte Tag, an dem Sie aktiv waren, und für jedes auf diesem Gerät angemeldete Konto ein Marker, dass dieser Browser die Prüfung seiner Registrierung abgeschlossen hat (gezählt oder nicht zählbar). Der Name des Markers enthält nicht die Kontokennung."
         },
         {
           "name": "Einmal-Zählmarker (lm.funnel.login_succeeded, lm.funnel.landing_fired)",
