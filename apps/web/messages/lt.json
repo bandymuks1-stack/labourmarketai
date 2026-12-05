@@ -1737,7 +1737,8 @@
       "today": "Paskutinis įrašas — šiandien",
       "yesterday": "Paskutinis įrašas — vakar",
       "onDate": "Paskutinis įrašas — {date}",
-      "none": "Įrašų dar nėra"
+      "none": "Įrašų dar nėra",
+      "unread": "Paskutinis įrašas — dabar nepavyko perskaityti"
     },
     "activity": {
       "label": "Šiandienos aktyvumas",
@@ -6763,6 +6764,7 @@
       "needsFollowUp": "Reikia susisiekti",
       "openReviewItems": "Laukia peržiūros",
       "instructionsSent": "Išsiųsti nurodymai",
+      "readinessUnknownNote": "Kai kurių žmonių įgūdžių ar darbo įrašų nepavyko perskaityti, todėl jų pasirengimas nežinomas",
       "openHint": "Rodyti sąrašą"
     },
     "actionsTitle": "Veiksmai",
@@ -6778,6 +6780,7 @@
     "worker": {
       "readyChip": "Pasiruošęs: įgūdžiai ir darbo įrodymai",
       "notReadyChip": "Dar nepasiruošęs",
+      "readinessUnknownChip": "Nežinoma",
       "declaredSkills": "Nurodyti įgūdžiai",
       "confirmedSkills": "Patvirtinti įgūdžiai",
       "evidence": "Darbo įrašai",
@@ -8618,6 +8621,7 @@
       "empty": "Šiame dokumente skaitomo teksto nerasta.",
       "failed": "Dokumento perskaityti nepavyko.",
       "noEngagement": "Pirmiausia reikia darbo konteksto — atsidarykite skydelį ir jį susikurkite.",
+      "engagementsUnavailable": "Jūsų darbo santykių dabar nepavyko perskaityti. Bandykite dar kartą.",
       "workDateHint": "Dokumente nenurodyta, kurią dieną darbas atliktas. Datą pasirinkite jūs — nieko už jus neįrašome."
     },
     "currentVersion": "Versija {n}",
@@ -8819,6 +8823,7 @@
     "proofEmpty": "Susietų įrašų dar nėra.",
     "generatedAt": "Sugeneruota",
     "notWorker": "CV eksportas galimas tik darbuotojo profiliui.",
+    "unavailable": "Jūsų CV dabar nepavyko perskaityti. Bandykite dar kartą po akimirkos.",
     "summaryTitle": "Profesinis aprašymas",
     "facts": {
       "recorded": "Darbo žurnale užfiksuota {hours} val. per {count, plural, one {# įrašą} few {# įrašus} other {# įrašų}}.",
@@ -11272,6 +11277,7 @@
     "print": "Spausdinti / išsaugoti PDF",
     "back": "Profilis",
     "notWorker": "Ši ataskaita sudaroma iš darbuotojo profilio žurnalo ir įgūdžių. Susikurkite darbuotojo profilį, kad ją sugeneruotumėte.",
+    "unavailable": "Šios ataskaitos dabar nepavyko sudaryti. Bandykite dar kartą po akimirkos.",
     "ladderNote": "CV pakopos: jūsų nurodyta → pagrįsta darbo įrašu → peržiūrėta.",
     "s": {
       "profileEvidence": "Profilio įrašai",
@@ -13335,6 +13341,7 @@
       "openBookings": "Atidaryti rezervacijas"
     },
     "title": "Agentūros pasiūlyti kandidatai",
+    "unavailable": "Agentūrų pasiūlytų kandidatų šiam poreikiui dabar nepavyko perskaityti.",
     "subtitle": "Prijungta personalo agentūra pasiūlė šiuos darbuotojus šiam poreikiui. Peržiūrėkite, susisiekite arba rezervuokite juos tais pačiais valdikliais žemiau.",
     "via": "Per",
     "worker": {
@@ -14981,6 +14988,10 @@
       "chipMyOwnInterest": "Mano susidomėjimai",
       "lmcHint": "Jūsų LMC likutį ir visą judėjimų istoriją rodome vienoje vietoje.",
       "chipLmc": "Atidaryti LMC",
+      "commercialHint": "Jūsų komerciniai pasiūlymai ir sutartys yra vienoje vietoje, o paslaugų užklausos – kitoje. Aš tik atidarau – iš čia niekas neišsiunčiama, nepriimama ir nepasirašoma.",
+      "chipCommercial": "Pasiūlymai ir sutartys",
+      "billingPlanHint": "Jūsų planas, prenumeratos būsena ir mokėjimai yra paskyros puslapyje. Galiu juos parodyti; užsakyti, mokėti ar atšaukti visada spaudžiate jūs patys ten.",
+      "chipBillingPlan": "Atidaryti planą ir prenumeratą",
       "briefLearner": "Mokotės {organization}. Čia užfiksuota praktika ir mokymasis tampa jūsų įrodymais.",
       "briefLearnerUnnamed": "Jūs mokotės. Čia užfiksuota praktika ir mokymasis tampa jūsų įrodymais.",
       "chipLogLearning": "Užfiksuoti mokymąsi ar praktiką",
@@ -15080,6 +15091,7 @@
       "projectCreateIntro": "Naujas projektas. Pavadinimas ir miestas — ir žmones galėsite priskirti čia pat.",
       "projectCreatedNext": "Projektas sukurtas. Čia pat priskirkite žmones — arba grįžkite prie jo vėliau iš „Mano projektai“.",
       "clientOffersIntro": "Agentūrų pasiūlyti kandidatai jūsų poreikiams:",
+      "clientOffersUnavailable": "Agentūrų pasiūlytų kandidatų dabar nepavyko perskaityti iki galo.",
       "clientOffersNone": "Jūsų atviriems poreikiams dar niekas nepasiūlė kandidatų, brigados ar įmonės.",
       "clientBridgeInvitesIntro": "Agentūros, kviečiančios bendradarbiauti:",
       "clientBridgeShareIntro": "Poreikiai, kuriais galite pasidalinti su prijungta agentūra:",
@@ -15349,6 +15361,7 @@
       "voiceOpen": "Kalbėti",
       "voiceBareYes": "Ištartas „taip“ nėra patvirtinimas. Patvirtinkite kortelės mygtuku arba pasakykite, ką norite daryti.",
       "teamOffersIntro": "Brigados ir įmonės, pasiūliusios save jūsų poreikiams:",
+      "teamOffersUnavailable": "Brigadų ir įmonių pasiūlymų dabar nepavyko perskaityti iki galo.",
       "teamOfferStatusAgreed": "sutarta iš esmės",
       "chipTeamOfferAgree": "Sutarti iš esmės",
       "chipTeamOfferThread": "Rašyti",

@@ -540,12 +540,17 @@ export const getBridgeSpineCounts = cache(async (): Promise<BridgeSpineCounts> =
   }
 });
 
+/** The answer of one offered-candidates read: the rows, or "could not read".
+ *  A failed read is never an empty list (decision 0022, SEP-7). */
+export type OfferedCandidatesRead =
+  | { readonly status: "ok"; readonly rows: readonly OfferedCandidateRow[] }
+  | { readonly status: "unavailable" };
+
 /** CLIENT side: agency-offered candidate worker ids for a request the caller
  *  owns — the client's scouting page renders these as candidates. */
-export async function listOfferedCandidatesForRequest(
-  requestId: string,
-): Promise<readonly OfferedCandidateRow[]> {
-  return (await readOfferedCandidatesForRequest(requestId)) ?? [];
+export async function listOfferedCandidatesForRequest(requestId: string): Promise<OfferedCandidatesRead> {
+  const rows = await readOfferedCandidatesForRequest(requestId);
+  return rows === null ? { status: "unavailable" } : { status: "ok", rows };
 }
 
 export const readOfferedCandidatesForRequest = cache(async (requestId: string): Promise<readonly OfferedCandidateRow[] | null> => {

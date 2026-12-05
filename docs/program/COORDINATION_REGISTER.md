@@ -25,6 +25,43 @@ or private commercial detail.
 
 This is the active handoff for the owner’s November 29 release. Read the release and evidence rows before taking an open PR. The lane and release notes dated November 2–28 below are historical.
 
+### Handoff from the owner's local Claude Code to Codex, 2026-12-05
+
+The owner ordered Codex to take over every open task without duplicating work. This section is the single source for that takeover. Production state did not change after build `fb32d1ba` (2026-12-04); nothing below is merged or applied. No PR may be merged and no migration applied without the owner's approval naming the PR number in chat.
+
+**Before touching a branch:** run `git worktree list`. Two Claude Code agents may still be finishing a round. Do not edit a branch while its worktree exists or its PR body lacks the round named below. When the worktree is gone and the round section is in the PR body, the branch is free.
+
+| Branch / worktree possibly still active | PR | Round finishing | Free when |
+|---|---|---|---|
+| `fix/cc/registration-continuity` (`registration-continuity`) | #4003 | round 30 + owner-ordered full invitation lifecycle verification | PR body has "Review round 30" and a "Lifecycle verification" table |
+| `fix/cc/signup-completed-telemetry` (`signup-completed-telemetry`) and `feat/cc/competence-registry-directions` (`competence-registry`) | #4001, #4020 | #4001 round 26, #4020 round 3 | PR bodies have those round sections |
+
+#### Open PRs taken over (state at handoff)
+
+| PR | Head | Class | State | Next step for Codex |
+|---|---|---|---|---|
+| #4003 registration continuity (90-day revival) | 5b1972d8d (+ round 30 pending) | RED, draft | 30 Codex rounds; scratch-PG suite and concurrency in PR body | Independent Codex review of the latest head after the lifecycle verification; then a residual-risk assessment for the owner. Open owner decision: Google proof branch (options A/B/C, details in the private record). |
+| #4001 signup_completed once per account | 65ae43228 → round 26 pending | RED, draft | Depends on #4003 trigger and on #4015 | Review latest head. Owner items listed in its PR body ("What the owner must approve"). Merge order: #4003 → #4015 → main into #4001 → #4001. |
+| #4015 storage notice for #4001 markers | 74c5bf1a5 | legal text, draft | dedicated legal PR (legal-texts guard rule) | Merge before #4001 deploy, owner approval required. |
+| #4014 workspace-bound links (app-wide) | aa5764509 | GREEN, needs owner approval | 16 Codex rounds; owner decision 2026-12-05: projects reached via other organizations stay unbound; server-side authorization per project and user | Codex review of aa5764509, fix remaining valid P1/P2. |
+| #4017 removed manager keeps access | 70f9629ba | RED, draft, security priority 1 | 3 rounds; also changes the account-erasure function (lock order only) → auth-core class | Codex review of 70f9629ba; owner gate. Remaining access paths (conversations, `member` membership) need an owner decision before a change. |
+| #4016 foundational principles P1–P11, ADR annotations, register OI-142..182 | 8aadf0116 | docs | 3 rounds | Codex review; note: commit 7b38adda4 on this PR still contains earlier detailed security wording (owner decision A/B/C pending). |
+| #4018 architecture protection (CODEOWNERS, protected paths, owner gate) | 9061e0ff4 | CI/governance, draft | 3 rounds; SHA-bound owner approval comment | Codex review. Owner GitHub settings steps are in its PR body. |
+| #4020 competence registry directions (17 slugs) | 1a3a57827 → round 3 pending | migration (GREEN), draft | 2 rounds | Review; apply only after owner approval. |
+| #4021 professional time classification | 61083b814 | GREEN, draft | 2 rounds; proposed rules await owner approval (not an owner decision) | Codex review of 61083b814; owner decisions listed in PR body. |
+| #4002, #4009, #4010, #4011, #4012, #4004, #4007, #3928, #3929, #3905, #2198 | see PRs | as labelled | ready or waiting on owner decisions recorded in their bodies | Owner approval by PR number; do not reopen finished work. |
+
+#### Work not yet started (from the owner's 2026-12-05 orders; tracked in #4016 register rows)
+- Manager relationship in history, governance-role history (I1/I2) — RED, prepare only.
+- Organization must not detach a person's confirmed history (S2) — RED, prepare only.
+- One natural-language journal entry spanning several organizations with a proposed allocation (J1) — reuse the existing worklog flow and journal core.
+- Remaining register rows OI-142..182 in priority order: security → data correctness → history → competences.
+
+#### Rules that stay binding
+- Owner approval naming the PR number before any merge; RED SQL only after its own approval, via Supabase MCP `apply_migration`.
+- No new parallel mechanisms; reuse and extend.
+- Public repository: no security exploit detail, no production counts, no personal data in PRs, commits or this register.
+- Report to the owner only owner decisions and a final summary, not every review round.
 ### Owner decisions, 2026-12-05 — foundational principles, document hierarchy, merge approval
 
 - **The foundational concept is not changed; implementation that deviates from it is fixed.** Recorded as `docs/OWNER_TARGET_ARCHITECTURE_V1.md` §1.14, principles P1–P11, each with its source decision and enforcing test or open item.
@@ -125,6 +162,24 @@ Binding until the owner changes them. Full text, conditions and parameters: priv
 | # | Topic | Decision |
 |---|---|---|
 | H | Whose CV the production walk photographs | Verbatim: "Ekrano nuotraukoms naudoti sintetinį profilį arba anonimizuotą „Darbuotojas Nr. 1“ profilį. Neatskleisti realių darbuotojų vardų, kontaktų, nuotraukų ar kitų identifikuojančių duomenų. Patikrinti, kad Living CV teisingai atvaizduoja faktinę darbo istoriją, valandas, kompetencijas ir patvirtintus darbo įrodymus." Realised in #3772 (carries #3766 and #3763): only the synthetic cast worker's own `/cv`, its own entry confirmed by the synthetic employer, facts checked; no read grant, no real organization. **Each dispatch adds one synthetic 6 h journal entry to `qa.worker+multiw` plus its confirmation by the synthetic owner; nothing is deleted. At 30 walk entries the walk writes nothing more and reports "cap reached — owner cleanup".** Walk dispatch after merge by the coordinator |
+
+### Production result, 2026-12-04 UTC
+
+- **Merged:** #4000 a repeated notification emit is ON CONFLICT DO NOTHING, not a 409 `9b588444`; #3998 phone category group of eight fits 375x667 `b6caa829`; #3884 actions/checkout 4 → 7 `bbf49af9`; #3931 one invitation-inbox read per render `2b6c3a2f`; #3933 the home's links are never prefetched `8dab1b2e`; #3936 the hours CSV uses the shared export cell rule `774d8bd0`; #4008 12h status report 09:45 `069f2860`; #3999 public job board pages on the index, then joins (RED) `175d657c`; #3916 COM-7, E-5 and 4.30 register notes `7d13d3c2`; #3919 walk steps for 3.35 alternatives and 11.9 learning review `48f2ab7b`; #3997 sign-up, password reset and onboarding country recover `c08ede3a`; #3909 a booking clash offers the calendar and decline beside the override `4933fbcf`; #3934 a renewed document is reminded again before its new end `de2f9a10`; #3922 a plan limit links to the plan (7.2, 7.13) `fb32d1ba`.
+- **Applied to production:** #3999 `20261204120000_public_vacancy_board_page_on_index_v1` at ~09:09 UTC through Supabase MCP `apply_migration`, owner approval in chat; ledger version 20261204090952. Detail in [`APPLIED_LEDGER.md`](../APPLIED_LEDGER.md). Also read from the production ledger: #3878's version is 20261130184520 (it was "to be read").
+- **Deployed** (deploy-vps, all passed): `b6caa829` 47271247324 and 47272436924; `175d657c` 47306757391; `7d13d3c2` 47316988248; `48f2ab7b` 47341239926; `c08ede3a` 47354098060; `4933fbcf` 47359807650; `de2f9a10` 47371422027; `fb32d1ba` 47385470294. Production serves `fb32d1ba` at the end of the day.
+- **Deploy freeze:** #4005 (opened 06:11, closed 09:56 UTC): the public smoke on `b6caa829` was cancelled after the browser install took most of its time; the same check passed afterwards on the same build, so no product regression. While it was open the gate refused 47275788992 (`bbf49af9`), 47284207952 and 47286981804 (`8dab1b2e`), 47292376136 (`774d8bd0`) and 47301243980 (`069f2860`); those merges reached production with the next deploy. Dispatch 47311408986 (`175d657c`) was cancelled.
+- **Walks passed:** `jobs-search` desktop 47325070824 and phone 47328160150; `public-market-direction` 47325620019; `lmc-csrf` 47328863243; `orders-bookings` tablet-768 47331654817 (all on `7d13d3c2`); `profile-cv-history` tablet-768 47278226329 (`bbf49af9`); `register-walk-gaps` 47268983715 (`a095cdff`) and 47382470213 (`fb32d1ba`); `living-cv-growth` phone 47269390869 (`a095cdff`); `utilisation-planned-actual` 47270434144 (`b6caa829`); `project-execution` 47229192098 (`a095cdff`, started 23:38 UTC on 2026-12-03, before #3919, so without its new steps); `agency-chain` phone 47244035440, `sectors-languages` phone 47245501473 and `recognition-chain` 47246408192 (all on `a095cdff`).
+- **Walks failed, with cause:**
+  - `living-cv-screens` 47334236258 (`7d13d3c2`): artifact name clash (HTTP 409) between the ciphertext and the result upload; walk tooling. Fix #4010 is open.
+  - `mail-reset` 47338129140 (`7d13d3c2`): the synthetic account was banned by the invited-worker revoke. Needs an owner purge and re-provision.
+  - `fresh-activation` phone 47348900311 (`48f2ab7b`) and `signup-form` 47364931287 (`4933fbcf`): the synthetic identity is not provisioned, or already exists. Owner-only.
+  - `mobile-surfaces` phone 47380735049 (`de2f9a10`) and desktop 47383648062 (`fb32d1ba`): walk timing (a tap before hydration, a load wait), no product regression. Fix #4011 is open.
+  - `requirements-countries` 47247159800 (`a095cdff`) at C-5: AI egress refusal. #4004 (Cloudflare reads only the country requirements) is open, so that reading stays off.
+  - `register-gaps` 47247876351 (`a095cdff`) and 47269923751 (`b6caa829`): failed; cause not analysed in this record (see the run's prod-qa artefact).
+- Cancelled walk runs (superseded by a newer deploy or walk) are not listed.
+- **Not walked:** the 2026-12-04 merges are CI-proven only; #3919's new walk steps have not run yet.
+- **Totals:** no status changed; working functions stay 208 of 294.
 
 ### Merges, 2026-12-03 UTC
 

@@ -1834,6 +1834,7 @@
     "generatedAt": "Loodud",
     "verifyNote": "Kinnitusi saab kontrollida platvormil.",
     "notWorker": "CV eksport on saadaval töötaja profiilile — see koostatakse tööpäevikust ja kinnitatud oskustest.",
+    "unavailable": "[EN] Your CV could not be read right now. Try again in a moment.",
     "claimFromJournal": "[EN] from work journal",
     "blocks": {
       "overview": "Ülevaade",
@@ -3710,7 +3711,8 @@
       "today": "Viimane sissekanne — täna",
       "yesterday": "Viimane sissekanne — eile",
       "onDate": "Viimane sissekanne — {date}",
-      "none": "Sissekandeid veel pole"
+      "none": "Sissekandeid veel pole",
+      "unread": "[EN] Last entry — could not be read right now"
     },
     "activity": {
       "label": "Tänane tegevus",
@@ -4416,6 +4418,7 @@
       "projectCreateIntro": "Uus projekt. Nimi ja linn — seejärel saad siinsamas inimesi määrata.",
       "projectCreatedNext": "Projekt loodud. Määra inimesed siinsamas — või tule selle juurde hiljem tagasi „Minu projektid“ alt.",
       "clientOffersIntro": "Agentuuride pakutud kandidaadid sinu vajadustele:",
+      "clientOffersUnavailable": "[EN] Agency-offered candidates could not be read in full right now.",
       "clientOffersNone": "Sinu avatud vajadustele pole veel keegi pakkunud kandidaate, brigaadi ega ettevõtet.",
       "chipOfferAccept": "Võta vastu",
       "chipOfferDecline": "Lükka tagasi",
@@ -4572,6 +4575,7 @@
       "visibilityUnavailable": "Nähtavust tööandjatele ei õnnestunud kontrollida. See ei tähenda, et see on välja lülitatud — ava seaded.",
       "chipVisibility": "Nähtavus tööandjatele",
       "teamOffersIntro": "Brigaadid ja ettevõtted, kes pakkusid end sinu vajadustele:",
+      "teamOffersUnavailable": "[EN] Brigade and company offers could not be read in full right now.",
       "teamOfferStatusAgreed": "põhimõtteliselt kokku lepitud",
       "chipTeamOfferAgree": "Lepi põhimõtteliselt kokku",
       "chipTeamOfferThread": "Kirjuta",
@@ -5816,6 +5820,7 @@
       "empty": "Sellest dokumendist ei leitud loetavat teksti.",
       "failed": "Dokumenti ei õnnestunud lugeda.",
       "noEngagement": "Kõigepealt on vaja töökonteksti — ava töölaud ja loo see.",
+      "engagementsUnavailable": "[EN] Your work relationships could not be read right now. Try again.",
       "workDateHint": "Dokument ei ütle, mis päeval töö tehti. Vali kuupäev ise — midagi ei täideta sinu eest."
     },
     "currentVersion": "[EN] Version {n}",

@@ -1737,7 +1737,8 @@
       "today": "Ostatni wpis — dzisiaj",
       "yesterday": "Ostatni wpis — wczoraj",
       "onDate": "Ostatni wpis — {date}",
-      "none": "Nie ma jeszcze wpisów"
+      "none": "Nie ma jeszcze wpisów",
+      "unread": "Ostatni wpis — nie udało się teraz odczytać"
     },
     "activity": {
       "label": "Dzisiejsza aktywność",
@@ -6763,6 +6764,7 @@
       "needsFollowUp": "Wymaga kontaktu",
       "openReviewItems": "Otwarte pozycje do przeglądu",
       "instructionsSent": "Wysłano instrukcje",
+      "readinessUnknownNote": "Nie udało się odczytać umiejętności lub zapisów pracy niektórych osób, więc ich gotowość jest nieznana",
       "openHint": "Pokaż listę"
     },
     "actionsTitle": "Działania",
@@ -6778,6 +6780,7 @@
     "worker": {
       "readyChip": "Gotowy: umiejętności i dowody pracy",
       "notReadyChip": "Jeszcze niegotowy",
+      "readinessUnknownChip": "Nieznane",
       "declaredSkills": "Zadeklarowane umiejętności",
       "confirmedSkills": "Potwierdzone umiejętności",
       "evidence": "Dowody pracy",
@@ -8618,6 +8621,7 @@
       "empty": "W tym dokumencie nie znaleziono czytelnego tekstu.",
       "failed": "Nie udało się odczytać dokumentu.",
       "noEngagement": "Najpierw potrzebny jest kontekst pracy — proszę otworzyć panel i go utworzyć.",
+      "engagementsUnavailable": "Nie udało się teraz odczytać Państwa relacji zawodowych. Proszę spróbować ponownie.",
       "workDateHint": "Dokument nie podaje, którego dnia wykonano pracę. Proszę wybrać datę samodzielnie — nic nie jest wypełniane za Państwa."
     },
     "currentVersion": "Wersja {n}",
@@ -8819,6 +8823,7 @@
     "proofEmpty": "Brak potwierdzonych wpisów.",
     "generatedAt": "Wygenerowano",
     "notWorker": "Eksport CV jest dostępny dla profili pracowników — powstaje z dziennika pracy i potwierdzonych umiejętności.",
+    "unavailable": "Nie udało się teraz odczytać Państwa CV. Proszę spróbować za chwilę.",
     "summaryTitle": "Podsumowanie zawodowe",
     "facts": {
       "recorded": "Dziennik pracy rejestruje {hours} h w {count, plural, one {# wpisie} few {# wpisach} many {# wpisach} other {# wpisie}}.",
@@ -11272,6 +11277,7 @@
     "print": "Drukuj / zapisz PDF",
     "back": "Profil",
     "notWorker": "Ten raport jest budowany na podstawie dziennika i umiejętności profilu pracownika. Proszę utworzyć swój profil pracownika, aby go wygenerować.",
+    "unavailable": "Nie udało się teraz przygotować tego raportu. Proszę spróbować za chwilę.",
     "ladderNote": "Drabina zapisów: oczekuje na weryfikację → poparte wpisem pracy → zweryfikowane. To nie jest wynik punktowy; weryfikacja to decyzja człowieka.",
     "s": {
       "profileEvidence": "Zapisy profilu",
@@ -13335,6 +13341,7 @@
       "openBookings": "Otwórz rezerwacje"
     },
     "title": "Kandydaci zaproponowani przez agencję",
+    "unavailable": "Nie udało się teraz odczytać kandydatów zaproponowanych przez agencje do tej potrzeby.",
     "subtitle": "Połączona agencja pracy zaproponowała tych pracowników do tego zapytania. Proszę przejrzeć, skontaktować się lub zarezerwować ich za pomocą tych samych elementów poniżej.",
     "via": "Przez",
     "worker": {
@@ -14981,6 +14988,10 @@
       "chipMyOwnInterest": "Moje zgłoszenia",
       "lmcHint": "Państwa saldo LMC i pełna historia operacji są w jednym miejscu.",
       "chipLmc": "Otwórz LMC",
+      "commercialHint": "Państwa oferty handlowe i umowy są w jednym miejscu, a zapytania o usługi w innym. Ja je tylko otwieram – stąd nic nie jest wysyłane, przyjmowane ani podpisywane.",
+      "chipCommercial": "Oferty i umowy",
+      "billingPlanHint": "Państwa plan, status subskrypcji i płatności są na stronie konta. Mogę je pokazać; zamówienie, płatność lub anulowanie to zawsze Państwa własne kliknięcie tam.",
+      "chipBillingPlan": "Otwórz plan i subskrypcję",
       "briefLearner": "Są Państwo zapisani w {organization}. Praktyka i nauka, które tu Państwo rejestrują, liczą się jako dowody.",
       "briefLearnerUnnamed": "Są Państwo zapisani jako uczeń. Praktyka i nauka, które tu Państwo rejestrują, liczą się jako dowody.",
       "chipLogLearning": "Zapisz naukę lub praktykę",
@@ -15080,6 +15091,7 @@
       "projectCreateIntro": "Nowy projekt. Nazwa i miasto — potem od razu przypiszą Państwo tu ludzi.",
       "projectCreatedNext": "Projekt utworzony. Proszę przypisać ludzi od razu tutaj — albo wrócić do niego później z „Moje projekty”.",
       "clientOffersIntro": "Kandydaci zaproponowani przez agencje do Państwa potrzeb:",
+      "clientOffersUnavailable": "Nie udało się teraz w pełni odczytać kandydatów zaproponowanych przez agencje.",
       "clientOffersNone": "Nikt jeszcze nie zaoferował kandydatów, brygady ani firmy do Państwa otwartych potrzeb.",
       "clientBridgeInvitesIntro": "Agencje zapraszające Państwa do współpracy:",
       "clientBridgeShareIntro": "Potrzeby, które mogą Państwo udostępnić połączonej agencji:",
@@ -15349,6 +15361,7 @@
       "voiceOpen": "Mów",
       "voiceBareYes": "Wypowiedziane „tak” nie jest potwierdzeniem. Proszę potwierdzić przyciskiem na karcie albo powiedzieć, co chcą Państwo zrobić.",
       "teamOffersIntro": "Brygady i firmy, które zaoferowały się do Państwa potrzeb:",
+      "teamOffersUnavailable": "Nie udało się teraz w pełni odczytać ofert brygad i firm.",
       "teamOfferStatusAgreed": "uzgodnione wstępnie",
       "chipTeamOfferAgree": "Uzgodnij wstępnie",
       "chipTeamOfferThread": "Napisz",

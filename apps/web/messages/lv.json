@@ -1834,6 +1834,7 @@
     "generatedAt": "Izveidots",
     "verifyNote": "Apstiprinājumus var pārbaudīt platformā.",
     "notWorker": "CV eksports ir pieejams darbinieka profilam — to veido no darba žurnāla un apstiprinātām prasmēm.",
+    "unavailable": "[EN] Your CV could not be read right now. Try again in a moment.",
     "claimFromJournal": "[EN] from work journal",
     "blocks": {
       "overview": "Pārskats",
@@ -3710,7 +3711,8 @@
       "today": "Pēdējais ieraksts — šodien",
       "yesterday": "Pēdējais ieraksts — vakar",
       "onDate": "Pēdējais ieraksts — {date}",
-      "none": "Ierakstu vēl nav"
+      "none": "Ierakstu vēl nav",
+      "unread": "[EN] Last entry — could not be read right now"
     },
     "activity": {
       "label": "Šodienas aktivitāte",
@@ -4416,6 +4418,7 @@
       "projectCreateIntro": "Jauns projekts. Nosaukums un pilsēta — tad cilvēkus varēsiet piesaistīt tepat.",
       "projectCreatedNext": "Projekts izveidots. Piesaistiet cilvēkus tepat — vai atgriezieties pie tā vēlāk no “Mani projekti”.",
       "clientOffersIntro": "Aģentūru piedāvātie kandidāti jūsu vajadzībām:",
+      "clientOffersUnavailable": "[EN] Agency-offered candidates could not be read in full right now.",
       "clientOffersNone": "Jūsu atvērtajām vajadzībām vēl neviens nav piedāvājis kandidātus, brigādi vai uzņēmumu.",
       "chipOfferAccept": "Pieņemt",
       "chipOfferDecline": "Noraidīt",
@@ -4572,6 +4575,7 @@
       "visibilityUnavailable": "Neizdevās pārbaudīt redzamību darba devējiem. Tas nenozīmē, ka tā ir izslēgta — atveriet iestatījumus.",
       "chipVisibility": "Redzamība darba devējiem",
       "teamOffersIntro": "Brigādes un uzņēmumi, kas piedāvājuši sevi jūsu vajadzībām:",
+      "teamOffersUnavailable": "[EN] Brigade and company offers could not be read in full right now.",
       "teamOfferStatusAgreed": "principā vienojušies",
       "chipTeamOfferAgree": "Vienoties principā",
       "chipTeamOfferThread": "Rakstīt",
@@ -5816,6 +5820,7 @@
       "empty": "Šajā dokumentā nav atrasts lasāms teksts.",
       "failed": "Dokumentu neizdevās nolasīt.",
       "noEngagement": "Vispirms vajadzīgs darba konteksts — atveriet paneli un izveidojiet to.",
+      "engagementsUnavailable": "[EN] Your work relationships could not be read right now. Try again.",
       "workDateHint": "Dokumentā nav norādīts, kurā dienā darbs paveikts. Izvēlieties datumu pats — nekas netiek aizpildīts jūsu vietā."
     },
     "currentVersion": "[EN] Version {n}",

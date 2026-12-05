@@ -1737,7 +1737,8 @@
       "today": "Seneste registrering — i dag",
       "yesterday": "Seneste registrering — i går",
       "onDate": "Seneste registrering — {date}",
-      "none": "Ingen registreringer endnu"
+      "none": "Ingen registreringer endnu",
+      "unread": "Seneste post — kunne ikke læses lige nu"
     },
     "activity": {
       "label": "Aktivitet i dag",
@@ -6302,6 +6303,7 @@
       "needsFollowUp": "Kræver opfølgning",
       "openReviewItems": "Åbne punkter til gennemgang",
       "instructionsSent": "Sendte instruktioner",
+      "readinessUnknownNote": "Færdigheder eller arbejdsregistreringer kunne ikke læses for nogle personer, så deres parathed er ikke kendt",
       "openHint": "Vis liste"
     },
     "actionsTitle": "Handlinger",
@@ -6317,6 +6319,7 @@
     "worker": {
       "readyChip": "Klar: færdigheder og dokumentation af arbejde",
       "notReadyChip": "Ikke klar endnu",
+      "readinessUnknownChip": "Ikke kendt",
       "declaredSkills": "Selvangivne færdigheder",
       "confirmedSkills": "Bekræftede færdigheder",
       "evidence": "Dokumentation af arbejde",
@@ -8157,6 +8160,7 @@
       "empty": "Ingen læsbar tekst fundet i dette dokument.",
       "failed": "Dokumentet kunne ikke læses.",
       "noEngagement": "Du skal først have en arbejdskontekst — åbn dashboardet og opret en.",
+      "engagementsUnavailable": "Dine arbejdsforhold kunne ikke læses lige nu. Prøv igen.",
       "workDateHint": "Dokumentet oplyser ikke, hvilken dag arbejdet blev udført. Vælg datoen selv — intet udfyldes for dig."
     },
     "currentVersion": "Version {n}",
@@ -8358,6 +8362,7 @@
     "proofEmpty": "Ingen bekræftede registreringer endnu.",
     "generatedAt": "Genereret",
     "notWorker": "CV-eksport er tilgængelig for medarbejderprofiler — det opbygges af arbejdsjournalen og bekræftede færdigheder.",
+    "unavailable": "Dit CV kunne ikke læses lige nu. Prøv igen om et øjeblik.",
     "summaryTitle": "Faglig sammenfatning",
     "facts": {
       "recorded": "Arbejdsjournalen registrerer {hours} t fordelt på {count, plural, one {# journalpost} other {# journalposter}}.",
@@ -10811,6 +10816,7 @@
     "print": "Udskriv / gem PDF",
     "back": "Profil",
     "notWorker": "Denne rapport bygges ud fra en arbejdstagerprofils journal og færdigheder. Opret din arbejdstagerprofil for at generere den.",
+    "unavailable": "Rapporten kunne ikke laves lige nu. Prøv igen om et øjeblik.",
     "ladderNote": "Registreringsstigen: afventer gennemgang → understøttet af en journalpost → gennemgået. Dette er ikke en score; gennemgang er en menneskelig beslutning.",
     "s": {
       "profileEvidence": "Profilregistreringer",
@@ -12874,6 +12880,7 @@
       "openBookings": "Åbn bookinger"
     },
     "title": "Kandidater foreslået af bureauer",
+    "unavailable": "Kandidater tilbudt af bureauer til dette behov kunne ikke læses lige nu.",
     "subtitle": "Et forbundet bemandingsbureau har foreslået disse arbejdstagere til denne anmodning. Gennemgå, kontakt eller book dem med de samme funktioner nedenfor.",
     "via": "Via",
     "worker": {
@@ -14619,6 +14626,7 @@
       "projectCreateIntro": "Et nyt projekt. Navn og by — så kan du tildele folk lige her.",
       "projectCreatedNext": "Projekt oprettet. Tildel folk lige her — eller vend tilbage til det senere fra “Mine projekter”.",
       "clientOffersIntro": "Kandidater, som bureauer har tilbudt til jeres behov:",
+      "clientOffersUnavailable": "Kandidater tilbudt af bureauer kunne ikke læses fuldt ud lige nu.",
       "clientOffersNone": "Ingen har endnu tilbudt kandidater, et hold eller en virksomhed til dine åbne behov.",
       "clientBridgeInvitesIntro": "Bureauer, der inviterer dig til samarbejde:",
       "clientBridgeShareIntro": "Behov, du kan dele med et forbundet bureau:",
@@ -14888,6 +14896,7 @@
       "voiceOpen": "Tal",
       "voiceBareYes": "Et udtalt “ja” er ikke en bekræftelse. Tryk på knappen på kortet for at bekræfte, eller sig, hvad du vil gøre.",
       "teamOffersIntro": "Hold og virksomheder, der har tilbudt sig til dine behov:",
+      "teamOffersUnavailable": "Tilbud fra brigader og virksomheder kunne ikke læses fuldt ud lige nu.",
       "teamOfferStatusAgreed": "aftalt i princippet",
       "chipTeamOfferAgree": "Aftal i princippet",
       "chipTeamOfferThread": "Skriv",

@@ -1834,6 +1834,7 @@
     "generatedAt": "Generert",
     "verifyNote": "Bekreftelser kan kontrolleres på plattformen.",
     "notWorker": "CV-eksport er tilgjengelig for arbeiderprofiler — den bygges av arbeidsjournalen og bekreftede ferdigheter.",
+    "unavailable": "[EN] Your CV could not be read right now. Try again in a moment.",
     "claimFromJournal": "[EN] from work journal",
     "blocks": {
       "overview": "Oversikt",
@@ -3710,7 +3711,8 @@
       "today": "Siste registrering — i dag",
       "yesterday": "Siste registrering — i går",
       "onDate": "Siste registrering — {date}",
-      "none": "Ingen registreringer ennå"
+      "none": "Ingen registreringer ennå",
+      "unread": "[EN] Last entry — could not be read right now"
     },
     "activity": {
       "label": "Aktivitet i dag",
@@ -4416,6 +4418,7 @@
       "projectCreateIntro": "Et nytt prosjekt. Navn og by — så kan du tildele folk her.",
       "projectCreatedNext": "Prosjekt opprettet. Tildel folk her — eller kom tilbake til det senere fra «Mine prosjekter».",
       "clientOffersIntro": "Kandidater byråer har tilbudt til deres behov:",
+      "clientOffersUnavailable": "[EN] Agency-offered candidates could not be read in full right now.",
       "clientOffersNone": "Ingen har ennå tilbudt kandidater, et lag eller en bedrift til dine åpne behov.",
       "chipOfferAccept": "Godta",
       "chipOfferDecline": "Avslå",
@@ -4572,6 +4575,7 @@
       "visibilityUnavailable": "Synligheten for arbeidsgivere kunne ikke kontrolleres. Det betyr ikke at den er slått av — åpne innstillingene.",
       "chipVisibility": "Synlighet for arbeidsgivere",
       "teamOffersIntro": "Lag og bedrifter som har tilbudt seg til dine behov:",
+      "teamOffersUnavailable": "[EN] Brigade and company offers could not be read in full right now.",
       "teamOfferStatusAgreed": "avtalt i prinsippet",
       "chipTeamOfferAgree": "Avtal i prinsippet",
       "chipTeamOfferThread": "Skriv",
@@ -5816,6 +5820,7 @@
       "empty": "Fant ingen lesbar tekst i dette dokumentet.",
       "failed": "Dokumentet kunne ikke leses.",
       "noEngagement": "Du trenger først en arbeidskontekst — åpne dashbordet og opprett en.",
+      "engagementsUnavailable": "[EN] Your work relationships could not be read right now. Try again.",
       "workDateHint": "Dokumentet oppgir ikke hvilken dag arbeidet ble utført. Velg datoen selv — ingenting fylles ut for deg."
     },
     "currentVersion": "[EN] Version {n}",
