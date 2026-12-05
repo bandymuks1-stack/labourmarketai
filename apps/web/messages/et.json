@@ -7110,7 +7110,11 @@
   "agencyBridge": {
     "deliveryAccepted": "[EN] Delivered — the client accepted the invitation and now confirms the connection on their Partners page."
   },
+  "evidenceReport": {
+    "unavailable": "Seda aruannet ei õnnestunud praegu koostada. Proovi hetke pärast uuesti."
+  },
   "scoutingAgencyOffers": {
+    "unavailable": "Praegu ei õnnestunud kuvada kandidaate, keda agentuurid selle vajaduse jaoks pakkusid.",
     "decision": {
       "limitOpen": "[EN] You already have 10 booking proposals waiting for workers' answers — the most that can be open at once. Withdraw the ones you no longer need, then accept this candidate. The agency's offer stays open.",
       "limitDaily": "[EN] You have sent 30 booking proposals in the last 24 hours — the daily limit. Accept this candidate later; nothing was sent and the agency's offer stays open.",
