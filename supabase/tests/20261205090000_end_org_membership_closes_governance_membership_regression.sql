@@ -138,6 +138,14 @@ select 'd15c0000-0000-4000-8000-00000000000e', a, 'engagement_contexts', ('d15c0
        case when a = 'grant_org_manager' then now() - interval '2 hours' else now() - interval '1 hour' end
   from unnest(array['13', '14']) as p, unnest(array['grant_org_manager', 'end_org_membership']) as a;
 
+-- An older paused sibling follows the original repair (08). An unchanged
+-- sibling is also preserved when no membership qualifies for repair (11).
+insert into public.engagement_contexts (id, profile_id, organization_id, relationship_slug, status, hash_self)
+select ('d15c0000-0000-4000-8000-00000000e' || p || '2')::uuid,
+       ('d15c0000-0000-4000-8000-0000000000' || p)::uuid,
+       'd15c0000-0000-4000-8000-00000000a000', 'owner', 'paused', md5(p || '2owner')
+  from unnest(array['08', '11']) as p;
+
 -- H / O / Q: the state a removal made before this fix left behind: the engagement
 -- ended (with the audit row the old end_org_membership_v1 wrote) and the membership
 -- left alone. Later than the memberships above (created at now()).
@@ -157,6 +165,14 @@ insert into public.company_memberships
 values ('d15c0000-0000-4000-8000-00000000a000', 'd15c0000-0000-4000-8000-000000000010', 'manager', 'active',
         clock_timestamp() + interval '1 minute', 'test',
         clock_timestamp() + interval '1 minute', clock_timestamp() + interval '1 minute');
+-- Newer paused rows survive both a no-op replay (10) and a genuine repair (13).
+insert into public.engagement_contexts
+  (id, profile_id, organization_id, relationship_slug, status, hash_self, created_at, updated_at)
+select ('d15c0000-0000-4000-8000-00000000e' || p || '2')::uuid,
+       ('d15c0000-0000-4000-8000-0000000000' || p)::uuid,
+       'd15c0000-0000-4000-8000-00000000a000', 'owner', 'paused', md5(p || '2owner'),
+       clock_timestamp() + interval '2 minutes', clock_timestamp() + interval '2 minutes'
+  from unnest(array['10', '13']) as p;
 -- Q: an old membership whose role was changed (to admin) AFTER that end.
 insert into public.company_memberships
   (organization_id, profile_id, role, status, accepted_at, source, created_at, updated_at)
@@ -403,6 +419,9 @@ begin
   if r->>'outcome' <> 'already_ended' or (r->>'governance_memberships_revoked')::int <> 1 then
     raise exception 'FAIL H: %', r;
   end if;
+  if pg_temp.rm_engagement_status('082') is distinct from 'ended' then
+    raise exception 'FAIL H paused sibling: expected ended';
+  end if;
   perform pg_temp.rm_assert_removed('H', '08');
   raise notice 'PASS H pre-fix leftover membership closed on repeat (already_ended)';
 end $$;
@@ -484,12 +503,18 @@ begin
      or pg_temp.rm_membership_status('10', 'a') <> 'manager:active' then
     raise exception 'FAIL N2: a later grant revoked by a repeat: % / %', r, pg_temp.rm_membership_status('10', 'a');
   end if;
+  if pg_temp.rm_engagement_status('102') is distinct from 'paused' then
+    raise exception 'FAIL N2 paused sibling: expected paused';
+  end if;
   perform pg_temp.rm_assert_governs('N2', '10');
   -- N3 (Q): the membership's role changed after the engagement ended.
   r := pg_temp.rm_end('0e', '111');
   if r->>'outcome' <> 'already_ended' or (r->>'governance_memberships_revoked')::int <> 0
      or pg_temp.rm_membership_status('11', 'a') <> 'admin:active' then
     raise exception 'FAIL N3: a later role change revoked by a repeat: % / %', r, pg_temp.rm_membership_status('11', 'a');
+  end if;
+  if pg_temp.rm_engagement_status('112') is distinct from 'paused' then
+    raise exception 'FAIL N3 paused sibling: expected paused';
   end if;
   perform pg_temp.rm_assert_governs('N3', '11');
   raise notice 'PASS N repeat heals only the membership the ended engagement left behind';
@@ -540,6 +565,9 @@ begin
   if r->>'outcome' <> 'already_ended' or (r->>'governance_memberships_revoked')::int <> 1
      or pg_temp.rm_membership_status('13', 'a') <> 'external_manager:revoked' then
     raise exception 'FAIL R2: legacy grant''s external_manager membership kept: % / %', r, pg_temp.rm_membership_status('13', 'a');
+  end if;
+  if pg_temp.rm_engagement_status('132') is distinct from 'paused' then
+    raise exception 'FAIL R2 paused sibling: expected paused';
   end if;
   perform pg_temp.rm_assert_removed('R2', '13');
   raise notice 'PASS R a repeat closes the external_manager membership a manager grant rested on';

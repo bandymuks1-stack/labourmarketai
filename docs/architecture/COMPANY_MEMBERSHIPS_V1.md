@@ -63,8 +63,10 @@ company profile). It is NOT employment:
   status `revoked`, row kept), or is refused as `last_owner` when it is the
   organization's last owner membership (20261205090000). A `member`
   membership is not governance and is not touched. Pausing is not access: a
-  paused governance engagement does not keep the membership, and it ends with
-  it. Repeating the end on an engagement that already ended revokes only the
+  paused governance engagement ends with a live removal. A repeat closes paused
+  siblings only after repairing a stale membership and only when every paused
+  sibling predates the original end and has stayed unchanged since then. Mixed
+  periods need separate review. Repeating the end revokes only the
   membership that engagement was granted on and left behind (for a manager
   engagement `grant_org_manager` created: the governance membership of the
   grant, whatever its role, recorded as `membership_id` in the grant's audit
@@ -76,9 +78,14 @@ company profile). It is NOT employment:
   take `pg_advisory_xact_lock(hashtextextended('org_governance:' || org, 0))`
   first and re-read the rows and the caller's authority under it, so a removal
   and a grant, two owner removals, or an accept and a revocation cannot
-  interleave; account erasure (`erase_user_account_v3`) takes the lock of every
-  organization the person touches, in sorted order, before it changes any row,
-  so it cannot deadlock with a concurrent revocation;
+  interleave under PostgreSQL READ COMMITTED (also READ UNCOMMITTED). The
+  last-owner trigger rejects an active owner departure under REPEATABLE READ
+  or SERIALIZABLE (`owner_departure_requires_read_committed`, SQLSTATE `0A000`)
+  because a fixed snapshot can miss a departure committed during the wait.
+  Account erasure (`erase_user_account_v3`) locks the person's organizations
+  in sorted order and then the matching unused authorization. It samples the
+  clock after both waits to check expiry and record consumption at one instant.
+  An expired authorization stays unused.
 - membership creates NO project assignment and ends none;
 - membership never alters the person's identity (no `profiles` /
   `profile_roles` writes);

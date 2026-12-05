@@ -136,6 +136,35 @@ update public.company_memberships set role = 'admin'
    and profile_id = '${P}' and status = 'active';
 SQL
 
+# A fixed transaction snapshot cannot see a departure committed during a wait.
+# Only losing an active owner is refused. Non-owner and metadata edits still work.
+for isolation in "repeatable read" "serializable"; do
+  psql_q >/dev/null <<SQL
+begin isolation level $isolation;
+do \$\$
+begin
+  update public.company_memberships set role = 'admin' where id = '${X}f001';
+  if not found then raise exception 'missing non-owner fixture'; end if;
+  update public.company_memberships set role = 'owner' where id = '${X}f0a1';
+  if not found then raise exception 'missing owner fixture'; end if;
+  begin
+    update public.company_memberships set role = 'admin' where id = '${X}f0a1';
+    raise exception 'owner demotion allowed at $isolation';
+  exception when sqlstate '0A000' then
+    if sqlerrm <> 'owner_departure_requires_read_committed' then raise; end if;
+  end;
+  begin
+    delete from public.company_memberships where id = '${X}f0a1';
+    raise exception 'owner deletion allowed at $isolation';
+  exception when sqlstate '0A000' then
+    if sqlerrm <> 'owner_departure_requires_read_committed' then raise; end if;
+  end;
+end \$\$;
+rollback;
+SQL
+  echo "PASS isolation $isolation only active owner departures refused"
+done
+
 # Run <expression> as <profile> in its own transaction, then hold the locks for <hold> s.
 call_as() {  # call_as <profile> <expression> <hold>
   psql_q <<SQL
@@ -276,6 +305,34 @@ SQL
 }
 memberships_of() { q "select count(*) from public.company_memberships where profile_id = '${X}$1'"; }
 erased() { q "select count(*) from auth.users where id = '${X}$1'"; }
+
+# Z0: start with a valid token, then wait past expiry at either lock.
+for blocked_on in governance authorization; do
+  T0=$(authorize c601)
+  match="request_id = '${X}c601' and token_digest = encode(sha256(convert_to('$T0', 'UTF8')), 'hex')"
+  q "update public.privacy_erasure_authorizations_v3 set expires_at = clock_timestamp() + interval '2 seconds' where $match"
+  if [ "$blocked_on" = governance ]; then
+    lock="select pg_advisory_xact_lock(hashtextextended('org_governance:${X}a600', 0))"
+  else
+    lock="select id from public.privacy_erasure_authorizations_v3 where $match for update"
+  fi
+  q "begin; $lock; select pg_sleep($HOLD); commit" > "$TMP/1" 2>&1 & pid=$!
+  sleep 1
+  psql_q > "$TMP/2" <<SQL
+begin;
+select 'VALID ' || count(*) from public.privacy_erasure_authorizations_v3
+ where $match and consumed_at is null and expires_at > now();
+select 'OUT ' || $(erase_expr c601 "$T0");
+commit;
+SQL
+  wait "$pid" || fail "Z0: $blocked_on holder failed"
+  grep -qx 'VALID 1' "$TMP/2" || fail "Z0: token already expired before $blocked_on wait"
+  [ "$(out_of "$TMP/2")" = "false|authorization invalid, expired or already used|" ] \
+    || fail "Z0: expiry during $blocked_on wait was not refused"
+  [ "$(q "select count(*) from public.privacy_erasure_authorizations_v3 where $match and consumed_at is null and expires_at <= clock_timestamp()")" = 1 ] \
+    && [ "$(erased 0601)" = 1 ] || fail "Z0: $blocked_on wait spent token or erased person"
+  echo "PASS Z0 expiry during $blocked_on wait leaves token unspent and account intact"
+done
 
 # Z1: the revocation holds the lock and then wants the row; the erasure starts
 # meanwhile. Before 20261205090000 the erasure's cascade locked that row and then

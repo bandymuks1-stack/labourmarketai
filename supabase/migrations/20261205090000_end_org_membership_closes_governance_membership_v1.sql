@@ -58,12 +58,13 @@
 --      demotion after the end, a membership granted again later, or one whose role changed
 --      since, is never revoked by a repeat.
 --   2a. Pausing is not access. Only another ACTIVE governance engagement keeps the
---      membership; when the membership closes, the person's paused governance engagements
---      in the organization end with it (membership_close_governance_v1, the closing step of
---      the membership commands), so a resume can never bring the access back.
+--      membership. A live removal also ends paused governance engagements. A replay
+--      uses that same bulk closing step only for a repaired membership and a wholly
+--      historical set of paused engagements. Mixed periods require separate review.
 --   3. The last active owner membership of an organization is never revoked: 'last_owner',
 --      nothing written (pre-check under the lock, plus the protect_last_owner trigger, which
---      now counts under the same lock, caught inside the subtransaction).
+--      counts under the same lock). Active owner departures require READ COMMITTED
+--      semantics, so the count sees commits made while the transaction waited.
 --   4. grant_org_manager re-checks, under the lock, that the caller still owns the
 --      organization and that the person's governance membership is still active, so a
 --      concurrent removal can never be followed by a fresh manager engagement. Its audit
@@ -77,7 +78,8 @@
 --   7. erase_user_account_v3 takes those governance locks (step 9.0a) before consuming the
 --      token, planning or deleting: without it the cascade locked the person's owner
 --      membership row first and the trigger asked for the lock second, while a concurrent
---      revoke held the lock and asked for that row -- a deadlock. Body otherwise unchanged.
+--      revoke held the lock and asked for that row -- a deadlock. Token expiry is checked
+--      against the wall clock after the governance and authorization row locks.
 --
 -- Kept, by decision 0025 (one person, one continuous professional history):
 --   the engagement row (status-only end, as before), the person's own journal, evidence,
@@ -313,8 +315,7 @@ begin
     end if;
 
     -- Pausing is not access: only another ACTIVE governance engagement keeps the
-    -- membership. A paused one is ended with it below (membership_close_governance_v1,
-    -- as when the membership door closes), so resuming it can never restore access.
+    -- membership. On a live removal, paused siblings end with it below.
     v_close := not exists (
       select 1 from public.engagement_contexts ec
        where ec.organization_id = v_org
@@ -392,12 +393,19 @@ begin
             'reason',             v_reason));
         v_revoked := v_revoked + 1;
       end loop;
-      -- The person's remaining (paused) governance engagements end too: the one closing
-      -- step the membership commands use. The owner pointer is never this person here
-      -- (refused above), so it moves nothing.
-      if coalesce(public.membership_close_governance_v1(
-            v_org, v_profile, uid, 'governance_engagement_ended') = 'last_owner', false) then
-        raise exception 'last_owner_membership' using errcode = '23514';
+      -- The shared helper closes every paused sibling. Never call it on a no-op
+      -- replay or across grant periods, even when a stale membership was repaired.
+      if v_status <> 'ended' or (v_revoked > 0 and not exists (
+        select 1 from public.engagement_contexts ec
+         where ec.organization_id = v_org and ec.profile_id = v_profile
+           and ec.status = 'paused'
+           and ec.relationship_slug in ('owner', 'manager', 'external_manager')
+           and greatest(ec.created_at, ec.updated_at) > v_since
+      )) then
+        if coalesce(public.membership_close_governance_v1(
+              v_org, v_profile, uid, 'governance_engagement_ended') = 'last_owner', false) then
+          raise exception 'last_owner_membership' using errcode = '23514';
+        end if;
       end if;
     end if;
   exception when check_violation then
@@ -767,6 +775,11 @@ begin
          or new.status <> 'active'
          or new.role <> 'owner');
   if losing_owner then
+    -- A fixed transaction snapshot cannot see a preceding departure after a
+    -- lock wait. PostgreSQL treats READ UNCOMMITTED as READ COMMITTED.
+    if current_setting('transaction_isolation') in ('repeatable read', 'serializable') then
+      raise exception 'owner_departure_requires_read_committed' using errcode = '0A000';
+    end if;
     perform pg_advisory_xact_lock(hashtextextended('org_governance:' || old.organization_id::text, 0));
     if not exists (
       select 1 from public.company_memberships m
@@ -791,7 +804,7 @@ revoke all on function public.company_memberships_protect_last_owner() from anon
 -- engagement rows) and moves owner pointers; the protect_last_owner trigger then
 -- wanted the organization's lock while those rows were already locked, the reverse
 -- of every governance command (lock, then rows): a concurrent revoke could deadlock
--- with it. Body = the 20261109120000 revision (production md5 above) plus step 9.0a.
+-- with it. Only the organization locks and the post-wait token check change.
 create or replace function public.erase_user_account_v3(
   p_request_id uuid,
   p_token text,
@@ -824,6 +837,8 @@ declare
   v_sets text;
   v_req_status text;
   v_lock_org uuid;
+  v_auth_id uuid;
+  v_consumed_at timestamptz;
 begin
   if p_request_id is null or p_token is null or p_token !~ '^[0-9a-f]{64}$' then
     return jsonb_build_object('erased', false, 'refusals', jsonb_build_array(jsonb_build_object('reason', 'authorization invalid, expired or already used')));
@@ -868,13 +883,20 @@ begin
     perform pg_advisory_xact_lock(hashtextextended('org_governance:' || v_lock_org::text, 0));
   end loop;
 
-  -- 9.1 atomic single use: exactly one of any number of concurrent calls gets the row
-  update public.privacy_erasure_authorizations_v3 a
-     set consumed_at = now()
+  -- 9.1 Lock the candidate first. Both the authorization row and the earlier
+  -- locks can make us wait beyond expiry. Use one instant for check and use.
+  select a.id into v_auth_id
+    from public.privacy_erasure_authorizations_v3 a
    where a.token_digest = encode(sha256(convert_to(p_token, 'UTF8')), 'hex')
      and a.request_id = p_request_id
      and a.consumed_at is null
-     and a.expires_at > now()
+     for update;
+  v_consumed_at := clock_timestamp();
+  update public.privacy_erasure_authorizations_v3 a
+     set consumed_at = v_consumed_at
+   where a.id = v_auth_id
+     and a.consumed_at is null
+     and a.expires_at > v_consumed_at
   returning a.* into v_auth;
   if v_auth.id is null then
     return jsonb_build_object('erased', false, 'refusals', jsonb_build_array(jsonb_build_object('reason', 'authorization invalid, expired or already used')));
