@@ -86,6 +86,13 @@ message parses with the same argument set as `en`. The legal texts (`legal.*`,
 4 `[EN]` markers, which is also the `da` debt ratchet (4). Their Danish
 translation is its own legal PR. `da` is still NOT in `activeLocales`:
 activation is a separate owner-approved change after review.
+**2026-12-02, the legal PR:** the 262 legal leaves and the 3 `[EN]` titles
+are translated to Danish (AI translation, NOT legally reviewed), the orphan
+`legal.draftNote` is removed, and `consent.banner.text` moves from the formal
+"De" to "du" like the rest of the catalog. `da` is now at full parity with
+zero `[EN]` (ratchet 0) and is recorded in
+`CATALOGS_AWAITING_OWNER_VERIFICATION` until the owner activates it. Before
+activation, the legal texts need professional legal review.
 
 **Update 2026-12-01 (owner decision: Ukrainian is a full platform language):**
 `uk` joins `locales` with `messages/uk.json` at full EN parity — every key,

@@ -51,10 +51,14 @@ const localeSet = (sql: string): string[] =>
 
 describe("the intake RPC keeps every UI locale", () => {
   it("its closed locale set is exactly lib/i18n/config.ts `locales`", () => {
-    // A catalog the owner holds back (uk, 2026-12-01) is not routed, so no
-    // intake can arrive in it yet. ACTIVATING it needs a migration that adds
-    // it to this set (with its rollback) — this test then pins that file.
-    const routable = locales.filter((l) => !(l in CATALOGS_AWAITING_OWNER_VERIFICATION));
+    // A catalog the owner holds back is not routed, so no intake can arrive in
+    // it yet. `uk` joined `locales` on 2026-12-01, after this migration:
+    // activating it needs the migration that adds it to this set (with its
+    // rollback). `da` is held back too (2026-12-02) but was in this set from
+    // the start, so holding a catalog back is not what removes it here.
+    const notYetInIntake = ["uk"];
+    for (const l of notYetInIntake) expect(l in CATALOGS_AWAITING_OWNER_VERIFICATION).toBe(true);
+    const routable = locales.filter((l) => !notYetInIntake.includes(l));
     expect(localeSet(forward)).toEqual([...routable]);
   });
 
