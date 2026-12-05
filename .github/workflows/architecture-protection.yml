@@ -98,5 +98,11 @@ jobs:
           PR_COMMENTS_FILE: ${{ runner.temp }}/pr-comments.json
         run: node .github/scripts/product-gate.mjs --protected-paths
 
+      - name: Check PR admission against the shared work limits
+        if: always() && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/work-in-progress.mjs check-pr
+
       - name: Gate self-test (detectors must fire)
         run: node .github/scripts/product-gate.mjs --self-test

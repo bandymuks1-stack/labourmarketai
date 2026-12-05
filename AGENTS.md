@@ -53,7 +53,22 @@ audit, orchestration process or handoff system.** This rule extends the existing
 `docs/CHATGPT_CLAUDE_EXECUTION_PROTOCOL.md` and coordination protocol; it does
 not replace their safety, ownership, review or production gates.
 
-### One register
+### Finish existing work first
+
+The owner set a project-wide limit of **10 open PRs** including drafts and
+approval waits, and **5 active work items** across all sessions on 2026-12-05.
+Resume an existing PR before starting another item. While the backlog is
+above the cap, work on existing PRs. Waiting work releases its active slot.
+Check the registers, remote and local branches, worktrees, open PRs and
+merged implementations before creating a branch. Use one register item, one
+implementation direction and one executor. Keep fixes on their existing PR.
+
+Follow the reservation and branch preflight in
+[Coordination §1.2](docs/program/COORDINATION_REGISTER.md#12-claiming-and-project-wide-limits).
+Only a separately authorized critical production or security incident may
+exceed the limits. Every previous owner merge and migration gate applies.
+
+## One register
 
 **Owner instruction, 2026-11-29. Binding on Codex, Claude Code and every other
 agent.** Every result is recorded in the one central register, in the same PR

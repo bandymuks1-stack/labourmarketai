@@ -63,6 +63,36 @@ The owner ordered Codex to take over every open task without duplicating work. T
 - Public repository: no security exploit detail, no production counts, no personal data in PRs, commits or this register.
 - Report to the owner only owner decisions and a final summary, not every review round.
 
+#### Codex intake and backlog reduction, 2026-12-05
+
+- Owner order: pause new product work. First verify existing approvals and required
+  checks, then finish existing PRs, and propose redundant PRs for closing with the
+  surviving implementation named. Keep the existing merge and RED gates.
+- GitHub inventory: 160 open, 84 drafts (62 CLEAN, 28 UNSTABLE, 59 DIRTY,
+  11 BLOCKED). 47 non-draft heads had aggregate CI success and CLEAN with no
+  RED label. They are triage candidates pending current-head review,
+  dependency and approval checks. Zero merges and closures in this review.
+- #4018 · `chore/cc/architecture-protection` · Codex coordinator. Reuses §1.2
+  and issue #3265. Reservation, resumption and PR admission tests 9/9,
+  architecture product-gate detectors 46/46. The live base and repository
+  settings still need the authorized merge and GitHub verification.
+- #4003 · `fix/cc/registration-continuity` · `e19ae3523`. Scratch PG16,
+  398 assertions, one expected-result discrepancy. Rollback ran successfully.
+  RED remains gated. Continue fixture verification and the synthetic lifecycle.
+- #4001 · `fix/cc/signup-completed-telemetry` · `dd9facac5`. Order remains
+  #4003, #4015, then refresh #4001 against main. CI covers more than the
+  three notice failures. Recheck the isolated journeys before release.
+- #4020 · `feat/cc/competence-registry-directions` · `3c374eb2c`. Migration
+  safety GREEN locally. Resume the recognition suite and #4016 OI-167 cross-reference.
+- #3295 is superseded by #3912 after its approval. #3270 has a released
+  replacement for navigation and residual #3269 work to carry forward.
+- Native reviews: `/root/wip_architecture` analysis PASS, 11:11:40–11:13:44 UTC;
+  `/root/review_wip` initial FAIL, findings addressed, final NO_FINDINGS for
+  reviewed intake scope, 11:18:36–11:22:13 UTC;
+  `/root/registration_review` static PASS for refusal ordering, 11:19:23–11:20:33 UTC.
+  Runtime model and token counts were unavailable. CI and production evidence
+  remain separate from local review.
+
 ### Cloud coordinator stop and handoff to the owner's local Claude Code, 2026-11-29 13:15 UTC
 
 The owner ordered all cloud agents, merges and deploys to stop. Coordination moves to the local Claude Code on the owner's computer. State at the stop:
@@ -591,12 +621,71 @@ GitHub snapshot 2026-11-29 09:24:01 UTC. **105 open**. 89 drafts and 16 ready fo
 4. If a live claim exists (§1.5 freshness) → do not start a parallel slice. Either
    pick other work, or record a dependency on that claim.
 
-### 1.2 Claiming
-A claim is real only when it is visible to others:
-- push the branch early and open a **draft PR** whose body starts with
-  `Claim: <one-line goal> · session <session id or "manual"> · lane <app|db|deploy|docs|qa>`;
-- add or update the row in §3 in the same PR (or, for a one-commit fix, in the
-  commit itself). The PR is the claim; the row is the index.
+### 1.2 Claiming and project-wide limits
+
+**Owner order 2026-12-05. Finish existing work before starting new work.**
+The project allows **10 open PRs** including drafts and approval waits, and
+**5 active work items** across all agents and sessions. Reservations before
+the PR opens count as active. Waiting for CI, review or approval releases
+the active slot and keeps counting as an open PR. After finishing, take the
+next existing PR. While above the cap, finish, review, test or retire
+existing work. Reopening requires admission. Only a separate owner decision
+for a critical production or security incident permits exceeding these
+limits. All existing owner, merge and RED migration gates apply.
+
+Before a new branch, check open PRs and their diffs, local and remote refs,
+worktrees, the function register and merged implementations. One register
+item has one implementation direction, branch and executor. Fix conflicts,
+failing tests and old code on the existing PR.
+
+The coordinator serializes reservations in the [existing lane issue](https://github.com/bandymuks1-stack/labourmarketai/issues/3265).
+Use the existing lane comment and one line per claim:
+
+```text
+WIP: OI-123 fix/example session-id ACTIVE
+WIP: FN-2.13 fix/example-other session-id WAITING #1234@2026-12-05T11:00:00Z
+```
+
+Use the actual register row, branch and native session ID. Update the same
+entry in place. Use ACTIVE while working, WAITING during a gate or dependency,
+and DONE when released. When admission passes, link the PR number and its
+current opening or reopening timestamp from GitHub. A link from an older
+opening cannot admit a reopened PR. Before granting a slot, run
+`node .github/scripts/work-in-progress.mjs reserve-check <register-id> <branch>`
+and re-read all open PRs and claims. Count reservations without a PR, and
+check both limits and duplicate register IDs and branches. One coordinator
+handles reservations at a time. Transfer the existing lane when handing over.
+
+After reservation, run `node .github/scripts/work-in-progress.mjs preflight <register-id> <branch>`
+from current main before creating the branch. Add one
+`Work item: <register-id>` line to the PR description and update the §3 row.
+Existing PRs keep receiving fixes, tests and reviews through the usual gates.
+When adopting this policy, seed the lane with the work items actively being
+handled. For an existing PR run `node .github/scripts/work-in-progress.mjs resume-check <PR> [<register-id>]`
+before taking an active slot. Supply an existing register ID for older PRs
+without the field. For a new or reopened PR, resume only after the current
+opening period has passed admission and been linked in the lane. The
+coordinator uses the same entry when releasing or resuming a slot. The
+open backlog does not block resumption of admitted work.
+
+The trusted base workflow checks admission and reopens against the existing
+register and lane claims. An incident exception on an opened PR needs an
+unedited comment from the owner, `owner-wip-incident <register-id> <full head SHA> <UTC expiry>`,
+valid for at most 24 hours. Before creating an incident branch, the owner
+posts an unedited `owner-wip-reserve <register-id> <branch> <UTC expiry>`
+comment in the lane issue with the same expiry rules. Agents never post either
+owner approval command. Distinguishing an owner's authorization
+from an agent's requires separate identities.
+
+GitHub Actions receives the open event after GitHub has created the PR.
+The coordinator and preflight guard normal agent intake. The workflow
+flags conflicting direct UI or API use. A mandatory GitHub status gate
+requires owner configuration and verification on the PR head.
+
+Record open PRs, merges, justified closures, approval-ready PRs and blockers
+in this register. The baseline is 160 open, 84 drafts on 2026-12-05. Reduce
+through 50, then 20, then 10 or fewer. Evaluate completed and verified work,
+merges, justified closures, production stability and cost per completion.
 
 ### 1.3 Dependencies
 Write `Depends on #NNNN` / `Blocks #NNNN` in the PR body and in the §3 row.
