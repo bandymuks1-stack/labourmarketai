@@ -550,17 +550,15 @@ describe("a sign-in from a specific link never accepts another invitation (revie
   it("both sign-in doors pass the link; the retry never falls back to my list with a link", () => {
     const resolver = read("lib/onboarding/invited-worker-context.ts");
     const retry = resolver.slice(resolver.indexOf("export async function retryInvitedAcceptanceAtSignIn"));
-    expect(retry).toMatch(
-      /if \(nextNamesInviteLink\(nextPath\)\) \{\s*const linkToken = inviteTokenFromNextPath\(nextPath\);\s*if \(!linkToken\) return \{ kind: "none" \};[\s\S]*?const invited = await resolveLapsedLinkAtSignIn\(linkToken\);/,
-    );
-    // A sign-in is not an open (review round 13): the link's resolver reads
-    // the signed-in preview only, never the counting public one.
-    const atSignIn = resolver.slice(
-      resolver.indexOf("async function resolveLapsedLinkAtSignIn"),
-      resolver.indexOf("export async function invitationRegisteredInTime"),
-    );
-    expect(atSignIn).toMatch(/readMyInvitationRecord\(token\)/);
-    expect(atSignIn).not.toMatch(/readPublicInvitationPreview/);
+    // Review round 18: a sign-in from a link accepts nothing; the link's own
+    // page answers it (Accept / Decline, revived referrals included).
+    expect(retry).toMatch(/if \(nextNamesInviteLink\(nextPath\)\) return \{ kind: "none" \};/);
+    // A sign-in is not an open (review round 13): the retry never reads the
+    // counting public preview.
+    expect(retry).not.toMatch(/readPublicInvitationPreview/);
+    // A revived (lapsed) row is never accepted at a sign-in (review round 18).
+    expect(retry).toMatch(/if \(Number\.isFinite\(lapsedAt\) && lapsedAt <= Date\.now\(\)\) return \{ kind: "none" \};/);
+    expect(retry).not.toMatch(/invitationRegisteredInTime\(/);
     expect(retry.indexOf("resolveInvitedWorkerContext(null)")).toBeGreaterThan(retry.indexOf("nextNamesInviteLink(nextPath)"));
     expect(read("app/[locale]/auth/callback/route.ts")).toMatch(
       /retryInvitedAcceptanceAtSignIn\(landingLocale, user\.created_at \?\? null, nextParam \?\? null\)/,
@@ -754,6 +752,27 @@ describe("a live referral answered by the same partner on the invite page (revie
     expect(ROLLBACK.indexOf("drop function if exists public.invitation_same_source_accepted_v1(uuid);")).toBeGreaterThan(
       ROLLBACK.indexOf("create or replace function public.list_invitations_for_me_v1"),
     );
+  });
+
+  it("the one-row read covers an ADDRESSLESS partner link, as the token door does (round 18)", () => {
+    const fn = MIGRATION.slice(
+      MIGRATION.indexOf("create or replace function public.invitation_same_source_accepted_v1"),
+      MIGRATION.indexOf("grant execute on function public.invitation_same_source_accepted_v1"),
+    );
+    // The same addressless test and type the token door uses for v_addressee.
+    const door = MIGRATION.slice(
+      MIGRATION.indexOf("create or replace function public.accept_invitation_v2"),
+      MIGRATION.indexOf("-- WITHDRAWING A MISTAKEN REFERRAL"),
+    );
+    expect(door).toMatch(/v_type = 'join_platform' and v_slug is not null\s+and \(nullif\(trim\(coalesce\(v_invited, ''\)\), ''\) is null/);
+    expect(fn).toMatch(
+      /or \(nullif\(trim\(coalesce\(i\.invited_email, ''\)\), ''\) is null\s+and i\.invitation_type = 'join_platform'\)\)/,
+    );
+    // The addressed branch keeps the verified-address requirement.
+    expect(fn).toMatch(
+      /\(\(lower\(i\.invited_email\) = lower\(coalesce\(auth\.jwt\(\) ->> 'email', ''\)\)\s+and public\.session_email_verified_v1\(\)\)/,
+    );
+    expect(fn).toMatch(/and auth\.uid\(\) is not null/);
   });
 
   it("it renders the same_partner_already_accepted notice and no Accept", () => {

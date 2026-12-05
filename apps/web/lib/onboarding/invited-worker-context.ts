@@ -188,27 +188,6 @@ async function resolveLapsedTokenInvitation(
   };
 }
 
-/** A SIGN-IN FROM A LINK (review round 13): the same decision as
- *  resolveInvitedWorkerContext makes for a lapsed link, read through the
- *  signed-in preview only (get_invitation_preview_v2, which writes nothing).
- *  The public preview counts an open (open_count) and a sign-in is not one.
- *  Its fields are set only for the link's own addressee, as the id is; a live
- *  link, an accepted one or an unreadable one resolves nothing here (its page
- *  has the button). */
-async function resolveLapsedLinkAtSignIn(token: string): Promise<InvitedWorkerContext> {
-  const record = await readMyInvitationRecord(token);
-  if (!record?.invitationId || record.decision === "accepted" || !record.status || !record.invitationType) {
-    return NO_INVITATION;
-  }
-  if (!tokenInvitationLapsed({ status: record.status, expiresAt: record.expiresAt ?? null })) {
-    return NO_INVITATION;
-  }
-  return resolveLapsedTokenInvitation(token, record.invitationId, {
-    invitationType: record.invitationType,
-    externalSourceSlug: record.externalSourceSlug ?? null,
-  });
-}
-
 /** The database's rule for ONE invitation and the signed-in caller (migration
  *  20261204070000). False on any failure: an unread answer revives nothing. */
 export async function invitationRegisteredInTime(invitationId: string): Promise<boolean> {
@@ -280,21 +259,15 @@ function reasonCode(value: string): string {
 }
 
 /** May a SIGN-IN accept this invitation (review M1)? Pure; see above.
- *  `ownLapsedLink`: the invitation is a LAPSED partner referral the database
- *  already found registered in time (`invitation_registered_in_time_v1`:
- *  account and proof of the address before its date) - the sign-in link's own,
- *  or the revivable row on my list (review round 5). The database rule then
- *  decides, not the account-age comparison below (an account older than the
- *  referral may still have registered for it in time). */
+ *  Never a lapsed (revived) referral: the sign-in retry leaves those to the
+ *  person (review round 18). */
 export function signInMayAccept(
   invited: InvitedWorkerContext,
   accountCreatedAt: string | null | undefined,
-  opts: { readonly ownLapsedLink?: boolean } = {},
 ): boolean {
   if (invited.inviteToken !== null || !invited.addressedInvitationId) return false;
   if (invited.invitationType !== "join_platform") return false;
   if (!invited.externalSourceSlug) return false;
-  if (opts.ownLapsedLink === true) return true;
   const invitedAt = Date.parse(invited.invitationCreatedAt ?? "");
   const accountAt = Date.parse(accountCreatedAt ?? "");
   if (!Number.isFinite(invitedAt) || !Number.isFinite(accountAt)) return false;
@@ -308,8 +281,6 @@ export async function acceptInvitedInvitation(
     readonly surface: InvitedAcceptanceSurface;
     /** `login` only: the account's creation time (auth.users.created_at). */
     readonly accountCreatedAt?: string | null;
-    /** `login` only: the sign-in link's own lapsed referral (signInMayAccept). */
-    readonly ownLapsedLink?: boolean;
   },
 ): Promise<InvitedAcceptance> {
   // A lapsed link registered in time is accepted through its own TOKEN door
@@ -320,7 +291,7 @@ export async function acceptInvitedInvitation(
   if (!byToken && !invited.addressedInvitationId) return { kind: "none" };
   if (
     opts.surface === "login" &&
-    !signInMayAccept(invited, opts.accountCreatedAt, { ownLapsedLink: opts.ownLapsedLink === true })
+    !signInMayAccept(invited, opts.accountCreatedAt)
   ) {
     return { kind: "none" };
   }
@@ -368,17 +339,22 @@ export async function acceptInvitedInvitation(
 /**
  * The retry at the next sign-in of an ONBOARDED person (the callers check
  * onboarding). Never through the token in `?next=` (that page keeps its own
- * accept button): only the one partner `join_platform` invitation addressed
- * to the verified address and created before the account (`signInMayAccept`).
+ * accept button): only the one LIVE partner `join_platform` invitation
+ * addressed to the verified address and created before the account
+ * (`signInMayAccept`).
  *
  * A SIGN-IN FROM A SPECIFIC LINK (`nextPath` names an invitation link; review
- * round 3, 2026-12-04): only THAT link's invitation is ever considered. A live
- * link is answered on its own page (nothing is accepted here); a lapsed one
- * is accepted only when it is the caller's own partner referral the database
- * finds registered in time (`resolveInvitedWorkerContext` asks for that id
- * only). Another invitation addressed to the person is never accepted in its
- * place - before, the retry ignored the link and could accept referral B for
- * a person who signed in from expired referral A.
+ * rounds 3 and 18): nothing is accepted here. The sign-in returns to that
+ * link's page, token kept, which answers it: Accept or Decline for a live
+ * link, and for a lapsed partner referral the database finds registered in
+ * time (invitation_registered_in_time_v1) the same Accept or Decline. Another
+ * invitation addressed to the person is never accepted in its place.
+ *
+ * A REVIVED (LAPSED) REFERRAL IS NEVER ACCEPTED AT A SIGN-IN (review round
+ * 18): an onboarded person keeps the choice, on the link's page or on the
+ * Network list. Accepting a revived referral without a click stays only inside
+ * the invitation-driven onboarding of an account not yet onboarded
+ * (`completeOnboarding`).
  * Never throws.
  */
 export async function retryInvitedAcceptanceAtSignIn(
@@ -389,40 +365,20 @@ export async function retryInvitedAcceptanceAtSignIn(
   try {
     // A sign-in from the renewal result page (review round 14) accepts
     // nothing: that page carries no invitation identity, and the generic
-    // retry below could otherwise accept another lapsed referral.
+    // retry below could otherwise accept another referral.
     if (nextIsAfterRenewal(nextPath)) return { kind: "none" };
-    if (nextNamesInviteLink(nextPath)) {
-      const linkToken = inviteTokenFromNextPath(nextPath);
-      if (!linkToken) return { kind: "none" };
-      // The signed-in read only (review round 13): a sign-in is not an open of
-      // the link, so the counting public preview is not called here.
-      const invited = await resolveLapsedLinkAtSignIn(linkToken);
-      // Set only for the link's OWN lapsed, registered-in-time referral.
-      if (invited.inviteToken !== null || !invited.addressedInvitationId) return { kind: "none" };
-      return await acceptInvitedInvitation(invited, {
-        locale,
-        surface: "login",
-        accountCreatedAt,
-        ownLapsedLink: true,
-      });
-    }
+    // A sign-in from a link: its own page answers it (review round 18).
+    if (nextNamesInviteLink(nextPath)) return { kind: "none" };
     const invited = await resolveInvitedWorkerContext(null);
     // A REVIVABLE ROW ON MY LIST (past its date, listed only through the
-    // database rule; review round 5): the database decides for THAT id
-    // (invitation_registered_in_time_v1), never the client-side account-age
-    // rule. A live row keeps the account-age rule (review M1).
+    // database rule; review round 5) is left for the person to answer
+    // (review round 18). A live row keeps the account-age rule (review M1).
     const lapsedAt = Date.parse(invited.invitationExpiresAt ?? "");
-    const lapsed = Number.isFinite(lapsedAt) && lapsedAt <= Date.now();
-    const registeredInTime =
-      lapsed && invited.addressedInvitationId !== null
-        ? await invitationRegisteredInTime(invited.addressedInvitationId)
-        : false;
-    if (lapsed && !registeredInTime) return { kind: "none" };
+    if (Number.isFinite(lapsedAt) && lapsedAt <= Date.now()) return { kind: "none" };
     return await acceptInvitedInvitation(invited, {
       locale,
       surface: "login",
       accountCreatedAt,
-      ownLapsedLink: registeredInTime,
     });
   } catch {
     return { kind: "none" };

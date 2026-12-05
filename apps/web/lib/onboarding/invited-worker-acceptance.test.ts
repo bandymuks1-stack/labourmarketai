@@ -366,28 +366,18 @@ describe("a SIGN-IN from a specific link considers only that link (review round 
     expect(listMine).not.toHaveBeenCalled();
   });
 
-  it("expired link A, registered in time: only A is accepted, BY ITS TOKEN (review round 7)", async () => {
+  it("expired link A, registered in time: the sign-in accepts NOTHING; A's page offers Accept and Decline (review round 18)", async () => {
     lapsedPreview();
     record.mockResolvedValue({ decision: null, invitationId: "own-a", ...LAPSED_FIELDS });
     rpc.mockResolvedValue({ data: true, error: null });
     mine([{ id: "b", invitationType: "join_platform", externalSourceSlug: "nonstop", createdAt: "2026-10-01T00:00:00Z" }]);
     acceptByToken.mockResolvedValue({ status: "ok", outcome: "accepted" });
-    const r = await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, NEXT);
-    expect(r.kind).toBe("accepted");
-    expect(acceptByToken).toHaveBeenCalledTimes(1);
-    expect(acceptByToken).toHaveBeenCalledWith(expect.objectContaining({ token: TOKEN }));
+    acceptById.mockResolvedValue({ status: "ok", outcome: "accepted" });
+    expect(await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, NEXT)).toEqual({ kind: "none" });
+    expect(acceptByToken).not.toHaveBeenCalled();
     expect(acceptById).not.toHaveBeenCalled();
     expect(listMine).not.toHaveBeenCalled();
-  });
-
-  it("expired link A, token rotated by a renewal since the preview: the sign-in accepts nothing (review round 7)", async () => {
-    lapsedPreview();
-    record.mockResolvedValue({ decision: null, invitationId: "own-a", ...LAPSED_FIELDS });
-    rpc.mockResolvedValue({ data: true, error: null });
-    acceptByToken.mockResolvedValue({ status: "ok", outcome: "not_found" });
-    const r = await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, NEXT);
-    expect(r).toEqual({ kind: "failed", reason: "not_found" });
-    expect(acceptById).not.toHaveBeenCalled();
+    expect(funnel).not.toHaveBeenCalled();
   });
 
   it("a LIVE link accepts nothing at sign-in (its page has the button), and B is not taken either", async () => {
@@ -410,18 +400,18 @@ describe("a SIGN-IN from a specific link considers only that link (review round 
     partnerPreview();
     record.mockResolvedValue({ decision: null, invitationId: "own-a", ...LAPSED_FIELDS, status: "pending", expiresAt: "2099-01-01T00:00:00Z" });
     expect(await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, NEXT)).toEqual({ kind: "none" });
-    // Lapsed link registered in time: accepted by its token, still no public read.
+    // Lapsed link registered in time: left to its page (review round 18).
     record.mockResolvedValue({ decision: null, invitationId: "own-a", ...LAPSED_FIELDS });
     rpc.mockResolvedValue({ data: true, error: null });
     acceptByToken.mockResolvedValue({ status: "ok", outcome: "accepted" });
-    expect((await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, NEXT)).kind).toBe("accepted");
+    expect(await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, NEXT)).toEqual({ kind: "none" });
     // Addressed to someone else (no id, no fields) or already accepted: nothing.
     record.mockResolvedValue({ decision: null, invitationId: null });
     expect(await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, NEXT)).toEqual({ kind: "none" });
     record.mockResolvedValue({ decision: "accepted", invitationId: "own-a", ...LAPSED_FIELDS });
     expect(await retryInvitedAcceptanceAtSignIn("en", ACCOUNT, NEXT)).toEqual({ kind: "none" });
     expect(preview).not.toHaveBeenCalled();
-    expect(acceptByToken).toHaveBeenCalledTimes(1);
+    expect(acceptByToken).not.toHaveBeenCalled();
   });
 
   it("a link whose token cannot be read accepts nothing (no fallback to my list)", async () => {
@@ -447,13 +437,15 @@ describe("a SIGN-IN from a specific link considers only that link (review round 
     workerImplied: true,
     ...over,
   });
-  it("signInMayAccept: the own-lapsed-link flag skips only the account-age comparison", () => {
+  it("signInMayAccept: only the account-age rule, never an override (review round 18)", () => {
+    const created = { invitationCreatedAt: "2026-10-01T00:00:00Z" };
     expect(signInMayAccept(ctx(), ACCOUNT)).toBe(false);
-    expect(signInMayAccept(ctx(), ACCOUNT, { ownLapsedLink: true })).toBe(true);
-    expect(signInMayAccept(ctx({ inviteToken: "tok" }), null, { ownLapsedLink: true })).toBe(false);
-    expect(signInMayAccept(ctx({ externalSourceSlug: null }), null, { ownLapsedLink: true })).toBe(false);
-    expect(signInMayAccept(ctx({ invitationType: "join_team" }), null, { ownLapsedLink: true })).toBe(false);
-    expect(signInMayAccept(ctx({ addressedInvitationId: null }), null, { ownLapsedLink: true })).toBe(false);
+    expect(signInMayAccept(ctx(created), ACCOUNT)).toBe(true);
+    expect(signInMayAccept(ctx(created), "2026-09-01T00:00:00Z")).toBe(false);
+    expect(signInMayAccept(ctx({ ...created, inviteToken: "tok" }), ACCOUNT)).toBe(false);
+    expect(signInMayAccept(ctx({ ...created, externalSourceSlug: null }), ACCOUNT)).toBe(false);
+    expect(signInMayAccept(ctx({ ...created, invitationType: "join_team" }), ACCOUNT)).toBe(false);
+    expect(signInMayAccept(ctx({ ...created, addressedInvitationId: null }), ACCOUNT)).toBe(false);
   });
 });
 
@@ -489,7 +481,7 @@ describe("review round 5: the explicit link and the revivable retry", () => {
     expect(listMine).not.toHaveBeenCalled();
   });
 
-  it("generic retry, revivable row on my list, account OLDER than the referral: the database rule decides -> accepted", async () => {
+  it("generic retry, revivable row on my list: left to the person, never accepted at a sign-in (review round 18)", async () => {
     mine([
       {
         id: "rev",
@@ -501,10 +493,11 @@ describe("review round 5: the explicit link and the revivable retry", () => {
     ]);
     rpc.mockResolvedValue({ data: true, error: null });
     acceptById.mockResolvedValue({ status: "ok", outcome: "accepted" });
-    const r = await retryInvitedAcceptanceAtSignIn("en", "2025-01-01T00:00:00Z");
-    expect(rpc).toHaveBeenCalledWith("invitation_registered_in_time_v1", { p_invitation_id: "rev" });
-    expect(r.kind).toBe("accepted");
-    expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ invitationId: "rev" }));
+    expect(await retryInvitedAcceptanceAtSignIn("en", "2025-01-01T00:00:00Z")).toEqual({ kind: "none" });
+    // Not even when the account is newer than the referral.
+    expect(await retryInvitedAcceptanceAtSignIn("en", "2026-10-02T00:00:00Z")).toEqual({ kind: "none" });
+    expect(acceptById).not.toHaveBeenCalled();
+    expect(acceptByToken).not.toHaveBeenCalled();
   });
 
   it("generic retry, lapsed row the database does not find registered in time: nothing, whatever the account age", async () => {
@@ -598,9 +591,19 @@ describe("review round 14: the sign-in from the renewal result page accepts noth
   });
 
   it("the plain Network destination keeps the generic retry (the marker is the only switch)", async () => {
-    lapsedB();
-    const r = await retryInvitedAcceptanceAtSignIn("en", "2025-01-01T00:00:00Z", "/en/dashboard/network");
+    mine([
+      {
+        id: "live",
+        invitationType: "join_platform",
+        externalSourceSlug: "nonstop",
+        createdAt: "2026-10-01T00:00:00Z",
+        expiresAt: "2099-01-01T00:00:00Z",
+      },
+    ]);
+    acceptById.mockResolvedValue({ status: "ok", outcome: "accepted" });
+    const r = await retryInvitedAcceptanceAtSignIn("en", "2026-10-02T00:00:00Z", "/en/dashboard/network");
     expect(r.kind).toBe("accepted");
+    expect(acceptById).toHaveBeenCalledWith(expect.objectContaining({ invitationId: "live" }));
   });
 });
 

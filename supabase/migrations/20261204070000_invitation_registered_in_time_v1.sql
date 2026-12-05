@@ -189,7 +189,9 @@
 --
 --   * invitation_same_source_accepted_v1(uuid) (new, read-only, review round
 --     11): the `same_source_accepted` answer for ONE invitation addressed to
---     the caller; the list's field calls it (one definition).
+--     the caller, or for an addressless partner join_platform link (review
+--     round 18: the token door applies the same-partner rule to it too); the
+--     list's field calls it (one definition).
 --
 -- INDEXES (additive, review round 17): the inbox and the onboarding
 -- suggestions now read expired rows too, so the pending-only address index
@@ -374,7 +376,10 @@ grant execute on function public.invitation_registered_in_time_v1(uuid) to authe
 -- one definition behind list_invitations_for_me_v1 `same_source_accepted`,
 -- and asked for ONE id by the invitation page (a row past the list's 50-row
 -- cap is never assumed unanswered). Read-only; false unless the invitation
--- is a partner row addressed to the caller's verified session e-mail.
+-- is a partner row addressed to the caller's verified session e-mail, OR a
+-- partner join_platform row with NO address (review round 18): the token
+-- door (accept_invitation_v2) applies the same-partner rule to an addressless
+-- partner link too, so its page must say so instead of offering Accept.
 create or replace function public.invitation_same_source_accepted_v1(p_invitation_id uuid)
 returns boolean
 language sql
@@ -387,8 +392,11 @@ as $$
       from public.invitations i
      where i.id = p_invitation_id
        and i.external_source_slug is not null
-       and lower(i.invited_email) = lower(coalesce(auth.jwt() ->> 'email', ''))
-       and public.session_email_verified_v1()
+       and auth.uid() is not null
+       and ((lower(i.invited_email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+             and public.session_email_verified_v1())
+            or (nullif(trim(coalesce(i.invited_email, '')), '') is null
+                and i.invitation_type = 'join_platform'))
        and exists (
              select 1
                from public.invitation_acceptances a
