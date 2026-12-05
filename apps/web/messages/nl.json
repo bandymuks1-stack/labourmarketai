@@ -6118,7 +6118,7 @@
         },
         {
           "name": "Activiteitsmarkeringen (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
-          "purpose": "De lokale opslag bevat de laatste actieve dag en een markering per account. Die geeft aan of de controle van de registratie is afgerond (geteld of niet telbaar) of nog openstaat. De naam bevat een hash die is afgeleid van de account-ID. Die hash kan aan het account worden gekoppeld. Bij een later bezoek kunnen we de registratie tot 30 dagen na de eerste inrichting alsnog meetellen. We tellen één keer per account. Deze termijn geldt voor de controle."
+          "purpose": "De lokale opslag bevat de laatste actieve dag en een markering per account. Die geeft aan of de controle van de registratie is afgerond (geteld of niet telbaar) of nog openstaat. De naam van de markering bevat een verwijzing die is afgeleid van de account-ID. Deze verwijzing kan aan het account worden gekoppeld. Bij een later bezoek kunnen we de registratie tot 30 dagen na de eerste inrichting alsnog meetellen. We tellen één keer per account. Deze termijn geldt voor de controle."
         },
         {
           "name": "Eenmaal-tellen-markeringen (lm.funnel.login_succeeded, lm.funnel.landing_fired, lm.funnel.<event>)",

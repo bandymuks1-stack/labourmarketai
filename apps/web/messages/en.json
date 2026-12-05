@@ -6110,7 +6110,7 @@
       "analyticsItems": [
         {
           "name": "First-visit campaign (lm.attr.first)",
-          "purpose": "Local storage. The first recorded visit can include campaign tags (utm_source, utm_medium, utm_campaign, utm_content), the referring site, a landing page template and the capture time. Campaign details may be copied to a new account. The time helps check whether the visit preceded sign-up."
+          "purpose": "Local storage. The first recorded visit can include campaign tags (utm_source, utm_medium, utm_campaign, utm_content), the referring site, the general path of the landing page and the capture time. Campaign details may be copied to a new account. The time helps check whether the visit preceded sign-up."
         },
         {
           "name": "Session identifier (lm.pilot.session)",
@@ -6118,7 +6118,7 @@
         },
         {
           "name": "Activity markers (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
-          "purpose": "Local storage records the last active day and, for each account, that this browser has finished checking its sign-up (counted, or not countable) or that the check is still pending. The marker name contains a hash derived from the account ID. It can be linked to the account. For 30 days after onboarding, we can count a missed sign-up on a later visit. Each account counts once. This limit applies to the check."
+          "purpose": "Local storage records the last active day and, for each account, that this browser has finished checking its sign-up (counted, or not countable) or that the check is still pending. The marker name contains a reference derived from the account ID. It can be linked to the account. For 30 days after onboarding, we can count a missed sign-up on a later visit. Each account counts once. This limit applies to the check."
         },
         {
           "name": "Count-once markers (lm.funnel.login_succeeded, lm.funnel.landing_fired, lm.funnel.<event>)",

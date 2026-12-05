@@ -77,9 +77,9 @@ To detect sign-up problems, we separately count how many accounts completed setu
 
 | Name | Type | Lifetime | Purpose |
 |---|---|---|---|
-| `lm.attr.first` | local storage | until you clear it | Local storage. The first recorded visit can include campaign tags (utm_source, utm_medium, utm_campaign, utm_content), the referring site, a landing page template and the capture time. Campaign details may be copied to a new account. The time helps check whether the visit preceded sign-up. |
+| `lm.attr.first` | local storage | until you clear it | Local storage. The first recorded visit can include campaign tags (utm_source, utm_medium, utm_campaign, utm_content), the referring site, the general path of the landing page and the capture time. Campaign details may be copied to a new account. The time helps check whether the visit preceded sign-up. |
 | `lm.funnel.last_seen_day` | local storage | until you clear it | the last day you were active, to count daily active users |
-| `lm.funnel.signup_repair.<hash>` | local storage | until you clear it or withdraw analytics consent | For each account, local storage records whether this browser has finished checking its sign-up (counted, or not countable) or that the check is still pending. The marker name contains a hash derived from the account ID. It can be linked to the account. For 30 days after onboarding, we can count a missed sign-up on a later visit. Each account counts once. This limit applies to the check. |
+| `lm.funnel.signup_repair.<hash>` | local storage | until you clear it or withdraw analytics consent | For each account, local storage records whether this browser has finished checking its sign-up (counted, or not countable) or that the check is still pending. The marker name contains a reference derived from the account ID. It can be linked to the account. For 30 days after onboarding, we can count a missed sign-up on a later visit. Each account counts once. This limit applies to the check. |
 | `lm.pilot.session` | session storage | until the tab closes | A random identifier groups browser measurement events in one tab. |
 | `lm.funnel.<event>` (for example `lm.funnel.landing_fired`, `lm.funnel.login_succeeded`, `pricing_viewed.pricing`) | session storage | until the tab closes | stops the same analytics event being counted twice |
 
