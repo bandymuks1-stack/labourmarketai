@@ -10921,7 +10921,8 @@
     "receivedTitle": "Užklausa gauta",
     "receivedBody": "Gavome jūsų užklausą ir laikome ją tolesniam kontaktui su jumis. Kad ją matytumėte paskyroje, susikurkite įmonės paskyrą arba prisijunkite tuo pačiu el. pašto adresu, kurį čia nurodėte. Kai parodysite, kad adresas jūsų, užklausa atsiras jūsų paskyros užklausose ir ten galėsite ją perimti. Ji nesusiejama automatiškai, o paskyra su kitu adresu jos nemato.",
     "partnerRouteTitle": "Statybų užklausoms — partnerių įmonių kelias",
-    "partnerRouteBody": "Jeigu tinkamo tiesioginio darbuotojo atitikmens dar nėra, statybų užklausoms pirmiausia galime rekomenduoti kreiptis į mūsų partnerę UAB „Nonstop Group“ (LT) — platformos operatorę. Tai padeda greičiau suderinti dokumentus, atsakomybes ir įdarbinimo eigą, kiekvieną žingsnį koordinuojant žmogui."
+    "partnerRouteBody": "Jeigu tinkamo tiesioginio darbuotojo atitikmens dar nėra, statybų užklausoms pirmiausia galime rekomenduoti kreiptis į mūsų partnerę UAB „Nonstop Group“ (LT) — platformos operatorę. Tai padeda greičiau suderinti dokumentus, atsakomybes ir įdarbinimo eigą, kiekvieną žingsnį koordinuojant žmogui.",
+    "notSpecified": "Nenurodyta"
   },
   "candidatePool": {
     "title": "Kandidatų telkinys",
