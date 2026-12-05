@@ -105,6 +105,12 @@
 > "tik job board / tik recruitment / tik CV / tik marketplace / tik ERP /
 > tik žurnalas / tik chatbot" struktūrą.
 
+## Finish existing work first
+
+Apply [AGENTS.md](AGENTS.md#finish-existing-work-first) and the
+[coordination limits and reservation procedure](docs/program/COORDINATION_REGISTER.md#12-claiming-and-project-wide-limits)
+before starting or switching work. The limits are shared across agents and sessions.
+
 ## No second implementation (binding, owner P0 2026-11-23)
 
 Before building any new function, page, route, component, navigation, store, API/RPC, SQL
