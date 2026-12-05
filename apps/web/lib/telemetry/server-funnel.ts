@@ -77,6 +77,10 @@ type ServerFunnelOptions = {
   /** `signup_completed` only: written by the later-visit repair (the row is
    *  marked `repaired`, with no locale or build; 20261204150000). */
   signupRepaired?: boolean;
+  /** `signup_completed` repair only: the device's capture time of
+   *  `firstTouchFallback` (the recorder checks it against the account's
+   *  registration window). */
+  firstTouchCapturedAt?: string | null;
   /** `signup_completed` only: the caller's start gate, checked right before
    *  the database call; false = the caller stopped waiting, write nothing
    *  (lib/telemetry/signup-completed.ts withTimeout). */
@@ -97,8 +101,13 @@ export async function recordServerFunnelEvent(
   try {
     // Checked BEFORE anything is read: no yes known to be missing, no campaign.
     const withCampaign = opts.analyticsConsent === undefined || opts.analyticsConsent === "granted";
+    // A later-visit repair never carries the ACCOUNT's campaign (Codex P2,
+    // round 21): the account metadata is user-editable after onboarding, so
+    // it is not read onto the repair's metadata; only the device's in-window
+    // first touch (firstTouchFallback) may fill the campaign.
+    const withAccountCampaign = withCampaign && opts.signupRepaired !== true;
     const [attribution, locale, previewMarker] = await Promise.all([
-      analyticsAttributionMetadata({ campaign: withCampaign }),
+      analyticsAttributionMetadata({ campaign: withAccountCampaign }),
       serverEventLocale(),
       serverPreviewMarker(),
     ]);
@@ -121,6 +130,9 @@ export async function recordServerFunnelEvent(
       ...(opts.analyticsConsent ? { analyticsConsent: opts.analyticsConsent } : {}),
       ...(withCampaign && opts.firstTouchFallback ? { firstTouchFallback: opts.firstTouchFallback } : {}),
       ...(opts.signupRepaired === true ? { signupRepaired: true } : {}),
+      ...(withCampaign && opts.signupRepaired === true && typeof opts.firstTouchCapturedAt === "string"
+        ? { firstTouchCapturedAt: opts.firstTouchCapturedAt }
+        : {}),
       ...(opts.mayStart ? { mayStart: opts.mayStart } : {}),
     });
   } catch (e) {

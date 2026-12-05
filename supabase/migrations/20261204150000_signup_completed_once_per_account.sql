@@ -613,13 +613,33 @@ update public.pilot_events e
 -- @plan-cache-proof: n/a — a uniqueness constraint only; no RPC or reader filters by it.
 -- 3. One canonical signup_completed row per ACCOUNT (any environment).
 --    An index of this name with any other shape (the earlier per-environment
---    draft, never applied to production) is replaced, under the lock above.
+--    draft, never applied to production, or a same-name index that is not
+--    unique, lacks the partial predicate, or covers another column; Codex
+--    P3, round 21) is dropped and recreated, under the lock above. The
+--    EXACT shape is required: unique, valid, on public.pilot_events, the one
+--    key column profile_id, no expression, and the partial predicate
+--    event_name = 'signup_completed' AND session_id = 'server:signup'
+--    (compared as Postgres prints it back, so a different predicate never
+--    passes).
 do $index_shape$
+declare
+  v_idx oid := to_regclass('public.uq_pilot_events_signup_completed_once')::oid;
 begin
-  if exists (select 1
-               from pg_index i
-              where i.indexrelid = coalesce(to_regclass('public.uq_pilot_events_signup_completed_once')::oid, 0)
-                and (i.indnatts <> 1 or i.indexprs is not null)) then
+  if v_idx is not null and not exists (
+       select 1
+         from pg_index i
+         join pg_attribute a on a.attrelid = i.indrelid and a.attnum = i.indkey[0]
+        where i.indexrelid = v_idx
+          and i.indrelid = 'public.pilot_events'::regclass
+          and i.indisunique
+          and i.indisvalid
+          and i.indnatts = 1
+          and i.indnkeyatts = 1
+          and i.indexprs is null
+          and a.attname = 'profile_id'
+          and i.indpred is not null
+          and pg_get_expr(i.indpred, i.indrelid)
+              = '((event_name = ''signup_completed''::text) AND (session_id = ''server:signup''::text))') then
     drop index public.uq_pilot_events_signup_completed_once;
   end if;
 end
@@ -713,6 +733,9 @@ declare
   v_campaign     jsonb := '{}'::jsonb;
   v_campaign_src text;
   v_repaired     boolean := false;
+  v_created_at   timestamptz;
+  v_captured_at  timestamptz;
+  v_captured_ok  boolean := false;
   v_server_keys  constant text[] := array['deploy_env', 'preview_host', 'surface', 'repaired'];
   v_campaign_keys constant text[] :=
     array['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'referrer_host', 'landing_path'];
@@ -790,7 +813,7 @@ begin
     end loop;
     -- The later-visit repair's own mark (Codex P3, round 11): not in the
     -- allowlist; it only blanks the return visit's locale and build below.
-    v_repaired := (p_metadata -> 'repaired') = 'true'::jsonb;
+    v_repaired := coalesce((p_metadata -> 'repaired') = 'true'::jsonb, false);
     -- One-way environment marker from the caller (non-production only).
     if jsonb_typeof(p_metadata -> 'deploy_env') = 'string'
        and p_metadata ->> 'deploy_env' in ('preview', 'local') then
@@ -827,8 +850,36 @@ begin
   -- none is the CALLER's first touch used: its campaign keys in the metadata,
   -- else the browser's record (p_attribution). The row records which one it
   -- holds: campaign_source = 'account' | 'first_touch'.
-  select u.raw_user_meta_data into v_user_meta from auth.users u where u.id = v_uid;
-  if jsonb_typeof(v_user_meta) = 'object' then
+  -- THE REPAIR NEVER READS THE ACCOUNT METADATA (Codex P2, round 21). The
+  -- account record is user-editable after onboarding, so at a later-visit
+  -- repair it is no evidence of the campaign that brought the account: the
+  -- account-preferred choice applies ONLY to the immediate write at
+  -- onboarding (the same request as the completion). A repair (`repaired`)
+  -- ignores the account record AND the caller's metadata campaign keys (the
+  -- app fills those from the same account record), and uses only the
+  -- browser's first-touch record (p_attribution) whose capture time
+  -- (`captured_at`, ISO 8601) lies inside the account's own registration
+  -- window [auth.users.created_at, profiles.onboarded_at]; anything else
+  -- leaves the campaign empty (lib/telemetry/signup-completed.ts
+  -- firstTouchWithinSignupWindow, the same rule in the app).
+  select u.raw_user_meta_data, u.created_at into v_user_meta, v_created_at
+    from auth.users u where u.id = v_uid;
+  if v_repaired then
+    if jsonb_typeof(p_attribution) = 'object'
+       and jsonb_typeof(p_attribution -> 'captured_at') = 'string'
+       and length(p_attribution ->> 'captured_at') between 10 and 64
+       and (p_attribution ->> 'captured_at') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}' then
+      begin
+        v_captured_at := (p_attribution ->> 'captured_at')::timestamptz;
+      exception when others then
+        v_captured_at := null;
+      end;
+      -- The app compares at millisecond precision (Date.parse).
+      v_captured_ok := v_captured_at is not null and v_created_at is not null
+                       and v_captured_at >= date_trunc('milliseconds', v_created_at)
+                       and v_captured_at <= v_onboarded_at;
+    end if;
+  elsif jsonb_typeof(v_user_meta) = 'object' then
     foreach v_key in array v_campaign_keys loop
       if jsonb_typeof(v_user_meta -> v_key) = 'string' then
         -- ≤ 120 characters AND ≤ 240 UTF-8 bytes, cut on a character
@@ -846,14 +897,18 @@ begin
       end if;
     end loop;
   end if;
-  foreach v_key in array v_campaign_keys loop
-    if v_meta ? v_key then
-      v_caller := v_caller || jsonb_build_object(v_key, v_meta -> v_key);
-    end if;
-  end loop;
+  if not v_repaired then
+    foreach v_key in array v_campaign_keys loop
+      if v_meta ? v_key then
+        v_caller := v_caller || jsonb_build_object(v_key, v_meta -> v_key);
+      end if;
+    end loop;
+  end if;
   v_meta := v_meta - v_campaign_keys;
-  -- The browser's first-touch record: six keys, strings, ≤ 120 chars.
-  if v_caller = '{}'::jsonb and jsonb_typeof(p_attribution) = 'object' then
+  -- The browser's first-touch record: six keys, strings, ≤ 120 chars (on a
+  -- repair only with a capture time inside the registration window).
+  if v_caller = '{}'::jsonb and jsonb_typeof(p_attribution) = 'object'
+     and (not v_repaired or v_captured_ok) then
     foreach v_key in array v_campaign_keys loop
       if jsonb_typeof(p_attribution -> v_key) = 'string'
          and length(p_attribution ->> v_key) between 1 and 120 then
@@ -1047,7 +1102,7 @@ end
 $$;
 
 comment on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) is
-  'The one writer of signup_completed: the caller''s own account, explicit consent, within 30 days of onboarding, once per account (unique index on the account; a canonical row in any environment answers exists to every other); dated at onboarded_at; metadata rebuilt from the app allowlist; route and landing_path reduced to their template; recorder mark; one-way environment of the request (server setting, a caller may only downgrade; no stored row is read as evidence); a later-visit repair from a non-production request is skipped; skipped for an onboarding before the cutover that has a legacy row in the same environment (one without is recorded only within 2 hours before the cutover); the final metadata (server fields and recorder mark included) and a campaign fill never exceed 2048 bytes; a later-visit repair stores repaired=true, locale unknown, app_version null; the account''s stored campaign wins over the caller''s when the row is first written (campaign_source account | first_touch); a later repair or lost race only fills a row without any campaign and never replaces an existing one. 20261204150000.';
+  'The one writer of signup_completed: the caller''s own account, explicit consent, within 30 days of onboarding, once per account (unique index on the account; a canonical row in any environment answers exists to every other); dated at onboarded_at; metadata rebuilt from the app allowlist; route and landing_path reduced to their template; recorder mark; one-way environment of the request (server setting, a caller may only downgrade; no stored row is read as evidence); a later-visit repair from a non-production request is skipped; skipped for an onboarding before the cutover that has a legacy row in the same environment (one without is recorded only within 2 hours before the cutover); the final metadata (server fields and recorder mark included) and a campaign fill never exceed 2048 bytes; a later-visit repair stores repaired=true, locale unknown, app_version null; the account''s stored campaign wins over the caller''s only on the immediate onboarding write (campaign_source account | first_touch); a later-visit repair never reads the account metadata nor the caller''s metadata campaign keys and uses only a first-touch record whose captured_at lies in [auth.users.created_at, onboarded_at]; a later repair or lost race only fills a row without any campaign and never replaces an existing one. 20261204150000.';
 
 revoke all on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) from public;
 revoke all on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) from anon;

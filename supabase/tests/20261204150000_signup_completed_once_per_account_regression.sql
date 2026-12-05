@@ -65,6 +65,8 @@ update public.signup_completed_cutover set cutover_at = now() - interval '25 day
 --   …f7 e-mail, onboarded now                   (later-visit repair row, C34)
 --   …f8 e-mail, onboarded now                   (final byte cap, campaign, C35)
 --   …f9 e-mail, onboarded now                   (final byte cap, server keys, C35)
+--   …ab..ae e-mail, created 3 days ago, onboarded 2 days ago (a REPAIR never
+--       reads the account metadata; only an in-window first touch, C40)
 insert into auth.users
   (instance_id, id, aud, role, email, encrypted_password,
    email_confirmed_at, created_at, updated_at,
@@ -78,7 +80,7 @@ select '00000000-0000-0000-0000-000000000000',
        'authenticated', 'authenticated', 'signup-once.' || n || '@local.test', '',
        now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
        '{"locale":"en"}'::jsonb, '', '', '', '', '', '', '', '', 0, false
-  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d3','e2','e3','f1','f2','f3','f4','f5','f6','f7','f8','f9','fa']) as n;
+  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d3','e2','e3','f1','f2','f3','f4','f5','f6','f7','f8','f9','fa','ab','ac','ad','ae']) as n;
 -- The two synthetic QA identities, by marker and by address (isSyntheticViewer).
 insert into auth.users
   (instance_id, id, aud, role, email, encrypted_password,
@@ -101,7 +103,7 @@ values
 -- The sign-up trigger creates the profile shells; make sure they exist.
 insert into public.profiles (id, email)
 select ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid, 'signup-once.' || n || '@local.test'
-  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d1','d3','e2','e3','f1','f2','f3','f4','f5','f6','f7','f8','f9','fa']) as n
+  from unnest(array['a1','a2','a3','a4','a5','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c7','c8','d1','d3','e2','e3','f1','f2','f3','f4','f5','f6','f7','f8','f9','fa','ab','ac','ad','ae']) as n
 on conflict (id) do nothing;
 insert into public.profiles (id, email)
 values ('5c0e0000-0000-4000-8000-0000000000d2', 'qa.walk-d2@labourmarket.ai')
@@ -112,7 +114,7 @@ insert into auth.identities (id, user_id, provider_id, provider, identity_data, 
 select gen_random_uuid(), ('5c0e0000-0000-4000-8000-0000000000' || n)::uuid,
        '5c0e0000-0000-4000-8000-0000000000' || n, 'email',
        jsonb_build_object('sub', '5c0e0000-0000-4000-8000-0000000000' || n), now(), now(), now()
-  from unnest(array['a2','a3','a4','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c8','d1','d2','d3','e2','e3','f1','f2','f3','f4','f5','f6','f7','f8','f9','fa']) as n;
+  from unnest(array['a2','a3','a4','a6','a7','a8','a9','b9','c1','c2','c3','c4','c5','c6','c8','d1','d2','d3','e2','e3','f1','f2','f3','f4','f5','f6','f7','f8','f9','fa','ab','ac','ad','ae']) as n;
 insert into auth.identities (id, user_id, provider_id, provider, identity_data, created_at, updated_at, last_sign_in_at)
 values
   (gen_random_uuid(), '5c0e0000-0000-4000-8000-0000000000a1', 'g-1', 'google',
@@ -135,6 +137,12 @@ update public.profiles set onboarded_at = now()
               '5c0e0000-0000-4000-8000-0000000000f3', '5c0e0000-0000-4000-8000-0000000000f5',
               '5c0e0000-0000-4000-8000-0000000000f6', '5c0e0000-0000-4000-8000-0000000000f7',
               '5c0e0000-0000-4000-8000-0000000000f8', '5c0e0000-0000-4000-8000-0000000000f9');
+update auth.users set created_at = now() - interval '3 days'
+ where id in ('5c0e0000-0000-4000-8000-0000000000ab', '5c0e0000-0000-4000-8000-0000000000ac',
+              '5c0e0000-0000-4000-8000-0000000000ad', '5c0e0000-0000-4000-8000-0000000000ae');
+update public.profiles set onboarded_at = now() - interval '2 days'
+ where id in ('5c0e0000-0000-4000-8000-0000000000ab', '5c0e0000-0000-4000-8000-0000000000ac',
+              '5c0e0000-0000-4000-8000-0000000000ad', '5c0e0000-0000-4000-8000-0000000000ae');
 update public.profiles set onboarded_at = now() - interval '25 days 1 hour'
  where id = '5c0e0000-0000-4000-8000-0000000000f1';
 update public.profiles set onboarded_at = now() - interval '28 days'
@@ -1486,6 +1494,113 @@ begin
   end if;
   if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000e3') <> 1 then raise exception 'FAIL C39: row count'; end if;
   raise notice 'PASS C39 an account campaign A on the row is kept when the account metadata later changes to B';
+end $$;
+
+-- ── C40. A LATER-VISIT REPAIR NEVER READS THE ACCOUNT METADATA (Codex P2,
+--        round 21). The account record is user-editable after onboarding,
+--        so at a repair it is no evidence of the campaign: the repair uses
+--        only the browser's first touch captured INSIDE [account created_at,
+--        onboarded_at]. The account-preferred choice stays for the immediate
+--        onboarding write (C14). Accounts created 3 days ago, onboarded 2.
+do $$
+declare v_res text; v_meta jsonb; v_in text; v_late text; v_early text;
+begin
+  v_in    := to_char((now() - interval '60 hours') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
+  v_late  := to_char((now() - interval '1 day') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
+  v_early := to_char((now() - interval '4 days') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
+  update auth.users set raw_user_meta_data = raw_user_meta_data || '{"utm_source":"added-later","utm_campaign":"edited"}'::jsonb
+   where id in ('5c0e0000-0000-4000-8000-0000000000ab', '5c0e0000-0000-4000-8000-0000000000ac',
+                '5c0e0000-0000-4000-8000-0000000000ad', '5c0e0000-0000-4000-8000-0000000000ae');
+  -- ab: a repair with the account campaign and caller metadata campaign keys
+  --     (the app's copy of the account record) and no first touch: a row
+  --     WITHOUT any campaign.
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000ab', 'granted',
+                             '{"repaired":true,"utm_source":"added-later","utm_medium":"meta"}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C40 ab: %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000ab' and event_name = 'signup_completed';
+  if v_meta ?| array['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'referrer_host', 'landing_path', 'campaign_source'] then
+    raise exception 'FAIL C40 ab: a repair took the account / metadata campaign %', v_meta;
+  end if;
+  -- ac: a repair with a first touch captured inside the window: recorded
+  --     with it (first_touch), never the account's.
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000ac', 'granted', '{"repaired":true}'::jsonb,
+                             jsonb_build_object('utm_source', 'fb', 'utm_campaign', 'w1', 'captured_at', v_in));
+  if v_res <> 'recorded' then raise exception 'FAIL C40 ac: %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000ac' and event_name = 'signup_completed';
+  if v_meta ->> 'utm_source' is distinct from 'fb' or v_meta ->> 'utm_campaign' is distinct from 'w1'
+     or v_meta ->> 'campaign_source' is distinct from 'first_touch' or v_meta ? 'captured_at' then
+    raise exception 'FAIL C40 ac: %', v_meta;
+  end if;
+  -- ad: captured AFTER the onboarding, BEFORE the account existed, missing,
+  --     or malformed: recorded without a campaign; then an in-window first
+  --     touch fills the empty row (attribution_filled), never the account's.
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000ad', 'granted', '{"repaired":true}'::jsonb,
+                             jsonb_build_object('utm_source', 'late-ad', 'captured_at', v_late));
+  if v_res <> 'recorded' then raise exception 'FAIL C40 ad: %', v_res; end if;
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000ad', 'granted', '{"repaired":true}'::jsonb,
+                             jsonb_build_object('utm_source', 'someone-else', 'captured_at', v_early));
+  if v_res <> 'exists' then raise exception 'FAIL C40 ad early: %', v_res; end if;
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000ad', 'granted', '{"repaired":true}'::jsonb,
+                             '{"utm_source":"no-time"}'::jsonb);
+  if v_res <> 'exists' then raise exception 'FAIL C40 ad missing: %', v_res; end if;
+  foreach v_in in array array['now', 'epoch', '2026-13-45T99:99', 'x'] loop
+    v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000ad', 'granted', '{"repaired":true}'::jsonb,
+                               jsonb_build_object('utm_source', 'bad-time', 'captured_at', v_in));
+    if v_res <> 'exists' then raise exception 'FAIL C40 ad malformed %: %', v_in, v_res; end if;
+  end loop;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000ad' and event_name = 'signup_completed';
+  if v_meta ?| array['utm_source', 'utm_campaign', 'campaign_source'] then
+    raise exception 'FAIL C40 ad: an out-of-window or account campaign was used %', v_meta;
+  end if;
+  v_in := to_char((now() - interval '60 hours') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000ad', 'granted', '{"repaired":true}'::jsonb,
+                             jsonb_build_object('utm_source', 'in-window', 'captured_at', v_in));
+  if v_res <> 'attribution_filled' then raise exception 'FAIL C40 ad fill: %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = '5c0e0000-0000-4000-8000-0000000000ad' and event_name = 'signup_completed';
+  if v_meta ->> 'utm_source' is distinct from 'in-window' or v_meta ->> 'campaign_source' is distinct from 'first_touch'
+     or v_meta ? 'utm_campaign' then
+    raise exception 'FAIL C40 ad fill: %', v_meta;
+  end if;
+  -- ae: the immediate write had no campaign; the account campaign added
+  --     later never fills it through a repair ('exists', row unchanged).
+  update auth.users set raw_user_meta_data = raw_user_meta_data - 'utm_source' - 'utm_campaign'
+   where id = '5c0e0000-0000-4000-8000-0000000000ae';
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000ae', 'granted', '{}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C40 ae: %', v_res; end if;
+  update auth.users set raw_user_meta_data = raw_user_meta_data || '{"utm_source":"added-later"}'::jsonb
+   where id = '5c0e0000-0000-4000-8000-0000000000ae';
+  v_res := pg_temp.record_as('5c0e0000-0000-4000-8000-0000000000ae', 'granted', '{"repaired":true,"utm_source":"added-later"}'::jsonb);
+  if v_res <> 'exists' then raise exception 'FAIL C40 ae repair: %', v_res; end if;
+  if exists (select 1 from public.pilot_events where profile_id = '5c0e0000-0000-4000-8000-0000000000ae'
+               and event_name = 'signup_completed' and metadata ?| array['utm_source', 'campaign_source']) then
+    raise exception 'FAIL C40 ae: a repair filled the row from the account metadata';
+  end if;
+  if pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000ab') + pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000ac')
+     + pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000ad') + pg_temp.rows_of('5c0e0000-0000-4000-8000-0000000000ae') <> 4 then
+    raise exception 'FAIL C40: row count';
+  end if;
+  raise notice 'PASS C40 a repair never reads the account metadata; only a first touch captured in [created_at, onboarded_at] fills an empty campaign';
+end $$;
+
+-- ── C41. THE INDEX SHAPE IS EXACT (Codex P3, round 21): unique, partial,
+--        on profile_id. Checked here on the applied index; a same-name
+--        non-unique index is replaced on a scratch apply (PR evidence).
+do $$
+begin
+  if not exists (
+       select 1 from pg_index i
+         join pg_attribute a on a.attrelid = i.indrelid and a.attnum = i.indkey[0]
+        where i.indexrelid = 'public.uq_pilot_events_signup_completed_once'::regclass
+          and i.indisunique and i.indnatts = 1 and i.indexprs is null and a.attname = 'profile_id'
+          and pg_get_expr(i.indpred, i.indrelid)
+              = '((event_name = ''signup_completed''::text) AND (session_id = ''server:signup''::text))') then
+    raise exception 'FAIL C41: the index is not unique / partial / on profile_id';
+  end if;
+  raise notice 'PASS C41 the once-per-account index has the exact shape';
 end $$;
 
 -- ── C19. Apply order (Codex P2 #1): the precondition is in the file ───

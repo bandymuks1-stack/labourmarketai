@@ -327,8 +327,12 @@ export async function getTimeToFirstValueByActor(
     { maxRows: WINDOW_ROWS },
   );
   const error = paged.error as { message?: string } | null;
-  // A failed page, or a read that hit its cap (older rows MAY exist, so a
-  // start could be missing and every time skewed): unknown, not a number.
-  if (error || paged.truncated) return { available: false, byActor: [], usersWithStart: 0, excludedPreview: 0 };
+  // Only a failed read is unknown. A read that reached its cap is the
+  // report over the NEWEST {@link WINDOW_ROWS} qualifying events, which is
+  // what the panel states ("Medians over the last 8000 events"; Codex P2,
+  // round 21: the whole report must not go unavailable once that many
+  // events exist). The canonical-row exclusion above keeps the server
+  // signup rows from using up that window.
+  if (error) return { available: false, byActor: [], usersWithStart: 0, excludedPreview: 0 };
   return summariseTtfv(paged.rows as TtfvRow[]);
 }

@@ -144,7 +144,7 @@ describe("time to first real value, per actor (pure)", () => {
   });
 });
 
-describe("the read excludes the server signup rows IN THE QUERY; a capped read is unknown (Codex P2, 2026-12-05)", () => {
+describe("the read excludes the server signup rows IN THE QUERY; a capped read covers the newest 8,000 events (Codex P2)", () => {
   type Call = [string, ...unknown[]];
   /** A PostgREST-shaped fake: records every filter; each page answers `page(n)`. */
   function fakeSupabase(page: (n: number, want: number) => unknown[]) {
@@ -193,8 +193,31 @@ describe("the read excludes the server signup rows IN THE QUERY; a capped read i
     }
   });
 
-  it("a read that fills the 8,000-row cap is unknown, not a lower-bound number", async () => {
-    const { client } = fakeSupabase((n, want) => Array.from({ length: want }, (_, i) => startRow(n * 1000 + i)));
+  it("a read that fills the 8,000-row cap is the report over the newest 8,000 events, still available (Codex P2 round 21)", async () => {
+    let pages = 0;
+    const { client, queries } = fakeSupabase((n, want) => {
+      pages = n + 1;
+      return Array.from({ length: want }, (_, i) => startRow(n * 1000 + i));
+    });
+    const out = await getTimeToFirstValueByActor(client as never);
+    expect(out.available).toBe(true);
+    // Exactly the newest 8,000 rows were read (8 pages of 1,000), no more.
+    expect(pages).toBe(8);
+    expect(out.usersWithStart).toBe(8000);
+    for (const calls of queries) {
+      expect(calls).toContainEqual(["not", "session_id", "like", "server:signup*"]);
+    }
+  });
+
+  it("only a failed read is unavailable", async () => {
+    const client = {
+      from() {
+        const q: Record<string, unknown> = {};
+        for (const m of ["select", "in", "not", "lte", "or", "order", "limit"]) q[m] = () => q;
+        q.then = (ok: (v: unknown) => void) => ok({ data: null, error: { message: "boom" } });
+        return q;
+      },
+    };
     const out = await getTimeToFirstValueByActor(client as never);
     expect(out).toEqual({ available: false, byActor: [], usersWithStart: 0, excludedPreview: 0 });
   });

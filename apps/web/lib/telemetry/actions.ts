@@ -10,7 +10,11 @@ import {
   telemetryAppVersion,
   telemetryOriginFromEnv,
 } from "./production-host";
-import { boundCampaignRecord, firstTouchFromUserMetadata } from "./first-touch-user-metadata";
+import {
+  boundCampaignRecord,
+  firstTouchFromUserMetadata,
+  USER_METADATA_FIRST_TOUCH_KEYS,
+} from "./first-touch-user-metadata";
 import {
   SIGNUP_COMPLETED_DROPPED_KEYS,
   redactRouteTokens,
@@ -80,6 +84,11 @@ export type TelemetryEventInput = {
    *  the return visit's are not the registration's (Codex P3, round 11; the
    *  recorder applies the same rule). It can only remove data. */
   signupRepaired?: boolean;
+  /** `signup_completed` repair only: the capture time of
+   *  `firstTouchFallback`, sent to the recorder as `captured_at`; the
+   *  recorder credits a repair's campaign only inside the account's
+   *  registration window (Codex P2, round 21). It can only remove data. */
+  firstTouchCapturedAt?: string | null;
   /** `signup_completed` only, server-side callers only (a browser cannot
    *  send a function): checked RIGHT BEFORE the recorder call; false means
    *  the caller already stopped waiting, so nothing is started (Codex P2,
@@ -379,6 +388,9 @@ export async function recordTelemetryEvent(
       ),
     );
     const repaired = input.signupRepaired === true;
+    // A repair never sends the account's campaign keys in its metadata
+    // (Codex P2, round 21); the recorder ignores them on a repair as well.
+    if (repaired) for (const k of USER_METADATA_FIRST_TOUCH_KEYS) delete signupMetadata[k];
     // The caller's start gate, read with nothing awaited before the call: a
     // timed-out attempt never starts a write later (Codex P2, round 12).
     if (typeof input.mayStart === "function" && !input.mayStart()) {
@@ -395,7 +407,12 @@ export async function recordTelemetryEvent(
       p_metadata: repaired ? { ...signupMetadata, repaired: true } : signupMetadata,
       p_attribution:
         consent === "granted" && input.omitAccountCampaign !== true
-          ? templatePathAttribution(firstTouchFromUserMetadata(input.firstTouchFallback ?? null))
+          ? {
+              ...templatePathAttribution(firstTouchFromUserMetadata(input.firstTouchFallback ?? null)),
+              ...(repaired && typeof input.firstTouchCapturedAt === "string" && input.firstTouchCapturedAt.length <= 64
+                ? { captured_at: input.firstTouchCapturedAt }
+                : {}),
+            }
           : {},
     });
     if (rpcError) {

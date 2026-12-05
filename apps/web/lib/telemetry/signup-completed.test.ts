@@ -476,7 +476,9 @@ describe("the later-visit repair (a lost row, or consent given after onboarding)
     expect(repair).toMatch(
       /const accountCreatedAt = typeof user\.created_at === "string" \? user\.created_at : null;\s+const firstTouch = firstTouchWithinSignupWindow\(firstTouchCapturedAtValue, accountCreatedAt, onboardedAt\)\s+\? parseFirstTouchField\(firstTouchValue\)\s+: null;/,
     );
-    expect(repair).toContain("recordSignupCompleted(user, false, consent, { firstTouch, repaired: true })");
+    expect(repair).toMatch(
+      /recordSignupCompleted\(user, false, consent, \{\s+firstTouch,\s+firstTouchCapturedAt: firstTouch \? \(firstTouchCapturedAtValue as string\) : null,\s+repaired: true,\s+\}\)/,
+    );
     expect(repair).not.toMatch(/\.from\("pilot_events"\)/);
   });
   const marker = read(join(WEB, "lib", "telemetry", "signup-repair-marker.ts"));
@@ -565,7 +567,8 @@ describe("server funnel: a known refusal never reads the account's campaign", ()
   const actionsSrc = read(join(WEB, "lib", "telemetry", "actions.ts"));
   it("decides before reading and passes the decision to both campaign sources", () => {
     expect(funnel).toMatch(/const withCampaign = opts\.analyticsConsent === undefined \|\| opts\.analyticsConsent === "granted";/);
-    expect(funnel).toContain("analyticsAttributionMetadata({ campaign: withCampaign })");
+    expect(funnel).toContain("const withAccountCampaign = withCampaign && opts.signupRepaired !== true;");
+    expect(funnel).toContain("analyticsAttributionMetadata({ campaign: withAccountCampaign })");
     expect(funnel).toContain("omitAccountCampaign: true");
     expect(attribution).toMatch(/opts\.campaign === false \? Promise\.resolve\(\{\}\) : resolveFirstTouchAttribution\(\)/);
     expect(actionsSrc).toMatch(/input\.omitAccountCampaign !== true \? firstTouchFromUserMetadata/);
@@ -648,7 +651,8 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(recorder).toMatch(/exception when unique_violation then/);
     expect(recorder).toMatch(/length\(p_attribution ->> v_key\) between 1 and 120/);
     // The browser's record is read only when the caller's metadata has no campaign.
-    expect(recorder).toMatch(/if v_caller = '\{\}'::jsonb and jsonb_typeof\(p_attribution\) = 'object' then/);
+    // On a repair only with a capture time inside the registration window (Codex P2 round 21).
+    expect(recorder).toMatch(/if v_caller = '\{\}'::jsonb and jsonb_typeof\(p_attribution\) = 'object'\s+and \(not v_repaired or v_captured_ok\) then/);
     // A canonical row WITH any campaign (account or first_touch) is never
     // changed; only one without a campaign is filled (Codex P2, round 17).
     expect(recorder).toMatch(/and not \(e\.metadata \?\| v_campaign_keys\);/);
@@ -751,7 +755,7 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(read(REGRESSION)).toMatch(/C35\. THE FINAL BYTE CAP/);
   });
   it("a later-visit repair row is marked and stores no locale or build (Codex P3 round 11)", () => {
-    expect(recorder).toContain("v_repaired := (p_metadata -> 'repaired') = 'true'::jsonb;");
+    expect(recorder).toContain("v_repaired := coalesce((p_metadata -> 'repaired') = 'true'::jsonb, false);");
     expect(recorder).toContain(
       "case when v_repaired then 'unknown' else left(coalesce(nullif(p_locale, ''), 'unknown'), 16) end,",
     );
@@ -782,7 +786,7 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
   });
   it("the ACCOUNT's stored campaign wins over the caller's; a caller campaign is replaced by it later (Codex P5)", () => {
     // Read from the account record by the recorder itself, never from the caller.
-    expect(recorder).toContain("select u.raw_user_meta_data into v_user_meta from auth.users u where u.id = v_uid;");
+    expect(recorder).toMatch(/select u\.raw_user_meta_data, u\.created_at into v_user_meta, v_created_at\s+from auth\.users u where u\.id = v_uid;/);
     // Bounded like lib/telemetry/first-touch-user-metadata.ts: 120 characters
     // AND 240 bytes (capCampaignValue), cut on a character boundary, trimmed
     // (Codex P3, 2026-12-05; SQL C38).
@@ -1200,7 +1204,7 @@ describe("signupRouteTemplate (Codex P2: no token in the stored route)", () => {
     const actionsSrc = read(join(WEB, "lib", "telemetry", "actions.ts"));
     expect(actionsSrc).toContain("const signupMetadata = templatePathAttribution(");
     expect(actionsSrc).toContain(
-      "? templatePathAttribution(firstTouchFromUserMetadata(input.firstTouchFallback ?? null))",
+      "...templatePathAttribution(firstTouchFromUserMetadata(input.firstTouchFallback ?? null)),",
     );
     expect(read(join(WEB, "lib", "telemetry", "attribution.ts"))).toContain(
       "const landing = sanitizeValue(signupRouteTemplate(window.location.pathname));",
@@ -1425,7 +1429,47 @@ describe("the later-visit repair credits only a campaign captured inside the acc
     repairIo.recorder = recorder;
     const capturedInside = new Date(Date.now() - 6 * 86_400_000).toISOString();
     await repairSignupCompleted("granted", { utm_campaign: "welder-w1" }, capturedInside);
-    expect(recorder.mock.calls[0]![1]).toMatchObject({ firstTouchFallback: { utm_campaign: "welder-w1" } });
+    expect(recorder.mock.calls[0]![1]).toMatchObject({
+      firstTouchFallback: { utm_campaign: "welder-w1" },
+      firstTouchCapturedAt: capturedInside,
+      signupRepaired: true,
+    });
+  });
+  it("an out-of-window campaign sends no capture time either (Codex P2 round 21)", async () => {
+    const { repairSignupCompleted } = await import("./signup-completed-actions");
+    repairIo.onboardedAt = onboarded();
+    repairIo.createdAt = created();
+    const recorder = vi.fn().mockResolvedValue(ok);
+    repairIo.recorder = recorder;
+    await repairSignupCompleted("granted", { utm_campaign: "late" }, new Date(Date.now() - 86_400_000).toISOString());
+    const sent = recorder.mock.calls[0]![1] as Record<string, unknown>;
+    expect(sent).not.toHaveProperty("firstTouchFallback");
+    expect(sent).not.toHaveProperty("firstTouchCapturedAt");
+    expect(sent).toMatchObject({ signupRepaired: true });
+  });
+});
+
+describe("a later-visit repair never reads the account metadata (Codex P2 round 21)", () => {
+  const funnel = read(join(WEB, "lib", "telemetry", "server-funnel.ts"));
+  const actionsSrc = read(join(WEB, "lib", "telemetry", "actions.ts"));
+  const sql = read(MIGRATION);
+  it("the app: no account campaign on a repair's metadata; the capture time goes to the recorder", () => {
+    expect(funnel).toContain("analyticsAttributionMetadata({ campaign: withAccountCampaign })");
+    expect(actionsSrc).toContain("if (repaired) for (const k of USER_METADATA_FIRST_TOUCH_KEYS) delete signupMetadata[k];");
+    expect(actionsSrc).toMatch(/repaired && typeof input\.firstTouchCapturedAt === "string"[^?]*\? \{ captured_at: input\.firstTouchCapturedAt \}/);
+  });
+  it("the recorder: account metadata only on the immediate write; a repair only an in-window first touch", () => {
+    expect(sql).toContain("v_repaired := coalesce((p_metadata -> 'repaired') = 'true'::jsonb, false);");
+    const start = sql.search(/ {2}if v_repaired then\r?\n {4}if jsonb_typeof\(p_attribution\) = 'object'/);
+    const end = sql.indexOf("  elsif jsonb_typeof(v_user_meta) = 'object' then");
+    expect(start).toBeGreaterThan(0);
+    expect(end).toBeGreaterThan(start);
+    const repairBranch = sql.slice(start, end);
+    expect(repairBranch).not.toContain("v_acct :=");
+    expect(repairBranch).toContain("v_captured_at >= date_trunc('milliseconds', v_created_at)");
+    expect(repairBranch).toContain("v_captured_at <= v_onboarded_at");
+    expect(sql).toMatch(/if not v_repaired then\s+foreach v_key in array v_campaign_keys loop\s+if v_meta \? v_key then/);
+    expect(sql).toContain("and (not v_repaired or v_captured_ok) then");
   });
 });
 

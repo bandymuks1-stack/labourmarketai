@@ -294,6 +294,11 @@ export type RecordSignupCompletedOptions = {
    *  `repaired` and stores no locale or build (the return visit's are not
    *  the registration's). Only the repair action sets it. */
   repaired?: boolean;
+  /** The later-visit repair only: the device's capture time of
+   *  `firstTouch` (ISO 8601). The recorder credits a repair's campaign only
+   *  from a first touch captured inside [account created_at, onboarded_at]
+   *  and never reads the account metadata on a repair (Codex P2, round 21). */
+  firstTouchCapturedAt?: string | null;
   record?: Recorder;
   timeoutMs?: number;
   /** Total budget for both attempts (default SIGNUP_RECORD_TOTAL_BUDGET_MS). */
@@ -342,6 +347,9 @@ export async function recordSignupCompleted(
           analyticsConsent: "granted",
           ...(firstTouch ? { firstTouchFallback: firstTouch } : {}),
           ...(opts.repaired === true ? { signupRepaired: true } : {}),
+          ...(firstTouch && opts.repaired === true && typeof opts.firstTouchCapturedAt === "string"
+            ? { firstTouchCapturedAt: opts.firstTouchCapturedAt }
+            : {}),
         }),
       ms,
     );

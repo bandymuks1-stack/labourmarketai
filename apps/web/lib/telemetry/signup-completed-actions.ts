@@ -108,7 +108,13 @@ export async function repairSignupCompleted(
     const firstTouch = firstTouchWithinSignupWindow(firstTouchCapturedAtValue, accountCreatedAt, onboardedAt)
       ? parseFirstTouchField(firstTouchValue)
       : null;
-    const outcome = await recordSignupCompleted(user, false, consent, { firstTouch, repaired: true });
+    // The capture time travels with it: the recorder checks the same window
+    // and, on a repair, never reads the account metadata (Codex P2, round 21).
+    const outcome = await recordSignupCompleted(user, false, consent, {
+      firstTouch,
+      firstTouchCapturedAt: firstTouch ? (firstTouchCapturedAtValue as string) : null,
+      repaired: true,
+    });
     return answer(outcome === "failed" ? "retry" : "done");
   } catch {
     return answer("retry");
