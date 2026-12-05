@@ -610,7 +610,9 @@ test("J-AGY. an agency sees the shared need, proposes its worker; the company ac
 
   // N-1 (Swedish employer audit 2026-11-11): the proposal REACHES the company.
   // Exactly one notification, for the need's owner and nobody else, keyed on
-  // the offer and carrying only the need's id (no name, contact or CV field).
+  // the offer and carrying only ids: the need's and the recipient's
+  // organization (PR #4014: a notification sent for an organization names it),
+  // no name, contact or CV field.
   await expect
     .poll(
       async () =>
@@ -621,7 +623,7 @@ test("J-AGY. an agency sees the shared need, proposes its worker; the company ac
         ).map((r) => `${r.recipient_profile_id}:${JSON.stringify(r.metadata)}`),
       { message: "one notification, to the need's owner, ids only", timeout: 30_000 },
     )
-    .toEqual([`${s.coId}:${JSON.stringify({ requestId: s.needId })}`]);
+    .toEqual([`${s.coId}:${JSON.stringify({ requestId: s.needId, organizationId: s.coOrgId })}`]);
 
   // The aggregate notice's destination shows the same actionable offer
   // without selecting a default need or opening the unrelated scouting list.
@@ -638,7 +640,8 @@ test("J-AGY. an agency sees the shared need, proposes its worker; the company ac
     .first();
   await expect(bellRow, "the bell shows the agency's proposal").toBeVisible({ timeout: 30_000 });
   await bellRow.locator('[data-testid^="notification-signal-"]').click();
-  await co.waitForURL(`${BASE}/en/dashboard/company/scouting?offerNotice=candidate&offer=${s.offerId}&request=${s.needId}`, { timeout: 30_000 });
+  // The link names the need's organization (`org`, PR #4014).
+  await co.waitForURL(`${BASE}/en/dashboard/company/scouting?offerNotice=candidate&offer=${s.offerId}&request=${s.needId}&org=${s.coOrgId}`, { timeout: 30_000 });
   await expect(co.getByRole("main").getByTestId("offer-notice-target")).toBeVisible();
 
   // The company sees the proposal on the need's scouting page and accepts it.

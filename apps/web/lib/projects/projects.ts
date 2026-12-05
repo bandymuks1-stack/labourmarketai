@@ -138,7 +138,11 @@ export const MANAGED_PROJECTS_BUCKET_LIMIT = 100;
  * working vs finished. Rows marked DUPLICATE are excluded, matching the list.
  * Null = the count could not be read (never a fabricated zero).
  */
-export async function countManagedProjects(): Promise<{
+export async function countManagedProjects(
+  /** `organizationId` (PR #4014 round 15): a page opened for ONE organization
+   *  (`?org=`) counts only its projects — never the account-wide totals. */
+  opts: { readonly organizationId?: string | null } = {},
+): Promise<{
   active: number;
   archived: number;
 } | null> {
@@ -149,6 +153,7 @@ export async function countManagedProjects(): Promise<{
   if (!user) return null;
   const count = async (completed: boolean, excludeDuplicates: boolean) => {
     let q = asAny(supabase).from("projects").select("id", { count: "exact", head: true });
+    if (opts.organizationId) q = q.eq("organization_id", opts.organizationId);
     q = completed ? q.eq("status", "completed") : q.or("status.is.null,status.neq.completed");
     if (excludeDuplicates) q = q.or("record_state.is.null,record_state.neq.duplicate");
     return q;
@@ -177,7 +182,9 @@ export async function countManagedProjects(): Promise<{
  * instead of a list that only says "100 of 180 shown".
  */
 export async function listManagedProjects(
-  opts: { readonly finishedPage?: number } = {},
+  /** `organizationId` (PR #4014 round 15): only that organization's projects,
+   *  filtered IN the query so each capped bucket holds its rows alone. */
+  opts: { readonly finishedPage?: number; readonly organizationId?: string | null } = {},
 ): Promise<ManagedProject[]> {
   const finishedPage = Math.max(0, Math.floor(opts.finishedPage ?? 0));
   const supabase = await createClient();
@@ -196,7 +203,8 @@ export async function listManagedProjects(
   const run = (columns: string, completed: boolean) => {
     // DUPLICATE rows are filtered in the query, so a page holds a full
     // bucket of real projects and its boundaries match countManagedProjects.
-    const q = asAny(supabase).from("projects").select(columns).neq("record_state", "duplicate");
+    const all = asAny(supabase).from("projects").select(columns).neq("record_state", "duplicate");
+    const q = opts.organizationId ? all.eq("organization_id", opts.organizationId) : all;
     const ordered = (
       completed ? q.eq("status", "completed") : q.or("status.is.null,status.neq.completed")
     )

@@ -116,7 +116,8 @@
       "entryDeleted": "Ieraksts ir izdzēsts — kartīte vairs nav aktuāla un tiks noņemta no saraksta.",
       "staleTerminalHint": "Nekas netika ierakstīts. Ja darbinieks saglabāja jaunāku versiju, tā parādīsies iesūtnē kā jauna kartīte."
     },
-    "loadFailed": "Neizdevās ielādēt pārskatīšanas rindu. Tas nenozīmē, ka nav ko pārskatīt — mēģiniet vēlreiz."
+    "loadFailed": "Neizdevās ielādēt pārskatīšanas rindu. Tas nenozīmē, ka nav ko pārskatīt — mēģiniet vēlreiz.",
+    "mayBeIncomplete": "Ierakstu ir pārāk daudz, lai tos nolasītu uzreiz, tāpēc šis saraksts var būt nepilnīgs."
   },
   "listEmpty": "[EN] No entries yet.",
   "listTitle": "[EN] Entries",

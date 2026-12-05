@@ -1316,7 +1316,7 @@ test("E-1. an institution trains people and invites a learner by link; a student
   await inst.goto(`${BASE}/en/dashboard`);
   await expect(inst.getByTestId("company-model-primary")).toHaveAttribute(
     "href",
-    /\/en\/dashboard\/network\?invite=1&type=join_organization&org=[0-9a-f-]+&relationship=student$/,
+    /\/en\/dashboard\/network\?invite=1&type=join_organization&relationship=student&org=[0-9a-f-]+$/,
     { timeout: 30_000 },
   );
   const link = await inviteLearnerLink(inst, EDU.learnerName);

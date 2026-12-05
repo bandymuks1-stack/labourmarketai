@@ -4,6 +4,8 @@ import { UserSearch } from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import {
@@ -64,7 +66,18 @@ export default async function CompanyNeedsPage({
       ? repeatRaw
       : null;
   setRequestLocale(locale);
+  // A `?org=` link naming another workspace: the switch (or "unavailable")
+  // INSTEAD of the page, decided in this request before any read
+  // (lib/navigation/workspace-link-gate.tsx). The role gate runs first except
+  // for an organization the person governs (lib/auth/org-link-recovery.ts).
+  const linkGate = await workspaceLinkGate("/dashboard/company/needs", sp, {
+    roleGate: () => requireRoleOrRedirect(locale, "company"),
+  });
+  if (linkGate) return linkGate;
   await requireRoleOrRedirect(locale, "company");
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
 
   const tNeeds = await getTranslations("organizationDoors.pages.needs");
   const tNeedsAgency = await getTranslations("organizationDoors.pages.needsAgency");
@@ -164,7 +177,7 @@ export default async function CompanyNeedsPage({
 
       {/* THE NEXT STEP FIRST: matching lives one door further. */}
       <Link
-        href="/dashboard/company/scouting"
+        href={keepWorkspaceParam("/dashboard/company/scouting", currentOrg)}
         data-testid="company-needs-matching-door"
         className="flex items-center gap-3 rounded-card border border-ink-600 bg-ink-800/40 px-4 py-3 transition-colors hover:border-brand-blue"
       >
@@ -207,7 +220,7 @@ export default async function CompanyNeedsPage({
               data-testid="company-needs-audience-choice"
             >
               <Link
-                href="/dashboard/company/needs?audience=need#demand-intake"
+                href={keepWorkspaceParam("/dashboard/company/needs?audience=need#demand-intake", currentOrg)}
                 aria-current={!isStaffingAgency ? "true" : undefined}
                 className={chipLinkClassName(!isStaffingAgency)}
                 data-testid="company-needs-audience-need"
@@ -215,7 +228,7 @@ export default async function CompanyNeedsPage({
                 {tWow("demand.hire.title")}
               </Link>
               <Link
-                href="/dashboard/company/needs?audience=offer#demand-intake"
+                href={keepWorkspaceParam("/dashboard/company/needs?audience=offer#demand-intake", currentOrg)}
                 aria-current={isStaffingAgency ? "true" : undefined}
                 className={chipLinkClassName(isStaffingAgency)}
                 data-testid="company-needs-audience-offer"
@@ -298,7 +311,7 @@ export default async function CompanyNeedsPage({
           /company-need submissions continue here as a real draft demand. */}
       {claimableState.status === "email_unverified" ? (
         <div id="company-claims-verify" className="scroll-mt-20">
-          <VerifyEmailPrompt locale={locale} next="/dashboard/company/needs" variant="intake" />
+          <VerifyEmailPrompt locale={locale} next={keepWorkspaceParam("/dashboard/company/needs", currentOrg)} variant="intake" />
         </div>
       ) : null}
       {claimableIntakes.length > 0 ? (

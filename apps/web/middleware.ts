@@ -5,6 +5,7 @@ import { createServerClient } from "@supabase/ssr";
 import { routing } from "@/lib/i18n/routing";
 import {
   DASHBOARD_PATHNAME_HEADER,
+  DASHBOARD_SEARCH_HEADER,
   isDashboardPath,
   stripLocaleSegment,
 } from "@/lib/auth/role-gated-routes";
@@ -267,7 +268,9 @@ function hasFreshAccessToken(request: NextRequest): boolean {
  * So each gets exactly one value, and they are different values because the two
  * gates ask different questions:
  *   - the dashboard asks "which route is this?" → the locale-stripped path,
- *     which `ROLE_GATED_PREFIXES` turns into a required role;
+ *     which `ROLE_GATED_PREFIXES` turns into a required role — and, for the
+ *     company gate's `?org=` workspace recovery only, the verbatim query
+ *     (`DASHBOARD_SEARCH_HEADER`, interpreted by lib/auth/org-link-recovery.ts);
  *   - onboarding asks "where was this person going?" → the resolved safe
  *     return path, because an already-onboarded visitor must land on the
  *     invite/door they followed, not on a bare dashboard.
@@ -306,7 +309,12 @@ function withGateHeaders(request: NextRequest): NextRequest {
   if (!dashboard && !onboarding) return request;
 
   const headers = new Headers(request.headers);
-  if (dashboard) headers.set(DASHBOARD_PATHNAME_HEADER, path);
+  if (dashboard) {
+    headers.set(DASHBOARD_PATHNAME_HEADER, path);
+    // Verbatim, never interpreted here: the company gate's `?org=` workspace
+    // recovery reads it (lib/auth/org-link-recovery.ts).
+    headers.set(DASHBOARD_SEARCH_HEADER, request.nextUrl.search);
+  }
   if (onboarding) {
     // Always set, even with no `?next=`: `getSafeReturnPath` already answers
     // the default (`/<locale>/dashboard`) for a missing or rejected value, so

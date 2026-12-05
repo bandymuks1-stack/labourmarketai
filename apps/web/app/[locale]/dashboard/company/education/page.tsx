@@ -3,6 +3,8 @@ import { setRequestLocale, getTranslations } from "next-intl/server";
 import { BadgeCheck, BookOpen, TrendingUp, Users } from "lucide-react";
 
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import {
@@ -25,7 +27,7 @@ import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/company/education");
 
-const educationPath = "/dashboard/company/education";
+const educationPath = "/dashboard/company/education" as const;
 const sections = [
   { id: "learners", label: "roleDashboards.company.learners.title", icon: Users },
   { id: "programs", label: "roleDashboards.company.programs.title", icon: BookOpen },
@@ -55,7 +57,18 @@ export default async function CompanyEducationPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // A `?org=` link naming another workspace: the switch (or "unavailable")
+  // INSTEAD of the page, decided in this request before any read
+  // (lib/navigation/workspace-link-gate.tsx). The role gate runs first except
+  // for an organization the person governs (lib/auth/org-link-recovery.ts).
+  const linkGate = await workspaceLinkGate("/dashboard/company/education", searchParams, {
+    roleGate: () => requireRoleOrRedirect(locale, "company"),
+  });
+  if (linkGate) return linkGate;
   await requireRoleOrRedirect(locale, "company");
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
   const t = await getTranslations("organizationDoors.pages.education");
   const tLearners = await getTranslations("roleDashboards.company.learners");
 
@@ -79,7 +92,7 @@ export default async function CompanyEducationPage({
   // organization, so the address leads back to Dabar rather than to an
   // empty room.
   if (!capabilityOrgId || !declaredCapabilities.includes("training_provider")) {
-    redirect(`/${locale}/dashboard/company`);
+    redirect(`/${locale}${keepWorkspaceParam("/dashboard/company", currentOrg)}`);
   }
 
   const { view } = await searchParams;
@@ -90,7 +103,7 @@ export default async function CompanyEducationPage({
       <HashTabRedirect tabByAnchor={sectionByAnchor} current={section?.id ?? "menu"} param="view" />
       {section ? (
         <>
-          <PageBack href={educationPath} data-testid="education-back">{t("title")}</PageBack>
+          <PageBack href={keepWorkspaceParam(educationPath, currentOrg)} data-testid="education-back">{t("title")}</PageBack>
           {section.id === "learners" && <InstitutionLearnersSection organizationId={capabilityOrgId} />}
           {section.id === "programs" && <InstitutionProgramsSection organizationId={capabilityOrgId} />}
           {section.id === "recognition" && <InstitutionRecognitionSection organizationId={capabilityOrgId} />}
@@ -116,7 +129,7 @@ export default async function CompanyEducationPage({
           </header>
           <PremiumActionDeck ariaLabel={t("title")} layout="list" items={sections.map(item => ({
             key: item.id, label: labels(item.label), icon: item.icon,
-            href: `${educationPath}?view=${item.id}`, prefetch: false,
+            href: keepWorkspaceParam(`${educationPath}?view=${item.id}`, currentOrg), prefetch: false,
           }))} />
         </>
       )}

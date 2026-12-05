@@ -22,6 +22,7 @@ import { deriveIsAdmin } from "@/lib/auth/admin-signal";
 import { readActiveRoleRows } from "@/lib/auth/profile-roles";
 import {
   DASHBOARD_PATHNAME_HEADER,
+  DASHBOARD_SEARCH_HEADER,
   refusalDestination,
   routeRequirement,
 } from "@/lib/auth/role-gated-routes";
@@ -29,6 +30,7 @@ import { readAdminUiHidden } from "@/lib/auth/admin-ui-pref";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
 import { workspaceOpensCompanySpace } from "@/lib/company/organization-authority";
+import { orgLinkRecoveryOrganization } from "@/lib/auth/org-link-recovery";
 import { isHistoryGrantPath } from "@/lib/organization-evidence/history-grant-paths";
 import { hasLiveHistoryReadGrant } from "@/lib/organization-evidence/history-read-access";
 import type { SwitchableOrganization } from "@/lib/company/organization-switch";
@@ -167,7 +169,8 @@ export default async function DashboardLayout({
   // (React reuses this layout, so it does not re-run) and on any request where
   // the middleware header never arrived. Nothing here can grant access that
   // they would refuse: this gate only ever refuses EARLIER.
-  const gatedPath = (await headers()).get(DASHBOARD_PATHNAME_HEADER);
+  const gateHeaders = await headers();
+  const gatedPath = gateHeaders.get(DASHBOARD_PATHNAME_HEADER);
   const requirement = gatedPath ? routeRequirement(gatedPath) : null;
   // MEMBERSHIP IS THE COMPANY GATE TOO (capability matrix P1, 2026-09-23):
   // a governance membership in the ACTIVE workspace opens the employer
@@ -221,7 +224,17 @@ export default async function DashboardLayout({
   // grant, or any other path: the refusal below is unchanged.
   const historyGrantPage =
     companyMembershipArm && isHistoryGrantPath(gatedPath) && (await hasLiveHistoryReadGrant());
-  if (companyMembershipArm && requirement && !workspaceOpensCompanySpace(workspace) && !historyGrantPage) {
+  // A `?org=` LINK TO A COMPANY PAGE NAMING AN ORGANIZATION THE PERSON
+  // GOVERNS (PR #4014 round 3): a manager whose access is a governance
+  // membership in A, standing in B, must reach the "open A" switch the page's
+  // own server-side gate renders instead of itself (`workspaceLinkGate`), not
+  // a role refusal. The ONE rule
+  // (`orgLinkRecoveryOrganization`) admits only that case; without `?org=`, or
+  // naming an organization they do not govern, the refusal is unchanged.
+  const orgLinkRecoveryPage =
+    companyMembershipArm
+    && orgLinkRecoveryOrganization({ path: gatedPath, search: gateHeaders.get(DASHBOARD_SEARCH_HEADER), workspace }) !== null;
+  if (companyMembershipArm && requirement && !workspaceOpensCompanySpace(workspace) && !historyGrantPage && !orgLinkRecoveryPage) {
     redirect(refusalDestination(locale, requirement));
   }
 
@@ -315,7 +328,7 @@ export default async function DashboardLayout({
             cache miss, showing "Switching…". A NEW boundary may show its
             fallback, so the switch commits at once and the bell fills in. */}
         <Suspense key={workspace.activeWorkspaceId} fallback={null}>
-          <SpineStream activeRole={activeRole} />
+          <SpineStream activeRole={activeRole} workspaceId={workspace.activeWorkspaceId} />
         </Suspense>
         <SessionTelemetry />
         {/* A page from the build before a deploy reloads once instead of
@@ -337,7 +350,10 @@ export default async function DashboardLayout({
         }}>
           <Suspense fallback={<DashboardSectionLoading />}>
             <DashboardChrome nav={nav} headerTitle={tChat("headerTitle")}>
-              {/* Keep the page's existing workspace-switch boundary inside the header. */}
+              {/* Keep the page's existing workspace-switch boundary inside the header.
+                  A link naming another workspace (`?org=`) is answered by the
+                  page itself, server-side, in the same request as its reads
+                  (`workspaceLinkGate`, PR #4014 round 4). */}
               <Suspense key={workspace.activeWorkspaceId} fallback={<DashboardSectionLoading />}>
                 {children}
               </Suspense>
