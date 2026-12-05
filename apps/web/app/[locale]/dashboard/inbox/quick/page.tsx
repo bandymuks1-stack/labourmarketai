@@ -30,6 +30,8 @@ import { utcDayKey, utcTodayKey } from "@/lib/time/display";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { normalizeWorkspaceParam } from "@/lib/navigation/workspace-id";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
+import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/inbox/quick");
@@ -50,6 +52,11 @@ export default async function QuickConfirmPage({
   const { locale } = await params;
   const sp = (await searchParams) ?? {};
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams, ["org", "organization"]);
+  if (repeatedOrg) return repeatedOrg;
   const t = await getTranslations("journal");
   const tSkill = await getTranslations("skillNames");
   const tUnit = await getTranslations("productivityUnits");
@@ -156,8 +163,15 @@ export default async function QuickConfirmPage({
         <p className="text-xs leading-relaxed text-text-secondary">
           {t("inbox.quick.subtitle")}
         </p>
+        {/* The detailed view of the SAME organization's queue (round 15): a
+            quick queue opened for X (`org` / `organization`) leads to X's
+            inbox (`/dashboard/inbox?org=X`, which reads `org` itself), so a
+            switch made in another tab is answered there, never another
+            organization's list. The account-wide inbox is not an
+            organization destination, so `keepWorkspaceParam` would leave
+            it bare: the binding is added directly. */}
         <Link
-          href="/dashboard/inbox"
+          href={(typeof named === "string" && named !== "" ? workspaceHref("/dashboard/inbox", named) : "/dashboard/inbox") as "/dashboard/inbox"}
           className={`${chipLinkClassName(false)} w-fit`}
           data-testid="quick-detailed-link"
         >

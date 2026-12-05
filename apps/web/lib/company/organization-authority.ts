@@ -195,6 +195,26 @@ export function authorityForWorkspace(
   return NO_AUTHORITY;
 }
 
+/**
+ * JOURNAL REVIEW AUTHORITY in one listed organization (PR #4014 round 15) —
+ * the rule the review RPC enforces (`journal_entry_review_authority_v1` →
+ * `profile_manages_organization_v1`): an active governance membership that
+ * operates (owner, admin, manager, external_manager) OR an active managing
+ * engagement (owner, manager, external_manager). The workspace list keeps one
+ * row per organization, so a governance MEMBER who is also an engagement
+ * manager is listed with the member role; `engagementManages` carries the
+ * engagement arm, and either arm admits — never the listed role alone.
+ */
+export function reviewAuthorityForWorkspace(
+  workspace:
+    | Pick<WorkspaceInfo, "kind" | "relationship" | "governanceRole" | "engagementManages">
+    | null
+    | undefined,
+): boolean {
+  if (!workspace || workspace.kind !== "organization") return false;
+  return authorityForWorkspace(workspace).canOperate || workspace.engagementManages === true;
+}
+
 /** The shape every workspace resolution exposes (`WorkspaceContext`), typed
  *  structurally so this module stays pure and server-free. */
 export interface ActiveWorkspaceLike {

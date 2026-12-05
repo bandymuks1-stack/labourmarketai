@@ -224,12 +224,19 @@ async function readAssignedProjectItems(scopedOrganizationId: string | null = nu
     return { state: { status: "ok", count: 0 }, items: [], projectRefs: [] };
   }
   const supabase = await createClient();
-  const assignRes = await asAny(supabase)
+  // ONE ORGANIZATION'S CALENDAR (round 15): the assignment read is narrowed
+  // IN the query too (an inner join on the project's organization), so the
+  // first PLANNING_PROJECT_READ_LIMIT assignments are this organization's —
+  // never a page of every organization's assignments filtered afterwards.
+  const assignBase = asAny(supabase)
     .from("project_worker_assignments")
-    .select("project_id, status")
+    .select(scopedOrganizationId ? "project_id, status, projects!inner(organization_id)" : "project_id, status")
     .eq("worker_id", workerId)
-    .eq("status", "active")
-    .limit(PLANNING_PROJECT_READ_LIMIT);
+    .eq("status", "active");
+  const assignRes = await (scopedOrganizationId
+    ? assignBase.eq("projects.organization_id", scopedOrganizationId)
+    : assignBase
+  ).limit(PLANNING_PROJECT_READ_LIMIT);
   if (assignRes.error) {
     return { state: { status: "error", count: 0 }, items: [], projectRefs: [] };
   }
@@ -291,8 +298,12 @@ async function readAssignedProjectItems(scopedOrganizationId: string | null = nu
       duration: daySpanDays(toIsoDay(p.start_date), toIsoDay(p.end_date)),
     }),
   }));
+  // An assignment read that answered its cap may have cut projects (round
+  // 15): the source says "may be incomplete", never a short list as whole.
+  const assignmentsAtCap = ((assignRes.data ?? []) as unknown[]).length >= PLANNING_PROJECT_READ_LIMIT;
+  const state = projectReadState(items.length, (res.data ?? []).length);
   return {
-    state: projectReadState(items.length, (res.data ?? []).length),
+    state: assignmentsAtCap && state.status === "ok" ? { status: "ok", count: items.length, mayBeCut: true } : state,
     items,
     projectRefs: rows.map((p) => ({ id: p.id, title: p.title })),
   };
@@ -997,12 +1008,19 @@ async function readFinanceItems(todayIso: string, scopedOrganizationId: string |
   // and each record keeps its company and project so the scope filter can
   // drop another organization's. Unscoped: every record, as before.
   let scopeCompanyId: string | null = null;
+  // A company lookup that FAILED (an error or timeout, an unapplied
+  // migration, an ambiguous binding) is UNKNOWN, not "no company" (round 15):
+  // the company-less records still show, but the source is marked error so
+  // the note says the calendar may be incomplete and no empty state claims
+  // the organization has no finance dates.
+  let companyLookupFailed = false;
   if (scopedOrganizationId) {
     const employer = await resolveEmployerCompanyContext();
     scopeCompanyId =
       employer.kind === "ok" && employer.organizationId.toLowerCase() === scopedOrganizationId.toLowerCase()
         ? employer.companyId
         : null;
+    companyLookupFailed = employer.kind === "unavailable" && COMPANY_LOOKUP_UNKNOWN.has(employer.reason);
   }
   const result = await listMyFinanceRecords(scopedOrganizationId ? { companyId: scopeCompanyId } : undefined);
   if (result.status === "not-authed") {
@@ -1031,11 +1049,14 @@ async function readFinanceItems(todayIso: string, scopedOrganizationId: string |
     );
     if (item) items.push(item);
   }
-  const state: PlanningSourceState = result.error
+  const state: PlanningSourceState = result.error || companyLookupFailed
     ? { status: "error", count: items.length }
     : { status: "ok", count: items.length };
   return { state, items };
 }
+
+/** Employer-context answers that say nothing about the company (round 15). */
+const COMPANY_LOOKUP_UNKNOWN: ReadonlySet<string> = new Set(["error", "needs-migration", "ambiguous-binding"]);
 
 /**
  * Invitations as calendar items — BOTH directions through their existing

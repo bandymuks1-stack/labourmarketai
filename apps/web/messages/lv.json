@@ -8511,7 +8511,8 @@
       "focusUnread": "Rezervācijas pašlaik neizdevās ielādēt, tāpēc atvērto rezervāciju nevar parādīt."
     },
     "sourceNotes": {
-      "bookingError": "Rezervācijas pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs."
+      "bookingError": "Rezervācijas pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs.",
+      "planError": "Plānoto darbu pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs."
     }
   }
 }

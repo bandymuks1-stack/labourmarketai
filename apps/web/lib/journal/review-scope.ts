@@ -17,7 +17,7 @@
  * Rows with an unknown organization are kept separate from known outside rows.
  */
 
-import { authorityForWorkspace } from "@/lib/company/organization-authority";
+import { reviewAuthorityForWorkspace } from "@/lib/company/organization-authority";
 import type { WorkspaceInfo } from "@/lib/company/organization-switch";
 import { normalizeWorkspaceParam } from "@/lib/navigation/workspace-id";
 
@@ -176,7 +176,7 @@ export type ReviewOrganizationAccess =
 export function reviewOrganizationAccess(
   bound: unknown,
   workspace: {
-    readonly workspaces: readonly Pick<WorkspaceInfo, "id" | "kind" | "relationship" | "governanceRole">[];
+    readonly workspaces: readonly Pick<WorkspaceInfo, "id" | "kind" | "relationship" | "governanceRole" | "engagementManages">[];
     readonly activeWorkspaceId: string | null | undefined;
     readonly membershipsComplete?: boolean;
   },
@@ -185,7 +185,9 @@ export function reviewOrganizationAccess(
   const target = named === ""
     ? undefined
     : workspace.workspaces.find((w) => w.kind === "organization" && w.id.toLowerCase() === named);
-  if (target && !authorityForWorkspace(target).canOperate) return { kind: "no-review-access" };
+  // The review RPC's own rule (round 15): a governance role that operates OR
+  // a managing engagement — a member who also manages by engagement reviews.
+  if (target && !reviewAuthorityForWorkspace(target)) return { kind: "no-review-access" };
   if (target && target.id.toLowerCase() === (workspace.activeWorkspaceId ?? "").toLowerCase()) return { kind: "active" };
   if (target) return { kind: "changed", organizationId: target.id };
   return workspace.membershipsComplete === false ? { kind: "read-failed" } : { kind: "unavailable" };

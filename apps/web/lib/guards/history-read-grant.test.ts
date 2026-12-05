@@ -192,8 +192,11 @@ describe("a history read grant opens exactly two pages", () => {
   it("the person page hides the profile link, photos and documents for a grant and keeps ?org=", () => {
     expect(PERSON_PAGE).toContain('const readGrant = access === "grant";');
     expect(PERSON_PAGE).toContain("loadCompanyPerson(locale, personId, org)");
-    expect(PERSON_PAGE).toMatch(/person\.linkedWorkerId && !readGrant \?/);
-    expect(PERSON_PAGE).toMatch(/\{readGrant \? null : \(\s*<EvidenceMediaStrip/);
-    expect(PERSON_PAGE).toMatch(/\{readGrant \? null : person\.linkedWorkerId \? \(\s*<LinkedDocuments/);
+    // Round 15: the grant scope also covers a read-only load reached from a
+    // governed workspace (`grantScoped`), not only a grant-only reader.
+    expect(PERSON_PAGE).toMatch(/const grantScoped = readGrant \|\|/);
+    expect(PERSON_PAGE).toMatch(/person\.linkedWorkerId && !grantScoped \?/);
+    expect(PERSON_PAGE).toMatch(/\{grantScoped \? null : \(\s*<EvidenceMediaStrip/);
+    expect(PERSON_PAGE).toMatch(/\{grantScoped \? null : person\.linkedWorkerId \? \(\s*<LinkedDocuments/);
   });
 });

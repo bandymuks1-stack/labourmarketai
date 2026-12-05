@@ -42,6 +42,10 @@ export type WorkPlanReadResult =
        *  the form then hides its repeat controls instead of offering a
        *  pattern the database cannot keep. */
       readonly shiftPatterns: boolean;
+      /** The read FAILED (an error or a statement timeout, PR #4014 round
+       *  15): `entries` is empty because nothing was read, not because
+       *  nothing is planned. The calendar marks its plan source error. */
+      readonly readFailed?: boolean;
     };
 
 type Row = {
@@ -127,7 +131,7 @@ export async function listWorkPlanEntries(opts: {
   }
   if (error) {
     if (MISSING_RELATION.has(error.code)) return { applied: false };
-    return { applied: true, entries: [], shiftPatterns };
+    return { applied: true, entries: [], shiftPatterns, readFailed: true };
   }
   const entries: WorkPlanEntry[] = [];
   for (const r of (data ?? []) as Row[]) {
@@ -157,6 +161,8 @@ export async function readWorkPlanItems(
   if (!user) return { state: { status: "error", count: 0 }, items: [] };
   const result = await listWorkPlanEntries({ rangeStart, rangeEnd, organizationId });
   if (!result.applied) return { state: { status: "unavailable", count: 0 }, items: [] };
+  // A failed or timed-out read is an ERROR, never "no plans" (round 15).
+  if (result.readFailed) return { state: { status: "error", count: 0 }, items: [] };
   const { data: own } = await asAny(supabase)
     .from("workers")
     .select("id")

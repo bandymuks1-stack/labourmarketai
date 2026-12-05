@@ -18,6 +18,7 @@ import {
   itemsForDay,
   navAnchors,
   parseIsoDay,
+  planningItemsKeepWorkspace,
   planningSourcesIncomplete,
   rangesOverlapInclusive,
   visibleRange,
@@ -230,10 +231,15 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
   // A, never every organization the caller manages (round 10). Without
   // `org` the calendar stays the person's whole plan.
   const calendarOrganization = await linkedReadScopeOf(searchParams);
-  const [result, workloadActuals] = await Promise.all([
+  const [planningRead, workloadActuals] = await Promise.all([
     getPlanning({ rangeStart: range.start, rangeEnd: range.end, organizationId: calendarOrganization }),
     showWorkload ? getMyJournalWorkHours(range.start, range.end) : null,
   ]);
+  // Every in-calendar link of A's calendar keeps `org=A` (round 15): rows,
+  // week blocks and plan bands, and a plan's dated day / shift view.
+  const result = planningRead.status === "ok"
+    ? { ...planningRead, items: planningItemsKeepWorkspace(planningRead.items, currentOrg) }
+    : planningRead;
   const workloadWeeks =
     result.status === "ok" && workloadActuals?.status === "ok"
       ? buildWorkloadWeeks(
@@ -1288,6 +1294,14 @@ function SourceNotes({
     notes.push({
       key: "sourceNotes.stageError",
       testid: "planning-source-note-stage-error",
+    });
+  }
+  // Planned work that could not be read (a timeout included, round 15) is
+  // said, never a calendar silently without its plans.
+  if (sources.plan.status === "error") {
+    notes.push({
+      key: "sourceNotes.planError",
+      testid: "planning-source-note-plan-error",
     });
   }
   if (notes.length === 0) return null;

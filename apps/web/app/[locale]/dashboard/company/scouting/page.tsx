@@ -7,7 +7,7 @@ import { resolveNeedsAudience } from "@/lib/company/agency-capability";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { linkedWorkspaceNotice } from "@/lib/navigation/linked-workspace-notice";
-import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { pageWorkspaceOf, repeatedWorkspaceParamNotice, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { linkedOrganizationAdmissible } from "@/lib/auth/org-link-recovery";
@@ -185,6 +185,11 @@ export default async function CompanyScoutingPage({
   // against the visible supply inside runScouting — never widening.
   const requestedFilters = parseScoutFilterParams(rawFilterParams);
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
   // A `?org=` link naming another workspace, outside the offer and interest
   // notices: the switch (or "unavailable") INSTEAD of the page, decided in
   // this request before any read (lib/navigation/workspace-link-gate.tsx).

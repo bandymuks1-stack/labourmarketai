@@ -27,6 +27,7 @@ import { Card } from "@/components/ui/Card";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { normalizeWorkspaceParam } from "@/lib/navigation/workspace-id";
+import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/start/company");
@@ -80,6 +81,11 @@ export default async function CompanyStartPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
   // Universal first-run router presets (lib/onboarding/first-run-intent.ts):
   // an agency intent pre-selects the staffing_agency company TYPE, an
   // education intent declares the training_provider CAPABILITY once the

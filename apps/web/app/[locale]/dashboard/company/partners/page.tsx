@@ -6,7 +6,7 @@ import { readOrganizationCapabilities } from "@/lib/organizations/capability-rea
 import { readActsAsAgency } from "@/lib/company/agency-capability-read";
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
-import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { pageWorkspaceOf, repeatedWorkspaceParamNotice, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { offerNoticeWorkspaceRecovery } from "@/lib/navigation/linked-workspace-notice";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
@@ -80,6 +80,11 @@ export default async function CompanyPartnersPage({
   const awaitingOfferOnly = view === "awaiting-offer";
   const safeNotice = notice && NOTICES.has(notice) ? notice : null;
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
   // A `?org=` link naming another workspace: the switch (or "unavailable")
   // INSTEAD of the page, decided in this request before any read
   // (lib/navigation/workspace-link-gate.tsx). The role gate runs first except

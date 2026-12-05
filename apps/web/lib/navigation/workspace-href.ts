@@ -238,6 +238,31 @@ export function linkedWorkspaceParam(params: { getAll(name: string): string[] })
   return { kind: "none" };
 }
 
+/**
+ * THE SAME PARSE FOR A PAGE THAT READS `org` ITSELF (PR #4014 round 15). A
+ * self-handled page (`WORKSPACE_PARAM_SELF_HANDLED`) reads its own `org`
+ * from its `searchParams` record, where a repeated value arrives as an array.
+ * Read as "no value", the page fell back to the ACTIVE workspace's data for a
+ * link that named another: `?org=A&org=B` must be `invalid` there too.
+ * `names` are the params that page reads (`org`, and on some pages the older
+ * `organization`); any of them given more than once is `invalid`. Pure.
+ */
+export function pageWorkspaceParam(
+  searchParams: unknown,
+  names: readonly string[] = [WORKSPACE_PARAM],
+): LinkedWorkspaceParam {
+  const record = searchParams && typeof searchParams === "object" ? (searchParams as Record<string, unknown>) : {};
+  let found: LinkedWorkspaceParam = { kind: "none" };
+  for (const name of names) {
+    const raw = record[name];
+    const all = Array.isArray(raw) ? raw : raw === undefined ? [] : [raw];
+    if (all.length > 1) return { kind: "invalid" };
+    const value = normalizeWorkspaceParam(all[0]);
+    if (value && found.kind === "none") found = { kind: "one", id: value };
+  }
+  return found;
+}
+
 /** The workspace a destination was opened for: `org`, else an alias (one
  *  value only — a repeated one names nothing, {@link linkedWorkspaceParam}). */
 export function linkedWorkspaceOf(params: { getAll(name: string): string[] }): string | null {

@@ -20,6 +20,7 @@ import { linkedOrganizationOf } from "@/lib/auth/org-link-recovery";
 import { rowWorkspaceOf } from "@/lib/navigation/workspace-href";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { normalizeWorkspaceParam } from "@/lib/navigation/workspace-id";
+import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/company/history");
@@ -52,6 +53,11 @@ export default async function CompanyHistoryPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
   const sp = (await searchParams) ?? {};
   const rawOrg = normalizeWorkspaceParam(sp.org);
   // A legacy bookmark names the organization by NAME (round 10): resolved

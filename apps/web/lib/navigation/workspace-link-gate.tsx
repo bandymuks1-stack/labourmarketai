@@ -8,6 +8,7 @@ import { getWorkspaceContext } from "@/lib/company/active-organization";
 import {
   linkedWorkspaceParam,
   linkedWorkspaceState,
+  pageWorkspaceParam,
   renderedWorkspaceOf,
   workspaceLinkGateApplies,
   workspaceParamOf,
@@ -82,6 +83,29 @@ export async function workspaceLinkGate(
         <WorkspaceChangedNotice state="unavailable" labels={labels}
           unavailableDestination={{ href: "/dashboard", label: labels.home }} />
       )}
+    </div>
+  );
+}
+
+/**
+ * A PAGE THAT READS `org` ITSELF, OPENED WITH IT REPEATED (PR #4014 round
+ * 15). The destination gate stays silent on a self-handled page, so such a
+ * page parses `org` itself ({@link pageWorkspaceParam}); a repeated value
+ * (`?org=A&org=B`) names no workspace. The page returns this "unavailable"
+ * notice INSTEAD of itself — before any read, never the active workspace's
+ * data. Null when the param is absent or given once. `names`: the params the
+ * page reads (default `org`).
+ */
+export async function repeatedWorkspaceParamNotice(
+  searchParams: SearchParamsInput,
+  names?: readonly string[],
+): Promise<ReactElement | null> {
+  if (pageWorkspaceParam(await searchParams, names).kind !== "invalid") return null;
+  const labels = await workspaceNoticeLabels();
+  return (
+    <div className="mx-auto flex w-full max-w-content flex-col gap-4" data-testid="workspace-link-guard">
+      <WorkspaceChangedNotice state="unavailable" labels={labels}
+        unavailableDestination={{ href: "/dashboard", label: labels.home }} />
     </div>
   );
 }

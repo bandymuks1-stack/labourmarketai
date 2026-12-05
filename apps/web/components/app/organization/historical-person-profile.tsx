@@ -21,10 +21,16 @@ export async function HistoricalPersonProfileBlock({
   profile,
   locale,
   personId,
+  grantOrganizationId = null,
 }: {
   profile: HistoricalPersonProfile;
   locale: string;
   personId: string;
+  /** Set when the card is read through a history READ grant (PR #4014 round
+   *  15): the recorded history only — no fit to the organization's open
+   *  needs (its demand is not history), and the period links keep `org` so
+   *  they reopen the same granted organization. */
+  grantOrganizationId?: string | null;
 }) {
   const t = await getTranslations("companyPerson.profile");
   const tStatus = await getTranslations("scouting.status");
@@ -59,7 +65,8 @@ export async function HistoricalPersonProfileBlock({
             unitName: catalogueName(tUnits),
             contextLabel: () => "",
             primaryProfessionSlug: null,
-            periodHref: (key) => `/dashboard/company/people/${personId}?period=${key}#work-intelligence`,
+            periodHref: (key) =>
+              `/dashboard/company/people/${personId}?period=${key}${grantOrganizationId ? `&org=${encodeURIComponent(grantOrganizationId)}` : ""}#work-intelligence`,
           }}
         />
       ) : (
@@ -78,6 +85,7 @@ export async function HistoricalPersonProfileBlock({
         />
       ) : null}
 
+      {grantOrganizationId ? null : (
       <Card compact className="flex flex-col gap-3" data-testid="company-person-fit">
         <h3 className="font-display text-lg font-semibold text-text-primary">{t("fit.title")}</h3>
         <p className="text-meta leading-relaxed text-text-muted">{t("fit.note")}</p>
@@ -114,6 +122,7 @@ export async function HistoricalPersonProfileBlock({
           </ul>
         )}
       </Card>
+      )}
     </section>
   );
 }

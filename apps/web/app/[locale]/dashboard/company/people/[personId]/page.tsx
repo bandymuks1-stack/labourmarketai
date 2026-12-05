@@ -19,6 +19,7 @@ import { HistoricalPersonProfileBlock } from "@/components/app/organization/hist
 import { loadCompanyPerson } from "@/lib/organization-evidence/company-person-read";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { normalizeWorkspaceParam } from "@/lib/navigation/workspace-id";
+import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/company/people/[personId]");
@@ -56,6 +57,11 @@ export default async function CompanyPersonHistoryPage({
 }) {
   const { locale, personId } = await params;
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
   const sp = (await searchParams) ?? {};
   const org = normalizeWorkspaceParam(sp.org);
   // A `?org=A` link from a workspace without the company space, naming an
@@ -87,11 +93,18 @@ export default async function CompanyPersonHistoryPage({
 
   const load = await loadCompanyPerson(locale, personId, org);
   if (load.kind === "hidden" || load.kind === "not-found") notFound();
+  // THE GRANT'S SCOPE, WHICHEVER WAY IT WAS REACHED (PR #4014 round 15): a
+  // manager of B reading A's card through A's history read grant (`?org=A`,
+  // `load.readOnly`) has the same scope as a grant-only reader — the recorded
+  // history. No link to the person's own profile (B's manager may see that
+  // profile through B; A's card must not lead there), no photos, no
+  // documents, and the way back is A's history.
+  const grantScoped = readGrant || (load.kind === "ready" && load.readOnly === true);
 
   const back = (
     <Link
       href={
-        (readGrant
+        (grantScoped
           ? `/dashboard/company/history${org ? `?org=${encodeURIComponent(org)}` : ""}`
           : "/dashboard/company/people") as "/dashboard"
       }
@@ -181,7 +194,7 @@ export default async function CompanyPersonHistoryPage({
         {/* THE CLAIM STATUS — information, never a gate on the history. */}
         <p className="text-sm text-text-secondary" data-testid="company-person-claim" data-link-state={claimState}>
           {t(`claim.${claimState}` as never)}
-          {person.linkedWorkerId && !readGrant ? (
+          {person.linkedWorkerId && !grantScoped ? (
             <>
               {" "}
               <Link
@@ -219,7 +232,8 @@ export default async function CompanyPersonHistoryPage({
           history and the fit to this organization's own needs, built from the
           same history before any claim (decision 0020). */}
       {load.profile ? (
-        <HistoricalPersonProfileBlock profile={load.profile} locale={locale} personId={person.id} />
+        <HistoricalPersonProfileBlock profile={load.profile} locale={locale} personId={person.id}
+          grantOrganizationId={grantScoped ? load.organizationId : null} />
       ) : null}
 
       <PersonImportedHistory
@@ -230,13 +244,13 @@ export default async function CompanyPersonHistoryPage({
       />
 
       {/* Photos the organization supplied for this person, by their stated anchor. */}
-      {readGrant ? null : (
+      {grantScoped ? null : (
         <EvidenceMediaStrip locale={locale} anchor={{ kind: "person", organizationPersonId: person.id }} />
       )}
 
       {/* Register documents linked to the person's WORKER record. Documents attach to a worker,
           so this exists only once the roster record is linked - said, not hidden. */}
-      {readGrant ? null : person.linkedWorkerId ? (
+      {grantScoped ? null : person.linkedWorkerId ? (
         <LinkedDocuments
           organizationId={load.organizationId}
           scope={{ kind: "worker", workerId: person.linkedWorkerId }}

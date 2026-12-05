@@ -6,7 +6,7 @@ import { OfferNoticePanel } from "../offer-notice-panel";
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { linkedOrganizationAdmissible } from "@/lib/auth/org-link-recovery";
-import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { pageWorkspaceOf, repeatedWorkspaceParamNotice, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { offerNoticeWorkspaceRecovery } from "@/lib/navigation/linked-workspace-notice";
 import { keepWorkspaceParam, workspaceHref } from "@/lib/navigation/workspace-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
@@ -148,6 +148,11 @@ export default async function CompanyPeoplePage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams, ["org", "organization"]);
+  if (repeatedOrg) return repeatedOrg;
   const sp = (await searchParams) ?? {};
   const rawLc = typeof sp.lc === "string" ? sp.lc : "";
   const lifecycleNotice = isLifecycleNotice(rawLc) ? rawLc : null;

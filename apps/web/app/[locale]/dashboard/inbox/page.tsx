@@ -31,6 +31,7 @@ import {
 } from "@/lib/journal/worker-name";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/inbox", "journal.inbox.title");
@@ -57,6 +58,11 @@ export default async function InboxPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams, ["org", "outside"]);
+  if (repeatedOrg) return repeatedOrg;
   const t = await getTranslations("journal");
   const tField = await getTranslations("journal");
   const tTier = await getTranslations("evidenceTier");

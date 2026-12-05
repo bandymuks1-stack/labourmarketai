@@ -447,9 +447,13 @@ describe("every organization page calls the gate as its first await (round 4)", 
     const body = src.slice(src.indexOf("export default async function"));
     const at = body.indexOf("await workspaceLinkGate(");
     expect(at, _path).toBeGreaterThan(-1);
-    // Only the route's own props are awaited before it: no data read.
+    // Only the route's own props are awaited before it: no data read. A page
+    // that also reads `org` itself first refuses a repeated one (round 15,
+    // `repeatedWorkspaceParamNotice`: a parse of the props, no read).
     const before = [...body.slice(0, at).matchAll(/await\s+([^;\n]*)/g)].map((m) => m[1]!.trim());
-    for (const awaited of before) expect(awaited, _path).toMatch(/^\(?(params|searchParams)\b/);
+    for (const awaited of before) {
+      expect(awaited, _path).toMatch(/^\(?(params|searchParams)\b|^repeatedWorkspaceParamNotice\(searchParams\b/);
+    }
     expect(body, _path).toContain("if (linkGate) return linkGate;");
   });
 });

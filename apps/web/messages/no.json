@@ -8511,7 +8511,8 @@
       "focusUnread": "Bookingene kunne ikke lastes inn akkurat nå, så bookingen du åpnet kan ikke vises."
     },
     "sourceNotes": {
-      "bookingError": "Bookingene kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig."
+      "bookingError": "Bookingene kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig.",
+      "planError": "Planlagt arbeid kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig."
     }
   }
 }

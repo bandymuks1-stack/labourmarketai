@@ -12,6 +12,7 @@ import { REVIEW_ACCESS_HELP, reviewOrganizationAccess } from "@/lib/journal/revi
 import { Notice } from "@/components/ui/Notice";
 import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-changed-notice";
 import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
+import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/inbox/report");
@@ -35,6 +36,11 @@ export default async function ReviewReportPage({
   const rawOrg = (await searchParams)?.org;
   const organizationId = isUuid(rawOrg) ? rawOrg.toLowerCase() : null;
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
   const t = await getTranslations("reviewReport");
   const tSkill = await getTranslations("skillNames");
   const tUnit = await getTranslations("productivityUnits");

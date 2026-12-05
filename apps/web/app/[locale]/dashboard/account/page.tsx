@@ -55,6 +55,7 @@ import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-
 import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/account", "auth.dashboard.tabs.account");
@@ -91,6 +92,11 @@ export default async function AccountPage({
   // stay on the plain account page, unchanged).
   const { billing, apps, pilot_pass, pilot_pass_refused, org } = await searchParams;
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
   const t = await getTranslations("auth.dashboard");
   const tRoot = await getTranslations();
   const tRole = await getTranslations("auth.signup.role");

@@ -60,7 +60,7 @@ import { PageTitle } from "@/components/app/premium/page-title";
 import { Fold } from "@/components/app/premium/grammar";
 import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
-import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { linkedReadScopeOf, pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { keepWorkspaceParam, rowWorkspaceOf, workspaceHref } from "@/lib/navigation/workspace-href";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
@@ -96,6 +96,10 @@ export default async function ProjectsPage({
   // In-page links keep the workspace this page rendered for: its `org`, else
   // the active organization of this request (rounds 7–8).
   const currentOrg = await pageWorkspaceOf(searchParams);
+  // A link that NAMED the organization (`?org=A`, A active) lists and counts
+  // A's projects only — active and finished alike (round 15); a bare link
+  // keeps the account-wide list.
+  const readScope = await linkedReadScopeOf(searchParams);
   const sp = await searchParams;
   const showArchived = sp.archived === "1";
   // Finished projects are paged (an organization's history can be 180+):
@@ -310,7 +314,7 @@ export default async function ProjectsPage({
     assignableTeams,
   ] = await Promise.all([
     Promise.all([
-      listProjectMap({ finishedPage }),
+      listProjectMap({ finishedPage, organizationId: readScope }),
       assignScope === "own-company-roster" && ownCompanyId
         ? listCompanyRosterWorkers(ownCompanyId)
         : listManagedWorkers(),
@@ -324,7 +328,7 @@ export default async function ProjectsPage({
       getTranslations("organizationDoors"),
       readWorkObjectsLabels(),
       readCompanyGalleryLabels(),
-      countManagedProjects(),
+      countManagedProjects({ organizationId: readScope }),
     ]),
     getCompanyProjectContext(ownCompanyId),
     getTranslations("companyOps"),

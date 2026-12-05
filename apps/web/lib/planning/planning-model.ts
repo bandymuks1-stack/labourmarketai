@@ -26,6 +26,8 @@
  * row) and managed project date bands are never flagged.
  */
 
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+
 export const PLANNING_SOURCE_TYPES = [
   "booking",
   "project",
@@ -277,6 +279,26 @@ export function hrefForSource(
       // overrides this with the dated day-view link.
       return `/dashboard/company/planning#work-plan-${sourceId}`;
   }
+}
+
+/**
+ * A SCOPED CALENDAR KEEPS ITS WORKSPACE ON EVERY ITEM (PR #4014 round 15).
+ * A calendar opened for organization A (`?org=A`) binds each item's link —
+ * the row, a week block, a plan band, a plan's dated day view — with the
+ * same `org=A` when the destination is an organization page
+ * (`keepWorkspaceParam`: the calendar's day / shift views, a project, the
+ * company planning zone); a personal destination (bookings, journal, finance)
+ * stays bare. No `org` → items unchanged. Pure.
+ */
+export function planningItemsKeepWorkspace<T extends { readonly href: string }>(
+  items: readonly T[],
+  currentOrg: string | null | undefined,
+): readonly T[] {
+  if (!currentOrg) return items;
+  return items.map((item) => {
+    const href = keepWorkspaceParam(item.href, currentOrg);
+    return href === item.href ? item : { ...item, href };
+  });
 }
 
 /** One naming source per lifecycle — booking and task statuses reuse the
