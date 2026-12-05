@@ -54,6 +54,7 @@ import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { planningFocusItemId, planningFocusNote } from "@/lib/booking/clash-calendar-href";
 import { RevealOnMount } from "@/components/app/hash-scroll-on-load";
 import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam, workspaceParamOf } from "@/lib/navigation/workspace-href";
 
 type PlanningPageProps = {
   params: Promise<{ locale: string }>;
