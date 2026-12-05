@@ -676,11 +676,8 @@ export default async function VerifiedCvPage({
     if (experience.hours !== null && experience.hours.total > 0) {
       // A range when same-day records may be the same work (owner 2026-12-05).
       const range = experience.hours.range;
-      premiumFacts.push({
-        value: range ? `${premiumHours(range.min)} – ${premiumHours(range.max)}` : premiumHours(experience.hours.total),
-        label: tPremium("facts.experienceTotal"),
-        testid: "premium-cv-fact-hours",
-      });
+      const totalValue = range ? `${premiumHours(range.min)} – ${premiumHours(range.max)}` : premiumHours(experience.hours.total);
+      premiumFacts.push({ value: totalValue, label: tPremium("facts.experienceTotal"), testid: "premium-cv-fact-hours" });
       if (experience.hours.journalConfirmed > 0)
         premiumFacts.push({ value: premiumHours(experience.hours.journalConfirmed), label: tPremium("facts.confirmed"), testid: "premium-cv-fact-confirmed-hours" });
     }
@@ -1170,11 +1167,7 @@ export default async function VerifiedCvPage({
                 title={tPremium("analytics.evidenceTitle")}
                 locale={locale}
                 total={experience?.hours !== null ? experience?.ledger.total ?? 0 : 0}
-                totalValue={
-                  experience?.hours?.range
-                    ? `${premiumHours(experience.hours.range.min)} – ${premiumHours(experience.hours.range.max)}`
-                    : premiumHours(experience?.ledger.total ?? 0)
-                }
+                totalValue={premiumHours(experience?.ledger.total ?? 0)}
                 totalLabel={tPremium("facts.experienceTotal")}
                 slices={evidenceSlices}
                 scope={evidenceScope}
