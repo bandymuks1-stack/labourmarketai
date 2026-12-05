@@ -363,7 +363,9 @@ describe("(d) the protection protects itself", () => {
     const wf = read(".github/workflows/architecture-protection.yml");
     expect(wf).toMatch(/pull_request_target:/);
     for (const t of ["opened", "synchronize", "reopened", "edited"]) expect(wf).toContain(t);
-    expect(wf).toContain("ref: ${{ github.event.pull_request.base.sha }}");
+    expect(wf).toContain("ref: ${{ github.sha }}");
+    expect(wf).toContain("BASE_SHA: ${{ github.sha }}");
+    expect(wf).not.toContain("github.event.pull_request.base.sha");
     expect(wf).toContain("persist-credentials: false");
     expect(wf).toContain("node .github/scripts/product-gate.mjs --protected-paths");
     expect(wf).not.toMatch(/ref:\s*\$\{\{\s*github\.event\.pull_request\.head/);
@@ -409,10 +411,16 @@ describe("(d) the protection protects itself", () => {
     expect(writer).not.toMatch(/\bgit (?:fetch|checkout)\b/);
     expect(writer).toContain("statuses: write");
     expect(writer).not.toMatch(/(contents|issues|pull-requests): write/);
-    expect(writer).toContain('.head.sha == $head and .base.sha == $base');
-    expect(writer).toContain('[[ "$live_base" == "$base_sha" ]]');
+    expect(writer).toContain(".head.sha == $head and .base.ref == $ref");
+    expect(writer).toContain(".head.repo.full_name == $repo and .base.repo.full_name == $repo");
+    expect(writer).not.toContain(".base.sha");
+    // The default branch can advance between the original approval and its
+    // revocation. Only a new success depends on an up-to-date trusted checkout.
+    const final = writer.split("            final)")[1]?.split("            revoke)")[0];
+    expect(final).toContain('live_base=$(gh api "repos/$repo/git/ref/heads/$default_branch"');
+    expect(writer.match(/git\/ref\/heads/g)).toHaveLength(1);
     expect(writer).toContain('[[ "$VERIFIED_ATTEMPT" == "$GITHUB_RUN_ATTEMPT"');
-    expect(writer).toContain('[[ "$snapshot" == "$EVIDENCE" && "$same_head" == 1 ]]');
+    expect(final).toContain('[[ "$live_base" == "$GITHUB_SHA" && "$snapshot" == "$EVIDENCE" && "$same_head" == 1 ]]');
     expect(writer).toContain('gh api --method POST "repos/$repo/statuses/$head_sha"');
     expect(writer).toContain("context=architecture-protection/head");
   });
@@ -659,4 +667,3 @@ describe("(g) the owner approves one exact head SHA, by login, with an unedited 
     expect(v.pass).toBe(false);
   });
 });
-

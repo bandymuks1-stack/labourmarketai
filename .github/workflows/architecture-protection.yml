@@ -21,7 +21,7 @@ name: Architecture protection
 # fires `edited`).
 #
 # pull_request_target, not pull_request: the gate script and this workflow are
-# read from the BASE branch, so a pull request cannot weaken the gate that
+# read from the default-branch event commit, so a pull request cannot weaken the gate that
 # judges it. That is safe here because PR code is never executed: the PR head is
 # only fetched as git objects and diffed. No secrets, read-only verifier token,
 # credentials not persisted. Status publication is isolated in a no-checkout workflow.
@@ -75,10 +75,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Check out the BASE branch (the gate that judges the PR)
+      # The PR API base SHA can lag main. pull_request_target supplies the
+      # trusted default-branch commit in github.sha even for an older PR.
+      - name: Check out the trusted main commit for this event
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -110,7 +112,7 @@ jobs:
       - name: Protected paths need §1.14; protection mechanisms need the owner's approval of the head SHA
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.sha }}
           HEAD_REF: ${{ github.event.pull_request.head.sha }}
           EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_JSON_FILE: ${{ runner.temp }}/pr.json

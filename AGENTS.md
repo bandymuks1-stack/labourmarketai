@@ -1,6 +1,8 @@
 # Agent Operating Contract — labourmarket.ai
 
 > 📜 **Read [`docs/PLATFORM_DOCTRINE.md`](docs/PLATFORM_DOCTRINE.md) first** — canonical, permanent, binding platform doctrine. If a task spec contradicts it, the doctrine wins (flag the conflict in the PR).
+>
+> 🧭 **Binding decisions in one place:** [`docs/OWNER_TARGET_ARCHITECTURE_V1.md`](docs/OWNER_TARGET_ARCHITECTURE_V1.md) §1.14 — the person-centred foundational principles P1–P11 (owner decision 2026-12-05), each with its decision (0016, 0023, 0024, 0025, 0028, 0030, 0033) and its enforcing test — and §1.14.1, the document hierarchy: recorded owner decisions → §1.14 + the canonical architecture → `PLATFORM_DOCTRINE` → numbered decisions → supporting documents. Superseded provisions are annotated, never deleted. Interface changes also follow decisions 0032 and 0034 (one screen per block).
 
 ---
 
@@ -121,14 +123,14 @@ node .github/scripts/product-truth.mjs
 No network, no database, no credentials. It prints, from the same files CI
 enforces:
 
-- **what LabourMarket.ai is** — one living labour/work graph, 24 nodes;
+- **what LabourMarket.ai is** — one living labour/work graph, 28 nodes;
 - **what it must never be narrowed into** — eleven reductions, each with the
   specific change that would cause it. A job board, a recruitment site, a CV
   builder and an AI chatbot are each ONE EDGE of the graph. A task may work on
   one edge; it may never redefine the product as that edge;
 - **the eight distinctions that may never collapse** — each has already
   collapsed once and cost a real user a wrong answer;
-- **the honest status of every capability** — six values, plus the evidence
+- **the honest status of every capability** — seven values, plus the evidence
   ladder, with the strongest level actually reached;
 - **the canonical journeys and which links are broken** — the real backlog;
 - **the open owner decisions** — none of which an agent may resolve.
@@ -549,20 +551,33 @@ First line ≤72 chars, present tense, no period. Body (optional) explains WHY.
   only after asserting the target has zero rows, and must still ship a
   reversible recreate.
 
-## Merge model — Auto-merge Safety Envelope
+## Merge model — owner approval by PR number (binding, owner order 2026-11-10, reconfirmed 2026-12-05)
 
-**Claude Code controls merge timing.** DI is removed from routine merges; a hard
-stop fires only for the irreversible RED class. Two CI checks gate `main`:
-`quality` (Quality Gates) and `migration-safety` (static, secret-free, no-DB —
+**Every merge into `main` needs the owner's approval naming that PR number in
+chat** (for example "merge #1234"). This holds for GREEN and RED alike: no class
+merges with zero humans. An approval covers only the PR it names, at the scope
+it was given; it never covers another PR or a list not given by number.
+**Agents never enable GitHub auto-merge** (`gh pr merge --auto`), never merge
+without that approval, never grant themselves a waiver, and never use the
+owner's account or identity to simulate an approval
+(`docs/OWNER_TARGET_ARCHITECTURE_V1.md` §1.14 P11). Agent sessions act through
+the owner's GitHub account, so GitHub cannot tell an agent's merge from the
+owner's: the rule binds the agent. A separate agent identity with required
+reviews is open item OI-172 in the coordination register.
+
+This replaces the former "Auto-merge Safety Envelope" (GREEN → zero-human
+auto-merge), superseded by the owner order above. The RED rules below are
+unchanged. Two CI checks gate `main`: `quality` (Quality Gates) and
+`migration-safety` (static, secret-free, no-DB —
 `.github/scripts/migration-safety.mjs`).
 
-**GREEN class → zero-human auto-merge.** Scope = code / docs / tests / additive
-or guarded migrations that **pass `migration-safety`** (no RED flags).
-- Claude Code opens the PR **only once the slice is fully pushed** (no more
-  commits coming). This kills the mid-slice merge race.
-- Claude Code then enables **GitHub native auto-merge (squash)**
-  (`gh pr merge --auto --squash`). It merges automatically the moment the
-  required checks pass. No DI action, no manual merge, no waiting human.
+**GREEN class → merge after the owner's approval by PR number.** Scope = code /
+docs / tests / additive or guarded migrations that **pass `migration-safety`**
+(no RED flags).
+- Open the PR **only once the slice is fully pushed** (no more commits coming).
+- Wait for the required checks and the independent review on the current head.
+- Report the PR number, head and checks to the owner, and merge (squash) only
+  after the owner approves that PR by number.
 
 **RED class → hard human gate (no auto-merge).** Any of:
 - a migration that trips `migration-safety` — unguarded `drop`, missing
@@ -592,10 +607,9 @@ approval). It is an acknowledgement, not an auto-merge pass.
 **Structural rules always hold** (NOT bypassable by the annotation): §16
 filename convention; no reuse of an existing migration version (re-run hazard).
 
-**One-time prerequisites (DI, GitHub UI — see the envelope PR for exact steps):**
-repo setting *Allow auto-merge* must be ON, and branch protection on `main` must
-require both `quality` and `migration-safety` status checks. Until those are set,
-auto-merge is inert and Claude Code falls back to waiting for CI then merging.
+**Repository settings (owner, GitHub UI):** branch protection on `main` must
+require both `quality` and `migration-safety` status checks. The *Allow
+auto-merge* setting does not change this policy: agents do not use it.
 
 ## Deploy freeze emergency — the owner only, in person (binding — follows from owner P0 2026-11-24; owner to confirm)
 
@@ -613,13 +627,16 @@ freeze reports the blocker and the fix PR to the owner and waits.
 ## Branch strategy
 
 - `main` — production branch, deployed to the VPS by `.github/workflows/deploy-vps.yml` after Quality Gates passes on `main`
-- Small fixes (≤3 files OR ≤200 LOC): commit directly to `main` is OK
+- Small fixes (≤3 files OR ≤200 LOC) also go through a PR, the `quality` and
+  `migration-safety` checks and the **Merge model** above (owner approval by PR
+  number); no direct pushes to `main`.
 - Larger features (>3 files OR new module): use feature branch
   - Claude Code: `feat/cc/<short-name>` or `fix/cc/<short-name>`
   - Antigravity/Codex: `feat/ag/...`, `fix/ag/...`
   - Manual DI work: `feat/manual/...`
-- Feature branches: GREEN-class PRs auto-merge once CI is green (see **Merge
-  model** above); RED-class PRs open as **draft** with `needs-human-gate` for DI.
+- Feature branches: GREEN-class PRs merge after green CI and the owner's
+  approval by PR number (see **Merge model** above); RED-class PRs open as
+  **draft** with `needs-human-gate` for DI.
 
 ## Policy overrides
 
@@ -631,6 +648,8 @@ that task.
 
 This policy supersedes any prior "review-only / no merge / no deploy / no send" 
 slice rules. Auto-commit is now the default; manual review is the exception.
+It does not relax the **Merge model**: every merge needs the owner's approval
+by PR number.
 
 ## Universal Architecture Migration (May 2026)
 

@@ -542,6 +542,9 @@ export function WorkerWorkLogFlow({
           setPhase({ kind: "blocked", reason: "no-context" });
         } else if (res.kind === "no-worker") {
           setPhase({ kind: "blocked", reason: "no-worker" });
+        } else if (res.kind === "unavailable") {
+          // The read did not answer: not "no work relationship" (decision 0022).
+          setPhase({ kind: "error", message: labels.errorGeneric });
         } else {
           setPhase({ kind: "blocked", reason: "not-authed" });
         }

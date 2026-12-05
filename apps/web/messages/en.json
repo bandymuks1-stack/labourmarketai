@@ -1737,7 +1737,8 @@
       "today": "Last entry — today",
       "yesterday": "Last entry — yesterday",
       "onDate": "Last entry — {date}",
-      "none": "No entries yet"
+      "none": "No entries yet",
+      "unread": "Last entry — could not be read right now"
     },
     "activity": {
       "label": "Today's activity",
@@ -6763,6 +6764,7 @@
       "needsFollowUp": "Needs follow-up",
       "openReviewItems": "Open review items",
       "instructionsSent": "Instructions sent",
+      "readinessUnknownNote": "Skills or work records could not be read for some people, so their readiness is not known",
       "openHint": "Show list"
     },
     "actionsTitle": "Actions",
@@ -6778,6 +6780,7 @@
     "worker": {
       "readyChip": "Ready: skills and work evidence",
       "notReadyChip": "Not ready yet",
+      "readinessUnknownChip": "Not known",
       "declaredSkills": "Declared skills",
       "confirmedSkills": "Confirmed skills",
       "evidence": "Work evidence",
@@ -8618,6 +8621,7 @@
       "empty": "No readable text was found in this document.",
       "failed": "The document could not be read.",
       "noEngagement": "You need a work context first — open the dashboard to set one up.",
+      "engagementsUnavailable": "Your work relationships could not be read right now. Try again.",
       "workDateHint": "The document does not say which day this work was done. Choose the date yourself — nothing is filled in for you."
     },
     "currentVersion": "Version {n}",
@@ -8819,6 +8823,7 @@
     "proofEmpty": "No linked records yet.",
     "generatedAt": "Generated",
     "notWorker": "CV export is available for worker profiles.",
+    "unavailable": "Your CV could not be read right now. Try again in a moment.",
     "summaryTitle": "Professional summary",
     "facts": {
       "recorded": "The work journal records {hours} h across {count, plural, one {# entry} other {# entries}}.",
@@ -11272,6 +11277,7 @@
     "print": "Print / save PDF",
     "back": "Profile",
     "notWorker": "This report is built from a worker profile's journal and skills. Create your worker profile to generate it.",
+    "unavailable": "This report could not be built right now. Try again in a moment.",
     "ladderNote": "The records ladder: waiting for review → supported by a work entry → reviewed. This is not a score; review is a human decision.",
     "s": {
       "profileEvidence": "Profile records",
@@ -13335,6 +13341,7 @@
       "openBookings": "Open bookings"
     },
     "title": "Agency-proposed candidates",
+    "unavailable": "Agency-offered candidates for this need could not be read right now.",
     "subtitle": "A connected staffing agency proposed these workers for this request. Review, contact, or book them with the same controls below.",
     "via": "Via",
     "worker": {
@@ -14981,6 +14988,10 @@
       "chipMyOwnInterest": "My own interest",
       "lmcHint": "Your LMC balance and the full history of movements live in one place.",
       "chipLmc": "Open LMC",
+      "commercialHint": "Your commercial proposals and contracts are in one place, and service requests in another. I only open them — nothing is sent, accepted or signed from here.",
+      "chipCommercial": "Proposals and contracts",
+      "billingPlanHint": "Your plan, subscription status and payments are on the account page. I can show them; ordering, paying or cancelling is always your own click there.",
+      "chipBillingPlan": "Open plan and subscription",
       "briefLearner": "You are enrolled at {organization}. Practice and learning you record here count as evidence.",
       "briefLearnerUnnamed": "You are enrolled as a learner. Practice and learning you record here count as evidence.",
       "chipLogLearning": "Log learning or practice",
@@ -15080,6 +15091,7 @@
       "projectCreateIntro": "A new project. Name and city — then you can assign people right here.",
       "projectCreatedNext": "Project created. Assign people right here — or come back to it later from “My projects”.",
       "clientOffersIntro": "Candidates agencies offered for your needs:",
+      "clientOffersUnavailable": "Agency-offered candidates could not be read in full right now.",
       "clientOffersNone": "Nobody has offered candidates, a brigade or a company for your open needs yet.",
       "clientBridgeInvitesIntro": "Agencies inviting you to work together:",
       "clientBridgeShareIntro": "Needs you could share with a connected agency:",
@@ -15349,6 +15361,7 @@
       "voiceOpen": "Speak",
       "voiceBareYes": "Spoken “yes” is not a confirmation. Press the button on the card to confirm, or say what you want to do.",
       "teamOffersIntro": "Brigades and companies offered for your needs:",
+      "teamOffersUnavailable": "Brigade and company offers could not be read in full right now.",
       "teamOfferStatusAgreed": "agreed in principle",
       "chipTeamOfferAgree": "Agree in principle",
       "chipTeamOfferThread": "Write",

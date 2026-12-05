@@ -54,21 +54,20 @@ jobs:
             [[ "$number" =~ ^[0-9]+$ ]]
             live=$(gh api "repos/$repo/pulls/$number")
             head_sha=$(jq -er '.head.sha' <<< "$live")
-            base_sha=$(jq -er '.base.sha' <<< "$live")
+            # Revocation must not wait for an older PR to catch up with main.
           else
             [[ "$GITHUB_EVENT_NAME" == pull_request_target ]]
             number=$(jq -er '.pull_request.number' "$GITHUB_EVENT_PATH")
             [[ "$number" =~ ^[0-9]+$ ]]
             head_sha=$(jq -er '.pull_request.head.sha' "$GITHUB_EVENT_PATH")
-            base_sha=$(jq -er '.pull_request.base.sha' "$GITHUB_EVENT_PATH")
+            # The caller checks out this exact default-branch event commit.
+            [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
             live=$(gh api "repos/$repo/pulls/$number")
           fi
-          [[ "$head_sha" =~ ^[0-9a-f]{40}$ && "$base_sha" =~ ^[0-9a-f]{40}$ ]]
-          live_base=$(gh api "repos/$repo/git/ref/heads/$default_branch" --jq '.object.sha')
-          jq -e --arg repo "$repo" --arg head "$head_sha" --arg base "$base_sha" --arg ref "$default_branch" \
+          [[ "$head_sha" =~ ^[0-9a-f]{40}$ ]]
+          jq -e --arg repo "$repo" --arg head "$head_sha" --arg ref "$default_branch" \
             '.state == "open" and .head.repo.full_name == $repo and .base.repo.full_name == $repo and
-             .head.sha == $head and .base.sha == $base and .base.ref == $ref' <<< "$live" >/dev/null
-          [[ "$live_base" == "$base_sha" ]]
+             .head.sha == $head and .base.ref == $ref' <<< "$live" >/dev/null
 
           state=failure
           description="Protection or PR admission failed; see workflow"
@@ -87,7 +86,10 @@ jobs:
                 same_head=$(gh api --paginate "repos/$repo/pulls?state=open&per_page=100" \
                   | jq -s --arg repo "$repo" --arg head "$head_sha" --arg ref "$default_branch" \
                     '[.[][] | select(.head.repo.full_name == $repo and .head.sha == $head and .base.ref == $ref)] | length')
-                if [[ "$snapshot" == "$EVIDENCE" && "$same_head" == 1 ]]; then
+                # Verify the trusted checkout is still current before granting success.
+                # The PR's recorded base may legitimately predate this policy.
+                live_base=$(gh api "repos/$repo/git/ref/heads/$default_branch" --jq '.object.sha')
+                if [[ "$live_base" == "$GITHUB_SHA" && "$snapshot" == "$EVIDENCE" && "$same_head" == 1 ]]; then
                   state=success
                   description="Architecture protection and PR admission passed"
                 fi

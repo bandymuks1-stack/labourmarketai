@@ -203,4 +203,3 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const problem of problems) console.error("WIP policy: " + problem);
   process.exitCode = Number(problems.length > 0);
 }
-

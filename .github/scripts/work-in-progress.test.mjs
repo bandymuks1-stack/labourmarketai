@@ -105,3 +105,18 @@ test("unopened reservations consume capacity once and only their session can use
   assert.throws(() => readClaims([comment("WIP: invalid")], owner), /Malformed claim/);
 });
 
+test("only the assigned session can resume a waiting claim and the fifth active slot cannot be reused", () => {
+  const waiting = { ...claim, state: "WAITING", pull: pr.number, openedAt };
+  const resume = { pull: pr, resuming: true, session: claim.session, pulls: backlog };
+  assert.deepEqual(check({ ...resume, claims: [...active.slice(0, 4), waiting] }), []);
+  assert.match(check({ ...resume, claims: [waiting], session: "other" }).join(), /different session/);
+  assert.match(check({ ...resume, claims: [...active, waiting] }).join(), /5 active/);
+  assert.match(check({ claims: [waiting], session: claim.session }).join(), /one ACTIVE/);
+});
+
+test("an incident cannot transfer a claim or excuse a duplicate branch", () => {
+  const approval = comment("owner-wip-reserve OI-12 fix/one 2026-12-05T12:00:00Z");
+  const inputs = { pulls: backlog, comments: [approval] };
+  assert.match(check({ ...inputs, session: "other" }).join(), /different session/);
+  assert.match(check({ ...inputs, claims: [{ ...claim, item: "OI-13" }] }).join(), /coordination claim/);
+});

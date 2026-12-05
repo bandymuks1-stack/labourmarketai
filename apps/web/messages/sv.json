@@ -1737,7 +1737,8 @@
       "today": "Senaste anteckningen — i dag",
       "yesterday": "Senaste anteckningen — i går",
       "onDate": "Senaste anteckningen — {date}",
-      "none": "Inga anteckningar ännu"
+      "none": "Inga anteckningar ännu",
+      "unread": "Senaste post — kunde inte läsas just nu"
     },
     "activity": {
       "label": "Aktivitet i dag",
@@ -6763,6 +6764,7 @@
       "needsFollowUp": "Behöver uppföljning",
       "openReviewItems": "Öppna granskningspunkter",
       "instructionsSent": "Skickade instruktioner",
+      "readinessUnknownNote": "Färdigheter eller arbetsposter kunde inte läsas för några personer, så deras beredskap är inte känd",
       "openHint": "Visa lista"
     },
     "actionsTitle": "Åtgärder",
@@ -6778,6 +6780,7 @@
     "worker": {
       "readyChip": "Redo: färdigheter och arbetsbelägg",
       "notReadyChip": "Inte redo ännu",
+      "readinessUnknownChip": "Inte känt",
       "declaredSkills": "Angivna färdigheter",
       "confirmedSkills": "Bekräftade färdigheter",
       "evidence": "Arbetsbelägg",
@@ -8618,6 +8621,7 @@
       "empty": "Ingen läsbar text hittades i dokumentet.",
       "failed": "Dokumentet kunde inte läsas.",
       "noEngagement": "Du behöver först en arbetskontext — öppna översikten för att skapa en.",
+      "engagementsUnavailable": "Dina arbetsrelationer kunde inte läsas just nu. Försök igen.",
       "workDateHint": "Dokumentet anger inte vilken dag arbetet utfördes. Välj datumet själv — inget fylls i åt dig."
     },
     "currentVersion": "Version {n}",
@@ -8819,6 +8823,7 @@
     "proofEmpty": "Inga kopplade poster ännu.",
     "generatedAt": "Genererad",
     "notWorker": "CV-export är tillgänglig för arbetstagarprofiler.",
+    "unavailable": "Ditt cv kunde inte läsas just nu. Försök igen om en stund.",
     "summaryTitle": "Yrkesmässig sammanfattning",
     "facts": {
       "recorded": "Arbetsjournalen registrerar {hours} h fördelat på {count, plural, one {# post} other {# poster}}.",
@@ -11272,6 +11277,7 @@
     "print": "Skriv ut / spara PDF",
     "back": "Profil",
     "notWorker": "Den här rapporten byggs från en arbetstagarprofils journal och färdigheter. Skapa din arbetstagarprofil för att ta fram den.",
+    "unavailable": "Rapporten kunde inte skapas just nu. Försök igen om en stund.",
     "ladderNote": "Underlagsstegen: väntar på granskning → stöds av en arbetspost → granskad. Detta är inte ett betyg; granskning är ett mänskligt beslut.",
     "s": {
       "profileEvidence": "Profilunderlag",
@@ -13335,6 +13341,7 @@
       "openBookings": "Öppna bokningar"
     },
     "title": "Kandidater föreslagna av bemanningsföretag",
+    "unavailable": "Kandidater som bemanningsföretag erbjudit för detta behov kunde inte läsas just nu.",
     "subtitle": "Ett kopplat bemanningsföretag föreslog de här arbetstagarna för den här förfrågan. Granska, kontakta eller boka dem med samma kontroller nedan.",
     "via": "Via",
     "worker": {
@@ -14949,6 +14956,10 @@
       "alsoWorkLog": "Jag förstod också att du arbetade i dag – kontrollera och spara det i din arbetsjournal:",
       "serviceNeedHint": "Det är ett jobb som ska göras — jag visar vem som erbjuder den tjänsten.",
       "chipServiceRequests": "Hitta en tjänst",
+      "commercialHint": "Dina offerter och kontrakt finns på ett ställe och tjänsteförfrågningar på ett annat. Jag öppnar dem bara – härifrån skickas, godkänns eller undertecknas ingenting.",
+      "chipCommercial": "Offerter och kontrakt",
+      "billingPlanHint": "Din plan, prenumerationens status och betalningar finns på kontosidan. Jag kan visa dem; att beställa, betala eller säga upp gör du alltid själv där.",
+      "chipBillingPlan": "Öppna plan och prenumeration",
       "findPartnersDoors": "Det här är en sökning efter affärspartners, inte efter jobb. Den går via den befintliga marknadsplatsen — välj var du vill börja.",
       "findPartnersPickCompany": "Affärspartners söks på ett företags vägnar. Vilket företag menar du?",
       "findPartnersNoCompany": "Affärspartners söks på ett företags vägnar, och det finns ännu ingen företagsprofil. Skapa en eller bläddra i tjänstemarknaden.",
@@ -15080,6 +15091,7 @@
       "projectCreateIntro": "Ett nytt projekt. Namn och stad — sedan tilldelar du folk direkt här.",
       "projectCreatedNext": "Projekt skapat. Tilldela folk direkt här — eller återkom till det senare från ”Mina projekt”.",
       "clientOffersIntro": "Kandidater som bemanningsföretag erbjudit för era behov:",
+      "clientOffersUnavailable": "Kandidater som bemanningsföretag erbjudit kunde inte läsas fullständigt just nu.",
       "clientOffersNone": "Ingen har ännu erbjudit kandidater, ett arbetslag eller ett företag för dina öppna förfrågningar.",
       "clientBridgeInvitesIntro": "Bemanningsföretag som bjuder in dig till samarbete:",
       "clientBridgeShareIntro": "Behov som du kan dela med ett anslutet bemanningsföretag:",
@@ -15349,6 +15361,7 @@
       "voiceOpen": "Tala",
       "voiceBareYes": "Ett uttalat ”ja” är ingen bekräftelse. Tryck på knappen på kortet för att bekräfta, eller säg vad du vill göra.",
       "teamOffersIntro": "Arbetslag och företag som erbjudits för dina förfrågningar:",
+      "teamOffersUnavailable": "Erbjudanden från brigader och företag kunde inte läsas fullständigt just nu.",
       "teamOfferStatusAgreed": "överenskommet i princip",
       "chipTeamOfferAgree": "Kom överens i princip",
       "chipTeamOfferThread": "Skriv",

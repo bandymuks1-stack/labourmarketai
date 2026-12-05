@@ -420,6 +420,10 @@ export type ChatLabels = {
   chipCreateOrganization: string;
   lmcHint: string;
   chipLmc: string;
+  commercialHint: string;
+  chipCommercial: string;
+  billingPlanHint: string;
+  chipBillingPlan: string;
   adminRouteHint: string;
   adminApprovalsChip: string;
   adminRequestsChip: string;
@@ -584,6 +588,10 @@ export type ChatLabels = {
   offerDeclined: string;
   offerDecisionFailed: string;
   teamOffersIntro: string;
+  /** The team-offer read did not answer: never shown as "nobody offered". */
+  teamOffersUnavailable: string;
+  /** The agency-candidate read did not answer: never shown as "nobody offered". */
+  clientOffersUnavailable: string;
   teamOfferStatusAgreed: string;
   chipTeamOfferAgree: string;
   chipTeamOfferThread: string;
@@ -4545,6 +4553,16 @@ export function ConversationChat({
           assistant(labels.agencyUnavailable, [{ id: "candidates", label: labels.chipCandidates }]);
           return;
         }
+        // A read that did not answer is not "nobody offered" (decision 0022):
+        // say which part could not be read.
+        const unreadLines = [
+          ...(res.offersUnreadable ? [labels.clientOffersUnavailable] : []),
+          ...(res.teamOffersUnreadable ? [labels.teamOffersUnavailable] : []),
+        ];
+        if (res.offers.length === 0 && res.teamOffers.length === 0 && unreadLines.length > 0) {
+          assistant(unreadLines.join("\n"), [{ id: "candidates", label: labels.chipCandidates }]);
+          return;
+        }
         if (res.offers.length === 0 && res.teamOffers.length === 0) {
           assistant(labels.clientOffersNone, [
             { id: "candidates", label: labels.chipCandidates },
@@ -4563,6 +4581,8 @@ export function ConversationChat({
         const text = [
           ...(lines.length > 0 ? [labels.clientOffersIntro, ...lines] : []),
           ...(teamLines.length > 0 ? [labels.teamOffersIntro, ...teamLines] : []),
+          // Some offers were read, but not every need's: say so.
+          ...unreadLines,
         ].join("\n");
         assistant(text, [
           ...res.offers.slice(0, 3).flatMap((o) => [
@@ -7473,6 +7493,11 @@ export function ConversationChat({
           listWorkLogEngagements()
             .then((res) => {
               setTyping(false);
+              // A read that did not answer is not "no work relationship".
+              if (res.kind === "unavailable") {
+                assistant(t("currentWork.unreadable"));
+                return;
+              }
               const active = res.kind === "ok" ? res.engagements.filter((e) => e.orgName) : [];
               const ended =
                 res.kind === "ok" ? (res.endedOrgNames ?? []) : [];
@@ -7853,6 +7878,22 @@ export function ConversationChat({
         // settings page is not an answer to "how much do I have".
         lmc: () =>
           assistant(labels.lmcHint, [
+            { id: "link:/dashboard/account#lmc", label: labels.chipLmc },
+          ]),
+        // "Parodyk mano sutartis" / "my orders" — the two canonical order
+        // screens. `link:` chips only: nothing is created, sent or accepted
+        // by the sentence (no autonomous commercial operation).
+        commercial: () =>
+          assistant(labels.commercialHint, [
+            { id: "link:/dashboard/commercial", label: labels.chipCommercial },
+            { id: "link:/dashboard/service-requests", label: labels.chipServiceRequests },
+          ]),
+        // "Kokia mano prenumerata?" — the account plan fold (its hash opener
+        // expands it). Read-only by construction: the chip is a door, and
+        // paying or cancelling stays the person's own click on that page.
+        billingPlan: () =>
+          assistant(labels.billingPlanHint, [
+            { id: "link:/dashboard/account#account-plan", label: labels.chipBillingPlan },
             { id: "link:/dashboard/account#lmc", label: labels.chipLmc },
           ]),
         // "Ką turiu patvirtinti?" — the approvals area. A `link:` chip is
