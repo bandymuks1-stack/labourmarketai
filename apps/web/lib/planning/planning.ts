@@ -40,6 +40,7 @@ import {
   PLANNED_TRIP_STATUSES,
   projectIncomingInvitationItem,
   projectSentInvitationItem,
+  projectIdsWithoutOrganization,
   projectStageItem,
   scopePlanningToOrganization,
   statusKeyForSource,
@@ -1071,6 +1072,22 @@ async function readBookingOrganizations(ids: readonly string[]): Promise<Map<str
   return out;
 }
 
+/** Each project's own organization (`projects.organization_id`), read under
+ *  the caller's RLS; null when the read failed. A project the caller cannot
+ *  read is absent (its organization unknown — not the scope's). */
+async function readProjectOrganizations(ids: readonly string[]): Promise<Map<string, string | null> | null> {
+  const out = new Map<string, string | null>();
+  if (ids.length === 0) return out;
+  const supabase = await createClient();
+  for (let at = 0; at < ids.length; at += 200) {
+    const chunk = ids.slice(at, at + 200);
+    const res = await asAny(supabase).from("projects").select("id, organization_id").in("id", chunk);
+    if (res.error) return null;
+    for (const r of (res.data ?? []) as { id: string; organization_id: string | null }[]) out.set(r.id, r.organization_id ?? null);
+  }
+  return out;
+}
+
 export async function getPlanning(
   range?: PlanningRange,
 ): Promise<PlanningReadResult> {
@@ -1154,32 +1171,41 @@ export async function getPlanning(
     ...trip.items,
     ...plan.items,
   ];
-  // ONE ORGANIZATION'S CALENDAR (round 10): the bookings' own organization
-  // is read only for this scope. An unreadable answer leaves them
-  // unattributed — not claimed for the organization — and says so.
-  const bookingOrganizations = range?.organizationId
-    ? await readBookingOrganizations(booking.items.map((i) => i.sourceId))
-    : null;
-  const items = range?.organizationId
+  // ONE ORGANIZATION'S CALENDAR (rounds 10–11): the bookings' own
+  // organization, and the organization of every project a stage or task
+  // names, are read only for this scope. An unreadable answer leaves those
+  // rows unattributed — not claimed for the organization — and the source
+  // says so (`sources.*.status === "error"` → the calendar's source note),
+  // so the calendar is never shown as free when it could not be read.
+  const scoped = range?.organizationId ?? null;
+  const [bookingOrganizations, projectOrganizations] = scoped
+    ? await Promise.all([
+        readBookingOrganizations(booking.items.map((i) => i.sourceId)),
+        readProjectOrganizations(projectIdsWithoutOrganization(allItems)),
+      ])
+    : [null, null];
+  const items = scoped
     ? scopePlanningToOrganization(
         allItems.map((i) =>
           i.sourceType === "booking" ? { ...i, organizationId: bookingOrganizations?.get(i.sourceId) ?? null } : i,
         ),
-        range.organizationId,
+        scoped,
+        projectOrganizations ?? new Map(),
       )
     : allItems;
+  const projectOrganizationsFailed = scoped !== null && projectOrganizations === null;
   return {
     status: "ok",
     items,
     sources: {
-      booking: range?.organizationId && bookingOrganizations === null ? { status: "error", count: 0 } : booking.state,
+      booking: scoped && bookingOrganizations === null ? { status: "error", count: 0 } : booking.state,
       project: projectState,
-      task: task.state,
+      task: projectOrganizationsFailed ? { status: "error", count: 0 } : task.state,
       journal: journal.state,
       finance: finance.state,
       invitation: invitation.state,
       absence: absence.state,
-      stage: stage.state,
+      stage: projectOrganizationsFailed ? { status: "error", count: 0 } : stage.state,
       trip: trip.state,
       plan: plan.state,
     },

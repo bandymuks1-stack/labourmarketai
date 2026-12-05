@@ -53,8 +53,8 @@ import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { planningFocusItemId, planningFocusNote } from "@/lib/booking/clash-calendar-href";
 import { RevealOnMount } from "@/components/app/hash-scroll-on-load";
-import { linkedReadScopeOf, pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
-import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { linkedReadScopeOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam, workspaceParamOf } from "@/lib/navigation/workspace-href";
 
 type PlanningPageProps = {
   params: Promise<{ locale: string }>;
@@ -169,9 +169,12 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
   // (lib/navigation/workspace-link-gate.tsx).
   const linkGate = await workspaceLinkGate("/dashboard/planning", searchParams);
   if (linkGate) return linkGate;
-  // In-page links keep the workspace this page rendered for: its `org`, else
-  // the active organization of this request (rounds 7–8).
-  const currentOrg = await pageWorkspaceOf(searchParams);
+  // In-page links keep the page's OWN `org` — only when its URL had one
+  // (round 11). The calendar spans every organization unless `org` scoped it
+  // (`linkedReadScopeOf` below), so Prev / Next / a view chip of an unscoped
+  // calendar stay unscoped: adding the active organization would silently
+  // narrow the next page to it.
+  const currentOrg = workspaceParamOf(await searchParams);
 
   const query = await searchParams;
   const { source: rawSource, view: rawView, date: rawDate } = query;
@@ -605,6 +608,10 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
   const hasAnything = agenda
     ? agenda.days.length > 0 || agenda.later.length > 0 || agenda.undated.length > 0
     : visibleItems.length > 0;
+  // A bookings read that failed (or whose organizations could not be read for
+  // a scoped calendar — round 11) means the calendar is NOT known to be free:
+  // the source note says so and no "nothing planned" line claims otherwise.
+  const bookingsUnread = result.sources.booking.status === "error";
 
   return (
     <div className="flex flex-col gap-6" data-testid="planning-page">
@@ -978,7 +985,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
               <ItemList items={dayItems} testid={`planning-day-${anchor}`} focusedId={focusedId} />
               {focusedId ? <RevealOnMount targetId={PLANNING_FOCUS_ANCHOR} /> : null}
             </>
-          ) : (
+          ) : bookingsUnread ? null : (
             <p
               className="rounded-md border border-dashed border-ink-500 p-5 text-sm text-text-secondary"
               data-testid="planning-day-empty"
@@ -1096,7 +1103,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
           </section>
 
           {!hasAnything ? (
-            <EmptyState t={t} sourceFilter={sourceFilter} />
+            <EmptyState t={t} sourceFilter={sourceFilter} bookingsUnread={bookingsUnread} />
           ) : (
             <section className="flex flex-col gap-4" data-testid="planning-agenda">
               {agenda.days.map((group) => (
@@ -1162,7 +1169,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
       {/* Non-agenda empty state (month/week/day/year render their shells
           above; agenda handles its own). */}
       {!agenda && !hasAnything && view !== "day" ? (
-        <EmptyState t={t} sourceFilter={sourceFilter} />
+        <EmptyState t={t} sourceFilter={sourceFilter} bookingsUnread={bookingsUnread} />
       ) : null}
 
     </div>
@@ -1173,9 +1180,12 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
 function EmptyState({
   t,
   sourceFilter,
+  bookingsUnread,
 }: {
   t: Awaited<ReturnType<typeof getTranslations>>;
   sourceFilter: PlanningSourceType | null;
+  /** The bookings could not be read: "nothing planned" would be a guess. */
+  bookingsUnread: boolean;
 }) {
   const actions: { href: string; key: string; testid: string }[] = [
     { href: "/dashboard/bookings", key: "emptyActions.bookings", testid: "planning-empty-cta-bookings" },
@@ -1187,9 +1197,11 @@ function EmptyState({
       className="flex flex-col gap-3 rounded-md border border-dashed border-ink-500 p-5"
       data-testid="planning-empty"
     >
-      <p className="text-sm text-text-secondary">
-        {sourceFilter ? t("emptyFiltered") : t("empty")}
-      </p>
+      {bookingsUnread ? null : (
+        <p className="text-sm text-text-secondary">
+          {sourceFilter ? t("emptyFiltered") : t("empty")}
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         {actions.map((a) => (
           <Link
@@ -1220,6 +1232,12 @@ function SourceNotes({
   // not switched on here, or that only managers read, is simply absent from
   // the grid — "X will appear when Y is built" is backlog, not calendar
   // content (owner production walk 2026-09-28).
+  if (sources.booking.status === "error") {
+    notes.push({
+      key: "sourceNotes.bookingError",
+      testid: "planning-source-note-booking-error",
+    });
+  }
   if (sources.task.status === "error") {
     notes.push({
       key: "sourceNotes.taskError",

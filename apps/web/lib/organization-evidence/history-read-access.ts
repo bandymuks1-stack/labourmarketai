@@ -6,6 +6,7 @@ import { readActiveRoleRows } from "@/lib/auth/profile-roles";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { workspaceOpensCompanySpace } from "@/lib/company/organization-authority";
+import { orgLinkRecoveryApplies } from "@/lib/auth/org-link-recovery";
 import { createClient } from "@/lib/supabase/server";
 
 import { untypedClient } from "./evidence-store";
@@ -36,10 +37,21 @@ export async function hasLiveHistoryReadGrant(): Promise<boolean> {
  *             READ-ONLY content only (no import, correction, duplicate review,
  *             photo import, performing-company or document controls).
  *
- * Without either, `requireRoleOrRedirect` runs exactly as before and
+ *   "recovery" - neither, but the page was opened by a `?org=A` link naming
+ *             an organization the person GOVERNS (or whose governance could
+ *             not be read) while another workspace is active — the SAME rule
+ *             the dashboard layout admits by (`orgLinkRecoveryApplies`, PR
+ *             #4014 round 11). The page renders ONLY the "open A" switch (or
+ *             "try again"): nothing of any organization's history. It grants
+ *             nothing; the switch is the existing membership-checked one.
+ *
+ * Without any of these, `requireRoleOrRedirect` runs exactly as before and
  * redirects, so a person without a grant sees today's behaviour unchanged.
  */
-export async function requireCompanyOrHistoryGrant(locale: string): Promise<"full" | "grant"> {
+export async function requireCompanyOrHistoryGrant(
+  locale: string,
+  options?: { readonly linkedOrganization?: string | null },
+): Promise<"full" | "grant" | "recovery"> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -49,6 +61,8 @@ export async function requireCompanyOrHistoryGrant(locale: string): Promise<"ful
   const roles = new Set((await readActiveRoleRows(supabase, user.id)).map((r) => r.role as string));
   if (roles.has("company") || workspaceOpensCompanySpace(await getWorkspaceContext())) return "full";
   if (await hasLiveHistoryReadGrant()) return "grant";
+  const linked = options?.linkedOrganization;
+  if (linked && orgLinkRecoveryApplies(await getWorkspaceContext(), linked)) return "recovery";
   await requireRoleOrRedirect(locale, "company");
   return "full";
 }

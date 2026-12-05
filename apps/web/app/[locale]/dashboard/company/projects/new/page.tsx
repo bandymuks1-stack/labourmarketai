@@ -3,6 +3,7 @@ import { PageBack } from "@/components/app/premium/page-back";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { ProjectContextCreateForm } from "@/components/app/project-context-create-form";
 import { countryOptionsForLocale } from "@/lib/location/country-options";
 import { PageTitle } from "@/components/app/premium/page-title";
@@ -39,6 +40,10 @@ export default async function NewProjectContextPage({
   // In-page links keep the workspace this page rendered for: its `org`, else
   // the active organization of this request (rounds 7–8).
   const currentOrg = await pageWorkspaceOf(searchParams);
+  // The workspace THIS render resolved — the form's hidden field carries it
+  // (never the shell's, which can be a cached render from before a switch in
+  // another tab), so the create action refuses a submit after a switch.
+  const renderedWorkspaceId = (await getWorkspaceContext()).activeWorkspaceId;
 
   const t = await getTranslations("companyOps.createProject");
 
@@ -50,7 +55,7 @@ export default async function NewProjectContextPage({
         <p className="text-sm text-text-secondary">{t("subtitle")}</p>
       </header>
 
-      <ProjectContextCreateForm countryOptions={countryOptionsForLocale(locale)} />
+      <ProjectContextCreateForm countryOptions={countryOptionsForLocale(locale)} workspaceId={renderedWorkspaceId} />
     </div>
   );
 }

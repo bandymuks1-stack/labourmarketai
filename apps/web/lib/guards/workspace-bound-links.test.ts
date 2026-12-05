@@ -302,7 +302,7 @@ describe("scouting: workspace recovery before the role gate", () => {
   });
 
   it("the layout lets only the recovery paths through, for someone who governs some organization", () => {
-    expect([...ORG_LINK_RECOVERY_PATHS]).toEqual(["/dashboard/company/scouting"]);
+    expect([...ORG_LINK_RECOVERY_PATHS]).toEqual(["/dashboard/company/scouting", "/dashboard/company/history"]);
     const layout = code(join(WEB, "app/[locale]/dashboard/layout.tsx"));
     expect(layout).toContain("orgLinkRecoveryOrganization({ path: gatedPath, search: gateHeaders.get(DASHBOARD_SEARCH_HEADER), workspace }) !== null");
     expect(layout).toContain("!historyGrantPage && !orgLinkRecoveryPage");
@@ -360,7 +360,8 @@ describe("every company page: `?org=` workspace recovery (round 3)", () => {
     // Not a company route, or a page that answers the param itself (the guard is silent there).
     expect(recover("/dashboard/opportunities", `?org=${ORG}`)).toBeNull();
     expect(recover("/dashboard/admin", `?org=${ORG}`)).toBeNull();
-    expect(recover("/dashboard/company/history", `?org=${ORG}`)).toBeNull();
+    // History recovers before its access gate under the same rule (round 11).
+    expect(recover("/dashboard/company/history", `?org=${ORG}`)).toBe(ORG);
     expect(recover("/dashboard/company/people/abc", `?org=${ORG}`)).toBeNull();
     // People's member review recovers itself before its role gate (round 8).
     expect(recover("/dashboard/company/people", `?org=${ORG}&view=members&review=off`)).toBe(ORG);
@@ -720,7 +721,10 @@ describe("PR #4014 round 6", () => {
     // Incomplete but no `org`, a non-company route, or a page that answers the param itself.
     expect(recover("/dashboard/company/needs", "?view=x", incomplete)).toBeNull();
     expect(recover("/dashboard/opportunities", `?org=${STRANGER}`, incomplete)).toBeNull();
-    expect(recover("/dashboard/company/history", `?org=${STRANGER}`, incomplete)).toBeNull();
+    // History answers "try again" itself (round 11) — admitted only while
+    // the list is incomplete; a complete list refuses it exactly as before.
+    expect(recover("/dashboard/company/history", `?org=${STRANGER}`, incomplete)).toBe(STRANGER);
+    expect(recover("/dashboard/company/history", `?org=${STRANGER}`, complete)).toBeNull();
     // The page's own role gate still runs whenever the rule does not admit.
     const gate = code(join(WEB, "lib/navigation/workspace-link-gate.tsx"));
     expect(gate).toContain("orgLinkRecoveryOrganization({ path, search: params.toString(), workspace }) === null");
@@ -934,8 +938,15 @@ describe("PR #4014 round 8", () => {
   const GATED_LIST_PAGES = [
     "company/page.tsx", "company/education/page.tsx", "company/needs/page.tsx", "company/people/page.tsx",
     "company/planning/page.tsx", "company/projects/new/page.tsx", "company/settings/page.tsx",
-    "company/partners/page.tsx", "company/scouting/page.tsx", "planning/page.tsx", "projects/page.tsx",
+    "company/partners/page.tsx", "company/scouting/page.tsx", "projects/page.tsx",
   ].map((f) => `app/[locale]/dashboard/${f}`);
+
+  it("the calendar keeps only its URL's `org` (round 11): an unscoped calendar stays unscoped", () => {
+    const src = code(join(WEB, "app/[locale]/dashboard/planning/page.tsx"));
+    expect(src).toContain("const currentOrg = workspaceParamOf(await searchParams);");
+    expect(src).not.toContain("pageWorkspaceOf(");
+    expect(src.indexOf("if (linkGate) return linkGate;")).toBeLessThan(src.indexOf("const currentOrg = workspaceParamOf("));
+  });
 
   it("a page's links bind to the workspace it RENDERED for: its `org`, else the active organization", () => {
     expect(renderedWorkspaceOf(ORG, OTHER)).toBe(ORG);

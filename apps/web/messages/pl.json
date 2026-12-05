@@ -11838,6 +11838,7 @@
       "plan": "Zaplanowana praca"
     },
     "sourceNotes": {
+      "bookingError": "Nie udało się teraz wczytać rezerwacji. Plan może być niepełny.",
       "taskError": "Nie udało się teraz wczytać zadań. Reszta planu nie jest tym dotknięta.",
       "projectError": "Nie udało się teraz wczytać projektów. Reszta planu nie jest tym dotknięta.",
       "journalError": "Nie udało się teraz wczytać wpisów dziennika. Reszta planu wyświetla się normalnie.",

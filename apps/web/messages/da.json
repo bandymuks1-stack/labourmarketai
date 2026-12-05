@@ -11377,6 +11377,7 @@
       "plan": "Planlagt arbejde"
     },
     "sourceNotes": {
+      "bookingError": "Bookinger kunne ikke indlæses lige nu. Planen kan være ufuldstændig.",
       "taskError": "Opgaver kunne ikke indlæses lige nu. Resten af planen påvirkes ikke.",
       "projectError": "Projekter kunne ikke indlæses lige nu. Resten af planen påvirkes ikke.",
       "journalError": "Journalposter kunne ikke indlæses lige nu. Resten af planen vises som normalt.",

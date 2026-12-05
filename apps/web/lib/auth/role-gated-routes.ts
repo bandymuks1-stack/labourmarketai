@@ -84,11 +84,13 @@ export const ROLE_GATED_PREFIXES: readonly GatedPrefix[] = [
 /**
  * Company pages that answer a `?org=` link naming a governed organization
  * THEMSELVES, before their own role gate and in every mode (scouting: its
- * offer and interest notices too). Every other company page answers through
- * its server-side `workspaceLinkGate` instead; both are admitted only through the one rule in
+ * offer and interest notices too; history: its own access gate admits the
+ * same link and renders only the switch — PR #4014 round 11). Every other
+ * company page answers through its server-side `workspaceLinkGate` instead;
+ * both are admitted only through the one rule in
  * `lib/auth/org-link-recovery.ts`.
  */
-export const ORG_LINK_RECOVERY_PATHS: readonly string[] = ["/dashboard/company/scouting"];
+export const ORG_LINK_RECOVERY_PATHS: readonly string[] = ["/dashboard/company/scouting", "/dashboard/company/history"];
 
 /** `/lt/dashboard/company/people` → `/dashboard/company/people`. */
 export function stripLocaleSegment(

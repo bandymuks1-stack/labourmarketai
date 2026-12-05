@@ -1,7 +1,7 @@
 import { ORG_LINK_RECOVERY_PATHS, routeRequirement } from "@/lib/auth/role-gated-routes";
 import { workspaceGovernsOrganization, type ActiveWorkspaceLike } from "@/lib/company/organization-authority";
 import { memberReviewModeOf } from "@/lib/journal/review-scope";
-import { WORKSPACE_PARAM, workspaceLinkGateApplies } from "@/lib/navigation/workspace-href";
+import { WORKSPACE_PARAM, workspaceIdByLegacyName, workspaceLinkGateApplies } from "@/lib/navigation/workspace-href";
 
 /**
  * WORKSPACE RECOVERY FOR A COMPANY LINK (PR #4014 round 3) — the ONE rule the
@@ -48,6 +48,38 @@ export function linkedOrganizationAdmissible(
   return !workspace.workspaces.some((w) => w.kind === "organization" && w.id.toLowerCase() === wanted);
 }
 
+/** The history page: older bookmarks name the organization by NAME (round
+ *  10), so its `org` is resolved the way the page resolves it. */
+const HISTORY_PATH = "/dashboard/company/history";
+
+/**
+ * The organization a link's `org` names, as the destination reads it: the
+ * history page resolves a legacy NAME among the person's own workspaces
+ * (`workspaceIdByLegacyName`, exact and unambiguous only); every other value
+ * is taken as written. Pure.
+ */
+export function linkedOrganizationOf(
+  path: string,
+  raw: string,
+  workspace: ActiveWorkspaceLike,
+): string {
+  return (path === HISTORY_PATH ? workspaceIdByLegacyName(raw, workspace.workspaces) : null) ?? raw;
+}
+
+/**
+ * A link that names an organization the person governs (or whose governance
+ * is unknown) other than the active workspace — the recovery case, the same
+ * test the layout admits by. Pure.
+ */
+export function orgLinkRecoveryApplies(
+  workspace: ActiveWorkspaceLike & { readonly membershipsComplete?: boolean },
+  named: string | null | undefined,
+): boolean {
+  if (!named) return false;
+  if (!linkedOrganizationAdmissible(workspace, named)) return false;
+  return named.toLowerCase() !== workspace.activeWorkspaceId.toLowerCase();
+}
+
 /** A param given exactly once (a repeated one reads as no value, as the page reads it). */
 function single(params: URLSearchParams, name: string): string | null {
   const all = params.getAll(name);
@@ -80,10 +112,10 @@ export function orgLinkRecoveryOrganization(input: {
   const requirement = routeRequirement(path);
   if (requirement?.kind !== "role" || requirement.role !== "company") return null;
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-  const named = params.get(WORKSPACE_PARAM)?.trim();
-  if (!named) return null;
-  if (!linkedOrganizationAdmissible(workspace, named)) return null;
-  if (named.toLowerCase() === workspace.activeWorkspaceId.toLowerCase()) return null;
+  const raw = params.get(WORKSPACE_PARAM)?.trim();
+  if (!raw) return null;
+  const named = linkedOrganizationOf(path, raw, workspace);
+  if (!orgLinkRecoveryApplies(workspace, named)) return null;
   const replaced = pageRecoversBeforeRoleGate(path, params) || workspaceLinkGateApplies(path, params);
   return replaced ? named : null;
 }

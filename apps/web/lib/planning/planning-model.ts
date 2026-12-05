@@ -1365,27 +1365,47 @@ export function projectStageItem(
 }
 
 /**
- * THE CALENDAR OF ONE ORGANIZATION (PR #4014 round 10). A planning page
+ * THE CALENDAR OF ONE ORGANIZATION (PR #4014 rounds 10–11). A planning page
  * opened with `?org=A` (A active — its gate answered otherwise) shows A's
  * calendar: the project bands and bookings are A's only, and every row that
- * belongs to a project of ANOTHER organization (its stages, its tasks) goes
- * with it. The person's own rows that name no project (journal, absence,
- * trips, plans) stay — they are the person's day, not another organization's.
- * A booking or project whose organization is unknown is not A's. Pure.
+ * belongs to a project (its stages, its tasks) stays only when THAT project's
+ * organization is A — read from the project itself (`projectOrganizations`,
+ * the loader's read of `projects.organization_id` for the rows' projects),
+ * never inferred from whether a band of it happens to be on the calendar
+ * (round 11: a task of another organization's project with no band in range
+ * leaked through). A project whose organization is unknown is not A's. The
+ * person's own rows that name no project (journal, absence, trips, plans)
+ * stay — they are the person's day, not another organization's. Pure.
  */
 export function scopePlanningToOrganization(
   items: readonly PlanningItem[],
   organizationId: string,
+  projectOrganizations: ReadonlyMap<string, string | null> = new Map(),
 ): PlanningItem[] {
   const scope = organizationId.toLowerCase();
-  const ownOrg = (i: PlanningItem) => (i.organizationId ?? "").toLowerCase() === scope;
-  const foreignProjects = new Set(
-    items
-      .filter((i) => i.sourceType === "project" && !ownOrg(i))
-      .map((i) => i.projectId ?? i.sourceId),
-  );
+  const isScope = (org: string | null | undefined) => (org ?? "").toLowerCase() === scope;
+  // Each project's organization: its band's own (when on the calendar), else
+  // the project read.
+  const orgOfProject = new Map<string, string | null>(projectOrganizations);
+  for (const i of items) {
+    if (i.sourceType === "project" && i.organizationId) orgOfProject.set(i.projectId ?? i.sourceId, i.organizationId);
+  }
   return items.filter((i) => {
-    if (i.sourceType === "project" || i.sourceType === "booking") return ownOrg(i);
-    return !(i.projectId && foreignProjects.has(i.projectId));
+    if (i.sourceType === "project" || i.sourceType === "booking") return isScope(i.organizationId);
+    if (!i.projectId) return true;
+    return isScope(orgOfProject.get(i.projectId));
   });
+}
+
+/** The project ids whose organization the scoped calendar still has to read:
+ *  every project a row names that has no band (with an organization) here. */
+export function projectIdsWithoutOrganization(items: readonly PlanningItem[]): string[] {
+  const known = new Set(
+    items.filter((i) => i.sourceType === "project" && i.organizationId).map((i) => i.projectId ?? i.sourceId),
+  );
+  const out = new Set<string>();
+  for (const i of items) {
+    if (i.sourceType !== "project" && i.projectId && !known.has(i.projectId)) out.add(i.projectId);
+  }
+  return [...out];
 }

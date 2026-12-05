@@ -3,6 +3,7 @@ import { FileSpreadsheet, ClipboardList } from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
 import { requireCompanyOrHistoryGrant } from "@/lib/organization-evidence/history-read-access";
+import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { EvidenceImportSection } from "@/components/app/evidence-import-section";
 import { CompanyWorkHistory, CompanyPlaceHistory } from "@/components/app/organization/company-work-history";
 import { PerformingCompanyPanel } from "@/components/app/organization/performing-company-panel";
@@ -15,7 +16,8 @@ import { HistoryQualitySection } from "@/components/app/organization/history-qua
 import { HistoryDuplicateReview } from "@/components/app/organization/history-duplicate-review";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { linkedWorkspaceNotice } from "@/lib/navigation/linked-workspace-notice";
-import { workspaceIdByLegacyName } from "@/lib/navigation/workspace-href";
+import { linkedOrganizationOf } from "@/lib/auth/org-link-recovery";
+import { rowWorkspaceOf } from "@/lib/navigation/workspace-href";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
@@ -49,20 +51,24 @@ export default async function CompanyHistoryPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const access = await requireCompanyOrHistoryGrant(locale);
   const sp = (await searchParams) ?? {};
+  const rawOrg = typeof sp.org === "string" && sp.org.trim() !== "" ? sp.org.trim() : null;
+  // A legacy bookmark names the organization by NAME (round 10): resolved
+  // only among the viewer's own workspaces, by exact name, to its id — so the
+  // active organization's name opens the full page, never "unavailable".
+  const org = rawOrg
+    ? linkedOrganizationOf("/dashboard/company/history", rawOrg, await getWorkspaceContext())
+    : null;
+  // The access gate admits a `?org=` link to an organization the person
+  // governs, from a workspace without the company space, as "recovery"
+  // (round 11 — the same rule as the dashboard layout).
+  const access = await requireCompanyOrHistoryGrant(locale, { linkedOrganization: org });
   const evidenceSession =
     typeof sp.evidenceSession === "string" && sp.evidenceSession.trim() !== ""
       ? sp.evidenceSession.trim()
       : undefined;
   const place =
     typeof sp.place === "string" && sp.place.trim() !== "" ? sp.place : undefined;
-  const rawOrg = typeof sp.org === "string" && sp.org.trim() !== "" ? sp.org.trim() : null;
-  // A legacy bookmark names the organization by NAME (round 10): resolved
-  // only among the viewer's own workspaces, by exact name, to its id — so the
-  // active organization's name opens the full page, never "unavailable".
-  const legacyId = rawOrg ? workspaceIdByLegacyName(rawOrg, (await getWorkspaceContext()).workspaces) : null;
-  const org = legacyId ?? rawOrg;
   const t = await getTranslations("organizationDoors.pages.history");
   const tQuality = await getTranslations("historyQuality");
   const tDup = await getTranslations("historyDuplicates");
@@ -88,6 +94,28 @@ export default async function CompanyHistoryPage({
     );
   }
 
+  // RECOVERY (round 11): no company space here, but the link named an
+  // organization the person governs. ONLY the switch renders — no history of
+  // any organization, no import door. Opening it re-renders this page under
+  // that workspace, where the ordinary gate decides.
+  if (access === "recovery") {
+    const recovery = org
+      ? await linkedWorkspaceNotice(org, { testId: "company-history-workspace-notice" })
+      : null;
+    if (!recovery) {
+      await requireRoleOrRedirect(locale, "company");
+      return null;
+    }
+    return (
+      <div className="flex flex-col gap-6" data-testid="company-history" data-access="workspace-recovery">
+        <header className="flex flex-col gap-1">
+          <PageTitle>{t("title")}</PageTitle>
+        </header>
+        {recovery}
+      </div>
+    );
+  }
+
   // OPENED FOR ANOTHER WORKSPACE (PR #4014 round 9): a link named
   // organization A (`?org=`) while B is the active workspace. The recorded
   // history is A's read (the loader checks the caller may read A), but every
@@ -100,6 +128,10 @@ export default async function CompanyHistoryPage({
     ? await linkedWorkspaceNotice(org, { testId: "company-history-workspace-notice" })
     : null;
   if (otherWorkspace) {
+    // The history read only for an organization that is STILL one of the
+    // person's workspaces (round 11): a link to A after access to A was
+    // revoked mid-session answers "unavailable" and renders no history.
+    const stillTheirs = org ? rowWorkspaceOf(org, (await getWorkspaceContext()).workspaces) !== null : false;
     return (
       <div className="flex flex-col gap-6" data-testid="company-history" data-access="other-workspace">
         <header className="flex flex-col gap-1">
@@ -107,11 +139,15 @@ export default async function CompanyHistoryPage({
           <p className="text-sm text-text-secondary">{t("subtitle")}</p>
         </header>
         {otherWorkspace}
-        <CompanyWorkHistory locale={locale} organizationId={org} workspaceNotice={false} />
-        {place ? (
-          <section id="company-place-detail" className="scroll-mt-20" data-testid="company-place-detail">
-            <CompanyPlaceHistory locale={locale} placeKey={place} organizationId={org} />
-          </section>
+        {stillTheirs ? (
+          <>
+            <CompanyWorkHistory locale={locale} organizationId={org} workspaceNotice={false} />
+            {place ? (
+              <section id="company-place-detail" className="scroll-mt-20" data-testid="company-place-detail">
+                <CompanyPlaceHistory locale={locale} placeKey={place} organizationId={org} />
+              </section>
+            ) : null}
+          </>
         ) : null}
       </div>
     );

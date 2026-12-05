@@ -332,8 +332,10 @@ describe("3. a planning page opened with `org` is that organization's calendar",
       item({ sourceType: "journal", sourceId: "j1" }),
       item({ sourceType: "absence", sourceId: "a1" }),
     ];
+    // Round 11: a task whose project's organization is unknown (no band, no
+    // project read) is not claimed for the organization.
     expect(scopePlanningToOrganization(items, ORG).map((i) => i.sourceId)).toEqual([
-      "pa", "sa", "ta", "t-unknown-project", "ba", "j1", "a1",
+      "pa", "sa", "ta", "ba", "j1", "a1",
     ]);
   });
 
@@ -344,7 +346,7 @@ describe("3. a planning page opened with `org` is that organization's calendar",
     expect(gate).toContain("return active && active.toLowerCase() === fromUrl.toLowerCase() ? active : null;");
     expect(page).toContain("getPlanning({ rangeStart: range.start, rangeEnd: range.end, organizationId: calendarOrganization }),");
     const planning = read("lib/planning/planning.ts");
-    expect(planning).toContain("? await readBookingOrganizations(booking.items.map((i) => i.sourceId))");
+    expect(planning).toContain("readBookingOrganizations(booking.items.map((i) => i.sourceId)),");
     expect(planning).toContain('.from("booking_requests").select("id, organization_id").in("id", chunk);');
     expect(planning).toMatch(/scopePlanningToOrganization\(\s*allItems\.map\(/);
     expect(planning).toContain("if (item) items.push({ ...item, projectId: row.project_id });");
