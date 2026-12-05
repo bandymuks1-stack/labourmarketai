@@ -7,7 +7,8 @@
 -- RED tier (needs-human-gate): adds two SECURITY DEFINER predicates, one
 -- SECURITY DEFINER decline door by id (review round 19), two internal
 -- revival steps (accept and decline; no client grant), re-creates six SECURITY DEFINER
--- functions (same signatures, same grants;
+-- functions (same grants; the same signatures except two that gain defaulted
+-- parameters - the inbox and the by-id door, review rounds 20 and 22;
 -- each guarded by its production md5 before it is replaced)
 -- and adds one BEFORE INSERT/UPDATE trigger on profiles (onboarded_at is
 -- written only by the onboarding completion path), so that a partner
@@ -114,7 +115,22 @@
 -- roles and are untouched).
 --
 -- WHAT CHANGES
---   * list_invitations_for_me_v1(): the 20261027231000 body with the filter
+--   * list_invitations_for_me_v1() -> list_invitations_for_me_v1(
+--     p_include_revived boolean default false, p_invitation_id uuid default
+--     null) (review round 22): REVIVED ROWS ONLY WHEN ASKED. The
+--     zero-argument call - every app deployed before this migration - reads
+--     LIVE rows only, exactly the rows it read before (an old app that saw a
+--     revived join_platform row beside the live one would find two and lose
+--     the live referral's onboarding context). The new app passes
+--     p_include_revived = true on every read (each of its surfaces handles a
+--     revived row); on a database before this migration it falls back to the
+--     zero-argument call. p_invitation_id narrows the SAME read to one row,
+--     so a page can tell an invitation past the 50-row cap from one that is
+--     gone (review round 22). Re-created like the by-id door below (drop
+--     after the md5 and dependency guards; exactly the production ACL: owner
+--     and authenticated); the rollback drops the two-argument inbox and
+--     restores the zero-argument body. With p_include_revived = true it is
+--     the 20261027231000 body with the filter
 --     `status = 'pending' and expires_at > now()` widened by
 --     `or invitation_registered_in_time_v1(i.id)`, actionable rows (not
 --     already answered by the same partner; review round 12), then live rows,
@@ -242,7 +258,8 @@
 -- anon/authenticated. The six
 -- re-created functions keep exactly their production grants (the by-id door,
 -- re-created with its new parameter, gets exactly the one-argument door's
--- production ACL: owner and authenticated).
+-- production ACL: owner and authenticated; so does the inbox, re-created
+-- with its two new parameters).
 --
 -- ROLLBACK: supabase/rollbacks/20261204070000_invitation_registered_in_time_v1.down.sql
 
@@ -474,7 +491,24 @@ create trigger trg_profiles_onboarded_at_keep
   before insert or update of onboarded_at on public.profiles
   for each row execute function public.profiles_onboarded_at_keep_v1();
 
-create or replace function public.list_invitations_for_me_v1()
+-- THE INBOX GAINS p_include_revived AND p_invitation_id (review round 22;
+-- see the header). Its zero-argument body was md5-guarded above; nothing may
+-- depend on it.
+do $$
+begin
+  if (select count(*) from pg_depend d
+        join pg_proc p on p.oid = d.refobjid
+       where p.oid = 'public.list_invitations_for_me_v1()'::regprocedure
+         and d.deptype = 'n') > 0 then
+    raise exception 'list_invitations_for_me_v1() has dependants; refusing to drop';
+  end if;
+end $$;
+
+drop function if exists public.list_invitations_for_me_v1();
+
+create or replace function public.list_invitations_for_me_v1(
+  p_include_revived boolean default false,
+  p_invitation_id   uuid    default null)
  returns jsonb
  language plpgsql
  stable security definer
@@ -534,7 +568,14 @@ begin
         -- address index serve the query (review round 17).
         and i.status in ('pending', 'expired')
         and ((i.status = 'pending' and i.expires_at > now())
-             or public.invitation_registered_in_time_v1(i.id))
+             -- A REVIVED row only when the caller asks (review round 22):
+             -- the zero-argument call - every app deployed before this
+             -- migration - reads live rows only, exactly as before.
+             or (coalesce(p_include_revived, false)
+                 and public.invitation_registered_in_time_v1(i.id)))
+        -- ONE ROW BY ID (review round 22): the same rules for one invitation,
+        -- so a page can tell a row past the 50-row cap from a row gone.
+        and (p_invitation_id is null or i.id = p_invitation_id)
       -- ACTIONABLE rows first (review round 12): a row already answered by
       -- the same partner never pushes an actionable one out of the 50. Then
       -- LIVE rows (review round 4): a revived row can never push a live one
@@ -1184,8 +1225,10 @@ revoke all on function public.accept_invitation_v2(text) from public, anon;
 grant execute on function public.accept_invitation_v2(text) to authenticated;
 revoke all on function public.revoke_invitation_v1(uuid) from public, anon;
 grant execute on function public.revoke_invitation_v1(uuid) to authenticated;
-revoke all on function public.list_invitations_for_me_v1() from public, anon;
-grant execute on function public.list_invitations_for_me_v1() to authenticated;
+-- The re-created inbox: exactly the zero-argument inbox's production ACL
+-- (owner and authenticated), whatever default privileges granted at create.
+revoke all on function public.list_invitations_for_me_v1(boolean, uuid) from public, anon, service_role;
+grant execute on function public.list_invitations_for_me_v1(boolean, uuid) to authenticated;
 revoke all on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer) from public, anon;
 grant execute on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer) to authenticated;
 revoke all on function public.decline_invitation_v2(text) from public, anon;

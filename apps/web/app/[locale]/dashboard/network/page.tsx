@@ -20,6 +20,7 @@ import { resolveWorkerInvitations } from "@/lib/worker/invitation-view";
 import { listMyPendingWorkerInvitations } from "@/lib/worker/invitations";
 import {
   listInvitationsForMe,
+  readIncomingInvitationById,
   listMyEngagementsResult,
   listMySentInvitations,
   searchPeopleAndCompanies,
@@ -54,6 +55,7 @@ import { parseEndedEngagementId } from "@/lib/engagements/engagements-result-con
 import { RequestsSection } from "./requests-section";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { focusedIncomingInvitationId } from "@/lib/planning/planning-model";
+import { resolveFocusedIncomingInvitation } from "@/lib/invitations/model";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { NEW_ORGANIZATION_HREF } from "@/lib/navigation/work-areas";
 
@@ -246,10 +248,17 @@ export default async function NetworkPage({
     const incoming = await listInvitationsForMe();
     // A calendar item named an invitation that is no longer on this list
     // (answered, withdrawn or past its window): one short note, never a list
-    // that silently lacks it (review round 21).
-    const focusedId = focusedIncomingInvitationId(invitation);
-    const focusedGone =
-      focusedId !== null && incoming.status === "ok" && !incoming.items.some((i) => i.id === focusedId);
+    // that silently lacks it (review round 21). A FULL list (the 50-row cap)
+    // proves nothing: the row is asked for by id first, and shown when it is
+    // still the caller's (review round 22).
+    const focused = incoming.status === "ok"
+      ? await resolveFocusedIncomingInvitation(
+          focusedIncomingInvitationId(invitation),
+          incoming.items,
+          readIncomingInvitationById,
+        )
+      : { items: [], gone: false };
+    const focusedGone = focused.gone;
     // The same mailbox proof as the bell gates both sources together.
     const roster = incoming.status === "ok"
       ? await resolveWorkerInvitations(locale, await listMyPendingWorkerInvitations())
@@ -270,11 +279,11 @@ export default async function NetworkPage({
           />
         ) : incoming.status !== "ok" ? (
           <p role="status" className="text-sm text-text-secondary">{t("incoming.notices.error")}</p>
-        ) : incoming.items.length === 0 && !roster ? (
+        ) : focused.items.length === 0 && !roster ? (
           <p role="status" className="font-mono text-sm tabular-nums text-text-secondary">0</p>
         ) : (
           <>
-            {incoming.items.length > 0 && <IncomingInvitationList items={incoming.items} locale={locale} />}
+            {focused.items.length > 0 && <IncomingInvitationList items={focused.items} locale={locale} />}
             {roster && <WorkerInvitations invitations={roster.rows} labels={roster.labels} />}
           </>
         )}

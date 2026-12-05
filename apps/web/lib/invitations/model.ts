@@ -626,6 +626,30 @@ export function addressedReferralImpliesWorker(item: {
  *  read that holds this many may have left rows out. */
 export const INCOMING_INVITATIONS_LIMIT = 50;
 
+/**
+ * THE INVITATION A LINK POINTS AT, ON THE INBOX (review round 22). A calendar
+ * item opens the incoming list with one invitation in focus. The list is
+ * capped at 50 rows, so "not on the list" proves "gone" only when the list
+ * holds fewer rows than the cap; a full list asks for the row BY ID
+ * (`readById`, the same read narrowed to one row) before anything is said:
+ *   - found: it is shown first, with the rest of the list;
+ *   - the database says it is not the caller's (answered, withdrawn, past its
+ *     window): `gone`, the one short note;
+ *   - no answer (an error, an older database): neither shown nor called gone.
+ */
+export async function resolveFocusedIncomingInvitation<T extends { id: string }>(
+  focusedId: string | null,
+  items: readonly T[],
+  readById: (id: string) => Promise<{ status: "ok"; item: T | null } | { status: "unknown" }>,
+): Promise<{ items: T[]; gone: boolean }> {
+  if (focusedId === null || items.some((i) => i.id === focusedId)) return { items: [...items], gone: false };
+  if (items.length < INCOMING_INVITATIONS_LIMIT) return { items: [...items], gone: true };
+  const one = await readById(focusedId);
+  if (one.status !== "ok") return { items: [...items], gone: false };
+  if (one.item && one.item.id === focusedId) return { items: [one.item, ...items], gone: false };
+  return { items: [...items], gone: true };
+}
+
 export function pickAddressedJoinPlatform<
   T extends {
     id: string;

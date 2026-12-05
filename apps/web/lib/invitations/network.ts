@@ -234,10 +234,52 @@ export type IncomingInvitationsRead =
  * reads itself, so an invitation just accepted is never answered from here.
  */
 export const listInvitationsForMe = cache(async function listInvitationsForMe(): Promise<IncomingInvitationsRead> {
-  const supabase = await createClient();
-  const { data, error } = await asAny(supabase).rpc("list_invitations_for_me_v1");
+  return readIncomingInvitations(await createClient(), {});
+});
+
+/**
+ * ONE incoming invitation BY ID (review round 22), by the SAME read and the
+ * same rules as the list (`list_invitations_for_me_v1` with `p_invitation_id`):
+ * addressed to the caller's verified e-mail, live or revived. It tells a row
+ * past the list's 50-row cap from a row that is gone.
+ *   - `{ status: "ok", item }`: the row, still on the caller's inbox;
+ *   - `{ status: "ok", item: null }`: the database says it is not (answered,
+ *     withdrawn, past its window, not addressed to the caller);
+ *   - `{ status: "unknown" }`: no answer (an error, the database before
+ *     20261204070000, an unverified address) - never read as "gone".
+ */
+export async function readIncomingInvitationById(
+  invitationId: string,
+): Promise<{ status: "ok"; item: IncomingInvitationRow | null } | { status: "unknown" }> {
+  if (!isUuid(invitationId)) return { status: "ok", item: null };
+  const read = await readIncomingInvitations(await createClient(), { invitationId });
+  if (read.status !== "ok") return { status: "unknown" };
+  return { status: "ok", item: read.items.find((i) => i.id === invitationId) ?? null };
+}
+
+/**
+ * The one reader behind both. REVIVED ROWS ONLY WHEN ASKED (review round 22):
+ * the database's zero-argument call reads live rows only (an app deployed
+ * before 20261204070000). This app handles a revived row on every surface, so
+ * it always passes `p_include_revived: true`; on a database before that
+ * migration (no such parameter, PGRST202 / 42883) it falls back to the
+ * zero-argument call - which has nothing to revive there. A by-id read has
+ * no such fallback (the old read cannot narrow to one row): it answers
+ * `needs-migration`, never a list it did not ask for.
+ */
+async function readIncomingInvitations(
+  supabase: SupabaseClient,
+  opts: { invitationId?: string },
+): Promise<IncomingInvitationsRead> {
+  const args: Record<string, unknown> = { p_include_revived: true };
+  if (opts.invitationId) args.p_invitation_id = opts.invitationId;
+  let { data, error } = await asAny(supabase).rpc("list_invitations_for_me_v1", args);
+  if (error && (error.code === "PGRST202" || error.code === "42883")) {
+    if (opts.invitationId) return { status: "needs-migration" };
+    ({ data, error } = await asAny(supabase).rpc("list_invitations_for_me_v1"));
+  }
   if (error) {
-    if (error.code === "42883") return { status: "needs-migration" };
+    if (error.code === "42883" || error.code === "PGRST202") return { status: "needs-migration" };
     return { status: "error" };
   }
   if ((data as { email_unverified?: unknown } | null)?.email_unverified === true) {
@@ -279,7 +321,7 @@ export const listInvitationsForMe = cache(async function listInvitationsForMe():
     sameSourceAccepted: typeof i.same_source_accepted === "boolean" ? i.same_source_accepted : null,
   }));
   return { status: "ok", items };
-});
+}
 
 /**
  * ANSWERED BY THE SAME PARTNER, FOR ONE INVITATION (review round 11): the

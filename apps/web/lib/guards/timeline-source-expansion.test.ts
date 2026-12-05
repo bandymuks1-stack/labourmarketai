@@ -378,9 +378,12 @@ describe("invitation status/date semantics", () => {
       join(ROOT, "app", "[locale]", "dashboard", "network", "page.tsx"),
       "utf8",
     );
+    // Decided by the one helper: a full (capped) list asks by id first
+    // (review round 22; behaviour in deploy-order-safety.test.ts).
     expect(page).toMatch(
-      /const focusedGone =\s+focusedId !== null && incoming\.status === "ok" && !incoming\.items\.some\(\(i\) => i\.id === focusedId\);/,
+      /resolveFocusedIncomingInvitation\(\s+focusedIncomingInvitationId\(invitation\),\s+incoming\.items,\s+readIncomingInvitationById,\s+\)/,
     );
+    expect(page).toMatch(/const focusedGone = focused\.gone;/);
     // The existing localized "not found" notice of the same list: no new key.
     expect(page).toMatch(/\{focusedGone && \([\s\S]{0,200}?\{t\("incoming\.notices\.not_found"\)\}/);
   });

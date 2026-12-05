@@ -22,7 +22,8 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/telemetry/server-funnel", () => ({ emitServerFunnelEvent: vi.fn() }));
 
 const { acceptInvitationByIdAction } = await import("./actions");
-const { readSameSourceAnswer } = await import("./network");
+const { readSameSourceAnswer, listInvitationsForMe, readIncomingInvitationById } = await import("./network");
+const { resolveFocusedIncomingInvitation, INCOMING_INVITATIONS_LIMIT } = await import("./model");
 
 beforeEach(() => rpc.mockReset());
 
@@ -99,5 +100,155 @@ describe("readSameSourceAnswer — a missing read is not an unknown answer (revi
     rpc.mockResolvedValue({ data: true, error: null });
     expect(await readSameSourceAnswer("inv-1")).toBe(true);
     expect(await readSameSourceAnswer(null)).toBeNull();
+  });
+});
+
+/**
+ * Review round 22: the inbox read is migration-first too. The zero-argument
+ * call (an app deployed before 20261204070000) reads LIVE rows only; this app
+ * asks for revived rows explicitly and falls back on an older database.
+ */
+const MIGRATION = readFileSync(
+  join(WEB, "..", "..", "supabase", "migrations", "20261204070000_invitation_registered_in_time_v1.sql"),
+  "utf8",
+);
+const ROLLBACK = readFileSync(
+  join(WEB, "..", "..", "supabase", "rollbacks", "20261204070000_invitation_registered_in_time_v1.down.sql"),
+  "utf8",
+);
+const ITEM = {
+  id: "11111111-1111-4111-8111-111111111111",
+  invitation_type: "join_platform",
+  personal_message: null,
+  proposed_role: null,
+  created_at: "2026-12-01T00:00:00Z",
+  expires_at: "2026-12-31T00:00:00Z",
+  organization_name: null,
+  project_title: null,
+  inviter_name: null,
+  relationship_slug: null,
+  external_source_slug: "nonstop",
+  same_source_accepted: false,
+  accept_until: "2026-12-31T00:00:00Z",
+};
+
+describe("list_invitations_for_me_v1 — revived rows only when asked (review round 22)", () => {
+  const body = MIGRATION.slice(
+    MIGRATION.indexOf("create or replace function public.list_invitations_for_me_v1("),
+    MIGRATION.indexOf("create or replace function public.list_my_referral_context_v1("),
+  );
+
+  it("the new signature defaults to the old behaviour: live rows only", () => {
+    expect(body).toMatch(/p_include_revived boolean default false,\s+p_invitation_id\s+uuid\s+default null\)/);
+    expect(body).toMatch(
+      /\(\(i\.status = 'pending' and i\.expires_at > now\(\)\)[\s\S]{0,300}?or \(coalesce\(p_include_revived, false\)\s+and public\.invitation_registered_in_time_v1\(i\.id\)\)\)/,
+    );
+    expect(body).toMatch(/and \(p_invitation_id is null or i\.id = p_invitation_id\)/);
+  });
+
+  it("the zero-argument inbox is md5-guarded, dependency-guarded, dropped, and its production ACL restored", () => {
+    expect(MIGRATION).toMatch(/\('public\.list_invitations_for_me_v1\(\)',\s+array\['839f2a25e4cbe2a48bea9d9d2e555f29'\]\)/);
+    const guard = MIGRATION.indexOf("where p.oid = 'public.list_invitations_for_me_v1()'::regprocedure");
+    const drop = MIGRATION.indexOf("drop function if exists public.list_invitations_for_me_v1();");
+    const create = MIGRATION.indexOf("create or replace function public.list_invitations_for_me_v1(");
+    expect(guard).toBeGreaterThan(0);
+    expect(drop).toBeGreaterThan(guard);
+    expect(create).toBeGreaterThan(drop);
+    expect(MIGRATION).toContain(
+      "revoke all on function public.list_invitations_for_me_v1(boolean, uuid) from public, anon, service_role;",
+    );
+    expect(MIGRATION).toContain("grant execute on function public.list_invitations_for_me_v1(boolean, uuid) to authenticated;");
+  });
+
+  it("the rollback drops the two-argument inbox before restoring the zero-argument one, with the same ACL", () => {
+    const drop = ROLLBACK.indexOf("drop function if exists public.list_invitations_for_me_v1(boolean, uuid);");
+    expect(drop).toBeGreaterThan(0);
+    expect(ROLLBACK.indexOf("create or replace function public.list_invitations_for_me_v1()")).toBeGreaterThan(drop);
+    expect(ROLLBACK).toContain("revoke all on function public.list_invitations_for_me_v1() from public, anon, service_role;");
+    expect(ROLLBACK).toContain("grant execute on function public.list_invitations_for_me_v1() to authenticated;");
+  });
+
+  it("this app asks for revived rows", async () => {
+    rpc.mockResolvedValue({ data: { items: [ITEM] }, error: null });
+    const r = await listInvitationsForMe();
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("list_invitations_for_me_v1", { p_include_revived: true });
+    expect(r.status === "ok" && r.items.map((i) => i.id)).toEqual([ITEM.id]);
+  });
+
+  it.each(["PGRST202", "42883"])("on a database before the migration (%s) it falls back to the zero-argument call", async (code) => {
+    rpc
+      .mockResolvedValueOnce({ data: null, error: { code, message: "missing" } })
+      .mockResolvedValueOnce({ data: { items: [ITEM] }, error: null });
+    const r = await listInvitationsForMe();
+    expect(rpc).toHaveBeenNthCalledWith(2, "list_invitations_for_me_v1");
+    expect(r.status).toBe("ok");
+  });
+
+  it("one row by id: the same read narrowed; found / not the caller's / no answer", async () => {
+    rpc.mockResolvedValue({ data: { items: [ITEM] }, error: null });
+    expect(await readIncomingInvitationById(ITEM.id)).toMatchObject({ status: "ok", item: { id: ITEM.id } });
+    expect(rpc).toHaveBeenCalledWith("list_invitations_for_me_v1", {
+      p_include_revived: true,
+      p_invitation_id: ITEM.id,
+    });
+    rpc.mockResolvedValue({ data: { items: [] }, error: null });
+    expect(await readIncomingInvitationById(ITEM.id)).toEqual({ status: "ok", item: null });
+    rpc.mockReset();
+    rpc.mockResolvedValue({ data: null, error: { code: "PGRST202", message: "missing" } });
+    // No fallback to the whole list: an older database has no by-id answer.
+    expect(await readIncomingInvitationById(ITEM.id)).toEqual({ status: "unknown" });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    rpc.mockResolvedValue({ data: { items: [], email_unverified: true }, error: null });
+    expect(await readIncomingInvitationById(ITEM.id)).toEqual({ status: "unknown" });
+  });
+});
+
+describe("the focused invitation past the 50-row cap (review round 22)", () => {
+  const many = (n: number) => Array.from({ length: n }, (_, k) => ({ id: `row-${k}` }));
+
+  it("listed: shown as listed, nothing read", async () => {
+    const readById = vi.fn();
+    const r = await resolveFocusedIncomingInvitation("row-3", many(INCOMING_INVITATIONS_LIMIT), readById);
+    expect(r.gone).toBe(false);
+    expect(readById).not.toHaveBeenCalled();
+  });
+
+  it("not listed on a list below the cap: gone, nothing read", async () => {
+    const readById = vi.fn();
+    const r = await resolveFocusedIncomingInvitation("x", many(3), readById);
+    expect(r).toEqual({ items: many(3), gone: true });
+    expect(readById).not.toHaveBeenCalled();
+  });
+
+  it("not listed on a FULL list but still the caller's: shown first, not gone", async () => {
+    const readById = vi.fn().mockResolvedValue({ status: "ok", item: { id: "x" } });
+    const r = await resolveFocusedIncomingInvitation("x", many(INCOMING_INVITATIONS_LIMIT), readById);
+    expect(readById).toHaveBeenCalledWith("x");
+    expect(r.gone).toBe(false);
+    expect(r.items[0]).toEqual({ id: "x" });
+    expect(r.items).toHaveLength(INCOMING_INVITATIONS_LIMIT + 1);
+  });
+
+  it("a FULL list, and the database says it is not the caller's: gone", async () => {
+    const r = await resolveFocusedIncomingInvitation(
+      "x",
+      many(INCOMING_INVITATIONS_LIMIT),
+      async () => ({ status: "ok", item: null }),
+    );
+    expect(r.gone).toBe(true);
+  });
+
+  it("a FULL list and no answer: neither shown nor called gone", async () => {
+    const r = await resolveFocusedIncomingInvitation(
+      "x",
+      many(INCOMING_INVITATIONS_LIMIT),
+      async () => ({ status: "unknown" }),
+    );
+    expect(r).toEqual({ items: many(INCOMING_INVITATIONS_LIMIT), gone: false });
+  });
+
+  it("no focused id: the list as it is", async () => {
+    expect(await resolveFocusedIncomingInvitation(null, many(2), vi.fn())).toEqual({ items: many(2), gone: false });
   });
 });

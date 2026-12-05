@@ -306,7 +306,7 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
     expect(MIGRATION).not.toMatch(/grant[^;]*\bto\s+(anon|public)\b/i);
     for (const fn of [
       "accept_invitation_by_id_v2(uuid, boolean)",
-      "list_invitations_for_me_v1()",
+      "list_invitations_for_me_v1(boolean, uuid)",
       "list_my_referral_context_v1(uuid, timestamptz, uuid, integer)",
     ]) {
       expect(MIGRATION).toContain(`grant execute on function public.${fn} to authenticated;`);
@@ -314,7 +314,11 @@ describe("migration 20261204070000 — the registered-in-time rule", () => {
   });
 
   it("the lists widen only by the rule; the referral's own date is never changed", () => {
-    expect(MIGRATION.match(/or public\.invitation_registered_in_time_v1\(i\.id\)/g)).toHaveLength(2);
+    // The inbox only when the caller asks (p_include_revived, review round 22).
+    expect(MIGRATION.match(/or public\.invitation_registered_in_time_v1\(i\.id\)/g)).toHaveLength(1);
+    expect(MIGRATION).toMatch(
+      /or \(coalesce\(p_include_revived, false\)\s+and public\.invitation_registered_in_time_v1\(i\.id\)\)\)/,
+    );
     expect(MIGRATION).not.toMatch(/set expires_at|expires_at\s*=\s*now\(\)/i);
   });
 

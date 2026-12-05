@@ -20,6 +20,11 @@
 
 begin;
 
+-- The forward migration re-created the inbox with p_include_revived and
+-- p_invitation_id (review round 22): drop that one, then restore the
+-- zero-argument inbox.
+drop function if exists public.list_invitations_for_me_v1(boolean, uuid);
+
 create or replace function public.list_invitations_for_me_v1()
  returns jsonb
  language plpgsql
@@ -309,7 +314,7 @@ end $function$;
 
 revoke all on function public.accept_invitation_by_id_v2(uuid) from public, anon, service_role;
 grant execute on function public.accept_invitation_by_id_v2(uuid) to authenticated;
-revoke all on function public.list_invitations_for_me_v1() from public, anon;
+revoke all on function public.list_invitations_for_me_v1() from public, anon, service_role;
 grant execute on function public.list_invitations_for_me_v1() to authenticated;
 revoke all on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer) from public, anon;
 grant execute on function public.list_my_referral_context_v1(uuid, timestamptz, uuid, integer) to authenticated;
