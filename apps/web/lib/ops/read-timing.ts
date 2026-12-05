@@ -19,7 +19,7 @@ const SLOWEST_SHOWN = 8;
 
 export interface ReadTimer {
   /** Times one read. The promise settles exactly as the original. */
-  time<T>(label: string, read: PromiseLike<T>): Promise<T>;
+  time<R extends PromiseLike<unknown>>(label: string, read: R): Promise<Awaited<R>>;
   /** Writes the line when the batch was slow; call once after the batch. */
   flush(): void;
 }
@@ -34,7 +34,7 @@ export function readTimer(
   const started = now();
   const marks: [string, number][] = [];
   return {
-    time<T>(label: string, read: PromiseLike<T>): Promise<T> {
+    time<R extends PromiseLike<unknown>>(label: string, read: R): Promise<Awaited<R>> {
       const begin = now();
       return Promise.resolve(read).finally(() => {
         marks.push([label, Math.round(now() - begin)]);
