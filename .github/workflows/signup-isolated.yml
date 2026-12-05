@@ -333,7 +333,7 @@ jobs:
       # 390 / 375 px): synthetic accounts on this stack only. Kept as a CI artifact.
       - name: Upload the experience-integration screenshots
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: experience-integration-shard-${{ matrix.shard }}
           path: |
@@ -347,7 +347,7 @@ jobs:
       # 2026-11-23): a synthetic worker on this stack, 375 / 390 / 768 / 1440 px.
       - name: Upload the cv-shown-twice screenshots
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: cv-shown-twice-shard-${{ matrix.shard }}
           path: apps/web/test-results/cv-shown-twice/
@@ -370,7 +370,7 @@ jobs:
       # this stack, 375 / 390 / 1280 px.
       - name: Upload the journal day-choice screenshots
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: journal-day-choice-shard-${{ matrix.shard }}
           path: apps/web/test-results/journal-day-choice/
