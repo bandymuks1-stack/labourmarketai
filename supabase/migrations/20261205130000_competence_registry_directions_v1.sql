@@ -52,39 +52,36 @@
 -- ROLLBACK: supabase/rollbacks/20261205130000_competence_registry_directions_v1.down.sql
 -- ============================================================================
 
-insert into public.skills (slug, category, esco_uri, created_at)
-select v.slug, v.category, v.esco_uri, timestamptz '2026-12-05 13:00:00+00'
-  from (values
+insert into public.skills (slug, category, esco_uri, created_at) values
   -- technology
   ('software-architecture',         'it.software',
-     'http://data.europa.eu/esco/skill/f7e2eb04-3e50-4561-bce1-7e51a1fec308'), -- define software architecture
+     'http://data.europa.eu/esco/skill/f7e2eb04-3e50-4561-bce1-7e51a1fec308', '2026-12-05 13:00:00+00'), -- define software architecture
   ('database-design',               'it.software',
-     'http://data.europa.eu/esco/skill/6c08403c-a5bb-4868-b8c2-b7d039c0e511'), -- design database scheme
+     'http://data.europa.eu/esco/skill/6c08403c-a5bb-4868-b8c2-b7d039c0e511', '2026-12-05 13:00:00+00'), -- design database scheme
   ('code-review',                   'it.software',
-     'http://data.europa.eu/esco/skill/9d1b08b3-ba1e-41f6-a466-1ac1e62eb5f0'), -- conduct ICT code review
-  ('ai-agent-programming',          'it.ai',                 null),
-  ('ai-agent-orchestration',        'it.ai',                 null),
-  ('ai-systems-integration',        'it.ai',                 null),
+     'http://data.europa.eu/esco/skill/9d1b08b3-ba1e-41f6-a466-1ac1e62eb5f0', '2026-12-05 13:00:00+00'), -- conduct ICT code review
+  ('ai-agent-programming',          'it.ai',                 null, '2026-12-05 13:00:00+00'),
+  ('ai-agent-orchestration',        'it.ai',                 null, '2026-12-05 13:00:00+00'),
+  ('ai-systems-integration',        'it.ai',                 null, '2026-12-05 13:00:00+00'),
   ('information-security',          'it.security',
-     'http://data.europa.eu/esco/skill/6833e58b-eceb-4599-9375-1b7e6ec64087'), -- ensure information security
+     'http://data.europa.eu/esco/skill/6833e58b-eceb-4599-9375-1b7e6ec64087', '2026-12-05 13:00:00+00'), -- ensure information security
   ('technology-project-management', 'it.management',
-     'http://data.europa.eu/esco/skill/3c76296d-4bbd-44ba-8eaa-95bf275f79b7'), -- manage ICT project
-  ('digital-product-development',   'it.product',            null),
-  ('business-process-automation',   'it.automation',         null),
+     'http://data.europa.eu/esco/skill/3c76296d-4bbd-44ba-8eaa-95bf275f79b7', '2026-12-05 13:00:00+00'), -- manage ICT project
+  ('digital-product-development',   'it.product',            null, '2026-12-05 13:00:00+00'),
+  ('business-process-automation',   'it.automation',         null, '2026-12-05 13:00:00+00'),
   -- cross-sector technical
   ('technical-specification',       'transversal.technical',
-     'http://data.europa.eu/esco/skill/d9e5349e-8791-49c2-8ba4-839fdd1606c2'), -- define technical requirements
+     'http://data.europa.eu/esco/skill/d9e5349e-8791-49c2-8ba4-839fdd1606c2', '2026-12-05 13:00:00+00'), -- define technical requirements
   -- business
   ('strategic-management',          'transversal.management',
-     'http://data.europa.eu/esco/skill/953445c0-4770-4be0-91cf-270a64c0e297'), -- implement strategic management
-  ('business-development',          'transversal.business',  null),
-  ('b2b-sales',                     'sales.b2b',             null),
+     'http://data.europa.eu/esco/skill/953445c0-4770-4be0-91cf-270a64c0e297', '2026-12-05 13:00:00+00'), -- implement strategic management
+  ('business-development',          'transversal.business',  null, '2026-12-05 13:00:00+00'),
+  ('b2b-sales',                     'sales.b2b',             null, '2026-12-05 13:00:00+00'),
   ('international-business',        'transversal.business',
-     'http://data.europa.eu/esco/skill/77931759-69af-4637-8b26-c8376f9240e2'), -- international business
-  ('cost-estimation',               'transversal.business',  null),
+     'http://data.europa.eu/esco/skill/77931759-69af-4637-8b26-c8376f9240e2', '2026-12-05 13:00:00+00'), -- international business
+  ('cost-estimation',               'transversal.business',  null, '2026-12-05 13:00:00+00'),
   ('commercial-risk-management',    'transversal.business',
-     'http://data.europa.eu/esco/skill/80ae18bf-f3a4-4f83-b372-7c5c9d686865')  -- manage commercial risks
-  ) as v(slug, category, esco_uri)
+     'http://data.europa.eu/esco/skill/80ae18bf-f3a4-4f83-b372-7c5c9d686865', '2026-12-05 13:00:00+00')  -- manage commercial risks
 on conflict (slug) do nothing;
 
 -- POST-APPLY VERIFICATION:

@@ -317,9 +317,9 @@ const SOFTWARE_CONTEXT_RE =
   /programin|programav|programuo|\bkod[oa]\b|\bkodas\b|kodav|software|duomenu baz|database|\bapi\b|backend|frontend|aplikacij|\bapp\b|debesij|\bcloud\b|\bserver|serveri|microservice|mikroservis|\bdi agent|\bai agent|postgres|\bsql\b|typescript|javascript|\breact\b|github|repozitor|repository|\bsaas\b|\bit sistem|informacin|программ|бэкенд|сервер|баз[аыу] данных/;
 const CODING_ACTION_RE =
   /kodav|koduo|programav|programuo|parasiau (?:koda|programa|funkcij|skript|testus)|\bcoded\b|\bcoding\b|programmed|programming|wrote (?:the |some |a )?(?:code|function|script|feature|tests)|implemented|refactor|debugg|\bbuilt (?:an? |the )?(?:app|feature|api|service|tool|website|site|backend|frontend)|sukuriau (?:programa|aplikacij|funkcij|svetain|sistem)|написал (?:код|программ|функци|скрипт)|программировал|кодил|разрабатывал/;
-const DELIVERY_CONTEXT_RE =
-  new RegExp(SOFTWARE_CONTEXT_RE.source + /|sprint|\bscrum|kanban|\bjira\b|ticket|tiket|user stor|\bissue|\bbug|feature|release|спринт|тикет/.source);
-const WEAK_EVIDENCE_GUARDS: ReadonlyMap<string, { weak: ReadonlySet<string>; context: RegExp }> = new Map(
+// Literals only: no RegExp is constructed at import (intent-router-lazy).
+const DELIVERY_CONTEXT_RE = /sprint|\bscrum|kanban|\bjira\b|ticket|tiket|user stor|\bissue|\bbug|feature|release|спринт|тикет/;
+const WEAK_EVIDENCE_GUARDS: ReadonlyMap<string, { weak: ReadonlySet<string>; context: readonly RegExp[] }> = new Map(
   (
     [
       [
@@ -331,10 +331,10 @@ const WEAK_EVIDENCE_GUARDS: ReadonlyMap<string, { weak: ReadonlySet<string>; con
           "sistemų architektūr",
           "systems architecture",
         ],
-        SOFTWARE_CONTEXT_RE,
+        [SOFTWARE_CONTEXT_RE],
       ],
-      ["ai-agent-programming", ["claude code", "openai codex", "github copilot"], CODING_ACTION_RE],
-      ["technology-project-management", ["backlog"], DELIVERY_CONTEXT_RE],
+      ["ai-agent-programming", ["claude code", "openai codex", "github copilot"], [CODING_ACTION_RE]],
+      ["technology-project-management", ["backlog"], [SOFTWARE_CONTEXT_RE, DELIVERY_CONTEXT_RE]],
     ] as const
   ).map(([slug, weak, context]) => [slug, { weak: new Set(weak.map((t) => foldText(t))), context }]),
 );
@@ -348,7 +348,7 @@ export function lacksRequiredContext(slug: string, foldedText: string, matchedTe
   if (!terms.every((t) => guard.weak.has(t))) return false;
   let rest = foldedText;
   for (const t of terms) rest = rest.split(t).join(" ");
-  return !guard.context.test(rest);
+  return !guard.context.some((re) => re.test(rest));
 }
 
 /** A building's architecture stays a building's (see lacksRequiredContext). */
