@@ -13,7 +13,6 @@ import {
 import { PageTitle } from "@/components/app/premium/page-title";
 import { Explain } from "@/components/app/premium/grammar";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
-import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/learning", "learning.pageTitle");
@@ -33,18 +32,11 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/learning", "le
  */
 export default async function LearningPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  // A `?org=` link naming another workspace: the switch (or "unavailable")
-  // INSTEAD of the page, decided in this request before any read
-  // (lib/navigation/workspace-link-gate.tsx).
-  const linkGate = await workspaceLinkGate("/dashboard/learning", searchParams);
-  if (linkGate) return linkGate;
 
   const supabase = await createClient();
   const {

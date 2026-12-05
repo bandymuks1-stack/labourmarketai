@@ -41,8 +41,9 @@ function searchParamsOf(raw: unknown): URLSearchParams {
  * (`WORKSPACE_PARAM_SELF_HANDLED`). Otherwise it answers the element the page
  * returns INSTEAD of itself: "your workspace changed, open <org>" (another of
  * the person's organizations; the membership-checked switch revalidates the
- * layout, so this same page re-renders under that workspace), or
- * "unavailable" with the way home.
+ * layout, so this same page re-renders under that workspace), "unavailable"
+ * with the way home, or — when the membership list could not be read in full
+ * (`membershipsComplete === false`) — "try again", never "unavailable".
  *
  * `roleGate` (company pages): the page's own role refusal runs BEFORE the
  * notice, except in the one admitted recovery case — a `?org=` link naming an
@@ -57,7 +58,8 @@ export async function workspaceLinkGate(
   const params = searchParamsOf(await searchParams);
   if (!workspaceLinkGateApplies(path, params)) return null;
   const workspace = await getWorkspaceContext();
-  const state = linkedWorkspaceState(linkedWorkspaceOf(params), workspace.workspaces, workspace.activeWorkspaceId);
+  const state = linkedWorkspaceState(linkedWorkspaceOf(params), workspace.workspaces, workspace.activeWorkspaceId,
+    workspace.membershipsComplete);
   if (state.kind === "none") return null;
   if (options?.roleGate && orgLinkRecoveryOrganization({ path, search: params.toString(), workspace }) === null) {
     await options.roleGate();
@@ -67,6 +69,8 @@ export async function workspaceLinkGate(
     <div className="mx-auto flex w-full max-w-content flex-col gap-4" data-testid="workspace-link-guard">
       {state.kind === "changed" ? (
         <WorkspaceChangedNotice state="changed" organizationId={state.organizationId} labels={labels} />
+      ) : state.kind === "read-failed" ? (
+        <WorkspaceChangedNotice state="read-failed" labels={labels} />
       ) : (
         <WorkspaceChangedNotice state="unavailable" labels={labels}
           unavailableDestination={{ href: "/dashboard", label: labels.home }} />

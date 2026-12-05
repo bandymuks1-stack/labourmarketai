@@ -79,9 +79,12 @@ export default async function InboxPage({
     if (!target || target.id !== workspace.activeWorkspaceId) {
       const labels = await workspaceNoticeLabels();
       const title = <h1>{review(focused ? "otherPending" : "reviewTitle")}</h1>;
+      // Not in an INCOMPLETE membership list: unknown, so try again (decision 0022).
       return target
         ? <WorkspaceChangedNotice state="changed" organizationId={target.id} labels={labels} title={title} />
-        : <WorkspaceChangedNotice state="unavailable" labels={labels} title={title}
+        : workspace.membershipsComplete === false
+          ? <WorkspaceChangedNotice state="read-failed" labels={labels} title={title} />
+          : <WorkspaceChangedNotice state="unavailable" labels={labels} title={title}
             unavailableDestination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }} />;
     }
   }
@@ -302,18 +305,27 @@ export default async function InboxPage({
   // not confirmed). Employer decisions only: a client's acceptance is a
   // different claim (CLIENT_ACCEPTED), counted on the client review surface.
   // An unreadable read is UNKNOWN ("—"), never 0.
+  // `?org=X` (PR #4014 round 5): the totals follow the SAME filter as the
+  // pending list above (inboxKeepsEntry), so "confirmed" and "automatic"
+  // count X's entries only, never every organization's under X's list.
   let confirmedCount: number | null = null;
   let autoConfirmedCount = 0;
   const { data: confRows, error: confError } = await supabase
     .from("journal_entry_confirmations")
-    .select("entry_id, confirmation_scope, created_at, confirmer_id, journal_entries(workers(profile_id))");
+    .select("entry_id, confirmation_scope, created_at, confirmer_id, journal_entries(workers(profile_id), engagement_contexts(organization_id))");
   if (!confError && Array.isArray(confRows)) {
     // Only a decision by someone else confirms an entry (EVID-2), so each row names its entry's author.
     const counted = countConfirmedEntriesFromRows(
       (confRows as unknown as (ConfirmationRow & {
         entry_id: string;
-        journal_entries: { workers: { profile_id: string | null } | null } | null;
-      })[]).map((r) => ({ ...r, subject_profile_id: r.journal_entries?.workers?.profile_id ?? null })),
+        journal_entries: {
+          workers: { profile_id: string | null } | null;
+          engagement_contexts: { organization_id?: string | null } | null;
+        } | null;
+      })[])
+        .filter((r) => bound === undefined
+          || inboxKeepsEntry(filters, r.journal_entries?.engagement_contexts?.organization_id ?? null))
+        .map((r) => ({ ...r, subject_profile_id: r.journal_entries?.workers?.profile_id ?? null })),
     );
     confirmedCount = counted.confirmed;
     // W6 slice 1: policy-written confirmations are surfaced with their honest

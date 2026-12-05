@@ -92,12 +92,15 @@ export function workspaceHref(path: string, workspaceId: string | null | undefin
  * absences each list every item the person may decide, across organizations,
  * so `org` would claim a scope they were not read in. `/dashboard/network` is the organization's only
  * for an invite (`invite=1`); its other areas are the person's network.
+ * THE RULE (PR #4014 round 5): a destination is listed ONLY when its page
+ * shows data of exactly one organization. Participation-scoped pages stay
+ * bare: the Messages inbox lists every conversation the person takes part
+ * in, and the learning review lists every suggestion their RLS shows, across
+ * organizations.
  * Keyed by the path relative to `/<locale>`, without query or hash.
  */
 const ORGANIZATION_SCOPED_DESTINATIONS: readonly RegExp[] = [
   /^\/dashboard\/company(\/|$)/,
-  /^\/dashboard\/learning$/,
-  /^\/dashboard\/communication$/,
   /^\/dashboard\/projects(\/|$)/,
   /^\/dashboard\/planning$/,
 ];
@@ -148,24 +151,31 @@ export function pageHandlesWorkspaceParam(dashboardPath: string, params: ParamRe
 export type LinkedWorkspaceState =
   | { readonly kind: "none" }
   | { readonly kind: "changed"; readonly organizationId: string; readonly name: string }
-  | { readonly kind: "unavailable" };
+  | { readonly kind: "unavailable" }
+  /** Not in the list, but the list itself is incomplete (a membership source
+   *  failed): the check is UNKNOWN, so "try again", never "unavailable". */
+  | { readonly kind: "read-failed" };
 
 /**
  * What a destination opened for `linked` should say, given the person's
  * workspaces and the active one: nothing (no binding, or it is the active
  * workspace), "your workspace changed, open <org>" (another of their
- * organizations), or "unavailable" (not one of their workspaces).
+ * organizations), "unavailable" (not one of their workspaces), or
+ * "read-failed" (not in a list that is known to be incomplete,
+ * `membershipsComplete === false`: decision 0022, an unknown is never a no).
  */
 export function linkedWorkspaceState(
   linked: string | null,
   workspaces: readonly { readonly id: string; readonly kind: string; readonly name?: string }[],
   activeWorkspaceId: string | null | undefined,
+  membershipsComplete?: boolean,
 ): LinkedWorkspaceState {
   if (!bindable(linked)) return { kind: "none" };
   const target = linked.toLowerCase();
   if (activeWorkspaceId && activeWorkspaceId.toLowerCase() === target) return { kind: "none" };
   const member = workspaces.find((w) => w.kind === "organization" && w.id.toLowerCase() === target);
-  return member ? { kind: "changed", organizationId: member.id, name: member.name ?? "" } : { kind: "unavailable" };
+  if (member) return { kind: "changed", organizationId: member.id, name: member.name ?? "" };
+  return membershipsComplete === false ? { kind: "read-failed" } : { kind: "unavailable" };
 }
 
 /**

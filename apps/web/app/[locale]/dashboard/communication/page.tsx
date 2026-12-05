@@ -23,7 +23,6 @@ import { getPendingIncomingBookingCount } from "@/lib/booking/booking-actions";
 import { formatUtcDateTime } from "@/lib/time/display";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
-import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/communication", "communication.title");
@@ -67,11 +66,6 @@ export default async function CommunicationListPage({
   // with ?notice=cannot_open so we can show a restricted state — never a silent
   // bounce, never a fake "sent".
   const { notice, support, view } = await searchParams;
-  // A `?org=` link naming another workspace: the switch (or "unavailable")
-  // INSTEAD of the page, decided in this request before any read
-  // (lib/navigation/workspace-link-gate.tsx).
-  const linkGate = await workspaceLinkGate("/dashboard/communication", searchParams);
-  if (linkGate) return linkGate;
   const unreadOnly = view === "unread";
   const showCannotOpen = notice === "cannot_open";
   // A thread the person was removed from (its page redirects here): say so,

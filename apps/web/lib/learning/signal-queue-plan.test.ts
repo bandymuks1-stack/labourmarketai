@@ -112,8 +112,7 @@ describe("EDU-5 wiring is pinned", () => {
     const at = src.indexOf("briefEmployerLearningReview");
     expect(at).toBeGreaterThan(0);
     const branch = src.slice(src.lastIndexOf("if (waiting > 0)", at), at + 400);
-    // `addLink` binds the workspace the count was read in (workspace-href.ts).
-    expect(branch).toMatch(/addLink\("link:\/dashboard\/learning"/);
+    expect(branch).toMatch(/link:\/dashboard\/learning/);
     // exactly one occurrence: the door cannot exist outside that branch
     expect(src.match(/link:\/dashboard\/learning/g)).toHaveLength(1);
   });

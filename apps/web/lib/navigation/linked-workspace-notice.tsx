@@ -22,7 +22,8 @@ export async function linkedWorkspaceNotice(
   const linked = typeof rawOrganizationId === "string" ? rawOrganizationId : null;
   if (!linked) return null;
   const workspace = await getWorkspaceContext();
-  const state = linkedWorkspaceState(linked, workspace.workspaces, workspace.activeWorkspaceId);
+  const state = linkedWorkspaceState(linked, workspace.workspaces, workspace.activeWorkspaceId,
+    workspace.membershipsComplete);
   if (state.kind === "none") return null;
   return (
     <WorkspaceChangedNotice state={state.kind}

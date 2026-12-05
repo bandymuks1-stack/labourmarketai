@@ -21,8 +21,6 @@ import {
 import { getUnreadConversationCount } from "@/lib/communication/unread";
 import { getUnreadConversationIdsForOrganization } from "@/lib/communication/organization-scope";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
-import { getWorkspaceContext } from "@/lib/company/active-organization";
-import { workspaceLinkHref } from "@/lib/navigation/workspace-href";
 import { learnerInviteHref } from "@/lib/navigation/work-areas";
 import { getPendingIncomingBookingCount } from "@/lib/booking/booking-actions";
 import { loadOwnRecentConfirmations } from "@/lib/journal/own-recent-confirmations";
@@ -388,20 +386,12 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
     seenChip.add(id);
     chips.push({ id, label });
   };
-  // EVERY DOOR NAMES THE WORKSPACE ITS COUNT WAS READ IN (owner 2026-12-04).
-  // The counts below are the active organization's; a bare path opened after
-  // a switch elsewhere (another tab, a phone, MCP) would show another
-  // organization's list under this sentence. `org=` lets the destination say
-  // so and offer this workspace (lib/navigation/workspace-href.ts).
-  let linkWorkspaceId: string | null = null;
-  try {
-    linkWorkspaceId = (await getWorkspaceContext()).activeWorkspaceId;
-  } catch {
-    /* unbound links — the destination reads the active workspace, as before */
-  }
-  // Takes the chip id (`link:<path>`, the shape every chip has) and binds its path.
-  const addLink = (chipId: `link:${string}`, label: string) =>
-    addChip(`link:${workspaceLinkHref(chipId.slice(5), linkWorkspaceId)}`, label);
+  // A DOOR NAMES A WORKSPACE ONLY WHEN ITS PAGE SHOWS EXACTLY THAT ONE
+  // ORGANIZATION (PR #4014 round 5, lib/navigation/workspace-href.ts). None of
+  // the doors below opens such a page: bookings, the review inbox, absences,
+  // the learning review and Messages each list everything the person takes
+  // part in or may decide, across organizations, so every door stays bare.
+  // The learner invite names its institution through its own preselect.
 
   // 0 ── ATTENTION for the workspace's OTHER capabilities (owner contract
   // 2026-09-04 §4D: "client has not confirmed", "offer awaiting decision",
@@ -546,7 +536,9 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
         lines.push(t("briefEmployerLearningReview", { count: waiting }));
         // The door exists ONLY in this N>0 state, so it is never empty
         // navigation: the review page then has real items to show.
-        addLink("link:/dashboard/learning", t("chipEmployerLearningReview"));
+        // UNBOUND (round 5): the count and the review page both read every
+        // pending suggestion the person's RLS shows, across organizations.
+        addChip("link:/dashboard/learning", t("chipEmployerLearningReview"));
       }
     }
   } catch {
@@ -602,7 +594,10 @@ export async function loadEmployerOpeningBrief(): Promise<OpeningBrief> {
           : 0;
       if (unread > 0) {
         lines.push(t("briefUnreadMessages", { count: unread }));
-        addLink("link:/dashboard/communication", t("navMessages"));
+        // UNBOUND (round 5): the Messages inbox lists every conversation the
+        // person takes part in, across organizations; `org=` would claim a
+        // one-organization page it is not.
+        addChip("link:/dashboard/communication", t("navMessages"));
       }
     }
   } catch {

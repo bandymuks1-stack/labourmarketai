@@ -102,6 +102,23 @@ describe("one destination guard", () => {
     expect(linkedWorkspaceState("0a1b2c3d-0000-4000-8000-00000000ffff", workspaces, ORG)).toEqual({ kind: "unavailable" });
   });
 
+  it("an incomplete membership list says try again, never unavailable (round 5, decision 0022)", () => {
+    const stranger = "0a1b2c3d-0000-4000-8000-00000000ffff";
+    expect(linkedWorkspaceState(stranger, workspaces, ORG, false)).toEqual({ kind: "read-failed" });
+    expect(linkedWorkspaceState(stranger, workspaces, ORG, true)).toEqual({ kind: "unavailable" });
+    expect(linkedWorkspaceState(stranger, workspaces, ORG, undefined)).toEqual({ kind: "unavailable" });
+    // A listed membership is still offered, and the active one still says nothing.
+    expect(linkedWorkspaceState(ORG, workspaces, OTHER, false)).toMatchObject({ kind: "changed", organizationId: ORG });
+    expect(linkedWorkspaceState(ORG, workspaces, ORG, false)).toEqual({ kind: "none" });
+    // Both server callers pass the list's completeness.
+    for (const file of ["lib/navigation/workspace-link-gate.tsx", "lib/navigation/linked-workspace-notice.tsx"]) {
+      expect(code(join(WEB, file)), file).toMatch(/linkedWorkspaceState\([^;]*workspace\.membershipsComplete\)/);
+    }
+    expect(read("components/app/organization/workspace-changed-notice.tsx")).toContain('state === "read-failed"');
+    // The inbox's own check answers the same way.
+    expect(read("app/[locale]/dashboard/inbox/page.tsx")).toMatch(/membershipsComplete === false\s*\?\s*<WorkspaceChangedNotice state="read-failed"/);
+  });
+
   it("reads one param, `org`, with the two older spellings as aliases only", () => {
     expect(WORKSPACE_PARAM).toBe("org");
     expect([...WORKSPACE_PARAM_ALIASES]).toEqual(["organization", "outside"]);
@@ -128,7 +145,7 @@ describe("one destination guard", () => {
     expect(gate).not.toContain('"use client"');
     expect(gate).toContain("if (!workspaceLinkGateApplies(path, params)) return null;");
     expect(gate).toContain("const workspace = await getWorkspaceContext();");
-    expect(gate).toContain("linkedWorkspaceState(linkedWorkspaceOf(params), workspace.workspaces, workspace.activeWorkspaceId)");
+    expect(gate).toContain("linkedWorkspaceState(linkedWorkspaceOf(params), workspace.workspaces, workspace.activeWorkspaceId,");
     expect(gate).toContain('<WorkspaceChangedNotice state="changed" organizationId={state.organizationId} labels={labels} />');
     expect(gate).toContain('unavailableDestination={{ href: "/dashboard", label: labels.home }}');
     expect(read("lib/navigation/workspace-notice-labels.ts")).toContain('home: common("backHome")');
@@ -141,7 +158,7 @@ describe("one destination guard", () => {
     const at = (path: string, query: string) => workspaceLinkGateApplies(path, new URLSearchParams(query));
     expect(at("/lt/dashboard/company/planning", `org=${ORG}`)).toBe(true);
     expect(at("/dashboard/projects/abc", `org=${ORG}&area=x`)).toBe(true);
-    expect(at("/dashboard/learning", `org=${ORG}`)).toBe(true);
+    expect(at("/dashboard/planning", `org=${ORG}`)).toBe(true);
     // No `org`, a personal id, outside the dashboard, a personal page, a self-handled page.
     expect(at("/dashboard/company/planning", "")).toBe(false);
     expect(at("/dashboard/company/planning", "view=x")).toBe(false);
@@ -154,6 +171,9 @@ describe("one destination guard", () => {
     expect(at("/dashboard/absences", `org=${ORG}`)).toBe(false);
     expect(at("/dashboard/inbox", `org=${ORG}`)).toBe(false);
     expect(at("/dashboard/inbox/quick", `org=${ORG}`)).toBe(false);
+    // Participation-scoped across organizations (round 5).
+    expect(at("/dashboard/communication", `org=${ORG}`)).toBe(false);
+    expect(at("/dashboard/learning", `org=${ORG}`)).toBe(false);
   });
 
   it("pages that answer the param themselves are skipped, so the notice never shows twice", () => {
@@ -217,6 +237,17 @@ describe("one destination guard", () => {
     const page = code(join(WEB, "app/[locale]/dashboard/inbox/page.tsx"));
     expect(page).toContain("return inboxKeepsEntry(filters, orgId);");
     expect(page).toContain("!focused && bound === undefined ? visible");
+  });
+
+  it("with `?org=` the confirmed and automatic totals follow the pending list's filter (round 5)", () => {
+    const page = code(join(WEB, "app/[locale]/dashboard/inbox/page.tsx"));
+    const totals = page.slice(page.indexOf('.from("journal_entry_confirmations")'));
+    expect(totals).toContain("engagement_contexts(organization_id)");
+    expect(totals).toMatch(/\.filter\(\(r\) => bound === undefined\s*\|\| inboxKeepsEntry\(filters, r\.journal_entries\?\.engagement_contexts\?\.organization_id \?\? null\)\)/);
+    expect(totals.indexOf(".filter((r) => bound === undefined")).toBeLessThan(totals.indexOf("confirmedCount = counted.confirmed"));
+    // The same rule decides both: A's totals never include B's or an unreadable entry.
+    expect(inboxKeepsEntry({ org: ORG }, OTHER)).toBe(false);
+    expect(inboxKeepsEntry({ org: ORG }, null)).toBe(false);
   });
 
   it("the hand-copied notice blocks are one shared component", () => {
@@ -381,7 +412,6 @@ describe("every organization page calls the gate as its first await (round 4)", 
 
   it("covers the organization pages", () => {
     expect(gated.map(pagePathOf).sort()).toEqual([
-      "/dashboard/communication",
       "/dashboard/company",
       "/dashboard/company/education",
       "/dashboard/company/needs",
@@ -391,7 +421,6 @@ describe("every organization page calls the gate as its first await (round 4)", 
       "/dashboard/company/projects/new",
       "/dashboard/company/scouting",
       "/dashboard/company/settings",
-      "/dashboard/learning",
       "/dashboard/planning",
       "/dashboard/projects",
       "/dashboard/projects/[id]",
@@ -415,25 +444,33 @@ describe("producers bind the workspace their count was read in", () => {
   it("the employer opening brief: no bare link chip; the learner invite names its institution", () => {
     const src = read("lib/conversation/opening-brief.ts");
     const employer = src.slice(src.indexOf("export async function loadEmployerOpeningBrief"));
-    // Bare doors: bookings (entity-bound), the review inbox and pending
-    // absences — each counted across organizations, as the destination's
-    // default view lists them (round 3).
+    // Bare doors: bookings (entity-bound), the review inbox, pending
+    // absences (round 3), the learning review and Messages (round 5) — each
+    // destination lists everything the person may decide or takes part in,
+    // across organizations: none shows exactly one organization.
     expect([...employer.matchAll(/addChip\("link:([^"]+)"/g)].map((m) => m[1]))
-      .toEqual(["/dashboard/bookings", "/dashboard/inbox", "/dashboard/absences", "/dashboard/absences"]);
-    expect(employer).not.toContain('addLink("link:/dashboard/absences"');
-    expect(employer).not.toContain('addLink("link:/dashboard/inbox"');
+      .toEqual(["/dashboard/bookings", "/dashboard/inbox", "/dashboard/learning", "/dashboard/absences", "/dashboard/absences", "/dashboard/communication"]);
+    expect(employer).not.toContain("addLink(");
+    expect(employer).not.toContain("workspaceLinkHref(");
     // The inbox default view keeps every reviewable entry, whichever organization.
     expect(inboxKeepsEntry({}, ORG)).toBe(true);
     expect(inboxKeepsEntry({}, OTHER)).toBe(true);
-    expect(employer).toContain("addChip(`link:${workspaceLinkHref(chipId.slice(5), linkWorkspaceId)}`, label)");
     expect(employer).toContain("addChip(`link:${learnerInviteHref(ws.organizationId)}`");
   });
 
-  it("a chat link chip binds only an organization destination", () => {
-    const chat = read("components/app/conversation/chat/conversation-chat.tsx");
-    expect(chat).toContain("router.push(workspaceLinkHref(chip.id.slice(5), expectedWorkspaceId)");
-    expect(chat).not.toMatch(/router\.push\(chip\.id\.slice\(5\)/);
-    expect(chat).not.toMatch(/router\.push\(workspaceHref\(/);
+  it("a chat link chip opens the path the server wrote, never the tab's click-time workspace (round 5)", () => {
+    const chat = code(join(WEB, "components/app/conversation/chat/conversation-chat.tsx"));
+    const branch = chat.slice(chat.indexOf('chip.id.startsWith("link:")'));
+    const body = branch.slice(0, branch.indexOf("router.push(") + 60);
+    expect(body).toContain("const href: string = chip.id.slice(5);");
+    expect(body).toContain('router.push(href as "/dashboard")');
+    // No client-side binding: the server answer's own `org=` (if any) is in the id.
+    expect(body).not.toContain("expectedWorkspaceId");
+    expect(chat).not.toMatch(/workspaceLinkHref\(|router\.push\(workspaceHref\(/);
+    // A server-bound chip keeps its workspace verbatim; a bare one stays bare.
+    const bound = `link:${workspaceHref("/dashboard/company/planning", ORG)}`;
+    expect(bound.slice(5)).toBe(`/dashboard/company/planning?org=${ORG}`);
+    expect("link:/dashboard/company".slice(5)).toBe("/dashboard/company");
   });
 
   it("personal destinations stay bare; organization ones name the workspace (one shared list)", () => {
@@ -458,13 +495,15 @@ describe("producers bind the workspace their count was read in", () => {
       "/dashboard/inbox",
       "/dashboard/inbox/quick",
       "/dashboard/inbox/counterparty",
+      // Participation-scoped across organizations (round 5): the Messages
+      // inbox and the learning review.
+      "/dashboard/communication",
+      "/dashboard/learning",
     ]) {
       expect(isOrganizationScopedDestination(personal), personal).toBe(false);
       expect(workspaceLinkHref(personal, ORG), personal).toBe(personal);
     }
     for (const scoped of [
-      "/dashboard/learning",
-      "/dashboard/communication",
       "/dashboard/company/people#people-import-section",
       "/dashboard/company",
       "/dashboard/projects/abc",
@@ -477,9 +516,8 @@ describe("producers bind the workspace their count was read in", () => {
     expect(workspaceLinkHref("/dashboard/company/planning", "personal")).toBe("/dashboard/company/planning");
     // The opening brief uses the SAME binding, and every door it binds is the organization's.
     const brief = read("lib/conversation/opening-brief.ts");
-    const doors = [...brief.matchAll(/addLink\("link:([^"]+)"/g)].map((m) => m[1]!);
-    expect(doors.length).toBeGreaterThan(0);
-    for (const door of doors) expect(isOrganizationScopedDestination(door), door).toBe(true);
+    // Round 5: no brief door opens a one-organization page, so none is bound.
+    expect(brief).not.toContain("addLink(");
     // The booking-response count reads every accessible booking: its door stays unbound.
     expect(brief).toContain('addChip("link:/dashboard/bookings", t("chipEmployerBookings"));');
     expect(brief).not.toContain('addLink("link:/dashboard/bookings"');

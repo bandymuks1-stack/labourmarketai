@@ -149,7 +149,6 @@ import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { NEED_DOOR_HREF } from "@/lib/company/need-door";
 import type { BaseIdentity } from "@/lib/config/roles";
 import { useRouter } from "@/lib/i18n/navigation";
-import { workspaceLinkHref } from "@/lib/navigation/workspace-href";
 import {
   classifyIntent,
   fold,
@@ -6312,16 +6311,19 @@ export function ConversationChat({
           } else if (chip.id.startsWith("link:")) {
             // Contextual navigation to a REAL canonical surface (rebuild W4)
             // — the chat routes to the one existing screen, it never grows a
-            // duplicate view of it. An ORGANIZATION destination names the
-            // workspace this conversation was opened for (workspace-href.ts),
-            // so a switch in another tab is said on arrival instead of
-            // silently changing whose list the person sees; a personal one
-            // (account#lmc, profile, journal…) stays bare.
-            router.push(workspaceLinkHref(chip.id.slice(5), expectedWorkspaceId) as "/dashboard");
+            // duplicate view of it. The chip's path is opened EXACTLY as the
+            // server wrote it (PR #4014 round 5): a server answer that knows
+            // the one organization its link shows binds it there, at ANSWER
+            // time (`org=` in the chip id, workspace-href.ts). The tab's
+            // workspace at CLICK time is never added — after a switch it is
+            // not the workspace the answer was produced for — so a link the
+            // server left bare stays bare and the page reads the active one.
+            const href: string = chip.id.slice(5);
+            router.push(href as "/dashboard");
           }
       }
     },
-    [identity, t, labels, user, assistant, withTyping, pushEmbed, openForm, bookingOffers, bookingLabels, renderOfferCards, locale, starterChips,runEducationProgrammes, runPinChip, noteUsage, startPlayerCard, startAddDocument, startInvitations, startFindWork, startProfileSummary, startWorkLog, startAgenda, startEmployerCandidates, startProjects, startEngagements, runAssignWorker, runKeepAssignment, runMoveWhatIf, runMoveCommit, startMoveWorker, router, auth, performContextSwitch, goalContinuation, openConversationTarget, runAgencyRead, openProposeForm, startCapabilities, expectedWorkspaceId],
+    [identity, t, labels, user, assistant, withTyping, pushEmbed, openForm, bookingOffers, bookingLabels, renderOfferCards, locale, starterChips,runEducationProgrammes, runPinChip, noteUsage, startPlayerCard, startAddDocument, startInvitations, startFindWork, startProfileSummary, startWorkLog, startAgenda, startEmployerCandidates, startProjects, startEngagements, runAssignWorker, runKeepAssignment, runMoveWhatIf, runMoveCommit, startMoveWorker, router, auth, performContextSwitch, goalContinuation, openConversationTarget, runAgencyRead, openProposeForm, startCapabilities],
   );
   handleChipRef.current = handleChip;
 

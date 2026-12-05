@@ -8,12 +8,13 @@ const ORG = "0a1b2c3d-0000-4000-8000-000000000001";
 const OTHER = "0a1b2c3d-0000-4000-8000-000000000002";
 const STRANGER = "0a1b2c3d-0000-4000-8000-00000000ffff";
 
-const reads = vi.hoisted(() => ({ active: "", calls: 0 }));
+const reads = vi.hoisted(() => ({ active: "", calls: 0, complete: undefined as boolean | undefined }));
 vi.mock("@/lib/company/active-organization", () => ({
   getWorkspaceContext: async () => {
     reads.calls += 1;
     return {
       activeWorkspaceId: reads.active,
+      membershipsComplete: reads.complete,
       workspaces: [
         { id: "personal", kind: "personal", name: "", accentIndex: 0 },
         { id: "0a1b2c3d-0000-4000-8000-000000000001", kind: "organization", name: "A", accentIndex: 0, relationship: "manager" },
@@ -46,6 +47,7 @@ describe("workspaceLinkGate: the same-request destination gate", () => {
   beforeEach(() => {
     reads.active = OTHER;
     reads.calls = 0;
+    reads.complete = undefined;
   });
 
   it("no `org`, or a page that answers it itself: the page, with no read", async () => {
@@ -54,6 +56,9 @@ describe("workspaceLinkGate: the same-request destination gate", () => {
     // Not an organization destination: the account-wide queues and personal pages.
     expect(await workspaceLinkGate("/dashboard/absences", { org: ORG })).toBeNull();
     expect(await workspaceLinkGate("/dashboard/inbox/counterparty", { org: ORG })).toBeNull();
+    // Participation-scoped across organizations (round 5): never gated.
+    expect(await workspaceLinkGate("/dashboard/communication", { org: ORG })).toBeNull();
+    expect(await workspaceLinkGate("/dashboard/learning", { org: ORG })).toBeNull();
     expect(reads.calls).toBe(0);
   });
 
@@ -70,15 +75,24 @@ describe("workspaceLinkGate: the same-request destination gate", () => {
   });
 
   it("after the switch the same request shape renders the page (the notice disappears)", async () => {
-    expect(await workspaceLinkGate("/dashboard/learning", { org: ORG })).not.toBeNull();
+    expect(await workspaceLinkGate("/dashboard/planning", { org: ORG })).not.toBeNull();
     reads.active = ORG; // switchWorkspaceAction moved the pointer and revalidated the layout
-    expect(await workspaceLinkGate("/dashboard/learning", { org: ORG })).toBeNull();
+    expect(await workspaceLinkGate("/dashboard/planning", { org: ORG })).toBeNull();
   });
 
   it("an organization that is not theirs: unavailable, with the way home", async () => {
-    const out = html(await workspaceLinkGate("/dashboard/communication", { org: STRANGER }));
+    const out = html(await workspaceLinkGate("/dashboard/projects", { org: STRANGER }));
     expect(out).toContain('data-state="unavailable"');
     expect(out).toContain('data-home="/dashboard"');
+  });
+
+  it("not in an INCOMPLETE membership list: try again, never unavailable (round 5)", async () => {
+    reads.complete = false;
+    const out = html(await workspaceLinkGate("/dashboard/projects", { org: STRANGER }));
+    expect(out).toContain('data-state="read-failed"');
+    expect(out).not.toContain('data-state="unavailable"');
+    // A listed membership is still offered while the list is incomplete.
+    expect(html(await workspaceLinkGate("/dashboard/projects", { org: ORG }))).toContain('data-state="changed"');
   });
 
   it("company pages: the role gate runs first, except for the admitted recovery case", async () => {
