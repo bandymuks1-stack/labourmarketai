@@ -61,7 +61,7 @@ import { Fold } from "@/components/app/premium/grammar";
 import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { linkedReadScopeOf, pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
-import { keepWorkspaceParam, rowWorkspaceOf, workspaceHref } from "@/lib/navigation/workspace-href";
+import { keepWorkspaceParam, rowsInLinkedWorkspace, rowWorkspaceOf, workspaceHref } from "@/lib/navigation/workspace-href";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/projects");
@@ -177,7 +177,9 @@ export default async function ProjectsPage({
         </div>
       );
     }
-    const myProjects = myProjectsRead.rows;
+    // `?org=A` (A active) lists A's projects only (round 16), like the
+    // manager list; a bare link keeps every organization's projects.
+    const myProjects = rowsInLinkedWorkspace(myProjectsRead.rows, readScope);
     return (
       <div
         className="mx-auto flex w-full max-w-content flex-col gap-4"

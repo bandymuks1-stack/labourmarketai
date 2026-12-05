@@ -66,7 +66,8 @@ describe("1. a grant-read person card stays inside the grant's scope", () => {
     expect(src).toMatch(/grantOrganizationId=\{grantScoped \? load\.organizationId : null\}/);
     const block = read("components", "app", "organization", "historical-person-profile.tsx");
     expect(block).toMatch(/\{grantOrganizationId \? null : \(\s*<Card compact className="flex flex-col gap-3" data-testid="company-person-fit">/);
-    expect(block).toMatch(/&org=\$\{encodeURIComponent\(grantOrganizationId\)\}/);
+    // Round 16: the card's organization for every reader, the grant's as fallback.
+    expect(block).toMatch(/workspaceHref\(`\/dashboard\/company\/people\/\$\{personId\}\?period=\$\{key\}#work-intelligence`, organizationId \?\? grantOrganizationId\)/);
   });
 });
 

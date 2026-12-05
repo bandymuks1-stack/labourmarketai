@@ -216,6 +216,22 @@ export function rowWorkspaceOf(
 }
 
 /**
+ * AN ORGANIZATION-SCOPED LIST SHOWS THAT ORGANIZATION ONLY (PR #4014 round
+ * 16). A list that spans organizations (the worker's projects) opened through
+ * a link that NAMED one (`?org=A`, A active: `linkedReadScopeOf`) keeps only
+ * A's rows; a row without a readable organization is not claimed for A. No
+ * scope (a bare link) → every row, each still bound by {@link rowWorkspaceOf}.
+ */
+export function rowsInLinkedWorkspace<T extends { readonly organizationId?: string | null }>(
+  rows: readonly T[],
+  scope: string | null | undefined,
+): T[] {
+  if (!bindable(scope)) return [...rows];
+  const target = scope.toLowerCase();
+  return rows.filter((r) => typeof r.organizationId === "string" && r.organizationId.toLowerCase() === target);
+}
+
+/**
  * THE ONE PARSE OF A LINK'S WORKSPACE (PR #4014 round 14): `org`, else an
  * older alias. A param given MORE THAN ONCE (`?org=A&org=B`, or `org=A&org=`)
  * is `invalid` — never its first value: the page's own scope read

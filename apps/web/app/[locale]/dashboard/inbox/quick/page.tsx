@@ -5,8 +5,7 @@ import type { QuickConfirmEntryView } from "@/components/app/quick-confirm-card"
 import { QuickConfirmQueue } from "@/components/app/quick-confirm-queue";
 import { quickConfirmEntryView } from "@/lib/journal/quick-confirm-model";
 import { fetchQuickReviewQueue } from "@/lib/journal/review-queue";
-import { groupByOrganization, outsideOrganizationQueueHref, REVIEW_ACCESS_HELP, reviewScopeOf, rowsInScope } from "@/lib/journal/review-scope";
-import { readerReviewsOrganization } from "@/lib/journal/organization-approvals";
+import { groupByOrganization, outsideOrganizationQueueHref, REVIEW_ACCESS_HELP, reviewOrganizationAccess, reviewScopeOf, rowsInScope } from "@/lib/journal/review-scope";
 import { Notice } from "@/components/ui/Notice";
 import { UNKNOWN_REVIEW_ORGANIZATION } from "@/lib/journal/review-scope";
 import {
@@ -89,13 +88,20 @@ export default async function QuickConfirmPage({
           unavailableDestination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }} />;
   }
   if (named && scope.kind === "organization") {
-    const allowed = await readerReviewsOrganization(supabase, user.id, scope.organizationId);
-    if (allowed === false) {
+    // The ONE review-organization check the detailed inbox runs (PR #4014
+    // round 16): `reviewOrganizationAccess` → `reviewAuthorityForWorkspace`,
+    // the review RPC's own rule (a governance role that operates OR a
+    // managing engagement). An engagement-only read refused an authorized
+    // governance reviewer here while the detailed inbox admitted them.
+    const access = reviewOrganizationAccess(named, await getWorkspaceContext());
+    if (access.kind === "no-review-access") {
       const review = await getTranslations("companyModel.today");
       return <Notice title={<h1>{review("reviewTitle")}</h1>}
         destination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }}>{review("notReviewer")}</Notice>;
     }
-    if (allowed === null) {
+    // Not answerable from the membership list (incomplete / not found):
+    // unknown, never an empty queue (SEP-7).
+    if (access.kind !== "active") {
       return <QuickConfirmQueue entries={[]} todays={[]} exceptions={{}} unavailable />;
     }
   }

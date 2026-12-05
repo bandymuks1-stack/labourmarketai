@@ -233,7 +233,8 @@ export default async function CompanyPersonHistoryPage({
           same history before any claim (decision 0020). */}
       {load.profile ? (
         <HistoricalPersonProfileBlock profile={load.profile} locale={locale} personId={person.id}
-          grantOrganizationId={grantScoped ? load.organizationId : null} />
+          grantOrganizationId={grantScoped ? load.organizationId : null}
+          organizationId={load.organizationId} />
       ) : null}
 
       <PersonImportedHistory
