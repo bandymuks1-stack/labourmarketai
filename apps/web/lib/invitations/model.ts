@@ -716,6 +716,23 @@ export function answeredBySamePartner(
 }
 
 /**
+ * A REVIVED ROW ON MY LIST (review round 19): past its own date, listed only
+ * because the database found the person registered for it in time. Decided
+ * from the SERVER's fields, never the browser clock: `accept_until` is the
+ * row's own `expires_at` for a live row and `expires_at + 90 days` for a
+ * revived one (list_invitations_for_me_v1). Such a row has no link on the
+ * list, so it is the one offered Decline there (decline_invitation_by_id_v1).
+ */
+export function incomingRowRevived(row: {
+  readonly expiresAt?: string | null;
+  readonly acceptUntil?: string | null;
+}): boolean {
+  const until = Date.parse(row.acceptUntil ?? "");
+  const expires = Date.parse(row.expiresAt ?? "");
+  return Number.isFinite(until) && Number.isFinite(expires) && until > expires;
+}
+
+/**
  * THE LINK HAS LAPSED (2026-12-04): the token in `?next=` names an invitation
  * that is expired or past its date. Onboarding then does not try the token
  * door (which would only mark it expired) and looks for the invitation

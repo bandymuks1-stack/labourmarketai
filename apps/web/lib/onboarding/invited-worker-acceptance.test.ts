@@ -8,8 +8,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 vi.mock("server-only", () => ({}));
 
-const { acceptByToken, acceptById, listMine, preview, decision, record, funnel, rpc } = vi.hoisted(() => ({
+const { acceptByToken, acceptById, listMine, preview, decision, record, funnel, rpc, sameSource } = vi.hoisted(() => ({
   rpc: vi.fn(),
+  sameSource: vi.fn(),
   record: vi.fn(),
   acceptByToken: vi.fn(),
   acceptById: vi.fn(),
@@ -22,7 +23,10 @@ vi.mock("@/lib/invitations/actions", () => ({
   acceptInvitationAction: (...a: unknown[]) => acceptByToken(...a),
   acceptInvitationByIdAction: (...a: unknown[]) => acceptById(...a),
 }));
-vi.mock("@/lib/invitations/network", () => ({ listInvitationsForMe: () => listMine() }));
+vi.mock("@/lib/invitations/network", () => ({
+  listInvitationsForMe: () => listMine(),
+  readSameSourceAnswer: (...a: unknown[]) => sameSource(...a),
+}));
 vi.mock("@/lib/invitations/public-preview", () => ({
   readPublicInvitationPreview: (...a: unknown[]) => preview(...a),
 }));
@@ -39,6 +43,7 @@ vi.mock("@/lib/telemetry/server-funnel", () => ({
 
 import {
   acceptInvitedInvitation,
+  linkAnsweredBySamePartner,
   resolveInvitedWorkerContext,
   retryInvitedAcceptanceAtSignIn,
   signInMayAccept,
@@ -74,8 +79,14 @@ function mine(
 }
 
 beforeEach(() => {
-  for (const m of [acceptByToken, acceptById, listMine, preview, decision, record, funnel, rpc]) m.mockReset();
+  for (const m of [acceptByToken, acceptById, listMine, preview, decision, record, funnel, rpc, sameSource]) m.mockReset();
   decision.mockResolvedValue(null);
+  // The database's same-partner answer for the link's own id: no other
+  // referral from the partner accepted. No id -> unknown (null), as the
+  // real reader answers (review round 19).
+  sameSource.mockImplementation(async (id: string | null) => (id ? false : null));
+  // The signed-in read of the link answers for its addressee (its id).
+  record.mockResolvedValue({ decision: null, invitationId: "link-own-id" });
 });
 
 describe("onboarding finish — token present (?next=/invite/<token>)", () => {
@@ -652,5 +663,71 @@ describe("review round 16", () => {
     });
     expect(await retryInvitedAcceptanceAtSignIn("en", "2026-10-10T00:00:00Z")).toEqual({ kind: "none" });
     expect(acceptById).not.toHaveBeenCalled();
+  });
+});
+
+describe("review round 19: a second referral from a partner already answered", () => {
+  it("B's link after A was accepted: no role, no trades id, nothing accepted (the role question is shown)", async () => {
+    partnerPreview();
+    record.mockResolvedValue({ decision: null, invitationId: "ref-b", invitationType: "join_platform", externalSourceSlug: "nonstop" });
+    sameSource.mockResolvedValue(true);
+    const invited = await resolveInvitedWorkerContext(NEXT);
+    expect(invited).toMatchObject({ inviteToken: null, addressedInvitationId: null, workerImplied: false });
+    expect(sameSource).toHaveBeenCalledWith("ref-b");
+    expect(await acceptInvitedInvitation(invited, { locale: "en", surface: "onboarding" })).toEqual({ kind: "none" });
+    expect(acceptByToken).not.toHaveBeenCalled();
+    expect(acceptById).not.toHaveBeenCalled();
+    // Never falls back to another referral addressed to the person.
+    expect(listMine).not.toHaveBeenCalled();
+  });
+
+  it("UNKNOWN counts as answered: no database answer settles nothing", async () => {
+    partnerPreview();
+    record.mockResolvedValue({ decision: null, invitationId: "ref-b" });
+    sameSource.mockResolvedValue(null);
+    expect(await resolveInvitedWorkerContext(NEXT)).toMatchObject({ inviteToken: null, workerImplied: false });
+  });
+
+  it("UNKNOWN counts as answered: the link's id unread (no addressee answer)", async () => {
+    partnerPreview();
+    record.mockResolvedValue(null);
+    expect(await resolveInvitedWorkerContext(NEXT)).toMatchObject({ inviteToken: null, workerImplied: false });
+  });
+
+  it("the person's OWN accepted link is not 'another' referral: its context stays", async () => {
+    partnerPreview();
+    record.mockResolvedValue({ decision: "accepted", invitationId: "ref-a" });
+    sameSource.mockResolvedValue(true);
+    expect(await resolveInvitedWorkerContext(NEXT)).toMatchObject({ inviteToken: TOKEN, workerImplied: true });
+  });
+
+  it("the database answered false: B is the person's referral, as before", async () => {
+    partnerPreview();
+    record.mockResolvedValue({ decision: null, invitationId: "ref-b" });
+    sameSource.mockResolvedValue(false);
+    expect(await resolveInvitedWorkerContext(NEXT)).toMatchObject({ inviteToken: TOKEN, workerImplied: true });
+  });
+
+  it("not a partner referral (no slug): the rule is not asked", async () => {
+    preview.mockResolvedValue({
+      kind: "ok",
+      preview: { invitationType: "join_company", externalSourceSlug: null, organizationName: "Acme", status: "pending", expiresAt: "2099-01-01T00:00:00Z" },
+    });
+    record.mockResolvedValue(null);
+    expect((await resolveInvitedWorkerContext(NEXT)).inviteToken).toBe(TOKEN);
+    expect(sameSource).not.toHaveBeenCalled();
+  });
+
+  it("linkAnsweredBySamePartner: the pure cases", async () => {
+    sameSource.mockResolvedValue(true);
+    const base = { invitationType: "join_platform", externalSourceSlug: "nonstop", invitationId: "x", myDecision: null };
+    expect(await linkAnsweredBySamePartner(base)).toBe(true);
+    expect(await linkAnsweredBySamePartner({ ...base, myDecision: "accepted" })).toBe(false);
+    expect(await linkAnsweredBySamePartner({ ...base, invitationType: "join_team" })).toBe(false);
+    expect(await linkAnsweredBySamePartner({ ...base, externalSourceSlug: null })).toBe(false);
+    sameSource.mockResolvedValue(false);
+    expect(await linkAnsweredBySamePartner(base)).toBe(false);
+    sameSource.mockResolvedValue(null);
+    expect(await linkAnsweredBySamePartner(base)).toBe(true);
   });
 });

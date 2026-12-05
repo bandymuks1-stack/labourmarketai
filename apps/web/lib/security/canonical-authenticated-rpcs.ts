@@ -74,6 +74,7 @@ export const CANONICAL_APP_RPCS = [
   "current_profile_discoverability_consent",
   "decide_education_cohort_join_v1",
   "decline_agency_client_connection_v1",
+  "decline_invitation_by_id_v1",
   "decline_invitation_v1",
   "delete_contract_v1",
   "delete_defect_v1",

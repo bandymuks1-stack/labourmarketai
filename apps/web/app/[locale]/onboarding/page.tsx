@@ -21,7 +21,7 @@ import {
   invitationJoinsExistingOrganization,
   tokenInvitationLapsed,
 } from "@/lib/invitations/model";
-import { resolveInvitedWorkerContext } from "@/lib/onboarding/invited-worker-context";
+import { linkAnsweredBySamePartner, resolveInvitedWorkerContext } from "@/lib/onboarding/invited-worker-context";
 import { readMyInvitationRecord } from "@/lib/invitations/my-decision";
 import { readDeclaredOnboardingProfessions } from "@/lib/invitations/my-referral-context";
 import { readPublicInvitationPreview } from "@/lib/invitations/public-preview";
@@ -92,6 +92,22 @@ export default async function OnboardingPage({
     // below): no invitation, so the role question is shown, no trades are
     // offered and the wizard never tries the token.
     if (myDecision === "declined") {
+      inviteToken = null;
+      tradesInvitationId = null;
+    }
+    // A SECOND REFERRAL FROM A PARTNER ALREADY ANSWERED (review round 19):
+    // the same resolver rule as completeOnboarding. No role, no trades and no
+    // token from it; the role question is shown.
+    if (
+      inviteToken !== null &&
+      (await linkAnsweredBySamePartner({
+        invitationType: preview.kind === "ok" ? preview.preview.invitationType : (record?.invitationType ?? null),
+        externalSourceSlug:
+          preview.kind === "ok" ? preview.preview.externalSourceSlug : (record?.externalSourceSlug ?? null),
+        invitationId: record?.invitationId ?? null,
+        myDecision,
+      }))
+    ) {
       inviteToken = null;
       tradesInvitationId = null;
     }

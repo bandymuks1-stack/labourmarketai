@@ -615,6 +615,47 @@ export async function declineInvitationAction(input: {
   return { status: "ok", outcome };
 }
 
+/**
+ * DECLINE A REVIVED REFERRAL FROM THE NETWORK LIST, BY ID (review round 19).
+ * The list holds no token, so the token decline cannot serve it. The
+ * database door (`decline_invitation_by_id_v1`) declines ONLY a row the
+ * registered-in-time rule revives, for its verified addressee, through the
+ * same decline step as the invite page's token decline; any other row
+ * answers its state and nothing is written.
+ */
+export async function declineInvitationByIdAction(input: {
+  invitationId: string;
+  locale: string;
+}): Promise<SimpleInvitationResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { status: "not-authed" };
+  const { data, error } = await asAny(supabase).rpc("decline_invitation_by_id_v1", {
+    p_invitation_id: input.invitationId,
+  });
+  if (error) {
+    return isMissingSchema(error)
+      ? { status: "needs-migration" }
+      : { status: "ok", outcome: "error" };
+  }
+  const outcome = (data?.outcome ?? "error") as string;
+  if (outcome === "declined") {
+    emitServerFunnelEvent(FUNNEL_EVENTS.invitationDeclined, {
+      source: "invitations",
+      route: "/dashboard/network",
+      metadata: {
+        surface: "network",
+        entity_type: String(data?.invitation_type ?? "unknown"),
+        success: true,
+      },
+    });
+  }
+  revalidatePath(`/${input.locale}/dashboard/network`);
+  return { status: "ok", outcome };
+}
+
 export async function acceptInvitationByIdAction(input: {
   invitationId: string;
   locale: string;

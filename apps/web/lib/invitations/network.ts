@@ -290,14 +290,25 @@ export const listInvitationsForMe = cache(async function listInvitationsForMe():
  * answer `same_partner_already_accepted` themselves.
  */
 export async function readSameSourceAccepted(invitationId: string): Promise<boolean> {
+  return (await readSameSourceAnswer(invitationId)) === true;
+}
+
+/**
+ * The SAME answer, keeping UNKNOWN apart (review round 19): true / false as
+ * the database said, null when it did not answer (no id, an error, the
+ * database before the migration). Onboarding treats null like true: a
+ * referral it cannot prove unanswered settles nothing.
+ */
+export async function readSameSourceAnswer(invitationId: string | null): Promise<boolean | null> {
+  if (!invitationId) return null;
   try {
     const supabase = await createClient();
     const { data, error } = await asAny(supabase).rpc("invitation_same_source_accepted_v1", {
       p_invitation_id: invitationId,
     });
-    return !error && data === true;
+    return !error && typeof data === "boolean" ? data : null;
   } catch {
-    return false;
+    return null;
   }
 }
 

@@ -11,8 +11,9 @@
 -- ff419d8d931e4e1f03905e6aba11a31a (pg_get_functiondef, 2026-12-05); same
 -- signatures, volatility, SECURITY DEFINER, search_path and grants), then
 -- drops the onboarded_at trigger and its function (onboarded_at is then
--- writable on the own row again, as before), the internal revival step and
--- the two predicates, and the two additive indexes.
+-- writable on the own row again, as before), the two internal revival steps
+-- (accept and decline), the decline door by id, the two predicates, and the
+-- two additive indexes.
 -- No rows were written by the forward migration; acceptances made through the
 -- registered-in-time branch stay valid acceptances (audit marker
 -- "registered_in_time": true) and are not reverted here.
@@ -318,6 +319,8 @@ grant execute on function public.decline_invitation_v2(text) to authenticated;
 drop trigger if exists trg_profiles_onboarded_at_keep on public.profiles;
 drop function if exists public.profiles_onboarded_at_keep_v1();
 drop function if exists public.accept_invitation_revival_v1(uuid);
+drop function if exists public.decline_invitation_by_id_v1(uuid);
+drop function if exists public.decline_invitation_revival_v1(uuid);
 drop function if exists public.invitation_registered_in_time_v1(uuid);
 drop function if exists public.invitation_same_source_accepted_v1(uuid);
 drop index if exists public.audit_logs_invitation_link_retired_idx;

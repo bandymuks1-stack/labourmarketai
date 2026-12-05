@@ -9,6 +9,7 @@ import { Check, Copy } from "lucide-react";
 
 import {
   acceptInvitationByIdAction,
+  declineInvitationByIdAction,
   resendInvitationAction,
   revokeInvitationAction,
 } from "@/lib/invitations/actions";
@@ -17,7 +18,7 @@ import type {
   SentInvitationRow,
 } from "@/lib/invitations/network";
 import { formatUtcDate } from "@/lib/time/display";
-import { answeredBySamePartner } from "@/lib/invitations/model";
+import { answeredBySamePartner, incomingRowRevived } from "@/lib/invitations/model";
 // The ONE list that says "this happened and it was a placement, not a job".
 import { PRACTICE_RELATIONSHIPS } from "@/lib/player-card/work-history-model";
 
@@ -274,6 +275,20 @@ export function IncomingInvitationList({
     }
   }
 
+  // A REVIVED row (review round 19) has no link on this list: it is declined
+  // here, by id, under the same database rule that lets it be accepted.
+  async function onDecline(row: IncomingInvitationRow) {
+    setBusyId(row.id);
+    setNotice(null);
+    try {
+      const r = await declineInvitationByIdAction({ invitationId: row.id, locale });
+      setNotice(r.status === "ok" ? t(`notices.${r.outcome}`) : t("notices.error"));
+      router.refresh();
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   if (items.length === 0) return null;
 
   return (
@@ -358,6 +373,17 @@ export function IncomingInvitationList({
               >
                 {busyId === row.id ? t("accepting") : t("accept")}
               </button>
+              {incomingRowRevived(row) && (
+                <button
+                  type="button"
+                  onClick={() => onDecline(row)}
+                  disabled={busyId === row.id}
+                  data-testid={`incoming-invitation-decline-${row.id}`}
+                  className="inline-flex min-h-9 items-center rounded-md border border-ink-500 px-3 py-1.5 text-xs text-text-secondary hover:border-brand-blue hover:text-text-primary disabled:opacity-50"
+                >
+                  {tPage("decline")}
+                </button>
+              )}
               {/* A row past its date is on this list only because it is
                   revivable (registered in time): the date shown is the end of
                   its acceptance window, never the past one (review round 5),

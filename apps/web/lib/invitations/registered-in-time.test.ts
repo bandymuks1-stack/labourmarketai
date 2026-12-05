@@ -15,6 +15,7 @@ import {
 import {
   answeredBySamePartner,
   INCOMING_INVITATIONS_LIMIT,
+  incomingRowRevived,
   inviteTokenFromNextPath,
   nextIsAfterRenewal,
   nextNamesInviteLink,
@@ -982,10 +983,14 @@ describe("review round 16", () => {
   it("a revived referral can be declined, under the same rule, and is recorded", () => {
     const decline = fn("decline_invitation_v2");
     const branch = decline.slice(decline.indexOf("REGISTERED IN TIME"), decline.indexOf("if v_row.status <> 'pending' then"));
-    expect(branch).toMatch(/v_row\.expires_at <= now\(\)\s+and v_row\.status in \('pending', 'expired'\)\s+and public\.invitation_registered_in_time_v1\(v_row\.id\)/);
-    expect(branch).toMatch(/values \(v_row\.id, uid, 'declined'\)/);
-    expect(branch).toMatch(/set status = 'declined', declined_at = now\(\)/);
-    expect(branch).toMatch(/'registered_in_time', true, 'previous_status', v_row\.status/);
+    // Round 19: the writes live in ONE shared step, also used by the by-id door.
+    expect(branch).toMatch(/v_declined := public\.decline_invitation_revival_v1\(v_row\.id\);\s+if v_declined is not null then\s+return v_declined;/);
+    const step = fn("decline_invitation_revival_v1");
+    expect(step).toMatch(/for update;/);
+    expect(step).toMatch(/v_row\.expires_at <= now\(\)\s+and v_row\.status in \('pending', 'expired'\)\s+and public\.invitation_registered_in_time_v1\(v_row\.id\)/);
+    expect(step).toMatch(/values \(v_row\.id, uid, 'declined'\)/);
+    expect(step).toMatch(/set status = 'declined', declined_at = now\(\)/);
+    expect(step).toMatch(/'registered_in_time', true, 'previous_status', v_row\.status/);
     // The branch sits after the identity checks and before the old 'expired' answer.
     expect(decline.indexOf("email_mismatch")).toBeLessThan(decline.indexOf("REGISTERED IN TIME"));
     expect(decline.indexOf("'already_accepted'")).toBeLessThan(decline.indexOf("REGISTERED IN TIME"));
@@ -1051,5 +1056,71 @@ describe("review round 17", () => {
   it("the header keeps the Google branch to one neutral line", () => {
     expect(MIGRATION.match(/owner decision pending/gi)?.length).toBe(1);
     expect(MIGRATION).not.toMatch(/residual identity-proof/);
+  });
+});
+
+describe("review round 19", () => {
+  const fn = (name: string, src: string = MIGRATION) => {
+    const at = src.indexOf(`create or replace function public.${name}(`);
+    expect(at, name).toBeGreaterThan(-1);
+    return src.slice(at, src.indexOf("end $function$;", at));
+  };
+
+  it("onboarding: a second referral from a partner already answered takes the resolver's answer (no invitation)", () => {
+    const page = read("app/[locale]/onboarding/page.tsx");
+    const at = page.indexOf("await linkAnsweredBySamePartner({");
+    expect(at).toBeGreaterThan(-1);
+    // Decided before any role is taken from the token preview, and it clears
+    // the token and the trades source as the declined branch does.
+    expect(at).toBeLessThan(page.indexOf("impliedWorker =\n"));
+    expect(page.slice(at, at + 700)).toMatch(/\)\s*\{\s*inviteToken = null;\s*tradesInvitationId = null;\s*\}/);
+    const resolver = read("lib/onboarding/invited-worker-context.ts");
+    expect(resolver).toMatch(/await linkAnsweredBySamePartner\(\{[\s\S]*?\}\)\s*\)\s*\{\s*return NO_INVITATION;/);
+    // Unknown counts as answered.
+    expect(resolver).toMatch(/return \(await readSameSourceAnswer\(link\.invitationId\)\) !== false;/);
+  });
+
+  it("a revived row is told apart by the server's dates, never the browser clock", () => {
+    expect(incomingRowRevived({ expiresAt: "2026-11-01T00:00:00Z", acceptUntil: "2027-01-30T00:00:00Z" })).toBe(true);
+    expect(incomingRowRevived({ expiresAt: "2099-01-01T00:00:00Z", acceptUntil: "2099-01-01T00:00:00Z" })).toBe(false);
+    expect(incomingRowRevived({ expiresAt: "2099-01-01T00:00:00.000Z", acceptUntil: "2099-01-01T00:00:00+00:00" })).toBe(false);
+    // The database before the migration sends no accept_until: never revived.
+    expect(incomingRowRevived({ expiresAt: "2026-11-01T00:00:00Z", acceptUntil: null })).toBe(false);
+    expect(incomingRowRevived({ expiresAt: null, acceptUntil: "2027-01-30T00:00:00Z" })).toBe(false);
+  });
+
+  it("the Network list offers Decline on a revived row only, through the by-id action", () => {
+    const list = read("components/app/invitation-list.tsx");
+    expect(list).toMatch(/\{incomingRowRevived\(row\) && \(\s*<button[\s\S]*?onClick=\{\(\) => onDecline\(row\)\}[\s\S]*?data-testid=\{`incoming-invitation-decline-\$\{row\.id\}`\}[\s\S]*?\{tPage\("decline"\)\}/);
+    expect(list).toMatch(/await declineInvitationByIdAction\(\{ invitationId: row\.id, locale \}\)/);
+    // Not offered on a row already answered by the same partner (that branch shows no buttons).
+    const answered = list.indexOf("answeredBySamePartner(row, acceptedSources) ?");
+    expect(answered).toBeGreaterThan(-1);
+    expect(answered).toBeLessThan(list.indexOf("{incomingRowRevived(row) && ("));
+    const actions = read("lib/invitations/actions.ts");
+    expect(actions).toMatch(/rpc\("decline_invitation_by_id_v1", \{\s*p_invitation_id: input\.invitationId,/);
+    expect(read("lib/security/canonical-authenticated-rpcs.ts")).toMatch(/"decline_invitation_by_id_v1",/);
+  });
+
+  it("the by-id door declines ONLY a revived row of its verified addressee, through the shared step", () => {
+    const door = fn("decline_invitation_by_id_v1");
+    expect(door).toMatch(/security definer/);
+    expect(door).toMatch(/raise exception 'Not authenticated' using errcode = '42501'/);
+    expect(door).toMatch(/if not public\.session_email_verified_v1\(\) then\s+return jsonb_build_object\('outcome', 'email_unverified'\);/);
+    expect(door).toMatch(/where id = p_invitation_id\s+for update;/);
+    // Never an addressless link; only the session's own address.
+    expect(door).toMatch(/nullif\(trim\(coalesce\(v_row\.invited_email, ''\)\), ''\) is null\s+or not public\.invitation_session_email_matches_v1\(v_row\.invited_email\)/);
+    expect(door.indexOf("'already_accepted'")).toBeLessThan(door.indexOf("decline_invitation_revival_v1"));
+    expect(door).toMatch(/v_declined := public\.decline_invitation_revival_v1\(v_row\.id\);/);
+    // Nothing else is written by the door itself.
+    expect(door).not.toMatch(/insert into|update public\./);
+    expect(MIGRATION).toMatch(/revoke all on function public\.decline_invitation_by_id_v1\(uuid\) from public, anon;\s+grant execute on function public\.decline_invitation_by_id_v1\(uuid\) to authenticated;/);
+    expect(MIGRATION).toMatch(/revoke all on function public\.decline_invitation_revival_v1\(uuid\) from public, anon, authenticated;/);
+    expect(fn("decline_invitation_revival_v1")).not.toMatch(/security definer/);
+  });
+
+  it("the rollback drops the door and the shared step", () => {
+    expect(ROLLBACK).toMatch(/drop function if exists public\.decline_invitation_by_id_v1\(uuid\);/);
+    expect(ROLLBACK).toMatch(/drop function if exists public\.decline_invitation_revival_v1\(uuid\);/);
   });
 });

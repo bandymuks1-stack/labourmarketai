@@ -11,7 +11,7 @@ import {
   tokenInvitationLapsed,
 } from "@/lib/invitations/model";
 import { acceptInvitationAction, acceptInvitationByIdAction } from "@/lib/invitations/actions";
-import { listInvitationsForMe } from "@/lib/invitations/network";
+import { listInvitationsForMe, readSameSourceAnswer } from "@/lib/invitations/network";
 import { readMyInvitationRecord } from "@/lib/invitations/my-decision";
 import { readPublicInvitationPreview } from "@/lib/invitations/public-preview";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -71,6 +71,19 @@ export async function resolveInvitedWorkerContext(
     // Nothing is resolved from it - no role is settled by it and nothing is
     // accepted in its name, live or revived.
     if (myDecision === "declined") return NO_INVITATION;
+    // A SECOND REFERRAL FROM A PARTNER ALREADY ANSWERED (review round 19):
+    // the role and trades are never taken from it, and it is not accepted.
+    if (
+      await linkAnsweredBySamePartner({
+        invitationType: preview.kind === "ok" ? preview.preview.invitationType : (record?.invitationType ?? null),
+        externalSourceSlug:
+          preview.kind === "ok" ? preview.preview.externalSourceSlug : (record?.externalSourceSlug ?? null),
+        invitationId: record?.invitationId ?? null,
+        myDecision,
+      })
+    ) {
+      return NO_INVITATION;
+    }
     // A LAPSED LINK (2026-12-04): the token door would only mark it expired.
     // ONLY THAT invitation may still be accepted, by id, when it is one the
     // person registered for in time (invitation_registered_in_time_v1).
@@ -115,6 +128,30 @@ export async function resolveInvitedWorkerContext(
   // identity: nothing is resolved, so nothing is accepted in its place.
   if (nextIsAfterRenewal(nextPath)) return NO_INVITATION;
   return resolveAddressedInvitation();
+}
+
+/**
+ * THE LINK IS A SECOND REFERRAL FROM A PARTNER THE PERSON ALREADY ANSWERED
+ * (review round 19). Partner referral A was accepted; referral B from the
+ * same partner arrives through its link. The doors answer B
+ * `same_partner_already_accepted` and accept nothing, so onboarding must not
+ * take B's role or B's declared trades either: B counts as no invitation
+ * (the role question is shown; A's context, if any, is read as for anyone).
+ * Asked for THIS link's id (`invitation_same_source_accepted_v1`). UNKNOWN
+ * counts as answered: no id (the caller is not the link's addressee, or the
+ * read failed) or no database answer settles nothing. The caller's OWN
+ * accepted link is never "another" referral. Shared by the onboarding page
+ * and `completeOnboarding` (through `resolveInvitedWorkerContext`).
+ */
+export async function linkAnsweredBySamePartner(link: {
+  readonly invitationType: string | null;
+  readonly externalSourceSlug: string | null;
+  readonly invitationId: string | null;
+  readonly myDecision: string | null;
+}): Promise<boolean> {
+  if (link.myDecision === "accepted") return false;
+  if (link.invitationType !== "join_platform" || !link.externalSourceSlug) return false;
+  return (await readSameSourceAnswer(link.invitationId)) !== false;
 }
 
 const NO_INVITATION: InvitedWorkerContext = {
