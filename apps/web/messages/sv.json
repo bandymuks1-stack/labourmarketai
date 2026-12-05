@@ -6110,19 +6110,19 @@
       "analyticsItems": [
         {
           "name": "Kampanj vid första besöket (lm.attr.first)",
-          "purpose": "Webbläsarlagring. Kampanjtaggarna (utm_*), den hänvisande webbplatsen och landningssidan vid ditt första besök. Vid registreringen kopieras de till din egen kontopost, så att den kampanj som förde dig hit kan räknas. Posten innehåller också tidpunkten för besöket, för att kontrollera att kampanjen kom före din registrering."
+          "purpose": "Webbläsarlagring. Kampanjtaggarna (utm_*), den hänvisande webbplatsen och landningssidan vid ditt första besök. Vid registreringen kopieras de till din egen kontopost, så att den kampanj som förde dig hit kan räknas."
         },
         {
           "name": "Sessionsidentifierare (lm.pilot.session)",
           "purpose": "Fliklagring, tas bort när fliken stängs. En slumpmässig identifierare som skickas med varje mätningshändelse, så att stegen i en flik kan räknas tillsammans."
         },
         {
-          "name": "Aktivitetsmarkörer (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
-          "purpose": "Webbläsarlagring. Den senaste dagen du var aktiv och, för varje konto som loggat in på den här enheten, en markör för att den här webbläsaren har slutfört kontrollen av dess registrering (räknad eller inte möjlig att räkna) eller att kontrollen ännu pågår. Markörens namn innehåller inte kontots id."
+          "name": "Aktivitetsmarkörer (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
+          "purpose": "Webbläsarlagring. Den senaste dagen du var aktiv och en markör för att en registrering pågår."
         },
         {
-          "name": "Markörer för engångsräkning (lm.funnel.login_succeeded, lm.funnel.landing_fired, lm.funnel.<event>)",
-          "purpose": "Fliklagring. Förhindrar att samma mätningshändelse, till exempel en sidvisning (lm.funnel.pricing_viewed.pricing), räknas två gånger."
+          "name": "Markörer för engångsräkning (lm.funnel.*)",
+          "purpose": "Fliklagring. Förhindrar att samma mätningshändelse räknas två gånger."
         }
       ],
       "analyticsBasis": "Om du nekar eller återkallar tas dessa saker bort från den här enheten direkt; om du är inloggad rensas även kampanjen som sparats med ditt konto. Själva mätningen grundar sig på vårt berättigade intresse av att förbättra produkten (GDPR art. 6.1 f), och du kan invända mot den enligt beskrivningen i integritetspolicyn."

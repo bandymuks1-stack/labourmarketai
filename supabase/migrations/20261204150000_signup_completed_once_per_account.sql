@@ -706,6 +706,7 @@ declare
   v_val          jsonb;
   v_cutover_at   timestamptz;
   v_user_meta    jsonb;
+  v_txt          text;
   v_acct         jsonb := '{}'::jsonb;
   v_caller       jsonb := '{}'::jsonb;
   v_campaign     jsonb := '{}'::jsonb;
@@ -819,7 +820,8 @@ begin
   -- CAMPAIGN (Codex P5, 2026-12-05). The ACCOUNT's own first-touch campaign,
   -- read here from auth.users.raw_user_meta_data (the record the sign-up form
   -- stored; lib/telemetry/first-touch-user-metadata.ts: the same six keys,
-  -- strings, control characters and angle brackets removed, trimmed, ≤ 120),
+  -- strings, control characters and angle brackets removed, trimmed, ≤ 120
+  -- characters and ≤ 240 bytes),
   -- always wins over anything the caller sends. Only when the account has
   -- none is the CALLER's first touch used: its campaign keys in the metadata,
   -- else the browser's record (p_attribution). The row records which one it
@@ -828,7 +830,15 @@ begin
   if jsonb_typeof(v_user_meta) = 'object' then
     foreach v_key in array v_campaign_keys loop
       if jsonb_typeof(v_user_meta -> v_key) = 'string' then
-        v_val := to_jsonb(left(btrim(regexp_replace(v_user_meta ->> v_key, '[[:cntrl:]<>]', '', 'g')), 120));
+        -- ≤ 120 characters AND ≤ 240 UTF-8 bytes, cut on a character
+        -- boundary, then trimmed: the app's capCampaignValue (Codex P3,
+        -- 2026-12-05). 120 multibyte characters can be 480 bytes; six such
+        -- values were over the 2048-byte row and the campaign was dropped.
+        v_txt := left(btrim(regexp_replace(v_user_meta ->> v_key, '[[:cntrl:]<>]', '', 'g')), 120);
+        while octet_length(v_txt) > 240 loop
+          v_txt := left(v_txt, -1);
+        end loop;
+        v_val := to_jsonb(btrim(v_txt));
         if length(v_val #>> '{}') > 0 then
           v_acct := v_acct || jsonb_build_object(v_key, v_val);
         end if;

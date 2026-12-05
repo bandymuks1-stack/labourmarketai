@@ -318,11 +318,17 @@ export async function getTimeToFirstValueByActor(
         .select("id, event_name, profile_id, created_at, metadata, session_id")
         .in("event_name", names)
         .not("profile_id", "is", null)
+        // The server-recorded signup_completed rows are never read (Codex P2,
+        // 2026-12-05): they are not starts ({@link isTtfvStartRow}), and read
+        // here they used up the row cap before being discarded. Only that
+        // event carries a `server:signup…` session (session_id is NOT NULL).
+        .not("session_id", "like", `${SERVER_SIGNUP_SESSION_PREFIX}*`)
         .lte("created_at", snapshotAt),
     { maxRows: WINDOW_ROWS },
   );
   const error = paged.error as { message?: string } | null;
-  const data = error ? null : paged.rows;
-  if (error) return { available: false, byActor: [], usersWithStart: 0, excludedPreview: 0 };
-  return summariseTtfv((data ?? []) as TtfvRow[]);
+  // A failed page, or a read that hit its cap (older rows MAY exist, so a
+  // start could be missing and every time skewed): unknown, not a number.
+  if (error || paged.truncated) return { available: false, byActor: [], usersWithStart: 0, excludedPreview: 0 };
+  return summariseTtfv(paged.rows as TtfvRow[]);
 }

@@ -16,6 +16,7 @@ import {
   accountsWithCanonicalSignupRow,
   accountsOnboardedBeforeCutover,
   canonicalSignupCompletedRows,
+  isAtOrBefore,
   isCountableSignupCompletedRow,
   isInSignupWindow,
   type SignupCompletedReadContext,
@@ -702,7 +703,7 @@ export function buildSignupReadContext(
     const done = timing.completedAt.get(account);
     if (isInSignupWindow(done, timing.window)) {
       carryIn.push(r);
-    } else if (done && Date.parse(done) <= Date.parse(timing.window.start)) {
+    } else if (isAtOrBefore(done, timing.window.start)) {
       countedBefore.add(account);
     }
   }

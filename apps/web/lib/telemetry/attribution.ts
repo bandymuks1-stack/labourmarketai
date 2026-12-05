@@ -113,15 +113,65 @@ function readStoreRaw(): Record<string, unknown> | null {
   return null;
 }
 
-function readStore(): FirstTouchAttribution | null {
+/**
+ * Pure: a stored record cleaned of what is never kept (owner verification
+ * 2026-12-05): `utm_term` dropped, `landing_path` reduced to its route
+ * template; the capture time and every other key stay. `changed` = the
+ * record held something to clean; `empty` = no acquisition signal (a utm
+ * or a referrer host) is left after cleaning.
+ */
+export function cleanStoredFirstTouch(stored: Record<string, unknown>): {
+  record: Record<string, unknown>;
+  changed: boolean;
+  empty: boolean;
+} {
+  const record = { ...stored };
+  let changed = false;
+  for (const key of NEVER_STORED_KEYS) {
+    if (key in record) {
+      delete record[key];
+      changed = true;
+    }
+  }
+  if (typeof record.landing_path === "string") {
+    const templated = signupRouteTemplate(record.landing_path);
+    if (templated !== record.landing_path) {
+      record.landing_path = templated;
+      changed = true;
+    }
+  }
+  const empty = !UTM_KEYS.some((k) => typeof record[k] === "string" && record[k] !== "") &&
+    !(typeof record.referrer_host === "string" && record.referrer_host !== "");
+  return { record, changed, empty };
+}
+
+/**
+ * The stored record, read under consent only. A record stored before these
+ * rules (owner verification 2026-12-05) may hold `utm_term` or a raw landing
+ * path: it is cleaned AND written back cleaned, so the term or token does not
+ * stay on the device (Codex P3); a record with no acquisition signal left is
+ * removed. Storage failures leave the read result unchanged.
+ */
+function readConsentedStoreRaw(): Record<string, unknown> | null {
   const stored = readStoreRaw();
+  if (!stored) return null;
+  const { record, changed, empty } = cleanStoredFirstTouch(stored);
+  if (!changed) return stored;
+  try {
+    if (empty) window.localStorage.removeItem(STORE_KEY);
+    else window.localStorage.setItem(STORE_KEY, JSON.stringify(record));
+  } catch {
+    /* storage blocked — the cleaned copy is still what is used */
+  }
+  return empty ? null : record;
+}
+
+/** Only ever called after the consent check (its callers). */
+function readStore(): FirstTouchAttribution | null {
+  const stored = readConsentedStoreRaw();
   if (!stored) return null;
   const record = { ...stored };
   delete record[CAPTURED_AT_KEY];
-  // A record stored before these rules (owner verification 2026-12-05) may
-  // hold `utm_term` or a raw landing path: neither leaves the device as is.
-  for (const key of NEVER_STORED_KEYS) delete record[key];
-  if (typeof record.landing_path === "string") record.landing_path = signupRouteTemplate(record.landing_path);
   return record as FirstTouchAttribution;
 }
 
@@ -266,7 +316,7 @@ export function onboardingFirstTouchPayload(
  *  consent ({@link signupRepairFirstTouchPayload}). */
 export function getSignupRepairFirstTouch(): SignupRepairFirstTouch {
   if (!hasAnalyticsConsent()) return NO_REPAIR_FIRST_TOUCH;
-  return signupRepairFirstTouchPayload(readStoreRaw());
+  return signupRepairFirstTouchPayload(readConsentedStoreRaw());
 }
 
 /** This device's stored first-touch record AS STORED (with its capture
@@ -275,5 +325,5 @@ export function getSignupRepairFirstTouch(): SignupRepairFirstTouch {
  *  leaves the device (Codex P2, round 15). */
 export function getStoredFirstTouchRecord(): Record<string, unknown> | null {
   if (!hasAnalyticsConsent()) return null;
-  return readStoreRaw();
+  return readConsentedStoreRaw();
 }

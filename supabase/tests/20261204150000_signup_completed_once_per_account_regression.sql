@@ -1407,6 +1407,56 @@ begin
   raise notice 'PASS C37 7-day boundaries: exactly 7 d and 7 d + 1 s out, 7 d - 1 s and now in, the cutover strict, a +02 instant read as UTC';
 end $$;
 
+-- ── C38. THE ACCOUNT CAMPAIGN IS CAPPED BY BYTES (Codex P3, 2026-12-05):
+--        each value of the account's stored campaign is cut to 120
+--        characters AND 240 UTF-8 bytes on a character boundary, then
+--        trimmed (the app's capCampaignValue). Six values of 120 multibyte
+--        characters (up to 480 bytes each) were over the 2048-byte row, so
+--        the whole campaign was dropped; now it is kept, byte-capped.
+do $$
+declare v_res text; v_meta jsonb; v_uid uuid := '5c0e0000-0000-4000-8000-000000000096';
+begin
+  insert into auth.users
+    (instance_id, id, aud, role, email, encrypted_password,
+     email_confirmed_at, created_at, updated_at,
+     raw_app_meta_data, raw_user_meta_data,
+     confirmation_token, recovery_token, email_change,
+     email_change_token_new, email_change_token_current,
+     phone_change, phone_change_token, reauthentication_token,
+     email_change_confirm_status, is_sso_user)
+  values ('00000000-0000-0000-0000-000000000000', v_uid,
+          'authenticated', 'authenticated', 'signup-once.96@local.test', '', now(), now(), now(),
+          '{"provider":"email","providers":["email"]}'::jsonb,
+          jsonb_build_object('locale', 'en',
+            'utm_source', repeat(chr(128512), 120),
+            'utm_medium', repeat(chr(233), 120),
+            'utm_campaign', 'ab' || repeat(chr(128512), 120),
+            'utm_content', repeat(chr(8364), 120),
+            'referrer_host', repeat(chr(128512), 59) || ' ' || repeat(chr(128512), 60)),
+          '', '', '', '', '', '', '', '', 0, false);
+  insert into public.profiles (id, email) values (v_uid, 'signup-once.96@local.test') on conflict (id) do nothing;
+  update public.profiles set onboarded_at = now() where id = v_uid;
+  v_res := pg_temp.record_as(v_uid, 'granted', '{}'::jsonb);
+  if v_res <> 'recorded' then raise exception 'FAIL C38: %', v_res; end if;
+  select metadata into v_meta from public.pilot_events
+   where profile_id = v_uid and event_name = 'signup_completed';
+  if v_meta ->> 'campaign_source' is distinct from 'account'
+     or v_meta ->> 'utm_source' is distinct from repeat(chr(128512), 60)
+     or v_meta ->> 'utm_medium' is distinct from repeat(chr(233), 120)
+     or v_meta ->> 'utm_campaign' is distinct from 'ab' || repeat(chr(128512), 59)
+     or v_meta ->> 'utm_content' is distinct from repeat(chr(8364), 80)
+     or v_meta ->> 'referrer_host' is distinct from repeat(chr(128512), 59)
+     or octet_length(v_meta::text) > 2048 then
+    raise exception 'FAIL C38: % bytes %', octet_length(v_meta::text), v_meta;
+  end if;
+  if exists (select 1 from jsonb_each_text(v_meta) e
+              where e.key in ('utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'referrer_host')
+                and (octet_length(e.value) > 240 or length(e.value) > 120)) then
+    raise exception 'FAIL C38: a value over 240 bytes or 120 characters: %', v_meta;
+  end if;
+  raise notice 'PASS C38 the account campaign is capped at 120 characters and 240 bytes per value (cut on a character, trimmed), so it is kept';
+end $$;
+
 -- ── C19. Apply order (Codex P2 #1): the precondition is in the file ───
 --   (the refusal itself is exercised on a scratch database without PR
 --   #4003's trigger; here: the trigger this migration requires exists).

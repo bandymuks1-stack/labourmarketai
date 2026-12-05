@@ -6110,19 +6110,19 @@
       "analyticsItems": [
         {
           "name": "Kampania pierwszej wizyty (lm.attr.first)",
-          "purpose": "Pamięć przeglądarki. Tagi kampanii (utm_*), strona odsyłająca i strona wejścia przy pierwszej wizycie. Przy rejestracji są kopiowane do rekordu Twojego konta, aby można było policzyć kampanię, która Cię przyprowadziła. Zapis zawiera też czas tej wizyty, aby sprawdzić, czy kampania poprzedziła Twoją rejestrację."
+          "purpose": "Pamięć przeglądarki. Tagi kampanii (utm_*), strona odsyłająca i strona wejścia przy pierwszej wizycie. Przy rejestracji są kopiowane do rekordu Twojego konta, aby można było policzyć kampanię, która Cię przyprowadziła."
         },
         {
           "name": "Identyfikator sesji (lm.pilot.session)",
           "purpose": "Pamięć karty, usuwana po jej zamknięciu. Losowy identyfikator wysyłany z każdym zdarzeniem pomiarowym, aby kroki w jednej karcie liczyć razem."
         },
         {
-          "name": "Znaczniki aktywności (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
-          "purpose": "Pamięć przeglądarki. Ostatni dzień Twojej aktywności oraz, dla każdego konta zalogowanego na tym urządzeniu, znacznik, że ta przeglądarka zakończyła sprawdzanie jego rejestracji (policzona lub niepodlegająca liczeniu) albo że sprawdzanie jeszcze trwa. Nazwa znacznika nie zawiera identyfikatora konta."
+          "name": "Znaczniki aktywności (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
+          "purpose": "Pamięć przeglądarki. Ostatni dzień Twojej aktywności i znacznik, że trwa rejestracja."
         },
         {
-          "name": "Znaczniki jednorazowego liczenia (lm.funnel.login_succeeded, lm.funnel.landing_fired, lm.funnel.<event>)",
-          "purpose": "Pamięć karty. Zapobiega dwukrotnemu policzeniu tego samego zdarzenia pomiarowego, np. wyświetlenia strony (lm.funnel.pricing_viewed.pricing)."
+          "name": "Znaczniki jednorazowego liczenia (lm.funnel.*)",
+          "purpose": "Pamięć karty. Zapobiega dwukrotnemu policzeniu tego samego zdarzenia pomiarowego."
         }
       ],
       "analyticsBasis": "Odmowa lub wycofanie zgody od razu usuwa te elementy z tego urządzenia; jeśli jesteś zalogowany, usuwana jest też kampania przechowywana z Twoim kontem. Sam pomiar opiera się na naszym prawnie uzasadnionym interesie w ulepszaniu produktu (art. 6 ust. 1 lit. f RODO) i możesz się mu sprzeciwić w sposób opisany w Polityce prywatności."

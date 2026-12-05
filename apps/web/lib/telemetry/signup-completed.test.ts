@@ -783,10 +783,15 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
   it("the ACCOUNT's stored campaign wins over the caller's; a caller campaign is replaced by it later (Codex P5)", () => {
     // Read from the account record by the recorder itself, never from the caller.
     expect(recorder).toContain("select u.raw_user_meta_data into v_user_meta from auth.users u where u.id = v_uid;");
-    // Bounded like lib/telemetry/first-touch-user-metadata.ts.
+    // Bounded like lib/telemetry/first-touch-user-metadata.ts: 120 characters
+    // AND 240 bytes (capCampaignValue), cut on a character boundary, trimmed
+    // (Codex P3, 2026-12-05; SQL C38).
     expect(recorder).toContain(
-      "v_val := to_jsonb(left(btrim(regexp_replace(v_user_meta ->> v_key, '[[:cntrl:]<>]', '', 'g')), 120));",
+      "v_txt := left(btrim(regexp_replace(v_user_meta ->> v_key, '[[:cntrl:]<>]', '', 'g')), 120);",
     );
+    expect(recorder).toMatch(/while octet_length\(v_txt\) > 240 loop\s+v_txt := left\(v_txt, -1\);\s+end loop;\s+v_val := to_jsonb\(btrim\(v_txt\)\);/);
+    expect(read(join(WEB, "lib", "telemetry", "first-touch-user-metadata.ts"))).toContain("export const CAMPAIGN_VALUE_MAX_BYTES = 240;");
+    expect(read(REGRESSION)).toContain("PASS C38");
     expect(recorder).toMatch(
       /if v_acct <> '\{\}'::jsonb then\s+v_campaign := v_acct;\s+v_campaign_src := 'account';\s+elsif v_caller <> '\{\}'::jsonb then\s+v_campaign := v_caller;\s+v_campaign_src := 'first_touch';/,
     );
@@ -1560,8 +1565,36 @@ describe("a repaired row stores no locale or build (Codex P3 round 11)", () => {
   });
 });
 
-describe("the cookie notice lists the storage keys the code uses today (Codex P2 round 11)", () => {
-  const MESSAGES = join(WEB, "messages");
+/**
+ * THE COOKIE / STORAGE NOTICE is legal text (lib/guards/legal-texts-unchanged.test.ts,
+ * owner decision on #3388): it changes only in a PR made for that legal
+ * change. Its update for the keys this change writes is the dedicated legal
+ * PR (branch docs/cc/storage-notice-signup-markers), which must merge
+ * together with or before this change's deploy. Until it is on the branch
+ * these notice pins are PENDING (skipped, and the pending state itself is
+ * pinned below); once it is, they hold in full. The code side (which keys the
+ * code writes) is pinned unconditionally.
+ */
+const NOTICE_MESSAGES = join(WEB, "messages");
+const STORAGE_NOTICE_UPDATED = JSON.stringify(
+  (JSON.parse(read(join(NOTICE_MESSAGES, "en.json"))) as {
+    legal?: { cookies?: { analyticsItems?: unknown } };
+  }).legal?.cookies?.analyticsItems ?? null,
+).includes("lm.funnel.signup_repair.*");
+
+describe("storage notice: pending the dedicated legal PR (docs/cc/storage-notice-signup-markers)", () => {
+  it.skipIf(STORAGE_NOTICE_UPDATED)("until the legal PR lands, the notice is the unchanged one (pending, not edited here)", () => {
+    const en = JSON.stringify(
+      (JSON.parse(read(join(NOTICE_MESSAGES, "en.json"))) as { legal: { cookies: { analyticsItems: unknown } } }).legal
+        .cookies.analyticsItems,
+    );
+    expect(en).toContain("lm.funnel.signup_pending");
+    expect(en).not.toContain("signup_repair");
+  });
+});
+
+describe.skipIf(!STORAGE_NOTICE_UPDATED)("the cookie notice lists the storage keys the code uses today (Codex P2 round 11; needs the legal PR)", () => {
+  const MESSAGES = NOTICE_MESSAGES;
   const files = readdirSync(MESSAGES).filter((f) => f.endsWith(".json"));
   type Catalog = { legal?: { cookies?: { analyticsItems?: { name: string; purpose: string }[] } } };
   it("every catalog with the notice names the per-account repair marker, never the retired one", () => {
@@ -1596,7 +1629,13 @@ describe("the cookie notice lists the storage keys the code uses today (Codex P2
     expect(en).toContain("or that the check is still pending");
     expect(en).not.toContain("whether its sign-up has been counted");
   });
-  it("the keys it names are the keys the code writes", () => {
+});
+
+describe("the storage keys the code writes (code side of the storage notice; always pinned)", () => {
+  const MESSAGES = NOTICE_MESSAGES;
+  const files = readdirSync(MESSAGES).filter((f) => f.endsWith(".json"));
+  type Catalog = { legal?: { cookies?: { analyticsItems?: { name: string; purpose: string }[] } } };
+  it("the keys the code writes", () => {
     const marker = read(join(WEB, "lib", "telemetry", "signup-repair-marker.ts"));
     expect(marker).toContain(`export const SIGNUP_REPAIR_KEY_PREFIX = "lm.funnel.signup_repair.";`);
     const beacon = read(join(WEB, "components", "app", "session-telemetry.tsx"));
@@ -1645,7 +1684,8 @@ describe("the cookie notice lists the storage keys the code uses today (Codex P2
       "lm.funnel.login_succeeded",
       "lm.funnel.signup_repair.*",
     ]);
-    for (const f of files) {
+    // The notice names exactly these once the legal PR is in (pending before).
+    for (const f of STORAGE_NOTICE_UPDATED ? files : []) {
       const items = (JSON.parse(read(join(MESSAGES, f))) as Catalog).legal?.cookies?.analyticsItems;
       if (!items) continue;
       const named = new Set(
@@ -1658,7 +1698,7 @@ describe("the cookie notice lists the storage keys the code uses today (Codex P2
     expect(marker).toContain('export const SIGNUP_REPAIR_SETTLED = "1";');
     expect(marker).toContain('export const SIGNUP_REPAIR_PENDING = "pending";');
   }, 60_000);
-  it("the public policy drafts name the current marker too", () => {
+  it.skipIf(!STORAGE_NOTICE_UPDATED)("the public policy drafts name the current marker too (needs the legal PR)", () => {
     const dir = join(REPO, "docs", "legal", "gdpr-2026-10-15", "public");
     const docs = readdirSync(dir).filter((f) => f.startsWith("cookie-and-storage-policy-v2."));
     expect(docs.length).toBeGreaterThan(0);

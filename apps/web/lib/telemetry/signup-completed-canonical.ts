@@ -93,18 +93,54 @@ export type SignupCompletedReadContext = {
   completedAt?: ReadonlyMap<string, string>;
 };
 
+const MICROS_PER_MS = BigInt(1000);
+const ISO_INSTANT = /^(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2})?)(?:\.(\d+))?(Z|[+-]\d{2}(?::?\d{2})?)?$/i;
+
+/**
+ * Pure: an instant as MICROSECONDS since the epoch (BigInt), or null when
+ * unreadable (Codex P3, 2026-12-05). `timestamptz` keeps microseconds;
+ * `Date.parse` keeps milliseconds, so `.123400Z` and `.123900Z` were the same
+ * instant here and ordered differently from SQL. The fraction is read to six
+ * digits (as Postgres stores it; more digits are cut), the offset applied;
+ * a value with no offset is read as `Date.parse` reads it.
+ */
+export function instantMicros(at: string | null | undefined): bigint | null {
+  if (typeof at !== "string") return null;
+  const m = ISO_INSTANT.exec(at.trim());
+  if (!m) {
+    const ms = Date.parse(at);
+    return Number.isFinite(ms) ? BigInt(ms) * MICROS_PER_MS : null;
+  }
+  const head = m[1]!.replace(" ", "T");
+  let offset = m[3] ?? "";
+  if (/^[+-]\d{2}$/.test(offset)) offset = `${offset}:00`;
+  else if (/^[+-]\d{4}$/.test(offset)) offset = `${offset.slice(0, 3)}:${offset.slice(3)}`;
+  const whole = Date.parse(`${head}${offset}`);
+  if (!Number.isFinite(whole)) return null;
+  const fraction = BigInt(((m[2] ?? "") + "000000").slice(0, 6));
+  return BigInt(whole) * MICROS_PER_MS + fraction;
+}
+
+/** Pure: is the instant `at` at or before `bound`, to the microsecond? An
+ *  unreadable instant is never. */
+export function isAtOrBefore(at: string | null | undefined, bound: string): boolean {
+  const t = instantMicros(at);
+  const b = instantMicros(bound);
+  return t !== null && b !== null && t <= b;
+}
+
 /** Pure: is the instant `at` inside the window, `start < at <= end` (the
  *  SQL `> now() - interval '7 days'`)? Any offset is read as its UTC
- *  instant; an unreadable instant is never inside. */
+ *  instant, to the microsecond; an unreadable instant is never inside. */
 export function isInSignupWindow(
   at: string | null | undefined,
   window: { readonly start: string; readonly end: string },
 ): boolean {
   if (!at) return false;
-  const t = Date.parse(at);
-  const start = Date.parse(window.start);
-  const end = Date.parse(window.end);
-  if (!Number.isFinite(t) || !Number.isFinite(start) || !Number.isFinite(end)) return false;
+  const t = instantMicros(at);
+  const start = instantMicros(window.start);
+  const end = instantMicros(window.end);
+  if (t === null || start === null || end === null) return false;
   return t > start && t <= end;
 }
 
@@ -154,12 +190,13 @@ export function accountsOnboardedBeforeCutover(
   onboardedAt: ReadonlyMap<string, string>,
   cutoverAt: string,
 ): Set<string> {
-  const cutover = Date.parse(cutoverAt);
+  // Microseconds, as SQL compares `onboarded_at < cutover_at` (Codex P3).
+  const cutover = instantMicros(cutoverAt);
   const out = new Set<string>();
-  if (!Number.isFinite(cutover)) return out;
+  if (cutover === null) return out;
   for (const [account, at] of onboardedAt) {
-    const t = Date.parse(at);
-    if (Number.isFinite(t) && t < cutover) out.add(account);
+    const t = instantMicros(at);
+    if (t !== null && t < cutover) out.add(account);
   }
   return out;
 }
@@ -210,9 +247,13 @@ export function canonicalSignupCompletedRows<T extends SignupCompletedRowLike>(
 }
 
 function isEarlier(a: SignupCompletedRowLike, b: SignupCompletedRowLike): boolean {
-  const ta = a.created_at ? Date.parse(a.created_at) : Number.POSITIVE_INFINITY;
-  const tb = b.created_at ? Date.parse(b.created_at) : Number.POSITIVE_INFINITY;
-  if (ta !== tb) return ta < tb;
+  const ta = instantMicros(a.created_at);
+  const tb = instantMicros(b.created_at);
+  if (ta !== tb) {
+    if (ta === null) return false;
+    if (tb === null) return true;
+    return ta < tb;
+  }
   return (a.id ?? "") < (b.id ?? "");
 }
 

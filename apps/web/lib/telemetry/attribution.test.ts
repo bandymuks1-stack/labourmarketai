@@ -10,6 +10,7 @@ import {
   getFirstTouchAttribution,
   getFirstTouchCapturedAt,
   getSignupRepairFirstTouch,
+  getStoredFirstTouchRecord,
   signupRepairFirstTouchPayload,
 } from "@/lib/telemetry/attribution";
 
@@ -32,6 +33,7 @@ import {
 type Store = {
   getItem: (k: string) => string | null;
   setItem: (k: string, v: string) => void;
+  removeItem?: (k: string) => void;
 };
 
 const KEY = "lm.attr.first";
@@ -219,5 +221,70 @@ describe("the repair's first-touch payload is validated on the device before it 
   });
   it("a record with only unknown keys sends nothing", () => {
     expect(signupRepairFirstTouchPayload({ email: "x@y.z", captured_at: AT })).toEqual({ firstTouch: null, capturedAt: null });
+  });
+});
+
+describe("a legacy record is cleaned IN STORAGE, not only in the copy read (Codex P3, 2026-12-05)", () => {
+  const AT = "2026-12-01T10:00:00.000Z";
+  function removableStore(initial: Record<string, string>) {
+    const map = new Map(Object.entries(initial));
+    return {
+      map,
+      getItem: (k: string) => map.get(k) ?? null,
+      setItem: (k: string, v: string) => void map.set(k, v),
+      removeItem: (k: string) => void map.delete(k),
+    };
+  }
+  const legacy = {
+    utm_source: "google",
+    utm_campaign: "w1",
+    utm_term: "my own typed search",
+    landing_path: "/lt/invite/Zx81kQ_tok3n",
+    captured_at: AT,
+  };
+  for (const [label, read] of [
+    ["getFirstTouchAttribution", () => getFirstTouchAttribution()],
+    ["captureFirstTouchAttribution", () => captureFirstTouchAttribution()],
+    ["getSignupRepairFirstTouch", () => getSignupRepairFirstTouch()],
+    ["getStoredFirstTouchRecord", () => getStoredFirstTouchRecord()],
+  ] as const) {
+    it(`${label}: the stored record loses utm_term and the token; capture time and campaign stay`, () => {
+      const store = removableStore({ [KEY]: JSON.stringify(legacy) });
+      installWindow(store);
+      read();
+      const kept = store.map.get(KEY)!;
+      expect(kept).not.toMatch(/utm_term|typed search|tok3n/);
+      expect(JSON.parse(kept)).toEqual({
+        utm_source: "google",
+        utm_campaign: "w1",
+        landing_path: "/lt/invite/[token]",
+        captured_at: AT,
+      });
+    });
+  }
+  it("a record left with no campaign and no referrer is removed", () => {
+    const store = removableStore({ [KEY]: JSON.stringify({ utm_term: "typed", landing_path: "/lt", captured_at: AT }) });
+    installWindow(store);
+    expect(getFirstTouchAttribution()).toEqual({});
+    expect(store.map.has(KEY)).toBe(false);
+  });
+  it("a clean record is never rewritten", () => {
+    const clean = JSON.stringify({ utm_source: "fb", landing_path: "/lt/jobs/abc", captured_at: AT });
+    const store = removableStore({ [KEY]: clean });
+    const setItem = vi.fn(store.setItem);
+    installWindow({ ...store, setItem });
+    expect(getFirstTouchAttribution()).toEqual({ utm_source: "fb", landing_path: "/lt/jobs/abc" });
+    expect(setItem).not.toHaveBeenCalled();
+    expect(store.map.get(KEY)).toBe(clean);
+  });
+  it("a storage that refuses the write still returns the cleaned record", () => {
+    const store = {
+      getItem: () => JSON.stringify(legacy),
+      setItem: () => {
+        throw new Error("blocked");
+      },
+    };
+    installWindow(store);
+    expect(getFirstTouchAttribution()).toEqual({ utm_source: "google", utm_campaign: "w1", landing_path: "/lt/invite/[token]" });
   });
 });

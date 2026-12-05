@@ -15,6 +15,7 @@ import {
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import {
   accountsOnboardedBeforeCutover,
+  instantMicros,
   canonicalSignupCompletedRows,
   isInSignupWindow,
 } from "@/lib/telemetry/signup-completed-canonical";
@@ -755,5 +756,36 @@ describe("7-day window boundaries: the TS reader and the SQL KPI agree (C37)", (
     expect(sql).toContain("PASS C37");
     for (const [sfx] of CASES) expect(sql).toContain(`5c0e0000-0000-4000-8000-0000000000${sfx}`);
     expect(sql).toContain("array['98', 'e9', 'ea', 'ed', 'ef']");
+  });
+});
+
+describe("timestamps compare to the MICROSECOND, as SQL does (Codex P3, 2026-12-05)", () => {
+  it("instantMicros keeps the six fraction digits and applies the offset", () => {
+    expect(instantMicros("2026-12-04T10:00:00.123400Z")! < instantMicros("2026-12-04T10:00:00.123900Z")!).toBe(true);
+    expect(instantMicros("2026-12-04T12:00:00.5+02:00")).toBe(instantMicros("2026-12-04T10:00:00.500000Z"));
+    expect(instantMicros("2026-12-04 10:00:00.1234+00")).toBe(instantMicros("2026-12-04T10:00:00.123400Z"));
+    expect(instantMicros("2026-12-04T10:00:00.1234567Z")).toBe(instantMicros("2026-12-04T10:00:00.123456Z"));
+    expect(instantMicros("2026-12-04T10:00:00Z")).toBe(BigInt(Date.parse("2026-12-04T10:00:00Z")) * BigInt(1000));
+    expect(instantMicros("not a date")).toBeNull();
+    expect(instantMicros(null)).toBeNull();
+  });
+  it("an onboarding .123400Z is before a cutover at .123900Z (same millisecond); the cutover itself is not", () => {
+    const cutover = "2026-12-04T10:00:00.123900Z";
+    const eligible = accountsOnboardedBeforeCutover(
+      new Map([
+        ["a-before", "2026-12-04T10:00:00.123400Z"],
+        ["a-equal", "2026-12-04T10:00:00.123900Z"],
+        ["a-after", "2026-12-04T10:00:00.123901Z"],
+      ]),
+      cutover,
+    );
+    expect([...eligible].sort()).toEqual(["a-before"]);
+  });
+  it("the window edge is exclusive at the start and inclusive at the end, to the microsecond", () => {
+    const w = { start: "2026-11-27T10:00:00.123400Z", end: "2026-12-04T10:00:00.123900Z" };
+    expect(isInSignupWindow("2026-11-27T10:00:00.123400Z", w)).toBe(false);
+    expect(isInSignupWindow("2026-11-27T10:00:00.123401Z", w)).toBe(true);
+    expect(isInSignupWindow("2026-12-04T10:00:00.123900Z", w)).toBe(true);
+    expect(isInSignupWindow("2026-12-04T10:00:00.123901Z", w)).toBe(false);
   });
 });
