@@ -217,19 +217,6 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
       .filter((id): id is string => typeof id === "string");
   }
 
-  // Was the account onboarded BEFORE this submit? `complete_onboarding` sets
-  // `onboarded_at` only the first time, so this is what tells a completed
-  // registration from a re-submit (signup_completed, recorded once below).
-  // A failed read is "unknown": the database's once-per-account rule decides.
-  const { data: priorProfile, error: priorErr } = await supabase
-    .from("profiles")
-    .select("onboarded_at")
-    .eq("id", user.id)
-    .maybeSingle();
-  const wasOnboarded: boolean | null = priorErr
-    ? null
-    : Boolean((priorProfile as { onboarded_at?: string | null } | null)?.onboarded_at);
-
   const { error } = await supabase.rpc("complete_onboarding", {
     p_role: primary,
     // RPC nullif()s empty strings; pass the (possibly empty) string rather
@@ -252,10 +239,19 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
   // THE REGISTRATION IS COMPLETE: record `signup_completed` once for this
   // account, ONLY with the analytics consent the form carries (the choice
   // lives in the browser's storage; lib/telemetry/signup-completed.ts).
-  // Awaited, at most two attempts of 2 s, never throws. A lost row is
-  // repaired at a later visit (lib/telemetry/signup-completed-actions.ts).
-  // The device's first-touch record rides along (sent only after a yes) as
-  // the fallback when the account record carries no campaign.
+  // ANALYTICS NEVER PRECEDES THE ONBOARDING WRITE (Codex P2, 2026-12-05,
+  // registration-blocking): no analytics read or write runs before
+  // complete_onboarding above. Without an explicit yes nothing analytics-
+  // related runs at all. With a yes, the recorder is the only step, bounded
+  // in total by SIGNUP_RECORD_TOTAL_BUDGET_MS, and never throws; the account
+  // is already onboarded whatever it answers. There is no "was it onboarded
+  // before" read: the database's once-per-account rule decides (a re-submit
+  // answers "exists"; an account whose completion was never counted is
+  // counted once, dated at its onboarding, exactly as the later-visit repair).
+  // A lost row is repaired at a later visit
+  // (lib/telemetry/signup-completed-actions.ts). The device's first-touch
+  // record rides along (sent only after a yes) as the fallback when the
+  // account record carries no campaign.
   // The outcome is KEPT (Codex P1): a retryable failure is logged as pending.
   // It cannot reach the browser through the redirect below, so the wizard
   // marks this account's later-visit repair pending before it submits
@@ -267,16 +263,19 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
   // The server cannot observe a withdrawal made later in another tab: the
   // choice lives in the browser's storage. That value is used by at most the
   // two attempts of THIS call, inside THIS request (recordSignupCompleted:
-  // the second only after a retryable failure of the first, each at most 2 s);
-  // nothing is queued, scheduled or retried after the request ends, and the
-  // wizard does no further signup_completed work after the action returns or
-  // redirects. Any later attempt is the later-visit repair, which re-reads the
-  // device's CURRENT choice and sends nothing without a yes.
-  const signupOutcome = await recordSignupCompleted(user, wasOnboarded, parseAnalyticsConsent(formData.get("analytics_consent")), {
-    firstTouch: parseFirstTouchField(formData.get("analytics_first_touch")),
-  });
-  if (signupOutcome === "failed") {
-    console.warn("[completeOnboarding] signup_completed pending: the later-visit repair records it");
+  // the second only after a retryable failure of the first, within the total
+  // budget); nothing is queued, scheduled or retried after the request ends,
+  // and the wizard does no further signup_completed work after the action
+  // returns or redirects. Any later attempt is the later-visit repair, which
+  // re-reads the device's CURRENT choice and sends nothing without a yes.
+  const analyticsConsent = parseAnalyticsConsent(formData.get("analytics_consent"));
+  if (analyticsConsent === "granted") {
+    const signupOutcome = await recordSignupCompleted(user, null, analyticsConsent, {
+      firstTouch: parseFirstTouchField(formData.get("analytics_first_touch")),
+    });
+    if (signupOutcome === "failed") {
+      console.warn("[completeOnboarding] signup_completed pending: the later-visit repair records it");
+    }
   }
 
   // THE ACCOUNT LANGUAGE IS THE ONE THE PERSON ONBOARDED IN (audit 2026-10-20).

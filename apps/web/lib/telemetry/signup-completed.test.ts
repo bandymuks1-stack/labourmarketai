@@ -14,6 +14,7 @@ import {
 import {
   SIGNUP_COMPLETED_SOURCE,
   SIGNUP_RECORD_ATTEMPT_TIMEOUT_MS,
+  SIGNUP_RECORD_TOTAL_BUDGET_MS,
   SIGNUP_RECORD_WINDOW_DAYS,
   firstTouchWithinSignupWindow,
   isRetryableSignupCompletedFailure,
@@ -321,18 +322,72 @@ describe("recordSignupCompleted", () => {
 describe("the onboarding action records it once, after the RPC, with the form's consent", () => {
   const actions = read(join(WEB, "lib", "auth", "actions.ts"));
   const wizard = read(join(WEB, "components", "app", "onboarding-wizard.tsx"));
-  it("reads onboarded_at BEFORE complete_onboarding and records AFTER it succeeded", () => {
+  it("the onboarding RPC runs before ANY analytics step; no telemetry await precedes it (Codex P2, registration-blocking)", () => {
     const fn = actions.slice(actions.indexOf("export async function completeOnboarding"));
-    const prior = fn.indexOf('.select("onboarded_at")');
-    const rpc = fn.indexOf('supabase.rpc("complete_onboarding"');
-    const thrown = fn.indexOf("throw new Error(`complete_onboarding RPC failed");
-    const recorded = fn.indexOf(
-      'await recordSignupCompleted(user, wasOnboarded, parseAnalyticsConsent(formData.get("analytics_consent")), {',
+    const code = fn.slice(0, fn.indexOf("\n}\n")).replace(/^\s*\/\/.*$/gm, "");
+    const rpc = code.indexOf('supabase.rpc("complete_onboarding"');
+    const thrown = code.indexOf("throw new Error(`complete_onboarding RPC failed");
+    expect(rpc).toBeGreaterThan(0);
+    expect(thrown).toBeGreaterThan(rpc);
+    // Nothing analytics-related before the onboarding write: no consent or
+    // first-touch read, no recorder, no telemetry call, no onboarded_at probe.
+    const beforeRpc = code.slice(0, rpc);
+    expect(beforeRpc).not.toMatch(
+      /recordSignupCompleted|parseAnalyticsConsent|parseFirstTouchField|analytics_consent|analytics_first_touch|onboarded_at|recordServerFunnelEvent|emitServerFunnelEvent|recordTelemetryEvent|trackFunnel|telemetry/i,
     );
-    expect(fn).toContain('firstTouch: parseFirstTouchField(formData.get("analytics_first_touch"))');
-    expect(prior).toBeGreaterThan(0);
-    expect(rpc).toBeGreaterThan(prior);
-    expect(recorded).toBeGreaterThan(thrown);
+    // Every await before the RPC is a non-analytics step (named here).
+    const awaitsBefore = [...beforeRpc.matchAll(/await\s+([A-Za-z_.]+)/g)].map((m) => m[1]);
+    for (const a of awaitsBefore) expect(a, a).not.toMatch(/signup|analytic|telemetry|funnel/i);
+    // After the RPC succeeded: consent read once, the recorder only with a yes.
+    const consentAt = code.indexOf('const analyticsConsent = parseAnalyticsConsent(formData.get("analytics_consent"));');
+    const gateAt = code.indexOf('if (analyticsConsent === "granted") {');
+    const recorded = code.indexOf("await recordSignupCompleted(user, null, analyticsConsent, {");
+    expect(consentAt).toBeGreaterThan(thrown);
+    expect(gateAt).toBeGreaterThan(consentAt);
+    expect(recorded).toBeGreaterThan(gateAt);
+    expect(code).toContain('firstTouch: parseFirstTouchField(formData.get("analytics_first_touch"))');
+    expect(code).not.toContain('.select("onboarded_at")');
+  });
+  it("without consent the action awaits no analytics step at all, and with it the wait is bounded", async () => {
+    // No yes: the recorder is never reached (behaviour of the gate's callee).
+    const record = vi.fn().mockResolvedValue(ok);
+    for (const c of ["refused", "none"] as const) {
+      await expect(recordSignupCompleted(person, null, c, { record })).resolves.toBe("skipped");
+    }
+    expect(record).not.toHaveBeenCalled();
+    // A yes with a recorder that never answers: back within the attempt timeout.
+    vi.useFakeTimers();
+    try {
+      const hang = vi.fn(() => new Promise<RecordPilotEventResult>(() => undefined));
+      const p = recordSignupCompleted(person, null, "granted", { record: hang, timeoutMs: 50 });
+      await vi.advanceTimersByTimeAsync(60);
+      await expect(p).resolves.toBe("failed");
+      expect(hang).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("both attempts together stay inside the total budget (Codex P2)", async () => {
+    let clock = 0;
+    const slowFail = vi.fn(async () => {
+      clock += 2500; // the first failure took 2.5 s of a 3 s budget
+      return fail("pilot_events insert rejected: fetch failed");
+    });
+    await expect(
+      recordSignupCompleted(person, null, "granted", { record: slowFail, totalBudgetMs: 3000, now: () => clock }),
+    ).resolves.toBe("failed");
+    // A second attempt was allowed, but only with what was left (500 ms).
+    expect(slowFail).toHaveBeenCalledTimes(2);
+    let clock2 = 0;
+    const spent = vi.fn(async () => {
+      clock2 += 3000; // nothing left
+      return fail("pilot_events insert rejected: fetch failed");
+    });
+    await expect(
+      recordSignupCompleted(person, null, "granted", { record: spent, totalBudgetMs: 3000, now: () => clock2 }),
+    ).resolves.toBe("failed");
+    expect(spent).toHaveBeenCalledTimes(1);
+    expect(SIGNUP_RECORD_TOTAL_BUDGET_MS).toBeLessThanOrEqual(2 * SIGNUP_RECORD_ATTEMPT_TIMEOUT_MS);
   });
   it("the submitted consent is used by ONE call inside the request: at most two attempts, nothing after it (Codex P2)", () => {
     const code = actions.replace(/^\s*\/\/.*$/gm, "");
@@ -345,7 +400,7 @@ describe("the onboarding action records it once, after the RPC, with the form's 
     // of the first, and nothing else (pinned by behaviour above).
     const signup = read(join(WEB, "lib", "telemetry", "signup-completed.ts"));
     const body = signup.slice(signup.indexOf("export async function recordSignupCompleted"));
-    expect(body.slice(0, body.indexOf("\n}\n")).match(/await attempt\(\)/g)).toHaveLength(2);
+    expect(body.slice(0, body.indexOf("\n}\n")).match(/await attempt\(/g)).toHaveLength(2);
     // The wizard does no signup_completed work after the action.
     const after = wizard.slice(wizard.indexOf("submit: completeOnboarding,"));
     expect(after.slice(0, after.indexOf('console.error("[onboarding] completeOnboarding failed:"'))).not.toMatch(
@@ -1467,15 +1522,18 @@ describe("the cookie notice lists the storage keys the code uses today (Codex P2
       const items = (JSON.parse(read(join(MESSAGES, loc))) as Catalog).legal!.cookies!.analyticsItems!;
       const text = JSON.stringify(items);
       expect(text, loc).not.toContain("signup_pending");
-      const named = items.flatMap((i) => [...i.name.matchAll(/lm\.[a-z]+\.[a-z_]+(?:\.\*)?/g)].map((m) => m[0])).sort();
+      const named = items.flatMap((i) => [...i.name.matchAll(/lm\.[a-z]+\.(?:[a-z_]+(?:\.\*)?|<event>)/g)].map((m) => m[0])).sort();
       expect(named, loc).toEqual([
         "lm.attr.first",
+        "lm.funnel.<event>",
         "lm.funnel.landing_fired",
         "lm.funnel.last_seen_day",
         "lm.funnel.login_succeeded",
         "lm.funnel.signup_repair.*",
         "lm.pilot.session",
       ]);
+      // A per-page count-once marker is shown by example (Codex P2, 2026-12-05).
+      expect(text, loc).toContain("lm.funnel.pricing_viewed.pricing");
       // No wildcard that would put the browser-storage repair marker under "tab storage".
       expect(text, loc).not.toContain("(lm.funnel.*)");
     }
@@ -1484,6 +1542,8 @@ describe("the cookie notice lists the storage keys the code uses today (Codex P2
     // (counted or not countable)", not "counted" (Codex P3 round 12).
     const en = JSON.stringify((JSON.parse(read(join(MESSAGES, "en.json"))) as Catalog).legal!.cookies!.analyticsItems);
     expect(en).toContain("finished checking its sign-up (counted, or not countable)");
+    // ...and the PENDING state the wizard writes before the submit (Codex P2, 2026-12-05).
+    expect(en).toContain("or that the check is still pending");
     expect(en).not.toContain("whether its sign-up has been counted");
   });
   it("the keys it names are the keys the code writes", () => {
@@ -1494,6 +1554,60 @@ describe("the cookie notice lists the storage keys the code uses today (Codex P2
     expect(beacon).toContain('"lm.funnel.last_seen_day"');
     expect(read(join(WEB, "components", "app", "marketing-funnel-beacon.tsx"))).toContain('"lm.funnel.landing_fired"');
   });
+  it("the notice names EXACTLY the lm.funnel.* keys the code writes (scan, Codex P2 2026-12-05)", () => {
+    // Every lm.funnel.* key literal or template in the app's source (tests
+    // excluded). A key the code only REMOVES (a retired marker) is listed
+    // in RETIRED and must not be named.
+    const RETIRED = new Set(["lm.funnel.signup_pending", "lm.funnel.signup_repair"]);
+    const sources: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = join(dir, e.name);
+        if (e.isDirectory()) {
+          if (e.name !== "node_modules" && e.name !== ".next") walk(p);
+        } else if (/\.(ts|tsx)$/.test(e.name) && !/\.test\.tsx?$/.test(e.name)) {
+          sources.push(p);
+        }
+      }
+    };
+    for (const d of ["app", "components", "lib"]) walk(join(WEB, d));
+    const found = new Set<string>();
+    for (const f of sources) {
+      const src = read(f);
+      for (const m of src.matchAll(/["'`](lm\.funnel\.[A-Za-z0-9_.]*)(\$\{)?/g)) {
+        const literal = m[1]!;
+        if (literal === "lm.funnel.") {
+          // `lm.funnel.${event}…` is the per-event count-once marker; a bare
+          // "lm.funnel." is the consent module's removal prefix, not a key.
+          if (m[2]) found.add("lm.funnel.<event>");
+        } else if (literal.endsWith(".")) {
+          // A prefix (+ a computed suffix): one notice entry, `prefix.*`.
+          found.add(`${literal}*`);
+        } else if (!RETIRED.has(literal)) {
+          found.add(literal);
+        }
+      }
+    }
+    expect([...found].sort()).toEqual([
+      "lm.funnel.<event>",
+      "lm.funnel.landing_fired",
+      "lm.funnel.last_seen_day",
+      "lm.funnel.login_succeeded",
+      "lm.funnel.signup_repair.*",
+    ]);
+    for (const f of files) {
+      const items = (JSON.parse(read(join(MESSAGES, f))) as Catalog).legal?.cookies?.analyticsItems;
+      if (!items) continue;
+      const named = new Set(
+        items.flatMap((i) => [...i.name.matchAll(/lm\.funnel\.(?:[a-z_]+(?:\.\*)?|<event>)/g)].map((m) => m[0])),
+      );
+      expect([...named].sort(), f).toEqual([...found].sort());
+    }
+    // The repair marker's two written values, both described.
+    const marker = read(join(WEB, "lib", "telemetry", "signup-repair-marker.ts"));
+    expect(marker).toContain('export const SIGNUP_REPAIR_SETTLED = "1";');
+    expect(marker).toContain('export const SIGNUP_REPAIR_PENDING = "pending";');
+  }, 60_000);
   it("the public policy drafts name the current marker too", () => {
     const dir = join(REPO, "docs", "legal", "gdpr-2026-10-15", "public");
     const docs = readdirSync(dir).filter((f) => f.startsWith("cookie-and-storage-policy-v2."));
@@ -1502,6 +1616,7 @@ describe("the cookie notice lists the storage keys the code uses today (Codex P2
       const doc = read(join(dir, loc));
       expect(doc, loc).not.toContain("signup_pending");
       expect(doc, loc).toContain("`lm.funnel.signup_repair.<hash>`");
+      expect(doc, loc).toContain("`pricing_viewed.pricing`");
     }
   });
 });

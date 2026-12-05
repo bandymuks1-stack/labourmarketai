@@ -22,6 +22,7 @@
  */
 import { hasAnalyticsConsent } from "@/lib/consent/analytics-consent";
 import { createClient } from "@/lib/supabase/client";
+import { boundCampaignRecord } from "@/lib/telemetry/first-touch-user-metadata";
 
 /** The retired device-wide marker (one marker for every account). */
 export const LEGACY_SIGNUP_REPAIR_KEY = "lm.funnel.signup_repair";
@@ -227,7 +228,9 @@ export async function submitOnboardingWithSignupConsent(
   form.set("analytics_consent", choice === "granted" || choice === "refused" ? choice : "none");
   form.delete("analytics_first_touch");
   if (choice === "granted") {
-    const firstTouch = steps.readFirstTouch();
+    // Bounded by bytes before sending (Codex P2, 2026-12-05): a record stored
+    // before the byte cap may hold 120 multibyte characters per value.
+    const firstTouch = boundCampaignRecord(steps.readFirstTouch());
     if (Object.keys(firstTouch).length > 0) form.set("analytics_first_touch", JSON.stringify(firstTouch));
   }
   await steps.submit(form);

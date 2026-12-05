@@ -110,6 +110,12 @@ export const SIGNUP_RECORD_WINDOW_DAYS = 30;
  *  telemetry for more than two attempts. */
 export const SIGNUP_RECORD_ATTEMPT_TIMEOUT_MS = 2000;
 
+/** The whole call (both attempts) never takes longer than this (Codex P2,
+ *  2026-12-05): the onboarding redirect waits at most this long on analytics,
+ *  and only after the onboarding write and only with an explicit yes. A
+ *  second attempt starts only inside the budget and gets only what is left. */
+export const SIGNUP_RECORD_TOTAL_BUDGET_MS = 3000;
+
 export type AnalyticsConsentAnswer = "granted" | "refused" | "none";
 
 /** Pure: the analytics choice the browser sent. Only the exact word
@@ -126,9 +132,10 @@ export type SignupCompletedSubject = {
 };
 
 /** Pure: should this call record `signup_completed`?
- *  `wasOnboarded` is the account's `onboarded_at` read BEFORE the RPC:
- *  true = set already (a re-submit), false = not set, null = unknown (the
- *  read failed; the database decides). No consent, no row. */
+ *  `wasOnboarded`: true = onboarded already (a re-submit), false = not,
+ *  null = unknown, the database's once-per-account rule decides. The
+ *  onboarding action passes null: it reads nothing for analytics before its
+ *  onboarding write (Codex P2, 2026-12-05). No consent, no row. */
 export function shouldRecordSignupCompleted(
   user: SignupCompletedSubject,
   wasOnboarded: boolean | null,
@@ -210,7 +217,12 @@ const DUPLICATE_ROW = /\b23505\b|duplicate key/i;
  *  migration 20261204150000); in that gap a completion must stay pending for
  *  the repair, never be settled as refused. A local origin is final. */
 export function isRetryableSignupCompletedFailure(result: RecordPilotEventResult): boolean {
-  if (result.ok || result.code !== "insert_failed") return false;
+  if (result.ok) return false;
+  // A SIZE failure is never final (Codex P2, 2026-12-05): the request goes
+  // again without its campaign keys (lib/telemetry/actions.ts), and the
+  // later-visit repair keeps the completion pending.
+  if (result.code === "metadata_too_large") return true;
+  if (result.code !== "insert_failed") return false;
   if (FINAL_SIGNUP_ANSWER.test(result.message)) return false;
   if (DUPLICATE_ROW.test(result.message)) return false;
   return true;
@@ -284,6 +296,10 @@ export type RecordSignupCompletedOptions = {
   repaired?: boolean;
   record?: Recorder;
   timeoutMs?: number;
+  /** Total budget for both attempts (default SIGNUP_RECORD_TOTAL_BUDGET_MS). */
+  totalBudgetMs?: number;
+  /** Clock, for tests. */
+  now?: () => number;
 };
 
 /** Record `signup_completed` once (onboarding completion, or the later-visit
@@ -311,8 +327,11 @@ export async function recordSignupCompleted(
   if (!shouldRecordSignupCompleted(user, wasOnboarded, consent)) return "skipped";
   const record = opts.record ?? recordServerFunnelEvent;
   const timeoutMs = opts.timeoutMs ?? SIGNUP_RECORD_ATTEMPT_TIMEOUT_MS;
+  const totalBudgetMs = opts.totalBudgetMs ?? SIGNUP_RECORD_TOTAL_BUDGET_MS;
+  const now = opts.now ?? Date.now;
+  const startedAt = now();
   const firstTouch = parseFirstTouchField(opts.firstTouch ?? null);
-  const attempt = () =>
+  const attempt = (ms: number) =>
     withTimeout(
       (mayStart) =>
         record(FUNNEL_EVENTS.signupCompleted, {
@@ -324,12 +343,15 @@ export async function recordSignupCompleted(
           ...(firstTouch ? { firstTouchFallback: firstTouch } : {}),
           ...(opts.repaired === true ? { signupRepaired: true } : {}),
         }),
-      timeoutMs,
+      ms,
     );
   try {
-    let result = await attempt();
+    let result = await attempt(Math.min(timeoutMs, totalBudgetMs));
     if (!result.ok && result !== ATTEMPT_TIMED_OUT && isRetryableSignupCompletedFailure(result)) {
-      result = await attempt();
+      const left = totalBudgetMs - (now() - startedAt);
+      // No time left in the budget: pending for the later-visit repair.
+      if (left <= 0) return "failed";
+      result = await attempt(Math.min(timeoutMs, left));
     }
     if (result.ok) return "recorded";
     return isRetryableSignupCompletedFailure(result) ? "failed" : "refused";

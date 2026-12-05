@@ -6118,11 +6118,11 @@
         },
         {
           "name": "Znaczniki aktywności (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
-          "purpose": "Pamięć przeglądarki. Ostatni dzień Twojej aktywności oraz, dla każdego konta zalogowanego na tym urządzeniu, znacznik, że ta przeglądarka zakończyła sprawdzanie jego rejestracji (policzona lub niepodlegająca liczeniu). Nazwa znacznika nie zawiera identyfikatora konta."
+          "purpose": "Pamięć przeglądarki. Ostatni dzień Twojej aktywności oraz, dla każdego konta zalogowanego na tym urządzeniu, znacznik, że ta przeglądarka zakończyła sprawdzanie jego rejestracji (policzona lub niepodlegająca liczeniu) albo że sprawdzanie jeszcze trwa. Nazwa znacznika nie zawiera identyfikatora konta."
         },
         {
-          "name": "Znaczniki jednorazowego liczenia (lm.funnel.login_succeeded, lm.funnel.landing_fired)",
-          "purpose": "Pamięć karty. Zapobiega dwukrotnemu policzeniu tego samego zdarzenia pomiarowego."
+          "name": "Znaczniki jednorazowego liczenia (lm.funnel.login_succeeded, lm.funnel.landing_fired, lm.funnel.<event>)",
+          "purpose": "Pamięć karty. Zapobiega dwukrotnemu policzeniu tego samego zdarzenia pomiarowego, np. wyświetlenia strony (lm.funnel.pricing_viewed.pricing)."
         }
       ],
       "analyticsBasis": "Odmowa lub wycofanie zgody od razu usuwa te elementy z tego urządzenia; jeśli jesteś zalogowany, usuwana jest też kampania przechowywana z Twoim kontem. Sam pomiar opiera się na naszym prawnie uzasadnionym interesie w ulepszaniu produktu (art. 6 ust. 1 lit. f RODO) i możesz się mu sprzeciwić w sposób opisany w Polityce prywatności."

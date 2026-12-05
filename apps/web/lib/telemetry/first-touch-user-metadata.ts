@@ -47,8 +47,51 @@ export type UserMetadataFirstTouch = Pick<
   UserMetadataFirstTouchKey
 >;
 
-/** Same cap as the client sanitizer (`lib/telemetry/attribution.ts`). */
+/** Same cap as the client sanitizer (`lib/telemetry/attribution.ts`) and
+ *  the database recorder (`length(...) <= 120`, in characters). */
 export const USER_METADATA_FIRST_TOUCH_VALUE_MAX = 120;
+
+/** Each campaign value's UTF-8 byte cap (Codex P2, 2026-12-05). The database
+ *  keeps a value of at most 120 characters and a whole row of at most 2048
+ *  bytes (migration 20261204150000). 120 characters of multibyte text can be
+ *  480 bytes, so six such values alone were over the row cap and the write
+ *  failed before the database could drop them. 240 bytes per value keeps the
+ *  six campaign keys (with their names) inside the row cap. */
+export const CAMPAIGN_VALUE_MAX_BYTES = 240;
+
+const utf8 = new TextEncoder();
+
+/** Pure: a campaign value capped at the database's 120 characters (code
+ *  points, as Postgres counts them; a surrogate pair is never split) and at
+ *  {@link CAMPAIGN_VALUE_MAX_BYTES} UTF-8 bytes, cut on a character boundary. */
+export function capCampaignValue(value: string): string {
+  let out = "";
+  let bytes = 0;
+  let chars = 0;
+  for (const ch of value) {
+    if (chars >= USER_METADATA_FIRST_TOUCH_VALUE_MAX) break;
+    const size = utf8.encode(ch).length;
+    if (bytes + size > CAMPAIGN_VALUE_MAX_BYTES) break;
+    out += ch;
+    bytes += size;
+    chars += 1;
+  }
+  return out;
+}
+
+/** Pure: a first-touch record bounded for sending (the browser, before the
+ *  onboarding submit): string values only, each capped by
+ *  {@link capCampaignValue}; empty values dropped. Keys are not chosen here:
+ *  the server keeps only its allowlist. */
+export function boundCampaignRecord(record: Record<string, unknown>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(record)) {
+    if (typeof value !== "string") continue;
+    const capped = capCampaignValue(value).trim();
+    if (capped.length > 0) out[key] = capped;
+  }
+  return out;
+}
 
 /** Codepoint filter, not a regex: ASCII control chars and DEL are dropped,
  *  `<` / `>` removed, then trimmed and capped. Empty → undefined so an absent
@@ -62,7 +105,7 @@ function boundedValue(raw: unknown): string | undefined {
     if (ch === "<" || ch === ">") continue;
     cleaned += ch;
   }
-  cleaned = cleaned.trim().slice(0, USER_METADATA_FIRST_TOUCH_VALUE_MAX);
+  cleaned = capCampaignValue(cleaned.trim()).trim();
   return cleaned.length > 0 ? cleaned : undefined;
 }
 

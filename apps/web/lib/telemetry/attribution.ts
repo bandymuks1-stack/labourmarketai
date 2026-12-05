@@ -27,6 +27,7 @@
 import type { FunnelMetadata } from "@/lib/telemetry/funnel-events";
 import { hasAnalyticsConsent } from "@/lib/consent/analytics-consent";
 import { signupRouteTemplate } from "@/lib/telemetry/signup-completed-canonical";
+import { capCampaignValue } from "@/lib/telemetry/first-touch-user-metadata";
 
 const STORE_KEY = "lm.attr.first";
 const UTM_KEYS = [
@@ -49,8 +50,6 @@ export type FirstTouchAttribution = Pick<
   | "landing_path"
 >;
 
-const VALUE_MAX = 120;
-
 /** Strip anything unsafe and length-cap. Returns `undefined` for empty /
  *  unusable input so absent keys never get stored. Values are plain data
  *  only — never executed, never used to build a URL. Implemented with a
@@ -66,7 +65,9 @@ function sanitizeValue(raw: string | null | undefined): string | undefined {
     if (ch === "<" || ch === ">") continue;
     cleaned += ch;
   }
-  cleaned = cleaned.trim().slice(0, VALUE_MAX);
+  // 120 characters AND 240 UTF-8 bytes, the database's caps (Codex P2,
+  // 2026-12-05; lib/telemetry/first-touch-user-metadata.ts).
+  cleaned = capCampaignValue(cleaned.trim()).trim();
   return cleaned.length > 0 ? cleaned : undefined;
 }
 

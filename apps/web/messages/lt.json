@@ -6118,11 +6118,11 @@
         },
         {
           "name": "Aktyvumo žymės (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
-          "purpose": "Naršyklės saugykla. Paskutinė diena, kai naudojaisi platforma, ir kiekvienai šiame įrenginyje prisijungusiai paskyrai žymė, kad ši naršyklė jau baigė tikrinti jos registraciją (suskaičiuota arba neskaičiuojama). Žymės pavadinime nėra paskyros identifikatoriaus."
+          "purpose": "Naršyklės saugykla. Paskutinė diena, kai naudojaisi platforma, ir kiekvienai šiame įrenginyje prisijungusiai paskyrai žymė, kad ši naršyklė jau baigė tikrinti jos registraciją (suskaičiuota arba neskaičiuojama) arba kad tikrinimas dar neužbaigtas. Žymės pavadinime nėra paskyros identifikatoriaus."
         },
         {
-          "name": "Vienkartinio skaičiavimo žymės (lm.funnel.login_succeeded, lm.funnel.landing_fired)",
-          "purpose": "Kortelės saugykla. Neleidžia to paties matavimo įvykio suskaičiuoti du kartus."
+          "name": "Vienkartinio skaičiavimo žymės (lm.funnel.login_succeeded, lm.funnel.landing_fired, lm.funnel.<event>)",
+          "purpose": "Kortelės saugykla. Neleidžia to paties matavimo įvykio, pvz., puslapio peržiūros (lm.funnel.pricing_viewed.pricing), suskaičiuoti du kartus."
         }
       ],
       "analyticsBasis": "Atsisakius ar atšaukus sutikimą, šie įrašai iš karto pašalinami iš šio įrenginio; jei prisijungei, ištrinama ir su tavo paskyra saugoma kampanija. Pats matavimas grindžiamas mūsų teisėtu interesu tobulinti produktą (BDAR 6 str. 1 d. f p.), ir gali jam prieštarauti, kaip aprašyta Privatumo politikoje."

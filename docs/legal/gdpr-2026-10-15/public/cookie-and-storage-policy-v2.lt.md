@@ -76,9 +76,9 @@ Matuojame, kaip naudojamasi produktu: kuriuos puslapius ir žingsnius žmonės p
 |---|---|---|---|
 | `lm.attr.first` | vietinė saugykla | kol išvalysite | pirmojo apsilankymo kampanijos duomenys (`utm_*` žymos, nukreipusi svetainė, pirmas puslapis). Registruojantis jie nukopijuojami į jūsų paskyros įrašą |
 | `lm.funnel.last_seen_day` | vietinė saugykla | kol išvalysite | paskutinė diena, kai buvote aktyvūs, — dienos aktyvių naudotojų skaičiavimui |
-| `lm.funnel.signup_repair.<hash>` | vietinė saugykla | kol išvalysite | kiekvienai šiame įrenginyje prisijungusiai paskyrai – kad ši naršyklė baigė tikrinti jos registraciją (suskaičiuota arba neskaičiuojama); pavadinime maišos reikšmė, ne paskyros identifikatorius |
+| `lm.funnel.signup_repair.<hash>` | vietinė saugykla | kol išvalysite | kiekvienai šiame įrenginyje prisijungusiai paskyrai – kad ši naršyklė baigė tikrinti jos registraciją (suskaičiuota arba neskaičiuojama) arba kad tikrinimas dar neužbaigtas; pavadinime maišos reikšmė, ne paskyros identifikatorius |
 | `lm.pilot.session` | seanso saugykla | kol uždarysite skirtuką | atsitiktinis seanso ID, siunčiamas su kiekvienu analitikos įvykiu |
-| `lm.funnel.*` (pvz., `landing_fired`, `login_succeeded`) | seanso saugykla | kol uždarysite skirtuką | neleidžia to paties analitikos įvykio suskaičiuoti du kartus |
+| `lm.funnel.*` (pvz., `landing_fired`, `login_succeeded`, `pricing_viewed.pricing`) | seanso saugykla | kol uždarysite skirtuką | neleidžia to paties analitikos įvykio suskaičiuoti du kartus |
 
 Jei nesutinkate, produktas veikia taip pat.
 

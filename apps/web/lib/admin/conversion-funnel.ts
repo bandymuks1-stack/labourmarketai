@@ -732,45 +732,57 @@ export function summariseFunnel(
   // be made, so the count is unknown, never possibly wrong (Codex P2).
   const signupKnown = signup !== null && !truncated;
   const countedSignups = signupKnown ? canonicalSignupCompletedRows(rows, signup) : new Set<FunnelRow>();
+  // The campaign's row, created on its first event (null without a tag).
+  const campaignRowFor = (r: FunnelRow): CampaignReadout | null => {
+    const campaign = campaignLabel(r.metadata?.["utm_campaign"]);
+    // No campaign on the first-touch record → organic / untagged traffic.
+    // Excluded rather than bucketed, so the table only ever lists things
+    // that were actually published with a campaign tag.
+    if (!campaign) return null;
+    const content = campaignLabel(r.metadata?.["utm_content"]) ?? CAMPAIGN_NONE;
+    // A JSON-encoded pair, not a delimiter-joined string: the labels come
+    // from client-supplied metadata, and any single separator character
+    // could be smuggled INTO a label to collide two distinct variants into
+    // one row. Encoding removes the question entirely.
+    const key = JSON.stringify([campaign, content]);
+    let row = campaignRows.get(key);
+    if (!row) {
+      row = {
+        campaign,
+        content,
+        landing: 0,
+        jobOpened: 0,
+        ctaClicked: 0,
+        registrationStarted: 0,
+        signupCompleted: signupKnown ? 0 : null,
+        returnedToJob: 0,
+        compared: 0,
+        interest: 0,
+        profileSaved: 0,
+        profileMatchable: 0,
+        journalEntrySaved: 0,
+        jobSearch: 0,
+      };
+      campaignRows.set(key, row);
+    }
+    return row;
+  };
   for (const r of rows) {
-    if (r.event_name === FUNNEL_EVENTS.signupCompleted && !countedSignups.has(r)) continue;
+    if (r.event_name === FUNNEL_EVENTS.signupCompleted && !countedSignups.has(r)) {
+      // UNKNOWN completions (a signup lookup failed, or the read saturated):
+      // the row is not counted, but its campaign is not dropped either (Codex
+      // P2, 2026-12-05). A campaign whose only event is a tagged completion
+      // keeps its row, with completed = unknown (null), never 0. A duplicate
+      // of a KNOWN count adds nothing.
+      if (!signupKnown) campaignRowFor(r);
+      continue;
+    }
     countByEvent.set(r.event_name, (countByEvent.get(r.event_name) ?? 0) + 1);
 
     const column = CAMPAIGN_EVENT_COLUMN.get(r.event_name);
     if (column) {
-      const campaign = campaignLabel(r.metadata?.["utm_campaign"]);
-      // No campaign on the first-touch record → organic / untagged traffic.
-      // Excluded rather than bucketed, so the table only ever lists things
-      // that were actually published with a campaign tag.
-      if (campaign) {
-        const content = campaignLabel(r.metadata?.["utm_content"]) ?? CAMPAIGN_NONE;
-        // A JSON-encoded pair, not a delimiter-joined string: the labels come
-        // from client-supplied metadata, and any single separator character
-        // could be smuggled INTO a label to collide two distinct variants into
-        // one row. Encoding removes the question entirely.
-        const key = JSON.stringify([campaign, content]);
-        let row = campaignRows.get(key);
-        if (!row) {
-          row = {
-            campaign,
-            content,
-            landing: 0,
-            jobOpened: 0,
-            ctaClicked: 0,
-            registrationStarted: 0,
-            signupCompleted: signupKnown ? 0 : null,
-            returnedToJob: 0,
-            compared: 0,
-            interest: 0,
-            profileSaved: 0,
-            profileMatchable: 0,
-            journalEntrySaved: 0,
-            jobSearch: 0,
-          };
-          campaignRows.set(key, row);
-        }
-        (row[column] as number) += 1;
-      }
+      const row = campaignRowFor(r);
+      if (row) (row[column] as number) += 1;
     }
 
     if (isConversionRow(r.event_name, r.metadata)) {

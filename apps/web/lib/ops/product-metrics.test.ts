@@ -4,7 +4,15 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { RPC_CATALOGUE, computeProductMetrics, metricReal, metricTotal } from "./product-metrics";
+import {
+  RPC_CATALOGUE,
+  SIGNUP_ARRIVALS_LEGACY_KEY,
+  SIGNUP_READER_PROBE_RPC,
+  classifySignupReaderProbe,
+  computeProductMetrics,
+  metricReal,
+  metricTotal,
+} from "./product-metrics";
 import { SIGNALS, evaluateSignals } from "./product-monitor";
 
 const NOW = Date.parse("2026-10-12T12:00:00Z");
@@ -305,4 +313,45 @@ describe("the service-role metrics section stays behind the superadmin gate", ()
     expect(page.indexOf("await requireSuperadmin(locale)")).toBeGreaterThan(-1);
     expect(page.indexOf("await requireSuperadmin(locale)")).toBeLessThan(page.indexOf("<ProductMetricsSection />"));
   }, 30_000);
+});
+
+describe("signup_completed_7d is labelled by the reader that answered (Codex P2, 2026-12-05)", () => {
+  const client = (probe: { data: unknown; error: unknown }) =>
+    ({
+      rpc: async (fn: string) =>
+        fn === SIGNUP_READER_PROBE_RPC ? probe : { data: { signup_completed_7d: 9, registration_started_7d: 12 }, error: null },
+      from: () => {
+        const b: any = { select: () => b, gte: () => b, limit: () => b, then: (r: (v: unknown) => void) => r({ data: [], error: null }) };
+        return b;
+      },
+    }) as any;
+  const find = (s: Awaited<ReturnType<typeof computeProductMetrics>>, k: string) => s.metrics.find((m) => m.key === k);
+
+  it("the once-per-account reader (migration present): completed registrations", async () => {
+    const s = await computeProductMetrics(client({ data: null, error: null }), NOW);
+    expect(find(s, "signup_completed_7d")!.value).toBe(9);
+    expect(find(s, SIGNUP_ARRIVALS_LEGACY_KEY)).toBeUndefined();
+  });
+  it("the OLD reader (function missing): never 'completed registrations'; the raw number is legacy arrivals", async () => {
+    for (const code of ["PGRST202", "42883"]) {
+      const s = await computeProductMetrics(client({ data: null, error: { code } }), NOW);
+      const completed = find(s, "signup_completed_7d")!;
+      expect(completed.value).toBeNull();
+      expect(completed.rule).toMatch(/^UNKNOWN until migration 20261204150000/);
+      const legacy = find(s, SIGNUP_ARRIVALS_LEGACY_KEY)!;
+      expect(legacy.value).toBe(9);
+      expect(legacy.rule).toMatch(/LEGACY reader: raw signup_completed events \(onboarding arrivals/);
+      expect(legacy.rule).toContain("not completed registrations");
+      // The monitor's signup signals read the completed count: UNKNOWN, not a raw-event comparison.
+      const sig = evaluateSignals(s, { searchMedianMs: 700 }).find((x) => x.id === "signup-broken")!;
+      expect(sig.state).toBe("UNKNOWN");
+    }
+  });
+  it("an unreadable probe is UNKNOWN; a permission refusal means the function exists", async () => {
+    expect(classifySignupReaderProbe({ code: "08006" })).toBe("unknown");
+    expect(classifySignupReaderProbe({ code: "42501" })).toBe("accounts");
+    const s = await computeProductMetrics(client({ data: null, error: { code: "08006" } }), NOW);
+    expect(find(s, "signup_completed_7d")!.value).toBeNull();
+    expect(find(s, SIGNUP_ARRIVALS_LEGACY_KEY)).toBeUndefined();
+  });
 });

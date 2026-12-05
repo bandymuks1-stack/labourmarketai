@@ -10,7 +10,7 @@ import {
   telemetryAppVersion,
   telemetryOriginFromEnv,
 } from "./production-host";
-import { firstTouchFromUserMetadata } from "./first-touch-user-metadata";
+import { boundCampaignRecord, firstTouchFromUserMetadata } from "./first-touch-user-metadata";
 import {
   SIGNUP_COMPLETED_DROPPED_KEYS,
   signupRouteTemplate,
@@ -190,6 +190,35 @@ const BOUNDED_METADATA_VALUES: Readonly<Record<string, ReadonlySet<string>>> = {
 };
 
 const SCALAR_VALUE_MAX = 200;
+
+/** The campaign keys a metadata object may carry (first touch). */
+const CAMPAIGN_METADATA_KEYS: readonly string[] = [
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_content",
+  "utm_term",
+  "referrer_host",
+  "landing_path",
+];
+
+/** The caller's metadata with every string campaign value byte-capped
+ *  (lib/telemetry/first-touch-user-metadata.ts capCampaignValue); other keys
+ *  untouched. A non-object passes through for the sanitizer to refuse. */
+function boundCallerCampaign(raw: Record<string, unknown>): Record<string, unknown> {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const campaign: Record<string, unknown> = {};
+  for (const key of CAMPAIGN_METADATA_KEYS) {
+    if (key in raw) campaign[key] = raw[key];
+  }
+  const bounded = boundCampaignRecord(campaign);
+  return { ...withoutCampaignKeys(raw), ...bounded };
+}
+
+function withoutCampaignKeys(raw: Record<string, unknown>): Record<string, unknown> {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  return Object.fromEntries(Object.entries(raw).filter(([k]) => !CAMPAIGN_METADATA_KEYS.includes(k)));
+}
 const METADATA_BYTE_MAX = 2048;
 
 export async function recordTelemetryEvent(
@@ -270,16 +299,26 @@ export async function recordTelemetryEvent(
   // analytics at sign-up (lib/consent/analytics-consent.ts), and a client
   // event exists only after that same yes. If the extra keys would push the
   // row over the byte cap, the event is kept without them.
+  // The caller's campaign values are capped by BYTES before the byte check
+  // (Codex P2, 2026-12-05): 120 multibyte characters per value could take the
+  // row over the cap and fail it before the database could drop them.
+  const callerMetadata = boundCallerCampaign(input.metadata ?? {});
   const accountFirstTouch =
     user && input.omitAccountCampaign !== true ? firstTouchFromUserMetadata(user.user_metadata) : {};
   const withAccountFirstTouch =
     Object.keys(accountFirstTouch).length > 0
-      ? sanitizeMetadata({ ...accountFirstTouch, ...(input.metadata ?? {}) }, originStamp)
+      ? sanitizeMetadata({ ...accountFirstTouch, ...callerMetadata }, originStamp)
       : "too_large";
-  const sanitizedMetadata =
+  let sanitizedMetadata =
     withAccountFirstTouch === "too_large" || withAccountFirstTouch === "invalid"
-      ? sanitizeMetadata(input.metadata ?? {}, originStamp)
+      ? sanitizeMetadata(callerMetadata, originStamp)
       : withAccountFirstTouch;
+  // signup_completed: a size failure is never final. Still over the cap, the
+  // row goes without its campaign keys, as the recorder itself does (it drops
+  // them first); the account's own campaign is read again by the recorder.
+  if (sanitizedMetadata === "too_large" && eventName === "signup_completed") {
+    sanitizedMetadata = sanitizeMetadata(withoutCampaignKeys(callerMetadata), originStamp);
+  }
   if (sanitizedMetadata === "too_large") {
     return {
       ok: false,

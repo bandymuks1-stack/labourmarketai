@@ -77,9 +77,9 @@ Wir messen, wie das Produkt genutzt wird: welche Seiten und Schritte Personen er
 |---|---|---|---|
 | `lm.attr.first` | lokaler Speicher | bis Sie ihn löschen | Kampagnendaten des ersten Besuchs (`utm_*`-Tags, verweisende Website, Einstiegsseite). Bei der Registrierung werden sie in Ihren Kontodatensatz übernommen |
 | `lm.funnel.last_seen_day` | lokaler Speicher | bis Sie ihn löschen | der letzte Tag, an dem Sie aktiv waren, um täglich aktive Nutzer zu zählen |
-| `lm.funnel.signup_repair.<hash>` | lokaler Speicher | bis Sie ihn löschen | für jedes auf diesem Gerät angemeldete Konto, dass dieser Browser die Prüfung seiner Registrierung abgeschlossen hat (gezählt oder nicht zählbar); der Name ist ein Hashwert, nicht die Kontokennung |
+| `lm.funnel.signup_repair.<hash>` | lokaler Speicher | bis Sie ihn löschen | für jedes auf diesem Gerät angemeldete Konto, dass dieser Browser die Prüfung seiner Registrierung abgeschlossen hat (gezählt oder nicht zählbar) oder dass die Prüfung noch aussteht; der Name ist ein Hashwert, nicht die Kontokennung |
 | `lm.pilot.session` | Sitzungsspeicher | bis der Tab geschlossen wird | eine zufällige Sitzungs-ID, die mit jedem Analyseereignis gesendet wird |
-| `lm.funnel.*` (zum Beispiel `landing_fired`, `login_succeeded`) | Sitzungsspeicher | bis der Tab geschlossen wird | verhindert, dass dasselbe Analyseereignis doppelt gezählt wird |
+| `lm.funnel.*` (zum Beispiel `landing_fired`, `login_succeeded`, `pricing_viewed.pricing`) | Sitzungsspeicher | bis der Tab geschlossen wird | verhindert, dass dasselbe Analyseereignis doppelt gezählt wird |
 
 Wenn Sie nicht einwilligen, funktioniert das Produkt genauso.
 

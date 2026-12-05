@@ -6118,11 +6118,11 @@
         },
         {
           "name": "Aktivitätsmarker (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
-          "purpose": "Browserspeicher. Der letzte Tag, an dem Sie aktiv waren, und für jedes auf diesem Gerät angemeldete Konto ein Marker, dass dieser Browser die Prüfung seiner Registrierung abgeschlossen hat (gezählt oder nicht zählbar). Der Name des Markers enthält nicht die Kontokennung."
+          "purpose": "Browserspeicher. Der letzte Tag, an dem Sie aktiv waren, und für jedes auf diesem Gerät angemeldete Konto ein Marker, dass dieser Browser die Prüfung seiner Registrierung abgeschlossen hat (gezählt oder nicht zählbar) oder dass die Prüfung noch aussteht. Der Name des Markers enthält nicht die Kontokennung."
         },
         {
-          "name": "Einmal-Zählmarker (lm.funnel.login_succeeded, lm.funnel.landing_fired)",
-          "purpose": "Tab-Speicher. Verhindert, dass dasselbe Messereignis doppelt gezählt wird."
+          "name": "Einmal-Zählmarker (lm.funnel.login_succeeded, lm.funnel.landing_fired, lm.funnel.<event>)",
+          "purpose": "Tab-Speicher. Verhindert, dass dasselbe Messereignis, etwa ein Seitenaufruf (lm.funnel.pricing_viewed.pricing), doppelt gezählt wird."
         }
       ],
       "analyticsBasis": "Eine Ablehnung oder ein Widerruf entfernt diese Einträge sofort von diesem Gerät; wenn Sie angemeldet sind, wird auch die bei Ihrem Konto gespeicherte Kampagne gelöscht. Die Messung selbst beruht auf unserem berechtigten Interesse an der Verbesserung des Produkts (Art. 6 Abs. 1 lit. f DSGVO), und Sie können ihr wie in der Datenschutzerklärung beschrieben widersprechen."

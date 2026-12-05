@@ -128,6 +128,37 @@ export const RPC_CATALOGUE: readonly Def[] = [
 
 type RpcPayload = Record<string, unknown>;
 
+/**
+ * WHICH `signup_completed_7d` READER IS LIVE (Codex P2, 2026-12-05). The app
+ * deploys BEFORE migration 20261204150000 (its APPLY ORDER). Until it is in,
+ * `ops_product_metrics_v1` is the old body, which counts raw
+ * `signup_completed` events: arrivals on onboarding, not completed
+ * registrations once per account. That migration (and only it) creates
+ * `signup_completed_cutover_v1` and its rollback drops it together with the
+ * old body's return, so the function's presence tells the two readers apart.
+ * The probe is read-only (the function returns a timestamp, null for a
+ * caller that is not a platform admin).
+ */
+export const SIGNUP_READER_PROBE_RPC = "signup_completed_cutover_v1";
+export type SignupReader = "accounts" | "legacy" | "unknown";
+
+/** Pure: the probe's error → which reader answered. Missing function
+ *  (PostgREST PGRST202, Postgres 42883) = legacy; no error or "not granted"
+ *  (42501: the function exists) = the once-per-account reader; anything else
+ *  = unknown. */
+export function classifySignupReaderProbe(error: { code?: string | null } | null | undefined): SignupReader {
+  if (!error) return "accounts";
+  const code = String(error.code ?? "");
+  if (code === "PGRST202" || code === "42883") return "legacy";
+  if (code === "42501") return "accounts";
+  return "unknown";
+}
+
+const SIGNUP_COMPLETED_KEY = "signup_completed_7d";
+
+/** The legacy reader's raw number, labelled for what it is. */
+export const SIGNUP_ARRIVALS_LEGACY_KEY = "signup_arrivals_legacy_7d";
+
 /** Flatten the function's nested groups into the catalogue's keys. */
 function flatten(raw: RpcPayload): Record<string, unknown> {
   const out: Record<string, unknown> = { ...raw };
@@ -185,7 +216,36 @@ export async function computeProductMetrics(client: SupabaseClient, now: number 
   const { data, error } = await client.rpc(METRICS_RPC);
   const flat = !error && data && typeof data === "object" ? flatten(data as RpcPayload) : null;
   if (!flat) unknown.push({ source: METRICS_RPC, reason: error?.code ?? "no_result" });
-  for (const d of RPC_CATALOGUE) metrics.push({ ...d, value: flat ? asValue(flat[d.key]) : null });
+  // Which signup reader answered: the probe runs only when there is a number
+  // to label.
+  const signupReader: SignupReader = flat
+    ? classifySignupReaderProbe((await client.rpc(SIGNUP_READER_PROBE_RPC)).error)
+    : "accounts";
+  for (const d of RPC_CATALOGUE) {
+    const value = flat ? asValue(flat[d.key]) : null;
+    if (d.key === SIGNUP_COMPLETED_KEY && signupReader !== "accounts") {
+      // Never a raw event count under the "completed registrations" label:
+      // UNKNOWN here, and the legacy number on its own honest row.
+      metrics.push({
+        ...d,
+        value: null,
+        rule:
+          signupReader === "legacy"
+            ? "UNKNOWN until migration 20261204150000: the live reader counts raw events, not completed registrations"
+            : "UNKNOWN: the reader version could not be read",
+      });
+      if (signupReader === "legacy") {
+        metrics.push({
+          ...d,
+          key: SIGNUP_ARRIVALS_LEGACY_KEY,
+          value,
+          rule: "LEGACY reader: raw signup_completed events (onboarding arrivals, repeats included), not completed registrations",
+        });
+      }
+      continue;
+    }
+    metrics.push({ ...d, value });
+  }
 
   const integrity = Object.fromEntries(
     INTEGRITY_KEYS.map((k) => {

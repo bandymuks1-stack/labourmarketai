@@ -550,3 +550,33 @@ describe("getAcquisitionFunnel: a failed signup lookup is reported, not hidden (
     expect(cell(before)).toBe(2);
   });
 });
+
+describe("an UNKNOWN completion count never drops its campaign (Codex P2, 2026-12-05)", () => {
+  const tagged = (profile: string, id: string) => ({
+    ...row(FUNNEL_EVENTS.signupCompleted, campaign("only-signups", "lt"), profile),
+    created_at: "2026-12-03T10:00:00Z",
+    id,
+    session_id: "server:signup",
+  });
+  it("a campaign whose only event is a tagged completion keeps its row, completed = unknown (null)", () => {
+    const out = summariseFunnel([tagged("acct-1", "a")], new Set(), null);
+    const r = out.campaigns.find((c) => c.campaign === "only-signups");
+    expect(r).toBeDefined();
+    expect(r!.content).toBe("lt");
+    expect(r!.signupCompleted).toBeNull();
+    expect(r!.landing).toBe(0);
+  });
+  it("with a KNOWN count the same campaign shows its completion; a duplicate adds no row", () => {
+    const known = summariseFunnel([tagged("acct-1", "a")], new Set(), {
+      countedBefore: new Set<string>(),
+      onboarded: new Set(["acct-1"]),
+    });
+    expect(known.campaigns.find((c) => c.campaign === "only-signups")?.signupCompleted).toBe(1);
+    const later = { ...tagged("acct-1", "b"), created_at: "2026-12-04T10:00:00Z", metadata: campaign("dup-only") };
+    const deduped = summariseFunnel([tagged("acct-1", "a"), later], new Set(), {
+      countedBefore: new Set<string>(),
+      onboarded: new Set(["acct-1"]),
+    });
+    expect(deduped.campaigns.find((c) => c.campaign === "dup-only")).toBeUndefined();
+  });
+});

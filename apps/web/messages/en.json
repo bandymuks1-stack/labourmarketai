@@ -6118,11 +6118,11 @@
         },
         {
           "name": "Activity markers (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
-          "purpose": "Browser storage. The last day you were active, and, for each account signed in on this device, a marker that this browser has finished checking its sign-up (counted, or not countable). The marker's name does not contain the account identifier."
+          "purpose": "Browser storage. The last day you were active, and, for each account signed in on this device, a marker that this browser has finished checking its sign-up (counted, or not countable) or that the check is still pending. The marker's name does not contain the account identifier."
         },
         {
-          "name": "Count-once markers (lm.funnel.login_succeeded, lm.funnel.landing_fired)",
-          "purpose": "Tab storage. Stops the same measurement event being counted twice."
+          "name": "Count-once markers (lm.funnel.login_succeeded, lm.funnel.landing_fired, lm.funnel.<event>)",
+          "purpose": "Tab storage. Stops the same measurement event, such as a page view (lm.funnel.pricing_viewed.pricing), being counted twice."
         }
       ],
       "analyticsBasis": "Refusing or withdrawing removes these items from this device at once; if you are signed in, the campaign kept with your account is cleared too. The measurement itself is based on our legitimate interest in improving the product (GDPR Art. 6(1)(f)), and you can object to it as described in the Privacy Policy."

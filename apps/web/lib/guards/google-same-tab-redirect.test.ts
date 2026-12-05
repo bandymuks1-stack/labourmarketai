@@ -96,7 +96,7 @@ describe("google sign-in — BOTH auth surfaces are account-creating (new-user h
     expect(read("components/app/login-form.tsx")).not.toMatch(/SignupPending/);
     expect(read("components/app/session-telemetry.tsx")).not.toMatch(/signupCompleted|consumeSignupPending/);
     expect(read("app/[locale]/onboarding/page.tsx")).toMatch(/<SessionTelemetry \/>/);
-    expect(read("lib/auth/actions.ts")).toMatch(/await recordSignupCompleted\(user, wasOnboarded, parseAnalyticsConsent\(formData\.get\("analytics_consent"\)\), \{/);
+    expect(read("lib/auth/actions.ts")).toMatch(/await recordSignupCompleted\(user, null, analyticsConsent, \{/);
   });
 });
 
