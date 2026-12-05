@@ -79,6 +79,11 @@ export type TelemetryEventInput = {
    *  the return visit's are not the registration's (Codex P3, round 11; the
    *  recorder applies the same rule). It can only remove data. */
   signupRepaired?: boolean;
+  /** `signup_completed` only, server-side callers only (a browser cannot
+   *  send a function): checked RIGHT BEFORE the recorder call; false means
+   *  the caller already stopped waiting, so nothing is started (Codex P2,
+   *  round 12; lib/telemetry/signup-completed.ts withTimeout). */
+  mayStart?: () => boolean;
 };
 
 export type PilotEventResult =
@@ -332,6 +337,11 @@ export async function recordTelemetryEvent(
       ),
     );
     const repaired = input.signupRepaired === true;
+    // The caller's start gate, read with nothing awaited before the call: a
+    // timed-out attempt never starts a write later (Codex P2, round 12).
+    if (typeof input.mayStart === "function" && !input.mayStart()) {
+      return { ok: false, code: "insert_failed", message: "signup_completed not started: caller timed out" };
+    }
     const { data: outcome, error: rpcError } = await rpcAny("record_signup_completed_v1", {
       p_consent: consent,
       // The route's template only: no query string, fragment or token

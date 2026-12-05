@@ -77,6 +77,10 @@ type ServerFunnelOptions = {
   /** `signup_completed` only: written by the later-visit repair (the row is
    *  marked `repaired`, with no locale or build; 20261204150000). */
   signupRepaired?: boolean;
+  /** `signup_completed` only: the caller's start gate, checked right before
+   *  the database call; false = the caller stopped waiting, write nothing
+   *  (lib/telemetry/signup-completed.ts withTimeout). */
+  mayStart?: () => boolean;
 };
 
 /**
@@ -117,6 +121,7 @@ export async function recordServerFunnelEvent(
       ...(opts.analyticsConsent ? { analyticsConsent: opts.analyticsConsent } : {}),
       ...(withCampaign && opts.firstTouchFallback ? { firstTouchFallback: opts.firstTouchFallback } : {}),
       ...(opts.signupRepaired === true ? { signupRepaired: true } : {}),
+      ...(opts.mayStart ? { mayStart: opts.mayStart } : {}),
     });
   } catch (e) {
     return {

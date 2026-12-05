@@ -11,7 +11,7 @@ import {
 } from "@/lib/consent/analytics-consent";
 import { clearAccountCampaign } from "@/lib/consent/account-campaign";
 import { repairSignupCompleted } from "@/lib/telemetry/signup-completed-actions";
-import { getFirstTouchAttribution, getFirstTouchCapturedAt } from "@/lib/telemetry/attribution";
+import { getSignupRepairFirstTouch } from "@/lib/telemetry/attribution";
 import { repairSignupOncePerAccount, signupRepairKey } from "@/lib/telemetry/signup-repair-marker";
 
 /** The repair, once per account on this device (lib/telemetry/
@@ -23,8 +23,13 @@ function repairSignupForThisDevice(): Promise<void> {
     consent: hasAnalyticsConsent,
     storage: () => window.localStorage,
     // The campaign rides with its capture time: the server credits it only
-    // when it was captured inside this account's registration window.
-    ask: () => repairSignupCompleted("granted", getFirstTouchAttribution(), getFirstTouchCapturedAt()),
+    // when it was captured inside this account's registration window. It is
+    // validated and templated HERE, before it leaves the device; a record
+    // without a capture time sends nothing (Codex P2, round 12).
+    ask: () => {
+      const { firstTouch, capturedAt } = getSignupRepairFirstTouch();
+      return repairSignupCompleted("granted", firstTouch, capturedAt);
+    },
   });
 }
 

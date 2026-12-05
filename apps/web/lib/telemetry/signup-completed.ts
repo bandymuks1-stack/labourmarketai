@@ -234,15 +234,27 @@ const ATTEMPT_TIMED_OUT: RecordPilotEventResult = Object.freeze({
   message: "timeout",
 });
 
+/**
+ * Run one attempt for at most `ms`. `run` receives a START GATE (Codex P2,
+ * round 12): once the time is up the gate answers false, and the recorder
+ * checks it right before it starts the database call (recordTelemetryEvent).
+ * An attempt still preparing (session, headers) when it timed out therefore
+ * never starts a write later with the consent read at submit. A call that
+ * had already started cannot be recalled (see the RESIDUAL below).
+ */
 function withTimeout(
-  run: () => Promise<RecordPilotEventResult>,
+  run: (mayStart: () => boolean) => Promise<RecordPilotEventResult>,
   ms: number,
 ): Promise<RecordPilotEventResult> {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let timedOut = false;
   const timeout = new Promise<RecordPilotEventResult>((resolve) => {
-    timer = setTimeout(() => resolve(ATTEMPT_TIMED_OUT), ms);
+    timer = setTimeout(() => {
+      timedOut = true;
+      resolve(ATTEMPT_TIMED_OUT);
+    }, ms);
   });
-  return Promise.race([run(), timeout]).finally(() => clearTimeout(timer));
+  return Promise.race([run(() => !timedOut), timeout]).finally(() => clearTimeout(timer));
 }
 
 /** Pure: the device's first-touch record as the browser sent it (a JSON
@@ -302,8 +314,9 @@ export async function recordSignupCompleted(
   const firstTouch = parseFirstTouchField(opts.firstTouch ?? null);
   const attempt = () =>
     withTimeout(
-      () =>
+      (mayStart) =>
         record(FUNNEL_EVENTS.signupCompleted, {
+          mayStart,
           source: SIGNUP_COMPLETED_SOURCE,
           route: "/onboarding",
           result: "info",

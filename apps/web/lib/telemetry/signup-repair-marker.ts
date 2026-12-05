@@ -158,6 +158,32 @@ export async function markSignupRepairPending(
   writeSignupRepairMarker(key, SIGNUP_REPAIR_PENDING);
 }
 
+/** The longest the onboarding submit waits for the optional PENDING marker
+ *  (Codex P2, round 12): the marker needs the browser session
+ *  (auth.getSession), which can stall; registration must never wait on
+ *  analytics. Past it the submit goes on and the marker may land later (its
+ *  own consent re-check still holds) or not at all: an absent marker also
+ *  asks the repair, so nothing is lost. */
+export const SIGNUP_REPAIR_PENDING_WAIT_MS = 300;
+
+/** Await `work` for at most `ms`; a rejection or the time limit both just
+ *  end the wait. The work itself is not cancelled. */
+async function waitAtMost(work: () => Promise<void>, ms: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      Promise.resolve()
+        .then(work)
+        .catch(() => undefined),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** What {@link submitOnboardingWithSignupConsent} needs; injected so the
  *  order is pinned by a behaviour test. */
 export type OnboardingSubmitSteps = {
@@ -171,6 +197,8 @@ export type OnboardingSubmitSteps = {
   markPending: () => Promise<void>;
   /** The onboarding action. */
   submit: (form: FormData) => Promise<unknown>;
+  /** The marker's wait limit (default {@link SIGNUP_REPAIR_PENDING_WAIT_MS}). */
+  markPendingWaitMs?: number;
 };
 
 /**
@@ -181,13 +209,19 @@ export type OnboardingSubmitSteps = {
  * withdrawn while the invitation was being accepted therefore sends a
  * non-granted value and no campaign. The server cannot check more: the
  * choice lives in this device's storage, and it only ever REMOVES a count.
+ *
+ * The PENDING marker is optional analytics: it is waited for at most
+ * {@link SIGNUP_REPAIR_PENDING_WAIT_MS} and its failure is ignored, so a
+ * stalled session read never holds the registration (Codex P2, round 12).
  */
 export async function submitOnboardingWithSignupConsent(
   form: FormData,
   steps: OnboardingSubmitSteps,
 ): Promise<void> {
   if (steps.before) await steps.before();
-  if (steps.readChoice() === "granted") await steps.markPending();
+  if (steps.readChoice() === "granted") {
+    await waitAtMost(steps.markPending, steps.markPendingWaitMs ?? SIGNUP_REPAIR_PENDING_WAIT_MS);
+  }
   // After the last await: the payload is built from the choice of NOW.
   const choice = steps.readChoice();
   form.set("analytics_consent", choice === "granted" || choice === "refused" ? choice : "none");

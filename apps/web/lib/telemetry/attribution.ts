@@ -183,3 +183,49 @@ export function getFirstTouchCapturedAt(): string | null {
   if (typeof at !== "string" || !Number.isFinite(Date.parse(at))) return null;
   return at;
 }
+
+/** The keys a first-touch record may carry (the capture writes no other). */
+const FIRST_TOUCH_KEYS = [...UTM_KEYS, "referrer_host", "landing_path"] as const;
+
+/** What the later-visit `signup_completed` repair sends. */
+export type SignupRepairFirstTouch = {
+  firstTouch: FirstTouchAttribution | null;
+  capturedAt: string | null;
+};
+
+const NO_REPAIR_FIRST_TOUCH: SignupRepairFirstTouch = Object.freeze({ firstTouch: null, capturedAt: null });
+
+/**
+ * Pure: the first-touch payload of the later-visit repair, built from a
+ * stored record BEFORE anything leaves the device (Codex P2, round 12). A
+ * record without a valid capture time (one stored before capture times
+ * existed, perhaps with a full invitation landing path) sends NOTHING: the
+ * server would not credit it anyway. Otherwise only the allowlisted keys
+ * with plain string values survive, sanitized, and `landing_path` is
+ * reduced to its route template (no invitation or auth token).
+ */
+export function signupRepairFirstTouchPayload(
+  stored: Record<string, unknown> | null | undefined,
+): SignupRepairFirstTouch {
+  if (!stored || typeof stored !== "object" || Array.isArray(stored)) return NO_REPAIR_FIRST_TOUCH;
+  const at = stored[CAPTURED_AT_KEY];
+  if (typeof at !== "string" || at.length === 0 || at.length > 64 || !Number.isFinite(Date.parse(at))) {
+    return NO_REPAIR_FIRST_TOUCH;
+  }
+  const record: FirstTouchAttribution = {};
+  for (const key of FIRST_TOUCH_KEYS) {
+    const raw = stored[key];
+    if (typeof raw !== "string") continue;
+    const value = sanitizeValue(key === "landing_path" ? signupRouteTemplate(raw) : raw);
+    if (value) record[key] = value;
+  }
+  if (Object.keys(record).length === 0) return NO_REPAIR_FIRST_TOUCH;
+  return { firstTouch: record, capturedAt: at };
+}
+
+/** The repair's first-touch payload from this device, or nothing without
+ *  consent ({@link signupRepairFirstTouchPayload}). */
+export function getSignupRepairFirstTouch(): SignupRepairFirstTouch {
+  if (!hasAnalyticsConsent()) return NO_REPAIR_FIRST_TOUCH;
+  return signupRepairFirstTouchPayload(readStoreRaw());
+}

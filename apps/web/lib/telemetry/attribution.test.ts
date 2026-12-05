@@ -9,6 +9,8 @@ import {
   captureFirstTouchAttribution,
   getFirstTouchAttribution,
   getFirstTouchCapturedAt,
+  getSignupRepairFirstTouch,
+  signupRepairFirstTouchPayload,
 } from "@/lib/telemetry/attribution";
 
 /**
@@ -182,5 +184,40 @@ describe("the capture time rides beside the campaign, never in it (Codex P2)", (
     expect(getFirstTouchCapturedAt()).toBeNull();
     installWindow(memoryStore());
     expect(getFirstTouchCapturedAt()).toBeNull();
+  });
+});
+
+describe("the repair's first-touch payload is validated on the device before it is sent (Codex P2 round 12)", () => {
+  const AT = "2026-12-01T10:00:00.000Z";
+  it("a legacy record without captured_at sends nothing at all", () => {
+    const legacy = { utm_campaign: "w1", landing_path: "/lt/invite/Zx81kQ_tok3n" };
+    expect(signupRepairFirstTouchPayload(legacy)).toEqual({ firstTouch: null, capturedAt: null });
+    expect(signupRepairFirstTouchPayload({ ...legacy, captured_at: "not a date" })).toEqual({ firstTouch: null, capturedAt: null });
+    expect(signupRepairFirstTouchPayload({ ...legacy, captured_at: 12 })).toEqual({ firstTouch: null, capturedAt: null });
+    expect(signupRepairFirstTouchPayload(null)).toEqual({ firstTouch: null, capturedAt: null });
+    installWindow(memoryStore({ [KEY]: JSON.stringify(legacy) }));
+    expect(getSignupRepairFirstTouch()).toEqual({ firstTouch: null, capturedAt: null });
+  });
+  it("a record with captured_at is templated and allowlisted: no token, no extra key", () => {
+    const stored = {
+      utm_source: "fb",
+      utm_campaign: "w1",
+      referrer_host: "m.facebook.com",
+      landing_path: "/lt/invite/Zx81kQ_tok3n?ref=mail",
+      email: "someone@example.test",
+      utm_term: 42,
+      captured_at: AT,
+    };
+    const out = signupRepairFirstTouchPayload(stored);
+    expect(out).toEqual({
+      firstTouch: { utm_source: "fb", utm_campaign: "w1", referrer_host: "m.facebook.com", landing_path: "/lt/invite/[token]" },
+      capturedAt: AT,
+    });
+    expect(JSON.stringify(out)).not.toMatch(/tok3n|someone|captured_at/);
+    installWindow(memoryStore({ [KEY]: JSON.stringify(stored) }));
+    expect(getSignupRepairFirstTouch()).toEqual(out);
+  });
+  it("a record with only unknown keys sends nothing", () => {
+    expect(signupRepairFirstTouchPayload({ email: "x@y.z", captured_at: AT })).toEqual({ firstTouch: null, capturedAt: null });
   });
 });

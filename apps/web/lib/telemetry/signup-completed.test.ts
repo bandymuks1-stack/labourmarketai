@@ -27,6 +27,7 @@ import {
 import {
   SIGNUP_REPAIR_KEY_PREFIX,
   SIGNUP_REPAIR_PENDING,
+  SIGNUP_REPAIR_PENDING_WAIT_MS,
   SIGNUP_REPAIR_SETTLED,
   isSignupRepairSettled,
   markSignupRepairPending,
@@ -190,7 +191,13 @@ describe("recordSignupCompleted", () => {
     expect(record).toHaveBeenCalledTimes(1);
     const [event, opts] = record.mock.calls[0];
     expect(event).toBe("signup_completed");
-    expect(opts).toEqual({ source: SIGNUP_COMPLETED_SOURCE, route: "/onboarding", result: "info", analyticsConsent: "granted" });
+    expect(opts).toEqual({
+      source: SIGNUP_COMPLETED_SOURCE,
+      route: "/onboarding",
+      result: "info",
+      analyticsConsent: "granted",
+      mayStart: expect.any(Function),
+    });
     // The surface is written by the database from the account's first identity.
     expect(JSON.stringify(opts)).not.toMatch(/surface/);
   });
@@ -221,6 +228,41 @@ describe("recordSignupCompleted", () => {
     const always = vi.fn().mockResolvedValue(fail("fetch failed"));
     await expect(recordSignupCompleted(person, false, "granted", { record: always })).resolves.toBe("failed");
     expect(always).toHaveBeenCalledTimes(2);
+  });
+  it("a timed-out attempt that had not started its write never starts it later (Codex P2 round 12)", async () => {
+    // The recorder is still preparing (session, headers) when the time runs out.
+    let prepared: () => void = () => undefined;
+    const write = vi.fn();
+    const preparing = vi.fn().mockImplementation(async (_event: string, opts: { mayStart?: () => boolean }) => {
+      await new Promise<void>((done) => {
+        prepared = done;
+      });
+      // Exactly what recordTelemetryEvent does right before the database call.
+      if (opts.mayStart && !opts.mayStart()) return fail("not started");
+      write();
+      return ok;
+    });
+    await expect(recordSignupCompleted(person, false, "granted", { record: preparing, timeoutMs: 5 })).resolves.toBe("failed");
+    prepared();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(write).not.toHaveBeenCalled();
+    expect(preparing).toHaveBeenCalledTimes(1);
+    // In time, the gate is open and the write starts.
+    const quick = vi.fn().mockImplementation(async (_event: string, opts: { mayStart?: () => boolean }) => {
+      expect(opts.mayStart?.()).toBe(true);
+      return ok;
+    });
+    await expect(recordSignupCompleted(person, false, "granted", { record: quick })).resolves.toBe("recorded");
+  });
+  it("the recorder checks the start gate with nothing awaited before the database call", () => {
+    const actionsSrc = read(join(WEB, "lib", "telemetry", "actions.ts"));
+    const gate = actionsSrc.indexOf('if (typeof input.mayStart === "function" && !input.mayStart()) {');
+    const call = actionsSrc.indexOf('await rpcAny("record_signup_completed_v1"');
+    expect(gate).toBeGreaterThan(0);
+    expect(call).toBeGreaterThan(gate);
+    expect(actionsSrc.slice(gate, call)).not.toMatch(/await /);
+    const funnel = read(join(WEB, "lib", "telemetry", "server-funnel.ts"));
+    expect(funnel).toContain("...(opts.mayStart ? { mayStart: opts.mayStart } : {}),");
   });
   it("gives each attempt an explicit timeout (2 s), so onboarding never hangs on telemetry", async () => {
     expect(SIGNUP_RECORD_ATTEMPT_TIMEOUT_MS).toBe(2000);
@@ -358,7 +400,9 @@ describe("the later-visit repair (a lost row, or consent given after onboarding)
     // The beacon asks only after a yes (mount and the consent listeners);
     // the repair itself checks consent again right before the call.
     expect(beacon).toContain("if (!hasAnalyticsConsent()) return;");
-    expect(beacon).toContain('ask: () => repairSignupCompleted("granted", getFirstTouchAttribution(), getFirstTouchCapturedAt()),');
+    expect(beacon).toContain("const { firstTouch, capturedAt } = getSignupRepairFirstTouch();");
+    expect(beacon).toContain('return repairSignupCompleted("granted", firstTouch, capturedAt);');
+    expect(beacon).not.toMatch(/getFirstTouchAttribution\(\)/);
     expect(beacon).toContain("consent: hasAnalyticsConsent,");
     const fnA = marker.slice(marker.indexOf("export async function repairSignupOncePerAccount"));
     const yes = fnA.indexOf("if (!steps.consent()) return;");
@@ -389,7 +433,7 @@ describe("the later-visit repair (a lost row, or consent given after onboarding)
   });
   it("the wizard marks the repair PENDING before it submits with a yes; the action keeps the outcome (Codex P1)", () => {
     const fn = marker.slice(marker.indexOf("export async function submitOnboardingWithSignupConsent"));
-    const pending = fn.indexOf('if (steps.readChoice() === "granted") await steps.markPending();');
+    const pending = fn.indexOf("await waitAtMost(steps.markPending, steps.markPendingWaitMs ?? SIGNUP_REPAIR_PENDING_WAIT_MS);");
     expect(pending).toBeGreaterThan(0);
     expect(pending).toBeLessThan(fn.indexOf("await steps.submit(form);"));
     // Consent re-checked AFTER the key lookup, right before the write (Codex P3).
@@ -1170,6 +1214,38 @@ describe("the onboarding submit reads the analytics choice AFTER every await (Co
     const { steps, log } = makeSteps(["maybe"]);
     await submitOnboardingWithSignupConsent(new FormData(), { ...steps, before: undefined });
     expect(log).toEqual(["read:maybe", "read:maybe", "submit:none:null"]);
+  });
+
+  it("a session read that never resolves does not hold the registration (Codex P2 round 12)", async () => {
+    expect(SIGNUP_REPAIR_PENDING_WAIT_MS).toBe(300);
+    const { steps, log } = makeSteps(["granted"]);
+    // The marker's getSession never answers.
+    steps.markPending.mockImplementation(() => new Promise<void>(() => undefined));
+    const started = Date.now();
+    await submitOnboardingWithSignupConsent(new FormData(), { ...steps, markPendingWaitMs: 20 });
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(steps.submit).toHaveBeenCalledTimes(1);
+    expect(log.at(-1)).toBe(`submit:granted:${JSON.stringify({ utm_campaign: "welder-w1" })}`);
+  });
+
+  it("the default wait is bounded too, and a failing marker still submits", async () => {
+    vi.useFakeTimers();
+    try {
+      const { steps } = makeSteps(["granted"]);
+      steps.markPending.mockImplementation(() => new Promise<void>(() => undefined));
+      const done = submitOnboardingWithSignupConsent(new FormData(), steps);
+      await vi.advanceTimersByTimeAsync(SIGNUP_REPAIR_PENDING_WAIT_MS);
+      await done;
+      expect(steps.submit).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+    const { steps } = makeSteps(["granted"]);
+    steps.markPending.mockImplementation(async () => {
+      throw new Error("session unavailable");
+    });
+    await submitOnboardingWithSignupConsent(new FormData(), steps);
+    expect(steps.submit).toHaveBeenCalledTimes(1);
   });
 });
 
