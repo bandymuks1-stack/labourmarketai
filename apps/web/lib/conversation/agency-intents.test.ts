@@ -160,7 +160,10 @@ describe("the not-understood answer follows the workspace, never worker copy for
     expect(direct.length).toBe(1); // the one read inside the selector itself
   });
   it("the server resolves the agency workspace and the chat receives it", () => {
-    expect(PAGE).toMatch(/loadCompanyStarterContext\(\)/);
+    const options = PAGE.match(/identity === "company"\s*\?\s*loadCompanyStarterContext\(\{([^{}]+)\}\)/)?.[1];
+    expect(options).toMatch(
+      /quickAccessProjectsAdmitted:\s*session\.profile\?\.active_role === "company" \|\| session\.profile\?\.active_role === "agency",/,
+    );
     expect(PAGE).toMatch(/agencyWorkspace=\{agencyWorkspace\}/);
     expect(CHAT).toMatch(/agencyWorkspace = false/);
   });

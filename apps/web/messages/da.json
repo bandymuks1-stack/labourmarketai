@@ -9,6 +9,14 @@
     "unavailable": "Denne indstilling er endnu ikke tilgængelig — indtil da følger beskeder grænsefladens sprog."
   },
   "companyModel": {
+    "quickAccess": {
+      "title": "Fortsæt, hvor du slap",
+      "projects": "Aktive projekter",
+      "needs": "Åbne behov",
+      "allProjects": "Alle projekter",
+      "allNeeds": "Alle behov",
+      "untitledProject": "Projekt uden navn"
+    },
     "today": {
       "unknownOrganization": "Organisationen kunne ikke identificeres for nogle ventende journalposter.",
       "unassignedAction": "Gennemgå journalposter med ukendt organisation",

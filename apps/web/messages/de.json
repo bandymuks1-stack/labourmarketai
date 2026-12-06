@@ -9,6 +9,14 @@
     "unavailable": "Diese Einstellung ist noch nicht verfügbar — bis dahin folgen Nachrichten der Oberflächensprache."
   },
   "companyModel": {
+    "quickAccess": {
+      "title": "Machen Sie dort weiter, wo Sie aufgehört haben",
+      "projects": "Laufende Projekte",
+      "needs": "Offene Bedarfe",
+      "allProjects": "Alle Projekte",
+      "allNeeds": "Alle Bedarfe",
+      "untitledProject": "Projekt ohne Namen"
+    },
     "today": {
       "unknownOrganization": "Bei einigen ausstehenden Einträgen konnte die Organisation nicht ermittelt werden.",
       "unassignedAction": "Einträge mit unbekannter Organisation ansehen",

@@ -8518,6 +8518,14 @@
     }
   },
   "companyModel": {
+    "quickAccess": {
+      "title": "Jätka sealt, kus pooleli jäi",
+      "projects": "Käimasolevad projektid",
+      "needs": "Avatud vajadused",
+      "allProjects": "Kõik projektid",
+      "allNeeds": "Kõik vajadused",
+      "untitledProject": "Nimetu projekt"
+    },
     "today": {
       "workspaceChanged": "Teie aktiivne tööruum on muutunud. Valige organisatsioon, milles selle teate avasite.",
       "openWorkspace": "Ava see tööruum",

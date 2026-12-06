@@ -8518,6 +8518,14 @@
     }
   },
   "companyModel": {
+    "quickAccess": {
+      "title": "Turpiniet, kur beidzāt",
+      "projects": "Aktīvie projekti",
+      "needs": "Atvērtās vajadzības",
+      "allProjects": "Visi projekti",
+      "allNeeds": "Visas vajadzības",
+      "untitledProject": "Projekts bez nosaukuma"
+    },
     "today": {
       "workspaceChanged": "Jūsu aktīvā darbvieta ir mainījusies. Izvēlieties organizāciju, kurā atvērāt šo paziņojumu.",
       "openWorkspace": "Atvērt šo darbvietu",

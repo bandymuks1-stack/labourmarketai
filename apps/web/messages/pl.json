@@ -9,6 +9,14 @@
     "unavailable": "To ustawienie nie jest jeszcze dostępne — do tego czasu wiadomości są w języku interfejsu."
   },
   "companyModel": {
+    "quickAccess": {
+      "title": "Kontynuuj rozpoczętą pracę",
+      "projects": "Aktywne projekty",
+      "needs": "Otwarte potrzeby",
+      "allProjects": "Wszystkie projekty",
+      "allNeeds": "Wszystkie potrzeby",
+      "untitledProject": "Projekt bez nazwy"
+    },
     "today": {
       "unknownOrganization": "Nie udało się ustalić organizacji dla części wpisów oczekujących na zatwierdzenie.",
       "unassignedAction": "Pokaż wpisy o nieznanej organizacji",
