@@ -285,6 +285,7 @@ export default async function DashboardLayout({
   // in the header (UX_GAPS I-1). Request-cached: the organization pages read
   // the same rows in the same render. Read beside the labels, not after them.
   const directory = gatedPath === "/dashboard" ? gateHeaders.get(DASHBOARD_DIRECTORY_HEADER) : null;
+  const isDirectoryDocument = directory === "organization" || directory === "menu";
   const [tChat, tMenu, activeOrganizationCapabilities] = await Promise.all([
     getTranslations("conversation.chat"),
     getTranslations(),
@@ -293,9 +294,7 @@ export default async function DashboardLayout({
       : Promise.resolve<readonly string[]>([]),
     // A completed page can appear in the initial HTML. A still-pending page
     // below loading.tsx would need a script to reveal its links.
-    directory === "organization" || directory === "menu"
-      ? loadDashboardDirectory(directory, undefined)
-      : undefined,
+    isDirectoryDocument ? loadDashboardDirectory(directory, undefined) : undefined,
   ]);
   const nav: ConversationNavLabels = {
     chat: tChat("navChat"),
@@ -304,6 +303,15 @@ export default async function DashboardLayout({
     calendar: tChat("navCalendar"),
     profile: tChat("navProfile"),
   };
+
+  const chrome = (
+    <DashboardChrome nav={nav} headerTitle={tChat("headerTitle")}>
+      {/* Keep the page's existing workspace-switch boundary inside the header. */}
+      <Suspense key={workspace.activeWorkspaceId} fallback={<DashboardSectionLoading />}>
+        {children}
+      </Suspense>
+    </DashboardChrome>
+  );
 
   return (
     <NextIntlClientProvider messages={pickClientMessages(await getMessages())}>
@@ -357,14 +365,10 @@ export default async function DashboardLayout({
             label: tMenu(`siteNav.intents.${id}.short`),
           })),
         }}>
-          <Suspense fallback={<DashboardSectionLoading />}>
-            <DashboardChrome nav={nav} headerTitle={tChat("headerTitle")}>
-              {/* Keep the page's existing workspace-switch boundary inside the header. */}
-              <Suspense key={workspace.activeWorkspaceId} fallback={<DashboardSectionLoading />}>
-                {children}
-              </Suspense>
-            </DashboardChrome>
-          </Suspense>
+          {/* A suspended header can stream the whole panel into hidden HTML.
+              On direct directory visits wait for the header so the Back link
+              and its menu target are usable without a reveal script. */}
+          {isDirectoryDocument ? chrome : <Suspense fallback={<DashboardSectionLoading />}>{chrome}</Suspense>}
         </DashboardGoalMenuProvider>
         {/* v1 tester language-feedback widget — authenticated sessions only. */}
         <LanguageFeedbackWidget />
