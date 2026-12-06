@@ -248,8 +248,18 @@ describe("a runner or clean-up failure is not a regression (R3 on #3762)", () =>
 
   it("the public half's runner setup failing is BLOCKED, not FAIL", () => {
     expect(smoke).toContain(
-      "state: ${{ (steps.setup_pnpm.outcome == 'failure' || steps.setup_node.outcome == 'failure' || steps.install.outcome == 'failure' || steps.playwright.outcome == 'failure') && 'blocked' || steps.build.outputs.state }}",
+      "state: ${{ (steps.setup_pnpm.outcome == 'failure' || steps.setup_node.outcome == 'failure' || steps.install.outcome == 'failure' || steps.playwright.outcome == 'failure' || (steps.walk.outcome != 'success' && steps.walk.outcome != 'failure')) && 'blocked' || steps.build.outputs.state }}",
     );
+    expect(smoke).toMatch(/- name: First visitor and sign-up path[^\n]*\n\s+id: walk\n/);
+  });
+
+  it("a public half cut off by its time limit or cancelled is NOT RUN, never a regression (#4005)", () => {
+    const out = report({ SMOKE: "cancelled", SMOKE_STATE: "ran", SIGNED_IN: "skipped" });
+    expect(out).toContain("NOT RUN");
+    expect(out).toContain("green=false");
+    expect(out).not.toContain("Pull requests merged");
+    const failed = report({ SMOKE: "failure", SMOKE_STATE: "ran", SIGNED_IN: "skipped" });
+    expect(failed).toContain("Pull requests merged");
   });
 
   it("the signed-in journeys never started (setup or mint failed): NOT RUN, no issue", () => {
