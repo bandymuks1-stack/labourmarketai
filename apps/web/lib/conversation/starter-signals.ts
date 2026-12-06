@@ -144,9 +144,13 @@ export async function loadPersonStarterFacts(): Promise<PersonStarterFacts> {
         .is("organization_id", null)
         .not("title", "is", null),
     ),
+    // Count journal entries belonging to the current worker.
     count((c) =>
       liveJournalEntriesOnly(
-        c.from("journal_entries").select("id", { count: "exact", head: true }),
+        c
+          .from("journal_entries")
+          .select("id, workers!inner(profile_id)", { count: "exact", head: true })
+          .eq("workers.profile_id", uid),
       ),
     ),
   ]);

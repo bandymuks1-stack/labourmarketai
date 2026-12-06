@@ -44,7 +44,7 @@
   "projectAuto": "Projekts: {name}",
   "projectViaTeam": "{project} (caur komandu {team})",
   "projectClient": "{project} (klienta projekts)",
-  "unconfirmedTimeBlocked": "{count} reģistrētie ilgumi vēl gaida jūsu pārskatīšanu un netiktu saglabāti. Vispirms paturiet vai noņemiet tos.",
+  "unconfirmedTimeBlocked": "{count, plural, zero {# reģistrēto ilgumu vēl gaida jūsu pārskatīšanu un netiktu saglabāti.} one {# reģistrēts ilgums vēl gaida jūsu pārskatīšanu un netiktu saglabāts.} other {# reģistrēti ilgumi vēl gaida jūsu pārskatīšanu un netiktu saglabāti.}} Vispirms paturiet vai noņemiet tos.",
   "entry": {
     "status": {
       "confirmed": "[EN] Confirmed",
