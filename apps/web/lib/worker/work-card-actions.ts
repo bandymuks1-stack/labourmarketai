@@ -38,7 +38,9 @@ export type WorkCardActionResult =
        *  read-back itself failed (the write did succeed). */
       saved?: WorkCardValues;
     }
-  | { ok: false; code: "needs_migration" | "invalid" | "auth" | "error"; message?: string };
+  // "stale" is the core's concurrency refusal; this form sends no expected
+  // version, so it does not come back here.
+  | { ok: false; code: "needs_migration" | "invalid" | "auth" | "error" | "stale"; message?: string };
 
 /**
  * THE READ-BACK (production walk 2026-09-29). The chat's work card said

@@ -36,8 +36,7 @@ import {
 } from "@/lib/profile/cv-section-import-actions";
 import {
   WORKER_LANGUAGE_LEVELS,
-  WORKER_LANGUAGE_NATIVE_NAMES,
-  type WorkerLanguageCode,
+  workerLanguageName,
 } from "@/lib/worker/worker-languages-model";
 
 /**
@@ -368,10 +367,7 @@ export function CvImportSectionReview({
               key={key}
               ctx={rowCtx}
               itemKey={key}
-              label={
-                WORKER_LANGUAGE_NATIVE_NAMES[l.lang as WorkerLanguageCode] ??
-                l.lang
-              }
+              label={workerLanguageName(l.lang)}
               sub={null}
               confidence={l.confidence}
               aiOrigin={i >= merged.aiStart.languages}

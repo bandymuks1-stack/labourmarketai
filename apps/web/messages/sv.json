@@ -13100,19 +13100,38 @@
     },
     "referralReview": {
       "title": "Vad {source} uppgav om dig",
-      "intro": "Dessa rader skickades med ditt samtycke. De är uppgifter, inte kontrollerade fakta. Bekräfta, rätta eller avvisa var och en. Ett bekräftat yrke, en färdighet eller ett språk läggs till i din profil, ett avvisat inte.",
+      "intro": "Dessa rader skickades med ditt samtycke. De är uppgifter, inte kontrollerade fakta. Bekräfta, rätta eller avvisa var och en. En bekräftad rad läggs till i din profil om den har ett fält för den, en avvisad inte.",
       "groups": {
         "professions": "Yrken",
         "sectors": "Arbetsområden",
         "skills": "Färdigheter",
+        "experience": "Uppgiven erfarenhet, år",
         "languages": "Språk",
-        "destinations": "Länder",
+        "residence": "Bostadsort",
+        "work_status": "Arbetsstatus",
+        "destinations": "Var du vill arbeta",
         "freeText": "Med dina egna ord"
       },
       "decisions": {
         "accepted": "Bekräftad",
         "rejected": "Avvisad",
         "corrected": "Korrigerad"
+      },
+      "workStatuses": {
+        "EU_CITIZEN": "EU-medborgare",
+        "EU_LONG_TERM_OR_PERMANENT_RESIDENT": "Varaktigt eller permanent bosatt i EU",
+        "TEMPORARY_RESIDENCE": "Tidsbegränsat uppehållstillstånd",
+        "TEMPORARY_PROTECTION": "Tillfälligt skydd",
+        "WORK_PERMIT_BASED_RESIDENCE": "Uppehåll grundat på arbetstillstånd",
+        "EMPLOYED_IN_EU": "Anställd i EU",
+        "OTHER": "Annat"
+      },
+      "results": {
+        "added": "Tillagt i profilen",
+        "already": "Finns redan i profilen",
+        "kept": "Profilen oförändrad",
+        "pending": "Inte tillagt än",
+        "not_added": "Inte i profilen"
       },
       "accept": "Stämmer",
       "reject": "Inte jag",
@@ -13123,7 +13142,8 @@
       "failed": {
         "not_enabled": "Inte tillgängligt just nu.",
         "error": "Det gick inte att spara ditt svar. Försök igen.",
-        "profile": "Ditt svar är sparat men kunde inte läggas till i profilen. Försök igen."
+        "profile": "Ditt svar är sparat men kunde inte läggas till i profilen. Försök igen.",
+        "changed": "Din profil ändrades under tiden. Försök igen."
       },
       "boundary": "Bekräftade rader visas i din profil som din egen uppgift, inte som kontrollerade fakta. Att avvisa en rad tar inte bort något från din profil.",
       "toProfile": "öppna min profil"

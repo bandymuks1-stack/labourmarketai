@@ -13100,19 +13100,38 @@
     },
     "referralReview": {
       "title": "Ką {source} nurodė apie jus",
-      "intro": "Šios eilutės atsiųstos jums sutikus. Tai deklaracijos, ne patikrinti faktai. Kiekvieną patvirtinkite, pataisykite arba atmeskite. Patvirtinta profesija, įgūdis ar kalba įrašoma į jūsų profilį, atmesta – ne.",
+      "intro": "Šios eilutės atsiųstos jums sutikus. Tai deklaracijos, ne patikrinti faktai. Kiekvieną patvirtinkite, pataisykite arba atmeskite. Patvirtinta eilutė įrašoma į jūsų profilį, jei jame yra jai skirtas laukas, atmesta – ne.",
       "groups": {
         "professions": "Specialybės",
         "sectors": "Darbo sritys",
         "skills": "Įgūdžiai",
+        "experience": "Deklaruota patirtis, metai",
         "languages": "Kalbos",
-        "destinations": "Šalys",
+        "residence": "Gyvenamoji vieta",
+        "work_status": "Darbo statusas",
+        "destinations": "Kur norite dirbti",
         "freeText": "Jūsų žodžiais"
       },
       "decisions": {
         "accepted": "Patvirtinta",
         "rejected": "Atmesta",
         "corrected": "Pataisyta"
+      },
+      "workStatuses": {
+        "EU_CITIZEN": "ES pilietis",
+        "EU_LONG_TERM_OR_PERMANENT_RESIDENT": "ES ilgalaikis ar nuolatinis gyventojas",
+        "TEMPORARY_RESIDENCE": "Leidimas laikinai gyventi",
+        "TEMPORARY_PROTECTION": "Laikinoji apsauga",
+        "WORK_PERMIT_BASED_RESIDENCE": "Gyvenimas pagal darbo leidimą",
+        "EMPLOYED_IN_EU": "Dirba ES",
+        "OTHER": "Kita"
+      },
+      "results": {
+        "added": "Įrašyta į profilį",
+        "already": "Jau yra profilyje",
+        "kept": "Profilis nepakeistas",
+        "pending": "Dar neįrašyta",
+        "not_added": "Neįrašoma į profilį"
       },
       "accept": "Teisinga",
       "reject": "Ne apie mane",
@@ -13123,7 +13142,8 @@
       "failed": {
         "not_enabled": "Šiuo metu nepasiekiama.",
         "error": "Nepavyko išsaugoti atsakymo. Bandykite dar kartą.",
-        "profile": "Atsakymas išsaugotas, bet į profilį jo įrašyti nepavyko. Bandykite dar kartą."
+        "profile": "Atsakymas išsaugotas, bet į profilį jo įrašyti nepavyko. Bandykite dar kartą.",
+        "changed": "Profilis tuo metu pasikeitė. Bandykite dar kartą."
       },
       "boundary": "Patvirtintos eilutės profilyje rodomos kaip jūsų pačių pareiškimas, ne kaip patikrinti faktai. Atmetus eilutę, iš profilio niekas nepašalinama.",
       "toProfile": "atidaryti mano profilį"

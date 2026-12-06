@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import {
   parseWorkerLanguage,
   parseWorkerLanguageLevel,
-  WORKER_LANGUAGES,
+  WORKER_RECORDABLE_LANGUAGES,
   type WorkerLanguageEntry,
 } from "./worker-languages-model";
 
@@ -81,7 +81,7 @@ export async function getOwnWorkerLanguages(): Promise<WorkerLanguagesRead> {
     .filter((e): e is WorkerLanguageEntry => e !== null)
     // Stable canonical order (the closed set's order), independent of insert order.
     .sort(
-      (a, b) => WORKER_LANGUAGES.indexOf(a.lang) - WORKER_LANGUAGES.indexOf(b.lang),
+      (a, b) => WORKER_RECORDABLE_LANGUAGES.indexOf(a.lang) - WORKER_RECORDABLE_LANGUAGES.indexOf(b.lang),
     );
 
   return { kind: "ok", languages };

@@ -385,12 +385,27 @@ export type DeclaredContextV1 = {
  *  name it (`professions:0`, `skills:3`). Pure. */
 export type DeclaredContextItem = {
   readonly key: string;
-  readonly group: "professions" | "sectors" | "skills" | "languages" | "destinations";
+  readonly group:
+    | "professions"
+    | "sectors"
+    | "skills"
+    | "experience"
+    | "languages"
+    | "residence"
+    | "work_status"
+    | "destinations";
   readonly label: string;
   /** A profession's partner code as declared (`professions[i].id`), so the
-   *  server can resolve it against the registry and its aliases. */
+   *  server can resolve it against the registry and its aliases; the ISO-2
+   *  residence country; the declared work status value. */
   readonly code?: string;
+  /** The residence line's town or city, a separate fact from its country. */
+  readonly city?: string;
 };
+
+/** Single facts of a declaration, one review line each (owner 2026-12-02):
+ *  years of experience, residence (country + city) and work status. */
+const SINGLE_KEY = 0;
 
 /** The review key of a profession the partner could only send inside
  *  `freeText`, one per `Profession (as written): …` line (Nonstop #164). */
@@ -422,6 +437,30 @@ export function splitWrittenProfessions(freeText: unknown): {
   }
   const rest = kept.join("\n").replace(/\n{3,}/g, "\n\n").trim();
   return { professions, rest: rest || null };
+}
+
+/** What a confirmed line did to the profile, as the person is told it
+ *  (owner 2026-12-02: show which data were written and which were kept). */
+export type ReviewResult = "added" | "already" | "kept" | "pending" | "not_added";
+
+/** A profile outcome of the review action → the line's result. Pure. */
+export function reviewResultOfOutcome(outcome: string | null | undefined): ReviewResult | null {
+  switch (outcome) {
+    case "written":
+      return "added";
+    case "already_in_profile":
+      return "already";
+    case "not_written_profile_kept":
+      return "kept";
+    case "not_written_needs_migration":
+      return "pending";
+    case "not_written_no_profile_field":
+    case "not_written_invalid":
+    case "not_written_unknown_language":
+      return "not_added";
+    default:
+      return null;
+  }
 }
 
 export const REVIEW_DECISIONS = ["accepted", "rejected", "corrected"] as const;
@@ -471,7 +510,28 @@ export function declaredContextItems(raw: unknown): DeclaredContextItem[] {
   const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
   list("sectors", ctx.sectors, str);
   list("skills", ctx.skills, str);
+  // Years as DECLARED by the partner: shown and decided, never a profile
+  // figure (decision 0025 — experience is the one derived history).
+  if (typeof ctx.yearsClaimed === "number" && Number.isInteger(ctx.yearsClaimed) && ctx.yearsClaimed >= 0) {
+    out.push({ key: `experience:${SINGLE_KEY}`, group: "experience", label: String(ctx.yearsClaimed) });
+  }
   list("languages", ctx.languages, str);
+  const country = str(ctx.residenceCountry);
+  const city = str(ctx.city);
+  if (country || city) {
+    out.push({
+      key: `residence:${SINGLE_KEY}`,
+      group: "residence",
+      label: [city, country].filter(Boolean).join(", "),
+      ...(country ? { code: country } : {}),
+      ...(city ? { city } : {}),
+    });
+  }
+  // UNKNOWN states nothing about the person and is not asked about.
+  const status = str(ctx.workStatus);
+  if (status && status !== "UNKNOWN") {
+    out.push({ key: `work_status:${SINGLE_KEY}`, group: "work_status", label: status, code: status });
+  }
   list("destinations", ctx.destinations, str);
   return out;
 }
