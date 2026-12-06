@@ -571,6 +571,23 @@ unchanged. Two CI checks gate `main`: `quality` (Quality Gates) and
 `migration-safety` (static, secret-free, no-DB —
 `.github/scripts/migration-safety.mjs`).
 
+**Current-main compatibility (binding, owner order 2026-12-06).** This applies
+to every GREEN and RED merge. In the existing PR handoff, record live `main`
+commit `B`, independently reviewed PR head `H`, and the tested integration
+commit or tree. Each required integration job must pass on that exact checkout.
+Read the actual checkout from the job log and prove the tested merge commit has
+ordered parents `[B, H]`, or verify equivalent evidence of the exact integration
+tree. Verify any base-dependent
+inputs that affect what the job checked. Green CI for an older base, GitHub PR
+base metadata, mergeability and a clean local merge preview are insufficient.
+
+If evidence is missing or stale, refresh the integration on the existing PR
+and rerun the required checks. Re-read live `main` and the PR head immediately
+before squash merging. If either changed, revalidate the evidence and any
+affected reviews and approvals. Pin the merge to `H` and verify the resulting
+commit has parent `B` and the tested tree. While `main` checks fail, hold
+unrelated merges and continue preparing independent work.
+
 **GREEN class → merge after the owner's approval by PR number.** Scope = code /
 docs / tests / additive or guarded migrations that **pass `migration-safety`**
 (no RED flags).
@@ -599,6 +616,9 @@ diff** in the description for explicit **DI / Chat-Claude approval**. Prod
 migration APPLY for RED stays **manual via Supabase MCP `apply_migration` after
 approval** — never `supabase db push` (the repo's filenames don't match the
 ledger versions; a push would re-run applied migrations).
+When a RED PR must remain a draft, keep its existing approval and apply gates.
+Use the supported isolated test workflow for pre-approval evidence. Mark it
+ready only when the PR and owner instructions allow it.
 
 **The `-- @human-gate-approved` annotation** lets an intentional risky migration
 *pass CI*, but it **moves the PR to the RED class** (draft + label + human

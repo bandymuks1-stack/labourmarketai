@@ -21,13 +21,15 @@ export function readClaims(comments, owner) {
   const claims = [];
   for (const comment of comments) {
     if (!trustedUser(comment.user, ownerLogin(owner))) continue;
-    for (const line of String(comment.body).split(/\r?\n/)) {
+    const commentId = Number.isSafeInteger(comment.id) && comment.id > 0 ? comment.id : "unknown";
+    for (const [index, line] of String(comment.body).split(/\r?\n/).entries()) {
       if (!line.startsWith("WIP:")) continue;
+      const location = `comment=${commentId} line=${index + 1}`;
       const match = claimPattern.exec(line);
-      if (!match) throw new Error("Malformed claim in the coordination issue.");
+      if (!match) throw new Error(`Malformed claim in the coordination issue. WIP_MALFORMED_CLAIM ${location}`);
       const [, item, branch, session, state, pull, openedAt] = match;
       if (!itemPattern.test(item) || !branchPattern.test(branch)) {
-        throw new Error("Invalid register item or branch in the coordination claim.");
+        throw new Error(`Invalid register item or branch in the coordination claim. WIP_INVALID_ITEM_OR_BRANCH ${location}`);
       }
       if (state !== "DONE") claims.push({ item, branch, session, state, pull: Number(pull) || null, openedAt: openedAt ?? null });
     }

@@ -216,6 +216,23 @@ unchanged. Two CI checks gate `main`: `quality` (Quality Gates) and
 `migration-safety` (static, secret-free, no-DB —
 `.github/scripts/migration-safety.mjs`).
 
+**Current-main compatibility (binding, owner order 2026-12-06).** This applies
+to every GREEN and RED merge. In the existing PR handoff, record live `main`
+commit `B`, independently reviewed PR head `H`, and the tested integration
+commit or tree. Each required integration job must pass on that exact checkout.
+Read the actual checkout from the job log and prove the tested merge commit has
+ordered parents `[B, H]`, or verify equivalent evidence of the exact integration
+tree. Verify any base-dependent
+inputs that affect what the job checked. Green CI for an older base, GitHub PR
+base metadata, mergeability and a clean local merge preview are insufficient.
+
+If evidence is missing or stale, refresh the integration on the existing PR
+and rerun the required checks. Re-read live `main` and the PR head immediately
+before squash merging. If either changed, revalidate the evidence and any
+affected reviews and approvals. Pin the merge to `H` and verify the resulting
+commit has parent `B` and the tested tree. While `main` checks fail, hold
+unrelated merges and continue preparing independent work.
+
 **GREEN class → merge after the owner's approval by PR number.** Scope = code /
 docs / tests / additive or guarded migrations that **pass `migration-safety`**
 (no RED flags).

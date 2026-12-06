@@ -72,6 +72,26 @@ test("only the configured owner can publish lane claims", () => {
   ], owner), [{ ...claim, pull: 4023, openedAt }]);
 });
 
+test("malformed owner claims fail closed with a safe comment ID, physical line and fixed code", () => {
+  const ignored = { ...comment("WIP: not-a-claim", "other"), id: 321 };
+  const prefix = "heading\r\n\r\nWIP: OI-12 fix/one s1 ACTIVE\n";
+  for (const [line, reason] of [
+    ["WIP: private-content", "Malformed claim in the coordination issue. WIP_MALFORMED_CLAIM"],
+    ["WIP: private-item fix/one s2 WAITING", "Invalid register item or branch in the coordination claim. WIP_INVALID_ITEM_OR_BRANCH"],
+    ["WIP: OI-12 !private-branch s2 DONE", "Invalid register item or branch in the coordination claim. WIP_INVALID_ITEM_OR_BRANCH"],
+  ]) {
+    const invalid = { ...comment(prefix + line), id: 9876543210 };
+    assert.throws(() => readClaims([ignored, invalid], owner), {
+      message: `${reason} comment=9876543210 line=4`,
+    });
+  }
+  for (const id of [undefined, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, "42\n::warning::private"]) {
+    assert.throws(() => readClaims([{ ...comment("WIP: private"), id }], owner), {
+      message: "Malformed claim in the coordination issue. WIP_MALFORMED_CLAIM comment=unknown line=1",
+    });
+  }
+});
+
 test("reopened PRs cannot rely on stale admission and forks cannot borrow a claim", () => {
   const reopenedAt = "2026-12-05T11:01:00Z";
   const old = { ...pr, number: 3900 };
