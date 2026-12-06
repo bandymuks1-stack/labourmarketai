@@ -35,6 +35,7 @@ import {
   PRINCIPLE_IDS,
   PROTECTED_LIST_FILE,
   OWNER_APPROVE_COMMAND,
+  OWNER_USER_ID,
   evaluateProtectedChange,
   matchesPattern,
   ownerApproval,
@@ -322,7 +323,13 @@ describe("(d) the protection protects itself", () => {
   it("with the owner's approval AND the section it passes; the approval alone does not", () => {
     const changed = [".github/workflows/quality.yml"];
     const sha = "a".repeat(40);
-    const comments = [{ user: { login: LIST.owner.slice(1) }, body: `owner-approve ${sha}`, created_at: "t", updated_at: "t" }];
+    const comments = [{
+      user: { id: OWNER_USER_ID, login: LIST.owner.slice(1), type: "User" },
+      performed_via_github_app: null,
+      body: `owner-approve ${sha}`,
+      created_at: "t",
+      updated_at: "t",
+    }];
     const both = evaluateProtectedChange({ changedFiles: changed, baseList: LIST, headList: LIST, body: FILLED_BODY, headSha: sha, comments });
     expect(both.pass).toBe(true);
     const approvalOnly = evaluateProtectedChange({ changedFiles: changed, baseList: LIST, headList: LIST, body: "", headSha: sha, comments });
@@ -586,7 +593,8 @@ describe("(g) the owner approves one exact head SHA, by login, with an unedited 
   const at = "2026-12-05T12:00:00Z";
   const comment = (body: string, login = OWNER, updated = at): PrIssueComment => ({
     id: 1,
-    user: { login, type: "User" },
+    user: { id: OWNER_USER_ID, login, type: "User" },
+    performed_via_github_app: null,
     body,
     created_at: at,
     updated_at: updated,
@@ -609,6 +617,48 @@ describe("(g) the owner approves one exact head SHA, by login, with an unedited 
     expect(v.pass).toBe(true);
     // Login comparison is case-insensitive; surrounding whitespace is ignored.
     expect(mechanismChange(SHA, [comment(`  owner-approve ${SHA.toUpperCase()}\n`, OWNER.toUpperCase())]).pass).toBe(true);
+  });
+
+  it("requires a direct User comment from the pinned account including explicit provenance", () => {
+    expect(OWNER_USER_ID).toBe(265228753);
+    const direct = comment(`owner-approve ${SHA}`);
+    const user = { id: OWNER_USER_ID, login: OWNER, type: "User" };
+    const invalid: PrIssueComment[] = [
+      { ...direct, user: { ...user, type: "Bot" } },
+      { ...direct, user: { ...user, id: 1 } },
+      { ...direct, user: { login: OWNER, type: "User" } },
+      { ...direct, user: { login: OWNER, id: OWNER_USER_ID } },
+      { ...direct, performed_via_github_app: { id: 123 } },
+      { ...direct, performed_via_github_app: true },
+      { user, body: direct.body, created_at: at, updated_at: at },
+    ];
+    for (const candidate of invalid) expect(mechanismChange(SHA, [candidate]).pass).toBe(false);
+    expect(evaluateProtectedChange({
+      changedFiles: [PROTECTED_LIST_FILE],
+      baseList: null, headList: LIST, body: FILLED_BODY, headSha: SHA, comments: [direct],
+    }).pass).toBe(false);
+  });
+
+  it("preserves identity evidence across verification and final publication, even for missing App metadata", () => {
+    const verify = read(".github/workflows/architecture-protection.yml");
+    const publish = read(".github/workflows/architecture-status.yml");
+    const projection = (source: string) => source.match(/--jq '(\.\[\] \| \{id, user: [^']+)'/)?.[1];
+    const fields = projection(verify);
+    expect(fields).toContain("id: .user.id, login: .user.login, type: .user.type");
+    expect(fields).toContain('if has("performed_via_github_app") and .performed_via_github_app == null then null else true end');
+    expect(projection(publish)).toBe(fields);
+    expect(verify).toContain(`github.event.comment.user.id == ${OWNER_USER_ID}`);
+    expect(publish).toContain(`.comment.user.type == "User" and .comment.user.id == ${OWNER_USER_ID}`);
+    expect(publish).toContain(".comment.user.id == .repository.owner.id");
+    expect(publish).toContain(".comment.user.login == .repository.owner.login");
+  });
+
+  it("an owner-comment edit whose earlier text GitHub did not send revokes the status (fail closed)", () => {
+    const publish = read(".github/workflows/architecture-status.yml");
+    // Without `.changes.body.from` the edit cannot be proven harmless; only a
+    // proven non-approval edit may skip revocation.
+    expect(publish).toContain('(.action == "edited" and ((.changes.body.from | type) != "string")) or');
+    expect(publish).toMatch(/\(\[\.comment\.body, \.changes\.body\.from\] \|\s+any\(\.\[\] \| strings; test\("\^\[\[:space:\]\]\*owner-\(approve\|wip-incident\)\[\[:space:\]\]"\)\)\)/);
   });
 
   it("the approval does not replace the Foundational principles section", () => {

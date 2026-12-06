@@ -21,8 +21,11 @@ const active = backlog.slice(0, 5).map((_, n) => ({
   item: "OI-" + (n + 40), branch: "fix/other-" + n, session: "s" + n, state: "ACTIVE",
 }));
 const comment = (body, login = owner, updated = "2026-12-05T10:00:00Z") => ({
-  user: { login, type: "User" }, body, created_at: "2026-12-05T10:00:00Z", updated_at: updated,
+  user: { id: 265228753, login, type: "User" }, performed_via_github_app: null,
+  body, created_at: "2026-12-05T10:00:00Z", updated_at: updated,
 });
+
+const foreign = (body) => ({ ...comment(body), user: { id: 7, login: "other", type: "User" } });
 
 test("nine open PRs admit the tenth; all drafts count", () => {
   assert.deepEqual(check({ pulls: [...backlog.slice(0, 9), pr], pull: pr, action: "opened" }), []);
@@ -68,12 +71,50 @@ test("only the configured owner can publish lane claims", () => {
   assert.deepEqual(readClaims([
     comment("WIP: OI-12 fix/one s1 ACTIVE #4023@2026-12-05T10:00:00Z"),
     comment("WIP: OI-13 fix/two s2 DONE"),
-    comment("WIP: OI-14 fix/three s3 ACTIVE", "other"),
+    foreign("WIP: OI-14 fix/three s3 ACTIVE"),
+    { ...comment("WIP: OI-15 fix/four s4 ACTIVE"), user: { id: 41898282, login: "github-actions[bot]", type: "Bot" } },
   ], owner), [{ ...claim, pull: 4023, openedAt }]);
 });
 
+test("the fifth ACTIVE slot is counted even when a foreign account posts claims, and a hidden one stops the check", () => {
+  const four = active.slice(0, 4).map((c) => comment(`WIP: ${c.item} ${c.branch} ${c.session} ACTIVE`));
+  const claims = readClaims([...four, foreign("WIP: OI-60 fix/foreign s9 ACTIVE")], owner);
+  assert.equal(claims.length, 4);
+  assert.deepEqual(check({ claims, reserving: true, claim: undefined }).filter((p) => /active slots/.test(p)), []);
+  const five = [...claims, { item: "OI-61", branch: "fix/fifth", session: "s8", state: "ACTIVE" }];
+  assert.match(check({ claims: five, reserving: true }).join(), /All 5 active slots/);
+  const hidden = { ...comment("WIP: OI-61 fix/fifth s8 ACTIVE"), performed_via_github_app: { id: 9 }, id: 5 };
+  assert.throws(() => readClaims([...four, hidden], owner), /WIP_UNVERIFIED_OWNER_CLAIM comment=5 line=1/);
+});
+
+test("owner claims and both forms of incident approval require the same direct User identity", () => {
+  const direct = comment("WIP: OI-12 fix/one s1 ACTIVE");
+  const unverified = [
+    { ...direct, user: { ...direct.user, id: 999 } },
+    { ...direct, user: { ...direct.user, id: "265228753" } },
+    { ...direct, user: { login: owner, type: "User" } },
+    { ...direct, user: { ...direct.user, login: "renamed" } },
+    { ...direct, performed_via_github_app: { id: 451 } },
+    { ...direct, performed_via_github_app: undefined },
+  ];
+  for (const invalid of [...unverified, { ...direct, user: { ...direct.user, type: "Bot" } }]) {
+    if (unverified.includes(invalid)) {
+      // Looks like the owner but is not a direct User comment: fail closed, never skip.
+      assert.throws(() => readClaims([{ ...invalid, id: 77 }], owner), {
+        message: "Unverified owner identity on a coordination claim. WIP_UNVERIFIED_OWNER_CLAIM comment=77 line=1",
+      });
+    } else {
+      assert.deepEqual(readClaims([invalid], owner), []);
+    }
+    const reserve = { ...invalid, body: "owner-wip-reserve OI-12 fix/one 2026-12-05T12:00:00Z" };
+    const incident = { ...invalid, body: "owner-wip-incident OI-12 " + sha + " 2026-12-05T12:00:00Z" };
+    assert.match(check({ pulls: backlog, reserving: true, claims: [], comments: [reserve] }).join(), /10 open/);
+    assert.match(check({ pulls: backlog, action: "opened", pull: pr, comments: [incident] }).join(), /10 open/);
+  }
+});
+
 test("malformed owner claims fail closed with a safe comment ID, physical line and fixed code", () => {
-  const ignored = { ...comment("WIP: not-a-claim", "other"), id: 321 };
+  const ignored = { ...foreign("WIP: not-a-claim"), id: 321 };
   const prefix = "heading\r\n\r\nWIP: OI-12 fix/one s1 ACTIVE\n";
   for (const [line, reason] of [
     ["WIP: private-content", "Malformed claim in the coordination issue. WIP_MALFORMED_CLAIM"],

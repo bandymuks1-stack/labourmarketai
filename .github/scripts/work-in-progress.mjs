@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { ownerLogin } from "./protected-paths.mjs";
+import { isOwnerComment, OWNER_USER_ID, ownerLogin } from "./protected-paths.mjs";
 
 const repo = "bandymuks1-stack/labourmarketai";
 const coordinationIssue = 3265;
@@ -13,18 +13,24 @@ const itemPattern = /^(?:OI-\d+|FN-\d+(?:\.\d+)+)$/;
 const branchPattern = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
 const claimPattern = /^WIP: (\S+) (\S+) (\S+) (ACTIVE|WAITING|DONE)(?: #(\d+)(?:@(\S+))?)?$/;
 
-function trustedUser(user, login) {
-  return user?.type === "User" && ownerLogin(user.login) === login;
-}
-
 export function readClaims(comments, owner) {
   const claims = [];
+  const login = ownerLogin(owner);
   for (const comment of comments) {
-    if (!trustedUser(comment.user, ownerLogin(owner))) continue;
+    const trusted = isOwnerComment(comment, owner);
+    // A claim that only LOOKS like the owner's (the pinned ID or the owner's
+    // login, but not a direct User comment without App provenance) must stop
+    // the check: silently skipping it would hide an ACTIVE claim and free a
+    // slot that is in use. Bots and clearly different accounts are ignored.
+    const user = comment?.user;
+    const ownerLike = user?.type !== "Bot" && (user?.id === OWNER_USER_ID || String(user?.id) === String(OWNER_USER_ID) ||
+      (login !== "" && ownerLogin(user?.login) === login));
+    if (!trusted && !ownerLike) continue;
     const commentId = Number.isSafeInteger(comment.id) && comment.id > 0 ? comment.id : "unknown";
     for (const [index, line] of String(comment.body).split(/\r?\n/).entries()) {
       if (!line.startsWith("WIP:")) continue;
       const location = `comment=${commentId} line=${index + 1}`;
+      if (!trusted) throw new Error(`Unverified owner identity on a coordination claim. WIP_UNVERIFIED_OWNER_CLAIM ${location}`);
       const match = claimPattern.exec(line);
       if (!match) throw new Error(`Malformed claim in the coordination issue. WIP_MALFORMED_CLAIM ${location}`);
       const [, item, branch, session, state, pull, openedAt] = match;
@@ -52,7 +58,7 @@ function knownItem(item, coordination, functions) {
 function hasIncidentApproval({ pull, item, branch, comments, owner, now }) {
   const login = ownerLogin(owner);
   return Boolean(login && comments.some((comment) => {
-    if (!trustedUser(comment.user, login) || !comment.created_at || comment.updated_at !== comment.created_at) return false;
+    if (!isOwnerComment(comment, login) || !comment.created_at || comment.updated_at !== comment.created_at) return false;
     const [command, namedItem, scope, expires, extra] = String(comment.body).trim().split(/\s+/);
     const end = Date.parse(expires);
     const start = Date.parse(comment.created_at);
