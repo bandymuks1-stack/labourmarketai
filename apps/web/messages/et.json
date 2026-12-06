@@ -2642,6 +2642,33 @@
     "open": "Ava Waze'is"
   },
   "accountBilling": {
+    "invoices": {
+      "title": "Arved",
+      "billingOff": "Kui maksed on selle organisatsiooni jaoks välja lülitatud, siis arveid ei kuvata.",
+      "noCustomer": "Selle organisatsiooniga pole seotud ühtegi maksekontot.",
+      "unknown": "Maksepakkujalt ei saanud praegu arveid laadida. See ei tähenda, et arveid pole. Proovige hiljem uuesti.",
+      "empty": "Seotud maksekontodelt ei leitud selle organisatsiooni arveid.",
+      "incomplete": "Loend võib olla puudulik. Kõiki arveid ei õnnestunud laadida.",
+      "number": "Arve number",
+      "noNumber": "Numbrita arve",
+      "date": "Kuupäev",
+      "period": "Periood",
+      "oneTime": "Ühekordne makse",
+      "excludingVat": "Summa käibemaksuta",
+      "vat": "Käibemaks",
+      "total": "Kokku",
+      "notReported": "pole esitatud",
+      "view": "Vaata arvet",
+      "pdf": "Laadi PDF alla",
+      "opensStripe": "avab Stripe’i uuel vahelehel",
+      "status": {
+        "paid": "Makstud",
+        "open": "Ootab maksmist",
+        "void": "Tühistatud",
+        "uncollectible": "Lootusetu nõue"
+      },
+      "coverage": "Kuvatakse ainult seotud maksekontode arved. Kui maksja on vahetunud, võib osa varasemaid arveid puududa."
+    },
     "tax": {
       "lastPayment": "[EN] VAT on the last payment",
       "total": "[EN] total",

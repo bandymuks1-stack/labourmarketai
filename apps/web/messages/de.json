@@ -11548,6 +11548,33 @@
     }
   },
   "accountBilling": {
+    "invoices": {
+      "title": "Rechnungen",
+      "billingOff": "Solange Zahlungen für diese Organisation ausgeschaltet sind, werden keine Rechnungen angezeigt.",
+      "noCustomer": "Für diese Organisation wurde kein verknüpftes Zahlungskonto gefunden.",
+      "unknown": "Die Rechnungen konnten gerade nicht vom Zahlungsanbieter gelesen werden. Das heißt nicht, dass es keine gibt — bitte später erneut versuchen.",
+      "empty": "In den verknüpften Zahlungskonten wurden keine Rechnungen für diese Organisation gefunden.",
+      "incomplete": "Diese Liste ist möglicherweise unvollständig: Nicht jede Rechnung konnte vom Zahlungsanbieter gelesen werden.",
+      "number": "Rechnungsnummer",
+      "noNumber": "Rechnung ohne Nummer",
+      "date": "Datum",
+      "period": "Zeitraum",
+      "oneTime": "Einmalzahlung",
+      "excludingVat": "Betrag ohne USt.",
+      "vat": "USt.",
+      "total": "Gesamt",
+      "notReported": "nicht angegeben",
+      "view": "Rechnung ansehen",
+      "pdf": "PDF herunterladen",
+      "opensStripe": "Stripe öffnet sich in einem neuen Tab",
+      "status": {
+        "paid": "Bezahlt",
+        "open": "Zahlung ausstehend",
+        "void": "Storniert",
+        "uncollectible": "Uneinbringlich"
+      },
+      "coverage": "Angezeigt werden Rechnungen aus verknüpften Zahlungskonten. Nach einem Wechsel des Zahlers können frühere Rechnungen fehlen."
+    },
     "title": "Abrechnung & Abonnement",
     "testBadge": "Keine echten Abbuchungen",
     "returned": {

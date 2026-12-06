@@ -2642,6 +2642,33 @@
     "open": "Atvērt Waze"
   },
   "accountBilling": {
+    "invoices": {
+      "title": "Rēķini",
+      "billingOff": "Rēķini netiek rādīti, kamēr šai organizācijai ir izslēgti maksājumi.",
+      "noCustomer": "Šai organizācijai nav piesaistīts neviens maksājumu konts.",
+      "unknown": "Pašlaik neizdevās saņemt rēķinus no maksājumu pakalpojumu sniedzēja. Tas nenozīmē, ka rēķinu nav. Vēlāk mēģiniet vēlreiz.",
+      "empty": "Piesaistītajos maksājumu kontos šīs organizācijas rēķini netika atrasti.",
+      "incomplete": "Saraksts var būt nepilnīgs. Neizdevās saņemt visus rēķinus.",
+      "number": "Rēķina numurs",
+      "noNumber": "Rēķins bez numura",
+      "date": "Datums",
+      "period": "Periods",
+      "oneTime": "Vienreizējs maksājums",
+      "excludingVat": "Summa bez PVN",
+      "vat": "PVN",
+      "total": "Kopā",
+      "notReported": "nav norādīts",
+      "view": "Skatīt rēķinu",
+      "pdf": "Lejupielādēt PDF",
+      "opensStripe": "atver Stripe jaunā cilnē",
+      "status": {
+        "paid": "Apmaksāts",
+        "open": "Gaida apmaksu",
+        "void": "Anulēts",
+        "uncollectible": "Neatgūstams"
+      },
+      "coverage": "Tiek rādīti tikai piesaistīto maksājumu kontu rēķini. Ja maksātājs ir mainījies, daļa agrāko rēķinu var nebūt pieejama."
+    },
     "tax": {
       "lastPayment": "[EN] VAT on the last payment",
       "total": "[EN] total",
