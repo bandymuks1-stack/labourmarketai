@@ -761,7 +761,7 @@ jobs:
 
       - name: "Living CV screens: upload the two encrypted files only"
         if: always() && steps.lcv.outputs.encrypted == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           # NOT `prod-qa-<spec>-<run_id>`: that is the result upload's name for this
           # spec, and a second artifact with the same name answers 409 Conflict,
@@ -894,7 +894,7 @@ jobs:
 
       - name: Upload result (no screenshots, no traces, no sessions)
         if: always() && steps.privacy.outputs.published == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: prod-qa-${{ needs.debounce.outputs.spec }}-${{ github.run_id }}
           retention-days: 14
@@ -915,7 +915,7 @@ jobs:
 
       - name: Upload the withheld marker
         if: always() && steps.privacy.outputs.published != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: prod-qa-${{ needs.debounce.outputs.spec }}-${{ github.run_id }}
           retention-days: 14
@@ -948,7 +948,7 @@ jobs:
       # readable by any signed-in GitHub user, so whoever records the readings deletes this one after copying them.
       - name: Upload the SR-1 readings (one day)
         if: always() && needs.debounce.outputs.spec == 'sr1-first-search' && steps.sr1.outputs.published == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sr1-readings-${{ github.run_id }}
           retention-days: 1
