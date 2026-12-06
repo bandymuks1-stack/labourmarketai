@@ -320,6 +320,10 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-12-01 Nonstop referral P2 (#3888): the person's own referral read (list_my_referral_context_v1).
       // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261201090000_referral_declared_context_to_profile_v1.sql",
+      // #3904: worker spoken languages and partial work-card confirmation.
+      // Both are separate RED proposals, not applied or authorized by these markers.
+      "20261202150000_worker_spoken_languages_iso639_v1.sql",
+      "20261202160000_save_worker_card_partial_stamp_v1.sql",
       // 2026-12-04 public job board pages on the index, then joins the page (search_public_vacancy_previews_v1).
       // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261204120000_public_vacancy_board_page_on_index_v1.sql",
