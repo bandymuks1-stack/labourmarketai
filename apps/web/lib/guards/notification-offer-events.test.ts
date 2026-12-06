@@ -149,9 +149,15 @@ describe("(a) recipient scope", () => {
 
     const bridge = read("lib", "agency", "bridge-actions.ts");
     // Candidate received: the offer row, its request, that request's owner.
-    const submit = bridge.slice(bridge.indexOf("export async function submitOfferAction"));
+    const submit = bridge.slice(
+      bridge.indexOf("export async function submitOfferAction"),
+      bridge.indexOf("export async function respondCandidateOfferAction"),
+    );
     expect(submit).toContain('.from("agency_candidate_offers").select("request_id").eq("id", offerId)');
-    expect(submit).toContain('.from("customer_requests").select("profile_id").eq("id", requestId)');
+    expect(submit).toContain("const requestId = (offerRow as { request_id?: string } | null)?.request_id ?? null;");
+    // The payload supplies reservation dates only. The recipient stays the request owner.
+    expect(submit).toContain('.from("customer_requests").select("profile_id, payload").eq("id", requestId)');
+    expect(submit).toContain("recipientProfileId: (need as { profile_id?: string | null } | null)?.profile_id ?? null,");
     // Candidate answered: the offer's own `created_by`.
     const respond = bridge.slice(bridge.indexOf("export async function respondCandidateOfferAction"));
     expect(respond).toContain('.from("agency_candidate_offers").select("created_by").eq("id", offerId)');
