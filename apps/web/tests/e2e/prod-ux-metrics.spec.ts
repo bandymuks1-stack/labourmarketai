@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { FORBIDDEN_PRODUCT_COPY } from "../../lib/guards/product-copy-forbidden-terms";
 import { test, expect, type Browser, type BrowserContext, type Page } from "./prod-walk";
 import { COMMON_ROUTES, EMPLOYER_ROUTES } from "./prod-walk-routes";
-import { AXE_SOURCE, clsGrowerSource, clsTopSource, componentTops, installObservers, measure, runAxe } from "./ux-probes";
+import { AXE_SOURCE, clsGrowerSource, clsSourcesSource, clsTopSource, componentTops, inpSource, installObservers, measure, runAxe } from "./ux-probes";
 
 /**
  * PRODUCTION UX MEASUREMENTS — NUMBERS ONLY (spec=ux-metrics, dispatch only).
@@ -256,6 +256,8 @@ async function measureHere(
   const axe = await runAxe(page);
   const clsTop = await page.evaluate(clsTopSource).catch(() => "none");
   const clsGrower = await page.evaluate(clsGrowerSource).catch(() => "none:0");
+  const clsSources = await page.evaluate(clsSourcesSource).catch(() => "none");
+  const inp = await page.evaluate(inpSource).catch(() => ({ ms: "na", target: "none" }));
   const tops = await page.evaluate(componentTops).catch(() => ({ small: "none", cta: "none" }));
   const errors = consoleErrors.take();
   const kv: Kv[] = [...head, ["measured", "1"], ["theme", extras.theme_dark ? "dark" : "light"]];
@@ -266,7 +268,7 @@ async function measureHere(
   if (axe) {
     kv.push(["axe_critical", n(axe.critical)], ["axe_serious", n(axe.serious)], ["axe_moderate", n(axe.moderate)], ["axe_minor", n(axe.minor)], ["axe_nodes", n(axe.nodes)]);
   } else kv.push(["axe", "na"]);
-  kv.push(["cls_top", clsTop], ["cls_grower", clsGrower], ["tap_small_top", tops.small], ["cta_ids", tops.cta]);
+  kv.push(["cls_top", clsTop], ["cls_grower", clsGrower], ["cls_sources", clsSources], ["inp_ms", inp.ms === "na" ? inp.ms : n(Number(inp.ms))], ["inp_target", inp.target], ["tap_small_top", tops.small], ["cta_ids", tops.cta]);
   row(w, route, kv);
 
   const where = `${w.role} ${w.screen.label} ${route}`;
@@ -412,29 +414,41 @@ async function pickLink(page: Page, links: ReturnType<Page["locator"]>, accept: 
   return pick ? links.nth(pick.i) : null;
 }
 
-/**
- * The header navigation: the bar's own links, or the phone's area sheet. `why`
- * names the step that found nothing (logged as `l1_why`), so a failed click run
- * says whether the product or the walk stopped it: `no_trigger` (no bar link and
- * no visible menu button), `trigger_click` (the button could not be clicked),
- * `no_directory` (the menu screen did not show), `no_link` (it showed with no
- * area link a read-only click may follow).
- */
-async function headerLink(page: Page, locale: Locale): Promise<{ link: ReturnType<Page["locator"]> | null; why: string }> {
+/** Keep click diagnostics to fixed locations. Never emit path segments or query values. */
+function clickLocation(url: string, locale: Locale): string {
+  const { pathname, searchParams } = new URL(url);
+  const dashboard = `/${locale}/dashboard`;
+  if (pathname === dashboard || pathname === `${dashboard}/`) {
+    if (!searchParams.has("category")) return "home";
+    return searchParams.get("category") === "menu" ? "menu" : "category";
+  }
+  return pathname.startsWith(`${dashboard}/`) ? "dashboard_area" : "outside_dashboard";
+}
+
+/** The header navigation: the bar's own links, or the phone's area screen. */
+async function headerLink(page: Page, locale: Locale): Promise<{
+  link: ReturnType<Page["locator"]> | null;
+  why: "bar" | "sheet" | "no_trigger" | "trigger_click" | "no_directory" | "no_link";
+  counts?: string;
+}> {
   const area = (p: string) => p.startsWith(`/${locale}/dashboard`);
   // The journal item opens the journal over the page instead of navigating: not an area link.
-  const bar = await pickLink(page, page.locator('a[data-testid^="header-core-nav-"]:not([data-testid="header-core-nav-journal"])'), area, false);
+  const barLinks = page.locator('a[data-testid^="header-core-nav-"]:not([data-testid="header-core-nav-journal"])');
+  const bar = await pickLink(page, barLinks, area, false);
   if (bar) return { link: bar, why: "bar" };
   const trigger = page.getByTestId("header-nav-sheet-trigger").filter({ visible: true }).first();
-  if ((await trigger.count()) === 0) return { link: null, why: "no_trigger" };
+  if ((await trigger.count()) === 0) {
+    return { link: null, why: "no_trigger", counts: `bar_links=${n(await barLinks.count())} header=${n(await page.getByTestId("header-core-nav").count())}` };
+  }
   const clicked = await trigger.click({ timeout: 10_000 }).then(() => true, () => false);
   if (!clicked) return { link: null, why: "trigger_click" };
   const sheet = page.getByTestId("header-nav-directory");
-  // The menu is its own screen: as long as any other page load (clickAway's budget).
+  // The menu is its own screen and uses the same load budget as clickAway.
   const shown = await sheet.waitFor({ state: "visible", timeout: 20_000 }).then(() => true, () => false);
   if (!shown) return { link: null, why: "no_directory" };
-  const link = await pickLink(page, sheet.locator("a[href]"), area, false);
-  return { link, why: link ? "sheet" : "no_link" };
+  const links = sheet.locator("a[href]");
+  const link = await pickLink(page, links, area, false);
+  return link ? { link, why: "sheet" } : { link: null, why: "no_link", counts: `sheet_links=${n(await links.count())}` };
 }
 
 async function clickJourney(browser: Browser, w: Where, start: string): Promise<void> {
@@ -451,17 +465,20 @@ async function clickJourney(browser: Browser, w: Where, start: string): Promise<
       return;
     }
     // L1 — the header navigation (a must: every role reaches its areas from the bar or the sheet).
-    const { link: l1, why: l1Why } = await headerLink(page, w.locale);
+    const { link: l1, why: headerWhy, counts } = await headerLink(page, w.locale);
     const l1Ms = l1 ? await clickAway(page, l1) : null;
+    const l1Why = l1 && l1Ms === null ? "click_stayed" : headerWhy;
     steps.push(
       ["l1", l1Ms === null ? "0" : "1"],
       ["l1_ms", l1Ms === null ? "na" : n(l1Ms)],
-      // Where the header step ended: its reason, and the page it left the walk on.
-      ["l1_why", l1 && l1Ms === null ? "click_stayed" : l1Why],
-      ["l1_at", staticPath(page.url())],
+      ["l1_why", l1Why],
+      ["l1_at", clickLocation(page.url(), w.locale)],
     );
-    if (l1Ms === null) defects.push(`${w.role} ${w.screen.label}: the header navigation did not open another area`);
-    else defects.push(...(await measureHere(page, w, staticPath(page.url()), [["role", w.role], ["status", "click"], ["level", "1"]], consoleErrors, { clientNav: true })).defects);
+    if (l1Ms === null) {
+      const why = counts ? `${l1Why} ${counts}` : l1Why;
+      steps.push(["l1_miss", why.replace(/=/g, ":").replace(/\s+/g, "_")]);
+      defects.push(`${w.role} ${w.screen.label}: the header navigation did not open another area (${why})`);
+    } else defects.push(...(await measureHere(page, w, staticPath(page.url()), [["role", w.role], ["status", "click"], ["level", "1"]], consoleErrors, { clientNav: true })).defects);
     // L2, L3 — a link inside the page. A page with no such link is reported, not judged.
     for (const level of [2, 3] as const) {
       const link = l1Ms === null ? null : await innerLink(page, w.locale);
@@ -471,8 +488,17 @@ async function clickJourney(browser: Browser, w: Where, start: string): Promise<
     }
     // The AI entry: the logo is the way home, and the home is the AI conversation.
     const logo = page.getByTestId("shell-logo-home").filter({ visible: true }).first();
-    const onHome = new URL(page.url()).pathname.replace(/\/$/, "") === `/${w.locale}/dashboard`;
-    if (!onHome) await clickAway(page, logo);
+    // Home is the bare dashboard: `/dashboard?category=…` is the same path but a
+    // menu or goal screen, which has no conversation (the phone's area button
+    // leads there, so a failed L1 can leave the page on it).
+    const here = new URL(page.url());
+    const onHome = here.pathname.replace(/\/$/, "") === `/${w.locale}/dashboard` && !here.searchParams.has("category");
+    if (!onHome && here.pathname.replace(/\/$/, "") === `/${w.locale}/dashboard`) {
+      // Same path, only the category goes: wait for that, not for a path change.
+      const left = page.waitForURL((u) => !u.searchParams.has("category"), { timeout: 20_000 }).catch(() => undefined);
+      await logo.click({ timeout: 10_000 }).catch(() => undefined);
+      await left;
+    } else if (!onHome) await clickAway(page, logo);
     const composer = page.getByTestId("composer-input").filter({ visible: true }).first();
     const opened = await composer.waitFor({ state: "visible", timeout: 20_000 }).then(
       () => true,
@@ -480,12 +506,10 @@ async function clickJourney(browser: Browser, w: Where, start: string): Promise<
     );
     steps.push(["ai_open", opened ? "1" : "0"]);
     if (!opened) {
-      // Which page the AI step ended on, and whether a composer exists there at
-      // all (0) or exists but is not shown (hidden) — product vs walk.
-      const all = await page.getByTestId("composer-input").count().catch(() => -1);
-      steps.push(["ai_at", staticPath(page.url())], ["composer_total", n(all)]);
+      const all = await page.getByTestId("composer-input").count().catch(() => null);
+      steps.push(["ai_at", clickLocation(page.url(), w.locale)], ["composer_total", all === null ? "na" : n(all)]);
+      defects.push(`${w.role} ${w.screen.label}: the AI entry did not open the conversation`);
     }
-    if (!opened) defects.push(`${w.role} ${w.screen.label}: the AI entry did not open the conversation`);
   } finally {
     await ctx.close();
     row(w, `${withLocale(start, w.locale)}#clicks`, steps);

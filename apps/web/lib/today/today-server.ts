@@ -143,7 +143,7 @@ export const loadTodayHead = cache(async (): Promise<TodayHead> => {
         professions.find((e) => (e.label ?? "").trim())?.label ??
         null,
       skillsCount: card.skillsDeclared,
-      evidenceCount: card.evidenceEntries,
+      evidenceCount: (card.unavailable ?? []).includes("evidenceEntries") ? null : card.evidenceEntries,
       // The card columns are already in hand: the request-cached core row
       // (`getWorkerCoreRow`, read above in the SAME batch as the card)
       // selects every column `getWorkerCard` reads. Handing it over removes a
