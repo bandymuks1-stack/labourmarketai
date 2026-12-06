@@ -141,6 +141,15 @@ describe("normalization — the figures Stripe reported, nothing invented", () =
     expect(v.amountExcludingTax).toBeNull();
     expect(v.total).toBe(100);
   });
+  it("one reported figure never fills in the other (shown exactly as Stripe reports)", () => {
+    const noTax = normalizeInvoice(invoice({ total: 11495, total_excluding_tax: 9500, total_taxes: undefined }), { livemode: true })!;
+    expect(noTax).toMatchObject({ total: 11495, amountExcludingTax: 9500, tax: null });
+    const noExcl = normalizeInvoice(
+      invoice({ total: 11495, total_excluding_tax: null, total_taxes: [{ amount: 1995 }] }),
+      { livemode: true },
+    )!;
+    expect(noExcl).toMatchObject({ total: 11495, amountExcludingTax: null, tax: 1995 });
+  });
   it("a subscription invoice states the line items' service period", () => {
     const v = normalizeInvoice(
       invoice({ lines: { data: [{ period: { start: 1_761_000_000, end: 1_763_600_000 } }] } }),

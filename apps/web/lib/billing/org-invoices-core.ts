@@ -184,8 +184,8 @@ export function normalizeInvoice(
   if (created < 0 || created > 8_640_000_000_000) return null;
 
   // VAT: Stripe Tax / tax rates report `total_taxes` (post-Basil) — an empty
-  // array is a real 0. When neither it nor `total_excluding_tax` is reported,
-  // the VAT is UNKNOWN (null), never 0.
+  // array is a real 0. Each figure is shown exactly as Stripe reports it: a
+  // missing one is UNKNOWN (null), never 0 and never derived from the others.
   const taxes = Array.isArray(raw.total_taxes) ? raw.total_taxes : null;
   let tax: number | null = null;
   if (taxes) {
@@ -199,9 +199,7 @@ export function normalizeInvoice(
       tax += a;
     }
   }
-  const excl = int(raw.total_excluding_tax);
-  if (tax === null && excl !== null) tax = total - excl;
-  const amountExcludingTax = excl ?? (tax !== null ? total - tax : null);
+  const amountExcludingTax = int(raw.total_excluding_tax);
   const period = servicePeriod(raw);
 
   return {
