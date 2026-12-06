@@ -1212,34 +1212,36 @@ test("J-NAV. one category from a projection shows only the worker's or employer'
     await menu.locator('[data-card-id="workers"]').click();
     await expect(page).toHaveURL(categoryUrl);
     await expect(panel).toHaveAttribute("data-goal", "workers");
-    // Deterministic pre-hydration window: hold every app chunk until Back has
-    // been issued, so the router cannot be listening yet. Released right after.
+    // Deterministic pre-hydration window: hold every app chunk until the
+    // restored menu is visible, so no document on this tab can hydrate and
+    // the menu can only come from server markup. Released afterwards.
     let releaseChunks!: () => void;
     const chunksHeld = new Promise<void>((resolve) => { releaseChunks = resolve; });
     const holdChunks = async (route: Route) => {
       await chunksHeld;
-      await route.continue();
+      // The guard's document load cancels the old document's held requests.
+      await route.continue().catch((error: Error) => {
+        if (!/already handled|has been closed/.test(error.message)) throw error;
+      });
     };
+    const previousDocument = await page.evaluate(() => performance.timeOrigin);
     await page.route("**/_next/static/chunks/**", holdChunks);
-    await page.reload({ waitUntil: "commit" });
-    // Right after a reload commits, Chromium can still route the first CDP
-    // call to the outgoing frame host: Page.getNavigationHistory then fails
-    // with "Not attached to an active page" BEFORE any traversal is issued
-    // (Playwright reads the history, then navigates). Re-issuing is the same
-    // single Back, still inside the held-chunks window. Any other error throws.
-    for (let attempt = 1; ; attempt++) {
-      try {
-        await page.goBack({ waitUntil: "commit" });
-        break;
-      } catch (error) {
-        if (attempt >= 20 || !String(error).includes("Not attached to an active page")) throw error;
-        await new Promise((resolve) => setTimeout(resolve, 10));
-      }
+    try {
+      await page.reload({ waitUntil: "commit" });
+      // "commit" can resolve before Chromium has switched the tab to the new
+      // document; a history command sent then is lost ("restored menu" never
+      // shows) or the page is detached ("Not attached to an active page").
+      // Back only once the NEW, still unhydrated document has parsed its
+      // server markup, the head guard included.
+      await page.waitForFunction((previous) => performance.timeOrigin !== previous &&
+        !!document.querySelector('[data-testid="goal-panel"][data-goal="workers"]'), previousDocument);
+      await page.goBack({ waitUntil: "commit" });
+      await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu`);
+      await expect(menu, `${actor} at ${width}px sees the restored menu after Back before hydration`).toBeVisible({ timeout: 10_000 });
+    } finally {
+      releaseChunks();
+      await page.unroute("**/_next/static/chunks/**", holdChunks);
     }
-    releaseChunks();
-    await page.unroute("**/_next/static/chunks/**", holdChunks);
-    await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu`);
-    await expect(menu, `${actor} at ${width}px sees the restored menu after Back before hydration`).toBeVisible({ timeout: 10_000 });
     const back = page.getByTestId("navigation-back");
     await expect(back, `${actor} at ${width}px can return to the journal`).toHaveAccessibleName("Atgal");
     await back.click({ timeout: 10_000 });
