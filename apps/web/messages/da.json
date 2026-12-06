@@ -7348,7 +7348,10 @@
       "company": "Virksomhed",
       "teamsCount": "hold",
       "noTeams": "Ingen hold endnu.",
-      "outside": "Ikke på et hold"
+      "outside": "Ikke på et hold",
+      "outsideCapped": "Ud fra de første {count} personer på listen – flere personer vises måske ikke her.",
+      "ownerRoot": "Dine hold",
+      "ownerScopeNote": "Holdene er ikke knyttet til én virksomhed og vises derfor som dine, ikke under {company}."
     },
     "addSearch": "Søg personer",
     "addSearchNone": "Ingen matcher.",

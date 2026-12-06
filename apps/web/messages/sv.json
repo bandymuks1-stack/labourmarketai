@@ -7809,7 +7809,10 @@
       "company": "Företag",
       "teamsCount": "arbetslag",
       "noTeams": "Inga team ännu.",
-      "outside": "Inte i något team"
+      "outside": "Inte i något team",
+      "outsideCapped": "Utifrån de första {count} personerna i listan – fler personer kanske inte visas här.",
+      "ownerRoot": "Dina team",
+      "ownerScopeNote": "Teamen är inte kopplade till ett enda företag och visas därför som dina, inte under {company}."
     },
     "addSearch": "Sök personer",
     "addSearchNone": "Ingen matchar.",

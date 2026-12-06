@@ -5,6 +5,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+// Relationships whose people the owner may invite into a brigade - one rule,
+// shared with the structure view's "not in a team" group.
+import { TEAM_POOL_ENGAGEMENT_SLUGS } from "@/lib/company/people-outside-teams";
 
 /**
  * Teams / brigades on the org spine (product-tree branch 13, §8.3) +
@@ -792,8 +795,6 @@ export async function createTeamBrigade(
   return { outcome: "error", message: code || "unknown" };
 }
 
-/** Relationships whose people the owner may invite into a brigade. */
-const TEAM_POOL_ENGAGEMENT_SLUGS = ["employee", "collaborator", "freelancer"] as const;
 
 /** The worker's own email for a company-linked worker — server-side ONLY,
  *  used to address the consent invitation; never returned to the client.

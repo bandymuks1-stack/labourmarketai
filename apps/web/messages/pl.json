@@ -7809,7 +7809,10 @@
       "company": "Firma",
       "teamsCount": "zespoły",
       "noTeams": "Brak zespołów.",
-      "outside": "Poza zespołem"
+      "outside": "Poza zespołem",
+      "outsideCapped": "Na podstawie pierwszych {count} osób z listy – pozostałe osoby mogą tu nie być wymienione.",
+      "ownerRoot": "Państwa zespoły",
+      "ownerScopeNote": "Zespoły nie są przypisane do jednej firmy, dlatego są pokazane jako Państwa, a nie w ramach {company}."
     },
     "addSearch": "Szukaj osób",
     "addSearchNone": "Nikt nie pasuje.",

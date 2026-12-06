@@ -625,7 +625,9 @@ export default async function ProjectStadiumPage({
                       ]
                     : []),
                 ],
-                empty: t("emptyTeam"),
+                // "No team yet" only when the teams were read: an unreadable
+                // team read (the notice above) never also says "no team".
+                ...(teamAssignments.status === "ok" ? { empty: t("emptyTeam") } : {}),
               },
             ]}
           />

@@ -7809,7 +7809,10 @@
       "company": "Unternehmen",
       "teamsCount": "Teams",
       "noTeams": "Noch keine Teams.",
-      "outside": "In keinem Team"
+      "outside": "In keinem Team",
+      "outsideCapped": "Grundlage sind die ersten {count} Personen der Liste – weitere Personen sind hier möglicherweise nicht aufgeführt.",
+      "ownerRoot": "Ihre Teams",
+      "ownerScopeNote": "Teams sind keinem einzelnen Unternehmen zugeordnet und werden daher als Ihre eigenen angezeigt, nicht unter {company}."
     },
     "addSearch": "Personen suchen",
     "addSearchNone": "Keine Treffer.",

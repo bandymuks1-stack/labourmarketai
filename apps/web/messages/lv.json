@@ -8475,7 +8475,10 @@
       "company": "Uzņēmums",
       "teamsCount": "komandas",
       "noTeams": "Komandu vēl nav.",
-      "outside": "Nav komandā"
+      "outside": "Nav komandā",
+      "outsideCapped": "Pēc pirmajiem {count} cilvēkiem sarakstā – citi cilvēki šeit var nebūt parādīti.",
+      "ownerRoot": "Jūsu komandas",
+      "ownerScopeNote": "Komandas nav piesaistītas vienam uzņēmumam, tāpēc tās ir parādītas kā jūsu, nevis zem {company}."
     },
     "addSearch": "Meklēt cilvēkus",
     "addSearchNone": "Neviens neatbilst.",

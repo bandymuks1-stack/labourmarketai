@@ -7809,7 +7809,10 @@
       "company": "Company",
       "teamsCount": "teams",
       "noTeams": "No teams yet.",
-      "outside": "Not in a team"
+      "outside": "Not in a team",
+      "outsideCapped": "Based on the first {count} people on the roster — more people may not be listed here.",
+      "ownerRoot": "Your teams",
+      "ownerScopeNote": "Teams are not linked to one company, so they are shown as your own, not under {company}."
     },
     "addSearch": "Search people",
     "addSearchNone": "No one matches.",

@@ -293,10 +293,14 @@ vi.mock("@/lib/company/employer-company-context", async (orig) => ({
   resolveEmployerCompanyContext: async () => ({ kind: "ok", ...EMPLOYER }),
   requireEmployerCompany: async () => ({ ok: true, ...EMPLOYER }),
 }));
+// The organizations the viewer owns; a test may add a second company.
+let ownedOrganizations: { id: string; legacyCompanyId: string | null; organizationType?: string }[] = [];
 vi.mock("@/lib/company/active-organization", async (orig) => ({
   ...(await orig<typeof import("@/lib/company/active-organization")>()),
   getActiveOrganizationContext: async () => ({
-    organizations: [{ id: ORG, legacyCompanyId: CO, displayName: "Org", legalName: "Org UAB" }],
+    organizations: ownedOrganizations.length > 0
+      ? ownedOrganizations
+      : [{ id: ORG, legacyCompanyId: CO, displayName: "Org", legalName: "Org UAB" }],
     activeOrganizationId: ORG,
     activeOrganization: { id: ORG, name: "Org", organizationType: "company", relationship: "owner" },
     canSwitch: false,
@@ -479,6 +483,26 @@ describe("the brigade panel stays honest", () => {
     await renderPeoplePage("structure");
     expect(renderedIds.has("company-team-tree")).toBe(true);
     expect(renderedIds.has("company-teams-unavailable")).toBe(false);
+  });
+
+  it("roots a multi-company owner's teams under the owner, never under the selected company", async () => {
+    await beginRequest(2);
+    await renderPeoplePage("structure");
+    expect(renderedIds.has("company-team-tree")).toBe(true);
+    expect(renderedIds.has("company-team-owner-scope")).toBe(false);
+
+    ownedOrganizations = [
+      { id: ORG, legacyCompanyId: CO, organizationType: "company" },
+      { id: "00000000-0000-4000-8000-0000000000a2", legacyCompanyId: "00000000-0000-4000-8000-0000000000c2", organizationType: "company" },
+    ];
+    try {
+      await beginRequest(2);
+      await renderPeoplePage("structure");
+      expect(renderedIds.has("company-team-tree")).toBe(true);
+      expect(renderedIds.has("company-team-owner-scope")).toBe(true);
+    } finally {
+      ownedOrganizations = [];
+    }
   });
 
   it.each([0, 1])("keeps a successful empty membership read distinct with %i teams", async (teams) => {

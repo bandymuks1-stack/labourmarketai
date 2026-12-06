@@ -8475,7 +8475,10 @@
       "company": "Bedrift",
       "teamsCount": "arbeidslag",
       "noTeams": "Ingen team ennå.",
-      "outside": "Ikke i noe team"
+      "outside": "Ikke i noe team",
+      "outsideCapped": "Ut fra de første {count} personene på listen – flere personer vises kanskje ikke her.",
+      "ownerRoot": "Dine team",
+      "ownerScopeNote": "Teamene er ikke knyttet til én bedrift og vises derfor som dine, ikke under {company}."
     },
     "addSearch": "Søk personer",
     "addSearchNone": "Ingen treff.",

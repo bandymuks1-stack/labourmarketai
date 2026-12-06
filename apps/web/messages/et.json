@@ -8475,7 +8475,10 @@
       "company": "Ettevõte",
       "teamsCount": "meeskonda",
       "noTeams": "Meeskondi veel pole.",
-      "outside": "Meeskonnata"
+      "outside": "Meeskonnata",
+      "outsideCapped": "Nimekirja esimese {count} inimese põhjal – teisi inimesi ei pruugi siin näidata.",
+      "ownerRoot": "Teie meeskonnad",
+      "ownerScopeNote": "Meeskonnad ei ole seotud ühe ettevõttega, seega on need näidatud teie omadena, mitte ettevõtte {company} all."
     },
     "addSearch": "Otsi inimesi",
     "addSearchNone": "Vasteid pole.",

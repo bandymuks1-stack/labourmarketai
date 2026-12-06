@@ -7809,7 +7809,10 @@
       "company": "Įmonė",
       "teamsCount": "komandos",
       "noTeams": "Komandų dar nėra.",
-      "outside": "Ne komandoje"
+      "outside": "Ne komandoje",
+      "outsideCapped": "Pagal pirmuosius {count} sąrašo žmones — kiti žmonės čia gali būti nerodomi.",
+      "ownerRoot": "Jūsų komandos",
+      "ownerScopeNote": "Komandos nesusietos su viena įmone, todėl rodomos kaip jūsų, o ne po {company}."
     },
     "addSearch": "Ieškoti žmonių",
     "addSearchNone": "Niekas neatitinka.",

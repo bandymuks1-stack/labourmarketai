@@ -1,37 +1,78 @@
 import { describe, expect, it } from "vitest";
 
-import { peopleOutsideTeams } from "@/lib/company/people-outside-teams";
+import { companyRosterPeople, peopleOutsideTeams } from "@/lib/company/people-outside-teams";
 
-const ana = { profileId: "pa", name: "Ana" };
-const ben = { profileId: "pb", name: "Ben" };
-const cy = { profileId: "pc", name: "Cy" };
+const worker = (profileId: string, displayName: string | null, status = "active", email: string | null = null) => ({
+  profileId,
+  status,
+  displayName,
+  email,
+});
+const member = (profileId: string | null, name: string, role = "employee", isRegisteredOwner = false) => ({
+  profileId,
+  name,
+  role,
+  isRegisteredOwner,
+});
+const ok = (rows: ReturnType<typeof worker>[]) => ({ kind: "ok", rows });
+
+describe("the company's people, from its own roster reads", () => {
+  it("joins the legacy roster and the engagement-only members, once each, active only", () => {
+    const roster = companyRosterPeople(
+      ok([worker("pa", "Ana"), worker("pb", "Ben", "ended"), worker("pc", null, "active", "cy@x.lt")]),
+      [member("pa", "Ana (member)"), member("pd", "Dora"), member("pe", "Eve", "manager"), member("po", "Owner", "owner", true)],
+      50,
+    );
+    expect(roster).toEqual({
+      people: [
+        { profileId: "pa", name: "Ana" },
+        { profileId: "pc", name: "cy" },
+        { profileId: "pd", name: "Dora" },
+      ],
+      capped: false,
+    });
+  });
+
+  it("an unreadable roster is UNKNOWN, never an empty company", () => {
+    expect(companyRosterPeople({ kind: "error" }, [member("pd", "Dora")], 50)).toBeNull();
+    expect(companyRosterPeople(null, [], 50)).toBeNull();
+  });
+
+  it("a roster read that returned its whole bound says so", () => {
+    const rows = Array.from({ length: 3 }, (_, i) => worker(`p${i}`, `P${i}`));
+    expect(companyRosterPeople(ok(rows), null, 3)?.capped).toBe(true);
+    expect(companyRosterPeople(ok(rows), null, 4)?.capped).toBe(false);
+  });
+});
 
 describe("people outside every team", () => {
-  it("a person addable to a team and a member of none is outside", () => {
-    expect(peopleOutsideTeams([{ members: [{ profileId: "pa" }], addable: [ben] }])).toEqual([ben]);
+  const roster = companyRosterPeople(
+    ok([worker("pa", "Ana"), worker("pb", "Ben"), worker("pc", "Cy")]),
+    [member("pz", "Zed")],
+    50,
+  );
+
+  it("is the roster minus every team member, by name", () => {
+    expect(
+      peopleOutsideTeams(roster, [{ members: [{ profileId: "pa" }] }, { members: [{ profileId: "pb" }] }]),
+    ).toEqual({ people: [{ profileId: "pc", name: "Cy" }, { profileId: "pz", name: "Zed" }], capped: false });
   });
 
-  it("a member of ANOTHER team is not outside, although the first team could add them", () => {
-    const out = peopleOutsideTeams([
-      { members: [{ profileId: "pa" }], addable: [ben, cy] },
-      { members: [{ profileId: "pb" }], addable: [ana, cy] },
-    ]);
-    expect(out).toEqual([cy]);
+  it("includes a person no invite picker held (joined by link, beyond the picker's bound)", () => {
+    // Zed has only the canonical engagement; the teams' bounded pickers never named him.
+    const out = peopleOutsideTeams(roster, [{ members: [{ profileId: "pa" }] }]);
+    expect(out?.people.map((p) => p.profileId)).toContain("pz");
   });
 
-  it("lists a person once, by name", () => {
-    const out = peopleOutsideTeams([
-      { members: [], addable: [cy, ben] },
-      { members: [], addable: [ben, cy] },
-    ]);
-    expect(out).toEqual([ben, cy]);
+  it("exists before the first team is created", () => {
+    expect(peopleOutsideTeams(roster, [])?.people).toHaveLength(4);
   });
 
-  it("an unreadable list is UNKNOWN, never 'nobody is outside'", () => {
-    expect(peopleOutsideTeams([{ members: [], addable: [ben] }, { members: [], addable: null }])).toBeNull();
+  it("an unreadable roster is UNKNOWN, never 'everyone is in a team'", () => {
+    expect(peopleOutsideTeams(null, [{ members: [] }])).toBeNull();
   });
 
-  it("no teams: nobody can be said to be outside a team", () => {
-    expect(peopleOutsideTeams([])).toEqual([]);
+  it("carries the roster's bound", () => {
+    expect(peopleOutsideTeams({ people: [], capped: true }, [])).toEqual({ people: [], capped: true });
   });
 });

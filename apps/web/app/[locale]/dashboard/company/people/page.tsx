@@ -17,9 +17,12 @@ import {
 } from "@/lib/company/active-organization";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
 import {
+  COMPANY_ROSTER_READ_LIMIT,
   listActiveCompanyWorkers,
   listCompanyWorkerInvitations,
 } from "@/lib/company/company-workers";
+import { companyRosterPeople } from "@/lib/company/people-outside-teams";
+import { teamStructureScope } from "@/lib/company/team-structure-scope";
 import { getOrgMembersData, readOrgMemberReviewSelection } from "@/lib/operations/org-members";
 import { isUuid } from "@/lib/journal/counterparty-review-model";
 import { REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
@@ -538,6 +541,13 @@ export default async function CompanyPeoplePage({
             <CompanyTeamStructure
               organizationName={(companyRow.displayName || companyRow.legalName || "").trim()}
               teams={teamBrigades.teams}
+              // Teams are the viewer's own rows with no company link: rooted
+              // under this company only when it is the one they could belong to.
+              scope={teamStructureScope(orgContext.organizations, companyRow.id)}
+              // "Not in a team" = this company's roster (both roster reads
+              // above) minus team members - never the bounded invite pickers.
+              roster={companyRosterPeople(workersResult, orgMembers?.members ?? null, COMPANY_ROSTER_READ_LIMIT)}
+              rosterReadLimit={COMPANY_ROSTER_READ_LIMIT}
             />
           ) : (
             <TeamRosterEmptyState variant={isStaffingAgency ? "agency" : "company"} />
