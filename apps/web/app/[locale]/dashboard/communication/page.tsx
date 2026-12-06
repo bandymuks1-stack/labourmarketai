@@ -116,6 +116,9 @@ export default async function CommunicationListPage({
   // Focused inboxes start from the bell's IDs so older unread threads cannot
   // fall out of the ordinary 100-row inbox. Batches bound each query URL.
   const unreadIds = unread.status === "ok" ? unread.ids : new Set<string>();
+  // The full inbox still lists every thread when the unread read failed, but
+  // it must not read as "nothing new" (decision 0022: unknown ≠ none).
+  const unreadUnknown = !unreadOnly && unread.status !== "ok";
   const unreadBatches: string[][] = [];
   if (unreadOnly) {
     const ids = [...unreadIds];
@@ -538,6 +541,15 @@ export default async function CommunicationListPage({
           </div>
         ) : (
           <div className="flex flex-col gap-4">
+            {unreadUnknown && (
+              <p
+                role="status"
+                className="text-meta text-text-muted"
+                data-testid="communication-unread-unknown"
+              >
+                {t("sections.unreadUnknown")}
+              </p>
+            )}
             {/* Unread first, as a labelled section — what needs attention is
                 visible structure, not just sort order. */}
             {unreadConversations.length > 0 && (

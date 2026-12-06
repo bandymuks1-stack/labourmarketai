@@ -441,7 +441,9 @@ export interface WorkspaceContext {
    *  than a stored choice. */
   readonly pointerAvailable: boolean;
   /** False when a membership source FAILED, so `workspaces` may be missing
-   *  organizations. Absent on the session path, which has its own shape. */
+   *  organizations. Carried on the web session path too (PR #3922 review: it
+   *  was dropped there, so "absent from the list" read as a proven answer);
+   *  absent only on EMPTY_WORKSPACE (no user). */
   readonly membershipsComplete?: boolean;
 }
 
@@ -732,5 +734,6 @@ export const getWorkspaceContext = cache(async function getWorkspaceContext(): P
     // exists even where the durable column does not — so the chip renders
     // working switch buttons, never a "not enabled yet" production text.
     pointerAvailable: true,
+    membershipsComplete: resolved.membershipsComplete,
   };
 });
