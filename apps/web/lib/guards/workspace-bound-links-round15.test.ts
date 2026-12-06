@@ -118,6 +118,26 @@ describe("3. `/dashboard/projects?org=A` lists and counts A's projects only", ()
     // Behaviour: no scope keeps the link bare; a named scope keeps it.
     expect(keepWorkspaceParam("/dashboard/projects?archived=1", null)).toBe("/dashboard/projects?archived=1");
   });
+  it("the project map's two links keep the explicitly selected organization (round 18)", () => {
+    const page = read("app", "[locale]", "dashboard", "projects", "page.tsx");
+    expect(page).toMatch(/<ProjectMap[\s\S]{0,200}workspace=\{readScope\}/);
+    const map = read("components", "app", "arena", "project-map.tsx");
+    expect(map).toContain("href={keepWorkspaceParam(`/${locale}/dashboard/projects/${p.id}`, workspace)}");
+    expect(map).toContain("href={keepWorkspaceParam(`/${locale}/dashboard/projects/${p.id}/operations`, workspace)}");
+    expect(map).toMatch(/workspace = null,/);
+    // Explicit A → both destinations name A, whatever is active later
+    // (a switch to B in another tab cannot reopen A's project for B).
+    const A = "11111111-1111-4111-8111-111111111111";
+    const detail = new URL(keepWorkspaceParam("/lt/dashboard/projects/p1", A), "https://x.test");
+    expect(detail.pathname).toBe("/lt/dashboard/projects/p1");
+    expect(detail.searchParams.getAll("org")).toEqual([A]);
+    const ops = new URL(keepWorkspaceParam("/lt/dashboard/projects/p1/operations", A), "https://x.test");
+    expect(ops.pathname).toBe("/lt/dashboard/projects/p1/operations");
+    expect(ops.searchParams.getAll("org")).toEqual([A]);
+    // No selected organization (account-wide A+B list): both stay unbound.
+    expect(keepWorkspaceParam("/lt/dashboard/projects/p1", null)).toBe("/lt/dashboard/projects/p1");
+    expect(keepWorkspaceParam("/lt/dashboard/projects/p1/operations", null)).toBe("/lt/dashboard/projects/p1/operations");
+  });
   it("both reads filter by organization in the query", () => {
     const src = read("lib", "projects", "projects.ts");
     expect(src).toMatch(/if \(opts\.organizationId\) q = q\.eq\("organization_id", opts\.organizationId\);/);

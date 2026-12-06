@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 
 import { bearerOf, qaApi } from "./prod-qa-api";
 import { test, expect, type Browser, type Page } from "./prod-walk";
+import { openEducationView } from "./education-view-link";
 
 /**
  * PRODUCTION J-12 LEARNER JOIN REQUEST — owner decision 2026-11-02 (decision
@@ -52,7 +53,7 @@ async function education(page: Page): Promise<void> {
   await page.goto("/lt/dashboard");
   await workspace(page, ALFA);
   await page.goto("/lt/dashboard/company/education");
-  await page.locator('a[href*="?view=programs"]').click();
+  await openEducationView(page, "programs", { requireOrg: false });
   await expect(page.getByTestId("institution-programs")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("institution-programs-unavailable")).toHaveCount(0);
 }

@@ -689,6 +689,7 @@ export default async function ProjectsPage({
         projects={projects}
         locale={locale}
         progress={progressById}
+        workspace={readScope}
       />
 
       {/* DRAFT — the gated create/assign flow (human decision, RPC writes). */}

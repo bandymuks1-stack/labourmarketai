@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 
 import { inviteCapGate } from "./invite-cap";
 import { test, expect, type Browser, type Locator, type Page } from "./prod-walk";
+import { openEducationView } from "./education-view-link";
 
 /**
  * PRODUCTION — A POSITIVE RECOGNITION FROM REAL EVIDENCE, READ-ONLY (owner 2026-10-12 §4: prove
@@ -69,7 +70,7 @@ async function recognitionForm(page: Page) {
   await page.goto("/lt/dashboard");
   await workspace(page, BETA);
   await page.goto("/lt/dashboard/company/education");
-  await page.locator('a[href*="?view=recognition"]').click();
+  await openEducationView(page, "recognition", { requireOrg: false });
   const form = page.getByTestId("record-recognition");
   await expect(form).toBeVisible({ timeout: 30_000 });
   const subject = form.locator('select[name="subjectProfileId"]');
@@ -117,7 +118,7 @@ test("R-2. Beta connects the person as a learner (unless already connected)", as
   await page.goto("/lt/dashboard");
   await workspace(page, BETA);
   await page.goto("/lt/dashboard/company/education");
-  await page.locator('a[href*="?view=recognition"]').click();
+  await openEducationView(page, "recognition", { requireOrg: false });
   const form = page.getByTestId("record-recognition");
   if (await form.isVisible().catch(() => false)) {
     // Any real learner option (the placeholder has an empty value): Beta has one learner.
