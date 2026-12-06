@@ -3,7 +3,9 @@ import { NextResponse, NextRequest } from "next/server";
 import createIntlMiddleware from "next-intl/middleware";
 import { createServerClient } from "@supabase/ssr";
 import { routing } from "@/lib/i18n/routing";
+import { DASHBOARD_DIRECTORY_HEADER, dashboardDocumentDirectory } from "@/lib/navigation/dashboard-goal";
 import {
+  DASHBOARD_ORG_LINK_HEADER,
   DASHBOARD_PATHNAME_HEADER,
   isDashboardPath,
   stripLocaleSegment,
@@ -288,6 +290,10 @@ function hasFreshAccessToken(request: NextRequest): boolean {
  *     and "where would that go", never "who may go there".
  */
 function withGateHeaders(request: NextRequest): NextRequest {
+  // Strip the internal scheduling hint before any early return. next-intl
+  // forwards these headers. Keep the original action request and its body.
+  request.headers.delete(DASHBOARD_DIRECTORY_HEADER);
+
   // GET ONLY, and not for lack of ambition. Per the Fetch spec, constructing a
   // Request from another Request adopts its body and marks the original as
   // used — so cloning a server-action POST here could disturb the body before
@@ -306,7 +312,14 @@ function withGateHeaders(request: NextRequest): NextRequest {
   if (!dashboard && !onboarding) return request;
 
   const headers = new Headers(request.headers);
-  if (dashboard) headers.set(DASHBOARD_PATHNAME_HEADER, path);
+  if (dashboard) {
+    headers.set(DASHBOARD_PATHNAME_HEADER, path);
+    // Only the two exact directory documents need their links before the shell flushes.
+    const directory = dashboardDocumentDirectory(path, request.nextUrl.searchParams, headers);
+    if (directory) headers.set(DASHBOARD_DIRECTORY_HEADER, directory);
+    // Always written ("0" too), so an inbound value never survives.
+    headers.set(DASHBOARD_ORG_LINK_HEADER, request.nextUrl.searchParams.has("org") ? "1" : "0");
+  }
   if (onboarding) {
     // Always set, even with no `?next=`: `getSafeReturnPath` already answers
     // the default (`/<locale>/dashboard`) for a missing or rejected value, so

@@ -171,9 +171,16 @@ export default async function VerifiedCvPage({
     return (
       <main className="cv-doc min-h-screen bg-ink-900 px-6 py-10 text-text-primary">
         <div className="mx-auto flex max-w-2xl flex-col gap-4">
-          <p className="text-sm text-text-secondary" data-testid="cv-not-worker">
-            {t("notWorker")}
-          </p>
+          {result.code === "unavailable" ? (
+            // A CV that could not be read is not "not a worker" (decision 0022).
+            <p className="text-sm text-text-secondary" data-testid="cv-unavailable">
+              {t("unavailable")}
+            </p>
+          ) : (
+            <p className="text-sm text-text-secondary" data-testid="cv-not-worker">
+              {t("notWorker")}
+            </p>
+          )}
           <Link
             href="/dashboard/profile"
             className="w-fit text-sm font-medium text-brand-blue hover:underline"
@@ -1730,6 +1737,10 @@ export default async function VerifiedCvPage({
                           matched ? "ring-2 ring-brand-blue" : ""
                         }`}
                         data-testid={matched ? "cv-skill-matched" : undefined}
+                        data-skill-slug={slug ?? undefined}
+                        data-entries={facts?.entries ?? 0}
+                        data-hours={hours}
+                        data-shared-hours={involvedHours}
                         data-magnitude={item.magnitude}
                         data-variants={item.variants.length}
                         title={matched ? t("tailored.matchedTag") : undefined}

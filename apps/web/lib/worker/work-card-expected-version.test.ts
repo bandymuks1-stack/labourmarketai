@@ -62,6 +62,24 @@ describe("the work card's expected version reaches the RPC byte for byte", () =>
     expect(calls[0].p_preferred_countries).toEqual(["LT", "Atlantis", "DE"]);
   });
 
+  it("refuses an unversioned partial save before the RPC, while full saves keep the old defaults", async () => {
+    const rpc = vi.fn(async () => ({ data: null, error: null }));
+    const caller = { supabase: { rpc }, userId: "p-1" } as unknown as DomainCaller;
+    for (const version of [undefined, null, "", "   "]) {
+      const result = await saveWorkerCardCore(caller, {
+        stampConfirmed: false,
+        locationCountry: "TR",
+        ...(version === undefined ? {} : { expectedUpdatedAt: version }),
+      });
+      expect(result).toEqual({ ok: false, code: "stale" });
+    }
+    expect(rpc).not.toHaveBeenCalled();
+    expect(await saveWorkerCardCore(caller, { locationCountry: "TR" })).toEqual({ ok: true });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("save_worker_card", expect.not.objectContaining({ p_stamp_confirmed: expect.anything() }));
+    expect(rpc).toHaveBeenCalledWith("save_worker_card", expect.not.objectContaining({ p_expected_updated_at: expect.anything() }));
+  });
+
   it("a changed row (40001) is reported as stale, never as an error", async () => {
     const supabase = { rpc: async () => ({ data: null, error: { code: "40001", message: "Work card changed" } }) };
     const r = await saveWorkerCardCore({ supabase, userId: "p-1" } as unknown as DomainCaller, {

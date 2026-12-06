@@ -127,6 +127,13 @@ export async function saveWorkerCardCore(
     return { ok: false, code: "needs_migration" };
   }
 
+  // Partial saves merge a snapshot with one reviewed field. Without a row
+  // version, re-read through the existing stale path rather than sending an
+  // unconditional write. Full card submissions keep their existing defaults.
+  if (partial && (typeof expected !== "string" || !expected.trim())) {
+    return { ok: false, code: "stale" };
+  }
+
   const { error } = await asAny(caller.supabase).rpc("save_worker_card", {
     p_availability_status: availability,
     p_available_from: availableFrom,
