@@ -1071,10 +1071,45 @@ test("J-NAV native. the company can return from organization areas without JavaS
   });
   try {
     const page = await native.newPage();
-    await page.goto("/lt/dashboard?category=organization");
+    const response = await page.goto("/lt/dashboard?category=organization");
     const back = page.getByTestId("organization-door-directory").getByTestId("navigation-back");
     await expect(back).toHaveAttribute("href", "/lt/dashboard?category=menu#organization-areas-link");
-    expect(await back.evaluate((link) => link.closest("[hidden]") === null),
+    const backOutsideHidden = await back.evaluate(link => link.closest("[hidden]") === null);
+    if (!backOutsideHidden) {
+      // Only fixed booleans. A diagnostic failure must not change the original result.
+      try {
+        const stalled = await back.evaluate(link => {
+          const hidden = link.closest("[hidden]");
+          if (!hidden) return null;
+          const visible = (selector: string) => Array.from(document.querySelectorAll(selector))
+            .some(node => node.getClientRects().length > 0 && getComputedStyle(node).visibility === "visible");
+          return {
+            exactDirectory: location.pathname === "/lt/dashboard" && location.search === "?category=organization",
+            streamedSegment: hidden.id.startsWith("S:"),
+            containsPanel: !!hidden.querySelector('[data-surface="panel"]'),
+            containsMain: !!hidden.querySelector("main"),
+            containsDirectory: !!hidden.querySelector('[data-testid="organization-door-directory"]'),
+            headerVisible: visible('[data-testid="app-header"]'),
+            mainVisible: visible("main"),
+            loadingVisible: visible('[data-testid="dashboard-section-loading"]'),
+            loadingInMain: visible('main [data-testid="dashboard-section-loading"]'),
+          };
+        }, undefined, { timeout: 1_000 });
+        const request = response?.request();
+        const dest = await request?.headerValue("sec-fetch-dest");
+        console.log("J-NAV native render", JSON.stringify({
+          ...stalled,
+          documentGet: request?.method() === "GET" && request.resourceType() === "document",
+          documentDest: dest === "document",
+          destMissing: !dest,
+          acceptsHtml: !!(await request?.headerValue("accept"))?.includes("text/html"),
+          rscPresent: (await request?.headerValue("rsc")) != null,
+        }));
+      } catch {
+        // The page or request may already be gone. Assert the captured result below.
+      }
+    }
+    expect(backOutsideHidden,
       "the native Back link must not be stranded in hidden streamed HTML").toBe(true);
     await expect(back).toBeVisible();
     await back.click();
