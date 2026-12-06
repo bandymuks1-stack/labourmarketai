@@ -29,3 +29,24 @@ describe("LocalizedDocumentLink is a client navigation", () => {
     expect(code.indexOf("{...rest}")).toBeLessThan(code.indexOf("prefetch={false}"));
   });
 });
+
+describe("phone card-rail groups navigate in the app and restore focus on Back", () => {
+  const src = read("components/navigation/card-rail.tsx");
+  const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+
+  it("a card click never forces a full page load", () => {
+    expect(code).not.toMatch(/window\.location\.assign\(/);
+  });
+
+  it("the opener stays in the current history entry", () => {
+    expect(code).toMatch(/replaceState\(\{ \.\.\.window\.history\.state, goalFunction: card\.id \}, ""\)/);
+  });
+
+  it("an in-app Back (popstate) counts as a traversal, mounted or remounted", () => {
+    expect(code).toMatch(/window\.addEventListener\("popstate", \(\) => \{\s*traversalPending = true;/);
+    expect(code).toMatch(/const traversedInApp = traversalPending;\s*traversalPending = false;\s*if \(groupCount < 2\) return;/);
+    expect(code).toMatch(/navigation\?\.type === "back_forward" \|\| traversedInApp/);
+    expect(code).toMatch(/window\.addEventListener\("popstate", onPopState\)/);
+    expect(code).toMatch(/window\.removeEventListener\("popstate", onPopState\)/);
+  });
+});

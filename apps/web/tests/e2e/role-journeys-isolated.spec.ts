@@ -1217,11 +1217,23 @@ test("J-NAV. one category from a projection shows only the worker's or employer'
       await chunksHeld;
       await route.continue();
     };
+    const previousTimeOrigin = await page.evaluate(() => performance.timeOrigin);
     await page.route("**/_next/static/chunks/**", holdChunks);
-    await page.reload({ waitUntil: "commit" });
-    await page.goBack({ waitUntil: "commit" });
-    releaseChunks();
-    await page.unroute("**/_next/static/chunks/**", holdChunks);
+    try {
+      await page.reload({ waitUntil: "commit" });
+      // Chromium can commit before its new document is ready for a history command.
+      // The old page has the same panel. Wait only for its server markup in the new document.
+      await page.waitForFunction(
+        (previous) => performance.timeOrigin !== previous &&
+          !!document.querySelector('[data-testid="goal-panel"][data-goal="workers"]'),
+        previousTimeOrigin,
+        { timeout: 10_000 },
+      );
+      await page.goBack({ waitUntil: "commit" });
+    } finally {
+      releaseChunks();
+      await page.unrouteAll({ behavior: "wait" });
+    }
     await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu`);
     await expect(menu, `${actor} at ${width}px sees the restored menu after Back before hydration`).toBeVisible({ timeout: 10_000 });
     const back = page.getByTestId("navigation-back");
