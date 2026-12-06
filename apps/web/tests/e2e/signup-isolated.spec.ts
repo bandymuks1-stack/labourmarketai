@@ -1,5 +1,4 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
 
 import { FIRST_VISIT_CAMPAIGN, refuseOnFirstVisit, storedAnalytics } from "./first-visit-consent";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
@@ -386,15 +385,11 @@ test("S-6. a forgotten password: the reset mail arrives, the new password works,
 test("S-6b. a recovery template link waits for confirmation before the password can change", async ({ page }) => {
   // S-3b created this local account. The company still uses S-6's password in S-8.
   const address = email("student");
-  const admin = createClient(SB_URL, SB_SERVICE, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-  // Use GoTrue's real single-use token in the template's callback URL.
-  // generateLink sends no mail. The default mail link is exercised separately in S-6.
-  const { data, error } = await admin.auth.admin.generateLink({ type: "recovery", email: address });
-  if (error || !data.properties?.hashed_token) throw new Error("Local recovery link was not issued");
+  // Use the local Auth API directly, like userId(). This fixture needs no
+  // Realtime client or WebSocket. S-6 covers the separate mail delivery path.
+  const hashedToken = await localRecoveryToken(address);
   const callback = new URL("/en/auth/callback", BASE);
-  callback.searchParams.set("token_hash", data.properties.hashed_token);
+  callback.searchParams.set("token_hash", hashedToken);
   callback.searchParams.set("type", "recovery");
   await openRecoveryLink(page, callback.href, `${BASE}/en/auth/forgot-password`);
 
@@ -421,6 +416,24 @@ test("S-6b. a recovery template link waits for confirmation before the password 
   expect(status).toBe(303);
   await changePasswordAndVerify(page, address);
 });
+
+async function localRecoveryToken(address: string): Promise<string> {
+  try {
+    const response = await fetch(`${SB_URL}/auth/v1/admin/generate_link`, {
+      method: "POST",
+      redirect: "error",
+      headers: { apikey: SB_SERVICE, Authorization: `Bearer ${SB_SERVICE}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "recovery", email: address }),
+    });
+    if (response.ok) {
+      const data = (await response.json()) as { hashed_token?: unknown };
+      if (typeof data?.hashed_token === "string" && data.hashed_token.trim()) return data.hashed_token;
+    }
+  } catch {
+    // Never include response content, request credentials or a token in the report.
+  }
+  throw new Error("Local recovery link was not issued");
+}
 
 // Playwright errors may include the full recovery URL. Like the mail-reset
 // walk, surface only a fixed message, with no original error or call log.
