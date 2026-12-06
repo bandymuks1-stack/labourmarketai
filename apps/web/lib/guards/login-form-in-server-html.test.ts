@@ -63,6 +63,9 @@ describe("the login form is part of the server HTML", () => {
     ["", "/auth/signup"],
     ["?next=%2Fdashboard%2Fjournal%3Fview%3Dweek", "/auth/signup?next=%2Flt%2Fdashboard%2Fjournal%3Fview%3Dweek"],
     ["?next=https%3A%2F%2Fexample.org", "/auth/signup?next=%2Flt%2Fdashboard"],
+    // Invitation context: the link's own page and a focused Network invitation.
+    ["?next=%2Flt%2Finvite%2Ftok_abc123", "/auth/signup?next=%2Flt%2Finvite%2Ftok_abc123"],
+    ["?next=%2Flt%2Fdashboard%2Fnetwork%3Finvite%3Dtok_abc123", "/auth/signup?next=%2Flt%2Fdashboard%2Fnetwork%3Finvite%3Dtok_abc123"],
   ])("enables the sanitized sign-up target after reading %j", (search, href) => {
     const snapshot = vi.spyOn(query, "useUrlQuery").mockReturnValue({
       searchParams: new URLSearchParams(search),
