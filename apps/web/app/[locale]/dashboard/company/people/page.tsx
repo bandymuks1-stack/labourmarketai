@@ -24,6 +24,7 @@ import { getOrgMembersData, readOrgMemberReviewSelection } from "@/lib/operation
 import { isUuid } from "@/lib/journal/counterparty-review-model";
 import { REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
 import { getTeamBrigadesData } from "@/lib/company/team-brigades";
+import { Unreadable, retryLabels } from "@/components/app/home/region-frame";
 import { CompanyTeamStructure } from "@/components/app/organization/company-team-structure";
 import { listManagedProjects } from "@/lib/projects/projects";
 import { getWorkerReadiness } from "@/lib/company/worker-readiness";
@@ -75,6 +76,11 @@ import { PEOPLE_MENU_HREF, workerInviteHref } from "@/lib/navigation/work-areas"
 export const generateMetadata = dashboardPageMetadata("/dashboard/company/people", "organizationDoors.pages.people.title");
 
 const PEOPLE_HREF = "/dashboard/company/people";
+
+async function UnavailableTeamList() {
+  const [t, labels] = await Promise.all([getTranslations("organizationMembers.members"), retryLabels()]);
+  return <Unreadable text={t("unavailable")} testid="company-teams-unavailable" labels={labels} />;
+}
 const MEMBERS_LINK = "?view=members#org-members";
 
 async function ReviewWorkspaceRecovery({ organizationId, title }: { organizationId: string | null; title: string }) {
@@ -526,14 +532,12 @@ export default async function CompanyPeoplePage({
 
       {showStructure ? (
         <div id="company-team-structure" className="scroll-mt-20" data-testid="company-people-structure-view">
-          {teamBrigades?.applied ? (
+          {teamBrigades?.applied && teamBrigades.error === null ? (
             <CompanyTeamStructure
               organizationName={(companyRow.displayName || companyRow.legalName || "").trim()}
               teams={teamBrigades.teams}
             />
-          ) : (
-            <TeamRosterEmptyState variant={isStaffingAgency ? "agency" : "company"} />
-          )}
+          ) : <UnavailableTeamList />}
         </div>
       ) : null}
 
@@ -615,7 +619,9 @@ export default async function CompanyPeoplePage({
               (organization_type='team'); membership arrives ONLY via an accepted
               join_team invitation; honest not-applied state otherwise. */}
           <div id="team-brigades" className="scroll-mt-20">
-            {teamBrigades?.applied ? (
+            {teamBrigades?.applied && teamBrigades.error !== null ? (
+              <UnavailableTeamList />
+            ) : teamBrigades?.applied ? (
               <TeamBrigadesPanel
                 teams={teamBrigades.teams}
                 locale={locale}

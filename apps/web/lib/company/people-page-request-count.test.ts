@@ -72,6 +72,8 @@ const NIL = "00000000-0000-0000-0000-000000000000";
 const capabilityFailsFor = new Set<string>();
 /** The team model's migration is not applied: the nil-uuid probe answers 42883. */
 let teamModelMissing = false;
+let failedTeamRead: "teams" | "members" | null = null;
+const renderedIds = new Set<string>();
 function seed(teams: number, workers = 2): void {
   for (const k of Object.keys(TABLE_ROWS)) delete TABLE_ROWS[k];
   const ws = Array.from({ length: workers }, (_, k) => k + 1);
@@ -105,6 +107,14 @@ function seed(teams: number, workers = 2): void {
 }
 
 function fixture(c: Call): { data: unknown; error: unknown; count: number } {
+  if (c.kind === "from" && (
+    (failedTeamRead === "teams" && c.name === "organizations" &&
+      c.ops.includes('eq(["organization_type","team"])') && c.ops.includes('is(["archived_at",null])')) ||
+    (failedTeamRead === "members" && c.name === "engagement_contexts" &&
+      c.ops.includes('eq(["relationship_slug","employee"])') && c.ops.some((op) => op.startsWith('in(["organization_id",')))
+  )) {
+    return { data: null, error: { code: "57014", message: "private database detail" }, count: 0 };
+  }
   if (c.kind === "rpc" && c.name === "get_team_capability_summary_v1") {
     const orgId = (JSON.parse(c.ops[0] ?? "null") as { p_org_id?: string } | null)?.p_org_id;
     if (orgId === NIL && teamModelMissing) {
@@ -296,6 +306,7 @@ vi.mock("@/lib/company/active-organization", async (orig) => ({
 
 async function beginRequest(teams: number, workers = 2): Promise<void> {
   seed(teams, workers);
+  renderedIds.clear();
   log.length = 0;
   for (const s of requestStores) s.clear();
   const { clearBadgeCache } = await import("@/lib/perf/badge-ttl-cache");
@@ -314,6 +325,8 @@ async function renderServerTree(node: unknown, depth = 0): Promise<void> {
   }
   if (!isValidElement(node)) return;
   const el = node as { type: unknown; props: Record<string, unknown> };
+  const testId = el.props?.testid ?? el.props?.testId ?? el.props?.["data-testid"];
+  if (typeof testId === "string") renderedIds.add(testId);
   if (typeof el.type === "function" && el.type.constructor.name === "AsyncFunction") {
     const out = await (el.type as (p: unknown) => Promise<ReactNode>)(el.props);
     await renderServerTree(out, depth + 1);
@@ -361,6 +374,7 @@ beforeAll(async () => {
 }, 120_000);
 beforeEach(async () => {
   capabilityFailsFor.clear();
+  failedTeamRead = null;
   teamModelMissing = false;
   await resetProbe();
   await beginRequest(1);
@@ -441,6 +455,36 @@ describe("one /dashboard/company/people render, 1 vs 15 brigades", () => {
 });
 
 describe("the brigade panel stays honest", () => {
+  it.each(["teams", "members"] as const)("shows a retry instead of an empty structure after a failed %s read", async (read) => {
+    const { getTeamBrigadesData } = await import("@/lib/company/team-brigades");
+    failedTeamRead = read;
+    for (const view of ["structure", "team"]) {
+      await beginRequest(1);
+      await renderPeoplePage(view);
+      expect(await getTeamBrigadesData()).toMatchObject({ applied: true, error: "team_read_unavailable" });
+      expect(renderedIds.has("company-teams-unavailable")).toBe(true);
+      expect(renderedIds.has("company-team-tree")).toBe(false);
+      expect(renderedIds.has("team-roster-empty-company")).toBe(false);
+    }
+    failedTeamRead = null;
+    await beginRequest(1);
+    await renderPeoplePage("structure");
+    expect(renderedIds.has("company-team-tree")).toBe(true);
+    expect(renderedIds.has("company-teams-unavailable")).toBe(false);
+  });
+
+  it.each([0, 1])("keeps a successful empty membership read distinct with %i teams", async (teams) => {
+    await beginRequest(teams, 0);
+    await renderPeoplePage("structure");
+    const { getTeamBrigadesData } = await import("@/lib/company/team-brigades");
+    const data = await getTeamBrigadesData();
+    if (!data.applied) throw new Error("team model should be available");
+    expect(data.error).toBeNull();
+    expect(data.teams.map((team) => team.members.length)).toEqual(teams ? [0] : []);
+    expect(renderedIds.has("company-team-tree")).toBe(true);
+    expect(renderedIds.has("company-teams-unavailable")).toBe(false);
+  });
+
   it("keeps disbanded history when the owner has no active brigades", async () => {
     await beginRequest(0);
     const archivedAt = "2026-10-24T12:00:00Z";
