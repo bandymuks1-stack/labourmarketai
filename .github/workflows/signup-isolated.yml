@@ -259,6 +259,23 @@ jobs:
       - name: Closed need refuses an accept — concurrent close and accept
         run: bash supabase/tests/20261114100000_booking_refuses_closed_need_race.sh
 
+      # A REMOVED MANAGER LOSES EVERY ORGANIZATION GRANT
+      # (20261205090000_end_org_membership_closes_governance_membership_v1).
+      # Each grant path (engagement + membership, membership only, engagement
+      # only) removed through each door; one rolled-back transaction,
+      # synthetic rows only, this stack only.
+      - name: Removed manager loses organization access — database cases
+        run: |
+          set -euo pipefail
+          docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -v ON_ERROR_STOP=1 \
+            < supabase/tests/20261205090000_end_org_membership_closes_governance_membership_regression.sql
+
+      # The organization's governance commands raced by two real sessions, each pair in
+      # both orders: one governance lock, authority re-checked after the wait, never zero
+      # owners, an accept that changed nothing is not 'accepted'. Synthetic rows, deleted.
+      - name: Removed manager loses organization access — concurrent cases
+        run: bash supabase/tests/20261205090000_end_org_membership_governance_race.sh
+
       # The same heap the other build jobs give `next build` (quality.yml, e2e-smoke.yml,
       # deploy-vps.yml). Its type-check worker passes 2 GB on this code base; without the
       # setting the build depends on Node's default for the runner's memory, next to a

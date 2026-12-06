@@ -85,21 +85,24 @@ export async function grantOrgManager(
 }
 
 /**
- * END an organization membership (W9 slice 1, P0-1). The canonical revocation
- * path: `end_org_membership_v1` moves the engagement to the existing terminal
- * `status = 'ended'` — never a DELETE — after which EVERY server-side helper
- * that gates organization authority stops recognising the person, because they
- * all already filter `status = 'active'`:
+ * END an organization membership (W9 slice 1, P0-1). `end_org_membership_v1`
+ * moves the engagement to the terminal `status = 'ended'` (never a DELETE).
  *
- *   - `manages_organization()`            (migration 0013)  → false
- *   - `engagement_contexts_select` RLS    (0013)            → org rows hidden
- *   - `journal_entries_select` RLS        (0013)            → org journal hidden
- *   - `create_invitation_v1` sender gate  (20260712200000)  → not_authorized
- *   - `review_journal_entry` authority    (20260530140000)  → not_authorized
- *   - W6 experience org-subject rights    (experience_records v1) → lost
- *
- * There is deliberately NO W6-specific branch anywhere: authorization is
- * recomputed naturally from the one canonical membership fact.
+ * Organization authority has TWO grant rows: an active owner / manager /
+ * external_manager engagement, OR an active owner / admin / manager /
+ * external_manager `company_memberships` row. `manages_organization()` and its
+ * siblings (`profile_manages_organization_v1`, `has_org_demand_access`,
+ * `org_owner_admin_v1`, `is_employer`, ...) are true while EITHER exists
+ * (20260806180000). Ending only the engagement therefore did NOT remove a
+ * manager who also held a membership. Since 20261205090000, ending a governance
+ * engagement also revokes the person's live governance membership when no other
+ * ACTIVE governance engagement remains (a paused one is not access and ends with
+ * it; refused as `last_owner` when it is the organization's last owner
+ * membership); repeating the call on an engagement ended earlier closes the
+ * membership it was granted on, if that survived it. The reverse direction is
+ * the membership commands' (`membership_revoke_v1`, `membership_leave_v1`,
+ * `membership_change_role_v1`), which end the governance engagements.
+ * A 'member' membership is not governance and is not touched.
  *
  * Outcomes surfaced to the caller: `ended`, `already_ended` (idempotent),
  * `last_owner`, `not_authorized`, `not_found`, `not_org_scoped`,
