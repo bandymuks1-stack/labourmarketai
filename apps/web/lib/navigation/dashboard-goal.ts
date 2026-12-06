@@ -7,6 +7,21 @@ export function selectedDashboardMenuGroup(group: string | string[] | undefined)
   return group === "company" || group === "places" ? group : undefined;
 }
 
+// Only a scheduling hint for the initial HTML. Never a source of authorization.
+export const DASHBOARD_DIRECTORY_HEADER = "x-lm-dashboard-directory";
+
+export function dashboardDocumentDirectory(
+  path: string,
+  search: URLSearchParams,
+  headers: Pick<Headers, "get" | "has">,
+): "menu" | "organization" | null {
+  if (path !== "/dashboard" || search.size !== 1 || headers.has("rsc")) return null;
+  const dest = headers.get("sec-fetch-dest");
+  if (dest ? dest !== "document" : !headers.get("accept")?.includes("text/html")) return null;
+  const category = selectedDashboardGoalFromSearch(search);
+  return category === "organization" || category === "menu" ? category : null;
+}
+
 export function dashboardMenuGroupHref(group: DashboardMenuGroup): string {
   return `${dashboardGoalHref("menu")}&group=${group}`;
 }

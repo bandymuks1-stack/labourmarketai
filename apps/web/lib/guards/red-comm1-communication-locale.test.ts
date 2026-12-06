@@ -131,7 +131,14 @@ describe("COMM-1 read path — tolerant select, viewer locale = preference ?? UI
     it(`${label} passes the viewer's communication locale (?? UI locale) to resolveViewerTexts`, () => {
       const page = readText(join(WEB, rel));
       expect(page).toMatch(/import \{ readCommunicationLocale, viewerLocaleFor \} from "@\/lib\/i18n\/communication-locale";/);
-      expect(page).toMatch(/const communicationLocale = await readCommunicationLocale\(supabase, user\.id\);/);
+      // Read either on its own line or inside the page's one read wave (the
+      // thread page, perf 2026-12-02), bound to `communicationLocale` either way.
+      expect(
+        /const communicationLocale = await readCommunicationLocale\(supabase, user\.id\);/.test(page) ||
+          (/\bcommunicationLocale,\s*\n[\s\S]*?\] = await Promise\.all\(\[/.test(page) &&
+            /\n\s*readCommunicationLocale\(supabase, user\.id\),\n/.test(page)),
+        "the viewer's communication locale is read with the viewer's own client and id",
+      ).toBe(true);
       expect(page).toMatch(/const viewerLocale = viewerLocaleFor\(communicationLocale, locale\);/);
       // the ONLY resolveViewerTexts call takes viewerLocale, never the raw route locale
       const calls = page.match(/resolveViewerTexts\(([\s\S]*?)\);/g) ?? [];

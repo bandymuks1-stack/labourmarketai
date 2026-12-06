@@ -34,7 +34,8 @@ const STEP_BY_PILLAR: Record<ReadinessPillarKey, { href: string; labelKey: strin
 /** The ordered next steps for every readiness signal NOT yet met. */
 export function readinessNextSteps(readiness: WorkerReadiness): ReadinessStep[] {
   return readiness.pillars
-    .filter((p) => !p.met)
+    // An unknown pillar (its read did not answer) is not a step to take.
+    .filter((p) => !p.met && !p.unknown)
     .map((p) => ({
       pillar: p.key,
       href: STEP_BY_PILLAR[p.key].href,
@@ -42,7 +43,8 @@ export function readinessNextSteps(readiness: WorkerReadiness): ReadinessStep[] 
     }));
 }
 
-/** The single most important next step (or null when fully ready). */
+/** The single most important next step (or null when no KNOWN step is left —
+ *  which is not "fully ready" while a pillar is unknown). */
 export function primaryReadinessStep(readiness: WorkerReadiness): ReadinessStep | null {
   return readinessNextSteps(readiness)[0] ?? null;
 }
