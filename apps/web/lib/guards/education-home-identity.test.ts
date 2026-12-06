@@ -160,7 +160,11 @@ describe("3. the page threads the flag from the canonical capability read", () =
   it("resolves the ACTIVE organization and reads organization_roles", () => {
     // Since 2026-09-04 the page delegates to the ONE starter-context loader,
     // which runs the same canonical reads.
-    expect(PAGE).toMatch(/loadCompanyStarterContext\(\)/);
+    expect(PAGE.match(/\bloadCompanyStarterContext\(/g)).toHaveLength(1);
+    const options = PAGE.match(/identity === "company"\s*\?\s*loadCompanyStarterContext\(\{([^{}]+)\}\)/)?.[1];
+    expect(options).toMatch(
+      /quickAccessOrganizationId:\s*held\.known && \(held\.roles\.has\("company"\) \|\| workspaceOpensCompanySpace\(rootWorkspace\)\)\s*\? activeOrgWorkspace\?\.id\s*: undefined,/,
+    );
     const SIGNALS = read("lib/conversation/starter-signals.ts");
     expect(SIGNALS).toMatch(/getActiveOrganizationContext\(\)/);
     expect(SIGNALS).toMatch(/readOrganizationCapabilities\(/);
