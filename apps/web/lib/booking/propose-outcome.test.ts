@@ -6,6 +6,7 @@ import { SAVE_TIMEOUT_MS, withTimeout } from "@/lib/async/with-timeout";
 import type { BookingActionResult } from "@/lib/booking/booking-actions";
 import {
   PROPOSE_TIMEOUT_LABEL,
+  employerGateRefusal,
   isProposeTimeout,
   proposeOutcomeState,
 } from "@/lib/booking/propose-outcome";
@@ -22,7 +23,11 @@ describe("proposeOutcomeState — every answer has a visible state", () => {
   const cases: [BookingActionResult, string][] = [
     [{ kind: "ok", status: "proposed" }, "sent"],
     [{ kind: "needs-migration" }, "unavailable"],
-    [{ kind: "not-entitled" }, "not_entitled"],
+    // Only the plan limit offers the plan; missing employer access (or an
+    // unlabelled refusal) is its own state without the plan link.
+    [{ kind: "not-entitled", reason: "plan" }, "not_entitled"],
+    [{ kind: "not-entitled", reason: "no-employer-access" }, "no_employer_access"],
+    [{ kind: "not-entitled" }, "no_employer_access"],
     [{ kind: "rate-limited" }, "rate_limited"],
     [{ kind: "already-accepted" }, "already_accepted"],
     [{ kind: "refused", reason: "worker-not-reachable" }, "refused_not_reachable"],
@@ -101,4 +106,43 @@ describe("the propose form wires the bounded send (static guard)", () => {
     expect(src).toMatch(/const mine = \+\+attempt\.current/);
     expect(src).toMatch(/attempt\.current === mine/);
   });
+});
+
+describe("employerGateRefusal — a failed read is not 'no access'", () => {
+  const unavailable = (reason: string) =>
+    ({ kind: "unavailable", reason, activeWorkspaceName: null }) as never;
+
+  it("the gate passed → no refusal", () => {
+    expect(
+      employerGateRefusal({ kind: "ok", companyId: "c", organizationId: "o", organizationName: "O", role: "owner" }),
+    ).toBeNull();
+  });
+
+  it("a read failure → the existing retryable error state, never the no-access line", () => {
+    const res = employerGateRefusal(unavailable("error"));
+    expect(res?.kind).toBe("error");
+    expect(proposeOutcomeState(res)).toBe("error");
+  });
+
+  it.each(["company-missing", "ambiguous-binding"])(
+    "an infrastructure failure (%s) is the retryable error, never missing employer access",
+    (reason) => {
+      const res = employerGateRefusal(unavailable(reason));
+      expect(res?.kind).toBe("error");
+      expect(proposeOutcomeState(res)).toBe("error");
+    },
+  );
+
+  it("an environment without the schema → the existing unavailable state", () => {
+    expect(proposeOutcomeState(employerGateRefusal(unavailable("needs-migration")))).toBe("unavailable");
+  });
+
+  it.each(["personal-workspace", "no-organization", "no-company-binding", "company-not-owned", "not-a-member", "unauthenticated"])(
+    "a genuine absence of employer access (%s) → no_employer_access, no plan link",
+    (reason) => {
+      const res = employerGateRefusal(unavailable(reason));
+      expect(res).toEqual({ kind: "not-entitled", reason: "no-employer-access" });
+      expect(proposeOutcomeState(res)).toBe("no_employer_access");
+    },
+  );
 });

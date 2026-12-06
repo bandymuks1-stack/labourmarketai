@@ -177,10 +177,13 @@ async function inviteToTeam(co: Page, name: string, address: string, previousLin
   const code = co.getByTestId("team-invite-link").locator("code");
   const typed = co.getByTestId(`team-invite-email-${s.teamId}`);
   const fresher = async () => {
-    // count() first: innerText() on a link that is not there yet WAITS for it,
-    // and the address question would never be noticed.
-    if ((await code.count()) === 0) return "";
-    const text = (await code.first().innerText().catch(() => "")).trim();
+    // Never count() then innerText(): the previous link is still on screen for
+    // a moment after "add", React removes it when the product asks for the
+    // address, and innerText() then WAITS for a link that never comes back —
+    // the poll hangs on that one call while the address field is visible
+    // (CR-0a / T-3 flake, run 47275152452). allInnerTexts() reads what is
+    // there now and never waits.
+    const text = ((await code.allInnerTexts())[0] ?? "").trim();
     return text && text !== previousLink ? text : "";
   };
   // The owner may not be able to read the person's address; the product then
