@@ -1343,7 +1343,7 @@ test("E-1. an institution trains people and invites a learner by link; a student
   const again = await c.newPage();
   await signIn(again, EDU.institution, PASSWORD);
   await again.goto(`${BASE}/en/dashboard/company/education`);
-  await again.locator('a[href$="?view=learners"]').click();
+  await again.locator('a[href*="?view=learners"]').click();
   await expect(again.getByTestId("institution-learners-counts")).toContainText("1 connected", { timeout: 30_000 });
   await c.close();
 });

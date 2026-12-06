@@ -1678,7 +1678,7 @@ for (const phone of PHONES) {
       await sheetTo(page, "area:education");
       await expect(page.getByTestId("company-education")).toBeVisible({ timeout: 30_000 });
       await fitsTheScreen(page, "the education home");
-      await page.locator('a[href$="?view=learners"]').tap();
+      await page.locator('a[href*="?view=learners"]').tap();
       await expect(page.getByTestId("institution-learners")).toBeVisible();
       await expect(page.getByTestId("institution-programs")).toHaveCount(0);
       await fitsTheScreen(page, "the institution's learner list");

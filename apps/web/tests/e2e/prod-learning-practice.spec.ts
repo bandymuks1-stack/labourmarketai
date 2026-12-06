@@ -81,11 +81,11 @@ test("L-1. the organization declares it trains people, and runs a programme", as
     await page.goto("/lt/dashboard/company/education");
   }
   await expect(page.getByTestId("company-education")).toBeVisible({ timeout: 30_000 });
-  await page.locator('a[href$="?view=learners"]').click();
+  await page.locator('a[href*="?view=learners"]').click();
   await expect(page.getByTestId("institution-learners")).toBeVisible();
   await expect(page.getByTestId("institution-learners-unavailable")).toHaveCount(0);
   await page.getByTestId("education-back").click();
-  await page.locator('a[href$="?view=programs"]').click();
+  await page.locator('a[href*="?view=programs"]').click();
   await expect(page.getByTestId("institution-programs")).toBeVisible();
   await expect(page.getByTestId("institution-programs-unavailable")).toHaveCount(0);
   if ((await page.locator('[data-testid^="program-"]', { hasText: PROGRAM }).count()) === 0) {
@@ -154,10 +154,10 @@ test("L-4. the institution sees the joined learner and places them in a cohort",
   await page.goto("/lt/dashboard");
   await workspace(page, ALFA);
   await page.goto("/lt/dashboard/company/education");
-  await page.locator('a[href$="?view=learners"]').click();
+  await page.locator('a[href*="?view=learners"]').click();
   await expect(page.getByTestId("institution-learner-accepted").first()).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("education-back").click();
-  await page.locator('a[href$="?view=programs"]').click();
+  await page.locator('a[href*="?view=programs"]').click();
   const program = page.locator('[data-testid^="program-"]', { hasText: PROGRAM }).first();
   const form = program.locator('[data-testid^="create-cohort-form-"]').first();
   const programId = (await form.getAttribute("data-testid"))!.replace("create-cohort-form-", "");
@@ -209,7 +209,7 @@ test("L-7. the assessor picks the learner's signed-off practice from a list, nev
   await page.goto("/lt/dashboard");
   await workspace(page, ALFA);
   await page.goto("/lt/dashboard/company/education");
-  await page.locator('a[href$="?view=recognition"]').click();
+  await page.locator('a[href*="?view=recognition"]').click();
   const form = page.getByTestId("record-recognition");
   await expect(form).toBeVisible({ timeout: 30_000 });
   const subject = form.locator('select[name="subjectProfileId"]');
@@ -248,7 +248,7 @@ test("L-9 (11.5). the institution sees its learner outcomes, counted and never n
   await page.goto("/lt/dashboard");
   await workspace(page, ALFA);
   await page.goto("/lt/dashboard/company/education");
-  await page.locator('a[href$="?view=learners"]').click();
+  await page.locator('a[href*="?view=learners"]').click();
   const outcomes = page.getByTestId("institution-learner-outcomes");
   await expect(outcomes, "the outcomes report renders for the institution").toBeVisible({ timeout: 30_000 });
   // Below the k-anonymity floor the counts are withheld; above it they are counts.
@@ -265,7 +265,7 @@ test("L-10 (11.6). the institution downloads its programme report as a CSV", asy
   await page.goto("/lt/dashboard");
   await workspace(page, ALFA);
   await page.goto("/lt/dashboard/company/education");
-  await page.locator('a[href$="?view=programs"]').click();
+  await page.locator('a[href*="?view=programs"]').click();
   const link = page.getByTestId("institution-report-export");
   await expect(link).toBeVisible({ timeout: 30_000 });
   const href = await link.getAttribute("href");
@@ -340,7 +340,7 @@ test("L-12. the institution on a phone: its education home, programme and learne
     const box = await invite.boundingBox();
     expect(box && box.x >= 0 && box.x + box.width <= vp.width && box.height >= 44).toBe(true);
     await fitsPhone(page, `/dashboard/company/education @${vp.width}`);
-    await page.locator('a[href$="?view=programs"]').click();
+    await page.locator('a[href*="?view=programs"]').click();
     await expect(page.getByText(PROGRAM).first()).toBeVisible({ timeout: 30_000 });
     // The "add programme" form sits in a disclosure that is open only while
     // the institution has no programme yet (by design, phone and desktop
