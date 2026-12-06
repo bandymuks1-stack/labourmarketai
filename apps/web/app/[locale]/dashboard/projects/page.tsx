@@ -20,7 +20,8 @@ import {
 import { ProjectMap } from "@/components/app/arena/project-map";
 import { HistoricalConsolidationPanel } from "@/components/app/historical-consolidation-panel";
 import { ConfirmPulse } from "@/components/app/arena/confirm-pulse";
-import { listWorkerProjects } from "@/lib/projects/worker-project-access";
+import { listWorkerProjectsResult } from "@/lib/projects/worker-project-access";
+import { HomeRetry } from "@/components/app/home/home-retry";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import {
   projectOrganizationAuthority,
@@ -130,12 +131,39 @@ export default async function ProjectsPage({
     // RC2 role-aware routing (F11): a worker who lands here gets THEIR OWN
     // projects (real assignments under RLS), never a dead "managers only"
     // explanation. Honest empty state when they have no assignments yet.
-    const myProjects = await listWorkerProjects();
-    const [tOpp, tJournal, tQuick] = await Promise.all([
+    // The failure-keeping read: assignments that could not be read are
+    // UNKNOWN, never "you are not assigned to any project" (decision 0022).
+    const myProjectsRead = await listWorkerProjectsResult();
+    const [tOpp, tJournal, tQuick, tRetry] = await Promise.all([
       getTranslations("opportunities"),
       getTranslations("journal"),
       getTranslations("quickNav"),
+      getTranslations("homeRegions"),
     ]);
+    if (myProjectsRead.status !== "ok") {
+      return (
+        <div
+          className="mx-auto flex w-full max-w-content flex-col gap-4"
+          data-testid="worker-projects-list"
+        >
+          <PageTitle>{t("myProjectsTitle")}</PageTitle>
+          <div
+            className="flex flex-col gap-2 rounded-md border border-state-warning/40 bg-state-warning/5 px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
+            role="status"
+          >
+            <p className="text-sm text-text-secondary" data-testid="worker-projects-unavailable">
+              {t("myProjectsUnavailable")}
+            </p>
+            <HomeRetry
+              label={tRetry("retry")}
+              pendingLabel={tRetry("retrying")}
+              testid="worker-projects-unavailable-retry"
+            />
+          </div>
+        </div>
+      );
+    }
+    const myProjects = myProjectsRead.rows;
     return (
       <div
         className="mx-auto flex w-full max-w-content flex-col gap-4"

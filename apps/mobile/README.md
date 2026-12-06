@@ -72,9 +72,13 @@ decline) and `worker.respond-invitation` (accept; the platform has no in-app
 decline). A date clash is not overridden here; the screen sends the person to
 the website.
 
+**My calendar is wired** (2026-12-02): Today → My calendar (`calendar.agenda.get`,
+the agenda the web chat answers with, in the person's language: planned and
+committed work, approved leave, conflicts, overdue tasks). Read only; the full
+calendar opens on the website.
+
 Still NOT on the phone, by decision or not built: Google sign-in, onboarding,
-starting a new conversation, push, calendar, camera evidence, offline queue,
-voice. See `docs/mobile/STORE_RELEASE_READINESS_2026-09-13.md` §1a.
+starting a new conversation, push, camera evidence, offline queue, voice. See `docs/mobile/STORE_RELEASE_READINESS_2026-09-13.md` §1a.
 
 **Deep links claim exactly the screens this app has** (`/`, `/sign-in`,
 `/register`, `/today`, `/journal`, `/log-work`, `/correct-entry`, `/profile`,

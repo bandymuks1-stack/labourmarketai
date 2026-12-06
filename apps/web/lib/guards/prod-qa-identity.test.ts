@@ -123,7 +123,8 @@ describe("exactly the synthetic cast is allowlisted", () => {
     expect(read(PROVISION)).toMatch(/PROD_QA_BUYER_EMAIL\s*\? \{ role: "customer" \}/);
     expect(read(PROVISION)).not.toMatch(/role: "admin"/);
     expect(walk).toMatch(/mint_existing "qa\.buyer\+act1@labourmarket\.ai"\s+buyer/);
-    expect(walk).toMatch(/mint_existing "qa\.livingcv\+read1@labourmarket\.ai"\s+livingcv/);
+    // Owner 2026-12-02: the Living CV screens use the synthetic cast; the read-grant account is not minted.
+    expect(walk).not.toMatch(/mint_existing "qa\.livingcv\+read1@labourmarket\.ai"/);
   });
 
   it("accepts the allowlisted identity against production", () => {
@@ -362,6 +363,9 @@ describe("the production path is a SCRIPT, never a reachable surface", () => {
       // Another guard TEST (never shipped): keeps the service-role key off the
       // browser walk (R2 P3-1 on #3303). Names the key-reading scripts as text.
       "lib/guards/prod-walk-service-key-scope.test.ts",
+      // Another guard TEST (never shipped): pins the Living CV screens account's provisioning
+      // (created past onboarding, onboarded_at only). Reads the script as text.
+      "lib/guards/living-cv-screens.test.ts",
     ]);
     const offenders: string[] = [];
     for (const dir of ["app", "components", "lib"]) {
