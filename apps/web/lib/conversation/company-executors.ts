@@ -286,6 +286,10 @@ export const COMPANY_EXECUTORS: {
     // The RPC's refusal (20261021095200) stays a named, honest code in chat:
     // worker_not_reachable | need_closed | already_answered.
     if (r.kind === "refused") return { ok: false, code: r.reason.replace(/-/g, "_") };
+    // The plan does not include booking: its own code, so the chat shows the
+    // plan-limit sentence and the plan link like the standalone form. Missing
+    // employer access (or an unlabelled refusal) stays `not_authorized`.
+    if (r.kind === "not-entitled" && r.reason === "plan") return { ok: false, code: "plan_limit" };
     return {
       ok: false,
       code: mapKind(r.kind),
