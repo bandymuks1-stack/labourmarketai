@@ -33,3 +33,24 @@ export function NavLinkPending({ className }: { className?: string }) {
     />
   );
 }
+
+/**
+ * The same honest `useLinkStatus()` signal for CARD links (the dashboard
+ * menu's category cards, the card rail and the premium action cards): a
+ * small spinner in the card's top-right corner while ITS navigation is in
+ * flight, so a tap answers at once even though signed-in links are never
+ * prefetched. Purely visual (`aria-hidden`): the route's loading skeleton and
+ * `NavLinkPending` in the header announce the wait. It reads no messages, so
+ * it renders under any provider. The card link carries `relative`.
+ */
+export function LinkPendingMark() {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+  return (
+    <span
+      aria-hidden
+      data-testid="link-pending-mark"
+      className="pointer-events-none absolute right-2 top-2 inline-block h-3 w-3 animate-spin rounded-full border-2 border-current border-r-transparent text-brand-blue motion-reduce:animate-none"
+    />
+  );
+}

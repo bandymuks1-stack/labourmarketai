@@ -1737,7 +1737,8 @@
       "today": "Laatste registratie — vandaag",
       "yesterday": "Laatste registratie — gisteren",
       "onDate": "Laatste registratie — {date}",
-      "none": "Nog geen registraties"
+      "none": "Nog geen registraties",
+      "unread": "Laatste invoer — kon nu niet worden gelezen"
     },
     "activity": {
       "label": "Activiteit vandaag",
@@ -2204,6 +2205,8 @@
         },
         "requestFrom": "Vraagt om deel te nemen: {name}",
         "requestUnverified": "Naam ingevuld door de lerende — niet geverifieerd.",
+        "groupUnavailable": "Deze groep is niet meer beschikbaar.",
+        "noPendingRequests": "Er wachten geen aanvragen om deel te nemen.",
         "membersNotForRole": "Groepsleden zijn niet beschikbaar voor uw rol. Alleen de eigen eigenaar, beheerder of manager van de instelling ziet en wijzigt het lidmaatschap."
       },
       "learners": {
@@ -5574,7 +5577,7 @@
       "eyebrow": "Voor werknemers",
       "title": "Vind werk",
       "titleAccent": "met één gratis profiel.",
-      "subcopy": "Bouw één profiel, stel uw beschikbaarheid in en laat echte vraag u over de grens vinden.",
+      "subcopy": "Eén profiel – echte vraag vindt u over de grens.",
       "benefits": [
         {
           "title": "Eén profiel, elke markt",
@@ -5767,7 +5770,7 @@
     "titleAccent": "eerlijk vastgesteld.",
     "subcopyLive": "De prijzen gelden. Activering gebeurt in het organisatieaccount via een veilige Stripe-betaling; op deze pagina wordt niets afgeschreven.",
     "subcopy": "De prijzen zijn nog niet definitief en facturering wordt op deze pagina nooit voor je gestart. De niveaus hieronder beschrijven de omvang; activering gebeurt handmatig — neem contact op en we bevestigen prijs en omvang met je voordat er iets start.",
-    "subcopyConfirmed": "Registreren is gratis voor personen en voor organisaties, en personeelsbehoeften plaatsen is gratis. Er is één betaald plan, het staat hieronder. Het kan nog niet online worden gekocht, en op deze pagina wordt niets afgeschreven.",
+    "subcopyConfirmed": "Registreren is gratis voor personen en voor organisaties, en personeelsbehoeften plaatsen is gratis. Op dit moment wordt één betaald plan aangeboden, het staat hieronder. Het kan nog niet online worden gekocht, en op deze pagina wordt niets afgeschreven.",
     "trialNote": "Het eerste abonnement van een organisatie begint met een proefperiode van 14 dagen. Daarna wordt je kaart belast met de maandprijs; je kunt opzeggen voordat de proefperiode eindigt.",
     "planCta": "Zet je op de wachtlijst voor dit plan",
     "featuresLabel": "Inbegrepen",
@@ -5794,7 +5797,7 @@
         "features": [
           "Geen vaste limiet op actieve posities",
           "Alles uit Gratis, op werkschaal",
-          "Eén plan voor elke soort organisatie",
+          "Voor elke soort organisatie",
           "Projectbeheer, rapporten en CSV-export"
         ]
       },
@@ -5822,7 +5825,7 @@
     "faqTitle": "Prijzen-FAQ",
     "faq": [
       {
-        "q": "Waarom maar één betaald plan?",
+        "q": "Waarom op dit moment maar één betaald plan?",
         "a": "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. Alleen de schaal verschilt: 1 actieve positie gratis, en voor €95/maand geen vaste limiet op actieve posities."
       },
       {
@@ -5855,7 +5858,7 @@
     "ctaStartFree": "Gratis starten in uw organisatieaccount",
     "ctaSubscribe": "Activeren in uw organisatieaccount",
     "faqClosed": [
-      "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product en hetzelfde ene betaalde plan. Online betalen is nog niet open, dus vandaag wordt niets in rekening gebracht.",
+      "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product en hetzelfde betaalde plan dat op dit moment wordt aangeboden. Online betalen is nog niet open, dus vandaag wordt niets in rekening gebracht.",
       "Ja. Personen blijven gratis, en een organisatie registreren en haar personeelsbehoeften plaatsen is gratis.",
       "Online betalen is nog niet open voor het publiek, dus hier kan niets worden gekocht. Registratie en het plaatsen van personeelsbehoeften zijn gratis.",
       "Het plan START kent geen vaste limiet op actieve posities. Online betalen is nog niet open; een limiet van het gratis plan geldt alleen voor een organisatie waarvan het account facturering als actief toont, en dat account toont dan die limiet. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
@@ -6763,6 +6766,7 @@
       "needsFollowUp": "Opvolging nodig",
       "openReviewItems": "Open beoordelingsitems",
       "instructionsSent": "Instructies verstuurd",
+      "readinessUnknownNote": "Voor sommige mensen konden vaardigheden of werkregistraties niet worden gelezen, dus hun gereedheid is niet bekend",
       "openHint": "Lijst tonen"
     },
     "actionsTitle": "Acties",
@@ -6778,6 +6782,7 @@
     "worker": {
       "readyChip": "Klaar: vaardigheden en werkbewijs",
       "notReadyChip": "Nog niet klaar",
+      "readinessUnknownChip": "Niet bekend",
       "declaredSkills": "Opgegeven vaardigheden",
       "confirmedSkills": "Bevestigde vaardigheden",
       "evidence": "Werkbewijs",
@@ -7118,6 +7123,7 @@
     "decline": "Afwijzen",
     "withdraw": "Intrekken",
     "messageCta": "Stuur een bericht",
+    "acceptedNextNotYet": "Een offerte naar de koper sturen, het werk volgen en een werkverslag zijn voor serviceaanvragen nog niet beschikbaar.",
     "errorGeneric": "Er is iets misgegaan. Probeer het opnieuw.",
     "duplicate": "U heeft al een openstaande aanvraag voor deze dienst.",
     "requestAgain": "Opnieuw aanvragen",
@@ -8618,6 +8624,7 @@
       "empty": "Geen leesbare tekst gevonden in dit document.",
       "failed": "Het document kon niet worden gelezen.",
       "noEngagement": "U heeft eerst een werkcontext nodig — open het dashboard om er een aan te maken.",
+      "engagementsUnavailable": "Uw werkrelaties konden nu niet worden gelezen. Probeer het opnieuw.",
       "workDateHint": "Het document vermeldt niet op welke dag dit werk is gedaan. Kies zelf de datum — er wordt niets voor u ingevuld."
     },
     "currentVersion": "Versie {n}",
@@ -8819,6 +8826,7 @@
     "proofEmpty": "Nog geen bevestigde registraties.",
     "generatedAt": "Gegenereerd",
     "notWorker": "CV-export is beschikbaar voor werknemersprofielen — het wordt opgebouwd uit het werkjournaal en bevestigde vaardigheden.",
+    "unavailable": "Uw cv kon nu niet worden gelezen. Probeer het zo opnieuw.",
     "summaryTitle": "Professionele samenvatting",
     "facts": {
       "recorded": "Het werkjournaal registreert {hours} u over {count, plural, one {# record} other {# records}}.",
@@ -9367,6 +9375,7 @@
       "eligible": "Deze werknemer heeft open beschikbaarheid — u kunt via het platform contact opnemen.",
       "inConversation": "U bent al in gesprek met deze werknemer — ga verder in Berichten.",
       "blocked": "Communicatie wordt beschikbaar wanneer de werknemer open beschikbaarheid of een beschikbaar-vanaf-datum heeft.",
+      "pausedUnread": "Contact gepauzeerd: opgestoken handen konden nu niet worden gelezen en iemand kan zich hebben teruggetrokken.",
       "interestDoor": "Deze persoon heeft zelf interesse getoond — u kunt nu al schrijven met ‘Contact opnemen in het platform’."
     },
     "request": {
@@ -9463,6 +9472,7 @@
     },
     "pool": {
       "factsUnreadable": "Een deel van wat deze mensen hebben vastgelegd kon zojuist niet worden gelezen, dus deze volgorde is niet betrouwbaar. Niemand wordt hier met minder getoond dan hij heeft — de feiten achter de vergelijking ontbreken simpelweg. Laad zo meteen opnieuw.",
+      "statesUnreadable": "Sommige kandidaatstatussen (opgestoken handen, shortlist, boekingen, gesprekken) konden nu niet worden gelezen. Een ontbrekende markering hieronder betekent niet dat het niet is gebeurd.",
       "historyUnavailable": "De door organisaties aangeleverde geschiedenis kon nu niet worden gelezen en wordt daarom niet getoond. Dat betekent niet dat er geen is, en de volgorde hierboven hangt er niet van af.",
       "capped": "Niet iedereen is vergeleken. Er passen meer zichtbare werknemers bij deze vraag dan in één lijst passen, dus zijn eerst de {count} opgehaald van wie vaardigheden, beroep en land het beste aansluiten, niet de nieuwste registraties. Maak de vraag specifieker zodat de juiste mensen worden vergeleken.",
       "complete": "Alle {count} zichtbare werknemers zijn met deze vraag vergeleken."
@@ -11279,6 +11289,7 @@
     "print": "Afdrukken / opslaan als PDF",
     "back": "Profiel",
     "notWorker": "Dit rapport wordt opgebouwd uit het journaal en de vaardigheden van een werknemersprofiel. Maak uw werknemersprofiel aan om het te genereren.",
+    "unavailable": "Dit rapport kon nu niet worden opgesteld. Probeer het zo opnieuw.",
     "ladderNote": "De registratieladder: wachtend op beoordeling → ondersteund door een werkvermelding → beoordeeld. Dit is geen score; beoordeling is een menselijke beslissing.",
     "s": {
       "profileEvidence": "Profielregistraties",
@@ -13342,6 +13353,7 @@
       "openBookings": "Boekingen openen"
     },
     "title": "Door bureau voorgestelde kandidaten",
+    "unavailable": "Door bureaus voor deze behoefte aangeboden kandidaten konden nu niet worden gelezen.",
     "subtitle": "Een verbonden uitzendbureau stelde deze werknemers voor deze aanvraag voor. Beoordeel, contacteer of boek ze met dezelfde bedieningselementen hieronder.",
     "via": "Via",
     "worker": {
@@ -14715,6 +14727,7 @@
       "briefAgencyNeedReopened": "{count, plural, one {# klantbehoefte heeft} other {# klantbehoeften hebben}} opnieuw een werknemer nodig: de vorige kandidaat is niet begonnen of de plaatsing is beëindigd.",
       "briefAgencyClientsPending": "{count, plural, one {# klant heeft} other {# klanten hebben}} de verbinding nog niet bevestigd.",
       "briefEduLearnerInvitesPending": "{count, plural, one {# leerlinguitnodiging is} other {# leerlinguitnodigingen zijn}} nog niet geaccepteerd.",
+      "briefEduJoinRequests": "{count, plural, one {# verzoek om bij een groep te komen wacht} other {# verzoeken om bij een groep te komen wachten}} op uw antwoord.",
       "briefDocumentsExpiring": "{count, plural, one {# document verloopt binnenkort} other {# documenten verlopen binnenkort}}.",
       "briefDocumentsMissing": "{count, plural, one {De regels van uw opgegeven landen kunnen # document vereisen} other {De regels van uw opgegeven landen kunnen # documenten vereisen}}: {list}. U hoeft niets te uploaden — u spreekt ze vóór een afspraak met de werkgever af.",
       "briefEmployerInterestWaiting": "{count, plural, one {# kandidaat wacht op uw antwoord} other {# kandidaten wachten op uw antwoord}}.",
@@ -14988,6 +15001,10 @@
       "chipMyOwnInterest": "Mijn eigen interesse",
       "lmcHint": "Uw LMC-saldo en de volledige mutatiehistorie staan op één plek.",
       "chipLmc": "LMC openen",
+      "commercialHint": "Uw commerciële voorstellen en contracten staan op één plek, dienstaanvragen op een andere. Ik open ze alleen – vanaf hier wordt niets verzonden, geaccepteerd of ondertekend.",
+      "chipCommercial": "Voorstellen en contracten",
+      "billingPlanHint": "Uw plan, de abonnementsstatus en de betalingen staan op de accountpagina. Ik kan ze tonen; bestellen, betalen of opzeggen blijft altijd uw eigen klik daar.",
+      "chipBillingPlan": "Plan en abonnement openen",
       "briefLearner": "U bent ingeschreven bij {organization}. Praktijk en leren die u hier vastlegt, tellen als bewijs.",
       "briefLearnerUnnamed": "U bent ingeschreven als lerende. Praktijk en leren die u hier vastlegt, tellen als bewijs.",
       "chipLogLearning": "Leren of praktijk vastleggen",
@@ -15087,6 +15104,7 @@
       "projectCreateIntro": "Een nieuw project. Naam en stad — daarna wijst u hier meteen mensen toe.",
       "projectCreatedNext": "Project aangemaakt. Wijs hier meteen mensen toe — of kom er later op terug via “Mijn projecten”.",
       "clientOffersIntro": "Kandidaten die bureaus voor uw behoeften hebben aangeboden:",
+      "clientOffersUnavailable": "Door bureaus aangeboden kandidaten konden nu niet volledig worden gelezen.",
       "clientOffersNone": "Nog niemand heeft kandidaten, een ploeg of een bedrijf aangeboden voor uw open behoeften.",
       "clientBridgeInvitesIntro": "Bureaus die u uitnodigen om samen te werken:",
       "clientBridgeShareIntro": "Behoeften die u met een gekoppeld bureau kunt delen:",
@@ -15356,6 +15374,7 @@
       "voiceOpen": "Spreken",
       "voiceBareYes": "Een uitgesproken “ja” is geen bevestiging. Bevestig met de knop op de kaart, of zeg wat u wilt doen.",
       "teamOffersIntro": "Ploegen en bedrijven die zich voor uw behoeften hebben aangeboden:",
+      "teamOffersUnavailable": "De aanbiedingen van brigades en bedrijven konden nu niet volledig worden gelezen.",
       "teamOfferStatusAgreed": "in principe akkoord",
       "chipTeamOfferAgree": "In principe akkoord",
       "chipTeamOfferThread": "Schrijven",
@@ -15656,6 +15675,7 @@
       "handRaisersNotAssessed": "Beroepsmatch niet beoordeeld: deze behoefte noemt geen beroep. Ze hebben zich zelf gemeld; er worden geen vaardigheden, kwalificaties of match beweerd.",
       "handRaiserBadge": "Beroepsmatch niet beoordeeld",
       "candidatesRetrievalCapped": "Er waren meer mensen bereikbaar dan we deze keer konden bekijken, dus deze lijst is niet het hele aanbod.",
+      "candidatesStatesUnreadable": "Sommige kandidaatstatussen (opgestoken handen, shortlist, boekingen, gesprekken) konden nu niet worden gelezen. Een ontbrekende markering hieronder betekent niet dat het niet is gebeurd.",
       "candidatesEmpty": "Op dit moment past niemand in het zichtbare aanbod bij deze behoefte.",
       "candidatesCapped": "{shown} van {total} getoond.",
       "demandStatus": {
@@ -15683,6 +15703,7 @@
       "candidateNoteLabel": "Uw notitie",
       "candidateNotEligible": "Aan een noodzakelijke voorwaarde is niet voldaan, dus dit is geen geldige match.",
       "candidateCannotContact": "Een gesprek of boeking kan nog niet starten: deze persoon heeft geen beschikbaarheid opgegeven die dat toelaat.",
+      "candidateContactPaused": "Contact gepauzeerd: opgestoken handen konden nu niet worden gelezen en iemand kan zich hebben teruggetrokken.",
       "candidateGap": {
         "skills_missing": "Een deel van de gevraagde vaardigheden ontbreekt",
         "language_missing": "Een gevraagde taal ontbreekt",
