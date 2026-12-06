@@ -608,14 +608,16 @@ export default async function ProjectsPage({
 
       {/* Train D — active/archived switch: finished work stays reachable,
           never mixed into the operating map. Navigation, so a segmented
-          control — not an action card. */}
+          control — not an action card. The switch and the pages open the
+          SAME set their counts read (`readScope`): a named `?org=A` stays A,
+          a bare link stays account-wide (PR #4014 review round 17). */}
       <nav
         className="inline-flex w-fit items-center gap-1 rounded-full border border-ink-600 bg-ink-800/60 p-1"
         aria-label={t("archiveToggle.label")}
         data-testid="projects-archive-toggle"
       >
         <Link
-          href={keepWorkspaceParam("/dashboard/projects", currentOrg)}
+          href={keepWorkspaceParam("/dashboard/projects", readScope)}
           aria-current={!showArchived ? "page" : undefined}
           className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan ${!showArchived ? "bg-brand-blue/15 text-text-primary ring-1 ring-brand-blue/50" : "text-text-muted hover:text-text-primary"}`}
           data-testid="projects-view-active"
@@ -624,7 +626,7 @@ export default async function ProjectsPage({
           {t("archiveToggle.active")} <span className="tabular-nums text-text-muted">{activeTotal}</span>
         </Link>
         <Link
-          href={keepWorkspaceParam("/dashboard/projects?archived=1" as "/dashboard", currentOrg)}
+          href={keepWorkspaceParam("/dashboard/projects?archived=1" as "/dashboard", readScope)}
           aria-current={showArchived ? "page" : undefined}
           className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan ${showArchived ? "bg-brand-blue/15 text-text-primary ring-1 ring-brand-blue/50" : "text-text-muted hover:text-text-primary"}`}
           data-testid="projects-view-archived"
@@ -647,7 +649,7 @@ export default async function ProjectsPage({
         <nav className="flex items-center gap-4" aria-label={t("archiveToggle.pagesLabel")} data-testid="projects-archived-pages">
           {hasPrevPage ? (
             <Link
-              href={keepWorkspaceParam(`/dashboard/projects?archived=1&page=${finishedPage}` as "/dashboard", currentOrg)}
+              href={keepWorkspaceParam(`/dashboard/projects?archived=1&page=${finishedPage}` as "/dashboard", readScope)}
               className="inline-flex min-h-11 items-center text-xs font-semibold text-brand-blue hover:underline"
               data-testid="projects-archived-prev"
             >
@@ -656,7 +658,7 @@ export default async function ProjectsPage({
           ) : null}
           {hasNextPage ? (
             <Link
-              href={keepWorkspaceParam(`/dashboard/projects?archived=1&page=${finishedPage + 2}` as "/dashboard", currentOrg)}
+              href={keepWorkspaceParam(`/dashboard/projects?archived=1&page=${finishedPage + 2}` as "/dashboard", readScope)}
               className="inline-flex min-h-11 items-center text-xs font-semibold text-brand-blue hover:underline"
               data-testid="projects-archived-next"
             >

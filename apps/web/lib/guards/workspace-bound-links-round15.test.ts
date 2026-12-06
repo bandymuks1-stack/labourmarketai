@@ -40,7 +40,7 @@ vi.mock("@/lib/company/active-organization", () => ({
 
 import { reviewAuthorityForWorkspace } from "@/lib/company/organization-authority";
 import { reviewOrganizationAccess } from "@/lib/journal/review-scope";
-import { pageWorkspaceParam, workspaceHref } from "@/lib/navigation/workspace-href";
+import { keepWorkspaceParam, pageWorkspaceParam, workspaceHref } from "@/lib/navigation/workspace-href";
 import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 import { planningItemsKeepWorkspace, planningSourcesIncomplete } from "@/lib/planning/planning-model";
 
@@ -105,6 +105,18 @@ describe("3. `/dashboard/projects?org=A` lists and counts A's projects only", ()
     expect(src).toMatch(/const readScope = await linkedReadScopeOf\(searchParams\);/);
     expect(src).toMatch(/listProjectMap\(\{ finishedPage, organizationId: readScope \}\)/);
     expect(src).toMatch(/countManagedProjects\(\{ organizationId: readScope \}\)/);
+  });
+  it("the switch and the pages open the set their counts read (round 17)", () => {
+    const src = read("app", "[locale]", "dashboard", "projects", "page.tsx");
+    // A bare (account-wide) list must not narrow to the active organization
+    // on its archive switch or its pages: the scope is `readScope`, not `currentOrg`.
+    expect(src).toContain('keepWorkspaceParam("/dashboard/projects", readScope)');
+    expect(src).toContain('keepWorkspaceParam("/dashboard/projects?archived=1" as "/dashboard", readScope)');
+    expect(src).toContain("keepWorkspaceParam(`/dashboard/projects?archived=1&page=${finishedPage}` as \"/dashboard\", readScope)");
+    expect(src).toContain("keepWorkspaceParam(`/dashboard/projects?archived=1&page=${finishedPage + 2}` as \"/dashboard\", readScope)");
+    expect(src).not.toMatch(/keepWorkspaceParam\([^)]*\/dashboard\/projects[?"`][^)]*currentOrg\)/);
+    // Behaviour: no scope keeps the link bare; a named scope keeps it.
+    expect(keepWorkspaceParam("/dashboard/projects?archived=1", null)).toBe("/dashboard/projects?archived=1");
   });
   it("both reads filter by organization in the query", () => {
     const src = read("lib", "projects", "projects.ts");
