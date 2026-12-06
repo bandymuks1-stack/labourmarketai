@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { dashboardGoalHref, selectedDashboardGoal, selectedDashboardGoalFromSearch } from "@/lib/navigation/dashboard-goal";
+import { dashboardDocumentDirectory, dashboardGoalHref, selectedDashboardGoal, selectedDashboardGoalFromSearch } from "@/lib/navigation/dashboard-goal";
 import { PUBLIC_INTENT_IDS } from "@/lib/navigation/public-intents";
 import {
   SIGNED_IN_GOAL_FUNCTIONS,
@@ -39,6 +39,22 @@ const ids = (a: GoalAdmission, goal: string) =>
   signedInGoals(a).find((g) => g.id === goal)!.functions.map((f) => f.id);
 
 describe("addressed signed-in categories", () => {
+  it("only holds the two full directory documents for their native links", () => {
+    const document = new Headers({ "sec-fetch-dest": "document" });
+    for (const category of ["organization", "menu"]) {
+      const params = new URLSearchParams({ category });
+      expect(dashboardDocumentDirectory("/dashboard", params, document)).toBe(category);
+      expect(dashboardDocumentDirectory("/dashboard", params, new Headers({ accept: "text/html" }))).toBe(category);
+      expect(dashboardDocumentDirectory("/dashboard", params, new Headers({ rsc: "1", accept: "text/html" }))).toBeNull();
+      expect(dashboardDocumentDirectory("/dashboard", params, new Headers({ "sec-fetch-dest": "empty" }))).toBeNull();
+      expect(dashboardDocumentDirectory("/dashboard/journal", params, document)).toBeNull();
+    }
+    for (const query of ["", "category=workers", "category=menu&group=places",
+      "category=menu&category=organization", "category=organization&other=1"]) {
+      expect(dashboardDocumentDirectory("/dashboard", new URLSearchParams(query), document)).toBeNull();
+    }
+  });
+
   it("resolves every real category and leaves existing query views in control", () => {
     for (const id of [...PUBLIC_INTENT_IDS, "menu", "organization"] as const) {
       expect(dashboardGoalHref(id)).toBe(`/dashboard?category=${id}`);

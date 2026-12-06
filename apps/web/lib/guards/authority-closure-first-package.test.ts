@@ -322,6 +322,9 @@ describe("the four migrations ship paired, gated and stated", () => {
       "20261201090000_referral_declared_context_to_profile_v1.sql",
       // 2026-12-03 owner request: the request initiator's professional view in the thread (conversation_counterpart_professional_view_v1). RED draft, needs-human-gate, NOT applied.
       "20261203150000_conversation_counterpart_professional_view_v1.sql",
+      // 2026-12-04 public job board pages on the index, then joins the page (search_public_vacancy_previews_v1).
+      // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261204120000_public_vacancy_board_page_on_index_v1.sql",
     ];
     const before = names.filter(
       (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),
