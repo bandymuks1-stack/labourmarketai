@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Page, type Route } from "@playwright/test";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
 import { onboardInvited } from "./isolated-web-a-helpers";
 
@@ -1061,6 +1061,74 @@ test("J-RPT. the employer's report counts the work it confirmed; its hours sheet
   await expect(co.locator('[data-testid^="hours-state-"]'), "the hours sheet is usable for the company").toHaveCount(0);
 });
 
+test("J-NAV native. the company can return from organization areas without JavaScript", async ({ browser }) => {
+  // Reuse the company already signed in by the serial local journey. Keep its
+  // cookies in memory and leave its original browser context alone.
+  const native = await browser.newContext({
+    baseURL: BASE,
+    storageState: await as(CO).context().storageState(),
+    viewport: { width: 375, height: 667 },
+    isMobile: true,
+    hasTouch: true,
+    javaScriptEnabled: false,
+  });
+  try {
+    const page = await native.newPage();
+    const response = await page.goto("/lt/dashboard?category=organization");
+    const back = page.getByTestId("organization-door-directory").getByTestId("navigation-back");
+    await expect(back).toHaveAttribute("href", "/lt/dashboard?category=menu#organization-areas-link");
+    const backOutsideHidden = await back.evaluate(link => link.closest("[hidden]") === null);
+    if (!backOutsideHidden) {
+      // Only fixed booleans. A diagnostic failure must not change the original result.
+      try {
+        const stalled = await back.evaluate(link => {
+          const hidden = link.closest("[hidden]");
+          if (!hidden) return null;
+          const visible = (selector: string) => Array.from(document.querySelectorAll(selector))
+            .some(node => node.getClientRects().length > 0 && getComputedStyle(node).visibility === "visible");
+          return {
+            exactDirectory: location.pathname === "/lt/dashboard" && location.search === "?category=organization",
+            streamedSegment: hidden.id.startsWith("S:"),
+            containsPanel: !!hidden.querySelector('[data-surface="panel"]'),
+            containsMain: !!hidden.querySelector("main"),
+            containsDirectory: !!hidden.querySelector('[data-testid="organization-door-directory"]'),
+            headerVisible: visible('[data-testid="app-header"]'),
+            mainVisible: visible("main"),
+            loadingVisible: visible('[data-testid="dashboard-section-loading"]'),
+            loadingInMain: visible('main [data-testid="dashboard-section-loading"]'),
+          };
+        }, undefined, { timeout: 1_000 });
+        const request = response?.request();
+        const dest = await request?.headerValue("sec-fetch-dest");
+        console.log("J-NAV native render", JSON.stringify({
+          ...stalled,
+          documentGet: request?.method() === "GET" && request.resourceType() === "document",
+          documentDest: dest === "document",
+          destMissing: !dest,
+          acceptsHtml: !!(await request?.headerValue("accept"))?.includes("text/html"),
+          rscPresent: (await request?.headerValue("rsc")) != null,
+        }));
+      } catch {
+        // The page or request may already be gone. Assert the captured result below.
+      }
+    }
+    expect(backOutsideHidden,
+      "the native Back link must not be stranded in hidden streamed HTML").toBe(true);
+    await expect(back).toBeVisible();
+    await back.click();
+    await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu#organization-areas-link`);
+    const opener = page.getByTestId("organization-areas-link");
+    await expect(opener).toHaveAttribute("id", "organization-areas-link");
+    expect(await opener.evaluate(link => !link.closest("[hidden]")),
+      "the native hash target must also be part of the visible menu").toBe(true);
+    await expect(opener).toBeVisible();
+    await expect(opener).toBeInViewport({ ratio: 1 });
+    await expect(opener).toBeFocused();
+  } finally {
+    await native.close();
+  }
+});
+
 test("J-NAV. one category from a projection shows only the worker's or employer's admitted functions", async () => {
   for (const [address, width, trigger, cardId, destination] of [
     [EMP, 375, "header-nav-sheet-trigger", "companyNeed", "/company-need"],
@@ -1127,12 +1195,38 @@ test("J-NAV. one category from a projection shows only the worker's or employer'
     await page.goBack();
     await expect(page).toHaveURL(categoryUrl);
     await expect(panel).toHaveAttribute("data-goal", "workers");
+    const actor = address === CO ? "employer" : "worker";
+    // (a) Back after a reload, once the page has HYDRATED. The marker is
+    // React's own: the panel's DOM node carries its fiber only after hydration.
     await page.reload();
     await expect(panel).toHaveAttribute("data-goal", "workers");
+    await page.waitForFunction(() => {
+      const node = document.querySelector('[data-testid="goal-panel"]');
+      return !!node && Object.keys(node).some((key) => key.startsWith("__reactFiber"));
+    });
     await page.goBack();
     await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu`);
-    const actor = address === CO ? "employer" : "worker";
-    await expect(menu, `${actor} at ${width}px sees the restored menu after Back and reload`).toBeVisible({ timeout: 10_000 });
+    await expect(menu, `${actor} at ${width}px sees the restored menu after Back and a hydrated reload`).toBeVisible({ timeout: 10_000 });
+    // (b) Back IMMEDIATELY after a reload, before hydration (#3850's case):
+    // the previous screen must still come back, not only its address.
+    await menu.locator('[data-card-id="workers"]').click();
+    await expect(page).toHaveURL(categoryUrl);
+    await expect(panel).toHaveAttribute("data-goal", "workers");
+    // Deterministic pre-hydration window: hold every app chunk until Back has
+    // been issued, so the router cannot be listening yet. Released right after.
+    let releaseChunks!: () => void;
+    const chunksHeld = new Promise<void>((resolve) => { releaseChunks = resolve; });
+    const holdChunks = async (route: Route) => {
+      await chunksHeld;
+      await route.continue();
+    };
+    await page.route("**/_next/static/chunks/**", holdChunks);
+    await page.reload({ waitUntil: "commit" });
+    await page.goBack({ waitUntil: "commit" });
+    releaseChunks();
+    await page.unroute("**/_next/static/chunks/**", holdChunks);
+    await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu`);
+    await expect(menu, `${actor} at ${width}px sees the restored menu after Back before hydration`).toBeVisible({ timeout: 10_000 });
     const back = page.getByTestId("navigation-back");
     await expect(back, `${actor} at ${width}px can return to the journal`).toHaveAccessibleName("Atgal");
     await back.click({ timeout: 10_000 });

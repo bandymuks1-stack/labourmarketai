@@ -74,8 +74,8 @@ export default async function CompanyEducationPage({
   // the unchanged role gate.
   // This page answers `org` itself (WORKSPACE_PARAM_SELF_HANDLED): a repeated
   // one names no workspace, so it is "unavailable" before any read (round 15).
-  const repeated = await repeatedWorkspaceParamNotice(searchParams);
-  if (repeated) return repeated;
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
   const requestedOrg = Array.isArray(org) ? org[0] : org;
   const t = await getTranslations("organizationDoors.pages.education");
   const tLearners = await getTranslations("roleDashboards.company.learners");

@@ -141,6 +141,7 @@ describe("4. a page that reads `org` itself refuses a repeated one", () => {
     ["company", "people", "[personId]", "page.tsx"],
     ["company", "partners", "page.tsx"],
     ["company", "scouting", "page.tsx"],
+    ["company", "education", "page.tsx"],
     ["documents", "page.tsx"],
   ];
   it.each(PAGES)("%s… answers a repeated `org` first", (...path) => {
