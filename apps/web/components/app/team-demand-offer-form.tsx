@@ -250,6 +250,10 @@ export function TeamDemandOfferForm({
                     {pending ? t("submitting") : org ? t("orgSubmit") : t("submit")}
                   </Button>
                 </div>
+                {/* What the need's owner will see of this offer (owner request 2026-12-03). */}
+                <p className="text-meta text-text-secondary" data-testid={`team-offer-profile-disclosure-${teamId}`}>
+                  {t("profileDisclosure")}
+                </p>
               </div>
             )}
 
