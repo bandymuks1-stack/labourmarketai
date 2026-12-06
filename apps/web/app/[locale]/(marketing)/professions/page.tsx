@@ -126,6 +126,9 @@ const SECTOR_LABEL: Record<SectorKey, L> = {
   repair_maintenance: { en: "Repair & maintenance", lt: "Remontas ir priežiūra", ru: "Ремонт и обслуживание", nl: "Reparatie & onderhoud", de: "Reparatur & Instandhaltung", pl: "Naprawy i utrzymanie", sv: "Reparation och underhåll" },
   beauty_services: { en: "Beauty & personal services", lt: "Grožio paslaugos", ru: "Красота и персональные услуги", nl: "Beauty & persoonlijke verzorging", de: "Schönheit & persönliche Dienstleistungen", pl: "Uroda i usługi osobiste", sv: "Skönhet och personliga tjänster" },
   hr_recruitment: { en: "HR & recruitment", lt: "Personalas ir atranka", ru: "HR и подбор персонала", nl: "HR & werving", de: "HR & Recruiting", pl: "HR i rekrutacja", sv: "HR och rekrytering" },
+  finance_legal: { en: "Finance & legal", lt: "Finansai ir teisė", ru: "Финансы и право", nl: "Financiën & juridisch", de: "Finanzen & Recht", pl: "Finanse i prawo", sv: "Ekonomi och juridik" },
+  engineering_design: { en: "Engineering & design", lt: "Inžinerija ir dizainas", ru: "Инженерия и дизайн", nl: "Engineering & ontwerp", de: "Ingenieurwesen & Design", pl: "Inżynieria i projektowanie", sv: "Ingenjörsarbete och design" },
+  business_management: { en: "Business & management", lt: "Verslas ir vadyba", ru: "Бизнес и управление", nl: "Business & management", de: "Business & Management", pl: "Biznes i zarządzanie", sv: "Företagande och ledning" },
   other: { en: "Other", lt: "Kita", ru: "Другое", nl: "Overig", de: "Sonstiges", pl: "Inne", sv: "Övrigt" },
 };
 

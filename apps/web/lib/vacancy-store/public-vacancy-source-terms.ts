@@ -1,7 +1,7 @@
 /**
- * A TYPED JOB WORD THE CATALOGUE HAS NO PROFESSION FOR (owner P0.1, 2026-11-14).
+ * SEARCHING JOBS WITHOUT A CATALOGUE TAG (owner P0.1, 2026-11-14).
  *
- * The catalogue names 49 professions; a word that is one of them becomes the
+ * A word naming a catalogue profession normally becomes the
  * profession filter (public-vacancy-profession-match.ts). Many live ads carry
  * no catalogue profession, and the free-text search matches the publisher's
  * own words. So `slaugytoja`, `Krankenschwester`, `бухгалтер` answered
@@ -27,6 +27,8 @@ interface Occupation {
   /** What people type, in any language the site is read in. */
   readonly typed: readonly string[];
   readonly publisher: PublisherTerms;
+  /** Catalogue role that also has older ads searchable only in publisher text. */
+  readonly profession?: string;
 }
 
 const OCCUPATIONS: Readonly<Record<string, Occupation>> = {
@@ -39,10 +41,12 @@ const OCCUPATIONS: Readonly<Record<string, Occupation>> = {
     publisher: { nb: ["lege"], sv: ["läkare"] },
   },
   accountant: {
+    profession: "accountant",
     typed: ["accountant", "bookkeeper", "buhalteris", "buhalterė", "бухгалтер", "księgowy", "księgowa", "buchhalter", "buchhalterin", "boekhouder"],
     publisher: { nb: ["regnskapsfører", "regnskapsmedarbeider"], sv: ["redovisningsekonom", "ekonomiassistent"] },
   },
   salesperson: {
+    profession: "sales_specialist",
     typed: ["salesperson", "sales representative", "pardavimų vadybininkas", "менеджер по продажам", "przedstawiciel handlowy", "handlowiec", "vertriebsmitarbeiter", "vertegenwoordiger"],
     publisher: { nb: ["selger"], sv: ["säljare"] },
   },
@@ -63,6 +67,7 @@ const OCCUPATIONS: Readonly<Record<string, Occupation>> = {
     publisher: { nb: ["farmasøyt"], sv: ["farmaceut"] },
   },
   project_manager: {
+    profession: "project_manager",
     typed: ["project manager", "projektų vadovas", "руководитель проекта", "kierownik projektu", "projektleiter", "projectleider"],
     publisher: { nb: ["prosjektleder"], sv: ["projektledare"] },
   },
@@ -103,15 +108,42 @@ export interface PublisherTermLink {
 export function publisherTermsForTypedWord(query: string): readonly PublisherTermLink[] {
   const key = occupationFor(query);
   if (!key) return [];
-  const typed = foldForMatch(query);
+  return publisherLinks(OCCUPATIONS[key]!, foldForMatch(query));
+}
+
+function publisherLinks(occupation: Occupation, typed?: string): readonly PublisherTermLink[] {
   const links: PublisherTermLink[] = [];
-  for (const language of Object.keys(OCCUPATIONS[key]!.publisher).sort()) {
-    for (const term of OCCUPATIONS[key]!.publisher[language]!) {
+  for (const language of Object.keys(occupation.publisher).sort()) {
+    for (const term of occupation.publisher[language]!) {
       if (foldForMatch(term) === typed) return [];
       links.push({ language, term });
     }
   }
   return links;
+}
+
+function termsForProfession(slug: string): readonly PublisherTermLink[] {
+  const occupation = Object.values(OCCUPATIONS).find((o) => o.profession === slug);
+  return occupation ? publisherLinks(occupation) : [];
+}
+
+/** A publisher link can itself be an exact catalogue label in another locale.
+ * Keep that word in text search so following the link cannot loop to the filter. */
+export function isPublisherTermForProfession(query: string, slug: string): boolean {
+  const typed = foldForMatch(query);
+  return termsForProfession(slug).some(({ term }) => foldForMatch(term) === typed);
+}
+
+/** Even a partly populated filter omits older untagged ads. Never suggest
+ * dropping a second criterion or leaving a person's saved list. */
+export function boardPublisherTerms(
+  profession: string | null,
+  query: string,
+  wantsSaved: boolean,
+): readonly PublisherTermLink[] {
+  if (wantsSaved || (profession && query)) return [];
+  if (profession) return termsForProfession(profession);
+  return query ? publisherTermsForTypedWord(query) : [];
 }
 
 /** For tests: every typed word and every publisher term. */

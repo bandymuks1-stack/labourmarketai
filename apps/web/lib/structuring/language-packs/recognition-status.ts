@@ -33,7 +33,27 @@ const CONSTRUCTION_DEPTH = deferred(
   "specialist construction sub-trade — full LT/EN/RU needles kept; other-language needles tracked in runtime/audits/offline-multilingual-skill-recognition-audit-2026-07-04.md",
 );
 
+const OFFICE_CATALOGUE = deferred(
+  "Office and professional skills have base lexicon entries. Coverage in all registered offline packs is pending (OI-73, #1577).",
+);
+
 export const SKILL_RECOGNITION_STATUS: Readonly<Record<string, SkillRecognitionStatus>> = {
+  "b2b-sales": OFFICE_CATALOGUE,
+  "budgeting": OFFICE_CATALOGUE,
+  "business-consulting": OFFICE_CATALOGUE,
+  "cad-drafting": OFFICE_CATALOGUE,
+  "content-writing": OFFICE_CATALOGUE,
+  "contract-drafting": OFFICE_CATALOGUE,
+  "digital-marketing": OFFICE_CATALOGUE,
+  "financial-analysis": OFFICE_CATALOGUE,
+  "financial-reporting": OFFICE_CATALOGUE,
+  "interior-design": OFFICE_CATALOGUE,
+  "legal-advice": OFFICE_CATALOGUE,
+  "payroll": OFFICE_CATALOGUE,
+  "project-management": OFFICE_CATALOGUE,
+  "tax-accounting": OFFICE_CATALOGUE,
+  "technical-design": OFFICE_CATALOGUE,
+
   // ── Core cross-language set (must exist in EVERY pack — see core-slugs) ──
   "data-entry": CORE,
   "office-software": CORE,

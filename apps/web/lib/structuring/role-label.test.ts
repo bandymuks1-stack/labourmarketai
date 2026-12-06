@@ -66,10 +66,10 @@ describe("readRoleLabel — the occupation an employer named, in the nominative"
 });
 
 describe("readProfessionStatement — 'esu X' / 'dirbu X-u' / 'dirbau X-u N metus'", () => {
-  it("'esu buhalteris' is a profession statement with no catalogue slug", () => {
+  it("'esu buhalteris' keeps the stated occupation and its catalogue slug", () => {
     const r = readProfessionStatement("esu buhalteris, ieškau darbo");
     expect(r?.label).toBe("Buhalteris");
-    expect(r?.professionSlug).toBeNull();
+    expect(r?.professionSlug).toBe("accountant");
     expect(r?.tense).toBe("present");
   });
 
@@ -78,10 +78,11 @@ describe("readProfessionStatement — 'esu X' / 'dirbu X-u' / 'dirbau X-u N metu
     ["Esu dėstytojas", "Dėstytojas", "teacher"],
     ["esu elektrikas, ieškau darbo Norvegijoje", "Elektrikas", "electrician"],
     ["esu virėja", "Virėja", "cook"],
-    ["dirbu inžinieriumi", "Inžinierius", null],
+    ["dirbu inžinieriumi", "Inžinierius", "engineer"],
     ["dirbu vairuotoju", "Vairuotojas", "driver"],
-    ["esu buhalterė", "Buhalterė", null],
-    ["esu projektų vadovas", "Projektų vadovas", null],
+    ["esu buhalterė", "Buhalterė", "accountant"],
+    ["esu projektų vadovas", "Projektų vadovas", "project_manager"],
+    ["esu psichologas", "Psichologas", null],
   ])("%s → %s / %s", (sentence, label, slug) => {
     const r = readProfessionStatement(sentence);
     expect(r?.label).toBe(label);

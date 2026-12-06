@@ -1255,6 +1255,8 @@ describe("the migration set is exactly what this slice declared", () => {
       // none. RED (SECURITY DEFINER body replace); applying it does not make
       // it GREEN.
       "20260906080000_search_public_vacancy_previews_count_v2.sql",
+      // #1577 office catalogue seed. Owner application is required before merge.
+      "20260906120000_professions_catalogue_office_v1.sql",
       // 2026-09-06 (owner window 7 §4): the worker board's gated read
       // served agency SUPPLY offers to workers as open jobs — measured 2 of
       // 9 rows on production. The fix is a SECURITY DEFINER body replace =

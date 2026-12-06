@@ -23,9 +23,10 @@ import { categorizeVacancy } from "@/lib/vacancy-sources/vacancy-categorization"
  * `Arbetsterapeut` (244), `Redovisningsekonom` (243), `Tandsköterska` (235),
  * `Projektledare, IT` (233), `Socialsekreterare` (224), `Psykolog` (214)…
  *
- * NONE of those is a slug in the catalogue. There is no `nurse`, `physician`,
+ * At that measurement the catalogue did not yet include `nurse`, `physician`,
  * `physiotherapist`, `psychologist`, `social_worker`, `accountant`, `buyer` or
- * `project_manager`. So the categorizer returns null CORRECTLY — and mapping
+ * `project_manager`. The office seed adds accountants and project managers
+ * tested below. For occupations still outside the catalogue, mapping
  * `Sjuksköterska` (a registered nurse) onto `caregiver` would state something
  * false about a person's qualification, which is SEP-6 and exactly the guessing
  * the owner forbade. Extending the catalogue is a product decision, not a
@@ -61,13 +62,10 @@ const MUST_STAY_UNMAPPED: readonly string[] = [
   "Fysioterapeut/Sjukgymnast",
   "Psykolog",
   "Tandsköterska",
-  // No such slug — social work, finance, procurement, management.
+  // No such slug — social work, procurement, restaurant management.
   "Socialsekreterare",
   "Socionom",
-  "Redovisningsekonom",
   "Inköpare",
-  "Projektledare, IT",
-  "Projektledare, bygg och anläggning",
   "Restaurangchef",
   // A DIFFERENT trade from automotive repair — industrial maintenance and
   // factory assembly. These sit closest to the needles just added, so they are
@@ -102,6 +100,23 @@ describe("the vehicle-mechanic family is recovered", () => {
     // `detectNeedProfession` folds both sides, so an import that arrives without
     // Swedish diacritics still maps rather than silently falling through.
     expect(detectNeedProfession("Dackmontor")).toBe("auto_mechanic");
+  });
+});
+
+describe("the office catalogue recognizes exact Swedish occupation labels", () => {
+  it.each([
+    ["Redovisningsekonom", "accountant"],
+    ["Projektledare, IT", "project_manager"],
+    ["Projektledare, bygg och anläggning", "project_manager"],
+  ])("%s → %s from the publisher", (label, slug) => {
+    expect(detectNeedProfession(label)).toBe(slug);
+    const result = categorizeVacancy({
+      titleRaw: "Vi söker en ny kollega",
+      descriptionRaw: "Välkommen till vårt team.",
+      occupationRaw: label,
+    });
+    expect(result.professionSlug).toBe(slug);
+    expect(result.origin).toBe("publisher");
   });
 });
 

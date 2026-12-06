@@ -7,6 +7,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { CvPreview, type CvSkill } from "@/components/app/cv-preview";
 import { ProfessionSkillsPicker } from "@/components/app/profession-skills-picker";
 import { DarkListbox } from "@/components/ui/DarkListbox";
+import { EscoTypeahead } from "@/components/app/esco-typeahead";
+import { ESCO_AUTOCOMPLETE_ENABLED, ESCO_ATTRIBUTION } from "@/lib/config/esco";
 import { Button } from "@/components/ui/Button";
 import {
   addOwnProfession,
@@ -17,6 +19,7 @@ import {
 } from "@/lib/worker/actions";
 import {
   SELF_DECLARED_PROFESSION_MAX_LENGTH,
+  hasOccupationLabels,
   normalizeSelfDeclaredProfession,
 } from "@/lib/worker/self-declared-profession";
 import { type Role } from "@/lib/auth/actions";
@@ -68,6 +71,17 @@ export function WorkerTradeProfile({
   const locale = useLocale();
   /** The words being typed on the profile — theirs until they add them. */
   const [ownDraft, setOwnDraft] = useState("");
+  const [choice, setChoice] = useState<{
+    id: string;
+    label: string;
+    locale: string;
+  } | null>(null);
+  const canSuggest = ESCO_AUTOCOMPLETE_ENABLED && hasOccupationLabels(locale);
+  const picked = canSuggest && choice?.locale === locale ? choice : null;
+  function editOwnDraft(words: string) {
+    setChoice(null);
+    setOwnDraft(words);
+  }
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   // EVERY ADD ANSWERS (P-13's pattern, `useSavedRows`): the row the save
@@ -125,7 +139,8 @@ export function WorkerTradeProfile({
           purpose: that section is gated on a primary REGISTRY profession, so
           somebody whose profession the catalogue does not carry would have
           seen nothing at all of what they told us (owner walk 2026-09-27).
-          Verbatim, never translated, never matched to a catalogue entry.
+          Verbatim, never translated. Only a person's explicit selection can
+          add an ESCO link, never a registry direction or a verification.
           The section — and so its "add" form — renders for everyone: gated
           on having one already, a person whose trade the catalogue lacks and
           who did not type it at onboarding could never add their first
@@ -177,27 +192,49 @@ export function WorkerTradeProfile({
                   const result = await addOwnProfession(formData);
                   if (result.ok && result.row) showSavedOwn(result.row);
                   // a duplicate is already on the list: nothing was lost
-                  if (result.ok || result.reason === "duplicate") setOwnDraft("");
+                  if (result.ok || result.reason === "duplicate") editOwnDraft("");
                   else setOwnError(true);
                 } catch {
                   setOwnError(true);
                 }
               });
             }}
-            className="flex gap-2"
+            className="flex flex-wrap items-start gap-2"
           >
             <input type="hidden" name="locale" value={locale} />
-            <input
-              type="text"
-              name="label"
-              value={ownDraft}
-              onChange={(e) => setOwnDraft(e.target.value)}
-              maxLength={SELF_DECLARED_PROFESSION_MAX_LENGTH}
-              placeholder={t("ownProfessionPlaceholder")}
-              aria-label={t("ownProfessionsTitle")}
-              data-testid="worker-own-profession-input"
-              className="min-h-11 w-full rounded-md border border-ink-500 bg-ink-800 px-3 py-2 text-sm text-text-primary outline-none placeholder:text-text-muted focus:border-brand-blue"
-            />
+            {canSuggest ? (
+              <EscoTypeahead
+                key={locale}
+                name="label"
+                locale={locale}
+                conceptType="occupation"
+                className="min-w-0 flex-[1_1_12rem]"
+                placeholder={t("ownProfessionPlaceholder")}
+                ariaLabel={t("ownProfessionsTitle")}
+                draft={{
+                  value: ownDraft,
+                  onChange: editOwnDraft,
+                  maxLength: SELF_DECLARED_PROFESSION_MAX_LENGTH,
+                  testId: "worker-own-profession-input",
+                  picked: !!picked,
+                  disabled: ownPending,
+                }}
+                onPick={(s) => setChoice({ id: s.conceptId, label: s.label, locale })}
+              />
+            ) : (
+              <input
+                type="text"
+                name="label"
+                value={ownDraft}
+                disabled={ownPending}
+                onChange={(e) => editOwnDraft(e.target.value)}
+                maxLength={SELF_DECLARED_PROFESSION_MAX_LENGTH}
+                placeholder={t("ownProfessionPlaceholder")}
+                aria-label={t("ownProfessionsTitle")}
+                data-testid="worker-own-profession-input"
+                className="min-h-11 min-w-0 flex-[1_1_12rem] rounded-md border border-ink-500 bg-ink-800 px-3 py-2 text-sm text-text-primary outline-none placeholder:text-text-muted focus:border-brand-blue"
+              />
+            )}
             <Button
               type="submit"
               variant="secondary"
@@ -207,6 +244,26 @@ export function WorkerTradeProfile({
             >
               {ownPending ? t("saving") : t("ownProfessionAdd")}
             </Button>
+            {picked && (
+              <div className="flex w-full min-w-0 items-center gap-2">
+                <input type="hidden" name="esco_occupation_id" value={picked.id} />
+                <input type="hidden" name="esco_occupation_label" value={picked.label} />
+                <span role="status" className="min-w-0 break-words text-sm">ESCO · {picked.label}</span>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="min-h-11 flex-none"
+                  disabled={ownPending}
+                  onClick={() => setChoice(null)}
+                  aria-label={`${t("ownProfessionRemove")} ESCO · ${picked.label}`}
+                >
+                  ×
+                </Button>
+              </div>
+            )}
+            {canSuggest && (
+              <span className="w-full text-meta text-text-muted">{ESCO_ATTRIBUTION}</span>
+            )}
           </form>
           {ownError && !ownPending ? (
             <span className="text-xs text-state-danger" role="alert" data-testid="worker-own-profession-error">

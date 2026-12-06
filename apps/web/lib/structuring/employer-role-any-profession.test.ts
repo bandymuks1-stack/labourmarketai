@@ -7,7 +7,7 @@ import { structureValueStatement } from "./value-statement";
  * need form: "mano autoservisui reikia 2 mechanikų kitą mėnesį" opened the
  * form with the role EMPTY (headcount 2 read), "reikia buhalterio" the same.
  *
- * The platform already had the recogniser: `PROFESSION_HINTS_LT` (49 canonical
+ * The platform already had the recogniser: `PROFESSION_HINTS_LT` (canonical
  * professions, multilingual needles) — the SAME lexicon matching uses for
  * demand text (`detectNeedProfession`) and the profile extractor uses for a
  * CV. The value statement now carries `professionSlug` when the closed
@@ -53,25 +53,26 @@ describe("an employer sentence keeps its role for any canonical profession", () 
 /**
  * PROFESSIONAL LANGUAGE (window 6, production ca96605b measured 2026-09-06).
  * The eleven employer sentences of the walk, each with what the need form
- * must be offered: the role in the person's own words when both closed
- * catalogues miss (`roleLabel`, nominative), the headcount the grammar
+ * must be offered: the role in the person's own words alongside the
+ * catalogue match (`roleLabel`, nominative), the headcount the grammar
  * states, the start date the time parser reads, the city.
  */
-describe("an employer sentence for a profession OUTSIDE both catalogues keeps its role label", () => {
+describe("an employer sentence keeps its role label with or without a catalogue match", () => {
   const TODAY = "2026-09-06";
 
   it.each([
-    ["Reikia buhalterio.", "Buhalteris"],
-    ["Reikia projektų vadovo.", "Projektų vadovas"],
-    ["ieškome pardavimų specialisto Vilniuje", "Pardavimų specialistas"],
-    ["reikia inžinieriaus", "Inžinierius"],
-    ["reikia teisininko", "Teisininkas"],
-    ["reikia dizainerio", "Dizaineris"],
-  ])("%s → roleLabel %s, no invented work type or profession", (sentence, label) => {
+    ["Reikia buhalterio.", "Buhalteris", "accountant"],
+    ["Reikia projektų vadovo.", "Projektų vadovas", "project_manager"],
+    ["ieškome pardavimų specialisto Vilniuje", "Pardavimų specialistas", "sales_specialist"],
+    ["reikia inžinieriaus", "Inžinierius", "engineer"],
+    ["reikia teisininko", "Teisininkas", "lawyer"],
+    ["reikia dizainerio", "Dizaineris", "designer"],
+    ["Reikia psichologo.", "Psichologas", null],
+  ])("%s → roleLabel %s, profession %s", (sentence, label, slug) => {
     const v = structureValueStatement(sentence, TODAY);
     expect(v.roleLabel).toBe(label);
     expect(v.workType).toBeNull();
-    expect(v.professionSlug).toBeNull();
+    expect(v.professionSlug).toBe(slug);
     expect(v.axis).toBe("seek");
     expect(v.subject).toBe("workforce");
   });
