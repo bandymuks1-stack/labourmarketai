@@ -56,8 +56,8 @@
 -- dependency and is inert until the labels/lexicon ship.
 --
 -- Rollback: supabase/rollbacks/20260906120000_professions_catalogue_office_v1.down.sql
--- (guarded deletes — refuses to remove a profession/skill any worker, journal
--- entry, template or education program already references).
+-- Partial rollback retains all catalogue parents and shared b2b-sales links.
+-- Only unchanged new links recorded in public.audit_logs can be reversed.
 --
 -- POST-APPLY VERIFICATION (read-only):
 --   select count(*) from public.professions;                       -- 58
@@ -108,6 +108,7 @@ insert into public.professions (slug, sector) values
 on conflict (slug) do nothing;
 
 -- ── 3. profession_skills links (is_core, display_order) ───────────────────
+with inserted as (
 with link(prof_slug, skill_slug, is_core, ord) as (
   values
     ('accountant','bookkeeping',true,1),('accountant','financial-reporting',false,2),
@@ -150,4 +151,22 @@ select p.id, s.id, l.is_core, l.ord
   from link l
   join public.professions p on p.slug = l.prof_slug
   join public.skills s       on s.slug = l.skill_slug
-on conflict (profession_id, skill_id) do nothing;
+on conflict (profession_id, skill_id) do nothing
+returning *
+)
+-- One append-only receipt for the actual new, non-shared links. Replaying
+-- an already applied seed writes no event. Keeping the receipt in the SAME
+-- statement makes an audit failure atomic with the link insertion.
+insert into public.audit_logs (action, entity, payload)
+select '20260906120000_professions_catalogue_office_v1.seeded', 'profession_skills',
+       jsonb_build_object(
+         'xid', pg_current_xact_id()::xid::text,
+         'links', jsonb_agg(jsonb_build_object(
+           'link', to_jsonb(i), 'profession', to_jsonb(p), 'skill', to_jsonb(s)
+         ))
+       )
+  from inserted i
+  join public.professions p on p.id = i.profession_id
+  join public.skills s on s.id = i.skill_id
+ where s.slug <> 'b2b-sales'
+having count(*) > 0;

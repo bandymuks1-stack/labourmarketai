@@ -1,76 +1,56 @@
--- Rollback for 20260906120000_professions_catalogue_office_v1.sql
+-- Partial rollback for 20260906120000_professions_catalogue_office_v1.sql.
+-- Revert the application first. Retain ALL skills and professions: a slug or
+-- timestamp does not prove ownership, and deletion could cascade, detach
+-- evidence or break references stored without a foreign key. Keep b2b-sales
+-- and ALL its links, including the link inserted by this seed.
 --
--- Removes ONLY the rows that migration seeds, and ONLY where nothing a person
--- or an institution created references them (guarded deletes — a profession
--- a worker selected, a journal entry names, a template scopes or an education
--- program targets is user data and is NOT removed; a skill a worker evidenced
--- is NOT removed). Re-applying the forward migration after this rollback is
--- safe (ON CONFLICT DO NOTHING).
---
--- Existing seed links may be removed from retained professions. Re-applying
--- the forward migration restores them.
--- b2b-sales is shared with the competence registry. Preserve the skill and every
--- existing link to it, including links that a profession delete would cascade.
+-- Remove only unchanged links from the migration's own INSERT ... RETURNING
+-- receipt. The audit row and link must come from the same SQL command and
+-- transaction. A copied receipt, conflict, later edit or exact re-creation
+-- cannot claim an older link. Check the stored transaction too: a logical
+-- restore can give many unrelated rows a single new xmin. Missing evidence
+-- (including a pre-receipt deployment) retains data. Never infer from slugs.
+-- The receipt stays append-only. Repeating this rollback is safe. Reapply the
+-- original migration to restore missing seed links. Any further data cleanup
+-- requires a separate reviewed diff and owner approval.
 
 do $rollback$
 begin
+  -- A transaction-wide snapshot can predate a committed edit to a parent
+  -- or a new dependant. Require fresh snapshots after the table locks.
+  if current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'office catalogue rollback requires read committed isolation';
+  end if;
+
   set local lock_timeout = '5s';
   lock table public.skills, public.professions, public.profession_skills
     in share row exclusive mode;
 
-  -- 1. Links first — the new professions' links, and links from any profession
-  --    to the new skills.
-  delete from public.profession_skills ps
-   using public.professions p
-   where ps.profession_id = p.id
-     and p.slug in (
-       'accountant','finance_specialist','lawyer','engineer','designer',
-       'consultant','project_manager','marketing_specialist','sales_specialist'
-     )
-     and not exists (
-       select 1 from public.skills shared
-        where shared.id = ps.skill_id and shared.slug = 'b2b-sales'
-     );
+  -- The junction has no dependants at release. Refuse to cascade through a
+  -- future FK or run an unreviewed DELETE trigger.
+  if exists (
+    select 1 from pg_catalog.pg_constraint
+     where contype = 'f' and confrelid = 'public.profession_skills'::regclass
+  ) or exists (
+    select 1 from pg_catalog.pg_trigger
+     where tgrelid = 'public.profession_skills'::regclass
+       and not tgisinternal and (tgtype & 8) <> 0
+  ) then
+    raise exception 'Review profession_skills dependants before rolling back the office seed';
+  end if;
 
   delete from public.profession_skills ps
-   using public.skills s
-   where ps.skill_id = s.id
-     and s.slug in (
-       'financial-reporting','payroll','financial-analysis','budgeting',
-       'tax-accounting','legal-advice','contract-drafting','technical-design',
-       'cad-drafting','interior-design','business-consulting',
-       'project-management','digital-marketing','content-writing'
-     );
-
-  -- 2. Professions — only when no worker, journal entry, template or education
-  --    program references them (every FK into professions that is RESTRICT /
-  --    NO ACTION in production; profession_skills and market_rate_averages
-  --    cascade).
-  delete from public.professions p
-   where p.slug in (
-       'accountant','finance_specialist','lawyer','engineer','designer',
-       'consultant','project_manager','marketing_specialist','sales_specialist'
-     )
-     and not exists (
-       select 1 from public.profession_skills ps
-       join public.skills shared on shared.id = ps.skill_id
-        where ps.profession_id = p.id and shared.slug = 'b2b-sales'
-     )
-     and not exists (select 1 from public.worker_professions wp where wp.profession_id = p.id)
-     and not exists (select 1 from public.journal_entries je where je.profession_id = p.id)
-     and not exists (select 1 from public.profession_templates pt where pt.profession_id = p.id)
-     and not exists (select 1 from public.education_programs ep where ep.target_profession_slug = p.slug);
-
-  -- 3. Skills — only when neither worker_skills nor journal evidence references
-  --    them.
-  delete from public.skills s
-   where s.slug in (
-       'financial-reporting','payroll','financial-analysis','budgeting',
-       'tax-accounting','legal-advice','contract-drafting','technical-design',
-       'cad-drafting','interior-design','business-consulting',
-       'project-management','digital-marketing','content-writing'
-     )
-     and not exists (select 1 from public.worker_skills ws where ws.skill_id = s.id)
-     and not exists (select 1 from public.journal_entry_skills jes where jes.skill_id = s.id);
+   using public.professions p, public.skills s, public.audit_logs a,
+         lateral jsonb_array_elements(a.payload -> 'links') as receipt(item)
+   where a.action = '20260906120000_professions_catalogue_office_v1.seeded'
+     and a.entity = 'profession_skills'
+     and a.actor_id is null and a.entity_id is null
+     and a.xmin::text = a.payload ->> 'xid'
+     and ps.xmin = a.xmin and ps.cmin = a.cmin
+     and p.id = ps.profession_id and s.id = ps.skill_id
+     and s.slug <> 'b2b-sales'
+     and ps is not distinct from jsonb_populate_record(null::public.profession_skills, receipt.item -> 'link')
+     and p is not distinct from jsonb_populate_record(null::public.professions, receipt.item -> 'profession')
+     and s is not distinct from jsonb_populate_record(null::public.skills, receipt.item -> 'skill');
 end;
 $rollback$;

@@ -95,17 +95,47 @@ describe("the seed migration: additive, human-gated, exactly these rows", () => 
     expect([...seeded].sort()).toEqual([...NEW_SKILLS].sort());
   });
 
-  it("ships a rollback that refuses to delete anything a person or institution references", () => {
+  it("records only links actually inserted, atomically, excluding the shared skill", () => {
+    expect(sql).toMatch(/with inserted as \(\s*with link\(/i);
+    expect(sql).toMatch(/on conflict \(profession_id, skill_id\) do nothing\s+returning \*\s*\)\s*insert into public\.audit_logs/i);
+    expect(sql).toContain("from inserted i");
+    expect(sql).toContain("where s.slug <> 'b2b-sales'");
+    expect(sql).toContain("having count(*) > 0");
+    expect(sql).toContain("'xid', pg_current_xact_id()::xid::text");
+    expect(sql).toContain("'link', to_jsonb(i), 'profession', to_jsonb(p), 'skill', to_jsonb(s)");
+  });
+
+  it("rejects a stale transaction snapshot before locking or deleting any links", () => {
     const down = join(REPO, "supabase", "rollbacks", MIGRATION.replace(/\.sql$/, ".down.sql"));
-    expect(existsSync(down)).toBe(true);
-    const src = readFileSync(down, "utf8");
-    for (const ref of [
-      "worker_professions", "journal_entries", "profession_templates",
-      "education_programs", "worker_skills", "journal_entry_skills",
+    const src = stripComments(readFileSync(down, "utf8")).replace(/\s+/g, " ").trim();
+    expect(src).toMatch(
+      /^do \$rollback\$ begin if current_setting\('transaction_isolation'\) <> 'read committed' then raise exception 'office catalogue rollback requires read committed isolation'; end if; set local lock_timeout = '5s'; lock table /,
+    );
+  });
+
+  it("retains every parent and only reverses unchanged links with original ownership evidence", () => {
+    const down = join(REPO, "supabase", "rollbacks", MIGRATION.replace(/\.sql$/, ".down.sql"));
+    const src = stripComments(readFileSync(down, "utf8"));
+    const action = "'20260906120000_professions_catalogue_office_v1.seeded'";
+    expect(sql).toContain(action);
+    expect(src).toContain("a.action = " + action);
+    expect(src).toContain("a.entity = 'profession_skills'");
+    expect(src).toContain("a.actor_id is null and a.entity_id is null");
+    expect(src).toContain("a.xmin::text = a.payload ->> 'xid'");
+    expect(src).toContain("ps.xmin = a.xmin and ps.cmin = a.cmin");
+    expect(src).toContain("s.slug <> 'b2b-sales'");
+    expect(src).toContain("p.id = ps.profession_id and s.id = ps.skill_id");
+    for (const [alias, table, field] of [
+      ["ps", "profession_skills", "link"], ["p", "professions", "profession"], ["s", "skills", "skill"],
     ]) {
-      expect(src, `rollback must guard on ${ref}`).toMatch(new RegExp(`not exists \\(select 1 from public\\.${ref}`));
+      expect(src).toContain(alias + " is not distinct from jsonb_populate_record(null::public." + table + ", receipt.item -> '" + field + "')");
     }
-    expect(src).not.toMatch(/^\s*(drop|alter|truncate)\b/im);
+    expect(src).toContain("in share row exclusive mode");
+    expect(src).toContain("confrelid = 'public.profession_skills'::regclass");
+    expect(src).toContain("tgrelid = 'public.profession_skills'::regclass");
+    expect(src).toMatch(/raise exception[\s\S]*delete from public\.profession_skills/i);
+    expect(src.match(/\bdelete\s+from\s+[\w.]+/gi)).toEqual(["delete from public.profession_skills"]);
+    expect(src).not.toMatch(/\b(update|insert|drop|alter|truncate|execute|merge)\b/i);
   });
 
   it("states the apply-before-merge sequencing (the slug is resolved against the LIVE table)", () => {

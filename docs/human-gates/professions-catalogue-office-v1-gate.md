@@ -17,7 +17,7 @@ accountant, lawyer, engineer, designer, consultant, project manager, sales / fin
 specialist. The profile screen cannot SET a profession that has no row; `worker_professions`
 cannot hold it; matching by profession (`profession_skills` expansion) cannot see it.
 
-## What the migration does (verbatim shape — INSERT … ON CONFLICT DO NOTHING only)
+## What the migration adds
 
 | Table | Rows | Detail |
 |---|---|---|
@@ -25,8 +25,8 @@ cannot hold it; matching by profession (`profession_skills` expansion) cannot se
 | `public.professions` | +9 | accountant, finance_specialist, lawyer (`finance_legal`); engineer, designer (`engineering_design`); consultant, project_manager, marketing_specialist (`business_management`); sales_specialist (`retail_sales`) |
 | `public.profession_skills` | +50 | 4–6 links per profession; the 8 transversal capabilities that already exist (#1297) are reused, not re-seeded |
 
-No DDL, no GRANT/REVOKE, no policy, no UPDATE/DELETE. Idempotent. Counts after apply:
-professions 58, skills 176, profession_skills 282.
+Changes are additive and idempotent. Existing catalogue rows and links are retained.
+A nonempty set of newly inserted, unshared links writes one append-only receipt in the existing audit log, in the same statement as the insert.
 
 ## Classification
 
@@ -46,15 +46,23 @@ first, a person picking "Buhalteris" during onboarding would have the pick silen
 apply. The seed has no code dependency and is inert until the labels and lexicon ship, so:
 
 1. Owner applies via Supabase MCP `apply_migration` (never `db push`) from the PR head.
-2. Read back: `select count(*) from public.professions` = 58; the per-profession link query in the
-   migration header returns 9 rows with 4–6 links each.
+2. Read back the nine expected profession slugs, their categories and the expected 50 pairs.
+   Verify that existing pairs kept their values and each new unshared pair has receipt evidence.
 3. Record the ledger version in `docs/APPLIED_LEDGER.md`; mark the PR ready; merge.
 
 ## Rollback
 
-Guarded deletes only: a profession any worker selected, journal entry names, template scopes or
-education program targets is NOT removed; a skill any worker evidenced is NOT removed. Stated
-risk: a surviving referenced row loses its seed links (re-apply the forward file to restore).
+The database rollback is partial. Run it in `READ COMMITTED`. It removes only unchanged,
+receipt-proven links that were inserted by this migration. All profession and skill rows,
+all `b2b-sales` links, the audit receipt and links of uncertain provenance stay. Revert
+the application separately. Reapplying the forward migration can restore removed links.
+
+## Scope for the existing public jobs exception
+
+Ask the owner to include only #1577 in `public-acquisition-route-jobs`. The existing
+publisher-term links remain reachable when the three promoted catalogue filters are empty
+or incomplete. The change reuses the public board and its existing search without adding a route,
+a database query, a permission or a standing exception.
 
 ## Coordination with the professional-language lane (`fix/cc/w6-professional-language`)
 
