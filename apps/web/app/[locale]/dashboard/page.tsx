@@ -1,10 +1,8 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { loadOrganizationDoors, ORGANIZATION_DOOR_ROUTES } from "@/lib/company/organization-doors";
-import { OrganizationDoorsServer } from "@/components/app/organization/organization-doors-server";
-import { DashboardAreaDirectory } from "@/components/app/conversation/chat/conversation-header";
+import { loadDashboardDirectory } from "@/components/navigation/dashboard-directory";
 import { selectedDashboardGoal, selectedDashboardMenuGroup } from "@/lib/navigation/dashboard-goal";
-import { loadSignedInGoalGroups, SignedInGoalNavigation } from "@/components/navigation/signed-in-goal-navigation";
+import { SignedInGoalNavigation } from "@/components/navigation/signed-in-goal-navigation";
 
 import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -12,6 +10,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { createClient } from "@/lib/supabase/server";
 import { getSessionProfile } from "@/lib/auth/session-profile";
+import { getWorkerCoreRow } from "@/lib/data/worker-core";
 import { type Role } from "@/lib/auth/actions";
 import { listMyPendingIncomingBookings } from "@/lib/booking/booking-actions";
 import {
@@ -127,24 +126,9 @@ export default async function DashboardHomePage({
 
   const query = await searchParams;
   const category = selectedDashboardGoal(query);
-  if (category === "menu") {
-    const menuGroup = selectedDashboardMenuGroup(query.group);
-    const [goalGroups, organization] = await Promise.all([
-      menuGroup === "places" ? undefined : loadSignedInGoalGroups(),
-      loadOrganizationDoors(),
-    ]);
-    return (
-      <DashboardAreaDirectory
-        goalGroups={goalGroups}
-        menuGroup={menuGroup}
-        organizationRoutes={organization.doors.map(id => ORGANIZATION_DOOR_ROUTES[id])}
-      >
-        <OrganizationDoorsServer presentation="menu"
-          className="max-md:!min-h-11 max-md:flex-row max-md:justify-start max-md:px-2 max-md:py-1 max-md:text-left" />
-      </DashboardAreaDirectory>
-    );
+  if (category === "menu" || category === "organization") {
+    return loadDashboardDirectory(category, selectedDashboardMenuGroup(query.group));
   }
-  if (category === "organization") return <OrganizationDoorsServer presentation="directory" />;
   if (category) return <SignedInGoalNavigation selectedGoal={category} requestedGroup={query.group} />;
 
   const session = await getSessionProfile();
@@ -184,6 +168,7 @@ export default async function DashboardHomePage({
         <WorkspaceChip />
         <Link
           href="/dashboard"
+          prefetch={false}
           className="text-sm font-medium text-brand-blue underline-offset-4 hover:underline"
         >
           {tRead("retry")}
@@ -219,6 +204,13 @@ export default async function DashboardHomePage({
       activeRole,
       activeWorkspaceId: rootWorkspace.activeWorkspaceId,
     }) === "today";
+  // ŠIANDIEN's frame head picks the employer-visibility reserve from the
+  // worker row (`TodayScreenHead`). Started HERE, unawaited, the moment the
+  // worker home is known — it runs beside the batch below, so the head finds
+  // it answered instead of adding a `workers` round trip before its first
+  // paint. Request-cached (`cache`), so the head's call is this same read;
+  // only the worker home starts it. It never throws (null on any failure).
+  if (workerToday) void getWorkerCoreRow();
 
   // "Mano erdvė" (S2) — resolved on the server from the readers this request
   // already runs (session profile, workspace context, worker activity, the
@@ -563,6 +555,7 @@ async function loadBookingOffers(
               ? [b.startDate, b.expectedEndDate].filter(Boolean).join(" — ")
               : null,
           proposerLine: b.proposerName ? tBookings("proposedBy", { name: b.proposerName }) : null,
+          startDate: b.startDate ?? null,
           changedLine: b.changedFrom
             ? tBookings("termsChanged", {
                 previous: [b.changedFrom.startDate, b.changedFrom.expectedEndDate].filter(Boolean).join(" — ") || "—",
