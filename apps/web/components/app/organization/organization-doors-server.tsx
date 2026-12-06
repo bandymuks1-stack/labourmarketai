@@ -22,7 +22,7 @@ import {
  * and presents the same admitted destinations in the dashboard directory
  * and the contextual navigation on organization screens.
  */
-export async function OrganizationDoorsServer({
+export async function renderOrganizationDoors({
   ariaLabel,
   className,
   presentation = "context",
@@ -72,3 +72,6 @@ export async function OrganizationDoorsServer({
     />
   );
 }
+
+// Contextual screens render the same server view as a component.
+export const OrganizationDoorsServer = renderOrganizationDoors;
