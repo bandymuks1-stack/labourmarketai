@@ -205,6 +205,37 @@ describe("Excel download: the same hours table as the CSV", () => {
     expect(route).toMatch(/rows: hoursExportRows\(summary\)/);
   });
 
+  it("typed text that looks like a formula stays a plain string cell", async () => {
+    const ExcelJS = (await import("exceljs")).default;
+    const typed = ['=HYPERLINK("http://x","y")', "+1+1", "-2+3", "@SUM(A1)"];
+    const ctx = new Map(
+      entries.map((e, i) => [
+        e.entryId,
+        // Entry "d" has no duration, so it is no line: its text rides on "a".
+        { contextTitle: typed[i] ?? null, organizationName: typed[3], projectTitle: i === 0 ? typed[2] : null },
+      ]),
+    );
+    const sum = summarizeHours(entries, hoursExportRange("month", "2026-09-27"), ctx);
+    const buf = await buildXlsxTable({
+      sheetName: "hours",
+      header: HOURS_CSV_HEADER,
+      rows: hoursExportRows(sum),
+      createdDay: sum.start,
+    });
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buf as unknown as ArrayBuffer);
+    const ws = wb.worksheets[0];
+    const seen: string[] = [];
+    ws.eachRow((row) =>
+      row.eachCell((cell) => {
+        expect(cell.type).not.toBe(ExcelJS.ValueType.Formula);
+        expect(cell.type).not.toBe(ExcelJS.ValueType.Hyperlink);
+        if (typeof cell.value === "string") seen.push(cell.value);
+      }),
+    );
+    for (const t of typed) expect(seen).toContain(t);
+  });
+
   it("filename names the period", () => {
     expect(hoursXlsxFilename("month", "2026-09-01", "2026-09-30")).toBe("work-hours-month-2026-09-01_2026-09-30.xlsx");
   });
