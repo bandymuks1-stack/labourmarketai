@@ -251,6 +251,19 @@ describe("demand lifecycle executors delegate to lib/demand/demand-lifecycle-act
     expect(r).toEqual({ ok: true, data: { status: "submitted" } });
   });
 
+  it("reopen over the open-position limit: the free plan names the upgrade (the chat links the plan), the paid ceiling the individual plan", async () => {
+    asMock(reopenDemandAction).mockResolvedValue({ kind: "over-limit", limit: 1, next: "upgrade" });
+    expect(await COMPANY_EXECUTORS["company.reopen-demand"]({ requestId: UUID }, ctx)).toEqual({
+      ok: false,
+      code: "over_open_need_limit_upgrade",
+    });
+    asMock(reopenDemandAction).mockResolvedValue({ kind: "over-limit", limit: 10, next: "individual_plan" });
+    expect(await COMPANY_EXECUTORS["company.reopen-demand"]({ requestId: UUID }, ctx)).toEqual({
+      ok: false,
+      code: "over_open_need_limit_individual",
+    });
+  });
+
   it("confirm-need: ok passes through; the honest no-op is NOT success", async () => {
     asMock(confirmRecognizedNeedAction).mockResolvedValue({ kind: "ok" });
     expect(await COMPANY_EXECUTORS["company.confirm-need"]({ requestId: UUID }, ctx)).toEqual({
@@ -344,6 +357,24 @@ describe("scouting / communication / booking / project executors", () => {
         ctx,
       ),
     ).toEqual({ ok: false, code: "not_authorized" });
+
+    // Missing employer access is not a plan question: still not_authorized.
+    asMock(proposeBookingAction).mockResolvedValue({ kind: "not-entitled", reason: "no-employer-access" });
+    expect(
+      await COMPANY_EXECUTORS["company.propose-booking"](
+        COMPANY_ACTION_SCHEMAS["company.propose-booking"].parse({ requestId: UUID, workerId: UUID2 }),
+        ctx,
+      ),
+    ).toEqual({ ok: false, code: "not_authorized" });
+
+    // The plan does not include booking: its own code, so the chat can link the plan.
+    asMock(proposeBookingAction).mockResolvedValue({ kind: "not-entitled", reason: "plan" });
+    expect(
+      await COMPANY_EXECUTORS["company.propose-booking"](
+        COMPANY_ACTION_SCHEMAS["company.propose-booking"].parse({ requestId: UUID, workerId: UUID2 }),
+        ctx,
+      ),
+    ).toEqual({ ok: false, code: "plan_limit" });
   });
 
   it("assign-worker: formData adapter over the canonical project action", async () => {

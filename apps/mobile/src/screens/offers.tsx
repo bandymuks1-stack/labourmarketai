@@ -63,6 +63,11 @@ function previewTitle(answer: Answer): MessageKey {
   return answer.decision === "accepted" ? "offers.previewAcceptBooking" : "offers.previewDeclineBooking";
 }
 
+/** The accepted dates a changed proposal replaced, worded as the web does. */
+function previousDates(from: NonNullable<BookingOffer["changedFrom"]>): string {
+  return from.expectedEndDate ? `${from.startDate ?? "—"} – ${from.expectedEndDate}` : (from.startDate ?? "—");
+}
+
 function datesOf(offer: BookingOffer): string | null {
   if (offer.startDate === null && offer.expectedEndDate === null) return null;
   return `${offer.startDate ?? "…"} – ${offer.expectedEndDate ?? "…"}`;
@@ -296,6 +301,14 @@ function BookingSummary({ offer }: { offer: BookingOffer }) {
         <Body muted>
           {t("offers.from")}: {offer.proposerName}
         </Body>
+      ) : null}
+      {offer.changedFrom ? (
+        // The company changed dates the person had already accepted: say what
+        // they agreed to, so the new dates are not decided blind (the web
+        // bookings page's own sentence).
+        <View testID="offers-terms-changed">
+          <Body muted>{t("offers.termsChanged").replace("{previous}", previousDates(offer.changedFrom))}</Body>
+        </View>
       ) : null}
       {dates !== null ? (
         <Body muted>

@@ -62,6 +62,8 @@ describe("the client's agency offers, by sentence", () => {
     expect(READ).toContain("requireEmployerCompany()");
     expect(READ).toContain("listCompanyDemands()");
     expect(READ).toContain("listOfferedCandidatesForRequest(d.id)");
+    // A failed read is never an empty list (decision 0022).
+    expect(READ).toContain('if (read.status !== "ok") {');
     expect(READ).toContain('r.offerStatus === "offered"');
     expect(READ).toContain('d.status !== "closed" && d.status !== "draft"');
     expect(READ).not.toMatch(/\.from\("|\.rpc\(/);
