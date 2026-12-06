@@ -1222,7 +1222,20 @@ test("J-NAV. one category from a projection shows only the worker's or employer'
     };
     await page.route("**/_next/static/chunks/**", holdChunks);
     await page.reload({ waitUntil: "commit" });
-    await page.goBack({ waitUntil: "commit" });
+    // Right after a reload commits, Chromium can still route the first CDP
+    // call to the outgoing frame host: Page.getNavigationHistory then fails
+    // with "Not attached to an active page" BEFORE any traversal is issued
+    // (Playwright reads the history, then navigates). Re-issuing is the same
+    // single Back, still inside the held-chunks window. Any other error throws.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await page.goBack({ waitUntil: "commit" });
+        break;
+      } catch (error) {
+        if (attempt >= 20 || !String(error).includes("Not attached to an active page")) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+    }
     releaseChunks();
     await page.unroute("**/_next/static/chunks/**", holdChunks);
     await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu`);
