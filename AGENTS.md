@@ -574,9 +574,10 @@ unchanged. Two CI checks gate `main`: `quality` (Quality Gates) and
 **Current-main compatibility (binding, owner order 2026-12-06).** This applies
 to every GREEN and RED merge. In the existing PR handoff, record live `main`
 commit `B`, independently reviewed PR head `H`, and the tested integration
-commit or tree. For each required integration job, verify its successful checkout
-in the job log and the tested merge commit's ordered parents `[B, H]`, or
-equivalent evidence of the exact integration tree. Verify any base-dependent
+commit or tree. Each required integration job must pass on that exact checkout.
+Read the actual checkout from the job log and prove the tested merge commit has
+ordered parents `[B, H]`, or verify equivalent evidence of the exact integration
+tree. Verify any base-dependent
 inputs that affect what the job checked. Green CI for an older base, GitHub PR
 base metadata, mergeability and a clean local merge preview are insufficient.
 
