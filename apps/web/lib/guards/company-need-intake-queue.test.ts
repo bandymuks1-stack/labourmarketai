@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { withoutErasureRegistrySeed } from "./erasure-registry-seed";
@@ -137,6 +138,7 @@ describe("the feature sends nothing outbound and adds no DB weakening", () => {
     // with DB-side ceilings. It grants nothing on the table — its own guard
     // (lib/guards/anon-write-bounds.test.ts) pins that — so the queue's
     // service-role-only read model is unchanged.
+    const unknownAnswers = "20261129120000_company_need_intake_unknown_not_default_v1.sql";
     expect(touching).toEqual([
       "20260707120000_company_need_public_intake.sql",
       "20260713190000_company_need_intake_service_grants.sql",
@@ -159,7 +161,14 @@ describe("the feature sends nothing outbound and adds no DB weakening", () => {
       // locale instead of folding de/nl/pl to 'lt'. Grants nothing, adds no
       // policy, every ceiling unchanged (lib/guards/company-need-intake-keep-locale.test.ts).
       "20261110140000_company_need_intake_keep_locale_v1.sql",
+      unknownAnswers,
     ]);
+    // #3208 changes only optional RPC answers, with no grants or RLS changes.
+    // Pin the entire reviewed RED migration so its name cannot mask later changes.
+    const reviewed = readFileSync(join(migDir, unknownAnswers), "utf8").replace(/\r\n/g, "\n");
+    expect(createHash("sha256").update(reviewed, "utf8").digest("hex")).toBe(
+      "c4f2d98b173993aa8139e95a528d7d2dc9933e8692d0a7e36a0d885517ac9707",
+    );
     const grants = readFileSync(
       join(migDir, "20260713190000_company_need_intake_service_grants.sql"),
       "utf8",
