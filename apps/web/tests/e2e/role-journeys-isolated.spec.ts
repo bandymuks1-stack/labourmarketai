@@ -1080,6 +1080,10 @@ test("J-NAV native. the company can return from organization areas without JavaS
     await back.click();
     await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu#organization-areas-link`);
     const opener = page.getByTestId("organization-areas-link");
+    await expect(opener).toHaveAttribute("id", "organization-areas-link");
+    expect(await opener.evaluate(link => !link.closest("[hidden]")),
+      "the native hash target must also be part of the visible menu").toBe(true);
+    await expect(opener).toBeVisible();
     await expect(opener).toBeInViewport({ ratio: 1 });
     await expect(opener).toBeFocused();
   } finally {

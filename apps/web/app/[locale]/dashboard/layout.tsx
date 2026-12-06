@@ -11,7 +11,8 @@ import { LanguageFeedbackWidget } from "@/components/app/language-feedback-widge
 import { SessionTelemetry } from "@/components/app/session-telemetry";
 import { SpineStream } from "@/components/app/spine-stream";
 import { DashboardGoalMenuProvider } from "@/components/navigation/dashboard-goal-choices";
-import { dashboardGoalHref } from "@/lib/navigation/dashboard-goal";
+import { dashboardGoalHref, DASHBOARD_DIRECTORY_HEADER } from "@/lib/navigation/dashboard-goal";
+import { loadDashboardDirectory } from "@/components/navigation/dashboard-directory";
 import { PUBLIC_INTENTS } from "@/lib/navigation/public-intents";
 import { GOAL_ICONS } from "@/lib/navigation/nav-card-icons";
 import { DashboardChrome } from "@/components/app/dashboard-chrome";
@@ -283,12 +284,18 @@ export default async function DashboardLayout({
   // The active organization's declared capabilities name the education area
   // in the header (UX_GAPS I-1). Request-cached: the organization pages read
   // the same rows in the same render. Read beside the labels, not after them.
+  const directory = gatedPath === "/dashboard" ? gateHeaders.get(DASHBOARD_DIRECTORY_HEADER) : null;
   const [tChat, tMenu, activeOrganizationCapabilities] = await Promise.all([
     getTranslations("conversation.chat"),
     getTranslations(),
     activeOrganizationId
       ? readOrganizationCapabilities(activeOrganizationId)
       : Promise.resolve<readonly string[]>([]),
+    // A completed page can appear in the initial HTML. A still-pending page
+    // below loading.tsx would need a script to reveal its links.
+    directory === "organization" || directory === "menu"
+      ? loadDashboardDirectory(directory, undefined)
+      : undefined,
   ]);
   const nav: ConversationNavLabels = {
     chat: tChat("navChat"),
