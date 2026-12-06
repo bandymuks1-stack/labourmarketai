@@ -29,6 +29,15 @@ function fakeQuery(table: string) {
     }
     return { error: null };
   };
+  // The emit uses ON CONFLICT DO NOTHING + returning: a duplicate returns no row, no error.
+  q.upsert = (row: Record<string, unknown>) => ({
+    select: async () => {
+      const before = store.length;
+      const r = (await (q.insert as (x: Record<string, unknown>) => Promise<{ error: unknown }>)(row));
+      if (r.error && (r.error as { code?: string }).code === "23505") return { data: [], error: null };
+      return { data: store.length > before ? [{ id: "x" }] : [], error: r.error };
+    },
+  });
   return q;
 }
 vi.mock("@/lib/supabase/admin", () => ({
@@ -149,9 +158,15 @@ describe("(a) recipient scope", () => {
 
     const bridge = read("lib", "agency", "bridge-actions.ts");
     // Candidate received: the offer row, its request, that request's owner.
-    const submit = bridge.slice(bridge.indexOf("export async function submitOfferAction"));
+    const submit = bridge.slice(
+      bridge.indexOf("export async function submitOfferAction"),
+      bridge.indexOf("export async function respondCandidateOfferAction"),
+    );
     expect(submit).toContain('.from("agency_candidate_offers").select("request_id").eq("id", offerId)');
-    expect(submit).toContain('.from("customer_requests").select("profile_id").eq("id", requestId)');
+    expect(submit).toContain("const requestId = (offerRow as { request_id?: string } | null)?.request_id ?? null;");
+    // The payload supplies reservation dates only. The recipient stays the request owner.
+    expect(submit).toContain('.from("customer_requests").select("profile_id, payload").eq("id", requestId)');
+    expect(submit).toContain("recipientProfileId: (need as { profile_id?: string | null } | null)?.profile_id ?? null,");
     // Candidate answered: the offer's own `created_by`.
     const respond = bridge.slice(bridge.indexOf("export async function respondCandidateOfferAction"));
     expect(respond).toContain('.from("agency_candidate_offers").select("created_by").eq("id", offerId)');

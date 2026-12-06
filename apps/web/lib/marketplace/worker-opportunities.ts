@@ -119,6 +119,8 @@ export type MarketplaceBoardView =
       /** The SAME private bookmark, second source: public vacancies the
        *  worker saved from the job board, already joined against live rows. */
       readonly savedVacancies: readonly SavedVacancyRow[];
+      /** False when the saved ads could not be read — never "none saved". */
+      readonly savedVacanciesReadable: boolean;
       readonly myInterestRows: readonly MyInterestViewRow[];
       /** External public-source ads (real-supply train) — same board, same
        *  engine, provenance carried. Empty until a source is activated. */
@@ -192,6 +194,7 @@ export async function loadWorkerOpportunityBoard(
     opportunities: board.opportunities,
     savedRequestIds: board.savedRequestIds,
     savedVacancies: board.savedVacancies,
+    savedVacanciesReadable: board.savedVacanciesReadable,
     myInterestRows: board.myInterestRows,
     externalVacancies: board.externalVacancies,
   };

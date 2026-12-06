@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/lib/i18n/navigation";
+import { PlanLimitLink } from "@/components/app/plan-limit-link";
 import {
   type FieldSpec,
   type FormState,
@@ -22,7 +23,7 @@ type Phase =
   | { kind: "form" }
   | { kind: "review" }
   | { kind: "done" }
-  | { kind: "error"; message: string };
+  | { kind: "error"; message: string; planLink?: boolean };
 
 /**
  * REFUSALS SAY WHY (owner program 2026-09-23). A domain refusal that reached
@@ -192,7 +193,8 @@ export function InlineActionForm({
                       : res.code === "country_required"
                         ? t("auth.dashboard.wow.demand.form.countryRequired")
                       : t(refusalMessageKey(res.code) ?? "conversation.forms.ui.errorGeneric");
-        setPhase({ kind: "error", message });
+        // The free-plan limit has a way forward: the organization's plan.
+        setPhase({ kind: "error", message, planLink: res.code === "over_open_need_limit_upgrade" });
       }
     });
   }
@@ -273,6 +275,7 @@ export function InlineActionForm({
       {phase.kind === "error" && (
         <p role="alert" aria-live="polite" className="text-support text-state-danger" data-testid="inline-action-error">
           {phase.message}
+          {phase.planLink ? <PlanLimitLink workspaceId={expectedWorkspaceId} testId="inline-action-plan-link" /> : null}
         </p>
       )}
     </div>

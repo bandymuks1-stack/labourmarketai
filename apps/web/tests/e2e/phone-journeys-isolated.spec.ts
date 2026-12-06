@@ -656,21 +656,31 @@ for (const phone of PHONES) {
         .or(main.getByTestId("experiences-result-error"))
         .first();
       const toggle = page.getByTestId("context-panel-toggle").filter({ visible: true }).first();
-      // Three loads in a row, each one the way production P-15 met it: as soon as
-      // the document is there, a "collapsed" chevron is tapped once. Before the
-      // fix the sheet opened one effect after mount, and that tap could toggle
-      // it back shut, leaving the result rendered inside a closed sheet.
-      for (const pass of [1, 2, 3]) {
-        await page.goto(`${BASE}/en/dashboard?result=experiences`, { waitUntil: "domcontentloaded" });
-        await toggle.waitFor({ state: "visible", timeout: 60_000 });
-        if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
-        await expect(shown, `load ${pass}: the experience records are on screen`).toBeVisible({ timeout: 60_000 });
+      // The address must open the sheet without a tap on a cold load and reload.
+      // The final load still reproduces P-15's early tap when the chevron is collapsed.
+      const resultUrl = `${BASE}/en/dashboard?result=experiences`;
+      for (const pass of ["cold load", "reload", "conditional tap"]) {
+        if (pass === "reload") {
+          await page.reload({ waitUntil: "domcontentloaded" });
+        } else {
+          await page.goto(resultUrl, { waitUntil: "domcontentloaded" });
+        }
+        if (pass === "conditional tap") {
+          await toggle.waitFor({ state: "visible", timeout: 60_000 });
+          if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+        } else {
+          await expect(toggle, `${pass}: the sheet opens without a tap`).toHaveAttribute("aria-expanded", "true", {
+            timeout: 60_000,
+          });
+        }
+        await expect(shown, `${pass}: the experience records are on screen`).toBeVisible({ timeout: 60_000 });
         await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
         await page.waitForTimeout(3_000);
-        const state = await toggle.getAttribute("aria-expanded");
-        await expect(shown, `load ${pass}: still on screen once the page settled (sheet aria-expanded=${state})`).toBeVisible();
-        await expect(main.getByTestId("experiences-result-error"), `load ${pass}: the records loaded`).toHaveCount(0);
+        await expect(toggle, `${pass}: the sheet stays open`).toHaveAttribute("aria-expanded", "true");
+        await expect(shown, `${pass}: the records stay visible once the page settles`).toBeVisible();
+        await expect(main.getByTestId("experiences-result-error"), `${pass}: the records loaded`).toHaveCount(0);
       }
+      await fitsTheScreen(page, "the experiences result");
       await done();
     });
     test(`M-7 (${phone.name}). the worker's work journal fits the phone`, async ({ browser }) => {
