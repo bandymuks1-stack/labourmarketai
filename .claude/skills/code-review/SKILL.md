@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: labourmarket.ai project code-review checklist. ALWAYS use before merging any PR, after completing any slice, when the user asks to review changes, or before enabling auto-merge. Wraps Claude Code's built-in /code-review with the project-specific dimensions (doctrine compliance, honesty copy, RLS, i18n parity, guards) that a generic review misses.
+description: labourmarket.ai project code-review checklist. ALWAYS use before merging any PR, after completing any slice, when the user asks to review changes, or before asking the owner to approve a merge by PR number. Wraps Claude Code's built-in /code-review with the project-specific dimensions (doctrine compliance, honesty copy, RLS, i18n parity, guards) that a generic review misses.
 ---
 
 # Code Review — labourmarket.ai

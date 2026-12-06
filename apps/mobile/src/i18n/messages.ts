@@ -358,6 +358,9 @@ const en = {
     "An approval round passed its deadline",
   "notifications.type.event_workflow_step_pending":
     "An approval request is waiting for your decision",
+  "today.openCalendar": "My calendar",
+  "calendar.title": "My calendar",
+  "calendar.openOnWeb": "Open the full calendar on the website",
   "today.openProjects":
     "My projects",
   "projects.title":
@@ -658,6 +661,8 @@ const en = {
   "agencyOffers.none": "Nobody has offered candidates, a brigade or a company for your open needs yet.",
   "agencyOffers.candidatesIntro": "Candidates agencies offered for your needs:",
   "agencyOffers.teamsIntro": "Brigades and companies offered for your needs:",
+  "agencyOffers.candidatesUnavailable": "Agency-offered candidates could not be read in full right now.",
+  "agencyOffers.teamsUnavailable": "Brigade and company offers could not be read in full right now.",
   "agencyOffers.teamStatusAgreed": "agreed in principle",
   "agencyOffers.accept": "Accept",
   "agencyOffers.decline": "Decline",
@@ -1146,6 +1151,9 @@ const lt: Catalogue = {
     "Tvirtinimo etapas viršijo terminą",
   "notifications.type.event_workflow_step_pending":
     "Tvirtinimo prašymas laukia jūsų sprendimo",
+  "today.openCalendar": "Mano kalendorius",
+  "calendar.title": "Mano kalendorius",
+  "calendar.openOnWeb": "Atidaryti visą kalendorių svetainėje",
   "today.openProjects":
     "Mano projektai",
   "projects.title":
@@ -1446,6 +1454,8 @@ const lt: Catalogue = {
   "agencyOffers.none": "Jūsų atviriems poreikiams dar niekas nepasiūlė kandidatų, brigados ar įmonės.",
   "agencyOffers.candidatesIntro": "Agentūrų pasiūlyti kandidatai jūsų poreikiams:",
   "agencyOffers.teamsIntro": "Brigados ir įmonės, pasiūliusios save jūsų poreikiams:",
+  "agencyOffers.candidatesUnavailable": "Agentūrų pasiūlytų kandidatų dabar nepavyko perskaityti iki galo.",
+  "agencyOffers.teamsUnavailable": "Brigadų ir įmonių pasiūlymų dabar nepavyko perskaityti iki galo.",
   "agencyOffers.teamStatusAgreed": "sutarta iš esmės",
   "agencyOffers.accept": "Priimti",
   "agencyOffers.decline": "Atmesti",
@@ -1930,6 +1940,9 @@ const ru: Catalogue = {
     "Этап согласования превысил срок",
   "notifications.type.event_workflow_step_pending":
     "Запрос на согласование ждёт вашего решения",
+  "today.openCalendar": "Мой календарь",
+  "calendar.title": "Мой календарь",
+  "calendar.openOnWeb": "Открыть весь календарь на сайте",
   "today.openProjects":
     "Мои проекты",
   "projects.title":
@@ -2230,6 +2243,8 @@ const ru: Catalogue = {
   "agencyOffers.none": "Для ваших открытых потребностей ещё никто не предложил кандидатов, бригаду или компанию.",
   "agencyOffers.candidatesIntro": "Кандидаты, предложенные агентствами по вашим потребностям:",
   "agencyOffers.teamsIntro": "Бригады и компании, предложившие себя для ваших потребностей:",
+  "agencyOffers.candidatesUnavailable": "Сейчас не удалось полностью прочитать кандидатов, предложенных агентствами.",
+  "agencyOffers.teamsUnavailable": "Сейчас не удалось полностью прочитать предложения бригад и компаний.",
   "agencyOffers.teamStatusAgreed": "согласовано в принципе",
   "agencyOffers.accept": "Принять",
   "agencyOffers.decline": "Отклонить",
@@ -2714,6 +2729,9 @@ const nl: Catalogue = {
     "Een goedkeuringsronde heeft haar termijn overschreden",
   "notifications.type.event_workflow_step_pending":
     "Een goedkeuringsverzoek wacht op uw beslissing",
+  "today.openCalendar": "Mijn agenda",
+  "calendar.title": "Mijn agenda",
+  "calendar.openOnWeb": "Open de volledige agenda op de website",
   "today.openProjects":
     "Mijn projecten",
   "projects.title":
@@ -3014,6 +3032,8 @@ const nl: Catalogue = {
   "agencyOffers.none": "Nog niemand heeft kandidaten, een ploeg of een bedrijf aangeboden voor uw open behoeften.",
   "agencyOffers.candidatesIntro": "Kandidaten die bureaus voor uw behoeften hebben aangeboden:",
   "agencyOffers.teamsIntro": "Ploegen en bedrijven die zich voor uw behoeften hebben aangeboden:",
+  "agencyOffers.candidatesUnavailable": "Door bureaus aangeboden kandidaten konden nu niet volledig worden gelezen.",
+  "agencyOffers.teamsUnavailable": "De aanbiedingen van brigades en bedrijven konden nu niet volledig worden gelezen.",
   "agencyOffers.teamStatusAgreed": "in principe akkoord",
   "agencyOffers.accept": "Accepteren",
   "agencyOffers.decline": "Afwijzen",
@@ -3501,6 +3521,9 @@ const de: Catalogue = {
     "Eine Freigaberunde hat ihre Frist überschritten",
   "notifications.type.event_workflow_step_pending":
     "Eine Freigabeanfrage wartet auf Ihre Entscheidung",
+  "today.openCalendar": "Mein Kalender",
+  "calendar.title": "Mein Kalender",
+  "calendar.openOnWeb": "Den ganzen Kalender auf der Website öffnen",
   "today.openProjects":
     "Meine Projekte",
   "projects.title":
@@ -3801,6 +3824,8 @@ const de: Catalogue = {
   "agencyOffers.none": "Für Ihren offenen Bedarf hat noch niemand Kandidaten, ein Team oder ein Unternehmen angeboten.",
   "agencyOffers.candidatesIntro": "Von Agenturen vorgeschlagene Kandidaten für Ihre Bedarfe:",
   "agencyOffers.teamsIntro": "Teams und Unternehmen, die sich für Ihren Bedarf angeboten haben:",
+  "agencyOffers.candidatesUnavailable": "Die von Agenturen vorgeschlagenen Kandidaten konnten gerade nicht vollständig gelesen werden.",
+  "agencyOffers.teamsUnavailable": "Die Angebote von Brigaden und Firmen konnten gerade nicht vollständig gelesen werden.",
   "agencyOffers.teamStatusAgreed": "grundsätzlich vereinbart",
   "agencyOffers.accept": "Annehmen",
   "agencyOffers.decline": "Ablehnen",
@@ -4275,6 +4300,9 @@ const pl: Catalogue = {
     "Etap zatwierdzania przekroczył termin",
   "notifications.type.event_workflow_step_pending":
     "Wniosek o zatwierdzenie czeka na Państwa decyzję",
+  "today.openCalendar": "Mój kalendarz",
+  "calendar.title": "Mój kalendarz",
+  "calendar.openOnWeb": "Otwórz pełny kalendarz na stronie",
   "today.openProjects":
     "Moje projekty",
   "projects.title":
@@ -4585,6 +4613,8 @@ const pl: Catalogue = {
   "agencyOffers.none": "Nikt jeszcze nie zaoferował kandydatów, brygady ani firmy do Państwa otwartych potrzeb.",
   "agencyOffers.candidatesIntro": "Kandydaci zaproponowani przez agencje do Państwa potrzeb:",
   "agencyOffers.teamsIntro": "Brygady i firmy, które zaoferowały się do Państwa potrzeb:",
+  "agencyOffers.candidatesUnavailable": "Nie udało się teraz w pełni odczytać kandydatów zaproponowanych przez agencje.",
+  "agencyOffers.teamsUnavailable": "Nie udało się teraz w pełni odczytać ofert brygad i firm.",
   "agencyOffers.teamStatusAgreed": "uzgodnione wstępnie",
   "agencyOffers.accept": "Przyjmij",
   "agencyOffers.decline": "Odrzuć",
@@ -5069,6 +5099,9 @@ const sv: Catalogue = {
     "En godkännanderunda har passerat sin frist",
   "notifications.type.event_workflow_step_pending":
     "En godkännandeförfrågan väntar på ditt beslut",
+  "today.openCalendar": "Min kalender",
+  "calendar.title": "Min kalender",
+  "calendar.openOnWeb": "Öppna hela kalendern på webbplatsen",
   "today.openProjects":
     "Mina projekt",
   "projects.title":
@@ -5370,6 +5403,8 @@ const sv: Catalogue = {
   "agencyOffers.none": "Ingen har ännu erbjudit kandidater, ett arbetslag eller ett företag för dina öppna förfrågningar.",
   "agencyOffers.candidatesIntro": "Kandidater som bemanningsföretag erbjudit för era behov:",
   "agencyOffers.teamsIntro": "Arbetslag och företag som erbjudits för dina förfrågningar:",
+  "agencyOffers.candidatesUnavailable": "Kandidater som bemanningsföretag erbjudit kunde inte läsas fullständigt just nu.",
+  "agencyOffers.teamsUnavailable": "Erbjudanden från brigader och företag kunde inte läsas fullständigt just nu.",
   "agencyOffers.teamStatusAgreed": "överenskommet i princip",
   "agencyOffers.accept": "Acceptera",
   "agencyOffers.decline": "Avböj",

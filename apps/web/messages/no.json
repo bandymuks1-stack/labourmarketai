@@ -1834,6 +1834,7 @@
     "generatedAt": "Generert",
     "verifyNote": "Bekreftelser kan kontrolleres på plattformen.",
     "notWorker": "CV-eksport er tilgjengelig for arbeiderprofiler — den bygges av arbeidsjournalen og bekreftede ferdigheter.",
+    "unavailable": "[EN] Your CV could not be read right now. Try again in a moment.",
     "claimFromJournal": "[EN] from work journal",
     "blocks": {
       "overview": "Oversikt",
@@ -2504,8 +2505,12 @@
     }
   },
   "scouting": {
+    "comms": {
+      "pausedUnread": "Du kan midlertidig ikke ta kontakt. Interessemeldingene kunne ikke lastes inn akkurat nå, og noen kan ha trukket seg."
+    },
     "pool": {
       "factsUnreadable": "Noe av det disse personene har registrert kunne ikke leses akkurat nå, så denne rekkefølgen er ikke pålitelig. Ingen vises her med mindre enn de har — det er fakta bak sammenligningen som mangler. Last inn på nytt om et øyeblikk.",
+      "statesUnreadable": "[EN] Some candidate states (raised hands, shortlist, bookings, conversations) could not be read just now. A missing marker below does not mean it did not happen.",
       "historyUnavailable": "Historikk levert av organisasjoner kunne ikke leses akkurat nå, så den vises ikke. Det betyr ikke at det ikke finnes noen, og rekkefølgen over avhenger ikke av den.",
       "capped": "Ikke alle ble sammenlignet. Flere synlige arbeidere passer til dette behovet enn én liste rommer, så de {count} med de mest direkte samsvarende ferdighetene, yrket og landet ble hentet først — aldri de nyeste registreringene. Snevre inn behovet for å være sikker på at de rette personene sammenlignes.",
       "complete": "Alle {count} synlige arbeidere ble sammenlignet med dette behovet."
@@ -3078,6 +3083,7 @@
     }
   },
   "marketplace": {
+    "acceptedNextNotYet": "For tjenesteforespørsler er det ennå ikke mulig å sende et tilbud til kjøperen, følge fremdriften i arbeidet eller lage en arbeidsrapport.",
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
     "cancel": "[EN] Cancel",
@@ -3710,7 +3716,8 @@
       "today": "Siste registrering — i dag",
       "yesterday": "Siste registrering — i går",
       "onDate": "Siste registrering — {date}",
-      "none": "Ingen registreringer ennå"
+      "none": "Ingen registreringer ennå",
+      "unread": "[EN] Last entry — could not be read right now"
     },
     "activity": {
       "label": "Aktivitet i dag",
@@ -4416,6 +4423,7 @@
       "projectCreateIntro": "Et nytt prosjekt. Navn og by — så kan du tildele folk her.",
       "projectCreatedNext": "Prosjekt opprettet. Tildel folk her — eller kom tilbake til det senere fra «Mine prosjekter».",
       "clientOffersIntro": "Kandidater byråer har tilbudt til deres behov:",
+      "clientOffersUnavailable": "[EN] Agency-offered candidates could not be read in full right now.",
       "clientOffersNone": "Ingen har ennå tilbudt kandidater, et lag eller en bedrift til dine åpne behov.",
       "chipOfferAccept": "Godta",
       "chipOfferDecline": "Avslå",
@@ -4542,6 +4550,7 @@
       "moveFailed": "Flyttingen mislyktes — ingenting endret.",
       "chipMovePrefix": "Flytt til",
       "briefInvitations": "{who} {count, plural, one {har invitert deg (# invitasjon)} other {har invitert deg (# invitasjoner)}}.",
+      "briefEduJoinRequests": "{count, plural, one {# forespørsel om å bli med i en gruppe venter} other {# forespørsler om å bli med i en gruppe venter}} på svaret ditt.",
       "chipInvitations": "Invitasjoner",
       "invitationSomeone": "Noen",
       "invitationsIntro": "Invitasjoner til deg: {count}.",
@@ -4572,6 +4581,7 @@
       "visibilityUnavailable": "Synligheten for arbeidsgivere kunne ikke kontrolleres. Det betyr ikke at den er slått av — åpne innstillingene.",
       "chipVisibility": "Synlighet for arbeidsgivere",
       "teamOffersIntro": "Lag og bedrifter som har tilbudt seg til dine behov:",
+      "teamOffersUnavailable": "[EN] Brigade and company offers could not be read in full right now.",
       "teamOfferStatusAgreed": "avtalt i prinsippet",
       "chipTeamOfferAgree": "Avtal i prinsippet",
       "chipTeamOfferThread": "Skriv",
@@ -4708,6 +4718,8 @@
     },
     "results": {
       "actionPlanLimit": "Booking er ikke inkludert i planen din. Se planen din i kontoinnstillingene.",
+      "candidatesStatesUnreadable": "Noe av informasjonen om kandidatene (interessemeldinger, kortlisten, bookinger og samtaler) kunne ikke lastes inn akkurat nå. Selv om en markering mangler nedenfor, kan den aktuelle handlingen ha funnet sted.",
+      "candidateContactPaused": "Du kan midlertidig ikke ta kontakt. Interessemeldingene kunne ikke lastes inn akkurat nå, og noen kan ha trukket seg.",
       "openFull": "Åpne fullskjerm",
       "station": {
         "profile": "Åpne profil",
@@ -5502,7 +5514,7 @@
       "label": "Arbeidsberedskap",
       "known": "Allerede oppgitt:",
       "next": "Viktigst nå:",
-      "complete": "Alt det viktige er allerede oppgitt.",
+      "complete": "Alle {count} områdene på arbeidskortet ditt er oppgitt. Dokumenter og ventende forespørsler telles separat.",
       "unavailable": "Arbeidsberedskapen kunne ikke vises nå. Samtalen fungerer som alltid."
     },
     "action": {
@@ -5816,6 +5828,7 @@
       "empty": "Fant ingen lesbar tekst i dette dokumentet.",
       "failed": "Dokumentet kunne ikke leses.",
       "noEngagement": "Du trenger først en arbeidskontekst — åpne dashbordet og opprett en.",
+      "engagementsUnavailable": "[EN] Your work relationships could not be read right now. Try again.",
       "workDateHint": "Dokumentet oppgir ikke hvilken dag arbeidet ble utført. Velg datoen selv — ingenting fylles ut for deg."
     },
     "currentVersion": "[EN] Version {n}",
@@ -7105,7 +7118,11 @@
   "agencyBridge": {
     "deliveryAccepted": "[EN] Delivered — the client accepted the invitation and now confirms the connection on their Partners page."
   },
+  "evidenceReport": {
+    "unavailable": "Rapporten kunne ikke opprettes akkurat nå. Prøv igjen om litt."
+  },
   "scoutingAgencyOffers": {
+    "unavailable": "Kandidatene byråene har foreslått for dette behovet, kunne ikke lastes inn akkurat nå.",
     "decision": {
       "limitOpen": "[EN] You already have 10 booking proposals waiting for workers' answers — the most that can be open at once. Withdraw the ones you no longer need, then accept this candidate. The agency's offer stays open.",
       "limitDaily": "[EN] You have sent 30 booking proposals in the last 24 hours — the daily limit. Accept this candidate later; nothing was sent and the agency's offer stays open.",
@@ -7117,7 +7134,9 @@
     "company": {
       "programs": {
         "exportReport": "[EN] Download the report (CSV)",
-        "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero."
+        "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
+        "groupUnavailable": "Denne gruppen er ikke lenger tilgjengelig.",
+        "noPendingRequests": "Ingen forespørsler om å bli med venter."
       },
       "setup": {
         "agencyConnectionPending": "[EN] Invitation accepted. A staffing agency wants to connect with your company — create your company profile first; the connection request then waits on your Partners page, where you confirm it with this company.",

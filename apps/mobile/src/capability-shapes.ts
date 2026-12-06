@@ -536,6 +536,14 @@ export function asksState(p: WorkerProject): "ok" | "unavailable" | "not_read" |
   return read;
 }
 
+/** `calendar.agenda.get` — the agenda summary the web chat answers with,
+ *  already written in the caller's language, plus the real conflict count. */
+export type CalendarAgendaData = {
+  readonly kind: "summary";
+  readonly text: string;
+  readonly conflictCount: number;
+};
+
 export type WorkerProjectsData =
   | {
       readonly kind: "ok";
@@ -729,6 +737,14 @@ export type ClientOffersData = {
   readonly offers: readonly ClientAgencyOffer[];
   readonly teamOffers: readonly ClientTeamOffer[];
   readonly openDemands: number;
+  /**
+   * True when a need's agency-candidate (`offersUnreadable`) or team-offer
+   * (`teamOffersUnreadable`) read did not answer: the list may be incomplete,
+   * and an empty one is "could not read", never "nobody offered" (decision
+   * 0022). Optional: a server from before the flag sends neither.
+   */
+  readonly offersUnreadable?: boolean;
+  readonly teamOffersUnreadable?: boolean;
 };
 
 /**

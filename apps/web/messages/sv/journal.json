@@ -862,6 +862,8 @@
     }
   },
   "errors": {
+    "projectsUnreadable": "Dina projekt kunde inte läsas just nu, så inget sparades. Försök igen om en stund.",
+    "projectAmbiguous": "Du är tilldelad flera projekt. Välj innan du sparar vilket projekt dessa timmar hör till (eller markera dem som inte projektarbete).",
     "sessionExpired": "Din session har gått ut. Logga in igen.",
     "noWorkerProfile": "Ingen arbetarprofil hittades. Öppna kontoinställningarna och aktivera arbetarrollen.",
     "engagementRequired": "Välj det arbetssammanhang (organisation eller projekt) som denna post tillhör.",
