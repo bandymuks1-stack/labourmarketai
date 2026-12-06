@@ -1,3 +1,4 @@
+import { chipLinkClassName } from "@/components/ui/Chip";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { UserSearch } from "lucide-react";
 
@@ -73,6 +74,12 @@ export default async function CompanyNeedsPage({
   const tClaim = await getTranslations("companyClaimIntake");
 
   const employerCtx = await resolveEmployerCompanyContext();
+  // The org context needs the company row only to CONFIRM which organization
+  // it mirrors, so it starts alongside the company read, as on the company
+  // home (request-cached: the await below reuses this promise). A failure
+  // still throws where it is awaited; until then it is not unhandled.
+  const earlyOrgContext = getActiveOrganizationContext();
+  void earlyOrgContext.catch(() => undefined);
   // READ access (any governance role the resolver accepted).
   const companyProfile =
     employerCtx.kind === "ok" ? await getAccessibleCompanyById(employerCtx.companyId) : null;
@@ -91,7 +98,18 @@ export default async function CompanyNeedsPage({
       </div>
     );
   }
-  const orgContext = await getActiveOrganizationContext();
+  // The page's own reads depend on nothing the capability answer decides, so
+  // they start now and run alongside the capability read (one round trip
+  // less). Same reads, same arguments, read only for a real company row.
+  const pageReads = Promise.all([
+    listOwnCustomerRequests(EMPLOYER_DEMAND_KINDS),
+    listClaimablePublicIntakesState(),
+    listPendingInterestCountsForCompany(),
+    readDemandReadbackLabels(),
+    readOpenNeedsUsage(),
+  ]);
+  void pageReads.catch(() => undefined);
+  const orgContext = await earlyOrgContext;
   const capabilityOrgId =
     orgContext.organizations.find((o) => o.legacyCompanyId === companyRow.id)?.id ??
     // Only a GOVERNED active organization — never an employee-only one.
@@ -114,13 +132,7 @@ export default async function CompanyNeedsPage({
   const t = isStaffingAgency ? tNeedsAgency : tNeeds;
 
   const [demandReadback, claimableState, rPendingInterest, readbackLabels, openNeedsUsage] =
-    await Promise.all([
-      listOwnCustomerRequests(EMPLOYER_DEMAND_KINDS),
-      listClaimablePublicIntakesState(),
-      listPendingInterestCountsForCompany(),
-      readDemandReadbackLabels(),
-      readOpenNeedsUsage(),
-    ]);
+    await pageReads;
 
   // An unverified address reads NOTHING from the intake queue (the service role is
   // never reached); the page offers the progressive proof instead — and says
@@ -208,11 +220,7 @@ export default async function CompanyNeedsPage({
               <Link
                 href="/dashboard/company/needs?audience=need#demand-intake"
                 aria-current={!isStaffingAgency ? "true" : undefined}
-                className={`rounded-md border px-3 py-1.5 text-sm ${
-                  !isStaffingAgency
-                    ? "border-brand-cyan/60 bg-brand-cyan/10 text-text-primary"
-                    : "border-border text-text-secondary"
-                }`}
+                className={chipLinkClassName(!isStaffingAgency)}
                 data-testid="company-needs-audience-need"
               >
                 {tWow("demand.hire.title")}
@@ -220,11 +228,7 @@ export default async function CompanyNeedsPage({
               <Link
                 href="/dashboard/company/needs?audience=offer#demand-intake"
                 aria-current={isStaffingAgency ? "true" : undefined}
-                className={`rounded-md border px-3 py-1.5 text-sm ${
-                  isStaffingAgency
-                    ? "border-brand-cyan/60 bg-brand-cyan/10 text-text-primary"
-                    : "border-border text-text-secondary"
-                }`}
+                className={chipLinkClassName(isStaffingAgency)}
                 data-testid="company-needs-audience-offer"
               >
                 {tWow("demand.partner.title")}

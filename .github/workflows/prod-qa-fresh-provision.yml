@@ -5,7 +5,8 @@ run-name: prod-qa-fresh-provision ${{ inputs.action }} ${{ inputs.who }}
 # identities (owner decisions 2026-10-26):
 #
 #   who=fresh-pair  qa.freshworker+act2@labourmarket.ai   a brand-new worker (act1 pair, 2026-10-26, is onboarded)
-#                   qa.freshcompany+act2@labourmarket.ai  a brand-new company
+#                   qa.freshcompany+act2@labourmarket.ai  a brand-new company (onboarded 2026-11-10)
+#   who=fresh-company qa.freshcompany+act3@labourmarket.ai a brand-new company (owner decision 2026-11-30)
 #   who=buyer       qa.buyer+act1@labourmarket.ai         one buyer (customer role) for 6.4
 #   who=livingcv    qa.livingcv+read1@labourmarket.ai     the read-only Living CV screens account
 #                   (coordinator order 2026-11-23, owner-approved). It holds no organization until the
@@ -46,6 +47,7 @@ on:
         default: fresh-pair
         options:
           - fresh-pair
+          - fresh-company
           - buyer
           - livingcv
 
@@ -64,7 +66,7 @@ jobs:
       PROD_QA_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       PROD_QA_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -84,6 +86,8 @@ jobs:
           [ "${ACTION}" = "revoke" ] && flag="--revoke"
           if [ "${WHO}" = "buyer" ]; then
             targets="qa.buyer+act1@labourmarket.ai"
+          elif [ "${WHO}" = "fresh-company" ]; then
+            targets="qa.freshcompany+act3@labourmarket.ai"
           elif [ "${WHO}" = "livingcv" ]; then
             targets="qa.livingcv+read1@labourmarket.ai"
           else

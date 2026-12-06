@@ -175,6 +175,15 @@ for (const w of WIDTHS) {
       await page.reload();
       const again = page.getByRole("main").locator(`li[id="opp-${s.needId}"]`).first().getByTestId(`interest-${s.needId}`);
       await expect(again.getByTestId("interest-sent"), "the application survives a reload").toBeVisible({ timeout: 60_000 });
+
+      // The application leaves a trace on the person's OWN side: their
+      // "my interest" list on the same board, one row for this need.
+      const mine = page.getByRole("main").getByTestId("opportunities-my-interest");
+      await clickUntilVisible(mine.locator("summary").first(), mine.getByTestId("my-interest-list"));
+      await expect(
+        mine.getByTestId("my-interest-list").locator('li[data-source="demand"]'),
+        "the application is in the person's own interest list, once",
+      ).toHaveCount(1);
       await done();
     });
 
@@ -326,6 +335,11 @@ for (const w of WIDTHS) {
     });
 
     test(`H-6 (${w.name}). messaging from the application, both ways; the stranger cannot open the thread`, async ({ browser }) => {
+      // React can stream a resolved message in a hidden container while its
+      // original is still visible. Keep strict mode for duplicate visible rows.
+      const visibleMessage = (page: Page, text: string) =>
+        page.locator('[data-testid^="message-text-"]', { hasText: text }).filter({ visible: true });
+
       const wk = await open(browser, w, WORKER);
       await wk.page.goto(`${BASE}/en/dashboard/opportunities?view=all`);
       const box = wk.page.getByRole("main").locator(`li[id="opp-${s.needId}"]`).first().getByTestId(`interest-${s.needId}`);
@@ -335,25 +349,25 @@ for (const w of WIDTHS) {
       s.conversationId = /\/communication\/([0-9a-f-]{36})/.exec(wk.page.url())![1]!;
       await wk.page.getByTestId("communication-composer-input").fill(MESSAGE);
       await wk.page.getByRole("button", { name: "Send", exact: true }).click();
-      await expect(wk.page.locator('[data-testid^="message-text-"]', { hasText: MESSAGE })).toBeVisible({ timeout: 30_000 });
+      await expect(visibleMessage(wk.page, MESSAGE)).toBeVisible({ timeout: 30_000 });
       await fits(wk.page, "the worker's thread");
       await wk.done();
 
       const co = await open(browser, w, COMPANY);
       await co.page.goto(`${BASE}/en/dashboard/communication/${s.conversationId}`);
-      await expect(co.page.locator('[data-testid^="message-text-"]', { hasText: MESSAGE }), "the company reads it").toBeVisible({
+      await expect(visibleMessage(co.page, MESSAGE), "the company reads it").toBeVisible({
         timeout: 60_000,
       });
       await co.page.getByTestId("communication-composer-input").fill(ANSWER);
       await co.page.getByRole("button", { name: "Send", exact: true }).click();
-      await expect(co.page.locator('[data-testid^="message-text-"]', { hasText: ANSWER })).toBeVisible({ timeout: 30_000 });
+      await expect(visibleMessage(co.page, ANSWER)).toBeVisible({ timeout: 30_000 });
       await co.done();
 
       const wk2 = await open(browser, w, WORKER);
       await wk2.page.goto(`${BASE}/en/dashboard/communication/${s.conversationId}`);
       await wk2.page.reload();
       for (const text of [MESSAGE, ANSWER]) {
-        await expect(wk2.page.locator('[data-testid^="message-text-"]', { hasText: text }), `after a reload: ${text}`).toBeVisible({
+        await expect(visibleMessage(wk2.page, text), `after a reload: ${text}`).toBeVisible({
           timeout: 60_000,
         });
       }

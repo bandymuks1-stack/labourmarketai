@@ -48,6 +48,8 @@ export const LOCALES = [
   "sv",
   "pl",
   "ru",
+  // UK: catalog locale by owner decision 2026-12-01 (doctrine §2.4); not active.
+  "uk",
 ] as const;
 
 export type Locale = (typeof LOCALES)[number];

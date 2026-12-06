@@ -129,6 +129,18 @@ export type ExportedRelation = {
    * (never silently empty).
    */
   readonly rpc?: string;
+  /**
+   * The columns to read instead of `*`, for a table whose `authenticated`
+   * grant is column-level: `select *` there is refused (42501) and the
+   * relation would read as unavailable for everyone. Must stay inside the
+   * table's granted columns.
+   */
+  readonly selectColumns?: readonly string[];
+  /**
+   * The stable order column for the paged read when `id` is not readable
+   * (column-level grant). Defaults to `id`.
+   */
+  readonly orderColumn?: string;
 };
 
 /**
@@ -363,6 +375,24 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
   { table: "billing_customers", key: "profile_id", column: "owner_id" },
   { table: "billing_subscriptions", key: "profile_id", column: "owner_id" },
   { table: "billing_checkout_operations", key: "profile_id", column: "owner_id" },
+  // Stripe Tax evidence of the person's own payments (2026-10-23); read under
+  // RLS (the payer, while an active member of that organization). The table's
+  // authenticated grant is column-level, so the read names those columns; the
+  // internal review fields (reviewer, reason, provider ids) are not granted.
+  {
+    table: "billing_tax_evidence",
+    key: "profile_id",
+    column: "owner_id",
+    redactActors: ["reviewed_by"],
+    selectColumns: [
+      "owner_id", "organization_id", "test_mode", "amount_tax", "amount_total", "currency",
+      "reverse_charge", "tax_id_value", "tax_id_verification_status", "invoice_url",
+      "created_at", "last_event_created_at", "object_kind", "provider_object_id",
+    ],
+    orderColumn: "provider_object_id",
+    rlsNote:
+      "Payments made for an organization you are no longer an active member of are not shown here; the payment records are kept for accounting.",
+  },
   { table: "lmc_transactions", key: "profile_id", column: "actor_profile_id" },
 
   // -- PER-12 (2026-10-03): children that hang off exported rows ---------

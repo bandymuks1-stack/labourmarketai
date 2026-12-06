@@ -8,7 +8,7 @@
  * Claude-SearchBot. Googlebot renders, but its first read is the raw HTML.
  *
  * Setting this REPLACES Next's own list, so that list is kept verbatim first
- * (`HTML_LIMITED_BOT_UA_RE`, next@15.5.24). Only these crawlers wait for the
+ * (`HTML_LIMITED_BOT_UA_RE`, unchanged from next@15.5.24 to 15.5.29). Only these crawlers wait for the
  * metadata reads; people still get the streamed page.
  */
 export const HTML_LIMITED_BOTS =

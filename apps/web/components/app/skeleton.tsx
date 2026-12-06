@@ -174,3 +174,31 @@ export function SkeletonScreen({
     </div>
   );
 }
+
+/**
+ * THE dashboard section placeholder: the one shape every dashboard route
+ * loader shows while a section renders on the server. It lives here, beside
+ * the primitive, so the dashboard's own `loading.tsx`, the workspace-switch
+ * fallback in the dashboard layout and the nested section loaders (journal,
+ * the organization doors, projects, inbox, ...) show the SAME frame. Moving
+ * between two pages of one section then answers at once instead of holding
+ * the old page until the new one has rendered (phone INP/navigation pass,
+ * 2026-12-02).
+ */
+export function DashboardSectionSkeleton({
+  testId = "dashboard-section-loading",
+}: {
+  readonly testId?: string;
+}) {
+  return (
+    <SkeletonScreen testId={testId}>
+      <div className="flex flex-col gap-3">
+        <SkeletonBlock height="h-6" width="w-40" radius="rounded-full" />
+        <SkeletonBlock height="h-9" width="w-72 max-w-full" />
+      </div>
+      <SkeletonBlock height="h-44" variant="surface" />
+      <SkeletonCardGrid count={3} height="h-28" />
+      <SkeletonBlock height="h-32" variant="surface" />
+    </SkeletonScreen>
+  );
+}

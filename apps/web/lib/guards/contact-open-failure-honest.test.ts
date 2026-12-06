@@ -47,6 +47,7 @@ const NOTHING_SENT: Record<string, RegExp> = {
   no: /ingenting ble sendt/i,
   sv: /inget skickades/i,
   pl: /nic nie zostało wysłane/i,
+  uk: /нічого не надіслано/i,
 };
 
 const ACTION = "lib/communication/open-conversation-action.ts";

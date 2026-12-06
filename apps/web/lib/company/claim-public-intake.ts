@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { readVerifiedSessionEmail } from "@/lib/auth/verified-email-gate";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { demandWrittenLanguage } from "@/lib/demand/demand-written-language";
+import { claimedAccommodation } from "@/lib/staffing/company-need";
 import { resolveCountryCode } from "@/lib/location/country-model";
 
 /**
@@ -188,11 +189,7 @@ export async function claimPublicIntake(intakeId: string): Promise<ClaimIntakeRe
       .map((p) => (p ?? "").trim())
       .filter(Boolean)
       .join(sep);
-  const accommodation = ["yes", "no", "unknown"].includes(
-    String(intake.accommodation ?? ""),
-  )
-    ? String(intake.accommodation)
-    : "";
+  const accommodation = claimedAccommodation(intake.accommodation);
   const payload = {
     title: (intake.sector ?? "").slice(0, 120) || undefined,
     // The employer's own words, unchanged. The headcount is its own field (it

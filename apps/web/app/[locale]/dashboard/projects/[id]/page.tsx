@@ -1,3 +1,4 @@
+import { chipLinkClassName } from "@/components/ui/Chip";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -63,6 +64,48 @@ export const dynamic = "force-dynamic";
 
 const MANAGER_ROLES = new Set<Role>(["company", "agency"]);
 
+/** Swallow a rejection for the early-return path only; awaiting `p` still rejects. */
+function quiet<T>(p: Promise<T>): Promise<T> {
+  p.catch(() => {});
+  return p;
+}
+
+/**
+ * The manager page's reads that depend only on the project id, started
+ * together. Each one starts the moment its own input is ready: the merged
+ * title after the canonical map, the trace after the stages and tasks, the
+ * forecast after the viewer's day (a cookie). Same readers, same session,
+ * same honest null/"unavailable" results as the former one-by-one waves.
+ */
+function startManagerReads(supabase: Awaited<ReturnType<typeof createClient>>, id: string) {
+  const stages = quiet(listProjectStages(id).catch(() => null));
+  const tasks = quiet(listProjectTasks(id).catch(() => null));
+  const today = quiet(viewerWorkToday());
+  const canonical = quiet(
+    readProjectCanonicalMap(supabase, [id]).then(async ({ canonicalOf, fragmentsOf }) => {
+      const mergedInto = canonicalOf.get(id) ?? null;
+      const mergedIntoTitle = mergedInto
+        ? (((await supabase.from("projects").select("title").eq("id", mergedInto).maybeSingle()).data?.title as
+            | string
+            | null) ?? null)
+        : null;
+      return { canonicalOf, fragmentsOf, mergedIntoTitle };
+    }),
+  );
+  return {
+    linkCandidates: quiet(readLinkCandidates(supabase, id)),
+    teamAssignments: quiet(getProjectTeamAssignments([id])),
+    canonical,
+    stages,
+    tasks,
+    today,
+    trace: quiet(
+      Promise.all([stages, tasks]).then(([s, t]) => loadProjectTrace(id, "manager", s, t)),
+    ),
+    forecast: quiet(today.then((d) => readProjectForecast(id, d.todayIso))),
+  };
+}
+
 /**
  * STADIONAS (TASK 07 slice 3) — the live project visualization. The project
  * as an arena: who is on the field today (real active assignments), their
@@ -103,7 +146,16 @@ export default async function ProjectStadiumPage({
   // scoped member view of their own project; only a user with genuinely no
   // relation sees the honest no-access state. Nobody with a valid relation
   // is ever dumped on a dead "this board is for managers" page.
-  const stadium = MANAGER_ROLES.has(role) ? await getProjectStadium(id) : null;
+  const isManagerRole = MANAGER_ROLES.has(role);
+  // A manager's page reads seven more things that depend only on the project
+  // id (and the viewer's day, which is a cookie, not a round trip). They used
+  // to start one wave at a time AFTER the stadium; now they start beside it,
+  // each under the same session/RLS as before. If the stadium says no access,
+  // their results are simply never rendered. Each early promise gets a no-op
+  // catch so an early return never leaves an unhandled rejection; the later
+  // `await` still sees the same value or error as before.
+  const early = isManagerRole ? startManagerReads(supabase, id) : null;
+  const stadium = isManagerRole ? await getProjectStadium(id) : null;
   if (!stadium) {
     const workerView = await getWorkerProjectView(id);
     if (workerView) {
@@ -128,10 +180,12 @@ export default async function ProjectStadiumPage({
   const hasTeam = ops.workers.length > 0;
   // Workers with a real relationship here + their active counterparty link
   // (null = unreadable, rendered as "could not load", never as "none").
-  // The link candidates and the teams are independent reads: one wave.
+  // The link candidates and the teams are independent reads, started beside
+  // the stadium (startManagerReads).
+  const reads = early ?? startManagerReads(supabase, id);
   const [linkCandidates, teamAssignments] = await Promise.all([
-    readLinkCandidates(supabase, id),
-    getProjectTeamAssignments([id]),
+    reads.linkCandidates,
+    reads.teamAssignments,
   ]);
   // WHICH teams work here (not only "N via team"). A read that failed is said
   // as such below - it is never shown as "no teams" (SEP-7).
@@ -201,19 +255,17 @@ export default async function ProjectStadiumPage({
   // CONSOLIDATION (marker 20260930120000): a fragment says where it was merged
   // and links there; a canonical project says how many rows it now includes.
   // Both rows and all their records are kept.
-  const { canonicalOf, fragmentsOf } = await readProjectCanonicalMap(supabase, [id]);
+  // The merged-into title is read as soon as the canonical map lands.
+  const { canonicalOf, fragmentsOf, mergedIntoTitle } = await reads.canonical;
   const mergedInto = canonicalOf.get(id) ?? null;
-  const mergedIntoTitle = mergedInto
-    ? (((await supabase.from("projects").select("title").eq("id", mergedInto).maybeSingle()).data?.title as string | null) ?? null)
-    : null;
   const mergedFragments = fragmentsOf.get(id)?.length ?? 0;
 
   // The project course: the stages the manager's session reads (stage RLS),
   // through the same model the assigned workers' view uses.
   const [courseStages, courseToday, courseTasks] = await Promise.all([
-    listProjectStages(id).catch(() => null),
-    viewerWorkToday(),
-    listProjectTasks(id).catch(() => null),
+    reads.stages,
+    reads.today,
+    reads.tasks,
   ]);
   const stadiumCourse = deriveProjectCourse(courseStages, courseToday.todayIso);
   // This week's goal over every task the manager's session reads.
@@ -222,10 +274,7 @@ export default async function ProjectStadiumPage({
   // facts, over the stages and tasks this page already read.
   // The project forecast (SEP-1: a forecast, never a fact), read on demand for
   // this manager from the project's recorded facts — lib/forecast/forecast-read.ts.
-  const [projectTrace, forecastRead] = await Promise.all([
-    loadProjectTrace(id, "manager", courseStages, courseTasks),
-    readProjectForecast(id, courseToday.todayIso),
-  ]);
+  const [projectTrace, forecastRead] = await Promise.all([reads.trace, reads.forecast]);
 
   return (
     <div className="mx-auto flex w-full max-w-content flex-col gap-6" data-testid="project-stadium">
@@ -340,12 +389,7 @@ export default async function ProjectStadiumPage({
               <Link
                 href={areaHref(null)}
                 aria-current={selectedArea === null ? "true" : undefined}
-                className={cn(
-                  "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 font-mono text-meta uppercase tracking-label transition-colors",
-                  selectedArea === null
-                    ? "border-brand-blue text-brand-blue"
-                    : "border-ink-500 text-text-secondary hover:border-brand-blue",
-                )}
+                className={chipLinkClassName(selectedArea === null)}
               >
                 {t("allAreas")}
                 <span className="tabular-nums text-text-primary">{ops.workers.length}</span>
@@ -356,12 +400,7 @@ export default async function ProjectStadiumPage({
                   href={areaHref(a.key)}
                   aria-current={selectedArea === a.key ? "true" : undefined}
                   data-testid={`stadium-area-${a.key}`}
-                  className={cn(
-                    "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm transition-colors",
-                    selectedArea === a.key
-                      ? "border-brand-blue text-text-primary"
-                      : "border-ink-500 text-text-secondary hover:border-brand-blue",
-                  )}
+                  className={chipLinkClassName(selectedArea === a.key)}
                 >
                   <span aria-hidden className={cn("size-2 rounded-full", toneOf(i, a.key))} />
                   {a.label}
@@ -449,7 +488,7 @@ export default async function ProjectStadiumPage({
                 <div className="flex flex-wrap gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-md border border-ink-600 bg-ink-800/40 px-2 py-1 font-mono text-meta text-text-secondary">
                     <NotebookPen className="h-3 w-3" aria-hidden />
-                    {w.journalEntries}
+                    {w.journalEntries ?? "—"}
                   </span>
                   <span
                     className={cn(
@@ -462,7 +501,7 @@ export default async function ProjectStadiumPage({
                     <ShieldCheck className="h-3 w-3" aria-hidden />
                     {w.confirmedSkills ?? "—"}
                   </span>
-                  {w.openReviewItems > 0 ? (
+                  {w.openReviewItems !== null && w.openReviewItems > 0 ? (
                     <span className="inline-flex items-center gap-1.5 rounded-md border border-state-warning/30 bg-state-warning/10 px-2 py-1 font-mono text-meta text-state-warning">
                       <ClipboardCheck className="h-3 w-3" aria-hidden />
                       {w.openReviewItems}

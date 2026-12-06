@@ -1510,7 +1510,9 @@ export function matchWorkerToNeed(
   // criterion record; "mandatory" upgrades the mismatch to a hard block.
   // Provision falls back to structured_v2.accommodation.state when the legacy
   // flag was not assembled — only inside this author-tier path.
-  const accommodationTier = priorities?.accommodation ?? null;
+  // An older form could retain a hidden tier after its typed answer was
+  // cleared. It cannot upgrade or re-score an independent basic answer.
+  const accommodationTier = v2?.accommodation?.state != null ? priorities?.accommodation ?? null : null;
   if (accommodationTier !== null) {
     const accSource = "customer_requests.payload.structured_v2.accommodation.state";
     const v2State = v2?.accommodation?.state ?? null;

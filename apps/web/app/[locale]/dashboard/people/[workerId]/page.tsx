@@ -113,6 +113,7 @@ export default async function PersonPage({
     offeringInactive: tMarket("offeringInactive"),
     notAvailable: tMarket("notAvailable"),
     errorGeneric: tMarket("errorGeneric"),
+    profileNote: tMarket("requestProfileNote"),
   };
   const format = await getFormatter();
 
@@ -623,7 +624,10 @@ export default async function PersonPage({
           wi={orgWorkIntelligence}
           locale={locale}
           audience="organization"
-          relationships={visibleRelationships}
+          // The same coverage guard as the headline figure: a journal read
+          // stopped at its ceiling is not the person's experience, so the
+          // experience total below gets no relationships (UNKNOWN, never partial).
+          relationships={orgWorkIntelligence.coverage.truncated ? null : visibleRelationships}
           labels={{
             skillName: catalogueName(tSkillNames),
             professionName: catalogueName(tProfessions),

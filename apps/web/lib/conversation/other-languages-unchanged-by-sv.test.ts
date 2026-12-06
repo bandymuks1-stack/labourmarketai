@@ -162,11 +162,14 @@ const otherCurrency = (sentence: string, currency: string): Intended[] => [
 ];
 const NOT_EUROS_IS_NOT_PREFILLED: readonly Intended[] = [
   ...otherCurrency("Salary 25000 kr per month", "kr"),
-  ...otherCurrency("Atlyginimas 3000 zł", "zł"),
+  // The currency is read from the folded sentence. Since the readers share
+  // `foldText` (DUPLICATION_AUDIT AI-10), "zł" folds to "zl". The label is
+  // internal: the chat asks for a euro figure for every other currency.
+  ...otherCurrency("Atlyginimas 3000 zł", "zl"),
   ...otherCurrency("Wynagrodzenie 5000 PLN", "pln"),
   ...otherCurrency("Lohn 30000 NOK", "nok"),
   ...otherCurrency("Pay is 4000 USD", "usd"),
-  ...otherCurrency("Chcę 6000 zł miesięcznie", "zł"),
+  ...otherCurrency("Chcę 6000 zł miesięcznie", "zl"),
   ...otherCurrency("Salary 3000 CHF", "chf"),
 ];
 
@@ -320,7 +323,22 @@ const WRITTEN_NUMBER_DURATIONS: readonly Intended[] = [
   { sentence: "свободен два дня", reader: "journalTime", now: { value: 2, unitSlug: "days" } },
 ];
 
-const INTENDED: readonly Intended[] = [...BLOCKED_IS_NOT_DONE, ...NOT_EUROS_IS_NOT_PREFILLED, ...ACCOUNT_QUESTIONS_OPEN_SETTINGS, ...BOOKINGS_ARE_OFFERS, ...FILL_IS_THE_JOURNAL, ...OFFERING_A_TEAM, ...DUTCH_SINGULAR_HEADCOUNT_IS_A_NEED, ...WORD_NUMBER_HEADCOUNT, ...ENTITIES_IN_EVERY_LANGUAGE, ...WRITTEN_NUMBER_DURATIONS];
+/**
+ * (k) THE PLAN AND SUBSCRIPTION BY SENTENCE (owner P0 2026-11-12, chat as the
+ * one control layer). A sentence naming the subscription now opens the ONE
+ * account plan screen (`billing-plan`, a route: nothing is ordered, paid or
+ * cancelled). The product's own checkout line names the subscription, so it
+ * reads as that route instead of unknown.
+ */
+const PLAN_BY_SENTENCE: readonly Intended[] = [
+  {
+    sentence: "You will be taken to Stripe Checkout; the subscription is bound to this organization.",
+    reader: "route",
+    now: ["billing-plan", 6],
+  },
+];
+
+const INTENDED: readonly Intended[] = [...PLAN_BY_SENTENCE, ...BLOCKED_IS_NOT_DONE, ...NOT_EUROS_IS_NOT_PREFILLED, ...ACCOUNT_QUESTIONS_OPEN_SETTINGS, ...BOOKINGS_ARE_OFFERS, ...FILL_IS_THE_JOURNAL, ...OFFERING_A_TEAM, ...DUTCH_SINGULAR_HEADCOUNT_IS_A_NEED, ...WORD_NUMBER_HEADCOUNT, ...ENTITIES_IN_EVERY_LANGUAGE, ...WRITTEN_NUMBER_DURATIONS];
 
 /**
  * (c) A SENTENCE THAT STATES NO STATE WRITES NONE (review finding 4).

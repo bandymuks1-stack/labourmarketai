@@ -247,6 +247,10 @@ export default async function ReportsHubPage({
                   value={view.evidence.confirmations}
                 />
               </dl>
+            ) : view.evidenceUnavailable ? (
+              <p className={EMPTY_CLASS} data-testid="reports-worker-evidence-unavailable">
+                {t("state.unavailable")}
+              </p>
             ) : (
               <p className={EMPTY_CLASS} data-testid="reports-worker-evidence-empty">
                 {t("worker.evidence.empty")}

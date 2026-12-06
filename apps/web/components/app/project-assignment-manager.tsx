@@ -1,8 +1,10 @@
 "use client";
 
 import { PersonIdentityCard } from "@/components/app/identity/person-identity-card";
+import { Button } from "@/components/ui/Button";
 
 import { useActionState, useTransition, useState } from "react";
+import { useTranslations } from "next-intl";
 
 import {
   createProjectAction,
@@ -152,11 +154,10 @@ type ProjectWithAssignments = ManagedProject & {
   assignments: ProjectAssignment[];
 };
 
-// Form submits sit BELOW the page's one primary action (the action deck's
-// "New project"), so they are outlined gold, not a gold fill (owner design
-// pass 2026-10-26: one primary per screen).
-const primary =
-  "inline-flex min-h-11 w-fit items-center gap-2 rounded-md border border-brand-blue/60 px-4 py-2 text-sm font-semibold text-brand-blue transition-colors hover:bg-brand-blue/10 disabled:opacity-60";
+// Every button here is the shared OUTLINED secondary Button (owner P0
+// 2026-11-12: one design system; duplication audit ORG-9): form submits sit
+// below the page's one primary action (the action deck's "New project"), so
+// none of them is a gold fill (owner design pass 2026-10-26).
 const field =
   "rounded-md border border-ink-500 bg-ink-900 px-3 py-2 text-sm text-text-primary max-sm:min-h-11 max-sm:text-base";
 
@@ -181,6 +182,36 @@ function resultError(
       {msg}
     </span>
   );
+}
+
+/**
+ * The reservation notice's words from their one catalog namespace
+ * (`projects.assign.reservation`), for client surfaces that render
+ * <ReservationNotice /> outside the projects page.
+ */
+export function useReservationLabels(): ReservationLabels {
+  const tRes = useTranslations("projects.assign.reservation");
+  return {
+    reservationCollidesTitle: tRes("collidesTitle"),
+    reservationNotBlocking: tRes("notBlocking"),
+    reservationUnknown: tRes("unknown"),
+    reservationUnknownWhy: {
+      undated_window: tRes("unknownWhy.undated_window"),
+      undated_commitment: tRes("unknownWhy.undated_commitment"),
+      source_unreadable: tRes("unknownWhy.source_unreadable"),
+    },
+    reservationAlternativesTitle: tRes("alternativesTitle"),
+    reservationSwap: tRes("swap"),
+    reservationUndo: tRes("undo"),
+    reservationKeep: tRes("keep"),
+    reservationSource: {
+      project: tRes("source.project"),
+      booking: tRes("source.booking"),
+      trip: tRes("source.trip"),
+      absence: tRes("source.absence"),
+      plan: tRes("source.plan"),
+    },
+  };
 }
 
 /**
@@ -243,7 +274,16 @@ export function ReservationNotice({
       <p className="text-xs font-semibold text-state-warning">{labels.reservationCollidesTitle}</p>
       <ul className="flex flex-col gap-0.5">
         {verdict.collisions.map((c) => (
-          <li key={`${c.source}:${c.sourceId}`} className="text-xs text-text-secondary">
+          <li
+            key={`${c.source}:${c.sourceId}`}
+            className="text-xs text-text-secondary"
+            data-collision-kind={c.source}
+            // The row id the override receipt stores (an opaque id); never
+            // for an absence, whose id the receipt does not keep either.
+            data-collision-source-id={c.source === "absence" ? undefined : c.sourceId}
+            data-overlap-start={c.overlapStart}
+            data-overlap-end={c.overlapEnd}
+          >
             <span className="font-mono uppercase tracking-label text-text-muted">
               {labels.reservationSource[c.source]}
             </span>{" "}
@@ -262,15 +302,18 @@ export function ReservationNotice({
             {alternatives.map((a) => (
               <li key={a.profileId} className="flex items-center justify-between gap-3">
                 <span className="min-w-0 truncate text-xs text-text-primary">{a.name}</span>
-                <button
+                <Button
                   type="button"
                   disabled={busy}
                   onClick={() => onSwap(a.profileId)}
                   data-testid="assign-reservation-swap"
-                  className="min-h-11 sm:min-h-8 rounded-md border border-ink-500 px-2.5 py-1 text-xs font-semibold text-text-secondary hover:border-brand-blue"
+                  data-profile-id={a.profileId}
+                  variant="secondary"
+                  size="sm"
+                  className="min-h-11"
                 >
                   {labels.reservationSwap}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -301,26 +344,30 @@ export function ReservationNotice({
       ) : null}
       <div className="flex flex-wrap gap-2">
         {onKeep ? (
-          <button
+          <Button
             type="button"
             disabled={busy}
             onClick={() => onKeep(reason === "" ? null : reason)}
             data-testid="assign-reservation-keep"
-            className="min-h-11 sm:min-h-8 rounded-md border border-ink-500 px-2.5 py-1 text-xs font-semibold text-text-secondary hover:border-brand-blue"
+            variant="secondary"
+            size="sm"
+            className="min-h-11"
           >
             {labels.reservationKeep}
-          </button>
+          </Button>
         ) : null}
         {onUndo ? (
-          <button
+          <Button
             type="button"
             disabled={busy}
             onClick={onUndo}
             data-testid="assign-reservation-undo"
-            className="min-h-11 sm:min-h-8 rounded-md border border-ink-500 px-2.5 py-1 text-xs font-semibold text-text-secondary hover:border-brand-orange"
+            variant="secondary"
+            size="sm"
+            className="min-h-11"
           >
             {labels.reservationUndo}
-          </button>
+          </Button>
         ) : null}
       </div>
     </div>
@@ -377,7 +424,9 @@ export function ProjectAssignmentManager({
   const [endPending, startEnd] = useTransition();
   // The human decision on a collision, keyed to the result it answers so a new
   // assignment never inherits the previous decision.
-  const [decision, setDecision] = useState<{ for: unknown } | null>(null);
+  // `receiptId`: the override receipt the Keep action returned (an opaque id;
+  // the existing receipt on an idempotent replay), absent for undo / swap.
+  const [decision, setDecision] = useState<{ for: unknown; receiptId?: string } | null>(null);
   const [deciding, startDeciding] = useTransition();
   const decided = decision !== null && decision.for === assignState;
   // Undo / swap that did not happen must say so: the manager otherwise reads
@@ -409,7 +458,7 @@ export function ProjectAssignmentManager({
         setKeepFailed(true);
         return;
       }
-      setDecision({ for: assignState });
+      setDecision({ for: assignState, receiptId: r.receipt === "recorded" ? r.receiptId : undefined });
     });
   };
   const swapAssignment = (profileId: string) => {
@@ -512,9 +561,16 @@ export function ProjectAssignmentManager({
           </select>
         </label>
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={creating} className={primary} data-testid="project-create-inline-submit">
+          <Button
+            type="submit"
+            disabled={creating}
+            variant="secondary"
+            size="sm"
+            className="min-h-11"
+            data-testid="project-create-inline-submit"
+          >
             {creating ? labels.sending : labels.createSubmit}
-          </button>
+          </Button>
           {/* The project now exists: the success answer is the door into it,
               never silence (the result carries the new id). */}
           {createState?.ok && createState.id ? (
@@ -648,15 +704,17 @@ export function ProjectAssignmentManager({
             </div>
           ) : null}
           <div className="flex items-center gap-3">
-            <button
+            <Button
               id="assign-worker-submit"
               type="submit"
               disabled={assigning}
-              className={primary}
+              variant="secondary"
+              size="sm"
+              className="min-h-11"
               data-testid="assign-worker-submit"
             >
               {assigning ? labels.sending : labels.assignSubmit}
-            </button>
+            </Button>
             {assignState?.ok && !decided && (
               <span className="text-xs text-state-success" role="status" data-testid="assign-worker-done">{labels.assigned}</span>
             )}
@@ -665,7 +723,12 @@ export function ProjectAssignmentManager({
             ) : null}
           </div>
           {decided ? (
-            <p className="text-xs text-state-success" role="status" data-testid="assign-reservation-decided">
+            <p
+              className="text-xs text-state-success"
+              role="status"
+              data-testid="assign-reservation-decided"
+              data-receipt-id={decision?.receiptId}
+            >
               {labels.reservationDecided}
             </p>
           ) : assignState?.ok && assignState.reservation ? (
@@ -732,7 +795,7 @@ export function ProjectAssignmentManager({
                       </span>
                     ) : null}
                     {!isEnded && (
-                      <button
+                      <Button
                         type="button"
                         disabled={endPending}
                         onClick={() =>
@@ -743,11 +806,13 @@ export function ProjectAssignmentManager({
                             else setEndFailed(key);
                           })
                         }
-                        className="rounded-md border border-ink-500 px-2.5 py-1 text-xs font-semibold text-text-secondary hover:border-brand-orange"
+                        variant="secondary"
+                        size="sm"
+                        className="min-h-11"
                         data-testid="assignment-end"
                       >
                         {labels.end}
-                      </button>
+                      </Button>
                     )}
                   </li>
                 );

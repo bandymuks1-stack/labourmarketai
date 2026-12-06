@@ -51,6 +51,8 @@ export type MarketplaceLabels = {
   partnershipRequest: string;
   /** Placeholder of the optional first message sent WITH a request. */
   requestMessagePlaceholder: string;
+  /** What the provider will see of the requester (owner request 2026-12-03). */
+  requestProfileNote?: string;
   remoteBadge: string;
   outgoingHeading: string;
   outgoingEmpty: string;
@@ -92,6 +94,10 @@ export type MarketplaceLabels = {
   /** Accepted rows are never a dead end — the next step is the conversation
    *  (audit PR4: "the loop dies at acceptance"). */
   messageCta: string;
+  /** Honest line under an accepted request: agreeing terms together, the
+   *  execution and a shared work report are not built for this lane yet
+   *  (owner P0 2026-11-23: unbuilt steps say so plainly). */
+  acceptedNextNotYet: string;
   proposalCta: string | null;
   errorGeneric: string;
   duplicate: string;
@@ -288,17 +294,22 @@ export function MarketplaceLoopSection({
   // Next step for an ACCEPTED request — opens (or reopens) the buyer↔provider
   // conversation; the granting fact is re-verified server-side by the action.
   const MessageCta = ({ requestId, testId }: { requestId: string; testId: string }) => (
-    <form action={openServiceRequestConversationAction}>
-      <input type="hidden" name="requestId" value={requestId} />
-      <input type="hidden" name="locale" value={locale} />
-      <button
-        type="submit"
-        data-testid={testId}
-        className="inline-flex min-h-11 items-center gap-1 rounded-md border border-brand-blue/40 px-3 py-1.5 text-xs text-brand-blue transition-colors hover:border-brand-blue disabled:opacity-50"
-      >
-        <MessageSquare className="h-3 w-3" /> {labels.messageCta}
-      </button>
-    </form>
+    <div className="flex flex-col gap-1.5">
+      <form action={openServiceRequestConversationAction}>
+        <input type="hidden" name="requestId" value={requestId} />
+        <input type="hidden" name="locale" value={locale} />
+        <button
+          type="submit"
+          data-testid={testId}
+          className="inline-flex min-h-11 items-center gap-1 rounded-md border border-brand-blue/40 px-3 py-1.5 text-xs text-brand-blue transition-colors hover:border-brand-blue disabled:opacity-50"
+        >
+          <MessageSquare className="h-3 w-3" /> {labels.messageCta}
+        </button>
+      </form>
+      <p className="text-xs text-text-muted" data-testid={`${testId}-next-not-yet`}>
+        {labels.acceptedNextNotYet}
+      </p>
+    </div>
   );
 
   // Offerings the caller already has an OPEN ('sent') request for — derived from
@@ -462,6 +473,11 @@ export function MarketplaceLoopSection({
                       className="mt-2 w-full rounded-md border border-ink-500 bg-ink-900/40 px-2 py-1.5 text-xs text-text-primary placeholder:text-text-muted"
                     />
                   )}
+                  {!openRequestOfferingIds.has(o.id) && labels.requestProfileNote ? (
+                    <p className="mt-1 text-meta text-text-muted" data-testid="marketplace-offer-profile-note">
+                      {labels.requestProfileNote}
+                    </p>
+                  ) : null}
                 </div>
                 {openRequestOfferingIds.has(o.id) ? (
                   <span
