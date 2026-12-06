@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { actsAsAgency } from "@/lib/company/agency-capability";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { ClipboardList, Network, Upload, UserPlus, UserRoundCheck, Users } from "lucide-react";
@@ -52,7 +53,7 @@ import {
   CompanyWorkersSection,
   type CompanyWorkersTeamView,
 } from "@/components/app/company-workers-section";
-import { TeamRecordedWork } from "@/components/app/organization/team-recorded-work";
+import { TeamRecordedWork, TeamRecordedWorkPending } from "@/components/app/organization/team-recorded-work";
 import { TeamBrigadesPanel } from "@/components/app/team-brigades-panel";
 import { TeamRosterEmptyState } from "@/components/app/team-roster-empty-state";
 import { PeopleImportPanel } from "@/components/app/people-import-panel";
@@ -583,14 +584,22 @@ export default async function CompanyPeoplePage({
             {/* Užfiksuotas darbas (owner req. 15–17, #1724): the roster's
                 recorded work through THE one work-intelligence reader, one call
                 per row as this manager, bounded to the rows above. */}
-            <TeamRecordedWork
-              locale={locale}
-              members={activeWorkerRows.map((w) => ({
-                workerId: w.workerId,
-                displayName: w.displayName,
-                email: w.email,
-              }))}
-            />
+            {/* STREAMED (DB load, 2026-12-02): one work-intelligence read per
+                roster row (up to TEAM_ROLLUP_MAX, ~7 queries each) used to hold
+                the whole page; the roster above now paints first and this
+                block follows into a placeholder of its own collapsed structure. */}
+            {activeWorkerRows.length > 0 ? (
+              <Suspense fallback={<TeamRecordedWorkPending />}>
+                <TeamRecordedWork
+                  locale={locale}
+                  members={activeWorkerRows.map((w) => ({
+                    workerId: w.workerId,
+                    displayName: w.displayName,
+                    email: w.email,
+                  }))}
+                />
+              </Suspense>
+            ) : null}
           </div>
 
           {inviteLinked.length > 0 ? (

@@ -304,7 +304,7 @@ describe("scouting: workspace recovery before the role gate", () => {
   });
 
   it("the layout lets only the recovery paths through, for someone who governs some organization", () => {
-    expect([...ORG_LINK_RECOVERY_PATHS]).toEqual(["/dashboard/company/scouting", "/dashboard/company/history"]);
+    expect([...ORG_LINK_RECOVERY_PATHS]).toEqual(["/dashboard/company/scouting", "/dashboard/company/history", "/dashboard/company/education"]);
     const layout = code(join(WEB, "app/[locale]/dashboard/layout.tsx"));
     expect(layout).toContain("orgLinkRecoveryOrganization({ path: gatedPath, search: gateHeaders.get(DASHBOARD_SEARCH_HEADER), workspace }) !== null");
     expect(layout).toContain("!historyGrantPage && !orgLinkRecoveryPage");
@@ -427,7 +427,6 @@ describe("every organization page calls the gate as its first await (round 4)", 
   it("covers the organization pages", () => {
     expect(gated.map(pagePathOf).sort()).toEqual([
       "/dashboard/company",
-      "/dashboard/company/education",
       "/dashboard/company/needs",
       "/dashboard/company/partners",
       "/dashboard/company/people",

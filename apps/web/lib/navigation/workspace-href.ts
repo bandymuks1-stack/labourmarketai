@@ -55,6 +55,9 @@ function single(params: ParamReader, name: string): string | null {
 export const WORKSPACE_PARAM_SELF_HANDLED: Readonly<Record<string, (params: ParamReader) => boolean>> = {
   "/dashboard/account": () => true,
   "/dashboard/company/history": () => true,
+  // The education door answers its own `?org=` (governed → switch, not the
+  // person's to govern → unavailable, before its role gate; #3928).
+  "/dashboard/company/education": () => true,
   // The people page answers EXACTLY in its member review mode (`view=members`
   // with a recognized `review`, round 7 — the page's own `memberReviewModeOf`)
   // and for an offer notice (OfferNoticePanel → linkedWorkspaceNotice). Any

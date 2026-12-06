@@ -863,6 +863,8 @@
     }
   },
   "errors": {
+    "projectsUnreadable": "Uw projecten konden nu niet worden gelezen, dus er is niets opgeslagen. Probeer het zo opnieuw.",
+    "projectAmbiguous": "U bent aan meerdere projecten toegewezen. Kies vóór het opslaan bij welk project deze uren horen (of markeer ze als geen projectwerk).",
     "sessionExpired": "Uw sessie is verlopen. Log opnieuw in.",
     "noWorkerProfile": "Werknemersprofiel niet gevonden. Open uw accountinstellingen en activeer de werknemersrol.",
     "engagementRequired": "Kies de werkcontext (organisatie of project) waar deze registratie bij hoort.",

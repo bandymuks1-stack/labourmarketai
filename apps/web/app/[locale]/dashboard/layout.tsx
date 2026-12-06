@@ -21,8 +21,10 @@ import { type Role } from "@/lib/auth/actions";
 import { deriveIsAdmin } from "@/lib/auth/admin-signal";
 import { readActiveRoleRows } from "@/lib/auth/profile-roles";
 import {
+  DASHBOARD_ORG_LINK_HEADER,
   DASHBOARD_PATHNAME_HEADER,
   DASHBOARD_SEARCH_HEADER,
+  EDUCATION_DOOR_PATH,
   refusalDestination,
   routeRequirement,
 } from "@/lib/auth/role-gated-routes";
@@ -234,7 +236,19 @@ export default async function DashboardLayout({
   const orgLinkRecoveryPage =
     companyMembershipArm
     && orgLinkRecoveryOrganization({ path: gatedPath, search: gateHeaders.get(DASHBOARD_SEARCH_HEADER), workspace }) !== null;
-  if (companyMembershipArm && requirement && !workspaceOpensCompanySpace(workspace) && !historyGrantPage && !orgLinkRecoveryPage) {
+  // THE EDUCATION DOOR'S `?org=` LINK: a manager invited into an institution
+  // holds its governance membership but no `profile_roles.company`, and while
+  // another workspace is active this frame used to refuse before the page's
+  // workspace gate could offer the switch. This frame cannot see the query, so
+  // the middleware says whether it carries `org` (DASHBOARD_ORG_LINK_HEADER):
+  // only a `?org=` link to the education path is left to the page, and a plain
+  // education URL is refused HERE exactly as before. The page admits a `?org=`
+  // link only when it names an organization the person governs
+  // (`workspaceGovernsOrganization`), says one that is not (or no longer) theirs
+  // to govern is unavailable, and otherwise runs `requireRoleOrRedirect`.
+  const educationOrgLinkPage =
+    companyMembershipArm && gatedPath === EDUCATION_DOOR_PATH && gateHeaders.get(DASHBOARD_ORG_LINK_HEADER) === "1";
+  if (companyMembershipArm && requirement && !workspaceOpensCompanySpace(workspace) && !historyGrantPage && !orgLinkRecoveryPage && !educationOrgLinkPage) {
     redirect(refusalDestination(locale, requirement));
   }
 

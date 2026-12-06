@@ -182,22 +182,32 @@ export default async function CompanyPartnersPage({
   );
 
   if (isStaffingAgency) {
-    const dualClient = alsoClient
-      ? await Promise.all([
-          listMyClientBridgeConnections(ownCompany.id),
-          listAgencyDemands(),
-          readClientBridgeLabels(),
-        ])
-      : null;
-    const dualInvites = dualClient?.[0];
-    const dualShares =
-      dualInvites && dualInvites.kind === "ok" && dualInvites.rows.length > 0
-        ? (localizeTitles(
-            await listSharedRequestsByClient(
-              dualInvites.rows.filter((r) => r.status === "active").map((r) => r.id),
-            ),
-          ) as Awaited<ReturnType<typeof listSharedRequestsByClient>>)
-        : null;
+    // The agency-as-client chain (its own connections, then the requests it
+    // shared over them) depends on nothing in the agency's own wave below, so
+    // both start together: the page waits for the slower of the two, not for
+    // their sum. Same reads, same order inside each chain.
+    const dualChain = alsoClient
+      ? (async () => {
+          const client = await Promise.all([
+            listMyClientBridgeConnections(ownCompany.id),
+            listAgencyDemands(),
+            readClientBridgeLabels(),
+          ]);
+          const invites = client[0];
+          const shares =
+            invites.kind === "ok" && invites.rows.length > 0
+              ? (localizeTitles(
+                  await listSharedRequestsByClient(
+                    invites.rows.filter((r) => r.status === "active").map((r) => r.id),
+                  ),
+                ) as Awaited<ReturnType<typeof listSharedRequestsByClient>>)
+              : null;
+          return { client, shares };
+        })()
+      : Promise.resolve(null);
+    // Awaited after the wave below; until then a failure must not surface as an
+    // unhandled rejection (it still throws, as before, where it is awaited).
+    void dualChain.catch(() => undefined);
     const [
       agencyClientsState,
       agencyDemandsState,
@@ -227,6 +237,10 @@ export default async function CompanyPartnersPage({
       listAgencyPlacements(),
       getTranslations("agencyDelegation"),
     ]);
+    const dual = await dualChain;
+    const dualClient = dual ? dual.client : null;
+    const dualShares = dual ? dual.shares : null;
+    const dualInvites = dualClient?.[0];
     // The agency's delegated work (owner decisions 2026-09-28 A / D): the
     // needs it drafted for connected clients, and its placements' lifecycle.
     const activeClientConnections =
@@ -397,20 +411,19 @@ export default async function CompanyPartnersPage({
           title: resolveDemandTitle(d.title, syntheticTitle),
         }))
       : [];
-  const rawShares =
-    clientInvites.kind === "ok"
-      ? await listSharedRequestsByClient(
-          clientInvites.rows.filter((r) => r.status === "active").map((r) => r.id),
-        )
-      : ({ kind: "ok", rows: [] } as const);
-  const clientBridgeShares = localizeTitles(rawShares) as typeof rawShares;
   // Needs an agency DRAFTED for this client — the client confirms them.
   const activeClientInvites =
     clientInvites.kind === "ok" ? clientInvites.rows.filter((r) => r.status === "active") : [];
-  const [clientDrafts, tClientDrafts] = await Promise.all([
+  // The shared requests and the drafted needs both depend only on the active
+  // connections, so they are read together (one round trip, not two).
+  const [rawShares, clientDrafts, tClientDrafts] = await Promise.all([
+    clientInvites.kind === "ok"
+      ? listSharedRequestsByClient(activeClientInvites.map((r) => r.id))
+      : Promise.resolve({ kind: "ok", rows: [] } as const),
     listClientDraftedNeeds(activeClientInvites.map((r) => r.id)),
     getTranslations("agencyDelegation.client"),
   ]);
+  const clientBridgeShares = localizeTitles(rawShares) as typeof rawShares;
 
   return (
     <div className="flex flex-col gap-6" data-testid="company-partners">

@@ -323,6 +323,8 @@ export default async function ProjectOperationsPage({
     noWorkers: t("noWorkers"),
     readyChip: t("worker.readyChip"),
     notReadyChip: t("worker.notReadyChip"),
+    readinessUnknownChip: t("worker.readinessUnknownChip"),
+    readinessUnknownNote: t("counters.readinessUnknownNote"),
     declaredSkills: t("worker.declaredSkills"),
     confirmedSkills: t("worker.confirmedSkills"),
     evidence: t("worker.evidence"),

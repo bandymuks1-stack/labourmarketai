@@ -4,6 +4,7 @@ import createIntlMiddleware from "next-intl/middleware";
 import { createServerClient } from "@supabase/ssr";
 import { routing } from "@/lib/i18n/routing";
 import {
+  DASHBOARD_ORG_LINK_HEADER,
   DASHBOARD_PATHNAME_HEADER,
   DASHBOARD_SEARCH_HEADER,
   isDashboardPath,
@@ -314,6 +315,8 @@ function withGateHeaders(request: NextRequest): NextRequest {
     // Verbatim, never interpreted here: the company gate's `?org=` workspace
     // recovery reads it (lib/auth/org-link-recovery.ts).
     headers.set(DASHBOARD_SEARCH_HEADER, request.nextUrl.search);
+    // Always written ("0" too), so an inbound value never survives.
+    headers.set(DASHBOARD_ORG_LINK_HEADER, request.nextUrl.searchParams.has("org") ? "1" : "0");
   }
   if (onboarding) {
     // Always set, even with no `?next=`: `getSafeReturnPath` already answers

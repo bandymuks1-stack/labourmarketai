@@ -394,12 +394,12 @@ export default async function CompanyScoutingPage({
   // lib/guards/scouting-read-stages.test.ts.
   //
   // Stage 1 — needs only the selected need.
-  const [result, offeredCandidates, contactRequests] = await Promise.all([
+  const [result, offeredRead, contactRequests] = await Promise.all([
     selected ? runScouting(selected, requestedFilters) : null,
     // Agency-proposed candidates for THIS demand (the caller owns it; the RPC
-    // returns rows only to the request owner). Empty until the owner-gated
-    // bridge migration is applied.
-    selected ? listOfferedCandidatesForRequest(selected) : [],
+    // returns rows only to the request owner). A read that does not answer is
+    // "unavailable" and is shown as such, never as "no agency offered".
+    selected ? listOfferedCandidatesForRequest(selected) : null,
     // Contact-detail ask states for THIS demand (Wagon 1) — owner-scoped read;
     // applied:false while the draft-gated model is not applied (honest note,
     // no dead button).
@@ -407,6 +407,8 @@ export default async function CompanyScoutingPage({
       ? getScoutingContactRequestStates(selected)
       : Promise.resolve<ScoutingContactRequestStates>({ applied: false, byWorker: {} }),
   ]);
+  const offeredCandidates = offeredRead?.status === "ok" ? offeredRead.rows : [];
+  const offeredUnreadable = offeredRead !== null && offeredRead.status !== "ok";
   // An AGENCY working on a need its client SHARED (owner decision 2026-09-28
   // B): it may read the need and see who fits, and it presents candidates from
   // its OWN roster (partners page). The client-owner actions — contact,
@@ -524,6 +526,16 @@ export default async function CompanyScoutingPage({
   // a worker with none, so the ranking itself is what is untrustworthy.
   const factsUnreadable =
     result?.kind === "ok" && result.retrieval.unreadableFacts.length > 0;
+  // Raised hands, shortlist, bookings or conversations that could not be
+  // read: a missing marker below is then unknown, never "did not happen".
+  // Contact is withheld from everyone while raised hands are unknown (anyone
+  // may have withdrawn): the reason shown is that, never "no availability".
+  const interestUnread =
+    result?.kind === "ok" && (result.statesUnreadable ?? []).includes("interest");
+  const statesUnreadable =
+    ((result?.kind === "ok" || result?.kind === "not-structured") &&
+      (result.statesUnreadable?.length ?? 0) > 0) ||
+    pipelineFacts?.unreadable === true;
 
   const statusLabels = {
     strong: t("status.strong"),
@@ -573,7 +585,12 @@ export default async function CompanyScoutingPage({
 
   // E-1: a structured-less need with nobody's hand up yet offers the available
   // workforce as the action, right under its status card.
-  const supplyIsTheAction = result?.kind === "not-structured" && handRaisers.length === 0;
+  // Not while the raised hands could not be read: "nobody's hand up" would
+  // then be a guess (decision 0022).
+  const supplyIsTheAction =
+    result?.kind === "not-structured" &&
+    handRaisers.length === 0 &&
+    !(result.statesUnreadable ?? []).includes("interest");
   const guidanceTop = (
     <>
       {/* Privacy frame — contacts hidden, profile-safe only (Step 3A policy). */}
@@ -838,6 +855,15 @@ export default async function CompanyScoutingPage({
           data-testid="scouting-facts-unreadable"
         >
           {t("pool.factsUnreadable")}
+        </p>
+      ) : null}
+
+      {statesUnreadable ? (
+        <p
+          className="rounded-md border border-state-warning/40 bg-state-warning/10 px-4 py-3 text-xs leading-relaxed text-text-secondary"
+          data-testid="scouting-states-unreadable"
+        >
+          {t("pool.statesUnreadable")}
         </p>
       ) : null}
 
@@ -1319,6 +1345,15 @@ export default async function CompanyScoutingPage({
         </div>
       ) : null}
 
+      {selected && offeredUnreadable ? (
+        <p
+          className="rounded-md border border-border-subtle bg-surface-1/50 px-4 py-3 text-xs leading-relaxed text-text-secondary"
+          data-testid="scouting-agency-offers-unavailable"
+        >
+          {tOffered("unavailable")}
+        </p>
+      ) : null}
+
       {selected && offeredCandidates.length > 0 ? (
         <section data-testid="scouting-agency-offers">
           <Card compact className="flex flex-col gap-3">
@@ -1660,7 +1695,9 @@ export default async function CompanyScoutingPage({
                           ? t("comms.interestDoor")
                           : c.canContact
                             ? t("comms.eligible")
-                            : t("comms.blocked")}
+                            : interestUnread
+                              ? t("comms.pausedUnread")
+                              : t("comms.blocked")}
                   </p>
                   {c.canContact && needOpen ? (
                     <div className="flex flex-col gap-2">

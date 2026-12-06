@@ -497,7 +497,7 @@ export default async function ProjectStadiumPage({
                 <div className="flex flex-wrap gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-md border border-ink-600 bg-ink-800/40 px-2 py-1 font-mono text-meta text-text-secondary">
                     <NotebookPen className="h-3 w-3" aria-hidden />
-                    {w.journalEntries}
+                    {w.journalEntries ?? "—"}
                   </span>
                   <span
                     className={cn(
@@ -510,7 +510,7 @@ export default async function ProjectStadiumPage({
                     <ShieldCheck className="h-3 w-3" aria-hidden />
                     {w.confirmedSkills ?? "—"}
                   </span>
-                  {w.openReviewItems > 0 ? (
+                  {w.openReviewItems !== null && w.openReviewItems > 0 ? (
                     <span className="inline-flex items-center gap-1.5 rounded-md border border-state-warning/30 bg-state-warning/10 px-2 py-1 font-mono text-meta text-state-warning">
                       <ClipboardCheck className="h-3 w-3" aria-hidden />
                       {w.openReviewItems}

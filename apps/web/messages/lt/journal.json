@@ -863,6 +863,8 @@
     }
   },
   "errors": {
+    "projectsUnreadable": "Jūsų projektų dabar nepavyko perskaityti, todėl niekas neišsaugota. Bandykite dar kartą po akimirkos.",
+    "projectAmbiguous": "Dirbate keliuose projektuose. Prieš išsaugant pasirinkite, kuriam projektui priklauso šios valandos (arba pažymėkite, kad tai ne projekto darbas).",
     "sessionExpired": "Sesija nutrūko. Prisijunkite iš naujo.",
     "noWorkerProfile": "Nerastas darbuotojo profilis. Atidarykite paskyros nustatymus ir įjunkite darbuotojo vaidmenį.",
     "engagementRequired": "Pasirinkite darbo kontekstą (organizaciją ar projektą), prie kurio priklauso šis įrašas.",

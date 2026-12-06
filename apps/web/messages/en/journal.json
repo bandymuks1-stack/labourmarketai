@@ -863,6 +863,8 @@
     }
   },
   "errors": {
+    "projectsUnreadable": "Your projects could not be read right now, so nothing was saved. Try again in a moment.",
+    "projectAmbiguous": "You are assigned to more than one project. Choose which project these hours belong to before saving (or mark them as not project work).",
     "sessionExpired": "Your session has expired. Please sign in again.",
     "noWorkerProfile": "Worker profile not found. Open your account settings and enable the worker role.",
     "engagementRequired": "Choose the work context (organization or project) this entry belongs to.",

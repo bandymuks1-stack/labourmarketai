@@ -323,7 +323,7 @@ describe("6. a history `?org=` link reaches the switch through the one recovery 
 
   it("source: the layout and the page share the rule", () => {
     const routes = read("lib/auth/role-gated-routes.ts");
-    expect(routes).toContain('export const ORG_LINK_RECOVERY_PATHS: readonly string[] = ["/dashboard/company/scouting", "/dashboard/company/history"];');
+    expect(routes).toContain('export const ORG_LINK_RECOVERY_PATHS: readonly string[] = ["/dashboard/company/scouting", "/dashboard/company/history", "/dashboard/company/education"];');
     const access = read("lib/organization-evidence/history-read-access.ts");
     // Round 13: inside `if (linked)`, after the grant to THAT organization.
     expect(access).toContain('if (orgLinkRecoveryApplies(await getWorkspaceContext(), linked)) return "recovery";');
