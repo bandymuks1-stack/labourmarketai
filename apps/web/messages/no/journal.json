@@ -44,7 +44,7 @@
   "projectAuto": "Prosjekt: {name}",
   "projectViaTeam": "{project} (via team {team})",
   "projectClient": "{project} (kundeprosjekt)",
-  "unconfirmedTimeBlocked": "{count} registrerte varigheter venter fortsatt på gjennomgang og ville ikke bli lagret. Behold eller fjern dem først.",
+  "unconfirmedTimeBlocked": "{count, plural, one {# registrert varighet venter fortsatt på gjennomgang og ville ikke bli lagret.} other {# registrerte varigheter venter fortsatt på gjennomgang og ville ikke bli lagret.}} Behold eller fjern dem først.",
   "entry": {
     "status": {
       "confirmed": "[EN] Confirmed",

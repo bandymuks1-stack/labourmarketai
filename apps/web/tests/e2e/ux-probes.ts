@@ -55,8 +55,8 @@ export async function expectNavigationHitArea(target: Locator, label: string): P
 
 /** Performance buffers, installed before any page script runs. */
 export function installObservers(): void {
-  type Ux = { lcp: number; cls: number; lt: number[][]; loaf: number[][]; clsTop: string; clsTopValue: number; clsTopDy: number; clsTopT: number; clsTopSources: string; clsGrower: string; clsGrowerDh: number };
-  const ux: Ux = { lcp: 0, cls: 0, lt: [], loaf: [], clsTop: "", clsTopValue: 0, clsTopDy: 0, clsTopT: 0, clsTopSources: "", clsGrower: "", clsGrowerDh: 0 };
+  type Ux = { lcp: number; cls: number; lt: number[][]; loaf: number[][]; clsTop: string; clsTopValue: number; clsTopDy: number; clsTopT: number; clsTopSources: string; clsGrower: string; clsGrowerDh: number; inp: number; inpTarget: string };
+  const ux: Ux = { lcp: 0, cls: 0, lt: [], loaf: [], clsTop: "", clsTopValue: 0, clsTopDy: 0, clsTopT: 0, clsTopSources: "", clsGrower: "", clsGrowerDh: 0, inp: 0, inpTarget: "" };
   (window as unknown as { __ux: Ux }).__ux = ux;
   const observe = (type: string, onEntry: (e: PerformanceEntry) => void) => {
     try {
@@ -116,6 +116,23 @@ export function installObservers(): void {
       ux.clsGrowerDh = dh;
     }
   });
+  // INTERACTION TO NEXT PAINT (approximate): the Event Timing entries of real
+  // interactions (interactionId > 0) at the 16 ms threshold; the worst one is
+  // the INP of a page with few interactions. Record only the closest standard
+  // interactive tag so the target cannot expose a dynamic ID or page text.
+  try {
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) {
+        const ev = e as unknown as { interactionId?: number; duration: number; target?: Node | null };
+        if (!ev.interactionId || ev.duration <= ux.inp) continue;
+        const el = ev.target instanceof Element ? ev.target : ev.target?.parentElement ?? null;
+        ux.inp = ev.duration;
+        ux.inpTarget = el?.closest("a, button, input, label, select, summary, textarea")?.localName ?? "other";
+      }
+    }).observe({ type: "event", buffered: true, durationThreshold: 16 } as PerformanceObserverInit);
+  } catch {
+    /* Event Timing not supported: inp stays 0 */
+  }
   observe("longtask", (e) => ux.lt.push([e.startTime, e.duration]));
   observe("long-animation-frame", (e) =>
     ux.loaf.push([e.startTime, e.duration, (e as unknown as { blockingDuration?: number }).blockingDuration ?? 0]),
@@ -481,6 +498,19 @@ export async function runAxe(page: Page): Promise<AxeCounts | null> {
 export function clsTopSource(): string {
   const ux = (window as unknown as { __ux?: { clsTop?: string } }).__ux;
   return (ux?.clsTop ?? "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60) || "none";
+}
+
+/** The worst interaction so far (Event Timing, 16 ms threshold) as
+ *  `<ms>` and a fixed target category — `na` when none happened. */
+export function inpSource(): { ms: string; target: string } {
+  const ux = (window as unknown as { __ux?: { inp?: number; inpTarget?: string } }).__ux;
+  const ms = ux?.inp ?? 0;
+  if (!(ms > 0)) return { ms: "na", target: "none" };
+  const target = ux?.inpTarget ?? "";
+  return {
+    ms: String(Math.round(ms)),
+    target: typeof target === "string" && ["a", "button", "input", "label", "select", "summary", "textarea"].includes(target) ? target : "other",
+  };
 }
 
 /** The block whose height changed most across the shifts, as `<testid>:<px>` — names only. */

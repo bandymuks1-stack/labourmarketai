@@ -1,4 +1,10 @@
-import { locales } from "@/lib/i18n/config";
+import { isActiveLocale, locales } from "@/lib/i18n/config";
+
+/** ESCO's own official labels cover every routed locale except Russian.
+ * The person's words remain valid in every language, with or without a link. */
+export function hasOccupationLabels(locale: string | null): boolean {
+  return isActiveLocale(locale) && locale !== "ru";
+}
 
 /**
  * A PROFESSION IN THE PERSON'S OWN WORDS — the one place that decides how it is

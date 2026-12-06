@@ -27,6 +27,7 @@ export function EscoTypeahead({
   className,
   name,
   required,
+  draft,
 }: {
   readonly locale: string;
   readonly conceptType: "occupation" | "skill";
@@ -38,15 +39,26 @@ export function EscoTypeahead({
    *  mode: typed free text stays valid, a pick fills the canonical label. */
   readonly name?: string;
   readonly required?: boolean;
+  /** Profile mode: the person's own words and the chosen concept stay separate. */
+  readonly draft?: {
+    readonly value: string;
+    readonly onChange: (value: string) => void;
+    readonly maxLength: number;
+    readonly testId: string;
+    readonly picked: boolean;
+    readonly disabled: boolean;
+  };
 }) {
-  const [query, setQuery] = useState("");
+  const [localQuery, setQuery] = useState("");
+  const query = draft?.value ?? localQuery;
+  const paused = draft?.picked || draft?.disabled;
   const [suggestions, setSuggestions] = useState<readonly EscoSuggestion[]>([]);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const seqRef = useRef(0);
 
   useEffect(() => {
-    if (!ESCO_AUTOCOMPLETE_ENABLED) return;
+    if (!ESCO_AUTOCOMPLETE_ENABLED || paused) return;
     const q = query.trim();
     if (q.length < 2) {
       setSuggestions([]);
@@ -61,10 +73,17 @@ export function EscoTypeahead({
           setSuggestions(r.suggestions);
           setOpen(r.suggestions.length > 0);
         },
+        () => {
+          // A failed lookup must never prevent a free-text submission.
+          if (seqRef.current === seq) setOpen(false);
+        },
       );
     }, 150);
-    return () => clearTimeout(t);
-  }, [query, locale, conceptType]);
+    return () => {
+      clearTimeout(t);
+      seqRef.current++;
+    };
+  }, [query, locale, conceptType, paused]);
 
   useEffect(() => {
     if (!open) return;
@@ -84,15 +103,24 @@ export function EscoTypeahead({
       <input
         type="text"
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => {
+          setOpen(false);
+          if (draft) draft.onChange(e.target.value);
+          else setQuery(e.target.value);
+        }}
+        disabled={draft?.disabled}
+        maxLength={draft?.maxLength}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setOpen(false);
+        }}
         placeholder={placeholder}
         aria-label={ariaLabel}
         name={name}
         required={required}
         className="min-h-11 w-full rounded-md border border-border-default bg-surface-1 px-2 py-1.5 text-sm text-text-primary outline-none focus:border-brand-blue"
-        data-testid={`esco-typeahead-${conceptType}`}
+        data-testid={draft?.testId ?? `esco-typeahead-${conceptType}`}
       />
-      {open && (
+      {open && !paused && (
         <ul
           role="listbox"
           className="absolute inset-x-0 z-30 mt-1 max-h-64 overflow-auto rounded-md border border-ink-500 bg-ink-900/95 p-1 shadow-card"
@@ -103,7 +131,7 @@ export function EscoTypeahead({
                 type="button"
                 onClick={() => {
                   onPick?.(s);
-                  setQuery(s.label);
+                  if (!draft) setQuery(s.label);
                   setOpen(false);
                 }}
                 className="flex w-full items-center rounded-sm px-2 py-2 text-left text-sm text-text-secondary hover:bg-ink-700"

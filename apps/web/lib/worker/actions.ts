@@ -3,7 +3,9 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { ESCO_AUTOCOMPLETE_ENABLED } from "@/lib/config/esco";
 import {
+  hasOccupationLabels,
   normalizeSelfDeclaredProfession,
   recordableInputLanguage,
 } from "@/lib/worker/self-declared-profession";
@@ -169,14 +171,52 @@ export async function addOwnProfession(
   // the words, never defaulted (SEP-7).
   const language = recordableInputLanguage(formData.get("locale") as string | null);
   const { supabase, workerId } = await currentWorkerId();
-  const { data, error } = await supabase
-    .from("worker_professions")
-    .insert({ worker_id: workerId, label: words, original_language: language })
-    .select("id, label")
-    .maybeSingle();
+  let occupationId: string | null = null;
+  if (formData.has("esco_occupation_id") || formData.has("esco_occupation_label")) {
+    // The posted choice is not authority. Check the exact active label in
+    // this language AND the active occupation (labels are polymorphic).
+    // Never attach a stale suggestion or silently discard an explicit link.
+    const id = formData.get("esco_occupation_id");
+    const label = formData.get("esco_occupation_label");
+    if (
+      !ESCO_AUTOCOMPLETE_ENABLED || !language || !hasOccupationLabels(language) ||
+      ["label", "locale", "esco_occupation_id", "esco_occupation_label"].some(
+        (key) => formData.getAll(key).length !== 1,
+      ) ||
+      typeof id !== "string" || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id) ||
+      typeof label !== "string" || !label.toLowerCase().startsWith(words.toLowerCase())
+    ) return { ok: false, reason: "invalid" };
+
+    const [concept, localized] = await Promise.all([
+      supabase.from("esco_occupations").select("id")
+        .eq("id", id).eq("is_active", true).maybeSingle(),
+      supabase.from("esco_labels").select("concept_id")
+        .eq("concept_type", "occupation").eq("concept_id", id)
+        .eq("is_active", true).eq("locale", language).eq("label", label)
+        .limit(1).maybeSingle(),
+    ]);
+    if (concept.error || localized.error) return { ok: false, reason: "failed" };
+    if (concept.data?.id !== id || localized.data?.concept_id !== id) {
+      return { ok: false, reason: "invalid" };
+    }
+    occupationId = id;
+  }
+
+  const { data, error } = occupationId
+    ? await supabase
+        .from("worker_professions")
+        .insert({ worker_id: workerId, label: words, original_language: language, esco_occupation_id: occupationId })
+        .select("id, label")
+        .maybeSingle()
+    : await supabase
+        .from("worker_professions")
+        .insert({ worker_id: workerId, label: words, original_language: language })
+        .select("id, label")
+        .maybeSingle();
   if (error) {
-    // 23505 = they already hold these words; nothing is lost and nothing to do.
-    if (error.code === "23505") return { ok: false, reason: "duplicate" };
+    // A legacy row with the same words need not have this link. Keep it
+    // intact and keep the draft visible instead of claiming the link saved.
+    if (error.code === "23505") return { ok: false, reason: occupationId ? "failed" : "duplicate" };
     console.error("[addOwnProfession] insert failed", {
       code: error.code,
       message: error.message,
