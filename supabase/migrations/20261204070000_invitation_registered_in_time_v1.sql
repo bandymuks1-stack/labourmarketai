@@ -304,6 +304,8 @@
 
 begin;
 
+set local lock_timeout = '10s';
+
 -- BODY GUARD: every function this migration REPLACES must still be exactly
 -- the body the rollback restores (md5(prosrc) read from production on
 -- 2026-12-04). A drifted definition stops the migration before anything is

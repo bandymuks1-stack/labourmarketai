@@ -22,6 +22,8 @@
 
 begin;
 
+set local lock_timeout = '10s';
+
 -- The forward migration re-created the inbox with p_include_revived and
 -- p_invitation_id (review round 22): drop that one, then restore the
 -- zero-argument inbox.
