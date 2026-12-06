@@ -466,8 +466,15 @@ async function clickJourney(browser: Browser, w: Where, start: string): Promise<
     }
     // L1 — the header navigation (a must: every role reaches its areas from the bar or the sheet).
     const { link: l1, why: headerWhy, counts } = await headerLink(page, w.locale);
-    const l1Ms = l1 ? await clickAway(page, l1) : null;
-    const l1Why = l1 && l1Ms === null ? "click_stayed" : headerWhy;
+    const href = await l1?.evaluate((link) => (link as HTMLAnchorElement).href, undefined, { timeout: 10_000 }).catch(() => null);
+    const target = href ? parseUrl(href) : null;
+    const elapsed = target && l1 ? await clickAway(page, l1) : null;
+    const landed = new URL(page.url());
+    const reached = target && landed.origin === target.origin &&
+      landed.pathname.replace(/\/$/, "") === target.pathname.replace(/\/$/, "");
+    const l1Ms = reached ? elapsed : null;
+    const l1Why = !l1 ? headerWhy : !target ? "link_missing_href"
+      : elapsed === null ? "click_stayed" : l1Ms === null ? "wrong_destination" : headerWhy;
     steps.push(
       ["l1", l1Ms === null ? "0" : "1"],
       ["l1_ms", l1Ms === null ? "na" : n(l1Ms)],
@@ -488,27 +495,32 @@ async function clickJourney(browser: Browser, w: Where, start: string): Promise<
     }
     // The AI entry: the logo is the way home, and the home is the AI conversation.
     const logo = page.getByTestId("shell-logo-home").filter({ visible: true }).first();
-    // Home is the bare dashboard: `/dashboard?category=…` is the same path but a
-    // menu or goal screen, which has no conversation (the phone's area button
-    // leads there, so a failed L1 can leave the page on it).
-    const here = new URL(page.url());
-    const onHome = here.pathname.replace(/\/$/, "") === `/${w.locale}/dashboard` && !here.searchParams.has("category");
-    if (!onHome && here.pathname.replace(/\/$/, "") === `/${w.locale}/dashboard`) {
-      // Same path, only the category goes: wait for that, not for a path change.
-      const left = page.waitForURL((u) => !u.searchParams.has("category"), { timeout: 20_000 }).catch(() => undefined);
-      await logo.click({ timeout: 10_000 }).catch(() => undefined);
-      await left;
-    } else if (!onHome) await clickAway(page, logo);
-    const composer = page.getByTestId("composer-input").filter({ visible: true }).first();
-    const opened = await composer.waitFor({ state: "visible", timeout: 20_000 }).then(
-      () => true,
-      () => false,
-    );
-    steps.push(["ai_open", opened ? "1" : "0"]);
+    const origin = new URL(page.url()).origin;
+    // The phone's category menu shares the dashboard pathname but has no composer.
+    const isHome = (url: URL) => url.origin === origin && clickLocation(url.href, w.locale) === "home";
+    const boundary = page.getByTestId(/^(error-boundary-message|global-error-message)$/).filter({ visible: true }).first();
+    let why = "composer_open";
+    if (!isHome(new URL(page.url()))) {
+      await logo.or(boundary).first().waitFor({ state: "visible", timeout: 10_000 }).catch(() => undefined);
+      if (await boundary.isVisible()) why = "error_boundary";
+      else if (!(await logo.isVisible())) why = "logo_missing";
+      else if (!(await logo.click({ timeout: 10_000 }).then(() => true, () => false))) why = "logo_click_failed";
+      else if (!(await page.waitForURL(isHome, { timeout: 20_000 }).then(() => true, () => false))) why = "home_not_reached";
+    }
+    const composers = page.getByTestId("composer-input");
+    const composer = composers.filter({ visible: true }).first();
+    if (why === "composer_open") {
+      await composer.or(boundary).first().waitFor({ state: "visible", timeout: 20_000 }).catch(() => undefined);
+      if (!isHome(new URL(page.url()))) why = "home_not_reached";
+      else if (!(await composer.isVisible())) why = "composer_missing";
+    }
+    if (await boundary.isVisible()) why = "error_boundary";
+    const opened = why === "composer_open";
+    steps.push(["ai_open", opened ? "1" : "0"], ["ai_why", why]);
     if (!opened) {
-      const all = await page.getByTestId("composer-input").count().catch(() => null);
+      const all = await composers.count().catch(() => null);
       steps.push(["ai_at", clickLocation(page.url(), w.locale)], ["composer_total", all === null ? "na" : n(all)]);
-      defects.push(`${w.role} ${w.screen.label}: the AI entry did not open the conversation`);
+      defects.push(`${w.role} ${w.screen.label}: the AI entry did not open the conversation (${why})`);
     }
   } finally {
     await ctx.close();
