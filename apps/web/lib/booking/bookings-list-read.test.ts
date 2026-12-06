@@ -230,6 +230,9 @@ describe("booking notice records", () => {
     vi.mocked(createClient).mockResolvedValue(client as never);
     await expect(getBookingRequestsSeenAt()).resolves.toEqual({ kind: "seen", seenAt });
     await expect(getBookingResponsesNewCount()).resolves.toBe(2);
+    // The badge reads only the caller's own proposals (phone LCP 2026-12-02),
+    // never every booking the caller may see.
+    expect(client.filter).toHaveBeenCalledWith("owner_id", "u-worker");
   });
 
   it("keeps the fallback and receipt for a real first open, but skips both on read failure", async () => {

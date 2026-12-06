@@ -143,6 +143,13 @@ export default async function CompanySettingsPage({
     </>
   );
 
+  // The org context below needs the company row only to CONFIRM which
+  // organization it mirrors, so it starts alongside the company read, as on
+  // the company home (request-cached: the await below reuses this promise).
+  // A failure still throws where it is awaited; until then it is not an
+  // unhandled rejection.
+  const earlyOrgContext = getActiveOrganizationContext();
+  void earlyOrgContext.catch(() => undefined);
   // READ access: the manager the resolver accepted reads the organization's
   // record here; only the write surfaces keep the owner/admin read.
   const companyProfile =
@@ -160,7 +167,7 @@ export default async function CompanySettingsPage({
       </div>
     );
   }
-  const orgContext = await getActiveOrganizationContext();
+  const orgContext = await earlyOrgContext;
   const capabilityOrgId =
     orgContext.organizations.find((o) => o.legacyCompanyId === companyRow.id)?.id ??
     // Only a GOVERNED active organization — never an employee-only one.

@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 /**
  * list_agency_offer_progress_v1 checks the caller's ownership once per offer
- * (RED draft 20261202160000, needs-human-gate, NOT applied).
+ * (RED draft 20261206133952, needs-human-gate, NOT applied).
  *
  * Production, read-only, 2026-12-02: the planner re-ran
  * `owns_company(o.agency_company_id)` for every offer in every share x
@@ -17,8 +17,8 @@ import { join } from "node:path";
 const APP = join(__dirname, "..", "..");
 const REPO = join(APP, "..", "..");
 const readRepo = (rel: string) => readFileSync(join(REPO, rel), "utf8");
-const MIG = "supabase/migrations/20261202160000_agency_offer_progress_owner_check_once_v1.sql";
-const DOWN = "supabase/rollbacks/20261202160000_agency_offer_progress_owner_check_once_v1.down.sql";
+const MIG = "supabase/migrations/20261206133952_agency_offer_progress_owner_check_once_v1.sql";
+const DOWN = "supabase/rollbacks/20261206133952_agency_offer_progress_owner_check_once_v1.down.sql";
 const APPLIED = "supabase/migrations/20260901052300_agency_disclosure_revocation_v1.sql";
 const stripSql = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/--[^\n]*/g, " ");
 const norm = (s: string) => stripSql(s).toLowerCase().replace(/\s+/g, " ").trim();

@@ -23,7 +23,7 @@
 -- Guard: the replacement only runs over the exact body production holds
 -- today, or its repo-replay twin (md5 of prosrc). Any other body aborts, so a later change is never
 -- overwritten blindly.
--- Rollback: supabase/rollbacks/20261202160000_agency_offer_progress_owner_check_once_v1.down.sql
+-- Rollback: supabase/rollbacks/20261206133952_agency_offer_progress_owner_check_once_v1.down.sql
 
 do $guard$
 declare

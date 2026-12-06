@@ -1,4 +1,4 @@
--- Rollback for 20261202160000_agency_offer_progress_owner_check_once_v1:
+-- Rollback for 20261206133952_agency_offer_progress_owner_check_once_v1:
 -- restores the production body of list_agency_offer_progress_v1 byte for byte
 -- (prosrc md5 a44a490a945410cdea6803c094804e58, read 2026-12-02). Same
 -- signature, so create or replace keeps the grants.
