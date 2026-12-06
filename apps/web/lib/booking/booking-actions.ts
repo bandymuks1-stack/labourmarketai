@@ -752,7 +752,21 @@ export async function listMyPendingIncomingBookings(): Promise<BookingsListResul
   return readMyBookingsOnce("own-pending");
 }
 
-async function readMyBookings(scope: "all" | "own-pending" | "one", bookingId?: string): Promise<BookingsListResult> {
+/** The caller's OWN proposals only (`owner_id` = the caller), under the same
+ *  RLS — exactly the rows the "all" read sorts into `outgoing`. The
+ *  responses badge reads nothing else (phone LCP 2026-12-02): it used to
+ *  fetch every booking the caller may see (p50 646 ms on production, on
+ *  every navigation, through the bell and the opening brief) plus the
+ *  proposer names of the incoming ones, then keep only its own. Not a
+ *  server action export — `getBookingResponsesNewCount` is its one reader. */
+function listMyOwnProposedBookings(): Promise<BookingsListResult> {
+  return readMyBookingsOnce("own-outgoing");
+}
+
+async function readMyBookings(
+  scope: "all" | "own-pending" | "own-outgoing" | "one",
+  bookingId?: string,
+): Promise<BookingsListResult> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -760,7 +774,7 @@ async function readMyBookings(scope: "all" | "own-pending" | "one", bookingId?: 
   if (!user) return { kind: "not-authed" };
 
   let workerId: string | null = null;
-  if (scope !== "all") {
+  if (scope === "own-pending" || scope === "one") {
     const worker = await readWorkerCoreRow({ supabase, userId: user.id });
     if (!worker.ok) return { kind: "read-failed" };
     workerId = worker.value?.id ?? null;
@@ -777,6 +791,8 @@ async function readMyBookings(scope: "all" | "own-pending" | "one", bookingId?: 
         : query.eq("owner_id", user.id);
     } else if (scope === "own-pending") {
       query = query.eq("worker_id", workerId).eq("status", "proposed").neq("owner_id", user.id);
+    } else if (scope === "own-outgoing") {
+      query = query.eq("owner_id", user.id);
     }
     return query.order("created_at", { ascending: false });
   };
@@ -810,6 +826,7 @@ async function readMyBookings(scope: "all" | "own-pending" | "one", bookingId?: 
   const outgoing: BookingRow[] = [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   for (const r of (data ?? []) as any[]) {
+    if (scope === "own-outgoing" && r.owner_id !== user.id) continue;
     if (scope === "own-pending" && (r.worker_id !== workerId || r.owner_id === user.id || r.status !== "proposed")) {
       continue;
     }
@@ -973,7 +990,7 @@ export async function getBookingResponsesNewCount(opts?: {
    *  Absent → the badge semantics stay exactly as before (0 until seen). */
   fallbackDays?: number;
 }): Promise<number> {
-  const [seen, result] = await Promise.all([getBookingRequestsSeenAt(), listMyBookings()]);
+  const [seen, result] = await Promise.all([getBookingRequestsSeenAt(), listMyOwnProposedBookings()]);
   if (seen.kind === "unavailable" || result.kind !== "ok") return 0;
   const fallback =
     opts?.fallbackDays && opts.fallbackDays > 0
