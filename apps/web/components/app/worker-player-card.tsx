@@ -347,6 +347,9 @@ export function WorkerPlayerCard({
   const historyUnavailable = card.unavailable.includes("workHistory");
   const verifiedUnavailable = card.unavailable.includes("verifiedSkills");
   const skillsUnavailable = card.unavailable.includes("skillsDeclared");
+  const evidenceUnavailable = card.unavailable.includes("evidenceEntries");
+  const candidateUnavailable = card.unavailable.includes("candidateSkills");
+  const provenanceUnknown = card.unavailable.includes("provenance");
   const secA = (
     <>
         {/* ── Readiness signal line: what is met + what to do next (honest) ── */}
@@ -373,6 +376,11 @@ export function WorkerPlayerCard({
                   {labels.readiness.pillars[k]}
                 </span>
               ))}
+            </span>
+          ) : readiness.pillars.some((p) => p.unknown) ? (
+            // Never "All set." while a pillar could not be read (SEP-7).
+            <span className="text-meta leading-relaxed text-text-secondary" data-testid="player-card-readiness-unknown">
+              {labels.skillsUnavailable}
             </span>
           ) : (
             <span className="text-meta leading-relaxed text-text-secondary">
@@ -494,17 +502,17 @@ export function WorkerPlayerCard({
           />
           <Stat
             testid="player-card-candidate"
-            value={String(card.candidateSkills)}
+            value={candidateUnavailable ? "—" : String(card.candidateSkills)}
             label={labels.candidateLabel}
-            hint={labels.candidateHint}
+            hint={candidateUnavailable ? labels.skillsUnavailable : labels.candidateHint}
             href="/dashboard/profile#candidate-skills"
             inert={sample}
           />
           <Stat
             testid="player-card-evidence"
-            value={String(card.evidenceEntries)}
+            value={evidenceUnavailable ? "—" : String(card.evidenceEntries)}
             label={labels.evidenceLabel}
-            hint={labels.evidenceHint}
+            hint={evidenceUnavailable ? labels.skillsUnavailable : labels.evidenceHint}
             href="/dashboard/journal#journal-entries"
             inert={sample}
           />
@@ -695,13 +703,22 @@ export function WorkerPlayerCard({
         </p>
       </div>
     ) : null;
-  const secEvidenceChart = (
+  // A series whose read did not answer is not drawn as a row of zeros (SEP-7).
+  const secEvidenceChart = card.unavailable.includes("evidenceTimeline") ? (
+    <p className="text-xs text-text-secondary" data-testid="player-card-evidence-chart-unavailable">
+      <span className="font-medium text-text-primary">{labels.visuals.evidence.title}</span> · {labels.skillsUnavailable}
+    </p>
+  ) : (
     <EvidenceTimelineChart
             months={card.evidenceTimeline}
             labels={labels.visuals.evidence}
           />
   );
-  const secSkillChart = (
+  const secSkillChart = card.unavailable.includes("skillEvidence") ? (
+    <p className="text-xs text-text-secondary" data-testid="player-card-skill-chart-unavailable">
+      <span className="font-medium text-text-primary">{labels.visuals.skills.title}</span> · {labels.skillsUnavailable}
+    </p>
+  ) : (
     <SkillEvidenceChart
             skills={card.skillEvidence}
             labels={labels.visuals.skills}
@@ -749,6 +766,9 @@ export function WorkerPlayerCard({
       )}
       data-testid="worker-player-card"
       data-provenance={card.provenance.class}
+      // The class above may be understated when its reads did not answer:
+      // machine readers (e2e, assistive tooling) must not take it as fact.
+      data-provenance-unread={provenanceUnknown ? "yes" : undefined}
     >
       {/* ── THE SAME PERSON, SEEN AS … — the card's modes (owner 2026-09-29
             §9). IDENTITY is the whole card as it was (the floor); each other
@@ -765,7 +785,8 @@ export function WorkerPlayerCard({
             avatarUrl={identity.avatarUrl}
             initials={identity.initials}
             avatarTestids={{ photo: "player-card-avatar-photo", monogram: "player-card-avatar-monogram" }}
-            edge={<ProvenanceEdge provenanceClass={card.provenance.class} />}
+            // No coloured edge for a class that could not be derived (SEP-7).
+            edge={provenanceUnknown ? undefined : <ProvenanceEdge provenanceClass={card.provenance.class} />}
             eyebrow={
               <span className="font-mono text-meta uppercase tracking-label text-text-muted">
                 {labels.title}

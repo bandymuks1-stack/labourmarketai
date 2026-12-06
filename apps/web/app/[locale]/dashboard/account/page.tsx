@@ -27,6 +27,9 @@ import { PRICING_READINESS_STATE } from "@/lib/billing/readiness";
 import { isStripeActive } from "@/lib/billing/config-core";
 import { getBillingConfigFor } from "@/lib/billing/config";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
+import { wouldBillForOrganization } from "@/lib/company/would-bill-for-organization";
+import { readOpenNeedsUsage } from "@/lib/billing/open-needs-usage-read";
+import { accountPlanNotice } from "@/lib/navigation/account-plan-view";
 import {
   NotificationPreferencesSection,
   type NotificationPreferenceRowView,
@@ -46,6 +49,10 @@ import { readCommunicationLocale } from "@/lib/i18n/communication-locale";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { Fold } from "@/components/app/premium/grammar";
 import { DetailsHashOpener } from "@/components/app/details-hash-opener";
+import { Notice } from "@/components/ui/Notice";
+import { HomeRetry } from "@/components/app/home/home-retry";
+import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
@@ -68,7 +75,7 @@ export default async function AccountPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ billing?: string; apps?: string; pilot_pass?: string; pilot_pass_refused?: string }>;
+  searchParams: Promise<{ billing?: string; apps?: string; pilot_pass?: string; pilot_pass_refused?: string; org?: string }>;
 }) {
   const { locale } = await params;
   // Native-nav `?billing=` return feedback (same idiom as planning's plain
@@ -76,7 +83,12 @@ export default async function AccountPage({
   // `?billing=test_success` / `portal_return`, and until now nothing read it.
   // `?apps=revoked|error` — the Connected Apps disconnect action's return
   // feedback (same idiom); anything else is ignored.
-  const { billing, apps, pilot_pass, pilot_pass_refused } = await searchParams;
+  // `?org=` — a plan-limit refusal names the organization that refused
+  // (components/app/plan-limit-link.tsx). That view is READ-ONLY: the named
+  // organization's plan status and limits, or the existing switch /
+  // "unavailable" notice — never a purchase, refresh or LMC control (those
+  // stay on the plain account page, unchanged).
+  const { billing, apps, pilot_pass, pilot_pass_refused, org } = await searchParams;
   setRequestLocale(locale);
   const t = await getTranslations("auth.dashboard");
   const tRoot = await getTranslations();
@@ -174,6 +186,51 @@ export default async function AccountPage({
   // Live billing is configured → the "payments not active yet" copy would
   // contradict the real order control below. Same gate as /pricing.
   const billingWorkspace = (await resolveBillingSubject()).subject;
+  // The link named an organization (`?org=`): the plan below is shown ONLY
+  // when the resolved billing subject IS that organization. Otherwise (another
+  // workspace is active, or the named one is active but the caller no longer
+  // bills for it — e.g. the employer role is gone while an engagement keeps
+  // the workspace, so billing resolves to the personal account) nothing of
+  // the plan, billing or balance is shown. Either the person can still open
+  // the named one (the existing switch), or it is said plainly that it is not
+  // available — never a silent fall back to another subject's plan.
+  const planElsewhere =
+    !!org && !(billingWorkspace?.type === "organization" && billingWorkspace.id === org);
+  const planWorkspace = planElsewhere ? await getWorkspaceContext() : null;
+  const planNamedActive = !!planWorkspace && org === planWorkspace.activeWorkspaceId;
+  const planCandidate =
+    planWorkspace && org !== planWorkspace.activeWorkspaceId
+      ? planWorkspace.workspaces.find((w) => w.kind === "organization" && w.id === org) ?? null
+      : null;
+  // The switch is offered only where it SHOWS that plan: the same role
+  // predicate the billing subject uses. Membership alone (an engagement kept
+  // after the employer role ended) would switch into "unavailable". When the
+  // named organization is already ACTIVE yet billing fell back to personal,
+  // the same check tells a real "no" from a governance read that failed.
+  const planVerdict = planCandidate
+    ? await wouldBillForOrganization(planCandidate.id)
+    : planNamedActive && org ? await wouldBillForOrganization(org) : null;
+  // A read that FAILED is not a denial (decision 0022): "try again", never
+  // "this workspace is unavailable to your account" and never the personal
+  // plan in place of the organization's (lib/navigation/account-plan-view.ts).
+  const planNotice = planWorkspace
+    ? accountPlanNotice({
+        namedIsActive: planNamedActive,
+        namedInList: !!planCandidate,
+        verdict: planVerdict,
+        membershipsComplete: planWorkspace.membershipsComplete,
+      })
+    : null;
+  const planTarget = planNotice === "switch" ? planCandidate : null;
+  const planReadFailed = planNotice === "read-failed";
+  const tReview = planElsewhere ? await getTranslations("companyModel.today") : null;
+  const tOpenWorkspace = planTarget ? await getTranslations("companyWorkHistory.business.workspace") : null;
+  const tBillingRead = planReadFailed ? await getTranslations("accountBilling.refresh") : null;
+  const tRetry = planReadFailed ? await getTranslations("homeRegions") : null;
+  // The named organization IS the billing subject: its plan is shown
+  // read-only, with the active-position use the submit gate enforces (the
+  // same read the needs page shows; it degrades to nothing on any failure).
+  const planUsage = org && !planElsewhere ? await readOpenNeedsUsage() : null;
   const billingLive = isStripeActive(
     getBillingConfigFor(billingWorkspace?.type === "organization" ? billingWorkspace.id : null),
   );
@@ -192,7 +249,8 @@ export default async function AccountPage({
           (owner measured 2026-10-22: the pay control could not be found
           there). Renders nothing unless the owner switched it on and billing
           is active for an organization this person can act for. */}
-      <PilotPassSection result={pilot_pass ?? null} refused={pilot_pass_refused ?? null} />
+      {/* The organization-scoped view (`?org=`) is read-only: no purchase. */}
+      {org ? null : <PilotPassSection result={pilot_pass ?? null} refused={pilot_pass_refused ?? null} />}
 
       {/* Plan, billing and balance are ONE question ("what am I on?") and
           payments are not live — one line, open on demand (owner 2026-10-10). */}
@@ -207,6 +265,32 @@ export default async function AccountPage({
           billing pilot. */}
       <DetailsHashOpener targetId="account-plan" />
       <Fold id="account-plan" title={tRoot("accountPlan.title")} testId="account-plan-fold" defaultOpen={billingLive}>
+        {planElsewhere && tReview ? (
+          planTarget && tOpenWorkspace ? (
+            <Notice
+              testId="account-plan-workspace-changed"
+              action={<OpenWorkspaceButton organizationId={planTarget.id}
+                label={planTarget.name ? tOpenWorkspace("open", { name: planTarget.name }) : tReview("openWorkspace")}
+                pendingLabel={tOpenWorkspace("opening")} errorLabel={tOpenWorkspace("error")} />}
+            >
+              {tReview("workspaceChanged")}
+            </Notice>
+          ) : planReadFailed && tBillingRead && tRetry ? (
+            // The check itself failed: try again, never "unavailable". The retry
+            // re-runs the server reads (router.refresh) — a link to this same
+            // URL + #account-plan was only a fragment jump that read nothing.
+            <Notice tone="warning" testId="account-plan-workspace-read-failed"
+              action={<HomeRetry label={tRetry("retry")} pendingLabel={tRetry("retrying")} testid="account-plan-workspace-retry" />}>{tBillingRead("tryLater")}</Notice>
+          ) : (
+            // The lawful next step: home, where the workspace switcher lists
+            // the workspaces this account still has.
+            <Notice testId="account-plan-workspace-unavailable"
+              destination={{ href: "/dashboard", label: tRoot("common.backHome"), testId: "account-plan-workspace-home" }}>{tReview("workspaceUnavailable")}</Notice>
+          )
+        ) : null}
+        {/* Another organization's plan was asked for: none of the active
+            workspace's plan, billing or balance is shown under that notice. */}
+        {planElsewhere ? null : (<>
         {/* Honest payment readiness — payments are not active yet (billing
             disabled). No pay-now, no subscription-active, no paid unlock. */}
         {!billingLive && (
@@ -256,14 +340,20 @@ export default async function AccountPage({
             safe-prep v1). Honest about the disabled state; the return notice
             never activates anything — state syncs via the signature-verified
             webhook only. */}
-        <AccountBillingSection billingReturn={billing ?? null} />
+        {/* `?org=`: the named organization's plan and status only, read-only —
+            no order, refresh or portal control, no payment-return notice. */}
+        <AccountBillingSection billingReturn={org ? null : billing ?? null} readOnly={!!org} openNeedsUsage={planUsage} />
 
         {/* LMC — placed directly under the plan line because they answer the same
             question at two depths: what this account is entitled to, and what it
             actually holds. The ledger was proven correct on production months ago
             and no screen showed a single number of it; this is that number, read
             server-side under the caller's own RLS. */}
-        <LmcBalanceSection locale={locale} />
+        {/* LMC is the signed-in PERSON's own ledger (lmc_account_balances by
+            profile_id), not the organization's: the read-only org-scoped view
+            (`?org=`) shows only the named organization's plan, so it is left out. */}
+        {org ? null : <LmcBalanceSection locale={locale} />}
+        </>)}
 
       </Fold>
 
