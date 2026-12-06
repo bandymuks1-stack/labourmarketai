@@ -15,7 +15,7 @@ import { dashboardGoalHref, DASHBOARD_DIRECTORY_HEADER } from "@/lib/navigation/
 import { loadDashboardDirectory } from "@/components/navigation/dashboard-directory";
 import { PUBLIC_INTENTS } from "@/lib/navigation/public-intents";
 import { GOAL_ICONS } from "@/lib/navigation/nav-card-icons";
-import { DashboardChrome } from "@/components/app/dashboard-chrome";
+import { DashboardChrome, DashboardDocumentChrome } from "@/components/app/dashboard-chrome";
 import type { ConversationNavLabels } from "@/components/app/conversation/chat/conversation-header";
 import { AuthProvider } from "@/lib/auth/context";
 import { type Role } from "@/lib/auth/actions";
@@ -286,14 +286,13 @@ export default async function DashboardLayout({
   // the same rows in the same render. Read beside the labels, not after them.
   const directory = gatedPath === "/dashboard" ? gateHeaders.get(DASHBOARD_DIRECTORY_HEADER) : null;
   const isDirectoryDocument = directory === "organization" || directory === "menu";
-  const [tChat, tMenu, activeOrganizationCapabilities] = await Promise.all([
+  const [tChat, tMenu, activeOrganizationCapabilities, directoryContent] = await Promise.all([
     getTranslations("conversation.chat"),
     getTranslations(),
     activeOrganizationId
       ? readOrganizationCapabilities(activeOrganizationId)
       : Promise.resolve<readonly string[]>([]),
-    // A completed page can appear in the initial HTML. A still-pending page
-    // below loading.tsx would need a script to reveal its links.
+    // Reuse the page's request-cached projection, after the same access checks.
     isDirectoryDocument ? loadDashboardDirectory(directory, undefined) : undefined,
   ]);
   const nav: ConversationNavLabels = {
@@ -304,14 +303,12 @@ export default async function DashboardLayout({
     profile: tChat("navProfile"),
   };
 
-  const chrome = (
-    <DashboardChrome nav={nav} headerTitle={tChat("headerTitle")}>
-      {/* Keep the page's existing workspace-switch boundary inside the header. */}
-      <Suspense key={workspace.activeWorkspaceId} fallback={<DashboardSectionLoading />}>
-        {children}
-      </Suspense>
-    </DashboardChrome>
+  const routedPage = (
+    <Suspense key={workspace.activeWorkspaceId} fallback={<DashboardSectionLoading />}>
+      {children}
+    </Suspense>
   );
+  const headerTitle = tChat("headerTitle");
 
   return (
     <NextIntlClientProvider messages={pickClientMessages(await getMessages())}>
@@ -365,10 +362,19 @@ export default async function DashboardLayout({
             label: tMenu(`siteNav.intents.${id}.short`),
           })),
         }}>
-          {/* A suspended header can stream the whole panel into hidden HTML.
-              On direct directory visits wait for the header so the Back link
-              and its menu target are usable without a reveal script. */}
-          {isDirectoryDocument ? chrome : <Suspense fallback={<DashboardSectionLoading />}>{chrome}</Suspense>}
+          {/* Neither the header nor the routed page may put native directory
+              links behind a streamed fallback. RSC requests, including a
+              same-URL refresh, always use the normal routed page. */}
+          {isDirectoryDocument ? (
+            <DashboardDocumentChrome nav={nav} headerTitle={headerTitle}
+              initialDirectory={{ category: directory, locale, workspaceId: workspace.activeWorkspaceId, content: directoryContent }}>
+              {routedPage}
+            </DashboardDocumentChrome>
+          ) : (
+            <Suspense fallback={<DashboardSectionLoading />}>
+              <DashboardChrome nav={nav} headerTitle={headerTitle}>{routedPage}</DashboardChrome>
+            </Suspense>
+          )}
         </DashboardGoalMenuProvider>
         {/* v1 tester language-feedback widget — authenticated sessions only. */}
         <LanguageFeedbackWidget />
