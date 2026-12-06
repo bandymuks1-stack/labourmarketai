@@ -44,7 +44,7 @@
   "projectAuto": "Projekt: {name}",
   "projectViaTeam": "{project} (meeskonna {team} kaudu)",
   "projectClient": "{project} (kliendi projekt)",
-  "unconfirmedTimeBlocked": "{count} registreeritud kestust ootab veel ülevaatamist ega salvestuks. Jäta need alles või eemalda.",
+  "unconfirmedTimeBlocked": "{count, plural, one {# registreeritud kestus ootab veel sinu ülevaatust ega salvestuks.} other {# registreeritud kestust ootavad veel sinu ülevaatust ega salvestuks.}} Jäta need alles või eemalda.",
   "entry": {
     "status": {
       "confirmed": "[EN] Confirmed",

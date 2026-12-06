@@ -23,7 +23,7 @@ describe("profile reads overlap", () => {
     expect(PAGE).toMatch(/= await professionStageRead;/);
     // The stage-5 batch reuses the same read; worker_professions is read once.
     expect(PAGE.match(/\.from\("worker_professions"\)/g) ?? []).toHaveLength(1);
-    expect(PAGE).toMatch(/^\s+workerProfessionsRead,$/m);
+    expect(PAGE).toMatch(/^\s+(?:workerProfessionsRead|reads\.time\("professions", workerProfessionsRead\)),$/m);
   });
 
   it("the overview's reads start as soon as the worker is known", () => {
