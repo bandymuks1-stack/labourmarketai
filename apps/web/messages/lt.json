@@ -4411,6 +4411,10 @@
       "error_password_mismatch": "Slaptažodžiai nesutampa.",
       "error_generic": "Įvyko klaida. Pabandykite dar kartą vėliau."
     },
+    "confirm": {
+      "headline": "Patvirtinkite, kad tai jūs",
+      "submit_label": "Tęsti"
+    },
     "callback": {
       "verifying": "Tikrinama jūsų prisijungimo nuoroda...",
       "error_title": "Nepavyko prisijungti",

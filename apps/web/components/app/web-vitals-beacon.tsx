@@ -19,6 +19,8 @@ export function WebVitalsBeacon() {
   useEffect(() => {
     if (typeof PerformanceObserver === "undefined") return;
     if (!hasAnalyticsConsent()) return;
+    // The e-mail confirm page holds a live one-time token: no measurement there.
+    if (document.querySelector("[data-recovery-confirm]")) return;
     // A page opened in a background tab is painted when the person arrives,
     // not when it loaded: its numbers would describe the wait, not the page.
     if (document.visibilityState !== "visible") return;

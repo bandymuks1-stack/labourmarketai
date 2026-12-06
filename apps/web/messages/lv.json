@@ -524,6 +524,10 @@
       "subcopy": "[EN] Choose a new password for your account.",
       "submit_label": "[EN] Save password"
     },
+    "confirm": {
+      "headline": "Apstipriniet, ka tas esat jūs",
+      "submit_label": "Turpināt"
+    },
     "roleSwitcher": {
       "active_label": "[EN] Active",
       "addRoleDescription": "[EN] Pick a role to add to your account.",

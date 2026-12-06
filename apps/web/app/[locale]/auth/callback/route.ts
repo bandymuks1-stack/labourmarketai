@@ -17,6 +17,11 @@ import {
   parseEmailVerification,
   parseRedirectToHint,
   classifyMissingCode,
+  recoveryToken,
+  isVerifyRateLimited,
+  CONFIRM_PAGE_ERROR_PARAM,
+  CONFIRM_PAGE_RATE_LIMITED,
+  CONFIRM_PAGE_RETRY,
 } from "@/lib/auth/email-confirm";
 import {
   VERIFY_RESULT_PARAM,
@@ -25,6 +30,14 @@ import {
   type VerifyResultParam,
 } from "@/lib/auth/email-verification";
 import { routing } from "@/lib/i18n/routing";
+import {
+  CONFIRM_CSRF_COOKIE,
+  CONFIRM_CSRF_COOKIE_OPTIONS,
+  CONFIRM_CSRF_FIELD,
+  confirmCsrfTokensMatch,
+  readCookieFromHeader,
+} from "@/lib/auth/confirm-csrf";
+import { toActiveLocale } from "@/lib/i18n/config";
 import { retryInvitedAcceptanceAtSignIn } from "@/lib/onboarding/invited-worker-context";
 
 /**
@@ -66,6 +79,15 @@ export async function GET(
     routing.locales as readonly string[],
   );
   const locale = hint.locale ?? urlLocale;
+  // Recovery alone requires a deliberate form POST. A scanner can follow
+  // the GET without spending the token. Only the locale survives from rt.
+  if (url.searchParams.getAll("type").includes("recovery")) {
+    const recoveryLocale = toActiveLocale(locale);
+    const token = !url.searchParams.has("error") && recoveryToken(url.searchParams);
+    return token
+      ? recoveryConfirmation(origin, recoveryLocale, token)
+      : expiredRecovery(origin, recoveryLocale);
+  }
   const nextParam = url.searchParams.get("next") ?? hint.next;
   const verification = parseEmailVerification(url.searchParams);
   const emailConfirmFlow = isEmailConfirmFlow(url.searchParams);
@@ -373,4 +395,80 @@ export async function GET(
     loginUrl.searchParams.set("error", "callback");
     return NextResponse.redirect(loginUrl);
   }
+}
+
+function expiredRecovery(origin: string, locale: string) {
+  return NextResponse.redirect(new URL(`/${locale}/auth/forgot-password?error=link_expired`, origin), 303);
+}
+
+function recoveryConfirmation(origin: string, locale: string, token: string, notice?: string) {
+  const target = new URL(`/${locale}/auth/forgot-password`, origin);
+  target.searchParams.set("token_hash", token);
+  target.searchParams.set("type", "recovery");
+  if (notice) target.searchParams.set(CONFIRM_PAGE_ERROR_PARAM, notice);
+  return NextResponse.redirect(target, {
+    status: 303,
+    headers: { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" },
+  });
+}
+
+/** Only the recovery page posts here. Its GET already selected the locale.
+ * Never run signup, Google, invitation or fallback-session logic on this path. */
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ locale: string }> },
+) {
+  const { locale } = await params;
+  return clearConfirmCsrf(await confirmPost(request, toActiveLocale(locale)));
+}
+
+async function confirmPost(request: Request, locale: string): Promise<NextResponse> {
+  const origin = requestPublicOrigin(request);
+  const form = await request.formData().catch(() => null);
+  const formToken = form?.get(CONFIRM_CSRF_FIELD);
+  if (!isSameOriginPost(request, origin, typeof formToken === "string" ? formToken : null)) {
+    return NextResponse.redirect(new URL(`/${locale}/auth/login?error=callback`, origin), 303);
+  }
+  const token = form && !form.has("error") && recoveryToken(form);
+  if (!token) return expiredRecovery(origin, locale);
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.verifyOtp({ token_hash: token, type: "recovery" });
+    if (!error && data?.session) {
+      return NextResponse.redirect(new URL(`/${locale}/auth/reset-password`, origin), 303);
+    }
+    if (isVerifyRateLimited(error)) {
+      return recoveryConfirmation(origin, locale, token, CONFIRM_PAGE_RATE_LIMITED);
+    }
+    if (error?.code === "otp_expired" || error?.code === "otp_disabled") {
+      return expiredRecovery(origin, locale);
+    }
+  } catch {
+    // Do not log credentials or label a transport failure as an expired link.
+  }
+  return recoveryConfirmation(origin, locale, token, CONFIRM_PAGE_RETRY);
+}
+
+/** Accepted when ANY holds:
+ *   • `Origin` is our public origin (every current browser's form POST);
+ *   • `Origin: null` (the page's no-referrer policy) AND
+ *     `Sec-Fetch-Site: same-origin`;
+ *   • the double-submit pair matches — the httpOnly SameSite=Lax cookie the
+ *     middleware set on the confirm page equals the hidden `csrf` field
+ *     (constant-time). This is the path for Safari < 16.4, which sends
+ *     `Origin: null` and no Sec-Fetch-Site. A cross-site POST carries no Lax
+ *     cookie and cannot read it, so it can never present a pair.
+ *  A foreign `Origin` is refused even with a matching pair. */
+function isSameOriginPost(request: Request, origin: string, formToken: string | null): boolean {
+  const o = request.headers.get("origin");
+  if (o && o !== "null") return o === origin;
+  if (request.headers.get("sec-fetch-site") === "same-origin") return true;
+  const cookieToken = readCookieFromHeader(request.headers.get("cookie"), CONFIRM_CSRF_COOKIE);
+  return confirmCsrfTokensMatch(cookieToken, formToken);
+}
+
+/** Single use: the confirm-page token cookie is cleared on every POST answer. */
+function clearConfirmCsrf(res: NextResponse): NextResponse {
+  res.cookies.set(CONFIRM_CSRF_COOKIE, "", { ...CONFIRM_CSRF_COOKIE_OPTIONS, maxAge: 0 });
+  return res;
 }
