@@ -1232,7 +1232,7 @@ test("J-NAV. one category from a projection shows only the worker's or employer'
       await page.goBack({ waitUntil: "commit" });
     } finally {
       releaseChunks();
-      await page.unroute("**/_next/static/chunks/**", holdChunks);
+      await page.unrouteAll({ behavior: "wait" });
     }
     await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu`);
     await expect(menu, `${actor} at ${width}px sees the restored menu after Back before hydration`).toBeVisible({ timeout: 10_000 });
