@@ -455,6 +455,14 @@ describe("one /dashboard/company/people render, 1 vs 15 brigades", () => {
 });
 
 describe("the brigade panel stays honest", () => {
+  it.each(["structure", "team"])("keeps the pre-migration roster card on the %s view without a read-error retry", async (view) => {
+    teamModelMissing = true;
+    await renderPeoplePage(view);
+    expect(renderedIds.has("team-roster-empty-company")).toBe(true);
+    expect(renderedIds.has("company-teams-unavailable")).toBe(false);
+    expect(renderedIds.has("company-team-tree")).toBe(false);
+  });
+
   it.each(["teams", "members"] as const)("shows a retry instead of an empty structure after a failed %s read", async (read) => {
     const { getTeamBrigadesData } = await import("@/lib/company/team-brigades");
     failedTeamRead = read;

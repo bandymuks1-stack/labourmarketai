@@ -532,12 +532,16 @@ export default async function CompanyPeoplePage({
 
       {showStructure ? (
         <div id="company-team-structure" className="scroll-mt-20" data-testid="company-people-structure-view">
-          {teamBrigades?.applied && teamBrigades.error === null ? (
+          {teamBrigades?.applied && teamBrigades.error !== null ? (
+            <UnavailableTeamList />
+          ) : teamBrigades?.applied ? (
             <CompanyTeamStructure
               organizationName={(companyRow.displayName || companyRow.legalName || "").trim()}
               teams={teamBrigades.teams}
             />
-          ) : <UnavailableTeamList />}
+          ) : (
+            <TeamRosterEmptyState variant={isStaffingAgency ? "agency" : "company"} />
+          )}
         </div>
       ) : null}
 
