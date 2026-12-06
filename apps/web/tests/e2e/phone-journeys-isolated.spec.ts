@@ -20,7 +20,7 @@ import {
   verifyCompanyAsLocalAdmin,
   onboardInvited,
 } from "./isolated-web-a-helpers";
-import { openEducationView } from "./education-view-link";
+import { expectOrgBoundAddress, expectOrgBoundPage, openEducationView } from "./education-view-link";
 
 /** The profile's block that holds a section (decision 0034: one block per screen, `?tab=`). */
 function profileTabOf(hash: string): string {
@@ -1730,9 +1730,12 @@ for (const phone of PHONES) {
       await expect(teamView).toHaveCount(0);
       await thumbSized(membersCard, "the members card");
       await membersCard.tap();
-      await expect(page).toHaveURL(/\/dashboard\/company\/people\?view=members$/);
+      await expectOrgBoundPage(page, /^\/en\/dashboard\/company\/people$/, "members", t.orgId, "the members view");
       await expect(members).toBeVisible({ timeout: 30_000 });
-      await expect(main.getByTestId("company-people-back")).toHaveAttribute("href", "/en/dashboard/company/people?view=menu");
+      expectOrgBoundAddress(
+        String(await main.getByTestId("company-people-back").getAttribute("href")),
+        /^\/en\/dashboard\/company\/people$/, "menu", t.orgId, "the back link",
+      );
       await expect(main.getByTestId("company-people-functions")).toHaveCount(0);
       await expect(teamView).toHaveCount(0);
       await fitsTheScreen(page, "the institution's people page");

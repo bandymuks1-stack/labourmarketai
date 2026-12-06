@@ -45,3 +45,24 @@ export async function openEducationView(
   expect(opened.searchParams.getAll("org"), "the page opened for the same institution").toEqual(orgs);
   return orgs[0] ?? null;
 }
+
+/**
+ * Prove an organization page address (a link's href or the page's URL) is
+ * bound to EXACTLY the expected organization (PR #4014): the pathname, the
+ * single `view`, a single `org` equal to `org`, and no other parameters.
+ * Query order is not a contract, so the address is parsed instead of
+ * matched by its ending.
+ */
+export function expectOrgBoundAddress(address: string, path: RegExp, view: string, org: string, what: string): void {
+  const url = new URL(address, "https://link.test");
+  expect(url.pathname, what).toMatch(path);
+  expect([...url.searchParams.keys()].sort(), `${what}: only the view and the organization`).toEqual(["org", "view"]);
+  expect(url.searchParams.getAll("view"), what).toEqual([view]);
+  expect(url.searchParams.getAll("org"), `${what} names the organization it was made for`).toEqual([org]);
+}
+
+/** Wait for the page to open `view`, then prove it is bound to `org` ({@link expectOrgBoundAddress}). */
+export async function expectOrgBoundPage(page: Page, path: RegExp, view: string, org: string, what: string): Promise<void> {
+  await page.waitForURL((u) => path.test(u.pathname) && u.searchParams.get("view") === view, { timeout: 30_000 });
+  expectOrgBoundAddress(page.url(), path, view, org, what);
+}
