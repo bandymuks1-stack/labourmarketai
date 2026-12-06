@@ -67,6 +67,8 @@ vi.mock("@/lib/billing/config", () => ({
   getBillingConfigFor: () => state.config,
   billingTrialEnabled: () => state.trialEnabled,
   billingPilotPassEnabled: () => state.pilotPassEnabled,
+  // Stripe Tax switch OFF (the default): the section reads no tax evidence.
+  billingStripeTaxEnabled: () => false,
 }));
 vi.mock("@/lib/billing/effective-entitlements", () => ({
   getEffectiveEntitlements: vi.fn(async () => state.ent),
@@ -85,6 +87,7 @@ vi.mock("@/lib/billing/org-invoices", () => ({
   readOrganizationInvoices: vi.fn(async () => invoiceRead.result),
 }));
 
+import { readOrganizationInvoices } from "@/lib/billing/org-invoices";
 import { AccountBillingSection } from "@/components/app/account-billing-section";
 
 async function render(billingReturn: string | null): Promise<string> {
@@ -139,6 +142,12 @@ describe("the organization's invoices sit inside the billing section (registry 7
     } finally {
       invoiceRead.result = { state: "not_authorized" };
     }
+  });
+  it("the scoped plan view never reads or renders invoice history, even for a manager", async () => {
+    vi.mocked(readOrganizationInvoices).mockClear();
+    const html = renderToStaticMarkup(await AccountBillingSection({ readOnly: true }));
+    expect(readOrganizationInvoices).not.toHaveBeenCalled();
+    expect(html).not.toContain('data-testid="account-billing-invoices"');
   });
   it("a member without billing authority sees no invoice block at all", async () => {
     invoiceRead.result = { state: "not_authorized" };

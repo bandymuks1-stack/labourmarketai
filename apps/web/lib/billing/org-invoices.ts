@@ -46,17 +46,26 @@ export async function readOrganizationInvoices(): Promise<OrgInvoicesResult> {
     testMode: cfg.testMode,
   });
   if (links.status !== "ok") return { state: "unknown" };
-  if (links.customerIds.length === 0) return { state: "no_customer" };
+  if (links.customerIds.length === 0) {
+    return { state: links.truncated || links.subscriptionCustomers.size > 0 ? "unknown" : "no_customer" };
+  }
 
+  // Unreadable links may hide a former payer even when another customer
+  // returned a valid (possibly empty) page.
+  const partialLinks = links.truncated === true || [...links.subscriptionCustomers.values()].includes(null);
   const provider = await getBillingProvider();
-  if (!provider.active || !provider.listCustomerInvoices) return { state: "unknown" };
+  if (!provider.active || provider.id !== cfg.state || !provider.listCustomerInvoices) return { state: "unknown" };
   const list = provider.listCustomerInvoices.bind(provider);
 
   const reads: CustomerInvoiceRead[] = await Promise.all(
     links.customerIds.map(async (customerId): Promise<CustomerInvoiceRead> => {
       try {
         const r = await list(customerId);
-        return r.ok ? { ok: true, invoices: r.invoices, hasMore: r.hasMore } : { ok: false };
+        if (!r.ok) return { ok: false };
+        // The list endpoint returns an unexpanded customer ID. Reject any
+        // response that does not belong to the customer we actually queried.
+        if (r.invoices.some((invoice) => invoice.customer !== customerId)) return { ok: false };
+        return { ok: true, invoices: r.invoices, hasMore: r.hasMore || partialLinks };
       } catch {
         return { ok: false };
       }
@@ -65,7 +74,7 @@ export async function readOrganizationInvoices(): Promise<OrgInvoicesResult> {
 
   return buildOrgInvoiceList({
     organizationId: access.organizationId,
-    subscriptionIds: links.subscriptionIds,
+    subscriptionCustomers: links.subscriptionCustomers,
     livemode: !cfg.testMode,
     reads,
   });

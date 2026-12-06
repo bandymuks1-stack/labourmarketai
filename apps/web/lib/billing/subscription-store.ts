@@ -633,7 +633,7 @@ export async function hasRecentUserRefreshForSubject(input: {
 // ─── Organization invoice links (registry 7.20) ─────────────────────────────
 
 export type OrganizationBillingLinks =
-  | { status: "ok"; customerIds: string[]; subscriptionIds: string[] }
+  | { status: "ok"; customerIds: string[]; subscriptionCustomers: ReadonlyMap<string, string | null>; truncated?: boolean }
   | { status: "needs-migration" }
   | { status: "error" };
 
@@ -658,23 +658,30 @@ export async function readOrganizationBillingLinks(input: {
       .eq("provider", "stripe")
       .eq("organization_id", input.organizationId)
       .eq("test_mode", input.testMode)
-      .limit(50);
+      .order("id")
+      .limit(51);
     if (error) {
       if (error.code === RELATION_ABSENT || error.code === UNDEFINED_COLUMN) return { status: "needs-migration" };
       return { status: "error" };
     }
     const rows = (data as Array<{ provider_customer_id: unknown; provider_subscription_id: unknown }> | null) ?? [];
     const customerIds = new Set<string>();
-    const subscriptionIds = new Set<string>();
-    for (const r of rows) {
+    const subscriptionCustomers = new Map<string, string | null>();
+    // One look-ahead row prevents a capped read from claiming full history.
+    for (const r of rows.slice(0, 50)) {
       const sub = typeof r.provider_subscription_id === "string" ? r.provider_subscription_id : null;
       if (sub?.startsWith("manual_")) continue;
-      if (typeof r.provider_customer_id === "string" && r.provider_customer_id.startsWith("cus_")) {
-        customerIds.add(r.provider_customer_id);
+      const customer = typeof r.provider_customer_id === "string" && /^cus_[a-zA-Z0-9]+$/.test(r.provider_customer_id)
+        ? r.provider_customer_id : null;
+      if (customer) customerIds.add(customer);
+      if (sub?.startsWith("sub_")) {
+        // Keep invalid and conflicting links as a denial, never as a fallback
+        // that lets a different payer claim this subscription via metadata.
+        const previous = subscriptionCustomers.get(sub);
+        subscriptionCustomers.set(sub, previous === undefined || previous === customer ? customer : null);
       }
-      if (sub?.startsWith("sub_")) subscriptionIds.add(sub);
     }
-    return { status: "ok", customerIds: [...customerIds], subscriptionIds: [...subscriptionIds] };
+    return { status: "ok", customerIds: [...customerIds], subscriptionCustomers, truncated: rows.length > 50 };
   } catch {
     // No service key (local / preview) or a client fault: unknown, never "none".
     return { status: "error" };

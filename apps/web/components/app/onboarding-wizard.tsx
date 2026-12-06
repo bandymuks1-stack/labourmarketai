@@ -14,6 +14,7 @@ import { DarkListbox } from "@/components/ui/DarkListbox";
 import {
   countryOptionsForLocale,
   type CountryOption,
+  exactCountryOption,
   filterCountryOptions,
 } from "@/lib/location/country-options";
 import { PROFESSION_SLUGS } from "@/lib/taxonomy/profession-skills";
@@ -123,6 +124,7 @@ export function OnboardingWizard({
   invitationToken = null,
   invitationReviewNotice = null,
   defaultProfessionSlug = null,
+  defaultProfessions = [],
   doorIntents = [],
   doorWords = null,
   employerVisibility = null,
@@ -154,6 +156,10 @@ export function OnboardingWizard({
   invitationReviewNotice?: string | null;
   /** Registry profession the sentence named (exactly one), else null. */
   defaultProfessionSlug?: string | null;
+  /** The trades a partner declared about an invited person (Nonstop
+   *  referral P2): SUGGESTIONS the person adds with one tap — never
+   *  pre-selected, never stored on their behalf. */
+  defaultProfessions?: readonly ProfessionEntry[];
   /** The landing DOOR the person came through, when `returnTo` is exactly
    *  the path the first-run router hands these intents (lib/onboarding/
    *  landing-handoff, `nextPathForIntents` inverted). A door is a default,
@@ -254,6 +260,18 @@ export function OnboardingWizard({
           .map((p) => selfDeclaredProfessionKey(p.label as string)),
       ),
     [professions],
+  );
+  // The trades a partner declared, OFFERED as one-tap suggestions the person
+  // adds themselves — never pre-selected (Nonstop referral P2).
+  const declaredSuggestions = useMemo(
+    () =>
+      defaultProfessions.filter((p) =>
+        p.slug
+          ? PROFESSION_SLUGS.includes(p.slug) && !namedSlugs.has(p.slug)
+          : Boolean(normalizeSelfDeclaredProfession(p.label)) &&
+            !namedWords.has(selfDeclaredProfessionKey(p.label as string)),
+      ),
+    [defaultProfessions, namedSlugs, namedWords],
   );
   /** Registry professions whose name contains what is being typed. SUGGESTIONS,
    *  never a filter on what may be entered: anything typed can be added as it
@@ -589,15 +607,6 @@ export function OnboardingWizard({
           <h1 className="font-display text-3xl font-bold tracking-tightest text-text-primary">
             {t("rolePicker.intentHeading")}
           </h1>
-          {/* What the product is FOR, in one line, before any choice — the
-              same for a worker, a company, an agency and a school (owner
-              correction 2026-09-26: a daily work system, not a search). */}
-          <p
-            className="text-sm leading-relaxed text-text-secondary"
-            data-testid="onboarding-lead"
-          >
-            {t("rolePicker.intentLead")}
-          </p>
           {/*
            * Doctrine §5.5 — no person fits in one category — still holds, and
            * the multi-select promise is still stated BEFORE anything is
@@ -664,11 +673,8 @@ export function OnboardingWizard({
           )}
         </header>
 
-        {/* UX gap SH-2 (2026-11-18): the hint is in the flow above the cards,
-            not in the fixed phone bar, where it made the bar 116 px high and
-            pushed the cards below the first screen. A premature tap is still
-            explained by the bar's `error_role_required` refusal. The hint has its
-            own sentence (`role_step_hint`) and goes with the first pick. */}
+        {/* The one instruction of the step (UX gap SH-2): why Continue is not
+            active yet. It goes with the first pick. */}
         {!error && intents.size === 0 && (
           <p className="text-xs leading-relaxed text-text-muted" data-testid="onboarding-continue-hint">
             {t("role_step_hint")}
@@ -720,9 +726,6 @@ export function OnboardingWizard({
                       <span className="font-display text-sm font-semibold text-text-primary">
                         {t(`rolePicker.intent.${intent}.title`)}
                       </span>
-                    </span>
-                    <span className="text-xs leading-relaxed text-text-muted">
-                      {t(`rolePicker.intent.${intent}.desc`)}
                     </span>
                   </span>
                 </button>
@@ -850,6 +853,7 @@ export function OnboardingWizard({
           ariaLabel={t("country_label")}
           searchable
           filter={filterCountryOptions}
+          exactMatch={exactCountryOption}
           searchPlaceholder={t("country_search_placeholder")}
           searchEmptyLabel={t("country_search_empty")}
           testId="onboarding-country"
@@ -1019,6 +1023,26 @@ export function OnboardingWizard({
                 {t("profession_add")}
               </Button>
             </div>
+            {professionDraft.trim() === "" && declaredSuggestions.length > 0 && (
+              <ul className="flex flex-wrap gap-2" data-testid="onboarding-declared-suggestions">
+                {declaredSuggestions.map((p) => (
+                  <li key={p.slug ?? `l:${p.label}`}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        p.slug
+                          ? addRegistryProfession(p.slug)
+                          : setProfessions((prev) => [...prev, { slug: null, label: p.label }])
+                      }
+                      data-testid="onboarding-declared-suggestion"
+                      className="rounded-full border border-dashed border-ink-500 px-3 py-1 text-sm text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary"
+                    >
+                      + {showProfession(p)}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             {professionSuggestions.length > 0 && (
               <ul
                 className="flex flex-wrap gap-2"

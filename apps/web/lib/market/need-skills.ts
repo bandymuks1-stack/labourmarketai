@@ -82,11 +82,16 @@ export function namesOccupationOutsideCatalogue(text: string): boolean {
   return PROFESSION_HINTS_LT.some((row) => row.notWhen?.some((x) => folded.includes(foldText(x))));
 }
 
-export function detectNeedProfession(text: string): string | null {
+export function detectNeedProfession(
+  text: string,
+  /** The lexicon rows to read — PROFESSION_HINTS_LT unless a caller adds its
+   *  own field-scoped rows (declared trade fields add DECLARED_TRADE_HINTS). */
+  rows: readonly { slug: string; needles: string[]; notWhen?: string[] }[] = PROFESSION_HINTS_LT,
+): string | null {
   const folded = foldText(text);
   if (!folded.trim()) return null;
   let best: { slug: string; len: number } | null = null;
-  for (const row of PROFESSION_HINTS_LT) {
+  for (const row of rows) {
     if (row.notWhen?.some((x) => folded.includes(foldText(x)))) continue;
     for (const n of row.needles) {
       const needle = foldText(n);

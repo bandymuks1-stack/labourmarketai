@@ -11,6 +11,7 @@ export interface AccountBillingInvoicesLabels {
   readonly noCustomer: string;
   readonly unknown: string;
   readonly empty: string;
+  readonly coverage: string;
   readonly incomplete: string;
   readonly number: string;
   readonly noNumber: string;
@@ -71,7 +72,8 @@ export function AccountBillingInvoices({
       {result.state === "unknown" ? note(labels.unknown, "text-state-warning") : null}
       {result.state === "list" ? (
         <>
-          {result.invoices.length === 0 ? note(labels.empty) : null}
+          {result.invoices.length === 0 && !result.incomplete ? note(labels.empty) : null}
+          {result.invoices.length > 0 ? note(labels.coverage) : null}
           {result.invoices.length > 0 ? (
             <ul className="flex flex-col gap-2" data-testid="account-billing-invoice-list">
               {result.invoices.map((inv) => {
@@ -80,7 +82,7 @@ export function AccountBillingInvoices({
                 const period =
                   inv.periodStart !== null && inv.periodEnd !== null
                     ? `${formatInvoiceDate(inv.periodStart, locale)} – ${formatInvoiceDate(inv.periodEnd, locale)}`
-                    : labels.oneTime;
+                    : inv.oneTime ? labels.oneTime : labels.notReported;
                 return (
                   <li
                     key={inv.id}

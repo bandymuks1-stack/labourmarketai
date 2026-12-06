@@ -20,6 +20,7 @@ const OTHER = "org-b";
 function invoice(over: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     id: "in_1",
+    customer: "cus_1",
     object: "invoice",
     number: "ABCD-0001",
     status: "paid",
@@ -70,7 +71,18 @@ describe("the gate — authorization before anything else", () => {
 });
 
 describe("attribution — only this organization's invoices", () => {
-  const scope = { organizationId: ORG, subscriptionIds: new Set(["sub_org"]) };
+  const scope = { organizationId: ORG, subscriptionCustomers: new Map([["sub_org", "cus_1"]]) };
+  it("rejects conflicting attribution across modern and legacy snapshots and the invoice", () => {
+    const other = { subscription: "sub_org", metadata: { organization_id: OTHER } };
+    const matching = { subscription: "sub_org", metadata: { organization_id: ORG } };
+    expect(invoiceBelongsToOrganization(invoice({ parent: { subscription_details: other } }), scope)).toBe(false);
+    expect(invoiceBelongsToOrganization(invoice({
+      parent: { subscription_details: matching }, subscription_details: other,
+    }), scope)).toBe(false);
+    expect(invoiceBelongsToOrganization(invoice({
+      metadata: {}, subscription: "sub_personal", parent: { subscription_details: { subscription: "sub_org" } },
+    }), scope)).toBe(false);
+  });
   it("invoice metadata naming the organization (the 1 € pass) belongs", () => {
     expect(invoiceBelongsToOrganization(invoice(), scope)).toBe(true);
   });
@@ -137,8 +149,18 @@ describe("normalization — the figures Stripe reported, nothing invented", () =
     expect(v.periodStart).toBe(1_761_000_000);
     expect(v.periodEnd).toBe(1_763_600_000);
   });
+  it("a partial or absent line range does not borrow the previous cycle or imply a one-off", () => {
+    for (const lines of [null, { data: [] }, { has_more: true, data: [{ period: { start: 10, end: 20 } }] }]) {
+      expect(normalizeInvoice(invoice({
+        lines, subscription: "sub_org", period_start: 10, period_end: 20,
+      }), { livemode: true })).toMatchObject({ oneTime: false, periodStart: null, periodEnd: null });
+    }
+  });
   it("drafts, unknown statuses and the other Stripe mode are dropped", () => {
     expect(normalizeInvoice(invoice({ status: "draft", number: null }), { livemode: true })).toBeNull();
+    for (const invalid of [{ livemode: undefined }, { livemode: "yes" }, { created: 1e15 }, { total: 99.8 }]) {
+      expect(normalizeInvoice(invoice(invalid), { livemode: true })).toBeNull();
+    }
     expect(normalizeInvoice(invoice({ status: "weird" }), { livemode: true })).toBeNull();
     expect(normalizeInvoice(invoice({ livemode: false }), { livemode: true })).toBeNull();
     for (const status of ["paid", "open", "void", "uncollectible"]) {
@@ -151,12 +173,14 @@ describe("normalization — the figures Stripe reported, nothing invented", () =
     expect(stripeHostedUrl("https://evil.example/stripe.com")).toBeNull();
     expect(stripeHostedUrl("https://stripe.com.evil.example/x")).toBeNull();
     expect(stripeHostedUrl("javascript:alert(1)")).toBeNull();
+    expect(stripeHostedUrl("https://dashboard.stripe.com/x")).toBeNull();
+    expect(stripeHostedUrl("https://user@invoice.stripe.com/i/x")).toBeNull();
     expect(normalizeInvoice(invoice({ hosted_invoice_url: "https://evil.example/x" }), { livemode: true })?.hostedInvoiceUrl).toBeNull();
   });
 });
 
 describe("the list — honest states", () => {
-  const base = { organizationId: ORG, subscriptionIds: ["sub_org"], livemode: true };
+  const base = { organizationId: ORG, subscriptionCustomers: new Map([["sub_org", "cus_1"]]), livemode: true };
   it("no customer → no_customer", () => {
     expect(buildOrgInvoiceList({ ...base, reads: [] })).toEqual({ state: "no_customer" });
   });

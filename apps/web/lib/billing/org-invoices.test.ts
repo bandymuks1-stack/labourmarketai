@@ -33,6 +33,7 @@ const MANAGER = { subject: { type: "organization" as const, id: "org-a" }, payer
 function paidPass(over: Record<string, unknown> = {}) {
   return {
     id: "in_pass",
+    customer: "cus_payer",
     number: "LM-0001",
     status: "paid",
     livemode: true,
@@ -53,7 +54,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.config = { state: "stripe_live", testMode: false };
   subject.mockResolvedValue(MANAGER as never);
-  links.mockResolvedValue({ status: "ok", customerIds: ["cus_payer"], subscriptionIds: [] });
+  links.mockResolvedValue({ status: "ok", customerIds: ["cus_payer"], subscriptionCustomers: new Map() });
   listInvoices.mockResolvedValue({ ok: true, invoices: [paidPass()], hasMore: false });
   providerOf.mockResolvedValue({ id: "stripe_live", active: true, listCustomerInvoices: listInvoices } as never);
 });
@@ -81,7 +82,7 @@ describe("authorization — a non-manager or another organization gets nothing",
   });
   it("a co-manager of organization B sees B's invoices only — A's invoice on the same payer customer is filtered out", async () => {
     subject.mockResolvedValue({ ...MANAGER, subject: { type: "organization", id: "org-b" } } as never);
-    links.mockResolvedValue({ status: "ok", customerIds: ["cus_payer"], subscriptionIds: [] });
+    links.mockResolvedValue({ status: "ok", customerIds: ["cus_payer"], subscriptionCustomers: new Map() });
     listInvoices.mockResolvedValue({
       ok: true,
       invoices: [paidPass(), paidPass({ id: "in_b", metadata: { organization_id: "org-b" } })],
@@ -104,9 +105,25 @@ describe("honest states", () => {
     expect(listInvoices).not.toHaveBeenCalled();
   });
   it("no stored customer yet → no_customer, Stripe not called", async () => {
-    links.mockResolvedValue({ status: "ok", customerIds: [], subscriptionIds: [] });
+    links.mockResolvedValue({ status: "ok", customerIds: [], subscriptionCustomers: new Map() });
     expect(await readOrganizationInvoices()).toEqual({ state: "no_customer" });
     expect(listInvoices).not.toHaveBeenCalled();
+  });
+  it("a truncated store read never claims a complete history or an absent payer", async () => {
+    links.mockResolvedValue({ status: "ok", customerIds: ["cus_payer"], subscriptionCustomers: new Map(), truncated: true });
+    expect(await readOrganizationInvoices()).toMatchObject({ state: "list", incomplete: true });
+    links.mockResolvedValue({ status: "ok", customerIds: [], subscriptionCustomers: new Map(), truncated: true });
+    expect(await readOrganizationInvoices()).toEqual({ state: "unknown" });
+  });
+  it.each([true, false])("marks a readable subset incomplete when a payer link is invalid (empty=%s)", async (empty) => {
+    links.mockResolvedValue({
+      status: "ok", customerIds: ["cus_payer"],
+      subscriptionCustomers: new Map([["sub_bad", null], ["sub_a", "cus_payer"]]),
+    });
+    listInvoices.mockResolvedValue({ ok: true, invoices: empty ? [] : [paidPass()], hasMore: false });
+    const result = await readOrganizationInvoices();
+    expect(result).toMatchObject({ state: "list", incomplete: true });
+    expect(result.state === "list" && result.invoices.length).toBe(empty ? 0 : 1);
   });
   it("the store read fails (or is not migrated) → unknown", async () => {
     links.mockResolvedValue({ status: "error" });
@@ -150,16 +167,42 @@ describe("honest states", () => {
     });
   });
   it("two customers (two payers over time), one read fails → the rest shows, marked incomplete", async () => {
-    links.mockResolvedValue({ status: "ok", customerIds: ["cus_1", "cus_2"], subscriptionIds: [] });
+    links.mockResolvedValue({ status: "ok", customerIds: ["cus_1", "cus_2"], subscriptionCustomers: new Map() });
     listInvoices.mockImplementation(async (id: string) =>
-      id === "cus_1" ? { ok: true, invoices: [paidPass()], hasMore: false } : { ok: false, reason: "rate_limit" },
+      id === "cus_1" ? { ok: true, invoices: [paidPass({ customer: id })], hasMore: false } : { ok: false, reason: "rate_limit" },
     );
     expect(await readOrganizationInvoices()).toMatchObject({ state: "list", incomplete: true });
   });
+  it("requires the stored payer/subscription pair even with matching organization metadata", async () => {
+    links.mockResolvedValue({
+      status: "ok", customerIds: ["cus_1", "cus_2"],
+      subscriptionCustomers: new Map([["sub_1", "cus_1"], ["sub_2", "cus_2"], ["sub_bad", null]]),
+    });
+    listInvoices.mockImplementation(async (customer: string) => ({
+      ok: true, hasMore: false,
+      invoices: [
+        paidPass({ id: "in_" + customer, customer, metadata: {}, subscription: customer === "cus_1" ? "sub_1" : "sub_2" }),
+        paidPass({ id: "wrong_" + customer, customer, subscription: customer === "cus_1" ? "sub_2" : "sub_1" }),
+        paidPass({ id: "bad_" + customer, customer, subscription: "sub_bad" }),
+      ],
+    }));
+    const result = await readOrganizationInvoices();
+    expect(result.state === "list" && result.invoices.map((row) => row.id)).toEqual(["in_cus_1", "in_cus_2"]);
+  });
   it("a TEST-mode config reads test rows and drops live invoices", async () => {
     state.config = { state: "stripe_test", testMode: true };
+    providerOf.mockResolvedValue({ id: "stripe_test", active: true, listCustomerInvoices: listInvoices } as never);
     const r = await readOrganizationInvoices();
     expect(links).toHaveBeenCalledWith({ organizationId: "org-a", testMode: true });
-    expect(r).toEqual({ state: "list", invoices: [], incomplete: false });
+    expect(r).toEqual({ state: "list", invoices: [], incomplete: true });
+  });
+  it("does not reach the provider in a mismatched adapter mode", async () => {
+    state.config = { state: "stripe_test", testMode: true };
+    expect(await readOrganizationInvoices()).toEqual({ state: "unknown" });
+    expect(listInvoices).not.toHaveBeenCalled();
+  });
+  it.each(["cus_other", null])("rejects an unexpected customer %s even when the organization matches", async (customer) => {
+    listInvoices.mockResolvedValue({ ok: true, invoices: [paidPass({ customer })], hasMore: false });
+    expect(await readOrganizationInvoices()).toEqual({ state: "unknown" });
   });
 });

@@ -1,6 +1,6 @@
 /**
  * The invoice block (registry 7.20) rendered with the REAL catalogs in every
- * active locale: each honest state says its own sentence, the figures and the
+ * catalog locale: each honest state says its own sentence, the figures and the
  * Stripe links show, and the copy holds the product-copy rules.
  */
 import { describe, expect, it } from "vitest";
@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { activeLocales } from "@/lib/i18n/config";
+import { locales } from "@/lib/i18n/config";
 import { AccountBillingInvoices, type AccountBillingInvoicesLabels } from "@/components/app/account-billing-invoices";
 import type { OrgInvoicesResult, OrgInvoiceView } from "@/lib/billing/org-invoices-core";
 
@@ -26,6 +26,7 @@ const PASS: OrgInvoiceView = {
   id: "in_1",
   number: "LM-0001",
   created: 1_761_200_000,
+  oneTime: true,
   periodStart: null,
   periodEnd: null,
   amountExcludingTax: 100,
@@ -43,11 +44,11 @@ const render = (result: OrgInvoicesResult | null, loc = "en") => {
 };
 
 describe("catalog parity", () => {
-  it("every active locale carries every invoice key, non-empty, with no [EN] shell", () => {
+  it("every catalog locale carries every invoice key, non-empty, with no [EN] shell", () => {
     const keys = (o: Copy, p = ""): string[] =>
       Object.entries(o).flatMap(([k, v]) => (v && typeof v === "object" ? keys(v as Copy, `${p}${k}.`) : [`${p}${k}`]));
     const en = keys(copyOf("en")).sort();
-    for (const loc of activeLocales) {
+    for (const loc of locales) {
       const c = copyOf(loc);
       expect(keys(c).sort(), loc).toEqual(en);
       for (const k of en) {
@@ -58,7 +59,7 @@ describe("catalog parity", () => {
     }
   });
   it("product-copy rules: no 'demo', no verification claim, LT speaks 'jūs' (never 'tu')", () => {
-    for (const loc of activeLocales) {
+    for (const loc of locales) {
       const text = JSON.stringify(copyOf(loc)).toLowerCase();
       expect(text, loc).not.toMatch(/demo/);
       expect(text, loc).not.toMatch(/verified|patvirtint|verifi/);
@@ -69,13 +70,13 @@ describe("catalog parity", () => {
   });
 });
 
-describe("states, in every active locale", () => {
+describe("states, in every catalog locale", () => {
   it("not authorized → nothing at all", () => {
-    for (const loc of activeLocales) expect(render({ state: "not_authorized" }, loc), loc).toBe("");
+    for (const loc of locales) expect(render({ state: "not_authorized" }, loc), loc).toBe("");
     expect(render(null)).toBe("");
   });
   it("billing off / no customer / unknown / empty each say their own sentence", () => {
-    for (const loc of activeLocales) {
+    for (const loc of locales) {
       const c = copyOf(loc);
       expect(render({ state: "billing_off" }, loc), loc).toContain(String(c.billingOff));
       expect(render({ state: "no_customer" }, loc), loc).toContain(String(c.noCustomer));
@@ -83,13 +84,17 @@ describe("states, in every active locale", () => {
       expect(unknown, loc).toContain(String(c.unknown));
       // UNKNOWN never reads as "no invoices".
       expect(unknown, loc).not.toContain(String(c.empty));
+      const partial = render({ state: "list", invoices: [], incomplete: true }, loc);
+      expect(partial, loc).not.toContain(String(c.empty));
+      expect(partial, loc).toContain(String(c.incomplete));
       expect(render({ state: "list", invoices: [], incomplete: false }, loc), loc).toContain(String(c.empty));
     }
   });
   it("the paid 1 € invoice shows number, date, one-time, excl. VAT, VAT, total, status and both Stripe links", () => {
-    for (const loc of activeLocales) {
+    for (const loc of locales) {
       const c = copyOf(loc);
       const html = render({ state: "list", invoices: [PASS], incomplete: false }, loc);
+      expect(html, loc).toContain(String(c.coverage));
       expect(html, loc).toContain("LM-0001");
       expect(html, loc).toContain(String(c.oneTime));
       expect(html, loc).toContain(String((c.status as Copy).paid));
@@ -110,6 +115,11 @@ describe("states, in every active locale", () => {
     expect(html).toContain("not reported");
     expect(html).not.toContain("€0.00");
     expect(html).toContain(String(copyOf("en").incomplete));
+  });
+  it("an unknown subscription period is never called a one-time payment", () => {
+    const html = render({ state: "list", invoices: [{ ...PASS, oneTime: false }], incomplete: false });
+    expect(html).toContain(String(copyOf("en").notReported));
+    expect(html).not.toContain(String(copyOf("en").oneTime));
   });
   it("a service period is stated when Stripe reports one; no link when Stripe gave none", () => {
     const html = render({

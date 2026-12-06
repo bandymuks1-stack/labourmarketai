@@ -26,6 +26,7 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
+  readOrganizationBillingLinks,
   recordWebhookEvent,
   markWebhookProcessed,
   markWebhookFailed,
@@ -66,6 +67,11 @@ function installFakeAdmin(handler: Handler): Call[] {
           // M-P0-7 subject scoping filters (`.is("origin_organization_id", null)`)
           is(col: string, val: unknown) {
             call.filters.push([col, val]);
+            return builder;
+          },
+          order: () => builder,
+          limit: (count: number) => {
+            call.filters.push(["limit", count]);
             return builder;
           },
           maybeSingle: () => Promise.resolve(finish()),
@@ -360,5 +366,46 @@ describe("applyInvoicePayment — duplicate success events are a no-op", () => {
     const calls = installFakeAdmin(() => ({}));
     expect(await applyInvoicePayment(null, "succeeded")).toBe("ok");
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe("organization invoice history", () => {
+  it("uses only the organization's Stripe rows in the selected mode and caps the customer list", async () => {
+    const calls = installFakeAdmin(() => ({
+      data: [
+        { provider_customer_id: "cus_manual", provider_subscription_id: "manual_1" },
+        ...Array.from({ length: 50 }, (_, i) => ({
+          provider_customer_id: "cus_" + i, provider_subscription_id: "sub_" + i,
+        })),
+      ],
+    }));
+    const result = await readOrganizationBillingLinks({ organizationId: "org-a", testMode: true });
+    expect(calls).toEqual([{
+      table: "billing_subscriptions", op: "select", args: ["provider_customer_id, provider_subscription_id"],
+      filters: [["provider", "stripe"], ["organization_id", "org-a"], ["test_mode", true], ["limit", 51]],
+    }]);
+    expect(result.status).toBe("ok");
+    if (result.status !== "ok") return;
+    expect(result.truncated).toBe(true);
+    expect(result.customerIds).toHaveLength(49);
+    expect(result.customerIds).not.toContain("cus_manual");
+    expect(result.customerIds).not.toContain("cus_49");
+    expect(result.subscriptionCustomers.has("sub_49")).toBe(false);
+    expect(result.subscriptionCustomers.get("sub_2")).toBe("cus_2");
+  });
+  it("an invalid or contradictory customer never authorizes a subscription", async () => {
+    installFakeAdmin(() => ({ data: [
+      { provider_customer_id: null, provider_subscription_id: "sub_missing" },
+      { provider_customer_id: "not_a_customer", provider_subscription_id: "sub_invalid" },
+      { provider_customer_id: "cus_1", provider_subscription_id: "sub_conflict" },
+      { provider_customer_id: "cus_2", provider_subscription_id: "sub_conflict" },
+    ] }));
+    const links = await readOrganizationBillingLinks({ organizationId: "org-a", testMode: false });
+    expect(links.status).toBe("ok");
+    if (links.status !== "ok") return;
+    expect(links.customerIds).toEqual(["cus_1", "cus_2"]);
+    for (const id of ["sub_missing", "sub_invalid", "sub_conflict"]) {
+      expect(links.subscriptionCustomers.get(id)).toBeNull();
+    }
   });
 });

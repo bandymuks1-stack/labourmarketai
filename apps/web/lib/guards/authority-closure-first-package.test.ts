@@ -157,6 +157,8 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-10-21: skill confirmation withdrawal phase B (cross-party
       // standing read door; RED, needs-human-gate, NOT applied).
       "20261021095500_",
+      // 2026-10-23, renumbered 2026-11-30 from 20261023120000 (never applied) (RED by GRANT/REVOKE + billing, needs-human-gate): Stripe Tax evidence table.
+      "20261130090000_",
       // 2026-10-23 (RED, needs-human-gate, NOT applied): CAL-8 shift patterns
       // (one nullable column on work_plan_entries + create_work_plan_entry_v2).
       "20261023160000_",
@@ -271,6 +273,15 @@ describe("the four migrations ship paired, gated and stated", () => {
       "20261128142955_experience_reply_moderation_atomic_v1.sql",
       // 2026-11-29 START €95: one-row plans data UPDATE, independent of the 2026-10-06 closure.
       "20261129124056_plans_start_95_v1.sql",
+      // 2026-11-30 owner approval: chat participants added later read only from when they are added;
+      // the service-only add RPC. RED draft, needs-human-gate, NOT applied.
+      "20261130080000_conversation_participant_add_and_visible_from_v1.sql",
+      // 2026-11-30 Nonstop partner referrals (#3885): retry/reprocess reads that keep the partner's link,
+      // the reservation release and the signup-confirmation mailbox proof (owner decision 2026-12-01),
+      // then a one-off acceptance repair. Independent of the 2026-10-06 closure. RED draft, needs-human-gate,
+      // NOT applied.
+      "20261130210000_external_referral_link_and_reservation_v1.sql",
+      "20261130210100_nonstop_referral_acceptance_repair_v1.sql",
       // 2026-11-22 owner order: a privacy request is never shared with an agency (one SECURITY DEFINER body;
       // RED draft, needs-human-gate, NOT applied).
       "20261122180000_",
@@ -302,6 +313,16 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-11-22 owner decision (open agency board): the open-need readers name no client; v2 adds the
       // need's facts. Two SECURITY DEFINER bodies replaced + one new reader; draft, NOT applied.
       "20261122170000_",
+      // 2026-12-01 Nonstop partner referrals (#3887): expired-link renewal, new-referral address guard,
+      // retry candidates exemption. Independent of the 2026-10-06 closure. RED draft, needs-human-gate,
+      // NOT applied.
+      "20261201061500_external_referral_renewal_v1.sql",
+      // 2026-12-01 Nonstop referral P2 (#3888): the person's own referral read (list_my_referral_context_v1).
+      // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261201090000_referral_declared_context_to_profile_v1.sql",
+      // 2026-12-04 public job board pages on the index, then joins the page (search_public_vacancy_previews_v1).
+      // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261204120000_public_vacancy_board_page_on_index_v1.sql",
     ];
     const before = names.filter(
       (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),
@@ -399,7 +420,9 @@ describe("F-1 - conversation creation: the server decides, the database refuses 
   it("in the core, the service client is used ONLY to add the OTHER participants, after the authority gate", () => {
     const core = strip(rd("lib/communication/communication-core.ts", APP));
     const uses = core.match(/createAdminClient\(\)/g) ?? [];
-    expect(uses).toHaveLength(1);
+    // Two since 20261130080000: the creation insert, and the add to an EXISTING
+    // thread (addConversationParticipantsCore), pinned in the test below.
+    expect(uses).toHaveLength(2);
     expect(core.indexOf("isContactAuthority(authority)")).toBeGreaterThan(-1);
     expect(core.indexOf("!isContactAuthority(authority)")).toBeLessThan(core.indexOf("createAdminClient()"));
     expect(core).toMatch(/createAdminClient\(\)\)\s*\.from\("conversation_participants"\)/);
@@ -420,6 +443,19 @@ describe("F-1 - conversation creation: the server decides, the database refuses 
       const body = strip(rd(`supabase/migrations/${f}.sql`));
       expect(body, f).not.toMatch(/grant [^;]*on (table )?public\.(conversations|conversation_messages)\b[^;]*to service_role/);
     }
+  });
+  it("the second service-client use is ONE call of the service-only add RPC, after a per-person authority check", () => {
+    const core = strip(rd("lib/communication/communication-core.ts", APP));
+    const at = core.lastIndexOf("createAdminClient()");
+    const call = core.slice(at, core.indexOf("});", at));
+    expect(call).toMatch(/^createAdminClient\(\)\)\.rpc\("add_conversation_participant_v1", \{/);
+    expect(call).not.toMatch(/\.(from|select|insert|update|delete|upsert)\(/);
+    const gate = core.indexOf("ids.every((id) => isContactAuthority(authorities.get(id)))");
+    expect(gate).toBeGreaterThan(-1);
+    expect(gate).toBeLessThan(at);
+    const sql = strip(rd("supabase/migrations/20261130080000_conversation_participant_add_and_visible_from_v1.sql"));
+    expect(sql).toMatch(/grant execute on function public\.add_conversation_participant_v1\(uuid, uuid, uuid\) to service_role;/);
+    expect(sql).not.toMatch(/grant [^;]*on (table )?public\.conversation[a-z_]*\b[^;]*to service_role/);
   });
 });
 

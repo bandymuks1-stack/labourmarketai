@@ -31,6 +31,8 @@
  * more pages than one read returns).
  */
 
+import { PILOT_PASS_PURPOSE } from "@/lib/billing/pilot-pass-core";
+
 export type OrgInvoiceStatus = "paid" | "open" | "void" | "uncollectible";
 
 export interface OrgInvoiceView {
@@ -39,7 +41,8 @@ export interface OrgInvoiceView {
   readonly number: string | null;
   /** Unix seconds. */
   readonly created: number;
-  /** Service period (unix seconds); null when the invoice is a one-off charge. */
+  readonly oneTime: boolean;
+  /** Service period (unix seconds); null for a one-off or an unknown range. */
   readonly periodStart: number | null;
   readonly periodEnd: number | null;
   /** Minor units (cents). Null = Stripe did not report it (shown as unknown). */
@@ -59,7 +62,7 @@ export type OrgInvoicesResult =
   | { readonly state: "billing_off" }
   /** Personal workspace, unauthenticated, or no billing authority: nothing. */
   | { readonly state: "not_authorized" }
-  /** The organization has never been linked to a provider customer. */
+  /** No provider customer is currently linked to this organization. */
   | { readonly state: "no_customer" }
   /** A read failed — the invoices are UNKNOWN, not absent. */
   | { readonly state: "unknown" }
@@ -99,7 +102,7 @@ const rec = (v: unknown): Record<string, unknown> | null =>
   v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 const str = (v: unknown): string | null => (typeof v === "string" && v.length > 0 ? v : null);
 const int = (v: unknown): number | null =>
-  typeof v === "number" && Number.isFinite(v) ? Math.trunc(v) : null;
+  typeof v === "number" && Number.isSafeInteger(v) ? v : null;
 const idOf = (v: unknown): string | null => str(v) ?? str(rec(v)?.id);
 
 /** Only Stripe's own hosted pages are linked — never an arbitrary URL. */
@@ -108,24 +111,12 @@ export function stripeHostedUrl(v: unknown): string | null {
   if (!s) return null;
   try {
     const u = new URL(s);
-    if (u.protocol !== "https:") return null;
+    if (u.protocol !== "https:" || u.username || u.password || u.port) return null;
     const host = u.hostname.toLowerCase();
-    return host === "stripe.com" || host.endsWith(".stripe.com") ? u.toString() : null;
+    return host === "invoice.stripe.com" || host === "pay.stripe.com" ? u.toString() : null;
   } catch {
     return null;
   }
-}
-
-/** The subscription the invoice was issued for (post-Basil `parent`, or the legacy field). */
-function subscriptionDetailsOf(raw: Record<string, unknown>): {
-  subscriptionId: string | null;
-  metadata: Record<string, unknown> | null;
-} {
-  const details = rec(rec(raw.parent)?.subscription_details) ?? rec(raw.subscription_details);
-  return {
-    subscriptionId: idOf(details?.subscription) ?? idOf(raw.subscription),
-    metadata: rec(details?.metadata),
-  };
 }
 
 /**
@@ -135,35 +126,41 @@ function subscriptionDetailsOf(raw: Record<string, unknown>): {
  */
 export function invoiceBelongsToOrganization(
   raw: Record<string, unknown>,
-  scope: { readonly organizationId: string; readonly subscriptionIds: ReadonlySet<string> },
+  scope: { readonly organizationId: string; readonly subscriptionCustomers: ReadonlyMap<string, string | null> },
 ): boolean {
-  const sub = subscriptionDetailsOf(raw);
-  const named = str(rec(raw.metadata)?.organization_id) ?? str(sub.metadata?.organization_id);
-  if (named) return named === scope.organizationId;
-  return sub.subscriptionId !== null && scope.subscriptionIds.has(sub.subscriptionId);
+  const current = rec(rec(raw.parent)?.subscription_details);
+  const legacy = rec(raw.subscription_details);
+  // Both API shapes may be present. Never let one matching attribution
+  // override a contradictory invoice or subscription snapshot.
+  const names = [raw.metadata, current?.metadata, legacy?.metadata]
+    .map((metadata) => rec(metadata)?.organization_id)
+    .filter((name) => name !== undefined);
+  const subscriptions = new Set(
+    [current?.subscription, legacy?.subscription, raw.subscription].map(idOf).filter((id) => id !== null),
+  );
+  if (subscriptions.size > 1) return false;
+  const [subscription] = subscriptions;
+  const storedCustomer = subscription ? scope.subscriptionCustomers.get(subscription) : undefined;
+  if (storedCustomer !== undefined && (!storedCustomer || storedCustomer !== idOf(raw.customer))) return false;
+  if (names.length) return names.every((name) => name === scope.organizationId);
+  return storedCustomer !== undefined;
 }
 
 /** The service period from the line items (Stripe's invoice-level period is the PREVIOUS cycle). */
 function servicePeriod(raw: Record<string, unknown>): { start: number | null; end: number | null } {
-  const lines = rec(raw.lines)?.data;
-  let start: number | null = null;
-  let end: number | null = null;
-  if (Array.isArray(lines)) {
-    for (const line of lines) {
-      const p = rec(rec(line)?.period);
-      const s = int(p?.start);
-      const e = int(p?.end);
-      if (s !== null && (start === null || s < start)) start = s;
-      if (e !== null && (end === null || e > end)) end = e;
-    }
+  const lines = rec(raw.lines);
+  const unknown = { start: null, end: null };
+  if (lines?.has_more === true || !Array.isArray(lines?.data) || !lines.data.length) return unknown;
+  let start = Infinity;
+  let end = -Infinity;
+  for (const line of lines.data) {
+    const period = rec(rec(line)?.period);
+    const s = int(period?.start);
+    const e = int(period?.end);
+    if (s === null || e === null || s < 0 || e > 8_640_000_000_000 || e <= s) return unknown;
+    start = Math.min(start, s);
+    end = Math.max(end, e);
   }
-  if (start === null || end === null) {
-    start = int(raw.period_start);
-    end = int(raw.period_end);
-  }
-  // A one-off charge (the 1 € organization pass) has a zero-length period:
-  // there is no service period to state, so none is invented.
-  if (start === null || end === null || end <= start) return { start: null, end: null };
   return { start, end };
 }
 
@@ -183,7 +180,8 @@ export function normalizeInvoice(
   const currency = str(raw.currency);
   const created = int(raw.created);
   if (!id || !status || !STATUSES.has(status) || total === null || !currency || created === null) return null;
-  if (typeof raw.livemode === "boolean" && raw.livemode !== expected.livemode) return null;
+  if (raw.livemode !== expected.livemode || !/^[a-z]{3}$/i.test(currency)) return null;
+  if (created < 0 || created > 8_640_000_000_000) return null;
 
   // VAT: Stripe Tax / tax rates report `total_taxes` (post-Basil) — an empty
   // array is a real 0. When neither it nor `total_excluding_tax` is reported,
@@ -210,6 +208,8 @@ export function normalizeInvoice(
     id,
     number: str(raw.number),
     created,
+    oneTime: rec(raw.metadata)?.lm_purpose === PILOT_PASS_PURPOSE &&
+      !raw.subscription && !raw.subscription_details && !rec(raw.parent)?.subscription_details,
     periodStart: period.start,
     periodEnd: period.end,
     amountExcludingTax,
@@ -233,24 +233,25 @@ export type CustomerInvoiceRead =
  */
 export function buildOrgInvoiceList(input: {
   readonly organizationId: string;
-  readonly subscriptionIds: readonly string[];
+  readonly subscriptionCustomers: ReadonlyMap<string, string | null>;
   readonly livemode: boolean;
   readonly reads: readonly CustomerInvoiceRead[];
 }): OrgInvoicesResult {
   if (input.reads.length === 0) return { state: "no_customer" };
   const ok = input.reads.filter((r): r is Extract<CustomerInvoiceRead, { ok: true }> => r.ok);
   if (ok.length === 0) return { state: "unknown" };
-  const scope = { organizationId: input.organizationId, subscriptionIds: new Set(input.subscriptionIds) };
+  const scope = { organizationId: input.organizationId, subscriptionCustomers: input.subscriptionCustomers };
   const byId = new Map<string, OrgInvoiceView>();
+  let incomplete = ok.length < input.reads.length || ok.some((r) => r.hasMore);
   for (const read of ok) {
     for (const raw of read.invoices) {
       if (!invoiceBelongsToOrganization(raw, scope)) continue;
       const view = normalizeInvoice(raw, { livemode: input.livemode });
+      if (!view && raw.status !== "draft") incomplete = true;
       if (view && !byId.has(view.id)) byId.set(view.id, view);
     }
   }
   const invoices = [...byId.values()].sort((a, b) => b.created - a.created || a.id.localeCompare(b.id));
-  const incomplete = ok.length < input.reads.length || ok.some((r) => r.hasMore);
   return { state: "list", invoices, incomplete };
 }
 
