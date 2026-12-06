@@ -2505,8 +2505,12 @@
     }
   },
   "scouting": {
+    "comms": {
+      "pausedUnread": "Ühenduse võtmine on ajutiselt peatatud. Praegu ei õnnestunud huviavaldusi laadida ja keegi võis oma huviavalduse tagasi võtta."
+    },
     "pool": {
       "factsUnreadable": "Osa sellest, mille need inimesed on kirja pannud, ei õnnestunud praegu lugeda, seega see järjestus ei ole usaldusväärne. Kedagi ei näidata siin väiksemana, kui ta on — puuduvad lihtsalt võrdluse aluseks olevad faktid. Laadige hetke pärast uuesti.",
+      "statesUnreadable": "[EN] Some candidate states (raised hands, shortlist, bookings, conversations) could not be read just now. A missing marker below does not mean it did not happen.",
       "historyUnavailable": "Organisatsioonide esitatud ajalugu ei õnnestunud praegu lugeda, seega seda ei näidata. See ei tähenda, et seda poleks, ja ülaltoodud järjestus sellest ei sõltu.",
       "capped": "Kõiki ei võrreldud. Sellele vajadusele sobib rohkem nähtavaid töötajaid, kui ühte nimekirja mahub, seega toodi esmalt need {count}, kelle oskused, amet ja riik vastavad sellele kõige otsesemalt — mitte kunagi kõige uuemad registreerumised. Piiritlege vajadus, et olla kindel, et võrreldakse õigeid inimesi.",
       "complete": "Kõiki {count} nähtavat töötajat võrreldi selle vajadusega."
@@ -3079,6 +3083,7 @@
     }
   },
   "marketplace": {
+    "acceptedNextNotYet": "Teenusepäringute puhul ei saa veel ostjale pakkumist saata, töö edenemist jälgida ega tööaruannet koostada.",
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
     "cancel": "[EN] Cancel",
@@ -4545,6 +4550,7 @@
       "moveFailed": "Liigutamine ebaõnnestus — midagi ei muutunud.",
       "chipMovePrefix": "Liiguta projekti",
       "briefInvitations": "{who} {count, plural, one {kutsus teid (# kutse)} other {kutsus teid (# kutset)}}.",
+      "briefEduJoinRequests": "{count, plural, one {# taotlus rühmaga liitumiseks ootab} other {# taotlust rühmaga liitumiseks ootavad}} teie vastust.",
       "chipInvitations": "Kutsed",
       "invitationSomeone": "Keegi",
       "invitationsIntro": "Sulle adresseeritud kutsed: {count}.",
@@ -4712,6 +4718,8 @@
     },
     "results": {
       "actionPlanLimit": "Broneerimine ei sisaldu teie plaanis. Vaadake oma plaani konto seadetes.",
+      "candidatesStatesUnreadable": "Osa kandidaatide andmeid (huviavaldused, eelvalik, broneeringud ja vestlused) ei õnnestunud praegu laadida. Kui allpool mõni märge puudub, võib vastav toiming siiski olla tehtud.",
+      "candidateContactPaused": "Ühenduse võtmine on ajutiselt peatatud. Praegu ei õnnestunud huviavaldusi laadida ja keegi võis oma huviavalduse tagasi võtta.",
       "openFull": "Ava täisekraan",
       "station": {
         "profile": "Ava profiil",
@@ -5506,7 +5514,7 @@
       "label": "Töövalmidus",
       "known": "Juba märgitud:",
       "next": "Praegu kõige tähtsam:",
-      "complete": "Kõik tähtis on juba märgitud.",
+      "complete": "Kõik {count} tööprofiili valdkonda on märgitud. Dokumente ja ootel taotlusi loetakse eraldi.",
       "unavailable": "Töövalmidust ei õnnestunud praegu näidata. Vestlus toimib nagu ikka."
     },
     "action": {
@@ -7126,7 +7134,9 @@
     "company": {
       "programs": {
         "exportReport": "[EN] Download the report (CSV)",
-        "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero."
+        "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
+        "groupUnavailable": "See rühm pole enam saadaval.",
+        "noPendingRequests": "Liitumistaotlusi ei oota."
       },
       "setup": {
         "agencyConnectionPending": "[EN] Invitation accepted. A staffing agency wants to connect with your company — create your company profile first; the connection request then waits on your Partners page, where you confirm it with this company.",

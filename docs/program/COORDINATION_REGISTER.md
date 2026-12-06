@@ -72,6 +72,59 @@ The owner ordered Codex to take over every open task without duplicating work. T
 - No new parallel mechanisms; reuse and extend.
 - Public repository: no security exploit detail, no production counts, no personal data in PRs, commits or this register.
 - Report to the owner only owner decisions and a final summary, not every review round.
+### Owner decisions, 2026-12-05 — foundational principles, document hierarchy, merge approval
+
+- **The foundational concept is not changed; implementation that deviates from it is fixed.** Recorded as `docs/OWNER_TARGET_ARCHITECTURE_V1.md` §1.14, principles P1–P11, each with its source decision and enforcing test or open item.
+- **One document hierarchy:** recorded owner decisions → §1.14 + the canonical architecture → `PLATFORM_DOCTRINE` → numbered decisions → supporting documents (§1.14.1). Outdated provisions are marked SUPERSEDED with what replaced them and when; nothing is deleted or rewritten (ADR 0006, 0009, 0012, the identity contract and `PROJECT_VISION.md`, listed in §9).
+- **Merging any PR requires the owner's approval naming the PR number** (owner order 2026-11-10, reconfirmed 2026-12-05). No zero-human auto-merge; agents never enable auto-merge. `CLAUDE.md` and `AGENTS.md` "Merge model".
+- **Every audit finding is in this one register:** OI-142 to OI-182 in §7 Open items, status open. The security rows carry no exploit detail in this public file.
+
+#### Codex intake and backlog reduction, 2026-12-05
+
+- #4018 incorporates main `686862355`, including #4016 §1.14. The verifier
+  uses the default-branch commit of the event, even when GitHub reports an
+  older PR base. The publisher checks the live main tip before granting
+  success. Approval revocation works independently of main advancing.
+  Local checks passed for 21 publisher scenarios and 12 work-limit cases.
+  Live status verification, enforcement and identity separation remain open.
+  Independent review by `/root/review_wip` of staged tree `1dade7264`,
+  2026-12-05 14:36:56–14:37:39 UTC (43 seconds), found no blocking issues.
+  Runtime model and effort were unavailable. The following handoff and
+  identity instructions were clarified after that review.
+- Closed without merging on 2026-12-05 by owner instruction. #2474 was
+  superseded by [#3417](https://github.com/bandymuks1-stack/labourmarketai/pull/3417)
+  and [#3752](https://github.com/bandymuks1-stack/labourmarketai/pull/3752).
+  #3825 was stopped under the [final Living CV standard in #3826](https://github.com/bandymuks1-stack/labourmarketai/pull/3826).
+  #3019 was retired. OI-47 remains open for a fresh assessment against the
+  current policies. Closing the old change authorizes no SQL.
+
+- Owner order: pause new product work. First verify existing approvals and required
+  checks, then finish existing PRs, and propose redundant PRs for closing with the
+  surviving implementation named. Keep the existing merge and RED gates.
+- GitHub inventory: 160 open, 84 drafts (62 CLEAN, 28 UNSTABLE, 59 DIRTY,
+  11 BLOCKED). 47 non-draft heads had aggregate CI success and CLEAN with no
+  RED label. They are triage candidates pending current-head review,
+  dependency and approval checks. Zero merges and closures in this review.
+- #4018 · `chore/cc/architecture-protection` · Codex coordinator. Reuses §1.2
+  and issue #3265. Reservation, resumption and PR admission tests 9/9,
+  architecture product-gate detectors 46/46. The live base and repository
+  settings still need the authorized merge and GitHub verification.
+- #4003 · `fix/cc/registration-continuity` · `e19ae3523`. Scratch PG16,
+  398 assertions, one expected-result discrepancy. Rollback ran successfully.
+  RED remains gated. Continue fixture verification and the synthetic lifecycle.
+- #4001 · `fix/cc/signup-completed-telemetry` · `dd9facac5`. Order remains
+  #4003, #4015, then refresh #4001 against main. CI covers more than the
+  three notice failures. Recheck the isolated journeys before release.
+- #4020 · `feat/cc/competence-registry-directions` · `3c374eb2c`. Migration
+  safety GREEN locally. Resume the recognition suite and #4016 OI-167 cross-reference.
+- #3295 is superseded by #3912 after its approval. #3270 has a released
+  replacement for navigation and residual #3269 work to carry forward.
+- Native reviews: `/root/wip_architecture` analysis PASS, 11:11:40–11:13:44 UTC;
+  `/root/review_wip` initial FAIL, findings addressed, final NO_FINDINGS for
+  reviewed intake scope, 11:18:36–11:22:13 UTC;
+  `/root/registration_review` static PASS for refusal ordering, 11:19:23–11:20:33 UTC.
+  Runtime model and token counts were unavailable. CI and production evidence
+  remain separate from local review.
 
 ### Cloud coordinator stop and handoff to the owner's local Claude Code, 2026-11-29 13:15 UTC
 
@@ -619,12 +672,112 @@ GitHub snapshot 2026-11-29 09:24:01 UTC. **105 open**. 89 drafts and 16 ready fo
 4. If a live claim exists (§1.5 freshness) → do not start a parallel slice. Either
    pick other work, or record a dependency on that claim.
 
-### 1.2 Claiming
-A claim is real only when it is visible to others:
-- push the branch early and open a **draft PR** whose body starts with
-  `Claim: <one-line goal> · session <session id or "manual"> · lane <app|db|deploy|docs|qa>`;
-- add or update the row in §3 in the same PR (or, for a one-commit fix, in the
-  commit itself). The PR is the claim; the row is the index.
+### 1.2 Claiming and project-wide limits
+
+**Owner order 2026-12-05. Finish existing work before starting new work.**
+The project allows **10 open PRs** including drafts and approval waits, and
+**5 active work items** across all agents and sessions. Reservations before
+the PR opens count as active. Waiting for CI, review or approval releases
+the active slot and keeps counting as an open PR. After finishing, take the
+next existing PR. While above the cap, finish, review, test or retire
+existing work. Reopening requires admission. Only a separate owner decision
+for a critical production or security incident permits exceeding these
+limits. All existing owner, merge and RED migration gates apply.
+
+Before a new branch, check open PRs and their diffs, local and remote refs,
+worktrees, the function register and merged implementations. One register
+item has one implementation direction, branch and executor. Fix conflicts,
+failing tests and old code on the existing PR.
+
+The coordinator serializes reservations in the [existing lane issue](https://github.com/bandymuks1-stack/labourmarketai/issues/3265).
+Use the existing lane comment and one line per claim. The gate reads only
+comments authored by the configured owner login with GitHub type `User`.
+After identity separation, the human owner coordinates reservations by
+editing the owner-authored lane comment on #3265. The owner records the
+assigned session when reserving, resuming, transferring or releasing work.
+Agent App and machine-user comments grant no slots. Agents read the same
+lane, check their session and use their own identity for branch and PR work.
+
+```text
+WIP: OI-123 fix/example session-id ACTIVE
+WIP: FN-2.13 fix/example-other session-id WAITING #1234@2026-12-05T11:00:00Z
+```
+
+Use the actual register row, branch and native session ID. Update the same
+entry in place. Use ACTIVE while working, WAITING during a gate or dependency,
+and DONE when released. When admission passes, link the PR number and its
+current opening or reopening timestamp from GitHub. A link from an older
+opening cannot admit a reopened PR. Before granting a slot, run
+`node .github/scripts/work-in-progress.mjs reserve-check <register-id> <branch> <session-id>`
+and re-read all open PRs and claims. Count reservations without a PR, and
+check both limits and duplicate register IDs and branches. One coordinator
+handles reservations at a time. Transfer the existing lane when handing over.
+
+After reservation, run `node .github/scripts/work-in-progress.mjs preflight <register-id> <branch> <session-id>`
+from current main before creating the branch. Add one
+`Work item: <register-id>` line to the PR description and update the §3 row.
+Existing PRs keep receiving fixes, tests and reviews through the usual gates.
+When adopting this policy, seed the lane with the work items actively being
+handled. For an existing PR run `node .github/scripts/work-in-progress.mjs resume-check <PR> <session-id> [<register-id>]`
+before taking an active slot. Supply an existing register ID for older PRs
+without the field. For a new or reopened PR, resume only after the current
+opening period has passed admission and been linked in the lane. The
+coordinator uses the same entry when releasing or resuming a slot. The
+open backlog does not block resumption of admitted work.
+
+The trusted base workflow checks admission and reopens against the existing
+register and lane claims. An incident exception on an opened PR needs an
+unedited comment from the owner, `owner-wip-incident <register-id> <full head SHA> <UTC expiry>`,
+valid for at most 24 hours. Before creating an incident branch, the owner
+posts an unedited `owner-wip-reserve <register-id> <branch> <UTC expiry>`
+comment in the lane issue with the same expiry rules. Agents never post either
+owner approval command. Distinguishing an owner's authorization
+from an agent's requires separate identities.
+
+GitHub Actions receives the open event after GitHub has created the PR.
+The coordinator serializes reservations and preflight checks agent intake.
+An active reservation counts toward the open-PR limit until its matching
+PR opens. Issue comment edits do not provide an atomic transaction. Keep
+one coordinator writing the lane and verify the snapshot after each update.
+
+The read-only verifier uses the default-branch commit of the event and the
+exact PR head. A separate job publishes `architecture-protection/head` on
+that same-repository head without checking out code. A success requires
+the verified default-branch commit to still be current. If main advances,
+trigger a fresh PR event. Rerunning an old event keeps its original SHA.
+Editing or deleting an owner approval invalidates the status even on a PR
+whose recorded base predates the current main tip.
+
+After the authorized merge, verify a pass, a controlled refusal and
+revocation on an existing PR. Confirm the exact head and provider in
+GitHub. With separate owner authorization, add the context to the existing
+required checks on main, preserving `quality` and `migration-safety`.
+Require the verified GitHub Actions source and up-to-date branches.
+Move agent access to a separate repository-scoped identity and keep the
+owner as the sole Code Owner. Verify the owner can review agent-authored
+changes before enforcing Code Owner approval. An author cannot approve
+their own PR. Until the identities are separate, a login alone cannot
+prove which person or session approved a change.
+
+On a personal repository, the owner can authorize a GitHub App scoped
+to this repository. For an agent that pushes branches and opens PRs, use
+Contents and Pull requests write access and read access to the lane issue.
+Grant Workflows write access only for separately authorized workflow edits.
+The agent needs no Administration, Commit statuses write, Checks write or
+protection bypass. The isolated publisher uses the workflow token.
+Before enforcement, confirm an agent-authored claim is ignored, a matching
+owner-authored assignment admits only its named session, and an agent
+cannot approve its own protected change. Verify an owner review on the
+agent-authored PR and check that a push invalidates the prior approval.
+Check that the selected merge mode
+and fork policy match the rule. Protect the owner identity and restrict who
+can write workflow and status permissions. The status rule controls merge
+eligibility. Direct PR opening in GitHub is still possible.
+
+Record open PRs, merges, justified closures, approval-ready PRs and blockers
+in this register. The baseline is 160 open, 84 drafts on 2026-12-05. Reduce
+through 50, then 20, then 10 or fewer. Evaluate completed and verified work,
+merges, justified closures, production stability and cost per completion.
 
 ### 1.3 Dependencies
 Write `Depends on #NNNN` / `Blocks #NNNN` in the PR body and in the §3 row.
@@ -1202,7 +1355,7 @@ Limits: mergeability and checks are a snapshot. The 8 dependency PRs were compar
 | OI-44 | Private item, see the private record | private | P2 | see private record |  | See private record |  | Private record |
 | OI-45 | Walks stopped on 2026-10-25 need a one-time check against the register. | declared working unproven | P2 | coordinator assigns | one walk at a time | Each spec has a run id in the register or a reason | various | Private record, not re-checked |
 | OI-46 | #3021: Open database cleanup awaiting owner decision. | konfliktuojantis | P3 | owner decides, then coordinator |  | Owner approves; PR rebased onto main so quality is green; index dropped and board read time unchanged in production |  | PR #3021: conflicts with main and is still needed; also: needs the owner; 1 failing checks; draft. GitHub conflicting/dirty, checks 7 ok, 1 failing, 0 running, last run 1 d ago. full check |
-| OI-47 | #3019: Open database performance change awaiting owner decision. | konfliktuojantis | P3 | owner decides, then coordinator |  | Owner approves; PR rebased, quality green, 22 policies rewritten and advisor auth_rls_initplan count falls |  | PR #3019: conflicts with main and is still needed; also: needs the owner; 1 failing checks; draft. GitHub conflicting/dirty, checks 7 ok, 1 failing, 0 running, last run 1 d ago. full check |
+| OI-47 | Open. Reassess database policy performance against the policies in force today. | performance | P3 | coordinator | owner approval for any SQL | Verify current advisor findings, preserve access semantics, and measure the result of any separately approved fix. |  | #3019 closed unmerged on 2026-12-05. Its old policy set and proposed changes remain historical evidence. |
 | OI-48 | #2924: Open change to the permission screen, waiting for an owner decision. | blokuotas | P3 | owner decides, then coordinator |  | Owner gives the waiver sentence for this PR number; quality green; consent screen shows each permission in plain words in all locales | 10.3, 10.4 | PR #2924: waits for the owner; also: needs the owner; 1 failing checks; draft. GitHub mergeable/blocked, checks 7 ok, 1 failing, 0 running, last run 3 d ago. full check |
 | OI-49 | #2923: Open change to what assistants can reach, awaiting an owner decision. | blokuotas | P3 | owner decides, then coordinator | #2918 | Owner decides X-2; #2918 merged; this rebased onto main; scope toolset live and ChatGPT connector walk still passes | 10.4 | PR #2923: waits for the owner; also: needs the owner; waits for #2918; draft. GitHub mergeable/clean, checks 8 ok, 0 failing, 0 running, last run 2 d ago. full check |
 | OI-50 | #2886: Open reporting export on owner hold. | blokuotas | P3 | owner decides, then coordinator |  | Owner lifts the hold or rejects; if lifted the export returns daily aggregates for a complete UTC day | 9.14 | PR #2886: waits for the owner; also: needs the owner; draft. GitHub mergeable/clean, checks 8 ok, 0 failing, 0 running, last run 0 d ago. full check |
@@ -1296,3 +1449,44 @@ Limits: mergeability and checks are a snapshot. The 8 dependency PRs were compar
 | OI-138 | OI-138: notification emit — atomic eligibility check (owner approval, RED). Recorded 2026-12-04 from #3934. | follow-up | P3 | owner decides, then coordinator | #3934 merged | Owner approves; one migration plus a test |  | `apps/web/lib/notifications/event-emitters.ts`, `emitOrgDocumentExpiringNotifications` |
 | OI-139 | Booking respond: atomic check of the offered dates in the respond RPC, so an answer is refused when the offer was rescheduled after the worker saw it. Pre-existing gap, not in #3909 scope (its app-side check was reverted: not atomic without the RPC change). | integrity gap | P2 | owner decides, then coordinator |  | One respond RPC change (RED, owner approval) that compares the shown dates atomically, both doors pass them, with a test |  | #3909 review (Codex), coordinator decision 2026-12-04 |
 | OI-140 | The entitlement resolver treats a failed subscription read as free (pre-existing; billing, owner decision). The booking and need gates therefore refuse as on the free plan when that read failed, and the read-only `?org=` plan view (#3922), consistent with the gate that sends the person there, also shows "Plan: Organization Free" in that case, until the owner decides OI-140. Also pre-existing: the company needs page shows "0 of N" when the open-need count could not be read (the `?org=` view shows no usage line then). | defect | P3 | owner decides, then coordinator |  | Owner decision on billing; then one change that reports a failed read apart from free in the resolver, the gates and the `?org=` view, with a test |  | #3922 review (Codex) and coordinator decision 2026-12-04: the `?org=` view names the plan the gate applies (subscription, manual override or Free); booking and the submit gate unchanged |
+| OI-142 | Audit 2026-12-05 S1: access-control defect in organization membership — details in the private record; no fix PR yet. | audit 2026-12-05 · security/access · open | P1 | coordinator assigns |  | Fix and test as set out in the private record; RED review if SQL |  | Finding S1; principle P4; owner decision ref 2026-12-05; status open |
+| OI-143 | Audit 2026-12-05 S2: access-control defect in organization-supplied history — details in the private record; no fix PR yet. | audit 2026-12-05 · security/access · open | P1 | coordinator assigns |  | Fix and test as set out in the private record; RED review if SQL |  | Finding S2; principle P4; owner decision ref 2026-12-05; status open |
+| OI-144 | Audit 2026-12-05 S3: access-control defect in database access helpers — details in the private record; no fix PR yet. | audit 2026-12-05 · security/access · open | P2 | coordinator assigns |  | Fix and test as set out in the private record; RED review if SQL |  | Finding S3; principle P2; owner decision ref 2026-12-05; status open |
+| OI-145 | Audit 2026-12-05 S4: access-control defect in messaging — details in the private record; no fix PR yet. | audit 2026-12-05 · security/access · open | P1 | coordinator assigns |  | Fix and test as set out in the private record; RED review if SQL |  | Finding S4; principle P4; owner decision ref 2026-12-05; status open |
+| OI-146 | Audit 2026-12-05 H1: Journal hours and unlinked organization day records for the same work can be counted twice in the total. | audit 2026-12-05 · data correctness · open | P1 | coordinator assigns |  | Planned fix (owner rule 2026-12-05): same day plus same organization is never assumed a duplicate; pairs are classified as true duplicate, complementary, independent or overlapping interval; originals and provenance kept; no false precision; a test per class |  | Finding H1; `lib/journal/professional-experience.ts` (decision 0025 rule 1); principle P8; owner decision ref 2026-12-05; status open |
+| OI-147 | Audit 2026-12-05 H2: A personal-context journal entry that describes work for an employer escapes the duplicate check. | audit 2026-12-05 · data correctness · open | P2 | coordinator assigns | OI-146 | Planned fix: the OI-146 classification also covers personal-context entries about an employer's work; test |  | Finding H2; `lib/journal/professional-experience.ts`; principle P8; owner decision ref 2026-12-05; status open |
+| OI-148 | Audit 2026-12-05 H3: Learning and practice time is summed as work hours. | audit 2026-12-05 · data correctness · open | P1 | coordinator assigns |  | Planned fix (owner rule 2026-12-05): learning, work and other professional activity are shown separately; their total is not called work hours; labels in every locale; test |  | Finding H3; `lib/journal/work-time.ts`, `lib/journal/professional-experience.ts`; principle P8; owner decision ref 2026-12-05; status open |
+| OI-149 | Audit 2026-12-05 H4: The 16-hour daily cap and the ledger formulas have no recorded owner source text. | audit 2026-12-05 · data correctness · open | P3 | owner decides, then coordinator | the owner's source text | The owner's source text is recorded in this register or a decision file. Nothing about the cap or the formulas changes until then (owner 2026-12-05) |  | Finding H4; `lib/journal/work-time-plausibility.ts` and the hours ledger; principle P8; owner decision ref 2026-12-05; status open |
+| OI-150 | Audit 2026-12-05 H5: A journal-only "recorded X h" figure is shown next to the single total. | audit 2026-12-05 · data correctness · open | P2 | coordinator assigns |  | Planned fix: the journal figure appears only as a named provenance inside the one total (decision 0025); test |  | Finding H5; experience surfaces reading `lib/journal/professional-experience.ts`; principle P8; owner decision ref 2026-12-05; status open |
+| OI-151 | Audit 2026-12-05 H6: An AI-agent hours route is dead code. | audit 2026-12-05 · data correctness · open | P3 | coordinator assigns |  | Planned fix: connect it to the canonical reader, or retire it with a RETIRED record (AGENT_CHANGE_RULES §4) |  | Finding H6; AI-agent hours route; architecture §1.13; principle P10; owner decision ref 2026-12-05; status open |
+| OI-152 | Audit 2026-12-05 H7: access-control defect in planning — details in the private record; no fix PR yet. | audit 2026-12-05 · security/access · open | P1 | coordinator assigns |  | Fix and test as set out in the private record; RED review if SQL |  | Finding H7; principle P4, P10; owner decision ref 2026-12-05; status open |
+| OI-153 | Audit 2026-12-05 H8: access-control defect in the work journal — details in the private record; no fix PR yet. | audit 2026-12-05 · security/access · open | P2 | coordinator assigns |  | Fix and test as set out in the private record; RED review if SQL |  | Finding H8; principle P5; owner decision ref 2026-12-05; status open |
+| OI-154 | Audit 2026-12-05 H9: Achievements have no once-only guard. | audit 2026-12-05 · data correctness · open | P2 | coordinator assigns |  | Planned fix: one achievement counts once across sources, provenance kept; test |  | Finding H9; achievement write path (`worker.add-achievement`); principle P8; owner decision ref 2026-12-05; status open |
+| OI-155 | Audit 2026-12-05 I1: Leadership known only from a membership is read from live access: lost on revoke, overwritten on demotion, and undated. | audit 2026-12-05 · history/identity · open | P1 | coordinator assigns |  | Planned fix: leadership is history with its period and stays after access ends (decision 0025 rule 4); test |  | Finding I1; `lib/journal/professional-experience-read.ts`; principles P3, P4; owner decision ref 2026-12-05; status open |
+| OI-156 | Audit 2026-12-05 I2: The `manager` relationship is left out of the CV, the profile and the journal context picker. | audit 2026-12-05 · history/identity · open | P2 | coordinator assigns |  | Planned fix: every relationship shows as experience without hours (decision 0025 rule 4); a test per surface |  | Finding I2; CV, profile and journal picker readers; principles P3, P6; owner decision ref 2026-12-05; status open |
+| OI-157 | Audit 2026-12-05 I3: Membership truth lives in three places, and legacy `company_workers` and `agency_workers` readers remain (HIRE-3, HIRE-5). | audit 2026-12-05 · history/identity · open | P2 | coordinator assigns |  | Planned fix: one membership spine; legacy readers moved with the AGENT_CHANGE_RULES §4 proof; test |  | Finding I3; HIRE-3, HIRE-5; `docs/audits/DUPLICATION_AUDIT.md`; principles P3, P10; owner decision ref 2026-12-05; status open |
+| OI-158 | Audit 2026-12-05 I4: Deleting an organization sets the engagement's `organization_id` to NULL, so the person's history loses the employer. | audit 2026-12-05 · history/identity · open | P1 | coordinator assigns |  | Planned fix: the history keeps the employer's name and period after a delete; RED migration with rollback; test |  | Finding I4; engagement foreign key on organization delete; principles P3, P4; owner decision ref 2026-12-05; status open |
+| OI-159 | Audit 2026-12-05 I5: One person with two e-mail sign-ins has no confirmed link flow. | audit 2026-12-05 · history/identity · open | P2 | owner decides, then coordinator |  | Owner decides the flow; then a link confirmed from both sign-ins joins them to one person without silently merging data; test |  | Finding I5; profiles and sign-in identities; Doctrine §5.1; principle P1; owner decision ref 2026-12-05; status open |
+| OI-160 | Audit 2026-12-05 I6: Several `is_primary` personal contexts can exist, and a personal context has the same shape as a self-declared `employee` row. | audit 2026-12-05 · history/identity · open | P2 | coordinator assigns |  | Planned fix: one primary personal context per person; a personal context is distinguishable from self-declared employment; test |  | Finding I6; `engagement_contexts`; principles P1, P2; owner decision ref 2026-12-05; status open |
+| OI-161 | Audit 2026-12-05 I7: Confirmation provenance: `worker_skills.verified` records no confirming organization. | audit 2026-12-05 · history/identity · open | P2 | coordinator assigns |  | Planned fix: each confirmation names its confirmer and organization (decision 0028, J-12 rule 4); RED review if schema; test |  | Finding I7; `worker_skills.verified`; ADR 0009 annotation; principle P9; owner decision ref 2026-12-05; status open |
+| OI-162 | Audit 2026-12-05 I8: Four relationship vocabularies describe the same relationships. | audit 2026-12-05 · history/identity · open | P3 | coordinator assigns |  | Planned fix: one relationship registry with synonyms (Doctrine §10); readers moved |  | Finding I8; relationship slugs of engagements, memberships, organization people and the roster; principles P2, P10; owner decision ref 2026-12-05; status open |
+| OI-163 | Audit 2026-12-05 I9: Dead legacy agency reads remain. | audit 2026-12-05 · history/identity · open | P3 | coordinator assigns |  | Planned fix: remove or connect them, with the AGENT_CHANGE_RULES §4 proof |  | Finding I9; legacy agency readers; principle P10; owner decision ref 2026-12-05; status open |
+| OI-164 | Audit 2026-12-05 I10: The CV requires a `workers` row; a profile without one has no CV. | audit 2026-12-05 · history/identity · open | P2 | coordinator assigns |  | Planned fix: the CV composes from the person's profile and history without a `workers` row; test |  | Finding I10; `lib/cv-export/verified-cv.ts`; principles P1, P6; owner decision ref 2026-12-05; status open |
+| OI-165 | Audit 2026-12-05 C1: The competence taxonomy lacks software, architecture, AI-agent and business competences (owner list 2026-12-05, not exhaustive). | audit 2026-12-05 · competences · open | P2 | coordinator assigns |  | Planned fix: add them through the existing slug registry with synonyms; the list stays open |  | Finding C1; skills registry; Doctrine §10; principle P7; owner decision ref 2026-12-05; status open |
+| OI-166 | Audit 2026-12-05 C2: Potential-skills inference has no IT or business rows. | audit 2026-12-05 · competences · open | P2 | coordinator assigns |  | Planned fix: add rows and extend `living-cv-potential-inference.test.ts` |  | Finding C2; `apps/web/lib/skills/potential-skills.ts`; decision 0023; principle P7; owner decision ref 2026-12-05; status open |
+| OI-167 | Audit 2026-12-05 C3: Competence signals reported by an organization do not reach the CV skills. | audit 2026-12-05 · competences · open | P2 | coordinator assigns |  | Planned fix: they reach the CV as their own evidence state (decisions 0023, 0030), never as independent confirmation; test |  | Finding C3; organization history to CV skills; principles P6, P9; owner decision ref 2026-12-05; status open |
+| OI-168 | Audit 2026-12-05 C4: ADR 0009 levels 4 and 5 (client-confirmed, document-backed) are not implemented. | audit 2026-12-05 · competences · open | P3 | owner decides, then coordinator |  | Owner decides whether to add them; then one change with tests |  | Finding C4; ADR 0009 annotation 2026-12-05; principle P9; owner decision ref 2026-12-05; status open |
+| OI-169 | Audit 2026-12-05 C5: Competence lexicons are hard-coded in code instead of the database slug registries of Doctrine §10. | audit 2026-12-05 · competences · open | P2 | coordinator assigns |  | Planned fix: move them to the registry; it stays open (synonyms, extension through the existing mechanism) |  | Finding C5; skill lexicons in `lib/skills` and `lib/journal`; principles P7, P10; owner decision ref 2026-12-05; status open |
+| OI-170 | Audit 2026-12-05 J1: A sentence naming two organizations is filed under the first one without asking. | audit 2026-12-05 · journal UX · open | P2 | coordinator assigns |  | Planned fix (owner rule 2026-12-05): one description may span organizations; the system proposes an allocation, never doubles time, and never asks the person for technical ids; test |  | Finding J1; journal intake (`lib/journal/intake-work-time.ts`); principles P5, P8; owner decision ref 2026-12-05; status open |
+| OI-171 | Audit 2026-12-05 J2: `journal_entry_work_items.organization_id` is a dormant second attribution. | audit 2026-12-05 · journal UX · open | P3 | coordinator assigns | OI-170 | Planned fix: it becomes the one attribution path for the OI-170 allocation, or is retired; never two attributions |  | Finding J2; `journal_entry_work_items`; principle P10; owner decision ref 2026-12-05; status open |
+| OI-172 | Audit 2026-12-05 G1: Agents act through the owner's GitHub account, so gates cannot tell an agent from the owner. | audit 2026-12-05 · governance · open | P1 | owner decides, then coordinator |  | Planned fix (principle approved by the owner 2026-12-05): a separate agent identity, CODEOWNERS and required reviews on `main` |  | Finding G1; `CLAUDE.md` and `AGENTS.md` Merge model and deploy-freeze sections; principle P11; owner decision ref 2026-12-05; status open |
+| OI-173 | Audit 2026-12-05 G2: Product principles are not a gate class: CI checks migrations and registers, not P1–P11. | audit 2026-12-05 · governance · open | P2 | coordinator assigns |  | Planned fix: P1–P11 checks join the product gate wherever a test can hold them |  | Finding G2; `apps/web/lib/product-gate`; architecture §1.14; principle P11; owner decision ref 2026-12-05; status open |
+| OI-174 | Audit 2026-12-05 G3: The eight separations are vocabulary tripwires, not behavioural tests. | audit 2026-12-05 · governance · open | P2 | coordinator assigns |  | Planned fix: one behavioural test per separation where code can show it |  | Finding G3; `apps/web/lib/product-gate/semantic-separations.ts`; architecture §3; owner decision ref 2026-12-05; status open |
+| OI-175 | Audit 2026-12-05 G4: The PR template lacks the §12 review questions (A) and (B). | audit 2026-12-05 · governance · open | P3 | coordinator assigns |  | Planned fix: add both questions and the P1–P11 check to `.github/pull_request_template.md` |  | Finding G4; `.github/pull_request_template.md`; architecture §7, §12; owner decision ref 2026-12-05; status open |
+| OI-176 | Audit 2026-12-05 G5: access-control defect in merge approval — details in the private record; no fix PR yet. | audit 2026-12-05 · governance · open | P2 | coordinator assigns | OI-172 | Fix as set out in the private record, server-side through OI-172 |  | Finding G5; principle P11; owner decision ref 2026-12-05; status open |
+| OI-177 | Audit 2026-12-05 G6: Traceability is weak: code comments cite owner directions without ids. | audit 2026-12-05 · governance · open | P3 | coordinator assigns |  | Planned fix: new comments cite the decision id or register row; older ones are backfilled when a file is touched |  | Finding G6; code comments citing owner directions; owner decision ref 2026-12-05; status open |
+| OI-178 | Audit 2026-12-05 D1: Stale ADRs read as current. | audit 2026-12-05 · documents · open | P3 | coordinator assigns |  | ADR 0006, 0009 and 0012, the identity contract and PROJECT_VISION carry status annotations (this PR); further stale provisions are annotated when found |  | Finding D1; architecture §9 SUPERSEDED IN PART; owner decision ref 2026-12-05; status open |
+| OI-179 | Audit 2026-12-05 D2: Merge-policy text allowed zero-human auto-merge, against the owner's order of 2026-11-10. | audit 2026-12-05 · documents · open | P2 | coordinator assigns |  | `CLAUDE.md` and `AGENTS.md` state owner approval by PR number (this PR); `owner-target-architecture.test.ts` pins it |  | Finding D2; `CLAUDE.md`, `AGENTS.md` Merge model; principle P11; owner decision ref 2026-12-05; status open |
+| OI-180 | Audit 2026-12-05 D3: Two documents called themselves the canonical vision. | audit 2026-12-05 · documents · open | P3 | coordinator assigns |  | `docs/PROJECT_VISION.md` annotated as SUPPORTING (this PR); no other file claims the title |  | Finding D3; `docs/PROJECT_VISION.md`, `docs/product/LABOURMARKET_AI_CANONICAL_PRODUCT_VISION.md`; principle P10; owner decision ref 2026-12-05; status open |
+| OI-181 | Audit 2026-12-05 D4: Two function registers. | audit 2026-12-05 · documents · open | P2 | coordinator assigns |  | Planned fix: REG-1 of `docs/audits/DUPLICATION_AUDIT.md`, one source |  | Finding D4; `docs/program/FUNCTION_REGISTER.md`, `apps/web/lib/product-gate/capability-register.ts`; principle P10; owner decision ref 2026-12-05; status open |
+| OI-182 | Audit 2026-12-05 D5: Decision numbering: two files each for 0009, 0010 and 0011; no file for 0019, 0026 and 0031. | audit 2026-12-05 · documents · open | P4 | coordinator assigns |  | Recorded in architecture §9 (this PR); numbers are never reused or renumbered |  | Finding D5; `docs/DECISIONS/`; owner decision ref 2026-12-05; status open |

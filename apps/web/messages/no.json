@@ -2505,8 +2505,12 @@
     }
   },
   "scouting": {
+    "comms": {
+      "pausedUnread": "Du kan midlertidig ikke ta kontakt. Interessemeldingene kunne ikke lastes inn akkurat nå, og noen kan ha trukket seg."
+    },
     "pool": {
       "factsUnreadable": "Noe av det disse personene har registrert kunne ikke leses akkurat nå, så denne rekkefølgen er ikke pålitelig. Ingen vises her med mindre enn de har — det er fakta bak sammenligningen som mangler. Last inn på nytt om et øyeblikk.",
+      "statesUnreadable": "[EN] Some candidate states (raised hands, shortlist, bookings, conversations) could not be read just now. A missing marker below does not mean it did not happen.",
       "historyUnavailable": "Historikk levert av organisasjoner kunne ikke leses akkurat nå, så den vises ikke. Det betyr ikke at det ikke finnes noen, og rekkefølgen over avhenger ikke av den.",
       "capped": "Ikke alle ble sammenlignet. Flere synlige arbeidere passer til dette behovet enn én liste rommer, så de {count} med de mest direkte samsvarende ferdighetene, yrket og landet ble hentet først — aldri de nyeste registreringene. Snevre inn behovet for å være sikker på at de rette personene sammenlignes.",
       "complete": "Alle {count} synlige arbeidere ble sammenlignet med dette behovet."
@@ -3079,6 +3083,7 @@
     }
   },
   "marketplace": {
+    "acceptedNextNotYet": "For tjenesteforespørsler er det ennå ikke mulig å sende et tilbud til kjøperen, følge fremdriften i arbeidet eller lage en arbeidsrapport.",
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
     "cancel": "[EN] Cancel",
@@ -4545,6 +4550,7 @@
       "moveFailed": "Flyttingen mislyktes — ingenting endret.",
       "chipMovePrefix": "Flytt til",
       "briefInvitations": "{who} {count, plural, one {har invitert deg (# invitasjon)} other {har invitert deg (# invitasjoner)}}.",
+      "briefEduJoinRequests": "{count, plural, one {# forespørsel om å bli med i en gruppe venter} other {# forespørsler om å bli med i en gruppe venter}} på svaret ditt.",
       "chipInvitations": "Invitasjoner",
       "invitationSomeone": "Noen",
       "invitationsIntro": "Invitasjoner til deg: {count}.",
@@ -4712,6 +4718,8 @@
     },
     "results": {
       "actionPlanLimit": "Booking er ikke inkludert i planen din. Se planen din i kontoinnstillingene.",
+      "candidatesStatesUnreadable": "Noe av informasjonen om kandidatene (interessemeldinger, kortlisten, bookinger og samtaler) kunne ikke lastes inn akkurat nå. Selv om en markering mangler nedenfor, kan den aktuelle handlingen ha funnet sted.",
+      "candidateContactPaused": "Du kan midlertidig ikke ta kontakt. Interessemeldingene kunne ikke lastes inn akkurat nå, og noen kan ha trukket seg.",
       "openFull": "Åpne fullskjerm",
       "station": {
         "profile": "Åpne profil",
@@ -5506,7 +5514,7 @@
       "label": "Arbeidsberedskap",
       "known": "Allerede oppgitt:",
       "next": "Viktigst nå:",
-      "complete": "Alt det viktige er allerede oppgitt.",
+      "complete": "Alle {count} områdene på arbeidskortet ditt er oppgitt. Dokumenter og ventende forespørsler telles separat.",
       "unavailable": "Arbeidsberedskapen kunne ikke vises nå. Samtalen fungerer som alltid."
     },
     "action": {
@@ -7126,7 +7134,9 @@
     "company": {
       "programs": {
         "exportReport": "[EN] Download the report (CSV)",
-        "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero."
+        "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
+        "groupUnavailable": "Denne gruppen er ikke lenger tilgjengelig.",
+        "noPendingRequests": "Ingen forespørsler om å bli med venter."
       },
       "setup": {
         "agencyConnectionPending": "[EN] Invitation accepted. A staffing agency wants to connect with your company — create your company profile first; the connection request then waits on your Partners page, where you confirm it with this company.",

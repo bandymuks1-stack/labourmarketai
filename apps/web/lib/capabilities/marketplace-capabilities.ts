@@ -119,6 +119,10 @@ const candidateSearch: CapabilityDescriptor = {
               lastActive: c.lastActiveBucket,
             })),
             retrieval: result.retrieval,
+            // Which candidate states could not be read (decision 0022): a null
+            // `shortlistStatus` or a missing interest is then UNKNOWN, and no
+            // contact is offered while interest is unknown.
+            statesUnreadable: result.statesUnreadable ?? [],
             structuredDestination: `/dashboard/company/scouting?request=${result.demand.id}`,
           },
         };

@@ -2205,6 +2205,8 @@
         },
         "requestFrom": "Prosi o dołączenie: {name}",
         "requestUnverified": "Imię wpisane przez uczącego się — niezweryfikowane.",
+        "groupUnavailable": "Ta grupa nie jest już dostępna.",
+        "noPendingRequests": "Brak oczekujących próśb o dołączenie.",
         "membersNotForRole": "Członkowie grupy nie są dostępni dla Państwa roli. Członkostwo widzi i zmienia tylko właściciel, administrator lub kierownik samej placówki."
       },
       "learners": {
@@ -7121,6 +7123,7 @@
     "decline": "Odrzuć",
     "withdraw": "Wycofaj",
     "messageCta": "Wyślij wiadomość",
+    "acceptedNextNotYet": "Wysłanie oferty kupującemu, śledzenie pracy i raport z pracy nie są jeszcze dostępne dla zapytań o usługi.",
     "errorGeneric": "Coś poszło nie tak. Proszę spróbować ponownie.",
     "duplicate": "Mają Państwo już otwarte zapytanie dotyczące tej usługi.",
     "requestAgain": "Wyślij zapytanie ponownie",
@@ -9372,6 +9375,7 @@
       "eligible": "Ten pracownik ma otwartą dostępność — mogą Państwo skontaktować się z nim na platformie.",
       "inConversation": "Rozmawiają Państwo już z tym pracownikiem — proszę kontynuować w Wiadomościach.",
       "blocked": "Komunikacja stanie się dostępna, gdy pracownik będzie miał otwartą dostępność lub datę dostępności od.",
+      "pausedUnread": "Kontakt wstrzymany: nie udało się teraz odczytać zgłoszeń, a ktoś mógł się wycofać.",
       "interestDoor": "Ta osoba sama zgłosiła zainteresowanie — mogą Państwo napisać do niej już teraz przyciskiem „Skontaktuj się w platformie”."
     },
     "request": {
@@ -9468,6 +9472,7 @@
     },
     "pool": {
       "factsUnreadable": "Części tego, co te osoby zapisały, nie udało się teraz odczytać, więc ta kolejność nie jest wiarygodna. Nikt nie jest tu pokazany jako mający mniej, niż ma — po prostu brakuje faktów do porównania. Proszę odświeżyć za chwilę.",
+      "statesUnreadable": "Nie udało się teraz odczytać niektórych stanów kandydatów (zgłoszeń, listy wybranych, rezerwacji, rozmów). Brak oznaczenia poniżej nie oznacza, że tego nie było.",
       "historyUnavailable": "Historii dostarczonej przez organizacje nie udało się teraz odczytać, więc nie jest pokazana. Nie znaczy to, że jej nie ma, a powyższa kolejność od niej nie zależy.",
       "capped": "Nie porównano wszystkich. Do tej potrzeby pasuje więcej widocznych pracowników, niż mieści jedna lista, więc pobrano najpierw tych {count}, których umiejętności, zawód i kraj odpowiadają jej najbardziej bezpośrednio — nigdy najnowsze rejestracje. Proszę zawęzić potrzebę, aby mieć pewność, że porównywane są właściwe osoby.",
       "complete": "Wszystkich {count} widocznych pracowników porównano z tą potrzebą."
@@ -14715,6 +14720,7 @@
       "briefAgencyNeedReopened": "{count, plural, one {# potrzeba klienta znów wymaga} few {# potrzeby klientów znów wymagają} other {# potrzeb klientów znów wymaga}} pracownika: poprzedni kandydat nie rozpoczął pracy lub zatrudnienie się zakończyło.",
       "briefAgencyClientsPending": "{count, plural, one {# klient nie potwierdził} few {# klientów nie potwierdziło} many {# klientów nie potwierdziło} other {# klienta nie potwierdziło}} jeszcze połączenia.",
       "briefEduLearnerInvitesPending": "{count, plural, one {# zaproszenie ucznia jest} few {# zaproszenia uczniów są} many {# zaproszeń uczniów jest} other {# zaproszenia ucznia są}} wciąż nieprzyjęte.",
+      "briefEduJoinRequests": "{count, plural, one {# prośba o dołączenie do grupy czeka} few {# prośby o dołączenie do grupy czekają} many {# próśb o dołączenie do grupy czeka} other {# prośby o dołączenie do grupy czekają}} na Państwa odpowiedź.",
       "briefDocumentsExpiring": "{count, plural, one {# dokument traci ważność} few {# dokumenty tracą ważność} many {# dokumentów traci ważność} other {# dokumentu tracą ważność}}.",
       "briefDocumentsMissing": "{count, plural, one {Przepisy wskazanych krajów mogą wymagać # dokumentu} few {Przepisy wskazanych krajów mogą wymagać # dokumentów} many {Przepisy wskazanych krajów mogą wymagać # dokumentów} other {Przepisy wskazanych krajów mogą wymagać # dokumentu}}: {list}. Nic nie trzeba przesyłać — uzgodnią je Państwo z pracodawcą przed porozumieniem.",
       "briefEmployerInterestWaiting": "{count, plural, one {# kandydat czeka} few {# kandydatów czeka} many {# kandydatów czeka} other {# kandydata czekają}} na Państwa odpowiedź.",
@@ -15662,6 +15668,7 @@
       "handRaisersNotAssessed": "Dopasowanie zawodu nieocenione: ta potrzeba nie wskazuje zawodu. Zgłosiły się same; żadne umiejętności, kwalifikacje ani dopasowanie nie są stwierdzane.",
       "handRaiserBadge": "Dopasowanie zawodu nieocenione",
       "candidatesRetrievalCapped": "Dostępnych osób było więcej, niż mogliśmy teraz przejrzeć, więc ta lista nie obejmuje całej dostępnej puli.",
+      "candidatesStatesUnreadable": "Nie udało się teraz odczytać niektórych stanów kandydatów (zgłoszeń, listy wybranych, rezerwacji, rozmów). Brak oznaczenia poniżej nie oznacza, że tego nie było.",
       "candidatesEmpty": "Nikt w widocznej puli nie pasuje teraz do tej potrzeby.",
       "candidatesCapped": "Pokazano {shown} z {total}.",
       "demandStatus": {
@@ -15689,6 +15696,7 @@
       "candidateNoteLabel": "Państwa notatka",
       "candidateNotEligible": "Wymagany warunek nie jest spełniony, więc to nie jest kwalifikujące się dopasowanie.",
       "candidateCannotContact": "Rozmowa ani rezerwacja nie mogą się jeszcze zacząć: ta osoba nie podała dostępności, która by na to pozwalała.",
+      "candidateContactPaused": "Kontakt wstrzymany: nie udało się teraz odczytać zgłoszeń, a ktoś mógł się wycofać.",
       "candidateGap": {
         "skills_missing": "Brakuje niektórych wymaganych umiejętności",
         "language_missing": "Brakuje wymaganego języka",

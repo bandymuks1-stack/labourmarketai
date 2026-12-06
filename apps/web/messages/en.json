@@ -2205,6 +2205,8 @@
         },
         "requestFrom": "Asks to join: {name}",
         "requestUnverified": "Name typed by the learner — not checked by anyone.",
+        "noPendingRequests": "No join requests are waiting.",
+        "groupUnavailable": "This group is no longer available.",
         "membersNotForRole": "Group members are not available to your role. Only the institution's own owner, admin or manager sees and changes membership."
       },
       "learners": {
@@ -7121,6 +7123,7 @@
     "decline": "Decline",
     "withdraw": "Withdraw",
     "messageCta": "Send a message",
+    "acceptedNextNotYet": "Sending an offer to the buyer, tracking the work and a work report are not available for service requests yet.",
     "errorGeneric": "Something went wrong. Please try again.",
     "duplicate": "You already have an open request for this service.",
     "requestAgain": "Request again",
@@ -9372,6 +9375,7 @@
       "eligible": "This worker has open availability — you can reach them in the platform.",
       "inConversation": "You are already in a conversation with this worker — continue it in Messages.",
       "blocked": "Communication becomes available when the worker has open availability or an available-from date.",
+      "pausedUnread": "Contact is paused: raised hands could not be read just now, and someone may have withdrawn.",
       "interestDoor": "This person raised their hand for this need — you can write to them now with “Contact in the platform”."
     },
     "request": {
@@ -9468,6 +9472,7 @@
     },
     "pool": {
       "factsUnreadable": "Some of what these people have recorded could not be read just now, so this order is not reliable. Nobody here has been shown as having less than they do — the facts behind the comparison are simply missing. Reload in a moment.",
+      "statesUnreadable": "Some candidate states (raised hands, shortlist, bookings, conversations) could not be read just now. A missing marker below does not mean it did not happen.",
       "historyUnavailable": "Organization-provided history could not be read just now, so it is not shown. That does not mean there is none, and the order above does not depend on it.",
       "capped": "Not everyone was compared. More discoverable workers fit this need than one list can hold, so the {count} whose skills, profession and country match it most directly were retrieved first — never the newest registrations. Narrow the need to be sure the right people are compared.",
       "complete": "All {count} discoverable workers were compared against this need."
@@ -14715,6 +14720,7 @@
       "briefAgencyNeedReopened": "{count, plural, one {# client need needs} other {# client needs need}} a worker again: the previous candidate did not start or the placement ended.",
       "briefAgencyClientsPending": "{count, plural, one {# client has} other {# clients have}} not confirmed the connection yet.",
       "briefEduLearnerInvitesPending": "{count, plural, one {# learner invitation is} other {# learner invitations are}} still unaccepted.",
+      "briefEduJoinRequests": "{count, plural, one {# request to join a group is} other {# requests to join a group are}} waiting for your answer.",
       "briefDocumentsExpiring": "{count, plural, one {# document is expiring} other {# documents are expiring}}.",
       "briefDocumentsMissing": "{count, plural, one {The rules of your stated countries may require # document} other {The rules of your stated countries may require # documents}}: {list}. Nothing needs to be uploaded — you agree them with the employer before an agreement.",
       "briefEmployerInterestWaiting": "{count, plural, one {# candidate is waiting for your answer} other {# candidates are waiting for your answer}}.",
@@ -15662,6 +15668,7 @@
       "handRaisersNotAssessed": "Trade match not assessed: this need names no trade. They raised a hand themselves; no skill, qualification or fit is implied.",
       "handRaiserBadge": "Trade match not assessed",
       "candidatesRetrievalCapped": "More people were reachable than we could look at this time, so this list is not the whole supply.",
+      "candidatesStatesUnreadable": "Some candidate states (raised hands, shortlist, bookings, conversations) could not be read just now. A missing marker below does not mean it did not happen.",
       "candidatesEmpty": "Nobody in the visible supply matches this need right now.",
       "candidatesCapped": "Showing {shown} of {total}.",
       "demandStatus": {
@@ -15689,6 +15696,7 @@
       "candidateNoteLabel": "Your note",
       "candidateNotEligible": "A required condition is not met, so this is not an eligible match.",
       "candidateCannotContact": "A conversation or a booking cannot start yet: this person has not stated an availability that allows it.",
+      "candidateContactPaused": "Contact is paused: raised hands could not be read just now, and someone may have withdrawn.",
       "candidateGap": {
         "skills_missing": "Some required skills are missing",
         "language_missing": "A required language is missing",

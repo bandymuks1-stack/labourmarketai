@@ -2505,8 +2505,12 @@
     }
   },
   "scouting": {
+    "comms": {
+      "pausedUnread": "Saziņa uz laiku ir apturēta. Pašlaik neizdevās ielādēt intereses pieteikumus, un kāds var būt atsaucis savu pieteikumu."
+    },
     "pool": {
       "factsUnreadable": "Daļu no tā, ko šie cilvēki ir fiksējuši, tikko neizdevās nolasīt, tāpēc šī secība nav uzticama. Neviens šeit netiek rādīts ar mazāk, nekā viņam ir — vienkārši trūkst faktu, pēc kuriem salīdzināt. Pārlādējiet pēc brīža.",
+      "statesUnreadable": "[EN] Some candidate states (raised hands, shortlist, bookings, conversations) could not be read just now. A missing marker below does not mean it did not happen.",
       "historyUnavailable": "Organizāciju sniegto vēsturi pašlaik nevarēja nolasīt, tāpēc tā netiek rādīta. Tas nenozīmē, ka tās nav, un iepriekšējā secība no tās nav atkarīga.",
       "capped": "Ne visi tika salīdzināti. Šai vajadzībai atbilst vairāk redzamu darbinieku, nekā ietilpst vienā sarakstā, tāpēc vispirms tika iegūti tie {count}, kuru prasmes, profesija un valsts atbilst vistiešāk — nekad jaunākie reģistrējumi. Sašauriniet vajadzību, lai būtu droši, ka tiek salīdzināti īstie cilvēki.",
       "complete": "Visi {count} redzamie darbinieki tika salīdzināti ar šo vajadzību."
@@ -3079,6 +3083,7 @@
     }
   },
   "marketplace": {
+    "acceptedNextNotYet": "Pakalpojumu pieprasījumiem vēl nevar nosūtīt piedāvājumu pircējam, sekot darba gaitai vai sagatavot darba pārskatu.",
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
     "cancel": "[EN] Cancel",
@@ -4545,6 +4550,7 @@
       "moveFailed": "Pārcelt neizdevās — nekas nemainījās.",
       "chipMovePrefix": "Pārcelt uz",
       "briefInvitations": "{who} {count, plural, one {aicina jūs (# ielūgums)} other {aicina jūs (# ielūgumi)}}.",
+      "briefEduJoinRequests": "{count, plural, zero {# pieteikumi pievienoties grupai gaida} one {# pieteikums pievienoties grupai gaida} other {# pieteikumi pievienoties grupai gaida}} jūsu atbildi.",
       "chipInvitations": "Ielūgumi",
       "invitationSomeone": "Kāds",
       "invitationsIntro": "Jums adresētie ielūgumi: {count}.",
@@ -4712,6 +4718,8 @@
     },
     "results": {
       "actionPlanLimit": "Rezervēšana nav iekļauta jūsu plānā. Skatiet savu plānu konta iestatījumos.",
+      "candidatesStatesUnreadable": "Pašlaik neizdevās ielādēt daļu informācijas par kandidātiem (intereses pieteikumus, atlasīto kandidātu sarakstu, rezervācijas un sarunas). Ja tālāk nav kādas atzīmes, attiecīgā darbība tomēr var būt veikta.",
+      "candidateContactPaused": "Saziņa uz laiku ir apturēta. Pašlaik neizdevās ielādēt intereses pieteikumus, un kāds var būt atsaucis savu pieteikumu.",
       "openFull": "Atvērt pilnekrānu",
       "station": {
         "profile": "Atvērt profilu",
@@ -5506,7 +5514,7 @@
       "label": "Darba gatavība",
       "known": "Jau norādīts:",
       "next": "Tagad svarīgākais:",
-      "complete": "Viss svarīgākais jau ir norādīts.",
+      "complete": "Visas {count} darba kartītes jomas ir norādītas. Dokumenti un gaidošie pieprasījumi tiek skaitīti atsevišķi.",
       "unavailable": "Darba gatavību pašlaik neizdevās parādīt. Saruna darbojas kā vienmēr."
     },
     "action": {
@@ -7126,7 +7134,9 @@
     "company": {
       "programs": {
         "exportReport": "[EN] Download the report (CSV)",
-        "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero."
+        "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
+        "groupUnavailable": "Šī grupa vairs nav pieejama.",
+        "noPendingRequests": "Nav gaidošu pieteikumu pievienoties."
       },
       "setup": {
         "agencyConnectionPending": "[EN] Invitation accepted. A staffing agency wants to connect with your company — create your company profile first; the connection request then waits on your Partners page, where you confirm it with this company.",

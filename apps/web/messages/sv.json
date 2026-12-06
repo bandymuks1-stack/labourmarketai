@@ -2205,6 +2205,8 @@
         },
         "requestFrom": "Vill gå med: {name}",
         "requestUnverified": "Namnet har skrivits av deltagaren – inte kontrollerat av någon.",
+        "groupUnavailable": "Den här gruppen är inte längre tillgänglig.",
+        "noPendingRequests": "Inga förfrågningar om att gå med väntar.",
         "membersNotForRole": "Gruppmedlemmar är inte tillgängliga för din roll. Endast institutionens egen ägare, administratör eller chef ser och ändrar medlemskap."
       },
       "learners": {
@@ -7121,6 +7123,7 @@
     "decline": "Avböj",
     "withdraw": "Dra tillbaka",
     "messageCta": "Skicka ett meddelande",
+    "acceptedNextNotYet": "Att skicka ett erbjudande till köparen, följa arbetet och en arbetsrapport finns ännu inte för tjänsteförfrågningar.",
     "errorGeneric": "Något gick fel. Försök igen.",
     "duplicate": "Du har redan en öppen förfrågan om den här tjänsten.",
     "requestAgain": "Skicka förfrågan igen",
@@ -9372,6 +9375,7 @@
       "eligible": "Den här arbetstagaren har öppen tillgänglighet – du kan nå hen på plattformen.",
       "inConversation": "Du har redan en konversation med den här arbetstagaren – fortsätt den i Meddelanden.",
       "blocked": "Kommunikation blir möjlig när arbetstagaren har öppen tillgänglighet eller ett datum från när hen är tillgänglig.",
+      "pausedUnread": "Kontakt pausad: räckta händer kunde inte läsas just nu, och någon kan ha dragit sig ur.",
       "interestDoor": "Den här personen har räckt upp handen för detta behov – du kan skriva till hen nu med ”Kontakta på plattformen”."
     },
     "request": {
@@ -9468,6 +9472,7 @@
     },
     "pool": {
       "factsUnreadable": "En del av det dessa personer har registrerat gick inte att läsa just nu, så den här ordningen är inte tillförlitlig. Ingen visas här med mindre än vad de har — det är fakta bakom jämförelsen som saknas. Ladda om om en stund.",
+      "statesUnreadable": "Vissa kandidatlägen (räckta händer, urvalslista, bokningar, samtal) kunde inte läsas just nu. En saknad markering nedan betyder inte att det inte har hänt.",
       "historyUnavailable": "Historik från organisationer kunde inte läsas just nu och visas därför inte. Det betyder inte att det saknas någon, och ordningen ovan beror inte på den.",
       "capped": "Alla jämfördes inte. Fler synliga arbetstagare passar den här förfrågan än vad en lista rymmer, så de {count} vars färdigheter, yrke och land stämmer mest direkt med den hämtades först — aldrig de senaste registreringarna. Avgränsa förfrågan för att vara säker på att rätt personer jämförs.",
       "complete": "Alla {count} synliga arbetstagare jämfördes mot den här förfrågan."
@@ -14715,6 +14720,7 @@
       "briefAgencyNeedReopened": "{count, plural, one {# kundbehov behöver} other {# kundbehov behöver}} en arbetstagare igen: den förra kandidaten började inte eller placeringen avslutades.",
       "briefAgencyClientsPending": "{count, plural, one {# kund har} other {# kunder har}} inte bekräftat kopplingen ännu.",
       "briefEduLearnerInvitesPending": "{count, plural, one {# inbjudan till studerande är} other {# inbjudningar till studerande är}} fortfarande inte accepterade.",
+      "briefEduJoinRequests": "{count, plural, one {# förfrågan om att gå med i en grupp väntar} other {# förfrågningar om att gå med i en grupp väntar}} på ditt svar.",
       "briefDocumentsExpiring": "{count, plural, one {# dokument håller på att gå ut} other {# dokument håller på att gå ut}}.",
       "briefDocumentsMissing": "{count, plural, one {Reglerna i dina angivna länder kan kräva # dokument} other {Reglerna i dina angivna länder kan kräva # dokument}}: {list}. Inget behöver laddas upp – du kommer överens om dem med arbetsgivaren innan ett avtal ingås.",
       "briefEmployerInterestWaiting": "{count, plural, one {# kandidat väntar på ditt svar} other {# kandidater väntar på ditt svar}}.",
@@ -15662,6 +15668,7 @@
       "handRaisersNotAssessed": "Yrkesmatchning inte bedömd: det här behovet anger inget yrke. De har själva räckt upp handen; ingen färdighet, kvalifikation eller lämplighet antyds.",
       "handRaiserBadge": "Yrkesmatchning inte bedömd",
       "candidatesRetrievalCapped": "Fler personer var nåbara än vi kunde titta på den här gången, så listan visar inte hela utbudet.",
+      "candidatesStatesUnreadable": "Vissa kandidatlägen (räckta händer, urvalslista, bokningar, samtal) kunde inte läsas just nu. En saknad markering nedan betyder inte att det inte har hänt.",
       "candidatesEmpty": "Ingen i det synliga utbudet matchar det här behovet just nu.",
       "candidatesCapped": "Visar {shown} av {total}.",
       "demandStatus": {
@@ -15689,6 +15696,7 @@
       "candidateNoteLabel": "Din anteckning",
       "candidateNotEligible": "Ett obligatoriskt villkor är inte uppfyllt, så detta är ingen giltig matchning.",
       "candidateCannotContact": "En konversation eller en bokning kan inte påbörjas ännu: den här personen har inte angett en tillgänglighet som tillåter det.",
+      "candidateContactPaused": "Kontakt pausad: räckta händer kunde inte läsas just nu, och någon kan ha dragit sig ur.",
       "candidateGap": {
         "skills_missing": "Vissa krävda färdigheter saknas",
         "language_missing": "Ett krävt språk saknas",

@@ -3,6 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
+import { readWorkerCoreRow } from "@/lib/data/worker-core";
 import {
   computeThermometer,
   type ThermometerResult,
@@ -59,11 +60,10 @@ export async function getOwnThermometer(): Promise<OwnThermometer | null> {
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const { data: worker } = await asAny(supabase)
-    .from("workers")
-    .select("id, current_location_country")
-    .eq("profile_id", user.id)
-    .maybeSingle();
+  // The ONE request-cached `workers` row (lib/data/worker-core). A failed or
+  // absent row is "no thermometer", as before.
+  const workerRead = await readWorkerCoreRow({ supabase, userId: user.id });
+  const worker = workerRead.ok ? workerRead.value : null;
   if (!worker?.id) return null;
   const country: string | null = worker.current_location_country ?? null;
 
