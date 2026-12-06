@@ -14,6 +14,7 @@
  *      facts and nothing may render them as verified.
  */
 import { describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -23,6 +24,8 @@ const MP1 = "20260711250000_worker_languages_v1";
 const UK = "20261019170000_worker_language_uk_v1";
 // 2026-10-19: the save RPC's own language list gains 'uk' (forward fix of UK).
 const UK_RPC = "20261019180000_worker_language_uk_rpc_v1";
+// #3904 combines the language CHECK and the existing save RPC in one pair.
+const ISO = "20261202150000_worker_spoken_languages_iso639_v1";
 const RPC_NAMES = ["save_worker_language_v1", "remove_worker_language_v1"];
 
 const up = readFileSync(join(REPO, "supabase", "migrations", `${MP1}.sql`), "utf8");
@@ -32,7 +35,7 @@ const down = readFileSync(
 );
 
 describe("worker_languages migration pair", () => {
-  it("only the MP-1 pair DEFINES worker_languages or its RPCs", () => {
+  it("only MP-1 and the pinned vocabulary revisions define worker_languages or its RPCs", () => {
     // This was a raw substring scan for `worker_languages`, which is wider
     // than the invariant it is named after. A later migration that
     // legitimately changes a predicate the worker_languages policy DEPENDS on
@@ -52,12 +55,25 @@ describe("worker_languages migration pair", () => {
       /\bcreate\s+(unique\s+)?index\b[\s\S]{0,160}?\bon\s+(public\.)?worker_languages\b/i,
       /\b(insert\s+into|update|delete\s+from)\s+(public\.)?worker_languages\b/i,
     ];
+    // Match only these two complete files. Any SQL change, including a grant
+    // or policy change, requires a new review. Neither file can go missing.
+    const vocabularyPair = new Map([
+      [`migrations/${ISO}.sql`, "4bcafec4b3bd2a034002d237ebc494e5a2ca2521e58f20ca5f23d5853c3a83c4"],
+      [`rollbacks/${ISO}.down.sql`, "aea8277f88f60bdd4ebc6c923e2587f135ab684518fef8fb39cce96735465d35"],
+    ]);
     for (const dir of ["migrations", "rollbacks"]) {
       const abs = join(REPO, "supabase", dir);
       if (!existsSync(abs)) continue;
       for (const f of readdirSync(abs).filter((f) => f.endsWith(".sql"))) {
         if (f.startsWith(MP1)) continue;
         const src = readFileSync(join(abs, f), "utf8");
+        const path = `${dir}/${f}`;
+        const digest = vocabularyPair.get(path);
+        if (digest) {
+          expect(createHash("sha256").update(src.replace(/\r\n/g, "\n")).digest("hex"), path).toBe(digest);
+          vocabularyPair.delete(path);
+          continue;
+        }
         if (f.startsWith(UK_RPC)) {
           // May re-issue save_worker_language_v1 only: outside that one function
           // body nothing may touch the table.
@@ -86,6 +102,7 @@ describe("worker_languages migration pair", () => {
         }
       }
     }
+    expect([...vocabularyPair.keys()], "missing worker-language SQL").toEqual([]);
   });
 
   it("stays human-gated with the no-auto-apply doctrine visible", () => {
