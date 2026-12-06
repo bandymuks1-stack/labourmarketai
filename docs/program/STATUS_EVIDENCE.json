@@ -44,10 +44,10 @@
   "agency-chain|phone-375": {
    "spec": "agency-chain",
    "device": "phone-375",
-   "run": 45509792010,
+   "run": 47619502273,
    "result": "success",
-   "build": "9351c8f2",
-   "at": "2026-11-24T23:30:39Z"
+   "build": "afbeffbc",
+   "at": "2026-12-06T06:55:02Z"
   },
   "learning-practice|phone": {
    "spec": "learning-practice",
@@ -60,10 +60,10 @@
   "learning-practice|phone-375": {
    "spec": "learning-practice",
    "device": "phone-375",
-   "run": 45513709123,
+   "run": 47619807210,
    "result": "success",
-   "build": "9351c8f2",
-   "at": "2026-11-24T23:57:14Z"
+   "build": "afbeffbc",
+   "at": "2026-12-06T07:01:48Z"
   },
   "cv-readonly|desktop": {
    "spec": "cv-readonly",
@@ -660,10 +660,10 @@
   "mobile-surfaces|desktop": {
    "spec": "mobile-surfaces",
    "device": "desktop",
-   "run": 47383648062,
+   "run": 47574248857,
    "result": "failure",
-   "build": "fb32d1ba",
-   "at": "2026-12-04T17:19:10Z"
+   "build": "0eac2d7b",
+   "at": "2026-12-05T22:10:17Z"
   },
   "signup-form|desktop": {
    "spec": "signup-form",
@@ -712,6 +712,14 @@
    "result": "success",
    "build": "7d13d3c2",
    "at": "2026-12-04T11:49:56Z"
+  },
+  "cv-readonly|phone-375": {
+   "spec": "cv-readonly",
+   "device": "phone-375",
+   "run": 47618221152,
+   "result": "success",
+   "build": "afbeffbc",
+   "at": "2026-12-06T06:47:05Z"
   }
  }
 }
