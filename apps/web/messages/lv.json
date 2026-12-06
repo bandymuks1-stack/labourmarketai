@@ -3083,6 +3083,7 @@
     }
   },
   "marketplace": {
+    "acceptedNextNotYet": "Pakalpojumu pieprasījumiem vēl nevar nosūtīt piedāvājumu pircējam, sekot darba gaitai vai sagatavot darba pārskatu.",
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
     "cancel": "[EN] Cancel",
@@ -5513,7 +5514,7 @@
       "label": "Darba gatavība",
       "known": "Jau norādīts:",
       "next": "Tagad svarīgākais:",
-      "complete": "Viss svarīgākais jau ir norādīts.",
+      "complete": "Visas {count} darba kartītes jomas ir norādītas. Dokumenti un gaidošie pieprasījumi tiek skaitīti atsevišķi.",
       "unavailable": "Darba gatavību pašlaik neizdevās parādīt. Saruna darbojas kā vienmēr."
     },
     "action": {

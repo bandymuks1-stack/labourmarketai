@@ -3083,6 +3083,7 @@
     }
   },
   "marketplace": {
+    "acceptedNextNotYet": "Teenusepäringute puhul ei saa veel ostjale pakkumist saata, töö edenemist jälgida ega tööaruannet koostada.",
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
     "cancel": "[EN] Cancel",
@@ -5513,7 +5514,7 @@
       "label": "Töövalmidus",
       "known": "Juba märgitud:",
       "next": "Praegu kõige tähtsam:",
-      "complete": "Kõik tähtis on juba märgitud.",
+      "complete": "Kõik {count} tööprofiili valdkonda on märgitud. Dokumente ja ootel taotlusi loetakse eraldi.",
       "unavailable": "Töövalmidust ei õnnestunud praegu näidata. Vestlus toimib nagu ikka."
     },
     "action": {
