@@ -24,6 +24,40 @@ function fakeWindow() {
 }
 
 describe("Back before the router is ready", () => {
+  // A streamed response can commit before <head> arrives. No popstate event
+  // will be replayed for a listener installed after that traversal.
+  function installAfterBack(loaded: string, current: string, type = "reload", state: unknown = { __NA: true }) {
+    const reload = vi.fn();
+    const w = {
+      history: { pushState: () => {}, state },
+      performance: { getEntriesByType: () => [{ type, name: loaded }] },
+      location: { href: current, reload },
+      addEventListener: vi.fn(),
+      URL,
+      URLSearchParams,
+    };
+    new Function("window", EARLY_BACK_GUARD_SCRIPT)(w);
+    return reload;
+  }
+
+  const menu = "https://example.test/lt/dashboard?category=menu";
+  const workers = "https://example.test/lt/dashboard?category=workers";
+
+  it("recovers a router Back to the menu that arrived before the head script", () => {
+    expect(installAfterBack(workers, menu)).toHaveBeenCalledTimes(1);
+    expect(installAfterBack(menu, menu)).not.toHaveBeenCalled();
+  });
+
+  it("leaves unrelated navigations, hashes and non-router entries alone at startup", () => {
+    expect(installAfterBack(workers, menu, "navigate")).not.toHaveBeenCalled();
+    expect(installAfterBack(workers, menu, "reload", null)).not.toHaveBeenCalled();
+    expect(installAfterBack(workers, menu, "reload", { goalOpener: {} })).not.toHaveBeenCalled();
+    expect(installAfterBack(workers, workers + "#section")).not.toHaveBeenCalled();
+    expect(installAfterBack(workers, menu.replace("/lt/", "/en/"))).not.toHaveBeenCalled();
+    expect(installAfterBack(workers, menu.replace("example.test", "other.test"))).not.toHaveBeenCalled();
+    expect(installAfterBack(workers.replace("dashboard", "other"), menu.replace("dashboard", "other"))).not.toHaveBeenCalled();
+  });
+
   it("loads a router entry as a document while nobody listens to popstate", () => {
     const { w, pop } = fakeWindow();
     pop({ __NA: true, __PRIVATE_NEXTJS_INTERNALS_TREE: [] });

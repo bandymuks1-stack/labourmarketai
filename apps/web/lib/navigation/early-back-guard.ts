@@ -9,6 +9,10 @@
  * is lost, the address bar shows the previous screen and the page keeps the
  * current one.
  *
+ * Back can also arrive before a streamed <head> is parsed. On a dashboard
+ * reload the navigation entry still names the requested category, even if
+ * Back already restored the menu URL and router state. Reload that menu once.
+ *
  * This script runs in <head>, before any application module. It remembers the
  * browser's own `history.pushState`; the router replaces it in the same
  * effect that subscribes to `popstate`. So "pushState is still the native one"
@@ -24,6 +28,19 @@
 export const EARLY_BACK_GUARD_SCRIPT = `(function (w) {
   var h = w.history;
   if (!h || !w.addEventListener) return;
+  var entry = w.performance && w.performance.getEntriesByType &&
+    w.performance.getEntriesByType("navigation")[0];
+  if (entry && entry.type === "reload" && h.state && h.state.__NA && w.URL && w.URLSearchParams) {
+    var loaded = new w.URL(entry.name);
+    var current = new w.URL(w.location.href);
+    var category = loaded.searchParams.get("category");
+    if (loaded.origin === current.origin && loaded.pathname === current.pathname &&
+        current.pathname.endsWith("/dashboard") && category && category !== "menu" &&
+        current.searchParams.get("category") === "menu") {
+      w.location.reload();
+      return;
+    }
+  }
   var nativePush = h.pushState;
   w.addEventListener("popstate", function (event) {
     if (h.pushState !== nativePush) return;
