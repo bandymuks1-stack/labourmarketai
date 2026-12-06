@@ -471,3 +471,59 @@ describe("w10-7 §5.3 — pinned asymmetry: the worker-board need is REDUCED", (
     expect(resA.status).toBe("strong");
   });
 });
+
+describe("accommodation reaches the same match on both sides", () => {
+  const subject: MatchSubject = { skills: [], accommodationNeeded: true };
+  it.each([
+    ["provided_free", true], ["provided_paid", true], ["provided_deducted", true],
+    ["not_provided", false], ["unknown", undefined], [null, undefined], ["unrecognised", undefined],
+  ] as const)("maps the closed offer %s without guessing", (accommodation, expected) => {
+    const company = buildNeedFromRequestRow(requestRow({ payload: { accommodation } }), new Map()).need;
+    const board = needFromDemandRow({ role_text: ROLE, accommodation }).need;
+    for (const need of [company, board]) {
+      expect(need.accommodationProvided).toBe(expected);
+      const result = matchWorkerToNeed(need, subject);
+      expect(result.reasons.some((r) => r.code === "accommodation_ok")).toBe(expected === true);
+      expect(result.gaps.some((g) => g.code === "accommodation_needed_not_provided")).toBe(expected === false);
+      expect(result.blocking.some((b) => b.criterion === "accommodation")).toBe(false);
+    }
+  });
+
+  it("uses the worker-facing projection only, with no fallback to the private payload", () => {
+    expect(needFromDemandRow({ payload: { accommodation: "provided_free" } }).need.accommodationProvided).toBeUndefined();
+  });
+
+  it.each(["preferred", "mandatory"])("ignores an orphan %s tier without losing the basic answer", (tier) => {
+    for (const accommodation of ["provided_free", "not_provided", "unknown"]) {
+      const structured_v2 = {
+        meta: { contract_version: 2 },
+        requirement_priorities: { accommodation: tier, own_tools: "mandatory" },
+      };
+      const payload = { accommodation, structured_v2 };
+      const need = buildNeedFromRequestRow(requestRow({ payload }), new Map()).need;
+      const basic = buildNeedFromRequestRow(requestRow({ payload: {
+        accommodation,
+        structured_v2: { ...structured_v2, requirement_priorities: { own_tools: "mandatory" } },
+      } }), new Map()).need;
+      expect(need.structuredV2?.requirement_priorities?.own_tools).toBe("mandatory");
+      expect(matchWorkerToNeed(need, subject)).toEqual(matchWorkerToNeed(basic, subject));
+    }
+  });
+
+  it("uses stated v2 provision without a tier and honours a mandatory refusal exactly once", () => {
+    const accommodation = { state: "not_offered" };
+    const board = needFromDemandRow({ structured: { accommodation } }).need;
+    expect(board.accommodationProvided).toBe(false);
+    const payload = {
+      structured_v2: { meta: { contract_version: 2 }, accommodation, requirement_priorities: { accommodation: "mandatory" } },
+    };
+    const need = buildNeedFromRequestRow(requestRow({ payload }), new Map()).need;
+    const result = matchWorkerToNeed(need, subject);
+    expect(result.blocking.filter((b) => b.criterion === "accommodation")).toHaveLength(1);
+    expect(result.gaps.filter((g) => g.code === "accommodation_needed_not_provided")).toHaveLength(1);
+    for (const accommodationNeeded of [false, null]) {
+      const other = matchWorkerToNeed(need, { ...subject, accommodationNeeded });
+      expect(other.blocking.some((b) => b.criterion === "accommodation")).toBe(false);
+    }
+  });
+});

@@ -20,6 +20,24 @@ describe("buildStructuredV2Input", () => {
     expect(buildStructuredV2Input({ ...EMPTY_ADVANCED_DEMAND_STATE })).toBeUndefined();
   });
 
+  it("clearing the accommodation answer removes only its tier", () => {
+    const form: AdvancedDemandFormState = {
+      ...EMPTY_ADVANCED_DEMAND_STATE,
+      accommodationState: "not_offered",
+      requirementPriorities: {
+        ...EMPTY_ADVANCED_DEMAND_STATE.requirementPriorities,
+        accommodation: "mandatory",
+        own_tools: "preferred",
+      },
+    };
+    expect(buildStructuredV2Input(form)).toMatchObject({
+      requirement_priorities: { accommodation: "mandatory", own_tools: "preferred" },
+    });
+    expect(buildStructuredV2Input({ ...form, accommodationState: "" })).toEqual({
+      requirement_priorities: { own_tools: "preferred" },
+    });
+  });
+
   it("currency alone (the EUR default) does not create a compensation cluster", () => {
     const wire = buildStructuredV2Input({
       ...EMPTY_ADVANCED_DEMAND_STATE,

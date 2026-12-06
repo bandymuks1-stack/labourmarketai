@@ -33,6 +33,15 @@ export const ACCOMMODATION_OFFERS = [
 ] as const;
 export type AccommodationOffer = (typeof ACCOMMODATION_OFFERS)[number];
 
+/** Public intakes written before the null-preserving RPC also used
+ * not_provided for unanswered questions. The row has no provenance to tell
+ * those apart. Only positive offers and the original legacy answers survive
+ * claiming; a company can explicitly decline provision in its own wizard. */
+export function claimedAccommodation(value: unknown) {
+  if (value === "yes" || value === "no" || value === "unknown") return value;
+  return ACCOMMODATION_OFFERS.find((offer) => offer !== "not_provided" && offer === value) ?? "";
+}
+
 export const URGENCY_LEVELS = ["asap", "weeks", "flexible"] as const;
 export type UrgencyLevel = (typeof URGENCY_LEVELS)[number];
 

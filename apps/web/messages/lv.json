@@ -1,4 +1,7 @@
 {
+  "companyNeed": {
+    "notSpecified": "Nav norādīts"
+  },
   "communicationLocale": {
     "title": "[EN] Message language",
     "intro": "[EN] Work messages and instructions written in another language are shown to you translated into this language. Leave it on the interface language unless you read another language better.",

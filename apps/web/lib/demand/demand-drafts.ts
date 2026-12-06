@@ -15,6 +15,7 @@
  * boundary-cast pattern this file already used for the (now folded) table.
  */
 import "server-only";
+import type { AccommodationOffer } from "@/lib/staffing/company-need";
 import { demandWrittenLanguage } from "@/lib/demand/demand-written-language";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -84,7 +85,7 @@ export type CompanyRequestPayload = {
     | "service_provider"
     | "other"
     | "";
-  accommodation?: "yes" | "no" | "unknown" | "";
+  accommodation?: AccommodationOffer | "yes" | "no" | "unknown" | "";
   languages?: string;
   notes?: string;
 };

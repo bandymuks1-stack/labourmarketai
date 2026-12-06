@@ -10470,7 +10470,8 @@
     "receivedTitle": "Forespørgsel modtaget",
     "receivedBody": "Vi har modtaget din forespørgsel og gemmer den til opfølgning med dig. For at se den i en konto skal du oprette en virksomhedskonto eller logge ind med den samme e-mailadresse, som du angav her. Når du har vist, at adressen er din, vises forespørgslen blandt forespørgslerne på din konto, og du kan overtage den der. Den kobles ikke automatisk, og en konto med en anden adresse kan ikke se den.",
     "partnerRouteTitle": "For byggeforespørgsler — en vej via partnervirksomhed",
-    "partnerRouteBody": "Hvis et passende direkte match med arbejdstagere ikke er tilgængeligt endnu, kan vi for byggeforespørgsler først anbefale at kontakte vores partnervirksomhed UAB “Nonstop Group” (LT) — platformens operatør. Det kan hjælpe med at koordinere dokumenter, ansvar og onboarding hurtigere, med en person, der koordinerer hvert trin."
+    "partnerRouteBody": "Hvis et passende direkte match med arbejdstagere ikke er tilgængeligt endnu, kan vi for byggeforespørgsler først anbefale at kontakte vores partnervirksomhed UAB “Nonstop Group” (LT) — platformens operatør. Det kan hjælpe med at koordinere dokumenter, ansvar og onboarding hurtigere, med en person, der koordinerer hvert trin.",
+    "notSpecified": "Ikke angivet"
   },
   "candidatePool": {
     "title": "Kandidatpulje",

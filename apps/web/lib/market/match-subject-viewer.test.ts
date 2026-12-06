@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildSupplyCandidates } from "@/lib/market/match-subject";
 import type { MatchNeed } from "@/lib/market/match-v1";
+import { buildOwnWorkerContextCore } from "@/lib/opportunities/worker-subject";
 import { createFakeSupabase, type FakeRow, type FakeTables } from "@/lib/test/fake-supabase";
 
 /**
@@ -110,5 +111,52 @@ describe("the person searching is never their own candidate", () => {
     expect(calls).toHaveLength(2);
     expect(calls[0]).toMatch(/viewerProfileId: user\.id,/);
     expect(calls[1]).toMatch(/viewerProfileId: input\.userId,/);
+  });
+});
+
+describe("accommodation follows worker visibility", () => {
+  it.each([true, false, null])("reads only the signed-in worker's own preference (%s)", async (value) => {
+    const { client } = createFakeSupabase(tables([]));
+    const readOwn = (profileId: string) => {
+      const supabase = {
+        ...client,
+        from: (table: string) => table !== "workers" ? client.from(table) : {
+          select: (cols: string) => ({
+            eq: (column: string, id: string) => ({
+              maybeSingle: async () => ({
+                data: column === "profile_id" && id === VIEWER && cols.split(", ").includes("needs_accommodation")
+                  ? { ...worker("w-self", profileId, "Self"), needs_accommodation: value }
+                  : null,
+                error: null,
+              }),
+            }),
+          }),
+        },
+      };
+      return buildOwnWorkerContextCore({ supabase, userId: VIEWER });
+    };
+    expect((await readOwn(VIEWER))?.subject.accommodationNeeded).toBe(value);
+    expect(await readOwn("another-profile")).toBeNull();
+  });
+
+  it.each([true, false, null, undefined, "false"])("keeps only a related worker's boolean preference (%s)", async (raw) => {
+    const { client, queries } = createFakeSupabase(tables([
+      { ...worker("w-related", "p-related", "Related"), needs_accommodation: raw },
+    ]));
+    const pool = await buildSupplyCandidates(client, { workerIds: ["w-related"] });
+    expect(queries.filter((q) => q.table === "workers" && q.select.includes("needs_accommodation"))).toHaveLength(1);
+    expect(pool.candidates[0].subject.accommodationNeeded).toBe(typeof raw === "boolean" ? raw : null);
+  });
+
+  it("does not infer a private preference from an anonymous projection", async () => {
+    const id = "00000000-0000-4000-8000-000000000001";
+    const { client } = createFakeSupabase(tables([]));
+    client.rpc = async (name: string) => ({
+      data: name === "list_discoverable_worker_profiles_v1" ? [{ id, needs_accommodation: true }] : [],
+      error: null,
+    });
+    const pool = await buildSupplyCandidates(client, { workerIds: [id] });
+    expect(pool.candidates[0].profileId).toBeNull();
+    expect(pool.candidates[0].subject.accommodationNeeded).toBeNull();
   });
 });

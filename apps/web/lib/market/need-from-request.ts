@@ -13,7 +13,7 @@
  * curated esco_uri→slug bridge.
  */
 
-import { readStructuredDemandV2 } from "@/lib/demand/structured-demand-v2";
+import { readStructuredDemandV2, type StructuredDemandV2 } from "@/lib/demand/structured-demand-v2";
 import { deriveNeedSkills, type NeedSkillSource } from "@/lib/market/need-skills";
 import type { MatchNeed } from "@/lib/market/match-v1";
 
@@ -26,6 +26,30 @@ export interface NeedSourceRow {
   readonly location: string | null;
   readonly language_requirement: string | null;
   readonly payload: unknown;
+}
+
+/** Adapt only the closed offer values visible to the caller. The typed state
+ * takes precedence. When it has an explicit tier the engine already consumes
+ * it directly, so feeding both paths would count a preference twice. */
+export function accommodationForMatch(
+  offer: unknown,
+  structured: StructuredDemandV2 | null,
+): Pick<MatchNeed, "accommodationProvided"> {
+  const state = structured?.accommodation?.state;
+  if (state != null) {
+    if (state === "not_needed" || structured?.requirement_priorities?.accommodation != null) return {};
+    return { accommodationProvided: state === "offered" };
+  }
+  switch (offer) {
+    case "provided_free":
+    case "provided_paid":
+    case "provided_deducted":
+      return { accommodationProvided: true };
+    case "not_provided":
+      return { accommodationProvided: false };
+    default:
+      return {};
+  }
 }
 
 /** Canonical demand → MatchNeed. The requirement set comes from
@@ -42,6 +66,8 @@ export function buildNeedFromRequestRow(
     payload: row.payload,
     escoUriToSlug,
   });
+  const structuredV2 = readStructuredDemandV2(row.payload);
+  const offer = (row.payload as Record<string, unknown> | null)?.accommodation;
   const languages = (row.language_requirement ?? "")
     .split(/[,;/]+/)
     .map((s) => s.trim())
@@ -60,7 +86,8 @@ export function buildNeedFromRequestRow(
       // Contract v2: the demand's typed structured_v2 cluster feeds the
       // compensation / start-date / engagement-form / licence criteria. Old
       // records without it stay on the exact pre-v2 checks (honest null).
-      structuredV2: readStructuredDemandV2(row.payload),
+      structuredV2,
+      ...accommodationForMatch(offer, structuredV2),
     },
     source: derived.source,
   };

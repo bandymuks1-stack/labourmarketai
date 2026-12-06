@@ -440,7 +440,7 @@ export async function buildSupplyCandidates(
     asAny(supabase)
       .from("workers")
       .select(
-        "id, pay_basis_preference, night_shifts_ok, weekend_shifts_ok, overtime_ok, driving_licence_categories, own_vehicle, own_tools",
+        "id, pay_basis_preference, night_shifts_ok, weekend_shifts_ok, overtime_ok, driving_licence_categories, own_vehicle, own_tools, needs_accommodation",
       )
       .in("id", workerIds)
       .then(
@@ -544,6 +544,7 @@ export async function buildSupplyCandidates(
   // MP-2 preference columns keyed by worker (absent pre-apply → empty map).
   interface WorkerPrefsRow {
     id: string;
+    needs_accommodation: boolean | null;
     pay_basis_preference: string | null;
     night_shifts_ok: boolean | null;
     weekend_shifts_ok: boolean | null;
@@ -562,6 +563,7 @@ export async function buildSupplyCandidates(
     if (prefsByWorker.has(d.id)) continue;
     prefsByWorker.set(d.id, {
       id: d.id,
+      needs_accommodation: null,
       pay_basis_preference: d.pay_basis_preference,
       night_shifts_ok: d.night_shifts_ok,
       weekend_shifts_ok: d.weekend_shifts_ok,
@@ -609,6 +611,8 @@ export async function buildSupplyCandidates(
 
   const candidates: SupplyCandidate[] = rows.map((w) => {
     const skillMap = skillsByWorker.get(w.id as string) ?? new Map();
+    // This preference is absent from the anonymous worker projection.
+    const accommodation = relatedIds.has(w.id) ? prefsByWorker.get(w.id)?.needs_accommodation : null;
     return {
       workerId: w.id as string,
       profileId: (w.profile_id as string | null) ?? null,
@@ -645,6 +649,7 @@ export async function buildSupplyCandidates(
         availabilityStatus: (w.availability_status as string | null) ?? null,
         availableFrom: (w.available_from as string | null) ?? null,
         salaryMinEur: (w.salary_min_eur as number | null) ?? null,
+        accommodationNeeded: typeof accommodation === "boolean" ? accommodation : null,
         // Contract v2: engagement-form hard check fires only when BOTH sides
         // stated their form (workers.preferred_contract_type is applied prod
         // schema — see gap map Capability B).

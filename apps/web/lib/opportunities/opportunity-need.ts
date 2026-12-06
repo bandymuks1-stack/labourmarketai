@@ -10,6 +10,7 @@ import {
   readStructuredDemandV2,
   type StructuredDemandV2,
 } from "@/lib/demand/structured-demand-v2";
+import { accommodationForMatch } from "@/lib/market/need-from-request";
 import { deriveNeedSkills, type NeedSkillSource } from "@/lib/market/need-skills";
 import { readProjectedNeedSkills } from "@/lib/market/need-skills-payload";
 import type { MatchNeed } from "@/lib/market/match-v1";
@@ -132,6 +133,7 @@ export function needFromDemandRow(row: unknown): {
     need: {
       ...base.need,
       structuredV2,
+      ...accommodationForMatch(r.accommodation, structuredV2),
       // The declared type rides the need so discovery can filter on it
       // ("praktika" → internship only); absent = the employer stated none.
       opportunityType: structuredV2?.opportunity_type ?? null,

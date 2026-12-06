@@ -1,3 +1,4 @@
+import { claimedAccommodation } from "@/lib/staffing/company-need";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -63,5 +64,18 @@ describe("`converted` is never operator-settable", () => {
 
   it("the queue action validates against the operator set", () => {
     expect(queueAction).toMatch(/COMPANY_NEED_INTAKE_OPERATOR_STATUSES/);
+  });
+});
+
+describe("the public intake does not turn silence into an accommodation refusal", () => {
+  it.each(["provided_free", "provided_paid", "provided_deducted", "yes", "no", "unknown"])(
+    "keeps the recorded option %s when claiming",
+    (value) => expect(claimedAccommodation(value)).toBe(value),
+  );
+  it.each(["not_provided", "", null, undefined, "other"])("does not infer an answer from %s", (value) => {
+    expect(claimedAccommodation(value)).toBe("");
+  });
+  it("assembles the owner's draft from the verified intake", () => {
+    expect(bridge).toContain("claimedAccommodation(intake.accommodation)");
   });
 });

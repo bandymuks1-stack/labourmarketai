@@ -329,7 +329,9 @@ export function buildStructuredV2Input(
     // omitted so the engine's hardcoded behaviour stays untouched.
     requirement_priorities: compact(
       Object.fromEntries(
-        REQUIREMENT_PRIORITY_KEYS.map((k) => [k, str(s.requirementPriorities[k])]),
+        REQUIREMENT_PRIORITY_KEYS
+          .filter((k) => k !== "accommodation" || s.accommodationState.trim().length > 0)
+          .map((k) => [k, str(s.requirementPriorities[k])]),
       ),
     ),
     process: compact({

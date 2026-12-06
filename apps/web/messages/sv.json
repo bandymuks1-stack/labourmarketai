@@ -10931,7 +10931,8 @@
     "receivedTitle": "Förfrågan mottagen",
     "receivedBody": "Vi har tagit emot din förfrågan och sparar den för uppföljning med dig. För att se den i ett konto, skapa ett företagskonto eller logga in med samma e-postadress som du angav här. När du har visat att adressen är din visas förfrågan bland förfrågningarna i ditt konto och du kan ta över den där. Den kopplas inte automatiskt, och ett konto med en annan adress ser den inte.",
     "partnerRouteTitle": "För byggförfrågningar – en väg via partnerföretag",
-    "partnerRouteBody": "Om en lämplig direkt matchning med arbetstagare inte finns ännu kan vi för byggförfrågningar först rekommendera att du kontaktar vårt partnerföretag UAB “Nonstop Group” (LT) – plattformens operatör. Det kan hjälpa till att samordna dokument, ansvar och introduktion snabbare, med en människa som samordnar varje steg."
+    "partnerRouteBody": "Om en lämplig direkt matchning med arbetstagare inte finns ännu kan vi för byggförfrågningar först rekommendera att du kontaktar vårt partnerföretag UAB “Nonstop Group” (LT) – plattformens operatör. Det kan hjälpa till att samordna dokument, ansvar och introduktion snabbare, med en människa som samordnar varje steg.",
+    "notSpecified": "Inte angivet"
   },
   "candidatePool": {
     "title": "Kandidatpool",
