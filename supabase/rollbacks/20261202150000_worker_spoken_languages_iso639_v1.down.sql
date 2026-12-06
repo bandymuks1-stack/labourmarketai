@@ -6,6 +6,10 @@
 
 begin;
 
+-- Bounded wait for locks: fail fast instead of queueing behind live traffic.
+-- If it times out, nothing has changed; retry the apply once.
+set local lock_timeout = '10s';
+
 do $$
 begin
   if exists (select 1 from public.worker_languages where lang not in ('en','lt','lv','et','nl','de','da','no','sv','pl','ru','uk')) then

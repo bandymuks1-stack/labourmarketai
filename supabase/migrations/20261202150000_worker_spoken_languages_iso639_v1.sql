@@ -41,6 +41,10 @@
 
 begin;
 
+-- Bounded wait for locks: fail fast instead of queueing behind live traffic.
+-- If it times out, nothing has changed; retry the apply once.
+set local lock_timeout = '10s';
+
 alter table public.worker_languages drop constraint if exists worker_languages_lang_check;
 alter table public.worker_languages add constraint worker_languages_lang_check
   check (lang in (
