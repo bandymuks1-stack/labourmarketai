@@ -290,6 +290,10 @@ function hasFreshAccessToken(request: NextRequest): boolean {
  *     and "where would that go", never "who may go there".
  */
 function withGateHeaders(request: NextRequest): NextRequest {
+  // Strip the internal scheduling hint before any early return. next-intl
+  // forwards these headers. Keep the original action request and its body.
+  request.headers.delete(DASHBOARD_DIRECTORY_HEADER);
+
   // GET ONLY, and not for lack of ambition. Per the Fetch spec, constructing a
   // Request from another Request adopts its body and marks the original as
   // used — so cloning a server-action POST here could disturb the body before
@@ -311,7 +315,6 @@ function withGateHeaders(request: NextRequest): NextRequest {
   if (dashboard) {
     headers.set(DASHBOARD_PATHNAME_HEADER, path);
     // Only the two exact directory documents need their links before the shell flushes.
-    headers.delete(DASHBOARD_DIRECTORY_HEADER);
     const directory = dashboardDocumentDirectory(path, request.nextUrl.searchParams, headers);
     if (directory) headers.set(DASHBOARD_DIRECTORY_HEADER, directory);
     // Always written ("0" too), so an inbound value never survives.
