@@ -31,6 +31,8 @@ beforeEach(() => {
   failProjects = false;
   const client = createSupabaseClient<Database>("http://localhost:54321", "fixture-key", {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    // Node 20 has no native WebSocket. These mocked HTTP reads never open Realtime.
+    realtime: { transport: class {} as never },
     global: {
       fetch: async (input, init) => {
         const request = new Request(input, init);
