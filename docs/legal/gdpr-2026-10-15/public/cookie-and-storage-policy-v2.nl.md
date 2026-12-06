@@ -86,7 +86,7 @@ Om problemen bij de registratie te signaleren, tellen we apart hoeveel accounts 
 
 Als u geen toestemming geeft, werkt het product op dezelfde manier.
 
-De analyse zelf is gebaseerd op ons gerechtvaardigd belang bij het verbeteren van het product (artikel 6, lid 1, onder f, AVG). U kunt daartegen bezwaar maken (zie de Privacyverklaring, §10).
+We verwerken analysegegevens uit de browser alleen met uitdrukkelijke toestemming. Die toestemming kan op elk moment worden ingetrokken.
 
 ## 5. Diensten waarmee uw browser rechtstreeks contact opneemt
 

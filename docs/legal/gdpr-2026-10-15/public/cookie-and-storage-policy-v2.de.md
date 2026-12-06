@@ -86,7 +86,7 @@ Um Probleme bei der Registrierung zu erkennen, zählen wir gesondert, wie viele 
 
 Wenn Sie nicht einwilligen, funktioniert das Produkt genauso.
 
-Die Analyse selbst stützt sich auf unser berechtigtes Interesse an der Verbesserung des Produkts (Art. 6 Abs. 1 lit. f DSGVO). Sie können ihr widersprechen (siehe Datenschutzerklärung, §10).
+Wir verarbeiten Analysedaten aus Ihrem Browser nur mit Ihrer ausdrücklichen Einwilligung. Sie können Ihre Einwilligung jederzeit widerrufen.
 
 ## 5. Dienste, die Ihr Browser direkt kontaktiert
 

@@ -6125,7 +6125,7 @@
           "purpose": "Kortelės saugykla. Neleidžia to paties matavimo įvykio, pvz., puslapio peržiūros (lm.funnel.pricing_viewed.pricing), suskaičiuoti du kartus."
         }
       ],
-      "analyticsBasis": "Vietinės saugyklos analitikos įrašai neturi automatinio ištrynimo termino. Skirtuko įrašai saugomi iki jo uždarymo. Visus šiuos įrašus galima išvalyti anksčiau. Atsisakius analitikos arba atšaukus sutikimą pašaliname pasiekiamus analitikos įrašus iš šios naršyklės ir esamo skirtuko. Jei naudotojas prisijungęs, taip pat siunčiame serveriui prašymą pašalinti kampanijos duomenis iš paskyros. Pats matavimas grindžiamas mūsų teisėtu interesu tobulinti produktą (BDAR 6 str. 1 d. f p.), ir gali jam prieštarauti, kaip aprašyta Privatumo politikoje."
+      "analyticsBasis": "Vietinės saugyklos analitikos įrašai neturi automatinio ištrynimo termino. Skirtuko įrašai saugomi iki jo uždarymo. Visus šiuos įrašus galima išvalyti anksčiau. Atsisakius analitikos arba atšaukus sutikimą pašaliname pasiekiamus analitikos įrašus iš šios naršyklės ir esamo skirtuko. Jei naudotojas prisijungęs, taip pat siunčiame serveriui prašymą pašalinti kampanijos duomenis iš paskyros. Naršyklės analitikos duomenis tvarkome tik gavę aiškų sutikimą. Sutikimą galima bet kada atšaukti."
     },
     "requestContact": "Norėdami užduoti klausimą ar pateikti prašymą dėl savo duomenų, susisiekite su mumis — jį peržiūrės žmogus.",
     "related": "Susiję puslapiai",

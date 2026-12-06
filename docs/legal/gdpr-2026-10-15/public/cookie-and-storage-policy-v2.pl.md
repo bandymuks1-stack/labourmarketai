@@ -86,7 +86,7 @@ Aby wykrywać problemy z rejestracją, osobno zliczamy konta, których konfigura
 
 Jeśli nie wyrazisz zgody, produkt działa tak samo.
 
-Sama analiza opiera się na naszym prawnie uzasadnionym interesie polegającym na ulepszaniu produktu (art. 6 ust. 1 lit. f RODO). Możesz wnieść wobec niej sprzeciw (zob. Politykę prywatności, §10).
+Dane analityczne z przeglądarki przetwarzamy tylko za Twoją wyraźną zgodą. Możesz ją wycofać w każdej chwili.
 
 ## 5. Usługi, z którymi Twoja przeglądarka łączy się bezpośrednio
 

@@ -6125,7 +6125,7 @@
           "purpose": "Tab storage. Stops the same measurement event, such as a page view (lm.funnel.pricing_viewed.pricing), being counted twice."
         }
       ],
-      "analyticsBasis": "Local analytics entries have no automatic expiry. Tab entries last until the tab closes. You can clear either earlier. If you decline or withdraw, we remove available analytics entries from this browser and the current tab. If you are signed in, we also ask the server to clear campaign details from your account. The measurement itself is based on our legitimate interest in improving the product (GDPR Art. 6(1)(f)), and you can object to it as described in the Privacy Policy."
+      "analyticsBasis": "Local analytics entries have no automatic expiry. Tab entries last until the tab closes. You can clear either earlier. If you decline or withdraw, we remove available analytics entries from this browser and the current tab. If you are signed in, we also ask the server to clear campaign details from your account. We process browser analytics data only with your explicit consent. You can withdraw your consent at any time."
     },
     "requestContact": "To ask a question or make a request about your data, get in touch with us — a person will review it.",
     "related": "Related pages",

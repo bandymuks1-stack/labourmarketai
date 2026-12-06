@@ -6125,7 +6125,7 @@
           "purpose": "Tabbladopslag. Voorkomt dat dezelfde meetgebeurtenis, zoals een paginaweergave (lm.funnel.pricing_viewed.pricing), twee keer wordt geteld."
         }
       ],
-      "analyticsBasis": "Lokale analysegegevens verlopen niet automatisch. Gegevens in een tabblad blijven bewaard tot het sluit. Je kunt beide eerder wissen. Bij weigering of intrekking verwijderen we de toegankelijke analysegegevens uit deze browser en het huidige tabblad. Als je bent ingelogd, vragen we de server ook de campagnegegevens uit je account te verwijderen. De meting zelf is gebaseerd op ons gerechtvaardigd belang bij het verbeteren van het product (art. 6, lid 1, onder f, AVG), en je kunt er bezwaar tegen maken zoals beschreven in het privacybeleid."
+      "analyticsBasis": "Lokale analysegegevens verlopen niet automatisch. Gegevens in een tabblad blijven bewaard tot het sluit. Je kunt beide eerder wissen. Bij weigering of intrekking verwijderen we de toegankelijke analysegegevens uit deze browser en het huidige tabblad. Als je bent ingelogd, vragen we de server ook de campagnegegevens uit je account te verwijderen. We verwerken analysegegevens uit de browser alleen met uitdrukkelijke toestemming. Die toestemming kan op elk moment worden ingetrokken."
     },
     "requestContact": "Neem contact met ons op om een vraag te stellen of een verzoek over je gegevens in te dienen — een persoon zal het beoordelen.",
     "related": "Gerelateerde pagina's",

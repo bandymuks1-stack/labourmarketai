@@ -85,7 +85,7 @@ Kad aptiktume registracijos sutrikimus, atskirai skaičiuojame, kiek paskyrų s�
 
 Jei nesutinkate, produktas veikia taip pat.
 
-Pati analizė grindžiama mūsų teisėtu interesu tobulinti produktą (BDAR 6 str. 1 d. f p.). Galite jai nesutikti (žr. Privatumo politikos 10 sk.).
+Naršyklės analitikos duomenis tvarkome tik gavę aiškų sutikimą. Sutikimą galima bet kada atšaukti.
 
 ## 5. Paslaugos, į kurias jūsų naršyklė kreipiasi tiesiogiai
 

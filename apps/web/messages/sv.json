@@ -6125,7 +6125,7 @@
           "purpose": "Fliklagring. Förhindrar att samma mätningshändelse, till exempel en sidvisning (lm.funnel.pricing_viewed.pricing), räknas två gånger."
         }
       ],
-      "analyticsBasis": "Lokalt sparade analysposter har inget automatiskt slutdatum. Flikens poster finns kvar tills fliken stängs. Du kan rensa båda tidigare. Om du nekar eller återkallar samtycket tar vi bort de analysposter vi kommer åt i den här webbläsaren och den aktuella fliken. Om du är inloggad ber vi också servern att ta bort kampanjuppgifterna från ditt konto. Själva mätningen grundar sig på vårt berättigade intresse av att förbättra produkten (GDPR art. 6.1 f), och du kan invända mot den enligt beskrivningen i integritetspolicyn."
+      "analyticsBasis": "Lokalt sparade analysposter har inget automatiskt slutdatum. Flikens poster finns kvar tills fliken stängs. Du kan rensa båda tidigare. Om du nekar eller återkallar samtycket tar vi bort de analysposter vi kommer åt i den här webbläsaren och den aktuella fliken. Om du är inloggad ber vi också servern att ta bort kampanjuppgifterna från ditt konto. Vi behandlar analysdata från webbläsaren endast med ditt uttryckliga samtycke. Du kan när som helst återkalla ditt samtycke."
     },
     "requestContact": "Om du vill ställa en fråga eller göra en begäran om dina uppgifter, kontakta oss – en person granskar den.",
     "related": "Relaterade sidor",

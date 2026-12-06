@@ -85,7 +85,7 @@ To detect sign-up problems, we separately count how many accounts completed setu
 
 If you do not agree, the product works the same.
 
-The analysis itself is based on our legitimate interest in improving the product (GDPR Art. 6(1)(f)). You can object to it (see the Privacy Policy, §10).
+We process browser analytics data only with your explicit consent. You can withdraw your consent at any time.
 
 ## 5. Services your browser contacts directly
 
