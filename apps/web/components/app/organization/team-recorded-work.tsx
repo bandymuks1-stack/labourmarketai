@@ -296,3 +296,27 @@ function MemberRow({
     </Card>
   );
 }
+
+/**
+ * The streaming placeholder of the block (DB load, 2026-12-02): the SAME
+ * structure and typography as the collapsed block (summary column, the h2
+ * title line, the totals paragraph), with real, invisible words of this
+ * locale, so it wraps like the block does at every width and in every
+ * language and the roll-up arrives without moving anything.
+ */
+export async function TeamRecordedWorkPending() {
+  const t = await getTranslations("teamRecordedWork");
+  const tIntel = await getTranslations("journal.intelligence");
+  return (
+    <section aria-hidden className="flex flex-col gap-3" data-testid="team-recorded-work-pending">
+      <div className="flex flex-col gap-1">
+        <h2 className="invisible inline-flex items-center gap-2 text-sm font-semibold">
+          <NotebookPen className="h-3.5 w-3.5" />
+          {t("title")} · {tIntel(`period.${FOCUS}`)}
+          <span>›</span>
+        </h2>
+        <p className="invisible text-sm leading-relaxed">{t("journalTotalNone")}</p>
+      </div>
+    </section>
+  );
+}

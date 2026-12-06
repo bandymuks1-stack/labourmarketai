@@ -1,0 +1,164 @@
+name: Architecture protection
+
+# Owner order 2026-12-05 (OWNER_TARGET_ARCHITECTURE_V1 §1.14 P11).
+#
+# A pull request that touches a path in .github/protected-paths.json must carry
+# a filled "Foundational principles (§1.14)" section in its body. A change to a
+# protection mechanism (CI, workflows, CODEOWNERS, gate scripts, owner waivers,
+# deploy gates, agent rules, principle guards) additionally needs the owner's
+# approval of the EXACT head commit: an issue comment on the PR, by the owner
+# login named in protected-paths.json, whose whole body is
+#
+#     owner-approve <full 40-character head sha>
+#
+# and which was never edited. Any new head (push, fast-forward to an already
+# CI'd descendant, force-push) has another SHA and needs a new approval; no
+# label, push time or event order is consulted.
+#
+# Owner how-to: copy the head SHA from the PR's Commits tab (or
+# `gh pr view <n> --json headRefOid`), comment `owner-approve <sha>`, then
+# re-run this check (Actions → Re-run all jobs, or edit the PR description, which
+# fires `edited`).
+#
+# pull_request_target, not pull_request: the gate script and this workflow are
+# read from the default-branch event commit, so a pull request cannot weaken the gate that
+# judges it. That is safe here because PR code is never executed: the PR head is
+# only fetched as git objects and diffed. No secrets, read-only verifier token,
+# credentials not persisted. Status publication is isolated in a no-checkout workflow.
+#
+# What is judged: the EXACT head commit of the triggering event
+# (pull_request.head.sha), fetched by SHA. The body and comments are NOT taken
+# from the event payload: they are re-read from the API at run time with the
+# read-only token.
+#
+# Honour system until agents use their own GitHub identity: an agent session
+# acts through the owner's account, so GitHub cannot tell the owner's comment
+# from an agent's; agents never post `owner-approve`. It becomes binding once
+# agents act through a separate identity. The hard control meanwhile is
+# CODEOWNERS + "Require review from Code Owners".
+
+on:
+  issue_comment:
+    types: [edited, deleted]
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited, ready_for_review, converted_to_draft]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+
+concurrency:
+  group: architecture-protection-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  pending-head-status:
+    if: github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/architecture-status.yml
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      statuses: write
+    with:
+      phase: pending
+
+  architecture-protection:
+    needs: pending-head-status
+    if: "!cancelled() && github.event_name == 'pull_request_target' && (needs.pending-head-status.result == 'success' || needs.pending-head-status.result == 'skipped')"
+    outputs:
+      evidence: ${{ steps.record.outputs.evidence }}
+      attempt: ${{ steps.record.outputs.attempt }}
+    name: architecture-protection
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The PR API base SHA can lag main. pull_request_target supplies the
+      # trusted default-branch commit in github.sha even for an older PR.
+      - name: Check out the trusted main commit for this event
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20
+
+      - name: Fetch the event's exact head commit as git objects only (never executed)
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch --no-tags origin "+refs/pull/${PR_NUMBER}/head:refs/remotes/pr/head"
+          git cat-file -e "${HEAD_SHA}^{commit}" 2>/dev/null || git fetch --no-tags origin "${HEAD_SHA}"
+          git cat-file -e "${HEAD_SHA}^{commit}"
+
+      - name: Read the PR's current body and comments (read-only API)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api "repos/${REPO}/pulls/${PR_NUMBER}" > "${RUNNER_TEMP}/pr.json"
+          gh api --paginate "repos/${REPO}/issues/${PR_NUMBER}/comments?per_page=100" \
+            --jq '.[] | {id, user: {login: .user.login, type: .user.type}, body, created_at, updated_at}' \
+            | jq -s '.' > "${RUNNER_TEMP}/pr-comments.json"
+
+      - name: Protected paths need §1.14; protection mechanisms need the owner's approval of the head SHA
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.sha }}
+          EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_JSON_FILE: ${{ runner.temp }}/pr.json
+          PR_COMMENTS_FILE: ${{ runner.temp }}/pr-comments.json
+        run: node .github/scripts/product-gate.mjs --protected-paths
+
+      - name: Check PR admission against the shared work limits
+        if: always() && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/work-in-progress.mjs check-pr
+
+      - name: Gate self-test (detectors must fire)
+        run: node .github/scripts/product-gate.mjs --self-test
+
+      - name: Record the evidence used by this attempt
+        id: record
+        run: |
+          set -euo pipefail
+          printf 'attempt=%s\n' "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          jq -cS -s '[.[0].body, .[1]]' "$RUNNER_TEMP/pr.json" "$RUNNER_TEMP/pr-comments.json" \
+            | sha256sum | cut -d' ' -f1 | sed 's/^/evidence=/' >> "$GITHUB_OUTPUT"
+
+  publish-head-status:
+    if: always() && !cancelled() && github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: [pending-head-status, architecture-protection]
+    uses: ./.github/workflows/architecture-status.yml
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      statuses: write
+    with:
+      phase: final
+      verified-attempt: ${{ needs.architecture-protection.result == 'success' && needs.architecture-protection.outputs.attempt || '' }}
+      evidence: ${{ needs.architecture-protection.outputs.evidence }}
+
+  revoke-head-status:
+    if: >-
+      github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+      github.event.comment.user.login == github.event.repository.owner.login
+    uses: ./.github/workflows/architecture-status.yml
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      statuses: write
+    with:
+      phase: revoke

@@ -5,10 +5,11 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { Link, useRouter } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { mapAuthError } from "@/lib/auth-errors";
+import { authErrorMessage, mapAuthError } from "@/lib/auth-errors";
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
 
-const MIN_PASSWORD = 8;
+import { MIN_PASSWORD, PASSWORD_PROBLEM_KEY, passwordRuleProblem } from "@/lib/auth/password-rules";
+import { forgetSend } from "@/lib/auth/mail-link-guard";
 
 /** Reset-password screen reached from the recovery email link. The link
  *  carries a PKCE `?code=` which we exchange for a (recovery) session, then
@@ -20,6 +21,8 @@ const MIN_PASSWORD = 8;
 export function ResetPasswordForm() {
   const t = useTranslations("auth.resetPassword");
   const tErr = useTranslations("auth.errors");
+  // The rule and its words are the sign-up form's own (lib/auth/password-rules).
+  const tRules = useTranslations("auth.signup");
   const router = useRouter();
   const [ready, setReady] = useState<"checking" | "ok" | "invalid">(
     "checking",
@@ -43,6 +46,10 @@ export function ResetPasswordForm() {
         data: { session },
       } = await supabase.auth.getSession();
       if (!active) return;
+      // A link that did not work here leaves this browser's sent-link records
+      // alone: the page does not know which address it was for, and another
+      // address's live link may still need its record. An explicit "send
+      // again" on the forgot-password screen already handles a retry.
       setReady(session ? "ok" : "invalid");
     })();
     return () => {
@@ -53,8 +60,9 @@ export function ResetPasswordForm() {
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
-    if (password.length < MIN_PASSWORD) {
-      setError(t("error_password_short", { min: MIN_PASSWORD }));
+    const problem = passwordRuleProblem(password);
+    if (problem) {
+      setError(tRules(PASSWORD_PROBLEM_KEY[problem], { min: MIN_PASSWORD }));
       return;
     }
     if (password !== confirm) {
@@ -64,14 +72,17 @@ export function ResetPasswordForm() {
     setStatus("saving");
     try {
       const supabase = createClient();
-      const { error: err } = await supabase.auth.updateUser({ password });
+      const { data, error: err } = await supabase.auth.updateUser({ password });
       if (err) throw err;
+      // The recovery is finished: drop this browser's sent-link record for
+      // this account's address only.
+      if (data.user?.email) forgetSend("recovery", data.user.email);
       router.replace("/auth/login?reset=1");
     } catch (e) {
       console.error("[reset-password] updateUser failed:", e);
       setStatus("idle");
       const info = mapAuthError(e);
-      setError(info.key === "generic" ? t("error_generic") : tErr(info.key, info.params));
+      setError(info.key === "generic" ? t("error_generic") : authErrorMessage(tErr, info));
     }
   }
 
@@ -126,8 +137,12 @@ export function ResetPasswordForm() {
           minLength={MIN_PASSWORD}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          aria-describedby="reset-password-help"
           className={AUTH_INPUT_CLASS}
         />
+        <span id="reset-password-help" className="text-text-muted">
+          {tRules("password_help")}
+        </span>
       </label>
 
       <label className="flex flex-col gap-1.5 text-xs text-text-secondary">

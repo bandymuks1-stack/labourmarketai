@@ -45,6 +45,7 @@ function worker(p: Partial<WorkerOps> & { workerId: string }): WorkerOps {
     ready: false,
     missing: [],
     needsFollowUp: false,
+    readinessUnknown: false,
     operationalStatus: null,
     readinessItems: [],
     docsMissing: 0,

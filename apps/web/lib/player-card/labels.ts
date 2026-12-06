@@ -172,12 +172,15 @@ export async function buildPlayerCardLabels(
     provenance: {
       class: card.provenance.class,
       label: tProv("label"),
-      text: tProv(
-        provenanceTextKey(card.provenance),
-        provenanceTextParams(card.provenance, {
-          date: (iso) => dateFmt.format(new Date(iso)),
-        }),
-      ),
+      // A class derived from reads that did not answer is not stated (SEP-7).
+      text: (card.unavailable ?? []).includes("provenance")
+        ? t("skillsUnavailable")
+        : tProv(
+            provenanceTextKey(card.provenance),
+            provenanceTextParams(card.provenance, {
+              date: (iso) => dateFmt.format(new Date(iso)),
+            }),
+          ),
     },
     skillsLabel: t("skillsLabel"),
     skillsHint: t("skillsHint"),
@@ -247,7 +250,8 @@ export async function buildPlayerCardLabels(
       card.managerConfirmations > 0
         ? t("reputationValue", { count: card.managerConfirmations })
         : null,
-    reputationEmpty: t("reputationEmpty"),
+    // An unread confirmation count is not "nobody marked anything" (SEP-7).
+    reputationEmpty: card.unavailable.includes("managerConfirmations") ? t("skillsUnavailable") : t("reputationEmpty"),
     reputationHint: t("reputationHint"),
     workHistoryLabel: t("workHistoryLabel"),
     workHistoryUnnamed: t("workHistoryUnnamed"),
@@ -264,7 +268,10 @@ export async function buildPlayerCardLabels(
     latestEvidenceValue: card.latestEvidenceAt
       ? dateFmt.format(new Date(card.latestEvidenceAt))
       : null,
-    latestEvidenceEmpty: t("latestEvidenceEmpty"),
+    // An unread date is not "no entry yet".
+    latestEvidenceEmpty: (card.unavailable ?? []).includes("latestEvidence")
+      ? t("skillsUnavailable")
+      : t("latestEvidenceEmpty"),
     thermoLabel: t("thermoLabel"),
     thermoHint: t("thermoHint"),
     thermoMissingPosition: t("thermoMissingPosition"),
