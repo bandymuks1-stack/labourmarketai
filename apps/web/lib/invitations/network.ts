@@ -187,6 +187,12 @@ export type IncomingInvitationRow = {
   proposedRole: string | null;
   createdAt: string;
   expiresAt: string;
+  /** The last moment it can be accepted, decided by the DATABASE
+   *  (`accept_until`, migration 20261204070000): a live row's own date; a
+   *  row listed only because the person registered for it in time, the end of
+   *  its revival window. Null before that migration (the row's own date is
+   *  then the only date). Never computed from the browser clock. */
+  acceptUntil: string | null;
   organizationName: string | null;
   projectTitle: string | null;
   inviterName: string | null;
@@ -200,6 +206,11 @@ export type IncomingInvitationRow = {
   /** The partner a referral came from (`nonstop`…); null for invitations
    *  from a person or a company, and until the database read returns it. */
   externalSourceSlug: string | null;
+  /** The caller already accepted ANOTHER referral from this partner
+   *  (`same_source_accepted`, 20261204070000): the row is answered. NULL when
+   *  the read did not report it (the database before that migration): the
+   *  answer is UNKNOWN, never "not accepted" (review round 16). */
+  sameSourceAccepted: boolean | null;
 };
 
 export type IncomingInvitationsRead =
@@ -223,10 +234,52 @@ export type IncomingInvitationsRead =
  * reads itself, so an invitation just accepted is never answered from here.
  */
 export const listInvitationsForMe = cache(async function listInvitationsForMe(): Promise<IncomingInvitationsRead> {
-  const supabase = await createClient();
-  const { data, error } = await asAny(supabase).rpc("list_invitations_for_me_v1");
+  return readIncomingInvitations(await createClient(), {});
+});
+
+/**
+ * ONE incoming invitation BY ID (review round 22), by the SAME read and the
+ * same rules as the list (`list_invitations_for_me_v1` with `p_invitation_id`):
+ * addressed to the caller's verified e-mail, live or revived. It tells a row
+ * past the list's 50-row cap from a row that is gone.
+ *   - `{ status: "ok", item }`: the row, still on the caller's inbox;
+ *   - `{ status: "ok", item: null }`: the database says it is not (answered,
+ *     withdrawn, past its window, not addressed to the caller);
+ *   - `{ status: "unknown" }`: no answer (an error, the database before
+ *     20261204070000, an unverified address) - never read as "gone".
+ */
+export async function readIncomingInvitationById(
+  invitationId: string,
+): Promise<{ status: "ok"; item: IncomingInvitationRow | null } | { status: "unknown" }> {
+  if (!isUuid(invitationId)) return { status: "ok", item: null };
+  const read = await readIncomingInvitations(await createClient(), { invitationId });
+  if (read.status !== "ok") return { status: "unknown" };
+  return { status: "ok", item: read.items.find((i) => i.id === invitationId) ?? null };
+}
+
+/**
+ * The one reader behind both. REVIVED ROWS ONLY WHEN ASKED (review round 22):
+ * the database's zero-argument call reads live rows only (an app deployed
+ * before 20261204070000). This app handles a revived row on every surface, so
+ * it always passes `p_include_revived: true`; on a database before that
+ * migration (no such parameter, PGRST202 / 42883) it falls back to the
+ * zero-argument call - which has nothing to revive there. A by-id read has
+ * no such fallback (the old read cannot narrow to one row): it answers
+ * `needs-migration`, never a list it did not ask for.
+ */
+async function readIncomingInvitations(
+  supabase: SupabaseClient,
+  opts: { invitationId?: string },
+): Promise<IncomingInvitationsRead> {
+  const args: Record<string, unknown> = { p_include_revived: true };
+  if (opts.invitationId) args.p_invitation_id = opts.invitationId;
+  let { data, error } = await asAny(supabase).rpc("list_invitations_for_me_v1", args);
+  if (error && (error.code === "PGRST202" || error.code === "42883")) {
+    if (opts.invitationId) return { status: "needs-migration" };
+    ({ data, error } = await asAny(supabase).rpc("list_invitations_for_me_v1"));
+  }
   if (error) {
-    if (error.code === "42883") return { status: "needs-migration" };
+    if (error.code === "42883" || error.code === "PGRST202") return { status: "needs-migration" };
     return { status: "error" };
   }
   if ((data as { email_unverified?: unknown } | null)?.email_unverified === true) {
@@ -246,6 +299,11 @@ export const listInvitationsForMe = cache(async function listInvitationsForMe():
      *  invitation created before 20260827200000 — the historical default. */
     relationship_slug: string | null;
     external_source_slug?: string | null;
+    /** The caller already accepted ANOTHER referral from this partner
+     *  (20261204070000); absent before that migration. */
+    same_source_accepted?: boolean | null;
+    /** The last moment it can be accepted (20261204070000). */
+    accept_until?: string | null;
   };
   const items = ((data?.items ?? []) as Item[]).map((i) => ({
     id: i.id,
@@ -254,14 +312,55 @@ export const listInvitationsForMe = cache(async function listInvitationsForMe():
     proposedRole: i.proposed_role,
     createdAt: i.created_at,
     expiresAt: i.expires_at,
+    acceptUntil: typeof i.accept_until === "string" ? i.accept_until : null,
     organizationName: i.organization_name,
     projectTitle: i.project_title,
     inviterName: i.inviter_name,
     relationshipSlug: i.relationship_slug ?? null,
     externalSourceSlug: i.external_source_slug ?? null,
+    sameSourceAccepted: typeof i.same_source_accepted === "boolean" ? i.same_source_accepted : null,
   }));
   return { status: "ok", items };
-});
+}
+
+/**
+ * ANSWERED BY THE SAME PARTNER, FOR ONE INVITATION (review round 11): the
+ * caller already accepted ANOTHER referral from this invitation's partner.
+ * Asked for THIS id (`invitation_same_source_accepted_v1`, the one definition
+ * behind the list's `same_source_accepted`), never looked up in the capped
+ * inbox. False on any failure or before the migration: the accept doors still
+ * answer `same_partner_already_accepted` themselves.
+ */
+export async function readSameSourceAccepted(invitationId: string): Promise<boolean> {
+  return (await readSameSourceAnswer(invitationId)) === true;
+}
+
+/**
+ * The SAME answer, keeping UNKNOWN apart (review round 19): true / false as
+ * the database said, null when it did not answer (no id, an error).
+ * Onboarding treats null like true: a referral it cannot prove unanswered
+ * settles nothing. "function_missing" (review round 21): the database runs
+ * BEFORE migration 20261204070000 (PostgREST PGRST202 / Postgres 42883) - no
+ * door there has the same-partner rule, so the old behaviour stands and
+ * onboarding does not treat the link as answered.
+ */
+export type SameSourceAnswer = boolean | null | "function_missing";
+
+export async function readSameSourceAnswer(invitationId: string | null): Promise<SameSourceAnswer> {
+  if (!invitationId) return null;
+  try {
+    const supabase = await createClient();
+    const { data, error } = await asAny(supabase).rpc("invitation_same_source_accepted_v1", {
+      p_invitation_id: invitationId,
+    });
+    if (error) {
+      return error.code === "PGRST202" || error.code === "42883" ? "function_missing" : null;
+    }
+    return typeof data === "boolean" ? data : null;
+  } catch {
+    return null;
+  }
+}
 
 export type NetworkPerson = {
   workerId: string;

@@ -92,8 +92,15 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
   // same decision that made the page skip the role question — the role is
   // `worker`, whatever the submitted form says.
   const rawNext = formData.get("next");
+  // THE REFERRAL THE PAGE WAS RENDERED FOR (review round 30): without a link,
+  // only the row the person saw (its trades, its role) may settle the role
+  // and be accepted - re-checked here as the caller's own, eligible row - or
+  // nothing. The newest-referral picker is never re-run on submit.
+  const rawDisplayed = formData.get("addressed_invitation_id");
   const invited = await resolveInvitedWorkerContext(
     typeof rawNext === "string" && isSafeReturnPath(rawNext) ? rawNext : null,
+    undefined,
+    { displayedAddressedId: typeof rawDisplayed === "string" ? rawDisplayed : null },
   );
   if (invited.workerImplied) roles = ["worker"];
   const primary = ROLE_ORDER.find((r) => roles.includes(r)) as Role;

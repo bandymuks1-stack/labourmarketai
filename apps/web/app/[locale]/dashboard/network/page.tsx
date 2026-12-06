@@ -20,6 +20,7 @@ import { resolveWorkerInvitations } from "@/lib/worker/invitation-view";
 import { listMyPendingWorkerInvitations } from "@/lib/worker/invitations";
 import {
   listInvitationsForMe,
+  readIncomingInvitationById,
   listMyEngagementsResult,
   listMySentInvitations,
   searchPeopleAndCompanies,
@@ -53,6 +54,8 @@ import { EndedEngagementNotice } from "./ended-engagement-notice";
 import { parseEndedEngagementId } from "@/lib/engagements/engagements-result-contract";
 import { RequestsSection } from "./requests-section";
 import { PageTitle } from "@/components/app/premium/page-title";
+import { focusedIncomingInvitationId, incomingInvitationsReturnPath } from "@/lib/planning/planning-model";
+import { resolveFocusedIncomingInvitation } from "@/lib/invitations/model";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { NEW_ORGANIZATION_HREF } from "@/lib/navigation/work-areas";
 
@@ -109,11 +112,14 @@ export default async function NetworkPage({
     email_verify?: string;
     view?: string;
     sentInvitation?: string | string[];
+    /** The incoming invitation a calendar item points at (review round 21):
+     *  compared with the listed ids only, never rendered. */
+    invitation?: string | string[];
   }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const { q, type, org, project, relationship, invite, wf, instance, engagement, req, reqStatus, reqType, rev, dec, area, email_verify, view, sentInvitation } =
+  const { q, type, org, project, relationship, invite, wf, instance, engagement, req, reqStatus, reqType, rev, dec, area, email_verify, view, sentInvitation, invitation } =
     await searchParams;
   // The invitation door, for the two empty states below. The search text is
   // kept so the reader lands back on the same screen with the panel open.
@@ -240,6 +246,23 @@ export default async function NetworkPage({
 
   if (!openArea && view === "pending-invitations") {
     const incoming = await listInvitationsForMe();
+    // A calendar item named an invitation that is no longer on this list
+    // (answered, withdrawn or past its window): one short note, never a list
+    // that silently lacks it (review round 21). A FULL list (the 50-row cap)
+    // proves nothing: the row is asked for by id first, and shown when it is
+    // still the caller's (review round 22).
+    const focusedId = focusedIncomingInvitationId(invitation);
+    const focused = incoming.status === "ok"
+      ? await resolveFocusedIncomingInvitation(
+          focusedId,
+          incoming.items,
+          readIncomingInvitationById,
+        )
+      : { items: [], gone: false, unread: false };
+    const focusedGone = focused.gone;
+    // A FULL list whose by-id read did not answer (review round 28): the
+    // focused row is neither shown nor called gone, and the page says so.
+    const focusedUnread = focused.unread;
     // The same mailbox proof as the bell gates both sources together.
     const roster = incoming.status === "ok"
       ? await resolveWorkerInvitations(locale, await listMyPendingWorkerInvitations())
@@ -250,16 +273,26 @@ export default async function NetworkPage({
         {incoming.status === "email_unverified" ? (
           <VerifyEmailPrompt
             locale={locale}
-            next="/dashboard/network?view=pending-invitations"
+            next={incomingInvitationsReturnPath(focusedId)}
             result={email_verify ?? null}
           />
         ) : incoming.status !== "ok" ? (
           <p role="status" className="text-sm text-text-secondary">{t("incoming.notices.error")}</p>
-        ) : incoming.items.length === 0 && !roster ? (
-          <p role="status" className="font-mono text-sm tabular-nums text-text-secondary">0</p>
         ) : (
           <>
-            {incoming.items.length > 0 && <IncomingInvitationList items={incoming.items} locale={locale} />}
+            {/* Always in this one place, so a decision's notice survives the
+                refresh that empties the list, and "not found" is not said
+                for the row answered here a moment ago (review round 27). */}
+            <IncomingInvitationList
+              items={focused.items}
+              locale={locale}
+              focusedId={focusedId}
+              focusedGone={focusedGone}
+              focusedUnread={focusedUnread}
+            />
+            {focused.items.length === 0 && !roster && (
+              <p role="status" className="font-mono text-sm tabular-nums text-text-secondary">0</p>
+            )}
             {roster && <WorkerInvitations invitations={roster.rows} labels={roster.labels} />}
           </>
         )}

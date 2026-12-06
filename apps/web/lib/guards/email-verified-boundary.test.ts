@@ -224,7 +224,10 @@ describe("token-proved doors stay token-proved; login/recovery/onboarding never 
     // Owner decision 2026-12-01: the signup confirmation click is a mailbox
     // proof — the SAME database door, which itself requires amr 'email/signup'.
     expect(src).toMatch(/\} else if \(emailConfirmFlow \|\| verification\?\.type === "signup"\) \{/);
-    expect(stripComments(src).match(/rpc\(\s*"confirm_my_email_v1"/g)?.length).toBe(2);
+    const code = stripComments(src);
+    expect(code.match(/rpc\(\s*"confirm_my_email_v1"\s*,?\s*\)/g)).toHaveLength(2);
+    expect(code.match(/rpc\(\s*"confirm_my_email_v1"/g)).toHaveLength(3);
+    expect(code).toContain('rpc("confirm_my_email_v1", { p_invitation_google: true })');
     expect(src).toMatch(/verifyResult = vError \? "failed"/);
   });
 });

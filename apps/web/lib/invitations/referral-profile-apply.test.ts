@@ -641,8 +641,13 @@ describe("the feed is paged; a decision is applied from its own invitation (Code
     const rows = await readReferralFeed(sb);
     expect(rows).toHaveLength(3);
     expect(calls).toEqual([
-      { p_limit: REFERRAL_FEED_PAGE },
-      { p_limit: REFERRAL_FEED_PAGE, p_before: "2026-11-02T00:00:00+00:00", p_before_id: "i-2" },
+      { p_limit: REFERRAL_FEED_PAGE, p_include_revived: true },
+      {
+        p_limit: REFERRAL_FEED_PAGE,
+        p_before: "2026-11-02T00:00:00+00:00",
+        p_before_id: "i-2",
+        p_include_revived: true,
+      },
     ]);
   });
 
@@ -656,7 +661,7 @@ describe("the feed is paged; a decision is applied from its own invitation (Code
   it("applying a decision asks for that invitation only", async () => {
     const { sb, calls } = fakeRpc([{ items: [row("i-old")], next: null }]);
     const found = await readMyReferralByInvitation(sb, "i-old");
-    expect(calls).toEqual([{ p_invitation_id: "i-old" }]);
+    expect(calls).toEqual([{ p_invitation_id: "i-old", p_include_revived: true }]);
     expect(found !== "missing" && found?.row?.invitationId).toBe("i-old");
     const { sb: none } = fakeRpc([{ items: [], next: null }]);
     expect(await readMyReferralByInvitation(none, "i-x")).toEqual({ row: null });
