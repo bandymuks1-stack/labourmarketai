@@ -8528,6 +8528,10 @@
     "day": {
       "focusMissing": "Avatud broneering ei hõiva enam seda päeva.",
       "focusUnread": "Broneeringuid ei õnnestunud praegu laadida, seega avatud broneeringut ei saa näidata."
+    },
+    "sourceNotes": {
+      "bookingError": "Broneeringuid ei õnnestunud praegu laadida. Plaan võib olla puudulik.",
+      "planError": "Planeeritud tööd ei õnnestunud praegu laadida. Plaan võib olla puudulik."
     }
   }
 }

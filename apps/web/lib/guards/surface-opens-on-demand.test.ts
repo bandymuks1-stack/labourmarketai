@@ -179,6 +179,12 @@ describe("the heaviest dashboard does not queue its reads", () => {
     .split("\n")
     .filter((l) => /^ {2}(const|let)[^=]*= await /.test(l))
     .filter((l) => !l.includes("getTranslations"))
+    // The `?org=` link gate must answer before any read (PR #4014 round 4):
+    // a deliberate first step, like the role gate, not an independent read.
+    .filter((l) => !l.includes("await workspaceLinkGate("))
+    // The links' workspace (round 8) is the same request-cached workspace
+    // context the gate already read: a projection, not another round trip.
+    .filter((l) => !l.includes("await pageWorkspaceOf("))
     .filter((l) => !l.includes("Promise.all"));
 
   const SERIAL_READ_BASELINE = 3;

@@ -18,6 +18,8 @@ import {
   itemsForDay,
   navAnchors,
   parseIsoDay,
+  planningItemsKeepWorkspace,
+  planningSourcesIncomplete,
   rangesOverlapInclusive,
   visibleRange,
   PLANNING_SOURCE_TYPES,
@@ -48,11 +50,13 @@ import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { HashTabRedirect } from "@/components/app/hash-tab-redirect";
 import { PageBack } from "@/components/app/premium/page-back";
 import { PremiumActionCard } from "@/components/ui/premium-action-card";
-import { PLANNING_PATH, TIMESHEETS_PATH, planningOriginParams } from "@/lib/planning/timesheets-navigation";
+import { TIMESHEETS_PATH, calendarReturnHref, planningOriginParams } from "@/lib/planning/timesheets-navigation";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { planningFocusItemId, planningFocusNote } from "@/lib/booking/clash-calendar-href";
 import { RevealOnMount } from "@/components/app/hash-scroll-on-load";
+import { linkedReadScopeOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam, workspaceParamOf } from "@/lib/navigation/workspace-href";
 
 type PlanningPageProps = {
   params: Promise<{ locale: string }>;
@@ -148,29 +152,45 @@ function planningHref(opts: {
   date?: string | null;
   source?: PlanningSourceType | null;
   today: string;
+  /** The page's own `org` (round 7): the calendar's links keep it. */
+  workspace?: string | null;
 }): string {
   const params = new URLSearchParams();
   if (opts.view) params.set("view", opts.view);
   if (opts.date && opts.date !== opts.today) params.set("date", opts.date);
   if (opts.source) params.set("source", opts.source);
   const qs = params.toString();
-  return qs ? `/dashboard/planning?${qs}` : "/dashboard/planning";
+  return keepWorkspaceParam(qs ? `/dashboard/planning?${qs}` : "/dashboard/planning", opts.workspace);
 }
 
 export default async function PlanningPage({ params, searchParams }: PlanningPageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // A `?org=` link naming another workspace: the switch (or "unavailable")
+  // INSTEAD of the page, decided in this request before any read
+  // (lib/navigation/workspace-link-gate.tsx).
+  const linkGate = await workspaceLinkGate("/dashboard/planning", searchParams);
+  if (linkGate) return linkGate;
+  // In-page links keep the page's OWN `org` — only when its URL had one
+  // (round 11). The calendar spans every organization unless `org` scoped it
+  // (`linkedReadScopeOf` below), so Prev / Next / a view chip of an unscoped
+  // calendar stay unscoped: adding the active organization would silently
+  // narrow the next page to it.
+  const currentOrg = workspaceParamOf(await searchParams);
 
   const query = await searchParams;
   const { source: rawSource, view: rawView, date: rawDate } = query;
   const t = await getTranslations("planning");
   const { selected, notice } = selectedTimesheets(query);
-  const calendarOrigin = planningOriginParams(query).toString();
+  // The calendar's view, date, source and organization scope (round 14:
+  // `calendarOrg`, never `org` — the timesheets stay the person's).
+  const calendarOriginParams = planningOriginParams(query);
+  const calendarOrigin = calendarOriginParams.toString();
   if (selected) {
     return (
       <div className="flex flex-col gap-6" id="timesheets" data-testid="planning-timesheets-view">
         <PageBack
-          href={calendarOrigin ? PLANNING_PATH + "?" + calendarOrigin : PLANNING_PATH}
+          href={calendarReturnHref(calendarOriginParams)}
           prefetch={false}
           data-testid="planning-timesheets-back"
         >
@@ -206,10 +226,20 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
   // `view` alone. So they travel together instead of one after the other, and
   // the strip is still not fetched at all on the views that do not show it.
   const showWorkload = view === "week" || view === "agenda";
-  const [result, workloadActuals] = await Promise.all([
-    getPlanning({ rangeStart: range.start, rangeEnd: range.end }),
+  // A page opened with `?org=A` (A active — the gate above answered
+  // otherwise) is A's calendar: its project and booking reads are scoped to
+  // A, never every organization the caller manages (round 10). Without
+  // `org` the calendar stays the person's whole plan.
+  const calendarOrganization = await linkedReadScopeOf(searchParams);
+  const [planningRead, workloadActuals] = await Promise.all([
+    getPlanning({ rangeStart: range.start, rangeEnd: range.end, organizationId: calendarOrganization }),
     showWorkload ? getMyJournalWorkHours(range.start, range.end) : null,
   ]);
+  // Every in-calendar link of A's calendar keeps `org=A` (round 15): rows,
+  // week blocks and plan bands, and a plan's dated day / shift view.
+  const result = planningRead.status === "ok"
+    ? { ...planningRead, items: planningItemsKeepWorkspace(planningRead.items, currentOrg) }
+    : planningRead;
   const workloadWeeks =
     result.status === "ok" && workloadActuals?.status === "ok"
       ? buildWorkloadWeeks(
@@ -588,6 +618,11 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
   const hasAnything = agenda
     ? agenda.days.length > 0 || agenda.later.length > 0 || agenda.undated.length > 0
     : visibleItems.length > 0;
+  // A read that failed or hit its row cap — ANY source (round 14: bookings,
+  // projects, finance, plans, …) — means the calendar is NOT known to be
+  // free: the source note says so and no "nothing planned" line claims
+  // otherwise (`planningSourcesIncomplete`).
+  const bookingsUnread = planningSourcesIncomplete(result.sources);
 
   return (
     <div className="flex flex-col gap-6" data-testid="planning-page">
@@ -600,6 +635,11 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
         <HashTabRedirect tabByAnchor={TIMESHEET_HASH} current="calendar" param="section" />
       )}
       <div className="w-full sm:max-w-sm">
+        {/* Timesheets are the PERSON's, across every organization (PR #4014
+            round 13): the link is never bound to this calendar's `org` — a
+            link from A's calendar must not name A over a list of every
+            organization's hours. The way back keeps A's calendar (round 14:
+            `calendarOrg` in the origin, `calendarReturnHref`). */}
         <PremiumActionCard
           href={calendarOrigin ? TIMESHEETS_PATH + "&" + calendarOrigin : TIMESHEETS_PATH}
           label={tAll("timesheets.title")}
@@ -620,7 +660,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
         {PLANNING_VIEWS.map((v) => (
           <Link
             key={v}
-            href={planningHref({ view: v, date: anchor, source: sourceFilter, today }) as "/dashboard"}
+            href={planningHref({ view: v, date: anchor, source: sourceFilter, today, workspace: currentOrg }) as "/dashboard"}
             aria-current={view === v ? "true" : undefined}
             data-testid={`planning-view-${v}`}
             className={`${CHIP_BASE} ${view === v ? CHIP_ACTIVE : CHIP_IDLE}`}
@@ -637,7 +677,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
         data-testid="planning-date-nav"
       >
         <Link
-          href={planningHref({ view, date: prev, source: sourceFilter, today }) as "/dashboard"}
+          href={planningHref({ view, date: prev, source: sourceFilter, today, workspace: currentOrg }) as "/dashboard"}
           aria-label={t("nav.prev")}
           data-testid="planning-nav-prev"
           className={`${CHIP_BASE} ${CHIP_IDLE}`}
@@ -645,14 +685,14 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
           ←
         </Link>
         <Link
-          href={planningHref({ view, source: sourceFilter, today }) as "/dashboard"}
+          href={planningHref({ view, source: sourceFilter, today, workspace: currentOrg }) as "/dashboard"}
           data-testid="planning-nav-today"
           className={`${CHIP_BASE} ${anchor === today ? CHIP_ACTIVE : CHIP_IDLE}`}
         >
           {t("nav.today")}
         </Link>
         <Link
-          href={planningHref({ view, date: next, source: sourceFilter, today }) as "/dashboard"}
+          href={planningHref({ view, date: next, source: sourceFilter, today, workspace: currentOrg }) as "/dashboard"}
           aria-label={t("nav.next")}
           data-testid="planning-nav-next"
           className={`${CHIP_BASE} ${CHIP_IDLE}`}
@@ -672,6 +712,8 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
           data-testid="planning-date-picker"
         >
           <input type="hidden" name="view" value={view} />
+          {/* A GET form: its `org` travels as a field (round 7). */}
+          {currentOrg ? <input type="hidden" name="org" value={currentOrg} /> : null}
           {sourceFilter ? <input type="hidden" name="source" value={sourceFilter} /> : null}
           <label className="sr-only" htmlFor="planning-date-input">
             {t("nav.dateLabel")}
@@ -697,7 +739,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
         data-testid="planning-filters"
       >
         <Link
-          href={planningHref({ view, date: anchor, source: null, today }) as "/dashboard"}
+          href={planningHref({ view, date: anchor, source: null, today, workspace: currentOrg }) as "/dashboard"}
           aria-current={sourceFilter === null ? "true" : undefined}
           data-testid="planning-filter-all"
           className={`${CHIP_BASE} ${sourceFilter === null ? CHIP_ACTIVE : CHIP_IDLE}`}
@@ -709,7 +751,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
         ).map((s) => (
           <Link
             key={s}
-            href={planningHref({ view, date: anchor, source: s, today }) as "/dashboard"}
+            href={planningHref({ view, date: anchor, source: s, today, workspace: currentOrg }) as "/dashboard"}
             aria-current={sourceFilter === s ? "true" : undefined}
             data-testid={`planning-filter-${s}`}
             className={`${CHIP_BASE} ${sourceFilter === s ? CHIP_ACTIVE : CHIP_IDLE}`}
@@ -741,7 +783,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
             <span className="text-text-muted">{t("filterNote")}</span>
           ) : null}
           <Link
-            href={planningHref({ view, date: anchor, source: null, today }) as "/dashboard"}
+            href={planningHref({ view, date: anchor, source: null, today, workspace: currentOrg }) as "/dashboard"}
             data-testid="planning-filter-clear"
             className="font-medium text-brand-blue hover:underline"
           >
@@ -797,7 +839,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
             {monthGrid.weeks.flat().map((cell) => (
               <Link
                 key={cell.day}
-                href={planningHref({ view: "day", date: cell.day, source: sourceFilter, today }) as "/dashboard"}
+                href={planningHref({ view: "day", date: cell.day, source: sourceFilter, today, workspace: currentOrg }) as "/dashboard"}
                 data-testid={`planning-month-cell-${cell.day}`}
                 className={`relative flex min-h-16 min-w-0 flex-col items-start gap-1 overflow-hidden rounded-lg border px-1.5 py-1.5 transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue sm:min-h-24 sm:px-2.5 sm:py-2 ${
                   cell.isToday
@@ -944,7 +986,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
           rhythm={weekRhythm}
           locale={locale}
           dayViewHref={(day: string) =>
-            planningHref({ view: "day", date: day, source: sourceFilter, today })
+            planningHref({ view: "day", date: day, source: sourceFilter, today, workspace: currentOrg })
           }
         />
         </div>
@@ -959,7 +1001,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
               <ItemList items={dayItems} testid={`planning-day-${anchor}`} focusedId={focusedId} />
               {focusedId ? <RevealOnMount targetId={PLANNING_FOCUS_ANCHOR} /> : null}
             </>
-          ) : (
+          ) : bookingsUnread ? null : (
             <p
               className="rounded-md border border-dashed border-ink-500 p-5 text-sm text-text-secondary"
               data-testid="planning-day-empty"
@@ -989,7 +1031,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
           {yearCells.map((m) => (
             <Link
               key={m.month}
-              href={planningHref({ view: "month", date: `${m.month}-01`, source: sourceFilter, today }) as "/dashboard"}
+              href={planningHref({ view: "month", date: `${m.month}-01`, source: sourceFilter, today, workspace: currentOrg }) as "/dashboard"}
               data-testid={`planning-year-${m.month}`}
               className={`flex flex-col items-start gap-1 rounded-md border px-3 py-2.5 transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${
                 m.isCurrent
@@ -1032,7 +1074,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
               {agenda.weekStrip.map((d) => (
                 <Link
                   key={d.day}
-                  href={planningHref({ view: "day", date: d.day, source: sourceFilter, today }) as "/dashboard"}
+                  href={planningHref({ view: "day", date: d.day, source: sourceFilter, today, workspace: currentOrg }) as "/dashboard"}
                   data-testid={`planning-strip-${d.day}`}
                   className={`flex min-w-0 flex-col items-center gap-0.5 rounded-md border px-1 py-2 transition-colors hover:border-brand-blue ${
                     d.isToday
@@ -1077,7 +1119,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
           </section>
 
           {!hasAnything ? (
-            <EmptyState t={t} sourceFilter={sourceFilter} />
+            <EmptyState t={t} sourceFilter={sourceFilter} bookingsUnread={bookingsUnread} />
           ) : (
             <section className="flex flex-col gap-4" data-testid="planning-agenda">
               {agenda.days.map((group) => (
@@ -1130,7 +1172,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
             data-testid="planning-past-note"
           >
             <Link
-              href={planningHref({ view: "month", date: anchor, source: sourceFilter, today }) as "/dashboard"}
+              href={planningHref({ view: "month", date: anchor, source: sourceFilter, today, workspace: currentOrg }) as "/dashboard"}
               data-testid="planning-past-link"
               className={`${CHIP_BASE} ${CHIP_IDLE}`}
             >
@@ -1143,7 +1185,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
       {/* Non-agenda empty state (month/week/day/year render their shells
           above; agenda handles its own). */}
       {!agenda && !hasAnything && view !== "day" ? (
-        <EmptyState t={t} sourceFilter={sourceFilter} />
+        <EmptyState t={t} sourceFilter={sourceFilter} bookingsUnread={bookingsUnread} />
       ) : null}
 
     </div>
@@ -1154,9 +1196,12 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
 function EmptyState({
   t,
   sourceFilter,
+  bookingsUnread,
 }: {
   t: Awaited<ReturnType<typeof getTranslations>>;
   sourceFilter: PlanningSourceType | null;
+  /** The bookings could not be read: "nothing planned" would be a guess. */
+  bookingsUnread: boolean;
 }) {
   const actions: { href: string; key: string; testid: string }[] = [
     { href: "/dashboard/bookings", key: "emptyActions.bookings", testid: "planning-empty-cta-bookings" },
@@ -1168,9 +1213,11 @@ function EmptyState({
       className="flex flex-col gap-3 rounded-md border border-dashed border-ink-500 p-5"
       data-testid="planning-empty"
     >
-      <p className="text-sm text-text-secondary">
-        {sourceFilter ? t("emptyFiltered") : t("empty")}
-      </p>
+      {bookingsUnread ? null : (
+        <p className="text-sm text-text-secondary">
+          {sourceFilter ? t("emptyFiltered") : t("empty")}
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         {actions.map((a) => (
           <Link
@@ -1201,13 +1248,19 @@ function SourceNotes({
   // not switched on here, or that only managers read, is simply absent from
   // the grid — "X will appear when Y is built" is backlog, not calendar
   // content (owner production walk 2026-09-28).
+  if (sources.booking.status === "error" || sources.booking.mayBeCut === true) {
+    notes.push({
+      key: "sourceNotes.bookingError",
+      testid: "planning-source-note-booking-error",
+    });
+  }
   if (sources.task.status === "error") {
     notes.push({
       key: "sourceNotes.taskError",
       testid: "planning-source-note-task-error",
     });
   }
-  if (sources.project.status === "error") {
+  if (sources.project.status === "error" || sources.project.mayBeCut === true) {
     notes.push({
       key: "sourceNotes.projectError",
       testid: "planning-source-note-project-error",
@@ -1241,6 +1294,14 @@ function SourceNotes({
     notes.push({
       key: "sourceNotes.stageError",
       testid: "planning-source-note-stage-error",
+    });
+  }
+  // Planned work that could not be read (a timeout included, round 15) is
+  // said, never a calendar silently without its plans.
+  if (sources.plan.status === "error") {
+    notes.push({
+      key: "sourceNotes.planError",
+      testid: "planning-source-note-plan-error",
     });
   }
   if (notes.length === 0) return null;
