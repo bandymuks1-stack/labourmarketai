@@ -15,6 +15,7 @@
  */
 import { conceptTerms } from "./concept-resolution/term-sources";
 import { foldText, boundedEditDistance } from "./normalize";
+import { COMPETENCE_DIRECTION_SLUGS } from "./keywords";
 import { classifySkillSlug } from "@/lib/skills/skill-groups";
 
 export type SkillConfidence = "high" | "medium" | "low";
@@ -137,7 +138,38 @@ type Term = {
    *  would multiply cross-language 1-edit collisions ("packade"→"packag" was
    *  the measured SV accident). Fuzzy stays base-lexicon (LT/EN/RU) only. */
   fuzzySource: boolean;
+  /** Must begin at a word start (see isStartBoundedTerm). */
+  startBounded: boolean;
 };
+
+/**
+ * START-BOUNDED TERMS (competence registry, owner 2026-12-05). A phrase whose
+ * first word is a short token ("ai integracij", "di agent", "it saugum", "b2b
+ * pardav", "er diagram") matches only where that token starts a
+ * word. As a bare substring it sat inside ordinary words: LT adverbs end in
+ * "-ai" ("naujai integracijai"), "user diagram" ends in "er diagram". The rest
+ * of the phrase still matches inflected forms ("ai agentais", "it saugumo").
+ * Declared before TERMS, which is built at module load.
+ */
+// LIMITED (Codex P3, 2026-12-05, round 3): only the new short tokens of the
+// 2026-12-05 competence directions are start-bounded. Every earlier phrase
+// keeps its previous substring behaviour (German "im lager" still matches
+// inside "beim lager"; "it support" is unchanged).
+const START_BOUNDED_LEADS: ReadonlySet<string> = new Set(["ai", "di", "it", "b2b", "er"]);
+export function isStartBoundedTerm(slug: string, foldedTerm: string): boolean {
+  if (!COMPETENCE_DIRECTION_SLUGS.has(slug)) return false;
+  const space = foldedTerm.indexOf(" ");
+  const lead = space > 0 ? foldedTerm.slice(0, space) : foldedTerm;
+  return START_BOUNDED_LEADS.has(lead);
+}
+const WORD_CHAR_RE = /[\p{L}\p{N}]/u;
+/** True when some occurrence of `term` in `folded` starts a word. */
+function occursAtWordStart(folded: string, term: string): boolean {
+  for (let i = folded.indexOf(term); i !== -1; i = folded.indexOf(term, i + 1)) {
+    if (i === 0 || !WORD_CHAR_RE.test(folded[i - 1])) return true;
+  }
+  return false;
+}
 
 /** Folded dictionary terms (built once). Exact terms come from the base
  *  needles and the offline language packs; synonym terms from the curated
@@ -161,6 +193,7 @@ const TERMS: readonly Term[] = (() => {
       via: t.tier,
       len: folded.length,
       fuzzySource: t.fuzzyEligible,
+      startBounded: isStartBoundedTerm(t.slug, folded),
     });
   }
   return out;
@@ -265,6 +298,95 @@ const WHOLE_WORD_MAX_LEN = 3;
 const WHOLE_WORD_TERMS: ReadonlySet<string> = new Set(["kochte"].map((t) => foldText(t).trim()));
 
 /**
+ * A NAME IS NOT A COMPETENCE WITHOUT ITS CONTEXT (owner 2026-12-05, precision
+ * first; Codex P2). Some needles name the capability only in the right
+ * context, so a reading whose ONLY evidence is such a WEAK term (or a fuzzy
+ * hit) is kept only when the rest of the text supplies that context. The
+ * matched weak terms are blanked out of the text before the context test, so
+ * a tool's own name ("claude CODE") never counts as its context. Anchored
+ * phrases ("software architecture", "programavau su ai agentais") never need
+ * this.
+ *
+ *  - software-architecture: the bare words "architektūra" / "architecture" /
+ *    "архитектура" and the plural "sistemų architektūra" / "systems
+ *    architecture" are how a person writes it, but in construction they mean
+ *    the building ("pastato vėdinimo sistemų architektūra"): software context
+ *    required.
+ *  - ai-agent-programming: a tool name alone ("GitHub Copilot", "Claude
+ *    Code", "OpenAI Codex") is not programming ("installed Copilot for a
+ *    colleague"): a verb of writing or building code required.
+ *  - technology-project-management: "backlog" alone is any queue ("the
+ *    backlog of invoices"): software, sprint or ticket context required.
+ */
+const SOFTWARE_CONTEXT_RE =
+  /programin|programav|programuo|\bkod[oa]\b|\bkodas\b|kodav|software|duomenu baz|database|\bapi\b|backend|frontend|aplikacij|\bapp\b|debesij|\bcloud\b|\bserver|serveri|microservice|mikroservis|\bdi agent|\bai agent|postgres|\bsql\b|typescript|javascript|\breact\b|github|repozitor|repository|\bsaas\b|\bit sistem|informacin|программ|бэкенд|сервер|баз[аыу] данных/;
+// Accept app, apps, application and applications without treating approval as code.
+const CODING_ACTION_RE =
+  /kodav|koduo|programav|programuo|parasiau (?:koda|programa|funkcij|skript|testus)|\bcoded\b|\bcoding\b|programmed|programming|wrote (?:the |some |a )?(?:code|function|script|feature|tests)|implemented[^.;!?…\n]{0,60}?\b(?:code|feature|api|function|app(?:lication)?s?\b|program|module|endpoint|script|component)|refactor|debugg|\bbuilt (?:an? |the )?(?:app(?:lication)?s?\b|feature|api|service|tool|website|site|backend|frontend)|sukuriau (?:programa|aplikacij|funkcij|svetain|sistem)|написал (?:код|программ|функци|скрипт)|программировал|кодил|разрабатывал/;
+// An API name alone is reading about it, not integrating it (Codex P2, round
+// 3): an integration verb is required, and an English one needs its object
+// link ("into" / "with") in the same clause.
+const INTEGRATION_ACTION_RE =
+  /\b(?:integrated|integrating|connected|connecting|built|implemented|wired)\b[^.;!?…\n]{0,80}?\b(?:into|with)\b|integrav|prijungiau|sujungiau|интегрир|подключил/;
+// Literals only: no RegExp is constructed at import (intent-router-lazy).
+const DELIVERY_CONTEXT_RE = /sprint|\bscrum|kanban|\bjira\b|ticket|tiket|user stor|\bissue|\bbug|feature|release|спринт|тикет/;
+const WEAK_EVIDENCE_GUARDS: ReadonlyMap<string, { weak: ReadonlySet<string>; context: readonly RegExp[] }> = new Map(
+  (
+    [
+      [
+        "software-architecture",
+        [
+          "architektūr",
+          "architecture",
+          "архитектур",
+          "sistemų architektūr",
+          "systems architecture",
+          // The singular too (Codex P2, round 3): "system architecture" is
+          // a building's as often as software's.
+          "sistemos architektūr",
+          "system architecture",
+        ],
+        [SOFTWARE_CONTEXT_RE],
+      ],
+      ["ai-agent-programming", ["claude code", "openai codex", "github copilot"], [CODING_ACTION_RE]],
+      ["technology-project-management", ["backlog"], [SOFTWARE_CONTEXT_RE, DELIVERY_CONTEXT_RE]],
+      [
+        "ai-systems-integration",
+        ["llm api", "openai api", "anthropic api", "claude api", "gpt api"],
+        [INTEGRATION_ACTION_RE],
+      ],
+    ] as const
+  ).map(([slug, weak, context]) => [slug, { weak: new Set(weak.map((t) => foldText(t))), context }]),
+);
+
+/** Pure: true when `slug`'s reading rests only on weak terms (or a fuzzy hit)
+ *  and the rest of `foldedText` lacks the context it needs: drop it. */
+export function lacksRequiredContext(slug: string, foldedText: string, matchedTerms: Iterable<string>): boolean {
+  const guard = WEAK_EVIDENCE_GUARDS.get(slug);
+  if (!guard) return false;
+  const terms = [...matchedTerms];
+  if (!terms.every((t) => guard.weak.has(t))) return false;
+  // An unrelated action elsewhere in the entry cannot give an API name
+  // integration context. Check each mention before blanking out the names.
+  const contexts = slug === "ai-systems-integration" && terms.length > 0
+    ? foldedText.split(/[.;!?…\r\n]+/).filter((clause) => terms.some((term) => clause.includes(term)))
+    : [foldedText];
+  return !contexts.some((context) => {
+    let rest = context;
+    for (const t of terms) rest = rest.split(t).join(" ");
+    return guard.context.some((re) => re.test(rest));
+  });
+}
+
+/** A building's architecture stays a building's (see lacksRequiredContext). */
+export function isBuildingArchitectureContext(
+  foldedText: string,
+  architectureTerms: Iterable<string>,
+): boolean {
+  return lacksRequiredContext("software-architecture", foldedText, architectureTerms);
+}
+
+/**
  * A KITCHEN NAMED ON CONSTRUCTION WORK IS THE ROOM, NOT COOKING (owner P0
  * 2026-11-24, decision 0023: fix the wrong label, never disable inference).
  * "Dirbau virtuvėje" stays cooking — the owner's mandatory phrase lists pin it
@@ -343,6 +465,7 @@ export function recognizeSkills(
       !foldedTokens.includes(t.term)
     )
       continue;
+    if (t.startBounded && !occursAtWordStart(folded, t.term)) continue;
     (matchedTerms.get(t.slug) ?? matchedTerms.set(t.slug, new Set()).get(t.slug)!).add(t.term);
     const prior = best.get(t.slug);
     const better =
@@ -380,6 +503,18 @@ export function recognizeSkills(
           break;
         }
       }
+    }
+  }
+
+  // Weak-evidence guards (see lacksRequiredContext): a building's
+  // architecture, a tool name without coding, a backlog without software, an
+  // API name without integrating it. They run FIRST (Codex P2, round 3): a
+  // reading they reject never counts as a competing trade in the guards
+  // below ("worked in a warehouse and cleared the backlog" keeps
+  // warehouse-operations).
+  for (const slug of WEAK_EVIDENCE_GUARDS.keys()) {
+    if (best.has(slug) && lacksRequiredContext(slug, folded, matchedTerms.get(slug) ?? [])) {
+      best.delete(slug);
     }
   }
 

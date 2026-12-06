@@ -323,6 +323,9 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-12-04 public job board pages on the index, then joins the page (search_public_vacancy_previews_v1).
       // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261204120000_public_vacancy_board_page_on_index_v1.sql",
+      // 2026-12-05 owner competence directions: 17 catalogue skills (INSERT only, GREEN by
+      // migration-safety). Independent of the 2026-10-06 closure. DRAFT, NOT applied.
+      "20261205130000_competence_registry_directions_v1.sql",
     ];
     const before = names.filter(
       (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),

@@ -121,6 +121,9 @@ const SKILL_ROWS = [
   { id: "s-prog", slug: "programming", is_active: true },
   { id: "s-wash", slug: "vehicle-cleaning", is_active: true },
   { id: "s-clean", slug: "cleaning-services", is_active: true },
+  // "claude code" → ai-agent-programming (competence directions 2026-12-05,
+  // migration 20261205130000)
+  { id: "s-aiprog", slug: "ai-agent-programming", is_active: true },
 ];
 
 function makeSupabase(user: { id: string } | null) {
