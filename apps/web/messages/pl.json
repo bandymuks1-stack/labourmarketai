@@ -9770,6 +9770,7 @@
       "findAnother": "Znajdź innego pracownika",
       "proposeAgain": "Zaproponuj ponownie z nowymi datami",
       "needClosed": "Pracodawca zamknął to zapotrzebowanie, więc nie można go już przyjąć. Nadal mogą Państwo je odrzucić.",
+      "interestWithdrawn": "Zainteresowanie tą potrzebą zostało wycofane, więc tej propozycji nie można teraz przyjąć. Aby ją przyjąć, prosimy ponownie zgłosić zainteresowanie potrzebą albo ją odrzucić.",
       "planning": "Zobacz w kalendarzu"
     },
     "connections": {
@@ -11750,6 +11751,7 @@
       "withdrawGrant": "Wycofaj dane kontaktowe",
       "withdrawGrantNote": "Możesz to wycofać w każdej chwili. Firma traci wtedy dostęp do udostępnionych danych; tego, co już odczytała, nie da się cofnąć.",
       "withdrawnNote": "Wycofane. Ta firma nie ma już dostępu do Twoich danych kontaktowych.",
+      "interestWithdrawn": "Zainteresowanie tą potrzebą zostało wycofane, więc nie można tego teraz przyjąć. Prosimy najpierw ponownie zgłosić zainteresowanie potrzebą.",
       "grantedNote": "Zezwolono. To pozwolenie jest zapisane w Twojej historii zgód poniżej.",
       "declinedNote": "Odrzucone. Nic nie zostało udostępnione.",
       "error": "Nie udało się zapisać Twojej odpowiedzi. Spróbuj ponownie.",
@@ -13242,7 +13244,7 @@
       "assignToProject": "Przypisz do projektu"
     },
     "recheck": {
-      "withdrew": "Ta osoba wycofała się z tej potrzeby. Nic nie zostało wysłane.",
+      "notAvailable": "Ta osoba nie jest dostępna dla tej potrzeby. Nic nie zostało wysłane ani zmienione.",
       "interestUnread": "Nie udało się teraz odczytać zgłoszeń zainteresowania, więc nic nie zostało wysłane. Spróbuj ponownie za chwilę."
     }
   },

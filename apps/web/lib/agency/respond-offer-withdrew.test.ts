@@ -65,7 +65,7 @@ beforeEach(() => {
 describe("accepting an agency offer for a worker who withdrew", () => {
   it("the database refusal is its own state, and nobody is notified", async () => {
     rpcAnswer = { data: null, error: { code: "P0001", message: "worker_withdrew" } };
-    expect(await respondCandidateOfferAction({ status: "idle" }, form("accepted"))).toEqual({ status: "worker-withdrew" });
+    expect(await respondCandidateOfferAction({ status: "idle" }, form("accepted"))).toEqual({ status: "worker-unavailable" });
     expect(notified).toEqual([]);
   });
 
@@ -82,12 +82,12 @@ describe("accepting an agency offer for a worker who withdrew", () => {
 
   it("the page and the chat say so with the shared sentence", () => {
     const exec = readFileSync(join(__dirname, "..", "conversation", "company-executors.ts"), "utf8");
-    expect(exec).toContain('if (r.status === "worker-withdrew") return { ok: false, code: "worker_withdrew" };');
+    expect(exec).toContain('if (r.status === "worker-unavailable") return { ok: false, code: "worker_unavailable" };');
     const buttons = readFileSync(join(__dirname, "..", "..", "components", "app", "offer-decision-buttons.tsx"), "utf8");
-    expect(buttons).toContain('state.status === "worker-withdrew"');
-    expect(buttons).toContain('tRecheck("withdrew")');
+    expect(buttons).toContain('state.status === "worker-unavailable"');
+    expect(buttons).toContain('tRecheck("notAvailable")');
     const chat = readFileSync(join(__dirname, "..", "..", "components", "app", "conversation", "chat", "conversation-chat.tsx"), "utf8");
-    expect(chat).toContain('res.code === "worker_withdrew" ? tRecheck("withdrew") : labels.offerDecisionFailed');
+    expect(chat).toContain('res.code === "worker_unavailable" ? tRecheck("notAvailable") : labels.offerDecisionFailed');
   });
 });
 
@@ -101,7 +101,7 @@ describe("an agency offering a worker who withdrew from the need", () => {
 
   it("the database refusal (20261207120000) is its own state, and the client is not told of an offer", async () => {
     rpcAnswer = { data: null, error: { code: "P0001", message: "worker_withdrew" } };
-    expect(await submitOfferAction({ status: "idle" }, offerForm())).toEqual({ status: "worker-withdrew" });
+    expect(await submitOfferAction({ status: "idle" }, offerForm())).toEqual({ status: "worker-unavailable" });
     expect(notified).toEqual([]);
   });
 
@@ -112,11 +112,11 @@ describe("an agency offering a worker who withdrew from the need", () => {
 
   it("the agency page and the chat form say so with the shared sentence", () => {
     const exec = readFileSync(join(__dirname, "..", "conversation", "company-executors.ts"), "utf8");
-    expect(exec).toMatch(/r\.status === "worker-withdrew"\s*\? "worker_withdrew"/);
+    expect(exec).toMatch(/r\.status === "worker-unavailable"\s*\? "worker_unavailable"/);
     const section = readFileSync(join(__dirname, "..", "..", "components", "app", "agency-bridge-section.tsx"), "utf8");
-    expect(section).toContain('offerState.status === "worker-withdrew"');
-    expect(section).toContain('tRecheck("withdrew")');
+    expect(section).toContain('offerState.status === "worker-unavailable"');
+    expect(section).toContain('tRecheck("notAvailable")');
     const form = readFileSync(join(__dirname, "..", "..", "components", "app", "conversation", "inline-action-form.tsx"), "utf8");
-    expect(form).toContain('worker_withdrew: "candidatePipeline.recheck.withdrew"');
+    expect(form).toContain('worker_unavailable: "candidatePipeline.recheck.notAvailable"');
   });
 });

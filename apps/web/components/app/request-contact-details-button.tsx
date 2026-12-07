@@ -196,7 +196,7 @@ export function RequestContactDetailsButton({
       else if (res.kind === "rate-limited") setState("rate_limited");
       else if (res.kind === "no-organization") setState("no_organization");
       else if (res.kind === "needs-migration") setState("unavailable");
-      else if (res.kind === "worker-withdrew") setState("withdrew");
+      else if (res.kind === "worker-unavailable") setState("withdrew");
       else if (res.kind === "interest-unreadable") setState("interest_unreadable");
       else setState("error");
     });
@@ -244,7 +244,7 @@ export function RequestContactDetailsButton({
       ) : null}
       {state === "withdrew" || state === "interest_unreadable" ? (
         <p className="text-meta text-state-warning" data-testid={`contact-request-withdrew-${workerId}`}>
-          {tRecheck(state === "withdrew" ? "withdrew" : "interestUnread")}
+          {tRecheck(state === "withdrew" ? "notAvailable" : "interestUnread")}
         </p>
       ) : null}
       {state === "error" ? (

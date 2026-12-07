@@ -2977,7 +2977,8 @@
     "actions": {
       "planning": "[EN] View in planning",
       "proposeAgain": "[EN] Propose again with new dates",
-      "needClosed": "Arbeidsgiveren har lukket dette behovet, så forslaget kan ikke lenger godtas. Du kan fortsatt avslå det."
+      "needClosed": "Arbeidsgiveren har lukket dette behovet, så forslaget kan ikke lenger godtas. Du kan fortsatt avslå det.",
+      "interestWithdrawn": "Du har trukket tilbake interessen din for dette behovet, så forslaget kan ikke godtas nå. Vis interesse for behovet igjen for å godta det, eller avslå det."
     },
     "propose": {
       "modeNote": "[EN] This is a booking proposal with dates — the worker confirms or declines it. Nothing is booked until the worker accepts.",
@@ -8549,7 +8550,7 @@
   },
   "candidatePipeline": {
     "recheck": {
-      "withdrew": "Denne personen har trukket seg fra dette behovet. Ingenting ble sendt.",
+      "notAvailable": "Denne personen er ikke tilgjengelig for dette behovet. Ingenting ble sendt eller endret.",
       "interestUnread": "Rakte hender kunne ikke leses akkurat nå, så ingenting ble sendt. Prøv igjen om et øyeblikk."
     }
   },

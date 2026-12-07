@@ -1,11 +1,16 @@
 -- @human-gate-approved — MARKER ONLY, NOT AN OWNER APPROVAL (see the forward migration).
--- ROLLBACK: restore the four preceding function bodies of
+-- ROLLBACK: restore the nine preceding function bodies of
 -- 20261207120000_proposal_paths_refuse_withdrawn_interest_v1: propose_booking_request_v3 (byte for byte the production body,
 -- md5 a4a190e20cbbef4c8d951098deb168d2), submit_agency_candidate_offer_v1
--- (20260928180000), propose_contact_disclosure_request_v1 (20260716120000)
--- and reschedule_booking_proposal_v1 (20260928140000).
+-- (20260928180000), propose_contact_disclosure_request_v1 (20260716120000),
+-- reschedule_booking_proposal_v1 (20260928140000), respond_booking_request_v3
+-- (20260807140000), respond_booking_request_v4 (20261025190000),
+-- respond_contact_disclosure_request_v1 (20260716120000),
+-- set_booking_response_deadline_v1 (20260711290000) and
+-- grant_employer_data_disclosure (20260922140000), each as pg_get_functiondef
+-- prints the replay of that migration.
 -- No row, grant, owner or signature change. Refuses to overwrite a later
--- revision of any of the four (exact md5 of the forward migration's result),
+-- revision of any of the nine (exact md5 of the forward migration's result),
 -- and refuses to keep a result whose exact md5 is not the previous body's.
 
 begin;
@@ -29,6 +34,26 @@ BEGIN
   v_md5 := md5(pg_get_functiondef('public.reschedule_booking_proposal_v1(uuid,date,date,text)'::regprocedure));
   IF v_md5 NOT IN ('6ae20e0f7eccad0adb3f033405cb8ea7') THEN
     RAISE EXCEPTION 'reschedule_booking_proposal_v1 is not the 20261207120000 revision; review required (md5 %)', v_md5;
+  END IF;
+  v_md5 := md5(pg_get_functiondef('public.respond_booking_request_v3(uuid,text,text,text)'::regprocedure));
+  IF v_md5 NOT IN ('3110b206fb6ec1f12cf95330ed25fa6c') THEN
+    RAISE EXCEPTION 'respond_booking_request_v3 is not the 20261207120000 revision; review required (md5 %)', v_md5;
+  END IF;
+  v_md5 := md5(pg_get_functiondef('public.respond_booking_request_v4(uuid,text,text,text,boolean)'::regprocedure));
+  IF v_md5 NOT IN ('a94b53a0ff433b5fc97377116e4d5d3b') THEN
+    RAISE EXCEPTION 'respond_booking_request_v4 is not the 20261207120000 revision; review required (md5 %)', v_md5;
+  END IF;
+  v_md5 := md5(pg_get_functiondef('public.respond_contact_disclosure_request_v1(uuid,text)'::regprocedure));
+  IF v_md5 NOT IN ('62596b180d52402624bb6db8a1a079ca') THEN
+    RAISE EXCEPTION 'respond_contact_disclosure_request_v1 is not the 20261207120000 revision; review required (md5 %)', v_md5;
+  END IF;
+  v_md5 := md5(pg_get_functiondef('public.set_booking_response_deadline_v1(uuid,date)'::regprocedure));
+  IF v_md5 NOT IN ('54d47a156611cac2f93fe4e127d1df94') THEN
+    RAISE EXCEPTION 'set_booking_response_deadline_v1 is not the 20261207120000 revision; review required (md5 %)', v_md5;
+  END IF;
+  v_md5 := md5(pg_get_functiondef('public.grant_employer_data_disclosure(text,text,text,text,uuid,text,uuid,jsonb)'::regprocedure));
+  IF v_md5 NOT IN ('070868186f2c12639073ab75e3e3ea2d') THEN
+    RAISE EXCEPTION 'grant_employer_data_disclosure is not the 20261207120000 revision; review required (md5 %)', v_md5;
   END IF;
 END
 $guard$;
@@ -336,6 +361,577 @@ end;
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION public.respond_booking_request_v3(p_booking_id uuid, p_decision text, p_reason_kind text, p_reason_note text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  uid uuid := auth.uid();
+  br  public.booking_requests%rowtype;
+  is_subject_worker boolean;
+  v_kind text := nullif(trim(coalesce(p_reason_kind, '')), '');
+  v_note text := nullif(trim(coalesce(p_reason_note, '')), '');
+  v_company uuid;
+  v_demand_owner uuid;
+  v_demand_org uuid;
+  v_company_count integer := 0;
+  v_engagement text := null;
+  v_updated integer := 0;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  if p_decision not in ('accepted','declined') then
+    raise exception 'Invalid decision' using errcode = '22023';
+  end if;
+  if v_kind is not null and v_kind not in
+       ('dates_unsuitable','conditions_unsuitable','already_booked','other') then
+    raise exception 'Invalid reason' using errcode = '22023';
+  end if;
+  if v_note is not null and char_length(v_note) > 500 then
+    raise exception 'Reason note too long' using errcode = '22023';
+  end if;
+
+  -- L1: LOCK THE ROW FIRST. Under READ COMMITTED a blocked `for update` re-reads
+  -- the LATEST committed version after the holder commits, so the status gate
+  -- below sees the winner's outcome rather than the stale pre-race snapshot.
+  select * into br
+    from public.booking_requests
+   where id = p_booking_id
+     for update;
+  if br.id is null then
+    raise exception 'Booking not found' using errcode = 'P0002';
+  end if;
+
+  -- AUTHORIZATION IS NEVER DELEGATED TO A CONSTRAINT. Only the ADDRESSED
+  -- worker may respond — checked here, server-side, from auth.uid() only. No
+  -- client-supplied worker/company id exists in this signature.
+  select exists (select 1 from public.workers w
+                  where w.id = br.worker_id and w.profile_id = uid)
+    into is_subject_worker;
+  if not is_subject_worker then
+    raise exception 'Only the addressed worker may respond' using errcode = '42501';
+  end if;
+
+  -- L1 status gate, evaluated AFTER the lock.
+  if br.status is distinct from 'proposed' then
+    -- IDEMPOTENT REPLAY: the same decision already landed (duplicate submit,
+    -- retried request, double-tapped confirmation). Report the achieved state
+    -- WITHOUT writing a second event/audit row and WITHOUT re-running the
+    -- engagement branch.
+    if br.status = p_decision then
+      return jsonb_build_object(
+        'decision', p_decision,
+        'engagement', case when p_decision = 'accepted'
+                           then 'already_recorded' else null end,
+        'idempotent', true
+      );
+    end if;
+    -- A DIFFERENT decision on a closed row stays the pre-slice error.
+    raise exception 'Booking is no longer open' using errcode = '22023';
+  end if;
+
+  if p_decision = 'accepted' and br.start_date is not null then
+    -- L2: serialise every accept for THIS worker. Locking br's row (L1) does
+    -- not lock the OTHER overlapping booking's row, so without this the
+    -- check-then-act below is still a TOCTOU window. Taken AFTER the row lock
+    -- — a single, consistent lock order, so two accepts can never deadlock.
+    perform pg_advisory_xact_lock(hashtextextended(br.worker_id::text, 0));
+
+    if exists (
+      select 1 from public.booking_requests other
+       where other.worker_id = br.worker_id
+         and other.id <> br.id
+         and other.status = 'accepted'
+         and other.start_date is not null
+         and daterange(other.start_date, coalesce(other.expected_end_date, other.start_date), '[]')
+             && daterange(br.start_date, coalesce(br.expected_end_date, br.start_date), '[]')
+    ) then
+      raise exception 'Conflicting accepted booking for these dates'
+        using errcode = '23P01';
+    end if;
+  end if;
+
+  -- L1: the status guard makes the write itself conditional. Combined with the
+  -- row lock this is belt-and-braces, but it also means any future caller that
+  -- reaches this UPDATE without the lock still cannot double-apply.
+  update public.booking_requests
+     set status = p_decision, updated_at = now()
+   where id = br.id
+     and status = 'proposed';
+  get diagnostics v_updated = row_count;
+  if v_updated = 0 then
+    -- Unreachable while the row lock is held; kept as a fail-closed assertion
+    -- so a silent no-op can never be reported as a successful response.
+    raise exception 'Booking is no longer open' using errcode = '22023';
+  end if;
+
+  insert into public.booking_request_events
+      (booking_request_id, actor_id, event_type, from_status, to_status,
+       reason_kind, reason_note)
+    values (br.id, uid, p_decision, 'proposed', p_decision,
+            case when p_decision = 'declined' then v_kind end,
+            case when p_decision = 'declined' then v_note end);
+
+  -- Engagement: SAME transaction as the accept. Everything is derived from
+  -- the booking's canonical origin chain server-side. ORG-FIRST (M-P0-6): a
+  -- demand stamped with an organization names the engagement company
+  -- deterministically via organizations.legacy_company_id — a single-valued
+  -- column on the one org row, so no count / ordering / LIMIT pick can exist
+  -- in this direction. Only a NULL-organization (personal / pre-org) demand
+  -- uses the legacy profile-singleton fallback, where an ambiguous
+  -- multi-company owner is still an honest non-mint, never a guess.
+  if p_decision = 'accepted' then
+    -- The booking's demand row is mandatory (request_id NOT NULL) and the
+    -- propose RPC guarantees the demand owner IS the booking owner; verify
+    -- the invariant instead of trusting it. The organization stamp on the
+    -- same row is server-written only (validated at creation by
+    -- has_org_demand_access, immutable via the attribution guard trigger).
+    select cr.profile_id, cr.organization_id
+      into v_demand_owner, v_demand_org
+      from public.customer_requests cr
+     where cr.id = br.request_id;
+
+    if v_demand_owner is null
+       or v_demand_owner is distinct from br.owner_id then
+      -- Broken origin invariant — honest non-mint; the accept stands.
+      v_engagement := 'no_company';
+    elsif v_demand_org is not null then
+      -- ORG-FIRST: the demand's validated organization → its canonical
+      -- company. Deterministic single-row read; no fallback mixing.
+      select o.legacy_company_id into v_company
+        from public.organizations o
+       where o.id = v_demand_org;
+      if v_company is null then
+        -- Organization without a bound company (team/agency org) — the
+        -- engagement primitive binds a company, so this is an honest
+        -- non-mint, not a guess at some other company.
+        v_engagement := 'no_company';
+      end if;
+    else
+      -- PRE-ORG FALLBACK: NULL-organization demand — the exact
+      -- profile-singleton rule of the applied 20260802150000 body.
+      select count(*) into v_company_count
+        from public.companies c
+       where c.profile_id = v_demand_owner;
+
+      if v_company_count = 0 then
+        v_engagement := 'no_company';
+      elsif v_company_count > 1 then
+        -- Multi-company owner with an unattributed demand: still refusing
+        -- to guess. New demands from multi-company actors carry the
+        -- organization stamp and take the org-first branch instead.
+        v_engagement := 'ambiguous_company';
+      else
+        select c.id into v_company
+          from public.companies c
+         where c.profile_id = v_demand_owner;
+      end if;
+    end if;
+
+    if v_engagement is not null then
+      null;
+    elsif exists (
+      select 1 from public.company_worker_engagements e
+       where e.source_booking_id = br.id
+    ) then
+      v_engagement := 'already_recorded';
+    elsif exists (
+      select 1 from public.company_worker_engagements e
+       where e.company_id = v_company
+         and e.worker_id = br.worker_id
+         and e.status = 'active'
+    ) then
+      v_engagement := 'already_active';
+    else
+      insert into public.company_worker_engagements
+          (company_id, worker_id, source_booking_id, created_by)
+        values (v_company, br.worker_id, br.id, uid)
+      on conflict (source_booking_id) do nothing;
+      v_engagement := 'created';
+    end if;
+  end if;
+
+  return jsonb_build_object('decision', p_decision, 'engagement', v_engagement);
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.respond_booking_request_v4(p_booking_id uuid, p_decision text, p_reason_kind text, p_reason_note text, p_acknowledge_clash boolean DEFAULT false)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  uid uuid := auth.uid();
+  br  public.booking_requests%rowtype;
+  is_subject_worker boolean;
+  v_kind text := nullif(trim(coalesce(p_reason_kind, '')), '');
+  v_note text := nullif(trim(coalesce(p_reason_note, '')), '');
+  v_company uuid;
+  v_demand_owner uuid;
+  v_demand_org uuid;
+  v_company_count integer := 0;
+  v_engagement text := null;
+  v_updated integer := 0;
+  v_clashes uuid[] := '{}';
+  v_clash uuid;
+  v_mark boolean := false;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  if p_decision not in ('accepted','declined') then
+    raise exception 'Invalid decision' using errcode = '22023';
+  end if;
+  if v_kind is not null and v_kind not in
+       ('dates_unsuitable','conditions_unsuitable','already_booked','other') then
+    raise exception 'Invalid reason' using errcode = '22023';
+  end if;
+  if v_note is not null and char_length(v_note) > 500 then
+    raise exception 'Reason note too long' using errcode = '22023';
+  end if;
+
+  -- L1: LOCK THE ROW FIRST.
+  select * into br
+    from public.booking_requests
+   where id = p_booking_id
+     for update;
+  if br.id is null then
+    raise exception 'Booking not found' using errcode = 'P0002';
+  end if;
+
+  select exists (select 1 from public.workers w
+                  where w.id = br.worker_id and w.profile_id = uid)
+    into is_subject_worker;
+  if not is_subject_worker then
+    raise exception 'Only the addressed worker may respond' using errcode = '42501';
+  end if;
+
+  -- L1 status gate, evaluated AFTER the lock.
+  if br.status is distinct from 'proposed' then
+    if br.status = p_decision then
+      return jsonb_build_object(
+        'decision', p_decision,
+        'engagement', case when p_decision = 'accepted'
+                           then 'already_recorded' else null end,
+        'idempotent', true
+      );
+    end if;
+    raise exception 'Booking is no longer open' using errcode = '22023';
+  end if;
+
+  if p_decision = 'accepted' and br.start_date is not null then
+    -- L2: serialise every accept for THIS worker.
+    perform pg_advisory_xact_lock(hashtextextended(br.worker_id::text, 0));
+
+    select coalesce(array_agg(other.id order by other.id), '{}')
+      into v_clashes
+      from public.booking_requests other
+     where other.worker_id = br.worker_id
+       and other.id <> br.id
+       and other.status = 'accepted'
+       and other.start_date is not null
+       and daterange(other.start_date, coalesce(other.expected_end_date, other.start_date), '[]')
+           && daterange(br.start_date, coalesce(br.expected_end_date, br.start_date), '[]');
+
+    -- DEFAULT IS UNCHANGED: without an explicit acknowledgement this is the
+    -- same refusal, with the same errcode, that v3 raises today.
+    if array_length(v_clashes, 1) is not null and coalesce(p_acknowledge_clash, false) is not true then
+      raise exception 'Conflicting accepted booking for these dates'
+        using errcode = '23P01';
+    end if;
+
+    -- THE MARKER (this migration). Only an acknowledged accept that really
+    -- overlaps something leaves the constraint; anything else stays under it.
+    v_mark := coalesce(p_acknowledge_clash, false) is true
+              and array_length(v_clashes, 1) is not null;
+  end if;
+
+  update public.booking_requests
+     set status = p_decision,
+         clash_acknowledged = (p_decision = 'accepted' and v_mark),
+         updated_at = now()
+   where id = br.id
+     and status = 'proposed';
+  get diagnostics v_updated = row_count;
+  if v_updated = 0 then
+    raise exception 'Booking is no longer open' using errcode = '22023';
+  end if;
+
+  insert into public.booking_request_events
+      (booking_request_id, actor_id, event_type, from_status, to_status,
+       reason_kind, reason_note)
+    values (br.id, uid, p_decision, 'proposed', p_decision,
+            case when p_decision = 'declined' then v_kind end,
+            case when p_decision = 'declined' then v_note end);
+
+  -- THE RECEIPT. One immutable row per counterpart the caller overlapped,
+  -- written in the SAME transaction as the accept it belongs to. Nothing
+  -- about either booking is altered, and no clash is marked resolved:
+  -- `detectConflicts` will keep returning this overlap tomorrow.
+  if p_decision = 'accepted' and coalesce(p_acknowledge_clash, false) is true then
+    foreach v_clash in array v_clashes loop
+      insert into public.booking_request_events
+          (booking_request_id, actor_id, event_type, from_status, to_status,
+           related_booking_request_id)
+        values (br.id, uid, 'clash_acknowledged', 'proposed', 'accepted', v_clash);
+    end loop;
+  end if;
+
+  -- Engagement: SAME transaction as the accept. ORG-FIRST (M-P0-6).
+  if p_decision = 'accepted' then
+    select cr.profile_id, cr.organization_id
+      into v_demand_owner, v_demand_org
+      from public.customer_requests cr
+     where cr.id = br.request_id;
+
+    if v_demand_owner is null
+       or v_demand_owner is distinct from br.owner_id then
+      v_engagement := 'no_company';
+    elsif v_demand_org is not null then
+      select o.legacy_company_id into v_company
+        from public.organizations o
+       where o.id = v_demand_org;
+      if v_company is null then
+        v_engagement := 'no_company';
+      end if;
+    else
+      select count(*) into v_company_count
+        from public.companies c
+       where c.profile_id = v_demand_owner;
+
+      if v_company_count = 0 then
+        v_engagement := 'no_company';
+      elsif v_company_count > 1 then
+        v_engagement := 'ambiguous_company';
+      else
+        select c.id into v_company
+          from public.companies c
+         where c.profile_id = v_demand_owner;
+      end if;
+    end if;
+
+    if v_engagement is not null then
+      null;
+    elsif exists (
+      select 1 from public.company_worker_engagements e
+       where e.source_booking_id = br.id
+    ) then
+      v_engagement := 'already_recorded';
+    elsif exists (
+      select 1 from public.company_worker_engagements e
+       where e.company_id = v_company
+         and e.worker_id = br.worker_id
+         and e.status = 'active'
+    ) then
+      v_engagement := 'already_active';
+    else
+      insert into public.company_worker_engagements
+          (company_id, worker_id, source_booking_id, created_by)
+        values (v_company, br.worker_id, br.id, uid)
+      on conflict (source_booking_id) do nothing;
+      v_engagement := 'created';
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'decision', p_decision,
+    'engagement', v_engagement,
+    -- The caller is TOLD what they overrode. Silence here would be the same
+    -- defect as erasing the clash.
+    'acknowledged_clashes', coalesce(array_length(v_clashes, 1), 0)
+  );
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.respond_contact_disclosure_request_v1(p_id uuid, p_decision text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_uid uuid := auth.uid();
+  v_row public.contact_disclosure_requests%rowtype;
+begin
+  if v_uid is null then
+    return jsonb_build_object('ok', false, 'error', 'not_authenticated');
+  end if;
+  if p_decision not in ('accepted', 'declined') then
+    return jsonb_build_object('ok', false, 'error', 'invalid_decision');
+  end if;
+
+  select * into v_row from public.contact_disclosure_requests
+   where id = p_id for update;
+  if v_row.id is null then
+    return jsonb_build_object('ok', false, 'error', 'not_found');
+  end if;
+
+  -- Only the SUBJECT worker may answer.
+  if not exists (select 1 from public.workers w
+                  where w.id = v_row.worker_id and w.profile_id = v_uid) then
+    return jsonb_build_object('ok', false, 'error', 'not_the_subject_worker');
+  end if;
+
+  if v_row.status <> 'created' then
+    return jsonb_build_object('ok', false, 'error', 'not_open', 'status', v_row.status);
+  end if;
+
+  if v_row.expires_at <= now() then
+    update public.contact_disclosure_requests
+       set status = 'expired', updated_at = now()
+     where id = v_row.id;
+    perform public.contact_disclosure_log_change(
+      v_row.id, v_uid, 'expired', 'created', 'expired',
+      'expire_contact_disclosure_request_lazy_v1');
+    return jsonb_build_object('ok', false, 'error', 'expired');
+  end if;
+
+  update public.contact_disclosure_requests
+     set status = p_decision, responded_at = now(), updated_at = now()
+   where id = v_row.id;
+
+  perform public.contact_disclosure_log_change(
+    v_row.id, v_uid, p_decision, 'created', p_decision,
+    'respond_contact_disclosure_request_v1');
+
+  return jsonb_build_object('ok', true, 'status', p_decision);
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.set_booking_response_deadline_v1(p_booking_id uuid, p_deadline date)
+ RETURNS date
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  uid uuid := auth.uid();
+  br  public.booking_requests%rowtype;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  if p_deadline is not null and p_deadline < current_date then
+    raise exception 'Deadline in the past' using errcode = '22023';
+  end if;
+
+  select * into br from public.booking_requests where id = p_booking_id;
+  if br.id is null then
+    raise exception 'Booking not found' using errcode = 'P0002';
+  end if;
+  if br.owner_id <> uid then
+    raise exception 'Only the proposing company may set a deadline' using errcode = '42501';
+  end if;
+  if br.status <> 'proposed' then
+    raise exception 'Booking is no longer open' using errcode = '22023';
+  end if;
+
+  update public.booking_requests
+     set response_deadline_date = p_deadline, updated_at = now()
+   where id = br.id;
+
+  insert into public.booking_request_events
+      (booking_request_id, actor_id, event_type, from_status, to_status)
+    values (br.id, uid, 'deadline_set', 'proposed', 'proposed');
+
+  return p_deadline;
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.grant_employer_data_disclosure(p_version text, p_hash text, p_locale text, p_source text, p_recipient_organization_id uuid, p_context_type text, p_context_id uuid, p_selected_fields jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_uid uuid := auth.uid();
+  v_cur public.privacy_consent_purposes;
+  v_field text;
+  v_count int;
+  v_id uuid;
+begin
+  if v_uid is null then
+    return jsonb_build_object('ok', false, 'error', 'not_authenticated');
+  end if;
+  if not exists (select 1 from public.workers where profile_id = v_uid) then
+    return jsonb_build_object('ok', false, 'error', 'not_a_worker');
+  end if;
+  select * into v_cur from public.privacy_consent_purposes
+    where purpose = 'employer_data_disclosure';
+  if v_cur is null
+    or v_cur.current_version is distinct from p_version
+    or v_cur.current_text_hash is distinct from p_hash
+  then
+    return jsonb_build_object('ok', false, 'error', 'stale_consent_version');
+  end if;
+  if p_locale not in ('lt', 'en', 'ru', 'nl', 'de', 'pl') then
+    return jsonb_build_object('ok', false, 'error', 'unsupported_locale');
+  end if;
+  if coalesce(char_length(btrim(p_source)), 0) not between 1 and 60 then
+    return jsonb_build_object('ok', false, 'error', 'invalid_source');
+  end if;
+  if p_recipient_organization_id is null
+    or not exists (select 1 from public.organizations o where o.id = p_recipient_organization_id)
+  then
+    return jsonb_build_object('ok', false, 'error', 'unknown_recipient_organization');
+  end if;
+  if p_context_type not in ('company_need', 'booking', 'service_request')
+    or p_context_id is null
+  then
+    return jsonb_build_object('ok', false, 'error', 'invalid_context');
+  end if;
+  if p_context_type = 'company_need'
+    and not exists (select 1 from public.customer_requests r where r.id = p_context_id)
+  then
+    return jsonb_build_object('ok', false, 'error', 'unknown_context');
+  end if;
+  if p_context_type = 'booking'
+    and not exists (select 1 from public.booking_requests b where b.id = p_context_id)
+  then
+    return jsonb_build_object('ok', false, 'error', 'unknown_context');
+  end if;
+  if p_context_type = 'service_request'
+    and not exists (select 1 from public.service_offering_requests s where s.id = p_context_id)
+  then
+    return jsonb_build_object('ok', false, 'error', 'unknown_context');
+  end if;
+  if p_selected_fields is null or jsonb_typeof(p_selected_fields) <> 'array' then
+    return jsonb_build_object('ok', false, 'error', 'invalid_selected_fields');
+  end if;
+  select count(*) into v_count from jsonb_array_elements_text(p_selected_fields);
+  if v_count < 1 or v_count > 7
+    or v_count <> (select count(distinct t) from jsonb_array_elements_text(p_selected_fields) t)
+  then
+    return jsonb_build_object('ok', false, 'error', 'invalid_selected_fields');
+  end if;
+  for v_field in select t from jsonb_array_elements_text(p_selected_fields) t loop
+    if v_field not in ('full_name', 'phone', 'email', 'cv_document',
+                       'preferred_locations', 'availability_details', 'salary_expectation')
+    then
+      return jsonb_build_object('ok', false, 'error', 'field_not_allowed', 'field', v_field);
+    end if;
+  end loop;
+  insert into public.privacy_consent_events
+    (user_id, purpose, action, consent_text_version, consent_text_hash, locale, source,
+     recipient_organization_id, context_type, context_id, selected_fields)
+  values
+    (v_uid, 'employer_data_disclosure', 'granted', p_version, p_hash, p_locale, p_source,
+     p_recipient_organization_id, p_context_type, p_context_id, p_selected_fields)
+  returning id into v_id;
+  return jsonb_build_object('ok', true, 'status', 'granted', 'consent_event_id', v_id);
+end;
+$function$
+;
+
 -- Grants re-stated, unchanged.
 revoke all on function public.propose_booking_request_v3(uuid, uuid, text, text, text, text, text) from public;
 revoke all on function public.propose_booking_request_v3(uuid, uuid, text, text, text, text, text) from anon;
@@ -349,6 +945,20 @@ grant execute on function public.propose_contact_disclosure_request_v1(uuid, uui
 revoke all on function public.reschedule_booking_proposal_v1(uuid, date, date, text) from public;
 revoke all on function public.reschedule_booking_proposal_v1(uuid, date, date, text) from anon;
 grant execute on function public.reschedule_booking_proposal_v1(uuid, date, date, text) to authenticated;
+revoke all on function public.respond_booking_request_v3(uuid, text, text, text) from public;
+revoke all on function public.respond_booking_request_v3(uuid, text, text, text) from anon;
+grant execute on function public.respond_booking_request_v3(uuid, text, text, text) to authenticated;
+revoke all on function public.respond_booking_request_v4(uuid, text, text, text, boolean) from public;
+revoke all on function public.respond_booking_request_v4(uuid, text, text, text, boolean) from anon;
+grant execute on function public.respond_booking_request_v4(uuid, text, text, text, boolean) to authenticated;
+revoke all on function public.respond_contact_disclosure_request_v1(uuid, text) from public;
+revoke all on function public.respond_contact_disclosure_request_v1(uuid, text) from anon;
+grant execute on function public.respond_contact_disclosure_request_v1(uuid, text) to authenticated;
+revoke all on function public.set_booking_response_deadline_v1(uuid, date) from public;
+grant execute on function public.set_booking_response_deadline_v1(uuid, date) to authenticated;
+revoke all on function public.grant_employer_data_disclosure(text, text, text, text, uuid, text, uuid, jsonb) from public;
+revoke all on function public.grant_employer_data_disclosure(text, text, text, text, uuid, text, uuid, jsonb) from anon;
+grant execute on function public.grant_employer_data_disclosure(text, text, text, text, uuid, text, uuid, jsonb) to authenticated;
 
 DO $guard$
 DECLARE
@@ -369,6 +979,26 @@ BEGIN
   v_md5 := md5(pg_get_functiondef('public.reschedule_booking_proposal_v1(uuid,date,date,text)'::regprocedure));
   IF v_md5 NOT IN ('cf239bca188e3e8e12fc976a05d1162b') THEN
     RAISE EXCEPTION 'reschedule_booking_proposal_v1 did not return to the previous revision; nothing is kept (md5 %)', v_md5;
+  END IF;
+  v_md5 := md5(pg_get_functiondef('public.respond_booking_request_v3(uuid,text,text,text)'::regprocedure));
+  IF v_md5 NOT IN ('378229aa0d2939dac337db6335b47a3e') THEN
+    RAISE EXCEPTION 'respond_booking_request_v3 did not return to the previous revision; nothing is kept (md5 %)', v_md5;
+  END IF;
+  v_md5 := md5(pg_get_functiondef('public.respond_booking_request_v4(uuid,text,text,text,boolean)'::regprocedure));
+  IF v_md5 NOT IN ('a374208fb280fb16a7176ae24440ebbd') THEN
+    RAISE EXCEPTION 'respond_booking_request_v4 did not return to the previous revision; nothing is kept (md5 %)', v_md5;
+  END IF;
+  v_md5 := md5(pg_get_functiondef('public.respond_contact_disclosure_request_v1(uuid,text)'::regprocedure));
+  IF v_md5 NOT IN ('45d19e80a7e2eabd0d6ffdc217d0a8a5') THEN
+    RAISE EXCEPTION 'respond_contact_disclosure_request_v1 did not return to the previous revision; nothing is kept (md5 %)', v_md5;
+  END IF;
+  v_md5 := md5(pg_get_functiondef('public.set_booking_response_deadline_v1(uuid,date)'::regprocedure));
+  IF v_md5 NOT IN ('254b5fe002784f0f8f7e9b73b5843633') THEN
+    RAISE EXCEPTION 'set_booking_response_deadline_v1 did not return to the previous revision; nothing is kept (md5 %)', v_md5;
+  END IF;
+  v_md5 := md5(pg_get_functiondef('public.grant_employer_data_disclosure(text,text,text,text,uuid,text,uuid,jsonb)'::regprocedure));
+  IF v_md5 NOT IN ('bac3cca4fb6a28cd234e1c169978404e') THEN
+    RAISE EXCEPTION 'grant_employer_data_disclosure did not return to the previous revision; nothing is kept (md5 %)', v_md5;
   END IF;
 END
 $guard$;

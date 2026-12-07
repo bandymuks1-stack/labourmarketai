@@ -9309,6 +9309,7 @@
       "findAnother": "Find en anden arbejdstager",
       "proposeAgain": "Foreslå igen med nye datoer",
       "needClosed": "Arbejdsgiveren har lukket dette behov, så forslaget kan ikke længere accepteres. Du kan stadig afvise det.",
+      "interestWithdrawn": "Du har trukket din interesse i dette behov tilbage, så forslaget kan ikke accepteres nu. Vis interesse for behovet igen for at acceptere det, eller afvis det.",
       "planning": "Se i planlægning"
     },
     "connections": {
@@ -11289,6 +11290,7 @@
       "withdrawGrant": "Træk kontaktoplysninger tilbage",
       "withdrawGrantNote": "Du kan til enhver tid trække dette tilbage. Virksomheden mister så adgangen til de oplysninger, du har delt; det, den allerede har læst, kan ikke gøres ulæst.",
       "withdrawnNote": "Trukket tilbage. Denne virksomhed har ikke længere adgang til dine kontaktoplysninger.",
+      "interestWithdrawn": "Du har trukket din interesse i dette behov tilbage, så dette kan ikke accepteres nu. Vis først interesse for behovet igen.",
       "grantedNote": "Tilladt. Denne tilladelse registreres i din samtykkehistorik nedenfor.",
       "declinedNote": "Afvist. Intet blev delt.",
       "error": "Dit svar kunne ikke gemmes. Prøv igen.",
@@ -12781,7 +12783,7 @@
       "assignToProject": "Tildel til et projekt"
     },
     "recheck": {
-      "withdrew": "Denne person har trukket sig fra dette behov. Intet blev sendt.",
+      "notAvailable": "Denne person er ikke tilgængelig for dette behov. Intet blev sendt eller ændret.",
       "interestUnread": "Rakte hænder kunne ikke læses lige nu, så intet blev sendt. Prøv igen om et øjeblik."
     }
   },

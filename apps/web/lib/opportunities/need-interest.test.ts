@@ -137,7 +137,7 @@ describe("contact (company.contact-worker, scouting button)", () => {
 
   it("a worker who withdrew is refused and no conversation is opened", async () => {
     answers.demand_interest_signals = { data: { status: "withdrawn" }, error: null };
-    expect(await contact()).toEqual({ ok: false, reason: "worker_withdrew" });
+    expect(await contact()).toEqual({ ok: false, reason: "worker_unavailable" });
     expect(conversationsOpened).toEqual([]);
   });
 
@@ -165,9 +165,9 @@ describe("booking proposal (company.propose-booking, scouting button)", () => {
   it("a worker who withdrew is refused before the RPC", async () => {
     answers.demand_interest_signals = { data: { status: "withdrawn" }, error: null };
     const r = await propose();
-    expect(r).toEqual({ kind: "refused", reason: "worker-withdrew" });
+    expect(r).toEqual({ kind: "refused", reason: "worker-unavailable" });
     expect(rpcCalls).toEqual([]);
-    expect(proposeOutcomeState(r)).toBe("refused_withdrew");
+    expect(proposeOutcomeState(r)).toBe("refused_unavailable");
   });
 
   it("a declined proposal keeps its own answer first", async () => {
@@ -184,7 +184,7 @@ describe("booking proposal (company.propose-booking, scouting button)", () => {
       return { data: null, error: { code: "P0001", message: "worker_withdrew" } };
     };
     try {
-      expect(await propose()).toEqual({ kind: "refused", reason: "worker-withdrew" });
+      expect(await propose()).toEqual({ kind: "refused", reason: "worker-unavailable" });
     } finally {
       supabase.rpc = okRpc;
     }
@@ -209,7 +209,7 @@ describe("new dates for a worker who withdrew (reschedule)", () => {
       return { data: null, error: { code: "P0001", message: "worker_withdrew" } };
     };
     try {
-      expect(await reschedule()).toEqual({ kind: "refused", reason: "worker-withdrew" });
+      expect(await reschedule()).toEqual({ kind: "refused", reason: "worker-unavailable" });
     } finally {
       supabase.rpc = okRpc;
     }
@@ -231,7 +231,7 @@ describe("new dates for a worker who withdrew (reschedule)", () => {
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
     const card = readFileSync(join(__dirname, "..", "..", "components", "app", "booking-manage-controls.tsx"), "utf8");
-    expect(card).toContain('res.kind === "refused" && res.reason === "worker-withdrew"');
-    expect(card).toContain('tRecheck("withdrew")');
+    expect(card).toContain('res.kind === "refused" && res.reason === "worker-unavailable"');
+    expect(card).toContain('tRecheck("notAvailable")');
   });
 });

@@ -11,6 +11,11 @@
 -- first failure stops the run (ON_ERROR_STOP) and fails the step.
 -- The caller is switched with transaction-local JWT claims, so auth.uid()
 -- answers as that person inside the SECURITY DEFINER functions.
+-- Cases: W1-W8 the asks (propose, reschedule, grants); W9-W12 the owner
+-- decisions of 2026-12-07: a withdrawn hand blocks the respond-by date and
+-- every ACCEPT of something made earlier (booking accept through v1, v2, v3
+-- and v4; accepting a contact ask; the contact grant for the need), a
+-- decline is never refused, and a hand raised again opens every door again.
 -- Not covered here: submit_agency_candidate_offer_v1 (needs a full agency
 -- connection, share and roster) and propose_contact_disclosure_request_v1
 -- (needs an organization the caller manages and a visible worker); their
@@ -168,6 +173,138 @@ begin
   raise notice 'PASS W6 reschedule: a standing hand gets the new dates';
 end $$;
 
+-- ── W9. Respond-by date and every booking accept: refused for the worker
+--        who withdrew; a standing hand is not affected ─────────────────────
+do $$
+declare
+  v_a uuid := (select id from public.booking_requests
+                where request_id = 'a1d4d000-0000-4000-8000-000000000101'
+                  and worker_id = (select w_withdrew from t_ids));
+  v_b uuid := (select id from public.booking_requests
+                where request_id = 'a1d4d000-0000-4000-8000-000000000101'
+                  and worker_id = (select w_interested from t_ids));
+  v_status text;
+  v_deadline date;
+  v_door text;
+begin
+  -- The employer sets a respond-by date: refused for A, stored for B.
+  perform pg_temp.act_as('a1d4d000-0000-4000-8000-0000000000e1');
+  begin
+    perform public.set_booking_response_deadline_v1(v_a, current_date + 5);
+    raise exception 'FAIL W9: a respond-by date for a worker who withdrew was stored';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'worker_withdrew' then raise; end if;
+  end;
+  select response_deadline_date into v_deadline from public.booking_requests where id = v_a;
+  if v_deadline is not null then
+    raise exception 'FAIL W9: the respond-by date changed to %', v_deadline;
+  end if;
+  if public.set_booking_response_deadline_v1(v_b, current_date + 5) is distinct from current_date + 5 then
+    raise exception 'FAIL W9: a respond-by date for a standing hand was not stored';
+  end if;
+
+  -- The worker who withdrew accepts the earlier proposal: every door refuses.
+  perform pg_temp.act_as('a1d4d000-0000-4000-8000-0000000000a1');
+  foreach v_door in array array['v1', 'v2', 'v3', 'v4'] loop
+    begin
+      case v_door
+        when 'v1' then perform public.respond_booking_request(v_a, 'accepted');
+        when 'v2' then perform public.respond_booking_request_v2(v_a, 'accepted', null, null);
+        when 'v3' then perform public.respond_booking_request_v3(v_a, 'accepted', null, null);
+        else perform public.respond_booking_request_v4(v_a, 'accepted', null, null, false);
+      end case;
+      raise exception 'FAIL W9: an accept through % by a worker who withdrew was stored', v_door;
+    exception when sqlstate 'P0001' then
+      if sqlerrm <> 'worker_withdrew' then raise; end if;
+    end;
+  end loop;
+  select status into v_status from public.booking_requests where id = v_a;
+  if v_status <> 'proposed' then
+    raise exception 'FAIL W9: the proposal is % after a refused accept (must stay in history as proposed)', v_status;
+  end if;
+  raise notice 'PASS W9 respond-by date and accepts v1-v4: worker who withdrew refused, proposal kept open';
+end $$;
+
+-- ── W10. A standing hand accepts; a withdrawn hand may still DECLINE ───
+do $$
+declare v_id uuid; v_result jsonb; v_status text;
+begin
+  perform pg_temp.act_as('a1d4d000-0000-4000-8000-0000000000a2');
+  v_result := public.respond_booking_request_v3(
+    (select id from public.booking_requests
+      where request_id = 'a1d4d000-0000-4000-8000-000000000101'
+        and worker_id = (select w_interested from t_ids)),
+    'accepted', null, null);
+  if v_result ->> 'decision' <> 'accepted' then
+    raise exception 'FAIL W10: a standing hand could not accept (%)', v_result;
+  end if;
+
+  -- A second need where A also withdrew, with an earlier proposal.
+  insert into public.customer_requests (id, profile_id, title, status)
+  values ('a1d4d000-0000-4000-8000-000000000102', 'a1d4d000-0000-4000-8000-0000000000e1',
+          'Withdrawn-interest regression (decline)', 'submitted');
+  insert into public.demand_interest_signals (request_id, worker_id, status)
+  values ('a1d4d000-0000-4000-8000-000000000102', (select w_withdrew from t_ids), 'withdrawn');
+  insert into public.booking_requests (owner_id, request_id, worker_id, status, start_date)
+  values ('a1d4d000-0000-4000-8000-0000000000e1', 'a1d4d000-0000-4000-8000-000000000102',
+          (select w_withdrew from t_ids), 'proposed', current_date + 40)
+  returning id into v_id;
+  perform pg_temp.act_as('a1d4d000-0000-4000-8000-0000000000a1');
+  v_result := public.respond_booking_request_v3(v_id, 'declined', null, null);
+  select status into v_status from public.booking_requests where id = v_id;
+  if v_status <> 'declined' then
+    raise exception 'FAIL W10: a worker who withdrew could not decline (status %)', v_status;
+  end if;
+  raise notice 'PASS W10 respond: a standing hand accepts; a withdrawn hand still declines';
+end $$;
+
+-- ── W11. Accepting a contact ask, and the contact grant for the need ───
+create temporary table t_contact (org_id uuid, ask_id uuid) on commit drop;
+
+do $$
+declare
+  v_org uuid;
+  v_ask uuid;
+  v_result jsonb;
+  v_purpose record;
+begin
+  insert into public.organizations (owner_profile_id, organization_type, display_name)
+  values ('a1d4d000-0000-4000-8000-0000000000e1', 'company', 'Withdrawn-interest regression org')
+  returning id into v_org;
+  -- An ask made before the hand was lowered (written directly, as the
+  -- propose function would have written it then).
+  insert into public.contact_disclosure_requests
+      (owner_id, organization_id, request_id, worker_id, requested_fields)
+  values ('a1d4d000-0000-4000-8000-0000000000e1', v_org, 'a1d4d000-0000-4000-8000-000000000101',
+          (select w_withdrew from t_ids), '["phone"]'::jsonb)
+  returning id into v_ask;
+  insert into t_contact (org_id, ask_id) values (v_org, v_ask);
+
+  perform pg_temp.act_as('a1d4d000-0000-4000-8000-0000000000a1');
+  v_result := public.respond_contact_disclosure_request_v1(v_ask, 'accepted');
+  if (v_result ->> 'ok')::boolean or v_result ->> 'error' <> 'worker_withdrew' then
+    raise exception 'FAIL W11: a contact ask was accepted by a worker who withdrew (%)', v_result;
+  end if;
+  if (select status from public.contact_disclosure_requests where id = v_ask) <> 'created' then
+    raise exception 'FAIL W11: the contact ask changed status after a refused accept';
+  end if;
+
+  select current_version, current_text_hash into v_purpose
+    from public.privacy_consent_purposes where purpose = 'employer_data_disclosure';
+  v_result := public.grant_employer_data_disclosure(
+    v_purpose.current_version, v_purpose.current_text_hash, 'en', 'regression_test',
+    v_org, 'company_need', 'a1d4d000-0000-4000-8000-000000000101', '["phone"]'::jsonb);
+  if (v_result ->> 'ok')::boolean or v_result ->> 'error' <> 'worker_withdrew' then
+    raise exception 'FAIL W11: a contact grant for the need was stored for a worker who withdrew (%)', v_result;
+  end if;
+  if exists (select 1 from public.privacy_consent_events e
+              where e.user_id = 'a1d4d000-0000-4000-8000-0000000000a1'
+                and e.context_id = 'a1d4d000-0000-4000-8000-000000000101') then
+    raise exception 'FAIL W11: a consent event was written for a worker who withdrew';
+  end if;
+  raise notice 'PASS W11 contact ask accept and contact grant: worker who withdrew refused, nothing written';
+end $$;
+
 -- ── W7. The worker raises the hand again: the doors open again ─────────
 do $$
 begin
@@ -185,7 +322,46 @@ begin
   raise notice 'PASS W7 propose v3: a raised-again hand is not refused as withdrawn';
 end $$;
 
--- ── W8. The four doors keep their grants ──────────────────────────────
+-- ── W12. The raised-again hand: new dates, respond-by date, the worker's
+--         own accept, the contact accept and the grant all work again ──
+do $$
+declare
+  v_a uuid := (select id from public.booking_requests
+                where request_id = 'a1d4d000-0000-4000-8000-000000000101'
+                  and worker_id = (select w_withdrew from t_ids));
+  v_result jsonb;
+  v_purpose record;
+begin
+  perform pg_temp.act_as('a1d4d000-0000-4000-8000-0000000000e1');
+  if public.reschedule_booking_proposal_v1(v_a, current_date + 30, null, null) <> 'rescheduled' then
+    raise exception 'FAIL W12: new dates for a raised-again hand were not stored';
+  end if;
+  if public.set_booking_response_deadline_v1(v_a, current_date + 6) is distinct from current_date + 6 then
+    raise exception 'FAIL W12: a respond-by date for a raised-again hand was not stored';
+  end if;
+
+  perform pg_temp.act_as('a1d4d000-0000-4000-8000-0000000000a1');
+  v_result := public.respond_booking_request_v3(v_a, 'accepted', null, null);
+  if v_result ->> 'decision' <> 'accepted' then
+    raise exception 'FAIL W12: a raised-again hand could not accept (%)', v_result;
+  end if;
+
+  v_result := public.respond_contact_disclosure_request_v1((select ask_id from t_contact), 'accepted');
+  if not (v_result ->> 'ok')::boolean then
+    raise exception 'FAIL W12: a raised-again hand could not accept the contact ask (%)', v_result;
+  end if;
+  select current_version, current_text_hash into v_purpose
+    from public.privacy_consent_purposes where purpose = 'employer_data_disclosure';
+  v_result := public.grant_employer_data_disclosure(
+    v_purpose.current_version, v_purpose.current_text_hash, 'en', 'regression_test',
+    (select org_id from t_contact), 'company_need', 'a1d4d000-0000-4000-8000-000000000101', '["phone"]'::jsonb);
+  if not (v_result ->> 'ok')::boolean then
+    raise exception 'FAIL W12: a raised-again hand could not grant contact details (%)', v_result;
+  end if;
+  raise notice 'PASS W12 raised-again hand: reschedule, respond-by date, accept, contact accept and grant all work';
+end $$;
+
+-- ── W8. The nine doors keep their grants ──────────────────────────────
 do $$
 declare v_fn text;
 begin
@@ -193,12 +369,21 @@ begin
     'public.propose_booking_request_v3(uuid,uuid,text,text,text,text,text)',
     'public.submit_agency_candidate_offer_v1(uuid,uuid,text)',
     'public.propose_contact_disclosure_request_v1(uuid,uuid,uuid,jsonb,text)',
-    'public.reschedule_booking_proposal_v1(uuid,date,date,text)'] loop
+    'public.reschedule_booking_proposal_v1(uuid,date,date,text)',
+    'public.respond_booking_request_v3(uuid,text,text,text)',
+    'public.respond_booking_request_v4(uuid,text,text,text,boolean)',
+    'public.respond_contact_disclosure_request_v1(uuid,text)',
+    'public.grant_employer_data_disclosure(text,text,text,text,uuid,text,uuid,jsonb)'] loop
     if not has_function_privilege('authenticated', v_fn, 'execute')
        or has_function_privilege('anon', v_fn, 'execute') then
       raise exception 'FAIL W8: grants changed on %', v_fn;
     end if;
   end loop;
+  -- 20260711290000 revoked only PUBLIC on the respond-by date; its anon
+  -- reach is whatever it was, and this migration does not change it.
+  if not has_function_privilege('authenticated', 'public.set_booking_response_deadline_v1(uuid,date)', 'execute') then
+    raise exception 'FAIL W8: grants changed on set_booking_response_deadline_v1';
+  end if;
   raise notice 'PASS W8 grants: authenticated may execute, anon may not';
 end $$;
 

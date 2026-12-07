@@ -928,8 +928,8 @@ function ActionButton({
                     ? t("actionReasonRequired")
                     : res.code === "not_authorized"
                       ? t("actionNotAuthorized")
-                      : res.code === "worker_withdrew"
-                        ? tRecheck("withdrew")
+                      : res.code === "worker_unavailable"
+                        ? tRecheck("notAvailable")
                         : res.code === "interest_unreadable"
                           ? tRecheck("interestUnread")
                           : tUi("errorGeneric"),

@@ -78,15 +78,17 @@ export function ContactDisclosureRequests({
     withdrawGrant: string;
     withdrawGrantNote: string;
     withdrawnNote: string;
+    /** The worker's own interest in the need is withdrawn (20261207120000). */
+    interestWithdrawn: string;
     error: string;
   };
 }) {
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [answered, setAnswered] = useState<
-    Record<string, "accepted" | "declined" | "error">
+    Record<string, "accepted" | "declined" | "interest-withdrawn" | "error">
   >({});
   const [granted, setGranted] = useState<
-    Record<string, "granted" | "withdrawn" | "error">
+    Record<string, "granted" | "withdrawn" | "interest-withdrawn" | "error">
   >({});
   const [, startTransition] = useTransition();
 
@@ -113,6 +115,8 @@ export function ContactDisclosureRequests({
       setPendingId(null);
       if (res.kind === "ok") {
         setAnswered((prev) => ({ ...prev, [id]: res.status }));
+      } else if (res.kind === "interest-withdrawn") {
+        setAnswered((prev) => ({ ...prev, [id]: "interest-withdrawn" }));
       } else {
         setAnswered((prev) => ({ ...prev, [id]: "error" }));
       }
@@ -133,7 +137,10 @@ export function ContactDisclosureRequests({
     startTransition(async () => {
       const res = await grantContactDisclosureAction({ locale, id });
       setPendingId(null);
-      setGranted((prev) => ({ ...prev, [id]: res.kind === "ok" ? "granted" : "error" }));
+      setGranted((prev) => ({
+        ...prev,
+        [id]: res.kind === "ok" ? "granted" : res.kind === "interest-withdrawn" ? "interest-withdrawn" : "error",
+      }));
     });
   }
 
@@ -270,6 +277,10 @@ export function ContactDisclosureRequests({
                 </button>
                 {granted[r.id] === "error" ? (
                   <p className="text-xs text-state-danger">{labels.error}</p>
+                ) : granted[r.id] === "interest-withdrawn" ? (
+                  <p className="text-xs text-state-warning" data-testid={`contact-request-interest-withdrawn-${r.id}`}>
+                    {labels.interestWithdrawn}
+                  </p>
                 ) : null}
               </div>
             ) : null}
@@ -310,6 +321,10 @@ export function ContactDisclosureRequests({
 
             {local === "error" ? (
               <p className="text-xs text-state-danger">{labels.error}</p>
+            ) : local === "interest-withdrawn" ? (
+              <p className="text-xs text-state-warning" data-testid={`contact-request-interest-withdrawn-${r.id}`}>
+                {labels.interestWithdrawn}
+              </p>
             ) : null}
           </li>
         );

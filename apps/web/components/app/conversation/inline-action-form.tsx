@@ -48,7 +48,7 @@ const REFUSAL_KEYS: Readonly<Record<string, string>> = {
   country_required: "conversation.forms.ui.errorCountryRequired",
   // The worker withdrew from this need (app re-check or the database,
   // 20261207120000): the same sentence the buttons show.
-  worker_withdrew: "candidatePipeline.recheck.withdrew",
+  worker_unavailable: "candidatePipeline.recheck.notAvailable",
 };
 function refusalMessageKey(code: string): string | null {
   return Object.prototype.hasOwnProperty.call(REFUSAL_KEYS, code) ? REFUSAL_KEYS[code] : null;

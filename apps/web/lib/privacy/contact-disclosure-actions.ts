@@ -84,7 +84,7 @@ export type RequestContactDisclosureResult =
   | { kind: "already-accepted" }
   /** The worker withdrew from this need: re-read here, and refused by the
    *  database too (20261207120000). Nothing was sent. */
-  | { kind: "worker-withdrew" }
+  | { kind: "worker-unavailable" }
   /** The raised hand could not be read now: fail closed, nothing was sent. */
   | { kind: "interest-unreadable" }
   | { kind: "error" };
@@ -183,7 +183,7 @@ export async function requestContactDisclosureAction(input: {
   // The worker's withdrawal from THIS need outranks the ask (decision 0022):
   // re-read now, an unread hand fails closed; no row is not a refusal.
   const interest = await interestGateForEmployerAction(supabase, input.requestId, input.workerId);
-  if (interest === "withdrawn") return { kind: "worker-withdrew" };
+  if (interest === "withdrawn") return { kind: "worker-unavailable" };
   if (interest === "unreadable") return { kind: "interest-unreadable" };
 
   const { data, error } = await asAny(supabase).rpc(
@@ -203,7 +203,7 @@ export async function requestContactDisclosureAction(input: {
   if (!data?.ok) {
     if (data?.error === "already_accepted") return { kind: "already-accepted" };
     // 20261207120000 (RED, once applied): the database's own refusal.
-    if (data?.error === "worker_withdrew") return { kind: "worker-withdrew" };
+    if (data?.error === "worker_withdrew") return { kind: "worker-unavailable" };
     if (data?.error === "limit_reached" || data?.error === "rate_limited") {
       return { kind: "rate-limited" };
     }
@@ -450,6 +450,9 @@ export async function listMyContactDisclosureRequests(): Promise<WorkerContactRe
 
 export type RespondContactDisclosureResult =
   | { kind: "ok"; status: "accepted" | "declined" }
+  /** The worker's own interest in this need is withdrawn: accepting the ask
+   *  is refused (20261207120000; owner decision 2026-12-07). Declining is not. */
+  | { kind: "interest-withdrawn" }
   | { kind: "needs-migration" }
   | { kind: "not-authed" }
   | { kind: "not-open" }
@@ -483,6 +486,7 @@ export async function respondContactDisclosureAction(input: {
   if (!resp?.ok) {
     if (resp?.error === "expired") return { kind: "expired" };
     if (resp?.error === "not_open") return { kind: "not-open" };
+    if (resp?.error === "worker_withdrew") return { kind: "interest-withdrawn" };
     return { kind: "error" };
   }
   revalidatePath(`/${input.locale}/dashboard/privacy`);
@@ -495,6 +499,8 @@ export type GrantContactDisclosureResult =
   | { kind: "not-authed" }
   | { kind: "not-accepted" }
   | { kind: "stale-version" }
+  /** The worker's own interest in this need is withdrawn (20261207120000). */
+  | { kind: "interest-withdrawn" }
   | { kind: "error" };
 
 /** Decision 2 (shared contract): the SEPARATE contact-detail disclosure
@@ -560,6 +566,7 @@ export async function grantContactDisclosureAction(input: {
   }
   if (!grant?.ok) {
     if (grant?.error === "stale_consent_version") return { kind: "stale-version" };
+    if (grant?.error === "worker_withdrew") return { kind: "interest-withdrawn" };
     return { kind: "error" };
   }
   revalidatePath(`/${input.locale}/dashboard/privacy`);

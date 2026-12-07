@@ -106,6 +106,12 @@ export type BookingActionResult =
   /** The need this proposal belongs to was closed: the database refuses the
    *  accept ('demand_closed', 20261114100000). Declining stays possible. */
   | { kind: "need-closed" }
+  /** The worker withdrew their own interest in this need: the database
+   *  refuses the ACCEPT of an earlier proposal ('worker_withdrew',
+   *  20261207120000; owner decision 2026-12-07). The proposal stays in
+   *  history; declining stays possible, and showing interest again re-opens
+   *  the accept. Only the worker ever gets this answer. */
+  | { kind: "interest-withdrawn" }
   /**
    * The worker ACKNOWLEDGED the clash and the database still refused to
    * record the accept (production 2026-10-25, walk orders-bookings O-5).
@@ -142,7 +148,7 @@ export type ProposeRefusal =
   | "need-closed"
   | "already-answered"
   /** The worker withdrew from THIS need (candidateActionability rule 3). */
-  | "worker-withdrew"
+  | "worker-unavailable"
   /** Their raised hand could not be read: nothing was proposed. */
   | "interest-unreadable";
 
@@ -156,7 +162,7 @@ function proposeRefusal(error: { message?: string }): ProposeRefusal | null {
   // 20261207120000 (RED, once applied): the database twin of the app
   // re-check in proposeBookingAction — a race between that read and the RPC
   // gets the same answer.
-  if (/\bworker_withdrew\b/.test(m)) return "worker-withdrew";
+  if (/\bworker_withdrew\b/.test(m)) return "worker-unavailable";
   return null;
 }
 
@@ -166,6 +172,10 @@ function classify(error: { code?: string; message?: string }): BookingActionResu
     return { kind: "conflict" };
   }
   if (/\bdemand_closed\b/.test(error.message ?? "")) return { kind: "need-closed" };
+  // 20261207120000 (RED, once applied). Reached only from the worker's own
+  // respond paths: the company-side doors map this code to the neutral
+  // refusal before they get here.
+  if (/\bworker_withdrew\b/.test(error.message ?? "")) return { kind: "interest-withdrawn" };
   return { kind: "error", message: error.message ?? "unknown" };
 }
 
@@ -290,7 +300,7 @@ export async function proposeBookingAction(
   // hand is re-read here; an unread hand fails closed (decision 0022). No row
   // is not a refusal: a scouted worker who never raised a hand stays bookable.
   const interest = await interestGateForEmployerAction(supabase, input.requestId, input.workerId);
-  if (interest === "withdrawn") return { kind: "refused", reason: "worker-withdrew" };
+  if (interest === "withdrawn") return { kind: "refused", reason: "worker-unavailable" };
   if (interest === "unreadable") return { kind: "refused", reason: "interest-unreadable" };
 
   // WHAT the worker is offered is the need's own role. The scouting proposal
@@ -658,7 +668,7 @@ export async function rescheduleBookingAction(input: {
   if (error) {
     // 20261207120000 (RED, once applied): new dates are a new ask, and the
     // worker withdrew from this need — the same refusal as a new proposal.
-    if (proposeRefusal(error) === "worker-withdrew") return { kind: "refused", reason: "worker-withdrew" };
+    if (proposeRefusal(error) === "worker-unavailable") return { kind: "refused", reason: "worker-unavailable" };
     return classify(error);
   }
   if (data === "unchanged") return { kind: "ok", status: "accepted", unchanged: true };
@@ -696,7 +706,13 @@ export async function setBookingDeadlineAction(input: {
     p_booking_id: input.bookingId,
     p_deadline: input.deadline,
   });
-  if (error) return classify(error);
+  if (error) {
+    // 20261207120000 (RED, once applied): a respond-by date is no way around
+    // the worker's withdrawn hand. The company is told only the neutral
+    // "not available for this need" (owner decision 2026-12-07).
+    if (proposeRefusal(error) === "worker-unavailable") return { kind: "refused", reason: "worker-unavailable" };
+    return classify(error);
+  }
   revalidatePath(`/${input.locale}/dashboard/bookings`);
   return { kind: "ok", status: "proposed" };
 }

@@ -83,7 +83,7 @@ export function BookingManageControls({
         // Honest degradation: nothing changed on the row.
         setNotice("dates-unchanged");
         setPanel("none");
-      } else if (res.kind === "refused" && res.reason === "worker-withdrew") {
+      } else if (res.kind === "refused" && res.reason === "worker-unavailable") {
         // The worker withdrew from this need: new dates are a new ask, and
         // the database refuses it (20261207120000). Nothing was changed.
         setNotice("dates-withdrew");
@@ -107,6 +107,11 @@ export function BookingManageControls({
         router.refresh();
       } else if (res.kind === "needs-migration") {
         setNotice("deadline-unsaved");
+        setPanel("none");
+      } else if (res.kind === "refused" && res.reason === "worker-unavailable") {
+        // 20261207120000: a respond-by date is refused like new dates; the
+        // same neutral sentence, nothing changed.
+        setNotice("dates-withdrew");
         setPanel("none");
       } else {
         setNotice("error");
@@ -281,7 +286,7 @@ export function BookingManageControls({
           className="text-meta text-state-warning"
           data-testid="booking-reschedule-withdrew"
         >
-          {tRecheck("withdrew")}
+          {tRecheck("notAvailable")}
         </span>
       ) : notice === "deadline-saved" ? (
         <span className="text-meta text-state-success">

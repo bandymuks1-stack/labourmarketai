@@ -125,7 +125,7 @@ function failed(s: BridgeActionState): boolean {
     s.status === "invalid" ||
     s.status === "not-found" ||
     s.status === "rate-limited" ||
-    s.status === "worker-withdrew"
+    s.status === "worker-unavailable"
   );
 }
 
@@ -538,9 +538,9 @@ export function AgencyBridgeSection({
                 ? labels.invalidLabel
                 : offerState.status === "rate-limited"
                   ? labels.offerLimitLabel
-                  : offerState.status === "worker-withdrew"
+                  : offerState.status === "worker-unavailable"
                     ? // The worker withdrew from this need (20261207120000).
-                      tRecheck("withdrew")
+                      tRecheck("notAvailable")
                     : labels.errorLabel}
             </p>
           )}

@@ -3514,7 +3514,7 @@ export function ConversationChat({
             assistant(
               res.ok
                 ? decision === "accepted" ? labels.offerAccepted : labels.offerDeclined
-                : res.code === "worker_withdrew" ? tRecheck("withdrew") : labels.offerDecisionFailed,
+                : res.code === "worker_unavailable" ? tRecheck("notAvailable") : labels.offerDecisionFailed,
               [{ id: "candidates", label: labels.chipCandidates }],
             );
           });

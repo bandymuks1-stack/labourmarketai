@@ -9770,6 +9770,7 @@
       "findAnother": "Ieškoti kito darbuotojo",
       "proposeAgain": "Siūlyti iš naujo su naujomis datomis",
       "needClosed": "Darbdavys šį poreikį uždarė, todėl pasiūlymo priimti nebegalite. Vis dar galite jį atmesti.",
+      "interestWithdrawn": "Atsiėmėte susidomėjimą šiuo poreikiu, todėl šio pasiūlymo dabar priimti negalima. Norėdami jį priimti, vėl parodykite susidomėjimą poreikiu arba jį atmeskite.",
       "planning": "Peržiūrėti kalendoriuje"
     },
     "connections": {
@@ -11750,6 +11751,7 @@
       "withdrawGrant": "Atšaukti kontaktinių duomenų dalijimąsi",
       "withdrawGrantNote": "Gali atšaukti bet kada. Įmonė netenka prieigos prie duomenų, kuriais pasidalijai; to, ką ji jau perskaitė, atšaukti negalima.",
       "withdrawnNote": "Atšaukta. Ši įmonė nebeturi prieigos prie tavo kontaktinių duomenų.",
+      "interestWithdrawn": "Atsiėmėte susidomėjimą šiuo poreikiu, todėl to dabar priimti negalima. Pirmiausia vėl parodykite susidomėjimą poreikiu.",
       "grantedNote": "Leista. Šis leidimas įrašytas sutikimų istorijoje žemiau.",
       "declinedNote": "Atmesta. Niekas nebuvo perduota.",
       "error": "Nepavyko išsaugoti tavo atsakymo. Bandyk dar kartą.",
@@ -13242,7 +13244,7 @@
       "assignToProject": "Priskirti projektui"
     },
     "recheck": {
-      "withdrew": "Šis žmogus atsiėmė susidomėjimą šiuo poreikiu. Niekas neišsiųsta.",
+      "notAvailable": "Šis žmogus šiam poreikiui nėra prieinamas. Niekas neišsiųsta ir nepakeista.",
       "interestUnread": "Šiuo metu nepavyko perskaityti pakeltų rankų, todėl niekas neišsiųsta. Bandykite po akimirkos."
     }
   },

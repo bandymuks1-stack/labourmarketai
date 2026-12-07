@@ -52,7 +52,7 @@ beforeEach(() => {
 describe("a contact-details ask for a worker who withdrew from the need", () => {
   it("a withdrawn hand is refused before the database is asked", async () => {
     interest = { data: { status: "withdrawn" }, error: null };
-    expect(await ask()).toEqual({ kind: "worker-withdrew" });
+    expect(await ask()).toEqual({ kind: "worker-unavailable" });
     expect(rpcCalls).toEqual([]);
   });
 
@@ -64,7 +64,7 @@ describe("a contact-details ask for a worker who withdrew from the need", () => 
 
   it("the database's own refusal reads as the same answer", async () => {
     rpcAnswer = { data: { ok: false, error: "worker_withdrew" }, error: null };
-    expect(await ask()).toEqual({ kind: "worker-withdrew" });
+    expect(await ask()).toEqual({ kind: "worker-unavailable" });
     expect(rpcCalls).toEqual(["propose_contact_disclosure_request_v1"]);
   });
 
@@ -79,7 +79,7 @@ describe("a contact-details ask for a worker who withdrew from the need", () => 
       join(__dirname, "..", "..", "components", "app", "request-contact-details-button.tsx"),
       "utf8",
     );
-    expect(button).toContain('res.kind === "worker-withdrew"');
-    expect(button).toContain('tRecheck(state === "withdrew" ? "withdrew" : "interestUnread")');
+    expect(button).toContain('res.kind === "worker-unavailable"');
+    expect(button).toContain('tRecheck(state === "withdrew" ? "notAvailable" : "interestUnread")');
   });
 });

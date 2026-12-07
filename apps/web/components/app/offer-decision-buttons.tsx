@@ -111,8 +111,8 @@ export function OfferDecisionButtons({
             {labels.openBookings} →
           </Link>
         </div>
-      ) : state.status === "worker-withdrew" ? (
-        <p className="text-xs text-state-warning" role="alert" data-testid="offer-decision-withdrew">{tRecheck("withdrew")}</p>
+      ) : state.status === "worker-unavailable" ? (
+        <p className="text-xs text-state-warning" role="alert" data-testid="offer-decision-withdrew">{tRecheck("notAvailable")}</p>
       ) : state.status === "error" || state.status === "invalid" ? (
         <p className="text-xs text-state-danger" role="alert">{labels.error}</p>
       ) : null}

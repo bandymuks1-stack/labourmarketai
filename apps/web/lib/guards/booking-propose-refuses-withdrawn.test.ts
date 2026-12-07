@@ -14,7 +14,14 @@ import { isInterestWithdrawn } from "@/lib/scouting/candidate-actionability";
  *     of an agency candidate, which enters through it);
  *   - submit_agency_candidate_offer_v1 (an agency puts its worker forward);
  *   - reschedule_booking_proposal_v1 (new dates are a new ask);
- *   - propose_contact_disclosure_request_v1 (an ask for contact details).
+ *   - propose_contact_disclosure_request_v1 (an ask for contact details);
+ *   - set_booking_response_deadline_v1 (a respond-by date is no way around it).
+ * And, owner decision 2026-12-07, every door that ACCEPTS something made
+ * earlier (it stays in history, but is not accepted around the worker's
+ * current decision; a decline is never refused):
+ *   - respond_booking_request_v3 / _v4 (v1 and v2 delegate onto v3);
+ *   - respond_contact_disclosure_request_v1 (accepting a contact ask);
+ *   - grant_employer_data_disclosure (the contact grant for a need).
  * Pins the shape the owner reviews, and recomputes the exact md5 of each
  * replayed body from the repository, so the closed precondition lists are
  * proven to hold on a replay (the isolated CI job replays every file).
@@ -40,6 +47,8 @@ const DOORS = [
     ret: "uuid",
     grant: "public.propose_booking_request_v3(uuid, uuid, text, text, text, text, text)",
     write: "return public.propose_booking_request(",
+    refusal: "raise",
+    anon: true,
     // Production (no comments) and the replay of 20260806120000 (same code + 3 comment lines).
     replay: "4851e78f6934fcd66853bc958dfd04cb",
     pre: ["a4a190e20cbbef4c8d951098deb168d2", "4851e78f6934fcd66853bc958dfd04cb"],
@@ -53,6 +62,8 @@ const DOORS = [
     ret: "uuid",
     grant: "public.submit_agency_candidate_offer_v1(uuid, uuid, text)",
     write: "insert into public.agency_candidate_offers",
+    refusal: "raise",
+    anon: true,
     replay: "34bc5bf256717684dc227fd29aa69cba",
     pre: ["34bc5bf256717684dc227fd29aa69cba"],
     restored: "34bc5bf256717684dc227fd29aa69cba",
@@ -65,6 +76,8 @@ const DOORS = [
     ret: "jsonb",
     grant: "public.propose_contact_disclosure_request_v1(uuid, uuid, uuid, jsonb, text)",
     write: "insert into public.contact_disclosure_requests",
+    refusal: "jsonb",
+    anon: true,
     replay: "bd1619669896536ec334191849a8c8f4",
     pre: ["bd1619669896536ec334191849a8c8f4"],
     restored: "bd1619669896536ec334191849a8c8f4",
@@ -77,10 +90,85 @@ const DOORS = [
     ret: "text",
     grant: "public.reschedule_booking_proposal_v1(uuid, date, date, text)",
     write: "update public.booking_requests",
+    refusal: "raise",
+    anon: true,
     replay: "cf239bca188e3e8e12fc976a05d1162b",
     pre: ["cf239bca188e3e8e12fc976a05d1162b"],
     restored: "cf239bca188e3e8e12fc976a05d1162b",
     post: "6ae20e0f7eccad0adb3f033405cb8ea7",
+  },
+  // ── Accepts of something made earlier, and the respond-by date ─────────
+  {
+    fn: "respond_booking_request_v3",
+    regproc: "public.respond_booking_request_v3(uuid,text,text,text)",
+    sig: "respond_booking_request_v3(p_booking_id uuid, p_decision text, p_reason_kind text, p_reason_note text)",
+    ret: "jsonb",
+    grant: "public.respond_booking_request_v3(uuid, text, text, text)",
+    write: "update public.booking_requests",
+    refusal: "raise",
+    anon: true,
+    replay: "378229aa0d2939dac337db6335b47a3e",
+    pre: ["378229aa0d2939dac337db6335b47a3e"],
+    restored: "378229aa0d2939dac337db6335b47a3e",
+    post: "3110b206fb6ec1f12cf95330ed25fa6c",
+  },
+  {
+    fn: "respond_booking_request_v4",
+    regproc: "public.respond_booking_request_v4(uuid,text,text,text,boolean)",
+    sig: "respond_booking_request_v4(p_booking_id uuid, p_decision text, p_reason_kind text, p_reason_note text, p_acknowledge_clash boolean DEFAULT false)",
+    ret: "jsonb",
+    grant: "public.respond_booking_request_v4(uuid, text, text, text, boolean)",
+    write: "update public.booking_requests",
+    refusal: "raise",
+    anon: true,
+    replay: "a374208fb280fb16a7176ae24440ebbd",
+    pre: ["a374208fb280fb16a7176ae24440ebbd"],
+    restored: "a374208fb280fb16a7176ae24440ebbd",
+    post: "a94b53a0ff433b5fc97377116e4d5d3b",
+  },
+  {
+    fn: "respond_contact_disclosure_request_v1",
+    regproc: "public.respond_contact_disclosure_request_v1(uuid,text)",
+    sig: "respond_contact_disclosure_request_v1(p_id uuid, p_decision text)",
+    ret: "jsonb",
+    grant: "public.respond_contact_disclosure_request_v1(uuid, text)",
+    // The answer itself (the lazy expiry above it is not an accept).
+    write: "set status = p_decision, responded_at = now()",
+    refusal: "jsonb",
+    anon: true,
+    replay: "45d19e80a7e2eabd0d6ffdc217d0a8a5",
+    pre: ["45d19e80a7e2eabd0d6ffdc217d0a8a5"],
+    restored: "45d19e80a7e2eabd0d6ffdc217d0a8a5",
+    post: "62596b180d52402624bb6db8a1a079ca",
+  },
+  {
+    fn: "set_booking_response_deadline_v1",
+    regproc: "public.set_booking_response_deadline_v1(uuid,date)",
+    sig: "set_booking_response_deadline_v1(p_booking_id uuid, p_deadline date)",
+    ret: "date",
+    grant: "public.set_booking_response_deadline_v1(uuid, date)",
+    write: "update public.booking_requests",
+    refusal: "raise",
+    // 20260711290000 revoked PUBLIC only; no anon line is invented here.
+    anon: false,
+    replay: "254b5fe002784f0f8f7e9b73b5843633",
+    pre: ["254b5fe002784f0f8f7e9b73b5843633"],
+    restored: "254b5fe002784f0f8f7e9b73b5843633",
+    post: "54d47a156611cac2f93fe4e127d1df94",
+  },
+  {
+    fn: "grant_employer_data_disclosure",
+    regproc: "public.grant_employer_data_disclosure(text,text,text,text,uuid,text,uuid,jsonb)",
+    sig: "grant_employer_data_disclosure(p_version text, p_hash text, p_locale text, p_source text, p_recipient_organization_id uuid, p_context_type text, p_context_id uuid, p_selected_fields jsonb)",
+    ret: "jsonb",
+    grant: "public.grant_employer_data_disclosure(text, text, text, text, uuid, text, uuid, jsonb)",
+    write: "insert into public.privacy_consent_events",
+    refusal: "jsonb",
+    anon: true,
+    replay: "bac3cca4fb6a28cd234e1c169978404e",
+    pre: ["bac3cca4fb6a28cd234e1c169978404e"],
+    restored: "bac3cca4fb6a28cd234e1c169978404e",
+    post: "070868186f2c12639073ab75e3e3ea2d",
   },
 ] as const;
 
@@ -121,7 +209,7 @@ const guardLine = (regproc: string, values: readonly string[]) =>
   `  IF v_md5 NOT IN (${values.map((v) => `'${v}'`).join(", ")}) THEN\n` +
   "    RAISE EXCEPTION '";
 
-describe("proposal paths refuse a worker who withdrew from the need", () => {
+describe("proposal and accept paths refuse a worker who withdrew from the need", () => {
   it("the marker says it is not an approval, and each file is one transaction", () => {
     expect(up).toMatch(/^-- @human-gate-approved — MARKER ONLY, NOT AN OWNER APPROVAL/);
     expect(down).toMatch(/^-- @human-gate-approved — MARKER ONLY, NOT AN OWNER APPROVAL/);
@@ -159,9 +247,9 @@ describe("proposal paths refuse a worker who withdrew from the need", () => {
         expect(after).toContain("select lower(btrim(s.status)) into v_interest");
         expect(after).toContain("for share of s;");
         expect(after).toContain("if v_interest = 'withdrawn' then\n");
-        // The contact ask answers in its own jsonb style; the others raise.
+        // The jsonb doors answer in their own style; the others raise.
         const refuse =
-          d.fn === "propose_contact_disclosure_request_v1"
+          d.refusal === "jsonb"
             ? after.indexOf("return jsonb_build_object('ok', false, 'error', 'worker_withdrew');")
             : after.indexOf("raise exception 'worker_withdrew' using errcode = 'P0001'");
         expect(refuse).toBeGreaterThan(-1);
@@ -179,7 +267,8 @@ describe("proposal paths refuse a worker who withdrew from the need", () => {
       it("grants are re-stated unchanged", () => {
         for (const sql of [up, down]) {
           expect(sql).toContain(`revoke all on function ${d.grant} from public;`);
-          expect(sql).toContain(`revoke all on function ${d.grant} from anon;`);
+          if (d.anon) expect(sql).toContain(`revoke all on function ${d.grant} from anon;`);
+          else expect(sql).not.toContain(`revoke all on function ${d.grant} from anon;`);
           expect(sql).toContain(`grant execute on function ${d.grant} to authenticated;`);
         }
       });
@@ -197,9 +286,54 @@ describe("proposal paths refuse a worker who withdrew from the need", () => {
     for (const s of ["interested", "reviewed", "contacted", "", null]) expect(isInterestWithdrawn(s)).toBe(false);
   });
 
+  it("an accept door refuses only an accept, never a decline", () => {
+    for (const fn of ["respond_booking_request_v3", "respond_booking_request_v4", "respond_contact_disclosure_request_v1"]) {
+      const after = writtenDefinition(up, fn);
+      const gate = after.indexOf("  if p_decision = 'accepted' then\n");
+      expect(gate).toBeGreaterThan(-1);
+      expect(gate).toBeLessThan(after.indexOf("select lower(btrim(s.status)) into v_interest"));
+    }
+    // The booking accepts check after the row lock and the subject-worker check.
+    for (const fn of ["respond_booking_request_v3", "respond_booking_request_v4"]) {
+      const after = writtenDefinition(up, fn);
+      expect(after.indexOf("Only the addressed worker may respond")).toBeLessThan(after.indexOf("into v_interest"));
+      expect(after.indexOf("into v_interest")).toBeLessThan(after.indexOf("pg_advisory_xact_lock"));
+    }
+  });
+
+  it("the contact grant checks only a need, and only the caller's own hand on it", () => {
+    const after = writtenDefinition(up, "grant_employer_data_disclosure");
+    expect(after).toContain("  if p_context_type = 'company_need' then\n    select lower(btrim(s.status)) into v_interest");
+    expect(after).toContain("join public.workers w on w.id = s.worker_id");
+    expect(after).toContain("and w.profile_id = v_uid");
+  });
+
+  it("the respond-by date checks after its owner and open checks", () => {
+    const after = writtenDefinition(up, "set_booking_response_deadline_v1");
+    expect(after.indexOf("Only the proposing company may set a deadline")).toBeLessThan(after.indexOf("into v_interest"));
+    expect(after.indexOf("Booking is no longer open")).toBeLessThan(after.indexOf("into v_interest"));
+  });
+
+  it("the doors left untouched reach a refusing body: v1/v2 respond delegate to v3, the agency accept to propose v3", () => {
+    const v1 = replayedDefinition("respond_booking_request", "text", "respond_booking_request(p_booking_id uuid, p_decision text)");
+    const v2 = replayedDefinition("respond_booking_request_v2", "text", "respond_booking_request_v2(p_booking_id uuid, p_decision text, p_reason_kind text, p_reason_note text)");
+    for (const def of [v1, v2]) {
+      expect(def).toContain("v_result := public.respond_booking_request_v3(");
+      expect(def).not.toMatch(/update public\.booking_requests/);
+    }
+    const accept = replayedDefinition(
+      "respond_agency_candidate_offer_v1",
+      "uuid",
+      "respond_agency_candidate_offer_v1(p_offer_id uuid, p_decision text, p_note text DEFAULT NULL::text)",
+    );
+    expect(accept).toContain("v_booking := public.propose_booking_request_v3(");
+    expect(accept.indexOf("public.propose_booking_request_v3(")).toBeLessThan(accept.indexOf("update public.agency_candidate_offers"));
+  });
+
   it("changes only these bodies: v1, the agency accept, tables and policies untouched", () => {
     expect(up).not.toMatch(/function public\.propose_booking_request\(/i);
     expect(up).not.toMatch(/function public\.respond_agency_candidate_offer_v1\(/i);
+    expect(up).not.toMatch(/function public\.respond_booking_request(_v2)?\(/i);
     expect(up).not.toMatch(/create (table|policy|trigger)|alter (table|policy)|drop /i);
     expect((up.match(/CREATE OR REPLACE FUNCTION/g) ?? []).length).toBe(DOORS.length);
   });
