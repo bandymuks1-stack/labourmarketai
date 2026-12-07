@@ -53,7 +53,7 @@ describe("category functions follow the active workspace's canonical authority",
     expect(read.capabilities.mock.calls).toEqual([["active"]]);
     const functions = signedInGoals(admission).flatMap((g) => g.functions);
     expect(functions.find((f) => f.id === "invite-worker")?.href).toBe("/dashboard/network?invite=1&type=join_as_employee&org=active");
-    expect(functions.find((f) => f.id === "invite-learner")?.href).toBe("/dashboard/network?invite=1&type=join_organization&org=active&relationship=student");
+    expect(functions.find((f) => f.id === "invite-learner")?.href).toBe("/dashboard/network?invite=1&type=join_organization&relationship=student&org=active");
   });
 
   it.each(["personal", "revoked"])("a %s pointer and a held agency role cannot expose another organization's operations", async (activeWorkspaceId) => {
@@ -72,7 +72,7 @@ describe("category functions follow the active workspace's canonical authority",
     read.invitations.mockResolvedValue(delegated ? [other, active] : [other]);
     for (const [goal, cardId, expectedHref] of [
       ["workers", "invite-worker", workerInviteHref(active.id)],
-      ["partners", "invite-learner", "/dashboard/network?invite=1&type=join_organization&org=active&relationship=student"],
+      ["partners", "invite-learner", "/dashboard/network?invite=1&type=join_organization&relationship=student&org=active"],
     ] as const) {
       const { prelude } = await prerenderToNodeStream(await SignedInGoalNavigation({ selectedGoal: goal }));
       const html = await text(prelude);

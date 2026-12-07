@@ -451,7 +451,8 @@
       "projectOnCard": "Project: {name}",
       "noProjectOnCard": "No project"
     },
-    "loadFailed": "The review queue could not be loaded. That does not mean there is nothing to review — try again."
+    "loadFailed": "The review queue could not be loaded. That does not mean there is nothing to review — try again.",
+    "mayBeIncomplete": "Too many entries to read at once, so this list may be incomplete."
   },
   "listEmpty": "You don't have any work records yet — your entries will show up here.",
   "listEmptyTitle": "Start building work records",

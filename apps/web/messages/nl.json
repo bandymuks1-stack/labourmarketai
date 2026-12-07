@@ -11851,6 +11851,8 @@
       "plan": "Gepland werk"
     },
     "sourceNotes": {
+      "bookingError": "Boekingen konden nu niet worden geladen. De planning is mogelijk onvolledig.",
+      "planError": "Gepland werk kon nu niet worden geladen. Het plan is mogelijk onvolledig.",
       "taskError": "Taken konden nu niet worden geladen. De rest van de planning blijft gewoon zichtbaar.",
       "projectError": "Projecten konden nu niet worden geladen. De rest van de planning blijft gewoon zichtbaar.",
       "journalError": "Journaalregistraties konden nu niet worden geladen. De rest van de planning wordt normaal getoond.",
@@ -17162,7 +17164,8 @@
       "refresh": "Vernieuwen uit journaal",
       "submit": "Indienen ter goedkeuring",
       "sync": "Status bijwerken",
-      "exportCsv": "CSV downloaden"
+      "exportCsv": "CSV downloaden",
+      "exportXlsx": "Excel downloaden"
     },
     "org": {
       "title": "Urenstaten van het team",
