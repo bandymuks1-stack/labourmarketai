@@ -383,29 +383,32 @@ async function runSearch(
 export const getPublicVacancyPreview = cache(async function getPublicVacancyPreview(
   id: string,
 ): Promise<PublicVacancyPreview | null | "not_provisioned"> {
-  const hit = previewCache.get(id);
+  // One entry per ad: the upper- and lower-case spellings of the same UUID
+  // share the cache entry and the in-flight read (previewKey).
+  const key = previewKey(id);
+  const hit = previewCache.get(key);
   if (hit) {
     // Read-time check: an entry is a miss once its window has passed; a kept
     // entry's window never reaches past the ad's own expiry (rememberPreview).
     if (Date.now() < hit.until) return hit.value;
-    previewCache.delete(id);
+    previewCache.delete(key);
   }
-  const pending = previewInFlight.get(id);
+  const pending = previewInFlight.get(key);
   if (pending) return pending;
   const run = (async () => {
     // The cookie-less anon client: the read is shared by every waiter, so it
     // must not ride one caller's session (an expired token would fail them all).
-    const read = await readPreviewRowWith(anonClient(), id);
+    const read = await readPreviewRowWith(anonClient(), key);
     // Only a found, live ad is kept: "not found" and "not provisioned" are
     // re-asked every time, so a new or reopened ad is never hidden by a cache.
-    if (read && read !== "not_provisioned") rememberPreview(id, read.preview, read.expiresAt);
+    if (read && read !== "not_provisioned") rememberPreview(key, read.preview, read.expiresAt);
     return read && read !== "not_provisioned" ? read.preview : read;
   })();
-  previewInFlight.set(id, run);
+  previewInFlight.set(key, run);
   try {
     return await run;
   } finally {
-    previewInFlight.delete(id);
+    previewInFlight.delete(key);
   }
 });
 
@@ -440,6 +443,17 @@ const PREVIEW_FRESH_MS = 5 * 60_000;
 const PREVIEW_MAX_ENTRIES = 2_000;
 const previewCache = new Map<string, { readonly until: number; readonly value: PublicVacancyPreview }>();
 const previewInFlight = new Map<string, Promise<PublicVacancyPreview | null | "not_provisioned">>();
+
+const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/**
+ * The cache and in-flight key: a well-formed UUID in lower case, so the
+ * spellings of one id cannot hold separate entries (and push other ads out of
+ * the bounded cache). Anything else is passed through unchanged: the RPC
+ * answers it as before (an invalid uuid is "not found", never kept).
+ */
+export function previewKey(id: string): string {
+  return UUID_SHAPE.test(id) ? id.toLowerCase() : id;
+}
 
 function rememberPreview(id: string, value: PublicVacancyPreview, expiresAt: string | null): void {
   const now = Date.now();

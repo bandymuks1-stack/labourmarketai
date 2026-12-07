@@ -119,6 +119,39 @@ describe("the anonymous preview is shared across requests", () => {
     expect(state.calls).toHaveLength(2);
   });
 
+  describe("one entry per ad, whatever the spelling of its id", () => {
+    const LOWER = "abcdef12-3456-4abc-8def-0123456789ab";
+    const UPPER = LOWER.toUpperCase();
+    const MIXED = "AbCdEf12-3456-4AbC-8dEf-0123456789aB";
+
+    it("upper- and lower-case forms of the same id share one entry", async () => {
+      state.rows = [{ ...ROW, id: LOWER }];
+      const a = await getPublicVacancyPreview(UPPER);
+      const b = await getPublicVacancyPreview(LOWER);
+      const c = await getPublicVacancyPreview(MIXED);
+      expect(b).toEqual(a);
+      expect(c).toEqual(a);
+      // One RPC, asked with the lower-case key.
+      expect(state.calls).toEqual([`get_public_vacancy_preview_v1:${LOWER}`]);
+    });
+
+    it("simultaneous renders of different spellings become one query", async () => {
+      state.rows = [{ ...ROW, id: LOWER }];
+      await Promise.all([UPPER, LOWER, MIXED, UPPER].map((id) => getPublicVacancyPreview(id)));
+      expect(state.calls).toEqual([`get_public_vacancy_preview_v1:${LOWER}`]);
+    });
+
+    it("a value that is not a UUID is passed through unchanged and never kept", async () => {
+      state.rows = [];
+      expect(await getPublicVacancyPreview("NOT-A-UUID")).toBeNull();
+      expect(await getPublicVacancyPreview("NOT-A-UUID")).toBeNull();
+      expect(state.calls).toEqual([
+        "get_public_vacancy_preview_v1:NOT-A-UUID",
+        "get_public_vacancy_preview_v1:NOT-A-UUID",
+      ]);
+    });
+  });
+
   it("keeps only the anonymous projection: no title, employer or place", async () => {
     const preview = await getPublicVacancyPreview(ID);
     expect(preview && preview !== "not_provisioned" ? preview.title : "x").toBeNull();
