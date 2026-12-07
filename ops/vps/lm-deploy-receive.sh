@@ -86,28 +86,50 @@ case "$ACTION" in
     # <<< group read
     # >>> retention (2026-12-08). A "set" is one stamp: lm-db-<stamp>.dump.age + lm-files-<stamp>.tar.age.
     #   After a new file is verified and recorded, a set is deleted when it is older than MAX_AGE_DAYS (mtime,
-    #   either file) OR not among the KEEP_SETS newest stamps. Before an upload, free space must be at least
-    #   2 x the largest set on disk + FLOOR_MB; if not, the oldest sets go first, never the MIN_KEEP_SETS newest;
-    #   if that is still not enough the upload is REFUSED (BACKUP_FAIL low disk, exit 1, nothing read or stored).
+    #   either file) OR not among the KEEP_SETS newest stamps. The count cap and the space pruning only ever
+    #   delete a set that ARRIVED more than GUARD_MIN minutes ago (file mtime, set by this receiver, not by the
+    #   name), so a flood of uploads cannot push out the last good set. Before an upload, free space must be at
+    #   least 2 x the largest set on disk + FLOOR_MB (free space that cannot be read = refused); if not, the
+    #   oldest sets go first, never the MIN_KEEP_SETS newest; if that is still not enough the upload is REFUSED
+    #   (BACKUP_FAIL low disk, exit 1, nothing read or stored). A stamp more than 1 day ahead of this clock is refused.
     #   Never deleted by either rule: the newest set whose database file is in verified.log, the newest set whose
     #   two files are both in it (without verified.log: the newest database and the newest whole pair on disk),
     #   and the set being stored. Only exact receiver names in this folder are deleted; links and other files never.
-    KEEP_SETS=20; MAX_AGE_DAYS=14; MIN_KEEP_SETS=3; FLOOR_MB=4096
+    KEEP_SETS=20; MAX_AGE_DAYS=14; MIN_KEEP_SETS=3; FLOOR_MB=4096; GUARD_MIN=4320
     free_mb() { df -Pm "$BK" | awk 'NR==2{print $4}'; }
+    # Fail closed: free space that cannot be read as a whole number refuses the store.
+    read_free() { fm=$(free_mb 2>/dev/null || true); case "$fm" in ''|*[!0-9]*) echo "BACKUP_FAIL cannot read free space"; exit 1;; esac; }
     STAMP=${NAME#lm-db-}; STAMP=${STAMP#lm-files-}; STAMP=${STAMP%.dump.age}; STAMP=${STAMP%.tar.age}
+    # The stamp is a UTC time (db-backup.yml: date -u +%Y%m%dT%H%M%SZ). One more than 1 day ahead of this clock is
+    # refused: it would sort newest for ever and push real sets out.
+    sd=${STAMP%%T*}; st=${STAMP#*T}; st=$(printf '%.6s' "$st")
+    case "$sd$st" in *[!0-9]*) echo "BACKUP_FAIL bad stamp"; exit 1;; esac
+    [ "${#sd}" -eq 8 ] && [ "${#st}" -eq 6 ] || { echo "BACKUP_FAIL bad stamp"; exit 1; }
+    se=$(date -u -d "$(printf '%.4s-%.2s-%.2s %.2s:%.2s:%.2s' "$sd" "${sd#????}" "${sd#??????}" "$st" "${st#??}" "${st#????}")" +%s 2>/dev/null) \
+      || { echo "BACKUP_FAIL bad stamp"; exit 1; }
+    [ "$se" -le $(( $(date -u +%s) + 86400 )) ] || { echo "BACKUP_FAIL stamp in the future: more than 1 day ahead of the VPS clock; nothing stored"; exit 1; }
     PART="$BK/$NAME.part"; LOCK="$BK/.receive.lock"; HAVE_LOCK=0
-    release() { [ "$HAVE_LOCK" = 1 ] || return 0; rm -f "$PART"; rmdir "$LOCK" 2>/dev/null || true; }
+    TOKEN="$$-$(date -u +%s%N 2>/dev/null)-$(od -An -N4 -tu4 /dev/urandom 2>/dev/null | tr -d ' ')"
+    # The lock is removed only while it still holds OUR token: a store that hung past the stale-lock takeover
+    # below never removes the lock of the store that took over.
+    release() {
+      [ "$HAVE_LOCK" = 1 ] || return 0
+      rm -f "$PART"
+      if [ ! -L "$LOCK/owner" ] && [ "$(cat "$LOCK/owner" 2>/dev/null)" = "$TOKEN" ]; then rm -f "$LOCK/owner"; rmdir "$LOCK" 2>/dev/null || true; fi
+      return 0
+    }
     trap release EXIT; trap 'exit 1' INT TERM HUP PIPE
     # One store at a time: a set is never pruned while another upload is in progress. A lock left by a killed
-    # run (older than 2 h; an upload takes minutes) is removed.
+    # run (older than 2 h; an upload takes minutes) is taken over.
     if ! mkdir "$LOCK" 2>/dev/null; then
-      if [ -d "$LOCK" ] && [ ! -L "$LOCK" ] && [ -n "$(find "$LOCK" -maxdepth 0 -mmin +120 2>/dev/null)" ] && rmdir "$LOCK" 2>/dev/null && mkdir "$LOCK" 2>/dev/null; then
+      if [ -d "$LOCK" ] && [ ! -L "$LOCK" ] && [ -n "$(find "$LOCK" -maxdepth 0 -mmin +120 2>/dev/null)" ] \
+        && rm -f "$LOCK/owner" && rmdir "$LOCK" 2>/dev/null && mkdir "$LOCK" 2>/dev/null; then
         echo "stale lock removed"
       else
         echo "BACKUP_FAIL busy: another backup is being stored"; exit 1
       fi
     fi
-    HAVE_LOCK=1
+    printf '%s\n' "$TOKEN" > "$LOCK/owner"; HAVE_LOCK=1
     # Partial uploads of killed runs: only receiver names, plain files, older than 2 h.
     find "$BK" -maxdepth 1 -type f \( -name 'lm-db-*.dump.age.part' -o -name 'lm-files-*.tar.age.part' \) -mmin +120 -print 2>/dev/null \
       | while read -r f; do if rm -f -- "$f"; then echo "removed partial ${f##*/}"; else echo "partial not removed ${f##*/}"; fi; done
@@ -128,6 +150,8 @@ case "$ACTION" in
       done
       printf '%s\n' "${v_db:-$a_db}" "${v_pair:-$a_pair}" "$STAMP"
     }
+    # True when every file of the set arrived more than GUARD_MIN minutes ago (mtime, set when it was stored here).
+    settled() { [ -z "$(find "$BK" -maxdepth 1 -type f \( -name "lm-db-$1.dump.age" -o -name "lm-files-$1.tar.age" \) ! -mmin +"$GUARD_MIN" 2>/dev/null)" ]; }
     delete_set() { # stamp, word
       [ -n "$1" ] || return 0
       for f in "lm-db-$1.dump.age" "lm-files-$1.tar.age"; do
@@ -137,14 +161,17 @@ case "$ACTION" in
     }
     largest=0; for s in $(sets); do m=$(set_mb "$s"); [ "$m" -le "$largest" ] || largest=$m; done
     need=$((2 * largest + FLOOR_MB))
-    if [ "$(free_mb)" -lt "$need" ]; then
+    read_free
+    if [ "$fm" -lt "$need" ]; then
       keep=$(protected; sets | tail -n "$MIN_KEEP_SETS")
       for s in $(sets); do
-        [ "$(free_mb)" -lt "$need" ] || break
-        printf '%s\n' "$keep" | grep -qxF "$s" || delete_set "$s" "pruned for space"
+        read_free; [ "$fm" -lt "$need" ] || break
+        printf '%s\n' "$keep" | grep -qxF "$s" && continue
+        if settled "$s"; then delete_set "$s" "pruned for space"; fi
       done
-      if [ "$(free_mb)" -lt "$need" ]; then
-        echo "BACKUP_FAIL low disk: free_mb=$(free_mb) need_mb=$need (2 x largest set ${largest} MB + floor ${FLOOR_MB} MB); nothing stored, the newest sets kept"
+      read_free
+      if [ "$fm" -lt "$need" ]; then
+        echo "BACKUP_FAIL low disk: free_mb=$fm need_mb=$need (2 x largest set ${largest} MB + floor ${FLOOR_MB} MB); nothing stored, the newest sets kept"
         exit 1
       fi
     fi
@@ -165,7 +192,7 @@ case "$ACTION" in
     for s in $(sets); do
       i=$((i + 1))
       printf '%s\n' "$keep" | grep -qxF "$s" && continue
-      if [ "$i" -le $((n - KEEP_SETS)) ]; then delete_set "$s" rotated; continue; fi
+      if [ "$i" -le $((n - KEEP_SETS)) ] && settled "$s"; then delete_set "$s" rotated; continue; fi
       if [ -n "$(find "$BK" -maxdepth 1 -type f \( -name "lm-db-$s.dump.age" -o -name "lm-files-$s.tar.age" \) -mtime +"$MAX_AGE_DAYS" 2>/dev/null)" ]; then delete_set "$s" rotated; fi
     done
     echo "stored bytes=$(stat -c %s "$BK/$NAME") kept=$(ls -1 "$BK" | grep -c 'dump.age$') kept_files=$(ls -1 "$BK" | grep -c '^lm-files-.*tar.age$') sets=$(sets | wc -l) free_mb=$(free_mb) need_mb=$need"
