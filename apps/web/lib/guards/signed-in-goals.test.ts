@@ -55,6 +55,24 @@ describe("addressed signed-in categories", () => {
     }
   });
 
+  it("keeps directory and group routing consistent without URLSearchParams.size", () => {
+    const document = new Headers({ "sec-fetch-dest": "document" });
+    for (const [query, goal, directory] of [
+      ["category=menu", "menu", "menu"],
+      ["category=organization", "organization", "organization"],
+      ["category=menu&group=places", "menu", null],
+      ["category=workers&group=2", "workers", null],
+      ["category=menu&category=menu", null, null],
+      ["category=menu&group=places&group=places", null, null],
+      ["category=menu&notice=1", null, null],
+    ] as const) {
+      const search = new URLSearchParams(query);
+      Object.defineProperty(search, "size", { value: undefined });
+      expect(selectedDashboardGoalFromSearch(search), query).toBe(goal);
+      expect(dashboardDocumentDirectory("/dashboard", search, document), query).toBe(directory);
+    }
+  });
+
   it("resolves every real category and leaves existing query views in control", () => {
     for (const id of [...PUBLIC_INTENT_IDS, "menu", "organization"] as const) {
       expect(dashboardGoalHref(id)).toBe(`/dashboard?category=${id}`);
