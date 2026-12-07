@@ -7,6 +7,7 @@ import { DASHBOARD_DIRECTORY_HEADER, dashboardDocumentDirectory } from "@/lib/na
 import {
   DASHBOARD_ORG_LINK_HEADER,
   DASHBOARD_PATHNAME_HEADER,
+  DASHBOARD_SEARCH_HEADER,
   DASHBOARD_RETURN_HEADER,
   isDashboardPath,
   stripLocaleSegment,
@@ -270,7 +271,9 @@ function hasFreshAccessToken(request: NextRequest): boolean {
  * So each gets exactly one value, and they are different values because the two
  * gates ask different questions:
  *   - the dashboard asks "which route is this?" → the locale-stripped path,
- *     which `ROLE_GATED_PREFIXES` turns into a required role;
+ *     which `ROLE_GATED_PREFIXES` turns into a required role — and, for the
+ *     company gate's `?org=` workspace recovery only, the verbatim query
+ *     (`DASHBOARD_SEARCH_HEADER`, interpreted by lib/auth/org-link-recovery.ts);
  *   - onboarding asks "where was this person going?" → the resolved safe
  *     return path, because an already-onboarded visitor must land on the
  *     invite/door they followed, not on a bare dashboard.
@@ -315,6 +318,9 @@ function withGateHeaders(request: NextRequest): NextRequest {
   const headers = new Headers(request.headers);
   if (dashboard) {
     headers.set(DASHBOARD_PATHNAME_HEADER, path);
+    // Verbatim, never interpreted here: the company gate's `?org=` workspace
+    // recovery reads it (lib/auth/org-link-recovery.ts).
+    headers.set(DASHBOARD_SEARCH_HEADER, request.nextUrl.search);
     // Only the two exact directory documents need their links before the shell flushes.
     const directory = dashboardDocumentDirectory(path, request.nextUrl.searchParams, headers);
     if (directory) headers.set(DASHBOARD_DIRECTORY_HEADER, directory);

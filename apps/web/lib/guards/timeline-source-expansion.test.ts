@@ -81,7 +81,9 @@ const incomingInvitation: IncomingInvitationPlanningInput = {
 
 describe("source integrity — real records, real links, honest degradation", () => {
   it("finance items project from the finance surface's own read service", () => {
-    expect(COMPOSE).toMatch(/listMyFinanceRecords\(\)/);
+    // Round 13: unscoped it is the same argument-less read; a scoped calendar
+    // passes the finance page's own workspace scope.
+    expect(COMPOSE).toMatch(/listMyFinanceRecords\(scopedOrganizationId \? \{ companyId: scopeCompanyId \} : undefined\)/);
     // needs-migration degrades to the honest per-source note, never fake rows
     expect(COMPOSE).toMatch(
       /result\.status === "needs-migration"[\s\S]{0,120}status: "unavailable"/,

@@ -931,3 +931,54 @@ export function acceptOutcomeOf(data: unknown): string {
   }
   return outcome;
 }
+
+/**
+ * THE FORM IS THE ADDRESS IT WAS OPENED FOR (PR #4014 round 6). The address
+ * presets (`?type=&org=&project=&relationship=`) seed client state once; a
+ * query-only navigation (`?org=A` → `?org=B`) re-rendered the client panel
+ * (components/app/invite-panel.tsx) with new props but kept that state, so
+ * the form displayed B and submitted A. Keyed by the preset, a new address is a new form: what it shows
+ * is what it sends. `create_invitation_v1/v2` still re-check the organization
+ * server-side (owner, admin or `invitation_org_authority_v1`).
+ */
+export function invitePanelPresetKey(props: {
+  readonly defaultType?: string;
+  readonly defaultOrganizationId?: string;
+  readonly defaultProjectId?: string;
+  readonly defaultRelationshipSlug?: string;
+}): string {
+  return [props.defaultType, props.defaultOrganizationId, props.defaultProjectId, props.defaultRelationshipSlug]
+    .map((value) => value ?? "")
+    .join("|");
+}
+
+/**
+ * THE ORGANIZATION THE INVITE FORM SENDS (PR #4014 rounds 8–9). The form keeps
+ * its chosen organization in state, while the allowed options come from the
+ * server and can change under it (an authority revoked, a re-render after a
+ * switch). A choice that is no longer among the options is never sent, and it
+ * is never silently replaced by another organization either (round 9): the
+ * answer is "" — no organization — so the form shows that the named
+ * organization is unavailable and waits for an explicit choice. The select,
+ * the preset line and the send all read this one value, so what is shown is
+ * what is sent. `create_invitation_v1/v2` still re-check the organization
+ * server-side.
+ */
+export function allowedInvitationOrganization(
+  chosen: string | null | undefined,
+  options: readonly { readonly id: string }[],
+): string {
+  return chosen && options.some((o) => o.id === chosen) ? chosen : "";
+}
+
+/**
+ * The address named an organization (`?org=`) the person may not invite for
+ * (not among the allowed options): the form says so and asks for an explicit
+ * choice instead of defaulting to another organization (round 9).
+ */
+export function invitationOrganizationUnavailable(
+  named: string | null | undefined,
+  options: readonly { readonly id: string }[],
+): boolean {
+  return typeof named === "string" && named.trim() !== "" && !options.some((o) => o.id === named);
+}

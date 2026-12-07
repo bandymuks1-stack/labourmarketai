@@ -56,6 +56,15 @@ export const DASHBOARD_PATHNAME_HEADER = "x-lm-dashboard-path";
 export const DASHBOARD_RETURN_HEADER = "x-lm-dashboard-return";
 
 /**
+ * The requested query string (`?a=b`, or empty), carried the same way and for
+ * the same reason: a layout is not given `searchParams`, and the company gate's
+ * workspace recovery (`lib/auth/org-link-recovery.ts`) must see whether the
+ * link names an organization (`?org=`). Copied verbatim, decided nowhere in the
+ * middleware; set on every dashboard GET, so an inbound value never survives.
+ */
+export const DASHBOARD_SEARCH_HEADER = "x-lm-dashboard-search";
+
+/**
  * ADMIN IS NOT A WORKSPACE ROLE. `requireSuperadmin` recognises it from a DUAL
  * signal (`profiles.active_role === 'admin'` OR a `profile_roles` admin row —
  * see `lib/auth/admin-signal.ts`), which is why it cannot be expressed as one
@@ -81,6 +90,18 @@ export const ROLE_GATED_PREFIXES: readonly GatedPrefix[] = [
   // deriving this table from the pages instead of maintaining it by hand.
   { prefix: "/dashboard/talent", requirement: { kind: "admin" } },
 ] as const;
+
+/**
+ * Company pages that answer a `?org=` link naming a governed organization
+ * THEMSELVES, before their own role gate and in every mode (scouting: its
+ * offer and interest notices too; history: its own access gate admits the
+ * same link and renders only the switch — PR #4014 round 11; education: its
+ * own workspace gate, #3928). Every other
+ * company page answers through its server-side `workspaceLinkGate` instead;
+ * both are admitted only through the one rule in
+ * `lib/auth/org-link-recovery.ts`.
+ */
+export const ORG_LINK_RECOVERY_PATHS: readonly string[] = ["/dashboard/company/scouting", "/dashboard/company/history", "/dashboard/company/education"];
 
 /**
  * The education door. A `?org=` link to it may reach the page's own workspace

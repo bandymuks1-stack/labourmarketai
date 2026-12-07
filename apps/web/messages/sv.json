@@ -11849,6 +11849,8 @@
       "plan": "Planerat arbete"
     },
     "sourceNotes": {
+      "bookingError": "Bokningar kunde inte läsas in just nu. Planen kan vara ofullständig.",
+      "planError": "Planerat arbete kunde inte läsas in just nu. Planen kan vara ofullständig.",
       "taskError": "Uppgifter kunde inte läsas in just nu. Resten av planen påverkas inte.",
       "projectError": "Projekt kunde inte läsas in just nu. Resten av planen påverkas inte.",
       "journalError": "Journalposter kunde inte läsas in just nu. Resten av planen visas som vanligt.",
@@ -17159,7 +17161,8 @@
       "refresh": "Uppdatera från journalen",
       "submit": "Lämna in för godkännande",
       "sync": "Uppdatera status",
-      "exportCsv": "Ladda ner CSV"
+      "exportCsv": "Ladda ner CSV",
+      "exportXlsx": "Ladda ner Excel"
     },
     "org": {
       "title": "Arbetslagets tidrapporter",

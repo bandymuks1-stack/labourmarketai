@@ -26,6 +26,8 @@
  * row) and managed project date bands are never flagged.
  */
 
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+
 export const PLANNING_SOURCE_TYPES = [
   "booking",
   "project",
@@ -65,6 +67,21 @@ export const PLANNING_WINDOW_DAYS = 14;
 export const PLANNING_WEEK_STRIP_DAYS = 7;
 /** Bounded reads everywhere — planning never streams unbounded rows. */
 export const PLANNING_PROJECT_READ_LIMIT = 100;
+
+/**
+ * IS THE PLAN KNOWN IN FULL? (PR #4014 round 14) A source whose read FAILED
+ * (`error`) or answered its row cap (`mayBeCut`) leaves the calendar unknown,
+ * not empty (SEP-7): no "nothing planned" line may then claim the days are
+ * free. Any source counts — bookings, projects, stages, tasks, finance,
+ * plans, every one. A source that is not switched on (`unavailable`) or is
+ * another role's (`managers-only` / `workers-only`) is not a failed read.
+ * Pure.
+ */
+type PlanningSourceLike = { readonly status: string; readonly mayBeCut?: boolean };
+export function planningSourcesIncomplete<T extends { readonly [K in keyof T]: PlanningSourceLike }>(sources: T): boolean {
+  return (Object.values(sources) as PlanningSourceLike[])
+    .some((source) => source.status === "error" || source.mayBeCut === true);
+}
 
 /** Whose plan-line an item is — display context, never a security signal. */
 export type PlanningRoleContext =
@@ -120,6 +137,17 @@ export interface PlanningItem {
   readonly counterpart: string | null;
   /** The related organization (company that proposed a booking, project org). */
   readonly organization: string | null;
+  /** The source's OWN organization id when the read carries it (a project's
+   *  `organization_id`). Optional: a link made from this row names it
+   *  (PR #4014 round 9); absent → the link stays bare. */
+  readonly organizationId?: string | null;
+  /** The project the row belongs to, by id (a project band is its own; a
+   *  task names its project). Optional, never guessed. */
+  readonly projectId?: string | null;
+  /** The company a finance record is linked to (`finance_records.company_id`,
+   *  PR #4014 round 13): a scoped calendar keeps it only when its
+   *  organization is known to be the scope. Optional, never guessed. */
+  readonly companyId?: string | null;
 }
 
 /**
@@ -251,6 +279,26 @@ export function hrefForSource(
       // overrides this with the dated day-view link.
       return `/dashboard/company/planning#work-plan-${sourceId}`;
   }
+}
+
+/**
+ * A SCOPED CALENDAR KEEPS ITS WORKSPACE ON EVERY ITEM (PR #4014 round 15).
+ * A calendar opened for organization A (`?org=A`) binds each item's link —
+ * the row, a week block, a plan band, a plan's dated day view — with the
+ * same `org=A` when the destination is an organization page
+ * (`keepWorkspaceParam`: the calendar's day / shift views, a project, the
+ * company planning zone); a personal destination (bookings, journal, finance)
+ * stays bare. No `org` → items unchanged. Pure.
+ */
+export function planningItemsKeepWorkspace<T extends { readonly href: string }>(
+  items: readonly T[],
+  currentOrg: string | null | undefined,
+): readonly T[] {
+  if (!currentOrg) return items;
+  return items.map((item) => {
+    const href = keepWorkspaceParam(item.href, currentOrg);
+    return href === item.href ? item : { ...item, href };
+  });
 }
 
 /** One naming source per lifecycle — booking and task statuses reuse the
@@ -1005,6 +1053,12 @@ export interface FinancePlanningInput {
   readonly dueDate: string | null;
   /** ISO timestamp or null. */
   readonly paidAt: string | null;
+  /** The record's project and company (round 13): carried so a scoped
+   *  calendar can tell whose record it is. Ids only — no money, no names. */
+  readonly projectId?: string | null;
+  readonly companyId?: string | null;
+  /** The organization of `companyId` when the read knows it. */
+  readonly organizationId?: string | null;
 }
 
 /** Unpaid lifecycle states — mirrors UNPAID_FINANCE_STATUSES in the finance
@@ -1054,6 +1108,8 @@ export function projectFinanceItem(
     href: hrefForSource("finance", record.id),
     roleContext: "mine",
     ...meta,
+    ...(record.projectId ? { projectId: record.projectId } : {}),
+    ...(record.companyId ? { companyId: record.companyId, organizationId: record.organizationId ?? null } : {}),
   };
 }
 
@@ -1387,4 +1443,59 @@ export function projectStageItem(
     roleContext: "managed",
     ...meta,
   };
+}
+
+/**
+ * THE CALENDAR OF ONE ORGANIZATION (PR #4014 rounds 10–11). A planning page
+ * opened with `?org=A` (A active — its gate answered otherwise) shows A's
+ * calendar: the project bands and bookings are A's only, and every row that
+ * belongs to a project (its stages, its tasks) stays only when THAT project's
+ * organization is A — read from the project itself (`projectOrganizations`,
+ * the loader's read of `projects.organization_id` for the rows' projects),
+ * never inferred from whether a band of it happens to be on the calendar
+ * (round 11: a task of another organization's project with no band in range
+ * leaked through). A project whose organization is unknown is not A's. Work
+ * plans are their planning organization's (round 12: the loader reads every
+ * organization's plans). A finance record keeps its project and company
+ * (round 13): one linked to another organization's company or project is not
+ * this calendar's. The person's own rows that name no project
+ * (journal, absence, trips) stay — they are the person's day, not another
+ * organization's. Pure.
+ */
+export function scopePlanningToOrganization(
+  items: readonly PlanningItem[],
+  organizationId: string,
+  projectOrganizations: ReadonlyMap<string, string | null> = new Map(),
+): PlanningItem[] {
+  const scope = organizationId.toLowerCase();
+  const isScope = (org: string | null | undefined) => (org ?? "").toLowerCase() === scope;
+  // Each project's organization: its band's own (when on the calendar), else
+  // the project read.
+  const orgOfProject = new Map<string, string | null>(projectOrganizations);
+  for (const i of items) {
+    if (i.sourceType === "project" && i.organizationId) orgOfProject.set(i.projectId ?? i.sourceId, i.organizationId);
+  }
+  return items.filter((i) => {
+    // A work plan is its planning organization's (round 12): carried on the
+    // item, never inferred; a plan without one is not this organization's.
+    if (i.sourceType === "project" || i.sourceType === "booking" || i.sourceType === "plan") return isScope(i.organizationId);
+    // A finance record linked to a company is that company's organization's
+    // (round 13): kept only when its organization is KNOWN to be the scope.
+    if (i.companyId && !isScope(i.organizationId)) return false;
+    if (!i.projectId) return true;
+    return isScope(orgOfProject.get(i.projectId));
+  });
+}
+
+/** The project ids whose organization the scoped calendar still has to read:
+ *  every project a row names that has no band (with an organization) here. */
+export function projectIdsWithoutOrganization(items: readonly PlanningItem[]): string[] {
+  const known = new Set(
+    items.filter((i) => i.sourceType === "project" && i.organizationId).map((i) => i.projectId ?? i.sourceId),
+  );
+  const out = new Set<string>();
+  for (const i of items) {
+    if (i.sourceType !== "project" && i.projectId && !known.has(i.projectId)) out.add(i.projectId);
+  }
+  return [...out];
 }
