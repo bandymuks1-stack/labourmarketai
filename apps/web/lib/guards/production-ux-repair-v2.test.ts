@@ -113,7 +113,7 @@ describe("F11 — role-aware project routing", () => {
       "app/[locale]/dashboard/projects/[id]/operations/page.tsx",
     );
     expect(page).toMatch(/getWorkerProjectView/);
-    expect(page).toMatch(/redirect\(`\/\$\{locale\}\/dashboard\/projects\/\$\{id\}`\)/);
+    expect(page).toMatch(/redirect\(keepWorkspaceParam\(`\/\$\{locale\}\/dashboard\/projects\/\$\{id\}`, currentOrg\)\)/);
   });
 });
 
