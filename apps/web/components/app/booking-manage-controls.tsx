@@ -40,6 +40,7 @@ export function BookingManageControls({
   responseDeadlineDate: string | null;
 }) {
   const t = useTranslations("bookings");
+  const tRecheck = useTranslations("candidatePipeline.recheck");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [panel, setPanel] = useState<"none" | "dates" | "deadline">("none");
@@ -53,6 +54,7 @@ export function BookingManageControls({
     | "dates-reopened"
     | "dates-same"
     | "dates-unchanged"
+    | "dates-withdrew"
     | "deadline-saved"
     | "deadline-unsaved"
     | "error"
@@ -80,6 +82,11 @@ export function BookingManageControls({
       } else if (res.kind === "needs-migration") {
         // Honest degradation: nothing changed on the row.
         setNotice("dates-unchanged");
+        setPanel("none");
+      } else if (res.kind === "refused" && res.reason === "worker-withdrew") {
+        // The worker withdrew from this need: new dates are a new ask, and
+        // the database refuses it (20261207120000). Nothing was changed.
+        setNotice("dates-withdrew");
         setPanel("none");
       } else {
         setNotice("error");
@@ -268,6 +275,13 @@ export function BookingManageControls({
           data-testid="booking-reschedule-unchanged"
         >
           {t("reschedule.notChanged")}
+        </span>
+      ) : notice === "dates-withdrew" ? (
+        <span
+          className="text-meta text-state-warning"
+          data-testid="booking-reschedule-withdrew"
+        >
+          {tRecheck("withdrew")}
         </span>
       ) : notice === "deadline-saved" ? (
         <span className="text-meta text-state-success">

@@ -153,7 +153,7 @@ function proposeRefusal(error: { message?: string }): ProposeRefusal | null {
   if (/\bworker_not_reachable\b/.test(m)) return "worker-not-reachable";
   if (/\bdemand_closed\b/.test(m)) return "need-closed";
   if (/\bbooking_not_reopenable\b/.test(m)) return "already-answered";
-  // 20261203120000 (RED, once applied): the database twin of the app
+  // 20261207120000 (RED, once applied): the database twin of the app
   // re-check in proposeBookingAction — a race between that read and the RPC
   // gets the same answer.
   if (/\bworker_withdrew\b/.test(m)) return "worker-withdrew";
@@ -655,7 +655,12 @@ export async function rescheduleBookingAction(input: {
     p_end_date: input.endDate?.trim() ? input.endDate : null,
     p_note: note.length > 0 ? note : null,
   });
-  if (error) return classify(error);
+  if (error) {
+    // 20261207120000 (RED, once applied): new dates are a new ask, and the
+    // worker withdrew from this need — the same refusal as a new proposal.
+    if (proposeRefusal(error) === "worker-withdrew") return { kind: "refused", reason: "worker-withdrew" };
+    return classify(error);
+  }
   if (data === "unchanged") return { kind: "ok", status: "accepted", unchanged: true };
   revalidatePath(`/${input.locale}/dashboard/bookings`);
   if (data === "reopened") {

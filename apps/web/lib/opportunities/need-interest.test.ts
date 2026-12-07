@@ -63,7 +63,7 @@ vi.mock("@/lib/communication/direct-conversation", () => ({
 
 import { interestGateForEmployerAction, readWorkerInterestOnNeed } from "./need-interest";
 import { requestWorkerConversationAction } from "@/lib/communication/request-worker-conversation";
-import { proposeBookingAction } from "@/lib/booking/booking-actions";
+import { proposeBookingAction, rescheduleBookingAction } from "@/lib/booking/booking-actions";
 import { proposeOutcomeState } from "@/lib/booking/propose-outcome";
 
 const contact = () =>
@@ -177,7 +177,7 @@ describe("booking proposal (company.propose-booking, scouting button)", () => {
     expect(rpcCalls).toEqual([]);
   });
 
-  it("the database's own refusal (20261203120000) reads as the same answer", async () => {
+  it("the database's own refusal (20261207120000) reads as the same answer", async () => {
     answers.demand_interest_signals = { data: null, error: null };
     supabase.rpc = async (name: string) => {
       rpcCalls.push(name);
@@ -196,5 +196,42 @@ describe("booking proposal (company.propose-booking, scouting button)", () => {
     expect(r).toEqual({ kind: "refused", reason: "interest-unreadable" });
     expect(rpcCalls).toEqual([]);
     expect(proposeOutcomeState(r)).toBe("refused_interest_unread");
+  });
+});
+
+describe("new dates for a worker who withdrew (reschedule)", () => {
+  const reschedule = () =>
+    rescheduleBookingAction({ locale: "en", bookingId: "booking-1", startDate: "2027-01-10", endDate: null, note: null });
+
+  it("the database's refusal (20261207120000) is the same answer as a new proposal", async () => {
+    supabase.rpc = async (name: string) => {
+      rpcCalls.push(name);
+      return { data: null, error: { code: "P0001", message: "worker_withdrew" } };
+    };
+    try {
+      expect(await reschedule()).toEqual({ kind: "refused", reason: "worker-withdrew" });
+    } finally {
+      supabase.rpc = okRpc;
+    }
+  });
+
+  it("other answers are unchanged", async () => {
+    supabase.rpc = async (name: string) => {
+      rpcCalls.push(name);
+      return { data: "rescheduled", error: null };
+    };
+    try {
+      expect(await reschedule()).toEqual({ kind: "ok", status: "proposed" });
+    } finally {
+      supabase.rpc = okRpc;
+    }
+  });
+
+  it("the booking card shows the shared sentence", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const card = readFileSync(join(__dirname, "..", "..", "components", "app", "booking-manage-controls.tsx"), "utf8");
+    expect(card).toContain('res.kind === "refused" && res.reason === "worker-withdrew"');
+    expect(card).toContain('tRecheck("withdrew")');
   });
 });

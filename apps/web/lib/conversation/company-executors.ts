@@ -144,6 +144,8 @@ function mapBridge(r: BridgeActionState): ExecResult {
       ? "needs_migration"
       : r.status === "rate-limited"
         ? "rate_limited"
+      : r.status === "worker-withdrew"
+        ? "worker_withdrew"
       : r.status === "forbidden"
         ? "not_authorized"
         : r.status === "not-found"

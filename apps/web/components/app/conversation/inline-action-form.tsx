@@ -46,6 +46,9 @@ const REFUSAL_KEYS: Readonly<Record<string, string>> = {
   workspace_changed: "conversation.forms.ui.errorStale",
   // A place was given without a country the server can resolve.
   country_required: "conversation.forms.ui.errorCountryRequired",
+  // The worker withdrew from this need (app re-check or the database,
+  // 20261207120000): the same sentence the buttons show.
+  worker_withdrew: "candidatePipeline.recheck.withdrew",
 };
 function refusalMessageKey(code: string): string | null {
   return Object.prototype.hasOwnProperty.call(REFUSAL_KEYS, code) ? REFUSAL_KEYS[code] : null;

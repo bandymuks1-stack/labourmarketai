@@ -114,8 +114,9 @@ export type BridgeActionState =
   /** Too many offers: in a short burst, on one need, or in 24 h (owner
    *  decision 2026-11-22: protection against floods and fake offers). */
   | { status: "rate-limited" }
-  /** Accepting proposes a booking, and the worker withdrew from this need:
-   *  the database refuses (20261203120000, `worker_withdrew`). */
+  /** The worker withdrew from this need: the database refuses an agency's
+   *  offer of them and a client's accept of one (20261207120000,
+   *  `worker_withdrew`). */
   | { status: "worker-withdrew" }
   | { status: "error"; reason?: string };
 
@@ -126,6 +127,8 @@ function mapErr(code: string | undefined, message: string | undefined): BridgeAc
   const m = (message ?? "").toLowerCase();
   if (m.includes("not_owner") || m.includes("not_agency") || m.includes("connection_not_active") || m.includes("share_not_active"))
     return { status: "forbidden" };
+  // 20261207120000 (RED, once applied): the worker withdrew from this need.
+  if (/\bworker_withdrew\b/.test(m)) return { status: "worker-withdrew" };
   if (m.includes("request_not_found") || m.includes("worker_not_on_roster")) return { status: "not-found" };
   if (m.includes("invalid") || m.includes("same_company")) return { status: "invalid" };
   return { status: "error", reason: code };

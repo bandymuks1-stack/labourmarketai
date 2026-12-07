@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
+import { interestGateForEmployerAction } from "@/lib/opportunities/need-interest";
 import {
   EMPLOYER_DATA_DISCLOSURE_V1,
   consentTextHash,
@@ -81,6 +82,11 @@ export type RequestContactDisclosureResult =
   | { kind: "no-organization" }
   | { kind: "rate-limited" }
   | { kind: "already-accepted" }
+  /** The worker withdrew from this need: re-read here, and refused by the
+   *  database too (20261207120000). Nothing was sent. */
+  | { kind: "worker-withdrew" }
+  /** The raised hand could not be read now: fail closed, nothing was sent. */
+  | { kind: "interest-unreadable" }
   | { kind: "error" };
 
 /** Count the caller's open + last-24h asks. Null on any read failure —
@@ -174,6 +180,12 @@ export async function requestContactDisclosureAction(input: {
   );
   if (!budget.allowed) return { kind: "rate-limited" };
 
+  // The worker's withdrawal from THIS need outranks the ask (decision 0022):
+  // re-read now, an unread hand fails closed; no row is not a refusal.
+  const interest = await interestGateForEmployerAction(supabase, input.requestId, input.workerId);
+  if (interest === "withdrawn") return { kind: "worker-withdrew" };
+  if (interest === "unreadable") return { kind: "interest-unreadable" };
+
   const { data, error } = await asAny(supabase).rpc(
     "propose_contact_disclosure_request_v1",
     {
@@ -190,6 +202,8 @@ export async function requestContactDisclosureAction(input: {
   }
   if (!data?.ok) {
     if (data?.error === "already_accepted") return { kind: "already-accepted" };
+    // 20261207120000 (RED, once applied): the database's own refusal.
+    if (data?.error === "worker_withdrew") return { kind: "worker-withdrew" };
     if (data?.error === "limit_reached" || data?.error === "rate_limited") {
       return { kind: "rate-limited" };
     }
