@@ -12066,7 +12066,8 @@
       }
     },
     "skills": {
-      "title": "Saknade färdigheter"
+      "title": "Saknade färdigheter",
+      "unknownTitle": "Täckning av färdigheter okänd"
     },
     "action": {
       "title": "Rekommenderat nästa steg",

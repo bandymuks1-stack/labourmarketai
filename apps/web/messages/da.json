@@ -11605,7 +11605,8 @@
       }
     },
     "skills": {
-      "title": "Manglende færdigheder"
+      "title": "Manglende færdigheder",
+      "unknownTitle": "Ukendt dækning af færdigheder"
     },
     "action": {
       "title": "Anbefalet næste skridt",

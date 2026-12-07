@@ -3177,7 +3177,8 @@
       }
     },
     "skills": {
-      "title": "[EN] Missing skills"
+      "title": "[EN] Missing skills",
+      "unknownTitle": "Oskuste katvus teadmata"
     },
     "action": {
       "title": "[EN] Recommended next step",

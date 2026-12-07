@@ -12066,7 +12066,8 @@
       }
     },
     "skills": {
-      "title": "Ontbrekende vaardigheden"
+      "title": "Ontbrekende vaardigheden",
+      "unknownTitle": "Dekking van vaardigheden onbekend"
     },
     "action": {
       "title": "Aanbevolen volgende stap",
