@@ -93,9 +93,11 @@ jobs:
       # proves nothing about either build, and `report` leaves the issue alone.
       window: ${{ steps.record.outputs.window }}
       # `ran`, or `blocked` (NOT RUN) when production never settled on the deploy's build
-      # or the runner setup failed (pnpm, Node, install, browser), or the page check never
-      # finished (cut off by the time limit or cancelled): not a production regression.
-      state: ${{ (steps.setup_pnpm.outcome == 'failure' || steps.setup_node.outcome == 'failure' || steps.install.outcome == 'failure' || steps.playwright.outcome == 'failure' || (steps.walk.outcome != 'success' && steps.walk.outcome != 'failure')) && 'blocked' || steps.build.outputs.state }}
+      # or the runner setup failed (pnpm, Node, install, browser), or the page check was
+      # cut off (time limit) or cancelled: not a production regression. Only `cancelled`
+      # counts: a page check SKIPPED because an earlier check failed (security headers,
+      # route-group chunks) is a real failure and must still open the regression issue.
+      state: ${{ (steps.setup_pnpm.outcome == 'failure' || steps.setup_node.outcome == 'failure' || steps.install.outcome == 'failure' || steps.playwright.outcome == 'failure' || steps.walk.outcome == 'cancelled') && 'blocked' || steps.build.outputs.state }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

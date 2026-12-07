@@ -248,9 +248,47 @@ describe("a runner or clean-up failure is not a regression (R3 on #3762)", () =>
 
   it("the public half's runner setup failing is BLOCKED, not FAIL", () => {
     expect(smoke).toContain(
-      "state: ${{ (steps.setup_pnpm.outcome == 'failure' || steps.setup_node.outcome == 'failure' || steps.install.outcome == 'failure' || steps.playwright.outcome == 'failure' || (steps.walk.outcome != 'success' && steps.walk.outcome != 'failure')) && 'blocked' || steps.build.outputs.state }}",
+      "state: ${{ (steps.setup_pnpm.outcome == 'failure' || steps.setup_node.outcome == 'failure' || steps.install.outcome == 'failure' || steps.playwright.outcome == 'failure' || steps.walk.outcome == 'cancelled') && 'blocked' || steps.build.outputs.state }}",
     );
     expect(smoke).toMatch(/- name: First visitor and sign-up path[^\n]*\n\s+id: walk\n/);
+  });
+
+  /**
+   * Evaluates the smoke job's `state` output expression for a set of step
+   * outcomes. GitHub's `==`, `!=`, `&&`, `||` and quoted strings behave like
+   * JavaScript's strict operators here, so the expression is translated, not
+   * re-implemented: a change to the YAML changes what this test evaluates.
+   * A step id missing from `outcomes` was skipped.
+   */
+  function smokeState(outcomes: Record<string, string>, buildState: string): string {
+    const m = smoke.match(/\n {6}state: \$\{\{ ([^\n]+) \}\}\n/);
+    if (!m) throw new Error("smoke state expression missing");
+    const js = m[1]
+      .replace(/steps\.build\.outputs\.state/g, JSON.stringify(buildState))
+      .replace(/steps\.(\w+)\.outcome/g, (_, id: string) => JSON.stringify(outcomes[id] ?? "skipped"))
+      .replace(/!=/g, "!==")
+      .replace(/([^!=])==/g, "$1===");
+    expect(js, "only literals and operators remain").toMatch(/^[\s'"\w()|&=!]+$/);
+    return new Function(`return (${js});`)() as string;
+  }
+
+  it("an earlier check failing (security headers) skips the page check: state `ran`, FAIL, issue opened", () => {
+    // Headers fail, so every later step (chunk probe, setup, install, browser, walk) is skipped.
+    const state = smokeState({ build: "success" }, "ran");
+    expect(state).toBe("ran");
+    const out = report({ SMOKE: "failure", SMOKE_STATE: state, SIGNED_IN: "skipped" });
+    expect(out).toContain("Pull requests merged");
+    expect(out).not.toContain("NOT RUN");
+    expect(out).toContain("green=false");
+  });
+
+  it("the state expression: cut off -> blocked, setup failure -> blocked, page failure -> ran", () => {
+    const base = { build: "success", setup_pnpm: "success", setup_node: "success", install: "success", playwright: "success" };
+    expect(smokeState({ ...base, walk: "cancelled" }, "ran")).toBe("blocked");
+    expect(smokeState({ ...base, walk: "failure" }, "ran")).toBe("ran");
+    expect(smokeState({ ...base, walk: "success" }, "ran")).toBe("ran");
+    expect(smokeState({ ...base, install: "failure" }, "ran")).toBe("blocked");
+    expect(smokeState({ build: "failure" }, "blocked")).toBe("blocked");
   });
 
   it("a public half cut off by its time limit or cancelled is NOT RUN, never a regression (#4005)", () => {
