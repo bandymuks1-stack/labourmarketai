@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { actsAsAgency } from "@/lib/company/agency-capability";
 import { setRequestLocale, getTranslations } from "next-intl/server";
-import { ClipboardList, Network, Upload, UserPlus, UserRoundCheck, Users } from "lucide-react";
+import { ClipboardList, ListTree, Network, Upload, UserPlus, UserRoundCheck, Users } from "lucide-react";
 import { OfferNoticePanel } from "../offer-notice-panel";
 
 import { Link } from "@/lib/i18n/navigation";
@@ -21,13 +21,18 @@ import {
 } from "@/lib/company/active-organization";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
 import {
+  COMPANY_ROSTER_READ_LIMIT,
   listActiveCompanyWorkers,
   listCompanyWorkerInvitations,
 } from "@/lib/company/company-workers";
+import { companyRosterPeople } from "@/lib/company/people-outside-teams";
+import { teamStructureScope } from "@/lib/company/team-structure-scope";
 import { getOrgMembersData, readOrgMemberReviewSelection } from "@/lib/operations/org-members";
 import { isUuid } from "@/lib/journal/counterparty-review-model";
 import { memberReviewModeOf, REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
 import { getTeamBrigadesData } from "@/lib/company/team-brigades";
+import { Unreadable, retryLabels } from "@/components/app/home/region-frame";
+import { CompanyTeamStructure } from "@/components/app/organization/company-team-structure";
 import { listManagedProjects } from "@/lib/projects/projects";
 import { getWorkerReadiness } from "@/lib/company/worker-readiness";
 import { getManagerEvidence } from "@/lib/operations/manager-evidence";
@@ -79,6 +84,11 @@ import { PEOPLE_MENU_HREF, workerInviteHref } from "@/lib/navigation/work-areas"
 export const generateMetadata = dashboardPageMetadata("/dashboard/company/people", "organizationDoors.pages.people.title");
 
 const PEOPLE_HREF = "/dashboard/company/people";
+
+async function UnavailableTeamList() {
+  const [t, labels] = await Promise.all([getTranslations("organizationMembers.members"), retryLabels()]);
+  return <Unreadable text={t("unavailable")} testid="company-teams-unavailable" labels={labels} />;
+}
 const MEMBERS_LINK = "?view=members#org-members";
 
 async function ReviewWorkspaceRecovery({ organizationId, title }: { organizationId: string | null; title: string }) {
@@ -285,6 +295,8 @@ export default async function CompanyPeoplePage({
   const availableViews = {
     menu: true,
     team: true,
+    // The company -> teams -> people tree: its own block (decision 0034).
+    structure: true,
     import: Boolean(capabilityOrgId),
     members: Boolean(orgMembers || managerEvidence),
     employment: Boolean(orgMembers),
@@ -296,6 +308,7 @@ export default async function CompanyPeoplePage({
       (key) => key === requestedView && availableViews[key],
     ) ?? "team";
   const showTeam = view === "team";
+  const showStructure = view === "structure";
   const showImport = availableViews.import && (view === "import" || view === "more");
 
   // WAVE B: everything below needs only wave A's answers, so it runs together.
@@ -348,7 +361,7 @@ export default async function CompanyPeoplePage({
         })
       : null,
     // An inaccessible focused view falls back to the authorized team view.
-    showTeam ? initialBrigades ?? getTeamBrigadesData() : null,
+    showTeam || showStructure ? initialBrigades ?? getTeamBrigadesData() : null,
     showTeam ? initialProjects ?? listManagedProjects() : [],
   ]);
   // ORG-2: the ONE agency rule (type OR declared workforce role).
@@ -443,6 +456,7 @@ export default async function CompanyPeoplePage({
   const titles = {
     menu: t("title"),
     team: workersLabels.title,
+    structure: tBrigades("structure.title"),
     import: tImport("title"),
     members: orgMembers ? orgMembersLabels.title : tManagerEvidence("title"),
     employment: tLifecycle("title"),
@@ -463,6 +477,7 @@ export default async function CompanyPeoplePage({
     "company-invitations": "team",
     "team-brigades": "team",
     operations: "team",
+    "company-team-structure": "structure",
     ...(availableViews.import ? {
       "people-import-section": "import",
       "people-import": "import",
@@ -529,6 +544,14 @@ export default async function CompanyPeoplePage({
             prefetch: false,
             testId: "company-people-brigades-card",
           },
+          {
+            key: "structure",
+            icon: ListTree,
+            label: tBrigades("structure.title"),
+            href: keepWorkspaceParam(`${PEOPLE_HREF}?view=structure`, currentOrg),
+            prefetch: false,
+            testId: "company-people-structure-card",
+          },
           ...(inviteCard && !isStaffingAgency ? [inviteCard] : []),
           ...(availableViews.import ? [{
             key: "import",
@@ -561,6 +584,31 @@ export default async function CompanyPeoplePage({
       <HashTabRedirect tabByAnchor={tabByAnchor} current={view} param="view" />
 
       {showTeam && inviteLeads && inviteCard && <PremiumActionDeck ariaLabel={workersLabels.title} items={[inviteCard]} />}
+
+      {showStructure ? (
+        <div id="company-team-structure" className="scroll-mt-20" data-testid="company-people-structure-view">
+          {teamBrigades?.applied && teamBrigades.error !== null ? (
+            <UnavailableTeamList />
+          ) : teamBrigades?.applied ? (
+            <CompanyTeamStructure
+              organizationName={(companyRow.displayName || companyRow.legalName || "").trim()}
+              teams={teamBrigades.teams}
+              // Teams are the viewer's own rows with no company link: rooted
+              // under this company only when it is the one they could belong to.
+              scope={teamStructureScope(orgContext.organizations, companyRow.id)}
+              // "Not in a team" = this company's roster (both roster reads
+              // above) minus team members - never the bounded invite pickers.
+              // A failed members read is not "nobody joined by invitation".
+              roster={companyRosterPeople(workersResult, orgMembers?.members ?? null, COMPANY_ROSTER_READ_LIMIT, {
+                membersReadFailed: orgMembers?.membersReadFailed === true,
+              })}
+              rosterReadLimit={COMPANY_ROSTER_READ_LIMIT}
+            />
+          ) : (
+            <TeamRosterEmptyState variant={isStaffingAgency ? "agency" : "company"} />
+          )}
+        </div>
+      ) : null}
 
       {showTeam ? (
         <div className="flex flex-col gap-6" data-testid="company-people-team-view">
@@ -640,7 +688,9 @@ export default async function CompanyPeoplePage({
               (organization_type='team'); membership arrives ONLY via an accepted
               join_team invitation; honest not-applied state otherwise. */}
           <div id="team-brigades" className="scroll-mt-20">
-            {teamBrigades?.applied ? (
+            {teamBrigades?.applied && teamBrigades.error !== null ? (
+              <UnavailableTeamList />
+            ) : teamBrigades?.applied ? (
               <TeamBrigadesPanel
                 teams={teamBrigades.teams}
                 locale={locale}
