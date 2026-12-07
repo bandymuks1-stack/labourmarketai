@@ -69,12 +69,19 @@ const STATUS_RING: Record<ReviewStatus, string> = {
 export function LearningReviewSection({
   initialItems,
   policies,
+  policiesUnreadable = false,
+  isManager,
   needsMigration,
   labels,
   viewerWorkerId,
 }: {
   initialItems: ReviewItemRow[];
   policies: LearningPolicyRow[];
+  /** The policy read failed: show no state rather than a false "Off". */
+  policiesUnreadable?: boolean;
+  /** The viewer manages an organization (real manager authority, decided by
+   *  the page) — NOT inferred from policy rows, which exist only once set. */
+  isManager: boolean;
   needsMigration: boolean;
   labels: LearningLabels;
   /** The caller's own workers.id (null when the viewer has no worker profile).
@@ -155,10 +162,13 @@ export function LearningReviewSection({
 
       {/* Manager auto-confirmation policy state — DEFAULT OFF, shown honestly.
           Only for someone who manages a policy: a student or a worker has no
-          policy to read, so the panel was noise on their page (FN-11.2 S11). */}
-      {policies.length > 0 && (
+          policy to read, so the panel was noise on their page (FN-11.2 S11).
+          A manager whose organization never set a policy has no row: that is
+          the default, shown as Off. An unreadable policy shows no state. */}
+      {isManager && (
       <section className="rounded-lg border border-ink-500 bg-ink-800/30 p-4" data-testid="learning-policy-panel">
         <h2 className="text-sm font-medium text-text-secondary">{labels.manager.policyHeading}</h2>
+        {!policiesUnreadable && (
         <ul className="mt-2 space-y-1 text-sm text-text-muted">
           {policies.map((p) => (
             <li key={p.id} data-testid="learning-policy-row">
@@ -168,7 +178,14 @@ export function LearningReviewSection({
               </span>
             </li>
           ))}
+          {policies.length === 0 && (
+            <li data-testid="learning-policy-row-default">
+              {labels.manager.policyState}:{" "}
+              <span className="text-text-muted">{labels.manager.policyOff}</span>
+            </li>
+          )}
         </ul>
+        )}
         <p className="mt-2 text-xs text-text-muted">{labels.manager.note}</p>
       </section>
       )}
@@ -217,11 +234,11 @@ export function LearningReviewSection({
             {/* Not a dead end: a manager goes to the review inbox, anyone
                 else to their own journal, where suggestions come from. */}
             <Link
-              href={(policies.length > 0 ? "/dashboard/inbox" : "/dashboard/journal") as "/dashboard"}
+              href={(isManager ? "/dashboard/inbox" : "/dashboard/journal") as "/dashboard"}
               className="mt-2 inline-flex min-h-11 items-center text-brand-blue hover:underline"
               data-testid="learning-empty-action"
             >
-              {policies.length > 0 ? labels.managerContextLink : labels.ownContextLink}
+              {isManager ? labels.managerContextLink : labels.ownContextLink}
             </Link>
           </div>
         ) : (

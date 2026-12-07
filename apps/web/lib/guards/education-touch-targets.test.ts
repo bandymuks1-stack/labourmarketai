@@ -111,9 +111,11 @@ describe("FN-11.2 reading, paths and structure (S8–S12)", () => {
     expect(RECOGNITION).toMatch(/data-testid="recognition-evidence-review-link"/);
     expect(REVIEW).toMatch(/data-testid="learning-empty-action"/);
   });
-  it("S11: the learning page's sections are h2 under the h1, and the policy panel needs a policy", () => {
+  it("S11: the learning page's sections are h2 under the h1, and the policy panel needs manager authority", () => {
     expect(REVIEW).not.toMatch(/<h3\b/);
-    expect(REVIEW).toMatch(/\{policies\.length > 0 && \(\s*<section[^>]*data-testid="learning-policy-panel"/);
+    // Behaviour (manager with no policy rows sees Off + inbox; others don't)
+    // is rendered in lib/learning/learning-review-section-render.test.ts.
+    expect(REVIEW).toMatch(/\{isManager && \(\s*<section[^>]*data-testid="learning-policy-panel"/);
   });
   it("S12: each education row's actions are named after it; remove is confirmed inline", () => {
     expect(EDUCATION).toMatch(/aria-label=\{t\("editNamed", \{ name: entry\.institutionName \}\)\}/);
