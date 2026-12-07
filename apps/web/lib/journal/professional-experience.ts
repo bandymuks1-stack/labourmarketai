@@ -787,6 +787,13 @@ export function deriveProfessionalExperience(input: {
         else j.spans = null;
       }
     }
+    // The linked entry's own day, hours and organization: a link consumes
+    // only those journal hours (PR #4021 review, finding 2).
+    const entryDayById = new Map(wi.entryDays.map((e) => [e.entryId, e]));
+    const orgOfEntry = (e: { readonly engagementContextId: string | null }): string | null =>
+      (e.engagementContextId ? orgByContext.get(e.engagementContextId)?.organizationId : null) ?? null;
+    // Hours of each linked entry not yet consumed (several records may link one entry).
+    const linkedEntryLeft = new Map<string, number>();
     const projectOfRecord = (r: WorkIntelligenceOrganizationRecord): string | null =>
       r.context?.project?.id ?? r.projectId ?? null;
     // Each record is split into parts by what its hours are to the journal:
@@ -816,10 +823,16 @@ export function deriveProfessionalExperience(input: {
         const pool = new JournalPool(j.byProject, j.unprojected, j.spans);
         const linked = recs.filter(isLinked);
         const rest = recs.filter((r) => !isLinked(r));
-        // 1. Explicit links (rule 1): the record IS the journal entry.
+        // 1. Explicit links (rule 1): the record IS the journal entry. It
+        // consumes that entry's OWN hours of this day only — at most the
+        // entry's hours, and nothing when the entry is of another day or
+        // organization (its hours are not in this day's pool).
         for (const r of linked) {
           setParts(r, [{ cls: "linked_duplicate", hours: r.hours, mayOverlap: 0 }]);
-          pool.take(r.hours, pool.anyOrder(projectOfRecord(r)));
+          const e = entryDayById.get(r.journalEntryId!);
+          if (!e || e.day !== r.workDate || orgOfEntry(e) !== r.organizationId) continue;
+          const left = linkedEntryLeft.get(e.entryId) ?? e.hours;
+          linkedEntryLeft.set(e.entryId, left - pool.take(Math.min(r.hours, left), [e.projectId ?? UNPROJECTED]));
           if (r.clock) pool.takeTime(r.clock);
         }
         // 2. Clock spans on both sides: the strongest signal there is.

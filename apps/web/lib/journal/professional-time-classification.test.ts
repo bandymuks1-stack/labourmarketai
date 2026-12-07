@@ -238,6 +238,27 @@ describe("each journal hour is matched at most once (PR #4021 review)", () => {
     expect(e.hours).toMatchObject({ total: 8, notCounted: 8, range: null });
   });
 
+  it("a link to an entry of ANOTHER day consumes nothing of the record's day (review finding 2)", () => {
+    // R1 dated D links to E1 of D-1; E2 is the journal of D; R2 on D is unlinked.
+    const e = exp(
+      [entry("e1", CTX, "2026-11-01", 8), entry("e2", CTX, "2026-11-02", 8)],
+      [day("r1", "2026-11-02", 8, { journalEntryId: "e1" }), day("r2", "2026-11-02", 8)],
+    );
+    expect(orgLine(e).find((l) => l.sameDay === "linked_duplicate")).toMatchObject({ counted: false, hours: 8 });
+    expect(orgLine(e).find((l) => l.counted)).toMatchObject({ sameDay: "uncertain", hours: 8, mayOverlapHours: 8 });
+    expect(e.hours).toMatchObject({ total: 24, mayOverlap: 8, range: { min: 16, max: 24 } });
+  });
+
+  it("a link consumes at most its entry's own hours of that day", () => {
+    // E1 (2 h) linked by an 8 h record; E2 (6 h) the same day; R2 (6 h) unlinked.
+    const e = exp(
+      [entry("e1", CTX, "2026-11-02", 2), entry("e2", CTX, "2026-11-02", 6)],
+      [day("r1", "2026-11-02", 8, { journalEntryId: "e1" }), day("r2", "2026-11-02", 6)],
+    );
+    expect(orgLine(e).find((l) => l.counted)).toMatchObject({ sameDay: "uncertain", hours: 6, mayOverlapHours: 6 });
+    expect(e.hours).toMatchObject({ total: 14, mayOverlap: 6, range: { min: 8, max: 14 } });
+  });
+
   it("clock time matched to one record is not matched to a second record again", () => {
     const e = exp(
       [entry("j1", CTX, "2026-11-02", 4, { clock: ["08:00", "12:00"] })],

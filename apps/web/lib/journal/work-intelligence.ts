@@ -466,6 +466,16 @@ export type ContextWorkTime = {
   readonly entries: number;
 };
 
+/** One live journal entry's work day and hours (see `entryDays`). */
+export type JournalEntryDay = {
+  readonly entryId: string;
+  /** `YYYY-MM-DD` — the day the entry's hours are counted on. */
+  readonly day: string;
+  readonly hours: number;
+  readonly engagementContextId: string | null;
+  readonly projectId: string | null;
+};
+
 /**
  * ALL-TIME journal work per (engagement context, project) — the lines the
  * one professional-experience reading (`professional-experience.ts`) joins to
@@ -613,6 +623,11 @@ export type WorkIntelligence = {
    *  so a reading beside the model can tell an organization record that
    *  describes one of THESE entries from one that describes other work. */
   readonly entryIds: readonly string[];
+  /** The work day and hours of each of those entries, with where it was
+   *  written — so a reading can tell WHICH journal hours an organization
+   *  record linked to an entry describes (its day, its hours), never
+   *  another day's. Sorted by entry id. */
+  readonly entryDays: readonly JournalEntryDay[];
   /** Oldest → newest, only months that carry at least one entry. */
   readonly months: readonly MonthWorkTime[];
   readonly outputs: readonly OutputTotal[];
@@ -1291,6 +1306,15 @@ export function deriveWorkIntelligence(
         ),
     );
   const entryIds = derived.map((d) => d.entry.entryId).sort();
+  const entryDays: JournalEntryDay[] = derived
+    .map((d) => ({
+      entryId: d.entry.entryId,
+      day: d.time.day,
+      hours: d.time.totalHours,
+      engagementContextId: d.entry.engagementContextId ?? null,
+      projectId: d.entry.projectId ?? null,
+    }))
+    .sort((x, y) => x.entryId.localeCompare(y.entryId));
 
   // ── months (always all-time — the evolution axis) ─────────────────────
   const monthAcc = new Map<string, { hours: number; confirmed: number; entries: number }>();
@@ -1469,6 +1493,7 @@ export function deriveWorkIntelligence(
     contexts,
     journalAllTime,
     entryIds,
+    entryDays,
     months,
     outputs,
     evidence,
