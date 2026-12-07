@@ -539,7 +539,7 @@ export function AgencyBridgeSection({
                 : offerState.status === "rate-limited"
                   ? labels.offerLimitLabel
                   : offerState.status === "worker-unavailable"
-                    ? // The worker withdrew from this need (20261207120000).
+                    ? // The worker withdrew from this need (20261207213000).
                       tRecheck("notAvailable")
                     : labels.errorLabel}
             </p>

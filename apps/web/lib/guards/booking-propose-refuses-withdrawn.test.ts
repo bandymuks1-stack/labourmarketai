@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { isInterestWithdrawn } from "@/lib/scouting/candidate-actionability";
 
 /**
- * RED draft 20261207120000 (NOT applied): every database door through which
+ * RED draft 20261207213000 (NOT applied): every database door through which
  * an employer or an agency puts a worker forward for a need refuses a worker
  * who withdrew from THAT need — the database twin of the app re-check in
  * #3979, so a direct PostgREST call cannot skip it.
@@ -28,7 +28,7 @@ import { isInterestWithdrawn } from "@/lib/scouting/candidate-actionability";
  */
 const ROOT = join(__dirname, "..", "..", "..", "..");
 const MIGRATIONS = join(ROOT, "supabase", "migrations");
-const NAME = "20261207120000_proposal_paths_refuse_withdrawn_interest_v1";
+const NAME = "20261207213000_proposal_paths_refuse_withdrawn_interest_v1";
 const up = readFileSync(join(MIGRATIONS, `${NAME}.sql`), "utf8").replace(/\r\n/g, "\n");
 const down = readFileSync(join(ROOT, "supabase", "rollbacks", `${NAME}.down.sql`), "utf8").replace(/\r\n/g, "\n");
 

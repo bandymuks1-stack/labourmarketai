@@ -72,7 +72,7 @@ export function mapKind(kind: string): string {
     case "overlap-not-recordable":
       return "overlap_not_recordable";
     // The worker's OWN withdrawn interest refuses their accept of an earlier
-    // proposal (20261207120000). Only the worker's respond path returns it.
+    // proposal (20261207213000). Only the worker's respond path returns it.
     case "interest-withdrawn":
       return "interest_withdrawn";
     // Employer-side canonical tags (lifecycle / shortlist / bridge results):

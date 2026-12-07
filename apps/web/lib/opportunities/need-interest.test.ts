@@ -177,7 +177,7 @@ describe("booking proposal (company.propose-booking, scouting button)", () => {
     expect(rpcCalls).toEqual([]);
   });
 
-  it("the database's own refusal (20261207120000) reads as the same answer", async () => {
+  it("the database's own refusal (20261207213000) reads as the same answer", async () => {
     answers.demand_interest_signals = { data: null, error: null };
     supabase.rpc = async (name: string) => {
       rpcCalls.push(name);
@@ -203,7 +203,7 @@ describe("new dates for a worker who withdrew (reschedule)", () => {
   const reschedule = () =>
     rescheduleBookingAction({ locale: "en", bookingId: "booking-1", startDate: "2027-01-10", endDate: null, note: null });
 
-  it("the database's refusal (20261207120000) is the same answer as a new proposal", async () => {
+  it("the database's refusal (20261207213000) is the same answer as a new proposal", async () => {
     supabase.rpc = async (name: string) => {
       rpcCalls.push(name);
       return { data: null, error: { code: "P0001", message: "worker_withdrew" } };

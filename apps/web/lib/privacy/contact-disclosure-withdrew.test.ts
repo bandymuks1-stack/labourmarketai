@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * An ask for a worker's contact details is scoped to one need. A worker who
  * withdrew from that need is not asked: the action re-reads the hand (an
  * unread hand fails closed), and the database refuses the same
- * (20261207120000, `{ ok: false, error: "worker_withdrew" }`), so a stale page
+ * (20261207213000, `{ ok: false, error: "worker_withdrew" }`), so a stale page
  * or a race between the read and the call gets the same answer.
  */
 type Answer = { data: unknown; error: unknown; count?: number };

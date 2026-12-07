@@ -1,6 +1,6 @@
 -- @human-gate-approved — MARKER ONLY, NOT AN OWNER APPROVAL (see the forward migration).
 -- ROLLBACK: restore the nine preceding function bodies of
--- 20261207120000_proposal_paths_refuse_withdrawn_interest_v1: propose_booking_request_v3 (byte for byte the production body,
+-- 20261207213000_proposal_paths_refuse_withdrawn_interest_v1: propose_booking_request_v3 (byte for byte the production body,
 -- md5 a4a190e20cbbef4c8d951098deb168d2), submit_agency_candidate_offer_v1
 -- (20260928180000), propose_contact_disclosure_request_v1 (20260716120000),
 -- reschedule_booking_proposal_v1 (20260928140000), respond_booking_request_v3
@@ -21,39 +21,39 @@ DECLARE
 BEGIN
   v_md5 := md5(pg_get_functiondef('public.propose_booking_request_v3(uuid,uuid,text,text,text,text,text)'::regprocedure));
   IF v_md5 NOT IN ('b052fbf39838d0f9b47d474d4f9731fa') THEN
-    RAISE EXCEPTION 'propose_booking_request_v3 is not the 20261207120000 revision; review required (md5 %)', v_md5;
+    RAISE EXCEPTION 'propose_booking_request_v3 is not the 20261207213000 revision; review required (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.submit_agency_candidate_offer_v1(uuid,uuid,text)'::regprocedure));
   IF v_md5 NOT IN ('e5040ce02cdd9eb05294aa8a922f1b92') THEN
-    RAISE EXCEPTION 'submit_agency_candidate_offer_v1 is not the 20261207120000 revision; review required (md5 %)', v_md5;
+    RAISE EXCEPTION 'submit_agency_candidate_offer_v1 is not the 20261207213000 revision; review required (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.propose_contact_disclosure_request_v1(uuid,uuid,uuid,jsonb,text)'::regprocedure));
   IF v_md5 NOT IN ('f482b27e2a62741cebcac301d070ddee') THEN
-    RAISE EXCEPTION 'propose_contact_disclosure_request_v1 is not the 20261207120000 revision; review required (md5 %)', v_md5;
+    RAISE EXCEPTION 'propose_contact_disclosure_request_v1 is not the 20261207213000 revision; review required (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.reschedule_booking_proposal_v1(uuid,date,date,text)'::regprocedure));
   IF v_md5 NOT IN ('6ae20e0f7eccad0adb3f033405cb8ea7') THEN
-    RAISE EXCEPTION 'reschedule_booking_proposal_v1 is not the 20261207120000 revision; review required (md5 %)', v_md5;
+    RAISE EXCEPTION 'reschedule_booking_proposal_v1 is not the 20261207213000 revision; review required (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.respond_booking_request_v3(uuid,text,text,text)'::regprocedure));
   IF v_md5 NOT IN ('3110b206fb6ec1f12cf95330ed25fa6c') THEN
-    RAISE EXCEPTION 'respond_booking_request_v3 is not the 20261207120000 revision; review required (md5 %)', v_md5;
+    RAISE EXCEPTION 'respond_booking_request_v3 is not the 20261207213000 revision; review required (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.respond_booking_request_v4(uuid,text,text,text,boolean)'::regprocedure));
   IF v_md5 NOT IN ('a94b53a0ff433b5fc97377116e4d5d3b') THEN
-    RAISE EXCEPTION 'respond_booking_request_v4 is not the 20261207120000 revision; review required (md5 %)', v_md5;
+    RAISE EXCEPTION 'respond_booking_request_v4 is not the 20261207213000 revision; review required (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.respond_contact_disclosure_request_v1(uuid,text)'::regprocedure));
   IF v_md5 NOT IN ('62596b180d52402624bb6db8a1a079ca') THEN
-    RAISE EXCEPTION 'respond_contact_disclosure_request_v1 is not the 20261207120000 revision; review required (md5 %)', v_md5;
+    RAISE EXCEPTION 'respond_contact_disclosure_request_v1 is not the 20261207213000 revision; review required (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.set_booking_response_deadline_v1(uuid,date)'::regprocedure));
   IF v_md5 NOT IN ('54d47a156611cac2f93fe4e127d1df94') THEN
-    RAISE EXCEPTION 'set_booking_response_deadline_v1 is not the 20261207120000 revision; review required (md5 %)', v_md5;
+    RAISE EXCEPTION 'set_booking_response_deadline_v1 is not the 20261207213000 revision; review required (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.grant_employer_data_disclosure(text,text,text,text,uuid,text,uuid,jsonb)'::regprocedure));
   IF v_md5 NOT IN ('070868186f2c12639073ab75e3e3ea2d') THEN
-    RAISE EXCEPTION 'grant_employer_data_disclosure is not the 20261207120000 revision; review required (md5 %)', v_md5;
+    RAISE EXCEPTION 'grant_employer_data_disclosure is not the 20261207213000 revision; review required (md5 %)', v_md5;
   END IF;
 END
 $guard$;

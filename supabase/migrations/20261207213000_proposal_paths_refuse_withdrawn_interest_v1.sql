@@ -4,7 +4,10 @@
 -- marker acknowledges: security-definer-function (body swaps of nine existing
 -- SECURITY DEFINER functions; owner, grants and signatures unchanged) and
 -- grant-or-revoke (the existing grants re-stated, no change).
--- Rollback: supabase/rollbacks/20261207120000_proposal_paths_refuse_withdrawn_interest_v1.down.sql
+-- Rollback: supabase/rollbacks/20261207213000_proposal_paths_refuse_withdrawn_interest_v1.down.sql
+-- Version: renamed from 20261207120000 (that version is #3991's). The
+-- comments inside the function bodies still say 20261207120000: they are
+-- part of the bodies, so changing them would change the guarded md5s.
 --
 -- WHAT: a worker's withdrawn interest in a need ("withdrawn" on
 -- demand_interest_signals for that need and worker) is refused, in the

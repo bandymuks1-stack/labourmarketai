@@ -108,7 +108,7 @@ export type BookingActionResult =
   | { kind: "need-closed" }
   /** The worker withdrew their own interest in this need: the database
    *  refuses the ACCEPT of an earlier proposal ('worker_withdrew',
-   *  20261207120000; owner decision 2026-12-07). The proposal stays in
+   *  20261207213000; owner decision 2026-12-07). The proposal stays in
    *  history; declining stays possible, and showing interest again re-opens
    *  the accept. Only the worker ever gets this answer. */
   | { kind: "interest-withdrawn" }
@@ -159,7 +159,7 @@ function proposeRefusal(error: { message?: string }): ProposeRefusal | null {
   if (/\bworker_not_reachable\b/.test(m)) return "worker-not-reachable";
   if (/\bdemand_closed\b/.test(m)) return "need-closed";
   if (/\bbooking_not_reopenable\b/.test(m)) return "already-answered";
-  // 20261207120000 (RED, once applied): the database twin of the app
+  // 20261207213000 (RED, once applied): the database twin of the app
   // re-check in proposeBookingAction — a race between that read and the RPC
   // gets the same answer.
   if (/\bworker_withdrew\b/.test(m)) return "worker-unavailable";
@@ -172,7 +172,7 @@ function classify(error: { code?: string; message?: string }): BookingActionResu
     return { kind: "conflict" };
   }
   if (/\bdemand_closed\b/.test(error.message ?? "")) return { kind: "need-closed" };
-  // 20261207120000 (RED, once applied). Reached only from the worker's own
+  // 20261207213000 (RED, once applied). Reached only from the worker's own
   // respond paths: the company-side doors map this code to the neutral
   // refusal before they get here.
   if (/\bworker_withdrew\b/.test(error.message ?? "")) return { kind: "interest-withdrawn" };
@@ -666,7 +666,7 @@ export async function rescheduleBookingAction(input: {
     p_note: note.length > 0 ? note : null,
   });
   if (error) {
-    // 20261207120000 (RED, once applied): new dates are a new ask, and the
+    // 20261207213000 (RED, once applied): new dates are a new ask, and the
     // worker withdrew from this need — the same refusal as a new proposal.
     if (proposeRefusal(error) === "worker-unavailable") return { kind: "refused", reason: "worker-unavailable" };
     return classify(error);
@@ -707,7 +707,7 @@ export async function setBookingDeadlineAction(input: {
     p_deadline: input.deadline,
   });
   if (error) {
-    // 20261207120000 (RED, once applied): a respond-by date is no way around
+    // 20261207213000 (RED, once applied): a respond-by date is no way around
     // the worker's withdrawn hand. The company is told only the neutral
     // "not available for this need" (owner decision 2026-12-07).
     if (proposeRefusal(error) === "worker-unavailable") return { kind: "refused", reason: "worker-unavailable" };

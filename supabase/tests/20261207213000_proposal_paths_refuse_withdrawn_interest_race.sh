@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
-# Concurrency test for 20261207120000_proposal_paths_refuse_withdrawn_interest_v1.
+# Concurrency test for 20261207213000_proposal_paths_refuse_withdrawn_interest_v1.
 #
 # Throwaway local database ONLY (the isolated stack, every migration
 # replayed). Two real sessions race the worker WITHDRAWING their raised hand

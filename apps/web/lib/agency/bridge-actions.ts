@@ -115,7 +115,7 @@ export type BridgeActionState =
    *  decision 2026-11-22: protection against floods and fake offers). */
   | { status: "rate-limited" }
   /** The worker withdrew from this need: the database refuses an agency's
-   *  offer of them and a client's accept of one (20261207120000,
+   *  offer of them and a client's accept of one (20261207213000,
    *  `worker_withdrew`). */
   | { status: "worker-unavailable" }
   | { status: "error"; reason?: string };
@@ -127,7 +127,7 @@ function mapErr(code: string | undefined, message: string | undefined): BridgeAc
   const m = (message ?? "").toLowerCase();
   if (m.includes("not_owner") || m.includes("not_agency") || m.includes("connection_not_active") || m.includes("share_not_active"))
     return { status: "forbidden" };
-  // 20261207120000 (RED, once applied): the worker withdrew from this need.
+  // 20261207213000 (RED, once applied): the worker withdrew from this need.
   if (/\bworker_withdrew\b/.test(m)) return { status: "worker-unavailable" };
   if (m.includes("request_not_found") || m.includes("worker_not_on_roster")) return { status: "not-found" };
   if (m.includes("invalid") || m.includes("same_company")) return { status: "invalid" };

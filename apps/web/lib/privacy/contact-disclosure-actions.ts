@@ -83,7 +83,7 @@ export type RequestContactDisclosureResult =
   | { kind: "rate-limited" }
   | { kind: "already-accepted" }
   /** The worker withdrew from this need: re-read here, and refused by the
-   *  database too (20261207120000). Nothing was sent. */
+   *  database too (20261207213000). Nothing was sent. */
   | { kind: "worker-unavailable" }
   /** The raised hand could not be read now: fail closed, nothing was sent. */
   | { kind: "interest-unreadable" }
@@ -202,7 +202,7 @@ export async function requestContactDisclosureAction(input: {
   }
   if (!data?.ok) {
     if (data?.error === "already_accepted") return { kind: "already-accepted" };
-    // 20261207120000 (RED, once applied): the database's own refusal.
+    // 20261207213000 (RED, once applied): the database's own refusal.
     if (data?.error === "worker_withdrew") return { kind: "worker-unavailable" };
     if (data?.error === "limit_reached" || data?.error === "rate_limited") {
       return { kind: "rate-limited" };
@@ -451,7 +451,7 @@ export async function listMyContactDisclosureRequests(): Promise<WorkerContactRe
 export type RespondContactDisclosureResult =
   | { kind: "ok"; status: "accepted" | "declined" }
   /** The worker's own interest in this need is withdrawn: accepting the ask
-   *  is refused (20261207120000; owner decision 2026-12-07). Declining is not. */
+   *  is refused (20261207213000; owner decision 2026-12-07). Declining is not. */
   | { kind: "interest-withdrawn" }
   | { kind: "needs-migration" }
   | { kind: "not-authed" }
@@ -499,7 +499,7 @@ export type GrantContactDisclosureResult =
   | { kind: "not-authed" }
   | { kind: "not-accepted" }
   | { kind: "stale-version" }
-  /** The worker's own interest in this need is withdrawn (20261207120000). */
+  /** The worker's own interest in this need is withdrawn (20261207213000). */
   | { kind: "interest-withdrawn" }
   | { kind: "error" };
 

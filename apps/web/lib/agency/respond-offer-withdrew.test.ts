@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * Accepting an agency's candidate proposes a booking through
- * propose_booking_request_v3. Once 20261207120000 is applied, v3 refuses a
+ * propose_booking_request_v3. Once 20261207213000 is applied, v3 refuses a
  * worker who withdrew from that need (`worker_withdrew`). The client must be
  * told that — never a generic error — on the page and in the chat.
  */
@@ -99,7 +99,7 @@ describe("an agency offering a worker who withdrew from the need", () => {
     return f;
   }
 
-  it("the database refusal (20261207120000) is its own state, and the client is not told of an offer", async () => {
+  it("the database refusal (20261207213000) is its own state, and the client is not told of an offer", async () => {
     rpcAnswer = { data: null, error: { code: "P0001", message: "worker_withdrew" } };
     expect(await submitOfferAction({ status: "idle" }, offerForm())).toEqual({ status: "worker-unavailable" });
     expect(notified).toEqual([]);

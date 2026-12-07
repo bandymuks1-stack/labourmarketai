@@ -85,7 +85,7 @@ export function BookingManageControls({
         setPanel("none");
       } else if (res.kind === "refused" && res.reason === "worker-unavailable") {
         // The worker withdrew from this need: new dates are a new ask, and
-        // the database refuses it (20261207120000). Nothing was changed.
+        // the database refuses it (20261207213000). Nothing was changed.
         setNotice("dates-withdrew");
         setPanel("none");
       } else {
@@ -109,7 +109,7 @@ export function BookingManageControls({
         setNotice("deadline-unsaved");
         setPanel("none");
       } else if (res.kind === "refused" && res.reason === "worker-unavailable") {
-        // 20261207120000: a respond-by date is refused like new dates; the
+        // 20261207213000: a respond-by date is refused like new dates; the
         // same neutral sentence, nothing changed.
         setNotice("dates-withdrew");
         setPanel("none");
