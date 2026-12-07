@@ -31,6 +31,17 @@ const EMPTY: WorkerPlayerCard = {
 };
 
 describe("deriveWorkerReadiness — honest signals, never a fabricated score", () => {
+  it("an unread journal or skills read is never met and never a next step; the total stays (SEP-7)", () => {
+    const full = { ...EMPTY, skillsDeclared: 3, evidenceEntries: 5 };
+    const r = deriveWorkerReadiness({ ...full, unavailable: ["evidenceEntries", "skillsDeclared"] });
+    // Not counted as met even though the empty shape would say so, and the
+    // total stays six, so the level can only stay down.
+    expect(r.total).toBe(6);
+    expect(r.met).toBe(0);
+    expect(missingReadinessPillars(r)).not.toContain("journal");
+    expect(missingReadinessPillars(r)).not.toContain("skills");
+  });
+
   it("empty card → 0 met, level start", () => {
     const r = deriveWorkerReadiness(EMPTY);
     expect(r.met).toBe(0);

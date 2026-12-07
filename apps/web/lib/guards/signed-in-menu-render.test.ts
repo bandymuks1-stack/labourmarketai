@@ -19,10 +19,17 @@ vi.mock("@/lib/company/organization-doors", async (importOriginal) => ({
 vi.mock("@/lib/auth/context", () => ({ useAuthOptional: () => auth }));
 vi.mock("@/lib/navigation/signed-in-goals-server", () => ({ loadGoalAdmission: admission }));
 vi.mock("@/components/layouts/nav-auth-ctas", () => ({ useSignedInHint: () => true }));
-vi.mock("@/lib/i18n/navigation", () => ({
-  Link: "a",
-  getPathname: ({ href, locale }: { href: string; locale: string }) => `/${locale}${href}`,
-}));
+// The mock Link prefixes the locale exactly as the real next-intl Link does
+// (`localePrefix: "always"`), so a rendered href is the one the browser gets.
+vi.mock("@/lib/i18n/navigation", async () => {
+  const { createElement } = await import("react");
+  const getPathname = ({ href, locale }: { href: string; locale: string }) => `/${locale}${href}`;
+  function Link({ href, locale, prefetch, ...rest }: { href: string; locale?: string; prefetch?: boolean } & Record<string, unknown>) {
+    void prefetch;
+    return createElement("a", { ...rest, href: getPathname({ href, locale: locale ?? "lt" }) });
+  }
+  return { Link, getPathname };
+});
 vi.mock("next-intl", () => ({ useLocale: () => "lt", useTranslations: () => (key: string) => key }));
 vi.mock("next-intl/server", () => ({
   getLocale: async () => "lt",
@@ -76,14 +83,14 @@ describe("the shared authenticated category navigation", () => {
     const entry = await markup(shortcut);
     expect(entry).toContain('href="/lt/dashboard?category=organization"');
     expect(entry).toMatch(/<a\b[^>]*\sid="organization-areas-link"/);
-    expect(entry).not.toContain('href="/dashboard/projects"');
+    expect(entry).not.toContain('href="/lt/dashboard/projects"');
     const screen = await markup(directory);
-    expect(screen).toContain('href="/dashboard?category=menu#organization-areas-link"');
-    expect(screen).toContain('href="/dashboard/projects"');
-    expect(screen).toContain('href="/dashboard/company/needs"');
-    expect(screen).toContain('href="/dashboard/planning"');
+    expect(screen).toContain('href="/lt/dashboard?category=menu#organization-areas-link"');
+    expect(screen).toContain('href="/lt/dashboard/projects"');
+    expect(screen).toContain('href="/lt/dashboard/company/needs"');
+    expect(screen).toContain('href="/lt/dashboard/planning"');
     expect(screen).toContain("needsAgency");
-    expect(screen).not.toContain('href="/dashboard/company/education"');
+    expect(screen).not.toContain('href="/lt/dashboard/company/education"');
     expect(screen).not.toContain('data-testid="goal-rail"');
   });
 
@@ -98,7 +105,7 @@ describe("the shared authenticated category navigation", () => {
     expect(header).toContain(menu.otherPlaces);
     for (const id of ["tasks", "documents"]) {
       const command = COMMAND_REGISTRY.find((entry) => entry.id === id)!;
-      expect(header.match(new RegExp(`href="${command.route}"`, "g"))).toHaveLength(1);
+      expect(header.match(new RegExp(`href="/lt${command.route}"`, "g"))).toHaveLength(1);
     }
     expect(home).not.toContain(ADMIN_NAV_ITEM.href);
     expect(admission).not.toHaveBeenCalled();
@@ -130,7 +137,7 @@ describe("the shared authenticated category navigation", () => {
 
   it("shows the canonical operator card immediately and respects the operator's opt-out", async () => {
     auth.isAdmin = true;
-    expect(await markup(inDashboard(createElement(DashboardGoalRail)))).toContain(`href="${ADMIN_NAV_ITEM.href}"`);
+    expect(await markup(inDashboard(createElement(DashboardGoalRail)))).toContain(`href="/lt${ADMIN_NAV_ITEM.href}"`);
     auth.adminUiHidden = true;
     expect(await markup(inDashboard(createElement(DashboardGoalRail)))).not.toContain(ADMIN_NAV_ITEM.href);
   });
@@ -140,21 +147,21 @@ describe("the shared authenticated category navigation", () => {
     const work = await markup(await SignedInGoalNavigation({ selectedGoal: "work" }));
     const booking = COMMAND_REGISTRY.find((entry) => entry.id === "bookings")!;
     for (const href of [booking.route, "/dashboard/profile?tab=background", "/dashboard/profile?tab=skills"]) {
-      expect(work).toContain(`href="${href}"`);
+      expect(work).toContain(`href="/lt${href}"`);
     }
     const reviewInbox = COMMAND_REGISTRY.find((entry) => entry.id === "review_inbox")!;
-    expect(work).not.toContain(`href="${reviewInbox.route}"`);
+    expect(work).not.toContain(`href="/lt${reviewInbox.route}"`);
 
     const workers = async () => markup(await SignedInGoalNavigation({ selectedGoal: "workers" }));
     expect(await workers()).not.toContain('data-card-id="invite-worker"');
     admission.mockResolvedValue({ heldRoles: ["company"], opensCompanySpace: true, education: false });
     const employer = await workers();
-    expect(employer).toContain(`href="${reviewInbox.route}"`);
+    expect(employer).toContain(`href="/lt${reviewInbox.route}"`);
     const drafts = COMMAND_REGISTRY.find((entry) => entry.id === "candidates")!;
-    expect(employer).toContain(`href="${drafts.route}"`);
+    expect(employer).toContain(`href="/lt${drafts.route}"`);
     expect(await workers()).not.toContain('data-card-id="invite-worker"');
     admission.mockResolvedValue({ heldRoles: [], opensCompanySpace: true, education: false, invitationOrganizationId: "current-org" });
-    expect(await workers()).toContain('href="/dashboard/network?invite=1&amp;type=join_as_employee&amp;org=current-org"');
+    expect(await workers()).toContain('href="/lt/dashboard/network?invite=1&amp;type=join_as_employee&amp;org=current-org"');
   });
 
   it("offers roster and supply only inside an operating agency; scopes the learner invitation to the active institution", async () => {
@@ -166,14 +173,14 @@ describe("the shared authenticated category navigation", () => {
     expect(await partners()).not.toContain('data-card-id="invite-learner"');
     admission.mockResolvedValue({ ...ordinary, operatesAgency: true });
     const operating = await agency();
-    expect(operating).toContain('href="/dashboard/company/people#company-team"');
-    expect(operating).toContain('href="/dashboard/company/needs?audience=offer#demand-intake"');
+    expect(operating).toContain('href="/lt/dashboard/company/people#company-team"');
+    expect(operating).toContain('href="/lt/dashboard/company/needs?audience=offer#demand-intake"');
 
     admission.mockResolvedValue({ ...ordinary, education: true, canOpenEducation: true });
-    expect(await partners()).toContain('href="/dashboard/company/education"');
+    expect(await partners()).toContain('href="/lt/dashboard/company/education"');
     expect(await partners()).not.toContain('data-card-id="invite-learner"');
     admission.mockResolvedValue({ ...ordinary, education: true, canOpenEducation: true, invitationOrganizationId: "current-org" });
-    expect(await partners()).toContain('href="/dashboard/network?invite=1&amp;type=join_organization&amp;org=current-org&amp;relationship=student"');
+    expect(await partners()).toContain('href="/lt/dashboard/network?invite=1&amp;type=join_organization&amp;relationship=student&amp;org=current-org"');
     admission.mockResolvedValue({ ...ordinary, opensCompanySpace: false, education: true, operatesAgency: true, invitationOrganizationId: "stale" });
     expect(await partners()).not.toContain('data-card-id="invite-learner"');
     expect(await agency()).not.toContain('data-card-id="agency-roster"');
@@ -206,8 +213,8 @@ describe("the shared authenticated category navigation", () => {
     admission.mockResolvedValue({ heldRoles: ["worker"], opensCompanySpace, education: false });
     const html = await markup(await SignedInGoalNavigation({ selectedGoal: "workers" }));
     expect(html).toContain('data-testid="goal-panel" data-goal="workers"');
-    expect(html).toContain('href="/company-need"');
-    expect(html.includes('href="/dashboard/company/people"')).toBe(opensCompanySpace);
+    expect(html).toContain('href="/lt/company-need"');
+    expect(html.includes('href="/lt/dashboard/company/people"')).toBe(opensCompanySpace);
     expect(html).not.toContain('data-testid="goal-rail"');
     expect(html).not.toContain('data-card-id="area-journal"');
     expect(html).not.toContain('data-testid="profession-box"');

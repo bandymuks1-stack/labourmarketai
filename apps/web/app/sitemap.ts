@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { activeLocales } from "@/lib/i18n/config";
+import { WORKER_GUIDES, guideHreflang, guideUrl } from "@/lib/seo/worker-guides";
 import { localizedUrl, hreflangAlternates } from "@/lib/seo/metadata";
 import { SUPPORTED_COUNTRIES, isCountryPageIndexable } from "@/lib/labour-market/country-evidence";
 import { isVisionPublic } from "@/lib/config/vision-publication";
@@ -118,6 +119,21 @@ const COUNTRY_PATHS: readonly string[] = SUPPORTED_COUNTRIES.filter(isCountryPag
   (c) => `/labour-market/${c.toLowerCase()}`,
 );
 
+/**
+ * Worker acquisition guides (lib/seo/worker-guides.ts). Each guide exists in
+ * ONE content language under ONE UI locale, so it is emitted once — never per
+ * active locale (every other locale 404s) — with the hreflang cluster of the
+ * same guide in its other languages.
+ */
+function workerGuideEntries(): MetadataRoute.Sitemap {
+  return WORKER_GUIDES.map((g) => ({
+    url: guideUrl(g),
+    changeFrequency: "monthly",
+    priority: 0.7,
+    alternates: { languages: guideHreflang(g) },
+  }));
+}
+
 /** Core cross-sector audience pages — prioritised over secondary pages. */
 const CORE_PATHS: readonly string[] = [
   "/for-workers",
@@ -169,6 +185,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   entries.push(...answerHubEntries());
   entries.push(...answerCategoryEntries());
+  entries.push(...workerGuideEntries());
 
   return entries;
 }

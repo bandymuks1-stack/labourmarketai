@@ -111,7 +111,7 @@ jobs:
       contents: read
       issues: write # read the freeze, log an emergency on it
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/scripts
       - name: "Deploy freeze: refuse while a deploy-freeze issue is open (owner emergency excepted)"
@@ -135,7 +135,7 @@ jobs:
       sha256: ${{ steps.pack.outputs.sha256 }}
     steps:
       # Into its own folder, so it can't affect the checkout of the commit below. On workflow_run this is main's script.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: github.event_name == 'workflow_run'
         with:
           path: .deploy-check
@@ -195,7 +195,7 @@ jobs:
             [ "$attempt" -lt 7 ] && sleep 30
           done
           [ "$ok" -ge 1 ] || { echo "::error::no successful Quality Gates run for ${SHA}; wait for CI or (owner) set skip_quality_check"; exit 1; }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.resolve.outputs.skip != 'true'
         with:
           ref: ${{ steps.resolve.outputs.sha }}
