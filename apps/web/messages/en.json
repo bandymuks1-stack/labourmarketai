@@ -6953,14 +6953,16 @@
         "includes": "{count, plural, one {Includes # merged project row — its records are shown here.} other {Includes # merged project rows — their records are shown here.}}"
       },
       "teams": {
-        "title": "Teams on this project",
+        "title": "Who works on this project",
         "members": "{n, plural, one {# person} other {# people}}",
         "personTeam": "On team: {team}",
         "unnamed": "Unnamed team",
         "unnamedMember": "Member",
         "noMembers": "No members right now.",
         "unavailable": "The teams could not be loaded. Try again.",
-        "manage": "Change teams"
+        "manage": "Change teams",
+        "kindTeam": "team",
+        "individual": "Assigned one by one"
       },
       "organizationLink": "Organization's history and projects"
     },
@@ -7798,6 +7800,31 @@
       "failed": "Not disbanded: a membership could not be ended. Nothing was changed.",
       "historyTitle": "{count, plural, one {# disbanded brigade} other {# disbanded brigades}}",
       "historyLine": "disbanded {date}"
+    },
+    "structure": {
+      "title": "Team structure",
+      "scopeNote": "Shows the teams you manage and the company's active people.",
+      "kindTeam": "team",
+      "teamEmpty": "No members yet.",
+      "company": "Company",
+      "teamsCount": "{count, plural, one {team} other {teams}}",
+      "noTeams": "No teams yet.",
+      "outside": "Not in a team",
+      "outsideCapped": "Based on the first {count} people on the roster — more people may not be listed here.",
+      "outsideIncomplete": "The people who joined by invitation could not be read — this list may be incomplete.",
+      "ownerRoot": "Your teams",
+      "ownerScopeNote": "Teams are not linked to one company, so they are shown as your own, not under {company}."
+    },
+    "addSearch": "Search people",
+    "addSearchNone": "No one matches.",
+    "removeMember": {
+      "label": "Remove",
+      "question": "Remove {name} from this team? Their work history stays. If the team is on a project, they are no longer on it through the team.",
+      "confirm": "Yes, remove",
+      "cancel": "Cancel",
+      "done": "Removed from the team.",
+      "notAllowed": "You cannot remove this member.",
+      "failed": "Could not remove. Try again."
     }
   },
   "teamEnquiries": {
@@ -12039,7 +12066,8 @@
       }
     },
     "skills": {
-      "title": "Missing skills"
+      "title": "Missing skills",
+      "unknownTitle": "Skill coverage unknown"
     },
     "action": {
       "title": "Recommended next step",
@@ -13213,6 +13241,10 @@
       "planWork": "Review the accepted booking",
       "reviewOthers": "Review other candidates",
       "assignToProject": "Assign to a project"
+    },
+    "recheck": {
+      "withdrew": "This person withdrew from this need. Nothing was sent.",
+      "interestUnread": "Raised hands could not be read just now, so nothing was sent. Try again in a moment."
     }
   },
   "agencyClients": {
