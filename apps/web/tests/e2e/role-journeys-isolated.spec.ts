@@ -1274,14 +1274,17 @@ test("J-NAV phone groups. a group-2 card opens in the app and Back returns focus
   const rail = page.getByTestId("function-rail");
   const secondGroup = rail.locator('[data-rail-part="groups"] a').nth(1);
   await expect(secondGroup).toHaveAttribute("aria-current", "page");
-  const opener = rail.locator('a[data-card-id="numbers"]');
+  // Station cards carry `area-<station>` ids (signed-in-goals.ts `fromArea`).
+  // "Work in numbers" is the 9th or 10th Work card, so it is in group 2
+  // whether or not the worker-only opportunities card is admitted.
+  const opener = rail.locator('a[data-card-id="area-numbers"]');
   await expect(opener).toHaveAttribute("href", "/lt/dashboard/work-in-numbers");
   await expect(opener).toBeInViewport({ ratio: 1 });
   // The card's client handler (it remembers the opener in this history entry)
   // and its router link exist only once THIS node has hydrated: React attaches
   // its props to the node then. A tap before that follows the plain link.
   await page.waitForFunction(() => {
-    const node = document.querySelector('[data-testid="function-rail"] a[data-card-id="numbers"]');
+    const node = document.querySelector('[data-testid="function-rail"] a[data-card-id="area-numbers"]');
     return !!node && Object.keys(node).some((key) => key.startsWith("__reactProps"));
   });
   const documentLoads: string[] = [];
