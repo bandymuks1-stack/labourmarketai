@@ -4,6 +4,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
 import { TrustInsightCard } from "@/components/intelligence/trust-insight-card";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { getCompanyDemandIntelligence } from "@/lib/intelligence/intelligence-read";
 import { buildCompanyDemandTrustCard } from "@/lib/intelligence/trust-card-model";
 import { openDemandIntakeAsCompanyAction } from "@/lib/company/demand-intake-navigation";
@@ -114,7 +116,18 @@ export default async function CompanyWorkforcePlanningPage({
   const { locale } = await params;
   const { from: rawFrom, by: rawBy, plan: planOutcome } = await searchParams;
   setRequestLocale(locale);
+  // A `?org=` link naming another workspace: the switch (or "unavailable")
+  // INSTEAD of the page, decided in this request before any read
+  // (lib/navigation/workspace-link-gate.tsx). The role gate runs first except
+  // for an organization the person governs (lib/auth/org-link-recovery.ts).
+  const linkGate = await workspaceLinkGate("/dashboard/company/planning", searchParams, {
+    roleGate: () => requireRoleOrRedirect(locale, "company"),
+  });
+  if (linkGate) return linkGate;
   await requireRoleOrRedirect(locale, "company");
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
 
   const t = await getTranslations("workforcePlanning");
   // Skill chips show the locale label; a slug the catalogue does not name
@@ -240,7 +253,7 @@ export default async function CompanyWorkforcePlanningPage({
     if (target.kind === "route") {
       return (
         <Link
-          href={target.href as "/dashboard"}
+          href={keepWorkspaceParam(target.href as "/dashboard", currentOrg)}
           data-testid={testid}
           className={PRIMARY_CTA_CLASS}
         >
@@ -300,7 +313,7 @@ export default async function CompanyWorkforcePlanningPage({
     const linkClass =
       "inline-flex min-h-11 items-center rounded-md border border-ink-500 px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:border-brand-blue hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
     const links: { key: string; href: string }[] = [
-      { key: "project", href: "/dashboard/company/projects/new" },
+      { key: "project", href: keepWorkspaceParam("/dashboard/company/projects/new", currentOrg) },
       { key: "candidates", href: "/dashboard/candidates" },
       { key: "network", href: "/dashboard/network" },
     ];
@@ -370,7 +383,7 @@ export default async function CompanyWorkforcePlanningPage({
       <li>
         {entry.href ? (
           <Link
-            href={entry.href as "/dashboard"}
+            href={keepWorkspaceParam(entry.href as "/dashboard", currentOrg)}
             data-testid={`planning-zone-entry-${entry.id}`}
             className={`${rowClass} transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue`}
           >
@@ -554,7 +567,7 @@ export default async function CompanyWorkforcePlanningPage({
     if (from !== mondayOf(todayIso)) qs.set("from", from);
     if (by === "project") qs.set("by", "project");
     const s = qs.toString();
-    return (s ? `/dashboard/company/planning?${s}` : "/dashboard/company/planning") as "/dashboard";
+    return keepWorkspaceParam((s ? `/dashboard/company/planning?${s}` : "/dashboard/company/planning") as "/dashboard", currentOrg);
   };
   const timeline =
     commitments.status === "ok" && rosterWorkerIds.length > 0
@@ -637,6 +650,8 @@ export default async function CompanyWorkforcePlanningPage({
             data-testid="roster-timeline-jump"
           >
             {byProject ? <input type="hidden" name="by" value="project" /> : null}
+            {/* A GET form: its `org` travels as a field (round 7). */}
+            {currentOrg ? <input type="hidden" name="org" value={currentOrg} /> : null}
             <label className="sr-only" htmlFor="roster-timeline-date">
               {t("rosterTimeline.dateLabel")}
             </label>

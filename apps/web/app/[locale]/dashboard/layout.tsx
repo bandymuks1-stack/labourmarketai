@@ -24,6 +24,7 @@ import { readActiveRoleRows } from "@/lib/auth/profile-roles";
 import {
   DASHBOARD_ORG_LINK_HEADER,
   DASHBOARD_PATHNAME_HEADER,
+  DASHBOARD_SEARCH_HEADER,
   EDUCATION_DOOR_PATH,
   refusalDestination,
   routeRequirement,
@@ -32,6 +33,7 @@ import { readAdminUiHidden } from "@/lib/auth/admin-ui-pref";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
 import { workspaceOpensCompanySpace } from "@/lib/company/organization-authority";
+import { orgLinkRecoveryOrganization } from "@/lib/auth/org-link-recovery";
 import { isHistoryGrantPath } from "@/lib/organization-evidence/history-grant-paths";
 import { hasLiveHistoryReadGrant } from "@/lib/organization-evidence/history-read-access";
 import type { SwitchableOrganization } from "@/lib/company/organization-switch";
@@ -225,6 +227,16 @@ export default async function DashboardLayout({
   // grant, or any other path: the refusal below is unchanged.
   const historyGrantPage =
     companyMembershipArm && isHistoryGrantPath(gatedPath) && (await hasLiveHistoryReadGrant());
+  // A `?org=` LINK TO A COMPANY PAGE NAMING AN ORGANIZATION THE PERSON
+  // GOVERNS (PR #4014 round 3): a manager whose access is a governance
+  // membership in A, standing in B, must reach the "open A" switch the page's
+  // own server-side gate renders instead of itself (`workspaceLinkGate`), not
+  // a role refusal. The ONE rule
+  // (`orgLinkRecoveryOrganization`) admits only that case; without `?org=`, or
+  // naming an organization they do not govern, the refusal is unchanged.
+  const orgLinkRecoveryPage =
+    companyMembershipArm
+    && orgLinkRecoveryOrganization({ path: gatedPath, search: gateHeaders.get(DASHBOARD_SEARCH_HEADER), workspace }) !== null;
   // THE EDUCATION DOOR'S `?org=` LINK: a manager invited into an institution
   // holds its governance membership but no `profile_roles.company`, and while
   // another workspace is active this frame used to refuse before the page's
@@ -237,7 +249,7 @@ export default async function DashboardLayout({
   // to govern is unavailable, and otherwise runs `requireRoleOrRedirect`.
   const educationOrgLinkPage =
     companyMembershipArm && gatedPath === EDUCATION_DOOR_PATH && gateHeaders.get(DASHBOARD_ORG_LINK_HEADER) === "1";
-  if (companyMembershipArm && requirement && !workspaceOpensCompanySpace(workspace) && !historyGrantPage && !educationOrgLinkPage) {
+  if (companyMembershipArm && requirement && !workspaceOpensCompanySpace(workspace) && !historyGrantPage && !orgLinkRecoveryPage && !educationOrgLinkPage) {
     redirect(refusalDestination(locale, requirement));
   }
 
@@ -303,6 +315,8 @@ export default async function DashboardLayout({
     profile: tChat("navProfile"),
   };
 
+  // A link naming another workspace (`?org=`) is answered by the page itself,
+  // server-side, in the same request as its reads (PR #4014).
   const routedPage = (
     <Suspense key={workspace.activeWorkspaceId} fallback={<DashboardSectionLoading />}>
       {children}
@@ -342,7 +356,7 @@ export default async function DashboardLayout({
             cache miss, showing "Switching…". A NEW boundary may show its
             fallback, so the switch commits at once and the bell fills in. */}
         <Suspense key={workspace.activeWorkspaceId} fallback={null}>
-          <SpineStream activeRole={activeRole} />
+          <SpineStream activeRole={activeRole} workspaceId={workspace.activeWorkspaceId} />
         </Suspense>
         <SessionTelemetry />
         {/* A page from the build before a deploy reloads once instead of

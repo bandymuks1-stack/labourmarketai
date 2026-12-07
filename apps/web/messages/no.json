@@ -6034,7 +6034,8 @@
       "refresh": "Oppdater fra journalen",
       "submit": "Send til godkjenning",
       "sync": "Oppdater status",
-      "exportCsv": "Last ned CSV"
+      "exportCsv": "Last ned CSV",
+      "exportXlsx": "Last ned Excel"
     },
     "org": {
       "title": "Lagets timelister",
@@ -8529,6 +8530,10 @@
     "day": {
       "focusMissing": "Bookingen du åpnet, opptar ikke lenger denne dagen.",
       "focusUnread": "Bookingene kunne ikke lastes inn akkurat nå, så bookingen du åpnet kan ikke vises."
+    },
+    "sourceNotes": {
+      "bookingError": "Bookingene kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig.",
+      "planError": "Planlagt arbeid kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig."
     }
   }
 }

@@ -16,6 +16,7 @@
 import type { Role } from "@/lib/auth/actions";
 import type { Notification } from "@/lib/auth/context";
 import type { FeatureKey } from "@/lib/config/feature-availability";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 
 /** Counts the spine consumes — each one loaded by a per-surface helper that
  *  returns 0 on any missing-data state (rollout-safe, never fabricates). */
@@ -115,6 +116,10 @@ export interface SpineSignalDef {
    *  the nav tab and the module card then carry the same real count the
    *  bell shows. A signal without a featureKey badges no tab. */
   readonly featureKey?: FeatureKey;
+  /** The count is the ACTIVE organization's: the href names it (`?org=`,
+   *  lib/navigation/workspace-href.ts) so a click after a switch elsewhere
+   *  says so instead of showing another organization's list. */
+  readonly orgScoped?: true;
   readonly count: (c: SpineCounts) => number;
 }
 
@@ -165,6 +170,9 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // door carries the accept / decline controls, so answering there IS
     // what clears it. No featureKey: partners is a door inside the company
     // workspace, not a primary-nav tab (the badge stays on the company card).
+    // NOT orgScoped (PR #4014 round 13): `listMyConnectionInvites` reads the
+    // invites addressed to the ACCOUNT (every organization it answers for),
+    // so binding the active one would claim a scope the count was not read in.
     href: "/dashboard/company/partners#pending-connection-invites",
     count: (c) => c.pendingConnectionInvites,
   },
@@ -207,6 +215,9 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // (state-derived; a withdrawn offer, or a placement the worker declined /
     // that ended, makes it wait again — `sharedNeedsAwaitingWorker`). No featureKey,
     // same reasoning as the connection invites above.
+    // NOT orgScoped (PR #4014 round 10): `listSharedRequestsForAgency` counts
+    // the shares of EVERY agency the person owns, so binding the active one
+    // would claim a scope the count was not read in (as the absences below).
     href: "/dashboard/company/partners?view=awaiting-offer#shared-requests-awaiting-offer",
     count: (c) => c.sharedRequestsAwaitingOffer,
   },
@@ -218,6 +229,7 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // scouting page clears it. No featureKey: scouting is a door inside the
     // company workspace.
     href: "/dashboard/company/scouting?pendingOffers=candidates",
+    orgScoped: true,
     count: (c) => c.openCandidateOffers,
   },
   {
@@ -226,6 +238,7 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // A brigade offered itself as one unit against one of this company's
     // needs. The focused scouting view shows all still offered rows.
     href: "/dashboard/company/scouting?pendingOffers=teams",
+    orgScoped: true,
     count: (c) => c.openTeamOffers,
   },
   {
@@ -246,6 +259,9 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // (same shape as pending-bookings). A person waiting on you, so it ranks
     // above passive news; no featureKey because absences is a module card,
     // not a primary-nav tab, so the badge stays card-level.
+    // NOT orgScoped (PR #4014 round 3): the count is the account-wide queue
+    // (`getManagerPendingAbsences`, every request the person may decide), so
+    // naming the active organization would claim a scope it was not read in.
     href: "/dashboard/absences?view=pending#pending-absence-reviews",
     count: (c) => c.pendingAbsenceReviews ?? 0,
   },
@@ -269,6 +285,8 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
 export function buildSpineNotifications(
   counts: SpineCounts,
   role: Role,
+  /** The workspace the counts were read in (an org id or the personal sentinel). */
+  workspaceId: string | null = null,
 ): Notification[] {
   return SPINE_SIGNALS.flatMap((s) => {
     const count = s.count(counts);
@@ -282,7 +300,7 @@ export function buildSpineNotifications(
         read_at: null,
         created_at: "",
         count,
-        href: s.href,
+        href: s.orgScoped ? workspaceHref(s.href, workspaceId) : s.href,
       },
     ];
   });
