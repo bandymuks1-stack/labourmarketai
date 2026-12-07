@@ -235,6 +235,11 @@ begin
               and public.can_view_worker(w.id))) h;
 end $$;
 
+-- Its privileges, restated so this file is self-contained: exactly the ACL of
+-- 20261021095500 (the proof compares it before and after).
+revoke all on function public.worker_skill_confirmations_standing_v1(uuid[]) from public, anon;
+grant execute on function public.worker_skill_confirmations_standing_v1(uuid[]) to authenticated;
+
 create or replace function public.conversation_counterpart_professional_view_v1(p_conversation_id uuid)
 returns jsonb
 language plpgsql
