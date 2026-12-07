@@ -1,8 +1,9 @@
--- invitation-lifecycle-v1: owner-ordered full invitation lifecycle (PR #4003, review round 30).
+-- invitation-lifecycle-v1: owner-ordered full invitation lifecycle (PR #4003, review round 30; LC7 owner decision 2026-12-07, option B).
 -- Synthetic data only. Run by invitation-lifecycle-v1.sh after the migration is applied.
 -- invitation created -> link live -> registration (e-mail, Google, Google Workspace, LinkedIn)
 -- -> unfinished onboarding -> link lapses -> revival within 90 days, refusal after
--- -> accept / repeat / wrong person; decline, revoke and renewal are in the full scratch matrix.
+-- -> accept / repeat / wrong person; Google without mailbox proof -> the existing one-time e-mail confirmation (LC7);
+-- decline, revoke and renewal are in the full scratch matrix.
 \set ON_ERROR_STOP 1
 \pset format unaligned
 \pset tuples_only on
@@ -286,6 +287,54 @@ insert into r values ('LC3 by id afterwards: already_accepted', public.t_oc(publ
 reset role;
 insert into r values ('LC3 one profile, one acceptance', (select count(*)::text from public.profiles where id = '00000000-0000-0000-0000-000000003301') || '/' ||
   (select count(*)::text from public.invitation_acceptances where invitation_id = '10000000-0000-0000-0000-000000003301'), '1/1');
+
+-- LC7 (OWNER DECISION 2026-12-07, option B): Google sign-in by itself does not prove control
+-- of the invited mailbox. A Google-only account whose verified Google e-mail MATCHES the invited
+-- address, but on a domain Google is not authoritative for (no Gmail, no hosted-domain claim),
+-- is "verified" in general but has no mailbox proof. While the link is live: no receipt, no
+-- invitation details, no list row, no acceptance through any door, also after a second Google
+-- sign-in. The EXISTING one-time e-mail confirmation (request + mailed link) is the only way on;
+-- after it the referral is accepted once. Nothing new: the same request/confirm functions.
+insert into public.invitations (id, invitation_type, invited_email, external_source_slug, created_at, expires_at, status, max_uses, declared_context, token_hash)
+values ('10000000-0000-0000-0000-000000003701', 'join_platform', 'lc7@consumer-lc.example', 'lc7p', now() - interval '2 days', now() + interval '12 days', 'pending', 1, '{"trades":["tiler"]}',
+        encode(extensions.digest('tok-lc7', 'sha256'), 'hex'));
+select pg_temp.mk_user('00000000-0000-0000-0000-000000003701', 'lc7@consumer-lc.example', '1 hour', null);
+-- a provider-asserted "verified" record exists (social sign-up); it is not a mailbox proof
+insert into public.email_verifications_v1 (profile_id, email, method, verified_at)
+values ('00000000-0000-0000-0000-000000003701', 'lc7@consumer-lc.example', 'social_provider', now() - interval '1 hour');
+select pg_temp.mk_google('00000000-0000-0000-0000-000000003701', 'lc7@consumer-lc.example', '1 hour', '1 minute');
+set role authenticated;
+select public.t_as_s('00000000-0000-0000-0000-000000003701', 'lc7@consumer-lc.example', '50000000-0000-0000-0000-000000003701', 'oauth', public.t_gts('00000000-0000-0000-0000-000000003701'));
+insert into r values ('LC7 Google e-mail matches and is verified (the account counts as verified in general)', public.session_email_verified_v1()::text, 'true');
+insert into r values ('LC7 Google callback while live: no invitation receipt (Google alone is not mailbox proof)', (public.confirm_my_email_v1(true)) ->> 'outcome' || '/' || public.t_receipts('00000000-0000-0000-0000-000000003701'), 'checked/0');
+insert into r values ('LC7 preview by token: proof request only', (public.get_invitation_preview_v2('tok-lc7')) ->> 'outcome', 'email_unverified');
+insert into r values ('LC7 preview reveals no invitation details', ((public.get_invitation_preview_v2('tok-lc7')) ?| array['invited_email','declared_context','inviter_name','status'])::text, 'false');
+insert into r values ('LC7 list: nothing listed, proof asked', (public.list_invitations_for_me_v1(true) ->> 'email_unverified') || '/' || jsonb_array_length(public.list_invitations_for_me_v1(true) -> 'items'), 'true/0');
+insert into r values ('LC7 no bypass: token door', public.t_oc(public.accept_invitation_v2('tok-lc7')), 'email_unverified');
+insert into r values ('LC7 no bypass: by-id door with revival (onboarding)', public.t_oc(public.accept_invitation_by_id_v2('10000000-0000-0000-0000-000000003701', true)), 'email_unverified');
+insert into r values ('LC7 no bypass: by-id door (sign-in retry)', public.t_oc(public.accept_invitation_by_id_v2('10000000-0000-0000-0000-000000003701')), 'email_unverified');
+reset role;
+-- a second, fresh Google sign-in (new session) changes nothing
+select pg_temp.google_sign_in('00000000-0000-0000-0000-000000003701');
+set role authenticated;
+select public.t_as_s('00000000-0000-0000-0000-000000003701', 'lc7@consumer-lc.example', '50000000-0000-0000-0000-000000003702', 'oauth', public.t_gts('00000000-0000-0000-0000-000000003701'));
+insert into r values ('LC7 no bypass: a fresh Google sign-in, token door', public.t_oc(public.accept_invitation_v2('tok-lc7')) || '/' || public.t_receipts('00000000-0000-0000-0000-000000003701'), 'email_unverified/0');
+-- the existing one-time e-mail confirmation: the invitation request, then the mailed link
+insert into r values ('LC7 existing one-time confirmation requested for the invitation', (public.request_email_verification_v1(true)) ->> 'outcome', 'requested');
+insert into r values ('LC7 the Google session itself cannot confirm (no one-time link)', (public.confirm_my_email_v1()) ->> 'outcome', 'no_proof');
+insert into r values ('LC7 still refused before the mailed link is used', public.t_oc(public.accept_invitation_v2('tok-lc7')), 'email_unverified');
+select pg_sleep(1.2);
+select public.t_as_s('00000000-0000-0000-0000-000000003701', 'lc7@consumer-lc.example', '50000000-0000-0000-0000-000000003703', 'otp', floor(extract(epoch from clock_timestamp()))::bigint);
+insert into r values ('LC7 mailed one-time link opened: mailbox proved', (public.confirm_my_email_v1()) ->> 'outcome', 'verified');
+insert into r values ('LC7 after confirmation: preview ok', (public.get_invitation_preview_v2('tok-lc7')) ->> 'outcome', 'ok');
+insert into r values ('LC7 after confirmation: accepted by token', public.t_oc(public.accept_invitation_v2('tok-lc7')), 'accepted');
+insert into r values ('LC7 repeat by id: already_accepted', public.t_oc(public.accept_invitation_by_id_v2('10000000-0000-0000-0000-000000003701', true)), 'already_accepted');
+reset role;
+insert into r values ('LC7 one profile, one acceptance, proof is mailbox_proof bound to that session, no Google receipt',
+  (select count(*)::text from public.profiles where id = '00000000-0000-0000-0000-000000003701') || '/' ||
+  (select count(*)::text from public.invitation_acceptances where invitation_id = '10000000-0000-0000-0000-000000003701') || '/' ||
+  (select method || ':' || (invitation_proof_session = '50000000-0000-0000-0000-000000003703')::text from public.email_verifications_v1 where profile_id = '00000000-0000-0000-0000-000000003701') || '/' ||
+  public.t_receipts('00000000-0000-0000-0000-000000003701'), '1/1/mailbox_proof:true/0');
 
 reset role;
 select case when got is not distinct from want then 'PASS' else 'FAIL' end || ' | ' || label || ' | got=' || coalesce(got,'null') || ' want=' || want from r;
