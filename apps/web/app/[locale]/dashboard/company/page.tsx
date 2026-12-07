@@ -6,6 +6,8 @@ import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam, workspaceLinkHref } from "@/lib/navigation/workspace-href";
 import { actsAsAgency, resolveNeedsAudience } from "@/lib/company/agency-capability";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import {
@@ -44,8 +46,6 @@ import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/company", "roleDashboards.company.title");
 
-
-
 /**
  * DABAR — the organization's first screen (owner IA correction 2026-09-16,
  * design/final/03 §0, §2).
@@ -76,7 +76,13 @@ export default async function CompanyDashboardPage({
 }: { params: Promise<{ locale: string }>; searchParams?: Promise<{ view?: string | string[] }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // `?org=` naming another workspace: answered here, first (lib/navigation/workspace-link-gate.tsx).
+  const linkGate = await workspaceLinkGate("/dashboard/company", searchParams, { roleGate: () => requireRoleOrRedirect(locale, "company") });
+  if (linkGate) return linkGate;
   await requireRoleOrRedirect(locale, "company");
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
 
   const t = await getTranslations("roleDashboards.company");
   const tDoors = await getTranslations("organizationDoors.pages.now");
@@ -223,21 +229,10 @@ export default async function CompanyDashboardPage({
     },
     // Planning conflicts (owner programme 2026-10-12, manager clarity in three
     // seconds): who is committed twice on the same days, straight to the list.
-    {
-      key: "conflicts",
-      count: rosterConflicts,
-      href: `/${locale}/dashboard/company/planning#roster-timeline`,
-    },
-    {
-      key: "invitations",
-      count: pendingCount,
-      href: `/${locale}/dashboard/company/people?view=team#company-invitations`,
-    },
-    {
-      key: "claims",
-      count: claimableIntakes.length,
-      href: `/${locale}/dashboard/company/needs#company-claims`,
-    },
+    // This organization's counts name it (`org`, PR #4014 round 6): its page's gate says when the workspace moved.
+    { key: "conflicts", count: rosterConflicts, href: `/${locale}${workspaceLinkHref("/dashboard/company/planning#roster-timeline", capabilityOrgId)}` },
+    { key: "invitations", count: pendingCount, href: `/${locale}${workspaceLinkHref("/dashboard/company/people?view=team#company-invitations", capabilityOrgId)}` },
+    { key: "claims", count: claimableIntakes.length, href: `/${locale}${workspaceLinkHref("/dashboard/company/needs#company-claims", capabilityOrgId)}` },
   ];
   // UNKNOWN IS NOT ZERO (SEP-7): an entry whose read failed is never dropped as
   // "nothing waiting" - it is listed apart as "could not be read".
@@ -249,19 +244,19 @@ export default async function CompanyDashboardPage({
   const primaryActions = [
     {
       key: "project",
-      href: "/dashboard/company/projects/new",
+      href: keepWorkspaceParam("/dashboard/company/projects/new", currentOrg),
       label: tDoors("newProject"),
       icon: <FolderPlus className="h-4 w-4" aria-hidden />,
     },
     {
       key: "invite",
-      href: "/dashboard/network?invite=1&type=join_as_employee",
+      href: keepWorkspaceParam("/dashboard/network?invite=1&type=join_as_employee", currentOrg),
       label: tDoors("invite"),
       icon: <UserPlus className="h-4 w-4" aria-hidden />,
     },
     {
       key: "history",
-      href: "/dashboard/company/history",
+      href: keepWorkspaceParam("/dashboard/company/history", currentOrg),
       label: tDoors("importHistory"),
       icon: <History className="h-4 w-4" aria-hidden />,
     },

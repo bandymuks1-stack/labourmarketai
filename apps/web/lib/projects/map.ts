@@ -72,7 +72,7 @@ async function readAccessFingerprint(
 }
 
 export async function listProjectMap(
-  opts: { readonly finishedPage?: number } = {},
+  opts: { readonly finishedPage?: number; readonly organizationId?: string | null } = {},
 ): Promise<ProjectMapCard[]> {
   const projects = await listManagedProjects(opts);
   if (projects.length === 0) return [];

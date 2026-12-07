@@ -6,6 +6,10 @@ import { OfferNoticePanel } from "../offer-notice-panel";
 
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { linkedOrganizationAdmissible } from "@/lib/auth/org-link-recovery";
+import { pageWorkspaceOf, repeatedWorkspaceParamNotice, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { offerNoticeWorkspaceRecovery } from "@/lib/navigation/linked-workspace-notice";
+import { keepWorkspaceParam, workspaceHref } from "@/lib/navigation/workspace-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { ManagerScopeNotice } from "@/components/app/organization/manager-scope-notice";
@@ -25,7 +29,7 @@ import { companyRosterPeople } from "@/lib/company/people-outside-teams";
 import { teamStructureScope } from "@/lib/company/team-structure-scope";
 import { getOrgMembersData, readOrgMemberReviewSelection } from "@/lib/operations/org-members";
 import { isUuid } from "@/lib/journal/counterparty-review-model";
-import { REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
+import { memberReviewModeOf, REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
 import { getTeamBrigadesData } from "@/lib/company/team-brigades";
 import { Unreadable, retryLabels } from "@/components/app/home/region-frame";
 import { CompanyTeamStructure } from "@/components/app/organization/company-team-structure";
@@ -62,7 +66,8 @@ import { OrganizationRosterSection } from "@/components/app/organization-roster-
 import { WorkerReadinessSummary } from "@/components/app/worker-readiness-summary";
 import { ManagerEvidenceCard } from "@/components/app/manager-evidence-card";
 import { OrgMembersPanel } from "@/components/app/org-members-panel";
-import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
+import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-changed-notice";
+import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
 import { LifecycleSection } from "../lifecycle-section";
 import { CompanyNoProfileGuide } from "@/components/app/company-next-actions";
 import { PageTitle } from "@/components/app/premium/page-title";
@@ -87,22 +92,24 @@ async function UnavailableTeamList() {
 const MEMBERS_LINK = "?view=members#org-members";
 
 async function ReviewWorkspaceRecovery({ organizationId, title }: { organizationId: string | null; title: string }) {
-  const review = await getTranslations("companyModel.today");
-  const workspaces = organizationId ? (await getWorkspaceContext()).workspaces : [];
+  const [review, labels] = await Promise.all([getTranslations("companyModel.today"), workspaceNoticeLabels()]);
+  const context = organizationId ? await getWorkspaceContext() : null;
+  const workspaces = context?.workspaces ?? [];
   const target = workspaces.find((workspace) => workspace.kind === "organization"
     && workspace.companyBound === true && workspace.id === organizationId);
-  if (!target) {
-    return <Notice title={<PageTitle>{title}</PageTitle>} testId="member-review-workspace-unavailable"
-      destination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }}>{review("workspaceUnavailable")}</Notice>;
-  }
-  const open = await getTranslations("companyWorkHistory.business.workspace");
-  return (
-    <Notice title={<PageTitle>{title}</PageTitle>} testId="member-review-workspace-changed"
-      action={<OpenWorkspaceButton organizationId={target.id} label={review("openWorkspace")}
-        pendingLabel={open("opening")} errorLabel={open("error")} />}>
-      {review("workspaceChanged")}
-    </Notice>
-  );
+  // Not in an INCOMPLETE membership list: unknown, so try again, never
+  // "unavailable" (decision 0022, PR #4014 round 6).
+  const unknown = context?.membershipsComplete === false
+    && !workspaces.some((workspace) => workspace.kind === "organization" && workspace.id === organizationId);
+  return target
+    ? <WorkspaceChangedNotice state="changed" organizationId={target.id} labels={labels}
+        title={<PageTitle>{title}</PageTitle>} testId="member-review-workspace-changed" />
+    : unknown
+    ? <WorkspaceChangedNotice state="read-failed" labels={labels} title={<PageTitle>{title}</PageTitle>}
+        testId="member-review-workspace-read-failed" />
+    : <WorkspaceChangedNotice state="unavailable" labels={labels} title={<PageTitle>{title}</PageTitle>}
+        testId="member-review-workspace-unavailable"
+        unavailableDestination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }} />;
 }
 
 async function MemberReviewStation({ organizationId, mode, title }: {
@@ -121,7 +128,7 @@ async function MemberReviewStation({ organizationId, mode, title }: {
     <section id="org-members" className="flex scroll-mt-20 flex-col gap-4" data-testid="company-people-review"
       data-review={mode}>
       <header className="flex flex-col gap-1">
-        <PageBack href={`${PEOPLE_HREF}${MEMBERS_LINK}`} prefetch={false}>{labels.title}</PageBack>
+        <PageBack href={workspaceHref(`${PEOPLE_HREF}${MEMBERS_LINK}`, organizationId)} prefetch={false}>{labels.title}</PageBack>
         <PageTitle>{title}</PageTitle>
       </header>
       {selection.kind === "unavailable" ? (
@@ -152,25 +159,70 @@ export default async function CompanyPeoplePage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams, ["org", "organization"]);
+  if (repeatedOrg) return repeatedOrg;
   const sp = (await searchParams) ?? {};
   const rawLc = typeof sp.lc === "string" ? sp.lc : "";
   const lifecycleNotice = isLifecycleNotice(rawLc) ? rawLc : null;
   const requestedView = typeof sp.view === "string" ? sp.view : lifecycleNotice ? "employment" : "team";
-  const reviewMode = requestedView === "members" && (sp.review === "off" || sp.review === "recorded") ? sp.review : null;
+  const reviewMode = memberReviewModeOf(requestedView, sp.review);
   const wantsTeam = !["menu", "import", "members", "employment", "more"].includes(requestedView);
+  // A `?org=` link naming another workspace: the switch (or "unavailable")
+  // INSTEAD of the page, decided in this request before any read
+  // (lib/navigation/workspace-link-gate.tsx). The role gate runs first except
+  // for an organization the person governs (lib/auth/org-link-recovery.ts).
+  const linkGate = await workspaceLinkGate("/dashboard/company/people", sp, {
+    roleGate: () => requireRoleOrRedirect(locale, "company"),
+  });
+  if (linkGate) return linkGate;
+  // `?org=` is the one workspace param (lib/navigation/workspace-href.ts);
+  // `?organization=` is its older alias.
+  const reviewedParam = sp.org ?? sp.organization;
+  const reviewedOrganizationId = isUuid(reviewedParam) ? reviewedParam.toLowerCase() : null;
+  const reviewTitle = reviewMode === "off" ? (await getTranslations("orgMembers"))("reviewOff")
+    : reviewMode === "recorded" ? (await getTranslations("roleDashboards.company.decisions"))("reviewOff") : null;
+  // MEMBER REVIEW RECOVERY BEFORE THE ROLE GATE (PR #4014 round 8): the link
+  // gate skips this mode, so a `?org=A` member review link opened by a person
+  // who governs A (access by membership, no `profile_roles.company`) while
+  // another workspace is active answers "open A" here, never a role refusal.
+  // The ONE rule the layout admits by (`linkedOrganizationAdmissible`); a
+  // person who does not govern A meets the unchanged role gate.
+  if (reviewMode && reviewTitle && reviewedOrganizationId) {
+    const recoveryWorkspace = await getWorkspaceContext();
+    if (
+      linkedOrganizationAdmissible(recoveryWorkspace, reviewedOrganizationId)
+      && reviewedOrganizationId !== recoveryWorkspace.activeWorkspaceId.toLowerCase()
+    ) {
+      return <ReviewWorkspaceRecovery organizationId={reviewedOrganizationId} title={reviewTitle} />;
+    }
+  }
+  // OFFER NOTICE RECOVERY BEFORE THE ROLE GATE (round 14): an offer notice
+  // link naming another organization the person governs answers "open <org>"
+  // (the offer link kept for after the switch); anyone else meets the
+  // unchanged role gate below.
+  if (sp.offerNotice !== undefined) {
+    const offerRecovery = await offerNoticeWorkspaceRecovery(sp.org, {
+      title: <PageTitle>{(await getTranslations("organizationDoors.pages.people"))("title")}</PageTitle>,
+      testId: "people-offer-workspace-recovery",
+    });
+    if (offerRecovery) return offerRecovery;
+  }
   await requireRoleOrRedirect(locale, "company");
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
 
   const t = await getTranslations("organizationDoors.pages.people");
   const tNetwork = await getTranslations("network");
 
   const employerCtx = await resolveEmployerCompanyContext();
   if (sp.offerNotice !== undefined) {
-    return <OfferNoticePanel employer={employerCtx} surface="people" rawKind={sp.offerNotice}
+    return <OfferNoticePanel employer={employerCtx} surface="people" rawKind={sp.offerNotice} rawOrganizationId={sp.org}
       rawOfferId={sp.offer} backLabel={t("title")} />;
   }
-  const reviewedOrganizationId = isUuid(sp.organization) ? sp.organization.toLowerCase() : null;
-  const reviewTitle = reviewMode === "off" ? (await getTranslations("orgMembers"))("reviewOff")
-    : reviewMode === "recorded" ? (await getTranslations("roleDashboards.company.decisions"))("reviewOff") : null;
   if (reviewMode && reviewTitle && (!reviewedOrganizationId || employerCtx.kind !== "ok"
     || employerCtx.organizationId !== reviewedOrganizationId)) {
     return <ReviewWorkspaceRecovery organizationId={reviewedOrganizationId} title={reviewTitle} />;
@@ -441,7 +493,7 @@ export default async function CompanyPeoplePage({
         {view === "menu" ? (
           <PageBack href={dashboardGoalHref("menu")}>{tNav("areas")}</PageBack>
         ) : (
-          <PageBack href={PEOPLE_MENU_HREF} data-testid="company-people-back">{t("title")}</PageBack>
+          <PageBack href={keepWorkspaceParam(PEOPLE_MENU_HREF, currentOrg)} data-testid="company-people-back">{t("title")}</PageBack>
         )}
         <PageTitle>{titles[view]}</PageTitle>
         {showTeam && <p
@@ -479,7 +531,7 @@ export default async function CompanyPeoplePage({
             key: "team",
             icon: Users,
             label: workersLabels.title,
-            href: PEOPLE_HREF,
+            href: keepWorkspaceParam(PEOPLE_HREF, currentOrg),
             prefetch: false,
             emphasis: inviteLeads ? "default" : "primary",
             testId: "company-people-team-card",
@@ -488,7 +540,7 @@ export default async function CompanyPeoplePage({
             key: "brigades",
             icon: Network,
             label: tBrigades("title"),
-            href: `${PEOPLE_HREF}#team-brigades`,
+            href: keepWorkspaceParam(`${PEOPLE_HREF}#team-brigades`, currentOrg),
             prefetch: false,
             testId: "company-people-brigades-card",
           },
@@ -507,7 +559,7 @@ export default async function CompanyPeoplePage({
             label: tImport("title"),
             hint: tRoster("title"),
             hintAlways: true,
-            href: `${PEOPLE_HREF}?view=import`,
+            href: keepWorkspaceParam(`${PEOPLE_HREF}?view=import`, currentOrg),
             prefetch: false,
             testId: "company-people-import-card",
           }] : []),
@@ -515,7 +567,7 @@ export default async function CompanyPeoplePage({
             key: "members",
             icon: UserRoundCheck,
             label: orgMembers ? orgMembersLabels.title : tManagerEvidence("title"),
-            href: `${PEOPLE_HREF}?view=members`,
+            href: keepWorkspaceParam(`${PEOPLE_HREF}?view=members`, currentOrg),
             prefetch: false,
             testId: "company-people-members-card",
           }] : []),
@@ -523,7 +575,7 @@ export default async function CompanyPeoplePage({
             key: "employment",
             icon: ClipboardList,
             label: tLifecycle("title"),
-            href: `${PEOPLE_HREF}?view=employment`,
+            href: keepWorkspaceParam(`${PEOPLE_HREF}?view=employment`, currentOrg),
             prefetch: false,
             testId: "company-people-employment-card",
           }] : []),
@@ -618,7 +670,7 @@ export default async function CompanyPeoplePage({
                   </li>
                 ))}
               </ul>
-              <Link href={`${PEOPLE_HREF}${MEMBERS_LINK}` as "/dashboard"} className="w-fit text-sm text-brand-blue hover:underline">
+              <Link href={keepWorkspaceParam(`${PEOPLE_HREF}${MEMBERS_LINK}` as "/dashboard", currentOrg)} className="w-fit text-sm text-brand-blue hover:underline">
                 {tInviteLinked("manage")}
               </Link>
             </section>

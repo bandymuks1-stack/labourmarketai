@@ -451,7 +451,8 @@
       "projectOnCard": "Projektas: {name}",
       "noProjectOnCard": "Be projekto"
     },
-    "loadFailed": "Peržiūros eilės nepavyko įkelti. Tai nereiškia, kad peržiūrėti nėra ko — pabandykite dar kartą."
+    "loadFailed": "Peržiūros eilės nepavyko įkelti. Tai nereiškia, kad peržiūrėti nėra ko — pabandykite dar kartą.",
+    "mayBeIncomplete": "Įrašų per daug, kad būtų perskaityti vienu kartu, todėl šis sąrašas gali būti neišsamus."
   },
   "listEmpty": "Kol kas neturite darbo įrašų — jūsų įrašai atsiras čia.",
   "listEmptyTitle": "Pradėkite kurti darbo įrašus",
