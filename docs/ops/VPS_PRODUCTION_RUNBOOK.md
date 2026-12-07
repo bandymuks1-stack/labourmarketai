@@ -94,7 +94,7 @@ pair tokens) stay OFF until the owner re-supplies or regenerates them (§6).
 | Commercial handoffs | `/api/cron/commercial-handoffs` (06:00 UTC) | **running** (measured 2026-10-23: the 06:00 UTC sweep read the queue; consented hand-offs are delivered by the immediate path) | VPS cron.d |
 | Job alerts | `/api/cron/job-alerts` (06:17 UTC) | the GitHub `job-alerts-cadence.yml` no-op was **removed** (it never had `CRON_SECRET`; nginx 404s `/api/cron/*` from the internet) | VPS cron.d (line present in the bundle) |
 | Billing recovery | `/api/cron/billing-recovery` | `billing-recovery-cadence.yml` kept **dispatch-only** (schedule removed; its static gate stays reviewable). Since 2026-10-23 it makes **no HTTP call**: nginx 404s `/api/cron/*` from the internet, so a runner call could never succeed; an open gate fails loudly and points at `lm-cron.sh billing-recovery` on the VPS. `apps/web/vercel.json` keeps its `crons` block unchanged: three guards read it as the schedule declaration and the Vercel project is disabled, so the block is inert documentation | VPS cron.d line added only with the Stripe GO |
-| **DB backup** | `db-backup.yml`, every 4 h with a skip guard (one backup a day): `pg_dump` on the runner (`public` + `auth` + `storage` metadata + `supabase_migrations` ledger) through the owner-approved read role `SUPABASE_BACKUP_DB_URL` (or a temporary CLI login role via `SUPABASE_ACCESS_TOKEN`) → **restore drill** with exact schema-object and per-table row proof → Storage **files** + pg_cron job definitions downloaded via the Storage API and size-checked → both `age`-encrypted to the VPS public key → shipped via the forced-command receiver (`backup`) → `/root/lm-prod/backups/` (700/600), 14-day rotation | **producing backups since 2026-11-03** (drill 41636950462, full 41637888590); completeness proof + files bundle 2026-11-03 (§9.1.0) | GitHub-side dump; VPS stores ciphertext only; no DB password typed anywhere |
+| **DB backup** | `db-backup.yml`, every 4 h with a 12 h skip guard (one or two backups a day): `pg_dump` on the runner (`public` + `auth` + `storage` metadata + `supabase_migrations` ledger) through the owner-approved read role `SUPABASE_BACKUP_DB_URL` (or a temporary CLI login role via `SUPABASE_ACCESS_TOKEN`) → **restore drill** with exact schema-object and per-table row proof → Storage **files** + pg_cron job definitions downloaded via the Storage API and size-checked → both `age`-encrypted to the VPS public key → shipped via the forced-command receiver (`backup`) → `/root/lm-prod/backups/` (700/600), retention: at most 20 sets and 14 days, free-space floor (§9.1.0c) | **producing backups since 2026-11-03** (drill 41636950462, full 41637888590); completeness proof + files bundle 2026-11-03 (§9.1.0) | GitHub-side dump; VPS stores ciphertext only; no DB password typed anywhere |
 | NAV (Norway) ingestion | `nav-supply-cadence.yml` 02/08/14/20 UTC (GitHub, service role) | GREEN after migration | keep (GitHub) |
 | Sweden ingestion | `sweden-supply-cadence.yml` 01/09/17 UTC | GREEN | keep |
 | Freshness check | `ingestion-freshness.yml` 04/10/16/22 UTC | GREEN | keep |
@@ -274,7 +274,7 @@ it no backup can be decrypted.
 - that a stored file decrypts: the drill runs on the plaintext before encryption, and the receiver never holds the key at that step. Decryption is a manual check, last done 2026-11-03 over root SSH on the VPS with the VPS's key. The owner's offline copy of the key has not been shown to decrypt;
 - a restore into a real Supabase project;
 - that the scope is complete on every run: if `auth` and the other schemas cannot be read, the job falls back to `public` only and stays green, with a warning;
-- anything after the 14-day rotation.
+- anything older than the retention (§9.1.0c): at most 20 sets and 14 days.
 - role memberships and role attributes: `pg_dump` does not hold them, so the drill creates every source role as a plain role. The grants are exact; what each role can inherit is not in the backup;
 - that grants apply on a real Supabase target: the drill restores as a superuser and keeps owners, which the project's `postgres` role cannot do there (§9.1.1 step 5).
 
@@ -285,6 +285,41 @@ it no backup can be decrypted.
 **Independence.** The automatic copies are in one place, on the production VPS, next to the app and its key. There is no automatic second destination, which is an owner decision. Other copies: encrypted files copied by hand on 2026-11-03 to the owner's PC, which do not update, and Supabase's managed Pro backups, whose list could not be read with the tools available (they hold no Storage files).
 
 **The scheduler is not reliable for this repository.** Measured 2026-10-28 to 11-04: `*/5` ran 31 times out of 2,017 slots, hourly workflows about 28 of 168, and six-hourly ones started 3 to 6 h late, with gaps up to 12.7 h. The 26 h check runs on the same scheduler, so if GitHub's schedule stops, the backup and its alarm stop together. A trigger outside GitHub is proposed separately and is not installed.
+
+### 9.1.0c Backup retention and free space on the VPS (2026-12-08)
+
+**Why.** With the 12 h skip window (#4006) up to two sets a day reach the VPS. The receiver used to delete by age only (`find -mtime +14`), with no count limit and no free-space floor. Measured from the receiver's own lines in `db-backup.yml` logs: run 47216510883 (2026-12-03) dump 439.7 MB, files 38.5 MB, 20 dumps kept, 14,366 MB free; run 47621823847 (2026-12-06) dump 447.7 MB, files 39.1 MB, 20 kept, 14,265 MB free; run 47802023320 (2026-12-07) dump 449.2 MB, files 39.1 MB, 19 kept, 14,602 MB free. On 2026-11-04: 4 dumps, 20,809 MB free. A set is about 0.49 GB, so 14 days at two a day would be about 28 sets, 13.7 GB, and nothing would stop a full disk on this shared VPS, where the app's releases, logs and Docker live too.
+
+**The rule** (`ops/vps/lm-deploy-receive.sh`, action `backup`). A set is one stamp: `lm-db-<stamp>.dump.age` + `lm-files-<stamp>.tar.age`.
+- **After** a new file has passed its sha256 and `age` header checks and is recorded in `verified.log`, a set is deleted when it is older than 14 days (mtime of either file) **or** is not among the 20 newest stamps. Either condition deletes.
+- **Before** an upload is read, free space must be at least 2 × the largest set on disk + 4,096 MB (today about 2 × 466 + 4,096 ≈ 5,030 MB, against about 14,600 MB free). If it is not, the oldest sets are deleted one at a time until it is, but never the 3 newest. If that is still not enough, the upload is **refused**: `BACKUP_FAIL low disk: free_mb=… need_mb=…`, exit 1, nothing read or stored. The workflow finds no `BACKUP_OK`, the run fails and the `db-backup-failed` issue opens.
+- **Never deleted** by either rule: the newest set whose database file is in `verified.log`, the newest set whose two files are both in it (when `verified.log` is missing: the newest database and the newest whole pair on disk), and the set being stored. So when backups stop for weeks, the last good set stays.
+- One store at a time: a lock folder `backups/.receive.lock` (a lock older than 2 h is from a killed run and is removed). A partial upload (`*.part`) is removed when its own store fails; partials of killed runs are removed after 2 h. Only exact receiver names in that folder are deleted (`rm -f` of `lm-db-<stamp>.dump.age` / `lm-files-<stamp>.tar.age`, never `rm -r`); links, folders, `archive-*` files, `verified.log` and other names are never touched.
+- 20 sets is today's footprint (19–20 sets, about 9.8 GB): one backup a day still keeps 14 days, two a day keep about 10 days.
+- The receiver's success line now also prints `sets=` and `need_mb=`. Seeing them in a run's *Ship to the VPS* log is the proof that the installed copy is the new one.
+
+**Not covered.** A deploy checks no free space before it unpacks a release (the receiver keeps 3 releases, `lm-prod-run.sh` keeps 20 log archives); the 4,096 MB floor is the room left for that and for the rest of the host. No job reports the VPS's disk or load except these backup lines.
+
+**Test.** `ops/vps/lm-deploy-receive.test.sh` (in `quality`, run with dash, the VPS's `/bin/sh`): a temp folder, invented sets with fake sizes and ages, a simulated disk; count cap, age, free-space pruning and refusal, the newest verified set kept, partial files, the lock, odd folder contents.
+
+**Install (owner, by hand, as every `/root/lm-prod/bin` script).** Only after the PR is merged; wait until no backup is running (`ls /root/lm-prod/backups/.receive.lock` shows nothing).
+1. On the owner's PC, in the repository: `git fetch origin && git show origin/main:ops/vps/lm-deploy-receive.sh > lm-deploy-receive.sh && sha256sum lm-deploy-receive.sh`. Note the value; it must equal the sha256 the PR states for the receiver.
+2. `scp lm-deploy-receive.sh root@<vps>:/root/lm-prod/bin/lm-deploy-receive.sh.new`
+3. On the VPS as root:
+   ```sh
+   cd /root/lm-prod/bin
+   sha256sum lm-deploy-receive.sh.new            # the value from step 1
+   sh -n lm-deploy-receive.sh.new && echo syntax-ok
+   cp -p lm-deploy-receive.sh lm-deploy-receive.sh.bak-20261208
+   chown root:root lm-deploy-receive.sh.new && chmod 700 lm-deploy-receive.sh.new
+   mv -f lm-deploy-receive.sh.new lm-deploy-receive.sh   # a rename: a store already running keeps the old file
+   sha256sum lm-deploy-receive.sh                # the value from step 1 again
+   ls -l /root/lm-prod/backups/ ; df -m /root/lm-prod/backups
+   ```
+4. **Verify:** the next `db-backup.yml` run that ships shows `stored bytes=… sets=… free_mb=… need_mb=…` and `BACKUP_OK` for both files. A `sha256sum` of the installed file equal to `git show origin/main:ops/vps/lm-deploy-receive.sh | sha256sum` proves the copy is current.
+5. **Roll back:** `mv -f /root/lm-prod/bin/lm-deploy-receive.sh.bak-20261208 /root/lm-prod/bin/lm-deploy-receive.sh`.
+
+If the variant B installer (§9.1.0b) is ever pinned, its `RECEIVER_BEFORE` / `RECEIVER_AFTER` must use the receiver's sha256 at that time, not an older one.
 
 ### 9.1.0b Backup watchdog and SEO watch: variant B (PROPOSED, NOT INSTALLED)
 
@@ -499,7 +534,7 @@ only) as a warning, and the exact object proof turns any missing object into a
 failure.
 
 **Receiver.** The files bundle needs the receiver from main (it accepts
-`lm-files-<stamp>.tar.age` and rotates it after 14 days). Like every
+`lm-files-<stamp>.tar.age` and keeps it under the retention of §9.1.0c). Like every
 `/root/lm-prod/bin` script it is installed BY HAND. Until it is, the job stores
 the database dump and then fails loudly on the files bundle, naming this step.
 
@@ -520,7 +555,7 @@ readable data but leaves out owners and grants, so its result cannot be compared
 
 1. **Pick the pair** on the VPS: `ls -l /root/lm-prod/backups/` —
    `lm-db-<UTC stamp>.dump.age` (the database) and `lm-files-<same stamp>.tar.age`
-   (Storage files + cron jobs), 600, 14 days kept. Compare their sha256 with the
+   (Storage files + cron jobs), 600, kept under the retention of §9.1.0c. Compare their sha256 with the
    run's summary.
 2. **Decrypt on the VPS into a 700 scratch directory** (the private key never
    leaves the VPS):

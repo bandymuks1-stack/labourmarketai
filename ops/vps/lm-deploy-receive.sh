@@ -11,8 +11,9 @@
 #   deploy <sha> <sha256>   (tarball on stdin)  — extract, start, health, rollback on failure
 #   status                  — current release + container health
 #   rollback <sha>          — restart a previous release that is still on disk
-#   backup <name> <sha256>  — store an age-encrypted backup from stdin (db-backup.yml), 14-day rotation:
-#                             lm-db-<stamp>.dump.age (pg_dump) or lm-files-<stamp>.tar.age (Storage files + cron jobs)
+#   backup <name> <sha256>  — store an age-encrypted backup from stdin (db-backup.yml):
+#                             lm-db-<stamp>.dump.age (pg_dump) or lm-files-<stamp>.tar.age (Storage files + cron jobs);
+#                             retention: at most 20 sets AND 14 days, a free-space floor, the newest verified set kept
 # It prints names, sizes, http codes and outcomes only; never env values.
 set -eu
 umask 022
@@ -63,7 +64,7 @@ case "$ACTION" in
   backup)
     # backup <name> <sha256>  — an age-ENCRYPTED backup on stdin (db-backup.yml): the pg_dump
     # (lm-db-*.dump.age) or the Storage-files bundle (lm-files-*.tar.age). Stored 600 under a 700 dir (640 under 750 for group lmwatch once that exists),
-    # verified, 14-day rotation. The age private key (/root/lm-prod/backup.age.key, 600) is never read here.
+    # verified, then retention (below). The age private key (/root/lm-prod/backup.age.key, 600) is never read here.
     NAME="$SHA"; SUM="$3"; BK=$D/backups
     case "$NAME" in lm-db-[0-9]*T[0-9]*Z.dump.age|lm-files-[0-9]*T[0-9]*Z.tar.age) ;; *) echo "BACKUP_FAIL bad name"; exit 1;; esac
     case "$NAME" in *[!A-Za-z0-9.-]*) echo "BACKUP_FAIL bad name"; exit 1;; esac
@@ -83,11 +84,75 @@ case "$ACTION" in
       chmod 700 "$BK"
     fi
     # <<< group read
-    cat > "$BK/$NAME.part"
-    echo "$SUM  $BK/$NAME.part" | sha256sum -c - >/dev/null || { rm -f "$BK/$NAME.part"; echo "BACKUP_FAIL sha256 mismatch"; exit 1; }
-    head -c 8 "$BK/$NAME.part" | grep -q 'age-encr' || { rm -f "$BK/$NAME.part"; echo "BACKUP_FAIL not an age file"; exit 1; }
-    mv "$BK/$NAME.part" "$BK/$NAME"; chmod 600 "$BK/$NAME"; group_read "$BK/$NAME"
-    find "$BK" \( -name 'lm-db-*.dump.age' -o -name 'lm-files-*.tar.age' \) -mtime +14 -print -delete | sed 's/^/rotated /'
+    # >>> retention (2026-12-08). A "set" is one stamp: lm-db-<stamp>.dump.age + lm-files-<stamp>.tar.age.
+    #   After a new file is verified and recorded, a set is deleted when it is older than MAX_AGE_DAYS (mtime,
+    #   either file) OR not among the KEEP_SETS newest stamps. Before an upload, free space must be at least
+    #   2 x the largest set on disk + FLOOR_MB; if not, the oldest sets go first, never the MIN_KEEP_SETS newest;
+    #   if that is still not enough the upload is REFUSED (BACKUP_FAIL low disk, exit 1, nothing read or stored).
+    #   Never deleted by either rule: the newest set whose database file is in verified.log, the newest set whose
+    #   two files are both in it (without verified.log: the newest database and the newest whole pair on disk),
+    #   and the set being stored. Only exact receiver names in this folder are deleted; links and other files never.
+    KEEP_SETS=20; MAX_AGE_DAYS=14; MIN_KEEP_SETS=3; FLOOR_MB=4096
+    free_mb() { df -Pm "$BK" | awk 'NR==2{print $4}'; }
+    STAMP=${NAME#lm-db-}; STAMP=${STAMP#lm-files-}; STAMP=${STAMP%.dump.age}; STAMP=${STAMP%.tar.age}
+    PART="$BK/$NAME.part"; LOCK="$BK/.receive.lock"; HAVE_LOCK=0
+    release() { [ "$HAVE_LOCK" = 1 ] || return 0; rm -f "$PART"; rmdir "$LOCK" 2>/dev/null || true; }
+    trap release EXIT; trap 'exit 1' INT TERM HUP PIPE
+    # One store at a time: a set is never pruned while another upload is in progress. A lock left by a killed
+    # run (older than 2 h; an upload takes minutes) is removed.
+    if ! mkdir "$LOCK" 2>/dev/null; then
+      if [ -d "$LOCK" ] && [ ! -L "$LOCK" ] && [ -n "$(find "$LOCK" -maxdepth 0 -mmin +120 2>/dev/null)" ] && rmdir "$LOCK" 2>/dev/null && mkdir "$LOCK" 2>/dev/null; then
+        echo "stale lock removed"
+      else
+        echo "BACKUP_FAIL busy: another backup is being stored"; exit 1
+      fi
+    fi
+    HAVE_LOCK=1
+    # Partial uploads of killed runs: only receiver names, plain files, older than 2 h.
+    find "$BK" -maxdepth 1 -type f \( -name 'lm-db-*.dump.age.part' -o -name 'lm-files-*.tar.age.part' \) -mmin +120 -print 2>/dev/null \
+      | while read -r f; do if rm -f -- "$f"; then echo "removed partial ${f##*/}"; else echo "partial not removed ${f##*/}"; fi; done
+    sets() { ls -1 "$BK" 2>/dev/null | sed -n 's/^lm-db-\([0-9][A-Za-z0-9.-]*Z\)\.dump\.age$/\1/p; s/^lm-files-\([0-9][A-Za-z0-9.-]*Z\)\.tar\.age$/\1/p' | sort -u; }
+    plain() { [ -f "$BK/$1" ] && [ ! -L "$BK/$1" ]; }
+    set_mb() { b=0; for f in "lm-db-$1.dump.age" "lm-files-$1.tar.age"; do if plain "$f"; then b=$((b + $(stat -c %s "$BK/$f"))); fi; done; echo $(( (b + 1048575) / 1048576 )); }
+    protected() {
+      rec=""; if [ -f "$BK/verified.log" ] && [ ! -L "$BK/verified.log" ]; then rec=$(awk 'NF>=4{print $2}' "$BK/verified.log" 2>/dev/null || true); fi
+      v_db=""; v_pair=""; a_db=""; a_pair=""
+      for s in $(sets); do
+        db="lm-db-$s.dump.age"; fl="lm-files-$s.tar.age"
+        plain "$db" || continue
+        a_db=$s; if plain "$fl"; then a_pair=$s; fi
+        if printf '%s\n' "$rec" | grep -qxF "$db"; then
+          v_db=$s
+          if plain "$fl" && printf '%s\n' "$rec" | grep -qxF "$fl"; then v_pair=$s; fi
+        fi
+      done
+      printf '%s\n' "${v_db:-$a_db}" "${v_pair:-$a_pair}" "$STAMP"
+    }
+    delete_set() { # stamp, word
+      [ -n "$1" ] || return 0
+      for f in "lm-db-$1.dump.age" "lm-files-$1.tar.age"; do
+        if plain "$f"; then if rm -f -- "$BK/$f"; then echo "$2 $BK/$f"; else echo "not deleted $BK/$f"; fi; fi
+      done
+      return 0
+    }
+    largest=0; for s in $(sets); do m=$(set_mb "$s"); [ "$m" -le "$largest" ] || largest=$m; done
+    need=$((2 * largest + FLOOR_MB))
+    if [ "$(free_mb)" -lt "$need" ]; then
+      keep=$(protected; sets | tail -n "$MIN_KEEP_SETS")
+      for s in $(sets); do
+        [ "$(free_mb)" -lt "$need" ] || break
+        printf '%s\n' "$keep" | grep -qxF "$s" || delete_set "$s" "pruned for space"
+      done
+      if [ "$(free_mb)" -lt "$need" ]; then
+        echo "BACKUP_FAIL low disk: free_mb=$(free_mb) need_mb=$need (2 x largest set ${largest} MB + floor ${FLOOR_MB} MB); nothing stored, the newest sets kept"
+        exit 1
+      fi
+    fi
+    # <<< retention (pre-upload)
+    if ! cat > "$PART"; then echo "BACKUP_FAIL could not write the upload (free_mb=$(free_mb))"; exit 1; fi
+    echo "$SUM  $PART" | sha256sum -c - >/dev/null 2>&1 || { echo "BACKUP_FAIL sha256 mismatch"; exit 1; }
+    head -c 8 "$PART" | grep -q 'age-encr' || { echo "BACKUP_FAIL not an age file"; exit 1; }
+    mv "$PART" "$BK/$NAME"; chmod 600 "$BK/$NAME"; group_read "$BK/$NAME"
     # What was verified above, for the backup watchdog (lm-backup-watchdog.sh): time, name, bytes, sha256.
     if [ -L "$BK/verified.log" ]; then
       echo "verified record not written: it is a link"
@@ -95,7 +160,15 @@ case "$ACTION" in
       printf '%s %s %s %s\n' "$(date -u +%s)" "$NAME" "$(stat -c %s "$BK/$NAME")" "$SUM" >> "$BK/verified.log" || echo "verified record not written"
       group_read "$BK/verified.log"
     fi
-    echo "stored bytes=$(stat -c %s "$BK/$NAME") kept=$(ls -1 "$BK" | grep -c 'dump.age$') kept_files=$(ls -1 "$BK" | grep -c '^lm-files-.*tar.age$') free_mb=$(df -m "$BK" | awk 'NR==2{print $4}')"
+    # Retention, only now that the new file is verified and recorded.
+    keep=$(protected); n=$(sets | wc -l); i=0
+    for s in $(sets); do
+      i=$((i + 1))
+      printf '%s\n' "$keep" | grep -qxF "$s" && continue
+      if [ "$i" -le $((n - KEEP_SETS)) ]; then delete_set "$s" rotated; continue; fi
+      if [ -n "$(find "$BK" -maxdepth 1 -type f \( -name "lm-db-$s.dump.age" -o -name "lm-files-$s.tar.age" \) -mtime +"$MAX_AGE_DAYS" 2>/dev/null)" ]; then delete_set "$s" rotated; fi
+    done
+    echo "stored bytes=$(stat -c %s "$BK/$NAME") kept=$(ls -1 "$BK" | grep -c 'dump.age$') kept_files=$(ls -1 "$BK" | grep -c '^lm-files-.*tar.age$') sets=$(sets | wc -l) free_mb=$(free_mb) need_mb=$need"
     echo "BACKUP_OK $NAME";;
   *) echo "refused: unknown command"; exit 1;;
 esac
