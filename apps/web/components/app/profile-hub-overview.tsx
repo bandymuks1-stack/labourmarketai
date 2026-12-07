@@ -123,7 +123,39 @@ const PILLAR_HREF: Readonly<Record<ReadinessPillarKey, string>> = {
   evidence: "/dashboard/journal",
 };
 
+/**
+ * THE HUB'S READS, startable by the page (phone LCP 2026-12-02). They need
+ * only the worker id, yet they used to start when the hub began to render —
+ * after every stage of the page — and were the last three waves of the
+ * profile (consent, the own-row preview chain, today's count). The page
+ * starts them as soon as it knows the worker and hands the promise in; the
+ * hub awaits it in the same place. Rendered without one, the hub starts them
+ * itself. Same reads, same inputs, called once per render.
+ */
+export function startProfileHubReads({
+  workerId,
+  hasWorker,
+}: {
+  readonly workerId: string | null;
+  readonly hasWorker: boolean;
+}) {
+  return Promise.all([
+    getWorkerPlayerCard(),
+    getProfileOpportunitySignal(),
+    workerId ? countTodayJournalEntries(workerId) : Promise.resolve(0),
+    // The profile-discoverability consent (capability matrix P0: 57 of 59
+    // workers were invisible to all supply matching, the switch reachable
+    // only behind "More"). Same stage — no new serial await. Workers only:
+    // it is the worker profile an employer could find.
+    hasWorker ? getMyDiscoverabilityState() : Promise.resolve(null),
+    // "This is how companies would see your profile" — the own-row preview the
+    // consent text points at. Same stage, workers only.
+    hasWorker ? buildOwnDiscoverabilityPreview() : Promise.resolve([]),
+  ]);
+}
+
 export async function ProfileHubOverview({
+  reads,
   cvProvided,
   selfDeclaredCount,
   hasWorker,
@@ -140,6 +172,8 @@ export async function ProfileHubOverview({
   professionalExperienceMinHours = null,
   unrecordedHours = null,
 }: {
+  /** The hub's reads, already started by the page (`startProfileHubReads`). */
+  reads?: ReturnType<typeof startProfileHubReads>;
   cvProvided: boolean;
   selfDeclaredCount: number;
   hasWorker: boolean;
@@ -236,19 +270,8 @@ export async function ProfileHubOverview({
    * start together — measured as a real TTFB regression before this batch was
    * introduced, which is exactly the trap this slice exists to avoid.
    */
-  const [playerCard, signalOrNull, todayCount, discoverability, visibilityPreview] = await Promise.all([
-    getWorkerPlayerCard(),
-    getProfileOpportunitySignal(),
-    workerId ? countTodayJournalEntries(workerId) : Promise.resolve(0),
-    // The profile-discoverability consent (capability matrix P0: 57 of 59
-    // workers were invisible to all supply matching, the switch reachable
-    // only behind "More"). Same stage — no new serial await. Workers only:
-    // it is the worker profile an employer could find.
-    hasWorker ? getMyDiscoverabilityState() : Promise.resolve(null),
-    // "This is how companies would see your profile" — the own-row preview the
-    // consent text points at. Same stage, workers only.
-    hasWorker ? buildOwnDiscoverabilityPreview() : Promise.resolve([]),
-  ]);
+  const [playerCard, signalOrNull, todayCount, discoverability, visibilityPreview] =
+    await (reads ?? startProfileHubReads({ workerId: workerId ?? null, hasWorker }));
   // SEP-7: a failed read is `unknown`, never `off`.
   const visibility = hasWorker ? employerVisibilityOf(discoverability) : null;
   const readiness = playerCard ? deriveWorkerReadiness(playerCard) : null;
@@ -323,7 +346,9 @@ export async function ProfileHubOverview({
   const nothingMissing =
     steps.length > 0 &&
     missingSteps.length === 0 &&
-    missingStepless.length === 0;
+    missingStepless.length === 0 &&
+    // Never "nothing missing" while a pillar could not be read (SEP-7).
+    !(readiness?.pillars.some((p) => p.unknown) ?? false);
 
   // ── freshness + today's activity (absorbed from ProfileStateStrip) ──────
   const dayKey = (d: Date): string => utcDayKey(d) ?? "";
@@ -331,7 +356,10 @@ export async function ProfileHubOverview({
   const latest = playerCard?.latestEvidenceAt
     ? new Date(playerCard.latestEvidenceAt)
     : null;
-  let freshness = tState("freshness.none");
+  // An unread date is "could not be read", never "no evidence yet" (SEP-7).
+  let freshness = (playerCard?.unavailable ?? []).includes("latestEvidence")
+    ? tState("freshness.unread")
+    : tState("freshness.none");
   if (latest && !Number.isNaN(latest.getTime())) {
     const k = dayKey(latest);
     freshness =
@@ -859,7 +887,7 @@ export async function ProfileHubOverview({
                   declared: playerCard.skillsDeclared,
                   journal: playerCard.journalSupportedSkills,
                   confirmed: playerCard.verifiedSkills.length,
-                  entries: playerCard.evidenceEntries,
+                  entries: playerCard.unavailable.includes("evidenceEntries") ? "—" : playerCard.evidenceEntries,
                 })}
               </p>
               {/* Journal → skill evidence-support layer (v1), kept verbatim

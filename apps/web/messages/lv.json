@@ -1834,6 +1834,7 @@
     "generatedAt": "Izveidots",
     "verifyNote": "Apstiprinājumus var pārbaudīt platformā.",
     "notWorker": "CV eksports ir pieejams darbinieka profilam — to veido no darba žurnāla un apstiprinātām prasmēm.",
+    "unavailable": "[EN] Your CV could not be read right now. Try again in a moment.",
     "claimFromJournal": "[EN] from work journal",
     "blocks": {
       "overview": "Pārskats",
@@ -2505,8 +2506,12 @@
     }
   },
   "scouting": {
+    "comms": {
+      "pausedUnread": "Saziņa uz laiku ir apturēta. Pašlaik neizdevās ielādēt intereses pieteikumus, un kāds var būt atsaucis savu pieteikumu."
+    },
     "pool": {
       "factsUnreadable": "Daļu no tā, ko šie cilvēki ir fiksējuši, tikko neizdevās nolasīt, tāpēc šī secība nav uzticama. Neviens šeit netiek rādīts ar mazāk, nekā viņam ir — vienkārši trūkst faktu, pēc kuriem salīdzināt. Pārlādējiet pēc brīža.",
+      "statesUnreadable": "[EN] Some candidate states (raised hands, shortlist, bookings, conversations) could not be read just now. A missing marker below does not mean it did not happen.",
       "historyUnavailable": "Organizāciju sniegto vēsturi pašlaik nevarēja nolasīt, tāpēc tā netiek rādīta. Tas nenozīmē, ka tās nav, un iepriekšējā secība no tās nav atkarīga.",
       "capped": "Ne visi tika salīdzināti. Šai vajadzībai atbilst vairāk redzamu darbinieku, nekā ietilpst vienā sarakstā, tāpēc vispirms tika iegūti tie {count}, kuru prasmes, profesija un valsts atbilst vistiešāk — nekad jaunākie reģistrējumi. Sašauriniet vajadzību, lai būtu droši, ka tiek salīdzināti īstie cilvēki.",
       "complete": "Visi {count} redzamie darbinieki tika salīdzināti ar šo vajadzību."
@@ -3079,6 +3084,7 @@
     }
   },
   "marketplace": {
+    "acceptedNextNotYet": "Pakalpojumu pieprasījumiem vēl nevar nosūtīt piedāvājumu pircējam, sekot darba gaitai vai sagatavot darba pārskatu.",
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
     "cancel": "[EN] Cancel",
@@ -3711,7 +3717,8 @@
       "today": "Pēdējais ieraksts — šodien",
       "yesterday": "Pēdējais ieraksts — vakar",
       "onDate": "Pēdējais ieraksts — {date}",
-      "none": "Ierakstu vēl nav"
+      "none": "Ierakstu vēl nav",
+      "unread": "[EN] Last entry — could not be read right now"
     },
     "activity": {
       "label": "Šodienas aktivitāte",
@@ -4417,6 +4424,7 @@
       "projectCreateIntro": "Jauns projekts. Nosaukums un pilsēta — tad cilvēkus varēsiet piesaistīt tepat.",
       "projectCreatedNext": "Projekts izveidots. Piesaistiet cilvēkus tepat — vai atgriezieties pie tā vēlāk no “Mani projekti”.",
       "clientOffersIntro": "Aģentūru piedāvātie kandidāti jūsu vajadzībām:",
+      "clientOffersUnavailable": "[EN] Agency-offered candidates could not be read in full right now.",
       "clientOffersNone": "Jūsu atvērtajām vajadzībām vēl neviens nav piedāvājis kandidātus, brigādi vai uzņēmumu.",
       "chipOfferAccept": "Pieņemt",
       "chipOfferDecline": "Noraidīt",
@@ -4543,6 +4551,7 @@
       "moveFailed": "Pārcelt neizdevās — nekas nemainījās.",
       "chipMovePrefix": "Pārcelt uz",
       "briefInvitations": "{who} {count, plural, one {aicina jūs (# ielūgums)} other {aicina jūs (# ielūgumi)}}.",
+      "briefEduJoinRequests": "{count, plural, zero {# pieteikumi pievienoties grupai gaida} one {# pieteikums pievienoties grupai gaida} other {# pieteikumi pievienoties grupai gaida}} jūsu atbildi.",
       "chipInvitations": "Ielūgumi",
       "invitationSomeone": "Kāds",
       "invitationsIntro": "Jums adresētie ielūgumi: {count}.",
@@ -4573,6 +4582,7 @@
       "visibilityUnavailable": "Neizdevās pārbaudīt redzamību darba devējiem. Tas nenozīmē, ka tā ir izslēgta — atveriet iestatījumus.",
       "chipVisibility": "Redzamība darba devējiem",
       "teamOffersIntro": "Brigādes un uzņēmumi, kas piedāvājuši sevi jūsu vajadzībām:",
+      "teamOffersUnavailable": "[EN] Brigade and company offers could not be read in full right now.",
       "teamOfferStatusAgreed": "principā vienojušies",
       "chipTeamOfferAgree": "Vienoties principā",
       "chipTeamOfferThread": "Rakstīt",
@@ -4709,6 +4719,8 @@
     },
     "results": {
       "actionPlanLimit": "Rezervēšana nav iekļauta jūsu plānā. Skatiet savu plānu konta iestatījumos.",
+      "candidatesStatesUnreadable": "Pašlaik neizdevās ielādēt daļu informācijas par kandidātiem (intereses pieteikumus, atlasīto kandidātu sarakstu, rezervācijas un sarunas). Ja tālāk nav kādas atzīmes, attiecīgā darbība tomēr var būt veikta.",
+      "candidateContactPaused": "Saziņa uz laiku ir apturēta. Pašlaik neizdevās ielādēt intereses pieteikumus, un kāds var būt atsaucis savu pieteikumu.",
       "openFull": "Atvērt pilnekrānu",
       "station": {
         "profile": "Atvērt profilu",
@@ -5503,7 +5515,7 @@
       "label": "Darba gatavība",
       "known": "Jau norādīts:",
       "next": "Tagad svarīgākais:",
-      "complete": "Viss svarīgākais jau ir norādīts.",
+      "complete": "Visas {count} darba kartītes jomas ir norādītas. Dokumenti un gaidošie pieprasījumi tiek skaitīti atsevišķi.",
       "unavailable": "Darba gatavību pašlaik neizdevās parādīt. Saruna darbojas kā vienmēr."
     },
     "action": {
@@ -5817,6 +5829,7 @@
       "empty": "Šajā dokumentā nav atrasts lasāms teksts.",
       "failed": "Dokumentu neizdevās nolasīt.",
       "noEngagement": "Vispirms vajadzīgs darba konteksts — atveriet paneli un izveidojiet to.",
+      "engagementsUnavailable": "[EN] Your work relationships could not be read right now. Try again.",
       "workDateHint": "Dokumentā nav norādīts, kurā dienā darbs paveikts. Izvēlieties datumu pats — nekas netiek aizpildīts jūsu vietā."
     },
     "currentVersion": "[EN] Version {n}",
@@ -7106,7 +7119,11 @@
   "agencyBridge": {
     "deliveryAccepted": "[EN] Delivered — the client accepted the invitation and now confirms the connection on their Partners page."
   },
+  "evidenceReport": {
+    "unavailable": "Pašlaik neizdevās sagatavot šo pārskatu. Pēc brīža mēģiniet vēlreiz."
+  },
   "scoutingAgencyOffers": {
+    "unavailable": "Pašlaik neizdevās ielādēt kandidātus, kurus aģentūras piedāvāja šai vajadzībai.",
     "decision": {
       "limitOpen": "[EN] You already have 10 booking proposals waiting for workers' answers — the most that can be open at once. Withdraw the ones you no longer need, then accept this candidate. The agency's offer stays open.",
       "limitDaily": "[EN] You have sent 30 booking proposals in the last 24 hours — the daily limit. Accept this candidate later; nothing was sent and the agency's offer stays open.",
@@ -7118,7 +7135,9 @@
     "company": {
       "programs": {
         "exportReport": "[EN] Download the report (CSV)",
-        "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero."
+        "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
+        "groupUnavailable": "Šī grupa vairs nav pieejama.",
+        "noPendingRequests": "Nav gaidošu pieteikumu pievienoties."
       },
       "setup": {
         "agencyConnectionPending": "[EN] Invitation accepted. A staffing agency wants to connect with your company — create your company profile first; the connection request then waits on your Partners page, where you confirm it with this company.",

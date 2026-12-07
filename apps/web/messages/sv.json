@@ -1737,7 +1737,8 @@
       "today": "Senaste anteckningen — i dag",
       "yesterday": "Senaste anteckningen — i går",
       "onDate": "Senaste anteckningen — {date}",
-      "none": "Inga anteckningar ännu"
+      "none": "Inga anteckningar ännu",
+      "unread": "Senaste post — kunde inte läsas just nu"
     },
     "activity": {
       "label": "Aktivitet i dag",
@@ -2204,6 +2205,8 @@
         },
         "requestFrom": "Vill gå med: {name}",
         "requestUnverified": "Namnet har skrivits av deltagaren – inte kontrollerat av någon.",
+        "groupUnavailable": "Den här gruppen är inte längre tillgänglig.",
+        "noPendingRequests": "Inga förfrågningar om att gå med väntar.",
         "membersNotForRole": "Gruppmedlemmar är inte tillgängliga för din roll. Endast institutionens egen ägare, administratör eller chef ser och ändrar medlemskap."
       },
       "learners": {
@@ -6763,6 +6766,7 @@
       "needsFollowUp": "Behöver uppföljning",
       "openReviewItems": "Öppna granskningspunkter",
       "instructionsSent": "Skickade instruktioner",
+      "readinessUnknownNote": "Färdigheter eller arbetsposter kunde inte läsas för några personer, så deras beredskap är inte känd",
       "openHint": "Visa lista"
     },
     "actionsTitle": "Åtgärder",
@@ -6778,6 +6782,7 @@
     "worker": {
       "readyChip": "Redo: färdigheter och arbetsbelägg",
       "notReadyChip": "Inte redo ännu",
+      "readinessUnknownChip": "Inte känt",
       "declaredSkills": "Angivna färdigheter",
       "confirmedSkills": "Bekräftade färdigheter",
       "evidence": "Arbetsbelägg",
@@ -7118,6 +7123,7 @@
     "decline": "Avböj",
     "withdraw": "Dra tillbaka",
     "messageCta": "Skicka ett meddelande",
+    "acceptedNextNotYet": "Att skicka ett erbjudande till köparen, följa arbetet och en arbetsrapport finns ännu inte för tjänsteförfrågningar.",
     "errorGeneric": "Något gick fel. Försök igen.",
     "duplicate": "Du har redan en öppen förfrågan om den här tjänsten.",
     "requestAgain": "Skicka förfrågan igen",
@@ -8618,6 +8624,7 @@
       "empty": "Ingen läsbar text hittades i dokumentet.",
       "failed": "Dokumentet kunde inte läsas.",
       "noEngagement": "Du behöver först en arbetskontext — öppna översikten för att skapa en.",
+      "engagementsUnavailable": "Dina arbetsrelationer kunde inte läsas just nu. Försök igen.",
       "workDateHint": "Dokumentet anger inte vilken dag arbetet utfördes. Välj datumet själv — inget fylls i åt dig."
     },
     "currentVersion": "Version {n}",
@@ -8819,6 +8826,7 @@
     "proofEmpty": "Inga kopplade poster ännu.",
     "generatedAt": "Genererad",
     "notWorker": "CV-export är tillgänglig för arbetstagarprofiler.",
+    "unavailable": "Ditt cv kunde inte läsas just nu. Försök igen om en stund.",
     "summaryTitle": "Yrkesmässig sammanfattning",
     "facts": {
       "recorded": "Arbetsjournalen registrerar {hours} h fördelat på {count, plural, one {# post} other {# poster}}.",
@@ -9368,6 +9376,7 @@
       "eligible": "Den här arbetstagaren har öppen tillgänglighet – du kan nå hen på plattformen.",
       "inConversation": "Du har redan en konversation med den här arbetstagaren – fortsätt den i Meddelanden.",
       "blocked": "Kommunikation blir möjlig när arbetstagaren har öppen tillgänglighet eller ett datum från när hen är tillgänglig.",
+      "pausedUnread": "Kontakt pausad: räckta händer kunde inte läsas just nu, och någon kan ha dragit sig ur.",
       "interestDoor": "Den här personen har räckt upp handen för detta behov – du kan skriva till hen nu med ”Kontakta på plattformen”."
     },
     "request": {
@@ -9464,6 +9473,7 @@
     },
     "pool": {
       "factsUnreadable": "En del av det dessa personer har registrerat gick inte att läsa just nu, så den här ordningen är inte tillförlitlig. Ingen visas här med mindre än vad de har — det är fakta bakom jämförelsen som saknas. Ladda om om en stund.",
+      "statesUnreadable": "Vissa kandidatlägen (räckta händer, urvalslista, bokningar, samtal) kunde inte läsas just nu. En saknad markering nedan betyder inte att det inte har hänt.",
       "historyUnavailable": "Historik från organisationer kunde inte läsas just nu och visas därför inte. Det betyder inte att det saknas någon, och ordningen ovan beror inte på den.",
       "capped": "Alla jämfördes inte. Fler synliga arbetstagare passar den här förfrågan än vad en lista rymmer, så de {count} vars färdigheter, yrke och land stämmer mest direkt med den hämtades först — aldrig de senaste registreringarna. Avgränsa förfrågan för att vara säker på att rätt personer jämförs.",
       "complete": "Alla {count} synliga arbetstagare jämfördes mot den här förfrågan."
@@ -11273,6 +11283,7 @@
     "print": "Skriv ut / spara PDF",
     "back": "Profil",
     "notWorker": "Den här rapporten byggs från en arbetstagarprofils journal och färdigheter. Skapa din arbetstagarprofil för att ta fram den.",
+    "unavailable": "Rapporten kunde inte skapas just nu. Försök igen om en stund.",
     "ladderNote": "Underlagsstegen: väntar på granskning → stöds av en arbetspost → granskad. Detta är inte ett betyg; granskning är ett mänskligt beslut.",
     "s": {
       "profileEvidence": "Profilunderlag",
@@ -13336,6 +13347,7 @@
       "openBookings": "Öppna bokningar"
     },
     "title": "Kandidater föreslagna av bemanningsföretag",
+    "unavailable": "Kandidater som bemanningsföretag erbjudit för detta behov kunde inte läsas just nu.",
     "subtitle": "Ett kopplat bemanningsföretag föreslog de här arbetstagarna för den här förfrågan. Granska, kontakta eller boka dem med samma kontroller nedan.",
     "via": "Via",
     "worker": {
@@ -14709,6 +14721,7 @@
       "briefAgencyNeedReopened": "{count, plural, one {# kundbehov behöver} other {# kundbehov behöver}} en arbetstagare igen: den förra kandidaten började inte eller placeringen avslutades.",
       "briefAgencyClientsPending": "{count, plural, one {# kund har} other {# kunder har}} inte bekräftat kopplingen ännu.",
       "briefEduLearnerInvitesPending": "{count, plural, one {# inbjudan till studerande är} other {# inbjudningar till studerande är}} fortfarande inte accepterade.",
+      "briefEduJoinRequests": "{count, plural, one {# förfrågan om att gå med i en grupp väntar} other {# förfrågningar om att gå med i en grupp väntar}} på ditt svar.",
       "briefDocumentsExpiring": "{count, plural, one {# dokument håller på att gå ut} other {# dokument håller på att gå ut}}.",
       "briefDocumentsMissing": "{count, plural, one {Reglerna i dina angivna länder kan kräva # dokument} other {Reglerna i dina angivna länder kan kräva # dokument}}: {list}. Inget behöver laddas upp – du kommer överens om dem med arbetsgivaren innan ett avtal ingås.",
       "briefEmployerInterestWaiting": "{count, plural, one {# kandidat väntar på ditt svar} other {# kandidater väntar på ditt svar}}.",
@@ -14950,6 +14963,10 @@
       "alsoWorkLog": "Jag förstod också att du arbetade i dag – kontrollera och spara det i din arbetsjournal:",
       "serviceNeedHint": "Det är ett jobb som ska göras — jag visar vem som erbjuder den tjänsten.",
       "chipServiceRequests": "Hitta en tjänst",
+      "commercialHint": "Dina offerter och kontrakt finns på ett ställe och tjänsteförfrågningar på ett annat. Jag öppnar dem bara – härifrån skickas, godkänns eller undertecknas ingenting.",
+      "chipCommercial": "Offerter och kontrakt",
+      "billingPlanHint": "Din plan, prenumerationens status och betalningar finns på kontosidan. Jag kan visa dem; att beställa, betala eller säga upp gör du alltid själv där.",
+      "chipBillingPlan": "Öppna plan och prenumeration",
       "findPartnersDoors": "Det här är en sökning efter affärspartners, inte efter jobb. Den går via den befintliga marknadsplatsen — välj var du vill börja.",
       "findPartnersPickCompany": "Affärspartners söks på ett företags vägnar. Vilket företag menar du?",
       "findPartnersNoCompany": "Affärspartners söks på ett företags vägnar, och det finns ännu ingen företagsprofil. Skapa en eller bläddra i tjänstemarknaden.",
@@ -15081,6 +15098,7 @@
       "projectCreateIntro": "Ett nytt projekt. Namn och stad — sedan tilldelar du folk direkt här.",
       "projectCreatedNext": "Projekt skapat. Tilldela folk direkt här — eller återkom till det senare från ”Mina projekt”.",
       "clientOffersIntro": "Kandidater som bemanningsföretag erbjudit för era behov:",
+      "clientOffersUnavailable": "Kandidater som bemanningsföretag erbjudit kunde inte läsas fullständigt just nu.",
       "clientOffersNone": "Ingen har ännu erbjudit kandidater, ett arbetslag eller ett företag för dina öppna förfrågningar.",
       "clientBridgeInvitesIntro": "Bemanningsföretag som bjuder in dig till samarbete:",
       "clientBridgeShareIntro": "Behov som du kan dela med ett anslutet bemanningsföretag:",
@@ -15350,6 +15368,7 @@
       "voiceOpen": "Tala",
       "voiceBareYes": "Ett uttalat ”ja” är ingen bekräftelse. Tryck på knappen på kortet för att bekräfta, eller säg vad du vill göra.",
       "teamOffersIntro": "Arbetslag och företag som erbjudits för dina förfrågningar:",
+      "teamOffersUnavailable": "Erbjudanden från brigader och företag kunde inte läsas fullständigt just nu.",
       "teamOfferStatusAgreed": "överenskommet i princip",
       "chipTeamOfferAgree": "Kom överens i princip",
       "chipTeamOfferThread": "Skriv",
@@ -15650,6 +15669,7 @@
       "handRaisersNotAssessed": "Yrkesmatchning inte bedömd: det här behovet anger inget yrke. De har själva räckt upp handen; ingen färdighet, kvalifikation eller lämplighet antyds.",
       "handRaiserBadge": "Yrkesmatchning inte bedömd",
       "candidatesRetrievalCapped": "Fler personer var nåbara än vi kunde titta på den här gången, så listan visar inte hela utbudet.",
+      "candidatesStatesUnreadable": "Vissa kandidatlägen (räckta händer, urvalslista, bokningar, samtal) kunde inte läsas just nu. En saknad markering nedan betyder inte att det inte har hänt.",
       "candidatesEmpty": "Ingen i det synliga utbudet matchar det här behovet just nu.",
       "candidatesCapped": "Visar {shown} av {total}.",
       "demandStatus": {
@@ -15677,6 +15697,7 @@
       "candidateNoteLabel": "Din anteckning",
       "candidateNotEligible": "Ett obligatoriskt villkor är inte uppfyllt, så detta är ingen giltig matchning.",
       "candidateCannotContact": "En konversation eller en bokning kan inte påbörjas ännu: den här personen har inte angett en tillgänglighet som tillåter det.",
+      "candidateContactPaused": "Kontakt pausad: räckta händer kunde inte läsas just nu, och någon kan ha dragit sig ur.",
       "candidateGap": {
         "skills_missing": "Vissa krävda färdigheter saknas",
         "language_missing": "Ett krävt språk saknas",

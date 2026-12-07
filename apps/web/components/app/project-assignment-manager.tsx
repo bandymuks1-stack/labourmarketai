@@ -4,6 +4,7 @@ import { PersonIdentityCard } from "@/components/app/identity/person-identity-ca
 import { Button } from "@/components/ui/Button";
 
 import { useActionState, useTransition, useState } from "react";
+import { useTranslations } from "next-intl";
 
 import {
   createProjectAction,
@@ -181,6 +182,36 @@ function resultError(
       {msg}
     </span>
   );
+}
+
+/**
+ * The reservation notice's words from their one catalog namespace
+ * (`projects.assign.reservation`), for client surfaces that render
+ * <ReservationNotice /> outside the projects page.
+ */
+export function useReservationLabels(): ReservationLabels {
+  const tRes = useTranslations("projects.assign.reservation");
+  return {
+    reservationCollidesTitle: tRes("collidesTitle"),
+    reservationNotBlocking: tRes("notBlocking"),
+    reservationUnknown: tRes("unknown"),
+    reservationUnknownWhy: {
+      undated_window: tRes("unknownWhy.undated_window"),
+      undated_commitment: tRes("unknownWhy.undated_commitment"),
+      source_unreadable: tRes("unknownWhy.source_unreadable"),
+    },
+    reservationAlternativesTitle: tRes("alternativesTitle"),
+    reservationSwap: tRes("swap"),
+    reservationUndo: tRes("undo"),
+    reservationKeep: tRes("keep"),
+    reservationSource: {
+      project: tRes("source.project"),
+      booking: tRes("source.booking"),
+      trip: tRes("source.trip"),
+      absence: tRes("source.absence"),
+      plan: tRes("source.plan"),
+    },
+  };
 }
 
 /**

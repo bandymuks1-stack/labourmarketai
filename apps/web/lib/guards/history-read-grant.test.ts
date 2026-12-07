@@ -133,7 +133,7 @@ describe("a history read grant opens exactly two pages", () => {
       /const historyGrantPage =\s*companyMembershipArm && isHistoryGrantPath\(gatedPath\) && \(await hasLiveHistoryReadGrant\(\)\);/,
     );
     expect(LAYOUT).toMatch(
-      /if \(companyMembershipArm && requirement && !workspaceOpensCompanySpace\(workspace\) && !historyGrantPage\)/,
+      /if \(companyMembershipArm && requirement && !workspaceOpensCompanySpace\(workspace\) && !historyGrantPage && !educationOrgLinkPage\)/,
     );
     // No other refusal (admin, worker, buyer) consults the grant.
     expect((LAYOUT.match(/hasLiveHistoryReadGrant\(/g) ?? []).length).toBe(1);
