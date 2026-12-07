@@ -264,7 +264,7 @@ it no backup can be decrypted.
 
 ### 9.1.0a Daily run, alerts and limits (2026-11-04)
 
-**Daily run.** `db-backup.yml` has six schedule slots, and also starts when Quality Gates finishes on `main` (the `db-backup` freshness job too); a guard job skips the run when a backup reached the VPS in the last 18 h. A person's dispatch always runs. "Reached the VPS" means the *Ship to the VPS* step succeeded (`.github/scripts/db-backup-last-shipped.sh`): a skipped run and a `restore_drill_only` run are green and ship nothing.
+**Daily run.** `db-backup.yml` has six schedule slots, and also starts when Quality Gates finishes on `main` (the `db-backup` freshness job too); a guard job skips the run when a backup reached the VPS in the last 12 h. A person's dispatch always runs. "Reached the VPS" means the *Ship to the VPS* step succeeded (`.github/scripts/db-backup-last-shipped.sh`): a skipped run and a `restore_drill_only` run are green and ship nothing.
 
 **Alerts.** A failed run opens or updates one `db-backup-failed` issue, with only the run link in it, and the next backup that ships closes it. A run from a branch is a test and neither opens nor closes the issue. The `db-backup` job in `ingestion-freshness.yml` fails when no backup reached the VPS in 26 h, updates the same issue and dispatches a backup.
 
@@ -280,7 +280,7 @@ it no backup can be decrypted.
 
 **The one expected restore error.** `restore-errors=1 (harmless=1)` is `CREATE SCHEMA public;` failing because the target database already has that schema. Run 41815407585 confirms it from both sides: `restore.err` has one error line, the server log has one `ERROR`, and it is this statement. Nothing else fails with it, and the schema-object proof is exact. Any other error counts as `other`, which only warns; the object and row proofs are what fail the job.
 
-**Last proof (2026-11-04).** Manual run 41815407585: full backup, restore drill and shipping passed. Not yet exercised: a scheduled start, the 26 h freshness job, the failure issue. A manual run makes the guard skip scheduled slots for the next 18 h, so a skipped scheduled run proves the slot fired, and only the first slot after that proves a scheduled backup.
+**Last proof (2026-11-04).** Manual run 41815407585: full backup, restore drill and shipping passed. Not yet exercised: a scheduled start, the 26 h freshness job, the failure issue. A manual run makes the guard skip scheduled slots for the next 12 h, so a skipped scheduled run proves the slot fired, and only the first slot after that proves a scheduled backup.
 
 **Independence.** The automatic copies are in one place, on the production VPS, next to the app and its key. There is no automatic second destination, which is an owner decision. Other copies: encrypted files copied by hand on 2026-11-03 to the owner's PC, which do not update, and Supabase's managed Pro backups, whose list could not be read with the tools available (they hold no Storage files).
 
