@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContext, type Page, type Route } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Page, type Request, type Route } from "@playwright/test";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
 import { onboardInvited } from "./isolated-web-a-helpers";
 
@@ -1265,4 +1265,45 @@ test("J-NAV. one category from a projection shows only the worker's or employer'
   await worker.goto(`${BASE}/lt/dashboard#goal=orders`);
   await expect(worker).toHaveURL(`${BASE}/lt/dashboard?category=services`);
   await expect(worker.getByTestId("goal-panel")).toHaveAttribute("data-goal", "services");
+});
+
+test("J-NAV phone groups. a group-2 card opens in the app and Back returns focus to it", async () => {
+  const page = as(EMP);
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto(`${BASE}/lt/dashboard?category=work&group=2`);
+  const rail = page.getByTestId("function-rail");
+  const secondGroup = rail.locator('[data-rail-part="groups"] a').nth(1);
+  await expect(secondGroup).toHaveAttribute("aria-current", "page");
+  // Station cards carry `area-<station>` ids (signed-in-goals.ts `fromArea`).
+  // "Work in numbers" is the 9th or 10th Work card, so it is in group 2
+  // whether or not the worker-only opportunities card is admitted.
+  const opener = rail.locator('a[data-card-id="area-numbers"]');
+  await expect(opener).toHaveAttribute("href", "/lt/dashboard/work-in-numbers");
+  await expect(opener).toBeInViewport({ ratio: 1 });
+  // The card's client handler (it remembers the opener in this history entry)
+  // and its router link exist only once THIS node has hydrated: React attaches
+  // its props to the node then. A tap before that follows the plain link.
+  await page.waitForFunction(() => {
+    const node = document.querySelector('[data-testid="function-rail"] a[data-card-id="area-numbers"]');
+    return !!node && Object.keys(node).some((key) => key.startsWith("__reactProps"));
+  });
+  const documentLoads: string[] = [];
+  const onRequest = (request: Request) => {
+    if (request.resourceType() === "document") documentLoads.push(new URL(request.url()).pathname);
+  };
+  page.on("request", onRequest);
+  try {
+    await opener.click();
+    await expect(page).toHaveURL(`${BASE}/lt/dashboard/work-in-numbers`);
+    await expect(rail).toHaveCount(0);
+  } finally {
+    page.off("request", onRequest);
+  }
+  expect(documentLoads, "the card tap is a client navigation, not a document load").toEqual([]);
+  await page.goBack({ waitUntil: "commit" });
+  await expect(page).toHaveURL(url => url.pathname === "/lt/dashboard" &&
+    url.searchParams.get("category") === "work" && url.searchParams.get("group") === "2");
+  await expect(secondGroup).toHaveAttribute("aria-current", "page");
+  await expect(opener).toBeInViewport({ ratio: 1 });
+  await expect(opener, "Back returns focus to the card that opened the page").toBeFocused();
 });
