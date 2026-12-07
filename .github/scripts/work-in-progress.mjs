@@ -126,6 +126,171 @@ export function evaluateAdmission({
   return problems;
 }
 
+const transitionActions = new Set(["reserve", "activate", "pause", "finish", "transfer"]);
+const sessionPattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+
+function rejectTransition(problem) {
+  return { problems: [problem], claim: null };
+}
+
+function transitionResult(problems, claim) {
+  return { problems, claim: problems.length === 0 ? claim : null };
+}
+
+function completeSnapshot(snapshot) {
+  if (!(snapshot && typeof snapshot.revision === "string" && snapshot.revision.length > 0 &&
+      Array.isArray(snapshot.claims) && Array.isArray(snapshot.pulls) &&
+      typeof snapshot.coordination === "string" && typeof snapshot.functions === "string")) {
+    return false;
+  }
+  const seen = new Set();
+  for (const pull of snapshot.pulls) {
+    if (!Number.isSafeInteger(pull?.number) || pull.number <= 0 || pull.state !== "open" ||
+        typeof pull.head?.ref !== "string" || seen.has(pull.number)) return false;
+    const state = snapshot.pullStates?.[pull.number];
+    if (state !== undefined && state !== "open") return false;
+    seen.add(pull.number);
+  }
+  return true;
+}
+
+function projectPull(pull) {
+  return Number.isSafeInteger(pull?.number) && pull.number > 0 && pull.state === "open" &&
+    pull.head?.repo?.full_name === repo && typeof pull.head.ref === "string";
+}
+
+function verifiedOpening(opening, pull) {
+  return opening?.number === pull.number && typeof opening.reopened === "boolean" &&
+    typeof opening.openedAt === "string" && Number.isFinite(Date.parse(opening.openedAt)) &&
+    (opening.reopened ? Date.parse(opening.openedAt) >= Date.parse(pull.created_at) : opening.openedAt === pull.created_at);
+}
+
+/**
+ * The caller authenticates the actor, fetches the complete registry and GitHub
+ * state, and serializes the check and write. A rejected request has no claim.
+ * The caller records DONE as history. It must not include DONE in live claims.
+ */
+export function evaluateClaimTransition({ snapshot, request, actor }) {
+  if (!completeSnapshot(snapshot)) return rejectTransition("WIP_INCOMPLETE_SNAPSHOT");
+  if (request?.expectedRevision !== snapshot.revision) return rejectTransition("WIP_STALE_REVISION");
+  if (typeof actor?.session !== "string" || !sessionPattern.test(actor.session)) {
+    return rejectTransition("WIP_UNVERIFIED_ACTOR");
+  }
+  const { action, item, branch } = request;
+  if (!transitionActions.has(action)) return rejectTransition("WIP_INVALID_ACTION");
+  if (typeof item !== "string" || !knownItem(item, snapshot.coordination, snapshot.functions) ||
+      typeof branch !== "string" || !branchPattern.test(branch)) {
+    return rejectTransition("WIP_INVALID_ITEM_OR_BRANCH");
+  }
+
+  const branchPulls = snapshot.pulls.filter((pull) => projectPull(pull) && pull.head.ref === branch);
+  if (branchPulls.length > 1) return rejectTransition("WIP_CONFLICTING_PULL");
+  const pull = branchPulls[0] ?? null;
+  const related = snapshot.claims.filter((entry) =>
+    entry.item === item || entry.branch === branch || (pull && entry.pull === pull.number));
+  const current = related[0];
+  if (related.length > 1 || (current && (current.item !== item || current.branch !== branch))) {
+    return rejectTransition("WIP_CONFLICTING_CLAIM");
+  }
+  if (action === "reserve" ? current : !current) {
+    return rejectTransition(action === "reserve" ? "WIP_ALREADY_RESERVED" : "WIP_CLAIM_MISSING");
+  }
+  if (current && current.state !== "ACTIVE" && current.state !== "WAITING") {
+    return rejectTransition("WIP_INVALID_CLAIM_STATE");
+  }
+  if (action === "transfer") {
+    if (actor.canTransfer !== true) return rejectTransition("WIP_TRANSFER_FORBIDDEN");
+    // The executor resolves the destination against authorized sessions before calling.
+    if (typeof request.toSession !== "string" || !sessionPattern.test(request.toSession) ||
+        request.toSession !== actor.transferDestination || request.toSession === current.session) {
+      return rejectTransition("WIP_INVALID_DESTINATION");
+    }
+    if (current.pull) {
+      const currentOpening = snapshot.openings?.[current.pull];
+      const declared = pull && readItem(pull.body);
+      if (pull?.number !== current.pull || !verifiedOpening(currentOpening, pull) ||
+          current.openedAt !== currentOpening.openedAt ||
+          (declared !== item && (declared || pull.number > lastLegacyPull || currentOpening.reopened ||
+            /^Work item:/m.test(String(pull.body ?? ""))))) {
+        return rejectTransition("WIP_STALE_BINDING");
+      }
+    }
+    return transitionResult([], { ...current, session: request.toSession });
+  }
+  if (current && current.session !== actor.session) return rejectTransition("WIP_SESSION_MISMATCH");
+  if (action === "finish") {
+    const open = snapshot.pulls.some((pull) => pull.state === "open" &&
+      (pull.number === current.pull || (projectPull(pull) && pull.head.ref === branch)));
+    if (open) return rejectTransition("WIP_OPEN_PULL_USE_PAUSE");
+    const state = snapshot.pullStates?.[current.pull];
+    if (current.pull && state !== "closed" && state !== "merged") {
+      return rejectTransition("WIP_UNVERIFIED_CLOSURE");
+    }
+    return transitionResult([], { ...current, state: "DONE" });
+  }
+  if (action === "pause") {
+    if (current.state !== "ACTIVE") return rejectTransition("WIP_INVALID_CLAIM_STATE");
+    return transitionResult([], { ...current, state: "WAITING" });
+  }
+  if (action === "activate" && current.state !== "WAITING") {
+    return rejectTransition("WIP_INVALID_CLAIM_STATE");
+  }
+
+  if (current?.pull && current.pull !== pull?.number) return rejectTransition("WIP_STALE_BINDING");
+  if (!pull && action === "reserve" && snapshot.branchExists !== false) {
+    return rejectTransition(snapshot.branchExists === true ? "WIP_BRANCH_EXISTS" : "WIP_UNKNOWN_BRANCH");
+  }
+  const declaredItem = pull && readItem(pull.body);
+  if (pull && ((declaredItem && declaredItem !== item) ||
+      (!declaredItem && /^Work item:/m.test(String(pull.body ?? ""))))) {
+    return rejectTransition("WIP_WRONG_WORK_ITEM");
+  }
+  const opening = pull && snapshot.openings?.[pull.number];
+  if (pull && !verifiedOpening(opening, pull)) return rejectTransition("WIP_UNVERIFIED_OPENING");
+
+  // A normal agent transition never consumes an owner incident exception.
+  const problems = evaluateAdmission({
+    ...snapshot, pull, item, branch, session: actor.session, comments: [],
+    claims: !pull && current ? snapshot.claims.filter((entry) => entry !== current) : snapshot.claims,
+    reserving: !pull, resuming: Boolean(pull), openedAt: opening?.openedAt, reopened: opening?.reopened,
+  });
+  return transitionResult(problems, {
+    item, branch, session: actor.session, state: "ACTIVE",
+    pull: pull?.number ?? null, openedAt: opening?.openedAt ?? null,
+  });
+}
+
+/** Bind an admitted reservation using live GitHub opening evidence, never command fields. */
+export function evaluateOpeningBinding({ snapshot, pull, opening }) {
+  if (!completeSnapshot(snapshot)) return rejectTransition("WIP_INCOMPLETE_SNAPSHOT");
+  if (!projectPull(pull) || !verifiedOpening(opening, pull) ||
+      (pull.number <= lastLegacyPull && !opening.reopened)) {
+    return rejectTransition("WIP_UNVERIFIED_OPENING");
+  }
+  const live = snapshot.pulls.find((candidate) => candidate.number === pull.number);
+  const latestOpening = snapshot.openings?.[pull.number];
+  if (!projectPull(live) || !verifiedOpening(latestOpening, live) ||
+      latestOpening.openedAt !== opening.openedAt || latestOpening.reopened !== opening.reopened) {
+    return rejectTransition("WIP_STALE_OPENING");
+  }
+  if (!/^[a-f0-9]{40}$/.test(pull.head.sha) ||
+      live.head.sha !== pull.head.sha || live.head.ref !== pull.head.ref || live.created_at !== pull.created_at) {
+    return rejectTransition("WIP_STALE_BINDING");
+  }
+  const item = readItem(live.body);
+  const branch = live.head.ref;
+  const current = snapshot.claims.find((entry) => entry.item === item && entry.branch === branch);
+  if (snapshot.claims.some((entry) => entry !== current && entry.pull === live.number)) {
+    return rejectTransition("WIP_CONFLICTING_CLAIM");
+  }
+  const problems = evaluateAdmission({
+    ...snapshot, pull: live, item, branch, comments: [],
+    action: opening.reopened ? "reopened" : "opened", openedAt: opening.openedAt, reopened: opening.reopened,
+  });
+  if (problems.length || !current) return transitionResult(problems, null);
+  return transitionResult([], { ...current, pull: live.number, openedAt: opening.openedAt });
+}
+
 function apiPages(path) {
   const raw = execFileSync("gh", ["api", "--paginate", "--slurp", path], {
     encoding: "utf8", maxBuffer: 64 * 1024 * 1024,

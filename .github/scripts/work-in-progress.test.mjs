@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluateAdmission, readClaims } from "./work-in-progress.mjs";
+import { evaluateAdmission, evaluateClaimTransition, evaluateOpeningBinding, readClaims } from "./work-in-progress.mjs";
 
 const owner = "owner";
 const sha = "a".repeat(40);
@@ -15,7 +15,7 @@ const pr = { number: 4023, head: { ref: claim.branch, sha, repo: headRepo },
   body: "Work item: OI-12", created_at: openedAt };
 const check = (options = {}) => evaluateAdmission({ ...context, pulls: [], claims: [claim], ...options });
 const backlog = Array.from({ length: 10 }, (_, n) => ({
-  number: n + 1, draft: true, head: { ref: "fix/old-" + n },
+  number: n + 1, state: "open", draft: true, head: { ref: "fix/old-" + n },
 }));
 const active = backlog.slice(0, 5).map((_, n) => ({
   item: "OI-" + (n + 40), branch: "fix/other-" + n, session: "s" + n, state: "ACTIVE",
@@ -180,4 +180,134 @@ test("an incident cannot transfer a claim or excuse a duplicate branch", () => {
   const inputs = { pulls: backlog, comments: [approval] };
   assert.match(check({ ...inputs, session: "other" }).join(), /different session/);
   assert.match(check({ ...inputs, claims: [{ ...claim, item: "OI-13" }] }).join(), /coordination claim/);
+});
+
+const transitionSnapshot = { ...context, revision: "register-7", branchExists: false, claims: [], pulls: [], openings: {} };
+const actor = { session: "s1" };
+const request = { item: claim.item, branch: claim.branch, expectedRevision: transitionSnapshot.revision };
+const live = { ...pr, state: "open" };
+const opening = { number: live.number, openedAt, reopened: false };
+const bound = { ...claim, pull: live.number, openedAt };
+const released = { ...bound, state: "WAITING" };
+
+function transition(action, changes = {}, snapshotChanges = {}, author = actor) {
+  return evaluateClaimTransition({
+    snapshot: { ...transitionSnapshot, ...snapshotChanges },
+    request: { ...request, action, ...changes }, actor: author,
+  });
+}
+
+test("delegated reservations enforce both limits, including drafts and branch claims", () => {
+  const started = transition("reserve", {}, { pulls: backlog.slice(0, 9)
+    .map((pull) => ({ ...pull, head: { ...pull.head, repo: headRepo } })), claims: active.slice(0, 4)
+    .map((entry, i) => ({ ...entry, pull: backlog[i].number, branch: backlog[i].head.ref })) });
+  assert.deepEqual(started, { problems: [], claim: { ...claim, pull: null, openedAt: null } });
+  assert.deepEqual(transition("reserve", {}, { branchExists: true }).problems, ["WIP_BRANCH_EXISTS"]);
+  assert.deepEqual(transition("reserve", {}, { branchExists: null }).problems, ["WIP_UNKNOWN_BRANCH"]);
+  assert.match(transition("reserve", {}, { claims: active }).problems.join(), /5 active/);
+  assert.match(transition("reserve", {}, { pulls: backlog }).problems.join(), /10 open/);
+  assert.match(transition("reserve", {}, { pulls: backlog.slice(0, 9), claims: [active[0]] })
+    .problems.join(), /10 open/);
+  assert.match(transition("reserve", {},
+    { pulls: backlog, comments: [comment("owner-wip-reserve OI-12 fix/one 2026-12-05T12:00:00Z")] })
+    .problems.join(), /10 open/);
+});
+
+test("incomplete snapshots, stale revisions and duplicate claims cannot mutate the registry", () => {
+  assert.deepEqual(transition("reserve", {}, { pulls: null }).problems, ["WIP_INCOMPLETE_SNAPSHOT"]);
+  assert.deepEqual(transition("reserve", { expectedRevision: "register-6" }).problems, ["WIP_STALE_REVISION"]);
+  assert.deepEqual(transition("reserve", {}, {}, {}).problems, ["WIP_UNVERIFIED_ACTOR"]);
+  assert.deepEqual(transition("reserve", { item: "OI-999" }).problems, ["WIP_INVALID_ITEM_OR_BRANCH"]);
+  assert.deepEqual(transition("reserve", { action: "bind" }).problems, ["WIP_INVALID_ACTION"]);
+  assert.deepEqual(transition("pause", {}, { claims: [claim, { ...claim, branch: "fix/two" }] }).problems,
+    ["WIP_CONFLICTING_CLAIM"]);
+  assert.deepEqual(transition("reserve", {}, { claims: [claim] }).problems, ["WIP_ALREADY_RESERVED"]);
+});
+
+test("pause and finish free capacity while retaining the admitted PR opening in audit", () => {
+  const claims = [bound, ...active];
+  assert.deepEqual(transition("pause", {}, { claims }).claim, released);
+  assert.deepEqual(transition("finish", {}, { claims, pullStates: { [live.number]: "closed" } }).claim, { ...bound, state: "DONE" });
+  assert.deepEqual(transition("finish", {}, { claims: [released], pullStates: { [live.number]: "merged" } }).claim, { ...bound, state: "DONE" });
+  assert.deepEqual(transition("pause", {}, { claims: [bound] }, { session: "s2" }).problems,
+    ["WIP_SESSION_MISMATCH"]);
+  assert.deepEqual(transition("pause", {}, { claims: [released] }).problems, ["WIP_INVALID_CLAIM_STATE"]);
+  assert.deepEqual(transition("finish", {}, { claims, pulls: [live] }).problems, ["WIP_OPEN_PULL_USE_PAUSE"]);
+  assert.deepEqual(transition("finish", {}, { claims }).problems, ["WIP_UNVERIFIED_CLOSURE"]);
+});
+
+test("only an authorized transfer changes the claim session without changing capacity", () => {
+  const snapshot = { claims: [bound, ...active], pulls: [live], openings: { [live.number]: opening } };
+  assert.deepEqual(transition("transfer", { toSession: "s2", canTransfer: true }, snapshot).problems,
+    ["WIP_TRANSFER_FORBIDDEN"]);
+  assert.deepEqual(transition("transfer", { toSession: "s2" }, snapshot,
+    { session: "coordinator", canTransfer: true, transferDestination: "s2" }).claim, { ...bound, session: "s2" });
+  assert.deepEqual(transition("transfer", { toSession: "s3" }, snapshot,
+    { session: "coordinator", canTransfer: true, transferDestination: "s2" }).problems, ["WIP_INVALID_DESTINATION"]);
+  assert.deepEqual(transition("transfer", { toSession: "s2" }, { ...snapshot, pulls: [] },
+    { session: "coordinator", canTransfer: true, transferDestination: "s2" }).problems, ["WIP_STALE_BINDING"]);
+  assert.deepEqual(transition("transfer", { toSession: "s1" }, snapshot,
+    { session: "coordinator", canTransfer: true }).problems, ["WIP_INVALID_DESTINATION"]);
+});
+
+test("existing admitted work resumes above the open PR limit but cannot consume a sixth active slot", () => {
+  const snapshot = { claims: [released, ...active.slice(0, 4)], pulls: [live, ...backlog],
+    openings: { [live.number]: opening } };
+  assert.deepEqual(transition("activate", {}, snapshot).claim, bound);
+  assert.match(transition("activate", {}, { ...snapshot, claims: [released, ...active] })
+    .problems.join(), /5 active/);
+  const reopened = { ...opening, openedAt: "2026-12-07T10:00:00Z", reopened: true };
+  assert.match(transition("activate", {}, { ...snapshot, openings: { [live.number]: reopened } })
+    .problems.join(), /completed admission/);
+  assert.deepEqual(transition("activate", {}, { ...snapshot, pulls: backlog }).problems,
+    ["WIP_STALE_BINDING"]);
+});
+
+test("a legacy PR can be adopted while a new or reopened PR requires an admitted reservation", () => {
+  const legacy = { ...live, number: 4017, body: "" };
+  const old = { ...opening, number: legacy.number };
+  const snapshot = { pulls: [legacy, ...backlog], openings: { [legacy.number]: old } };
+  assert.deepEqual(transition("reserve", {}, snapshot).claim, { ...bound, pull: legacy.number });
+  assert.deepEqual(transition("reserve", {}, { ...snapshot,
+    claims: [{ ...bound, item: "OI-15", branch: "fix/old-name", pull: legacy.number }] }).problems,
+  ["WIP_CONFLICTING_CLAIM"]);
+  assert.deepEqual(transition("reserve", {}, { ...snapshot, openings: {} }).problems,
+    ["WIP_UNVERIFIED_OPENING"]);
+  for (const [candidate, lifecycle] of [[live, opening], [legacy, { ...old, reopened: true }]]) {
+    assert.match(transition("reserve", {}, { pulls: [candidate], openings: { [candidate.number]: lifecycle } })
+      .problems.join(), /completed admission/);
+  }
+  assert.deepEqual(transition("reserve", {}, { ...snapshot, pulls: [{ ...legacy, body: "Work item: FN-2.13" }] })
+    .problems, ["WIP_WRONG_WORK_ITEM"]);
+});
+
+test("only the server opening evidence can bind a reservation to an actual same-repo live PR", () => {
+  const snapshot = { ...transitionSnapshot, claims: [claim], pulls: [live], openings: { [live.number]: opening } };
+  const bind = (changes = {}) => evaluateOpeningBinding({ snapshot, pull: live, opening, ...changes });
+  assert.deepEqual(bind().claim, bound);
+  const duplicate = { ...live, head: { ...live.head, ref: "fix/renamed" } };
+  for (const pulls of [[live, duplicate], [duplicate, live]]) {
+    assert.deepEqual(bind({ snapshot: { ...snapshot, pulls } }).problems, ["WIP_INCOMPLETE_SNAPSHOT"]);
+    assert.deepEqual(transition("reserve", {}, { pulls }).problems, ["WIP_INCOMPLETE_SNAPSHOT"]);
+  }
+  for (const state of ["closed", "merged"]) {
+    const pullStates = { [live.number]: state };
+    assert.deepEqual(bind({ snapshot: { ...snapshot, pullStates } }).problems, ["WIP_INCOMPLETE_SNAPSHOT"]);
+    assert.deepEqual(transition("activate", {}, {
+      claims: [released], pulls: [live], openings: { [live.number]: opening }, pullStates,
+    }).problems, ["WIP_INCOMPLETE_SNAPSHOT"]);
+  }
+  assert.deepEqual(bind({
+    snapshot: { ...snapshot, claims: [claim, { ...bound, item: "OI-15", branch: "fix/old-name" }] },
+  }).problems, ["WIP_CONFLICTING_CLAIM"]);
+  assert.deepEqual(bind({ opening: { ...opening, number: 4024 } }).problems, ["WIP_UNVERIFIED_OPENING"]);
+  const reopened = { ...opening, reopened: true, openedAt: "2026-12-07T10:00:00Z" };
+  assert.deepEqual(bind({
+    snapshot: { ...snapshot, openings: { [live.number]: reopened } },
+  }).problems, ["WIP_STALE_OPENING"]);
+  assert.deepEqual(bind({ pull: { ...live, head: { ...live.head, sha: "b".repeat(40) } } }).problems,
+    ["WIP_STALE_BINDING"]);
+  assert.match(bind({ snapshot: { ...snapshot, pulls: [live, ...backlog] } }).problems.join(), /10 open/);
+  assert.match(bind({ snapshot: { ...snapshot, claims: [released] } }).problems.join(), /one ACTIVE/);
+  assert.match(bind({ snapshot: { ...snapshot, claims: [claim, claim] } }).problems.join(), /one ACTIVE/);
 });
