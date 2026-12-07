@@ -43,6 +43,9 @@ export interface InlineConfirmProps {
   readonly disabled?: boolean;
   /** Class for the resting trigger, so callers keep their existing visuals. */
   readonly className?: string;
+  /** Accessible name of the resting trigger when its visible label is shared
+   *  by many rows (e.g. "Remove" on every member chip). */
+  readonly ariaLabel?: string;
   readonly testId?: string;
   /** Armed-step buttons at the 44 px touch size (min-h-11) for surfaces used
    *  on phones. Off by default so existing callers keep their visuals. */
@@ -126,6 +129,7 @@ export function InlineConfirm({
   onConfirm,
   disabled = false,
   className,
+  ariaLabel,
   testId,
   touch = false,
 }: InlineConfirmProps) {
@@ -148,6 +152,7 @@ export function InlineConfirm({
         ref={triggerRef}
         type="button"
         className={className}
+        aria-label={ariaLabel}
         disabled={disabled}
         onClick={() => setArmed(true)}
         data-testid={testId}

@@ -42,7 +42,7 @@ export async function InstitutionLearnersSection({
       <SectionHead as="h1" id="institution-learners-title" icon={Users} title={t("title")} />
 
       {read.status === "unavailable" ? (
-        <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-learners-unavailable">
+        <p className="text-sm leading-relaxed text-text-muted" data-testid="institution-learners-unavailable">
           {t("unavailable")}
         </p>
       ) : (
@@ -73,7 +73,7 @@ export async function InstitutionLearnersSection({
             <div className="flex flex-col gap-1" data-testid="institution-learner-outcomes">
               <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">{t("outcomesTitle")}</h3>
               {outcomes.outcomes.suppressed ? (
-                <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-learner-outcomes-suppressed">
+                <p className="text-sm leading-relaxed text-text-muted" data-testid="institution-learner-outcomes-suppressed">
                   {t("outcomesSuppressed", { count: outcomes.outcomes.learnersConnected, floor: OUTCOMES_K_ANONYMITY_FLOOR })}
                 </p>
               ) : (
@@ -96,7 +96,7 @@ export async function InstitutionLearnersSection({
           ) : null}
 
           {read.invitations.length === 0 ? (
-            <p className="text-xs leading-relaxed text-text-muted" data-testid="institution-learners-empty">
+            <p className="text-sm leading-relaxed text-text-muted" data-testid="institution-learners-empty">
               {t("none")}
             </p>
           ) : (
@@ -120,7 +120,7 @@ export async function InstitutionLearnersSection({
                       size={28}
                     />
                   </div>
-                  <span className="shrink-0 font-mono text-meta uppercase tracking-label text-text-muted">
+                  <span className="shrink-0 font-mono text-meta text-text-muted">
                     {t(
                       row.status === "accepted"
                         ? "statusAccepted"
