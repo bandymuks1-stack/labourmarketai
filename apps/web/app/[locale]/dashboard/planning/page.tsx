@@ -874,7 +874,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
                             stands in for the day's work. */}
                         {planCount > 0 ? (
                           <span
-                            className={`mr-3 hidden h-4 min-w-4 items-center justify-center rounded-full px-1 text-[0.625rem] font-bold leading-none tabular-nums sm:inline-flex ${
+                            className={`mr-3 hidden h-4 min-w-4 items-center justify-center rounded-full px-1 text-meta font-bold leading-none tabular-nums sm:inline-flex ${
                               cell.hasConflict
                                 ? "bg-state-danger/15 text-state-danger"
                                 : "bg-brand-blue/15 text-brand-blue"
@@ -895,7 +895,7 @@ export default async function PlanningPage({ params, searchParams }: PlanningPag
                           data-testid={`planning-month-hours-${cell.day}`}
                         >
                           {compactHours(r.recordedMinutes, locale)}
-                          <span className="ml-0.5 hidden text-[0.625rem] font-normal text-text-muted sm:inline">
+                          <span className="ml-0.5 hidden text-meta font-normal text-text-muted sm:inline">
                             {t("rhythm.hoursUnit")}
                           </span>
                         </span>
