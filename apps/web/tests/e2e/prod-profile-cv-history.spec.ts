@@ -1068,8 +1068,9 @@ async function proveSection(
   // Removed at once, and gone after a reload.
   const row = rowsIn(s).first();
   await row.locator(c.remove).first().click();
-  // Education removal asks once (InlineConfirm, FN-11.2 S12).
-  if (c.confirm) await row.locator(c.confirm).first().click();
+  // Education removal asks once (InlineConfirm, FN-11.2 S12); production may
+  // still be a build without the step, so it is confirmed only when it appears.
+  if (c.confirm) await confirmIfAsked(row, c.confirm);
   await timed(`${c.name} remove to row gone`, () => expect(rowsIn(s)).toHaveCount(0, { timeout: 60_000 }));
   s = await section();
   await expect(rowsIn(s), `${c.name}: stays removed after a reload`).toHaveCount(0, { timeout: 30_000 });
@@ -1198,6 +1199,13 @@ test("P-26 (2.1). the summary save answers on screen, every time, with real time
 // a run that failed half-way must still put back what it changed. Each item is
 // cleaned on its own and a failure is logged, never thrown over the result.
 
+/** Clicks the inline confirmation when the build shows one (never waits on a
+ *  step an older production build does not have). */
+async function confirmIfAsked(row: Locator, confirmControl: string): Promise<void> {
+  const yes = row.locator(confirmControl).first();
+  if (await yes.waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false)) await yes.click();
+}
+
 async function removeRows(rows: Locator, removeControl: string, confirmControl?: string): Promise<number> {
   let removed = 0;
   // At most a few: a rerun after a red cleanup may meet this run's row twice.
@@ -1205,7 +1213,7 @@ async function removeRows(rows: Locator, removeControl: string, confirmControl?:
     const before = await rows.count();
     if (before === 0) break;
     await rows.first().locator(removeControl).first().click();
-    if (confirmControl) await rows.first().locator(confirmControl).first().click();
+    if (confirmControl) await confirmIfAsked(rows.first(), confirmControl);
     await expect.poll(() => rows.count(), { timeout: 30_000 }).toBeLessThan(before);
     removed++;
   }

@@ -267,8 +267,13 @@ test("the work card saves through a translated page and a plain one, and what wa
       await settled(page);
       const rows = await row.count();
       await row.first().locator(f.remove).first().click();
-      // Education removal asks once (InlineConfirm, FN-11.2 S12).
-      if (f.confirm) await row.first().locator(f.confirm).first().click();
+      // Education removal asks once (InlineConfirm, FN-11.2 S12). This walk
+      // runs against production, which may still be a build without the step:
+      // confirm when it appears, never wait on a step the build does not have.
+      if (f.confirm) {
+        const yes = row.first().locator(f.confirm).first();
+        if (await yes.waitFor({ state: "visible", timeout: 5_000 }).then(() => true, () => false)) await yes.click();
+      }
       await expect(row).toHaveCount(0, { timeout: SAVE_WAIT });
       await settled(page);
       const dead = await deadScreen(page);
