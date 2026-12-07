@@ -23,7 +23,7 @@ export function WeekStrip({ week, label }: { week: CalendarResultWeek; label: st
       <div className="grid grid-cols-7 items-end gap-1.5" aria-hidden>
         {week.days.map((d, i) => (
           <div key={d.day} className="flex flex-col items-center gap-1">
-            <span className="h-3 font-mono text-[0.5625rem] tabular-nums text-text-secondary">{d.hoursLabel ?? ""}</span>
+            <span className="h-[1.125rem] font-mono text-meta tabular-nums text-text-secondary">{d.hoursLabel ?? ""}</span>
             <div className="flex h-12 w-full items-end justify-center rounded bg-ink-800/50">
               {d.minutes > 0 ? (
                 <span
@@ -34,7 +34,7 @@ export function WeekStrip({ week, label }: { week: CalendarResultWeek; label: st
                 />
               ) : null}
             </div>
-            <span className={`font-mono text-[0.5625rem] uppercase tracking-label ${d.isToday ? "text-brand-blue" : "text-text-muted"}`}>
+            <span className={`font-mono text-meta uppercase tracking-label ${d.isToday ? "text-brand-blue" : "text-text-muted"}`}>
               {d.weekday}
             </span>
           </div>
