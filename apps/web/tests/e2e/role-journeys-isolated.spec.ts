@@ -1209,8 +1209,13 @@ test("J-NAV. one category from a projection shows only the worker's or employer'
     await menu.locator('[data-card-id="workers"]').click();
     await expect(page).toHaveURL(categoryUrl);
     await expect(panel).toHaveAttribute("data-goal", "workers");
-    // Deterministic pre-hydration window: hold every app chunk until Back has
-    // been issued, so the router cannot be listening yet. Released right after.
+    // Deterministic pre-hydration window: every app chunk is held from the
+    // reload until the restored menu has been seen, so no router can listen.
+    // Back waits for the reloaded document to be parsed (its <head> guard has
+    // run): Back issued at "commit" raced Chromium's document swap ("Not
+    // attached to an active page"), and chunks released right after Back let
+    // the replaced document hydrate while the guard's reload was in flight.
+    // The Back-before-<head> path is covered by early-back-guard.test.ts.
     let releaseChunks!: () => void;
     const chunksHeld = new Promise<void>((resolve) => { releaseChunks = resolve; });
     const holdChunks = async (route: Route) => {
@@ -1218,12 +1223,17 @@ test("J-NAV. one category from a projection shows only the worker's or employer'
       await route.continue();
     };
     await page.route("**/_next/static/chunks/**", holdChunks);
-    await page.reload({ waitUntil: "commit" });
+    await page.reload({ waitUntil: "domcontentloaded" });
     await page.goBack({ waitUntil: "commit" });
-    releaseChunks();
-    await page.unroute("**/_next/static/chunks/**", holdChunks);
     await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu`);
     await expect(menu, `${actor} at ${width}px sees the restored menu after Back before hydration`).toBeVisible({ timeout: 10_000 });
+    expect(await menu.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactFiber"))),
+      `${actor} at ${width}px: the menu came back before hydration`).toBe(false);
+    // Requests of the replaced document were cancelled by the guard's reload;
+    // their held routes can no longer be continued. Stop routing first, then
+    // let the live document's chunks through.
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    releaseChunks();
     const back = page.getByTestId("navigation-back");
     await expect(back, `${actor} at ${width}px can return to the journal`).toHaveAccessibleName("Atgal");
     await back.click({ timeout: 10_000 });
