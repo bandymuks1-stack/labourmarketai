@@ -22,6 +22,7 @@ import type { NavCardIconKey } from "@/lib/navigation/nav-card-icons";
 import { cn } from "@/lib/utils";
 import { GOAL_CARD_GROUP_SIZE, goalCardGroups, goalCardGroupHref } from "@/lib/navigation/goal-card-groups";
 import { rememberGoalOpener } from "@/lib/navigation/goal-focus";
+import { createTraversalMark, currentHistoryEntry } from "@/lib/navigation/history-traversal";
 import { useSignedInHint } from "@/components/layouts/nav-auth-ctas";
 
 /** Fragments stay on the page. Signed-in category entries are client navigations (LocalizedDocumentLink). */
@@ -103,15 +104,15 @@ const noGoalLocation = () => () => {};
 /**
  * A history traversal (Back / Forward) inside the app. A rail card is a
  * client navigation, so Back no longer reloads the document (navigation type
- * stays the first load's) and the rail mounts again from the router: this
- * flag, set by `popstate` before the router renders, is how the mounted rail
- * knows it was reached by Back and should return focus to its opener. It is
- * consumed by the first rail that restores.
+ * stays the first load's) and the rail mounts again from the router. The mark,
+ * set by `popstate` before the router renders, names the entry Back went to;
+ * a rail mounted on that same entry was reached by Back and returns focus to
+ * its opener. It is never valid for another entry (history-traversal.ts).
  */
-let traversalPending = false;
+const traversal = createTraversalMark();
 if (typeof window !== "undefined") {
   window.addEventListener("popstate", () => {
-    traversalPending = true;
+    traversal.note(currentHistoryEntry(window));
   });
 }
 
@@ -190,11 +191,10 @@ export function CardRail({
   );
 
   useEffect(() => {
-    // Read and clear the flag on EVERY mount, also for a rail without groups,
-    // so a Back that mounted such a rail never leaves it set for a later one.
-    const traversedInApp = traversalPending;
-    traversalPending = false;
     if (groupCount < 2) return;
+    // Reading does not consume the mark: a rail that unmounted on the way
+    // (Back from one grouped page to another) must not hide it from this one.
+    const traversedInApp = traversal.reached(currentHistoryEntry(window));
     const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
     // Document Back (a full load from the history) or an in-app Back that
     // mounted this rail from the router (`popstate` fired just before).
@@ -214,7 +214,9 @@ export function CardRail({
       (opener ?? visible[0])?.focus({ preventScroll: true });
       if (opener) {
         frame = requestAnimationFrame(() => {
-          if (document.activeElement === opener) consume(opener.dataset.cardId);
+          if (document.activeElement !== opener) return;
+          consume(opener.dataset.cardId);
+          traversal.clear();
         });
       }
     }
@@ -240,10 +242,10 @@ export function CardRail({
     }
 
     // An in-app Back that keeps this rail mounted (the router re-renders the
-    // same page for the previous entry).
+    // same page for the previous entry). It leaves the mark alone: if this rail
+    // is about to unmount, the rail of the previous entry still needs it.
     function onPopState() {
       traversed = true;
-      traversalPending = false;
       afterPagePaint();
     }
 

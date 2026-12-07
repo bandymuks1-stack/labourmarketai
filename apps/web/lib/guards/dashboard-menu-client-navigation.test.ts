@@ -43,10 +43,22 @@ describe("phone card-rail groups navigate in the app and restore focus on Back",
   });
 
   it("an in-app Back (popstate) counts as a traversal, mounted or remounted", () => {
-    expect(code).toMatch(/window\.addEventListener\("popstate", \(\) => \{\s*traversalPending = true;/);
-    expect(code).toMatch(/const traversedInApp = traversalPending;\s*traversalPending = false;\s*if \(groupCount < 2\) return;/);
+    expect(code).toMatch(/window\.addEventListener\("popstate", \(\) => \{\s*traversal\.note\(currentHistoryEntry\(window\)\);/);
+    expect(code).toMatch(/if \(groupCount < 2\) return;\s*const traversedInApp = traversal\.reached\(currentHistoryEntry\(window\)\);/);
     expect(code).toMatch(/navigation\?\.type === "back_forward" \|\| traversedInApp/);
     expect(code).toMatch(/window\.addEventListener\("popstate", onPopState\)/);
     expect(code).toMatch(/window\.removeEventListener\("popstate", onPopState\)/);
+  });
+
+  it("the mark belongs to one history entry and only a restored opener clears it", () => {
+    // No module-wide boolean that outlives the entry it was set for.
+    expect(code).not.toMatch(/traversalPending/);
+    // An unmounting rail's popstate must not take the mark from the returning rail.
+    const onPopState = code.match(/function onPopState\(\) \{([\s\S]*?)\n {4}\}/);
+    expect(onPopState?.[1]).toBeDefined();
+    expect(onPopState![1]).not.toMatch(/traversal\./);
+    // Cleared only after focus is back on the opener.
+    expect(code.match(/traversal\.clear\(\)/g)).toHaveLength(1);
+    expect(code).toMatch(/if \(document\.activeElement !== opener\) return;\s*consume\(opener\.dataset\.cardId\);\s*traversal\.clear\(\);/);
   });
 });
