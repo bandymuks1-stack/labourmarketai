@@ -17159,7 +17159,8 @@
       "refresh": "Refresh from journal",
       "submit": "Submit for approval",
       "sync": "Update status",
-      "exportCsv": "Download CSV"
+      "exportCsv": "Download CSV",
+      "exportXlsx": "Download Excel"
     },
     "org": {
       "title": "Team timesheets",

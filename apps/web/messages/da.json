@@ -16694,7 +16694,8 @@
       "refresh": "Opdatér fra journalen",
       "submit": "Indsend til godkendelse",
       "sync": "Opdatér status",
-      "exportCsv": "Hent CSV"
+      "exportCsv": "Hent CSV",
+      "exportXlsx": "Hent Excel"
     },
     "org": {
       "title": "Holdets timesedler",

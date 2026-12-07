@@ -6033,7 +6033,8 @@
       "refresh": "Oppdater fra journalen",
       "submit": "Send til godkjenning",
       "sync": "Oppdater status",
-      "exportCsv": "Last ned CSV"
+      "exportCsv": "Last ned CSV",
+      "exportXlsx": "Last ned Excel"
     },
     "org": {
       "title": "Lagets timelister",
