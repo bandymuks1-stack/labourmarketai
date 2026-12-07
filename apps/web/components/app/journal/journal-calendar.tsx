@@ -208,7 +208,7 @@ export async function JournalCalendar({
                 data-day={cell.iso}
                 data-state={cell.inScope ? "future" : "outside"}
                 className={`${shared.join(" ")} border-transparent text-xs ${
-                  cell.inScope ? "text-text-muted" : "text-text-muted/40"
+                  cell.inScope ? "text-text-muted" : "italic text-text-muted"
                 }`}
               >
                 {cell.dayOfMonth}
@@ -282,7 +282,7 @@ export async function JournalCalendar({
                   className="flex items-center gap-0.5 leading-none"
                 >
                   {cell.totalMinutes > 0 ? (
-                    <span className="font-mono text-[0.5625rem] text-text-secondary">
+                    <span className="font-mono text-meta text-text-secondary">
                       {hoursLabel(cell.totalMinutes)}
                     </span>
                   ) : null}
@@ -310,7 +310,7 @@ export async function JournalCalendar({
                   className="flex items-center gap-0.5 leading-none"
                 >
                   {cell.entryCount === 0 ? (
-                    <span className="font-mono text-[0.5625rem] text-text-secondary">
+                    <span className="font-mono text-meta text-text-secondary">
                       {hoursLabel(cell.reportedMinutes)}
                     </span>
                   ) : null}
