@@ -8547,6 +8547,12 @@
       "errorCountry": "Valige riik, kus projekti asukoht on."
     }
   },
+  "candidatePipeline": {
+    "recheck": {
+      "withdrew": "See inimene loobus sellest vajadusest. Midagi ei saadetud.",
+      "interestUnread": "Tõstetud käsi ei õnnestunud praegu lugeda, seega midagi ei saadetud. Proovige hetke pärast uuesti."
+    }
+  },
   "companyModel": {
     "today": {
       "workspaceChanged": "Teie aktiivne tööruum on muutunud. Valige organisatsioon, milles selle teate avasite.",

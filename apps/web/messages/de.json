@@ -13240,6 +13240,10 @@
       "planWork": "Angenommenes Angebot ansehen",
       "reviewOthers": "Weitere Kandidaten prüfen",
       "assignToProject": "Einem Projekt zuweisen"
+    },
+    "recheck": {
+      "withdrew": "Diese Person hat sich von diesem Bedarf zurückgezogen. Es wurde nichts gesendet.",
+      "interestUnread": "Gemeldetes Interesse konnte gerade nicht gelesen werden, daher wurde nichts gesendet. Versuchen Sie es gleich noch einmal."
     }
   },
   "agencyClients": {

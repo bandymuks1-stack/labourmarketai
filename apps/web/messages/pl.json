@@ -13240,6 +13240,10 @@
       "planWork": "Przejrzyj zaakceptowaną rezerwację",
       "reviewOthers": "Przejrzyj innych kandydatów",
       "assignToProject": "Przypisz do projektu"
+    },
+    "recheck": {
+      "withdrew": "Ta osoba wycofała się z tej potrzeby. Nic nie zostało wysłane.",
+      "interestUnread": "Nie udało się teraz odczytać zgłoszeń zainteresowania, więc nic nie zostało wysłane. Spróbuj ponownie za chwilę."
     }
   },
   "agencyClients": {

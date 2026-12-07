@@ -8547,6 +8547,12 @@
       "errorCountry": "Velg landet der prosjektets sted ligger."
     }
   },
+  "candidatePipeline": {
+    "recheck": {
+      "withdrew": "Denne personen har trukket seg fra dette behovet. Ingenting ble sendt.",
+      "interestUnread": "Rakte hender kunne ikke leses akkurat nå, så ingenting ble sendt. Prøv igjen om et øyeblikk."
+    }
+  },
   "companyModel": {
     "today": {
       "workspaceChanged": "Det aktive arbeidsområdet ditt er endret. Velg organisasjonen der du åpnet dette varselet.",

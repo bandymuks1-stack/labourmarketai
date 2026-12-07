@@ -12779,6 +12779,10 @@
       "planWork": "Gennemgå den accepterede booking",
       "reviewOthers": "Gennemgå andre kandidater",
       "assignToProject": "Tildel til et projekt"
+    },
+    "recheck": {
+      "withdrew": "Denne person har trukket sig fra dette behov. Intet blev sendt.",
+      "interestUnread": "Rakte hænder kunne ikke læses lige nu, så intet blev sendt. Prøv igen om et øjeblik."
     }
   },
   "agencyClients": {

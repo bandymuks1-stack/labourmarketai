@@ -8547,6 +8547,12 @@
       "errorCountry": "Izvēlieties valsti, kurā atrodas projekta vieta."
     }
   },
+  "candidatePipeline": {
+    "recheck": {
+      "withdrew": "Šī persona atsauca savu interesi par šo vajadzību. Nekas netika nosūtīts.",
+      "interestUnread": "Paceltās rokas šobrīd neizdevās nolasīt, tāpēc nekas netika nosūtīts. Mēģiniet vēlreiz pēc brīža."
+    }
+  },
   "companyModel": {
     "today": {
       "workspaceChanged": "Jūsu aktīvā darbvieta ir mainījusies. Izvēlieties organizāciju, kurā atvērāt šo paziņojumu.",
