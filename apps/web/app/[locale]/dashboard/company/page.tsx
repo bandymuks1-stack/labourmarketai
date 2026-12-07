@@ -18,7 +18,7 @@ import {
   governedActiveOrganizationId,
 } from "@/lib/company/active-organization";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
-import { listOwnCustomerRequests } from "@/lib/buyer/customer-requests";
+import { EMPLOYER_DEMAND_KINDS, listOwnCustomerRequests } from "@/lib/buyer/customer-requests";
 import { listClaimablePublicIntakes } from "@/lib/company/claim-public-intake";
 import { listMyConnectionInvites } from "@/lib/agency/bridge-read";
 import { listAgencyClients } from "@/lib/agency/clients";
@@ -31,9 +31,11 @@ import { countReviewablePendingEntries } from "@/lib/journal/reviewable-count";
 import { countCounterpartyToDecide } from "@/lib/journal/counterparty-to-decide-count";
 import { countWorkersWithUnconfirmableWork } from "@/lib/operations/org-members";
 import { countRosterConflicts } from "@/lib/planning/roster-conflicts";
+import { membersWithoutReviewHref, organizationQueueHref } from "@/lib/journal/review-scope";
 import { loadCompanyHomeField } from "@/lib/company/company-home-field";
 import { homeReadbackRows } from "@/lib/company/company-home-field-model";
 import { CompanyHomeFieldSection } from "@/components/app/company-home-field-section";
+import { OrganizationTodayView } from "@/components/app/organization/organization-today-view";
 import { CompanyNoProfileGuide } from "@/components/app/company-next-actions";
 import { NeedDoorLink } from "@/components/app/need-door-link";
 import { PageTitle } from "@/components/app/premium/page-title";
@@ -43,9 +45,6 @@ import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 export const generateMetadata = dashboardPageMetadata("/dashboard/company", "roleDashboards.company.title");
 
 
-// The employer demand kinds the home field's "what we are missing" reads —
-// a dual-role user's buyer service requests stay in the buyer room.
-const EMPLOYER_DEMAND_KINDS = ["company_request", "agency_offer"] as const;
 
 /**
  * DABAR — the organization's first screen (owner IA correction 2026-09-16,
@@ -73,9 +72,8 @@ const EMPLOYER_DEMAND_KINDS = ["company_request", "agency_offer"] as const;
  */
 export default async function CompanyDashboardPage({
   params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
+  searchParams,
+}: { params: Promise<{ locale: string }>; searchParams?: Promise<{ view?: string | string[] }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   await requireRoleOrRedirect(locale, "company");
@@ -150,6 +148,9 @@ export default async function CompanyDashboardPage({
     orgContext.organizations.find((o) => o.legacyCompanyId === companyRow?.id)?.id ??
     // Only a GOVERNED active organization — never an employee-only one.
     governedActiveOrganizationId(orgContext);
+  if ((await searchParams)?.view === "today") {
+    return <OrganizationTodayView organizationId={capabilityOrgId} company={companyRow} context={employerCtx} />;
+  }
   const declaredCapabilities = capabilityOrgId
     ? await readOrganizationCapabilities(capabilityOrgId)
     : [];
@@ -180,7 +181,7 @@ export default async function CompanyDashboardPage({
     isStaffingAgency ? listAgencyClients() : null,
     companyRow ? listCompanyWorkerInvitations(companyRow.id) : null,
     companyRow ? getTeamBrigadesData() : Promise.resolve({ applied: false } as const),
-    companyRow ? countReviewablePendingEntries() : Promise.resolve<number | null>(0),
+    companyRow && capabilityOrgId ? countReviewablePendingEntries(capabilityOrgId) : Promise.resolve<number | null>(null),
     companyRow && capabilityOrgId
       ? countWorkersWithUnconfirmableWork(capabilityOrgId)
       : Promise.resolve(null),
@@ -204,7 +205,7 @@ export default async function CompanyDashboardPage({
         : null;
 
   const decisionCandidates: { key: string; count: number | null; href: string }[] = [
-    { key: "review", count: reviewPendingCount, href: `/${locale}/dashboard/inbox` },
+    { key: "review", count: reviewPendingCount, href: `/${locale}${organizationQueueHref(capabilityOrgId)}` },
     // Never summed with the employer count above: its own number and label.
     {
       key: "clientReview",
@@ -218,7 +219,7 @@ export default async function CompanyDashboardPage({
     {
       key: "reviewOff",
       count: reviewOffWorkers,
-      href: `/${locale}/dashboard/company/people#org-members`,
+      href: `/${locale}${membersWithoutReviewHref(capabilityOrgId, "recorded")}`,
     },
     // Planning conflicts (owner programme 2026-10-12, manager clarity in three
     // seconds): who is committed twice on the same days, straight to the list.
@@ -230,7 +231,7 @@ export default async function CompanyDashboardPage({
     {
       key: "invitations",
       count: pendingCount,
-      href: `/${locale}/dashboard/company/people#company-invitations`,
+      href: `/${locale}/dashboard/company/people?view=team#company-invitations`,
     },
     {
       key: "claims",
@@ -254,7 +255,7 @@ export default async function CompanyDashboardPage({
     },
     {
       key: "invite",
-      href: "/dashboard/network?type=join_as_employee",
+      href: "/dashboard/network?invite=1&type=join_as_employee",
       label: tDoors("invite"),
       icon: <UserPlus className="h-4 w-4" aria-hidden />,
     },

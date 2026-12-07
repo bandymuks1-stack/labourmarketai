@@ -467,3 +467,20 @@ export function workspaceDisplayLabels(
   }
   return out;
 }
+
+/**
+ * Where the open-workspace button sends the page after a switch, when the
+ * page asked to keep its place. The switch revalidates the tree in place, so
+ * the URL stays but the browser never scrolls to a `#fragment` whose element
+ * only appears in the new tree (the brief's door to one group's requests).
+ * Navigating to the same address with its fragment is a hash-only change for
+ * the router: no second fetch, just the scroll. No fragment: nothing to do.
+ */
+export function switchReturnTarget(location: {
+  readonly pathname: string;
+  readonly search: string;
+  readonly hash: string;
+}): string | null {
+  if (!location.hash || location.hash === "#") return null;
+  return `${location.pathname}${location.search}${location.hash}`;
+}

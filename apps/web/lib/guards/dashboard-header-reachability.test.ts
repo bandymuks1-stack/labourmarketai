@@ -46,23 +46,32 @@ describe("dashboard header reachability", () => {
 
   it("no destination strip scrolls sideways — priority + More instead", () => {
     expect(header).not.toMatch(/overflow-x-(auto|scroll)/);
-    expect(header).toMatch(/data-testid="header-nav-more"/);
+    expect(header).toContain('"header-nav-more"');
     // The nav is a flex-none block: it can never be squeezed into overlap,
     // and below md it is replaced by the bottom sheet trigger.
     expect(header).toMatch(/"hidden flex-none items-center gap-1", !mobile && "md:mx-auto md:flex"/);
-    expect(header).toMatch(/data-testid="header-nav-sheet-trigger"/);
+    expect(header).toContain('"header-nav-sheet-trigger"');
+  });
+
+  it("on a phone the area button shares its row with the workspace chip", () => {
+    // Both halves shrink: neither may take the row from the other.
+    expect(header).toMatch(/"order-5 min-w-0 flex-\[1\.4_1_0%\]", !mobile && "md:hidden"/);
+    expect(header).toContain("min-w-0 flex-1 break-words text-left leading-tight");
+    expect(header).not.toContain("line-clamp-2");
   });
 
   it("the workspace chip is the one element that gives width back", () => {
     // min-w-0 on its wrapper lets the chip truncate (full name in its
     // tooltip) instead of pushing the controls off-screen.
-    expect(header).toMatch(/"order-4 flex min-w-0 flex-1 items-center gap-1\.5"/);
+    expect(header).toMatch(/"order-4 flex min-w-0 flex-1 items-center gap-1\.5 max-md:min-w-\[8rem\]"/);
   });
 
   it("the control cluster is a shrink-0 anchor", () => {
     // Making the cluster shrink would squeeze 44px controls below the touch
     // floor instead of fixing the row.
-    expect(header).toMatch(/order-2 ml-auto flex flex-none items-center gap-1/);
+    // The gap is 2px on a phone, 4px from `md` (one-tap journal, 2026-11-22);
+    // what must hold is `flex-none`: the cluster never shrinks.
+    expect(header).toMatch(/order-2 ml-auto flex flex-none items-center gap-0\.5 md:gap-1/);
   });
 
   /**
@@ -90,6 +99,10 @@ describe("dashboard header reachability", () => {
     }
     // The header's own destinations keep the same floor.
     expect(header).toMatch(/relative flex h-11 flex-none items-center/);
-    expect(header).toMatch(/relative flex min-h-11 items-center gap-1\.5 whitespace-nowrap/);
+    // The phone's area button keeps the 44px floor. Its label wraps to a
+    // second line instead of staying on one (owner phone report 2026-11-20):
+    // a one-line, flex-none button took the whole row and squeezed the
+    // workspace chip beside it to a dot at 320px.
+    expect(header).toMatch(/relative flex min-h-11 items-center gap-1 rounded-full/);
   });
 });

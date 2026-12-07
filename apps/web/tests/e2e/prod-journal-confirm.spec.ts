@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { bearerOf, qaApi } from "./prod-qa-api";
@@ -22,9 +22,44 @@ import { answerNoProjectIfAsked, chooseWorkContextIfAsked } from "./worklog-cont
  * with the synthetic cast: the worker is QA-SYNTHETIC Vytas (employee of
  * QA-SYNTHETIC Alfa, journal review on), the employer is Alfa's owner.
  * The entry text carries the run id, so the walk finds exactly its own entry.
+ *
+ * 2b (11.9, human-in-loop learning review, owner decision #28: contextual
+ * navigation only). NO DECISION IS WRITTEN. The owner's opening brief in Alfa
+ * offers the door to /dashboard/learning ONLY while a pending suggestion
+ * exists; the walk follows that door and reads the queue. It never approves or
+ * rejects (that would consume the suggestion), and its own entry carries no
+ * accepted skill, so it seeds no suggestion either. Not strictly read-only:
+ * as on every owner visit, the product's own housekeeping runs under the
+ * owner's rights. The dashboard visit runs the suggestion producer, and the
+ * learning page closes PENDING suggestions whose journal entry was already
+ * superseded or deleted (close_stale_learning_review_items, limited to
+ * organizations the caller manages: the synthetic cast's QA-SYNTHETIC
+ * organizations). With no pending suggestion the step is unproven; a pending
+ * suggestion without a door FAILS when the brief has room (fewer than three
+ * lines) or shows any line ranked below the learning line, and is unproven
+ * only when a full brief of three lines, ALL ranked above it, held it back.
+ * Reaching the row is still not "proven": the row's context link is the plain
+ * review inbox with no entry id, so entry targeting is reported as not
+ * provable. 2b only records its
+ * verdict; 3b reports it after step 3, so a brief failure never skips the
+ * Living CV confirmation.
+ *
+ * ── 2b SEEDING (owner / coordinator, once; NOT done by this walk or by agents)
+ *
+ * One pending suggestion in Alfa, made through the product's own doors:
+ *   1. As the QA worker (Vytas), /lt/dashboard/journal: open one of the
+ *      worker's own QA-SYNTHETIC entries recorded in Alfa (journal review is
+ *      on there) and accept ONE recognised skill offered on it.
+ *   2. The next time Alfa's owner opens /lt/dashboard, the one producer turns
+ *      that acceptance into a PENDING `confirm_skill` suggestion under the
+ *      owner's own rights (lib/learning/signal-queue-producer.ts).
+ * Leave it pending: deciding it removes the door and makes 2b skip again. The
+ * accepted skill is the synthetic worker's own record and counts in their own
+ * Living CV only.
  */
 const RUN = process.env.GITHUB_RUN_ID ?? `local${Date.now().toString(36)}`;
-const ENTRY = `QA-SYNTHETIC ${RUN}: šiandien 6 valandas mūrijau blokelių sieną objekte`;
+// AB5h is a reference code, never five extra hours. Keep the real journal/CV path.
+const ENTRY = `QA-SYNTHETIC ${RUN} AB5h: šiandien 6 valandas mūrijau blokelių sieną objekte`;
 const state = (slot: string) => resolve(__dirname, `.storage-state.prod-qa.${slot}.json`);
 const ENABLED = process.env.PROD_QA_WALK === "1" && ["worker", "owner"].every((s) => existsSync(state(s)));
 test.skip(!ENABLED, "production walk: runs only in prod-qa-walk.yml with minted QA sessions");
@@ -96,6 +131,7 @@ test("1. the worker records the day's work in the journal", async ({ browser }) 
   const card = main.locator('[data-testid^="journal-entry-card-"]', { hasText: RUN }).first();
   await expect(card).toBeVisible({ timeout: 30_000 });
   entryId = (await card.getAttribute("data-testid"))!.replace("journal-entry-card-", "");
+  await expect(main.getByTestId(`journal-entry-duration-${entryId}`), "the saved duration excludes the reference code").toHaveText(/^6\s+val\.$/);
   // The worker's own declaration is recorded, and nobody has confirmed it.
   await expect(main.getByTestId(`journal-entry-status-${entryId}`).locator('li[data-step="approved"]')).toHaveCount(0);
   declared = await figures(page);
@@ -143,6 +179,32 @@ test("1b. the worker cannot write themselves in as the confirmer (EVID-2)", asyn
   expect(direct.ok, "the worker was accepted as the confirmer of their own entry").toBe(false);
 });
 
+test("1c. voice is offered in the journal and the chat alike, or in neither (COM-8, read-only)", async ({ browser }) => {
+  // Voice is an input door, never a feature of its own: when the
+  // transcription service is configured, the journal's voice page offers the
+  // recorder AND the chat composer shows the microphone; when it is not, both
+  // say so honestly (the journal names the state, the chat shows no
+  // microphone). One door must never claim what the other denies. Nothing is
+  // recorded or written here.
+  const { page, close } = await as(browser, "worker");
+  await page.goto("/lt/dashboard/journal/voice");
+  expect(new URL(page.url()).pathname, "the worker was sent away from the voice journal").toBe("/lt/dashboard/journal/voice");
+  const recorder = page.getByTestId("voice-recorder").filter({ visible: true });
+  const unavailable = page.getByTestId("voice-unavailable").filter({ visible: true });
+  await expect(recorder.or(unavailable).first()).toBeVisible({ timeout: 30_000 });
+  const journalOffers = await recorder.isVisible();
+
+  await page.goto("/lt/dashboard");
+  await expect(page.getByTestId("composer-input").filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
+  // The composer asks the server once after mount; give it time to answer.
+  const mic = page.getByTestId("composer-voice").filter({ visible: true }).first();
+  const chatOffers = await mic.waitFor({ state: "visible", timeout: 15_000 }).then(() => true).catch(() => false);
+
+  test.info().annotations.push({ type: "evidence", description: `voice offered: journal=${journalOffers} chat=${chatOffers}` });
+  expect(chatOffers, "the journal and the chat disagree on whether voice is available").toBe(journalOffers);
+  await close();
+});
+
 test("2. the employer finds it in the review queue and approves it", async ({ browser }) => {
   const { page, close } = await as(browser, "owner");
   await page.goto("/lt/dashboard");
@@ -182,6 +244,209 @@ test("2. the employer finds it in the review queue and approves it", async ({ br
   await close();
 });
 
+/**
+ * The brief's own priority order (lib/conversation/opening-brief.ts,
+ * loadEmployerOpeningBrief): the message keys pushed BEFORE the learning
+ * review line. At most three lines are shown, so only lines of these keys
+ * may hold it back from a full brief (the #3929 J-2d rule).
+ */
+const BRIEF_SOURCE = readFileSync(resolve(__dirname, "..", "..", "lib", "conversation", "opening-brief.ts"), "utf8");
+const LT_CHAT = (JSON.parse(readFileSync(resolve(__dirname, "..", "..", "messages", "lt.json"), "utf8")) as {
+  conversation: { chat: Record<string, string> };
+}).conversation.chat;
+
+function keysRankedBefore(key: string): string[] {
+  const body = BRIEF_SOURCE.slice(BRIEF_SOURCE.indexOf("export async function loadEmployerOpeningBrief"));
+  const keys = [...body.matchAll(/lines\.push\(\s*t\("(\w+)"/g)].map((m) => m[1]!);
+  const at = keys.indexOf(key);
+  expect(at, `${key} is a line of the employer brief`).toBeGreaterThan(-1);
+  return keys.slice(0, at);
+}
+
+/** The fixed words of a message (each plural branch and the text around it), placeholders removed. */
+function fixedFragments(message: string): string[] {
+  const branches = [...message.matchAll(/(?:zero|one|two|few|many|other|=\d+)\s*\{([^{}]*)\}/g)].map((m) => m[1]!);
+  const outer = message.replace(/\{\w+,\s*plural,(?:[^{}]|\{[^{}]*\})*\}/g, "#");
+  return [...branches, outer]
+    .map((text) => text.split(/#|\{[^{}]*\}/).map((f) => f.trim()).sort((x, y) => y.length - x.length)[0] ?? "")
+    .filter((f) => f.length >= 8);
+}
+
+const outranksLearningReview = (line: string): boolean =>
+  keysRankedBefore("briefEmployerLearningReview").some((k) => fixedFragments(LT_CHAT[k] ?? "").some((f) => line.includes(f)));
+
+/**
+ * 2b's verdict, judged in 3b. Serial mode skips every later test after a
+ * failure, so a brief-presentation failure here must not stop step 3 (the
+ * worker's confirmation on the Living CV) from being proven: 2b records,
+ * 3b reports.
+ */
+let learningVerdict: { kind: "proven" } | { kind: "not-proven"; why: string } | { kind: "failed"; error: unknown } | null =
+  null;
+
+test("2b (11.9). a pending learning suggestion is reached from the owner's brief and read, not decided (verdict in 3b)", async ({ browser }) => {
+  const { page, close } = await as(browser, "owner");
+  try {
+    await page.goto("/lt/dashboard");
+    await workspace(page, "QA-SYNTHETIC Alfa");
+    await page.goto("/lt/dashboard");
+    const door = page.getByTestId("chat-chip-link:/dashboard/learning").filter({ visible: true }).first();
+    const offered = await door
+      .waitFor({ state: "visible", timeout: 30_000 })
+      .then(() => true)
+      .catch(() => false);
+    test.info().annotations.push({ type: "evidence", description: `learning review door offered: ${offered}` });
+    if (!offered) {
+      // Absence or timeout? The brief offers the door when the owner can see a
+      // pending suggestion (the same RLS read, no organization filter). Read
+      // that with the owner's own token.
+      const res = await qaApi("/rest/v1/learning_review_queue?select=id&status=eq.pending&limit=1", bearerOf("owner"));
+      expect(res.status, "learning queue answered").toBe(200);
+      const pendingSeen = ((await res.json()) as unknown[]).length;
+      if (pendingSeen === 0) {
+        learningVerdict = {
+          kind: "not-proven",
+          why: "11.9 NOT PROVEN by this run: no pending learning suggestion in Alfa (see 2b SEEDING in the header)",
+        };
+        return;
+      }
+      // A suggestion waits and no door: the brief shows at most three lines in
+      // its own order, so the line may be held back by a FULL brief. The company
+      // home renders the same employer brief as deterministic lines.
+      await page.goto("/lt/dashboard/company");
+      const attention = page.locator('[data-testid="company-home-attention"]:visible').first();
+      await expect(attention).toBeVisible({ timeout: 60_000 });
+      await expect(
+        attention
+          .locator(
+            '[data-testid="company-home-attention-line"], [data-testid="company-home-attention-none"], [data-testid="company-home-attention-unavailable"]',
+          )
+          .first(),
+      ).toBeVisible({ timeout: 45_000 });
+      await expect(attention.getByTestId("company-home-attention-unavailable"), "the brief read failed").toHaveCount(0);
+      const lines = await attention.getByTestId("company-home-attention-line").allInnerTexts();
+      const above = lines.filter(outranksLearningReview);
+      test.info().annotations.push({
+        type: "evidence",
+        description: `brief lines: ${lines.length}, ranked before the learning line: ${above.length}`,
+      });
+      // The #3929 rule: held back only by a FULL brief (three lines) whose
+      // lines ALL outrank the learning line. Any line ranked below it would
+      // have been displaced by the learning line, so that is a failure.
+      if (lines.length < 3) {
+        throw new Error(`a pending learning suggestion exists, the brief has room (${lines.length} line(s)) and offered no door`);
+      }
+      if (above.length < lines.length) {
+        throw new Error(
+          `a pending learning suggestion exists and ${lines.length - above.length} of the ${lines.length} brief lines rank below it, yet no door`,
+        );
+      }
+      learningVerdict = {
+        kind: "not-proven",
+        why: `11.9 NOT PROVEN by this run: the brief is full (${lines.length} lines, ${above.length} ranked before the learning line) and held the door back`,
+      };
+      return;
+    }
+    // Read BEFORE the door is followed. The SEEDED suggestion, not whichever
+    // row comes first: the pending `confirm_skill` items about the QA worker
+    // (Vytas), by id, read with the owner's own token; the row is the one
+    // whose decision controls carry that id (`learning-item-actions-<id>`).
+    const workerToken = bearerOf("worker");
+    const workerSub = JSON.parse(Buffer.from(workerToken.split(".")[1]!, "base64url").toString("utf8")).sub as string;
+    const own = await qaApi(`/rest/v1/workers?select=id&profile_id=eq.${encodeURIComponent(workerSub)}`, workerToken);
+    expect(own.status, "the worker's own row answered").toBe(200);
+    const ownRows = (await own.json()) as { id: string }[];
+    expect(ownRows.length, "exactly one own worker row").toBe(1);
+    const seededRes = await qaApi(
+      `/rest/v1/learning_review_queue?select=id&status=eq.pending&suggestion_kind=eq.confirm_skill&subject_worker_id=eq.${ownRows[0]!.id}&limit=50`,
+      bearerOf("owner"),
+    );
+    expect(seededRes.status, "seeded suggestions answered").toBe(200);
+    const seededIds = ((await seededRes.json()) as { id: string }[]).map((r) => r.id);
+    await door.click();
+    await expect(page).toHaveURL(/\/lt\/dashboard\/learning(?:[?#].*)?$/, { timeout: 30_000 });
+    const main = page.getByRole("main"); // hidden streaming holder, see step 1
+    await expect(main.getByTestId("learning-page")).toBeVisible({ timeout: 30_000 });
+    // Only a PENDING row counts: the queue also lists decided history. A
+    // pending, actionable row is the one carrying its decision controls.
+    const rows = main
+      .getByTestId("learning-review-row")
+      .filter({ has: page.locator('[data-testid^="learning-item-actions-"]') });
+    // The page closes PENDING suggestions whose entry was superseded or
+    // deleted on arrival (close_stale_learning_review_items), so the door's
+    // suggestion may be gone by the time the queue renders: not proven,
+    // never a failure of the door.
+    const reached = await rows
+      .first()
+      .waitFor({ state: "visible", timeout: 30_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!reached) {
+      // Closed on arrival, or a regression that removed every decision
+      // control? The seeded suggestions' status, by the owner's own read: one
+      // still PENDING with no actionable row on the queue is a FAILURE; only
+      // when every one was closed (stale) is the step not proven.
+      if (seededIds.length > 0) {
+        const after = await qaApi(
+          `/rest/v1/learning_review_queue?select=id&status=eq.pending&id=in.(${seededIds.join(",")})`,
+          bearerOf("owner"),
+        );
+        expect(after.status, "the seeded suggestions' status answered").toBe(200);
+        const stillPending = ((await after.json()) as unknown[]).length;
+        if (stillPending > 0) {
+          throw new Error("the seeded learning suggestion is still pending, yet the queue shows no row with its decision controls");
+        }
+      }
+      learningVerdict = {
+        kind: "not-proven",
+        why: "11.9 NOT PROVEN by this run: the door led to the queue, but no pending row was left (a stale suggestion is closed on arrival)",
+      };
+      return;
+    }
+    const n = await rows.count();
+    test.info().annotations.push({ type: "evidence", description: `pending learning review rows: ${n}` });
+    if (seededIds.length === 0) {
+      learningVerdict = {
+        kind: "not-proven",
+        why: "11.9 NOT PROVEN by this run: the door led to pending rows, but none is the seeded confirm_skill suggestion about the QA worker (see 2b SEEDING)",
+      };
+      return;
+    }
+    const seededRow = rows.filter({
+      has: page.locator(seededIds.map((id) => `[data-testid="learning-item-actions-${id}"]`).join(", ")),
+    });
+    await expect(seededRow.first(), "the seeded pending suggestion is listed with its decision controls").toBeVisible({
+      timeout: 30_000,
+    });
+    // The row says WHAT is suggested and ABOUT WHAT, and links the journal
+    // context before any decision (never a blind approve).
+    const first = seededRow.first();
+    await expect(first.getByTestId("learning-item-kind")).not.toHaveText("");
+    await expect(first.getByTestId("learning-item-subject")).not.toHaveText("");
+    // The context link is the review inbox itself: the product links no
+    // entry id here (components/app/learning-review-section.tsx renders a
+    // plain /dashboard/inbox link for every row), so the walk can only check
+    // that it leads to the review context, not to this suggestion's entry.
+    // Either the plain inbox or an entry-specific inbox link passes, so a
+    // future fix that targets the entry does not fail this walk.
+    const context = first.getByTestId("learning-review-context-link");
+    await expect(context).toHaveAttribute("href", /\/dashboard\/inbox(?:[/?#].*)?$/);
+    const plainInbox = /\/dashboard\/inbox$/.test((await context.getAttribute("href")) ?? "");
+    // Door, queue and row are reached; whether the context link opens THIS
+    // suggestion's journal entry is not checked by this walk.
+    learningVerdict = {
+      kind: "not-proven",
+      why: plainInbox
+        ? "11.9 entry targeting not provable: door, pending row and its kind/subject reached, but every learning row links the plain /dashboard/inbox (no entry id)"
+        : "11.9 entry targeting not checked: door, pending row and its kind/subject reached; the context link is entry-specific, matching it to the suggestion's entry is outside this walk",
+    };
+  } catch (error) {
+    learningVerdict = { kind: "failed", error };
+  } finally {
+    await close();
+  }
+});
+
 test("3. the worker sees it confirmed; trust rises, the hours do not", async ({ browser }) => {
   const { page, close } = await as(browser, "worker");
   await page.goto("/lt/dashboard/journal");
@@ -201,4 +466,10 @@ test("3. the worker sees it confirmed; trust rises, the hours do not", async ({ 
   expect(after.journalEntries).toBe(declared!.journalEntries);
   await expect(main.getByTestId("work-in-numbers")).toBeVisible({ timeout: 30_000 });
   await close();
+});
+
+test("3b (11.9 verdict). the learning-review step's result, reported after the Living CV confirmation was proven", async () => {
+  expect(learningVerdict, "2b ran").not.toBeNull();
+  if (learningVerdict?.kind === "failed") throw learningVerdict.error;
+  test.skip(learningVerdict?.kind === "not-proven", learningVerdict?.kind === "not-proven" ? learningVerdict.why : "");
 });

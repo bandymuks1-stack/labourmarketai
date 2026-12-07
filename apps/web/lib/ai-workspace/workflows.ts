@@ -121,7 +121,7 @@ export async function runFindWork(
         ? facets.countries.join(", ")
         : terms
             .filter((v) => v.dimension === missedDimension && v.available)
-            .map((v) => v.terms[0])
+            .map((v) => v.displayName ?? v.terms[0])
             .filter((label): label is string => typeof label === "string" && label.length > 0)
             .join(", ");
     const honest = alternatives
@@ -1279,6 +1279,13 @@ export async function runFigures(): Promise<WorkflowResult> {
 
   const view = await getReportsView(ctx.identity === "company" ? "company" : "worker");
   if (view.kind === "worker") {
+    if (!view.evidence && view.evidenceUnavailable) {
+      return {
+        kind: "answer",
+        text: t("wiUnread"),
+        explanation: { why: t("whyFigures") },
+      };
+    }
     if (!view.evidence) {
       return {
         kind: "answer",

@@ -387,7 +387,42 @@ export type DeclaredContextItem = {
   readonly key: string;
   readonly group: "professions" | "sectors" | "skills" | "languages" | "destinations";
   readonly label: string;
+  /** A profession's partner code as declared (`professions[i].id`), so the
+   *  server can resolve it against the registry and its aliases. */
+  readonly code?: string;
 };
+
+/** The review key of a profession the partner could only send inside
+ *  `freeText`, one per `Profession (as written): …` line (Nonstop #164). */
+export const WRITTEN_PROFESSION_KEY = "written_professions";
+
+/** The same bound as `worker_professions.label` — a longer line is prose, not
+ *  a trade name, and stays in the free text for the person to read. */
+const WRITTEN_PROFESSION_MAX = 200;
+const WRITTEN_PROFESSION_RX = /^\s*Profession \(as written\):\s*(.+?)\s*$/i;
+
+/** The `Profession (as written): X` lines of a declared free text, as the
+ *  trades they name (in order), and the free text WITHOUT those lines. A line
+ *  longer than a profession label stays in the text. Pure. */
+export function splitWrittenProfessions(freeText: unknown): {
+  readonly professions: readonly string[];
+  readonly rest: string | null;
+} {
+  if (typeof freeText !== "string" || !freeText.trim()) return { professions: [], rest: null };
+  const professions: string[] = [];
+  const kept: string[] = [];
+  for (const line of freeText.split(/\r?\n/)) {
+    const m = WRITTEN_PROFESSION_RX.exec(line);
+    const words = m ? m[1].trim() : "";
+    if (m && words.length >= 2 && words.length <= WRITTEN_PROFESSION_MAX && professions.length < 100) {
+      professions.push(words);
+    } else {
+      kept.push(line);
+    }
+  }
+  const rest = kept.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return { professions, rest: rest || null };
+}
 
 export const REVIEW_DECISIONS = ["accepted", "rejected", "corrected"] as const;
 export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
@@ -417,12 +452,21 @@ export function declaredContextItems(raw: unknown): DeclaredContextItem[] {
       if (label) out.push({ key: `${group}:${i}`, group, label });
     });
   };
-  list("professions", ctx.professions, (v) => {
-    if (!v || typeof v !== "object") return null;
-    const p = v as { id?: unknown; raw?: unknown };
-    const raw = typeof p.raw === "string" ? p.raw.trim() : "";
-    const id = typeof p.id === "string" ? p.id.trim() : "";
-    return raw || id || null;
+  if (Array.isArray(ctx.professions)) {
+    ctx.professions.slice(0, 100).forEach((v, i) => {
+      if (!v || typeof v !== "object") return;
+      const p = v as { id?: unknown; raw?: unknown };
+      const raw = typeof p.raw === "string" ? p.raw.trim() : "";
+      const id = typeof p.id === "string" ? p.id.trim() : "";
+      const label = raw || id;
+      if (!label) return;
+      out.push({ key: `professions:${i}`, group: "professions", label, ...(id ? { code: id } : {}) });
+    });
+  }
+  // Trades the partner could only send as free text are reviewed one by one,
+  // like any other declared trade — never left as a permanent paragraph.
+  splitWrittenProfessions(ctx.freeText).professions.forEach((label, i) => {
+    out.push({ key: `${WRITTEN_PROFESSION_KEY}:${i}`, group: "professions", label });
   });
   const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
   list("sectors", ctx.sectors, str);
@@ -461,6 +505,45 @@ export function invitationImpliesWorkerContext(input: {
 }): boolean {
   if (input.invitationType === "join_as_employee") return true;
   return input.invitationType === "join_platform" && Boolean(input.externalSourceSlug);
+}
+
+/**
+ * Does this invitation bring the person INTO an existing, named organization
+ * (owner P0 2026-11-22: a person who should join an organization must not set
+ * up a second one by accident)? Then onboarding asks no "what did you come
+ * for" question and never creates a company for them; they join the inviting
+ * organization as the person they are. A partner, client-company, platform or
+ * demand invitation is not this: those people may run their own organization.
+ */
+export const JOINS_EXISTING_ORGANIZATION_TYPES: readonly InvitationType[] = [
+  "join_organization",
+  "join_team",
+  "join_as_employee",
+  "join_project",
+];
+export function invitationJoinsExistingOrganization(input: {
+  invitationType: string | null | undefined;
+  organizationName: string | null | undefined;
+  /** Only a PENDING invitation still brings anyone in (R3 on #3586): a
+   *  revoked, accepted or expired link promises nothing and fixes no role. */
+  status: string | null | undefined;
+  expiresAt: string | null | undefined;
+  /** The SIGNED-IN caller's own answer to this invitation (get_invitation_preview_v2
+   *  `my_decision`). The caller who already accepted it — at sign-up, or by the
+   *  wizard before onboarding finishes — is joining, whatever the link's status
+   *  is now (Codex on #3586). Someone else opening a used link is not. */
+  myDecision?: string | null;
+  now?: number;
+}): boolean {
+  if (!input.organizationName || !input.organizationName.trim()) return false;
+  if (!(JOINS_EXISTING_ORGANIZATION_TYPES as readonly string[]).includes(input.invitationType ?? "")) return false;
+  if (input.myDecision === "accepted") return true;
+  if (input.status !== "pending") return false;
+  if (input.expiresAt) {
+    const at = Date.parse(input.expiresAt);
+    if (!Number.isFinite(at) || at <= (input.now ?? Date.now())) return false;
+  }
+  return true;
 }
 
 /**

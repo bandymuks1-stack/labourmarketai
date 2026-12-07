@@ -39,6 +39,7 @@ import type {
   VacancyProviderKey,
   VacancyWorkingTime,
 } from "@/lib/vacancy-sources/vacancy-contract";
+import { vacancyDescriptionText } from "@/lib/vacancy-sources/vacancy-description-text";
 
 type VacancyDbClient = Pick<SupabaseClient, "from">;
 
@@ -247,9 +248,15 @@ export async function getPublicVacancyById(
   }
   if (!data) return { status: "not_found" };
 
+  // THE READING COPY of the publisher's words: an HTML feed's tags become plain
+  // paragraphs for the two uses of this read, the member's job page and the
+  // translation input (first real user's feedback 2026-11-04). The STORED value
+  // stays verbatim: nothing here writes, `contentHash` is the stored one, and
+  // categorization and matching do not read the description through this path.
+  const vacancy = fromPublicVacancyRow(data as Record<string, unknown>);
   return {
     status: "ok",
-    vacancy: fromPublicVacancyRow(data as Record<string, unknown>),
+    vacancy: { ...vacancy, descriptionRaw: vacancyDescriptionText(vacancy.descriptionRaw) },
   };
 }
 
@@ -306,6 +313,8 @@ export async function listPublicVacancyPreviewsByIds(
 /** What a MEMBER's board card adds to the anonymous projection: who
  *  publishes the ad and where the work is (owner P0-3, 2026-11-03). */
 export interface MemberVacancyFactsV1 {
+  readonly attributionCode: string | null;
+  readonly applicationUrl: string | null;
   readonly employerName: string | null;
   readonly city: string | null;
   readonly region: string | null;
@@ -329,7 +338,7 @@ export async function listMemberVacancyFactsByIds(
   if (wanted.length === 0) return new Map();
   const { data, error } = await client
     .from(VACANCY_TABLE)
-    .select("id,employer_name,city,region,country")
+    .select("id,employer_name,city,region,country,attribution_code,application_url")
     .in("id", wanted);
   if (error) return new Map();
   const str = (v: unknown): string | null =>
@@ -337,6 +346,8 @@ export async function listMemberVacancyFactsByIds(
   const out = new Map<string, MemberVacancyFactsV1>();
   for (const row of (data ?? []) as readonly Record<string, unknown>[]) {
     out.set(String(row.id ?? ""), {
+      attributionCode: str(row.attribution_code),
+      applicationUrl: str(row.application_url),
       employerName: str(row.employer_name),
       city: str(row.city),
       region: str(row.region),

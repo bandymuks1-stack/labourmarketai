@@ -6,6 +6,7 @@ import { activeLocales, locales } from "@/lib/i18n/config";
 import { NON_UI_TAXONOMY_LOCALES } from "@/lib/i18n/launch-language-scope";
 import {
   ACQUISITION_ONLY_LANGUAGES,
+  CATALOGS_AWAITING_OWNER_VERIFICATION,
   UNROUTED_LANGUAGE_CODES,
   UNSUPPORTED_LANGUAGE_FALLBACK,
   unsupportedLanguageRedirectPath,
@@ -26,7 +27,7 @@ import {
 
 describe("a language code we do not route is not a page name", () => {
   it("sends the unrouted acquisition languages to the English product", () => {
-    expect(unsupportedLanguageRedirectPath("/sv")).toBe("/en");
+    expect(unsupportedLanguageRedirectPath("/da")).toBe("/en");
     expect(unsupportedLanguageRedirectPath("/uk")).toBe("/en");
     expect(unsupportedLanguageRedirectPath("/ka")).toBe("/en");
     // PL is ROUTED since 2026-09-20 (owner approval): no redirect, the list is
@@ -45,16 +46,16 @@ describe("a language code we do not route is not a page name", () => {
   });
 
   it("keeps the rest of the path so a deep link survives", () => {
-    expect(unsupportedLanguageRedirectPath("/sv/dashboard")).toBe(
+    expect(unsupportedLanguageRedirectPath("/da/dashboard")).toBe(
       "/en/dashboard",
     );
-    expect(unsupportedLanguageRedirectPath("/sv/for-workers/carpenter")).toBe(
+    expect(unsupportedLanguageRedirectPath("/da/for-workers/carpenter")).toBe(
       "/en/for-workers/carpenter",
     );
   });
 
   it("is case-insensitive on the language segment", () => {
-    expect(unsupportedLanguageRedirectPath("/SV")).toBe("/en");
+    expect(unsupportedLanguageRedirectPath("/DA")).toBe("/en");
   });
 });
 
@@ -82,8 +83,8 @@ describe("it touches nothing else", () => {
   });
 
   it("only looks at the FIRST segment", () => {
-    // `sv` deeper in the path belongs to a page inside an active locale.
-    expect(unsupportedLanguageRedirectPath("/en/sv")).toBeNull();
+    // `da` deeper in the path belongs to a page inside an active locale.
+    expect(unsupportedLanguageRedirectPath("/en/da")).toBeNull();
     expect(unsupportedLanguageRedirectPath("/lt/pl-tools")).toBeNull();
   });
 });
@@ -116,6 +117,26 @@ describe("the list is derived, so it cannot go stale", () => {
     expect(activeLocales as readonly string[]).toContain(
       UNSUPPORTED_LANGUAGE_FALLBACK,
     );
+  });
+});
+
+describe("a complete catalog held back is held back on the owner's record", () => {
+  it("every held-back catalog is a catalog locale, unrouted, complete, with the owner's condition", () => {
+    const messagesDir = join(process.cwd(), "messages");
+    const leaves = (v: unknown): string[] =>
+      typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(leaves) : [];
+    const enTotal = leaves(JSON.parse(readFileSync(join(messagesDir, "en.json"), "utf8"))).length;
+    for (const [code, condition] of Object.entries(CATALOGS_AWAITING_OWNER_VERIFICATION)) {
+      expect(locales as readonly string[]).toContain(code);
+      expect(activeLocales as readonly string[]).not.toContain(code);
+      expect(UNROUTED_LANGUAGE_CODES).toContain(code);
+      expect(condition).toMatch(/Owner decision \d{4}-\d{2}-\d{2}/);
+      // The exception exists only for a REAL catalog: an incomplete one is
+      // already covered by the rule above and needs no exception.
+      const own = leaves(JSON.parse(readFileSync(join(messagesDir, `${code}.json`), "utf8")));
+      expect(own.length, `${code}.json leaves`).toBe(enTotal);
+      expect(own.filter((v) => v.includes("[EN]")), `${code}.json [EN] markers`).toEqual([]);
+    }
   });
 });
 
@@ -167,6 +188,9 @@ describe("this file may never become a claim of language support", () => {
     expect(enTotal).toBeGreaterThan(1000);
 
     for (const code of UNROUTED_LANGUAGE_CODES) {
+      // A complete catalog the owner has explicitly held back for review
+      // (recorded with the owner's condition) is the one allowed exception.
+      if (code in CATALOGS_AWAITING_OWNER_VERIFICATION) continue;
       let raw: string;
       try {
         raw = readFileSync(join(messagesDir, `${code}.json`), "utf8");

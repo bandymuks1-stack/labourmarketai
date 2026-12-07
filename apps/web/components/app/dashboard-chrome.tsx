@@ -1,8 +1,16 @@
 "use client";
 
-import { useEffect } from "react";
-import { usePathname } from "@/lib/i18n/navigation";
+import { useSearchParams } from "next/navigation";
+import { useLocale } from "next-intl";
+import { useEffect, useState } from "react";
+
+import { useAuth } from "@/lib/auth/context";
+
+import { useDashboardGoalLabel } from "@/components/navigation/dashboard-goal-choices";
 import { dashboardChromeMode } from "@/lib/config/navigation";
+import { usePathname, useRouter } from "@/lib/i18n/navigation";
+import { dashboardGoalHref, selectedDashboardGoalFromSearch } from "@/lib/navigation/dashboard-goal";
+import { goalFromFragment } from "@/lib/navigation/public-intents";
 import {
   ConversationHeader,
   type ConversationNavLabels,
@@ -86,9 +94,6 @@ import {
  *  `lib/config/navigation.ts` (pure, beside the canonical admin nav item, so
  *  the admin route has ONE source and the guards read the same predicate). */
 
-/** The one map route — it carries no partner credit line. */
-const MARKET_MAP_PATH = "/dashboard/market-map";
-
 /**
  * HYDRATION BOUNDARY for server-authored slots (React #418, 2026-10-09).
  *
@@ -111,19 +116,60 @@ function SlotBoundary({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-export function DashboardChrome({
-  children,
-  headerTitle,
-  nav,
-  rexora,
-}: {
+type DashboardChromeProps = {
   children: React.ReactNode;
   headerTitle: string;
   nav: ConversationNavLabels;
-  rexora: React.ReactNode;
+};
+
+/** Keep a direct document in place through hydration, including native hash
+ * focus. The layout persists across navigation: once we leave this exact
+ * view, Back and all later visits must use the live router slot. */
+export function DashboardDocumentChrome({
+  initialDirectory, children, ...chrome
+}: DashboardChromeProps & {
+  initialDirectory: {
+    category: "menu" | "organization";
+    locale: string;
+    workspaceId: string;
+    content: React.ReactNode;
+  };
 }) {
   const pathname = usePathname();
-  const mode = dashboardChromeMode(pathname);
+  const search = useSearchParams();
+  const locale = useLocale();
+  const { activeWorkspaceId } = useAuth();
+  const [retired, setRetired] = useState(false);
+  const current = pathname === "/dashboard" && locale === initialDirectory.locale &&
+    activeWorkspaceId === initialDirectory.workspaceId && search.size === 1 &&
+    selectedDashboardGoalFromSearch(search) === initialDirectory.category;
+  if (!current && !retired) setRetired(true);
+
+  return (
+    <DashboardChrome {...chrome}>
+      {current && !retired ? initialDirectory.content : children}
+    </DashboardChrome>
+  );
+}
+
+export function DashboardChrome({ children, headerTitle, nav }: DashboardChromeProps) {
+  const pathname = usePathname();
+  const search = useSearchParams();
+  const category = pathname === "/dashboard" ? selectedDashboardGoalFromSearch(search) : null;
+  const categoryLabel = useDashboardGoalLabel(category);
+  const mode = category ? "panel" : dashboardChromeMode(pathname);
+
+  const router = useRouter();
+  useEffect(() => {
+    if (mode !== "conversation") return;
+    const restoreSharedGoal = () => {
+      const id = goalFromFragment(window.location.hash);
+      if (id && !window.location.search) router.replace(dashboardGoalHref(id));
+    };
+    restoreSharedGoal();
+    window.addEventListener("hashchange", restoreSharedGoal);
+    return () => window.removeEventListener("hashchange", restoreSharedGoal);
+  }, [mode, router]);
 
   // Flag the conversation surface on <html> so globals.css can lift the global
   // language-feedback FAB above the chat's composer. The FAB is a SIBLING of
@@ -150,18 +196,10 @@ export function DashboardChrome({
   if (mode === "panel") {
     return (
       <div className="flex min-h-[100dvh] flex-col bg-ink-900" data-chrome="simple" data-surface={mode}>
-        <ConversationHeader title={headerTitle} nav={nav} />
-        <main className="relative z-10 mx-auto w-full max-w-container flex-1 px-4 py-6 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-12 md:pb-8">
+        <ConversationHeader title={headerTitle} nav={nav} categoryLabel={categoryLabel} />
+        <main className="relative z-10 mx-auto w-full max-w-container flex-1 px-4 pt-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-12 sm:pt-6 md:pb-8">
           <SlotBoundary>
             {children}
-            {/* The Rexora product credit (owner directive 2026-07-14, pinned by
-                legal-entity-truth.test.ts) used to hang off the FULL chrome. Now
-                that full serves only the admin console it would have vanished
-                from every user-facing surface, so it hangs here instead — the
-                same one-line credit, in the shell the product actually uses. */}
-            {/* The map is the product's own working surface: no partner credit
-                line under it (owner direction — one clean map). */}
-            {pathname === MARKET_MAP_PATH ? null : rexora}
           </SlotBoundary>
         </main>
       </div>
@@ -178,10 +216,9 @@ export function DashboardChrome({
   return (
     <div className="flex min-h-[100dvh] flex-col bg-ink-900" data-chrome="full" data-surface={mode}>
       <ConversationHeader title={headerTitle} nav={nav} />
-      <main className="relative z-10 mx-auto w-full max-w-container flex-1 px-4 py-6 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-12 md:pb-8">
+      <main className="relative z-10 mx-auto w-full max-w-container flex-1 px-4 pt-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-12 sm:pt-6 md:pb-8">
         <SlotBoundary>
           {children}
-          {rexora}
         </SlotBoundary>
       </main>
     </div>

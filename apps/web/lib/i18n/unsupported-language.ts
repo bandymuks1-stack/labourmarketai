@@ -71,13 +71,31 @@ import { NON_UI_TAXONOMY_LOCALES } from "./launch-language-scope";
  * communicationLocales) with no UI catalog, so `/ka` must not fall through to
  * `/lt/ka`.
  *
- * `uk` is here because Agentai OS composes Ukrainian worker copy for external
- * community distribution while `messages/uk.json` does not exist. Listing it
- * does NOT make Ukrainian a locale — it is the opposite: it is the record that
- * we know the code names a language, so the router must stop reading it as a
- * page. Adding a code here is not a §2.4 catalog change and creates no claim of
- * Ukrainian support anywhere in the product. */
-export const ACQUISITION_ONLY_LANGUAGES = ["uk", "ka"] as const;
+ * `uk` was listed here until the owner decision of 2026-12-01 made Ukrainian a
+ * §2.4 catalog locale (`locales` in config.ts). It is still unrouted until it
+ * is activated, so `/uk` keeps going to English through source (1) below —
+ * never to Russian. Adding a code here is not a §2.4 catalog change and creates
+ * no claim of language support anywhere in the product. */
+export const ACQUISITION_ONLY_LANGUAGES = [
+  "ka",
+  // Workers and readers from everywhere (2026-11-06: /fr and /bn ended in a Lithuanian 404).
+  "fr", "es", "it", "pt", "ro", "bg", "cs", "sk", "hu", "el", "hr", "sr", "sl", "tr", "ar", "hi", "bn", "ur", "ne", "vi", "id", "tl",
+] as const;
+
+/**
+ * Catalog locales at full parity that the owner has NOT yet released for
+ * activation, with the owner's condition. A complete catalog normally means
+ * "activate it" (the guard in unsupported-language-destination.test.ts fails
+ * on a complete, unrouted catalog). These are the recorded exceptions: the
+ * translations exist, but they still await the review the owner named.
+ * Activating one is a one-row change in config.ts plus removing it here.
+ */
+export const CATALOGS_AWAITING_OWNER_VERIFICATION: Readonly<Record<string, string>> = {
+  uk:
+    "Owner decision 2026-12-01: Ukrainian is a full platform language, but it is not " +
+    "activated until the translations are complete and verified (legal texts: " +
+    "professional legal review).",
+};
 
 /** Where a reader of an unrouted language is sent. */
 export const UNSUPPORTED_LANGUAGE_FALLBACK = "en";
@@ -87,11 +105,11 @@ export const UNSUPPORTED_LANGUAGE_FALLBACK = "en";
  *
  * DERIVED, never hand-listed. Three sources, each already declared elsewhere:
  *
- *   1. UI-catalog locales that are not active (`lv et da no sv pl`) — the six
- *      §2.4 shells.
+ *   1. UI-catalog locales that are not active (`lv et da no uk` on
+ *      2026-12-01).
  *   2. Taxonomy/recognition-only languages (`fi`) — we recognise Finnish text
  *      and ship Finnish taxonomy names, so `/fi` is unambiguously a language.
- *   3. Acquisition-only languages (`uk`).
+ *   3. Acquisition-only languages (`ka`, …).
  *
  * Because (1) is computed, promoting a locale in `config.ts` removes it from
  * this list in the same edit. A stale redirect for a locale that has since gone

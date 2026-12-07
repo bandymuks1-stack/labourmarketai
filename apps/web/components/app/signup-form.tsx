@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { AuthCarriedIntent } from "@/components/app/auth-carried-intent";
 import { Button } from "@/components/ui/Button";
 import { AuthLegalNotice } from "@/components/app/auth-legal-notice";
+import { InAppBrowserNotice } from "@/components/app/in-app-browser-notice";
 import {
   FacebookButton,
   GoogleButton,
@@ -14,13 +15,15 @@ import {
 } from "@/components/app/google-button";
 import { Link, useRouter } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { mapAuthError } from "@/lib/auth-errors";
+import { authErrorMessage, mapAuthError, signupThrottleOutcome } from "@/lib/auth-errors";
 import {
   resendAddressedInviteConfirmationAction,
   signUpAddressedInviteAction,
 } from "@/lib/invitations/signup-accept-action";
 import { REVIEW_NOTICE_VERSION } from "@/lib/operations/auto-review-model";
 import { StaffReviewNotice } from "@/components/app/staff-review-notice";
+import { bindWorkerIntakeDraft } from "@/lib/staffing/worker-intake-draft";
+import { isWorkerProfileDoorNext } from "@/lib/marketing/worker-profile-door";
 import { getSafeReturnPath } from "@/lib/auth/redirect";
 import {
   RESEND_COOLDOWN_SECONDS,
@@ -34,12 +37,22 @@ import {
   getFirstTouchAttribution,
 } from "@/lib/telemetry/attribution";
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
+import { ResendWaitAnnouncer } from "@/components/app/resend-wait-announcer";
+
+import { MIN_PASSWORD, PASSWORD_PROBLEM_KEY, passwordRuleProblem } from "@/lib/auth/password-rules";
+import {
+  claimRecentSend,
+  clearPendingSend,
+  rememberSend,
+  retryBySignUpStep,
+  shouldRememberSend,
+  signUpOutcome,
+  signupGuardAddress,
+} from "@/lib/auth/mail-link-guard";
 
 function isValidEmail(v: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 }
-
-const MIN_PASSWORD = 8;
 
 /** Signup form. Social OAuth (shared same-tab buttons) + email/password/
  *  confirm (`signUp`). Role is no longer picked here — it moves to
@@ -69,6 +82,7 @@ export function SignupForm({
   linkedinEnabled = false,
   facebookEnabled = false,
   invitation,
+  inviteLines,
 }: {
   linkedinEnabled?: boolean;
   facebookEnabled?: boolean;
@@ -77,6 +91,10 @@ export function SignupForm({
    *  browser. A server action signs up with it (the e-mail binding still
    *  compares the session to exactly that address), no confirm-password field
    *  is asked, and the canonical acceptance continues once the session exists. */
+  /** Who invited the person, to which organization, and what happens next —
+   *  already localized on the server from the invitation's own preview. Shown
+   *  in place of the generic sub-copy (owner P0 2026-11-22). */
+  inviteLines?: readonly string[];
   invitation?: {
     token: string;
     maskedEmail: string;
@@ -97,6 +115,10 @@ export function SignupForm({
   const nextParam = searchParams.get("next");
   const nextPath = getSafeReturnPath(nextParam, locale);
   const [email, setEmail] = useState(invitation?.maskedEmail ?? "");
+  // The address the request went to, captured at submit: the check-your-email
+  // screen, the sent-link guard and "send again" use it, never the field's
+  // later value.
+  const [sentTo, setSentTo] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -127,7 +149,7 @@ export function SignupForm({
   // When a returning user lands on /signup by mistake, Supabase returns
   // `user_already_exists`. We surface a one-click "Login instead" CTA
   // next to the error so they aren't stuck reading body text.
-  const [errorKind, setErrorKind] = useState<"generic" | "alreadyRegistered">(
+  const [errorKind, setErrorKind] = useState<"generic" | "alreadyRegistered" | "throttled">(
     "generic",
   );
   // The normal production state today: Supabase withholds the session while
@@ -146,6 +168,20 @@ export function SignupForm({
     const id = window.setTimeout(() => setCooldown((s) => s - 1), 1000);
     return () => window.clearTimeout(id);
   }, [cooldown]);
+  // An earlier request for this address never reported back (a reload or a
+  // closed tab aborted it): a link may or may not have been mailed, so nothing
+  // is sent on the person's behalf. The check-your-email screen offers "send
+  // again", which then repeats the signUp itself (a resend would reach no one
+  // if that request never created the account).
+  const [retryBySignUp, setRetryBySignUp] = useState(false);
+  // Aborted when the form unmounts: a submit still waiting on another tab's
+  // request then makes no auth call for a form that is gone.
+  const lifeRef = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const life = new AbortController();
+    lifeRef.current = life;
+    return () => life.abort();
+  }, []);
 
   /** The return target for BOTH the first mail and a resend: our callback
    *  with the e-mail-flow marker and, when the signup was reached with a
@@ -160,10 +196,75 @@ export function SignupForm({
     );
   }
 
+  /** Which address the sent-link guard keys on: the submitted one, or for an
+   *  addressed invitation (whose address the browser never holds) its token,
+   *  together with the return path the link carries, so a link for another
+   *  destination (an assistant's authorization) is not held back by this one. */
+  function mailAddress(address: string): string {
+    return signupGuardAddress(invitation ? `invite:${invitation.token}` : address, nextParam ? nextPath : null);
+  }
+
+  // ONE signUp at a time, on every path (the form's submit and "send again").
+  // `disabled` follows a re-render, so a double tap or a double Enter could
+  // start a second signUp before it applied; the second came back "too many
+  // attempts" and replaced the check-your-email screen of the first, which had
+  // worked. `sendSignUp` holds it for its own request; a caller holds it while
+  // it waits on the sent-link guard before that.
+  const submittingRef = useRef(false);
+
   async function resendConfirmation() {
     if (cooldown > 0 || resendState === "sending") return;
+    const address = sentTo;
+    if (retryBySignUp) {
+      // "Send again" repeats the signUp: the same guard as a submit first, so
+      // a link another tab (or the earlier request) mailed meanwhile is not
+      // replaced. See `retryBySignUpStep` for why `unresolved` sends here.
+      if (submittingRef.current) return;
+      submittingRef.current = true;
+      setResendState("sending");
+      setResendError(null);
+      const recent = await claimRecentSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS, {
+        signal: lifeRef.current?.signal,
+        claimUnresolved: true,
+      });
+      const step = recent.kind === "claimed" ? "send" : retryBySignUpStep(recent);
+      // Released and taken again by `sendSignUp` with no await in between.
+      submittingRef.current = false;
+      if (step === "stop") return;
+      setResendState("idle");
+      if (step === "show_wait" && recent.kind === "sent") {
+        // Keep `retryBySignUp`: once the wait is over, "send again" still
+        // repeats the signUp.
+        setCooldown(recent.secondsLeft);
+        return;
+      }
+      if (recent.kind !== "claimed") return;
+      setRetryBySignUp(false);
+      await sendSignUp(address, recent.pendingAt);
+      return;
+    }
     setResendState("sending");
     setResendError(null);
+    // Another tab mailed this address moments ago: show its wait instead of
+    // replacing the verifier its link needs. Anything else is the person's
+    // explicit choice to send again.
+    // The check and the pending mark are one step across tabs; the claim also
+    // drops other addresses' records, whose links this request makes unusable
+    // here (`claimRecentSend`).
+    const recent = await claimRecentSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS, {
+      signal: lifeRef.current?.signal,
+      claimUnresolved: true,
+    });
+    if (recent.kind === "aborted") return;
+    if (recent.kind === "sent") {
+      setResendState("idle");
+      setCooldown(recent.secondsLeft);
+      return;
+    }
+    if (recent.kind !== "claimed") return;
+    // Pending BEFORE the call (another tab waits for its outcome); removed on
+    // failure. An addressed invitation is keyed by its token.
+    const resendPendingAt = recent.pendingAt;
     try {
       if (invitation) {
         // The form holds only the masked address; the server resolves the
@@ -174,6 +275,7 @@ export function SignupForm({
         });
         if (res.status === "error") throw { code: res.code, message: res.message, status: res.httpStatus };
         if (res.status === "unavailable") {
+          clearPendingSend("signup", mailAddress(address), resendPendingAt);
           window.location.assign(`/${locale}/auth/signup`);
           return;
         }
@@ -181,17 +283,28 @@ export function SignupForm({
         const supabase = createClient();
         const { error: err } = await supabase.auth.resend({
           type: "signup",
-          email: email.trim(),
+          email: address,
           options: { emailRedirectTo: emailRedirectTo() },
         });
         if (err) throw err;
       }
+      rememberSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS);
       setResendState("sent");
       setCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (e) {
       console.error("[signup] resend confirmation failed:", e);
       const info = mapAuthError(e);
-      setResendError(tErr(info.key, info.params));
+      if (info.key === "rateLimited" && info.retryAfterSeconds) {
+        // The per-address throttle: a mail went to this address moments ago.
+        // That is the wait, not a failure: the pending record becomes a sent
+        // one with exactly that wait, so a reload does not ask again.
+        rememberSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS, info.retryAfterSeconds);
+        setResendState("idle");
+        setCooldown(info.retryAfterSeconds);
+        return;
+      }
+      clearPendingSend("signup", mailAddress(address), resendPendingAt);
+      setResendError(authErrorMessage(tErr, info));
       setResendState("error");
       if (info.key === "rateLimited") setCooldown(RESEND_COOLDOWN_SECONDS);
     }
@@ -199,32 +312,81 @@ export function SignupForm({
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submittingRef.current) return;
     setError(null);
     setErrorField(null);
     if (!invitation && !isValidEmail(email)) {
       fieldError("email", t("error_email"));
       return;
     }
-    if (password.length < MIN_PASSWORD) {
-      fieldError("password", t("error_password_short", { min: MIN_PASSWORD }));
-      return;
-    }
-    if (!/[A-Z]/.test(password)) {
-      fieldError("password", t("error_password_uppercase"));
-      return;
-    }
-    if (!/[0-9]/.test(password)) {
-      fieldError("password", t("error_password_number"));
-      return;
-    }
-    if (!/[^A-Za-z0-9]/.test(password)) {
-      fieldError("password", t("error_password_special"));
+    const passwordProblem = passwordRuleProblem(password);
+    if (passwordProblem) {
+      fieldError("password", t(PASSWORD_PROBLEM_KEY[passwordProblem], { min: MIN_PASSWORD }));
       return;
     }
     if (!invitation && password !== confirm) {
       fieldError("confirm", t("error_password_mismatch"));
       return;
     }
+    // The intake draft, if this tab has one, is bound to this email only
+    // (decision 0024; lib/staffing/worker-intake-draft.ts).
+    if (!invitation && nextParam && isWorkerProfileDoorNext(nextPath)) bindWorkerIntakeDraft(email);
+    submittingRef.current = true;
+    const address = email.trim();
+    setSentTo(address);
+    // This browser was mailed a link for this address moments ago (a reload,
+    // the back button, a second tab): a new request would replace the
+    // verifier that link needs here (lib/auth/mail-link-guard.ts). Show the
+    // sent screen with the wait. Another tab's request still in flight is not
+    // a send: this one shows "sending" and waits for its outcome, then sends
+    // its own request if that one failed. The same for an addressed
+    // invitation, keyed by its token. The check and the pending mark are one
+    // step across tabs (Web Locks where the browser has them), and the claim
+    // drops other addresses' signup records: this request replaces the one
+    // verifier the browser keeps, so their links no longer work here.
+    const recent = await claimRecentSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS, {
+      onWaiting: () => setStatus("signing"),
+      signal: lifeRef.current?.signal,
+    });
+    if (recent.kind === "aborted") {
+      submittingRef.current = false;
+      return;
+    }
+    if (recent.kind === "sent" || recent.kind === "unresolved") {
+      // `unresolved`: the earlier request may have mailed a link; the person
+      // chooses whether to send again (the screen's own control).
+      submittingRef.current = false;
+      setRetryBySignUp(recent.kind === "unresolved");
+      setStatus("check_email");
+      setCooldown(recent.kind === "sent" ? recent.secondsLeft : 0);
+      return;
+    }
+    // Released and taken again by `sendSignUp` with no await in between.
+    submittingRef.current = false;
+    if (recent.kind !== "claimed") return;
+    await sendSignUp(address, recent.pendingAt);
+  }
+
+  /** The signUp request itself (an addressed invitation through its server
+   *  action), after the sent-link guard let it through or the person chose
+   *  "send again" for a request that never reported back. */
+  async function sendSignUp(address: string, pendingAt: number | null) {
+    if (submittingRef.current) {
+      clearPendingSend("signup", mailAddress(address), pendingAt);
+      return;
+    }
+    submittingRef.current = true;
+    try {
+      await sendSignUpRequest(address, pendingAt);
+    } finally {
+      submittingRef.current = false;
+    }
+  }
+
+  /** `pendingAt`: the pending record `claimRecentSend` wrote BEFORE the call,
+   *  so a submit in another tab meanwhile waits for this outcome; removed
+   *  below when no link was mailed. */
+  async function sendSignUpRequest(address: string, pendingAt: number | null) {
     setStatus("signing");
     // Registration-started conversion signal (Pre-Advertising Launch
     // Readiness v1) with first-touch campaign attribution. Fires only after
@@ -256,14 +418,17 @@ export function SignupForm({
         if (res.status === "unavailable") {
           // Used / expired / revoked since the page rendered: reload as an
           // ordinary signup (nothing is prefilled for an unusable invitation).
+          clearPendingSend("signup", mailAddress(address), pendingAt);
           window.location.assign(`/${locale}/auth/signup`);
           return;
         }
         if (res.status === "check_email") {
+          rememberSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS);
           setStatus("check_email");
           setCooldown(RESEND_COOLDOWN_SECONDS);
           return;
         }
+        clearPendingSend("signup", mailAddress(address), pendingAt);
         markSignupPending("email");
         // One full navigation lands the person on the profile step (the
         // acceptance revalidates; a soft router.replace would be superseded).
@@ -274,7 +439,7 @@ export function SignupForm({
       }
       const supabase = createClient();
       const { data, error: err } = await supabase.auth.signUp({
-        email: email.trim(),
+        email: address,
         password,
         options: {
           // Production requires e-mail confirmation: the link returns to our
@@ -297,7 +462,8 @@ export function SignupForm({
       // list and sends nothing. Treat it as "already registered" so the
       // person sees the sign-in door instead of waiting for a mail that never
       // comes.
-      if (!data.session && data.user && data.user.identities?.length === 0) {
+      const outcome = signUpOutcome(data, err);
+      if (outcome === "already_registered") {
         throw { code: "user_already_exists", message: "", status: undefined };
       }
       // "Confirm email" ON (production since 2026-09-02): signUp returns NO
@@ -306,10 +472,14 @@ export function SignupForm({
       // this branch the form would redirect to /onboarding, which bounces an
       // unauthenticated user back to /login with no message.
       if (!data.session) {
+        // Remembered only when a link was mailed (lib/auth/mail-link-guard.ts).
+        if (shouldRememberSend(outcome)) rememberSend("signup", mailAddress(address), RESEND_COOLDOWN_SECONDS);
+        else clearPendingSend("signup", mailAddress(address), pendingAt);
         setStatus("check_email");
         setCooldown(RESEND_COOLDOWN_SECONDS);
         return;
       }
+      clearPendingSend("signup", mailAddress(address), pendingAt);
       // Confirm email OFF (local stack) → session is live. Mark this session
       // as a fresh signup so the first authed surface emits
       // `signup_completed`, then land on the unified onboarding, propagating
@@ -322,9 +492,25 @@ export function SignupForm({
       router.replace(onboardingPath);
     } catch (e) {
       console.error("[signup] signUp failed:", e);
-      setStatus("error");
       const info = mapAuthError(e);
-      setError(tErr(info.key, info.params));
+      // The auth server throttles PER ADDRESS only after it mailed this
+      // address under a minute ago. That mail may carry ANOTHER return path
+      // (a plain signup before an assistant's authorization, or another
+      // browser), so nothing was sent for THIS one: no record is kept for it
+      // and no "sent" screen is shown. The form says a link went out moments
+      // ago, with the server's wait.
+      const throttled = signupThrottleOutcome(info);
+      if (throttled) {
+        clearPendingSend("signup", mailAddress(address), pendingAt);
+        setStatus("error");
+        setError(t("throttled_body"));
+        setErrorKind(throttled.kind);
+        setCooldown(throttled.cooldownSeconds);
+        return;
+      }
+      clearPendingSend("signup", mailAddress(address), pendingAt);
+      setStatus("error");
+      setError(authErrorMessage(tErr, info));
       setErrorKind(
         info.key === "userAlreadyRegistered" ? "alreadyRegistered" : "generic",
       );
@@ -332,11 +518,7 @@ export function SignupForm({
   }
 
   const disabled = status === "signing";
-  const passwordOk =
-    password.length >= MIN_PASSWORD &&
-    /[A-Z]/.test(password) &&
-    /[0-9]/.test(password) &&
-    /[^A-Za-z0-9]/.test(password);
+  const passwordOk = passwordRuleProblem(password) === null;
 
   // Confirm-email state: signUp returned no session (Supabase "Confirm email"
   // is ON). Tell the user to verify instead of silently bouncing to login.
@@ -347,7 +529,9 @@ export function SignupForm({
           {t("check_email_title")}
         </h1>
         <p className="text-sm leading-relaxed text-text-secondary">
-          {t("check_email_body", { email: email.trim() })}
+          {retryBySignUp
+            ? t("check_email_body_unresolved")
+            : t("check_email_body", { email: sentTo })}
         </p>
         <div className="flex flex-col gap-2 text-xs text-text-secondary">
           {resendState === "sent" && (
@@ -360,8 +544,12 @@ export function SignupForm({
               {resendError}
             </p>
           )}
+          <ResendWaitAnnouncer
+            cooldown={cooldown}
+            waitText={(seconds) => t("resend_wait", { seconds })}
+          />
           {cooldown > 0 ? (
-            <p className="text-text-muted" data-testid="signup-resend-wait">
+            <p aria-hidden="true" className="text-text-muted" data-testid="signup-resend-wait">
               {t("resend_wait", { seconds: cooldown })}
             </p>
           ) : (
@@ -382,7 +570,7 @@ export function SignupForm({
               ? `/auth/login?next=${encodeURIComponent(nextPath)}`
               : "/auth/login"
           }
-          className="text-sm text-brand-blue hover:text-brand-champagne"
+          className="inline-flex min-h-11 items-center text-sm text-brand-blue hover:text-brand-champagne"
         >
           {t("login_link")} →
         </Link>
@@ -398,9 +586,17 @@ export function SignupForm({
         <h1 className="font-display text-2xl font-bold tracking-tightest text-text-primary sm:text-3xl">
           {t("headline")}
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-text-secondary sm:mt-3">
-          {t("subcopy")}
-        </p>
+        {inviteLines && inviteLines.length > 0 ? (
+          <div className="mt-2 flex flex-col gap-1 text-sm leading-relaxed text-text-secondary sm:mt-3" data-testid="signup-invite-context">
+            {inviteLines.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-2 text-sm leading-relaxed text-text-secondary sm:mt-3">
+            {t("subcopy")}
+          </p>
+        )}
       </header>
 
       {/* Owner window 11 §21 — the sentence the visitor typed on the
@@ -419,6 +615,7 @@ export function SignupForm({
             second copy above the submit used to render — a real person read the
             same paragraph twice on one short form (window 6 walk, 2026-09-06). */}
         <AuthLegalNotice variant="signup" />
+        <InAppBrowserNotice text={tSocial("inAppBrowser")} />
 
         {/* ONE provider row on a phone (P0-1b, 360×740): Google keeps its
             words and the room; LinkedIn and Facebook are 48 px logo squares
@@ -571,6 +768,19 @@ export function SignupForm({
         // text so the user isn't stuck searching for the footer link.
         <div className="flex flex-col gap-2" role="alert">
           <p className="text-xs text-state-danger">{error}</p>
+          {errorKind === "throttled" && (
+            <>
+              <ResendWaitAnnouncer
+                cooldown={cooldown}
+                waitText={(seconds) => t("resend_wait", { seconds })}
+              />
+              {cooldown > 0 && (
+                <p aria-hidden="true" className="text-xs text-text-muted" data-testid="signup-throttled-wait">
+                  {t("resend_wait", { seconds: cooldown })}
+                </p>
+              )}
+            </>
+          )}
           {errorKind === "alreadyRegistered" && (
             <Link
               data-testid="signup-login-instead"
@@ -611,11 +821,6 @@ export function SignupForm({
         </span>
       </div>
 
-      {/* Pilot-feedback line: one quiet sentence under the action, not a
-          warning box between the fields and the button. */}
-      <p className="text-xs leading-relaxed text-text-muted" data-testid="signup-pilot-line">
-        {t("disclaimer")}
-      </p>
     </form>
   );
 }

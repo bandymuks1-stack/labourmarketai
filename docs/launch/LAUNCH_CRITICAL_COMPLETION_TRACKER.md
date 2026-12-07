@@ -1,5 +1,8 @@
 # LAUNCH-CRITICAL COMPLETION TRACKER
 
+> **SUPERSEDED as a status register (2026-11-29).** Current status lives only in [`docs/program/FUNCTION_REGISTER.md`](/docs/program/FUNCTION_REGISTER.md) (functions) and [`docs/program/COORDINATION_REGISTER.md`](/docs/program/COORDINATION_REGISTER.md) (work, PRs, owner decisions). This file is kept for history; do not update or rely on its statuses.
+
+
 The canonical state ledger of the launch-completion train.
 Target: `LABOURMARKET_AI_LAUNCH_CRITICAL_PRODUCT_QUALITY_COMPLETE_READY_FOR_CONTROLLED_PILOT`
 
