@@ -244,7 +244,7 @@ test("the work card saves through a translated page and a plain one, and what wa
 
   // The profile's other forms, translated: add with a double click, then remove.
   for (const f of [
-    { name: "education", hash: "cv-education", box: "worker-education", open: "worker-education-add-open", form: "worker-education-form", input: "worker-education-institution", type: "worker-education-type", typeName: "Profesinis", save: "worker-education-save", row: "worker-education-row", remove: '[data-testid^="worker-education-remove-"]' },
+    { name: "education", hash: "cv-education", box: "worker-education", open: "worker-education-add-open", form: "worker-education-form", input: "worker-education-institution", type: "worker-education-type", typeName: "Profesinis", save: "worker-education-save", row: "worker-education-row", remove: '[data-testid^="worker-education-remove-"]', confirm: '[data-testid^="worker-education-remove-"][data-testid$="-yes"]' },
     { name: "certificate", hash: "cv-achievements", box: "worker-achievements", open: "worker-achievements-add-open", form: "worker-achievements-form", input: "worker-achievements-title", type: "worker-achievements-type", typeName: "Nurodytas sertifikatas", save: "worker-achievements-save", row: "worker-achievements-row", remove: '[data-testid^="worker-achievements-remove-"]' },
   ]) {
     const label = `profile ${f.name} form translated`;
@@ -267,6 +267,8 @@ test("the work card saves through a translated page and a plain one, and what wa
       await settled(page);
       const rows = await row.count();
       await row.first().locator(f.remove).first().click();
+      // Education removal asks once (InlineConfirm, FN-11.2 S12).
+      if (f.confirm) await row.first().locator(f.confirm).first().click();
       await expect(row).toHaveCount(0, { timeout: SAVE_WAIT });
       await settled(page);
       const dead = await deadScreen(page);

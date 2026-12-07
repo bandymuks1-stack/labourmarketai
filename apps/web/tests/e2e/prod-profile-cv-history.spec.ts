@@ -1027,7 +1027,7 @@ async function timed(what: string, wait: () => Promise<unknown>): Promise<void> 
 
 async function proveSection(
   page: Page,
-  c: { name: string; hash: string; prefix: string; field: string; type: string; title: string; remove: string; added: string[] },
+  c: { name: string; hash: string; prefix: string; field: string; type: string; title: string; remove: string; confirm?: string; added: string[] },
 ): Promise<void> {
   const section = async () => (await profileAt(page, c.hash)).getByTestId(c.prefix);
   const rowsIn = (s: Locator) => s.getByTestId(`${c.prefix}-row`).filter({ hasText: c.title });
@@ -1068,6 +1068,8 @@ async function proveSection(
   // Removed at once, and gone after a reload.
   const row = rowsIn(s).first();
   await row.locator(c.remove).first().click();
+  // Education removal asks once (InlineConfirm, FN-11.2 S12).
+  if (c.confirm) await row.locator(c.confirm).first().click();
   await timed(`${c.name} remove to row gone`, () => expect(rowsIn(s)).toHaveCount(0, { timeout: 60_000 }));
   s = await section();
   await expect(rowsIn(s), `${c.name}: stays removed after a reload`).toHaveCount(0, { timeout: 30_000 });
@@ -1084,6 +1086,7 @@ test("P-22 (2.7). education: failed save, save, reload, repeat and remove, with 
     type: "Profesinis",
     title: `${TAG} kartojama mokykla`,
     remove: '[data-testid^="worker-education-remove-"]',
+    confirm: '[data-testid^="worker-education-remove-"][data-testid$="-yes"]',
     added: addedEducation,
   });
   await ctx.close();
@@ -1195,13 +1198,14 @@ test("P-26 (2.1). the summary save answers on screen, every time, with real time
 // a run that failed half-way must still put back what it changed. Each item is
 // cleaned on its own and a failure is logged, never thrown over the result.
 
-async function removeRows(rows: Locator, removeControl: string): Promise<number> {
+async function removeRows(rows: Locator, removeControl: string, confirmControl?: string): Promise<number> {
   let removed = 0;
   // At most a few: a rerun after a red cleanup may meet this run's row twice.
   for (let i = 0; i < 5; i++) {
     const before = await rows.count();
     if (before === 0) break;
     await rows.first().locator(removeControl).first().click();
+    if (confirmControl) await rows.first().locator(confirmControl).first().click();
     await expect.poll(() => rows.count(), { timeout: 30_000 }).toBeLessThan(before);
     removed++;
   }
@@ -1233,7 +1237,7 @@ test.afterAll(async ({ browser }) => {
         for (const title of addedEducation) {
           const main = await profileAt(page, "cv-education");
           const rows = main.getByTestId("worker-education-row").filter({ hasText: title });
-          n += await removeRows(rows, '[data-testid^="worker-education-remove-"]');
+          n += await removeRows(rows, '[data-testid^="worker-education-remove-"]', '[data-testid^="worker-education-remove-"][data-testid$="-yes"]');
           await expect(rows).toHaveCount(0, { timeout: 30_000 });
         }
         return `removed=${n}`;
