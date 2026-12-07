@@ -6,7 +6,7 @@ import { closeOpenSyntheticNeedsOrFail } from "./prod-synthetic-needs";
 import { proveActionTiles } from "./action-tile-proof";
 import { answerNoProjectIfAsked } from "./worklog-context";
 
-import { bearerOf, qaApi } from "./prod-qa-api";
+import { bearerOf, qaApi, subOf } from "./prod-qa-api";
 import { needLinks, requestIdOf, submitSyntheticNeed } from "./prod-need-post";
 
 /**
@@ -261,6 +261,12 @@ async function firstFreeDay(from: number): Promise<string> {
 // proves plain acceptance instead; its booking stays history (O-8) and is the
 // next run's witness. The latest witness is used so one lasts longest.
 let overlapBookingId = "";
+/**
+ * Row 3.35 — what O-5 saw of the clash's ALTERNATIVES (#3909), proved or not
+ * proved in O-5a. `no-clash`: this run had no witness, so no clash to show
+ * them on; `absent`: the clash showed without them (a build before #3909).
+ */
+let clashAlternatives: "proven" | "no-clash" | "absent" | "" = "";
 let acceptedBookingDay = "";
 async function knownSyntheticOverlapDay(): Promise<string | null> {
   const manager = JSON.parse(Buffer.from(bearerOf("manager").split(".")[1], "base64url").toString("utf8")).sub as string;
@@ -423,6 +429,7 @@ test("O-5 (5.13). the worker accepts the proposal on the phone", async ({ browse
   const conflict = row.getByTestId("booking-conflict");
   if (!overlapBookingId) {
     test.info().annotations.push({ type: "overlap", description: "no future synthetic witness: plain acceptance proved; this booking is the next run's witness" });
+    clashAlternatives = "no-clash";
     await expect(responded).toBeVisible({ timeout: 30_000 });
     await expect(conflict).toHaveCount(0);
     const plain = await qaApi(`/rest/v1/booking_requests?select=status,clash_acknowledged&id=eq.${bookingId}`, bearerOf("worker"));
@@ -431,6 +438,29 @@ test("O-5 (5.13). the worker accepts the proposal on the phone", async ({ browse
   } else {
     await expect(conflict, "ordinary acceptance must report the known clash").toBeVisible({ timeout: 30_000 });
     await expect(responded).toHaveCount(0);
+    // 3.35 ALTERNATIVES beside the override (#3909): the calendar and the
+    // ordinary decline step. The decline step is opened and cancelled — it
+    // writes nothing — and the booking must still be `proposed` after it.
+    const calendar = row.getByTestId("booking-conflict-calendar");
+    if ((await calendar.count()) === 0) {
+      clashAlternatives = "absent";
+    } else {
+      await expect(calendar).toBeVisible();
+      const destination = new URL((await calendar.getAttribute("href")) ?? "", page.url());
+      expect(destination.pathname).toMatch(/\/dashboard\/planning$/);
+      expect(destination.searchParams.get("view")).toBe("day");
+      expect(destination.searchParams.get("date")).toBe(acceptedBookingDay);
+      await row.getByTestId("booking-conflict-decline-open").click();
+      const form = row.getByTestId("booking-decline-form");
+      await expect(form, "the decline alternative opens the ordinary decline step").toBeVisible({ timeout: 30_000 });
+      await form.getByRole("button", { name: /Atšaukti|Cancel/ }).click();
+      await expect(form).toHaveCount(0);
+      await expect(conflict, "cancelling returns to the clash, not the plain offer").toBeVisible();
+      const still = await qaApi(`/rest/v1/booking_requests?select=status&id=eq.${bookingId}`, bearerOf("worker"));
+      expect(still.ok).toBe(true);
+      expect(await still.json(), "opening and cancelling the decline wrote nothing").toEqual([{ status: "proposed" }]);
+      clashAlternatives = "proven";
+    }
     await row.getByTestId("booking-accept-anyway").click();
     await expect(responded).toBeVisible({ timeout: 30_000 });
     await expect(row.getByTestId("booking-clash-acknowledged")).toBeVisible();
@@ -465,6 +495,14 @@ test("O-5 (5.13). the worker accepts the proposal on the phone", async ({ browse
   await expect(page.getByRole("main").getByTestId(`booking-${bookingId}`))
     .toHaveAttribute("data-status", "accepted", { timeout: 30_000 });
   await ctx.close();
+});
+
+test("O-5a (3.35). the clash offered its alternatives beside the override", () => {
+  // Never a vacuous pass: proved only when O-5 met a real clash AND saw them.
+  test.skip(clashAlternatives === "no-clash", "NOT PROVEN: no synthetic witness this run, so no clash to offer alternatives on");
+  test.skip(clashAlternatives === "absent", "NOT PROVEN: the clash showed without its alternatives (the serving build predates #3909)");
+  test.skip(clashAlternatives === "", "NOT PROVEN: O-5 did not reach the clash");
+  expect(clashAlternatives).toBe("proven");
 });
 
 test("O-6 (5.13). Gama sees the acceptance and opens the conversation with the worker", async ({ browser }) => {
@@ -833,18 +871,29 @@ test("B-1 (6.4). a customer saves a request draft on the buyer workspace", async
   // The buyer workspace is gated on the customer role. Only an identity that
   // already holds it walks this step: adding a role here would change a
   // synthetic account's active role for every other walk.
+  //
+  // WHO HOLDS IT is read from each identity's OWN active `profile_roles` rows
+  // (the same rows `requireRoleOrRedirect` checks), one cheap API read per
+  // identity. It used to open /lt/dashboard/buyer as each of five identities
+  // and wait up to 30 s for the dashboard: on the phone profile those five
+  // page loads alone outlived the 240 s test budget (run 46928628418), so the
+  // step timed out instead of skipping. The page itself is still walked below
+  // for the identity that holds the role.
   let slot: string | null = null;
   for (const s of ["worker2", "worker", "owner", "manager", "agency"]) {
     if (!existsSync(state(s))) continue;
-    const { ctx, page } = await as(browser, s);
-    await page.goto("/lt/dashboard/buyer");
-    const ok = await page
-      .getByTestId("buyer-dashboard")
-      .waitFor({ state: "visible", timeout: 30_000 })
-      .then(() => true)
-      .catch(() => false);
-    await ctx.close();
-    if (ok) {
+    const token = bearerOf(s);
+    // Own rows only, by profile id as the server gate reads them: RLS would
+    // also show an admin other people's rows.
+    const res = await qaApi(
+      `/rest/v1/profile_roles?select=role&role=eq.customer&is_active=eq.true&profile_id=eq.${encodeURIComponent(subOf(token))}`,
+      token,
+    );
+    // A read that did not answer is not "holds no role" (it would turn into a
+    // silent skip): it fails here.
+    expect(res.status, `own profile_roles read for ${s}`).toBe(200);
+    const rows = (await res.json()) as unknown[];
+    if (rows.length > 0) {
       slot = s;
       break;
     }

@@ -42,6 +42,7 @@ const cohort = (members: Array<{ id: string; status: "active" | "left" }>) => ({
   members: members.map((m) => ({ profileId: m.id, status: m.status, label: `label-${m.id}` })),
   joinRequestsOpen: null,
   requests: [],
+  requestsMayBeIncomplete: false,
 });
 
 const program = (over: Partial<ProgramRow> = {}): ProgramRow => ({

@@ -14,3 +14,19 @@ export function cvLiveEntries<
 >(rows: readonly T[] | null | undefined): T[] {
   return countedOnce((rows ?? []).filter((e) => isLiveJournalEntry(e)));
 }
+
+/**
+ * THE JOURNAL→SKILL LINKS A SKILL MAY BE "BACKED" BY: only links whose entry
+ * is in `cvLiveEntries`. A skill the person removed in a correction keeps its
+ * link row on the superseded entry, and a deleted entry keeps its links; neither
+ * backs a skill. The Living CV and every surface that says "backed by your work"
+ * (the weekly card, the opportunities page, the weekly digest) read this one
+ * rule, so they cannot disagree on the same skill. Pure.
+ */
+export function linksOnCvLiveEntries<L extends { journal_entry_id: string }>(
+  links: readonly L[],
+  entries: readonly (LiveJournalEntryFlags & { id: string; correction_of?: string | null })[] | null | undefined,
+): L[] {
+  const counted = new Set(cvLiveEntries(entries).map((e) => e.id));
+  return links.filter((l) => counted.has(l.journal_entry_id));
+}
