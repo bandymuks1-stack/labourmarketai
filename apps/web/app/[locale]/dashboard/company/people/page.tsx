@@ -548,7 +548,7 @@ export default async function CompanyPeoplePage({
             key: "structure",
             icon: ListTree,
             label: tBrigades("structure.title"),
-            href: `${PEOPLE_HREF}?view=structure`,
+            href: keepWorkspaceParam(`${PEOPLE_HREF}?view=structure`, currentOrg),
             prefetch: false,
             testId: "company-people-structure-card",
           },

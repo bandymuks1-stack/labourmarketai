@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { collectPageErrors, expectRenderedOnce } from "./render-once";
+import { expectOrgBoundAddress, expectOrgBoundPage } from "./education-view-link";
 
 import {
   BASE,
@@ -317,8 +318,15 @@ test("T-5. the company sees its team with the member who accepted, and both of i
   // 0034): company → team → member, and the person who declined listed outside
   // the teams (never dropped, never put in the team).
   await co.goto(`${BASE}/en/dashboard/company/people?view=menu`);
-  await co.getByTestId("company-people-structure-card").click();
-  await co.waitForURL(/\/en\/dashboard\/company\/people\?view=structure/, { timeout: 30_000 });
+  // The structure card keeps the workspace it was made in (PR #4014): its
+  // href and the page it opens name exactly this company, nothing else.
+  const structureCard = co.getByTestId("company-people-structure-card");
+  expectOrgBoundAddress(
+    String(await structureCard.getAttribute("href")),
+    /^\/en\/dashboard\/company\/people$/, "structure", s.coOrgId, "the structure card",
+  );
+  await structureCard.click();
+  await expectOrgBoundPage(co, /^\/en\/dashboard\/company\/people$/, "structure", s.coOrgId, "the structure view");
   const tree = co.getByTestId("company-team-tree");
   await expect(tree).toBeVisible({ timeout: 30_000 });
   await expect(tree).toContainText(CO_ORG);
