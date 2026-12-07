@@ -1244,6 +1244,17 @@ test("J-NAV. one category from a projection shows only the worker's or employer'
     }
     const back = page.getByTestId("navigation-back");
     await expect(back, `${actor} at ${width}px can return to the journal`).toHaveAccessibleName("Atgal");
+    // Without JavaScript Back is the plain up-a-level link to the assistant.
+    await expect(back).toHaveAttribute("href", "/lt/dashboard");
+    // The menu above came from server markup while every chunk was held, and
+    // its chunks were only released afterwards. Returning to the journal is
+    // Back's client handler, so press it once THIS link has hydrated (React
+    // attaches its props to the node then); a press before that follows the
+    // plain link above instead.
+    await page.waitForFunction(() => {
+      const node = document.querySelector('[data-testid="navigation-back"]');
+      return !!node && Object.keys(node).some((key) => key.startsWith("__reactProps"));
+    });
     await back.click({ timeout: 10_000 });
     await expect(page).toHaveURL(`${BASE}/lt/dashboard/journal`);
     await expect(page.getByRole("main").getByRole("heading", { name: "Darbo žurnalas", exact: true })).toBeVisible();
