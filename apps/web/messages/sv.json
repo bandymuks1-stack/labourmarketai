@@ -1737,7 +1737,8 @@
       "today": "Senaste anteckningen — i dag",
       "yesterday": "Senaste anteckningen — i går",
       "onDate": "Senaste anteckningen — {date}",
-      "none": "Inga anteckningar ännu"
+      "none": "Inga anteckningar ännu",
+      "unread": "Senaste post — kunde inte läsas just nu"
     },
     "activity": {
       "label": "Aktivitet i dag",
@@ -2204,6 +2205,8 @@
         },
         "requestFrom": "Vill gå med: {name}",
         "requestUnverified": "Namnet har skrivits av deltagaren – inte kontrollerat av någon.",
+        "groupUnavailable": "Den här gruppen är inte längre tillgänglig.",
+        "noPendingRequests": "Inga förfrågningar om att gå med väntar.",
         "membersNotForRole": "Gruppmedlemmar är inte tillgängliga för din roll. Endast institutionens egen ägare, administratör eller chef ser och ändrar medlemskap."
       },
       "learners": {
@@ -4287,6 +4290,15 @@
     "errors": {
       "userAlreadyRegistered": "Den här e-postadressen är redan registrerad. Logga in i stället.",
       "passwordTooShort": "Lösenordet är för kort (minst {min} tecken).",
+      "passwordRules": "Lösenordet måste innehålla minst ett av varje: {classes}.",
+      "passwordRulesWithLength": "Lösenordet måste ha minst {min} tecken och innehålla minst ett av varje: {classes}.",
+      "passwordPwned": "Lösenordet är känt från ett dataintrång. Välj ett annat.",
+      "passwordWeak": "Lösenordet är för svagt. Välj ett längre eller mindre förutsägbart.",
+      "passwordClassLower": "liten bokstav",
+      "passwordClassUpper": "versal",
+      "passwordClassLetter": "bokstav",
+      "passwordClassDigit": "siffra",
+      "passwordClassSymbol": "specialtecken (!@#$%)",
       "invalidCredentials": "Fel e-postadress eller lösenord.",
       "invalidEmail": "Ogiltigt e-postformat.",
       "rateLimited": "För många försök. Försök igen senare.",
@@ -4327,7 +4339,7 @@
       "email_label": "E-post",
       "email_placeholder": "namn@exempel.se",
       "password_label": "Lösenord",
-      "password_help": "Minst 8 tecken, 1 versal, 1 siffra, 1 specialtecken (!@#$%).",
+      "password_help": "Minst 8 tecken.",
       "confirm_password_label": "Bekräfta lösenord",
       "submit_label": "Registrera dig",
       "signing": "Skapar...",
@@ -4337,14 +4349,13 @@
       "error_email": "Ange en giltig e-postadress.",
       "error_password_short": "Lösenordet måste ha minst {min} tecken.",
       "error_password_mismatch": "Lösenorden stämmer inte överens.",
-      "error_password_uppercase": "Lösenordet måste innehålla en versal.",
-      "error_password_number": "Lösenordet måste innehålla en siffra.",
-      "error_password_special": "Lösenordet måste innehålla ett specialtecken.",
       "check_email_title": "Bekräfta din e-postadress",
       "check_email_body": "Vi har skickat en bekräftelselänk till {email}. Öppna den för att slutföra ditt konto. Om du inte ser den, kontrollera skräpposten – du kan be om en ny länk här.",
+      "check_email_body_unresolved": "Om en länk skickades finns den i din inkorg. Du kan skicka en till.",
       "resend_label": "Skicka länken igen",
       "resend_sent": "Skickat igen. Kontrollera inkorgen och skräppostmappen.",
       "resend_wait": "Du kan begära en ny länk om {seconds} s.",
+      "throttled_body": "En länk skickades nyss redan till den här adressen, kanske för ett annat nästa steg. Kolla din inkorg.",
       "invited_email_note": "Det här är adressen som din inbjudan skickades till.",
       "show_password": "Visa lösenord"
     },
@@ -4395,9 +4406,8 @@
       "submit_label": "Spara lösenord",
       "saving": "Sparar...",
       "invalid_title": "Länken är inte giltig",
-      "invalid_body": "Den här länken för lösenordsåterställning är ogiltig eller har gått ut.",
+      "invalid_body": "Länken är ogiltig eller har gått ut, eller så öppnades den i en annan webbläsare än den där du begärde den. Öppna den i den webbläsaren eller begär en ny länk här.",
       "request_new": "Begär en ny länk",
-      "error_password_short": "Lösenordet måste ha minst {min} tecken.",
       "error_password_mismatch": "Lösenorden stämmer inte överens.",
       "error_generic": "Något gick fel. Försök igen om en stund."
     },
@@ -5567,7 +5577,7 @@
       "eyebrow": "För arbetstagare",
       "title": "Hitta arbete",
       "titleAccent": "med en gratis profil.",
-      "subcopy": "Bygg en profil, ange din tillgänglighet och låt verklig efterfrågan hitta dig över gränserna.",
+      "subcopy": "En profil – verklig efterfrågan hittar dig över gränserna.",
       "benefits": [
         {
           "title": "En profil, alla marknader",
@@ -5760,7 +5770,7 @@
     "titleAccent": "satta rättvist.",
     "subcopyLive": "Priserna gäller. Aktivering sker i organisationskontot genom en säker Stripe-betalning; inget debiteras på den här sidan.",
     "subcopy": "Priserna är inte slutgiltiga, och fakturering startas aldrig åt dig på den här sidan. Nivåerna nedan beskriver omfattning; aktiveringen är manuell – hör av dig så bekräftar vi pris och omfattning med dig innan något startar.",
-    "subcopyConfirmed": "Registrering är gratis för personer och för organisationer, och det är gratis att publicera personalbehov. Det finns en betald plan, den visas nedan. Den kan ännu inte köpas online, och inget debiteras på den här sidan.",
+    "subcopyConfirmed": "Registrering är gratis för personer och för organisationer, och det är gratis att publicera personalbehov. Just nu erbjuds en betald plan, den visas nedan. Den kan ännu inte köpas online, och inget debiteras på den här sidan.",
     "trialNote": "En organisations första prenumeration börjar med en 14 dagars provperiod. Därefter debiteras kortet månadspriset, och du kan avsluta innan provperioden tar slut.",
     "planCta": "Gå med i väntelistan för den här planen",
     "featuresLabel": "Ingår",
@@ -5787,7 +5797,7 @@
         "features": [
           "Ingen fast gräns för aktiva positioner",
           "Allt i Gratis, i driftskala",
-          "En plan för alla typer av organisationer",
+          "För alla typer av organisationer",
           "Projektdrift, rapporter och CSV-export"
         ]
       },
@@ -5815,7 +5825,7 @@
     "faqTitle": "Vanliga frågor om priser",
     "faq": [
       {
-        "q": "Varför bara en betald plan?",
+        "q": "Varför bara en betald plan just nu?",
         "a": "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Det som skiljer är omfattningen: 1 aktiv position gratis, och ingen fast gräns för aktiva positioner för 95 €/månad."
       },
       {
@@ -5848,7 +5858,7 @@
     "ctaStartFree": "Kom igång gratis i ditt organisationskonto",
     "ctaSubscribe": "Aktivera i ditt organisationskonto",
     "faqClosed": [
-      "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt och samma enda betalda plan. Onlinebetalning är inte öppen ännu, så inget debiteras i dag.",
+      "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt och samma betalda plan som erbjuds just nu. Onlinebetalning är inte öppen ännu, så inget debiteras i dag.",
       "Ja. Personer förblir kostnadsfria, och det är gratis att registrera en organisation och publicera dess personalbehov.",
       "Onlinebetalning är inte öppen för allmänheten ännu, så inget kan köpas här. Registrering och publicering av personalbehov är gratis.",
       "START-planen har ingen fast gräns för aktiva positioner. Onlinebetalning är inte öppen ännu; en gräns i gratisplanen gäller bara för en organisation vars konto visar fakturering som aktiv, och då visar kontot gränsen. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
@@ -6633,6 +6643,7 @@
     },
     "myProjectsTitle": "Mina projekt",
     "myProjectsEmpty": "Du är ännu inte tilldelad något projekt. När ett företag tilldelar dig visas projektet här.",
+    "myProjectsUnavailable": "Dina projekt kunde inte läsas just nu.",
     "myProjectsHow": "Ett projekt visas här när ett företag tilldelar dig det, eller när du tackar ja till en inbjudan att gå med i det. Din egen arbetshistorik är redan din, med eller utan projekt.",
     "myProjectsNext": "Det här kan du göra nu",
     "assignmentActive": "Aktiv",
@@ -6755,6 +6766,7 @@
       "needsFollowUp": "Behöver uppföljning",
       "openReviewItems": "Öppna granskningspunkter",
       "instructionsSent": "Skickade instruktioner",
+      "readinessUnknownNote": "Färdigheter eller arbetsposter kunde inte läsas för några personer, så deras beredskap är inte känd",
       "openHint": "Visa lista"
     },
     "actionsTitle": "Åtgärder",
@@ -6770,6 +6782,7 @@
     "worker": {
       "readyChip": "Redo: färdigheter och arbetsbelägg",
       "notReadyChip": "Inte redo ännu",
+      "readinessUnknownChip": "Inte känt",
       "declaredSkills": "Angivna färdigheter",
       "confirmedSkills": "Bekräftade färdigheter",
       "evidence": "Arbetsbelägg",
@@ -7110,6 +7123,7 @@
     "decline": "Avböj",
     "withdraw": "Dra tillbaka",
     "messageCta": "Skicka ett meddelande",
+    "acceptedNextNotYet": "Att skicka ett erbjudande till köparen, följa arbetet och en arbetsrapport finns ännu inte för tjänsteförfrågningar.",
     "errorGeneric": "Något gick fel. Försök igen.",
     "duplicate": "Du har redan en öppen förfrågan om den här tjänsten.",
     "requestAgain": "Skicka förfrågan igen",
@@ -7168,7 +7182,8 @@
       "buyer": "Mina förfrågningar",
       "buyerNote": "Spara dina kunduppgifter och samla dina förfrågningar på ett ställe"
     },
-    "loopReadFailed": "Dina förfrågningar kunde inte laddas — listan kan vara ofullständig. Ladda om sidan."
+    "loopReadFailed": "Dina förfrågningar kunde inte laddas — listan kan vara ofullständig. Ladda om sidan.",
+    "requestProfileNote": "Leverantören ser ditt namn och din yrkesprofil (yrke, färdigheter, språk, kvalifikationer, certifikat, dokument, arbetslivserfarenhet och tillgänglighet), aldrig din telefon, e-post eller adress."
   },
   "learning": {
     "pageTitle": "Lärande och granskning",
@@ -7374,7 +7389,8 @@
     },
     "sections": {
       "unread": "Olästa",
-      "earlier": "Tidigare"
+      "earlier": "Tidigare",
+      "unreadUnknown": "Det gick inte att kontrollera vilka konversationer som har nya meddelanden just nu."
     },
     "priority": {
       "awaitingYou": "Väntar på ditt svar",
@@ -8608,6 +8624,7 @@
       "empty": "Ingen läsbar text hittades i dokumentet.",
       "failed": "Dokumentet kunde inte läsas.",
       "noEngagement": "Du behöver först en arbetskontext — öppna översikten för att skapa en.",
+      "engagementsUnavailable": "Dina arbetsrelationer kunde inte läsas just nu. Försök igen.",
       "workDateHint": "Dokumentet anger inte vilken dag arbetet utfördes. Välj datumet själv — inget fylls i åt dig."
     },
     "currentVersion": "Version {n}",
@@ -8809,6 +8826,7 @@
     "proofEmpty": "Inga kopplade poster ännu.",
     "generatedAt": "Genererad",
     "notWorker": "CV-export är tillgänglig för arbetstagarprofiler.",
+    "unavailable": "Ditt cv kunde inte läsas just nu. Försök igen om en stund.",
     "summaryTitle": "Yrkesmässig sammanfattning",
     "facts": {
       "recorded": "Arbetsjournalen registrerar {hours} h fördelat på {count, plural, one {# post} other {# poster}}.",
@@ -9357,6 +9375,7 @@
       "eligible": "Den här arbetstagaren har öppen tillgänglighet – du kan nå hen på plattformen.",
       "inConversation": "Du har redan en konversation med den här arbetstagaren – fortsätt den i Meddelanden.",
       "blocked": "Kommunikation blir möjlig när arbetstagaren har öppen tillgänglighet eller ett datum från när hen är tillgänglig.",
+      "pausedUnread": "Kontakt pausad: räckta händer kunde inte läsas just nu, och någon kan ha dragit sig ur.",
       "interestDoor": "Den här personen har räckt upp handen för detta behov – du kan skriva till hen nu med ”Kontakta på plattformen”."
     },
     "request": {
@@ -9453,6 +9472,7 @@
     },
     "pool": {
       "factsUnreadable": "En del av det dessa personer har registrerat gick inte att läsa just nu, så den här ordningen är inte tillförlitlig. Ingen visas här med mindre än vad de har — det är fakta bakom jämförelsen som saknas. Ladda om om en stund.",
+      "statesUnreadable": "Vissa kandidatlägen (räckta händer, urvalslista, bokningar, samtal) kunde inte läsas just nu. En saknad markering nedan betyder inte att det inte har hänt.",
       "historyUnavailable": "Historik från organisationer kunde inte läsas just nu och visas därför inte. Det betyder inte att det saknas någon, och ordningen ovan beror inte på den.",
       "capped": "Alla jämfördes inte. Fler synliga arbetstagare passar den här förfrågan än vad en lista rymmer, så de {count} vars färdigheter, yrke och land stämmer mest direkt med den hämtades först — aldrig de senaste registreringarna. Avgränsa förfrågan för att vara säker på att rätt personer jämförs.",
       "complete": "Alla {count} synliga arbetstagare jämfördes mot den här förfrågan."
@@ -9742,6 +9762,8 @@
       "againModeNote": "Detta öppnar samma förslag igen för samma arbetstagare med nya datum – arbetstagaren bestämmer på nytt. Inget är bokat förrän arbetstagaren godtar.",
       "afterSent": "Arbetstagaren har fått ditt förslag och kommer att godta eller avböja det. Du ser svaret under Bokningar, och du kan dra tillbaka förslaget fram till dess.",
       "rateLimited": "Gränsen för bokningsförslag är nådd (10 öppna, 30 per dag). Försök igen senare.",
+      "seePlan": "Din plan",
+      "opensInNewTab": "(öppnas i en ny flik)",
       "alreadyAccepted": "Arbetstagaren har redan accepterat detta förslag — överenskomna villkor skrivs inte över här. Kom överens om ändringar i samtalet.",
       "refusedNotReachable": "Den här personen kan inte få ett bokningsförslag härifrån — profilen är inte synlig för arbetsgivare och det finns ingen arbetsrelation med dig.",
       "refusedNeedClosed": "Den här förfrågan är stängd — öppna den igen innan du föreslår en bokning.",
@@ -9794,6 +9816,7 @@
     },
     "clash": {
       "acceptAnyway": "Jag vet att det överlappar — acceptera ändå",
+      "opensInNewTab": "(öppnas i en ny flik)",
       "stillStands": "Att acceptera tar inte bort överlappet. Båda bokningarna behåller sina datum, konflikten syns fortfarande i kalendern, och ditt val registreras.",
       "acknowledged": "Accepterad med känd överlappning. {count} befintlig(a) bokning(ar) överlappar fortfarande — inget avbokades eller doldes, och ditt val är registrerat.",
       "notRecordable": "De här datumen överlappar en bokning som du redan har accepterat, och överlappet kan inte registreras ännu, så du kan tacka nej till erbjudandet eller låta det stå öppet så att företaget kan ändra datumen."
@@ -10262,6 +10285,7 @@
       "privateHint": "Det du sparar är privat för ditt konto – företaget ser aldrig vem som sparade annonsen.",
       "sectionTitle": "Sparade möjligheter",
       "noLongerOpen": "Sparade tidigare men inte längre öppna på tavlan: {count}",
+      "unreadable": "Dina sparade jobbannonser kunde inte läsas in just nu.",
       "error": "Din sparade lista kunde inte uppdateras. Försök igen."
     },
     "recent": {
@@ -10502,7 +10526,7 @@
       "contacted": "Företaget markerade: kontaktad",
       "contactEmployer": "Skicka meddelande till arbetsgivaren",
       "contactError": "Konversationen kunde inte öppnas. Försök igen.",
-      "identityConsent": "När du söker ser arbetsgivaren bakom det här jobbet ditt namn och ditt profilfoto."
+      "identityConsent": "När du söker ser arbetsgivaren bakom jobbet ditt namn, din profilbild och din yrkesprofil: yrke, färdigheter, språk, kvalifikationer, certifikat, dokument, arbetslivserfarenhet och tillgänglighet. Din telefon, e-post och adress visas aldrig."
     },
     "companyVerified": "Verifierat företag",
     "structured": {
@@ -11258,6 +11282,7 @@
     "print": "Skriv ut / spara PDF",
     "back": "Profil",
     "notWorker": "Den här rapporten byggs från en arbetstagarprofils journal och färdigheter. Skapa din arbetstagarprofil för att ta fram den.",
+    "unavailable": "Rapporten kunde inte skapas just nu. Försök igen om en stund.",
     "ladderNote": "Underlagsstegen: väntar på granskning → stöds av en arbetspost → granskad. Detta är inte ett betyg; granskning är ett mänskligt beslut.",
     "s": {
       "profileEvidence": "Profilunderlag",
@@ -11824,6 +11849,8 @@
       "plan": "Planerat arbete"
     },
     "sourceNotes": {
+      "bookingError": "Bokningar kunde inte läsas in just nu. Planen kan vara ofullständig.",
+      "planError": "Planerat arbete kunde inte läsas in just nu. Planen kan vara ofullständig.",
       "taskError": "Uppgifter kunde inte läsas in just nu. Resten av planen påverkas inte.",
       "projectError": "Projekt kunde inte läsas in just nu. Resten av planen påverkas inte.",
       "journalError": "Journalposter kunde inte läsas in just nu. Resten av planen visas som vanligt.",
@@ -11899,7 +11926,9 @@
       }
     },
     "day": {
-      "empty": "Inget den här dagen."
+      "empty": "Inget den här dagen.",
+      "focusMissing": "Bokningen du öppnade upptar inte längre den här dagen.",
+      "focusUnread": "Bokningarna kunde inte läsas in just nu, så bokningen du öppnade kan inte visas."
     },
     "year": {
       "hint": "Siffran anger hur många poster som infaller den månaden: bokningar, projekt, uppgifter, arbetsposter, ledighet och annat. En post som sträcker sig över flera månader räknas i var och en av dem.",
@@ -13323,6 +13352,7 @@
       "openBookings": "Öppna bokningar"
     },
     "title": "Kandidater föreslagna av bemanningsföretag",
+    "unavailable": "Kandidater som bemanningsföretag erbjudit för detta behov kunde inte läsas just nu.",
     "subtitle": "Ett kopplat bemanningsföretag föreslog de här arbetstagarna för den här förfrågan. Granska, kontakta eller boka dem med samma kontroller nedan.",
     "via": "Via",
     "worker": {
@@ -14696,6 +14726,7 @@
       "briefAgencyNeedReopened": "{count, plural, one {# kundbehov behöver} other {# kundbehov behöver}} en arbetstagare igen: den förra kandidaten började inte eller placeringen avslutades.",
       "briefAgencyClientsPending": "{count, plural, one {# kund har} other {# kunder har}} inte bekräftat kopplingen ännu.",
       "briefEduLearnerInvitesPending": "{count, plural, one {# inbjudan till studerande är} other {# inbjudningar till studerande är}} fortfarande inte accepterade.",
+      "briefEduJoinRequests": "{count, plural, one {# förfrågan om att gå med i en grupp väntar} other {# förfrågningar om att gå med i en grupp väntar}} på ditt svar.",
       "briefDocumentsExpiring": "{count, plural, one {# dokument håller på att gå ut} other {# dokument håller på att gå ut}}.",
       "briefDocumentsMissing": "{count, plural, one {Reglerna i dina angivna länder kan kräva # dokument} other {Reglerna i dina angivna länder kan kräva # dokument}}: {list}. Inget behöver laddas upp – du kommer överens om dem med arbetsgivaren innan ett avtal ingås.",
       "briefEmployerInterestWaiting": "{count, plural, one {# kandidat väntar på ditt svar} other {# kandidater väntar på ditt svar}}.",
@@ -14937,6 +14968,10 @@
       "alsoWorkLog": "Jag förstod också att du arbetade i dag – kontrollera och spara det i din arbetsjournal:",
       "serviceNeedHint": "Det är ett jobb som ska göras — jag visar vem som erbjuder den tjänsten.",
       "chipServiceRequests": "Hitta en tjänst",
+      "commercialHint": "Dina offerter och kontrakt finns på ett ställe och tjänsteförfrågningar på ett annat. Jag öppnar dem bara – härifrån skickas, godkänns eller undertecknas ingenting.",
+      "chipCommercial": "Offerter och kontrakt",
+      "billingPlanHint": "Din plan, prenumerationens status och betalningar finns på kontosidan. Jag kan visa dem; att beställa, betala eller säga upp gör du alltid själv där.",
+      "chipBillingPlan": "Öppna plan och prenumeration",
       "findPartnersDoors": "Det här är en sökning efter affärspartners, inte efter jobb. Den går via den befintliga marknadsplatsen — välj var du vill börja.",
       "findPartnersPickCompany": "Affärspartners söks på ett företags vägnar. Vilket företag menar du?",
       "findPartnersNoCompany": "Affärspartners söks på ett företags vägnar, och det finns ännu ingen företagsprofil. Skapa en eller bläddra i tjänstemarknaden.",
@@ -15068,6 +15103,7 @@
       "projectCreateIntro": "Ett nytt projekt. Namn och stad — sedan tilldelar du folk direkt här.",
       "projectCreatedNext": "Projekt skapat. Tilldela folk direkt här — eller återkom till det senare från ”Mina projekt”.",
       "clientOffersIntro": "Kandidater som bemanningsföretag erbjudit för era behov:",
+      "clientOffersUnavailable": "Kandidater som bemanningsföretag erbjudit kunde inte läsas fullständigt just nu.",
       "clientOffersNone": "Ingen har ännu erbjudit kandidater, ett arbetslag eller ett företag för dina öppna förfrågningar.",
       "clientBridgeInvitesIntro": "Bemanningsföretag som bjuder in dig till samarbete:",
       "clientBridgeShareIntro": "Behov som du kan dela med ett anslutet bemanningsföretag:",
@@ -15337,6 +15373,7 @@
       "voiceOpen": "Tala",
       "voiceBareYes": "Ett uttalat ”ja” är ingen bekräftelse. Tryck på knappen på kortet för att bekräfta, eller säg vad du vill göra.",
       "teamOffersIntro": "Arbetslag och företag som erbjudits för dina förfrågningar:",
+      "teamOffersUnavailable": "Erbjudanden från brigader och företag kunde inte läsas fullständigt just nu.",
       "teamOfferStatusAgreed": "överenskommet i princip",
       "chipTeamOfferAgree": "Kom överens i princip",
       "chipTeamOfferThread": "Skriv",
@@ -15637,6 +15674,7 @@
       "handRaisersNotAssessed": "Yrkesmatchning inte bedömd: det här behovet anger inget yrke. De har själva räckt upp handen; ingen färdighet, kvalifikation eller lämplighet antyds.",
       "handRaiserBadge": "Yrkesmatchning inte bedömd",
       "candidatesRetrievalCapped": "Fler personer var nåbara än vi kunde titta på den här gången, så listan visar inte hela utbudet.",
+      "candidatesStatesUnreadable": "Vissa kandidatlägen (räckta händer, urvalslista, bokningar, samtal) kunde inte läsas just nu. En saknad markering nedan betyder inte att det inte har hänt.",
       "candidatesEmpty": "Ingen i det synliga utbudet matchar det här behovet just nu.",
       "candidatesCapped": "Visar {shown} av {total}.",
       "demandStatus": {
@@ -15664,6 +15702,7 @@
       "candidateNoteLabel": "Din anteckning",
       "candidateNotEligible": "Ett obligatoriskt villkor är inte uppfyllt, så detta är ingen giltig matchning.",
       "candidateCannotContact": "En konversation eller en bokning kan inte påbörjas ännu: den här personen har inte angett en tillgänglighet som tillåter det.",
+      "candidateContactPaused": "Kontakt pausad: räckta händer kunde inte läsas just nu, och någon kan ha dragit sig ur.",
       "candidateGap": {
         "skills_missing": "Vissa krävda färdigheter saknas",
         "language_missing": "Ett krävt språk saknas",
@@ -15682,6 +15721,7 @@
       "actionNothingToConfirm": "Det finns inget att bekräfta för det här behovet.",
       "actionReasonRequired": "Ett kort skäl krävs.",
       "actionNotAuthorized": "Du kan inte göra detta härifrån.",
+      "actionPlanLimit": "Bokning ingår inte i din plan. Du ser din plan i kontoinställningarna.",
       "bookingStart": "Start",
       "bookingEnd": "Förväntat slut",
       "bookingEndHint": "Lämna tomt för att boka en enskild dag – ett tomt slutdatum binder inte arbetstagaren efter startdatumet.",
@@ -17123,7 +17163,8 @@
       "refresh": "Uppdatera från journalen",
       "submit": "Lämna in för godkännande",
       "sync": "Uppdatera status",
-      "exportCsv": "Ladda ner CSV"
+      "exportCsv": "Ladda ner CSV",
+      "exportXlsx": "Ladda ner Excel"
     },
     "org": {
       "title": "Arbetslagets tidrapporter",
@@ -20056,7 +20097,8 @@
     },
     "threadContext": "Om erbjudandet: {subject}",
     "messageAbout": "Sv: {subject}",
-    "threadContextShared": "Alla erbjudanden mellan er diskuteras i det här enda samtalet; det öppnades för erbjudandet ovan."
+    "threadContextShared": "Alla erbjudanden mellan er diskuteras i det här enda samtalet; det öppnades för erbjudandet ovan.",
+    "profileDisclosure": "Behovets ägare ser din organisations yrkesprofil och arbetslagets storlek. Medlemmarnas cv och kontaktuppgifter delas inte."
   },
   "teamAssignment": {
     "title": "Team i det här projektet",

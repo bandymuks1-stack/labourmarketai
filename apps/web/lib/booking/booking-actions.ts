@@ -17,6 +17,7 @@ import {
 } from "@/lib/booking/booking-state";
 import { hasFeature } from "@/lib/billing/effective-entitlements";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+import { employerGateRefusal } from "@/lib/booking/propose-outcome";
 import {
   COMPANY_REQUEST_LIMITS,
   evaluateRequestBudget,
@@ -30,6 +31,7 @@ import { sanitizeDemandTitle } from "@/lib/demand/sanitize-demand-title";
 import { readWorkerCoreRow } from "@/lib/data/worker-core";
 import { isUuid } from "@/lib/journal/counterparty-review-model";
 import { interestGateForEmployerAction } from "@/lib/opportunities/need-interest";
+import { firstClash, type FirstClash } from "@/lib/booking/clash-calendar-href";
 
 /**
  * Booking server actions (Stage 6) — the live wiring of the booking-state
@@ -91,7 +93,16 @@ export type BookingActionResult =
       acknowledgedClashes?: number;
     }
   | { kind: "needs-migration" }
-  | { kind: "conflict" }
+  | {
+      kind: "conflict";
+      /** 3.35 — the first day the offer collides with an already-accepted
+       *  booking, when the worker's own accepted bookings could be read.
+       *  "View in calendar" opens that day, not the offer's start day. */
+      clashFrom?: string;
+      /** The already-accepted booking the offer collides with on `clashFrom`
+       *  — one of the worker's own rows. The calendar marks it. */
+      clashBookingId?: string;
+    }
   /** The need this proposal belongs to was closed: the database refuses the
    *  accept ('demand_closed', 20261114100000). Declining stays possible. */
   | { kind: "need-closed" }
@@ -117,7 +128,12 @@ export type BookingActionResult =
    *  proposal (not re-opened without the worker's new consent). */
   | { kind: "refused"; reason: ProposeRefusal }
   | { kind: "not-authed" }
-  | { kind: "not-entitled" }
+  /** Refused before the propose RPC. `reason` tells the two causes apart so
+   *  the form offers the plan only for a plan limit: "plan" = the plan does
+   *  not include the feature; "no-employer-access" = no employer workspace
+   *  to act for (the role or the workspace is gone). Labelling only — the
+   *  gates themselves are unchanged. */
+  | { kind: "not-entitled"; reason?: "plan" | "no-employer-access" }
   | { kind: "rate-limited" }
   | { kind: "error"; message: string };
 
@@ -195,12 +211,16 @@ export async function proposeBookingAction(
 
   // W8 slice 1 — WORKSPACE GATE. Proposing a booking is an employer act; it
   // requires an active company context, not merely a signed-in profile.
-  // Mapped onto the existing `not-entitled` kind (no second vocabulary).
-  if ((await resolveEmployerCompanyContext()).kind !== "ok") return { kind: "not-entitled" };
+  // Mapped onto the existing `not-entitled` kind (no second vocabulary), with
+  // its own reason so the form does not send the person to the plan for it;
+  // a failed READ of the context is the existing retryable error instead,
+  // never "you have no access" (employerGateRefusal).
+  const employerRefusal = employerGateRefusal(await resolveEmployerCompanyContext());
+  if (employerRefusal) return employerRefusal;
 
   // Entitlement enforcement (PR5). Permissive while billing is disabled (pilot
   // preserved); enforced once test mode is active + no active Company Pilot.
-  if (!(await hasFeature("booking_requests"))) return { kind: "not-entitled" };
+  if (!(await hasFeature("booking_requests"))) return { kind: "not-entitled", reason: "plan" };
 
   // Bounded request budget (Wagon 1): 10 open proposals + 30/24h per company,
   // counted over the caller's own RLS-visible booking rows. FAILS CLOSED on
@@ -320,7 +340,7 @@ export async function proposeBookingAction(
   return { kind: "ok", status: "proposed" };
 }
 
-export async function respondBookingAction(input: {
+type RespondBookingInput = {
   locale: string;
   bookingId: string;
   decision: Extract<BookingStatus, "accepted" | "declined">;
@@ -338,7 +358,74 @@ export async function respondBookingAction(input: {
    * same v3 call, the same refusal.
    */
   acknowledgeClash?: boolean;
-}): Promise<BookingActionResult> {
+};
+
+/** At most this many overlapping accepted bookings are read for a clash. */
+const CLASH_READ_CAP = 200;
+
+/**
+ * 3.35 — the first day (and the booking) this offer collides with among the worker's
+ * already-accepted bookings, read under the worker's own permissions (the
+ * same rows the bookings list shows them). Null when the offer or the
+ * accepted bookings cannot be read: the conflict then carries no clash day
+ * and no blocker, and the calendar link opens the plain calendar at the
+ * offer's start — never a day view that would claim the clash is there.
+ * Read-only, and never turns the conflict into anything else.
+ */
+async function clashFromFor(supabase: SupabaseClient, bookingId: string): Promise<FirstClash | null> {
+  try {
+    const { data: offer, error: offerError } = await asAny(supabase)
+      .from("booking_requests")
+      .select("worker_id, start_date, expected_end_date")
+      .eq("id", bookingId)
+      .maybeSingle();
+    if (offerError) return null;
+    const o = (offer ?? null) as
+      | { worker_id?: string | null; start_date?: string | null; expected_end_date?: string | null }
+      | null;
+    // Both days go into the filter below: only plain ISO days are used.
+    if (!o?.worker_id || !o.start_date || !/^\d{4}-\d{2}-\d{2}$/.test(o.start_date)) return null;
+    if (o.expected_end_date && !/^\d{4}-\d{2}-\d{2}$/.test(o.expected_end_date)) return null;
+    const offerEnd = o.expected_end_date ?? o.start_date;
+    // Only bookings that overlap the offer are read, so the cap applies to
+    // relevant rows: started on or before the offer's end AND ended on or
+    // after its start (an open-ended booking occupies its start day only,
+    // as in the database's overlap constraint).
+    const { data: rows, error: rowsError } = await asAny(supabase)
+      .from("booking_requests")
+      .select("id, start_date, expected_end_date")
+      .eq("worker_id", o.worker_id)
+      .eq("status", "accepted")
+      .neq("id", bookingId)
+      .lte("start_date", offerEnd)
+      .or(`expected_end_date.gte.${o.start_date},and(expected_end_date.is.null,start_date.gte.${o.start_date})`)
+      // Earliest start first: an overlap begins on the later of the two
+      // starts, so even at the cap the earliest returned overlap is the first
+      // clashing day — and every returned row is a real clash day regardless.
+      .order("start_date", { ascending: true })
+      .limit(CLASH_READ_CAP);
+    if (rowsError) return null;
+    const accepted = (
+      (rows ?? []) as { id?: string | null; start_date?: string | null; expected_end_date?: string | null }[]
+    ).map((r) => ({ id: r.id ?? null, startDate: r.start_date ?? null, endDate: r.expected_end_date ?? null }));
+    return firstClash({ startDate: o.start_date, endDate: o.expected_end_date ?? null }, accepted);
+  } catch {
+    return null;
+  }
+}
+
+export async function respondBookingAction(input: RespondBookingInput): Promise<BookingActionResult> {
+  const res = await respondBookingCore(input);
+  if (res.kind !== "conflict" || input.decision !== "accepted") return res;
+  const supabase = await createClient();
+  const clash = await clashFromFor(supabase, input.bookingId);
+  if (!clash) return res;
+  return clash.bookingId
+    ? { kind: "conflict", clashFrom: clash.day, clashBookingId: clash.bookingId }
+    : { kind: "conflict", clashFrom: clash.day };
+}
+
+async function respondBookingCore(input: RespondBookingInput): Promise<BookingActionResult> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -642,7 +729,15 @@ export interface BookingRow {
 }
 
 export type BookingsListResult =
-  | { kind: "ok"; incoming: BookingRow[]; outgoing: BookingRow[] }
+  | {
+      kind: "ok";
+      incoming: BookingRow[];
+      outgoing: BookingRow[];
+      /** True when the unpaged read answered exactly the server's row cap
+       *  (`max_rows`): rows past it may exist and were not read, so the list
+       *  is complete only when this is absent. */
+      atReadCap?: boolean;
+    }
   | { kind: "needs-migration" }
   | { kind: "not-authed" }
   /** The read itself failed — the bookings are UNKNOWN, never "none". */
@@ -654,6 +749,8 @@ export type BookingsListResult =
 const BASE_BOOKING_COLUMNS =
   "id, owner_id, request_id, worker_id, status, start_date, expected_end_date, location_country, role_text, note, readiness_snapshot, created_at, updated_at";
 const EXTENDED_BOOKING_COLUMNS = `${BASE_BOOKING_COLUMNS}, response_deadline_date`;
+/** The server's per-request row cap (`max_rows` in supabase/config.toml). */
+const BOOKING_LIST_SERVER_CAP = 1000;
 
 /** Per-REQUEST downgrade memo (React request cache): once the extended
  *  column list 42703s, every later listMyBookings call in the SAME request
@@ -675,7 +772,21 @@ export async function listMyPendingIncomingBookings(): Promise<BookingsListResul
   return readMyBookingsOnce("own-pending");
 }
 
-async function readMyBookings(scope: "all" | "own-pending" | "one", bookingId?: string): Promise<BookingsListResult> {
+/** The caller's OWN proposals only (`owner_id` = the caller), under the same
+ *  RLS — exactly the rows the "all" read sorts into `outgoing`. The
+ *  responses badge reads nothing else (phone LCP 2026-12-02): it used to
+ *  fetch every booking the caller may see (p50 646 ms on production, on
+ *  every navigation, through the bell and the opening brief) plus the
+ *  proposer names of the incoming ones, then keep only its own. Not a
+ *  server action export — `getBookingResponsesNewCount` is its one reader. */
+function listMyOwnProposedBookings(): Promise<BookingsListResult> {
+  return readMyBookingsOnce("own-outgoing");
+}
+
+async function readMyBookings(
+  scope: "all" | "own-pending" | "own-outgoing" | "one",
+  bookingId?: string,
+): Promise<BookingsListResult> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -683,7 +794,7 @@ async function readMyBookings(scope: "all" | "own-pending" | "one", bookingId?: 
   if (!user) return { kind: "not-authed" };
 
   let workerId: string | null = null;
-  if (scope !== "all") {
+  if (scope === "own-pending" || scope === "one") {
     const worker = await readWorkerCoreRow({ supabase, userId: user.id });
     if (!worker.ok) return { kind: "read-failed" };
     workerId = worker.value?.id ?? null;
@@ -700,6 +811,8 @@ async function readMyBookings(scope: "all" | "own-pending" | "one", bookingId?: 
         : query.eq("owner_id", user.id);
     } else if (scope === "own-pending") {
       query = query.eq("worker_id", workerId).eq("status", "proposed").neq("owner_id", user.id);
+    } else if (scope === "own-outgoing") {
+      query = query.eq("owner_id", user.id);
     }
     return query.order("created_at", { ascending: false });
   };
@@ -733,6 +846,7 @@ async function readMyBookings(scope: "all" | "own-pending" | "one", bookingId?: 
   const outgoing: BookingRow[] = [];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   for (const r of (data ?? []) as any[]) {
+    if (scope === "own-outgoing" && r.owner_id !== user.id) continue;
     if (scope === "own-pending" && (r.worker_id !== workerId || r.owner_id === user.id || r.status !== "proposed")) {
       continue;
     }
@@ -762,7 +876,10 @@ async function readMyBookings(scope: "all" | "own-pending" | "one", bookingId?: 
     else incoming.push(row);
   }
   await attachProposerAndChangedTerms(supabase, incoming);
-  return { kind: "ok", incoming, outgoing };
+  // The server answers at most BOOKING_LIST_SERVER_CAP rows per request and
+  // says nothing about the rest: a full answer may be cut (SEP-7).
+  const atReadCap = (data ?? []).length >= BOOKING_LIST_SERVER_CAP;
+  return atReadCap ? { kind: "ok", incoming, outgoing, atReadCap: true } : { kind: "ok", incoming, outgoing };
 }
 
 /**
@@ -893,7 +1010,7 @@ export async function getBookingResponsesNewCount(opts?: {
    *  Absent → the badge semantics stay exactly as before (0 until seen). */
   fallbackDays?: number;
 }): Promise<number> {
-  const [seen, result] = await Promise.all([getBookingRequestsSeenAt(), listMyBookings()]);
+  const [seen, result] = await Promise.all([getBookingRequestsSeenAt(), listMyOwnProposedBookings()]);
   if (seen.kind === "unavailable" || result.kind !== "ok") return 0;
   const fallback =
     opts?.fallbackDays && opts.fallbackDays > 0

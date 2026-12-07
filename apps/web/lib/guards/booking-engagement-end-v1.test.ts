@@ -1883,6 +1883,8 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261201090000_referral_declared_context_to_profile_v1.sql",
       // 2026-12-03 propose v3 refuses a withdrawn worker (#3979 follow-up). RED draft, needs-human-gate, NOT applied.
       "20261203120000_booking_propose_refuses_withdrawn_interest_v1.sql",
+      // 2026-12-04 owner approval of PR #3999's SQL (apply + merge). RED, owner gate, manual apply.
+      "20261204120000_public_vacancy_board_page_on_index_v1.sql",
     ]);
   });
 

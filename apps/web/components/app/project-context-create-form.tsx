@@ -10,14 +10,21 @@ import {
   createProjectContextAction,
   type CreateProjectContextState,
 } from "@/lib/company/project-context-actions";
-import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
+import { RenderedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
 
 /**
  * Minimal company-side project/client context create form. Required: project
  * name. Optional: location + client name (both backed by real columns). No
  * journal linking, no worker assignment — and the form says so explicitly.
  */
-export function ProjectContextCreateForm({ countryOptions }: { countryOptions: readonly CountryOption[] }) {
+export function ProjectContextCreateForm({
+  countryOptions,
+  workspaceId,
+}: {
+  countryOptions: readonly CountryOption[];
+  /** The workspace the PAGE render resolved (no shell fallback). */
+  workspaceId: string;
+}) {
   const t = useTranslations("companyOps.createProject");
   const locale = useLocale();
   const [state, action, pending] = useActionState<
@@ -71,7 +78,7 @@ export function ProjectContextCreateForm({ countryOptions }: { countryOptions: r
 
   return (
     <form action={action} className="card-border flex flex-col gap-3 p-4">
-      <DisplayedWorkspaceField />
+      <RenderedWorkspaceField workspaceId={workspaceId} />
       <input type="hidden" name="locale" value={locale} />
 
       <label className="flex flex-col gap-1 text-xs text-text-secondary">
