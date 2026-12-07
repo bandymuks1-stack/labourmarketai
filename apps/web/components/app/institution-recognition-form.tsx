@@ -2,6 +2,8 @@
 
 import { useActionState, useState } from "react";
 
+import { Link } from "@/lib/i18n/navigation";
+
 import { recordRecognitionAction } from "@/lib/education/recognition-actions";
 import type { EvidenceBySubject } from "@/lib/education/recognition-evidence-model";
 import type { RecognitionActionState } from "@/lib/education/recognition-model";
@@ -23,6 +25,8 @@ export type RecognitionFormLabels = {
   readonly evidenceHint: string;
   readonly evidenceChooseLearner: string;
   readonly evidenceNone: string;
+  /** The way out of "nothing signed off yet": the review inbox. */
+  readonly evidenceReviewLink: string;
   readonly evidenceUnavailable: string;
   readonly evidenceRecorded: string;
   readonly evidenceConfirmed: string;
@@ -93,7 +97,7 @@ export function RecordRecognitionForm({
     <section aria-labelledby="institution-recognition-title" data-testid="record-recognition">
       <h1 id="institution-recognition-title" className="font-display text-lg font-semibold text-text-primary">{labels.title}</h1>
       <form action={action} className="mt-3 flex flex-col gap-2">
-        <p className="text-xs leading-relaxed text-text-secondary">{labels.hint}</p>
+        <p className="text-sm leading-relaxed text-text-secondary">{labels.hint}</p>
         <input type="hidden" name="assessorOrganizationId" value={organizationId} readOnly />
         <label className="flex flex-col gap-1 text-xs text-text-secondary">
           {labels.subject}
@@ -139,17 +143,28 @@ export function RecordRecognitionForm({
           ) : evidence === null ? (
             <p className="text-meta text-state-warning" role="alert">{labels.evidenceUnavailable}</p>
           ) : options.length === 0 ? (
-            <p className="text-meta text-text-muted" data-testid="recognition-evidence-none">{labels.evidenceNone}</p>
+            // Submit stays disabled until an entry is cited, so this state
+            // names where the sign-off happens instead of ending the path.
+            <div className="flex flex-col gap-1" data-testid="recognition-evidence-none">
+              <p className="text-meta text-text-muted">{labels.evidenceNone}</p>
+              <Link
+                href="/dashboard/inbox"
+                className="inline-flex min-h-11 w-fit items-center text-xs text-brand-blue hover:underline"
+                data-testid="recognition-evidence-review-link"
+              >
+                {labels.evidenceReviewLink}
+              </Link>
+            </div>
           ) : (
             <ul className="flex flex-col gap-1">
               {options.map((o) => (
                 <li key={o.entryId}>
-                  <label className="flex items-start gap-2">
+                  <label className="flex min-h-11 items-center gap-2">
                     <input
                       type="checkbox"
                       checked={picked.includes(o.entryId)}
                       onChange={() => togglePick(o.entryId)}
-                      className="mt-0.5"
+                      className="size-5 shrink-0"
                       data-testid="recognition-evidence-option"
                     />
                     <span className="flex flex-col">
