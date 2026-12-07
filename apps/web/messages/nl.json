@@ -6953,14 +6953,16 @@
         "includes": "{count, plural, one {Bevat # samengevoegde projectregel — de registraties staan hier.} other {Bevat # samengevoegde projectregels — de registraties staan hier.}}"
       },
       "teams": {
-        "title": "Ploegen op dit project",
+        "title": "Wie werkt er op dit project",
         "members": "{n, plural, one {# persoon} other {# personen}}",
         "personTeam": "Ploeg: {team}",
         "unnamed": "Ploeg zonder naam",
         "unnamedMember": "Lid",
         "noMembers": "Nu geen leden.",
         "unavailable": "De ploegen konden niet worden geladen. Probeer het opnieuw.",
-        "manage": "Ploegen wijzigen"
+        "manage": "Ploegen wijzigen",
+        "kindTeam": "ploeg",
+        "individual": "Eén voor één toegewezen"
       },
       "organizationLink": "Geschiedenis en projecten van de organisatie"
     },
@@ -7798,6 +7800,31 @@
       "failed": "Niet opgeheven: een lidmaatschap kon niet worden beëindigd. Er is niets gewijzigd.",
       "historyTitle": "{count, plural, one {# opgeheven ploeg} other {# opgeheven ploegen}}",
       "historyLine": "opgeheven {date}"
+    },
+    "structure": {
+      "title": "Ploegstructuur",
+      "scopeNote": "Toont de ploegen die u beheert en de actieve mensen van het bedrijf.",
+      "kindTeam": "ploeg",
+      "teamEmpty": "Nog geen leden.",
+      "company": "Bedrijf",
+      "teamsCount": "{count, plural, one {ploeg} other {ploegen}}",
+      "noTeams": "Nog geen ploegen.",
+      "outside": "Niet in een ploeg",
+      "outsideCapped": "Gebaseerd op de eerste {count} mensen van de lijst – anderen staan hier mogelijk niet bij.",
+      "outsideIncomplete": "De mensen die via een uitnodiging zijn toegetreden, konden niet worden gelezen – deze lijst is mogelijk onvolledig.",
+      "ownerRoot": "Uw ploegen",
+      "ownerScopeNote": "Ploegen zijn niet aan één bedrijf gekoppeld en worden daarom als de uwe getoond, niet onder {company}."
+    },
+    "addSearch": "Mensen zoeken",
+    "addSearchNone": "Niemand gevonden.",
+    "removeMember": {
+      "label": "Verwijderen",
+      "question": "{name} uit deze ploeg verwijderen? De werkgeschiedenis blijft. Staat de ploeg op een project, dan zit deze persoon er via de ploeg niet meer op.",
+      "confirm": "Ja, verwijderen",
+      "cancel": "Annuleren",
+      "done": "Uit de ploeg verwijderd.",
+      "notAllowed": "U kunt dit lid niet verwijderen.",
+      "failed": "Verwijderen is mislukt. Probeer het opnieuw."
     }
   },
   "teamEnquiries": {

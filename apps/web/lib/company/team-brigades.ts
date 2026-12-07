@@ -5,6 +5,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+// Relationships whose people the owner may invite into a brigade - one rule,
+// shared with the structure view's "not in a team" group.
+import { TEAM_POOL_ENGAGEMENT_SLUGS } from "@/lib/company/people-outside-teams";
 
 /**
  * Teams / brigades on the org spine (product-tree branch 13, §8.3) +
@@ -431,6 +434,17 @@ export async function getTeamBrigadesData(): Promise<TeamBrigadesData> {
 
 const readTeamBrigadesDataOnce = cache(async (): Promise<TeamBrigadesData> => readTeamBrigadesData());
 
+function unavailableTeamRead(): TeamBrigadesData {
+  return {
+    applied: true,
+    teams: [],
+    error: "team_read_unavailable",
+    invitationsApplied: false,
+    detailsApplied: false,
+    enquiriesApplied: false,
+  };
+}
+
 async function readTeamBrigadesData(): Promise<TeamBrigadesData> {
   const supabase = await createClient();
   const {
@@ -454,24 +468,12 @@ async function readTeamBrigadesData(): Promise<TeamBrigadesData> {
       .limit(20),
     readDisbandedTeams(supabase, user.id),
   ]);
-  if (orgError) {
-    if (
-      orgError.code === RELATION_NOT_FOUND_CODE ||
-      orgError.code === UNDEFINED_COLUMN_CODE
-    ) {
-      return { applied: false };
-    }
-    return {
-      applied: true,
-      teams: [],
-      error: orgError.message,
-      invitationsApplied: false,
-      detailsApplied: false,
-      enquiriesApplied: false,
-    };
+  if (orgError?.code === RELATION_NOT_FOUND_CODE || orgError?.code === UNDEFINED_COLUMN_CODE) {
+    return { applied: false };
   }
+  if (orgError || !Array.isArray(orgRows)) return unavailableTeamRead();
 
-  const teamRows = (orgRows ?? []) as {
+  const teamRows = orgRows as {
     id: string;
     display_name: string | null;
     legal_name: string | null;
@@ -493,12 +495,16 @@ async function readTeamBrigadesData(): Promise<TeamBrigadesData> {
   const teamIds = teamRows.map((t) => t.id);
 
   // Members: the EXISTING canonical engagement rows — nothing else.
-  const { data: ecRows } = await asAny(supabase)
+  const { data: ecRows, error: memberError } = await asAny(supabase)
     .from("engagement_contexts")
     .select("id, organization_id, profile_id, profiles(full_name, email)")
     .in("organization_id", teamIds)
     .eq("relationship_slug", "employee")
     .eq("status", "active");
+
+  // A failed membership read must not label every brigade empty or every
+  // worker outside a team. Only a successful array can establish membership.
+  if (memberError || !Array.isArray(ecRows)) return unavailableTeamRead();
 
   // Trust Connect layers — each degrades independently and honestly.
   const [ledger, details, enquiries] = await Promise.all([
@@ -508,7 +514,7 @@ async function readTeamBrigadesData(): Promise<TeamBrigadesData> {
   ]);
 
   const membersByTeam = new Map<string, TeamMember[]>();
-  for (const r of (ecRows ?? []) as {
+  for (const r of ecRows as {
     id: string;
     organization_id: string | null;
     profile_id: string | null;
@@ -789,8 +795,6 @@ export async function createTeamBrigade(
   return { outcome: "error", message: code || "unknown" };
 }
 
-/** Relationships whose people the owner may invite into a brigade. */
-const TEAM_POOL_ENGAGEMENT_SLUGS = ["employee", "collaborator", "freelancer"] as const;
 
 /** The worker's own email for a company-linked worker — server-side ONLY,
  *  used to address the consent invitation; never returned to the client.
