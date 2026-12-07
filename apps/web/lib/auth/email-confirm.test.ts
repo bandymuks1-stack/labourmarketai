@@ -162,8 +162,17 @@ describe("recovery confirmation fields", () => {
       token_hash, type: "recovery", next: "/signup", rt: ORIGIN, csrf: "untrusted", error: "rate_limited",
     })).toEqual([["token_hash", token_hash], ["type", "recovery"]]);
   });
+  it("magiclink / email (recovery-compatible) get the form with next and a closed-list flow only", () => {
+    expect(confirmFormFields({
+      token_hash, type: "magiclink", next: "/lt/jobs", flow: "verify_email", rt: ORIGIN, csrf: "x", error: "retry",
+    })).toEqual([["token_hash", token_hash], ["type", "magiclink"], ["next", "/lt/jobs"], ["flow", "verify_email"]]);
+    expect(confirmFormFields({ token_hash, type: "email", flow: "something_else" }))
+      .toEqual([["token_hash", token_hash], ["type", "email"]]);
+  });
   it("renders no form for a different type, repeated token, or invalid hash", () => {
     expect(confirmFormFields({ token_hash, type: "signup" })).toBeNull();
+    expect(confirmFormFields({ token_hash, type: "invite" })).toBeNull();
+    expect(confirmFormFields({ token_hash, type: "email_change" })).toBeNull();
     expect(confirmFormFields({ token_hash: [token_hash, token_hash], type: "recovery" })).toBeNull();
     expect(confirmFormFields({ token_hash: "bad", type: "recovery" })).toBeNull();
   });

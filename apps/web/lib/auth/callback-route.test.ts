@@ -719,9 +719,12 @@ describe("auth/callback route — invitation acceptance retry at sign-in", () =>
     verifyOtpMock.mockResolvedValue({ error: null });
     getUserMock.mockResolvedValue({ data: { user: { id: "u-back", created_at: "2026-11-10T10:30:00Z" } } });
     profile("2025-01-01T00:00:00Z");
-    await GET(buildRequest(`token_hash=${HASH}&type=magiclink`), {
-      params: Promise.resolve({ locale: "en" }),
-    });
+    // magiclink is recovery-compatible: only the confirm-form POST verifies it.
+    await POST(new Request(`${ORIGIN}/en/auth/callback`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", origin: ORIGIN },
+      body: `token_hash=${HASH}&type=magiclink`,
+    }), { params: Promise.resolve({ locale: "en" }) });
     expect(retryMock).toHaveBeenCalledTimes(1);
   });
 
@@ -767,7 +770,11 @@ describe("auth/callback route — signup confirmation records the mailbox proof"
     profile(null);
     await GET(buildRequest("code=OAUTHCODE"), { params: Promise.resolve({ locale: "en" }) });
     verifyOtpMock.mockResolvedValue({ error: null });
-    await GET(buildRequest(`token_hash=${HASH}&type=magiclink`), { params: Promise.resolve({ locale: "en" }) });
+    await POST(new Request(`${ORIGIN}/en/auth/callback`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", origin: ORIGIN },
+      body: `token_hash=${HASH}&type=magiclink`,
+    }), { params: Promise.resolve({ locale: "en" }) });
     expect(rpcMock).not.toHaveBeenCalled();
   });
 
@@ -902,5 +909,120 @@ describe("password recovery token hashes", () => {
     expect(res.headers.get("set-cookie")).toMatch(/__Host-lm-auth-confirm=;.*Max-Age=0/i);
     expect(verifyOtpMock).not.toHaveBeenCalled();
     expectNoSignInWork();
+  });
+});
+
+/** Codex P2 (PR #4007): GoTrue verifies a RECOVERY token under `magiclink`
+ *  and `email` too, so neither is ever verified on GET. Both get the same
+ *  confirm form; only its same-origin POST spends the token. */
+describe("recovery-compatible magiclink / email token hashes", () => {
+  const csrf = "ab".repeat(32);
+  const params = (locale = "lt") => ({ params: Promise.resolve({ locale }) });
+  const post = (body: string, headers: Record<string, string> = { origin: ORIGIN }, locale = "lt") =>
+    POST(new Request(`${ORIGIN}/${locale}/auth/callback`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", ...headers },
+      body,
+    }), params(locale));
+
+  function expectNoSignInWork() {
+    for (const mock of [verifyOtpMock, getUserMock, getSessionMock, rpcMock, exchangeMock, fromMock, retryMock]) {
+      expect(mock).not.toHaveBeenCalled();
+    }
+  }
+
+  it.each(["magiclink", "email"])("a GET with type=%s renders the confirm form and spends nothing", async (type) => {
+    const res = await GET(buildRequest(`token_hash=${HASH}&type=${type}`), params());
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(`${ORIGIN}/lt/auth/forgot-password?token_hash=${HASH}&type=${type}`);
+    expect(res.headers.get("cache-control")).toContain("no-store");
+    expect(res.headers.get("referrer-policy")).toBe("no-referrer");
+    expectNoSignInWork();
+  });
+
+  it("a recovery link relabelled type=magiclink keeps next + flow, never rt, and spends nothing", async () => {
+    const rt = `${ORIGIN}/en/auth/callback?next=%2Fen%2Fjobs`;
+    const res = await GET(
+      buildRequest(`token_hash=${HASH}&type=magiclink&flow=verify_email&rt=${encodeURIComponent(rt)}`),
+      params(),
+    );
+    const loc = new URL(res.headers.get("location")!);
+    expect(loc.pathname).toBe("/en/auth/forgot-password");
+    expect([...loc.searchParams]).toEqual([
+      ["token_hash", HASH], ["type", "magiclink"], ["next", "/en/jobs"], ["flow", "verify_email"],
+    ]);
+    expectNoSignInWork();
+  });
+
+  it.each([
+    `token_hash=${HASH}&type=magiclink&type=signup`,
+    `token_hash=${HASH}&type=signup&type=email`,
+    `token_hash=${HASH}&token_hash=${HASH}&type=email`,
+    "token_hash=short&type=magiclink",
+    `token_hash=${HASH}&type=magiclink&code=ignored`,
+    `token_hash=${HASH}&type=email&error=access_denied`,
+  ])("a malformed, mixed or error-carrying GET never verifies (%s)", async (query) => {
+    getSessionMock.mockResolvedValue({ data: { session: { user: { id: "other" } } } });
+    const res = await GET(buildRequest(query), params());
+    expect(res.status).toBe(303);
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/lt/auth/login");
+    expect(new URL(res.headers.get("location")!).searchParams.get("error")).toBe("link_expired");
+    expectNoSignInWork();
+  });
+
+  it.each(["magiclink", "email"] as const)("the same-origin POST verifies type=%s once and signs in with 303", async (type) => {
+    verifyOtpMock.mockResolvedValue({ data: { session: { user: { id: "u" } } }, error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u", created_at: "2026-11-10T10:30:00Z" } } });
+    profile("2025-01-01T00:00:00Z");
+    const res = await post(`token_hash=${HASH}&type=${type}&next=%2Flt%2Fjobs`);
+    expect(verifyOtpMock).toHaveBeenCalledExactlyOnceWith({ token_hash: HASH, type });
+    expect(res.status).toBe(303);
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/lt/jobs");
+    expect(res.headers.get("set-cookie")).toMatch(/__Host-lm-auth-confirm=;.*Max-Age=0/i);
+  });
+
+  it("flow=verify_email after the POST records the progressive mailbox proof", async () => {
+    verifyOtpMock.mockResolvedValue({ data: { session: {} }, error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u" } } });
+    profile("2025-01-01T00:00:00Z");
+    rpcMock.mockResolvedValue({ data: { outcome: "verified" }, error: null });
+    const res = await post(`token_hash=${HASH}&type=magiclink&flow=verify_email`);
+    expect(rpcMock).toHaveBeenCalledWith("confirm_my_email_v1");
+    expect(new URL(res.headers.get("location")!).searchParams.get("email_verify")).toBe("ok");
+  });
+
+  it.each<Record<string, string>>([
+    {},
+    { origin: "null" },
+    { origin: "https://elsewhere.example", cookie: `__Host-lm-auth-confirm=${csrf}` },
+    { origin: "null", cookie: `__Host-lm-auth-confirm=${"cd".repeat(32)}` },
+  ])("the POST still requires same-origin evidence or the one-time token (%j)", async (headers) => {
+    const res = await post(`token_hash=${HASH}&type=magiclink&csrf=${csrf}`, headers);
+    expect(res.headers.get("location")).toBe(`${ORIGIN}/lt/auth/login?error=callback`);
+    expect(res.headers.get("set-cookie")).toMatch(/__Host-lm-auth-confirm=;.*Max-Age=0/i);
+    expectNoSignInWork();
+  });
+
+  it("an Origin:null POST with the matching one-time token is accepted", async () => {
+    verifyOtpMock.mockResolvedValue({ data: { session: {} }, error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u" } } });
+    profile(null);
+    const res = await post(`token_hash=${HASH}&type=email&csrf=${csrf}`, {
+      origin: "null", cookie: `__Host-lm-auth-confirm=${csrf}`,
+    });
+    expect(verifyOtpMock).toHaveBeenCalledExactlyOnceWith({ token_hash: HASH, type: "email" });
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/lt/onboarding");
+  });
+
+  it("an expired token goes to login link_expired; a rate limit returns to the form without csrf", async () => {
+    verifyOtpMock.mockResolvedValueOnce({ data: { session: null }, error: { status: 403, code: "otp_expired" } });
+    let res = await post(`token_hash=${HASH}&type=magiclink&next=%2Flt%2Fjobs`);
+    expect(res.headers.get("location")).toBe(`${ORIGIN}/lt/auth/login?next=%2Flt%2Fjobs&error=link_expired`);
+    verifyOtpMock.mockResolvedValueOnce({ data: { session: null }, error: { status: 429 } });
+    res = await post(`token_hash=${HASH}&type=magiclink&csrf=${csrf}`);
+    expect(res.headers.get("location")).toBe(
+      `${ORIGIN}/lt/auth/forgot-password?token_hash=${HASH}&type=magiclink&error=rate_limited`,
+    );
+    expect(getUserMock).not.toHaveBeenCalled();
   });
 });

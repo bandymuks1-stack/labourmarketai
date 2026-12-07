@@ -1,3 +1,5 @@
+import { VERIFY_EMAIL_FLOW } from "@/lib/auth/email-verification";
+
 /**
  * Email-confirmation helpers (Train A slice 1, 2026-09-02).
  *
@@ -203,26 +205,68 @@ export function classifyMissingCode(emailConfirmFlow: boolean): MissingCodeOutco
  *  offers an action the server would refuse. */
 export const RESEND_COOLDOWN_SECONDS = 60;
 
-/** The recovery form carries exactly one token and one type. Ignore unrelated
- * signup / invitation hints. Ambiguous or malformed values never reach Auth. */
-export function recoveryToken(params: URLSearchParams | FormData): string | null {
+/**
+ * Types whose GoTrue verification can SPEND A RECOVERY TOKEN (supabase/auth
+ * internal/api/verify.go `verifyTokenHash`, read 2026-12-07): `recovery` and
+ * `magiclink` both look up the recovery token, and `email` looks up the
+ * confirmation OR the recovery token. The `type` in a link is caller-supplied,
+ * so a recovery link relabelled `magiclink` / `email` verifies just the same.
+ * Every one of these therefore needs the deliberate confirmation POST; none is
+ * ever verified on GET (Codex P2, PR #4007).
+ */
+export const RECOVERY_COMPATIBLE_TYPES = ["recovery", "magiclink", "email"] as const;
+export type RecoveryCompatibleType = (typeof RECOVERY_COMPATIBLE_TYPES)[number];
+
+export function isRecoveryCompatibleType(type: unknown): type is RecoveryCompatibleType {
+  return typeof type === "string" && (RECOVERY_COMPATIBLE_TYPES as readonly string[]).includes(type);
+}
+
+/** The confirm form carries exactly one token and one recovery-compatible
+ * type, and never a PKCE `code`. Ambiguous or malformed values never reach Auth. */
+export function confirmableToken(
+  params: URLSearchParams | FormData,
+): { tokenHash: string; type: RecoveryCompatibleType } | null {
   if (params.has("code")) return null;
   const hashes = params.getAll("token_hash");
   const types = params.getAll("type");
-  if (hashes.length !== 1 || types.length !== 1 || types[0] !== "recovery") return null;
-  const hash = hashes[0];
-  if (typeof hash !== "string") return null;
-  return parseEmailVerification(new URLSearchParams({ token_hash: hash, type: "recovery" }))?.tokenHash ?? null;
+  if (hashes.length !== 1 || types.length !== 1) return null;
+  const [hash] = hashes;
+  const [type] = types;
+  if (typeof hash !== "string" || !isRecoveryCompatibleType(type)) return null;
+  const tokenHash = parseEmailVerification(new URLSearchParams({ token_hash: hash, type }))?.tokenHash;
+  return tokenHash ? { tokenHash, type } : null;
 }
 
+/** The recovery form carries exactly one token and one type. Ignore unrelated
+ * signup / invitation hints. Ambiguous or malformed values never reach Auth. */
+export function recoveryToken(params: URLSearchParams | FormData): string | null {
+  const token = confirmableToken(params);
+  return token?.type === "recovery" ? token.tokenHash : null;
+}
+
+/** Sign-in flow markers a magic-link / email confirm form may carry on. */
+const CONFIRM_FORM_FLOWS: readonly string[] = [EMAIL_CONFIRM_FLOW, VERIFY_EMAIL_FLOW];
+const MAX_CONFIRM_NEXT_LENGTH = 2048;
+
+/** Hidden fields of the confirm form. Recovery carries the token and type
+ * only. A `magiclink` / `email` link also carries its `next` (validated again
+ * by `getSafeReturnPath` after verification) and a closed-list `flow`, so the
+ * POST lands where the GET would have. Never `rt`, `csrf` or `error`. */
 export function confirmFormFields(
   query: Record<string, string | string[] | undefined>,
 ): Array<[string, string]> | null {
   if (query.code !== undefined) return null;
-  const { token_hash, type } = query;
+  const { token_hash, type, next, flow } = query;
   if (typeof token_hash !== "string" || typeof type !== "string") return null;
-  const hash = recoveryToken(new URLSearchParams({ token_hash, type }));
-  return hash ? [["token_hash", hash], ["type", "recovery"]] : null;
+  const token = confirmableToken(new URLSearchParams({ token_hash, type }));
+  if (!token) return null;
+  const fields: Array<[string, string]> = [["token_hash", token.tokenHash], ["type", token.type]];
+  if (token.type === "recovery") return fields;
+  if (typeof next === "string" && next.length > 0 && next.length <= MAX_CONFIRM_NEXT_LENGTH) {
+    fields.push(["next", next]);
+  }
+  if (typeof flow === "string" && CONFIRM_FORM_FLOWS.includes(flow)) fields.push(["flow", flow]);
+  return fields;
 }
 
 /** The confirm page's notice param; separate rate limits from temporary failures. */

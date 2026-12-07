@@ -22,11 +22,15 @@ import { routing } from "@/lib/i18n/routing";
 import { headersPublicOrigin } from "@/lib/mcp/public-origin";
 
 /**
- * Landing of a password recovery token_hash link.
+ * Landing of a password recovery token_hash link, and of a `magiclink` /
+ * `email` one (GoTrue verifies a recovery token under those types too, so the
+ * callback never verifies them on GET: RECOVERY_COMPATIBLE_TYPES).
  * A GET here spends NOTHING: mail scanners and link previewers prefetch GET
  * links, and a one-time token consumed by them would be a dead link for the
- * person. The single button POSTs only the recovery token and type to `/[locale]/auth/callback`,
- * which verifies the token (`verifyOtp`) before opening the reset form.
+ * person. The single button POSTs the token and type (plus, for a magic link,
+ * its `next` and closed-list `flow`) to `/[locale]/auth/callback`, which
+ * verifies the token (`verifyOtp`) before opening the reset form (recovery) or
+ * finishing the sign-in (magic link).
  *
  * THE TOKEN NEVER LEAVES IN A REFERER (review 2026-12-04): this page sends
  * no Referer (`referrer: "no-referrer"` here, and the same response header

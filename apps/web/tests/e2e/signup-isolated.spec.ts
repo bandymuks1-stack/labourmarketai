@@ -417,6 +417,25 @@ test("S-6b. a recovery template link waits for confirmation before the password 
   await changePasswordAndVerify(page, address);
 });
 
+test("S-6c. a recovery link rewritten to type=magiclink still waits for confirmation", async ({ page }) => {
+  // Codex P2 (PR #4007): GoTrue verifies a recovery token under `magiclink`
+  // too. The relabelled link must show the same form, spend nothing and set
+  // no session until Continue. Continue is not pressed: the token stays unspent.
+  const address = email("student");
+  const hashedToken = await localRecoveryToken(address);
+  const callback = new URL("/en/auth/callback", BASE);
+  callback.searchParams.set("token_hash", hashedToken);
+  callback.searchParams.set("type", "magiclink");
+  await openRecoveryLink(page, callback.href, `${BASE}/en/auth/forgot-password`);
+
+  await expect(page.locator("form[data-recovery-confirm]")
+    .getByRole("button", { name: "Continue", exact: true })).toBeVisible();
+  await expect(page.locator('form[data-recovery-confirm] input[name="type"]')).toHaveValue("magiclink");
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
+  const cookies = await page.context().cookies();
+  expect(cookies.filter((c) => c.name.includes("auth-token"))).toHaveLength(0);
+});
+
 async function localRecoveryToken(address: string): Promise<string> {
   try {
     const response = await fetch(`${SB_URL}/auth/v1/admin/generate_link`, {
