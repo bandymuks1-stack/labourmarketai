@@ -43,7 +43,8 @@ function orgBranch(src: string): string {
 }
 
 /** The page's read of `?org=` — the whole statement (see `violations`). */
-const ORG_READ = 'const requestedOrg = typeof sp.org === "string" ? sp.org.trim() : "";';
+// Round 13: the one workspace-id parse (a UUID lowercased).
+const ORG_READ = 'const requestedOrg = normalizeWorkspaceParam(sp.org) ?? "";';
 
 /** The rendered `no-company-profile` state: heading + body, nothing to click. */
 function noProfileSectionViolations(src: string): string[] {

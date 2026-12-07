@@ -4041,7 +4041,8 @@ export function ConversationChat({
               : s.kind === "log-today"
                 ? { id: "logwork", label: labels.chipLogWork }
                 : {
-                    id: `link:/dashboard/planning?view=day&date=${s.day}`,
+                    // The server bound the day to its deadlines' organization (round 9).
+                    id: `link:${s.href}`,
                     label: labels.navCalendar,
                   },
           );
@@ -4140,13 +4141,13 @@ export function ConversationChat({
           setTyping(false);
           if (res.kind === "not-agency") {
             assistant(labels.agencyNotAgencyWorkspace, [
-              { id: "link:/dashboard/company", label: labels.chipCompanyHub },
+              { id: `link:${res.hubHref}`, label: labels.chipCompanyHub },
             ]);
             return;
           }
           if (res.kind !== "ok") {
             assistant(labels.agencyUnavailable, [
-              { id: "link:/dashboard/company", label: labels.chipCompanyHub },
+              { id: `link:${res.kind === "no-company" ? "/dashboard/company" : res.hubHref}`, label: labels.chipCompanyHub },
             ]);
             return;
           }
@@ -4165,7 +4166,7 @@ export function ConversationChat({
             );
             assistant([labels.agencyProposalsIntro, ...lines].join("\n"), [
               { id: "agency:demand", label: labels.chipClientDemand },
-              { id: "link:/dashboard/company", label: labels.chipCompanyHub },
+              { id: `link:${res.hubHref}`, label: labels.chipCompanyHub },
             ]);
             return;
           }
@@ -4500,13 +4501,13 @@ export function ConversationChat({
         setTyping(false);
         if (res.kind !== "ok") {
           assistant(labels.agencyUnavailable, [
-            { id: "link:/dashboard/company/partners", label: labels.chipCompanyHub },
+            { id: `link:${res.kind === "no-company" ? "/dashboard/company/partners" : res.partnersHref}`, label: labels.chipCompanyHub },
           ]);
           return;
         }
         if (res.invites.length === 0 && res.shareable.length === 0) {
           assistant(labels.clientBridgeNone, [
-            { id: "link:/dashboard/company/partners", label: labels.chipCompanyHub },
+            { id: `link:${res.partnersHref}`, label: labels.chipCompanyHub },
           ]);
           return;
         }
@@ -5496,13 +5497,13 @@ export function ConversationChat({
             }
             if (res.kind === "not-institution") {
               assistant(labels.eduNotInstitution, [
-                { id: "link:/dashboard/company", label: labels.chipEduCapabilities },
+                { id: `link:${res.capabilitiesHref}`, label: labels.chipEduCapabilities },
               ]);
               return;
             }
             if (res.kind !== "ok") {
               assistant(res.line, [
-                { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
+                { id: `link:${res.programmesHref}`, label: labels.chipProgrammes },
               ]);
               return;
             }
@@ -5546,13 +5547,13 @@ export function ConversationChat({
           }
           if (res.kind === "not-institution") {
             assistant(labels.eduNotInstitution, [
-              { id: "link:/dashboard/company", label: labels.chipEduCapabilities },
+              { id: `link:${res.capabilitiesHref}`, label: labels.chipEduCapabilities },
             ]);
             return;
           }
           if (res.kind !== "ok") {
             assistant(labels.eduUnavailable, [
-              { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
+              { id: `link:${res.programmesHref}`, label: labels.chipProgrammes },
             ]);
             return;
           }
@@ -5588,7 +5589,7 @@ export function ConversationChat({
             // membership — say so instead of "no learners yet".
             if (!res.membersVisible) {
               assistant(labels.eduMembersNotForRole, [
-                { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
+                { id: `link:${res.programmesHref}`, label: labels.chipProgrammes },
               ]);
               return;
             }
@@ -6331,8 +6332,15 @@ export function ConversationChat({
           } else if (chip.id.startsWith("link:")) {
             // Contextual navigation to a REAL canonical surface (rebuild W4)
             // — the chat routes to the one existing screen, it never grows a
-            // duplicate view of it.
-            router.push(chip.id.slice(5) as "/dashboard");
+            // duplicate view of it. The chip's path is opened EXACTLY as the
+            // server wrote it (PR #4014 round 5): a server answer that knows
+            // the one organization its link shows binds it there, at ANSWER
+            // time (`org=` in the chip id, workspace-href.ts). The tab's
+            // workspace at CLICK time is never added — after a switch it is
+            // not the workspace the answer was produced for — so a link the
+            // server left bare stays bare and the page reads the active one.
+            const href: string = chip.id.slice(5);
+            router.push(href as "/dashboard");
           }
       }
     },

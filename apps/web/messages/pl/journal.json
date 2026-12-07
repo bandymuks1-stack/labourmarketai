@@ -451,7 +451,8 @@
       "projectOnCard": "Projekt: {name}",
       "noProjectOnCard": "Bez projektu"
     },
-    "loadFailed": "Nie udało się wczytać kolejki do przeglądu. To nie znaczy, że nie ma nic do przejrzenia — proszę spróbować ponownie."
+    "loadFailed": "Nie udało się wczytać kolejki do przeglądu. To nie znaczy, że nie ma nic do przejrzenia — proszę spróbować ponownie.",
+    "mayBeIncomplete": "Zbyt wiele wpisów, by odczytać je naraz, więc ta lista może być niepełna."
   },
   "listEmpty": "Nie mają Państwo jeszcze żadnych wpisów pracy — Państwa wpisy pojawią się tutaj.",
   "listEmptyTitle": "Zacznij budować historię pracy",
