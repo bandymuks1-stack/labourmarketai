@@ -21,11 +21,11 @@ import {
 const REPO = resolve(__dirname, "../../../..");
 const MIGRATION = resolve(
   REPO,
-  "supabase/migrations/20261203150000_conversation_counterpart_professional_view_v1.sql",
+  "supabase/migrations/20261207120000_conversation_counterpart_professional_view_v1.sql",
 );
 const ROLLBACK = resolve(
   REPO,
-  "supabase/rollbacks/20261203150000_conversation_counterpart_professional_view_v1.down.sql",
+  "supabase/rollbacks/20261207120000_conversation_counterpart_professional_view_v1.down.sql",
 );
 const READER = resolve(__dirname, "counterpart-professional-view.ts");
 
@@ -91,7 +91,7 @@ describe("server side: the SQL projection carries no contact field", () => {
       "label",
       "is_primary",
       "slug",
-      "verified",
+      "confirmation",
       "source",
       "lang",
       "level",
@@ -174,6 +174,34 @@ describe("server side: the SQL projection carries no contact field", () => {
     expect(sql).toMatch(/m\.team_offer_id is not null\s+and o\.status in \('offered', 'accepted', 'assigned'\)/);
   });
 
+  it("a skill carries the STANDING confirmation state through the ONE shared rule, never the raw flag", () => {
+    const raw = readFileSync(MIGRATION, "utf8");
+    // the view reads the helper, not worker_skills.verified
+    expect(sql).toContain("'confirmation', st.state");
+    expect(sql).toMatch(
+      /left join public\.worker_skill_confirmation_states_internal_v1\(array\[w\.id\]\) st\s+on st\.skill_id = ws\.skill_id/,
+    );
+    expect(sql).not.toMatch(/'verified', ws\.verified/);
+    // the helper has no grant at all; the cross-party reader keeps its gate and calls the helper
+    expect(raw).toContain(
+      "revoke all on function public.worker_skill_confirmation_states_internal_v1(uuid[]) from public, anon, authenticated, service_role;",
+    );
+    expect(raw).not.toMatch(/grant execute on function public\.worker_skill_confirmation_states_internal_v1/);
+    expect(raw).toMatch(/security invoker/);
+    expect(sql).toMatch(/where w\.id = any \(p_worker_ids\)\s+and public\.can_view_worker\(w\.id\)\)\) h;/);
+    // the rule body is the 20261021095500 body, unchanged from "flagged" on
+    const std = readFileSync(resolve(REPO, "supabase/migrations/20261021095500_worker_skill_confirmation_standing_v1.sql"), "utf8");
+    const rule = std.slice(std.indexOf("  flagged as ("), std.indexOf("    from flagged f;") + "    from flagged f;".length);
+    expect(rule.length).toBeGreaterThan(2000);
+    expect(raw).toContain(rule);
+    // the rollback restores the original body byte for byte
+    const rb = readFileSync(ROLLBACK, "utf8");
+    const orig = std.slice(std.indexOf("create or replace function public.worker_skill_confirmations_standing_v1"), std.indexOf("end $$;") + "end $$;".length);
+    expect(orig.length).toBeGreaterThan(3000);
+    expect(rb).toContain(orig);
+    expect(rb).toContain("drop function if exists public.worker_skill_confirmation_states_internal_v1(uuid[]);");
+  });
+
   it("returns no project count (the public profile exposes no project data)", () => {
     expect(sql).not.toMatch(/completed_projects|public\.projects\b/);
   });
@@ -212,7 +240,12 @@ describe("parser: allowlist only, honest emptiness", () => {
     available_from: null,
     full_profile_worker_id: "not-a-uuid",
     professions: [{ label: "Tiler", is_primary: true }],
-    skills: [{ slug: "tiling", verified: true, source: "journal" }],
+    skills: [
+      { slug: "tiling", confirmation: "standing", source: "journal" },
+      { slug: "plastering", confirmation: "self_confirmed", source: "self" },
+      { slug: "welding", verified: true, source: "manager_confirmed" },
+      { slug: "glazing", confirmation: "certified", source: null },
+    ],
     languages: [{ lang: "lt", level: "native" }],
     education: [],
     achievements: [],
@@ -230,6 +263,16 @@ describe("parser: allowlist only, honest emptiness", () => {
     expect(json).not.toMatch(/someone@example|\+370|file_path|x\/y\.pdf/);
     expect(view!.person!.displayName).toBe("Jonas");
     expect(view!.person!.fullProfileWorkerId).toBeNull();
+  });
+
+  it("only a known confirmation state survives; the raw verified flag never reads as one", () => {
+    const view = parseCounterpartProfessionalView({ basis: "demand_interest", person });
+    expect(view!.person!.skills.map((s) => [s.slug, s.confirmation])).toEqual([
+      ["tiling", "standing"],
+      ["plastering", "self_confirmed"],
+      ["welding", null],
+      ["glazing", null],
+    ]);
   });
 
   it("an unknown basis or an empty answer is nothing, never an invented profile", () => {

@@ -304,13 +304,18 @@ export default async function ConversationDetailPage({
             >
               {t(card.scopeKey)}
             </span>
-            {/* The request initiator's professional profile (owner request
-                2026-12-03) — a sheet over this thread, so the draft and the
-                messages stay as they are. Only a thread a request opened has
-                an entry; the database decides what, if anything, is shown. */}
+            {/* The request initiator's professional identity (owner request
+                2026-12-03, one feature 2026-12-07) — the shared identity card,
+                inline under this row (phones: the existing sheet), so the
+                draft and the messages stay as they are. Only a thread a request
+                opened has an entry; the database decides what is shown. */}
             {(card.sourceKey || offerContext || offerLabels.size > 0) && (
               <Suspense fallback={null}>
-                <CounterpartProfileEntry conversationId={conversationId} locale={locale} />
+                <CounterpartProfileEntry
+                  conversationId={conversationId}
+                  locale={locale}
+                  fallbackName={card.counterpartyRestricted ? null : (card.counterpartyName ?? null)}
+                />
               </Suspense>
             )}
             {card.originKey && (

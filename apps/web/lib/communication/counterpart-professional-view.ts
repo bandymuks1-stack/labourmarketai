@@ -30,12 +30,31 @@ function asAny(c: SupabaseClient): any {
   return c;
 }
 
+/** The thread page: the signed-in user's request-scoped client. */
 export async function readCounterpartProfessionalView(
   conversationId: string,
 ): Promise<CounterpartProfessionalRead> {
   if (!UUID_RE.test(conversationId)) return { status: "none" };
   try {
-    const supabase = await createClient();
+    return await readCounterpartProfessionalViewWith(await createClient(), conversationId);
+  } catch (error) {
+    console.error("[counterpart-professional-view] read failed:", error);
+    return { status: "unavailable" };
+  }
+}
+
+/**
+ * The same read for a caller that already holds the user's client — the
+ * assistant's `conversation.get` (lib/capabilities/messaging-capabilities.ts),
+ * so the assistant reaches exactly the facts the thread shows, under the same
+ * database gate, and nothing more.
+ */
+export async function readCounterpartProfessionalViewWith(
+  supabase: SupabaseClient,
+  conversationId: string,
+): Promise<CounterpartProfessionalRead> {
+  if (!UUID_RE.test(conversationId)) return { status: "none" };
+  try {
     const { data, error } = await asAny(supabase).rpc("conversation_counterpart_professional_view_v1", {
       p_conversation_id: conversationId,
     });

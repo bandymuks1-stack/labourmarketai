@@ -147,3 +147,60 @@ describe("message.send — draft, human confirm, the one core", () => {
     expect(r.success).toBe(false);
   });
 });
+
+describe("conversation.get — the assistant reaches the same counterpart facts as the thread", () => {
+  const CONV = "33333333-3333-4333-8333-333333333333";
+  function withRpc(answer: { data: unknown; error: unknown }) {
+    const base = caller({
+      conversations: { id: CONV, subject: null, kind: "direct", updated_at: "2026-12-07T10:00:00Z" },
+      conversation_messages: [],
+    });
+    const calls: { fn: string; args: unknown }[] = [];
+    (base.supabase as unknown as { rpc: (fn: string, args: unknown) => Promise<unknown> }).rpc = async (fn, args) => {
+      calls.push({ fn, args });
+      return answer;
+    };
+    return { c: base, calls };
+  }
+
+  it("calls the one participant-scoped read and passes only its allowlisted view", async () => {
+    const { c, calls } = withRpc({
+      data: {
+        basis: "demand_interest",
+        person: {
+          display_name: "Jonas",
+          skills: [
+            { slug: "tiling", confirmation: "standing", source: "journal" },
+            { slug: "plastering", confirmation: "withdrawn", source: "manager_confirmed" },
+            { slug: "welding", verified: true, source: "self" },
+          ],
+          email: "someone@example.test",
+        },
+        organization: null,
+        crew: null,
+      },
+      error: null,
+    });
+    const r = await cap("conversation.get").run(c, { conversationId: CONV });
+    expect(r.ok).toBe(true);
+    expect(calls).toEqual([{ fn: "conversation_counterpart_professional_view_v1", args: { p_conversation_id: CONV } }]);
+    const profile = r.ok ? (r.data as { counterpartProfile: { status: string; basis: string; person: { skills: { slug: string; confirmation: string | null }[] } } }).counterpartProfile : null;
+    expect(profile).toMatchObject({ status: "ok", basis: "demand_interest" });
+    // the raw flag of an older answer never reads as a confirmation
+    expect(profile!.person.skills.map((s) => [s.slug, s.confirmation])).toEqual([
+      ["tiling", "standing"],
+      ["plastering", "withdrawn"],
+      ["welding", null],
+    ]);
+    expect(JSON.stringify(r)).not.toContain("someone@example");
+  });
+
+  it("no request → null; function not applied or a failed read say so", async () => {
+    const none = await cap("conversation.get").run(withRpc({ data: null, error: null }).c, { conversationId: CONV });
+    expect(none.ok && (none.data as { counterpartProfile: unknown }).counterpartProfile).toBeNull();
+    const na = await cap("conversation.get").run(withRpc({ data: null, error: { code: "PGRST202" } }).c, { conversationId: CONV });
+    expect(na.ok && (na.data as { counterpartProfile: unknown }).counterpartProfile).toEqual({ status: "not_available" });
+    const failed = await cap("conversation.get").run(withRpc({ data: null, error: { code: "XX000" } }).c, { conversationId: CONV });
+    expect(failed.ok && (failed.data as { counterpartProfile: unknown }).counterpartProfile).toEqual({ status: "unavailable" });
+  });
+});

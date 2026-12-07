@@ -203,3 +203,12 @@ change.
 - `roster-person` — a person the organization roster / booking records name (compact density).
 
 `PersonIdentityCard` takes `density="full" | "compact"`; the API is otherwise stable so the calendar can reuse it.
+
+- `counterpart` (2026-12-07) — the initiator of a request (interest in a need, a service
+  request, a booking, a team offer), read by its recipient from the conversation thread.
+  Layer 1: name, main profession, country, availability, the request that opened the
+  thread. Disclosure layers: skills ("confirmed" only for a standing confirmation),
+  languages, work history, education, certificates, documents, the organization and
+  the offered crew at team level. Desktop: inline under the thread header; phones: the
+  existing `MobileSheet`. Facts come only from the participant-scoped read
+  `conversation_counterpart_professional_view_v1`; no contact data, no score.

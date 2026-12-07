@@ -40,8 +40,9 @@ import {
  *       only — never the stranger company (decision 0033: direct counterparty, no leak);
  *   H-6 messaging: the worker writes to the employer from the application, the company reads and
  *       answers, the worker reads the answer; both survive a reload; the stranger cannot open it.
- *   H-7 the company opens the applicant's professional profile from the thread (a sheet, the unsent
- *       draft stays); the read answers the recipient only, never with contact data (owner 2026-12-03).
+ *   H-7 the company opens the applicant's professional identity from the thread (inline on desktop,
+ *       the existing sheet on phones; the unsent draft stays); the read answers the recipient only,
+ *       never with contact data (owner 2026-12-03, one feature 2026-12-07).
  */
 const RUN = `${Date.now().toString(36)}`;
 const email = (who: string) => `hire-${who}-${RUN}@walk.labourmarket.test`;
@@ -422,7 +423,7 @@ for (const w of WIDTHS) {
       expect(await view(STRANGER), "a non-participant company gets nothing").toBeNull();
       expect(await view(WORKER), "the applicant is not the recipient of their own request").toBeNull();
 
-      // The sheet: opened over the thread, a typed draft survives opening and closing it.
+      // The identity card: inline under the header (phones: the existing sheet); a typed draft survives.
       const DRAFT = `Unsent draft ${w.name} ${RUN}`;
       const co = await open(browser, w, COMPANY);
       await co.page.goto(`${BASE}/en/dashboard/communication/${s.conversationId}`);
@@ -430,13 +431,15 @@ for (const w of WIDTHS) {
       await expect(input).toBeVisible({ timeout: 60_000 });
       await input.fill(DRAFT);
       await co.page.getByTestId("counterpart-profile-open").click();
-      const sheet = co.page.getByTestId("counterpart-profile-sheet");
-      await expect(sheet, "the profile opens as a sheet over the thread").toBeVisible({ timeout: 30_000 });
-      await expect(sheet, "the sheet never shows the applicant's e-mail").not.toContainText(WORKER);
+      const card = co.page.getByTestId("counterpart-profile");
+      await expect(card, "the shared identity card opens from the thread").toBeVisible({ timeout: 30_000 });
+      await expect(card).toHaveAttribute("data-identity", "counterpart");
+      await expect(card, "the card never shows the applicant's e-mail").not.toContainText(WORKER);
       expect(co.page.url(), "no navigation away from the thread").toContain(`/communication/${s.conversationId}`);
-      await fits(co.page, "the profile sheet");
-      await co.page.getByTestId("counterpart-profile-close").click();
-      await expect(sheet).toHaveCount(0);
+      await fits(co.page, "the counterpart identity");
+      if (w.mobile) await co.page.keyboard.press("Escape");
+      else await co.page.getByTestId("counterpart-profile-open").click();
+      await expect(card).toHaveCount(0);
       await expect(input, "the unsent draft is still there").toHaveValue(DRAFT);
       await co.done();
     });

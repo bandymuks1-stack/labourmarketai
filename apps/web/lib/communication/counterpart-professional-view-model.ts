@@ -55,6 +55,15 @@ export const CREW_KEYS = ["team_name", "member_count_at_offer", "offer_status", 
 export const CONTACT_FIELD_PATTERN =
   /(e[-_]?mail|phone|address|street|postal|zip|website|contact|vat|registration_code|profile_id|file_path|bio|note)/i;
 
+export const SKILL_CONFIRMATION_STATES = ["standing", "withdrawn", "self_confirmed"] as const;
+export type SkillConfirmationState = (typeof SKILL_CONFIRMATION_STATES)[number];
+
+function confirmationState(v: unknown): SkillConfirmationState | null {
+  return typeof v === "string" && (SKILL_CONFIRMATION_STATES as readonly string[]).includes(v)
+    ? (v as SkillConfirmationState)
+    : null;
+}
+
 export interface CounterpartPerson {
   readonly displayName: string | null;
   readonly headline: string | null;
@@ -64,7 +73,10 @@ export interface CounterpartPerson {
   /** Set only when the viewer may already open the full person page. */
   readonly fullProfileWorkerId: string | null;
   readonly professions: readonly { label: string; isPrimary: boolean }[];
-  readonly skills: readonly { slug: string; verified: boolean; source: string | null }[];
+  /** `confirmation` is the STANDING state of a recorded skill confirmation
+   *  (the shared rule of worker_skill_confirmations_standing_v1), or null when
+   *  none was ever recorded. Only `standing` may read as "confirmed". */
+  readonly skills: readonly { slug: string; confirmation: SkillConfirmationState | null; source: string | null }[];
   readonly languages: readonly { lang: string; level: string | null }[];
   readonly education: readonly {
     type: string | null;
@@ -153,7 +165,9 @@ function parsePerson(raw: unknown): CounterpartPerson | null {
     }),
     skills: arr(raw.skills, 100).flatMap((s) => {
       const slug = str(s.slug, 120);
-      return slug ? [{ slug, verified: s.verified === true, source: str(s.source, 40) }] : [];
+      // An unknown state (or the raw `verified` flag of an older answer) is
+      // never read as a confirmation.
+      return slug ? [{ slug, confirmation: confirmationState(s.confirmation), source: str(s.source, 40) }] : [];
     }),
     languages: arr(raw.languages, 30).flatMap((l) => {
       const lang = str(l.lang, 16);

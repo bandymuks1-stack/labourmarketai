@@ -1,6 +1,10 @@
--- 20261203150000_conversation_counterpart_professional_view_v1.sql
+-- 20261207120000_conversation_counterpart_professional_view_v1.sql
+-- (prepared as 20261203150000; renumbered 2026-12-07 because applied
+-- 20261204120000 now sorts after it — the #3906 precedent. Never applied.)
 -- @human-gate-approved — acknowledgement only: ONE new SECURITY DEFINER read
--- function with its grant. RED: draft + needs-human-gate, owner applies.
+-- function with its grant, ONE internal (no-grant) helper, and the body of
+-- worker_skill_confirmations_standing_v1 moved onto that helper (same rule,
+-- same gate, same grants). RED: draft + needs-human-gate, owner applies.
 --
 -- OWNER REQUEST (2026-12-03): when a worker or a company sends a request about
 -- work, a project or subcontracting, the RECIPIENT can see the initiator's
@@ -69,9 +73,167 @@
 --   conversation_counterpart_professional_view_v1(uuid)
 --     authenticated: EXECUTE; anon/public: nothing.
 --
--- ROLLBACK: supabase/rollbacks/20261203150000_conversation_counterpart_professional_view_v1.down.sql
+-- SKILL CONFIRMATIONS (owner decision 2026-12-07, P1): a skill reads as
+-- confirmed only while the confirmation STANDS. The raw worker_skills.verified
+-- flag is never set back (20261021095500), so a withdrawn or self-made
+-- confirmation would read as "confirmed". Each skill therefore carries
+-- 'confirmation': 'standing' | 'withdrawn' | 'self_confirmed' | null (never
+-- confirmed), computed by the SAME rule as
+-- worker_skill_confirmations_standing_v1, through ONE shared helper:
+--   worker_skill_confirmation_states_internal_v1(uuid[])  SECURITY INVOKER,
+--     no EXECUTE for public / anon / authenticated / service_role: callable
+--     only from inside the owner's SECURITY DEFINER functions. It holds the
+--     rule body of 20261021095500 unchanged, minus the per-worker
+--     can_view_worker gate, which stays in the caller:
+--   worker_skill_confirmations_standing_v1(uuid[])  same signature, grants,
+--     comment and gate (can_view_worker per worker, = worker_skills_select
+--     RLS); its body now calls the helper. can_view_worker is NOT widened.
+--   this view  calls the helper for the ONE counterpart it already admits.
+-- The raw flag is not returned any more. The app labels a skill "confirmed"
+-- only for 'standing' (decision 0023: under-stating, never over-stating).
+--
+-- PRIVILEGES (this file)
+--   worker_skill_confirmation_states_internal_v1(uuid[])  nobody but the owner
+--   worker_skill_confirmations_standing_v1(uuid[])        unchanged (authenticated)
+--
+-- ROLLBACK: supabase/rollbacks/20261207120000_conversation_counterpart_professional_view_v1.down.sql
+-- (drops the view and the helper, restores the 20261021095500 body of
+-- worker_skill_confirmations_standing_v1 byte for byte).
+
 
 begin;
+
+-- ── The ONE skill-confirmation rule, shared ─────────────────────────────
+-- Body of 20261021095500 from "flagged" on, unchanged; "req" lost only its
+-- can_view_worker filter (the callers apply their own gate first).
+create or replace function public.worker_skill_confirmation_states_internal_v1(p_worker_ids uuid[])
+ returns table (worker_id uuid, skill_id uuid, state text)
+ language sql
+ stable
+ security invoker
+ set search_path to 'public'
+as $$
+  with req as (
+    select w.id as wid, w.profile_id as subject
+      from public.workers w
+     where w.id = any (p_worker_ids)
+  ),
+  flagged as (
+    select ws.worker_id as wid, ws.skill_id as sid, ws.verified_by, ws.verified_at, r.subject
+      from public.worker_skills ws
+      join req r on r.wid = ws.worker_id
+     where ws.verified is true
+       and ws.skill_id is not null
+  ),
+  live as (
+    select e.id as eid, e.worker_id as wid, r.subject
+      from public.journal_entries e
+      join req r on r.wid = e.worker_id
+     where e.deleted_at is null
+       and e.superseded_by is null
+       -- counted once: a corrected original is replaced by its live correction
+       and not exists (
+         select 1 from public.journal_entries c
+          where c.correction_of = e.id
+            and c.deleted_at is null
+            and c.superseded_by is null)
+  ),
+  decisions as (
+    -- recognised, employer-basis, independent decisions on live entries
+    select c.entry_id, c.id as cid, c.created_at, c.confirmation_scope, l.wid,
+           case
+             when c.confirmation_scope ->> 'decision' in ('approved', 'rejected', 'changes_requested')
+               then c.confirmation_scope ->> 'decision'
+             when c.confirmation_scope ->> 'action' = 'confirm'         then 'approved'
+             when c.confirmation_scope ->> 'action' = 'reject'          then 'rejected'
+             when c.confirmation_scope ->> 'action' = 'request_changes' then 'changes_requested'
+             else null
+           end as decision
+      from public.journal_entry_confirmations c
+      join live l on l.eid = c.entry_id
+     where coalesce(c.confirmation_scope #>> '{authority,basis}', '') <> 'counterparty'
+       and (l.subject is null or c.confirmer_id is distinct from l.subject)
+  ),
+  latest as (
+    select distinct on (d.entry_id) d.entry_id, d.wid, d.decision
+      from decisions d
+     where d.decision is not null
+     order by d.entry_id, d.created_at desc, d.cid desc
+  ),
+  confirmed as (
+    select l.entry_id, l.wid from latest l where l.decision = 'approved'
+  ),
+  standing as (
+    -- (a) the confirmed entry is linked to the skill; dated by each
+    --     independent approval of that entry
+    select k.wid, jes.skill_id as sid, d.created_at as approved_at
+      from confirmed k
+      join public.journal_entry_skills jes on jes.journal_entry_id = k.entry_id
+      join decisions d on d.entry_id = k.entry_id and d.decision = 'approved'
+    union
+    -- (b) an independent approving decision on the confirmed entry named it
+    select k.wid, (s.v)::uuid as sid, d.created_at as approved_at
+      from confirmed k
+      join decisions d on d.entry_id = k.entry_id and d.decision = 'approved'
+      cross join lateral jsonb_array_elements_text(
+        case when jsonb_typeof(d.confirmation_scope -> 'skills_confirmed') = 'array'
+             then d.confirmation_scope -> 'skills_confirmed'
+             else '[]'::jsonb end) as s(v)
+     where s.v ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+  )
+  select f.wid, f.sid,
+         case
+           when f.subject is not null and f.verified_by = f.subject then
+             case
+               when f.verified_at is not null
+                and exists (select 1 from standing s
+                             where s.wid = f.wid and s.sid = f.sid
+                               and s.approved_at > f.verified_at)
+                 then 'standing'
+               else 'self_confirmed'
+             end
+           when exists (select 1 from standing s where s.wid = f.wid and s.sid = f.sid) then 'standing'
+           else 'withdrawn'
+         end::text
+    from flagged f;
+$$;
+
+revoke all on function public.worker_skill_confirmation_states_internal_v1(uuid[]) from public, anon, authenticated, service_role;
+
+comment on function public.worker_skill_confirmation_states_internal_v1(uuid[]) is
+  'Internal, no grant: the skill-confirmation standing rule of 20261021095500 for the given workers, WITHOUT a visibility gate. Called only by SECURITY DEFINER readers that gate first (worker_skill_confirmations_standing_v1: can_view_worker; conversation_counterpart_professional_view_v1: request counterpart).';
+
+-- ── The cross-party reader: same gate, same answer, rule from the helper ─
+create or replace function public.worker_skill_confirmations_standing_v1(p_worker_ids uuid[])
+ returns table (worker_id uuid, skill_id uuid, state text)
+ language plpgsql
+ stable
+ security definer
+ set search_path to 'public'
+as $$
+#variable_conflict use_column
+declare
+  uid uuid := auth.uid();
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  if p_worker_ids is null or coalesce(cardinality(p_worker_ids), 0) = 0 then
+    return;
+  end if;
+  if cardinality(p_worker_ids) > 500 then
+    raise exception 'too_many_workers' using errcode = '22023';
+  end if;
+
+  return query
+  select h.worker_id, h.skill_id, h.state
+    from public.worker_skill_confirmation_states_internal_v1(array(
+           -- only workers the caller can already see (= worker_skills_select RLS)
+           select w.id
+             from public.workers w
+            where w.id = any (p_worker_ids)
+              and public.can_view_worker(w.id))) h;
+end $$;
 
 create or replace function public.conversation_counterpart_professional_view_v1(p_conversation_id uuid)
 returns jsonb
@@ -232,11 +394,14 @@ begin
                            order by wp.is_primary desc, wp.created_at)
             from (select * from public.worker_professions x where x.worker_id = w.id
                    order by x.is_primary desc, x.created_at limit 10) wp), '[]'::jsonb),
+        -- confirmation: the STANDING state (the shared rule), never the raw flag
         'skills', coalesce((
-          select jsonb_agg(jsonb_build_object('slug', sk.slug, 'verified', ws.verified, 'source', ws.source)
-                           order by ws.verified desc nulls last, sk.slug)
+          select jsonb_agg(jsonb_build_object('slug', sk.slug, 'confirmation', st.state, 'source', ws.source)
+                           order by (st.state = 'standing') desc nulls last, sk.slug)
             from public.worker_skills ws
             join public.skills sk on sk.id = ws.skill_id
+            left join public.worker_skill_confirmation_states_internal_v1(array[w.id]) st
+              on st.skill_id = ws.skill_id
            where ws.worker_id = w.id), '[]'::jsonb),
         'languages', coalesce((
           select jsonb_agg(jsonb_build_object('lang', wl.lang, 'level', wl.level) order by wl.lang)

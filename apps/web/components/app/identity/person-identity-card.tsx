@@ -69,7 +69,7 @@ export function PersonIdentityCard({
    *  same atoms, smaller portrait, quieter name. Default `full`. */
   readonly density?: "full" | "compact";
   /** Which depth/context this card renders — carried as `data-identity`. */
-  readonly variant: "candidate-review" | "team-member" | "assignment" | "roster-person";
+  readonly variant: "candidate-review" | "team-member" | "assignment" | "roster-person" | "counterpart";
   readonly testid: string;
   /** The name — or, where the person has not allowed it yet, the honest
    *  anonymized handle the caller resolved. Already display-ready. */

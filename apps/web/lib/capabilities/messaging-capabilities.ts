@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 
 import { sendMessageCore } from "@/lib/communication/communication-core";
+import { readCounterpartProfessionalViewWith } from "@/lib/communication/counterpart-professional-view";
 import { isCommunicationLocale } from "@/lib/i18n/config";
 import {
   getOrCreateDirectConversationCore,
@@ -166,7 +167,14 @@ const conversationGet: CapabilityDescriptor = {
   description:
     "The latest messages of ONE conversation the caller participates in " +
     "(oldest first), each marked fromMe or not, with when it was written. " +
-    "A conversation the caller is not part of is not found. Writes nothing.",
+    "A conversation the caller is not part of is not found. When a request " +
+    "the caller RECEIVED opened the thread (interest in their need, a service " +
+    "request, a booking, a team offer), counterpartProfile carries the " +
+    "initiator's professional view: the same participant-scoped read the " +
+    "thread page shows, never contact data; a skill counts as confirmed only " +
+    "when its confirmation is 'standing'. counterpartProfile is null when no " +
+    "such request exists, and says not_available / unavailable honestly. " +
+    "Writes nothing.",
   exposed: true,
   annotations: readOnly,
   inputSchema: conversationGetInput,
@@ -181,6 +189,8 @@ const conversationGet: CapabilityDescriptor = {
       .order("created_at", { ascending: false })
       .limit(limit ?? 30);
     if (error) return { ok: false, code: "unavailable", message: "The message read failed." };
+    // The SAME read the thread header uses; the database decides who sees what.
+    const profile = await readCounterpartProfessionalViewWith(caller.supabase, conv.id);
     const msgs = ((data ?? []) as {
       id: string;
       author_id: string;
@@ -199,6 +209,12 @@ const conversationGet: CapabilityDescriptor = {
           language: m.original_language,
           at: m.created_at,
         })),
+        counterpartProfile:
+          profile.status === "ok"
+            ? { status: "ok", ...profile.view }
+            : profile.status === "none"
+              ? null
+              : { status: profile.status },
         structuredDestination: `/dashboard/communication/${conv.id}`,
       },
     };

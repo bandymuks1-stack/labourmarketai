@@ -44,6 +44,7 @@ export const PLAYER_IDENTITY_VARIANTS = [
   "team-member", // a person in the company's team list — role, assignment, availability (2026-10-01)
   "assignment", // a person on a project's assignment list (2026-10-01)
   "roster-person", // a person the organization's roster / booking records name (2026-10-01)
+  "counterpart", // a request initiator read from the thread by its recipient (owner 2026-12-03 / 2026-12-07)
 ] as const;
 export type PlayerIdentityVariant = (typeof PLAYER_IDENTITY_VARIANTS)[number];
 
