@@ -65,7 +65,7 @@ describe("plan limits link to the plan of the organization that refused", () => 
     expect(page).toMatch(/<DetailsHashOpener targetId="account-plan" \/>/);
     expect(page).toMatch(/<Fold id="account-plan"/);
     expect(page).toContain('w.kind === "organization" && w.id === org');
-    expect(page).toContain("<OpenWorkspaceButton organizationId={planTarget.id}");
+    expect(page).toContain('<WorkspaceChangedNotice state="changed" organizationId={planTarget.id}');
   });
 
   it("with ?org= the plan shows only when the billing subject IS that organization", () => {

@@ -11849,6 +11849,8 @@
       "plan": "Gepland werk"
     },
     "sourceNotes": {
+      "bookingError": "Boekingen konden nu niet worden geladen. De planning is mogelijk onvolledig.",
+      "planError": "Gepland werk kon nu niet worden geladen. Het plan is mogelijk onvolledig.",
       "taskError": "Taken konden nu niet worden geladen. De rest van de planning blijft gewoon zichtbaar.",
       "projectError": "Projecten konden nu niet worden geladen. De rest van de planning blijft gewoon zichtbaar.",
       "journalError": "Journaalregistraties konden nu niet worden geladen. De rest van de planning wordt normaal getoond.",

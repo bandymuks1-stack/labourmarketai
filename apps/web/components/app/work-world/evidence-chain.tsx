@@ -122,7 +122,7 @@ export function EvidenceChain({
               </span>
               <span
                 className={cn(
-                  "text-center text-[0.6875rem] leading-tight text-text-secondary",
+                  "text-center text-meta leading-tight text-text-secondary",
                   full ? "max-w-[5.5rem]" : "sr-only",
                 )}
               >
