@@ -55,6 +55,7 @@ import { RequestsSection } from "./requests-section";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { NEW_ORGANIZATION_HREF } from "@/lib/navigation/work-areas";
+import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/network", "network.title");
@@ -113,6 +114,11 @@ export default async function NetworkPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
   const { q, type, org, project, relationship, invite, wf, instance, engagement, req, reqStatus, reqType, rev, dec, area, email_verify, view, sentInvitation } =
     await searchParams;
   // The invitation door, for the two empty states below. The search text is

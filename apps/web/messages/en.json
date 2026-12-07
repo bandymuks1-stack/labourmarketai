@@ -11849,6 +11849,8 @@
       "plan": "Planned work"
     },
     "sourceNotes": {
+      "bookingError": "Bookings could not be loaded right now. The plan may be incomplete.",
+      "planError": "Planned work could not be loaded right now. The plan may be incomplete.",
       "taskError": "Tasks could not be loaded right now. The rest of the plan is unaffected.",
       "projectError": "Projects could not be loaded right now. The rest of the plan is unaffected.",
       "journalError": "Journal entries could not be loaded right now. The rest of the plan renders as usual.",
@@ -17161,7 +17163,8 @@
       "refresh": "Refresh from journal",
       "submit": "Submit for approval",
       "sync": "Update status",
-      "exportCsv": "Download CSV"
+      "exportCsv": "Download CSV",
+      "exportXlsx": "Download Excel"
     },
     "org": {
       "title": "Team timesheets",

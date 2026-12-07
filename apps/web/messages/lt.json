@@ -11849,6 +11849,8 @@
       "plan": "Suplanuotas darbas"
     },
     "sourceNotes": {
+      "bookingError": "Užsakymų šiuo metu nepavyko įkelti. Planas gali būti neišsamus.",
+      "planError": "Suplanuoto darbo šiuo metu nepavyko įkelti. Planas gali būti neišsamus.",
       "taskError": "Užduočių šiuo metu nepavyko įkelti. Likusi plano dalis rodoma įprastai.",
       "projectError": "Projektų šiuo metu nepavyko įkelti. Likusi plano dalis rodoma įprastai.",
       "journalError": "Žurnalo įrašų šiuo metu nepavyko įkelti. Likusi plano dalis rodoma įprastai.",
@@ -17161,7 +17163,8 @@
       "refresh": "Atnaujinti iš žurnalo",
       "submit": "Pateikti tvirtinti",
       "sync": "Atnaujinti būseną",
-      "exportCsv": "Atsisiųsti CSV"
+      "exportCsv": "Atsisiųsti CSV",
+      "exportXlsx": "Atsisiųsti Excel"
     },
     "org": {
       "title": "Komandos žiniaraščiai",

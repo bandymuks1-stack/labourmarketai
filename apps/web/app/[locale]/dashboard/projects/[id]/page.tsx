@@ -55,6 +55,8 @@ import { type Role } from "@/lib/auth/actions";
 import { cn } from "@/lib/utils";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam, workspaceParamOf } from "@/lib/navigation/workspace-href";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/projects/[id]");
@@ -126,6 +128,13 @@ export default async function ProjectStadiumPage({
   const { locale, id } = await params;
   const { area: rawArea } = await searchParams;
   setRequestLocale(locale);
+  // A `?org=` link naming another workspace: the switch (or "unavailable")
+  // INSTEAD of the page, decided in this request before any read
+  // (lib/navigation/workspace-link-gate.tsx).
+  const linkGate = await workspaceLinkGate(`/dashboard/projects/${id}`, searchParams);
+  if (linkGate) return linkGate;
+  // In-page links keep the `org` this page was opened with (round 7).
+  const currentOrg = workspaceParamOf(await searchParams);
   const t = await getTranslations("projectOps.stadium");
   const tOps = await getTranslations("projectOps");
   const tProf = await getTranslations("professions");
@@ -240,7 +249,7 @@ export default async function ProjectStadiumPage({
   const selectedArea = areas.some((a) => a.key === rawArea) ? rawArea! : null;
   const shownAreas = selectedArea ? areas.filter((a) => a.key === selectedArea) : areas;
   const areaHref = (key: string | null) =>
-    `/${locale}/dashboard/projects/${id}${key ? `?area=${encodeURIComponent(key)}` : ""}#stadium-field`;
+    keepWorkspaceParam(`/${locale}/dashboard/projects/${id}${key ? `?area=${encodeURIComponent(key)}` : ""}#stadium-field`, currentOrg);
   const AREA_TONES = [
     "bg-brand-cyan/70",
     "bg-brand-blue/70",
@@ -288,7 +297,7 @@ export default async function ProjectStadiumPage({
         {mergedInto ? (
           <p className="text-sm text-text-secondary" data-testid="project-merged-into">
             {t("merged.into")}{" "}
-            <Link href={`/${locale}/dashboard/projects/${mergedInto}`} className="font-medium text-brand-blue hover:underline">
+            <Link href={keepWorkspaceParam(`/${locale}/dashboard/projects/${mergedInto}`, currentOrg)} className="font-medium text-brand-blue hover:underline">
               {mergedIntoTitle ?? t("merged.canonical")} →
             </Link>
           </p>
@@ -303,7 +312,7 @@ export default async function ProjectStadiumPage({
              reach an empty page. The workspace list is request-cached (the
              layout already read it), so this adds no round trip. */
           <Link
-            href={`/${locale}/dashboard/company/history?org=${ops.project.organizationId}`}
+            href={keepWorkspaceParam(`/${locale}/dashboard/company/history?org=${ops.project.organizationId}`, currentOrg)}
             className="w-fit text-sm font-medium text-brand-blue hover:underline"
             data-testid="project-organization-link"
           >
@@ -348,7 +357,7 @@ export default async function ProjectStadiumPage({
             manager already had. Same route, same manager-only destination;
             only its position changed, so nothing new is claimed. */}
         <Link
-          href={`/${locale}/dashboard/projects/${id}/operations`}
+          href={keepWorkspaceParam(`/${locale}/dashboard/projects/${id}/operations`, currentOrg)}
           data-testid="stadium-open-operations"
           className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md border border-brand-blue/40 px-4 py-2.5 text-sm font-medium text-brand-blue transition-colors duration-fast hover:bg-brand-blue/10"
         >
@@ -547,7 +556,7 @@ export default async function ProjectStadiumPage({
               {t("emptyTeam")}
             </p>
             <Link
-              href={`/${locale}/dashboard/projects`}
+              href={keepWorkspaceParam(`/${locale}/dashboard/projects`, currentOrg)}
               data-testid="stadium-draft-cta"
               className="inline-flex min-h-11 items-center gap-2 rounded-md bg-gradient-cta px-5 py-3 text-sm font-semibold text-text-on-brand transition-transform duration-fast ease-out hover:-translate-y-0.5"
             >
@@ -600,7 +609,7 @@ export default async function ProjectStadiumPage({
             </ul>
           )}
           <Link
-            href={`/${locale}/dashboard/projects#project-teams`}
+            href={keepWorkspaceParam(`/${locale}/dashboard/projects#project-teams`, currentOrg)}
             className="inline-flex min-h-11 items-center self-start text-sm font-medium text-brand-blue underline-offset-4 hover:underline focus-visible:underline"
             data-testid="stadium-teams-manage"
           >
