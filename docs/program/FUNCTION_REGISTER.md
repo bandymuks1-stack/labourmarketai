@@ -42,6 +42,8 @@ Changes on 2026-11-29: **288 → 295 planned functions.** Seven team and project
 Seeded 2026-10-28 from the 275-row QA matrix of 2026-10-23…28 plus the 2026-10-28 production results; a `PASS` row
 whose evidence names a production run or production use became `LIVE_VERIFIED`, any other `PASS` became `PASS_CI_ONLY`.
 
+**8.11 - Mobile web, production checks on 2026-12-05 and 2026-12-06.** Both mobile-surfaces runs passed M-1 through M-5 (5/6). In [47574248857](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47574248857) on `0eac2d7b`, M-6 found the Back link hidden with JavaScript disabled. In [47656446779](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47656446779) on `a0927147`, M-6 stopped earlier. After the worker selected Work, the second card did not become visible within five seconds. The later run did not reach the Back check. Status and counts are unchanged.
+
 Changes on 2026-12-06 (production build `afbeffbc0e63d123c374de33603c176b9eca65fe`, synthetic accounts, 375 × 667, no status or count change):
 
 - **4.15 / J-9 — agency-client bridge.** [agency-chain, 12/12 passed](https://github.com/bandymuks1-stack/labourmarketai/actions/runs/47619502273). The agency offered its worker for the client's shared need (A-5), the client answered (A-6), the worker accepted (A-6b) and the agency saw the decision and the conversation (A-7). A-8 covered the agency-supplied hire and need-closure path of **4.30** only. The walk does not prove a reservation warning before submission. The deployed #3910 code checks the worker's availability after writing the offer; the new pre-submission requirement is unmet. Overlap UI on phone and desktop needs separate production evidence.
