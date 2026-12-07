@@ -199,7 +199,7 @@ jobs:
         if: steps.resolve.outputs.skip != 'true'
         with:
           ref: ${{ steps.resolve.outputs.sha }}
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         if: steps.resolve.outputs.skip != 'true'
       - uses: actions/setup-node@v4
         if: steps.resolve.outputs.skip != 'true'

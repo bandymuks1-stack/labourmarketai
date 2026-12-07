@@ -460,7 +460,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node .github/scripts/walk-brakes.mjs gap
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v4
         with:
           node-version: 22
