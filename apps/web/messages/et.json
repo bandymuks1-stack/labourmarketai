@@ -8528,6 +8528,43 @@
     "day": {
       "focusMissing": "Avatud broneering ei hõiva enam seda päeva.",
       "focusUnread": "Broneeringuid ei õnnestunud praegu laadida, seega avatud broneeringut ei saa näidata."
+      }
+    },
+  "counterpartProfile": {
+    "open": "Erialane profiil",
+    "title": "Erialane profiil",
+    "close": "Sulge",
+    "notAvailable": "Erialane profiil pole veel saadaval.",
+    "unavailable": "Erialast profiili ei õnnestunud laadida.",
+    "thin": "Erialast teavet on veel vähe täidetud.",
+    "professions": "Amet",
+    "skills": "Oskused",
+    "confirmed": "kinnitatud",
+    "languages": "Keeled",
+    "workHistory": "Töökogemus",
+    "current": "praegu",
+    "education": "Haridus ja kvalifikatsioonid",
+    "achievements": "Sertifikaadid ja saavutused",
+    "documents": "Dokumendid",
+    "verified": "kontrollitud",
+    "validUntil": "kehtib kuni {date}",
+    "availability": "Saadavus",
+    "available": "Saadaval",
+    "availableFrom": "Saadaval alates {date}",
+    "organization": "Ettevõte",
+    "about": "Teave",
+    "activityAreas": "Tegevusvaldkonnad",
+    "completedProjects": "Lõpetatud projektid",
+    "crew": "Pakutud brigaad",
+    "crewSize": "{count} inimest pakkumise ajal",
+    "crewMembersNotShared": "Brigaadi liikmete CV-sid ei jagata.",
+    "fullProfile": "Ava kogu Living CV",
+    "basis": {
+      "demand_interest": "Huvitatud teie vajadusest",
+      "scouting": "Võttis teiega ühendust oma vajaduse asjus",
+      "service_request": "Tellis teie teenuse",
+      "booking": "Broneeris teid",
+      "team_offer": "Pakkus teie vajadusele brigaadi"
     }
   }
 }

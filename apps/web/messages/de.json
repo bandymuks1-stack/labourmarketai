@@ -21102,5 +21102,42 @@
     "notFound": "Dienstleistung nicht gefunden",
     "notFoundHint": "Diese Dienstleistung ist nicht mehr öffentlich verfügbar.",
     "allCountries": "Alle Länder"
+  },
+  "counterpartProfile": {
+    "open": "Berufsprofil",
+    "title": "Berufsprofil",
+    "close": "Schließen",
+    "notAvailable": "Das Berufsprofil ist noch nicht verfügbar.",
+    "unavailable": "Das Berufsprofil konnte nicht geladen werden.",
+    "thin": "Bisher sind nur wenige berufliche Angaben ausgefüllt.",
+    "professions": "Beruf",
+    "skills": "Fähigkeiten",
+    "confirmed": "bestätigt",
+    "languages": "Sprachen",
+    "workHistory": "Berufserfahrung",
+    "current": "heute",
+    "education": "Ausbildung und Qualifikationen",
+    "achievements": "Zertifikate und Leistungen",
+    "documents": "Dokumente",
+    "verified": "geprüft",
+    "validUntil": "gültig bis {date}",
+    "availability": "Verfügbarkeit",
+    "available": "Verfügbar",
+    "availableFrom": "Verfügbar ab {date}",
+    "organization": "Unternehmen",
+    "about": "Über",
+    "activityAreas": "Tätigkeitsbereiche",
+    "completedProjects": "Abgeschlossene Projekte",
+    "crew": "Angebotene Kolonne",
+    "crewSize": "{count} Personen zum Zeitpunkt des Angebots",
+    "crewMembersNotShared": "Lebensläufe der Kolonnenmitglieder werden nicht geteilt.",
+    "fullProfile": "Vollständigen Living CV öffnen",
+    "basis": {
+      "demand_interest": "Interessiert an Ihrem Bedarf",
+      "scouting": "Hat Sie wegen seines Bedarfs kontaktiert",
+      "service_request": "Hat Ihre Leistung angefragt",
+      "booking": "Hat Sie gebucht",
+      "team_offer": "Hat eine Kolonne für Ihren Bedarf angeboten"
+    }
   }
 }

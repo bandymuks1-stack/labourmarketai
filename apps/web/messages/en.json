@@ -21102,5 +21102,42 @@
     "notFound": "Service not found",
     "notFoundHint": "This service is no longer publicly available.",
     "allCountries": "All countries"
+  },
+  "counterpartProfile": {
+    "open": "Professional profile",
+    "title": "Professional profile",
+    "close": "Close",
+    "notAvailable": "The professional profile is not available yet.",
+    "unavailable": "The professional profile could not be loaded.",
+    "thin": "Little professional information has been filled in yet.",
+    "professions": "Profession",
+    "skills": "Skills",
+    "confirmed": "confirmed",
+    "languages": "Languages",
+    "workHistory": "Work experience",
+    "current": "now",
+    "education": "Education and qualifications",
+    "achievements": "Certificates and achievements",
+    "documents": "Documents",
+    "verified": "verified",
+    "validUntil": "valid until {date}",
+    "availability": "Availability",
+    "available": "Available",
+    "availableFrom": "Available from {date}",
+    "organization": "Company",
+    "about": "About",
+    "activityAreas": "Activity areas",
+    "completedProjects": "Completed projects",
+    "crew": "Offered crew",
+    "crewSize": "{count} people at the time of the offer",
+    "crewMembersNotShared": "Crew members' CVs are not shared.",
+    "fullProfile": "Open the full Living CV",
+    "basis": {
+      "demand_interest": "Interested in your need",
+      "scouting": "Contacted you about its need",
+      "service_request": "Requested your service",
+      "booking": "Booked you",
+      "team_offer": "Offered a crew for your need"
+    }
   }
 }

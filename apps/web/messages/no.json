@@ -8528,6 +8528,43 @@
     "day": {
       "focusMissing": "Bookingen du åpnet, opptar ikke lenger denne dagen.",
       "focusUnread": "Bookingene kunne ikke lastes inn akkurat nå, så bookingen du åpnet kan ikke vises."
+      }
+    },
+  "counterpartProfile": {
+    "open": "Faglig profil",
+    "title": "Faglig profil",
+    "close": "Lukk",
+    "notAvailable": "Den faglige profilen er ikke tilgjengelig ennå.",
+    "unavailable": "Den faglige profilen kunne ikke lastes inn.",
+    "thin": "Det er fylt inn lite faglig informasjon ennå.",
+    "professions": "Yrke",
+    "skills": "Ferdigheter",
+    "confirmed": "bekreftet",
+    "languages": "Språk",
+    "workHistory": "Arbeidserfaring",
+    "current": "nå",
+    "education": "Utdanning og kvalifikasjoner",
+    "achievements": "Sertifikater og prestasjoner",
+    "documents": "Dokumenter",
+    "verified": "verifisert",
+    "validUntil": "gyldig til {date}",
+    "availability": "Tilgjengelighet",
+    "available": "Tilgjengelig",
+    "availableFrom": "Tilgjengelig fra {date}",
+    "organization": "Bedrift",
+    "about": "Om",
+    "activityAreas": "Aktivitetsområder",
+    "completedProjects": "Fullførte prosjekter",
+    "crew": "Tilbudt arbeidslag",
+    "crewSize": "{count} personer da tilbudet ble gitt",
+    "crewMembersNotShared": "Arbeidslagsmedlemmenes CV-er deles ikke.",
+    "fullProfile": "Åpne hele Living CV",
+    "basis": {
+      "demand_interest": "Interessert i ditt behov",
+      "scouting": "Kontaktet deg om sitt behov",
+      "service_request": "Bestilte tjenesten din",
+      "booking": "Booket deg",
+      "team_offer": "Tilbød et arbeidslag til ditt behov"
     }
   }
 }

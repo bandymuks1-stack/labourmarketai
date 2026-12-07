@@ -8528,6 +8528,43 @@
     "day": {
       "focusMissing": "Atvērtā rezervācija vairs neaizņem šo dienu.",
       "focusUnread": "Rezervācijas pašlaik neizdevās ielādēt, tāpēc atvērto rezervāciju nevar parādīt."
+      }
+    },
+  "counterpartProfile": {
+    "open": "Profesionālais profils",
+    "title": "Profesionālais profils",
+    "close": "Aizvērt",
+    "notAvailable": "Profesionālais profils vēl nav pieejams.",
+    "unavailable": "Profesionālo profilu neizdevās ielādēt.",
+    "thin": "Profesionālās informācijas vēl ir maz.",
+    "professions": "Profesija",
+    "skills": "Prasmes",
+    "confirmed": "apstiprināts",
+    "languages": "Valodas",
+    "workHistory": "Darba pieredze",
+    "current": "tagad",
+    "education": "Izglītība un kvalifikācijas",
+    "achievements": "Sertifikāti un sasniegumi",
+    "documents": "Dokumenti",
+    "verified": "pārbaudīts",
+    "validUntil": "derīgs līdz {date}",
+    "availability": "Pieejamība",
+    "available": "Pieejams",
+    "availableFrom": "Pieejams no {date}",
+    "organization": "Uzņēmums",
+    "about": "Par",
+    "activityAreas": "Darbības jomas",
+    "completedProjects": "Pabeigtie projekti",
+    "crew": "Piedāvātā brigāde",
+    "crewSize": "{count} cilvēki piedāvājuma brīdī",
+    "crewMembersNotShared": "Brigādes dalībnieku CV netiek kopīgoti.",
+    "fullProfile": "Atvērt pilno Living CV",
+    "basis": {
+      "demand_interest": "Interesējas par jūsu vajadzību",
+      "scouting": "Sazinājās par savu vajadzību",
+      "service_request": "Pieprasīja jūsu pakalpojumu",
+      "booking": "Rezervēja jūs",
+      "team_offer": "Piedāvāja brigādi jūsu vajadzībai"
     }
   }
 }

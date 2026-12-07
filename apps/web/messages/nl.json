@@ -21102,5 +21102,42 @@
     "notFound": "Dienst niet gevonden",
     "notFoundHint": "Deze dienst is niet meer openbaar beschikbaar.",
     "allCountries": "Alle landen"
+  },
+  "counterpartProfile": {
+    "open": "Professioneel profiel",
+    "title": "Professioneel profiel",
+    "close": "Sluiten",
+    "notAvailable": "Het professionele profiel is nog niet beschikbaar.",
+    "unavailable": "Het professionele profiel kon niet worden geladen.",
+    "thin": "Er is nog weinig professionele informatie ingevuld.",
+    "professions": "Beroep",
+    "skills": "Vaardigheden",
+    "confirmed": "bevestigd",
+    "languages": "Talen",
+    "workHistory": "Werkervaring",
+    "current": "nu",
+    "education": "Opleiding en kwalificaties",
+    "achievements": "Certificaten en prestaties",
+    "documents": "Documenten",
+    "verified": "geverifieerd",
+    "validUntil": "geldig tot {date}",
+    "availability": "Beschikbaarheid",
+    "available": "Beschikbaar",
+    "availableFrom": "Beschikbaar vanaf {date}",
+    "organization": "Bedrijf",
+    "about": "Over",
+    "activityAreas": "Activiteitsgebieden",
+    "completedProjects": "Afgeronde projecten",
+    "crew": "Aangeboden ploeg",
+    "crewSize": "{count} personen op het moment van het aanbod",
+    "crewMembersNotShared": "Cv's van ploegleden worden niet gedeeld.",
+    "fullProfile": "Volledig Living CV openen",
+    "basis": {
+      "demand_interest": "Geïnteresseerd in uw vraag",
+      "scouting": "Nam contact op over zijn vraag",
+      "service_request": "Vroeg uw dienst aan",
+      "booking": "Heeft u geboekt",
+      "team_offer": "Bood een ploeg aan voor uw vraag"
+    }
   }
 }

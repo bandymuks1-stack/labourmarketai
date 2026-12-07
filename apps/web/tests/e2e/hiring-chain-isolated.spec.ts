@@ -40,6 +40,8 @@ import {
  *       only — never the stranger company (decision 0033: direct counterparty, no leak);
  *   H-6 messaging: the worker writes to the employer from the application, the company reads and
  *       answers, the worker reads the answer; both survive a reload; the stranger cannot open it.
+ *   H-7 the company opens the applicant's professional profile from the thread (a sheet, the unsent
+ *       draft stays); the read answers the recipient only, never with contact data (owner 2026-12-03).
  */
 const RUN = `${Date.now().toString(36)}`;
 const email = (who: string) => `hire-${who}-${RUN}@walk.labourmarket.test`;
@@ -394,6 +396,49 @@ for (const w of WIDTHS) {
         await rowsAs(WORKER, `conversation_messages?conversation_id=eq.${s.conversationId}&select=id`),
         "a participant does read them (the read itself works)",
       ).toHaveLength(2);
+    });
+
+    test(`H-7 (${w.name}). the company opens the applicant's professional profile from the thread; the draft stays, no contact data`, async ({ browser }) => {
+      // Server side first: the participant-scoped read answers the RECIPIENT only, and never with contact data.
+      const view = async (address: string): Promise<unknown> => {
+        const r = await fetch(`${SB_URL}/rest/v1/rpc/conversation_counterpart_professional_view_v1`, {
+          method: "POST",
+          headers: {
+            apikey: SB_ANON,
+            Authorization: `Bearer ${await accessToken(address)}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ p_conversation_id: s.conversationId }),
+        });
+        if (!r.ok) throw new Error(`profile view as ${address.split("@")[0]} → ${r.status}`);
+        return r.json();
+      };
+      const forCompany = (await view(COMPANY)) as { basis?: string; person?: Record<string, unknown> | null } | null;
+      expect(forCompany?.basis, "the applicant's interest is the basis").toBe("demand_interest");
+      expect(forCompany?.person, "the company reads the applicant's professional record").toBeTruthy();
+      const raw = JSON.stringify(forCompany);
+      expect(raw, "no e-mail address in the answer").not.toContain(WORKER);
+      expect(raw, "no contact key in the answer").not.toMatch(/"(email|phone|address|contact_[a-z_]*|website|bio|file_path|profile_id)"/);
+      expect(await view(STRANGER), "a non-participant company gets nothing").toBeNull();
+      expect(await view(WORKER), "the applicant is not the recipient of their own request").toBeNull();
+
+      // The sheet: opened over the thread, a typed draft survives opening and closing it.
+      const DRAFT = `Unsent draft ${w.name} ${RUN}`;
+      const co = await open(browser, w, COMPANY);
+      await co.page.goto(`${BASE}/en/dashboard/communication/${s.conversationId}`);
+      const input = co.page.getByTestId("communication-composer-input");
+      await expect(input).toBeVisible({ timeout: 60_000 });
+      await input.fill(DRAFT);
+      await co.page.getByTestId("counterpart-profile-open").click();
+      const sheet = co.page.getByTestId("counterpart-profile-sheet");
+      await expect(sheet, "the profile opens as a sheet over the thread").toBeVisible({ timeout: 30_000 });
+      await expect(sheet, "the sheet never shows the applicant's e-mail").not.toContainText(WORKER);
+      expect(co.page.url(), "no navigation away from the thread").toContain(`/communication/${s.conversationId}`);
+      await fits(co.page, "the profile sheet");
+      await co.page.getByTestId("counterpart-profile-close").click();
+      await expect(sheet).toHaveCount(0);
+      await expect(input, "the unsent draft is still there").toHaveValue(DRAFT);
+      await co.done();
     });
   });
 }

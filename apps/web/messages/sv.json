@@ -21102,5 +21102,42 @@
     "notFound": "Tjänsten hittades inte",
     "notFoundHint": "Denna tjänst är inte längre offentligt tillgänglig.",
     "allCountries": "Alla länder"
+  },
+  "counterpartProfile": {
+    "open": "Yrkesprofil",
+    "title": "Yrkesprofil",
+    "close": "Stäng",
+    "notAvailable": "Yrkesprofilen är inte tillgänglig ännu.",
+    "unavailable": "Yrkesprofilen kunde inte läsas in.",
+    "thin": "Lite yrkesinformation har fyllts i ännu.",
+    "professions": "Yrke",
+    "skills": "Färdigheter",
+    "confirmed": "bekräftad",
+    "languages": "Språk",
+    "workHistory": "Arbetslivserfarenhet",
+    "current": "nu",
+    "education": "Utbildning och kvalifikationer",
+    "achievements": "Certifikat och meriter",
+    "documents": "Dokument",
+    "verified": "verifierat",
+    "validUntil": "giltigt till {date}",
+    "availability": "Tillgänglighet",
+    "available": "Tillgänglig",
+    "availableFrom": "Tillgänglig från {date}",
+    "organization": "Företag",
+    "about": "Om",
+    "activityAreas": "Verksamhetsområden",
+    "completedProjects": "Avslutade projekt",
+    "crew": "Erbjudet arbetslag",
+    "crewSize": "{count} personer vid erbjudandet",
+    "crewMembersNotShared": "Arbetslagsmedlemmarnas cv delas inte.",
+    "fullProfile": "Öppna hela Living CV",
+    "basis": {
+      "demand_interest": "Intresserad av ditt behov",
+      "scouting": "Kontaktade dig om sitt behov",
+      "service_request": "Begärde din tjänst",
+      "booking": "Bokade dig",
+      "team_offer": "Erbjöd ett arbetslag för ditt behov"
+    }
   }
 }
