@@ -247,16 +247,21 @@ permissions:
   contents: read
 
 jobs:
-  # A merge burst produces ONE walk: every newer push cancels the waiting
-  # debounce of the previous one (cancel-in-progress), so only the last push's
-  # run reaches `walk`. The wait also covers the Vercel production build.
-  # Manual and scheduled runs pass straight through.
+  # A merge burst produces at most TWO walks, and always one that covers the LAST
+  # push: a running debounce is never cancelled; GitHub keeps at most ONE pending
+  # run per concurrency group, so each newer push supersedes only the older
+  # PENDING run. With cancel-in-progress on push, merges less than 120 min apart
+  # cancelled every walk (2026-12-07: 7 of 7 push walks cancelled, none reached
+  # production). The pending run starts after the running one and walks the build
+  # deployed at that time, which contains every merge up to the newest push. The
+  # wait also covers the production build. Manual and scheduled runs pass
+  # straight through. Pinned by lib/guards/ci-reliability-windows.test.ts.
   debounce:
     runs-on: ubuntu-latest
     timeout-minutes: 135
     concurrency:
       group: prod-qa-walk-debounce-${{ github.event_name == 'push' && 'push' || github.run_id }}
-      cancel-in-progress: ${{ github.event_name == 'push' }}
+      cancel-in-progress: false
     outputs:
       spec: ${{ steps.pick.outputs.spec }}
     steps:

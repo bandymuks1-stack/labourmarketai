@@ -79,10 +79,10 @@ name: DB backup (Supabase → VPS, encrypted)
 on:
   schedule:
     # Every 4 h, and the guard job below skips the run when a backup reached the VPS
-    # in the last 18 h. GitHub's schedule has started the single 03:30 slot hours late
-    # and can drop a slot, so one slot a day is not a reliable daily backup. 18 h rather
-    # than "this UTC day": a late run one day plus an early run the next stays under the
-    # 26 h freshness limit (ingestion-freshness.yml).
+    # in the last 12 h. GitHub's schedule has started the single 03:30 slot hours late
+    # and can drop a slot, so one slot a day is not a reliable daily backup. 12 h rather
+    # than "this UTC day" or 18 h: with 18 h, two dropped slots left the backup 27 h old,
+    # past the 26 h freshness limit (ingestion-freshness.yml, #4028, 2026-12-07).
     - cron: "30 3,7,11,15,19,23 * * *"
   # GitHub's scheduler starves this repository (measured 2026-11-04: frequent workflows
   # lost 83-98% of their slots), so a finished Quality Gates run on main also starts this.
@@ -128,7 +128,7 @@ jobs:
           WR_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
         run: |
           set -u
-          SKIP_WITHIN_S=$(( 18 * 3600 ))
+          SKIP_WITHIN_S=$(( 12 * 3600 ))
           # A person's dispatch always runs. An unreadable answer also runs: an extra
           # backup costs little, a missed one is what this workflow exists to prevent.
           decision=true
