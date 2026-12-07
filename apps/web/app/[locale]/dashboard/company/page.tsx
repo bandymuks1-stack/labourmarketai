@@ -370,7 +370,7 @@ export default async function CompanyDashboardPage({
               agencyClientsState && agencyClientsState.kind === "ok"
                 ? agencyClientsState.rows
                 : null,
-            teams: teamBrigades.applied
+            teams: teamBrigades.applied && teamBrigades.error === null
               ? teamBrigades.teams.map((tm) => ({
                   id: tm.id,
                   name: tm.name,
