@@ -90,17 +90,31 @@ describe("administration opens on demand, it is not served by default", () => {
     const general = src.slice(0, inviteStart) + src.slice(inviteEnd);
     const early = general.indexOf("if (openArea)");
     expect(early).toBeGreaterThan(0);
+    // The relationship batch STARTS beside the organization reads (one round
+    // trip, 2026-12-02), but only through its one helper, and the helper is
+    // only called when no administration area is open.
+    const helperStart = general.indexOf("const readRelationshipScreen = () =>");
+    expect(helperStart, "the relationship batch has one helper").toBeGreaterThan(0);
+    const helperEnd = general.indexOf("]);", helperStart);
+    const helper = general.slice(helperStart, helperEnd);
+    const outsideHelper = general.slice(0, helperStart) + general.slice(helperEnd);
     for (const read of [
       "listMyEngagementsResult()",
       "listInvitationsForMe()",
       "listMySentInvitations()",
       "listMyTeamEnquiries()",
     ]) {
+      expect(helper, `${read} belongs to the relationship batch`).toContain(read);
+      const elsewhere = outsideHelper.indexOf(read);
       expect(
-        general.indexOf(read),
+        elsewhere === -1 || elsewhere > early,
         `${read} runs before the administration early-return — an admin area must not pay for the relationship screen`,
-      ).toBeGreaterThan(early);
+      ).toBe(true);
     }
+    const calls = [...general.matchAll(/readRelationshipScreen\(\)/g)].map((m) => m.index ?? 0);
+    const beforeEarly = calls.filter((i) => i < early);
+    expect(beforeEarly.length, "one gated start before the early return").toBe(1);
+    expect(general.slice(beforeEarly[0] - 40, beforeEarly[0])).toMatch(/openArea \? null : $/);
   });
 });
 
