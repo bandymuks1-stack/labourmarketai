@@ -106,8 +106,28 @@ describe("20261205090000 — the engagement door closes the governance membershi
     reread("company_memberships_protect_last_owner", "raise exception 'last_owner_membership'");
     // end_org_membership_v1 runs its authority ladder twice: before the lock and under it.
     const end = bodyOf(migration);
-    expect(end).toMatch(/for v_pass in 1\.\.2 loop\s+if v_pass = 2 then\s+perform pg_advisory_xact_lock/);
+    expect(end).toMatch(/for v_pass in 1\.\.2 loop\s+if v_pass = 2 then\s+if current_setting/);
     expect(end.indexOf("if public.is_admin() then", end.indexOf(LOCK))).toBeGreaterThan(end.indexOf(LOCK));
+  });
+
+  it("requires a fresh statement snapshot for cross-row decisions before taking the lock", () => {
+    for (const name of [
+      "end_org_membership_v1",
+      "grant_org_manager",
+      "membership_revoke_v1",
+      "membership_leave_v1",
+      "membership_change_role_v1",
+    ]) {
+      const body = bodyOf(migration, name);
+      const lock = body.indexOf(LOCK);
+      const isolation = body.indexOf("if current_setting('transaction_isolation')");
+      expect(isolation, name).toBeGreaterThan(body.indexOf("if uid is null"));
+      expect(isolation, name).toBeLessThan(lock);
+      expect(body.slice(isolation, lock), name).toMatch(
+        /^if current_setting\('transaction_isolation'\) in \('repeatable read', 'serializable'\) then\s+raise exception 'governance_requires_read_committed' using errcode = '0a000';\s+end if;\s+perform\s+$/,
+      );
+    }
+    expect(bodyOf(migration, "membership_accept_v1")).not.toContain("governance_requires_read_committed");
   });
 
   it("membership_accept_v1 answers 'accepted' and audits only when its update changed the row", () => {

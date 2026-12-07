@@ -35,6 +35,11 @@
 --   takes the lock of every organization the erased person touches, in sorted order,
 --   before it plans or changes any row.
 --
+-- The commands that decide from multiple rows after waiting (end, grant, revoke,
+-- leave, role change) require a fresh statement snapshot. Reject fixed snapshots
+-- after the initial permission check and before locking or writing. Accept uses
+-- a conditional update of its own invitation and checks the affected row count.
+--
 -- Changes (same signatures, same grants, same outcome vocabularies):
 --   1. end_org_membership_v1, for an owner / manager / external_manager engagement that is
 --      still live: when the end leaves the person NO other ACTIVE governance
@@ -207,6 +212,9 @@ begin
   -- change while the call waits for it. ───────────────────────────────────────────
   for v_pass in 1..2 loop
     if v_pass = 2 then
+      if current_setting('transaction_isolation') in ('repeatable read', 'serializable') then
+        raise exception 'governance_requires_read_committed' using errcode = '0A000';
+      end if;
       perform pg_advisory_xact_lock(hashtextextended('org_governance:' || v_org::text, 0));
       -- Row locks in the membership commands' order: membership row, organization row,
       -- the person's governance engagements.
@@ -480,6 +488,9 @@ begin
   -- One governance lock with the membership commands and end_org_membership_v1: the
   -- caller's ownership and the person's membership are decided on the state after any
   -- concurrent removal has committed.
+  if current_setting('transaction_isolation') in ('repeatable read', 'serializable') then
+    raise exception 'governance_requires_read_committed' using errcode = '0A000';
+  end if;
   perform pg_advisory_xact_lock(hashtextextended('org_governance:' || p_org_id::text, 0));
   select owner_profile_id into v_owner from public.organizations where id = p_org_id;
   if not found then return 'org_not_found'; end if;
@@ -584,6 +595,9 @@ begin
   end if;
 
   -- The organization's governance lock, then the row and the caller's role again.
+  if current_setting('transaction_isolation') in ('repeatable read', 'serializable') then
+    raise exception 'governance_requires_read_committed' using errcode = '0A000';
+  end if;
   perform pg_advisory_xact_lock(hashtextextended('org_governance:' || m.organization_id::text, 0));
   select id, organization_id, profile_id, role, status into m
     from public.company_memberships where id = p_membership_id
@@ -642,6 +656,9 @@ begin
      and status in ('invited','active') limit 1;
   if m.id is null then return 'not_a_member'; end if;
 
+  if current_setting('transaction_isolation') in ('repeatable read', 'serializable') then
+    raise exception 'governance_requires_read_committed' using errcode = '0A000';
+  end if;
   perform pg_advisory_xact_lock(hashtextextended('org_governance:' || p_organization_id::text, 0));
   select id, status into m from public.company_memberships
    where organization_id = p_organization_id and profile_id = uid
@@ -700,6 +717,9 @@ begin
   end if;
 
   -- The organization's governance lock, then the row and the caller's role again.
+  if current_setting('transaction_isolation') in ('repeatable read', 'serializable') then
+    raise exception 'governance_requires_read_committed' using errcode = '0A000';
+  end if;
   perform pg_advisory_xact_lock(hashtextextended('org_governance:' || m.organization_id::text, 0));
   select id, organization_id, profile_id, role, status into m
     from public.company_memberships where id = p_membership_id

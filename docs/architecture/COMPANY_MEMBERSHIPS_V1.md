@@ -82,6 +82,10 @@ company profile). It is NOT employment:
   last-owner trigger rejects an active owner departure under REPEATABLE READ
   or SERIALIZABLE (`owner_departure_requires_read_committed`, SQLSTATE `0A000`)
   because a fixed snapshot can miss a departure committed during the wait.
+  End, grant, revoke, leave and role change also require fresh reads across
+  rows after a lock wait. For those commands, an authorized request in either
+  fixed-snapshot mode fails before locking or writing (`governance_requires_read_committed`,
+  SQLSTATE `0A000`). Accept still checks the row count of its conditional update.
   Account erasure (`erase_user_account_v3`) locks the person's organizations
   in sorted order and then the matching unused authorization. It checks expiry
   against the wall clock after both waits. An expired authorization stays unused.

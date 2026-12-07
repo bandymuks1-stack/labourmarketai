@@ -127,7 +127,7 @@ update public.company_memberships set role = 'admin'
 SQL
 
 # A fixed transaction snapshot cannot see a departure committed during a wait.
-# Only losing an active owner is refused. Non-owner and metadata edits still work.
+# The row trigger permits ordinary edits. Multi-row governance commands need fresh reads.
 for isolation in "repeatable read" "serializable"; do
   psql_q >/dev/null <<SQL
 begin isolation level $isolation;
@@ -150,9 +150,47 @@ begin
     if sqlerrm <> 'owner_departure_requires_read_committed' then raise; end if;
   end;
 end \$\$;
+
+-- Exercise the ordinary owner RPC path with the same authenticated role as the app.
+select set_config('request.jwt.claims', json_build_object('sub', '${P}', 'role', 'authenticated')::text, true) is null;
+select set_config('request.jwt.claim.sub', '${P}', true) is null;
+set local role authenticated;
+do \$\$
+begin
+  begin
+    perform public.end_org_membership_v1('${X}e004', null);
+    raise exception 'expected fixed snapshot refusal from public.end_org_membership_v1';
+  exception when sqlstate '0A000' then
+    if sqlerrm <> 'governance_requires_read_committed' then raise; end if;
+  end;
+  begin
+    perform public.grant_org_manager('${R}', '${X}0001', null);
+    raise exception 'expected fixed snapshot refusal from public.grant_org_manager';
+  exception when sqlstate '0A000' then
+    if sqlerrm <> 'governance_requires_read_committed' then raise; end if;
+  end;
+  begin
+    perform public.membership_revoke_v1('${X}f001');
+    raise exception 'expected fixed snapshot refusal from public.membership_revoke_v1';
+  exception when sqlstate '0A000' then
+    if sqlerrm <> 'governance_requires_read_committed' then raise; end if;
+  end;
+  begin
+    perform public.membership_leave_v1('${R}');
+    raise exception 'expected fixed snapshot refusal from public.membership_leave_v1';
+  exception when sqlstate '0A000' then
+    if sqlerrm <> 'governance_requires_read_committed' then raise; end if;
+  end;
+  begin
+    perform public.membership_change_role_v1('${X}f001', 'member');
+    raise exception 'expected fixed snapshot refusal from public.membership_change_role_v1';
+  exception when sqlstate '0A000' then
+    if sqlerrm <> 'governance_requires_read_committed' then raise; end if;
+  end;
+end \$\$;
 rollback;
 SQL
-  echo "PASS isolation $isolation only active owner departures refused"
+  echo "PASS isolation $isolation owner trigger, ordinary edits and five governance commands"
 done
 
 # Run <expression> as <profile> in its own transaction, then hold the locks for <hold> s.

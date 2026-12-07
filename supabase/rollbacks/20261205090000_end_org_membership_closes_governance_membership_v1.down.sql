@@ -15,22 +15,22 @@
 -- re-grant authority that an owner removed; restore one only through membership_invite_v1.
 DO $guard$
 BEGIN
-  IF md5(pg_get_functiondef('public.end_org_membership_v1(uuid,text)'::regprocedure)) <> 'b159efa664da4457cd2727ac2737cb27' THEN
+  IF md5(pg_get_functiondef('public.end_org_membership_v1(uuid,text)'::regprocedure)) <> 'bdd5474e77199bb02df1a3623c16cf2f' THEN
     RAISE EXCEPTION 'end_org_membership_v1 is not the 20261205090000 revision; review required';
   END IF;
-  IF md5(pg_get_functiondef('public.grant_org_manager(uuid,uuid,text)'::regprocedure)) <> '157b34d6e2f03c573eec8a61dde5ab06' THEN
+  IF md5(pg_get_functiondef('public.grant_org_manager(uuid,uuid,text)'::regprocedure)) <> '5624528faab8cd44ec8e84eb1cf3ec60' THEN
     RAISE EXCEPTION 'grant_org_manager is not the 20261205090000 revision; review required';
   END IF;
   IF md5(pg_get_functiondef('public.membership_accept_v1(uuid)'::regprocedure)) <> '5640b3f62ee69baf92d0cf697752404d' THEN
     RAISE EXCEPTION 'membership_accept_v1 is not the 20261205090000 revision; review required';
   END IF;
-  IF md5(pg_get_functiondef('public.membership_revoke_v1(uuid)'::regprocedure)) <> '7a79f074e130872bb6ce15d180dd7a32' THEN
+  IF md5(pg_get_functiondef('public.membership_revoke_v1(uuid)'::regprocedure)) <> '6c1eddf6eae3dd612aaa25f35ea632aa' THEN
     RAISE EXCEPTION 'membership_revoke_v1 is not the 20261205090000 revision; review required';
   END IF;
-  IF md5(pg_get_functiondef('public.membership_leave_v1(uuid)'::regprocedure)) <> '6084940db78350a32fcd060cde640048' THEN
+  IF md5(pg_get_functiondef('public.membership_leave_v1(uuid)'::regprocedure)) <> 'b2044cb608e8a8aeab9615e275296519' THEN
     RAISE EXCEPTION 'membership_leave_v1 is not the 20261205090000 revision; review required';
   END IF;
-  IF md5(pg_get_functiondef('public.membership_change_role_v1(uuid,text)'::regprocedure)) <> '774b27304dd7199e3db38b9f26004c6f' THEN
+  IF md5(pg_get_functiondef('public.membership_change_role_v1(uuid,text)'::regprocedure)) <> '59cf9e9b79ab4d7db33a9368f5d83ede' THEN
     RAISE EXCEPTION 'membership_change_role_v1 is not the 20261205090000 revision; review required';
   END IF;
   IF md5(pg_get_functiondef('public.company_memberships_protect_last_owner()'::regprocedure)) <> 'd307e648bf5f938dea4c3b016bc0c0c7' THEN

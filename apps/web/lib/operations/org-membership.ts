@@ -2,6 +2,7 @@
 
 import "server-only";
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { terminalStaleFromError } from "@/lib/learning/learning-shared";
 import { notifyJournalReviewDecisions } from "@/lib/journal/review-notification";
@@ -34,11 +35,17 @@ function rpc(supabase: DB, name: string, args: Record<string, unknown>) {
     supabase.rpc as unknown as (
       n: string,
       a: Record<string, unknown>,
-    ) => Promise<{ data: unknown; error: { message: string } | null }>
+    ) => Promise<{ data: unknown; error: { code?: string; message: string } | null }>
   )(name, args);
 }
 
 export type MembershipResult = { ok: boolean; code: string; message?: string };
+
+// The people panel renders this message. Keep database diagnostics on the server.
+async function membershipCommandError(): Promise<MembershipResult> {
+  const t = await getTranslations("organizationMembers.outcomes");
+  return { ok: false, code: "error", message: t("error") };
+}
 
 async function requireUser(supabase: DB): Promise<string> {
   const {
@@ -79,7 +86,7 @@ export async function grantOrgManager(
     p_profile_id: profileId,
     p_operations_role: operationsRole,
   });
-  if (error) return { ok: false, code: "error", message: error.message };
+  if (error) return membershipCommandError();
   const code = String(data ?? "");
   return { ok: code === "granted" || code === "already_manager", code };
 }
@@ -121,10 +128,10 @@ export async function endOrgMembership(
   });
   if (error) {
     // 42883 = undefined_function: migration 20260802160000 not applied yet.
-    if (/42883/.test(error.message) || /end_org_membership_v1/.test(error.message)) {
+    if (error.code === "42883" || error.code === "PGRST202" || (!error.code && /\b42883\b/.test(error.message))) {
       return { ok: false, code: "needs_migration" };
     }
-    return { ok: false, code: "error", message: error.message };
+    return membershipCommandError();
   }
   const outcome = String(
     (data as { outcome?: unknown } | null)?.outcome ?? "error",
