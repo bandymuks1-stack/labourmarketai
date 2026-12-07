@@ -34,6 +34,10 @@ against the REAL internal supply:
 
 Unknown data never matches (an unknown location is not a location match).
 
+Severity (`ok` / `tight` / `critical`) and the risk date read the proven headcount, mandatory-certificate and supervisor shortfall only. A skill-only gap is reported as a missing skill and as training advice, never as a risk: the fit rule accepts profession OR half the skills, so a skill is not mandatory per head (PR #3905 review).
+
+Expected production state: `profile_skill_claims` (migration 0015) and `worker_documents` (20260610170000) are readable only by the worker or an admin. For a normal employer most workers' skill claims and certificates are therefore unknown unless `worker_skills` or the read itself proves a match, and the planning zone mostly shows skill coverage unknown and an unknown count rather than proven skill or certificate gaps. This is honest degradation, not a defect.
+
 ## The 8 gap types (per requirement, each with matchedWorkerIds + shortfall)
 
 | Gap | required | matched |

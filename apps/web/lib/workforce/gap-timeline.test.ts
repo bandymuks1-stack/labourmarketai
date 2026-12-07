@@ -1039,3 +1039,63 @@ describe("review round 7: headcount over elementary time segments", () => {
     expect(m.lines.get("undated")!.provenRunShortfall).toBe(1);
   });
 });
+
+describe("a skill-only gap is training advice, not a dated critical risk (review P2)", () => {
+  // The fit rule accepts profession OR half the skills, so a skill is not
+  // mandatory per head the way a certificate or supervision is. A line fully
+  // staffed by a worker who fits by profession but lacks the line's skill is
+  // staffed: the skill stays in missingSkills and training advice only.
+  const entries = [entry()];
+  const staffedByProfession = () =>
+    assessCapacity(
+      [requirement({ headcount: 1, status: "confirmed" })],
+      supply({ workers: [worker({ skills: [] })] }),
+      { entries },
+    );
+
+  it("a fully staffed line missing only a skill is ok and undated", () => {
+    const assessment = staffedByProfession();
+    const [r] = assessment.requirements;
+    expect(r.headcountGap.shortfall).toBe(0);
+    expect(r.skillGaps.find((g) => g.subject === "concrete-pouring")!.shortfall).toBe(1);
+    expect(requirementProvenShortfall(r)).toBe(0);
+
+    const timeline = buildGapTimeline(entries, assessment);
+    expect(timeline.riskDate).toBeNull();
+    expect(timeline.buckets.every((b) => b.riskLevel === "ok")).toBe(true);
+    // The missing skill is still reported.
+    expect(timeline.buckets[0].missingSkills).toEqual(["concrete-pouring"]);
+    // Nothing to hire for a staffed line.
+    const types = recommendActions(assessment).map((a) => a.type);
+    expect(types).not.toContain("create_position");
+    expect(types).not.toContain("engage_staffing_agency");
+  });
+
+  it("the same skill gap still yields training advice for a near-miss worker", () => {
+    const assessment = assessCapacity(
+      [
+        requirement({
+          headcount: 1,
+          status: "confirmed",
+          skills: ["concrete-pouring", "formwork", "waterproofing", "precast-install"],
+        }),
+      ],
+      supply({
+        workers: [
+          worker({ workerId: "w1", skills: [] }), // fits by profession
+          worker({ workerId: "learner", professions: [], skills: ["formwork"] }), // 1 of 4: near miss
+        ],
+      }),
+      { entries },
+    );
+    const [r] = assessment.requirements;
+    expect(r.headcountGap.shortfall).toBe(0);
+    expect(r.nearMissWorkerIds).toEqual(["learner"]);
+    const timeline = buildGapTimeline(entries, assessment);
+    expect(timeline.riskDate).toBeNull();
+    expect(timeline.buckets.every((b) => b.riskLevel === "ok")).toBe(true);
+    const train = recommendActions(assessment).find((a) => a.type === "train_existing_worker");
+    expect(train?.evidence.gapKind).toBe("skill");
+    expect(train?.evidence.workerIds).toEqual(["learner"]);
+  });
+});

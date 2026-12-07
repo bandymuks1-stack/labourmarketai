@@ -19,8 +19,13 @@
  *
  * Severity and riskDate use the PROVEN shortfall only: what stays short even
  * if every worker whose coverage is unknown covered it (`provenShortfall`),
- * taken per requirement as the largest over headcount, certificate,
- * supervisor and skill (`requirementProvenShortfall`).
+ * taken per requirement as the largest over headcount, certificate and
+ * supervisor (`requirementProvenShortfall`). A skill gap is NOT part of it:
+ * the fit rule accepts profession OR half the skills, so a skill is not
+ * mandatory per head the way a certificate (`slotQualification`) or
+ * supervision is. A line staffed by workers who fit without one skill is
+ * staffed; the skill stays in the bucket's `missingSkills` and in the
+ * training advice, and never makes the line "critical" or dates a risk.
  * A gap that is only unknown is never "critical" and never dates a risk; it
  * stays in the bucket's `shortfall` (what was read) and in the unknown
  * capacity count (SEP-7).
@@ -112,13 +117,14 @@ export function provenShortfall(g: {
 }
 
 /** A requirement's largest PROVEN shortage over the dimensions that can stop
- *  the work: headcount, a certificate, supervision, a skill. A full crew
- *  without the mandatory certificate is short, not ok. */
+ *  the work: headcount, a mandatory certificate, supervision. A full crew
+ *  without the mandatory certificate is short, not ok. Skill gaps are left
+ *  out on purpose: skills are not per-head mandatory under the fit rule, so a
+ *  skill-only gap is missing-skill / training advice, not a risk. */
 export function requirementProvenShortfall(r: RequirementCapacity): number {
   return Math.max(
     provenShortfall(r.headcountGap),
     ...r.certificateGaps.map(provenShortfall),
-    ...r.skillGaps.map(provenShortfall),
     r.supervisorGap ? provenShortfall(r.supervisorGap) : 0,
   );
 }
@@ -219,8 +225,9 @@ export function buildGapTimeline(
       0,
     );
     // Severity and the risk date read the largest proven shortage of each
-    // requirement (headcount, certificate, supervisor, skill), not headcount
-    // alone: a proven certificate shortage with a full crew is still a risk.
+    // requirement (headcount, certificate, supervisor), not headcount alone:
+    // a proven certificate shortage with a full crew is still a risk. A
+    // skill-only gap is not (see requirementProvenShortfall).
     const proven = inBucket.reduce(
       (s, r) => s + requirementProvenShortfall(r),
       0,
