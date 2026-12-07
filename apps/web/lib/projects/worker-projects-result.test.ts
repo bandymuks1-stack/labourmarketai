@@ -12,7 +12,9 @@ type Res = { data?: unknown; error?: unknown };
 
 function fakeClient(opts: {
   user?: { id: string } | null;
+  authError?: { name: string } | null;
   worker?: { id: string } | null;
+  workerError?: unknown;
   assignments?: Res;
   projects?: Res;
   teams?: Res;
@@ -20,14 +22,17 @@ function fakeClient(opts: {
   const user = opts.user === undefined ? { id: "me" } : opts.user;
   const res = (r?: Res, fallback: unknown = []) => ({ data: r?.data ?? fallback, error: r?.error ?? null });
   return {
-    auth: { getUser: async () => ({ data: { user } }) },
+    auth: { getUser: async () => ({ data: { user }, error: opts.authError ?? null }) },
     rpc: async () => res(opts.teams),
     from: (table: string) => {
       if (table === "workers") {
         return {
           select: () => ({
             eq: () => ({
-              maybeSingle: async () => ({ data: opts.worker === undefined ? { id: "w1" } : opts.worker, error: null }),
+              maybeSingle: async () =>
+                opts.workerError
+                  ? { data: null, error: opts.workerError }
+                  : { data: opts.worker === undefined ? { id: "w1" } : opts.worker, error: null },
             }),
           }),
         };
@@ -59,6 +64,16 @@ afterEach(() => {
 const ASSIGNMENT = { project_id: "p1", status: "active", assigned_at: "2026-10-01T00:00:00Z" };
 
 describe("listWorkerProjectsResult", () => {
+  it("a FAILED auth call is UNAVAILABLE, not \"no projects\"", async () => {
+    const m = await load(fakeClient({ user: null, authError: { name: "AuthRetryableFetchError" } }));
+    expect(await m.getOwnWorkerIdResult()).toEqual({ status: "unavailable" });
+  });
+
+  it("a clean no-session answer is no own worker id", async () => {
+    const m = await load(fakeClient({ user: null, authError: { name: "AuthSessionMissingError" } }));
+    expect(await m.getOwnWorkerIdResult()).toEqual({ status: "ok", workerId: null });
+  });
+
   it("an assignments-query error is UNAVAILABLE, not empty", async () => {
     const m = await load(fakeClient({ assignments: { error: { code: "42501" } } }));
     expect(await m.listWorkerProjectsResult()).toEqual({ status: "unavailable" });
@@ -67,6 +82,14 @@ describe("listWorkerProjectsResult", () => {
   it("a projects-query error is UNAVAILABLE, not empty", async () => {
     const m = await load(fakeClient({ assignments: { data: [ASSIGNMENT] }, projects: { error: { code: "XX000" } } }));
     expect(await m.listWorkerProjectsResult()).toEqual({ status: "unavailable" });
+  });
+
+  it("a worker-row read error is UNAVAILABLE, not \"no projects\"", async () => {
+    const m = await load(fakeClient({ workerError: { code: "57014" } }));
+    expect(await m.listWorkerProjectsResult()).toEqual({ status: "unavailable" });
+    expect(await m.getOwnWorkerIdResult()).toEqual({ status: "unavailable" });
+    // The historical lossy reader keeps its shape.
+    expect(await m.getOwnWorkerId()).toBeNull();
   });
 
   it("no worker row and no assignment are successful EMPTY reads", async () => {

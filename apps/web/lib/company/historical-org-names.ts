@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -28,9 +29,25 @@ export async function readHistoricalOrgNames(
   supabase: SupabaseClient,
   ids: readonly string[],
 ): Promise<Map<string, OrgNames>> {
-  const out = new Map<string, OrgNames>();
   const want = [...new Set(ids)].slice(0, 100);
-  if (want.length === 0) return out;
+  if (want.length === 0) return new Map<string, OrgNames>();
+  // REQUEST-SCOPED (DB load, 2026-12-02): several readers of one render name
+  // the same ended organizations (edge logs: the same RPC 4x in one journal
+  // load). Same client, same sorted ids → one RPC per render; a copy is
+  // returned so no caller can change another's answer.
+  return new Map(await readHistoricalOrgNamesOnce(supabase, [...want].sort().join(",")));
+}
+
+const readHistoricalOrgNamesOnce = cache(
+  (supabase: SupabaseClient, idsKey: string): Promise<Map<string, OrgNames>> =>
+    readHistoricalOrgNamesNow(supabase, idsKey.split(",")),
+);
+
+async function readHistoricalOrgNamesNow(
+  supabase: SupabaseClient,
+  want: string[],
+): Promise<Map<string, OrgNames>> {
+  const out = new Map<string, OrgNames>();
   for (const fn of ["my_historical_organization_names_v2", "my_historical_organization_names_v1"]) {
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -279,9 +279,33 @@ export default async function NetworkPage({
   // gating that panel on ownership alone hid it from admin members the
   // server would have accepted. Read ONLY when the approvals area is open —
   // the relationship screen must not pay for the governance stack.
-  const [orgsResult, governedOrganizations] = await Promise.all([
+  //
+  // ONE ROUND TRIP, NOT FIVE (screen-to-screen speed, 2026-12-02). The
+  // relationship screen's own batch (below) and the people search depend on
+  // nothing the organization reads return, so they START here, beside them,
+  // instead of after four serial stages (owned organizations → their
+  // capabilities → invitation organizations → their capabilities). An
+  // administration area still never starts them. A rejection surfaces where
+  // the batch is awaited, exactly as before; the no-op catch only stops an
+  // early return from leaving it unhandled.
+  const readRelationshipScreen = () =>
+    Promise.all([
+      listManagedProjects(),
+      listMyEngagementsResult(),
+      listMySentInvitations(),
+      listInvitationsForMe(),
+      listMyTeamEnquiries(),
+      getEmployerOwnerProfileId(),
+      loadCanonicalDemand(),
+    ]);
+  const relationshipScreenRead = openArea ? null : readRelationshipScreen();
+  relationshipScreenRead?.catch(() => {});
+  const searchRead = !openArea && invite !== "1" && q ? searchPeopleAndCompanies(q) : null;
+  searchRead?.catch(() => {});
+  const [orgsResult, governedOrganizations, invitationOrganizationsRead] = await Promise.all([
     getOwnedOrganizations(),
     openArea === "approvals" ? getGovernedOrganizations() : Promise.resolve([]),
+    getInvitationOrganizations(),
   ]);
   /**
    * ONE LABEL, RESOLVED ONCE, FOR EVERY CONSUMER OF THIS LIST.
@@ -362,27 +386,27 @@ export default async function NetworkPage({
    * empty list, which fails CLOSED — the capacity shows as unavailable rather
    * than being silently offered.
    */
-  const organizationCapabilities = await Promise.all(
-    organizations.map((o) => readOrganizationCapabilities(o.id)),
-  );
-  const organizationsWithCapabilities = organizations.map((o, i) => ({
-    ...o,
-    capabilities: organizationCapabilities[i] ?? [],
-  }));
-
   /**
    * The invite panel's organizations: the owned ones above, plus every other
    * organization whose invitations this person may manage — an owner/admin
    * membership, or a member the owner delegated invitation management to
    * (owner direction 2026-09-24; never a job title). The mirror of
    * `invitation_org_authority_v1`; `create_invitation_v2` re-checks it.
+   * (Read in the organization batch above.)
    */
-  const invitationOrganizations = (await getInvitationOrganizations())
+  const invitationOrganizations = invitationOrganizationsRead
     .filter((g) => !organizations.some((o) => o.id === g.id))
     .map((g) => ({ id: g.id, name: g.name || t("organizations.unnamed") }));
-  const invitationCapabilities = await Promise.all(
-    invitationOrganizations.map((o) => readOrganizationCapabilities(o.id)),
+  // Both capability sets in one round trip.
+  const capabilityReads = await Promise.all(
+    [...organizations, ...invitationOrganizations].map((o) => readOrganizationCapabilities(o.id)),
   );
+  const organizationCapabilities = capabilityReads.slice(0, organizations.length);
+  const invitationCapabilities = capabilityReads.slice(organizations.length);
+  const organizationsWithCapabilities = organizations.map((o, i) => ({
+    ...o,
+    capabilities: organizationCapabilities[i] ?? [],
+  }));
   const inviteOrganizations = [
     ...organizationsWithCapabilities,
     ...invitationOrganizations.map((o, i) => ({
@@ -451,15 +475,9 @@ export default async function NetworkPage({
     // employer → person invitation. Composed from the ONE canonical demand
     // read (never a second `customer_requests` reader).
     canonicalDemand,
-  ] = await Promise.all([
-    listManagedProjects(),
-    listMyEngagementsResult(),
-    listMySentInvitations(),
-    listInvitationsForMe(),
-    listMyTeamEnquiries(),
-    getEmployerOwnerProfileId(),
-    loadCanonicalDemand(),
-  ]);
+    // Started beside the organization reads above; `openArea` returned before
+    // this line, so the started read is always there.
+  ] = await (relationshipScreenRead ?? readRelationshipScreen());
   // A failed engagement read is UNKNOWN: the section says "could not load"
   // rather than showing the empty state that invites a first invitation.
   const engagements = engagementsRead.kind === "ok" ? engagementsRead.rows : [];
@@ -527,7 +545,7 @@ export default async function NetworkPage({
     );
   }
 
-  const search = q ? await searchPeopleAndCompanies(q) : null;
+  const search = q ? await (searchRead ?? searchPeopleAndCompanies(q)) : null;
   // WHICH discovered people may actually be messaged (§8.1, default-closed):
   // the same resolver the open-conversation action uses, so the button is
   // drawn only where pressing it can succeed.

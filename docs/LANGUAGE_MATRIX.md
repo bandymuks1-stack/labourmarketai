@@ -106,6 +106,28 @@ arguments as `en`) and the English interface. Any other language (`da`, `fr`,
 interface languages. Code: `planInvitationLanguage` in
 `lib/invitations/email-content.ts`.
 
+**Measured 2026-12-02 (unrouted catalogs, base + six taxonomy files, 17,532
+`en` leaves):**
+
+| locale | missing keys | `[EN]` | identical to `en` | ICU argument names differ | legal leaves missing / `[EN]` |
+|---|---|---|---|---|---|
+| uk | 0 | 0 | 58 (names, units, placeholders) | 1 → **0** | 0 / 0 |
+| da | 262 | 3 | 368 → **293** | 0 | 262 / 3 |
+| lv | 10,561 | 2,998 | 218 | 2 → **0** | 262 / 3 |
+| et | 10,561 | 3,015 | 227 | 2 → **0** | 262 / 3 |
+| no | 10,561 | 2,919 | 248 | 2 → **0** | 262 / 3 |
+
+The ICU fixes: `uk invitations.email.validity` had dropped `{days}` (a 30-day
+invitation said 14), and `lv/et/no` dropped `{count}` from
+`personalWorkspace.readiness.complete` and kept a plain `{count}` where `en`
+inflects. 75 Danish values that were still English (theme, downloads,
+country names, pricing, history duplicates, agency drafts) are translated;
+the remaining identical values are words Danish shares with English (Status,
+Type, Team, Start, Transport). `lib/guards/i18n-icu-arguments.test.ts` now
+requires every translated value in every catalog to keep `en`'s argument
+names. `lv/et/no` still lack 60% of the keys: activating any of them needs
+about 13,500 new translations each first.
+
 ---
 
 ## 3. PER-JOURNEY MATRIX
