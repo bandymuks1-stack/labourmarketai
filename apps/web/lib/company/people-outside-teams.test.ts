@@ -30,7 +30,17 @@ describe("the company's people, from its own roster reads", () => {
         { profileId: "pd", name: "Dora" },
       ],
       capped: false,
+      incomplete: false,
     });
+  });
+
+  it("a failed engagement-members read keeps the legacy half and says the list is incomplete", () => {
+    // getOrgMembersData answers members: [] when its read failed; that is
+    // UNKNOWN, not "nobody joined by invitation".
+    const roster = companyRosterPeople(ok([worker("pa", "Ana")]), [], 50, { membersReadFailed: true });
+    expect(roster).toEqual({ people: [{ profileId: "pa", name: "Ana" }], capped: false, incomplete: true });
+    expect(peopleOutsideTeams(roster, [])?.incomplete).toBe(true);
+    expect(companyRosterPeople(ok([worker("pa", "Ana")]), [], 50)?.incomplete).toBe(false);
   });
 
   it("an unreadable roster is UNKNOWN, never an empty company", () => {
@@ -55,7 +65,7 @@ describe("people outside every team", () => {
   it("is the roster minus every team member, by name", () => {
     expect(
       peopleOutsideTeams(roster, [{ members: [{ profileId: "pa" }] }, { members: [{ profileId: "pb" }] }]),
-    ).toEqual({ people: [{ profileId: "pc", name: "Cy" }, { profileId: "pz", name: "Zed" }], capped: false });
+    ).toEqual({ people: [{ profileId: "pc", name: "Cy" }, { profileId: "pz", name: "Zed" }], capped: false, incomplete: false });
   });
 
   it("includes a person no invite picker held (joined by link, beyond the picker's bound)", () => {
@@ -73,6 +83,6 @@ describe("people outside every team", () => {
   });
 
   it("carries the roster's bound", () => {
-    expect(peopleOutsideTeams({ people: [], capped: true }, [])).toEqual({ people: [], capped: true });
+    expect(peopleOutsideTeams({ people: [], capped: true, incomplete: false }, [])).toEqual({ people: [], capped: true, incomplete: false });
   });
 });

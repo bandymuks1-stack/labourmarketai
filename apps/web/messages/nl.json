@@ -7807,10 +7807,11 @@
       "kindTeam": "ploeg",
       "teamEmpty": "Nog geen leden.",
       "company": "Bedrijf",
-      "teamsCount": "ploegen",
+      "teamsCount": "{count, plural, one {ploeg} other {ploegen}}",
       "noTeams": "Nog geen ploegen.",
       "outside": "Niet in een ploeg",
       "outsideCapped": "Gebaseerd op de eerste {count} mensen van de lijst – anderen staan hier mogelijk niet bij.",
+      "outsideIncomplete": "De mensen die via een uitnodiging zijn toegetreden, konden niet worden gelezen – deze lijst is mogelijk onvolledig.",
       "ownerRoot": "Uw ploegen",
       "ownerScopeNote": "Ploegen zijn niet aan één bedrijf gekoppeld en worden daarom als de uwe getoond, niet onder {company}."
     },

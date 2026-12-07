@@ -546,7 +546,10 @@ export default async function CompanyPeoplePage({
               scope={teamStructureScope(orgContext.organizations, companyRow.id)}
               // "Not in a team" = this company's roster (both roster reads
               // above) minus team members - never the bounded invite pickers.
-              roster={companyRosterPeople(workersResult, orgMembers?.members ?? null, COMPANY_ROSTER_READ_LIMIT)}
+              // A failed members read is not "nobody joined by invitation".
+              roster={companyRosterPeople(workersResult, orgMembers?.members ?? null, COMPANY_ROSTER_READ_LIMIT, {
+                membersReadFailed: orgMembers?.membersReadFailed === true,
+              })}
               rosterReadLimit={COMPANY_ROSTER_READ_LIMIT}
             />
           ) : (

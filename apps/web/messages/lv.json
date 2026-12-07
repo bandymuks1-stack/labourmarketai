@@ -8473,10 +8473,11 @@
       "kindTeam": "komanda",
       "teamEmpty": "Dalībnieku vēl nav.",
       "company": "Uzņēmums",
-      "teamsCount": "komandas",
+      "teamsCount": "{count, plural, zero {komandu} one {komanda} other {komandas}}",
       "noTeams": "Komandu vēl nav.",
       "outside": "Nav komandā",
       "outsideCapped": "Pēc pirmajiem {count} cilvēkiem sarakstā – citi cilvēki šeit var nebūt parādīti.",
+      "outsideIncomplete": "Neizdevās nolasīt cilvēkus, kas pievienojās ar ielūgumu, – saraksts var būt nepilnīgs.",
       "ownerRoot": "Jūsu komandas",
       "ownerScopeNote": "Komandas nav piesaistītas vienam uzņēmumam, tāpēc tās ir parādītas kā jūsu, nevis zem {company}."
     },

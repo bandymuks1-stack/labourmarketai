@@ -7807,10 +7807,11 @@
       "kindTeam": "komanda",
       "teamEmpty": "Narių dar nėra.",
       "company": "Įmonė",
-      "teamsCount": "komandos",
+      "teamsCount": "{count, plural, one {komanda} few {komandos} other {komandų}}",
       "noTeams": "Komandų dar nėra.",
       "outside": "Ne komandoje",
       "outsideCapped": "Pagal pirmuosius {count} sąrašo žmones — kiti žmonės čia gali būti nerodomi.",
+      "outsideIncomplete": "Nepavyko perskaityti per kvietimą prisijungusių žmonių — sąrašas gali būti nepilnas.",
       "ownerRoot": "Jūsų komandos",
       "ownerScopeNote": "Komandos nesusietos su viena įmone, todėl rodomos kaip jūsų, o ne po {company}."
     },

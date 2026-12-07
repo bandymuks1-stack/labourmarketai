@@ -7346,10 +7346,11 @@
       "kindTeam": "hold",
       "teamEmpty": "Ingen medlemmer endnu.",
       "company": "Virksomhed",
-      "teamsCount": "hold",
+      "teamsCount": "{count, plural, one {hold} other {hold}}",
       "noTeams": "Ingen hold endnu.",
       "outside": "Ikke på et hold",
       "outsideCapped": "Ud fra de første {count} personer på listen – flere personer vises måske ikke her.",
+      "outsideIncomplete": "Personer, der kom med via invitation, kunne ikke læses – listen er måske ikke komplet.",
       "ownerRoot": "Dine hold",
       "ownerScopeNote": "Holdene er ikke knyttet til én virksomhed og vises derfor som dine, ikke under {company}."
     },

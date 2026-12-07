@@ -12,7 +12,11 @@
  * rows; when it returned that many, more people may exist and the result says
  * `capped` - the caller states that the list rests on the rows read, never
  * that it is complete. `null` = UNKNOWN: the roster could not be read, so "in
- * no team" cannot be said for anyone; the caller shows no such group.
+ * no team" cannot be said for anyone; the caller shows no such group. When
+ * only the engagement members read failed (`getOrgMembersData`'s
+ * `membersReadFailed`), the legacy half is still known: the result keeps it
+ * and says `incomplete`, so the caller states that people who joined only by
+ * invitation may be missing instead of presenting the list as whole.
  */
 
 /** Relationships whose people belong to a company's team pool (an employee,
@@ -25,6 +29,9 @@ export type CompanyRoster = {
   readonly people: readonly RosterPerson[];
   /** The roster read returned as many rows as it may read: more may exist. */
   readonly capped: boolean;
+  /** The engagement members read failed: people who joined only by an
+   *  invitation are unknown and may be missing from `people`. */
+  readonly incomplete: boolean;
 };
 
 type RosterRow = {
@@ -47,6 +54,7 @@ export function companyRosterPeople(
   roster: { readonly kind: string; readonly rows?: readonly RosterRow[] } | null,
   members: readonly MemberRow[] | null,
   readLimit: number,
+  { membersReadFailed = false }: { readonly membersReadFailed?: boolean } = {},
 ): CompanyRoster | null {
   if (!roster || roster.kind !== "ok" || !roster.rows) return null;
   const rows = roster.rows;
@@ -61,17 +69,17 @@ export function companyRosterPeople(
     if (!m.profileId || m.isRegisteredOwner || !poolSlugs.has(m.role) || people.has(m.profileId)) continue;
     people.set(m.profileId, { profileId: m.profileId, name: m.name });
   }
-  return { people: [...people.values()], capped: rows.length >= readLimit };
+  return { people: [...people.values()], capped: rows.length >= readLimit, incomplete: membersReadFailed };
 }
 
 export function peopleOutsideTeams(
   roster: CompanyRoster | null,
   teams: readonly { readonly members: readonly { readonly profileId: string }[] }[],
-): { readonly people: readonly RosterPerson[]; readonly capped: boolean } | null {
+): CompanyRoster | null {
   if (roster === null) return null;
   const inSomeTeam = new Set(teams.flatMap((t) => t.members.map((m) => m.profileId)));
   const people = roster.people
     .filter((p) => !inSomeTeam.has(p.profileId))
     .sort((a, b) => a.name.localeCompare(b.name));
-  return { people, capped: roster.capped };
+  return { people, capped: roster.capped, incomplete: roster.incomplete };
 }

@@ -8473,10 +8473,11 @@
       "kindTeam": "meeskond",
       "teamEmpty": "Liikmeid veel pole.",
       "company": "Ettevõte",
-      "teamsCount": "meeskonda",
+      "teamsCount": "{count, plural, one {meeskond} other {meeskonda}}",
       "noTeams": "Meeskondi veel pole.",
       "outside": "Meeskonnata",
       "outsideCapped": "Nimekirja esimese {count} inimese põhjal – teisi inimesi ei pruugi siin näidata.",
+      "outsideIncomplete": "Kutse kaudu liitunud inimesi ei õnnestunud lugeda – nimekiri võib olla puudulik.",
       "ownerRoot": "Teie meeskonnad",
       "ownerScopeNote": "Meeskonnad ei ole seotud ühe ettevõttega, seega on need näidatud teie omadena, mitte ettevõtte {company} all."
     },

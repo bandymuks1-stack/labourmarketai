@@ -8473,10 +8473,11 @@
       "kindTeam": "arbeidslag",
       "teamEmpty": "Ingen medlemmer ennå.",
       "company": "Bedrift",
-      "teamsCount": "arbeidslag",
+      "teamsCount": "{count, plural, one {arbeidslag} other {arbeidslag}}",
       "noTeams": "Ingen team ennå.",
       "outside": "Ikke i noe team",
       "outsideCapped": "Ut fra de første {count} personene på listen – flere personer vises kanskje ikke her.",
+      "outsideIncomplete": "Personer som ble med via invitasjon, kunne ikke leses – listen er kanskje ikke fullstendig.",
       "ownerRoot": "Dine team",
       "ownerScopeNote": "Teamene er ikke knyttet til én bedrift og vises derfor som dine, ikke under {company}."
     },

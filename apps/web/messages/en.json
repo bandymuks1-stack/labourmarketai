@@ -7807,10 +7807,11 @@
       "kindTeam": "team",
       "teamEmpty": "No members yet.",
       "company": "Company",
-      "teamsCount": "teams",
+      "teamsCount": "{count, plural, one {team} other {teams}}",
       "noTeams": "No teams yet.",
       "outside": "Not in a team",
       "outsideCapped": "Based on the first {count} people on the roster — more people may not be listed here.",
+      "outsideIncomplete": "The people who joined by invitation could not be read — this list may be incomplete.",
       "ownerRoot": "Your teams",
       "ownerScopeNote": "Teams are not linked to one company, so they are shown as your own, not under {company}."
     },

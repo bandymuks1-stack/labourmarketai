@@ -12,7 +12,8 @@ import type { TeamStructureScope } from "@/lib/company/team-structure-scope";
  * A view only. It reads no new data and stores nothing: the teams and their
  * members are what the teams panel holds; "not in a team" is the company's
  * roster (the people page's own roster reads) minus every team member, with
- * the roster read's bound stated when it was reached. Names only; an id is
+ * the roster read's bound stated when it was reached, and a failed members
+ * read stated as an incomplete list. Names only; an id is
  * never shown as a name. A team (a shift, a care team, a crew) has no stored
  * link to a parent team, so this is two levels and never draws a hierarchy
  * the data does not hold. Nor does a team have a stored link to a company:
@@ -58,7 +59,7 @@ export async function CompanyTeamStructure({
         </span>
       ),
       count: teams.length,
-      meta: t("teamsCount"),
+      meta: t("teamsCount", { count: teams.length }),
       empty: t("noTeams"),
       children: [
         ...teamNodes,
@@ -88,6 +89,11 @@ export async function CompanyTeamStructure({
         </p>
       ) : null}
       <StructureTree label={t("title")} nodes={nodes} openDepth={2} testId="company-team-tree" />
+      {outside?.incomplete ? (
+        <p className="text-meta leading-relaxed text-text-muted" data-testid="company-team-outside-incomplete">
+          {t("outsideIncomplete")}
+        </p>
+      ) : null}
       {outside?.capped ? (
         <p className="text-meta leading-relaxed text-text-muted" data-testid="company-team-outside-capped">
           {t("outsideCapped", { count: rosterReadLimit })}
