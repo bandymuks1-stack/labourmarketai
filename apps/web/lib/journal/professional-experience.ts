@@ -633,11 +633,21 @@ class JournalPool {
   }
 
   /** Hours of `clock` inside the journal's not yet matched clock spans;
-   *  those minutes are matched and removed. */
-  takeTime(clock: { readonly start: string; readonly end: string }): number {
+   *  those minutes are matched and removed. With `within`, only the part
+   *  of `clock` inside `within` (a linked entry's own span). */
+  takeTime(
+    clock: { readonly start: string; readonly end: string },
+    within?: { readonly start: string; readonly end: string },
+  ): number {
     if (!this.intervals) return 0;
-    const x = clockInterval(clock);
+    let x = clockInterval(clock);
     if (!x) return 0;
+    if (within) {
+      const w = clockInterval(within);
+      if (!w) return 0;
+      x = [Math.max(x[0], w[0]), Math.min(x[1], w[1])];
+      if (x[1] <= x[0]) return 0;
+    }
     let minutes = 0;
     const next: [number, number][] = [];
     for (const [a, b] of this.intervals) {
@@ -832,8 +842,11 @@ export function deriveProfessionalExperience(input: {
           const e = entryDayById.get(r.journalEntryId!);
           if (!e || e.day !== r.workDate || orgOfEntry(e) !== r.organizationId) continue;
           const left = linkedEntryLeft.get(e.entryId) ?? e.hours;
+          if (left <= EPS_H) continue;
           linkedEntryLeft.set(e.entryId, left - pool.take(Math.min(r.hours, left), [e.projectId ?? UNPROJECTED]));
-          if (r.clock) pool.takeTime(r.clock);
+          // Only the minutes the record shares with ITS entry's own span: the
+          // day's other entries keep their time.
+          if (r.clock && e.clock) pool.takeTime(r.clock, e.clock);
         }
         // 2. Clock spans on both sides: the strongest signal there is.
         const unclocked: WorkIntelligenceOrganizationRecord[] = [];

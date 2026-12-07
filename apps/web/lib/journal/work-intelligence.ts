@@ -474,6 +474,9 @@ export type JournalEntryDay = {
   readonly hours: number;
   readonly engagementContextId: string | null;
   readonly projectId: string | null;
+  /** The entry's own clock span (`work_start`–`work_end`, HH:MM), only
+   *  when it stated both. */
+  readonly clock?: { readonly start: string; readonly end: string };
 };
 
 /**
@@ -1307,13 +1310,18 @@ export function deriveWorkIntelligence(
     );
   const entryIds = derived.map((d) => d.entry.entryId).sort();
   const entryDays: JournalEntryDay[] = derived
-    .map((d) => ({
-      entryId: d.entry.entryId,
-      day: d.time.day,
-      hours: d.time.totalHours,
-      engagementContextId: d.entry.engagementContextId ?? null,
-      projectId: d.entry.projectId ?? null,
-    }))
+    .map((d) => {
+      const start = clockOf(d.entry.metrics, "work_start");
+      const end = clockOf(d.entry.metrics, "work_end");
+      return {
+        entryId: d.entry.entryId,
+        day: d.time.day,
+        hours: d.time.totalHours,
+        engagementContextId: d.entry.engagementContextId ?? null,
+        projectId: d.entry.projectId ?? null,
+        ...(start && end ? { clock: { start, end } } : {}),
+      };
+    })
     .sort((x, y) => x.entryId.localeCompare(y.entryId));
 
   // ── months (always all-time — the evolution axis) ─────────────────────

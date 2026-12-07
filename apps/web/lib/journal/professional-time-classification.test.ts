@@ -259,6 +259,56 @@ describe("each journal hour is matched at most once (PR #4021 review)", () => {
     expect(e.hours).toMatchObject({ total: 14, mayOverlap: 6, range: { min: 8, max: 14 } });
   });
 
+  it("a link removes only the clock minutes it shares with its own entry; the day's other entries keep their time", () => {
+    // E1 08–10, E2 10–16. R1 08–16 linked to E1; R2 10–16 unlinked is E2's time.
+    const e = exp(
+      [entry("e1", CTX, "2026-11-02", 2, { clock: ["08:00", "10:00"] }), entry("e2", CTX, "2026-11-02", 6, { clock: ["10:00", "16:00"] })],
+      [
+        day("r1", "2026-11-02", 8, { clock: ["08:00", "16:00"], journalEntryId: "e1" }),
+        day("r2", "2026-11-02", 6, { clock: ["10:00", "16:00"] }),
+      ],
+    );
+    const r2 = orgLine(e).find((l) => l.sameDay !== "linked_duplicate");
+    expect(r2?.sameDay).not.toBe("complementary");
+    expect(r2).toMatchObject({ sameDay: "same_time", counted: false, hours: 6 });
+    expect(e.hours).toMatchObject({ total: 8, range: null });
+  });
+
+  it("a link to an entry of another organization, or of no organization, takes no hours or time of the day", () => {
+    for (const ctx of [CTX_STUDY, null]) {
+      const e = exp(
+        [entry("e1", ctx, "2026-11-02", 8), entry("e2", CTX, "2026-11-02", 8)],
+        [day("r1", "2026-11-02", 8, { journalEntryId: "e1" }), day("r2", "2026-11-02", 8)],
+      );
+      expect(orgLine(e).find((l) => l.sameDay === "linked_duplicate")).toMatchObject({ counted: false, hours: 8 });
+      expect(orgLine(e).find((l) => l.counted)).toMatchObject({ sameDay: "uncertain", hours: 8, mayOverlapHours: 8 });
+    }
+  });
+
+  it("a link takes its entry's own project hours, not another project's of the day", () => {
+    // E1 on P is linked by a record that names Q; the day's Q hours stay for R2 on Q.
+    const e = exp(
+      [entry("e1", CTX, "2026-11-02", 4, { project: "p-p" }), entry("e2", CTX, "2026-11-02", 4, { project: "p-q" })],
+      [day("r1", "2026-11-02", 4, { project: "p-q", journalEntryId: "e1" }), day("r2", "2026-11-02", 4, { project: "p-q" })],
+    );
+    expect(orgLine(e).find((l) => l.sameDay !== "linked_duplicate")).toMatchObject({ sameDay: "probable_duplicate", counted: false, hours: 4 });
+    expect(e.hours).toMatchObject({ total: 8, notCounted: 8, range: null });
+  });
+
+  it("several records linking one entry share that entry's hours; the rest of the day stays to match", () => {
+    // E1 4 h linked by R1a (3 h) and R1b (3 h): together they take E1's 4 h only; E2's 4 h stay for R2.
+    const e = exp(
+      [entry("e1", CTX, "2026-11-02", 4), entry("e2", CTX, "2026-11-02", 4)],
+      [
+        day("r1a", "2026-11-02", 3, { journalEntryId: "e1" }),
+        day("r1b", "2026-11-02", 3, { journalEntryId: "e1" }),
+        day("r2", "2026-11-02", 4),
+      ],
+    );
+    expect(orgLine(e).find((l) => l.counted)).toMatchObject({ sameDay: "uncertain", hours: 4, mayOverlapHours: 4 });
+    expect(e.hours).toMatchObject({ total: 12, mayOverlap: 4, range: { min: 8, max: 12 } });
+  });
+
   it("clock time matched to one record is not matched to a second record again", () => {
     const e = exp(
       [entry("j1", CTX, "2026-11-02", 4, { clock: ["08:00", "12:00"] })],
