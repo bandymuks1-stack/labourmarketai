@@ -17159,7 +17159,8 @@
       "refresh": "Aus dem Journal aktualisieren",
       "submit": "Zur Freigabe einreichen",
       "sync": "Status aktualisieren",
-      "exportCsv": "CSV herunterladen"
+      "exportCsv": "CSV herunterladen",
+      "exportXlsx": "Excel herunterladen"
     },
     "org": {
       "title": "Stundenzettel des Teams",
