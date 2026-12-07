@@ -133,7 +133,7 @@ export async function WorkWeek({
             const pct = d.recordedMinutes > 0 ? Math.max(6, (d.recordedMinutes / scale) * 100) : 0;
             return (
               <div key={d.day} className="flex flex-col items-center gap-1.5">
-                <span className="h-4 font-mono text-[0.625rem] tabular-nums text-text-secondary">
+                <span className="h-[1.125rem] font-mono text-meta tabular-nums text-text-secondary">
                   {d.recordedMinutes > 0 ? compactHours(d.recordedMinutes, locale) : ""}
                 </span>
                 <div className="relative flex h-20 w-full items-end justify-center rounded-md bg-ink-800/40 sm:h-24">
@@ -152,7 +152,7 @@ export async function WorkWeek({
                   ) : null}
                 </div>
                 <span
-                  className={`font-mono text-[0.625rem] uppercase tracking-label ${
+                  className={`font-mono text-meta uppercase tracking-label ${
                     d.isToday ? "text-brand-blue" : "text-text-muted"
                   }`}
                 >
@@ -267,7 +267,7 @@ function DayColumn({
           <WorkBlock key={b.id} b={b} t={t} dur={dur} scale={scale} index={i} />
         ))}
         {empty ? (
-          <span className="self-center py-1 text-meta text-text-muted/60 lg:mt-auto lg:self-start">
+          <span className="self-center py-1 text-meta text-text-muted lg:mt-auto lg:self-start">
             {d.isFuture ? "" : "—"}
           </span>
         ) : null}
@@ -299,7 +299,7 @@ function PlanBand({
         continuesAfter ? "rounded-r-none border-r-0" : "rounded-r-md"
       } ${p.conflict ? "ring-1 ring-inset ring-state-danger/60" : ""}`}
     >
-      <span className="flex items-center gap-1.5 font-mono text-[0.625rem] uppercase tracking-label">
+      <span className="flex items-center gap-1.5 font-mono text-meta uppercase tracking-label">
         {t(`source.${p.sourceType}`)}
         {p.startTime ? <span className="text-text-muted">{p.startTime}</span> : null}
         {p.conflict ? (
@@ -312,12 +312,12 @@ function PlanBand({
         {p.label ?? t(`fallback.${p.sourceType}`)}
       </span>
       {(p.place || p.organization) && !continuesBefore ? (
-        <span className="truncate text-[0.6875rem] text-text-secondary">
+        <span className="truncate text-meta text-text-secondary">
           {[p.organization, p.place].filter(Boolean).join(" · ")}
         </span>
       ) : null}
       {continuesAfter && !continuesBefore && p.endDate ? (
-        <span className="font-mono text-[0.625rem] text-text-muted">→ {fmtShort(p.endDate)}</span>
+        <span className="font-mono text-meta text-text-muted">→ {fmtShort(p.endDate)}</span>
       ) : null}
     </Link>
   );
@@ -354,7 +354,7 @@ function WorkBlock({
         className={`absolute inset-y-0 left-0 w-1 ${b.confirmed ? "bg-trust-accent" : "bg-brand-cyan/70"}`}
       />
       {where.length > 0 ? (
-        <span className="truncate font-mono text-[0.625rem] font-semibold uppercase tracking-label text-text-secondary">
+        <span className="truncate font-mono text-meta font-semibold uppercase tracking-label text-text-secondary">
           {where.join(" · ")}
         </span>
       ) : null}
@@ -380,7 +380,7 @@ function WorkBlock({
       ) : null}
       {b.confirmed ? (
         <span
-          className="inline-flex items-center gap-1 self-start font-mono text-[0.625rem] font-semibold uppercase tracking-label text-trust-accent"
+          className="inline-flex items-center gap-1 self-start font-mono text-meta font-semibold uppercase tracking-label text-trust-accent"
           data-testid={`planning-week-confirmed-${b.id}`}
         >
           <span aria-hidden>✓</span>
