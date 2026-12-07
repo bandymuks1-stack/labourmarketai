@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 
+import { RenderedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
 import type { EvidenceImportActionState } from "@/lib/organization-evidence/import-actions";
 
 export interface PerformingCompanyFormLabels {
@@ -22,6 +23,7 @@ export interface PerformingCompanyFormLabels {
  * among the caller's own other organizations and an optional note.
  */
 export function PerformingCompanyForm({
+  workspaceId,
   action,
   labels,
   personId,
@@ -31,6 +33,8 @@ export function PerformingCompanyForm({
   labels: PerformingCompanyFormLabels;
   personId: string;
   options: readonly { readonly id: string; readonly name: string }[];
+  /** The workspace the panel render that read these records was in. */
+  workspaceId: string;
 }) {
   const [state, submit, pending] = useActionState<EvidenceImportActionState, FormData>(action, { kind: "idle" });
   const m = state.kind === "ok" && state.note ? /^attributed:(\d+):skipped:(\d+)$/.exec(state.note) : null;
@@ -42,6 +46,7 @@ export function PerformingCompanyForm({
       data-person={personId}
     >
       <input type="hidden" name="person_id" value={personId} />
+      <RenderedWorkspaceField workspaceId={workspaceId} />
       <label className="flex min-w-44 flex-col gap-1">
         <span className="font-mono text-meta uppercase tracking-label text-text-muted">{labels.performedBy}</span>
         <Select

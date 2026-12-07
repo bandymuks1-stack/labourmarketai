@@ -39,7 +39,14 @@ import { OrgDocumentsRegister } from "@/components/app/org-documents-register";
 import { TrainingRegister } from "@/components/app/training-register";
 import { OwnRecognitionsBlock } from "@/components/app/own-recognitions-block";
 import { getWorkerDocumentFiles, type WorkerDocumentFilesResult } from "@/lib/documents/document-files";
-import { parseDocumentNoticeTarget } from "@/lib/documents/document-notice-target";
+import {
+  parseDocumentNoticeOrganization,
+  parseDocumentNoticeTarget,
+} from "@/lib/documents/document-notice-target";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { activeRoleOpensOrgRegister } from "@/lib/company/role-capabilities";
+import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-changed-notice";
+import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
 import { recordRecoveryNotice } from "@/components/app/access-refusal-notice";
 import { PageBack } from "@/components/app/premium/page-back";
 import { parseOrgRegisterFilters } from "@/lib/documents/document-file-model";
@@ -55,6 +62,7 @@ import {
 import type { Role } from "@/lib/auth/actions";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/documents", "documents.title");
@@ -121,8 +129,6 @@ const CHIP_BASE =
   "inline-flex min-h-11 items-center rounded-md border px-3 py-1.5 font-mono text-meta uppercase tracking-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 const CHIP_ACTIVE = "border-brand-blue text-brand-blue";
 const CHIP_IDLE = "border-ink-500 text-text-secondary hover:border-brand-blue";
-
-const ORG_ROLES = new Set<Role>(["company", "agency"]);
 
 /** The honest `?docNotice=` vocabulary the document-file actions redirect
  *  with — an unknown value renders nothing (never an error surface). */
@@ -200,6 +206,8 @@ export default async function WorkerDocumentsPage({
     ack?: string;
     workerDocument?: string;
     orgDocument?: string;
+    /** The organization an org-register notice names (its workspace). */
+    org?: string;
     /* Org register (delta v1) filter axes — searchParams only, no route. */
     regStatus?: string;
     regDirection?: string;
@@ -215,6 +223,11 @@ export default async function WorkerDocumentsPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
   const t = await getTranslations("documents");
   const tc = await getTranslations("documentCentre");
   const tf = await getTranslations("documentFiles");
@@ -241,10 +254,38 @@ export default async function WorkerDocumentsPage({
       : target.kind === "org_document"
         ? (await getTranslations("orgDocuments"))("title")
         : t("list.title");
-    const organizationRole = activeRole !== null && ORG_ROLES.has(activeRole);
+    const organizationRole = activeRoleOpensOrgRegister(activeRole);
     const id = user ? target.id : null;
     let panel;
-    if (id && target.kind === "document_acknowledgement") {
+    // A register entry opened from a notice that names its organization
+    // (`?org=`) while ANOTHER workspace is active: the register reads the
+    // active workspace, so offer to open the entry's own workspace (the
+    // people / inbox pattern) instead of answering "unavailable". Not switched
+    // automatically: a render cannot write the workspace cookie (only the
+    // membership-checked switch action can), and opening a link must not
+    // change state. OpenWorkspaceButton is that action in one click, and the
+    // same URL then renders the entry.
+    const noticeOrg = id && target.kind === "org_document" ? parseDocumentNoticeOrganization(sp) : null;
+    if (noticeOrg) {
+      const workspace = await getWorkspaceContext();
+      const owning = workspace.workspaces.find((w) => w.kind === "organization" && w.id === noticeOrg);
+      if (owning && owning.id !== workspace.activeWorkspaceId) {
+        panel = (
+          <WorkspaceChangedNotice state="changed" organizationId={owning.id}
+            labels={await workspaceNoticeLabels()} testId="documents-notice-workspace-changed" />
+        );
+      } else if (!owning && workspace.membershipsComplete === false) {
+        // Not in an INCOMPLETE membership list: unknown, so try again, never
+        // "unavailable" (decision 0022, PR #4014 round 6).
+        panel = (
+          <WorkspaceChangedNotice state="read-failed"
+            labels={await workspaceNoticeLabels()} testId="documents-notice-workspace-read-failed" />
+        );
+      }
+    }
+    if (panel) {
+      // The workspace notice answers this visit.
+    } else if (id && target.kind === "document_acknowledgement") {
       panel = <DocumentAckInbox locale={locale} ackId={id} />;
     } else if (id && target.kind === "org_document" && organizationRole) {
       panel = <OrgDocumentsRegister locale={locale} documentId={id} />;
@@ -283,7 +324,7 @@ export default async function WorkerDocumentsPage({
   // explanationKey, in every locale that has the matrix.
   const tcr = await getTranslations("countryReadiness");
 
-  if (activeRole && ORG_ROLES.has(activeRole)) {
+  if (activeRoleOpensOrgRegister(activeRole)) {
     const org = await getOrgDocumentCentre();
     return (
       <div className="flex flex-col gap-6" data-testid="documents-page">

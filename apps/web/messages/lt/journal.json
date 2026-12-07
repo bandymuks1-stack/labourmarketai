@@ -451,7 +451,8 @@
       "projectOnCard": "Projektas: {name}",
       "noProjectOnCard": "Be projekto"
     },
-    "loadFailed": "Peržiūros eilės nepavyko įkelti. Tai nereiškia, kad peržiūrėti nėra ko — pabandykite dar kartą."
+    "loadFailed": "Peržiūros eilės nepavyko įkelti. Tai nereiškia, kad peržiūrėti nėra ko — pabandykite dar kartą.",
+    "mayBeIncomplete": "Įrašų per daug, kad būtų perskaityti vienu kartu, todėl šis sąrašas gali būti neišsamus."
   },
   "listEmpty": "Kol kas neturite darbo įrašų — jūsų įrašai atsiras čia.",
   "listEmptyTitle": "Pradėkite kurti darbo įrašus",
@@ -862,6 +863,8 @@
     }
   },
   "errors": {
+    "projectsUnreadable": "Jūsų projektų dabar nepavyko perskaityti, todėl niekas neišsaugota. Bandykite dar kartą po akimirkos.",
+    "projectAmbiguous": "Dirbate keliuose projektuose. Prieš išsaugant pasirinkite, kuriam projektui priklauso šios valandos (arba pažymėkite, kad tai ne projekto darbas).",
     "sessionExpired": "Sesija nutrūko. Prisijunkite iš naujo.",
     "noWorkerProfile": "Nerastas darbuotojo profilis. Atidarykite paskyros nustatymus ir įjunkite darbuotojo vaidmenį.",
     "engagementRequired": "Pasirinkite darbo kontekstą (organizaciją ar projektą), prie kurio priklauso šis įrašas.",

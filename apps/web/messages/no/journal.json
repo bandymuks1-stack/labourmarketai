@@ -44,7 +44,7 @@
   "projectAuto": "Prosjekt: {name}",
   "projectViaTeam": "{project} (via team {team})",
   "projectClient": "{project} (kundeprosjekt)",
-  "unconfirmedTimeBlocked": "{count} registrerte varigheter venter fortsatt på gjennomgang og ville ikke bli lagret. Behold eller fjern dem først.",
+  "unconfirmedTimeBlocked": "{count, plural, one {# registrert varighet venter fortsatt på gjennomgang og ville ikke bli lagret.} other {# registrerte varigheter venter fortsatt på gjennomgang og ville ikke bli lagret.}} Behold eller fjern dem først.",
   "entry": {
     "status": {
       "confirmed": "[EN] Confirmed",
@@ -116,7 +116,8 @@
       "entryDeleted": "Oppføringen er slettet — kortet er ikke lenger aktuelt og fjernes fra listen.",
       "staleTerminalHint": "Ingenting ble registrert. Hvis arbeideren lagret en nyere versjon, vises den som et nytt kort i innboksen."
     },
-    "loadFailed": "Gjennomgangskøen kunne ikke lastes. Det betyr ikke at det ikke er noe å gjennomgå — prøv igjen."
+    "loadFailed": "Gjennomgangskøen kunne ikke lastes. Det betyr ikke at det ikke er noe å gjennomgå — prøv igjen.",
+    "mayBeIncomplete": "For mange oppføringer til å lese på én gang, så listen kan være ufullstendig."
   },
   "listEmpty": "[EN] No entries yet.",
   "listTitle": "[EN] Entries",
@@ -291,6 +292,8 @@
     "conflictReload": "Last siden på nytt"
   },
   "errors": {
+    "projectsUnreadable": "[EN] Your projects could not be read right now, so nothing was saved. Try again in a moment.",
+    "projectAmbiguous": "Du er tildelt flere prosjekter. Velg før du lagrer hvilket prosjekt disse timene hører til (eller marker dem som ikke prosjektarbeid).",
     "sessionExpired": "Økten er utløpt. Logg inn på nytt.",
     "noWorkerProfile": "Fant ikke arbeidstakerprofil. Åpne kontoinnstillingene og aktiver arbeidstakerrollen.",
     "engagementRequired": "Velg arbeidskonteksten (organisasjon eller prosjekt) som denne oppføringen hører til.",

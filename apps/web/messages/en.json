@@ -1737,7 +1737,8 @@
       "today": "Last entry — today",
       "yesterday": "Last entry — yesterday",
       "onDate": "Last entry — {date}",
-      "none": "No entries yet"
+      "none": "No entries yet",
+      "unread": "Last entry — could not be read right now"
     },
     "activity": {
       "label": "Today's activity",
@@ -2204,6 +2205,8 @@
         },
         "requestFrom": "Asks to join: {name}",
         "requestUnverified": "Name typed by the learner — not checked by anyone.",
+        "noPendingRequests": "No join requests are waiting.",
+        "groupUnavailable": "This group is no longer available.",
         "membersNotForRole": "Group members are not available to your role. Only the institution's own owner, admin or manager sees and changes membership."
       },
       "learners": {
@@ -4287,6 +4290,15 @@
     "errors": {
       "userAlreadyRegistered": "This email is already registered. Sign in instead.",
       "passwordTooShort": "Password too short (at least {min} characters).",
+      "passwordRules": "The password must include at least one of each: {classes}.",
+      "passwordRulesWithLength": "The password must be at least {min} characters and include at least one of each: {classes}.",
+      "passwordPwned": "This password has appeared in a data breach. Choose a different one.",
+      "passwordWeak": "This password is too weak. Choose a longer or less predictable one.",
+      "passwordClassLower": "lowercase letter",
+      "passwordClassUpper": "uppercase letter",
+      "passwordClassLetter": "letter",
+      "passwordClassDigit": "number",
+      "passwordClassSymbol": "special character (!@#$%)",
       "invalidCredentials": "Incorrect email or password.",
       "invalidEmail": "Invalid email format.",
       "rateLimited": "Too many attempts. Please try again later.",
@@ -4327,7 +4339,7 @@
       "email_label": "Email",
       "email_placeholder": "name@example.com",
       "password_label": "Password",
-      "password_help": "Min. 8 characters, 1 uppercase, 1 number, 1 special (!@#$%).",
+      "password_help": "Min. 8 characters.",
       "confirm_password_label": "Confirm password",
       "submit_label": "Sign up",
       "signing": "Creating...",
@@ -4337,14 +4349,13 @@
       "error_email": "Please enter a valid email address.",
       "error_password_short": "Password must be at least {min} characters.",
       "error_password_mismatch": "Passwords don't match.",
-      "error_password_uppercase": "Password must include an uppercase letter.",
-      "error_password_number": "Password must include a number.",
-      "error_password_special": "Password must include a special character.",
       "check_email_title": "Confirm your email",
       "check_email_body": "We sent a confirmation link to {email}. Open it to finish creating your account. If you don't see it, check your spam folder — you can ask for a new link here.",
+      "check_email_body_unresolved": "If a link was sent, it's in your inbox. You can send another.",
       "resend_label": "Send the link again",
       "resend_sent": "Sent again. Check your inbox and spam folder.",
       "resend_wait": "You can request another link in {seconds} s.",
+      "throttled_body": "A link was already sent to this address moments ago, possibly for a different next step. Check your inbox.",
       "invited_email_note": "This is the address your invitation was sent to.",
       "show_password": "Show password"
     },
@@ -4395,9 +4406,8 @@
       "submit_label": "Save password",
       "saving": "Saving...",
       "invalid_title": "Link not valid",
-      "invalid_body": "This password reset link is invalid or has expired.",
+      "invalid_body": "This link is invalid or has expired, or it was opened in a different browser from the one that requested it. Open it in that browser, or request a new link here.",
       "request_new": "Request a new link",
-      "error_password_short": "Password must be at least {min} characters.",
       "error_password_mismatch": "Passwords don't match.",
       "error_generic": "Something went wrong. Please try again shortly."
     },
@@ -5567,7 +5577,7 @@
       "eyebrow": "For workers",
       "title": "Find work",
       "titleAccent": "with one free profile.",
-      "subcopy": "Build one profile, set your availability, and let real demand find you across borders.",
+      "subcopy": "One profile — real demand finds you across borders.",
       "benefits": [
         {
           "title": "One profile, every market",
@@ -5760,7 +5770,7 @@
     "titleAccent": "set fairly.",
     "subcopyLive": "Prices are in force. Activation happens in the organization account through a secure Stripe payment; nothing is charged on this page.",
     "subcopy": "Prices are not finalised yet and billing is never started for you on this page. The tiers below describe scope; activation is manual — reach out and we'll confirm pricing and scope with you before anything starts.",
-    "subcopyConfirmed": "Registration is free for people and for organizations, and posting workforce needs is free. There is one paid plan, shown below. It cannot be bought online yet, and nothing is charged on this page.",
+    "subcopyConfirmed": "Registration is free for people and for organizations, and posting workforce needs is free. One paid plan is offered at present, shown below. It cannot be bought online yet, and nothing is charged on this page.",
     "trialNote": "An organization's first subscription starts with a 14-day trial. Your card is charged the monthly price after the trial, and you can cancel before it ends.",
     "planCta": "Join the waitlist for this plan",
     "featuresLabel": "Includes",
@@ -5787,7 +5797,7 @@
         "features": [
           "No fixed limit on active positions",
           "Everything in Free, at operating scale",
-          "One plan for every kind of organization",
+          "For every kind of organization",
           "Project operations, reports and CSV export"
         ]
       },
@@ -5815,7 +5825,7 @@
     "faqTitle": "Pricing FAQ",
     "faq": [
       {
-        "q": "Why only one paid plan?",
+        "q": "Why only one paid plan at present?",
         "a": "Every organization — employer, staffing provider, contractor or training provider — gets the same product. What changes is scale: 1 active position free, and no fixed limit on active positions for €95/month."
       },
       {
@@ -5848,7 +5858,7 @@
     "ctaStartFree": "Start free in your organization account",
     "ctaSubscribe": "Activate in your organization account",
     "faqClosed": [
-      "Every organization — employer, staffing provider, contractor or training provider — gets the same product and the same one paid plan. Online payment is not open yet, so nothing is charged today.",
+      "Every organization — employer, staffing provider, contractor or training provider — gets the same product and the same paid plan offered at present. Online payment is not open yet, so nothing is charged today.",
       "Yes. Persons stay free, and registering an organization and posting its workforce needs are free.",
       "Online payment is not open to the public yet, so nothing can be bought here. Registration and posting workforce needs are free.",
       "The START plan has no fixed limit on active positions. Online payment is not open yet; a free-plan limit applies only to an organization whose account shows billing as active, and that account then shows the limit. Normal protections against abuse, such as request rate limits, still apply."
@@ -6756,6 +6766,7 @@
       "needsFollowUp": "Needs follow-up",
       "openReviewItems": "Open review items",
       "instructionsSent": "Instructions sent",
+      "readinessUnknownNote": "Skills or work records could not be read for some people, so their readiness is not known",
       "openHint": "Show list"
     },
     "actionsTitle": "Actions",
@@ -6771,6 +6782,7 @@
     "worker": {
       "readyChip": "Ready: skills and work evidence",
       "notReadyChip": "Not ready yet",
+      "readinessUnknownChip": "Not known",
       "declaredSkills": "Declared skills",
       "confirmedSkills": "Confirmed skills",
       "evidence": "Work evidence",
@@ -6941,14 +6953,16 @@
         "includes": "{count, plural, one {Includes # merged project row — its records are shown here.} other {Includes # merged project rows — their records are shown here.}}"
       },
       "teams": {
-        "title": "Teams on this project",
+        "title": "Who works on this project",
         "members": "{n, plural, one {# person} other {# people}}",
         "personTeam": "On team: {team}",
         "unnamed": "Unnamed team",
         "unnamedMember": "Member",
         "noMembers": "No members right now.",
         "unavailable": "The teams could not be loaded. Try again.",
-        "manage": "Change teams"
+        "manage": "Change teams",
+        "kindTeam": "team",
+        "individual": "Assigned one by one"
       },
       "organizationLink": "Organization's history and projects"
     },
@@ -7111,6 +7125,7 @@
     "decline": "Decline",
     "withdraw": "Withdraw",
     "messageCta": "Send a message",
+    "acceptedNextNotYet": "Sending an offer to the buyer, tracking the work and a work report are not available for service requests yet.",
     "errorGeneric": "Something went wrong. Please try again.",
     "duplicate": "You already have an open request for this service.",
     "requestAgain": "Request again",
@@ -7785,6 +7800,31 @@
       "failed": "Not disbanded: a membership could not be ended. Nothing was changed.",
       "historyTitle": "{count, plural, one {# disbanded brigade} other {# disbanded brigades}}",
       "historyLine": "disbanded {date}"
+    },
+    "structure": {
+      "title": "Team structure",
+      "scopeNote": "Shows the teams you manage and the company's active people.",
+      "kindTeam": "team",
+      "teamEmpty": "No members yet.",
+      "company": "Company",
+      "teamsCount": "{count, plural, one {team} other {teams}}",
+      "noTeams": "No teams yet.",
+      "outside": "Not in a team",
+      "outsideCapped": "Based on the first {count} people on the roster — more people may not be listed here.",
+      "outsideIncomplete": "The people who joined by invitation could not be read — this list may be incomplete.",
+      "ownerRoot": "Your teams",
+      "ownerScopeNote": "Teams are not linked to one company, so they are shown as your own, not under {company}."
+    },
+    "addSearch": "Search people",
+    "addSearchNone": "No one matches.",
+    "removeMember": {
+      "label": "Remove",
+      "question": "Remove {name} from this team? Their work history stays. If the team is on a project, they are no longer on it through the team.",
+      "confirm": "Yes, remove",
+      "cancel": "Cancel",
+      "done": "Removed from the team.",
+      "notAllowed": "You cannot remove this member.",
+      "failed": "Could not remove. Try again."
     }
   },
   "teamEnquiries": {
@@ -8611,6 +8651,7 @@
       "empty": "No readable text was found in this document.",
       "failed": "The document could not be read.",
       "noEngagement": "You need a work context first — open the dashboard to set one up.",
+      "engagementsUnavailable": "Your work relationships could not be read right now. Try again.",
       "workDateHint": "The document does not say which day this work was done. Choose the date yourself — nothing is filled in for you."
     },
     "currentVersion": "Version {n}",
@@ -8812,6 +8853,7 @@
     "proofEmpty": "No linked records yet.",
     "generatedAt": "Generated",
     "notWorker": "CV export is available for worker profiles.",
+    "unavailable": "Your CV could not be read right now. Try again in a moment.",
     "summaryTitle": "Professional summary",
     "facts": {
       "recorded": "The work journal records {hours} h across {count, plural, one {# entry} other {# entries}}.",
@@ -9360,6 +9402,7 @@
       "eligible": "This worker has open availability — you can reach them in the platform.",
       "inConversation": "You are already in a conversation with this worker — continue it in Messages.",
       "blocked": "Communication becomes available when the worker has open availability or an available-from date.",
+      "pausedUnread": "Contact is paused: raised hands could not be read just now, and someone may have withdrawn.",
       "interestDoor": "This person raised their hand for this need — you can write to them now with “Contact in the platform”."
     },
     "request": {
@@ -9456,6 +9499,7 @@
     },
     "pool": {
       "factsUnreadable": "Some of what these people have recorded could not be read just now, so this order is not reliable. Nobody here has been shown as having less than they do — the facts behind the comparison are simply missing. Reload in a moment.",
+      "statesUnreadable": "Some candidate states (raised hands, shortlist, bookings, conversations) could not be read just now. A missing marker below does not mean it did not happen.",
       "historyUnavailable": "Organization-provided history could not be read just now, so it is not shown. That does not mean there is none, and the order above does not depend on it.",
       "capped": "Not everyone was compared. More discoverable workers fit this need than one list can hold, so the {count} whose skills, profession and country match it most directly were retrieved first — never the newest registrations. Narrow the need to be sure the right people are compared.",
       "complete": "All {count} discoverable workers were compared against this need."
@@ -9745,6 +9789,8 @@
       "againModeNote": "This re-opens the same proposal to the same worker with new dates — the worker decides again. Nothing is booked until the worker accepts.",
       "afterSent": "The worker received your proposal and will accept or decline it. You'll see the answer under Bookings, and you can withdraw the proposal until then.",
       "rateLimited": "Booking proposal limit reached (10 open, 30 per day). Try again later.",
+      "seePlan": "Your plan",
+      "opensInNewTab": "(opens in a new tab)",
       "alreadyAccepted": "The worker has already accepted this proposal — agreed terms are not rewritten here. Agree any changes in the conversation.",
       "refusedNotReachable": "This person can't be offered a booking from here — they haven't made their profile visible to employers and have no working relationship with you.",
       "refusedNeedClosed": "This need is closed — reopen it before proposing a booking.",
@@ -9797,6 +9843,7 @@
     },
     "clash": {
       "acceptAnyway": "I know it overlaps — accept anyway",
+      "opensInNewTab": "(opens in a new tab)",
       "stillStands": "Accepting will not remove the overlap. Both bookings keep their dates, the clash stays visible in your calendar, and it is recorded that you chose it.",
       "acknowledged": "Accepted with a known overlap. {count} existing booking(s) still clash — nothing was cancelled or hidden, and your decision is on file.",
       "notRecordable": "These dates overlap a booking you've already accepted, and that overlap can't be recorded yet, so you can decline this offer or leave it open for the company to change the dates."
@@ -11262,6 +11309,7 @@
     "print": "Print / save PDF",
     "back": "Profile",
     "notWorker": "This report is built from a worker profile's journal and skills. Create your worker profile to generate it.",
+    "unavailable": "This report could not be built right now. Try again in a moment.",
     "ladderNote": "The records ladder: waiting for review → supported by a work entry → reviewed. This is not a score; review is a human decision.",
     "s": {
       "profileEvidence": "Profile records",
@@ -11828,6 +11876,8 @@
       "plan": "Planned work"
     },
     "sourceNotes": {
+      "bookingError": "Bookings could not be loaded right now. The plan may be incomplete.",
+      "planError": "Planned work could not be loaded right now. The plan may be incomplete.",
       "taskError": "Tasks could not be loaded right now. The rest of the plan is unaffected.",
       "projectError": "Projects could not be loaded right now. The rest of the plan is unaffected.",
       "journalError": "Journal entries could not be loaded right now. The rest of the plan renders as usual.",
@@ -11903,7 +11953,9 @@
       }
     },
     "day": {
-      "empty": "Nothing on this day."
+      "empty": "Nothing on this day.",
+      "focusMissing": "The booking you opened no longer blocks this day.",
+      "focusUnread": "Bookings could not be loaded right now, so the booking you opened cannot be shown."
     },
     "year": {
       "hint": "The number is how many items fall in that month: bookings, projects, tasks, work entries, leave and others. An item spanning several months counts in each of them.",
@@ -12014,7 +12066,8 @@
       }
     },
     "skills": {
-      "title": "Missing skills"
+      "title": "Missing skills",
+      "unknownTitle": "Skill coverage unknown"
     },
     "action": {
       "title": "Recommended next step",
@@ -13188,6 +13241,10 @@
       "planWork": "Review the accepted booking",
       "reviewOthers": "Review other candidates",
       "assignToProject": "Assign to a project"
+    },
+    "recheck": {
+      "withdrew": "This person withdrew from this need. Nothing was sent.",
+      "interestUnread": "Raised hands could not be read just now, so nothing was sent. Try again in a moment."
     }
   },
   "agencyClients": {
@@ -13323,6 +13380,7 @@
       "openBookings": "Open bookings"
     },
     "title": "Agency-proposed candidates",
+    "unavailable": "Agency-offered candidates for this need could not be read right now.",
     "subtitle": "A connected staffing agency proposed these workers for this request. Review, contact, or book them with the same controls below.",
     "via": "Via",
     "worker": {
@@ -14696,6 +14754,7 @@
       "briefAgencyNeedReopened": "{count, plural, one {# client need needs} other {# client needs need}} a worker again: the previous candidate did not start or the placement ended.",
       "briefAgencyClientsPending": "{count, plural, one {# client has} other {# clients have}} not confirmed the connection yet.",
       "briefEduLearnerInvitesPending": "{count, plural, one {# learner invitation is} other {# learner invitations are}} still unaccepted.",
+      "briefEduJoinRequests": "{count, plural, one {# request to join a group is} other {# requests to join a group are}} waiting for your answer.",
       "briefDocumentsExpiring": "{count, plural, one {# document is expiring} other {# documents are expiring}}.",
       "briefDocumentsMissing": "{count, plural, one {The rules of your stated countries may require # document} other {The rules of your stated countries may require # documents}}: {list}. Nothing needs to be uploaded — you agree them with the employer before an agreement.",
       "briefEmployerInterestWaiting": "{count, plural, one {# candidate is waiting for your answer} other {# candidates are waiting for your answer}}.",
@@ -14969,6 +15028,10 @@
       "chipMyOwnInterest": "My own interest",
       "lmcHint": "Your LMC balance and the full history of movements live in one place.",
       "chipLmc": "Open LMC",
+      "commercialHint": "Your commercial proposals and contracts are in one place, and service requests in another. I only open them — nothing is sent, accepted or signed from here.",
+      "chipCommercial": "Proposals and contracts",
+      "billingPlanHint": "Your plan, subscription status and payments are on the account page. I can show them; ordering, paying or cancelling is always your own click there.",
+      "chipBillingPlan": "Open plan and subscription",
       "briefLearner": "You are enrolled at {organization}. Practice and learning you record here count as evidence.",
       "briefLearnerUnnamed": "You are enrolled as a learner. Practice and learning you record here count as evidence.",
       "chipLogLearning": "Log learning or practice",
@@ -15068,6 +15131,7 @@
       "projectCreateIntro": "A new project. Name and city — then you can assign people right here.",
       "projectCreatedNext": "Project created. Assign people right here — or come back to it later from “My projects”.",
       "clientOffersIntro": "Candidates agencies offered for your needs:",
+      "clientOffersUnavailable": "Agency-offered candidates could not be read in full right now.",
       "clientOffersNone": "Nobody has offered candidates, a brigade or a company for your open needs yet.",
       "clientBridgeInvitesIntro": "Agencies inviting you to work together:",
       "clientBridgeShareIntro": "Needs you could share with a connected agency:",
@@ -15337,6 +15401,7 @@
       "voiceOpen": "Speak",
       "voiceBareYes": "Spoken “yes” is not a confirmation. Press the button on the card to confirm, or say what you want to do.",
       "teamOffersIntro": "Brigades and companies offered for your needs:",
+      "teamOffersUnavailable": "Brigade and company offers could not be read in full right now.",
       "teamOfferStatusAgreed": "agreed in principle",
       "chipTeamOfferAgree": "Agree in principle",
       "chipTeamOfferThread": "Write",
@@ -15637,6 +15702,7 @@
       "handRaisersNotAssessed": "Trade match not assessed: this need names no trade. They raised a hand themselves; no skill, qualification or fit is implied.",
       "handRaiserBadge": "Trade match not assessed",
       "candidatesRetrievalCapped": "More people were reachable than we could look at this time, so this list is not the whole supply.",
+      "candidatesStatesUnreadable": "Some candidate states (raised hands, shortlist, bookings, conversations) could not be read just now. A missing marker below does not mean it did not happen.",
       "candidatesEmpty": "Nobody in the visible supply matches this need right now.",
       "candidatesCapped": "Showing {shown} of {total}.",
       "demandStatus": {
@@ -15664,6 +15730,7 @@
       "candidateNoteLabel": "Your note",
       "candidateNotEligible": "A required condition is not met, so this is not an eligible match.",
       "candidateCannotContact": "A conversation or a booking cannot start yet: this person has not stated an availability that allows it.",
+      "candidateContactPaused": "Contact is paused: raised hands could not be read just now, and someone may have withdrawn.",
       "candidateGap": {
         "skills_missing": "Some required skills are missing",
         "language_missing": "A required language is missing",
@@ -15682,6 +15749,7 @@
       "actionNothingToConfirm": "There is nothing to confirm on this need.",
       "actionReasonRequired": "A short reason is required.",
       "actionNotAuthorized": "You cannot do this from here.",
+      "actionPlanLimit": "Booking is not included in your plan. See your plan in the account settings.",
       "bookingStart": "Start",
       "bookingEnd": "Expected end",
       "bookingEndHint": "Leave empty to book a single day — an empty end does not hold the worker beyond the start date.",
@@ -17123,7 +17191,8 @@
       "refresh": "Refresh from journal",
       "submit": "Submit for approval",
       "sync": "Update status",
-      "exportCsv": "Download CSV"
+      "exportCsv": "Download CSV",
+      "exportXlsx": "Download Excel"
     },
     "org": {
       "title": "Team timesheets",

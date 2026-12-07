@@ -42,6 +42,13 @@ export type WorkPlanReadResult =
        *  the form then hides its repeat controls instead of offering a
        *  pattern the database cannot keep. */
       readonly shiftPatterns: boolean;
+      /** The read FAILED (an error or a statement timeout, PR #4014 round
+       *  15): `entries` is empty because nothing was read, not because
+       *  nothing is planned. The calendar marks its plan source error. */
+      readonly readFailed?: boolean;
+      /** The read hit its row cap (PR #4014 round 16): more plans may exist
+       *  than `entries` holds, so the list is not known to be complete. */
+      readonly mayBeCut?: boolean;
     };
 
 type Row = {
@@ -114,7 +121,8 @@ export async function listWorkPlanEntries(opts: {
       .lte("start_date", opts.rangeEnd)
       .gte("end_date", opts.rangeStart)
       .order("start_date", { ascending: true })
-      .limit(WORK_PLAN_READ_LIMIT);
+      // One past the cap: a full answer is told from a cut one (round 16).
+      .limit(WORK_PLAN_READ_LIMIT + 1);
     if (opts.organizationId) q = q.eq("organization_id", opts.organizationId);
     if (!opts.includeCancelled) q = q.eq("status", "planned");
     return q;
@@ -127,14 +135,16 @@ export async function listWorkPlanEntries(opts: {
   }
   if (error) {
     if (MISSING_RELATION.has(error.code)) return { applied: false };
-    return { applied: true, entries: [], shiftPatterns };
+    return { applied: true, entries: [], shiftPatterns, readFailed: true };
   }
+  const rows = (data ?? []) as Row[];
+  const mayBeCut = rows.length > WORK_PLAN_READ_LIMIT;
   const entries: WorkPlanEntry[] = [];
-  for (const r of (data ?? []) as Row[]) {
+  for (const r of rows.slice(0, WORK_PLAN_READ_LIMIT)) {
     const e = toEntry(r);
     if (e) entries.push(e);
   }
-  return { applied: true, entries, shiftPatterns };
+  return mayBeCut ? { applied: true, entries, shiftPatterns, mayBeCut: true } : { applied: true, entries, shiftPatterns };
 }
 
 /** Calendar source: the caller's planned windows. A manager sees the windows
@@ -144,8 +154,10 @@ export async function listWorkPlanEntries(opts: {
 export async function readWorkPlanItems(
   rangeStart: string,
   rangeEnd: string,
+  /** One organization's calendar (PR #4014 round 12): only its plans. */
+  organizationId: string | null = null,
 ): Promise<{
-  state: { status: "ok" | "unavailable" | "error"; count: number };
+  state: { status: "ok" | "unavailable" | "error"; count: number; mayBeCut?: boolean };
   items: PlanningItem[];
 }> {
   const supabase = await createClient();
@@ -153,8 +165,10 @@ export async function readWorkPlanItems(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { state: { status: "error", count: 0 }, items: [] };
-  const result = await listWorkPlanEntries({ rangeStart, rangeEnd });
+  const result = await listWorkPlanEntries({ rangeStart, rangeEnd, organizationId });
   if (!result.applied) return { state: { status: "unavailable", count: 0 }, items: [] };
+  // A failed or timed-out read is an ERROR, never "no plans" (round 15).
+  if (result.readFailed) return { state: { status: "error", count: 0 }, items: [] };
   const { data: own } = await asAny(supabase)
     .from("workers")
     .select("id")
@@ -171,7 +185,13 @@ export async function readWorkPlanItems(
       ),
     );
   }
-  return { state: { status: "ok", count: items.length }, items };
+  // A capped read is NOT "every plan" (round 16): the source says it may be
+  // cut, so the calendar shows its incomplete note and no empty state
+  // (`planningSourcesIncomplete`).
+  return {
+    state: result.mayBeCut ? { status: "ok", count: items.length, mayBeCut: true } : { status: "ok", count: items.length },
+    items,
+  };
 }
 
 /** `name` is null when the person has no name on record; the page words it
