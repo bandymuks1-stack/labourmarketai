@@ -12,14 +12,17 @@
 //                questions (A) and (B).
 //   mechanism  — the same section AND the owner's approval of the exact head:
 //                an unedited PR comment `owner-approve <full head sha>` by the
-//                owner login named in the list (see ownerApproval below).
+//                owner login named in the list, or the owner's native GitHub
+//                review with state APPROVED on that exact commit (see
+//                ownerApproval below).
 //
 // HONESTY ABOUT WHAT THIS ENFORCES. The approval is bound to the owner's LOGIN
 // and to one SHA, so it cannot outlive a push. But while agent sessions act
 // through the owner's own GitHub account, GitHub cannot tell the owner's
 // comment from an agent's: until then this is an honour-system control, and
 // agents never post `owner-approve` (§1.14 P11). It becomes binding the day
-// agents use a separate GitHub identity. The hard enforcement meanwhile is
+// agents use a separate GitHub identity (COORDINATOR_LOGIN below names the
+// coordinator App; nothing it posts or reviews approves a protected change). The hard enforcement meanwhile is
 // CODEOWNERS plus branch protection's "Require review from Code Owners".
 //
 // THIS FILE IS THE SINGLE IMPLEMENTATION: the gate imports it and the vitest
@@ -148,6 +151,24 @@ export const OWNER_APPROVE_COMMAND = "owner-approve";
 const SHA_RE = /^[0-9a-f]{40}$/;
 const APPROVE_RE = /^owner-approve[ \t]+([0-9a-fA-F]{40})$/;
 
+// ── coordinator identity (owner order 2026-12-08) ───────────────────────────
+//
+// ONE separate GitHub App identity may administer WIP reservations and
+// time-boxed exceptions under fixed rules (work-in-progress.mjs). It is a
+// coordinator, never the owner: it can never approve a protected change, and
+// its `owner-*` lines, comments and reviews never count as the owner's.
+// The name below is a PLACEHOLDER: the owner sets the real App slug
+// (`<app-slug>[bot]`) when installing the App. This file is a protected path
+// (mechanism tier), so changing it needs the owner's approval. An empty
+// value switches coordinator trust off (fail closed).
+export const COORDINATOR_LOGIN = "lm-coordinator[bot]";
+
+/** Is `user` the configured coordinator App? Empty login = trust off. */
+export function trustedCoordinator(user, coordinatorLogin = COORDINATOR_LOGIN) {
+  const login = String(coordinatorLogin ?? "");
+  return Boolean(login) && user?.type === "Bot" && user?.login === login;
+}
+
 /** `@login` / `login` → lower-case login, or "" when unusable. */
 export function ownerLogin(owner) {
   const s = String(owner ?? "").trim().replace(/^@/, "").toLowerCase();
@@ -155,18 +176,53 @@ export function ownerLogin(owner) {
 }
 
 /**
+ * The owner's native GitHub review of the exact head (owner order 2026-12-08).
+ * Counts when the owner's LATEST decisive review (APPROVED, CHANGES_REQUESTED
+ * or DISMISSED; COMMENTED and PENDING decide nothing, as on GitHub) is
+ * APPROVED, by the owner login with GitHub type `User`, and its `commit_id`
+ * is the evaluated head SHA. GitHub keeps the commit each review was given
+ * on, so a new push leaves the old review on an older commit: a new head
+ * needs a new review. A coordinator (Bot) review never counts.
+ * `reviews` are the PR's reviews as GitHub returns them, oldest first.
+ */
+export function ownerReviewApproval({ owner, headSha, reviews }) {
+  const login = ownerLogin(owner);
+  const sha = String(headSha ?? "").trim().toLowerCase();
+  if (!login || !SHA_RE.test(sha)) return { approved: false, reviewId: null, olderCommit: false };
+  let latest = null;
+  for (const r of reviews ?? []) {
+    if (r?.user?.type !== "User" || trustedCoordinator(r?.user)) continue;
+    if (ownerLogin(r?.user?.login) !== login) continue;
+    if (!["APPROVED", "CHANGES_REQUESTED", "DISMISSED"].includes(r?.state)) continue;
+    latest = r;
+  }
+  const onHead = String(latest?.commit_id ?? "").toLowerCase() === sha;
+  return {
+    approved: Boolean(latest && latest.state === "APPROVED" && onHead),
+    reviewId: latest && latest.state === "APPROVED" && onHead ? latest.id ?? null : null,
+    olderCommit: Boolean(latest && latest.state === "APPROVED" && !onHead),
+  };
+}
+
+/**
  * Is the head approved by the owner?
  * `comments` are the PR's issue comments as GitHub returns them
- * (`user.login`, `body`, `created_at`, `updated_at`).
+ * (`user.login`, `body`, `created_at`, `updated_at`); `reviews` the PR's
+ * reviews (`user`, `state`, `commit_id`). Either an unedited
+ * `owner-approve <head sha>` comment or the owner's APPROVED review of the
+ * head approves it. Nothing by the coordinator identity ever counts.
  */
-export function ownerApproval({ owner, headSha, comments }) {
+export function ownerApproval({ owner, headSha, comments, reviews = [] }) {
   const login = ownerLogin(owner);
   const sha = String(headSha ?? "").trim().toLowerCase();
   if (!login) return { approved: false, commentId: null, reason: "the protected list names no usable owner login — fail closed" };
   if (!SHA_RE.test(sha)) return { approved: false, commentId: null, reason: "the evaluated head SHA is unknown — fail closed" };
+  const review = ownerReviewApproval({ owner, headSha: sha, reviews });
+  if (review.approved) return { approved: true, commentId: null, reviewId: review.reviewId, reason: null };
   let otherSha = null;
   let edited = false;
   for (const c of comments ?? []) {
+    if (trustedCoordinator(c?.user)) continue;
     if (ownerLogin(c?.user?.login) !== login) continue;
     const m = APPROVE_RE.exec(String(c?.body ?? "").trim());
     if (!m) continue;
@@ -185,7 +241,9 @@ export function ownerApproval({ owner, headSha, comments }) {
     ? `an "${OWNER_APPROVE_COMMAND} ${sha}" comment by @${login} was edited after posting; an edited approval never counts — post a new one`
     : otherSha
       ? `@${login} approved ${otherSha}, not the current head ${sha}; every new head needs a new approval`
-      : `no "${OWNER_APPROVE_COMMAND} ${sha}" comment by @${login}`;
+      : review.olderCommit
+        ? `@${login} approved an older commit by review, not the current head ${sha}; every new head needs a new approval`
+        : `no "${OWNER_APPROVE_COMMAND} ${sha}" comment and no APPROVED review of ${sha} by @${login}`;
   return { approved: false, commentId: null, reason: why };
 }
 
@@ -195,10 +253,10 @@ export const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
 /**
  * Decide one pull request.
  * @param {{ changedFiles: string[], baseList: object|null, headList: object|null,
- *           body: string, headSha?: string|null, comments?: object[] }} input
- * Without `headSha` + `comments` nothing is owner-approved (fail closed).
+ *           body: string, headSha?: string|null, comments?: object[], reviews?: object[] }} input
+ * Without `headSha` + `comments`/`reviews` nothing is owner-approved (fail closed).
  */
-export function evaluateProtectedChange({ changedFiles, baseList, headList, body, headSha, comments }) {
+export function evaluateProtectedChange({ changedFiles, baseList, headList, body, headSha, comments, reviews }) {
   const list = mergeLists(baseList, headList);
   const problems = [];
 
@@ -227,10 +285,10 @@ export function evaluateProtectedChange({ changedFiles, baseList, headList, body
         problems.push("review question (B) did we make impossible something the architecture allowed? is not answered");
     }
   }
-  const approval = ownerApproval({ owner: list.owner, headSha, comments });
+  const approval = ownerApproval({ owner: list.owner, headSha, comments, reviews });
   if (mechanism.length > 0 && !approval.approved) {
     problems.push(
-      `a protection mechanism changed (${mechanism.map((h) => h.file).join(", ")}); it needs the owner's comment "${OWNER_APPROVE_COMMAND} <head sha>": ${approval.reason}`,
+      `a protection mechanism changed (${mechanism.map((h) => h.file).join(", ")}); it needs the owner's comment "${OWNER_APPROVE_COMMAND} <head sha>" or the owner's APPROVED review of the head: ${approval.reason}`,
     );
   }
   return {

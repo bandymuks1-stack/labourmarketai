@@ -28,8 +28,10 @@
 //        # "Foundational principles" PR section; protection mechanisms also
 //        # need the owner's unedited comment `owner-approve <head sha>`. Env:
 //        # BASE_SHA, HEAD_REF (default HEAD), PR_NUMBER; in CI PR_JSON_FILE +
-//        # PR_COMMENTS_FILE (the PR and its issue comments read at run time) and
-//        # EVENT_HEAD_SHA; locally PR_BODY + PR_COMMENTS (JSON array of comments).
+//        # PR_COMMENTS_FILE + PR_REVIEWS_FILE (the PR, its issue comments and its
+//        # reviews read at run time) and EVENT_HEAD_SHA; locally PR_BODY +
+//        # PR_COMMENTS + PR_REVIEWS (JSON arrays). The owner approves a head by
+//        # the comment `owner-approve <head sha>` or by an APPROVED review on it.
 //        # Run by .github/workflows/architecture-protection.yml from the BASE
 //        # branch.
 //
@@ -51,8 +53,10 @@ import {
   PROTECTED_LIST_FILE,
   evaluateProtectedChange,
   matchesPattern,
+  COORDINATOR_LOGIN,
   ownerApproval,
   parsePrinciplesSection,
+  trustedCoordinator,
 } from "./protected-paths.mjs";
 
 const REPO_ROOT = process.cwd();
@@ -861,6 +865,38 @@ function selfTest() {
       owner: "@o", headSha: "a".repeat(40),
       comments: [{ user: { login: "o" }, body: `owner-approve ${"a".repeat(40)}`, created_at: "t", updated_at: "u" }],
     }).approved],
+    // Owner order 2026-12-08: the owner's native APPROVED review of the exact
+    // head approves it; an older commit, another state or the coordinator never.
+    ["owner_review_approved_on_head", ownerApproval({
+      owner: "@o", headSha: "a".repeat(40), comments: [],
+      reviews: [{ user: { login: "O", type: "User" }, state: "APPROVED", commit_id: "a".repeat(40) }],
+    }).approved],
+    ["owner_review_old_commit_refused", !ownerApproval({
+      owner: "@o", headSha: "b".repeat(40), comments: [],
+      reviews: [{ user: { login: "o", type: "User" }, state: "APPROVED", commit_id: "a".repeat(40) }],
+    }).approved],
+    ["owner_review_coordinator_refused", !ownerApproval({
+      owner: "@o", headSha: "a".repeat(40), comments: [],
+      reviews: [{ user: { login: COORDINATOR_LOGIN, type: "Bot" }, state: "APPROVED", commit_id: "a".repeat(40) }],
+    }).approved],
+    ["owner_review_not_approved_refused", ["COMMENTED", "CHANGES_REQUESTED", "DISMISSED", "PENDING"].every((state) => !ownerApproval({
+      owner: "@o", headSha: "a".repeat(40), comments: [],
+      reviews: [{ user: { login: "o", type: "User" }, state, commit_id: "a".repeat(40) }],
+    }).approved)],
+    ["owner_review_changes_after_approval_refused", !ownerApproval({
+      owner: "@o", headSha: "a".repeat(40), comments: [],
+      reviews: [
+        { user: { login: "o", type: "User" }, state: "APPROVED", commit_id: "a".repeat(40) },
+        { user: { login: "o", type: "User" }, state: "CHANGES_REQUESTED", commit_id: "a".repeat(40) },
+      ],
+    }).approved],
+    ["owner_review_bot_type_refused", !ownerApproval({
+      owner: "@o", headSha: "a".repeat(40), comments: [],
+      reviews: [{ user: { login: "o", type: "Bot" }, state: "APPROVED", commit_id: "a".repeat(40) }],
+    }).approved],
+    ["coordinator_trust_off_when_empty", !trustedCoordinator({ login: "lm-coordinator[bot]", type: "Bot" }, "") &&
+      trustedCoordinator({ login: "lm-coordinator[bot]", type: "Bot" }, "lm-coordinator[bot]") &&
+      !trustedCoordinator({ login: "lm-coordinator[bot]", type: "User" }, "lm-coordinator[bot]")],
   ];
   const failed = cases.filter(([, ok]) => !ok).map(([n]) => n);
   if (failed.length > 0) {
@@ -913,11 +949,16 @@ function protectedPathsGate() {
   }
   let body = process.env.PR_BODY || "";
   let comments = [];
+  let reviews = [];
   if (prJsonFile) {
     let pr;
     try {
       pr = JSON.parse(readFileSync(prJsonFile, "utf8"));
       comments = JSON.parse(readFileSync(process.env.PR_COMMENTS_FILE || "", "utf8"));
+      // The owner's native review of the head is the other approval path.
+      // In Actions the review list is mandatory: unreadable fails closed.
+      reviews = JSON.parse(readFileSync(process.env.PR_REVIEWS_FILE || "", "utf8"));
+      if (!Array.isArray(reviews)) throw new Error("PR_REVIEWS_FILE is not a JSON array");
     } catch (e) {
       console.error(`::error::protected-paths could not read the PR at run time: ${e.message} — fail closed.`);
       process.exit(1);
@@ -937,8 +978,15 @@ function protectedPathsGate() {
     } catch {
       comments = [];
     }
+    try {
+      const parsed = JSON.parse(process.env.PR_REVIEWS || "[]");
+      reviews = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      reviews = [];
+    }
   }
   if (!Array.isArray(comments)) comments = [];
+  if (!Array.isArray(reviews)) reviews = [];
 
   // The approval binds to the exact commit judged: the resolved head SHA.
   let headSha = "";
@@ -975,6 +1023,7 @@ function protectedPathsGate() {
     body,
     headSha,
     comments,
+    reviews,
   });
   console.log(`protected-paths: PR #${pr}, ${changedFiles.length} changed file(s), ${v.hits.length} protected.`);
   for (const h of v.hits) console.log(`  • ${h.tier.padEnd(9)} ${h.file}  (${h.pattern})`);
@@ -987,7 +1036,7 @@ function protectedPathsGate() {
     process.exit(0);
   }
   for (const p of v.problems) console.log(`::error::${p}`);
-  console.log("protected-paths: BLOCKED — fill the Foundational principles (§1.14) section; a protection-mechanism change also waits for the owner's comment `owner-approve <head sha>`.");
+  console.log("protected-paths: BLOCKED — fill the Foundational principles (§1.14) section; a protection-mechanism change also waits for the owner's comment `owner-approve <head sha>` or the owner's APPROVED review of the head.");
   process.exit(1);
 }
 

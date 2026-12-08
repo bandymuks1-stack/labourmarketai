@@ -35,11 +35,13 @@ import {
   PRINCIPLE_IDS,
   PROTECTED_LIST_FILE,
   OWNER_APPROVE_COMMAND,
+  COORDINATOR_LOGIN,
   evaluateProtectedChange,
   matchesPattern,
   ownerApproval,
   parsePrinciplesSection,
   type PrIssueComment,
+  type PrReview,
   type ProtectedList,
 } from "../../../../.github/scripts/protected-paths.mjs";
 import { WAIVER_FILE, evaluateFindings, waiversOnBase } from "../../../../.github/scripts/owner-waivers.mjs";
@@ -388,6 +390,8 @@ describe("(d) the protection protects itself", () => {
     expect(wf).toMatch(/issues\/\$\{PR_NUMBER\}\/comments/);
     expect(wf).toContain("PR_JSON_FILE:");
     expect(wf).toContain("PR_COMMENTS_FILE:");
+    expect(wf).toMatch(/pulls\/\$\{PR_NUMBER\}\/reviews/);
+    expect(wf).toContain("PR_REVIEWS_FILE:");
     // The push-time heuristics are gone: the SHA is the binding.
     expect(wf).not.toMatch(/HEAD_FIRST_RUN_AT|HEAD_COMMIT_DATE|actions\/runs/);
     expect(wf).toContain("owner-approve <full 40-character head sha>");
@@ -440,6 +444,11 @@ describe("(d) the protection protects itself", () => {
       "owner_approve_other_sha_refused",
       "owner_approve_other_login_refused",
       "owner_approve_edited_refused",
+      "owner_review_approved_on_head",
+      "owner_review_old_commit_refused",
+      "owner_review_coordinator_refused",
+      "owner_review_not_approved_refused",
+      "coordinator_trust_off_when_empty",
     ]) {
       expect(gate).toContain(`["${c}"`);
     }
@@ -665,5 +674,42 @@ describe("(g) the owner approves one exact head SHA, by login, with an unedited 
       comments: [comment(`owner-approve ${SHA}`, "agent-account")],
     });
     expect(v.pass).toBe(false);
+  });
+
+  // Owner order 2026-12-08: the owner's native GitHub review of the exact head.
+  const review = (state: string, commit = SHA, login = OWNER, type = "User"): PrReview => ({
+    id: 7,
+    user: { login, type },
+    state,
+    commit_id: commit,
+    submitted_at: at,
+  });
+  const reviewed = (headSha: string, reviews: PrReview[]) =>
+    evaluateProtectedChange({
+      changedFiles: [".github/workflows/quality.yml"],
+      baseList: LIST,
+      headList: LIST,
+      body: FILLED_BODY,
+      headSha,
+      comments: [],
+      reviews,
+    });
+
+  it("the owner's APPROVED review of the exact head approves it; an older commit needs a new review", () => {
+    expect(reviewed(SHA, [review("APPROVED")]).pass).toBe(true);
+    const v = reviewed(NEXT, [review("APPROVED")]);
+    expect(v.pass).toBe(false);
+    expect(v.problems.join()).toMatch(/older commit/);
+  });
+
+  it("COMMENTED, CHANGES_REQUESTED, DISMISSED, a later change request and the coordinator approve nothing", () => {
+    for (const state of ["COMMENTED", "CHANGES_REQUESTED", "DISMISSED", "PENDING"]) {
+      expect(reviewed(SHA, [review(state)]).pass, state).toBe(false);
+    }
+    expect(reviewed(SHA, [review("APPROVED"), review("CHANGES_REQUESTED")]).pass).toBe(false);
+    expect(reviewed(SHA, [review("APPROVED"), review("COMMENTED")]).pass).toBe(true);
+    expect(reviewed(SHA, [review("APPROVED", SHA, COORDINATOR_LOGIN, "Bot")]).pass).toBe(false);
+    expect(reviewed(SHA, [review("APPROVED", SHA, OWNER, "Bot")]).pass).toBe(false);
+    expect(reviewed(SHA, [review("APPROVED", SHA, "someone-else")]).pass).toBe(false);
   });
 });

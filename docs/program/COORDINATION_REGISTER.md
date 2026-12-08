@@ -681,11 +681,11 @@ failing tests and old code on the existing PR.
 
 The coordinator serializes reservations in the [existing lane issue](https://github.com/bandymuks1-stack/labourmarketai/issues/3265).
 Use the existing lane comment and one line per claim. The gate reads only
-comments authored by the configured owner login with GitHub type `User`.
-After identity separation, the human owner coordinates reservations by
-editing the owner-authored lane comment on #3265. The owner records the
+comments authored by the configured owner login with GitHub type `User`, or
+by the one coordinator App named in `COORDINATOR_LOGIN` (see the coordinator
+identity paragraph below). The owner or the coordinator records the
 assigned session when reserving, resuming, transferring or releasing work.
-Agent App and machine-user comments grant no slots. Agents read the same
+Any other App or machine-user comment grants no slots. Agents read the same
 lane, check their session and use their own identity for branch and PR work.
 
 ```text
@@ -724,6 +724,37 @@ comment in the lane issue with the same expiry rules. Agents never post either
 owner approval command. Distinguishing an owner's authorization
 from an agent's requires separate identities.
 
+**Coordinator identity (owner order 2026-12-08).** One separate GitHub App
+identity, `COORDINATOR_LOGIN` in `.github/scripts/protected-paths.mjs`
+(GitHub type `Bot`; the value in the file is a placeholder until the owner
+installs the App and sets its real `<app-slug>[bot]` login; changing it is a
+protected change; an empty value switches coordinator trust off), administers
+the lane under fixed rules. It is never the owner.
+
+- It may write `WIP:` claim lines on #3265, exactly like the owner.
+- It may post two time-boxed exceptions, **only as their own unedited
+  comment on #3265** (one place, auditable and countable):
+  `coordinator-wip-reserve <register-id> <branch> <UTC expiry>` and
+  `coordinator-wip-incident <register-id> #<PR> <full head SHA> <UTC expiry>`.
+- Limits: the expiry is at most 12 hours after the comment; an incident binds
+  to that PR number and exact head SHA (a new head needs a new line); at most
+  two coordinator exceptions are live at the same time, and when more are
+  live only the oldest two count; it never applies to a PR whose branch is
+  outside the project repository; an edited comment never counts. The same
+  lines posted on a PR are ignored.
+- Its `owner-*` lines, comments and reviews never count as the owner's.
+  Owner lines stay unlimited as described above.
+
+**Owner approval by native review.** For a protection-mechanism change the
+owner may, instead of commenting `owner-approve <head sha>`, approve the PR
+with GitHub's own review (Review changes → Approve). It counts when the
+owner's latest decisive review (APPROVED, CHANGES_REQUESTED or DISMISSED) is
+APPROVED by the owner login (type `User`) and its `commit_id` is the exact
+head SHA. GitHub keeps the commit of each review, so any new push leaves the
+old review on an older commit and needs a new approval. COMMENTED reviews
+decide nothing; a review by the coordinator never counts. A review does not
+start the check by itself: re-run `architecture-protection` afterwards.
+
 GitHub Actions receives the open event after GitHub has created the PR.
 The coordinator serializes reservations and preflight checks agent intake.
 An active reservation counts toward the open-PR limit until its matching
@@ -755,7 +786,7 @@ Contents and Pull requests write access and read access to the lane issue.
 Grant Workflows write access only for separately authorized workflow edits.
 The agent needs no Administration, Commit statuses write, Checks write or
 protection bypass. The isolated publisher uses the workflow token.
-Before enforcement, confirm an agent-authored claim is ignored, a matching
+Before enforcement, confirm a claim by any App other than the coordinator is ignored, a matching
 owner-authored assignment admits only its named session, and an agent
 cannot approve its own protected change. Verify an owner review on the
 agent-authored PR and check that a push invalidates the prior approval.

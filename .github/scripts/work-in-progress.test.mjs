@@ -120,3 +120,70 @@ test("an incident cannot transfer a claim or excuse a duplicate branch", () => {
   assert.match(check({ ...inputs, session: "other" }).join(), /different session/);
   assert.match(check({ ...inputs, claims: [{ ...claim, item: "OI-13" }] }).join(), /coordination claim/);
 });
+
+// Coordinator identity (owner order 2026-12-08): a separate GitHub App
+// administers lane claims and at most two live, 12-hour exceptions, posted
+// only on the coordination issue.
+const bot = "lm-coordinator[bot]";
+const botComment = (body, { created = "2026-12-05T10:00:00Z", updated = created, id = 1, login = bot, type = "Bot" } = {}) => ({
+  id, user: { login, type }, body, created_at: created, updated_at: updated,
+});
+const incident = (shaValue = sha, expiry = "2026-12-05T21:00:00Z", number = 4023) =>
+  "coordinator-wip-incident OI-12 #" + number + " " + shaValue + " " + expiry;
+const full = { pull: pr, action: "opened", pulls: backlog, claims: [...active, claim] };
+
+test("the coordinator App can publish lane claims; other bots and an empty login cannot", () => {
+  const line = "WIP: OI-12 fix/one s1 ACTIVE #4023@2026-12-05T10:00:00Z";
+  assert.deepEqual(readClaims([botComment(line)], owner), [{ ...claim, pull: 4023, openedAt }]);
+  assert.deepEqual(readClaims([botComment(line, { login: "other-app[bot]" })], owner), []);
+  assert.deepEqual(readClaims([botComment(line, { type: "User" })], owner), []);
+  assert.deepEqual(readClaims([botComment(line)], owner, ""), []);
+});
+
+test("a coordinator reservation on the coordination issue admits a reserved branch", () => {
+  const reserve = botComment("coordinator-wip-reserve OI-12 fix/one 2026-12-05T21:00:00Z");
+  const inputs = { pulls: backlog, claims: active, reserving: true };
+  assert.deepEqual(check({ ...inputs, laneComments: [reserve] }), []);
+  assert.match(check({ ...inputs, laneComments: [botComment("coordinator-wip-reserve OI-12 fix/two 2026-12-05T21:00:00Z")] }).join(), /10 open/);
+  assert.match(check({ ...inputs, laneComments: [reserve], coordinator: "" }).join(), /10 open/);
+});
+
+test("a coordinator incident binds to the exact PR, head SHA, 12 hours and an unedited lane comment", () => {
+  assert.deepEqual(check({ ...full, laneComments: [botComment(incident())] }), []);
+  for (const bad of [
+    botComment(incident("b".repeat(40))),
+    botComment(incident(sha, "2026-12-05T21:00:00Z", 4024)),
+    botComment(incident(sha, "2026-12-05T22:30:00Z")),
+    botComment(incident(sha, "2026-12-05T10:30:00Z")),
+    botComment(incident(), { updated: "2026-12-05T10:05:00Z" }),
+    botComment(incident(), { login: "other-app[bot]" }),
+    botComment(incident(), { type: "User" }),
+  ]) {
+    assert.match(check({ ...full, laneComments: [bad] }).join(), /10 open/);
+  }
+  // Posted on the PR instead of the coordination issue: not counted.
+  assert.match(check({ ...full, comments: [botComment(incident())] }).join(), /10 open/);
+  assert.match(check({ ...full, laneComments: [botComment(incident())], coordinator: "" }).join(), /10 open/);
+  const fork = { ...pr, head: { ...pr.head, repo: { full_name: "someone/fork" } } };
+  assert.match(check({ ...full, pull: fork, laneComments: [botComment(incident())] }).join(), /project repository/);
+});
+
+test("at most two coordinator exceptions are live; the oldest two win", () => {
+  const others = [
+    botComment("coordinator-wip-reserve OI-40 fix/x 2026-12-05T20:00:00Z", { created: "2026-12-05T09:00:00Z", id: 1 }),
+    botComment("coordinator-wip-reserve OI-41 fix/y 2026-12-05T20:00:00Z", { created: "2026-12-05T09:30:00Z", id: 2 }),
+  ];
+  const ours = botComment(incident(), { id: 3 });
+  assert.match(check({ ...full, laneComments: [...others, ours] }).join(), /10 open/);
+  const expired = botComment("coordinator-wip-reserve OI-41 fix/y 2026-12-05T10:30:00Z", { created: "2026-12-05T09:30:00Z", id: 2 });
+  assert.deepEqual(check({ ...full, laneComments: [others[0], expired, ours] }), []);
+  const oldest = botComment(incident(sha, "2026-12-05T19:00:00Z"), { created: "2026-12-05T08:00:00Z", id: 0 });
+  assert.deepEqual(check({ ...full, laneComments: [...others, oldest] }), []);
+});
+
+test("the coordinator's owner lines never count as the owner's", () => {
+  const ownerIncident = "owner-wip-incident OI-12 " + sha + " 2026-12-05T12:00:00Z";
+  assert.match(check({ ...full, comments: [botComment(ownerIncident)], laneComments: [botComment(ownerIncident)] }).join(), /10 open/);
+  assert.match(check({ pulls: backlog, claims: active, reserving: true,
+    comments: [botComment("owner-wip-reserve OI-12 fix/one 2026-12-05T12:00:00Z")] }).join(), /10 open/);
+});

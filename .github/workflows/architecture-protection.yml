@@ -15,10 +15,16 @@ name: Architecture protection
 # CI'd descendant, force-push) has another SHA and needs a new approval; no
 # label, push time or event order is consulted.
 #
-# Owner how-to: copy the head SHA from the PR's Commits tab (or
-# `gh pr view <n> --json headRefOid`), comment `owner-approve <sha>`, then
+# Equivalent (owner order 2026-12-08): the owner's native GitHub review with
+# state APPROVED whose commit_id is the exact head SHA (the owner's latest
+# decisive review counts; a review of an older commit, a COMMENTED or
+# CHANGES_REQUESTED review and any review by the coordinator App never do).
+#
+# Owner how-to: either approve the PR with "Review changes → Approve" on the
+# current head, or copy the head SHA from the PR's Commits tab (or
+# `gh pr view <n> --json headRefOid`) and comment `owner-approve <sha>`; then
 # re-run this check (Actions → Re-run all jobs, or edit the PR description, which
-# fires `edited`).
+# fires `edited`). A review does not trigger this workflow by itself.
 #
 # pull_request_target, not pull_request: the gate script and this workflow are
 # read from the default-branch event commit, so a pull request cannot weaken the gate that
@@ -108,6 +114,9 @@ jobs:
           gh api --paginate "repos/${REPO}/issues/${PR_NUMBER}/comments?per_page=100" \
             --jq '.[] | {id, user: {login: .user.login, type: .user.type}, body, created_at, updated_at}' \
             | jq -s '.' > "${RUNNER_TEMP}/pr-comments.json"
+          gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/reviews?per_page=100" \
+            --jq '.[] | {id, user: {login: .user.login, type: .user.type}, state, commit_id, submitted_at}' \
+            | jq -s '.' > "${RUNNER_TEMP}/pr-reviews.json"
 
       - name: Protected paths need §1.14; protection mechanisms need the owner's approval of the head SHA
         env:
@@ -117,6 +126,7 @@ jobs:
           EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_JSON_FILE: ${{ runner.temp }}/pr.json
           PR_COMMENTS_FILE: ${{ runner.temp }}/pr-comments.json
+          PR_REVIEWS_FILE: ${{ runner.temp }}/pr-reviews.json
         run: node .github/scripts/product-gate.mjs --protected-paths
 
       - name: Check PR admission against the shared work limits
@@ -133,7 +143,7 @@ jobs:
         run: |
           set -euo pipefail
           printf 'attempt=%s\n' "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
-          jq -cS -s '[.[0].body, .[1]]' "$RUNNER_TEMP/pr.json" "$RUNNER_TEMP/pr-comments.json" \
+          jq -cS -s '[.[0].body, .[1], .[2]]' "$RUNNER_TEMP/pr.json" "$RUNNER_TEMP/pr-comments.json" "$RUNNER_TEMP/pr-reviews.json" \
             | sha256sum | cut -d' ' -f1 | sed 's/^/evidence=/' >> "$GITHUB_OUTPUT"
 
   publish-head-status:

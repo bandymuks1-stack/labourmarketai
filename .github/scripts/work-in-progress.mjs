@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { ownerLogin } from "./protected-paths.mjs";
+import { COORDINATOR_LOGIN, ownerLogin, trustedCoordinator } from "./protected-paths.mjs";
 
 const repo = "bandymuks1-stack/labourmarketai";
 const coordinationIssue = 3265;
@@ -12,15 +12,21 @@ const activeLimit = 5;
 const itemPattern = /^(?:OI-\d+|FN-\d+(?:\.\d+)+)$/;
 const branchPattern = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
 const claimPattern = /^WIP: (\S+) (\S+) (\S+) (ACTIVE|WAITING|DONE)(?: #(\d+)(?:@(\S+))?)?$/;
+// Coordinator exceptions (owner order 2026-12-08): posted only on the
+// coordination issue, unedited, at most 12 h, at most 2 live at a time.
+const coordinatorWindow = 12 * 60 * 60 * 1000;
+const coordinatorLiveLimit = 2;
+const expiryPattern = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/;
 
 function trustedUser(user, login) {
   return user?.type === "User" && ownerLogin(user.login) === login;
 }
 
-export function readClaims(comments, owner) {
+// Lane claims come from the owner or the coordinator App (COORDINATOR_LOGIN).
+export function readClaims(comments, owner, coordinator = COORDINATOR_LOGIN) {
   const claims = [];
   for (const comment of comments) {
-    if (!trustedUser(comment.user, ownerLogin(owner))) continue;
+    if (!trustedUser(comment.user, ownerLogin(owner)) && !trustedCoordinator(comment.user, coordinator)) continue;
     for (const line of String(comment.body).split(/\r?\n/)) {
       if (!line.startsWith("WIP:")) continue;
       const match = claimPattern.exec(line);
@@ -63,11 +69,54 @@ function hasIncidentApproval({ pull, item, branch, comments, owner, now }) {
   }));
 }
 
+/**
+ * The coordinator's time-boxed exceptions, read ONLY from the coordination
+ * issue's comments (`laneComments`):
+ *   coordinator-wip-reserve <ITEM> <branch> <UTC expiry>
+ *   coordinator-wip-incident <ITEM> #<pr> <full head sha> <UTC expiry>
+ * A line counts when the comment is by the coordinator App, unedited, its
+ * expiry is in the future and at most 12 h after the comment. At most two are
+ * live at once: when more are live, only the oldest two count.
+ */
+export function liveCoordinatorExceptions(laneComments, now, coordinator = COORDINATOR_LOGIN) {
+  const live = [];
+  for (const comment of laneComments ?? []) {
+    if (!trustedCoordinator(comment?.user, coordinator)) continue;
+    if (!comment.created_at || comment.updated_at !== comment.created_at) continue;
+    const words = String(comment.body).trim().split(/\s+/);
+    const start = Date.parse(comment.created_at);
+    let exception = null;
+    if (words[0] === "coordinator-wip-reserve" && words.length === 4) {
+      const [, item, branch, expires] = words;
+      if (branchPattern.test(branch)) exception = { kind: "reserve", item, branch, expires };
+    } else if (words[0] === "coordinator-wip-incident" && words.length === 5) {
+      const [, item, number, sha, expires] = words;
+      if (/^#\d+$/.test(number) && /^[a-f0-9]{40}$/.test(sha)) {
+        exception = { kind: "incident", item, pull: Number(number.slice(1)), sha, expires };
+      }
+    }
+    if (!exception || !itemPattern.test(exception.item) || !expiryPattern.test(exception.expires)) continue;
+    const end = Date.parse(exception.expires);
+    if (!(start <= now && now < end && end - start <= coordinatorWindow)) continue;
+    live.push({ ...exception, start, id: Number(comment.id) || 0 });
+  }
+  return live.sort((a, b) => a.start - b.start || a.id - b.id).slice(0, coordinatorLiveLimit);
+}
+
+function hasCoordinatorException({ pull, item, branch, laneComments, now, coordinator }) {
+  if (pull && pull.head.repo?.full_name !== repo) return false;
+  return liveCoordinatorExceptions(laneComments, now, coordinator).some((exception) => exception.item === item &&
+    (pull
+      ? exception.kind === "incident" && exception.pull === pull.number && exception.sha === pull.head.sha
+      : exception.kind === "reserve" && exception.branch === branch));
+}
+
 export function evaluateAdmission({
   pull = null, action = "", reserving = false, resuming = false,
   item = readItem(pull?.body), branch = pull?.head.ref,
   openedAt = pull?.created_at, reopened = action === "reopened",
-  session, pulls, claims, coordination, functions, owner, comments = [], now = Date.now(),
+  session, pulls, claims, coordination, functions, owner, comments = [], laneComments = [], now = Date.now(),
+  coordinator = COORDINATOR_LOGIN,
 }) {
   if (pull && pull.number <= lastLegacyPull && !reopened && !resuming) return [];
   if (pull && pull.head.repo?.full_name !== repo) return ["Admission requires a branch in the project repository."];
@@ -101,7 +150,8 @@ export function evaluateAdmission({
     problems.push("Reserve one ACTIVE claim in the existing coordination issue before starting.");
   }
 
-  const exception = hasIncidentApproval({ pull, item, branch, comments, owner, now });
+  const exception = hasIncidentApproval({ pull, item, branch, comments, owner, now }) ||
+    hasCoordinatorException({ pull, item, branch, laneComments, now, coordinator });
   const unfinishedReservations = claims.filter((claim) =>
     claim.state === "ACTIVE" && !own.includes(claim) && !pulls.some((candidate) =>
       candidate.head.repo?.full_name === repo && candidate.head.ref === claim.branch &&
@@ -142,6 +192,7 @@ function loadSnapshot() {
     pulls: apiPages(prefix + "/pulls?state=open&per_page=100"),
     claims: readClaims(laneComments, owner),
     comments: laneComments,
+    laneComments,
   };
 }
 
@@ -180,7 +231,7 @@ function main() {
     if (declaredItem && workItem && declaredItem !== workItem) throw new Error("Use the existing PR work item.");
     const opening = openingPeriod(pull);
     return evaluateAdmission({ ...snapshot, ...opening, pull, item: declaredItem ?? workItem,
-      resuming: true, session: executor, comments: [] });
+      resuming: true, session: executor, comments: [], laneComments: [] });
   }
   if (mode !== "check-pr") throw new Error("Use reserve-check <id> <branch> <session>, preflight <id> <branch> <session>, resume-check <PR> <session> [<id>], or check-pr.");
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
@@ -194,6 +245,8 @@ function main() {
   const pull = snapshot.pulls.find((candidate) => candidate.number === event.pull_request.number);
   if (!pull) throw new Error("Open PR missing from the GitHub snapshot.");
   if (pull.head.sha !== event.pull_request.head.sha) throw new Error("PR head advanced; run again for the current head.");
+  // Owner incidents live on the PR; coordinator incidents only on the
+  // coordination issue (snapshot.laneComments).
   const comments = apiPages(prefix + "/comments?per_page=100");
   return evaluateAdmission({ ...snapshot, ...opening, pull, action: event.action, comments });
 }

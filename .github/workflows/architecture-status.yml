@@ -80,7 +80,9 @@ jobs:
               if [[ "$VERIFIED_ATTEMPT" == "$GITHUB_RUN_ATTEMPT" && "$EVIDENCE" =~ ^[0-9a-f]{64}$ ]]; then
                 comments=$(gh api --paginate "repos/$repo/issues/$number/comments?per_page=100" \
                   --jq '.[] | {id, user: {login: .user.login, type: .user.type}, body, created_at, updated_at}' | jq -s '.')
-                snapshot=$(printf '%s\n%s\n' "$live" "$comments" | jq -cS -s '[.[0].body, .[1]]' | sha256sum | cut -d' ' -f1)
+                reviews=$(gh api --paginate "repos/$repo/pulls/$number/reviews?per_page=100" \
+                  --jq '.[] | {id, user: {login: .user.login, type: .user.type}, state, commit_id, submitted_at}' | jq -s '.')
+                snapshot=$(printf '%s\n%s\n%s\n' "$live" "$comments" "$reviews" | jq -cS -s '[.[0].body, .[1], .[2]]' | sha256sum | cut -d' ' -f1)
                 # A commit status is SHA-wide. Only one same-repository open PR
                 # targeting this branch may reuse this verified result.
                 same_head=$(gh api --paginate "repos/$repo/pulls?state=open&per_page=100" \

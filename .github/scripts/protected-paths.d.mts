@@ -32,7 +32,7 @@ export interface ProtectedVerdict {
   unsafePaths: string[];
   requiresSection: boolean;
   requiresOwnerApproval: boolean;
-  /** An unedited `owner-approve <head sha>` comment by the owner login exists. */
+  /** An unedited `owner-approve <head sha>` comment or an APPROVED review of the head by the owner login exists. */
   ownerApproved: boolean;
   ownerApprovalReason: string | null;
   problems: string[];
@@ -57,11 +57,35 @@ export interface PrIssueComment {
   created_at?: string | null;
   updated_at?: string | null;
 }
+export interface PrReview {
+  id?: number | string;
+  user?: { login?: string | null; type?: string | null } | null;
+  state?: string | null;
+  commit_id?: string | null;
+  submitted_at?: string | null;
+}
 export interface OwnerApproval {
   approved: boolean;
   commentId: number | string | null;
+  reviewId?: number | string | null;
   reason: string | null;
 }
+export interface OwnerReviewApproval {
+  approved: boolean;
+  reviewId: number | string | null;
+  olderCommit: boolean;
+}
+/** The coordinator App login (placeholder until the owner installs the App); "" = trust off. */
+export declare const COORDINATOR_LOGIN: string;
+export declare function trustedCoordinator(
+  user: { login?: string | null; type?: string | null } | null | undefined,
+  coordinatorLogin?: string,
+): boolean;
+export declare function ownerReviewApproval(input: {
+  owner: string | null | undefined;
+  headSha: string | null | undefined;
+  reviews: readonly PrReview[] | null | undefined;
+}): OwnerReviewApproval;
 export declare const OWNER_APPROVE_COMMAND: string;
 export declare const CONTROL_CHAR_RE: RegExp;
 export declare function ownerLogin(owner: string | null | undefined): string;
@@ -69,6 +93,7 @@ export declare function ownerApproval(input: {
   owner: string | null | undefined;
   headSha: string | null | undefined;
   comments: readonly PrIssueComment[] | null | undefined;
+  reviews?: readonly PrReview[] | null;
 }): OwnerApproval;
 export declare function evaluateProtectedChange(input: {
   changedFiles: readonly string[];
@@ -77,4 +102,5 @@ export declare function evaluateProtectedChange(input: {
   body: string;
   headSha?: string | null;
   comments?: readonly PrIssueComment[] | null;
+  reviews?: readonly PrReview[] | null;
 }): ProtectedVerdict;
