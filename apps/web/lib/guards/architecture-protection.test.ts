@@ -478,7 +478,10 @@ describe("(d) the protection protects itself", () => {
     expect(wf).toContain("environment: wip-executor");
     expect(wf).toMatch(/concurrency:\n\s+group: wip-register-writer\n\s+cancel-in-progress: false/);
     const perms = /^permissions:\n((?:[ \t]+.*\n)+)/m.exec(wf)?.[1] ?? "";
-    expect(perms.trim().split("\n").map((l) => l.trim()).sort()).toEqual(["contents: read", "issues: read"]);
+    expect(perms.trim().split("\n").map((l) => l.trim()).sort()).toEqual(["contents: read", "issues: read", "pull-requests: read"]);
+    expect(wf).toContain("GH_TOKEN: ${{ github.token }}");
+    expect(wf).toContain("WIP_WRITE_TOKEN: ${{ steps.app-token.outputs.token }}");
+    expect(wf.match(/^ +permission-[\w-]+: .+$/gm)?.map((l) => l.trim())).toEqual(["permission-issues: write"]);
     expect(wf).toMatch(/uses: actions\/create-github-app-token@[0-9a-f]{40} #/);
     for (const u of wf.match(/uses: \S+/g) ?? []) expect(u, u).toMatch(/@[0-9a-f]{40}$/);
     expect(wf).toContain("vars.WIP_EXECUTOR_APP_ID");
@@ -490,11 +493,16 @@ describe("(d) the protection protects itself", () => {
     for (const line of wf.split("\n").filter((l) => l.includes("${{ inputs."))) {
       expect(line, line).toMatch(/^\s+INPUT_[A-Z_]+: \$\{\{ inputs\.[a-z_]+ \}\}$/);
     }
-    expect(wf).not.toMatch(/transfer/);
+    expect(wf).toContain("options: [reserve, activate, pause, finish, transfer, bind]");
+    expect(wf).toContain("INPUT_TO_SESSION: ${{ inputs.to_session }}");
+    expect(wf).toContain("INPUT_BINDING: ${{ inputs.binding }}");
     // The executor is disabled in the live list until the owner configures it.
     expect(LIST).not.toHaveProperty("wipExecutor");
     const script = read(".github/scripts/wip-executor.mjs");
     expect(script).toContain('from "./work-in-progress.mjs"');
+    expect(script).toContain("dispatchSession(config, dispatch.event, dispatch.env)");
+    expect(script).toContain("evaluateOpeningBinding({ snapshot, pull, opening })");
+    expect(script).toContain("transferDestination: destination.session");
     expect(script).toContain("evaluateClaimTransition({ snapshot, request, actor: { session } })");
     // It edits the one configured comment; it never posts a new one.
     expect(script).not.toContain('"POST"');

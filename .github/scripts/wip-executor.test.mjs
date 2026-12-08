@@ -5,17 +5,33 @@ import { encodeCoordinatorRegister, readClaims, readWorkRegistry } from "./work-
 import {
   EXECUTOR_ACTIONS,
   executorConfig,
+  dispatchSession,
+  liveOpenings,
   nextClaims,
   nextWritableSecond,
   parseRequest,
   planWrite,
   signingKeyMatches,
+  verifyWriteReceipt,
+  requireCurrentPolicy,
 } from "./wip-executor.mjs";
 
 const owner = "owner";
 const { publicKey, privateKey } = generateKeyPairSync("ed25519");
 const other = generateKeyPairSync("ed25519");
-const config = { appId: 20, botId: 21, commentId: 22, publicKey: publicKey.export({ type: "spki", format: "pem" }) };
+const sender = { id: 126, login: "technical-agent", type: "User" };
+const config = { appId: 20, botId: 21, commentId: 22, publicKey: publicKey.export({ type: "spki", format: "pem" }),
+  dispatchers: [{ ...sender, session: "s1" }] };
+const repo = { id: 1243113536, full_name: "bandymuks1-stack/labourmarketai" };
+const dispatch = {
+  event: { sender, repository: repo },
+  env: {
+    GITHUB_ACTIONS: "true", GITHUB_EVENT_NAME: "workflow_dispatch", GITHUB_RUN_ATTEMPT: "1",
+    GITHUB_REPOSITORY: repo.full_name, GITHUB_REPOSITORY_ID: String(repo.id), GITHUB_REF: "refs/heads/main",
+    GITHUB_WORKFLOW_REF: repo.full_name + "/.github/workflows/wip-executor.yml@refs/heads/main",
+    GITHUB_ACTOR_ID: String(sender.id), GITHUB_ACTOR: sender.login, GITHUB_TRIGGERING_ACTOR: sender.login,
+  },
+};
 const issueUrl = "https://api.github.com/repos/bandymuks1-stack/labourmarketai/issues/3265";
 const ownerLane = {
   id: 5, issue_url: issueUrl, user: { id: 265228753, login: owner, type: "User" }, performed_via_github_app: null,
@@ -50,16 +66,145 @@ test("the live protected list keeps the executor disabled until the owner config
   assert.equal(executorConfig(list).config, null);
 });
 
-test("requests: only the four executable actions; owner lines and control characters refused", () => {
-  assert.deepEqual(EXECUTOR_ACTIONS, ["reserve", "activate", "pause", "finish"]);
+test("one pinned independent identity per dispatch session, without owner or writer authority", () => {
+  const [actor] = config.dispatchers;
+  const secondActor = { ...actor, id: 127, login: "other", session: "s2" };
+  for (const dispatchers of [undefined, [], [null], [{ ...actor, id: ownerLane.user.id }],
+    [{ ...actor, id: config.botId }], [{ ...actor, id: String(sender.id) }], [{ ...actor, session: "s1 " }],
+    [actor, { ...secondActor, id: actor.id }], [actor, { ...secondActor, session: actor.session }],
+    [actor, { ...secondActor, login: actor.login.toUpperCase() }]]) {
+    assert.equal(executorConfig({ wipExecutor: { ...config, dispatchers } }).config, null);
+  }
+  assert.equal(dispatchSession(config, dispatch.event, dispatch.env), "s1");
+  for (const delta of [{ GITHUB_ACTOR_ID: "2" }, { GITHUB_ACTOR: "other" }, { GITHUB_TRIGGERING_ACTOR: "other" },
+    { GITHUB_ACTIONS: "false" }, { GITHUB_RUN_ATTEMPT: "2" }, { GITHUB_REF: "refs/heads/feature" },
+    { GITHUB_WORKFLOW_REF: "elsewhere" }, { GITHUB_REPOSITORY_ID: "2" }, { GITHUB_REPOSITORY: "other/repo" },
+    { GITHUB_EVENT_NAME: "pull_request" }]) {
+    assert.equal(dispatchSession(config, dispatch.event, { ...dispatch.env, ...delta }), null);
+  }
+  for (const invalid of [{ ...sender, id: 777 }, { ...sender, login: "other" }, { ...sender, type: "Bot" }, null]) {
+    assert.equal(dispatchSession(config, { ...dispatch.event, sender: invalid }, dispatch.env), null);
+  }
+  assert.equal(dispatchSession(config, { ...dispatch.event, repository: { ...repo, id: 1 } }, dispatch.env), null);
+});
+
+test("an existing registered PR resumes only with current same-repository opening evidence", () => {
+  const pull = { number: 4037, state: "open", body: "Work item: OI-12", created_at: second(t0 - 40000),
+    head: { repo, ref: managed.branch, sha: "b".repeat(40) } };
+  const pulls = [{ ...pull, number: 4038, head: { ...pull.head, repo: { full_name: "different/fork" } } }, pull];
+  const waiting = { ...managed, state: "WAITING", pull: pull.number, openedAt: pull.created_at };
+  const comments = [ownerLane, registerComment([waiting], t0 - 5000)];
+  const { revision } = readWorkRegistry(comments, owner, config);
+  const target = { comments, owner, config, session: "s1", dispatch, privateKey, now: t0,
+    request: { action: "activate", item: managed.item, branch: managed.branch, expectedRevision: revision } };
+  const run = (events) => planWrite({ ...target, snapshotExtras: { ...extras, pulls,
+    openings: liveOpenings(pulls, managed.branch, (path) => {
+      assert.equal(path, "repos/" + repo.full_name + "/issues/4037/events?per_page=100");
+      return events;
+    }) } });
+  assert.deepEqual(run([]).claims, [{ ...waiting, state: "ACTIVE" }]);
+  const closed = { event: "closed", created_at: second(t0 - 20000) };
+  const reopened = { event: "reopened", created_at: second(t0 - 10000) };
+  assert.match(run([reopened, closed]).problems.join(), /completed admission/);
+  assert.throws(() => run([closed]), /UNVERIFIED_OPENING/);
+  assert.throws(() => run([{ ...reopened, created_at: "not-a-date" }]), /UNVERIFIED_OPENING/);
+  assert.throws(() => run([{ ...reopened, created_at: second(t0 - 60000) }]), /UNVERIFIED_OPENING/);
+  assert.throws(() => liveOpenings([pull, pull], managed.branch), /CONFLICTING_PULL/);
+  assert.deepEqual(liveOpenings([pulls[0]], managed.branch), {});
+});
+
+test("pre-policy legacy reopen keeps the exact current opening without exempting subsequent reopens", () => {
+  const pull = { number: 3801, state: "open", body: "", created_at: "2026-11-24T16:36:10Z",
+    head: { repo, ref: managed.branch, sha: "b".repeat(40) } };
+  const pulls = [pull];
+  const closed = { event: "closed", created_at: "2026-12-03T23:34:54Z" };
+  const legacy = { event: "reopened", created_at: "2026-12-03T23:34:56Z" };
+  const waiting = { ...managed, state: "WAITING", pull: pull.number, openedAt: legacy.created_at };
+  const comments = [ownerLane, registerComment([waiting], t0 - 5000)];
+  const { revision } = readWorkRegistry(comments, owner, config);
+  const run = (openings) => planWrite({ comments, owner, config, session: "s1", dispatch, privateKey, now: t0,
+    request: { action: "activate", item: managed.item, branch: managed.branch, expectedRevision: revision },
+    snapshotExtras: { ...extras, pulls, openings } });
+  const openings = liveOpenings(pulls, managed.branch, () => [closed, legacy]);
+  assert.deepEqual(run(openings).claims, [{ ...waiting, state: "ACTIVE" }]);
+  assert.equal(run({ 3801: { ...openings[3801], lastReopenedAt: null } }).body, undefined);
+  const later = { event: "reopened", created_at: "2026-12-05T11:00:00Z" };
+  const changed = liveOpenings(pulls, managed.branch, () => [closed, legacy, later]);
+  assert.match(run(changed).problems.join(), /completed admission/);
+  assert.equal(run({ 3801: { ...changed[3801], reopened: false } }).body, undefined);
+});
+
+test("requests: typed inputs only for their action, no owner commands or control characters", () => {
+  assert.deepEqual(EXECUTOR_ACTIONS, ["reserve", "activate", "pause", "finish", "transfer", "bind"]);
   const ok = { action: "pause", item: "OI-12", branch: "fix/one", session: "s1", expectedRevision: "a".repeat(64) };
   assert.deepEqual(parseRequest(ok).problems, []);
-  assert.match(parseRequest({ ...ok, action: "transfer" }).problems.join(), /not executable/);
+  assert.match(parseRequest({ ...ok, action: "other" }).problems.join(), /not executable/);
+  assert.match(parseRequest({ ...ok, action: "transfer" }).problems.join(), /INVALID_DESTINATION/);
+  assert.match(parseRequest({ ...ok, action: "bind" }).problems.join(), /INVALID_BINDING/);
+  assert.match(parseRequest({ ...ok, toSession: "s2" }).problems.join(), /UNEXPECTED_DESTINATION/);
+  assert.match(parseRequest({ ...ok, binding: "4037@" + "a".repeat(40) }).problems.join(), /UNEXPECTED_BINDING/);
   assert.match(parseRequest({ ...ok, action: "owner-approve" }).problems.join(), /owner authority/);
   assert.match(parseRequest({ ...ok, branch: "owner-wip-incident" }).problems.join(), /owner authority/);
   assert.match(parseRequest({ ...ok, session: "s1\nowner-approve x" }).problems.join(), /control character/);
   assert.match(parseRequest({ ...ok, expectedRevision: "abc" }).problems.join(), /revision/);
   assert.match(parseRequest({ ...ok, item: "" }).problems.join(), /item is empty/);
+});
+
+test("binding uses the caller's own ACTIVE lane, the live PR and the exact opening; replay is refused", () => {
+  const pull = { number: 4037, state: "open", body: "Work item: OI-12", created_at: second(t0 - 40000),
+    head: { repo, ref: managed.branch, sha: "b".repeat(40) } };
+  const pulls = [pull];
+  const snapshotExtras = { ...extras, pulls, openings: liveOpenings(pulls, managed.branch, () => []) };
+  const comments = [ownerLane, registerComment([managed], t0 - 5000)];
+  const { revision } = readWorkRegistry(comments, owner, config);
+  const binding = pull.number + "@" + pull.head.sha;
+  const { request } = parseRequest({ action: "bind", item: managed.item, branch: managed.branch, session: "s1",
+    binding, expectedRevision: revision });
+  const base = { request, comments, owner, config, snapshotExtras, session: "s1", dispatch, privateKey, now: t0 };
+  const plan = planWrite(base);
+  assert.deepEqual(plan.claims, [{ ...managed, pull: pull.number, openedAt: pull.created_at }]);
+  assert.equal(planWrite({ ...base, request: { ...request, binding: "4037@" + "c".repeat(40) } }).body, undefined);
+  assert.equal(planWrite({ ...base, request: { ...request, item: "OI-13" } }).body, undefined);
+  assert.equal(planWrite({ ...base, session: "s2" }).body, undefined);
+  assert.equal(planWrite({ ...base, snapshotExtras: { ...snapshotExtras, openings: {} } }).body, undefined);
+  const written = [ownerLane, { ...comments[1], body: plan.body, updated_at: second(t0) }];
+  assert.deepEqual(planWrite({ ...base, comments: written }).problems, ["WIP_STALE_REVISION"]);
+  const again = { ...request, expectedRevision: readWorkRegistry(written, owner, config).revision };
+  assert.deepEqual(planWrite({ ...base, comments: written, request: again }).problems, ["WIP_STALE_BINDING"]);
+  for (const invalid of [{ ...managed, session: "s2" }, { ...managed, state: "WAITING" }]) {
+    const otherComments = [ownerLane, registerComment([invalid], t0 - 5000)];
+    const expectedRevision = readWorkRegistry(otherComments, owner, config).revision;
+    assert.equal(planWrite({ ...base, comments: otherComments, request: { ...request, expectedRevision } }).body, undefined);
+  }
+  const backlog = Array.from({ length: 10 }, (_, n) =>
+    ({ ...pull, number: 3000 + n, body: "", head: { ...pull.head, ref: "other/" + n } }));
+  assert.match(planWrite({ ...base, snapshotExtras: { ...snapshotExtras, pulls: [...pulls, ...backlog] } })
+    .problems.join(), /10 open/);
+});
+
+test("transfer requires a pinned coordinator role and destination, preserves binding and never adds a slot", () => {
+  const pull = { number: 3801, state: "open", body: "Work item: OI-12", created_at: second(t0 - 40000),
+    head: { repo, ref: managed.branch, sha: "b".repeat(40) } };
+  const pulls = [pull];
+  const bound = { ...managed, pull: pull.number, openedAt: pull.created_at };
+  const snapshotExtras = { ...extras, pulls, openings: liveOpenings(pulls, managed.branch, () => []) };
+  const comments = [ownerLane, registerComment([bound], t0 - 5000)];
+  const { revision } = readWorkRegistry(comments, owner, config);
+  const { request } = parseRequest({ action: "transfer", item: managed.item, branch: managed.branch, session: "s1",
+    toSession: "s2", expectedRevision: revision });
+  const coordinator = { ...config, dispatchers: [{ ...config.dispatchers[0], canTransfer: true },
+    { id: 127, login: "second-agent", type: "User", session: "s2" }] };
+  const base = { request, comments, owner, config: coordinator, snapshotExtras, session: "s1", dispatch, privateKey, now: t0 };
+  const plan = planWrite(base);
+  assert.deepEqual(plan.claims, [{ ...bound, session: "s2" }]);
+  const written = [ownerLane, { ...comments[1], body: plan.body, updated_at: second(t0) }];
+  assert.deepEqual(planWrite({ ...base, comments: written }).problems, ["WIP_STALE_REVISION"]);
+  assert.deepEqual(planWrite({ ...base, config, request: { ...request, canTransfer: true } }).problems, ["WIP_TRANSFER_FORBIDDEN"]);
+  for (const toSession of ["s1", "unknown"]) {
+    assert.equal(planWrite({ ...base, request: { ...request, toSession } }).body, undefined);
+  }
+  const reopened = liveOpenings(pulls, managed.branch, () => [{ event: "reopened", created_at: second(t0 - 20000) }]);
+  assert.equal(planWrite({ ...base, snapshotExtras: { ...snapshotExtras, openings: reopened } }).body, undefined);
 });
 
 test("next claims: replace in place, append a reservation, drop DONE", () => {
@@ -87,7 +232,7 @@ test("a valid transition yields one signed line the gates read back exactly", ()
   const plan = planWrite({
     comments, owner, config, snapshotExtras: extras,
     request: { action: "pause", item: "OI-12", branch: "fix/one", expectedRevision: revision },
-    session: "s1", privateKey, now: t0,
+    session: "s1", dispatch, privateKey, now: t0,
   });
   assert.deepEqual(plan.problems, []);
   assert.ok(plan.body.startsWith("WIP-REGISTER-V1 "));
@@ -98,13 +243,50 @@ test("a valid transition yields one signed line the gates read back exactly", ()
   assert.throws(() => readWorkRegistry([ownerLane, { ...written, updated_at: second(t0 + 1000) }], owner, config));
 });
 
+test("each write attempt checks current main after the paginated reads and refuses a superseded policy", async () => {
+  const sha = "a".repeat(40);
+  const reference = (path) => {
+    assert.equal(path, "repos/" + repo.full_name + "/git/ref/heads/main");
+    return { object: { sha } };
+  };
+  assert.doesNotThrow(() => requireCurrentPolicy(sha, reference));
+  assert.throws(() => requireCurrentPolicy("b".repeat(40), reference), /WIP_STALE_POLICY/);
+  assert.throws(() => requireCurrentPolicy(undefined, reference), /WIP_STALE_POLICY/);
+  assert.throws(() => requireCurrentPolicy(sha, () => ({})), /WIP_STALE_POLICY/);
+  const { readFileSync } = await import("node:fs");
+  const source = readFileSync(new URL("./wip-executor.mjs", import.meta.url), "utf8");
+  const attempt = source.slice(source.indexOf("for (let attempt = 1;"));
+  const recheck = attempt.indexOf("requireCurrentPolicy(process.env.GITHUB_SHA)");
+  assert.ok(attempt.indexOf("readFacts()") >= 0 && attempt.indexOf("readFacts()") < recheck);
+  assert.ok(attempt.indexOf("comments = laneComments()") >= 0 && attempt.indexOf("comments = laneComments()") < recheck);
+  assert.ok(recheck < attempt.indexOf("const body = signRegister("));
+  assert.ok(attempt.indexOf("const body = signRegister(") < attempt.indexOf('"PATCH"'));
+});
+
+test("readback only retries our own signed revision after a timestamp boundary", () => {
+  const written = registerComment([managed], t0);
+  const check = (entry, comments = [ownerLane, entry]) =>
+    verifyWriteReceipt({ comments, owner, config, body: written.body, written: entry, signedAt: t0 });
+  assert.deepEqual(check(written).claims, [managed]);
+  const late = { ...written, updated_at: second(t0 + 1000) };
+  assert.equal(check(late), null);
+  assert.throws(() => check(late, [ownerLane, written]), /WRITE_CONFLICT/);
+  assert.throws(() => check({ ...late, body: "changed" }), /WRITE_CONFLICT/);
+  assert.throws(() => check({ ...late, user: { ...late.user, id: 700 } }), /SNAPSHOT_UNVERIFIED/);
+  assert.throws(() => check({ ...late, updated_at: second(t0 + 6000) }), /CLOCK_DRIFT/);
+  assert.throws(() => check(late, [{ ...ownerLane, body: "" }, late]), /OWNER_BASELINE_CHANGED/);
+});
+
 test("stale revisions, other sessions and unverifiable registers write nothing", () => {
   const comments = [ownerLane, registerComment([managed], t0 - 5000)];
   const { revision } = readWorkRegistry(comments, owner, config);
-  const base = { comments, owner, config, snapshotExtras: extras, session: "s1", privateKey, now: t0 };
+  const base = { comments, owner, config, snapshotExtras: extras, session: "s1", dispatch, privateKey, now: t0 };
   const pause = { action: "pause", item: "OI-12", branch: "fix/one", expectedRevision: revision };
   assert.deepEqual(planWrite({ ...base, request: { ...pause, expectedRevision: "b".repeat(64) } }).problems, ["WIP_STALE_REVISION"]);
-  assert.deepEqual(planWrite({ ...base, session: "s9", request: pause }).problems, ["WIP_SESSION_MISMATCH"]);
+  assert.deepEqual(planWrite({ ...base, session: "s9", request: pause }).problems, ["WIP_DISPATCH_UNAUTHORIZED"]);
+  assert.deepEqual(planWrite({ ...base, dispatch: undefined, request: pause }).problems, ["WIP_DISPATCH_UNAUTHORIZED"]);
+  const otherSession = { ...config, dispatchers: [{ ...sender, session: "s9" }] };
+  assert.deepEqual(planWrite({ ...base, config: otherSession, session: "s9", request: pause }).problems, ["WIP_SESSION_MISMATCH"]);
   assert.equal(planWrite({ ...base, request: pause }).problems.length, 0);
   const forged = { ...comments[1], user: { ...comments[1].user, id: 99 } };
   assert.match(planWrite({ ...base, comments: [ownerLane, forged], request: pause }).problems.join(), /not verifiable/);

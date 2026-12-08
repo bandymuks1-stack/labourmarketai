@@ -9,7 +9,7 @@
 // What it does, and nothing else:
 //   1. reads the authoritative register exactly as both gates do
 //      (readWorkRegistry from work-in-progress.mjs);
-//   2. validates the ONE requested change with evaluateClaimTransition;
+//   2. validates one transition or opening binding with the shared WIP rules;
 //   3. signs the complete next snapshot with encodeCoordinatorRegister and
 //      PATCHes the one configured register comment on #3265;
 //   4. reads it back through readWorkRegistry and fails if the gates would not
@@ -27,17 +27,17 @@ import { pathToFileURL } from "node:url";
 import {
   encodeCoordinatorRegister,
   evaluateClaimTransition,
+  evaluateOpeningBinding,
+  openingPeriod,
   readClaims,
   readWorkRegistry,
 } from "./work-in-progress.mjs";
-import { ownerLogin } from "./protected-paths.mjs";
+import { OWNER_USER_ID, ownerLogin } from "./protected-paths.mjs";
 
 export const REPO = "bandymuks1-stack/labourmarketai";
 export const REGISTER_ISSUE = 3265;
 export const CONFIG_FILE = ".github/protected-paths.json";
-/** Actions this executor performs. `transfer` needs an authorized-session
- * registry the WIP API does not provide yet, so it is refused (fail closed). */
-export const EXECUTOR_ACTIONS = ["reserve", "activate", "pause", "finish"];
+export const EXECUTOR_ACTIONS = ["reserve", "activate", "pause", "finish", "transfer", "bind"];
 const OWNER_AUTHORITY_RE = /owner-(?:approve|wip)/i;
 const CONTROL_RE = /[\u0000-\u001f\u007f]/;
 
@@ -55,7 +55,40 @@ export function executorConfig(list) {
   if (!ids.every((k) => Number.isSafeInteger(cfg[k]) && cfg[k] > 0) || typeof cfg.publicKey !== "string" || !cfg.publicKey) {
     return { config: null, reason: "wipExecutor needs appId, botId, commentId and publicKey" };
   }
-  return { config: { appId: cfg.appId, botId: cfg.botId, commentId: cfg.commentId, publicKey: cfg.publicKey }, reason: null };
+  // Each protected main-branch binding maps one independent GitHub actor to
+  // one lane. Neither the owner account nor the register writer is a dispatcher.
+  const actors = cfg.dispatchers;
+  const invalid = { config: null, reason: "WIP_DISPATCH_BINDINGS_INVALID" };
+  if (!Array.isArray(actors) || !actors.length) return invalid;
+  const idsSeen = new Set(), logins = new Set(), sessions = new Set();
+  for (const actor of actors) {
+    if (!Number.isSafeInteger(actor?.id) || actor.id <= 0 || actor.id === OWNER_USER_ID || actor.id === cfg.botId ||
+        !["User", "Bot"].includes(actor.type) || typeof actor.login !== "string" ||
+        (actor.canTransfer !== undefined && typeof actor.canTransfer !== "boolean") ||
+        !/^[a-zA-Z0-9][a-zA-Z0-9-]*(?:\[bot\])?$/.test(actor.login) ||
+        typeof actor.session !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(actor.session) ||
+        idsSeen.has(actor.id) || logins.has(actor.login.toLowerCase()) || sessions.has(actor.session)) return invalid;
+    idsSeen.add(actor.id);
+    logins.add(actor.login.toLowerCase());
+    sessions.add(actor.session);
+  }
+  return { config: { appId: cfg.appId, botId: cfg.botId, commentId: cfg.commentId, publicKey: cfg.publicKey, dispatchers: actors }, reason: null };
+}
+
+// GitHub supplies the event and default environment. Dispatch inputs only
+// identify the requested lane; they never determine the acting identity.
+export function dispatchSession(config, event, env) {
+  const sender = event?.sender;
+  if (env.GITHUB_ACTIONS !== "true" || env.GITHUB_EVENT_NAME !== "workflow_dispatch" ||
+      env.GITHUB_RUN_ATTEMPT !== "1" || env.GITHUB_REF !== "refs/heads/main" ||
+      env.GITHUB_REPOSITORY !== REPO || env.GITHUB_REPOSITORY_ID !== "1243113536" ||
+      env.GITHUB_WORKFLOW_REF !== REPO + "/.github/workflows/wip-executor.yml@refs/heads/main" ||
+      event?.repository?.id !== 1243113536 || event.repository.full_name !== REPO ||
+      !sender || env.GITHUB_ACTOR_ID !== String(sender.id) || env.GITHUB_ACTOR !== sender.login ||
+      env.GITHUB_TRIGGERING_ACTOR !== sender.login) return null;
+  const actor = config.dispatchers.find((entry) =>
+    entry.id === sender.id && entry.login === sender.login && entry.type === sender.type);
+  return actor?.session ?? null;
 }
 
 /** Validate the dispatch inputs; returns { request, session, problems }. */
@@ -66,6 +99,8 @@ export function parseRequest(input) {
   const branch = String(input?.branch ?? "").trim();
   const session = String(input?.session ?? "").trim();
   const expectedRevision = String(input?.expectedRevision ?? "").trim();
+  const toSession = String(input?.toSession ?? "");
+  const binding = String(input?.binding ?? "");
   for (const [name, value] of Object.entries({ action, item, branch, session, expectedRevision })) {
     if (!value) problems.push(`input ${name} is empty`);
     if (CONTROL_RE.test(value)) problems.push(`input ${name} contains a control character`);
@@ -75,7 +110,18 @@ export function parseRequest(input) {
     problems.push(`action ${JSON.stringify(action)} is not executable here (allowed: ${EXECUTOR_ACTIONS.join(", ")})`);
   }
   if (expectedRevision && !/^[a-f0-9]{64}$/.test(expectedRevision)) problems.push("expected revision is not a register revision");
-  return { request: { action, item, branch, expectedRevision }, session, problems };
+  const request = { action, item, branch, expectedRevision };
+  if (action === "transfer") {
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(toSession) || OWNER_AUTHORITY_RE.test(toSession)) {
+      problems.push("WIP_INVALID_DESTINATION");
+    }
+    request.toSession = toSession;
+  } else if (toSession) problems.push("WIP_UNEXPECTED_DESTINATION");
+  if (action === "bind") {
+    if (!/^[1-9][0-9]*@[a-f0-9]{40}$/.test(binding)) problems.push("WIP_INVALID_BINDING");
+    request.binding = binding;
+  } else if (binding) problems.push("WIP_UNEXPECTED_BINDING");
+  return { request, session, problems };
 }
 
 /** The live claims after an accepted transition. DONE leaves the live list. */
@@ -112,7 +158,9 @@ export function nextWritableSecond(lastSecondIso, nowMs) {
  * Pure core: decide and sign one change. Returns { problems } or
  * { body, claims } — never a body when anything is unproven.
  */
-export function planWrite({ comments, owner, config, snapshotExtras, request, session, privateKey, now }) {
+export function planWrite({ comments, owner, config, snapshotExtras, request, session: requestedSession, dispatch, privateKey, now }) {
+  const session = dispatch && dispatchSession(config, dispatch.event, dispatch.env);
+  if (!session || session !== requestedSession) return { problems: ["WIP_DISPATCH_UNAUTHORIZED"] };
   let registry;
   try {
     registry = readWorkRegistry(comments, owner, config);
@@ -120,12 +168,47 @@ export function planWrite({ comments, owner, config, snapshotExtras, request, se
     return { problems: [`the current register is not verifiable: ${e.message}`] };
   }
   const snapshot = { ...snapshotExtras, owner, claims: registry.claims, revision: registry.revision };
-  const verdict = evaluateClaimTransition({ snapshot, request, actor: { session } });
+  if (request.expectedRevision !== registry.revision) return { problems: ["WIP_STALE_REVISION"] };
+  const verdict = decideRequest(snapshot, request, session, config);
   if (verdict.problems.length > 0 || !verdict.claim) return { problems: verdict.problems.length ? verdict.problems : ["transition refused"] };
   const claims = nextClaims(registry.claims, request, verdict.claim);
   const body = signRegister({ comments, owner, config, claims, privateKey, now });
   if (!body) return { problems: ["the signed register is not a single WIP-REGISTER-V1 line"] };
   return { problems: [], body, claims, revision: registry.revision };
+}
+
+function decideRequest(snapshot, request, session, config) {
+  const { item, branch, action } = request;
+  const current = snapshot.claims.find((claim) => claim.item === item && claim.branch === branch);
+  const related = snapshot.pulls.filter((pr) => pr.head?.repo?.full_name === REPO && pr.head.ref === branch);
+  if (related.length > 1) return { problems: ["WIP_CONFLICTING_PULL"] };
+  const [pull] = related;
+  if (action === "bind") {
+    if (!current || current.session !== session || current.state !== "ACTIVE") {
+      return { problems: ["WIP_SESSION_MISMATCH"] };
+    }
+    const opening = snapshot.openings?.[pull?.number];
+    if (!pull || request.binding !== pull.number + "@" + pull.head.sha ||
+        (current.pull === pull.number && current.openedAt === opening?.openedAt)) {
+      return { problems: ["WIP_STALE_BINDING"] };
+    }
+    const result = evaluateOpeningBinding({ snapshot, pull, opening });
+    if (result.claim && (result.claim.item !== item || result.claim.session !== session)) {
+      return { problems: ["WIP_WRONG_WORK_ITEM"] };
+    }
+    return result;
+  }
+  if (action === "transfer") {
+    const source = config.dispatchers.find((entry) => entry.session === session);
+    const destination = config.dispatchers.find((entry) => entry.session === request.toSession);
+    if (!source?.canTransfer) return { problems: ["WIP_TRANSFER_FORBIDDEN"] };
+    if (!destination) return { problems: ["WIP_INVALID_DESTINATION"] };
+    if (pull && current?.pull !== pull.number) return { problems: ["WIP_STALE_BINDING"] };
+    return evaluateClaimTransition({ snapshot, request, actor: {
+      session, canTransfer: source.canTransfer, transferDestination: destination.session,
+    } });
+  }
+  return evaluateClaimTransition({ snapshot, request, actor: { session } });
 }
 
 /**
@@ -140,16 +223,50 @@ export function signRegister({ comments, owner, config, claims, privateKey, now 
   return body.startsWith("WIP-REGISTER-V1 ") && !CONTROL_RE.test(body) ? body : null;
 }
 
+// Only an exact echo of our own signed payload with a different server
+// second is retryable. Never overwrite another revision on a failed read.
+export function verifyWriteReceipt({ comments, owner, config, body, written, signedAt }) {
+  const entries = comments.filter((entry) => entry?.id === config.commentId);
+  const entry = entries[0];
+  if (entries.length !== 1 || written?.id !== config.commentId || written.body !== body ||
+      entry.body !== body || entry.updated_at !== written.updated_at) throw new Error("WIP_WRITE_CONFLICT");
+  const second = new Date(Math.floor(signedAt / 1000) * 1000).toISOString().replace(".000Z", "Z");
+  if (entry.updated_at === second) return readWorkRegistry(comments, owner, config);
+  if (!Number.isFinite(Date.parse(entry.updated_at)) || Math.abs(Date.parse(entry.updated_at) - Date.parse(second)) > 3000) {
+    throw new Error("WIP_WRITE_CLOCK_DRIFT");
+  }
+  // Check every other invariant, including the signature, using the expected
+  // second. This is diagnostic only. Both real readers still reject the edit.
+  readWorkRegistry(comments.map((c) => c === entry ? { ...c, updated_at: second } : c), owner, config);
+  return null;
+}
+
 // ── GitHub I/O (only in the workflow) ─────────────────────────────────────
 
 function gh(args, input) {
-  return execFileSync("gh", args, { encoding: "utf8", input, maxBuffer: 64 * 1024 * 1024 });
+  // Only the pinned comment PATCH receives the App token. No gh subprocess
+  // needs signing material, and all reads use the read-only workflow token.
+  const { WIP_WRITE_TOKEN, WIP_REGISTER_SIGNING_KEY, ...env } = process.env;
+  if (input !== undefined) {
+    if (args[1] !== "--method" || args[2] !== "PATCH" || !WIP_WRITE_TOKEN) throw new Error("WIP_WRITE_REFUSED");
+    env.GH_TOKEN = WIP_WRITE_TOKEN;
+  }
+  return execFileSync("gh", args, { encoding: "utf8", input, env, maxBuffer: 64 * 1024 * 1024 });
 }
 
 function pages(path) {
   const result = JSON.parse(gh(["api", "--paginate", "--slurp", path]));
   if (!Array.isArray(result) || !result.length || !result.every(Array.isArray)) throw new Error("incomplete GitHub snapshot");
   return result.flat();
+}
+
+export function liveOpenings(pulls, branch, readPages = pages) {
+  const matched = pulls.filter((pr) => pr.head?.repo?.full_name === REPO && pr.head.ref === branch);
+  if (matched.length > 1) throw new Error("WIP_CONFLICTING_PULL");
+  if (!matched.length) return {};
+  const [pr] = matched;
+  if (pr.state !== "open" || !/^[0-9a-f]{40}$/.test(pr.head.sha)) throw new Error("WIP_UNVERIFIED_OPENING");
+  return { [pr.number]: { number: pr.number, ...openingPeriod(pr, undefined, readPages) } };
 }
 
 function branchExists(branch) {
@@ -166,16 +283,23 @@ function pullState(number) {
   return pr.merged ? "merged" : pr.state;
 }
 
+export function requireCurrentPolicy(sha, readRef = (path) => JSON.parse(gh(["api", path]))) {
+  if (typeof sha !== "string" || !/^[0-9a-f]{40}$/.test(sha) ||
+      readRef(`repos/${REPO}/git/ref/heads/main`)?.object?.sha !== sha) {
+    throw new Error("WIP_STALE_POLICY");
+  }
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function main() {
   const fail = (msg) => {
-    console.error(`::error::wip-executor: ${msg} — nothing written.`);
+    console.error(`::error::wip-executor: ${msg}`);
     process.exit(1);
   };
   if (process.env.GITHUB_REPOSITORY !== REPO) fail("wrong repository");
   if (process.env.GITHUB_REF !== "refs/heads/main") fail("runs only from main");
-  for (const name of ["GH_TOKEN", "WIP_EXECUTOR_APP_ID", "WIP_REGISTER_SIGNING_KEY"]) {
+  for (const name of ["GH_TOKEN", "WIP_WRITE_TOKEN", "WIP_EXECUTOR_APP_ID", "WIP_REGISTER_SIGNING_KEY"]) {
     if (!process.env[name]) fail(`${name} is missing`);
   }
   const list = JSON.parse(readFileSync(CONFIG_FILE, "utf8"));
@@ -196,25 +320,33 @@ async function main() {
   const { request, session, problems } = parseRequest({
     action: process.env.INPUT_ACTION, item: process.env.INPUT_ITEM, branch: process.env.INPUT_BRANCH,
     session: process.env.INPUT_SESSION, expectedRevision: process.env.INPUT_EXPECTED_REVISION,
+    toSession: process.env.INPUT_TO_SESSION, binding: process.env.INPUT_BINDING,
   });
   if (problems.length) fail(problems.join("; "));
 
+  const dispatch = { event: JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")), env: process.env };
+  if (dispatchSession(config, dispatch.event, dispatch.env) !== session) fail("WIP_DISPATCH_UNAUTHORIZED");
   const laneComments = () => pages(`repos/${REPO}/issues/${REGISTER_ISSUE}/comments?per_page=100`);
   let comments = laneComments();
-  const pulls = pages(`repos/${REPO}/pulls?state=open&per_page=100`);
-  const current = (() => {
-    try { return readWorkRegistry(comments, owner, config).claims.find((c) => c.item === request.item || c.branch === request.branch); } catch { return null; }
-  })();
-  const pullStates = {};
-  if (current?.pull && !pulls.some((p) => p.number === current.pull)) pullStates[current.pull] = pullState(current.pull);
+  const registry = readWorkRegistry(comments, owner, config);
+  if (registry.revision !== request.expectedRevision) fail("WIP_STALE_REVISION");
+  const current = registry.claims.find((c) => c.item === request.item || c.branch === request.branch);
+  const readFacts = () => {
+    const pulls = pages(`repos/${REPO}/pulls?state=open&per_page=100`).map((pr) => ({
+      number: pr.number, state: pr.state, body: pr.body, created_at: pr.created_at,
+      head: { ref: pr.head.ref, sha: pr.head.sha, repo: { full_name: pr.head.repo?.full_name } },
+    })).sort((a, b) => a.number - b.number);
+    const pullStates = {};
+    if (current?.pull && !pulls.some((p) => p.number === current.pull)) pullStates[current.pull] = pullState(current.pull);
+    return {
+      pulls, pullStates, openings: liveOpenings(pulls, request.branch),
+      branchExists: request.action === "reserve" && !pulls.some((p) =>
+        p.head.repo.full_name === REPO && p.head.ref === request.branch) ? branchExists(request.branch) : undefined,
+    };
+  };
+  const facts = readFacts();
   const snapshotExtras = {
-    pulls,
-    pullStates,
-    // Opening evidence for an open PR is built by work-in-progress.mjs
-    // internals that are not exported; transitions that need it fail closed
-    // (WIP_UNVERIFIED_OPENING) until an exported snapshot builder exists.
-    openings: {},
-    branchExists: request.action === "reserve" ? branchExists(request.branch) : undefined,
+    ...facts,
     coordination: readFileSync("docs/program/COORDINATION_REGISTER.md", "utf8"),
     functions: readFileSync("docs/program/FUNCTION_REGISTER.md", "utf8"),
   };
@@ -224,32 +356,38 @@ async function main() {
   // transition is decided ONCE against the verified revision; a retry only
   // re-signs the same claims in a later second, and only while the owner's
   // own lines are unchanged.
-  const plan = planWrite({ comments, owner, config, snapshotExtras, request, session, privateKey, now: Date.now() });
+  const plan = planWrite({ comments, owner, config, snapshotExtras, request, session, dispatch, privateKey, now: Date.now() });
   if (plan.problems.length) fail(plan.problems.join("; "));
   console.log(`wip-executor: ${request.action} ${request.item} ${request.branch} accepted against revision ${plan.revision}.`);
   const ownerBaseline = JSON.stringify(readClaims(comments, owner));
-  let lastWritten = comments.find((c) => c?.id === config.commentId)?.updated_at;
+  let previous = comments.find((c) => c?.id === config.commentId);
   for (let attempt = 1; attempt <= 3; attempt++) {
-    const writeAt = nextWritableSecond(lastWritten, Date.now());
+    const writeAt = nextWritableSecond(previous.updated_at, Date.now());
     const wait = writeAt + 50 - Date.now();
+    if (wait > 4000) fail("WIP_WRITE_CLOCK_DRIFT");
     if (wait > 0) await sleep(wait);
+    if (JSON.stringify(readFacts()) !== JSON.stringify(facts)) fail("WIP_CHANGED_PULL_SNAPSHOT");
+    comments = laneComments();
+    const live = comments.filter((entry) => entry?.id === config.commentId);
+    if (live.length !== 1 || live[0].body !== previous.body || live[0].updated_at !== previous.updated_at ||
+        live[0].user?.id !== config.botId || live[0].performed_via_github_app?.id !== config.appId) fail("WIP_WRITE_CONFLICT");
     if (JSON.stringify(readClaims(comments, owner)) !== ownerBaseline) {
       fail("the owner's own WIP lines changed during the write; dispatch again");
     }
-    const body = signRegister({ comments, owner, config, claims: plan.claims, privateKey, now: Date.now() });
+    // Last network read on every attempt, after paginating PRs and comments.
+    requireCurrentPolicy(process.env.GITHUB_SHA);
+    const signedAt = Date.now();
+    const body = signRegister({ comments, owner, config, claims: plan.claims, privateKey, now: signedAt });
     if (!body) fail("the signed register is not a single WIP-REGISTER-V1 line");
     const written = JSON.parse(gh(
       ["api", "--method", "PATCH", `repos/${REPO}/issues/comments/${config.commentId}`, "--input", "-"],
       JSON.stringify({ body }),
     ));
-    lastWritten = written?.updated_at ?? lastWritten;
+    previous = written;
     comments = laneComments();
-    let back = null;
-    try {
-      back = readWorkRegistry(comments, owner, config);
-    } catch (e) {
-      // Most likely the write crossed a second boundary: re-sign in a later second.
-      console.log(`::warning::wip-executor: attempt ${attempt} did not verify (${e.message}).`);
+    const back = verifyWriteReceipt({ comments, owner, config, body, written, signedAt });
+    if (!back) {
+      console.log(`::warning::wip-executor: attempt ${attempt} crossed a GitHub timestamp second.`);
       continue;
     }
     if (JSON.stringify(back.claims) !== JSON.stringify(plan.claims)) fail("the register read back differs from the snapshot written");

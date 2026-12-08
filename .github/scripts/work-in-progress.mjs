@@ -268,9 +268,15 @@ function projectPull(pull) {
 }
 
 function verifiedOpening(opening, pull) {
-  return opening?.number === pull.number && typeof opening.reopened === "boolean" &&
-    typeof opening.openedAt === "string" && Number.isFinite(Date.parse(opening.openedAt)) &&
-    (opening.reopened ? Date.parse(opening.openedAt) >= Date.parse(pull.created_at) : opening.openedAt === pull.created_at);
+  if (opening?.number !== pull.number || typeof opening.reopened !== "boolean" ||
+      !gitHubTimestamp(opening.openedAt) || !gitHubTimestamp(pull.created_at) ||
+      opening.openedAt < pull.created_at) return false;
+  if (opening.reopened) return true;
+  if (opening.lastReopenedAt == null) return opening.openedAt === pull.created_at;
+  // A legacy PR reopened before intake enforcement keeps its real opening
+  // timestamp. It did not receive a new admission under the later policy.
+  return pull.number <= lastLegacyPull && opening.openedAt === opening.lastReopenedAt &&
+    opening.openedAt < intakePolicyStart;
 }
 
 /**
@@ -426,14 +432,24 @@ function loadSnapshot() {
   };
 }
 
-function openingPeriod(pull, action) {
-  const events = apiPages("repos/" + repo + "/issues/" + pull.number + "/events?per_page=100");
-  const lastReopen = events.filter((entry) => entry.event === "reopened")
+// Use the same GitHub opening evidence for the writer and both read-only gates.
+export function openingPeriod(pull, action, readPages = apiPages) {
+  if (!safeId(pull?.number) || !gitHubTimestamp(pull.created_at)) throw new Error("WIP_UNVERIFIED_OPENING");
+  const events = readPages("repos/" + repo + "/issues/" + pull.number + "/events?per_page=100");
+  const periods = events.filter((entry) => entry.event === "reopened" || entry.event === "closed");
+  if (periods.some((entry) => !gitHubTimestamp(entry.created_at) || entry.created_at < pull.created_at)) {
+    throw new Error("WIP_UNVERIFIED_OPENING");
+  }
+  const lastReopen = periods.filter((entry) => entry.event === "reopened")
     .map((entry) => entry.created_at).sort().at(-1);
+  if (periods.some((entry) => entry.event === "closed" && (!lastReopen || entry.created_at >= lastReopen))) {
+    throw new Error("WIP_UNVERIFIED_OPENING");
+  }
   if (action === "reopened" && !lastReopen) throw new Error("Reopen is not visible in the GitHub snapshot yet.");
   return {
     reopened: action === "reopened" || Boolean(lastReopen && lastReopen >= intakePolicyStart),
     openedAt: lastReopen ?? pull.created_at,
+    lastReopenedAt: lastReopen ?? null,
   };
 }
 

@@ -21,10 +21,10 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "reserve | activate | pause | finish"
+        description: "reserve | activate | pause | finish | transfer | bind"
         required: true
         type: choice
-        options: [reserve, activate, pause, finish]
+        options: [reserve, activate, pause, finish, transfer, bind]
       item:
         description: "Register ID (OI-n or FN-n.n)"
         required: true
@@ -34,8 +34,16 @@ on:
         required: true
         type: string
       session:
-        description: "Native session ID of the agent the claim belongs to"
+        description: "Session assigned to the authenticated dispatcher"
         required: true
+        type: string
+      to_session:
+        description: "Transfer only: assigned destination session"
+        required: false
+        type: string
+      binding:
+        description: "Bind only: PR number@full current head SHA"
+        required: false
         type: string
       expected_revision:
         description: "Register revision the request was prepared against (64 hex)"
@@ -45,6 +53,7 @@ on:
 permissions:
   contents: read
   issues: read
+  pull-requests: read
 
 concurrency:
   group: wip-register-writer
@@ -96,12 +105,11 @@ jobs:
           private-key: ${{ secrets.WIP_EXECUTOR_APP_KEY }}
           repositories: ${{ github.event.repository.name }}
           permission-issues: write
-          permission-pull-requests: read
-          permission-contents: read
 
       - name: Validate the change and write one signed register revision
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
+          WIP_WRITE_TOKEN: ${{ steps.app-token.outputs.token }}
           WIP_EXECUTOR_APP_ID: ${{ vars.WIP_EXECUTOR_APP_ID }}
           WIP_REGISTER_SIGNING_KEY: ${{ secrets.WIP_REGISTER_SIGNING_KEY }}
           INPUT_ACTION: ${{ inputs.action }}
@@ -109,4 +117,6 @@ jobs:
           INPUT_BRANCH: ${{ inputs.branch }}
           INPUT_SESSION: ${{ inputs.session }}
           INPUT_EXPECTED_REVISION: ${{ inputs.expected_revision }}
+          INPUT_TO_SESSION: ${{ inputs.to_session }}
+          INPUT_BINDING: ${{ inputs.binding }}
         run: node .github/scripts/wip-executor.mjs
