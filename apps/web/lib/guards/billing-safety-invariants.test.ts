@@ -283,6 +283,27 @@ describe("P6 — amount authority: the server resolves the price; the browser ne
     }
     expect(offenders, offenders.join("\n")).toEqual([]);
   });
+  it("FN-7.15: the configured price is checked against the catalogue BEFORE admission, the operation row, the customer and the session", () => {
+    const route = read("app/api/billing/test-checkout/route.ts");
+    expect(route).toMatch(/verifyCheckoutPrice\(\{ planKey, priceId, provider \}\)/);
+    const at = route.indexOf("verifyCheckoutPrice({");
+    for (const later of ["admitCheckout(", "ensureBillingCustomer(", "openCheckoutOperation(", "provider.createCheckoutSession("]) {
+      expect(at, later).toBeLessThan(route.indexOf(later));
+    }
+    // a refusal is 503 (price_mismatch / checkout_unavailable), never a pass
+    expect(route).toMatch(/if \(!priceCheck\.ok\)[\s\S]{0,160}status: 503/);
+    // the expected price is DERIVED from the catalogue + plans row, never a literal
+    const core = read("lib/billing/checkout-price-check-core.ts");
+    expect(core).toMatch(/getCatalogueEntry\(planKey\)/);
+    expect(core).toMatch(/price_eur_monthly/);
+    expect(core).toMatch(/taxBehavior/);
+    expect(core).not.toMatch(/\b(95|99|9500|9900)\b/);
+    const check = read("lib/billing/checkout-price-check.ts");
+    expect(check).toMatch(/getPlans\(\)/);
+    expect(check).toMatch(/provider\.retrievePrice\(/);
+    // the read is read-only in the adapter
+    expect(read("lib/billing/providers/stripe-test.ts")).toMatch(/async retrievePrice\([\s\S]{0,200}prices\.retrieve\(priceId\)/);
+  });
   it("the operation records the SERVER-resolved price id as evidence and reconciliation compares against the ONE slot", () => {
     expect(read("lib/billing/checkout-operations-store.ts")).toMatch(/provider_price_id: input\.priceId/);
     expect(read("lib/billing/reconcile.ts")).toMatch(/testPriceIdFor\(ORGANIZATION_PLAN_KEY\)/);

@@ -23,6 +23,7 @@ import type {
   ListSubscriptionsResult,
   RetrieveChargeCustomerResult,
   RetrieveRawSubscriptionResult,
+  RetrievePriceResult,
   PortalSessionInput,
   PortalSessionResult,
   ProviderSubscriptionView,
@@ -413,6 +414,29 @@ export function createStripeProvider(): BillingProvider {
       } catch (e) {
         if (isResourceMissing(e)) return { ok: true, object: null };
         return { ok: false, reason: reasonFrom(e), retryable: isTransient(e) };
+      }
+    },
+
+    // FN-7.15: the configured price, read BEFORE a checkout session exists so
+    // the route can refuse a price that disagrees with the plan catalogue.
+    async retrievePrice(priceId: string): Promise<RetrievePriceResult> {
+      try {
+        const price = await client().prices.retrieve(priceId);
+        return {
+          ok: true,
+          price: {
+            id: price.id,
+            unitAmountCents: typeof price.unit_amount === "number" ? price.unit_amount : null,
+            currency: price.currency ?? null,
+            interval: price.recurring?.interval ?? null,
+            intervalCount: typeof price.recurring?.interval_count === "number" ? price.recurring.interval_count : null,
+            taxBehavior: price.tax_behavior ?? null,
+            active: price.active === true,
+            livemode: price.livemode === true,
+          },
+        };
+      } catch (e) {
+        return { ok: false, reason: reasonFrom(e) };
       }
     },
 
