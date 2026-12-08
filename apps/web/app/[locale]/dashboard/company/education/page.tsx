@@ -3,6 +3,8 @@ import { setRequestLocale, getTranslations } from "next-intl/server";
 import { BadgeCheck, BookOpen, TrendingUp, Users } from "lucide-react";
 
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { pageWorkspaceOf, repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import {
@@ -30,7 +32,7 @@ import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/company/education");
 
-const educationPath = "/dashboard/company/education";
+const educationPath = "/dashboard/company/education" as const;
 const sections = [
   { id: "learners", label: "roleDashboards.company.learners.title", icon: Users },
   { id: "programs", label: "roleDashboards.company.programs.title", icon: BookOpen },
@@ -70,6 +72,10 @@ export default async function CompanyEducationPage({
   // `profile_roles.company` is held (an invited manager): the gate renders
   // nothing of the other workspace and offers the switch. Anyone else meets
   // the unchanged role gate.
+  // This page answers `org` itself (WORKSPACE_PARAM_SELF_HANDLED): a repeated
+  // one names no workspace, so it is "unavailable" before any read (round 15).
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
   const requestedOrg = Array.isArray(org) ? org[0] : org;
   const t = await getTranslations("organizationDoors.pages.education");
   const tLearners = await getTranslations("roleDashboards.company.learners");
@@ -100,6 +106,9 @@ export default async function CompanyEducationPage({
     }
     await requireRoleOrRedirect(locale, "company");
   }
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
 
   const employerCtx = await resolveEmployerCompanyContext();
   // READ access (any governance role the resolver accepted).
@@ -149,7 +158,7 @@ export default async function CompanyEducationPage({
   // organization, so the address leads back to Dabar rather than to an
   // empty room.
   if (!capabilityOrgId || !declaredCapabilities.includes("training_provider")) {
-    redirect(`/${locale}/dashboard/company`);
+    redirect(`/${locale}${keepWorkspaceParam("/dashboard/company", currentOrg)}`);
   }
 
   const section = sections.find(item => item.id === view);
@@ -159,7 +168,7 @@ export default async function CompanyEducationPage({
       <HashTabRedirect tabByAnchor={sectionByAnchor} current={section?.id ?? "menu"} param="view" />
       {section ? (
         <>
-          <PageBack href={educationPath} data-testid="education-back">{t("title")}</PageBack>
+          <PageBack href={keepWorkspaceParam(educationPath, currentOrg)} data-testid="education-back">{t("title")}</PageBack>
           {section.id === "learners" && <InstitutionLearnersSection organizationId={capabilityOrgId} />}
           {section.id === "programs" && <InstitutionProgramsSection organizationId={capabilityOrgId} pendingOnly={pending === "1"} />}
           {section.id === "recognition" && <InstitutionRecognitionSection organizationId={capabilityOrgId} />}
@@ -185,7 +194,7 @@ export default async function CompanyEducationPage({
           </header>
           <PremiumActionDeck ariaLabel={t("title")} layout="list" items={sections.map(item => ({
             key: item.id, label: labels(item.label), icon: item.icon,
-            href: `${educationPath}?view=${item.id}`, prefetch: false,
+            href: keepWorkspaceParam(`${educationPath}?view=${item.id}`, currentOrg), prefetch: false,
           }))} />
         </>
       )}

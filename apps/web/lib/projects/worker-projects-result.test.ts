@@ -104,7 +104,7 @@ describe("listWorkerProjectsResult", () => {
     const m = await load(
       fakeClient({
         assignments: { data: [ASSIGNMENT] },
-        projects: { data: [{ id: "p1", title: "Site", status: "live", city: "Kaunas", country: "LT" }] },
+        projects: { data: [{ id: "p1", title: "Site", status: "live", city: "Kaunas", country: "LT", organization_id: "o1" }] },
       }),
     );
     const r = await m.listWorkerProjectsResult();
@@ -118,6 +118,8 @@ describe("listWorkerProjectsResult", () => {
         country: "LT",
         assignmentStatus: "active",
         assignedAt: "2026-10-01T00:00:00Z",
+        // The project's own organization: its link names it (PR #4014 round 9).
+        organizationId: "o1",
       },
     ]);
   });

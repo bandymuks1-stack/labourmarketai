@@ -2154,14 +2154,16 @@
         "includes": "{count, plural, zero {Ietver # apvienotu projekta rindu — ieraksti redzami šeit.} one {Ietver # apvienotu projekta rindu — tās ieraksti redzami šeit.} other {Ietver # apvienotas projekta rindas — to ieraksti redzami šeit.}}"
       },
       "teams": {
-        "title": "Komandas šajā projektā",
+        "title": "Kas strādā šajā projektā",
         "members": "{n, plural, zero {# cilvēku} one {# cilvēks} other {# cilvēki}}",
         "personTeam": "Komanda: {team}",
         "unnamed": "Komanda",
         "unnamedMember": "Dalībnieks",
         "noMembers": "Pašlaik dalībnieku nav.",
         "unavailable": "Komandas neizdevās ielādēt. Mēģiniet vēlreiz.",
-        "manage": "Mainīt komandas"
+        "manage": "Mainīt komandas",
+        "kindTeam": "komanda",
+        "individual": "Piešķirti pa vienam"
       },
       "organizationLink": "Organizācijas vēsture un projekti"
     },
@@ -3175,7 +3177,8 @@
       }
     },
     "skills": {
-      "title": "[EN] Missing skills"
+      "title": "[EN] Missing skills",
+      "unknownTitle": "Prasmju pārklājums nav zināms"
     },
     "action": {
       "title": "[EN] Recommended next step",
@@ -6033,7 +6036,8 @@
       "refresh": "[EN] Refresh from journal",
       "submit": "[EN] Submit for approval",
       "sync": "[EN] Update status",
-      "exportCsv": "[EN] Download CSV"
+      "exportCsv": "[EN] Download CSV",
+      "exportXlsx": "[EN] Download Excel"
     },
     "org": {
       "title": "[EN] Team timesheets",
@@ -8464,6 +8468,33 @@
       "error": "[EN] Something went wrong. Please try again."
     }
   },
+  "teamBrigades": {
+    "structure": {
+      "title": "Komandu struktūra",
+      "scopeNote": "Rāda komandas, kuras vadāt, un uzņēmuma aktīvos cilvēkus.",
+      "kindTeam": "komanda",
+      "teamEmpty": "Dalībnieku vēl nav.",
+      "company": "Uzņēmums",
+      "teamsCount": "{count, plural, zero {komandu} one {komanda} other {komandas}}",
+      "noTeams": "Komandu vēl nav.",
+      "outside": "Nav komandā",
+      "outsideCapped": "Pēc pirmajiem {count} cilvēkiem sarakstā – citi cilvēki šeit var nebūt parādīti.",
+      "outsideIncomplete": "Neizdevās nolasīt cilvēkus, kas pievienojās ar ielūgumu, – saraksts var būt nepilnīgs.",
+      "ownerRoot": "Jūsu komandas",
+      "ownerScopeNote": "Komandas nav piesaistītas vienam uzņēmumam, tāpēc tās ir parādītas kā jūsu, nevis zem {company}."
+    },
+    "addSearch": "Meklēt cilvēkus",
+    "addSearchNone": "Neviens neatbilst.",
+    "removeMember": {
+      "label": "Noņemt",
+      "question": "Noņemt {name} no šīs komandas? Darba vēsture paliek. Ja komanda strādā projektā, šis cilvēks tajā caur komandu vairs nepiedalās.",
+      "confirm": "Jā, noņemt",
+      "cancel": "Atcelt",
+      "done": "Noņemts no komandas.",
+      "notAllowed": "Šo dalībnieku nevarat noņemt.",
+      "failed": "Neizdevās noņemt. Mēģiniet vēlreiz."
+    }
+  },
   "publicServices": {
     "title": "[EN] Find personal services",
     "lead": "[EN] Services published by individuals.",
@@ -8517,6 +8548,24 @@
       "errorCountry": "Izvēlieties valsti, kurā atrodas projekta vieta."
     }
   },
+  "network": {
+    "incoming": {
+      "notices": {
+        "same_partner_already_accepted": "Jūs jau esat pieņēmuši šī partnera ieteikumu."
+      }
+    },
+    "invitePage": {
+      "notices": {
+        "same_partner_already_accepted": "Jūs jau esat pieņēmuši šī partnera ieteikumu."
+      }
+    }
+  },
+  "candidatePipeline": {
+    "recheck": {
+      "withdrew": "Šī persona atsauca savu interesi par šo vajadzību. Nekas netika nosūtīts.",
+      "interestUnread": "Paceltās rokas šobrīd neizdevās nolasīt, tāpēc nekas netika nosūtīts. Mēģiniet vēlreiz pēc brīža."
+    }
+  },
   "companyModel": {
     "today": {
       "workspaceChanged": "Jūsu aktīvā darbvieta ir mainījusies. Izvēlieties organizāciju, kurā atvērāt šo paziņojumu.",
@@ -8528,6 +8577,10 @@
     "day": {
       "focusMissing": "Atvērtā rezervācija vairs neaizņem šo dienu.",
       "focusUnread": "Rezervācijas pašlaik neizdevās ielādēt, tāpēc atvērto rezervāciju nevar parādīt."
+    },
+    "sourceNotes": {
+      "bookingError": "Rezervācijas pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs.",
+      "planError": "Plānoto darbu pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs."
     }
   }
 }

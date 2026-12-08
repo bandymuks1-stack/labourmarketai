@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { clickUntilVisible } from "./click-until-visible";
 import { onboardInvited } from "./isolated-web-a-helpers";
+import { openEducationView } from "./education-view-link";
 
 /**
  * A POSITIVE RECOGNITION FROM REAL EVIDENCE — THE WRITE PATH, on a THROWAWAY LOCAL Supabase stack
@@ -204,7 +205,7 @@ async function submitUntil(button: Locator, stored: () => Promise<boolean>, time
 /** The institution's recognition form with the learner chosen, so the evidence list is theirs. */
 async function recognitionForm(page: Page): Promise<Locator> {
   await page.goto(`${BASE}/en/dashboard/company/education`);
-  await page.locator('a[href$="?view=recognition"]').click();
+  await openEducationView(page, "recognition");
   const form = page.getByTestId("record-recognition");
   await expect(form).toBeVisible({ timeout: 30_000 });
   const subject = form.locator('select[name="subjectProfileId"]');
@@ -434,7 +435,7 @@ test("I-7. the learner sees the recognition among their own", async ({ browser }
 test("I-8. the institution runs a programme, opens a cohort and places the learner in it", async ({ browser }) => {
   const { page, close } = await as(browser, SCHOOL);
   await page.goto(`${BASE}/en/dashboard/company/education`);
-  await page.locator('a[href$="?view=programs"]').click();
+  await openEducationView(page, "programs");
   await expect(page.getByTestId("institution-programs")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("institution-programs-unavailable")).toHaveCount(0);
   await page.waitForLoadState("networkidle").catch(() => undefined);

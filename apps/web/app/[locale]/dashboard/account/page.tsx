@@ -51,9 +51,11 @@ import { Fold } from "@/components/app/premium/grammar";
 import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { Notice } from "@/components/ui/Notice";
 import { HomeRetry } from "@/components/app/home/home-retry";
-import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
+import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-changed-notice";
+import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/account", "auth.dashboard.tabs.account");
@@ -90,6 +92,11 @@ export default async function AccountPage({
   // stay on the plain account page, unchanged).
   const { billing, apps, pilot_pass, pilot_pass_refused, org } = await searchParams;
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
   const t = await getTranslations("auth.dashboard");
   const tRoot = await getTranslations();
   const tRole = await getTranslations("auth.signup.role");
@@ -225,6 +232,7 @@ export default async function AccountPage({
   const planReadFailed = planNotice === "read-failed";
   const tReview = planElsewhere ? await getTranslations("companyModel.today") : null;
   const tOpenWorkspace = planTarget ? await getTranslations("companyWorkHistory.business.workspace") : null;
+  const planNoticeLabels = planTarget ? await workspaceNoticeLabels() : null;
   const tBillingRead = planReadFailed ? await getTranslations("accountBilling.refresh") : null;
   const tRetry = planReadFailed ? await getTranslations("homeRegions") : null;
   // The named organization IS the billing subject: its plan is shown
@@ -266,15 +274,10 @@ export default async function AccountPage({
       <DetailsHashOpener targetId="account-plan" />
       <Fold id="account-plan" title={tRoot("accountPlan.title")} testId="account-plan-fold" defaultOpen={billingLive}>
         {planElsewhere && tReview ? (
-          planTarget && tOpenWorkspace ? (
-            <Notice
+          planTarget && tOpenWorkspace && planNoticeLabels ? (
+            <WorkspaceChangedNotice state="changed" organizationId={planTarget.id} labels={planNoticeLabels}
               testId="account-plan-workspace-changed"
-              action={<OpenWorkspaceButton organizationId={planTarget.id}
-                label={planTarget.name ? tOpenWorkspace("open", { name: planTarget.name }) : tReview("openWorkspace")}
-                pendingLabel={tOpenWorkspace("opening")} errorLabel={tOpenWorkspace("error")} />}
-            >
-              {tReview("workspaceChanged")}
-            </Notice>
+              openLabel={planTarget.name ? tOpenWorkspace("open", { name: planTarget.name }) : undefined} />
           ) : planReadFailed && tBillingRead && tRetry ? (
             // The check itself failed: try again, never "unavailable". The retry
             // re-runs the server reads (router.refresh) — a link to this same
