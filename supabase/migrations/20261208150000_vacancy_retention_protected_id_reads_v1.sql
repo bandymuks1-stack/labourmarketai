@@ -9,6 +9,10 @@
 -- no function. The third source (commercial_handoffs) is already readable.
 -- RED: owner-approved apply only; nothing here deletes or changes a row.
 --
+-- @human-gate-approved — TIER: RED (privilege change). The annotation only
+-- moves the CI finding to the human gate; it is NOT an approval, and this
+-- file is NOT applied. The owner applies it manually after approval.
+--
 -- -- ROLLBACK
 -- supabase/rollbacks/20261208150000_vacancy_retention_protected_id_reads_v1.down.sql
 
