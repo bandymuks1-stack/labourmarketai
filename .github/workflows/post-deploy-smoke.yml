@@ -4,10 +4,11 @@ name: Post-deploy smoke (public critical path, read-only)
 # deploy make sure there is a stable check window and record the result with the
 # production commit").
 #
-# Why this exists. The signed-in production walk (prod-qa-walk.yml) starts 120
-# minutes after the LAST push to main, and every newer push cancels the waiting
-# one — by design, so a merge burst spends one walk, not ten. On a day with a
-# merge every hour that walk never starts, and no deploy gets a recorded result.
+# Why this exists. The signed-in production walk (prod-qa-walk.yml) waits 120
+# minutes after a push to main; a waiting walk is never cancelled, and GitHub
+# keeps at most one more pending behind it, so a merge burst spends at most two
+# walks, not ten, and the last one covers the newest push. That walk is still
+# hours behind a deploy and does not run once per deploy.
 # This workflow is the part that can run after EVERY deploy, because it costs
 # nothing the walk's limits protect: no account, no secret, no write, no walk
 # budget, about a dozen public page loads.
@@ -83,15 +84,20 @@ jobs:
     # A deploy that failed rolled itself back; there is no new build to record.
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 35, not 20: the browser install alone once took 16 minutes (2026-12-04) and the
+    # page check was cut off two minutes in, which opened a false freeze (#4005).
+    timeout-minutes: 35
     outputs:
       build: ${{ steps.build.outputs.build }}
       # `changed` when production moved to another build during the run: the run
       # proves nothing about either build, and `report` leaves the issue alone.
       window: ${{ steps.record.outputs.window }}
       # `ran`, or `blocked` (NOT RUN) when production never settled on the deploy's build
-      # or the runner setup failed (pnpm, Node, install, browser): not a production regression.
-      state: ${{ (steps.setup_pnpm.outcome == 'failure' || steps.setup_node.outcome == 'failure' || steps.install.outcome == 'failure' || steps.playwright.outcome == 'failure') && 'blocked' || steps.build.outputs.state }}
+      # or the runner setup failed (pnpm, Node, install, browser), or the page check was
+      # cut off (time limit) or cancelled: not a production regression. Only `cancelled`
+      # counts: a page check SKIPPED because an earlier check failed (security headers,
+      # route-group chunks) is a real failure and must still open the regression issue.
+      state: ${{ (steps.setup_pnpm.outcome == 'failure' || steps.setup_node.outcome == 'failure' || steps.install.outcome == 'failure' || steps.playwright.outcome == 'failure' || steps.walk.outcome == 'cancelled') && 'blocked' || steps.build.outputs.state }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -175,6 +181,7 @@ jobs:
         run: pnpm -F web exec playwright install --with-deps chromium
 
       - name: First visitor and sign-up path, lt and en, 360 and 1440 px
+        id: walk
         run: |
           set -euo pipefail
           pages=""
