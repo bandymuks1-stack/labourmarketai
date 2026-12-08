@@ -1,4 +1,5 @@
 import type { BookingActionResult } from "@/lib/booking/booking-actions";
+import type { EmployerCompanyContext } from "@/lib/company/employer-company-context";
 
 /**
  * What the company's "propose booking" form shows after a send — ONE mapping
@@ -26,11 +27,14 @@ export type ProposeOutcomeState =
   | "sent"
   | "unavailable"
   | "not_entitled"
+  | "no_employer_access"
   | "rate_limited"
   | "already_accepted"
   | "refused_not_reachable"
   | "refused_need_closed"
   | "refused_answered"
+  | "refused_withdrew"
+  | "refused_interest_unread"
   | "unconfirmed"
   | "error";
 
@@ -57,7 +61,9 @@ export function proposeOutcomeState(
     case "needs-migration":
       return "unavailable";
     case "not-entitled":
-      return "not_entitled";
+      // Only a plan limit leads to the plan; missing employer access (or an
+      // unlabelled refusal) never does.
+      return res.reason === "plan" ? "not_entitled" : "no_employer_access";
     case "rate-limited":
       return "rate_limited";
     case "already-accepted":
@@ -67,8 +73,33 @@ export function proposeOutcomeState(
         ? "refused_not_reachable"
         : res.reason === "need-closed"
           ? "refused_need_closed"
-          : "refused_answered";
+          : res.reason === "worker-withdrew"
+            ? "refused_withdrew"
+            : res.reason === "interest-unreadable"
+              ? "refused_interest_unread"
+              : "refused_answered";
     default:
       return "error";
   }
+}
+
+/**
+ * The employer gate before a booking proposal, as the action's answer. Only a
+ * GENUINE absence of employer access (personal space, no organization, no
+ * governance role, not a member, …) is `no-employer-access`. A failed read is
+ * not an answer about access (decision 0022 — a fault is never rendered as a
+ * fact): the infrastructure reasons of `isEmployerContextFailure`
+ * (lib/company/employer-company-context.ts, server-only so named here) —
+ * `error`, a dangling company binding (`company-missing`), an
+ * `ambiguous-binding` — → the existing retryable "could not load, try again"
+ * state; `needs-migration` → the existing "unavailable" state. `null` = the
+ * gate passed. Labelling only — what passes the gate is unchanged.
+ */
+export function employerGateRefusal(ctx: EmployerCompanyContext): BookingActionResult | null {
+  if (ctx.kind === "ok") return null;
+  if (ctx.reason === "error" || ctx.reason === "company-missing" || ctx.reason === "ambiguous-binding") {
+    return { kind: "error", message: "employer context unreadable" };
+  }
+  if (ctx.reason === "needs-migration") return { kind: "needs-migration" };
+  return { kind: "not-entitled", reason: "no-employer-access" };
 }

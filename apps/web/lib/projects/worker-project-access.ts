@@ -74,6 +74,10 @@ export interface WorkerProjectListItem {
   /** Team name(s) when this project is reached ONLY through an actively
    *  assigned team (20261003150700). Absent for a person assignment. */
   readonly viaTeam?: string | null;
+  /** The project's OWN organization (`projects.organization_id`), null when it
+   *  has none. A link to the project names THIS organization, never the
+   *  active workspace (PR #4014 round 9): the list spans organizations. */
+  readonly organizationId?: string | null;
 }
 
 /** The caller's own profile id. Request-cached beside `getOwnWorkerId`, which
@@ -87,21 +91,37 @@ export const getOwnProfileId = cache(async (): Promise<string | null> => {
   return user?.id ?? null;
 });
 
-/** The caller's own worker id, or null when they have no worker row.
- *  Request-cached: the ledger, the project view and the asks read all ask
- *  for it in one render (QA F3 — five queries per project became three). */
+/** The caller's own worker id, with a FAILED worker-row read told apart from
+ *  "no worker row" (UNKNOWN is not ZERO). Request-cached: the ledger, the
+ *  project view and the asks read all ask for it in one render (QA F3 — five
+ *  queries per project became three). */
+export const getOwnWorkerIdResult = cache(
+  async (): Promise<{ readonly status: "ok"; readonly workerId: string | null } | { readonly status: "unavailable" }> => {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    // A failed auth call is UNKNOWN, not "no worker row": only a clean
+    // no-session answer means there is no own worker id (decision 0022).
+    if (authError && authError.name !== "AuthSessionMissingError") return { status: "unavailable" };
+    if (!user) return { status: "ok", workerId: null };
+    const { data, error } = await supabase
+      .from("workers")
+      .select("id")
+      .eq("profile_id", user.id)
+      .maybeSingle();
+    if (error) return { status: "unavailable" };
+    return { status: "ok", workerId: (data?.id as string | undefined) ?? null };
+  },
+);
+
+/** The caller's own worker id, or null when they have no worker row — or when
+ *  that row could not be read (the historical lossy shape; a reader that must
+ *  not turn a failure into "none" uses `getOwnWorkerIdResult`). */
 export const getOwnWorkerId = cache(async (): Promise<string | null> => {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
-  const { data } = await supabase
-    .from("workers")
-    .select("id")
-    .eq("profile_id", user.id)
-    .maybeSingle();
-  return data?.id ?? null;
+  const r = await getOwnWorkerIdResult();
+  return r.status === "ok" ? r.workerId : null;
 });
 
 /**
@@ -179,7 +199,9 @@ export type WorkerProjectsResult =
   | { readonly status: "unavailable" };
 
 export async function listWorkerProjectsResult(): Promise<WorkerProjectsResult> {
-  const workerId = await getOwnWorkerId();
+  const ownWorker = await getOwnWorkerIdResult();
+  if (ownWorker.status !== "ok") return { status: "unavailable" };
+  const workerId = ownWorker.workerId;
   if (!workerId) return { status: "ok", rows: [] };
 
   const supabase = await createClient();
@@ -200,7 +222,7 @@ export async function listWorkerProjectsResult(): Promise<WorkerProjectsResult> 
   const ids = [...own.map((a) => a.project_id as string), ...teamOnly.map((t) => t.projectId)];
   const { data: projects, error: projectsError } = await supabase
     .from("projects")
-    .select("id, title, status, city, country")
+    .select("id, title, status, city, country, organization_id")
     .in("id", ids);
   if (projectsError) return { status: "unavailable" };
   const byId = new Map(
@@ -217,6 +239,7 @@ export async function listWorkerProjectsResult(): Promise<WorkerProjectsResult> 
       country: (p?.country as string | null) ?? null,
       assignmentStatus: (a.status as "active" | "ended") ?? "active",
       assignedAt: a.assigned_at as string,
+      organizationId: (p?.organization_id as string | null) ?? null,
     };
   });
   const fromTeam: WorkerProjectListItem[] = teamOnly.map((t) => {
@@ -230,6 +253,7 @@ export async function listWorkerProjectsResult(): Promise<WorkerProjectsResult> 
       assignmentStatus: "active" as const,
       assignedAt: t.assignedAt ?? "",
       viaTeam: viaTeamLabel(t.teamNames),
+      organizationId: (p?.organization_id as string | null) ?? null,
     };
   });
   return { status: "ok", rows: [...fromPerson, ...fromTeam] };

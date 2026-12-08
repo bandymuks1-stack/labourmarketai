@@ -176,6 +176,7 @@ export default async function BookingsPage({
                 <BookingRespondButtons
                   locale={locale}
                   bookingId={row.id}
+                  startDate={row.startDate}
                   labels={{
                     accept: t("actions.accept"),
                     decline: t("actions.decline"),

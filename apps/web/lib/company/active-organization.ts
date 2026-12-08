@@ -360,6 +360,15 @@ async function readEngagementMemberships(
   // list must carry, not swallow.
   if (error) return { workspaces: [], complete: isAbsentSchema(error.code), archiveChecked: true };
   const byOrg = new Map<string, WorkspaceInfo>();
+  // Any ACTIVE managing engagement in the organization (PR #4014 round 15):
+  // the review authority's engagement arm (`profile_manages_organization_v1`)
+  // counts every row, not only the first one listed.
+  const managing = new Set<string>();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  for (const row of (data ?? []) as any[]) {
+    const orgId = row.organization_id as string | null;
+    if (orgId && ENGAGEMENT_MANAGING_SLUGS.has((row.relationship_slug as string | null) ?? "")) managing.add(orgId);
+  }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   for (const row of (data ?? []) as any[]) {
     const orgId = row.organization_id as string | null;
@@ -373,10 +382,14 @@ async function readEngagementMemberships(
         (row.relationship_slug as string | null) ?? null,
       ),
       accentIndex: workspaceAccentIndex(orgId),
+      ...(managing.has(orgId) ? { engagementManages: true } : {}),
     });
   }
   return { workspaces: [...byOrg.values()], complete: true, archiveChecked };
 }
+
+/** The engagement relationships `profile_manages_organization_v1` admits. */
+const ENGAGEMENT_MANAGING_SLUGS: ReadonlySet<string> = new Set(["owner", "manager", "external_manager"]);
 
 /**
  * M-P0-4 Slice 2 consumer migration (§13): ACTIVE governance memberships are
@@ -442,7 +455,9 @@ export interface WorkspaceContext {
    *  than a stored choice. */
   readonly pointerAvailable: boolean;
   /** False when a membership source FAILED, so `workspaces` may be missing
-   *  organizations. Absent on the session path, which has its own shape. */
+   *  organizations. Carried on the web session path too (PR #3922 review: it
+   *  was dropped there, so "absent from the list" read as a proven answer);
+   *  absent only on EMPTY_WORKSPACE (no user). */
   readonly membershipsComplete?: boolean;
 }
 
@@ -555,10 +570,17 @@ async function readWorkspaceMembershipsUncached(
   // Governance memberships BEFORE engagement rows: a person who is both a
   // member and an employee of the same org keeps the governance relationship
   // label; either source alone still lists the workspace.
+  // A managing ENGAGEMENT in an organization the person also lists through a
+  // governance or owned row is kept on that row (`engagementManages`, round
+  // 15): the deduplication keeps one row per organization, but the review
+  // authority admits either source.
+  const engagementManaged = new Set(
+    engagement.workspaces.filter((w) => w.engagementManages === true).map((w) => w.id),
+  );
   for (const w of memberSourced.ok ? memberSourced.rows : []) {
     if (!seen.has(w.id)) {
       seen.add(w.id);
-      orgWorkspaces.push(w);
+      orgWorkspaces.push(engagementManaged.has(w.id) && w.engagementManages !== true ? { ...w, engagementManages: true } : w);
     }
   }
 
@@ -733,5 +755,6 @@ export const getWorkspaceContext = cache(readOnlyScoped("workspace-context", asy
     // exists even where the durable column does not — so the chip renders
     // working switch buttons, never a "not enabled yet" production text.
     pointerAvailable: true,
+    membershipsComplete: resolved.membershipsComplete,
   };
 }));

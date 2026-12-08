@@ -59,7 +59,8 @@ describe("scouting card: gold enters ONLY as the derived provenance edge (frozen
     expect(cardSvc).toMatch(/availabilityStatus: worker\?\.availability_status \?\? null/);
   });
   it("latest evidence is a real timestamp or an honest empty line", () => {
-    expect(cardSvc).toMatch(/latestEvidenceAt: latestEntry\?\.created_at \?\? null/);
+    // (an unread date is named in `unavailable`, never "no entry yet")
+    expect(cardSvc).toMatch(/latestEvidenceAt: latestEntry\.row\?\.created_at \?\? null/);
     expect(card).toMatch(/labels\.latestEvidenceValue \?\? labels\.latestEvidenceEmpty/);
   });
 });

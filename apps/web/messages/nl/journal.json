@@ -451,7 +451,8 @@
       "projectOnCard": "Project: {name}",
       "noProjectOnCard": "Geen project"
     },
-    "loadFailed": "De beoordelingswachtrij kon niet worden geladen. Dat betekent niet dat er niets te beoordelen is — probeer het opnieuw."
+    "loadFailed": "De beoordelingswachtrij kon niet worden geladen. Dat betekent niet dat er niets te beoordelen is — probeer het opnieuw.",
+    "mayBeIncomplete": "Te veel items om in één keer te lezen, dus deze lijst is mogelijk onvolledig."
   },
   "listEmpty": "U heeft nog geen werkregistraties — uw items verschijnen hier.",
   "listEmptyTitle": "Begin met het opbouwen van werkregistraties",
@@ -862,6 +863,8 @@
     }
   },
   "errors": {
+    "projectsUnreadable": "Uw projecten konden nu niet worden gelezen, dus er is niets opgeslagen. Probeer het zo opnieuw.",
+    "projectAmbiguous": "U bent aan meerdere projecten toegewezen. Kies vóór het opslaan bij welk project deze uren horen (of markeer ze als geen projectwerk).",
     "sessionExpired": "Uw sessie is verlopen. Log opnieuw in.",
     "noWorkerProfile": "Werknemersprofiel niet gevonden. Open uw accountinstellingen en activeer de werknemersrol.",
     "engagementRequired": "Kies de werkcontext (organisatie of project) waar deze registratie bij hoort.",
@@ -1208,6 +1211,7 @@
     "dayWithRecords": "{day} — {count, plural, one {# registratie} other {# registraties}}",
     "dayEmpty": "{day} — geen registraties",
     "exportHours": "Uren downloaden:",
+    "exportHoursExcel": "Excel:",
     "exportPeriod": {
       "week": "week",
       "2weeks": "2 weken",

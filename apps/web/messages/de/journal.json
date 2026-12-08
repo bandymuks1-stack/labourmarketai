@@ -451,7 +451,8 @@
       "projectOnCard": "Projekt: {name}",
       "noProjectOnCard": "Ohne Projekt"
     },
-    "loadFailed": "Die Prüfliste konnte nicht geladen werden. Das heißt nicht, dass nichts zu prüfen ist — bitte erneut versuchen."
+    "loadFailed": "Die Prüfliste konnte nicht geladen werden. Das heißt nicht, dass nichts zu prüfen ist — bitte erneut versuchen.",
+    "mayBeIncomplete": "Zu viele Einträge, um sie auf einmal zu lesen – diese Liste ist möglicherweise unvollständig."
   },
   "listEmpty": "Sie haben noch keine Arbeitsnachweise — Ihre Einträge werden hier angezeigt.",
   "listEmptyTitle": "Beginnen Sie, Arbeitsnachweise aufzubauen",
@@ -862,6 +863,8 @@
     }
   },
   "errors": {
+    "projectsUnreadable": "Ihre Projekte konnten gerade nicht gelesen werden, daher wurde nichts gespeichert. Versuchen Sie es gleich noch einmal.",
+    "projectAmbiguous": "Sie sind mehreren Projekten zugeordnet. Wählen Sie vor dem Speichern, zu welchem Projekt diese Stunden gehören (oder markieren Sie sie als keine Projektarbeit).",
     "sessionExpired": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
     "noWorkerProfile": "Kein Arbeitnehmerprofil gefunden. Öffnen Sie die Kontoeinstellungen und aktivieren Sie die Arbeitnehmerrolle.",
     "engagementRequired": "Wählen Sie den Arbeitskontext (Organisation oder Projekt), zu dem dieser Eintrag gehört.",
@@ -1208,6 +1211,7 @@
     "dayWithRecords": "{day} — {count, plural, one {# Eintrag} other {# Einträge}}",
     "dayEmpty": "{day} — keine Einträge",
     "exportHours": "Stunden herunterladen:",
+    "exportHoursExcel": "Excel:",
     "exportPeriod": {
       "week": "Woche",
       "2weeks": "2 Wochen",
