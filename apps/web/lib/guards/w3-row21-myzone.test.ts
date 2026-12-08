@@ -38,7 +38,8 @@ describe("W3 row 21 — the canonical work-card model carries MyZone's capabilit
     // …and `evidence` covers the first-journal-entry dimension, with the
     // journal as its next-action destination — the same place MyZone's
     // `firstEntry` deep link points.
-    expect(model).toMatch(/case "evidence":\s*\n\s*return s\.evidenceCount > 0/);
+    // (null = the count could not be read: never "write your first entry").
+    expect(model).toMatch(/case "evidence":\s*\n\s*return s\.evidenceCount !== null && s\.evidenceCount > 0/);
     expect(model).toMatch(/evidence: "\/dashboard\/journal"/);
     // Every missing dimension explains WHY it helps — the surviving form of
     // the "Kas ką gerina" explainer, attached to the action itself.

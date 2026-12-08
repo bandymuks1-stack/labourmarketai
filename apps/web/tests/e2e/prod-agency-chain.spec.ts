@@ -446,7 +446,7 @@ test("A-6. the client answers the offer", async ({ browser }) => {
     await page.getByTestId("notification-bell").first().click();
     expect(requestId).toMatch(/^[0-9a-f-]{36}$/);
     const link = page.locator(
-      `[data-testid="notification-row"][data-notification-type="event_candidate_offer_received"] a[href$="&request=${requestId}"]:visible`,
+      `[data-testid="notification-row"][data-notification-type="event_candidate_offer_received"] a[href*="request=${requestId}"]:visible`,
     );
     await expect(link, "this run's agency offer is in the client's bell").toBeVisible({ timeout: 30_000 });
     await link.click();

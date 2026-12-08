@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
-import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
+import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-changed-notice";
+import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 import {
   JournalInboxEntry,
   type InboxEntry,
@@ -15,7 +17,7 @@ import { chipLinkClassName } from "@/components/ui/Chip";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { Notice } from "@/components/ui/Notice";
-import { REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
+import { inboxFocusOf, inboxKeepsEntry, REVIEW_ACCESS_HELP, reviewOrganizationAccess } from "@/lib/journal/review-scope";
 import { readReviewableJournalEntryIds } from "@/lib/journal/reviewable-count";
 import { readCounterpartyQueue } from "@/lib/journal/counterparty-review";
 import { queueBucket } from "@/lib/journal/counterparty-review-model";
@@ -29,6 +31,7 @@ import {
 } from "@/lib/journal/worker-name";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/inbox", "journal.inbox.title");
@@ -37,6 +40,8 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/inbox", "journ
 // Structured-field slugs that have a localized label; others fall back to slug.
 const FIELD_LABEL_SLUGS = new Set(["site_name", "tile_type", "area_done"]);
 const PENDING_EVIDENCE_ANCHOR = "inbox-pending-entries";
+/** PostgREST `max_rows` (supabase/config.toml): a read this long may be cut. */
+const INBOX_READ_CAP = 1000;
 
 /** Manager review inbox (§13.2 + slice manager-review-evidence-result-v1).
  *  Lists ONLY the real reviewable entries: the gated set from the SECURITY
@@ -49,10 +54,15 @@ export default async function InboxPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ outside?: string | string[]; coverage?: string }>;
+  searchParams?: Promise<{ org?: string | string[]; outside?: string | string[]; coverage?: string }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams, ["org", "outside"]);
+  if (repeatedOrg) return repeatedOrg;
   const t = await getTranslations("journal");
   const tField = await getTranslations("journal");
   const tTier = await getTranslations("evidenceTier");
@@ -65,20 +75,33 @@ export default async function InboxPage({
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/auth/login`);
   const filters = await searchParams;
-  const outside = filters?.outside;
-  const unassignedOnly = filters?.coverage === "unassigned" && outside === undefined;
-  const focused = unassignedOnly || outside !== undefined;
-  const workspace = focused ? await getWorkspaceContext() : null;
-  const review = focused ? await getTranslations("companyModel.today") : null;
-  if (outside !== undefined && workspace && review) {
-    const target = workspace.workspaces.find((w) => w.kind === "organization" && w.id === outside);
-    if (!target) return <Notice title={<h1>{review("otherPending")}</h1>}
-      destination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }}>{review("workspaceUnavailable")}</Notice>;
-    if (target.id !== workspace.activeWorkspaceId) {
-      const tOpen = await getTranslations("companyWorkHistory.business.workspace");
-    return <Notice title={<h1>{review("otherPending")}</h1>}
-      action={<OpenWorkspaceButton organizationId={target.id} label={review("openWorkspace")}
-        pendingLabel={tOpen("opening")} errorLabel={tOpen("error")} />}>{review("workspaceChanged")}</Notice>;
+  // `?org=X` = THIS organization's inbox (the link's workspace,
+  // lib/navigation/workspace-href.ts); `?outside=X` = entries from
+  // organizations OTHER than X. Both were made while X was active, so both
+  // say so when it no longer is; `outside` and `org` both narrow the list
+  // (other organizations / this one: inboxKeepsEntry).
+  const { bound, unassignedOnly, focused } = inboxFocusOf(filters);
+  const workspace = focused || bound !== undefined ? await getWorkspaceContext() : null;
+  const review = focused || bound !== undefined ? await getTranslations("companyModel.today") : null;
+  if (bound !== undefined && workspace && review) {
+    // The ONE review-organization check, shared with the report (round 9).
+    const access = reviewOrganizationAccess(bound, workspace);
+    if (access.kind !== "active") {
+      const labels = await workspaceNoticeLabels();
+      const title = <h1>{review(focused ? "otherPending" : "reviewTitle")}</h1>;
+      // A member without review authority: "no approval rights here", never
+      // an empty queue (round 10). Not in an INCOMPLETE membership list:
+      // unknown, so try again (decision 0022).
+      if (access.kind === "no-review-access") {
+        return <Notice title={title} testId="inbox-no-review-access"
+          destination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }}>{review("notReviewer")}</Notice>;
+      }
+      return access.kind === "changed"
+        ? <WorkspaceChangedNotice state="changed" organizationId={access.organizationId} labels={labels} title={title} />
+        : access.kind === "read-failed"
+          ? <WorkspaceChangedNotice state="read-failed" labels={labels} title={title} />
+          : <WorkspaceChangedNotice state="unavailable" labels={labels} title={title}
+            unavailableDestination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }} />;
     }
   }
 
@@ -115,6 +138,22 @@ export default async function InboxPage({
     (r) => queueBucket(r) === "to_decide",
   ).length;
 
+  // `?org=X` (not a focused view): THIS organization's inbox.
+  const boundOrganization = !focused && typeof filters?.org === "string" && filters.org.trim() !== ""
+    ? filters.org.trim()
+    : null;
+  // `?org=X` and the account-wide reviewable-id set (round 8): the RPC has no
+  // organization filter and its reviewability rule (the SECURITY DEFINER
+  // review authority) cannot be expressed in a direct query, so X's entries
+  // are read from the set. When the set reached the cap, X's entries may be
+  // among the cut ones: the X inbox then says "may be incomplete" and shows
+  // "—", never a silent short list or "nothing to review".
+  // A CAPPED READ IS AN INCOMPLETE LIST (round 7): the reviewable-id set and
+  // the entry read each return at most INBOX_READ_CAP rows (PostgREST
+  // `max_rows`). A read that reaches the cap may have cut entries, so the
+  // count is UNKNOWN ("—") and the page says the list may be incomplete.
+  let pendingCapped = !loadFailed && reviewableIds.length >= INBOX_READ_CAP;
+
   let pending: InboxEntry[] = [];
   const organizationOfEntry = new Map<string, string | null>();
   let partial = false;
@@ -124,24 +163,40 @@ export default async function InboxPage({
     // (can_view_worker: student grants no worker visibility), so an inner join
     // dropped every student entry the institution may read AND review. The
     // name falls back to NO_READABLE_NAME; the entry itself stays reviewable.
-    const { data: rows, error: rowsError } = await supabase
-      .from("journal_entries")
-      .select(
-        `id, original_text, created_at, worker_id, engagement_contexts(organization_id), journal_entry_metrics(metric_slug, value_text, value_numeric, unit_slug, source, created_at), workers(${WORKER_NAME_FIELDS})`,
-      )
-      .in("id", reviewableIds)
-      .order("created_at", { ascending: true });
+    // `?org=X` NARROWS IN THE QUERY (round 7, as the confirmations below):
+    // an inner join on the entry's engagement organization, so X's entries
+    // are never lost behind a capped page of every organization's rows.
+    const entriesQuery = supabase.from("journal_entries");
+    const { data: rows, error: rowsError } = boundOrganization
+      ? await entriesQuery
+        .select(
+          `id, original_text, created_at, worker_id, engagement_contexts!inner(organization_id), journal_entry_metrics(metric_slug, value_text, value_numeric, unit_slug, source, created_at), workers(${WORKER_NAME_FIELDS})`,
+        )
+        .in("id", reviewableIds)
+        .eq("engagement_contexts.organization_id", boundOrganization)
+        .order("created_at", { ascending: true })
+        .limit(INBOX_READ_CAP)
+      : await entriesQuery
+        .select(
+          `id, original_text, created_at, worker_id, engagement_contexts(organization_id), journal_entry_metrics(metric_slug, value_text, value_numeric, unit_slug, source, created_at), workers(${WORKER_NAME_FIELDS})`,
+        )
+        .in("id", reviewableIds)
+        .order("created_at", { ascending: true })
+        .limit(INBOX_READ_CAP);
     // The ids answered but the entries did not: the manager must not be
     // shown an empty queue over rows that exist.
     if (rowsError) loadFailed = true;
 
     const visible = rowsError ? [] : (rows ?? []);
+    if (!rowsError && visible.length >= INBOX_READ_CAP) pendingCapped = true;
     partial = visible.length < reviewableIds.length;
-    const unconfirmed = !focused ? visible : visible.filter((row) => {
+    // `?org=X` keeps only X's entries (the inverse of `outside`); the
+    // queue's own address decides, in one place (inboxKeepsEntry).
+    const unconfirmed = !focused && bound === undefined ? visible : visible.filter((row) => {
       const relation = row.engagement_contexts as unknown as { organization_id?: string | null } | null;
       const orgId = relation?.organization_id ?? null;
       organizationOfEntry.set(row.id, orgId);
-      return unassignedOnly ? orgId === null : orgId !== null && orgId !== outside;
+      return inboxKeepsEntry(filters, orgId);
     });
 
     // WHO CAN ACTUALLY DECIDE. Seeing the queue is `manages_organization()`;
@@ -271,13 +326,14 @@ export default async function InboxPage({
     });
   }
 
-  if (workspace && review) {
+  if (focused && workspace && review) {
     const names = new Map(workspace.workspaces.filter((w) => w.kind === "organization").map((w) => [w.id, w.name]));
     return (
       <section className="flex flex-col gap-4" data-testid="outside-organization-queue">
         <PageTitle>{review(unassignedOnly ? "unassignedAction" : "otherPending")}</PageTitle>
         {(loadFailed || partial) && <Notice tone="warning">{t("inbox.loadFailed")}</Notice>}
-        {!loadFailed && !partial && pending.length === 0 && <p>{t("inbox.emptyTitle")}</p>}
+        {!loadFailed && !partial && pendingCapped && <Notice tone="warning">{t("inbox.mayBeIncomplete")}</Notice>}
+        {!loadFailed && !partial && !pendingCapped && pending.length === 0 && <p>{t("inbox.emptyTitle")}</p>}
         <ul className="flex flex-col gap-3">
           {pending.map((e) => (
             <li key={e.id}>
@@ -296,18 +352,38 @@ export default async function InboxPage({
   // not confirmed). Employer decisions only: a client's acceptance is a
   // different claim (CLIENT_ACCEPTED), counted on the client review surface.
   // An unreadable read is UNKNOWN ("—"), never 0.
+  // `?org=X` (PR #4014 round 5): the totals follow the SAME filter as the
+  // pending list above (inboxKeepsEntry), so "confirmed" and "automatic"
+  // count X's entries only, never every organization's under X's list.
+  // THE FILTER RUNS BEFORE THE CAP (round 6): the read returns at most
+  // INBOX_READ_CAP rows (PostgREST `max_rows`), so `?org=X` narrows IN
+  // THE QUERY (inner join on the entry's engagement organization) — never
+  // after a capped page of every organization's rows. A read that still
+  // reaches the cap is an incomplete count: UNKNOWN ("—"), never a number.
   let confirmedCount: number | null = null;
   let autoConfirmedCount = 0;
-  const { data: confRows, error: confError } = await supabase
-    .from("journal_entry_confirmations")
-    .select("entry_id, confirmation_scope, created_at, confirmer_id, journal_entries(workers(profile_id))");
-  if (!confError && Array.isArray(confRows)) {
+  const confirmationsQuery = supabase.from("journal_entry_confirmations");
+  const { data: confRows, error: confError } = boundOrganization
+    ? await confirmationsQuery
+      .select("entry_id, confirmation_scope, created_at, confirmer_id, journal_entries!inner(workers(profile_id), engagement_contexts!inner(organization_id))")
+      .eq("journal_entries.engagement_contexts.organization_id", boundOrganization)
+      .limit(INBOX_READ_CAP)
+    : await confirmationsQuery
+      .select("entry_id, confirmation_scope, created_at, confirmer_id, journal_entries(workers(profile_id), engagement_contexts(organization_id))")
+      .limit(INBOX_READ_CAP);
+  if (!confError && Array.isArray(confRows) && confRows.length < INBOX_READ_CAP) {
     // Only a decision by someone else confirms an entry (EVID-2), so each row names its entry's author.
     const counted = countConfirmedEntriesFromRows(
       (confRows as unknown as (ConfirmationRow & {
         entry_id: string;
-        journal_entries: { workers: { profile_id: string | null } | null } | null;
-      })[]).map((r) => ({ ...r, subject_profile_id: r.journal_entries?.workers?.profile_id ?? null })),
+        journal_entries: {
+          workers: { profile_id: string | null } | null;
+          engagement_contexts: { organization_id?: string | null } | null;
+        } | null;
+      })[])
+        .filter((r) => bound === undefined
+          || inboxKeepsEntry(filters, r.journal_entries?.engagement_contexts?.organization_id ?? null))
+        .map((r) => ({ ...r, subject_profile_id: r.journal_entries?.workers?.profile_id ?? null })),
     );
     confirmedCount = counted.confirmed;
     // W6 slice 1: policy-written confirmations are surfaced with their honest
@@ -334,7 +410,7 @@ export default async function InboxPage({
           <span>
             {t("inbox.summary.pending")}:{" "}
             <span className="font-semibold text-text-primary">
-              {loadFailed ? "—" : pending.length}
+              {loadFailed || pendingCapped ? "—" : pending.length}
             </span>
           </span>
           <span>
@@ -357,9 +433,11 @@ export default async function InboxPage({
         >
           {t("inbox.reviewClarity.lead")}
         </p>
+        {/* The filtered inbox's own links keep its `org` (round 6): the
+            anchor reloads THIS organization's list, never every one. */}
         <EvidenceStatusStrip
           active={reviewLegend}
-          awaitingHref={!loadFailed && pending.length > 0 ? `/dashboard/inbox#${PENDING_EVIDENCE_ANCHOR}` : undefined}
+          awaitingHref={!loadFailed && pending.length > 0 ? workspaceHref(`/dashboard/inbox#${PENDING_EVIDENCE_ANCHOR}`, boundOrganization) : undefined}
           data-testid="inbox-evidence-status-strip"
         />
         {autoConfirmedCount > 0 ? (
@@ -371,8 +449,9 @@ export default async function InboxPage({
           </p>
         ) : null}
         <div className="flex flex-wrap gap-2">
+          {/* The `org` inbox's quick review is the same organization's (round 7). */}
           <Link
-            href="/dashboard/inbox/quick"
+            href={workspaceHref("/dashboard/inbox/quick", boundOrganization)}
             className={chipLinkClassName(false)}
             data-testid="inbox-quick-link"
           >
@@ -386,8 +465,9 @@ export default async function InboxPage({
             {t("counterparty.queue.openLink")}
             {counterpartyToDecide > 0 ? ` (${counterpartyToDecide})` : ""}
           </Link>
+          {/* The `org` inbox's report is the same organization's (round 8). */}
           <Link
-            href="/dashboard/inbox/report"
+            href={workspaceHref("/dashboard/inbox/report", boundOrganization)}
             className={chipLinkClassName(false)}
             data-testid="inbox-report-link"
           >
@@ -404,6 +484,10 @@ export default async function InboxPage({
         >
           {t("inbox.loadFailed")}
         </p>
+      ) : pendingCapped && pending.length === 0 ? (
+        <p role="status" className="text-sm text-text-secondary" data-testid="inbox-may-be-incomplete">
+          {t("inbox.mayBeIncomplete")}
+        </p>
       ) : pending.length === 0 ? (
         <EmptyState
           testId="inbox-empty-state"
@@ -412,11 +496,18 @@ export default async function InboxPage({
           next={t("inbox.emptyNext")}
         />
       ) : (
-        <ul id={PENDING_EVIDENCE_ANCHOR} className="flex scroll-mt-20 flex-col gap-3">
-          {pending.map((e) => (
-            <JournalInboxEntry key={e.id} entry={e} />
-          ))}
-        </ul>
+        <>
+          {pendingCapped ? (
+            <p role="status" className="text-sm text-text-secondary" data-testid="inbox-may-be-incomplete">
+              {t("inbox.mayBeIncomplete")}
+            </p>
+          ) : null}
+          <ul id={PENDING_EVIDENCE_ANCHOR} className="flex scroll-mt-20 flex-col gap-3">
+            {pending.map((e) => (
+              <JournalInboxEntry key={e.id} entry={e} />
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );

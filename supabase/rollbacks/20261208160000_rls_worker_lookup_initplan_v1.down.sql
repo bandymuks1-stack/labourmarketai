@@ -1,9 +1,55 @@
--- Rollback for 20261122130000_rls_worker_lookup_initplan_v1: the 18 policy
--- bodies exactly as they were before it, i.e. after #3575
--- (20261121100200, booking_requests_select) and as production read
--- 2026-11-22 for the other 17.
+-- Rollback for 20261208160000_rls_worker_lookup_initplan_v1 (#3604): the 18
+-- policy bodies exactly as production read them from pg_policies on
+-- 2026-12-08, before the migration. The guard accepts only the migrated text
+-- or that production text (the `( SELECT auth.uid() AS uid)` wrapping undone),
+-- so a rollback never overwrites a policy that something else has changed.
 
 begin;
+
+do $guard$
+declare
+  expected int;
+  matched int;
+  drifted text;
+begin
+  with want(tbl, pol, qual_md5, check_md5) as (
+    values
+      ('asset_assignments', 'asset_assignments_select', '0fc6a070b375fc9aef33b0e9a26859fa', 'd41d8cd98f00b204e9800998ecf8427e'),
+      ('booking_request_events', 'booking_request_events_select', '625cf16508c7108a0dfe2b6888410cd7', 'd41d8cd98f00b204e9800998ecf8427e'),
+      ('booking_requests', 'booking_requests_select', 'c4a64259764fe1eea683779ee9293568', 'd41d8cd98f00b204e9800998ecf8427e'),
+      ('commercial_handoffs', 'commercial_handoffs_worker_select', '830d4c4b5aedfb6d8ab443edec643e12', 'd41d8cd98f00b204e9800998ecf8427e'),
+      ('company_worker_engagements', 'company_worker_engagements_select', 'fe8b58417b042fd79189c2b28a690056', 'd41d8cd98f00b204e9800998ecf8427e'),
+      ('contact_disclosure_request_events', 'contact_disclosure_request_events_select', 'd7583542a33fc6f1dc6542cf79c95334', 'd41d8cd98f00b204e9800998ecf8427e'),
+      ('contact_disclosure_requests', 'contact_disclosure_requests_select', 'aa3425b0c16f0041d20cc69b21a2f86a', 'd41d8cd98f00b204e9800998ecf8427e'),
+      ('demand_interest_signals', 'demand_interest_signals_worker_insert', 'd41d8cd98f00b204e9800998ecf8427e', '51af5930f6c35f3cf2c5eb6e313cbfc1'),
+      ('demand_interest_signals', 'demand_interest_signals_worker_select', 'f5ce63137a21b37b57509267d34a2c7d', 'd41d8cd98f00b204e9800998ecf8427e'),
+      ('demand_interest_signals', 'demand_interest_signals_worker_update', 'f5ce63137a21b37b57509267d34a2c7d', 'f5ce63137a21b37b57509267d34a2c7d'),
+      ('organization_people', 'organization_people_subject_decides', '4e80fe3639ac53aa4c01cf8e447418ad', '2d351b9511bb9fb46ced83b25663c167'),
+      ('project_worker_operational_statuses', 'pwos_select', '2b3a099c9552be81b21ab242a8e85416', 'd41d8cd98f00b204e9800998ecf8427e'),
+      ('project_worker_readiness_items', 'pwri_select', 'cc48fa73f98f597c7a609070d0c676b8', 'd41d8cd98f00b204e9800998ecf8427e'),
+      ('work_plan_entries', 'work_plan_entries_select', '83f89055e74468c54be1064dfd4b2530', 'd41d8cd98f00b204e9800998ecf8427e'),
+      ('worker_absences', 'worker_absences_select', '2de2cfab1b803ca7a2e832e49c6c3690', 'd41d8cd98f00b204e9800998ecf8427e'),
+      ('worker_documents', 'worker_documents_select', 'd54af2eaee108e1e2496d74e59dd3070', 'd41d8cd98f00b204e9800998ecf8427e'),
+      ('worker_saved_opportunities', 'worker_saved_opportunities_select', 'bafc36b135f562c1d2c87cf19d26a34f', 'd41d8cd98f00b204e9800998ecf8427e'),
+      ('worker_saved_searches', 'worker_saved_searches_select', '8ed5e2eefae1b47121232849577edc5e', 'd41d8cd98f00b204e9800998ecf8427e')
+  ), have as (
+    select w.tbl, w.pol,
+           (p.policyname is not null
+            and md5(coalesce(replace(p.qual, '( SELECT auth.uid() AS uid)', 'auth.uid()'), '')) = w.qual_md5
+            and md5(coalesce(replace(p.with_check, '( SELECT auth.uid() AS uid)', 'auth.uid()'), '')) = w.check_md5) as same
+      from want w
+      left join pg_policies p
+        on p.schemaname = 'public' and p.tablename = w.tbl and p.policyname = w.pol
+  )
+  select count(*), count(*) filter (where same),
+         string_agg(tbl || '.' || pol, ', ' order by tbl, pol) filter (where not same)
+    into expected, matched, drifted
+    from have;
+  if expected <> 18 or matched <> 18 then
+    raise exception '20261208160000 rollback: policy text is neither the migrated nor the production 2026-12-08 text, refusing: %', coalesce(drifted, '(none)');
+  end if;
+end
+$guard$;
 
 alter policy asset_assignments_select on public.asset_assignments
   using ((caller_manages_asset(asset_id) OR is_admin() OR (EXISTS ( SELECT 1
@@ -104,6 +150,5 @@ alter policy worker_saved_searches_select on public.worker_saved_searches
   using (((EXISTS ( SELECT 1
    FROM workers w
   WHERE ((w.id = worker_saved_searches.worker_id) AND (w.profile_id = auth.uid())))) OR is_admin()));
-
 
 commit;

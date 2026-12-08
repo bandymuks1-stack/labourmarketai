@@ -249,8 +249,8 @@ describe("the four migrations ship paired, gated and stated", () => {
       // it corrects that context's record; the chain root walk is cycle-safe, no depth cap). Two SECURITY DEFINER
       // bodies; RED draft, needs-human-gate, NOT applied.
       "20261120190000_",
-      // 2026-11-22 worker-lookup policies read auth.uid() once (RED by ALTER POLICY, needs-human-gate, #3604).
-      "20261122130000_",
+      // 2026-11-22 worker-lookup policies read auth.uid() once (RED by ALTER POLICY, needs-human-gate, #3604; re-dated 2026-12-08).
+      "20261208160000_",
       // 2026-11-22 owner request: a confirmed account deletion is erased within one month of receipt (GDPR
       // Art. 12(3)); two SECURITY DEFINER bodies + one helper. Owner-approved, APPLIED ledger 20261124052729.
       "20261122190500_",
@@ -322,6 +322,9 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-12-01 Nonstop referral P2 (#3888): the person's own referral read (list_my_referral_context_v1).
       // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261201090000_referral_declared_context_to_profile_v1.sql",
+      // 2026-12-04 public job board pages on the index, then joins the page (search_public_vacancy_previews_v1).
+      // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261204120000_public_vacancy_board_page_on_index_v1.sql",
     ];
     const before = names.filter(
       (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),

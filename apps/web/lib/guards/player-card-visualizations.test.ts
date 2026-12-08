@@ -102,8 +102,9 @@ describe("§5.2 the series are REAL rows, never invented", () => {
     expect(DATA).toMatch(/\.eq\("worker_id", workerId\)/);
   });
 
-  it("both series degrade to [] on a read error — never to a filler series", () => {
-    // Each reader ends in a catch that returns an empty array.
+  it("both series degrade to null on a read error — never to a filler series, never a silent []", () => {
+    // Each reader ends in a catch that returns null: the card keeps the empty
+    // shape and names the series in `unavailable` (SEP-7).
     const readers = DATA.split("async function").filter(
       (chunk) =>
         chunk.startsWith(" journalEntryTimestamps") ||
@@ -111,7 +112,7 @@ describe("§5.2 the series are REAL rows, never invented", () => {
     );
     expect(readers).toHaveLength(2);
     for (const r of readers) {
-      expect(r).toMatch(/catch \{[\s\S]{0,40}return \[\];/);
+      expect(r).toMatch(/catch \{[\s\S]{0,40}return null;/);
     }
   });
 

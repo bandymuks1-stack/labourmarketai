@@ -264,7 +264,7 @@ jobs:
       # differ only by the wrapping, the rollback must restore them byte for byte,
       # and every read and write of the seven actors must give the same result each time.
       - name: Worker-lookup policies — same access before, after and after rollback
-        run: bash supabase/tests/20261122130000_rls_worker_lookup_initplan_equivalence.sh
+        run: bash supabase/tests/20261208160000_rls_worker_lookup_initplan_equivalence.sh
 
       # The same heap the other build jobs give `next build` (quality.yml, e2e-smoke.yml,
       # deploy-vps.yml). Its type-check worker passes 2 GB on this code base; without the

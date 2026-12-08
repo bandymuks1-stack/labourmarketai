@@ -6,13 +6,13 @@ import { describe, expect, it } from "vitest";
  * #3604: 18 worker-lookup policies read auth.uid() once (RED, needs-human-gate).
  *
  * The migration may only wrap `auth.uid()` as `(select auth.uid())`. The proof is
- * supabase/tests/20261122130000_rls_worker_lookup_initplan_equivalence.sh, run by
+ * supabase/tests/20261208160000_rls_worker_lookup_initplan_equivalence.sh, run by
  * the isolated workflow on every change of these files. This guard keeps that
  * proof wired and the two SQL files in step with each other.
  */
 const REPO = join(process.cwd(), "..", "..");
 const read = (p: string) => readFileSync(join(REPO, p), "utf8");
-const N = "20261122130000_rls_worker_lookup_initplan";
+const N = "20261208160000_rls_worker_lookup_initplan";
 const up = read(`supabase/migrations/${N}_v1.sql`);
 const down = read(`supabase/rollbacks/${N}_v1.down.sql`);
 const statements = (sql: string) =>
@@ -28,13 +28,34 @@ describe("#3604 worker-lookup policies", () => {
     expect(up).not.toMatch(/\b(drop|create|grant|revoke|security definer|insert|update|delete|execute)\b/i);
   });
 
-  it("builds on #3575: booking_requests_select keeps its owner arm, and the file refuses to run before it", () => {
+  it("builds on #3575: booking_requests_select keeps its owner arm", () => {
     const booking = statements(up).find((s) => s.startsWith("alter policy booking_requests_select"));
     expect(booking).toContain(
       "(owner_id = (select auth.uid())) AND ((organization_id IS NULL) OR has_org_demand_access(organization_id))",
     );
-    expect(up).toContain("needs 20261121100200_former_member_access_arms_v1 (#3575) applied first");
-    expect(up.indexOf("do $guard$")).toBeLessThan(up.indexOf("alter policy"));
+  });
+
+  it("refuses to run unless all 18 policies still carry production's 2026-12-08 text (drift guard)", () => {
+    const names = statements(up).map((s) => s.split(" ")[2]);
+    for (const [label, sql] of [
+      ["migration", up],
+      ["rollback", down],
+    ] as const) {
+      const guard = sql.slice(sql.indexOf("do $guard$"), sql.indexOf("$guard$;"));
+      expect(guard, label).not.toBe("");
+      expect(sql.indexOf("do $guard$"), label).toBeLessThan(sql.indexOf("alter policy"));
+      // One expected (qual md5, with_check md5) pair per policy, all 18, and a hard refusal.
+      const rows = [...guard.matchAll(/\('(\w+)', '(\w+)', '([0-9a-f]{32})', '([0-9a-f]{32})'\)/g)];
+      expect(rows.map((r) => r[2]).sort(), label).toEqual([...names].sort());
+      expect(guard, label).toContain("if expected <> 18 or matched <> 18 then");
+      expect(guard, label).toMatch(/raise exception/);
+    }
+    // The migration compares the raw text; only the rollback may undo the wrapping before comparing.
+    expect(up).not.toContain("'( SELECT auth.uid() AS uid)'");
+    expect(down).toContain("replace(p.qual, '( SELECT auth.uid() AS uid)', 'auth.uid()')");
+    // Both files carry the same expected production fingerprints.
+    const fp = (sql: string) => [...sql.matchAll(/'([0-9a-f]{32})'/g)].map((m) => m[1]).join(",");
+    expect(fp(up)).toBe(fp(down));
   });
 
   it("the isolated workflow runs the equivalence check on any change of these files", () => {

@@ -12,7 +12,7 @@
 # A0 == A1 == A2 == A3 (every read and write of every actor).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-N=20261122130000_rls_worker_lookup_initplan
+N=20261208160000_rls_worker_lookup_initplan
 UP="supabase/migrations/${N}_v1.sql"; DOWN="supabase/rollbacks/${N}_v1.down.sql"; T="supabase/tests/${N}"
 PSQL=${PSQL:-"docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -tA"}
 body() { grep -viE '^\s*(begin|commit);\s*$' "$1"; }

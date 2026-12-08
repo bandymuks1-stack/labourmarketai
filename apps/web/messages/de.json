@@ -1737,7 +1737,8 @@
       "today": "Letzter Eintrag — heute",
       "yesterday": "Letzter Eintrag — gestern",
       "onDate": "Letzter Eintrag — {date}",
-      "none": "Noch keine Einträge"
+      "none": "Noch keine Einträge",
+      "unread": "Letzter Eintrag — konnte gerade nicht gelesen werden"
     },
     "activity": {
       "label": "Aktivität heute",
@@ -2152,6 +2153,8 @@
           "chooseLearner": "Lernende/n wählen",
           "assign": "Zuweisen",
           "remove": "entfernen",
+          "removeMember": "{name} entfernen",
+          "removeMemberQuestion": "{name} aus dieser Gruppe entfernen?",
           "saving": "Speichern…",
           "saved": "Gespeichert.",
           "forbidden": "Das kann nur eine Leitung dieser Einrichtung.",
@@ -2204,6 +2207,8 @@
         },
         "requestFrom": "Bittet um Aufnahme: {name}",
         "requestUnverified": "Vom Lernenden selbst eingegebener Name — nicht überprüft.",
+        "noPendingRequests": "Keine offenen Beitrittsanfragen.",
+        "groupUnavailable": "Diese Gruppe ist nicht mehr verfügbar.",
         "membersNotForRole": "Gruppenmitglieder sind für Ihre Rolle nicht verfügbar. Nur Inhaber, Admin oder Leitung der Einrichtung selbst sehen und ändern die Mitgliedschaft."
       },
       "learners": {
@@ -4287,6 +4292,15 @@
     "errors": {
       "userAlreadyRegistered": "Diese E-Mail-Adresse ist bereits registriert. Melden Sie sich stattdessen an.",
       "passwordTooShort": "Passwort zu kurz (mindestens {min} Zeichen).",
+      "passwordRules": "Das Passwort muss mindestens je eines enthalten: {classes}.",
+      "passwordRulesWithLength": "Das Passwort muss mindestens {min} Zeichen lang sein und mindestens je eines enthalten: {classes}.",
+      "passwordPwned": "Dieses Passwort ist aus einem Datenleck bekannt. Bitte wählen Sie ein anderes.",
+      "passwordWeak": "Dieses Passwort ist zu schwach. Bitte wählen Sie ein längeres oder weniger vorhersehbares.",
+      "passwordClassLower": "Kleinbuchstabe",
+      "passwordClassUpper": "Großbuchstabe",
+      "passwordClassLetter": "Buchstabe",
+      "passwordClassDigit": "Zahl",
+      "passwordClassSymbol": "Sonderzeichen (!@#$%)",
       "invalidCredentials": "Falsche E-Mail-Adresse oder falsches Passwort.",
       "invalidEmail": "Ungültiges E-Mail-Format.",
       "rateLimited": "Zu viele Versuche. Bitte versuchen Sie es später erneut.",
@@ -4327,7 +4341,7 @@
       "email_label": "E-Mail-Adresse",
       "email_placeholder": "ihr.name@example.com",
       "password_label": "Passwort",
-      "password_help": "Min. 8 Zeichen, 1 Großbuchstabe, 1 Zahl, 1 Sonderzeichen (!@#$%).",
+      "password_help": "Min. 8 Zeichen.",
       "confirm_password_label": "Passwort bestätigen",
       "submit_label": "Registrieren",
       "signing": "Wird erstellt...",
@@ -4337,14 +4351,13 @@
       "error_email": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
       "error_password_short": "Das Passwort muss mindestens {min} Zeichen lang sein.",
       "error_password_mismatch": "Die Passwörter stimmen nicht überein.",
-      "error_password_uppercase": "Das Passwort muss einen Großbuchstaben enthalten.",
-      "error_password_number": "Das Passwort muss eine Zahl enthalten.",
-      "error_password_special": "Das Passwort muss ein Sonderzeichen enthalten.",
       "check_email_title": "E-Mail bestätigen",
       "check_email_body": "Wir haben einen Bestätigungslink an {email} gesendet. Öffnen Sie ihn, um die Registrierung abzuschließen. Keine E-Mail? Prüfen Sie den Spam-Ordner — einen neuen Link können Sie hier anfordern.",
+      "check_email_body_unresolved": "Falls ein Link gesendet wurde, ist er in Ihrem Postfach. Sie können einen weiteren anfordern.",
       "resend_label": "Link erneut senden",
       "resend_sent": "Erneut gesendet. Prüfen Sie Posteingang und Spam-Ordner.",
       "resend_wait": "In {seconds} s können Sie einen neuen Link anfordern.",
+      "throttled_body": "An diese Adresse wurde gerade bereits ein Link gesendet, möglicherweise für einen anderen nächsten Schritt. Prüfen Sie Ihr Postfach.",
       "invited_email_note": "Das ist die Adresse, an die Ihre Einladung gesendet wurde.",
       "show_password": "Passwort anzeigen"
     },
@@ -4395,9 +4408,8 @@
       "submit_label": "Passwort speichern",
       "saving": "Wird gespeichert...",
       "invalid_title": "Link ungültig",
-      "invalid_body": "Dieser Link zum Zurücksetzen des Passworts ist ungültig oder abgelaufen.",
+      "invalid_body": "Dieser Link ist ungültig oder abgelaufen, oder er wurde in einem anderen Browser geöffnet als dem, in dem Sie ihn angefordert haben. Öffnen Sie ihn in diesem Browser oder fordern Sie hier einen neuen Link an.",
       "request_new": "Neuen Link anfordern",
-      "error_password_short": "Das Passwort muss mindestens {min} Zeichen lang sein.",
       "error_password_mismatch": "Die Passwörter stimmen nicht überein.",
       "error_generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es gleich erneut."
     },
@@ -5567,7 +5579,7 @@
       "eyebrow": "Für Arbeitskräfte",
       "title": "Arbeit finden",
       "titleAccent": "mit einem kostenlosen Profil.",
-      "subcopy": "Erstellen Sie ein Profil, legen Sie Ihre Verfügbarkeit fest und lassen Sie sich von echter Nachfrage über Grenzen hinweg finden.",
+      "subcopy": "Ein Profil – echte Nachfrage findet Sie über Grenzen hinweg.",
       "benefits": [
         {
           "title": "Ein Profil, jeder Markt",
@@ -5760,7 +5772,7 @@
     "titleAccent": "fair angesetzt.",
     "subcopyLive": "Die Preise sind gültig. Die Aktivierung erfolgt im Organisationskonto über eine sichere Stripe-Zahlung; auf dieser Seite wird nichts abgebucht.",
     "subcopy": "Die Preise sind noch nicht endgültig, und die Abrechnung wird auf dieser Seite niemals für Sie gestartet. Die Stufen unten beschreiben den Umfang; die Aktivierung erfolgt manuell — melden Sie sich, und wir bestätigen Preis und Umfang mit Ihnen, bevor irgendetwas startet.",
-    "subcopyConfirmed": "Die Registrierung ist für Personen und für Organisationen kostenlos, und das Veröffentlichen von Personalbedarf ist kostenlos. Es gibt einen bezahlten Plan, er ist unten dargestellt. Er kann noch nicht online gekauft werden, und auf dieser Seite wird nichts belastet.",
+    "subcopyConfirmed": "Die Registrierung ist für Personen und für Organisationen kostenlos, und das Veröffentlichen von Personalbedarf ist kostenlos. Derzeit wird ein bezahlter Plan angeboten, er ist unten dargestellt. Er kann noch nicht online gekauft werden, und auf dieser Seite wird nichts belastet.",
     "trialNote": "Das erste Abonnement einer Organisation beginnt mit einer 14-tägigen Testphase. Danach wird Ihre Karte mit dem Monatspreis belastet; vor Ablauf können Sie kündigen.",
     "planCta": "Für diesen Plan auf die Warteliste",
     "featuresLabel": "Enthält",
@@ -5787,7 +5799,7 @@
         "features": [
           "Keine feste Obergrenze für aktive Positionen",
           "Alles aus Kostenlos, im Betriebsmaßstab",
-          "Ein Plan für jede Art von Organisation",
+          "Für jede Art von Organisation",
           "Projektbetrieb, Berichte und CSV-Export"
         ]
       },
@@ -5815,7 +5827,7 @@
     "faqTitle": "FAQ zu den Preisen",
     "faq": [
       {
-        "q": "Warum nur ein bezahlter Plan?",
+        "q": "Warum derzeit nur ein bezahlter Plan?",
         "a": "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Nur der Umfang unterscheidet sich: 1 aktive Position kostenlos, für 95 €/Monat ohne feste Obergrenze für aktive Positionen."
       },
       {
@@ -5848,7 +5860,7 @@
     "ctaStartFree": "Kostenlos im Organisationskonto starten",
     "ctaSubscribe": "Im Organisationskonto aktivieren",
     "faqClosed": [
-      "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt und denselben einen bezahlten Plan. Die Online-Zahlung ist noch nicht geöffnet, daher wird heute nichts belastet.",
+      "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt und denselben derzeit angebotenen bezahlten Plan. Die Online-Zahlung ist noch nicht geöffnet, daher wird heute nichts belastet.",
       "Ja. Personen bleiben kostenlos, und die Registrierung einer Organisation sowie das Veröffentlichen ihres Personalbedarfs sind kostenlos.",
       "Die Online-Zahlung ist für die Öffentlichkeit noch nicht geöffnet, hier kann also nichts gekauft werden. Registrierung und das Veröffentlichen von Personalbedarf sind kostenlos.",
       "Der Plan „START“ hat keine feste Obergrenze für aktive Positionen. Die Online-Zahlung ist noch nicht geöffnet; eine Obergrenze des kostenlosen Plans gilt nur für eine Organisation, deren Konto die Abrechnung als aktiv zeigt, und dieses Konto zeigt die Obergrenze dann an. Übliche Schutzmaßnahmen gegen Missbrauch, etwa Anfragelimits, gelten weiterhin."
@@ -6756,6 +6768,7 @@
       "needsFollowUp": "Nachfassen nötig",
       "openReviewItems": "Offene Prüfpunkte",
       "instructionsSent": "Gesendete Anweisungen",
+      "readinessUnknownNote": "Für einige Personen konnten Fähigkeiten oder Arbeitsnachweise nicht gelesen werden; ihre Bereitschaft ist daher nicht bekannt",
       "openHint": "Liste anzeigen"
     },
     "actionsTitle": "Aktionen",
@@ -6771,6 +6784,7 @@
     "worker": {
       "readyChip": "Bereit: Fähigkeiten und Arbeitsnachweise",
       "notReadyChip": "Noch nicht bereit",
+      "readinessUnknownChip": "Nicht bekannt",
       "declaredSkills": "Angegebene Fähigkeiten",
       "confirmedSkills": "Bestätigte Fähigkeiten",
       "evidence": "Arbeitsnachweise",
@@ -6941,14 +6955,16 @@
         "includes": "{count, plural, one {Enthält # zusammengeführte Projektzeile — ihre Nachweise stehen hier.} other {Enthält # zusammengeführte Projektzeilen — ihre Nachweise stehen hier.}}"
       },
       "teams": {
-        "title": "Teams in diesem Projekt",
+        "title": "Wer in diesem Projekt arbeitet",
         "members": "{n, plural, one {# Person} other {# Personen}}",
         "personTeam": "Team: {team}",
         "unnamed": "Team ohne Namen",
         "unnamedMember": "Mitglied",
         "noMembers": "Derzeit keine Mitglieder.",
         "unavailable": "Die Teams konnten nicht geladen werden. Bitte erneut versuchen.",
-        "manage": "Teams ändern"
+        "manage": "Teams ändern",
+        "kindTeam": "Team",
+        "individual": "Einzeln zugewiesen"
       },
       "organizationLink": "Geschichte und Projekte der Organisation"
     },
@@ -7111,6 +7127,7 @@
     "decline": "Ablehnen",
     "withdraw": "Zurückziehen",
     "messageCta": "Nachricht senden",
+    "acceptedNextNotYet": "Ein Angebot an den Käufer senden, die Arbeit verfolgen und ein Arbeitsbericht sind für Serviceanfragen noch nicht verfügbar.",
     "errorGeneric": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
     "duplicate": "Sie haben bereits eine offene Anfrage für diese Dienstleistung.",
     "requestAgain": "Erneut anfragen",
@@ -7785,6 +7802,31 @@
       "failed": "Nicht aufgelöst: Eine Mitgliedschaft konnte nicht beendet werden. Es wurde nichts geändert.",
       "historyTitle": "{count, plural, one {# aufgelöste Brigade} other {# aufgelöste Brigaden}}",
       "historyLine": "aufgelöst am {date}"
+    },
+    "structure": {
+      "title": "Teamstruktur",
+      "scopeNote": "Zeigt die Teams, die Sie verwalten, und die aktiven Personen des Unternehmens.",
+      "kindTeam": "Team",
+      "teamEmpty": "Noch keine Mitglieder.",
+      "company": "Unternehmen",
+      "teamsCount": "{count, plural, one {Team} other {Teams}}",
+      "noTeams": "Noch keine Teams.",
+      "outside": "In keinem Team",
+      "outsideCapped": "Grundlage sind die ersten {count} Personen der Liste – weitere Personen sind hier möglicherweise nicht aufgeführt.",
+      "outsideIncomplete": "Die per Einladung beigetretenen Personen konnten nicht gelesen werden – die Liste ist möglicherweise unvollständig.",
+      "ownerRoot": "Ihre Teams",
+      "ownerScopeNote": "Teams sind keinem einzelnen Unternehmen zugeordnet und werden daher als Ihre eigenen angezeigt, nicht unter {company}."
+    },
+    "addSearch": "Personen suchen",
+    "addSearchNone": "Keine Treffer.",
+    "removeMember": {
+      "label": "Entfernen",
+      "question": "{name} aus diesem Team entfernen? Der Arbeitsverlauf bleibt. Ist das Team in einem Projekt, gehört die Person über das Team nicht mehr dazu.",
+      "confirm": "Ja, entfernen",
+      "cancel": "Abbrechen",
+      "done": "Aus dem Team entfernt.",
+      "notAllowed": "Sie können dieses Mitglied nicht entfernen.",
+      "failed": "Entfernen fehlgeschlagen. Bitte erneut versuchen."
     }
   },
   "teamEnquiries": {
@@ -8611,6 +8653,7 @@
       "empty": "In diesem Dokument wurde kein lesbarer Text gefunden.",
       "failed": "Das Dokument konnte nicht gelesen werden.",
       "noEngagement": "Sie brauchen zuerst einen Arbeitskontext — öffnen Sie das Dashboard und richten Sie einen ein.",
+      "engagementsUnavailable": "Ihre Arbeitsbeziehungen konnten gerade nicht gelesen werden. Versuchen Sie es erneut.",
       "workDateHint": "Das Dokument nennt nicht, an welchem Tag die Arbeit erledigt wurde. Wählen Sie das Datum selbst — es wird nichts für Sie eingetragen."
     },
     "currentVersion": "Version {n}",
@@ -8812,6 +8855,7 @@
     "proofEmpty": "Noch keine bestätigten Einträge.",
     "generatedAt": "Erstellt",
     "notWorker": "Der Lebenslauf-Export ist für Arbeitskraft-Profile verfügbar — er wird aus dem Arbeitsjournal und bestätigten Fähigkeiten erstellt.",
+    "unavailable": "Ihr Lebenslauf konnte gerade nicht gelesen werden. Versuchen Sie es gleich noch einmal.",
     "summaryTitle": "Berufliches Profil",
     "facts": {
       "recorded": "Das Arbeitsjournal verzeichnet {hours} Std. in {count, plural, one {# Eintrag} other {# Einträgen}}.",
@@ -9360,6 +9404,7 @@
       "eligible": "Diese Arbeitskraft hat eine offene Verfügbarkeit — Sie können sie über die Plattform kontaktieren.",
       "inConversation": "Sie sind mit dieser Arbeitskraft bereits im Gespräch — setzen Sie es unter Nachrichten fort.",
       "blocked": "Die Kommunikation wird verfügbar, wenn die Arbeitskraft eine offene Verfügbarkeit oder ein Verfügbar-ab-Datum hat.",
+      "pausedUnread": "Kontakt pausiert: Meldungen konnten gerade nicht gelesen werden, und jemand könnte sich zurückgezogen haben.",
       "interestDoor": "Diese Person hat selbst Interesse gezeigt — Sie können ihr schon jetzt schreiben, mit „In der Plattform kontaktieren“."
     },
     "request": {
@@ -9456,6 +9501,7 @@
     },
     "pool": {
       "factsUnreadable": "Ein Teil dessen, was diese Personen erfasst haben, konnte gerade nicht gelesen werden, daher ist diese Reihenfolge nicht verlässlich. Niemand wird hier mit weniger dargestellt, als er hat — es fehlen schlicht die Fakten für den Vergleich. Laden Sie gleich neu.",
+      "statesUnreadable": "Einige Kandidatenstatus (Meldungen, Auswahlliste, Buchungen, Gespräche) konnten gerade nicht gelesen werden. Eine fehlende Markierung unten heißt nicht, dass es nicht geschehen ist.",
       "historyUnavailable": "Von Organisationen gelieferte Historie konnte gerade nicht gelesen werden und wird daher nicht angezeigt. Das heißt nicht, dass es keine gibt, und die Reihenfolge oben hängt nicht davon ab.",
       "capped": "Es wurden nicht alle verglichen. Zu diesem Bedarf passen mehr sichtbare Arbeitskräfte, als in eine Liste passen. Deshalb wurden zuerst die {count} geladen, deren Qualifikationen, Beruf und Land am besten passen, nicht die neuesten Registrierungen. Grenzen Sie den Bedarf ein, damit die richtigen Personen verglichen werden.",
       "complete": "Alle {count} sichtbaren Arbeitskräfte wurden mit diesem Bedarf verglichen."
@@ -9745,6 +9791,8 @@
       "againModeNote": "Dies öffnet denselben Vorschlag an dieselbe Arbeitskraft mit neuen Terminen erneut — die Arbeitskraft entscheidet erneut. Nichts ist gebucht, bis die Arbeitskraft annimmt.",
       "afterSent": "Die Arbeitskraft hat Ihren Vorschlag erhalten und wird ihn annehmen oder ablehnen. Die Antwort sehen Sie unter Buchungen; bis dahin können Sie den Vorschlag zurückziehen.",
       "rateLimited": "Limit für Buchungsvorschläge erreicht (10 offen, 30 pro Tag). Versuchen Sie es später erneut.",
+      "seePlan": "Ihr Plan",
+      "opensInNewTab": "(öffnet in einem neuen Tab)",
       "alreadyAccepted": "Die Arbeitskraft hat diesen Vorschlag bereits angenommen — vereinbarte Bedingungen werden hier nicht überschrieben. Änderungen im Gespräch abstimmen.",
       "refusedNotReachable": "Dieser Person kann hier keine Buchung vorgeschlagen werden — ihr Profil ist für Arbeitgeber nicht sichtbar und es besteht keine Arbeitsbeziehung mit Ihnen.",
       "refusedNeedClosed": "Dieser Bedarf ist geschlossen — öffnen Sie ihn erneut, bevor Sie eine Buchung vorschlagen.",
@@ -9797,6 +9845,7 @@
     },
     "clash": {
       "acceptAnyway": "Ich weiß, dass es sich überschneidet — trotzdem annehmen",
+      "opensInNewTab": "(öffnet in einem neuen Tab)",
       "stillStands": "Die Annahme beseitigt die Überschneidung nicht. Beide Buchungen behalten ihre Termine, der Konflikt bleibt im Kalender sichtbar, und Ihre Entscheidung wird festgehalten.",
       "acknowledged": "Mit bekannter Überschneidung angenommen. {count} bestehende Buchung(en) überschneiden sich weiterhin — nichts wurde storniert oder ausgeblendet, Ihre Entscheidung ist dokumentiert.",
       "notRecordable": "Diese Termine überschneiden sich mit einer Buchung, die Sie bereits angenommen haben, und diese Überschneidung kann noch nicht erfasst werden – Sie können dieses Angebot ablehnen oder es offen lassen, damit das Unternehmen die Termine ändern kann."
@@ -11262,6 +11311,7 @@
     "print": "Drucken / als PDF speichern",
     "back": "Profil",
     "notWorker": "Dieser Bericht wird aus dem Journal und den Fähigkeiten eines Arbeitskraft-Profils erstellt. Erstellen Sie Ihr Arbeitskraft-Profil, um ihn zu generieren.",
+    "unavailable": "Dieser Bericht konnte gerade nicht erstellt werden. Versuchen Sie es gleich noch einmal.",
     "ladderNote": "Die Nachweisleiter: wartet auf Prüfung → durch einen Arbeitseintrag gestützt → geprüft. Das ist keine Bewertung; die Prüfung ist eine menschliche Entscheidung.",
     "s": {
       "profileEvidence": "Profilnachweise",
@@ -11828,6 +11878,8 @@
       "plan": "Geplante Arbeit"
     },
     "sourceNotes": {
+      "bookingError": "Buchungen konnten gerade nicht geladen werden. Der Plan ist möglicherweise unvollständig.",
+      "planError": "Geplante Arbeit konnte gerade nicht geladen werden. Der Plan ist möglicherweise unvollständig.",
       "taskError": "Aufgaben konnten gerade nicht geladen werden. Der Rest des Plans wird normal angezeigt.",
       "projectError": "Projekte konnten gerade nicht geladen werden. Der Rest des Plans wird normal angezeigt.",
       "journalError": "Journaleinträge konnten gerade nicht geladen werden. Der restliche Plan wird normal angezeigt.",
@@ -11903,7 +11955,9 @@
       }
     },
     "day": {
-      "empty": "An diesem Tag gibt es keine Einträge."
+      "empty": "An diesem Tag gibt es keine Einträge.",
+      "focusMissing": "Die geöffnete Buchung belegt diesen Tag nicht mehr.",
+      "focusUnread": "Die Buchungen konnten gerade nicht geladen werden, daher kann die geöffnete Buchung nicht angezeigt werden."
     },
     "year": {
       "hint": "Die Zahl zeigt, wie viele Einträge in diesen Monat fallen: Buchungen, Projekte, Aufgaben, Arbeitseinträge, Abwesenheiten und andere. Ein Eintrag über mehrere Monate zählt in jedem davon.",
@@ -12014,7 +12068,8 @@
       }
     },
     "skills": {
-      "title": "Fehlende Fähigkeiten"
+      "title": "Fehlende Fähigkeiten",
+      "unknownTitle": "Abdeckung der Fähigkeiten unbekannt"
     },
     "action": {
       "title": "Empfohlener nächster Schritt",
@@ -13188,6 +13243,10 @@
       "planWork": "Angenommenes Angebot ansehen",
       "reviewOthers": "Weitere Kandidaten prüfen",
       "assignToProject": "Einem Projekt zuweisen"
+    },
+    "recheck": {
+      "withdrew": "Diese Person hat sich von diesem Bedarf zurückgezogen. Es wurde nichts gesendet.",
+      "interestUnread": "Gemeldetes Interesse konnte gerade nicht gelesen werden, daher wurde nichts gesendet. Versuchen Sie es gleich noch einmal."
     }
   },
   "agencyClients": {
@@ -13323,6 +13382,7 @@
       "openBookings": "Buchungen öffnen"
     },
     "title": "Von der Agentur vorgeschlagene Kandidaten",
+    "unavailable": "Die von Agenturen für diesen Bedarf vorgeschlagenen Kandidaten konnten gerade nicht gelesen werden.",
     "subtitle": "Eine verbundene Personalagentur hat diese Mitarbeiter für diese Anfrage vorgeschlagen. Prüfen, kontaktieren oder buchen Sie sie mit denselben Steuerelementen unten.",
     "via": "Über",
     "worker": {
@@ -13368,6 +13428,9 @@
       "edit": "Bearbeiten",
       "cancel": "Abbrechen",
       "remove": "Entfernen",
+      "editNamed": "{name} bearbeiten",
+      "removeNamed": "{name} entfernen",
+      "removeQuestion": "„{name}“ aus der Ausbildung entfernen?",
       "empty": "Noch keine Ausbildungseinträge.",
       "notEnabled": "Derzeit nicht verfügbar.",
       "error": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
@@ -14696,6 +14759,7 @@
       "briefAgencyNeedReopened": "{count, plural, one {# Kundenbedarf braucht} other {# Kundenbedarfe brauchen}} wieder eine Arbeitskraft: Die vorherige Person hat nicht angefangen oder der Einsatz ist beendet.",
       "briefAgencyClientsPending": "{count, plural, one {# Kunde hat} other {# Kunden haben}} die Verbindung noch nicht bestätigt.",
       "briefEduLearnerInvitesPending": "{count, plural, one {# Einladung eines Lernenden ist} other {# Einladungen von Lernenden sind}} noch nicht angenommen.",
+      "briefEduJoinRequests": "{count, plural, one {# Anfrage zur Aufnahme in eine Gruppe wartet} other {# Anfragen zur Aufnahme in eine Gruppe warten}} auf Ihre Antwort.",
       "briefDocumentsExpiring": "{count, plural, one {# Dokument läuft bald ab} other {# Dokumente laufen bald ab}}.",
       "briefDocumentsMissing": "{count, plural, one {Die Regeln Ihrer angegebenen Länder können # Dokument verlangen} other {Die Regeln Ihrer angegebenen Länder können # Dokumente verlangen}}: {list}. Hochladen ist nicht nötig — Sie stimmen sie vor einer Vereinbarung mit dem Arbeitgeber ab.",
       "briefEmployerInterestWaiting": "{count, plural, one {# Kandidat wartet auf Ihre Antwort} other {# Kandidaten warten auf Ihre Antwort}}.",
@@ -14969,6 +15033,10 @@
       "chipMyOwnInterest": "Mein eigenes Interesse",
       "lmcHint": "Ihr LMC-Guthaben und die vollständige Bewegungshistorie stehen an einer Stelle.",
       "chipLmc": "LMC öffnen",
+      "commercialHint": "Ihre kommerziellen Angebote und Verträge stehen an einer Stelle, Dienstleistungsanfragen an einer anderen. Ich öffne sie nur – von hier aus wird nichts gesendet, angenommen oder unterschrieben.",
+      "chipCommercial": "Angebote und Verträge",
+      "billingPlanHint": "Ihr Tarif, der Abostatus und die Zahlungen stehen auf der Kontoseite. Ich kann sie zeigen; bestellen, bezahlen oder kündigen bleibt immer Ihr eigener Klick dort.",
+      "chipBillingPlan": "Tarif und Abo öffnen",
       "briefLearner": "Sie sind bei {organization} eingeschrieben. Praxis und Lernen, die Sie hier festhalten, zählen als Nachweis.",
       "briefLearnerUnnamed": "Sie sind als Lernende:r eingeschrieben. Praxis und Lernen, die Sie hier festhalten, zählen als Nachweis.",
       "chipLogLearning": "Lernen oder Praxis festhalten",
@@ -15068,6 +15136,7 @@
       "projectCreateIntro": "Ein neues Projekt. Name und Stadt — danach weisen Sie hier direkt Leute zu.",
       "projectCreatedNext": "Projekt angelegt. Weisen Sie hier direkt Leute zu — oder kommen Sie später über „Meine Projekte“ darauf zurück.",
       "clientOffersIntro": "Von Agenturen vorgeschlagene Kandidaten für Ihre Bedarfe:",
+      "clientOffersUnavailable": "Die von Agenturen vorgeschlagenen Kandidaten konnten gerade nicht vollständig gelesen werden.",
       "clientOffersNone": "Für Ihren offenen Bedarf hat noch niemand Kandidaten, ein Team oder ein Unternehmen angeboten.",
       "clientBridgeInvitesIntro": "Agenturen, die Sie zur Zusammenarbeit einladen:",
       "clientBridgeShareIntro": "Bedarfe, die Sie mit einer verbundenen Agentur teilen können:",
@@ -15337,6 +15406,7 @@
       "voiceOpen": "Sprechen",
       "voiceBareYes": "Ein gesprochenes „Ja“ ist keine Bestätigung. Bestätigen Sie mit der Schaltfläche auf der Karte oder sagen Sie, was Sie tun möchten.",
       "teamOffersIntro": "Teams und Unternehmen, die sich für Ihren Bedarf angeboten haben:",
+      "teamOffersUnavailable": "Die Angebote von Brigaden und Firmen konnten gerade nicht vollständig gelesen werden.",
       "teamOfferStatusAgreed": "grundsätzlich vereinbart",
       "chipTeamOfferAgree": "Grundsätzlich zustimmen",
       "chipTeamOfferThread": "Schreiben",
@@ -15637,6 +15707,7 @@
       "handRaisersNotAssessed": "Berufliche Passung nicht bewertet: Dieser Bedarf nennt keinen Beruf. Sie haben sich selbst gemeldet; Fähigkeiten, Qualifikationen oder Passung werden nicht behauptet.",
       "handRaiserBadge": "Berufliche Passung nicht bewertet",
       "candidatesRetrievalCapped": "Es waren mehr Menschen erreichbar, als wir diesmal ansehen konnten — diese Liste ist also nicht das gesamte Angebot.",
+      "candidatesStatesUnreadable": "Einige Kandidatenstatus (Meldungen, Auswahlliste, Buchungen, Gespräche) konnten gerade nicht gelesen werden. Eine fehlende Markierung unten heißt nicht, dass es nicht geschehen ist.",
       "candidatesEmpty": "Im sichtbaren Angebot passt derzeit niemand zu diesem Bedarf.",
       "candidatesCapped": "{shown} von {total} angezeigt.",
       "demandStatus": {
@@ -15664,6 +15735,7 @@
       "candidateNoteLabel": "Ihre Notiz",
       "candidateNotEligible": "Eine notwendige Bedingung ist nicht erfüllt, deshalb ist das keine zulässige Übereinstimmung.",
       "candidateCannotContact": "Ein Gespräch oder eine Buchung kann noch nicht beginnen: Diese Person hat keine Verfügbarkeit angegeben, die das erlaubt.",
+      "candidateContactPaused": "Kontakt pausiert: Meldungen konnten gerade nicht gelesen werden, und jemand könnte sich zurückgezogen haben.",
       "candidateGap": {
         "skills_missing": "Ein Teil der geforderten Fähigkeiten fehlt",
         "language_missing": "Eine geforderte Sprache fehlt",
@@ -15682,6 +15754,7 @@
       "actionNothingToConfirm": "Bei diesem Bedarf gibt es nichts zu bestätigen.",
       "actionReasonRequired": "Eine kurze Begründung ist erforderlich.",
       "actionNotAuthorized": "Das können Sie von hier aus nicht tun.",
+      "actionPlanLimit": "Buchungen sind in Ihrem Plan nicht enthalten. Ihren Plan finden Sie in den Kontoeinstellungen.",
       "bookingStart": "Beginn",
       "bookingEnd": "Voraussichtliches Ende",
       "bookingEndHint": "Leer lassen bucht nur einen einzelnen Tag — ein leeres Ende hält die Person nicht über das Startdatum hinaus.",
@@ -17123,7 +17196,8 @@
       "refresh": "Aus dem Journal aktualisieren",
       "submit": "Zur Freigabe einreichen",
       "sync": "Status aktualisieren",
-      "exportCsv": "CSV herunterladen"
+      "exportCsv": "CSV herunterladen",
+      "exportXlsx": "Excel herunterladen"
     },
     "org": {
       "title": "Stundenzettel des Teams",
