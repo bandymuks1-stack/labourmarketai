@@ -595,6 +595,13 @@ export async function TimesheetsSection({
                     >
                       {t("actions.exportCsv")}
                     </a>
+                    <a
+                      href={`/${locale}/dashboard/planning/timesheets/${sheet.id}/export?format=xlsx`}
+                      className="text-xs text-brand-blue underline-offset-2 hover:underline"
+                      data-testid={`timesheet-export-xlsx-${sheet.id}`}
+                    >
+                      {t("actions.exportXlsx")}
+                    </a>
                   </div>
                 </li>
               );
@@ -759,6 +766,12 @@ export async function TimesheetsSection({
                         className="text-xs text-brand-blue underline-offset-2 hover:underline"
                       >
                         {t("actions.exportCsv")}
+                      </a>
+                      <a
+                        href={`/${locale}/dashboard/planning/timesheets/${sheet.id}/export?format=xlsx`}
+                        className="text-xs text-brand-blue underline-offset-2 hover:underline"
+                      >
+                        {t("actions.exportXlsx")}
                       </a>
                     </div>
                   </li>

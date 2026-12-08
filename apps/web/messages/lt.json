@@ -2153,6 +2153,8 @@
           "chooseLearner": "Pasirinkite besimokantįjį",
           "assign": "Priskirti",
           "remove": "pašalinti",
+          "removeMember": "Pašalinti: {name}",
+          "removeMemberQuestion": "Pašalinti {name} iš šios grupės?",
           "saving": "Saugoma…",
           "saved": "Išsaugota.",
           "forbidden": "Tai gali daryti tik šios įstaigos vadovas.",
@@ -6953,14 +6955,16 @@
         "includes": "{count, plural, one {Apima # sujungtą projekto eilutę — jos įrašai rodomi čia.} few {Apima # sujungtas projekto eilutes — jų įrašai rodomi čia.} other {Apima # sujungtų projekto eilučių — jų įrašai rodomi čia.}}"
       },
       "teams": {
-        "title": "Komandos šiame projekte",
+        "title": "Kas dirba šiame projekte",
         "members": "{n, plural, one {# žmogus} few {# žmonės} other {# žmonių}}",
         "personTeam": "Komanda: {team}",
         "unnamed": "Komanda",
         "unnamedMember": "Narys",
         "noMembers": "Šiuo metu narių nėra.",
         "unavailable": "Komandų įkelti nepavyko. Bandykite dar kartą.",
-        "manage": "Keisti komandas"
+        "manage": "Keisti komandas",
+        "kindTeam": "komanda",
+        "individual": "Priskirti po vieną"
       },
       "organizationLink": "Organizacijos istorija ir projektai"
     },
@@ -7798,6 +7802,31 @@
       "failed": "Neišformuota: nepavyko užbaigti narystės. Niekas nepakeista.",
       "historyTitle": "{count, plural, one {# išformuota brigada} few {# išformuotos brigados} other {# išformuotų brigadų}}",
       "historyLine": "išformuota {date}"
+    },
+    "structure": {
+      "title": "Komandų struktūra",
+      "scopeNote": "Rodo jūsų valdomas komandas ir aktyvius įmonės žmones.",
+      "kindTeam": "komanda",
+      "teamEmpty": "Narių dar nėra.",
+      "company": "Įmonė",
+      "teamsCount": "{count, plural, one {komanda} few {komandos} other {komandų}}",
+      "noTeams": "Komandų dar nėra.",
+      "outside": "Ne komandoje",
+      "outsideCapped": "Pagal pirmuosius {count} sąrašo žmones — kiti žmonės čia gali būti nerodomi.",
+      "outsideIncomplete": "Nepavyko perskaityti per kvietimą prisijungusių žmonių — sąrašas gali būti nepilnas.",
+      "ownerRoot": "Jūsų komandos",
+      "ownerScopeNote": "Komandos nesusietos su viena įmone, todėl rodomos kaip jūsų, o ne po {company}."
+    },
+    "addSearch": "Ieškoti žmonių",
+    "addSearchNone": "Niekas neatitinka.",
+    "removeMember": {
+      "label": "Pašalinti",
+      "question": "Pašalinti {name} iš šios komandos? Darbo istorija lieka. Jei komanda dirba projekte, per komandą šis žmogus jame nebedalyvaus.",
+      "confirm": "Taip, pašalinti",
+      "cancel": "Atšaukti",
+      "done": "Pašalinta iš komandos.",
+      "notAllowed": "Šio nario pašalinti negalite.",
+      "failed": "Pašalinti nepavyko. Bandykite dar kartą."
     }
   },
   "teamEnquiries": {
@@ -11849,6 +11878,8 @@
       "plan": "Suplanuotas darbas"
     },
     "sourceNotes": {
+      "bookingError": "Užsakymų šiuo metu nepavyko įkelti. Planas gali būti neišsamus.",
+      "planError": "Suplanuoto darbo šiuo metu nepavyko įkelti. Planas gali būti neišsamus.",
       "taskError": "Užduočių šiuo metu nepavyko įkelti. Likusi plano dalis rodoma įprastai.",
       "projectError": "Projektų šiuo metu nepavyko įkelti. Likusi plano dalis rodoma įprastai.",
       "journalError": "Žurnalo įrašų šiuo metu nepavyko įkelti. Likusi plano dalis rodoma įprastai.",
@@ -12037,7 +12068,8 @@
       }
     },
     "skills": {
-      "title": "Trūkstami įgūdžiai"
+      "title": "Trūkstami įgūdžiai",
+      "unknownTitle": "Įgūdžių padengimas nežinomas"
     },
     "action": {
       "title": "Rekomenduojamas kitas žingsnis",
@@ -13211,6 +13243,10 @@
       "planWork": "Peržiūrėti priimtą pasiūlymą",
       "reviewOthers": "Peržiūrėti kitus kandidatus",
       "assignToProject": "Priskirti projektui"
+    },
+    "recheck": {
+      "withdrew": "Šis žmogus atsiėmė susidomėjimą šiuo poreikiu. Niekas neišsiųsta.",
+      "interestUnread": "Šiuo metu nepavyko perskaityti pakeltų rankų, todėl niekas neišsiųsta. Bandykite po akimirkos."
     }
   },
   "agencyClients": {
@@ -13392,6 +13428,9 @@
       "edit": "Redaguoti",
       "cancel": "Atšaukti",
       "remove": "Pašalinti",
+      "editNamed": "Redaguoti: {name}",
+      "removeNamed": "Pašalinti: {name}",
+      "removeQuestion": "Pašalinti „{name}“ iš išsilavinimo?",
       "empty": "Išsilavinimo įrašų dar nėra.",
       "notEnabled": "Šiuo metu nepasiekiama.",
       "error": "Nepavyko išsaugoti. Bandykite dar kartą.",
@@ -17157,7 +17196,8 @@
       "refresh": "Atnaujinti iš žurnalo",
       "submit": "Pateikti tvirtinti",
       "sync": "Atnaujinti būseną",
-      "exportCsv": "Atsisiųsti CSV"
+      "exportCsv": "Atsisiųsti CSV",
+      "exportXlsx": "Atsisiųsti Excel"
     },
     "org": {
       "title": "Komandos žiniaraščiai",

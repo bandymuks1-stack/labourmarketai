@@ -3,8 +3,11 @@ import { NextResponse } from "next/server";
 import {
   buildTimesheetCsv,
   timesheetCsvFilename,
+  timesheetXlsxFilename,
 } from "@/lib/timesheets/timesheets-model";
 import { getTimesheetForExport } from "@/lib/timesheets/timesheets";
+import { buildTimesheetXlsx } from "@/lib/timesheets/timesheet-xlsx";
+import { XLSX_CONTENT_TYPE } from "@/lib/reports/xlsx-table";
 
 /**
  * GET — download ONE timesheet as CSV with REAL hours per line (functional
@@ -14,11 +17,14 @@ import { getTimesheetForExport } from "@/lib/timesheets/timesheets";
  * themselves, the org's managers, or admin) — no service role, no other
  * rows. While the owner-gated timesheets migration is unapplied the export
  * answers 503 honestly instead of fabricating an empty file.
+ *
+ * `?format=xlsx` returns the SAME table as an Excel workbook (same read,
+ * same rows, same authorization); anything else is the CSV.
  */
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ): Promise<NextResponse> {
   const { id } = await params;
@@ -32,6 +38,18 @@ export async function GET(
   }
   if (result.status === "not-found") {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
+  }
+
+  if (new URL(request.url).searchParams.get("format") === "xlsx") {
+    const body = await buildTimesheetXlsx(result.sheet);
+    return new NextResponse(new Uint8Array(body), {
+      status: 200,
+      headers: {
+        "Content-Type": XLSX_CONTENT_TYPE,
+        "Content-Disposition": `attachment; filename="${timesheetXlsxFilename(result.sheet)}"`,
+        "Cache-Control": "no-store",
+      },
+    });
   }
 
   return new NextResponse(buildTimesheetCsv(result.sheet), {
