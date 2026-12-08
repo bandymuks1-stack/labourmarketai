@@ -124,7 +124,7 @@ begin
   perform public.confirm_my_email_v1();
   if (select verified_at from public.email_verifications_v1 where profile_id=person) is distinct from first_proof
     then raise exception 'original proof retained'; end if;
-  addr := 'recipient@gmail.com';
+  addr := 'test-recipient@gmail.com';
   update auth.users set email=addr where id=person;
   update auth.identities set identity_data=jsonb_set(identity_data,'{email}',to_jsonb(addr));
   if public.invitation_mailbox_current_v1() then raise exception 'session address mismatch'; end if;
