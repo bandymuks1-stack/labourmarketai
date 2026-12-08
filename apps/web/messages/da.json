@@ -11161,7 +11161,7 @@
       "title": "START-abonnement",
       "cta": "Aktivér START-abonnementet",
       "note": "Du sendes videre til Stripe Checkout; abonnementet knyttes til denne organisation.",
-      "chargedToday": "Ingen gratis prøveperiode: den første måned opkræves i Stripe Checkout i dag og derefter hver måned, indtil du opsiger. Stripe viser det præcise beløb inklusive moms, før du betaler."
+      "chargedToday": "Ingen gratis prøveperiode: den første måned opkræves i Stripe Checkout i dag og derefter hver måned, indtil du opsiger. Stripe viser det præcise beløb, før du betaler."
     },
     "tax": {
       "lastPayment": "Moms på den seneste betaling",
