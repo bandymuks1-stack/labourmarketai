@@ -1,0 +1,112 @@
+name: WIP executor
+
+# The ONLY writer of the signed WIP register comment on #3265 (see
+# .github/scripts/wip-executor.mjs). INERT until the owner configures it:
+#   - the GitHub App exists and is installed (vars.WIP_EXECUTOR_APP_ID,
+#     secrets.WIP_EXECUTOR_APP_KEY);
+#   - the register signing key exists (secrets.WIP_REGISTER_SIGNING_KEY);
+#   - `wipExecutor` in .github/protected-paths.json (mechanism tier, owner
+#     approval required) names the App id, its bot id, the register comment id
+#     and the public key matching the signing key.
+# Any of those missing or `wipExecutor` disabled: exit 1, nothing written.
+#
+# It validates each requested change with the WIP rules in
+# .github/scripts/work-in-progress.mjs before writing, writes at most one signed
+# revision per second, edits only the configured register comment, and never
+# accepts or writes `owner-approve` / `owner-wip-*` lines.
+#
+# This workflow is itself a protection mechanism (.github/** is mechanism tier).
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "reserve | activate | pause | finish"
+        required: true
+        type: choice
+        options: [reserve, activate, pause, finish]
+      item:
+        description: "Register ID (OI-n or FN-n.n)"
+        required: true
+        type: string
+      branch:
+        description: "Branch name"
+        required: true
+        type: string
+      session:
+        description: "Native session ID of the agent the claim belongs to"
+        required: true
+        type: string
+      expected_revision:
+        description: "Register revision the request was prepared against (64 hex)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  issues: read
+
+concurrency:
+  group: wip-register-writer
+  cancel-in-progress: false
+
+jobs:
+  write-register:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: wip-executor
+    steps:
+      - name: Fail closed unless the executor is configured
+        env:
+          APP_ID: ${{ vars.WIP_EXECUTOR_APP_ID }}
+          HAS_APP_KEY: ${{ secrets.WIP_EXECUTOR_APP_KEY != '' }}
+          HAS_SIGNING_KEY: ${{ secrets.WIP_REGISTER_SIGNING_KEY != '' }}
+        run: |
+          set -euo pipefail
+          [[ "$APP_ID" =~ ^[0-9]+$ ]] || { echo "::error::vars.WIP_EXECUTOR_APP_ID is missing — executor not configured."; exit 1; }
+          [[ "$HAS_APP_KEY" == true ]] || { echo "::error::secrets.WIP_EXECUTOR_APP_KEY is missing — executor not configured."; exit 1; }
+          [[ "$HAS_SIGNING_KEY" == true ]] || { echo "::error::secrets.WIP_REGISTER_SIGNING_KEY is missing — executor not configured."; exit 1; }
+
+      - name: Check out main (the trusted register code and config)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20
+
+      - name: Fail closed unless wipExecutor is enabled in the protected list
+        run: |
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            import { executorConfig } from "./.github/scripts/wip-executor.mjs";
+            const { config, reason } = executorConfig(JSON.parse(readFileSync(".github/protected-paths.json", "utf8")));
+            if (!config) { console.error(`::error::${reason}`); process.exit(1); }
+          '
+
+      - name: Mint the executor App token (issues write on this repository only)
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.WIP_EXECUTOR_APP_ID }}
+          private-key: ${{ secrets.WIP_EXECUTOR_APP_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-issues: write
+          permission-pull-requests: read
+          permission-contents: read
+
+      - name: Validate the change and write one signed register revision
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          WIP_EXECUTOR_APP_ID: ${{ vars.WIP_EXECUTOR_APP_ID }}
+          WIP_REGISTER_SIGNING_KEY: ${{ secrets.WIP_REGISTER_SIGNING_KEY }}
+          INPUT_ACTION: ${{ inputs.action }}
+          INPUT_ITEM: ${{ inputs.item }}
+          INPUT_BRANCH: ${{ inputs.branch }}
+          INPUT_SESSION: ${{ inputs.session }}
+          INPUT_EXPECTED_REVISION: ${{ inputs.expected_revision }}
+        run: node .github/scripts/wip-executor.mjs

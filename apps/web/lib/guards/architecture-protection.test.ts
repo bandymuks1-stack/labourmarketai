@@ -6,8 +6,10 @@
  * itself owner-gated. Agents never grant themselves a waiver."
  *
  * Proves, against the LIVE files:
- *   (a) .github/CODEOWNERS and .github/protected-paths.json are the same list,
- *       owned by the owner, and every protected path really exists;
+ *   (a) .github/CODEOWNERS lists exactly the mechanism-tier paths of
+ *       .github/protected-paths.json, owned by the owner (principle-tier paths
+ *       are enforced by the §1.14 body check, not by owner review), and every
+ *       protected path really exists;
  *   (b) the gate detects a protected-path change and requires the filled
  *       "Foundational principles (§1.14)" PR section;
  *   (c) a waiver cannot be added or edited in the PR it waives, and the waiver
@@ -20,7 +22,8 @@
  *   (f) the gate lists exact paths: a non-ASCII path under .github/ is caught,
  *       `**` crosses a newline and a path with a control character is refused;
  *   (g) the owner approves one exact head SHA by login (unedited comment
- *       `owner-approve <sha>`); any new head needs a new approval.
+ *       `owner-approve <sha>`, or the owner's native APPROVED review whose
+ *       commit is that head); any new head needs a new approval.
  *
  * This guard is itself a protected mechanism. STRENGTHENED, never disabled.
  */
@@ -39,8 +42,10 @@ import {
   evaluateProtectedChange,
   matchesPattern,
   ownerApproval,
+  ownerReviewApproval,
   parsePrinciplesSection,
   type PrIssueComment,
+  type PrReview,
   type ProtectedList,
 } from "../../../../.github/scripts/protected-paths.mjs";
 import { WAIVER_FILE, evaluateFindings, waiversOnBase } from "../../../../.github/scripts/owner-waivers.mjs";
@@ -98,7 +103,7 @@ const staticDir = (pattern: string) => {
 
 // ── (a) CODEOWNERS ↔ the one list ─────────────────────────────────────────
 
-describe("(a) CODEOWNERS covers exactly the protected list", () => {
+describe("(a) CODEOWNERS covers exactly the mechanism tier of the protected list", () => {
   it("the list names the owner login (the only one whose approval counts)", () => {
     expect(LIST.owner).toMatch(/^@[A-Za-z0-9-]+$/);
     expect(LIST).not.toHaveProperty("ownerGateLabel");
@@ -106,18 +111,31 @@ describe("(a) CODEOWNERS covers exactly the protected list", () => {
     for (const e of LIST.paths) expect(["principle", "mechanism"]).toContain(e.tier);
   });
 
-  it("every protected pattern has a CODEOWNERS rule owned by the owner", () => {
+  it("every mechanism-tier pattern has a CODEOWNERS rule owned by the owner", () => {
     const rules = codeownersRules();
-    for (const e of LIST.paths) {
+    for (const e of LIST.paths.filter((p) => p.tier === "mechanism")) {
       const rule = rules.find((r) => r.pattern === e.pattern);
       expect(rule, `CODEOWNERS has no rule for ${e.pattern}`).toBeTruthy();
       expect(rule!.owners).toEqual([LIST.owner]);
     }
   });
 
-  it("CODEOWNERS has no rule the list does not know (no drift either way)", () => {
-    const listed = new Set(LIST.paths.map((e) => e.pattern));
-    for (const r of codeownersRules()) expect(listed.has(r.pattern), r.pattern).toBe(true);
+  it("CODEOWNERS has no rule outside the mechanism tier (no drift either way)", () => {
+    // Owner order 2026-12-08: Code Owner review must only hold owner-critical
+    // PRs; principle-only and ordinary PRs never wait for the owner.
+    const mechanism = new Set(LIST.paths.filter((e) => e.tier === "mechanism").map((e) => e.pattern));
+    const rules = codeownersRules();
+    for (const r of rules) expect(mechanism.has(r.pattern), r.pattern).toBe(true);
+    expect(rules.map((r) => r.pattern).sort()).toEqual([...mechanism].sort());
+    for (const e of LIST.paths.filter((p) => p.tier === "principle")) {
+      expect(rules.some((r) => r.pattern === e.pattern), `principle path ${e.pattern} must not require the owner`).toBe(false);
+    }
+  });
+
+  it("SQL and the architecture decisions are owner-only (mechanism tier)", () => {
+    for (const p of ["supabase/migrations/**", "docs/OWNER_TARGET_ARCHITECTURE_V1.md", "docs/PLATFORM_DOCTRINE.md", "docs/DECISIONS/**"]) {
+      expect(LIST.paths.find((e) => e.pattern === p)?.tier, p).toBe("mechanism");
+    }
   });
 
   it("every protected pattern matches at least one real file", () => {
@@ -283,6 +301,8 @@ describe("(d) the protection protects itself", () => {
     ".github/workflows/quality.yml",
     ".github/workflows/migration-safety.yml",
     ".github/workflows/deploy-vps.yml",
+    ".github/workflows/architecture-status.yml",
+    ".github/workflows/wip-executor.yml",
     "CLAUDE.md",
     "AGENTS.md",
     "docs/AGENT_CHANGE_RULES.md",
@@ -395,13 +415,32 @@ describe("(d) the protection protects itself", () => {
     expect(wf).toMatch(/issues\/\$\{PR_NUMBER\}\/comments/);
     expect(wf).toContain("PR_JSON_FILE:");
     expect(wf).toContain("PR_COMMENTS_FILE:");
+    // The owner's native review is the other approval path: read at run time
+    // and mandatory in Actions (unreadable fails closed).
+    expect(wf).toMatch(/pulls\/\$\{PR_NUMBER\}\/reviews/);
+    expect(wf).toContain("PR_REVIEWS_FILE:");
     // The push-time heuristics are gone: the SHA is the binding.
     expect(wf).not.toMatch(/HEAD_FIRST_RUN_AT|HEAD_COMMIT_DATE|actions\/runs/);
     expect(wf).toContain("owner-approve <full 40-character head sha>");
     const gate = read(".github/scripts/product-gate.mjs");
     expect(gate).toContain('process.env.GITHUB_ACTIONS === "true"');
     expect(gate).toContain('"rev-parse", "--verify"');
-    expect(gate).toContain("headSha,\n    comments,");
+    expect(gate).toContain("headSha,\n    comments,\n    reviews,");
+    expect(gate).toContain('readFileSync(process.env.PR_REVIEWS_FILE || "", "utf8")');
+    expect(gate).toContain('throw new Error("PR_REVIEWS_FILE is not a JSON array")');
+  });
+
+  it("reviews join the evidence hash in both the verifier and the status writer", () => {
+    const verify = read(".github/workflows/architecture-protection.yml");
+    const publish = read(".github/workflows/architecture-status.yml");
+    const reviewProjection = (source: string) =>
+      source.match(/reviews\?per_page=100"[\s\\]*--jq '(\.\[\] \| \{id, user: [^']+)'/)?.[1];
+    const fields = reviewProjection(verify);
+    expect(fields).toContain("id: .user.id, login: .user.login, type: .user.type");
+    expect(fields).toContain("state, commit_id");
+    expect(reviewProjection(publish)).toBe(fields);
+    expect(verify).toContain(`jq -cS -s '[.[0].body, .[1], .[2]]' "$RUNNER_TEMP/pr.json" "$RUNNER_TEMP/pr-comments.json" "$RUNNER_TEMP/pr-reviews.json"`);
+    expect(publish).toContain(`jq -cS -s '[.[0].body, .[1], .[2]]'`);
   });
 
   it("isolates status writes and requires the same evidence in the current run attempt", () => {
@@ -432,6 +471,37 @@ describe("(d) the protection protects itself", () => {
     expect(writer).toContain("context=architecture-protection/head");
   });
 
+  it("the WIP executor is inert until configured, serialized, and writes only through the App token", () => {
+    const wf = read(".github/workflows/wip-executor.yml");
+    const triggers = /^on:\n((?:[ \t]+.*\n)+)/m.exec(wf)?.[1] ?? "";
+    expect(triggers.split("\n").filter((l) => /^  [a-z_]+:/.test(l)).map((l) => l.trim())).toEqual(["workflow_dispatch:"]);
+    expect(wf).toContain("environment: wip-executor");
+    expect(wf).toMatch(/concurrency:\n\s+group: wip-register-writer\n\s+cancel-in-progress: false/);
+    const perms = /^permissions:\n((?:[ \t]+.*\n)+)/m.exec(wf)?.[1] ?? "";
+    expect(perms.trim().split("\n").map((l) => l.trim()).sort()).toEqual(["contents: read", "issues: read"]);
+    expect(wf).toMatch(/uses: actions\/create-github-app-token@[0-9a-f]{40} #/);
+    for (const u of wf.match(/uses: \S+/g) ?? []) expect(u, u).toMatch(/@[0-9a-f]{40}$/);
+    expect(wf).toContain("vars.WIP_EXECUTOR_APP_ID");
+    expect(wf).toContain("secrets.WIP_EXECUTOR_APP_KEY");
+    expect(wf).toContain("secrets.WIP_REGISTER_SIGNING_KEY");
+    expect(wf).toContain("persist-credentials: false");
+    expect(wf).toContain("if: github.ref == 'refs/heads/main'");
+    // Inputs reach the script through env only, never interpolated into a shell line.
+    for (const line of wf.split("\n").filter((l) => l.includes("${{ inputs."))) {
+      expect(line, line).toMatch(/^\s+INPUT_[A-Z_]+: \$\{\{ inputs\.[a-z_]+ \}\}$/);
+    }
+    expect(wf).not.toMatch(/transfer/);
+    // The executor is disabled in the live list until the owner configures it.
+    expect(LIST).not.toHaveProperty("wipExecutor");
+    const script = read(".github/scripts/wip-executor.mjs");
+    expect(script).toContain('from "./work-in-progress.mjs"');
+    expect(script).toContain("evaluateClaimTransition({ snapshot, request, actor: { session } })");
+    // It edits the one configured comment; it never posts a new one.
+    expect(script).not.toContain('"POST"');
+    const res = spawnSync(process.execPath, ["--test", ".github/scripts/wip-executor.test.mjs"], { cwd: repoRoot, encoding: "utf8" });
+    expect(res.status, res.stdout + res.stderr).toBe(0);
+  });
+
   it("the gate entry wires the protected-paths mode and its self-tests", () => {
     const gate = read(".github/scripts/product-gate.mjs");
     expect(gate).toContain('process.argv.includes("--protected-paths")');
@@ -447,6 +517,14 @@ describe("(d) the protection protects itself", () => {
       "owner_approve_other_sha_refused",
       "owner_approve_other_login_refused",
       "owner_approve_edited_refused",
+      "owner_review_approved_on_head",
+      "owner_review_old_commit_refused",
+      "owner_review_not_approved_refused",
+      "owner_review_changes_after_approval_refused",
+      "owner_review_bot_type_refused",
+      "owner_review_other_id_refused",
+      "owner_comment_path_still_valid_with_reviews",
+      "owner_review_unlocks_mechanism_gate",
     ]) {
       expect(gate).toContain(`["${c}"`);
     }
@@ -715,5 +793,68 @@ describe("(g) the owner approves one exact head SHA, by login, with an unedited 
       comments: [comment(`owner-approve ${SHA}`, "agent-account")],
     });
     expect(v.pass).toBe(false);
+  });
+
+  // Owner order 2026-12-08: the owner's native review is an alternative path
+  // with the same SHA binding; the comment path stays valid.
+  const review = (state: string, commit = SHA, extra: Partial<PrReview> = {}): PrReview => ({
+    id: 7,
+    user: { id: OWNER_USER_ID, login: OWNER, type: "User" },
+    state,
+    commit_id: commit,
+    submitted_at: at,
+    ...extra,
+  });
+  const reviewedChange = (headSha: string, reviews: PrReview[], comments: PrIssueComment[] = [], body = FILLED_BODY) =>
+    evaluateProtectedChange({
+      changedFiles: [".github/workflows/quality.yml"],
+      baseList: LIST,
+      headList: LIST,
+      body,
+      headSha,
+      comments,
+      reviews,
+    });
+
+  it("the owner's APPROVED review of the exact head approves it (no comment needed)", () => {
+    const v = reviewedChange(SHA, [review("APPROVED")]);
+    expect(v.ownerApproved).toBe(true);
+    expect(v.pass).toBe(true);
+    expect(ownerReviewApproval({ owner: LIST.owner, headSha: SHA, reviews: [review("APPROVED")] }).reviewId).toBe(7);
+  });
+
+  it("a newer commit invalidates the review exactly as it invalidates the comment", () => {
+    const v = reviewedChange(NEXT, [review("APPROVED")], [comment(`owner-approve ${SHA}`)]);
+    expect(v.pass).toBe(false);
+    expect(v.problems.join()).toMatch(/not the current head/);
+    expect(ownerReviewApproval({ owner: LIST.owner, headSha: NEXT, reviews: [review("APPROVED")] }).olderCommit).toBe(true);
+  });
+
+  it("only the owner's LATEST decisive review counts; COMMENTED decides nothing", () => {
+    expect(reviewedChange(SHA, [review("APPROVED"), review("CHANGES_REQUESTED")]).pass).toBe(false);
+    expect(reviewedChange(SHA, [review("APPROVED"), review("DISMISSED")]).pass).toBe(false);
+    expect(reviewedChange(SHA, [review("APPROVED"), review("COMMENTED")]).pass).toBe(true);
+    expect(reviewedChange(SHA, [review("CHANGES_REQUESTED"), review("APPROVED")]).pass).toBe(true);
+    for (const state of ["COMMENTED", "CHANGES_REQUESTED", "DISMISSED", "PENDING"]) {
+      expect(reviewedChange(SHA, [review(state)]).pass, state).toBe(false);
+    }
+  });
+
+  it("a review by anyone but the pinned owner identity approves nothing", () => {
+    const user = { id: OWNER_USER_ID, login: OWNER, type: "User" };
+    for (const u of [
+      { ...user, type: "Bot" },
+      { ...user, id: 1 },
+      { ...user, login: "someone-else" },
+      { login: OWNER, type: "User" },
+    ]) {
+      expect(reviewedChange(SHA, [review("APPROVED", SHA, { user: u })]).pass, JSON.stringify(u)).toBe(false);
+    }
+    expect(reviewedChange(SHA, [review("APPROVED", SHA, { commit_id: null })]).pass).toBe(false);
+  });
+
+  it("the review never replaces the §1.14 section, and the comment path stays valid", () => {
+    expect(reviewedChange(SHA, [review("APPROVED")], [], "").pass).toBe(false);
+    expect(reviewedChange(SHA, [review("CHANGES_REQUESTED")], [comment(`owner-approve ${SHA}`)]).pass).toBe(true);
   });
 });

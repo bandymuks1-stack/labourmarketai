@@ -4,7 +4,8 @@
 // the architecture, the principle code and the protection mechanisms
 // themselves (CI, workflows, CODEOWNERS, rules, tests, waivers, deploy gates)
 // are gated. The ONE list is `.github/protected-paths.json`; `.github/CODEOWNERS`
-// is checked against it by `apps/web/lib/guards/architecture-protection.test.ts`.
+// lists exactly its mechanism-tier paths (owner order 2026-12-08), checked by
+// `apps/web/lib/guards/architecture-protection.test.ts`.
 //
 // Two tiers:
 //   principle  — the PR body needs a filled "Foundational principles (§1.14)"
@@ -12,7 +13,9 @@
 //                questions (A) and (B).
 //   mechanism  — the same section AND the owner's approval of the exact head:
 //                an unedited PR comment `owner-approve <full head sha>` by the
-//                owner login named in the list (see ownerApproval below).
+//                owner login named in the list, or the owner's native GitHub
+//                review with state APPROVED on that exact commit (see
+//                ownerApproval / ownerReviewApproval below).
 //
 // HONESTY ABOUT WHAT THIS ENFORCES. The approval is bound to the owner's LOGIN
 // and to one SHA, so it cannot outlive a push. But while agent sessions act
@@ -165,16 +168,61 @@ export function isOwnerComment(comment, owner) {
     comment.performed_via_github_app === null;
 }
 
+/** A review by the pinned owner identity: direct User, pinned id, owner login. */
+export function isOwnerReview(review, owner) {
+  const login = ownerLogin(owner);
+  const user = review?.user;
+  return login !== "" && user?.type === "User" && user.id === OWNER_USER_ID &&
+    typeof user.login === "string" && user.login.toLowerCase() === login;
+}
+
+const DECISIVE_REVIEW_STATES = ["APPROVED", "CHANGES_REQUESTED", "DISMISSED"];
+
+/**
+ * The owner's native GitHub review of the exact head (owner order 2026-12-08).
+ * Counts only when the owner's LATEST decisive review (APPROVED,
+ * CHANGES_REQUESTED or DISMISSED; COMMENTED and PENDING decide nothing, as on
+ * GitHub) is APPROVED, was given by the pinned owner identity (type `User`,
+ * OWNER_USER_ID, owner login) and its `commit_id` is the evaluated head SHA.
+ * GitHub keeps the commit each review was given on, so a new push leaves the
+ * old review on an older commit: a new head needs a new review, exactly as a
+ * new head needs a new `owner-approve <sha>` comment. A Bot/App review never
+ * counts. `reviews` are the PR's reviews as GitHub returns them, oldest first.
+ */
+export function ownerReviewApproval({ owner, headSha, reviews }) {
+  const login = ownerLogin(owner);
+  const sha = String(headSha ?? "").trim().toLowerCase();
+  if (!login || !SHA_RE.test(sha)) return { approved: false, reviewId: null, olderCommit: false };
+  let latest = null;
+  for (const r of Array.isArray(reviews) ? reviews : []) {
+    if (!isOwnerReview(r, login)) continue;
+    if (!DECISIVE_REVIEW_STATES.includes(r?.state)) continue;
+    latest = r;
+  }
+  const isApproved = Boolean(latest && latest.state === "APPROVED");
+  const onHead = isApproved && typeof latest.commit_id === "string" && latest.commit_id.toLowerCase() === sha;
+  return {
+    approved: onHead,
+    reviewId: onHead ? latest.id ?? null : null,
+    olderCommit: isApproved && !onHead,
+  };
+}
+
 /**
  * Is the head approved by the owner?
  * `comments` are the PR's issue comments as GitHub returns them
- * with caller identity, App provenance, body and creation/update timestamps.
+ * with caller identity, App provenance, body and creation/update timestamps;
+ * `reviews` the PR's reviews (`user`, `state`, `commit_id`). Either an
+ * unedited `owner-approve <head sha>` comment or the owner's APPROVED review
+ * of the head approves it.
  */
-export function ownerApproval({ owner, headSha, comments }) {
+export function ownerApproval({ owner, headSha, comments, reviews = [] }) {
   const login = ownerLogin(owner);
   const sha = String(headSha ?? "").trim().toLowerCase();
   if (!login) return { approved: false, commentId: null, reason: "the protected list names no usable owner login — fail closed" };
   if (!SHA_RE.test(sha)) return { approved: false, commentId: null, reason: "the evaluated head SHA is unknown — fail closed" };
+  const review = ownerReviewApproval({ owner: login, headSha: sha, reviews });
+  if (review.approved) return { approved: true, commentId: null, reviewId: review.reviewId, reason: null };
   let otherSha = null;
   let edited = false;
   for (const c of comments ?? []) {
@@ -196,7 +244,9 @@ export function ownerApproval({ owner, headSha, comments }) {
     ? `an "${OWNER_APPROVE_COMMAND} ${sha}" comment by @${login} was edited after posting; an edited approval never counts — post a new one`
     : otherSha
       ? `@${login} approved ${otherSha}, not the current head ${sha}; every new head needs a new approval`
-      : `no "${OWNER_APPROVE_COMMAND} ${sha}" comment by @${login}`;
+      : review.olderCommit
+        ? `@${login} approved an older commit by review, not the current head ${sha}; every new head needs a new approval`
+        : `no "${OWNER_APPROVE_COMMAND} ${sha}" comment and no APPROVED review of ${sha} by @${login}`;
   return { approved: false, commentId: null, reason: why };
 }
 
@@ -206,10 +256,10 @@ export const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
 /**
  * Decide one pull request.
  * @param {{ changedFiles: string[], baseList: object|null, headList: object|null,
- *           body: string, headSha?: string|null, comments?: object[] }} input
- * Without `headSha` + `comments` nothing is owner-approved (fail closed).
+ *           body: string, headSha?: string|null, comments?: object[], reviews?: object[] }} input
+ * Without `headSha` + `comments`/`reviews` nothing is owner-approved (fail closed).
  */
-export function evaluateProtectedChange({ changedFiles, baseList, headList, body, headSha, comments }) {
+export function evaluateProtectedChange({ changedFiles, baseList, headList, body, headSha, comments, reviews }) {
   const list = mergeLists(baseList, headList);
   const problems = [];
 
@@ -238,10 +288,10 @@ export function evaluateProtectedChange({ changedFiles, baseList, headList, body
         problems.push("review question (B) did we make impossible something the architecture allowed? is not answered");
     }
   }
-  const approval = ownerApproval({ owner: list.owner, headSha, comments });
+  const approval = ownerApproval({ owner: list.owner, headSha, comments, reviews });
   if (mechanism.length > 0 && !approval.approved) {
     problems.push(
-      `a protection mechanism changed (${mechanism.map((h) => h.file).join(", ")}); it needs the owner's comment "${OWNER_APPROVE_COMMAND} <head sha>": ${approval.reason}`,
+      `a protection mechanism changed (${mechanism.map((h) => h.file).join(", ")}); it needs the owner's comment "${OWNER_APPROVE_COMMAND} <head sha>" or the owner's APPROVED review of the head: ${approval.reason}`,
     );
   }
   return {

@@ -28,8 +28,10 @@
 //        # "Foundational principles" PR section; protection mechanisms also
 //        # need the owner's unedited comment `owner-approve <head sha>`. Env:
 //        # BASE_SHA, HEAD_REF (default HEAD), PR_NUMBER; in CI PR_JSON_FILE +
-//        # PR_COMMENTS_FILE (the PR and its issue comments read at run time) and
-//        # EVENT_HEAD_SHA; locally PR_BODY + PR_COMMENTS (JSON array of comments).
+//        # PR_COMMENTS_FILE + PR_REVIEWS_FILE (the PR, its issue comments and its
+//        # reviews read at run time) and EVENT_HEAD_SHA; locally PR_BODY +
+//        # PR_COMMENTS + PR_REVIEWS (JSON arrays). The owner approves a head by
+//        # the comment `owner-approve <head sha>` or by an APPROVED review on it.
 //        # Run by .github/workflows/architecture-protection.yml from the BASE
 //        # branch.
 //
@@ -52,6 +54,7 @@ import {
   evaluateProtectedChange,
   matchesPattern,
   ownerApproval,
+  ownerReviewApproval,
   parsePrinciplesSection,
 } from "./protected-paths.mjs";
 
@@ -773,6 +776,12 @@ function selfTest() {
     created_at: "t",
     updated_at: "t",
   };
+  const approvalReview = {
+    id: 1,
+    user: { id: 265228753, login: "O", type: "User" },
+    state: "APPROVED",
+    commit_id: "a".repeat(40),
+  };
   const cases = [
     ["second_dashboard", DASHBOARD_LIKE.test("apps/web/app/[locale]/dashboard/visual-os/page.tsx/")],
     ["new_journal_module", JOURNAL_MODULE.test("apps/web/app/[locale]/dashboard/journal/voice/page.tsx")],
@@ -868,6 +877,56 @@ function selfTest() {
       owner: "@o", headSha: "a".repeat(40),
       comments: [{ ...approvalComment, updated_at: "u" }],
     }).approved],
+    // Owner order 2026-12-08: the owner's native APPROVED review of the exact
+    // head approves it too; an older commit, another state, another identity
+    // or a later decisive review never does. The comment path stays valid.
+    ["owner_review_approved_on_head", ownerApproval({
+      owner: "@o", headSha: "a".repeat(40), comments: [],
+      reviews: [approvalReview],
+    }).approved],
+    ["owner_review_old_commit_refused", !ownerApproval({
+      owner: "@o", headSha: "b".repeat(40), comments: [],
+      reviews: [approvalReview],
+    }).approved && ownerReviewApproval({ owner: "@o", headSha: "b".repeat(40), reviews: [approvalReview] }).olderCommit],
+    ["owner_review_not_approved_refused", ["COMMENTED", "CHANGES_REQUESTED", "DISMISSED", "PENDING"].every((state) => !ownerApproval({
+      owner: "@o", headSha: "a".repeat(40), comments: [],
+      reviews: [{ ...approvalReview, state }],
+    }).approved)],
+    ["owner_review_changes_after_approval_refused", !ownerApproval({
+      owner: "@o", headSha: "a".repeat(40), comments: [],
+      reviews: [approvalReview, { ...approvalReview, id: 2, state: "CHANGES_REQUESTED" }],
+    }).approved],
+    ["owner_review_comment_after_approval_kept", ownerApproval({
+      owner: "@o", headSha: "a".repeat(40), comments: [],
+      reviews: [approvalReview, { ...approvalReview, id: 2, state: "COMMENTED" }],
+    }).approved],
+    ["owner_review_bot_type_refused", !ownerApproval({
+      owner: "@o", headSha: "a".repeat(40), comments: [],
+      reviews: [{ ...approvalReview, user: { ...approvalReview.user, type: "Bot" } }],
+    }).approved],
+    ["owner_review_other_id_refused", !ownerApproval({
+      owner: "@o", headSha: "a".repeat(40), comments: [],
+      reviews: [{ ...approvalReview, user: { ...approvalReview.user, id: 1 } }],
+    }).approved],
+    ["owner_review_other_login_refused", !ownerApproval({
+      owner: "@o", headSha: "a".repeat(40), comments: [],
+      reviews: [{ ...approvalReview, user: { ...approvalReview.user, login: "x" } }],
+    }).approved],
+    ["owner_comment_path_still_valid_with_reviews", ownerApproval({
+      owner: "@o", headSha: "a".repeat(40), comments: [approvalComment],
+      reviews: [{ ...approvalReview, state: "CHANGES_REQUESTED" }],
+    }).approved],
+    ["owner_review_unlocks_mechanism_gate", evaluateProtectedChange({
+      changedFiles: [".github/scripts/product-gate.mjs"],
+      baseList: { owner: "@o", paths: [{ pattern: ".github/**", tier: "mechanism" }] },
+      headList: { owner: "@o", paths: [] },
+      body:
+        "## Foundational principles\n- [x] P11\n- (A) Did we break something that worked? No, verified.\n" +
+        "- (B) Did we make impossible something the architecture allowed? No, verified.\n",
+      headSha: "a".repeat(40),
+      comments: [],
+      reviews: [approvalReview],
+    }).pass],
   ];
   const failed = cases.filter(([, ok]) => !ok).map(([n]) => n);
   if (failed.length > 0) {
@@ -920,11 +979,16 @@ function protectedPathsGate() {
   }
   let body = process.env.PR_BODY || "";
   let comments = [];
+  let reviews = [];
   if (prJsonFile) {
     let pr;
     try {
       pr = JSON.parse(readFileSync(prJsonFile, "utf8"));
       comments = JSON.parse(readFileSync(process.env.PR_COMMENTS_FILE || "", "utf8"));
+      // The owner's native review of the head is the other approval path. In
+      // Actions the review list is mandatory: unreadable fails closed.
+      reviews = JSON.parse(readFileSync(process.env.PR_REVIEWS_FILE || "", "utf8"));
+      if (!Array.isArray(reviews)) throw new Error("PR_REVIEWS_FILE is not a JSON array");
     } catch (e) {
       console.error(`::error::protected-paths could not read the PR at run time: ${e.message} — fail closed.`);
       process.exit(1);
@@ -944,8 +1008,15 @@ function protectedPathsGate() {
     } catch {
       comments = [];
     }
+    try {
+      const parsed = JSON.parse(process.env.PR_REVIEWS || "[]");
+      reviews = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      reviews = [];
+    }
   }
   if (!Array.isArray(comments)) comments = [];
+  if (!Array.isArray(reviews)) reviews = [];
 
   // The approval binds to the exact commit judged: the resolved head SHA.
   let headSha = "";
@@ -982,6 +1053,7 @@ function protectedPathsGate() {
     body,
     headSha,
     comments,
+    reviews,
   });
   console.log(`protected-paths: PR #${pr}, ${changedFiles.length} changed file(s), ${v.hits.length} protected.`);
   for (const h of v.hits) console.log(`  • ${h.tier.padEnd(9)} ${h.file}  (${h.pattern})`);
@@ -994,7 +1066,7 @@ function protectedPathsGate() {
     process.exit(0);
   }
   for (const p of v.problems) console.log(`::error::${p}`);
-  console.log("protected-paths: BLOCKED — fill the Foundational principles (§1.14) section; a protection-mechanism change also waits for the owner's comment `owner-approve <head sha>`.");
+  console.log("protected-paths: BLOCKED — fill the Foundational principles (§1.14) section; a protection-mechanism change also waits for the owner's comment `owner-approve <head sha>` or the owner's APPROVED review of the head.");
   process.exit(1);
 }
 
