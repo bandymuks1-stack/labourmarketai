@@ -521,10 +521,23 @@ revoke all on function public.pilot_event_route_template_v1(text) from authentic
 -- writer (ROW EXCLUSIVE) and keeps SELECT. Telemetry inserts wait for the
 -- seconds the index build takes (best-effort by contract). If the lock is
 -- not granted within lock_timeout, the whole migration aborts cleanly with
--- nothing changed: apply it again. apply_migration (and the CLI) runs the
--- file as ONE transaction, which LOCK TABLE requires.
+-- nothing changed: apply it again. The file runs as ONE transaction:
+-- apply_migration wraps it in one, and the Supabase CLI replay sends it as one
+-- pipelined batch (an implicit transaction, which a top-level LOCK TABLE
+-- refuses with 25P01). Inside this DO block the lock is legal in both and
+-- lives to the end of that transaction. Fail-closed: if the file is ever run
+-- statement by statement (no surrounding transaction), the SET LOCAL above it
+-- is already gone here, and the block stops the migration instead of taking a
+-- lock that would be released at once.
 set local lock_timeout = '10s';
-lock table public.pilot_events in share row exclusive mode;
+do $pilot_events_write_lock$
+begin
+  if current_setting('lock_timeout') <> '10s' then
+    raise exception 'signup_completed migration must run as ONE transaction (lock_timeout not in effect); migration stopped';
+  end if;
+  lock table public.pilot_events in share row exclusive mode;
+end
+$pilot_events_write_lock$;
 
 -- C. THE CUTOVER, recorded once (Codex P2), under the lock. `cutover_at`
 --    is this transaction's time on the FIRST apply and is never moved by a
