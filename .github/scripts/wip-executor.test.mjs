@@ -5,8 +5,10 @@ import test from "node:test";
 import { countAgentQueue, encodeCoordinatorRegister, readClaims, readWorkRegistry } from "./work-in-progress.mjs";
 import {
   EXECUTOR_ACTIONS,
+  BOOTSTRAP_PENDING,
   activationPreflight,
   bootstrapClaims,
+  planBootstrap,
   executorConfig,
   dispatchSession,
   liveOpenings,
@@ -497,4 +499,46 @@ test("bootstrap derives the first signed entry that activation accepts, never fr
   assert.deepEqual(bootstrapClaims({ ...args, snapshot: { ...snapshot, complete: false } }),
     { claims: null, holds: [{ code: "WIP_INCOMPLETE_EXPORT" }] });
   assert.equal(bootstrapClaims({ ...args, snapshot: { ...snapshot, pulls: [] } }).claims, null);
+});
+
+test("one-time bootstrap: only in bootstrap state, only a listed dispatcher, never once the App has a comment", () => {
+  const { snapshot, claim, pull } = cutoverFixture({ state: "WAITING" });
+  pull.updated_at = "2026-12-02T00:00:00Z";
+  pull.user = { type: "User", id: 123 };
+  const { commentId, ...base } = config;
+  assert.equal(commentId, 22);
+  const ready = { ...base, enabled: false, bootstrap: true };
+  const exportOnly = { ...snapshot, comments: [snapshot.comments[0]] };
+  const args = (wipExecutor, extra = {}) => ({ list: { owner, wipExecutor }, dispatch, snapshot: exportOnly,
+    coordination: extras.coordination, functions: extras.functions, ...extra });
+  const ok = planBootstrap(args(ready));
+  assert.deepEqual(ok.problems, []);
+  assert.deepEqual(ok.claims, [claim]);
+  assert.equal(ok.resumeId, null);
+  assert.equal(ok.config.commentId, null);
+  // Refused when disabled or not in bootstrap state.
+  for (const state of [{ ...base, enabled: false }, { ...ready, enabled: true }, { ...ready, bootstrap: "yes" },
+    { ...ready, commentId: 22 }, undefined, null]) {
+    assert.deepEqual(planBootstrap(args(state)).problems, [state == null ? executorConfig({}).reason : "WIP_BOOTSTRAP_DISABLED"]);
+  }
+  // Refused for anyone who is not a listed dispatcher, and with no dispatchers at all.
+  const stranger = { ...dispatch, event: { ...dispatch.event, sender: { id: 999, login: "stranger", type: "User" } },
+    env: { ...dispatch.env, GITHUB_ACTOR_ID: "999", GITHUB_ACTOR: "stranger", GITHUB_TRIGGERING_ACTOR: "stranger" } };
+  assert.deepEqual(planBootstrap(args(ready, { dispatch: stranger })).problems, ["WIP_DISPATCH_UNAUTHORIZED"]);
+  assert.deepEqual(planBootstrap(args(ready, { dispatch: undefined })).problems, ["WIP_DISPATCH_UNAUTHORIZED"]);
+  assert.deepEqual(planBootstrap(args({ ...ready, dispatchers: [] })).problems, ["WIP_DISPATCH_BINDINGS_INVALID"]);
+  // Refused once the App has any comment on #3265; only its own pending placeholder resumes.
+  const appComment = (body, id = 77) => ({ id, issue_url: issueUrl, user: { id: config.botId, type: "Bot" },
+    performed_via_github_app: { id: config.appId }, body, updated_at: "2026-12-08T10:00:00Z" });
+  const withComments = (...extra) => args(ready, { snapshot: { ...exportOnly, comments: [exportOnly.comments[0], ...extra] } });
+  assert.equal(planBootstrap(withComments(appComment(BOOTSTRAP_PENDING))).resumeId, 77);
+  for (const extra of [[appComment("WIP-REGISTER-V1 {}")], [appComment(BOOTSTRAP_PENDING), appComment(BOOTSTRAP_PENDING, 78)],
+    [{ ...appComment(BOOTSTRAP_PENDING), performed_via_github_app: null }], [{ ...appComment("x"), user: { id: 5, type: "User" } }]]) {
+    assert.deepEqual(planBootstrap(withComments(...extra)).problems, ["WIP_BOOTSTRAP_EXISTS"]);
+  }
+  // A held export never yields claims.
+  assert.deepEqual(planBootstrap(args(ready, { snapshot: { ...exportOnly, pulls: [] } })).problems, ["WIP_STALE_BINDING"]);
+  // Normal writes refuse while the bootstrap flag is set.
+  assert.equal(executorConfig({ wipExecutor: { ...config, bootstrap: true } }).config, null);
+  assert.equal(executorConfig({ wipExecutor: ready }).config, null);
 });

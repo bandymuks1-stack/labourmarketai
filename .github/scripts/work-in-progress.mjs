@@ -710,7 +710,7 @@ function main() {
   const prefix = "repos/" + repo + "/issues/" + number;
   const opening = openingPeriod(event.pull_request, event.action);
   if (number <= lastLegacyPull && !opening.reopened &&
-      JSON.parse(readFileSync(".github/protected-paths.json", "utf8")).wipExecutor?.queueBaseline === undefined) return [];
+      registerExecutor(JSON.parse(readFileSync(".github/protected-paths.json", "utf8")).wipExecutor)?.queueBaseline === undefined) return [];
 
   const snapshot = loadSnapshot();
   console.log("WIP queue: " + queueSummary(snapshot));

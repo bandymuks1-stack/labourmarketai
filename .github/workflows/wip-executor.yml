@@ -13,7 +13,10 @@ name: WIP executor
 # It validates each requested change with the WIP rules in
 # .github/scripts/work-in-progress.mjs before writing, writes at most one signed
 # revision per second, edits only the configured register comment, and never
-# accepts or writes `owner-approve` / `owner-wip-*` lines.
+# accepts or writes `owner-approve` / `owner-wip-*` lines. Its only POST is the
+# one-time `bootstrap` action: the App's first comment on #3265, refused once
+# the App has any comment there, and only while the protected list is in
+# bootstrap state (enabled:false, bootstrap:true, no commentId).
 #
 # This workflow is itself a protection mechanism (.github/** is mechanism tier).
 
@@ -21,17 +24,17 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "reserve | activate | pause | finish | transfer | bind"
+        description: "reserve | activate | pause | finish | transfer | bind | bootstrap (one-time first register comment)"
         required: true
         type: choice
-        options: [reserve, activate, pause, finish, transfer, bind]
+        options: [reserve, activate, pause, finish, transfer, bind, bootstrap]
       item:
-        description: "Register ID (OI-n or FN-n.n)"
-        required: true
+        description: "Register ID (OI-n or FN-n.n); empty for bootstrap"
+        required: false
         type: string
       branch:
-        description: "Branch name"
-        required: true
+        description: "Branch name; empty for bootstrap"
+        required: false
         type: string
       session:
         description: "Session assigned to the authenticated dispatcher"
@@ -46,8 +49,8 @@ on:
         required: false
         type: string
       expected_revision:
-        description: "Register revision the request was prepared against (64 hex)"
-        required: true
+        description: "Register revision the request was prepared against (64 hex); empty for bootstrap"
+        required: false
         type: string
 
 permissions:
@@ -88,12 +91,15 @@ jobs:
         with:
           node-version: 20
 
-      - name: Fail closed unless wipExecutor is enabled in the protected list
+      - name: Fail closed unless wipExecutor is enabled (or in bootstrap state) in the protected list
+        env:
+          INPUT_ACTION: ${{ inputs.action }}
         run: |
           node --input-type=module -e '
             import { readFileSync } from "node:fs";
             import { executorConfig } from "./.github/scripts/wip-executor.mjs";
-            const { config, reason } = executorConfig(JSON.parse(readFileSync(".github/protected-paths.json", "utf8")));
+            const { config, reason } = executorConfig(JSON.parse(readFileSync(".github/protected-paths.json", "utf8")),
+              { bootstrap: process.env.INPUT_ACTION === "bootstrap" });
             if (!config) { console.error(`::error::${reason}`); process.exit(1); }
           '
 

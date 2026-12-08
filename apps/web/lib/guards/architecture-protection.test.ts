@@ -493,7 +493,7 @@ describe("(d) the protection protects itself", () => {
     for (const line of wf.split("\n").filter((l) => l.includes("${{ inputs."))) {
       expect(line, line).toMatch(/^\s+INPUT_[A-Z_]+: \$\{\{ inputs\.[a-z_]+ \}\}$/);
     }
-    expect(wf).toContain("options: [reserve, activate, pause, finish, transfer, bind]");
+    expect(wf).toContain("options: [reserve, activate, pause, finish, transfer, bind, bootstrap]");
     expect(wf).toContain("INPUT_TO_SESSION: ${{ inputs.to_session }}");
     expect(wf).toContain("INPUT_BINDING: ${{ inputs.binding }}");
     // The executor stays disabled in the live list until an owner-approved
@@ -509,8 +509,13 @@ describe("(d) the protection protects itself", () => {
     expect(script).toContain("evaluateOpeningBinding({ snapshot, pull, opening })");
     expect(script).toContain("transferDestination: destination.session");
     expect(script).toContain("evaluateClaimTransition({ snapshot, request, actor: { session } })");
-    // It edits the one configured comment; it never posts a new one.
-    expect(script).not.toContain('"POST"');
+    // It edits the one configured comment. Its only POST is the one-time
+    // bootstrap: exactly one literal, the #3265 comments endpoint, used once.
+    expect(script.match(/"POST"/g)).toHaveLength(1);
+    expect(script).toContain('export const BOOTSTRAP_POST = Object.freeze(["api", "--method", "POST", "repos/bandymuks1-stack/labourmarketai/issues/3265/comments", "--input", "-"]);');
+    expect(script.match(/BOOTSTRAP_POST/g)).toHaveLength(5);
+    expect(script).toContain("gh([...BOOTSTRAP_POST], JSON.stringify({ body: BOOTSTRAP_PENDING }))");
+    expect(script).toContain('executorConfig(list, { bootstrap: true })');
     const res = spawnSync(process.execPath, ["--test", ".github/scripts/wip-executor.test.mjs"], { cwd: repoRoot, encoding: "utf8" });
     expect(res.status, res.stdout + res.stderr).toBe(0);
   });

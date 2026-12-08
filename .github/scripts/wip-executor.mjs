@@ -15,7 +15,8 @@
 //   4. reads it back through readWorkRegistry and fails if the gates would not
 //      accept exactly the snapshot it wrote.
 //
-// It never posts a new comment, never edits any other comment, and never
+// It posts exactly one comment ever (the one-time `bootstrap` action, see
+// BOOTSTRAP_POST), never edits any other comment, and never
 // accepts or writes `owner-approve` / `owner-wip-*` lines: owner authority is
 // the owner's alone. The WIP rules themselves live in work-in-progress.mjs
 // (Codex-owned); this file only wires them to GitHub and adds no policy.
@@ -58,6 +59,9 @@ export const REPO = "bandymuks1-stack/labourmarketai";
 export const REGISTER_ISSUE = 3265;
 export const CONFIG_FILE = ".github/protected-paths.json";
 export const EXECUTOR_ACTIONS = ["reserve", "activate", "pause", "finish", "transfer", "bind"];
+// The one POST the executor can make: the first register comment, once.
+export const BOOTSTRAP_POST = Object.freeze(["api", "--method", "POST", "repos/bandymuks1-stack/labourmarketai/issues/3265/comments", "--input", "-"]);
+export const BOOTSTRAP_PENDING = "WIP-REGISTER-V1 bootstrap-pending";
 const OWNER_AUTHORITY_RE = /owner-(?:approve|wip)/i;
 const CONTROL_RE = /[\u0000-\u001f\u007f]/;
 
@@ -66,12 +70,21 @@ const CONTROL_RE = /[\u0000-\u001f\u007f]/;
  * Disabled (fail closed) when absent, not an object, `enabled === false`, or
  * any id / key is missing. `readWorkRegistry` re-checks the same fields.
  */
-export function executorConfig(list) {
+export function executorConfig(list, { bootstrap = false } = {}) {
   const cfg = list?.wipExecutor;
   if (cfg === undefined || cfg === null) return { config: null, reason: "wipExecutor is not configured — the executor is disabled" };
   if (typeof cfg !== "object" || Array.isArray(cfg)) return { config: null, reason: "wipExecutor is not an object" };
-  if (cfg.enabled === false) return { config: null, reason: "wipExecutor is disabled" };
-  const ids = ["appId", "botId", "commentId"];
+  // Bootstrap runs only while the gates are still on the owner's lines
+  // (enabled:false), the protected list asks for it, and no register comment
+  // is pinned. Normal writes refuse while the bootstrap flag is still set.
+  if (bootstrap) {
+    if (cfg.enabled !== false || cfg.bootstrap !== true || Object.hasOwn(cfg, "commentId")) {
+      return { config: null, reason: "WIP_BOOTSTRAP_DISABLED" };
+    }
+  } else if (cfg.enabled === false || cfg.bootstrap !== undefined) {
+    return { config: null, reason: "wipExecutor is disabled" };
+  }
+  const ids = bootstrap ? ["appId", "botId"] : ["appId", "botId", "commentId"];
   if (!ids.every((k) => Number.isSafeInteger(cfg[k]) && cfg[k] > 0) || typeof cfg.publicKey !== "string" || !cfg.publicKey) {
     return { config: null, reason: "wipExecutor needs appId, botId, commentId and publicKey" };
   }
@@ -92,7 +105,7 @@ export function executorConfig(list) {
     logins.add(actor.login.toLowerCase());
     sessions.add(actor.session);
   }
-  return { config: { appId: cfg.appId, botId: cfg.botId, commentId: cfg.commentId, publicKey: cfg.publicKey, dispatchers: actors,
+  return { config: { appId: cfg.appId, botId: cfg.botId, commentId: bootstrap ? null : cfg.commentId, publicKey: cfg.publicKey, dispatchers: actors,
     ...(cfg.queueBaseline === undefined ? {} : { queueBaseline: cfg.queueBaseline }) }, reason: null };
 }
 
@@ -340,6 +353,29 @@ export function bootstrapClaims({ snapshot, list, coordination, functions }) {
   return { claims, holds: [] };
 }
 
+/**
+ * One-time bootstrap, pure core. Only a listed dispatcher, only while the
+ * protected list is in bootstrap state, and only if the App has no comment on
+ * #3265 yet (or exactly its own unfinished pending placeholder, to resume).
+ * Returns { problems } or { claims, resumeId } — never a body.
+ */
+export function planBootstrap({ list, dispatch, snapshot, coordination, functions }) {
+  const { config, reason } = executorConfig(list, { bootstrap: true });
+  if (!config) return { problems: [reason] };
+  if (!dispatch || !dispatchSession(config, dispatch.event, dispatch.env)) return { problems: ["WIP_DISPATCH_UNAUTHORIZED"] };
+  const comments = Array.isArray(snapshot?.comments) ? snapshot.comments : null;
+  if (!comments) return { problems: ["WIP_INCOMPLETE_EXPORT"] };
+  const own = comments.filter((c) => c?.user?.id === config.botId || c?.performed_via_github_app?.id === config.appId);
+  let resumeId = null;
+  if (own.length === 1 && own[0].body === BOOTSTRAP_PENDING && own[0].user?.id === config.botId &&
+      own[0].user?.type === "Bot" && own[0].performed_via_github_app?.id === config.appId &&
+      Number.isSafeInteger(own[0].id) && own[0].id > 0) resumeId = own[0].id;
+  else if (own.length) return { problems: ["WIP_BOOTSTRAP_EXISTS"] };
+  const first = bootstrapClaims({ snapshot, list, coordination, functions });
+  if (!first.claims) return { problems: first.holds.map((hold) => hold.code) };
+  return { problems: [], config, claims: first.claims, resumeId };
+}
+
 function offlinePreflight() {
   try {
     const report = activationPreflight({
@@ -363,7 +399,8 @@ function gh(args, input) {
   // needs signing material, and all reads use the read-only workflow token.
   const { WIP_WRITE_TOKEN, WIP_REGISTER_SIGNING_KEY, ...env } = process.env;
   if (input !== undefined) {
-    if (args[1] !== "--method" || args[2] !== "PATCH" || !WIP_WRITE_TOKEN) throw new Error("WIP_WRITE_REFUSED");
+    const bootstrapPost = args.length === BOOTSTRAP_POST.length && args.every((arg, i) => arg === BOOTSTRAP_POST[i]);
+    if ((!bootstrapPost && (args[1] !== "--method" || args[2] !== "PATCH")) || !WIP_WRITE_TOKEN) throw new Error("WIP_WRITE_REFUSED");
     env.GH_TOKEN = WIP_WRITE_TOKEN;
   }
   return execFileSync("gh", args, { encoding: "utf8", input, env, maxBuffer: 64 * 1024 * 1024 });
@@ -420,6 +457,7 @@ async function main() {
   const list = JSON.parse(readFileSync(CONFIG_FILE, "utf8"));
   const owner = list.owner;
   if (!ownerLogin(owner)) fail("the protected list names no owner");
+  if (process.env.INPUT_ACTION === "bootstrap") return bootstrap(list, owner, fail);
   const { config, reason } = executorConfig(list);
   if (!config) fail(reason);
   if (String(config.appId) !== String(process.env.WIP_EXECUTOR_APP_ID).trim()) fail("WIP_EXECUTOR_APP_ID does not match wipExecutor.appId");
@@ -511,6 +549,88 @@ async function main() {
     return;
   }
   fail("the written register does not verify; the gates fail closed until a valid revision is written");
+}
+
+// One-time: create the App's register comment and sign the audited first
+// snapshot into it. Its id goes into wipExecutor.commentId only through an
+// owner-approved change, after activationPreflight accepts it.
+async function bootstrap(list, owner, fail) {
+  const { config, reason } = executorConfig(list, { bootstrap: true });
+  if (!config) fail(reason);
+  if (String(config.appId) !== String(process.env.WIP_EXECUTOR_APP_ID).trim()) fail("WIP_EXECUTOR_APP_ID does not match wipExecutor.appId");
+  let privateKey;
+  try {
+    privateKey = createPrivateKey(process.env.WIP_REGISTER_SIGNING_KEY);
+  } catch {
+    fail("WIP_REGISTER_SIGNING_KEY is not a private key");
+  }
+  if (!signingKeyMatches(privateKey, config.publicKey)) fail("the signing key does not match wipExecutor.publicKey");
+  for (const name of ["INPUT_ITEM", "INPUT_BRANCH", "INPUT_EXPECTED_REVISION", "INPUT_TO_SESSION", "INPUT_BINDING"]) {
+    if (process.env[name]) fail("bootstrap takes only the session input");
+  }
+  const dispatch = { event: JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")), env: process.env };
+  const session = dispatchSession(config, dispatch.event, dispatch.env);
+  if (!session || session !== String(process.env.INPUT_SESSION ?? "").trim()) fail("WIP_DISPATCH_UNAUTHORIZED");
+  const laneComments = () => pages(`repos/${REPO}/issues/${REGISTER_ISSUE}/comments?per_page=100`);
+  const exportNow = () => {
+    const comments = laneComments();
+    const pulls = pages(`repos/${REPO}/pulls?state=open&per_page=100`);
+    const eventsByPull = {};
+    for (const claim of readClaims(comments, owner)) {
+      if (claim.pull) eventsByPull[claim.pull] = pages(`repos/${REPO}/issues/${claim.pull}/events?per_page=100`);
+    }
+    return { complete: true, repository: REPO, issue: REGISTER_ISSUE, comments, pulls, eventsByPull };
+  };
+  const files = {
+    coordination: readFileSync("docs/program/COORDINATION_REGISTER.md", "utf8"),
+    functions: readFileSync("docs/program/FUNCTION_REGISTER.md", "utf8"),
+  };
+  let snapshot = exportNow();
+  const plan = planBootstrap({ list, dispatch, snapshot, ...files });
+  if (plan.problems.length) fail(plan.problems.join("; "));
+  requireCurrentPolicy(process.env.GITHUB_SHA);
+  let commentId = plan.resumeId;
+  if (!commentId) {
+    const created = JSON.parse(gh([...BOOTSTRAP_POST], JSON.stringify({ body: BOOTSTRAP_PENDING })));
+    if (!Number.isSafeInteger(created?.id) || created.user?.id !== config.botId) fail("WIP_BOOTSTRAP_CREATE_UNVERIFIED");
+    commentId = created.id;
+  }
+  const target = { ...config, commentId };
+  let previous = laneComments().find((c) => c?.id === commentId);
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    if (!previous || previous.body !== BOOTSTRAP_PENDING) fail("WIP_WRITE_CONFLICT");
+    const writeAt = nextWritableSecond(previous.updated_at, Date.now());
+    const wait = writeAt + 50 - Date.now();
+    if (wait > 4000) fail("WIP_WRITE_CLOCK_DRIFT");
+    if (wait > 0) await sleep(wait);
+    // Re-audit right before signing: the claims must not have moved.
+    snapshot = exportNow();
+    const again = planBootstrap({ list, dispatch, snapshot, ...files });
+    if (again.problems.length || again.resumeId !== commentId ||
+        JSON.stringify(again.claims) !== JSON.stringify(plan.claims)) fail("WIP_CHANGED_PULL_SNAPSHOT");
+    requireCurrentPolicy(process.env.GITHUB_SHA);
+    const signedAt = Date.now();
+    const body = signRegister({ comments: snapshot.comments, owner, config: target, claims: plan.claims, privateKey, now: signedAt });
+    if (!body) fail("the signed register is not a single WIP-REGISTER-V1 line");
+    const written = JSON.parse(gh(
+      ["api", "--method", "PATCH", `repos/${REPO}/issues/comments/${commentId}`, "--input", "-"],
+      JSON.stringify({ body }),
+    ));
+    const back = verifyWriteReceipt({ comments: laneComments(), owner, config: target, body, written, signedAt });
+    if (!back) {
+      // Crossed a second: put the placeholder back so a retry starts clean.
+      previous = JSON.parse(gh(
+        ["api", "--method", "PATCH", `repos/${REPO}/issues/comments/${commentId}`, "--input", "-"],
+        JSON.stringify({ body: BOOTSTRAP_PENDING }),
+      ));
+      continue;
+    }
+    if (JSON.stringify(back.claims) !== JSON.stringify(plan.claims)) fail("the register read back differs from the snapshot written");
+    console.log(`wip-executor: bootstrap register comment ${commentId} written and verified (revision ${back.revision}).`);
+    console.log("Next: activationPreflight on a fresh export, then an owner-approved change sets commentId, removes bootstrap and enables.");
+    return;
+  }
+  fail("the bootstrap register does not verify; nothing is pinned, retry once the clock settles");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
