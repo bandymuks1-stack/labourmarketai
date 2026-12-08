@@ -4,7 +4,8 @@
 // the architecture, the principle code and the protection mechanisms
 // themselves (CI, workflows, CODEOWNERS, rules, tests, waivers, deploy gates)
 // are gated. The ONE list is `.github/protected-paths.json`; `.github/CODEOWNERS`
-// is checked against it by `apps/web/lib/guards/architecture-protection.test.ts`.
+// lists exactly its mechanism-tier paths (owner order 2026-12-08), checked by
+// `apps/web/lib/guards/architecture-protection.test.ts`.
 //
 // Two tiers:
 //   principle  — the PR body needs a filled "Foundational principles (§1.14)"

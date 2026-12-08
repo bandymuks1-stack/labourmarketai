@@ -749,15 +749,38 @@ same slug gains no trust unless the owner installs it here.
   the PR it names stays open, whatever its expiry**, so short expiries cannot
   be chained to admit more PRs; the slot frees when that PR is closed or
   merged.
-- Not enforced, a rule violation: deleting a coordinator line. A deleted
-  comment disappears from the API, so the gate cannot count it and its slot
-  frees. The coordinator never deletes its exception lines; a deletion is
-  visible to the owner in the repository's (or organization's) audit log.
-  Editing or deleting a line that names a PR between the check and the status
-  publication does not leave a stale success: those lines are part of the
-  evidence hash.
+- Hard ceiling (deletion-proof): a coordinator exception admits only while
+  the coordinator App's own open PRs (author type `Bot` with the
+  coordinator login, excluding the PR being judged) number fewer than the
+  open-PR limit plus 2, i.e. fewer than 12. The count comes from the open-PR
+  list, so deleting or editing comments cannot raise it.
+- Deleting a coordinator line is a rule violation the gate cannot see: a
+  deleted comment disappears from the API, so its slot in the 2-cap frees.
+  This is a user-owned repository with no organization audit log, so the
+  deletion may not be visible to the owner at all. The hard limit is the
+  ceiling above, which deletion cannot change; a deleted line only changes
+  which PRs inside that ceiling were admitted. Editing or deleting a line
+  that names a PR between the check and the status publication does not
+  leave a stale success: those lines are part of the evidence hash.
+- Dependabot PRs (author `dependabot[bot]`, type `Bot`) use no agent open
+  or active slot; Dependabot bounds itself.
 - Its `owner-*` lines, comments and reviews never count as the owner's.
   Owner lines stay unlimited as described above.
+- Owner approvals (`owner-approve`, `owner-wip-*`) and coordinator
+  exceptions are valid only while unedited (`updated_at` equals
+  `created_at`). Anyone with write access, the coordinator App included, can
+  edit other people's comments; the unedited rule is what stops a bot from
+  re-pointing an old owner comment.
+
+**App permissions and the required status.** The coordinator App must NOT
+have `Commit statuses: write` or `Checks: write`: with either it could
+publish `architecture-protection/head` itself. The ruleset on `main` that
+requires `architecture-protection/head` pins that status to GitHub Actions
+as its source, so a status posted by any other integration does not satisfy
+it. `.github/CODEOWNERS` lists exactly the mechanism-tier paths of
+`.github/protected-paths.json` (migrations included): with Code Owner review
+required, only those wait for the owner, while principle-tier paths stay
+enforced by the §1.14 body check.
 
 **Owner approval by native review.** For a protection-mechanism change the
 owner may, instead of commenting `owner-approve <head sha>`, approve the PR

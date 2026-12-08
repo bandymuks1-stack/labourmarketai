@@ -211,3 +211,29 @@ test("a coordinator exception needs an expiry at least one hour after the commen
   const hour = botComment(incident(sha, "2026-12-05T11:30:00Z"), { created: "2026-12-05T10:30:00Z" });
   assert.deepEqual(check({ ...full, laneComments: [hour] }), []);
 });
+
+test("Dependabot PRs use no agent open or active slot", () => {
+  const dependabot = backlog.map((entry, n) => ({ ...entry, number: 200 + n,
+    head: { ref: "dependabot/npm/x-" + n, repo: headRepo }, user: { login: "dependabot[bot]", type: "Bot" } }));
+  assert.deepEqual(check({ pulls: [...dependabot, ...backlog.slice(0, 9), pr], pull: pr, action: "opened" }), []);
+  assert.deepEqual(check({ pulls: dependabot, claims: [...active.slice(0, 4), claim] }), []);
+  // A look-alike that is not GitHub's Dependabot bot still counts.
+  const lookalike = dependabot.map((entry) => ({ ...entry, user: { login: "dependabot[bot]", type: "User" } }));
+  assert.match(check({ pulls: [...lookalike, pr], pull: pr, action: "opened" }).join(), /10 open/);
+});
+
+test("a coordinator exception admits only below the coordinator's own open-PR ceiling", () => {
+  const botPulls = (count) => Array.from({ length: count }, (_, n) => ({
+    number: 300 + n, draft: false, head: { ref: "fix/bot-" + n, repo: headRepo }, user: { login: bot, type: "Bot" },
+  }));
+  const reserve = botComment("coordinator-wip-reserve OI-12 fix/one 2026-12-05T21:00:00Z");
+  // At the ceiling (10 + 2 open coordinator PRs): refused, even with no other live exception.
+  assert.match(check({ pulls: botPulls(12), claims: active, reserving: true, laneComments: [reserve] }).join(), /10 open/);
+  assert.match(check({ ...full, pulls: botPulls(12), laneComments: [botComment(incident())] }).join(), /10 open/);
+  // Below it: admitted.
+  assert.deepEqual(check({ pulls: botPulls(11), claims: active, reserving: true, laneComments: [reserve] }), []);
+  assert.deepEqual(check({ ...full, pulls: botPulls(11), laneComments: [botComment(incident())] }), []);
+  // The PR being judged does not count toward its own ceiling.
+  const ownBotPr = { ...pr, user: { login: bot, type: "Bot" } };
+  assert.deepEqual(check({ ...full, pull: ownBotPr, pulls: [...botPulls(11), ownBotPr], laneComments: [botComment(incident())] }), []);
+});

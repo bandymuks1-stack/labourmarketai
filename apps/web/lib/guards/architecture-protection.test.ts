@@ -6,8 +6,10 @@
  * itself owner-gated. Agents never grant themselves a waiver."
  *
  * Proves, against the LIVE files:
- *   (a) .github/CODEOWNERS and .github/protected-paths.json are the same list,
- *       owned by the owner, and every protected path really exists;
+ *   (a) .github/CODEOWNERS lists exactly the mechanism-tier paths of
+ *       .github/protected-paths.json, owned by the owner (principle-tier paths
+ *       are enforced by the §1.14 body check, not by owner review), and every
+ *       protected path really exists;
  *   (b) the gate detects a protected-path change and requires the filled
  *       "Foundational principles (§1.14)" PR section;
  *   (c) a waiver cannot be added or edited in the PR it waives, and the waiver
@@ -99,7 +101,7 @@ const staticDir = (pattern: string) => {
 
 // ── (a) CODEOWNERS ↔ the one list ─────────────────────────────────────────
 
-describe("(a) CODEOWNERS covers exactly the protected list", () => {
+describe("(a) CODEOWNERS covers exactly the mechanism tier of the protected list", () => {
   it("the list names the owner login (the only one whose approval counts)", () => {
     expect(LIST.owner).toMatch(/^@[A-Za-z0-9-]+$/);
     expect(LIST).not.toHaveProperty("ownerGateLabel");
@@ -107,18 +109,23 @@ describe("(a) CODEOWNERS covers exactly the protected list", () => {
     for (const e of LIST.paths) expect(["principle", "mechanism"]).toContain(e.tier);
   });
 
-  it("every protected pattern has a CODEOWNERS rule owned by the owner", () => {
+  it("every mechanism-tier pattern has a CODEOWNERS rule owned by the owner", () => {
     const rules = codeownersRules();
-    for (const e of LIST.paths) {
+    for (const e of LIST.paths.filter((p) => p.tier === "mechanism")) {
       const rule = rules.find((r) => r.pattern === e.pattern);
       expect(rule, `CODEOWNERS has no rule for ${e.pattern}`).toBeTruthy();
       expect(rule!.owners).toEqual([LIST.owner]);
     }
   });
 
-  it("CODEOWNERS has no rule the list does not know (no drift either way)", () => {
-    const listed = new Set(LIST.paths.map((e) => e.pattern));
-    for (const r of codeownersRules()) expect(listed.has(r.pattern), r.pattern).toBe(true);
+  it("CODEOWNERS has no rule outside the mechanism tier (no drift either way)", () => {
+    // Owner order 2026-12-08: a ruleset requires Code Owner review, so
+    // principle-only and ordinary PRs must not wait for the owner.
+    const mechanism = new Set(LIST.paths.filter((e) => e.tier === "mechanism").map((e) => e.pattern));
+    const rules = codeownersRules();
+    for (const r of rules) expect(mechanism.has(r.pattern), r.pattern).toBe(true);
+    expect(rules.map((r) => r.pattern).sort()).toEqual([...mechanism].sort());
+    expect(LIST.paths.find((e) => e.pattern === "supabase/migrations/**")?.tier).toBe("mechanism");
   });
 
   it("every protected pattern matches at least one real file", () => {

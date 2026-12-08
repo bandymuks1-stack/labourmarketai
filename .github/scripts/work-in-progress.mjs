@@ -88,8 +88,10 @@ function hasIncidentApproval({ pull, item, branch, comments, owner, now }) {
  * only when a line can admit: a counted line admits only before its expiry.
  * `openPulls` are the numbers of the repository's open PRs.
  * Residual NOT enforceable here: a deleted comment is gone from the API, so
- * deleting a line frees its slot; that is a rule violation visible only in
- * the audit log (docs/program/COORDINATION_REGISTER.md).
+ * deleting a line frees its slot. That rule violation may not be visible at
+ * all (a user-owned repository has no organization audit log); the hard,
+ * deletion-proof limit is belowCoordinatorCeiling below
+ * (docs/program/COORDINATION_REGISTER.md).
  */
 export function countedCoordinatorExceptions(laneComments, now, openPulls = [], coordinator = COORDINATOR_LOGIN) {
   const open = new Set(openPulls);
@@ -119,8 +121,26 @@ export function countedCoordinatorExceptions(laneComments, now, openPulls = [], 
   return counted.sort((a, b) => a.start - b.start || a.id - b.id).slice(0, coordinatorLiveLimit);
 }
 
+// Dependabot bounds itself: its PRs never use agent open or active slots.
+function isDependabot(candidate) {
+  return candidate?.user?.type === "Bot" && candidate.user.login === "dependabot[bot]";
+}
+
+/**
+ * Deletion-proof ceiling (owner order 2026-12-08): a coordinator exception
+ * admits only while the coordinator App's own open PRs, excluding the one
+ * judged, number fewer than openLimit + 2. The count comes from the open-PR
+ * list, so deleting or editing comments cannot raise it.
+ */
+function belowCoordinatorCeiling({ pull, pulls, coordinator }) {
+  const own = pulls.filter((candidate) => candidate.number !== pull?.number &&
+    candidate.user?.type === "Bot" && trustedCoordinator(candidate.user, coordinator)).length;
+  return own < openLimit + coordinatorLiveLimit;
+}
+
 function hasCoordinatorException({ pull, item, branch, laneComments, pulls, now, coordinator }) {
   if (pull && pull.head.repo?.full_name !== repo) return false;
+  if (!belowCoordinatorCeiling({ pull, pulls, coordinator })) return false;
   const openPulls = [...pulls.map((candidate) => candidate.number), ...(pull ? [pull.number] : [])];
   return countedCoordinatorExceptions(laneComments, now, openPulls, coordinator).some((exception) =>
     exception.live && exception.item === item &&
@@ -175,7 +195,8 @@ export function evaluateAdmission({
       candidate.head.repo?.full_name === repo && candidate.head.ref === claim.branch &&
       (claim.pull ? candidate.number === claim.pull : readItem(candidate.body) === claim.item)),
   );
-  if (!exception && !resuming && others.length + unfinishedReservations.length >= openLimit) {
+  const countedOthers = others.filter((candidate) => !isDependabot(candidate));
+  if (!exception && !resuming && countedOthers.length + unfinishedReservations.length >= openLimit) {
     problems.push("All 10 open PR slots are in use, including drafts and reserved branches.");
   }
   const usingNewSlot = reserving || (resuming && own[0]?.state !== "ACTIVE");
