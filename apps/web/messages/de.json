@@ -2153,6 +2153,8 @@
           "chooseLearner": "Lernende/n wählen",
           "assign": "Zuweisen",
           "remove": "entfernen",
+          "removeMember": "{name} entfernen",
+          "removeMemberQuestion": "{name} aus dieser Gruppe entfernen?",
           "saving": "Speichern…",
           "saved": "Gespeichert.",
           "forbidden": "Das kann nur eine Leitung dieser Einrichtung.",
@@ -6953,14 +6955,16 @@
         "includes": "{count, plural, one {Enthält # zusammengeführte Projektzeile — ihre Nachweise stehen hier.} other {Enthält # zusammengeführte Projektzeilen — ihre Nachweise stehen hier.}}"
       },
       "teams": {
-        "title": "Teams in diesem Projekt",
+        "title": "Wer in diesem Projekt arbeitet",
         "members": "{n, plural, one {# Person} other {# Personen}}",
         "personTeam": "Team: {team}",
         "unnamed": "Team ohne Namen",
         "unnamedMember": "Mitglied",
         "noMembers": "Derzeit keine Mitglieder.",
         "unavailable": "Die Teams konnten nicht geladen werden. Bitte erneut versuchen.",
-        "manage": "Teams ändern"
+        "manage": "Teams ändern",
+        "kindTeam": "Team",
+        "individual": "Einzeln zugewiesen"
       },
       "organizationLink": "Geschichte und Projekte der Organisation"
     },
@@ -7798,6 +7802,31 @@
       "failed": "Nicht aufgelöst: Eine Mitgliedschaft konnte nicht beendet werden. Es wurde nichts geändert.",
       "historyTitle": "{count, plural, one {# aufgelöste Brigade} other {# aufgelöste Brigaden}}",
       "historyLine": "aufgelöst am {date}"
+    },
+    "structure": {
+      "title": "Teamstruktur",
+      "scopeNote": "Zeigt die Teams, die Sie verwalten, und die aktiven Personen des Unternehmens.",
+      "kindTeam": "Team",
+      "teamEmpty": "Noch keine Mitglieder.",
+      "company": "Unternehmen",
+      "teamsCount": "{count, plural, one {Team} other {Teams}}",
+      "noTeams": "Noch keine Teams.",
+      "outside": "In keinem Team",
+      "outsideCapped": "Grundlage sind die ersten {count} Personen der Liste – weitere Personen sind hier möglicherweise nicht aufgeführt.",
+      "outsideIncomplete": "Die per Einladung beigetretenen Personen konnten nicht gelesen werden – die Liste ist möglicherweise unvollständig.",
+      "ownerRoot": "Ihre Teams",
+      "ownerScopeNote": "Teams sind keinem einzelnen Unternehmen zugeordnet und werden daher als Ihre eigenen angezeigt, nicht unter {company}."
+    },
+    "addSearch": "Personen suchen",
+    "addSearchNone": "Keine Treffer.",
+    "removeMember": {
+      "label": "Entfernen",
+      "question": "{name} aus diesem Team entfernen? Der Arbeitsverlauf bleibt. Ist das Team in einem Projekt, gehört die Person über das Team nicht mehr dazu.",
+      "confirm": "Ja, entfernen",
+      "cancel": "Abbrechen",
+      "done": "Aus dem Team entfernt.",
+      "notAllowed": "Sie können dieses Mitglied nicht entfernen.",
+      "failed": "Entfernen fehlgeschlagen. Bitte erneut versuchen."
     }
   },
   "teamEnquiries": {
@@ -11856,6 +11885,8 @@
       "plan": "Geplante Arbeit"
     },
     "sourceNotes": {
+      "bookingError": "Buchungen konnten gerade nicht geladen werden. Der Plan ist möglicherweise unvollständig.",
+      "planError": "Geplante Arbeit konnte gerade nicht geladen werden. Der Plan ist möglicherweise unvollständig.",
       "taskError": "Aufgaben konnten gerade nicht geladen werden. Der Rest des Plans wird normal angezeigt.",
       "projectError": "Projekte konnten gerade nicht geladen werden. Der Rest des Plans wird normal angezeigt.",
       "journalError": "Journaleinträge konnten gerade nicht geladen werden. Der restliche Plan wird normal angezeigt.",
@@ -12044,7 +12075,8 @@
       }
     },
     "skills": {
-      "title": "Fehlende Fähigkeiten"
+      "title": "Fehlende Fähigkeiten",
+      "unknownTitle": "Abdeckung der Fähigkeiten unbekannt"
     },
     "action": {
       "title": "Empfohlener nächster Schritt",
@@ -12842,6 +12874,7 @@
       "notices": {
         "accepted": "Einladung angenommen.",
         "already_accepted": "Diese Einladung wurde bereits angenommen.",
+        "same_partner_already_accepted": "Sie haben bereits eine Vermittlung dieses Partners angenommen.",
         "expired": "Diese Einladung ist abgelaufen.",
         "revoked": "Diese Einladung wurde widerrufen.",
         "declined": "Einladung abgelehnt.",
@@ -13057,6 +13090,7 @@
       "notices": {
         "not_enabled": "Derzeit nicht verfügbar.",
         "already_accepted": "Bereits angenommen.",
+        "same_partner_already_accepted": "Sie haben bereits eine Vermittlung dieses Partners angenommen.",
         "expired": "Diese Einladung ist abgelaufen.",
         "revoked": "Diese Einladung wurde widerrufen.",
         "declined": "Einladung abgelehnt.",
@@ -13218,6 +13252,10 @@
       "planWork": "Angenommenes Angebot ansehen",
       "reviewOthers": "Weitere Kandidaten prüfen",
       "assignToProject": "Einem Projekt zuweisen"
+    },
+    "recheck": {
+      "withdrew": "Diese Person hat sich von diesem Bedarf zurückgezogen. Es wurde nichts gesendet.",
+      "interestUnread": "Gemeldetes Interesse konnte gerade nicht gelesen werden, daher wurde nichts gesendet. Versuchen Sie es gleich noch einmal."
     }
   },
   "agencyClients": {
@@ -13399,6 +13437,9 @@
       "edit": "Bearbeiten",
       "cancel": "Abbrechen",
       "remove": "Entfernen",
+      "editNamed": "{name} bearbeiten",
+      "removeNamed": "{name} entfernen",
+      "removeQuestion": "„{name}“ aus der Ausbildung entfernen?",
       "empty": "Noch keine Ausbildungseinträge.",
       "notEnabled": "Derzeit nicht verfügbar.",
       "error": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
@@ -17164,7 +17205,8 @@
       "refresh": "Aus dem Journal aktualisieren",
       "submit": "Zur Freigabe einreichen",
       "sync": "Status aktualisieren",
-      "exportCsv": "CSV herunterladen"
+      "exportCsv": "CSV herunterladen",
+      "exportXlsx": "Excel herunterladen"
     },
     "org": {
       "title": "Stundenzettel des Teams",

@@ -155,6 +155,10 @@ describe("1. read-only composition of existing RLS-scoped reads", () => {
         "project_worker_assignments",
         "project_stages",
         "business_trips",
+        // PR #4014 round 10: only for a calendar opened for ONE organization,
+        // the own organization of the booking ids the bookings read already
+        // returned (`.in("id", ids)`) — never a wider set.
+        "booking_requests",
       ]),
     );
     expect(COMPOSE).toMatch(/\.limit\(PLANNING_PROJECT_READ_LIMIT\)/);

@@ -2153,6 +2153,8 @@
           "chooseLearner": "Välj en deltagare",
           "assign": "Tilldela",
           "remove": "ta bort",
+          "removeMember": "Ta bort {name}",
+          "removeMemberQuestion": "Ta bort {name} från den här gruppen?",
           "saving": "Sparar…",
           "saved": "Sparat.",
           "forbidden": "Endast en chef vid den här institutionen kan göra detta.",
@@ -6953,14 +6955,16 @@
         "includes": "{count, plural, one {Omfattar # sammanslagen projektrad — dess poster visas här.} other {Omfattar # sammanslagna projektrader — deras poster visas här.}}"
       },
       "teams": {
-        "title": "Team i det här projektet",
+        "title": "Vilka som arbetar i projektet",
         "members": "{n, plural, one {# person} other {# personer}}",
         "personTeam": "Team: {team}",
         "unnamed": "Team utan namn",
         "unnamedMember": "Medlem",
         "noMembers": "Inga medlemmar just nu.",
         "unavailable": "Teamen kunde inte läsas in. Försök igen.",
-        "manage": "Ändra team"
+        "manage": "Ändra team",
+        "kindTeam": "arbetslag",
+        "individual": "Tilldelade en och en"
       },
       "organizationLink": "Organisationens historik och projekt"
     },
@@ -7798,6 +7802,31 @@
       "failed": "Inte upplöst: ett medlemskap kunde inte avslutas. Inget ändrades.",
       "historyTitle": "{count, plural, one {# upplöst arbetslag} other {# upplösta arbetslag}}",
       "historyLine": "upplöst {date}"
+    },
+    "structure": {
+      "title": "Teamstruktur",
+      "scopeNote": "Visar teamen du leder och företagets aktiva personer.",
+      "kindTeam": "arbetslag",
+      "teamEmpty": "Inga medlemmar ännu.",
+      "company": "Företag",
+      "teamsCount": "{count, plural, one {arbetslag} other {arbetslag}}",
+      "noTeams": "Inga team ännu.",
+      "outside": "Inte i något team",
+      "outsideCapped": "Utifrån de första {count} personerna i listan – fler personer kanske inte visas här.",
+      "outsideIncomplete": "Personer som gick med via inbjudan kunde inte läsas – listan kan vara ofullständig.",
+      "ownerRoot": "Dina team",
+      "ownerScopeNote": "Teamen är inte kopplade till ett enda företag och visas därför som dina, inte under {company}."
+    },
+    "addSearch": "Sök personer",
+    "addSearchNone": "Ingen matchar.",
+    "removeMember": {
+      "label": "Ta bort",
+      "question": "Ta bort {name} från teamet? Arbetshistoriken finns kvar. Om teamet är i ett projekt är personen inte längre med via teamet.",
+      "confirm": "Ja, ta bort",
+      "cancel": "Avbryt",
+      "done": "Borttagen från teamet.",
+      "notAllowed": "Du kan inte ta bort den här medlemmen.",
+      "failed": "Det gick inte att ta bort. Försök igen."
     }
   },
   "teamEnquiries": {
@@ -11856,6 +11885,8 @@
       "plan": "Planerat arbete"
     },
     "sourceNotes": {
+      "bookingError": "Bokningar kunde inte läsas in just nu. Planen kan vara ofullständig.",
+      "planError": "Planerat arbete kunde inte läsas in just nu. Planen kan vara ofullständig.",
       "taskError": "Uppgifter kunde inte läsas in just nu. Resten av planen påverkas inte.",
       "projectError": "Projekt kunde inte läsas in just nu. Resten av planen påverkas inte.",
       "journalError": "Journalposter kunde inte läsas in just nu. Resten av planen visas som vanligt.",
@@ -12044,7 +12075,8 @@
       }
     },
     "skills": {
-      "title": "Saknade färdigheter"
+      "title": "Saknade färdigheter",
+      "unknownTitle": "Täckning av färdigheter okänd"
     },
     "action": {
       "title": "Rekommenderat nästa steg",
@@ -12842,6 +12874,7 @@
       "notices": {
         "accepted": "Inbjudan har accepterats.",
         "already_accepted": "Den här inbjudan har redan accepterats.",
+        "same_partner_already_accepted": "Du har redan accepterat en hänvisning från den här partnern.",
         "expired": "Den här inbjudan har gått ut.",
         "revoked": "Den här inbjudan har återkallats.",
         "declined": "Inbjudan har avböjts.",
@@ -13057,6 +13090,7 @@
       "notices": {
         "not_enabled": "Inte tillgängligt just nu.",
         "already_accepted": "Redan accepterad.",
+        "same_partner_already_accepted": "Du har redan accepterat en hänvisning från den här partnern.",
         "expired": "Den här inbjudan har gått ut.",
         "revoked": "Den här inbjudan har återkallats.",
         "declined": "Inbjudan har avböjts.",
@@ -13218,6 +13252,10 @@
       "planWork": "Granska den accepterade bokningen",
       "reviewOthers": "Granska andra kandidater",
       "assignToProject": "Tilldela till ett projekt"
+    },
+    "recheck": {
+      "withdrew": "Den här personen har dragit sig ur det här behovet. Inget skickades.",
+      "interestUnread": "Uppräckta händer kunde inte läsas just nu, så inget skickades. Försök igen om en stund."
     }
   },
   "agencyClients": {
@@ -13399,6 +13437,9 @@
       "edit": "Redigera",
       "cancel": "Avbryt",
       "remove": "Ta bort",
+      "editNamed": "Redigera {name}",
+      "removeNamed": "Ta bort {name}",
+      "removeQuestion": "Ta bort {name} från utbildningen?",
       "empty": "Inga utbildningsposter än.",
       "notEnabled": "Inte tillgängligt just nu.",
       "error": "Det gick inte att spara. Försök igen.",
@@ -17164,7 +17205,8 @@
       "refresh": "Uppdatera från journalen",
       "submit": "Lämna in för godkännande",
       "sync": "Uppdatera status",
-      "exportCsv": "Ladda ner CSV"
+      "exportCsv": "Ladda ner CSV",
+      "exportXlsx": "Ladda ner Excel"
     },
     "org": {
       "title": "Arbetslagets tidrapporter",

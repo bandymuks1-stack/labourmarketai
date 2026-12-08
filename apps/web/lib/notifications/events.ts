@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, createHmac } from "node:crypto";
 
 import { documentNoticeHref } from "@/lib/documents/document-notice-target";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { confirmationKeyMaterial } from "@/lib/security/confirmation-key-material";
 
 /**
@@ -329,6 +330,25 @@ const ENTITY_ID_RE =
  *  entity type — an unmapped type renders as a plain row rather than a link
  *  to nowhere. */
 export function notificationEventHref(
+  entityType: string,
+  metadata?: NotificationEventMetadata,
+  entityId?: string,
+  eventType?: string,
+): string | undefined {
+  const href = entityHref(entityType, metadata, entityId, eventType);
+  // AN EVENT SENT FOR AN ORGANIZATION NAMES IT (owner 2026-12-04). The bell
+  // and the e-mail mix every organization of a multi-org person; the link
+  // names the organization the event was emitted for (`?org=`, lib/
+  // navigation/workspace-href.ts) so the destination can say "your workspace
+  // changed, open <org>" instead of showing another organization's list.
+  // Only a dashboard page, only a uuid; an older row without it is unchanged.
+  const organizationId = metadata?.organizationId;
+  return href && href.startsWith("/dashboard") && typeof organizationId === "string" && ENTITY_ID_RE.test(organizationId)
+    ? workspaceHref(href, organizationId.toLowerCase())
+    : href;
+}
+
+function entityHref(
   entityType: string,
   metadata?: NotificationEventMetadata,
   entityId?: string,

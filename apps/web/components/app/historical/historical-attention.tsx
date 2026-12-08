@@ -63,6 +63,7 @@ const TILE = cn("flex shrink-0 items-center justify-center rounded-full font-dis
 const TOKEN = "inline-flex items-center gap-1 rounded-full border border-ink-500 px-2 py-0.5 font-mono text-meta uppercase tracking-label";
 
 export function HistoricalAttention({
+  workspaceId,
   issues,
   sessionId,
   locale,
@@ -70,6 +71,8 @@ export function HistoricalAttention({
   workObjects,
   actions,
 }: {
+  /** The workspace the page render that read this session was in. */
+  workspaceId: string;
   issues: readonly IssueProjection[];
   sessionId: string;
   locale: string;
@@ -88,6 +91,7 @@ export function HistoricalAttention({
   const labelQuestion = (i: IssueProjection) =>
     i.key && i.label ? (
       <EvidenceLabelResolveForm
+        workspaceId={workspaceId}
         action={actions.resolveLabel}
         sessionId={sessionId}
         labelKey={i.key}
@@ -188,6 +192,7 @@ export function HistoricalAttention({
                           always taken the rows it is given; the form now
                           gives it exactly this one. */}
                       <EvidenceTimeSemanticsForm
+                        workspaceId={workspaceId}
                         action={actions.resolveTime}
                         sessionId={sessionId}
                         rowIds={[r.rowId]}

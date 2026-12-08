@@ -794,6 +794,9 @@ export interface DemandInterestNotificationFacts {
   readonly ownerProfileId: string | null;
   readonly actorProfileId: string;
   readonly country: string | null;
+  /** The demand's organization, when the write path holds it: the owner's
+   *  link names that workspace (`?org=`). */
+  readonly organizationId?: string | null;
 }
 
 /**
@@ -852,6 +855,7 @@ export async function emitDemandInterestNotification(
     const metadata = {
       ...(requestId ? { requestId } : {}),
       ...(/^[A-Z]{2}$/.test(country ?? "") ? { country: country as string } : {}),
+      ...(facts.organizationId ? { organizationId: facts.organizationId } : {}),
     };
     const outcome = await emitNotificationEvent(admin, {
       recipientProfileId: owner,
@@ -3020,6 +3024,11 @@ export interface OfferNotificationFacts {
   readonly recipientProfileId: string | null;
   /** auth.uid() of the person who made the offer or answered it. */
   readonly actorProfileId: string;
+  /** The RECIPIENT's organization (the need's organization for a received
+   *  offer, the offering team for an answer), when the write path could read
+   *  it. The link then names that workspace (`?org=`); null keeps today's
+   *  unbound link. Validated as a uuid by the metadata sanitizer. */
+  readonly organizationId?: string | null;
 }
 
 export interface OfferAnsweredFacts extends OfferNotificationFacts {
@@ -3034,6 +3043,7 @@ async function deliverOfferEvent(
 ): Promise<NotificationEmitResult> {
   if (!facts.recipientProfileId) return undeliveredResult(eventType, "recipient_unresolved");
   if (facts.recipientProfileId === facts.actorProfileId) return { delivered: false, reason: "self_action" };
+  if (facts.organizationId) metadata = { ...(metadata ?? {}), organizationId: facts.organizationId };
   try {
     const admin = createAdminClient();
     return resultFromOutcome(

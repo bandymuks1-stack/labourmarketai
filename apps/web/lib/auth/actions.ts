@@ -18,6 +18,7 @@ import {
 } from "@/lib/worker/self-declared-profession";
 import { LIVE_ROLE_IDS, baseIdentityForRole, type LiveRoleId } from "@/lib/config/roles";
 import { setActiveRoleCore } from "@/lib/auth/active-role-core";
+import { forgetReadOnlyScope } from "@/lib/supabase/request-scope";
 import { clearActiveOrganization } from "@/lib/company/organization-actions";
 
 /**
@@ -83,6 +84,9 @@ const ROLE_ORDER: Role[] = ["worker", "company", "agency", "customer"];
  *  row (`workers` | `companies` | `agencies`) idempotently (0006/0007).
  *  Falls back to a single `role` field for backward compatibility. */
 export async function completeOnboarding(formData: FormData): Promise<void> {
+  // Writes the active role (add_role flips it): no memoised workspace /
+  // session resolution may outlive it (lib/supabase/request-scope.ts).
+  forgetReadOnlyScope();
   const supabase = await createClient();
   const {
     data: { user },
@@ -101,8 +105,15 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
   // same decision that made the page skip the role question — the role is
   // `worker`, whatever the submitted form says.
   const rawNext = formData.get("next");
+  // THE REFERRAL THE PAGE WAS RENDERED FOR (review round 30): without a link,
+  // only the row the person saw (its trades, its role) may settle the role
+  // and be accepted - re-checked here as the caller's own, eligible row - or
+  // nothing. The newest-referral picker is never re-run on submit.
+  const rawDisplayed = formData.get("addressed_invitation_id");
   const invited = await resolveInvitedWorkerContext(
     typeof rawNext === "string" && isSafeReturnPath(rawNext) ? rawNext : null,
+    undefined,
+    { displayedAddressedId: typeof rawDisplayed === "string" ? rawDisplayed : null },
   );
   if (invited.workerImplied) roles = ["worker"];
   const primary = ROLE_ORDER.find((r) => roles.includes(r)) as Role;
@@ -559,6 +570,9 @@ export async function switchActiveRole(role: Role): Promise<void> {
  *  (`workers` | `companies` | `agencies`) happen in one transaction via
  *  the `public.add_role` RPC (migration 0007). Idempotent on retry. */
 export async function addRole(role: Role, formData?: FormData): Promise<void> {
+  // Writes the active role (add_role flips it): no memoised workspace /
+  // session resolution may outlive it (lib/supabase/request-scope.ts).
+  forgetReadOnlyScope();
   const supabase = await createClient();
   const {
     data: { user },

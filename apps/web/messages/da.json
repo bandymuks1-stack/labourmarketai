@@ -2153,6 +2153,8 @@
           "chooseLearner": "Vælg en elev",
           "assign": "Tildel",
           "remove": "fjern",
+          "removeMember": "Fjern {name}",
+          "removeMemberQuestion": "Fjern {name} fra denne gruppe?",
           "saving": "Gemmer…",
           "saved": "Gemt.",
           "forbidden": "Kun en leder ved denne institution kan gøre dette.",
@@ -6492,14 +6494,16 @@
         "includes": "{count, plural, one {Omfatter # sammenlagt projektrække — dens poster vises her.} other {Omfatter # sammenlagte projektrækker — deres poster vises her.}}"
       },
       "teams": {
-        "title": "Hold på dette projekt",
+        "title": "Hvem arbejder på projektet",
         "members": "{n, plural, one {# person} other {# personer}}",
         "personTeam": "Hold: {team}",
         "unnamed": "Hold",
         "unnamedMember": "Medlem",
         "noMembers": "Ingen medlemmer lige nu.",
         "unavailable": "Holdene kunne ikke indlæses. Prøv igen.",
-        "manage": "Skift hold"
+        "manage": "Skift hold",
+        "kindTeam": "hold",
+        "individual": "Tildelt enkeltvis"
       },
       "organizationLink": "Organisationens historik og projekter"
     },
@@ -7337,6 +7341,31 @@
       "failed": "Ikke opløst: Et medlemskab kunne ikke afsluttes. Intet blev ændret.",
       "historyTitle": "{count, plural, one {# opløst sjak} other {# opløste sjak}}",
       "historyLine": "opløst {date}"
+    },
+    "structure": {
+      "title": "Holdstruktur",
+      "scopeNote": "Viser de hold, du leder, og virksomhedens aktive personer.",
+      "kindTeam": "hold",
+      "teamEmpty": "Ingen medlemmer endnu.",
+      "company": "Virksomhed",
+      "teamsCount": "{count, plural, one {hold} other {hold}}",
+      "noTeams": "Ingen hold endnu.",
+      "outside": "Ikke på et hold",
+      "outsideCapped": "Ud fra de første {count} personer på listen – flere personer vises måske ikke her.",
+      "outsideIncomplete": "Personer, der kom med via invitation, kunne ikke læses – listen er måske ikke komplet.",
+      "ownerRoot": "Dine hold",
+      "ownerScopeNote": "Holdene er ikke knyttet til én virksomhed og vises derfor som dine, ikke under {company}."
+    },
+    "addSearch": "Søg personer",
+    "addSearchNone": "Ingen matcher.",
+    "removeMember": {
+      "label": "Fjern",
+      "question": "Fjern {name} fra holdet? Arbejdshistorikken bliver. Hvis holdet er på et projekt, er personen ikke længere med via holdet.",
+      "confirm": "Ja, fjern",
+      "cancel": "Annuller",
+      "done": "Fjernet fra holdet.",
+      "notAllowed": "Du kan ikke fjerne dette medlem.",
+      "failed": "Kunne ikke fjerne. Prøv igen."
     }
   },
   "teamEnquiries": {
@@ -11395,6 +11424,8 @@
       "plan": "Planlagt arbejde"
     },
     "sourceNotes": {
+      "bookingError": "Bookinger kunne ikke indlæses lige nu. Planen kan være ufuldstændig.",
+      "planError": "Planlagt arbejde kunne ikke indlæses lige nu. Planen kan være ufuldstændig.",
       "taskError": "Opgaver kunne ikke indlæses lige nu. Resten af planen påvirkes ikke.",
       "projectError": "Projekter kunne ikke indlæses lige nu. Resten af planen påvirkes ikke.",
       "journalError": "Journalposter kunne ikke indlæses lige nu. Resten af planen vises som normalt.",
@@ -11583,7 +11614,8 @@
       }
     },
     "skills": {
-      "title": "Manglende færdigheder"
+      "title": "Manglende færdigheder",
+      "unknownTitle": "Ukendt dækning af færdigheder"
     },
     "action": {
       "title": "Anbefalet næste skridt",
@@ -12381,6 +12413,7 @@
       "notices": {
         "accepted": "Invitationen er accepteret.",
         "already_accepted": "Denne invitation er allerede accepteret.",
+        "same_partner_already_accepted": "Du har allerede accepteret en henvisning fra denne partner.",
         "expired": "Denne invitation er udløbet.",
         "revoked": "Denne invitation er tilbagekaldt.",
         "declined": "Invitationen er afvist.",
@@ -12596,6 +12629,7 @@
       "notices": {
         "not_enabled": "Ikke tilgængelig lige nu.",
         "already_accepted": "Allerede accepteret.",
+        "same_partner_already_accepted": "Du har allerede accepteret en henvisning fra denne partner.",
         "expired": "Denne invitation er udløbet.",
         "revoked": "Denne invitation blev trukket tilbage.",
         "declined": "Invitationen er afvist.",
@@ -12757,6 +12791,10 @@
       "planWork": "Gennemgå den accepterede booking",
       "reviewOthers": "Gennemgå andre kandidater",
       "assignToProject": "Tildel til et projekt"
+    },
+    "recheck": {
+      "withdrew": "Denne person har trukket sig fra dette behov. Intet blev sendt.",
+      "interestUnread": "Rakte hænder kunne ikke læses lige nu, så intet blev sendt. Prøv igen om et øjeblik."
     }
   },
   "agencyClients": {
@@ -12938,6 +12976,9 @@
       "edit": "Rediger",
       "cancel": "Annuller",
       "remove": "Fjern",
+      "editNamed": "Rediger {name}",
+      "removeNamed": "Fjern {name}",
+      "removeQuestion": "Fjern {name} fra uddannelsen?",
       "empty": "Ingen uddannelser endnu.",
       "notEnabled": "Ikke tilgængelig lige nu.",
       "error": "Kunne ikke gemme. Prøv igen.",
@@ -16699,7 +16740,8 @@
       "refresh": "Opdatér fra journalen",
       "submit": "Indsend til godkendelse",
       "sync": "Opdatér status",
-      "exportCsv": "Hent CSV"
+      "exportCsv": "Hent CSV",
+      "exportXlsx": "Hent Excel"
     },
     "org": {
       "title": "Holdets timesedler",
