@@ -27,12 +27,15 @@ const stripComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(
 /**
  * code plan key -> { DB plans.slug, Stripe env slot }.
  * Only the keys that have a counterpart are listed; null = deliberately none.
- * Owner-approved launch pricing 2026-09-05 (0/0/99): the figure below is the
- * approved MONTHLY price in EUR, tax-EXCLUSIVE (Stripe Tax adds VAT).
+ * Owner-approved pricing: launch 2026-09-05 (0/0/99), then START €95 (owner
+ * 2026-11-24, confirmed 2026-11-29; #3752). The figure below is the approved
+ * MONTHLY price in EUR, tax-EXCLUSIVE. The `business` DB row is the paid plan
+ * that renders as START; BUSINESS €495 / PREMIUM €995 get their own rows only
+ * when they pass the sale gate (docs/commercial/paid-tiers-proposal-2026-11-23.md §4).
  */
 const MAPPING = {
   [FREE_ORGANIZATION_PLAN_KEY]: { dbSlug: "free", stripeEnv: null, approvedEurMonthly: 0 },
-  [ORGANIZATION_PLAN_KEY]: { dbSlug: "business", stripeEnv: "STRIPE_PRICE_COMPANY_PILOT", approvedEurMonthly: 99 },
+  [ORGANIZATION_PLAN_KEY]: { dbSlug: "business", stripeEnv: "STRIPE_PRICE_COMPANY_PILOT", approvedEurMonthly: 95 },
 } as const;
 
 /** Slots that exist in env but are deliberately unset (deferred plans). */
@@ -91,7 +94,8 @@ describe("Stripe price slots <-> code plans", () => {
 
 describe("DB plans <-> approved figures (read from the repo, never from prod)", () => {
   const ledger = read(join(REPO, "docs/APPLIED_LEDGER.md"));
-  const section = ledger.slice(ledger.indexOf("launch pricing DATA update on `public.plans`"));
+  // The LATEST applied plans price update is the one in force.
+  const section = ledger.slice(ledger.lastIndexOf("pricing DATA update on `public.plans`"));
   const rows = [...section.slice(0, 2500).matchAll(/^\| `([a-z]+)` \| (NULL|\d+) \| \*{0,2}(true|false)\*{0,2} \|/gm)].map((m) => ({
     slug: m[1],
     price: m[2] === "NULL" ? null : Number(m[2]),

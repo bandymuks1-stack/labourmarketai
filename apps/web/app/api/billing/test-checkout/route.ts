@@ -14,6 +14,8 @@ import {
   type OrgBindingResult,
 } from "@/lib/billing/checkout-core";
 import { getPlan } from "@/lib/billing/plans";
+import { getCatalogueEntry } from "@/lib/commercial/plan-catalogue";
+import { getPlans } from "@/lib/marketing/plans";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { ensureBillingCustomer } from "@/lib/billing/customer-store";
 import {
@@ -131,6 +133,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, reason: "price_not_configured" }, { status: 400 });
   }
 
+  // The approved figure (plans.price_eur_monthly) the Stripe price must bill.
+  // Unreadable → no session: never charge a figure the page cannot show.
+  const priceRef = getCatalogueEntry(planKey)?.commercial.price;
+  let expectedUnitAmountCents: number | undefined;
+  if (priceRef && "source" in priceRef && priceRef.source === "db") {
+    const row = (await getPlans())?.find((p) => p.slug === priceRef.dbSlug);
+    if (row?.price_eur_monthly == null) {
+      return NextResponse.json({ ok: false, reason: "checkout_unavailable", testMode: config.testMode }, { status: 503 });
+    }
+    expectedUnitAmountCents = Math.round(row.price_eur_monthly * 100);
+  }
+
   const provider = await getBillingProvider();
 
   // ── Billing safety v1 (owner directive 2026-09-05) ────────────────────────
@@ -204,6 +218,7 @@ export async function POST(req: Request) {
     organizationId,
     metadata: checkoutMetadata({ planKey, ownerId: user.id, organizationId }),
     idempotencyKey,
+    ...(expectedUnitAmountCents !== undefined ? { expectedUnitAmountCents } : {}),
     expiresAt: operation ? expiresAtUnixFromIso(operation.expiresAt) : undefined,
     ...(trial.trial ? { trialPeriodDays: trial.days } : {}),
     successUrl: `${origin}/dashboard/account?billing=${config.testMode ? "test_success" : "success"}`,

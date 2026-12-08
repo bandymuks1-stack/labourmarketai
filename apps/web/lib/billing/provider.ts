@@ -27,6 +27,13 @@ export interface CheckoutSessionInput {
   /** Deterministic retry key — a retry replays the session, not a new one. */
   readonly idempotencyKey?: string;
   /**
+   * The approved monthly figure in cents (plans.price_eur_monthly x 100). When
+   * set, the provider reads the price that will bill and refuses with
+   * `price_mismatch` unless it is exactly that amount, in EUR, per month — the
+   * card is never charged a figure the pricing page does not show.
+   */
+  readonly expectedUnitAmountCents?: number;
+  /**
    * Billing safety v1: the hosted session's expiry (unix seconds) — the
    * server-side checkout operation's window, so the session is unpayable the
    * moment the operation closes. Stripe accepts 30 min … 24 h from creation.

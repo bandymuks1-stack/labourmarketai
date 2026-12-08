@@ -50,7 +50,7 @@ describe("the registry IS the approved launch table (limits, not figures)", () =
     expect(defaultPlanFor("agency").slug).toBe(FREE_ORGANIZATION_PLAN_KEY); // no role tunnel
   });
 
-  it("ORGANIZATION (€99): the ONE sellable plan, NO numeric active-position limit, the same capabilities; the figure is NOT here", () => {
+  it("START (the paid organization plan, €95): the ONE sellable plan, NO numeric active-position limit, the same capabilities; the figure is NOT here", () => {
     const p = getPlan(ORGANIZATION_PLAN_KEY)!;
     expect(isSellablePlan(p)).toBe(true);
     // included (boolean true) and deliberately unmetered: no numeric ceiling
@@ -91,7 +91,7 @@ describe("the open-needs gate — pure decision", () => {
   it("permissive while billing is disabled (pilot preserved)", () => {
     expect(decideOpenNeedsGate({ enforced: false, planKey: FREE_ORGANIZATION_PLAN_KEY, limit: 1, used: 7 })).toMatchObject({ allowed: true, enforced: false });
   });
-  it("FREE: the 2nd active need is refused and the way forward is the €99 plan", () => {
+  it("FREE: the 2nd active need is refused and the way forward is the START plan", () => {
     expect(decideOpenNeedsGate({ enforced: true, planKey: FREE_ORGANIZATION_PLAN_KEY, limit: 1, used: 0 })).toMatchObject({ allowed: true });
     expect(decideOpenNeedsGate({ enforced: true, planKey: FREE_ORGANIZATION_PLAN_KEY, limit: 1, used: 1 })).toMatchObject({ allowed: false, reason: "over_open_need_limit", limit: 1, used: 1, next: "upgrade" });
   });

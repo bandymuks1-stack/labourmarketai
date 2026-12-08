@@ -125,11 +125,11 @@ for key, name, desc, areas, rx in CHAIN:
 COMMERCIAL = {
     1: ("Žmogus ar įmonė negali pradėti be patikimos paskyros ir aiškios rolės.", "Niekas tiesiogiai (darbuotojui nemokama)", "Įėjimas į mokamą įmonės planą", "Mažos: Supabase Auth, el. paštas", "Pritraukimas", "Dabar"),
     2: ("Darbuotojo tikra patirtis neužfiksuojama ir neįrodoma.", "Darbuotojas nemoka; vertę gauna įmonė", "Netiesioginė: patvirtinta istorija didina įmonių plano vertę", "Mažos–vidutinės: saugykla, nuotraukos", "Išlaikymas, diferenciacija", "Dabar"),
-    3: ("Įmonė valdo žmones, objektus ir valandas skaičiuoklėse.", "Įmonė (planas €99/mėn.)", "Prenumerata", "Vidutinės: DB užklausos, našumas", "Išlaikymas, pajamos", "Dabar"),
+    3: ("Įmonė valdo žmones, objektus ir valandas skaičiuoklėse.", "Įmonė (planas „Start“ €95/mėn.)", "Prenumerata", "Vidutinės: DB užklausos, našumas", "Išlaikymas, pajamos", "Dabar"),
     4: ("Įmonė neranda patikimų darbuotojų ar komandų laiku.", "Įmonė, agentūra", "Prenumerata; vėliau profilių peržiūros / LMC", "Vidutinės: paieška, vakansijų importas", "Konversija, pajamos", "Dabar"),
     5: ("Susitarimai išsibarsto telefonuose ir žinutėse.", "Įtraukta į planą", "Netiesioginė (išlaikymas)", "Mažos", "Išlaikymas", "Dabar"),
     6: ("Paslaugos, prekės ir nuoma tarp šalių neturi patikimos vietos.", "Pirkėjas / pardavėjas", "Vėliau: komisiniai ar LMC (dar nepatvirtinta)", "Vidutinės–didelės: užsakymai, ginčai, logistika", "Pritraukimas, pajamos", "Vėliau"),
-    7: ("Be veikiančio atsiskaitymo nėra pajamų.", "Įmonė", "Prenumerata €99, LMC kreditai (1 LMC = €1)", "Stripe mokesčiai; webhook, sąskaitos", "Pajamos", "Atidėta (savininkas, 2026-10-19): pirma esamos Stripe integracijos ir perkėlimo auditas"),
+    7: ("Be veikiančio atsiskaitymo nėra pajamų.", "Įmonė", "Prenumerata €95 (Start), LMC kreditai (1 LMC = €1)", "Stripe mokesčiai; webhook, sąskaitos", "Pajamos", "Atidėta (savininkas, 2026-10-19): pirma esamos Stripe integracijos ir perkėlimo auditas"),
     8: ("Darbuotojai ir įmonės kalba skirtingomis kalbomis ir yra skirtingose šalyse.", "Niekas tiesiogiai", "Netiesioginė: tarptautinis pritraukimas, SEO", "Mažos–vidutinės: vertimai", "Pritraukimas", "Dabar"),
     9: ("Pasitikėjimas, privatumas ir teisinė atitiktis (GDPR).", "Niekas tiesiogiai", "Būtina sąlyga pardavimui įmonėms", "Vidutinės: auditai, priežiūra", "Pasitikėjimas, rizikos mažinimas", "Dabar"),
     10: ("Rankinis darbas ir izoliuoti partneriai lėtina srautą.", "Įmonė, partneris (Nonstop)", "Netiesioginė; partnerių perdavimai", "AI kaina (šiuo metu išjungta), integracijų priežiūra", "Pritraukimas, efektyvumas", "Dalis dabar, AI vėliau"),
@@ -187,19 +187,19 @@ ACTIVATION = [
     ("2", "Stripe raktai ir webhook", "Slaptas raktas, webhook paslaptis, kainos ID; webhook adresas /api/billing/webhook Stripe pusėje", "7.4", "Savininkas (Stripe)", "—"),
     ("3", "Mokėjimų jungikliai", "PAYMENTS_ENABLED, BILLING_PROVIDER=stripe, STRIPE_MODE=live, STRIPE_LIVE_ACTIVATION VPS aplinkoje", "7.5", "Agentas (po 2)", "2"),
     ("4", "Antras savininko veiksmas", "live_payments_enabled duomenų bazėje (jei sujungtas #2441)", "7.5", "Savininkas", "3"),
-    ("5", "Vienas apmokėjimas iki galo", "Tikras €99 apmokėjimas produkcijoje, webhook atnaujina prenumeratą, planas įsijungia (7.3)", "7.3, 7.4, 7.5", "Savininkas + agentas", "4"),
-    ("6", "Įmonės kelias iki mokėjimo", "Poreikis → kandidatai → kontaktas → riba (1 aktyvi pozicija) → €99 pasiūlymas tinkamu momentu", "4.10, 4.16, 4.18, 7.2", "Agentas", "5"),
+    ("5", "Vienas apmokėjimas iki galo", "Tikras €95 apmokėjimas produkcijoje, webhook atnaujina prenumeratą, planas įsijungia (7.3)", "7.3, 7.4, 7.5", "Savininkas + agentas", "4"),
+    ("6", "Įmonės kelias iki mokėjimo", "Poreikis → kandidatai → kontaktas → riba (1 aktyvi pozicija) → €95 (Start) pasiūlymas tinkamu momentu", "4.10, 4.16, 4.18, 7.2", "Agentas", "5"),
     ("7", "Pirmo kliento pasiūlymas", "Šiltas tinklas: įmonės, kurios jau paskelbė poreikį ar pakvietė žmones", "—", "Savininkas", "6"),
     ("A", "Alternatyva be Stripe", "Sąskaita faktūra + rankinis plano suteikimas (7.7) – galima jau dabar", "7.7", "Savininkas + agentas", "—"),
 ]
 
 # ── 5. Priorities ──────────────────────────────────────────────────────────────────────
 PRIORITIES = [
-    ("P0", "Įjungti mokėjimus", "Stripe raktai, webhook, €99 planas veikia iki galo", "Savininko raktai (Stripe)", "Pirmas mokantis klientas", "Pajamos"),
+    ("P0", "Įjungti mokėjimus", "Stripe raktai, webhook, €95 planas „Start“ veikia iki galo", "Savininko raktai (Stripe)", "Pirmas mokantis klientas", "Pajamos"),
     ("P0", "Duomenų bazė po kvota", "Senų vakansijų valymas, ESCO sprendimas (#2461, #2463)", "Savininko GO", "Visos naujos funkcijos", "Stabilumas"),
     ("P0", "Darbalaukio našumas", "Bendras darbalaukio rėmas kiekviename puslapyje daro dešimtis duomenų bazės užklausų", "—", "Aktyvavimas, išlaikymas", "Patirtis"),
     ("P0", "Privatumo paketas", "#2477 tapatybės atskyrimas, tada #2474 (3 peržiūros, VIP)", "Savininko RED patvirtinimas", "Mokamo plano vertė", "Pasitikėjimas, pajamos"),
-    ("P1", "Įmonės konversijos kelias", "Poreikis → kandidatai → kontaktas → €99 planas, su 3 nemokamų peržiūrų riba", "P0 mokėjimai, #2474", "Konversija", "Pajamos"),
+    ("P1", "Įmonės konversijos kelias", "Poreikis → kandidatai → kontaktas → €95 planas „Start“, su 3 nemokamų peržiūrų riba", "P0 mokėjimai, #2474", "Konversija", "Pajamos"),
     ("P1", "Transakciniai el. laiškai", "Kvietimai, priminimai, savaitės suvestinė (nemokamas tiekėjas)", "Savininko DNS", "Aktyvavimas", "Augimas"),
     ("P1", "Istorinių žmonių aktyvavimas", "Dauguma importuotų žmonių dar neperėmė savo istorijos", "El. laiškai", "Pritraukimas", "Augimas"),
     ("P1", "Google prisijungimo prekės ženklas", "Google rodo supabase.co adresą vietoj LabourMarket.ai", "Savininko sprendimas", "Konversija", "Pasitikėjimas"),
@@ -211,17 +211,17 @@ PRIORITIES = [
 ]
 
 SCENARIOS = [
-    ("Pirmas mokantis klientas", "1 įmonė × €99", [
+    ("Pirmas mokantis klientas", "1 įmonė × €95", [
         "FAKTAS: pajamų dar nėra, mokėjimai produkcijoje išjungti (trūksta Stripe raktų); skaičiai – privačiuose faktuose.",
         "Būtina: Stripe raktai + webhook (savininkas), tada vienas apmokėjimas iki galo produkcijoje.",
         "PRIELAIDA: pirmas klientas ateina iš esamo tinklo (Nonstop Group, pilotinės įmonės), ne iš reklamos.",
     ]),
-    ("€1 000 MRR", "≈ 11 įmonių × €99 (aritmetika)", [
+    ("€1 000 MRR", "≈ 11 įmonių × €95 (aritmetika)", [
         "PRIELAIDA: dalis esamų organizacijų pereina į mokamą planą, kai 3 nemokamos peržiūros išnaudojamos.",
         "Būtina: įmonės konversijos kelias (P1), el. laiškai, greiti ekranai.",
         "Neprognozuojama data: priklauso nuo konversijos, kurios dar nėra iš ko išmatuoti.",
     ]),
-    ("€10 000 MRR", "≈ 101 įmonė × €99 arba €99 + LMC / agentūrų pakopos", [
+    ("€10 000 MRR", "≈ 106 įmonės × €95 (mažiau, kai dalis perka BUSINESS €495 / PREMIUM €995)", [
         "PRIELAIDA: pastovus įmonių srautas iš importuotų vakansijų, SEO puslapių, partnerių perdavimų ir tarptautinio matching.",
         "Būtina: patvirtinta istorija kaip konkurencinis pranašumas, LMC ir agentūrų kainodara (savininko sprendimas).",
         "Rizika: duomenų bazės dydis ir kaina auga kartu su vakansijų importu.",
@@ -234,7 +234,7 @@ SCENARIOS = [
 ]
 
 RECO = {
-    "Užbaigti": ["Mokėjimai ir €99 planas iki galo", "Privatumo paketas #2477 → #2474", "Darbalaukio rėmo našumas", "Laukiančio Nonstop lead perdavimas", "Pokalbių tęstinumo testas (workspace perjungimas)"],
+    "Užbaigti": ["Mokėjimai ir planas „Start“ €95 iki galo", "Privatumo paketas #2477 → #2474", "Darbalaukio rėmo našumas", "Laukiančio Nonstop lead perdavimas", "Pokalbių tęstinumo testas (workspace perjungimas)"],
     "Supaprastinti": ["Viena įmonės tapatybė (companies → organizations)", "Viena komandos tiesa (engagement_contexts)", "Vienas dėmesio centras vietoj kelių pranešimų vietų", "Pokalbio komponentas (~8 300 eilučių) į modulius"],
     "Sujungti": ["Įgūdžių saugyklos (candidate_skills → viena)", "Seni pokalbių ir poreikių modeliai (threads, job_demands)", "Trys patvirtinimo žetonų įgyvendinimai"],
     "Atidėti": ["Prekyvietės logistika ir ginčai", "AI agentai kaip dalyviai", "Pamainos / grafikai", "Institucijų RPL planai"],

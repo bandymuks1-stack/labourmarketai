@@ -118,10 +118,20 @@ export function createStripeProvider(): BillingProvider {
         // Stripe price that will bill — if it cannot be read, no trial session
         // is created (fail closed), never a trial with an unstated charge.
         const trialDays = input.trialPeriodDays;
+        const needsPrice = typeof input.expectedUnitAmountCents === "number" || (typeof trialDays === "number" && trialDays > 0);
+        const price = needsPrice ? await client().prices.retrieve(input.priceId) : null;
+        if (
+          price &&
+          typeof input.expectedUnitAmountCents === "number" &&
+          (price.unit_amount !== input.expectedUnitAmountCents ||
+            price.currency !== "eur" ||
+            price.recurring?.interval !== "month")
+        ) {
+          return { ok: false, reason: "price_mismatch" };
+        }
         let trialFields: Partial<Stripe.Checkout.SessionCreateParams> = {};
         let trialSubscriptionData: Stripe.Checkout.SessionCreateParams.SubscriptionData = {};
-        if (typeof trialDays === "number" && trialDays > 0) {
-          const price = await client().prices.retrieve(input.priceId);
+        if (price && typeof trialDays === "number" && trialDays > 0) {
           if (typeof price.unit_amount !== "number" || !price.currency) {
             return { ok: false, reason: "trial_price_unreadable" };
           }

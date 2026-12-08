@@ -21,6 +21,8 @@
  *   PERSON            €0   — core person / worker / learner participation
  *   ORGANIZATION FREE €0   — 1 concurrent active position / open workforce need
  *   ORGANIZATION      €99  — NO fixed limit on concurrent active positions
+ *                            (renamed START and moved to €95 by the owner,
+ *                            2026-11-24 / 2026-11-29; the key is unchanged)
  *                            (owner decision 2026-10-06: the former ten-position
  *                            ceiling is removed and replaced by no other cap).
  * Prices live ONLY in `plans.price_eur_monthly` (see lib/marketing/plans.ts);

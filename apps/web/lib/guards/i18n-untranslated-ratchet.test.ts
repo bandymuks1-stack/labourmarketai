@@ -96,10 +96,19 @@ function load(locale: string): Catalogue {
 const english = load("en");
 const nonEnglish = activeLocales.filter((l) => l !== "en");
 
+/**
+ * Owner-named PLAN NAMES: a proper noun, the same word in every locale by
+ * decision, not untranslated debt. Each entry names the decision; the value must
+ * still be exactly the approved name, so this list cannot hide a stray English
+ * sentence. START: owner 2026-11-24, confirmed 2026-11-29 (#3752).
+ */
+const PLAN_NAME_KEYS: Readonly<Record<string, string>> = { "pricing.plans.business.name": "Start" };
+
 /** Keys whose value is byte-identical to the English one. */
 function identicalKeys(catalogue: Catalogue, filter?: (k: string) => boolean): string[] {
   return Object.keys(english)
     .filter((k) => !filter || filter(k))
+    .filter((k) => !(k in PLAN_NAME_KEYS && catalogue[k] === PLAN_NAME_KEYS[k]))
     .filter((k) => english[k]!.trim().length > 0 && catalogue[k] === english[k]);
 }
 
