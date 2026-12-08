@@ -9744,7 +9744,7 @@
     "rules": {
       "signupCompletedAccounts": "konti, hvis første gennemførte registrering (signup_completed) ligger i perioden, hver talt én gang",
       "onboardingCompleted": "konti, hvis onboarding blev gennemført i perioden (onboarded_at; registreret på serveren, ikke afhængigt af samtykke; syntetiske testkonti udeladt)",
-      "signupUnknownLegacy": "UKENDT, indtil migration 20261204150000 er anvendt: den aktuelle læser tæller rå hændelser, ikke gennemførte registreringer",
+      "signupUnknownLegacy": "UKENDT, indtil migration 20261208190000 er anvendt: den aktuelle læser tæller rå hændelser, ikke gennemførte registreringer",
       "signupUnknownDefinition": "UKENDT: svaret angiver en ukendt definition af signup_completed",
       "signupArrivalsLegacy": "Ældre læser: rå signup_completed-hændelser (ankomster til onboarding, gentagelser medregnet), ikke gennemførte registreringer"
     },

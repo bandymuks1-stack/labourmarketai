@@ -10205,7 +10205,7 @@
     "rules": {
       "signupCompletedAccounts": "Konten, deren erste abgeschlossene Registrierung (signup_completed) im Zeitraum liegt, jeweils einmal gezählt",
       "onboardingCompleted": "Konten, deren Onboarding im Zeitraum abgeschlossen wurde (onboarded_at; serverseitig erfasst, nicht von der Einwilligung abhängig; synthetische Testkonten ausgenommen)",
-      "signupUnknownLegacy": "UNBEKANNT, bis Migration 20261204150000 angewendet ist: der aktuelle Leser zählt Rohereignisse, keine abgeschlossenen Registrierungen",
+      "signupUnknownLegacy": "UNBEKANNT, bis Migration 20261208190000 angewendet ist: der aktuelle Leser zählt Rohereignisse, keine abgeschlossenen Registrierungen",
       "signupUnknownDefinition": "UNBEKANNT: die Antwort nennt eine unbekannte Definition von signup_completed",
       "signupArrivalsLegacy": "Alter Leser: rohe signup_completed-Ereignisse (Ankünfte im Onboarding, Wiederholungen eingeschlossen), keine abgeschlossenen Registrierungen"
     },

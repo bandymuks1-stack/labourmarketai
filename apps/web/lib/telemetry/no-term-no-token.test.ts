@@ -250,7 +250,7 @@ describe("utm_term and invitation tokens never reach analytics, on any path (own
   it("recorder: the database recorder called directly is pinned by SQL regression C17, C24, C26", () => {
     const repo = resolve(__dirname, "..", "..", "..", "..");
     const sql = readFileSync(
-      join(repo, "supabase", "tests", "20261204150000_signup_completed_once_per_account_regression.sql"),
+      join(repo, "supabase", "tests", "20261208190000_signup_completed_once_per_account_regression.sql"),
       "utf8",
     );
     expect(sql).toContain("PASS C17 metadata rebuilt from the allowlist; junk, nested, server, organization and utm_term keys stripped");

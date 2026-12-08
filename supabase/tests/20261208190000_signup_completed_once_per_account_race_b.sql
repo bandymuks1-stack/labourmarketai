@@ -1,5 +1,5 @@
 -- =====================================================================
--- Two-session race for 20261204150000_signup_completed_once_per_account,
+-- Two-session race for 20261208190000_signup_completed_once_per_account,
 -- session B (see …_race_a.sql). THROWAWAY local database only.
 --
 -- R1. B calls while A's row is inserted but NOT committed:

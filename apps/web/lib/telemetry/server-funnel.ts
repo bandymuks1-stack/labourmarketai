@@ -72,13 +72,13 @@ type ServerFunnelOptions = {
   analyticsConsent?: "granted" | "refused" | "none";
   /** `signup_completed` only: the device's first-touch campaign, sent by the
    *  browser after an explicit yes; the database recorder uses it only when
-   *  the account record carries no campaign (20261204150000). */
+   *  the account record carries no campaign (20261208190000). */
   firstTouchFallback?: Record<string, unknown> | null;
   /** `signup_completed` only: written by the later-visit repair (the row is
-   *  marked `repaired`, with no locale or build; 20261204150000). */
+   *  marked `repaired`, with no locale or build; 20261208190000). */
   signupRepaired?: boolean;
   /** `signup_completed` only: this request completed the onboarding (the
-   *  recorder's `completed_now`, 20261204150000). Ignored on a repair. */
+   *  recorder's `completed_now`, 20261208190000). Ignored on a repair. */
   signupCompletedNow?: boolean;
   /** `signup_completed` repair only: the device's capture time of
    *  `firstTouchFallback` (the recorder checks it against the account's

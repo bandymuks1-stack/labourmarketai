@@ -32,7 +32,7 @@
  * (lib/telemetry/signup-repair-marker.ts; Codex P1).
  *
  * EXACTLY ONCE is held by the database, not by this module
- * (migration `20261204150000_signup_completed_once_per_account.sql`):
+ * (migration `20261208190000_signup_completed_once_per_account.sql`):
  *   - the ONLY writer is the SECURITY DEFINER recorder
  *     `record_signup_completed_v1` (reached through recordTelemetryEvent);
  *     any direct insert of the event, by any role, is refused, so a client
@@ -279,7 +279,7 @@ const DUPLICATE_ROW = /\b23505\b|duplicate key/i;
  *  Everything else is retryable: a transport failure, a timeout, a server
  *  error, and above all the recorder function MISSING (PostgREST PGRST202,
  *  Postgres 42883). The app is deployed BEFORE the migration (APPLY ORDER in
- *  migration 20261204150000); in that gap a completion must stay pending for
+ *  migration 20261208190000); in that gap a completion must stay pending for
  *  the repair, never be settled as refused. A local origin is final. */
 export function isRetryableSignupCompletedFailure(result: RecordPilotEventResult): boolean {
   if (result.ok) return false;

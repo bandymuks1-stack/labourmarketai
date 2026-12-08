@@ -10205,7 +10205,7 @@
     "rules": {
       "signupCompletedAccounts": "konton vars första slutförda registrering (signup_completed) ligger i perioden, vart och ett räknat en gång",
       "onboardingCompleted": "konton vars onboarding slutfördes under perioden (onboarded_at; registreras på servern, inte beroende av samtycke; syntetiska testkonton exkluderade)",
-      "signupUnknownLegacy": "OKÄNT tills migrering 20261204150000 har tillämpats: den nuvarande läsaren räknar råa händelser, inte slutförda registreringar",
+      "signupUnknownLegacy": "OKÄNT tills migrering 20261208190000 har tillämpats: den nuvarande läsaren räknar råa händelser, inte slutförda registreringar",
       "signupUnknownDefinition": "OKÄNT: svaret anger en okänd definition av signup_completed",
       "signupArrivalsLegacy": "Äldre läsare: råa signup_completed-händelser (ankomster till onboarding, upprepningar inräknade), inte slutförda registreringar"
     },

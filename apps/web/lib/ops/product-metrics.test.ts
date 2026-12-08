@@ -51,8 +51,8 @@ describe("the SQL function is the one computation", () => {
   });
 
   it("produces every catalogue key", () => {
-    // The first body, plus the keys the latest body (20261204150000) adds.
-    const LATEST = readFileSync(join(WEB, "..", "..", "supabase/migrations/20261204150000_signup_completed_once_per_account.sql"), "utf8");
+    // The first body, plus the keys the latest body (20261208190000) adds.
+    const LATEST = readFileSync(join(WEB, "..", "..", "supabase/migrations/20261208190000_signup_completed_once_per_account.sql"), "utf8");
     const produced = new Set([...(SQL + "\n" + LATEST).matchAll(/^\s+'([a-z0-9_]+)',/gm)].map((m) => m[1]));
     const nested: Record<string, RegExp> = {
       invites: /^invites_/,
@@ -272,7 +272,7 @@ describe("monitor signals", () => {
 
   it("onboarding_completed_7d is an admin-only aggregate of the ops function, not consent-gated", async () => {
     const sql = await readFile(
-      join(WEB, "..", "..", "supabase", "migrations", "20261204150000_signup_completed_once_per_account.sql"),
+      join(WEB, "..", "..", "supabase", "migrations", "20261208190000_signup_completed_once_per_account.sql"),
       "utf8",
     );
     const line = sql.split("\n").find((l) => l.trimStart().startsWith("'onboarding_completed_7d',"))!;
@@ -390,7 +390,7 @@ describe("signup_completed_7d is labelled by the definition in the SAME response
     const s = await computeProductMetrics(client({}), NOW);
     const completed = find(s, "signup_completed_7d")!;
     expect(completed.value).toBeNull();
-    expect(completed.rule).toMatch(/^UNKNOWN until migration 20261204150000/);
+    expect(completed.rule).toMatch(/^UNKNOWN until migration 20261208190000/);
     const legacy = find(s, SIGNUP_ARRIVALS_LEGACY_KEY)!;
     expect(legacy.value).toBe(9);
     expect(legacy.rule).toMatch(/LEGACY reader: raw signup_completed events \(onboarding arrivals/);
@@ -409,7 +409,7 @@ describe("signup_completed_7d is labelled by the definition in the SAME response
   });
   it("the migration's body carries the same definition word", async () => {
     const sql = await readFile(
-      join(WEB, "..", "..", "supabase", "migrations", "20261204150000_signup_completed_once_per_account.sql"),
+      join(WEB, "..", "..", "supabase", "migrations", "20261208190000_signup_completed_once_per_account.sql"),
       "utf8",
     );
     expect(sql).toContain("'signup_completed_definition', 'accounts_v1',");

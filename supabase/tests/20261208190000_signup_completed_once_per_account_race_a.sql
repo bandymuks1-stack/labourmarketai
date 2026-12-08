@@ -1,5 +1,5 @@
 -- =====================================================================
--- Two-session race for 20261204150000_signup_completed_once_per_account,
+-- Two-session race for 20261208190000_signup_completed_once_per_account,
 -- session A (run CONCURRENTLY with …_race_b.sql; see the workflow
 -- .github/workflows/signup-isolated.yml). THROWAWAY local database only.
 -- Never point this at production.

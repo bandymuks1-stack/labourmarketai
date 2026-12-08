@@ -53,7 +53,7 @@ export const USER_METADATA_FIRST_TOUCH_VALUE_MAX = 120;
 
 /** Each campaign value's UTF-8 byte cap (Codex P2, 2026-12-05). The database
  *  keeps a value of at most 120 characters and a whole row of at most 2048
- *  bytes (migration 20261204150000). 120 characters of multibyte text can be
+ *  bytes (migration 20261208190000). 120 characters of multibyte text can be
  *  480 bytes, so six such values alone were over the row cap and the write
  *  failed before the database could drop them. 240 bytes per value keeps the
  *  six campaign keys (with their names) inside the row cap. */

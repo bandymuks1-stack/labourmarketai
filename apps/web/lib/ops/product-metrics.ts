@@ -152,7 +152,7 @@ type RpcPayload = Record<string, unknown>;
 
 /**
  * WHICH `signup_completed_7d` DEFINITION ANSWERED (Codex P2, rounds 14-15).
- * The app deploys BEFORE migration 20261204150000 (its APPLY ORDER). Until
+ * The app deploys BEFORE migration 20261208190000 (its APPLY ORDER). Until
  * it is in, `ops_product_metrics_v1` is the old body, which counts raw
  * `signup_completed` events: arrivals on onboarding, not completed
  * registrations once per account. The migration's body (and only it) adds
@@ -247,7 +247,7 @@ export async function computeProductMetrics(client: SupabaseClient, now: number 
         value: null,
         rule:
           signupReader === "legacy"
-            ? "UNKNOWN until migration 20261204150000: the live reader counts raw events, not completed registrations"
+            ? "UNKNOWN until migration 20261208190000: the live reader counts raw events, not completed registrations"
             : "UNKNOWN: the response names an unknown signup_completed definition",
         ruleKey: signupReader === "legacy" ? "signupUnknownLegacy" : "signupUnknownDefinition",
       });

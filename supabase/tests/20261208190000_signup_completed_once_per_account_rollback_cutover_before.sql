@@ -1,10 +1,10 @@
 -- =====================================================================
--- D7, part 1 of 3, for 20261204150000_signup_completed_once_per_account:
+-- D7, part 1 of 3, for 20261208190000_signup_completed_once_per_account:
 -- THE ROLLBACK KEEPS THE CUTOVER ROW (Codex P2, 2026-12-05). Run as
 --   cat …_rollback_cutover_before.sql \
---       supabase/rollbacks/20261204150000_signup_completed_once_per_account.down.sql \
+--       supabase/rollbacks/20261208190000_signup_completed_once_per_account.down.sql \
 --       …_rollback_cutover_between.sql \
---       supabase/migrations/20261204150000_signup_completed_once_per_account.sql \
+--       supabase/migrations/20261208190000_signup_completed_once_per_account.sql \
 --       …_rollback_cutover_after.sql | psql
 -- in ONE session on a THROWAWAY local database only (the CI stack of
 -- .github/workflows/signup-isolated.yml). It runs the REAL rollback file

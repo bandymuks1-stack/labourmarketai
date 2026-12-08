@@ -8594,7 +8594,7 @@
     "rules": {
       "signupCompletedAccounts": "kontod, mille esimene lõpetatud registreerimine (signup_completed) jääb ajavahemikku; iga konto loetakse üks kord",
       "onboardingCompleted": "kontod, mille alustamine lõpetati ajavahemikus (onboarded_at; salvestatakse serveris, ei sõltu nõusolekust; sünteetilised testkontod välja arvatud)",
-      "signupUnknownLegacy": "TEADMATA, kuni migratsioon 20261204150000 on rakendatud: praegune lugeja loeb toorsündmusi, mitte lõpetatud registreerimisi",
+      "signupUnknownLegacy": "TEADMATA, kuni migratsioon 20261208190000 on rakendatud: praegune lugeja loeb toorsündmusi, mitte lõpetatud registreerimisi",
       "signupUnknownDefinition": "TEADMATA: vastus nimetab tundmatut signup_completed määratlust",
       "signupArrivalsLegacy": "Vana lugeja: signup_completed toorsündmused (alustamisse saabumised, kordused kaasa arvatud), mitte lõpetatud registreerimised"
     }

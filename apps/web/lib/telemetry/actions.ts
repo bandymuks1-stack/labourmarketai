@@ -74,7 +74,7 @@ export type TelemetryEventInput = {
   omitAccountCampaign?: boolean;
   /** `signup_completed` only: the person's analytics choice on the device.
    *  The database recorder writes the row only for the exact word "granted"
-   *  (20261204150000). */
+   *  (20261208190000). */
   analyticsConsent?: "granted" | "refused" | "none";
   /** `signup_completed` only: the device's first-touch campaign, the
    *  FALLBACK when the account record carries none. Bounded below by the
@@ -376,7 +376,7 @@ export async function recordTelemetryEvent(
   };
 
   // ── signup_completed: ONE row per account, written ONLY by the database
-  //    recorder `record_signup_completed_v1` (20261204150000). A direct
+  //    recorder `record_signup_completed_v1` (20261208190000). A direct
   //    insert of this event is refused by the database, so it is never tried.
   //    The recorder takes the caller from the session (auth.uid()), sets the
   //    time itself and answers with one closed-set word.

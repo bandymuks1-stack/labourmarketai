@@ -419,7 +419,7 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
   // education row, the invitation acceptance) has already run, so no
   // onboarding write can ever wait on telemetry. The recorder takes no lock
   // on the profile row either (an advisory lock per account, with its own
-  // lock_timeout: migration 20261204150000). Without an explicit yes nothing analytics-
+  // lock_timeout: migration 20261208190000). Without an explicit yes nothing analytics-
   // related runs at all. With a yes, the recorder is the only step, bounded
   // in total by SIGNUP_RECORD_TOTAL_BUDGET_MS, and never throws; the account
   // is already onboarded whatever it answers. Whether to COUNT is the

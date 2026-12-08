@@ -260,13 +260,13 @@ jobs:
         run: bash supabase/tests/20261114100000_booking_refuses_closed_need_race.sh
 
       # ONE COMPLETED REGISTRATION, ONE signup_completed ROW
-      # (20261204150000_signup_completed_once_per_account). Synthetic rows in one
+      # (20261208190000_signup_completed_once_per_account). Synthetic rows in one
       # rolled-back transaction, this stack only.
       - name: signup_completed once per account — database cases
         run: |
           set -euo pipefail
           docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -v ON_ERROR_STOP=1 \
-            < supabase/tests/20261204150000_signup_completed_once_per_account_regression.sql
+            < supabase/tests/20261208190000_signup_completed_once_per_account_regression.sql
 
       # The same migration as a first apply over pre-cutover rows labelled
       # 'server:signup' (a client's claim): step 2 relabels them untrusted, the
@@ -275,9 +275,9 @@ jobs:
       - name: signup_completed once per account — dedupe before the index
         run: |
           set -euo pipefail
-          cat supabase/tests/20261204150000_signup_completed_once_per_account_dedupe_before.sql \
-              supabase/migrations/20261204150000_signup_completed_once_per_account.sql \
-              supabase/tests/20261204150000_signup_completed_once_per_account_dedupe_after.sql \
+          cat supabase/tests/20261208190000_signup_completed_once_per_account_dedupe_before.sql \
+              supabase/migrations/20261208190000_signup_completed_once_per_account.sql \
+              supabase/tests/20261208190000_signup_completed_once_per_account_dedupe_after.sql \
             | docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -v ON_ERROR_STOP=1
 
       # Two real sessions race the recorder for one account: A records without a
@@ -288,9 +288,9 @@ jobs:
         run: |
           set -euo pipefail
           P="docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -v ON_ERROR_STOP=1"
-          $P < supabase/tests/20261204150000_signup_completed_once_per_account_race_a.sql > "$RUNNER_TEMP/signup-race-a.log" 2>&1 &
+          $P < supabase/tests/20261208190000_signup_completed_once_per_account_race_a.sql > "$RUNNER_TEMP/signup-race-a.log" 2>&1 &
           A=$!
-          $P < supabase/tests/20261204150000_signup_completed_once_per_account_race_b.sql
+          $P < supabase/tests/20261208190000_signup_completed_once_per_account_race_b.sql
           wait "$A" || { cat "$RUNNER_TEMP/signup-race-a.log"; exit 1; }
 
       # D7: the REAL rollback, then the REAL migration again, on this throwaway
@@ -300,11 +300,11 @@ jobs:
       - name: signup_completed once per account — rollback keeps the cutover
         run: |
           set -euo pipefail
-          cat supabase/tests/20261204150000_signup_completed_once_per_account_rollback_cutover_before.sql \
-              supabase/rollbacks/20261204150000_signup_completed_once_per_account.down.sql \
-              supabase/tests/20261204150000_signup_completed_once_per_account_rollback_cutover_between.sql \
-              supabase/migrations/20261204150000_signup_completed_once_per_account.sql \
-              supabase/tests/20261204150000_signup_completed_once_per_account_rollback_cutover_after.sql \
+          cat supabase/tests/20261208190000_signup_completed_once_per_account_rollback_cutover_before.sql \
+              supabase/rollbacks/20261208190000_signup_completed_once_per_account.down.sql \
+              supabase/tests/20261208190000_signup_completed_once_per_account_rollback_cutover_between.sql \
+              supabase/migrations/20261208190000_signup_completed_once_per_account.sql \
+              supabase/tests/20261208190000_signup_completed_once_per_account_rollback_cutover_after.sql \
             | docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -v ON_ERROR_STOP=1
 
       # The same heap the other build jobs give `next build` (quality.yml, e2e-smoke.yml,

@@ -1,5 +1,5 @@
 -- =====================================================================
--- Regression test for 20261204150000_signup_completed_once_per_account.
+-- Regression test for 20261208190000_signup_completed_once_per_account.
 --
 -- Runs ONLY on a throwaway local database (the isolated CI job,
 -- .github/workflows/signup-isolated.yml): `psql -v ON_ERROR_STOP=1 -f`.

@@ -84,7 +84,7 @@ export const FUNNEL_EVENTS = {
   //    signup_completed: ONE completed registration, recorded exactly once
   //    per account by the server when the first onboarding completes
   //    (lib/telemetry/signup-completed.ts; unique in the database since
-  //    20261204150000). No browser emits it.
+  //    20261208190000). No browser emits it.
   signupCompleted: "signup_completed",
   cvUploadStarted: "cv_upload_started",
   cvUploadSucceeded: "cv_upload_succeeded",

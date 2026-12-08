@@ -681,7 +681,7 @@ describe("an UNKNOWN completion count never drops its campaign (Codex P2, 2026-1
  * funnel's reading, given a 7-day window, must agree with the SQL KPI
  * (`signup_completed_7d`: `first_at > now() - interval '7 days'`) case by
  * case. The SAME cases run in SQL as regression C37
- * (supabase/tests/20261204150000_signup_completed_once_per_account_regression.sql),
+ * (supabase/tests/20261208190000_signup_completed_once_per_account_regression.sql),
  * with the same account suffixes and the same expected set.
  */
 describe("7-day window boundaries: the TS reader and the SQL KPI agree (C37)", () => {
@@ -750,7 +750,7 @@ describe("7-day window boundaries: the TS reader and the SQL KPI agree (C37)", (
   });
   it("the SQL regression runs the same cases (C37)", () => {
     const sql = readFileSync(
-      resolve(__dirname, "..", "..", "..", "..", "supabase", "tests", "20261204150000_signup_completed_once_per_account_regression.sql"),
+      resolve(__dirname, "..", "..", "..", "..", "supabase", "tests", "20261208190000_signup_completed_once_per_account_regression.sql"),
       "utf8",
     );
     expect(sql).toContain("PASS C37");

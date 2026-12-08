@@ -70,7 +70,7 @@ describe("J-2 (2.36) production walk writes no funnel row", () => {
     // writer of `signup_completed`, run only when a signed-in person's own
     // session calls it (onboarding completion / repair, with consent). It is
     // not a trigger and no trigger calls it, so a journal save cannot reach it.
-    const RECORDER = "20261204150000_signup_completed_once_per_account.sql";
+    const RECORDER = "20261208190000_signup_completed_once_per_account.sql";
     const dir = join(REPO, "supabase", "migrations");
     const writers = readdirSync(dir)
       .filter((f) => f.endsWith(".sql"))

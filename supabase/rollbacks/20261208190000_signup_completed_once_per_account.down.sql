@@ -1,4 +1,4 @@
--- Rollback for 20261204150000_signup_completed_once_per_account.sql
+-- Rollback for 20261208190000_signup_completed_once_per_account.sql
 -- Removes the recorder, the insert guard, the unique index
 -- uq_pilot_events_signup_completed_once (ONE canonical row per ACCOUNT, on
 -- (profile_id) alone; dropped by name, whatever its shape), the
@@ -40,7 +40,7 @@
 -- app back together with this rollback if signup_completed must be recorded
 -- by the old browser path again.
 -- PR #4003's onboarded_at write guard (trg_profiles_onboarded_at_keep), the
--- precondition of the migration, is NOT touched: it belongs to 20261204070000.
+-- precondition of the migration, is NOT touched: it belongs to 20261204130000.
 -- Rows the recorder wrote keep their completion date (onboarded_at) and their
 -- rebuilt metadata, including the campaign keys and their closed-set
 -- `campaign_source` ('account' | 'first_touch'), a provenance label that no
@@ -72,7 +72,7 @@ begin
     from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.proname = 'ops_product_metrics_v1';
   if v_md5 is null or v_md5 not in ('cddffee16871f6bcdd2f3bf789f9f3ed', '1c73da29de1863deefc64c1677afe098') then
-    raise exception 'ops_product_metrics_v1 drifted since 20261204150000 (md5 %, expected cddffee16871f6bcdd2f3bf789f9f3ed); a later change replaced it, restoring the 20261013140000 body would undo that change. Rollback stopped, nothing changed', coalesce(v_md5, 'missing');
+    raise exception 'ops_product_metrics_v1 drifted since 20261208190000 (md5 %, expected cddffee16871f6bcdd2f3bf789f9f3ed); a later change replaced it, restoring the 20261013140000 body would undo that change. Rollback stopped, nothing changed', coalesce(v_md5, 'missing');
   end if;
 end
 $rb_guard$;

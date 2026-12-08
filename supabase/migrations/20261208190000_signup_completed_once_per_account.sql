@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════
--- 20261204150000 — signup_completed: one completed registration, ONE row.
+-- 20261208190000 — signup_completed: one completed registration, ONE row.
 --
 -- OWNER REQUIREMENT (2026-12-04): a really completed registration is counted
 -- exactly once, whatever the browser, device, re-login or page refresh, and
@@ -60,7 +60,7 @@
 -- constant in code.
 --
 -- APPLY ORDER (enforced by step P below, see the PR body):
---   1. PR #4003's migration 20261204070000 first: it makes
+--   1. PR #4003's migration 20261204130000 first: it makes
 --      `profiles.onboarded_at` server-controlled (trigger
 --      trg_profiles_onboarded_at_keep: set once by onboarding; the signed-in
 --      user can neither set, change nor clear it). The recorder trusts
@@ -356,10 +356,10 @@
 -- function replace + REVOKE + a guarded UPDATE), awaiting the owner's
 -- approval. Apply via Supabase MCP apply_migration only, never
 -- `supabase db push`.
--- Regression: supabase/tests/20261204150000_signup_completed_once_per_account_regression.sql
+-- Regression: supabase/tests/20261208190000_signup_completed_once_per_account_regression.sql
 --   and the dedupe case (…_dedupe_before.sql, then this file, then …_dedupe_after.sql).
 --   and the two-session race (…_race_a.sql with …_race_b.sql, concurrently).
--- ROLLBACK: supabase/rollbacks/20261204150000_signup_completed_once_per_account.down.sql
+-- ROLLBACK: supabase/rollbacks/20261208190000_signup_completed_once_per_account.down.sql
 --   (it first refuses, changing nothing, unless ops_product_metrics_v1 is
 --   still this migration's body, md5 cddffee16871f6bcdd2f3bf789f9f3ed, or
 --   already the restored one: a later reader change is never undone blindly;
@@ -389,7 +389,7 @@ begin
        and t.tgenabled in ('O', 'A')
        and t.tgfoid = coalesce(to_regprocedure('public.profiles_onboarded_at_keep_v1()')::oid, 0)
   ) then
-    raise exception 'trigger trg_profiles_onboarded_at_keep (PR #4003, 20261204070000) is missing on public.profiles; apply it first. Migration stopped';
+    raise exception 'trigger trg_profiles_onboarded_at_keep (PR #4003, 20261204130000) is missing on public.profiles; apply it first. Migration stopped';
   end if;
 end
 $precondition$;
@@ -401,7 +401,7 @@ begin
   select md5(p.prosrc) into v_md5
     from pg_proc p
    where p.pronamespace = 'public'::regnamespace and p.proname = 'ops_product_metrics_v1';
-  -- 1c73…: the 20261013140000 body (production 2026-12-04); 2111…: this
+  -- 1c73…: the 20261013140000 body (production 2026-12-04); cddffee16871f6bcdd2f3bf789f9f3ed: this
   -- migration's own body (a re-run, e.g. the isolated dedupe case).
   if v_md5 is null or v_md5 not in ('1c73da29de1863deefc64c1677afe098', 'cddffee16871f6bcdd2f3bf789f9f3ed') then
     raise exception 'ops_product_metrics_v1 drifted (md5 %), expected 1c73da29de1863deefc64c1677afe098; migration stopped', v_md5;
@@ -426,7 +426,7 @@ as $$
 $$;
 
 comment on function public.pilot_event_environment_v1(jsonb) is
-  'production | non_production of a pilot_events row (server-stamped deploy_env / preview_host). Canonical signup_completed rule. 20261204150000.';
+  'production | non_production of a pilot_events row (server-stamped deploy_env / preview_host). Canonical signup_completed rule. 20261208190000.';
 
 revoke all on function public.pilot_event_environment_v1(jsonb) from public;
 revoke all on function public.pilot_event_environment_v1(jsonb) from anon;
@@ -447,7 +447,7 @@ as $$
 $$;
 
 comment on function public.is_synthetic_qa_account_v1(text, jsonb) is
-  'Synthetic QA identity (app_metadata.qa_synthetic = true, or a qa.*@labourmarket.ai address): the app''s isSyntheticViewer rule. signup_completed recorder and reader. 20261204150000.';
+  'Synthetic QA identity (app_metadata.qa_synthetic = true, or a qa.*@labourmarket.ai address): the app''s isSyntheticViewer rule. signup_completed recorder and reader. 20261208190000.';
 
 revoke all on function public.is_synthetic_qa_account_v1(text, jsonb) from public;
 revoke all on function public.is_synthetic_qa_account_v1(text, jsonb) from anon;
@@ -506,7 +506,7 @@ end
 $$;
 
 comment on function public.pilot_event_route_template_v1(text) is
-  'The stored route of a signup_completed row: path only (no query string, fragment, scheme, host or user info); an /invite/ or /auth/ token segment replaced by [token]. 20261204150000.';
+  'The stored route of a signup_completed row: path only (no query string, fragment, scheme, host or user info); an /invite/ or /auth/ token segment replaced by [token]. 20261208190000.';
 
 revoke all on function public.pilot_event_route_template_v1(text) from public;
 revoke all on function public.pilot_event_route_template_v1(text) from anon;
@@ -537,7 +537,7 @@ create table if not exists public.signup_completed_cutover (
 );
 
 comment on table public.signup_completed_cutover is
-  'signup_completed cutover (one row): cutover_at = first apply of 20261204150000; recorder_row_ids = rows the recorder wrote while its insert guard stood. Read only by SECURITY DEFINER readers. 20261204150000.';
+  'signup_completed cutover (one row): cutover_at = first apply of 20261208190000; recorder_row_ids = rows the recorder wrote while its insert guard stood. Read only by SECURITY DEFINER readers. 20261208190000.';
 
 alter table public.signup_completed_cutover enable row level security;
 revoke all on table public.signup_completed_cutover from public;
@@ -690,7 +690,7 @@ end
 $$;
 
 comment on function public.pilot_events_signup_completed_guard() is
-  'signup_completed rows only through record_signup_completed_v1; any other insert refused (one generic error). 20261204150000.';
+  'signup_completed rows only through record_signup_completed_v1; any other insert refused (one generic error). 20261208190000.';
 
 revoke all on function public.pilot_events_signup_completed_guard() from public;
 revoke all on function public.pilot_events_signup_completed_guard() from anon;
@@ -1175,7 +1175,7 @@ end
 $$;
 
 comment on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) is
-  'The one writer of signup_completed: the caller''s own account, explicit consent, within 30 days of onboarding, once per account (unique index on the account; a canonical row in any environment answers exists to every other); dated at onboarded_at; metadata rebuilt from the app allowlist; route and landing_path reduced to their template; recorder mark; one-way environment of the request (server setting, a caller may only downgrade; no stored row is read as evidence); a later-visit repair from a non-production request is skipped; skipped for an onboarding before the cutover that has a legacy row in the same environment (one without is recorded only within 2 hours before the cutover); the final metadata (server fields and recorder mark included) and a campaign fill never exceed 2048 bytes; a later-visit repair stores repaired=true, locale unknown, app_version null; the account''s stored campaign wins over the caller''s only on the immediate onboarding write of the request that completed onboarding (completed_now mark, onboarding at most 10 minutes old; every other call takes the repair campaign rule) (campaign_source account | first_touch); a campaign needs a real campaign key (utm_source, utm_medium, utm_campaign, utm_content): landing_path or referrer_host alone never wins nor blocks a fill; a later-visit repair never reads the account metadata nor the caller''s metadata campaign keys and uses only a first-touch record whose captured_at lies in [auth.users.created_at, onboarded_at]; a later repair or lost race only fills a row without any campaign and never replaces an existing one. 20261204150000.';
+  'The one writer of signup_completed: the caller''s own account, explicit consent, within 30 days of onboarding, once per account (unique index on the account; a canonical row in any environment answers exists to every other); dated at onboarded_at; metadata rebuilt from the app allowlist; route and landing_path reduced to their template; recorder mark; one-way environment of the request (server setting, a caller may only downgrade; no stored row is read as evidence); a later-visit repair from a non-production request is skipped; skipped for an onboarding before the cutover that has a legacy row in the same environment (one without is recorded only within 2 hours before the cutover); the final metadata (server fields and recorder mark included) and a campaign fill never exceed 2048 bytes; a later-visit repair stores repaired=true, locale unknown, app_version null; the account''s stored campaign wins over the caller''s only on the immediate onboarding write of the request that completed onboarding (completed_now mark, onboarding at most 10 minutes old; every other call takes the repair campaign rule) (campaign_source account | first_touch); a campaign needs a real campaign key (utm_source, utm_medium, utm_campaign, utm_content): landing_path or referrer_host alone never wins nor blocks a fill; a later-visit repair never reads the account metadata nor the caller''s metadata campaign keys and uses only a first-touch record whose captured_at lies in [auth.users.created_at, onboarded_at]; a later repair or lost race only fills a row without any campaign and never replaces an existing one. 20261208190000.';
 
 revoke all on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) from public;
 revoke all on function public.record_signup_completed_v1(text, text, text, text, jsonb, jsonb) from anon;
@@ -1403,7 +1403,7 @@ as $$
 $$;
 
 comment on function public.signup_completed_synthetic_accounts_v1(uuid[]) is
-  'Platform admins only: which of the given account ids (max 1000) are synthetic QA identities (is_synthetic_qa_account_v1). Ids only, no PII. Admin funnel signup_completed column. 20261204150000.';
+  'Platform admins only: which of the given account ids (max 1000) are synthetic QA identities (is_synthetic_qa_account_v1). Ids only, no PII. Admin funnel signup_completed column. 20261208190000.';
 
 revoke all on function public.signup_completed_synthetic_accounts_v1(uuid[]) from public;
 revoke all on function public.signup_completed_synthetic_accounts_v1(uuid[]) from anon;
@@ -1423,13 +1423,13 @@ as $$
 $$;
 
 comment on function public.signup_completed_cutover_v1() is
-  'Platform admins only: the signup_completed cutover (first apply of 20261204150000). A legacy signup_completed row counts only for an onboarding completed before it. 20261204150000.';
+  'Platform admins only: the signup_completed cutover (first apply of 20261208190000). A legacy signup_completed row counts only for an onboarding completed before it. 20261208190000.';
 
 revoke all on function public.signup_completed_cutover_v1() from public;
 revoke all on function public.signup_completed_cutover_v1() from anon;
 grant execute on function public.signup_completed_cutover_v1() to authenticated;
 
--- ROLLBACK (also as supabase/rollbacks/20261204150000_signup_completed_once_per_account.down.sql):
+-- ROLLBACK (also as supabase/rollbacks/20261208190000_signup_completed_once_per_account.down.sql):
 --   (first) add the ids of every 'server:signup' row to
 --   signup_completed_cutover.recorder_row_ids while the guard stands;
 --   drop trigger if exists trg_pilot_events_signup_completed on public.pilot_events;

@@ -77,13 +77,13 @@ vi.mock("./server-funnel", () => ({
 const WEB = resolve(__dirname, "..", "..");
 const REPO = resolve(WEB, "..", "..");
 const read = (p: string) => readFileSync(p, "utf8");
-const MIGRATION = join(REPO, "supabase", "migrations", "20261204150000_signup_completed_once_per_account.sql");
-const ROLLBACK = join(REPO, "supabase", "rollbacks", "20261204150000_signup_completed_once_per_account.down.sql");
-const REGRESSION = join(REPO, "supabase", "tests", "20261204150000_signup_completed_once_per_account_regression.sql");
-const DEDUPE_BEFORE = join(REPO, "supabase", "tests", "20261204150000_signup_completed_once_per_account_dedupe_before.sql");
-const DEDUPE_AFTER = join(REPO, "supabase", "tests", "20261204150000_signup_completed_once_per_account_dedupe_after.sql");
-const RACE_A = join(REPO, "supabase", "tests", "20261204150000_signup_completed_once_per_account_race_a.sql");
-const RACE_B = join(REPO, "supabase", "tests", "20261204150000_signup_completed_once_per_account_race_b.sql");
+const MIGRATION = join(REPO, "supabase", "migrations", "20261208190000_signup_completed_once_per_account.sql");
+const ROLLBACK = join(REPO, "supabase", "rollbacks", "20261208190000_signup_completed_once_per_account.down.sql");
+const REGRESSION = join(REPO, "supabase", "tests", "20261208190000_signup_completed_once_per_account_regression.sql");
+const DEDUPE_BEFORE = join(REPO, "supabase", "tests", "20261208190000_signup_completed_once_per_account_dedupe_before.sql");
+const DEDUPE_AFTER = join(REPO, "supabase", "tests", "20261208190000_signup_completed_once_per_account_dedupe_after.sql");
+const RACE_A = join(REPO, "supabase", "tests", "20261208190000_signup_completed_once_per_account_race_a.sql");
+const RACE_B = join(REPO, "supabase", "tests", "20261208190000_signup_completed_once_per_account_race_b.sql");
 
 /** The route-template cases, shared by the app rule and the SQL regression (C24). */
 const ROUTE_CASES: ReadonlyArray<readonly [string | null, string]> = [
@@ -610,7 +610,7 @@ describe("server funnel: a known refusal never reads the account's campaign", ()
   });
 });
 
-describe("migration 20261204150000 (database half of exactly-once)", () => {
+describe("migration 20261208190000 (database half of exactly-once)", () => {
   const sql = read(MIGRATION);
   const code = sql.replace(/--[^\n]*/g, "");
   const recorder = code.slice(
@@ -907,7 +907,7 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(code).not.toMatch(/count\(\*\) from events where event_name = 'signup_completed'/);
   });
   it("declares the dependency on #4003 (onboarded_at server-controlled) and the apply order", () => {
-    expect(sql).toMatch(/PR #4003's migration 20261204070000 first/);
+    expect(sql).toMatch(/PR #4003's migration 20261204130000 first/);
   });
   it("rollout order: the APP deploys first, then the migration; the gap stays pending for the repair (Codex P2)", () => {
     expect(sql).toMatch(/2\. THE APP DEPLOY FIRST \(merge of this PR, deploy-vps\), THEN\s+--\s+3\. this migration, WITHIN 2 HOURS AFTER THE APP DEPLOY IS HEALTHY/);
@@ -1176,17 +1176,17 @@ describe("migration 20261204150000 (database half of exactly-once)", () => {
     expect(raceA.slice(waitIndex)).toMatch(/pg_backend_pid\(\) = any \(pg_blocking_pids\(a\.pid\)\)[\s\S]*\ncommit;/);
     expect(raceB.indexOf("select pg_advisory_lock(5204, 1501);")).toBeLessThan(raceB.indexOf("public.record_signup_completed_v1("));
     // D7: the real rollback, then the real migration, in CI.
-    expect(read(join(REPO, "supabase", "tests", "20261204150000_signup_completed_once_per_account_rollback_cutover_between.sql"))).toMatch(/FAIL D7: the rollback dropped the cutover table/);
-    expect(read(join(REPO, "supabase", "tests", "20261204150000_signup_completed_once_per_account_rollback_cutover_after.sql"))).toMatch(/FAIL D7: the re-apply moved the cutover/);
+    expect(read(join(REPO, "supabase", "tests", "20261208190000_signup_completed_once_per_account_rollback_cutover_between.sql"))).toMatch(/FAIL D7: the rollback dropped the cutover table/);
+    expect(read(join(REPO, "supabase", "tests", "20261208190000_signup_completed_once_per_account_rollback_cutover_after.sql"))).toMatch(/FAIL D7: the re-apply moved the cutover/);
     const workflow = read(join(REPO, ".github", "workflows", "signup-isolated.yml"));
-    expect(workflow).toContain("supabase/tests/20261204150000_signup_completed_once_per_account_regression.sql");
+    expect(workflow).toContain("supabase/tests/20261208190000_signup_completed_once_per_account_regression.sql");
     expect(workflow).toMatch(
-      /cat supabase\/tests\/20261204150000_signup_completed_once_per_account_dedupe_before\.sql \\\s+supabase\/migrations\/20261204150000_signup_completed_once_per_account\.sql \\\s+supabase\/tests\/20261204150000_signup_completed_once_per_account_dedupe_after\.sql/,
+      /cat supabase\/tests\/20261208190000_signup_completed_once_per_account_dedupe_before\.sql \\\s+supabase\/migrations\/20261208190000_signup_completed_once_per_account\.sql \\\s+supabase\/tests\/20261208190000_signup_completed_once_per_account_dedupe_after\.sql/,
     );
-    expect(workflow).toContain("< supabase/tests/20261204150000_signup_completed_once_per_account_race_a.sql > \"$RUNNER_TEMP/signup-race-a.log\" 2>&1 &");
-    expect(workflow).toContain("< supabase/tests/20261204150000_signup_completed_once_per_account_race_b.sql");
+    expect(workflow).toContain("< supabase/tests/20261208190000_signup_completed_once_per_account_race_a.sql > \"$RUNNER_TEMP/signup-race-a.log\" 2>&1 &");
+    expect(workflow).toContain("< supabase/tests/20261208190000_signup_completed_once_per_account_race_b.sql");
     expect(workflow).toMatch(
-      /cat supabase\/tests\/20261204150000_signup_completed_once_per_account_rollback_cutover_before\.sql \\\s+supabase\/rollbacks\/20261204150000_signup_completed_once_per_account\.down\.sql \\\s+supabase\/tests\/20261204150000_signup_completed_once_per_account_rollback_cutover_between\.sql \\\s+supabase\/migrations\/20261204150000_signup_completed_once_per_account\.sql \\\s+supabase\/tests\/20261204150000_signup_completed_once_per_account_rollback_cutover_after\.sql/,
+      /cat supabase\/tests\/20261208190000_signup_completed_once_per_account_rollback_cutover_before\.sql \\\s+supabase\/rollbacks\/20261208190000_signup_completed_once_per_account\.down\.sql \\\s+supabase\/tests\/20261208190000_signup_completed_once_per_account_rollback_cutover_between\.sql \\\s+supabase\/migrations\/20261208190000_signup_completed_once_per_account\.sql \\\s+supabase\/tests\/20261208190000_signup_completed_once_per_account_rollback_cutover_after\.sql/,
     );
   });
   it("the human-gate annotation is optional here: absent before the owner's approval, present after", () => {
@@ -2179,7 +2179,7 @@ describe("a repaired row stores no locale or build (Codex P3 round 11)", () => {
  * skipped. Deploying this change without #4015 would write a device marker
  * the notice does not list, so this suite FAILS until #4015 is on the branch:
  * merge #4015 first, then merge main into this branch (the same pattern as
- * the #4003 precondition of migration 20261204150000).
+ * the #4003 precondition of migration 20261208190000).
  */
 const NOTICE_MESSAGES = join(WEB, "messages");
 

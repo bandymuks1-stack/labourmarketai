@@ -81,7 +81,7 @@ export function evaluateSignals(s: MetricsSnapshot, p: MonitorProbes): SignalRes
   // registration works, a false P1. The started side (consent-gated) can only
   // be SMALLER than the people who really finished, so a mismatch can never
   // raise a BREACH by itself. Missing (the ops body before migration
-  // 20261204150000) → UNKNOWN, never a guess.
+  // 20261208190000) → UNKNOWN, never a guess.
   // RESIDUAL (Codex P2, 2026-12-05; stated, no code change): onboarded_at
   // has no environment, so onboardings finished on a PREVIEW deployment
   // (same database) count as completions too and can keep this alert at OK

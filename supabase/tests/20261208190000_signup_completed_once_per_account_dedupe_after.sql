@@ -1,5 +1,5 @@
 -- =====================================================================
--- Dedupe case for 20261204150000_signup_completed_once_per_account, part 3
+-- Dedupe case for 20261208190000_signup_completed_once_per_account, part 3
 -- of 3 (see …_dedupe_before.sql). Asserts what the migration did to the
 -- pre-cutover 'server:signup' rows, then ROLLS BACK the whole transaction.
 -- =====================================================================

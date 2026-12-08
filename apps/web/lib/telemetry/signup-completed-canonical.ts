@@ -6,7 +6,7 @@
  * ONLY an account whose onboarding is complete (`profiles.onboarded_at` set)
  * counts at all, and never a synthetic QA identity (isSyntheticViewer).
  *
- * WHICH ROW (migration 20261204150000, Codex P2):
+ * WHICH ROW (migration 20261208190000, Codex P2):
  *   - an account WITH a CANONICAL row (`session_id = 'server:signup'`,
  *     written by the database recorder `record_signup_completed_v1` when
  *     onboarding completed, dated at `profiles.onboarded_at`) counts at THAT
@@ -267,7 +267,7 @@ function isEarlier(a: SignupCompletedRowLike, b: SignupCompletedRowLike): boolea
  * segment after /invite/ (and anything after it) and a token-looking segment
  * under /auth/ (not a route word: lowercase letters and hyphens) become
  * "[token]". Bounded to 240. The database applies the same rule
- * (`pilot_event_route_template_v1`, migration 20261204150000), pinned by
+ * (`pilot_event_route_template_v1`, migration 20261208190000), pinned by
  * the same cases.
  */
 export function signupRouteTemplate(route: string | null | undefined): string {
@@ -322,12 +322,12 @@ export function redactRouteTokens(route: string): string {
  *  ({@link signupRouteTemplate}), never as supplied, so a first landing on an
  *  invitation link cannot carry its token into a row. `referrer_host` is a
  *  host, not a path. The database recorder applies the same rule to the
- *  same keys (`pilot_event_route_template_v1`, migration 20261204150000). */
+ *  same keys (`pilot_event_route_template_v1`, migration 20261208190000). */
 export const PATH_LIKE_ATTRIBUTION_KEYS: readonly string[] = ["landing_path"];
 
 /** A bare host, optionally with a port: no scheme, path, query, user info
  *  or spaces. The recorder applies the same pattern
- *  (`^[a-z0-9.-]+(:[0-9]+)?$`, migration 20261204150000). */
+ *  (`^[a-z0-9.-]+(:[0-9]+)?$`, migration 20261208190000). */
 const BARE_HOST = /^[a-z0-9.-]+(:[0-9]+)?$/;
 
 /** Pure (Codex P2, 2026-12-05): `referrer_host` lower-cased and trimmed when

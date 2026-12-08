@@ -1,5 +1,5 @@
 -- =====================================================================
--- Dedupe case for 20261204150000_signup_completed_once_per_account, part 1
+-- Dedupe case for 20261208190000_signup_completed_once_per_account, part 1
 -- of 3: run as `cat before.sql migration.sql after.sql | psql` on a
 -- THROWAWAY local database only (.github/workflows/signup-isolated.yml).
 -- One transaction, ROLLED BACK by part 3. Never point this at production.
