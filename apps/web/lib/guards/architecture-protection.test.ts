@@ -125,7 +125,10 @@ describe("(a) CODEOWNERS covers exactly the mechanism tier of the protected list
     const rules = codeownersRules();
     for (const r of rules) expect(mechanism.has(r.pattern), r.pattern).toBe(true);
     expect(rules.map((r) => r.pattern).sort()).toEqual([...mechanism].sort());
-    expect(LIST.paths.find((e) => e.pattern === "supabase/migrations/**")?.tier).toBe("mechanism");
+    // Owner-only: SQL and the architecture decisions (owner order 2026-12-08).
+    for (const p of ["supabase/migrations/**", "docs/OWNER_TARGET_ARCHITECTURE_V1.md", "docs/PLATFORM_DOCTRINE.md", "docs/DECISIONS/**"]) {
+      expect(LIST.paths.find((e) => e.pattern === p)?.tier, p).toBe("mechanism");
+    }
   });
 
   it("every protected pattern matches at least one real file", () => {

@@ -13,6 +13,9 @@
 # own GitHub identity (bot account or GitHub App), this stays the owner's login:
 # an agent identity is never a code owner.
 
+/docs/OWNER_TARGET_ARCHITECTURE_V1.md @bandymuks1-stack
+/docs/PLATFORM_DOCTRINE.md @bandymuks1-stack
+/docs/DECISIONS/** @bandymuks1-stack
 /supabase/migrations/** @bandymuks1-stack
 /CLAUDE.md @bandymuks1-stack
 /AGENTS.md @bandymuks1-stack
