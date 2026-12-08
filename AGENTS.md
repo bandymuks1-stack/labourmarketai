@@ -6,6 +6,34 @@
 
 ---
 
+## Owner final directive: full operation (2026-12-08)
+
+**Owner instruction, 2026-12-08 (night). Binding on Codex, Claude Code and every other agent. It reconciles earlier temporary restrictions; where an older document says otherwise, this section wins.**
+
+- LabourMarket.ai must work fully: every payment path and paid plan (FREE 0 / START 95 / BUSINESS 495 / PREMIUM 995), registration, the work journal, Living CV and all earlier approved functions.
+- "No new features" does not forbid finishing and activating functions that are already approved.
+- Earlier temporary disables (public LIVE payments off, BUSINESS / PREMIUM not sellable, pilot-only billing, switched-off flags) are **unfinished work to complete**, not permanent product limits.
+- Real public payments are activated once the required legal, technical and security checks are evidenced:
+  - legal: terms, VAT / Stripe Tax, withdrawal and refund, invoices;
+  - technical: a test-mode end-to-end run, webhooks, invoices;
+  - security: the usual review.
+
+  Missing legal documents are prepared, broken functions are fixed and missing tests are run, by agents, without asking again.
+- Agents audit the platform for disabled, unfinished, blocked or partly working functions and remove the blockers themselves, within the approved architecture and the security rules.
+- Agents do not re-ask questions the owner has answered and do not ask permission to finish approved functions. They contact the owner only for actions they objectively cannot do, or for mandatory personal approvals.
+- **Still binding:**
+  - the per-PR merge approval;
+  - `owner-approve <sha>` for protection mechanisms;
+  - a separate owner approval for each production SQL apply;
+  - no guard bypass;
+  - no personal data in public text;
+  - existing individual pilot terms are not changed arbitrarily.
+- Non-negotiable 3 below ("no billing changes without explicit owner approval") is satisfied for this activation work by this directive. A purchase or paid commitment made in the company's name still needs its own approval.
+
+The goal is a fully working, commercially active, revenue-generating platform, not a permanent pilot.
+
+---
+
 ## Mandatory continuity between agents
 
 **Owner instruction, 2026-11-27. Binding on Codex, Claude Code and every other
