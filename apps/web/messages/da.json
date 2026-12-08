@@ -20528,9 +20528,9 @@
     },
     "control": {
       "title": "Brugsmåling og kampagnetilskrivning",
-      "granted": "Du har givet tilladelse. Du kan til enhver tid trække den tilbage; elementerne fjernes så fra denne enhed.",
-      "refused": "Du har afvist. Intet til måling gemmes på denne enhed.",
-      "undecided": "Du har ikke valgt endnu, så intet til måling gemmes.",
+      "granted": "Du har tilladt måling. Du kan når som helst trække dit samtykke tilbage.",
+      "refused": "Du har afvist måling i denne browser.",
+      "undecided": "Der er ikke noget gyldigt valg. Måling i denne browser er slået fra.",
       "allow": "Tillad",
       "refuse": "Afvis"
     }
