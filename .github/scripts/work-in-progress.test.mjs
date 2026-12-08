@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import test from "node:test";
-import { encodeCoordinatorRegister, evaluateAdmission, evaluateClaimTransition, evaluateOpeningBinding, readClaims, readWorkRegistry } from "./work-in-progress.mjs";
+import { QUEUE_CUTOVER, countAgentQueue, encodeCoordinatorRegister, evaluateAdmission, evaluateClaimTransition, evaluateOpeningBinding, queueBaselineDrift, queueSummary, readClaims, readWorkRegistry } from "./work-in-progress.mjs";
 
 const owner = "owner";
 const sha = "a".repeat(40);
@@ -318,16 +318,83 @@ const { publicKey, privateKey } = generateKeyPairSync("ed25519");
 const executor = { appId: 20, botId: 21, commentId: 22, publicKey: publicKey.export({ type: "spki", format: "pem" }) };
 const ownerLane = comment("WIP: OI-12 fix/one s1 ACTIVE #4023@" + openedAt);
 const managedClaim = { ...claim, pull: pr.number, openedAt };
-const executorComment = (claims = [managedClaim]) => ({
+const executorComment = (claims = [managedClaim], at = openedAt) => ({
   id: executor.commentId,
   issue_url: "https://api.github.com/repos/bandymuks1-stack/labourmarketai/issues/3265",
   user: { id: executor.botId, type: "Bot" },
   performed_via_github_app: { id: executor.appId },
-  updated_at: openedAt,
+  updated_at: at,
   body: encodeCoordinatorRegister({
     ownerClaims: readClaims([ownerLane], owner), claims, commentId: executor.commentId,
-    privateKey, now: Date.parse(openedAt),
+    privateKey, now: Date.parse(at),
   }),
+});
+
+const pinnedPr = { ...pr, number: 3021, state: "open", body: null, draft: true,
+  user: { id: 8, type: "User" }, created_at: "2026-12-01T10:00:00Z", updated_at: "2026-12-02T10:00:00Z",
+  head: { ...pr.head, ref: "held/legacy", repo: { ...headRepo, id: 1243113536 } } };
+const pin = { number: pinnedPr.number, branch: pinnedPr.head.ref, sha, seenAt: pinnedPr.updated_at };
+const queueBaseline = { cutoverAt: QUEUE_CUTOVER, historical: [pin] };
+const signedAfterCutover = "2026-12-08T10:00:00Z";
+const botPr = { ...pinnedPr, number: 4029, user: { type: "Bot", login: "dependabot[bot]", id: 49699333 },
+  head: { ...pinnedPr.head, ref: "dependabot/npm_and_yarn/web" } };
+const registryWithQueue = (claims = [], policy = queueBaseline) =>
+  readWorkRegistry([ownerLane, executorComment(claims, signedAfterCutover)], owner, { ...executor, queueBaseline: policy });
+
+test("only the verified register enables a protected historical baseline and exact Dependabot identity", () => {
+  const registry = registryWithQueue();
+  const pulls = [...backlog, pinnedPr, botPr];
+  for (const raw of [undefined, queueBaseline, { ...registry.queue }]) {
+    // Decision B holds without a baseline; the historical backlog does not.
+    assert.deepEqual(countAgentQueue({ pulls, claims: [], queue: raw }), { charged: 11, historical: 0, dependabot: 1 });
+  }
+  assert.deepEqual(countAgentQueue({ pulls, ...registry }), { charged: 10, historical: 1, dependabot: 1 });
+  const charge = (candidate) => assert.equal(countAgentQueue({ ...registry, pulls: [candidate] }).charged, 1);
+  // A comment, label or reopen after the cutover leaves the head unchanged.
+  assert.equal(countAgentQueue({ ...registry, pulls: [{ ...pinnedPr, updated_at: "2026-12-08T06:19:47Z" }] }).historical, 1);
+  for (const changed of [{ created_at: "2026-12-03T00:00:00Z" }, { created_at: null }, { number: 4060 }, { user: null },
+    { head: { ...pinnedPr.head, sha: "b".repeat(40) } }, { head: { ...pinnedPr.head, ref: "renamed" } },
+    { head: { ...pinnedPr.head, repo: headRepo } }, { head: { ...pinnedPr.head, repo: { id: 1243113536, full_name: "fork/repo" } } }]) {
+    charge({ ...pinnedPr, ...changed });
+  }
+  for (const changed of [{ id: 1 }, { id: "49699333" }, { type: "User" }, { login: "other[bot]" }]) {
+    charge({ ...botPr, user: { ...botPr.user, ...changed } });
+  }
+  for (const policy of [null, {}, { ...queueBaseline, cutoverAt: "2099-12-01T00:00:00Z" },
+    { ...queueBaseline, cutoverAt: "2026-12-07T00:00:00Z" }, { ...queueBaseline, cutoverAt: "2026-12-08T00:00:00.000Z" },
+    { ...queueBaseline, historical: [{ ...pin, extra: true }] },
+    { ...queueBaseline, historical: [pin, pin] },
+    ...[{ number: 4023 }, { branch: claim.branch }, { seenAt: QUEUE_CUTOVER }, { seenAt: undefined },
+      { updatedAt: pin.seenAt }, { sha: "" }].map((x) =>
+      ({ ...queueBaseline, historical: [{ ...pin, ...x }] }))]) {
+    assert.throws(() => registryWithQueue([], policy), /WIP_QUEUE_BASELINE_INVALID/);
+  }
+  const bad = { ...executorComment(), performed_via_github_app: null };
+  assert.throws(() => readWorkRegistry([ownerLane, bad], owner, { ...executor, queueBaseline }),
+    /WIP_COORDINATOR_SNAPSHOT_UNVERIFIED/);
+});
+
+test("resuming a parked PR needs capacity and a bound WAITING claim stays charged until closure", () => {
+  const registry = registryWithQueue();
+  const pulls = [...backlog, pinnedPr, botPr];
+  const resume = (values = {}) => evaluateAdmission({ ...context, ...registry, pulls, pull: pinnedPr,
+    branch: pin.branch, resuming: true, session: claim.session, ...values });
+  assert.match(resume().join(), /10 open/);
+  assert.deepEqual(resume({ pulls: pulls.slice(1) }), []);
+  assert.deepEqual(resume({ resuming: false }), []); // An untouched historical PR remains reviewable.
+  const changed = { ...pinnedPr, updated_at: openedAt, head: { ...pinnedPr.head, sha: "b".repeat(40) } };
+  assert.match(resume({ pull: changed, resuming: false, action: "synchronize" }).join(), /signed queue activation/);
+  assert.match(resume({ pull: changed, resuming: false, pulls: [changed], claims: active }).join(), /signed queue activation/);
+  const own = { ...managedClaim, pull: pin.number, branch: pin.branch, openedAt: pinnedPr.created_at };
+  for (const state of ["ACTIVE", "WAITING"]) {
+    const bound = registryWithQueue([{ ...own, state }]);
+    assert.deepEqual(countAgentQueue({ ...bound, pulls }), { charged: 11, historical: 0, dependabot: 1 });
+    assert.deepEqual(resume(bound), []); // Existing admitted work can still be fixed above the cap.
+  }
+  const reserve = (rows, registered) => evaluateAdmission({ ...context, ...registered, pulls: rows, reserving: true });
+  assert.match(reserve(pulls, registry).join(), /10 open/);
+  assert.deepEqual(reserve(pulls.slice(1), registry), []);
+  assert.match(reserve(pulls.slice(1), { claims: [] }).join(), /10 open/);
 });
 
 test("shared registry supplies the same authenticated claim to resume and PR admission", () => {
@@ -395,4 +462,54 @@ test("managed snapshots require complete opening bindings and use the signed rev
   const reformatted = { ...entry, body: entry.body.replace(' {"payload":', ' { "payload": ') };
   assert.equal(readWorkRegistry([ownerLane, entry], owner, executor).revision,
     readWorkRegistry([ownerLane, reformatted], owner, executor).revision);
+});
+
+test("owner queue rule: many historical PRs never block, the 11th active PR is refused", () => {
+  const legacy = Array.from({ length: 15 }, (_, n) => ({ ...pinnedPr, number: 3000 + n,
+    head: { ...pinnedPr.head, ref: "held/" + n } }));
+  const pins = legacy.map((p) => ({ number: p.number, branch: p.head.ref, sha, seenAt: p.updated_at }));
+  const registry = registryWithQueue([], { cutoverAt: QUEUE_CUTOVER, historical: pins });
+  const charged = (count) => Array.from({ length: count }, (_, n) => ({ ...pinnedPr, number: 4100 + n,
+    body: "Work item: OI-" + (60 + n), head: { ...pinnedPr.head, ref: "fix/q-" + n } }));
+  const fresh = { ...pinnedPr, number: 4200, body: "Work item: OI-12", head: { ...pinnedPr.head, ref: claim.branch } };
+  const own = [{ ...claim }];
+  const admitOwn = (open) => evaluateAdmission({ ...context, queue: registry.queue, claims: own,
+    pulls: [...legacy, ...open, fresh], pull: fresh, action: "opened", openedAt: fresh.created_at });
+  assert.deepEqual(admitOwn(charged(9)), []);
+  assert.match(admitOwn(charged(10)).join(), /10 open/);
+  assert.equal(queueSummary({ queue: registry.queue, claims: own, pulls: [...legacy, ...charged(9), fresh] }),
+    "active queue 10/10, historical 15, dependabot 0 (not in the 10)");
+  // Without the protected baseline every legacy PR is charged (fail closed).
+  assert.match(evaluateAdmission({ ...context, claims: own, pulls: [...legacy, fresh], pull: fresh,
+    action: "opened", openedAt: fresh.created_at }).join(), /10 open/);
+  // A new commit on a pinned PR moves it into the active queue; a closed pin only shrinks.
+  const moved = { ...legacy[0], head: { ...legacy[0].head, sha: "d".repeat(40) } };
+  assert.deepEqual(countAgentQueue({ ...registry, pulls: [moved, ...legacy.slice(1)] }),
+    { charged: 1, historical: 14, dependabot: 0 });
+  assert.deepEqual(queueBaselineDrift({ ...registry, pulls: legacy.slice(5) }), []);
+  assert.deepEqual(queueBaselineDrift({ ...registry,
+    pulls: [{ ...legacy[0], head: { ...legacy[0].head, ref: "swapped" } }] }), [legacy[0].number]);
+});
+
+test("decision B: exact Dependabot needs no register ID or slot; humans and other bots still do", () => {
+  const deps = [4029, 4030, 4031].map((number) => ({ ...botPr, number, state: "open",
+    head: { ...botPr.head, ref: "dependabot/npm_and_yarn/p" + number } }));
+  const admitBot = (pull, pulls = deps) => evaluateAdmission({ ...context, item: undefined, branch: undefined,
+    claims: [], pulls, pull, action: "opened", openedAt: pull.created_at });
+  for (const pull of deps) assert.deepEqual(admitBot(pull), []);
+  // Null work items never collide with each other.
+  const human = { ...deps[0], number: 4040, user: { id: 8, type: "User", login: "someone" },
+    head: { ...deps[0].head, ref: "fix/no-id" } };
+  const humanProblems = admitBot(human, [...deps, human]);
+  assert.match(humanProblems.join(), /existing register ID/);
+  assert.doesNotMatch(humanProblems.join(), /existing open PR or coordination claim/);
+  for (const user of [{ ...botPr.user, login: "other[bot]" }, { ...botPr.user, id: 1 }, { ...botPr.user, type: "User" }]) {
+    assert.match(admitBot({ ...deps[0], user }).join(), /existing register ID/);
+  }
+  const forked = { ...deps[0], head: { ...deps[0].head, repo: { full_name: "fork/repo", id: 5 } } };
+  assert.match(admitBot(forked).join(), /project repository/);
+  assert.deepEqual(countAgentQueue({ pulls: deps, claims: [] }), { charged: 0, historical: 0, dependabot: 3 });
+  // An agent claim on a Dependabot branch gets no exemption from the 5 ACTIVE limit.
+  assert.match(evaluateAdmission({ ...context, item: "OI-12", branch: deps[0].head.ref, claims: active,
+    pulls: deps, pull: deps[0], resuming: true, session: "s9", openedAt: deps[0].created_at }).join(), /5 active/);
 });

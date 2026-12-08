@@ -10,6 +10,11 @@ const lastLegacyPull = 4022;
 const intakePolicyStart = '2026-12-05T11:00:00Z';
 const openLimit = 10;
 const activeLimit = 5;
+// Owner rule 2026-12-08: the historical backlog is frozen at this instant.
+// A protected baseline may pin only PRs whose head predates it.
+export const QUEUE_CUTOVER = "2026-12-08T00:00:00Z";
+const projectRepoId = 1243113536;
+const dependabotId = 49699333;
 const itemPattern = /^(?:OI-\d+|FN-\d+(?:\.\d+)+)$/;
 const branchPattern = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
 const claimPattern = /^WIP: (\S+) (\S+) (\S+) (ACTIVE|WAITING|DONE)(?: #(\d+)(?:@(\S+))?)?$/;
@@ -72,7 +77,10 @@ function gitHubTimestamp(value) {
 }
 
 function isCoordinatorClaim(claim) {
-  if (!claim || typeof claim !== "object" || Object.keys(claim).length !== 6) return false;
+  if (!claim || typeof claim !== "object") return false;
+  const parked = Object.hasOwn(claim, "parked");
+  if (Object.keys(claim).length !== (parked ? 7 : 6) ||
+      (parked && (claim.parked !== true || claim.state !== "WAITING" || !safeId(claim.pull)))) return false;
   const { item, branch, session, state, pull, openedAt } = claim;
   return typeof item === "string" && itemPattern.test(item) &&
     typeof branch === "string" && branchPattern.test(branch) &&
@@ -148,7 +156,123 @@ export function readWorkRegistry(comments, owner, executor) {
   if (snapshot.claims.filter((claim) => claim.state === "ACTIVE").length > activeLimit) {
     throw new Error("WIP_COORDINATOR_ACTIVE_LIMIT");
   }
-  return { claims: snapshot.claims, revision: registryDigest(signedPayload) };
+  return { claims: snapshot.claims, revision: registryDigest(signedPayload),
+    ...verifiedQueue(executor, ownerClaims, snapshot.claims, writtenSecond) };
+}
+
+// A queue policy is inert until the protected checkout pins the cutover
+// and the existing signed register verifies. Raw PR input is never a policy.
+const verifiedQueues = new WeakMap();
+
+function verifiedQueue(executor, ownerClaims, signedClaims, signedSecond) {
+  const policy = executor.queueBaseline;
+  const invalid = () => { throw new Error("WIP_QUEUE_BASELINE_INVALID"); };
+  if (policy === undefined) {
+    if (signedClaims.some((c) => c.parked)) invalid();
+    return {};
+  }
+  if (executor.enabled === false || policy?.cutoverAt !== QUEUE_CUTOVER ||
+      policy.cutoverAt > signedSecond || !Array.isArray(policy.historical)) invalid();
+  const pins = new Map(), branches = new Set();
+  // seenAt is GitHub server time, before the cutover, at which the pinned
+  // sha was already the PR head (a pre-cutover export's updated_at, or the
+  // first CI run for that head). Comments or labels after the cutover do not
+  // matter; only a different head (a new commit) or a claim does.
+  for (const pin of policy.historical) {
+    if (!pin || typeof pin !== "object" ||
+        Object.keys(pin).some((key) => !["number", "branch", "sha", "seenAt", "initialWaiting"].includes(key)) ||
+        !safeId(pin.number) || pin.number > lastLegacyPull || pins.has(pin.number) ||
+        typeof pin.branch !== "string" || !branchPattern.test(pin.branch) || branches.has(pin.branch) ||
+        typeof pin.sha !== "string" || !/^[a-f0-9]{40}$/.test(pin.sha) ||
+        !gitHubTimestamp(pin.seenAt) || pin.seenAt >= policy.cutoverAt) invalid();
+    const waiting = pin.initialWaiting;
+    const source = ownerClaims.filter((c) => c.pull === pin.number || c.branch === pin.branch || c.item === waiting?.item);
+    if (waiting === undefined) {
+      if (source.length) invalid();
+    } else {
+      const [row] = source;
+      if (source.length !== 1 || row.state !== "WAITING" || row.pull !== pin.number || row.branch !== pin.branch ||
+          row.item !== waiting?.item || !gitHubTimestamp(waiting.openedAt) || waiting.openedAt > pin.seenAt ||
+          (row.openedAt !== null && row.openedAt !== waiting.openedAt)) invalid();
+    }
+    pins.set(pin.number, { branch: pin.branch, sha: pin.sha, seenAt: pin.seenAt,
+      initialWaiting: waiting && { item: waiting.item, openedAt: waiting.openedAt } });
+    branches.add(pin.branch);
+  }
+  // The signed marker may only originate at cutover. Activation builds a
+  // fresh ACTIVE claim without it. Neither pause nor transfer recreates it.
+  for (const c of signedClaims) {
+    if (!c.parked) continue;
+    const pin = pins.get(c.pull);
+    if (!pin?.initialWaiting || pin.branch !== c.branch ||
+        pin.initialWaiting.item !== c.item || pin.initialWaiting.openedAt !== c.openedAt) invalid();
+  }
+  const queue = Object.freeze({});
+  verifiedQueues.set(queue, pins);
+  return { queue };
+}
+
+// Owner decision B: the exact Dependabot identity on a project branch is
+// counted and checked, but never takes one of the agents' 10 PR slots.
+function isDependabotPull(pr) {
+  return projectPull(pr) && pr.head.repo.id === projectRepoId && pr.user?.type === "Bot" &&
+    pr.user.id === dependabotId && pr.user.login === "dependabot[bot]";
+}
+
+// A bound ACTIVE or WAITING claim cannot finish while its PR is open.
+// Pausing or transferring therefore cannot put a promoted PR back into
+// history, and a new commit changes the head sha for good (agents never
+// force-push). Never trust Git author/committer times, labels, drafts or
+// PR body flags.
+function queueClass(pr, claims, pins) {
+  if (isDependabotPull(pr)) return "dependabot";
+  if (!pins || !projectPull(pr) || pr.head.repo.id !== projectRepoId) return "charged";
+  const pin = pins.get(pr.number);
+  if (!pin || pr.user?.type !== "User" || !safeId(pr.user.id) ||
+      !gitHubTimestamp(pr.created_at) || pr.created_at > pin.seenAt ||
+      pr.head.ref !== pin.branch || pr.head.sha !== pin.sha) return "charged";
+  const bound = claims.filter((c) => c.pull === pr.number || c.branch === pin.branch);
+  if (pin.initialWaiting) {
+    return bound.length === 1 && bound[0].parked === true && bound[0].pull === pr.number ? "historical" : "charged";
+  }
+  return bound.length ? "charged" : "historical";
+}
+
+export function countAgentQueue({ pulls, claims, queue }) {
+  const pins = verifiedQueues.get(queue);
+  const counts = { charged: 0, historical: 0, dependabot: 0 };
+  for (const pr of pulls) counts[queueClass(pr, claims, pins)]++;
+  return counts;
+}
+
+/** Report line: ACTIVE reservations without an open PR also hold a queue place. */
+export function queueSummary({ pulls, claims, queue }) {
+  const counts = countAgentQueue({ pulls, claims, queue });
+  const reserved = claims.filter((claim) => claim.state === "ACTIVE" && !pulls.some((pr) =>
+    projectPull(pr) && pr.head.ref === claim.branch &&
+    (claim.pull ? pr.number === claim.pull : readItem(pr.body) === claim.item))).length;
+  return `active queue ${counts.charged + reserved}/${openLimit}, historical ${counts.historical}` +
+    `, dependabot ${counts.dependabot} (not in the ${openLimit})`;
+}
+
+/**
+ * Activation check: a pinned number may close or merge (the backlog shrinks),
+ * but it may never reappear under another branch, and a WAITING claim pinned
+ * at cutover must carry its signed marker.
+ */
+export function queueBaselineDrift({ pulls, claims, queue }) {
+  const pins = verifiedQueues.get(queue);
+  if (!pins) return [];
+  const drift = [];
+  for (const [number, pin] of pins) {
+    const pr = pulls.find((candidate) => candidate.number === number);
+    if (!pr) continue;
+    if (!projectPull(pr) || pr.head.ref !== pin.branch) { drift.push(number); continue; }
+    const waiting = pin.initialWaiting;
+    if (waiting && pr.head.sha === pin.sha && claims.some((c) => c.pull === number && !c.parked &&
+        c.state === "WAITING" && c.item === waiting.item && c.openedAt === waiting.openedAt)) drift.push(number);
+  }
+  return drift;
 }
 
 function readItem(body = "") {
@@ -183,18 +307,28 @@ export function evaluateAdmission({
   pull = null, action = "", reserving = false, resuming = false,
   item = readItem(pull?.body), branch = pull?.head.ref,
   openedAt = pull?.created_at, reopened = action === "reopened",
-  session, pulls, claims, coordination, functions, owner, comments = [], now = Date.now(),
+  session, pulls, claims, queue, coordination, functions, owner, comments = [], now = Date.now(),
 }) {
-  if (pull && pull.number <= lastLegacyPull && !reopened && !resuming) return [];
+  const pins = verifiedQueues.get(queue);
+  const pinned = pull && pins?.has(pull.number);
+  const fromBacklog = pinned && !claims.some((c) => !c.parked && c.pull === pull.number &&
+    c.branch === pull.head.ref && c.openedAt === openedAt);
+  if (pull && pull.number <= lastLegacyPull && !reopened && !resuming) {
+    if (!fromBacklog || queueClass(pull, claims, pins) === "historical") return [];
+    return ["A changed historical PR needs a signed queue activation before admission."];
+  }
   if (pull && pull.head.repo?.full_name !== repo) return ["Admission requires a branch in the project repository."];
+  // Decision B: a Dependabot PR's own check needs no register ID or slot; all
+  // other CI checks still apply. Never an exemption for an agent claim on it.
+  if (pull && isDependabotPull(pull) && !reserving && !resuming) return [];
+  const others = pulls.filter((candidate) => candidate.number !== pull?.number);
+  const own = claims.filter((claim) => claim.item === item && claim.branch === branch);
   const problems = [];
   if (!knownItem(item, coordination, functions)) problems.push("Use one existing register ID in the Work item field.");
   if (!branchPattern.test(String(branch))) problems.push("Use a named branch in the project repository.");
 
-  const others = pulls.filter((candidate) => candidate.number !== pull?.number);
-  const own = claims.filter((claim) => claim.item === item && claim.branch === branch);
   if (others.some((candidate) => candidate.head.repo?.full_name === repo &&
-      (readItem(candidate.body) === item || candidate.head.ref === branch)) ||
+      ((item != null && readItem(candidate.body) === item) || candidate.head.ref === branch)) ||
       claims.some((claim) => !own.includes(claim) && (claim.item === item || claim.branch === branch))) {
     problems.push("This item or branch has an existing open PR or coordination claim.");
   }
@@ -218,12 +352,13 @@ export function evaluateAdmission({
   }
 
   const exception = hasIncidentApproval({ pull, item, branch, comments, owner, now });
+  const queued = countAgentQueue({ pulls: others, claims, queue }).charged;
   const unfinishedReservations = claims.filter((claim) =>
     claim.state === "ACTIVE" && !own.includes(claim) && !pulls.some((candidate) =>
       candidate.head.repo?.full_name === repo && candidate.head.ref === claim.branch &&
       (claim.pull ? candidate.number === claim.pull : readItem(candidate.body) === claim.item)),
   );
-  if (!exception && !resuming && others.length + unfinishedReservations.length >= openLimit) {
+  if (!exception && (!resuming || fromBacklog) && queued + unfinishedReservations.length >= openLimit) {
     problems.push("All 10 open PR slots are in use, including drafts and reserved branches.");
   }
   const usingNewSlot = reserving || (resuming && own[0]?.state !== "ACTIVE");
@@ -539,6 +674,7 @@ function main() {
   if (mode === "preflight" || mode === "reserve-check") {
     const snapshot = loadSnapshot();
     if (!session) throw new Error("Supply this agent's native session ID.");
+    console.log("WIP queue: " + queueSummary(snapshot));
     const problems = evaluateAdmission({ item, branch, session, reserving: mode === "reserve-check", ...snapshot });
     if (branchPattern.test(String(branch))) {
       const existing = execFileSync("git", [
@@ -552,6 +688,7 @@ function main() {
     if (!branch) throw new Error("Supply this agent's native session ID.");
     const [number, executor, workItem] = [Number(item), branch, session];
     const snapshot = loadSnapshot();
+    console.log("WIP queue: " + queueSummary(snapshot));
     const pull = snapshot.pulls.find((candidate) => candidate.number === number);
     if (!pull) throw new Error("Resume-check requires an existing open PR in this repository.");
     const declaredItem = readItem(pull.body);
@@ -566,9 +703,11 @@ function main() {
   const number = event.pull_request.number;
   const prefix = "repos/" + repo + "/issues/" + number;
   const opening = openingPeriod(event.pull_request, event.action);
-  if (number <= lastLegacyPull && !opening.reopened) return [];
+  if (number <= lastLegacyPull && !opening.reopened &&
+      JSON.parse(readFileSync(".github/protected-paths.json", "utf8")).wipExecutor?.queueBaseline === undefined) return [];
 
   const snapshot = loadSnapshot();
+  console.log("WIP queue: " + queueSummary(snapshot));
   const pull = snapshot.pulls.find((candidate) => candidate.number === event.pull_request.number);
   if (!pull) throw new Error("Open PR missing from the GitHub snapshot.");
   if (pull.head.sha !== event.pull_request.head.sha) throw new Error("PR head advanced; run again for the current head.");

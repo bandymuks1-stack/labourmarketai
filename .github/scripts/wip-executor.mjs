@@ -19,6 +19,22 @@
 // accepts or writes `owner-approve` / `owner-wip-*` lines: owner authority is
 // the owner's alone. The WIP rules themselves live in work-in-progress.mjs
 // (Codex-owned); this file only wires them to GitHub and adds no policy.
+//
+// Activation config (placeholders; added to .github/protected-paths.json only
+// in an owner-approved change, never before the App exists):
+//   "wipExecutor": {
+//     "appId":     <numeric App ID of lm-wip-executor>,
+//     "botId":     <numeric id of lm-wip-executor[bot]>,
+//     "commentId": <id of the first #3265 comment POSTED BY THAT APP, holding the
+//                   bootstrapClaims() snapshot; never the owner's 7458677244>,
+//     "publicKey": "<Ed25519 SPKI PEM of WIP_REGISTER_SIGNING_KEY>",
+//     "dispatchers": [{ "id": <n>, "login": "<agent identity>", "type": "User",
+//                       "session": "<register session>", "canTransfer": false }],
+//     "queueBaseline": { "cutoverAt": "2026-12-08T00:00:00Z",
+//                        "historical": [{ "number": <= 4022, "branch": "...",
+//                          "sha": "<head at cutover>", "seenAt": "<server time < cutover>" }] }
+//   }
+// While any id is missing the executor and the queue baseline stay off.
 
 import { execFileSync } from "node:child_process";
 import { createPrivateKey, createPublicKey } from "node:crypto";
@@ -26,7 +42,10 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import {
   auditLegacyBaseline,
+  countAgentQueue,
   encodeCoordinatorRegister,
+  queueBaselineDrift,
+  queueSummary,
   evaluateClaimTransition,
   evaluateOpeningBinding,
   openingPeriod,
@@ -73,7 +92,8 @@ export function executorConfig(list) {
     logins.add(actor.login.toLowerCase());
     sessions.add(actor.session);
   }
-  return { config: { appId: cfg.appId, botId: cfg.botId, commentId: cfg.commentId, publicKey: cfg.publicKey, dispatchers: actors }, reason: null };
+  return { config: { appId: cfg.appId, botId: cfg.botId, commentId: cfg.commentId, publicKey: cfg.publicKey, dispatchers: actors,
+    ...(cfg.queueBaseline === undefined ? {} : { queueBaseline: cfg.queueBaseline }) }, reason: null };
 }
 
 // GitHub supplies the event and default environment. Dispatch inputs only
@@ -133,6 +153,8 @@ export function nextClaims(claims, request, claim) {
   if (claim.state === "DONE") return claims.filter((c) => !same(c));
   const next = { item: claim.item, branch: claim.branch, session: claim.session, state: claim.state, pull: claim.pull, openedAt: claim.openedAt };
   const at = claims.findIndex(same);
+  // A transfer can carry an existing initial marker, never mint one.
+  if (request.action === "transfer" && claims[at]?.parked && claim.parked) next.parked = true;
   return at === -1 ? [...claims, next] : claims.map((c, i) => (i === at ? next : c));
 }
 
@@ -168,7 +190,7 @@ export function planWrite({ comments, owner, config, snapshotExtras, request, se
   } catch (e) {
     return { problems: [`the current register is not verifiable: ${e.message}`] };
   }
-  const snapshot = { ...snapshotExtras, owner, claims: registry.claims, revision: registry.revision };
+  const snapshot = { ...snapshotExtras, owner, claims: registry.claims, revision: registry.revision, queue: registry.queue };
   if (request.expectedRevision !== registry.revision) return { problems: ["WIP_STALE_REVISION"] };
   const verdict = decideRequest(snapshot, request, session, config);
   if (verdict.problems.length > 0 || !verdict.claim) return { problems: verdict.problems.length ? verdict.problems : ["transition refused"] };
@@ -274,6 +296,16 @@ export function activationPreflight({ snapshot, list, coordination, functions })
     holds.push({ code: "WIP_SIGNED_REGISTER_UNVERIFIED" });
     return report;
   }
+  if (signed.queue) {
+    report.queue = countAgentQueue({ ...signed, pulls: snapshot.pulls });
+    report.queueSummary = queueSummary({ ...signed, pulls: snapshot.pulls });
+    // Closed or merged pins only shrink the backlog. A pinned number on
+    // another branch, or a cutover WAITING claim without its signed marker,
+    // would substitute or misplace work, so activation holds.
+    for (const pull of queueBaselineDrift({ ...signed, pulls: snapshot.pulls })) {
+      holds.push({ code: "WIP_QUEUE_BASELINE_MISMATCH", pull });
+    }
+  }
   // At first activation the signed state must preserve every live owner
   // claim. Ordering is immaterial. A valid signature alone is insufficient.
   if (signed.claims.length !== total || normalized.some((claim) =>
@@ -281,6 +313,31 @@ export function activationPreflight({ snapshot, list, coordination, functions })
     holds.push({ code: "WIP_CUTOVER_MISMATCH" });
   }
   return report;
+}
+
+/**
+ * First signed entry (empty-register bootstrap), offline and pure: the exact
+ * claims the first WIP-REGISTER-V1 revision must carry. Every live owner
+ * claim is kept as audited; a WAITING claim pinned as initialWaiting in the
+ * protected queueBaseline gets its one-time parked marker. Anything the audit
+ * holds returns no claims. Signing and the one-time post stay with the App;
+ * activationPreflight must then accept the posted comment before the owner
+ * pins its id as wipExecutor.commentId.
+ */
+export function bootstrapClaims({ snapshot, list, coordination, functions }) {
+  let baseline;
+  try {
+    baseline = auditLegacyBaseline({ snapshot, owner: list?.owner, coordination, functions });
+  } catch {
+    return { claims: null, holds: [{ code: "WIP_INCOMPLETE_EXPORT" }] };
+  }
+  if (baseline.holds.length) return { claims: null, holds: baseline.holds };
+  const pins = list?.wipExecutor?.queueBaseline?.historical;
+  const waiting = Array.isArray(pins) ? pins.filter((pin) => pin?.initialWaiting) : [];
+  const claims = baseline.normalized.map((claim) => waiting.some((pin) => claim.state === "WAITING" &&
+    pin.number === claim.pull && pin.branch === claim.branch && pin.initialWaiting.item === claim.item &&
+    pin.initialWaiting.openedAt === claim.openedAt) ? { ...claim, parked: true } : claim);
+  return { claims, holds: [] };
 }
 
 function offlinePreflight() {
@@ -392,7 +449,8 @@ async function main() {
   const readFacts = () => {
     const pulls = pages(`repos/${REPO}/pulls?state=open&per_page=100`).map((pr) => ({
       number: pr.number, state: pr.state, body: pr.body, created_at: pr.created_at,
-      head: { ref: pr.head.ref, sha: pr.head.sha, repo: { full_name: pr.head.repo?.full_name } },
+      user: { id: pr.user?.id, login: pr.user?.login, type: pr.user?.type },
+      head: { ref: pr.head.ref, sha: pr.head.sha, repo: { full_name: pr.head.repo?.full_name, id: pr.head.repo?.id } },
     })).sort((a, b) => a.number - b.number);
     const pullStates = {};
     if (current?.pull && !pulls.some((p) => p.number === current.pull)) pullStates[current.pull] = pullState(current.pull);

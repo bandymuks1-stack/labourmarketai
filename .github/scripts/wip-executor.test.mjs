@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { generateKeyPairSync } from "node:crypto";
 import test from "node:test";
-import { encodeCoordinatorRegister, readClaims, readWorkRegistry } from "./work-in-progress.mjs";
+import { countAgentQueue, encodeCoordinatorRegister, readClaims, readWorkRegistry } from "./work-in-progress.mjs";
 import {
   EXECUTOR_ACTIONS,
   activationPreflight,
+  bootstrapClaims,
   executorConfig,
   dispatchSession,
   liveOpenings,
@@ -136,6 +137,81 @@ test("a genuinely unopened WAITING reservation survives exactly, without adoptin
     comment.body = sign([waiting]);
     assert.equal(run(paused).holds[0].code, "WIP_INCOMPLETE_EXPORT");
   }
+});
+
+test("offline preflight and the writer count the same pinned legacy PR, never a request-supplied policy", () => {
+  const { snapshot, run, pull } = cutoverFixture();
+  const parked = { ...pull, number: 101, body: null, user: { type: "User", id: 123 },
+    head: { ...pull.head, ref: "old/pr" }, updated_at: "2026-12-02T00:00:00Z" };
+  const queueBaseline = { cutoverAt: "2026-12-08T00:00:00Z",
+    historical: [{ number: parked.number, branch: parked.head.ref, sha: parked.head.sha, seenAt: parked.updated_at }] };
+  const list = { owner, wipExecutor: { ...config, queueBaseline } };
+  const trusted = executorConfig(list).config;
+  const capture = { ...snapshot, pulls: [pull, parked] };
+  assert.deepEqual(run(capture, list).queue, { charged: 1, historical: 1, dependabot: 0 });
+  assert.equal(run(capture, list).queueSummary, "active queue 1/10, historical 1, dependabot 0 (not in the 10)");
+  assert.deepEqual(run(capture, list).holds, []);
+  // A pinned PR closed or merged after the cutover only shrinks the backlog.
+  assert.deepEqual(run(snapshot, list).holds, []);
+  assert.deepEqual(run(snapshot, list).queue, { charged: 1, historical: 0, dependabot: 0 });
+  // A comment or label after the cutover is not a new commit.
+  const commented = { ...parked, updated_at: "2026-12-08T06:19:47Z" };
+  assert.deepEqual(run({ ...snapshot, pulls: [pull, commented] }, list).queue, { charged: 1, historical: 1, dependabot: 0 });
+  // The same number on another branch would substitute work: hold.
+  const substituted = { ...parked, head: { ...parked.head, ref: "other/pr" } };
+  assert.deepEqual(run({ ...snapshot, pulls: [pull, substituted] }, list).holds,
+    [{ code: "WIP_QUEUE_BASELINE_MISMATCH", pull: parked.number }]);
+  const registry = readWorkRegistry(snapshot.comments, owner, trusted);
+  const more = Array.from({ length: 8 }, (_, n) =>
+    ({ ...parked, number: 700 + n, head: { ...parked.head, ref: "old/" + n } }));
+  const request = { item: "OI-13", action: "reserve", branch: "fix/two", expectedRevision: registry.revision };
+  const snapshotExtras = { ...extras, pulls: [...capture.pulls, ...more], branchExists: false, queue: registry.queue };
+  const base = { request, snapshotExtras, comments: snapshot.comments, owner, config: trusted,
+    session: "s1", dispatch, privateKey, now: t0 + 3000 };
+  assert.deepEqual(planWrite(base).problems, []);
+  assert.match(planWrite({ ...base, config }).problems.join(), /10 open/);
+  const changed = { ...parked, updated_at: "2026-12-08T01:00:00Z", head: { ...parked.head, sha: "c".repeat(40) } };
+  assert.match(planWrite({ ...base, snapshotExtras: { ...snapshotExtras, pulls: [pull, changed, ...more] } })
+    .problems.join(), /10 open/);
+});
+
+test("signed cutover WAITING survives transfer, first activation consumes its marker permanently", () => {
+  const { snapshot, run, pull, claim, sign, comment } = cutoverFixture({ state: "WAITING" });
+  pull.updated_at = "2026-12-02T00:00:00Z";
+  pull.user = { type: "User", id: 123 };
+  const initialWaiting = { item: claim.item, openedAt: claim.openedAt };
+  const pin = { number: pull.number, branch: claim.branch, sha: pull.head.sha, seenAt: pull.updated_at, initialWaiting };
+  const trusted = { ...config, queueBaseline: { cutoverAt: "2026-12-08T00:00:00Z", historical: [pin] },
+    dispatchers: [{ ...sender, session: "s1", canTransfer: true }, { ...sender, id: 128, login: "second", session: "s2" }] };
+  const list = { owner, wipExecutor: trusted };
+  assert.deepEqual(run(snapshot, list).holds, [{ code: "WIP_QUEUE_BASELINE_MISMATCH", pull: pull.number }]);
+  comment.body = sign([{ ...claim, parked: true }]);
+  assert.deepEqual(run(snapshot, list).holds, []);
+  assert.deepEqual(run(snapshot, list).queue, { charged: 0, historical: 1, dependabot: 0 });
+  assert.throws(() => readWorkRegistry(snapshot.comments, owner, config), /WIP_QUEUE_BASELINE_INVALID/);
+  const registry = () => readWorkRegistry(snapshot.comments, owner, trusted);
+  const snapshotExtras = { ...extras, pulls: [pull],
+    openings: { [pull.number]: { number: pull.number, openedAt: pull.created_at, reopened: false } } };
+  const apply = (action, now, options = {}) => planWrite({
+    request: { action, item: claim.item, branch: claim.branch, expectedRevision: registry().revision, toSession: "s2" },
+    comments: snapshot.comments, owner, config: trusted, session: "s1", dispatch, privateKey, now, snapshotExtras, ...options,
+  });
+  assert.equal(apply("transfer", t0 + 1000).claims[0].parked, true);
+  const backlog = Array.from({ length: 10 }, (_, n) =>
+    ({ ...pull, number: 700 + n, body: null, head: { ...pull.head, ref: "held/" + n } }));
+  assert.match(apply("activate", t0 + 1000, { snapshotExtras: { ...snapshotExtras, pulls: [pull, ...backlog] } })
+    .problems.join(), /10 open/);
+  for (const [action, now] of [["activate", t0 + 2000], ["pause", t0 + 3000]]) {
+    const plan = apply(action, now);
+    assert.deepEqual(plan.problems, []);
+    comment.body = plan.body;
+    comment.updated_at = second(now);
+    assert.equal(registry().claims[0].parked, undefined);
+    assert.equal(countAgentQueue({ ...registry(), pulls: [pull] }).charged, 1);
+  }
+  assert.equal(registry().claims[0].state, "WAITING");
+  assert.equal(apply("transfer", t0 + 4000).claims[0].parked, undefined);
+  assert.equal(apply("finish", t0 + 4000).body, undefined);
 });
 
 test("offline CLI never enters the writer, leaks raw input or requires a GitHub executable", () => {
@@ -401,4 +477,24 @@ test("stale revisions, other sessions and unverifiable registers write nothing",
   }) };
   assert.match(planWrite({ ...base, comments: [ownerLane, otherKey], request: pause }).problems.join(), /not verifiable/);
   for (const r of [planWrite({ ...base, session: "s9", request: pause })]) assert.equal(r.body, undefined);
+});
+
+test("bootstrap derives the first signed entry that activation accepts, never from a held export", () => {
+  const { snapshot, run, pull, claim, sign, comment } = cutoverFixture({ state: "WAITING" });
+  pull.updated_at = "2026-12-02T00:00:00Z";
+  pull.user = { type: "User", id: 123 };
+  const pin = { number: pull.number, branch: claim.branch, sha: pull.head.sha, seenAt: pull.updated_at,
+    initialWaiting: { item: claim.item, openedAt: claim.openedAt } };
+  const list = { owner, wipExecutor: { ...config, queueBaseline: { cutoverAt: "2026-12-08T00:00:00Z", historical: [pin] } } };
+  const args = { snapshot, list, coordination: extras.coordination, functions: extras.functions };
+  const first = bootstrapClaims(args);
+  assert.deepEqual(first, { claims: [{ ...claim, parked: true }], holds: [] });
+  comment.body = sign(first.claims);
+  assert.deepEqual(run(snapshot, list).holds, []);
+  assert.equal(run(snapshot, list).queueSummary, "active queue 0/10, historical 1, dependabot 0 (not in the 10)");
+  // Without a pin the claim is kept exactly and charged.
+  assert.deepEqual(bootstrapClaims({ ...args, list: { owner, wipExecutor: config } }).claims, [claim]);
+  assert.deepEqual(bootstrapClaims({ ...args, snapshot: { ...snapshot, complete: false } }),
+    { claims: null, holds: [{ code: "WIP_INCOMPLETE_EXPORT" }] });
+  assert.equal(bootstrapClaims({ ...args, snapshot: { ...snapshot, pulls: [] } }).claims, null);
 });
