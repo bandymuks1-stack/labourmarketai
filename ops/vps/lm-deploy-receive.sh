@@ -120,16 +120,35 @@ case "$ACTION" in
     }
     trap release EXIT; trap 'exit 1' INT TERM HUP PIPE
     # One store at a time: a set is never pruned while another upload is in progress. A lock left by a killed
-    # run (older than 2 h; an upload takes minutes) is taken over.
+    # run (older than 2 h; an upload takes minutes) is taken over ATOMICALLY: renamed to a path named after our own
+    # token (rename succeeds for one store only), checked to be the same stale lock that was judged, then removed.
     if ! mkdir "$LOCK" 2>/dev/null; then
-      if [ -d "$LOCK" ] && [ ! -L "$LOCK" ] && [ -n "$(find "$LOCK" -maxdepth 0 -mmin +120 2>/dev/null)" ] \
-        && rm -f "$LOCK/owner" && rmdir "$LOCK" 2>/dev/null && mkdir "$LOCK" 2>/dev/null; then
-        echo "stale lock removed"
-      else
-        echo "BACKUP_FAIL busy: another backup is being stored"; exit 1
+      took=0; STALE="$LOCK.stale.$TOKEN"
+      if [ -d "$LOCK" ] && [ ! -L "$LOCK" ] && [ -n "$(find "$LOCK" -maxdepth 0 -mmin +120 2>/dev/null)" ]; then
+        old=$(cat "$LOCK/owner" 2>/dev/null || true)
+        if mv -T "$LOCK" "$STALE" 2>/dev/null; then
+          if [ "$(cat "$STALE/owner" 2>/dev/null || true)" = "$old" ] && [ -n "$(find "$STALE" -maxdepth 0 -mmin +120 2>/dev/null)" ]; then
+            rm -f "$STALE/owner"; rmdir "$STALE" 2>/dev/null || echo "stale lock kept aside: ${STALE##*/}"
+            mkdir "$LOCK" 2>/dev/null && took=1
+          else
+            # Not the lock that was judged stale (another store took over meanwhile): give it back untouched.
+            mv -T "$STALE" "$LOCK" 2>/dev/null || echo "lock moved aside, not ours: ${STALE##*/}"
+          fi
+        fi
       fi
+      [ "$took" = 1 ] || { echo "BACKUP_FAIL busy: another backup is being stored"; exit 1; }
+      echo "stale lock removed"
     fi
     printf '%s\n' "$TOKEN" > "$LOCK/owner"; HAVE_LOCK=1
+    # A stored backup is never replaced: the same name again is refused before anything is read or pruned,
+    # unless the stored file already has exactly the sha256 offered (a retry of a store that succeeded):
+    # then the answer is BACKUP_OK and nothing is written.
+    if [ -e "$BK/$NAME" ] || [ -L "$BK/$NAME" ]; then
+      if [ ! -L "$BK/$NAME" ] && [ -f "$BK/$NAME" ] && [ "$(sha256sum "$BK/$NAME" | cut -d' ' -f1)" = "$SUM" ]; then
+        echo "already stored with this sha256; nothing written"; echo "BACKUP_OK $NAME"; exit 0
+      fi
+      echo "BACKUP_FAIL exists: a stored backup is never replaced"; exit 1
+    fi
     # Partial uploads of killed runs: only receiver names, plain files, older than 2 h.
     find "$BK" -maxdepth 1 -type f \( -name 'lm-db-*.dump.age.part' -o -name 'lm-files-*.tar.age.part' \) -mmin +120 -print 2>/dev/null \
       | while read -r f; do if rm -f -- "$f"; then echo "removed partial ${f##*/}"; else echo "partial not removed ${f##*/}"; fi; done
@@ -179,7 +198,12 @@ case "$ACTION" in
     if ! cat > "$PART"; then echo "BACKUP_FAIL could not write the upload (free_mb=$(free_mb))"; exit 1; fi
     echo "$SUM  $PART" | sha256sum -c - >/dev/null 2>&1 || { echo "BACKUP_FAIL sha256 mismatch"; exit 1; }
     head -c 8 "$PART" | grep -q 'age-encr' || { echo "BACKUP_FAIL not an age file"; exit 1; }
-    mv "$PART" "$BK/$NAME"; chmod 600 "$BK/$NAME"; group_read "$BK/$NAME"
+    # Never over an existing file: a hard link fails if the name appeared meanwhile; then the part is dropped.
+    if ! ln "$PART" "$BK/$NAME" 2>/dev/null; then
+      if [ -e "$BK/$NAME" ] || [ -L "$BK/$NAME" ]; then echo "BACKUP_FAIL exists: a stored backup is never replaced"; else echo "BACKUP_FAIL could not store"; fi
+      exit 1
+    fi
+    rm -f "$PART"; chmod 600 "$BK/$NAME"; group_read "$BK/$NAME"
     # What was verified above, for the backup watchdog (lm-backup-watchdog.sh): time, name, bytes, sha256.
     if [ -L "$BK/verified.log" ]; then
       echo "verified record not written: it is a link"

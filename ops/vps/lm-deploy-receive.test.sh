@@ -38,9 +38,10 @@ pair() {
   done
   return 0
 }
-# Stores one invented age file through the receiver. name [wrong-sha|not-age]. Prints the exit code.
+# Stores one invented age file through the receiver. name [wrong-sha|not-age|other]. Prints the exit code.
 store() {
   if [ "${2:-}" = not-age ]; then printf 'plain text, not age %s\n' "$1" > "$T/in"; else printf 'age-encryption.org/v1 synthetic %s\n' "$1" > "$T/in"; fi
+  [ "${2:-}" = other ] && printf 'age-encryption.org/v1 OTHER bytes %s\n' "$1" > "$T/in"
   sum=$(sha256sum "$T/in" | cut -d' ' -f1); [ "${2:-}" = wrong-sha ] && sum=$(printf '%064d' 0)
   SSH_ORIGINAL_COMMAND="backup $1 $sum" $RSH "$RECV" < "$T/in" > "$T/out" 2>&1; echo $?
 }
@@ -144,6 +145,27 @@ echo '-5' > "$OVR"
 expect "a negative number: refused" "$(store lm-db-$NEW.dump.age; grep -c 'BACKUP_FAIL cannot read free space' "$T/out")" "$(printf '1\n1')"
 expect "refused: lock released" "$(has .receive.lock)" no
 
+echo "== a stored backup is never replaced"
+reset; i=0; while [ $i -lt 25 ]; do pair "$(stamp $i)" $OLD 1 v; i=$((i + 1)); done
+expect "the last good database: stored" "$(store lm-db-$NEW.dump.age)" 0
+G="$B/lm-db-$NEW.dump.age"; touch -d '2 days ago' "$G"
+sum0=$(sha256sum "$G" | cut -d' ' -f1); m0=$(stat -c %Y "$G"); v0=$(wc -l < "$B/verified.log"); n0=$(nsets)
+expect "same name, other bytes (valid age header, matching sha256): refused" "$(store lm-db-$NEW.dump.age other)" 1
+expect "refusal says why" "$(grep -c 'BACKUP_FAIL exists: a stored backup is never replaced' "$T/out")" 1
+expect "the stored bytes and mtime are unchanged" "$(sha256sum "$G" | cut -d' ' -f1) $(stat -c %Y "$G")" "$sum0 $m0"
+expect "nothing recorded, nothing pruned, no partial, lock released" "$(wc -l < "$B/verified.log") $(nsets) $(parts) $(has .receive.lock)" "$v0 $n0 0 no"
+expect "same name, same bytes (a retry of a store that worked): BACKUP_OK" "$(store lm-db-$NEW.dump.age)" 0
+expect "the retry says nothing was written" "$(grep -c 'already stored with this sha256; nothing written' "$T/out") $(tail -n 1 "$T/out")" "1 BACKUP_OK lm-db-$NEW.dump.age"
+expect "the retry changes no byte, mtime or record" "$(sha256sum "$G" | cut -d' ' -f1) $(stat -c %Y "$G") $(wc -l < "$B/verified.log") $(nsets)" "$sum0 $m0 $v0 $n0"
+expect "a wrong sha256 for a stored name: refused as exists" "$(store lm-db-$NEW.dump.age wrong-sha; grep -c 'BACKUP_FAIL exists' "$T/out")" "$(printf '1\n1')"
+reset; mkdir -p "$T/outside"; printf 'keep me\n' > "$T/outside/t2"
+ln -s "$T/outside/t2" "$B/lm-db-$NEW.dump.age" 2>/dev/null
+if [ -L "$B/lm-db-$NEW.dump.age" ]; then
+  expect "a link at the name: refused, the target untouched" "$(store lm-db-$NEW.dump.age) $(cat "$T/outside/t2")" "1 keep me"
+else
+  echo "skip: this system cannot make a symbolic link"
+fi
+
 echo "== partial uploads"
 reset; pair "$(stamp 0)" 0 1 v
 printf 'x' > "$B/lm-db-$(stamp 1).dump.age.part"; touch -d '3 hours ago' "$B/lm-db-$(stamp 1).dump.age.part"
@@ -166,6 +188,14 @@ touch -d '3 hours ago' "$B/.receive.lock"
 expect "a lock left by a killed run (3 h): stored" "$(store lm-db-$NEW.dump.age)" 0
 expect "stale lock removed, then released" "$(grep -c 'stale lock removed' "$T/out") $(has .receive.lock)" "1 no"
 
+echo "== stale lock takeover is atomic and removes only its own renamed lock"
+reset; pair "$(stamp 0)" 1 1 v
+mkdir "$B/.receive.lock"; echo dead > "$B/.receive.lock/owner"; touch -d '3 hours ago' "$B/.receive.lock"
+mkdir "$B/.receive.lock.stale.other"; echo other > "$B/.receive.lock.stale.other/owner"
+expect "a dead store's lock (3 h): stored" "$(store lm-db-$NEW.dump.age)" 0
+expect "taken over and released, nothing left aside" "$(grep -c 'stale lock removed' "$T/out") $(has .receive.lock) $(ls -1a "$B" | grep -c '^\.receive\.lock\.stale\.')" "1 no 1"
+expect "someone else's renamed lock is never touched" "$(cat "$B/.receive.lock.stale.other/owner")" other
+
 echo "== a store that hung past the takeover never removes the new owner's lock"
 reset; pair "$(stamp 0)" 1 1 v
 printf 'age-encryption.org/v1 synthetic A\n' > "$T/inA"; printf 'age-encryption.org/v1 synthetic B\n' > "$T/inB"
@@ -178,7 +208,8 @@ expect "store A holds the lock with its token" "$([ -n "$TA" ] && echo held)" he
 touch -d '3 hours ago' "$B/.receive.lock"
 ( sleep 16; cat "$T/inB" ) | SSH_ORIGINAL_COMMAND="backup $BN $(sha256sum "$T/inB" | cut -d' ' -f1)" $RSH "$RECV" > "$T/outB" 2>&1 &
 PB=$!
-w=0; while [ "$(cat "$B/.receive.lock/owner" 2>/dev/null)" = "$TA" ] && [ $w -lt 40 ]; do sleep 0.25; w=$((w + 1)); done
+# Until B's own token is in the lock (during the takeover the lock is briefly absent or still holds A's token).
+w=0; while { c=$(cat "$B/.receive.lock/owner" 2>/dev/null); [ -z "$c" ] || [ "$c" = "$TA" ]; } && [ $w -lt 60 ]; do sleep 0.25; w=$((w + 1)); done
 TB=$(cat "$B/.receive.lock/owner" 2>/dev/null)
 expect "store B took the stale lock over" "$([ -n "$TB" ] && [ "$TB" != "$TA" ] && echo taken)" taken
 wait $PA
