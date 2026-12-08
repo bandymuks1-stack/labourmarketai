@@ -13099,6 +13099,10 @@
       "selfStart": "Susikurti savo paskyrą",
       "renewLink": "Siųsti naują nuorodą",
       "renewRequested": "Jei šį kvietimą galima atnaujinti, nauja nuoroda išsiųsta adresu, kuriuo jis buvo siųstas.",
+      "renewSignedIn": {
+        "hint": "Paspauskite „Siųsti naują nuorodą“ – naujas kvietimas bus išsiųstas adresu, kuriuo buvo siųstas šis. Atidarykite jį prisijungę ir priimkite.",
+        "toNetwork": "Mano kvietimai"
+      },
       "anonExplainer": "Užsiregistruokite arba prisijunkite, kad atsakytumėte į šį kvietimą. Paskyra, profilis ir darbo istorija lieka jūsų: priėmus kvietimą sukuriamas tik ryšys, ne patvirtintas įgūdis, darbo santykiai ar paskyrimas.",
       "register": "Registruotis ir tęsti",
       "signIn": "Jau turiu paskyrą",

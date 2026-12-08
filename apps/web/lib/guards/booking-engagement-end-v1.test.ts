@@ -1885,6 +1885,8 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261204120000_public_vacancy_board_page_on_index_v1.sql",
       // 2026-12-04 registration continuity (registered-in-time referral). RED draft, needs-human-gate, NOT applied.
       "20261204130000_invitation_registered_in_time_v1.sql",
+      // 2026-12-08 FN-1.12 D1 (stable Google facts for revival). RED draft, needs-human-gate, NOT applied.
+      "20261208180000_invitation_revival_stable_identity_v1.sql",
     ]);
   });
 

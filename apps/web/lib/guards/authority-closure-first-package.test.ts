@@ -326,6 +326,9 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-12-04 registration continuity: a partner referral stays acceptable to an addressee who
       // registered in time. Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261204130000_invitation_registered_in_time_v1.sql",
+      // 2026-12-08 FN-1.12 D1: the registered-in-time Google fallback dated by facts a sign-in never
+      // moves. Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261208180000_invitation_revival_stable_identity_v1.sql",
     ];
     const before = names.filter(
       (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),

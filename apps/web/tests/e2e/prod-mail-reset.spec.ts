@@ -23,13 +23,15 @@ import { assertSyntheticAddress, imapConfigured, nextUid, waitForMailLink } from
  * Nothing else about the account changes — except that this passwordless
  * synthetic account keeps the last random password, which nobody knows.
  *
- * The address is the QA mailbox's own `qa.invited@` (the mailbox host refuses
- * plus addresses; owner D-4 result 2026-11-02): the synthetic invited worker.
- * Run this walk BEFORE spec=invited-worker, whose clean-up erases that account.
- * That account has no role yet, so after the reset the site may land it on
- * onboarding instead of the dashboard.
+ * The address is the registration walks' own `qa.registration@` (FN-1.12,
+ * 2026-12-08), an owner-made alias of the QA mailbox without a plus tag (the
+ * mailbox host refuses plus addresses; owner D-4 result 2026-11-02). It moved
+ * off `qa.invited@`, whose account and rows are left as they are. Run this walk
+ * after the owner's provision-registration and BEFORE spec=invited-worker, whose
+ * clean-up erases that account. That account has no role yet, so after the
+ * reset the site may land it on onboarding instead of the dashboard.
  */
-const ADDRESS = process.env.PROD_QA_MAIL_ADDRESS ?? "qa.invited@labourmarket.ai";
+const ADDRESS = process.env.PROD_QA_MAIL_ADDRESS ?? "qa.registration@labourmarket.ai";
 const ENABLED = process.env.PROD_QA_WALK === "1" && imapConfigured() && Boolean(process.env.PROD_QA_SUPABASE_URL);
 test.skip(!ENABLED, "production walk: runs only in prod-qa-walk.yml with the QA mailbox secrets (owner D-4)");
 // Two mails, each up to 3 min, plus the 65 s cool-down between them.

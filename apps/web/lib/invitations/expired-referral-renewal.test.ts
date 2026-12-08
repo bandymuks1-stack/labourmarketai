@@ -579,6 +579,45 @@ describe("P6.1 — opened (render) and started (human press) are separate", () =
     expect(branch).toMatch(/renewRequested/);
     expect(branch).not.toMatch(/rpc\(|readPublicInvitationPreview/);
   });
+
+  it("FN-1.12 D2: a signed-in person on a lapsed, not revivable referral gets the SAME renewal", () => {
+    const page = read("apps/web/app/[locale]/invite/[token]/page.tsx");
+    // The renewal result page for a signed-in person (after the visitor
+    // branch) reads nothing and points to the Network list: the token was
+    // retired, and the marker accepts nothing.
+    const start = page.lastIndexOf('notice === "renew_requested"');
+    expect(start).toBeGreaterThan(page.indexOf("readPublicInvitationPreview(token)"));
+    const result = page.slice(start, page.indexOf("readClaimInvitationPreview(token)"));
+    expect(result).toMatch(/renewRequested/);
+    expect(result).toMatch(/href=\{`\/dashboard\/network\?\$\{AFTER_RENEWAL_QUERY\}`\}[\s\S]*data-testid="invite-renew-network"/);
+    expect(result).not.toMatch(/rpc\(|readPublicInvitationPreview|signInHref/);
+    // Offered only for my own lapsed partner referral the database does not revive.
+    expect(page).toMatch(
+      /const renewableSignedIn =\s+lapsed &&\s+!revivable &&\s+Boolean\(preview\.external_source_slug\) &&\s+!preview\.inviter_name &&\s+!preview\.organization_name;/,
+    );
+    // The existing action, never a parallel mechanism; the dashboard link stays.
+    const closedBranch = page.slice(page.indexOf(") : closed ? ("), page.indexOf(") : answeredByPartner ? ("));
+    expect(closedBranch).toMatch(
+      /\{renewableSignedIn && \(\s+<form action=\{renewInviteFormAction\}>[\s\S]*name="token" value=\{token\}[\s\S]*data-testid="invite-renew-signed-in"[\s\S]*\{t\("renewLink"\)\}/,
+    );
+    expect(closedBranch).toMatch(/data-testid="invite-closed-dashboard"/);
+    // Exactly two renewal forms: the visitor's and the signed-in person's.
+    expect(page.match(/<form action=\{renewInviteFormAction\}>/g)?.length).toBe(2);
+  });
+
+  it("FN-1.12 D2: the signed-in renewal words exist wherever the invite page is localised", () => {
+    for (const locale of ["da", "de", "en", "lt", "nl", "pl", "ru", "sv", "uk"]) {
+      const messages = JSON.parse(read(`apps/web/messages/${locale}.json`)) as {
+        network: { invitePage: { renewLink?: string; renewSignedIn?: { hint?: string; toNetwork?: string } } };
+      };
+      const p = messages.network.invitePage;
+      expect(p.renewLink, locale).toBeTruthy();
+      expect(p.renewSignedIn?.hint, locale).toBeTruthy();
+      expect(p.renewSignedIn?.toNetwork, locale).toBeTruthy();
+      // the hint names the button the person presses, in their language
+      expect(p.renewSignedIn?.hint, locale).toContain(p.renewLink as string);
+    }
+  });
 });
 
 describe("review P3-2: release / mark that do not land are logged (codes only)", () => {

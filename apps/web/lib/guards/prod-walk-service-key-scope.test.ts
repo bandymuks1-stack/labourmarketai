@@ -131,7 +131,7 @@ describe("prod-qa-walk: the service-role key is scoped to the steps that use it"
     expect(keyed.map(stepName)).toEqual([
       "Provision + mint the synthetic cast (allowlist only)",
       '"Sign-up walk: no account with the synthetic address exists (else stop)"',
-      '"Sign-up walk: delete the account it created and check for orphans"',
+      '"Sign-up walk: mark the account it created and check its erasure is confirmed"',
       '"Need walk: read the stored need back and set it to rejected"',
     ]);
     const missing = keyed
