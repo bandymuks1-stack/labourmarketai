@@ -1285,6 +1285,10 @@ end $$;
 do $$
 declare v_saved timestamptz; v_e5 timestamptz; v_e6 timestamptz; v_ops jsonb; v_ref int;
 begin
+  -- Setup as the owner script (no caller id): pg_temp.insert_as / record_as
+  -- leave the last caller's claims set for the rest of the transaction, and
+  -- profiles.email is bound to the caller's identity (20260829120000).
+  perform set_config('request.jwt.claims', '', true);
   select cutover_at into v_saved from public.signup_completed_cutover;
   update public.signup_completed_cutover set cutover_at = now() - interval '1 hour';
   insert into auth.users
@@ -1356,6 +1360,10 @@ end $$;
 do $$
 declare v_saved timestamptz; v_cut timestamptz; v_b timestamptz; v_got text[]; v_ops jsonb; v_ref int;
 begin
+  -- Setup as the owner script (no caller id): pg_temp.insert_as / record_as
+  -- leave the last caller's claims set for the rest of the transaction, and
+  -- profiles.email is bound to the caller's identity (20260829120000).
+  perform set_config('request.jwt.claims', '', true);
   select cutover_at into v_saved from public.signup_completed_cutover;
   v_cut := now() - interval '2 days';
   v_b := now() - interval '7 days';
@@ -1442,6 +1450,10 @@ end $$;
 do $$
 declare v_res text; v_meta jsonb; v_uid uuid := '5c0e0000-0000-4000-8000-000000000096';
 begin
+  -- Setup as the owner script (no caller id): pg_temp.insert_as / record_as
+  -- leave the last caller's claims set for the rest of the transaction, and
+  -- profiles.email is bound to the caller's identity (20260829120000).
+  perform set_config('request.jwt.claims', '', true);
   insert into auth.users
     (instance_id, id, aud, role, email, encrypted_password,
      email_confirmed_at, created_at, updated_at,
@@ -1605,6 +1617,10 @@ end $$;
 create or replace function pg_temp.mk_account(p_uid uuid, p_created timestamptz, p_onboarded timestamptz, p_user_meta jsonb)
 returns void language plpgsql as $$
 begin
+  -- Setup as the owner script (no caller id): pg_temp.insert_as / record_as
+  -- leave the last caller's claims set for the rest of the transaction, and
+  -- profiles.email is bound to the caller's identity (20260829120000).
+  perform set_config('request.jwt.claims', '', true);
   insert into auth.users
     (instance_id, id, aud, role, email, encrypted_password,
      email_confirmed_at, created_at, updated_at,
