@@ -5,6 +5,7 @@ import { requireSupabaseClientEnv } from "@/lib/env";
 import { clientKeyFromHeaders, rateLimit } from "@/lib/security/rate-limit";
 import { isSameOriginRequest } from "@/lib/http/same-origin-request";
 import type { Database } from "@/lib/supabase/types";
+import { logField } from "@/lib/security/log-field";
 
 // Companies / agencies waitlist (PV §10 honesty): M1 only ships worker
 // functionality, so non-worker visitors land here. Inserts run as the
@@ -96,6 +97,6 @@ export async function POST(req: Request) {
     );
   }
 
-  console.log("[waitlist] inserted (email redacted), source:", parsed.data.source);
+  console.log("[waitlist] inserted (email redacted), source:", logField(parsed.data.source, 60));
   return NextResponse.json({ ok: true });
 }

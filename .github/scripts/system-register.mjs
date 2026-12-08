@@ -214,7 +214,12 @@ export function summarize(rows, now = new Date()) {
 // Rendering
 // ---------------------------------------------------------------------------
 
-const cell = (s) => String(s ?? "").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+// Backslashes first, so a title ending in "\" cannot cancel the escape of the pipe after it.
+export const cell = (s) =>
+  String(s ?? "")
+    .replace(/\\/g, "\\\\")
+    .replace(/\|/g, "\\|")
+    .replace(/\r?\n/g, " ");
 const day = (iso) => (iso ? iso.slice(0, 10) : "");
 
 function prodState(r) {

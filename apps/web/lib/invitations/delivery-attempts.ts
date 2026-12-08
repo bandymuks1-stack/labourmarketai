@@ -10,6 +10,7 @@ import {
   type SendDiagnostics,
 } from "@/lib/email/delivery-failure";
 import type { TransactionalSendResult } from "@/lib/email/transactional";
+import { logField } from "@/lib/security/log-field";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -59,15 +60,15 @@ export async function recordDeliveryAttempt(input: {
     const d = recorded.detail;
     console.error(
       "[invitations] delivery_failed",
-      `id=${input.invitationId}`,
-      `path=${input.path}`,
-      `reason=${recorded.reason}`,
-      `class=${recorded.failureClass}`,
-      `step=${d?.step ?? "none"}`,
-      `reply=${d?.replyCode ?? "none"}`,
-      `enhanced=${d?.enhancedCode ?? "none"}`,
+      `id=${logField(input.invitationId)}`,
+      `path=${logField(input.path)}`,
+      `reason=${logField(recorded.reason)}`,
+      `class=${logField(recorded.failureClass)}`,
+      `step=${logField(d?.step ?? "none")}`,
+      `reply=${logField(d?.replyCode ?? "none")}`,
+      `enhanced=${logField(d?.enhancedCode ?? "none")}`,
       `transmitted=${d?.messageTransmitted === true}`,
-      `attempt=${input.attempts}`,
+      `attempt=${logField(input.attempts)}`,
       `next_retry=${recorded.nextRetryAt ? recorded.nextRetryAt.toISOString() : "none"}`,
     );
   }
@@ -85,12 +86,12 @@ export async function recordDeliveryAttempt(input: {
     });
     const code = (error as { code?: string } | null)?.code;
     if (error && code !== "42883" && code !== "PGRST202") {
-      console.error("[invitations] record_invitation_delivery_attempt_v1 failed:", input.invitationId, code ?? "unknown");
+      console.error("[invitations] record_invitation_delivery_attempt_v1 failed:", logField(input.invitationId), logField(code ?? "unknown"));
     } else if (!error && data !== "ok") {
-      console.error("[invitations] record_invitation_delivery_attempt_v1 refused:", input.invitationId, String(data));
+      console.error("[invitations] record_invitation_delivery_attempt_v1 refused:", logField(input.invitationId), logField(data));
     }
   } catch {
-    console.error("[invitations] record_invitation_delivery_attempt_v1 unavailable:", input.invitationId);
+    console.error("[invitations] record_invitation_delivery_attempt_v1 unavailable:", logField(input.invitationId));
   }
   return recorded;
 }
