@@ -1211,6 +1211,7 @@
     "dayWithRecords": "{day} — {count, plural, one {# registrering} other {# registreringar}}",
     "dayEmpty": "{day} — inga registreringar",
     "exportHours": "Ladda ner timmar:",
+    "exportHoursExcel": "Excel:",
     "exportPeriod": {
       "week": "vecka",
       "2weeks": "2 veckor",
