@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
+import { readOnlyScoped } from "@/lib/supabase/request-scope";
 import { currentBearerCaller } from "@/lib/api/bearer-caller-scope";
 import { getSessionProfile, readStoredWorkspacePointer } from "@/lib/auth/session-profile";
 import { baseIdentityForRole } from "@/lib/config/roles";
@@ -715,7 +716,7 @@ function sessionIdentity(activeRole: string | null | undefined): "person" | "com
  * identity that decides the single-org default is now read here, once, from
  * the request-cached session profile, and every caller gets the same answer.
  */
-export const getWorkspaceContext = cache(async function getWorkspaceContext(): Promise<WorkspaceContext> {
+export const getWorkspaceContext = cache(readOnlyScoped("workspace-context", async function getWorkspaceContext(): Promise<WorkspaceContext> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -756,4 +757,4 @@ export const getWorkspaceContext = cache(async function getWorkspaceContext(): P
     pointerAvailable: true,
     membershipsComplete: resolved.membershipsComplete,
   };
-});
+}));
