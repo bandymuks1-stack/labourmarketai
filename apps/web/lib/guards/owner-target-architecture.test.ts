@@ -290,16 +290,34 @@ describe("owner target architecture — one file, and it stays reconciled", () =
     expect(read("docs/PROJECT_VISION.md")).toMatch(/NOT the canonical vision/);
   });
 
-  it("CLAUDE.md and AGENTS.md require the owner's approval by PR number for every merge (owner 2026-11-10, 2026-12-05)", () => {
-    // The former envelope let GREEN PRs merge with zero humans. The owner's
-    // order replaces it; a reflow must not quietly bring it back.
+  it("P11 delegates ordinary GREEN releases only after activation and keeps separate owner gates", () => {
+    const p11 = read(CANONICAL)
+      .split("\n").find((line) => line.startsWith("| **P11** |"));
+    expect(p11).toContain("within approved product and architecture scope without individual owner approval");
+    expect(p11).toContain("independent review of the exact PR head");
+    expect(p11).toContain("all mandatory checks on the integration with live `main`");
+    expect(p11).toContain("RED changes and production SQL");
+    expect(p11).toContain("essential architecture and critical security changes");
+    expect(p11).toContain("financial and legal decisions");
+    expect(p11).toContain("deploy-freeze emergencies");
+    expect(p11).toContain("changes to protection mechanisms (including P11 itself)");
+    expect(p11).toContain("Until activation, existing approvals continue to apply");
+
     for (const f of ["CLAUDE.md", "AGENTS.md"]) {
       const doc = prose(f);
-      expect(doc, f).toMatch(/Every merge into `main` needs the owner's approval naming that PR number/);
+      expect(doc, f).toMatch(/Until #3801 is activated, existing approvals continue to apply/);
+      expect(doc, f).toMatch(/owner's recorded approval in chat naming that specific PR number/);
+      expect(doc, f).toMatch(/Where the protection-mechanism gate requires owner approval of the exact head, obtain that evidence separately/);
+      expect(doc, f).toMatch(/For authorized new work, open a PR only once the slice is fully pushed/);
+      expect(doc, f).toMatch(/After activation, ordinary GREEN PRs in approved product and architecture scope need no individual owner approval/);
+      expect(doc, f).toMatch(/A PR that requires owner approval still needs approval naming that PR/);
+      expect(doc, f).toMatch(/A recorded owner decision remains valid within its approved scope/);
+      expect(doc, f).toMatch(/independent review of the exact head/);
+      expect(doc, f).toMatch(/all mandatory checks on the verified integration with live `main`/);
+      expect(doc, f).toMatch(/the coordinator squash-merges, verifies the deployed version and relevant production behavior/);
       expect(doc, f).toMatch(/Agents never enable GitHub auto-merge/);
-      expect(doc, f).not.toMatch(/\*\*GREEN class → zero-human auto-merge/);
-      expect(doc, f).not.toMatch(/Claude Code controls merge timing/);
       expect(doc, f).toMatch(/RED class → hard human gate/);
+      expect(doc, f).not.toMatch(/GREEN class → zero-human auto-merge/);
     }
   });
 

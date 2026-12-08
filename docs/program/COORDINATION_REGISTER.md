@@ -58,7 +58,7 @@ The owner ordered Codex to take over every open task without duplicating work. T
 - Remaining register rows OI-142..182 in priority order: security → data correctness → history → competences.
 
 #### Rules that stay binding
-- Owner approval naming the PR number before any merge; RED SQL only after its own approval, via Supabase MCP `apply_migration`.
+- Apply the P11 merge model. Existing approvals govern until #3801 is activated. RED SQL needs its own approval before Supabase MCP `apply_migration`.
 - No new parallel mechanisms; reuse and extend.
 - Public repository: no security exploit detail, no production counts, no personal data in PRs, commits or this register.
 - Report to the owner only owner decisions and a final summary, not every review round.
@@ -66,7 +66,7 @@ The owner ordered Codex to take over every open task without duplicating work. T
 
 - **The foundational concept is not changed; implementation that deviates from it is fixed.** Recorded as `docs/OWNER_TARGET_ARCHITECTURE_V1.md` §1.14, principles P1–P11, each with its source decision and enforcing test or open item.
 - **One document hierarchy:** recorded owner decisions → §1.14 + the canonical architecture → `PLATFORM_DOCTRINE` → numbered decisions → supporting documents (§1.14.1). Outdated provisions are marked SUPERSEDED with what replaced them and when; nothing is deleted or rewritten (ADR 0006, 0009, 0012, the identity contract and `PROJECT_VISION.md`, listed in §9).
-- **Merging any PR requires the owner's approval naming the PR number** (owner order 2026-11-10, reconfirmed 2026-12-05). No zero-human auto-merge; agents never enable auto-merge. `CLAUDE.md` and `AGENTS.md` "Merge model".
+- **Delegated GREEN releases (owner order 2026-12-08).** After #3801 activation, the coordinator handles eligible GREEN squash merges, deploys and verifies production using the P11 evidence requirements. Existing approvals govern until activation. Separate owner gates and the ban on GitHub auto-merge still apply. Use the existing PR and register evidence.
 - **Every audit finding is in this one register:** OI-142 to OI-182 in §7 Open items, status open. The security rows carry no exploit detail in this public file.
 
 #### Codex intake and backlog reduction, 2026-12-05
@@ -680,13 +680,15 @@ item has one implementation direction, branch and executor. Fix conflicts,
 failing tests and old code on the existing PR.
 
 The coordinator serializes reservations in the [existing lane issue](https://github.com/bandymuks1-stack/labourmarketai/issues/3265).
-Use the existing lane comment and one line per claim. The gate reads only
-comments authored by the configured owner login with GitHub type `User`.
-After identity separation, the human owner coordinates reservations by
-editing the owner-authored lane comment on #3265. The owner records the
-assigned session when reserving, resuming, transferring or releasing work.
-Agent App and machine-user comments grant no slots. Agents read the same
-lane, check their session and use their own identity for branch and PR work.
+Until verified #3801 activation, keep the current owner-authored lane entry
+and one line per claim. After activation, the authenticated coordinator
+administers technical reservations under the same limits and records assigned
+sessions on reserve, resume, transfer or release. The single executor writes
+one signed register snapshot in #3265. Both existing gates verify its pinned
+App identity and signature. Unsigned App or machine-user comments grant no
+slots. Only the existing owner path can authorize an owner-only exception.
+Agents check their session against the same register and use their own
+identity for branch and PR work.
 
 ```text
 WIP: OI-123 fix/example session-id ACTIVE

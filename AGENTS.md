@@ -551,25 +551,27 @@ First line ≤72 chars, present tense, no period. Body (optional) explains WHY.
   only after asserting the target has zero rows, and must still ship a
   reversible recreate.
 
-## Merge model — owner approval by PR number (binding, owner order 2026-11-10, reconfirmed 2026-12-05)
+## Merge model — delegated GREEN releases and separate owner gates (P11, owner order 2026-12-08)
 
-**Every merge into `main` needs the owner's approval naming that PR number in
-chat** (for example "merge #1234"). This holds for GREEN and RED alike: no class
-merges with zero humans. An approval covers only the PR it names, at the scope
-it was given; it never covers another PR or a list not given by number.
-**Agents never enable GitHub auto-merge** (`gh pr merge --auto`), never merge
-without that approval, never grant themselves a waiver, and never use the
-owner's account or identity to simulate an approval
-(`docs/OWNER_TARGET_ARCHITECTURE_V1.md` §1.14 P11). Agent sessions act through
-the owner's GitHub account, so GitHub cannot tell an agent's merge from the
-owner's: the rule binds the agent. A separate agent identity with required
-reviews is open item OI-172 in the coordination register.
+**Until #3801 is activated, existing approvals continue to apply.** The
+coordinator records activation in the existing coordination register only
+after the new policy and protections are approved and the live gates,
+authenticated identities and pass, refusal and revocation tests are verified.
+Until then, every merge into `main` requires the owner's recorded approval in
+chat naming that specific PR number. Where the protection-mechanism gate
+requires owner approval of the exact head, obtain that evidence separately.
 
-This replaces the former "Auto-merge Safety Envelope" (GREEN → zero-human
-auto-merge), superseded by the owner order above. The RED rules below are
-unchanged. Two CI checks gate `main`: `quality` (Quality Gates) and
-`migration-safety` (static, secret-free, no-DB —
-`.github/scripts/migration-safety.mjs`).
+After activation, ordinary GREEN PRs in approved product and architecture
+scope need no individual owner approval. RED changes, production SQL,
+essential architecture and critical security changes, financial and legal
+decisions, live outreach, deploy-freeze emergencies and changes to protection
+mechanisms retain their separate owner gates. A PR that requires owner
+approval still needs approval naming that PR. A recorded owner decision remains
+valid within its approved scope. If scope materially changes, reassess it.
+
+**Agents never enable GitHub auto-merge** (`gh pr merge --auto`), grant
+themselves waivers or use the owner's account or identity to simulate approval.
+Use the existing architecture gate, `quality` and `migration-safety` checks.
 
 **Current-main compatibility (binding, owner order 2026-12-06).** This applies
 to every GREEN and RED merge. In the existing PR handoff, record live `main`
@@ -588,13 +590,17 @@ affected reviews and approvals. Pin the merge to `H` and verify the resulting
 commit has parent `B` and the tested tree. While `main` checks fail, hold
 unrelated merges and continue preparing independent work.
 
-**GREEN class → merge after the owner's approval by PR number.** Scope = code /
-docs / tests / additive or guarded migrations that **pass `migration-safety`**
-(no RED flags).
-- Open the PR **only once the slice is fully pushed** (no more commits coming).
-- Wait for the required checks and the independent review on the current head.
-- Report the PR number, head and checks to the owner, and merge (squash) only
-  after the owner approves that PR by number.
+**GREEN class → coordinator-led release after activation.** Scope = ordinary changes
+that fit the approved product and architecture and trigger no separate owner
+gate. A path classified as a protection mechanism, including any migration
+covered by that classification, retains its own gate.
+When classification or evidence is uncertain, hold the merge for review.
+- For authorized new work, open a PR only once the slice is fully pushed.
+- Keep the work on its existing registered PR and obtain independent review of the exact head.
+- Require all mandatory checks on the verified integration with live `main`.
+- After the live recheck above, the coordinator squash-merges, verifies the
+  deployed version and relevant production behavior, and records the evidence
+  in the existing PR handoff and functionality register where applicable.
 
 **RED class → hard human gate (no auto-merge).** Any of:
 - a migration that trips `migration-safety` — unguarded `drop`, missing
@@ -648,14 +654,12 @@ freeze reports the blocker and the fix PR to the owner and waits.
 
 - `main` — production branch, deployed to the VPS by `.github/workflows/deploy-vps.yml` after Quality Gates passes on `main`
 - Small fixes (≤3 files OR ≤200 LOC) also go through a PR, the `quality` and
-  `migration-safety` checks and the **Merge model** above (owner approval by PR
-  number); no direct pushes to `main`.
+  `migration-safety` checks and the **Merge model** above. Use the existing PR path for every change. Direct pushes to `main` remain forbidden.
 - Larger features (>3 files OR new module): use feature branch
   - Claude Code: `feat/cc/<short-name>` or `fix/cc/<short-name>`
   - Antigravity/Codex: `feat/ag/...`, `fix/ag/...`
   - Manual DI work: `feat/manual/...`
-- Feature branches: GREEN-class PRs merge after green CI and the owner's
-  approval by PR number (see **Merge model** above); RED-class PRs open as
+- Feature branches: follow the GREEN release conditions in the **Merge model** above. RED-class PRs open as
   **draft** with `needs-human-gate` for DI.
 
 ## Policy overrides
@@ -668,8 +672,7 @@ that task.
 
 This policy supersedes any prior "review-only / no merge / no deploy / no send" 
 slice rules. Auto-commit is now the default; manual review is the exception.
-It does not relax the **Merge model**: every merge needs the owner's approval
-by PR number.
+The **Merge model** applies to all merges, including exact integration checks and the applicable owner gates.
 
 ## Universal Architecture Migration (May 2026)
 

@@ -40,9 +40,10 @@ is filled with evidence.
 - **One module.** A capability has one canonical module; the register's
   `anchors` name it. New surfaces call that module; they do not copy it.
 - **One change path.** Code reaches `main` only through a reviewed PR
-  (GREEN: independent review on the current head + green required checks +
-  the owner's approval naming the PR number; RED: draft + `needs-human-gate` +
-  owner approval; `CLAUDE.md` / `AGENTS.md` "Merge model"). No direct pushes that
+  (ordinary GREEN: independent review of the exact head and mandatory checks
+  on the verified integration with live `main`, delegated after #3801 activation;
+  separate owner gates and preactivation approvals follow `CLAUDE.md` / `AGENTS.md`
+  "Merge model"). RED remains draft with `needs-human-gate`. No direct pushes that
   bypass review, no second branch carrying the same change.
 - **Collision rule.** If step 3 finds another open PR on the same capability,
   stop and ask the coordinator which one continues. The other is closed or
