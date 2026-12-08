@@ -23,8 +23,10 @@
 // comment from an agent's: until then this is an honour-system control, and
 // agents never post `owner-approve` (§1.14 P11). It becomes binding the day
 // agents use a separate GitHub identity (COORDINATOR_LOGIN below names the
-// coordinator App; nothing it posts or reviews approves a protected change). The hard enforcement meanwhile is
-// CODEOWNERS plus branch protection's "Require review from Code Owners".
+// coordinator App; nothing it posts or reviews approves a protected change).
+// Hard enforcement exists only once the owner's ruleset is active (required
+// status `architecture-protection/head` from GitHub Actions, Code Owner review
+// with stale approvals dismissed). Until then CODEOWNERS only requests review.
 //
 // THIS FILE IS THE SINGLE IMPLEMENTATION: the gate imports it and the vitest
 // guard imports the same module. Pure functions only — no git, no env, no I/O.

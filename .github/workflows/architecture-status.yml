@@ -84,7 +84,9 @@ jobs:
                   --jq '.[] | {id, user: {login: .user.login, type: .user.type}, state, commit_id, submitted_at}' | jq -s '.')
                 # Same coordinator lane lines as the verifier; unreadable #3265 fails closed.
                 lane=$(gh api --paginate "repos/$repo/issues/3265/comments?per_page=100" \
-                  | jq -s --arg n "$number" '[.[][] | select((.body // "") | test("coordinator-wip-[a-z]+[ \t][^\n]*#" + $n + "([^0-9]|$)")) | {id, created_at, updated_at, body}] | sort_by(.id)')
+                  | jq -s --arg n "$number" \
+                    --arg login 'lm-coordinator[bot]' --arg re '^coordinator-wip-(reserve (OI-[0-9]+|FN-[0-9]+([.][0-9]+)+) [A-Za-z0-9][A-Za-z0-9._/-]* |incident (OI-[0-9]+|FN-[0-9]+([.][0-9]+)+) #[1-9][0-9]* [a-f0-9]{40} )[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$' \
+                    '[.[][] | select(.user.type == "Bot" and .user.login == $login) | select((.body // "") as $b | ($b | (contains("\n") or contains("\r")) | not) and ($b | test($re)) and (($b | split(" "))[2] == "#" + $n)) | {id, created_at, updated_at, body}] | sort_by(.id)')
                 snapshot=$(printf '%s\n%s\n%s\n%s\n' "$live" "$comments" "$reviews" "$lane" \
                   | jq -cS -s '[.[0].body, .[1], .[2], .[3]]' | sha256sum | cut -d' ' -f1)
                 # A commit status is SHA-wide. Only one same-repository open PR

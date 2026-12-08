@@ -439,10 +439,13 @@ describe("(d) the protection protects itself", () => {
     expect(writer).toContain("context=architecture-protection/head");
     // The evidence covers body, comments, reviews and the #3265 coordinator
     // lines naming this PR, selected by the same filter in both workflows.
-    const laneFilter = /'\[\.\[\]\[\] \| select\(\(\.body \/\/ ""\) \| test\("coordinator-wip-[^']*'/;
+    const laneFilter = /'\[\.\[\]\[\] \| select\(\.user\.type == "Bot"[^']*'/;
     const verifierFilter = laneFilter.exec(gate)?.[0];
     expect(verifierFilter).toBeTruthy();
     expect(laneFilter.exec(writer)?.[0]).toBe(verifierFilter);
+    // The lane filter trusts only the protected coordinator login.
+    expect(gate).toContain(`--arg login '${COORDINATOR_LOGIN}'`);
+    expect(writer).toContain(`--arg login '${COORDINATOR_LOGIN}'`);
     expect(gate).toContain('"repos/${REPO}/issues/3265/comments?per_page=100"');
     expect(writer).toContain('"repos/$repo/issues/3265/comments?per_page=100"');
     expect(gate).toContain("'[.[0].body, .[1], .[2], .[3]]'");
@@ -468,6 +471,8 @@ describe("(d) the protection protects itself", () => {
       "owner_review_old_commit_refused",
       "owner_review_coordinator_refused",
       "owner_review_not_approved_refused",
+      "owner_review_changes_after_approval_refused",
+      "owner_review_bot_type_refused",
       "coordinator_trust_off_when_empty",
     ]) {
       expect(gate).toContain(`["${c}"`);

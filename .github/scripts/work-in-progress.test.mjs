@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { evaluateAdmission, readClaims } from "./work-in-progress.mjs";
+import { readFileSync } from "node:fs";
+import { COORDINATOR_LOGIN } from "./protected-paths.mjs";
+import {
+  COORDINATOR_LINE_SOURCE, evaluateAdmission, laneLineNamesPull, parseCoordinatorLine, readClaims,
+} from "./work-in-progress.mjs";
 
 const owner = "owner";
 const sha = "a".repeat(40);
@@ -130,7 +134,9 @@ const botComment = (body, { created = "2026-12-05T10:00:00Z", updated = created,
 });
 const incident = (shaValue = sha, expiry = "2026-12-05T21:00:00Z", number = 4023) =>
   "coordinator-wip-incident OI-12 #" + number + " " + shaValue + " " + expiry;
-const full = { pull: pr, action: "opened", pulls: backlog, claims: [...active, claim] };
+// A coordinator incident admits only a PR the App itself authored.
+const appPr = { ...pr, user: { login: bot, type: "Bot" } };
+const full = { pull: appPr, action: "opened", pulls: backlog, claims: [...active, claim] };
 
 test("the coordinator App can publish lane claims; other bots and an empty login cannot", () => {
   const line = "WIP: OI-12 fix/one s1 ACTIVE #4023@2026-12-05T10:00:00Z";
@@ -212,11 +218,10 @@ test("a coordinator exception needs an expiry at least one hour after the commen
   assert.deepEqual(check({ ...full, laneComments: [hour] }), []);
 });
 
-test("Dependabot PRs use no agent open or active slot", () => {
+test("Dependabot PRs use no agent open-PR slot", () => {
   const dependabot = backlog.map((entry, n) => ({ ...entry, number: 200 + n,
     head: { ref: "dependabot/npm/x-" + n, repo: headRepo }, user: { login: "dependabot[bot]", type: "Bot" } }));
   assert.deepEqual(check({ pulls: [...dependabot, ...backlog.slice(0, 9), pr], pull: pr, action: "opened" }), []);
-  assert.deepEqual(check({ pulls: dependabot, claims: [...active.slice(0, 4), claim] }), []);
   // A look-alike that is not GitHub's Dependabot bot still counts.
   const lookalike = dependabot.map((entry) => ({ ...entry, user: { login: "dependabot[bot]", type: "User" } }));
   assert.match(check({ pulls: [...lookalike, pr], pull: pr, action: "opened" }).join(), /10 open/);
@@ -236,4 +241,69 @@ test("a coordinator exception admits only below the coordinator's own open-PR ce
   // The PR being judged does not count toward its own ceiling.
   const ownBotPr = { ...pr, user: { login: bot, type: "Bot" } };
   assert.deepEqual(check({ ...full, pull: ownBotPr, pulls: [...botPulls(11), ownBotPr], laneComments: [botComment(incident())] }), []);
+});
+
+test("a coordinator incident admits only a PR the coordinator App authored", () => {
+  // Owner-authored (or any non-App) PR: refused even with a valid incident line.
+  const ownerPr = { ...pr, user: { login: owner, type: "User" } };
+  assert.match(check({ ...full, pull: ownerPr, laneComments: [botComment(incident())] }).join(), /10 open/);
+  assert.match(check({ ...full, pull: pr, laneComments: [botComment(incident())] }).join(), /10 open/);
+  // App-authored PR: admitted.
+  assert.deepEqual(check({ ...full, laneComments: [botComment(incident())] }), []);
+});
+
+test("a coordinator reservation is only for a PR the App itself opens", () => {
+  const reserve = botComment("coordinator-wip-reserve OI-12 fix/one 2026-12-05T21:00:00Z");
+  const ownClaim = { ...claim, pull: pr.number, openedAt };
+  const opened = (author) => ({ ...pr, created_at: "2026-12-05T10:30:00Z", user: author });
+  assert.match(check({ pull: opened({ login: owner, type: "User" }), action: "opened", claims: [ownClaim],
+    laneComments: [reserve] }).join(), /coordinator App opens/);
+  assert.deepEqual(check({ pull: opened({ login: bot, type: "Bot" }), action: "opened", claims: [ownClaim],
+    laneComments: [reserve] }), []);
+});
+
+test("deleting used coordinator lines never lets the App exceed 12 open App PRs", () => {
+  const appOpen = Array.from({ length: 12 }, (_, n) => ({
+    number: 400 + n, head: { ref: "fix/app-" + n, repo: headRepo }, user: { login: bot, type: "Bot" },
+  }));
+  // The lines that admitted those 12 are gone (deleted); a fresh line for a 13th App PR is still refused.
+  const thirteenth = { ...appPr, number: 4030 };
+  const fresh = botComment(incident(sha, "2026-12-05T21:00:00Z", 4030));
+  assert.match(check({ ...full, pull: thirteenth, pulls: [...appOpen, thirteenth], laneComments: [fresh] }).join(), /10 open/);
+  // With one of them closed, the 12th open App PR is admitted.
+  assert.deepEqual(check({ ...full, pull: thirteenth, pulls: [...appOpen.slice(1), thirteenth], laneComments: [fresh] }), []);
+});
+
+test("the strict line parser and the evidence filter agree", () => {
+  const at = "2026-12-05T21:00:00Z";
+  const line = (ref) => "coordinator-wip-incident OI-12 " + ref + " " + sha + " " + at;
+  const cases = [
+    [line("#12"), 12, true], [line("#12"), 123, false], [line("#123"), 12, false], [line("#123"), 123, true],
+    [line("#0012"), 12, false], [line("#0"), 0, false], [line("#12") + "\nmore", 12, false],
+    [line("#12") + "\n", 12, false], ["\r\n" + line("#12"), 12, false], [line("#12").replace(" #", "  #"), 12, false],
+    [line("#12") + " ", 12, false], [" " + line("#12"), 12, false], [line("#12") + " extra", 12, false],
+  ];
+  for (const [body, number, expected] of cases) {
+    const parsed = parseCoordinatorLine(body);
+    const viaParser = parsed?.kind === "incident" && parsed.pull === number;
+    const viaFilter = laneLineNamesPull(botComment(body), number);
+    assert.equal(viaParser, expected, JSON.stringify(body) + " parser #" + number);
+    assert.equal(viaFilter, expected, JSON.stringify(body) + " filter #" + number);
+  }
+  // The filter also requires the coordinator App as author.
+  assert.equal(laneLineNamesPull(botComment(line("#12"), { type: "User" }), 12), false);
+  assert.equal(laneLineNamesPull(botComment(line("#12"), { login: "other-app[bot]" }), 12), false);
+  assert.equal(parseCoordinatorLine("coordinator-wip-reserve OI-12 fix/one " + at)?.branch, "fix/one");
+});
+
+test("both workflows pass the same strict pattern and the protected login to jq", () => {
+  for (const file of [".github/workflows/architecture-protection.yml", ".github/workflows/architecture-status.yml"]) {
+    const text = readFileSync(new URL("../../" + file, import.meta.url), "utf8");
+    assert.ok(text.includes("--arg re '" + COORDINATOR_LINE_SOURCE + "'"), file + " pattern");
+    assert.ok(text.includes("--arg login '" + COORDINATOR_LOGIN + "'"), file + " login");
+    assert.ok(text.includes('select(.user.type == "Bot" and .user.login == $login)'), file + " author");
+    assert.ok(text.includes('(contains("\\n") or contains("\\r")) | not'), file + " one line");
+    assert.ok(text.includes('(($b | split(" "))[2] == "#" + $n)'), file + " PR reference");
+  }
+  assert.ok(!COORDINATOR_LINE_SOURCE.includes("\\") && !COORDINATOR_LINE_SOURCE.includes("'"));
 });

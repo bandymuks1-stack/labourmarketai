@@ -19,6 +19,37 @@ const coordinatorWindow = 12 * 60 * 60 * 1000;
 const coordinatorMinimum = 60 * 60 * 1000;
 const coordinatorLiveLimit = 2;
 const expiryPattern = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/;
+// ONE strict format for a coordinator line, shared with the evidence filter in
+// architecture-protection.yml and architecture-status.yml (jq `--arg re`; the
+// tests check the workflows carry this exact source). The WHOLE comment body
+// is one line, single spaces, nothing else; no backslash, so the same source
+// reads identically in JS and jq. jq anchors ^/$ per line, so both sides also
+// refuse any CR or LF in the body.
+export const COORDINATOR_LINE_SOURCE =
+  "^coordinator-wip-(reserve (OI-[0-9]+|FN-[0-9]+([.][0-9]+)+) [A-Za-z0-9][A-Za-z0-9._/-]* " +
+  "|incident (OI-[0-9]+|FN-[0-9]+([.][0-9]+)+) #[1-9][0-9]* [a-f0-9]{40} )" +
+  "[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$";
+export const COORDINATOR_LINE_PATTERN = new RegExp(COORDINATOR_LINE_SOURCE);
+
+/** Parse one coordinator line (the whole body) or return null. */
+export function parseCoordinatorLine(body) {
+  const text = String(body ?? "");
+  if (/[\r\n]/.test(text) || !COORDINATOR_LINE_PATTERN.test(text)) return null;
+  const words = text.split(" ");
+  return words[0] === "coordinator-wip-reserve"
+    ? { kind: "reserve", item: words[1], branch: words[2], expires: words[3] }
+    : { kind: "incident", item: words[1], pull: Number(words[2].slice(1)), sha: words[3], expires: words[4] };
+}
+
+/**
+ * JS mirror of the workflows' jq evidence filter: is this comment a
+ * coordinator line that names PR `number`? Must agree with parseCoordinatorLine.
+ */
+export function laneLineNamesPull(comment, number, coordinator = COORDINATOR_LOGIN) {
+  const body = String(comment?.body ?? "");
+  return trustedCoordinator(comment?.user, coordinator) && !/[\r\n]/.test(body) &&
+    COORDINATOR_LINE_PATTERN.test(body) && body.split(" ")[2] === "#" + number;
+}
 
 function trustedUser(user, login) {
   return user?.type === "User" && ownerLogin(user.login) === login;
@@ -99,19 +130,10 @@ export function countedCoordinatorExceptions(laneComments, now, openPulls = [], 
   for (const comment of laneComments ?? []) {
     if (!trustedCoordinator(comment?.user, coordinator)) continue;
     if (!comment.created_at || comment.updated_at !== comment.created_at) continue;
-    const words = String(comment.body).trim().split(/\s+/);
     const start = Date.parse(comment.created_at);
-    let exception = null;
-    if (words[0] === "coordinator-wip-reserve" && words.length === 4) {
-      const [, item, branch, expires] = words;
-      if (branchPattern.test(branch)) exception = { kind: "reserve", item, branch, expires };
-    } else if (words[0] === "coordinator-wip-incident" && words.length === 5) {
-      const [, item, number, sha, expires] = words;
-      if (/^#\d+$/.test(number) && /^[a-f0-9]{40}$/.test(sha)) {
-        exception = { kind: "incident", item, pull: Number(number.slice(1)), sha, expires };
-      }
-    }
+    const exception = parseCoordinatorLine(comment.body);
     if (!exception || !itemPattern.test(exception.item) || !expiryPattern.test(exception.expires)) continue;
+    if (exception.kind === "reserve" && !branchPattern.test(exception.branch)) continue;
     const end = Date.parse(exception.expires);
     if (!(start <= now && end - start >= coordinatorMinimum && end - start <= coordinatorWindow)) continue;
     const live = now < end;
@@ -134,12 +156,36 @@ function isDependabot(candidate) {
  */
 function belowCoordinatorCeiling({ pull, pulls, coordinator }) {
   const own = pulls.filter((candidate) => candidate.number !== pull?.number &&
-    candidate.user?.type === "Bot" && trustedCoordinator(candidate.user, coordinator)).length;
+    coordinatorAuthored(candidate, coordinator)).length;
   return own < openLimit + coordinatorLiveLimit;
+}
+
+/** Is this PR authored by the coordinator App itself? */
+function coordinatorAuthored(candidate, coordinator) {
+  return candidate?.user?.type === "Bot" && trustedCoordinator(candidate.user, coordinator);
+}
+
+/**
+ * A coordinator reservation is for a PR the App itself opens: a PR on a
+ * branch that a well-formed coordinator reserve covered when the PR opened
+ * must be authored by the App (so it is counted by the ceiling).
+ */
+function reservedForCoordinator({ pull, item, openedAt, laneComments, coordinator }) {
+  const opened = Date.parse(openedAt ?? pull?.created_at ?? "");
+  return (laneComments ?? []).some((comment) => {
+    if (!trustedCoordinator(comment?.user, coordinator)) return false;
+    const line = parseCoordinatorLine(comment.body);
+    if (line?.kind !== "reserve" || line.branch !== pull.head.ref || line.item !== item) return false;
+    const start = Date.parse(comment.created_at);
+    return start <= opened && opened < Date.parse(line.expires);
+  });
 }
 
 function hasCoordinatorException({ pull, item, branch, laneComments, pulls, now, coordinator }) {
   if (pull && pull.head.repo?.full_name !== repo) return false;
+  // Only a PR the App itself authored can be admitted by its exception, so
+  // every PR it admits is counted by the ceiling below.
+  if (pull && !coordinatorAuthored(pull, coordinator)) return false;
   if (!belowCoordinatorCeiling({ pull, pulls, coordinator })) return false;
   const openPulls = [...pulls.map((candidate) => candidate.number), ...(pull ? [pull.number] : [])];
   return countedCoordinatorExceptions(laneComments, now, openPulls, coordinator).some((exception) =>
@@ -188,6 +234,10 @@ export function evaluateAdmission({
     problems.push("Reserve one ACTIVE claim in the existing coordination issue before starting.");
   }
 
+  if (pull && !coordinatorAuthored(pull, coordinator) &&
+      reservedForCoordinator({ pull, item, openedAt, laneComments, coordinator })) {
+    problems.push("A coordinator reservation can only be used by a PR the coordinator App opens.");
+  }
   const exception = hasIncidentApproval({ pull, item, branch, comments, owner, now }) ||
     hasCoordinatorException({ pull, item, branch, laneComments, pulls, now, coordinator });
   const unfinishedReservations = claims.filter((claim) =>

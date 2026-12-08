@@ -738,6 +738,17 @@ same slug gains no trust unless the owner installs it here.
   comment on #3265** (one place, auditable and countable):
   `coordinator-wip-reserve <register-id> <branch> <UTC expiry>` and
   `coordinator-wip-incident <register-id> #<PR> <full head SHA> <UTC expiry>`.
+  Strict format: the whole comment body is that one line, single spaces
+  between tokens, nothing before or after it; the PR reference is `#`
+  followed by a number without leading zeros. The gate and the evidence
+  filter in both workflows use the same pattern
+  (`COORDINATOR_LINE_SOURCE` in `.github/scripts/work-in-progress.mjs`) and
+  require the coordinator App as author.
+- An incident admits **only a PR authored by the coordinator App itself**
+  (type `Bot`, the coordinator login), so every PR an exception admits is
+  counted by the ceiling below. A reserve is branch-based, but a PR opened on
+  a branch a coordinator reserve covered at that moment must be authored by
+  the App; otherwise admission fails.
 - Limits: the expiry is at least 1 hour and at most 12 hours after the
   comment; an incident binds to that PR number and exact head SHA (a new head
   needs a new line); a line admits only before its expiry; an edited comment
@@ -762,8 +773,8 @@ same slug gains no trust unless the owner installs it here.
   which PRs inside that ceiling were admitted. Editing or deleting a line
   that names a PR between the check and the status publication does not
   leave a stale success: those lines are part of the evidence hash.
-- Dependabot PRs (author `dependabot[bot]`, type `Bot`) use no agent open
-  or active slot; Dependabot bounds itself.
+- Dependabot PRs (author `dependabot[bot]`, type `Bot`) use no agent open-PR
+  slot; Dependabot bounds itself.
 - Its `owner-*` lines, comments and reviews never count as the owner's.
   Owner lines stay unlimited as described above.
 - Owner approvals (`owner-approve`, `owner-wip-*`) and coordinator
@@ -792,13 +803,22 @@ old review on an older commit and needs a new approval. COMMENTED reviews
 decide nothing; a review by the coordinator never counts. A review does not
 start the check by itself: re-run `architecture-protection` afterwards.
 
-A dismissed or withdrawn review does not revoke an `architecture-protection/head`
-success already published (no `pull_request_review` trigger is used, because
-such runs would execute from the PR head). Merge-time enforcement is GitHub's:
-the owner's one-time setup package enables a ruleset on `main` that requires
-Code Owner review and dismisses stale approvals on push. On protected paths
-GitHub then blocks the merge when the owner's approval was dismissed or a new
-commit arrived after it.
+**Accepted residuals: no revocation of #3265 lines or of review dismissal.**
+No new trigger is added for either, because `pull_request_review` runs would
+execute untrusted PR-head code.
+- Editing or deleting a #3265 coordinator line after a success is not
+  revoked. A coordinator line matters only at admission, and the App ceiling
+  binds regardless of what happens to the line.
+- A dismissed or withdrawn review does not revoke an
+  `architecture-protection/head` success already published. It is enforced
+  at merge time by the ruleset in the owner's one-time setup package: Code
+  Owner review required on `main`, stale approvals dismissed on push. On
+  protected paths GitHub then blocks the merge when the owner's approval was
+  dismissed or a new commit arrived after it.
+- The review path is effective only after the owner removes their personal
+  token from agent use (step A3 of the package). While an agent can act
+  through the owner's account, a review "by the owner" cannot be told apart
+  from one by an agent.
 
 GitHub Actions receives the open event after GitHub has created the PR.
 The coordinator serializes reservations and preflight checks agent intake.
