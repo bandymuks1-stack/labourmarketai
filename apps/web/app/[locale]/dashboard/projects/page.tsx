@@ -20,7 +20,8 @@ import {
 import { ProjectMap } from "@/components/app/arena/project-map";
 import { HistoricalConsolidationPanel } from "@/components/app/historical-consolidation-panel";
 import { ConfirmPulse } from "@/components/app/arena/confirm-pulse";
-import { listWorkerProjects } from "@/lib/projects/worker-project-access";
+import { listWorkerProjectsResult } from "@/lib/projects/worker-project-access";
+import { HomeRetry } from "@/components/app/home/home-retry";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import {
   projectOrganizationAuthority,
@@ -59,6 +60,8 @@ import { PageTitle } from "@/components/app/premium/page-title";
 import { Fold } from "@/components/app/premium/grammar";
 import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { linkedReadScopeOf, pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam, rowsInLinkedWorkspace, rowWorkspaceOf, workspaceHref } from "@/lib/navigation/workspace-href";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/projects");
@@ -85,6 +88,18 @@ export default async function ProjectsPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // A `?org=` link naming another workspace: the switch (or "unavailable")
+  // INSTEAD of the page, decided in this request before any read
+  // (lib/navigation/workspace-link-gate.tsx).
+  const linkGate = await workspaceLinkGate("/dashboard/projects", searchParams);
+  if (linkGate) return linkGate;
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
+  // A link that NAMED the organization (`?org=A`, A active) lists and counts
+  // A's projects only — active and finished alike (round 15); a bare link
+  // keeps the account-wide list.
+  const readScope = await linkedReadScopeOf(searchParams);
   const sp = await searchParams;
   const showArchived = sp.archived === "1";
   // Finished projects are paged (an organization's history can be 180+):
@@ -130,12 +145,41 @@ export default async function ProjectsPage({
     // RC2 role-aware routing (F11): a worker who lands here gets THEIR OWN
     // projects (real assignments under RLS), never a dead "managers only"
     // explanation. Honest empty state when they have no assignments yet.
-    const myProjects = await listWorkerProjects();
-    const [tOpp, tJournal, tQuick] = await Promise.all([
+    // The failure-keeping read: assignments that could not be read are
+    // UNKNOWN, never "you are not assigned to any project" (decision 0022).
+    const myProjectsRead = await listWorkerProjectsResult();
+    const [tOpp, tJournal, tQuick, tRetry] = await Promise.all([
       getTranslations("opportunities"),
       getTranslations("journal"),
       getTranslations("quickNav"),
+      getTranslations("homeRegions"),
     ]);
+    if (myProjectsRead.status !== "ok") {
+      return (
+        <div
+          className="mx-auto flex w-full max-w-content flex-col gap-4"
+          data-testid="worker-projects-list"
+        >
+          <PageTitle>{t("myProjectsTitle")}</PageTitle>
+          <div
+            className="flex flex-col gap-2 rounded-md border border-state-warning/40 bg-state-warning/5 px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
+            role="status"
+          >
+            <p className="text-sm text-text-secondary" data-testid="worker-projects-unavailable">
+              {t("myProjectsUnavailable")}
+            </p>
+            <HomeRetry
+              label={tRetry("retry")}
+              pendingLabel={tRetry("retrying")}
+              testid="worker-projects-unavailable-retry"
+            />
+          </div>
+        </div>
+      );
+    }
+    // `?org=A` (A active) lists A's projects only (round 16), like the
+    // manager list; a bare link keeps every organization's projects.
+    const myProjects = rowsInLinkedWorkspace(myProjectsRead.rows, readScope);
     return (
       <div
         className="mx-auto flex w-full max-w-content flex-col gap-4"
@@ -183,7 +227,9 @@ export default async function ProjectsPage({
             {myProjects.map((p) => (
               <li key={p.projectId}>
                 <Link
-                  href={`/dashboard/projects/${p.projectId}`}
+                  // The list spans organizations: each card names ITS
+                  // project's organization, never the active one (round 9).
+                  href={workspaceHref(`/dashboard/projects/${p.projectId}`, rowWorkspaceOf(p.organizationId, workspace.workspaces)) as "/dashboard"}
                   data-testid="worker-project-card"
                   className="card-border flex flex-col gap-2 p-4 transition-colors hover:border-brand-blue"
                 >
@@ -270,7 +316,7 @@ export default async function ProjectsPage({
     assignableTeams,
   ] = await Promise.all([
     Promise.all([
-      listProjectMap({ finishedPage }),
+      listProjectMap({ finishedPage, organizationId: readScope }),
       assignScope === "own-company-roster" && ownCompanyId
         ? listCompanyRosterWorkers(ownCompanyId)
         : listManagedWorkers(),
@@ -284,7 +330,7 @@ export default async function ProjectsPage({
       getTranslations("organizationDoors"),
       readWorkObjectsLabels(),
       readCompanyGalleryLabels(),
-      countManagedProjects(),
+      countManagedProjects({ organizationId: readScope }),
     ]),
     getCompanyProjectContext(ownCompanyId),
     getTranslations("companyOps"),
@@ -488,7 +534,7 @@ export default async function ProjectsPage({
             ariaLabel={t("deck.label")}
             testId="projects-action-deck"
             items={[
-              { key: "new", href: "/dashboard/company/projects/new", icon: FolderPlus, label: t("deck.new"), hint: t("deck.newHint"), emphasis: "primary", wide: true, testId: "company-action-primary" },
+              { key: "new", href: keepWorkspaceParam("/dashboard/company/projects/new", currentOrg), icon: FolderPlus, label: t("deck.new"), hint: t("deck.newHint"), emphasis: "primary", wide: true, testId: "company-action-primary" },
               { key: "assign", href: rosterAssignable ? "#assign-worker" : "#project-teams", icon: UserPlus, label: t("deck.assign"), hint: t("deck.assignHint"), testId: "projects-deck-assign" },
               { key: "teams", href: "#project-teams", icon: UsersRound, label: t("deck.teams"), hint: t("deck.teamsHint"), testId: "projects-deck-teams" },
             ]}
@@ -548,7 +594,7 @@ export default async function ProjectsPage({
               projektų kortelės create context funkcijos"): the card's own
               create-context link stays beside the page's primary tile. */}
           <Link
-            href="/dashboard/company/projects/new"
+            href={keepWorkspaceParam("/dashboard/company/projects/new", currentOrg)}
             className="w-fit rounded-md border border-brand-blue/40 px-3 py-1 text-xs font-medium text-brand-blue hover:bg-brand-blue/10"
             data-testid="company-ops-projects-create"
           >
@@ -562,14 +608,16 @@ export default async function ProjectsPage({
 
       {/* Train D — active/archived switch: finished work stays reachable,
           never mixed into the operating map. Navigation, so a segmented
-          control — not an action card. */}
+          control — not an action card. The switch and the pages open the
+          SAME set their counts read (`readScope`): a named `?org=A` stays A,
+          a bare link stays account-wide (PR #4014 review round 17). */}
       <nav
         className="inline-flex w-fit items-center gap-1 rounded-full border border-ink-600 bg-ink-800/60 p-1"
         aria-label={t("archiveToggle.label")}
         data-testid="projects-archive-toggle"
       >
         <Link
-          href="/dashboard/projects"
+          href={keepWorkspaceParam("/dashboard/projects", readScope)}
           aria-current={!showArchived ? "page" : undefined}
           className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan ${!showArchived ? "bg-brand-blue/15 text-text-primary ring-1 ring-brand-blue/50" : "text-text-muted hover:text-text-primary"}`}
           data-testid="projects-view-active"
@@ -578,7 +626,7 @@ export default async function ProjectsPage({
           {t("archiveToggle.active")} <span className="tabular-nums text-text-muted">{activeTotal}</span>
         </Link>
         <Link
-          href={"/dashboard/projects?archived=1" as "/dashboard"}
+          href={keepWorkspaceParam("/dashboard/projects?archived=1" as "/dashboard", readScope)}
           aria-current={showArchived ? "page" : undefined}
           className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan ${showArchived ? "bg-brand-blue/15 text-text-primary ring-1 ring-brand-blue/50" : "text-text-muted hover:text-text-primary"}`}
           data-testid="projects-view-archived"
@@ -601,7 +649,7 @@ export default async function ProjectsPage({
         <nav className="flex items-center gap-4" aria-label={t("archiveToggle.pagesLabel")} data-testid="projects-archived-pages">
           {hasPrevPage ? (
             <Link
-              href={`/dashboard/projects?archived=1&page=${finishedPage}` as "/dashboard"}
+              href={keepWorkspaceParam(`/dashboard/projects?archived=1&page=${finishedPage}` as "/dashboard", readScope)}
               className="inline-flex min-h-11 items-center text-xs font-semibold text-brand-blue hover:underline"
               data-testid="projects-archived-prev"
             >
@@ -610,7 +658,7 @@ export default async function ProjectsPage({
           ) : null}
           {hasNextPage ? (
             <Link
-              href={`/dashboard/projects?archived=1&page=${finishedPage + 2}` as "/dashboard"}
+              href={keepWorkspaceParam(`/dashboard/projects?archived=1&page=${finishedPage + 2}` as "/dashboard", readScope)}
               className="inline-flex min-h-11 items-center text-xs font-semibold text-brand-blue hover:underline"
               data-testid="projects-archived-next"
             >
@@ -622,7 +670,10 @@ export default async function ProjectsPage({
 
       {/* Imported rows that are one object — the owner decides, group by group. */}
       {showArchived && employerCtx?.kind === "ok" && projectOrganizationAuthority({ role: employerCtx.role }).canGovern ? (
-        <HistoricalConsolidationPanel organizationId={employerCtx.organizationId} />
+        <HistoricalConsolidationPanel
+          organizationId={employerCtx.organizationId}
+          workspaceId={workspace.activeWorkspaceId}
+        />
       ) : null}
 
       {/* MAP — projects → teams → people; one click into each ARENA. */}
@@ -638,6 +689,7 @@ export default async function ProjectsPage({
         projects={projects}
         locale={locale}
         progress={progressById}
+        workspace={readScope}
       />
 
       {/* DRAFT — the gated create/assign flow (human decision, RPC writes). */}

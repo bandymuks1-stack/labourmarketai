@@ -10,6 +10,7 @@ import { listMyTasks } from "@/lib/tasks/tasks";
 import { isOpen } from "@/lib/tasks/task-model";
 import { readWorkPlanItems } from "@/lib/planning/work-plan";
 import { listMyFinanceRecords } from "@/lib/finance/finance";
+import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import {
   listInvitationsForMe,
   listMySentInvitations,
@@ -40,7 +41,9 @@ import {
   PLANNED_TRIP_STATUSES,
   projectIncomingInvitationItem,
   projectSentInvitationItem,
+  projectIdsWithoutOrganization,
   projectStageItem,
+  scopePlanningToOrganization,
   statusKeyForSource,
   toIsoDay,
   type PlanningItem,
@@ -88,6 +91,9 @@ export type PlanningSourceStatus =
 export interface PlanningSourceState {
   readonly status: PlanningSourceStatus;
   readonly count: number;
+  /** Set when an "ok" read answered the server's row cap: rows past it may
+   *  exist, so an absent row is unknown, not absent (SEP-7). */
+  readonly mayBeCut?: boolean;
 }
 
 export interface PlanningSources {
@@ -192,7 +198,12 @@ async function readBookingItems(): Promise<{
       });
     }
   }
-  return { state: { status: "ok", count: items.length }, items };
+  return {
+    state: result.atReadCap
+      ? { status: "ok", count: items.length, mayBeCut: true }
+      : { status: "ok", count: items.length },
+    items,
+  };
 }
 
 /**
@@ -203,7 +214,7 @@ async function readBookingItems(): Promise<{
  * items carry roleContext "assigned", which makes the ALREADY-SHIPPED
  * conflict branch in isConflictEligible reachable for the first time.
  */
-async function readAssignedProjectItems(): Promise<{
+async function readAssignedProjectItems(scopedOrganizationId: string | null = null): Promise<{
   state: PlanningSourceState;
   items: PlanningItem[];
   projectRefs: { id: string; title: string | null }[];
@@ -213,12 +224,19 @@ async function readAssignedProjectItems(): Promise<{
     return { state: { status: "ok", count: 0 }, items: [], projectRefs: [] };
   }
   const supabase = await createClient();
-  const assignRes = await asAny(supabase)
+  // ONE ORGANIZATION'S CALENDAR (round 15): the assignment read is narrowed
+  // IN the query too (an inner join on the project's organization), so the
+  // first PLANNING_PROJECT_READ_LIMIT assignments are this organization's —
+  // never a page of every organization's assignments filtered afterwards.
+  const assignBase = asAny(supabase)
     .from("project_worker_assignments")
-    .select("project_id, status")
+    .select(scopedOrganizationId ? "project_id, status, projects!inner(organization_id)" : "project_id, status")
     .eq("worker_id", workerId)
-    .eq("status", "active")
-    .limit(PLANNING_PROJECT_READ_LIMIT);
+    .eq("status", "active");
+  const assignRes = await (scopedOrganizationId
+    ? assignBase.eq("projects.organization_id", scopedOrganizationId)
+    : assignBase
+  ).limit(PLANNING_PROJECT_READ_LIMIT);
   if (assignRes.error) {
     return { state: { status: "error", count: 0 }, items: [], projectRefs: [] };
   }
@@ -236,12 +254,15 @@ async function readAssignedProjectItems(): Promise<{
   if (ids.length === 0) {
     return { state: { status: "ok", count: 0 }, items: [], projectRefs: [] };
   }
-  const res = await asAny(supabase)
+  let assignedQuery = asAny(supabase)
     .from("projects")
-    .select("id, title, city, start_date, end_date, status")
+    .select("id, title, city, start_date, end_date, status, organization_id")
     .in("id", ids)
-    .in("status", [...PLANNED_PROJECT_STATUSES])
-    .limit(PLANNING_PROJECT_READ_LIMIT);
+    .in("status", [...PLANNED_PROJECT_STATUSES]);
+  // ONE ORGANIZATION'S CALENDAR (round 13): narrowed IN the query, so the
+  // row cap counts this organization's projects only.
+  if (scopedOrganizationId) assignedQuery = assignedQuery.eq("organization_id", scopedOrganizationId);
+  const res = await assignedQuery.limit(PLANNING_PROJECT_READ_LIMIT);
   if (res.error) {
     return { state: { status: "error", count: 0 }, items: [], projectRefs: [] };
   }
@@ -252,6 +273,7 @@ async function readAssignedProjectItems(): Promise<{
     start_date: string | null;
     end_date: string | null;
     status: string;
+    organization_id?: string | null;
   };
   const rows = (res.data ?? []) as Row[];
   const items: PlanningItem[] = rows.map((p) => ({
@@ -266,6 +288,8 @@ async function readAssignedProjectItems(): Promise<{
     statusKey: statusKeyForSource("project", p.status),
     href: hrefForSource("project", p.id),
     roleContext: "assigned" as const,
+    organizationId: p.organization_id ?? null,
+    projectId: p.id,
     // §7.1: the project IS the project context; its city is the place and
     // the band is the duration.
     ...planningMeta({
@@ -274,11 +298,22 @@ async function readAssignedProjectItems(): Promise<{
       duration: daySpanDays(toIsoDay(p.start_date), toIsoDay(p.end_date)),
     }),
   }));
+  // An assignment read that answered its cap may have cut projects (round
+  // 15): the source says "may be incomplete", never a short list as whole.
+  const assignmentsAtCap = ((assignRes.data ?? []) as unknown[]).length >= PLANNING_PROJECT_READ_LIMIT;
+  const state = projectReadState(items.length, (res.data ?? []).length);
   return {
-    state: { status: "ok", count: items.length },
+    state: assignmentsAtCap && state.status === "ok" ? { status: "ok", count: items.length, mayBeCut: true } : state,
     items,
     projectRefs: rows.map((p) => ({ id: p.id, title: p.title })),
   };
+}
+
+/** An "ok" project read; `mayBeCut` when it answered the row cap (round 13). */
+function projectReadState(count: number, rowsRead: number): PlanningSourceState {
+  return rowsRead >= PLANNING_PROJECT_READ_LIMIT
+    ? { status: "ok", count, mayBeCut: true }
+    : { status: "ok", count };
 }
 
 const ASSIGNEE_NAMES_SHOWN = 4;
@@ -330,7 +365,7 @@ async function readActiveAssigneeNames(
   return out;
 }
 
-async function readProjectItems(): Promise<{
+async function readProjectItems(scopedOrganizationId: string | null = null): Promise<{
   state: PlanningSourceState;
   items: PlanningItem[];
   projectRefs: { id: string; title: string | null }[];
@@ -402,11 +437,16 @@ async function readProjectItems(): Promise<{
       : []),
   ].join(",");
 
-  const res = await asAny(supabase)
+  let managedQuery = asAny(supabase)
     .from("projects")
-    .select("id, title, city, start_date, end_date, status")
+    .select("id, title, city, start_date, end_date, status, organization_id")
     .or(orFilter)
-    .in("status", [...PLANNED_PROJECT_STATUSES])
+    .in("status", [...PLANNED_PROJECT_STATUSES]);
+  // ONE ORGANIZATION'S CALENDAR (round 13): narrowed IN the query, never
+  // after the row cap — another organization's projects must not fill the
+  // cap and push this organization's out.
+  if (scopedOrganizationId) managedQuery = managedQuery.eq("organization_id", scopedOrganizationId);
+  const res = await managedQuery
     .order("start_date", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false })
     .limit(PLANNING_PROJECT_READ_LIMIT);
@@ -421,6 +461,7 @@ async function readProjectItems(): Promise<{
     start_date: string | null;
     end_date: string | null;
     status: string;
+    organization_id?: string | null;
   };
   const seen = new Set<string>();
   const rows = ((res.data ?? []) as Row[]).filter((p) => {
@@ -449,6 +490,8 @@ async function readProjectItems(): Promise<{
     statusKey: statusKeyForSource("project", p.status),
     href: hrefForSource("project", p.id),
     roleContext: "managed" as const,
+    organizationId: p.organization_id ?? null,
+    projectId: p.id,
     ...planningMeta({
       project: p.title,
       place: p.city,
@@ -457,7 +500,7 @@ async function readProjectItems(): Promise<{
     }),
   }));
   return {
-    state: { status: "ok", count: items.length },
+    state: projectReadState(items.length, (res.data ?? []).length),
     items,
     projectRefs: rows.map((p) => ({ id: p.id, title: p.title })),
   };
@@ -607,7 +650,7 @@ async function readStageItems(
       actualStart: row.actual_start,
       actualEnd: row.actual_end,
     });
-    if (item) items.push(item);
+    if (item) items.push({ ...item, projectId: row.project_id });
   }
   return { state: { status: "ok", count: items.length }, items };
 }
@@ -642,6 +685,7 @@ async function readTaskItems(): Promise<{
       statusKey: statusKeyForSource("task", task.status),
       href: hrefForSource("task", task.id, task.projectId),
       roleContext: "mine",
+      projectId: task.projectId,
       // A due-dated task carries its real clock time when one was set.
       ...planningMeta({ startTime: clockTime(task.dueAt) }),
     });
@@ -955,11 +999,30 @@ async function readJournalItems(
  * links to /dashboard/finance where the full record lives under its
  * existing permissions.
  */
-async function readFinanceItems(todayIso: string): Promise<{
+async function readFinanceItems(todayIso: string, scopedOrganizationId: string | null = null): Promise<{
   state: PlanningSourceState;
   items: PlanningItem[];
 }> {
-  const result = await listMyFinanceRecords();
+  // ONE ORGANIZATION'S CALENDAR (round 13): the finance page's own workspace
+  // read (the scope's company records plus the person's company-less ones),
+  // and each record keeps its company and project so the scope filter can
+  // drop another organization's. Unscoped: every record, as before.
+  let scopeCompanyId: string | null = null;
+  // A company lookup that FAILED (an error or timeout, an unapplied
+  // migration, an ambiguous binding) is UNKNOWN, not "no company" (round 15):
+  // the company-less records still show, but the source is marked error so
+  // the note says the calendar may be incomplete and no empty state claims
+  // the organization has no finance dates.
+  let companyLookupFailed = false;
+  if (scopedOrganizationId) {
+    const employer = await resolveEmployerCompanyContext();
+    scopeCompanyId =
+      employer.kind === "ok" && employer.organizationId.toLowerCase() === scopedOrganizationId.toLowerCase()
+        ? employer.companyId
+        : null;
+    companyLookupFailed = employer.kind === "unavailable" && COMPANY_LOOKUP_UNKNOWN.has(employer.reason);
+  }
+  const result = await listMyFinanceRecords(scopedOrganizationId ? { companyId: scopeCompanyId } : undefined);
   if (result.status === "not-authed") {
     return { state: { status: "error", count: 0 }, items: [] };
   }
@@ -975,16 +1038,25 @@ async function readFinanceItems(todayIso: string): Promise<{
         status: record.status,
         dueDate: record.dueDate,
         paidAt: record.paidAt,
+        projectId: record.projectId,
+        companyId: record.companyId,
+        organizationId:
+          scopedOrganizationId && record.companyId !== null && record.companyId === scopeCompanyId
+            ? scopedOrganizationId
+            : null,
       },
       todayIso,
     );
     if (item) items.push(item);
   }
-  const state: PlanningSourceState = result.error
+  const state: PlanningSourceState = result.error || companyLookupFailed
     ? { status: "error", count: items.length }
     : { status: "ok", count: items.length };
   return { state, items };
 }
+
+/** Employer-context answers that say nothing about the company (round 15). */
+const COMPANY_LOOKUP_UNKNOWN: ReadonlySet<string> = new Set(["error", "needs-migration", "ambiguous-binding"]);
 
 /**
  * Invitations as calendar items — BOTH directions through their existing
@@ -1025,6 +1097,10 @@ export interface PlanningRange {
    *  bounded journal-fact read (plan sources stay bounded on their own). */
   readonly rangeStart: string;
   readonly rangeEnd: string;
+  /** Round 10: the ONE organization whose calendar this is (a page opened
+   *  with `?org=` naming the active workspace). Absent → every source the
+   *  caller reaches, as before. */
+  readonly organizationId?: string | null;
 }
 
 /**
@@ -1035,6 +1111,38 @@ export interface PlanningRange {
  * commitment that participates in conflict detection). Stages read over the
  * union of visible project ids (chained — never a wider scope).
  */
+/** Each booking's own organization (`booking_requests.organization_id`), read
+ *  under the caller's RLS; null when the read failed. */
+async function readBookingOrganizations(ids: readonly string[]): Promise<Map<string, string | null> | null> {
+  const out = new Map<string, string | null>();
+  if (ids.length === 0) return out;
+  const supabase = await createClient();
+  // Bounded chunks: the ids travel in the URL.
+  for (let at = 0; at < ids.length; at += 200) {
+    const chunk = ids.slice(at, at + 200);
+    const res = await asAny(supabase).from("booking_requests").select("id, organization_id").in("id", chunk);
+    if (res.error) return null;
+    for (const r of (res.data ?? []) as { id: string; organization_id: string | null }[]) out.set(r.id, r.organization_id ?? null);
+  }
+  return out;
+}
+
+/** Each project's own organization (`projects.organization_id`), read under
+ *  the caller's RLS; null when the read failed. A project the caller cannot
+ *  read is absent (its organization unknown — not the scope's). */
+async function readProjectOrganizations(ids: readonly string[]): Promise<Map<string, string | null> | null> {
+  const out = new Map<string, string | null>();
+  if (ids.length === 0) return out;
+  const supabase = await createClient();
+  for (let at = 0; at < ids.length; at += 200) {
+    const chunk = ids.slice(at, at + 200);
+    const res = await asAny(supabase).from("projects").select("id, organization_id").in("id", chunk);
+    if (res.error) return null;
+    for (const r of (res.data ?? []) as { id: string; organization_id: string | null }[]) out.set(r.id, r.organization_id ?? null);
+  }
+  return out;
+}
+
 export async function getPlanning(
   range?: PlanningRange,
 ): Promise<PlanningReadResult> {
@@ -1049,8 +1157,9 @@ export async function getPlanning(
   const rangeEnd =
     range && range.rangeEnd >= rangeStart ? range.rangeEnd : rangeStart;
 
-  const managedPromise = readProjectItems();
-  const assignedPromise = readAssignedProjectItems();
+  const scopedOrganization = range?.organizationId ?? null;
+  const managedPromise = readProjectItems(scopedOrganization);
+  const assignedPromise = readAssignedProjectItems(scopedOrganization);
   const stagePromise = Promise.all([managedPromise, assignedPromise]).then(
     ([managed, assigned]) => {
       const refs = new Map<string, { id: string; title: string | null }>();
@@ -1080,11 +1189,13 @@ export async function getPlanning(
       stagePromise,
       readTaskItems(),
       readJournalItems(user.id, rangeStart, rangeEnd),
-      readFinanceItems(today),
+      readFinanceItems(today, scopedOrganization),
       readInvitationItems(),
       readAbsenceItems(),
       readTripItems(user.id),
-      readWorkPlanItems(rangeStart, rangeEnd),
+      // Scoped: the plans are read for that organization in the query, so
+      // the read cap counts its plans only (round 12).
+      readWorkPlanItems(rangeStart, rangeEnd, range?.organizationId ?? null),
     ]);
 
   // Merge project directions — assigned (personal commitment) wins on id
@@ -1104,31 +1215,66 @@ export async function getPlanning(
               ? "error"
               : "ok",
           count: projectItems.length,
+          ...(managed.state.mayBeCut || assigned.state.mayBeCut ? { mayBeCut: true } : {}),
         };
 
+  const allItems: PlanningItem[] = [
+    ...booking.items,
+    ...projectItems,
+    ...stage.items,
+    ...task.items,
+    ...journal.items,
+    ...finance.items,
+    ...invitation.items,
+    ...absence.items,
+    ...trip.items,
+    ...plan.items,
+  ];
+  // ONE ORGANIZATION'S CALENDAR (rounds 10–11): the bookings' own
+  // organization, and the organization of every project a stage or task
+  // names, are read only for this scope. An unreadable answer leaves those
+  // rows unattributed — not claimed for the organization — and the source
+  // says so (`sources.*.status === "error"` → the calendar's source note),
+  // so the calendar is never shown as free when it could not be read.
+  const scoped = range?.organizationId ?? null;
+  const [bookingOrganizations, projectOrganizations] = scoped
+    ? await Promise.all([
+        readBookingOrganizations(booking.items.map((i) => i.sourceId)),
+        readProjectOrganizations(projectIdsWithoutOrganization(allItems)),
+      ])
+    : [null, null];
+  const items = scoped
+    ? scopePlanningToOrganization(
+        allItems.map((i) =>
+          i.sourceType === "booking" ? { ...i, organizationId: bookingOrganizations?.get(i.sourceId) ?? null } : i,
+        ),
+        scoped,
+        projectOrganizations ?? new Map(),
+      )
+    : allItems;
+  const projectOrganizationsFailed = scoped !== null && projectOrganizations === null;
   return {
     status: "ok",
-    items: [
-      ...booking.items,
-      ...projectItems,
-      ...stage.items,
-      ...task.items,
-      ...journal.items,
-      ...finance.items,
-      ...invitation.items,
-      ...absence.items,
-      ...trip.items,
-      ...plan.items,
-    ],
+    items,
     sources: {
-      booking: booking.state,
-      project: projectState,
-      task: task.state,
+      // The bookings are read account-wide under a row cap and only then
+      // narrowed to the organization (round 12): a capped read may have cut
+      // this organization's bookings, so the scoped calendar says it could
+      // not read them in full instead of showing the days as free.
+      booking:
+        scoped && (bookingOrganizations === null || booking.state.mayBeCut === true)
+          ? { status: "error", count: 0 }
+          : booking.state,
+      // A scoped calendar whose project read hit the row cap may be missing
+      // this organization's projects (round 13): it says so (the source
+      // note) instead of showing the days as free.
+      project: scoped && projectState.mayBeCut === true ? { status: "error", count: 0 } : projectState,
+      task: projectOrganizationsFailed ? { status: "error", count: 0 } : task.state,
       journal: journal.state,
       finance: finance.state,
       invitation: invitation.state,
       absence: absence.state,
-      stage: stage.state,
+      stage: projectOrganizationsFailed ? { status: "error", count: 0 } : stage.state,
       trip: trip.state,
       plan: plan.state,
     },

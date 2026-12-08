@@ -1,4 +1,4 @@
--- ROLLBACK of 20261202174500_assistant_message_owner_null_guard_v1
+-- ROLLBACK of 20261208120000_assistant_message_owner_null_guard_v1
 -- Re-creates the production body read on 2026-10-16 verbatim (weaker guard).
 -- Re-verified 2026-12-02: pg_get_functiondef of this body has md5
 -- b527d1c476da1339bf2c9b5f1a2480c5, the same as production on that day.

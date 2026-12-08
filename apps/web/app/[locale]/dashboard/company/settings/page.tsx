@@ -3,6 +3,8 @@ import { BusinessHistoryOverview } from "@/components/app/organization/business-
 
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import {
@@ -84,7 +86,18 @@ export default async function CompanySettingsPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // A `?org=` link naming another workspace: the switch (or "unavailable")
+  // INSTEAD of the page, decided in this request before any read
+  // (lib/navigation/workspace-link-gate.tsx). The role gate runs first except
+  // for an organization the person governs (lib/auth/org-link-recovery.ts).
+  const linkGate = await workspaceLinkGate("/dashboard/company/settings", searchParams, {
+    roleGate: () => requireRoleOrRedirect(locale, "company"),
+  });
+  if (linkGate) return linkGate;
   const userId = await requireRoleOrRedirect(locale, "company");
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
   const t = await getTranslations("organizationDoors.pages.settings");
   // RETURN TO THE ACTION (owner 2026-11-22): the student invite needs the
   // `training_provider` capability first, so it sends the person here with
@@ -143,6 +156,13 @@ export default async function CompanySettingsPage({
     </>
   );
 
+  // The org context below needs the company row only to CONFIRM which
+  // organization it mirrors, so it starts alongside the company read, as on
+  // the company home (request-cached: the await below reuses this promise).
+  // A failure still throws where it is awaited; until then it is not an
+  // unhandled rejection.
+  const earlyOrgContext = getActiveOrganizationContext();
+  void earlyOrgContext.catch(() => undefined);
   // READ access: the manager the resolver accepted reads the organization's
   // record here; only the write surfaces keep the owner/admin read.
   const companyProfile =
@@ -160,7 +180,7 @@ export default async function CompanySettingsPage({
       </div>
     );
   }
-  const orgContext = await getActiveOrganizationContext();
+  const orgContext = await earlyOrgContext;
   const capabilityOrgId =
     orgContext.organizations.find((o) => o.legacyCompanyId === companyRow.id)?.id ??
     // Only a GOVERNED active organization — never an employee-only one.
@@ -178,11 +198,11 @@ export default async function CompanySettingsPage({
       : null;
   if (cvTab && livingCv) {
     const tabHref = Object.fromEntries(
-      ORGANIZATION_LIVING_TABS.map((k) => [k, `/${locale}/dashboard/company/settings?cv=${k}`]),
+      ORGANIZATION_LIVING_TABS.map((k) => [k, keepWorkspaceParam(`/${locale}/dashboard/company/settings?cv=${k}`, currentOrg)]),
     ) as Record<OrganizationLivingTab, string>;
     return (
       <div className="flex min-w-0 flex-col gap-4" data-testid="company-settings-living-cv">
-        <PageBack href="/dashboard/company/settings">{t("title")}</PageBack>
+        <PageBack href={keepWorkspaceParam("/dashboard/company/settings", currentOrg)}>{t("title")}</PageBack>
         <CompanyTeamProfile
           view={livingCv}
           t={tRoot}
@@ -195,7 +215,7 @@ export default async function CompanySettingsPage({
                 {...livingCv.living.historyDetail}
                 locale={locale}
                 compact
-                placesHref={`/${locale}/dashboard/company/history?org=${livingCv.living.historyDetail.organizationId}#company-work-history-places`}
+                placesHref={keepWorkspaceParam(`/${locale}/dashboard/company/history?org=${livingCv.living.historyDetail.organizationId}#company-work-history-places`, currentOrg)}
               />
             ) : undefined,
           }}
@@ -240,7 +260,7 @@ export default async function CompanySettingsPage({
       {capabilityOrgId ? (
         <OrganizationLivingEntry
           name={companyRow.legalName ?? companyRow.displayName ?? t("title")}
-          href={`/${locale}/dashboard/company/settings?cv=overview`}
+          href={keepWorkspaceParam(`/${locale}/dashboard/company/settings?cv=overview`, currentOrg)}
           t={tRoot}
         />
       ) : null}

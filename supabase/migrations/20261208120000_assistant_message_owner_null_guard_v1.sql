@@ -1,11 +1,13 @@
 -- @human-gate-approved  (acknowledgement only: RED class — SECURITY DEFINER
 -- replace; draft + needs-human-gate; NOT applied; owner applies via MCP.)
 --
--- 20261202174500_assistant_message_owner_null_guard_v1 — NULL-SAFE OWNER
+-- 20261208120000_assistant_message_owner_null_guard_v1 — NULL-SAFE OWNER
 -- CHECK IN append_assistant_message (audit 2026-10-16, SEC-11 latent).
 --
 -- Renumbered 2026-12-02 from 20261016190100 (never applied; no ledger row with
--- that version) so it sorts after every applied migration. Production body
+-- that version) so it sorts after every applied migration.
+-- Re-stamped 2026-12-08 from 20261202174500 (never applied) so it again sorts
+-- after every migration on main. Body unchanged. Production body
 -- re-read 2026-12-02 with pg_get_functiondef: still the weaker guard below,
 -- md5 b527d1c476da1339bf2c9b5f1a2480c5, EXECUTE to postgres + authenticated only.
 --
@@ -26,7 +28,7 @@
 -- property it omits — SECURITY DEFINER, search_path, defaults; see
 -- 20260906194911's lesson). Only the guard line changes.
 --
--- ROLLBACK: supabase/rollbacks/20261202174500_assistant_message_owner_null_guard_v1.down.sql
+-- ROLLBACK: supabase/rollbacks/20261208120000_assistant_message_owner_null_guard_v1.down.sql
 -- (re-creates the production body verbatim, including the weaker guard).
 
 create or replace function public.append_assistant_message(

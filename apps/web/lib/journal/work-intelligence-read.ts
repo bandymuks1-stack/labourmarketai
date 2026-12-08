@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import { viewerWorkToday } from "@/lib/time/viewer-day";
 import type { WorkToday } from "@/lib/time/local-day";
@@ -536,6 +537,20 @@ async function standingSkillRowsFor(
  */
 export async function loadOwnWorkIntelligence(
   opts: { focus?: WorkPeriodKey; focusRange?: WorkRange | null } = {},
+): Promise<WorkIntelligence | null> {
+  // The default reading (no focus) is asked for several times in ONE request
+  // — the Living CV page and its player card both need it (FN-2.26). It reads
+  // the WHOLE journal, so it is read once per request and shared; nothing is
+  // limited or dropped, the second caller simply gets the same reading.
+  if (opts.focus === undefined && (opts.focusRange ?? null) === null) return ownDefaultWorkIntelligence();
+  return readOwnWorkIntelligence(opts);
+}
+
+/** Request-cached default own reading (React `cache`, the request's scope). */
+const ownDefaultWorkIntelligence = cache((): Promise<WorkIntelligence | null> => readOwnWorkIntelligence({}));
+
+async function readOwnWorkIntelligence(
+  opts: { focus?: WorkPeriodKey; focusRange?: WorkRange | null },
 ): Promise<WorkIntelligence | null> {
   const supabase = await createClient();
   const {

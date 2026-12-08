@@ -1881,8 +1881,10 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261201061500_external_referral_renewal_v1.sql",
       // 2026-12-01 Nonstop referral P2 (#3888): the person's own referral read. RED draft, needs-human-gate, NOT applied.
       "20261201090000_referral_declared_context_to_profile_v1.sql",
-      // 2026-12-02 SEC-11 (#2440): null-safe owner check in append_assistant_message. RED draft, needs-human-gate, NOT applied.
-      "20261202174500_assistant_message_owner_null_guard_v1.sql",
+      // 2026-12-04 owner approval of PR #3999's SQL (apply + merge). RED, owner gate, manual apply.
+      "20261204120000_public_vacancy_board_page_on_index_v1.sql",
+      // 2026-12-08 SEC-11 (#2440, re-stamped from 20261202174500): null-safe owner check in append_assistant_message. RED draft, needs-human-gate, NOT applied.
+      "20261208120000_assistant_message_owner_null_guard_v1.sql",
     ]);
   });
 

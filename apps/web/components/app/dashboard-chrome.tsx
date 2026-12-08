@@ -1,12 +1,15 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useLocale } from "next-intl";
+import { useEffect, useState } from "react";
+
+import { useAuth } from "@/lib/auth/context";
 
 import { useDashboardGoalLabel } from "@/components/navigation/dashboard-goal-choices";
 import { dashboardChromeMode } from "@/lib/config/navigation";
 import { usePathname, useRouter } from "@/lib/i18n/navigation";
-import { dashboardGoalHref, selectedDashboardGoalFromSearch } from "@/lib/navigation/dashboard-goal";
+import { dashboardDirectoryFromSearch, dashboardGoalHref, selectedDashboardGoalFromSearch } from "@/lib/navigation/dashboard-goal";
 import { goalFromFragment } from "@/lib/navigation/public-intents";
 import {
   ConversationHeader,
@@ -113,15 +116,43 @@ function SlotBoundary({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-export function DashboardChrome({
-  children,
-  headerTitle,
-  nav,
-}: {
+type DashboardChromeProps = {
   children: React.ReactNode;
   headerTitle: string;
   nav: ConversationNavLabels;
+};
+
+/** Keep a direct document in place through hydration, including native hash
+ * focus. The layout persists across navigation: once we leave this exact
+ * view, Back and all later visits must use the live router slot. */
+export function DashboardDocumentChrome({
+  initialDirectory, children, ...chrome
+}: DashboardChromeProps & {
+  initialDirectory: {
+    category: "menu" | "organization";
+    locale: string;
+    workspaceId: string;
+    content: React.ReactNode;
+  };
 }) {
+  const pathname = usePathname();
+  const search = useSearchParams();
+  const locale = useLocale();
+  const { activeWorkspaceId } = useAuth();
+  const [retired, setRetired] = useState(false);
+  const current = pathname === "/dashboard" && locale === initialDirectory.locale &&
+    activeWorkspaceId === initialDirectory.workspaceId &&
+    dashboardDirectoryFromSearch(search) === initialDirectory.category;
+  if (!current && !retired) setRetired(true);
+
+  return (
+    <DashboardChrome {...chrome}>
+      {current && !retired ? initialDirectory.content : children}
+    </DashboardChrome>
+  );
+}
+
+export function DashboardChrome({ children, headerTitle, nav }: DashboardChromeProps) {
   const pathname = usePathname();
   const search = useSearchParams();
   const category = pathname === "/dashboard" ? selectedDashboardGoalFromSearch(search) : null;

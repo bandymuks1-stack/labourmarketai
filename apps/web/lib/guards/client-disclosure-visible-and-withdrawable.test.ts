@@ -116,11 +116,16 @@ describe("4. the page composes it without widening the surface", () => {
   const code = stripTs(PAGE);
 
   it("the read is skipped entirely when the section will not render", () => {
-    expect(code).toMatch(/clientInvites\.kind === "ok"\s*\? await listSharedRequestsByClient\(/);
+    // Read together with the drafted needs (one round trip, 2026-12-02); still
+    // never issued when the connections read did not answer.
+    expect(code).toMatch(/clientInvites\.kind === "ok"\s*\? (await )?listSharedRequestsByClient\(/);
   });
 
   it("only ACTIVE connections are passed", () => {
     expect(code).toMatch(/filter\(\(r\) => r\.status === "active"\)\.map\(\(r\) => r\.id\)/);
+    // The client side passes the same active-only list to the shares read.
+    expect(code).toMatch(/activeClientInvites =\s*clientInvites\.kind === "ok" \? clientInvites\.rows\.filter\(\(r\) => r\.status === "active"\)/);
+    expect(code).toMatch(/listSharedRequestsByClient\(activeClientInvites\.map\(\(r\) => r\.id\)\)/);
   });
 
   it("the section receives the state, not a bare array", () => {
