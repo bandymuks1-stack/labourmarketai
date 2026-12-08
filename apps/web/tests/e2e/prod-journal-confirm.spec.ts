@@ -27,8 +27,7 @@ import { answerNoProjectIfAsked, chooseWorkContextIfAsked } from "./worklog-cont
  * navigation only). NO DECISION IS WRITTEN. The owner's opening brief in Alfa
  * offers the door to /dashboard/learning ONLY while a pending suggestion
  * exists; the walk follows that door and reads the queue. It never approves or
- * rejects (that would consume the suggestion), and its own entry carries no
- * accepted skill, so it seeds no suggestion either. Not strictly read-only:
+ * rejects (that would consume the suggestion). Not strictly read-only:
  * as on every owner visit, the product's own housekeeping runs under the
  * owner's rights. The dashboard visit runs the suggestion producer, and the
  * learning page closes PENDING suggestions whose journal entry was already
@@ -38,24 +37,31 @@ import { answerNoProjectIfAsked, chooseWorkContextIfAsked } from "./worklog-cont
  * suggestion without a door FAILS when the brief has room (fewer than three
  * lines) or shows any line ranked below the learning line, and is unproven
  * only when a full brief of three lines, ALL ranked above it, held it back.
- * Reaching the row is still not "proven": the row's context link is the plain
- * review inbox with no entry id, so entry targeting is reported as not
- * provable. 2b only records its
+ * Reaching the seeded row is PROVEN only when its context link targets the
+ * suggestion's own journal entry (`/dashboard/inbox#inbox-entry-<entry>`) and
+ * following it shows that entry in the review inbox; a plain inbox link is
+ * reported as not provable, a link to another entry FAILS. 2b only records its
  * verdict; 3b reports it after step 3, so a brief failure never skips the
  * Living CV confirmation.
  *
- * ── 2b SEEDING (owner / coordinator, once; NOT done by this walk or by agents)
+ * ── 0 (11.9 SEED) — done BY THIS WALK, idempotent, through the product's doors
  *
- * One pending suggestion in Alfa, made through the product's own doors:
- *   1. As the QA worker (Vytas), /lt/dashboard/journal: open one of the
- *      worker's own QA-SYNTHETIC entries recorded in Alfa (journal review is
- *      on there) and accept ONE recognised skill offered on it.
- *   2. The next time Alfa's owner opens /lt/dashboard, the one producer turns
- *      that acceptance into a PENDING `confirm_skill` suggestion under the
- *      owner's own rights (lib/learning/signal-queue-producer.ts).
- * Leave it pending: deciding it removes the door and makes 2b skip again. The
- * accepted skill is the synthetic worker's own record and counts in their own
- * Living CV only.
+ * One pending suggestion in Alfa, made as a person makes it:
+ *   1. The walk first reads, with the owner's own token, whether a PENDING
+ *      `confirm_skill` suggestion about the QA worker already waits. If one
+ *      does, nothing is written (the seed is in place from an earlier run).
+ *   2. Otherwise the QA worker (Vytas) records ONE short QA-SYNTHETIC entry in
+ *      Alfa (journal review is on there) and accepts ONE recognised skill the
+ *      recogniser offers on it (worklog-candidate-confirm). That acceptance is
+ *      the worker's signal; it counts in the worker's own Living CV only.
+ *   3. The owner's next /lt/dashboard visit (step 2 and 2b) runs the one
+ *      producer, which turns the signal into a PENDING `confirm_skill`
+ *      suggestion under the owner's own rights
+ *      (lib/learning/signal-queue-producer.ts).
+ * When the recogniser offers no skill to accept (for example the worker already
+ * holds it), the seed step is SKIPPED with that reason and 2b reports whatever
+ * the queue holds; it never passes on an unseeded queue. The seed runs BEFORE
+ * step 1, so step 3's "hours unchanged" compares figures read after it.
  */
 const RUN = process.env.GITHUB_RUN_ID ?? `local${Date.now().toString(36)}`;
 // AB5h is a reference code, never five extra hours. Keep the real journal/CV path.
@@ -98,6 +104,78 @@ async function figures(page: Page): Promise<{ confirmedEntries: number; journalH
 
 let entryId = "";
 let declared: Awaited<ReturnType<typeof figures>> | null = null;
+
+/** The QA worker's own `workers.id`, read with the worker's own token. */
+async function ownWorkerId(): Promise<string> {
+  const token = bearerOf("worker");
+  const sub = JSON.parse(Buffer.from(token.split(".")[1]!, "base64url").toString("utf8")).sub as string;
+  const res = await qaApi(`/rest/v1/workers?select=id&profile_id=eq.${encodeURIComponent(sub)}`, token);
+  expect(res.status, "the worker's own row answered").toBe(200);
+  const rows = (await res.json()) as { id: string }[];
+  expect(rows.length, "exactly one own worker row").toBe(1);
+  return rows[0]!.id;
+}
+
+/** PENDING `confirm_skill` suggestions about the QA worker, as the owner may read them. */
+async function pendingSuggestionsAbout(workerId: string): Promise<{ id: string; journal_entry_id: string | null }[]> {
+  const res = await qaApi(
+    `/rest/v1/learning_review_queue?select=id,journal_entry_id&status=eq.pending&suggestion_kind=eq.confirm_skill&subject_worker_id=eq.${workerId}&limit=50`,
+    bearerOf("owner"),
+  );
+  expect(res.status, "the owner's learning queue answered").toBe(200);
+  return (await res.json()) as { id: string; journal_entry_id: string | null }[];
+}
+
+// The seed's own marker: the run id spelled in letters, so step 1's lookup by
+// the run id (digits) can never pick the seed entry instead of its own.
+const RUN_WORD = RUN.replace(/\d/g, (d) => "abcdefghij"[Number(d)]!);
+const SEED = `QA-SYNTHETIC mokymosi sėkla ${RUN_WORD}: testavau aplikaciją, radau klaidas, 2 val.`;
+
+test("0 (11.9 seed). one pending learning suggestion in Alfa: kept when present, else the worker accepts one recognised skill", async ({ browser }) => {
+  const workerId = await ownWorkerId();
+  const present = await pendingSuggestionsAbout(workerId);
+  if (present.length > 0) {
+    test.info().annotations.push({ type: "evidence", description: `11.9 seed already present: ${present.length} pending suggestion(s); nothing written` });
+    return;
+  }
+  const { page, close } = await as(browser, "worker");
+  try {
+    await page.goto("/lt/dashboard/journal");
+    const main = page.getByRole("main"); // hidden streaming holder, see step 1
+    await main.getByTestId("journal-quick-record-text").fill(SEED);
+    await main.getByTestId("journal-quick-record-understand").click();
+    await expect(main.getByTestId("worklog-flow")).toBeVisible({ timeout: 30_000 });
+    await chooseWorkContextIfAsked(page, /QA-SYNTHETIC Alfa/);
+    await answerNoProjectIfAsked(page);
+    await main.getByTestId("worklog-save").click();
+    await main.getByTestId("worklog-confirm").click();
+    const done = main.getByTestId("worklog-done");
+    const failed = main.getByTestId("worklog-error").or(main.getByTestId("worklog-blocked"));
+    await expect(done.or(failed)).toBeVisible({ timeout: 30_000 });
+    if (!(await done.isVisible())) throw new Error(`the seed entry was not saved: ${await failed.innerText()}`);
+    // The recogniser's offers on THIS entry; only a decidable one has a confirm control.
+    const offers = main
+      .getByTestId("worklog-pending-candidate")
+      .filter({ has: page.getByTestId("worklog-candidate-confirm") });
+    const offered = await offers
+      .first()
+      .waitFor({ state: "visible", timeout: 30_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!offered) {
+      test.skip(true, "11.9 seed NOT MADE: the recogniser offered no skill to accept on the seed entry (2b reports what the queue holds)");
+      return;
+    }
+    const preferred = main.locator('[data-testid="worklog-pending-candidate"][data-candidate-slug="qa-testing"]');
+    const offer = (await preferred.count()) > 0 ? preferred.first() : offers.first();
+    const slug = (await offer.getAttribute("data-candidate-slug")) ?? "?";
+    await offer.getByTestId("worklog-candidate-confirm").click();
+    await expect(offer.getByTestId("worklog-candidate-confirmed"), "the worker's acceptance is stored").toBeVisible({ timeout: 30_000 });
+    test.info().annotations.push({ type: "evidence", description: `11.9 seed made: the worker accepted the recognised skill ${slug}` });
+  } finally {
+    await close();
+  }
+});
 
 test("1. the worker records the day's work in the journal", async ({ browser }) => {
   const { page, close } = await as(browser, "worker");
@@ -351,18 +429,8 @@ test("2b (11.9). a pending learning suggestion is reached from the owner's brief
     // row comes first: the pending `confirm_skill` items about the QA worker
     // (Vytas), by id, read with the owner's own token; the row is the one
     // whose decision controls carry that id (`learning-item-actions-<id>`).
-    const workerToken = bearerOf("worker");
-    const workerSub = JSON.parse(Buffer.from(workerToken.split(".")[1]!, "base64url").toString("utf8")).sub as string;
-    const own = await qaApi(`/rest/v1/workers?select=id&profile_id=eq.${encodeURIComponent(workerSub)}`, workerToken);
-    expect(own.status, "the worker's own row answered").toBe(200);
-    const ownRows = (await own.json()) as { id: string }[];
-    expect(ownRows.length, "exactly one own worker row").toBe(1);
-    const seededRes = await qaApi(
-      `/rest/v1/learning_review_queue?select=id&status=eq.pending&suggestion_kind=eq.confirm_skill&subject_worker_id=eq.${ownRows[0]!.id}&limit=50`,
-      bearerOf("owner"),
-    );
-    expect(seededRes.status, "seeded suggestions answered").toBe(200);
-    const seededIds = ((await seededRes.json()) as { id: string }[]).map((r) => r.id);
+    const seeded = await pendingSuggestionsAbout(await ownWorkerId());
+    const seededIds = seeded.map((r) => r.id);
     await door.click();
     await expect(page).toHaveURL(/\/lt\/dashboard\/learning(?:[?#].*)?$/, { timeout: 30_000 });
     const main = page.getByRole("main"); // hidden streaming holder, see step 1
@@ -408,7 +476,7 @@ test("2b (11.9). a pending learning suggestion is reached from the owner's brief
     if (seededIds.length === 0) {
       learningVerdict = {
         kind: "not-proven",
-        why: "11.9 NOT PROVEN by this run: the door led to pending rows, but none is the seeded confirm_skill suggestion about the QA worker (see 2b SEEDING)",
+        why: "11.9 NOT PROVEN by this run: the door led to pending rows, but none is the seeded confirm_skill suggestion about the QA worker (see step 0, 11.9 SEED)",
       };
       return;
     }
@@ -423,23 +491,38 @@ test("2b (11.9). a pending learning suggestion is reached from the owner's brief
     const first = seededRow.first();
     await expect(first.getByTestId("learning-item-kind")).not.toHaveText("");
     await expect(first.getByTestId("learning-item-subject")).not.toHaveText("");
-    // The context link is the review inbox itself: the product links no
-    // entry id here (components/app/learning-review-section.tsx renders a
-    // plain /dashboard/inbox link for every row), so the walk can only check
-    // that it leads to the review context, not to this suggestion's entry.
-    // Either the plain inbox or an entry-specific inbox link passes, so a
-    // future fix that targets the entry does not fail this walk.
+    // The context link must lead to the review context. The row's own
+    // suggestion (by the id its decision controls carry) names its journal
+    // entry; an entry-specific link must target exactly that entry, and the
+    // review inbox it opens must show it. A plain inbox link cannot be matched
+    // to an entry: reported as not provable, never as proven.
     const context = first.getByTestId("learning-review-context-link");
     await expect(context).toHaveAttribute("href", /\/dashboard\/inbox(?:[/?#].*)?$/);
-    const plainInbox = /\/dashboard\/inbox$/.test((await context.getAttribute("href")) ?? "");
-    // Door, queue and row are reached; whether the context link opens THIS
-    // suggestion's journal entry is not checked by this walk.
-    learningVerdict = {
-      kind: "not-proven",
-      why: plainInbox
-        ? "11.9 entry targeting not provable: door, pending row and its kind/subject reached, but every learning row links the plain /dashboard/inbox (no entry id)"
-        : "11.9 entry targeting not checked: door, pending row and its kind/subject reached; the context link is entry-specific, matching it to the suggestion's entry is outside this walk",
-    };
+    const href = (await context.getAttribute("href")) ?? "";
+    if (/\/dashboard\/inbox$/.test(href)) {
+      learningVerdict = {
+        kind: "not-proven",
+        why: "11.9 entry targeting not provable: door, pending row and its kind/subject reached, but the row links the plain /dashboard/inbox (no entry id)",
+      };
+      return;
+    }
+    const itemId = ((await first.locator('[data-testid^="learning-item-actions-"]').first().getAttribute("data-testid")) ?? "").replace(
+      "learning-item-actions-",
+      "",
+    );
+    const suggestionEntry = seeded.find((r) => r.id === itemId)?.journal_entry_id ?? "";
+    expect(suggestionEntry, "the seeded suggestion names its journal entry").toMatch(/^[0-9a-f-]{36}$/);
+    expect(href, "the context link targets the suggestion's own journal entry").toMatch(
+      new RegExp(`/dashboard/inbox#inbox-entry-${suggestionEntry}$`),
+    );
+    await context.click();
+    await expect(page).toHaveURL(new RegExp(`/lt/dashboard/inbox#inbox-entry-${suggestionEntry}$`), { timeout: 30_000 });
+    await expect(
+      page.getByRole("main").getByTestId(`inbox-entry-${suggestionEntry}`),
+      "the review inbox shows the suggestion's own journal entry",
+    ).toBeVisible({ timeout: 30_000 });
+    test.info().annotations.push({ type: "evidence", description: "11.9: door → pending seeded row (kind, subject) → its own journal entry in the review inbox" });
+    learningVerdict = { kind: "proven" };
   } catch (error) {
     learningVerdict = { kind: "failed", error };
   } finally {

@@ -5,7 +5,7 @@ import { inviteCapGate } from "./invite-cap";
 import { chooseWorkContextIfAsked } from "./worklog-context";
 import { bearerOf, qaApi } from "./prod-qa-api";
 import { closeOwnNeed, findOwnNeed, requestIdOf } from "./prod-need-close";
-import { test, expect, type Browser, type BrowserContext, type Page } from "./prod-walk";
+import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
 import { closeOpenSyntheticNeedsOrFail } from "./prod-synthetic-needs";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
 
@@ -175,47 +175,72 @@ test("1-2. owner creates the brigade in Alfa", async ({ browser }) => {
 
 // Synthetic display names (profiles of the allowlisted cast) and the address
 // each one accepts with — typed only if the product asks for it.
-for (const [slot, who, email] of [
-  ["worker", /Vytas Darbininkas/, "qa.worker+multiw@labourmarket.ai"],
-  ["worker2", /QA-SYNTHETIC Worker/, "qa.worker+goal3@labourmarket.ai"],
-] as const) {
-  test(`3-4. owner invites ${slot} and gets a working link (e-mail is off)`, async ({ browser }) => {
-    const { ctx, page } = await as(browser, "owner");
-    await useWorkspace(page, ALFA);
-    const card = page.getByTestId(teamTestId);
-    const teamId = teamTestId.replace("team-brigade-", "");
-    const select = page.locator(`[id="team-add-${teamId}"]`);
-    await select.waitFor({ state: "attached", timeout: 30_000 }).catch(() => undefined);
-    if (!(await select.count())) {
-      throw new Error(`no addable-member picker on the brigade card; card ends: ${(await card.innerText()).slice(-700)}`);
-    }
-    const options = await select.locator("option").allInnerTexts();
-    const pick = options.find((o) => who.test(o));
-    expect(pick, `addable list offers ${slot}: ${options.join(" | ")}`).toBeTruthy();
-    await select.selectOption({ label: pick! });
+const CAST = {
+  worker: { who: /Vytas Darbininkas/, email: "qa.worker+multiw@labourmarket.ai" },
+  worker2: { who: /QA-SYNTHETIC Worker/, email: "qa.worker+goal3@labourmarket.ai" },
+} as const;
+
+/** The owner invites `slot` to this run's brigade through the card's own
+ *  picker and returns the invitation link (e-mail is off in production). */
+async function inviteToBrigade(browser: Browser, slot: keyof typeof CAST): Promise<string> {
+  const { who, email } = CAST[slot];
+  const { ctx, page } = await as(browser, "owner");
+  await useWorkspace(page, ALFA);
+  const card = page.getByTestId(teamTestId);
+  const teamId = teamTestId.replace("team-brigade-", "");
+  const select = page.locator(`[id="team-add-${teamId}"]`);
+  await select.waitFor({ state: "attached", timeout: 30_000 }).catch(() => undefined);
+  if (!(await select.count())) {
+    throw new Error(`no addable-member picker on the brigade card; card ends: ${(await card.innerText()).slice(-700)}`);
+  }
+  const options = await select.locator("option").allInnerTexts();
+  const pick = options.find((o) => who.test(o));
+  expect(pick, `addable list offers ${slot}: ${options.join(" | ")}`).toBeTruthy();
+  await select.selectOption({ label: pick! });
+  await page.getByTestId(`team-invite-member-${teamId}`).click();
+  // The owner may not be able to read the worker's address (profiles are
+  // own-row only); the product then asks for it and the owner types it.
+  const typed = page.getByTestId(`team-invite-email-${teamId}`);
+  const asked = await Promise.race([
+    typed.waitFor({ state: "visible", timeout: 20_000 }).then(() => true),
+    page.getByTestId("team-invite-link").waitFor({ state: "visible", timeout: 20_000 }).then(() => false),
+  ]).catch(() => false);
+  if (asked) {
+    await typed.fill(email);
     await page.getByTestId(`team-invite-member-${teamId}`).click();
-    // The owner may not be able to read the worker's address (profiles are
-    // own-row only); the product then asks for it and the owner types it.
-    const typed = page.getByTestId(`team-invite-email-${teamId}`);
-    const asked = await Promise.race([
-      typed.waitFor({ state: "visible", timeout: 20_000 }).then(() => true),
-      page.getByTestId("team-invite-link").waitFor({ state: "visible", timeout: 20_000 }).then(() => false),
-    ]).catch(() => false);
-    if (asked) {
-      await typed.fill(email);
-      await page.getByTestId(`team-invite-member-${teamId}`).click();
-    }
-    const box = page.getByTestId("team-invite-link");
-    if (!(await box.waitFor({ state: "visible", timeout: 20_000 }).then(() => true).catch(() => false))) {
-      const msg = await page.getByTestId("team-brigades-msg").innerText().catch(() => "(no message)");
-      await ctx.close();
-      cap.check(msg);
-      throw new Error(`no invite link; the product said: ${msg}`);
-    }
-    const url = (await box.locator("code").innerText()).trim();
-    expect(url).toMatch(/^https:\/\/labourmarket\.ai\/[a-z]{2}\/invite\//);
-    links[slot] = url;
+  }
+  const box = page.getByTestId("team-invite-link");
+  if (!(await box.waitFor({ state: "visible", timeout: 20_000 }).then(() => true).catch(() => false))) {
+    const msg = await page.getByTestId("team-brigades-msg").innerText().catch(() => "(no message)");
     await ctx.close();
+    cap.check(msg);
+    throw new Error(`no invite link; the product said: ${msg}`);
+  }
+  const url = (await box.locator("code").innerText()).trim();
+  expect(url).toMatch(/^https:\/\/labourmarket\.ai\/[a-z]{2}\/invite\//);
+  await ctx.close();
+  return url;
+}
+
+/** `slot` opens its invitation link, accepts, and the same link is closed afterwards. */
+async function acceptBrigadeInvite(browser: Browser, slot: keyof typeof CAST, link: string, mobile: boolean): Promise<void> {
+  const { ctx, page } = await as(browser, slot, mobile);
+  await page.goto(link);
+  await expect(page.getByTestId("invite-page")).toBeVisible();
+  await expect(page.getByTestId("invite-org")).toContainText("QA-SYNTHETIC Brigada");
+  await page.getByTestId("invite-accept").click();
+  // Accepting lands the person in their workspace with a notice.
+  await page.waitForURL((u) => !u.pathname.includes("/invite/"), { timeout: 30_000 });
+  console.info(`[brigade] ${slot} landed on ${new URL(page.url()).pathname}${new URL(page.url()).search}`);
+  // Re-opening the same link is now closed, not a second membership.
+  await page.goto(link);
+  await expect(page.getByTestId("invite-accepted-by-you").or(page.getByTestId("invite-closed"))).toBeVisible();
+  await ctx.close();
+}
+
+for (const slot of ["worker", "worker2"] as const) {
+  test(`3-4. owner invites ${slot} and gets a working link (e-mail is off)`, async ({ browser }) => {
+    links[slot] = await inviteToBrigade(browser, slot);
   });
 }
 
@@ -224,18 +249,7 @@ test("5-7. each worker opens the link, accepts, and is in the brigade (desktop +
     ["worker", false],
     ["worker2", true],
   ] as const) {
-    const { ctx, page } = await as(browser, slot, mobile);
-    await page.goto(links[slot]!);
-    await expect(page.getByTestId("invite-page")).toBeVisible();
-    await expect(page.getByTestId("invite-org")).toContainText("QA-SYNTHETIC Brigada");
-    await page.getByTestId("invite-accept").click();
-    // Accepting lands the person in their workspace with a notice.
-    await page.waitForURL((u) => !u.pathname.includes("/invite/"), { timeout: 30_000 });
-    console.info(`[brigade] ${slot} landed on ${new URL(page.url()).pathname}${new URL(page.url()).search}`);
-    // Re-opening the same link is now closed, not a second membership.
-    await page.goto(links[slot]!);
-    await expect(page.getByTestId("invite-accepted-by-you").or(page.getByTestId("invite-closed"))).toBeVisible();
-    await ctx.close();
+    await acceptBrigadeInvite(browser, slot, links[slot]!, mobile);
   }
 });
 
@@ -592,6 +606,77 @@ test("B2B-10. the buyer ends this run's team assignment (history kept), so the n
   await expect(row, "this run's brigade is assigned on the buyer's project").toBeVisible({ timeout: 30_000 });
   await row.getByTestId("project-team-end").click();
   await expect(page.getByTestId("project-team-row").filter({ hasText: TEAM })).toHaveCount(0, { timeout: 30_000 });
+  await ctx.close();
+});
+
+// ── 3.39 Remove ONE member from a team (#3289) ─────────────────────────────
+//
+// The run's own brigade, after its work is done (B2B-10 ended the assignment):
+// the owner removes the member who recorded the brigade's work (B2B-8), the
+// team keeps the other member, and the removed member's work stays where it
+// was recorded. Then the owner re-invites that member and they accept again,
+// so the brigade ends the run as it was formed (two members) and the cast
+// state is unchanged for the next run, whose step 0 disbands it. Serial mode:
+// when an earlier step failed these steps do not run (never a PASS).
+const MEMBER_ROW = (card: Locator): Locator =>
+  card.locator('li[data-testid^="team-member-"]');
+let removedEngagementId = "";
+
+test("15 (3.39). the owner removes ONE member: the team stays with the other, after a reload", async ({ browser }) => {
+  const { ctx, page } = await as(browser, "owner");
+  await useWorkspace(page, ALFA);
+  const card = page.getByTestId(teamTestId);
+  await expect(card).toBeVisible({ timeout: 30_000 });
+  await expect(MEMBER_ROW(card), "the brigade has its two members before the removal").toHaveCount(2, { timeout: 30_000 });
+  const row = MEMBER_ROW(card).filter({ hasText: CAST.worker.who });
+  await expect(row, "the member who recorded the brigade's work is listed once").toHaveCount(1);
+  removedEngagementId = ((await row.getAttribute("data-testid")) ?? "").replace("team-member-", "");
+  expect(removedEngagementId, "the member row names its membership").toMatch(/^[0-9a-f-]{36}$/);
+  // Two steps: the first press only asks; the question names the person.
+  await row.getByTestId(`team-member-remove-${removedEngagementId}`).click();
+  await expect(row.getByTestId(`team-member-remove-${removedEngagementId}-armed`)).toContainText(CAST.worker.who);
+  await row.getByTestId(`team-member-remove-${removedEngagementId}-yes`).click();
+  const msg = page.getByTestId("team-brigades-msg");
+  await expect(msg).toBeVisible({ timeout: 30_000 });
+  await expect(msg, "the product says the member was removed").toContainText(/Pašalinta iš komandos|Removed from the team/i);
+  // From the server, not the panel's memory: a fresh load.
+  await page.reload();
+  const after = page.getByTestId(teamTestId);
+  await expect(after, "the team itself stays").toContainText(TEAM, { timeout: 30_000 });
+  await expect(MEMBER_ROW(after), "the team has exactly one member").toHaveCount(1, { timeout: 30_000 });
+  await expect(after.getByTestId(`team-member-${removedEngagementId}`), "the removed member is no longer listed").toHaveCount(0);
+  await expect(MEMBER_ROW(after)).toContainText(CAST.worker2.who);
+  await ctx.close();
+});
+
+test("15b (3.39). the removed member's history stays: their own journal and the buyer's project still hold the work", async ({ browser }) => {
+  test.skip(!removedEngagementId, "step 15 removed nobody");
+  {
+    const { ctx, page } = await as(browser, "worker");
+    await page.goto("/lt/dashboard/journal");
+    const entry = page.getByRole("main").locator('[data-testid^="journal-entry-card-"]', { hasText: RUN }).first();
+    await expect(entry, "the work recorded through the brigade is still in the member's own journal").toBeVisible({ timeout: 30_000 });
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await as(browser, "manager");
+    const ops = `/lt/dashboard/projects/${gamaProjectId}/operations`;
+    await useWorkspace(page, GAMA, ops);
+    const hours = await journaledHours(page, gamaProjectId, { navigate: false });
+    expect(hours, "the brigade's hours stay on the buyer's project").toBeGreaterThanOrEqual(journaledBefore + 6);
+    await ctx.close();
+  }
+});
+
+test("16 (3.39 restore). the owner re-invites the removed member, they accept, and the brigade has two members again", async ({ browser }) => {
+  test.skip(!removedEngagementId, "step 15 removed nobody");
+  const link = await inviteToBrigade(browser, "worker");
+  await acceptBrigadeInvite(browser, "worker", link, false);
+  const { ctx, page } = await as(browser, "owner");
+  await useWorkspace(page, ALFA);
+  const card = page.getByTestId(teamTestId);
+  await expect(MEMBER_ROW(card), "the brigade is back to two members").toHaveCount(2, { timeout: 30_000 });
+  await expect(MEMBER_ROW(card).filter({ hasText: CAST.worker.who })).toHaveCount(1);
   await ctx.close();
 });
 

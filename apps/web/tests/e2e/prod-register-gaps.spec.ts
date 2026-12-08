@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
+import { bearerOf, qaApi } from "./prod-qa-api";
 import { isSyntheticFixtureLabel } from "../../lib/qa/synthetic-fixture";
 import { storedAnalytics } from "./first-visit-consent";
 
@@ -81,8 +82,7 @@ import { storedAnalytics } from "./first-visit-consent";
  *               has no database access, and both markers are server renders
  *               of the stored events (re-read after `reload()`). When no such
  *               record is linked to the QA worker the step SKIPS with that
- *               reason and writes nothing — seeding is the owner's or the
- *               coordinator's step (below). A standing contest left by an
+ *               reason and writes nothing — S-1/S-2 seed it first (below). A standing contest left by an
  *               interrupted earlier run is withdrawn first, so a rerun starts
  *               from the same state. Who has NO account is owner decision
  *               ARCH-5 and is not walked.
@@ -92,38 +92,42 @@ import { storedAnalytics } from "./first-visit-consent";
  * synthetic QA worker, and J-2 (2.37) touches only one QA-SYNTHETIC record
  * linked to that worker; no real person's data is read or written.
  *
- * ── J-2 (2.37) SEEDING (owner / coordinator, once; NOT done by this walk or by agents)
+ *   S-1 (2.27)  the organization's historical evidence import, walked: the QA
+ *               owner, in "QA-SYNTHETIC Alfa", imports ONE synthetic row through
+ *               /lt/dashboard/company/history (file → staged preview → commit
+ *               with the plan's "create the person", relationship employee),
+ *               then a fresh load shows the record in the session and the
+ *               person on Alfa's roster. IDEMPOTENT: when the fixture person is
+ *               already on the roster (an earlier run committed it) the step
+ *               SKIPS and imports nothing, so the fixture is never duplicated.
+ *               A one-row source that still asks a question this walk does not
+ *               answer SKIPS with the question (staged only, nothing written).
+ *   S-2 (2.27 → 2.37)  the link the 2.37 contest needs: Alfa offers the roster
+ *               record to the QA worker (`roster-link-worker-<person>`,
+ *               `roster-link-offer-<person>`), the worker accepts on their own
+ *               profile (`roster-link-offer`), and Alfa's roster reads
+ *               `linked` after a fresh load. Already linked → SKIPPED, nothing
+ *               written. Never withdrawn afterwards (J-2 needs it).
+ *   G-5 (10.7)  conversation intent LLM: the QA worker types a sentence the
+ *               deterministic router and the utterance reader cannot read; the
+ *               walk sees the chat's server action ask the model half (its
+ *               request carries the sentence) and the answer come back as the
+ *               model's own typed Understanding. Only an `intent` / `plan` answer
+ *               whose action the chat then answers (not "not understood") is a
+ *               pass; the model being off, rate-limited or reading the sentence
+ *               as a question/name SKIPS with that reason. DB linkage of the AI
+ *               run row is NOT asserted (the run is attributed to the surface,
+ *               never to the person or sentence): a documented follow-up.
  *
- * J-2 (2.37) needs ONE organization record about a roster person of a QA-SYNTHETIC
- * organization, linked to the QA worker (slot `worker`, the Alfa employee of
- * `lib/testing/prod-qa-guard.ts`) by the worker's OWN confirmation. Made
- * through the product's own doors, as EX-0 does in CI (there the records are
- * written with the local service key only because the import UI is not what
- * that walk is about; in production use the import door):
- *
- *   1. As the QA owner, workspace "QA-SYNTHETIC Alfa (testinis subjektas)"
- *      (header workspace chip), open /lt/dashboard/company/history and import
- *      a one-row file through the import door (upload → preview → commit),
- *      for example `qa-synthetic-2-37.csv`:
+ * The 2.37 fixture, made by S-1/S-2 through the product's own doors:
  *
  *          vardas,data,valandos,darbai
  *          QA-SYNTHETIC Ginčo Asmuo,2025-03-10,6,[QA-SYNTHETIC] 2.37 contest fixture: tinkavimo darbai
  *
- *      Let the commit plan create the person (relationship "employee"). Use a
- *      DEDICATED roster name: "QA-SYNTHETIC Istorijos Asmuo" belongs to
- *      prod-company-talent-history (H-*), whose cleanup withdraws its link
- *      every run, and "QA-SYNTHETIC Importuotas Asmuo" to prod-org-roster.
- *   2. Still as the owner in Alfa, /lt/dashboard/company/people#people-import-section:
- *      on that roster row pick the QA worker in `roster-link-worker-<person id>`
- *      and send the offer (`roster-link-offer-<person id>`).
- *   3. As the QA worker, /lt/dashboard/profile: the offer waits at the top
- *      (`roster-link-offer`) — Accept. The link is now `linked` /
- *      `worker_confirmed`, and the record is on the worker's
- *      `#organization-history`.
- *
- * Never withdraw that link afterwards (it would make J-2 skip again). No SQL
- * is needed or proposed: every step above is an existing product action of
- * the QA cast.
+ * A DEDICATED roster name: "QA-SYNTHETIC Istorijos Asmuo" belongs to
+ * prod-company-talent-history (H-*), whose cleanup withdraws its link every
+ * run, and "QA-SYNTHETIC Importuotas Asmuo" to prod-org-roster. No SQL is
+ * used: every step is an existing product action of the QA cast.
  *
  * Kept out of statistics: the organization's name carries `QA-SYNTHETIC` and
  * the record text `[QA-SYNTHETIC]`, the markers of `isSyntheticFixtureLabel`
@@ -378,6 +382,190 @@ test("G-4 (3.34). the owner reads a project forecast beside the course, labelled
   await ctx.close();
 });
 
+// ═══════════════════════ 2.27 import + the 2.37 link, seeded by this walk (S)
+
+const ALFA = "QA-SYNTHETIC Alfa";
+/** The dedicated roster name of the 2.37 fixture (see the header: never the
+ *  names prod-company-talent-history or prod-org-roster use and clean up). */
+const HISTORY_PERSON = "QA-SYNTHETIC Ginčo Asmuo";
+/** The record's own words carry the `[QA-SYNTHETIC]` marker and name 2.37. */
+const HISTORY_TEXT = "[QA-SYNTHETIC] 2.37 contest fixture: tinkavimo darbai";
+const HISTORY_CSV = `vardas,data,valandos,darbai\n${HISTORY_PERSON},2025-03-10,6,${HISTORY_TEXT}\n`;
+const settle = (page: Page) => page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
+const API = !!process.env.PROD_QA_SUPABASE_URL;
+
+/** Make `orgName` the active workspace through the real header chip, standing on `path`. */
+async function useWorkspace(page: Page, orgName: string, path: string): Promise<void> {
+  await page.goto(path);
+  const chip = page.getByTestId("workspace-chip").first();
+  await expect(chip).toBeVisible({ timeout: 30_000 });
+  if (!(await chip.innerText()).includes(orgName)) {
+    await chip.getByRole("button").first().click();
+    await page.getByTestId("workspace-chip-menu").locator('[data-testid^="workspace-option-"]', { hasText: orgName }).first().click();
+    await expect(chip).toContainText(orgName, { timeout: 30_000 });
+    await page.goto(path);
+  }
+}
+
+/** The fixture's roster row on Alfa's people page (null when absent). */
+async function historyRosterRow(page: Page): Promise<{ row: Locator; id: string; linkState: string } | null> {
+  await useWorkspace(page, ALFA, "/lt/dashboard/company/people#people-more");
+  const row = page.getByRole("main").locator('[data-testid^="organization-roster-person-"]', { hasText: HISTORY_PERSON }).first();
+  if (!(await row.isVisible({ timeout: 20_000 }).catch(() => false))) return null;
+  const id = ((await row.getAttribute("data-testid")) ?? "").replace(/^organization-roster-person-/, "");
+  expect(id, "the roster row names its person").toMatch(/^[0-9a-f-]{36}$/);
+  const linkState = (await row.locator("[data-link-state]").first().getAttribute("data-link-state")) ?? "";
+  return { row, id, linkState };
+}
+
+let historyPersonId = "";
+
+test("S-1 (2.27). the owner imports ONE synthetic history row into Alfa: upload → preview → commit, kept after a reload", async ({ browser }) => {
+  const { ctx, page } = await as(browser, "owner");
+  try {
+    const existing = await historyRosterRow(page);
+    if (existing) {
+      historyPersonId = existing.id;
+      test.skip(
+        true,
+        "2.27 NOT RE-RUN: the one synthetic history import was committed by an earlier run (its roster person exists); importing it again would duplicate the fixture",
+      );
+      return;
+    }
+    await useWorkspace(page, ALFA, "/lt/dashboard/company/history#evidence-import-zone");
+    const main = page.getByRole("main");
+    const source = main.getByTestId("evidence-source-form");
+    await expect(source, "the history import door renders").toBeVisible({ timeout: 30_000 });
+    await settle(page);
+    // Choosing the file IS the request: the form submits itself and stages it.
+    await source.getByTestId("evidence-source-file").setInputFiles({
+      name: "qa-synthetic-2-37.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(HISTORY_CSV, "utf8"),
+    });
+    const refusal = source.getByTestId("evidence-import-refusal");
+    await expect
+      .poll(async () => (/[?&]evidenceSession=/.test(page.url()) ? "staged" : (await refusal.count()) > 0 ? "refused" : "waiting"), {
+        message: "the source is staged or refused",
+        timeout: 60_000,
+      })
+      .not.toBe("waiting");
+    if ((await refusal.count()) > 0) throw new Error(`the import door refused the source: ${await refusal.getAttribute("data-reason")}`);
+    const sessionId = new URL(page.url()).searchParams.get("evidenceSession") ?? "";
+    expect(sessionId, "the staged source has its own session").toMatch(/^[0-9a-f-]{36}$/);
+
+    // PREVIEW: what was understood, before anything becomes evidence.
+    const confirmOpen = main.getByTestId("evidence-confirm-open");
+    await expect(confirmOpen, "the preview offers the confirmation").toBeVisible({ timeout: 60_000 });
+    const blocked = main.getByTestId("evidence-confirm-blocked");
+    if ((await blocked.count()) > 0) {
+      test.skip(true, `2.27 NOT PROVEN: the one-row source asks a question this walk does not answer (${(await blocked.innerText()).trim()}); staged only, nothing committed`);
+      return;
+    }
+    await settle(page);
+    await confirmOpen.click();
+    const form = main.getByTestId("evidence-confirm-panel").getByTestId("evidence-commit-form");
+    await expect(form, "the commit form opens").toBeVisible({ timeout: 30_000 });
+    const relationship = form.getByTestId("evidence-plan-relationship");
+    if ((await relationship.count()) > 0) await relationship.selectOption("employee");
+    const submit = form.locator('button[type="submit"]');
+    await expect(submit, "one row is ready to commit").toBeEnabled({ timeout: 30_000 });
+    await submit.click();
+    // COMMIT: the result line, or the form's own refusal.
+    const result = form.getByTestId("evidence-commit-result");
+    const refused = form.getByTestId("evidence-import-refusal");
+    await expect(result.or(refused).first()).toBeVisible({ timeout: 60_000 });
+    if ((await refused.count()) > 0) throw new Error(`the commit was refused: ${await refused.getAttribute("data-reason")}`);
+    const written = Number(/(\d+)/.exec(await result.innerText())?.[1] ?? "0");
+    expect(written, "the commit wrote the row").toBeGreaterThanOrEqual(1);
+
+    // KEPT: a fresh load of the session lists the record, and the roster the person.
+    await page.goto(`/lt/dashboard/company/history?evidenceSession=${sessionId}#evidence-import`);
+    await expect(
+      page.getByRole("main").getByTestId("evidence-record").filter({ hasText: HISTORY_PERSON }),
+      "the committed record is on the organization's history after a reload",
+    ).toHaveCount(1, { timeout: 60_000 });
+    const after = await historyRosterRow(page);
+    expect(after, "the commit plan put the person on Alfa's roster").not.toBeNull();
+    historyPersonId = after!.id;
+    console.log(`[history-import] 2.27: one synthetic row committed (written ${written}); record and roster person present after reload`);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("S-2 (2.27 → 2.37). Alfa offers the imported record to the QA worker, who accepts it on their own profile", async ({ browser }) => {
+  test.skip(!historyPersonId, "no imported fixture person on Alfa's roster (S-1 did not commit)");
+  test.skip(!API, "needs the API url to read the worker's own id");
+  const token = bearerOf("worker");
+  const sub = JSON.parse(Buffer.from(token.split(".")[1]!, "base64url").toString("utf8")).sub as string;
+  const own = await qaApi(`/rest/v1/workers?select=id&profile_id=eq.${encodeURIComponent(sub)}`, token);
+  expect(own.status, "the worker's own row answered").toBe(200);
+  const workerId = ((await own.json()) as { id: string }[])[0]?.id ?? "";
+  expect(workerId, "the worker's own id").toMatch(/^[0-9a-f-]{36}$/);
+
+  const owner = await as(browser, "owner");
+  try {
+    const found = await historyRosterRow(owner.page);
+    expect(found, "the fixture person is on the roster").not.toBeNull();
+    const { row, linkState } = found!;
+    console.log(`[history-link] fixture link_state=${linkState}`);
+    if (linkState === "linked") {
+      test.skip(true, "the fixture is already linked to the QA worker by an earlier run; nothing written");
+      return;
+    }
+    if (linkState === "unlinked") {
+      await settle(owner.page);
+      const select = row.getByTestId(`roster-link-worker-${historyPersonId}`);
+      await expect(select, "the offer names a person in a relationship with Alfa").toBeVisible({ timeout: 30_000 });
+      const value = await select
+        .locator("option")
+        .evaluateAll((opts, w) => (opts as HTMLOptionElement[]).map((o) => o.value).find((v) => v.startsWith(`${w}:`)) ?? "", workerId);
+      expect(value, "the QA worker is offered as a link candidate").not.toBe("");
+      await select.selectOption(value);
+      await row.getByTestId(`roster-link-offer-${historyPersonId}`).getByRole("button").click();
+      const error = row.getByTestId(`roster-link-error-${historyPersonId}`);
+      await expect
+        .poll(
+          async () => {
+            if (await error.isVisible().catch(() => false)) return "error";
+            if (await row.getByTestId(`roster-link-offered-${historyPersonId}`).isVisible().catch(() => false)) return "offered";
+            const st = await row.locator("[data-link-state]").first().getAttribute("data-link-state").catch(() => null);
+            return st === "link_proposed" ? "offered" : "waiting";
+          },
+          { message: "the offer is answered", timeout: 30_000, intervals: [1_000] },
+        )
+        .toBe("offered");
+    } else {
+      expect(linkState, "a link state this step knows").toBe("link_proposed");
+    }
+  } finally {
+    await owner.ctx.close();
+  }
+
+  const worker = await as(browser, "worker");
+  try {
+    await worker.page.goto("/lt/dashboard/profile");
+    await settle(worker.page);
+    const offer = worker.page.getByRole("main").locator(`[data-testid="roster-link-offer"][data-person-id="${historyPersonId}"]`);
+    await expect(offer, "the offer waits on the worker's own profile").toBeVisible({ timeout: 30_000 });
+    await expect(offer).toContainText(HISTORY_PERSON);
+    await offer.locator('button[name="decision"][value="accept"]').click();
+    await expect(offer, "the answered offer leaves the profile").toHaveCount(0, { timeout: 30_000 });
+  } finally {
+    await worker.ctx.close();
+  }
+
+  // Kept: the roster says linked after a fresh load.
+  const check = await as(browser, "owner");
+  try {
+    const after = await historyRosterRow(check.page);
+    expect(after?.linkState, "Alfa's roster says linked").toBe("linked");
+  } finally {
+    await check.ctx.close();
+  }
+});
+
 test("J-2 (2.37). the QA worker contests the QA-SYNTHETIC record linked to them, sees it contested, and takes the contest back", async ({ browser }) => {
   const { ctx, page } = await as(browser, "worker", "en-GB");
   try {
@@ -495,6 +683,95 @@ test("J-2 (2.37). the QA worker contests the QA-SYNTHETIC record linked to them,
     await expect(byId(id), "no standing contest by the worker on the record").toHaveCount(0);
     await expect(after.first().getByTestId("evidence-dispute-open"), "a fresh contest is offered again").toBeVisible();
     console.log("[contest] contested, shown contested after reload, withdrawn, withdrawn history shown after reload");
+  } finally {
+    await ctx.close();
+  }
+});
+
+// ═══════════════════════════════════════ 10.7 conversation intent LLM (G-5)
+
+/**
+ * A sentence the deterministic layer cannot read, but whose meaning is one of
+ * the product's existing read-only intents (what to study next: the learning
+ * compass). Checked against the real router when this step was written:
+ * `classifyIntent` → unknown, `understand` → none, and the redaction keeps it
+ * sendable ("Kokių kursų man reikia [[0]]"). No name, number or contact.
+ */
+const MODEL_SENTENCE = "Kokių kursų man reikia toliau?";
+
+test("G-5 (10.7). a sentence the rule-based router cannot read reaches the model half, and the chat shows the action it proposed", async ({ browser }) => {
+  const { ctx, page } = await as(browser, "worker");
+  try {
+    // The worker's PERSONAL space: the chat answers the person.
+    await page.goto("/lt/dashboard");
+    const chip = page.getByTestId("workspace-chip").first();
+    if ((await chip.isVisible({ timeout: 20_000 }).catch(() => false)) && !(await chip.innerText()).includes("Asmeninė erdvė")) {
+      await chip.getByRole("button").first().click();
+      await page.getByTestId("workspace-chip-menu").locator('[data-testid^="workspace-option-"]', { hasText: "Asmeninė erdvė" }).first().click();
+      await expect(chip).toContainText("Asmeninė erdvė", { timeout: 30_000 });
+      await page.goto("/lt/dashboard");
+    }
+    const main = page.getByRole("main");
+    const composer = main.getByTestId("composer-input");
+    await expect(composer).toBeVisible({ timeout: 60_000 });
+    await settle(page);
+
+    // The proposer is a server action; its request carries this exact
+    // sentence as `{ sentence, locale, identity }`. Nothing else is read from it.
+    const proposal = page
+      .waitForResponse(
+        (r) => {
+          const req = r.request();
+          const body = req.postData() ?? "";
+          return req.method() === "POST" && !!req.headers()["next-action"] && body.includes(MODEL_SENTENCE) && body.includes('"identity"');
+        },
+        { timeout: 60_000 },
+      )
+      .then(async (r) => ({ status: r.status(), body: await r.text().catch(() => "") }))
+      .catch(() => null);
+    const asked = (await main.innerText()).split(MODEL_SENTENCE).length;
+    await composer.fill(MODEL_SENTENCE);
+    await main.getByTestId("composer-send").click();
+    const answer = await proposal;
+    if (!answer) {
+      test.skip(true, "10.7 NOT PROVEN: the deterministic layer answered this sentence itself, so the model half was not asked");
+      return;
+    }
+    expect(answer.status, "the model half answered").toBe(200);
+    // The answer is the typed Understanding, re-validated server-side.
+    const kind = /"kind":"(intent|plan|reference|question|clarification|unsupported)"/.exec(answer.body)?.[1] ?? "?";
+    const intent = /"intent":"([a-z-]+)"/.exec(answer.body)?.[1] ?? null;
+    const reason = /"reason":"([a-z_]+)"/.exec(answer.body)?.[1] ?? null;
+    expect(answer.body, "the answer is the model half's own").toContain('"source":"model"');
+    test.info().annotations.push({ type: "evidence", description: `10.7 model answer: kind=${kind}${intent ? ` intent=${intent}` : ""}${reason ? ` reason=${reason}` : ""}` });
+    console.log(`[intent-llm] model answer kind=${kind} intent=${intent ?? "-"} reason=${reason ?? "-"}`);
+    if (kind === "unsupported") {
+      test.skip(true, `10.7 NOT PROVEN: the model half did not propose (${reason ?? "unknown reason"}); the chat says so in words`);
+      return;
+    }
+    if (kind !== "intent" && kind !== "plan") {
+      test.skip(true, `10.7 NOT PROVEN by this run: the model read the sentence as ${kind}, not as an action`);
+      return;
+    }
+    // THE UI: the proposed action's own answer appears after the sentence,
+    // and it is not the "not understood / assistant unavailable" fallback.
+    const fallback = /Nesupratau|Išplėstinis asistentas|dar nesupratau/;
+    await expect
+      .poll(async () => (await main.innerText()).split(MODEL_SENTENCE).length, { timeout: 30_000 })
+      .toBeGreaterThan(asked);
+    await expect
+      .poll(async () => ((await main.innerText()).split(MODEL_SENTENCE).pop() ?? "").trim().length, {
+        message: "the chat answers the proposed action",
+        timeout: 45_000,
+        intervals: [1_000],
+      })
+      .toBeGreaterThan(10);
+    const reply = (await main.innerText()).split(MODEL_SENTENCE).pop() ?? "";
+    expect(reply, "the proposed action was answered, not refused as not understood").not.toMatch(fallback);
+    // DB linkage (the ai run row of THIS proposal) is NOT asserted: the run is
+    // attributed to the surface, never to the person or the sentence
+    // (lib/conversation/llm-proposal.ts), so a walk cannot tie it to this run.
+    // Follow-up: a run-scoped correlation the owner approves, then assert it.
   } finally {
     await ctx.close();
   }
