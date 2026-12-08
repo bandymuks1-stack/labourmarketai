@@ -23,7 +23,16 @@
 #      no deadline is stored.
 #   R6 accept first, then withdrawal: the withdrawal must WAIT for the
 #      accept (FOR SHARE on the interest row), then succeed; the accept was
-#      made while the hand still stood and stands.
+#      made while the hand still stood and stands, with exactly ONE accepted
+#      event row.
+#   R7 respond-by date first, then withdrawal (the other ordering of R5):
+#      the withdrawal must WAIT for the deadline's FOR SHARE, then succeed;
+#      the date was stored while the hand still stood, with exactly ONE
+#      'deadline_set' event row.
+#   R8 accept first, then a respond-by date: the deadline reads the booking
+#      row FOR UPDATE, so it must WAIT for the accept, then judge the CURRENT
+#      locked state and be refused ('Booking is no longer open'); no date and
+#      no 'deadline_set' event is written on the accepted booking.
 #
 # The "must wait" half is measured: the second session has to take at least
 # HOLD-1 seconds, which proves it blocked on the first one's row lock instead
@@ -48,9 +57,11 @@ N3='a1d4d001-0000-4000-8000-000000000103'  # need for R3
 N4='a1d4d001-0000-4000-8000-000000000104'  # need for R4
 N5='a1d4d001-0000-4000-8000-000000000105'  # need for R5
 N6='a1d4d001-0000-4000-8000-000000000106'  # need for R6
+N7='a1d4d001-0000-4000-8000-000000000107'  # need for R7
+N8='a1d4d001-0000-4000-8000-000000000108'  # need for R8
 
 cleanup() {
-  psql_q -c "delete from public.customer_requests where id in ('$N1','$N2','$N3','$N4','$N5','$N6');
+  psql_q -c "delete from public.customer_requests where id in ('$N1','$N2','$N3','$N4','$N5','$N6','$N7','$N8');
              delete from auth.users where id in ('$E','$W');" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -79,17 +90,19 @@ insert into public.customer_requests (id, profile_id, title, status) values
   ('$N3', '$E', 'Withdrawn-interest race 3', 'submitted'),
   ('$N4', '$E', 'Withdrawn-interest race 4', 'submitted'),
   ('$N5', '$E', 'Withdrawn-interest race 5', 'submitted'),
-  ('$N6', '$E', 'Withdrawn-interest race 6', 'submitted');
+  ('$N6', '$E', 'Withdrawn-interest race 6', 'submitted'),
+  ('$N7', '$E', 'Withdrawn-interest race 7', 'submitted'),
+  ('$N8', '$E', 'Withdrawn-interest race 8', 'submitted');
 -- The worker's hand stands on every need.
 insert into public.demand_interest_signals (request_id, worker_id, status)
 select n, (select id from public.workers where profile_id = '$W'), 'interested'
-  from unnest(array['$N1','$N2','$N3','$N4','$N5','$N6']::uuid[]) as n;
--- Open proposals for R1, R2, R4, R5 and R6 (made while the hand stood).
--- Distinct date ranges, so the one accept (R6) never meets a clash.
+  from unnest(array['$N1','$N2','$N3','$N4','$N5','$N6','$N7','$N8']::uuid[]) as n;
+-- Open proposals for R1, R2 and R4-R8 (made while the hand stood).
+-- Distinct date ranges, so the accepts (R6, R8) never meet a clash.
 insert into public.booking_requests (owner_id, request_id, worker_id, status, start_date)
 select '$E', n.id, (select id from public.workers where profile_id = '$W'), 'proposed', current_date + n.d
   from (values ('$N1'::uuid, 10), ('$N2'::uuid, 10), ('$N4'::uuid, 40),
-               ('$N5'::uuid, 50), ('$N6'::uuid, 60)) as n(id, d);
+               ('$N5'::uuid, 50), ('$N6'::uuid, 60), ('$N7'::uuid, 70), ('$N8'::uuid, 80)) as n(id, d);
 SQL
 
 WID=$(psql_q -c "select id from public.workers where profile_id = '$W'")
@@ -103,6 +116,8 @@ withdraw() { echo "update public.demand_interest_signals set status = 'withdrawn
 booking_of() { psql_q -c "select id from public.booking_requests where request_id = '$1'"; }
 start_of()   { psql_q -c "select start_date - current_date from public.booking_requests where request_id = '$1'"; }
 hand_of()    { psql_q -c "select status from public.demand_interest_signals where request_id = '$1'"; }
+# events_of <need> <event_type>: how many journal rows of that type the need's booking has.
+events_of()  { psql_q -c "select count(*) from public.booking_request_events e join public.booking_requests b on b.id = e.booking_request_id where b.request_id = '$1' and e.event_type = '$2'"; }
 fail() { echo "::error::$*"; exit 1; }
 
 # ── R1: withdrawal first, new dates second ─────────────────────────────
@@ -179,6 +194,7 @@ echo "R4 accept: rc=$rc waited=${waited}s output=$(echo "$out" | tr '\n' ' ')"
 echo "$out" | grep -q 'worker_withdrew' || fail "R4: refused for another reason: $out"
 [ "$waited" -ge $((HOLD - 1)) ] || fail "R4: the accept did not wait for the withdrawal (${waited}s)"
 [ "$(status_of "$N4")" = "proposed" ] || fail "R4: the proposal did not stay open in history"
+[ "$(events_of "$N4" accepted)" = "0" ] || fail "R4: a refused accept wrote an event row"
 echo "PASS R4 withdrawal first: accept waited, then refused; proposal kept"
 
 # ── R5: withdrawal first, respond-by date second ───────────────────────
@@ -199,6 +215,7 @@ echo "R5 respond-by date: rc=$rc waited=${waited}s output=$(echo "$out" | tr '\n
 echo "$out" | grep -q 'worker_withdrew' || fail "R5: refused for another reason: $out"
 [ "$waited" -ge $((HOLD - 1)) ] || fail "R5: the respond-by date did not wait for the withdrawal (${waited}s)"
 [ "$(deadline_of "$N5")" = "none" ] || fail "R5: a respond-by date was stored"
+[ "$(events_of "$N5" deadline_set)" = "0" ] || fail "R5: a refused respond-by date wrote an event row"
 echo "PASS R5 withdrawal first: respond-by date waited, then refused; nothing stored"
 
 # ── R6: accept first, withdrawal second ────────────────────────────────
@@ -216,4 +233,48 @@ echo "R6 withdrawal: waited=${waited}s"
 [ "$waited" -ge $((HOLD - 1)) ] || fail "R6: the withdrawal did not wait for the accept (${waited}s)"
 [ "$(status_of "$N6")" = "accepted" ] || fail "R6: the accept made while the hand stood was not stored"
 [ "$(hand_of "$N6")" = "withdrawn" ] || fail "R6: the hand is not withdrawn"
+[ "$(events_of "$N6" accepted)" = "1" ] || fail "R6: the accept did not write exactly one event row"
 echo "PASS R6 accept first: withdrawal waited, then stood; the accept made while the hand stood stands"
+
+# ── R7: respond-by date first, withdrawal second ───────────────────────
+B7=$(booking_of "$N7")
+psql_q -c "begin; $as_employer
+  select public.set_booking_response_deadline_v1('$B7', current_date + 5);
+  select pg_sleep($HOLD); commit;" >/dev/null &
+DEADLINER=$!
+sleep 1
+start=$(date +%s)
+psql_q -c "$(withdraw "$N7")" >/dev/null || fail "R7: the withdrawal after a concurrent respond-by date failed"
+waited=$(( $(date +%s) - start ))
+wait "$DEADLINER" || fail "R7: the respond-by date itself failed"
+echo "R7 withdrawal: waited=${waited}s"
+[ "$waited" -ge $((HOLD - 1)) ] || fail "R7: the withdrawal did not wait for the respond-by date (${waited}s)"
+[ "$(deadline_of "$N7")" = "$(psql_q -c "select (current_date + 5)::text")" ] || fail "R7: the respond-by date was not stored"
+[ "$(events_of "$N7" deadline_set)" = "1" ] || fail "R7: the respond-by date did not write exactly one event row"
+[ "$(hand_of "$N7")" = "withdrawn" ] || fail "R7: the hand is not withdrawn"
+echo "PASS R7 respond-by date first: withdrawal waited, then stood; the date set while the hand stood stands"
+
+# ── R8: accept first, respond-by date second ───────────────────────────
+B8=$(booking_of "$N8")
+psql_q -c "begin; $as_worker
+  select public.respond_booking_request_v3('$B8', 'accepted', null, null);
+  select pg_sleep($HOLD); commit;" >/dev/null &
+ACCEPTER=$!
+sleep 1
+start=$(date +%s)
+set +e
+out=$(psql_q -c "begin; $as_employer
+  select public.set_booking_response_deadline_v1('$B8', current_date + 5); commit;" 2>&1)
+rc=$?
+set -e
+waited=$(( $(date +%s) - start ))
+wait "$ACCEPTER" || fail "R8: the accept itself failed"
+echo "R8 respond-by date: rc=$rc waited=${waited}s output=$(echo "$out" | tr '\n' ' ')"
+[ "$rc" -ne 0 ] || fail "R8: a respond-by date was written on a booking accepted concurrently"
+echo "$out" | grep -q 'Booking is no longer open' || fail "R8: refused for another reason: $out"
+[ "$waited" -ge $((HOLD - 1)) ] || fail "R8: the respond-by date did not wait for the accept's row lock (${waited}s)"
+[ "$(status_of "$N8")" = "accepted" ] || fail "R8: the accept did not stand"
+[ "$(deadline_of "$N8")" = "none" ] || fail "R8: a respond-by date was stored on the accepted booking"
+[ "$(events_of "$N8" deadline_set)" = "0" ] || fail "R8: a 'deadline_set' event was written on the accepted booking"
+[ "$(events_of "$N8" accepted)" = "1" ] || fail "R8: the accept did not write exactly one event row"
+echo "PASS R8 accept first: respond-by date waited on the booking row lock, then judged the accepted state and was refused"

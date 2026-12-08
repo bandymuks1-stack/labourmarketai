@@ -16,16 +16,20 @@
 -- every ACCEPT of something made earlier (booking accept through v1, v2, v3
 -- and v4; accepting a contact ask; the contact grant for the need), a
 -- decline is never refused, and a hand raised again opens every door again.
--- Not covered here: submit_agency_candidate_offer_v1 (needs a full agency
--- connection, share and roster) and propose_contact_disclosure_request_v1
--- (needs an organization the caller manages and a visible worker); their
--- refusals are pinned by the unit guard
--- (apps/web/lib/guards/booking-propose-refuses-withdrawn.test.ts).
+-- W13: the agency offer (submit_agency_candidate_offer_v1) and the client's
+-- accept of it (respond_agency_candidate_offer_v1 -> propose v3), and W14:
+-- the contact-details ask (propose_contact_disclosure_request_v1), each
+-- before the withdrawal, after it, and after the hand is raised again, on a
+-- real agency connection, share and roster.
+-- Journal/audit: every successful decision writes exactly ONE canonical
+-- entry (booking_request_events / contact_disclosure_request_events +
+-- audit_logs / privacy_consent_events) and every refused one writes none.
+-- W8 is the ACL matrix of all nine doors, the respond-by date included.
 -- =====================================================================
 
 begin;
 
--- ── Synthetic people: two employers, three workers ─────────────────────
+-- ── Synthetic people: two employers, an agency owner, three workers ──────────────────
 insert into auth.users
   (instance_id, id, aud, role, email, encrypted_password,
    email_confirmed_at, created_at, updated_at,
@@ -41,6 +45,7 @@ select '00000000-0000-0000-0000-000000000000', u.id::uuid,
   from (values
     ('a1d4d000-0000-4000-8000-0000000000e1', 'withdrawn-interest.employer@local.test', 'company'),
     ('a1d4d000-0000-4000-8000-0000000000e2', 'withdrawn-interest.other@local.test', 'company'),
+    ('a1d4d000-0000-4000-8000-0000000000e3', 'withdrawn-interest.agency@local.test', 'company'),
     ('a1d4d000-0000-4000-8000-0000000000a1', 'withdrawn-interest.withdrew@local.test', 'worker'),
     ('a1d4d000-0000-4000-8000-0000000000a2', 'withdrawn-interest.interested@local.test', 'worker'),
     ('a1d4d000-0000-4000-8000-0000000000a3', 'withdrawn-interest.nohand@local.test', 'worker')
@@ -199,8 +204,16 @@ begin
   if v_deadline is not null then
     raise exception 'FAIL W9: the respond-by date changed to %', v_deadline;
   end if;
+  if exists (select 1 from public.booking_request_events e
+              where e.booking_request_id = v_a and e.event_type = 'deadline_set') then
+    raise exception 'FAIL W9: a refused respond-by date wrote an event row';
+  end if;
   if public.set_booking_response_deadline_v1(v_b, current_date + 5) is distinct from current_date + 5 then
     raise exception 'FAIL W9: a respond-by date for a standing hand was not stored';
+  end if;
+  if (select count(*) from public.booking_request_events e
+       where e.booking_request_id = v_b and e.event_type = 'deadline_set') <> 1 then
+    raise exception 'FAIL W9: a stored respond-by date did not write exactly one event row';
   end if;
 
   -- The worker who withdrew accepts the earlier proposal: every door refuses.
@@ -222,6 +235,10 @@ begin
   if v_status <> 'proposed' then
     raise exception 'FAIL W9: the proposal is % after a refused accept (must stay in history as proposed)', v_status;
   end if;
+  if exists (select 1 from public.booking_request_events e
+              where e.booking_request_id = v_a and e.to_status = 'accepted') then
+    raise exception 'FAIL W9: a refused accept wrote an event row';
+  end if;
   raise notice 'PASS W9 respond-by date and accepts v1-v4: worker who withdrew refused, proposal kept open';
 end $$;
 
@@ -237,6 +254,13 @@ begin
     'accepted', null, null);
   if v_result ->> 'decision' <> 'accepted' then
     raise exception 'FAIL W10: a standing hand could not accept (%)', v_result;
+  end if;
+  if (select count(*) from public.booking_request_events e
+       where e.booking_request_id = (select id from public.booking_requests
+                                      where request_id = 'a1d4d000-0000-4000-8000-000000000101'
+                                        and worker_id = (select w_interested from t_ids))
+         and e.event_type = 'accepted') <> 1 then
+    raise exception 'FAIL W10: an accept did not write exactly one accepted event row';
   end if;
 
   -- A second need where A also withdrew, with an earlier proposal.
@@ -287,6 +311,12 @@ begin
   end if;
   if (select status from public.contact_disclosure_requests where id = v_ask) <> 'created' then
     raise exception 'FAIL W11: the contact ask changed status after a refused accept';
+  end if;
+  if exists (select 1 from public.contact_disclosure_request_events e
+              where e.contact_disclosure_request_id = v_ask)
+     or exists (select 1 from public.audit_logs l
+                 where l.entity = 'contact_disclosure_requests' and l.entity_id = v_ask) then
+    raise exception 'FAIL W11: a refused contact accept wrote a journal or audit row';
   end if;
 
   select current_version, current_text_hash into v_purpose
@@ -345,10 +375,21 @@ begin
   if v_result ->> 'decision' <> 'accepted' then
     raise exception 'FAIL W12: a raised-again hand could not accept (%)', v_result;
   end if;
+  if (select count(*) from public.booking_request_events e
+       where e.booking_request_id = v_a and e.event_type = 'accepted') <> 1 then
+    raise exception 'FAIL W12: the accept did not write exactly one accepted event row';
+  end if;
 
   v_result := public.respond_contact_disclosure_request_v1((select ask_id from t_contact), 'accepted');
   if not (v_result ->> 'ok')::boolean then
     raise exception 'FAIL W12: a raised-again hand could not accept the contact ask (%)', v_result;
+  end if;
+  if (select count(*) from public.contact_disclosure_request_events e
+       where e.contact_disclosure_request_id = (select ask_id from t_contact)) <> 1
+     or (select count(*) from public.audit_logs l
+          where l.entity = 'contact_disclosure_requests'
+            and l.entity_id = (select ask_id from t_contact)) <> 1 then
+    raise exception 'FAIL W12: the contact accept did not write exactly one journal and one audit row';
   end if;
   select current_version, current_text_hash into v_purpose
     from public.privacy_consent_purposes where purpose = 'employer_data_disclosure';
@@ -358,7 +399,171 @@ begin
   if not (v_result ->> 'ok')::boolean then
     raise exception 'FAIL W12: a raised-again hand could not grant contact details (%)', v_result;
   end if;
+  if (select count(*) from public.privacy_consent_events e
+       where e.user_id = 'a1d4d000-0000-4000-8000-0000000000a1'
+         and e.context_id = 'a1d4d000-0000-4000-8000-000000000101') <> 1 then
+    raise exception 'FAIL W12: the grant did not write exactly one consent event';
+  end if;
   raise notice 'PASS W12 raised-again hand: reschedule, respond-by date, accept, contact accept and grant all work';
+end $$;
+
+-- ── W13. The agency offer and the client's accept of it: before the
+--         withdrawal, after it, and after the hand is raised again ────────
+-- A third need, owned by the first employer, shared with a real agency
+-- (connection + share) whose roster holds worker A; A's hand stands on it.
+create temporary table t_agency (client_company uuid, share_id uuid, offer_id uuid) on commit drop;
+
+do $$
+declare
+  v_worker uuid := (select w_withdrew from t_ids);
+  v_agency uuid;
+  v_client uuid;
+  v_conn uuid;
+  v_share uuid;
+  v_offer uuid;
+  v_again uuid;
+begin
+  insert into public.customer_requests (id, profile_id, title, status)
+  values ('a1d4d000-0000-4000-8000-000000000103', 'a1d4d000-0000-4000-8000-0000000000e1',
+          'Withdrawn-interest regression (agency and contact ask)', 'submitted');
+  insert into public.demand_interest_signals (request_id, worker_id, status)
+  values ('a1d4d000-0000-4000-8000-000000000103', v_worker, 'interested');
+
+  insert into public.companies (profile_id, display_name, company_type)
+  values ('a1d4d000-0000-4000-8000-0000000000e3', 'Withdrawn-interest regression agency', 'staffing_agency')
+  returning id into v_agency;
+  insert into public.companies (profile_id, display_name)
+  values ('a1d4d000-0000-4000-8000-0000000000e1', 'Withdrawn-interest regression client')
+  returning id into v_client;
+  insert into public.company_workers (company_id, worker_id, status) values (v_agency, v_worker, 'active');
+  insert into public.agency_client_connections
+      (agency_company_id, client_company_id, invited_email, status, invited_by, accepted_by, accepted_at)
+  values (v_agency, v_client, 'withdrawn-interest.employer@local.test', 'active',
+          'a1d4d000-0000-4000-8000-0000000000e3', 'a1d4d000-0000-4000-8000-0000000000e1', now())
+  returning id into v_conn;
+  insert into public.agency_client_request_shares (connection_id, request_id, status, shared_by)
+  values (v_conn, 'a1d4d000-0000-4000-8000-000000000103', 'active', 'a1d4d000-0000-4000-8000-0000000000e1')
+  returning id into v_share;
+
+  -- BEFORE: the hand stands, so the agency may put A forward.
+  perform pg_temp.act_as('a1d4d000-0000-4000-8000-0000000000e3');
+  v_offer := public.submit_agency_candidate_offer_v1(v_share, v_worker, 'Regression offer');
+  if v_offer is null then
+    raise exception 'FAIL W13: the agency could not offer a worker whose hand stands';
+  end if;
+
+  -- AFTER the withdrawal: a new offer is refused, the earlier one stays in
+  -- history (still 'offered'), and the client cannot accept it.
+  update public.demand_interest_signals set status = 'withdrawn'
+   where request_id = 'a1d4d000-0000-4000-8000-000000000103' and worker_id = v_worker;
+  begin
+    perform public.submit_agency_candidate_offer_v1(v_share, v_worker, null);
+    raise exception 'FAIL W13: an agency offer of a worker who withdrew was stored';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'worker_withdrew' then raise; end if;
+  end;
+  perform pg_temp.act_as('a1d4d000-0000-4000-8000-0000000000e1');
+  begin
+    perform public.respond_agency_candidate_offer_v1(v_offer, 'accepted', null);
+    raise exception 'FAIL W13: the client accepted an agency offer of a worker who withdrew';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'worker_withdrew' then raise; end if;
+  end;
+  if (select status from public.agency_candidate_offers where id = v_offer) <> 'offered'
+     or (select count(*) from public.agency_candidate_offers
+          where request_id = 'a1d4d000-0000-4000-8000-000000000103' and worker_id = v_worker) <> 1 then
+    raise exception 'FAIL W13: the earlier offer did not stay in history unchanged';
+  end if;
+  if exists (select 1 from public.booking_requests
+              where request_id = 'a1d4d000-0000-4000-8000-000000000103' and worker_id = v_worker) then
+    raise exception 'FAIL W13: a refused accept wrote a booking';
+  end if;
+
+  -- AFTER the hand is raised again: the agency re-affirms the SAME offer (no
+  -- second row), and the client's accept is not refused as withdrawn.
+  update public.demand_interest_signals set status = 'interested'
+   where request_id = 'a1d4d000-0000-4000-8000-000000000103' and worker_id = v_worker;
+  perform pg_temp.act_as('a1d4d000-0000-4000-8000-0000000000e3');
+  v_again := public.submit_agency_candidate_offer_v1(v_share, v_worker, null);
+  if v_again is distinct from v_offer then
+    raise exception 'FAIL W13: a raised-again hand did not re-affirm the same offer (% vs %)', v_again, v_offer;
+  end if;
+  if (select count(*) from public.agency_candidate_offers
+       where request_id = 'a1d4d000-0000-4000-8000-000000000103' and worker_id = v_worker) <> 1 then
+    raise exception 'FAIL W13: a second offer row was written';
+  end if;
+  perform pg_temp.act_as('a1d4d000-0000-4000-8000-0000000000e1');
+  begin
+    perform public.respond_agency_candidate_offer_v1(v_offer, 'accepted', null);
+  exception when others then
+    -- Other gates (plan, reachability) may still refuse; this rule must not.
+    if sqlerrm = 'worker_withdrew' then
+      raise exception 'FAIL W13: a raised-again hand is still refused on the client accept';
+    end if;
+  end;
+
+  insert into t_agency (client_company, share_id, offer_id) values (v_client, v_share, v_offer);
+  raise notice 'PASS W13 agency offer and client accept: allowed before, refused after the withdrawal (offer kept), open again after a re-raise';
+end $$;
+
+-- ── W14. The contact-details ask: before the withdrawal, after it, and
+--         after the hand is raised again ─────────────────────────────────
+do $$
+declare
+  v_worker uuid := (select w_withdrew from t_ids);
+  v_org uuid := (select org_id from t_contact);
+  v_result jsonb;
+  v_ask uuid;
+begin
+  -- The employer can see A: A is on the roster of the employer's own company
+  -- (the visibility gate this ask checks before the hand).
+  insert into public.company_workers (company_id, worker_id, status)
+  values ((select client_company from t_agency), v_worker, 'active');
+
+  -- BEFORE: the hand stands (W13 raised it again), so the ask is created.
+  perform pg_temp.act_as('a1d4d000-0000-4000-8000-0000000000e1');
+  v_result := public.propose_contact_disclosure_request_v1(
+    'a1d4d000-0000-4000-8000-000000000103', v_worker, v_org, '["phone"]'::jsonb, null);
+  if not coalesce((v_result ->> 'ok')::boolean, false) then
+    raise exception 'FAIL W14: a contact ask for a worker whose hand stands was refused (%)', v_result;
+  end if;
+  v_ask := (v_result ->> 'request_id')::uuid;
+  if (select count(*) from public.contact_disclosure_request_events e
+       where e.contact_disclosure_request_id = v_ask) <> 1 then
+    raise exception 'FAIL W14: the ask did not write exactly one journal row';
+  end if;
+
+  -- AFTER the withdrawal: refused, and the earlier ask stays open in history.
+  update public.demand_interest_signals set status = 'withdrawn'
+   where request_id = 'a1d4d000-0000-4000-8000-000000000103' and worker_id = v_worker;
+  v_result := public.propose_contact_disclosure_request_v1(
+    'a1d4d000-0000-4000-8000-000000000103', v_worker, v_org, '["phone"]'::jsonb, null);
+  if coalesce((v_result ->> 'ok')::boolean, true) or v_result ->> 'error' <> 'worker_withdrew' then
+    raise exception 'FAIL W14: a contact ask for a worker who withdrew was not refused (%)', v_result;
+  end if;
+  if (select status from public.contact_disclosure_requests where id = v_ask) <> 'created'
+     or (select count(*) from public.contact_disclosure_requests
+          where request_id = 'a1d4d000-0000-4000-8000-000000000103' and worker_id = v_worker) <> 1
+     or (select count(*) from public.contact_disclosure_request_events e
+          where e.contact_disclosure_request_id = v_ask) <> 1 then
+    raise exception 'FAIL W14: the refused ask changed or added a row';
+  end if;
+
+  -- AFTER the hand is raised again: the ask works again (the open one is
+  -- returned, no second row).
+  update public.demand_interest_signals set status = 'interested'
+   where request_id = 'a1d4d000-0000-4000-8000-000000000103' and worker_id = v_worker;
+  v_result := public.propose_contact_disclosure_request_v1(
+    'a1d4d000-0000-4000-8000-000000000103', v_worker, v_org, '["phone"]'::jsonb, null);
+  if not coalesce((v_result ->> 'ok')::boolean, false)
+     or (v_result ->> 'request_id')::uuid is distinct from v_ask then
+    raise exception 'FAIL W14: a raised-again hand did not get the contact ask back (%)', v_result;
+  end if;
+  if (select count(*) from public.contact_disclosure_requests
+       where request_id = 'a1d4d000-0000-4000-8000-000000000103' and worker_id = v_worker) <> 1 then
+    raise exception 'FAIL W14: a second ask row was written';
+  end if;
+  raise notice 'PASS W14 contact ask: created before, refused after the withdrawal (ask kept), open again after a re-raise';
 end $$;
 
 -- ── W8. The nine doors keep their grants ──────────────────────────────
@@ -373,18 +578,15 @@ begin
     'public.respond_booking_request_v3(uuid,text,text,text)',
     'public.respond_booking_request_v4(uuid,text,text,text,boolean)',
     'public.respond_contact_disclosure_request_v1(uuid,text)',
+    'public.set_booking_response_deadline_v1(uuid,date)',
     'public.grant_employer_data_disclosure(text,text,text,text,uuid,text,uuid,jsonb)'] loop
     if not has_function_privilege('authenticated', v_fn, 'execute')
-       or has_function_privilege('anon', v_fn, 'execute') then
+       or has_function_privilege('anon', v_fn, 'execute')
+       or has_function_privilege('public', v_fn, 'execute') then
       raise exception 'FAIL W8: grants changed on %', v_fn;
     end if;
   end loop;
-  -- 20260711290000 revoked only PUBLIC on the respond-by date; its anon
-  -- reach is whatever it was, and this migration does not change it.
-  if not has_function_privilege('authenticated', 'public.set_booking_response_deadline_v1(uuid,date)', 'execute') then
-    raise exception 'FAIL W8: grants changed on set_booking_response_deadline_v1';
-  end if;
-  raise notice 'PASS W8 grants: authenticated may execute, anon may not';
+  raise notice 'PASS W8 grants (all nine, the respond-by date included): authenticated may execute, anon and PUBLIC may not';
 end $$;
 
 rollback;

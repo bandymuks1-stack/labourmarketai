@@ -3,11 +3,15 @@
 -- needs-human-gate) until the owner approves this exact SQL. Findings this
 -- marker acknowledges: security-definer-function (body swaps of nine existing
 -- SECURITY DEFINER functions; owner, grants and signatures unchanged) and
--- grant-or-revoke (the existing grants re-stated, no change).
+-- grant-or-revoke (the existing grants re-stated; one addition: an explicit
+-- anon revoke on set_booking_response_deadline_v1, the same line the
+-- rollback carries, so neither file leaves it reachable by anon).
 -- Rollback: supabase/rollbacks/20261207213000_proposal_paths_refuse_withdrawn_interest_v1.down.sql
 -- Version: renamed from 20261207120000 (that version is #3991's). The
--- comments inside the function bodies still say 20261207120000: they are
+-- comments inside eight function bodies still say 20261207120000: they are
 -- part of the bodies, so changing them would change the guarded md5s.
+-- set_booking_response_deadline_v1 was rewritten on 2026-12-08 (it now locks
+-- the booking row) and its comments say 20261207213000.
 --
 -- WHAT: a worker's withdrawn interest in a need ("withdrawn" on
 -- demand_interest_signals for that need and worker) is refused, in the
@@ -27,7 +31,10 @@
 --   4. propose_contact_disclosure_request_v1 — an ask for the worker's
 --      contact details, scoped to the need.
 --   5. set_booking_response_deadline_v1 — a respond-by date on an open
---      proposal is no way around the withdrawn hand either.
+--      proposal is no way around the withdrawn hand either. It now reads the
+--      booking row FOR UPDATE (it read it unlocked before), so its owner and
+--      open checks and the withdrawn check judge the current locked state
+--      before the update and its one 'deadline_set' event row.
 -- Accepts of something made earlier (a decline is never refused):
 --   6. respond_booking_request_v3 — the accept of a booking proposal.
 --      respond_booking_request (v1) and _v2 are thin delegators onto v3
@@ -59,8 +66,11 @@
 -- ownership and visibility checks, and reschedule and the deadline after
 -- their owner check; the accepts after the subject-worker check.
 --
--- NOT CHANGED: no table, column, policy, trigger, grant, owner or
--- signature, and no row. A worker with no interest row, or interested /
+-- NOT CHANGED: no table, column, policy, trigger, owner or signature, and
+-- no row; grants as before except the explicit anon revoke on
+-- set_booking_response_deadline_v1 (above). Each door still writes exactly
+-- the journal/audit rows it wrote before (one canonical entry per accepted
+-- decision), and a refused call writes none. A worker with no interest row, or interested /
 -- reviewed / contacted, is treated exactly as before. Nothing is closed or
 -- withdrawn automatically. propose_booking_request (v1),
 -- respond_agency_candidate_offer_v1 and the v1/v2 respond delegators are
@@ -977,7 +987,12 @@ begin
     raise exception 'Deadline in the past' using errcode = '22023';
   end if;
 
-  select * into br from public.booking_requests where id = p_booking_id;
+  -- LOCK FIRST (20261207213000): the booking row is read FOR UPDATE, so the
+  -- owner and open checks below judge its CURRENT committed state (an accept,
+  -- decline or withdrawal that committed first is seen) and nothing can change
+  -- it between these checks and the write. Same lock order as every other
+  -- booking door: the booking row first, the interest row second.
+  select * into br from public.booking_requests where id = p_booking_id for update;
   if br.id is null then
     raise exception 'Booking not found' using errcode = 'P0002';
   end if;
@@ -989,7 +1004,8 @@ begin
   end if;
 
   -- A respond-by date is no way around the worker's withdrawn hand on
-  -- this need (20261207120000): refused under the same row lock.
+  -- this need (20261207213000): the interest row is read FOR SHARE while the
+  -- booking row is locked, before the update and before its event row.
   if br.request_id is not null then
     select lower(btrim(s.status)) into v_interest
       from public.demand_interest_signals s
@@ -1144,6 +1160,7 @@ revoke all on function public.respond_contact_disclosure_request_v1(uuid, text) 
 revoke all on function public.respond_contact_disclosure_request_v1(uuid, text) from anon;
 grant execute on function public.respond_contact_disclosure_request_v1(uuid, text) to authenticated;
 revoke all on function public.set_booking_response_deadline_v1(uuid, date) from public;
+revoke all on function public.set_booking_response_deadline_v1(uuid, date) from anon;
 grant execute on function public.set_booking_response_deadline_v1(uuid, date) to authenticated;
 revoke all on function public.grant_employer_data_disclosure(text, text, text, text, uuid, text, uuid, jsonb) from public;
 revoke all on function public.grant_employer_data_disclosure(text, text, text, text, uuid, text, uuid, jsonb) from anon;
@@ -1182,7 +1199,7 @@ BEGIN
     RAISE EXCEPTION 'respond_contact_disclosure_request_v1 did not reach the reviewed result; nothing is kept (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.set_booking_response_deadline_v1(uuid,date)'::regprocedure));
-  IF v_md5 NOT IN ('54d47a156611cac2f93fe4e127d1df94') THEN
+  IF v_md5 NOT IN ('90ed9619fb80dec57ebb2944ea948ec4') THEN
     RAISE EXCEPTION 'set_booking_response_deadline_v1 did not reach the reviewed result; nothing is kept (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.grant_employer_data_disclosure(text,text,text,text,uuid,text,uuid,jsonb)'::regprocedure));

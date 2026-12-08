@@ -9,7 +9,9 @@
 -- set_booking_response_deadline_v1 (20260711290000) and
 -- grant_employer_data_disclosure (20260922140000), each as pg_get_functiondef
 -- prints the replay of that migration.
--- No row, grant, owner or signature change. Refuses to overwrite a later
+-- No row, owner or signature change. Grants are re-stated exactly as the
+-- forward migration leaves them, including its explicit anon revoke on
+-- set_booking_response_deadline_v1, so a rollback never re-opens anon reach. Refuses to overwrite a later
 -- revision of any of the nine (exact md5 of the forward migration's result),
 -- and refuses to keep a result whose exact md5 is not the previous body's.
 
@@ -48,7 +50,7 @@ BEGIN
     RAISE EXCEPTION 'respond_contact_disclosure_request_v1 is not the 20261207213000 revision; review required (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.set_booking_response_deadline_v1(uuid,date)'::regprocedure));
-  IF v_md5 NOT IN ('54d47a156611cac2f93fe4e127d1df94') THEN
+  IF v_md5 NOT IN ('90ed9619fb80dec57ebb2944ea948ec4') THEN
     RAISE EXCEPTION 'set_booking_response_deadline_v1 is not the 20261207213000 revision; review required (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.grant_employer_data_disclosure(text,text,text,text,uuid,text,uuid,jsonb)'::regprocedure));
@@ -955,6 +957,7 @@ revoke all on function public.respond_contact_disclosure_request_v1(uuid, text) 
 revoke all on function public.respond_contact_disclosure_request_v1(uuid, text) from anon;
 grant execute on function public.respond_contact_disclosure_request_v1(uuid, text) to authenticated;
 revoke all on function public.set_booking_response_deadline_v1(uuid, date) from public;
+revoke all on function public.set_booking_response_deadline_v1(uuid, date) from anon;
 grant execute on function public.set_booking_response_deadline_v1(uuid, date) to authenticated;
 revoke all on function public.grant_employer_data_disclosure(text, text, text, text, uuid, text, uuid, jsonb) from public;
 revoke all on function public.grant_employer_data_disclosure(text, text, text, text, uuid, text, uuid, jsonb) from anon;

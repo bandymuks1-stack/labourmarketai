@@ -149,12 +149,14 @@ const DOORS = [
     grant: "public.set_booking_response_deadline_v1(uuid, date)",
     write: "update public.booking_requests",
     refusal: "raise",
-    // 20260711290000 revoked PUBLIC only; no anon line is invented here.
-    anon: false,
+    // 20260711290000 revoked PUBLIC only. Forward and rollback now both add
+    // the same explicit anon revoke (secdef-local-reset guard), so neither
+    // file leaves it anon-reachable.
+    anon: true,
     replay: "254b5fe002784f0f8f7e9b73b5843633",
     pre: ["254b5fe002784f0f8f7e9b73b5843633"],
     restored: "254b5fe002784f0f8f7e9b73b5843633",
-    post: "54d47a156611cac2f93fe4e127d1df94",
+    post: "90ed9619fb80dec57ebb2944ea948ec4",
   },
   {
     fn: "grant_employer_data_disclosure",
@@ -203,6 +205,27 @@ function writtenDefinition(sql: string, fn: string): string {
   if (start < 0 || end < start) throw new Error(`${fn} not written`);
   return sql.slice(start, end + "$function$\n".length);
 }
+
+/** The one previous line a door rewrites (instead of only adding lines): before, after. */
+const LOCKED_READ: Partial<Record<string, readonly [string, string]>> = {
+  set_booking_response_deadline_v1: [
+    "  select * into br from public.booking_requests where id = p_booking_id;",
+    "  select * into br from public.booking_requests where id = p_booking_id for update;",
+  ],
+};
+
+/** Statements that write a journal / audit / ledger row. Each door keeps exactly
+ *  as many as its previous body: one canonical entry per decision, no duplicate. */
+const JOURNAL_WRITES = [
+  "insert into public.booking_request_events",
+  "perform public.contact_disclosure_log_change(",
+  "insert into public.privacy_consent_events",
+  "insert into public.audit_logs",
+  "insert into public.company_worker_engagements",
+  "insert into public.agency_candidate_offers",
+  "insert into public.contact_disclosure_requests",
+] as const;
+const count = (s: string, needle: string) => s.split(needle).length - 1;
 
 const guardLine = (regproc: string, values: readonly string[]) =>
   `  v_md5 := md5(pg_get_functiondef('${regproc}'::regprocedure));\n` +
@@ -255,12 +278,27 @@ describe("proposal and accept paths refuse a worker who withdrew from the need",
         expect(refuse).toBeGreaterThan(-1);
         expect(after.indexOf(d.write)).toBeGreaterThan(refuse);
         // Only lines were added: every line of the previous body is still there, in order.
+        // One named exception: the respond-by date's booking read now takes the row lock.
         const kept = after.split("\n");
+        const rewritten = LOCKED_READ[d.fn];
         let i = 0;
         for (const line of restored.split("\n")) {
-          i = kept.indexOf(line, i);
+          i = kept.indexOf(rewritten && rewritten[0] === line ? rewritten[1] : line, i);
           expect(i).toBeGreaterThan(-1);
           i += 1;
+        }
+      });
+
+      it("keeps exactly the journal/audit writes of the previous body, and adds none before the refusal", () => {
+        for (const w of JOURNAL_WRITES) expect(count(after, w), w).toBe(count(restored, w));
+        // A write ahead of the new check may only be one the previous body
+        // already made ahead of its own decision write (the contact ask's lazy
+        // expiry of a stale ask); a decision's own entry always comes after.
+        const check = after.indexOf("select lower(btrim(s.status)) into v_interest");
+        for (const w of JOURNAL_WRITES) {
+          expect(count(after.slice(0, check), w), w).toBeLessThanOrEqual(
+            count(restored.slice(0, restored.indexOf(d.write)), w),
+          );
         }
       });
 
@@ -308,10 +346,18 @@ describe("proposal and accept paths refuse a worker who withdrew from the need",
     expect(after).toContain("and w.profile_id = v_uid");
   });
 
-  it("the respond-by date checks after its owner and open checks", () => {
+  it("the respond-by date locks the booking row, checks owner, open and the hand, then writes one event", () => {
     const after = writtenDefinition(up, "set_booking_response_deadline_v1");
+    const lock = after.indexOf("  select * into br from public.booking_requests where id = p_booking_id for update;\n");
+    expect(lock).toBeGreaterThan(-1);
+    // No unlocked read of the booking row is left.
+    expect(after).not.toContain("where id = p_booking_id;\n");
+    expect(lock).toBeLessThan(after.indexOf("Only the proposing company may set a deadline"));
     expect(after.indexOf("Only the proposing company may set a deadline")).toBeLessThan(after.indexOf("into v_interest"));
     expect(after.indexOf("Booking is no longer open")).toBeLessThan(after.indexOf("into v_interest"));
+    expect(after.indexOf("raise exception 'worker_withdrew'")).toBeLessThan(after.indexOf("set response_deadline_date = p_deadline"));
+    expect(after.indexOf("set response_deadline_date = p_deadline")).toBeLessThan(after.indexOf("'deadline_set'"));
+    expect(count(after, "'deadline_set'")).toBe(1);
   });
 
   it("the doors left untouched reach a refusing body: v1/v2 respond delegate to v3, the agency accept to propose v3", () => {
