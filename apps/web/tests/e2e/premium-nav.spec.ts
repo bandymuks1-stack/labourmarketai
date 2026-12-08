@@ -16,14 +16,14 @@ import { join } from "node:path";
  */
 
 const expect = baseExpect.configure({ timeout: 15_000 });
-const MIN_TOUCH_PX = 43.5;
-const INTENTS = ["work", "workers", "services", "orders", "partners", "agencies"] as const;
+const MIN_TOUCH_PX = 44;
+const INTENTS = ["work", "workers", "services", "contractors", "partners", "agencies"] as const;
 
 async function headerOverflow(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const vw = window.innerWidth;
     const out: string[] = [];
-    document.querySelectorAll("header *").forEach((el) => {
+    document.querySelectorAll("header *, main[data-navigation-screen] a").forEach((el) => {
       const r = el.getBoundingClientRect();
       if (r.width > 0 && (r.right > vw + 0.5 || r.left < -0.5)) {
         out.push(`${el.tagName.toLowerCase()} [${Math.round(r.left)}..${Math.round(r.right)}] vw=${vw}`);
@@ -45,7 +45,7 @@ for (const width of [1024, 1280, 1440] as const) {
         for (const id of INTENTS) {
           const t = page.getByTestId(`intent-toggle-${id}`);
           await expect(t).toBeVisible();
-          await expect(t).toHaveAttribute("aria-expanded", "false");
+          await expect(t).toHaveAttribute("href", `/${locale}/navigation/${id}`);
           // The name is not cut: its text box is as wide as its content.
           const cut = await t.locator("span").evaluate((el) => el.scrollWidth > el.clientWidth + 1);
           expect(cut, `${locale} ${id} label is cut at ${width}px`).toBe(false);
@@ -59,13 +59,10 @@ for (const width of [1024, 1280, 1440] as const) {
       const toggle = page.getByTestId("intent-toggle-workers");
       await toggle.focus();
       await page.keyboard.press("Enter"); // action 1
-      await expect(toggle).toHaveAttribute("aria-expanded", "true");
-      await expect(page.getByTestId("intent-menu-panel")).toBeVisible();
-      for (const id of INTENTS) {
-        await expect(page.getByTestId(`intent-column-${id}`)).toBeVisible();
-      }
-      await expect(page.getByTestId("intent-column-workers")).toHaveAttribute("data-active", "true");
-      const first = page.getByTestId("intent-link-workers-companyNeed");
+      await expect(page).toHaveURL(/\/en\/navigation\/workers$/);
+      await expect(page.getByTestId("goal-panel")).toHaveAttribute("data-goal", "workers");
+      await expect(page.locator("footer, [role=dialog], [data-testid=goal-rail]")).toHaveCount(0);
+      const first = page.getByTestId("function-rail").locator('[data-card-id="companyNeed"]');
       await expect(first).toBeFocused();
       const [response] = await Promise.all([
         page.waitForNavigation(),
@@ -73,16 +70,16 @@ for (const width of [1024, 1280, 1440] as const) {
       ]);
       expect(response?.status() ?? 200).toBeLessThan(400);
       await expect(page).toHaveURL(/\/company-need$/);
-      await expect(page.getByTestId("intent-menu-panel")).toHaveCount(0);
+      await expect(page.getByTestId("goal-panel")).toHaveCount(0);
     });
 
     test("Escape closes the panel and returns focus to the intent that opened it", async ({ page }) => {
       await page.goto("/en/pricing");
       const toggle = page.getByTestId("intent-toggle-work");
       await toggle.click();
-      await expect(page.getByTestId("intent-link-work-jobs")).toBeFocused();
+      await expect(page.getByTestId("function-rail").locator('[data-card-id="jobs"]')).toBeFocused();
       await page.keyboard.press("Escape");
-      await expect(page.getByTestId("intent-menu-panel")).toHaveCount(0);
+      await expect(page.getByTestId("goal-panel")).toHaveCount(0);
       await expect(toggle).toBeFocused();
     });
 
@@ -90,7 +87,9 @@ for (const width of [1024, 1280, 1440] as const) {
       await page.goto("/en/pricing");
       for (const id of INTENTS) {
         await page.getByTestId(`intent-toggle-${id}`).click(); // action 1
-        const links = page.getByTestId(`intent-column-${id}`).locator("a");
+        const links = page.getByTestId("function-rail").locator("a");
+        await expect(page.getByTestId("goal-panel")).toHaveAttribute("data-goal", id);
+        await expect(links.first()).toBeVisible();
         expect(await links.count()).toBeGreaterThan(0);
         for (const link of await links.all()) {
           await expect(link).toBeVisible(); // action 2 would be this click
@@ -102,6 +101,17 @@ for (const width of [1024, 1280, 1440] as const) {
     test("More holds the older links: pricing and about are two actions away", async ({ page }) => {
       await page.goto("/en");
       const more = page.getByTestId("intent-toggle-more");
+      // The key is pressed once the menu's script is attached: a key pressed
+      // in the moment between the page loading and that is not taken (seen
+      // on a production build, about one run in nine).
+      await more.evaluate(
+        (el) =>
+          new Promise<void>((done) => {
+            const alive = () => Object.keys(el).some((k) => k.startsWith("__reactProps$"));
+            const wait = () => (alive() ? done() : requestAnimationFrame(wait));
+            wait();
+          }),
+      );
       await more.focus();
       await page.keyboard.press("Enter");
       const links = page.getByTestId("intent-more-links");
@@ -112,16 +122,70 @@ for (const width of [1024, 1280, 1440] as const) {
       await expect(more).toBeFocused();
     });
 
-    test("the assistant entry is in the bar and points at the conversation home", async ({ page }) => {
+    test("the assistant entry is in the bar; signed out it opens the landing's question box", async ({ page }) => {
+      // Signed out, the entry is the landing's question box (`/#find`, owner
+      // P0 2026-11-15 F8); signed in it is the conversation home.
       await page.goto("/en/pricing");
-      await expect(page.getByTestId("intent-bar-assistant")).toHaveAttribute("href", /\/en\/dashboard$/);
+      await expect(page.getByTestId("intent-bar-assistant")).toHaveAttribute("href", /\/en#find$/);
+      await expect(page.getByTestId("header-assistant")).toBeHidden();
     });
   });
 }
 
-for (const width of [320, 375, 768] as const) {
+// Between md and lg the intent bar is hidden: the assistant is an icon in the
+// header row instead (owner P0 2026-11-23, CAROUSEL_NAVIGATION_SPEC N2).
+for (const width of [768, 1023] as const) {
+  test.describe(`assistant in the header @${width}px`, () => {
+    test.use({ viewport: { width, height: 800 } });
+    // English and German: the narrowest and the widest header row measured.
+    for (const locale of ["en", "de"] as const) {
+      test(`${locale}: visible, 44px, opens the question box; the row does not overflow`, async ({ page }) => {
+        await page.goto(`/${locale}/pricing`);
+        const entry = page.getByTestId("header-assistant");
+        await expect(entry).toBeVisible();
+        await expect(entry).toHaveAttribute("href", new RegExp(`/${locale}#find$`));
+        const box = (await entry.boundingBox())!;
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        const brand = (await page.locator("header a").first().boundingBox())!;
+        expect(box.x, "the entry does not sit on the brand").toBeGreaterThanOrEqual(brand.x + brand.width);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        // Nothing in the row is pushed off the screen by it.
+        const menu = (await page.getByTestId("mobile-nav-toggle").boundingBox())!;
+        expect(menu.x + menu.width, "the menu button stays on screen").toBeLessThanOrEqual(width);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+      });
+    }
+  });
+}
+
+for (const width of [320, 375, 390, 768] as const) {
   test.describe(`mobile menu @${width}px`, () => {
     test.use({ viewport: { width, height: 800 } });
+
+    test("the job board and employer form each open in two taps from an inner page", async ({ page }) => {
+      for (const [id, path] of [["jobs", "/lt/jobs"], ["companyNeed", "/lt/company-need"]] as const) {
+        await page.goto("/lt/pricing");
+        await page.getByTestId("mobile-nav-toggle").click();
+        const shortcut = page.getByTestId(`mobile-nav-item-${id}`);
+        await expect(shortcut).toHaveAttribute("href", path);
+        await expect(shortcut).toBeInViewport({ ratio: 1 });
+        await shortcut.click();
+        await expect(page).toHaveURL(new RegExp(path + "$"));
+      }
+    });
+
+    test("long function names fit inside the open German category", async ({ page }) => {
+      await page.goto("/de/pricing");
+      await page.getByTestId("mobile-nav-toggle").click();
+      await page.getByTestId("mobile-intent-toggle-services").click();
+      const functions = page.getByTestId("function-rail").locator("a");
+      await expect(functions.first()).toBeVisible();
+      const clipped = await functions.locator("span").evaluateAll((spans) =>
+        spans.filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1).length,
+      );
+      expect(clipped).toBe(0);
+    });
 
     test("the hamburger carries the six intents and their links", async ({ page }) => {
       await page.goto("/lt/pricing");
@@ -141,8 +205,13 @@ for (const width of [320, 375, 768] as const) {
 
       const work = page.getByTestId("mobile-intent-toggle-work");
       await work.click();
-      await expect(work).toHaveAttribute("aria-expanded", "true");
-      const jobs = page.getByTestId("mobile-intent-link-work-jobs");
+      await expect(page).toHaveURL(/\/lt\/navigation\/work$/);
+      await expect(page.getByTestId("mobile-intent-toggle-services")).toHaveCount(0);
+      await expect(page.getByTestId("mobile-nav-item-pricing")).toHaveCount(0);
+      await page.getByTestId("goal-panel-close").click();
+      await expect(page.getByTestId("mobile-intent-toggle-services")).toBeVisible();
+      await work.click();
+      const jobs = page.getByTestId("function-rail").locator('[data-card-id="jobs"]');
       await expect(jobs).toBeVisible();
       expect((await jobs.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
       expect(await headerOverflow(page), "expanded header overflow").toEqual([]);
@@ -159,8 +228,10 @@ for (const width of [320, 375, 768] as const) {
       await page.getByTestId("mobile-intent-toggle-services").focus();
       await page.keyboard.press("Enter");
       await expect(
-        page.getByTestId("mobile-intent-link-services-myServices"),
+        page.getByTestId("function-rail").locator('[data-card-id="myServices"]'),
       ).toHaveAttribute("href", /\/dashboard\/services$/);
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("mobile-intent-toggle-services")).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(page.getByTestId("mobile-nav-menu")).toHaveCount(0);
       await expect(toggle).toBeFocused();
@@ -174,7 +245,7 @@ test.describe("signed-out visitor follows an account link", () => {
   test("Set up your agency → login keeps the whole destination, query included", async ({ page }) => {
     await page.goto("/en/pricing");
     await page.getByTestId("intent-toggle-agencies").click();
-    await page.getByTestId("intent-link-agencies-setUpAgency").click();
+    await page.getByTestId("function-rail").locator('[data-card-id="setUpAgency"]').click();
     await page.waitForURL(/\/(auth\/login|dashboard\/start\/company)/);
     // The login redirect is the middleware's, and it needs the auth backend.
     // A server started without one (no Supabase environment) lets the request
@@ -210,9 +281,11 @@ test.describe("phone header", () => {
         await expect(page.getByTestId("header-auth").locator("a[href*='/auth/login']")).toBeVisible();
         await expect(page.getByTestId("header-auth").locator("a[href*='/auth/signup']")).toBeHidden();
         await expect(page.getByTestId("mobile-nav-toggle")).toBeVisible();
-        // The goals start within the first ~300px of the screen.
+        // The goals start in the upper half of the screen. Since V3
+        // (2026-11-13) the approved lead sits between the question and the
+        // goals, under the first-visit cookie notice.
         const rail = (await page.getByTestId("goal-rail").boundingBox())!;
-        expect(rail.y, "goal rail top").toBeLessThan(300);
+        expect(rail.y, "goal rail top").toBeLessThan(340);
         // Sign up and the theme toggle are the first row of the menu.
         await page.getByTestId("mobile-nav-toggle").tap();
         const auth = page.getByTestId("mobile-nav-auth");

@@ -13,7 +13,7 @@ import { buildPageMetadataFor } from "@/lib/seo/metadata";
  * and could not tell what it would be able to do).
  *
  * Every card states a function that works in production today (function
- * register rows 11.1–11.7). What does not work or is not built (11.8–11.10)
+ * register rows 11.1–11.7). What does not work or is not built (11.9–11.10; 11.8 is live since 2026-11-29)
  * is named under "not available yet" and promised nowhere. The CTA is the
  * SAME destination as the landing's institution door: organisation setup with
  * the training-provider capability preselected.

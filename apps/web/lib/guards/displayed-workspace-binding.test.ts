@@ -59,6 +59,9 @@ const BOUND_ACTIONS: readonly (readonly [string, string])[] = [
   ["lib/reviews/reviews-actions.ts", "createReviewCycleAction"],
   ["lib/timesheet-import/import-confirm-actions.ts", "confirmTimesheetImportAction"],
   ["lib/training/training-actions.ts", "createTrainingProgramAction"],
+  ["lib/training/training-actions.ts", "updateTrainingProgramAction"],
+  ["lib/training/training-actions.ts", "assignTrainingAction"],
+  ["lib/training/training-actions.ts", "attachTrainingCertificateAction"],
   ["lib/work-hours/allocations-actions.ts", "recordAllocationAction"],
   ["lib/workspace/pins-actions.ts", "pinAction"],
   ["lib/workspace/pins-actions.ts", "unpinAction"],
@@ -158,6 +161,14 @@ function firstChildOfForms(src: string, binding: string): string[] {
   }
 }
 
+/** A form's first child binds the displayed workspace: the shell's value
+ *  (`DisplayedWorkspaceField`) or, for a form whose content is a page render's
+ *  data, that render's workspace (`RenderedWorkspaceField`, PR #4014 round 11),
+ *  which must name the value it carries. */
+function isWorkspaceField(line: string): boolean {
+  return line === "<DisplayedWorkspaceField />" || /^<RenderedWorkspaceField workspaceId=\{[\w.]+\} \/>$/.test(line);
+}
+
 /** [component, the `action={…}` binding of each bound form, expected count]. */
 const BOUND_FORMS: readonly (readonly [string, string, number])[] = [
   ["components/app/client-agency-bridge-section.tsx", "openAgencyConnectionConversationAction}", 1],
@@ -178,6 +189,9 @@ const BOUND_FORMS: readonly (readonly [string, string, number])[] = [
   ["components/app/development-reviews-section.tsx", "createReviewCycleAction}", 1],
   ["components/app/timesheet-import-review.tsx", "confirmAction}", 1],
   ["components/app/training-register.tsx", "createTrainingProgramAction}", 1],
+  ["components/app/training-register.tsx", "updateTrainingProgramAction}", 1],
+  ["components/app/training-register.tsx", "assignTrainingAction}", 1],
+  ["components/app/training-register.tsx", "attachTrainingCertificateAction}", 1],
   ["components/app/work-hours-quick-entry.tsx", "action}", 1],
 ];
 
@@ -185,13 +199,21 @@ describe("every screen that calls a bound action sends the workspace it displaye
   it.each(BOUND_FORMS)("%s · form action={%s", (file, binding, count) => {
     const src = read(file);
     const firsts = firstChildOfForms(src, binding);
-    const bound = firsts.filter((l) => l === "<DisplayedWorkspaceField />");
+    const bound = firsts.filter(isWorkspaceField);
     expect(bound.length).toBeGreaterThanOrEqual(count);
   });
 
   it("the evidence source form is the one bound in evidence-import-forms (start of an import)", () => {
     const src = read("components/app/evidence-import-forms.tsx");
-    expect(src).toMatch(/data-testid="evidence-source-form"\n\s*>\n\s*<DisplayedWorkspaceField \/>/);
+    const first = src.match(/data-testid="evidence-source-form"\n\s*>\n\s*(<[^\n]*)/)?.[1]?.trim() ?? "";
+    expect(isWorkspaceField(first), first).toBe(true);
+  });
+
+  it("a bound form's field is one of the two bindings — the shell's value or the page render's", () => {
+    expect(isWorkspaceField("<DisplayedWorkspaceField />")).toBe(true);
+    expect(isWorkspaceField("<RenderedWorkspaceField workspaceId={workspaceId} />")).toBe(true);
+    expect(isWorkspaceField("<RenderedWorkspaceField />")).toBe(false);
+    expect(isWorkspaceField('<input type="hidden" name="locale" value={locale} />')).toBe(false);
   });
 
   it.each([

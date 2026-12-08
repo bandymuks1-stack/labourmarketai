@@ -1,6 +1,9 @@
 import { getTranslations } from "next-intl/server";
 
 import { Card } from "@/components/ui/Card";
+import { PageTitle } from "@/components/app/premium/page-title";
+import { Link } from "@/lib/i18n/navigation";
+import { learnerInviteHref } from "@/lib/navigation/work-areas";
 import { readInstitutionPrograms } from "@/lib/education/programs";
 import { readRecognitionEvidence } from "@/lib/education/recognition-evidence";
 
@@ -16,8 +19,18 @@ import { RecordRecognitionForm, type RecognitionFormLabels } from "./institution
  */
 export async function InstitutionRecognitionSection({ organizationId }: { readonly organizationId: string }) {
   const t = await getTranslations("roleDashboards.company.programs.recognition");
+  const tLearning = await getTranslations("learning");
   const read = await readInstitutionPrograms(organizationId);
-  if (read.status !== "ok" || read.assignable.length === 0) return null;
+  if (read.status !== "ok" || read.assignable.length === 0) {
+    const programs = await getTranslations("roleDashboards.company.programs");
+    return <Card compact>
+      <PageTitle>{t("title")}</PageTitle>
+      <p className="text-sm text-text-secondary">{programs(read.status === "ok" ? "noLearnersYet" : "unavailable")}</p>
+      {read.status === "ok" && <Link href={learnerInviteHref(organizationId) as "/dashboard/network"} className="inline-flex min-h-11 items-center text-brand-blue">
+        {programs("inviteLearners")}
+      </Link>}
+    </Card>;
+  }
   // The entries the assessor may cite, read under the institution's own RLS.
   // `null` = could not be read (never shown as "none yet", SEP-7).
   const evidenceRead = await readRecognitionEvidence(organizationId);
@@ -38,6 +51,7 @@ export async function InstitutionRecognitionSection({ organizationId }: { readon
     evidenceHint: t("evidenceHint"),
     evidenceChooseLearner: t("evidenceChooseLearner"),
     evidenceNone: t("evidenceNone"),
+    evidenceReviewLink: tLearning("managerContextLink"),
     evidenceUnavailable: t("evidenceUnavailable"),
     evidenceRecorded: t("evidenceRecorded"),
     evidenceConfirmed: t("evidenceConfirmed"),

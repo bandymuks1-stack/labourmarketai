@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { buildPageMetadataFor } from "@/lib/seo/metadata";
@@ -60,8 +61,18 @@ export default async function PricingPage({
   const activationOpen = pricesConfirmed && billingLive;
   setRequestLocale(locale);
   const t = await getTranslations("pricing");
-  const faq = t.raw("faq") as { q: string; a: string }[];
-  // The same items the list below renders (AEO, decision 0009).
+  // The live answers ("card payment through Stripe, invoices in your
+  // account", "1 active position free") are true only once activation is
+  // open: the free-plan limit is enforced only where billing is armed
+  // (lib/billing/open-needs-gate.ts is permissive otherwise). Until then
+  // every question keeps its wording and gets its closed-state answer, by
+  // position (owner P0 2026-11-10 + owner approval 2026-11-12 (b)).
+  const faqClosed = t.raw("faqClosed") as string[];
+  const faq = (t.raw("faq") as { q: string; a: string }[]).map((item, i) =>
+    activationOpen ? item : { q: item.q, a: faqClosed[i] ?? item.a },
+  );
+  // The same items the list below renders (AEO, decision 0009) — including
+  // the closed-state answers, so search engines read what visitors read.
   const faqLd = faqPageJsonLd(faq, locale);
 
   return (
@@ -105,12 +116,15 @@ export default async function PricingPage({
           and the Stripe TEST checkout moved to the superadmin-gated
           /dashboard/admin/billing (launch repair Scope C). */}
       <ConciergeAccessBanner />
-      <ConciergeOfferSection />
       <PricingTable />
       {/* The pre-payment boundary explained "payments not enabled"; once the
           Stripe adapter is LIVE that sentence would be false, so the block is
           not rendered — the canonical PricingTable above is the truth. */}
       {billingLive ? null : <PrePaymentPlanBoundary />}
+      {/* The recruitment SERVICE of UAB "Nonstop Group" is not a platform plan
+          (owner correction 2026-11-13): it sits BELOW the plans in its own
+          labelled block, so a service fee is never read as platform pricing. */}
+      <ConciergeOfferSection />
       {/* M7 (beta foundation audit 2026-08-08): <ServiceOffers /> — the
           AI-automation agency offer list (€900–€1,900) — is NOT rendered on
           the beta labour-market pricing page. Concrete service prices next to
@@ -120,22 +134,26 @@ export default async function PricingPage({
           where the offers belong (a separate /services page is the obvious
           home). Pinned by lib/guards/pricing-page-beta-honesty.test.ts. */}
 
-      <section className="mx-auto max-w-container px-6 pb-20 sm:px-12">
-        <h2 className="font-display text-2xl font-bold tracking-tightest text-text-primary">
+      <section className="mx-auto max-w-container px-6 pb-16 pt-10 sm:px-12" data-testid="pricing-faq">
+        <h2 className="font-display text-xl font-bold tracking-tightest text-text-primary">
           {t("faqTitle")}
         </h2>
-        <dl className="mt-6 grid gap-6 md:grid-cols-2">
+        {/* A question is its own line; the answer opens on a tap and stays in
+            the document (owner 2026-11-24, decisions 0032 / 0034). */}
+        <div className="mt-4 divide-y divide-ink-600/60 border-y border-ink-600/60">
           {faq.map((item) => (
-            <div key={item.q} className="card-border p-6">
-              <dt className="font-display text-base font-semibold text-text-primary">
-                {item.q}
-              </dt>
-              <dd className="mt-2 text-sm leading-relaxed text-text-secondary">
-                {item.a}
-              </dd>
-            </div>
+            <details key={item.q} className="group">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue [&::-webkit-details-marker]:hidden">
+                <span className="font-display text-base font-semibold text-text-primary">{item.q}</span>
+                <ChevronDown
+                  aria-hidden
+                  className="size-4 shrink-0 text-text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                />
+              </summary>
+              <p className="max-w-3xl pb-4 text-sm leading-relaxed text-text-secondary">{item.a}</p>
+            </details>
           ))}
-        </dl>
+        </div>
         {faqLd ? (
           <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(faqLd) }} />
         ) : null}

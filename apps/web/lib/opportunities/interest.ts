@@ -363,9 +363,15 @@ export async function expressInterestCore(
     } else {
       await emitDemandInterestNotification({
         signalId,
+        requestId: typeof visibleRow.id === "string" ? visibleRow.id : undefined,
         ownerProfileId: owner.kind === "owner" ? owner.profileId : null,
         actorProfileId: caller.userId,
         country: (visibleRow.country as string | null) ?? null,
+        // No `organizationId`: the board RPC (list_open_demand_for_workers)
+        // returns no organization and the worker may not read the need's row
+        // (customer_requests_select). The bell link stays unbound until
+        // contact_demand_owner_v1 returns the owner's organization (SQL
+        // follow-up, PR #4014).
       });
     }
   } else {
@@ -450,6 +456,7 @@ export interface MyInterestSignals {
 export async function listMyInterestSignals(
   supabase: SupabaseClient,
   workerId: string,
+  signalId?: string,
 ): Promise<MyInterestSignals> {
   const empty: MyInterestSignals = {
     byRequest: new Map(),
@@ -464,19 +471,15 @@ export async function listMyInterestSignals(
     // the pre-migration projection, so the board keeps rendering exactly as
     // before until the owner applies it — honest degradation, never a dead
     // board and never a fake "no interests".
-    let { data, error } = await asAny(supabase)
-      .from("demand_interest_signals")
-      .select("request_id, public_vacancy_id, status, match_snapshot, created_at, updated_at")
-      .eq("worker_id", workerId)
-      .order("updated_at", { ascending: false });
+    const read = (projection: string) => {
+      const own = asAny(supabase).from("demand_interest_signals").select(projection).eq("worker_id", workerId);
+      return (signalId ? own.eq("id", signalId) : own).order("updated_at", { ascending: false });
+    };
+    let { data, error } = await read("request_id, public_vacancy_id, status, match_snapshot, created_at, updated_at");
     let vacancyInterestAvailable = true;
     if (error && (error as { code?: string }).code === "42703") {
       vacancyInterestAvailable = false;
-      ({ data, error } = await asAny(supabase)
-        .from("demand_interest_signals")
-        .select("request_id, status, match_snapshot, created_at, updated_at")
-        .eq("worker_id", workerId)
-        .order("updated_at", { ascending: false }));
+      ({ data, error } = await read("request_id, status, match_snapshot, created_at, updated_at"));
     }
     if (error) return empty;
     const byRequest = new Map<string, InterestStatus>();
@@ -528,32 +531,66 @@ export type AcknowledgeResult =
  *     creator or with a role carrying `manage-demand`.
  * A failed read is `unavailable`, never "not yours".
  */
-export async function actingDemandForInterest(
+async function readActingDemandForInterest(
   supabase: SupabaseClient,
   userId: string,
   requestId: string,
 ): Promise<
-  | { kind: "ok"; title: string | null }
+  | { kind: "ok"; title: string | null; status: string | null }
   | { kind: "not-owner" }
   | { kind: "unavailable" }
 > {
   const { data: req, error } = await asAny(supabase)
     .from("customer_requests")
-    .select("id, profile_id, organization_id, title")
+    .select("id, profile_id, organization_id, title, status")
     .eq("id", requestId)
     .maybeSingle();
   if (error) return { kind: "unavailable" };
   if (!req) return { kind: "not-owner" };
-  const row = req as { profile_id: string | null; organization_id: string | null; title: string | null };
+  const row = req as { profile_id: string | null; organization_id: string | null; title: string | null; status: string | null };
+  const owned = { kind: "ok", title: row.title ?? null, status: row.status ?? null } as const;
   if (!row.organization_id) {
-    return row.profile_id === userId ? { kind: "ok", title: row.title ?? null } : { kind: "not-owner" };
+    return row.profile_id === userId ? owned : { kind: "not-owner" };
   }
   const employer = await requireEmployerCompany();
   if (!employer.ok || employer.organizationId !== row.organization_id) return { kind: "not-owner" };
   if (row.profile_id !== userId && !hasOrganizationCapability(employer.role, "manage-demand")) {
     return { kind: "not-owner" };
   }
-  return { kind: "ok", title: row.title ?? null };
+  return owned;
+}
+
+export async function actingDemandForInterest(supabase: SupabaseClient, userId: string, requestId: string) {
+  const result = await readActingDemandForInterest(supabase, userId, requestId);
+  return result.kind === "ok" ? { kind: "ok" as const, title: result.title } : result;
+}
+
+/** Resolve a stored notice to the exact signal under the caller's own RLS,
+ * then verify the signal's demand against the active employer workspace. */
+export async function readEmployerInterestNotice(
+  supabase: SupabaseClient,
+  userId: string,
+  signalId: string,
+  expectedRequestId?: string,
+) {
+  const { data, error } = await asAny(supabase).from("demand_interest_signals")
+    .select("request_id, worker_id, status")
+    .eq("id", signalId)
+    .maybeSingle();
+  if (error) return { kind: "unavailable" as const };
+  const signal = data as { request_id: string | null; worker_id: string | null; status: InterestStatus } | null;
+  if (!signal?.request_id || !signal.worker_id || !INTEREST_STATUSES.includes(signal.status)
+    || (expectedRequestId && signal.request_id !== expectedRequestId)) return { kind: "not-owner" as const };
+  const demand = await readActingDemandForInterest(supabase, userId, signal.request_id);
+  if (demand.kind !== "ok") return demand;
+  return {
+    kind: "ok" as const,
+    requestId: signal.request_id,
+    workerId: signal.worker_id,
+    status: signal.status,
+    demandTitle: demand.title,
+    demandOpen: demand.status !== null && demand.status !== "closed",
+  };
 }
 
 /**

@@ -39,7 +39,8 @@ export function isStaleWorkspaceContext(
   activeWorkspaceId: string,
 ): boolean {
   if (!expectedWorkspaceId) return false;
-  return expectedWorkspaceId !== activeWorkspaceId;
+  // UUIDs compare case-insensitively (PR #4014 round 13).
+  return expectedWorkspaceId.toLowerCase() !== activeWorkspaceId.toLowerCase();
 }
 
 /**

@@ -10,6 +10,9 @@ import {
   type ServiceOfferingsLabels,
 } from "@/components/app/service-offerings-section";
 import { PageTitle } from "@/components/app/premium/page-title";
+import { TeamDemandOfferForm } from "@/components/app/team-demand-offer-form";
+import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+import { projectOrganizationAuthority } from "@/lib/company/organization-authority";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
@@ -39,13 +42,30 @@ export default async function ServicesPage({
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/auth/login?next=/${locale}/dashboard/services`);
 
-  const t = await getTranslations("serviceOfferings");
-  const result = await listOwnServiceOfferings();
+  // The offerings and the employer context are independent reads: one round
+  // trip instead of two in sequence (screen-to-screen speed, 2026-12-02).
+  const [t, result, employerCtx] = await Promise.all([
+    getTranslations("serviceOfferings"),
+    listOwnServiceOfferings(),
+    resolveEmployerCompanyContext(),
+  ]);
   // A failed read degrades to the same calm "not available" state as an
   // unapplied migration — never to "you have no offerings" (audit 2026-10-16).
   const needsMigration = result.kind === "needs-migration" || result.kind === "unavailable";
   const rows = result.kind === "ok" ? result.rows : [];
   const closedSupported = result.kind === "ok" && result.closedSupported === true;
+  // "What we offer" is where a provider (an agency, a subcontractor) looks
+  // for work to offer on: the open needs it may offer ITSELF against are the
+  // same form the People door carries, for the same authority (owner/admin;
+  // the database re-checks). A person without an organization sees no form.
+  // (`employerCtx` is read in the batch above.)
+  const canOfferOrganization =
+    employerCtx.kind === "ok" &&
+    projectOrganizationAuthority({
+      role: employerCtx.role,
+      isCreator: employerCtx.isCreator,
+      invitationDelegate: employerCtx.invitationDelegate,
+    }).canManageInvitations;
 
   const labels: ServiceOfferingsLabels = {
     title: t("title"),
@@ -63,8 +83,11 @@ export default async function ServicesPage({
     formCountryLabel: t("form.countryLabel"),
     formCountryPlaceholder: t("form.countryPlaceholder"),
     formRemoteLabel: t("form.remoteLabel"),
+    formPublicLabel: t("form.publicLabel"),
+    formPublicHint: t("form.publicHint"),
+    publicAudience: t("publicAudience"),
+    memberAudience: t("memberAudience"),
     formRateLabel: t("form.rateLabel"),
-    formRatePlaceholder: t("form.ratePlaceholder"),
     formRateHint: t("form.rateHint"),
     save: t("save"),
     saving: t("saving"),
@@ -87,8 +110,12 @@ export default async function ServicesPage({
         initialRows={rows}
         needsMigration={needsMigration}
         closedSupported={closedSupported}
+        publicSearchSupported={result.kind === "ok" && result.publicSearchSupported === true}
         labels={labels}
       />
+      {canOfferOrganization && employerCtx.kind === "ok" ? (
+        <TeamDemandOfferForm teamId={employerCtx.organizationId} memberCount={0} kind="organization" />
+      ) : null}
       {/* Cross-link to the other half of the loop — where requests for these
           services arrive and are answered. Quiet, secondary affordance. */}
       <Link

@@ -717,7 +717,7 @@ export async function JournalWorkIntelligence({
                         data-hours={m.hours}
                         title={`${label}: ${h(m.hours)}`}
                       >
-                        <span className="text-[0.65rem] tabular-nums text-text-muted">
+                        <span className="text-meta tabular-nums text-text-muted">
                           {fmtHours(m.hours, locale)}
                         </span>
                         <span
@@ -736,7 +736,7 @@ export async function JournalWorkIntelligence({
                             />
                           )}
                         </span>
-                        <span className="text-[0.65rem] text-text-muted">
+                        <span className="text-meta text-text-muted">
                           {label}
                         </span>
                       </li>

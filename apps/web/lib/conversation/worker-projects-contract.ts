@@ -36,6 +36,10 @@ export type WorkerProjectsChatResult =
       readonly kind: "ok";
       readonly projects: readonly WorkerChatProject[];
       readonly activeCount: number;
+      /** Every project the person is or was on, active and ended; `projects`
+       *  is capped (WORKER_PROJECTS_CHAT_LIMIT), so a reader that lists them
+       *  says when more exist. */
+      readonly totalCount: number;
       /** The first ask the person can close by recording a document: the chip. */
       readonly recordable: { readonly documentTypeSlug: string; readonly label: string; readonly projectId: string } | null;
     }

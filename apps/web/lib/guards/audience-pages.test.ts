@@ -122,7 +122,7 @@ const CLAIMS = {
       ["11.7"], // recognition recorded against signed-off practice, read by the learner
       ["11.5", "11.6"], // outcomes, reporting and export
     ],
-    notYet: ["11.8", "11.10"],
+    notYet: ["11.10"], // 11.8 (training register) is LIVE_VERIFIED since 2026-11-29
   },
   serviceProviders: {
     works: [

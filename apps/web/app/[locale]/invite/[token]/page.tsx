@@ -7,6 +7,8 @@ import { createClient } from "@/lib/supabase/server";
 import {
   acceptInviteFormAction,
   declineInviteFormAction,
+  renewInviteFormAction,
+  startInviteFormAction,
 } from "@/lib/invitations/invite-page-actions";
 import { readPublicInvitationPreview } from "@/lib/invitations/public-preview";
 import { readClaimInvitationPreview } from "@/lib/organization-claims/claim-invitation";
@@ -15,13 +17,19 @@ import { findExternalReferralSource } from "@/lib/invitations/external-sources";
 import {
   AGENCY_CLIENT_PROPOSED_ROLE,
   declaredContextItems,
+  splitWrittenProfessions,
   isAgencyClientInvitation,
   maskEmail,
 } from "@/lib/invitations/model";
+import { ReferralContextReview } from "@/components/app/referral-context-review";
+import { loadReferralReviewLabels } from "@/lib/invitations/referral-review-labels";
 import {
-  ReferralContextReview,
-  type ReferralReviewLabels,
-} from "@/components/app/referral-context-review";
+  acceptTradesFor,
+  readMyProfileSnapshot,
+  readMyReferralContext,
+  readReviews as readReviewStates,
+  settleReview,
+} from "@/lib/invitations/my-referral-context";
 import { formatUtcDate } from "@/lib/time/display";
 // The ONE list that says "this happened and it was a placement, not a job".
 import { REVIEW_NOTICE_VERSION, showsStaffReviewNotice } from "@/lib/operations/auto-review-model";
@@ -87,23 +95,6 @@ type Preview = {
   context_review?: unknown;
 };
 
-/** The person's earlier review decisions, from the v2 preview. Unknown
- *  shapes yield nothing — never a crash on the person's own page. */
-function readReviews(
-  raw: unknown,
-): Record<string, { decision: "accepted" | "rejected" | "corrected"; correction?: string | null }> {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
-  const out: Record<string, { decision: "accepted" | "rejected" | "corrected"; correction?: string | null }> = {};
-  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
-    if (!value || typeof value !== "object") continue;
-    const d = (value as { decision?: unknown }).decision;
-    if (d !== "accepted" && d !== "rejected" && d !== "corrected") continue;
-    const c = (value as { correction?: unknown }).correction;
-    out[key] = { decision: d, correction: typeof c === "string" ? c : null };
-  }
-  return out;
-}
-
 const NOTICES = new Set([
   "not_enabled",
   "already_accepted",
@@ -168,6 +159,32 @@ export default async function InvitePage({
   } = await supabase.auth.getUser();
 
   if (!user) {
+    // AFTER "Send a new link" (P3): ONE answer for every outcome — renewed,
+    // refused, too soon, unknown token — read without touching the
+    // invitation, so the page says nothing about an address or an account.
+    if (notice === "renew_requested") {
+      return shell(
+        <>
+          <p className="font-mono text-meta uppercase tracking-label text-text-muted">
+            {t("eyebrow")}
+          </p>
+          <p
+            role="status"
+            className="rounded-md border border-ink-600 bg-ink-800/40 p-4 text-sm text-text-secondary"
+            data-testid="invite-renew-requested"
+          >
+            {t("renewRequested")}
+          </p>
+          <Link
+            href="/auth/login"
+            className="inline-flex min-h-11 w-fit items-center rounded-md border border-ink-500 px-4 py-2 text-sm text-text-secondary hover:border-brand-blue hover:text-text-primary"
+            data-testid="invite-renew-signin"
+          >
+            {t("signIn")}
+          </Link>
+        </>,
+      );
+    }
     const pub = await readPublicInvitationPreview(token);
     if (pub.kind === "not_enabled") {
       // Pre-migration behaviour: sign in first, the invitation waits.
@@ -189,7 +206,7 @@ export default async function InvitePage({
           <p className="text-sm text-text-secondary">{t("invalidBody")}</p>
           <Link
             href="/auth/signup"
-            className="w-fit rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
+            className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
             data-testid="invite-selfstart"
           >
             {t("selfStart")}
@@ -200,6 +217,13 @@ export default async function InvitePage({
     const p = pub.preview;
     const closed = p.status !== "pending";
     const source = findExternalReferralSource(p.externalSourceSlug);
+    // A partner referral (no inviter, no organization) past its date can be
+    // renewed by the person holding the link; the database decides whether.
+    const renewable =
+      p.status === "expired" &&
+      Boolean(p.externalSourceSlug) &&
+      !p.inviterName &&
+      !p.organizationName;
     return shell(
       <>
         <p className="font-mono text-meta uppercase tracking-label text-text-muted">
@@ -239,13 +263,40 @@ export default async function InvitePage({
           </p>
         ) : null}
         {closed ? (
-          <Link
-            href="/auth/signup"
-            className="w-fit rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
-            data-testid="invite-closed-selfstart"
-          >
-            {t("selfStart")}
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {renewable && (
+              <form action={renewInviteFormAction}>
+                <input type="hidden" name="token" value={token} />
+                <input type="hidden" name="locale" value={locale} />
+                <button
+                  type="submit"
+                  data-testid="invite-renew"
+                  className="inline-flex min-h-11 items-center rounded-md bg-gradient-cta px-5 py-2 text-sm font-semibold text-text-on-brand transition-opacity hover:opacity-90"
+                >
+                  {t("renewLink")}
+                </button>
+              </form>
+            )}
+            {/* Beside the renewal, the same for every visitor: a person who
+                already has an account signs in here. */}
+            {renewable ? (
+              <Link
+                href="/auth/login"
+                className="inline-flex min-h-11 w-fit items-center rounded-md border border-ink-500 px-4 py-2 text-sm text-text-secondary hover:border-brand-blue hover:text-text-primary"
+                data-testid="invite-closed-signin"
+              >
+                {t("signIn")}
+              </Link>
+            ) : (
+              <Link
+                href="/auth/signup"
+                className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
+                data-testid="invite-closed-selfstart"
+              >
+                {t("selfStart")}
+              </Link>
+            )}
+          </div>
         ) : (
           <>
             <p className="text-sm text-text-secondary" data-testid="invite-anon-explainer">
@@ -264,25 +315,31 @@ export default async function InvitePage({
                 testId="invite-anon-review-notice"
               />
             )}
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href={`/auth/signup?next=${encodeURIComponent(returnTo)}`}
+            {/* A POST, not a link: the press is the funnel's `invitation_started`
+                (a mail scanner renders the page but submits no form), then
+                the same redirect with the invitation kept in `next`. */}
+            <form action={startInviteFormAction} className="flex flex-wrap items-center gap-2">
+              <input type="hidden" name="token" value={token} />
+              <input type="hidden" name="locale" value={locale} />
+              <button
+                type="submit"
+                name="door"
+                value="signup"
                 className="inline-flex min-h-11 items-center rounded-md bg-gradient-cta px-5 py-2 text-sm font-semibold text-text-on-brand transition-opacity hover:opacity-90"
                 data-testid="invite-register"
               >
                 {t("register")}
-              </Link>
-              <Link
-                href={`/auth/login?next=${encodeURIComponent(returnTo)}`}
+              </button>
+              <button
+                type="submit"
+                name="door"
+                value="login"
                 className="inline-flex min-h-11 items-center rounded-md border border-ink-500 px-5 py-2 text-sm text-text-secondary hover:border-brand-blue hover:text-text-primary"
                 data-testid="invite-login"
               >
                 {t("signIn")}
-              </Link>
-            </div>
-            <p className="text-meta text-text-muted" data-testid="invite-owns-identity">
-              {t("youOwnYourIdentity")}
-            </p>
+              </button>
+            </form>
           </>
         )}
         {/* A closed invitation never shows a validity date next to the
@@ -380,7 +437,7 @@ export default async function InvitePage({
         <p className="text-sm text-text-secondary">{t("invalidBody")}</p>
         <Link
           href="/dashboard"
-          className="w-fit rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
+          className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
         >
           {t("toDashboard")}
         </Link>
@@ -413,8 +470,11 @@ export default async function InvitePage({
     });
   const source = findExternalReferralSource(preview.external_source_slug);
   const contextItems = declaredContextItems(preview.declared_context);
-  const declaredFreeText = (preview.declared_context as { freeText?: unknown } | null)
-    ?.freeText;
+  // The trade lines of the free text are review items of their own; the
+  // rest is shown as written.
+  const declaredFreeText = splitWrittenProfessions(
+    (preview.declared_context as { freeText?: unknown } | null)?.freeText,
+  ).rest;
   const safeNotice = notice && NOTICES.has(notice) ? notice : null;
   const isDemand = preview.invitation_type === "invite_to_demand";
   // THE AGENCY'S CONNECTION INVITATION (2026-09-24). Accepting it here only
@@ -434,33 +494,17 @@ export default async function InvitePage({
     agencyClient && invitedAddress.length > 0 && invitedAddress !== signedInAddress;
   // Resolved here, on the server: the /invite tree ships no `network`
   // messages to the client (client-messages-allowlist).
-  const tReview = await getTranslations("network.referralReview");
-  const reviewLabels: ReferralReviewLabels = {
-    title: tReview("title", { source: "{source}" }),
-    intro: tReview("intro"),
-    groups: {
-      professions: tReview("groups.professions"),
-      sectors: tReview("groups.sectors"),
-      skills: tReview("groups.skills"),
-      languages: tReview("groups.languages"),
-      destinations: tReview("groups.destinations"),
-      freeText: tReview("groups.freeText"),
-    },
-    decisions: {
-      accepted: tReview("decisions.accepted"),
-      rejected: tReview("decisions.rejected"),
-      corrected: tReview("decisions.corrected"),
-    },
-    accept: tReview("accept"),
-    reject: tReview("reject"),
-    correct: tReview("correct"),
-    save: tReview("save"),
-    cancel: tReview("cancel"),
-    correctionPlaceholder: tReview("correctionPlaceholder"),
-    failed: { not_enabled: tReview("failed.not_enabled"), error: tReview("failed.error") },
-    boundary: tReview("boundary"),
-    toProfile: tReview("toProfile"),
-  };
+  //
+  // The profile judges "settled" only where profile writes exist: when the
+  // person's own referral read is not in the database yet (migration
+  // 20261201090000 not applied), a recorded decision is shown as recorded,
+  // exactly as before P2 — never re-offered against a profile nothing writes.
+  const [reviewLabels, referralRead, snapshotRead] = await Promise.all([
+    loadReferralReviewLabels(),
+    readMyReferralContext(),
+    readMyProfileSnapshot(),
+  ]);
+  const profileSnapshot = referralRead.status === "ok" ? snapshotRead : null;
 
   return shell(
     <>
@@ -594,7 +638,7 @@ export default async function InvitePage({
           </p>
           <Link
             href="/dashboard"
-            className="w-fit rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
+            className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
             data-testid="invite-closed-dashboard"
           >
             {t("toDashboard")}
@@ -648,15 +692,18 @@ export default async function InvitePage({
 
       {/* WHAT WAS DECLARED ABOUT YOU — shown only to the person who accepted,
           only for an external-source referral, and only as declared input:
-          accept / reject / correct each line. Nothing here is verified and
-          nothing here writes a skill; the profile paths that exist do. */}
+          accept / reject / correct each line. Nothing here is verified; a
+          confirmed line reaches the profile through the canonical writers,
+          and "settled" is judged against the profile (the same rule as the
+          profile's own review). */}
       {myDecision === "accepted" && preview.invitation_id && contextItems.length > 0 && (
         <ReferralContextReview
           invitationId={preview.invitation_id}
           sourceName={source?.displayName ?? preview.external_source_slug ?? ""}
           items={contextItems}
           freeText={typeof declaredFreeText === "string" ? declaredFreeText : null}
-          initialReviews={readReviews(preview.context_review)}
+          initialReviews={settleReview(contextItems, readReviewStates(preview.context_review), profileSnapshot).settled}
+          acceptTrades={acceptTradesFor(contextItems)}
           labels={reviewLabels}
         />
       )}

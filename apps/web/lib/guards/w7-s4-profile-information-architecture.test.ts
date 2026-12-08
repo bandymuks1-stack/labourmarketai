@@ -114,7 +114,7 @@ describe("W7-S4 — organizations: capability preserved on /dashboard/network", 
     // sentences, honest home: neither page may reference the dead namespace.
     expect(NETWORK).not.toMatch(/marketplaceHub/);
     expect(PROFILE).not.toMatch(/marketplaceHub/);
-    for (const locale of ["lt", "en", "ru", "nl", "de", "pl"]) {
+    for (const locale of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
       const messages = JSON.parse(read(`messages/${locale}.json`)) as {
         marketplaceHub?: unknown;
         network?: { organizations?: Record<string, string> };
@@ -146,8 +146,10 @@ describe("W7-S4 — messaging: capability preserved on /dashboard/network", () =
 
   it("the reader shares a batch instead of adding a serial stage", () => {
     // Moving a read must not re-introduce the waterfall W7-S3 removed.
+    // The relationship batch is a Promise.all started beside the organization
+    // reads and awaited once (2026-12-02): still one batch, never a serial stage.
     expect(NETWORK).toMatch(
-      /await Promise\.all\(\[[\s\S]*?getEmployerOwnerProfileId\(\)/,
+      /Promise\.all\(\[\s*listManagedProjects\(\),[\s\S]*?getEmployerOwnerProfileId\(\),[\s\S]*?\]\)/,
     );
   });
 

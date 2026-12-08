@@ -120,16 +120,28 @@ export async function readWorkerProfileIds(
   supabase: SupabaseClient,
   ids: readonly (string | null | undefined)[],
 ): Promise<Map<string, string>> {
+  // Callers that fall through to the projection keep the empty fallback.
+  return (await readWorkerProfileIdsOrNull(supabase, ids)) ?? new Map();
+}
+
+/** The same read with a failure kept apart from "no related workers" (null):
+ *  a caller that STATES a fact from the answer (e.g. "no conversation") must
+ *  not state it over a read that did not answer (decision 0022). */
+export async function readWorkerProfileIdsOrNull(
+  supabase: SupabaseClient,
+  ids: readonly (string | null | undefined)[],
+): Promise<Map<string, string> | null> {
   const out = new Map<string, string>();
   const unique = cleanIds(ids);
   if (unique.length === 0) return out;
   try {
-    const { data } = await asAny(supabase).from("workers").select("id, profile_id").in("id", unique);
+    const { data, error } = await asAny(supabase).from("workers").select("id, profile_id").in("id", unique);
+    if (error) return null;
     for (const w of (data ?? []) as { id: string; profile_id: string | null }[]) {
       if (w.profile_id) out.set(w.id, w.profile_id);
     }
   } catch {
-    // fall through to the projection
+    return null;
   }
   return out;
 }

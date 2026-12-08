@@ -66,12 +66,17 @@ describe("onboarding wiring", () => {
 
   it("completeOnboarding accepts it AFTER settling the role and BEFORE redirecting (review on #2846)", () => {
     const settle = complete.indexOf('if (invited.workerImplied) roles = ["worker"];');
-    const accept = complete.indexOf("await acceptInvitationByIdAction({");
+    const accept = complete.indexOf('await acceptInvitedInvitation(invited, { locale, surface: "onboarding" });');
     const firstRedirect = complete.indexOf("redirect(");
     expect(settle).toBeGreaterThan(-1);
     expect(accept).toBeGreaterThan(settle);
     expect(accept).toBeLessThan(firstRedirect);
-    expect(complete).toMatch(/invitationId: invited\.addressedInvitationId,[\s\S]{0,80}noticeSurface: "onboarding"/);
+  });
+
+  it("the server accepts WITH a token too (P1 2026-11-30) — no `if (invited.addressedInvitationId)` gate", () => {
+    expect(complete).not.toMatch(/if \(invited\.addressedInvitationId\)/);
+    const resolver = readFileSync(join(APP, "lib/onboarding/invited-worker-context.ts"), "utf8");
+    expect(resolver).toMatch(/byToken\s*\?\s*await acceptInvitationAction\(/);
   });
 
   it("the token path keeps its own accept in the wizard (its preview survives acceptance)", () => {

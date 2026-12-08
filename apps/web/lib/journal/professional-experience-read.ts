@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -49,6 +50,7 @@ type ContextRow = {
   status: string | null;
   started_at: string | null;
   ended_at: string | null;
+  country_code: string | null;
   organizations: { display_name: string | null; legal_name: string | null } | null;
 };
 
@@ -102,7 +104,83 @@ export async function readWorkedOrganizationPeriods(
   return out;
 }
 
-export async function readOwnExperienceRelationships(
+/** Engagement rows → relationships: the ONE mapping both readers use (a
+ *  scaffold context is dropped, an ended one keeps its organization's name). */
+async function engagementRelationships(
+  supabase: SupabaseClient,
+  rows: readonly ContextRow[],
+  periodsByOrg: ReadonlyMap<string, ExperienceRelationship["businessPeriods"]>,
+): Promise<ExperienceRelationship[]> {
+  const named = await withHistoricalOrgNames(supabase, [...rows]);
+  const out: ExperienceRelationship[] = [];
+  for (const row of named) {
+    const organizationName = orgDisplayName(row.organizations?.display_name, row.organizations?.legal_name);
+    if (!isRecordedEngagement({ title: row.title, started_at: row.started_at, ended_at: row.ended_at, organizationName })) {
+      continue;
+    }
+    out.push({
+      engagementContextId: row.id,
+      organizationId: row.organization_id,
+      organizationName,
+      relationship: row.relationship_slug,
+      title: row.title?.trim() || null,
+      startedAt: row.started_at,
+      endedAt: row.ended_at,
+      current: row.status === "active" && !row.ended_at,
+      source: "engagement",
+      countryCode: row.country_code?.trim() || null,
+      businessPeriods: row.organization_id ? (periodsByOrg.get(row.organization_id) ?? []) : [],
+    });
+  }
+  return out;
+}
+
+const ENGAGEMENT_SELECT =
+  "id, relationship_slug, title, organization_id, status, started_at, ended_at, country_code, organizations(display_name, legal_name)";
+
+/**
+ * ANOTHER PERSON'S RELATIONSHIPS, AS FAR AS THE VIEWER MAY READ THEM — the
+ * input the one reading needs when an organization looks at a person
+ * (`/dashboard/people/[workerId]`): it ties the person's journal lines to
+ * their organizations so a journal hour inside an organization period is
+ * counted once. ONLY the person's `engagement_contexts` rows the VIEWER's RLS
+ * returns (their own organization's engagements); never the viewer's own
+ * memberships, never the person's roster rows, no business periods (labels
+ * only — no hour depends on them). Nothing is widened: what RLS hides is
+ * simply absent. `null` = the read failed (the total is then UNKNOWN).
+ */
+export async function readVisibleExperienceRelationships(
+  supabase: SupabaseClient,
+  profileId: string,
+): Promise<ExperienceRelationship[] | null> {
+  if (!profileId) return null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const contexts = (await (supabase as any)
+    .from("engagement_contexts")
+    .select(ENGAGEMENT_SELECT)
+    .eq("profile_id", profileId)
+    .in("relationship_slug", [...PROFESSIONAL_HISTORY_RELATIONSHIPS, ...LEADERSHIP_RELATIONSHIPS])
+    .order("started_at", { ascending: false, nullsFirst: false })
+    .limit(READ_LIMIT + 1)) as { data: ContextRow[] | null; error: { code?: string } | null };
+  if (contexts.error) {
+    console.error("[experience] visible engagement read failed:", contexts.error.code);
+    return null;
+  }
+  if ((contexts.data?.length ?? 0) > READ_LIMIT) return null;
+  return engagementRelationships(supabase, contexts.data ?? [], new Map());
+}
+
+/**
+ * REQUEST-SCOPED (DB load, 2026-12-02): the journal, the player card, the
+ * work-history card and the CV each ask for the person's ONE professional
+ * history in the same render; production edge logs show its engagement,
+ * historical-name and worked-period reads 2–4 times in one /dashboard/journal
+ * load. React `cache()` answers every ask of one render from the first —
+ * keyed on the same client (same caller, same RLS) and the same user. A new
+ * render, and every server action, reads afresh. Do not re-read it after a
+ * write to the person's history in the same render.
+ */
+export const readOwnExperienceRelationships = cache(async function readOwnExperienceRelationships(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<ExperienceRelationship[] | null> {
@@ -110,7 +188,7 @@ export async function readOwnExperienceRelationships(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (supabase as any)
       .from("engagement_contexts")
-      .select("id, relationship_slug, title, organization_id, status, started_at, ended_at, organizations(display_name, legal_name)")
+      .select(ENGAGEMENT_SELECT)
       .eq("profile_id", userId)
       .in("relationship_slug", [...PROFESSIONAL_HISTORY_RELATIONSHIPS, ...LEADERSHIP_RELATIONSHIPS])
       .order("started_at", { ascending: false, nullsFirst: false })
@@ -158,26 +236,7 @@ export async function readOwnExperienceRelationships(
     periodsByOrg.set(id, periods);
   }
 
-  const named = await withHistoricalOrgNames(supabase, contexts.data ?? []);
-  const out: ExperienceRelationship[] = [];
-  for (const row of named) {
-    const organizationName = orgDisplayName(row.organizations?.display_name, row.organizations?.legal_name);
-    if (!isRecordedEngagement({ title: row.title, started_at: row.started_at, ended_at: row.ended_at, organizationName })) {
-      continue;
-    }
-    out.push({
-      engagementContextId: row.id,
-      organizationId: row.organization_id,
-      organizationName,
-      relationship: row.relationship_slug,
-      title: row.title?.trim() || null,
-      startedAt: row.started_at,
-      endedAt: row.ended_at,
-      current: row.status === "active" && !row.ended_at,
-      source: "engagement",
-      businessPeriods: row.organization_id ? (periodsByOrg.get(row.organization_id) ?? []) : [],
-    });
-  }
+  const out = await engagementRelationships(supabase, contexts.data ?? [], periodsByOrg);
   // A governing membership with no engagement row of the same relationship
   // is a role of its own — the owner who never wrote themselves into their
   // company's roster, the manager appointed by membership only.
@@ -230,7 +289,7 @@ export async function readOwnExperienceRelationships(
     }
   }
   return out;
-}
+});
 
 /**
  * ACCESS IS NOT A PROFESSIONAL ROLE (owner order 2026-10-24). A `manager`

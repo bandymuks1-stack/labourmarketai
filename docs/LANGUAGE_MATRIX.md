@@ -38,13 +38,13 @@ multilingual-ready.
 
 | concept | where | value |
 |---|---|---|
-| catalog (files present) | `lib/i18n/config.ts` → `locales` | `en lt lv et nl de da no sv pl ru` (11) |
-| **routed / selectable** | `lib/i18n/config.ts` → `activeLocales` | **`lt en ru nl de` (5)** |
+| catalog (files present) | `lib/i18n/config.ts` → `locales` | `en lt lv et nl de da no sv pl ru uk` (12) — UK since the owner decision of 2026-12-01 |
+| **routed / selectable** | `lib/i18n/config.ts` → `activeLocales` | **`lt en ru nl de pl sv` (7)** — PL since 2026-09-20, SV since the owner decision of 2026-11-11 (catalog at full parity first) |
 | taxonomy-only, no UI | `lib/i18n/launch-language-scope.ts` → `NON_UI_TAXONOMY_LOCALES` | `fi` |
 | offline recognition packs | `lib/structuring/language-packs/` | `da de et fi lv nl no pl sv` (9) |
 | per-slug recognition status | `lib/structuring/language-packs/recognition-status.ts` | `core` / `deferred` / `not-text-recognizable` |
 
-`lv et da no sv pl` have catalogs but **do not route** — no `/lv/…` page
+`lv et da no uk` have catalogs but **do not route** — no `/lv/…` page
 prerenders and the URL↔locale resolver rejects the code. A file is not a
 language.
 
@@ -77,6 +77,56 @@ Two facts, both required to read this honestly:
 
 Promoting any of the six to routed therefore costs BOTH backfilling ~6,113
 missing leaves AND translating the `[EN]` residue — not just the residue.
+
+**Update 2026-11-30 (owner decision 21, Danish first):** `da` is at parity
+for every non-legal key — base catalog plus the six taxonomy files, every ICU
+message parses with the same argument set as `en`. The legal texts (`legal.*`,
+`consent.*`, `auth.legalNotice.*`) are pinned by `legal-texts-unchanged`
+(owner decision on #3388) and stay as they were: 262 legal leaves absent and
+4 `[EN]` markers, which is also the `da` debt ratchet (4). Their Danish
+translation is its own legal PR. `da` is still NOT in `activeLocales`:
+activation is a separate owner-approved change after review.
+
+**Update 2026-12-01 (owner decision: Ukrainian is a full platform language):**
+`uk` joins `locales` with `messages/uk.json` at full EN parity — every key,
+legal texts and privacy notices included — and the six taxonomy files under
+`messages/uk/`. AI-translated (Tier 2, pending §7.4 human review); the legal
+texts need professional legal review. `uk` is NOT in `activeLocales`: the
+owner activates it only after the translations are complete and verified
+(recorded in `CATALOGS_AWAITING_OWNER_VERIFICATION`). Until then `/uk` goes to
+English, never Russian.
+
+**Update 2026-12-01 (Nonstop referral P5):** partner-referred invitations follow
+the person's chosen language. An active locale is used end to end (mail, invite
+page, sign-up, onboarding). While `uk` is not in `activeLocales`, a Ukrainian
+referral gets the Ukrainian invitation mail from
+`apps/web/lib/invitations/email-uk.json` (mail strings only, same keys and ICU
+arguments as `en`) and the English interface. Any other language (`da`, `fr`,
+`it`, `fi`, …) gets the English mail. In both cases the mail names the
+interface languages. Code: `planInvitationLanguage` in
+`lib/invitations/email-content.ts`.
+
+**Measured 2026-12-02 (unrouted catalogs, base + six taxonomy files, 17,532
+`en` leaves):**
+
+| locale | missing keys | `[EN]` | identical to `en` | ICU argument names differ | legal leaves missing / `[EN]` |
+|---|---|---|---|---|---|
+| uk | 0 | 0 | 58 (names, units, placeholders) | 1 → **0** | 0 / 0 |
+| da | 262 | 3 | 368 → **293** | 0 | 262 / 3 |
+| lv | 10,561 | 2,998 | 218 | 2 → **0** | 262 / 3 |
+| et | 10,561 | 3,015 | 227 | 2 → **0** | 262 / 3 |
+| no | 10,561 | 2,919 | 248 | 2 → **0** | 262 / 3 |
+
+The ICU fixes: `uk invitations.email.validity` had dropped `{days}` (a 30-day
+invitation said 14), and `lv/et/no` dropped `{count}` from
+`personalWorkspace.readiness.complete` and kept a plain `{count}` where `en`
+inflects. 75 Danish values that were still English (theme, downloads,
+country names, pricing, history duplicates, agency drafts) are translated;
+the remaining identical values are words Danish shares with English (Status,
+Type, Team, Start, Transport). `lib/guards/i18n-icu-arguments.test.ts` now
+requires every translated value in every catalog to keep `en`'s argument
+names. `lv/et/no` still lack 60% of the keys: activating any of them needs
+about 13,500 new translations each first.
 
 ---
 

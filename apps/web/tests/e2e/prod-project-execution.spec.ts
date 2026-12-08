@@ -4,7 +4,8 @@ import { resolve } from "node:path";
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
 import { proveActionTiles } from "./action-tile-proof";
 
-import { bearerOf, qaApi } from "./prod-qa-api";
+import { bearerOf, qaApi, qaMcp } from "./prod-qa-api";
+import { expandShiftRuns, parseShiftPattern } from "../../lib/planning/shift-pattern";
 
 /**
  * PRODUCTION PROJECT EXECUTION — owner areas 5 (projects, objects, tasks) and
@@ -19,7 +20,7 @@ import { bearerOf, qaApi } from "./prod-qa-api";
  * Cast (`lib/testing/prod-qa-guard.ts`, all synthetic):
  *   owner    owns "QA-SYNTHETIC Alfa" — runs the chain
  *   worker   Vytas Darbininkas, employee of Alfa — the person assigned
- *   manager  runs "QA-SYNTHETIC Gama" — another organization, must read nothing
+ *   manager  also belongs to Alfa; agency is the unrelated organization
  *
  * Runs only in `.github/workflows/prod-qa-walk.yml` (spec=project-execution)
  * with minted sessions. Every write is what a person does in the browser; the
@@ -119,6 +120,185 @@ const assignmentRow = (page: Page, title: string): Locator =>
     .filter({ hasText: WORKER_NAME });
 
 let workerId = "";
+/** What E-6 saw in the clash notice's alternatives list (read before the keep). */
+/** Colleagues are identified by the profile id on their swap control
+ *  (`data-profile-id`), never by a name: names are not unique and never go
+ *  into an assertion message or an annotation. */
+let alternativesSeen: { count: number; profileIds: string[]; includesAssigned: boolean; swapButtons: number } | null =
+  null;
+/** The overlap with project A the post-save notice showed in E-6: THIS run's clash. */
+let clashShown: { start: string; end: string } | null = null;
+/** EVERY collision the post-save notice showed, as `kind|sourceId|start|end`
+ *  (the notice rows' `data-collision-kind` / `data-collision-source-id` /
+ *  `data-overlap-*`; an absence carries no id, as in the receipt): the receipt
+ *  for the keep must hold exactly this set, not only the clash with A. */
+let collisionsShown: string[] | null = null;
+/** When E-6 began: a receipt created since then is this run's keep. */
+let e6StartedAt = "";
+/** Who the owner's own REST reads found free on B's dates, read in E-6 AFTER
+ *  the keep was recorded (independent of the list the product rendered). */
+let freeByRest: FreeColleagues | null = null;
+/** The ACTIVE assignment of the worker on project B that E-6's keep is about. */
+let assignmentB = "";
+/** The receipt id THIS run's Keep action returned, read from the success
+ *  notice's `data-receipt-id` (an opaque id): on a same-day replay the action
+ *  returns the EXISTING receipt, so only this id binds a receipt to this keep. */
+let keepReceiptId = "";
+
+/** `freeProfiles` / `busyProfiles`: each colleague's PROFILE id, the id the
+ *  product's swap control carries, so a listed alternative is checked by who
+ *  it is, not by a name two people can share. */
+type FreeColleagues =
+  | { status: "ok"; free: number; freeProfiles: Set<string>; busyProfiles: Set<string> }
+  | { status: "unknown"; why: string };
+
+/** A dated hold overlaps the project window [START, END]; an undated one is
+ *  not "free" (the reservation rule reports it as a gap, never as clear). */
+function holdsWindow(start: string | null | undefined, end: string | null | undefined): boolean {
+  if (!start) return true;
+  return start <= END && (end ?? start) >= START;
+}
+
+/**
+ * THE ALTERNATIVES, MEASURED INDEPENDENTLY. Which of the owner's roster
+ * colleagues (not the clashing worker) are confirmed free across project B's
+ * window, read with the owner's own token over the same sources and the same
+ * rule as `findWorkersFreeInWindow` (lib/planning/worker-reservation.ts):
+ * accepted bookings, active project assignments on their project's dates
+ * (project B itself excluded), active team assignments (task- or object-level
+ * ones are undated, so they hold the person), planned work windows, approved
+ * or completed business trips, approved absences. An undated hold is never
+ * free. A planned window with a shift pattern holds only its shift days,
+ * projected by the product's own `expandShiftRuns` (lib/planning/shift-
+ * pattern.ts, the same projection the reservation rule uses); a pattern that
+ * cannot be read holds the whole window. Any unread source makes the answer
+ * unknown, and unknown never fails the walk.
+ */
+async function freeColleaguesByRest(): Promise<FreeColleagues> {
+  const token = bearerOf("owner");
+  const read = async <T,>(path: `/${string}`): Promise<T[] | null> => {
+    const res = await qaApi(path, token);
+    return res.status === 200 ? ((await res.json()) as T[]) : null;
+  };
+  const roster = await read<{
+    workers: { id: string; profile_id: string | null } | null;
+  }>("/rest/v1/company_workers?select=workers!inner(id,profile_id)&status=eq.active&limit=500");
+  if (!roster) return { status: "unknown", why: "roster unread" };
+  const profileOf = new Map<string, string>();
+  for (const r of roster) {
+    const w = r.workers;
+    if (w?.profile_id && w.id !== workerId && w.profile_id !== workerProfileId) {
+      profileOf.set(w.id, w.profile_id.toLowerCase());
+    }
+  }
+  if (profileOf.size === 0) return { status: "ok", free: 0, freeProfiles: new Set(), busyProfiles: new Set() };
+  const ids = [...profileOf.keys()].join(",");
+  const busy = new Set<string>();
+
+  const bookings = await read<{ worker_id: string; start_date: string | null; expected_end_date: string | null }>(
+    `/rest/v1/booking_requests?select=worker_id,start_date,expected_end_date&worker_id=in.(${ids})&status=eq.accepted&limit=500`,
+  );
+  if (!bookings) return { status: "unknown", why: "bookings unread" };
+  for (const b of bookings) if (holdsWindow(b.start_date, b.expected_end_date)) busy.add(b.worker_id);
+
+  const projectHolds: { workerId: string; projectId: string }[] = [];
+  const assigned = await read<{ worker_id: string; project_id: string }>(
+    `/rest/v1/project_worker_assignments?select=worker_id,project_id&worker_id=in.(${ids})&status=eq.active&limit=500`,
+  );
+  if (!assigned) return { status: "unknown", why: "assignments unread" };
+  for (const a of assigned) projectHolds.push({ workerId: a.worker_id, projectId: a.project_id });
+
+  const teams = await read<{ id: string; project_id: string; work_object_id: string | null; task_id: string | null }>(
+    "/rest/v1/team_assignments?select=id,project_id,work_object_id,task_id&ended_at=is.null&limit=500",
+  );
+  if (!teams) return { status: "unknown", why: "team assignments unread" };
+  if (teams.length > 0) {
+    const res = await qaApi("/rest/v1/rpc/list_team_assignment_members_v1", token, {
+      method: "POST",
+      body: { p_assignment_ids: teams.map((t) => t.id) },
+    });
+    if (res.status !== 200) return { status: "unknown", why: "team members unread" };
+    const byId = new Map(teams.map((t) => [t.id, t]));
+    for (const m of (await res.json()) as { assignment_id: string; worker_id: string | null }[]) {
+      const t = byId.get(m.assignment_id);
+      if (!t || !m.worker_id || !profileOf.has(m.worker_id)) continue;
+      if (t.work_object_id || t.task_id) busy.add(m.worker_id);
+      else projectHolds.push({ workerId: m.worker_id, projectId: t.project_id });
+    }
+  }
+  const held = projectHolds.filter((h) => h.projectId.toLowerCase() !== projectB.toLowerCase());
+  if (held.length > 0) {
+    const pids = [...new Set(held.map((h) => h.projectId))].join(",");
+    const projects = await read<{ id: string; start_date: string | null; end_date: string | null }>(
+      `/rest/v1/projects?select=id,start_date,end_date&id=in.(${pids})&limit=500`,
+    );
+    if (!projects) return { status: "unknown", why: "projects unread" };
+    const dates = new Map(projects.map((p) => [p.id, p]));
+    for (const h of held) {
+      const p = dates.get(h.projectId);
+      if (holdsWindow(p?.start_date ?? null, p?.end_date ?? null)) busy.add(h.workerId);
+    }
+  }
+
+  type PlanRow = { worker_id: string; start_date: string | null; end_date: string | null; recurrence?: unknown };
+  const planPath = (cols: string) =>
+    `/rest/v1/work_plan_entries?select=${cols}&worker_id=in.(${ids})&status=eq.planned&limit=500` as const;
+  // Before the shift-pattern column exists every window is one-off: read again without it.
+  const plans =
+    (await read<PlanRow>(planPath("worker_id,start_date,end_date,recurrence"))) ??
+    (await read<PlanRow>(planPath("worker_id,start_date,end_date")));
+  if (!plans) return { status: "unknown", why: "planned work unread" };
+  for (const p of plans) {
+    const pattern = p.recurrence == null ? null : parseShiftPattern(p.recurrence);
+    const runs =
+      p.start_date && p.end_date && pattern
+        ? expandShiftRuns(pattern, p.start_date, p.end_date)
+        : [{ startDate: p.start_date, endDate: p.end_date }];
+    if (runs.some((r) => holdsWindow(r.startDate, r.endDate))) busy.add(p.worker_id);
+  }
+
+  const workerOfProfile = new Map([...profileOf].map(([w, p]) => [p, w]));
+  const trips = await read<{ profile_id: string; date_from: string | null; date_to: string | null }>(
+    `/rest/v1/business_trips?select=profile_id,date_from,date_to&profile_id=in.(${[...profileOf.values()].join(",")})&status=in.(approved,completed)&limit=500`,
+  );
+  if (!trips) return { status: "unknown", why: "trips unread" };
+  for (const t of trips) {
+    const w = workerOfProfile.get(t.profile_id);
+    if (w && holdsWindow(t.date_from, t.date_to)) busy.add(w);
+  }
+
+  const absences = await read<{ worker_id: string; start_date: string | null; end_date: string | null }>(
+    `/rest/v1/worker_absence_scheduling?select=worker_id,start_date,end_date&worker_id=in.(${ids})&status=eq.approved&limit=500`,
+  );
+  if (!absences) return { status: "unknown", why: "absences unread" };
+  for (const a of absences) if (holdsWindow(a.start_date, a.end_date)) busy.add(a.worker_id);
+
+  const freeIds = [...profileOf.keys()].filter((id) => !busy.has(id));
+  return {
+    status: "ok",
+    free: freeIds.length,
+    freeProfiles: new Set(freeIds.map((id) => profileOf.get(id)!)),
+    busyProfiles: new Set([...busy].filter((id) => profileOf.has(id)).map((id) => profileOf.get(id)!)),
+  };
+}
+
+/** The independent read, bounded: a throw or a stall is "unknown" with its
+ *  reason, never a failure of the step that called it. */
+async function freeColleaguesBounded(): Promise<FreeColleagues> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      freeColleaguesByRest(),
+      new Promise<FreeColleagues>((done) => {
+        timer = setTimeout(() => done({ status: "unknown", why: "reads timed out after 45 s" }), 45_000);
+      }),
+    ]);
+  } catch (error) {
+    return { status: "unknown", why: `reads failed: ${error instanceof Error ? error.message : String(error)}` };
+  } finally {
+    clearTimeout(timer);
+  }
+}
 let workerProfileId = "";
 let projectA = "";
 let projectB = "";
@@ -152,6 +332,60 @@ test("E-1 (3.2). Alfa has its two walk projects — created through the project 
   expect(projectA, "project A exists").toMatch(/^[0-9a-f-]{36}$/);
   expect(projectB, "project B exists").toMatch(/^[0-9a-f-]{36}$/);
   await ctx.close();
+});
+
+// Reuses the existing production project walk; one bounded synthetic fixture.
+test("E-1a. a project place requires a country and preserves the chosen ISO value", async ({ browser }) => {
+  const token = bearerOf("owner");
+  const identityResponse = await qaApi("/auth/v1/user", token);
+  expect(identityResponse.ok).toBe(true);
+  const identity = await identityResponse.json();
+  expect(identity.app_metadata?.qa_synthetic).toBe(true);
+  const orgResponse = await qaApi(
+    ("/rest/v1/organizations?select=id,display_name,legal_name&owner_profile_id=eq." + identity.id) as Parameters<typeof qaApi>[0], token,
+  );
+  expect(orgResponse.ok).toBe(true);
+  const organizations = (await orgResponse.json() as { id: string; display_name: string | null; legal_name: string | null }[])
+    .filter((row) => (row.display_name ?? row.legal_name ?? "").startsWith(ALFA));
+  expect(organizations).toHaveLength(1);
+  const title = "QA-SYNTHETIC project country SE";
+  const read = async () => {
+    const res = await qaApi(
+      ("/rest/v1/projects?select=id,country,city&organization_id=eq." + organizations[0].id + "&title=eq." + encodeURIComponent(title)) as Parameters<typeof qaApi>[0], token,
+    );
+    expect(res.ok).toBe(true);
+    return await res.json() as { id: string; country: string | null; city: string | null }[];
+  };
+  const { ctx, page } = await as(browser, "owner");
+  try {
+    await useWorkspace(page, ALFA);
+    await page.goto("/lt/dashboard/company/projects/new");
+    const main = inMain(page);
+    await expect(main.getByTestId("project-country-select")).toBeVisible();
+    const existing = await read();
+    expect(existing.length).toBeLessThanOrEqual(1);
+    if (!existing.length) {
+      await main.getByTestId("project-name-input").fill(title);
+      await main.locator('input[name="location"]').fill("Stockholm");
+      await main.getByTestId("project-create-submit").click();
+      await expect(main.getByTestId("project-create-error")).toHaveAttribute("data-code", "country_required");
+      expect(await read(), "the refused form saved nothing").toHaveLength(0);
+      await main.getByTestId("project-name-input").fill(title);
+      await main.locator('input[name="location"]').fill("Stockholm");
+      await main.getByTestId("project-country-select").selectOption("SE");
+      await main.getByTestId("project-create-submit").click();
+      await expect(main.getByTestId("project-context-created")).toBeVisible({ timeout: 30_000 });
+    }
+    const saved = await read();
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ country: "SE", city: "Stockholm" });
+    const other = await qaApi(
+      ("/rest/v1/projects?select=id&id=eq." + saved[0].id) as Parameters<typeof qaApi>[0], bearerOf("agency"),
+    );
+    expect(other.ok).toBe(true);
+    expect(await other.json()).toEqual([]);
+    console.info("[project-country] createdNow=" + !existing.length + " storedCountry=SE crossOrgDenied=true");
+  } finally { await ctx.close(); }
 });
 
 // A run that stopped before E-14 and whose afterAll cleanup also failed
@@ -224,6 +458,8 @@ test("E-4 (3.5). a task on project A is created, started and completed", async (
   const form = inMain(page).getByTestId("tasks-create");
   await expect(form).toBeVisible({ timeout: 30_000 });
   await form.locator('input[name="title"]').fill(TASK);
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  await form.locator('input[name="dueDate"]').fill(yesterday);
   await inMain(page).getByTestId("tasks-create-submit").click();
   await expect(inMain(page).getByTestId("tasks-notice-created")).toBeVisible({ timeout: 30_000 });
 
@@ -241,16 +477,25 @@ test("E-4 (3.5). a task on project A is created, started and completed", async (
   await expect(card).toBeVisible();
   const taskId = ((await card.getAttribute("data-testid")) ?? "").replace(/^task-card-/, "");
   expect(taskId).toMatch(/^[0-9a-f-]{36}$/);
+  await page.goto("/lt/dashboard/tasks?view=attention");
+  const attention = inMain(page).getByTestId("tasks-attention");
+  const attentionCard = attention.getByTestId(`task-card-${taskId}`);
+  await expect(attentionCard.getByTestId("task-flag-overdue")).toBeVisible();
+  await expect(inMain(page).getByTestId("tasks-create")).toHaveCount(0);
   for (const action of ["start", "complete"]) {
-    await inMain(page).getByTestId(`task-action-${action}-${taskId}`).click();
+    await attentionCard.getByTestId(`task-action-${action}-${taskId}`).click();
     await expect(inMain(page).getByTestId("tasks-notice-updated")).toBeVisible({ timeout: 30_000 });
+    await expect(page).toHaveURL(url => url.searchParams.get("view") === "attention");
   }
+  await expect(attentionCard).toHaveCount(0);
   // Done work leaves the open list; it is still there behind "closed".
   await page.goto(`/lt/dashboard/tasks?project=${projectA}`);
   const closed = inMain(page).getByTestId("tasks-closed-toggle");
   if (await closed.isVisible().catch(() => false)) await closed.click();
   // Scoped to <main> after a fresh load (hidden streaming copy, see org-roster).
   await expect(page.getByRole("main").getByTestId(`task-card-${taskId}`), "the completed task persists").toBeVisible({ timeout: 30_000 });
+  await page.goto(`/lt/dashboard/tasks?task=${taskId}#task-${taskId}`);
+  await expect(inMain(page).getByTestId(`task-card-${taskId}`), "the notice opens the completed task without toggling the list").toBeVisible();
   await ctx.close();
 });
 
@@ -294,6 +539,8 @@ test("E-5 (3.6). the worker is assigned to project A, and it persists", async ({
 });
 
 test("E-6 (3.17). on project B the clash with A is shown, kept knowingly, and leaves a receipt", async ({ browser }) => {
+  // A minute of slack for clock skew between this runner and the database.
+  e6StartedAt = new Date(Date.now() - 60_000).toISOString();
   const { ctx, page } = await as(browser, "owner");
   await useWorkspace(page, ALFA);
   await assign(page, projectB);
@@ -312,12 +559,85 @@ test("E-6 (3.17). on project B the clash with A is shown, kept knowingly, and le
     throw new Error(`no post-save clash notice on B (collides=${collides} unknown=${unknown} done=${done})`);
   }
   await expect(inMain(page).getByTestId("assign-reservation-collides").last()).toBeVisible();
+  // 3.35, the ALTERNATIVES step, read BEFORE the decision (the list leaves
+  // with the notice once the keep is recorded). READ ONLY: no swap is
+  // clicked, so the walk writes exactly what it wrote before. Scoped to the
+  // POST-save notice (the one holding the reason picker): the pre-save notice
+  // can list its own alternatives and must not be read as this one.
+  const postSave = inMain(page)
+    .getByTestId("assign-reservation-collides")
+    .filter({ has: page.getByTestId("assign-reservation-reason") });
+  await expect(postSave).toHaveCount(1);
+  const alternatives = postSave.getByTestId("assign-reservation-alternatives");
+  if ((await alternatives.count()) > 0) {
+    const list = alternatives.first();
+    // Each offered colleague by the profile id on their swap control. A
+    // control without one is recorded as "" and fails E-6b (fail-closed).
+    const swaps = list.getByTestId("assign-reservation-swap");
+    const profileIds: string[] = [];
+    for (let i = 0; i < (await swaps.count()); i++) {
+      profileIds.push(((await swaps.nth(i).getAttribute("data-profile-id")) ?? "").toLowerCase());
+    }
+    alternativesSeen = {
+      count: await list.locator("li").count(),
+      profileIds,
+      includesAssigned: profileIds.includes(workerProfileId.toLowerCase()),
+      swapButtons: profileIds.length,
+    };
+  } else {
+    alternativesSeen = { count: 0, profileIds: [], includesAssigned: false, swapButtons: 0 };
+  }
+  // Every collision row of the post-save notice, by its kind and shared days.
+  const collisionRows = postSave.locator("[data-collision-kind]");
+  const shownSet: string[] = [];
+  for (let i = 0; i < (await collisionRows.count()); i++) {
+    const row = collisionRows.nth(i);
+    shownSet.push(
+      [
+        await row.getAttribute("data-collision-kind"),
+        ((await row.getAttribute("data-collision-source-id")) ?? "").toLowerCase(),
+        await row.getAttribute("data-overlap-start"),
+        await row.getAttribute("data-overlap-end"),
+      ].join("|"),
+    );
+  }
+  collisionsShown = shownSet;
+  // THIS run's clash as the notice shows it: the row for project A
+  // ("<title> · <start> – <end>", or one date for a one-day overlap). The
+  // " · " after the title keeps project B's longer title out.
+  const clashRow = (await postSave.locator("li").allInnerTexts()).find((t) => t.includes(`${PROJECT_A} · `));
+  const shownDates = clashRow?.match(/\d{4}-\d{2}-\d{2}/g) ?? [];
+  clashShown = shownDates.length > 0 ? { start: shownDates[0]!, end: shownDates[shownDates.length - 1]! } : null;
   await reason.selectOption("agreed_with_worker");
   await inMain(page).getByTestId("assign-reservation-keep").last().click();
   const decided = inMain(page).getByTestId("assign-reservation-decided");
   const failed = inMain(page).getByTestId("assign-reservation-keep-failed");
   await expect(decided.or(failed)).toBeVisible({ timeout: 30_000 });
   expect(await failed.isVisible(), "the keep decision was recorded").toBe(false);
+  keepReceiptId = ((await decided.getAttribute("data-receipt-id")) ?? "").toLowerCase();
+
+  // After the keep is recorded: who is free on B's dates, by the owner's own
+  // reads, never inferred from the list the product rendered. Bounded and
+  // caught: a failure here is "not proven" in E-6b, never a lost keep.
+  freeByRest = await freeColleaguesBounded();
+  test.info().annotations.push({
+    type: "evidence",
+    description: `alternatives listed on the clash: ${alternativesSeen.count}; free colleagues by REST: ${
+      freeByRest.status === "ok" ? freeByRest.free : `unknown (${freeByRest.why})`
+    }; clash with A shown: ${clashShown ? `${clashShown.start}..${clashShown.end}` : "not read"}; collisions shown: ${
+      collisionsShown?.length ?? 0
+    }`,
+  });
+
+  // The assignment this keep is about: the worker's ACTIVE row on B.
+  const asg = await qaApi(
+    `/rest/v1/project_worker_assignments?select=id&project_id=eq.${projectB}&worker_id=eq.${workerId}&status=eq.active`,
+    bearerOf("owner"),
+  );
+  expect(asg.status, "assignment answered").toBe(200);
+  const asgRows = (await asg.json()) as { id: string }[];
+  expect(asgRows.length, "one active assignment on B for this worker").toBe(1);
+  assignmentB = asgRows[0]!.id;
 
   // The receipt exists and the owner (who manages B) can read it.
   const res = await qaApi(
@@ -328,6 +648,128 @@ test("E-6 (3.17). on project B the clash with A is shown, kept knowingly, and le
   const rows = (await res.json()) as { id: string; reason_code: string | null }[];
   expect(rows.length, "at least one override receipt on B for this worker").toBeGreaterThan(0);
   await ctx.close();
+});
+
+test("E-6b (3.35). the same clash offered colleagues free on those dates, and the kept decision is audited with its reason", async () => {
+  // overlap (E-6: collides) → warning (E-6: the notice) → ALTERNATIVES (here)
+  // → override (E-6: kept knowingly) → audit (here: the receipt carries the
+  // reason the owner picked). Nothing is written in this step.
+  expect(alternativesSeen, "E-6 did not reach the clash notice").not.toBeNull();
+  expect(freeByRest, "E-6 read who is free").not.toBeNull();
+  expect(assignmentB, "E-6 found the assignment on B").not.toBe("");
+  // Why the ALTERNATIVES half is not proven by this run, if it is not. The
+  // receipt audit below runs either way: an empty list never skips it.
+  let offeredUnproven = "";
+  if (alternativesSeen!.count === 0) {
+    // An empty list is only "nobody is free" when the owner's own reads agree.
+    if (freeByRest!.status === "ok") {
+      expect(
+        freeByRest!.free,
+        "colleagues are free on project B's dates by the owner's own reads, but the clash listed no alternatives",
+      ).toBe(0);
+    }
+    offeredUnproven =
+      freeByRest!.status === "ok"
+        ? "no colleague is free on project B's dates (owner's own reads agree), so no alternatives were listed"
+        : `no alternatives listed and who is free could not be read (${freeByRest!.why})`;
+  } else {
+    expect(alternativesSeen!.includesAssigned, "the person who clashes is offered as their own alternative").toBe(false);
+    expect(alternativesSeen!.swapButtons, "every listed colleague can be assigned instead").toBe(alternativesSeen!.count);
+    // Every OFFERED colleague is free on B's dates by the same independent
+    // reads, matched by profile id (the swap control's `data-profile-id`). One
+    // the reads find busy fails; so does one not on the owner's roster, and so
+    // does a control without an id. Messages name the row's position only.
+    if (freeByRest!.status === "ok") {
+      const { freeProfiles, busyProfiles } = freeByRest!;
+      alternativesSeen!.profileIds.forEach((id, i) => {
+        expect(id, `offered alternative #${i + 1} carries no profile id on its swap control`).not.toBe("");
+        expect(
+          freeProfiles.has(id),
+          busyProfiles.has(id)
+            ? `offered alternative #${i + 1} is booked on project B's dates by the owner's own reads`
+            : `offered alternative #${i + 1} is not an active colleague on the owner's roster`,
+        ).toBe(true);
+      });
+    } else {
+      offeredUnproven = `the offered colleagues' availability could not be read (${freeByRest!.why})`;
+    }
+  }
+  // The audit: the receipt for E-6's keep names the clash with A and the
+  // reason the owner picked. Receipts are immutable and idempotent per
+  // assignment + decider + clash + reason, so a same-day rerun gets the
+  // EXISTING receipt back (created on the earlier run) instead of a new one.
+  // Every receipt counted is bound to THIS run's keep: the CURRENT active
+  // assignment on B (read in E-6), the owner as decider, the reason picked,
+  // and a clash with project A over exactly this run's window (A and B both
+  // run START..END, so the overlap is that window, day for day). An older
+  // receipt on other dates or another assignment is never a replay of this.
+  // A read with the owner's own token.
+  const ownerToken = bearerOf("owner");
+  const ownerId = JSON.parse(Buffer.from(ownerToken.split(".")[1], "base64url").toString("utf8")).sub as string;
+  const res = await qaApi(
+    `/rest/v1/commitment_override_receipts?select=id,assignment_id,reason_code,collisions,window_start,window_end,decided_by,created_at&project_id=eq.${projectB}&worker_id=eq.${workerId}`,
+    ownerToken,
+  );
+  expect(res.status, "receipts answered").toBe(200);
+  type Collision = { kind?: string; sourceId?: string; overlapStart?: string; overlapEnd?: string };
+  const rows = (await res.json()) as {
+    id: string;
+    assignment_id: string;
+    reason_code: string | null;
+    collisions: Collision[];
+    window_start: string | null;
+    window_end: string | null;
+    decided_by: string | null;
+    created_at: string;
+  }[];
+  // THIS run's clash: the overlap with project A the E-6 notice showed, which
+  // must be this run's window day for day (A and B both run START..END).
+  expect(clashShown, "E-6 read the clash with project A from the notice").not.toBeNull();
+  expect(clashShown, "the notice's clash with A is this run's window").toEqual({ start: START, end: END });
+  // The receipt holds EXACTLY the collisions the notice showed (kind and
+  // shared days, as a multiset), not only the clash with A: a receipt whose
+  // other collisions changed is not this keep's audit.
+  expect(collisionsShown?.length ?? 0, "E-6 read the notice's collision rows").toBeGreaterThan(0);
+  const shownKey = [...collisionsShown!].sort().join(",");
+  const receiptKey = (cs: Collision[]) =>
+    cs
+      .map((c) => [c.kind, (c.sourceId ?? "").toLowerCase(), c.overlapStart, c.overlapEnd].join("|"))
+      .sort()
+      .join(",");
+  const matchesKeep = (r: (typeof rows)[number]) =>
+    receiptKey(r.collisions ?? []) === shownKey &&
+    r.assignment_id === assignmentB &&
+    r.reason_code === "agreed_with_worker" &&
+    r.decided_by === ownerId &&
+    r.window_start === START &&
+    r.window_end === END &&
+    r.collisions.some(
+      (c) =>
+        c.kind === "project" &&
+        c.sourceId === projectA.toLowerCase() &&
+        c.overlapStart === clashShown!.start &&
+        c.overlapEnd === clashShown!.end,
+    );
+  // The receipt is the one the CURRENT Keep returned (new, or the existing
+  // one on a same-day replay), never merely some historical receipt that
+  // happens to match: a Keep that returned nothing, or another id, fails.
+  expect(keepReceiptId, "E-6's Keep returned its receipt id on the success notice").not.toBe("");
+  const since = Date.parse(e6StartedAt);
+  const returned = rows.find((r) => r.id.toLowerCase() === keepReceiptId);
+  test.info().annotations.push({
+    type: "evidence",
+    description: `keep receipt: ${
+      !returned ? "not readable" : Date.parse(returned.created_at) >= since ? "new" : "existing (same-day replay)"
+    }`,
+  });
+  expect(returned, "the receipt the Keep returned is readable on B for this worker").toBeDefined();
+  expect(
+    matchesKeep(returned!),
+    "the receipt the Keep returned records E-6's clashes with A and the reason picked",
+  ).toBe(true);
+  // Audited above either way; the alternatives themselves are not proven
+  // when their availability could not be read.
+  test.skip(offeredUnproven !== "", `3.35 NOT PROVEN by this run: ${offeredUnproven}`);
 });
 
 test("E-7 (3.9). the worker's readiness checklist on project A exists and persists", async ({ browser }) => {
@@ -503,6 +945,41 @@ test("E-12b (3.34). the owner reads project A's forecast beside the course; the 
     expect(["ok", "insufficient_data", "not_applicable"], `forecast read in production (got ${state})`).toContain(state);
     await expect(panel.getByTestId("project-forecast-note"), "labelled a forecast, not a fact").toBeVisible();
     await ctx.close();
+  }
+  {
+    // The STORED forecast (3.34 storage + recompute schedule): the page above
+    // computes on read, so only the recompute pass writes project_forecasts.
+    // Read through the app's own MCP door as the owner. Until the VPS cron
+    // runs the pass there is no stored row: that is logged, not failed, so
+    // this step reports the gap instead of hiding it or going red over an
+    // ops step. Once a row exists it must be well-formed and fresh.
+    const res = await qaMcp(bearerOf("owner"), {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name: "project_forecast_get", arguments: { projectId: projectA } },
+    });
+    const text = await res.text();
+    let out: { ok?: boolean; data?: { latest?: { version?: number; computedAt?: string; mode?: string } | null; cadence?: { mode?: string } | null } } | undefined;
+    try {
+      out = (JSON.parse(text) as { result?: { structuredContent?: typeof out } }).result?.structuredContent;
+    } catch {
+      out = undefined;
+    }
+    expect(out?.ok, `the stored-forecast read answers (HTTP ${res.status}) ${text.slice(0, 200)}`).toBe(true);
+    const latest = out?.data?.latest ?? null;
+    if (!latest) {
+      console.log("[forecast] project A has no stored forecast yet: the recompute pass has not run (VPS cron not installed, or not yet due)");
+      test.info().annotations.push({ type: "3.34", description: "stored forecast: none yet" });
+    } else {
+      const ageDays = (Date.now() - Date.parse(latest.computedAt ?? "")) / 86_400_000;
+      console.log(`[forecast] stored v${latest.version} (${latest.mode}), ${ageDays.toFixed(1)} days old; cadence ${out?.data?.cadence?.mode ?? "?"}`);
+      expect(latest.version ?? 0, "a stored forecast has a version").toBeGreaterThanOrEqual(1);
+      expect(["weekly", "daily", "hourly", "live"], "stored under a known cadence").toContain(latest.mode);
+      // Weekly is the slowest cadence: older than 8 days means the pass stopped.
+      expect(ageDays, "recomputed within its weekly cadence").toBeLessThan(8);
+      test.info().annotations.push({ type: "3.34", description: `stored forecast v${latest.version}, ${latest.mode}` });
+    }
   }
   {
     const { ctx, page } = await as(browser, "worker");

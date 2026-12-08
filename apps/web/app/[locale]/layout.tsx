@@ -3,7 +3,7 @@ import { THEME_BOOTSTRAP_SCRIPT } from "@/lib/visual/theme-default";
 import { Bricolage_Grotesque, Inter, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
-import { AnalyticsConsentBanner } from "@/components/app/analytics-consent";
+import { AnalyticsConsentBanner, ConsentPageOrder } from "@/components/app/analytics-consent";
 import { CONSENT_BOOTSTRAP_SCRIPT } from "@/lib/consent/analytics-consent";
 import {
   BASE_CLIENT_MESSAGE_ROOTS,
@@ -13,12 +13,15 @@ import { notFound } from "next/navigation";
 import { routing } from "@/lib/i18n/routing";
 import { ThemeReapply } from "@/components/app/theme-reapply";
 import { ViewerTimeZone } from "@/components/app/viewer-time-zone";
+import { IntakeDraftSignOutClear } from "@/components/app/intake-draft-sign-out-clear";
+import { WebVitalsBeacon } from "@/components/app/web-vitals-beacon";
 import { organizationJsonLd, webSiteJsonLd } from "@/lib/answer-engine/answer-seo";
 import { jsonLdScript } from "@/lib/seo/json-ld";
 import { MARKETING_ORIGIN } from "@/lib/domain/canonical";
 import { BRAND_NAME, BRAND_SEO, resolveActiveLocale } from "@/lib/seo/metadata";
 import { REGEXP_LOOKBEHIND_SHIM } from "@/lib/compat/regexp-lookbehind-shim";
 import { TRANSLATED_DOM_SHIM } from "@/lib/compat/translated-dom-shim";
+import { EARLY_BACK_GUARD_SCRIPT } from "@/lib/navigation/early-back-guard";
 import { ConnectionNotice } from "@/components/app/connection-notice";
 import { CLIENT_ERROR_EARLY_SCRIPT } from "@/lib/telemetry/client-error-early-script";
 import "../globals.css";
@@ -41,8 +44,16 @@ const display = Bricolage_Grotesque({
   variable: "--font-display",
   adjustFontFallback: false,
 });
+//
+// PRELOAD ONLY WHAT THE FIRST SCREEN NEEDS (speed P0, 2026-11-12). `subsets`
+// decides which files get a `<link rel="preload">`; every subset's @font-face
+// is in the stylesheet either way, so a Cyrillic glyph still loads Inter, on
+// demand. Before this, every page preloaded 13 font files (about 358 KB): on a
+// slow phone connection they competed with the stylesheet and held back the
+// first paint. Now 4 are preloaded (display and body, latin + latin-ext); the
+// mono and accent faces and the Cyrillic subsets load when a page uses them.
 const sans = Inter({
-  subsets: ["latin", "latin-ext", "cyrillic", "cyrillic-ext"],
+  subsets: ["latin", "latin-ext"],
   variable: "--font-sans",
 });
 // ACCENT ONLY (frozen premium design class 4e695e261): the one accent word of
@@ -54,10 +65,12 @@ const accent = Instrument_Serif({
   weight: "400",
   style: ["normal", "italic"],
   variable: "--font-accent",
+  preload: false,
 });
 const mono = JetBrains_Mono({
   subsets: ["latin", "latin-ext", "cyrillic"],
   variable: "--font-mono",
+  preload: false,
 });
 
 // Brand SEO defaults for the whole locale subtree. Per-page canonical +
@@ -197,6 +210,10 @@ export default async function LocaleLayout({
         {/* Before paint, so a person who already chose never sees the banner that
             the server renders for everyone else (UX-3). */}
         <script dangerouslySetInnerHTML={{ __html: CONSENT_BOOTSTRAP_SCRIPT }} />
+        {/* Back pressed right after a reload, before the router listens:
+            a router history entry is loaded as a document instead of being
+            lost (lib/navigation/early-back-guard.ts). A no-op once hydrated. */}
+        <script dangerouslySetInnerHTML={{ __html: EARLY_BACK_GUARD_SCRIPT }} />
       </head>
       <body>
         <ConnectionNotice locale={locale} />
@@ -205,6 +222,8 @@ export default async function LocaleLayout({
             watcher restores the saved theme before the next paint. */}
         <ThemeReapply />
         <ViewerTimeZone />
+        <IntakeDraftSignOutClear />
+        <WebVitalsBeacon />
         {/* Performance Reality Audit v1+v2: v1 replaced the FULL runtime
             message tree (~440 KB minified serialized into EVERY page's RSC
             flight payload) with the union client allowlist. v2 moves the
@@ -225,7 +244,7 @@ export default async function LocaleLayout({
               Rendered BEFORE the page, in the flow, so it never covers it;
               on /auth/* the auth layout renders it below the form instead.
               Strings are passed in, so no client message root is added. */}
-          <AnalyticsConsentBanner
+          <ConsentPageOrder banner={<AnalyticsConsentBanner
             strings={{
               label: consentT("banner.label"),
               text: consentT("banner.text"),
@@ -233,8 +252,9 @@ export default async function LocaleLayout({
               refuse: consentT("banner.refuse"),
               more: consentT("banner.more"),
             }}
-          />
-          {children}
+          />}>
+            {children}
+          </ConsentPageOrder>
         </NextIntlClientProvider>
       </body>
     </html>

@@ -308,14 +308,14 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
     // "no" answers and refused to waive itself; the waiver record arrived
     // WITH the owner approval, in the same commit that carries the
     // @human-gate-approved annotation on the RED migration.
-    // The EIGHTH record exists because an eighth owner ruling exists — the
+    // The ELEVENTH record exists because an owner ruling exists — the
     // 2026-11-13 approval, verbatim: "Tvirtinu A-01 išimtį tik šiems
     // LabourMarket.ai viešiesiems puslapiams: "/for-education",
     // "/for-service-providers". PR #3307" and "A-01 IŠIMTIS PATVIRTINTA."
     // The two audience pages declared their honest "no" answers and the PR
     // stayed red, with no waiver, until that approval arrived. Its boundary
     // is asserted below, executable rather than trusted.
-    expect(SCOPED_OWNER_WAIVERS).toHaveLength(8);
+    expect(SCOPED_OWNER_WAIVERS).toHaveLength(11);
     expect(SCOPED_OWNER_WAIVERS.map((r) => r.id)).toEqual([
       "public-acquisition-route-create-cv",
       "public-acquisition-route-jobs",
@@ -324,11 +324,14 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
       "oauth-consent-auth-infrastructure",
       "work-hours-allocation-surface",
       "journal-photo-viewer-modal",
+      "public-acquisition-route-services",
+      "public-navigation-directory",
+      "public-acquisition-route-worker-guides",
       "public-audience-pages-education-service-providers",
     ]);
 
     // The 2026-11-13 boundary: two routes, six codes each, A-01 only, one PR.
-    const audience = SCOPED_OWNER_WAIVERS[7];
+    const audience = SCOPED_OWNER_WAIVERS.find((r) => r.id === "public-audience-pages-education-service-providers")!;
     expect(audience.axioms).toEqual(["A-01"]);
     expect(audience.pullRequests).toEqual([3307]);
     expect(audience.files.filter((f) => f.startsWith("/"))).toEqual(["/for-education", "/for-service-providers"]);
@@ -345,9 +348,15 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
     }
     // It covers no other surface and no other PR: the same finding on another
     // route, or these findings in another PR that touches the pages, block.
+    // Since the 2026-12-05 no-self-grant order the record applies only once it
+    // is on the base branch and #3307 itself no longer edits the waiver file.
     const today = new Date().toISOString().slice(0, 10);
     const finding = { code: "not_ai_controlled", axiom: "A-01", what: "/for-education" };
-    expect(decideWaiver(finding, { pullRequest: 3307, branch: null, headSha: null, today, changedFiles: null }).waived).toBe(true);
+    const page = "apps/web/app/[locale]/(marketing)/for-education/page.tsx";
+    expect(decideWaiver(finding, { pullRequest: 3307, branch: null, headSha: null, today, changedFiles: [page] }).waived).toBe(true);
+    expect(
+      decideWaiver(finding, { pullRequest: 3307, branch: null, headSha: null, today, changedFiles: [page, ".github/scripts/owner-waivers.mjs"] }).rejection,
+    ).toBe("self-granted");
     expect(decideWaiver(finding, { pullRequest: 9999, branch: null, headSha: null, today, changedFiles: null }).waived).toBe(false);
     expect(
       decideWaiver({ ...finding, what: "/for-workers" }, { pullRequest: 3307, branch: null, headSha: null, today, changedFiles: null }).waived,
@@ -650,8 +659,16 @@ describe("scoped waiver — W5 and everything new can NEVER inherit it", () => {
       3171,
       3123,
       3255,
+      3261,
+      3448,
+      3181,
+      3327,
+      2642,
+      2403,
     ]);
+    // #3448 + #3181 (2026-11-16) on the owner's verbatim approval, each added in its own PR: "I approve adding ONLY PRs 3181 and 3448 to the existing public-acquisition-route-jobs waiver pullRequests list."
     // #3255 (2026-11-12) on the owner's approval given to the coordinator in its own session; only the number is added.
+    // #3261 (2026-11-12) on the owner's approval given to the coordinator in its own session; only the number is added.
     // #3123 (2026-11-09) on the owner's verbatim approval: "I approve adding ONLY PR 3123 to the existing public-acquisition-route-jobs waiver pullRequests list."
     // #3171 (2026-11-09) on the owner's verbatim approval: "I approve adding ONLY PR 3171 to the existing public-acquisition-route-jobs waiver pullRequests list."
     // #3154 (2026-11-08) on the owner's verbatim approval: "I approve adding ONLY PR 3154 to the existing public-acquisition-route-jobs waiver pullRequests list."
@@ -895,5 +912,129 @@ describe("scoped waiver — the run context", () => {
 
   it("is not a PR when nothing says so", () => {
     expect(waiverContextFromEnv({}, new Date("2026-08-01T00:00:00Z")).pullRequest).toBeNull();
+  });
+});
+
+describe("public navigation directory — owner approval for #3845", () => {
+  const route = "/navigation/[section]";
+  const record = SCOPED_OWNER_WAIVERS.find(w => w.id === "public-navigation-directory")!;
+  const context = { pullRequest: 3845, headSha: null, today: "2026-11-28", changedFiles: record.files };
+  const findings = [
+    { code: "not_ai_controlled", axiom: "A-01", what: route },
+    { code: "not_entity_based", axiom: "A-09", what: route },
+    { code: "ai_cannot_work_with_entity", axiom: "A-09", what: route },
+  ];
+  it("admits only the three approved results on the directory", () => {
+    expect(record.pullRequests).toEqual([3845]);
+    expect(record.files).toEqual([route, "apps/web/app/[locale]/navigation/[section]/page.tsx"]);
+    expect(record.expectedFindings).toEqual(findings.map(f => ({ code: f.code, file: f.what })));
+    expect(evaluateFindings(findings, context, [record]).pass).toBe(true);
+    expect(evaluateFindings(findings, { ...context, pullRequest: 3846 }, [record]).pass).toBe(false);
+    for (const other of [{ ...findings[0], what: "/dashboard" }, { ...findings[0], code: "duplicate_action" }]) {
+      expect(evaluateFindings([...findings, other], context, [record]).pass).toBe(false);
+    }
+  });
+});
+
+describe("public worker guides — owner approval 2026-12-02 for #3178", () => {
+  const route = "/work-abroad/[guide]";
+  const page = "apps/web/app/[locale]/(marketing)/work-abroad/[guide]/page.tsx";
+  const record = SCOPED_OWNER_WAIVERS.find((w) => w.id === "public-acquisition-route-worker-guides")!;
+  const findings = [{ code: "not_ai_controlled", axiom: "A-01", what: route }];
+  const context = { pullRequest: 3178, headSha: null, today: "2026-12-02", changedFiles: record.files };
+
+  it("admits only the one measured finding, on this route, for #3178", () => {
+    expect(record.pullRequests).toEqual([3178]);
+    expect(record.axioms).toEqual(["A-01"]);
+    expect(record.files).toEqual([route, page]);
+    expect(record.expectedFindings).toEqual([{ code: "not_ai_controlled", file: route }]);
+    expect(record.approvedAt).toBe("2026-12-02");
+    expect(record).not.toHaveProperty("expiresAt");
+    expect(record.owner).toMatch(/public informational content only/);
+    expect(evaluateFindings(findings, context, [record]).pass).toBe(true);
+    expect(evaluateFindings(findings, { ...context, pullRequest: 3179 }, [record]).pass).toBe(false);
+    for (const other of [
+      { ...findings[0], what: "/work-abroad" },
+      { ...findings[0], code: "not_reflected_on_map" },
+      { ...findings[0], axiom: "A-09" },
+    ]) {
+      expect(evaluateFindings([...findings, other], context, [record]).pass).toBe(false);
+    }
+  });
+
+  it("the owner's limit holds in code: no private data, no authentication", () => {
+    // "Leidimas taikomas tik viešam informaciniam turiniui, nesuteikiant
+    // prieigos prie privačių naudotojų duomenų ar autentifikavimo
+    // reikalaujančių funkcijų." The guide page and the modules it renders
+    // from must not import a database client, a session or auth reader, or a
+    // server action, and must not call one.
+    const web = resolve(__dirname, "..", "..");
+    const sources = [
+      "app/[locale]/(marketing)/work-abroad/[guide]/page.tsx",
+      "lib/seo/worker-guides.ts",
+      "content/worker-guides/countries.ts",
+      "content/worker-guides/professions.ts",
+    ].map((p) => [p, readFileSync(resolve(web, p), "utf8")] as const);
+    const forbidden = [
+      /@\/lib\/supabase\//,
+      /@supabase\//,
+      /@\/lib\/auth\//,
+      /\bcreateClient\s*\(/,
+      /\bgetUser\s*\(/,
+      /\bgetSession\s*\(/,
+      /\bcookies\s*\(/,
+      /\bheaders\s*\(/,
+      /["']use server["']/,
+      /requireRole/,
+    ];
+    for (const [path, src] of sources) {
+      for (const re of forbidden) expect(src, `${path} must not match ${re}`).not.toMatch(re);
+    }
+  });
+});
+
+describe("public service surface — existing owner mandate stays bounded", () => {
+  const record = SCOPED_OWNER_WAIVERS.find((w) => w.id === "public-acquisition-route-services")!;
+  const findings = record.expectedFindings.map((f) => ({ code: f.code, axiom: "A-01", what: f.file }));
+  const context = { pullRequest: 3818, headSha: null, today: "2026-11-25", changedFiles: record.files };
+
+  it("covers only the mandated pre-auth category for the two service routes", () => {
+    expect(record.pullRequests).toEqual([3818]);
+    expect(record.axioms).toEqual(["A-01"]);
+    expect(record.postMergeBranches).toEqual(["main"]);
+    expect(record.expectedFindings).toHaveLength(12);
+    expect([...new Set(findings.map((f) => f.what))].sort()).toEqual(["/services", "/services/[id]"]);
+    expect([...new Set(findings.map((f) => f.code))].sort()).toEqual([
+      "not_ai_controlled", "not_reflected_on_map", "not_world_state_driven",
+      "requires_leaving_workspace", "requires_new_page", "world_state_cannot_control_it",
+    ]);
+    expect(record.reason).toContain("migration approval remain separate and pending");
+    expect(evaluateFindings(findings, context, [record]).pass).toBe(true);
+  });
+
+  it("blocks a different PR touching any service implementation file", () => {
+    const implementationPaths = [
+      "apps/web/app/[locale]/(marketing)/services/page.tsx",
+      "apps/web/app/[locale]/(marketing)/services/search-form.tsx",
+      "apps/web/app/[locale]/(marketing)/services/[id]/page.tsx",
+      "apps/web/app/[locale]/(marketing)/services/[id]/not-found.tsx",
+    ];
+    for (const path of implementationPaths) {
+      const result = evaluateFindings(findings, { ...context, pullRequest: 9999, changedFiles: [path] }, [record]);
+      expect(result.pass, path).toBe(false);
+      expect(result.blockingFindings[0].decision.rejection, path).toBe("pr-not-covered");
+    }
+  });
+
+  it("cannot excuse a different axiom, route or an additional finding", () => {
+    for (const extra of [
+      { ...findings[0], axiom: "A-09" },
+      { ...findings[0], what: "/workers" },
+      { ...findings[0], code: "duplicate_action" },
+    ]) {
+      const result = evaluateFindings([...findings, extra], context, [record]);
+      expect(result.pass).toBe(false);
+      expect(result.blockingFindings).toHaveLength(1);
+    }
   });
 });

@@ -25,7 +25,7 @@ import {
  * (the role switcher naming the same organization) beside the avatar. That
  * header was a second implementation of the bar every other route already
  * used. The repair is ONE header for every route, with priority + "More"
- * instead of sideways scrolling, and a bottom sheet on phones.
+ * instead of sideways scrolling, and a standalone directory on phones.
  *
  * Browser evidence (overlap, scroll strips, truncation at 390/768/1280/1920)
  * is the PR's screenshot walk; these source-level pins keep the structure
@@ -59,14 +59,16 @@ describe("one header for every dashboard route", () => {
   it("nothing in the header scrolls sideways or truncates a label", () => {
     expect(header).not.toMatch(/overflow-x-(auto|scroll)/);
     // The identity block never shrinks: the logo cannot be cut.
-    expect(header).toMatch(/order-1 flex flex-none items-center gap-2/);
+    // 4px on a phone, 8px from `md` (one-tap journal fits 320px, 2026-11-22).
+    expect(header).toMatch(/order-1 flex flex-none items-center gap-1 md:gap-2/);
     expect(header).toMatch(/whitespace-nowrap font-display/);
   });
 
-  it("priority + More on wide screens, a bottom sheet on phones", () => {
-    expect(header).toMatch(/data-testid="header-nav-more"/);
-    expect(header).toMatch(/data-testid="header-nav-sheet-trigger"/);
-    expect(header).toMatch(/<MobileSheet\b/);
+  it("priority + More on wide screens, a standalone directory on phones", () => {
+    expect(header).toContain('"header-nav-more"');
+    expect(header).toContain('"header-nav-sheet-trigger"');
+    expect(header).toContain('href={dashboardGoalHref("menu")}');
+    expect(header).not.toContain("<MobileSheet");
     // The active destination always names itself ("where am I").
     expect(header).toMatch(/active \? ACTIVE_LABEL : CORE_LABEL/);
     expect(header).toMatch(/const CORE_LABEL = "hidden xl:inline"/);

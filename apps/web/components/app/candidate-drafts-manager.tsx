@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/Button";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { Explain } from "@/components/app/premium/grammar";
 import { useState, useTransition } from "react";
@@ -126,7 +127,8 @@ function CreateForm({ labels }: { labels: CandidateDraftsLabels }) {
     });
   };
 
-  const field = "rounded-md border border-ink-600 bg-ink-800/40 px-2 py-1.5 text-sm text-text-primary";
+  // Phones: a field is a full 44px target and 16px text (no zoom on focus).
+  const field = "rounded-md border border-ink-600 bg-ink-800/40 px-2 py-1.5 text-sm text-text-primary max-sm:min-h-11 max-sm:text-base";
 
   return (
     <section className="card-border flex flex-col gap-3 p-4" data-testid="candidate-draft-create">
@@ -158,15 +160,16 @@ function CreateForm({ labels }: { labels: CandidateDraftsLabels }) {
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button
+        <Button
           type="button"
           onClick={submit}
           disabled={pending || form.nameOrTitle.trim() === ""}
-          className="rounded-md bg-brand-blue px-4 py-2 text-sm font-semibold text-text-on-brand hover:bg-brand-champagne disabled:bg-ink-700 disabled:text-text-muted disabled:hover:bg-ink-700"
+          size="sm"
+          className="min-h-11 disabled:cursor-not-allowed disabled:opacity-50"
           data-testid="draft-create-submit"
         >
           {pending ? labels.creating : labels.create}
-        </button>
+        </Button>
         {msg ? <span className="text-meta text-text-secondary">{msg}</span> : null}
       </div>
     </section>
@@ -249,15 +252,17 @@ function DraftCard({ draft, labels }: { draft: CandidateDraft; labels: Candidate
       </dl>
       <p className="text-meta leading-relaxed text-text-muted">{labels.notAssignableNote}</p>
       <div className="flex items-center gap-3">
-        <button
+        <Button
           type="button"
           onClick={remove}
           disabled={pending}
-          className="text-meta text-text-secondary hover:text-state-danger disabled:opacity-50"
+          variant="ghost"
+          size="sm"
+          className="min-h-11 px-0 text-meta hover:text-state-danger disabled:opacity-50"
           data-testid="draft-delete"
         >
           {labels.delete}
-        </button>
+        </Button>
         {msg ? <span className="text-meta text-text-secondary">{msg}</span> : null}
       </div>
     </article>
@@ -268,19 +273,26 @@ export function CandidateDraftsManager({
   drafts,
   labels,
   needsMigration,
+  honestyInPageFold = false,
 }: {
   drafts: CandidateDraft[];
   labels: CandidateDraftsLabels;
   needsMigration: boolean;
+  /** The page's own "How this works" fold carries the honesty note
+   *  (`CompanyActionNextActions` `extra`), so this one is not drawn: a page
+   *  never shows two identical folds (duplication audit ORG-8). */
+  honestyInPageFold?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-6" data-testid="candidate-drafts-manager">
       <header className="flex flex-col gap-1">
         <PageTitle>{labels.title}</PageTitle>
         <p className="text-sm leading-relaxed text-text-secondary">{labels.intro}</p>
-        <Explain summary={labels.howItWorks}>
-          <p data-testid="candidate-drafts-honesty">{labels.honestyNote}</p>
-        </Explain>
+        {honestyInPageFold ? null : (
+          <Explain summary={labels.howItWorks}>
+            <p data-testid="candidate-drafts-honesty">{labels.honestyNote}</p>
+          </Explain>
+        )}
       </header>
 
       {needsMigration ? (

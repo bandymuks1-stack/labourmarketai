@@ -2,6 +2,7 @@ import { setRequestLocale, getTranslations } from "next-intl/server";
 import { FileSpreadsheet, ClipboardList } from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
+import { hasLiveHistoryReadGrantFor, requireCompanyOrHistoryGrant } from "@/lib/organization-evidence/history-read-access";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { EvidenceImportSection } from "@/components/app/evidence-import-section";
 import { CompanyWorkHistory, CompanyPlaceHistory } from "@/components/app/organization/company-work-history";
@@ -14,6 +15,12 @@ import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { HistoryQualitySection } from "@/components/app/organization/history-quality-section";
 import { HistoryDuplicateReview } from "@/components/app/organization/history-duplicate-review";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { linkedWorkspaceNotice } from "@/lib/navigation/linked-workspace-notice";
+import { linkedOrganizationOf } from "@/lib/auth/org-link-recovery";
+import { rowWorkspaceOf } from "@/lib/navigation/workspace-href";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { normalizeWorkspaceParam } from "@/lib/navigation/workspace-id";
+import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/company/history");
@@ -46,18 +53,124 @@ export default async function CompanyHistoryPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  await requireRoleOrRedirect(locale, "company");
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
   const sp = (await searchParams) ?? {};
+  const rawOrg = normalizeWorkspaceParam(sp.org);
+  // A legacy bookmark names the organization by NAME (round 10): resolved
+  // only among the viewer's own workspaces, by exact name, to its id — so the
+  // active organization's name opens the full page, never "unavailable".
+  const org = rawOrg
+    ? linkedOrganizationOf("/dashboard/company/history", rawOrg, await getWorkspaceContext())
+    : null;
+  // The access gate admits a `?org=` link to an organization the person
+  // governs, from a workspace without the company space, as "recovery"
+  // (round 11 — the same rule as the dashboard layout).
+  const access = await requireCompanyOrHistoryGrant(locale, { linkedOrganization: org });
   const evidenceSession =
     typeof sp.evidenceSession === "string" && sp.evidenceSession.trim() !== ""
       ? sp.evidenceSession.trim()
       : undefined;
   const place =
     typeof sp.place === "string" && sp.place.trim() !== "" ? sp.place : undefined;
-  const org = typeof sp.org === "string" && sp.org.trim() !== "" ? sp.org.trim() : null;
   const t = await getTranslations("organizationDoors.pages.history");
   const tQuality = await getTranslations("historyQuality");
   const tDup = await getTranslations("historyDuplicates");
+
+  // A history READ grant (20261124053000): the recorded history only. No
+  // quality fixes, duplicate decisions, performing-company panel, import,
+  // sessions, photo import or neighbour doors: those act or lead to pages the
+  // grant does not open.
+  // A READ GRANT TO ANOTHER ORGANIZATION (round 12): a manager of B holding
+  // a live grant to A, opening `?org=A`. A is not one of their workspaces, so
+  // the membership notice below would say "unavailable"; the grant is
+  // resolved FIRST and opens A's history read-only — the same view as a
+  // grant-only reader: no write control, import or neighbour door.
+  const readThroughGrant =
+    access === "grant" ||
+    (access === "full" &&
+      org !== null &&
+      rowWorkspaceOf(org, (await getWorkspaceContext()).workspaces) === null &&
+      (await hasLiveHistoryReadGrantFor(org)));
+  if (readThroughGrant) {
+    return (
+      <div className="flex flex-col gap-6" data-testid="company-history" data-access="read-grant">
+        <header className="flex flex-col gap-1">
+          <PageTitle>{t("title")}</PageTitle>
+          <p className="text-sm text-text-secondary">{t("subtitle")}</p>
+        </header>
+        {/* A grant opens no workspace: no "open the workspace" switch here. */}
+        <CompanyWorkHistory locale={locale} organizationId={org} workspaceNotice={false} />
+        {place ? (
+          <section id="company-place-detail" className="scroll-mt-20" data-testid="company-place-detail">
+            <CompanyPlaceHistory locale={locale} placeKey={place} organizationId={org} />
+          </section>
+        ) : null}
+      </div>
+    );
+  }
+
+  // RECOVERY (round 11): no company space here, but the link named an
+  // organization the person governs. ONLY the switch renders — no history of
+  // any organization, no import door. Opening it re-renders this page under
+  // that workspace, where the ordinary gate decides.
+  if (access === "recovery") {
+    const recovery = org
+      ? await linkedWorkspaceNotice(org, { testId: "company-history-workspace-notice" })
+      : null;
+    if (!recovery) {
+      await requireRoleOrRedirect(locale, "company");
+      return null;
+    }
+    return (
+      <div className="flex flex-col gap-6" data-testid="company-history" data-access="workspace-recovery">
+        <header className="flex flex-col gap-1">
+          <PageTitle>{t("title")}</PageTitle>
+        </header>
+        {recovery}
+      </div>
+    );
+  }
+
+  // OPENED FOR ANOTHER WORKSPACE (PR #4014 round 9): a link named
+  // organization A (`?org=`) while B is the active workspace. The recorded
+  // history is A's read (the loader checks the caller may read A), but every
+  // write below — quality fixes, duplicate decisions, the performing-company
+  // panel, the import, its sessions and the photo import — acts on the ACTIVE
+  // workspace, B. So they are not rendered: the page shows A's history under
+  // the one "your workspace changed, open A" notice, and the import doors
+  // return once A is the active workspace.
+  const otherWorkspace = org
+    ? await linkedWorkspaceNotice(org, { testId: "company-history-workspace-notice" })
+    : null;
+  if (otherWorkspace) {
+    // The history read only for an organization that is STILL one of the
+    // person's workspaces (round 11): a link to A after access to A was
+    // revoked mid-session answers "unavailable" and renders no history.
+    const stillTheirs = org ? rowWorkspaceOf(org, (await getWorkspaceContext()).workspaces) !== null : false;
+    return (
+      <div className="flex flex-col gap-6" data-testid="company-history" data-access="other-workspace">
+        <header className="flex flex-col gap-1">
+          <PageTitle>{t("title")}</PageTitle>
+          <p className="text-sm text-text-secondary">{t("subtitle")}</p>
+        </header>
+        {otherWorkspace}
+        {stillTheirs ? (
+          <>
+            <CompanyWorkHistory locale={locale} organizationId={org} workspaceNotice={false} />
+            {place ? (
+              <section id="company-place-detail" className="scroll-mt-20" data-testid="company-place-detail">
+                <CompanyPlaceHistory locale={locale} placeKey={place} organizationId={org} />
+              </section>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6" data-testid="company-history">
@@ -76,6 +189,15 @@ export default async function CompanyHistoryPage({
       {/* WHAT IS ALREADY ON RECORD — the committed history seen by place,
           before the door for adding more. */}
       <CompanyWorkHistory locale={locale} organizationId={org} />
+
+      {/* ONE PLACE — the detail every place tile links to (`?place=` +
+          #company-place-detail): who worked there, when, what, hours. Without
+          it the tiles reloaded the same page and the people were unreachable. */}
+      {place ? (
+        <section id="company-place-detail" className="scroll-mt-20" data-testid="company-place-detail">
+          <CompanyPlaceHistory locale={locale} placeKey={place} organizationId={org} />
+        </section>
+      ) : null}
 
       {/* DATA QUALITY — what the import produced vs what was recognised,
           every recorded mismatch and its undo (owner 2026-10-14). */}
