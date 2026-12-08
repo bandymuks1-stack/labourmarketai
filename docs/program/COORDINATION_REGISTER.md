@@ -729,19 +729,33 @@ identity, `COORDINATOR_LOGIN` in `.github/scripts/protected-paths.mjs`
 (GitHub type `Bot`; the value in the file is a placeholder until the owner
 installs the App and sets its real `<app-slug>[bot]` login; changing it is a
 protected change; an empty value switches coordinator trust off), administers
-the lane under fixed rules. It is never the owner.
+the lane under fixed rules. It is never the owner. Only a repository admin
+(the owner) can install an App on this repository, so another App with the
+same slug gains no trust unless the owner installs it here.
 
 - It may write `WIP:` claim lines on #3265, exactly like the owner.
 - It may post two time-boxed exceptions, **only as their own unedited
   comment on #3265** (one place, auditable and countable):
   `coordinator-wip-reserve <register-id> <branch> <UTC expiry>` and
   `coordinator-wip-incident <register-id> #<PR> <full head SHA> <UTC expiry>`.
-- Limits: the expiry is at most 12 hours after the comment; an incident binds
-  to that PR number and exact head SHA (a new head needs a new line); at most
-  two coordinator exceptions are live at the same time, and when more are
-  live only the oldest two count; it never applies to a PR whose branch is
-  outside the project repository; an edited comment never counts. The same
-  lines posted on a PR are ignored.
+- Limits: the expiry is at least 1 hour and at most 12 hours after the
+  comment; an incident binds to that PR number and exact head SHA (a new head
+  needs a new line); a line admits only before its expiry; an edited comment
+  never counts; it never applies to a PR whose branch is outside the project
+  repository. The same lines posted on a PR are ignored.
+- Cap: at most two coordinator exceptions hold a slot at the same time, and
+  when more do, only the oldest two count. A reserve holds its slot until it
+  expires. An incident holds its slot until it expires **and for as long as
+  the PR it names stays open, whatever its expiry**, so short expiries cannot
+  be chained to admit more PRs; the slot frees when that PR is closed or
+  merged.
+- Not enforced, a rule violation: deleting a coordinator line. A deleted
+  comment disappears from the API, so the gate cannot count it and its slot
+  frees. The coordinator never deletes its exception lines; a deletion is
+  visible to the owner in the repository's (or organization's) audit log.
+  Editing or deleting a line that names a PR between the check and the status
+  publication does not leave a stale success: those lines are part of the
+  evidence hash.
 - Its `owner-*` lines, comments and reviews never count as the owner's.
   Owner lines stay unlimited as described above.
 
@@ -754,6 +768,14 @@ head SHA. GitHub keeps the commit of each review, so any new push leaves the
 old review on an older commit and needs a new approval. COMMENTED reviews
 decide nothing; a review by the coordinator never counts. A review does not
 start the check by itself: re-run `architecture-protection` afterwards.
+
+A dismissed or withdrawn review does not revoke an `architecture-protection/head`
+success already published (no `pull_request_review` trigger is used, because
+such runs would execute from the PR head). Merge-time enforcement is GitHub's:
+the owner's one-time setup package enables a ruleset on `main` that requires
+Code Owner review and dismisses stale approvals on push. On protected paths
+GitHub then blocks the merge when the owner's approval was dismissed or a new
+commit arrived after it.
 
 GitHub Actions receives the open event after GitHub has created the PR.
 The coordinator serializes reservations and preflight checks agent intake.

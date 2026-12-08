@@ -158,9 +158,14 @@ const APPROVE_RE = /^owner-approve[ \t]+([0-9a-fA-F]{40})$/;
 // coordinator, never the owner: it can never approve a protected change, and
 // its `owner-*` lines, comments and reviews never count as the owner's.
 // The name below is a PLACEHOLDER: the owner sets the real App slug
-// (`<app-slug>[bot]`) when installing the App. This file is a protected path
-// (mechanism tier), so changing it needs the owner's approval. An empty
-// value switches coordinator trust off (fail closed).
+// (`<app-slug>[bot]`) when installing the App. Only a repository admin (the
+// owner) can install an App on this repository, so another App that happens
+// to use this slug gains no trust unless the owner installs it here (its
+// comments would have to be posted on this repository's #3265). If the
+// owner's App ends up with a different slug, changing this constant is a
+// protected change: this file is a protected path (mechanism tier) and needs
+// the owner's approval. An empty value switches coordinator trust off (fail
+// closed).
 export const COORDINATOR_LOGIN = "lm-coordinator[bot]";
 
 /** Is `user` the configured coordinator App? Empty login = trust off. */

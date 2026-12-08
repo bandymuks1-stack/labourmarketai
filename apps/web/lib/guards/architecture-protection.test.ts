@@ -427,6 +427,16 @@ describe("(d) the protection protects itself", () => {
     expect(final).toContain('[[ "$live_base" == "$GITHUB_SHA" && "$snapshot" == "$EVIDENCE" && "$same_head" == 1 ]]');
     expect(writer).toContain('gh api --method POST "repos/$repo/statuses/$head_sha"');
     expect(writer).toContain("context=architecture-protection/head");
+    // The evidence covers body, comments, reviews and the #3265 coordinator
+    // lines naming this PR, selected by the same filter in both workflows.
+    const laneFilter = /'\[\.\[\]\[\] \| select\(\(\.body \/\/ ""\) \| test\("coordinator-wip-[^']*'/;
+    const verifierFilter = laneFilter.exec(gate)?.[0];
+    expect(verifierFilter).toBeTruthy();
+    expect(laneFilter.exec(writer)?.[0]).toBe(verifierFilter);
+    expect(gate).toContain('"repos/${REPO}/issues/3265/comments?per_page=100"');
+    expect(writer).toContain('"repos/$repo/issues/3265/comments?per_page=100"');
+    expect(gate).toContain("'[.[0].body, .[1], .[2], .[3]]'");
+    expect(writer).toContain("'[.[0].body, .[1], .[2], .[3]]'");
   });
 
   it("the gate entry wires the protected-paths mode and its self-tests", () => {

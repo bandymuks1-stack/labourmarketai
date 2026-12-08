@@ -1030,6 +1030,9 @@ function protectedPathsGate() {
   if (v.requiresOwnerApproval) {
     const state = v.ownerApproved ? "APPROVED" : `MISSING (${v.ownerApprovalReason})`;
     console.log(`protected-paths: protection mechanism changed — owner approval of ${headSha || "the head"}: ${state}.`);
+    console.log(
+      "protected-paths: this status is not revoked when a review is dismissed or withdrawn; at merge time GitHub enforces it through the owner's ruleset (Code Owner review required, stale approvals dismissed on push), which blocks the merge after a dismissed review or a new commit.",
+    );
   }
   if (v.pass) {
     console.log("protected-paths: PASS");

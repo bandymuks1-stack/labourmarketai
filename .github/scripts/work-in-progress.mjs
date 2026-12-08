@@ -13,8 +13,10 @@ const itemPattern = /^(?:OI-\d+|FN-\d+(?:\.\d+)+)$/;
 const branchPattern = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
 const claimPattern = /^WIP: (\S+) (\S+) (\S+) (ACTIVE|WAITING|DONE)(?: #(\d+)(?:@(\S+))?)?$/;
 // Coordinator exceptions (owner order 2026-12-08): posted only on the
-// coordination issue, unedited, at most 12 h, at most 2 live at a time.
+// coordination issue, unedited, expiry 1 h to 12 h after the comment, at most
+// 2 counted at a time (an incident counts while its PR is open).
 const coordinatorWindow = 12 * 60 * 60 * 1000;
+const coordinatorMinimum = 60 * 60 * 1000;
 const coordinatorLiveLimit = 2;
 const expiryPattern = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/;
 
@@ -74,12 +76,24 @@ function hasIncidentApproval({ pull, item, branch, comments, owner, now }) {
  * issue's comments (`laneComments`):
  *   coordinator-wip-reserve <ITEM> <branch> <UTC expiry>
  *   coordinator-wip-incident <ITEM> #<pr> <full head sha> <UTC expiry>
- * A line counts when the comment is by the coordinator App, unedited, its
- * expiry is in the future and at most 12 h after the comment. At most two are
- * live at once: when more are live, only the oldest two count.
+ * A line is well formed when the comment is by the coordinator App, unedited,
+ * already posted, and its expiry lies at least 1 h and at most 12 h after the
+ * comment. The 2-cap counts every well-formed line that still holds a slot:
+ *   - a reserve while it has not expired;
+ *   - an incident while it has not expired OR while the PR it names is still
+ *     open, whatever its expiry (so short expiries cannot be chained to
+ *     admit more PRs than the cap; the slot frees when that PR closes or
+ *     merges).
+ * When more than two hold a slot, only the oldest two count. Expiry limits
+ * only when a line can admit: a counted line admits only before its expiry.
+ * `openPulls` are the numbers of the repository's open PRs.
+ * Residual NOT enforceable here: a deleted comment is gone from the API, so
+ * deleting a line frees its slot; that is a rule violation visible only in
+ * the audit log (docs/program/COORDINATION_REGISTER.md).
  */
-export function liveCoordinatorExceptions(laneComments, now, coordinator = COORDINATOR_LOGIN) {
-  const live = [];
+export function countedCoordinatorExceptions(laneComments, now, openPulls = [], coordinator = COORDINATOR_LOGIN) {
+  const open = new Set(openPulls);
+  const counted = [];
   for (const comment of laneComments ?? []) {
     if (!trustedCoordinator(comment?.user, coordinator)) continue;
     if (!comment.created_at || comment.updated_at !== comment.created_at) continue;
@@ -97,15 +111,19 @@ export function liveCoordinatorExceptions(laneComments, now, coordinator = COORD
     }
     if (!exception || !itemPattern.test(exception.item) || !expiryPattern.test(exception.expires)) continue;
     const end = Date.parse(exception.expires);
-    if (!(start <= now && now < end && end - start <= coordinatorWindow)) continue;
-    live.push({ ...exception, start, id: Number(comment.id) || 0 });
+    if (!(start <= now && end - start >= coordinatorMinimum && end - start <= coordinatorWindow)) continue;
+    const live = now < end;
+    if (!live && !(exception.kind === "incident" && open.has(exception.pull))) continue;
+    counted.push({ ...exception, start, live, id: Number(comment.id) || 0 });
   }
-  return live.sort((a, b) => a.start - b.start || a.id - b.id).slice(0, coordinatorLiveLimit);
+  return counted.sort((a, b) => a.start - b.start || a.id - b.id).slice(0, coordinatorLiveLimit);
 }
 
-function hasCoordinatorException({ pull, item, branch, laneComments, now, coordinator }) {
+function hasCoordinatorException({ pull, item, branch, laneComments, pulls, now, coordinator }) {
   if (pull && pull.head.repo?.full_name !== repo) return false;
-  return liveCoordinatorExceptions(laneComments, now, coordinator).some((exception) => exception.item === item &&
+  const openPulls = [...pulls.map((candidate) => candidate.number), ...(pull ? [pull.number] : [])];
+  return countedCoordinatorExceptions(laneComments, now, openPulls, coordinator).some((exception) =>
+    exception.live && exception.item === item &&
     (pull
       ? exception.kind === "incident" && exception.pull === pull.number && exception.sha === pull.head.sha
       : exception.kind === "reserve" && exception.branch === branch));
@@ -151,7 +169,7 @@ export function evaluateAdmission({
   }
 
   const exception = hasIncidentApproval({ pull, item, branch, comments, owner, now }) ||
-    hasCoordinatorException({ pull, item, branch, laneComments, now, coordinator });
+    hasCoordinatorException({ pull, item, branch, laneComments, pulls, now, coordinator });
   const unfinishedReservations = claims.filter((claim) =>
     claim.state === "ACTIVE" && !own.includes(claim) && !pulls.some((candidate) =>
       candidate.head.repo?.full_name === repo && candidate.head.ref === claim.branch &&

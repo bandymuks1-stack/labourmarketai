@@ -104,12 +104,13 @@ jobs:
           git cat-file -e "${HEAD_SHA}^{commit}" 2>/dev/null || git fetch --no-tags origin "${HEAD_SHA}"
           git cat-file -e "${HEAD_SHA}^{commit}"
 
-      - name: Read the PR's current body and comments (read-only API)
+      - name: Read the PR's current body, comments, reviews and its coordinator lane lines (read-only API)
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
+          set -euo pipefail
           gh api "repos/${REPO}/pulls/${PR_NUMBER}" > "${RUNNER_TEMP}/pr.json"
           gh api --paginate "repos/${REPO}/issues/${PR_NUMBER}/comments?per_page=100" \
             --jq '.[] | {id, user: {login: .user.login, type: .user.type}, body, created_at, updated_at}' \
@@ -117,6 +118,12 @@ jobs:
           gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/reviews?per_page=100" \
             --jq '.[] | {id, user: {login: .user.login, type: .user.type}, state, commit_id, submitted_at}' \
             | jq -s '.' > "${RUNNER_TEMP}/pr-reviews.json"
+          # Coordinator lines on the coordination issue #3265 that name this PR
+          # (id, created_at, updated_at, body) join the evidence, so editing or
+          # deleting one between check and publish leaves no stale success.
+          # Unreadable #3265 fails this step (fail closed).
+          gh api --paginate "repos/${REPO}/issues/3265/comments?per_page=100" \
+            | jq -s --arg n "${PR_NUMBER}" '[.[][] | select((.body // "") | test("coordinator-wip-[a-z]+[ \t][^\n]*#" + $n + "([^0-9]|$)")) | {id, created_at, updated_at, body}] | sort_by(.id)' > "${RUNNER_TEMP}/pr-lane.json"
 
       - name: Protected paths need §1.14; protection mechanisms need the owner's approval of the head SHA
         env:
@@ -143,7 +150,8 @@ jobs:
         run: |
           set -euo pipefail
           printf 'attempt=%s\n' "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
-          jq -cS -s '[.[0].body, .[1], .[2]]' "$RUNNER_TEMP/pr.json" "$RUNNER_TEMP/pr-comments.json" "$RUNNER_TEMP/pr-reviews.json" \
+          jq -cS -s '[.[0].body, .[1], .[2], .[3]]' "$RUNNER_TEMP/pr.json" "$RUNNER_TEMP/pr-comments.json" \
+            "$RUNNER_TEMP/pr-reviews.json" "$RUNNER_TEMP/pr-lane.json" \
             | sha256sum | cut -d' ' -f1 | sed 's/^/evidence=/' >> "$GITHUB_OUTPUT"
 
   publish-head-status:

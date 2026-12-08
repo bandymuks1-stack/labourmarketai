@@ -82,7 +82,11 @@ jobs:
                   --jq '.[] | {id, user: {login: .user.login, type: .user.type}, body, created_at, updated_at}' | jq -s '.')
                 reviews=$(gh api --paginate "repos/$repo/pulls/$number/reviews?per_page=100" \
                   --jq '.[] | {id, user: {login: .user.login, type: .user.type}, state, commit_id, submitted_at}' | jq -s '.')
-                snapshot=$(printf '%s\n%s\n%s\n' "$live" "$comments" "$reviews" | jq -cS -s '[.[0].body, .[1], .[2]]' | sha256sum | cut -d' ' -f1)
+                # Same coordinator lane lines as the verifier; unreadable #3265 fails closed.
+                lane=$(gh api --paginate "repos/$repo/issues/3265/comments?per_page=100" \
+                  | jq -s --arg n "$number" '[.[][] | select((.body // "") | test("coordinator-wip-[a-z]+[ \t][^\n]*#" + $n + "([^0-9]|$)")) | {id, created_at, updated_at, body}] | sort_by(.id)')
+                snapshot=$(printf '%s\n%s\n%s\n%s\n' "$live" "$comments" "$reviews" "$lane" \
+                  | jq -cS -s '[.[0].body, .[1], .[2], .[3]]' | sha256sum | cut -d' ' -f1)
                 # A commit status is SHA-wide. Only one same-repository open PR
                 # targeting this branch may reuse this verified result.
                 same_head=$(gh api --paginate "repos/$repo/pulls?state=open&per_page=100" \

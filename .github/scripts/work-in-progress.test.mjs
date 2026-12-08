@@ -187,3 +187,27 @@ test("the coordinator's owner lines never count as the owner's", () => {
   assert.match(check({ pulls: backlog, claims: active, reserving: true,
     comments: [botComment("owner-wip-reserve OI-12 fix/one 2026-12-05T12:00:00Z")] }).join(), /10 open/);
 });
+
+test("an expired coordinator incident keeps its slot while its PR is open, so expiries cannot be chained", () => {
+  const first = botComment("coordinator-wip-incident OI-40 #1 " + "c".repeat(40) + " 2026-12-05T08:30:00Z",
+    { created: "2026-12-05T07:00:00Z", id: 1 });
+  const second = botComment("coordinator-wip-incident OI-41 #2 " + "d".repeat(40) + " 2026-12-05T09:30:00Z",
+    { created: "2026-12-05T08:00:00Z", id: 2 });
+  const ours = botComment(incident(), { id: 3 });
+  // #1 and #2 are still open (in the backlog): the third incident is refused.
+  assert.match(check({ ...full, laneComments: [first, second, ours] }).join(), /10 open/);
+  // #1 closed or merged: its slot frees and the new incident admits.
+  const filler = { number: 99, draft: true, head: { ref: "fix/old-x" } };
+  assert.deepEqual(check({ ...full, pulls: [...backlog.slice(1), filler], laneComments: [first, second, ours] }), []);
+  // An expired reserve frees its slot at expiry.
+  const expiredReserve = botComment("coordinator-wip-reserve OI-42 fix/z 2026-12-05T09:30:00Z",
+    { created: "2026-12-05T08:00:00Z", id: 2 });
+  assert.deepEqual(check({ ...full, laneComments: [first, expiredReserve, ours] }), []);
+});
+
+test("a coordinator exception needs an expiry at least one hour after the comment", () => {
+  const short = botComment(incident(sha, "2026-12-05T11:20:00Z"), { created: "2026-12-05T10:30:00Z" });
+  assert.match(check({ ...full, laneComments: [short] }).join(), /10 open/);
+  const hour = botComment(incident(sha, "2026-12-05T11:30:00Z"), { created: "2026-12-05T10:30:00Z" });
+  assert.deepEqual(check({ ...full, laneComments: [hour] }), []);
+});
