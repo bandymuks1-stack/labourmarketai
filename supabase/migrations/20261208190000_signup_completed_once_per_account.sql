@@ -1,3 +1,6 @@
+-- @human-gate-approved — acknowledgement ONLY that this is an intentional RED
+-- change (a trigger, an UPDATE inside a DO block / function body). It is NOT the
+-- owner's approval: draft PR + needs-human-gate; the owner approves and applies.
 -- ════════════════════════════════════════════════════════════════════════
 -- 20261208190000 — signup_completed: one completed registration, ONE row.
 --
