@@ -12867,6 +12867,7 @@
       "notices": {
         "accepted": "Invitation accepted.",
         "already_accepted": "This invitation was already accepted.",
+        "same_partner_already_accepted": "You already accepted a referral from this partner.",
         "expired": "This invitation has expired.",
         "revoked": "This invitation was revoked.",
         "declined": "Invitation declined.",
@@ -13082,6 +13083,7 @@
       "notices": {
         "not_enabled": "Not available right now.",
         "already_accepted": "Already accepted.",
+        "same_partner_already_accepted": "You already accepted a referral from this partner.",
         "expired": "This invitation has expired.",
         "revoked": "This invitation was revoked.",
         "declined": "Invitation declined.",

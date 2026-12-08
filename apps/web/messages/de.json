@@ -12867,6 +12867,7 @@
       "notices": {
         "accepted": "Einladung angenommen.",
         "already_accepted": "Diese Einladung wurde bereits angenommen.",
+        "same_partner_already_accepted": "Sie haben bereits eine Vermittlung dieses Partners angenommen.",
         "expired": "Diese Einladung ist abgelaufen.",
         "revoked": "Diese Einladung wurde widerrufen.",
         "declined": "Einladung abgelehnt.",
@@ -13082,6 +13083,7 @@
       "notices": {
         "not_enabled": "Derzeit nicht verfügbar.",
         "already_accepted": "Bereits angenommen.",
+        "same_partner_already_accepted": "Sie haben bereits eine Vermittlung dieses Partners angenommen.",
         "expired": "Diese Einladung ist abgelaufen.",
         "revoked": "Diese Einladung wurde widerrufen.",
         "declined": "Einladung abgelehnt.",

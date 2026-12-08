@@ -12867,6 +12867,7 @@
       "notices": {
         "accepted": "Kvietimas priimtas.",
         "already_accepted": "Šis kvietimas jau priimtas.",
+        "same_partner_already_accepted": "Jūs jau priėmėte šio partnerio nukreipimą.",
         "expired": "Kvietimo galiojimas baigėsi.",
         "revoked": "Kvietimas atšauktas.",
         "declined": "Kvietimas atmestas.",
@@ -13082,6 +13083,7 @@
       "notices": {
         "not_enabled": "Šiuo metu nepasiekiama.",
         "already_accepted": "Kvietimas jau priimtas.",
+        "same_partner_already_accepted": "Jūs jau priėmėte šio partnerio nukreipimą.",
         "expired": "Kvietimo galiojimas baigėsi.",
         "revoked": "Kvietimas atšauktas.",
         "declined": "Kvietimas atmestas.",
