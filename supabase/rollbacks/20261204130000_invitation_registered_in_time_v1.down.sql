@@ -16,6 +16,12 @@
 -- door by id, the two predicates and the rule's one body (review round 27),
 -- the current-address check (review round 29),
 -- and the two additive indexes.
+-- The two invitation previews and confirm_my_email_v1() are restored with
+-- production's exact bodies too (md5(prosrc) read 2026-12-08:
+-- get_invitation_preview_v1 8ee57c48f189e5ba21c707c1b9dd788f,
+-- get_invitation_preview_v2 0b50ab01392144c12d9df8ab7d927fe6 - production
+-- carries them without comment lines - and confirm_my_email_v1
+-- 1992e335ff95e3090e32e2d815df8c54).
 -- No rows were written by the forward migration; acceptances made through the
 -- registered-in-time branch stay valid acceptances (audit marker
 -- "registered_in_time": true) and are not reverted here.
@@ -380,9 +386,6 @@ begin
     from public.profiles where id = v_row.inviter_profile_id;
 
   if not public.invitation_session_email_matches_v1(v_row.invited_email) then
-    -- Addressed to someone else: the minimal public shape plus a MASKED
-    -- addressee hint. No full address, no invited name, no personal message,
-    -- no declared context, no demand detail.
     return jsonb_build_object(
       'outcome', 'email_mismatch',
       'invitation_type', v_row.invitation_type,
@@ -407,7 +410,6 @@ begin
     'organization_name', v_org_name,
     'project_title', v_project_title,
     'inviter_name', v_inviter_name,
-    -- NEW 20260827200000. NULL for every pre-existing invitation.
     'relationship_slug', v_row.relationship_slug
   );
 end $function$;
@@ -452,9 +454,6 @@ begin
   select coalesce(full_name, 'LabourMarket.ai') into v_inviter_name
     from public.profiles where id = v_row.inviter_profile_id;
   if not public.invitation_session_email_matches_v1(v_row.invited_email) then
-    -- Addressed to someone else: the minimal public shape plus a MASKED
-    -- addressee hint. No full address, no invited name, no personal message,
-    -- no declared context, no demand detail.
     return jsonb_build_object(
       'outcome', 'email_mismatch',
       'invitation_type', v_row.invitation_type,
@@ -467,8 +466,6 @@ begin
       'invited_email_hint', public.invitation_mask_email_v1(v_row.invited_email));
   end if;
   if v_row.target_request_id is not null then
-    -- CORRECTED: the table's column is role_or_work_type (role_text is the
-    -- worker-board RPC's projection name and does not exist here).
     select role_or_work_type, country, organization_id
       into v_demand_role, v_demand_country, v_demand_org
       from public.customer_requests where id = v_row.target_request_id;

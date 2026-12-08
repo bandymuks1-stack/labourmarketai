@@ -185,3 +185,55 @@ create table if not exists public.email_verification_requests_v1 (
   email text not null check (email = lower(email) and email <> ''),
   requested_at timestamptz not null default now());
 alter table public.audit_logs add column if not exists created_at timestamptz not null default now();
+
+-- PRE-STATE (review: prerequisite function state). Production objects the
+-- migration and the rollback call but neither creates; exact production
+-- bodies and ACLs (pg_get_functiondef, md5(prosrc) read 2026-12-08). The
+-- runner checks the replaced bodies against production md5s before applying.
+create function public.invitation_mask_email_v1(p_email text)
+ returns text
+ language sql
+ immutable
+ set search_path to 'public', 'pg_temp'
+as $function$
+  select case
+    when position('@' in v) > 1 and position('@' in v) < length(v)
+      then substr(v, 1, 1) || '***@' || substr(v, position('@' in v) + 1)
+  end
+  from (select lower(trim(coalesce(p_email, ''))) as v) s;
+$function$;
+revoke all on function public.invitation_mask_email_v1(text) from public, anon, authenticated;
+
+create function public.request_email_verification_v1()
+ returns jsonb
+ language plpgsql
+ security definer
+ set search_path to 'public', 'pg_temp'
+as $function$
+declare
+  v_uid uuid := auth.uid();
+  v_email text;
+begin
+  if v_uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  select lower(nullif(trim(u.email), '')) into v_email from auth.users u where u.id = v_uid;
+  if v_email is null then
+    return jsonb_build_object('outcome', 'no_email');
+  end if;
+  if public.email_is_verified_v1(v_uid, v_email) then
+    return jsonb_build_object('outcome', 'already_verified', 'email', v_email);
+  end if;
+  insert into public.email_verification_requests_v1 (profile_id, email, requested_at)
+  values (v_uid, v_email, now())
+  on conflict (profile_id) do update
+    set email = excluded.email, requested_at = excluded.requested_at;
+  return jsonb_build_object('outcome', 'requested', 'email', v_email);
+end $function$;
+revoke all on function public.request_email_verification_v1() from public, anon;
+grant execute on function public.request_email_verification_v1() to authenticated;
+-- Production ACLs of the exact-production helpers above (proacl read 2026-12-08):
+-- internal ones are owner-only; session_email_verified_v1 is owner + authenticated.
+revoke all on function public.email_is_verified_v1(uuid, text) from public, anon, authenticated;
+revoke all on function public.invitation_session_email_matches_v1(text) from public, anon, authenticated;
+revoke all on function public.session_email_verified_v1() from public, anon;
