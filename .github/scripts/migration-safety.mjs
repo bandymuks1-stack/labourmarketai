@@ -10,7 +10,8 @@
 //
 // For each supabase/migrations/*.sql file ADDED or MODIFIED in a PR diff, it
 // fails the job (RED class) when a risky pattern is present WITHOUT an explicit
-// `-- @human-gate-approved` annotation:
+// `-- @human-gate-approved` annotation. For #4017 the CI decision instead
+// requires the exact individually reviewed RED pair and all seven findings:
 //   (a) drop table/column/function not preceded by a 0-row assertion guard
 //   (b) missing reversible rollback block (down / commented recreate)
 //   (e) RLS-loosening: using/with check (true), to anon, grant to anon/public
@@ -113,7 +114,8 @@
 // Env: BASE_SHA (or BASE_REF) = the PR base to diff against (default origin/main).
 
 import { execFileSync } from "node:child_process";
-import { readFileSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, existsSync, lstatSync } from "node:fs";
 import { basename } from "node:path";
 
 const ANNOTATION = /(^|\r?\n)[ \t]*--[ \t]*@human-gate-approved\b/i;
@@ -470,6 +472,64 @@ export function analyzeMigration(a) {
   return { errors, notices, gated };
 }
 
+// PR #4017 stays RED. The raw analyzer below must still report every finding.
+// Bind each reviewed diagnostic (including the two different data-dml messages)
+// to both new files. No SQL marker, prefix match or transferable exception.
+const GOVERNANCE = "20261205090000_end_org_membership_closes_governance_membership_v1";
+const GOVERNANCE_UP = `supabase/migrations/${GOVERNANCE}.sql`;
+const GOVERNANCE_DOWN = `supabase/rollbacks/${GOVERNANCE}.down.sql`;
+const GOVERNANCE_FINDINGS = [
+  ["auth-core-change", "modifies auth-core (auth schema) objects — auth.users / auth functions / policies / grants / triggers",
+    "Existing erasure entry point remains service-only."],
+  ["security-definer-function", "CREATE [OR REPLACE] / ALTER FUNCTION ... SECURITY DEFINER — bypasses RLS; requires human review",
+    "Eight replacements retain authorization checks and serialize governance decisions."],
+  ["grant-or-revoke", "GRANT/REVOKE present — any privilege change is RED",
+    "Six authenticated RPCs and one service-only RPC. No client grant for the trigger."],
+  ["data-dml", "UPDATE/DELETE of data — mutates existing rows",
+    "Statement pattern also matches stored bodies. No top-level row mutation at apply."],
+  ["data-dml", "UPDATE/DELETE/TRUNCATE inside a DO block or function body — mutates rows when it runs",
+    "Invocation closes scoped memberships and protects the last owner."],
+  ["dynamic-sql", "EXECUTE of dynamic SQL (a variable, format(), or a string carrying DDL/DML/GRANT) — the gate cannot see what it runs; fail-closed RED",
+    "Existing server-generated erasure plan rechecks approval and digest."],
+  ["disable-trigger", "ALTER TABLE ... DISABLE TRIGGER — switches a guard off",
+    "Existing named erasure guards are restored in the same subtransaction."],
+];
+
+function matchGovernanceFindings(errors) {
+  // Consume each row exactly once. An extra, missing or replaced diagnostic fails.
+  const remaining = [...GOVERNANCE_FINDINGS];
+  const reviewed = [];
+  for (const { id, msg } of errors) {
+    const index = remaining.findIndex(([code, text]) => code === id && text === msg);
+    if (index < 0) return null;
+    const [, , reason] = remaining.splice(index, 1)[0];
+    reviewed.push({ id, msg: `${msg} — RED #4017: ${reason}` });
+  }
+  return remaining.length ? null : reviewed;
+}
+
+function checkMigration(input, rollback) {
+  // Hash both files as bytes. Decode only the scanner input, never a digest input.
+  const result = analyzeMigration({ ...input, raw: input.raw.toString("utf8") });
+  if (input.filename !== GOVERNANCE_UP) return result;
+  const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+  const reviewed = matchGovernanceFindings(result.errors);
+  if (input.isAdded && input.rollbackFileExists && Buffer.isBuffer(input.raw) && Buffer.isBuffer(rollback) &&
+      sha256(input.raw) === "c6bfe16d052d581cf548421377d724ebce318431373eddecf44b9ee3a5b3a406" &&
+      sha256(rollback) === "bc23e6027826773b9954b596b87ad24c60dd90b2bff6cbd981fc143d67cf6f06" &&
+      !result.gated && !result.notices.length && reviewed) {
+    return { errors: [], notices: reviewed, gated: false, reviewedRed: true };
+  }
+  result.errors.push({ id: "governance-review-mismatch",
+    msg: "RED #4017: migration, rollback or finding set differs from the individually reviewed revision." });
+  return result;
+}
+
+function newGovernancePair(status) {
+  const lines = status.split(/\r?\n/);
+  return lines.length === 2 && lines.includes(`A\t${GOVERNANCE_UP}`) && lines.includes(`A\t${GOVERNANCE_DOWN}`);
+}
+
 // ── git-backed PR-diff runner ──────────────────────────────────────────────
 function git(args) {
   return execFileSync("git", args, { encoding: "utf8" }).trim();
@@ -484,8 +544,11 @@ function listSql(out) {
 function runDiff() {
   const base = process.env.BASE_SHA || process.env.BASE_REF || "origin/main";
   const range = `${base}...HEAD`;
-  let changed, addedList, baseFilesOut;
+  let changed, addedList, baseFilesOut, pairStatus;
   try {
+    // Only the two original additions are eligible. Catch rollback-only edits,
+    // deletions and renames before the ordinary migration-only early return.
+    pairStatus = git(["diff", "--name-status", "--no-renames", range, "--", GOVERNANCE_UP, GOVERNANCE_DOWN]);
     changed = listSql(git(["diff", "--diff-filter=AMR", "--name-only", range, "--", "supabase/migrations"]));
     addedList = listSql(git(["diff", "--diff-filter=AR", "--name-only", range, "--", "supabase/migrations"]));
   } catch (e) {
@@ -505,6 +568,11 @@ function runDiff() {
     if (v) addedVersionCounts.set(v, (addedVersionCounts.get(v) || 0) + 1);
   }
 
+  if (pairStatus && (!newGovernancePair(pairStatus) || !changed.includes(GOVERNANCE_UP) ||
+      !addedSet.has(GOVERNANCE_UP) || !lstatSync(GOVERNANCE_UP).isFile() || !lstatSync(GOVERNANCE_DOWN).isFile())) {
+    console.error("::error::RED #4017 requires both reviewed SQL files as new regular files.");
+    process.exit(1);
+  }
   if (changed.length === 0) {
     console.log("migration-safety: no migration files changed in this PR — GREEN.");
     return;
@@ -513,18 +581,23 @@ function runDiff() {
   let errorCount = 0;
   let gatedFiles = 0;
   let bypassedRisks = 0;
+  let reviewedGovernance = false;
   console.log(`migration-safety: checking ${changed.length} changed migration file(s) against base ${base}\n`);
   for (const f of changed) {
-    const raw = readFileSync(f, "utf8");
+    const raw = readFileSync(f);
     const downFile = `supabase/rollbacks/${basename(f).replace(/\.sql$/, ".down.sql")}`;
-    const { errors, notices, gated } = analyzeMigration({
+    const { errors, notices, gated, reviewedRed } = checkMigration({
       filename: f,
       raw,
       isAdded: addedSet.has(f),
       baseVersions,
       addedVersionCounts,
       rollbackFileExists: existsSync(downFile),
-    });
+    }, f === GOVERNANCE_UP && pairStatus ? readFileSync(GOVERNANCE_DOWN) : null);
+    if (reviewedRed) {
+      reviewedGovernance = true;
+      console.log(`::warning file=${f}::RED #4017: seven individual findings reviewed. Draft + needs-human-gate + owner approval required. No auto-merge or automatic apply.`);
+    }
     const tag = gated ? " [human-gated]" : "";
     console.log(`• ${f}${tag}`);
     for (const n of notices) console.log(`  ::notice file=${f}::[${n.id}] ${n.msg}`);
@@ -547,9 +620,14 @@ function runDiff() {
 
   if (errorCount > 0) {
     console.log(`\nmigration-safety: RED — ${errorCount} blocking finding(s). Auto-merge is NOT allowed.`);
-    console.log("Fix the migration, or (for an intentional, human-reviewed change) add `-- @human-gate-approved`,");
+    if (!pairStatus) console.log("Fix the migration, or (for an intentional, human-reviewed change) add `-- @human-gate-approved`,");
+    else console.log("Fix the blocking findings. #4017 requires a new individual review on any drift.");
     console.log("open the PR as a draft with the `needs-human-gate` label, and request explicit DI/Chat-Claude approval.");
     process.exit(1);
+  }
+  if (reviewedGovernance) {
+    console.log("migration-safety: #4017 remains RED. Exact pair and individual findings match. Manual approval and apply only.");
+    if (!gatedFiles) return;
   }
   if (gatedFiles > 0) {
     console.log(
@@ -818,6 +896,50 @@ function selfTest() {
       fail++;
       console.log(`  FAIL  ${c.name}\n        want [${want}] got [${got}]`);
     }
+  }
+  // Exercise the real pair through the unmodified detectors and the CI decision.
+  const file = (path) => readFileSync(new URL(`../../${path}`, import.meta.url));
+  const up = file(GOVERNANCE_UP);
+  const down = file(GOVERNANCE_DOWN);
+  const input = { filename: GOVERNANCE_UP, raw: up, isAdded: true, baseVersions,
+    addedVersionCounts: av("20261205090000"), rollbackFileExists: true };
+  const raw = analyzeMigration({ ...input, raw: up.toString("utf8") });
+  const reviewed = checkMigration(input, down);
+  const rejected = (changes, rollback = down) => {
+    const result = checkMigration({ ...input, ...changes }, rollback);
+    return !result.reviewedRed && result.errors.some((e) => e.id === "governance-review-mismatch");
+  };
+  const findings = raw.errors;
+  const pair = `A\t${GOVERNANCE_UP}\nA\t${GOVERNANCE_DOWN}`;
+  for (const [name, ok] of [
+    ["exact raw diagnostics remain RED", !raw.gated && findings.length === 7 &&
+      findings.filter((e) => e.id === "data-dml").length === 2],
+    ["only the reviewed pair gets seven RED notices", reviewed.reviewedRed &&
+      !reviewed.gated && !reviewed.errors.length && reviewed.notices.length === 7],
+    ["forward byte drift", rejected({ raw: Buffer.concat([up, Buffer.from(" ")]) })],
+    ["no decoded substitution for byte evidence", rejected({ raw: up.toString("utf8") }) &&
+      rejected({}, down.toString("utf8"))],
+    ["rollback byte drift", rejected({}, Buffer.concat([down, Buffer.from(" ")]))],
+    ["missing rollback", rejected({ rollbackFileExists: false }, null)],
+    ["generic annotation cannot override the pair", rejected({ raw: Buffer.concat([Buffer.from("-- @human-gate-approved\n"), up]) })],
+    ["modified old revision rejected", rejected({ isAdded: false })],
+    ["structural errors preserved", checkMigration({ ...input, baseVersions: new Set(["20261205090000"]) }, down)
+      .errors.some((e) => e.id === "version-already-applied")],
+    ["same bytes at another path still block", checkMigration({ ...input,
+      filename: "supabase/migrations/20261205090000_other.sql" }, down).errors.length === 7],
+    ["order independent", matchGovernanceFindings([...findings].reverse())?.length === 7],
+    ["missing finding", !matchGovernanceFindings(findings.slice(1))],
+    ["extra finding", !matchGovernanceFindings([...findings, findings[0]])],
+    ["substituted duplicate of the same ID", !matchGovernanceFindings(findings.map((e) =>
+      e.id === "data-dml" ? findings.find((f) => f.id === e.id) : e))],
+    ["changed detector message", !matchGovernanceFindings(findings.map((e) => ({ ...e, msg: e.msg + "!" })))],
+    ["require both additions, including rollback-only and deletion drift", newGovernancePair(pair) &&
+      !newGovernancePair(`M\t${GOVERNANCE_DOWN}`) && !newGovernancePair(`D\t${GOVERNANCE_UP}`) &&
+      !newGovernancePair(pair.replace("A", "M"))],
+  ]) {
+    if (ok) pass++;
+    else fail++;
+    console.log(`  ${ok ? "PASS" : "FAIL"}  #4017: ${name}`);
   }
   console.log(`\nself-test: ${pass} passed, ${fail} failed`);
   process.exit(fail === 0 ? 0 : 1);
