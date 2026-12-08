@@ -272,6 +272,12 @@ function fakeClient() {
   return {
     auth: { getUser: async () => ({ data: { user: session.user }, error: null }) },
     from: (table: string) => fakeQuery(table),
+    // The ONE allowlisted plans read (lib/marketing/plans.ts): the approved
+    // figure the FN-7.15 pre-charge price check compares the Stripe price with.
+    rpc: async (fn: string) =>
+      fn === "public_plans_v1"
+        ? { data: [{ slug: "free", name_lt: null, name_en: null, price_eur_monthly: 0 }, { slug: "business", name_lt: null, name_en: null, price_eur_monthly: 99 }], error: null }
+        : { data: null, error: { message: `unexpected rpc ${fn}` } },
   };
 }
 
@@ -320,7 +326,7 @@ vi.mock("stripe", async (importOriginal) => {
       };
       s.prices.retrieve = async (id: string) => {
         stripeNet.pricesRetrieve.push(id);
-        return { id, object: "price", unit_amount: 9900, currency: "eur", recurring: { interval: "month" }, livemode: false };
+        return { id, object: "price", active: true, unit_amount: 9900, currency: "eur", recurring: { interval: "month", interval_count: 1 }, tax_behavior: "exclusive", livemode: false };
       };
       const refuse = (name: string) => async () => {
         stripeNet.unexpected.push(name);
@@ -463,7 +469,8 @@ describe("test-mode chain: config → checkout → signed webhook → entitlemen
     const subData = params.subscription_data as Record<string, unknown>;
     expect(subData.metadata).toEqual(meta);
     expect(subData.trial_period_days).toBe(14); // first subscription of this org
-    expect(stripeNet.pricesRetrieve).toEqual([ids.PRICE]); // trial text reads the billing price
+    // FN-7.15: the pre-charge price check reads the billing price, then the trial text reads it again.
+    expect(stripeNet.pricesRetrieve).toEqual([ids.PRICE, ids.PRICE]);
 
     // The per-payer TEST customer was created once and persisted in test mode.
     expect(stripeNet.customersCreate).toHaveLength(1);

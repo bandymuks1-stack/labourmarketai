@@ -27,6 +27,7 @@ import {
 } from "@/lib/billing/metadata-core";
 import { admitCheckout, readTrialHistory } from "@/lib/billing/checkout-admission";
 import { decideTrial } from "@/lib/billing/trial-core";
+import { verifyCheckoutPrice } from "@/lib/billing/checkout-price-check";
 import {
   attachProviderSession,
   markCheckoutOperationFailed,
@@ -153,6 +154,20 @@ export async function POST(req: Request) {
   }
 
   const provider = await getBillingProvider();
+
+  // ── Pre-charge price check (FN-7.15) ─────────────────────────────────────
+  // The configured provider price must equal the plan catalogue (figure from
+  // plans.price_eur_monthly, EUR, monthly, tax-exclusive) BEFORE anything is
+  // admitted, recorded or charged. A disagreement → 503 price_mismatch; an
+  // unreadable figure or price → 503 checkout_unavailable (fail closed). No
+  // operation row, no customer, no session on either refusal.
+  const priceCheck = await verifyCheckoutPrice({ planKey, priceId, provider });
+  if (!priceCheck.ok) {
+    return NextResponse.json(
+      { ok: false, reason: priceCheck.reason, testMode: config.testMode },
+      { status: 503 },
+    );
+  }
 
   // ── Billing safety v1 (owner directive 2026-09-05) ────────────────────────
   // 1. ADMISSION — one active subscription per billing subject + plan. A local

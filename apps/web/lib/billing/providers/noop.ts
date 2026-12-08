@@ -37,6 +37,9 @@ export function noopProvider(): BillingProvider {
     async retrieveSubscriptionRaw() {
       return { ok: false as const, reason: "payments_disabled", retryable: false };
     },
+    async retrievePrice() {
+      return { ok: false as const, reason: "payments_disabled" };
+    },
     async listCustomerSubscriptions() {
       return { ok: false as const, reason: "payments_disabled" };
     },

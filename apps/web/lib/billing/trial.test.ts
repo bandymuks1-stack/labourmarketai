@@ -37,6 +37,10 @@ vi.mock("@/lib/billing/billing-subject", () => ({
 }));
 vi.mock("@/lib/billing/customer-store", () => ({ ensureBillingCustomer: vi.fn(async () => ({ ok: true, customerId: "cus_1" })) }));
 vi.mock("@/lib/billing/provider", () => ({ getBillingProvider: vi.fn() }));
+// FN-7.15 pre-charge price check: the approved figure the configured price matches.
+vi.mock("@/lib/marketing/plans", () => ({
+  getPlans: vi.fn(async () => [{ slug: "business", name_lt: null, name_en: null, price_eur_monthly: 99 }]),
+}));
 vi.mock("@/lib/billing/checkout-admission", () => ({ admitCheckout: vi.fn(), readTrialHistory: vi.fn() }));
 vi.mock("@/lib/billing/checkout-operations-store", () => ({
   openCheckoutOperation: vi.fn(),
@@ -122,7 +126,13 @@ function post(planKey = "company_pilot"): Promise<Response> {
 }
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(getBillingProvider).mockResolvedValue({ id: "stripe_test", active: true, createCheckoutSession: createSession } as never);
+  vi.mocked(getBillingProvider).mockResolvedValue({
+    id: "stripe_test", active: true, createCheckoutSession: createSession,
+    retrievePrice: async (id: string) => ({
+      ok: true,
+      price: { id, unitAmountCents: 9900, currency: "eur", interval: "month", intervalCount: 1, taxBehavior: "exclusive", active: true, livemode: false },
+    }),
+  } as never);
   createSession.mockResolvedValue({ ok: true, url: "https://checkout.stripe.com/c/x", sessionId: "cs_1", testMode: true });
   vi.mocked(admitCheckout).mockResolvedValue({ admit: true, reason: "no_local_subscription" });
   vi.mocked(openCheckoutOperation).mockResolvedValue({

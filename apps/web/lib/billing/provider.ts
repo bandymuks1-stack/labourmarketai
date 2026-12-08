@@ -92,6 +92,29 @@ export type RetrieveRawSubscriptionResult =
   | { ok: true; object: null }
   | { ok: false; reason: string; retryable: boolean };
 
+/**
+ * Normalized READ of one provider price (FN-7.15 pre-charge price check): the
+ * fields a checkout must agree with the plan catalogue on BEFORE a session is
+ * created. Never creates, updates or charges anything.
+ */
+export interface ProviderPriceView {
+  readonly id: string;
+  readonly unitAmountCents: number | null;
+  /** Lower-case ISO currency as the provider reports it (Stripe: "eur"). */
+  readonly currency: string | null;
+  /** null = not a recurring price. */
+  readonly interval: string | null;
+  readonly intervalCount: number | null;
+  /** Stripe `tax_behavior`: "exclusive" | "inclusive" | "unspecified" | null. */
+  readonly taxBehavior: string | null;
+  readonly active: boolean;
+  readonly livemode: boolean;
+}
+
+export type RetrievePriceResult =
+  | { ok: true; price: ProviderPriceView }
+  | { ok: false; reason: string };
+
 export type ListSubscriptionsResult =
   | { ok: true; subscriptions: readonly ProviderSubscriptionView[] }
   | { ok: false; reason: string };
@@ -172,6 +195,12 @@ export interface BillingProvider {
   retrieveSubscription(providerSubscriptionId: string): Promise<RetrieveSubscriptionResult>;
   /** READ-ONLY: the raw provider subscription object (recovery / refresh). */
   retrieveSubscriptionRaw(providerSubscriptionId: string): Promise<RetrieveRawSubscriptionResult>;
+  /**
+   * READ-ONLY (FN-7.15): the configured price a checkout is about to bill, so
+   * the route can refuse BEFORE the charge when it disagrees with the plan
+   * catalogue. A failed read is a refusal (fail closed), never a pass.
+   */
+  retrievePrice(priceId: string): Promise<RetrievePriceResult>;
   /** READ-ONLY: every subscription (any status) of one provider customer. */
   listCustomerSubscriptions(providerCustomerId: string): Promise<ListSubscriptionsResult>;
   /**
