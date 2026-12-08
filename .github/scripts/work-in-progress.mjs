@@ -551,6 +551,12 @@ function apiPages(path) {
   return result.flat();
 }
 
+// A recorded but disabled executor leaves both gates on the owner's lines.
+// Any other value is verified in full by readWorkRegistry (fail closed).
+export function registerExecutor(wipExecutor) {
+  return wipExecutor?.enabled === false ? undefined : wipExecutor;
+}
+
 function loadSnapshot() {
   const { owner, wipExecutor } = JSON.parse(readFileSync(".github/protected-paths.json", "utf8"));
   if (!ownerLogin(owner)) throw new Error("Coordination owner is missing.");
@@ -562,7 +568,7 @@ function loadSnapshot() {
     coordination: read("docs/program/COORDINATION_REGISTER.md"),
     functions: read("docs/program/FUNCTION_REGISTER.md"),
     pulls: apiPages(prefix + "/pulls?state=open&per_page=100"),
-    ...readWorkRegistry(laneComments, owner, wipExecutor),
+    ...readWorkRegistry(laneComments, owner, registerExecutor(wipExecutor)),
     comments: laneComments,
   };
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import test from "node:test";
-import { QUEUE_CUTOVER, countAgentQueue, encodeCoordinatorRegister, evaluateAdmission, evaluateClaimTransition, evaluateOpeningBinding, queueBaselineDrift, queueSummary, readClaims, readWorkRegistry } from "./work-in-progress.mjs";
+import { QUEUE_CUTOVER, countAgentQueue, encodeCoordinatorRegister, evaluateAdmission, evaluateClaimTransition, evaluateOpeningBinding, queueBaselineDrift, queueSummary, readClaims, readWorkRegistry, registerExecutor } from "./work-in-progress.mjs";
 
 const owner = "owner";
 const sha = "a".repeat(40);
@@ -512,4 +512,21 @@ test("decision B: exact Dependabot needs no register ID or slot; humans and othe
   // An agent claim on a Dependabot branch gets no exemption from the 5 ACTIVE limit.
   assert.match(evaluateAdmission({ ...context, item: "OI-12", branch: deps[0].head.ref, claims: active,
     pulls: deps, pull: deps[0], resuming: true, session: "s9", openedAt: deps[0].created_at }).join(), /5 active/);
+});
+
+test("a recorded but disabled executor keeps both gates on the owner's lines; anything else is verified", async () => {
+  const { readFileSync } = await import("node:fs");
+  const list = JSON.parse(readFileSync(new URL("../protected-paths.json", import.meta.url), "utf8"));
+  assert.equal(list.wipExecutor.enabled, false);
+  assert.equal(registerExecutor(list.wipExecutor), undefined);
+  assert.deepEqual(readWorkRegistry([ownerLane], owner, registerExecutor(list.wipExecutor)).claims, readClaims([ownerLane], owner));
+  // Enabling without the App's own comment id fails closed in both gates.
+  const enabled = { ...list.wipExecutor, enabled: true };
+  assert.equal(registerExecutor(enabled), enabled);
+  assert.throws(() => readWorkRegistry([ownerLane], owner, registerExecutor(enabled)), /WIP_COORDINATOR_CONFIG_INVALID/);
+  // The owner's register comment can never stand in for the App's entry.
+  const ownerComment = { ...ownerLane, id: 7458677244,
+    issue_url: "https://api.github.com/repos/bandymuks1-stack/labourmarketai/issues/3265" };
+  assert.throws(() => readWorkRegistry([ownerComment], owner, { ...enabled, commentId: 7458677244 }),
+    /WIP_COORDINATOR_SNAPSHOT_UNVERIFIED/);
 });

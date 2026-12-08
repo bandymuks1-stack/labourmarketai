@@ -33,5 +33,13 @@
     { "pattern": "apps/web/lib/guards/public-content-status-labels.test.ts", "tier": "mechanism", "why": "binding guard named in CLAUDE.md (public content is final content)" },
     { "pattern": "apps/web/lib/guards/product-copy-forbidden-terms.test.ts", "tier": "mechanism", "why": "binding guard named in CLAUDE.md and AGENTS.md (doctrine §18)" },
     { "pattern": "apps/web/lib/guards/product-copy-forbidden-terms.ts", "tier": "mechanism", "why": "the forbidden-terms list that guard enforces (doctrine §18)" }
-  ]
+  ],
+  "wipExecutor": {
+    "$comment": "DISABLED (enabled:false): both gates read the owner's legacy lines only and the executor refuses to run. Values recorded 2026-12-08 from the owner's GitHub setup: lm-wip-executor App and its bot, and the public half of WIP_REGISTER_SIGNING_KEY. Still missing before enabling: commentId = the id of the first #3265 comment authored by lm-wip-executor[bot] holding the bootstrapClaims() snapshot (never an owner comment such as 7458677244); dispatchers = one separate coordinator identity (decision C: GitHub user id + login + register session), never the owner's account; queueBaseline from a verified pre-cutover export. Enabling is an owner-approved change of this file.",
+    "enabled": false,
+    "appId": 6117162,
+    "botId": 366559874,
+    "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAI5qRRPTGsu9ki9q4UahumcD+03qQHj0uZXsznFHGQ4A=\n-----END PUBLIC KEY-----\n",
+    "dispatchers": []
+  }
 }
