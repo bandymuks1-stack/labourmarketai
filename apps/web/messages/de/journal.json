@@ -451,7 +451,8 @@
       "projectOnCard": "Projekt: {name}",
       "noProjectOnCard": "Ohne Projekt"
     },
-    "loadFailed": "Die Prüfliste konnte nicht geladen werden. Das heißt nicht, dass nichts zu prüfen ist — bitte erneut versuchen."
+    "loadFailed": "Die Prüfliste konnte nicht geladen werden. Das heißt nicht, dass nichts zu prüfen ist — bitte erneut versuchen.",
+    "mayBeIncomplete": "Zu viele Einträge, um sie auf einmal zu lesen – diese Liste ist möglicherweise unvollständig."
   },
   "listEmpty": "Sie haben noch keine Arbeitsnachweise — Ihre Einträge werden hier angezeigt.",
   "listEmptyTitle": "Beginnen Sie, Arbeitsnachweise aufzubauen",
@@ -1210,6 +1211,7 @@
     "dayWithRecords": "{day} — {count, plural, one {# Eintrag} other {# Einträge}}",
     "dayEmpty": "{day} — keine Einträge",
     "exportHours": "Stunden herunterladen:",
+    "exportHoursExcel": "Excel:",
     "exportPeriod": {
       "week": "Woche",
       "2weeks": "2 Wochen",

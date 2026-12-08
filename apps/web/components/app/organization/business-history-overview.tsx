@@ -190,7 +190,7 @@ export async function BusinessHistoryOverview({
       data-header-split={header.split ? "true" : "false"}
     >
       <header className="flex flex-col gap-2">
-        {!compact ? <span className="font-mono text-[0.7rem] uppercase tracking-[0.14em] text-text-muted">{t("eyebrow")}</span> : null}
+        {!compact ? <span className="font-mono text-meta uppercase tracking-[0.14em] text-text-muted">{t("eyebrow")}</span> : null}
         <h2 className="font-display text-[clamp(1.55rem,2.6vw,2.15rem)] font-semibold leading-[1.05] tracking-[-0.04em] text-text-primary">
           {compact ? t("eyebrow") : header.split ? t("titleHeld", { name: organizationName }) : t("title", { name: organizationName })}
         </h2>

@@ -97,6 +97,11 @@ export type InviteCompanyWorkerResult =
   | { kind: "needs-migration" }
   | { kind: "error"; message: string };
 
+/** The roster read's own bound. A caller that derives "everyone" from the
+ *  roster states that it rests on this many rows when the read returned this
+ *  many (`people-outside-teams.ts`). */
+export const COMPANY_ROSTER_READ_LIMIT = 50;
+
 export async function listActiveCompanyWorkers(
   companyId: string,
   /** OPTIONAL explicit caller (G4 bridge). Absent = the cookie session, which
@@ -116,7 +121,7 @@ export async function listActiveCompanyWorkers(
       .select(cols)
       .eq("company_id", companyId)
       .order("created_at", { ascending: false })
-      .limit(50);
+      .limit(COMPANY_ROSTER_READ_LIMIT);
 
   let { data, error } = await run(BRIDGE_COLS);
   // Ops-bridge columns not applied yet → retry without them (fields null).

@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContext, type Page, type Route } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Page, type Request, type Route } from "@playwright/test";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
 import { onboardInvited } from "./isolated-web-a-helpers";
 
@@ -610,7 +610,9 @@ test("J-AGY. an agency sees the shared need, proposes its worker; the company ac
 
   // N-1 (Swedish employer audit 2026-11-11): the proposal REACHES the company.
   // Exactly one notification, for the need's owner and nobody else, keyed on
-  // the offer and carrying only the need's id (no name, contact or CV field).
+  // the offer and carrying only ids: the need's and the recipient's
+  // organization (PR #4014: a notification sent for an organization names it),
+  // no name, contact or CV field.
   await expect
     .poll(
       async () =>
@@ -621,7 +623,7 @@ test("J-AGY. an agency sees the shared need, proposes its worker; the company ac
         ).map((r) => `${r.recipient_profile_id}:${JSON.stringify(r.metadata)}`),
       { message: "one notification, to the need's owner, ids only", timeout: 30_000 },
     )
-    .toEqual([`${s.coId}:${JSON.stringify({ requestId: s.needId })}`]);
+    .toEqual([`${s.coId}:${JSON.stringify({ requestId: s.needId, organizationId: s.coOrgId })}`]);
 
   // The aggregate notice's destination shows the same actionable offer
   // without selecting a default need or opening the unrelated scouting list.
@@ -638,7 +640,8 @@ test("J-AGY. an agency sees the shared need, proposes its worker; the company ac
     .first();
   await expect(bellRow, "the bell shows the agency's proposal").toBeVisible({ timeout: 30_000 });
   await bellRow.locator('[data-testid^="notification-signal-"]').click();
-  await co.waitForURL(`${BASE}/en/dashboard/company/scouting?offerNotice=candidate&offer=${s.offerId}&request=${s.needId}`, { timeout: 30_000 });
+  // The link names the need's organization (`org`, PR #4014).
+  await co.waitForURL(`${BASE}/en/dashboard/company/scouting?offerNotice=candidate&offer=${s.offerId}&request=${s.needId}&org=${s.coOrgId}`, { timeout: 30_000 });
   await expect(co.getByRole("main").getByTestId("offer-notice-target")).toBeVisible();
 
   // The company sees the proposal on the need's scouting page and accepts it.
@@ -1209,23 +1212,51 @@ test("J-NAV. one category from a projection shows only the worker's or employer'
     await menu.locator('[data-card-id="workers"]').click();
     await expect(page).toHaveURL(categoryUrl);
     await expect(panel).toHaveAttribute("data-goal", "workers");
-    // Deterministic pre-hydration window: hold every app chunk until Back has
-    // been issued, so the router cannot be listening yet. Released right after.
+    // Deterministic pre-hydration window: hold every app chunk until the
+    // restored menu is visible, so no document on this tab can hydrate and
+    // the menu can only come from server markup. Released afterwards.
     let releaseChunks!: () => void;
     const chunksHeld = new Promise<void>((resolve) => { releaseChunks = resolve; });
     const holdChunks = async (route: Route) => {
       await chunksHeld;
-      await route.continue();
+      // The guard's document load cancels the old document's held requests.
+      await route.continue().catch((error: Error) => {
+        if (!/already handled|has been closed/.test(error.message)) throw error;
+      });
     };
+    const previousDocument = await page.evaluate(() => performance.timeOrigin);
     await page.route("**/_next/static/chunks/**", holdChunks);
-    await page.reload({ waitUntil: "commit" });
-    await page.goBack({ waitUntil: "commit" });
-    releaseChunks();
-    await page.unroute("**/_next/static/chunks/**", holdChunks);
-    await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu`);
-    await expect(menu, `${actor} at ${width}px sees the restored menu after Back before hydration`).toBeVisible({ timeout: 10_000 });
+    try {
+      await page.reload({ waitUntil: "commit" });
+      // "commit" can resolve before Chromium has switched the tab to the new
+      // document; a history command sent then is lost ("restored menu" never
+      // shows) or the page is detached ("Not attached to an active page").
+      // Back only once the NEW, still unhydrated document has parsed its
+      // server markup, the head guard included.
+      await page.waitForFunction((previous) => performance.timeOrigin !== previous &&
+        !!document.querySelector('[data-testid="goal-panel"][data-goal="workers"]'), previousDocument);
+      await page.goBack({ waitUntil: "commit" });
+      await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu`);
+      await expect(menu, `${actor} at ${width}px sees the restored menu after Back before hydration`).toBeVisible({ timeout: 10_000 });
+      expect(await menu.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactFiber"))),
+        `${actor} at ${width}px: the menu came back before hydration`).toBe(false);
+    } finally {
+      releaseChunks();
+      await page.unroute("**/_next/static/chunks/**", holdChunks);
+    }
     const back = page.getByTestId("navigation-back");
     await expect(back, `${actor} at ${width}px can return to the journal`).toHaveAccessibleName("Atgal");
+    // Without JavaScript Back is the plain up-a-level link to the assistant.
+    await expect(back).toHaveAttribute("href", "/lt/dashboard");
+    // The menu above came from server markup while every chunk was held, and
+    // its chunks were only released afterwards. Returning to the journal is
+    // Back's client handler, so press it once THIS link has hydrated (React
+    // attaches its props to the node then); a press before that follows the
+    // plain link above instead.
+    await page.waitForFunction(() => {
+      const node = document.querySelector('[data-testid="navigation-back"]');
+      return !!node && Object.keys(node).some((key) => key.startsWith("__reactProps"));
+    });
     await back.click({ timeout: 10_000 });
     await expect(page).toHaveURL(`${BASE}/lt/dashboard/journal`);
     await expect(page.getByRole("main").getByRole("heading", { name: "Darbo žurnalas", exact: true })).toBeVisible();
@@ -1236,4 +1267,45 @@ test("J-NAV. one category from a projection shows only the worker's or employer'
   await worker.goto(`${BASE}/lt/dashboard#goal=orders`);
   await expect(worker).toHaveURL(`${BASE}/lt/dashboard?category=services`);
   await expect(worker.getByTestId("goal-panel")).toHaveAttribute("data-goal", "services");
+});
+
+test("J-NAV phone groups. a group-2 card opens in the app and Back returns focus to it", async () => {
+  const page = as(EMP);
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto(`${BASE}/lt/dashboard?category=work&group=2`);
+  const rail = page.getByTestId("function-rail");
+  const secondGroup = rail.locator('[data-rail-part="groups"] a').nth(1);
+  await expect(secondGroup).toHaveAttribute("aria-current", "page");
+  // Station cards carry `area-<station>` ids (signed-in-goals.ts `fromArea`).
+  // "Work in numbers" is the 9th or 10th Work card, so it is in group 2
+  // whether or not the worker-only opportunities card is admitted.
+  const opener = rail.locator('a[data-card-id="area-numbers"]');
+  await expect(opener).toHaveAttribute("href", "/lt/dashboard/work-in-numbers");
+  await expect(opener).toBeInViewport({ ratio: 1 });
+  // The card's client handler (it remembers the opener in this history entry)
+  // and its router link exist only once THIS node has hydrated: React attaches
+  // its props to the node then. A tap before that follows the plain link.
+  await page.waitForFunction(() => {
+    const node = document.querySelector('[data-testid="function-rail"] a[data-card-id="area-numbers"]');
+    return !!node && Object.keys(node).some((key) => key.startsWith("__reactProps"));
+  });
+  const documentLoads: string[] = [];
+  const onRequest = (request: Request) => {
+    if (request.resourceType() === "document") documentLoads.push(new URL(request.url()).pathname);
+  };
+  page.on("request", onRequest);
+  try {
+    await opener.click();
+    await expect(page).toHaveURL(`${BASE}/lt/dashboard/work-in-numbers`);
+    await expect(rail).toHaveCount(0);
+  } finally {
+    page.off("request", onRequest);
+  }
+  expect(documentLoads, "the card tap is a client navigation, not a document load").toEqual([]);
+  await page.goBack({ waitUntil: "commit" });
+  await expect(page).toHaveURL(url => url.pathname === "/lt/dashboard" &&
+    url.searchParams.get("category") === "work" && url.searchParams.get("group") === "2");
+  await expect(secondGroup).toHaveAttribute("aria-current", "page");
+  await expect(opener).toBeInViewport({ ratio: 1 });
+  await expect(opener, "Back returns focus to the card that opened the page").toBeFocused();
 });

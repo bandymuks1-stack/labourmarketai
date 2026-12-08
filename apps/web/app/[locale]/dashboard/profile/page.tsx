@@ -99,7 +99,7 @@ import { RosterHistoryNotice } from "./roster-history-notice";
 import { OrganizationHistorySkillSuggestionsSection } from "@/components/app/organization-history-skill-suggestions-section";
 import { listMyTeamLinks } from "@/lib/company/team-links";
 import { TeamLinkWithdrawals } from "@/components/app/roster-link-end";
-import { loadWorkIntelligence } from "@/lib/journal/work-intelligence-read";
+import { loadOwnWorkIntelligence } from "@/lib/journal/work-intelligence-read";
 import type { ContextWorkTime, WorkPeriodTotals } from "@/lib/journal/work-intelligence";
 import {
   presentSkills,
@@ -661,12 +661,17 @@ export default async function ProfilePage({
       // entries) through the ONE reader the journal section and the Living
       // CV use — so the profile's skills carry their magnitude. Best-effort:
       // an unreadable journal yields null (UNKNOWN), never zeros.
-      reads.time("workIntelligence", loadWorkIntelligence({ supabase, userId: user.id }, workerId).catch(
+      reads.time("workIntelligence", loadOwnWorkIntelligence().catch(
         () => null,
       )),
       // The work-card editor's reads, in the SAME parallel stage (the render
       // path is stage-budgeted by profile-render-stages guards).
-      reads.time("playerCard", loadPlayerCardResult().catch((): PlayerCardResult | null => null)),
+      // Only the details tab renders the work-card editor, so only that tab
+      // pays for the player card (a deep chain of its own: card, thermometer,
+      // avatar, editor) — FN-2.26. Every other tab renders exactly as before.
+      reads.time("playerCard", tab === "details"
+        ? loadPlayerCardResult().catch((): PlayerCardResult | null => null)
+        : Promise.resolve<PlayerCardResult | null>(null)),
       // Every relationship to an organization (jobs, ownership, management)
       // for the one professional-experience reading (decision 0025).
       reads.time("experienceRelationships", readOwnExperienceRelationships(supabase, user.id).catch(() => null)),

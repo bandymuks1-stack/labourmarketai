@@ -41,12 +41,19 @@ export type ReviewReport = {
   /** The reviewable set or its rows did not answer — UNKNOWN, not "nothing
    *  to review" (SEP-7, the inbox's own rule). */
   loadFailed: boolean;
+  /** A read reached the PostgREST row cap, so entries may be missing: the
+   *  pending totals are unknown (the inbox's round 7 rule). */
+  mayBeIncomplete: boolean;
+  /** The organization the report is narrowed to (`?org=`), or null. */
+  organizationId: string | null;
   workers: ReviewReportWorker[];
   totals: {
     pendingEntries: number;
     workers: number;
-    confirmations: number;
-    correctionsRequested: number;
+    /** Null in an organization report: the caller's recorded review
+     *  actions are account-wide, never claimed for one organization. */
+    confirmations: number | null;
+    correctionsRequested: number | null;
   };
   lastActivity: string | null;
 };
@@ -63,10 +70,22 @@ type EntryRow = {
   } | null;
 };
 
+/** PostgREST `max_rows` (supabase/config.toml), as the inbox reads it. */
+export const REVIEW_REPORT_READ_CAP = 1000;
+
+/**
+ * `organizationId` (PR #4014 round 8): the inbox opened for one organization
+ * (`?org=`) links to THAT organization's report. The entries are narrowed IN
+ * the query (an inner join on the entry's engagement organization, as the
+ * inbox does), never after a capped page of every organization's rows; the
+ * account-wide review totals are then not shown as that organization's.
+ */
 export async function getReviewReport(
   slugToName: (slug: string) => string,
   unitToName: (slug: string) => string,
+  options?: { readonly organizationId?: string | null },
 ): Promise<ReviewReport> {
+  const organizationId = options?.organizationId ?? null;
   const supabase = await createClient();
 
   // Same gated set the inbox uses (degrades to empty before migration 0034).
@@ -87,22 +106,36 @@ export async function getReviewReport(
 
   const byWorker = new Map<string, ReviewReportWorker>();
   let pendingEntries = 0;
+  // The account-wide set reaching the cap may have cut this organization's
+  // entries: unknown, never silently absent.
+  let mayBeIncomplete = !loadFailed && reviewableIds.length >= REVIEW_REPORT_READ_CAP;
 
   if (!loadFailed && reviewableIds.length > 0) {
     // LEFT join on workers, exactly as the inbox reads the same set (walk
     // 2026-10-11): an inner join dropped every entry whose worker row the
     // reviewer may not read — a learner's, for their institution — so the
     // report counted fewer pending entries than the inbox beside it.
-    const { data: rows, error: rowsError } = await supabase
-      .from("journal_entries")
-      .select(
-        `id, original_text, created_at, worker_id, journal_entry_metrics(metric_slug, value_text, value_numeric, unit_slug, source, created_at), workers(${WORKER_NAME_FIELDS})`,
-      )
-      .in("id", reviewableIds)
-      .order("created_at", { ascending: true });
+    const entriesQuery = supabase.from("journal_entries");
+    const { data: rows, error: rowsError } = organizationId
+      ? await entriesQuery
+        .select(
+          `id, original_text, created_at, worker_id, engagement_contexts!inner(organization_id), journal_entry_metrics(metric_slug, value_text, value_numeric, unit_slug, source, created_at), workers(${WORKER_NAME_FIELDS})`,
+        )
+        .in("id", reviewableIds)
+        .eq("engagement_contexts.organization_id", organizationId)
+        .order("created_at", { ascending: true })
+        .limit(REVIEW_REPORT_READ_CAP)
+      : await entriesQuery
+        .select(
+          `id, original_text, created_at, worker_id, journal_entry_metrics(metric_slug, value_text, value_numeric, unit_slug, source, created_at), workers(${WORKER_NAME_FIELDS})`,
+        )
+        .in("id", reviewableIds)
+        .order("created_at", { ascending: true })
+        .limit(REVIEW_REPORT_READ_CAP);
     if (rowsError) loadFailed = true;
+    if (!rowsError && (rows ?? []).length >= REVIEW_REPORT_READ_CAP) mayBeIncomplete = true;
 
-    for (const raw of (rows ?? []) as EntryRow[]) {
+    for (const raw of (rows ?? []) as unknown as EntryRow[]) {
       const workerName = resolveWorkerName(raw.workers);
       const depth = recognizeEntryDepth(raw.original_text ?? "");
       const stored = reviewerHoursOf({
@@ -128,18 +161,20 @@ export async function getReviewReport(
     }
   }
 
-  const evidence = await getManagerEvidence();
+  const evidence = organizationId ? null : await getManagerEvidence();
 
   return {
     loadFailed,
+    mayBeIncomplete,
+    organizationId,
     workers: [...byWorker.values()].sort((a, b) =>
       a.workerName.localeCompare(b.workerName),
     ),
     totals: {
       pendingEntries,
       workers: byWorker.size,
-      confirmations: evidence?.confirmations ?? 0,
-      correctionsRequested: evidence?.correctionsRequested ?? 0,
+      confirmations: organizationId ? null : (evidence?.confirmations ?? 0),
+      correctionsRequested: organizationId ? null : (evidence?.correctionsRequested ?? 0),
     },
     lastActivity: evidence?.lastActivity ?? null,
   };
