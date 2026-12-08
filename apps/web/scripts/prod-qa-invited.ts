@@ -37,6 +37,7 @@ import {
   describeProdQaTarget,
 } from "../lib/testing/prod-qa-guard";
 import { findAuthUserByEmail } from "../lib/testing/prod-qa-find-user";
+import { syntheticMarkRefusal } from "../lib/testing/prod-qa-synthetic-mark";
 
 const ACK = "--i-understand-production";
 // mbx2 (2026-12-02): the mbx1 referral expired after the 2026-11-03 cycle and its
@@ -73,6 +74,13 @@ async function main(): Promise<void> {
   console.info(`[prod-qa-invited] ${describeProdQaTarget(target)}`);
   const admin = createClient(target.origin, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
   const existing = await findAuthUserByEmail(admin, target.email);
+
+  // An EXISTING account at the invited address is revoked or reused only when it carries
+  // the synthetic mark; otherwise refuse, change nothing, and store no referral.
+  if (existing) {
+    const refusal = await syntheticMarkRefusal(admin, existing.id);
+    if (refusal) return fail(refusal);
+  }
 
   if (revoke) {
     if (!existing) return console.info("[prod-qa-invited] nothing to revoke — the account does not exist.");

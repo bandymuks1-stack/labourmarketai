@@ -47,6 +47,7 @@ import {
   describeProdQaTarget,
 } from "../lib/testing/prod-qa-guard";
 import { findAuthUserByEmail } from "../lib/testing/prod-qa-find-user";
+import { syntheticMarkRefusal } from "../lib/testing/prod-qa-synthetic-mark";
 import {
   STORAGE_TARGET_REFUSAL_CODE,
   UnsafeStorageTargetError,
@@ -138,8 +139,18 @@ async function main(): Promise<void> {
   // identity: the post-deploy smoke (post-deploy-smoke.yml) mints without the
   // provisioning step and must never be the thing that creates an account.
   const existingOnly = process.env.PROD_QA_MINT_EXISTING_ONLY === "1";
+  const existing = await findAuthUserByEmail(admin, target.email);
+  // An EXISTING account is signed in to only when it carries the synthetic mark
+  // (app_metadata.qa_synthetic = true, service-role-only): someone who registered a
+  // QA address through the public form first never gets a session minted here.
+  if (existing) {
+    const refusal = await syntheticMarkRefusal(admin, existing.id);
+    if (refusal) {
+      fail(refusal);
+      return;
+    }
+  }
   if (existingOnly || PROD_QA_FRESH_IDENTITIES.includes(target.email)) {
-    const existing = await findAuthUserByEmail(admin, target.email);
     if (!existing) {
       fail(
         existingOnly

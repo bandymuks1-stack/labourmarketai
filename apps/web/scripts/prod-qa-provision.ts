@@ -58,6 +58,7 @@ import {
   describeProdQaTarget,
 } from "../lib/testing/prod-qa-guard";
 import { findAuthUserByEmail } from "../lib/testing/prod-qa-find-user";
+import { syntheticMarkRefusal } from "../lib/testing/prod-qa-synthetic-mark";
 
 const ACK = "--i-understand-production";
 
@@ -120,6 +121,16 @@ async function main(): Promise<void> {
   });
 
   const existing = await findAuthUserByEmail(admin, target.email);
+
+  // An EXISTING account is revoked, completed or reported as provisioned only when it
+  // carries the synthetic mark; any other account at a QA address is refused unchanged.
+  if (existing) {
+    const refusal = await syntheticMarkRefusal(admin, existing.id);
+    if (refusal) {
+      fail(refusal);
+      return;
+    }
+  }
 
   if (revoke) {
     if (!existing) {

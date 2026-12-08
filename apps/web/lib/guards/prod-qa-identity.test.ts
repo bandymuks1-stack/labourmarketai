@@ -173,7 +173,11 @@ describe("exactly the synthetic cast is allowlisted", () => {
     const check = mint.indexOf("PROD_QA_FRESH_IDENTITIES.includes(target.email)");
     expect(check).toBeGreaterThan(-1);
     expect(check).toBeLessThan(mint.indexOf("generateLink("));
-    expect(mint.slice(check, mint.indexOf("generateLink("))).toMatch(/findAuthUserByEmail\(admin, target\.email\)[\s\S]*fail\(/);
+    // The lookup runs first (the synthetic-mark refusal needs it), then a missing fresh account is refused.
+    const lookup = mint.indexOf("const existing = await findAuthUserByEmail(admin, target.email)");
+    expect(lookup).toBeGreaterThan(-1);
+    expect(lookup).toBeLessThan(check);
+    expect(mint.slice(check, mint.indexOf("generateLink("))).toMatch(/if \(!existing\) \{[\s\S]*fail\(/);
     // The walk mints the fresh pair WITHOUT the provision step.
     const walk = readFileSync(join(WEB, "..", "..", ".github", "workflows", "prod-qa-walk.yml"), "utf8");
     const fresh = walk.slice(walk.indexOf("mint_existing()"), walk.indexOf("- name: Walk"));
@@ -433,6 +437,9 @@ describe("the production path is a SCRIPT, never a reachable surface", () => {
       // Another guard TEST (never shipped): pins the Living CV screens account's provisioning
       // (created past onboarding, onboarded_at only). Reads the script as text.
       "lib/guards/living-cv-screens.test.ts",
+      // Another guard TEST (never shipped): pins the synthetic-mark refusal in the mint and the
+      // provisioning scripts (review 2026-12-08). Reads the scripts as text.
+      "lib/testing/prod-qa-synthetic-mark.test.ts",
     ]);
     const offenders: string[] = [];
     for (const dir of ["app", "components", "lib"]) {
