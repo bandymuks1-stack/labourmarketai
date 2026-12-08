@@ -19,6 +19,7 @@ import { RecordRecognitionForm, type RecognitionFormLabels } from "./institution
  */
 export async function InstitutionRecognitionSection({ organizationId }: { readonly organizationId: string }) {
   const t = await getTranslations("roleDashboards.company.programs.recognition");
+  const tLearning = await getTranslations("learning");
   const read = await readInstitutionPrograms(organizationId);
   if (read.status !== "ok" || read.assignable.length === 0) {
     const programs = await getTranslations("roleDashboards.company.programs");
@@ -50,6 +51,7 @@ export async function InstitutionRecognitionSection({ organizationId }: { readon
     evidenceHint: t("evidenceHint"),
     evidenceChooseLearner: t("evidenceChooseLearner"),
     evidenceNone: t("evidenceNone"),
+    evidenceReviewLink: tLearning("managerContextLink"),
     evidenceUnavailable: t("evidenceUnavailable"),
     evidenceRecorded: t("evidenceRecorded"),
     evidenceConfirmed: t("evidenceConfirmed"),
