@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -201,18 +201,24 @@ describe("the read-only action scope", () => {
   });
 
   it("overlapping scopes whose reads finish in the opposite order stay apart", async () => {
-    const read = readOnlyScoped("who", async (_k: string, value: string, ms: number) => {
-      await new Promise((r) => setTimeout(r, ms));
-      return value;
+    // The memo key is the name plus the (empty) argument list, so both scopes ask the
+    // SAME question. The first call is slow, the second fast: scope B gets
+    // its answer before scope A does.
+    let calls = 0;
+    const read = readOnlyScoped("who", async () => {
+      const n = ++calls;
+      await new Promise((r) => setTimeout(r, n === 1 ? 30 : 0));
+      return n;
     });
     const [a, b] = await Promise.all([
-      withReadOnlyScope(async () => [await read("k", "first", 30), await read("k", "SECOND-SHOULD-NOT-SHOW", 0)]),
-      withReadOnlyScope(async () => [await read("k", "second", 0), await read("k", "FIRST-SHOULD-NOT-SHOW", 30)]),
+      withReadOnlyScope(async () => [await read(), await read()]),
+      withReadOnlyScope(async () => [await read(), await read()]),
     ]);
     // Each scope memoised its OWN first answer; neither saw the other's,
     // although the second finished before the first.
-    expect(a).toEqual(["first", "first"]);
-    expect(b).toEqual(["second", "second"]);
+    expect(a).toEqual([1, 1]);
+    expect(b).toEqual([2, 2]);
+    expect(calls).toBe(2);
   });
 
   it("the scope ends with the call: inReadOnlyScope() is false afterwards", async () => {
@@ -253,6 +259,12 @@ describe("the read-only action scope", () => {
     const writes = [...pointer.matchAll(/jar\.set\(\s*ACTIVE_WORKSPACE_COOKIE[\s\S]*?\);\s*forgetReadOnlyScope\(\);/g)];
     expect(writes).toHaveLength((pointer.match(/jar\.set\(\s*ACTIVE_WORKSPACE_COOKIE/g) ?? []).length);
     expect(writes.length).toBeGreaterThan(0);
+    // The add_role RPC flips active_role too: both of its callers forget.
+    const auth = code("lib/auth/actions.ts");
+    for (const fn of ["completeOnboarding(formData: FormData)", "addRole(role: Role, formData?: FormData)"]) {
+      expect(auth.slice(auth.indexOf(`export async function ${fn}`))).toMatch(/\): Promise<void> \{\s*forgetReadOnlyScope\(\);/);
+    }
+    expect((auth.match(/rpc\("add_role"/g) ?? []).length).toBe(2);
   });
 
   it("a rejected read is not kept", async () => {
@@ -272,11 +284,13 @@ describe("the read-only action scope", () => {
     const APP = join(__dirname, "..", "..");
     const users: string[] = [];
     const walk = (dir: string) => {
-      for (const e of readdirSync(dir)) {
-        if (e === "node_modules" || e === ".next") continue;
-        const p = join(dir, e);
-        if (statSync(p).isDirectory()) walk(p);
-        else if (/\.(ts|tsx)$/.test(p) && !/\.test\.tsx?$/.test(p)) {
+      // Dirent types come with the listing itself: no separate stat call
+      // between the check and the read (CodeQL js/file-system-race).
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        if (e.name === "node_modules" || e.name === ".next") continue;
+        const p = join(dir, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (e.isFile() && /\.(ts|tsx)$/.test(p) && !/\.test\.tsx?$/.test(p)) {
           if (/withReadOnlyScope\(/.test(readFileSync(p, "utf8"))) users.push(relative(APP, p).replaceAll("\\", "/"));
         }
       }
@@ -288,7 +302,7 @@ describe("the read-only action scope", () => {
       "lib/supabase/request-scope.ts",
       "lib/world-state/context-actions.ts",
     ]);
-  });
+  }, 30_000); // a whole-tree scan: slow on a loaded disk
 
   it("the three resolutions are scoped only through readOnlyScoped, and stay request-cached for the render", () => {
     const APP = join(__dirname, "..", "..");
