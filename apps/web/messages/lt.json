@@ -6088,7 +6088,7 @@
     },
     "cookies": {
       "title": "Slapukų politika",
-      "intro": "Šiame puslapyje išvardyta, ką platforma šiandien iš tikrųjų saugo tavo naršyklėje. Sąmoningai — labai nedaug.",
+      "intro": "Būtinieji prisijungimo slapukai palaiko prisijungimą pereinant iš vieno puslapio į kitą. Techniniame įraše lm.consent.analytics.v1 naršyklė saugo pasirinkimą dėl analitikos ir jo datą, kad galėtume jo laikytis. Po 365 dienų prašome pasirinkti iš naujo. Saugomi įrašai dėl to automatiškai neištrinami.",
       "items": [
         {
           "name": "Prisijungimo slapukai",
@@ -6104,33 +6104,33 @@
         },
         {
           "name": "Prisijungimo bandymo žymė (lm.oauth.trace)",
-          "purpose": "Kortelės saugykla, pašalinama uždarius kortelę. Atsitiktinis kodas, susiejantis vieną prisijungimo bandymą su jo rezultatu, kad būtų galima ištirti nepavykusį prisijungimą. Būtina tavo pradėtam prisijungimui; joje nėra paskyros duomenų."
+          "purpose": "Kortelės saugykla, pašalinama uždarius kortelę. Atsitiktinis kodas, susiejantis vieną prisijungimo bandymą su jo rezultatu, kad būtų galima ištirti nepavykusį prisijungimą."
         }
       ],
       "localStorageNote": "Naršyklės saugykloje (ne slapukuose) taip pat laikomi keli tavo prašyti dalykai: šviesios ar tamsios temos pasirinkimas, tavo sprendimas dėl naudojimo matavimo ir smulkūs patogumai, pvz., paslėpti pranešimai, neseniai peržiūrėti įrašai ir kalbos įvesties kalba. Jie lieka tavo įrenginyje, ir juos bet kada gali išvalyti savo naršyklėje.",
       "noTracking": "Platformoje nėra reklamos ar trečiųjų šalių sekimo slapukų, ir niekas neperduodama trečiosioms šalims reklamai.",
       "settingsLink": "Slapukų nustatymai",
       "analyticsTitle": "Naudojimo matavimas — tik su tavo sutikimu",
-      "analyticsIntro": "Tau sutikus, matuojame, kaip naudojamasi produktu: kuriuos puslapius ir žingsnius žmonės pasiekia, registracijos žingsnius, kasdienį aktyvumą ir kuri kampanija atvedė lankytoją. Įvykiai saugomi mūsų pačių serveriuose ir, jei prisijungei, susiejami su tavo paskyra. Be tavo sutikimo nė vienas toliau išvardytas įrašas nesukuriamas ir iš tavo naršyklės nesiunčiamas joks matavimo įvykis.",
+      "analyticsIntro": "Tik gavę aiškų sutikimą dėl analitikos šioje naršyklėje tvarkome naršyklės analitikos duomenis ir įrašome pasirenkamąjį registracijos užbaigimo įvykį. Matuojame puslapių lankomumą, registracijos eigą ir kasdienį aktyvumą, taip pat nustatome, kuri kampanija paskatino apsilankyti. Įvykiai saugomi mūsų pačių serveriuose ir, jei prisijungei, susiejami su tavo paskyra. Kad aptiktume registracijos sutrikimus, atskirai skaičiuojame, kiek paskyrų sąrankų užbaigta per pastarąsias 7 dienas. Skaičiuojame pagal sąrankos užbaigimo laiką, įskaitant ir tas paskyras, kurių naudotojai atsisakė analitikos.",
       "analyticsItems": [
         {
           "name": "Pirmojo apsilankymo kampanija (lm.attr.first)",
-          "purpose": "Naršyklės saugykla. Pirmojo apsilankymo kampanijos žymos (utm_*), nukreipusi svetainė ir nusileidimo puslapis. Registruojantis jos nukopijuojamos į tavo paskyros įrašą, kad būtų galima suskaičiuoti, kuri kampanija tave atvedė."
+          "purpose": "Vietinėje saugykloje gali būti pirmojo užfiksuoto apsilankymo kampanijos žymos (utm_source, utm_medium, utm_campaign, utm_content), nukreipusi svetainė, pirmojo puslapio adreso šablonas ir įrašymo laikas. Kampanijos duomenys gali būti nukopijuoti į naują paskyrą. Pagal laiką tikriname, ar apsilankymas įvyko prieš registraciją."
         },
         {
           "name": "Sesijos identifikatorius (lm.pilot.session)",
-          "purpose": "Kortelės saugykla, pašalinama uždarius kortelę. Atsitiktinis identifikatorius, siunčiamas su kiekvienu matavimo įvykiu, kad vienos kortelės žingsnius būtų galima skaičiuoti kartu."
+          "purpose": "Kortelės saugykla, pašalinama uždarius kortelę. Atsitiktinis identifikatorius susieja viename naršyklės skirtuke užfiksuotus matavimo įvykius."
         },
         {
-          "name": "Aktyvumo žymės (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
-          "purpose": "Naršyklės saugykla. Paskutinė diena, kai naudojaisi platforma, ir žymė, kad vyksta registracija."
+          "name": "Aktyvumo žymės (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
+          "purpose": "Vietinėje saugykloje įrašoma paskutinė aktyvumo diena. Kiekvienos paskyros žymė rodo, ar registracijos patikra baigta (registracija įskaityta arba negali būti įskaityta), ar dar laukiama patikros. Žymės pavadinime naudojama iš paskyros identifikatoriaus gauta maišos reikšmė. Ji leidžia susieti žymę su paskyra. Per 30 dienų nuo pradinės paskyros sąrankos pabaigos apsilankius dar kartą galima įskaityti anksčiau neįskaitytą registraciją. Kiekviena paskyra skaičiuojama vieną kartą. Šis terminas taikomas patikrai."
         },
         {
-          "name": "Vienkartinio skaičiavimo žymės (lm.funnel.*)",
-          "purpose": "Kortelės saugykla. Neleidžia to paties matavimo įvykio suskaičiuoti du kartus."
+          "name": "Vienkartinio skaičiavimo žymės (lm.funnel.login_succeeded, lm.funnel.landing_fired, lm.funnel.<event>)",
+          "purpose": "Kortelės saugykla. Neleidžia to paties matavimo įvykio, pvz., puslapio peržiūros (lm.funnel.pricing_viewed.pricing), suskaičiuoti du kartus."
         }
       ],
-      "analyticsBasis": "Atsisakius ar atšaukus sutikimą, šie įrašai iš karto pašalinami iš šio įrenginio; jei prisijungei, ištrinama ir su tavo paskyra saugoma kampanija. Pats matavimas grindžiamas mūsų teisėtu interesu tobulinti produktą (BDAR 6 str. 1 d. f p.), ir gali jam prieštarauti, kaip aprašyta Privatumo politikoje."
+      "analyticsBasis": "Vietinės saugyklos analitikos įrašai neturi automatinio ištrynimo termino. Skirtuko įrašai saugomi iki jo uždarymo. Visus šiuos įrašus galima išvalyti anksčiau. Atsisakius analitikos arba atšaukus sutikimą pašaliname pasiekiamus analitikos įrašus iš šios naršyklės ir esamo skirtuko. Jei naudotojas prisijungęs, taip pat siunčiame serveriui prašymą pašalinti kampanijos duomenis iš paskyros. Naršyklės analitikos duomenis tvarkome tik gavę aiškų sutikimą. Sutikimą galima bet kada atšaukti."
     },
     "requestContact": "Norėdami užduoti klausimą ar pateikti prašymą dėl savo duomenų, susisiekite su mumis — jį peržiūrės žmogus.",
     "related": "Susiję puslapiai",
@@ -20986,9 +20986,9 @@
     },
     "control": {
       "title": "Naudojimo matavimas ir kampanijos priskyrimas",
-      "granted": "Leidai. Gali bet kada atšaukti — tada įrašai pašalinami iš šio įrenginio.",
-      "refused": "Atsisakei. Šiame įrenginyje matavimui niekas nesaugoma.",
-      "undecided": "Dar nepasirinkai, todėl matavimui niekas nesaugoma.",
+      "granted": "Leidai matuoti naudojimą. Sutikimą gali bet kada atšaukti.",
+      "refused": "Atsisakei naudojimo matavimo šioje naršyklėje.",
+      "undecided": "Šiuo metu nėra galiojančio pasirinkimo. Šioje naršyklėje naudojimas nematuojamas.",
       "allow": "Leisti",
       "refuse": "Atsisakyti"
     }

@@ -6088,7 +6088,7 @@
     },
     "cookies": {
       "title": "Polityka plików cookie",
-      "intro": "Ta strona wymienia, co platforma faktycznie przechowuje dzisiaj w Twojej przeglądarce. Celowo jest tego niewiele.",
+      "intro": "Niezbędne pliki cookie logowania podtrzymują sesję podczas przechodzenia między stronami. Wpis techniczny lm.consent.analytics.v1 przechowuje lokalnie decyzję dotyczącą analityki i jej datę, abyśmy mogli ją respektować. Po 365 dniach pytamy ponownie. Zapisane dane nie są wtedy automatycznie usuwane.",
       "items": [
         {
           "name": "Pliki cookie logowania",
@@ -6104,33 +6104,33 @@
         },
         {
           "name": "Znacznik próby logowania (lm.oauth.trace)",
-          "purpose": "Pamięć karty, usuwana po jej zamknięciu. Losowy kod łączący jedną próbę logowania z jej wynikiem, aby można było zbadać nieudane logowanie. Niezbędny dla rozpoczętego przez Ciebie logowania; nie zawiera danych konta."
+          "purpose": "Pamięć karty, usuwana po jej zamknięciu. Losowy kod łączący jedną próbę logowania z jej wynikiem, aby można było zbadać nieudane logowanie."
         }
       ],
       "localStorageNote": "Pamięć przeglądarki (nie pliki cookie) przechowuje też kilka elementów, o które sam poprosiłeś: wybór jasnego lub ciemnego motywu, Twoją decyzję w sprawie pomiaru korzystania oraz drobne udogodnienia, np. ukryte powiadomienia, ostatnio oglądane pozycje i język wprowadzania głosowego. Pozostają one na Twoim urządzeniu i w każdej chwili możesz je wyczyścić w przeglądarce.",
       "noTracking": "Na platformie nie ma reklamowych ani śledzących plików cookie stron trzecich i nic nie jest przekazywane stronom trzecim w celach reklamowych.",
       "settingsLink": "Ustawienia cookies",
       "analyticsTitle": "Pomiar korzystania — tylko za Twoją zgodą",
-      "analyticsIntro": "Za Twoją zgodą mierzymy, jak korzysta się z produktu: które strony i kroki są osiągane, kroki rejestracji, codzienną aktywność oraz która kampania przyprowadziła odwiedzającego. Zdarzenia są przechowywane na naszych własnych serwerach i, jeśli jesteś zalogowany, powiązane z Twoim kontem. Bez Twojej zgody żaden z poniższych elementów nie jest zapisywany i żadne zdarzenie pomiarowe nie jest wysyłane z Twojej przeglądarki.",
+      "analyticsIntro": "Dane analityczne z przeglądarki przetwarzamy i opcjonalne zdarzenie analityczne zakończenia rejestracji zapisujemy dopiero po uzyskaniu wyraźnej zgody na analitykę w tej przeglądarce. Mierzymy odwiedziny stron, etapy rejestracji i codzienną aktywność oraz ustalamy, która kampania przyciągnęła użytkownika. Zdarzenia są przechowywane na naszych własnych serwerach i, jeśli jesteś zalogowany, powiązane z Twoim kontem. Aby wykrywać problemy z rejestracją, osobno zliczamy konta, których konfigurację zakończono w ciągu ostatnich 7 dni. Korzystamy w tym celu z czasu zakończenia konfiguracji i uwzględniamy również konta osób, które odmówiły zgody na analitykę.",
       "analyticsItems": [
         {
           "name": "Kampania pierwszej wizyty (lm.attr.first)",
-          "purpose": "Pamięć przeglądarki. Tagi kampanii (utm_*), strona odsyłająca i strona wejścia przy pierwszej wizycie. Przy rejestracji są kopiowane do rekordu Twojego konta, aby można było policzyć kampanię, która Cię przyprowadziła."
+          "purpose": "W pamięci lokalnej możemy zapisać parametry kampanii (utm_source, utm_medium, utm_campaign, utm_content), witrynę odsyłającą, wzorzec adresu strony wejściowej oraz czas pierwszej zarejestrowanej wizyty. Dane kampanii mogą zostać skopiowane na nowe konto. Czas wizyty pozwala sprawdzić, czy poprzedzała ona rejestrację."
         },
         {
           "name": "Identyfikator sesji (lm.pilot.session)",
-          "purpose": "Pamięć karty, usuwana po jej zamknięciu. Losowy identyfikator wysyłany z każdym zdarzeniem pomiarowym, aby kroki w jednej karcie liczyć razem."
+          "purpose": "Pamięć karty, usuwana po jej zamknięciu. Losowy identyfikator łączy zdarzenia pomiarowe w jednej karcie przeglądarki."
         },
         {
-          "name": "Znaczniki aktywności (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
-          "purpose": "Pamięć przeglądarki. Ostatni dzień Twojej aktywności i znacznik, że trwa rejestracja."
+          "name": "Znaczniki aktywności (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
+          "purpose": "Pamięć lokalna zawiera ostatni dzień aktywności oraz znacznik dla każdego konta. Pokazuje on, czy sprawdzanie rejestracji zakończono (została zliczona lub nie kwalifikuje się do zliczenia), czy nadal czeka na sprawdzenie. Nazwa zawiera skrót obliczony z identyfikatora konta. Można go powiązać z kontem. Podczas kolejnej wizyty w ciągu 30 dni od zakończenia wstępnej konfiguracji możemy jeszcze zliczyć rejestrację. Liczymy ją raz na konto. Termin dotyczy sprawdzenia."
         },
         {
-          "name": "Znaczniki jednorazowego liczenia (lm.funnel.*)",
-          "purpose": "Pamięć karty. Zapobiega dwukrotnemu policzeniu tego samego zdarzenia pomiarowego."
+          "name": "Znaczniki jednorazowego liczenia (lm.funnel.login_succeeded, lm.funnel.landing_fired, lm.funnel.<event>)",
+          "purpose": "Pamięć karty. Zapobiega dwukrotnemu policzeniu tego samego zdarzenia pomiarowego, np. wyświetlenia strony (lm.funnel.pricing_viewed.pricing)."
         }
       ],
-      "analyticsBasis": "Odmowa lub wycofanie zgody od razu usuwa te elementy z tego urządzenia; jeśli jesteś zalogowany, usuwana jest też kampania przechowywana z Twoim kontem. Sam pomiar opiera się na naszym prawnie uzasadnionym interesie w ulepszaniu produktu (art. 6 ust. 1 lit. f RODO) i możesz się mu sprzeciwić w sposób opisany w Polityce prywatności."
+      "analyticsBasis": "Lokalne dane analityczne nie wygasają automatycznie. Dane karty pozostają do jej zamknięcia. Oba rodzaje danych można usunąć wcześniej. W razie odmowy lub wycofania zgody usuwamy dostępne dane analityczne z tej przeglądarki i bieżącej karty. Jeśli użytkownik jest zalogowany, wysyłamy też do serwera żądanie usunięcia danych kampanii z konta. Dane analityczne z przeglądarki przetwarzamy tylko za Twoją wyraźną zgodą. Możesz ją wycofać w każdej chwili."
     },
     "requestContact": "Aby zadać pytanie lub zgłosić żądanie dotyczące swoich danych, skontaktuj się z nami — sprawę rozpatrzy człowiek.",
     "related": "Powiązane strony",
@@ -20986,9 +20986,9 @@
     },
     "control": {
       "title": "Pomiar korzystania i przypisanie kampanii",
-      "granted": "Zgoda została wyrażona. Możesz ją w każdej chwili wycofać — wtedy wpisy zostaną usunięte z tego urządzenia.",
-      "refused": "Odmówiono zgody. Na tym urządzeniu nic nie jest zapisywane na potrzeby pomiaru.",
-      "undecided": "Wybór nie został jeszcze dokonany, więc nic nie jest zapisywane na potrzeby pomiaru.",
+      "granted": "Pomiar jest dozwolony. Zgodę możesz wycofać w każdej chwili.",
+      "refused": "Nie wyrażono zgody na pomiar w tej przeglądarce.",
+      "undecided": "Brak aktualnej decyzji. Pomiar w tej przeglądarce jest wyłączony.",
       "allow": "Zezwól",
       "refuse": "Odmów"
     }
