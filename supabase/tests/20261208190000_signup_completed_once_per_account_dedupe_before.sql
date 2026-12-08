@@ -46,6 +46,10 @@ begin
   reset role;
   if v_res <> 'recorded' then raise exception 'FAIL D5 setup: the recorder answered %', v_res; end if;
 end $$;
+-- Back to the owner script (no caller id) for the setup below: the claims set
+-- above last for this transaction, and profiles.email is bound to the
+-- caller's identity (20260829120000).
+do $$ begin perform set_config('request.jwt.claims', '', true); end $$;
 
 -- THE ROLLBACK's first step (R0 of the rollback file, the same statement):
 -- while the guard stands, the recorder's rows join the cutover row's trusted
