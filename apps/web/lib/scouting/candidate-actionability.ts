@@ -85,6 +85,13 @@ export type CandidateActionabilityV1 =
 /** Interest states that mean the worker stepped back from this opportunity. */
 const WITHDRAWN_INTEREST = new Set(["withdrawn"]);
 
+/** The worker stepped back from THIS need (rule 3 below). Exported so a
+ *  server action that re-checks a single pair applies this same rule, never
+ *  a copy of it. */
+export function isInterestWithdrawn(interestStatus: string | null | undefined): boolean {
+  return WITHDRAWN_INTEREST.has((interestStatus ?? "").trim().toLowerCase());
+}
+
 /**
  * Employer-side shortlist states that are a FINAL decision on this
  * candidate for this need. `saved` / `interested` / `reviewed` are all
@@ -147,8 +154,7 @@ export function candidateActionability(
     return { kind: "not_actionable", reason: "worker_not_discoverable" };
   }
 
-  const interest = (input.interestStatus ?? "").trim().toLowerCase();
-  if (WITHDRAWN_INTEREST.has(interest)) {
+  if (isInterestWithdrawn(input.interestStatus)) {
     return { kind: "not_actionable", reason: "worker_withdrew_interest" };
   }
 

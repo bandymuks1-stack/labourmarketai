@@ -1,3 +1,5 @@
+import { workspaceHref } from "@/lib/navigation/workspace-href";
+
 const DOCUMENTS = "/dashboard/documents";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -24,7 +26,7 @@ export function documentNoticeHref(
   const valid = documentId(id);
   if (!valid) return DOCUMENTS;
   const org = entity === "org_document" ? documentId(organizationId) : null;
-  return `${DOCUMENTS}?${TARGETS[entity]}=${valid}${org ? `&org=${org}` : ""}`;
+  return workspaceHref(`${DOCUMENTS}?${TARGETS[entity]}=${valid}`, org);
 }
 
 /** The `?org=` a document notice names, when it is a uuid. */

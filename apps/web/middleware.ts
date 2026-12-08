@@ -3,9 +3,11 @@ import { NextResponse, NextRequest } from "next/server";
 import createIntlMiddleware from "next-intl/middleware";
 import { createServerClient } from "@supabase/ssr";
 import { routing } from "@/lib/i18n/routing";
+import { DASHBOARD_DIRECTORY_HEADER, dashboardDocumentDirectory } from "@/lib/navigation/dashboard-goal";
 import {
   DASHBOARD_ORG_LINK_HEADER,
   DASHBOARD_PATHNAME_HEADER,
+  DASHBOARD_SEARCH_HEADER,
   isDashboardPath,
   stripLocaleSegment,
 } from "@/lib/auth/role-gated-routes";
@@ -268,7 +270,9 @@ function hasFreshAccessToken(request: NextRequest): boolean {
  * So each gets exactly one value, and they are different values because the two
  * gates ask different questions:
  *   - the dashboard asks "which route is this?" → the locale-stripped path,
- *     which `ROLE_GATED_PREFIXES` turns into a required role;
+ *     which `ROLE_GATED_PREFIXES` turns into a required role — and, for the
+ *     company gate's `?org=` workspace recovery only, the verbatim query
+ *     (`DASHBOARD_SEARCH_HEADER`, interpreted by lib/auth/org-link-recovery.ts);
  *   - onboarding asks "where was this person going?" → the resolved safe
  *     return path, because an already-onboarded visitor must land on the
  *     invite/door they followed, not on a bare dashboard.
@@ -289,6 +293,10 @@ function hasFreshAccessToken(request: NextRequest): boolean {
  *     and "where would that go", never "who may go there".
  */
 function withGateHeaders(request: NextRequest): NextRequest {
+  // Strip the internal scheduling hint before any early return. next-intl
+  // forwards these headers. Keep the original action request and its body.
+  request.headers.delete(DASHBOARD_DIRECTORY_HEADER);
+
   // GET ONLY, and not for lack of ambition. Per the Fetch spec, constructing a
   // Request from another Request adopts its body and marks the original as
   // used — so cloning a server-action POST here could disturb the body before
@@ -309,6 +317,12 @@ function withGateHeaders(request: NextRequest): NextRequest {
   const headers = new Headers(request.headers);
   if (dashboard) {
     headers.set(DASHBOARD_PATHNAME_HEADER, path);
+    // Verbatim, never interpreted here: the company gate's `?org=` workspace
+    // recovery reads it (lib/auth/org-link-recovery.ts).
+    headers.set(DASHBOARD_SEARCH_HEADER, request.nextUrl.search);
+    // Only the two exact directory documents need their links before the shell flushes.
+    const directory = dashboardDocumentDirectory(path, request.nextUrl.searchParams, headers);
+    if (directory) headers.set(DASHBOARD_DIRECTORY_HEADER, directory);
     // Always written ("0" too), so an inbound value never survives.
     headers.set(DASHBOARD_ORG_LINK_HEADER, request.nextUrl.searchParams.has("org") ? "1" : "0");
   }

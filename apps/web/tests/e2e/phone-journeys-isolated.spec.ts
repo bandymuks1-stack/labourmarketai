@@ -20,6 +20,7 @@ import {
   verifyCompanyAsLocalAdmin,
   onboardInvited,
 } from "./isolated-web-a-helpers";
+import { expectOrgBoundAddress, expectOrgBoundPage, openEducationView } from "./education-view-link";
 
 /** The profile's block that holds a section (decision 0034: one block per screen, `?tab=`). */
 function profileTabOf(hash: string): string {
@@ -1064,8 +1065,8 @@ for (const phone of PHONES) {
     });
 
     for (const c of [
-      { key: "c", name: "education", hash: "cv-education", prefix: "worker-education", field: "institution", table: "worker_education", column: "institution_name", type: "Vocational", remove: '[data-testid^="worker-education-remove-"]' },
-      { key: "d", name: "achievement", hash: "cv-achievements", prefix: "worker-achievements", field: "title", table: "worker_achievements", column: "title", type: null, remove: '[data-testid^="worker-achievements-remove-"]' },
+      { key: "c", name: "education", hash: "cv-education", prefix: "worker-education", field: "institution", table: "worker_education", column: "institution_name", type: "Vocational", remove: '[data-testid^="worker-education-remove-"]', confirm: '[data-testid^="worker-education-remove-"][data-testid$="-yes"]', editName: (n: string) => `Edit ${n}` },
+      { key: "d", name: "achievement", hash: "cv-achievements", prefix: "worker-achievements", field: "title", table: "worker_achievements", column: "title", type: null, remove: '[data-testid^="worker-achievements-remove-"]', confirm: null, editName: (_n: string) => "Edit" },
     ] as const) {
       test(`M-11${c.key} (${phone.name}). ${c.name}: added, stored, back after a reload, edited, removed`, async ({ browser }) => {
         const { page, done } = await signedInOnPhone(browser, phone, worker);
@@ -1093,7 +1094,7 @@ for (const phone of PHONES) {
         await expect(rowOf(sec, first), "back after a reload, once").toHaveCount(1, { timeout: 30_000 });
         proof(c.name, "added: answered, stored once, back after a reload");
 
-        await rowOf(sec, first).getByRole("button", { name: "Edit", exact: true }).tap();
+        await rowOf(sec, first).getByRole("button", { name: c.editName(first), exact: true }).tap();
         form = sec.getByTestId(`${c.prefix}-form`);
         await expect(form.getByTestId(`${c.prefix}-${c.field}`), "the edit opens with the saved text").toHaveValue(first);
         await form.getByTestId(`${c.prefix}-${c.field}`).fill(edited);
@@ -1106,6 +1107,8 @@ for (const phone of PHONES) {
         proof(c.name, "edited: answered, stored in place, back after a reload");
 
         await rowOf(sec, edited).locator(c.remove).first().tap();
+        // Education removal asks once (InlineConfirm, FN-11.2 S12).
+        if (c.confirm) await rowOf(sec, edited).locator(c.confirm).first().tap();
         await expect(rowOf(sec, edited), "the removed row is gone").toHaveCount(0, { timeout: 30_000 });
         await expect.poll(stored, { message: "removed from the store", timeout: 30_000 }).toEqual([]);
         await expect(rowOf(await section(), edited), "stays removed after a reload").toHaveCount(0);
@@ -1678,7 +1681,7 @@ for (const phone of PHONES) {
       await sheetTo(page, "area:education");
       await expect(page.getByTestId("company-education")).toBeVisible({ timeout: 30_000 });
       await fitsTheScreen(page, "the education home");
-      await page.locator('a[href$="?view=learners"]').tap();
+      await openEducationView(page, "learners", { expectedOrg: t.orgId, tap: true });
       await expect(page.getByTestId("institution-learners")).toBeVisible();
       await expect(page.getByTestId("institution-programs")).toHaveCount(0);
       await fitsTheScreen(page, "the institution's learner list");
@@ -1729,9 +1732,12 @@ for (const phone of PHONES) {
       await expect(teamView).toHaveCount(0);
       await thumbSized(membersCard, "the members card");
       await membersCard.tap();
-      await expect(page).toHaveURL(/\/dashboard\/company\/people\?view=members$/);
+      await expectOrgBoundPage(page, /^\/en\/dashboard\/company\/people$/, "members", t.orgId, "the members view");
       await expect(members).toBeVisible({ timeout: 30_000 });
-      await expect(main.getByTestId("company-people-back")).toHaveAttribute("href", "/en/dashboard/company/people?view=menu");
+      expectOrgBoundAddress(
+        String(await main.getByTestId("company-people-back").getAttribute("href")),
+        /^\/en\/dashboard\/company\/people$/, "menu", t.orgId, "the back link",
+      );
       await expect(main.getByTestId("company-people-functions")).toHaveCount(0);
       await expect(teamView).toHaveCount(0);
       await fitsTheScreen(page, "the institution's people page");

@@ -5,6 +5,7 @@ import {
   detectConflicts,
   type PlanningItem,
 } from "@/lib/planning/planning-model";
+import { rowWorkspaceOf } from "@/lib/navigation/workspace-href";
 
 /**
  * Context Intelligence Engine — PURE core (rebuild phase 3).
@@ -97,6 +98,43 @@ export function buildWorkContext(
       (it) => it.sourceType !== "journal",
     ).length,
   };
+}
+
+/**
+ * THE ORGANIZATION A DAY'S DEADLINES BELONG TO (PR #4014 round 9). The day
+ * chip opens the planning page — an organization destination — for the
+ * deadlines that landed on `day`. Each deadline's organization is its own
+ * (`organizationId`) or that of the project it belongs to (the project band
+ * the same read returned). Exactly one organization → that id; none, or
+ * several → null (the chip stays bare; ambiguity is never guessed). Pure.
+ */
+export function dayOrganizationOf(items: readonly PlanningItem[], day: string): string | null {
+  const projectOrganization = new Map<string, string>();
+  for (const it of items) {
+    if (it.sourceType === "project" && it.organizationId) projectOrganization.set(it.sourceId, it.organizationId);
+  }
+  const organizations = new Set<string>();
+  for (const it of items) {
+    if (!DEADLINE_SOURCES.has(it.sourceType) || it.startDate !== day) continue;
+    const own = it.organizationId ?? (it.projectId ? projectOrganization.get(it.projectId) : undefined);
+    if (own) organizations.add(own);
+  }
+  return organizations.size === 1 ? [...organizations][0]! : null;
+}
+
+/**
+ * The workspace the day chip may bind (PR #4014 round 10): the day's one
+ * organization ONLY when it is one of the viewer's own workspaces. A worker's
+ * deadline on a client organization they are not a member of names that
+ * client — a link bound to it would open "workspace unavailable" — so the
+ * chip stays bare. Pure.
+ */
+export function dayWorkspaceOf(
+  items: readonly PlanningItem[],
+  day: string,
+  workspaces: readonly { readonly id: string; readonly kind: string }[],
+): string | null {
+  return rowWorkspaceOf(dayOrganizationOf(items, day), workspaces);
 }
 
 /** The next logical step the REAL data supports. Order = priority. */

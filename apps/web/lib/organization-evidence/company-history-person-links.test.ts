@@ -40,8 +40,9 @@ describe("no link to a card this organization does not hold", () => {
 
   it("a chip opens the company's own card, never a person's page directly (the card carries that link, on the person's own confirmation)", () => {
     const block = ui.slice(ui.indexOf('data-testid="company-place-people"'), ui.indexOf("company-place-timeline"));
-    // The card of THIS organization; `?org=` keeps the organization the history was read for.
-    expect(block).toContain("href={`/dashboard/company/people/${pp.id}${organizationId ? `?org=${encodeURIComponent(organizationId)}` : \"\"}`");
+    // The card of THIS organization; `?org=` names the organization the
+    // history read RESOLVED (PR #4014 round 12), also when the URL had none.
+    expect(block).toContain("href={`/dashboard/company/people/${pp.id}?org=${encodeURIComponent(load.organizationId)}`");
     expect(block).not.toContain("/dashboard/people/");
   });
 
