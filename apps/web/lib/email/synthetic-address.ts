@@ -8,8 +8,9 @@
  * them and answers `suppressed_synthetic_address` instead.
  *
  * Deliberately narrow: only the `qa.` local part WITH a `+tag`, only our own
- * domain. `qa.invited@labourmarket.ai` (no plus) is the real QA mailbox and
- * stays deliverable; every other address is untouched.
+ * domain. The plain QA mailbox addresses (no plus; one per mail walk, e.g.
+ * `qa.invited2@`, `qa.reset1@`, `qa.signup1@` — PROD_QA_MAILBOX_ADDRESSES) stay
+ * deliverable; every other address is untouched.
  */
 const SYNTHETIC_QA_PLUS_ADDRESS = /^qa\.[^@+\s]+\+[^@\s]+@labourmarket\.ai$/i;
 

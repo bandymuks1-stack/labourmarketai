@@ -27,8 +27,8 @@ import {
  * searches + alerts, 5.7 e-mail notifications, 5.9 weekly digest).
  *
  * Runs only in `.github/workflows/prod-qa-walk.yml` (spec=alert-mail), signed
- * in to `qa.invited@labourmarket.ai` (the one synthetic address whose mail
- * lands in the owner's read-only QA mailbox, `prod-qa-imap.ts`). The account
+ * in to the invited walk's current cycle account (`PROD_QA_INVITED_EMAIL`,
+ * whose mail lands in the owner's read-only QA mailbox, `prod-qa-imap.ts`). The account
  * is created by the owner (`prod-qa-invited-provision.yml`, confirmed,
  * passwordless, no role); the walk never creates one.
  *

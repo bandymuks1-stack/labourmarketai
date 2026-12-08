@@ -11,13 +11,15 @@
 --       no longer the synthetic one (erasure pseudonymised it)
 --   G3  afterwards no invitation carries the synthetic reference
 -- Then run docs/qa/invited-worker-orphans.sql: every count must be 0.
+-- The constants name the CURRENT invited cycle only (qa.invited2@ / mbx3, owner decision
+-- 2026-12-08); rotate them with PROD_QA_INVITED_EMAIL and QA_INVITED_REFERENCE.
 
 begin;
 
 do $$
 declare
-  c_email constant text := 'qa.invited@labourmarket.ai';
-  c_ref   constant text := 'QA-SYNTHETIC-invited-mbx2';
+  c_email constant text := 'qa.invited2@labourmarket.ai';
+  c_ref   constant text := 'QA-SYNTHETIC-invited-mbx3';
   v_n int;
 begin
   if exists (select 1 from auth.users where lower(email) = c_email) then

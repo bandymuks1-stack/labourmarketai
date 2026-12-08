@@ -3,10 +3,11 @@
  * The synthetic INVITED worker for the "registers without the link" walk
  * (owner decision 2026-10-28).
  *
- *   --provision  1. stores ONE synthetic partner referral for
- *                   `qa.invited@labourmarket.ai` through the SAME database
+ *   --provision  1. stores ONE synthetic partner referral for the invited
+ *                   walk's own cycle address (`PROD_QA_INVITED_EMAIL`, now
+ *                   `qa.invited2@labourmarket.ai`) through the SAME database
  *                   function the partner door calls (`receive_external_referral_v1`,
- *                   service_role only). Reference `QA-SYNTHETIC-invited-mbx2`,
+ *                   service_role only). Reference `QA-SYNTHETIC-invited-mbx3`,
  *                   consent text marked QA-SYNTHETIC, empty declared context.
  *                   That function writes the invitation and an audit row and
  *                   calls nobody — the partner is not contacted.
@@ -14,7 +15,8 @@
  *                   passwordless, `app_metadata.qa_synthetic = true`, NO role or
  *                   locale — so onboarding starts like a real new account's and
  *                   the person arrives WITHOUT `?next=/invite/<token>`.
- *   --revoke     bans the account (sessions die). Deleting the account and its
+ *   --revoke     bans the invited cycle account only (sessions die); no other
+ *                walk's address is reachable from here. Deleting the account and its
  *                rows is the owner's separate, guarded SQL
  *                (`docs/qa/invited-worker-purge.sql`), because service_role holds
  *                no table grant on `invitations` and the accepted invitation
@@ -41,7 +43,11 @@ const ACK = "--i-understand-production";
 // owner clean-up (docs/qa/invited-worker-invitation-cleanup.sql) was not run, so a
 // replay answered `duplicate` and the new account met no live invitation. A new
 // reference starts a clean cycle; the clean-up and purge SQL name it.
-export const QA_INVITED_REFERENCE = "QA-SYNTHETIC-invited-mbx2";
+// mbx3 (2026-12-08, owner decision: separate address per walk): the cycle moved to its
+// own address `qa.invited2@`; `qa.invited@` (mbx1/mbx2) is retired and left as it is,
+// because its immutable audit rows block a purge. Rotate the address
+// (PROD_QA_INVITED_EMAIL), this reference and the two SQL constants together.
+export const QA_INVITED_REFERENCE = "QA-SYNTHETIC-invited-mbx3";
 
 function fail(message: string): void {
   console.error(`[prod-qa-invited] ${message}`);

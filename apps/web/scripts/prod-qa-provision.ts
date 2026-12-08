@@ -50,6 +50,8 @@ import {
   PROD_QA_BUYER_EMAIL,
   PROD_QA_FRESH_IDENTITIES,
   PROD_QA_LIVING_CV_EMAIL,
+  PROD_QA_MAIL_RESET_EMAIL,
+  PROD_QA_SIGNUP_EMAIL,
   PROD_QA_WORKER_EMAIL,
   ProdQaGuardError,
   assertProdQaTarget,
@@ -100,6 +102,14 @@ async function main(): Promise<void> {
       return;
     }
     throw err;
+  }
+
+  // The sign-up walk's address is created ONLY by the walk itself, through the
+  // real form, and deleted again by it (scripts/prod-qa-signup-form.ts). An
+  // owner-provisioned account there would stop that walk and is never made here.
+  if (target.email === PROD_QA_SIGNUP_EMAIL) {
+    fail("refusing: the sign-up walk's address is created only by the sign-up walk itself (owner decision 2026-12-08).");
+    return;
   }
 
   // Origin + identity only. Never the key.
@@ -161,6 +171,8 @@ async function main(): Promise<void> {
           ? "labourmarket.ai production — read-only Living CV screens (coordinator order 2026-11-23, owner-approved grant)"
           : target.email === PROD_QA_BUYER_EMAIL
           ? "labourmarket.ai production E2E — buyer workspace 6.4 (owner decision 2026-10-26)"
+          : target.email === PROD_QA_MAIL_RESET_EMAIL
+          ? "labourmarket.ai production E2E — password reset by mail, its own address (owner decisions D-4 2026-11-01, 2026-12-08)"
           : "labourmarket.ai production E2E — fresh activation (owner decision 2026-10-26)"
         : "labourmarket.ai production E2E — EMPLOYEE_BETA_PRODUCTION_GATE",
       qa_provisioned_by: "owner",

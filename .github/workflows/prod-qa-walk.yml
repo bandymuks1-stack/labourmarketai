@@ -122,15 +122,16 @@ on:
           # Owner decision 2026-10-26: the buyer workspace (6.4) with the one owner-created buyer. Dispatch only.
           - buyer-workspace
           # Owner decision D-4 (2026-11-01): password reset proven by the mail that really arrives in
-          # the owner's synthetic QA mailbox (read-only). Dispatch only, never in the rotation; skips
+          # the owner's synthetic QA mailbox (read-only), on its OWN account qa.reset1@ (owner-created once:
+          # prod-qa-fresh-provision.yml who=mailreset; owner decision 2026-12-08). Dispatch only, never in the rotation; skips
           # itself until the PROD_QA_IMAP_* secrets exist in the production-qa environment.
           - mail-reset
           # Journey J-15 (4.9 / 5.7 / 5.9): a job alert for a new matching live ad reaches the QA mailbox
           # and its link opens the public job page signed out. Dispatch only, never in the rotation; signs
-          # in to the owner-created qa.invited@ account (prod-qa-invited-provision.yml) and erases it at the end.
+          # in to the owner-created invited cycle account (qa.invited2@, prod-qa-invited-provision.yml) and erases it at the end.
           - alert-mail
           # Register row 5.9 (owner 2026-11-02): the weekly digest E-MAIL, proven by the real Monday 07:00 UTC
-          # sweep, in two dispatches on the owner-created qa.invited@ account. digest-setup (Tue..Sun) stores the
+          # sweep, in two dispatches on the owner-created invited cycle account (qa.invited2@). digest-setup (Tue..Sun) stores the
           # digest e-mail consent and one journal entry and KEEPS the account; digest-check (the Monday after,
           # after 07:05 UTC, no sign-in that day before it) reads the mail, opens its link and erases the account.
           # Dispatch only, never in the rotation.
@@ -166,7 +167,7 @@ on:
           # Owner P0 2026-11-09: account-deletion self-cancel on the synthetic worker2 only (files, confirms when the minted sign-in
           # is fresh, reads the 30-day date, cancels; afterAll always cancels) + the public 30-day / 7-day copy. Dispatch only.
           - deletion-cancel
-          # Register 1.1: ONE real sign-up through the form with the synthetic mailbox address, confirmed by the mail that
+          # Register 1.1: ONE real sign-up through the form with its OWN synthetic mailbox address (qa.signup1@), confirmed by the mail that
           # arrives, onboarded as a worker. The ONLY walk that creates an account: each dispatch is the owner's decision.
           # A precheck stops it when the account already exists; the clean-up deletes the account and fails if anything is left.
           - signup-form
@@ -532,7 +533,8 @@ jobs:
               || echo "::warning::qa.buyer+act1 not mintable — the buyer role of ux-metrics is recorded BLOCKED"
           fi
           if [ "${{ needs.debounce.outputs.spec }}" = "invited-worker" ] || [ "${{ needs.debounce.outputs.spec }}" = "alert-mail" ] || [ "${{ needs.debounce.outputs.spec }}" = "digest-setup" ] || [ "${{ needs.debounce.outputs.spec }}" = "digest-check" ]; then
-            mint_existing "qa.invited@labourmarket.ai" invited
+            # The invited walk's own cycle address (PROD_QA_INVITED_EMAIL; owner decision 2026-12-08).
+            mint_existing "qa.invited2@labourmarket.ai" invited
           fi
           # employee-beta-gate.spec.ts reads the original single-worker file.
           install -m 600 tests/e2e/.storage-state.prod-qa.worker2.json tests/e2e/.storage-state.prod-qa.json
@@ -564,7 +566,6 @@ jobs:
           PROD_QA_IMAP_HOST: ${{ (needs.debounce.outputs.spec == 'mail-reset' || needs.debounce.outputs.spec == 'invited-worker' || needs.debounce.outputs.spec == 'alert-mail' || needs.debounce.outputs.spec == 'digest-setup' || needs.debounce.outputs.spec == 'digest-check' || needs.debounce.outputs.spec == 'signup-form') && secrets.PROD_QA_IMAP_HOST || '' }}
           PROD_QA_IMAP_USER: ${{ (needs.debounce.outputs.spec == 'mail-reset' || needs.debounce.outputs.spec == 'invited-worker' || needs.debounce.outputs.spec == 'alert-mail' || needs.debounce.outputs.spec == 'digest-setup' || needs.debounce.outputs.spec == 'digest-check' || needs.debounce.outputs.spec == 'signup-form') && secrets.PROD_QA_IMAP_USER || '' }}
           PROD_QA_IMAP_PASS: ${{ (needs.debounce.outputs.spec == 'mail-reset' || needs.debounce.outputs.spec == 'invited-worker' || needs.debounce.outputs.spec == 'alert-mail' || needs.debounce.outputs.spec == 'digest-setup' || needs.debounce.outputs.spec == 'digest-check' || needs.debounce.outputs.spec == 'signup-form') && secrets.PROD_QA_IMAP_PASS || '' }}
-          PROD_QA_MAIL_ADDRESS: qa.invited@labourmarket.ai
           # Each of the two writing walks runs only under its own name.
           PROD_QA_SIGNUP_WALK: ${{ needs.debounce.outputs.spec == 'signup-form' && '1' || '0' }}
           PROD_QA_NEED_WALK: ${{ needs.debounce.outputs.spec == 'need-intake' && '1' || '0' }}

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import { test, expect, type Browser, type Page } from "./prod-walk";
 
+import { PROD_QA_MAIL_RESET_EMAIL } from "../../lib/testing/prod-qa-guard";
 import { assertSyntheticAddress, imapConfigured, nextUid, waitForMailLink } from "./prod-qa-imap";
 
 /**
@@ -23,13 +24,15 @@ import { assertSyntheticAddress, imapConfigured, nextUid, waitForMailLink } from
  * Nothing else about the account changes — except that this passwordless
  * synthetic account keeps the last random password, which nobody knows.
  *
- * The address is the QA mailbox's own `qa.invited@` (the mailbox host refuses
- * plus addresses; owner D-4 result 2026-11-02): the synthetic invited worker.
- * Run this walk BEFORE spec=invited-worker, whose clean-up erases that account.
- * That account has no role yet, so after the reset the site may land it on
+ * The address is the walk's OWN `PROD_QA_MAIL_RESET_EMAIL` (`qa.reset1@`; owner
+ * decision 2026-12-08: no walk shares an address), a plain address because the
+ * mailbox host refuses plus addresses (owner D-4 result 2026-11-02). The owner
+ * creates the account once (prod-qa-fresh-provision.yml, who=mailreset); no
+ * other walk revokes or erases it, so the order of walks no longer matters.
+ * The account has no role, so after the reset the site may land it on
  * onboarding instead of the dashboard.
  */
-const ADDRESS = process.env.PROD_QA_MAIL_ADDRESS ?? "qa.invited@labourmarket.ai";
+const ADDRESS = PROD_QA_MAIL_RESET_EMAIL;
 const ENABLED = process.env.PROD_QA_WALK === "1" && imapConfigured() && Boolean(process.env.PROD_QA_SUPABASE_URL);
 test.skip(!ENABLED, "production walk: runs only in prod-qa-walk.yml with the QA mailbox secrets (owner D-4)");
 // Two mails, each up to 3 min, plus the 65 s cool-down between them.

@@ -2,14 +2,17 @@ name: prod-qa-invited-provision
 run-name: prod-qa-invited-provision ${{ inputs.action }}
 
 # OWNER-DISPATCH ONLY (owner decision 2026-10-28). The synthetic INVITED worker
-# `qa.invited@labourmarket.ai` for the "registers without the link" walk
-# (prod-qa-walk.yml spec=invited-worker):
+# for the "registers without the link" walk (prod-qa-walk.yml spec=invited-worker),
+# at the invited walk's OWN cycle address `qa.invited2@labourmarket.ai`
+# (PROD_QA_INVITED_EMAIL; owner decision 2026-12-08: no walk shares an address —
+# the mail-reset and sign-up walks have their own; the retired `qa.invited@`
+# is no longer allowlisted, so neither action below can reach it):
 #
 #   provision-invited  one synthetic partner referral addressed to that address
-#                      (reference QA-SYNTHETIC-invited-mbx2, through the partner
+#                      (reference QA-SYNTHETIC-invited-mbx3, through the partner
 #                      door's own database function — nobody is contacted), then
 #                      the account: confirmed, passwordless, qa_synthetic, NO role.
-#   revoke-invited     bans the account (sessions die). The account and its rows
+#   revoke-invited     bans the invited cycle account only (sessions die). The account and its rows
 #                      are deleted by the owner's guarded SQL
 #                      (docs/qa/invited-worker-purge.sql), then checked with the
 #                      read-only docs/qa/invited-worker-orphans.sql.

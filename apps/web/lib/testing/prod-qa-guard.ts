@@ -122,11 +122,52 @@ export const PROD_QA_BUYER_EMAIL = "qa.buyer+act1@labourmarket.ai" as const;
  * creates the account — confirmed, passwordless, no role — so the walk proves
  * the path a real referred person takes when they register WITHOUT the link.
  *
- * The address is the owner's real QA mailbox itself, without a plus tag: the
- * mailbox host refuses plus addresses (owner D-4 result 2026-11-02, 550 user
- * unknown), and the walk must read the verification mail there.
+ * A plain address without a plus tag: the mailbox host refuses plus addresses
+ * (owner D-4 result 2026-11-02, 550 user unknown), and the walk must read the
+ * verification mail in the QA mailbox.
+ *
+ * SEPARATE ADDRESS PER MAIL WALK (owner decision 2026-12-08). Until then the
+ * invited-worker, mail-reset and signup-form walks shared `qa.invited@`, and
+ * each broke the others: revoke bans it, the invited walk's erasure deletes
+ * it, the sign-up walk needs it absent, and an account holding immutable audit
+ * rows can never be purged. Each walk now has its OWN address, one constant
+ * here, never shared. Rotating a walk to a new cycle is a one-line change of
+ * its constant (a reviewed diff) plus a mailbox alias the owner adds on the
+ * mail host; a retired cycle account stays as it is (audit history is never
+ * changed) and leaves this allowlist, so nothing can act on it again.
+ *
+ * The invited-worker cycle: `qa.invited2@`, referral `QA-SYNTHETIC-invited-mbx3`
+ * (scripts/prod-qa-invited.ts). Cycle 1 was `qa.invited@` (mbx1/mbx2), retired.
+ * The alert-mail and digest walks sign in to this same invited account
+ * (storage slot `invited`) and follow its cycle.
  */
-export const PROD_QA_INVITED_EMAIL = "qa.invited@labourmarket.ai" as const;
+export const PROD_QA_INVITED_EMAIL = "qa.invited2@labourmarket.ai" as const;
+
+/**
+ * The mail-reset walk (function 1.3, owner D-4): ONE long-lived account,
+ * created once by the owner (`prod-qa-fresh-provision.yml`, who=mailreset),
+ * confirmed, passwordless, no role. Never revoked or erased by another walk;
+ * only `who=mailreset action=revoke` reaches it.
+ */
+export const PROD_QA_MAIL_RESET_EMAIL = "qa.reset1@labourmarket.ai" as const;
+
+/**
+ * The sign-up walk (function 1.1): the address the walk itself signs up
+ * through the real form and deletes again (`scripts/prod-qa-signup-form.ts`).
+ * NEVER provisioned by the owner's tooling (`prod-qa-provision.ts` refuses it)
+ * and, as an existing-only identity, never minted unless the account exists.
+ * Cycle 1; when a clean-up could not delete the account (it is then banned and
+ * kept), the next cycle is `qa.signup2@` with its own mailbox alias.
+ */
+export const PROD_QA_SIGNUP_EMAIL = "qa.signup1@labourmarket.ai" as const;
+
+/** The plain (no plus tag) addresses delivered into the QA mailbox — exactly
+ *  one per mail walk, compared by equality. */
+export const PROD_QA_MAILBOX_ADDRESSES: readonly string[] = [
+  PROD_QA_INVITED_EMAIL,
+  PROD_QA_MAIL_RESET_EMAIL,
+  PROD_QA_SIGNUP_EMAIL,
+];
 
 /**
  * Coordinator order 2026-11-23 (owner-approved grant): ONE synthetic READ-ONLY account for the
@@ -136,7 +177,8 @@ export const PROD_QA_INVITED_EMAIL = "qa.invited@labourmarket.ai" as const;
  */
 export const PROD_QA_LIVING_CV_EMAIL = "qa.livingcv+read1@labourmarket.ai" as const;
 
-/** The owner-created identities — minted only if the owner has created them. */
+/** The existing-only identities — minted only if the account already exists
+ *  (owner-created, or for sign-up the walk's own account), never created by a mint. */
 export const PROD_QA_FRESH_IDENTITIES: readonly string[] = [
   PROD_QA_FRESH_WORKER_EMAIL,
   PROD_QA_FRESH_COMPANY_EMAIL,
@@ -145,6 +187,8 @@ export const PROD_QA_FRESH_IDENTITIES: readonly string[] = [
   PROD_QA_FRESH_COMPANY_ACT1_EMAIL,
   PROD_QA_BUYER_EMAIL,
   PROD_QA_INVITED_EMAIL,
+  PROD_QA_MAIL_RESET_EMAIL,
+  PROD_QA_SIGNUP_EMAIL,
   PROD_QA_LIVING_CV_EMAIL,
 ];
 

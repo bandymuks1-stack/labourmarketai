@@ -32,6 +32,10 @@ describe("isSyntheticQaPlusAddress", () => {
 
   it.each([
     "qa.invited@labourmarket.ai",
+    // The per-walk QA mailbox addresses (owner decision 2026-12-08): plain, so deliverable.
+    "qa.invited2@labourmarket.ai",
+    "qa.reset1@labourmarket.ai",
+    "qa.signup1@labourmarket.ai",
     "qa.worker@labourmarket.ai",
     "info@labourmarket.ai",
     "qa.worker+tag@example.com",

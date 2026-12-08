@@ -12,6 +12,9 @@ import {
   PROD_QA_FRESH_IDENTITIES,
   PROD_QA_IDENTITIES,
   PROD_QA_INVITED_EMAIL,
+  PROD_QA_MAILBOX_ADDRESSES,
+  PROD_QA_MAIL_RESET_EMAIL,
+  PROD_QA_SIGNUP_EMAIL,
   PROD_QA_WORKER_EMAIL,
   ProdQaGuardError,
   assertProdQaTarget,
@@ -61,13 +64,15 @@ const FORBIDDEN_PROVISIONING_SQL: readonly RegExp[] = [
 ];
 
 describe("exactly the synthetic cast is allowlisted", () => {
-  it("the allowlist is exactly these twelve, each unmistakably synthetic", () => {
+  it("the allowlist is exactly these fifteen, each unmistakably synthetic", () => {
     // Widening is a reviewed code change (owner decision 2026-09-28 added the
     // three +multiw identities beside the worker; owner decision 2026-10-26
     // added the two fresh-activation identities; owner decision 2026-10-28 the
     // one invited worker; owner decision 2026-11-10 the act2 fresh pair, act1
     // being onboarded; owner decision 2026-11-30 the act3 company, act2 being onboarded; coordinator order 2026-11-23, owner-approved, the one
-    // read-only Living CV screens account). Pinned exactly.
+    // read-only Living CV screens account; owner decision 2026-12-08 one mailbox address per
+    // mail walk — invited cycle 2, mail-reset, sign-up — and the shared `qa.invited@` retired).
+    // Pinned exactly.
     expect([...PROD_QA_IDENTITIES].sort()).toEqual(
       [
         "qa.agency+multiw@labourmarket.ai",
@@ -77,20 +82,77 @@ describe("exactly the synthetic cast is allowlisted", () => {
         "qa.freshcompany+act3@labourmarket.ai",
         "qa.freshworker+act1@labourmarket.ai",
         "qa.freshworker+act2@labourmarket.ai",
-        "qa.invited@labourmarket.ai",
+        "qa.invited2@labourmarket.ai",
         "qa.livingcv+read1@labourmarket.ai",
         "qa.manager+multiw@labourmarket.ai",
         "qa.owner+multiw@labourmarket.ai",
+        "qa.reset1@labourmarket.ai",
+        "qa.signup1@labourmarket.ai",
         "qa.worker+goal3@labourmarket.ai",
         "qa.worker+multiw@labourmarket.ai",
       ].sort(),
     );
     expect(PROD_QA_IDENTITIES[0]).toBe(PROD_QA_WORKER_EMAIL);
     for (const email of PROD_QA_IDENTITIES) {
-      // Plus-tagged, except the one invited worker, which is the QA mailbox's own
-      // address (the mailbox host refuses plus addresses; owner D-4 2026-11-02).
-      expect(email).toMatch(email === PROD_QA_INVITED_EMAIL ? /^qa\.invited@labourmarket\.ai$/ : /^qa\.[a-z]+\+[a-z0-9]+@labourmarket\.ai$/);
+      // Plus-tagged, except the mail walks' own plain addresses (the mailbox host refuses
+      // plus addresses; owner D-4 2026-11-02), each pinned exactly below.
+      expect(email).toMatch(
+        PROD_QA_MAILBOX_ADDRESSES.includes(email) ? /^qa\.(invited|reset|signup)[0-9]+@labourmarket\.ai$/ : /^qa\.[a-z]+\+[a-z0-9]+@labourmarket\.ai$/,
+      );
     }
+    // The retired shared address is gone: nothing may act on it again.
+    expect(PROD_QA_IDENTITIES).not.toContain("qa.invited@labourmarket.ai");
+  });
+
+  it("each mail walk has its OWN address — none is shared (owner decision 2026-12-08)", () => {
+    expect([...PROD_QA_MAILBOX_ADDRESSES].sort()).toEqual(
+      ["qa.invited2@labourmarket.ai", "qa.reset1@labourmarket.ai", "qa.signup1@labourmarket.ai"].sort(),
+    );
+    expect(PROD_QA_INVITED_EMAIL).toBe("qa.invited2@labourmarket.ai");
+    expect(PROD_QA_MAIL_RESET_EMAIL).toBe("qa.reset1@labourmarket.ai");
+    expect(PROD_QA_SIGNUP_EMAIL).toBe("qa.signup1@labourmarket.ai");
+    expect(new Set([PROD_QA_INVITED_EMAIL, PROD_QA_MAIL_RESET_EMAIL, PROD_QA_SIGNUP_EMAIL]).size).toBe(3);
+
+    // Each script / spec names only its own constant, never another walk's.
+    const uses = (rel: string) => read(rel);
+    const signupScript = uses("scripts/prod-qa-signup-form.ts");
+    expect(signupScript).toMatch(/email: PROD_QA_SIGNUP_EMAIL, serviceKey/);
+    expect(signupScript).not.toMatch(/PROD_QA_INVITED_EMAIL|PROD_QA_MAIL_RESET_EMAIL/);
+    const invitedScript = uses("scripts/prod-qa-invited.ts");
+    expect(invitedScript).toMatch(/email: PROD_QA_INVITED_EMAIL, serviceKey/);
+    expect(invitedScript).not.toMatch(/PROD_QA_SIGNUP_EMAIL|PROD_QA_MAIL_RESET_EMAIL/);
+    expect(invitedScript).toMatch(/QA_INVITED_REFERENCE = "QA-SYNTHETIC-invited-mbx3"/);
+    expect(uses("tests/e2e/prod-signup-form.spec.ts")).toMatch(/const ADDRESS = PROD_QA_SIGNUP_EMAIL;/);
+    expect(uses("tests/e2e/prod-mail-reset.spec.ts")).toMatch(/const ADDRESS = PROD_QA_MAIL_RESET_EMAIL;/);
+    // No environment override of a mail walk's address.
+    expect(uses("tests/e2e/prod-mail-reset.spec.ts")).not.toMatch(/process\.env\.PROD_QA_MAIL_ADDRESS/);
+    expect(uses("tests/e2e/prod-invited-worker.spec.ts")).toMatch(/const ADDRESS = PROD_QA_INVITED_EMAIL;/);
+    expect(uses("tests/e2e/prod-qa-invited.ts")).toMatch(/export const ADDRESS = PROD_QA_INVITED_EMAIL;/);
+
+    // The sign-up address is created only by the sign-up walk: the owner's provisioning refuses it
+    // BEFORE any client exists.
+    const provision = read(PROVISION);
+    const refusal = provision.indexOf("target.email === PROD_QA_SIGNUP_EMAIL");
+    expect(refusal).toBeGreaterThan(-1);
+    expect(refusal).toBeLessThan(provision.indexOf("createClient("));
+
+    // The purge / clean-up SQL constants name the invited cycle only.
+    const sql = (f: string) => readFileSync(join(WEB, "..", "..", "docs", "qa", f), "utf8");
+    for (const f of ["invited-worker-purge.sql", "invited-worker-invitation-cleanup.sql"]) {
+      expect(sql(f)).toMatch(/c_email constant text := 'qa\.invited2@labourmarket\.ai';/);
+      expect(sql(f)).toMatch(/c_ref\s+constant text := 'QA-SYNTHETIC-invited-mbx3';/);
+    }
+
+    // The workflows wire each walk to its own address only.
+    const wf = (f: string) => readFileSync(join(WEB, "..", "..", ".github", "workflows", f), "utf8");
+    const walk = wf("prod-qa-walk.yml");
+    expect(walk).toMatch(/mint_existing "qa\.invited2@labourmarket\.ai" invited/);
+    expect(walk).not.toMatch(/qa\.invited@labourmarket\.ai/);
+    expect(walk).not.toMatch(/PROD_QA_MAIL_ADDRESS/);
+    expect(walk).not.toMatch(/mint_existing "qa\.(reset|signup)[0-9]+@/);
+    const fresh = wf("prod-qa-fresh-provision.yml");
+    expect(fresh).toMatch(/elif \[ "\$\{WHO\}" = "mailreset" \]; then\n\s+targets="qa\.reset1@labourmarket\.ai"\n/);
+    expect(fresh).not.toMatch(/qa\.(signup[0-9]+|invited[0-9]*)@/);
   });
 
   it("a walk can never create a fresh identity — only the owner can", () => {
@@ -101,8 +163,10 @@ describe("exactly the synthetic cast is allowlisted", () => {
       "qa.freshcompany+act3@labourmarket.ai",
       "qa.freshworker+act1@labourmarket.ai",
       "qa.freshworker+act2@labourmarket.ai",
-      "qa.invited@labourmarket.ai",
+      "qa.invited2@labourmarket.ai",
       "qa.livingcv+read1@labourmarket.ai",
+      "qa.reset1@labourmarket.ai",
+      "qa.signup1@labourmarket.ai",
     ]);
     // The mint looks the account up and refuses before any magic link exists.
     const mint = read(MINT);
@@ -151,6 +215,9 @@ describe("exactly the synthetic cast is allowlisted", () => {
       "qa.owner@labourmarket.ai", //         cast prefix without its tag
       "qa.owner+multiw2@labourmarket.ai", // cast tag extended
       "qa.agency+other@labourmarket.ai", // plausible, never allowlisted
+      "qa.invited@labourmarket.ai", //       the retired shared mailbox address (2026-12-08)
+      "qa.signup2@labourmarket.ai", //       a next cycle that is not allowlisted yet
+      "qa.reset@labourmarket.ai", //         mail-reset prefix without its cycle number
       "", //                                  nothing
       undefined,
     ]) {

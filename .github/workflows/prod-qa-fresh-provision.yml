@@ -11,6 +11,10 @@ run-name: prod-qa-fresh-provision ${{ inputs.action }} ${{ inputs.who }}
 #   who=livingcv    qa.livingcv+read1@labourmarket.ai     the read-only Living CV screens account
 #                   (coordinator order 2026-11-23, owner-approved). It holds no organization until the
 #                   owner-approved, time-boxed read grant adds it; revoke bans it afterwards.
+#   who=mailreset   qa.reset1@labourmarket.ai             the mail-reset walk's OWN long-lived account
+#                   (owner decision 2026-12-08: separate address per mail walk). Confirmed, passwordless,
+#                   no role; created once. No other walk revokes or erases it; only who=mailreset reaches it.
+#                   Its mail needs the owner's mailbox alias for that address on the mail host first.
 #
 # Creating an account is an owner action: an agent does not dispatch this
 # workflow. `prod-qa-walk.yml` (spec=fresh-activation) only SIGNS IN to these
@@ -50,6 +54,7 @@ on:
           - fresh-company
           - buyer
           - livingcv
+          - mailreset
 
 permissions:
   contents: read
@@ -90,6 +95,8 @@ jobs:
             targets="qa.freshcompany+act3@labourmarket.ai"
           elif [ "${WHO}" = "livingcv" ]; then
             targets="qa.livingcv+read1@labourmarket.ai"
+          elif [ "${WHO}" = "mailreset" ]; then
+            targets="qa.reset1@labourmarket.ai"
           else
             targets="qa.freshworker+act2@labourmarket.ai qa.freshcompany+act2@labourmarket.ai"
           fi

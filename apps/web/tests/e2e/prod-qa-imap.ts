@@ -1,7 +1,7 @@
 import { connect, type TLSSocket } from "node:tls";
 
 import { mimeText } from "../../lib/testing/mime-text";
-import { PROD_QA_IDENTITIES } from "../../lib/testing/prod-qa-guard";
+import { PROD_QA_IDENTITIES, PROD_QA_MAILBOX_ADDRESSES } from "../../lib/testing/prod-qa-guard";
 
 /**
  * READ-ONLY reader for the ONE synthetic QA mailbox (owner decision D-4,
@@ -17,18 +17,18 @@ import { PROD_QA_IDENTITIES } from "../../lib/testing/prod-qa-guard";
  *   (`assertSyntheticAddress`); a real person's address is refused before any
  *   connection is made.
  * - The mailbox host refuses plus addresses (owner D-4 result 2026-11-02), so
- *   the mailbox's own address `qa.invited@labourmarket.ai` is allowlisted by
- *   exact equality beside the qa.<name>+<tag> pattern.
+ *   each mail walk's own plain address (`PROD_QA_MAILBOX_ADDRESSES`: invited,
+ *   mail-reset, sign-up — one per walk, owner decision 2026-12-08) is
+ *   allowlisted by exact equality beside the qa.<name>+<tag> pattern.
  */
 
 const SYNTHETIC = /^qa\.[a-z0-9]+\+[a-z0-9]+@labourmarket\.ai$/;
-export const QA_MAILBOX_ADDRESS = "qa.invited@labourmarket.ai";
 
 /** The shape check AND membership of the canonical, hard-coded synthetic
  *  allowlist (`PROD_QA_IDENTITIES`) — a plausible `qa.*+*` alias that is not
  *  on that list is refused (independent security review 2026-11-02). */
 export function assertSyntheticAddress(address: string): void {
-  const shapeOk = address === QA_MAILBOX_ADDRESS || SYNTHETIC.test(address);
+  const shapeOk = PROD_QA_MAILBOX_ADDRESSES.includes(address) || SYNTHETIC.test(address);
   if (!shapeOk || !PROD_QA_IDENTITIES.includes(address))
     throw new Error("refused: the QA mailbox reader reads only mail to an allowlisted synthetic QA identity");
 }

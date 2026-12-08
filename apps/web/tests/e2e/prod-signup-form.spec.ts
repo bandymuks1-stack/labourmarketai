@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
 
 import { test, expect } from "./prod-walk";
-import { QA_MAILBOX_ADDRESS, assertSyntheticAddress, imapConfigured, nextUid, waitForMailLink } from "./prod-qa-imap";
+import { PROD_QA_SIGNUP_EMAIL } from "../../lib/testing/prod-qa-guard";
+import { assertSyntheticAddress, imapConfigured, nextUid, waitForMailLink } from "./prod-qa-imap";
 
 /**
  * PRODUCTION — ONE REAL SIGN-UP THROUGH THE FORM (function register 1.1).
@@ -35,7 +36,8 @@ import { QA_MAILBOX_ADDRESS, assertSyntheticAddress, imapConfigured, nextUid, wa
  * The password is random per run, held only in memory and never printed; the
  * mailed link carries a one-time code, so its URL is never put in an error.
  */
-const ADDRESS = QA_MAILBOX_ADDRESS;
+// The sign-up walk's OWN address (owner decision 2026-12-08): never the invited or mail-reset one.
+const ADDRESS = PROD_QA_SIGNUP_EMAIL;
 const ENABLED = process.env.PROD_QA_WALK === "1" && process.env.PROD_QA_SIGNUP_WALK === "1" && imapConfigured();
 test.skip(!ENABLED, "production walk: runs only in prod-qa-walk.yml with spec=signup-form and the QA mailbox secrets");
 // One mail (up to 3 min) plus the form, the link and onboarding.

@@ -3,10 +3,12 @@ import { resolve } from "node:path";
 
 import { expect, type Browser, type BrowserContext, type Page } from "./prod-walk";
 import { bearerOf, qaApi } from "./prod-qa-api";
+import { PROD_QA_INVITED_EMAIL } from "../../lib/testing/prod-qa-guard";
 import { assertSyntheticAddress, imapConfigured } from "./prod-qa-imap";
 
 /**
- * The owner-created synthetic QA mailbox account (`qa.invited@`, created by
+ * The owner-created synthetic invited account (`PROD_QA_INVITED_EMAIL`, the
+ * invited walk's current cycle address, created by
  * `prod-qa-invited-provision.yml`, minted by prod-qa-walk.yml into the
  * `invited` storage slot) — what the mail walks signed in to it share:
  * prod-alert-mail.spec.ts (J-15 job alert) and the two halves of the weekly
@@ -16,7 +18,7 @@ import { assertSyntheticAddress, imapConfigured } from "./prod-qa-imap";
  * session (`assertSyntheticSession`). The run log carries counts, kinds and
  * paths only — never an address or a token.
  */
-export const ADDRESS = "qa.invited@labourmarket.ai";
+export const ADDRESS = PROD_QA_INVITED_EMAIL;
 export const SLOT = "invited";
 export const RUN = process.env.GITHUB_RUN_ID ?? `local${Date.now().toString(36)}`;
 export const STATE = resolve(__dirname, `.storage-state.prod-qa.${SLOT}.json`);

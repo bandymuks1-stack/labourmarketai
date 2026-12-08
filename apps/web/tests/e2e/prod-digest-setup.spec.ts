@@ -41,7 +41,7 @@ import {
  *
  * NO ERASURE HERE, deliberately: the account must still exist on Monday.
  * prod-digest-check.spec.ts (spec=digest-check) reads the mail and erases the
- * account at its end. Signs in to the owner-created qa.invited@ account only;
+ * account at its end. Signs in to the owner-created invited cycle account only;
  * only synthetic text (QA-SYNTHETIC); the log carries counts and kinds only.
  */
 test.skip(!INVITED_WALK_ENABLED, "production walk: runs only in prod-qa-walk.yml with the owner-created synthetic account and the QA mailbox (owner D-4)");

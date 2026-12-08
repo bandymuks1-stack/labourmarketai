@@ -1,7 +1,7 @@
 -- LEGACY, ONE-OFF (owner D-4 result 2026-11-02): the first synthetic invited worker used the
 -- plus address `qa.invited+act1@`, which the QA mailbox does not accept (550 user unknown), so it
 -- can never pass the mailbox proof. It never reached the journal. This deletes exactly that
--- account and its one synthetic referral; the walk now uses `qa.invited@labourmarket.ai`.
+-- account and its one synthetic referral; the walk then used `qa.invited@labourmarket.ai` (since 2026-12-08: `qa.invited2@`).
 -- Run once, then docs/qa/invited-worker-orphans.sql. Same guards as invited-worker-purge.sql.
 -- OWNER-RUN in the Supabase SQL editor.
 -- FALLBACK ONLY (2026-11-01): once the walk has recorded a Work Journal entry this script

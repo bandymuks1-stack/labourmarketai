@@ -6,13 +6,18 @@
 -- script only for an account that never reached the journal. After the erasure runner,
 -- docs/qa/invited-worker-invitation-cleanup.sql removes the one synthetic invitation that
 -- erasure deliberately keeps (pseudonymised); then the orphans check.
--- Deletes the synthetic invited worker `qa.invited@labourmarket.ai` and every row of
--- its walk. Touches NOTHING else. Any guard failure raises, the transaction aborts and the
+-- Deletes the synthetic invited worker of the CURRENT cycle, `qa.invited2@labourmarket.ai`
+-- (reference QA-SYNTHETIC-invited-mbx3; owner decision 2026-12-08: each walk has its own
+-- address — the mail-reset `qa.reset1@` and sign-up `qa.signup1@` accounts are never named
+-- here), and every row of its walk. Touches NOTHING else. The retired cycle `qa.invited@`
+-- (mbx1/mbx2) is NOT purged: its audit rows are immutable, so it stays as it is.
+-- Rotate c_email/c_ref together with PROD_QA_INVITED_EMAIL and QA_INVITED_REFERENCE.
+-- Any guard failure raises, the transaction aborts and the
 -- final COMMIT becomes a ROLLBACK — nothing changes.
 --
 --   G1  exactly ONE auth user with that address AND app_metadata.qa_synthetic = true
 --   G2  the only invitations deleted are addressed to it AND carry the synthetic reference
---       (QA-SYNTHETIC-invited-mbx2); no other invitation names the account
+--       (QA-SYNTHETIC-invited-mbx3); no other invitation names the account
 --   G3  afterwards: no auth user, profile, worker, role, journal row, acceptance or
 --       synthetic invitation is left for it
 -- Order matters: invitations FIRST (`invitations.accepted_by_profile_id` is NO ACTION and
@@ -23,8 +28,8 @@ begin;
 
 do $$
 declare
-  c_email constant text := 'qa.invited@labourmarket.ai';
-  c_ref   constant text := 'QA-SYNTHETIC-invited-mbx2';
+  c_email constant text := 'qa.invited2@labourmarket.ai';
+  c_ref   constant text := 'QA-SYNTHETIC-invited-mbx3';
   v_uid uuid;
   v_n int;
   v_other int;

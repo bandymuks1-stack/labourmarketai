@@ -2,7 +2,9 @@
  * BEFORE AND AFTER THE SIGN-UP WALK (function register 1.1) — run by
  * `.github/workflows/prod-qa-walk.yml` around
  * `tests/e2e/prod-signup-form.spec.ts`, which signs up ONE account through the
- * real form with the synthetic mailbox address `qa.invited@labourmarket.ai`.
+ * real form with its OWN synthetic mailbox address, `PROD_QA_SIGNUP_EMAIL`
+ * (`qa.signup1@labourmarket.ai`; owner decision 2026-12-08: no walk shares an
+ * address). No other walk provisions, revokes or erases it.
  *
  *   --precheck  stops (exit 1) when an auth user with that address already
  *               exists: the walk must create its own account, and the
@@ -24,12 +26,14 @@
  *                    no auth user, profile, worker, role or analytics event
  *                    is left. Anything left fails the job.
  *               When the delete cannot be done the account is BANNED (its
- *               sessions die) and the job fails, naming the owner's SQL:
- *               docs/qa/invited-worker-purge.sql, then
- *               docs/qa/invited-worker-orphans.sql.
+ *               sessions die) and the job fails. The banned account is kept as
+ *               it is (audit history is never changed); the next cycle rotates
+ *               PROD_QA_SIGNUP_EMAIL in lib/testing/prod-qa-guard.ts to
+ *               `qa.signup<N+1>@` once the owner has added its mailbox alias.
  *
  * No grant is widened for this: it uses only what the service role already
- * holds. Refuses every address but the one allowlisted identity and refuses
+ * holds. Refuses every address but the sign-up walk's own allowlisted
+ * identity (never the invited or mail-reset address) and refuses
  * without `--i-understand-production`. Prints origin, address, counts and a
  * short id prefix only — never a key, token or link.
  */
@@ -37,11 +41,13 @@ import { appendFileSync } from "node:fs";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-import { PROD_QA_INVITED_EMAIL, ProdQaGuardError, assertProdQaTarget, describeProdQaTarget } from "../lib/testing/prod-qa-guard";
+import { PROD_QA_SIGNUP_EMAIL, ProdQaGuardError, assertProdQaTarget, describeProdQaTarget } from "../lib/testing/prod-qa-guard";
 import { findAuthUserByEmail } from "../lib/testing/prod-qa-find-user";
 
 const ACK = "--i-understand-production";
-const OWNER_SQL = "docs/qa/invited-worker-purge.sql, then docs/qa/invited-worker-orphans.sql";
+// The sign-up account is never purged with the invited worker's SQL (that names only the
+// invited cycle address): a stuck account is kept banned and the walk rotates to its next cycle.
+const OWNER_SQL = "no purge: it stays banned; rotate PROD_QA_SIGNUP_EMAIL to the next cycle (lib/testing/prod-qa-guard.ts) after the owner adds its mailbox alias";
 
 function fail(message: string): void {
   console.error(`[prod-qa-signup-form] ${message}`);
@@ -65,7 +71,7 @@ async function main(): Promise<void> {
   if (!serviceKey) return fail("PROD_QA_SERVICE_ROLE_KEY is not set (approved secret path only).");
   let target;
   try {
-    target = assertProdQaTarget({ url: process.env.PROD_QA_SUPABASE_URL, email: PROD_QA_INVITED_EMAIL, serviceKey });
+    target = assertProdQaTarget({ url: process.env.PROD_QA_SUPABASE_URL, email: PROD_QA_SIGNUP_EMAIL, serviceKey });
   } catch (err) {
     if (err instanceof ProdQaGuardError) return fail(err.message);
     throw err;
@@ -78,7 +84,7 @@ async function main(): Promise<void> {
     if (existing) {
       return fail(
         `an account with the synthetic address already exists (id=${existing.id.slice(0, 8)}…). The sign-up walk does not run and nothing was changed. ` +
-          `The owner removes it first (${OWNER_SQL}) or finishes the walk that owns it.`,
+          `Nothing is deleted here; the owner decides (an account the walk left banned: ${OWNER_SQL}).`,
       );
     }
     const notBefore = new Date(Date.now() - 60_000).toISOString(); // one minute of clock slack
@@ -96,12 +102,12 @@ async function main(): Promise<void> {
   const createdAt = Date.parse(got.user.created_at);
   const mark = (got.user.app_metadata ?? {}) as Record<string, unknown>;
   if (!Number.isFinite(notBefore) || !Number.isFinite(createdAt) || createdAt < notBefore || mark.qa_provisioned_by === "owner") {
-    return fail(`the account (id=${short}) was not created by this run; it is NOT deleted. The owner decides (${OWNER_SQL}).`);
+    return fail(`the account (id=${short}) was not created by this run; it is NOT deleted or changed; the owner decides.`);
   }
 
   const ban = async (why: string): Promise<void> => {
     const { error } = await admin.auth.admin.updateUserById(id, { ban_duration: "876000h" });
-    fail(`${why} The account (id=${short}) is ${error ? "NOT banned either" : "banned (sessions are dead)"}. The owner runs ${OWNER_SQL}.`);
+    fail(`${why} The account (id=${short}) is ${error ? "NOT banned either" : "banned (sessions are dead)"}. Next: ${OWNER_SQL}.`);
   };
 
   const marked = await admin.auth.admin.updateUserById(id, {
@@ -129,7 +135,7 @@ async function main(): Promise<void> {
     if (n === null) left.push("worker_professions (unreadable)");
     else if (n > 0) left.push(`worker_professions (${n})`);
   }
-  if (left.length > 0) return fail(`ORPHANS after the delete: ${left.join(", ")}. The owner runs docs/qa/invited-worker-orphans.sql.`);
+  if (left.length > 0) return fail(`ORPHANS after the delete: ${left.join(", ")}. The owner reviews them by the account id prefix; nothing else is touched.`);
   console.info(
     `[prod-qa-signup-form] REMOVED the walk's account (id=${short}): no auth user, profile, worker, role, profession or analytics event is left. ` +
       "Not readable by the service role, removed by the same cascade: engagement_contexts. The auth server keeps its own audit log entries.",
