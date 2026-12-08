@@ -645,7 +645,7 @@ describe("review round 16", () => {
 
   it("app deployed before the migration: two referrals of one partner are not split over onboarding and the next sign-in", async () => {
     // The list carries no `same_source_accepted` (the database before
-    // 20261204070000): onboarding takes neither row...
+    // 20261204130000): onboarding takes neither row...
     mine([
       { id: "old", invitationType: "join_platform", externalSourceSlug: "nonstop", createdAt: "2026-10-01T00:00:00Z", expiresAt: "2099-01-01T00:00:00Z" },
       { id: "new", invitationType: "join_platform", externalSourceSlug: "nonstop", createdAt: "2026-10-05T00:00:00Z", expiresAt: "2099-01-01T00:00:00Z" },

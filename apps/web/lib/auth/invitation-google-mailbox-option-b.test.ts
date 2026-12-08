@@ -33,7 +33,7 @@ import { requestEmailVerificationAction } from "@/lib/auth/email-verification-ac
 
 const WEB = join(__dirname, "..", "..");
 const MIGRATION = join(
-  WEB, "..", "..", "supabase", "migrations", "20261204070000_invitation_registered_in_time_v1.sql",
+  WEB, "..", "..", "supabase", "migrations", "20261204130000_invitation_registered_in_time_v1.sql",
 );
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 

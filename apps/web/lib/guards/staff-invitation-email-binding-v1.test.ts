@@ -279,7 +279,7 @@ describe("app: every acceptance door the product calls is one of the gated doors
     "accept_invitation_by_id_v1", // already requires invited_email = session e-mail
     "decline_invitation_v2", // gated here
     "decline_invitation_v1", // gated here
-    // 20261204070000 (review round 19): bound to the session e-mail of a
+    // 20261204130000 (review round 19): bound to the session e-mail of a
     // NON-EMPTY address in its own body, and declines only a revived row.
     "decline_invitation_by_id_v1",
     "get_invitation_preview_v2", // gated here
@@ -305,7 +305,7 @@ describe("app: every acceptance door the product calls is one of the gated doors
   });
 
   it("the by-id decline door stays bound to the session e-mail of an addressed row", () => {
-    const mig = read("supabase/migrations/20261204070000_invitation_registered_in_time_v1.sql");
+    const mig = read("supabase/migrations/20261204130000_invitation_registered_in_time_v1.sql");
     expect(fnBody(mig, "decline_invitation_by_id_v1")).toMatch(
       /nullif\(trim\(coalesce\(v_row\.invited_email, ''\)\), ''\) is null\s+or not public\.invitation_session_email_matches_v1\(v_row\.invited_email\)/,
     );

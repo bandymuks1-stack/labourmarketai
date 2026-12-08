@@ -1,5 +1,5 @@
 -- invitation-lifecycle-v1 prelude: minimal stand-ins of the production objects that
--- 20261204070000_invitation_registered_in_time_v1 reads (local scratch PG16 only).
+-- 20261204130000_invitation_registered_in_time_v1 reads (local scratch PG16 only).
 -- Production function bodies are installed by running the rollback on this prelude.
 create schema auth; create schema extensions;
 create extension if not exists pgcrypto schema extensions;

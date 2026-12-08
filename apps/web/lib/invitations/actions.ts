@@ -687,7 +687,7 @@ export async function acceptInvitationByIdAction(input: {
       : { p_invitation_id: input.invitationId },
   );
   if (error && input.allowRevival === true && isMissingV2(error)) {
-    // Before 20261204070000 the door has no p_allow_revival (and nothing to
+    // Before 20261204130000 the door has no p_allow_revival (and nothing to
     // revive): the id alone is the same acceptance.
     ({ data, error } = await asAny(supabase).rpc("accept_invitation_by_id_v2", {
       p_invitation_id: input.invitationId,

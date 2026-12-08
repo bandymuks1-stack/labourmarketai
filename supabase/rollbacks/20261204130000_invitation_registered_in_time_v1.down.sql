@@ -1,4 +1,4 @@
--- ROLLBACK for 20261204070000_invitation_registered_in_time_v1
+-- ROLLBACK for 20261204130000_invitation_registered_in_time_v1
 -- Restores the six functions exactly as production has them before the
 -- forward migration (bodies copied from 20261027231000, 20261201090000,
 -- 20260917120000, 20260817121000 and production; md5(prosrc) of each body

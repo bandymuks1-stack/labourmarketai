@@ -60,7 +60,7 @@ import {
  *  A person who finishes onboarding on ANOTHER device leaves this device's
  *  draft behind. It is never read again: the wizard mounts only for an
  *  account that is not onboarded, and onboarded_at cannot be cleared by the
- *  account itself (migration 20261204070000). It holds no name and no free
+ *  account itself (migration 20261204130000). It holds no name and no free
  *  text (step, intents, country, registry slugs). Deliberately not
  *  swept from another page: only this page knows the per-account key.
  *

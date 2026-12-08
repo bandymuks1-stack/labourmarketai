@@ -203,7 +203,7 @@ export function readFeedPage(data: unknown): FeedPage {
  * ONE call of `list_my_referral_context_v1`. REVIVED ROWS ONLY WHEN ASKED
  * (review round 23, as the inbox in round 22): without `p_include_revived`
  * the database reads live pending rows only (an app deployed before
- * 20261204070000). This app always asks; on a database before that migration
+ * 20261204130000). This app always asks; on a database before that migration
  * (no such parameter, PGRST202 / 42883) it falls back to the same call
  * without it - which has nothing to revive there.
  */

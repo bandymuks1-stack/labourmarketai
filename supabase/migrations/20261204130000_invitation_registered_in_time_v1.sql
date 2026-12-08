@@ -2,7 +2,7 @@
 -- change (SECURITY DEFINER functions, grants, an UPDATE inside a function
 -- body, a trigger on profiles). It is NOT the owner's approval: draft PR +
 -- needs-human-gate; the owner approves and applies.
--- 20261204070000_invitation_registered_in_time_v1
+-- 20261204130000_invitation_registered_in_time_v1
 --
 -- RED tier (needs-human-gate): adds two SECURITY DEFINER predicates, one
 -- SECURITY DEFINER decline door by id (review round 19), two internal
@@ -300,7 +300,7 @@
 -- with its two new parameters, and the onboarding suggestions, re-created
 -- with p_include_revived).
 --
--- ROLLBACK: supabase/rollbacks/20261204070000_invitation_registered_in_time_v1.down.sql
+-- ROLLBACK: supabase/rollbacks/20261204130000_invitation_registered_in_time_v1.down.sql
 
 begin;
 
@@ -319,8 +319,13 @@ begin
   for r in
     select * from (values
       ('public.confirm_my_email_v1()', array['1992e335ff95e3090e32e2d815df8c54']),
-      ('public.get_invitation_preview_v1(text)', array['4e58675ae925997f46adc180e0c08d39']),
-      ('public.get_invitation_preview_v2(text)', array['0c3542fa0854b911f6715297b9d77fd1']),
+      -- The two previews: production's body (read 2026-12-08) is the
+      -- rollback's body without its comment lines; the second is the
+      -- repository body with comments (from-scratch replay).
+      ('public.get_invitation_preview_v1(text)',
+         array['8ee57c48f189e5ba21c707c1b9dd788f', '4e58675ae925997f46adc180e0c08d39']),
+      ('public.get_invitation_preview_v2(text)',
+         array['0b50ab01392144c12d9df8ab7d927fe6', '0c3542fa0854b911f6715297b9d77fd1']),
       ('public.list_invitations_for_me_v1()',
          array['839f2a25e4cbe2a48bea9d9d2e555f29']),
       ('public.list_my_referral_context_v1(uuid,timestamp with time zone,uuid,integer)',
@@ -341,7 +346,7 @@ begin
       select 1 from pg_catalog.pg_proc p
        where p.oid = to_regprocedure(r.sig)
          and md5(p.prosrc) = any (r.ok)) then
-      raise exception 'Unexpected definition of %: reconcile 20261204070000 with the deployed body.', r.sig;
+      raise exception 'Unexpected definition of %: reconcile 20261204130000 with the deployed body.', r.sig;
     end if;
   end loop;
 end
@@ -1103,7 +1108,7 @@ begin
         'inviter_name', (select pr.full_name from public.profiles pr
                           where pr.id = i.inviter_profile_id),
         -- The caller already accepted ANOTHER referral from this partner:
-        -- the app never auto-accepts this one (20261204070000). One
+        -- the app never auto-accepts this one (20261204130000). One
         -- definition: invitation_same_source_accepted_v1.
         'same_source_accepted', ans.answered,
         -- The LAST day it can be accepted, decided HERE, by the database
@@ -1456,7 +1461,7 @@ begin
   if not public.invitation_account_email_current_v1() then
     return jsonb_build_object('outcome', 'not_found');
   end if;
-  -- ONE PARTNER, ONE ACCEPTANCE (20261204070000, review rounds 3 and 5):
+  -- ONE PARTNER, ONE ACCEPTANCE (20261204130000, review rounds 3 and 5):
   -- every acceptance of a partner join_platform referral by this addressee
   -- (revived below, or live through the shared core) serializes on one
   -- transaction lock per (caller's profile, partner) - the key the sibling
@@ -1503,7 +1508,7 @@ begin
         'same_source_accepted', true);
     end if;
   end if;
-  -- REGISTERED IN TIME (20261204070000): a lapsed partner referral its
+  -- REGISTERED IN TIME (20261204130000): a lapsed partner referral its
   -- verified addressee registered for in time is accepted by the shared
   -- revival step (the same one the token door uses). Null: not that case,
   -- the shared core answers, unchanged.
@@ -1834,7 +1839,7 @@ begin
     return jsonb_build_object('outcome', 'already_accepted');
   end if;
   -- REGISTERED IN TIME: the lapsed row the caller may still accept may be
-  -- declined too (20261204070000, review round 16), by the shared decline
+  -- declined too (20261204130000, review round 16), by the shared decline
   -- step (review round 19). Null: not that case, the production body below.
   v_declined := public.decline_invitation_revival_v1(v_row.id);
   if v_declined is not null then

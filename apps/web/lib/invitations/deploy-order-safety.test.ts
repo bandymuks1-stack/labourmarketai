@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * Review round 21: the by-id door is SAFE BY DEFAULT. Its one-argument call
- * (an app deployed before migration 20261204070000, and the sign-in retry)
+ * (an app deployed before migration 20261204130000, and the sign-in retry)
  * accepts a LIVE row only; only `allowRevival: true` sends
  * `p_allow_revival: true`. Before the migration the door has no such
  * parameter and nothing to revive: the id alone is the same acceptance.
@@ -107,15 +107,15 @@ describe("readSameSourceAnswer — a missing read is not an unknown answer (revi
 
 /**
  * Review round 22: the inbox read is migration-first too. The zero-argument
- * call (an app deployed before 20261204070000) reads LIVE rows only; this app
+ * call (an app deployed before 20261204130000) reads LIVE rows only; this app
  * asks for revived rows explicitly and falls back on an older database.
  */
 const MIGRATION = readFileSync(
-  join(WEB, "..", "..", "supabase", "migrations", "20261204070000_invitation_registered_in_time_v1.sql"),
+  join(WEB, "..", "..", "supabase", "migrations", "20261204130000_invitation_registered_in_time_v1.sql"),
   "utf8",
 );
 const ROLLBACK = readFileSync(
-  join(WEB, "..", "..", "supabase", "rollbacks", "20261204070000_invitation_registered_in_time_v1.down.sql"),
+  join(WEB, "..", "..", "supabase", "rollbacks", "20261204130000_invitation_registered_in_time_v1.down.sql"),
   "utf8",
 );
 const ITEM = {
@@ -305,7 +305,7 @@ describe("the focused invitation past the 50-row cap (review round 22)", () => {
 /**
  * Review round 23: the onboarding suggestions read is migration-first too
  * (as the inbox, round 22). The call without `p_include_revived` (an app
- * deployed before 20261204070000) reads live pending rows only.
+ * deployed before 20261204130000) reads live pending rows only.
  */
 describe("list_my_referral_context_v1 — revived rows only when asked (review round 23)", () => {
   const at = MIGRATION.indexOf("create or replace function public.list_my_referral_context_v1(");

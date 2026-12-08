@@ -182,7 +182,7 @@ export async function resolveInvitedWorkerContext(
  * Asked for THIS link's id (`invitation_same_source_accepted_v1`). UNKNOWN
  * counts as answered: no id (the caller is not the link's addressee, or the
  * read failed) or no database answer settles nothing. A database without the
- * read (before migration 20261204070000, PGRST202 / 42883) is not unknown:
+ * read (before migration 20261204130000, PGRST202 / 42883) is not unknown:
  * it has no same-partner rule anywhere, so the link is NOT answered there. The caller's OWN
  * accepted link is never "another" referral. Shared by the onboarding page
  * and `completeOnboarding` (through `resolveInvitedWorkerContext`).
@@ -295,7 +295,7 @@ async function resolveLapsedTokenInvitation(
 }
 
 /** The database's rule for ONE invitation and the signed-in caller (migration
- *  20261204070000). False on any failure: an unread answer revives nothing. */
+ *  20261204130000). False on any failure: an unread answer revives nothing. */
 export async function invitationRegisteredInTime(invitationId: string): Promise<boolean> {
   try {
     const supabase = await createClient();

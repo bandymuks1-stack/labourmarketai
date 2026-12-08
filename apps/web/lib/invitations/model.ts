@@ -812,7 +812,7 @@ export function pickAddressedJoinPlatform<
   // taken on their behalf (onboarding or the sign-in retry) — they stay on the
   // person's own list, shown as answered (`answeredBySamePartner`). Read-side
   // only: the database marks them (`same_source_accepted`, migration
-  // 20261204070000); nothing is written.
+  // 20261204130000); nothing is written.
   const candidates = (live.length > 0 ? live : all).filter((i) => i.sameSourceAccepted !== true);
   // EXACTLY ONE. Two or more pending join_platform invitations for the same
   // person are ambiguous (which inviter? which partner?) — the platform does
@@ -827,7 +827,7 @@ export function pickAddressedJoinPlatform<
   // database marking the older row answered once the newest is accepted
   // (`same_source_accepted`) and refusing a second acceptance from the same
   // partner. A read without that answer (null / absent: the database before
-  // migration 20261204070000) cannot tell, so the rows stay ambiguous and
+  // migration 20261204130000) cannot tell, so the rows stay ambiguous and
   // nothing is taken — otherwise the next sign-in would accept the older one
   // as "the one left".
   const source = candidates[0]?.externalSourceSlug ?? null;
@@ -849,7 +849,7 @@ export function pickAddressedJoinPlatform<
  * are answered — accepting one would only get `same_partner_already_accepted`
  * back. The incoming list shows such a row with that notice and no Accept, and
  * it is not counted as waiting. Decided from the rows the list already holds:
- * the database flag (`same_source_accepted`, migration 20261204070000) or a
+ * the database flag (`same_source_accepted`, migration 20261204130000) or a
  * partner the person accepted on this page a moment ago (`acceptedSources`,
  * before the refreshed read arrives).
  */
@@ -902,7 +902,7 @@ export function incomingRowRevived(row: {
  * door (which would only mark it expired) and looks for the invitation
  * addressed to the person's VERIFIED e-mail instead — where a partner
  * referral the person registered for in time stays acceptable
- * (`invitation_registered_in_time_v1`, migration 20261204070000).
+ * (`invitation_registered_in_time_v1`, migration 20261204130000).
  */
 export function tokenInvitationLapsed(
   preview: { readonly status: string; readonly expiresAt: string | null },
@@ -918,7 +918,7 @@ export function tokenInvitationLapsed(
  * The outcome of an acceptance door (token or id). ANOTHER REFERRAL FROM THE
  * SAME PARTNER (review round 23): the database answers `already_accepted`
  * WITH `same_source_accepted: true` - the code an app deployed before
- * 20261204070000 understands - and nothing is written. That pair is this
+ * 20261204130000 understands - and nothing is written. That pair is this
  * app's own notice, `same_partner_already_accepted` (THIS row was never
  * accepted; review round 6). An acceptance of THIS row never carries the
  * field. Pure.

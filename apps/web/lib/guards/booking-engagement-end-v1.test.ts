@@ -1881,10 +1881,10 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261201061500_external_referral_renewal_v1.sql",
       // 2026-12-01 Nonstop referral P2 (#3888): the person's own referral read. RED draft, needs-human-gate, NOT applied.
       "20261201090000_referral_declared_context_to_profile_v1.sql",
-      // 2026-12-04 registration continuity (registered-in-time referral). RED draft, needs-human-gate, NOT applied.
-      "20261204070000_invitation_registered_in_time_v1.sql",
       // 2026-12-04 owner approval of PR #3999's SQL (apply + merge). RED, owner gate, manual apply.
       "20261204120000_public_vacancy_board_page_on_index_v1.sql",
+      // 2026-12-04 registration continuity (registered-in-time referral). RED draft, needs-human-gate, NOT applied.
+      "20261204130000_invitation_registered_in_time_v1.sql",
     ]);
   });
 

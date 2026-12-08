@@ -371,6 +371,18 @@ export async function JournalCalendar({
             {t(`exportPeriod.${period}`)}
           </a>
         ))}
+        <span>{t("exportHoursExcel")}</span>
+        {(["week", "2weeks", "month"] as const).map((period) => (
+          <a
+            key={`xlsx-${period}`}
+            href={`/${locale}/dashboard/journal/hours?period=${period}&date=${exportDay}&format=xlsx`}
+            download
+            className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-medium text-brand-blue hover:underline"
+            data-testid={`journal-hours-export-xlsx-${period}`}
+          >
+            {t(`exportPeriod.${period}`)}
+          </a>
+        ))}
       </p>
       {/* THE ORGANIZATION'S LAYER COULD NOT BE READ. Nothing was placed on
           any day above — and that is not the same as "the organization

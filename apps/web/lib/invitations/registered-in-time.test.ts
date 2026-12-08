@@ -34,16 +34,16 @@ import { focusedIncomingInvitationId, incomingInvitationHref } from "@/lib/plann
  * unfinished lost the referral the day its 30-day link lapsed — the list
  * hid it, the accept marked it 'expired', and onboarding asked the role
  * question again without the trades the partner had declared. These pins keep
- * the fix: the database rule (migration 20261204070000), the lapsed-token
+ * the fix: the database rule (migration 20261204130000), the lapsed-token
  * fallback, and the one-partner-sent-twice pick.
  */
 const ROOT = join(process.cwd(), "..", "..");
 const MIGRATION = readFileSync(
-  join(ROOT, "supabase/migrations/20261204070000_invitation_registered_in_time_v1.sql"),
+  join(ROOT, "supabase/migrations/20261204130000_invitation_registered_in_time_v1.sql"),
   "utf-8",
 );
 const ROLLBACK = readFileSync(
-  join(ROOT, "supabase/rollbacks/20261204070000_invitation_registered_in_time_v1.down.sql"),
+  join(ROOT, "supabase/rollbacks/20261204130000_invitation_registered_in_time_v1.down.sql"),
   "utf-8",
 );
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), "utf-8");
@@ -220,7 +220,7 @@ describe("a lapsed link is not tried", () => {
   });
 });
 
-describe("migration 20261204070000 — the registered-in-time rule", () => {
+describe("migration 20261204130000 — the registered-in-time rule", () => {
   const helper = MIGRATION.slice(
     MIGRATION.indexOf("create or replace function public.invitation_registered_in_time_core_v1"),
     MIGRATION.indexOf("revoke all on function public.invitation_registered_in_time_v1"),
@@ -1182,7 +1182,7 @@ describe("review round 16", () => {
   it("app before migration: an unknown partner answer never picks the newest of a partner's referrals", () => {
     const older = { ...row({ id: "old", createdAt: "2026-10-23T10:00:00Z" }) };
     const newer = { ...row({ id: "new", createdAt: "2026-11-03T10:00:00Z" }) };
-    // Absent (the list before 20261204070000 has no field) and null alike.
+    // Absent (the list before 20261204130000 has no field) and null alike.
     expect(pickAddressedJoinPlatform([older, newer])).toBeNull();
     expect(
       pickAddressedJoinPlatform([

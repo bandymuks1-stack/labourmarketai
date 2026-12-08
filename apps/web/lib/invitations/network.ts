@@ -188,7 +188,7 @@ export type IncomingInvitationRow = {
   createdAt: string;
   expiresAt: string;
   /** The last moment it can be accepted, decided by the DATABASE
-   *  (`accept_until`, migration 20261204070000): a live row's own date; a
+   *  (`accept_until`, migration 20261204130000): a live row's own date; a
    *  row listed only because the person registered for it in time, the end of
    *  its revival window. Null before that migration (the row's own date is
    *  then the only date). Never computed from the browser clock. */
@@ -207,7 +207,7 @@ export type IncomingInvitationRow = {
    *  from a person or a company, and until the database read returns it. */
   externalSourceSlug: string | null;
   /** The caller already accepted ANOTHER referral from this partner
-   *  (`same_source_accepted`, 20261204070000): the row is answered. NULL when
+   *  (`same_source_accepted`, 20261204130000): the row is answered. NULL when
    *  the read did not report it (the database before that migration): the
    *  answer is UNKNOWN, never "not accepted" (review round 16). */
   sameSourceAccepted: boolean | null;
@@ -246,7 +246,7 @@ export const listInvitationsForMe = cache(async function listInvitationsForMe():
  *   - `{ status: "ok", item: null }`: the database says it is not (answered,
  *     withdrawn, past its window, not addressed to the caller);
  *   - `{ status: "unknown" }`: no answer (an error, the database before
- *     20261204070000, an unverified address) - never read as "gone".
+ *     20261204130000, an unverified address) - never read as "gone".
  */
 export async function readIncomingInvitationById(
   invitationId: string,
@@ -260,7 +260,7 @@ export async function readIncomingInvitationById(
 /**
  * The one reader behind both. REVIVED ROWS ONLY WHEN ASKED (review round 22):
  * the database's zero-argument call reads live rows only (an app deployed
- * before 20261204070000). This app handles a revived row on every surface, so
+ * before 20261204130000). This app handles a revived row on every surface, so
  * it always passes `p_include_revived: true`; on a database before that
  * migration (no such parameter, PGRST202 / 42883) it falls back to the
  * zero-argument call - which has nothing to revive there. A by-id read has
@@ -300,9 +300,9 @@ async function readIncomingInvitations(
     relationship_slug: string | null;
     external_source_slug?: string | null;
     /** The caller already accepted ANOTHER referral from this partner
-     *  (20261204070000); absent before that migration. */
+     *  (20261204130000); absent before that migration. */
     same_source_accepted?: boolean | null;
-    /** The last moment it can be accepted (20261204070000). */
+    /** The last moment it can be accepted (20261204130000). */
     accept_until?: string | null;
   };
   const items = ((data?.items ?? []) as Item[]).map((i) => ({
@@ -340,7 +340,7 @@ export async function readSameSourceAccepted(invitationId: string): Promise<bool
  * the database said, null when it did not answer (no id, an error).
  * Onboarding treats null like true: a referral it cannot prove unanswered
  * settles nothing. "function_missing" (review round 21): the database runs
- * BEFORE migration 20261204070000 (PostgREST PGRST202 / Postgres 42883) - no
+ * BEFORE migration 20261204130000 (PostgREST PGRST202 / Postgres 42883) - no
  * door there has the same-partner rule, so the old behaviour stands and
  * onboarding does not treat the link as answered.
  */

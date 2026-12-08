@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================================
 # invitation-lifecycle-v1 -- REAL PostgreSQL proof of the full invitation lifecycle
-# for 20261204070000_invitation_registered_in_time_v1 (PR #4003, review round 30).
+# for 20261204130000_invitation_registered_in_time_v1 (PR #4003, review round 30).
 # Synthetic data only. No Docker, no Supabase, no existing server.
 #
 #   bash scripts/db-proof/invitation-lifecycle-v1.sh      (needs initdb/pg_ctl/psql 16 on PATH)
@@ -24,7 +24,7 @@ set -euo pipefail
 export PGCLIENTENCODING=UTF8
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
-NAME=20261204070000_invitation_registered_in_time_v1
+NAME=20261204130000_invitation_registered_in_time_v1
 MIG="$REPO/supabase/migrations/$NAME.sql"; DOWN="$REPO/supabase/rollbacks/$NAME.down.sql"
 for f in "$MIG" "$DOWN" "$HERE/invitation-lifecycle-v1.prelude.sql" "$HERE/invitation-lifecycle-v1.sql"; do
   [ -f "$f" ] || { echo "missing $f" >&2; exit 2; }
