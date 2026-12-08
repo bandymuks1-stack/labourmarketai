@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { generateKeyPairSync } from "node:crypto";
 import test from "node:test";
-import { evaluateAdmission, evaluateClaimTransition, evaluateOpeningBinding, readClaims } from "./work-in-progress.mjs";
+import { encodeCoordinatorRegister, evaluateAdmission, evaluateClaimTransition, evaluateOpeningBinding, readClaims, readWorkRegistry } from "./work-in-progress.mjs";
 
 const owner = "owner";
 const sha = "a".repeat(40);
@@ -310,4 +311,88 @@ test("only the server opening evidence can bind a reservation to an actual same-
   assert.match(bind({ snapshot: { ...snapshot, pulls: [live, ...backlog] } }).problems.join(), /10 open/);
   assert.match(bind({ snapshot: { ...snapshot, claims: [released] } }).problems.join(), /one ACTIVE/);
   assert.match(bind({ snapshot: { ...snapshot, claims: [claim, claim] } }).problems.join(), /one ACTIVE/);
+});
+
+
+const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+const executor = { appId: 20, botId: 21, commentId: 22, publicKey: publicKey.export({ type: "spki", format: "pem" }) };
+const ownerLane = comment("WIP: OI-12 fix/one s1 ACTIVE #4023@" + openedAt);
+const managedClaim = { ...claim, pull: pr.number, openedAt };
+const executorComment = (claims = [managedClaim]) => ({
+  id: executor.commentId,
+  issue_url: "https://api.github.com/repos/bandymuks1-stack/labourmarketai/issues/3265",
+  user: { id: executor.botId, type: "Bot" },
+  performed_via_github_app: { id: executor.appId },
+  updated_at: openedAt,
+  body: encodeCoordinatorRegister({
+    ownerClaims: readClaims([ownerLane], owner), claims, commentId: executor.commentId,
+    privateKey, now: Date.parse(openedAt),
+  }),
+});
+
+test("shared registry supplies the same authenticated claim to resume and PR admission", () => {
+  const registry = readWorkRegistry([ownerLane, executorComment()], owner, executor);
+  assert.deepEqual(registry.claims, [managedClaim]);
+  assert.match(registry.revision, /^[a-f0-9]{64}$/);
+  assert.deepEqual(evaluateAdmission({
+    ...context, ...registry, pulls: [pr], pull: pr, resuming: true, session: claim.session,
+  }), []);
+  assert.deepEqual(evaluateAdmission({
+    ...context, ...registry, pulls: [pr], pull: pr, action: "opened",
+  }), []);
+});
+
+test("coordinator provenance requires the pinned comment, issue, App and bot IDs", () => {
+  const entry = executorComment();
+  for (const comments of [
+    [ownerLane],
+    [ownerLane, entry, entry],
+    [ownerLane, { ...entry, issue_url: entry.issue_url.replace("3265", "3266") }],
+    [ownerLane, { ...entry, user: { ...entry.user, type: "User" } }],
+    [ownerLane, { ...entry, user: { ...entry.user, id: 23 } }],
+    [ownerLane, { ...entry, performed_via_github_app: { id: 23 } }],
+    [ownerLane, { ...entry, performed_via_github_app: null }],
+  ]) {
+    assert.throws(() => readWorkRegistry(comments, owner, executor), /WIP_COORDINATOR_SNAPSHOT_UNVERIFIED/);
+  }
+  assert.throws(() => readWorkRegistry([ownerLane, entry], owner, {}), /WIP_COORDINATOR_CONFIG_INVALID/);
+  assert.deepEqual(readWorkRegistry([ownerLane, entry], owner).claims, [managedClaim]);
+});
+
+test("managed snapshots fail closed on legacy changes, invalid claims and excess work", () => {
+  const revised = { ...ownerLane, body: ownerLane.body.replace("ACTIVE", "WAITING") };
+  assert.throws(() => readWorkRegistry([revised, executorComment()], owner, executor),
+    /WIP_COORDINATOR_OWNER_BASELINE_CHANGED/);
+  assert.throws(() => readWorkRegistry([ownerLane, executorComment([managedClaim, managedClaim])], owner, executor),
+    /WIP_COORDINATOR_DUPLICATE_CLAIM/);
+  assert.throws(() => readWorkRegistry([ownerLane, executorComment([{ ...managedClaim, state: "DONE" }])], owner, executor),
+    /WIP_COORDINATOR_SNAPSHOT_INVALID/);
+  const excess = [...Array.from({ length: 5 }, (_, i) => ({
+    ...active[i], pull: null, openedAt: null,
+  })), managedClaim];
+  assert.throws(() => readWorkRegistry([ownerLane, executorComment(excess)], owner, executor),
+    /WIP_COORDINATOR_ACTIVE_LIMIT/);
+});
+
+test("managed snapshots reject invalid signatures and old receipts on edited records", () => {
+  const entry = executorComment();
+  const tampered = { ...entry, body: entry.body.replace("fix/one", "fix/bad") };
+  assert.throws(() => readWorkRegistry([ownerLane, tampered], owner, executor), /WIP_COORDINATOR_SNAPSHOT_INVALID/);
+  const replayed = { ...entry, updated_at: "2026-12-05T10:00:01Z" };
+  assert.throws(() => readWorkRegistry([ownerLane, replayed], owner, executor), /WIP_COORDINATOR_SNAPSHOT_INVALID/);
+});
+
+test("managed snapshots require complete opening bindings and use the signed revision", () => {
+  for (const invalid of [
+    { ...managedClaim, openedAt: null },
+    { ...managedClaim, pull: null },
+    { ...managedClaim, openedAt: "2026-12-05T10:00:00+00:00" },
+  ]) {
+    assert.throws(() => readWorkRegistry([ownerLane, executorComment([invalid])], owner, executor),
+      /WIP_COORDINATOR_SNAPSHOT_INVALID/);
+  }
+  const entry = executorComment();
+  const reformatted = { ...entry, body: entry.body.replace(' {"payload":', ' { "payload": ') };
+  assert.equal(readWorkRegistry([ownerLane, entry], owner, executor).revision,
+    readWorkRegistry([ownerLane, reformatted], owner, executor).revision);
 });

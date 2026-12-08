@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { createHash, createPublicKey, sign, verify } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { isOwnerComment, OWNER_USER_ID, ownerLogin } from "./protected-paths.mjs";
@@ -41,6 +42,113 @@ export function readClaims(comments, owner) {
     }
   }
   return claims;
+}
+
+const coordinatorRegisterPrefix = "WIP-REGISTER-V1 ";
+const registerIssueUrl = "https://api.github.com/repos/" + repo + "/issues/" + coordinationIssue;
+
+function registryDigest(value) {
+  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
+}
+
+function safeId(value) {
+  return Number.isSafeInteger(value) && value > 0;
+}
+
+/** The trusted executor publishes one complete snapshot to its pinned #3265 comment. */
+export function encodeCoordinatorRegister({ ownerClaims, claims, commentId, privateKey, now = Date.now() }) {
+  const payload = JSON.stringify({
+    repository: repo, issue: coordinationIssue, commentId, signedAt: new Date(now).toISOString(),
+    ownerDigest: registryDigest(ownerClaims), claims,
+  });
+  const signature = sign(null, Buffer.from(payload), privateKey).toString("base64url");
+  return coordinatorRegisterPrefix + JSON.stringify({ payload, signature });
+}
+
+function gitHubTimestamp(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(value)) return false;
+  const time = Date.parse(value);
+  return Number.isFinite(time) && new Date(time).toISOString().replace(".000Z", "Z") === value;
+}
+
+function isCoordinatorClaim(claim) {
+  if (!claim || typeof claim !== "object" || Object.keys(claim).length !== 6) return false;
+  const { item, branch, session, state, pull, openedAt } = claim;
+  return typeof item === "string" && itemPattern.test(item) &&
+    typeof branch === "string" && branchPattern.test(branch) &&
+    typeof session === "string" && sessionPattern.test(session) &&
+    (state === "ACTIVE" || state === "WAITING") &&
+    ((pull === null && openedAt === null) || (safeId(pull) && gitHubTimestamp(openedAt)));
+}
+
+/**
+ * Both gates consume this same authoritative register. The coordinator entry
+ * never grants owner approval or an incident exception.
+ */
+export function readWorkRegistry(comments, owner, executor) {
+  const ownerClaims = readClaims(comments, owner);
+  if (executor === undefined) return { claims: ownerClaims, revision: registryDigest(ownerClaims) };
+  if (![executor?.appId, executor?.botId, executor?.commentId].every(safeId) || typeof executor.publicKey !== "string") {
+    throw new Error("WIP_COORDINATOR_CONFIG_INVALID");
+  }
+
+  const snapshots = comments.filter((comment) => comment?.id === executor.commentId);
+  const entry = snapshots[0];
+  const body = entry?.body;
+  if (snapshots.length !== 1 || entry.issue_url !== registerIssueUrl ||
+      entry.user?.type !== "Bot" || entry.user.id !== executor.botId ||
+      entry.performed_via_github_app?.id !== executor.appId ||
+      typeof body !== "string" || !body.startsWith(coordinatorRegisterPrefix)) {
+    throw new Error("WIP_COORDINATOR_SNAPSHOT_UNVERIFIED");
+  }
+
+  let snapshot;
+  let signedPayload;
+  try {
+    const { payload, signature } = JSON.parse(body.slice(coordinatorRegisterPrefix.length));
+    const key = createPublicKey(executor.publicKey);
+    if (key.asymmetricKeyType !== "ed25519" || typeof payload !== "string" ||
+        typeof signature !== "string" || !/^[A-Za-z0-9_-]{86}$/.test(signature) ||
+        !verify(null, Buffer.from(payload), key, Buffer.from(signature, "base64url"))) {
+      throw new Error("Invalid coordinator signature");
+    }
+    snapshot = JSON.parse(payload);
+    signedPayload = payload;
+  } catch {
+    throw new Error("WIP_COORDINATOR_SNAPSHOT_INVALID");
+  }
+
+  // The writer serializes revisions and publishes at most one per GitHub
+  // timestamp second. A previously signed revision cannot validate a later edit.
+  const signedAt = Date.parse(snapshot?.signedAt);
+  const writtenSecond = Number.isFinite(signedAt)
+    ? new Date(Math.floor(signedAt / 1000) * 1000).toISOString().replace(".000Z", "Z")
+    : null;
+  if (!snapshot || Object.keys(snapshot).length !== 6 || snapshot.repository !== repo ||
+      snapshot.issue !== coordinationIssue || snapshot.commentId !== executor.commentId ||
+      !gitHubTimestamp(entry.updated_at) || writtenSecond !== entry.updated_at ||
+      !Array.isArray(snapshot.claims) || !snapshot.claims.every(isCoordinatorClaim)) {
+    throw new Error("WIP_COORDINATOR_SNAPSHOT_INVALID");
+  }
+  if (snapshot.ownerDigest !== registryDigest(ownerClaims)) {
+    throw new Error("WIP_COORDINATOR_OWNER_BASELINE_CHANGED");
+  }
+
+  const items = new Set();
+  const branches = new Set();
+  const pulls = new Set();
+  for (const claim of snapshot.claims) {
+    if (items.has(claim.item) || branches.has(claim.branch) || pulls.has(claim.pull)) {
+      throw new Error("WIP_COORDINATOR_DUPLICATE_CLAIM");
+    }
+    items.add(claim.item);
+    branches.add(claim.branch);
+    if (claim.pull !== null) pulls.add(claim.pull);
+  }
+  if (snapshot.claims.filter((claim) => claim.state === "ACTIVE").length > activeLimit) {
+    throw new Error("WIP_COORDINATOR_ACTIVE_LIMIT");
+  }
+  return { claims: snapshot.claims, revision: registryDigest(signedPayload) };
 }
 
 function readItem(body = "") {
@@ -303,7 +411,7 @@ function apiPages(path) {
 }
 
 function loadSnapshot() {
-  const owner = JSON.parse(readFileSync(".github/protected-paths.json", "utf8")).owner;
+  const { owner, wipExecutor } = JSON.parse(readFileSync(".github/protected-paths.json", "utf8"));
   if (!ownerLogin(owner)) throw new Error("Coordination owner is missing.");
   const read = (file) => readFileSync(file, "utf8");
   const prefix = "repos/" + repo;
@@ -313,7 +421,7 @@ function loadSnapshot() {
     coordination: read("docs/program/COORDINATION_REGISTER.md"),
     functions: read("docs/program/FUNCTION_REGISTER.md"),
     pulls: apiPages(prefix + "/pulls?state=open&per_page=100"),
-    claims: readClaims(laneComments, owner),
+    ...readWorkRegistry(laneComments, owner, wipExecutor),
     comments: laneComments,
   };
 }
