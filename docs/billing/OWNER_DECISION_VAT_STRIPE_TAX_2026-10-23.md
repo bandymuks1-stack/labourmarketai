@@ -137,7 +137,7 @@ is a separate decision and change.
   "Stripe Tax off by owner decision; price is VAT-<inclusive|exclusive>".
 - `/pricing`: state the basis ("€99/month, VAT included" or "+ VAT") **only
   after** a live subscription has completed. Until then, stay silent as today.
-- `chargedToday`: remove the VAT clause (all six locales).
+- `chargedToday`: remove the VAT clause (all six locales then; da, sv and uk carried the same clause once they became active, and it is removed there too).
 - `docs/human-gates/payments-price-table-gate.md`: drop step 2 and fix the tax
   behaviour in step 1.
 
@@ -189,7 +189,7 @@ rule out unrecorded payments finally, check Stripe → Payments in the dashboard
 
 **Code change prepared (draft, not merged):** keeps `automatic_tax` and both pin
 tests. It removes the customer-facing VAT promise from
-`accountBilling.subscribe.chargedToday` (en, lt, de, nl, pl, ru) and updates the
+`accountBilling.subscribe.chargedToday` (en, lt, de, nl, pl, ru, and later da, sv, uk) and updates the
 `employer.vat-via-stripe-tax` note (the claim stays RETIRED). It adds a
 re-confirmation comment to `plan-catalogue.ts`. `/pricing` is unchanged.
 "+ VAT" goes on `/pricing` and the claim goes LIVE only after a real live START (€95)
