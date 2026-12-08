@@ -194,7 +194,9 @@ export function JournalInboxEntry({ entry }: { entry: InboxEntry }) {
   const canAct = !done && !permissionBlocked && !noApproveRight;
 
   return (
-    <li className="card-border flex flex-col gap-3 p-4" data-testid={`inbox-entry-${entry.id}`}>
+    // The anchor the learning review queue links to (FN-11.2 S8), so the
+    // manager lands on this entry, not on the top of the inbox.
+    <li id={`inbox-entry-${entry.id}`} className="card-border flex scroll-mt-20 flex-col gap-3 p-4" data-testid={`inbox-entry-${entry.id}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="font-display text-sm font-semibold text-text-primary">

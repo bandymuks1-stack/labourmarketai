@@ -42,8 +42,13 @@ export default async function ServicesPage({
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/auth/login?next=/${locale}/dashboard/services`);
 
-  const t = await getTranslations("serviceOfferings");
-  const result = await listOwnServiceOfferings();
+  // The offerings and the employer context are independent reads: one round
+  // trip instead of two in sequence (screen-to-screen speed, 2026-12-02).
+  const [t, result, employerCtx] = await Promise.all([
+    getTranslations("serviceOfferings"),
+    listOwnServiceOfferings(),
+    resolveEmployerCompanyContext(),
+  ]);
   // A failed read degrades to the same calm "not available" state as an
   // unapplied migration — never to "you have no offerings" (audit 2026-10-16).
   const needsMigration = result.kind === "needs-migration" || result.kind === "unavailable";
@@ -53,7 +58,7 @@ export default async function ServicesPage({
   // for work to offer on: the open needs it may offer ITSELF against are the
   // same form the People door carries, for the same authority (owner/admin;
   // the database re-checks). A person without an organization sees no form.
-  const employerCtx = await resolveEmployerCompanyContext();
+  // (`employerCtx` is read in the batch above.)
   const canOfferOrganization =
     employerCtx.kind === "ok" &&
     projectOrganizationAuthority({
