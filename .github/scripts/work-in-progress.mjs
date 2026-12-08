@@ -453,6 +453,87 @@ export function openingPeriod(pull, action, readPages = apiPages) {
   };
 }
 
+// Offline cutover audit only. An export cannot prove its own freshness or
+// completeness. Never turn its contents into an admission or a register write.
+export function auditLegacyBaseline({ snapshot, owner, coordination, functions }) {
+  const invalid = () => { throw new Error("WIP_INCOMPLETE_EXPORT"); };
+  if (snapshot?.repository !== repo || snapshot.issue !== coordinationIssue || snapshot.complete !== true ||
+      !Array.isArray(snapshot.comments) || !snapshot.eventsByPull || Array.isArray(snapshot.eventsByPull) ||
+      typeof snapshot.eventsByPull !== "object" || !ownerLogin(owner)) invalid();
+  const { comments, pulls, eventsByPull } = snapshot;
+  const ids = new Set();
+  for (const comment of comments) {
+    if (!safeId(comment?.id) || ids.has(comment.id) || comment.issue_url !== registerIssueUrl ||
+        typeof comment.body !== "string") invalid();
+    if (/^WIP:/m.test(comment.body) && (!safeId(comment.user?.id) ||
+        typeof comment.user?.login !== "string" || !comment.user.login || !comment.user.type)) invalid();
+    // The legacy reader maps #0 to null. An explicit invalid PR is never
+    // proof that a WAITING claim was genuinely unbound.
+    if (isOwnerComment(comment, owner)) {
+      for (const line of comment.body.split(/\r?\n/)) {
+        const match = claimPattern.exec(line);
+        if (match && match[4] !== "DONE" && match[5] !== undefined && !safeId(Number(match[5]))) invalid();
+      }
+    }
+    ids.add(comment.id);
+  }
+  if (!comments.some((comment) => isOwnerComment(comment, owner) && /^WIP:/m.test(comment.body))) invalid();
+  const registry = readWorkRegistry(comments, owner);
+  if (!completeSnapshot({ ...registry, pulls, coordination, functions }) ||
+      pulls.some((pr) => typeof pr.head.repo?.full_name !== "string" ||
+        !(pr.body === null || typeof pr.body === "string"))) invalid();
+
+  const active = registry.claims.filter((c) => c.state === "ACTIVE").length;
+  const holds = [], normalized = [];
+  if (active > activeLimit) holds.push({ code: "WIP_ACTIVE_LIMIT" });
+  for (const claim of registry.claims) {
+    const { item, branch, pull } = claim;
+    const hold = (code) => holds.push({ code, ...(safeId(pull) ? { pull } : {}) });
+    if (!knownItem(item, coordination, functions)) { hold("WIP_UNKNOWN_ITEM"); continue; }
+    if (registry.claims.some((c) => c !== claim &&
+        (c.item === item || c.branch === branch || (pull && c.pull === pull)))) {
+      hold("WIP_CONFLICTING_CLAIM"); continue;
+    }
+    const matches = pulls.filter((pr) => projectPull(pr) &&
+      (pr.head.ref === branch || pr.number === pull || String(pr.body).split(/\r?\n/).some((line) => readItem(line) === item)));
+    if (!pull) {
+      // A paused reservation need not have opened a PR. Preserve it exactly,
+      // without adopting a live PR or granting an ACTIVE slot.
+      if (claim.state !== "WAITING" || claim.openedAt !== null || matches.length || !isCoordinatorClaim(claim)) {
+        hold("WIP_UNBOUND_CLAIM"); continue;
+      }
+      normalized.push(claim);
+      continue;
+    }
+    const [pr] = matches;
+    if (matches.length !== 1 || pr.number !== pull || pr.head.ref !== branch || !/^[a-f0-9]{40}$/.test(pr.head.sha)) {
+      hold("WIP_STALE_BINDING"); continue;
+    }
+    const events = eventsByPull[pull];
+    if (!Array.isArray(events) || events.some((event) => typeof event?.event !== "string" ||
+        (event.issue?.number !== undefined && event.issue.number !== pull))) {
+      hold("WIP_UNVERIFIED_OPENING"); continue;
+    }
+    let period;
+    try {
+      // Always inject the captured events. No implicit GitHub I/O here.
+      period = { number: pull, ...openingPeriod(pr, undefined, () => events) };
+    } catch { hold("WIP_UNVERIFIED_OPENING"); continue; }
+    const legacy = pull <= lastLegacyPull && !period.reopened;
+    if (readItem(pr.body) !== item && (!legacy || /^Work item:/m.test(String(pr.body)))) {
+      hold("WIP_WRONG_WORK_ITEM"); continue;
+    }
+    if (!verifiedOpening(period, pr) || (claim.openedAt !== null && claim.openedAt !== period.openedAt) ||
+        (!legacy && claim.openedAt === null)) {
+      hold("WIP_ADMISSION_REQUIRED"); continue;
+    }
+    const bound = { ...claim, openedAt: period.openedAt };
+    if (!isCoordinatorClaim(bound)) { hold("WIP_INVALID_CLAIM"); continue; }
+    normalized.push(bound);
+  }
+  return { active, total: registry.claims.length, normalized, holds };
+}
+
 function main() {
   const [mode, item, branch, session] = process.argv.slice(2);
   if (mode === "preflight" || mode === "reserve-check") {

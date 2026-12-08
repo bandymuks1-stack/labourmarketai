@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { generateKeyPairSync } from "node:crypto";
 import test from "node:test";
 import { encodeCoordinatorRegister, readClaims, readWorkRegistry } from "./work-in-progress.mjs";
 import {
   EXECUTOR_ACTIONS,
+  activationPreflight,
   executorConfig,
   dispatchSession,
   liveOpenings,
@@ -49,6 +51,109 @@ const registerComment = (claims, ms) => ({
 const managed = { item: "OI-12", branch: "fix/one", session: "s1", state: "ACTIVE", pull: null, openedAt: null };
 const extras = { pulls: [], pullStates: {}, openings: {}, coordination: "| OI-12 | One |\n| OI-13 | Two |", functions: "| 2.13 | F |" };
 const t0 = Date.parse("2026-12-08T10:00:00.200Z");
+
+// Synthetic cutover capture. No network, installed App or real keys.
+function cutoverFixture({ number = 1200, binding = "", state = "ACTIVE" } = {}) {
+  const opening = "2026-12-01T10:00:00Z";
+  const lane = { ...ownerLane, body: "WIP: OI-12 fix/one s1 " + state + " #" + number + binding };
+  const pull = { number, created_at: opening, state: "open", body: "Work item: OI-12",
+    head: { repo, ref: managed.branch, sha: "a".repeat(40) } };
+  const claim = { ...managed, state, pull: number, openedAt: opening };
+  const comment = registerComment([], t0);
+  const sign = (claims) => encodeCoordinatorRegister({
+    ownerClaims: readClaims([lane], owner), claims, commentId: config.commentId, privateKey, now: t0,
+  });
+  comment.body = sign([claim]);
+  const snapshot = { complete: true, repository: repo.full_name, issue: 3265,
+    comments: [lane, comment], pulls: [pull], eventsByPull: { [number]: [] } };
+  const run = (capture = snapshot, list = { owner, wipExecutor: config }) =>
+    activationPreflight({ snapshot: capture, list, coordination: extras.coordination, functions: extras.functions });
+  return { run, lane, claim, pull, snapshot, comment, sign };
+}
+
+test("offline activation audit verifies the pinned signed state against every legacy claim", () => {
+  const { run, snapshot, comment, claim, sign } = cutoverFixture();
+  const original = JSON.stringify(snapshot);
+  assert.deepEqual(run(), { offline: true, total: 1, active: 1, matched: 1, holds: [] });
+  assert.equal(JSON.stringify(snapshot), original);
+  assert.equal(cutoverFixture({ state: "WAITING" }).run().active, 0);
+  assert.deepEqual(run(snapshot, { owner }).holds, [
+    { code: "WIP_PUBLIC_CONFIG_REQUIRED" }, { code: "WIP_SIGNED_REGISTER_UNVERIFIED" },
+  ]);
+  assert.equal(run({ ...snapshot, comments: [snapshot.comments[0]] }).holds[0].code, "WIP_SIGNED_REGISTER_UNVERIFIED");
+  assert.equal(run(snapshot, { owner, wipExecutor: { ...config, enabled: false } }).holds[0].code, "WIP_PUBLIC_CONFIG_REQUIRED");
+  const noActor = { ...config, dispatchers: [{ ...sender, session: "s2" }] };
+  assert.equal(run(snapshot, { owner, wipExecutor: noActor }).holds[0].code, "WIP_DISPATCH_BINDING_REQUIRED");
+  for (const claims of [[], [{ ...claim, state: "WAITING" }], [{ ...claim, session: "s2" }]]) {
+    comment.body = sign(claims);
+    assert.equal(run().holds[0].code, "WIP_CUTOVER_MISMATCH");
+  }
+  comment.body = sign([claim]) + "x";
+  assert.equal(run().holds[0].code, "WIP_SIGNED_REGISTER_UNVERIFIED");
+  comment.body = sign([claim]);
+  comment.performed_via_github_app = null;
+  assert.equal(run().holds[0].code, "WIP_SIGNED_REGISTER_UNVERIFIED");
+});
+
+test("incomplete or ambiguous exports, missing openings and new PRs without admission remain on hold", () => {
+  const { run, snapshot, lane, pull } = cutoverFixture();
+  for (const change of [{ complete: false }, { repository: "not/the-project" }, { issue: 2 },
+    { comments: [] }, { comments: [lane, { ...lane, id: 8, user: null }] }, { comments: [lane, lane] }, { eventsByPull: null }, { pulls: [pull, pull] }]) {
+    assert.equal(run({ ...snapshot, ...change }).holds[0].code, "WIP_INCOMPLETE_EXPORT");
+  }
+  assert.equal(run({ ...snapshot, pulls: [] }).holds[0].code, "WIP_STALE_BINDING");
+  assert.equal(run({ ...snapshot, eventsByPull: {} }).holds[0].code, "WIP_UNVERIFIED_OPENING");
+  assert.equal(run({ ...snapshot, pulls: [{ ...pull, body: "Work item: OI-13" }] }).holds[0].code, "WIP_WRONG_WORK_ITEM");
+  const reopened = { event: "reopened", created_at: "2026-12-06T10:00:00Z" };
+  assert.equal(run({ ...snapshot, eventsByPull: { [pull.number]: [reopened] } }).holds[0].code, "WIP_ADMISSION_REQUIRED");
+  const unadmitted = cutoverFixture({ number: 4567 });
+  assert.deepEqual(unadmitted.run().holds[0], { code: "WIP_ADMISSION_REQUIRED", pull: 4567 });
+  const admitted = cutoverFixture({ number: 4567, binding: "@" + pull.created_at });
+  assert.deepEqual(admitted.run().holds, []);
+  lane.body += "\n" + lane.body;
+  assert.equal(run().holds[0].code, "WIP_CONFLICTING_CLAIM");
+  lane.body = "WIP: OI-12 fix/one s1 ACTIVE";
+  assert.equal(run().holds[0].code, "WIP_UNBOUND_CLAIM");
+  lane.body = "WIP: OI-12 fix/one s1 ACTIVE #1200\n".repeat(6);
+  assert.equal(run().holds[0].code, "WIP_ACTIVE_LIMIT");
+});
+
+test("a genuinely unopened WAITING reservation survives exactly, without adopting any live PR", () => {
+  const { snapshot, run, lane, pull, comment, sign } = cutoverFixture();
+  const waiting = { ...managed, state: "WAITING" };
+  lane.body = "WIP: OI-12 fix/one s1 WAITING";
+  const paused = { ...snapshot, pulls: [], eventsByPull: {} };
+  comment.body = sign([waiting]);
+  assert.deepEqual(run(paused), { offline: true, active: 0, total: 1, matched: 1, holds: [] });
+  assert.equal(run().holds[0].code, "WIP_UNBOUND_CLAIM");
+  const otherBranch = { ...pull, head: { ...pull.head, ref: "other/branch" } };
+  assert.equal(run({ ...paused, pulls: [otherBranch] }).holds[0].code, "WIP_UNBOUND_CLAIM");
+  assert.equal(run({ ...paused, pulls: [{ ...pull, body: null }] }).holds[0].code, "WIP_UNBOUND_CLAIM");
+  comment.body = sign([]);
+  assert.equal(run(paused).holds[0].code, "WIP_CUTOVER_MISMATCH");
+  for (const suffix of [" #0", " #0@2026-12-01T10:00:00Z"]) {
+    lane.body = "WIP: OI-12 fix/one s1 WAITING" + suffix;
+    comment.body = sign([waiting]);
+    assert.equal(run(paused).holds[0].code, "WIP_INCOMPLETE_EXPORT");
+  }
+});
+
+test("offline CLI never enters the writer, leaks raw input or requires a GitHub executable", () => {
+  const { snapshot, lane } = cutoverFixture();
+  const exec = (input, ...options) => spawnSync(process.execPath,
+    [".github/scripts/wip-executor.mjs", "--activation-preflight", ...options], {
+      cwd: new URL("../../", import.meta.url), encoding: "utf8", env: { PATH: "" }, input,
+    });
+  const malformed = exec("{fixture-private-text");
+  assert.equal(malformed.status, 1);
+  assert.equal(malformed.stderr.trim(), "WIP_PREFLIGHT_INPUT_INVALID");
+  assert.equal(exec("{}", "--write").stderr.trim(), "WIP_UNEXPECTED_ARGUMENTS");
+  lane.body = "WIP: OI-12 fix/one fixture-private-text ACTIVE #1200";
+  const result = exec(JSON.stringify(snapshot));
+  assert.equal(result.status, 1);
+  assert.equal(JSON.parse(result.stdout).offline, true);
+  assert.doesNotMatch(result.stdout + result.stderr, /fixture-private-text|WIP-REGISTER-V1|GH_TOKEN|runs only from main/);
+});
 
 test("the executor is disabled (fail closed) unless wipExecutor is complete", () => {
   assert.equal(executorConfig({}).config, null);

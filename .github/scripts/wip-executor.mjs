@@ -25,6 +25,7 @@ import { createPrivateKey, createPublicKey } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import {
+  auditLegacyBaseline,
   encodeCoordinatorRegister,
   evaluateClaimTransition,
   evaluateOpeningBinding,
@@ -241,6 +242,63 @@ export function verifyWriteReceipt({ comments, owner, config, body, written, sig
   return null;
 }
 
+// Offline only: node .github/scripts/wip-executor.mjs --activation-preflight < export.json
+// Supply {repository, issue, complete, comments, pulls, eventsByPull} with
+// every page of #3265, open PRs and their opening histories keyed by PR number.
+// Only the checkout supplies policy and public pins. Never echo the export.
+export function activationPreflight({ snapshot, list, coordination, functions }) {
+  const report = { offline: true, total: 0, active: 0, matched: 0, holds: [] };
+  let baseline;
+  try {
+    baseline = auditLegacyBaseline({ snapshot, owner: list?.owner, coordination, functions });
+  } catch {
+    report.holds.push({ code: "WIP_INCOMPLETE_EXPORT" });
+    return report;
+  }
+  const { normalized, active, total, holds } = baseline;
+  Object.assign(report, { active, total, matched: normalized.length, holds });
+  const { config } = executorConfig(list);
+  if (!config || !config.publicKey.startsWith("-----BEGIN PUBLIC KEY-----")) {
+    holds.push({ code: "WIP_PUBLIC_CONFIG_REQUIRED" }, { code: "WIP_SIGNED_REGISTER_UNVERIFIED" });
+    return report;
+  }
+  for (const claim of normalized) {
+    if (!config.dispatchers.some((actor) => actor.session === claim.session)) {
+      holds.push({ code: "WIP_DISPATCH_BINDING_REQUIRED", pull: claim.pull });
+    }
+  }
+  let signed;
+  try {
+    signed = readWorkRegistry(snapshot.comments, list.owner, config);
+  } catch {
+    holds.push({ code: "WIP_SIGNED_REGISTER_UNVERIFIED" });
+    return report;
+  }
+  // At first activation the signed state must preserve every live owner
+  // claim. Ordering is immaterial. A valid signature alone is insufficient.
+  if (signed.claims.length !== total || normalized.some((claim) =>
+    !signed.claims.some((c) => Object.keys(claim).every((key) => c[key] === claim[key])))) {
+    holds.push({ code: "WIP_CUTOVER_MISMATCH" });
+  }
+  return report;
+}
+
+function offlinePreflight() {
+  try {
+    const report = activationPreflight({
+      snapshot: JSON.parse(readFileSync(0, "utf8")),
+      list: JSON.parse(readFileSync(CONFIG_FILE, "utf8")),
+      coordination: readFileSync("docs/program/COORDINATION_REGISTER.md", "utf8"),
+      functions: readFileSync("docs/program/FUNCTION_REGISTER.md", "utf8"),
+    });
+    console.log(JSON.stringify(report));
+    process.exitCode = report.holds.length ? 1 : 0;
+  } catch {
+    console.error("WIP_PREFLIGHT_INPUT_INVALID");
+    process.exitCode = 1;
+  }
+}
+
 // ── GitHub I/O (only in the workflow) ─────────────────────────────────────
 
 function gh(args, input) {
@@ -398,7 +456,11 @@ async function main() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().catch((e) => {
+  if (process.argv.length === 3 && process.argv[2] === "--activation-preflight") offlinePreflight();
+  else if (process.argv.length !== 2) {
+    console.error("WIP_UNEXPECTED_ARGUMENTS");
+    process.exitCode = 1;
+  } else main().catch((e) => {
     console.error(`::error::wip-executor: ${e.message} — fail closed.`);
     process.exit(1);
   });
