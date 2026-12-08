@@ -499,9 +499,10 @@ describe("(d) the protection protects itself", () => {
     // The executor stays disabled in the live list until an owner-approved
     // change enables it with the App's own register comment and a separate
     // dispatcher identity: no comment id, no dispatcher, explicitly disabled.
-    expect(LIST.wipExecutor?.enabled).toBe(false);
-    expect(LIST.wipExecutor).not.toHaveProperty("commentId");
-    expect(LIST.wipExecutor?.dispatchers).toEqual([]);
+    const executorEntry = (LIST as { wipExecutor?: { enabled?: unknown; dispatchers?: unknown } }).wipExecutor;
+    expect(executorEntry?.enabled).toBe(false);
+    expect(executorEntry).not.toHaveProperty("commentId");
+    expect(executorEntry?.dispatchers).toEqual([]);
     const script = read(".github/scripts/wip-executor.mjs");
     expect(script).toContain('from "./work-in-progress.mjs"');
     expect(script).toContain("dispatchSession(config, dispatch.event, dispatch.env)");
