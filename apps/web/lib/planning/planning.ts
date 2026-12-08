@@ -17,6 +17,7 @@ import {
 } from "@/lib/invitations/network";
 import { getMyAbsences } from "@/lib/leave/absences";
 import { getOwnWorkerId } from "@/lib/projects/worker-project-access";
+import { answeredBySamePartner } from "@/lib/invitations/model";
 import { correctedOriginalIds } from "@/lib/journal/counted-once";
 import {
   deriveEntryWorkTime,
@@ -1082,7 +1083,10 @@ async function readInvitationItems(): Promise<{
     sent.status === "ok" ? sent.items.map(projectSentInvitationItem) : [];
   const incomingItems =
     incoming.status === "ok"
-      ? incoming.items.map(projectIncomingInvitationItem)
+      ? incoming.items
+          // Answered by an accepted referral from the same partner (round 8).
+          .filter((i) => !answeredBySamePartner(i))
+          .map(projectIncomingInvitationItem)
       : [];
   const items = combineInvitationItems(outgoingItems, incomingItems);
   const failed = sent.status === "error" || incoming.status === "error";

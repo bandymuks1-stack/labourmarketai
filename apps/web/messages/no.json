@@ -8332,9 +8332,9 @@
     },
     "control": {
       "title": "Bruksmåling og kampanjetilskriving",
-      "granted": "Du har gitt tillatelse. Du kan trekke den tilbake når som helst; elementene fjernes da fra denne enheten.",
-      "refused": "Du har avslått. Ingenting for måling lagres på denne enheten.",
-      "undecided": "Du har ikke valgt ennå, så ingenting for måling lagres.",
+      "granted": "Du har tillatt måling. Du kan trekke samtykket tilbake når som helst.",
+      "refused": "Du har avslått måling i denne nettleseren.",
+      "undecided": "Det finnes ikke noe gyldig valg. Måling i denne nettleseren er slått av.",
       "allow": "Tillat",
       "refuse": "Avslå"
     }
@@ -8546,6 +8546,18 @@
     "createProject": {
       "countryLabel": "Land",
       "errorCountry": "Velg landet der prosjektets sted ligger."
+    }
+  },
+  "network": {
+    "incoming": {
+      "notices": {
+        "same_partner_already_accepted": "Du har allerede godtatt en henvisning fra denne partneren."
+      }
+    },
+    "invitePage": {
+      "notices": {
+        "same_partner_already_accepted": "Du har allerede godtatt en henvisning fra denne partneren."
+      }
     }
   },
   "candidatePipeline": {

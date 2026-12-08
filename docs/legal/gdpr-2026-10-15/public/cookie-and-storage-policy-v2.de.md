@@ -10,7 +10,7 @@
 > - Derzeitige Seite: `apps/web/messages/en.json` → `legal.cookies`
 >
 > **Offene Entscheidungen:**
-> 1. [OWNER DECISION: ein Einwilligungsbanner einführen, bevor die Analytics-Elemente in §4 gespeichert werden, ODER Telemetrie auf das unbedingt Erforderliche / ausschließlich aggregierte Daten beschränken und `lm.attr.first`, `lm.funnel.*` und `lm.pilot.session` entfernen. **Derzeit werden diese Elemente ohne Einwilligung gespeichert, und es gibt kein Banner.** Diese Richtlinie darf in der vorliegenden Fassung erst veröffentlicht werden, wenn eine der beiden Optionen umgesetzt ist.]
+> 1. **2026-11-03** · Wir verarbeiten Analysedaten aus diesem Browser und erfassen den Abschluss der Registrierung als optionales Analyseereignis erst, wenn Sie der Analyse in diesem Browser ausdrücklich zugestimmt haben. Sie können Ihre Entscheidung jederzeit über „Cookie-Einstellungen“ in der Fußzeile ändern. [LAWYER: Die Frist von 365 Tagen prüfen.]
 > 2. [LAWYER: ob nach litauischem Recht eine Ausnahme für Analytics greift. Standardlesart: keine für profilbezogene Analytics]
 > 3. [LAWYER: Einstufung der „funktionalen“ Elemente in §3, die der Nutzer nicht ausdrücklich angefordert hat (Nutzungszähler, kürzlich angesehene Jobs)]
 > 4. [OWNER: die Laufzeit des Anmelde-Cookies bestätigen — Standardwert der Bibliothek, nicht in unserem Code festgelegt]
@@ -42,7 +42,7 @@ Für diese Elemente ist keine Einwilligung erforderlich. Ohne sie kann der von I
 | `sb-<project>-auth-token-code-verifier` | Cookie | kurz, nur für den Anmeldeschritt | sichert die Anmeldung mit Google ab (PKCE) |
 | `lm_active_workspace` | Cookie (für Skripte der Seite nicht lesbar) | 180 Tage | merkt sich, in welchem Arbeitsbereich (persönlich oder Organisation) Sie arbeiten |
 | `lmai:command-finder-speech-consent:v1` | lokaler Speicher | bis Sie ihn löschen | hält fest, dass Sie den Hinweis zur Sprachdiktierfunktion akzeptiert haben |
-| `lm.oauth.trace` | Sitzungsspeicher | bis der Tab geschlossen wird | eine zufällige ID, mit der wir eine fehlgeschlagene Anmeldung nachverfolgen können |
+| `lm.consent.analytics.v1` | lokaler Speicher | Entscheidung für 365 Tage gültig | Die Entscheidung und ihr Datum werden gespeichert, damit wir sie berücksichtigen können. Nach Ablauf fragen wir erneut. Gespeicherte Einträge werden dadurch nicht automatisch gelöscht. |
 | `lm-chunk-reload` | Sitzungsspeicher | bis der Tab geschlossen wird | verhindert, dass die Seite nach einem Update in einer Schleife neu lädt |
 
 ## 3. Präferenz- und Funktionselemente
@@ -55,6 +55,7 @@ Diese Elemente merken sich Entscheidungen, die Sie getroffen haben, oder bewahre
 | `lm_tz` | Cookie | 1 Jahr | Ihre Zeitzone, damit Tage und Uhrzeiten richtig angezeigt werden |
 | `lm_hide_admin_ui` | Cookie | 1 Jahr | nur für Administratoren: ob Administrationselemente ausgeblendet sind. Ändert keine Berechtigungen |
 | `theme` | lokaler Speicher | bis Sie ihn löschen | helles oder dunkles Design |
+| `lm.oauth.trace` | Sitzungsspeicher | bis der Tab geschlossen wird | eine zufällige ID, mit der wir eine fehlgeschlagene Anmeldung nachverfolgen können |
 | `lm.communication.writeLanguage` | lokaler Speicher | bis Sie ihn löschen | die Sprache, in der Sie Nachrichten schreiben |
 | `lmai:voice-speech-language` | lokaler Speicher | bis Sie ihn löschen | Diktiersprache |
 | `lm.search-location.v1` | lokaler Speicher | bis Sie ihn löschen | der von Ihnen gewählte Suchort. Er kann genau sein und verbleibt auf Ihrem Endgerät |
@@ -71,19 +72,21 @@ Diese Elemente merken sich Entscheidungen, die Sie getroffen haben, oder bewahre
 
 Wir messen, wie das Produkt genutzt wird: welche Seiten und Schritte Personen erreichen, Schritte der Registrierung, tägliche Aktivität und welche Kampagne eine Besucherin oder einen Besucher hergeführt hat. Die Ereignisse werden auf unseren eigenen Servern gespeichert und, wenn Sie angemeldet sind, mit Ihrem Konto verknüpft.
 
-[OWNER DECISION: Banner oder Wegfall] **Diese Elemente werden erst gesetzt, nachdem Sie eingewilligt haben.** Sie können Ihre Entscheidung jederzeit ändern unter [OWNER DECISION: wo die Entscheidung geändert wird, z. B. Link „Cookie-Einstellungen“ in der Fußzeile].
+**Wir verarbeiten Analysedaten aus diesem Browser und erfassen den Abschluss der Registrierung als optionales Analyseereignis erst, wenn Sie der Analyse in diesem Browser ausdrücklich zugestimmt haben.** Sie können Ihre Entscheidung jederzeit über „Cookie-Einstellungen“ in der Fußzeile ändern. Lokale Analyseeinträge haben kein automatisches Ablaufdatum. Einträge im Tab bleiben bis zum Schließen des Tabs erhalten. Sie können beide vorher löschen.
+
+Um Probleme bei der Registrierung zu erkennen, zählen wir gesondert, wie viele Konten in den letzten 7 Tagen fertig eingerichtet wurden. Dafür verwenden wir den Zeitpunkt des Einrichtungsabschlusses und zählen auch Konten bei abgelehnter Analyse mit.
 
 | Name | Art | Laufzeit | Zweck |
 |---|---|---|---|
-| `lm.attr.first` | lokaler Speicher | bis Sie ihn löschen | Kampagnendaten des ersten Besuchs (`utm_*`-Tags, verweisende Website, Einstiegsseite). Bei der Registrierung werden sie in Ihren Kontodatensatz übernommen |
+| `lm.attr.first` | lokaler Speicher | bis Sie ihn löschen | Lokaler Speicher. Beim ersten erfassten Besuch können Kampagnenparameter (utm_source, utm_medium, utm_campaign, utm_content), die verweisende Website, das Adressmuster der Einstiegsseite und der Erfassungszeitpunkt gespeichert werden. Kampagnendaten können in ein neues Konto übernommen werden. Anhand des Zeitpunkts prüfen wir, ob der Besuch vor der Registrierung lag. |
 | `lm.funnel.last_seen_day` | lokaler Speicher | bis Sie ihn löschen | der letzte Tag, an dem Sie aktiv waren, um täglich aktive Nutzer zu zählen |
-| `lm.funnel.signup_pending` | lokaler Speicher | bis Sie ihn löschen | markiert, dass eine Registrierung im Gange ist |
-| `lm.pilot.session` | Sitzungsspeicher | bis der Tab geschlossen wird | eine zufällige Sitzungs-ID, die mit jedem Analyseereignis gesendet wird |
-| `lm.funnel.*` (zum Beispiel `landing_fired`, `login_succeeded`) | Sitzungsspeicher | bis der Tab geschlossen wird | verhindert, dass dasselbe Analyseereignis doppelt gezählt wird |
+| `lm.funnel.signup_repair.<hash>` | lokaler Speicher | bis Sie ihn löschen oder Ihre Einwilligung in die Analyse widerrufen | Der lokale Speicher enthält für jedes Konto einen Marker. Er zeigt, ob die Registrierung abschließend geprüft wurde (gezählt oder nicht zählbar) oder die Prüfung noch aussteht. Der Name enthält einen aus der Kontokennung berechneten Hashwert. Er lässt sich dem Konto zuordnen. Bis zu 30 Tage nach Abschluss der Ersteinrichtung können wir eine fehlende Registrierung bei einem späteren Besuch nachträglich erfassen. Wir zählen jedes Konto einmal. Die Frist gilt für die Prüfung. |
+| `lm.pilot.session` | Sitzungsspeicher | bis der Tab geschlossen wird | Eine zufällige Kennung ordnet Messereignisse im Browser demselben Tab zu. |
+| `lm.funnel.<event>` (zum Beispiel `lm.funnel.landing_fired`, `lm.funnel.login_succeeded`, `pricing_viewed.pricing`) | Sitzungsspeicher | bis der Tab geschlossen wird | verhindert, dass dasselbe Analyseereignis doppelt gezählt wird |
 
 Wenn Sie nicht einwilligen, funktioniert das Produkt genauso.
 
-Die Analyse selbst stützt sich auf unser berechtigtes Interesse an der Verbesserung des Produkts (Art. 6 Abs. 1 lit. f DSGVO). Sie können ihr widersprechen (siehe Datenschutzerklärung, §10).
+Wir verarbeiten Analysedaten aus Ihrem Browser nur mit Ihrer ausdrücklichen Einwilligung. Sie können Ihre Einwilligung jederzeit widerrufen.
 
 ## 5. Dienste, die Ihr Browser direkt kontaktiert
 
@@ -97,7 +100,7 @@ Die Analyse selbst stützt sich auf unser berechtigtes Interesse an der Verbesse
 - In Ihren Browsereinstellungen können Sie Cookies und Websitedaten (lokalen Speicher und Sitzungsspeicher) jederzeit löschen.
 - Wenn Sie die Anmelde-Cookies löschen, werden Sie abgemeldet.
 - Der Sitzungsspeicher wird geleert, wenn Sie den Tab schließen.
-- [OWNER DECISION: die Einwilligungsauswahl im Produkt für §4, sobald sie umgesetzt ist]
+- Sie können Ihre Entscheidung jederzeit über „Cookie-Einstellungen“ in der Fußzeile ändern. Bei Ablehnung oder Widerruf entfernen wir die zugänglichen Analyseeinträge aus diesem Browser und dem aktuellen Tab. Wenn Sie angemeldet sind, fordern wir außerdem den Server auf, die Kampagnendaten aus Ihrem Konto zu entfernen.
 
 ## 7. Änderungen
 

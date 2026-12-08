@@ -46,6 +46,7 @@ type Phase =
 /** Outcomes that mean "this invitation is no longer open" rather than a failure. */
 const ANSWERED_CODES = new Set([
   "already_accepted",
+  "same_partner_already_accepted",
   "already_linked",
   "declined",
   "revoked",
