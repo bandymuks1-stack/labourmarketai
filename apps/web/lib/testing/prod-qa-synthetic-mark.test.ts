@@ -82,13 +82,30 @@ describe("every script that acts on an existing QA account checks the mark first
     expect(check, rel).toBeGreaterThan(lookup);
     expect(action, rel).toBeGreaterThan(check);
     // The check is unconditional on the account existing (not limited to one branch or identity).
-    expect(src.slice(lookup, check), rel).toMatch(/if \(existing\) \{\s*const refusal = $/);
+    // Anchored at both ends: only comments may sit between the lookup and the check, so the
+    // check cannot be wrapped in another condition.
+    expect(src.slice(lookup, check), rel).toMatch(
+      /^await findAuthUserByEmail\(admin, target\.email\);\s*(\/\/[^\n]*\s*)*if \(existing\) \{\s*const refusal = $/,
+    );
     // A refusal stops the script.
     expect(src.slice(check, check + 160), rel).toMatch(/if \(refusal\)\s*(\{\s*fail\(refusal\);\s*return;|return fail\(refusal\))/);
   }
 
   it("session mint: before any magic link is generated", () => {
     pinOrder("scripts/prod-qa-mint-session.ts", /generateLink\(/);
+  });
+
+  it("session mint: the minted session's own account is re-checked before the file is written", () => {
+    const src = read("scripts/prod-qa-mint-session.ts");
+    const verify = src.indexOf("anon.auth.verifyOtp(");
+    const recheck = src.indexOf("const sessionUser = sess.session.user;");
+    const write = src.indexOf("writeFileSync(out.path");
+    expect(verify).toBeGreaterThan(-1);
+    expect(recheck).toBeGreaterThan(verify);
+    expect(write).toBeGreaterThan(recheck);
+    const block = src.slice(recheck, write);
+    expect(block).toMatch(/\?\.qa_synthetic !== true \|\|\s*\(existing !== null && sessionUser\.id !== existing\.id\)/);
+    expect(block).toMatch(/\) \{\s*fail\([\s\S]*?\);\s*return;\s*\}/);
   });
 
   it("owner provisioning: before revoke, the already-provisioned branch and the Living CV completion", () => {

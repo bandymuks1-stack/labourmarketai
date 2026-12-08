@@ -187,6 +187,22 @@ async function main(): Promise<void> {
     return;
   }
 
+  // The session's OWN account is checked again before anything is written: the
+  // magic link targets the address, not the id checked above, so an account
+  // registered at the address after that lookup (or one the link just created
+  // without the mark) never gets its session stored.
+  const sessionUser = sess.session.user;
+  if (
+    (sessionUser.app_metadata as Record<string, unknown> | undefined)?.qa_synthetic !== true ||
+    (existing !== null && sessionUser.id !== existing.id)
+  ) {
+    fail(
+      "the session belongs to an account that is not the checked synthetic one (no app_metadata.qa_synthetic = true, " +
+        "or a different account than the one looked up). Refusing: no session file is written and nothing was changed.",
+    );
+    return;
+  }
+
   // @supabase/ssr stores the session as `sb-<ref>-auth-token`, value
   // `base64-` + base64url(JSON). Same formula as the local mint — the cookie
   // NAME comes from the Supabase host, the DOMAIN from the app host.
