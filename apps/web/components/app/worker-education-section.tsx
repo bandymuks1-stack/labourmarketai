@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { oneAtATime } from "@/lib/hooks/one-at-a-time";
 import { useSavedRows } from "@/lib/hooks/use-saved-rows";
 import { Button } from "@/components/ui/Button";
+import { InlineConfirm } from "@/components/ui/InlineConfirm";
 import { Label } from "@/components/ui/Label";
 import { DarkListbox } from "@/components/ui/DarkListbox";
 import {
@@ -173,7 +174,7 @@ export function WorkerEducationSection({
                   data-testid="worker-education-row"
                 >
                   <div className="flex min-w-0 flex-col">
-                    <span className="truncate text-sm font-medium text-text-primary">
+                    <span className="break-words text-sm font-medium text-text-primary sm:truncate">
                       {entry.institutionName}
                     </span>
                     <span className="text-xs text-text-secondary">
@@ -201,19 +202,25 @@ export function WorkerEducationSection({
                         });
                         setOpen(true);
                       }}
+                      aria-label={t("editNamed", { name: entry.institutionName })}
                       className="inline-flex min-h-11 items-center rounded-md border border-ink-600 px-2 py-1 text-xs text-text-secondary transition-colors hover:border-brand-blue hover:text-text-primary"
                     >
                       {t("edit")}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => remove(entry.id)}
+                    {/* Named after its row (every row said the same "Remove")
+                        and behind the ONE inline confirmation (FN-11.2 S12). */}
+                    <InlineConfirm
+                      label={t("remove")}
+                      ariaLabel={t("removeNamed", { name: entry.institutionName })}
+                      question={t("removeQuestion", { name: entry.institutionName })}
+                      confirmLabel={t("remove")}
+                      cancelLabel={t("cancel")}
+                      onConfirm={() => remove(entry.id)}
                       disabled={removingId === entry.id}
+                      touch
                       className="inline-flex min-h-11 items-center rounded-md border border-ink-600 px-2 py-1 text-xs text-text-secondary transition-colors hover:border-state-danger hover:text-state-danger"
-                      data-testid={`worker-education-remove-${entry.id}`}
-                    >
-                      {t("remove")}
-                    </button>
+                      testId={`worker-education-remove-${entry.id}`}
+                    />
                   </div>
                 </li>
               ))}

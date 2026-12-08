@@ -1,4 +1,13 @@
 {
+  "communicationLocale": {
+    "title": "[EN] Message language",
+    "intro": "[EN] Work messages and instructions written in another language are shown to you translated into this language. Leave it on the interface language unless you read another language better.",
+    "label": "[EN] I read messages in",
+    "sameAsInterface": "[EN] Same as the interface",
+    "saved": "[EN] Saved.",
+    "error": "[EN] The change could not be saved and was reverted. Please try again.",
+    "unavailable": "[EN] This setting is not available yet — messages follow the interface language until it is."
+  },
   "demandReadback": {
     "notVerifiedYet": "Teie ettevõte ei ole veel kinnitatud, seega siin esitatud vajadusi töötajatele enne kinnitamise lõppu ei näidata.",
     "notVerifiedHowTo": "Lisa registrikood ja taotle ülevaatust",
@@ -194,10 +203,10 @@
           "done": "[EN] Saved. Your need is now visible in your space.",
           "error": "[EN] Couldn't send. Please try again.",
           "progressHelper": "[EN] These steps show progress. Active actions are shown below.",
-          "errorOpenNeedLimitUpgrade": "Selle organisatsiooni tasuta plaan lubab 1 aktiivse ametikoha. Sulge üks või aktiveeri plaan „Organisatsioon“ (99 €/kuu) organisatsiooni kontol.",
+          "errorOpenNeedLimitUpgrade": "Selle organisatsiooni tasuta plaan lubab 1 aktiivse ametikoha. Sulge üks või aktiveeri plaan „START“ (95 €/kuu) organisatsiooni kontol.",
           "errorOpenNeedLimitIndividual": "See organisatsioon on saavutanud oma plaani aktiivsete ametikohtade piiri. Midagi ei võetud ega muudetud. Võta meiega ühendust.",
           "openNeedUsage": "Aktiivsed ametikohad: kasutatud {used} / {limit} · jäänud {remaining}",
-          "openNeedUsageUpgradeCta": "Aktiveeri plaan „Organisatsioon“",
+          "openNeedUsageUpgradeCta": "Aktiveeri plaan „START“",
           "openNeedUsageIndividual": "Oled jõudnud oma plaani piirini. Võta meiega ühendust, et oma vajadusi arutada.",
           "form": {
             "countryRequired": "Valige riik, kus tööd tehakse."
@@ -276,13 +285,30 @@
       "moreSection": {
         "title": "Üksikasjalik ülevaade",
         "hint": "Staatus, päringud ja lisakaardid"
+      },
+      "myZone": {
+        "actions": {
+          "recordWork": {
+            "title": "Salvesta töö",
+            "desc": "Entries build your profile and CV"
+          }
+        }
       }
     },
     "errors": {
       "generic": "[EN] Something went wrong. Please try again.",
       "invalidCredentials": "[EN] Incorrect email or password.",
       "invalidEmail": "[EN] Invalid email format.",
-      "passwordTooShort": "[EN] Password too short (at least {min} characters).",
+      "passwordTooShort": "Parool on liiga lühike (vähemalt {min} tähemärki).",
+      "passwordRules": "Parool peab sisaldama vähemalt ühte igast: {classes}.",
+      "passwordRulesWithLength": "Parool peab olema vähemalt {min} tähemärki pikk ja sisaldama vähemalt ühte igast: {classes}.",
+      "passwordPwned": "See parool on teada andmelekkest. Palun valige teine.",
+      "passwordWeak": "Parool on liiga nõrk. Palun valige pikem või raskemini äraarvatav parool.",
+      "passwordClassLower": "väiketäht",
+      "passwordClassUpper": "suurtäht",
+      "passwordClassLetter": "täht",
+      "passwordClassDigit": "number",
+      "passwordClassSymbol": "erimärk (!@#$%)",
       "rateLimited": "[EN] Too many attempts. Please try again later.",
       "userAlreadyRegistered": "[EN] This email is already registered. Sign in instead.",
       "oauth": {
@@ -378,7 +404,15 @@
         "event_journal_review_decided_changes_requested": "Sinu töölogi kande kohta on küsitud muudatusi",
         "event_weekly_digest_profile_completion": "Sobivate tööde näitamiseks kinnita, millist tööd sa teed",
         "event_weekly_digest_journal": "Sinu nädala tööpäeviku kokkuvõte on valmis",
-        "event_history_link_offered": "Organisatsioon pakub siduda sinu registreeritud tööajaloo sinu kontoga"
+        "event_history_link_offered": "Organisatsioon pakub siduda sinu registreeritud tööajaloo sinu kontoga",
+        "event_team_offer_received": "Meeskond pakkus end teie vajadusele",
+        "event_team_offer_answered": "Teie meeskonna pakkumisele vastati",
+        "event_team_offer_answered_accepted": "Teie meeskonna pakkumine võeti vastu",
+        "event_team_offer_answered_declined": "Teie meeskonna pakkumine lükati tagasi",
+        "event_candidate_offer_received": "Agentuur pakkus teie vajadusele kandidaadi",
+        "event_candidate_offer_answered": "Teie pakutud kandidaadile vastati",
+        "event_candidate_offer_answered_accepted": "Teie pakutud kandidaat võeti vastu",
+        "event_candidate_offer_answered_declined": "Teie pakutud kandidaat lükati tagasi"
       },
       "email": {
         "open": "Ava LabourMarket.ai-s:",
@@ -447,7 +481,7 @@
           },
           "education": {
             "title": "Esindan õppeasutust",
-            "desc": "Kutsu õppijaid, näe nende osalust ning ühenda nad praktika ja tööga."
+            "desc": "Kutsu õppijaid, vii läbi programme ning jälgi nende praktikat ja tulemusi."
           }
         },
         "agency": {
@@ -481,9 +515,8 @@
       "confirm_password_label": "[EN] Confirm password",
       "error_generic": "[EN] Something went wrong. Please try again shortly.",
       "error_password_mismatch": "[EN] Passwords don't match.",
-      "error_password_short": "[EN] Password must be at least {min} characters.",
       "headline": "[EN] New password",
-      "invalid_body": "[EN] This password reset link is invalid or has expired.",
+      "invalid_body": "See link on kehtetu või aegunud või avati see teises brauseris kui see, milles see taotleti. Avage see samas brauseris või taotlege siin uus link.",
       "invalid_title": "[EN] Link not valid",
       "password_label": "[EN] New password",
       "request_new": "[EN] Request a new link",
@@ -504,23 +537,19 @@
     },
     "signup": {
       "confirm_password_label": "[EN] Confirm password",
-      "disclaimer": "[EN] The platform is early-stage — more features ship in the coming weeks. Your feedback shapes it.",
       "divider": "[EN] or",
       "email_label": "[EN] Work email",
       "email_placeholder": "[EN] name@company.com",
       "error_email": "[EN] Please enter a valid email address.",
       "error_generic": "[EN] Something went wrong. Please try again shortly.",
       "error_password_mismatch": "[EN] Passwords don't match.",
-      "error_password_number": "[EN] Password must include a number.",
       "error_password_short": "[EN] Password must be at least {min} characters.",
-      "error_password_special": "[EN] Password must include a special character.",
-      "error_password_uppercase": "[EN] Password must include an uppercase letter.",
       "google_label": "[EN] Continue with Google",
       "google_redirecting": "[EN] Redirecting...",
       "has_account": "[EN] Already have an account?",
       "headline": "[EN] Create your account",
       "login_link": "[EN] Sign in",
-      "password_help": "[EN] Min. 8 characters, 1 uppercase, 1 number, 1 special (!@#$%).",
+      "password_help": "Vähemalt 8 tähemärki.",
       "password_label": "[EN] Password",
       "role": {
         "agency": "[EN] Agency",
@@ -531,10 +560,15 @@
       },
       "signing": "[EN] Creating...",
       "subcopy": "Üks profiil sinu töökogemuse ja võimaluste jaoks — järgmises sammus täpsustad, miks tulid.",
+      "inviteFrom": "{inviter} kutsub teid liituma organisatsiooniga {organization}.",
+      "inviteTo": "Teid kutsutakse liituma organisatsiooniga {organization}.",
+      "inviteNext": "Registreerudes liitute organisatsiooniga {organization}.",
       "submit_label": "[EN] Sign up",
+      "check_email_body_unresolved": "Kui link saadeti, on see teie postkastis. Võite saata uue.",
       "resend_label": "Saada link uuesti",
       "resend_sent": "Uuesti saadetud. Kontrolli postkasti ja rämpsposti kausta.",
-      "resend_wait": "Uut linki saad küsida {seconds} s pärast."
+      "resend_wait": "Uut linki saad küsida {seconds} s pärast.",
+      "throttled_body": "Sellele aadressile saadeti äsja juba link, võib-olla teise järgmise sammu jaoks. Vaata oma postkasti."
     }
   },
   "common": {
@@ -908,7 +942,7 @@
       "cta": "[EN] Start now",
       "eyebrow": "[EN] For workers",
       "screenshot": "[EN] Worker avatar flow",
-      "subcopy": "[EN] Build one profile, set your availability, and let real demand find you across borders — no recruiters in the middle.",
+      "subcopy": "[EN] One profile — real demand finds you across borders.",
       "title": "[EN] Your skills,",
       "titleAccent": "[EN] discoverable."
     },
@@ -974,8 +1008,8 @@
     "eyebrow": "[EN] Pricing",
     "faq": [
       {
-        "q": "Miks on ainult üks tasuline plaan?",
-        "a": "Iga organisatsioon — tööandja, personaliteenuse pakkuja, töövõtja või koolitaja — saab sama toote. Muutub vaid maht: 1 aktiivne ametikoht tasuta ja hinnaga 99 €/kuu pole aktiivsetel ametikohtadel kindlat piiri."
+        "q": "Miks on praegu ainult üks tasuline plaan?",
+        "a": "Iga organisatsioon — tööandja, personaliteenuse pakkuja, töövõtja või koolitaja — saab sama toote. Muutub vaid maht: 1 aktiivne ametikoht tasuta ja hinnaga 95 €/kuu pole aktiivsetel ametikohtadel kindlat piiri."
       },
       {
         "q": "Kas Tasuta tase jääb tasuta?",
@@ -987,7 +1021,7 @@
       },
       {
         "q": "Kas aktiivsetel ametikohtadel on piir?",
-        "a": "Tasuta plaan sisaldab 1 aktiivset ametikohta. Plaanil „Organisatsioon“ pole aktiivsetele ametikohtadele kindlat piiri. Tavapärased kuritarvitamise vastased kaitsemeetmed, näiteks päringute piirangud, kehtivad endiselt."
+        "a": "Tasuta plaan sisaldab 1 aktiivset ametikohta. Plaanil „START“ pole aktiivsetele ametikohtadele kindlat piiri. Tavapärased kuritarvitamise vastased kaitsemeetmed, näiteks päringute piirangud, kehtivad endiselt."
       }
     ],
     "faqTitle": "[EN] Pricing FAQ",
@@ -1005,12 +1039,12 @@
         "tagline": "[EN] For staffing partners."
       },
       "business": {
-        "name": "Organization",
+        "name": "START",
         "tagline": "For organizations actively hiring and building teams",
         "features": [
           "Aktiivsete ametikohtade arvul pole kindlat piiri",
           "Kõik Tasuta plaanist, tööskaalas",
-          "Üks plaan igat liiki organisatsioonile",
+          "Igat liiki organisatsioonile",
           "Projektitöö, aruanded ja CSV-eksport"
         ]
       },
@@ -1738,7 +1772,26 @@
       "sent": "[EN] Reply sent."
     },
     "translationUnavailable": "Originaal ({lang}) — tõlge pole saadaval",
-    "loadError": "Sõnumeid ei õnnestunud praegu laadida. See, mida näed, pole täielik pilt — proovi uuesti."
+    "loadError": "Sõnumeid ei õnnestunud praegu laadida. See, mida näed, pole täielik pilt — proovi uuesti.",
+    "participants": {
+      "title": "Osalejad",
+      "you": "Teie",
+      "unnamed": "Osaleja",
+      "add": "Lisa",
+      "readd": "Lisa uuesti",
+      "addLabel": "Lisa inimene",
+      "choose": "Valige inimene",
+      "remove": "Eemalda",
+      "confirmRemove": "Kinnita eemaldamine",
+      "cancel": "Tühista",
+      "historyNote": "Lisatud inimesed näevad sõnumeid alates lisamise hetkest.",
+      "errors": {
+        "notAuthorized": "Osalejaid saab muuta ainult vestluse looja või administraator.",
+        "noPermission": "Teil ei ole seost, mis lubaks seda inimest lisada.",
+        "cap": "Liiga palju osalejaid (kõige rohkem 20).",
+        "failed": "Osalejaid ei õnnestunud muuta. Proovige uuesti."
+      }
+    }
   },
   "trust": {
     "unreadHint": "Osa sellest ei õnnestunud praegu kokku lugeda ja on näidatud kui „—“. See ei tähenda, et sul neid ei ole — lihtsalt ei õnnestunud numbreid lugeda. Laadi hetke pärast uuesti.",
@@ -1781,7 +1834,68 @@
     "generatedAt": "Loodud",
     "verifyNote": "Kinnitusi saab kontrollida platvormil.",
     "notWorker": "CV eksport on saadaval töötaja profiilile — see koostatakse tööpäevikust ja kinnitatud oskustest.",
-    "claimFromJournal": "[EN] from work journal"
+    "unavailable": "[EN] Your CV could not be read right now. Try again in a moment.",
+    "claimFromJournal": "[EN] from work journal",
+    "blocks": {
+      "overview": "Ülevaade",
+      "experience": "Kogemus",
+      "projects": "Projektid",
+      "photos": "Fotod",
+      "documents": "Dokumendid",
+      "reviews": "Soovitused"
+    },
+    "premium": {
+      "analytics": {
+        "evidenceTitle": "Tundide jaotus",
+        "states": {
+          "actual": "Tegelikena registreeritud",
+          "reported": "Organisatsiooni esitatud",
+          "estimated": "Hinnangulised",
+          "confirmed": "Teise osapoole sissekandega toetatud"
+        },
+        "skillBasis": "Tööpäeviku aeg, mis on omistatud üksikutele oskustele.",
+        "workTitle": "Tööd ja oskused",
+        "attributedTime": "Selle oskusega seotud",
+        "confirmedTime": "Juhi kinnitatud: {hours}",
+        "activityLabel": "Kirje väljavõte",
+        "contextLabel": "Töö kontekst",
+        "mapTitle": "Oskuste kaart",
+        "workNodes": "Tööd"
+      },
+      "eyebrowFallback": "Elav CV",
+      "facts": {
+        "recorded": "recorded in your work journal",
+        "confirmed": "juhi kirjega",
+        "organization": "in organisation records",
+        "experienceTotal": "erialast kogemust kokku",
+        "languages": "keelt",
+        "projects": "projekti",
+        "span": "esimene ja viimane kirje"
+      },
+      "capEyebrow": "Capabilities",
+      "capEyebrowHours": "{hours} h of recorded work",
+      "capTitle": "What you *can do*",
+      "expEyebrow": "Experience",
+      "expTitle": "Where you have *worked*",
+      "evidence": {
+        "both": "{confirmed} h with a manager's record · {recorded} h recorded",
+        "recorded": "{hours} h recorded",
+        "shown": "Shown by your records",
+        "declared": "You say so; nothing shows it yet",
+        "involved": "Involved in {hours} h, not attributed to it alone"
+      },
+      "source": {
+        "own": "Your record",
+        "organization": "Organisation records"
+      },
+      "orgDayHours": "{hours} h on {count, plural, one {# record} other {# records}}",
+      "orgPeriodHours": "{hours} h stated as a period total",
+      "present": "now",
+      "more": "+ {count} more in the full register below",
+      "emptyCapabilities": "No skills on record yet. Skills you add — and the work that shows them — appear here.",
+      "emptyExperience": "No work history yet. Your journal and the records of organisations you worked for build this.",
+      "untitled": "Work without a name in the source"
+    }
   },
   "todayScreen": {
     "eyebrow": "[EN] Today",
@@ -1944,6 +2058,7 @@
     },
     "myProjectsTitle": "Minu projektid",
     "myProjectsEmpty": "Sa pole veel ühelegi projektile määratud. Kui ettevõte sind määrab, ilmub projekt siia.",
+    "myProjectsUnavailable": "Sinu projekte ei õnnestunud praegu lugeda.",
     "assignmentActive": "Aktiivne",
     "assignmentEnded": "Lõppenud",
     "viaTeam": "meeskonna {team} kaudu",
@@ -1995,6 +2110,10 @@
           "source_unreadable": "Part of the calendar could not be read just now, so free days can't be confirmed."
         }
       }
+    },
+    "create": {
+      "countryLabel": "Riik",
+      "errorCountry": "Valige riik, kus projekti asukoht on."
     }
   },
   "projectOps": {
@@ -2035,14 +2154,16 @@
         "includes": "{count, plural, one {Sisaldab # liidetud projektirida — selle kirjed on siin.} other {Sisaldab # liidetud projektirida — nende kirjed on siin.}}"
       },
       "teams": {
-        "title": "Meeskonnad selles projektis",
+        "title": "Kes selles projektis töötab",
         "members": "{n, plural, one {# inimene} other {# inimest}}",
         "personTeam": "Meeskond: {team}",
         "unnamed": "Meeskond",
         "unnamedMember": "Liige",
         "noMembers": "Praegu liikmeid pole.",
         "unavailable": "Meeskondi ei õnnestunud laadida. Proovige uuesti.",
-        "manage": "Muuda meeskondi"
+        "manage": "Muuda meeskondi",
+        "kindTeam": "meeskond",
+        "individual": "Määratud ükshaaval"
       },
       "organizationLink": "Organisatsiooni ajalugu ja projektid"
     },
@@ -2172,6 +2293,7 @@
       "privateHint": "[EN] Saving is private to your account — the company never sees who saved its listing.",
       "sectionTitle": "[EN] Saved opportunities",
       "noLongerOpen": "[EN] Saved earlier but no longer open on the board: {count}",
+      "unreadable": "Sinu salvestatud tööpakkumisi ei õnnestunud praegu laadida.",
       "error": "[EN] Could not update your saved list. Please try again."
     },
     "recent": {
@@ -2385,8 +2507,12 @@
     }
   },
   "scouting": {
+    "comms": {
+      "pausedUnread": "Ühenduse võtmine on ajutiselt peatatud. Praegu ei õnnestunud huviavaldusi laadida ja keegi võis oma huviavalduse tagasi võtta."
+    },
     "pool": {
       "factsUnreadable": "Osa sellest, mille need inimesed on kirja pannud, ei õnnestunud praegu lugeda, seega see järjestus ei ole usaldusväärne. Kedagi ei näidata siin väiksemana, kui ta on — puuduvad lihtsalt võrdluse aluseks olevad faktid. Laadige hetke pärast uuesti.",
+      "statesUnreadable": "[EN] Some candidate states (raised hands, shortlist, bookings, conversations) could not be read just now. A missing marker below does not mean it did not happen.",
       "historyUnavailable": "Organisatsioonide esitatud ajalugu ei õnnestunud praegu lugeda, seega seda ei näidata. See ei tähenda, et seda poleks, ja ülaltoodud järjestus sellest ei sõltu.",
       "capped": "Kõiki ei võrreldud. Sellele vajadusele sobib rohkem nähtavaid töötajaid, kui ühte nimekirja mahub, seega toodi esmalt need {count}, kelle oskused, amet ja riik vastavad sellele kõige otsesemalt — mitte kunagi kõige uuemad registreerumised. Piiritlege vajadus, et olla kindel, et võrreldakse õigeid inimesi.",
       "complete": "Kõiki {count} nähtavat töötajat võrreldi selle vajadusega."
@@ -2481,7 +2607,7 @@
       "reopen": "[EN] Reopen this need",
       "closedNote": "[EN] Closed — hidden from workers.",
       "error": "[EN] Could not save. Try again.",
-      "limitUpgrade": "Selle organisatsiooni tasuta plaan lubab 1 aktiivse ametikoha. Sulge üks või aktiveeri plaan „Organisatsioon“ (99 €/kuu) organisatsiooni kontol.",
+      "limitUpgrade": "Selle organisatsiooni tasuta plaan lubab 1 aktiivse ametikoha. Sulge üks või aktiveeri plaan „START“ (95 €/kuu) organisatsiooni kontol.",
       "limitIndividual": "See organisatsioon on saavutanud oma plaani aktiivsete ametikohtade piiri. Midagi ei võetud ega muudetud. Võta meiega ühendust.",
       "closedCandidatesHistory": "[EN] This need is closed. Below is who was compared and what was decided while it was open — history, not an action list. Reopen the need to assess candidates again."
     },
@@ -2516,6 +2642,22 @@
   },
   "waze": {
     "open": "Ava Waze'is"
+  },
+  "accountBilling": {
+    "tax": {
+      "lastPayment": "[EN] VAT on the last payment",
+      "total": "[EN] total",
+      "reverseCharge": "[EN] No VAT charged: reverse charge applied by Stripe Tax for your VAT number.",
+      "vatId": "[EN] VAT number",
+      "vatIdStatus": {
+        "pending": "[EN] check pending",
+        "verified": "[EN] valid according to the EU/UK registry check",
+        "unverified": "[EN] not valid according to the registry check",
+        "unavailable": "[EN] registry check unavailable",
+        "unknown": "[EN] check result not received"
+      },
+      "invoice": "[EN] Open invoice"
+    }
   },
   "structuredDemand": {
     "requirementTier": {
@@ -2841,6 +2983,8 @@
       "modeNote": "[EN] This is a booking proposal with dates — the worker confirms or declines it. Nothing is booked until the worker accepts.",
       "againModeNote": "[EN] This re-opens the same proposal to the same worker with new dates — the worker decides again. Nothing is booked until the worker accepts.",
       "afterSent": "[EN] The worker received your proposal and will accept or decline it. You'll see the answer under Bookings, and you can withdraw the proposal until then.",
+      "seePlan": "Teie plaan",
+      "opensInNewTab": "(avaneb uuel vahelehel)",
       "alreadyAccepted": "Töötaja on selle pakkumise juba vastu võtnud — kokkulepitud tingimusi siin üle ei kirjutata. Leppige muudatustes kokku vestluses.",
       "refusedNotReachable": "Sellele inimesele ei saa siit broneeringut pakkuda — profiil ei ole tööandjatele nähtav ja teil puudub tööalane suhe.",
       "refusedNeedClosed": "See vajadus on suletud — ava see uuesti enne broneeringu pakkumist.",
@@ -2893,6 +3037,7 @@
     },
     "clash": {
       "acceptAnyway": "Tean, et kattub — võtan siiski vastu",
+      "opensInNewTab": "(avaneb uuel vahelehel)",
       "stillStands": "Vastuvõtmine ei kõrvalda kattuvust. Mõlemad broneeringud säilitavad oma kuupäevad, konflikt jääb kalendris nähtavaks ja sinu otsus salvestatakse.",
       "acknowledged": "Vastu võetud teadaoleva kattuvusega. Endiselt kattub broneeringuid: {count}. Midagi ei tühistatud ega peidetud ja sinu otsus on talletatud.",
       "notRecordable": "Need kuupäevad kattuvad broneeringuga, mille oled juba vastu võtnud, ja seda kattuvust ei saa veel salvestada, seega võid selle pakkumise tagasi lükata või jätta selle avatuks, et ettevõte saaks kuupäevi muuta."
@@ -2900,12 +3045,53 @@
     "proposedBy": "Pakub: {name}",
     "termsChanged": "Ettevõte muutis tingimusi. Olid nõustunud: {previous}. Otsusta uute kuupäevade üle uuesti."
   },
+  "adminBilling": {
+    "tax": {
+      "title": "[EN] Stripe Tax review",
+      "switchOn": "[EN] Stripe Tax is ON: the webhook records the tax basis of every payment and flags the ones whose taxation is unclear.",
+      "switchOff": "[EN] Stripe Tax is OFF (BILLING_STRIPE_TAX_ENABLED): no tax evidence is recorded. Rows from an earlier test run stay listed.",
+      "unavailable": "[EN] Tax evidence cannot be shown yet: its storage is not set up.",
+      "error": "[EN] The review list could not be read right now.",
+      "empty": "[EN] Nothing awaits tax review.",
+      "org": "[EN] Organization",
+      "country": "[EN] Country",
+      "vatId": "[EN] VAT number",
+      "vatIdCheck": "[EN] VAT number check",
+      "automaticTax": "[EN] Automatic tax",
+      "reverseCharge": "[EN] reverse charge",
+      "subtotal": "[EN] Subtotal",
+      "vat": "[EN] VAT",
+      "total": "[EN] Total",
+      "invoice": "[EN] Invoice",
+      "markReviewed": "[EN] Mark reviewed",
+      "saving": "[EN] Saving…",
+      "markError": "[EN] Not saved",
+      "reason": {
+        "automaticTax": "[EN] Stripe automatic tax not complete ({status})",
+        "notRequested": "[EN] Automatic tax was not requested for this payment",
+        "amountMissing": "[EN] No amount reported",
+        "countryMissing": "[EN] No billing country",
+        "taxMissing": "[EN] No tax amount reported",
+        "noBreakdown": "[EN] No tax breakdown from Stripe",
+        "ltZero": "[EN] Lithuanian customer charged 0 VAT (21% expected)",
+        "foreignVatId": "[EN] Foreign B2B at 0 VAT, VAT number check: {status}",
+        "foreignNoVatId": "[EN] Foreign customer at 0 VAT without a VAT number",
+        "ltRate": "[EN] Lithuanian customer charged a VAT rate other than 21%",
+        "foreignTaxed": "[EN] Foreign customer charged VAT without a verified VAT number (check: {status})",
+        "euVerifiedTaxed": "[EN] EU B2B with a verified VAT number charged VAT (reverse charge expected)",
+        "nonEu": "[EN] Customer outside the EU: VAT treatment needs review",
+        "other": "[EN] Other: {code}"
+      }
+    }
+  },
   "marketplace": {
+    "acceptedNextNotYet": "Teenusepäringute puhul ei saa veel ostjale pakkumist saata, töö edenemist jälgida ega tööaruannet koostada.",
     "requestAgain": "[EN] Request again",
     "requestAgainNote": "[EN] This sends a new request for the same service. Your previous message is prefilled — edit it if you like. The provider decides again.",
     "cancel": "[EN] Cancel",
     "offeringInactive": "[EN] This service is no longer active, so a new request can't be sent.",
-    "loopReadFailed": "Sinu päringuid ei õnnestunud laadida — loend võib olla puudulik. Värskenda lehte."
+    "loopReadFailed": "Sinu päringuid ei õnnestunud laadida — loend võib olla puudulik. Värskenda lehte.",
+    "requestProfileNote": "Teenusepakkuja näeb teie nime ja erialast profiili (amet, oskused, keeled, kvalifikatsioonid, sertifikaadid, dokumendid, töökogemus ja kättesaadavus), kuid mitte kunagi teie telefoni, e-posti ega aadressi."
   },
   "people": {
     "anonymousName": "Kandidaat {token}",
@@ -2915,6 +3101,7 @@
     "available": "Saadaval",
     "availableFrom": "Alates {date}",
     "experienceYears": "{n} a kogemust",
+    "recordedExperienceHours": "Nähtavates tööarvestuse kirjetes: {hours} h",
     "skillsTitle": "Oskused",
     "skillsEmpty": "Pole oskusi, mida sul on lubatud näha.",
     "skillVerified": "[EN] Confirmed by a manager's record",
@@ -2990,7 +3177,8 @@
       }
     },
     "skills": {
-      "title": "[EN] Missing skills"
+      "title": "[EN] Missing skills",
+      "unknownTitle": "Oskuste katvus teadmata"
     },
     "action": {
       "title": "[EN] Recommended next step",
@@ -3531,7 +3719,8 @@
       "today": "Viimane sissekanne — täna",
       "yesterday": "Viimane sissekanne — eile",
       "onDate": "Viimane sissekanne — {date}",
-      "none": "Sissekandeid veel pole"
+      "none": "Sissekandeid veel pole",
+      "unread": "[EN] Last entry — could not be read right now"
     },
     "activity": {
       "label": "Tänane tegevus",
@@ -3814,9 +4003,7 @@
         "preferredCountries": "[EN] Preferred countries",
         "preferredCountriesPlaceholder": "[EN] e.g. NL, DE",
         "salaryMin": "[EN] Salary from (€)",
-        "salaryMinPlaceholder": "[EN] 1500",
         "salaryMax": "[EN] Salary to (€)",
-        "salaryMaxPlaceholder": "[EN] 2500",
         "willingToRelocate": "[EN] Willing to relocate?",
         "hasTransport": "[EN] Can you get to work on your own?",
         "needsAccommodation": "[EN] Need accommodation?",
@@ -3876,7 +4063,9 @@
         "supplyTeamSize": "Kui palju inimesi sul on",
         "supplyLocation": "Kus nad saavad töötada",
         "demandCountry": "Riik, kus tööd tehakse",
-        "demandCountryPlaceholder": "nt Rootsi või SE"
+        "demandCountryPlaceholder": "nt Rootsi või SE",
+        "projectCountry": "Riik",
+        "projectCountryPlaceholder": "nt Rootsi või SE"
       },
       "availability": {
         "available": "[EN] Available",
@@ -3905,8 +4094,9 @@
         "errorInvalid": "[EN] Please check the fields and try again.",
         "errorNeedsMigration": "[EN] This isn't enabled yet. Please try later.",
         "errorConflict": "[EN] This value already differs. Open advanced mode to replace it.",
-        "errorOpenNeedLimitUpgrade": "Selle organisatsiooni tasuta plaan lubab 1 aktiivse ametikoha. Sulge üks või aktiveeri plaan „Organisatsioon“ (99 €/kuu) organisatsiooni kontol.",
-        "errorOpenNeedLimitIndividual": "See organisatsioon on saavutanud oma plaani aktiivsete ametikohtade piiri. Midagi ei võetud ega muudetud. Võta meiega ühendust."
+        "errorOpenNeedLimitUpgrade": "Selle organisatsiooni tasuta plaan lubab 1 aktiivse ametikoha. Sulge üks või aktiveeri plaan „START“ (95 €/kuu) organisatsiooni kontol.",
+        "errorOpenNeedLimitIndividual": "See organisatsioon on saavutanud oma plaani aktiivsete ametikohtade piiri. Midagi ei võetud ega muudetud. Võta meiega ühendust.",
+        "errorCountryRequired": "Lisage asukoha riik (nimi või kood, nt Rootsi või SE)."
       },
       "urgency": {
         "flexible": "Paindlik",
@@ -3969,7 +4159,7 @@
       "navCalendar": "[EN] Calendar",
       "navProfile": "[EN] Profile",
       "clarifyWorkLog": "[EN] Which day and how long did you work? For example: “Today from 8 to 17, 30 min break, installed windows”.",
-      "calendarHint": "[EN] You'll find your plan in the “Calendar” tab. Here I can help log work time or review offers.",
+      "calendarHint": "[EN] You'll find your plan in the “Calendar” tab.",
       "reminderBlocked": "[EN] I can't send reminders yet — there's no reminder mechanism in place, so I won't create a fake one. I'll add it when it's enabled.",
       "translateBlocked": "[EN] I don't have a real translation engine yet, so I won't fake a translation. You'll see the message in its original language; when translation is enabled I'll add both texts.",
       "writeEmployerHint": "[EN] You write to an employer from a specific need: show interest first, then the conversation opens.",
@@ -4075,6 +4265,34 @@
       "findWorkInCompanyContext": "Tööotsing on sinu enda tegevus — ettevõtte ruumis ma seda ei käivita. Lülitu oma isiklikku ruumi ja küsi uuesti.",
       "findWorkInCompanyWhy": "Tööd otsib inimene, mitte ettevõte — vastan sinu isiklikust ruumist.",
       "personalOnlyInCompany": "See on isiklik tegevus — ettevõtte ruumis ma seda ei tee. Lülitu isiklikku ruumi ja jätka seal.",
+      "needsOrganization": "Seda tehakse organisatsiooni jaoks ja ükski teie ruum ei saa seda veel teha.",
+      "readFailed": "Ma ei saanud seda praegu lugeda — viga on meie poolel. Midagi ei muudetud. Proovige hetke pärast uuesti.",
+      "taskStatusAsk": "Millise oleku ülesanne saab: alustatud, tehtud või blokeeritud?",
+      "stageStatusAsk": "Millise oleku etapp saab: alustatud, tehtud või blokeeritud?",
+      "chipStatusStarted": "Alustatud",
+      "chipStatusDone": "Tehtud",
+      "chipStatusBlocked": "Blokeeritud",
+      "professionAsk": "Millist ametit või oskust mõtlete?",
+      "crossSpace": {
+        "personal": {
+          "cv": "Teie CV on isiklikus ruumis, mitte organisatsioonis.",
+          "journal": "Teie enda tööpäevik on isiklikus ruumis.",
+          "profile": "Teie profiil on isiklikus ruumis.",
+          "calendar": "Teie enda kalender on isiklikus ruumis."
+        },
+        "open": {
+          "cv": "Lülita ümber ja ava minu CV",
+          "journal": "Lülita ümber ja ava minu päevik",
+          "profile": "Lülita ümber ja ava minu profiil",
+          "calendar": "Lülita ümber ja ava minu kalender"
+        },
+        "askWhoseCv": "Teie enda CV või kandidaadi oma?",
+        "organizationHistory": "Organisatsiooni kirje on tema tööajalugu.",
+        "openOrganizationHistory": "Ava organisatsiooni ajalugu",
+        "organization": "Seda tehakse organisatsiooni ruumis: {name}.",
+        "switchTo": "Lülita ümber: {name} ja jätka",
+        "whichOrganization": "Seda tehakse organisatsiooni ruumis. Millises?"
+      },
       "newJobsIntro": "Uusi sinu eelistustele sobivaid kuulutusi: {count}.",
       "newJobsAll": "Kõik võimalused",
       "newJobsNone": "Viimastel päevadel pole sinu eelistustele sobivaid uusi kuulutusi ilmunud. Kõik võimalused leiad võimaluste lehelt.",
@@ -4110,8 +4328,12 @@
           "chipHelpPeople": "Meeskond ja kutsed",
           "chipHelpPlanning": "Ava planeerimine",
           "chipHelpServices": "Minu teenused",
-          "chipHelpJournal": "Tööpäevik"
-        }
+          "chipHelpJournal": "Tööpäevik",
+          "chipHelpSettings": "Seaded",
+          "chipHelpPrivacy": "Privaatsus ja sinu andmed"
+        },
+        "account": "Sisselogimise, e-posti, teavituste ja välimuse leiad seadetest.",
+        "privacy": "Jaotises „Privaatsus ja sinu andmed“ saad oma andmed alla laadida, näha, kes sinu profiili näeb, ja taotleda konto kustutamist."
       },
       "interestInboxAmbiguous": "See võib tähendada kahte asja — mida soovid näha?",
       "chipInterestOnMyNeeds": "Huvi minu päringute vastu",
@@ -4204,6 +4426,7 @@
       "projectCreateIntro": "Uus projekt. Nimi ja linn — seejärel saad siinsamas inimesi määrata.",
       "projectCreatedNext": "Projekt loodud. Määra inimesed siinsamas — või tule selle juurde hiljem tagasi „Minu projektid“ alt.",
       "clientOffersIntro": "Agentuuride pakutud kandidaadid sinu vajadustele:",
+      "clientOffersUnavailable": "[EN] Agency-offered candidates could not be read in full right now.",
       "clientOffersNone": "Sinu avatud vajadustele pole veel keegi pakkunud kandidaate, brigaadi ega ettevõtet.",
       "chipOfferAccept": "Võta vastu",
       "chipOfferDecline": "Lükka tagasi",
@@ -4330,6 +4553,7 @@
       "moveFailed": "Liigutamine ebaõnnestus — midagi ei muutunud.",
       "chipMovePrefix": "Liiguta projekti",
       "briefInvitations": "{who} {count, plural, one {kutsus teid (# kutse)} other {kutsus teid (# kutset)}}.",
+      "briefEduJoinRequests": "{count, plural, one {# taotlus rühmaga liitumiseks ootab} other {# taotlust rühmaga liitumiseks ootavad}} teie vastust.",
       "chipInvitations": "Kutsed",
       "invitationSomeone": "Keegi",
       "invitationsIntro": "Sulle adresseeritud kutsed: {count}.",
@@ -4360,6 +4584,7 @@
       "visibilityUnavailable": "Nähtavust tööandjatele ei õnnestunud kontrollida. See ei tähenda, et see on välja lülitatud — ava seaded.",
       "chipVisibility": "Nähtavus tööandjatele",
       "teamOffersIntro": "Brigaadid ja ettevõtted, kes pakkusid end sinu vajadustele:",
+      "teamOffersUnavailable": "[EN] Brigade and company offers could not be read in full right now.",
       "teamOfferStatusAgreed": "põhimõtteliselt kokku lepitud",
       "chipTeamOfferAgree": "Lepi põhimõtteliselt kokku",
       "chipTeamOfferThread": "Kirjuta",
@@ -4495,6 +4720,9 @@
       "sent": "[EN] Reply sent."
     },
     "results": {
+      "actionPlanLimit": "Broneerimine ei sisaldu teie plaanis. Vaadake oma plaani konto seadetes.",
+      "candidatesStatesUnreadable": "Osa kandidaatide andmeid (huviavaldused, eelvalik, broneeringud ja vestlused) ei õnnestunud praegu laadida. Kui allpool mõni märge puudub, võib vastav toiming siiski olla tehtud.",
+      "candidateContactPaused": "Ühenduse võtmine on ajutiselt peatatud. Praegu ei õnnestunud huviavaldusi laadida ja keegi võis oma huviavalduse tagasi võtta.",
       "openFull": "Ava täisekraan",
       "station": {
         "profile": "Ava profiil",
@@ -4799,8 +5027,7 @@
       "lasting": "Sinu kogemus ja võimalused jäävad alati kättesaadavaks — kui vahetad tööd, projekti või riiki."
     },
     "v3": {
-      "lead": "Töötajatele, tööandjatele ja teenusepakkujatele – kõigil kutsealadel ja kõigis sektorites. Registreerimine ja põhivajaduse avaldamine on tasuta.",
-      "moreChoices": "Rohkem valikuid",
+      "lead": "Registreerimine ja põhivajaduse avaldamine on tasuta.",
       "or": "või kirjeldage oma sõnadega",
       "needFree": "Päringu saate esitada registreerimata. Esitamine on tasuta; teenuse tingimused ja hind lepitakse kokku eraldi.",
       "market": {
@@ -5119,6 +5346,17 @@
       "queueEmpty": "[EN] Nothing is waiting for moderation.",
       "disputeQueueTitle": "[EN] Disputes",
       "disputeQueueEmpty": "[EN] No open disputes.",
+      "takeDispute": "[EN] Take the dispute into review",
+      "disputeReasonLabel": "[EN] Reason for the dispute",
+      "responseQueueTitle": "[EN] Replies awaiting moderation",
+      "responseQueueEmpty": "[EN] No reply is waiting for moderation.",
+      "itemNotListed": "Seda kirjet kuvatavas järjekorras ei ole.",
+      "replyToLabel": "[EN] Reply to this experience",
+      "disputeOpenedLabel": "[EN] Dispute opened",
+      "disputeReviewStartedLabel": "[EN] Review started",
+      "conflictNotice": "[EN] You are a party to this experience, so you cannot decide here. Another moderator must take it.",
+      "conflictUnknown": "[EN] Could not check whether you are a party to this experience. No decision is possible right now.",
+      "disputeReasonShared": "[EN] The reason is shown to both sides and recorded in the audit trail.",
       "take": "[EN] Take into moderation",
       "publish": "[EN] Publish",
       "reject": "[EN] Reject",
@@ -5144,6 +5382,7 @@
         "dispute_exists": "[EN] A dispute is already open.",
         "reason_required": "[EN] A reason is required.",
         "invalid_transition": "[EN] That step is not possible from the current state.",
+        "conflict_of_interest": "[EN] You are a party to this experience. Another moderator must decide.",
         "not_found": "[EN] Not found.",
         "error": "[EN] Something went wrong. Nothing was saved."
       }
@@ -5160,6 +5399,7 @@
       "cta": "[EN] Open a dispute",
       "sending": "[EN] Opening…",
       "openedNote": "[EN] Dispute opened. The experience stays published until a moderator decides.",
+      "decisionReasonLabel": "[EN] Reason for the decision",
       "errors": {
         "needs_migration": "Praegu pole saadaval. Midagi ei salvestatud.",
         "not_authenticated": "[EN] Please sign in first.",
@@ -5174,6 +5414,7 @@
         "dispute_exists": "[EN] A dispute is already open.",
         "reason_required": "[EN] A reason is required.",
         "invalid_transition": "[EN] That step is not possible from the current state.",
+        "conflict_of_interest": "[EN] You are a party to this experience. Another moderator must decide.",
         "not_found": "[EN] Not found.",
         "error": "[EN] Something went wrong. Nothing was saved."
       }
@@ -5198,6 +5439,7 @@
         "dispute_exists": "[EN] A dispute is already open.",
         "reason_required": "[EN] A reason is required.",
         "invalid_transition": "[EN] That step is not possible from the current state.",
+        "conflict_of_interest": "[EN] You are a party to this experience. Another moderator must decide.",
         "not_found": "[EN] Not found.",
         "error": "[EN] Something went wrong. Nothing was saved."
       },
@@ -5232,6 +5474,7 @@
         "dispute_exists": "[EN] A dispute is already open.",
         "reason_required": "[EN] A reason is required.",
         "invalid_transition": "[EN] That step is not possible from the current state.",
+        "conflict_of_interest": "[EN] You are a party to this experience. Another moderator must decide.",
         "not_found": "[EN] Not found.",
         "error": "[EN] Something went wrong. Nothing was saved."
       }
@@ -5274,7 +5517,7 @@
       "label": "Töövalmidus",
       "known": "Juba märgitud:",
       "next": "Praegu kõige tähtsam:",
-      "complete": "Kõik tähtis on juba märgitud.",
+      "complete": "Kõik {count} tööprofiili valdkonda on märgitud. Dokumente ja ootel taotlusi loetakse eraldi.",
       "unavailable": "Töövalmidust ei õnnestunud praegu näidata. Vestlus toimib nagu ikka."
     },
     "action": {
@@ -5588,6 +5831,7 @@
       "empty": "Sellest dokumendist ei leitud loetavat teksti.",
       "failed": "Dokumenti ei õnnestunud lugeda.",
       "noEngagement": "Kõigepealt on vaja töökonteksti — ava töölaud ja loo see.",
+      "engagementsUnavailable": "[EN] Your work relationships could not be read right now. Try again.",
       "workDateHint": "Dokument ei ütle, mis päeval töö tehti. Vali kuupäev ise — midagi ei täideta sinu eest."
     },
     "currentVersion": "[EN] Version {n}",
@@ -5792,7 +6036,8 @@
       "refresh": "[EN] Refresh from journal",
       "submit": "[EN] Submit for approval",
       "sync": "[EN] Update status",
-      "exportCsv": "[EN] Download CSV"
+      "exportCsv": "[EN] Download CSV",
+      "exportXlsx": "[EN] Download Excel"
     },
     "org": {
       "title": "[EN] Team timesheets",
@@ -5832,9 +6077,36 @@
       "not_authorized": "[EN] You are not allowed to do this.",
       "not_found": "[EN] Timesheet not found.",
       "limit_reached": "[EN] Too many open timesheets — submit or remove existing ones first.",
-      "error": "[EN] Something went wrong. Nothing was saved."
+      "error": "[EN] Something went wrong. Nothing was saved.",
+      "schedule_saved": "Aruannete ajakava salvestatud."
     },
-    "taskAmbiguous": "seotud {count} ülesannet — tunde ei omistata ühele"
+    "taskAmbiguous": "seotud {count} ülesannet — tunde ei omistata ühele",
+    "schedule": {
+      "title": "Automaatsed tööajaaruanded",
+      "consent": "Esita minu eelmise päeva, seitsme päeva või kalendrikuu registreeritud töö valitud kinnitusringile. Tööd ei kinnitata automaatselt.",
+      "enabled": "Lubatud",
+      "frequency": "Sagedus",
+      "daily": "Iga päev",
+      "weekly": "Iga nädal",
+      "monthly": "Iga kuu · 1. kuupäeval",
+      "weekday": "Iganädalase esitamise päev",
+      "time": "Esitamise aeg",
+      "zone": "Ajavöönd",
+      "recipients": "Kinnitamise saajad",
+      "selectTemplate": "Vali kinnitamise mall",
+      "save": "Salvesta",
+      "next": "Järgmine esitamine: {date} ({zone})",
+      "manageRecipients": "Halda kinnitamise saajaid",
+      "outcome": {
+        "submitted": "Esitatud kinnitamiseks.",
+        "already_submitted": "See periood on juba esitatud.",
+        "empty": "Sellel perioodil puudub registreeritud töö.",
+        "overlap": "Peatatud: periood kattub olemasoleva aruandega.",
+        "not_allowed": "Peatatud: juurdepääs organisatsioonile on lõppenud.",
+        "no_template": "Peatatud: kinnitamise mall pole saadaval.",
+        "error": "Esitamine ebaõnnestus; proovitakse uuesti."
+      }
+    }
   },
   "requests": {
     "title": "Taotlused",
@@ -6415,6 +6687,7 @@
       "createProgram": "[EN] Add course",
       "noPrograms": "[EN] No courses added yet.",
       "assigneePlaceholder": "[EN] Person's email",
+      "assigneePick": "Isik",
       "requiredByLabel": "[EN] Complete by",
       "assign": "[EN] Ask this person",
       "certificateFileLabel": "[EN] Certificate file",
@@ -6849,7 +7122,11 @@
   "agencyBridge": {
     "deliveryAccepted": "[EN] Delivered — the client accepted the invitation and now confirms the connection on their Partners page."
   },
+  "evidenceReport": {
+    "unavailable": "Seda aruannet ei õnnestunud praegu koostada. Proovi hetke pärast uuesti."
+  },
   "scoutingAgencyOffers": {
+    "unavailable": "Praegu ei õnnestunud kuvada kandidaate, keda agentuurid selle vajaduse jaoks pakkusid.",
     "decision": {
       "limitOpen": "[EN] You already have 10 booking proposals waiting for workers' answers — the most that can be open at once. Withdraw the ones you no longer need, then accept this candidate. The agency's offer stays open.",
       "limitDaily": "[EN] You have sent 30 booking proposals in the last 24 hours — the daily limit. Accept this candidate later; nothing was sent and the agency's offer stays open.",
@@ -6861,10 +7138,13 @@
     "company": {
       "programs": {
         "exportReport": "[EN] Download the report (CSV)",
-        "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero."
+        "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
+        "groupUnavailable": "See rühm pole enam saadaval.",
+        "noPendingRequests": "Liitumistaotlusi ei oota."
       },
       "setup": {
-        "agencyConnectionPending": "[EN] Invitation accepted. A staffing agency wants to connect with your company — create your company profile first; the connection request then waits on your Partners page, where you confirm it with this company."
+        "agencyConnectionPending": "[EN] Invitation accepted. A staffing agency wants to connect with your company — create your company profile first; the connection request then waits on your Partners page, where you confirm it with this company.",
+        "optionalDetails": "Registreerimine, kontaktid ja roll"
       },
       "workers": {
         "invitationsManagedElsewhere": "Kutsete eest hoolitseb selle eest vastutav ettevõtte isik.",
@@ -6971,7 +7251,8 @@
       "heading": "Organisatsioonide kutsed",
       "explainer": "Sulle suunatud juhtimiskutsed. Vastuvõtmisel ilmub organisatsioon sinu tööruumide valijasse.",
       "accept": "Võta vastu",
-      "decline": "Lükka tagasi"
+      "decline": "Lükka tagasi",
+      "invitedBy": "Kutsuja: {name}"
     },
     "members": {
       "heading": "Organisatsiooni liikmed",
@@ -7066,7 +7347,8 @@
       "places": "Kohad",
       "people": "Inimesed",
       "hours": "Salvestatud tunnid",
-      "period": "Periood"
+      "period": "Periood",
+      "dayHours": "Tunnid üksikutel päevadel"
     },
     "place": "Koht",
     "noPlaceName": "Kohta pole märgitud",
@@ -7103,7 +7385,8 @@
       "progress": "{attributed} / {total} omistatud: {name}",
       "done": "Omistatud kirjeid: {count}; juba omistatud: {skipped}.",
       "refused": "Salvestamine ebaõnnestus. Midagi ei muudetud.",
-      "person": "{hours} h, {count, plural, one {# kirje} other {# kirjet}}"
+      "person": "{hours} h, {count, plural, one {# kirje} other {# kirjet}}",
+      "personPeriod": "{hours} h perioodi kogusumma (üksikutele päevadele ei liideta)"
     },
     "truncated": "Kirjeid on rohkem, kui üks vaade loeb. Näidatakse loetud {count}; summad hõlmavad ainult neid.",
     "projects": {
@@ -7122,7 +7405,87 @@
       "period": "Kirja pandud",
       "basis": "{entries} päevikukirjest, mille inimesed selle organisatsiooni all tegid. Loetakse eraldi ülaltoodud imporditud ajaloost ja sellele kunagi ei liideta.",
       "unavailable": "Selle organisatsiooni all päevikusse kirja pandud tööd ei õnnestunud praegu lugeda."
-    }
+    },
+    "forClient": {
+      "title": "Teie alltöövõtjate töö",
+      "confirmed": "Kinnitatud kirjed",
+      "unconfirmed": "Kinnitamata kirjed",
+      "periodHours": "{hours} h on märgitud perioodi summana, üksikute päevade hulka lisamata.",
+      "basis": "{count, plural, one {# kirjest} other {# kirjest}} teie alltöövõtjate enda arvestuses. Loetud eraldi teie enda tööst.",
+      "unreadable": "Partnerite arvestuses olevat tööd ei õnnestunud praegu lugeda. See ei tähenda, et seda pole."
+    },
+    "clients": {
+      "title": "Tellijad",
+      "unnamed": "Tellija organisatsioon",
+      "records": "{count, plural, one {# kirje} other {# kirjet}}"
+    },
+    "periodShort": "{hours} h perioodi kogusumma",
+    "business": {
+      "unavailable": "Ettevõtte ajalugu ei õnnestunud praegu lugeda. Midagi pole kadunud — proovi hiljem uuesti.",
+      "eyebrow": "Ettevõtte ajalugu",
+      "title": "{name}: üks järjepidev ajalugu",
+      "subtitle": "Iga allpool olev arv loeb organisatsiooni enda salvestatud tööd ühe korra. Perioodid näitavad, mida on varasemate juriidiliste isikute kohta märgitud ja millel see märge põhineb.",
+      "titleHeld": "{name}: hoitavad töökirjed perioodide kaupa",
+      "subtitleHeld": "Varasema juriidilise isiku all tehtud töö kuulub sellele juriidilisele isikule ja inimestele, kes selle tegid. {name} hoiab neid kirjeid dokumenteeritud järjepidevusena; neid ei näidata kui ettevõtte {name} enda tööd.",
+      "headerOwn": "Ettevõtte {name} enda periood",
+      "headerEarlier": "Varasem juriidiline isik: {name}",
+      "headerUnstated": "Periood „{label}” — juriidiline isik märkimata",
+      "headerNotPlaced": "Kirjed, mis ei kuulu ühtegi märgitud perioodi",
+      "continuityNotSuccession": "Järjepidevus dokumenteeritud; õigusjärglust ei väideta.",
+      "totalsHeld": "Kõik ettevõtte {name} hoitavad kirjed kõigi perioodide lõikes, igaüks arvestatud üks kord — kõik ei ole ettevõtte {name} enda töö.",
+      "figures": "{records} kirjet · {hours} h · {people} inimest · {places} kohta",
+      "totals": {
+        "records": "Kirjed",
+        "hours": "Tunnid",
+        "people": "Inimesed",
+        "places": "Kohad",
+        "projects": "Projektid",
+        "span": "Ajavahemik"
+      },
+      "spanUnknown": "kuupäevi pole salvestatud",
+      "periodsTitle": "Ettevõtte perioodid",
+      "noPeriods": "Selle ettevõtte kohta pole veel ühtegi perioodi märgitud. Kui töö algas varasema juriidilise isiku all, saab selle salvestada märgitud perioodina — kirjed ise jäävad muutmata.",
+      "bounds": "{from} – {to}",
+      "notDocumented": "dokumenteerimata",
+      "boundsNotDocumented": "Kuupäevad dokumenteerimata",
+      "legalEntity": "Juriidiline isik tollal: {name}",
+      "relation": {
+        "not_asserted": "Ei ole märgitud sama juriidilise isikuna — üks järjepidev ettevõtte ajalugu.",
+        "same_entity": "Märgitud sama juriidilise isikuna.",
+        "renamed": "Märgitud sama juriidilise isikuna varasema nime all.",
+        "successor": "Märgitud õiguslikuks eelkäijaks.",
+        "sold_and_continued_by_new_entity": "Varasem juriidiline isik müüdi; tegevus jätkus uue juriidilise isiku kaudu.",
+        "other": "Muu dokumenteeritud seos juriidiliste isikute vahel."
+      },
+      "basis": {
+        "owner_statement": "Omaniku kinnitus",
+        "registry_extract": "Registriväljavõte",
+        "contract": "Leping",
+        "other_document": "Dokument"
+      },
+      "periodNoRecords": "Sellesse perioodi pole veel ühtegi kirjet paigutatud.",
+      "placedBy": "Paigutatud allika sildi {labels} järgi: {byLabel} kirjet; dokumenteeritud kuupäevade järgi: {byDate}.",
+      "notPlaced": "Märgitud perioodi paigutamata (allikal puudub perioodi silt): {figures} · {span}.",
+      "yearsTitle": "Töö aastate kaupa",
+      "undated": "{count, plural, one {# kirjel} other {# kirjel}} puudub kuupäev ja {count, plural, one {see on} other {need on}} arvestatud ainult kogusummades.",
+      "doorsLabel": "Ava samad kirjed",
+      "doors": {
+        "people": "Inimesed",
+        "projects": "Projektid",
+        "places": "Kohad"
+      },
+      "workspace": {
+        "note": "Avasid ettevõtte {name} ajaloo väljaspool selle tööruumi. Inimesed ja projektid avanevad aktiivses tööruumis.",
+        "open": "Ava tööruum {name}",
+        "opening": "Avamine…",
+        "error": "Tööruumi ei õnnestunud avada."
+      },
+      "structure": "Varasem töö tehti juriidilise isiku {names} all.",
+      "structureLater": ", hiljem ",
+      "structureForClient": "Varasem töö {names} kaudu tellijale {client}.",
+      "structureAsSubcontractor": "Alltöövõtja: {names} → tellija {client}."
+    },
+    "descriptionNotInSource": "Allikas puudub töö kirjeldus"
   },
   "workLifecycle": {
     "pending": "Veel mitte",
@@ -7324,7 +7687,7 @@
     },
     "noHours": "Kirjed, kus tunde pole märgitud: {count}. Teadmata tunde ei loeta nulliks.",
     "undated": "Kirjed ilma märgitud kuupäevata: {count}. Need jäävad allolevasse ajalukku.",
-    "periodApart": "{hours} t kogusummast on perioodisummad, hoitud eraldi ja mitte kunagi jaotatud päevadele ega kuudele.",
+    "periodApart": "Lisaks: {hours} t on antud perioodisummadena — need ei sisaldu ülaltoodud tundides ega jaotata kunagi päevadele ega kuudele.",
     "noWorkObject": "Kirjed, mis pole seotud platvormile tuntud projekti ega kohaga: {count}. Need jäävad sellesse ajalukku allika nime all.",
     "places": {
       "title": "Projekti või koha järgi",
@@ -7969,9 +8332,9 @@
     },
     "control": {
       "title": "Kasutuse mõõtmine ja kampaania omistamine",
-      "granted": "Sa lubasid. Võid nõusoleku igal ajal tagasi võtta; siis eemaldatakse kirjed sellest seadmest.",
-      "refused": "Sa keeldusid. Sellesse seadmesse ei salvestata mõõtmiseks midagi.",
-      "undecided": "Sa pole veel valinud, seega mõõtmiseks ei salvestata midagi.",
+      "granted": "Lubasid mõõtmise. Võid nõusoleku igal ajal tagasi võtta.",
+      "refused": "Keeldusid selles brauseris mõõtmisest.",
+      "undecided": "Kehtivat valikut ei ole. Mõõtmine on selles brauseris välja lülitatud.",
       "allow": "Luba",
       "refuse": "Keeldu"
     }
@@ -8030,8 +8393,10 @@
       "partnerWithUs": "Hakka partneriks",
       "forAgencies": "Kuidas see agentuuridele toimib",
       "setUpAgency": "Registreeri agentuur",
+      "setUpInstitution": "Õppeasutustele",
       "b2bEnquiry": "Äriteenuste päring (B2B)",
-      "projectEnquiry": "Individuaalse projekti päring"
+      "projectEnquiry": "Individuaalse projekti päring",
+      "findServices": "Leia isiklikke teenuseid"
     },
     "assistant": "Küsi assistendilt",
     "start": {
@@ -8103,28 +8468,119 @@
       "error": "[EN] Something went wrong. Please try again."
     }
   },
-  "historyClaim": {
-    "title": "[EN] Your work history at a former employer",
-    "organization": "[EN] {name} kept a record of work you did there.",
-    "explain": "[EN] Nothing is shown or added yet: the company then confirms that you are the person in the record, and after that you accept or refuse it on your own profile.",
-    "redeem": "See olen mina",
-    "redeeming": "[EN] Sending…",
-    "redeemedTitle": "[EN] Sent to the company",
-    "redeemedHint": "[EN] They will confirm that you are the person in the record. When they do, the record comes to your profile, where you accept or refuse it.",
-    "waitingForOrganization": "[EN] The company is checking that you are the person in the record.",
-    "rejectedByOrganization": "[EN] The company did not confirm this link. If that is a mistake, ask them directly.",
-    "unavailable": "[EN] This link does not work. It may have been used, taken back, or it may have expired.",
-    "unnamedOrganization": "[EN] A company",
-    "errors": {
-      "auth": "[EN] Please sign in again.",
-      "unavailable": "[EN] This link does not work any more.",
-      "emailNotVerified": "[EN] Confirm your e-mail address first, then open this link again.",
-      "creatorCannotRedeem": "[EN] This link was made by you, so it is not for you.",
-      "noWorkerProfile": "[EN] Finish setting up your profile first, then open this link again.",
-      "alreadyOnRoster": "[EN] You are already on this company’s list.",
-      "rateLimited": "[EN] Too many attempts today. Try again tomorrow.",
-      "needsMigration": "[EN] This function is not available yet.",
-      "error": "[EN] It did not work. Try again."
+  "teamBrigades": {
+    "structure": {
+      "title": "Meeskondade struktuur",
+      "scopeNote": "Näitab meeskondi, mida juhite, ja ettevõtte aktiivseid inimesi.",
+      "kindTeam": "meeskond",
+      "teamEmpty": "Liikmeid veel pole.",
+      "company": "Ettevõte",
+      "teamsCount": "{count, plural, one {meeskond} other {meeskonda}}",
+      "noTeams": "Meeskondi veel pole.",
+      "outside": "Meeskonnata",
+      "outsideCapped": "Nimekirja esimese {count} inimese põhjal – teisi inimesi ei pruugi siin näidata.",
+      "outsideIncomplete": "Kutse kaudu liitunud inimesi ei õnnestunud lugeda – nimekiri võib olla puudulik.",
+      "ownerRoot": "Teie meeskonnad",
+      "ownerScopeNote": "Meeskonnad ei ole seotud ühe ettevõttega, seega on need näidatud teie omadena, mitte ettevõtte {company} all."
+    },
+    "addSearch": "Otsi inimesi",
+    "addSearchNone": "Vasteid pole.",
+    "removeMember": {
+      "label": "Eemalda",
+      "question": "Kas eemaldada {name} sellest meeskonnast? Tööajalugu jääb alles. Kui meeskond on projektis, ei ole inimene seal enam meeskonna kaudu.",
+      "confirm": "Jah, eemalda",
+      "cancel": "Tühista",
+      "done": "Meeskonnast eemaldatud.",
+      "notAllowed": "Te ei saa seda liiget eemaldada.",
+      "failed": "Eemaldamine ebaõnnestus. Proovige uuesti."
+    }
+  },
+  "publicServices": {
+    "title": "[EN] Find personal services",
+    "lead": "[EN] Services published by individuals.",
+    "search": "[EN] Search",
+    "query": "[EN] Service or keyword",
+    "country": "Riik",
+    "category": "[EN] Category",
+    "clear": "[EN] Clear filters",
+    "unavailable": "[EN] Service search is unavailable",
+    "unavailableHint": "[EN] Please try again later.",
+    "retry": "[EN] Try again",
+    "emptyFiltered": "[EN] No services match these filters",
+    "empty": "[EN] No personal services have been published publicly yet",
+    "results": "[EN] Services",
+    "remote": "[EN] Remote",
+    "pagination": "[EN] Search pages",
+    "previous": "[EN] Previous",
+    "next": "[EN] Next",
+    "page": "[EN] Page {page}",
+    "refine": "[EN] Narrow your search to see more relevant services.",
+    "back": "[EN] All services",
+    "delivery": "[EN] Delivery",
+    "rate": "[EN] Rate",
+    "personalService": "[EN] Personal service",
+    "signInToRequest": "[EN] Sign in to request",
+    "manage": "[EN] Manage this service",
+    "contactUnavailable": "[EN] The request action is unavailable. Please try again later.",
+    "notFound": "[EN] Service not found",
+    "notFoundHint": "[EN] This service is no longer publicly available.",
+    "allCountries": "Kõik riigid"
+  },
+  "serviceOfferings": {
+    "form": {
+      "publicLabel": "[EN] Show this personal service publicly",
+      "publicHint": "[EN] When active and unexpired, its title, description, category, country, remote option and rate are visible without signing in. Do not include private contact details. Uncheck and save to remove public visibility."
+    },
+    "publicAudience": "[EN] Public search selected",
+    "memberAudience": "[EN] Signed-in members selected"
+  },
+  "businessProfile": {
+    "team": {
+      "living": {
+        "activityTitle": "Töö sissekanded perioodide kaupa",
+        "currentTeamTitle": "Praegune meeskond"
+      }
+    }
+  },
+  "companyOps": {
+    "createProject": {
+      "countryLabel": "Riik",
+      "errorCountry": "Valige riik, kus projekti asukoht on."
+    }
+  },
+  "network": {
+    "incoming": {
+      "notices": {
+        "same_partner_already_accepted": "Olete selle partneri soovituse juba vastu võtnud."
+      }
+    },
+    "invitePage": {
+      "notices": {
+        "same_partner_already_accepted": "Olete selle partneri soovituse juba vastu võtnud."
+      }
+    }
+  },
+  "candidatePipeline": {
+    "recheck": {
+      "withdrew": "See inimene loobus sellest vajadusest. Midagi ei saadetud.",
+      "interestUnread": "Tõstetud käsi ei õnnestunud praegu lugeda, seega midagi ei saadetud. Proovige hetke pärast uuesti."
+    }
+  },
+  "companyModel": {
+    "today": {
+      "workspaceChanged": "Teie aktiivne tööruum on muutunud. Valige organisatsioon, milles selle teate avasite.",
+      "openWorkspace": "Ava see tööruum",
+      "workspaceUnavailable": "See tööruum ei ole teie kontole kättesaadav."
+    }
+  },
+  "planning": {
+    "day": {
+      "focusMissing": "Avatud broneering ei hõiva enam seda päeva.",
+      "focusUnread": "Broneeringuid ei õnnestunud praegu laadida, seega avatud broneeringut ei saa näidata."
+    },
+    "sourceNotes": {
+      "bookingError": "Broneeringuid ei õnnestunud praegu laadida. Plaan võib olla puudulik.",
+      "planError": "Planeeritud tööd ei õnnestunud praegu laadida. Plaan võib olla puudulik."
     }
   },
   "organizationRoster": {
@@ -8177,6 +8633,30 @@
         "awaitingDecision": "[EN] Somebody has already opened the previous link. Answer them first.",
         "rateLimited": "[EN] Too many links for today. Try again tomorrow."
       }
+    }
+  },
+  "historyClaim": {
+    "title": "[EN] Your work history at a former employer",
+    "organization": "[EN] {name} kept a record of work you did there.",
+    "explain": "[EN] Nothing is shown or added yet: the company then confirms that you are the person in the record, and after that you accept or refuse it on your own profile.",
+    "redeem": "See olen mina",
+    "redeeming": "[EN] Sending…",
+    "redeemedTitle": "[EN] Sent to the company",
+    "redeemedHint": "[EN] They will confirm that you are the person in the record. When they do, the record comes to your profile, where you accept or refuse it.",
+    "waitingForOrganization": "[EN] The company is checking that you are the person in the record.",
+    "rejectedByOrganization": "[EN] The company did not confirm this link. If that is a mistake, ask them directly.",
+    "unavailable": "[EN] This link does not work. It may have been used, taken back, or it may have expired.",
+    "unnamedOrganization": "[EN] A company",
+    "errors": {
+      "auth": "[EN] Please sign in again.",
+      "unavailable": "[EN] This link does not work any more.",
+      "emailNotVerified": "[EN] Confirm your e-mail address first, then open this link again.",
+      "creatorCannotRedeem": "[EN] This link was made by you, so it is not for you.",
+      "noWorkerProfile": "[EN] Finish setting up your profile first, then open this link again.",
+      "alreadyOnRoster": "[EN] You are already on this company’s list.",
+      "rateLimited": "[EN] Too many attempts today. Try again tomorrow.",
+      "needsMigration": "[EN] This function is not available yet.",
+      "error": "[EN] It did not work. Try again."
     }
   }
 }

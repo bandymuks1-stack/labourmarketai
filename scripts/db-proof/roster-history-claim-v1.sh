@@ -14,7 +14,7 @@ set -uo pipefail
 export PGCLIENTENCODING=UTF8
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
-NAME=20261113100000_roster_history_claim_v1
+NAME=20261208200000_roster_history_claim_v1
 MIG="$REPO/supabase/migrations/$NAME.sql"
 DOWN="$REPO/supabase/rollbacks/$NAME.down.sql"
 SUBJ="$REPO/supabase/migrations/20261005100000_roster_link_subject_answer_v1.sql"
@@ -113,6 +113,7 @@ run_file "$SUBJ"     # the live subject-answer RPC, unchanged by this work
 run_file "$MIG"
 seed
 FP0="$(su "$FP")"; ROSTER0="$(su "$ROSTER")"; EC0="$(su "select count(*) from engagement_contexts")"
+MEM0="$(su "select count(*) from company_memberships")"; WK0="$(su "select count(*) from workers")"
 echo "  history fingerprint before: $FP0"
 
 echo; echo "== 1. OFFER (only an authorised representative) =============================="
@@ -210,6 +211,13 @@ echo; echo "== 7. NO WORK RELATIONSHIP, NOTHING REWRITTEN ======================
 check "no engagement row was created anywhere" "$EC0" "$(su "select count(*) from engagement_contexts")"
 check "the person holds no relationship with the organization" "0" \
   "$(su "select count(*) from engagement_contexts where profile_id='$EX' and organization_id='$ORGA'")"
+# #3474 / #3567 cross-check: on main an organization reads a worker only through an
+# engagement or a membership (can_view_worker, caller_has_worker_relation_v1, the former-member
+# arms), never through a roster link. A confirmed link must therefore create neither.
+check "no membership row was created anywhere" "$MEM0" "$(su "select count(*) from company_memberships")"
+check "the former worker holds no membership in the organization" "0" \
+  "$(su "select count(*) from company_memberships where profile_id='$EX' and organization_id='$ORGA'")"
+check "no worker row was created anywhere" "$WK0" "$(su "select count(*) from workers")"
 check "the history is byte-for-byte what it was" "$FP0" "$(su "$FP")"
 check "the roster row's own facts are unchanged" "$ROSTER0" "$(su "$ROSTER" | sed 's/|linked|worker_confirmed/|unlinked|-/')"
 check "the current employee's link is untouched" "linked|worker_confirmed|$CUR" \

@@ -69,6 +69,8 @@ const ids = vi.hoisted(() => {
   vi.stubEnv("STRIPE_LIVE_ACTIVATION", "");
   vi.stubEnv("STRIPE_PRICE_COMPANY_PILOT", PRICE);
   vi.stubEnv("BILLING_PILOT_ORGANIZATION_IDS", `${PILOT_ORG},${PILOT_ORG_LIVE_ROW}`);
+  // The trial is OFF by default since 2026-11-29; this chain proves the trial path when switched on.
+  vi.stubEnv("BILLING_TRIAL_ENABLED", "true");
   return { PILOT_ORG, PILOT_ORG_LIVE_ROW, NON_PILOT_ORG, OWNER, PRICE, SECRET, WHSEC };
 });
 

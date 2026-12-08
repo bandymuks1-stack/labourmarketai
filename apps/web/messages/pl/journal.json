@@ -451,7 +451,8 @@
       "projectOnCard": "Projekt: {name}",
       "noProjectOnCard": "Bez projektu"
     },
-    "loadFailed": "Nie udało się wczytać kolejki do przeglądu. To nie znaczy, że nie ma nic do przejrzenia — proszę spróbować ponownie."
+    "loadFailed": "Nie udało się wczytać kolejki do przeglądu. To nie znaczy, że nie ma nic do przejrzenia — proszę spróbować ponownie.",
+    "mayBeIncomplete": "Zbyt wiele wpisów, by odczytać je naraz, więc ta lista może być niepełna."
   },
   "listEmpty": "Nie mają Państwo jeszcze żadnych wpisów pracy — Państwa wpisy pojawią się tutaj.",
   "listEmptyTitle": "Zacznij budować historię pracy",
@@ -608,6 +609,13 @@
     "dayEmpty": "Brak wpisów tego dnia.",
     "moreDays": "Pokazywany jest najnowszy dzień z wpisami. Jeszcze {count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} z wpisami — proszę wybrać datę w kalendarzu.",
     "periodEmpty": "Brak wpisów w tym okresie."
+  },
+  "dayChoice": {
+    "today": "Dziś",
+    "yesterday": "Wczoraj",
+    "weekAgo": "Tydzień temu",
+    "calendar": "Kalendarz",
+    "earlier": "Wcześniejsze wpisy"
   },
   "spreadsheet": {
     "title": "Tryb arkusza — kilka wpisów naraz",
@@ -855,6 +863,8 @@
     }
   },
   "errors": {
+    "projectsUnreadable": "Nie udało się teraz odczytać Państwa projektów, więc nic nie zapisano. Proszę spróbować za chwilę.",
+    "projectAmbiguous": "Są Państwo przypisani do kilku projektów. Przed zapisaniem proszę wybrać, do którego projektu należą te godziny (lub zaznaczyć, że to nie praca projektowa).",
     "sessionExpired": "Sesja wygasła. Proszę zalogować się ponownie.",
     "noWorkerProfile": "Nie znaleziono profilu pracownika. Proszę otworzyć ustawienia konta i włączyć rolę pracownika.",
     "engagementRequired": "Proszę wybrać kontekst pracy (organizację lub projekt), do którego należy ten wpis.",
@@ -1201,6 +1211,7 @@
     "dayWithRecords": "{day} — {count, plural, one {# zapis} few {# zapisy} many {# zapisów} other {# zapisu}}",
     "dayEmpty": "{day} — brak zapisów",
     "exportHours": "Pobierz godziny:",
+    "exportHoursExcel": "Excel:",
     "exportPeriod": {
       "week": "tydzień",
       "2weeks": "2 tygodnie",

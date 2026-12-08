@@ -2,10 +2,12 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { test, expect, firstVisit, type Browser, type BrowserContext, type Locator, type Page } from "./prod-walk";
+import { closeOpenSyntheticNeedsOrFail } from "./prod-synthetic-needs";
 
 import { FIRST_VISIT_CAMPAIGN, refuseOnFirstVisit } from "./first-visit-consent";
 import { bearerOf, qaApi } from "./prod-qa-api";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
+import { watchNeedSubmit } from "./need-submit-trail";
 
 /**
  * PRODUCTION — A BRAND-NEW WORKER AND A BRAND-NEW COMPANY, FROM ONBOARDING TO
@@ -54,6 +56,7 @@ const NEED_ROLE = `QA-SYNTHETIC mūrininkas ${RUN}`;
 const NEED_TEXT = "[QA-SYNTHETIC] Testinis poreikis: 2 mūrininkai objektui Vilniuje, nuo kito mėnesio.";
 
 const inMain = (page: Page): Locator => page.getByRole("main");
+
 
 /** The signed-in synthetic identity's own auth user id (from its own token). */
 function subOf(slot: string): string {
@@ -108,8 +111,17 @@ async function onStep2(page: Page): Promise<boolean> {
   return page.getByTestId("onboarding-display-name").isVisible().catch(() => false);
 }
 
+/** The wizard's draft: under the per-account key (`<DRAFT_KEY>:<opaque hash>`)
+ *  in localStorage since 2026-12-04 (registration continuity). One account
+ *  per context here, so the one key with that prefix is this account's. */
 async function readDraft(page: Page): Promise<string | null> {
-  return page.evaluate((k) => window.sessionStorage.getItem(k), DRAFT_KEY);
+  return page.evaluate((prefix) => {
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (key && key.startsWith(prefix)) return window.localStorage.getItem(key);
+    }
+    return null;
+  }, `${DRAFT_KEY}:`);
 }
 
 async function expectNoSidewaysScroll(page: Page, where: string): Promise<void> {
@@ -177,12 +189,19 @@ test("fresh worker: onboarding keeps its place, then the first journal entry rea
       await expect(page.getByTestId("onboarding-display-name")).toBeInViewport();
       await page.getByTestId("onboarding-display-name").fill(WORKER_NAME);
 
-      // Nothing personal in the browser: the draft carries step, intents, country — never the name.
+      // Nothing personal in the browser: the draft carries step, intents, country and the
+      // catalogue professions (registry slugs) — never the name.
       const draft = await readDraft(page);
       console.info(`[fresh] draft keys=${draft ? Object.keys(JSON.parse(draft)).sort().join(",") : "(none)"}`);
       expect(draft, "the wizard keeps a draft").not.toBeNull();
       expect(draft ?? "").not.toContain("QA-SYNTHETIC");
-      expect(Object.keys(JSON.parse(draft ?? "{}")).sort()).toEqual(["country", "intents", "step"]);
+      const parsedDraft = JSON.parse(draft ?? "{}") as Record<string, unknown>;
+      expect(Object.keys(parsedDraft).sort()).toEqual(["country", "intents", "professions", "savedAt", "step"]);
+      // savedAt is the epoch-ms moment the draft was written (the 30-day expiry reads it).
+      expect(typeof parsedDraft.savedAt, "savedAt is a number").toBe("number");
+      const savedAt = parsedDraft.savedAt as number;
+      expect(Number.isFinite(savedAt) && savedAt > 0 && savedAt <= Date.now() + 60_000, "savedAt is a valid timestamp").toBe(true);
+      expect(Date.now() - savedAt, "savedAt is recent").toBeLessThan(60 * 60 * 1000);
 
       // Reload — the place is kept.
       await page.reload();
@@ -383,11 +402,18 @@ test("fresh company: onboarding, the company, a described need, visible where th
     await chooseDemandCountryIfEmpty(page);
     await inMain(page).getByTestId("demand-next").click();
     clicks += 1;
+    const trail = watchNeedSubmit(page);
     await inMain(page).getByTestId("demand-create").click();
     clicks += 1;
     const saved = inMain(page).getByTestId("demand-done");
     const limit = inMain(page).getByTestId("demand-open-need-limit");
-    await expect(saved.or(limit)).toBeVisible({ timeout: 30_000 });
+    await expect(saved.or(limit))
+      .toBeVisible({ timeout: 30_000 })
+      .catch(async (e: unknown) => {
+        console.info(`[fresh] need not confirmed: ${await trail.report()}`);
+        throw e;
+      });
+    trail.stop();
     expect(await limit.isVisible(), "a brand-new company was refused its first need").toBe(false);
     console.info(`[fresh] need saved; clicks from saved company to saved need=${clicks}`);
     expect(doorShown, "setup does not offer 'describe a need'").toBe(true);
@@ -489,4 +515,12 @@ test("fresh company: onboarding, the company, a described need, visible where th
       await ctx.close();
     }
   }
+});
+
+// Owner order 2026-11-22: no synthetic need this walk posted — or an earlier
+// run left — stays open on the market, even when a step above failed
+// (tests/e2e/prod-synthetic-needs.ts; the workflow sweeps again in always()).
+test.afterAll(async () => {
+  test.setTimeout(120_000);
+  await closeOpenSyntheticNeedsOrFail("fresh-activation");
 });

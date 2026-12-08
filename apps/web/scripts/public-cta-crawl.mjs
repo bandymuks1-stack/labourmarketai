@@ -5,6 +5,7 @@
  *   node apps/web/scripts/public-cta-crawl.mjs [--origin https://labourmarket.ai]
  *        [--locales lt,en] [--widths 360,1440] [--press-widths 360,1440] [--max-pages 0] [--out report.json]
  *        [--no-clicks] [--max-presses 25] [--delay-ms 150] [--static-via-node]
+ *        [--only /en,/en/pricing] [--no-discover] [--verbose]
  *
  * What it reports, per page and width:
  *   Requests to other sites are aborted too (analytics, sign-in widgets): they are
@@ -65,6 +66,8 @@ const STATIC_VIA_NODE = flag("static-via-node");
 /** --only /en/pricing: crawl just these paths (comma-separated). --verbose: time each phase. */
 const ONLY = arg("only", "");
 const VERBOSE = flag("verbose");
+/** --no-discover: crawl exactly the listed pages, not the public pages linked from them. */
+const DISCOVER = !flag("no-discover");
 const lap = (t0, what) => VERBOSE && console.log(`      ${what}: ${Date.now() - t0} ms`);
 /** Buttons pressed per page and width; shared controls are skipped once proven elsewhere. */
 const MAX_PRESSES = Number(arg("max-presses", "25"));
@@ -152,7 +155,7 @@ async function newContext(browser, width) {
       return route.abort("blockedbyclient");
     }
     // Other sites (analytics, sign-in widgets, fonts) are not under test and are never loaded.
-    if (!req.url().startsWith(ORIGIN) && !/^(data|blob):/.test(req.url())) return route.abort("blockedbyclient");
+    if (!/^(data|blob):/.test(req.url()) && new URL(req.url()).origin !== ORIGIN) return route.abort("blockedbyclient");
     // --static-via-node: when the crawl itself sits behind a URL-normalising proxy that breaks
     // a chunk request (the 2026-11-12 defect), fetch static files outside the browser so the
     // pages can still be judged. The defect has its own probe; this only keeps the crawl useful.
@@ -187,6 +190,71 @@ async function visiblePageState(page) {
       .map((e) => (e.type === "checkbox" || e.type === "radio" ? (e.checked ? "1" : "0") : String(e.value ?? "")))
       .join("\u0001"),
   }));
+}
+
+// Exercise each entry in its own tab. The remaining crawl still sees the original page.
+async function authActionCount(context, start, locale, kind) {
+  const probe = await context.newPage();
+  const names = kind === "login" ? ["login", "sign-in", "signin"] : ["signup", "sign-up", "register"];
+  const paths = names.map(name => `/${locale}/auth/${name}`);
+  const selector = paths.flatMap(pathname => [pathname, ORIGIN + pathname].flatMap(href =>
+    [`a[href="${href}"]:visible`, `a[href^="${href}?"]:visible`, `a[href^="${href}#"]:visible`],
+  )).join(",");
+  const menuSelector = [
+    '[data-testid="mobile-nav-toggle"]:visible',
+    'header button[aria-controls][aria-expanded="false"]:visible',
+    'main[data-navigation-screen] a[data-testid="goal-panel-close"]:visible',
+    'main[data-navigation-screen="more"] a[data-testid="navigation-back"]:visible',
+  ].join(",");
+  const timeout = 10_000;
+  let stage = "open starting page";
+  try {
+    await probe.goto(start, { waitUntil: "domcontentloaded" });
+    if (new URL(probe.url()).origin !== ORIGIN || localeOf(new URL(probe.url()).pathname) !== locale) return null;
+    stage = "find entry";
+    await probe.locator(`${selector}, ${menuSelector}`).first().waitFor({ state: "visible", timeout });
+    let link = probe.locator(selector).first();
+    let actions = 1;
+    if (!(await link.isVisible())) {
+      stage = "open menu or return link";
+      const toggle = probe.locator(menuSelector).first();
+      await toggle.waitFor({ state: "visible", timeout });
+      const href = await toggle.getAttribute("href");
+      if (href !== null) {
+        const menu = new URL(href, start);
+        const toDirectory = menu.pathname === `/${locale}/navigation/menu`;
+        const toHome = menu.pathname === `/${locale}` && await toggle.getAttribute("data-testid") === "navigation-back";
+        if (menu.origin !== ORIGIN || !(toDirectory || toHome)) return null;
+        await toggle.click({ timeout });
+        await probe.waitForURL(url => url.origin === menu.origin && url.pathname === menu.pathname, { waitUntil: "commit", timeout });
+        if (toDirectory) {
+          const directory = probe.locator('main[data-navigation-screen="menu"]');
+          await directory.waitFor({ state: "visible", timeout });
+          link = directory.locator(selector).first();
+        }
+      } else {
+        await toggle.click({ timeout });
+      }
+      actions = 2;
+    }
+    stage = "find credential link";
+    await link.waitFor({ state: "visible", timeout });
+    const target = new URL(await link.getAttribute("href"), start);
+    if (target.origin !== ORIGIN || !paths.includes(target.pathname)) return null;
+    stage = "open credential URL";
+    await link.click({ timeout });
+    await probe.waitForURL(url => url.origin === ORIGIN && url.pathname === paths[0] &&
+      (!target.searchParams.has("next") || url.searchParams.get("next") === target.searchParams.get("next")), { waitUntil: "commit", timeout });
+    const passwordPurpose = kind === "signup" ? "new-password" : "current-password";
+    stage = "find credential form";
+    await probe.locator(`form:has(input[type="email"]:visible) input[name="password"][autocomplete="${passwordPurpose}"]:visible`).first().waitFor({ timeout });
+    return actions;
+  } catch (error) {
+    console.warn(`  auth probe ${locale}/${kind}: ${stage} (${error?.name ?? "Error"})`);
+    return null;
+  } finally {
+    await probe.close();
+  }
 }
 
 async function crawlPage(context, path, width, discovered, firstFailure = null) {
@@ -267,29 +335,18 @@ async function crawlPage(context, path, width, discovered, firstFailure = null) 
 
   // ---- acceptance: sign-in and sign-up within two actions; one main menu ------
   if (!/\/auth\//.test(path)) {
-    const authVisible = () =>
-      page.evaluate(() => {
-        const seen = (re) => [...document.querySelectorAll("a[href]")].some((a) => re.test(a.getAttribute("href") ?? "") && !!(a.offsetWidth || a.offsetHeight || a.getClientRects().length));
-        return { login: seen(/\/auth\/(login|sign-?in)/), signup: seen(/\/auth\/(signup|sign-?up|register)/) };
-      });
-    let auth = await authVisible();
-    let actions = 1; // one press on the visible link
-    if (!auth.login || !auth.signup) {
-      // One more action is allowed: opening the page's menu.
-      const toggle = page.locator('[data-testid="mobile-nav-toggle"], header button[aria-controls][aria-expanded="false"]').first();
-      if (await toggle.isVisible().catch(() => false)) {
-        await toggle.click({ timeout: 1_500 }).catch(() => {});
-        await page.waitForTimeout(300);
-        const opened = await authVisible();
-        auth = { login: auth.login || opened.login, signup: auth.signup || opened.signup };
-        actions = 2;
-        await page.keyboard.press("Escape").catch(() => {});
-        if (await toggle.getAttribute("aria-expanded").catch(() => null) === "true") await toggle.click({ timeout: 1_500 }).catch(() => {});
+    const locale = localeOf(new URL(url).pathname);
+    let maximum = 0;
+    for (const kind of ["login", "signup"]) {
+      const actions = await authActionCount(context, url, locale, kind);
+      if (actions === null) {
+        const name = kind === "login" ? "sign-in" : "sign-up";
+        report("auth-not-findable", path, width, `${name} is not reachable within 2 actions`);
+      } else {
+        maximum = Math.max(maximum, actions);
       }
     }
-    if (!auth.login) report("auth-not-findable", path, width, `sign-in is not reachable within 2 actions`);
-    if (!auth.signup) report("auth-not-findable", path, width, `sign-up is not reachable within 2 actions`);
-    authActions.push(actions);
+    authActions.push(maximum);
   }
   // Two visible menus that offer mostly the same destinations are one menu shown twice.
   const menus = await page.evaluate(() =>
@@ -443,7 +500,11 @@ async function crawlPage(context, path, width, discovered, firstFailure = null) 
           // radio): pressing it again rightly changes nothing. Only inside a group — a lone toggle
           // that is "on" must still switch off when pressed, so it is still pressed and judged.
           chosen:
-            (el.getAttribute("aria-pressed") === "true" && !!el.parentElement && el.parentElement.querySelectorAll(":scope > [aria-pressed]").length > 1) ||
+            // The group is the buttons' shared parent, or the list / group they sit in when each
+            // has its own item (a stepper: <li><button aria-pressed>…</li> per stage).
+            (el.getAttribute("aria-pressed") === "true" &&
+              ((!!el.parentElement && el.parentElement.querySelectorAll(":scope > [aria-pressed]").length > 1) ||
+                (el.closest("ul, ol, [role=group], [role=radiogroup], [role=toolbar]")?.querySelectorAll("[aria-pressed]").length ?? 0) > 1)) ||
             (el.getAttribute("role") === "radio" && el.getAttribute("aria-checked") === "true"),
           testid: el.getAttribute("data-testid") ?? "",
           // Site furniture (header, footer, navigation, a dialog such as the cookie bar) is the
@@ -583,8 +644,10 @@ async function main() {
     shapes.add(shape(p));
     extra.push(p);
   }
-  console.log(`linked public pages outside the sitemap: ${extra.length}`);
-  await run(extra);
+  if (DISCOVER) {
+    console.log(`linked public pages outside the sitemap: ${extra.length}`);
+    await run(extra);
+  }
   await browser.close();
 
   const byKind = {};

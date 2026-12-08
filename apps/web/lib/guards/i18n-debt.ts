@@ -28,7 +28,7 @@ export const UNTRANSLATED_MARKER = "[EN]";
  *  so any future `[EN]` marker in ru.json fails the gate immediately.
  *  NL added 2026-07-11 together with the NL/DE activation: both went to
  *  ZERO baselines — an active locale may never carry an `[EN]` marker). */
-export const TRACKED_LOCALES = ["da", "de", "nl", "pl", "ru", "sv"] as const;
+export const TRACKED_LOCALES = ["da", "de", "nl", "pl", "ru", "sv", "uk"] as const;
 
 /** Locales that must stay fully translated (0 markers) — regression guard. */
 export const PRIMARY_LOCALES = ["en", "lt"] as const;
@@ -162,7 +162,12 @@ export const I18N_DEBT_BASELINE: Readonly<Record<string, number>> = {
   // the setup-entry notice after an agency-client acceptance without a
   // company role — land in all 11 catalogs; lt/en/ru/nl/de/pl translated,
   // da/lv/et/no/sv [EN] until human translation).
-  da: 1311,
+  // MEASURED 4 on 2026-11-30: Danish catalog brought to parity with en (base
+  // + six taxonomy files) ahead of activation (owner decision 21). The four
+  // remaining [EN] markers are pinned legal texts (legal-texts-unchanged,
+  // owner decision on #3388) that change only in their own legal PR.
+  // Activation stays a separate owner step.
+  da: 4,
   // DE + NL fully translated 2026-07-11 (non-landing launch repair Scope D,
   // AI-seeded full catalogs pending §7.4 human review) and ACTIVATED — the
   // ratchet drops to zero and stays there: any future `[EN]` marker in an
@@ -178,6 +183,9 @@ export const I18N_DEBT_BASELINE: Readonly<Record<string, number>> = {
   // SV activated by owner decision 2026-11-11 (option A, a Swedish company
   // testing production): full catalog parity first, zero [EN] from day one.
   sv: 0,
+  // UK joined the catalog set by owner decision 2026-12-01 at full parity,
+  // legal texts included (not active until verified): zero [EN] from day one.
+  uk: 0,
 };
 
 export interface LocaleDebt {

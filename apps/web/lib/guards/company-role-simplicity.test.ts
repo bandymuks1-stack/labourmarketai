@@ -12,7 +12,7 @@ import { join, resolve } from "node:path";
  *      over seeded codes; service maps FK/RPC failures to a calm message).
  *   3. The worker-instruction select can submit a selected worker (controlled
  *      value + localized validation, no native-popup-only path).
- *   4. Header popovers/drawers close on route change + have a visible ✕.
+ *   4. Header popovers dismiss and the area directory returns to its opener.
  *   5. A free user can attach 1 work-report photo (server-enforced cap) or
  *      sees the honest limitation — never a forgotten-looking feature.
  *   6. companyType change updates the visible profile/dashboard state from
@@ -111,7 +111,7 @@ describe("agency is a companyType, never a root role", () => {
 
 describe("company country validation is human, never technical", () => {
   it("the form renders a country SELECT over seeded codes (no free text)", () => {
-    expect(setupForm).toMatch(/<select[\s\S]{0,200}name="country"/);
+    expect(setupForm).toMatch(/<[sS]elect[\s\S]{0,200}name="country"/);
     // Global-access rule (2026-09-22): the SELECT offers EVERY ISO country, the priority
     // markets first — a market list orders the list, it never shortens it.
     // 2026-10-08: the list is NAMED ON THE SERVER and handed to the client
@@ -180,7 +180,7 @@ describe("instruction composer select is controlled + localized", () => {
 
 // ── 4. Popovers close on route change + visible ✕ ───────────────────────
 
-describe("header popovers close on navigation and have a close button", () => {
+describe("header overlays and the area directory have a way back", () => {
   // RE-ANCHORED 2026-10-25: the role switcher (the last user of the shared
   // `usePopoverDismiss` hook) was retired with the one header; both the hook
   // and the switcher are deleted. The intent — every header popover closes on
@@ -190,7 +190,7 @@ describe("header popovers close on navigation and have a close button", () => {
     expect(overlay).toMatch(/mousedown/);
     expect(overlay).toMatch(/Escape/);
   });
-  it("notification panel + the header's More menu and area sheet dismiss on route change/outside/Escape", () => {
+  it("the notification panel dismisses on navigation and exposes its close control", () => {
     // The notification panel moved to the ONE portal root (owner audit
     // P0.3): AnchoredOverlay owns outside-click + Escape, and the panel
     // keeps its own pathname-close effect.
@@ -198,12 +198,19 @@ describe("header popovers close on navigation and have a close button", () => {
     expect(notifPanel).toMatch(/usePathname/);
     expect(notifPanel).toMatch(/\[pathname\]/);
     expect(notifPanel).toMatch(/notification-panel-close/);
-    // The header's More menu and phone sheet close on every navigation.
-    expect(header.match(/setOpen\(false\);\s*\}, \[pathname\]\);/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
-    expect(header).toMatch(/<AnchoredOverlay anchorRef=\{triggerRef\}/);
-    // The sheet's visible ✕ is MobileSheet's own close control.
-    expect(header).toMatch(/<MobileSheet[\s\S]{0,200}closeLabel=\{closeLabel\}/);
     expect(existsSync(join(APP, "components/app/role-switcher.tsx"))).toBe(false);
+  });
+  it("the area directory has a Back link and Escape returns focus to the invoking link", () => {
+    expect(header).toContain('href={dashboardGoalHref("menu")}');
+    expect(header).toContain('href={active ? dashboardGoalHref("menu") : "/dashboard"}');
+    const back = read("components/navigation/navigation-back.tsx");
+    expect(back).toContain('event.key !== "Escape"');
+    expect(back).toContain('back.current?.querySelector("a")?.click()');
+    expect(back).toContain('window.addEventListener("popstate"');
+    expect(back).toContain("link.href === destination");
+    expect(back).toContain("focusWhenRendered(() =>");
+    expect(back).toMatch(/visibleLinks\.find\(link => link\.href === destination\.href\)\s*\?\?\s*visibleLinks\.find\(link => link\.href === categoryOpener\.href\)/);
+    expect(read("lib/navigation/goal-focus.ts")).toContain("target.focus({ preventScroll: true })");
   });
 });
 

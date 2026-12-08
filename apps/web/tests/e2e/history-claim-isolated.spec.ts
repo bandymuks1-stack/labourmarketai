@@ -181,11 +181,9 @@ test("H-1. a company holds recorded work for somebody who no longer works there"
   FP0 = fingerprint();
   expect(FP0.startsWith("2|"), `two records: ${FP0}`).toBe(true);
 
-  // The manager gives the one-time link, on the roster section of the people door.
-  await mgr.goto(`${BASE}/en/dashboard/company/people`);
-  const fold = mgr.getByTestId("people-more").first();
-  await expect(fold).toBeAttached({ timeout: 30_000 });
-  if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
+  // The manager gives the one-time link, on the roster section of the people door
+  // (its import view since #3845: one block per view, no fold).
+  await mgr.goto(`${BASE}/en/dashboard/company/people?view=import`);
   const offer = mgr.getByTestId(`history-claim-offer-${s.personId}`);
   await expect(offer, "the control is offered for an unlinked roster row").toBeVisible({ timeout: 30_000 });
   await offer.click();
@@ -238,9 +236,7 @@ test("H-2. a bystander who is forwarded the link learns nothing and cannot use i
 
   // The company rejects them, and the link is spent: the real person needs a new one.
   const mgr = as(MGR);
-  await mgr.goto(`${BASE}/en/dashboard/company/people`);
-  const fold = mgr.getByTestId("people-more").first();
-  if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
+  await mgr.goto(`${BASE}/en/dashboard/company/people?view=import`);
   const claimId = sql<{ id: string }>(
     `select id from public.organization_person_history_claims
       where organization_person_id = ${lit(s.personId)} and status = 'redeemed'`,
@@ -266,9 +262,7 @@ test("H-3/H-4/H-5. the former worker joins with ANOTHER address, is confirmed, a
 }) => {
   // A new link for the real person.
   const mgr = as(MGR);
-  await mgr.goto(`${BASE}/en/dashboard/company/people`);
-  const fold = mgr.getByTestId("people-more").first();
-  if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
+  await mgr.goto(`${BASE}/en/dashboard/company/people?view=import`);
   await mgr.getByTestId(`history-claim-offer-${s.personId}`).click();
   const link = mgr.getByTestId(`history-claim-link-${s.personId}`);
   await expect(link).toBeVisible({ timeout: 30_000 });
@@ -296,9 +290,7 @@ test("H-3/H-4/H-5. the former worker joins with ANOTHER address, is confirmed, a
     `select id from public.organization_person_history_claims
       where organization_person_id = ${lit(s.personId)} and status = 'redeemed'`,
   )[0]!.id;
-  await mgr.goto(`${BASE}/en/dashboard/company/people`);
-  const fold2 = mgr.getByTestId("people-more").first();
-  if ((await fold2.getAttribute("open")) === null) await fold2.locator("summary").first().click();
+  await mgr.goto(`${BASE}/en/dashboard/company/people?view=import`);
   await expect(mgr.getByTestId(`history-claim-redeemer-${claimId}`)).toContainText(EX_NEW);
   await mgr.getByTestId(`history-claim-approve-${claimId}`).click();
   await expect(mgr.getByTestId("history-claim-decided")).toBeVisible({ timeout: 30_000 });
@@ -410,9 +402,7 @@ test("H-7. reversal by the person and by the company closes the access, keeping 
   expect(fingerprint(), "and every record still stands").toBe(FP0);
 
   // Linked again, then reversed by the company.
-  await mgr.goto(`${BASE}/en/dashboard/company/people`);
-  const fold = mgr.getByTestId("people-more").first();
-  if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
+  await mgr.goto(`${BASE}/en/dashboard/company/people?view=import`);
   await mgr.getByTestId(`history-claim-offer-${s.personId}`).click();
   const link = mgr.getByTestId(`history-claim-link-${s.personId}`);
   await expect(link).toBeVisible({ timeout: 30_000 });
@@ -423,9 +413,7 @@ test("H-7. reversal by the person and by the company closes the access, keeping 
     `select id from public.organization_person_history_claims
       where organization_person_id = ${lit(s.personId)} and status = 'redeemed'`,
   )[0]!.id;
-  await mgr.goto(`${BASE}/en/dashboard/company/people`);
-  const fold3 = mgr.getByTestId("people-more").first();
-  if ((await fold3.getAttribute("open")) === null) await fold3.locator("summary").first().click();
+  await mgr.goto(`${BASE}/en/dashboard/company/people?view=import`);
   await mgr.getByTestId(`history-claim-approve-${claimId}`).click();
   await expect(mgr.getByTestId("history-claim-decided")).toBeVisible({ timeout: 30_000 });
   await ex.goto(`${BASE}/en/dashboard/profile`);
@@ -435,9 +423,7 @@ test("H-7. reversal by the person and by the company closes the access, keeping 
     .click();
   await expect.poll(() => linkState(), { timeout: 30_000 }).toBe(`linked/worker_confirmed/${s.exId}`);
 
-  await mgr.goto(`${BASE}/en/dashboard/company/people`);
-  const fold4 = mgr.getByTestId("people-more").first();
-  if ((await fold4.getAttribute("open")) === null) await fold4.locator("summary").first().click();
+  await mgr.goto(`${BASE}/en/dashboard/company/people?view=import`);
   await mgr.getByTestId(`roster-unlink-open-${s.personId}`).click();
   await mgr.getByTestId(`roster-unlink-reason-${s.personId}`).fill("QA-SYNTHETIC: linked to the wrong person");
   await mgr.getByTestId(`roster-unlink-confirm-${s.personId}`).click();

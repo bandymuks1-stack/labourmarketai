@@ -3,6 +3,7 @@
 import { type CSSProperties, type FocusEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
+import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
 import { completeOnboarding, type Role } from "@/lib/auth/actions";
 import { cn } from "@/lib/utils";
 import { RoleIcon } from "@/components/app/role-icon";
@@ -13,12 +14,14 @@ import { DarkListbox } from "@/components/ui/DarkListbox";
 import {
   countryOptionsForLocale,
   type CountryOption,
+  exactCountryOption,
   filterCountryOptions,
 } from "@/lib/location/country-options";
 import { PROFESSION_SLUGS } from "@/lib/taxonomy/profession-skills";
 import { acceptInvitationAfterSignup } from "@/lib/invitations/signup-accept-action";
 import { REVIEW_NOTICE_VERSION } from "@/lib/operations/auto-review-model";
 import { StaffReviewNotice } from "@/components/app/staff-review-notice";
+import { Fold } from "@/components/app/premium/grammar";
 import {
   SELF_DECLARED_PROFESSION_MAX_LENGTH,
   normalizeSelfDeclaredProfession,
@@ -32,40 +35,126 @@ import {
   INTENT_IDENTITY,
   asksForCurrentEducation,
   identitiesForIntents,
+  adoptableLegacyTabDraft,
+  expiredOnboardingDraftKeys,
+  draftProfessionsToSave,
+  draftRolesToSave,
   nextPathForIntents,
+  onboardingDraftFresh,
+  restoredOnboardingDraft,
   type FirstRunIntent,
 } from "@/lib/onboarding/first-run-intent";
 
-/** This tab's onboarding draft (step, intents, country) — sessionStorage only,
+/** The onboarding draft (step, intents, country, catalogue professions) —
  *  never the name or any free text. Every access is guarded: storage may be
- *  unavailable (private mode, blocked site data) and the wizard must work. */
+ *  unavailable (private mode, blocked site data) and the wizard must work.
+ *
+ *  WHERE IT LIVES (registration continuity, 2026-12-04). With the page's
+ *  per-account key (an opaque hash, never the id) it lives in localStorage
+ *  under that key, so a person who closed the tab and signs in days later
+ *  continues where they stopped — production: most unfinished registrations
+ *  are social sign-ins that never came back to a tab. Another account on the
+ *  same device reads a different key. Without a key it stays in this tab's
+ *  sessionStorage, as before.
+ *
+ *  A person who finishes onboarding on ANOTHER device leaves this device's
+ *  draft behind. It is never read again: the wizard mounts only for an
+ *  account that is not onboarded, and onboarded_at cannot be cleared by the
+ *  account itself (migration 20261204130000). It holds no name and no free
+ *  text (step, intents, country, registry slugs). Deliberately not
+ *  swept from another page: only this page knows the per-account key.
+ *
+ *  EXPIRY (review round 14): the draft carries `savedAt` and is discarded
+ *  on read once it has not been saved for 30 days (`onboardingDraftFresh`),
+ *  so an abandoned draft on a shared browser does not stay indefinitely.
+ *  SWEEP (review round 15): every wizard mount also removes the drafts of
+ *  ANY account in this browser whose own valid savedAt is older than 30 days
+ *  (`sweepExpiredOnboardingDrafts`), so an abandoned draft does not wait for
+ *  its own account to return. Another account's fresh draft, or one without
+ *  a valid savedAt, is left in place.
+ *  Sign-out has no hook here and does not clear the draft. */
 const ONBOARDING_DRAFT_KEY = "lm.onboarding.draft.v1";
-type OnboardingDraft = { step: 1 | 2; intents: string[]; country: string };
-function readOnboardingDraft(): OnboardingDraft | null {
+/** `professions` is null for a draft saved before it carried them. */
+type OnboardingDraft = { step: 1 | 2; intents: string[]; country: string; professions: string[] | null };
+function onboardingDraftStore(accountKey: string | null): { store: Storage; key: string } {
+  return accountKey
+    ? { store: window.localStorage, key: `${ONBOARDING_DRAFT_KEY}:${accountKey}` }
+    : { store: window.sessionStorage, key: ONBOARDING_DRAFT_KEY };
+}
+/** THE TAB DRAFT FROM BEFORE THE PER-ACCOUNT KEY (review round 3). Read
+ *  from this tab's sessionStorage only when the account has no draft of its
+ *  own yet, and always removed from the tab. It is moved under the account
+ *  key ONLY when it names this account as its owner
+ *  (`adoptableLegacyTabDraft`): a tab draft without an owner may have been
+ *  written by another person signed in on this tab, and the tab stores no
+ *  earlier session user to compare with, so it is discarded - one account's
+ *  roles, country and professions never seed another account's onboarding.
+ *  No draft this wizard ever wrote carries an owner, so in practice the old
+ *  tab draft is discarded and the person starts the wizard again once - the
+ *  safe direction, accepted (review round 4). */
+function adoptLegacyTabDraft(store: Storage, key: string, accountKey: string): string | null {
+  const legacy = window.sessionStorage.getItem(ONBOARDING_DRAFT_KEY);
+  if (!legacy) return null;
+  window.sessionStorage.removeItem(ONBOARDING_DRAFT_KEY);
+  const owned = adoptableLegacyTabDraft(legacy, accountKey);
+  if (!owned) return null;
+  store.setItem(key, owned);
+  return owned;
+}
+function readOnboardingDraft(accountKey: string | null): OnboardingDraft | null {
   try {
-    const raw = window.sessionStorage.getItem(ONBOARDING_DRAFT_KEY);
+    const { store, key } = onboardingDraftStore(accountKey);
+    const raw = store.getItem(key) ?? (accountKey ? adoptLegacyTabDraft(store, key, accountKey) : null);
     if (!raw) return null;
-    const d = JSON.parse(raw) as Partial<OnboardingDraft>;
+    const d = JSON.parse(raw) as Partial<OnboardingDraft> & { savedAt?: unknown };
+    if (!onboardingDraftFresh(d.savedAt, Date.now())) {
+      store.removeItem(key);
+      return null;
+    }
     if (!Array.isArray(d.intents) || (d.step !== 1 && d.step !== 2)) return null;
     return {
       step: d.step,
       intents: d.intents.filter((i): i is string => typeof i === "string").slice(0, 12),
       country: typeof d.country === "string" ? d.country.slice(0, 8) : "",
+      // Every catalogue profession the person picked (no count cap: the
+      // catalogue itself bounds it), each once, in their order.
+      professions: Array.isArray(d.professions)
+        ? [...new Set(d.professions.filter((p): p is string => typeof p === "string" && PROFESSION_SLUGS.includes(p)))]
+        : null,
     };
   } catch {
     return null;
   }
 }
-function writeOnboardingDraft(d: OnboardingDraft): void {
+function writeOnboardingDraft(accountKey: string | null, d: OnboardingDraft): void {
   try {
-    window.sessionStorage.setItem(ONBOARDING_DRAFT_KEY, JSON.stringify(d));
+    const { store, key } = onboardingDraftStore(accountKey);
+    store.setItem(key, JSON.stringify({ ...d, savedAt: Date.now() }));
   } catch {
     /* storage unavailable: the wizard simply does not remember */
   }
 }
-function clearOnboardingDraft(): void {
+/** Remove every per-account draft in this browser whose valid savedAt is
+ *  older than 30 days, whichever account wrote it (`expiredOnboardingDraftKeys`). */
+function sweepExpiredOnboardingDrafts(accountKey: string | null): void {
   try {
-    window.sessionStorage.removeItem(ONBOARDING_DRAFT_KEY);
+    const ls = window.localStorage;
+    const prefix = `${ONBOARDING_DRAFT_KEY}:`;
+    const entries: Array<[string, string | null]> = [];
+    for (let i = 0; i < ls.length; i += 1) {
+      const k = ls.key(i);
+      if (k && k.startsWith(prefix)) entries.push([k, ls.getItem(k)]);
+    }
+    const current = accountKey ? `${prefix}${accountKey}` : null;
+    for (const k of expiredOnboardingDraftKeys(prefix, entries, Date.now(), current)) ls.removeItem(k);
+  } catch {
+    /* storage unavailable: nothing to sweep */
+  }
+}
+function clearOnboardingDraft(accountKey: string | null): void {
+  try {
+    const { store, key } = onboardingDraftStore(accountKey);
+    store.removeItem(key);
   } catch {
     /* nothing to clear */
   }
@@ -119,12 +208,15 @@ export function OnboardingWizard({
   defaultIntents = [],
   skipRoleStep = false,
   invitationToken = null,
+  addressedInvitationId = null,
   invitationReviewNotice = null,
   defaultProfessionSlug = null,
+  defaultProfessions = [],
   doorIntents = [],
   doorWords = null,
   employerVisibility = null,
   countryOptions: serverCountryOptions,
+  draftKey = null,
 }: {
   defaultName: string;
   /** Safe internal path (e.g. an invite deep link) that onboarding
@@ -146,12 +238,22 @@ export function OnboardingWizard({
    *  finish the profile - the e-mail binding still decides; nothing here grants
    *  a consent. Already accepted at signup -> `already_accepted`, harmless. */
   invitationToken?: string | null;
+  /** The referral found WITHOUT a link that this page was rendered for (its
+   *  trades and role come from it; review round 30). Posted back as
+   *  `addressed_invitation_id`: finishing accepts only THAT referral (the
+   *  server re-checks it is still the caller's and still eligible) or none -
+   *  never a newer one that arrived while the form was open. */
+  addressedInvitationId?: string | null;
   /** The review sentence, localized, when finishing here accepts a staff
    *  invitation of a named organization (owner decision 1). Shown right above
    *  the button that accepts; only then does the accept carry the notice. */
   invitationReviewNotice?: string | null;
   /** Registry profession the sentence named (exactly one), else null. */
   defaultProfessionSlug?: string | null;
+  /** The trades a partner declared about an invited person (Nonstop
+   *  referral P2): SUGGESTIONS the person adds with one tap — never
+   *  pre-selected, never stored on their behalf. */
+  defaultProfessions?: readonly ProfessionEntry[];
   /** The landing DOOR the person came through, when `returnTo` is exactly
    *  the path the first-run router hands these intents (lib/onboarding/
    *  landing-handoff, `nextPathForIntents` inverted). A door is a default,
@@ -168,6 +270,9 @@ export function OnboardingWizard({
   employerVisibility?: ReactNode;
   /** Country options named on the server (countryOptionsForLocale). */
   countryOptions?: readonly CountryOption[];
+  /** Opaque per-account key (a hash made on the server): the draft then
+   *  survives closing the tab. Null → this tab only. */
+  draftKey?: string | null;
   /** Education-type registry labels, resolved on the SERVER (the
    *  `cvSections.educationTypes` namespace is not part of the auth client
    *  message allowlist, and must not be — the wizard ships ~31 KB, not the
@@ -237,6 +342,16 @@ export function OnboardingWizard({
       ? [{ slug: defaultProfessionSlug, label: null }]
       : [],
   );
+  // Whether the PERSON has edited the list (review round 9): until then the
+  // draft saves no professions, so opening onboarding never stores an empty
+  // list that would later override a landing-flow prefill.
+  const professionsEditedRef = useRef(false);
+  const editProfessions = (
+    update: (prev: readonly ProfessionEntry[]) => readonly ProfessionEntry[],
+  ) => {
+    professionsEditedRef.current = true;
+    setProfessions(update);
+  };
   // What the person is typing right now. Their words, untouched until they
   // add them — this is never read as a profession on its own.
   const [professionDraft, setProfessionDraft] = useState("");
@@ -252,6 +367,18 @@ export function OnboardingWizard({
           .map((p) => selfDeclaredProfessionKey(p.label as string)),
       ),
     [professions],
+  );
+  // The trades a partner declared, OFFERED as one-tap suggestions the person
+  // adds themselves — never pre-selected (Nonstop referral P2).
+  const declaredSuggestions = useMemo(
+    () =>
+      defaultProfessions.filter((p) =>
+        p.slug
+          ? PROFESSION_SLUGS.includes(p.slug) && !namedSlugs.has(p.slug)
+          : Boolean(normalizeSelfDeclaredProfession(p.label)) &&
+            !namedWords.has(selfDeclaredProfessionKey(p.label as string)),
+      ),
+    [defaultProfessions, namedSlugs, namedWords],
   );
   /** Registry professions whose name contains what is being typed. SUGGESTIONS,
    *  never a filter on what may be entered: anything typed can be added as it
@@ -276,7 +403,7 @@ export function OnboardingWizard({
     ) ?? "";
 
   function addRegistryProfession(slug: string) {
-    setProfessions((prev) =>
+    editProfessions((prev) =>
       prev.some((p) => p.slug === slug) ? prev : [...prev, { slug, label: null }],
     );
     setProfessionDraft("");
@@ -288,7 +415,7 @@ export function OnboardingWizard({
     const words = normalizeSelfDeclaredProfession(professionDraft);
     if (!words) return;
     const key = selfDeclaredProfessionKey(words);
-    setProfessions((prev) =>
+    editProfessions((prev) =>
       namedWords.has(key) ? prev : [...prev, { slug: null, label: words }],
     );
     setProfessionDraft("");
@@ -329,21 +456,42 @@ export function OnboardingWizard({
   // and cleared when onboarding completes. Storage can be unavailable
   // (private mode): every access is guarded and the wizard works without it.
   const draftRestoredRef = useRef(false);
+  // The roles the draft held before this visit: while an invitation settles
+  // the role, they are what the draft keeps (draftRolesToSave).
+  const savedDraftRolesRef = useRef<{ step: 1 | 2; intents: string[] } | null>(null);
   useEffect(() => {
     if (draftRestoredRef.current) return;
     draftRestoredRef.current = true;
-    const draft = readOnboardingDraft();
+    sweepExpiredOnboardingDrafts(draftKey);
+    const draft = readOnboardingDraft(draftKey);
     if (!draft) return;
-    const restored = draft.intents.filter((i) => (FIRST_RUN_INTENTS as readonly string[]).includes(i)) as FirstRunIntent[];
-    if (restored.length > 0) setIntents(new Set(restored));
+    savedDraftRolesRef.current = { step: draft.step, intents: draft.intents };
+    // The invitation wins over the draft's roles; the draft's catalogue
+    // professions win over the landing default (restoredOnboardingDraft).
+    const restored = restoredOnboardingDraft(draft, { skipRoleStep });
+    if (restored.intents) setIntents(new Set(restored.intents));
+    if (restored.step) setStep(restored.step);
     if (draft.country && countryOptions.some((o) => o.value === draft.country)) setCountry(draft.country);
-    if (draft.step === 2 && restored.length > 0) setStep(2);
+    // Registry slugs only — the person's own words are never stored.
+    if (restored.professions) {
+      // A saved list was the person's own edit: keep saving it.
+      professionsEditedRef.current = true;
+      setProfessions(restored.professions.map((slug) => ({ slug, label: null })));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- restore exactly once, after hydration
   }, []);
   useEffect(() => {
     if (!draftRestoredRef.current) return;
-    writeOnboardingDraft({ step, intents: [...intents], country });
-  }, [step, intents, country]);
+    writeOnboardingDraft(draftKey, {
+      // The invitation's default role is never saved as the person's choice.
+      ...draftRolesToSave({ skipRoleStep }, { step, intents: [...intents] }, savedDraftRolesRef.current),
+      country,
+      professions: draftProfessionsToSave(
+        professionsEditedRef.current,
+        professions.flatMap((p) => (p.slug && !p.label ? [p.slug] : [])),
+      ),
+    });
+  }, [draftKey, skipRoleStep, step, intents, country, professions]);
   // Step 2 opens at its own top, not at step 1's scroll offset (its heading
   // and first field were off-screen on a phone).
   const firstStepRenderRef = useRef(true);
@@ -472,11 +620,13 @@ export function OnboardingWizard({
     // corrected choice ("Ieškau darbo" after the institution door) is not
     // dragged back to the organisation setup.
     const cameThroughDoor = doorIntents.length > 0;
-    if (returnTo && !cameThroughDoor) form.set("next", returnTo);
-    else {
+    if (returnTo && !cameThroughDoor) {
+      form.set("next", returnTo);
+    } else {
       const routedNext = nextPathForIntents(intentList);
       if (routedNext) form.set("next", routedNext);
     }
+    if (addressedInvitationId) form.set("addressed_invitation_id", addressedInvitationId);
     // Primary role = first selected in canonical order (mirrors the
     // server-side primary derivation). Coarse, non-identifying.
     const primaryRole = ROLE_CARDS.map((c) => c.key).find((k) =>
@@ -509,7 +659,7 @@ export function OnboardingWizard({
         // An invitation found WITHOUT its token is accepted by
         // completeOnboarding on the server, after it settles the role.
         await completeOnboarding(form);
-        clearOnboardingDraft();
+        clearOnboardingDraft(draftKey);
         // Reached only if the runtime resolves the action instead of
         // throwing NEXT_REDIRECT — exactly one of these two success
         // paths runs, so the event never double-fires.
@@ -531,7 +681,7 @@ export function OnboardingWizard({
         // await — is the reliable success signal. trackFunnel is
         // fire-and-forget, safe before the rethrow.
         if (e instanceof Error && /NEXT_REDIRECT/.test(e.message)) {
-          clearOnboardingDraft();
+          clearOnboardingDraft(draftKey);
           trackFunnel(FUNNEL_EVENTS.onboardingCompleted, {
             ...getFirstTouchAttribution(),
             role_context: primaryRole,
@@ -545,8 +695,6 @@ export function OnboardingWizard({
     });
   }
 
-  const inputCls =
-    "w-full rounded-md border border-ink-500 bg-ink-800 px-3 py-2.5 text-sm text-text-primary outline-none placeholder:text-text-muted focus:border-brand-blue";
 
   // THE PHONE ACTION BAR TAKES THE ROOM IT ACTUALLY NEEDS. The bar is fixed to the
   // bottom of the screen on a phone, and the step reserves space under its content so
@@ -589,15 +737,6 @@ export function OnboardingWizard({
           <h1 className="font-display text-3xl font-bold tracking-tightest text-text-primary">
             {t("rolePicker.intentHeading")}
           </h1>
-          {/* What the product is FOR, in one line, before any choice — the
-              same for a worker, a company, an agency and a school (owner
-              correction 2026-09-26: a daily work system, not a search). */}
-          <p
-            className="text-sm leading-relaxed text-text-secondary"
-            data-testid="onboarding-lead"
-          >
-            {t("rolePicker.intentLead")}
-          </p>
           {/*
            * Doctrine §5.5 — no person fits in one category — still holds, and
            * the multi-select promise is still stated BEFORE anything is
@@ -664,6 +803,14 @@ export function OnboardingWizard({
           )}
         </header>
 
+        {/* The one instruction of the step (UX gap SH-2): why Continue is not
+            active yet. It goes with the first pick. */}
+        {!error && intents.size === 0 && (
+          <p className="text-xs leading-relaxed text-text-muted" data-testid="onboarding-continue-hint">
+            {t("role_step_hint")}
+          </p>
+        )}
+
         {/* Desktop: all six cards share ONE height — the tallest card's —
             across all three rows (`sm:auto-rows-fr` makes every implicit
             row as tall as the tallest, `sm:h-full` makes each card fill its
@@ -710,9 +857,6 @@ export function OnboardingWizard({
                         {t(`rolePicker.intent.${intent}.title`)}
                       </span>
                     </span>
-                    <span className="text-xs leading-relaxed text-text-muted">
-                      {t(`rolePicker.intent.${intent}.desc`)}
-                    </span>
                   </span>
                 </button>
               </li>
@@ -734,16 +878,6 @@ export function OnboardingWizard({
           {error && (
             <p className="text-xs text-state-danger" role="alert">
               {error}
-            </p>
-          )}
-          {/* The disabled button explains itself: until something is chosen
-              the bar says what to do first (its own sentence, `role_step_hint`: it says the same
-              as the refusal `error_role_required` today, and rewording that
-              refusal no longer rewords this hint). It goes away
-              with the first pick, when the button becomes active. */}
-          {!error && intents.size === 0 && (
-            <p className="text-xs leading-relaxed text-text-muted" data-testid="onboarding-continue-hint">
-              {t("role_step_hint")}
             </p>
           )}
           <Button
@@ -807,7 +941,7 @@ export function OnboardingWizard({
           autoComplete="name"
           aria-invalid={fieldError === "name" ? true : undefined}
           aria-describedby={fieldError === "name" ? nameErrorId : undefined}
-          className={fieldError === "name" ? inputCls.replace("border-ink-500", "border-state-danger") : inputCls}
+          className={AUTH_INPUT_CLASS}
           data-testid="onboarding-display-name"
         />
         {fieldError === "name" ? (
@@ -849,6 +983,7 @@ export function OnboardingWizard({
           ariaLabel={t("country_label")}
           searchable
           filter={filterCountryOptions}
+          exactMatch={exactCountryOption}
           searchPlaceholder={t("country_search_placeholder")}
           searchEmptyLabel={t("country_search_empty")}
           testId="onboarding-country"
@@ -903,7 +1038,7 @@ export function OnboardingWizard({
               minLength={2}
               maxLength={200}
               data-testid="onboarding-institution"
-              className={inputCls}
+              className={AUTH_INPUT_CLASS}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs text-text-secondary">
@@ -914,7 +1049,7 @@ export function OnboardingWizard({
               onChange={(e) => setProgramOrField(e.target.value)}
               maxLength={200}
               data-testid="onboarding-program"
-              className={inputCls}
+              className={AUTH_INPUT_CLASS}
             />
           </label>
           <label className="flex flex-col gap-1.5 text-xs text-text-secondary">
@@ -924,7 +1059,7 @@ export function OnboardingWizard({
               value={educationTypeSlug}
               onChange={(e) => setEducationTypeSlug(e.target.value)}
               data-testid="onboarding-education-type"
-              className={inputCls}
+              className={AUTH_INPUT_CLASS}
             >
               {educationTypeOptions.map((o) => (
                 <option key={o.slug} value={o.slug}>
@@ -962,7 +1097,7 @@ export function OnboardingWizard({
                       <button
                         type="button"
                         onClick={() =>
-                          setProfessions((prev) =>
+                          editProfessions((prev) =>
                             prev.filter((p) =>
                               entry.slug
                                 ? p.slug !== entry.slug
@@ -988,7 +1123,7 @@ export function OnboardingWizard({
               answers. The registry offers matches as the person types; whatever
               they write can be added exactly as written, matched or not. */}
           <div className="flex flex-col gap-1.5">
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2 sm:flex-nowrap">
               <input
                 type="text"
                 value={professionDraft}
@@ -1005,7 +1140,7 @@ export function OnboardingWizard({
                 aria-label={t("profession_label")}
                 maxLength={SELF_DECLARED_PROFESSION_MAX_LENGTH}
                 data-testid="onboarding-profession-input"
-                className={inputCls}
+                className={`${AUTH_INPUT_CLASS} basis-full sm:basis-0 sm:flex-1`}
               />
               <Button
                 type="button"
@@ -1018,6 +1153,26 @@ export function OnboardingWizard({
                 {t("profession_add")}
               </Button>
             </div>
+            {professionDraft.trim() === "" && declaredSuggestions.length > 0 && (
+              <ul className="flex flex-wrap gap-2" data-testid="onboarding-declared-suggestions">
+                {declaredSuggestions.map((p) => (
+                  <li key={p.slug ?? `l:${p.label}`}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        p.slug
+                          ? addRegistryProfession(p.slug)
+                          : editProfessions((prev) => [...prev, { slug: null, label: p.label }])
+                      }
+                      data-testid="onboarding-declared-suggestion"
+                      className="rounded-full border border-dashed border-ink-500 px-3 py-1 text-sm text-text-secondary transition-colors hover:border-text-muted hover:text-text-primary"
+                    >
+                      + {showProfession(p)}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             {professionSuggestions.length > 0 && (
               <ul
                 className="flex flex-wrap gap-2"
@@ -1048,17 +1203,13 @@ export function OnboardingWizard({
         <div data-testid="onboarding-employer-visibility">{employerVisibility}</div>
       ) : null}
 
-      {/* Landing→profile continuity (DESIGN.md): honestly preview the real
-          profile the user builds next, so the first post-CTA screen does not
-          feel weaker than the premium landing. Concept labels only — no fake
-          data, nothing auto-verified. */}
-      <div
-        className="card-border flex flex-col gap-3 p-4"
-        data-testid="onboarding-next-steps"
-      >
-        <p className="font-mono text-meta uppercase tracking-label text-text-muted">
-          {t(`${nextStepsKey}.eyebrow`)}
-        </p>
+      {/* Landing→profile continuity (DESIGN.md): the real profile the user
+          builds next, as concept labels only (no fake data, nothing
+          auto-verified). Folded by default (owner 2026-11-22, decision 0032):
+          four numbered lines and a note sat between the fields and Finish on
+          every phone; the title alone says what is next, and the steps stay
+          one tap away. */}
+      <Fold title={t(`${nextStepsKey}.eyebrow`)} testId="onboarding-next-steps">
         <ul className="flex flex-col gap-2">
           {(["s1", "s2", "s3", "s4"] as const).map((k, i) => (
             <li
@@ -1075,7 +1226,7 @@ export function OnboardingWizard({
         <p className="text-xs leading-relaxed text-text-muted">
           {t(`${nextStepsKey}.note`)}
         </p>
-      </div>
+      </Fold>
 
       {invitationToken && invitationReviewNotice ? (
         <StaffReviewNotice text={invitationReviewNotice} testId="onboarding-review-notice" />
@@ -1100,12 +1251,15 @@ export function OnboardingWizard({
             {error}
           </p>
         )}
-        <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+        {/* One row on a phone too (UX_GAPS ST-4): stacked, Back under Finish
+            made the fixed bar 125 px. The submit stays first in the DOM (focus
+            order); row-reverse shows Back on its left. */}
+        <div className="flex flex-row-reverse items-center gap-3 sm:flex-row">
           <Button
             type="submit"
             disabled={pending}
             data-testid="onboarding-submit"
-            className="min-h-11 w-full rounded-xl sm:w-auto"
+            className="min-h-11 flex-1 rounded-xl sm:w-auto sm:flex-none"
           >
             {pending ? t("saving") : t("step2.continue")}
           </Button>

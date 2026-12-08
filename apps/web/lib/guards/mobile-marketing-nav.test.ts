@@ -79,7 +79,9 @@ describe("the mobile menu covers exactly the viewports the desktop nav hides", (
     // below `sm`, a code-only language chip). Under 360px only the mark shows
     // and the name stays for screen readers. Measured at 360/375 in six
     // locales by tests/e2e/premium-nav.spec.ts.
-    expect(navSrc).toMatch(/className="flex shrink-0 items-center gap-1\.5 font-display text-sm/);
+    // 2026-11-14 (#3322 tap targets): the logo link also carries the 44px
+    // tap floor (min-h-11), so it is no longer a 24px-tall target on a phone.
+    expect(navSrc).toMatch(/className="flex min-h-11 shrink-0 items-center gap-1\.5 font-display text-sm/);
     expect(navSrc).toMatch(/<span className="whitespace-nowrap max-\[359px\]:sr-only">/);
     expect(navSrc).not.toMatch(/<span className="truncate/);
     expect(navSrc).toMatch(/<LmLogo[^/]*shrink-0/);
@@ -111,9 +113,9 @@ describe("the mobile menu covers exactly the viewports the desktop nav hides", (
     // and is the first thing in the panel below `sm` — never both at once,
     // never neither.
     expect(navSrc).toMatch(/data-testid="header-auth">[\s\S]{0,200}\{loginCta\}\s*<span className="hidden sm:inline-flex">\{signupCta\}<\/span>/);
-    expect(navSrc).toMatch(/data-testid="mobile-nav-auth"[\s\S]{0,200}sm:hidden[\s\S]{0,80}<NavAuthCtas guest=\{signupCta\}/);
+    expect(navSrc).toContain("guest={<>{loginCta}{signupCta}</>}");
     // The panel renders the auth slot before the goals.
-    expect(menuSrc.indexOf("{authSection}")).toBeLessThan(menuSrc.indexOf("{intents.length > 0 && ("));
+    expect(menuSrc.indexOf("{authSection}")).toBeLessThan(menuSrc.indexOf("{intents.map("));
   });
 
   it("the auth slot element carries a key (RSC Flight elements cannot be validated)", () => {
@@ -135,7 +137,9 @@ describe("the mobile menu covers exactly the viewports the desktop nav hides", (
     expect(menuSrc).not.toMatch(/<ThemeToggleIcon\b/);
     expect(menuSrc).not.toMatch(/<LocaleSwitcher\b/);
     // The language switcher is in the header row at every width (ad-locale rule).
-    expect(navSrc).toMatch(/<LocaleSwitcher className="flex" compactBelowSm \/>/);
+    // (It shows its code up to `lg`, where the row also carries the
+    // assistant entry: CAROUSEL_NAVIGATION_SPEC N2.)
+    expect(navSrc).toMatch(/<LocaleSwitcher className="flex" compactBelowSm compactBelowLg \/>/);
     expect(navSrc.match(/<LocaleSwitcher\b/g)).toHaveLength(1);
   });
 });
@@ -166,8 +170,8 @@ describe("the disclosure button is accessible and 44px (real render)", () => {
   // gets on first paint.
   async function renderClosed(): Promise<string> {
     vi.doMock("@/lib/i18n/navigation", () => ({
-      Link: ({ href, children }: { href: string; children: unknown }) =>
-        createElement("a", { href }, children as never),
+      Link: ({ children, ...props }: { href: string; children: unknown }) =>
+        createElement("a", props, children as never),
     }));
     const { MobileNavMenu } = await import("@/components/layouts/mobile-nav-menu");
     return renderToStaticMarkup(
@@ -178,6 +182,9 @@ describe("the disclosure button is accessible and 44px (real render)", () => {
         ],
         openLabel: "Meniu",
         closeLabel: "Uždaryti meniu",
+        backLabel: "Atgal",
+        goalsLabel: "Ką norite padaryti?",
+        placesLabel: "Kitos vietos",
         className: "lg:hidden",
       }),
     );
@@ -186,9 +193,9 @@ describe("the disclosure button is accessible and 44px (real render)", () => {
   it("renders ONE labelled toggle, collapsed, with no panel in the DOM", async () => {
     const html = await renderClosed();
     expect(html.match(/data-testid="mobile-nav-toggle"/g)).toHaveLength(1);
-    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('href="/navigation/menu"');
     expect(html).toContain('aria-label="Meniu"');
-    expect(html).toContain('aria-controls="mobile-nav-menu"');
+    expect(html).not.toContain('aria-haspopup');
     // Collapsed means the links are genuinely absent, not merely hidden.
     expect(html).not.toContain('data-testid="mobile-nav-menu"');
     expect(html).not.toContain("/for-workers");
@@ -196,43 +203,51 @@ describe("the disclosure button is accessible and 44px (real render)", () => {
 
   it("the toggle is a >=44px touch target (h-11 w-11 = 44px at the default scale)", async () => {
     const html = await renderClosed();
-    const button = html.slice(html.indexOf("<button"), html.indexOf("</button>"));
-    expect(button).toMatch(/\bh-11\b/);
-    expect(button).toMatch(/\bw-11\b/);
+    const button = html.slice(html.indexOf("<a "), html.indexOf("</a>"));
+    expect(button).toMatch(/\bsize-11\b/);
   });
 
   it("panel rows are also >=44px tall", () => {
     expect(menuSrc).toMatch(/min-h-11/);
     // The panel's Sign in link is a bare text link, so it needs the floor
     // stated explicitly — the button below it is already tall enough.
-    expect(navSrc).toMatch(/className="flex min-h-11 items-center whitespace-nowrap/);
+    expect(navSrc).toMatch(/className="flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap/);
   });
 });
 
-describe("the panel closes on navigation and on Escape", () => {
-  it("every link click closes the panel", () => {
-    // A #how-it-works item is same-page, so a route change is NOT a reliable
-    // close signal — the click handler is.
-    expect(menuSrc).toMatch(/onClick=\{\(\)\s*=>\s*setOpen\(false\)\}/);
+describe("the directory has a destination, keyboard return and no overlay", () => {
+  it("the originating page links to a standalone screen outside of the marketing shell", () => {
+    expect(menuSrc).toContain('href={menuHref}');
+    expect(menuSrc).toContain('publicNavigationHref("menu")');
+    const directory = read("app/[locale]/navigation/[section]/page.tsx");
+    expect(directory).toContain("data-navigation-screen={section}");
+    expect(directory).toContain("<NavigationBack");
+    expect(directory).not.toContain("<SiteFooter");
   });
 
-  it("Escape closes it and returns focus to the trigger", () => {
-    expect(menuSrc).toMatch(/e\.key === "Escape"/);
-    expect(menuSrc).toMatch(/buttonRef\.current\?\.focus\(\)/);
+  it("Escape and Back use the same control, and restore the invoking link", () => {
+    const back = read("components/navigation/navigation-back.tsx");
+    expect(back).toContain('event.key !== "Escape"');
+    expect(back).toContain('querySelector("a")?.click()');
+    expect(back).toContain('window.addEventListener("popstate"');
+    expect(back).toContain("focusWhenRendered(() =>");
+    expect(back).toContain("link.href === destination.href");
+    expect(back).toContain('destination.pathname.endsWith("/dashboard") && selectedDashboardGoalFromSearch');
+    expect(read("lib/navigation/goal-focus.ts")).toContain("target.focus({ preventScroll: true })");
   });
 
-  it("an outside click closes it", () => {
-    expect(menuSrc).toMatch(/mousedown/);
+  it("there is no background page or panel to dismiss with an outside click", () => {
+    expect(menuSrc).not.toMatch(/<dialog|role="dialog"|aria-expanded|setOpen\(/);
   });
 });
 
-describe("menu labels exist and are translated in all 11 locales", () => {
+describe("menu labels exist and are translated in all 12 locales", () => {
   const LOCALES = readdirSync(join(APP_ROOT, "messages"))
     .filter((f) => f.endsWith(".json"))
     .map((f) => f.replace(/\.json$/, ""));
 
-  it("all 11 locale catalogues are covered", () => {
-    expect(LOCALES).toHaveLength(11);
+  it("all 12 locale catalogues are covered (UK since 2026-12-01)", () => {
+    expect(LOCALES).toHaveLength(12);
   });
 
   it.each(["menuOpen", "menuClose"])(

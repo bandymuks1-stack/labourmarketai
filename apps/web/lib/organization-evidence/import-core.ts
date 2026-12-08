@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { DomainCaller } from "@/lib/domain/caller";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
 import {
   normalizeLabel,
   type ResolveEntity,
@@ -3321,8 +3322,16 @@ export async function correctSessionDateProvenance(
 
 // ── performing-company attribution ──────────────────────────────────────────
 
-/** Roles a performing company can be named in (the party role vocabulary). */
-export const PERFORMING_PARTY_ROLES = ["employer", "subcontractor", "agency", "other"] as const;
+/**
+ * Roles a performing company can be named in. Each one states the capacity in
+ * which that company DID the work, so a record naming it is folded into its own
+ * history. There is deliberately no catch-all `other`: a role that does not say
+ * the company performed the work cannot make the work that company's (decision
+ * 0033). A `client` is the party the work was done FOR (`CLIENT_PARTY_ROLE`).
+ */
+export const PERFORMING_PARTY_ROLES = ["employer", "subcontractor", "agency"] as const;
+/** The role naming the organization the work was done FOR (decision 0033). */
+export const CLIENT_PARTY_ROLE = "client";
 export type PerformingPartyRole = (typeof PERFORMING_PARTY_ROLES)[number];
 
 /**
@@ -3406,13 +3415,19 @@ export async function attributeRecordsToPerformingOrganization(
   return { kind: "ok", attributed: res.data.length, skipped };
 }
 
-/** The records (any organization's books) that name this organization as a party. */
+/**
+ * The records (any organization's books) that name this organization as a party.
+ * `roles` narrows it: a CLIENT is not the company that performed the work
+ * (decision 0033), so a caller folding records into its own work history asks
+ * for `PERFORMING_PARTY_ROLES` only.
+ */
 export async function listRecordIdsAttributedTo(
   caller: EvidenceCaller,
   organizationId: string,
+  roles?: readonly string[],
 ): Promise<EvidenceImportResult<{ recordIds: readonly string[] }>> {
   const store = storeOf(caller);
-  const res = await store.readRecordIdsNamingOrganization(organizationId);
+  const res = await store.readRecordIdsNamingOrganization(organizationId, roles);
   if (res.error) return classify(res.error);
   return { kind: "ok", recordIds: res.data };
 }
@@ -3817,17 +3832,18 @@ export interface MyOrganizationEvidence {
  *
  * A person who merely appeared in the same file sees nothing.
  */
-export async function listMyOrganizationEvidence(
-  caller: DomainCaller,
-  opts: { readonly limit?: number } = {},
-): Promise<EvidenceImportResult<MyOrganizationEvidence>> {
-  const peopleRes = await db(caller.supabase)
+export async function listSubjectRosterLinks(
+  caller: DomainCaller, personId?: string,
+): Promise<EvidenceImportResult<{ links: readonly SubjectRosterLink[] }>> {
+  if (personId !== undefined && !isUuid(personId)) return { kind: "ok", links: [] };
+  let query = db(caller.supabase)
     .from("organization_people")
     .select(
       "id, organization_id, display_name, relationship_kind, link_state, link_method, organizations(display_name, legal_name)",
     )
-    .eq("linked_profile_id", caller.userId)
-    .limit(200);
+    .eq("linked_profile_id", caller.userId);
+  if (personId) query = query.eq("id", personId);
+  const peopleRes = await query.limit(personId ? 1 : 200);
   if (peopleRes.error) return classify(peopleRes.error);
 
   const joined: SubjectRosterLink[] = (
@@ -3870,6 +3886,16 @@ export async function listMyOrganizationEvidence(
     }
   }
 
+  return { kind: "ok", links };
+}
+
+export async function listMyOrganizationEvidence(
+  caller: DomainCaller,
+  opts: { readonly limit?: number } = {},
+): Promise<EvidenceImportResult<MyOrganizationEvidence>> {
+  const roster = await listSubjectRosterLinks(caller);
+  if (roster.kind !== "ok") return roster;
+  const { links } = roster;
   // Only a CONFIRMED link makes the history this person's. An offer they have
   // not answered must not quietly start showing their name on someone's work.
   // `linked` alone is not consent: a manager-made link ('manager_link') is never

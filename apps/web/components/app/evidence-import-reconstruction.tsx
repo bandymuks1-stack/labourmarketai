@@ -29,6 +29,7 @@ import type { ImportProjection } from "@/lib/organization-evidence/import-projec
 type Action = (prev: EvidenceImportActionState, form: FormData) => Promise<EvidenceImportActionState>;
 
 export async function EvidenceImportReconstruction({
+  workspaceId,
   locale,
   sessionId,
   projection,
@@ -50,9 +51,12 @@ export async function EvidenceImportReconstruction({
   commit: ReactNode;
   readyCount: number;
   sourceRowsId: string;
+  /** The workspace the page render that read this session was in. */
+  workspaceId: string;
 }) {
   return (
     <HistoricalWorkspace
+      workspaceId={workspaceId}
       locale={locale}
       sessionId={sessionId}
       projection={projection}

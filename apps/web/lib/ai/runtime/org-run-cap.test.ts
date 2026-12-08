@@ -14,6 +14,7 @@ import { resolveAiRuntimeConfig } from "./config-core";
 import { runAiAgentCore } from "../run-agent";
 import { matchingExplanationEntry } from "../registry/agents/matching-explanation";
 import { AI_MODEL_CANDIDATES } from "./model-candidates";
+import { buildUsageCostEventRow } from "@/lib/usage/usage-cost-store";
 
 const MOCK = resolveAiRuntimeConfig({
   mode: "mock", provider: undefined, apiKey: undefined, model: undefined,
@@ -140,6 +141,7 @@ describe("per-organization daily AI cap (org-run-cap)", () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const q: any = {
         eq: (c: string, v: string) => { calls.push([c, v]); return q; },
+        neq: (c: string, v: string) => { calls.push([`neq:${c}`, v]); return q; },
         gte: async () => res,
       };
       return { from: () => ({ select: () => q }) } as unknown as OrgRunCountDb;
@@ -147,6 +149,44 @@ describe("per-organization daily AI cap (org-run-cap)", () => {
     expect(await countOrgAiRunsTodayBestEffort("org-1", mk({ count: 7, error: null }))).toBe(7);
     expect(calls).toContainEqual(["organization_id", "org-1"]);
     expect(calls).toContainEqual(["event_type", "usage"]);
+    expect(calls).toContainEqual(["neq:status", "rejected"]);
     expect(await countOrgAiRunsTodayBestEffort("org-1", mk({ count: null, error: { message: "relation missing" } }))).toBeNull();
+  });
+
+  it("pre-dispatch refusals (rejected rows) never use up the organization's allowance", async () => {
+    // A REAL monthly-cap refusal, mapped by the real ledger writer.
+    const refused = await runAiAgentCore(matchingExplanationEntry, input, MOCK, {
+      locale: "en", mock: validMock, monthlyCostCapEur: 1, monthAiSpendEur: 1,
+    });
+    expect(refused.routing?.blocked).toBe("monthly_cost_cap");
+    const rejected = buildUsageCostEventRow(refused.routing!, { organizationId: "org-1" });
+    expect(rejected.status).toBe("rejected");
+
+    // Fake ledger that applies the filters like PostgREST would.
+    const now = new Date();
+    const rows: Array<Record<string, unknown>> = [
+      ...Array.from({ length: 5 }, () => ({ ...rejected })),
+      { organization_id: "org-1", event_type: "usage", status: "success", occurred_at: now.toISOString() },
+    ];
+    const db = {
+      from: () => ({
+        select: () => {
+          const filters: Array<(r: Record<string, unknown>) => boolean> = [];
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const q: any = {
+            eq: (c: string, v: string) => { filters.push((r) => r[c] === v); return q; },
+            neq: (c: string, v: string) => { filters.push((r) => r[c] !== v); return q; },
+            gte: async (c: string, v: string) => {
+              filters.push((r) => String(r[c]) >= v);
+              return { count: rows.filter((r) => filters.every((f) => f(r))).length, error: null };
+            },
+          };
+          return q;
+        },
+      }),
+    } as unknown as OrgRunCountDb;
+    const count = await countOrgAiRunsTodayBestEffort("org-1", db, now);
+    expect(count).toBe(1);
+    expect(assessOrgRunBudget(count!, 2)).toBe("ok");
   });
 });

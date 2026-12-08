@@ -6,8 +6,10 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { activeLocales } from "@/lib/i18n/config";
 import { getSafeReturnPath, isSafeReturnPath } from "@/lib/auth/redirect";
-import { resolveInvitedWorkerContext } from "@/lib/onboarding/invited-worker-context";
-import { acceptInvitationByIdAction } from "@/lib/invitations/actions";
+import {
+  acceptInvitedInvitation,
+  resolveInvitedWorkerContext,
+} from "@/lib/onboarding/invited-worker-context";
 import { PROFESSION_SLUGS } from "@/lib/taxonomy/profession-skills";
 import {
   parseSelfDeclaredProfessions,
@@ -15,6 +17,7 @@ import {
 } from "@/lib/worker/self-declared-profession";
 import { LIVE_ROLE_IDS, baseIdentityForRole, type LiveRoleId } from "@/lib/config/roles";
 import { setActiveRoleCore } from "@/lib/auth/active-role-core";
+import { forgetReadOnlyScope } from "@/lib/supabase/request-scope";
 import { clearActiveOrganization } from "@/lib/company/organization-actions";
 
 /**
@@ -72,6 +75,9 @@ const ROLE_ORDER: Role[] = ["worker", "company", "agency", "customer"];
  *  row (`workers` | `companies` | `agencies`) idempotently (0006/0007).
  *  Falls back to a single `role` field for backward compatibility. */
 export async function completeOnboarding(formData: FormData): Promise<void> {
+  // Writes the active role (add_role flips it): no memoised workspace /
+  // session resolution may outlive it (lib/supabase/request-scope.ts).
+  forgetReadOnlyScope();
   const supabase = await createClient();
   const {
     data: { user },
@@ -90,8 +96,15 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
   // same decision that made the page skip the role question — the role is
   // `worker`, whatever the submitted form says.
   const rawNext = formData.get("next");
+  // THE REFERRAL THE PAGE WAS RENDERED FOR (review round 30): without a link,
+  // only the row the person saw (its trades, its role) may settle the role
+  // and be accepted - re-checked here as the caller's own, eligible row - or
+  // nothing. The newest-referral picker is never re-run on submit.
+  const rawDisplayed = formData.get("addressed_invitation_id");
   const invited = await resolveInvitedWorkerContext(
     typeof rawNext === "string" && isSafeReturnPath(rawNext) ? rawNext : null,
+    undefined,
+    { displayedAddressedId: typeof rawDisplayed === "string" ? rawDisplayed : null },
   );
   if (invited.workerImplied) roles = ["worker"];
   const primary = ROLE_ORDER.find((r) => roles.includes(r)) as Role;
@@ -366,25 +379,18 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
     }
   }
 
-  // THE ADDRESSED INVITATION IS ACCEPTED HERE, on the server, AFTER the role
-  // was settled from it while it was still pending (review on #2846: when the
+  // THE INVITATION IS ACCEPTED HERE, on the server, AFTER the role was
+  // settled from it while it was still pending (review on #2846: when the
   // wizard accepted it first, it left the pending read and the role override
-  // above never ran). Same canonical by-id door as the network page: verified
-  // e-mail, address binding, accept_invitation_apply_v2. A failure is logged,
-  // not fatal — the person is onboarded and the home still offers it.
-  if (invited.addressedInvitationId) {
-    try {
-      await acceptInvitationByIdAction({
-        invitationId: invited.addressedInvitationId,
-        locale,
-        noticeSurface: "onboarding",
-      });
-    } catch (e) {
-      console.error("[completeOnboarding] addressed invitation accept failed", {
-        message: e instanceof Error ? e.message : String(e),
-      });
-    }
-  }
+  // above never ran). WITH a token (P1, 2026-11-30) through the token door —
+  // before, a token in `?next=` left `addressedInvitationId` null and only the
+  // browser's own accept call stood between the person and a pending
+  // invitation; WITHOUT one, the canonical by-id door (verified e-mail,
+  // address binding, accept_invitation_apply_v2). Idempotent: the wizard's
+  // accept may already have run, the database then answers already_accepted.
+  // A failure is recorded with its reason code and retried at the next
+  // sign-in, never fatal — the person is onboarded.
+  await acceptInvitedInvitation(invited, { locale, surface: "onboarding" });
 
   revalidatePath(`/${locale}/dashboard`);
   // Deep-link continuity (core-network area B): a safe ?next= carried
@@ -453,6 +459,9 @@ export async function switchActiveRole(role: Role): Promise<void> {
  *  (`workers` | `companies` | `agencies`) happen in one transaction via
  *  the `public.add_role` RPC (migration 0007). Idempotent on retry. */
 export async function addRole(role: Role, formData?: FormData): Promise<void> {
+  // Writes the active role (add_role flips it): no memoised workspace /
+  // session resolution may outlive it (lib/supabase/request-scope.ts).
+  forgetReadOnlyScope();
   const supabase = await createClient();
   const {
     data: { user },

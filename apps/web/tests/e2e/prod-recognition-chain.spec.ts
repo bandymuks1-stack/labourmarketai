@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 
 import { inviteCapGate } from "./invite-cap";
 import { test, expect, type Browser, type Locator, type Page } from "./prod-walk";
+import { openEducationView } from "./education-view-link";
 
 /**
  * PRODUCTION — A POSITIVE RECOGNITION FROM REAL EVIDENCE, READ-ONLY (owner 2026-10-12 §4: prove
@@ -69,9 +70,9 @@ async function recognitionForm(page: Page) {
   await page.goto("/lt/dashboard");
   await workspace(page, BETA);
   await page.goto("/lt/dashboard/company/education");
+  await openEducationView(page, "recognition", { requireOrg: false });
   const form = page.getByTestId("record-recognition");
   await expect(form).toBeVisible({ timeout: 30_000 });
-  await form.locator("summary").click();
   const subject = form.locator('select[name="subjectProfileId"]');
   const options = await subject.locator("option").evaluateAll((os) =>
     (os as HTMLOptionElement[]).filter((o) => o.value).map((o) => ({ v: o.value, t: (o.textContent ?? "").trim() })),
@@ -117,9 +118,9 @@ test("R-2. Beta connects the person as a learner (unless already connected)", as
   await page.goto("/lt/dashboard");
   await workspace(page, BETA);
   await page.goto("/lt/dashboard/company/education");
+  await openEducationView(page, "recognition", { requireOrg: false });
   const form = page.getByTestId("record-recognition");
   if (await form.isVisible().catch(() => false)) {
-    await form.locator("summary").click();
     // Any real learner option (the placeholder has an empty value): Beta has one learner.
     const known = (await form.locator('select[name="subjectProfileId"] option').evaluateAll((os) => (os as HTMLOptionElement[]).filter((o) => o.value).length));
     if (known > 0) {
@@ -128,15 +129,13 @@ test("R-2. Beta connects the person as a learner (unless already connected)", as
       return;
     }
   }
+  await page.getByTestId("education-back").click();
   await page.getByTestId("institution-learners-invite").click();
   await page.waitForURL(/\/dashboard\/network/, { timeout: 30_000 });
-  const open = page.getByTestId("invite-panel-open");
-  const capacity = page.getByTestId("invite-capacity");
-  await expect(open.or(capacity).first()).toBeVisible({ timeout: 30_000 });
-  if (await open.isVisible().catch(() => false)) await open.click();
-  await expect(capacity).toHaveValue("student", { timeout: 30_000 });
-  const linkMode = page.getByTestId("invite-mode-link");
-  if (await linkMode.isVisible().catch(() => false)) await linkMode.click();
+  // UX_GAPS I-4: the door preset type, organisation and relationship — one read-only line, link mode by default.
+  const preset = page.getByTestId("invite-preset");
+  await expect(preset).toHaveAttribute("data-relationship", "student", { timeout: 30_000 });
+  await expect(page.getByTestId("invite-mode-link")).toHaveAttribute("aria-checked", "true");
   const name = page.getByTestId("invite-name");
   if (await name.isVisible().catch(() => false)) await name.fill("QA-SYNTHETIC mokinys (Beta)");
   await page.getByTestId("invite-submit").click();
