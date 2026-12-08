@@ -17,6 +17,7 @@ import {
 } from "@/lib/worker/self-declared-profession";
 import { LIVE_ROLE_IDS, baseIdentityForRole, type LiveRoleId } from "@/lib/config/roles";
 import { setActiveRoleCore } from "@/lib/auth/active-role-core";
+import { forgetReadOnlyScope } from "@/lib/supabase/request-scope";
 import { clearActiveOrganization } from "@/lib/company/organization-actions";
 
 /**
@@ -74,6 +75,9 @@ const ROLE_ORDER: Role[] = ["worker", "company", "agency", "customer"];
  *  row (`workers` | `companies` | `agencies`) idempotently (0006/0007).
  *  Falls back to a single `role` field for backward compatibility. */
 export async function completeOnboarding(formData: FormData): Promise<void> {
+  // Writes the active role (add_role flips it): no memoised workspace /
+  // session resolution may outlive it (lib/supabase/request-scope.ts).
+  forgetReadOnlyScope();
   const supabase = await createClient();
   const {
     data: { user },
@@ -448,6 +452,9 @@ export async function switchActiveRole(role: Role): Promise<void> {
  *  (`workers` | `companies` | `agencies`) happen in one transaction via
  *  the `public.add_role` RPC (migration 0007). Idempotent on retry. */
 export async function addRole(role: Role, formData?: FormData): Promise<void> {
+  // Writes the active role (add_role flips it): no memoised workspace /
+  // session resolution may outlive it (lib/supabase/request-scope.ts).
+  forgetReadOnlyScope();
   const supabase = await createClient();
   const {
     data: { user },
