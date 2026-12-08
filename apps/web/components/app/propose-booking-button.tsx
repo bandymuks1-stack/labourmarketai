@@ -14,6 +14,7 @@ import {
 } from "@/lib/booking/propose-outcome";
 import { SAVE_TIMEOUT_MS, withTimeout } from "@/lib/async/with-timeout";
 import { useDisplayedWorkspaceId } from "@/components/app/workspace/displayed-workspace-field";
+import { PlanLimitLink } from "@/components/app/plan-limit-link";
 
 /**
  * Company "propose booking" for a shortlisted, contactable candidate (Stage 6).
@@ -65,6 +66,8 @@ export function ProposeBookingButton({
   };
 }) {
   const tPropose = useTranslations("bookings.propose");
+  const tRecheck = useTranslations("candidatePipeline.recheck");
+  const tWorkspace = useTranslations("companyModel.today");
   const expectedWorkspaceId = useDisplayedWorkspaceId();
   const [open, setOpen] = useState(false);
   const [startDate, setStartDate] = useState("");
@@ -202,6 +205,12 @@ export function ProposeBookingButton({
       ) : state === "not_entitled" ? (
         <span className="text-meta text-state-amber" data-testid="propose-booking-not-entitled">
           {labels.notEntitled}
+          <PlanLimitLink workspaceId={expectedWorkspaceId} testId="propose-booking-plan-link" />
+        </span>
+      ) : state === "no_employer_access" ? (
+        // No employer workspace to act for: not a plan question, so no plan link.
+        <span className="text-meta text-state-amber" data-testid="propose-booking-no-access">
+          {tWorkspace("workspaceUnavailable")}
         </span>
       ) : state === "rate_limited" ? (
         // Bounded request budget reached (Wagon 1) — honest limit note.
@@ -227,6 +236,14 @@ export function ProposeBookingButton({
       ) : state === "refused_answered" ? (
         <span className="text-meta text-state-warning" data-testid="propose-booking-refused">
           {tPropose("refusedAnswered")}
+        </span>
+      ) : state === "refused_withdrew" ? (
+        <span className="text-meta text-state-warning" data-testid="propose-booking-refused">
+          {tRecheck("withdrew")}
+        </span>
+      ) : state === "refused_interest_unread" ? (
+        <span className="text-meta text-state-warning" data-testid="propose-booking-refused">
+          {tRecheck("interestUnread")}
         </span>
       ) : state === "unconfirmed" ? (
         // No answer in time: the proposal MAY already be stored. Honest —

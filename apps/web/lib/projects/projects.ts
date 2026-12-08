@@ -138,7 +138,11 @@ export const MANAGED_PROJECTS_BUCKET_LIMIT = 100;
  * working vs finished. Rows marked DUPLICATE are excluded, matching the list.
  * Null = the count could not be read (never a fabricated zero).
  */
-export async function countManagedProjects(): Promise<{
+export async function countManagedProjects(
+  /** `organizationId` (PR #4014 round 15): a page opened for ONE organization
+   *  (`?org=`) counts only its projects — never the account-wide totals. */
+  opts: { readonly organizationId?: string | null } = {},
+): Promise<{
   active: number;
   archived: number;
 } | null> {
@@ -149,6 +153,7 @@ export async function countManagedProjects(): Promise<{
   if (!user) return null;
   const count = async (completed: boolean, excludeDuplicates: boolean) => {
     let q = asAny(supabase).from("projects").select("id", { count: "exact", head: true });
+    if (opts.organizationId) q = q.eq("organization_id", opts.organizationId);
     q = completed ? q.eq("status", "completed") : q.or("status.is.null,status.neq.completed");
     if (excludeDuplicates) q = q.or("record_state.is.null,record_state.neq.duplicate");
     return q;
@@ -177,14 +182,43 @@ export async function countManagedProjects(): Promise<{
  * instead of a list that only says "100 of 180 shown".
  */
 export async function listManagedProjects(
-  opts: { readonly finishedPage?: number } = {},
+  /** `organizationId` (PR #4014 round 15): only that organization's projects,
+   *  filtered IN the query so each capped bucket holds its rows alone. */
+  opts: { readonly finishedPage?: number; readonly organizationId?: string | null } = {},
 ): Promise<ManagedProject[]> {
+  const result = await listManagedProjectsResult(opts);
+  return result.status === "ok" ? result.rows : [];
+}
+
+/**
+ * THE managed-projects read with its outcome kept apart: `unavailable` when
+ * the working list could not be read, `ok` with the rows otherwise (an empty
+ * list is a real "no projects"). `listManagedProjects` keeps its page
+ * contract (unreadable → nothing shown); a consumer that must tell "could not
+ * read" from "none" — the search report's `notRead` — reads this one
+ * (UNKNOWN ≠ 0, Codex P2 on #3254).
+ */
+export type ManagedProjectsResult =
+  | {
+      readonly status: "ok";
+      readonly rows: ManagedProject[];
+      /** false = the FINISHED bucket could not be read: `rows` holds the
+       *  working list only (the page degrades to working-only, as before). */
+      readonly finishedRead: boolean;
+    }
+  | { readonly status: "unavailable" };
+
+export async function listManagedProjectsResult(
+  opts: { readonly finishedPage?: number; readonly organizationId?: string | null } = {},
+): Promise<ManagedProjectsResult> {
   const finishedPage = Math.max(0, Math.floor(opts.finishedPage ?? 0));
   const supabase = await createClient();
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
-  if (!user) return [];
+  if (authError && authError.name !== "AuthSessionMissingError") return { status: "unavailable" };
+  if (!user) return { status: "ok", rows: [], finishedRead: true };
 
   // Train D: responsible_profile_id ships in a LEAD-gated migration
   // (20260817152000). Until applied the column is missing (42703) and the
@@ -196,7 +230,8 @@ export async function listManagedProjects(
   const run = (columns: string, completed: boolean) => {
     // DUPLICATE rows are filtered in the query, so a page holds a full
     // bucket of real projects and its boundaries match countManagedProjects.
-    const q = asAny(supabase).from("projects").select(columns).neq("record_state", "duplicate");
+    const all = asAny(supabase).from("projects").select(columns).neq("record_state", "duplicate");
+    const q = opts.organizationId ? all.eq("organization_id", opts.organizationId) : all;
     const ordered = (
       completed ? q.eq("status", "completed") : q.or("status.is.null,status.neq.completed")
     )
@@ -216,7 +251,7 @@ export async function listManagedProjects(
   const [activeRes, finishedRes] = await Promise.all([bucket(false), bucket(true)]);
   // The working list is the contract: if it cannot be read, nothing is shown
   // (as before). An unreadable finished bucket degrades to working-only.
-  if (activeRes.error) return [];
+  if (activeRes.error) return { status: "unavailable" };
   const res = {
     data: [
       ...((activeRes.data ?? []) as unknown[]),
@@ -240,7 +275,7 @@ export async function listManagedProjects(
     organization_id: string | null;
     organizations: { display_name: string | null; legal_name: string | null } | null;
   };
-  return ((res.data ?? []) as Row[]).filter((p) => !duplicateIds.has(p.id)).map((p) => ({
+  const rows = ((res.data ?? []) as Row[]).filter((p) => !duplicateIds.has(p.id)).map((p) => ({
     id: p.id,
     title: p.title ?? null,
     city: p.city ?? null,
@@ -253,6 +288,7 @@ export async function listManagedProjects(
     status: p.status ?? null,
     responsibleProfileId: p.responsible_profile_id ?? null,
   }));
+  return { status: "ok", rows, finishedRead: !finishedRes.error };
 }
 
 /**

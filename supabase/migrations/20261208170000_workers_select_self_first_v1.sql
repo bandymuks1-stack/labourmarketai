@@ -1,5 +1,5 @@
 -- =====================================================================
--- 20261202220000_workers_select_self_first_v1
+-- 20261208170000_workers_select_self_first_v1
 -- PERFORMANCE ONLY. Same rule, same rows, same roles, same command.
 --
 -- workers_select is `caller_has_worker_relation_v1(id)`. That SQL function
@@ -28,7 +28,10 @@
 -- RED CLASS (ALTER POLICY): human gate before apply. Apply only via
 -- Supabase MCP apply_migration, after approval.
 -- @human-gate-approved
--- ROLLBACK: supabase/rollbacks/20261202220000_workers_select_self_first_v1.down.sql
+-- Drift guard: refuses unless production's policy is exactly PERMISSIVE,
+-- roles {public}, SELECT, qual 'caller_has_worker_relation_v1(id)', no WITH CHECK
+-- (production read-only 2026-12-08: identical).
+-- ROLLBACK: supabase/rollbacks/20261208170000_workers_select_self_first_v1.down.sql
 --   restores the body exactly: alter policy workers_select on public.workers
 --   using (caller_has_worker_relation_v1(id));
 -- =====================================================================
@@ -41,9 +44,10 @@ begin
     select 1 from pg_policies
      where schemaname = 'public' and tablename = 'workers'
        and policyname = 'workers_select' and cmd = 'SELECT'
-       and qual = 'caller_has_worker_relation_v1(id)'
+       and permissive = 'PERMISSIVE' and roles = '{public}'::name[]
+       and qual = 'caller_has_worker_relation_v1(id)' and with_check is null
   ) then
-    raise exception '20261202220000: workers_select is not the expected body; refusing to overwrite it';
+    raise exception '20261208170000: workers_select is not the expected body; refusing to overwrite it';
   end if;
 end
 $guard$;

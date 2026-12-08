@@ -83,8 +83,11 @@ export interface WorkerEvidenceFigures {
 
 export interface WorkerReportsView {
   readonly kind: "worker";
-  /** null = the caller has no worker evidence yet (honest empty state). */
+  /** null = the caller has no worker evidence yet (honest empty state) —
+   *  or, with `evidenceUnavailable`, the CV could not be read. */
   readonly evidence: WorkerEvidenceFigures | null;
+  /** The Living CV could not be read (decision 0022): never "no evidence yet". */
+  readonly evidenceUnavailable: boolean;
   /** Own journal head counts (null members = counts not readable). */
   readonly activity: WorkProofSummary;
 }
@@ -178,10 +181,10 @@ export type ReportsView = WorkerReportsView | OrgReportsView;
 
 /** The evidence-report page's own input mapping, reused verbatim so the hub
  *  figures can never disagree with the report they link. */
-async function readWorkerEvidence(): Promise<WorkerEvidenceFigures | null> {
+async function readWorkerEvidence(): Promise<WorkerEvidenceFigures | null | "unavailable"> {
   try {
     const cvRes = await buildVerifiedCv();
-    if (!cvRes.ok) return null;
+    if (!cvRes.ok) return cvRes.code === "unavailable" ? "unavailable" : null;
     const cv = cvRes.cv;
     const supported = cv.tiers.evidence;
     const report = buildEvidenceReport({
@@ -211,8 +214,11 @@ async function readWorkerEvidence(): Promise<WorkerEvidenceFigures | null> {
       journalEntries: byKey.workEntrySummary?.metrics.entries ?? null,
       confirmations: byKey.workEntrySummary?.metrics.confirmations ?? null,
     };
-  } catch {
-    return null;
+  } catch (err) {
+    // Logged so a code bug never hides behind "cannot be read": the error's
+    // kind only — never its message, which may carry row data.
+    console.error("[reports] worker evidence read threw:", err instanceof Error ? err.name : typeof err);
+    return "unavailable";
   }
 }
 
@@ -223,7 +229,8 @@ async function getWorkerReportsView(): Promise<WorkerReportsView> {
   ]);
   return {
     kind: "worker",
-    evidence,
+    evidence: evidence === "unavailable" ? null : evidence,
+    evidenceUnavailable: evidence === "unavailable",
     activity: centre?.workProof ?? {
       journalEntryCount: null,
       journalPhotoCount: null,

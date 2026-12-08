@@ -6,6 +6,9 @@ import { readOrganizationCapabilities } from "@/lib/organizations/capability-rea
 import { readActsAsAgency } from "@/lib/company/agency-capability-read";
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { pageWorkspaceOf, repeatedWorkspaceParamNotice, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { offerNoticeWorkspaceRecovery } from "@/lib/navigation/linked-workspace-notice";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { listActiveCompanyWorkers } from "@/lib/company/company-workers";
@@ -70,14 +73,41 @@ export default async function CompanyPartnersPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ notice?: string; view?: string; offerNotice?: string | string[]; offer?: string | string[] }>;
+  searchParams: Promise<{ notice?: string; view?: string; offerNotice?: string | string[]; offer?: string | string[]; org?: string | string[] }>;
 }) {
   const { locale } = await params;
-  const { notice, view, offerNotice, offer } = await searchParams;
+  const { notice, view, offerNotice, offer, org } = await searchParams;
   const awaitingOfferOnly = view === "awaiting-offer";
   const safeNotice = notice && NOTICES.has(notice) ? notice : null;
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
+  // A `?org=` link naming another workspace: the switch (or "unavailable")
+  // INSTEAD of the page, decided in this request before any read
+  // (lib/navigation/workspace-link-gate.tsx). The role gate runs first except
+  // for an organization the person governs (lib/auth/org-link-recovery.ts).
+  const linkGate = await workspaceLinkGate("/dashboard/company/partners", searchParams, {
+    roleGate: () => requireRoleOrRedirect(locale, "company"),
+  });
+  if (linkGate) return linkGate;
+  // OFFER NOTICE RECOVERY BEFORE THE ROLE GATE (round 14): an offer notice
+  // link naming another organization the person governs answers "open <org>"
+  // (the offer link kept for after the switch); anyone else meets the
+  // unchanged role gate below.
+  if (offerNotice !== undefined) {
+    const offerRecovery = await offerNoticeWorkspaceRecovery(org, {
+      title: <PageTitle>{(await getTranslations("organizationDoors.pages.partners"))("title")}</PageTitle>,
+      testId: "partners-offer-workspace-recovery",
+    });
+    if (offerRecovery) return offerRecovery;
+  }
   await requireRoleOrRedirect(locale, "company");
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
 
   const t = await getTranslations("organizationDoors.pages.partners");
   const tCompany = await getTranslations("roleDashboards.company");
@@ -108,7 +138,7 @@ export default async function CompanyPartnersPage({
   const companyRow =
     companyProfile && companyProfile.kind === "ok" ? companyProfile.row : null;
   if (offerNotice !== undefined && !companyRow) {
-    return <OfferNoticePanel employer={null} surface="partners" rawKind={offerNotice}
+    return <OfferNoticePanel employer={null} surface="partners" rawKind={offerNotice} rawOrganizationId={org}
       rawOfferId={offer} backLabel={t("title")} />;
   }
   if (!companyRow) {
@@ -130,7 +160,7 @@ export default async function CompanyPartnersPage({
   );
   if (offerNotice !== undefined) {
     return <OfferNoticePanel employer={isStaffingAgency ? employerCtx : null}
-      surface="partners" rawKind={offerNotice} rawOfferId={offer} backLabel={t("title")} />;
+      surface="partners" rawKind={offerNotice} rawOfferId={offer} rawOrganizationId={org} backLabel={t("title")} />;
   }
   // ORG-2: also a client unless agency-ONLY (a staffing type that did not
   // declare the employer role); every other organization buys people too.
@@ -152,22 +182,32 @@ export default async function CompanyPartnersPage({
   );
 
   if (isStaffingAgency) {
-    const dualClient = alsoClient
-      ? await Promise.all([
-          listMyClientBridgeConnections(ownCompany.id),
-          listAgencyDemands(),
-          readClientBridgeLabels(),
-        ])
-      : null;
-    const dualInvites = dualClient?.[0];
-    const dualShares =
-      dualInvites && dualInvites.kind === "ok" && dualInvites.rows.length > 0
-        ? (localizeTitles(
-            await listSharedRequestsByClient(
-              dualInvites.rows.filter((r) => r.status === "active").map((r) => r.id),
-            ),
-          ) as Awaited<ReturnType<typeof listSharedRequestsByClient>>)
-        : null;
+    // The agency-as-client chain (its own connections, then the requests it
+    // shared over them) depends on nothing in the agency's own wave below, so
+    // both start together: the page waits for the slower of the two, not for
+    // their sum. Same reads, same order inside each chain.
+    const dualChain = alsoClient
+      ? (async () => {
+          const client = await Promise.all([
+            listMyClientBridgeConnections(ownCompany.id),
+            listAgencyDemands(),
+            readClientBridgeLabels(),
+          ]);
+          const invites = client[0];
+          const shares =
+            invites.kind === "ok" && invites.rows.length > 0
+              ? (localizeTitles(
+                  await listSharedRequestsByClient(
+                    invites.rows.filter((r) => r.status === "active").map((r) => r.id),
+                  ),
+                ) as Awaited<ReturnType<typeof listSharedRequestsByClient>>)
+              : null;
+          return { client, shares };
+        })()
+      : Promise.resolve(null);
+    // Awaited after the wave below; until then a failure must not surface as an
+    // unhandled rejection (it still throws, as before, where it is awaited).
+    void dualChain.catch(() => undefined);
     const [
       agencyClientsState,
       agencyDemandsState,
@@ -197,6 +237,10 @@ export default async function CompanyPartnersPage({
       listAgencyPlacements(),
       getTranslations("agencyDelegation"),
     ]);
+    const dual = await dualChain;
+    const dualClient = dual ? dual.client : null;
+    const dualShares = dual ? dual.shares : null;
+    const dualInvites = dualClient?.[0];
     // The agency's delegated work (owner decisions 2026-09-28 A / D): the
     // needs it drafted for connected clients, and its placements' lifecycle.
     const activeClientConnections =
@@ -304,9 +348,9 @@ export default async function CompanyPartnersPage({
             </header>
             <div className="grid gap-2 sm:grid-cols-3">
               {[
-                { key: "roster", href: "/dashboard/company/people#company-team" },
-                { key: "offer", href: "/dashboard/company/needs?audience=offer#demand-intake" },
-                { key: "scouting", href: "/dashboard/company/scouting" },
+                { key: "roster", href: keepWorkspaceParam("/dashboard/company/people#company-team", currentOrg) },
+                { key: "offer", href: keepWorkspaceParam("/dashboard/company/needs?audience=offer#demand-intake", currentOrg) },
+                { key: "scouting", href: keepWorkspaceParam("/dashboard/company/scouting", currentOrg) },
               ].map((a) => (
                 <Link
                   key={a.key}
@@ -367,20 +411,19 @@ export default async function CompanyPartnersPage({
           title: resolveDemandTitle(d.title, syntheticTitle),
         }))
       : [];
-  const rawShares =
-    clientInvites.kind === "ok"
-      ? await listSharedRequestsByClient(
-          clientInvites.rows.filter((r) => r.status === "active").map((r) => r.id),
-        )
-      : ({ kind: "ok", rows: [] } as const);
-  const clientBridgeShares = localizeTitles(rawShares) as typeof rawShares;
   // Needs an agency DRAFTED for this client — the client confirms them.
   const activeClientInvites =
     clientInvites.kind === "ok" ? clientInvites.rows.filter((r) => r.status === "active") : [];
-  const [clientDrafts, tClientDrafts] = await Promise.all([
+  // The shared requests and the drafted needs both depend only on the active
+  // connections, so they are read together (one round trip, not two).
+  const [rawShares, clientDrafts, tClientDrafts] = await Promise.all([
+    clientInvites.kind === "ok"
+      ? listSharedRequestsByClient(activeClientInvites.map((r) => r.id))
+      : Promise.resolve({ kind: "ok", rows: [] } as const),
     listClientDraftedNeeds(activeClientInvites.map((r) => r.id)),
     getTranslations("agencyDelegation.client"),
   ]);
+  const clientBridgeShares = localizeTitles(rawShares) as typeof rawShares;
 
   return (
     <div className="flex flex-col gap-6" data-testid="company-partners">

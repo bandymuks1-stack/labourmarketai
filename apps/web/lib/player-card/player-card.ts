@@ -73,7 +73,23 @@ export interface VerifiedSkillBadge {
  * (SEP-7): "0 confirmed skills" and "could not read your skills" are two
  * different sentences, and only one of them is true.
  */
-export type CardReadDimension = "workHistory" | "verifiedSkills" | "skillsDeclared";
+export type CardReadDimension =
+  | "workHistory"
+  | "verifiedSkills"
+  | "skillsDeclared"
+  /** `evidenceEntries` (and the journal input to `provenance`). */
+  | "evidenceEntries"
+  /** `managerConfirmations` and the confirmation rows behind `provenance`. */
+  | "managerConfirmations"
+  | "evidenceTimeline"
+  | "skillEvidence"
+  /** `candidateSkills` (the clarification prompt count). */
+  | "candidateSkills"
+  /** `latestEvidenceAt`: null is then "not known", never "no entry yet". */
+  | "latestEvidence"
+  /** `provenance` was derived from a count or rows that could not be read:
+   *  its class may be too low and must not be stated as the person's. */
+  | "provenance";
 
 export interface WorkerPlayerCard {
   displayName: string | null;
@@ -194,16 +210,17 @@ export const EVIDENCE_TIMELINE_MONTHS = 12;
  *  row — 20 covers a rejection-after-approval tail without paging. */
 export const PROVENANCE_CONFIRMATION_LIMIT = 20;
 
+/** A head count, or null when the read did not answer (UNKNOWN, never 0). */
 async function safeCount(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   query: any,
-): Promise<number> {
+): Promise<number | null> {
   try {
     const { count, error } = await query;
-    if (error || typeof count !== "number") return 0;
+    if (error || typeof count !== "number") return null;
     return count;
   } catch {
-    return 0;
+    return null;
   }
 }
 
@@ -346,12 +363,13 @@ async function declaredSkillsUnionCount(
  * as `null` and renders as a dash, never as an invented confirmer). ONE
  * bounded, indexed read (`journal_entries(worker_id)` + the confirmations'
  * `entry_id` index — the same path `loadOwnRecentConfirmations` uses), under
- * the caller's own RLS. [] on any error — a failed read never confirms.
+ * the caller's own RLS. Null on any error — a failed read never confirms, and
+ * is named in `unavailable` rather than read as "nobody confirmed".
  */
 async function ownNewestConfirmations(
   supabase: SupabaseClient,
   workerId: string,
-): Promise<ProvenanceConfirmation[]> {
+): Promise<ProvenanceConfirmation[] | null> {
   try {
     const { data, error } = await asAny(supabase)
       .from("journal_entry_confirmations")
@@ -361,7 +379,7 @@ async function ownNewestConfirmations(
       .eq("journal_entries.worker_id", workerId)
       .order("created_at", { ascending: false })
       .limit(PROVENANCE_CONFIRMATION_LIMIT);
-    if (error || !Array.isArray(data)) return [];
+    if (error || !Array.isArray(data)) return null;
     const rows = (
       data as {
         created_at: string | null;
@@ -399,46 +417,47 @@ async function ownNewestConfirmations(
       };
     });
   } catch {
-    return [];
+    return null;
   }
 }
 
 /**
  * Entries of the worker's that someone else confirmed: employer decisions only (decision
- * 0018), never the person's own (EVID-2). 0 on any error.
+ * 0018), never the person's own (EVID-2). Null on any error (UNKNOWN, never 0).
  */
 async function ownConfirmationsCount(
   supabase: SupabaseClient,
   workerId: string,
   subjectProfileId: string,
-): Promise<number> {
+): Promise<number | null> {
   try {
     // LIVE ONLY — a confirmation on a retracted or superseded entry is not a
     // confirmation of live work. Unfiltered, this counted both, and the
     // adjacent read four lines down had already been filtering `deleted_at`:
     // one file, two answers to the same question.
-    const { data: entryRows } = await liveJournalEntriesOnly(
+    const { data: entryRows, error } = await liveJournalEntriesOnly(
       asAny(supabase)
         .from("journal_entries")
         .select("id, correction_of, journal_entry_confirmations(confirmation_scope, created_at, confirmer_id)")
         .eq("worker_id", workerId),
     );
+    if (error) return null;
     return countConfirmedEntries((entryRows ?? []) as ConfirmableEntryRow[], subjectProfileId);
   } catch {
-    return 0;
+    return null;
   }
 }
 
 /**
  * §5.2 EVIDENCE TIMELINE — the `created_at` of the worker's own LIVE journal
  * entries inside the trailing window. Returns the raw timestamps; the pure
- * deriver buckets them, so the shape is unit-testable. [] on any error.
+ * deriver buckets them, so the shape is unit-testable. Null on any error.
  */
 async function journalEntryTimestamps(
   supabase: SupabaseClient,
   workerId: string,
   windowStart: Date,
-): Promise<string[]> {
+): Promise<string[] | null> {
   try {
     // Was `deleted_at` only, so a SUPERSEDED entry still drew a mark on the
     // evidence timeline — the correction and the original both counted as
@@ -450,12 +469,12 @@ async function journalEntryTimestamps(
       .gte("created_at", windowStart.toISOString())
       .order("created_at", { ascending: true })
       .limit(2000);
-    if (error || !Array.isArray(data)) return [];
+    if (error || !Array.isArray(data)) return null;
     return (data as { created_at: string | null }[])
       .map((r) => r.created_at)
       .filter((v): v is string => typeof v === "string");
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -467,7 +486,7 @@ async function journalEntryTimestamps(
 async function journalSkillLinkSlugs(
   supabase: SupabaseClient,
   workerId: string,
-): Promise<{ slug: string | null }[]> {
+): Promise<{ slug: string | null }[] | null> {
   try {
     const [{ data, error }, corrected] = await Promise.all([
       asAny(supabase)
@@ -481,14 +500,14 @@ async function journalSkillLinkSlugs(
         .limit(1000),
       readCorrectedOriginalIds(supabase, workerId),
     ]);
-    if (error || !Array.isArray(data) || corrected === null) return [];
+    if (error || !Array.isArray(data) || corrected === null) return null;
     // Counted once: a confirmed original that a live correction replaces is
     // not evidence a second time (and not for a skill the correction dropped).
     return (data as { journal_entry_id: string; skills: { slug: string | null } | null }[])
       .filter((r) => !corrected.has(r.journal_entry_id))
       .map((r) => ({ slug: r.skills?.slug ?? null }));
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -533,18 +552,18 @@ export const getWorkerPlayerCard = cache(async (): Promise<WorkerPlayerCard | nu
   const [
     skillsDeclaredRead,
     journalSupportedSkills,
-    candidateSkills,
-    evidenceEntries,
+    candidateSkillsRead,
+    evidenceEntriesRead,
     attention,
     verifiedSkillsRead,
-    managerConfirmations,
+    managerConfirmationsRead,
     professionSlug,
     professionEntries,
     latestEntry,
     documents,
-    entryTimestamps,
-    skillLinks,
-    provenanceRows,
+    entryTimestampsRead,
+    skillLinksRead,
+    provenanceRowsRead,
   ] = await Promise.all([
     // RC3 skills truth: ONE declared population (claims ∪ catalogued skills).
     declaredSkillsUnionCount(supabase, user.id, workerId ? skillRows : []),
@@ -576,7 +595,7 @@ export const getWorkerPlayerCard = cache(async (): Promise<WorkerPlayerCard | nu
               .eq("worker_id", workerId),
           ),
         )
-      : Promise.resolve(0),
+      : Promise.resolve<number | null>(0),
     listAttentionInstructions()
       .then((x) => x.length)
       .catch(() => null),
@@ -585,7 +604,7 @@ export const getWorkerPlayerCard = cache(async (): Promise<WorkerPlayerCard | nu
       : Promise.resolve<VerifiedSkillsRead>({ status: "ok", badges: [] }),
     workerId
       ? ownConfirmationsCount(supabase, workerId, user.id)
-      : Promise.resolve(0),
+      : Promise.resolve<number | null>(0),
     // Primary profession from the ONE cached profession read (was its own
     // `is_primary = true` select — one of 4 identical ones per navigation).
     workerId ? getPrimaryProfessionSlug() : Promise.resolve(null),
@@ -606,9 +625,10 @@ export const getWorkerPlayerCard = cache(async (): Promise<WorkerPlayerCard | nu
           .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle()
-          .then((r: { data: { created_at: string } | null }) => r.data)
-          .catch(() => null)
-      : Promise.resolve(null),
+          // The error is kept: a failed read is "not known", never "no entry".
+          .then((r: { data: { created_at: string } | null; error: unknown }) => ({ row: r.data, failed: Boolean(r.error) }))
+          .catch(() => ({ row: null, failed: true }))
+      : Promise.resolve({ row: null, failed: false }),
     // §5.2 DOCUMENTS — the worker's OWN records through the documents
     // surface's own reader (metadata only, never a file). Any non-ok state
     // (disabled / no worker / needs-migration / error) yields null so the
@@ -629,14 +649,14 @@ export const getWorkerPlayerCard = cache(async (): Promise<WorkerPlayerCard | nu
     // §5.2 visualization series — real rows only, [] without a worker row.
     workerId
       ? journalEntryTimestamps(supabase, workerId, timelineWindowStart)
-      : Promise.resolve([] as string[]),
+      : Promise.resolve<string[] | null>([]),
     workerId
       ? journalSkillLinkSlugs(supabase, workerId)
-      : Promise.resolve([] as { slug: string | null }[]),
+      : Promise.resolve<{ slug: string | null }[] | null>([]),
     // P6 — the rows the provenance class is derived from; [] without a worker.
     workerId
       ? ownNewestConfirmations(supabase, workerId)
-      : Promise.resolve([] as ProvenanceConfirmation[]),
+      : Promise.resolve<ProvenanceConfirmation[] | null>([]),
   ]);
 
   const skillsDeclared = skillsDeclaredRead.count;
@@ -646,12 +666,37 @@ export const getWorkerPlayerCard = cache(async (): Promise<WorkerPlayerCard | nu
   if (workHistoryRead.status === "unavailable") unavailable.push("workHistory");
   if (verifiedSkillsRead.status === "unavailable") unavailable.push("verifiedSkills");
   if (skillsDeclaredRead.status === "unavailable") unavailable.push("skillsDeclared");
+  // SEP-7: a count or series whose read did not answer keeps its empty shape
+  // and is NAMED here — never "0 entries" / "nobody confirmed" as a fact.
+  if (evidenceEntriesRead === null) unavailable.push("evidenceEntries");
+  if (managerConfirmationsRead === null || provenanceRowsRead === null) unavailable.push("managerConfirmations");
+  if (entryTimestampsRead === null) unavailable.push("evidenceTimeline");
+  if (skillLinksRead === null) unavailable.push("skillEvidence");
+  if (candidateSkillsRead === null) unavailable.push("candidateSkills");
+  if (latestEntry.failed) unavailable.push("latestEvidence");
+  // The class reads the entry count, the confirmation rows and whether a
+  // manager-verified skill exists (deriveProvenance below): any of those
+  // unread and the class may be understated, so it is named, not stated.
+  if (
+    evidenceEntriesRead === null ||
+    provenanceRowsRead === null ||
+    verifiedSkillsRead.status === "unavailable"
+  ) {
+    unavailable.push("provenance");
+  }
+  const evidenceEntries = evidenceEntriesRead ?? 0;
+  const managerConfirmations = managerConfirmationsRead ?? 0;
+  const provenanceRows = provenanceRowsRead ?? [];
+  const entryTimestamps = entryTimestampsRead ?? [];
+  const skillLinks = skillLinksRead ?? [];
 
   return {
     displayName: profile?.full_name ?? null,
     skillsDeclared,
     journalSupportedSkills,
-    candidateSkills,
+    // Candidate clarifications are a prompt count, not a fact about the
+    // person's record; an unread count shows no prompt rather than a zero.
+    candidateSkills: candidateSkillsRead ?? 0,
     evidenceEntries,
     attentionInstructions: attention,
     workCardConfirmed: Boolean(worker?.work_card_confirmed_at),
@@ -667,7 +712,7 @@ export const getWorkerPlayerCard = cache(async (): Promise<WorkerPlayerCard | nu
         (e) => typeof e.label === "string" && e.label.length > 0,
       )?.label ?? null,
     professions: professionEntries,
-    latestEvidenceAt: latestEntry?.created_at ?? null,
+    latestEvidenceAt: latestEntry.row?.created_at ?? null,
     workHistory,
     unavailable,
     locationCountry: worker?.current_location_country ?? null,

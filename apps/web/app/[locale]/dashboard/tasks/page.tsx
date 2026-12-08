@@ -196,6 +196,12 @@ function tasksHref(opts: {
   return qs ? `/dashboard/tasks?${qs}` : "/dashboard/tasks";
 }
 
+/** Swallow a rejection for an unused early read only; awaiting `p` still rejects. */
+function quiet<T>(p: Promise<T>): Promise<T> {
+  p.catch(() => {});
+  return p;
+}
+
 export default async function TasksPage({
   params,
   searchParams,
@@ -250,10 +256,37 @@ export default async function TasksPage({
     sp.advisory === "blockers_open" && /^\d{1,2}$/.test(sp.n ?? "")
       ? Number(sp.n)
       : 0;
-  const reservationAdvisory =
+  // Every read below that does not need another read's result starts NOW,
+  // in one wave, under the same session and RLS as before. They used to run
+  // one after another (up to nine serial round trips before the first byte).
+  // Each early promise gets a no-op catch only so an unused one never leaves
+  // an unhandled rejection; the later `await` still sees the same value or
+  // error as before.
+  const reservationRead = quiet(
     isTaskReservationAdvisory(sp.reservation) && sp.rtask && UUID_RX.test(sp.rtask)
-      ? await checkTaskAssignmentReservation(supabase, sp.rtask)
-      : null;
+      ? checkTaskAssignmentReservation(supabase, sp.rtask)
+      : Promise.resolve(null),
+  );
+  const teamContextsRead = quiet(readMyTeamWorkContexts(supabase));
+  // The caller's own worker id, then the two reads that need it, together.
+  const ownWorkerReads = quiet(
+    getOwnWorkerId().then((ownWorkerId) =>
+      ownWorkerId
+        ? Promise.all([
+            readIndependentOrganizationsByProject(supabase, ownWorkerId),
+            readOwnedWorkspaceIds(supabase, ownWorkerId),
+          ])
+        : ([new Map<string, string[]>(), []] as [Map<string, string[]>, string[]]),
+    ),
+  );
+  const employerCtxRead = quiet(resolveEmployerCompanyContext());
+  // Assign-to-other picker data starts the moment the active workspace is known.
+  const membersReadP = quiet(
+    employerCtxRead.then((ctx) => (ctx.kind === "ok" ? listOrganizationMembers(ctx.organizationId) : null)),
+  );
+  const linkableEntriesRead = quiet(listWorkerLinkableEntries());
+  const approvalDefinitionsRead = quiet(listTaskApprovalDefinitions());
+  const reservationAdvisory = await reservationRead;
   const reservationLabels: ReservationLabels = {
     reservationCollidesTitle: tRes("collidesTitle"),
     reservationNotBlocking: tRes("notBlocking"),
@@ -286,7 +319,7 @@ export default async function TasksPage({
         : Promise.resolve<MyTasksResult | null>(null),
       listManagedProjects(),
       listVisibleActiveObjects(),
-      resolveEmployerCompanyContext(),
+      employerCtxRead,
       // Tasks reached through a team that is ACTIVELY assigned to the task or
       // its work object (20261003150700) - shown with a visible "via team" tag.
       attentionOnly ? Promise.resolve({ tasks: [], viaTeamByTask: new Map<string, string>() }) : listMyTeamTasks(),
@@ -296,7 +329,7 @@ export default async function TasksPage({
   // contexts, resolved by the database): a team member's journal entry carries
   // the TEAM's organization, which is a legitimate evidence context for the task.
   const teamOrgsByProject = new Map<string, string[]>();
-  for (const c of await readMyTeamWorkContexts(await createClient())) {
+  for (const c of await teamContextsRead) {
     const list = teamOrgsByProject.get(c.project_id) ?? [];
     if (!list.includes(c.team_org_id)) list.push(c.team_org_id);
     teamOrgsByProject.set(c.project_id, list);
@@ -305,13 +338,7 @@ export default async function TasksPage({
   // project as an independent provider (active person assignment): an entry
   // journaled from that workspace is a legitimate evidence context too. The
   // link RPC stays the final authority.
-  const ownWorkerId = await getOwnWorkerId();
-  const independentOrgsByProject = ownWorkerId
-    ? await readIndependentOrganizationsByProject(await createClient(), ownWorkerId)
-    : new Map<string, string[]>();
-  const ownWorkspaceIds = ownWorkerId
-    ? await readOwnedWorkspaceIds(await createClient(), ownWorkerId)
-    : [];
+  const [independentOrgsByProject, ownWorkspaceIds] = await ownWorkerReads;
   const myOwnTaskIds = new Set(
     myResult.status === "ok" ? myResult.tasks.map((task) => task.id) : [],
   );
@@ -336,10 +363,7 @@ export default async function TasksPage({
   // Assign-to-other picker data: the ACTIVE workspace's live members.
   // Rendered only for tasks of projects in that same organization, so a
   // multi-org manager never sees the wrong roster offered.
-  const membersRead =
-    employerCtx.kind === "ok"
-      ? await listOrganizationMembers(employerCtx.organizationId)
-      : null;
+  const membersRead = await membersReadP;
   const orgMembers =
     membersRead && membersRead.kind === "ok"
       ? membersRead.members
@@ -368,7 +392,9 @@ export default async function TasksPage({
         : []),
     ]),
   ];
-  const collaboration = await getTaskCollaboration(listedIds);
+  // Collaboration, stages and the evidence wave need only the listed tasks:
+  // they start together below (they used to be three serial waves).
+  const collaborationRead = quiet(getTaskCollaboration(listedIds));
 
   // PROJECT → STAGE → TASK → SUBTASK structure. Shown ONLY when the
   // stage/subtask columns were actually readable (honest degradation: before
@@ -390,8 +416,8 @@ export default async function TasksPage({
       ].map((task) => [task.id, task] as const),
     ).values(),
   ];
-  const stagesByProject = structure
-    ? await listStagesForProjects([
+  const stagesRead = structure
+    ? listStagesForProjects([
         ...new Set(
           [
             ...allTasks.map((task) => task.projectId),
@@ -399,31 +425,34 @@ export default async function TasksPage({
           ].filter((p): p is string => typeof p === "string"),
         ),
       ])
-    : {};
-  const stageNameById = new Map(
-    Object.values(stagesByProject)
-      .flat()
-      .map((s) => [s.id, s.name] as const),
-  );
-
+    : Promise.resolve<Awaited<ReturnType<typeof listStagesForProjects>>>({});
   // Evidence for every listed task + the caller's own attachable journal
   // entries — two bounded reads for the whole page, never per card.
   const [
+    collaboration,
+    stagesByProject,
     evidence,
     linkableEntries,
     approvals,
     approvalDefinitions,
     taskOrganizations,
   ] = await Promise.all([
+    collaborationRead,
+    stagesRead,
     getTaskEvidenceByTask(listedIds),
-    listWorkerLinkableEntries(),
+    linkableEntriesRead,
     // Chain step B: a task's approval is a NORMAL workflow instance
     // (context_entity_type='work_task'). No task-specific approval store.
     getTaskApprovalStates(listedIds),
-    listTaskApprovalDefinitions(),
+    approvalDefinitionsRead,
     // A task may only travel through a flow of its OWN organization.
     getTaskOrganizations(listedIds),
   ]);
+  const stageNameById = new Map(
+    Object.values(stagesByProject)
+      .flat()
+      .map((s) => [s.id, s.name] as const),
+  );
 
   const dateFmt = createUtcFormatter(locale, { dateStyle: "medium" });
 

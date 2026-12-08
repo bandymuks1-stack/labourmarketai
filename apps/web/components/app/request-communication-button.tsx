@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { requestWorkerConversationAction } from "@/lib/communication/request-worker-conversation";
 import { useDisplayedWorkspaceId } from "@/components/app/workspace/displayed-workspace-field";
 import { Button } from "@/components/ui/Button";
@@ -35,12 +36,15 @@ export function RequestCommunicationButton({
   };
 }) {
   const router = useRouter();
+  const tRecheck = useTranslations("candidatePipeline.recheck");
   const expectedWorkspaceId = useDisplayedWorkspaceId();
   const [pending, startTransition] = useTransition();
   const [state, setState] = useState<
     | { kind: "idle" }
     | { kind: "opened"; conversationId: string }
     | { kind: "rate_limited" }
+    | { kind: "withdrew" }
+    | { kind: "interest_unreadable" }
     | { kind: "error" }
   >({ kind: "idle" });
 
@@ -57,6 +61,10 @@ export function RequestCommunicationButton({
         setState({ kind: "opened", conversationId: res.conversationId });
       } else if (res.reason === "rate_limited") {
         setState({ kind: "rate_limited" });
+      } else if (res.reason === "worker_withdrew") {
+        setState({ kind: "withdrew" });
+      } else if (res.reason === "interest_unreadable") {
+        setState({ kind: "interest_unreadable" });
       } else {
         setState({ kind: "error" });
       }
@@ -96,6 +104,11 @@ export function RequestCommunicationButton({
       {state.kind === "rate_limited" ? (
         <span className="text-meta text-state-warning" data-testid="request-communication-limit">
           {labels.limitReached}
+        </span>
+      ) : null}
+      {state.kind === "withdrew" || state.kind === "interest_unreadable" ? (
+        <span className="text-meta text-state-warning" data-testid="request-communication-refused">
+          {tRecheck(state.kind === "withdrew" ? "withdrew" : "interestUnread")}
         </span>
       ) : null}
       {state.kind === "error" ? (
