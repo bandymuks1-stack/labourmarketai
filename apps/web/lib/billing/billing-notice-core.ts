@@ -26,6 +26,9 @@ export type BillingNotice = {
   readonly hostedInvoiceUrl: string | null;
   /** The billing e-mail Stripe holds for the customer (invoice events only). Never persisted. */
   readonly billingEmail?: string | null;
+  /** invoice.paid of the subscription's FIRST invoice (billing_reason
+   *  subscription_create): the notice also states the accepted terms (M13). */
+  readonly firstPayment?: boolean;
 };
 
 function amountPaid(obj: Record<string, unknown>): boolean {
@@ -64,6 +67,7 @@ export function billingNoticeFor(
       // An upcoming invoice is a preview: it has no hosted page yet.
       hostedInvoiceUrl: eventType === "invoice.upcoming" ? null : inv.hostedInvoiceUrl,
       billingEmail: typeof obj.customer_email === "string" ? obj.customer_email : null,
+      ...(eventType === "invoice.paid" && obj.billing_reason === "subscription_create" ? { firstPayment: true } : {}),
     };
   }
   if (eventType === "charge.dispute.created" || eventType === "charge.dispute.closed") {

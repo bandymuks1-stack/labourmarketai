@@ -29,6 +29,7 @@ import { CANONICAL_ORIGIN } from "@/lib/domain/canonical";
 import { guardedSendTransactionalEmail } from "@/lib/email/send-ledger-store";
 import { buildBillingNoticeEmail, billingNoticeLocaleFor } from "@/lib/billing/billing-notice-copy";
 import type { BillingNotice } from "@/lib/billing/billing-notice-core";
+import { PAID_SERVICES_TERMS } from "@/lib/billing/paid-terms-core";
 
 export type BillingNoticeOutcome =
   | { readonly kind: "sent"; readonly recipients: number }
@@ -117,6 +118,11 @@ export async function sendBillingNotice(
       accountUrl: `${CANONICAL_ORIGIN}/${locale}/dashboard/account`,
       invoiceUrl: notice.hostedInvoiceUrl,
       testMode: ctx.testMode,
+      // M13: the checkout refuses any version but the pinned one, so the first
+      // paid invoice was ordered under exactly this version and text hash.
+      terms: notice.firstPayment
+        ? { version: PAID_SERVICES_TERMS.version, sha256: PAID_SERVICES_TERMS.documentSha256 }
+        : null,
     });
     let sent = 0;
     let lastFailure: string | null = null;

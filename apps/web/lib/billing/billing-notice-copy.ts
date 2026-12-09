@@ -37,6 +37,9 @@ type LocaleCopy = {
   readonly hold: Record<BillingHoldKind, string>;
   /** Subject prefix for a Stripe TEST-mode event (no real money moved). */
   readonly testPrefix: string;
+  /** First paid invoice only: the Paid Services Terms version + hash accepted
+   *  with the order (terms v4 M13). `{version}`, `{sha256}`. */
+  readonly termsLine: string;
   readonly signOff: string;
 };
 
@@ -44,6 +47,7 @@ const SUPPORT = "info@labourmarket.ai";
 
 const COPY: Record<BillingNoticeLocale, LocaleCopy> = {
   en: {
+    termsLine: "Paid Services Terms accepted with this order: version {version}, SHA-256 {sha256}.",
     testPrefix: "[TEST]",
     signOff: `Kind regards,\nThe LabourMarket.ai team\n${SUPPORT}`,
     email: {
@@ -122,6 +126,7 @@ const COPY: Record<BillingNoticeLocale, LocaleCopy> = {
     },
   },
   lt: {
+    termsLine: "Su šiuo užsakymu priimtos Mokamų paslaugų sąlygos: versija {version}, SHA-256 {sha256}.",
     testPrefix: "[TESTAS]",
     signOff: `Pagarbiai,\nLabourMarket.ai komanda\n${SUPPORT}`,
     email: {
@@ -200,6 +205,7 @@ const COPY: Record<BillingNoticeLocale, LocaleCopy> = {
     },
   },
   ru: {
+    termsLine: "С этим заказом приняты Условия платных услуг: версия {version}, SHA-256 {sha256}.",
     testPrefix: "[ТЕСТ]",
     signOff: `С уважением,\nКоманда LabourMarket.ai\n${SUPPORT}`,
     email: {
@@ -278,6 +284,7 @@ const COPY: Record<BillingNoticeLocale, LocaleCopy> = {
     },
   },
   nl: {
+    termsLine: "Met deze bestelling geaccepteerde Voorwaarden voor betaalde diensten: versie {version}, SHA-256 {sha256}.",
     testPrefix: "[TEST]",
     signOff: `Met vriendelijke groet,\nHet team van LabourMarket.ai\n${SUPPORT}`,
     email: {
@@ -356,6 +363,7 @@ const COPY: Record<BillingNoticeLocale, LocaleCopy> = {
     },
   },
   de: {
+    termsLine: "Mit dieser Bestellung akzeptierte Bedingungen für kostenpflichtige Leistungen: Version {version}, SHA-256 {sha256}.",
     testPrefix: "[TEST]",
     signOff: `Mit freundlichen Grüßen\nIhr LabourMarket.ai-Team\n${SUPPORT}`,
     email: {
@@ -434,6 +442,7 @@ const COPY: Record<BillingNoticeLocale, LocaleCopy> = {
     },
   },
   pl: {
+    termsLine: "Warunki usług płatnych zaakceptowane przy tym zamówieniu: wersja {version}, SHA-256 {sha256}.",
     testPrefix: "[TEST]",
     signOff: `Z poważaniem\nZespół LabourMarket.ai\n${SUPPORT}`,
     email: {
@@ -512,6 +521,7 @@ const COPY: Record<BillingNoticeLocale, LocaleCopy> = {
     },
   },
   sv: {
+    termsLine: "Villkoren för betaltjänster som godkändes med denna beställning: version {version}, SHA-256 {sha256}.",
     testPrefix: "[TEST]",
     signOff: `Med vänliga hälsningar\nLabourMarket.ai-teamet\n${SUPPORT}`,
     email: {
@@ -607,12 +617,19 @@ export function buildBillingNoticeEmail(input: {
   /** Stripe's hosted invoice page, already checked (webhook-core safeHostedInvoiceUrl). */
   readonly invoiceUrl: string | null;
   readonly testMode: boolean;
+  /** The accepted terms, on the first paid invoice's notice only (M13). */
+  readonly terms?: { readonly version: string; readonly sha256: string } | null;
 }): BuiltBillingEmail {
   const c = COPY[billingNoticeLocaleFor(input.locale)];
   const e = c.email[input.kind];
   const lines = e.lines
     .filter((l) => input.invoiceUrl !== null || !l.includes("{invoice}"))
     .map((l) => l.replace("{invoice}", input.invoiceUrl ?? "").replace("{account}", input.accountUrl));
+  if (input.kind === "payment_succeeded" && input.terms) {
+    // Before the closing "billing settings" line.
+    lines.splice(Math.max(1, lines.length - 1), 0,
+      c.termsLine.replace("{version}", input.terms.version).replace("{sha256}", input.terms.sha256));
+  }
   return {
     subject: input.testMode ? `${c.testPrefix} ${e.subject}` : e.subject,
     text: [...lines, c.signOff].join("\n\n"),

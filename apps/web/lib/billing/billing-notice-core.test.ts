@@ -88,6 +88,26 @@ describe("webhook event → billing notice (OI-190)", () => {
     expect(billingNoticeFor("customer.subscription.deleted", sub({ status: "canceled" }), null)?.kind).toBe("subscription_ended");
   });
 
+  it("terms v4 M13: the FIRST paid invoice states the accepted terms version and hash; later ones do not", () => {
+    const first = billingNoticeFor("invoice.paid", invoice({ billing_reason: "subscription_create" }), null);
+    expect(first?.firstPayment).toBe(true);
+    expect(billingNoticeFor("invoice.paid", invoice({ billing_reason: "subscription_cycle" }), null)?.firstPayment).toBeUndefined();
+    for (const locale of BILLING_NOTICE_LOCALES) {
+      const withTerms = buildBillingNoticeEmail({
+        kind: "payment_succeeded",
+        locale,
+        accountUrl: "https://labourmarket.ai/en/dashboard/account",
+        invoiceUrl: HOSTED,
+        testMode: false,
+        terms: { version: "2026-11-29.v3-draft", sha256: "a".repeat(64) },
+      });
+      expect(withTerms.text).toContain("2026-11-29.v3-draft");
+      expect(withTerms.text).toContain("a".repeat(64));
+      const without = buildBillingNoticeEmail({ kind: "payment_succeeded", locale, accountUrl: "x", invoiceUrl: HOSTED, testMode: false });
+      expect(without.text).not.toContain("SHA-256");
+    }
+  });
+
   it("other events → no notice", () => {
     for (const t of ["customer.subscription.updated", "checkout.session.completed", "charge.refunded"]) {
       expect(billingNoticeFor(t, invoice(), null)).toBeNull();
