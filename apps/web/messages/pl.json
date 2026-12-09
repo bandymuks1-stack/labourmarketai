@@ -14452,6 +14452,14 @@
         "respondTeamOffer": {
           "label": "Odpowiedz na ofertę brygady lub firmy",
           "description": "Proszę uzgodnić wstępnie lub odrzucić brygadę albo firmę zaoferowaną do Państwa potrzeby."
+        },
+        "offerOrganization": {
+          "label": "Zaoferować organizację do zapotrzebowania",
+          "description": "Proszę zaoferować Państwa organizację jako dostawcę lub podwykonawcę dla otwartego zapotrzebowania innej organizacji."
+        },
+        "proposeOfferTerms": {
+          "label": "Zaproponować warunki",
+          "description": "Proszę zaproponować kolejną wersję warunków jednej oferty; druga strona może się zgodzić lub zaproponować własne."
         }
       },
       "education": {
@@ -19205,6 +19213,15 @@
       "needsAgency": {
         "title": "Państwa podaż i potrzeby rynku",
         "subtitle": "Jakie osoby lub zespoły Państwo oferują, co już Państwo opublikowali i gdzie odbywa się dopasowanie."
+      },
+      "needsSides": {
+        "heading": "Co Państwo chcą zrobić?",
+        "needDoor": "Opublikować zapotrzebowanie",
+        "needNote": "Pracownicy lub podwykonawca, których szuka Państwa organizacja.",
+        "offerDoor": "Zaoferować możliwości",
+        "offerNote": "Osoby lub zespoły, które Państwa organizacja może zapewnić.",
+        "boardDoor": "Otwarte zapotrzebowania, na które mogą Państwo złożyć ofertę",
+        "boardNote": "Zapotrzebowania innych organizacji na pracowników lub podwykonawców. Mogą Państwo zaoferować swoją organizację jako dostawcę; zleceniodawca nie jest wymieniany, dopóki nie przyjmie oferty."
       }
     },
     "needsAgency": "Podaż"

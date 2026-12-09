@@ -14452,6 +14452,14 @@
         "respondTeamOffer": {
           "label": "Antwoorden op het aanbod van een ploeg of bedrijf",
           "description": "In principe akkoord gaan met, of afwijzen van, een ploeg of bedrijf aangeboden voor uw behoefte."
+        },
+        "offerOrganization": {
+          "label": "Onze organisatie aanbieden voor een behoefte",
+          "description": "Bied uw organisatie aan als leverancier of onderaannemer voor een open behoefte van een andere organisatie."
+        },
+        "proposeOfferTerms": {
+          "label": "Voorwaarden voorstellen",
+          "description": "Stel de volgende versie van de voorwaarden van één aanbod voor; de andere partij kan akkoord gaan of zelf een voorstel doen."
         }
       },
       "education": {
@@ -19205,6 +19213,15 @@
       "needsAgency": {
         "title": "Uw aanbod en de behoeften van de markt",
         "subtitle": "Welke mensen of teams u aanbiedt, wat u al hebt gepubliceerd en waar de matching plaatsvindt."
+      },
+      "needsSides": {
+        "heading": "Wat wilt u doen?",
+        "needDoor": "Een behoefte plaatsen",
+        "needNote": "Medewerkers of een onderaannemer die uw organisatie zoekt.",
+        "offerDoor": "Capaciteit aanbieden",
+        "offerNote": "Mensen of teams die uw organisatie kan leveren.",
+        "boardDoor": "Open behoeften waarop u kunt aanbieden",
+        "boardNote": "Behoeften van andere organisaties aan medewerkers of onderaannemers. Bied uw organisatie aan als leverancier; de opdrachtgever wordt pas genoemd als die accepteert."
       }
     },
     "needsAgency": "Aanbod"

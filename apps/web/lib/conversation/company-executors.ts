@@ -22,7 +22,12 @@ import {
   type BridgeActionState,
 } from "@/lib/agency/bridge-actions";
 import { inviteCompanyWorkerAction } from "@/lib/company/actions";
-import { answerableTermsVersionAction, respondToTeamOfferAction } from "@/lib/company/team-offer-actions";
+import {
+  answerableTermsVersionAction,
+  offerTeamToDemandAction,
+  proposeOfferTermsAction,
+  respondToTeamOfferAction,
+} from "@/lib/company/team-offer-actions";
 import { renameActiveOrganization } from "@/lib/company/organization-rename";
 import { createWorkTaskForChatAction, setWorkTaskStatusForChatAction } from "@/lib/tasks/task-chat-actions";
 import { updateStageStatusAction } from "@/lib/projects/stages-actions";
@@ -156,6 +161,16 @@ function mapBridge(r: BridgeActionState): ExecResult {
     code,
     message: r.status === "error" ? r.reason : undefined,
   };
+}
+
+/** A team-offer refusal word as the dispatcher's result: authority and
+ *  migration states keep their common codes; every other stable word is
+ *  carried as the message, never turned into success. */
+function mapTeamOfferRefusal(status: string): ExecResult {
+  if (status === "needs_migration") return { ok: false, code: "needs_migration" };
+  if (status === "not_authorized" || status === "not_authed") return { ok: false, code: "not_authorized" };
+  if (status === "error") return { ok: false, code: "error" };
+  return { ok: false, code: "invalid", message: status };
 }
 
 // Frozen: the dispatcher indexes this record with a user-controlled action id
@@ -558,6 +573,39 @@ export const COMPANY_EXECUTORS: {
     if (r.status === "not_authorized" || r.status === "not_authed") return { ok: false, code: "not_authorized" };
     if (r.status === "error") return { ok: false, code: "error" };
     return { ok: false, code: "invalid", message: r.status };
+  },
+
+  // OI-195: the SUPPLY side. The offering organization is the ACTIVE
+  // workspace's (never client-supplied), resolved by the ONE employer
+  // resolver the "What we offer" page reads; `offer_team_to_demand_v1`
+  // re-checks that the caller manages it and that the need is offerable.
+  "company.offer-organization": async (input) => {
+    const company = await requireEmployerCompany();
+    if (!company.ok) {
+      return {
+        ok: false,
+        code: "no_organization_context",
+        message: "No organization is active for this caller. Choose one with context_list / context_switch. Nothing was offered.",
+      };
+    }
+    const r = await offerTeamToDemandAction({
+      teamId: company.organizationId,
+      requestId: input.requestId,
+      note: input.note ?? null,
+      terms: input.terms ?? null,
+    });
+    if (r.status === "ok") {
+      return { ok: true, data: { offerId: r.offerId, outcome: r.outcome, requestId: input.requestId } };
+    }
+    return mapTeamOfferRefusal(r.status);
+  },
+
+  // OI-195: the next terms version of one offer, by either party — the
+  // terms box's own action; the RPC decides who is a party.
+  "company.propose-offer-terms": async (input) => {
+    const r = await proposeOfferTermsAction({ offerId: input.offerId, terms: input.terms });
+    if (r.status === "ok") return { ok: true, data: { offerId: input.offerId, version: r.version } };
+    return mapTeamOfferRefusal(r.status);
   },
 
   "agency.invite-client": async (input) => {

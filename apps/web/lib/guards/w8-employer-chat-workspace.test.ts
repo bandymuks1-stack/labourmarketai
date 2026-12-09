@@ -66,6 +66,14 @@ const KNOWN_GAPS: Readonly<Record<string, string>> = {
   // these two belong to the agency bridge and its own surfaces.
   "agency.invite-client": "agency journey — out of W8 scope",
   "agency.propose-candidate": "agency journey — out of W8 scope",
+  // OI-195 (2026-12-09): the SUPPLY side. The web chat already offers an
+  // organization and proposes terms through the TeamDemandOfferForm /
+  // TeamOfferTerms embeds, which post the SAME canonical server actions
+  // (offerTeamToDemandAction / proposeOfferTermsAction). These two actions
+  // exist so the MCP door (organization_offer.*) runs through the ONE
+  // dispatcher; moving the chat embeds onto the dispatcher is a follow-up.
+  "company.offer-organization": "supply side — chat offers through the TeamDemandOfferForm embed (same canonical action); MCP door only",
+  "company.propose-offer-terms": "supply side — chat proposes terms through the TeamOfferTerms embed (same canonical action); MCP door only",
 };
 
 /** Where a client caller for an employer action may live. */

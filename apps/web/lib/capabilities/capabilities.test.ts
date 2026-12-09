@@ -478,6 +478,18 @@ describe("the registry itself", () => {
       "work_history.get",
       "billing.subscription.get",
       "search.query",
+      // OI-195 (2026-12-09): the SUPPLY side answering another
+      // organization's need — the live board, the organization's own offer
+      // (the ONE dispatcher), its sent offers and the negotiated terms.
+      "open_needs.list",
+      "organization_offer.prepare",
+      "organization_offer.confirm",
+      "organization_offers.sent_list",
+      "organization_offer.terms.get",
+      "organization_offer.terms_propose.prepare",
+      "organization_offer.terms_propose.confirm",
+      // 2026-12-09 owner decision (F6 rejected): the offer thread, before acceptance too.
+      "organization_offer.thread_open",
     ]);
     expect(listCapabilities().map((c) => c.id)).toEqual([
       "profile.get",
@@ -758,6 +770,18 @@ describe("the registry itself", () => {
       "work_history.get",
       "billing.subscription.get",
       "search.query",
+      // OI-195 (2026-12-09): the SUPPLY side answering another
+      // organization's need — the live board, the organization's own offer
+      // (the ONE dispatcher), its sent offers and the negotiated terms.
+      "open_needs.list",
+      "organization_offer.prepare",
+      "organization_offer.confirm",
+      "organization_offers.sent_list",
+      "organization_offer.terms.get",
+      "organization_offer.terms_propose.prepare",
+      "organization_offer.terms_propose.confirm",
+      // 2026-12-09 owner decision (F6 rejected): the offer thread, before acceptance too.
+      "organization_offer.thread_open",
     ]);
   });
 
@@ -775,6 +799,11 @@ describe("the registry itself", () => {
       "demand.reopen_draft",
       "interest.express_confirm",
       "interest.express_draft",
+      // OI-195: named pairs over the ONE dispatcher (bridgeConversationActionAs).
+      "organization_offer.confirm",
+      "organization_offer.prepare",
+      "organization_offer.terms_propose.confirm",
+      "organization_offer.terms_propose.prepare",
       "work_card.save_confirm",
       "work_card.save_draft",
     ]);

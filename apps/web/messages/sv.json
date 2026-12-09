@@ -14452,6 +14452,14 @@
         "respondTeamOffer": {
           "label": "Svara på ett arbetslags eller företags erbjudande",
           "description": "Godta i princip, eller avböj, ett arbetslag eller företag som erbjudits för din förfrågan."
+        },
+        "offerOrganization": {
+          "label": "Erbjud vår organisation för ett behov",
+          "description": "Erbjud din organisation som leverantör eller underentreprenör för ett öppet behov hos en annan organisation."
+        },
+        "proposeOfferTerms": {
+          "label": "Föreslå villkor",
+          "description": "Föreslå nästa version av villkoren för ett erbjudande; den andra parten kan godkänna eller lägga ett eget förslag."
         }
       },
       "education": {
@@ -19205,6 +19213,15 @@
       "needsAgency": {
         "title": "Ditt utbud och marknadens behov",
         "subtitle": "Vilka personer eller team du erbjuder, vad du redan har publicerat och var matchningen sker."
+      },
+      "needsSides": {
+        "heading": "Vad vill du göra?",
+        "needDoor": "Publicera ett behov",
+        "needNote": "Personal eller en underentreprenör som din organisation söker.",
+        "offerDoor": "Erbjud kapacitet",
+        "offerNote": "Personer eller team som din organisation kan ställa till förfogande.",
+        "boardDoor": "Öppna behov du kan lämna erbjudande på",
+        "boardNote": "Andra organisationers behov av personal eller underentreprenörer. Erbjud din organisation som leverantör; beställaren namnges inte förrän den accepterar."
       }
     },
     "needsAgency": "Utbud"

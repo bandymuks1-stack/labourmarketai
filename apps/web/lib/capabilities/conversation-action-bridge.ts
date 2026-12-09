@@ -70,6 +70,10 @@ export const ALREADY_CAPABILITIES: Readonly<Record<string, readonly string[]>> =
   "company.assign-worker": ["assignment.create_draft", "assignment.create_confirm"],
   "company.keep-assignment": ["assignment.keep_draft", "assignment.keep_confirm"],
   "company.shortlist-candidate": ["shortlist.add_draft", "shortlist.add_confirm", "shortlist.remove_draft", "shortlist.remove_confirm"],
+  // OI-195: the same dispatcher, under the names of the supply-side family
+  // (`organization-offer-capabilities.ts`, built by `bridgeConversationActionAs`).
+  "company.offer-organization": ["organization_offer.prepare", "organization_offer.confirm"],
+  "company.propose-offer-terms": ["organization_offer.terms_propose.prepare", "organization_offer.terms_propose.confirm"],
 };
 
 /**
@@ -221,10 +225,22 @@ function topLevel(schema: AnySchema): { schema: AnySchema; unwrap: (v: unknown) 
   return { schema: wrapped, unwrap: (v) => (v as { input: unknown }).input };
 }
 
-function bridgeOne(action: ConversationActionDescriptor, actionSchema: AnySchema): CapabilityDescriptor[] {
+/** Optional names and wording for a bridged pair owned by a named family. */
+interface BridgeNaming {
+  readonly prepareId: string;
+  readonly confirmId: string;
+  /** Replaces the web chat's one-line description in the tool text. */
+  readonly description: string;
+}
+
+function bridgeOne(
+  action: ConversationActionDescriptor,
+  actionSchema: AnySchema,
+  naming?: BridgeNaming,
+): CapabilityDescriptor[] {
   const { schema, unwrap } = topLevel(actionSchema);
   const label = englishText(action.labelKey) ?? action.id;
-  const description = englishText(action.descriptionKey) ?? "";
+  const description = naming?.description ?? englishText(action.descriptionKey) ?? "";
   const overwrites = OVERWRITES.has(action.id);
   const openWorld = SENDS_EMAIL.has(action.id);
   const sameAsWeb =
@@ -260,8 +276,8 @@ function bridgeOne(action: ConversationActionDescriptor, actionSchema: AnySchema
   }
 
   const singleUse = SINGLE_USE_FINGERPRINTED.has(action.id);
-  const prepareId = bridgeCapabilityId(action.id, "prepare");
-  const confirmId = bridgeCapabilityId(action.id, "confirm");
+  const prepareId = naming?.prepareId ?? bridgeCapabilityId(action.id, "prepare");
+  const confirmId = naming?.confirmId ?? bridgeCapabilityId(action.id, "confirm");
   const confirmToolName = confirmId.replace(/\./g, "_");
   const confirmInput = z
     .object({
@@ -335,6 +351,22 @@ function bridgeOne(action: ConversationActionDescriptor, actionSchema: AnySchema
       },
     },
   ];
+}
+
+/**
+ * ONE important/strong conversation action as a prepare → confirm pair under
+ * the names of the capability family that owns it (the action is then listed
+ * in `ALREADY_CAPABILITIES`, so the generic bridge does not publish it twice).
+ * Everything else is the generic bridge: the SAME dispatcher, schema, role
+ * gate, workspace-bound one-time token and executor as the web chat.
+ */
+export function bridgeConversationActionAs(actionId: string, naming: BridgeNaming): CapabilityDescriptor[] {
+  const action = CONVERSATION_ACTIONS.find((a) => a.id === actionId);
+  const schema = SCHEMAS.get(actionId);
+  if (!action || !schema || !NEEDS_CONFIRMATION.has(action.confirmation)) {
+    throw new Error(`bridgeConversationActionAs: ${actionId} is not an executable confirm-tier action`);
+  }
+  return bridgeOne(action, schema, naming);
 }
 
 /** The bridged conversation actions, in registry order. */

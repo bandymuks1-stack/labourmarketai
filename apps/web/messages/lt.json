@@ -14452,6 +14452,14 @@
         "respondTeamOffer": {
           "label": "Atsakyti į brigados ar įmonės pasiūlymą",
           "description": "Sutarti iš esmės arba atmesti brigadą ar įmonę, pasiūlytą jūsų poreikiui."
+        },
+        "offerOrganization": {
+          "label": "Pasiūlyti savo organizaciją poreikiui",
+          "description": "Pasiūlykite savo organizaciją kaip tiekėją ar subrangovą kitos organizacijos atviram poreikiui."
+        },
+        "proposeOfferTerms": {
+          "label": "Pasiūlyti sąlygas",
+          "description": "Pasiūlykite kitą vieno pasiūlymo sąlygų versiją; kita pusė gali sutikti arba pasiūlyti savo."
         }
       },
       "education": {
@@ -19205,6 +19213,15 @@
       "needsAgency": {
         "title": "Jūsų pasiūla ir rinkos poreikiai",
         "subtitle": "Kokius žmones ar komandas siūlote, ką jau paskelbėte ir kur vyksta atranka."
+      },
+      "needsSides": {
+        "heading": "Ką norite daryti?",
+        "needDoor": "Paskelbti poreikį",
+        "needNote": "Darbuotojai ar subrangovas, kurių ieško jūsų organizacija.",
+        "offerDoor": "Pasiūlyti pajėgumus",
+        "offerNote": "Žmonės ar komandos, kuriuos gali pasiūlyti jūsų organizacija.",
+        "boardDoor": "Atviri poreikiai, kuriems galite pasiūlyti",
+        "boardNote": "Kitų organizacijų darbuotojų ar subrangovų poreikiai. Pasiūlykite savo organizaciją kaip tiekėją; užsakovas neįvardijamas, kol nesutinka."
       }
     },
     "needsAgency": "Pasiūla"

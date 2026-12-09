@@ -14452,6 +14452,14 @@
         "respondTeamOffer": {
           "label": "Auf das Angebot eines Teams oder Unternehmens antworten",
           "description": "Einem für Ihren Bedarf angebotenen Team oder Unternehmen grundsätzlich zustimmen oder es ablehnen."
+        },
+        "offerOrganization": {
+          "label": "Unsere Organisation für einen Bedarf anbieten",
+          "description": "Bieten Sie Ihre Organisation als Lieferant oder Subunternehmer für einen offenen Bedarf einer anderen Organisation an."
+        },
+        "proposeOfferTerms": {
+          "label": "Konditionen vorschlagen",
+          "description": "Schlagen Sie die nächste Version der Konditionen eines Angebots vor; die andere Seite kann zustimmen oder selbst einen Vorschlag machen."
         }
       },
       "education": {
@@ -19205,6 +19213,15 @@
       "needsAgency": {
         "title": "Ihr Angebot und der Bedarf des Marktes",
         "subtitle": "Welche Personen oder Teams Sie anbieten, was Sie bereits veröffentlicht haben und wo das Matching stattfindet."
+      },
+      "needsSides": {
+        "heading": "Was möchten Sie tun?",
+        "needDoor": "Bedarf veröffentlichen",
+        "needNote": "Arbeitskräfte oder ein Subunternehmer, die Ihre Organisation sucht.",
+        "offerDoor": "Kapazität anbieten",
+        "offerNote": "Personen oder Teams, die Ihre Organisation stellen kann.",
+        "boardDoor": "Offene Bedarfe, auf die Sie anbieten können",
+        "boardNote": "Bedarfe anderer Organisationen an Arbeitskräften oder Subunternehmern. Bieten Sie Ihre Organisation als Lieferant an; der Auftraggeber wird erst genannt, wenn er annimmt."
       }
     },
     "needsAgency": "Angebot"
