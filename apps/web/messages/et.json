@@ -4096,7 +4096,8 @@
         "errorConflict": "[EN] This value already differs. Open advanced mode to replace it.",
         "errorOpenNeedLimitUpgrade": "Selle organisatsiooni tasuta plaan lubab 1 aktiivse ametikoha. Sulge üks või aktiveeri plaan „START“ (95 €/kuu) organisatsiooni kontol.",
         "errorOpenNeedLimitIndividual": "See organisatsioon on saavutanud oma plaani aktiivsete ametikohtade piiri. Midagi ei võetud ega muudetud. Võta meiega ühendust.",
-        "errorCountryRequired": "Lisage asukoha riik (nimi või kood, nt Rootsi või SE)."
+        "errorCountryRequired": "Lisage asukoha riik (nimi või kood, nt Rootsi või SE).",
+        "errorIntentDirectionConflict": "See kirjeldab vajadust: looge see vajadusena (töötajate otsing), mitte pakkumisena. Pakkumine on ainult organisatsioonile, kes pakub oma inimesi või meeskondi. Midagi ei loodud."
       },
       "urgency": {
         "flexible": "Paindlik",

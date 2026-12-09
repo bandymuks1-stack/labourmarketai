@@ -111,6 +111,7 @@ import { structuredV2FromDeclaredDemand } from "@/lib/demand/structured-demand-v
 import { logWorkFields } from "@/lib/journal/log-work-fields";
 import { CONVERSATION_ACTION_BRIDGE_CAPABILITIES, OVERWRITES, SENDS_EMAIL } from "./conversation-action-bridge";
 import type { CapabilityCaller } from "./contract";
+import { toolDefsOf } from "@/lib/mcp/toolset";
 
 /**
  * Handlers run against a scripted supabase stub — the capability layer's own
@@ -2181,6 +2182,64 @@ describe("demand draft → confirm (G4 wagon 3)", () => {
     expect(r).toMatchObject({ ok: false, code: "country_required", missing: ["country"] });
     expect(JSON.stringify(r)).not.toContain("confirmationToken");
     expect(demandSubmit).not.toHaveBeenCalled();
+  });
+
+  it("OI-194: partner + opportunityType is refused as intent_direction_conflict — NO token, nothing submitted", async () => {
+    demandSubmit.mockClear();
+    const r = await runCapability("demand.create_draft", caller({}), {
+      ...DRAFT,
+      intent: "partner",
+      opportunityType: "subcontract",
+    });
+    expect(r).toMatchObject({ ok: false, code: "intent_direction_conflict" });
+    expect(r.ok === false && r.message).toContain("use intent hire_workers");
+    expect(r.ok === false && r.message).toContain("OFFERING its own people or teams");
+    expect(JSON.stringify(r)).not.toContain("confirmationToken");
+    expect(demandSubmit).not.toHaveBeenCalled();
+  });
+
+  it("OI-194: partner WITHOUT opportunityType still drafts (an offer of the organization's own people)", async () => {
+    const r = await runCapability("demand.create_draft", caller({}), { ...DRAFT, intent: "partner" });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.data?.preview).toMatchObject({ intent: "partner" });
+      expect(typeof r.data?.confirmationToken).toBe("string");
+    }
+  });
+
+  it("OI-194: hire_workers + subcontract drafts and confirms through the core with intent hire_workers", async () => {
+    demandSubmit.mockClear();
+    const need = { ...DRAFT, intent: "hire_workers", opportunityType: "subcontract" };
+    const drafted = await runCapability("demand.create_draft", caller({}), need);
+    expect(drafted.ok).toBe(true);
+    const token = drafted.ok ? (drafted.data?.confirmationToken as string) : "";
+    const confirmed = await runCapability("demand.create_confirm", caller({}), { ...need, confirmationToken: token });
+    expect(confirmed.ok).toBe(true);
+    const [, , intentArg, fieldsArg] = demandSubmit.mock.calls[0] as unknown[];
+    expect(intentArg).toBe("hire_workers");
+    expect(fieldsArg).toMatchObject({ structuredV2: { opportunity_type: "subcontract" } });
+  });
+
+  it("OI-194: a core refusal intent_direction_conflict reaches the MCP caller with the direction message", async () => {
+    demandSubmit.mockClear();
+    const offer = { ...DRAFT, intent: "partner" };
+    const drafted = await runCapability("demand.create_draft", caller({}), offer);
+    const token = drafted.ok ? (drafted.data?.confirmationToken as string) : "";
+    demandSubmit.mockResolvedValueOnce({ ok: false, code: "intent_direction_conflict" } as never);
+    const confirmed = await runCapability("demand.create_confirm", caller({}), { ...offer, confirmationToken: token });
+    expect(confirmed).toMatchObject({ ok: false, code: "intent_direction_conflict" });
+    expect(confirmed.ok === false && confirmed.message).toContain("use intent hire_workers");
+  });
+
+  it("OI-194: the intent field tells an MCP client which direction each value means", () => {
+    // Exactly what the MCP server publishes (lib/mcp/toolset.ts).
+    for (const tool of toolDefsOf(listCapabilities()).filter((t) => t.name.startsWith("demand_create_"))) {
+      const intent = (tool.inputSchema.properties as Record<string, { description?: string }>).intent;
+      expect(intent.description, tool.name).toContain("NEEDS people, a team or a subcontractor");
+      expect(intent.description, tool.name).toContain("OFFERS its own people or teams");
+    }
+    const draft = listCapabilities().find((c) => c.id === "demand.create_draft")!;
+    expect(draft.description).toContain("partner together with opportunityType is refused as intent_direction_conflict");
   });
 
   it("confirming with the SAME typed name spends the token and submits the resolved code", async () => {

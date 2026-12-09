@@ -2988,3 +2988,12 @@ Not re-verified here: each migration's own read-back, which its PR recorded when
   - A direct `authenticated` insert of `signup_completed`, made in a rolled-back transaction, is refused with `P0001 signup_completed_refused`.
   - The reader reports `signup_completed_definition = accounts_v1`.
 - Rollback: `supabase/rollbacks/20261208190000_signup_completed_once_per_account.down.sql`, SHA256 `0f76c2466868e9a88c980feccfa989db17a69d652f178eb1a614738f06a594ae` (guarded). Not run.
+
+## 2026-12-09 — OI-194 subcontracting needs stored as supply (#4049)
+
+- APPLIED TO PROD 2026-12-09 on the owner's order through Supabase MCP `apply_migration`: the DO block of `supabase/migrations/20261209120000_reclassify_subcontract_needs_v1.sql` (without the outer begin/commit), from #4049 head `b031a5b4a284ae65ac254c18db21f6ea705e82d7`.
+- Production ledger: name `reclassify_subcontract_needs_v1`, version `20261209083254`. Never re-apply by repository filename; match on `name`. The file keeps its authored prefix (PLATFORM_DOCTRINE §16; `docs/audits/supabase-migration-version-drift-decision-v1.md` §4, §7).
+- Change (data only): exactly 10 `customer_requests` rows of the traced shape moved from `kind = 'agency_offer'` / `payload.intent = 'partner'` to `company_request` / `hire_workers`, each keeping its originals in `payload.reclassified_from` (reason `OI-194`). Status and every value the organization entered are unchanged.
+- Read-back: 10 of 10 rows `company_request`; the company-side `demand_list` shows all 10; the in-file before/after fingerprint proved user content unchanged.
+- After the apply, a 0-row branch (notice, nothing changed) was added to the file and to its rollback so a fresh database replaying every migration passes (isolated CI). The 10-row path is unchanged, so the repository body now differs from the applied body only by that branch and comments; `migration-ledger-parity.mjs` content comparison will report this file as DIFFERS for that reason.
+- Rollback: `supabase/rollbacks/20261209120000_reclassify_subcontract_needs_v1.down.sql` (reverses only rows marked `OI-194`; 0 marked rows → notice, nothing changed).

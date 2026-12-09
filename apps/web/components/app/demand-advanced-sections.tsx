@@ -125,9 +125,14 @@ type Patch = (patch: Partial<AdvancedDemandFormState>) => void;
 export function DemandAdvancedSections({
   state,
   onChange,
+  offer = false,
 }: {
   state: AdvancedDemandFormState;
   onChange: Patch;
+  /** The form files an OFFER (intent partner → agency_offer). The opportunity
+   *  type describes a NEED; an offer carrying one is refused server-side as
+   *  intent_direction_conflict (OI-194), so it is not offered here. */
+  offer?: boolean;
 }) {
   const t = useTranslations("structuredDemand");
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -418,13 +423,15 @@ export function DemandAdvancedSections({
       {/* ── Engagement & scope ─────────────────────────────────────────────── */}
       <Section id="engagement" title={t("sections.engagement")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Select
-            label={t("opportunityTypeLabel")}
-            value={state.opportunityType}
-            onValue={(v) => onChange({ opportunityType: v })}
-            options={enumOptions("opportunityType", OPPORTUNITY_TYPES)}
-            testId="sdv2-opportunity-type"
-          />
+          {!offer && (
+            <Select
+              label={t("opportunityTypeLabel")}
+              value={state.opportunityType}
+              onValue={(v) => onChange({ opportunityType: v })}
+              options={enumOptions("opportunityType", OPPORTUNITY_TYPES)}
+              testId="sdv2-opportunity-type"
+            />
+          )}
           <Select
             label={t("targetSupplyLabel")}
             value={state.targetSupply}
