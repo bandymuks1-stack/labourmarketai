@@ -3131,8 +3131,8 @@
         "demand": "Öppna behov",
         "reviewQueue": "Väntar på granskning",
         "claims": "Angivna färdigheter",
-        "unhandledRequests": "[EN] Unhandled requests",
-        "emailFailures": "[EN] Notification e-mails not sent"
+        "unhandledRequests": "Obehandlade förfrågningar",
+        "emailFailures": "Aviseringsmejl som inte skickats"
       },
       "internalBadge": "Internt",
       "internalNote": "Intern diagnostik – teknisk detalj för ägaren, inte en produktyta.",
@@ -3142,22 +3142,22 @@
         "summary": "{people} aktiva personer · {companies} organisationer · {drafts} operativa utkast · {claims} angivna färdigheter"
       },
       "emailDelivery": {
-        "title": "[EN] Notification e-mail delivery",
-        "attempts": "[EN] {count, plural, one {# attempt} other {# attempts}}",
+        "title": "Leverans av aviseringsmejl",
+        "attempts": "{count, plural, one {# försök} other {# försök}}",
         "status": {
-          "failed": "[EN] Not sent",
-          "retry_wait": "[EN] Will be retried"
+          "failed": "Inte skickat",
+          "retry_wait": "Försöks igen"
         },
         "kind": {
-          "company_registration_notice": "[EN] New company notice",
-          "company_welcome": "[EN] Welcome e-mail to a company",
-          "intake_alert": "[EN] New request alert",
-          "intake_reminder": "[EN] Request waiting: reminder",
-          "intake_escalation": "[EN] Request waiting: escalation",
-          "claim_reminder": "[EN] Company claim waiting: reminder",
-          "claim_escalation": "[EN] Company claim waiting: escalation",
-          "verification_reminder": "[EN] Verification request waiting: reminder",
-          "verification_escalation": "[EN] Verification request waiting: escalation"
+          "company_registration_notice": "Avisering om nytt företag",
+          "company_welcome": "Välkomstmejl till ett företag",
+          "intake_alert": "Avisering om ny förfrågan",
+          "intake_reminder": "Väntande förfrågan: påminnelse",
+          "intake_escalation": "Väntande förfrågan: eskalering",
+          "claim_reminder": "Väntande företagsövertagande: påminnelse",
+          "claim_escalation": "Väntande företagsövertagande: eskalering",
+          "verification_reminder": "Väntande verifieringsbegäran: påminnelse",
+          "verification_escalation": "Väntande verifieringsbegäran: eskalering"
         }
       }
     },
@@ -3372,6 +3372,16 @@
         "notFound": "Posten hittades inte.",
         "needsMigration": "Åtgärden kunde inte slutföras. Försök igen.",
         "error": "Något gick fel. Försök igen."
+      },
+      "oldestWaiting": "den äldsta har väntat {age}",
+      "waiting": "Väntar {age}",
+      "overdue": "Försenad",
+      "overdueCount": "{count, plural, one {# har} other {# har}} väntat mer än {hours} h",
+      "statusChanged": "Status ändrad av {who}, {when} UTC",
+      "statusChangedUnknown": "oidentifierad operatör",
+      "age": {
+        "hours": "{count} h",
+        "days": "{count} d"
       }
     },
     "matching": {

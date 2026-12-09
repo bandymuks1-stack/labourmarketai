@@ -3131,8 +3131,8 @@
         "demand": "Åben efterspørgsel",
         "reviewQueue": "Afventer gennemgang",
         "claims": "Færdighedsangivelser",
-        "unhandledRequests": "[EN] Unhandled requests",
-        "emailFailures": "[EN] Notification e-mails not sent"
+        "unhandledRequests": "Ubehandlede forespørgsler",
+        "emailFailures": "Underretningsmails ikke sendt"
       },
       "internalBadge": "Intern",
       "internalNote": "Intern diagnostik — teknisk detalje til ejeren, ikke en produktflade.",
@@ -3142,22 +3142,22 @@
         "summary": "{people} aktive personer · {companies} organisationer · {drafts} driftskladder · {claims} færdighedsangivelser"
       },
       "emailDelivery": {
-        "title": "[EN] Notification e-mail delivery",
-        "attempts": "[EN] {count, plural, one {# attempt} other {# attempts}}",
+        "title": "Levering af underretningsmails",
+        "attempts": "{count, plural, one {# forsøg} other {# forsøg}}",
         "status": {
-          "failed": "[EN] Not sent",
-          "retry_wait": "[EN] Will be retried"
+          "failed": "Ikke sendt",
+          "retry_wait": "Forsøges igen"
         },
         "kind": {
-          "company_registration_notice": "[EN] New company notice",
-          "company_welcome": "[EN] Welcome e-mail to a company",
-          "intake_alert": "[EN] New request alert",
-          "intake_reminder": "[EN] Request waiting: reminder",
-          "intake_escalation": "[EN] Request waiting: escalation",
-          "claim_reminder": "[EN] Company claim waiting: reminder",
-          "claim_escalation": "[EN] Company claim waiting: escalation",
-          "verification_reminder": "[EN] Verification request waiting: reminder",
-          "verification_escalation": "[EN] Verification request waiting: escalation"
+          "company_registration_notice": "Underretning om ny virksomhed",
+          "company_welcome": "Velkomstmail til en virksomhed",
+          "intake_alert": "Underretning om ny forespørgsel",
+          "intake_reminder": "Ventende forespørgsel: påmindelse",
+          "intake_escalation": "Ventende forespørgsel: eskalering",
+          "claim_reminder": "Ventende virksomhedsovertagelse: påmindelse",
+          "claim_escalation": "Ventende virksomhedsovertagelse: eskalering",
+          "verification_reminder": "Ventende verifikationsanmodning: påmindelse",
+          "verification_escalation": "Ventende verifikationsanmodning: eskalering"
         }
       }
     },
@@ -3372,6 +3372,16 @@
         "notFound": "Registreringen blev ikke fundet.",
         "needsMigration": "Handlingen kunne ikke gennemføres. Prøv igen.",
         "error": "Noget gik galt. Prøv igen."
+      },
+      "oldestWaiting": "den ældste har ventet {age}",
+      "waiting": "Venter {age}",
+      "overdue": "Forsinket",
+      "overdueCount": "{count, plural, one {# har} other {# har}} ventet mere end {hours} t",
+      "statusChanged": "Status ændret af {who}, {when} UTC",
+      "statusChangedUnknown": "uidentificeret operatør",
+      "age": {
+        "hours": "{count} t",
+        "days": "{count} d"
       }
     },
     "matching": {

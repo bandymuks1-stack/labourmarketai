@@ -190,6 +190,8 @@ describe("T2 — the welcome e-mail", () => {
     ["pl", "Witamy na LabourMarket.ai – jesteśmy gotowi pomóc"],
     ["de", "Willkommen bei LabourMarket.ai – wir helfen Ihnen gern"],
     ["nl", "Welkom bij LabourMarket.ai – wij staan klaar om u te helpen"],
+    // no owner-approved Swedish text yet: the English one, never Lithuanian
+    ["sv", "Welcome to LabourMarket.ai – we are ready to help"],
   ])("the language recorded with the event wins: %s", async (locale, subject) => {
     const c = createComposer(() => fakeDb(baseTables(), true), {});
     expect((await composed(c, row("company_welcome", COMPANY, locale))).subject).toBe(subject);

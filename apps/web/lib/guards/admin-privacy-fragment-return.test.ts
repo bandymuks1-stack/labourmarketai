@@ -34,6 +34,8 @@ vi.mock("@/lib/buyer/admin-request-review", () => ({
 vi.mock("@/lib/followup/follow-up-tasks", () => ({ getFollowUpQueue: readers.getFollowUpQueue }));
 vi.mock("@/lib/sales/lead-intake", () => ({ getLeadIntakeOverview: readers.getLeadIntakeOverview }));
 vi.mock("@/lib/admin/launch-signals", () => ({ getLaunchSignals: readers.getLaunchSignals }));
+vi.mock("@/lib/admin/company-need-intakes", () => ({ listCompanyNeedIntakes: async () => ({ kind: "ok", rows: [] }) }));
+vi.mock("@/lib/email/platform-email-delivery-store", () => ({ listDeliveryProblems: async () => ({ kind: "ok", failed: [], waiting: [] }) }));
 vi.mock("@/lib/trust/experience-records", () => ({
   listModerationQueue: readers.listModerationQueue,
   listDisputeQueue: readers.listDisputeQueue,

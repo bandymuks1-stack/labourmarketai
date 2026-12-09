@@ -1410,28 +1410,28 @@
         "demand": "[EN] Open demand",
         "reviewQueue": "[EN] Awaiting review",
         "claims": "[EN] Skill claims",
-        "unhandledRequests": "[EN] Unhandled requests",
-        "emailFailures": "[EN] Notification e-mails not sent"
+        "unhandledRequests": "Käsitlemata päringud",
+        "emailFailures": "Saatmata teavituskirjad"
       },
       "internalBadge": "[EN] Internal",
       "internalNote": "[EN] Internal diagnostics — technical detail for the owner, not a product surface.",
       "emailDelivery": {
-        "title": "[EN] Notification e-mail delivery",
-        "attempts": "[EN] {count, plural, one {# attempt} other {# attempts}}",
+        "title": "Teavituskirjade kohaletoimetamine",
+        "attempts": "{count, plural, one {# katse} other {# katset}}",
         "status": {
-          "failed": "[EN] Not sent",
-          "retry_wait": "[EN] Will be retried"
+          "failed": "Saatmata",
+          "retry_wait": "Proovitakse uuesti"
         },
         "kind": {
-          "company_registration_notice": "[EN] New company notice",
-          "company_welcome": "[EN] Welcome e-mail to a company",
-          "intake_alert": "[EN] New request alert",
-          "intake_reminder": "[EN] Request waiting: reminder",
-          "intake_escalation": "[EN] Request waiting: escalation",
-          "claim_reminder": "[EN] Company claim waiting: reminder",
-          "claim_escalation": "[EN] Company claim waiting: escalation",
-          "verification_reminder": "[EN] Verification request waiting: reminder",
-          "verification_escalation": "[EN] Verification request waiting: escalation"
+          "company_registration_notice": "Teade uuest ettevõttest",
+          "company_welcome": "Tervituskiri ettevõttele",
+          "intake_alert": "Teade uuest päringust",
+          "intake_reminder": "Ootel päring: meeldetuletus",
+          "intake_escalation": "Ootel päring: eskaleerimine",
+          "claim_reminder": "Ootel ettevõtte ülevõtmine: meeldetuletus",
+          "claim_escalation": "Ootel ettevõtte ülevõtmine: eskaleerimine",
+          "verification_reminder": "Ootel kontrollitaotlus: meeldetuletus",
+          "verification_escalation": "Ootel kontrollitaotlus: eskaleerimine"
         }
       }
     },
@@ -1699,6 +1699,18 @@
         "sales_market_entry": "[EN] Sales / market entry",
         "technical_foundation": "[EN] Technical foundation",
         "launch_readiness": "[EN] Launch readiness"
+      }
+    },
+    "companyNeedIntakes": {
+      "oldestWaiting": "vanim on oodanud {age}",
+      "waiting": "Ootab {age}",
+      "overdue": "Hilinenud",
+      "overdueCount": "{count, plural, one {# on} other {# on}} oodanud üle {hours} h",
+      "statusChanged": "Oleku muutis {who}, {when} UTC",
+      "statusChangedUnknown": "tuvastamata operaator",
+      "age": {
+        "hours": "{count} h",
+        "days": "{count} p"
       }
     }
   },

@@ -241,6 +241,10 @@ const PRODUCT_ALLOWLIST: Readonly<Record<string, { readonly hits: number; readon
     hits: 4,
     why: "CONSENT_LOCALES plus the three per-purpose legal-text maps keyed by it: the locales whose consent LEGAL texts the owner approved (each addition re-pins every purpose hash in a RED migration). sv is active but its texts wait for separate owner legal handling (#3232); until then toConsentLocale serves sv readers the labelled English text with a Swedish note, never Lithuanian. Remove this entry when #3232 lands.",
   },
+  "lib/email/company-registration-emails.ts": {
+    hits: 2,
+    why: "WELCOME_LOCALES and the WELCOME map keyed by it: the languages of the owner's company welcome e-mail (the Lithuanian text is the owner's, verbatim; five faithful translations). Any other locale, sv included, receives the English text (welcomeLocaleFor), never Lithuanian; a new language is a new approved text, not a code fix.",
+  },
   "lib/public-claims/registry.ts": {
     hits: 1,
     why: "platform.headline.<locale> claim ids are pinned by the external Agentai register (append-only); adding nl/pl claims is an additive registry change for that consumer, not a code fix.",

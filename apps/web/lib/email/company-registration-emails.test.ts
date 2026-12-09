@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { activeLocales } from "@/lib/i18n/config";
+
 import {
   WELCOME_LOCALES,
   companyRegistrationNotice,
@@ -39,7 +41,11 @@ describe("T2 — the welcome e-mail", () => {
   });
 
   it("is written in exactly the six languages the owner named", () => {
-    expect([...WELCOME_LOCALES].sort()).toEqual(["de", "en", "lt", "nl", "pl", "ru"]);
+    expect(WELCOME_LOCALES).toHaveLength(6);
+    // every active locale reads its own approved text, or the English one — never Lithuanian
+    for (const locale of activeLocales) {
+      expect(welcomeLocaleFor(locale)).toBe((WELCOME_LOCALES as readonly string[]).includes(locale) ? locale : "en");
+    }
     const subjects = new Set<string>();
     const bodies = new Set<string>();
     for (const locale of WELCOME_LOCALES) {

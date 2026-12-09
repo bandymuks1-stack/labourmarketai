@@ -1410,28 +1410,28 @@
         "demand": "[EN] Open demand",
         "reviewQueue": "[EN] Awaiting review",
         "claims": "[EN] Skill claims",
-        "unhandledRequests": "[EN] Unhandled requests",
-        "emailFailures": "[EN] Notification e-mails not sent"
+        "unhandledRequests": "Neapstrādāti pieprasījumi",
+        "emailFailures": "Nenosūtīti paziņojumu e-pasti"
       },
       "internalBadge": "[EN] Internal",
       "internalNote": "[EN] Internal diagnostics — technical detail for the owner, not a product surface.",
       "emailDelivery": {
-        "title": "[EN] Notification e-mail delivery",
-        "attempts": "[EN] {count, plural, one {# attempt} other {# attempts}}",
+        "title": "Paziņojumu e-pastu piegāde",
+        "attempts": "{count, plural, zero {# mēģinājumu} one {# mēģinājums} other {# mēģinājumi}}",
         "status": {
-          "failed": "[EN] Not sent",
-          "retry_wait": "[EN] Will be retried"
+          "failed": "Nav nosūtīts",
+          "retry_wait": "Tiks mēģināts vēlreiz"
         },
         "kind": {
-          "company_registration_notice": "[EN] New company notice",
-          "company_welcome": "[EN] Welcome e-mail to a company",
-          "intake_alert": "[EN] New request alert",
-          "intake_reminder": "[EN] Request waiting: reminder",
-          "intake_escalation": "[EN] Request waiting: escalation",
-          "claim_reminder": "[EN] Company claim waiting: reminder",
-          "claim_escalation": "[EN] Company claim waiting: escalation",
-          "verification_reminder": "[EN] Verification request waiting: reminder",
-          "verification_escalation": "[EN] Verification request waiting: escalation"
+          "company_registration_notice": "Paziņojums par jaunu uzņēmumu",
+          "company_welcome": "Sveiciena e-pasts uzņēmumam",
+          "intake_alert": "Paziņojums par jaunu pieprasījumu",
+          "intake_reminder": "Gaidošs pieprasījums: atgādinājums",
+          "intake_escalation": "Gaidošs pieprasījums: eskalācija",
+          "claim_reminder": "Gaidoša uzņēmuma pārņemšana: atgādinājums",
+          "claim_escalation": "Gaidoša uzņēmuma pārņemšana: eskalācija",
+          "verification_reminder": "Gaidošs pārbaudes pieprasījums: atgādinājums",
+          "verification_escalation": "Gaidošs pārbaudes pieprasījums: eskalācija"
         }
       }
     },
@@ -1699,6 +1699,18 @@
         "sales_market_entry": "[EN] Sales / market entry",
         "technical_foundation": "[EN] Technical foundation",
         "launch_readiness": "[EN] Launch readiness"
+      }
+    },
+    "companyNeedIntakes": {
+      "oldestWaiting": "vecākais gaida {age}",
+      "waiting": "Gaida {age}",
+      "overdue": "Nokavēts",
+      "overdueCount": "{count, plural, zero {# gaida} one {# gaida} other {# gaida}} ilgāk par {hours} h",
+      "statusChanged": "Statusu mainīja {who}, {when} UTC",
+      "statusChangedUnknown": "neidentificēts operators",
+      "age": {
+        "hours": "{count} h",
+        "days": "{count} d."
       }
     }
   },

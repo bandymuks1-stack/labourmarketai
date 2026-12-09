@@ -3130,7 +3130,9 @@
         "companies": "Компанії",
         "demand": "Відкритий попит",
         "reviewQueue": "Очікують розгляду",
-        "claims": "Заявлені навички"
+        "claims": "Заявлені навички",
+        "unhandledRequests": "Необроблені запити",
+        "emailFailures": "Неотримані листи-сповіщення"
       },
       "internalBadge": "Внутрішнє",
       "internalNote": "Внутрішня діагностика — технічні подробиці для власника, а не частина продукту.",
@@ -3138,6 +3140,25 @@
         "title": "Очікує рішення",
         "none": "Наразі ніщо не очікує рішення оператора.",
         "summary": "Активних людей: {people} · організацій: {companies} · операційних чернеток: {drafts} · заявлених навичок: {claims}"
+      },
+      "emailDelivery": {
+        "title": "Доставка листів-сповіщень",
+        "attempts": "{count, plural, one {# спроба} few {# спроби} many {# спроб} other {# спроби}}",
+        "status": {
+          "failed": "Не надіслано",
+          "retry_wait": "Буде повторено"
+        },
+        "kind": {
+          "company_registration_notice": "Сповіщення про нову компанію",
+          "company_welcome": "Вітальний лист компанії",
+          "intake_alert": "Сповіщення про новий запит",
+          "intake_reminder": "Запит очікує: нагадування",
+          "intake_escalation": "Запит очікує: ескалація",
+          "claim_reminder": "Заявка на компанію очікує: нагадування",
+          "claim_escalation": "Заявка на компанію очікує: ескалація",
+          "verification_reminder": "Запит на перевірку очікує: нагадування",
+          "verification_escalation": "Запит на перевірку очікує: ескалація"
+        }
       }
     },
     "eyebrow": "ОПЕРАЦІЙНИЙ КОНТРОЛЬ",
@@ -3351,6 +3372,16 @@
         "notFound": "Запис не знайдено.",
         "needsMigration": "Не вдалося виконати дію. Спробуйте ще раз.",
         "error": "Щось пішло не так. Спробуйте ще раз."
+      },
+      "oldestWaiting": "найстаріший очікує {age}",
+      "waiting": "Очікує {age}",
+      "overdue": "Прострочено",
+      "overdueCount": "{count, plural, one {# очікує} few {# очікують} many {# очікують} other {# очікують}} понад {hours} год",
+      "statusChanged": "Статус змінив(ла) {who}, {when} UTC",
+      "statusChangedUnknown": "невстановлений оператор",
+      "age": {
+        "hours": "{count} год",
+        "days": "{count} дн."
       }
     },
     "matching": {
