@@ -97,6 +97,21 @@ lawful form of professional and commercial activity.
 Origin: on 2026-12-09 an agent called a user's stated project country "almost
 certainly wrong" because it was rare. The project was real.
 
+## Owner directive: people and organizations both buy (2026-12-09)
+
+- Monetization covers organizations AND natural persons. A person may buy paid
+  add-ons for themselves (examples only, not an approved feature list: more AI,
+  more document storage, extended professional analytics, career tools, extended
+  Living CV presentation, learning services).
+- A person's purchases bind to their single continuous identity, never to the
+  active role or an organization, and survive leaving an organization.
+- One shared payment and entitlement mechanism for both kinds of buyer. Never
+  build a separate, parallel payment system.
+- B2B and B2C terms are separate: a person may buy as a consumer.
+- Free base functionality stays free. Paid add-ons add value; no plan, add-on or
+  organization limit may restrict a person's right to their own professional
+  history, competences or Living CV.
+
 ---
 
 ## Mandatory continuity between agents
