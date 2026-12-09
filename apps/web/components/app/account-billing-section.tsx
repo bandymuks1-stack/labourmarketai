@@ -188,7 +188,7 @@ export async function AccountBillingSection({
   // Order: START keeps its own button above; the larger plans follow.
   const extraOrder = canOrder ? orderablePaid.filter((k) => k !== ORGANIZATION_PLAN_KEY) : [];
   // Change: an active (not past-due) paid organization subscription moves to
-  // any OTHER orderable paid plan; no change while the pilot pass runs.
+  // any OTHER orderable paid plan (the €1 pilot pass is retired, FN-7.6).
   const currentRank = paidOrganizationPlanRank(ent.effectivePlanKey);
   const changeTargets =
     mayManage &&
@@ -196,10 +196,12 @@ export async function AccountBillingSection({
     ent.active &&
     !ent.grace &&
     (status === "active" || status === "trialing") &&
-    currentRank >= 0 &&
-    !billingPilotPassEnabled()
+    currentRank >= 0
       ? orderablePaid.filter((k) => k !== ent.effectivePlanKey)
       : [];
+  // Every order button carries the Paid Services Terms + B2B consent (OI-188);
+  // the checkout route refuses an order without it, whatever the plan.
+  const consentLabels = await paidTermsConsentLabels();
   const tNames = extraOrder.length > 0 || changeTargets.length > 0 ? await getTranslations("planBoundary") : null;
   const nameOf = (k: string) => (tNames ? tNames(`plans.${k}` as never) : k);
   // A count that could not be read is shown as nothing, never as "0 of 1".
@@ -340,13 +342,14 @@ export async function AccountBillingSection({
                   <TestCheckoutButton
                     planKey={ORGANIZATION_PLAN_KEY}
                     labels={{ start: t("subscribe.cta"), starting: t("manage.opening"), error: t("manage.error") }}
-                    consent={await paidTermsConsentLabels()}
+                    consent={consentLabels}
                   />
                   {extraOrder.map((k) => (
                     <TestCheckoutButton
                       key={k}
                       planKey={k}
                       labels={{ start: t("subscribe.ctaPlan", { plan: nameOf(k) }), starting: t("manage.opening"), error: t("manage.error") }}
+                      consent={consentLabels}
                     />
                   ))}
                   <p className="text-meta text-text-muted">{t("subscribe.note")}</p>

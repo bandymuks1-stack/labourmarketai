@@ -15,7 +15,6 @@ const state = vi.hoisted(() => ({
   authority: true,
   orderable: ["company_pilot", "company_business", "company_premium"] as string[],
   current: { planKey: "company_pilot", status: "active", sub: "sub_1" } as { planKey: string; status: string; sub: string } | null,
-  pilotPass: false,
   vip: false,
 }));
 
@@ -24,7 +23,6 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/lib/billing/config", () => ({
   getBillingConfigFor: () => ({ state: "stripe_test", reason: "ok", testMode: true, paymentsEnabled: true, mode: "test" }),
-  billingPilotPassEnabled: () => state.pilotPass,
 }));
 vi.mock("@/lib/billing/prices", () => ({
   testPriceIdFor: (k: string) => ({ company_pilot: "price_START", company_business: "price_BUS", company_premium: "price_PRE" })[k] ?? null,
@@ -63,7 +61,6 @@ beforeEach(() => {
   state.authority = true;
   state.orderable = ["company_pilot", "company_business", "company_premium"];
   state.current = { planKey: "company_pilot", status: "active", sub: "sub_1" };
-  state.pilotPass = false;
   state.vip = false;
   change.mockReset();
   change.mockResolvedValue({ ok: true, effective: "now", effectiveAt: null });
@@ -113,9 +110,6 @@ describe("change-plan route", () => {
     state.authority = false;
     expect((await (await post({ planKey: "company_premium" })).json()).reason).toBe("not_organization_member");
     state.authority = true;
-    state.pilotPass = true;
-    expect((await (await post({ planKey: "company_premium" })).json()).reason).toBe("pilot_pass_active");
-    state.pilotPass = false;
     state.vip = true;
     expect((await (await post({ planKey: "company_premium" })).json()).reason).toBe("vip_organization");
     expect(change).not.toHaveBeenCalled();

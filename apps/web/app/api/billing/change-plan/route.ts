@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { createClient } from "@/lib/supabase/server";
-import { billingPilotPassEnabled, getBillingConfigFor } from "@/lib/billing/config";
+import { getBillingConfigFor } from "@/lib/billing/config";
 import { getBillingProvider } from "@/lib/billing/provider";
 import { testPriceIdFor } from "@/lib/billing/prices";
 import { PAID_ORGANIZATION_PLAN_KEYS } from "@/lib/billing/plans";
@@ -107,12 +107,6 @@ export async function POST(req: Request) {
   });
   if (!gate.ok) {
     return NextResponse.json({ ok: false, reason: gate.reason, testMode: config.testMode }, { status: gate.status });
-  }
-
-  // While the owner runs the €1 pilot pass, no recurring order changes either
-  // (the same switch the checkout route honours).
-  if (billingPilotPassEnabled()) {
-    return NextResponse.json({ ok: false, reason: "pilot_pass_active", testMode: config.testMode }, { status: 409 });
   }
 
   const priceId = testPriceIdFor(gate.toPlanKey);
