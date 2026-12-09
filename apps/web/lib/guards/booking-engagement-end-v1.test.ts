@@ -1887,7 +1887,7 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261204130000_invitation_registered_in_time_v1.sql",
       // 2026-12-08 signup_completed once per account (#4001). RED draft, needs-human-gate, NOT applied; owner approves and applies.
       "20261208190000_signup_completed_once_per_account.sql",
-      // 2026-12-09 OI-194: subcontracting needs stored as supply reclassified as demand. RED draft, needs-human-gate, NOT applied; owner approves and applies.
+      // 2026-12-09 OI-194: subcontracting needs stored as supply reclassified as demand. RED; APPLIED 2026-12-09 on the owner's order (ledger version 20261209083254).
       "20261209120000_reclassify_subcontract_needs_v1.sql",
     ]);
   });

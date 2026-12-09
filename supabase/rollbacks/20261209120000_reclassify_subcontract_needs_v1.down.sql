@@ -8,7 +8,10 @@
 -- same before/after fingerprint as the forward file. No row is created or
 -- deleted. Rows without the marker are never touched.
 -- Refuses (nothing changed) when more than 10 rows carry the marker, or when
--- a marked row does not hold the expected original values.
+-- a marked row does not hold the expected original values. With 0 marked rows
+-- it raises a notice and changes nothing.
+-- The forward file was applied to production on 2026-12-09 as ledger version
+-- 20261209083254 (name reclassify_subcontract_needs_v1).
 
 begin;
 set local lock_timeout = '5s';
@@ -25,6 +28,13 @@ begin
     into v_marked
     from public.customer_requests cr
    where cr.payload->'reclassified_from'->>'reason' = 'OI-194';
+
+  -- NOTHING TO REVERSE: a fresh database, or a database where the repair
+  -- never ran (or was already reversed), holds 0 marked rows. Change nothing.
+  if v_marked = 0 then
+    raise notice 'OI-194 rollback: 0 rows carry the marker; nothing changed';
+    return;
+  end if;
 
   if v_marked > 10 then
     raise exception 'OI-194 rollback guard: % rows carry the marker (at most 10 expected); nothing changed', v_marked

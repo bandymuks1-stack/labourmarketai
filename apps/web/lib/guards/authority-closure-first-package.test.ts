@@ -330,7 +330,8 @@ describe("the four migrations ship paired, gated and stated", () => {
       // pilot_events. Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261208190000_signup_completed_once_per_account.sql",
       // 2026-12-09 OI-194: ten subcontracting needs stored as supply are reclassified as demand
-      // (guarded UPDATE in a DO block). Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      // (guarded UPDATE in a DO block). Independent of the 2026-10-06 closure. RED; APPLIED 2026-12-09 on the
+      // owner's order as ledger version 20261209083254 (name reclassify_subcontract_needs_v1).
       "20261209120000_reclassify_subcontract_needs_v1.sql",
     ];
     const before = names.filter(

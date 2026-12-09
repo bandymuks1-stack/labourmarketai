@@ -4,6 +4,19 @@
 -- ════════════════════════════════════════════════════════════════════════
 -- 20261209120000 — OI-194: subcontracting NEEDS stored as supply, put back.
 --
+-- APPLY STATUS. APPLIED TO PRODUCTION on 2026-12-09, on the owner's order,
+-- through Supabase MCP `apply_migration` (the DO block below, without the
+-- outer begin/commit). Production ledger: version 20261209083254, name
+-- reclassify_subcontract_needs_v1. Match on the name, never on the version;
+-- never re-apply by this filename. The filename keeps its authored prefix
+-- (PLATFORM_DOCTRINE §16; docs/audits/supabase-migration-version-drift-
+-- decision-v1.md) and the apply is recorded in docs/APPLIED_LEDGER.md.
+-- The 0-row branch (`v_matching = 0` → notice, nothing changed) was added
+-- AFTER the apply so that a fresh database replaying every migration (local
+-- stack, isolated CI) passes. Production behaviour is unchanged: the applied
+-- body found exactly 10 rows and took the 10-row path, which this file keeps
+-- byte-for-byte; every other count still raises.
+--
 -- WHAT HAPPENED. On 2026-12-09 an organization created B2B subcontracting
 -- needs through the MCP capability path (demand.create_draft →
 -- demand.create_confirm → submitDemandRequestCore). The client sent
@@ -31,8 +44,8 @@
 --   payload->>'intent' = 'partner'
 --   payload->'structured_v2'->>'opportunity_type' = 'subcontract'
 --   created_at in [2026-12-09 00:00 UTC, 2026-12-10 00:00 UTC)
--- and only if there are EXACTLY 10 of them (otherwise it raises and nothing
--- changes). On each:
+-- and only if there are EXACTLY 10 of them (0 → a notice and nothing changes;
+-- any other count raises and nothing changes). On each:
 --   kind                -> 'company_request' (demand, what hire_workers writes)
 --   payload.intent      -> 'hire_workers'
 --   payload.reclassified_from = {kind, intent, at, reason: 'OI-194'}
@@ -57,8 +70,8 @@
 -- from this UPDATE (none is attached to customer_requests updates).
 --
 -- APPLY ORDER: the app fix can deploy first; this file then repairs the
--- existing rows. Applied once: a second run finds 0 matching rows and raises,
--- changing nothing.
+-- existing rows. Applied once: a second run (or a fresh database) finds 0
+-- matching rows, raises a NOTICE and changes nothing.
 --
 -- ROLLBACK: supabase/rollbacks/20261209120000_reclassify_subcontract_needs_v1.down.sql
 -- -- reverses ONLY rows carrying payload.reclassified_from.reason = 'OI-194':
@@ -85,6 +98,13 @@ begin
      and cr.payload->'structured_v2'->>'opportunity_type' = 'subcontract'
      and cr.created_at >= timestamptz '2026-12-09 00:00:00+00'
      and cr.created_at <  timestamptz '2026-12-10 00:00:00+00';
+
+  -- NOTHING TO REPAIR: a fresh database (migration replay) or a re-run after
+  -- the 2026-12-09 apply holds 0 rows of the traced shape. Change nothing.
+  if v_matching = 0 then
+    raise notice 'OI-194: 0 matching rows (fresh database, or already repaired); nothing changed';
+    return;
+  end if;
 
   -- GUARD: the coordinator traced exactly 10 such rows. Any other count means
   -- the data is not what was reviewed: change nothing.

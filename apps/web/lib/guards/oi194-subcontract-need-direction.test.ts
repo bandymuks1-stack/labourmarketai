@@ -121,7 +121,7 @@ describe("OI-194: a non-member cannot read the need's row", () => {
   });
 });
 
-describe("OI-194: the repair migration (RED, prepared, NOT applied)", () => {
+describe("OI-194: the repair migration (RED; applied 2026-12-09 as ledger version 20261209083254)", () => {
   const REFERENCE = read(join(MIGRATIONS, "20261208190000_signup_completed_once_per_account.sql"));
 
   it("carries the exact human-gate acknowledgement header of 20261208190000", () => {
@@ -141,6 +141,10 @@ describe("OI-194: the repair migration (RED, prepared, NOT applied)", () => {
     ];
     for (const s of shape) expect(up.split(s).length - 1, s).toBe(4); // count, fingerprint, update, read-back
     expect(up).toMatch(/if v_matching <> 10 then\s*raise exception/);
+    // 0 rows (fresh-database replay, or a re-run after the apply): a notice, then return before any write.
+    expect(up).toMatch(/if v_matching = 0 then\s*raise notice '[^']*';\s*return;\s*end if;/);
+    expect(up.indexOf("if v_matching = 0 then")).toBeLessThan(up.indexOf("if v_matching <> 10 then"));
+    expect(up.indexOf("if v_matching = 0 then")).toBeLessThan(up.indexOf("update public.customer_requests"));
     expect(up).toMatch(/if v_updated <> 10 or v_after <> 10 or v_left <> 0 then\s*raise exception/);
   });
 
@@ -167,6 +171,16 @@ describe("OI-194: the repair migration (RED, prepared, NOT applied)", () => {
     const uuid = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
     expect(up).not.toMatch(uuid);
     expect(down).not.toMatch(uuid);
+  });
+
+  it("records the production ledger version in its header (match on name, never re-apply by filename)", () => {
+    expect(up).toContain("version 20261209083254");
+    expect(up).toContain("reclassify_subcontract_needs_v1");
+  });
+
+  it("the rollback with 0 marked rows raises a notice and changes nothing", () => {
+    expect(down).toMatch(/if v_marked = 0 then\s*raise notice '[^']*';\s*return;\s*end if;/);
+    expect(down.indexOf("if v_marked = 0 then")).toBeLessThan(down.indexOf("update public.customer_requests"));
   });
 
   it("the rollback reverses ONLY rows marked OI-194, from the stored originals", () => {
