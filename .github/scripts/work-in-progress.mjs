@@ -12,6 +12,9 @@ const intakePolicyStart = '2026-12-05T11:00:00Z';
 // not the problem; uncoordinated work is.
 const openLimit = 20;
 const activeLimit = 10;
+// Owner order 2026-12-09: parked work (a WAITING claim on a draft PR) stays
+// open without an open PR slot, so PRs never need to be closed to free slots.
+const parkedLimit = 30;
 // Owner rule 2026-12-08: the historical backlog is frozen at this instant.
 // A protected baseline may pin only PRs whose head predates it.
 export const QUEUE_CUTOVER = "2026-12-08T00:00:00Z";
@@ -386,16 +389,35 @@ function isDependabotPull(pr) {
   return dependabotIdentity(pr) && dependabotVerified.has(pr);
 }
 
+// Parked (owner order 2026-12-09): a project-branch draft PR bound to exactly
+// one WAITING claim with the same number, branch and opening. A draft flag
+// alone proves nothing: unclaimed, ACTIVE-bound, ready and fork PRs are charged.
+// A parked PR cannot take commits or leave draft until it is re-activated.
+function parkedPull(pr, claims) {
+  if (!projectPull(pr) || pr.draft !== true) return false;
+  const bound = claims.filter((c) => c.pull === pr.number || c.branch === pr.head.ref);
+  if (bound.length !== 1) return false;
+  const [c] = bound;
+  return c.state === "WAITING" && c.pull === pr.number && c.branch === pr.head.ref &&
+    (c.openedAt == null || c.openedAt === pr.created_at);
+}
+
 // A bound ACTIVE or WAITING claim cannot finish while its PR is open.
 // Pausing or transferring therefore cannot put a promoted PR back into
 // history, and a new commit changes the head sha for good (agents never
-// force-push). Never trust Git author/committer times, labels, drafts or
-// PR body flags.
+// force-push). Never trust Git author/committer times, labels or PR body
+// flags; a draft counts only together with its WAITING claim (parked).
 function queueClass(pr, claims, pins) {
   // Without a verified queue every open PR counts, Dependabot's included, as on
   // main. The exclusion exists only once the protected register verifies.
-  if (!pins) return "charged";
-  if (isDependabotPull(pr)) return "dependabot";
+  if (pins && isDependabotPull(pr)) return "dependabot";
+  // The frozen historical backlog keeps its own class; parking applies in both modes.
+  const pinned = pins ? historicalClass(pr, claims, pins) : "charged";
+  if (pinned !== "charged") return pinned;
+  return parkedPull(pr, claims) ? "parked" : "charged";
+}
+
+function historicalClass(pr, claims, pins) {
   if (!projectPull(pr) || pr.head.repo.id !== projectRepoId) return "charged";
   const pin = pins.get(pr.number);
   if (!pin || pr.user?.type !== "User" || !safeId(pr.user.id) ||
@@ -410,7 +432,7 @@ function queueClass(pr, claims, pins) {
 
 export function countAgentQueue({ pulls, claims, queue }) {
   const pins = verifiedQueues.get(queue);
-  const counts = { charged: 0, historical: 0, dependabot: 0 };
+  const counts = { charged: 0, historical: 0, dependabot: 0, parked: 0 };
   for (const pr of pulls) counts[queueClass(pr, claims, pins)]++;
   return counts;
 }
@@ -422,7 +444,7 @@ export function queueSummary({ pulls, claims, queue }) {
     projectPull(pr) && pr.head.ref === claim.branch &&
     (claim.pull ? pr.number === claim.pull : readItem(pr.body) === claim.item))).length;
   return `active queue ${counts.charged + reserved}/${openLimit}, historical ${counts.historical}` +
-    `, dependabot ${counts.dependabot} (not in the ${openLimit})`;
+    `, dependabot ${counts.dependabot} (not in the ${openLimit}), parked ${counts.parked}/${parkedLimit}`;
 }
 
 /**
@@ -483,6 +505,11 @@ export function evaluateAdmission({
   const pinned = pull && pins?.has(pull.number);
   const fromBacklog = pinned && !claims.some((c) => !c.parked && c.pull === pull.number &&
     c.branch === pull.head.ref && c.openedAt === openedAt);
+  // Parked work takes no commits and stays a draft until it is re-activated.
+  if (pull && !resuming && (action === "synchronize" || action === "ready_for_review") &&
+      claims.some((c) => c.state === "WAITING" && c.pull === pull.number)) {
+    return ["Parked work: activate before changing it."];
+  }
   if (pull && pull.number <= lastLegacyPull && !reopened && !resuming) {
     if (!fromBacklog || queueClass(pull, claims, pins) === "historical") return [];
     return ["A changed historical PR needs a signed queue activation before admission."];
@@ -523,13 +550,20 @@ export function evaluateAdmission({
   }
 
   const exception = hasIncidentApproval({ pull, item, branch, comments, owner, now });
-  const queued = countAgentQueue({ pulls: others, claims, queue }).charged;
+  const otherQueue = countAgentQueue({ pulls: others, claims, queue });
+  const queued = otherQueue.charged;
+  const resumingParked = resuming && pull && queueClass(pull, claims, pins) === "parked";
+  const admittingNew = reserving || action === "opened" || action === "reopened" ||
+    (resuming && own[0]?.state !== "ACTIVE");
+  if (!exception && admittingNew && otherQueue.parked > parkedLimit) {
+    problems.push(`Parked work is over the limit of ${parkedLimit}. Finish or close parked work first.`);
+  }
   const unfinishedReservations = claims.filter((claim) =>
     claim.state === "ACTIVE" && !own.includes(claim) && !pulls.some((candidate) =>
       candidate.head.repo?.full_name === repo && candidate.head.ref === claim.branch &&
       (claim.pull ? candidate.number === claim.pull : readItem(candidate.body) === claim.item)),
   );
-  if (!exception && (!resuming || fromBacklog) && queued + unfinishedReservations.length >= openLimit) {
+  if (!exception && (!resuming || fromBacklog || resumingParked) && queued + unfinishedReservations.length >= openLimit) {
     problems.push(`All ${openLimit} open PR slots are in use, including drafts and reserved branches.`);
   }
   const usingNewSlot = reserving || (resuming && own[0]?.state !== "ACTIVE");
