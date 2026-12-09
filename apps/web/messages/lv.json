@@ -1008,8 +1008,8 @@
     "eyebrow": "Cenas",
     "faq": [
       {
-        "q": "Kāpēc pašlaik tikai viens maksas plāns?",
-        "a": "Katra organizācija — darba devējs, personāla nodrošinātājs, darbuzņēmējs vai mācību iestāde — saņem to pašu produktu. Atšķiras tikai mērogs: 1 aktīva pozīcija bez maksas, bet par 95 €/mēn. — bez noteikta aktīvo pozīciju ierobežojuma."
+        "q": "Ar ko plāni atšķiras?",
+        "a": "Katra organizācija — darba devējs, personāla nodrošinātājs, darbuzņēmējs vai mācību iestāde — saņem to pašu produktu. Plāni atšķiras pēc mēroga: bezmaksas plāns ir darba sākšanai; START (95 €/mēn.) nav noteikta aktīvo pozīciju ierobežojuma; BUSINESS (495 €/mēn.) pievieno aģentūras rīkus, lai piedāvātu darbiniekus saviem klientiem; PREMIUM (995 €/mēn.) dod lielāko mērogu un prioritāru atbalstu. Ko ietver katrs plāns, parādīts tā kartītē."
       },
       {
         "q": "Vai bezmaksas līmenis paliks bezmaksas?",
@@ -1021,7 +1021,7 @@
       },
       {
         "q": "Vai aktīvajām pozīcijām ir ierobežojums?",
-        "a": "Bezmaksas plānā ir 1 aktīva pozīcija. Plānam „START” nav noteikta aktīvo pozīciju ierobežojuma. Joprojām darbojas ierastā aizsardzība pret ļaunprātīgu izmantošanu, piemēram, pieprasījumu biežuma ierobežojumi."
+        "a": "Bezmaksas plānā ir 1 aktīva pozīcija. Plāniem START, BUSINESS un PREMIUM nav noteikta aktīvo pozīciju ierobežojuma. Joprojām darbojas ierastā aizsardzība pret ļaunprātīgu izmantošanu, piemēram, pieprasījumu biežuma ierobežojumi."
       }
     ],
     "faqTitle": "Biežāk uzdotie jautājumi par cenām",

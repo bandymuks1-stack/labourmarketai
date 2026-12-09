@@ -5772,7 +5772,7 @@
     "titleAccent": "eerlijk vastgesteld.",
     "subcopyLive": "De prijzen gelden. Activering gebeurt in het organisatieaccount via een veilige Stripe-betaling; op deze pagina wordt niets afgeschreven.",
     "subcopy": "De prijzen zijn nog niet definitief en facturering wordt op deze pagina nooit voor je gestart. De niveaus hieronder beschrijven de omvang; activering gebeurt handmatig — neem contact op en we bevestigen prijs en omvang met je voordat er iets start.",
-    "subcopyConfirmed": "Registreren is gratis voor personen en voor organisaties, en personeelsbehoeften plaatsen is gratis. Op dit moment wordt één betaald plan aangeboden, het staat hieronder. Het kan nog niet online worden gekocht, en op deze pagina wordt niets afgeschreven.",
+    "subcopyConfirmed": "Registreren is gratis voor personen en voor organisaties, en personeelsbehoeften plaatsen is gratis. Er worden vier plannen aangeboden: Gratis en de betaalde plannen START, BUSINESS en PREMIUM, ze staan hieronder. Ze kunnen nog niet online worden gekocht, en op deze pagina wordt niets afgeschreven.",
     "trialNote": "Het eerste abonnement van een organisatie begint met een proefperiode van 14 dagen. Daarna wordt je kaart belast met de maandprijs; je kunt opzeggen voordat de proefperiode eindigt.",
     "planCta": "Zet je op de wachtlijst voor dit plan",
     "featuresLabel": "Inbegrepen",
@@ -5852,8 +5852,8 @@
     "faqTitle": "Prijzen-FAQ",
     "faq": [
       {
-        "q": "Waarom op dit moment maar één betaald plan?",
-        "a": "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. Alleen de schaal verschilt: 1 actieve positie gratis, en voor €95/maand geen vaste limiet op actieve posities."
+        "q": "Waarin verschillen de plannen?",
+        "a": "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. De plannen verschillen in schaal: Gratis is om te beginnen; START (€95/maand) kent geen vaste limiet op actieve posities; BUSINESS (€495/maand) voegt bureautools toe om werknemers aan uw klanten aan te bieden; PREMIUM (€995/maand) biedt de grootste schaal en prioriteitsondersteuning. Wat een plan omvat, staat op de kaart van dat plan."
       },
       {
         "q": "Blijft Gratis gratis?",
@@ -5865,7 +5865,7 @@
       },
       {
         "q": "Is er een limiet op actieve posities?",
-        "a": "Gratis bevat 1 actieve positie. Het plan START kent geen vaste limiet op actieve posities. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
+        "a": "Gratis bevat 1 actieve positie. De plannen START, BUSINESS en PREMIUM kennen geen vaste limiet op actieve posities. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
       }
     ],
     "priceState": {
@@ -5885,10 +5885,10 @@
     "ctaStartFree": "Gratis starten in uw organisatieaccount",
     "ctaSubscribe": "Activeren in uw organisatieaccount",
     "faqClosed": [
-      "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product en hetzelfde betaalde plan dat op dit moment wordt aangeboden. Online betalen is nog niet open, dus vandaag wordt niets in rekening gebracht.",
+      "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. De plannen verschillen in schaal: START, BUSINESS en PREMIUM zijn betaald; bureautools om werknemers aan uw klanten aan te bieden horen bij BUSINESS en hoger, en PREMIUM voegt prioriteitsondersteuning toe. Online betalen is nog niet open, dus vandaag wordt niets in rekening gebracht.",
       "Ja. Personen blijven gratis, en een organisatie registreren en haar personeelsbehoeften plaatsen is gratis.",
       "Online betalen is nog niet open voor het publiek, dus hier kan niets worden gekocht. Registratie en het plaatsen van personeelsbehoeften zijn gratis.",
-      "Het plan START kent geen vaste limiet op actieve posities. Online betalen is nog niet open; een limiet van het gratis plan geldt alleen voor een organisatie waarvan het account facturering als actief toont, en dat account toont dan die limiet. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
+      "De plannen START, BUSINESS en PREMIUM kennen geen vaste limiet op actieve posities. Online betalen is nog niet open; een limiet van het gratis plan geldt alleen voor een organisatie waarvan het account facturering als actief toont, en dat account toont dan die limiet. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
     ]
   },
   "privacySelfService": {
@@ -9660,7 +9660,7 @@
   },
   "planBoundary": {
     "title": "Wat elk plan omvat",
-    "subcopy": "Op deze pagina kan niets worden gekocht en er wordt geen kaart gevraagd. Het betaalde plan wordt getoond zodat je weet wat het omvat.",
+    "subcopy": "Op deze pagina kan niets worden gekocht en er wordt geen kaart gevraagd. De betaalde plannen worden getoond zodat je weet wat elk plan omvat.",
     "note": "Plannen beschrijven omvang, geen actieve facturering. Op deze pagina wordt niets in rekening gebracht.",
     "plans": {
       "free_worker": "Gratis Werknemer",
@@ -9690,7 +9690,7 @@
     },
     "readiness": {
       "draft_pricing": "Geen enkele prijs hier is definitief en er kan nog niets worden gekocht.",
-      "owner_confirmed": "Het betaalde plan kan niet worden gekocht totdat online betalen is geopend."
+      "owner_confirmed": "De betaalde plannen kunnen niet worden gekocht totdat online betalen is geopend."
     },
     "featuresLabel": "Omvat",
     "limitValue": "tot {count} zodra betaalde plannen starten",

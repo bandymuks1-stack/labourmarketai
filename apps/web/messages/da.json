@@ -5847,8 +5847,8 @@
     "faqTitle": "FAQ om priser",
     "faq": [
       {
-        "q": "Hvorfor kun én betalt plan lige nu?",
-        "a": "Alle organisationer — arbejdsgivere, vikarbureauer, entreprenører og uddannelsesudbydere — får det samme produkt. Det, der ændrer sig, er omfanget: 1 aktiv stilling gratis og ingen fast grænse for aktive stillinger for 95 €/måned."
+        "q": "Hvordan adskiller planerne sig?",
+        "a": "Alle organisationer — arbejdsgivere, vikarbureauer, entreprenører og uddannelsesudbydere — får det samme produkt. Planerne adskiller sig i omfang: Gratis er til at komme i gang; START (95 €/md.) har ingen fast grænse for aktive stillinger; BUSINESS (495 €/md.) tilføjer bureauværktøjer til at tilbyde medarbejdere til jeres kunder; PREMIUM (995 €/md.) giver det største omfang og prioriteret support. Hvad hver plan omfatter, står på dens kort."
       },
       {
         "q": "Forbliver gratisniveauet gratis?",
@@ -5860,7 +5860,7 @@
       },
       {
         "q": "Er der en grænse for aktive stillinger?",
-        "a": "Gratis omfatter 1 aktiv stilling. Planen „START“ har ingen fast grænse for aktive stillinger. Almindelig beskyttelse mod misbrug, f.eks. begrænsning af antal forespørgsler, gælder stadig."
+        "a": "Gratis omfatter 1 aktiv stilling. Planerne START, BUSINESS og PREMIUM har ingen fast grænse for aktive stillinger. Almindelig beskyttelse mod misbrug, f.eks. begrænsning af antal forespørgsler, gælder stadig."
       }
     ],
     "priceState": {
@@ -5880,10 +5880,10 @@
     "ctaStartFree": "Start gratis på din organisationskonto",
     "ctaSubscribe": "Aktivér i din organisationskonto",
     "faqClosed": [
-      "Alle organisationer — arbejdsgiver, udbyder af bemanding, entreprenør eller uddannelsesudbyder — får det samme produkt og det samme betalte abonnement, der tilbydes lige nu. Onlinebetaling er ikke åben endnu, så intet opkræves i dag.",
+      "Alle organisationer — arbejdsgiver, udbyder af bemanding, entreprenør eller uddannelsesudbyder — får det samme produkt. Planerne adskiller sig i omfang: START, BUSINESS og PREMIUM er betalte; bureauværktøjer til at tilbyde medarbejdere til jeres kunder følger med fra BUSINESS, og PREMIUM tilføjer prioriteret support. Onlinebetaling er ikke åben endnu, så intet opkræves i dag.",
       "Ja. Personer forbliver gratis, og det er gratis at registrere en organisation og angive dens behov for arbejdskraft.",
       "Onlinebetaling er endnu ikke åben for offentligheden, så intet kan købes her. Registrering og angivelse af behov for arbejdskraft er gratis.",
-      "START-abonnementet har ingen fast grænse for aktive stillinger. Onlinebetaling er ikke åben endnu; en grænse for det gratis abonnement gælder kun for en organisation, hvis konto viser fakturering som aktiv, og den konto viser så grænsen. Normal beskyttelse mod misbrug, såsom grænser for antal forespørgsler, gælder stadig."
+      "Abonnementerne START, BUSINESS og PREMIUM har ingen fast grænse for aktive stillinger. Onlinebetaling er ikke åben endnu; en grænse for det gratis abonnement gælder kun for en organisation, hvis konto viser fakturering som aktiv, og den konto viser så grænsen. Normal beskyttelse mod misbrug, såsom grænser for antal forespørgsler, gælder stadig."
     ]
   },
   "privacySelfService": {
@@ -9199,7 +9199,7 @@
   },
   "planBoundary": {
     "title": "Hvad hvert abonnement omfatter",
-    "subcopy": "Intet på denne side kan købes, og der bedes ikke om et kort. Det betalte abonnement vises, så du ved, hvad det omfatter.",
+    "subcopy": "Intet på denne side kan købes, og der bedes ikke om et kort. De betalte abonnementer vises, så du ved, hvad hvert af dem omfatter.",
     "note": "Abonnementerne beskriver omfang, ikke aktiv fakturering. Intet opkræves på denne side.",
     "plans": {
       "free_worker": "Arbejdstager gratis",
@@ -9229,7 +9229,7 @@
     },
     "readiness": {
       "draft_pricing": "Ingen pris her er endelig, og intet kan købes endnu.",
-      "owner_confirmed": "Det betalte abonnement kan ikke købes, før onlinebetaling åbner."
+      "owner_confirmed": "De betalte abonnementer kan ikke købes, før onlinebetaling åbner."
     },
     "featuresLabel": "Inkluderer",
     "limitValue": "op til {count}, når betalte abonnementer starter",
