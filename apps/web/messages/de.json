@@ -5305,7 +5305,7 @@
         "line1": "So sieht der Chancenfluss",
         "line2": "aus."
       },
-      "subcopy": "Veröffentlichen Sie, was jedes Projekt braucht, und sehen Sie erklärbare Passungsrichtung von verfügbaren Arbeitskräften und Personalagenturen — in Stunden, nicht in Wochen.",
+      "subcopy": "Veröffentlichen Sie, was jedes Projekt braucht, und sehen Sie erklärbare Passungsrichtung von verfügbaren Arbeitskräften und Personalagenturen.",
       "bullets": [
         "Projekt + Standort — grenzen Sie jeden Bedarf präzise ein.",
         "Personalstärke — wie viele Personen Sie pro Rolle brauchen.",
@@ -5330,8 +5330,8 @@
           "desc": "Kontaktieren Sie die Personen, die Sie möchten — ohne Gatekeeper."
         },
         {
-          "title": "Schneller einstellen",
-          "desc": "Besetzen Sie Rollen in Tagen, mit nachvollziehbaren Entscheidungen."
+          "title": "Termine vereinbaren",
+          "desc": "Schlagen Sie der gewählten Person Termine vor; sobald sie zusagt, ist die Buchung angelegt."
         }
       ]
     },
@@ -5349,7 +5349,7 @@
         },
         {
           "q": "Können wir nach Standort filtern?",
-          "a": "Ja — nach Land und Region, abgeglichen mit dem Standort der Arbeitskräfte und ihrer Umzugsbereitschaft."
+          "a": "Ja — Kandidaten lassen sich nach Land, nach Fähigkeit und danach filtern, ob sie jetzt verfügbar sind."
         },
         {
           "q": "Wie wird die Erfahrung der Arbeitskräfte dargestellt?",
@@ -5359,8 +5359,8 @@
     },
     "cta": {
       "headline": {
-        "line1": "Schluss mit wochenlangem Warten,",
-        "line2": "um eine Rolle zu besetzen."
+        "line1": "Beschreiben Sie die Arbeit,",
+        "line2": "sehen Sie, wer passt."
       },
       "subcopy": "Erstellen Sie ein Unternehmenskonto, veröffentlichen Sie einen Personalbedarf und sehen Sie, welche verfügbaren Arbeitskräfte dazu passen.",
       "button": "Unternehmenskonto erstellen"
@@ -5373,12 +5373,12 @@
         "line1": "Ihr gesamter Pool,",
         "line2": "in einem Raum."
       },
-      "subcopy": "Verwalten Sie Ihre Arbeitskräfte, verbinden Sie sie mit Kundenbedarfen und vermitteln Sie Kontakte — ohne Übersicht oder Kontrolle zu verlieren.",
+      "subcopy": "Ihre Liste, die Anfragen Ihrer Kunden und Ihre Vorschläge in einem Arbeitsbereich.",
       "bullets": [
-        "Poolgröße — jede verwaltete Arbeitskraft auf einen Blick.",
-        "Aufschlüsselung nach Beruf — Kapazität nach Fähigkeit, wie in den Profilen angegeben.",
-        "Einsatzstatus — Aktiv, Ausstehend, Verfügbar.",
-        "Mehrere Kunden — setzen Sie die richtigen Leute bei verschiedenen Kunden ein."
+        "Liste — jede Person, mit der Sie arbeiten, auch wer noch kein Konto hat.",
+        "Kundenanfragen — die Anfragen, die verbundene Kunden mit Ihnen geteilt haben.",
+        "Vorschläge — die von Ihnen vorgeschlagenen Kandidaten, die Entscheidung jedes Kunden und die Antwort der Person.",
+        "Mehrere Kunden — schlagen Sie dieselbe Person für Anfragen verschiedener Kunden vor."
       ]
     },
     "journey": {
@@ -5386,20 +5386,20 @@
       "headline": "Führen Sie Ihren Pool wie einen Desk",
       "steps": [
         {
-          "title": "Arbeitskräfte onboarden",
-          "desc": "Bringen Sie Ihren verwalteten Pool in einen Arbeitsbereich."
+          "title": "Leute hinzufügen",
+          "desc": "Fügen Sie sie einzeln Ihrer Liste hinzu oder importieren Sie eine Liste."
         },
         {
-          "title": "Mit Kundennachfrage verbinden",
-          "desc": "Lenken Sie Ihre Leute zu offenen Positionen bei Kunden."
+          "title": "Mit Kunden verbinden",
+          "desc": "Laden Sie ein Kundenunternehmen ein; nach der Verbindung teilt es seine Anfragen mit Ihnen."
         },
         {
-          "title": "Einsätze verwalten",
-          "desc": "Verfolgen Sie Aktiv, Ausstehend und Verfügbar."
+          "title": "Kandidaten vorschlagen",
+          "desc": "Schlagen Sie Personen für eine geteilte Anfrage vor und verfolgen Sie die Entscheidung des Kunden."
         },
         {
-          "title": "Pool vergrößern",
-          "desc": "Bauen Sie Kapazität dort auf, wo die Nachfrage steigt."
+          "title": "Angebot angeben",
+          "desc": "Geben Sie an, welches Personal Sie stellen können, damit Unternehmen, die Leute suchen, es finden."
         }
       ]
     },
@@ -5409,7 +5409,7 @@
       "items": [
         {
           "q": "Behalten wir unsere Kundenbeziehungen?",
-          "a": "Ja. Sie vermitteln und behalten die Kontrolle — die Plattform umgeht Sie niemals."
+          "a": "Ja. Der Kunde verbindet sich mit Ihrer Agentur, erhält die Kandidaten, die Sie vorschlagen, und antwortet Ihnen."
         },
         {
           "q": "Was kostet es Personalagenturen?",
@@ -5417,11 +5417,11 @@
         },
         {
           "q": "Können wir die Sichtbarkeit der Arbeitskräfte steuern?",
-          "a": "Ja — öffentlich, nur für Personalagenturen oder direkt, pro Arbeitskraft und pro Bedarf."
+          "a": "Jede Person entscheidet selbst, ob Organisationen ihr Profil finden können, und kann das jederzeit ändern. Ein Kandidat, den Sie vorschlagen, wird dem Kunden gezeigt, auf dessen Anfrage Sie antworten."
         },
         {
           "q": "Kann eine Arbeitskraft mehrere Kunden bedienen?",
-          "a": "Ja, mit Einsatzstatus-Verfolgung, damit nichts doppelt gebucht wird."
+          "a": "Ja. Sie können dieselbe Person für Anfragen mehrerer Kunden vorschlagen und sehen die Entscheidung jedes Kunden und die Antwort der Person."
         }
       ]
     },
@@ -5582,8 +5582,8 @@
       "subcopy": "Ein Profil – echte Nachfrage findet Sie über Grenzen hinweg.",
       "benefits": [
         {
-          "title": "Ein Profil, jeder Markt",
-          "body": "Pflegen Sie einen einzigen Avatar mit nachweisgestützten Fähigkeiten und Verfügbarkeit — sichtbar für registrierte Arbeitgeber über Grenzen hinweg."
+          "title": "Ein Profil, über Grenzen hinweg",
+          "body": "Pflegen Sie einen einzigen Avatar mit nachweisgestützten Fähigkeiten und Verfügbarkeit — sichtbar für registrierte Arbeitgeber, wenn Sie es erlauben."
         },
         {
           "title": "Echte Nachfrage",
@@ -5617,7 +5617,7 @@
         },
         {
           "title": "Personalagenturen, wenn Sie sie brauchen",
-          "body": "Greifen Sie für Spitzenbedarf auf die Pools registrierter Personalagenturen zu, ohne die Übersicht zu verlieren."
+          "body": "Verbinden Sie sich mit einer Personalagentur, teilen Sie eine Anfrage mit ihr und entscheiden Sie über die Kandidaten, die sie vorschlägt."
         }
       ],
       "screenshot": "Bedarfsablauf für Unternehmen",
@@ -5703,19 +5703,19 @@
       "eyebrow": "Für Personalagenturen",
       "title": "Ihr Pool,",
       "titleAccent": "in Bewegung.",
-      "subcopy": "Verwalten Sie Ihre betreuten Arbeitskräfte, veröffentlichen Sie Bedarf im Auftrag von Kunden und vermitteln Sie Kontakte — alles an einem Ort.",
+      "subcopy": "Führen Sie Ihre Leute in einer Liste, verbinden Sie sich mit Kundenunternehmen und schlagen Sie Kandidaten für deren geteilte Anfragen vor — alles an einem Ort.",
       "benefits": [
         {
-          "title": "Pool verwalten",
-          "body": "Halten Sie Ihre betreuten Arbeitskräfte, Verfügbarkeiten und Status in einem Arbeitsbereich organisiert."
+          "title": "Liste führen",
+          "body": "Die Menschen, mit denen Sie arbeiten, in einer Liste — einzeln hinzufügen oder eine Liste importieren."
         },
         {
-          "title": "Mit Vorsprung vermitteln",
-          "body": "Teilen Sie Kundenbedarfe und platzieren Sie die richtigen Personen schneller — mit erklärbarer Passungsrichtung."
+          "title": "Kundenverbindungen",
+          "body": "Laden Sie ein Kundenunternehmen ein. Nach der Verbindung teilt der Kunde eine Anfrage mit Ihnen, und Sie schlagen Kandidaten dafür vor."
         },
         {
-          "title": "Sichtbarkeitssteuerung",
-          "body": "Wählen Sie, was öffentlich, nur für Agenturen oder direkt sichtbar ist — Sie steuern die Sichtbarkeit."
+          "title": "Ihr Angebot, sichtbar für die Nachfrage",
+          "body": "Geben Sie an, welches Personal Sie stellen können; Unternehmen, die Leute suchen, sehen es neben ihrem Bedarf."
         }
       ],
       "screenshot": "Agenturmodus-Ablauf",

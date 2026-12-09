@@ -311,11 +311,12 @@ export const PUBLIC_CLAIMS: readonly ClaimSpec[] = [
     ],
   },
   {
-    claimId: "partner.manage-post-broker",
+    claimId: "partner.roster-connect-offer",
     audience: "PARTNER",
     capabilityId: "ORG-8",
     status: "LIVE",
     structural: null,
+    note: "The /for-agencies hero sentence since 2026-12-09: one roster (register 3.21), connections with client companies and candidates offered for the needs clients share (register 4.15, the agency ↔ client bridge walked on production). Replaces partner.manage-post-broker.",
     pages: [{ path: P.agencies, locales: ALL, fragments: [k("pages.agencies.subcopy")] }],
   },
   // ── PLATFORM ──────────────────────────────────────────────────────────────
@@ -340,6 +341,15 @@ export const PUBLIC_CLAIMS: readonly ClaimSpec[] = [
     pages: [],
   },
   // ── RETIRED — listed so a consumer stops citing them; never deleted ──────
+  {
+    claimId: "partner.manage-post-broker",
+    audience: "PARTNER",
+    capabilityId: "ORG-8",
+    status: "RETIRED",
+    structural: null,
+    note: "Promised that an agency can \"post demand on behalf of clients\" and \"broker introductions\". The page stopped saying it on 2026-12-09: drafting a need for a client to confirm has no LIVE_VERIFIED function-register row. Superseded by partner.roster-connect-offer.",
+    pages: [],
+  },
   {
     claimId: "employer.one-position-free",
     audience: "EMPLOYER",

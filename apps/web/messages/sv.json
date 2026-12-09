@@ -5305,7 +5305,7 @@
         "line1": "Så här ser flödet av möjligheter",
         "line2": "ut."
       },
-      "subcopy": "Publicera vad varje projekt behöver och se en förklarbar passningsriktning från tillgängliga arbetstagare och bemanningsföretag – på timmar, inte veckor.",
+      "subcopy": "Publicera vad varje projekt behöver och se en förklarbar passningsriktning från tillgängliga arbetstagare och bemanningsföretag.",
       "bullets": [
         "Projekt + plats — avgränsa varje behov exakt.",
         "Antal personer — hur många av varje roll du behöver.",
@@ -5330,8 +5330,8 @@
           "desc": "Kontakta de personer du vill — utan grindvakt."
         },
         {
-          "title": "Anställ snabbare",
-          "desc": "Tillsätt roller på dagar, med beslut som går att följa upp."
+          "title": "Kom överens om datum",
+          "desc": "Föreslå datum för personen du väljer; när hen accepterar är bokningen gjord."
         }
       ]
     },
@@ -5349,7 +5349,7 @@
         },
         {
           "q": "Kan vi filtrera på plats?",
-          "a": "Ja — på land och region, matchat mot arbetstagarens ort och vilja att flytta."
+          "a": "Ja — kandidater kan filtreras på land, på färdighet och på om de är tillgängliga nu."
         },
         {
           "q": "Hur visas arbetstagarens erfarenhet?",
@@ -5359,8 +5359,8 @@
     },
     "cta": {
       "headline": {
-        "line1": "Sluta vänta i veckor",
-        "line2": "på att tillsätta en roll."
+        "line1": "Beskriv arbetet,",
+        "line2": "se vem som passar."
       },
       "subcopy": "Skapa ett företagskonto, publicera ett arbetsbehov och se vilka tillgängliga arbetstagare som passar.",
       "button": "Skapa ett företagskonto"
@@ -5373,12 +5373,12 @@
         "line1": "Hela din pool,",
         "line2": "i ett rum."
       },
-      "subcopy": "Hantera dina arbetstagare, koppla dem till kundernas behov och förmedla kontakter – utan att förlora överblick eller kontroll.",
+      "subcopy": "Din lista, dina kunders behov och dina förslag i en arbetsyta.",
       "bullets": [
-        "Poolens storlek — alla arbetstagare du förvaltar i en överblick.",
-        "Fördelning per yrke — kapacitet per färdighet, enligt profilerna.",
-        "Uppdragsstatus — Aktiv, Väntande, Tillgänglig.",
-        "Flera kunder — placera rätt personer hos olika kunder."
+        "Lista — varje person du arbetar med, även de som ännu inte har något konto.",
+        "Kundbehov — de behov som kopplade kunder har delat med dig.",
+        "Förslag — kandidaterna du har föreslagit, varje kunds beslut och personens svar.",
+        "Flera kunder — föreslå samma person till olika kunders behov."
       ]
     },
     "journey": {
@@ -5386,20 +5386,20 @@
       "headline": "Driv din pool som en förmedlingsdisk",
       "steps": [
         {
-          "title": "Lägg in dina arbetstagare",
-          "desc": "Samla din förvaltade pool i en arbetsyta."
+          "title": "Lägg till dina personer",
+          "desc": "Lägg till dem i listan en och en eller importera en lista."
         },
         {
-          "title": "Koppla till kundernas behov",
-          "desc": "Styr dina personer mot öppna roller hos kunder."
+          "title": "Koppla ihop dig med kunder",
+          "desc": "Bjud in ett kundföretag; när ni är kopplade delar det sina behov med dig."
         },
         {
-          "title": "Hantera uppdrag",
-          "desc": "Följ aktiva, väntande och tillgängliga."
+          "title": "Föreslå kandidater",
+          "desc": "Föreslå personer till ett delat behov och följ kundens beslut."
         },
         {
-          "title": "Väx din pool",
-          "desc": "Bygg kapacitet där efterfrågan ökar."
+          "title": "Ange ditt utbud",
+          "desc": "Ange vilken arbetskraft du kan erbjuda så att företag som söker personal hittar den."
         }
       ]
     },
@@ -5409,7 +5409,7 @@
       "items": [
         {
           "q": "Behåller vi våra kundrelationer?",
-          "a": "Ja. Du förmedlar och behåller kontrollen — plattformen tränger aldrig undan dig."
+          "a": "Ja. Kunden kopplar ihop sig med ditt bemanningsföretag, får kandidaterna du föreslår och svarar dig."
         },
         {
           "q": "Vad kostar det för bemanningsföretag?",
@@ -5417,11 +5417,11 @@
         },
         {
           "q": "Kan vi styra arbetstagarnas synlighet?",
-          "a": "Ja — offentligt, bara bemanningsföretag eller direkt, per arbetstagare och per behov."
+          "a": "Varje person bestämmer själv om organisationer kan hitta profilen och kan ändra det när som helst. En kandidat du föreslår visas för kunden vars behov du svarar på."
         },
         {
           "q": "Kan en arbetstagare arbeta för flera kunder?",
-          "a": "Ja, med uppföljning av uppdragsstatus så att inget dubbelbokas."
+          "a": "Ja. Du kan föreslå samma person till flera kunders behov och se varje kunds beslut och personens svar."
         }
       ]
     },
@@ -5582,8 +5582,8 @@
       "subcopy": "En profil – verklig efterfrågan hittar dig över gränserna.",
       "benefits": [
         {
-          "title": "En profil, alla marknader",
-          "body": "Ha en enda profil med färdigheter som stöds av belägg och din tillgänglighet — synlig för registrerade arbetsgivare över gränserna."
+          "title": "En profil, över gränser",
+          "body": "Ha en enda profil med färdigheter som stöds av belägg och din tillgänglighet — synlig för registrerade arbetsgivare när du tillåter det."
         },
         {
           "title": "Verkliga behov",
@@ -5617,7 +5617,7 @@
         },
         {
           "title": "Bemanningsföretag när du behöver dem",
-          "body": "Använd registrerade bemanningsföretags pooler för toppar i kapacitet utan att förlora överblicken."
+          "body": "Koppla ihop dig med ett bemanningsföretag, dela ett behov med det och bestäm om kandidaterna det föreslår."
         }
       ],
       "screenshot": "Företagets behovsflöde",
@@ -5703,19 +5703,19 @@
       "eyebrow": "För bemanningsföretag",
       "title": "Din pool,",
       "titleAccent": "i rörelse.",
-      "subcopy": "Hantera arbetstagarna du förmedlar, publicera behov för kunders räkning och förmedla kontakter – allt på ett ställe.",
+      "subcopy": "Håll dina personer i en lista, koppla ihop dig med kundföretag och föreslå kandidater till de behov de delar – allt på ett ställe.",
       "benefits": [
         {
-          "title": "Hantera din pool",
-          "body": "Håll dina förvaltade arbetstagare, deras tillgänglighet och status ordnade i en arbetsyta."
+          "title": "Hantera din lista",
+          "body": "Personerna du arbetar med i en lista — lägg till dem en och en eller importera en lista."
         },
         {
-          "title": "Förmedla med styrka",
-          "body": "Dela kunders behov och placera rätt personer snabbare med förklarad matchningsriktning."
+          "title": "Kundkopplingar",
+          "body": "Bjud in ett kundföretag. När ni är kopplade delar kunden ett behov med dig och du föreslår kandidater till det."
         },
         {
-          "title": "Synlighetsinställningar",
-          "body": "Välj vad som är offentligt, bara för bemanningsföretag eller direkt — du styr synligheten."
+          "title": "Ditt utbud, synligt för efterfrågan",
+          "body": "Ange vilken arbetskraft du kan erbjuda; företag som söker personal ser det bredvid sitt behov."
         }
       ],
       "screenshot": "Flöde i bemanningsläge",

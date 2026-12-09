@@ -124,6 +124,72 @@ describe("each card is a verified function", () => {
   }
 });
 
+/**
+ * THE THREE OLDER AUDIENCE PAGES REST ON THE REGISTER TOO (owner order
+ * 2026-12-09). Index = the card's position in `pages.<key>.benefits`.
+ */
+const OLDER_CLAIMS: Record<"workers" | "companies" | "agencies", readonly (readonly string[])[]> = {
+  workers: [
+    ["2.1", "2.2", "2.35"], // one profile with skills and availability; found only with the person's consent
+    ["4.4", "4.16"], // open work needs; interest raised and seen by the company
+    ["4.5"], // fit signals per need, with reasons
+    ["2.4", "2.13"], // journal entries grow the Living CV
+  ],
+  companies: [
+    ["4.1"], // demand intake per project
+    ["4.5", "4.10"], // fit per need; workers and declared agency supply
+    ["4.15"], // agency ↔ client bridge: shared need, offered candidates, client decision
+  ],
+  agencies: [
+    ["3.21", "3.22"], // roster; people import
+    ["4.15"], // client connections, shared needs, offered candidates
+    ["4.28", "4.10"], // declared supply, discovered by companies for their need
+  ],
+};
+
+/** Promises withdrawn on 2026-12-09 because no verified function stands behind them. */
+const WITHDRAWN = [
+  /on behalf of clients/i,
+  /double-booked/i,
+  /agencies-only/i,
+  /in hours, not weeks/i,
+  /in days/i,
+  /willingness to relocate/i,
+  /accommodation/i,
+  /every market/i,
+];
+
+describe("the older audience pages state only verified functions", () => {
+  for (const [key, cards] of Object.entries(OLDER_CLAIMS)) {
+    it(`${key}: one register mapping per card`, () => {
+      expect(catalog("en").pages[key].benefits).toHaveLength(cards.length);
+    });
+    cards.forEach((rows, index) => {
+      for (const row of rows) {
+        it(`${key} card ${index + 1} → register ${row} is LIVE_VERIFIED`, () => {
+          expect(registerStatus(row)).toBe("LIVE_VERIFIED");
+        });
+      }
+    });
+  }
+
+  it("no withdrawn promise is back in the English copy of these pages", () => {
+    const en = JSON.parse(readFileSync(join(WEB, "messages", "en.json"), "utf8"));
+    const text = JSON.stringify([
+      en.pages.workers,
+      en.pages.companies.title,
+      en.pages.companies.titleAccent,
+      en.pages.companies.subcopy,
+      en.pages.companies.benefits,
+      en.pages.agencies,
+      en.workers,
+      en.companies,
+      en.agencies,
+    ]);
+    for (const rx of WITHDRAWN) expect(text, String(rx)).not.toMatch(rx);
+  });
+});
+
 describe("the institution door explains itself", () => {
   it("its 'learn more' is the education page, and that page exists", () => {
     const door = STARTING_CONTEXTS.find((c) => c.key === "institution");

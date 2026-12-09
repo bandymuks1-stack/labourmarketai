@@ -5305,7 +5305,7 @@
         "line1": "Tak wygląda przepływ",
         "line2": "ofert."
       },
-      "subcopy": "Można opublikować, czego potrzebuje każdy projekt, i zobaczyć wyjaśnialny kierunek dopasowania od dostępnych pracowników i agencji — w godziny, nie tygodnie.",
+      "subcopy": "Można opublikować, czego potrzebuje każdy projekt, i zobaczyć wyjaśnialny kierunek dopasowania od dostępnych pracowników i agencji.",
       "bullets": [
         "Projekt + lokalizacja — można precyzyjnie określić zakres każdego zapotrzebowania.",
         "Liczba osób — ilu pracowników potrzebują Państwo w każdej roli.",
@@ -5330,8 +5330,8 @@
           "desc": "Można kontaktować się z osobami, które Państwo wybiorą — bez pośrednika kontrolującego dostęp."
         },
         {
-          "title": "Zatrudniaj szybciej",
-          "desc": "Można zamykać rekrutacje w kilka dni, podejmując decyzje, za które można wziąć odpowiedzialność."
+          "title": "Uzgodnij terminy",
+          "desc": "Można zaproponować terminy wybranej osobie; gdy je przyjmie, rezerwacja zostaje utworzona."
         }
       ]
     },
@@ -5349,7 +5349,7 @@
         },
         {
           "q": "Czy możemy filtrować według lokalizacji?",
-          "a": "Tak — według kraju i regionu, z uwzględnieniem lokalizacji pracownika i gotowości do przeprowadzki."
+          "a": "Tak — kandydatów można filtrować według kraju, umiejętności i tego, czy są teraz dostępni."
         },
         {
           "q": "Jak pokazywane jest doświadczenie pracownika?",
@@ -5359,8 +5359,8 @@
     },
     "cta": {
       "headline": {
-        "line1": "Przestań czekać tygodniami",
-        "line2": "na obsadzenie stanowiska."
+        "line1": "Opisz pracę,",
+        "line2": "zobacz, kto pasuje."
       },
       "subcopy": "Proszę utworzyć konto firmy, opublikować zapotrzebowanie na pracowników i zobaczyć, którzy dostępni pracownicy pasują.",
       "button": "Utwórz konto firmy"
@@ -5373,12 +5373,12 @@
         "line1": "Cała Państwa pula,",
         "line2": "w jednym miejscu."
       },
-      "subcopy": "Mogą Państwo zarządzać swoimi pracownikami, łączyć ich z zapotrzebowaniami klientów i kojarzyć strony — bez utraty widoczności czy kontroli.",
+      "subcopy": "Państwa lista, zapotrzebowania klientów i Państwa propozycje w jednej przestrzeni roboczej.",
       "bullets": [
-        "Wielkość puli — wszyscy zarządzani pracownicy na pierwszy rzut oka.",
-        "Podział na zawody — zasoby według umiejętności, zgodnie z deklaracjami w profilach.",
-        "Status przydziału — Aktywny, Oczekujący, Dostępny.",
-        "Wielu klientów — można kierować właściwe osoby do różnych klientów."
+        "Lista — każda osoba, z którą Państwo współpracują, także ta, która nie ma jeszcze konta.",
+        "Zapotrzebowania klientów — zapotrzebowania udostępnione Państwu przez połączonych klientów.",
+        "Propozycje — zaproponowani przez Państwa kandydaci, decyzja każdego klienta i odpowiedź samej osoby.",
+        "Wielu klientów — tę samą osobę można proponować do zapotrzebowań różnych klientów."
       ]
     },
     "journey": {
@@ -5386,20 +5386,20 @@
       "headline": "Prowadź swoją pulę jak dział rekrutacji",
       "steps": [
         {
-          "title": "Wdrożenie własnych pracowników",
-          "desc": "Można zgromadzić zarządzaną przez Państwa pulę w jednej przestrzeni roboczej."
+          "title": "Dodanie własnych ludzi",
+          "desc": "Można dodawać ich do listy pojedynczo lub zaimportować listę."
         },
         {
-          "title": "Połącz się z zapotrzebowaniem klientów",
-          "desc": "Można kierować swoich ludzi do otwartych ról u klientów."
+          "title": "Połączenie z klientami",
+          "desc": "Można zaprosić firmę klienta; po połączeniu udostępnia ona Państwu swoje zapotrzebowania."
         },
         {
-          "title": "Zarządzaj przydziałami",
-          "desc": "Można śledzić osoby aktywne, oczekujące i dostępne."
+          "title": "Proponowanie kandydatów",
+          "desc": "Można proponować osoby do udostępnionego zapotrzebowania i śledzić decyzję klienta."
         },
         {
-          "title": "Powiększanie własnej puli",
-          "desc": "Można dodawać moce tam, gdzie rośnie popyt."
+          "title": "Podanie własnej oferty",
+          "desc": "Można podać, jakich pracowników mogą Państwo zapewnić, aby firmy szukające ludzi mogły ich znaleźć."
         }
       ]
     },
@@ -5409,7 +5409,7 @@
       "items": [
         {
           "q": "Czy zachowujemy relacje z naszymi klientami?",
-          "a": "Tak. To Ty pośredniczysz i zachowujesz kontrolę — platforma nigdy Cię nie pomija."
+          "a": "Tak. Klient łączy się z Państwa agencją, otrzymuje proponowanych przez Państwa kandydatów i odpowiada Państwu."
         },
         {
           "q": "Ile to kosztuje agencje?",
@@ -5417,11 +5417,11 @@
         },
         {
           "q": "Czy możemy kontrolować widoczność pracowników?",
-          "a": "Tak — publicznie, tylko dla agencji lub bezpośrednio, osobno dla każdego pracownika i każdego zapotrzebowania."
+          "a": "Każda osoba sama decyduje, czy organizacje mogą znaleźć jej profil, i może to zmienić w każdej chwili. Zaproponowany przez Państwa kandydat jest pokazywany klientowi, na którego zapotrzebowanie Państwo odpowiadają."
         },
         {
           "q": "Czy jeden pracownik może obsługiwać kilku klientów?",
-          "a": "Tak, ze śledzeniem statusu przydziałów, aby nic nie zostało zarezerwowane podwójnie."
+          "a": "Tak. Tę samą osobę można proponować do zapotrzebowań kilku klientów i widzieć decyzję każdego klienta oraz odpowiedź samej osoby."
         }
       ]
     },
@@ -5582,8 +5582,8 @@
       "subcopy": "Jeden profil – realne zapotrzebowanie znajduje Państwa ponad granicami.",
       "benefits": [
         {
-          "title": "Jeden profil, wszystkie rynki",
-          "body": "Można utrzymywać jeden awatar z umiejętnościami popartymi zapisami i z dostępnością — widoczny dla zarejestrowanych pracodawców ponad granicami."
+          "title": "Jeden profil, ponad granicami",
+          "body": "Można utrzymywać jeden awatar z umiejętnościami popartymi zapisami i z dostępnością — widoczny dla zarejestrowanych pracodawców, gdy Państwo na to pozwolą."
         },
         {
           "title": "Realny popyt",
@@ -5617,7 +5617,7 @@
         },
         {
           "title": "Agencje, gdy ich Państwo potrzebują",
-          "body": "Można sięgać po pule zarejestrowanych agencji, gdy potrzebują Państwo szybko zwiększyć moce, nie tracąc przy tym wglądu."
+          "body": "Można połączyć się z agencją pracy, udostępnić jej zapotrzebowanie i decydować o proponowanych przez nią kandydatach."
         }
       ],
       "screenshot": "Ścieżka zapotrzebowania firmy",
@@ -5703,19 +5703,19 @@
       "eyebrow": "Dla agencji",
       "title": "Państwa baza,",
       "titleAccent": "w ruchu.",
-      "subcopy": "Zarządzanie własnymi pracownikami, zgłaszanie zapotrzebowania w imieniu klientów i kojarzenie stron — wszystko w jednym miejscu.",
+      "subcopy": "Wszyscy Państwa ludzie na jednej liście, połączenia z firmami klientów i propozycje kandydatów do zapotrzebowań, które udostępniają — wszystko w jednym miejscu.",
       "benefits": [
         {
-          "title": "Zarządzanie własną pulą",
-          "body": "Można utrzymywać zarządzanych pracowników, ich dostępność i statusy uporządkowane w jednej przestrzeni roboczej."
+          "title": "Prowadzenie listy",
+          "body": "Osoby, z którymi Państwo współpracują, na jednej liście — można dodawać je pojedynczo lub zaimportować listę."
         },
         {
-          "title": "Pośrednictwo z przewagą",
-          "body": "Można udostępniać zapotrzebowania klientów i szybciej kierować właściwe osoby dzięki wyjaśnialnemu kierunkowi dopasowania."
+          "title": "Połączenia z klientami",
+          "body": "Można zaprosić firmę klienta. Po połączeniu klient udostępnia Państwu zapotrzebowanie, a Państwo proponują do niego kandydatów."
         },
         {
-          "title": "Kontrola widoczności",
-          "body": "Można wybrać, co jest publiczne, dostępne tylko dla agencji lub bezpośrednie — to Państwo kontrolują widoczność."
+          "title": "Państwa oferta widoczna dla popytu",
+          "body": "Można podać, jakich pracowników mogą Państwo zapewnić; firmy szukające ludzi widzą to obok swojego zapotrzebowania."
         }
       ],
       "screenshot": "Ścieżka trybu agencji",

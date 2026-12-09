@@ -5300,7 +5300,7 @@
         "line1": "Sådan ser strømmen af muligheder",
         "line2": "ud."
       },
-      "subcopy": "Angiv, hvad hvert projekt har brug for, og se en forklarlig retning for egnethed fra tilgængelige arbejdstagere og bureauer — på timer, ikke uger.",
+      "subcopy": "Angiv, hvad hvert projekt har brug for, og se en forklarlig retning for egnethed fra tilgængelige arbejdstagere og bureauer.",
       "bullets": [
         "Projekt + sted — afgræns hvert behov præcist.",
         "Antal personer — hvor mange af hver rolle du har brug for.",
@@ -5325,8 +5325,8 @@
           "desc": "Kontakt de personer, du ønsker — uden mellemled."
         },
         {
-          "title": "Ansæt hurtigere",
-          "desc": "Besæt roller på dage med beslutninger, der kan stå til ansvar."
+          "title": "Aftal datoer",
+          "desc": "Foreslå datoer til den person, du vælger; når personen accepterer, er bookingen oprettet."
         }
       ]
     },
@@ -5344,7 +5344,7 @@
         },
         {
           "q": "Kan vi filtrere efter sted?",
-          "a": "Ja — efter land og region, matchet med arbejdstagerens placering og vilje til at flytte."
+          "a": "Ja — kandidater kan filtreres efter land, efter færdighed og efter, om de er ledige nu."
         },
         {
           "q": "Hvordan vises arbejdstagerens erfaring?",
@@ -5354,8 +5354,8 @@
     },
     "cta": {
       "headline": {
-        "line1": "Stop med at vente i ugevis",
-        "line2": "på at besætte en rolle."
+        "line1": "Beskriv arbejdet,",
+        "line2": "se, hvem der passer."
       },
       "subcopy": "Opret en virksomhedskonto, angiv et behov for arbejde, og se, hvilke tilgængelige arbejdstagere der passer.",
       "button": "Opret en virksomhedskonto"
@@ -5368,12 +5368,12 @@
         "line1": "Hele din pulje,",
         "line2": "i ét rum."
       },
-      "subcopy": "Administrer dine arbejdstagere, forbind dem med kunders behov, og formidl introduktioner — uden at miste overblik eller kontrol.",
+      "subcopy": "Din liste, dine kunders behov og dine forslag i ét arbejdsområde.",
       "bullets": [
-        "Puljens størrelse — alle administrerede arbejdstagere på ét blik.",
-        "Fordeling på fag — kapacitet efter færdighed, som angivet i profilerne.",
-        "Status for tildeling — Aktiv, Afventer, Tilgængelig.",
-        "Flere kunder — placer de rette personer på tværs af kunder."
+        "Liste — hver person, du arbejder med, også dem, der endnu ikke har en konto.",
+        "Kundebehov — de behov, som forbundne kunder har delt med dig.",
+        "Forslag — de kandidater, du har foreslået, hver kundes beslutning og personens svar.",
+        "Flere kunder — foreslå den samme person til forskellige kunders behov."
       ]
     },
     "journey": {
@@ -5381,20 +5381,20 @@
       "headline": "Driv din pulje som en handelsdesk",
       "steps": [
         {
-          "title": "Onboard dine arbejdstagere",
-          "desc": "Saml din administrerede pulje i ét arbejdsområde."
+          "title": "Tilføj dine folk",
+          "desc": "Tilføj dem til listen én ad gangen, eller importér en liste."
         },
         {
-          "title": "Forbind med kunders efterspørgsel",
-          "desc": "Led dine folk mod kunders åbne roller."
+          "title": "Forbind dig med kunder",
+          "desc": "Invitér en kundevirksomhed; når I er forbundet, deler den sine behov med dig."
         },
         {
-          "title": "Administrer tildelinger",
-          "desc": "Følg aktive, afventende og tilgængelige."
+          "title": "Foreslå kandidater",
+          "desc": "Foreslå personer til et delt behov, og følg kundens beslutning."
         },
         {
-          "title": "Udvid din pulje",
-          "desc": "Tilføj kapacitet, hvor efterspørgslen stiger."
+          "title": "Angiv dit udbud",
+          "desc": "Angiv, hvilken arbejdskraft du kan levere, så virksomheder, der søger folk, finder den."
         }
       ]
     },
@@ -5404,7 +5404,7 @@
       "items": [
         {
           "q": "Beholder vi vores kunderelationer?",
-          "a": "Ja. I formidler og bevarer kontrollen — platformen går aldrig uden om jer."
+          "a": "Ja. Kunden forbinder sig med jeres bureau, modtager de kandidater, I foreslår, og svarer jer."
         },
         {
           "q": "Hvad koster det for bureauer?",
@@ -5412,11 +5412,11 @@
         },
         {
           "q": "Kan vi styre arbejdstagernes synlighed?",
-          "a": "Ja — offentlig, kun for bureauer eller direkte, pr. arbejdstager og pr. efterspørgsel."
+          "a": "Hver person bestemmer selv, om organisationer kan finde profilen, og kan ændre det når som helst. En kandidat, I foreslår, vises for den kunde, hvis behov I svarer på."
         },
         {
           "q": "Kan én arbejdstager betjene flere kunder?",
-          "a": "Ja, med opfølgning på status for tildeling, så intet bliver dobbeltbooket."
+          "a": "Ja. I kan foreslå den samme person til flere kunders behov og se hver kundes beslutning og personens svar."
         }
       ]
     },
@@ -5577,8 +5577,8 @@
       "subcopy": "Én profil — reel efterspørgsel finder dig på tværs af grænser.",
       "benefits": [
         {
-          "title": "Én profil, alle markeder",
-          "body": "Vedligehold én avatar med færdigheder underbygget af registreringer og tilgængelighed — synlig for registrerede arbejdsgivere på tværs af grænser."
+          "title": "Én profil, på tværs af grænser",
+          "body": "Vedligehold én avatar med færdigheder underbygget af registreringer og tilgængelighed — synlig for registrerede arbejdsgivere, når du tillader det."
         },
         {
           "title": "Reel efterspørgsel",
@@ -5612,7 +5612,7 @@
         },
         {
           "title": "Bureauer, når du har brug for dem",
-          "body": "Træk på registrerede bureauers puljer for ekstra kapacitet uden at miste overblikket."
+          "body": "Forbind dig med et vikarbureau, del et behov med det, og beslut om de kandidater, det foreslår."
         }
       ],
       "screenshot": "Forløb for virksomhedens efterspørgsel",
@@ -5698,19 +5698,19 @@
       "eyebrow": "For bureauer",
       "title": "Din pulje,",
       "titleAccent": "i bevægelse.",
-      "subcopy": "Administrer dine administrerede arbejdstagere, angiv efterspørgsel på vegne af kunder, og formidl introduktioner — alt på ét sted.",
+      "subcopy": "Hold dine folk på én liste, forbind dig med kundevirksomheder, og foreslå kandidater til de behov, de deler — alt på ét sted.",
       "benefits": [
         {
-          "title": "Administrer din pulje",
-          "body": "Hold dine administrerede arbejdstagere, deres tilgængelighed og statusser organiseret i ét arbejdsområde."
+          "title": "Administrer din liste",
+          "body": "De personer, du arbejder med, på én liste — tilføj dem én ad gangen, eller importér en liste."
         },
         {
-          "title": "Formidl med styrke",
-          "body": "Del kunders behov, og placer de rette personer hurtigere med forklarlig retning for egnethed."
+          "title": "Kundeforbindelser",
+          "body": "Invitér en kundevirksomhed. Når I er forbundet, deler kunden et behov med dig, og du foreslår kandidater til det."
         },
         {
-          "title": "Styring af synlighed",
-          "body": "Vælg, hvad der er offentligt, kun for bureauer eller direkte — du styrer eksponeringen."
+          "title": "Dit udbud, synligt for efterspørgslen",
+          "body": "Angiv, hvilken arbejdskraft du kan levere; virksomheder, der søger folk, ser det ved siden af deres behov."
         }
       ],
       "screenshot": "Forløb for bureautilstand",

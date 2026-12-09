@@ -5305,7 +5305,7 @@
         "line1": "Štai kaip atrodo",
         "line2": "galimybių srautas."
       },
-      "subcopy": "Nurodykite, ko reikia kiekvienam projektui, ir matykite paaiškinamą atitikimo kryptį iš laisvų darbuotojų ir agentūrų — per valandas, ne savaites.",
+      "subcopy": "Nurodykite, ko reikia kiekvienam projektui, ir matykite paaiškinamą atitikimo kryptį iš laisvų darbuotojų ir agentūrų.",
       "bullets": [
         "Projektas + vieta — tiksliai apibrėžkite poreikį.",
         "Žmonių skaičius — kiek kiekvienos pareigybės reikia.",
@@ -5330,8 +5330,8 @@
           "desc": "Susisiekite su norimais žmonėmis — be tarpininko."
         },
         {
-          "title": "Samdykite greičiau",
-          "desc": "Užpildykite pareigybes per dienas, atsekamai."
+          "title": "Suderinkite datas",
+          "desc": "Pasiūlykite datas pasirinktam žmogui; kai jis sutinka, rezervacija sukuriama."
         }
       ]
     },
@@ -5349,7 +5349,7 @@
         },
         {
           "q": "Ar galima atrinkti pagal lokaciją?",
-          "a": "Taip — pagal šalį ir regioną, atsižvelgiant į darbuotojo vietą ir pasirengimą keltis."
+          "a": "Taip — kandidatus galima atrinkti pagal šalį, įgūdį ir tai, ar jie laisvi dabar."
         },
         {
           "q": "Kaip parodoma darbuotojo patirtis?",
@@ -5359,8 +5359,8 @@
     },
     "cta": {
       "headline": {
-        "line1": "Nustokite laukti savaites",
-        "line2": "kol užpildysite pareigybę."
+        "line1": "Aprašykite darbą —",
+        "line2": "pamatykite, kas tinka."
       },
       "subcopy": "Sukurkite įmonės paskyrą, paskelbkite darbo poreikį ir matykite, kurie prieinami darbuotojai jį atitinka.",
       "button": "Sukurti įmonės paskyrą"
@@ -5373,12 +5373,12 @@
         "line1": "Visas jūsų rezervas —",
         "line2": "vienoje vietoje."
       },
-      "subcopy": "Valdykite darbuotojus, susiekite juos su klientų poreikiu ir tarpininkaukite — neprarandant matomumo ir kontrolės.",
+      "subcopy": "Jūsų sąrašas, klientų poreikiai ir jūsų pasiūlymai vienoje darbo erdvėje.",
       "bullets": [
-        "Rezervo dydis — visi kuruojami darbuotojai iškart.",
-        "Pasiskirstymas pagal profesiją — pajėgumas pagal įgūdį.",
-        "Paskyrimų būsena — Aktyvūs, Laukiantys, Laisvi.",
-        "Keli klientai — tinkami žmonės skirtingiems klientams."
+        "Sąrašas — kiekvienas žmogus, su kuriuo dirbate, ir tie, kurie dar neturi paskyros.",
+        "Klientų poreikiai — poreikiai, kuriais su jumis pasidalino prisijungę klientai.",
+        "Pasiūlymai — jūsų pasiūlyti kandidatai, kiekvieno kliento sprendimas ir paties žmogaus atsakymas.",
+        "Keli klientai — tą patį žmogų galite siūlyti skirtingų klientų poreikiams."
       ]
     },
     "journey": {
@@ -5386,20 +5386,20 @@
       "headline": "Valdykite rezervą kaip biuras",
       "steps": [
         {
-          "title": "Įtraukite savo darbuotojus",
-          "desc": "Suveskite kuruojamą rezervą į vieną erdvę."
+          "title": "Pridėkite savo žmones",
+          "desc": "Įtraukite juos į sąrašą po vieną arba importuokite sąrašą."
         },
         {
-          "title": "Susiekite su klientų poreikiu",
-          "desc": "Priderinkite žmones prie klientų poreikių."
+          "title": "Susijunkite su klientais",
+          "desc": "Pakvieskite įmonę klientę; susijungusi ji dalijasi su jumis savo poreikiais."
         },
         {
-          "title": "Valdykite paskyrimus",
-          "desc": "Sekite aktyvius, laukiančius ir laisvus."
+          "title": "Siūlykite kandidatus",
+          "desc": "Siūlykite žmones pasidalintam poreikiui ir sekite kliento sprendimą."
         },
         {
-          "title": "Auginkite savo rezervą",
-          "desc": "Pridėkite pajėgumo, kur auga paklausa."
+          "title": "Nurodykite savo pasiūlą",
+          "desc": "Nurodykite, kokius darbuotojus galite pasiūlyti, kad žmonių ieškančios įmonės jus rastų."
         }
       ]
     },
@@ -5409,7 +5409,7 @@
       "items": [
         {
           "q": "Ar išlaikome santykius su klientais?",
-          "a": "Taip. Tu tarpininkauji ir valdai — platforma tavęs neaplenkia."
+          "a": "Taip. Klientas susijungia su jūsų agentūra, gauna jūsų siūlomus kandidatus ir atsako jums."
         },
         {
           "q": "Kiek kainuoja agentūroms?",
@@ -5417,11 +5417,11 @@
         },
         {
           "q": "Ar galime valdyti darbuotojų matomumą?",
-          "a": "Taip — vieša, tik agentūroms ar tiesioginė, kiekvienam darbuotojui ir poreikiui."
+          "a": "Kiekvienas žmogus pats sprendžia, ar organizacijos gali rasti jo profilį, ir gali tai bet kada pakeisti. Jūsų pasiūlytas kandidatas rodomas klientui, kurio poreikiui jį siūlote."
         },
         {
           "q": "Ar darbuotojas gali aptarnauti kelis klientus?",
-          "a": "Taip, su paskyrimų būsenos sekimu, kad nebūtų dvigubų rezervacijų."
+          "a": "Taip. Tą patį žmogų galite siūlyti kelių klientų poreikiams ir matyti kiekvieno kliento sprendimą bei paties žmogaus atsakymą."
         }
       ]
     },
@@ -5582,8 +5582,8 @@
       "subcopy": "Vienas profilis – reali paklausa jus randa ir kitose šalyse.",
       "benefits": [
         {
-          "title": "Vienas profilis visoms rinkoms",
-          "body": "Vienas avataras su įrašais paremtais įgūdžiais ir prieinamumu — matomas registruotiems darbdaviams įvairiose šalyse."
+          "title": "Vienas profilis, be sienų",
+          "body": "Vienas avataras su įrašais paremtais įgūdžiais ir prieinamumu — matomas registruotiems darbdaviams, kai jūs tai leidžiate."
         },
         {
           "title": "Reali paklausa",
@@ -5617,7 +5617,7 @@
         },
         {
           "title": "Agentūros, kai reikia",
-          "body": "Pasinaudokite registruotų agentūrų rezervu papildomam pajėgumui neprarandant matomumo."
+          "body": "Susijunkite su įdarbinimo agentūra, pasidalinkite su ja poreikiu ir spręskite dėl jos siūlomų kandidatų."
         }
       ],
       "screenshot": "Įmonės paklausos srautas",
@@ -5703,19 +5703,19 @@
       "eyebrow": "Agentūroms",
       "title": "Jūsų rezervas —",
       "titleAccent": "judantis.",
-      "subcopy": "Valdykite kuruojamus darbuotojus, skelbkite paklausą klientų vardu ir tarpininkaukite — viskas vienoje vietoje.",
+      "subcopy": "Laikykite savo žmones viename sąraše, susijunkite su įmonėmis klientėmis ir siūlykite kandidatus jų pasidalintiems poreikiams — viskas vienoje vietoje.",
       "benefits": [
         {
-          "title": "Valdykite rezervą",
-          "body": "Kuruojami darbuotojai, prieinamumas ir būsenos — viskas vienoje darbo erdvėje."
+          "title": "Valdykite sąrašą",
+          "body": "Žmonės, su kuriais dirbate, viename sąraše — pridėkite juos po vieną arba importuokite sąrašą."
         },
         {
-          "title": "Tarpininkavimas su pranašumu",
-          "body": "Dalinkitės klientų poreikiais ir greičiau įdarbinkite tinkamus žmones su paaiškinama atitikimo kryptimi."
+          "title": "Ryšiai su klientais",
+          "body": "Pakvieskite įmonę klientę. Kai susijungiate, klientas pasidalina su jumis poreikiu, o jūs siūlote jam kandidatus."
         },
         {
-          "title": "Matomumo valdymas",
-          "body": "Pasirinkite, kas vieša, tik agentūroms ar tiesioginė — matomumą valdote jūs."
+          "title": "Jūsų pasiūla matoma paklausai",
+          "body": "Nurodykite, kokius darbuotojus galite pasiūlyti; žmonių ieškančios įmonės tai mato šalia savo poreikio."
         }
       ],
       "screenshot": "Agentūros režimo srautas",

@@ -5305,7 +5305,7 @@
         "line1": "Here's what the opportunity flow",
         "line2": "looks like."
       },
-      "subcopy": "Post what each project needs and see explainable fit direction from available workers and agencies — in hours, not weeks.",
+      "subcopy": "Post what each project needs and see explainable fit direction from available workers and agencies.",
       "bullets": [
         "Project + location — scope each need precisely.",
         "Headcount — how many of each role you need.",
@@ -5330,8 +5330,8 @@
           "desc": "Contact the people you want — no gatekeeper."
         },
         {
-          "title": "Hire faster",
-          "desc": "Close roles in days, with accountable decisions."
+          "title": "Agree dates",
+          "desc": "Propose dates to the person you choose; when they accept, the booking is made."
         }
       ]
     },
@@ -5349,7 +5349,7 @@
         },
         {
           "q": "Can we filter by location?",
-          "a": "Yes — by country and region, matched to worker location and willingness to relocate."
+          "a": "Yes — candidates can be filtered by country, by skill and by whether they are available now."
         },
         {
           "q": "How is worker experience shown?",
@@ -5359,8 +5359,8 @@
     },
     "cta": {
       "headline": {
-        "line1": "Stop waiting weeks",
-        "line2": "to fill a role."
+        "line1": "Describe the work,",
+        "line2": "see who fits."
       },
       "subcopy": "Create a company account, post a work need and see which available workers fit it.",
       "button": "Create a company account"
@@ -5373,12 +5373,12 @@
         "line1": "Your whole pool,",
         "line2": "in one room."
       },
-      "subcopy": "Manage your workers, connect them to client needs and broker introductions — without losing visibility or control.",
+      "subcopy": "Your roster, your clients' needs and your offers in one workspace.",
       "bullets": [
-        "Pool size — every managed worker at a glance.",
-        "Trade breakdown — capacity by skill, as declared in profiles.",
-        "Assignment status — Active, Pending, Available.",
-        "Multi-client — place the right people across clients."
+        "Roster — every person you work with, including people without an account yet.",
+        "Client needs — the needs connected clients shared with you.",
+        "Offers — the candidates you offered, each client's decision and the person's answer.",
+        "Several clients — offer the same person for different clients' needs."
       ]
     },
     "journey": {
@@ -5386,20 +5386,20 @@
       "headline": "Run your pool like a desk",
       "steps": [
         {
-          "title": "Onboard your workers",
-          "desc": "Bring your managed pool into one workspace."
+          "title": "Add your people",
+          "desc": "Add them to your roster one by one or import a list."
         },
         {
-          "title": "Connect to client demand",
-          "desc": "Direct your people toward open client roles."
+          "title": "Connect with clients",
+          "desc": "Invite a client company; once connected, it shares its needs with you."
         },
         {
-          "title": "Manage assignments",
-          "desc": "Track active, pending and available."
+          "title": "Offer candidates",
+          "desc": "Offer people for a shared need and follow the client's decision."
         },
         {
-          "title": "Grow your pool",
-          "desc": "Add capacity where demand is rising."
+          "title": "Declare your supply",
+          "desc": "State the workforce you can supply so companies looking for people find it."
         }
       ]
     },
@@ -5409,7 +5409,7 @@
       "items": [
         {
           "q": "Do we keep our client relationships?",
-          "a": "Yes. You broker and stay in control — the platform never disintermediates you."
+          "a": "Yes. The client connects with your agency, receives the candidates you offer and gives its answer to you."
         },
         {
           "q": "How much does it cost agencies?",
@@ -5417,11 +5417,11 @@
         },
         {
           "q": "Can we control worker visibility?",
-          "a": "Yes — public, agencies-only or direct, per worker and per demand."
+          "a": "Each person decides whether organisations can find their profile and can change that at any time. A candidate you offer is shown to the client whose need you answer."
         },
         {
           "q": "Can one worker serve multiple clients?",
-          "a": "Yes, with assignment status tracking so nothing is double-booked."
+          "a": "Yes. You can offer the same person for several clients' needs and see each client's decision and the person's answer."
         }
       ]
     },
@@ -5582,8 +5582,8 @@
       "subcopy": "One profile — real demand finds you across borders.",
       "benefits": [
         {
-          "title": "One profile, every market",
-          "body": "Maintain a single avatar with records-backed skills and availability — visible to registered employers across borders."
+          "title": "One profile, across borders",
+          "body": "Maintain a single avatar with records-backed skills and availability — visible to registered employers when you allow it."
         },
         {
           "title": "Real demand",
@@ -5617,7 +5617,7 @@
         },
         {
           "title": "Agencies, when you need them",
-          "body": "Tap registered agency pools for surge capacity without losing visibility."
+          "body": "Connect with a staffing agency, share a need with it and decide on the candidates it offers."
         }
       ],
       "screenshot": "Company demand flow",
@@ -5703,19 +5703,19 @@
       "eyebrow": "For agencies",
       "title": "Your pool,",
       "titleAccent": "in motion.",
-      "subcopy": "Manage your managed workers, post demand on behalf of clients, and broker introductions — all in one place.",
+      "subcopy": "Keep your people on one roster, connect with client companies, and offer candidates for the needs they share — all in one place.",
       "benefits": [
         {
-          "title": "Manage your pool",
-          "body": "Keep your managed workers, availability and statuses organised in one workspace."
+          "title": "Manage your roster",
+          "body": "Keep the people you work with on one roster — add them one by one or import a list."
         },
         {
-          "title": "Broker with leverage",
-          "body": "Share client needs and place the right people faster with explainable fit direction."
+          "title": "Client connections",
+          "body": "Invite a client company. Once connected, the client shares a need with you and you offer candidates for it."
         },
         {
-          "title": "Visibility controls",
-          "body": "Choose what is public, agencies-only, or direct — you control exposure."
+          "title": "Your supply, visible to demand",
+          "body": "State the workforce you can supply; companies looking for people see it next to their need."
         }
       ],
       "screenshot": "Agency mode flow",

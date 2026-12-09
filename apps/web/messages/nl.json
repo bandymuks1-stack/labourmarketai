@@ -5305,7 +5305,7 @@
         "line1": "Zo ziet de stroom",
         "line2": "van kansen eruit."
       },
-      "subcopy": "Plaats wat elk project nodig heeft en zie uitlegbare fit-richting van beschikbare werknemers en uitzendbureaus — binnen uren, niet weken.",
+      "subcopy": "Plaats wat elk project nodig heeft en zie uitlegbare fit-richting van beschikbare werknemers en uitzendbureaus.",
       "bullets": [
         "Project + locatie — baken elke behoefte precies af.",
         "Aantal mensen — hoeveel u van elke rol nodig heeft.",
@@ -5330,8 +5330,8 @@
           "desc": "Benader de mensen die u wilt — zonder poortwachter."
         },
         {
-          "title": "Sneller aannemen",
-          "desc": "Vul rollen in dagen, met verantwoorde beslissingen."
+          "title": "Spreek data af",
+          "desc": "Stel data voor aan de persoon die u kiest; zodra die accepteert, is de boeking gemaakt."
         }
       ]
     },
@@ -5349,7 +5349,7 @@
         },
         {
           "q": "Kunnen we filteren op locatie?",
-          "a": "Ja — op land en regio, gematcht op de locatie van werknemers en hun bereidheid om te verhuizen."
+          "a": "Ja — kandidaten kunnen worden gefilterd op land, op vaardigheid en op of ze nu beschikbaar zijn."
         },
         {
           "q": "Hoe wordt werkervaring getoond?",
@@ -5359,8 +5359,8 @@
     },
     "cta": {
       "headline": {
-        "line1": "Stop met weken wachten",
-        "line2": "om een rol te vullen."
+        "line1": "Beschrijf het werk,",
+        "line2": "zie wie past."
       },
       "subcopy": "Maak een bedrijfsaccount aan, plaats een personeelsbehoefte en zie welke beschikbare werknemers erbij passen.",
       "button": "Maak een bedrijfsaccount aan"
@@ -5373,12 +5373,12 @@
         "line1": "Uw hele pool,",
         "line2": "in één ruimte."
       },
-      "subcopy": "Beheer uw werknemers, koppel ze aan klantbehoeften en bemiddel kennismakingen — zonder zicht of controle te verliezen.",
+      "subcopy": "Uw overzicht, de behoeften van uw klanten en uw voorstellen in één werkruimte.",
       "bullets": [
-        "Poolomvang — elke beheerde werknemer in één oogopslag.",
-        "Verdeling per vak — capaciteit per vaardigheid, zoals opgegeven in profielen.",
-        "Opdrachtstatus — Actief, In afwachting, Beschikbaar.",
-        "Meerdere klanten — plaats de juiste mensen bij verschillende klanten."
+        "Overzicht — iedere persoon met wie u werkt, ook wie nog geen account heeft.",
+        "Klantbehoeften — de behoeften die gekoppelde klanten met u hebben gedeeld.",
+        "Voorstellen — de kandidaten die u hebt voorgesteld, de beslissing van elke klant en het antwoord van de persoon.",
+        "Meerdere klanten — stel dezelfde persoon voor bij behoeften van verschillende klanten."
       ]
     },
     "journey": {
@@ -5386,20 +5386,20 @@
       "headline": "Beheer uw pool als een bemiddelingsdesk",
       "steps": [
         {
-          "title": "Voeg uw werknemers toe",
-          "desc": "Breng uw beheerde pool samen in één werkruimte."
+          "title": "Voeg uw mensen toe",
+          "desc": "Voeg ze één voor één toe aan uw overzicht of importeer een lijst."
         },
         {
-          "title": "Koppel aan klantvraag",
-          "desc": "Stuur uw mensen naar openstaande rollen bij klanten."
+          "title": "Koppel met klanten",
+          "desc": "Nodig een klantbedrijf uit; na de koppeling deelt het zijn behoeften met u."
         },
         {
-          "title": "Beheer opdrachten",
-          "desc": "Volg actief, in afwachting en beschikbaar."
+          "title": "Stel kandidaten voor",
+          "desc": "Stel mensen voor bij een gedeelde behoefte en volg de beslissing van de klant."
         },
         {
-          "title": "Laat uw pool groeien",
-          "desc": "Voeg capaciteit toe waar de vraag stijgt."
+          "title": "Geef uw aanbod op",
+          "desc": "Geef aan welk personeel u kunt leveren, zodat bedrijven die mensen zoeken het vinden."
         }
       ]
     },
@@ -5409,7 +5409,7 @@
       "items": [
         {
           "q": "Behouden we onze klantrelaties?",
-          "a": "Ja. Jij bemiddelt en houdt de controle — het platform passeert je nooit."
+          "a": "Ja. De klant koppelt met uw bureau, ontvangt de kandidaten die u voorstelt en geeft u zijn antwoord."
         },
         {
           "q": "Wat kost het voor uitzendbureaus?",
@@ -5417,11 +5417,11 @@
         },
         {
           "q": "Kunnen we de zichtbaarheid van werknemers bepalen?",
-          "a": "Ja — openbaar, alleen voor uitzendbureaus of direct, per werknemer en per vraag."
+          "a": "Elke persoon bepaalt zelf of organisaties het profiel kunnen vinden en kan dat altijd wijzigen. Een kandidaat die u voorstelt, wordt getoond aan de klant op wiens behoefte u reageert."
         },
         {
           "q": "Kan één werknemer meerdere klanten bedienen?",
-          "a": "Ja, met registratie van de opdrachtstatus zodat niets dubbel wordt geboekt."
+          "a": "Ja. U kunt dezelfde persoon voorstellen bij behoeften van meerdere klanten en ziet de beslissing van elke klant en het antwoord van de persoon."
         }
       ]
     },
@@ -5582,8 +5582,8 @@
       "subcopy": "Eén profiel – echte vraag vindt u over de grens.",
       "benefits": [
         {
-          "title": "Eén profiel, elke markt",
-          "body": "Onderhoud één avatar met door records onderbouwde vaardigheden en beschikbaarheid — zichtbaar voor geregistreerde werkgevers over de grens."
+          "title": "Eén profiel, over grenzen heen",
+          "body": "Onderhoud één avatar met door records onderbouwde vaardigheden en beschikbaarheid — zichtbaar voor geregistreerde werkgevers wanneer u dat toestaat."
         },
         {
           "title": "Echte vraag",
@@ -5617,7 +5617,7 @@
         },
         {
           "title": "Uitzendbureaus, wanneer u ze nodig heeft",
-          "body": "Benut de pools van geregistreerde uitzendbureaus voor piekcapaciteit zonder zicht te verliezen."
+          "body": "Koppel met een uitzendbureau, deel een behoefte met het bureau en beslis over de kandidaten die het voorstelt."
         }
       ],
       "screenshot": "Bedrijfsvraagflow",
@@ -5703,19 +5703,19 @@
       "eyebrow": "Voor uitzendbureaus",
       "title": "Uw pool,",
       "titleAccent": "in beweging.",
-      "subcopy": "Beheer uw werknemers, plaats vraag namens klanten en verzorg introducties — alles op één plek.",
+      "subcopy": "Houd uw mensen in één overzicht, koppel met klantbedrijven en stel kandidaten voor bij de behoeften die zij delen — alles op één plek.",
       "benefits": [
         {
-          "title": "Beheer uw pool",
-          "body": "Houd uw beheerde werknemers, beschikbaarheid en statussen georganiseerd in één werkruimte."
+          "title": "Beheer uw overzicht",
+          "body": "Houd de mensen met wie u werkt in één overzicht — voeg ze één voor één toe of importeer een lijst."
         },
         {
-          "title": "Bemiddel met voorsprong",
-          "body": "Deel klantbehoeften en plaats sneller de juiste mensen met uitlegbare fit-richting."
+          "title": "Klantkoppelingen",
+          "body": "Nodig een klantbedrijf uit. Na de koppeling deelt de klant een behoefte met u en stelt u er kandidaten voor."
         },
         {
-          "title": "Zichtbaarheidsinstellingen",
-          "body": "Kies wat openbaar, alleen voor uitzendbureaus of direct is — u bepaalt de zichtbaarheid."
+          "title": "Uw aanbod, zichtbaar voor de vraag",
+          "body": "Geef aan welk personeel u kunt leveren; bedrijven die mensen zoeken zien het naast hun behoefte."
         }
       ],
       "screenshot": "Uitzendbureau-modusflow",

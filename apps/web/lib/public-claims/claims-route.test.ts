@@ -80,6 +80,9 @@ describe("GET /api/public/claims/v1", () => {
       "employer.organization-plan-99-per-month",
       "employer.organization-plan-price",
       "employer.vat-via-stripe-tax",
+      // 2026-12-09: /for-agencies stopped promising "post demand on behalf of
+      // clients" (no LIVE_VERIFIED function-register row).
+      "partner.manage-post-broker",
       "platform.four-entry-paths",
     ]);
     for (const c of retired) {

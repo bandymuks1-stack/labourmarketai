@@ -51,19 +51,19 @@
       "headline": "[EN] Straight answers",
       "items": [
         {
-          "a": "[EN] Yes. You broker and stay in control — the platform never disintermediates you.",
+          "a": "[EN] Yes. The client connects with your agency, receives the candidates you offer and gives its answer to you.",
           "q": "[EN] Do we keep our client relationships?"
         },
         {
-          "a": "[EN] Pricing is announced at launch; waitlist partners get early-access terms.",
+          "a": "[EN] An agency is an organisation and uses the same plans. Registering and stating the workforce you can supply are free; the paid organisation plan, its price and whether it can be activated today are on the pricing page. There is no separate agency tariff.",
           "q": "[EN] How much does it cost agencies?"
         },
         {
-          "a": "[EN] Yes — public, agencies-only or direct, per worker and per demand.",
+          "a": "[EN] Each person decides whether organisations can find their profile and can change that at any time. A candidate you offer is shown to the client whose need you answer.",
           "q": "[EN] Can we control worker visibility?"
         },
         {
-          "a": "[EN] Yes, with assignment status tracking so nothing is double-booked.",
+          "a": "[EN] Yes. You can offer the same person for several clients' needs and see each client's decision and the person's answer.",
           "q": "[EN] Can one worker serve multiple clients?"
         }
       ]
@@ -73,36 +73,36 @@
       "headline": "[EN] Run your pool like a desk",
       "steps": [
         {
-          "desc": "[EN] Bring your managed pool into one workspace.",
-          "title": "[EN] Onboard your workers"
+          "desc": "[EN] Add them to your roster one by one or import a list.",
+          "title": "[EN] Add your people"
         },
         {
-          "desc": "[EN] Direct your people toward open client roles.",
-          "title": "[EN] Connect to client demand"
+          "desc": "[EN] Invite a client company; once connected, it shares its needs with you.",
+          "title": "[EN] Connect with clients"
         },
         {
-          "desc": "[EN] Track active, pending and available.",
-          "title": "[EN] Manage assignments"
+          "desc": "[EN] Offer people for a shared need and follow the client's decision.",
+          "title": "[EN] Offer candidates"
         },
         {
-          "desc": "[EN] Add capacity where demand is rising.",
-          "title": "[EN] Grow your pool"
+          "desc": "[EN] State the workforce you can supply so companies looking for people find it.",
+          "title": "[EN] Declare your supply"
         }
       ]
     },
     "pool": {
       "bullets": [
-        "[EN] Pool size — every managed worker at a glance.",
-        "[EN] Trade breakdown — capacity by skill, live.",
-        "[EN] Assignment status — Active, Pending, Available.",
-        "[EN] Multi-client — place the right people across clients."
+        "[EN] Roster — every person you work with, including people without an account yet.",
+        "[EN] Client needs — the needs connected clients shared with you.",
+        "[EN] Offers — the candidates you offered, each client's decision and the person's answer.",
+        "[EN] Several clients — offer the same person for different clients' needs."
       ],
       "eyebrow": "[EN] Your control room",
       "headline": {
         "line1": "[EN] Your whole pool,",
         "line2": "[EN] in one room."
       },
-      "subcopy": "[EN] Manage your workers, match them to client demand and broker introductions — without losing visibility or control."
+      "subcopy": "[EN] Your roster, your clients' needs and your offers in one workspace."
     }
   },
   "auth": {
@@ -599,8 +599,8 @@
     "cta": {
       "button": "[EN] Create a company account",
       "headline": {
-        "line1": "[EN] Stop waiting weeks",
-        "line2": "[EN] to fill a role."
+        "line1": "[EN] Describe the work,",
+        "line2": "[EN] see who fits."
       },
       "subcopy": "[EN] Create a company account, post a work need and see which available workers fit it."
     },
@@ -616,7 +616,7 @@
         "line1": "[EN] Here's what live demand",
         "line2": "[EN] looks like."
       },
-      "subcopy": "[EN] Post what each project needs and receive ranked, explainable matches from available workers and agencies — in hours, not weeks."
+      "subcopy": "[EN] Post what each project needs and see explainable fit direction from available workers and agencies."
     },
     "faq": {
       "eyebrow": "[EN] Company FAQ",
@@ -627,11 +627,11 @@
           "q": "[EN] How are fit signals shown?"
         },
         {
-          "a": "[EN] Pricing is announced at launch. Waitlist signups get early-access pricing.",
+          "a": "[EN] Registering and submitting a workforce need are free. The paid organisation plan, its price and whether it can be activated today are shown on the pricing page.",
           "q": "[EN] How much does it cost?"
         },
         {
-          "a": "[EN] Yes — by country and region, matched to worker location and willingness to relocate.",
+          "a": "[EN] Yes — candidates can be filtered by country, by skill and by whether they are available now.",
           "q": "[EN] Can we filter by location?"
         },
         {
@@ -657,8 +657,8 @@
           "title": "[EN] Reach out directly"
         },
         {
-          "desc": "[EN] Close roles in days, with accountable decisions.",
-          "title": "[EN] Hire faster"
+          "desc": "[EN] Propose dates to the person you choose; when they accept, the booking is made.",
+          "title": "[EN] Agree dates"
         }
       ]
     }
@@ -877,22 +877,22 @@
     "agencies": {
       "benefits": [
         {
-          "body": "[EN] Keep your managed workers, availability and statuses organised in one workspace.",
-          "title": "[EN] Manage your pool"
+          "body": "[EN] Keep the people you work with on one roster — add them one by one or import a list.",
+          "title": "[EN] Manage your roster"
         },
         {
-          "body": "[EN] Share client needs and place the right people faster with explainable fit direction.",
-          "title": "[EN] Broker with leverage"
+          "body": "[EN] Invite a client company. Once connected, the client shares a need with you and you offer candidates for it.",
+          "title": "[EN] Client connections"
         },
         {
-          "body": "[EN] Choose what is public, agencies-only, or direct — you control exposure.",
-          "title": "[EN] Visibility controls"
+          "body": "[EN] State the workforce you can supply; companies looking for people see it next to their need.",
+          "title": "[EN] Your supply, visible to demand"
         }
       ],
       "cta": "[EN] Create an agency account",
       "eyebrow": "[EN] For agencies",
       "screenshot": "[EN] Agency mode flow",
-      "subcopy": "[EN] Manage your managed workers, post demand on behalf of clients, and broker introductions — all in one place.",
+      "subcopy": "[EN] Keep your people on one roster, connect with client companies, and offer candidates for the needs they share — all in one place.",
       "title": "[EN] Your pool,",
       "titleAccent": "[EN] in motion."
     },
@@ -907,7 +907,7 @@
           "body": "[EN] You see which available workers and agencies fit each concrete need — honestly, per need."
         },
         {
-          "body": "[EN] Tap vetted agency pools for surge capacity without losing visibility.",
+          "body": "[EN] Connect with a staffing agency, share a need with it and decide on the candidates it offers.",
           "title": "[EN] Agencies, when you need them"
         }
       ],
@@ -923,8 +923,8 @@
     "workers": {
       "benefits": [
         {
-          "body": "[EN] Maintain a single avatar with records-backed skills and availability — visible to registered employers across borders.",
-          "title": "[EN] One profile, every market"
+          "body": "[EN] Maintain a single avatar with records-backed skills and availability — visible to registered employers when you allow it.",
+          "title": "[EN] One profile, across borders"
         },
         {
           "body": "[EN] See open work needs matched to your trade, skills and city — and express interest in one click.",
@@ -1281,7 +1281,7 @@
           "q": "[EN] How are skills verified?"
         },
         {
-          "a": "[EN] The core is free — your profile, matches, search and messaging never cost workers anything. Premium extras (photo + video galleries, the AI profile assistant, VIP visibility) carry a small fee. Final pricing is published before full launch.",
+          "a": "[EN] Everything is free for individuals — your profile, matches, search and messaging never cost a worker anything. Paid plans exist only for organisations and are published on the pricing page.",
           "q": "[EN] How much does it cost workers?"
         },
         {

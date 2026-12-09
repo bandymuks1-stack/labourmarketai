@@ -177,37 +177,37 @@ export const PAGE_SEO: Readonly<
     en: {
       title: "For Workers — Build your profile and CV",
       description:
-        "Workers in any sector: create a profile and CV on LabourMarket.ai, show your skills and availability, and be visible to employers across Europe.",
+        "Workers in any sector: create a profile and CV on LabourMarket.ai, show your skills and availability, and choose whether employers in Europe can find you.",
     },
     lt: {
       title: "Darbuotojams — susikurk profilį ir CV",
       description:
-        "Bet kurio sektoriaus darbuotojams: susikurkite profilį ir CV LabourMarket.ai, parodykite įgūdžius ir prieinamumą, kad jus matytų darbdaviai Europoje.",
+        "Bet kurio sektoriaus darbuotojams: susikurkite profilį ir CV LabourMarket.ai, parodykite įgūdžius ir prieinamumą, spręskite, ar jus ras darbdaviai.",
     },
     ru: {
       title: "Работникам — создайте профиль и CV",
       description:
-        "Работникам любых секторов: создайте профиль и CV на LabourMarket.ai, покажите навыки и доступность и будьте видны работодателям в Европе.",
+        "Работникам любых секторов: создайте профиль и CV на LabourMarket.ai, покажите навыки и доступность и решайте, могут ли вас найти работодатели.",
     },
     nl: {
       title: "Voor werknemers — Bouw je profiel en cv",
       description:
-        "Werknemers in elke sector: maak een profiel en cv op LabourMarket.ai, laat uw vaardigheden en beschikbaarheid zien en wees zichtbaar voor werkgevers.",
+        "Werknemers in elke sector: maak een profiel en cv op LabourMarket.ai, laat vaardigheden en beschikbaarheid zien en kies of werkgevers u vinden.",
     },
     de: {
       title: "Für Arbeitskräfte — Profil und Lebenslauf",
       description:
-        "Arbeitskräfte jeder Branche: Profil und Lebenslauf auf LabourMarket.ai erstellen, Fähigkeiten und Verfügbarkeit zeigen, für Arbeitgeber sichtbar sein.",
+        "Arbeitskräfte jeder Branche: Profil und Lebenslauf auf LabourMarket.ai erstellen, Fähigkeiten zeigen und selbst wählen, ob Arbeitgeber Sie finden.",
     },
     pl: {
       title: "Dla pracowników — zbuduj swój profil i CV",
       description:
-        "Pracownicy z każdej branży: załóż profil i CV na LabourMarket.ai, pokaż umiejętności i dostępność i bądź widoczny dla pracodawców w Europie.",
+        "Pracownicy z każdej branży: załóż profil i CV na LabourMarket.ai, pokaż umiejętności i dostępność i zdecyduj, czy pracodawcy mogą Cię znaleźć.",
     },
     sv: {
       title: "För arbetstagare — skapa din profil och ditt CV",
       description:
-        "Arbetstagare i alla branscher: skapa profil och CV på LabourMarket.ai, visa dina färdigheter och din tillgänglighet och bli synlig för arbetsgivare i Europa.",
+        "Arbetstagare i alla branscher: skapa profil och CV på LabourMarket.ai, visa färdigheter och tillgänglighet och välj om arbetsgivare kan hitta dig.",
     },
   },
   companies: {
@@ -255,37 +255,37 @@ export const PAGE_SEO: Readonly<
     en: {
       title: "For Agencies — Coordinate workers and teams",
       description:
-        "Staffing agencies: coordinate workers, teams and employer needs in one place. LabourMarket.ai helps structure intake, matching and accommodation in Europe.",
+        "Staffing agencies: keep your people on one roster, connect with client companies and offer candidates for the needs they share, in one place.",
     },
     lt: {
       title: "Agentūroms — koordinuok darbuotojus ir brigadas",
       description:
-        "Įdarbinimo agentūros: koordinuok darbuotojus, brigadas ir darbdavių poreikius vienoje vietoje. LabourMarket.ai padeda struktūruoti priėmimą ir apgyvendinimą.",
+        "Įdarbinimo agentūroms: žmonės viename sąraše, ryšiai su įmonėmis klientėmis ir kandidatų siūlymas jų pasidalintiems poreikiams vienoje vietoje.",
     },
     ru: {
       title: "Агентствам — координируйте работников и бригады",
       description:
-        "Кадровые агентства: координируйте работников, бригады и потребности работодателей в одном месте. Приём, подбор и проживание — в LabourMarket.ai.",
+        "Кадровым агентствам: люди в одном списке, связи с компаниями-клиентами и предложение кандидатов на их потребности — в одном месте.",
     },
     nl: {
       title: "Uitzendbureaus — Coördineer werknemers en ploegen",
       description:
-        "Uitzendbureaus: coördineer werknemers, ploegen en personeelsbehoeften op één plek. LabourMarket.ai helpt intake, selectie en huisvesting te structureren.",
+        "Uitzendbureaus: uw mensen in één overzicht, koppelingen met klantbedrijven en kandidaatvoorstellen voor hun gedeelde behoeften, op één plek.",
     },
     de: {
       title: "Personalagenturen — Arbeitskräfte koordinieren",
       description:
-        "Personalagenturen: Arbeitskräfte, Kolonnen und Arbeitgeberbedarfe an einem Ort koordinieren. LabourMarket.ai strukturiert Aufnahme, Auswahl und Unterkunft.",
+        "Personalagenturen: Ihre Leute in einer Liste, Verbindungen zu Kundenunternehmen und Kandidatenvorschläge für deren Anfragen, an einem Ort.",
     },
     pl: {
       title: "Dla agencji — koordynuj pracowników i zespoły",
       description:
-        "Agencje pracy: koordynuj pracowników, zespoły i zapotrzebowanie pracodawców w jednym miejscu. LabourMarket.ai porządkuje zgłoszenia i zakwaterowanie.",
+        "Agencje pracy: ludzie na jednej liście, połączenia z firmami klientów i propozycje kandydatów do ich zapotrzebowań w jednym miejscu.",
     },
     sv: {
       title: "För bemanningsföretag — samordna personal och team",
       description:
-        "Bemanningsföretag: samordna arbetstagare, team och arbetsgivares behov på ett ställe. LabourMarket.ai strukturerar registrering, urval och boende i Europa.",
+        "Bemanningsföretag: dina personer i en lista, kopplingar till kundföretag och kandidatförslag till de behov de delar, på ett ställe.",
     },
   },
   education: {
