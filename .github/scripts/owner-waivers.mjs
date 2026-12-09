@@ -32,6 +32,21 @@
 // therefore recorded for audit and enforced only when a run supplies a SHA to
 // check (`PR_HEAD_SHA`), while the PR number is the always-on binding.
 //
+// ── NO SELF-GRANT (owner order 2026-12-05, §1.14 P11) ──────────────────────
+// Since 2026-12-05 a waiver may no longer ride in the PR it waives: a listed PR
+// that also changes this file is rejected ("self-granted"). The record lands
+// on the base branch first, in its own PR that carries the owner gate (this
+// file is a protected mechanism), and the waived PR then picks it up from the
+// base. Agents never write a waiver for their own PR.
+//
+// ── BASE-BRANCH WAIVERS ONLY (owner order 2026-12-05, §1.14 P11) ───────────
+// The gate honours a waiver only if the SAME record already exists on the
+// pull request's BASE commit (`waiversOnBase`, the gate reads this file at the
+// base). A waiver the PR adds, or a record it edits, is ignored for that PR on
+// every branch of `decideWaiver` — including the unrelated-PR branch, where a
+// freshly added record naming another PR could otherwise excuse a finding on
+// a surface this PR never touched.
+//
 // ── VALIDITY (owner P0 2026-10-22, supersedes per-record calendar dates) ───
 // A waiver is an internal owner decision. It is valid for 12 months from
 // `approvedAt` and renews automatically, term after term, through the ONE
@@ -678,6 +693,78 @@ export const SCOPED_OWNER_WAIVERS = [
       // (found by the ai-off-honesty production walk). Markup only; the
       // axiom, codes, surfaces, files, expiry and subset rule are unchanged.
       2771,
+      // OWNER APPROVAL 2026-11-03, verbatim (given to the coordinator in its own
+      // session): "I approve adding ONLY PR 2991 and PR 2984 to the existing
+      // public-acquisition-route-jobs waiver pullRequests list." — "Jokių kitų
+      // išimties pakeitimų nedaryti." #2991: job cards show pay when supplied,
+      // members see employer + place, signed-out cards stay anonymous (the
+      // 08-24 rule). #2984: job-list page ≥ 2 canonicals to itself. Only the two
+      // numbers are added; axiom, codes, surfaces, files, expiry and subset rule
+      // are unchanged.
+      2984, 2991,
+      // OWNER APPROVAL 2026-11-04, verbatim (given to the coordinator in its own
+      // session): "I approve adding ONLY PR 3087 to the existing
+      // public-acquisition-route-jobs waiver pullRequests list." #3087: the signed-in
+      // board search starts alongside the session reads; the page shows the same
+      // content. Only the number is added; axiom, codes, surfaces, files, expiry and
+      // subset rule are unchanged.
+      3087,
+      // OWNER APPROVAL 2026-11-08, verbatim (given to the coordinator in its own
+      // session): "I approve adding ONLY PR 3149 to the existing public-acquisition-route-jobs waiver pullRequests list."
+      // #3149: a job id that does not exist gets the not-found page title. Only
+      // the number is added; axiom, codes, surfaces, files, expiry and subset
+      // rule are unchanged.
+      3149,
+      // OWNER APPROVAL 2026-11-08, verbatim (given to the coordinator in its own
+      // session): "I approve adding ONLY PR 3154 to the existing public-acquisition-route-jobs waiver pullRequests list."
+      // #3154: the not-found page of a missing job gets the not-found title and
+      // noindex. Only the number is added; axiom, codes, surfaces, files, expiry
+      // and subset rule are unchanged.
+      3154,
+      // OWNER APPROVAL 2026-11-09, verbatim (given to the coordinator in its own
+      // session): "I approve adding ONLY PR 3171 to the existing public-acquisition-route-jobs waiver pullRequests list."
+      // #3171: a ?country= link says country filtering is not available yet instead of looking applied. Only the number is added; axiom, codes, surfaces, files,
+      // expiry and subset rule are unchanged.
+      3171,
+      // OWNER APPROVAL 2026-11-09, verbatim (given to the coordinator in its own
+      // session): "I approve adding ONLY PR 3123 to the existing public-acquisition-route-jobs waiver pullRequests list."
+      // #3123: a typed profession word keeps its page (SR-4). Only the number is
+      // added; axiom, codes, surfaces, files, expiry and subset rule are unchanged.
+      3123,
+      // OWNER APPROVAL 2026-11-12, verbatim (given to the coordinator in its own
+      // session): "Pakartotinai patvirtinu savininko leidimą įtraukti PR #3255 į public-acquisition-route-jobs išimčių sąrašą, laikantis anksčiau patvirtintų sąlygų."
+      // Checked before the change by running the gate on head fac8740f5 twice:
+      // as PR 3255 → 18 findings, every one with the single reason
+      // `pr-not-covered`; as an already listed PR → pass, zero new findings.
+      // #3255: a /jobs profession listing gets its own canonical, title, h1 and
+      // description, and is indexable only from 10 live ads. No new route. Only
+      // the number is added; axiom, codes, surfaces, files, expiry and subset
+      // rule are unchanged; `product-gate.mjs` is not touched.
+      3255,
+      // OWNER APPROVAL 2026-11-12, verbatim (given to the coordinator in its own
+      // session): "Patvirtinu jūsų patikrintą tikslinį produkto vartų išimčių papildymą, nekeičiant kitų vartų sąlygų."
+      // Checked by the coordinator on the PR head, gate run twice: as PR 3261 →
+      // 18 findings, every one with the single reason `pr-not-covered`; as an
+      // already listed PR → pass, zero new findings.
+      // #3261: the job board's per-locale text tables gain the Swedish entry. Only the number is added; axiom, codes, surfaces, files,
+      // expiry and subset rule are unchanged; `product-gate.mjs` is not touched.
+      3261,
+      // OWNER APPROVAL 2026-11-16, verbatim (given in this PR's session): "I approve adding ONLY PRs 3181 and 3448 to the existing public-acquisition-route-jobs waiver pullRequests list."
+      // Checked before the change: on #3448's head 4ef7e25d1 the CI gate reported every finding with the
+      // single reason `pr-not-covered` and no new finding code; #3181 stopped at the same reason.
+      // #3448: a signed-out visitor on /jobs/[id] gets one tracked link to the worker-need form.
+      // #3181: each /jobs/[id] page gets its own meta description from the anonymous preview.
+      // Each PR added only its own number; axiom, codes, surfaces, files, expiry and subset rule are
+      // unchanged; `product-gate.mjs` is not touched.
+      3448,
+      3181,
+      // OWNER APPROVAL 2026-11-27: "Leidžiu įtraukti tik #3327".
+      // Only this PR binding is added; all other waiver constraints stay unchanged.
+      3327,
+      // Owner 2026-11-27: "Leidžiu įtraukti tik #2642". All other scope stays unchanged.
+      2642,
+      // Owner approval 2026-11-28 is scoped to #2403 and public job title consistency.
+      2403,
     ],
     // Empty for the same reason as the record above: the waiver must live IN
     // the branch whose CI honours it, so writing the head SHA down changes it.
@@ -971,7 +1058,12 @@ export const SCOPED_OWNER_WAIVERS = [
     // project creation, which never creates a site, so it looped back to the
     // same empty state; it now opens the existing sites form. Only that dead
     // end, like #2101; the three waived answers are unchanged.
-    pullRequests: [1344, 2101, 2159, 2234, 2526],
+    // #3140 — OWNER APPROVAL 2026-11-07, verbatim: "/dashboard/hours: leidžiu pridėti
+    // viršuje aiškiai matomą nuorodą „Laukia patvirtinimo: N“, vedančią į patvirtinimo
+    // eilę, jei N skaičiuojamas pagal realiai šiam naudotojui leidžiamas patvirtinti
+    // ataskaitas. Nekeisti duomenų, teisių ar esamos patvirtinimo verslo logikos."
+    // Only that link; the three waived answers are unchanged.
+    pullRequests: [1344, 2101, 2159, 2234, 2526, 3140],
     // Deliberately empty — the waiver lives IN the branch whose CI must
     // honour it, so pinning the head SHA would change the head SHA.
     approvedHeadShas: [],
@@ -1046,6 +1138,187 @@ export const SCOPED_OWNER_WAIVERS = [
     owner:
       "Owner decision 2026-09-30, in chat — selected 'Scoped owner waiver #2026 (Recommended)' for the Journal photo viewer modal (scope: #2026 / journal-photo-viewer.tsx only).",
   },
+  {
+    id: "public-acquisition-route-services",
+    axioms: ["A-01"],
+    // Owner instruction 2026-11-25: public service search must return real
+    // results before mandatory registration; authentication is required for
+    // saving, publishing or contacting. Existing privacy permissions remain.
+    // This records that explicit product decision for its implementation PR;
+    // it does not inherit the /jobs waiver or approve SQL/anonymous grants.
+    // The declarations honestly retain the six pre-auth workspace answers as
+    // false. Product Gate measured exactly these 12 new A-01 findings after
+    // both declarations were added. Prospective object history is supplied
+    // by the existing private audit chain; no A-09 history finding is waived.
+    scope:
+      "Public personal-service search and detail before login, preserving explicit author opt-in and the existing authenticated request workflow",
+    pullRequests: [3818],
+    approvedHeadShas: [],
+    postMergeBranches: ["main"],
+    files: [
+      "/services",
+      "/services/[id]",
+      "apps/web/app/[locale]/(marketing)/services/page.tsx",
+      "apps/web/app/[locale]/(marketing)/services/search-form.tsx",
+      "apps/web/app/[locale]/(marketing)/services/[id]/page.tsx",
+      "apps/web/app/[locale]/(marketing)/services/[id]/not-found.tsx",
+    ],
+    expectedFindings: [
+      { code: "not_world_state_driven", file: "/services" },
+      { code: "not_reflected_on_map", file: "/services" },
+      { code: "not_ai_controlled", file: "/services" },
+      { code: "requires_leaving_workspace", file: "/services" },
+      { code: "requires_new_page", file: "/services" },
+      { code: "world_state_cannot_control_it", file: "/services" },
+      { code: "not_world_state_driven", file: "/services/[id]" },
+      { code: "not_reflected_on_map", file: "/services/[id]" },
+      { code: "not_ai_controlled", file: "/services/[id]" },
+      { code: "requires_leaving_workspace", file: "/services/[id]" },
+      { code: "requires_new_page", file: "/services/[id]" },
+      { code: "world_state_cannot_control_it", file: "/services/[id]" },
+    ],
+    reason:
+      "The owner explicitly requires useful public service results before registration. A visitor without an authenticated workspace has no World State, map or assistant; this record excuses only those six category-mismatch answers on the two public routes. SQL, anonymous-access and migration approval remain separate and pending.",
+    resolvedBy: "gate-learns-public-acquisition-route-category (owner constitution decision)",
+    approvedAt: "2026-11-25",
+    owner:
+      "Owner commercial-priority instruction 2026-11-25: real public service-search results before registration, with existing privacy and access permissions preserved (implementation: PR #3818).",
+  },
+  {
+    id: "public-navigation-directory",
+    axioms: ["A-01", "A-09"],
+    scope: "The public navigation directory, which lists links to existing functions.",
+    pullRequests: [3845],
+    approvedHeadShas: [],
+    postMergeBranches: ["main"],
+    files: ["/navigation/[section]", "apps/web/app/[locale]/navigation/[section]/page.tsx"],
+    expectedFindings: [
+      { code: "not_ai_controlled", file: "/navigation/[section]" },
+      { code: "not_entity_based", file: "/navigation/[section]" },
+      { code: "ai_cannot_work_with_entity", file: "/navigation/[section]" },
+    ],
+    reason: "An unauthenticated visitor follows navigation links. This screen owns no entity, reads no user records and dispatches no assistant action.",
+    resolvedBy: "Owner decision on the classification of a public navigation-only directory or retirement of this route.",
+    approvedAt: "2026-11-28",
+    owner: "Project owner approved only PR #3845 and these three criteria on /navigation/[section].",
+  },
+  {
+    id: "public-acquisition-route-worker-guides",
+    axioms: ["A-01"],
+    scope:
+      "The public worker guides at /work-abroad/[guide] (Russian and Turkish country and profession-by-country guides), as public informational content only.",
+    // OWNER APPROVAL 2026-12-02, typed by hand in the coordinator chat, verbatim:
+    //   "#3178 patvirtinu waiver viešam /work-abroad/[guide] maršrutui pagal
+    //    /jobs ir /create-cv precedentą. Leidimas taikomas tik viešam
+    //    informaciniam turiniui, nesuteikiant prieigos prie privačių naudotojų
+    //    duomenų ar autentifikavimo reikalaujančių funkcijų."
+    // (In English: the waiver covers the public /work-abroad/[guide] route on
+    // the /jobs and /create-cv precedent; it applies to public informational
+    // content only and grants no access to private user data or to functions
+    // that require authentication.)
+    //
+    // Measured, not reasoned: `BASE_SHA=origin/main PR_NUMBER=3178 node
+    // .github/scripts/product-gate.mjs` reports exactly ONE finding on this
+    // route, `not_ai_controlled`. The other five pre-auth answers are already
+    // excused as notices by the route's owner-ruled A-14 block, and A-14 never
+    // excuses `aiControlled`, which is why this record exists.
+    //
+    // The owner's limit is enforced by a guard, not only stated here:
+    // `scoped-owner-waiver.test.ts` fails if the guide page or the guide
+    // modules import a database client, an auth or session reader, or any
+    // server action. A guide that reads private data or needs a sign-in is
+    // outside this waiver and must go back to the owner.
+    pullRequests: [3178],
+    approvedHeadShas: [],
+    postMergeBranches: ["main"],
+    files: ["/work-abroad/[guide]", "apps/web/app/[locale]/(marketing)/work-abroad/[guide]/page.tsx"],
+    expectedFindings: [{ code: "not_ai_controlled", file: "/work-abroad/[guide]" }],
+    reason:
+      "A pre-authentication public guide has no workspace and no assistant to be driven by. This record excuses only the one aiControlled answer on this one route; the page reads no private user data and requires no authentication.",
+    resolvedBy: "gate-learns-public-acquisition-route-category (owner constitution decision)",
+    approvedAt: "2026-12-02",
+    owner:
+      "Project owner, 2026-12-02 (chat, typed by hand): waiver for the public /work-abroad/[guide] route on the /jobs and /create-cv precedent, public informational content only, no access to private user data or authenticated functions (PR #3178).",
+  },
+  {
+    id: "public-audience-pages-education-service-providers",
+    axioms: ["A-01"],
+    /**
+     * PUBLIC AUDIENCE PAGES — `/for-education` and `/for-service-providers`.
+     *
+     * OWNER APPROVAL, 2026-11-13, verbatim (Lithuanian, the owner's own words):
+     *   "Tvirtinu A-01 išimtį tik šiems LabourMarket.ai viešiesiems puslapiams:
+     *    - "/for-education" - "/for-service-providers"
+     *    PR #3307, dabartinis head "ec0681eb3"."
+     *   "Leidžiu į "owner-waivers.mjs" įrašyti vieną aiškiai apribotą išimtį,
+     *    apimančią tik šiuos du maršrutus, 12 nurodytų radinių ir A-01 aksiomą."
+     *   "A-01 IŠIMTIS PATVIRTINTA."
+     * and the conditions attached, equally binding:
+     *   1. it must not weaken the product gate or any other safety check;
+     *   2. it holds for no other page and no other finding;
+     *   3. the full CI, the tests and the production build run after the change;
+     *   4. any other error that remains is NOT worked around;
+     *   5. the launch register (#3265) records the reason, scope and approval;
+     *   6. it grants NO permission to merge or deploy PR #3307.
+     * The owner also set the purpose it serves: the two pages "must clearly
+     * explain the real benefit of LabourMarket.ai, not artificially imitate
+     * functions merely to pass the product gate".
+     *
+     * The surfaces themselves were ordered by the owner the same day ("Sukurti
+     * "/for-education" puslapį mokykloms, kolegijoms ir universitetams",
+     * "Sukurti "/for-service-providers" puslapį"). That order built the pages;
+     * THIS approval, given separately and explicitly after the gate stopped the
+     * PR at head ec0681eb3, is what excuses the findings. It inherits nothing
+     * from the /create-cv or public-job-board records.
+     *
+     * WHAT IS EXCUSED — the same category error as those two records, not the
+     * axiom. A-01's questions describe a surface INSIDE the authenticated
+     * workspace. These pages are read by a visitor with no account: no World
+     * State, no map, no assistant, no workspace, and by definition a new page.
+     * `surface-registry.ts` records all six answers as "no" rather than
+     * rewriting them to green (A-06 forbids that lie).
+     *
+     * WHY IT IS BOUNDED. Twelve findings, exactly: six codes on each of two
+     * routes, axiom A-01, PR #3307. A thirteenth finding anywhere — on these
+     * routes included — is not covered and blocks the run. No other route, PR
+     * or axiom inherits anything. `approvedHeadShas` stays empty for the reason
+     * this file's header gives (writing the SHA down changes the SHA); the
+     * owner-reviewed head is recorded above. `postMergeBranches` only keeps
+     * `main` from blocking itself IF the owner later merges the PR — it is not
+     * a merge permission.
+     */
+    scope:
+      "The public audience pages /for-education and /for-service-providers (owner approval 2026-11-13, PR #3307)",
+    pullRequests: [3307],
+    approvedHeadShas: [],
+    postMergeBranches: ["main"],
+    files: [
+      "/for-education",
+      "/for-service-providers",
+      "apps/web/app/[locale]/(marketing)/for-education/page.tsx",
+      "apps/web/app/[locale]/(marketing)/for-service-providers/page.tsx",
+    ],
+    expectedFindings: [
+      { code: "not_world_state_driven", file: "/for-education" },
+      { code: "not_reflected_on_map", file: "/for-education" },
+      { code: "not_ai_controlled", file: "/for-education" },
+      { code: "requires_leaving_workspace", file: "/for-education" },
+      { code: "requires_new_page", file: "/for-education" },
+      { code: "world_state_cannot_control_it", file: "/for-education" },
+      { code: "not_world_state_driven", file: "/for-service-providers" },
+      { code: "not_reflected_on_map", file: "/for-service-providers" },
+      { code: "not_ai_controlled", file: "/for-service-providers" },
+      { code: "requires_leaving_workspace", file: "/for-service-providers" },
+      { code: "requires_new_page", file: "/for-service-providers" },
+      { code: "world_state_cannot_control_it", file: "/for-service-providers" },
+    ],
+    reason:
+      "A pre-authentication public audience page cannot satisfy questions that presuppose an authenticated workspace. The owner ordered both pages and then approved this exception explicitly; the honest declarations answer all six 'no'; this record excuses those twelve answers for these two routes and nothing else.",
+    resolvedBy: "gate-learns-public-acquisition-route-category (owner constitution decision)",
+    approvedAt: "2026-11-13",
+    owner:
+      "Owner approval 2026-11-13 — A-01 exception for /for-education and /for-service-providers only, PR #3307, twelve named findings; no merge or deploy permission.",
+  },
 ];
 
 /**
@@ -1066,6 +1339,36 @@ export function waiverValidUntil(w, today) {
   const end = rollingInternalExpiryIso(approved, new Date(`${today}T00:00:00.000Z`));
   // The term ends at the anniversary instant; the last fully valid day is the one before.
   return new Date(new Date(end).getTime() - 86_400_000).toISOString().slice(0, 10);
+}
+
+/** This file's repository path — the self-grant rule below checks it. */
+export const WAIVER_FILE = ".github/scripts/owner-waivers.mjs";
+
+/** Canonical JSON (object keys sorted) — two records are the same record only if every field is. */
+function canonicalJson(v) {
+  if (Array.isArray(v)) return `[${v.map(canonicalJson).join(",")}]`;
+  if (v && typeof v === "object") {
+    return `{${Object.keys(v)
+      .filter((k) => v[k] !== undefined)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${canonicalJson(v[k])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(v ?? null);
+}
+
+/**
+ * BASE-BRANCH WAIVERS ONLY (owner order 2026-12-05, §1.14 P11).
+ *
+ * The waivers of `headWaivers` that exist, record for record, in `baseWaivers`
+ * (the list read from the pull request's base commit). A waiver the PR adds or
+ * edits is dropped; a waiver the PR removes stays removed. An unreadable base
+ * list (`null`) yields no waivers at all — fail closed.
+ */
+export function waiversOnBase(headWaivers, baseWaivers) {
+  if (!Array.isArray(baseWaivers) || !Array.isArray(headWaivers)) return [];
+  const onBase = new Set(baseWaivers.map(canonicalJson));
+  return headWaivers.filter((w) => onBase.has(canonicalJson(w)));
 }
 
 /** Is this ONE finding excused? Every constraint must hold. */
@@ -1117,6 +1420,20 @@ export function decideWaiver(finding, ctx, waivers = SCOPED_OWNER_WAIVERS) {
       ctx.changedFiles === null ||
       w.files.some((f) => ctx.changedFiles.some((c) => c.endsWith(f)));
     const isUnrelatedPr = ctx.pullRequest !== null && !isListedPr && !touchesWaivedFile;
+
+    // SELF-GRANT (owner order 2026-12-05, §1.14 P11): a waiver may never be
+    // added or edited in the same pull request it waives. The record must
+    // reach the base branch first, through its own owner-gated PR (this file
+    // is a protected mechanism in .github/protected-paths.json). Unknown
+    // changed files are treated as touching this file — the cautious direction.
+    const editsWaiverFile =
+      ctx.changedFiles == null || ctx.changedFiles.some((c) => c.endsWith(WAIVER_FILE));
+    if (isListedPr && editsWaiverFile) {
+      return no(
+        "self-granted",
+        `${w.id} lists PR ${ctx.pullRequest}, and that PR changes ${WAIVER_FILE}: a waiver cannot be added or edited in the PR it waives — merge it first through its own owner-gated PR`,
+      );
+    }
 
     if (!isListedPr && !isPostMergeBranch && !isUnrelatedPr) {
       return no(

@@ -1,7 +1,12 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
-import { MessageSquare } from "lucide-react";
+import { CalendarDays, MapPin, MessageSquare, NotebookPen, Store } from "lucide-react";
 
-import { listMyBookings, type BookingRow } from "@/lib/booking/booking-actions";
+import {
+  getBookingRequestsSeenAt,
+  listMyBookings,
+  listMyPendingIncomingBookings,
+  type BookingRow,
+} from "@/lib/booking/booking-actions";
 import { openBookingConversationAction } from "@/lib/booking/booking-conversation";
 import { BookingRespondButtons } from "@/components/app/booking-respond-buttons";
 import { BookingWithdrawButton } from "@/components/app/booking-withdraw-button";
@@ -13,15 +18,18 @@ import { Link } from "@/lib/i18n/navigation";
 import {
   canProposeAgain,
   canRescheduleProposal,
+  ownerResponsesSince,
   reschedulingReopensDecision,
   withDeadlineDisplayState,
   type BookingDisplayState,
   type BookingStatus,
 } from "@/lib/booking/booking-state";
-import { ActionCard } from "@/components/app/action-card";
+import { PremiumActionDeck } from "@/components/ui/premium-action-card";
 import { PageTitle } from "@/components/app/premium/page-title";
+import { Notice } from "@/components/ui/Notice";
 import { CollaborationChecksNote } from "@/components/app/collaboration-checks-note";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/bookings", "bookings.title");
@@ -59,28 +67,56 @@ function isDerivedProposedState(
 
 export default async function BookingsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams?: Promise<{ view?: string; booking?: string | string[] }>;
 }) {
   const { locale } = await params;
+  const { view, booking } = (await searchParams) ?? {};
+  const single = booking !== undefined;
+  const bookingId = Array.isArray(booking) ? "" : booking;
+  const incomingOnly = !single && view === "incoming-pending";
+  const responsesOnly = !single && view === "responses";
+  const focused = single || incomingOnly || responsesOnly;
   setRequestLocale(locale);
   const t = await getTranslations("bookings");
+  const tNotice = focused ? await getTranslations("auth.notifications.types") : null;
   // The rebook form is the SAME propose form the scouting surface renders —
   // its field/submit labels are reused verbatim from `scouting.booking` (one
   // flow, one wording) instead of duplicating seven keys per locale.
   const tProposeForm = await getTranslations("scouting.booking");
   // The "read again" wording is the home regions' own (one retry, one wording).
   const tRetry = await getTranslations("homeRegions");
-  const result = await listMyBookings();
+  const [result, workspace, watermark] = await Promise.all([
+    incomingOnly ? listMyPendingIncomingBookings() : listMyBookings(bookingId),
+    focused ? null : getWorkspaceContext().catch(() => null),
+    single || incomingOnly ? null : getBookingRequestsSeenAt(),
+  ]);
+  // Only an organization proposes bookings. A person with no organization
+  // has never sent one and cannot, so "Offers you sent — workers you offered
+  // work to" is an employer's section on a worker's page (design audit
+  // 2026-11-22). It stays whenever there is something in it, and whenever
+  // the memberships could not be read in full (UNKNOWN is not "no").
+  const mayHaveSent =
+    workspace === null ||
+    workspace.membershipsComplete === false ||
+    workspace.workspaces.some((w) => w.kind === "organization");
   // One consistent "now" for the whole render — the derived display states
   // (awaiting / stale) are computed against it, read-only.
   const nowIso = new Date().toISOString();
+  if (single && result.kind === "ok" && !result.incoming.length && !result.outgoing.length) {
+    const tUnavailable = await getTranslations("auth.notifications");
+    return <Notice title={<h1>{t("title")}</h1>} destination={{ href: "/dashboard/bookings", label: tUnavailable("openMyBookings") }}>
+      {tUnavailable("recordUnavailable")}
+    </Notice>;
+  }
 
   return (
     <div className="flex flex-col gap-6" data-testid="bookings-page">
-      {/* Opening this page IS the read event for booking responses — clears
-          the "new responses" dashboard/bell markers (audit PR5). */}
-      <MarkBookingsSeen />
+      {/* The existing receipt advances to the current time across all
+          bookings. Only the full register opens that read boundary. */}
+      {!focused && result.kind === "ok" && watermark && watermark.kind !== "unavailable" && <MarkBookingsSeen />}
       <header className="flex flex-col gap-1">
         <p className="font-mono text-meta uppercase tracking-label text-text-muted">
           {t("eyebrow")}
@@ -90,13 +126,13 @@ export default async function BookingsPage({
       </header>
       {/* Mutual, neutral pre-agreement recommendation — advice to both
           parties, never a gate (decision 0021 extension, 2026-10-24). */}
-      <CollaborationChecksNote context={{ dealKind: "work_engagement" }} testId="bookings-collaboration-checks" />
+      {!focused && <CollaborationChecksNote context={{ dealKind: "work_engagement" }} testId="bookings-collaboration-checks" />}
 
       {/* Planning hub connections (§8.3): a booking is one part of the plan —
           surface the real, existing surfaces it links to (Marketplace orders,
           Map, Diary) so this is the canonical planning surface, not an isolated
           list. Navigation only; each destination renders its own honest state. */}
-      <PlanningConnections t={t} />
+      {!focused && <PlanningConnections t={t} />}
 
       {result.kind === "not-authed" ? (
         <p className="rounded-md border border-dashed border-ink-500 p-4 text-sm text-text-muted">
@@ -109,7 +145,7 @@ export default async function BookingsPage({
         >
           {t("unavailable")}
         </p>
-      ) : result.kind === "read-failed" ? (
+      ) : result.kind === "read-failed" || (responsesOnly && watermark?.kind === "unavailable") ? (
         // UNKNOWN is not ZERO: a failed read is named and can be retried —
         // never rendered as "no proposals yet" (row 5.13 follow-up).
         <div
@@ -127,10 +163,10 @@ export default async function BookingsPage({
         </div>
       ) : (
         <>
-          <Section
-            title={t("incoming.title")}
+          {!responsesOnly && (!single || result.incoming.length > 0) && <Section
+            title={incomingOnly && tNotice ? tNotice("pending_bookings") : t("incoming.title")}
             help={t("incoming.help")}
-            empty={t("incoming.empty")}
+            empty={incomingOnly ? "0" : t("incoming.empty")}
             rows={result.incoming}
             t={t}
             direction="incoming"
@@ -140,6 +176,7 @@ export default async function BookingsPage({
                 <BookingRespondButtons
                   locale={locale}
                   bookingId={row.id}
+                  startDate={row.startDate}
                   labels={{
                     accept: t("actions.accept"),
                     decline: t("actions.decline"),
@@ -166,12 +203,22 @@ export default async function BookingsPage({
                 </div>
               ) : null
             }
-          />
+          />}
+          {responsesOnly && (
+            <Link
+              href="/dashboard/bookings#booking-outgoing"
+              data-testid="booking-responses-open-register"
+              className="inline-flex min-h-11 w-fit items-center rounded-md border border-ink-500 px-3 text-sm text-text-secondary hover:bg-ink-700"
+            >
+              {t("outgoing.title")}
+            </Link>
+          )}
+          {!incomingOnly && (responsesOnly ? watermark?.kind === "seen" : result.outgoing.length > 0 || (!single && mayHaveSent)) ? (
           <Section
-            title={t("outgoing.title")}
+            title={responsesOnly && tNotice ? tNotice("booking_responses") : t("outgoing.title")}
             help={t("outgoing.help")}
-            empty={t("outgoing.empty")}
-            rows={result.outgoing}
+            empty={responsesOnly ? "0" : t("outgoing.empty")}
+            rows={responsesOnly && watermark?.kind === "seen" ? ownerResponsesSince(result.outgoing, watermark.seenAt) : result.outgoing}
             t={t}
             direction="outgoing"
             nowIso={nowIso}
@@ -258,6 +305,7 @@ export default async function BookingsPage({
               ) : null
             }
           />
+          ) : null}
         </>
       )}
     </div>
@@ -319,24 +367,28 @@ function PlanningConnections({
       // Control room PR E: the unified planning agenda shows this booking
       // in date context together with project bands and task deadlines.
       key: "planning",
+      icon: CalendarDays,
       href: "/dashboard/planning",
       label: t("connections.planning"),
       note: t("connections.planningNote"),
     },
     {
       key: "marketplace",
+      icon: Store,
       href: "/dashboard/service-requests",
       label: t("connections.marketplace"),
       note: t("connections.marketplaceNote"),
     },
     {
       key: "map",
+      icon: MapPin,
       href: "/dashboard/market-map",
       label: t("connections.map"),
       note: t("connections.mapNote"),
     },
     {
       key: "diary",
+      icon: NotebookPen,
       href: "/dashboard/journal",
       label: t("connections.diary"),
       note: t("connections.diaryNote"),
@@ -351,18 +403,20 @@ function PlanningConnections({
         {t("connections.title")}
       </span>
       <p className="text-xs text-text-secondary">{t("connections.intro")}</p>
-      {/* Shared ActionCard pattern (audit PR8). */}
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {links.map((l) => (
-          <ActionCard
-            key={l.key}
-            href={l.href}
-            testid={`bookings-connection-${l.key}`}
-            title={l.label}
-            description={l.note}
-          />
-        ))}
-      </div>
+      {/* The ONE action-choice tile (owner 2026-11-03: no second card system). */}
+      <PremiumActionDeck
+        ariaLabel={t("connections.title")}
+        layout="list"
+        items={links.map((l) => ({
+          key: l.key,
+          href: l.href,
+          icon: l.icon,
+          label: l.label,
+          hint: l.note,
+          hintAlways: true,
+          testId: `bookings-connection-${l.key}`,
+        }))}
+      />
     </section>
   );
 }
@@ -392,7 +446,7 @@ function Section({
   renderManage?: (row: BookingRow) => React.ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-3">
+    <section id={direction === "outgoing" ? "booking-outgoing" : undefined} className="flex scroll-mt-20 flex-col gap-3">
       <div className="flex flex-col gap-0.5">
         <h2 className="font-display text-lg font-semibold text-text-primary">{title}</h2>
         <p className="text-xs text-text-secondary">{help}</p>

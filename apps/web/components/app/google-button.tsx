@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useLocale } from "next-intl";
+import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import {
   generateOauthTraceId,
@@ -9,7 +10,7 @@ import {
   rememberOauthTraceId,
   withOauthTraceId,
 } from "@/lib/auth/oauth-trace";
-import { markSignupPending, recordEvent, trackFunnel } from "@/lib/telemetry/task";
+import { recordEvent, trackFunnel } from "@/lib/telemetry/task";
 import {
   FUNNEL_EVENTS,
   type RegistrationStep,
@@ -90,9 +91,6 @@ type OAuthProviderConfig = {
   /** The button surface class. Provider brand guidelines fix the surface
    *  (Google mandates the white card), so it is config, not a caller prop. */
   readonly buttonClassName: string;
-  /** Marks the pending signup with THIS provider's bounded surface label so
-   *  the onboarding surface emits `signup_completed` exactly once. */
-  readonly markPending: () => void;
   /** Provider-named SAFE failure log: extracts ONLY `.name` + `.message` of
    *  the start error — never the full Error object, whose subclass `cause`
    *  could carry sensitive data — with the provider named in the fixed
@@ -105,8 +103,13 @@ type OAuthButtonProps = {
   /** The provider's bare name, shown INSTEAD of `label` below `sm`, where two
    *  provider buttons share one row (mobile sign-up fold, owner P0-1
    *  2026-11-03). The accessible name stays the full `label` (it contains the
-   *  visible word, WCAG 2.5.3). Omitted = the full label at every width. */
+   *  visible word, WCAG 2.5.3). An EMPTY string = the provider logo alone
+   *  below `sm` (a 48 px square beside the Google row, P0-1b 360×740); the
+   *  accessible name is still the full label. Omitted = the full label at
+   *  every width. */
   compactLabel?: string;
+  /** Classes for the button's own wrapper (its width inside a shared row). */
+  wrapperClassName?: string;
   redirectingLabel: string;
   errorLabel: string;
   disabled?: boolean;
@@ -115,8 +118,7 @@ type OAuthButtonProps = {
   nextPath?: string;
   /** Which surface hosts this button. In "signup" context the press is a
    *  registration attempt (emits `registration_started` with first-touch
-   *  attribution) and a NEW user landing on /onboarding is marked so the
-   *  onboarding surface emits `signup_completed`. BOTH auth pages pass
+   *  attribution). BOTH auth pages pass
    *  "signup": the login page's Google button equally creates an account
    *  for a new Google identity, so its attribution may not be dropped.
    *  Default "login" (a conservative default for future surfaces that are
@@ -126,8 +128,7 @@ type OAuthButtonProps = {
    *  the `registration_started` event. Both pages pass `context="signup"`
    *  (see above), so without this the admin funnel counted every returning
    *  user's login-page press as a registration CONVERSION. The event still
-   *  fires from both pages (raw count, attribution, pending marker are
-   *  unchanged); only `lib/admin/conversion-funnel.ts` reads the step, and
+   *  fires from both pages (raw count and attribution are unchanged); only `lib/admin/conversion-funnel.ts` reads the step, and
    *  it counts a conversion for `signup_page` alone. */
   registrationStep?: RegistrationStep;
 };
@@ -162,6 +163,7 @@ function OAuthProviderButton({
   provider,
   label,
   compactLabel,
+  wrapperClassName,
   redirectingLabel,
   errorLabel,
   disabled,
@@ -219,14 +221,9 @@ function OAuthProviderButton({
           ...(registrationStep ? { step: registrationStep } : {}),
           ...getFirstTouchAttribution(),
         });
-        // The callback routes a NEW user to /onboarding; mark the pending
-        // signup now so the ONBOARDING surface emits `signup_completed`
-        // exactly once (SessionTelemetry emits it only there). A returning
-        // user never mounts /onboarding — the dashboard clears an unconsumed
-        // marker silently — and a cancelled/failed attempt bounces back to
-        // /auth/login?error=…, which clears the marker too. So an optimistic
-        // press-time marker never becomes a false signup count.
-        provider.markPending();
+        // No press-time signup marker: `signup_completed` is recorded once
+        // per account by the server when onboarding completes
+        // (lib/telemetry/signup-completed.ts), whatever the browser.
       }
       const { error } = await supabase.auth.signInWithOAuth({
         provider: provider.id,
@@ -250,24 +247,30 @@ function OAuthProviderButton({
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className={cn("flex flex-col gap-2", wrapperClassName)}>
       <button
         type="button"
         onClick={onClick}
         disabled={disabled || loading}
         aria-busy={loading || undefined}
         data-testid={provider.testId}
-        aria-label={compactLabel && !loading ? label : undefined}
-        className={provider.buttonClassName}
+        aria-label={compactLabel !== undefined && !loading ? label : undefined}
+        className={cn(provider.buttonClassName, compactLabel === "" && "max-sm:px-0")}
       >
         {provider.logo}
-        {loading ? (
-          redirectingLabel
-        ) : compactLabel ? (
+        {compactLabel !== undefined ? (
           <>
-            <span className="sm:hidden">{compactLabel}</span>
-            <span className="hidden sm:inline">{label}</span>
+            {compactLabel ? (
+              <span className="sm:hidden">{loading ? redirectingLabel : compactLabel}</span>
+            ) : null}
+            {/* Logo-only below sm: the words stay for assistive tech (sr-only
+                is out of the flex flow, so no gap is added to the square). */}
+            <span className={compactLabel ? "hidden sm:inline" : "sr-only sm:not-sr-only"}>
+              {loading ? redirectingLabel : label}
+            </span>
           </>
+        ) : loading ? (
+          redirectingLabel
         ) : (
           label
         )}
@@ -299,7 +302,6 @@ const GOOGLE_PROVIDER: OAuthProviderConfig = {
   // label invisible (white-on-white). `#1f1f1f` is Google's own button
   // text colour and is theme-independent, matching the fixed `bg-white`.
   buttonClassName: NEUTRAL_SOCIAL_BUTTON_CLASS,
-  markPending: () => markSignupPending("google"),
   logStartFailure: (e) =>
     console.error("[auth] signInWithOAuth(google) failed:", {
       name: e instanceof Error ? e.name : "unknown",
@@ -338,7 +340,6 @@ const LINKEDIN_PROVIDER: OAuthProviderConfig = {
   // differently coloured full-width buttons used to out-shout the form's one
   // primary action on a phone.
   buttonClassName: NEUTRAL_SOCIAL_BUTTON_CLASS,
-  markPending: () => markSignupPending("linkedin_oidc"),
   logStartFailure: (e) =>
     console.error("[auth] signInWithOAuth(linkedin_oidc) failed:", {
       name: e instanceof Error ? e.name : "unknown",
@@ -363,7 +364,6 @@ const FACEBOOK_PROVIDER: OAuthProviderConfig = {
   // Same neutral card as Google and LinkedIn; the label is the dark #1f1f1f
   // on white (well above WCAG AA), the brand blue lives in the mark only.
   buttonClassName: NEUTRAL_SOCIAL_BUTTON_CLASS,
-  markPending: () => markSignupPending("facebook"),
   logStartFailure: (e) =>
     console.error("[auth] signInWithOAuth(facebook) failed:", {
       name: e instanceof Error ? e.name : "unknown",

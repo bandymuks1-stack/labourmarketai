@@ -19,6 +19,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { getSafeReturnPath } from "@/lib/auth/redirect";
 
 const REPO_ROOT = join(process.cwd(), "..", "..");
 const APP_ROOT = process.cwd();
@@ -172,8 +173,12 @@ describe("communication v1 — no service_role, no file upload, no fake indicato
     expect(all).not.toMatch(/\btyping\.\.\./i);
   });
 
-  it("composer surfaces the precise server-side error message (no generic blob)", () => {
-    expect(composer).toMatch(/setError\(result\.message\)/);
+  it("composer surfaces the precise error for the failure (no generic blob)", () => {
+    // Precise per failure CODE, in the reader's language (chat audit
+    // 2026-11-11, defect 6) — the server's message text is Lithuanian-only
+    // and must never reach a reader as-is.
+    expect(composer).toMatch(/setError\(t\(`composer\.errors\.\$\{composerErrorKey\(result\.code\)\}`\)\)/);
+    expect(composer).not.toMatch(/setError\(result\.message\)/);
   });
 });
 
@@ -181,7 +186,15 @@ describe("communication v1 — pages live under the auth-gated /dashboard tree",
   it("list page exists at /[locale]/dashboard/communication", () => {
     expect(listPage).toMatch(/CommunicationListPage/);
     // Unauth users get redirected to /auth/login with a next param.
-    expect(listPage).toContain("auth/login?next=/");
+    expect(listPage).toContain('const suffix = support === "work-review" || support === "access" ? `?support=${support}` : unreadOnly ? "?view=unread" : ""');
+    expect(listPage).toContain("const next = `/${locale}/dashboard/communication${suffix}`");
+    expect(listPage).toContain("/auth/login?next=${encodeURIComponent(next)}");
+  });
+
+  it.each(["", "?view=unread", "?support=work-review", "?support=access"])("keeps the internal inbox destination through sign-in (%s)", (suffix) => {
+    const next = `/lt/dashboard/communication${suffix}`;
+    const returnValue = new URLSearchParams(`next=${encodeURIComponent(next)}`).get("next");
+    expect(getSafeReturnPath(returnValue, "lt")).toBe(next);
   });
 
   it("detail page exists at /[locale]/dashboard/communication/[conversationId]", () => {

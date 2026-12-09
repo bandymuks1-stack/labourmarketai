@@ -12,7 +12,7 @@ import { DEMAND_KIND_OR_FILTER } from "@/lib/demand/market-direction";
  * OPEN-NEEDS ENTITLEMENT SEAM (owner launch pricing 2026-09-05).
  *
  *   ORGANIZATION FREE  — 1 concurrent active position / open workforce need
- *   ORGANIZATION €99   — NO fixed limit (owner decision 2026-10-06: the former
+ *   START €95          — NO fixed limit (owner decision 2026-10-06: the former
  *                        ten-position ceiling is removed, replaced by no other
  *                        commercial cap). The plan's `company_create_needs`
  *                        entitlement is boolean `true`: included, unmetered.
@@ -88,7 +88,9 @@ export async function countActiveOpenNeeds(
     .select("id", { count: "exact", head: true })
     .in("status", [...ACTIVE_OPEN_NEED_STATUSES])
     .or(`organization_id.eq.${organizationId},and(profile_id.eq.${profileId},organization_id.is.null)`)
-    .or(DEMAND_KIND_OR_FILTER);
+    .or(DEMAND_KIND_OR_FILTER)
+    // A privacy request to the platform uses up no open-needs quota.
+    .is("payload->>privacy_request_type", null);
   if (error) return null;
   return typeof count === "number" ? count : 0;
 }

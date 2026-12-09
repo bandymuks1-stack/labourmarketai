@@ -58,6 +58,10 @@ const CLASSIFICATION: Record<
     class: "public",
     why: "The pre-auth funnel. Anonymous by design, rate-limited, its own client.",
   },
+  "telemetry/signup-repair/route.ts": {
+    class: "cookie-only",
+    why: "The signup_completed later-visit repair (Codex P2, round 15): a same-origin fetch from the signed-in dashboard instead of a Server Action, so it never queues ahead of a form action. Rate-limited, 4 KB body, the person's own account only (the recorder reads auth.uid()); a non-browser client has no analytics consent to state.",
+  },
   "billing/portal/route.ts": {
     class: "cookie-only",
     why: "Money surface. It redirects a BROWSER to Stripe's hosted portal, so a non-browser caller has nothing to do with the response. No product need, and billing is where a mistake is least recoverable.",
@@ -82,9 +86,17 @@ const CLASSIFICATION: Record<
     class: "cookie-only",
     why: "Billing safety v1: the superadmin's READ-ONLY reconciliation report (local billing tables vs the provider's view). Operator surface for a browser session; it takes no input, writes nothing and never charges — a non-browser caller has no product reason to read an anomaly report.",
   },
+  "cron/timesheet-reports/route.ts": {
+    class: "public",
+    why: "Machine transport only: existing VPS cron, CRON_SECRET authentication, nginx blocks external cron requests. Bounded self-opted-in schedules; stored actor only, existing approval and consent checks; counts only. No user bearer or cookie identity.",
+  },
   "cron/billing-recovery/route.ts": {
     class: "public",
     why: "Delivered by the VPS cron bundle (ops/vps/labourmarket.cron) once payments are on — absent from it while they are off; identity is the CRON_SECRET machine secret (lib/api/cron-auth.ts), not a user - 401 while unset, so never an open trigger. It only READS Stripe and applies through the canonical subscription-apply primitive; it never creates, changes, cancels or refunds a payment. Answers counts and a reason code only, no ids.",
+  },
+  "cron/invitation-delivery-retry/route.ts": {
+    class: "public",
+    why: "Called only by the VPS (ops/vps/lm-invitation-delivery-retry.sh, scheduled solely after the owner installs /etc/cron.d/labourmarket-invitation-delivery); nginx 404s /api/cron/* from the internet. Identity is the CRON_SECRET machine secret (lib/api/cron-auth.ts), not a user — 401 while unset. POST only; health (default) sends nothing; retry re-sends at most 10 partner referrals whose own send was authorised, whose LAST failure was a confirmed temporary one and whose link was never opened, through the service-role-only reissue under the address lock; bounces reads delivery reports from the sender mailbox READ-ONLY (IMAP EXAMINE + BODY.PEEK) and marks only our own Message-IDs; the app itself never messages the owner (the VPS script hands new alerts to the Agentai OS project-event inbox). Answers counts, reason codes and alert codes only, no ids, no addresses.",
   },
   "cron/referral-reprocess/route.ts": {
     class: "public",
@@ -114,9 +126,17 @@ const CLASSIFICATION: Record<
     class: "public",
     why: "The partner opportunity network pulls it; identity is the SUPPLY_FEED_BEARER_TOKEN machine secret (lib/api/supply-feed-auth.ts), not a user — and while the secret is unset the route refuses 401, so it is never an open worker API. Deliberately NOT shared: it answers with every authorised person’s projection at once, which no signed-in account has a reason to ask for, so there is no user path to conflate. The body carries the v1 projection only — opaque actorRef, trades, availability, geography, agreed markets, four authorities — and holds no name, email, phone or address to leak.",
   },
+  "internal/commercial-requests/v1/route.ts": {
+    class: "public",
+    why: "Agentai OS pulls request ids, doors, times and statuses from it; identity is the COMMERCIAL_REQUESTS_FEED_TOKEN machine secret (lib/api/commercial-requests-feed-auth.ts), not a user, and while the secret is unset the route refuses every call. It returns no name, e-mail, phone, company or free text.",
+  },
   "internal/capability-readback/v1/route.ts": {
     class: "public",
     why: "Agentai OS re-verifies its LabourMarket.ai capability contract from it; identity is the same SUPPLY_FEED_BEARER_TOKEN machine secret (lib/api/supply-feed-auth.ts), not a user — 503 while the secret is unset, 401 on a wrong token, so it is never an open API. The body is aggregate integer COUNTS only (lib/api/capability-readback.ts: a fixed key list, everything else refused) — no row, name, id, email or address exists in it to leak.",
+  },
+  "internal/registrations-daily/v1/route.ts": {
+    class: "public",
+    why: "Agentai OS reads one UTC day of NEW and ACTIVE counts for workers, employers, agencies, students and education institutions from it; identity is the same SUPPLY_FEED_BEARER_TOKEN machine secret (lib/api/supply-feed-auth.ts), not a user — 503 while the secret is unset, 401 on a wrong token, so it is never an open API. The body is REAL-population integer COUNTS only, 1–2 withheld (lib/api/registrations-daily.ts) — no row, name, id, email or per-person timestamp exists in it to leak.",
   },
   "public/claims/v1/route.ts": {
     class: "public",
@@ -138,6 +158,10 @@ const CLASSIFICATION: Record<
     class: "shared",
     why: "The representative canonical READ and WRITE. Authority stays with ownsWorker + RLS.",
   },
+  "communication/attachments/[attachmentId]/route.ts": {
+    class: "shared",
+    why: "The one door to a chat attachment's bytes (#3878 owner condition: a removed participant loses access). Access is decided per request by the attachment row's RLS under the caller's own client and the bytes are streamed with no-store, because a storage URL the CDN has cached outlives a removal. A bearer client reads the same files the web thread shows, no more.",
+  },
   "documents/file/[fileId]/route.ts": {
     class: "shared",
     why: "The one document download door, and the most authorization-heavy read in app/api — which is exactly why it is worth proving over the new transport rather than avoiding.",
@@ -145,6 +169,10 @@ const CLASSIFICATION: Record<
   "referrals/external/v1/route.ts": {
     class: "public",
     why: "The approved-partner referral door (universal invitation/referral network v1). Identity is the SOURCE'S OWN machine secret (lib/api/external-referral-auth.ts, one secret per registered source, constant-time compared, refused while unset) — not a user — so there is no cookie path and no bearer-user path. It stores exactly one canonical invitation per (source, reference) through a service_role-only SECURITY DEFINER function that re-checks consent and idempotency itself, and answers with the invitation id and a one-time link; it never reads or returns any existing worker.",
+  },
+  "demand/just-saved/route.ts": {
+    class: "cookie-only",
+    why: "The need form's own question after its submit answer was lost (production run 45241051644): was this exact need just saved? A same-origin fetch from the signed-in page, read-only, own rows under RLS and the employer workspace gate, answering an id or null. An assistant over /api/mcp gets the submit's answer directly and has nothing to recover.",
   },
   "mcp/route.ts": {
     class: "shared",

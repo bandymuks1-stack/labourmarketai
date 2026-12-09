@@ -38,7 +38,7 @@ export const UI_CATALOG_LOCALES = locales;
 /** Taxonomy/recognition-only languages — never routed, never selectable. */
 export const NON_UI_TAXONOMY_LOCALES = ["fi"] as const;
 
-/** All 12 languages with taxonomy names + offline recognition coverage. */
+/** All 13 languages with taxonomy names + offline recognition coverage. */
 export const TAXONOMY_LOCALES = [
   ...locales,
   ...NON_UI_TAXONOMY_LOCALES,

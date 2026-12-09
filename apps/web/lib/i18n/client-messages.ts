@@ -28,7 +28,8 @@ import type { AbstractIntlMessages } from "next-intl";
  *  - (marketing) layout      → MARKETING_CLIENT_MESSAGE_ROOTS
  *  - auth + onboarding       → AUTH_CLIENT_MESSAGE_ROOTS
  *  - dashboard + design      → CLIENT_MESSAGE_ROOTS (full union pick)
- *  - cv, invite, [...rest]   → none beyond BASE (guard-enforced: zero
+ *  - invite proof prompt   → network.incoming.verify only
+ *  - cv, [...rest]           → none beyond BASE (guard-enforced: zero
  *                              client-reachable namespaces)
  *
  * `lib/guards/client-messages-allowlist.test.ts` re-derives EVERY list from
@@ -104,6 +105,14 @@ export const CLIENT_MESSAGE_ROOTS = [
   "marketplace",
   "marketplaceListings",
   "messaging",
+  // Organization work-area labels (16 short strings): the one header names an
+  // organization's core areas for the person who runs it (owner P0-2,
+  // 2026-11-03; `getOrganizationHeaderNav`).
+  "companyModel",
+  // The education institution's learning area in the same header names
+  // itself with its organization door's label (`organizationDoors.education`,
+  // UX_GAPS 2026-11-18 I-1).
+  "organizationDoors",
   "needStructuring",
   "network",
   // The organization capability question ("What does your organization do?").
@@ -112,6 +121,10 @@ export const CLIENT_MESSAGE_ROOTS = [
   "organizationCapabilities",
   // Roster ingestion panel on /dashboard/company (people-import-panel).
   "peopleImport",
+  // The work behind an organization's record (HistoryContextBlock). It renders
+  // inside client sections (the profile's organization history), so its words
+  // must reach the browser or the person reads raw keys.
+  "historyContext",
   "opportunities",
   "playercards",
   "productivityUnits",
@@ -158,6 +171,21 @@ export const CLIENT_MESSAGE_ROOTS = [
  *  provider in scope — so `errorBoundary` must stay at the root. (~0.1 KB) */
 export const BASE_CLIENT_MESSAGE_ROOTS = ["errorBoundary"] as const;
 
+/** Only the invitation proof prompt needs client translations here.
+ * Keep the rest of the Network catalog on the server. */
+export function pickInvitationProofMessages(messages: AbstractIntlMessages): AbstractIntlMessages {
+  const network = messages.network;
+  const incoming = network && typeof network === "object" ? network.incoming : undefined;
+  const verify = incoming && typeof incoming === "object" ? incoming.verify : undefined;
+  if (!verify || typeof verify !== "object") {
+    throw new Error("Missing invitation proof translations");
+  }
+  return { network: { incoming: { verify } } };
+}
+
+/** Public navigation passes its category labels from the server. Shared controls read common. */
+export const NAVIGATION_CLIENT_MESSAGE_ROOTS = ["common"] as const;
+
 /** Shipped by `app/[locale]/(marketing)/layout.tsx` — public site chrome
  *  (locale switcher, funnel beacon) + the public demo widgets (draft board,
  *  live map, player cards, market pulse) + the waitlist form. (~4 KB) */
@@ -187,6 +215,33 @@ export const AUTH_CLIENT_MESSAGE_ROOTS = [
   "common",
   "professions",
 ] as const;
+
+/**
+ * THE LANDING's own pick (owner priority 2026-11-12: a lighter first screen).
+ * The landing mounted the whole marketing pick — ten namespaces, about 24 kB
+ * of text inlined into the document and parsed before hydration — while its
+ * client components read two things: `common` (the language switcher) and
+ * `landing.entry` (the sentence field). Everything else on the page is
+ * rendered on the server and needs no client copy.
+ * `lib/guards/client-messages-allowlist.test.ts` re-derives the roots from the
+ * landing's import graph; `LANDING_CLIENT_LANDING_KEYS` narrows inside
+ * `landing`, and the guard checks every `landing.*` namespace a client
+ * component of that tree names against it.
+ */
+export const LANDING_CLIENT_MESSAGE_ROOTS = ["common", "landing"] as const;
+export const LANDING_CLIENT_LANDING_KEYS = ["entry"] as const;
+
+export function pickLandingMessages(messages: AbstractIntlMessages): AbstractIntlMessages {
+  const out = pickMessages(messages, LANDING_CLIENT_MESSAGE_ROOTS) as Record<string, unknown>;
+  const landing = out.landing;
+  if (landing && typeof landing === "object") {
+    const keep: ReadonlySet<string> = new Set(LANDING_CLIENT_LANDING_KEYS);
+    out.landing = Object.fromEntries(
+      Object.entries(landing as Record<string, unknown>).filter(([k]) => keep.has(k)),
+    );
+  }
+  return out as AbstractIntlMessages;
+}
 
 /** Pure pick of top-level roots — no key is rewritten, so every resolved
  *  translation is byte-identical to the full-tree behaviour. */

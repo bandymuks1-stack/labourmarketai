@@ -33,7 +33,8 @@
   "unnamedOrganization": {
     "company": "Uzņēmums bez nosaukuma",
     "agency": "Aģentūra bez nosaukuma",
-    "other": "Organizācija bez nosaukuma"
+    "other": "Organizācija bez nosaukuma",
+    "ended": "Agrākā organizācija bez nosaukuma"
   },
   "activeWorkspaceNoRelationship": "Jūs darbojaties {org} vārdā, bet darba attiecības ar {org} nav reģistrētas, tāpēc tās šeit netiek piedāvātas. Izvēlieties kontekstu, kuram šis darbs patiešām pieder.",
   "project": "Projekts",
@@ -43,7 +44,7 @@
   "projectAuto": "Projekts: {name}",
   "projectViaTeam": "{project} (caur komandu {team})",
   "projectClient": "{project} (klienta projekts)",
-  "unconfirmedTimeBlocked": "{count} reģistrētie ilgumi vēl gaida jūsu pārskatīšanu un netiktu saglabāti. Vispirms paturiet vai noņemiet tos.",
+  "unconfirmedTimeBlocked": "{count, plural, zero {# reģistrēto ilgumu vēl gaida jūsu pārskatīšanu un netiktu saglabāti.} one {# reģistrēts ilgums vēl gaida jūsu pārskatīšanu un netiktu saglabāts.} other {# reģistrēti ilgumi vēl gaida jūsu pārskatīšanu un netiktu saglabāti.}} Vispirms paturiet vai noņemiet tos.",
   "entry": {
     "status": {
       "confirmed": "[EN] Confirmed",
@@ -99,14 +100,24 @@
       "outcomeBlocked": "[EN] not confirmed ({code})",
       "receipt": "Apstiprināts: {title}",
       "receiptSkills": "{count, plural, zero {# prasmju} one {# prasme} other {# prasmes}}",
-      "skillsUnavailable": "Prasmju sarakstu neizdevās nolasīt — pieskāriens apstiprinās tikai pašu ierakstu."
+      "skillsUnavailable": "Prasmju sarakstu neizdevās nolasīt — pieskāriens apstiprinās tikai pašu ierakstu.",
+      "projectFilterLabel": "Projekts",
+      "projectAll": "Visi projekti ({n})",
+      "projectNone": "Bez projekta ({n})",
+      "projectUnnamed": "Projekts, nosaukums nav redzams",
+      "projectOption": "{name} ({n})",
+      "projectShow": "Rādīt",
+      "projectResult": "Rāda {shown} no {total} ierakstiem",
+      "projectOnCard": "Projekts: {name}",
+      "noProjectOnCard": "Bez projekta"
     },
     "result": {
       "entrySuperseded": "Ieraksts jau ir aizstāts ar jaunāku versiju — kartīte vairs nav aktuāla un tiks noņemta no saraksta.",
       "entryDeleted": "Ieraksts ir izdzēsts — kartīte vairs nav aktuāla un tiks noņemta no saraksta.",
       "staleTerminalHint": "Nekas netika ierakstīts. Ja darbinieks saglabāja jaunāku versiju, tā parādīsies iesūtnē kā jauna kartīte."
     },
-    "loadFailed": "Neizdevās ielādēt pārskatīšanas rindu. Tas nenozīmē, ka nav ko pārskatīt — mēģiniet vēlreiz."
+    "loadFailed": "Neizdevās ielādēt pārskatīšanas rindu. Tas nenozīmē, ka nav ko pārskatīt — mēģiniet vēlreiz.",
+    "mayBeIncomplete": "Ierakstu ir pārāk daudz, lai tos nolasītu uzreiz, tāpēc šis saraksts var būt nepilnīgs."
   },
   "listEmpty": "[EN] No entries yet.",
   "listTitle": "[EN] Entries",
@@ -281,6 +292,8 @@
     "conflictReload": "Pārlādēt lapu"
   },
   "errors": {
+    "projectsUnreadable": "[EN] Your projects could not be read right now, so nothing was saved. Try again in a moment.",
+    "projectAmbiguous": "Jūs esat piešķirts vairākiem projektiem. Pirms saglabāšanas izvēlieties, kuram projektam pieder šīs stundas (vai atzīmējiet, ka tas nav projekta darbs).",
     "sessionExpired": "Sesija ir beigusies. Lūdzu, pierakstieties vēlreiz.",
     "noWorkerProfile": "Darbinieka profils nav atrasts. Atveriet konta iestatījumus un ieslēdziet darbinieka lomu.",
     "engagementRequired": "Izvēlieties darba kontekstu (organizāciju vai projektu), kuram pieder šis ieraksts.",
@@ -312,5 +325,12 @@
     "metricsInsertFailed": "Ieraksts netika saglabāts pilnībā: {reason}. Ieraksts tika noraidīts — mēģiniet vēlreiz.",
     "moduleFieldInvalid": "Šie lauki neatbilst šāda veida iesaistei: {fields}. Nekas netika saglabāts — noņemiet tos un mēģiniet vēlreiz."
   },
-  "contextEnded": "beidzies"
+  "contextEnded": "beidzies",
+  "dayChoice": {
+    "today": "Šodien",
+    "yesterday": "Vakar",
+    "weekAgo": "Pirms nedēļas",
+    "calendar": "Kalendārs",
+    "earlier": "Iepriekšējie ieraksti"
+  }
 }

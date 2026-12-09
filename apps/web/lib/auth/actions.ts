@@ -3,11 +3,14 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { activeLocales } from "@/lib/i18n/config";
 import { getSafeReturnPath, isSafeReturnPath } from "@/lib/auth/redirect";
-import { resolveInvitedWorkerContext } from "@/lib/onboarding/invited-worker-context";
-import { acceptInvitationByIdAction } from "@/lib/invitations/actions";
+import {
+  acceptInvitedInvitation,
+  resolveInvitedWorkerContext,
+} from "@/lib/onboarding/invited-worker-context";
 import { PROFESSION_SLUGS } from "@/lib/taxonomy/profession-skills";
 import {
   parseSelfDeclaredProfessions,
@@ -15,6 +18,7 @@ import {
 } from "@/lib/worker/self-declared-profession";
 import { LIVE_ROLE_IDS, baseIdentityForRole, type LiveRoleId } from "@/lib/config/roles";
 import { setActiveRoleCore } from "@/lib/auth/active-role-core";
+import { forgetReadOnlyScope } from "@/lib/supabase/request-scope";
 import { clearActiveOrganization } from "@/lib/company/organization-actions";
 
 /**
@@ -56,6 +60,14 @@ import {
   parseFirstRunIntents,
 } from "@/lib/onboarding/first-run-intent";
 import { validateEducationInput } from "@/lib/worker/worker-education-model";
+import {
+  onboardingCompletedInWindow,
+  onboardingSignupRecordOptions,
+  parseAnalyticsConsent,
+  parseFirstTouchCapturedAtField,
+  parseFirstTouchField,
+  recordSignupCompleted,
+} from "@/lib/telemetry/signup-completed";
 
 const ONBOARDING_ROLES = new Set<Role>(LIVE_ROLE_IDS);
 
@@ -72,6 +84,9 @@ const ROLE_ORDER: Role[] = ["worker", "company", "agency", "customer"];
  *  row (`workers` | `companies` | `agencies`) idempotently (0006/0007).
  *  Falls back to a single `role` field for backward compatibility. */
 export async function completeOnboarding(formData: FormData): Promise<void> {
+  // Writes the active role (add_role flips it): no memoised workspace /
+  // session resolution may outlive it (lib/supabase/request-scope.ts).
+  forgetReadOnlyScope();
   const supabase = await createClient();
   const {
     data: { user },
@@ -90,8 +105,15 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
   // same decision that made the page skip the role question — the role is
   // `worker`, whatever the submitted form says.
   const rawNext = formData.get("next");
+  // THE REFERRAL THE PAGE WAS RENDERED FOR (review round 30): without a link,
+  // only the row the person saw (its trades, its role) may settle the role
+  // and be accepted - re-checked here as the caller's own, eligible row - or
+  // nothing. The newest-referral picker is never re-run on submit.
+  const rawDisplayed = formData.get("addressed_invitation_id");
   const invited = await resolveInvitedWorkerContext(
     typeof rawNext === "string" && isSafeReturnPath(rawNext) ? rawNext : null,
+    undefined,
+    { displayedAddressedId: typeof rawDisplayed === "string" ? rawDisplayed : null },
   );
   if (invited.workerImplied) roles = ["worker"];
   const primary = ROLE_ORDER.find((r) => roles.includes(r)) as Role;
@@ -210,6 +232,13 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
       .filter((id): id is string => typeof id === "string");
   }
 
+  // DOES THIS REQUEST COMPLETE THE ONBOARDING? (Codex P2, 2026-12-05,
+  // registration-blocking) Nothing is read before the onboarding write: the
+  // request only notes its own clock around complete_onboarding, which sets
+  // `onboarded_at` to coalesce(onboarded_at, now()). The after() step below
+  // reads the value once the response is sent; inside this window it is
+  // this request's completion (onboardingCompletedInWindow).
+  const completionWindowStart = Date.now();
   const { error } = await supabase.rpc("complete_onboarding", {
     p_role: primary,
     // RPC nullif()s empty strings; pass the (possibly empty) string rather
@@ -219,6 +248,7 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
     p_role_data: roleData(primary),
     ...(professionId ? { p_profession_id: professionId } : {}),
   });
+  const completionWindowEnd = Date.now();
   if (error) {
     console.error("[completeOnboarding] RPC failed", {
       code: error.code,
@@ -366,24 +396,111 @@ export async function completeOnboarding(formData: FormData): Promise<void> {
     }
   }
 
-  // THE ADDRESSED INVITATION IS ACCEPTED HERE, on the server, AFTER the role
-  // was settled from it while it was still pending (review on #2846: when the
+  // THE INVITATION IS ACCEPTED HERE, on the server, AFTER the role was
+  // settled from it while it was still pending (review on #2846: when the
   // wizard accepted it first, it left the pending read and the role override
-  // above never ran). Same canonical by-id door as the network page: verified
-  // e-mail, address binding, accept_invitation_apply_v2. A failure is logged,
-  // not fatal — the person is onboarded and the home still offers it.
-  if (invited.addressedInvitationId) {
-    try {
-      await acceptInvitationByIdAction({
-        invitationId: invited.addressedInvitationId,
-        locale,
-        noticeSurface: "onboarding",
+  // above never ran). WITH a token (P1, 2026-11-30) through the token door —
+  // before, a token in `?next=` left `addressedInvitationId` null and only the
+  // browser's own accept call stood between the person and a pending
+  // invitation; WITHOUT one, the canonical by-id door (verified e-mail,
+  // address binding, accept_invitation_apply_v2). Idempotent: the wizard's
+  // accept may already have run, the database then answers already_accepted.
+  // A failure is recorded with its reason code and retried at the next
+  // sign-in, never fatal — the person is onboarded.
+  await acceptInvitedInvitation(invited, { locale, surface: "onboarding" });
+
+  // THE REGISTRATION IS COMPLETE: record `signup_completed` once for this
+  // account, ONLY with the analytics consent the form carries (the choice
+  // lives in the browser's storage; lib/telemetry/signup-completed.ts).
+  // ANALYTICS NEVER PRECEDES AN ONBOARDING WRITE (Codex P2, 2026-12-05,
+  // registration-blocking; round 16): this is the LAST step before the
+  // redirect. Every write of the onboarding (complete_onboarding, the
+  // account language, the professions, add_role and active_role, the
+  // education row, the invitation acceptance) has already run, so no
+  // onboarding write can ever wait on telemetry. The recorder takes no lock
+  // on the profile row either (an advisory lock per account, with its own
+  // lock_timeout: migration 20261208190000). Without an explicit yes nothing analytics-
+  // related runs at all. With a yes, the recorder is the only step, bounded
+  // in total by SIGNUP_RECORD_TOTAL_BUDGET_MS, and never throws; the account
+  // is already onboarded whatever it answers. Whether to COUNT is the
+  // database's once-per-account rule (a re-submit answers "exists"; an
+  // account whose completion was never counted is counted once, dated at its
+  // onboarding, exactly as the later-visit repair); the completion-window
+  // check below only decides which campaign rule applies.
+  // A lost row is repaired at a later visit
+  // (lib/telemetry/signup-completed-actions.ts). The device's first-touch
+  // record rides along (sent only after a yes) as the fallback when the
+  // account record carries no campaign.
+  // The outcome is KEPT (Codex P1): a retryable failure is logged as pending.
+  // It cannot reach the browser through the redirect below, so the wizard
+  // marks this account's later-visit repair pending before it submits
+  // (lib/telemetry/signup-repair-marker.ts), and SessionTelemetry asks again
+  // at the next authenticated surface and whenever consent is given later.
+  // CONSENT IS THE CHOICE AT SUBMIT (Codex P2, 2026-12-05): the form's value
+  // is read ONCE, here, and is the person's choice when they submitted (the
+  // wizard reads it after its last await, lib/telemetry/signup-repair-marker.ts).
+  // The server cannot observe a withdrawal made later in another tab: the
+  // choice lives in the browser's storage. That value is used by at most the
+  // two attempts of THIS call, inside THIS request's after() step
+  // (recordSignupCompleted: the second only after a retryable failure of the
+  // first, within the total budget); nothing is queued, scheduled or retried
+  // after that step ends,
+  // and the wizard does no further signup_completed work after the action
+  // returns or redirects. Any later attempt is the later-visit repair, which
+  // re-reads the device's CURRENT choice and sends nothing without a yes.
+  // THE REDIRECT NEVER WAITS ON IT (Codex P3, 2026-12-05, registration
+  // latency, owner priority): the recording runs AFTER the response, through
+  // Next's after() (next/server), with the values read here; the bounded
+  // attempts (SIGNUP_RECORD_TOTAL_BUDGET_MS) no longer delay the onboarding
+  // redirect at all. It is still this request's work (after() runs it once
+  // the response is sent; nothing is queued beyond it), and a lost row is
+  // still the later-visit repair's.
+  // ONLY THE COMPLETING REQUEST (Codex P2, 2026-12-05): read AFTER the
+  // response, never before the onboarding write. When onboarded_at lies
+  // outside this request's complete_onboarding window (a resubmitted stale
+  // tab, or a concurrent tab that lost), the call is a repair (`repaired`:
+  // no account campaign, no caller metadata campaign, only an in-window
+  // first touch); otherwise it carries `completed_now`. A failed read is
+  // "not this request".
+  const analyticsConsent = parseAnalyticsConsent(formData.get("analytics_consent"));
+  if (analyticsConsent === "granted") {
+    const firstTouch = parseFirstTouchField(formData.get("analytics_first_touch"));
+    // The capture time travels with the campaign (Codex P2, 2026-12-05): if
+    // the call below becomes a repair (the onboarded_at read failed, or this
+    // request was not the completion), the recorder judges the campaign by
+    // its window instead of discarding it.
+    const firstTouchCapturedAt = parseFirstTouchCapturedAtField(formData.get("analytics_first_touch_captured_at"));
+    after(async () => {
+      let completedNow = false;
+      try {
+        const onboardedRead = await supabase
+          .from("profiles")
+          .select("onboarded_at")
+          .eq("id", user.id)
+          .maybeSingle();
+        completedNow =
+          !onboardedRead.error &&
+          onboardingCompletedInWindow(
+            (onboardedRead.data as { onboarded_at?: string | null } | null)?.onboarded_at,
+            completionWindowStart,
+            completionWindowEnd,
+          );
+      } catch {
+        completedNow = false;
+      }
+      const { options, campaignWithoutCaptureTime } = onboardingSignupRecordOptions({
+        completedNow,
+        firstTouch,
+        firstTouchCapturedAt,
       });
-    } catch (e) {
-      console.error("[completeOnboarding] addressed invitation accept failed", {
-        message: e instanceof Error ? e.message : String(e),
-      });
-    }
+      if (campaignWithoutCaptureTime) {
+        console.warn("[completeOnboarding] signup_completed repair: campaign has no capture time; not credited");
+      }
+      const signupOutcome = await recordSignupCompleted(user, null, analyticsConsent, options);
+      if (signupOutcome === "failed") {
+        console.warn("[completeOnboarding] signup_completed pending: the later-visit repair records it");
+      }
+    });
   }
 
   revalidatePath(`/${locale}/dashboard`);
@@ -453,6 +570,9 @@ export async function switchActiveRole(role: Role): Promise<void> {
  *  (`workers` | `companies` | `agencies`) happen in one transaction via
  *  the `public.add_role` RPC (migration 0007). Idempotent on retry. */
 export async function addRole(role: Role, formData?: FormData): Promise<void> {
+  // Writes the active role (add_role flips it): no memoised workspace /
+  // session resolution may outlive it (lib/supabase/request-scope.ts).
+  forgetReadOnlyScope();
   const supabase = await createClient();
   const {
     data: { user },

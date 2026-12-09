@@ -2,10 +2,13 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { test, expect, type Browser, type BrowserContext, type Locator, type Page, type Route } from "./prod-walk";
+import { closeOpenSyntheticNeedsOrFail } from "./prod-synthetic-needs";
 
 import { bearerOf, qaApi } from "./prod-qa-api";
 import { ORGANIZATION_PLAN_KEY } from "../../lib/billing/plans";
+import lt from "../../messages/lt.json";
 import { PROD_QA_MANAGER_EMAIL, PROD_QA_OWNER_EMAIL } from "../../lib/testing/prod-qa-guard";
+import { chooseDemandCountryIfEmpty } from "./demand-country";
 
 /**
  * PRODUCTION BILLING IN STRIPE TEST MODE — owner area 13 (Payments). Every step
@@ -61,6 +64,9 @@ const PAYER =
 const OTHER = BILLING_ORG === "gama" ? { slot: "owner", org: ALFA } : { slot: "manager", org: GAMA };
 const NEED_LABEL = "QA-SYNTHETIC apmokėjimo patikra";
 const NOTE = `QA-SYNTHETIC ${RUN}`;
+// The account page names a plan by its localized catalog name (planBoundary.plans.*),
+// never by its raw key; this walk runs on /lt, so it expects the lt name.
+const PLAN_NAME = lt.planBoundary.plans[ORGANIZATION_PLAN_KEY];
 const state = (slot: string) => resolve(__dirname, `.storage-state.prod-qa.${slot}.json`);
 const ENABLED =
   process.env.PROD_QA_WALK === "1" &&
@@ -172,6 +178,7 @@ async function createNeed(page: Page, n: number): Promise<"done" | "limit"> {
   await page.getByTestId("demand-next").click();
   const size = page.getByTestId("demand-team-size");
   if (await size.isVisible().catch(() => false)) await size.fill("1");
+  await chooseDemandCountryIfEmpty(page);
   await page.getByTestId("demand-next").click();
   await page.getByTestId("demand-create").click();
   const done = page.getByTestId("demand-done");
@@ -298,22 +305,31 @@ async function payWithTestCard(page: Page): Promise<void> {
 }
 
 /**
- * VAT logic (owner 2026-10-21): the €99/month Organization price is tax-exclusive
- * and Checkout runs Stripe Tax. With the LT address filled, the total due is
- * exactly €99.00 (no tax registration in the sandbox → 0%) or €119.79 (LT 21%).
+ * VAT logic (owner 2026-10-21): the START price (€95/month since the owner decision of
+ * 2026-11-29; €99 while the TEST price id still points at the former ORGANIZATION price)
+ * is tax-exclusive and Checkout runs Stripe Tax. With the LT address filled, the total due
+ * is exactly the net price (no tax registration in the sandbox → 0%) or net + LT 21%.
  * Any other total stops the walk BEFORE the pay button: nothing is submitted.
  */
 async function proveTestTotal(page: Page): Promise<void> {
-  const allowed = [/€\s?99\.00\b/, /€\s?119\.79\b/];
-  let seen: "99.00" | "119.79" | null = null;
+  // [net, gross with LT 21%] — START €95 first, the former €99 price until the TEST price id moves.
+  const totals = [
+    ["95.00", "114.95"],
+    ["99.00", "119.79"],
+  ] as const;
+  const shown = (t: string, amount: string) => new RegExp(`€\\s?${amount.replace(".", "\\.")}\\b`).test(t);
+  let seen: string | null = null;
+  let taxed = false;
   for (let i = 0; i < 15 && !seen; i += 1) {
     const text = await page.locator("body").innerText().catch(() => "");
-    if (allowed[1].test(text)) seen = "119.79";
-    else if (allowed[0].test(text)) seen = "99.00";
-    else await page.waitForTimeout(1_000);
+    for (const [net, gross] of totals) {
+      if (shown(text, gross)) { seen = gross; taxed = true; break; }
+      if (shown(text, net)) { seen = net; break; }
+    }
+    if (!seen) await page.waitForTimeout(1_000);
   }
-  expect(seen, "vat_total_unexpected: Checkout total is neither €99.00 nor €119.79 — not paying").not.toBeNull();
-  evidence(`7.15 checkout total=EUR ${seen} (${seen === "119.79" ? "LT VAT 21% applied" : "0% VAT: no test tax registration"})`);
+  expect(seen, "vat_total_unexpected: Checkout total is none of €95.00 / €114.95 / €99.00 / €119.79 — not paying").not.toBeNull();
+  evidence(`7.15 checkout total=EUR ${seen} (${taxed ? "LT VAT 21% applied" : "0% VAT: no test tax registration"})`);
 }
 
 /**
@@ -462,7 +478,7 @@ test("3 (7.16, 7.18, 7.17). the webhook activates the plan; a second checkout is
   evidence(`7.16/7.18 after webhook status=${view.status} within<=${POLL_MS / 1000}s`);
   expect(["active", "trialing"], `webhook_not_arrived: status=${view.status} after ${POLL_MS / 1000}s`).toContain(view.status);
   paidStatus = view.status;
-  await expect(page.getByTestId("account-billing-plan"), "the paid plan is named").toContainText(ORGANIZATION_PLAN_KEY);
+  await expect(page.getByTestId("account-billing-plan"), "the paid plan is named").toContainText(PLAN_NAME);
   await expect(page.getByTestId("account-billing-order"), "no second order button while subscribed").toHaveCount(0);
   await expect(page.getByTestId("billing-portal-open"), "the payer can manage the subscription").toBeVisible();
 
@@ -498,7 +514,7 @@ test("5 (7.18). persistence: a new browser context still shows the plan active",
   const view = await openAccount(page);
   evidence(`7.18 fresh context status=${view.status}`);
   expect(view.status, "the subscription persists").toBe(paidStatus || "active");
-  await expect(page.getByTestId("account-billing-plan")).toContainText(ORGANIZATION_PLAN_KEY);
+  await expect(page.getByTestId("account-billing-plan")).toContainText(PLAN_NAME);
   await ctx.close();
 });
 
@@ -611,4 +627,12 @@ test("9 (7.19). cleanup: subscription ended, run needs closed; refunds are a man
     expect(HOLDS_SUBSCRIPTION, `the walk's subscription is ended (status=${view.status})`).not.toContain(view.status);
   }
   await ctx.close();
+});
+
+// Owner order 2026-11-22: no synthetic need this walk posted — or an earlier
+// run left — stays open on the market, even when a step above failed
+// (tests/e2e/prod-synthetic-needs.ts; the workflow sweeps again in always()).
+test.afterAll(async () => {
+  test.setTimeout(120_000);
+  await closeOpenSyntheticNeedsOrFail("billing-test-mode");
 });

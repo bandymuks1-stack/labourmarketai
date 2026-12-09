@@ -6,8 +6,10 @@ import { listMyConnectionInvites, listSharedRequestsByClient } from "@/lib/agenc
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { listCompanyDemands } from "@/lib/scouting/scouting";
 
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 import {
   CLIENT_BRIDGE_CHAT_LIMIT,
+  CLIENT_BRIDGE_PARTNERS_PATH,
   type ClientBridgeChatResult,
   type ClientBridgeInvite,
   type ClientBridgeShareable,
@@ -24,10 +26,12 @@ import {
 export async function loadClientBridgeForChat(): Promise<ClientBridgeChatResult> {
   const company = await requireEmployerCompany();
   if (!company.ok) return { kind: "no-company" };
+  // The partners chip names the organization this answer was read for (round 7).
+  const partnersHref = workspaceHref(CLIENT_BRIDGE_PARTNERS_PATH, company.organizationId);
   try {
     const invitesState = await listMyConnectionInvites();
-    if (invitesState.kind === "needs-migration") return { kind: "needs-migration" };
-    if (invitesState.kind !== "ok") return { kind: "error" };
+    if (invitesState.kind === "needs-migration") return { kind: "needs-migration", partnersHref };
+    if (invitesState.kind !== "ok") return { kind: "error", partnersHref };
 
     const invites: ClientBridgeInvite[] = invitesState.rows
       .filter((r) => r.status === "pending")
@@ -41,7 +45,10 @@ export async function loadClientBridgeForChat(): Promise<ClientBridgeChatResult>
         listCompanyDemands(),
         listSharedRequestsByClient(active.map((a) => a.id)),
       ]);
-      const open = demands.filter((d) => d.status !== "closed" && d.status !== "draft");
+      // Own needs only: the share RPC accepts the caller's own rows, so a
+      // colleague's need offered here could only be refused. The same rows as
+      // the share picker on /partners (duplication audit ORG-4).
+      const open = demands.filter((d) => d.ownedByCaller && d.status !== "closed" && d.status !== "draft");
       const shared = new Set(
         shares.kind === "ok" ? shares.rows.map((s) => `${s.connectionId}:${s.requestId}`) : [],
       );
@@ -60,8 +67,8 @@ export async function loadClientBridgeForChat(): Promise<ClientBridgeChatResult>
       }
       shareable = shareable.slice(0, CLIENT_BRIDGE_CHAT_LIMIT);
     }
-    return { kind: "ok", invites, shareable, activeConnections: active.length };
+    return { kind: "ok", partnersHref, invites, shareable, activeConnections: active.length };
   } catch {
-    return { kind: "error" };
+    return { kind: "error", partnersHref };
   }
 }

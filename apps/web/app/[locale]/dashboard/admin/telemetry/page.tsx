@@ -403,7 +403,7 @@ export default async function AdminTelemetryPage({
                 </p>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="min-w-[760px] text-left text-xs">
+                  <table className="min-w-[1040px] text-left text-xs">
                     <thead className="border-b border-ink-600/60 text-text-muted">
                       <tr>
                         <th className="px-2 py-1 font-mono text-meta uppercase tracking-label">
@@ -422,7 +422,7 @@ export default async function AdminTelemetryPage({
                           {t("campaigns.col.registrationStarted")}
                         </th>
                         <th className="px-2 py-1 text-right font-mono text-meta uppercase tracking-label">
-                          {t("campaigns.col.signupCompleted")}
+                          {t("campaigns.col.registrationCompleted")}
                         </th>
                         <th className="px-2 py-1 text-right font-mono text-meta uppercase tracking-label">
                           {t("campaigns.col.returnedToJob")}
@@ -432,6 +432,18 @@ export default async function AdminTelemetryPage({
                         </th>
                         <th className="px-2 py-1 text-right font-mono text-meta uppercase tracking-label">
                           {t("campaigns.col.interest")}
+                        </th>
+                        <th className="px-2 py-1 text-right font-mono text-meta uppercase tracking-label">
+                          {t("campaigns.col.profileSaved")}
+                        </th>
+                        <th className="px-2 py-1 text-right font-mono text-meta uppercase tracking-label">
+                          {t("campaigns.col.profileMatchable")}
+                        </th>
+                        <th className="px-2 py-1 text-right font-mono text-meta uppercase tracking-label">
+                          {t("campaigns.col.journalEntrySaved")}
+                        </th>
+                        <th className="px-2 py-1 text-right font-mono text-meta uppercase tracking-label">
+                          {t("campaigns.col.jobSearch")}
                         </th>
                       </tr>
                     </thead>
@@ -459,13 +471,18 @@ export default async function AdminTelemetryPage({
                               c.returnedToJob,
                               c.compared,
                               c.interest,
+                              c.profileSaved,
+                              c.profileMatchable,
+                              c.journalEntrySaved,
+                              c.jobSearch,
                             ] as const
                           ).map((n, i) => (
                             <td
                               key={i}
                               className="px-2 py-1 text-right font-mono text-text-primary"
                             >
-                              {funnel.countsAreLowerBound ? `≥ ${n}` : n}
+                              {/* null = unknown (a signup lookup failed): no number, never a 0. */}
+                              {n === null ? "—" : funnel.countsAreLowerBound ? `≥ ${n}` : n}
                             </td>
                           ))}
                         </tr>

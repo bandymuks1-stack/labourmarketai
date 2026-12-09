@@ -68,7 +68,7 @@ describe("readPublicVacancyLocations", () => {
 
 describe("public_vacancy_locations_v1 SQL boundary", () => {
   const sql = readFileSync(
-    join(process.cwd(), "../../supabase/migrations/20261103130000_public_vacancy_locations_v1.sql"),
+    join(process.cwd(), "../../supabase/migrations/20261210092000_public_vacancy_locations_v1.sql"),
     "utf-8",
   );
   const body = sql.slice(sql.indexOf("as $$"), sql.lastIndexOf("$$;"));
@@ -101,7 +101,7 @@ describe("public_vacancy_locations_v1 SQL boundary", () => {
 
   it("ships a rollback that drops exactly this function", () => {
     const down = readFileSync(
-      join(process.cwd(), "../../supabase/rollbacks/20261103130000_public_vacancy_locations_v1.down.sql"),
+      join(process.cwd(), "../../supabase/rollbacks/20261210092000_public_vacancy_locations_v1.down.sql"),
       "utf-8",
     );
     expect(down).toMatch(/drop function if exists public\.public_vacancy_locations_v1\(p_ids uuid\[\]\);/);

@@ -85,6 +85,13 @@ export type CandidateActionabilityV1 =
 /** Interest states that mean the worker stepped back from this opportunity. */
 const WITHDRAWN_INTEREST = new Set(["withdrawn"]);
 
+/** The worker stepped back from THIS need (rule 3 below). Exported so a
+ *  server action that re-checks a single pair applies this same rule, never
+ *  a copy of it. */
+export function isInterestWithdrawn(interestStatus: string | null | undefined): boolean {
+  return WITHDRAWN_INTEREST.has((interestStatus ?? "").trim().toLowerCase());
+}
+
 /**
  * Employer-side shortlist states that are a FINAL decision on this
  * candidate for this need. `saved` / `interested` / `reviewed` are all
@@ -147,8 +154,7 @@ export function candidateActionability(
     return { kind: "not_actionable", reason: "worker_not_discoverable" };
   }
 
-  const interest = (input.interestStatus ?? "").trim().toLowerCase();
-  if (WITHDRAWN_INTEREST.has(interest)) {
+  if (isInterestWithdrawn(input.interestStatus)) {
     return { kind: "not_actionable", reason: "worker_withdrew_interest" };
   }
 
@@ -198,4 +204,24 @@ export const ACTIONABLE_LATER_CODE = "scouting.actionability.availableFrom";
  *  surface must say WHEN they are free rather than implying "now". */
 export function mayOfferEmployerActions(a: CandidateActionabilityV1): boolean {
   return a.kind === "actionable" || a.kind === "actionable_later";
+}
+
+/**
+ * Is this person part of a CLOSED need's history?
+ *
+ * Only on a closed need (`need_closed`), and only with a fact the need
+ * actually recorded about them: an interest signal that was not withdrawn, or
+ * any shortlist decision. A withdrawn interest is the worker's own "no" and
+ * stays out, exactly as on an open need. This never makes anyone actionable:
+ * `mayOfferEmployerActions` stays false for them.
+ */
+export function isClosedNeedHistory(
+  a: CandidateActionabilityV1,
+  facts: { readonly interestStatus: string | null; readonly shortlistStatus: string | null },
+): boolean {
+  if (a.kind !== "not_actionable" || a.reason !== "need_closed") return false;
+  const interest = (facts.interestStatus ?? "").trim().toLowerCase();
+  const shortlist = (facts.shortlistStatus ?? "").trim().toLowerCase();
+  if (shortlist !== "") return true;
+  return interest !== "" && !WITHDRAWN_INTEREST.has(interest);
 }

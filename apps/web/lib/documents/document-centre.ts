@@ -115,16 +115,19 @@ async function getOwnWorkerId(
 async function readVerificationByDocument(
   supabase: SupabaseClient,
   workerId: string,
+  documentId?: string,
 ): Promise<ReadonlyMap<
   string,
   { verification: DocumentVerificationState; verifiedAt: string | null }
 > | null> {
   try {
-    const { data, error } = await asAny(supabase)
+    const query = asAny(supabase)
       .from("worker_documents")
       .select("id, verification, verified_at")
-      .eq("worker_id", workerId)
-      .limit(DOC_CENTRE_VERIFICATION_READ_LIMIT);
+      .eq("worker_id", workerId);
+    const { data, error } = documentId
+      ? await query.eq("id", documentId).limit(1)
+      : await query.limit(DOC_CENTRE_VERIFICATION_READ_LIMIT);
     if (error) return null; // 42703 column absent, or any other failure
     const map = new Map<
       string,
@@ -231,29 +234,40 @@ async function readOwnJournalProofCounts(
   }
 }
 
-/** Compose the worker view. Every source degrades independently. */
-export async function getWorkerDocumentCentre(): Promise<WorkerDocumentCentre> {
+/** Compose the worker view. Every source degrades independently.
+ *
+ *  `workProof: false` is for callers that read only the inventory (the chat's
+ *  document gap, the assist attention): they skip the two journal work-proof
+ *  reads and get `NO_COUNTS`, the same "unknown" a single-document view gets.
+ *  The documents page and the reports hub keep the default. */
+export async function getWorkerDocumentCentre(
+  documentId?: string,
+  options: { readonly workProof?: boolean } = {},
+): Promise<WorkerDocumentCentre> {
   const supabase = await createClient();
   const [readiness, workerId] = await Promise.all([
-    listMyDocuments(),
+    documentId ? listMyDocuments(documentId) : listMyDocuments(),
     getOwnWorkerId(supabase),
   ]);
 
-  const workProof = workerId
-    ? await readOwnJournalProofCounts(supabase, workerId)
-    : NO_COUNTS;
+  // Independent of the verification reads below, so it runs beside them
+  // instead of before them. readOwnJournalProofCounts never rejects.
+  const workProofRead: Promise<WorkProofSummary> =
+    workerId && !documentId && options.workProof !== false
+      ? readOwnJournalProofCounts(supabase, workerId)
+      : Promise.resolve(NO_COUNTS);
 
   if (readiness.kind !== "ok") {
     return {
       inventory:
         readiness.kind === "error" ? { kind: "error" } : { kind: readiness.kind },
-      workProof,
+      workProof: await workProofRead,
     };
   }
 
   const verification =
     workerId !== null
-      ? await readVerificationByDocument(supabase, workerId)
+      ? await readVerificationByDocument(supabase, workerId, documentId)
       : null;
 
   // History (append-only events) is read ONLY to tell revoked from rejected;
@@ -304,7 +318,7 @@ export async function getWorkerDocumentCentre(): Promise<WorkerDocumentCentre> {
       attention: deriveDocumentAttention(documents),
       readiness,
     },
-    workProof,
+    workProof: await workProofRead,
   };
 }
 

@@ -1,4 +1,5 @@
 import type { WorkerPlayerCard } from "@/lib/player-card/player-card";
+import { isCurrentWork } from "@/lib/player-card/work-history-model";
 
 /**
  * LIVE WORK GRAPH — LEVEL 2: the authenticated professional's own context
@@ -39,7 +40,7 @@ export function buildWorkContext(card: WorkerPlayerCard): readonly WorkContextNo
   const currentNames = [
     ...new Set(
       card.workHistory
-        .filter((h) => h.current)
+        .filter(isCurrentWork)
         .map((h) => (h.organizationName ?? "").trim())
         .filter((n) => n.length > 0),
     ),
@@ -54,16 +55,16 @@ export function buildWorkContext(card: WorkerPlayerCard): readonly WorkContextNo
 
   const records: WorkContextNode = {
     key: "records",
-    status: card.evidenceEntries > 0 ? "done" : "absent",
-    count: card.evidenceEntries,
+    status: unreadable("evidenceEntries") ? "unknown" : card.evidenceEntries > 0 ? "done" : "absent",
+    count: unreadable("evidenceEntries") ? null : card.evidenceEntries,
     names: [],
     href: "/dashboard/journal#journal-entries",
   };
 
   const manager: WorkContextNode = {
     key: "manager",
-    status: card.managerConfirmations > 0 ? "done" : "absent",
-    count: card.managerConfirmations,
+    status: unreadable("managerConfirmations") ? "unknown" : card.managerConfirmations > 0 ? "done" : "absent",
+    count: unreadable("managerConfirmations") ? null : card.managerConfirmations,
     names: [],
     href: "/dashboard/journal#journal-entries",
   };
@@ -73,7 +74,7 @@ export function buildWorkContext(card: WorkerPlayerCard): readonly WorkContextNo
     status: unreadable("workHistory") ? "unknown" : card.workHistory.length > 0 ? "done" : "absent",
     count: unreadable("workHistory") ? null : card.workHistory.length,
     names: [],
-    href: "/cv#cv-work-history",
+    href: "/cv?tab=experience#cv-work-history",
   };
 
   // Skills the person's OWN records stand behind (journal-supported). A failed

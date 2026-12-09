@@ -153,6 +153,7 @@ The service-role client (`lib/supabase/admin.ts`, `createAdminClient()`,
 | `app/api/leads/route.ts` | **runtime** | **No** — writes `leads` only (anon funnel, §17.2) | ✅ legitimate; RLS-less by design for anonymous capture |
 | `lib/billing/subscription-store.ts` | **runtime** | **No** — billing tables only (Stripe TEST webhook; no user session exists) | ✅ legitimate; billing tables carry no authenticated write policy by design |
 | `lib/billing/customer-store.ts` | **runtime** | **No** — `billing_customers` only (Stripe TEST multi-subject v2: per-billing-subject customer mapping; webhook/checkout write side has no user session) | ✅ legitimate; same billing-table design — no authenticated write policy, service-role is the only write path; no chat table, nothing outbound |
+| `lib/billing/tax-evidence-store.ts` | **runtime** | **No** — `billing_tax_evidence` only (Stripe Tax evidence, owner order 2026-10-23: written by the signed webhook, which has no user session; the superadmin review list + "mark reviewed" re-check `isSuperadmin()` inside the module) | ✅ legitimate; same billing-table design — owner/admin SELECT only, no authenticated write policy, service role is the only write path; never edits an amount; no chat table, nothing outbound |
 | `lib/admin/billing-actions.ts` | **runtime** | **No** — billing tables only (admin manual pilot override, `isSuperadmin`-gated) | ✅ legitimate; same billing-table design |
 | `lib/billing/checkout-operations-store.ts` | **runtime** | **No** — `billing_checkout_operations` only (billing safety v1: the server-side checkout-operation identity the Stripe idempotency key derives from; written by the checkout route and the webhook, neither of which has a user-session write path) | ✅ legitimate; same billing-table design — admin SELECT only, no authenticated write policy, service role is the only write path; no chat table, nothing outbound |
 | `lib/billing/reconcile.ts` | **runtime** | **No** — READ-ONLY over `billing_subscriptions` / `billing_customers` / `payment_webhook_events` / `billing_checkout_operations` (billing safety v1 reconciliation report, `isSuperadmin`-gated) | ✅ legitimate; the last three are admin-SELECT via `public.is_admin()` (active_role only) while the app admin signal is dual, so the service role is the only read path that agrees with the app gate; writes nothing (`writesPerformed: 0`), never charges; no chat table, nothing outbound |
@@ -419,6 +420,15 @@ audit.
   `chat-visibility-rls.test.ts` caller inventory. Full design and acceptance
   evidence: `docs/handoffs/FIRST_PARTY_SUPPLY_BRIDGE_V1.md`.
 
+- `app/api/internal/commercial-requests/v1/route.ts` (2026-11-07) — the Agentai OS
+  pull of commercial requests. Behind its own `COMMERCIAL_REQUESTS_FEED_TOKEN`
+  machine secret (401 while unset). Service role is needed because no signed-in
+  user's RLS view holds these rows (RLS on, no policies), and it reads with the
+  `select` grant from `20260713190000`. Names, e-mail, company and description are
+  read only to recognise a test row; the body holds id, door, creation time, status,
+  admin link and that flag (`lib/staffing/commercial-requests-feed.ts`). Touches no
+  chat table and sends nothing.
+
 - `app/api/internal/capability-readback/v1/route.ts` (2026-10-22) — the
   Agentai OS capability readback. Behind the same `SUPPLY_FEED_BEARER_TOKEN`
   machine secret (503 while unset, 401 on a wrong token). Service role is
@@ -437,6 +447,17 @@ audit.
   table directly, writes nothing, touches no chat table, answers only for a
   still-usable addressed invitation, and grants nothing: acceptance still needs
   the session e-mail to equal the invited address (`20261003151100`).
+
+- **2026-11-13 — `lib/invitations/delivery-attempts.ts` and
+  `lib/invitations/delivery-retry-run.ts`** (invitation delivery reliability, owner
+  P0). The first records WHY a send failed through one service_role-only function,
+  `record_invitation_delivery_attempt_v1` (reason code, class, next retry — never an
+  address, never `delivery_status`). The second is the CRON_SECRET-only scheduled retry of
+  TEMPORARY failures of already-authorised partner referral sends; it calls only
+  service_role-only functions from migration `20261113190000` (RED, unapplied at the time
+  of writing) plus the existing `reissue_external_referral_v1` /
+  `mark_external_referral_delivery_v1`. Neither reads or writes a table directly or
+  touches a chat table. Pinned in the `chat-visibility-rls.test.ts` caller inventory.
 
 - **2026-09-17 — `lib/invitations/external-referral-receive.ts` and
   `lib/invitations/public-preview.ts`** (universal invitation / referral
@@ -521,3 +542,16 @@ audit.
   entry text, review note or name. The pure engine computes the forecast in memory;
   nothing is written (no forecast row, no signal consumed), no chat table is read,
   nothing is sent outbound.
+
+- **2026-12-01 — `lib/communication/attachment-cdn-purge.ts`** (owner order 2026-12-01,
+  chat attachment security; register OI-137). After a participant is removed, Supabase
+  Storage's Smart CDN could still serve that person an edge copy of a private-bucket file.
+  This module runs only after the caller's own `revoke_conversation_participant` succeeded
+  (the database decided the authority). With the service-role client it reads ONLY
+  `conversation_message_attachments.storage_path` of that one thread (paged under the
+  1000-row cap, id order), and calls Storage `purgeCache` for each path, which Supabase
+  accepts only with the service key. It is a chat-table READ under the service role,
+  justified because the remover's own session may not see every file of the thread
+  (`visible_from`), and a missed path would stay cached for the removed person. Paths are
+  never returned to the client or logged (counts only). It writes, copies, moves and
+  deletes nothing, and sends nothing outbound.

@@ -6,11 +6,16 @@ import {
   AUTH_CLIENT_MESSAGE_ROOTS,
   BASE_CLIENT_MESSAGE_ROOTS,
   CLIENT_MESSAGE_ROOTS,
+  LANDING_CLIENT_LANDING_KEYS,
+  LANDING_CLIENT_MESSAGE_ROOTS,
   MARKETING_CLIENT_MESSAGE_ROOTS,
+  NAVIGATION_CLIENT_MESSAGE_ROOTS,
   pickClientMessages,
+  pickInvitationProofMessages,
   pickMessages,
 } from "@/lib/i18n/client-messages";
 import { DASHBOARD_MODULES } from "@/lib/dashboard/dashboard-module-registry";
+import { ORGANIZATION_WORK_AREAS } from "@/lib/navigation/work-areas";
 import { activeLocales } from "@/lib/i18n/config";
 
 /**
@@ -40,7 +45,7 @@ import { activeLocales } from "@/lib/i18n/config";
  *  6. (marketing) tree  ⊆ MARKETING_CLIENT_MESSAGE_ROOTS;
  *     focus-landing     ⊆ MARKETING_CLIENT_MESSAGE_ROOTS (own provider);
  *  7. auth + onboarding ⊆ AUTH_CLIENT_MESSAGE_ROOTS;
- *  8. everything under [locale] WITHOUT a group provider (cv, invite,
+ *  8. everything under [locale] WITHOUT a group provider (cv,
  *     [...rest], the root layout/error/not-found) ⊆ BASE_CLIENT_MESSAGE_ROOTS,
  *     and the canonical landing dispatcher ⊆ the union of its two arms;
  *  9. a client file with a NON-literal useTranslations() call (whole-tree
@@ -118,6 +123,8 @@ interface DerivedClientUsage {
   /** Top-level roots of literal useTranslations("…") calls in reachable
    *  "use client" files. */
   literalRoots: Set<string>;
+  /** Every literal namespace a client file names, whole ("landing.entry"). */
+  literalNamespaces: Set<string>;
   /** Reachable "use client" files containing a NON-literal
    *  useTranslations(…) call (whole tree / variable namespace). */
   dynamicCallFiles: string[];
@@ -147,12 +154,14 @@ function deriveClientUsage(entryFiles: string[]): DerivedClientUsage {
     }
   }
   const literalRoots = new Set<string>();
+  const literalNamespaces = new Set<string>();
   const dynamicCallFiles = new Set<string>();
   for (const f of seen) {
     const src = readFileSync(f, "utf8");
     if (!src.slice(0, 300).includes('"use client"')) continue;
     for (const m of src.matchAll(/useTranslations\("([^"]+)"\)/g)) {
       literalRoots.add(m[1].split(".")[0]);
+      literalNamespaces.add(m[1]);
     }
     for (const m of src.matchAll(/useTranslations\((?!\s*")([^)]*)\)/g)) {
       dynamicCallFiles.add(
@@ -162,6 +171,7 @@ function deriveClientUsage(entryFiles: string[]): DerivedClientUsage {
   }
   return {
     literalRoots,
+    literalNamespaces,
     dynamicCallFiles: [...dynamicCallFiles].sort(),
     unresolved: [...unresolved].sort(),
   };
@@ -224,6 +234,13 @@ describe("every client-reachable namespace root is allowlisted (v1 union)", () =
     }
   });
 
+  it("dynamic roots: organization work areas the header can name", () => {
+    for (const area of ORGANIZATION_WORK_AREAS) {
+      const root = area.labelKey.split(".")[0];
+      expect(ALLOW.has(root), `work-area root "${root}" must be allowlisted`).toBe(true);
+    }
+  });
+
   it("dynamic roots: skill groups + demand draft forms", () => {
     expect(ALLOW.has("skillGroups")).toBe(true); // skillGroupLabelKey()
     expect(ALLOW.has("roleDashboards")).toBe(true); // i18nNamespace="roleDashboards.…"
@@ -266,19 +283,28 @@ describe("route-group provider subsetting (v2) — every group pick covers its t
     );
   });
 
-  it("focus-landing tree ⊆ MARKETING_CLIENT_MESSAGE_ROOTS", () => {
-    // FOCUS is the restored previous production landing. It rendered inside
-    // the (marketing) route group, whose layout supplied the provider; at
-    // `/{locale}` it mounts that SAME marketing pick itself, so it is a
-    // subset tree in its own right rather than a provider-less one.
+  it("focus-landing tree ⊆ LANDING_CLIENT_MESSAGE_ROOTS", () => {
+    // The landing mounts its OWN, smaller pick (a lighter first screen,
+    // 2026-11-12): only the roots its client components can reach.
     const usage = deriveClientUsage(
       treeEntries(join(LOCALE_DIR, "focus-landing")),
     );
     assertGroupCovered(
       usage,
-      MARKETING_CLIENT_MESSAGE_ROOTS,
+      LANDING_CLIENT_MESSAGE_ROOTS,
       "focus-landing",
     );
+    // Inside `landing` the pick is narrower still: every `landing.<key>` a
+    // client component of this tree names must be shipped, and none may read
+    // the whole `landing` namespace.
+    const landingKeys = [...usage.literalNamespaces]
+      .filter((n) => n === "landing" || n.startsWith("landing."))
+      .map((n) => n.split(".")[1] ?? "(whole namespace)");
+    const shipped: ReadonlySet<string> = new Set(LANDING_CLIENT_LANDING_KEYS);
+    expect(
+      landingKeys.filter((k) => !shipped.has(k)).sort(),
+      "focus-landing: a client component reads a landing.* namespace the landing pick does not ship",
+    ).toEqual([]);
   });
 
   it("auth tree ⊆ AUTH_CLIENT_MESSAGE_ROOTS", () => {
@@ -293,7 +319,7 @@ describe("route-group provider subsetting (v2) — every group pick covers its t
     assertGroupCovered(usage, AUTH_CLIENT_MESSAGE_ROOTS, "onboarding");
   });
 
-  it("provider-less trees (review, cv, invite, [...rest], root shell) ⊆ BASE_CLIENT_MESSAGE_ROOTS", () => {
+  it("provider-less trees (review, cv, [...rest], root shell) ⊆ BASE_CLIENT_MESSAGE_ROOTS", () => {
     // Every [locale] child WITHOUT its own provider must stay within the
     // root layout's minimal pick. Enumerated explicitly so a NEW top-level
     // route directory fails the inventory check below until it is either
@@ -302,7 +328,6 @@ describe("route-group provider subsetting (v2) — every group pick covers its t
       ...treeEntries(
         join(LOCALE_DIR, "business"),
         join(LOCALE_DIR, "cv"),
-        join(LOCALE_DIR, "invite"),
         join(LOCALE_DIR, "[...rest]"),
         // OAuth consent (owner directive 2026-08-29 §4) — a pure server
         // component: every oauthConsent string renders on the server, the
@@ -316,10 +341,37 @@ describe("route-group provider subsetting (v2) — every group pick covers its t
     assertGroupCovered(usage, BASE_CLIENT_MESSAGE_ROOTS, "provider-less trees");
   });
 
+  it("the invitation provider encloses the proof prompt and supplies only its exact namespace", () => {
+    const usage = deriveClientUsage(treeEntries(join(LOCALE_DIR, "invite")));
+    assertGroupCovered(usage, ["network"], "invite");
+    expect([...usage.literalNamespaces]).toEqual(["network.incoming.verify"]);
+    expect(() => pickInvitationProofMessages({ network: { incoming: {} } })).toThrow("Missing invitation proof translations");
+    const page = readFileSync(join(LOCALE_DIR, "invite", "[token]", "page.tsx"), "utf8");
+    expect(page.match(/<VerifyEmailPrompt\b/g)).toHaveLength(1);
+    expect(page).toMatch(
+      /<NextIntlClientProvider messages=\{pickInvitationProofMessages\(await getMessages\(\)\)\}>\s*<VerifyEmailPrompt\b[^>]*\/>\s*<\/NextIntlClientProvider>/,
+    );
+    for (const locale of activeLocales) {
+      const messages = JSON.parse(
+        readFileSync(join(ROOT, "messages", locale + ".json"), "utf8"),
+      ) as { network: { incoming: { verify: Record<string, string> } } };
+      const verify = messages.network.incoming.verify;
+      expect(verify.send, locale).toBeTruthy();
+      expect(pickInvitationProofMessages(messages)).toEqual({ network: { incoming: { verify } } });
+    }
+  });
+
+  it("the public directory supplies every namespace used by its controls", () => {
+    const usage = deriveClientUsage(treeEntries(join(LOCALE_DIR, "navigation")));
+    assertGroupCovered(usage, NAVIGATION_CLIENT_MESSAGE_ROOTS, "navigation");
+    const page = readFileSync(join(LOCALE_DIR, "navigation", "[section]", "page.tsx"), "utf8");
+    expect(page).toContain("pickMessages(await getMessages(), NAVIGATION_CLIENT_MESSAGE_ROOTS)");
+  });
+
   it("every [locale] child route tree is accounted for", () => {
     // Inventory pin: full-pick trees (dashboard, design) + subset trees
-    // (marketing, focus-landing, auth, onboarding) + provider-less trees
-    // (home, review, cv, invite, [...rest]). A new top-level directory must
+    // (marketing, focus-landing, auth, onboarding, invite, navigation) + provider-less trees
+    // (home, review, cv, [...rest]). A new top-level directory must
     // be classified here.
     const children = readdirSync(LOCALE_DIR)
       .filter((e) => statSync(join(LOCALE_DIR, e)).isDirectory())
@@ -333,6 +385,7 @@ describe("route-group provider subsetting (v2) — every group pick covers its t
       "dashboard",
       "focus-landing",
       "invite",
+      "navigation",
       "oauth",
       "onboarding",
     ]);
@@ -396,6 +449,12 @@ describe("each layout ships its pick, not the full tree", () => {
   it("(marketing) layout ships the MARKETING pick", () => {
     expect(layoutSrc("(marketing)", "layout.tsx")).toMatch(
       /NextIntlClientProvider[\s\S]{0,200}?messages=\{pickMessages\(\s*await getMessages\(\),\s*MARKETING_CLIENT_MESSAGE_ROOTS,?\s*\)\}/,
+    );
+  });
+
+  it("the landing ships its own, smaller pick", () => {
+    expect(layoutSrc("focus-landing", "focus-landing.tsx")).toMatch(
+      /NextIntlClientProvider[\s\S]{0,200}?messages=\{pickLandingMessages\(await getMessages\(\)\)\}/,
     );
   });
 

@@ -9,7 +9,7 @@
 > - Current page: `apps/web/messages/en.json` → `legal.cookies`
 >
 > **Open decisions:**
-> 1. [OWNER DECISION: add a consent banner before the analytics items in §4 are written, OR make telemetry strictly necessary / aggregate-only and remove `lm.attr.first`, `lm.funnel.*` and `lm.pilot.session`. **Today these items are written without consent and no banner exists.** This policy must not be published as written until one option is implemented.]
+> 1. **2026-11-03** · We process browser analytics data and record the optional sign-up completion event only after you explicitly agree to analytics in this browser. You can change your choice at any time via “Cookie settings” in the footer. [LAWYER: Confirm the 365-day term.]
 > 2. [LAWYER: whether any analytics exemption applies under Lithuanian law. Default reading: none for profile-linked analytics]
 > 3. [LAWYER: classification of the "functional" items in §3 that the user did not explicitly request (usage counters, recently viewed jobs)]
 > 4. [OWNER: confirm the sign-in cookie lifetime — library default, not set in our code]
@@ -41,7 +41,7 @@ These items do not need consent. Without them the service you asked for cannot w
 | `sb-<project>-auth-token-code-verifier` | cookie | short, for the sign-in step only | secures sign-in with Google (PKCE) |
 | `lm_active_workspace` | cookie (not readable by page scripts) | 180 days | remembers which workspace (personal or organisation) you are working in |
 | `lmai:command-finder-speech-consent:v1` | local storage | until you clear it | records that you accepted the voice-dictation notice |
-| `lm.oauth.trace` | session storage | until the tab closes | a random ID that helps us trace a failed sign-in |
+| `lm.consent.analytics.v1` | local storage | Choice valid for 365 days | Stores the choice and date to honour your decision. Expiry prompts a new choice without automatically deleting stored entries. |
 | `lm-chunk-reload` | session storage | until the tab closes | stops the page reloading in a loop after an update |
 
 ## 3. Preference and functional items
@@ -54,6 +54,7 @@ These remember choices you made, or keep your work while you use a feature.
 | `lm_tz` | cookie | 1 year | your time zone, so days and times show correctly |
 | `lm_hide_admin_ui` | cookie | 1 year | administrators only: whether admin controls are hidden. Changes no permissions |
 | `theme` | local storage | until you clear it | light or dark theme |
+| `lm.oauth.trace` | session storage | until the tab closes | a random ID that helps us trace a failed sign-in |
 | `lm.communication.writeLanguage` | local storage | until you clear it | the language you write messages in |
 | `lmai:voice-speech-language` | local storage | until you clear it | dictation language |
 | `lm.search-location.v1` | local storage | until you clear it | the search location you chose. It can be precise, and it stays on your device |
@@ -70,19 +71,21 @@ These remember choices you made, or keep your work while you use a feature.
 
 We measure how the product is used: which pages and steps people reach, sign-up steps, daily activity, and which campaign brought a visitor. Events are stored on our own servers, linked to your account if you are signed in.
 
-[OWNER DECISION: banner or drop] **These items are set only after you agree.** You can change your choice at any time in [OWNER DECISION: where the choice is changed, e.g. footer link "Cookie settings"].
+**We process browser analytics data and record the optional sign-up completion event only after you explicitly agree to analytics in this browser.** You can change your choice at any time via “Cookie settings” in the footer. Local analytics entries have no automatic expiry. Tab entries last until the tab closes. You can clear either earlier.
+
+To detect sign-up problems, we separately count how many accounts completed setup in the past 7 days. This total uses account setup timestamps and includes accounts even when analytics was declined.
 
 | Name | Type | Lifetime | Purpose |
 |---|---|---|---|
-| `lm.attr.first` | local storage | until you clear it | first-visit campaign data (`utm_*` tags, referring site, landing page). At sign-up this is copied into your account record |
+| `lm.attr.first` | local storage | until you clear it | Local storage. The first recorded visit can include campaign tags (utm_source, utm_medium, utm_campaign, utm_content), the referring site, the general path of the landing page and the capture time. Campaign details may be copied to a new account. The time helps check whether the visit preceded sign-up. |
 | `lm.funnel.last_seen_day` | local storage | until you clear it | the last day you were active, to count daily active users |
-| `lm.funnel.signup_pending` | local storage | until you clear it | marks that a sign-up is in progress |
-| `lm.pilot.session` | session storage | until the tab closes | a random session ID sent with each analytics event |
-| `lm.funnel.*` (for example `landing_fired`, `login_succeeded`) | session storage | until the tab closes | stops the same analytics event being counted twice |
+| `lm.funnel.signup_repair.<hash>` | local storage | until you clear it or withdraw analytics consent | For each account, local storage records whether this browser has finished checking its sign-up (counted, or not countable) or that the check is still pending. The marker name contains a reference derived from the account ID. It can be linked to the account. For 30 days after onboarding, we can count a missed sign-up on a later visit. Each account counts once. This limit applies to the check. |
+| `lm.pilot.session` | session storage | until the tab closes | A random identifier groups browser measurement events in one tab. |
+| `lm.funnel.<event>` (for example `lm.funnel.landing_fired`, `lm.funnel.login_succeeded`, `pricing_viewed.pricing`) | session storage | until the tab closes | stops the same analytics event being counted twice |
 
 If you do not agree, the product works the same.
 
-The analysis itself is based on our legitimate interest in improving the product (GDPR Art. 6(1)(f)). You can object to it (see the Privacy Policy, §10).
+We process browser analytics data only with your explicit consent. You can withdraw your consent at any time.
 
 ## 5. Services your browser contacts directly
 
@@ -96,7 +99,7 @@ The analysis itself is based on our legitimate interest in improving the product
 - Your browser settings let you delete cookies and site data (local and session storage) at any time.
 - If you delete the sign-in cookies, you are signed out.
 - Session storage is cleared when you close the tab.
-- [OWNER DECISION: the in-product consent choice for §4, once built]
+- You can change your choice at any time via “Cookie settings” in the footer. If you decline or withdraw, we remove available analytics entries from this browser and the current tab. If you are signed in, we also ask the server to clear campaign details from your account.
 
 ## 7. Changes
 

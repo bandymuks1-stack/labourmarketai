@@ -14,7 +14,7 @@ import { SKILL_RECOGNITION_STATUS } from "./language-packs/recognition-status";
  * meant a Latvian or Danish learner writing the exact same sentence still got
  * an empty CV — the "person with no experience" verdict, restored by language.
  *
- * This file proves the nine packs (da de et fi lv nl no pl sv) really close
+ * This file proves the packs (da de et fi lv nl no pl sv uk) really close
  * that, in the only way that counts: REAL sentences, through the ONE
  * recognizer, offline. A needle table nobody exercises is not coverage.
  */
@@ -120,6 +120,11 @@ describe("real learner sentences resolve in every pack language", () => {
       "Jag höll presentation, skrev rapport och teamarbete var viktigt",
       ["presenting", "report-writing", "teamwork"],
     ],
+    [
+      "uk",
+      "Презентувала проєкт, написала звіт і командна робота була важливою",
+      ["presenting", "report-writing", "teamwork"],
+    ],
   ];
 
   for (const [lang, text, expected] of CASES) {
@@ -148,6 +153,7 @@ describe("the needles stay narrow (no capability nobody claimed)", () => {
     ["da", "Jeg lagde fliser og malede vægge"],
     ["no", "Jeg la fliser og malte vegger"],
     ["sv", "Jag lade kakel och målade väggar"],
+    ["uk", "Клала плитку і фарбувала стіни"],
   ];
   for (const [lang, text] of NEUTRAL) {
     it(`${lang}: plain trade work yields NO transversal capability`, () => {

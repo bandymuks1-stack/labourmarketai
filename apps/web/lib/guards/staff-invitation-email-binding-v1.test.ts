@@ -279,6 +279,9 @@ describe("app: every acceptance door the product calls is one of the gated doors
     "accept_invitation_by_id_v1", // already requires invited_email = session e-mail
     "decline_invitation_v2", // gated here
     "decline_invitation_v1", // gated here
+    // 20261204130000 (review round 19): bound to the session e-mail of a
+    // NON-EMPTY address in its own body, and declines only a revived row.
+    "decline_invitation_by_id_v1",
     "get_invitation_preview_v2", // gated here
     "get_invitation_preview_v1", // gated here
   ]);
@@ -299,6 +302,13 @@ describe("app: every acceptance door the product calls is one of the gated doors
     expect(fnBody(live, "accept_invitation_by_id_v2")).toMatch(/v_invited <> v_email/);
     const v1 = read("supabase/migrations/20260827200000_relationship_invitations_v1.sql");
     expect(fnBody(v1, "accept_invitation_by_id_v1")).toMatch(/invited_email\) <> v_email|v_email/);
+  });
+
+  it("the by-id decline door stays bound to the session e-mail of an addressed row", () => {
+    const mig = read("supabase/migrations/20261204130000_invitation_registered_in_time_v1.sql");
+    expect(fnBody(mig, "decline_invitation_by_id_v1")).toMatch(
+      /nullif\(trim\(coalesce\(v_row\.invited_email, ''\)\), ''\) is null\s+or not public\.invitation_session_email_matches_v1\(v_row\.invited_email\)/,
+    );
   });
 
   it("the server actions pass the database outcome through unmapped (no swallowed refusal)", () => {
@@ -333,7 +343,7 @@ describe("app: the landing page shows the mismatch honestly", () => {
     expect(page).toMatch(/"email_mismatch",/);
   });
 
-  const LOCALES = ["en", "lt", "de", "nl", "pl", "ru"] as const;
+  const LOCALES = ["en", "lt", "de", "nl", "pl", "ru", "sv"] as const;
   for (const loc of LOCALES) {
     it(`${loc}: every key is present, real copy, no "demo"`, () => {
       const msgs = JSON.parse(read(`apps/web/messages/${loc}.json`));

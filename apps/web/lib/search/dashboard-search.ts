@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { listMyBookings } from "@/lib/booking/booking-actions";
 import { listMyDocuments } from "@/lib/documents/readiness";
 import { listMyFinanceRecords } from "@/lib/finance/finance";
-import { listManagedProjects } from "@/lib/projects/projects";
+import { listManagedProjectsResult } from "@/lib/projects/projects";
 import { listMyTasks } from "@/lib/tasks/tasks";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -13,6 +13,7 @@ import {
   buildSearchGroup,
   type DashboardSearchCandidate,
   type DashboardSearchGroup,
+  type DashboardSearchSource,
 } from "@/lib/search/dashboard-search-model";
 
 /**
@@ -23,7 +24,7 @@ import {
  * RLS-scoped read helpers their pages use (no second read path, no new
  * privilege, NO admin client anywhere in this layer):
  *
- *  - projects       → listManagedProjects()      (owns_company RLS)
+ *  - projects       → listManagedProjectsResult() (owns_company RLS)
  *  - tasks          → listMyTasks()              (assignee/creator; degrades
  *                                                 until the D2 migration)
  *  - finance        → listMyFinanceRecords()     (creator/company owner;
@@ -96,18 +97,29 @@ async function searchOwnJournal(
   }
 }
 
+/** Groups whose source was searched only in part (some of its records could
+ *  not be read). Kept beside the group, so the finder's JSON is unchanged. */
+const PARTLY_READ = new WeakSet<DashboardSearchGroup>();
+
 async function searchOwnProjects(
   nq: string,
 ): Promise<DashboardSearchGroup | null> {
   try {
-    const projects = await listManagedProjects();
-    const candidates: DashboardSearchCandidate[] = projects.map((p) => ({
+    // A failed read is NOT READ (null → `notRead`), never an empty group:
+    // "could not read your projects" is not "no project matches" (Codex P2
+    // on #3254).
+    const result = await listManagedProjectsResult();
+    if (result.status !== "ok") return null;
+    // Working list read, finished projects NOT: searched, but only in part.
+    const candidates: DashboardSearchCandidate[] = result.rows.map((p) => ({
       id: p.id,
       label: p.title?.trim() ? p.title : fallbackLabel(p.id),
       href: `/dashboard/projects/${p.id}`,
       haystacks: [p.title, p.city],
     }));
-    return buildSearchGroup("projects", candidates, nq);
+    const group = buildSearchGroup("projects", candidates, nq);
+    if (!result.finishedRead) PARTLY_READ.add(group);
+    return group;
   } catch {
     return null;
   }
@@ -223,6 +235,62 @@ async function searchOwnDocuments(
   }
 }
 
+/** The seven sources, in catalogue order, each read independently. */
+const SOURCE_SEARCHERS: readonly (readonly [
+  DashboardSearchSource,
+  (nq: string) => Promise<DashboardSearchGroup | null>,
+])[] = [
+  ["journal", searchOwnJournal],
+  ["projects", searchOwnProjects],
+  ["tasks", searchOwnTasks],
+  ["finance", searchOwnFinance],
+  ["conversations", searchOwnConversations],
+  ["bookings", searchOwnBookings],
+  ["documents", searchOwnDocuments],
+];
+
+export type DashboardSearchReport = {
+  readonly groups: readonly DashboardSearchGroup[];
+  /**
+   * Sources that produced NO group because they were not read: the read
+   * failed, the area is not enabled, or it does not apply to this caller (a
+   * non-worker has no document records). "Not read" is never "no match" —
+   * a consumer that reports an empty answer must name these (UNKNOWN ≠ 0).
+   */
+  readonly notRead: readonly DashboardSearchSource[];
+  /**
+   * Sources that WERE searched but only in part: some of their records could
+   * not be read (projects: the finished list). Their matches are in `groups`;
+   * a "no match" from them is not "nothing exists".
+   */
+  readonly partlyRead: readonly DashboardSearchSource[];
+};
+
+/**
+ * The SAME search, with what could not be searched stated. One read path:
+ * `getDashboardSearchGroups` below is this report's `groups`.
+ */
+export async function getDashboardSearchReport(
+  nq: string,
+  only?: readonly DashboardSearchSource[],
+): Promise<DashboardSearchReport> {
+  // A requested subset is applied BEFORE the total cap: with every source
+  // searched, six full groups fill the cap and the seventh is dropped, so a
+  // caller asking for that one source alone was told "nothing" while matches
+  // existed. Sources that were not asked for are not read at all.
+  const searchers = only ? SOURCE_SEARCHERS.filter(([source]) => only.includes(source)) : SOURCE_SEARCHERS;
+  const settled = await Promise.all(
+    searchers.map(async ([source, search]) => [source, await search(nq)] as const),
+  );
+  return {
+    groups: boundSearchGroups(
+      settled.map(([, g]) => g).filter((g): g is DashboardSearchGroup => g !== null),
+    ),
+    notRead: settled.filter(([, g]) => g === null).map(([source]) => source),
+    partlyRead: settled.filter(([, g]) => g !== null && PARTLY_READ.has(g)).map(([source]) => source),
+  };
+}
+
 /**
  * All grouped results for one normalized query — each source independently,
  * bounded by the model's per-source and total caps.
@@ -230,16 +298,5 @@ async function searchOwnDocuments(
 export async function getDashboardSearchGroups(
   nq: string,
 ): Promise<readonly DashboardSearchGroup[]> {
-  const groups = await Promise.all([
-    searchOwnJournal(nq),
-    searchOwnProjects(nq),
-    searchOwnTasks(nq),
-    searchOwnFinance(nq),
-    searchOwnConversations(nq),
-    searchOwnBookings(nq),
-    searchOwnDocuments(nq),
-  ]);
-  return boundSearchGroups(
-    groups.filter((g): g is DashboardSearchGroup => g !== null),
-  );
+  return (await getDashboardSearchReport(nq)).groups;
 }

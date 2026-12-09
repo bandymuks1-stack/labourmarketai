@@ -16,6 +16,7 @@
 import type { Role } from "@/lib/auth/actions";
 import type { Notification } from "@/lib/auth/context";
 import type { FeatureKey } from "@/lib/config/feature-availability";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 
 /** Counts the spine consumes — each one loaded by a per-surface helper that
  *  returns 0 on any missing-data state (rollout-safe, never fabricates). */
@@ -75,11 +76,9 @@ export interface SpineCounts {
    *  tell someone their own time off is waiting for their approval, and no
    *  review they could perform would ever clear it.
    *
-   *  0 for roles that never review (worker / client), and 0 while the leave
-   *  migration is unapplied — state-derived like pending-bookings, so
-   *  approving or rejecting IS what clears it. No seen-marker exists or is
-   *  needed. */
-  readonly pendingAbsenceReviews: number;
+   *  0 for roles that never review (worker / client). Null means the queue
+   *  could not be read. Approving or rejecting clears the signal. */
+  readonly pendingAbsenceReviews: number | null;
   /** CLIENT side of the agency ↔ client bridge (2026-09-24): connection
    *  invitations addressed to this person's e-mail still `pending` — a
    *  staffing agency is waiting on an answer. Accepting or declining on the
@@ -117,6 +116,10 @@ export interface SpineSignalDef {
    *  the nav tab and the module card then carry the same real count the
    *  bell shows. A signal without a featureKey badges no tab. */
   readonly featureKey?: FeatureKey;
+  /** The count is the ACTIVE organization's: the href names it (`?org=`,
+   *  lib/navigation/workspace-href.ts) so a click after a switch elsewhere
+   *  says so instead of showing another organization's list. */
+  readonly orgScoped?: true;
   readonly count: (c: SpineCounts) => number;
 }
 
@@ -144,11 +147,8 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
   {
     id: "pending-invitations",
     type: "pending_invitations",
-    // The invitations card (accept/decline) lives on the dashboard overview —
-    // accepting or declining there IS what clears the signal, so the overview
-    // tab may carry this count as a badge.
-    href: "/dashboard",
-    featureKey: "overview",
+    // The pending view combines both invitation systems represented by this count.
+    href: "/dashboard/network?view=pending-invitations",
     count: (c) => c.pendingInvitations,
   },
   {
@@ -160,7 +160,7 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // gated. The Activity Setup Hub renders the invitations panel for every
     // authenticated person, and accepting or declining there clears the
     // count. No featureKey: the hub is not a primary-nav tab.
-    href: "/dashboard/start",
+    href: "/dashboard/start#membership-invitations",
     count: (c) => c.pendingMembershipInvitations,
   },
   {
@@ -170,38 +170,41 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // door carries the accept / decline controls, so answering there IS
     // what clears it. No featureKey: partners is a door inside the company
     // workspace, not a primary-nav tab (the badge stays on the company card).
-    href: "/dashboard/company/partners",
+    // NOT orgScoped (PR #4014 round 13): `listMyConnectionInvites` reads the
+    // invites addressed to the ACCOUNT (every organization it answers for),
+    // so binding the active one would claim a scope the count was not read in.
+    href: "/dashboard/company/partners#pending-connection-invites",
     count: (c) => c.pendingConnectionInvites,
   },
   {
     id: "unread-messages",
     type: "unread_messages",
-    href: "/dashboard/communication",
+    href: "/dashboard/communication?view=unread",
     featureKey: "communication",
     count: (c) => c.unreadConversations,
   },
   {
     id: "incoming-service-requests",
     type: "incoming_service_requests",
-    href: "/dashboard/service-requests",
+    href: "/dashboard/service-requests?view=incoming-pending",
     count: (c) => c.pendingIncomingServiceRequests,
   },
   {
     id: "service-request-responses",
     type: "service_request_responses",
-    href: "/dashboard/service-requests",
+    href: "/dashboard/service-requests?view=responses",
     count: (c) => c.serviceRequestResponsesNew,
   },
   {
     id: "pending-bookings",
     type: "pending_bookings",
-    href: "/dashboard/bookings",
+    href: "/dashboard/bookings?view=incoming-pending",
     count: (c) => c.pendingIncomingBookings,
   },
   {
     id: "booking-responses",
     type: "booking_responses",
-    href: "/dashboard/bookings",
+    href: "/dashboard/bookings?view=responses",
     count: (c) => c.bookingResponsesNew,
   },
   {
@@ -212,7 +215,10 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // (state-derived; a withdrawn offer, or a placement the worker declined /
     // that ended, makes it wait again — `sharedNeedsAwaitingWorker`). No featureKey,
     // same reasoning as the connection invites above.
-    href: "/dashboard/company/partners",
+    // NOT orgScoped (PR #4014 round 10): `listSharedRequestsForAgency` counts
+    // the shares of EVERY agency the person owns, so binding the active one
+    // would claim a scope the count was not read in (as the absences below).
+    href: "/dashboard/company/partners?view=awaiting-offer#shared-requests-awaiting-offer",
     count: (c) => c.sharedRequestsAwaitingOffer,
   },
   {
@@ -222,16 +228,17 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // the company has not decided — accepting or declining on its own
     // scouting page clears it. No featureKey: scouting is a door inside the
     // company workspace.
-    href: "/dashboard/company/scouting",
+    href: "/dashboard/company/scouting?pendingOffers=candidates",
+    orgScoped: true,
     count: (c) => c.openCandidateOffers,
   },
   {
     id: "open-team-offers",
     type: "open_team_offers",
     // A brigade offered itself as one unit against one of this company's
-    // needs. The scouting page opens that need by default (most offers
-    // first), where accepting or declining clears it.
-    href: "/dashboard/company/scouting",
+    // needs. The focused scouting view shows all still offered rows.
+    href: "/dashboard/company/scouting?pendingOffers=teams",
+    orgScoped: true,
     count: (c) => c.openTeamOffers,
   },
   {
@@ -241,7 +248,7 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // what clears this signal — the count is derived from current task state
     // (like pending-bookings), never from a fake read marker. No featureKey:
     // tasks is a module card, not a primary-nav tab (badge stays card-level).
-    href: "/dashboard/tasks",
+    href: "/dashboard/tasks?view=attention",
     count: (c) => c.openTaskAttention,
   },
   {
@@ -252,8 +259,11 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // (same shape as pending-bookings). A person waiting on you, so it ranks
     // above passive news; no featureKey because absences is a module card,
     // not a primary-nav tab, so the badge stays card-level.
-    href: "/dashboard/absences",
-    count: (c) => c.pendingAbsenceReviews,
+    // NOT orgScoped (PR #4014 round 3): the count is the account-wide queue
+    // (`getManagerPendingAbsences`, every request the person may decide), so
+    // naming the active organization would claim a scope it was not read in.
+    href: "/dashboard/absences?view=pending#pending-absence-reviews",
+    count: (c) => c.pendingAbsenceReviews ?? 0,
   },
   {
     id: "new-job-matches",
@@ -265,7 +275,7 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
     // Passive news ranks below people waiting on you → last in the ladder.
     // No featureKey: opportunities is a module card, not a primary-nav tab
     // (the badge stays card-level via the module registry).
-    href: "/dashboard/opportunities",
+    href: "/dashboard/opportunities?view=new-matches#unseen-job-matches",
     count: (c) => c.newJobMatches,
   },
 ];
@@ -275,6 +285,8 @@ export const SPINE_SIGNALS: readonly SpineSignalDef[] = [
 export function buildSpineNotifications(
   counts: SpineCounts,
   role: Role,
+  /** The workspace the counts were read in (an org id or the personal sentinel). */
+  workspaceId: string | null = null,
 ): Notification[] {
   return SPINE_SIGNALS.flatMap((s) => {
     const count = s.count(counts);
@@ -288,7 +300,7 @@ export function buildSpineNotifications(
         read_at: null,
         created_at: "",
         count,
-        href: s.href,
+        href: s.orgScoped ? workspaceHref(s.href, workspaceId) : s.href,
       },
     ];
   });
@@ -320,6 +332,16 @@ const ORG_SIDE_EVENT_TYPES: ReadonlySet<string> = new Set([
   "event_booking_accepted",
   "event_booking_declined",
   "event_document_ack_completed",
+  // v12 B2B offers: the demand owner, and the team / agency that offered —
+  // all act for an organization.
+  "event_team_offer_received",
+  "event_team_offer_answered",
+  "event_team_offer_answered_accepted",
+  "event_team_offer_answered_declined",
+  "event_candidate_offer_received",
+  "event_candidate_offer_answered",
+  "event_candidate_offer_answered_accepted",
+  "event_candidate_offer_answered_declined",
 ]);
 const WORKER_SIDE_EVENT_TYPES: ReadonlySet<string> = new Set([
   "event_booking_proposed",

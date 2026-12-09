@@ -253,6 +253,16 @@ describe("Guard: the middleware carries the path and NOTHING else", () => {
     expect(src).not.toMatch(/deriveIsAdmin|requireSuperadmin|requireRoleOrRedirect/);
   });
 
+  it("strips the directory hint before forwarding non-GET actions without rebuilding their body", () => {
+    const gate = code(mw).split("function withGateHeaders(")[1];
+    const early = gate.indexOf('if (request.method !== "GET") return request;');
+    expect(early).toBeGreaterThan(0);
+    const prefix = gate.slice(0, early);
+    expect(prefix).toContain("request.headers.delete(DASHBOARD_DIRECTORY_HEADER)");
+    expect(prefix).not.toMatch(/new NextRequest|request\.(?:body|clone|formData|text|json|arrayBuffer)\b/);
+    expect(gate.indexOf("headers.set(DASHBOARD_DIRECTORY_HEADER, directory)")).toBeGreaterThan(early);
+  });
+
   it("computes the header value instead of trusting an inbound one", () => {
     // Both gate headers are WRITTEN by the middleware onto a fresh `Headers`
     // built from the request, which replaces any inbound value of the same
@@ -364,7 +374,7 @@ describe("Unit: the refusal reason becomes a sentence, never a token", () => {
     const refusable = ROLE_GATED_PREFIXES.flatMap((r) =>
       r.requirement.kind === "role" ? [r.requirement.role] : [],
     );
-    for (const locale of ["lt", "en", "ru", "nl", "de", "pl"]) {
+    for (const locale of ["lt", "en", "ru", "nl", "de", "pl", "sv"]) {
       const messages = JSON.parse(
         read(join(APP_ROOT, "messages", `${locale}.json`)),
       ) as { workspace: { accessNotice?: Record<string, string> } };
