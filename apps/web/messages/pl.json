@@ -21206,6 +21206,7 @@
     "title": "Państwa historia pracy u byłego pracodawcy",
     "organization": "{name} zachowała zapis Państwa pracy w tym miejscu.",
     "explain": "Na razie nic nie jest pokazywane ani dodawane: firma potwierdzi, że to Państwo są osobą z zapisu, a potem przyjmą go Państwo lub odrzucą w swoim profilu.",
+    "disclosure": "Po kontynuacji {name} zobaczy imię i nazwisko oraz adres e-mail Państwa.",
     "redeem": "To ja",
     "redeeming": "Wysyłanie…",
     "redeemedTitle": "Wysłano do firmy",

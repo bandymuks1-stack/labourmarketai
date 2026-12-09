@@ -10,8 +10,8 @@ import { Notice } from "@/components/ui/Notice";
 import {
   decideHistoryClaimAction,
   type HistoryClaimDecisionResult,
-  type HistoryClaimRow,
 } from "@/lib/organization-evidence/history-claim-actions";
+import type { HistoryClaimRow } from "@/lib/organization-evidence/history-claim-reads";
 
 /**
  * WHO CAME FOR A HISTORY LINK. One card per live claim: the roster name it

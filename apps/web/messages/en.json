@@ -21206,6 +21206,7 @@
     "title": "Your work history at a former employer",
     "organization": "{name} kept a record of work you did there.",
     "explain": "Nothing is shown or added yet: the company then confirms that you are the person in the record, and after that you accept or refuse it on your own profile.",
+    "disclosure": "If you continue, {name} will see your name and e-mail address.",
     "redeem": "This is me",
     "redeeming": "Sending…",
     "redeemedTitle": "Sent to the company",

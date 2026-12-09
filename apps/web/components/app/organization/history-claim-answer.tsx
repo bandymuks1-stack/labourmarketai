@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Notice";
 import { HistoryClaimRedeemForm } from "@/components/app/organization/history-claim-redeem-form";
-import { readHistoryClaimPreview } from "@/lib/organization-evidence/history-claim-actions";
+import { readHistoryClaimPreview } from "@/lib/organization-evidence/history-claim-reads";
 
 /** The shape of a link token: 32 random bytes, base64url. Anything else is
  *  not asked about at all. */
@@ -18,6 +18,9 @@ export function historyClaimTokenFrom(value: string | string[] | undefined): str
  * THE PERSON'S SIDE of a former employer's history link, on the person's own
  * profile — the page where every roster link has always been decided, so the
  * whole exchange has one address and no page of its own.
+ *
+ * Before the button it says what pressing it does: the organization sees the
+ * person's name and e-mail, so it can recognise who came.
  *
  * What it may say is deliberately thin: the organization's name, and nothing
  * about the person the record is about. A link that reached the wrong hands
@@ -73,6 +76,11 @@ export async function HistoryClaimAnswer({ token }: { token: string }) {
     <>
       {organization}
       <p className="text-sm leading-relaxed text-text-secondary">{t("explain")}</p>
+      {/* The consequence of pressing the button (decision 0032 keeps it): the
+          organization is shown who came, by name and e-mail, to recognise them. */}
+      <p className="text-sm font-medium leading-relaxed text-text-primary" data-testid="history-claim-disclosure">
+        {t("disclosure", { name: preview.organizationName ?? t("unnamedOrganization") })}
+      </p>
       <HistoryClaimRedeemForm
         token={token}
         labels={{

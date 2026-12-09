@@ -21206,6 +21206,7 @@
     "title": "Jūsų darbo istorija pas buvusį darbdavį",
     "organization": "{name} išsaugojo įrašą apie jūsų ten atliktą darbą.",
     "explain": "Kol kas niekas nerodoma ir nepridedama: įmonė patvirtins, kad įraše esate jūs, o tada jūs pats savo profilyje priimsite arba atsisakysite.",
+    "disclosure": "Jei tęsite, {name} matys jūsų vardą, pavardę ir el. pašto adresą.",
     "redeem": "Tai aš",
     "redeeming": "Siunčiama…",
     "redeemedTitle": "Išsiųsta įmonei",

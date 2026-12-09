@@ -34,7 +34,27 @@ begin
   end if;
 end $$;
 
-drop function if exists public.list_my_roster_link_organizations_v1();
+-- my_historical_organization_names_v2: back to its 20261020100000 definition, verbatim.
+create or replace function public.my_historical_organization_names_v2(p_org_ids uuid[])
+ returns table (organization_id uuid, display_name text, legal_name text)
+ language sql
+ stable security definer
+ set search_path to 'public'
+as $function$
+  select o.id, o.display_name, o.legal_name
+    from public.organizations o
+   where auth.uid() is not null
+     and o.id = any (p_org_ids[1:100])
+     and (
+       exists (select 1 from public.engagement_contexts ec
+                where ec.organization_id = o.id
+                  and ec.profile_id = auth.uid())
+       or exists (select 1 from public.organization_people op
+                   where op.organization_id = o.id
+                     and op.linked_profile_id = auth.uid()
+                     and op.link_state = 'linked'
+                     and op.link_method = 'worker_confirmed'));
+$function$;
 drop function if exists public.unlink_roster_person_v1(uuid, text);
 drop function if exists public.revoke_roster_history_claim_v1(uuid);
 drop function if exists public.decide_roster_history_claim_v1(uuid, text, text);

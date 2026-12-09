@@ -20741,6 +20741,7 @@
     "title": "Din arbejdshistorik hos en tidligere arbejdsgiver",
     "organization": "{name} har gemt en post om arbejde, du udførte der.",
     "explain": "Intet vises eller tilføjes endnu: virksomheden bekræfter derefter, at du er personen i posten, og bagefter accepterer eller afviser du den på din egen profil.",
+    "disclosure": "Hvis du fortsætter, kan {name} se dit navn og din e-mailadresse.",
     "redeem": "Det er mig",
     "redeeming": "Sender…",
     "redeemedTitle": "Sendt til virksomheden",

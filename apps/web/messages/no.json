@@ -8603,6 +8603,7 @@
     "title": "[EN] Your work history at a former employer",
     "organization": "[EN] {name} kept a record of work you did there.",
     "explain": "[EN] Nothing is shown or added yet: the company then confirms that you are the person in the record, and after that you accept or refuse it on your own profile.",
+    "disclosure": "Hvis du fortsetter, ser {name} navnet ditt og e-postadressen din.",
     "redeem": "Det er meg",
     "redeeming": "[EN] Sending…",
     "redeemedTitle": "[EN] Sent to the company",

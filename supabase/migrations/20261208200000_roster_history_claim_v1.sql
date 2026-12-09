@@ -38,8 +38,11 @@
 -- no worker row is created or changed: no work relationship arises. No
 -- organization_evidence_* row is inserted, updated or deleted: the history,
 -- its provenance and its state are exactly what they were. No name or e-mail
--- is ever compared to decide a link. No existing policy, trigger or function
--- is altered or dropped.
+-- is ever compared to decide a link. No existing policy or trigger is altered
+-- or dropped. ONE existing function is extended, not replaced in kind:
+-- my_historical_organization_names_v2 also names an organization whose roster
+-- OFFER to the caller is open (see WHO NAMED ME); its confirmed-link and
+-- engagement arms are unchanged, and the rollback restores it verbatim.
 --
 -- REVERSAL. The person: the existing respond_to_roster_link_v1 (refuse /
 -- withdraw). The organization: unlink_roster_person_v1 below (audited, with a
@@ -56,7 +59,7 @@ create table if not exists public.organization_person_history_claims (
   token_hash             text not null unique check (token_hash ~ '^[0-9a-f]{64}$'),
   status                 text not null default 'open'
                            check (status in ('open','redeemed','approved','rejected','revoked','expired')),
-  created_by             uuid not null references public.profiles(id) on delete cascade,
+  created_by             uuid references public.profiles(id) on delete set null,
   created_at             timestamptz not null default now(),
   expires_at             timestamptz not null default now() + interval '7 days',
   redeemed_by_profile_id uuid references public.profiles(id) on delete set null,
@@ -96,8 +99,12 @@ create policy organization_person_history_claims_select
 revoke all on public.organization_person_history_claims from public;
 revoke all on public.organization_person_history_claims from anon;
 revoke all on public.organization_person_history_claims from authenticated;
-grant select (id, organization_id, organization_person_id, status, created_by, created_at, expires_at,
-              redeemed_by_profile_id, redeemed_at, decided_by, decided_at, revoked_at)
+-- Neither the organization's actors (created_by, decided_by) nor its roster
+-- row id are readable here: a redeemer, even one the organization rejected,
+-- reads only the facts of their own act. Managers read through
+-- list_roster_history_claims_v1.
+grant select (id, organization_id, status, created_at, expires_at,
+              redeemed_by_profile_id, redeemed_at, decided_at, revoked_at)
   on public.organization_person_history_claims to authenticated;
 
 -- ── 1. OFFER ────────────────────────────────────────────────────────────────
@@ -125,14 +132,22 @@ begin
     return jsonb_build_object('outcome', 'invalid');
   end if;
 
-  select op.organization_id, op.link_state into v_org, v_state
+  -- One lock order everywhere (claim rows, then the roster row), as in
+  -- redeem and decide, so a re-offer racing a redemption waits, never deadlocks.
+  select op.organization_id into v_org
     from public.organization_people op
-   where op.id = p_person_id
-     for update;
+   where op.id = p_person_id;
   -- A row the caller may not manage answers exactly like a row that does not exist.
   if not found or not public.manages_organization(v_org) then
     return jsonb_build_object('outcome', 'not_found');
   end if;
+  perform 1 from public.organization_person_history_claims c
+    where c.organization_person_id = p_person_id and c.status in ('open', 'redeemed')
+    for update;
+  select op.link_state into v_state
+    from public.organization_people op
+   where op.id = p_person_id
+     for update;
   if v_state <> 'unlinked' then
     return jsonb_build_object('outcome', 'already_linked');
   end if;
@@ -284,8 +299,8 @@ end $function$;
 
 -- ── 3. CHECK ────────────────────────────────────────────────────────────────
 -- What the organization's manager reads to decide: the claim, the roster name
--- it is bound to, and WHO redeemed it (name and e-mail, which the redeemer was
--- told the organization would see). Managers of that organization only.
+-- it is bound to, and WHO redeemed it (name and e-mail; the redeemer is told
+-- so at the button: historyClaim.disclosure). Managers of that organization only.
 create or replace function public.list_roster_history_claims_v1(p_organization_id uuid)
 returns table (
   claim_id               uuid,
@@ -410,7 +425,8 @@ begin
     jsonb_build_object('organization_person_id', v_c.organization_person_id,
                        'offered_to_profile_id', v_c.redeemed_by_profile_id));
 
-  return jsonb_build_object('outcome', 'approved', 'offered_to_profile_id', v_c.redeemed_by_profile_id);
+  return jsonb_build_object('outcome', 'approved', 'offered_to_profile_id', v_c.redeemed_by_profile_id,
+                            'organization_person_id', v_c.organization_person_id);
 end $function$;
 
 -- The organization takes an unused or undecided claim back.
@@ -514,8 +530,8 @@ begin
   end if;
   insert into public.privacy_erasure_registry_v3
     (schema_name, table_name, column_name, parent, fk_rule_expected, treatment, decided_by, legal_review, legal_basis, note) values
-  ('public', 'organization_person_history_claims', 'created_by', 'profiles', 'cascade', 'allow_cascade', 'engineering', false,
-   'Art. 17(1)(a): an offer its maker''s account no longer backs is deleted with that account',
+  ('public', 'organization_person_history_claims', 'created_by', 'profiles', 'set null', 'set_null', 'engineering', false,
+   'Art. 17(3)(e): the organization keeps the trail that a link was offered; without the id it names nobody',
    'the manager who made the one-time link'),
   ('public', 'organization_person_history_claims', 'redeemed_by_profile_id', 'profiles', 'set null', 'set_null', 'engineering', false,
    'Art. 17(3)(e): the organization keeps the trail that a link was offered and answered; without the id it names nobody',
@@ -532,26 +548,38 @@ end $$;
 
 -- ── WHO NAMED ME ──────────────────────────────────────────────────────────
 -- A person reads the name of an organization only as its owner or member
--- (organizations_select). A FORMER worker is neither, so an offered or
--- confirmed roster link read "an organization" on their own profile — the
--- one place they decide whether the record is theirs. This returns, for the
--- caller's OWN roster links only (offered or confirmed), the organization's
--- id and name: the same two facts the claim preview already tells them, and
--- nothing else about the organization.
-create or replace function public.list_my_roster_link_organizations_v1()
-returns table (organization_id uuid, organization_name text)
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select distinct o.id,
-         coalesce(nullif(btrim(o.display_name), ''), nullif(btrim(o.legal_name), ''))
-    from public.organization_people op
-    join public.organizations o on o.id = op.organization_id
-   where op.linked_profile_id = (select auth.uid())
-     and op.link_state in ('link_proposed', 'linked');
-$$;
+-- (organizations_select). A FORMER worker is neither, so an OFFERED roster
+-- link read "an organization" on their own profile: the one place they decide
+-- whether the record is theirs. The existing reader of the names behind a
+-- person's own links, my_historical_organization_names_v2 (20261020100000),
+-- already names an organization they worked with or CONFIRMED a link to; it
+-- gains one arm: an organization whose offer to the caller is open
+-- (link_state = 'link_proposed', linked_profile_id = caller). The confirmed
+-- arm keeps its worker_confirmed predicate; nothing else is returned.
+create or replace function public.my_historical_organization_names_v2(p_org_ids uuid[])
+ returns table (organization_id uuid, display_name text, legal_name text)
+ language sql
+ stable security definer
+ set search_path to 'public'
+as $function$
+  select o.id, o.display_name, o.legal_name
+    from public.organizations o
+   where auth.uid() is not null
+     and o.id = any (p_org_ids[1:100])
+     and (
+       exists (select 1 from public.engagement_contexts ec
+                where ec.organization_id = o.id
+                  and ec.profile_id = auth.uid())
+       or exists (select 1 from public.organization_people op
+                   where op.organization_id = o.id
+                     and op.linked_profile_id = auth.uid()
+                     and op.link_state = 'linked'
+                     and op.link_method = 'worker_confirmed')
+       or exists (select 1 from public.organization_people op
+                   where op.organization_id = o.id
+                     and op.linked_profile_id = auth.uid()
+                     and op.link_state = 'link_proposed'));
+$function$;
 
 -- A SECURITY DEFINER function never inherits a default EXECUTE grant: state each.
 revoke all on function public.create_roster_history_claim_v1(uuid, text) from public;
@@ -575,6 +603,6 @@ grant execute on function public.revoke_roster_history_claim_v1(uuid) to authent
 revoke all on function public.unlink_roster_person_v1(uuid, text) from public;
 revoke all on function public.unlink_roster_person_v1(uuid, text) from anon;
 grant execute on function public.unlink_roster_person_v1(uuid, text) to authenticated;
-revoke all on function public.list_my_roster_link_organizations_v1() from public;
-revoke all on function public.list_my_roster_link_organizations_v1() from anon;
-grant execute on function public.list_my_roster_link_organizations_v1() to authenticated;
+revoke all on function public.my_historical_organization_names_v2(uuid[]) from public;
+revoke all on function public.my_historical_organization_names_v2(uuid[]) from anon;
+grant execute on function public.my_historical_organization_names_v2(uuid[]) to authenticated;

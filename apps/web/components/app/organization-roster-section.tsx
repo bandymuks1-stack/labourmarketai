@@ -17,7 +17,7 @@ import { RosterClaimInviteForm } from "@/components/app/roster-claim-invite-form
 import { HistoryClaimOfferForm } from "@/components/app/organization/history-claim-offer-form";
 import { HistoryClaimInbox } from "@/components/app/organization/history-claim-inbox";
 import { RosterUnlinkForm } from "@/components/app/organization/roster-unlink-form";
-import { readHistoryClaims } from "@/lib/organization-evidence/history-claim-actions";
+import { readHistoryClaims } from "@/lib/organization-evidence/history-claim-reads";
 import { resolveEvidenceOrganization } from "@/lib/organization-evidence/evidence-org-context";
 
 /**
@@ -209,6 +209,10 @@ export async function OrganizationRosterSection({
       already_on_roster: t("historyClaim.errors.alreadyOnRoster"),
       not_live: t("historyClaim.errors.notLive"),
       needs_migration: t("historyClaim.errors.needsMigration"),
+      // The offer's own refusals (create_roster_history_claim_v1).
+      already_linked: t("historyClaim.errors.alreadyLinked"),
+      awaiting_decision: t("historyClaim.errors.awaitingDecision"),
+      rate_limited: t("historyClaim.errors.rateLimited"),
       error: t("historyClaim.errors.error"),
     },
   } as const;

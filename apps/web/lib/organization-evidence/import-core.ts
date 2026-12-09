@@ -3867,17 +3867,22 @@ export async function listSubjectRosterLinks(
 
   // WHO NAMED ME. The join above reads the organization only for its owner or
   // members; a FORMER worker is neither, and their own offer and history then
-  // read "an organization". The narrow subject read names the organizations
-  // behind the caller's OWN roster links and nothing else. Asked only when a
-  // name is missing; where the function is not there yet the name stays
-  // unknown, exactly as before.
+  // read "an organization". The existing reader of the names behind the
+  // caller's OWN links (`my_historical_organization_names_v2`) names them, and
+  // nothing else. Asked only when a name is missing; where it cannot answer,
+  // the name stays unknown, exactly as before.
   let links = joined;
-  if (joined.some((l) => !l.organizationName && l.linkState !== "unlinked")) {
-    const namesRes = await db(caller.supabase).rpc("list_my_roster_link_organizations_v1");
+  const unnamed = [
+    ...new Set(joined.filter((l) => !l.organizationName && l.linkState !== "unlinked").map((l) => l.organizationId)),
+  ];
+  if (unnamed.length > 0) {
+    const namesRes = await db(caller.supabase).rpc("my_historical_organization_names_v2", {
+      p_org_ids: unnamed.slice(0, 100),
+    });
     if (!namesRes.error) {
       const names = new Map(
-        ((namesRes.data ?? []) as { organization_id: string; organization_name: string | null }[]).map(
-          (n) => [n.organization_id, orgDisplayName(n.organization_name, null)] as const,
+        ((namesRes.data ?? []) as { organization_id: string; display_name: string | null; legal_name: string | null }[]).map(
+          (n) => [n.organization_id, orgDisplayName(n.display_name, n.legal_name)] as const,
         ),
       );
       links = joined.map((l) =>

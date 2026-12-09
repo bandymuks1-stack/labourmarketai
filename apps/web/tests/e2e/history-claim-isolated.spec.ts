@@ -226,6 +226,9 @@ test("H-2. a bystander who is forwarded the link learns nothing and cannot use i
   await expect(main, "the roster person's name is NOT").not.toContainText(ROSTER_NAME);
   await expect(main, "nor any hours").not.toContainText("1680");
   await expect(main, "nor any date of the record").not.toContainText("2019-03-01");
+  // Before the button it says what pressing it does: the company will see
+  // who came, by name and e-mail.
+  await expect(oth.getByTestId("history-claim-disclosure"), "the consequence is said first").toContainText(CO_ORG);
 
   // A bystander CAN press it — and that is the point of the next step: the
   // company, not the link, decides who the record is about.
@@ -316,7 +319,7 @@ test("H-3/H-4/H-5. the former worker joins with ANOTHER address, is confirmed, a
 
 // ── H-5b: the CV ────────────────────────────────────────────────────────────
 
-test("H-5b. the employer reads as FORMER in the person's own history, the work as organization-reported", async () => {
+test("H-5b. the former employer is named in the person's own history, and no work relationship arises", async () => {
   const ex = as(EX_NEW);
   // No active relationship exists anywhere, which is what makes it former.
   expect(
@@ -373,9 +376,13 @@ test("H-6. every record is exactly what it was, and nobody else can read it", as
   ).toBe("former_employee");
 
   const oth = as(OTH);
+  // A negative check only means something on a rendered page: wait for the
+  // page's own content first, then look for what must be absent.
   await oth.goto(`${BASE}/en/dashboard/profile`);
+  await expect(oth.getByTestId("profile-destinations").first()).toBeVisible({ timeout: 30_000 });
   await expect(oth.locator("body"), "the bystander sees none of it").not.toContainText(CO_ORG);
   await oth.goto(`${BASE}/en/dashboard/work-in-numbers`);
+  await expect(oth.getByTestId("work-in-numbers").first()).toBeVisible({ timeout: 30_000 });
   await expect(oth.locator("body")).not.toContainText(CO_ORG);
 });
 

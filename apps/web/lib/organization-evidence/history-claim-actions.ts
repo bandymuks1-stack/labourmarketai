@@ -8,6 +8,8 @@ import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
 import { outboundLinkOrigin } from "@/lib/domain/canonical";
+import { locales } from "@/lib/i18n/config";
+import { emitHistoryLinkOfferedNotification } from "@/lib/notifications/event-emitters";
 
 /**
  * FORMER WORKER ↔ ORGANIZATION HISTORY, the app side of
@@ -70,7 +72,9 @@ export async function createHistoryClaimAction(
   if (!user) return { ok: false, code: "auth" };
 
   const personId = String(form.get("person_id") ?? "").trim();
-  const locale = String(form.get("locale") ?? "").trim() || "en";
+  const requestedLocale = String(form.get("locale") ?? "").trim();
+  // Only a supported locale goes into the link; anything else is the default.
+  const locale = (locales as readonly string[]).includes(requestedLocale) ? requestedLocale : "en";
   if (!UUID.test(personId)) return { ok: false, code: "invalid" };
 
   const token = randomBytes(32).toString("base64url");
@@ -153,6 +157,17 @@ export async function decideHistoryClaimAction(
 
   const outcome = outcomeOf(data);
   revalidatePath("/[locale]/dashboard/company/people", "page");
+  if (outcome === "approved") {
+    // The approval put the row into the existing offer state: tell the person,
+    // exactly as a manager's ordinary offer does (roster-link-actions). The
+    // emitter never throws and never decides.
+    const offered = data as { offered_to_profile_id?: unknown; organization_person_id?: unknown } | null;
+    const profileId = typeof offered?.offered_to_profile_id === "string" ? offered.offered_to_profile_id : null;
+    const personId = typeof offered?.organization_person_id === "string" ? offered.organization_person_id : null;
+    if (profileId && personId) {
+      await emitHistoryLinkOfferedNotification({ personId, profileId, actorProfileId: user.id });
+    }
+  }
   if (outcome === "approved" || outcome === "rejected" || outcome === "revoked") {
     return { ok: true, outcome };
   }
@@ -230,71 +245,6 @@ export async function redeemHistoryClaimAction(
     code: (known as readonly string[]).includes(outcome)
       ? (outcome as (typeof known)[number])
       : "error",
-  };
-}
-
-export type HistoryClaimPreview =
-  | { readonly state: "open" | "redeemed" | "approved" | "rejected"; readonly organizationName: string | null }
-  | { readonly state: "unavailable" }
-  | { readonly state: "needs_migration" };
-
-/** What the holder of a link is told before acting: the organization's name only. */
-export async function readHistoryClaimPreview(token: string): Promise<HistoryClaimPreview> {
-  const supabase = await createClient();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabase as any).rpc("get_roster_history_claim_preview_v1", {
-    p_token: token,
-  });
-  if (error) return { state: missing(error) ? "needs_migration" : "unavailable" };
-  const outcome = outcomeOf(data);
-  if (outcome === "open" || outcome === "redeemed" || outcome === "approved" || outcome === "rejected") {
-    return {
-      state: outcome,
-      organizationName:
-        ((data as { organization_name?: unknown } | null)?.organization_name as string | null) ?? null,
-    };
-  }
-  return { state: "unavailable" };
-}
-
-export type HistoryClaimRow = {
-  readonly claimId: string;
-  readonly personId: string;
-  readonly rosterName: string;
-  readonly status: string;
-  readonly createdAt: string;
-  readonly expiresAt: string;
-  readonly redeemedAt: string | null;
-  readonly redeemerName: string | null;
-  readonly redeemerEmail: string | null;
-};
-
-/** The organization's live claims: open ones and those waiting for its answer. */
-export async function readHistoryClaims(
-  organizationId: string,
-): Promise<{ rows: readonly HistoryClaimRow[]; unavailable: boolean }> {
-  if (!UUID.test(organizationId)) return { rows: [], unavailable: false };
-  const supabase = await createClient();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data, error } = await (supabase as any).rpc("list_roster_history_claims_v1", {
-    p_organization_id: organizationId,
-  });
-  // A read that failed is UNKNOWN, never "there are none" (SEP-7).
-  if (error) return { rows: [], unavailable: true };
-  const rows = (Array.isArray(data) ? data : []) as Array<Record<string, unknown>>;
-  return {
-    unavailable: false,
-    rows: rows.map((r) => ({
-      claimId: String(r.claim_id ?? ""),
-      personId: String(r.organization_person_id ?? ""),
-      rosterName: String(r.roster_name ?? ""),
-      status: String(r.status ?? ""),
-      createdAt: String(r.created_at ?? ""),
-      expiresAt: String(r.expires_at ?? ""),
-      redeemedAt: (r.redeemed_at as string | null) ?? null,
-      redeemerName: (r.redeemer_name as string | null) ?? null,
-      redeemerEmail: (r.redeemer_email as string | null) ?? null,
-    })),
   };
 }
 

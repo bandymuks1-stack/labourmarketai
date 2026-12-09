@@ -21206,6 +21206,7 @@
     "title": "Din arbetshistorik hos en tidigare arbetsgivare",
     "organization": "{name} har sparat en post om arbete du gjorde där.",
     "explain": "Inget visas eller läggs till ännu: företaget bekräftar att du är personen i posten, och därefter tackar du ja eller nej på din egen profil.",
+    "disclosure": "Om du fortsätter ser {name} ditt namn och din e-postadress.",
     "redeem": "Det är jag",
     "redeeming": "Skickar…",
     "redeemedTitle": "Skickat till företaget",
