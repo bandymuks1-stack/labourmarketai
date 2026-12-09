@@ -5840,8 +5840,8 @@
     "faqTitle": "FAQ om priser",
     "faq": [
       {
-        "q": "Hvorfor kun én betalt plan lige nu?",
-        "a": "Alle organisationer — arbejdsgivere, vikarbureauer, entreprenører og uddannelsesudbydere — får det samme produkt. Det, der ændrer sig, er omfanget: 1 aktiv stilling gratis og ingen fast grænse for aktive stillinger for 95 €/måned."
+        "q": "Er produktet det samme for alle organisationer?",
+        "a": "Ja. Alle organisationer — arbejdsgiver, udbyder af bemanding, entreprenør eller uddannelsesudbyder — får det samme produkt. Det, der ændrer sig, er skalaen: 1 aktiv stilling gratis, og ingen fast grænse for aktive stillinger i de betalte planer, fra START til 95 €/måned."
       },
       {
         "q": "Forbliver gratisniveauet gratis?",
@@ -5873,7 +5873,7 @@
     "ctaStartFree": "Start gratis på din organisationskonto",
     "ctaSubscribe": "Aktivér i din organisationskonto",
     "faqClosed": [
-      "Alle organisationer — arbejdsgiver, udbyder af bemanding, entreprenør eller uddannelsesudbyder — får det samme produkt og det samme betalte abonnement, der tilbydes lige nu. Onlinebetaling er ikke åben endnu, så intet opkræves i dag.",
+      "Ja. Alle organisationer — arbejdsgiver, udbyder af bemanding, entreprenør eller uddannelsesudbyder — får det samme produkt. Onlinebetaling er ikke åben endnu, så intet opkræves i dag.",
       "Ja. Personer forbliver gratis, og det er gratis at registrere en organisation og angive dens behov for arbejdskraft.",
       "Onlinebetaling er endnu ikke åben for offentligheden, så intet kan købes her. Registrering og angivelse af behov for arbejdskraft er gratis.",
       "START-abonnementet har ingen fast grænse for aktive stillinger. Onlinebetaling er ikke åben endnu; en grænse for det gratis abonnement gælder kun for en organisation, hvis konto viser fakturering som aktiv, og den konto viser så grænsen. Normal beskyttelse mod misbrug, såsom grænser for antal forespørgsler, gælder stadig."
@@ -11211,7 +11211,7 @@
       "downgrade": "Skift til {plan} ved periodens udløb",
       "working": "Skifter…",
       "error": "Planen kunne ikke skiftes",
-      "note": "En opgradering gælder med det samme, og Stripe opkræver forskellen for resten af perioden. En mindre plan gælder fra udløbet af den betalte periode. Intet, du har registreret, slettes.",
+      "note": "En opgradering gælder med det samme; Stripe lægger den forholdsmæssige forskel for resten af perioden på din næste faktura. En mindre plan gælder fra udløbet af den betalte periode. Intet, du har registreret, slettes.",
       "doneNow": "Planen er skiftet. Den vises her, når betalingsudbyderen har bekræftet den.",
       "donePeriodEnd": "Skiftet er planlagt til udløbet af den aktuelle periode.",
       "keep": "Behold {plan} (annullerer et planlagt skift til en mindre plan)",

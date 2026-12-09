@@ -1008,8 +1008,8 @@
     "eyebrow": "[EN] Pricing",
     "faq": [
       {
-        "q": "Miks on praegu ainult üks tasuline plaan?",
-        "a": "Iga organisatsioon — tööandja, personaliteenuse pakkuja, töövõtja või koolitaja — saab sama toote. Muutub vaid maht: 1 aktiivne ametikoht tasuta ja hinnaga 95 €/kuu pole aktiivsetel ametikohtadel kindlat piiri."
+        "q": "Kas toode on kõigile organisatsioonidele sama?",
+        "a": "Jah. Iga organisatsioon — tööandja, personalirendi pakkuja, töövõtja või koolitaja — saab sama toote. Erineb maht: 1 aktiivne ametikoht tasuta ning tasulistes pakettides, alates START-ist 95 €/kuus, pole aktiivsete ametikohtade arvul kindlat piiri."
       },
       {
         "q": "Kas Tasuta tase jääb tasuta?",
@@ -2682,7 +2682,7 @@
       "downgrade": "Vaheta perioodi lõpus paketile {plan}",
       "working": "Muudame…",
       "error": "Paketti ei õnnestunud muuta",
-      "note": "Suurem pakett hakkab kehtima kohe ja Stripe arvestab vahe ülejäänud perioodi eest. Väiksem pakett hakkab kehtima tasutud perioodi lõpus. Midagi salvestatust ei kustutata.",
+      "note": "Suurem pakett hakkab kehtima kohe; Stripe lisab ülejäänud perioodi proportsionaalse vahe järgmisele arvele. Väiksem pakett hakkab kehtima tasutud perioodi lõpus. Midagi salvestatust ei kustutata.",
       "doneNow": "Pakett on muudetud. See ilmub siia, kui makseteenuse pakkuja selle kinnitab.",
       "donePeriodEnd": "Muudatus on kavandatud jooksva perioodi lõppu.",
       "keep": "Jää paketile {plan} (tühistab plaanitud ülemineku väiksemale paketile)",

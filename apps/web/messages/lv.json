@@ -1008,8 +1008,8 @@
     "eyebrow": "Cenas",
     "faq": [
       {
-        "q": "Kāpēc pašlaik tikai viens maksas plāns?",
-        "a": "Katra organizācija — darba devējs, personāla nodrošinātājs, darbuzņēmējs vai mācību iestāde — saņem to pašu produktu. Atšķiras tikai mērogs: 1 aktīva pozīcija bez maksas, bet par 95 €/mēn. — bez noteikta aktīvo pozīciju ierobežojuma."
+        "q": "Vai produkts visām organizācijām ir vienāds?",
+        "a": "Jā. Katra organizācija — darba devējs, personāla nodrošinātājs, darbuzņēmējs vai mācību iestāde — saņem to pašu produktu. Atšķiras mērogs: 1 aktīva pozīcija bez maksas, un maksas plānos, sākot ar START par 95 €/mēnesī, nav noteikta aktīvo pozīciju ierobežojuma."
       },
       {
         "q": "Vai bezmaksas līmenis paliks bezmaksas?",
@@ -2682,7 +2682,7 @@
       "downgrade": "Pāriet uz {plan} perioda beigās",
       "working": "Mainām…",
       "error": "Plānu neizdevās mainīt",
-      "note": "Lielāks plāns stājas spēkā uzreiz, un Stripe aprēķina starpību par atlikušo periodu. Mazāks plāns stājas spēkā apmaksātā perioda beigās. Nekas no ierakstītā netiek dzēsts.",
+      "note": "Lielāks plāns stājas spēkā uzreiz; Stripe proporcionālo starpību par atlikušo periodu pievieno nākamajam rēķinam. Mazāks plāns stājas spēkā apmaksātā perioda beigās. Nekas no ierakstītā netiek dzēsts.",
       "doneNow": "Plāns ir mainīts. Tas šeit parādīsies, kad maksājumu pakalpojumu sniedzējs to apstiprinās.",
       "donePeriodEnd": "Izmaiņas ir ieplānotas pašreizējā perioda beigās.",
       "keep": "Palikt plānā {plan} (atceļ ieplānoto pāreju uz mazāku plānu)",
