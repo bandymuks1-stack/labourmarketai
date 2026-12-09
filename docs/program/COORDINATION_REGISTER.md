@@ -44,7 +44,7 @@ The owner ordered a read-only audit of every parked PR (cloud session, 2026-12-0
 - Reconcile #3320 and #3230 into one notification and alert mechanism.
 - Resume #3221 and #2996 only from their verified PR heads, `4a3e2f71d` and `9b6c3c8a6`. Their branches now hold other work, which is kept.
 - Give #3924, the dependency and CI updates, #3903 and #3307 to free agents.
-- **At most 10 open PRs.** No parallel branches and no duplicate work.
+- **At most 20 open PRs, about 10 active work items** (owner, 2026-12-09, settled). No parallel branches and no duplicate work.
 - Do not stop the payment chain. Keep slots for critical security fixes.
 - One consolidated SQL approval packet, with a separate decision, risk and apply order per PR. It is below.
 - Merges, SQL migrations and production deploys happen only with a separate owner approval.
@@ -58,6 +58,10 @@ The owner ordered a read-only audit of every parked PR (cloud session, 2026-12-0
 - no duplicate alert to the same recipient, and reminders stop once the item is resolved;
 - one delivery ledger, one recipient resolution and one cron sweep;
 - cron enabled as part of the shared deployment.
+
+**Owner directive, 2026-12-09 (later the same day, binding):** finish the project now — no artificial blockers, no re-raised settled questions; check decisions, documents and permissions before asking; merge and deploy under the approval rules in force; the coordinator organizes all agents. Recorded in `AGENTS.md` § Finish the platform. **NAV source permission is obtained**: keep NAV in #2993, no further approval. Owner decisions of the same day: #4017 fixes all four remaining access gaps in the same PR; #3980 fixes the company-side status display in the same PR; the agency page's unproven claims are corrected (inside #3307 unless scope requires a separate PR); #4042–#4047 close as integrated only after #4056 is merged with all their functionality kept.
+
+**Technical dependencies kept (not lost):** unpdf 1.9.1 (#4031) needs CI on Node 22 (`.nvmrc` and 16 workflows are on Node 20; production already runs Node 22); react-native-reanimated 4.8.1 (#4033) needs the Expo SDK / react-native 0.87+ and worklets 0.14 upgrade. The other six bumps are on `chore/cc/deps-ci-batch-2026-12`. **#3903 activation plan:** both switches turn on in the same change that lands after #3904's two migrations are applied and listed in `APPLIED_LEDGER.md`; then walk the referral journey.
 
 **Legend.**
 - Need:
