@@ -2665,6 +2665,33 @@
     "open": "Åpne i Waze"
   },
   "accountBilling": {
+    "invoices": {
+      "title": "Fakturaer",
+      "billingOff": "Fakturaer vises ikke når betalinger er slått av for denne organisasjonen.",
+      "noCustomer": "Ingen betalingskonto er knyttet til denne organisasjonen.",
+      "unknown": "Fakturaene kunne ikke hentes fra betalingsleverandøren nå. Det betyr ikke at det ikke finnes noen. Prøv igjen senere.",
+      "empty": "Ingen fakturaer for denne organisasjonen ble funnet på de tilknyttede betalingskontoene.",
+      "incomplete": "Listen kan være ufullstendig. Vi kunne ikke hente alle fakturaene.",
+      "number": "Fakturanummer",
+      "noNumber": "Faktura uten nummer",
+      "date": "Dato",
+      "period": "Periode",
+      "oneTime": "Engangsbetaling",
+      "excludingVat": "Beløp ekskl. mva.",
+      "vat": "Mva.",
+      "total": "Totalt",
+      "notReported": "ikke oppgitt",
+      "view": "Vis faktura",
+      "pdf": "Last ned PDF",
+      "opensStripe": "åpner Stripe i en ny fane",
+      "status": {
+        "paid": "Betalt",
+        "open": "Venter på betaling",
+        "void": "Annullert",
+        "uncollectible": "Ikke mulig å kreve inn"
+      },
+      "coverage": "Bare fakturaer fra tilknyttede betalingskontoer vises. Hvis betaleren er endret, kan noen tidligere fakturaer mangle."
+    },
     "tax": {
       "lastPayment": "[EN] VAT on the last payment",
       "total": "[EN] total",

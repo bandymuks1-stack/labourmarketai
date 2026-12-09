@@ -11611,6 +11611,33 @@
     }
   },
   "accountBilling": {
+    "invoices": {
+      "title": "Invoices",
+      "billingOff": "Invoices are not shown while payments are off for this organization.",
+      "noCustomer": "No payment account is linked to this organization.",
+      "unknown": "The invoices could not be read from the payment provider right now. This does not mean there are none — please try again later.",
+      "empty": "No invoices for this organization were found in the linked payment accounts.",
+      "incomplete": "This list may be incomplete: not every invoice could be read from the payment provider.",
+      "number": "Invoice number",
+      "noNumber": "Invoice without a number",
+      "date": "Date",
+      "period": "Period",
+      "oneTime": "One-time payment",
+      "excludingVat": "Amount excl. VAT",
+      "vat": "VAT",
+      "total": "Total",
+      "notReported": "not reported",
+      "view": "View invoice",
+      "pdf": "Download PDF",
+      "opensStripe": "opens Stripe in a new tab",
+      "status": {
+        "paid": "Paid",
+        "open": "Awaiting payment",
+        "void": "Voided",
+        "uncollectible": "Uncollectible"
+      },
+      "coverage": "Only invoices from linked payment accounts are shown. If the payer changed, some earlier invoices may be missing."
+    },
     "title": "Billing & subscription",
     "testBadge": "No real charges",
     "returned": {

@@ -11611,6 +11611,33 @@
     }
   },
   "accountBilling": {
+    "invoices": {
+      "title": "Fakturor",
+      "billingOff": "Fakturor visas inte medan betalningar är avstängda för den här organisationen.",
+      "noCustomer": "Inget betalkonto är kopplat till den här organisationen.",
+      "unknown": "Fakturorna kunde inte läsas från betalleverantören just nu. Det betyder inte att det inte finns några – försök igen senare.",
+      "empty": "Inga fakturor för organisationen hittades på de kopplade betalkontona.",
+      "incomplete": "Listan kan vara ofullständig: alla fakturor kunde inte läsas från betalleverantören.",
+      "number": "Fakturanummer",
+      "noNumber": "Faktura utan nummer",
+      "date": "Datum",
+      "period": "Faktureringsperiod",
+      "oneTime": "Engångsbetalning",
+      "excludingVat": "Belopp exkl. moms",
+      "vat": "Moms",
+      "total": "Totalt",
+      "notReported": "inte angivet",
+      "view": "Visa faktura",
+      "pdf": "Ladda ner PDF",
+      "opensStripe": "öppnar Stripe i en ny flik",
+      "status": {
+        "paid": "Betald",
+        "open": "Väntar på betalning",
+        "void": "Makulerad",
+        "uncollectible": "Ej indrivningsbar"
+      },
+      "coverage": "Endast fakturor från kopplade betalkonton visas. Om betalaren har bytts ut kan vissa tidigare fakturor saknas."
+    },
     "title": "Fakturering och abonnemang",
     "testBadge": "Inga riktiga debiteringar",
     "returned": {

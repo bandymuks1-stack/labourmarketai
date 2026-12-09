@@ -11146,6 +11146,33 @@
     }
   },
   "accountBilling": {
+    "invoices": {
+      "title": "Fakturaer",
+      "billingOff": "Fakturaer vises ikke, når betalinger er slået fra for denne organisation.",
+      "noCustomer": "Der er ikke knyttet en betalingskonto til denne organisation.",
+      "unknown": "Fakturaerne kunne ikke hentes fra betalingsudbyderen lige nu. Det betyder ikke, at der ikke er nogen. Prøv igen senere.",
+      "empty": "Der blev ikke fundet fakturaer for denne organisation på de tilknyttede betalingskonti.",
+      "incomplete": "Listen kan være ufuldstændig. Det var ikke muligt at hente alle fakturaer.",
+      "number": "Fakturanummer",
+      "noNumber": "Faktura uden nummer",
+      "date": "Dato",
+      "period": "Periode",
+      "oneTime": "Engangsbetaling",
+      "excludingVat": "Beløb ekskl. moms",
+      "vat": "Moms",
+      "total": "I alt",
+      "notReported": "ikke oplyst",
+      "view": "Vis faktura",
+      "pdf": "Hent PDF",
+      "opensStripe": "åbner Stripe i en ny fane",
+      "status": {
+        "paid": "Betalt",
+        "open": "Afventer betaling",
+        "void": "Annulleret",
+        "uncollectible": "Uerholdelig"
+      },
+      "coverage": "Kun fakturaer fra tilknyttede betalingskonti vises. Hvis betaleren er skiftet, kan nogle tidligere fakturaer mangle."
+    },
     "title": "Fakturering og abonnement",
     "testBadge": "Ingen rigtige opkrævninger",
     "returned": {

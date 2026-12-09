@@ -11611,6 +11611,33 @@
     }
   },
   "accountBilling": {
+    "invoices": {
+      "title": "Facturen",
+      "billingOff": "Zolang betalingen voor deze organisatie uit staan, worden er geen facturen getoond.",
+      "noCustomer": "Er is geen betaalaccount aan deze organisatie gekoppeld.",
+      "unknown": "De facturen konden nu niet bij de betaalprovider worden gelezen. Dat betekent niet dat er geen zijn — probeer het later opnieuw.",
+      "empty": "In de gekoppelde betaalaccounts zijn geen facturen voor deze organisatie gevonden.",
+      "incomplete": "Deze lijst is mogelijk onvolledig: niet elke factuur kon bij de betaalprovider worden gelezen.",
+      "number": "Factuurnummer",
+      "noNumber": "Factuur zonder nummer",
+      "date": "Datum",
+      "period": "Periode",
+      "oneTime": "Eenmalige betaling",
+      "excludingVat": "Bedrag excl. btw",
+      "vat": "Btw",
+      "total": "Totaal",
+      "notReported": "niet opgegeven",
+      "view": "Factuur bekijken",
+      "pdf": "PDF downloaden",
+      "opensStripe": "Stripe opent in een nieuw tabblad",
+      "status": {
+        "paid": "Betaald",
+        "open": "Wacht op betaling",
+        "void": "Geannuleerd",
+        "uncollectible": "Oninbaar"
+      },
+      "coverage": "Alleen facturen van gekoppelde betaalaccounts worden getoond. Als de betaler is gewijzigd, kunnen eerdere facturen ontbreken."
+    },
     "title": "Facturering & abonnement",
     "testBadge": "Geen echte afschrijvingen",
     "returned": {

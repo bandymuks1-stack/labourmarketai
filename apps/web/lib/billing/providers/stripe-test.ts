@@ -17,6 +17,7 @@ import type {
   CheckoutSessionResult,
   CreateCustomerInput,
   CreateCustomerResult,
+  ListCustomerInvoicesResult,
   ListSubscriptionsResult,
   RetrieveChargeCustomerResult,
   RetrieveRawSubscriptionResult,
@@ -309,6 +310,29 @@ export function createStripeProvider(): BillingProvider {
           effectiveAt: new Date(currentPhase.end_date * 1000).toISOString(),
         };
       } catch (e) {
+        return { ok: false, reason: reasonFrom(e) };
+      }
+    },
+
+    // READ-ONLY (registry 7.20): the invoices the account billing section
+    // lists for an organization's billing managers. Bounded (one page, a
+    // short timeout, one retry) because it runs while the account page
+    // renders; a failure is reported, never turned into an empty list.
+    async listCustomerInvoices(
+      providerCustomerId: string,
+    ): Promise<ListCustomerInvoicesResult> {
+      try {
+        const page = await client().invoices.list(
+          { customer: providerCustomerId, limit: 100 },
+          { timeout: 8000, maxNetworkRetries: 1 },
+        );
+        return {
+          ok: true,
+          invoices: page.data.map((inv) => inv as unknown as Record<string, unknown>),
+          hasMore: page.has_more === true,
+        };
+      } catch (e) {
+        // A missing linked customer leaves its invoice history unknown.
         return { ok: false, reason: reasonFrom(e) };
       }
     },

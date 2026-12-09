@@ -11611,6 +11611,33 @@
     }
   },
   "accountBilling": {
+    "invoices": {
+      "title": "Faktury",
+      "billingOff": "Dopóki płatności dla tej organizacji są wyłączone, faktury nie są wyświetlane.",
+      "noCustomer": "Nie znaleziono konta płatniczego powiązanego z tą organizacją.",
+      "unknown": "Nie udało się teraz odczytać faktur od dostawcy płatności. To nie znaczy, że ich nie ma — prosimy spróbować ponownie później.",
+      "empty": "Na powiązanych kontach płatniczych nie znaleziono faktur tej organizacji.",
+      "incomplete": "Ta lista może być niepełna: nie wszystkie faktury udało się odczytać od dostawcy płatności.",
+      "number": "Numer faktury",
+      "noNumber": "Faktura bez numeru",
+      "date": "Data",
+      "period": "Okres",
+      "oneTime": "Płatność jednorazowa",
+      "excludingVat": "Kwota netto (bez VAT)",
+      "vat": "Podatek VAT",
+      "total": "Razem",
+      "notReported": "nie podano",
+      "view": "Zobacz fakturę",
+      "pdf": "Pobierz PDF",
+      "opensStripe": "Stripe otworzy się w nowej karcie",
+      "status": {
+        "paid": "Opłacona",
+        "open": "Oczekuje na płatność",
+        "void": "Unieważniona",
+        "uncollectible": "Nieściągalna"
+      },
+      "coverage": "Widoczne są faktury z powiązanych kont płatniczych. Po zmianie płatnika może brakować części wcześniejszych faktur."
+    },
     "title": "Rozliczenia i subskrypcja",
     "testBadge": "Bez rzeczywistych obciążeń",
     "returned": {

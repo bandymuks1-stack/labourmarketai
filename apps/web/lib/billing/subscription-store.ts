@@ -629,3 +629,61 @@ export async function hasRecentUserRefreshForSubject(input: {
     return false;
   }
 }
+
+// ─── Organization invoice links (registry 7.20) ─────────────────────────────
+
+export type OrganizationBillingLinks =
+  | { status: "ok"; customerIds: string[]; subscriptionCustomers: ReadonlyMap<string, string | null>; truncated?: boolean }
+  | { status: "needs-migration" }
+  | { status: "error" };
+
+/**
+ * READ-ONLY: the provider customers and subscriptions STORED for one
+ * organization in the adapter's MODE — the keys the account billing section
+ * reads the organization's invoices with. Org-keyed, not payer-keyed: every
+ * billing manager of the organization resolves the SAME customers, whoever
+ * paid. The organization id is the server-resolved billing subject
+ * (resolveBillingSubject); the caller never supplies it. `manual_*` override
+ * rows have no provider customer and are skipped. The ids never leave the
+ * server (they key a provider read; nothing here is rendered).
+ */
+export async function readOrganizationBillingLinks(input: {
+  organizationId: string;
+  testMode: boolean;
+}): Promise<OrganizationBillingLinks> {
+  try {
+    const { data, error } = await admin()
+      .from("billing_subscriptions")
+      .select("provider_customer_id, provider_subscription_id")
+      .eq("provider", "stripe")
+      .eq("organization_id", input.organizationId)
+      .eq("test_mode", input.testMode)
+      .order("id")
+      .limit(51);
+    if (error) {
+      if (error.code === RELATION_ABSENT || error.code === UNDEFINED_COLUMN) return { status: "needs-migration" };
+      return { status: "error" };
+    }
+    const rows = (data as Array<{ provider_customer_id: unknown; provider_subscription_id: unknown }> | null) ?? [];
+    const customerIds = new Set<string>();
+    const subscriptionCustomers = new Map<string, string | null>();
+    // One look-ahead row prevents a capped read from claiming full history.
+    for (const r of rows.slice(0, 50)) {
+      const sub = typeof r.provider_subscription_id === "string" ? r.provider_subscription_id : null;
+      if (sub?.startsWith("manual_")) continue;
+      const customer = typeof r.provider_customer_id === "string" && /^cus_[a-zA-Z0-9]+$/.test(r.provider_customer_id)
+        ? r.provider_customer_id : null;
+      if (customer) customerIds.add(customer);
+      if (sub?.startsWith("sub_")) {
+        // Keep invalid and conflicting links as a denial, never as a fallback
+        // that lets a different payer claim this subscription via metadata.
+        const previous = subscriptionCustomers.get(sub);
+        subscriptionCustomers.set(sub, previous === undefined || previous === customer ? customer : null);
+      }
+    }
+    return { status: "ok", customerIds: [...customerIds], subscriptionCustomers, truncated: rows.length > 50 };
+  } catch {
+    // No service key (local / preview) or a client fault: unknown, never "none".
+    return { status: "error" };
+  }
+}
