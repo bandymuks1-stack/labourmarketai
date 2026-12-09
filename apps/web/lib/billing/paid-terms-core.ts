@@ -20,10 +20,10 @@
 
 export const PAID_SERVICES_TERMS = {
   slug: "paid-services-terms",
-  /** Dated version of the text the buyer accepts (v3 draft of 2026-11-29). */
-  version: "2026-11-29.v3-draft",
+  /** Dated version of the text the buyer accepts (v3 draft of 2026-11-29, corrected to the built product on 2026-12-09, OI-193). */
+  version: "2026-12-09.v3.1-draft",
   /** sha256 of the LT text (LF line endings) — pinned by the test. */
-  documentSha256: "2dd7a79c0c27a3187f5c32efc6470ee0336bc90fe009c965507fc2a0488f2113",
+  documentSha256: "49ea3732337a7490e14efa6fd46b5a0243868047bd7eca8fff24aeca4c8a6fe5",
   /** Repository source of the text the hash covers. */
   sourcePath: "docs/legal/drafts/paid-services-terms-draft-v1.lt.md",
   /**
