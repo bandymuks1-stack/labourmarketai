@@ -681,6 +681,58 @@ First line ≤72 chars, present tense, no period. Body (optional) explains WHY.
 - **Priority:** finish selling organization plans and personal add-ons and start
   real revenue.
 
+## Owner decisions register (binding; do not ask the owner again)
+
+Owner decisions of 2026-12-08/09, in one place. They apply to every agent,
+coordinator, session and model. Do not re-ask them; build on them.
+
+- **Organization prices are fixed (2026-12-08):** FREE €0, START €95,
+  BUSINESS €495, PREMIUM €995 per month (B2B, excl. VAT). FREE stays free;
+  existing users get no new limits.
+- **Attract organizations, do not limit them (2026-12-09):** no additional
+  commercial restriction without an economic justification. Agency tools have
+  no client-count limit on any plan.
+- **Person add-ons approved, VAT included (2026-12-09):** AI Plus €2.99/month
+  or €24.99/year; CV in more languages €2.49/month; bundle €3.99/month.
+  - Free functions stay free. Reuse existing mechanisms; no duplicates.
+  - AI CV translation runs only on the person's opt-in. The original CV is
+    never altered and a translation never changes facts.
+  - One shared payment mechanism for persons and organizations, with one-time
+    and recurring purchases.
+  - Add-ons must not slow organization plan sales.
+  - The catalogue grows with demand, economics and platform development;
+    prices are adjusted later by actual demand, usage and cost.
+- **Seller (2026-12-09):** UAB „Nonstop Group“. See "Seller of record and VAT"
+  above; take the details only from `PLATFORM_OPERATOR`.
+- **Personal history is never limited by a plan (2026-12-09):** a person's
+  history, competences, Living CV and journal photos are never limited by an
+  organization plan.
+- **User facts are not errors (2026-12-09):** see "Owner directive:
+  user-provided facts are not errors" above.
+- **Former-worker history (#3311, 2026-12-09):**
+  - An organization may end a relationship and remove access to its own
+    internal data, but cannot remove a person's legitimately taken-over
+    professional history.
+  - Both sides are told about the unlinking.
+  - The claim link is secure, time-limited, bound to one request and single
+    use; the audit is kept.
+  - The copy says in plain language what is taken over, who sees it and what
+    rights follow.
+- **Worker refusal (2026-12-09):** a worker can forbid being proposed again by
+  an agency as a candidate for a need, without waiting to be proposed again.
+  The agency cannot clear it.
+- **PR queue (2026-12-09):** open-PR limit 20, active-work orientation limit
+  10. These are coordination parameters, not product scope limits. The
+  coordinator manages the queue on its own. Parking is temporary: no approved
+  functionality is lost and branches are never deleted.
+- **Autonomy (2026-12-08/09):** agents make technical and administrative
+  decisions themselves. Only what needs the owner goes to the owner: approvals
+  that guards require, production SQL apply approval, payments and legal
+  sign-off, accounts. These are batched in one consolidated list with links and
+  instructions.
+- **Goal (2026-12-08):** a fully working system that generates real revenue.
+  Real payments and commercial user journeys are the priority.
+
 ## Merge model — the coordinator merges ordinary PRs; the owner approves critical changes (P11, owner decision 2026-12-09)
 
 **Ordinary PRs.** The coordinator may merge an ordinary PR on its own only
