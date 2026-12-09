@@ -49,7 +49,7 @@ import {
   queueSummary,
   evaluateClaimTransition,
   evaluateOpeningBinding,
-  loadDependabotCommits,
+  loadDependabotEvidence,
   openingPeriod,
   readClaims,
   readWorkRegistry,
@@ -492,7 +492,7 @@ async function main() {
       head: { ref: pr.head.ref, sha: pr.head.sha, repo: { full_name: pr.head.repo?.full_name, id: pr.head.repo?.id } },
     })).sort((a, b) => a.number - b.number);
     // Same commit-provenance check as the read-only gates (fail closed).
-    loadDependabotCommits(pulls, pages);
+    loadDependabotEvidence(pulls, pages);
     const pullStates = {};
     if (current?.pull && !pulls.some((p) => p.number === current.pull)) pullStates[current.pull] = pullState(current.pull);
     return {

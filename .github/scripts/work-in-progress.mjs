@@ -220,10 +220,22 @@ function verifiedQueue(executor, ownerClaims, signedClaims, signedSecond) {
 // add commits. A PR counts as Dependabot only when the snapshot loader read
 // every commit on it (GitHub's pulls/{n}/commits) and each one is authored by
 // dependabot[bot], committed by dependabot[bot] or GitHub's web-flow signer,
-// and verified by GitHub. Anything else, an API error included, is charged.
+// and verified by GitHub, AND every changed file (pulls/{n}/files) is a
+// dependency manifest, a lockfile, or a workflow whose changed lines are only
+// `uses:` version pins and their comments. A REST API commit can carry
+// Dependabot's noreply author and still be web-flow verified, so identity
+// alone can be forged; the scope cannot exceed a dependency bump. Anything
+// else, an API error included, is charged and needs full admission.
 const webFlowId = 19864447;
 const maxPullCommits = 250; // GitHub's pulls/{n}/commits returns at most 250.
+const maxPullFiles = 3000; // GitHub's pulls/{n}/files returns at most 3000.
 const dependabotVerified = new WeakSet();
+const manifestFile = /^(?:[A-Za-z0-9._@-]+\/)*package\.json$|^(?:pnpm-lock\.yaml|package-lock\.json|yarn\.lock|\.github\/dependabot\.yml)$/;
+const workflowFile = /^\.github\/workflows\/[A-Za-z0-9._-]+\.ya?ml$/;
+// A changed workflow line is a `uses:` pin (optionally a list item, with an
+// optional trailing version comment) or a comment-only line.
+const usesPinLine = /^[+-][ \t]*(?:-[ \t]+)?uses:[ \t]*[A-Za-z0-9._\/-]+@[A-Za-z0-9._\/-]+[ \t]*(?:#[^\r\n]*)?$/;
+const commentLine = /^[+-][ \t]*#[^\r\n]*$/;
 
 function dependabotIdentity(pr) {
   return projectPull(pr) && pr.head.repo.id === projectRepoId && pr.user?.type === "Bot" &&
@@ -239,14 +251,43 @@ function dependabotCommit(entry) {
     entry.commit?.verification?.verified === true;
 }
 
-/**
- * Record a PR as Dependabot's only when every commit on its current head is
- * Dependabot's own, signed and verified by GitHub. Returns the verdict.
- */
+/** Every commit on the PR's current head is Dependabot's own and verified. */
 export function verifyDependabotCommits(pr, commits) {
-  if (!dependabotIdentity(pr) || !Array.isArray(commits) || commits.length === 0 ||
-      commits.length >= maxPullCommits || commits.at(-1)?.sha !== pr.head.sha ||
-      !commits.every(dependabotCommit)) return false;
+  return dependabotIdentity(pr) && Array.isArray(commits) && commits.length > 0 &&
+    commits.length < maxPullCommits && commits.at(-1)?.sha === pr.head.sha &&
+    commits.every(dependabotCommit);
+}
+
+function workflowPinPatch(patch) {
+  if (typeof patch !== "string" || patch === "") return false;
+  let changed = 0;
+  for (const line of patch.split("\n")) {
+    if (line.startsWith("@@") || line.startsWith(" ") || line === "" || line.startsWith("\\")) continue;
+    if (!line.startsWith("+") && !line.startsWith("-")) return false;
+    if (usesPinLine.test(line)) { changed++; continue; }
+    if (!commentLine.test(line)) return false;
+  }
+  return changed > 0;
+}
+
+function dependencyFile(file) {
+  const name = file?.filename;
+  if (typeof name !== "string" || (file.previous_filename !== undefined && file.previous_filename !== name)) return false;
+  if (manifestFile.test(name)) return true;
+  return workflowFile.test(name) && file.status === "modified" && workflowPinPatch(file.patch);
+}
+
+/** Every changed file is a dependency manifest, a lockfile or a workflow `uses:` pin bump. */
+export function dependabotScope(files) {
+  return Array.isArray(files) && files.length > 0 && files.length < maxPullFiles && files.every(dependencyFile);
+}
+
+/**
+ * Record a PR as Dependabot's only when its commits are Dependabot's own and
+ * verified AND its changed files stay within a dependency bump. Returns the verdict.
+ */
+export function verifyDependabotPull(pr, commits, files) {
+  if (!verifyDependabotCommits(pr, commits) || !dependabotScope(files)) return false;
   dependabotVerified.add(pr);
   return true;
 }
@@ -596,13 +637,14 @@ export function registerExecutor(wipExecutor) {
   return wipExecutor?.enabled === false ? undefined : wipExecutor;
 }
 
-// Read each Dependabot-looking PR's commits once. Any read error leaves the
-// PR unverified, so it is charged and needs full admission (fail closed).
-export function loadDependabotCommits(pulls, readPages = apiPages) {
+// Read each Dependabot-looking PR's commits and changed files once. Any read
+// error leaves the PR unverified, so it is charged and needs full admission.
+export function loadDependabotEvidence(pulls, readPages = apiPages) {
   for (const pr of pulls) {
     if (!dependabotIdentity(pr)) continue;
     try {
-      verifyDependabotCommits(pr, readPages("repos/" + repo + "/pulls/" + pr.number + "/commits?per_page=100"));
+      const base = "repos/" + repo + "/pulls/" + pr.number;
+      verifyDependabotPull(pr, readPages(base + "/commits?per_page=100"), readPages(base + "/files?per_page=100"));
     } catch { /* unverified: charged */ }
   }
   return pulls;
@@ -618,7 +660,7 @@ function loadSnapshot() {
     owner,
     coordination: read("docs/program/COORDINATION_REGISTER.md"),
     functions: read("docs/program/FUNCTION_REGISTER.md"),
-    pulls: loadDependabotCommits(apiPages(prefix + "/pulls?state=open&per_page=100")),
+    pulls: loadDependabotEvidence(apiPages(prefix + "/pulls?state=open&per_page=100")),
     ...readWorkRegistry(laneComments, owner, registerExecutor(wipExecutor)),
     comments: laneComments,
   };
