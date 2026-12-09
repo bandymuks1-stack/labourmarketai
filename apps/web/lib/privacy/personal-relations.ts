@@ -393,9 +393,10 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
     rlsNote:
       "Payments made for an organization you are no longer an active member of are not shown here; the payment records are kept for accounting.",
   },
-  // Paid Services Terms acceptances the person gave for an organization's
-  // order (OI-188, 2026-12-09); read under RLS (active members of that
-  // organization). Contract evidence: kept after the person leaves.
+  // Paid Services Terms acceptances the person gave (OI-188, 2026-12-09);
+  // read under RLS: an organization order's row while an active member of
+  // that organization, a person's own (profile-subject) row always (OI-193).
+  // Contract evidence: kept after the person leaves.
   {
     table: "billing_paid_terms_acceptances",
     key: "profile_id",

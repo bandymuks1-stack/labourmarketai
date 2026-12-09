@@ -3,7 +3,11 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { PAID_SERVICES_TERMS } from "@/lib/billing/paid-terms-core";
+import {
+  PAID_SERVICES_TERMS,
+  type PaidTermsBuyerType,
+  type PaidTermsSubjectType,
+} from "@/lib/billing/paid-terms-core";
 
 /**
  * Paid Services Terms acceptance store (OI-188) — the SERVER-only writer of
@@ -15,6 +19,11 @@ import { PAID_SERVICES_TERMS } from "@/lib/billing/paid-terms-core";
  * without a stored acceptance must not exist. There is deliberately no
  * pre-apply fallback: before the table is applied (42P01) the write fails and
  * the checkout fails closed like on any other write error.
+ *
+ * Buyer-neutral (OI-193): the row names the billing subject type
+ * (organization | profile) and the buyer type (business | consumer). The
+ * table's CHECKs bind them: a business row carries the B2B confirmation, a
+ * profile subject carries no organization. Only `business` is written today.
  */
 
 export type RecordPaidTermsResult =
@@ -22,8 +31,12 @@ export type RecordPaidTermsResult =
   | { kind: "error"; reason: string };
 
 export async function recordPaidTermsAcceptance(input: {
+  /** organization → organizationId set; profile → the buyer's own identity, organizationId null. */
+  subjectType: PaidTermsSubjectType;
   organizationId: string | null;
   userId: string;
+  /** From the verdict (evaluatePaidTermsAcceptance): `business` is the only path sold today. */
+  buyerType: PaidTermsBuyerType;
   planKey: string;
   locale: string | null;
   testMode: boolean;
@@ -38,13 +51,20 @@ export async function recordPaidTermsAcceptance(input: {
     .from("billing_paid_terms_acceptances")
     .insert({
       id,
-      organization_id: input.organizationId,
+      subject_type: input.subjectType,
+      organization_id: input.subjectType === "organization" ? input.organizationId : null,
       user_id: input.userId,
+      buyer_type: input.buyerType,
       plan_key: input.planKey,
       terms_slug: PAID_SERVICES_TERMS.slug,
       terms_version: PAID_SERVICES_TERMS.version,
       terms_document_sha256: PAID_SERVICES_TERMS.documentSha256,
-      business_buyer_confirmed: true,
+      // The verdict already refused a business buyer without the confirmation;
+      // a consumer never carries it (DB CHECKs mirror both).
+      business_buyer_confirmed: input.buyerType === "business",
+      // TODO(OI-193 consumer-checkout): the consumer's withdrawal
+      // acknowledgement for an immediately supplied item. Never on a business row.
+      withdrawal_acknowledged_at: null,
       locale: input.locale,
       test_mode: input.testMode,
       checkout_operation_id: input.checkoutOperationId,

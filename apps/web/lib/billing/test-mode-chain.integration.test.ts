@@ -491,6 +491,7 @@ describe("test-mode chain: config → checkout → signed webhook → entitlemen
     // was stored for this organization and user, tied to the operation.
     expect(db.tables.billing_paid_terms_acceptances).toEqual([
       expect.objectContaining({
+        subject_type: "organization", buyer_type: "business", withdrawal_acknowledged_at: null,
         organization_id: ids.PILOT_ORG, user_id: ids.OWNER, plan_key: ORGANIZATION_PLAN_KEY,
         terms_version: PAID_SERVICES_TERMS.version, terms_document_sha256: PAID_SERVICES_TERMS.documentSha256,
         business_buyer_confirmed: true, test_mode: true, checkout_operation_id: op.id,

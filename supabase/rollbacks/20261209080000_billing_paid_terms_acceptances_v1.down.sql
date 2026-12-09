@@ -4,6 +4,9 @@
 -- Supabase MCP apply_migration after human approval; never `db push`.
 -- Deploy the previous checkout route first (the current one refuses every
 -- session without this table).
+-- The buyer-neutral columns (subject_type, buyer_type, withdrawal_acknowledged_at)
+-- and the five billing_paid_terms_acceptances_* CHECK constraints (OI-193) go
+-- with the table: nothing else to undo.
 begin;
 set local lock_timeout = '5s';
 do $$
