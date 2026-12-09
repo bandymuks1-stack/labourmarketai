@@ -1,4 +1,8 @@
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
+import { pickInvitationProofMessages } from "@/lib/i18n/client-messages";
+import { VerifyEmailPrompt } from "@/components/app/verify-email-prompt";
+import { incomingInvitationsReturnPath } from "@/lib/planning/planning-model";
 import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -6,6 +10,7 @@ import { Link } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
   acceptInviteFormAction,
+  acceptRegisteredInTimeFormAction,
   declineInviteFormAction,
   renewInviteFormAction,
   startInviteFormAction,
@@ -18,9 +23,13 @@ import {
   AGENCY_CLIENT_PROPOSED_ROLE,
   declaredContextItems,
   splitWrittenProfessions,
+  AFTER_RENEWAL_QUERY,
   isAgencyClientInvitation,
   maskEmail,
+  tokenInvitationLapsed,
 } from "@/lib/invitations/model";
+import { readSameSourceAccepted } from "@/lib/invitations/network";
+import { invitationRegisteredInTime } from "@/lib/onboarding/invited-worker-context";
 import { ReferralContextReview } from "@/components/app/referral-context-review";
 import { loadReferralReviewLabels } from "@/lib/invitations/referral-review-labels";
 import {
@@ -98,6 +107,9 @@ type Preview = {
 const NOTICES = new Set([
   "not_enabled",
   "already_accepted",
+  // Another referral from the same partner was accepted; this one stays as
+  // it is (accept_invitation_v2, migration 20261204130000, review round 6).
+  "same_partner_already_accepted",
   "exhausted",
   "expired",
   "revoked",
@@ -144,6 +156,17 @@ export default async function InvitePage({
   const tRelationships = await getTranslations("relationshipTypes");
 
   const returnTo = `/${locale}/invite/${token}`;
+  // A sign-in from this page comes BACK to this link (and, for a person who
+  // has not finished onboarding, onboarding receives it in `?next=`): an
+  // expired link must never let the sign-in land on another invitation.
+  const signInHref = `/auth/login?next=${encodeURIComponent(`/${locale}/invite/${encodeURIComponent(token)}`)}`;
+  // AFTER "Send a new link" (review round 13): a renewal retires THIS token,
+  // so the sign-in never returns to it. It goes to the Network list (an
+  // unfinished onboarding is sent on to onboarding by the dashboard), where
+  // the renewed invitation is listed by id; the new link reaches the inbox.
+  // The marker (review round 14) makes that sign-in accept NOTHING: without
+  // an invitation identity the generic retry could accept another referral.
+  const renewedSignInHref = `/auth/login?next=${encodeURIComponent(`/${locale}/dashboard/network?${AFTER_RENEWAL_QUERY}`)}`;
   const shell = (children: React.ReactNode) => (
     <main
       className="mx-auto flex min-h-screen w-full max-w-lg flex-col justify-center gap-4 px-6 py-10"
@@ -176,7 +199,7 @@ export default async function InvitePage({
             {t("renewRequested")}
           </p>
           <Link
-            href="/auth/login"
+            href={renewedSignInHref}
             className="inline-flex min-h-11 w-fit items-center rounded-md border border-ink-500 px-4 py-2 text-sm text-text-secondary hover:border-brand-blue hover:text-text-primary"
             data-testid="invite-renew-signin"
           >
@@ -281,7 +304,7 @@ export default async function InvitePage({
                 already has an account signs in here. */}
             {renewable ? (
               <Link
-                href="/auth/login"
+                href={signInHref}
                 className="inline-flex min-h-11 w-fit items-center rounded-md border border-ink-500 px-4 py-2 text-sm text-text-secondary hover:border-brand-blue hover:text-text-primary"
                 data-testid="invite-closed-signin"
               >
@@ -428,6 +451,17 @@ export default async function InvitePage({
       </>,
     );
   }
+  // A provider account may still need the ordinary one-time link. Keep
+  // invitation details private until verified and return by ID, never by
+  // placing the mailed invitation token in another email.
+  if (preview.outcome === "email_unverified" && preview.invitation_id) {
+    return shell(
+      <NextIntlClientProvider messages={pickInvitationProofMessages(await getMessages())}>
+        <VerifyEmailPrompt locale={locale} next={incomingInvitationsReturnPath(preview.invitation_id)} />
+      </NextIntlClientProvider>,
+    );
+  }
+
   if (preview.outcome !== "ok") {
     return shell(
       <>
@@ -448,18 +482,41 @@ export default async function InvitePage({
   const status = preview.status ?? "pending";
   const myDecision = preview.my_decision ?? null;
   const maxUses = preview.max_uses ?? 1;
+  // PAST ITS DATE (review round 3, 2026-12-04): expired, or still pending
+  // past expires_at. The token door would only mark it expired, so it is
+  // closed - unless the database finds it the caller's own partner referral
+  // they registered for in time (invitation_registered_in_time_v1, asked for
+  // THIS id only): then the same by-id accept the Network list offers.
+  const lapsed =
+    myDecision !== "accepted" &&
+    myDecision !== "declined" &&
+    tokenInvitationLapsed({ status, expiresAt: preview.expires_at ?? null });
+  const revivable =
+    lapsed && preview.invitation_id ? await invitationRegisteredInTime(preview.invitation_id) : false;
   // A campaign link stays open for others after MY answer; my own answer is
   // what closes it for me.
   const closed =
-    status !== "pending" || myDecision === "accepted" || myDecision === "declined";
+    status !== "pending" || lapsed || myDecision === "accepted" || myDecision === "declined";
   const closedKey =
     myDecision === "accepted"
       ? "accepted"
       : myDecision === "declined"
         ? "declined"
-        : status === "accepted" && maxUses > 1
-          ? "exhausted"
-          : status;
+        : lapsed
+          ? "expired"
+          : status === "accepted" && maxUses > 1
+            ? "exhausted"
+            : status;
+  // ANSWERED BY THE SAME PARTNER (review rounds 10-11): a live referral from
+  // a partner whose OTHER referral this person already accepted can only
+  // answer same_partner_already_accepted. The page says so, as the incoming
+  // list does, and offers no Accept. Asked for THIS invitation only
+  // (readSameSourceAccepted - the same database definition as the list's
+  // `same_source_accepted`), never looked up in the capped inbox.
+  const answeredByPartner =
+    !closed && preview.invitation_id && preview.external_source_slug
+      ? await readSameSourceAccepted(preview.invitation_id)
+      : false;
   const relationshipSlug = preview.relationship_slug ?? null;
   const showReviewNotice =
     !closed &&
@@ -475,7 +532,10 @@ export default async function InvitePage({
   const declaredFreeText = splitWrittenProfessions(
     (preview.declared_context as { freeText?: unknown } | null)?.freeText,
   ).rest;
-  const safeNotice = notice && NOTICES.has(notice) ? notice : null;
+  const safeNotice =
+    notice && NOTICES.has(notice) && !(answeredByPartner && notice === "same_partner_already_accepted")
+      ? notice
+      : null;
   const isDemand = preview.invitation_type === "invite_to_demand";
   // THE AGENCY'S CONNECTION INVITATION (2026-09-24). Accepting it here only
   // records the answer; the connection itself is confirmed on the partners
@@ -628,6 +688,36 @@ export default async function InvitePage({
             {t("acceptedByYou.continue")}
           </Link>
         </div>
+      ) : revivable ? (
+        // A REVIVED REFERRAL is answered like a live one (review round 16):
+        // Accept, or Decline through the same token door, which records the
+        // decline under the same database rule (decline_invitation_v2 +
+        // invitation_registered_in_time_v1). A declined row is never revived
+        // or accepted afterwards.
+        <div className="flex flex-wrap items-center gap-2">
+          <form action={acceptRegisteredInTimeFormAction}>
+            <input type="hidden" name="token" value={token} />
+            <input type="hidden" name="locale" value={locale} />
+            <button
+              type="submit"
+              data-testid="invite-accept-registered-in-time"
+              className="inline-flex min-h-11 items-center rounded-md bg-gradient-cta px-5 py-2 text-sm font-semibold text-text-on-brand transition-opacity hover:opacity-90"
+            >
+              {t("accept")}
+            </button>
+          </form>
+          <form action={declineInviteFormAction}>
+            <input type="hidden" name="token" value={token} />
+            <input type="hidden" name="locale" value={locale} />
+            <button
+              type="submit"
+              data-testid="invite-decline-registered-in-time"
+              className="inline-flex min-h-11 items-center rounded-md border border-ink-500 px-5 py-2 text-sm text-text-secondary hover:border-brand-blue hover:text-text-primary"
+            >
+              {t("decline")}
+            </button>
+          </form>
+        </div>
       ) : closed ? (
         <div className="flex flex-col gap-3">
           <p
@@ -640,6 +730,23 @@ export default async function InvitePage({
             href="/dashboard"
             className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
             data-testid="invite-closed-dashboard"
+          >
+            {t("toDashboard")}
+          </Link>
+        </div>
+      ) : answeredByPartner ? (
+        <div className="flex flex-col gap-3">
+          <p
+            role="status"
+            className="rounded-md border border-ink-600 bg-ink-800/40 p-4 text-sm text-text-secondary"
+            data-testid="invite-same-partner-answered"
+          >
+            {t("notices.same_partner_already_accepted")}
+          </p>
+          <Link
+            href="/dashboard"
+            className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
+            data-testid="invite-same-partner-dashboard"
           >
             {t("toDashboard")}
           </Link>
@@ -708,7 +815,7 @@ export default async function InvitePage({
         />
       )}
 
-      {!closed && (
+      {!closed && !answeredByPartner && (
         <p className="text-meta text-text-muted">
           {t("expiresNote", {
             date: formatUtcDate(preview.expires_at, locale) ?? "—",

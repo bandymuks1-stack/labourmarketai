@@ -6331,7 +6331,7 @@
     },
     "cookies": {
       "title": "Cookie Policy",
-      "intro": "This page lists what the platform actually stores in your browser today. There is deliberately little of it.",
+      "intro": "Essential sign-in cookies keep you signed in as you move between pages. The technical entry lm.consent.analytics.v1 saves your analytics choice and its date locally so we can respect it. We ask again after 365 days. This does not automatically delete stored entries.",
       "items": [
         {
           "name": "Sign-in cookies",
@@ -6347,33 +6347,33 @@
         },
         {
           "name": "Sign-in attempt marker (lm.oauth.trace)",
-          "purpose": "Tab storage, removed when the tab closes. A random code that links one sign-in attempt to its result, so a failed sign-in can be diagnosed. Essential for the sign-in you started; it carries no account data."
+          "purpose": "Tab storage, removed when the tab closes. A random code that links one sign-in attempt to its result, so a failed sign-in can be diagnosed."
         }
       ],
       "localStorageNote": "Your browser's own storage (not cookies) also holds a few items you asked for: your light or dark theme choice, your choice about usage measurement, and small conveniences such as dismissed notices, recently viewed items and your speech-input language. They stay on your device and you can clear them at any time through your browser.",
       "noTracking": "There are no advertising or third-party tracking cookies on the platform, and nothing is shared with a third party for advertising.",
       "settingsLink": "Cookie settings",
       "analyticsTitle": "Usage measurement — only with your consent",
-      "analyticsIntro": "With your consent we measure how the product is used: which pages and steps people reach, sign-up steps, daily activity and which campaign brought a visitor. Events are stored on our own servers, linked to your account if you are signed in. Without your consent none of the items below is written and no measurement event is sent from your browser.",
+      "analyticsIntro": "We process browser analytics data and record the optional sign-up completion event only after you explicitly agree to analytics in this browser. We measure page visits, sign-up steps, daily activity and which campaign brought you here. Events are stored on our own servers, linked to your account if you are signed in. To detect sign-up problems, we separately count how many accounts completed setup in the past 7 days. This total uses account setup timestamps and includes accounts even when analytics was declined.",
       "analyticsItems": [
         {
           "name": "First-visit campaign (lm.attr.first)",
-          "purpose": "Browser storage. The campaign tags (utm_*), the referring site and the landing page of your first visit. At sign-up they are copied into your own account record, so the campaign that brought you can be counted."
+          "purpose": "Local storage. The first recorded visit can include campaign tags (utm_source, utm_medium, utm_campaign, utm_content), the referring site, the general path of the landing page and the capture time. Campaign details may be copied to a new account. The time helps check whether the visit preceded sign-up."
         },
         {
           "name": "Session identifier (lm.pilot.session)",
-          "purpose": "Tab storage, removed when the tab closes. A random identifier sent with each measurement event, so the steps in one tab can be counted together."
+          "purpose": "Tab storage, removed when the tab closes. A random identifier groups browser measurement events in one tab."
         },
         {
-          "name": "Activity markers (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
-          "purpose": "Browser storage. The last day you were active, and a marker that a sign-up is in progress."
+          "name": "Activity markers (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
+          "purpose": "Local storage records the last active day and, for each account, that this browser has finished checking its sign-up (counted, or not countable) or that the check is still pending. The marker name contains a reference derived from the account ID. It can be linked to the account. For 30 days after onboarding, we can count a missed sign-up on a later visit. Each account counts once. This limit applies to the check."
         },
         {
-          "name": "Count-once markers (lm.funnel.*)",
-          "purpose": "Tab storage. Stops the same measurement event being counted twice."
+          "name": "Count-once markers (lm.funnel.login_succeeded, lm.funnel.landing_fired, lm.funnel.<event>)",
+          "purpose": "Tab storage. Stops the same measurement event, such as a page view (lm.funnel.pricing_viewed.pricing), being counted twice."
         }
       ],
-      "analyticsBasis": "Refusing or withdrawing removes these items from this device at once; if you are signed in, the campaign kept with your account is cleared too. The measurement itself is based on our legitimate interest in improving the product (GDPR Art. 6(1)(f)), and you can object to it as described in the Privacy Policy."
+      "analyticsBasis": "Local analytics entries have no automatic expiry. Tab entries last until the tab closes. You can clear either earlier. If you decline or withdraw, we remove available analytics entries from this browser and the current tab. If you are signed in, we also ask the server to clear campaign details from your account. We process browser analytics data only with your explicit consent. You can withdraw your consent at any time."
     },
     "requestContact": "To ask a question or make a request about your data, get in touch with us — a person will review it.",
     "related": "Related pages",
@@ -8271,14 +8271,14 @@
     "campaigns": {
       "title": "Campaign → job → account",
       "empty": "No campaign-tagged events in this window yet.",
-      "help": "First-touch utm_campaign × utm_content over the same window, same population filter. These are event occurrences, not unique visitors — a later column is not a subset of an earlier one, so no ratio between two columns is a conversion rate. Top 25 by landings; untagged (organic) traffic is not listed. The interest column is emitted server-side, where no campaign is available, so it stays 0 by construction — that is a missing measurement, not a measured zero. The four columns after sign-up count occurrences, not people (journal entries are every saved entry, not a first entry), and only for accounts whose own record carries the campaign: sign-ups that allowed analytics, and Google sign-ups only from 2026-11-03. Visitors who refused analytics are not in this table at all.",
+      "help": "First-touch utm_campaign × utm_content over the same window, same population filter. These are event occurrences, not unique visitors (registrations completed are counted once per account) — a later column is not a subset of an earlier one, so no ratio between two columns is a conversion rate. Top 25 by landings; untagged (organic) traffic is not listed. The interest column is emitted server-side, where no campaign is available, so it stays 0 by construction — that is a missing measurement, not a measured zero. The four columns after sign-up count occurrences, not people (journal entries are every saved entry, not a first entry), and only for accounts whose own record carries the campaign: sign-ups that allowed analytics, and Google sign-ups only from 2026-11-03. Visitors who refused analytics are not in this table at all.",
       "col": {
         "campaign": "Campaign / variant",
         "landing": "Landings",
         "jobOpened": "Job opened",
         "ctaClicked": "CTA clicked",
         "registrationStarted": "Registration started",
-        "signupCompleted": "Account created",
+        "registrationCompleted": "Registrations completed",
         "returnedToJob": "Returned to job",
         "compared": "Compared",
         "interest": "Interest",
@@ -10445,6 +10445,13 @@
       "rule": "Rule",
       "window": "Window"
     },
+    "rules": {
+      "signupCompletedAccounts": "accounts whose first completed registration (signup_completed) is in the window, each counted once",
+      "onboardingCompleted": "accounts whose onboarding completed in the window (onboarded_at; recorded on the server, not consent-gated; synthetic test accounts excluded)",
+      "signupUnknownLegacy": "UNKNOWN until 20261208190000 is live: the current reader counts raw events, not completed registrations",
+      "signupUnknownDefinition": "UNKNOWN: the response names an unknown signup_completed definition",
+      "signupArrivalsLegacy": "Legacy reader: raw signup_completed events (onboarding arrivals, repeats included), not completed registrations"
+    },
     "signals": {
       "title": "Alert rules",
       "intro": "Evaluated hourly by the product-monitor workflow. A breach opens one GitHub issue per signal and closes it on recovery."
@@ -11865,7 +11872,7 @@
       "title": "START plan",
       "cta": "Activate the START plan",
       "note": "You will be taken to Stripe Checkout; the subscription is bound to this organization.",
-      "chargedToday": "No free trial: the first month is charged at Stripe Checkout today, then monthly until you cancel. Stripe shows the exact amount with VAT before you pay."
+      "chargedToday": "No free trial: the first month is charged at Stripe Checkout today, then monthly until you cancel. Stripe shows the exact amount before you pay."
     },
     "tax": {
       "lastPayment": "VAT on the last payment",
@@ -13110,6 +13117,7 @@
       "notices": {
         "accepted": "Invitation accepted.",
         "already_accepted": "This invitation was already accepted.",
+        "same_partner_already_accepted": "You already accepted a referral from this partner.",
         "expired": "This invitation has expired.",
         "revoked": "This invitation was revoked.",
         "declined": "Invitation declined.",
@@ -13325,6 +13333,7 @@
       "notices": {
         "not_enabled": "Not available right now.",
         "already_accepted": "Already accepted.",
+        "same_partner_already_accepted": "You already accepted a referral from this partner.",
         "expired": "This invitation has expired.",
         "revoked": "This invitation was revoked.",
         "declined": "Invitation declined.",
@@ -21227,9 +21236,9 @@
     },
     "control": {
       "title": "Usage measurement and campaign attribution",
-      "granted": "You allowed it. You can withdraw at any time; the items are then removed from this device.",
-      "refused": "You refused it. Nothing for measurement is stored on this device.",
-      "undecided": "You have not chosen yet, so nothing for measurement is stored.",
+      "granted": "You allowed measurement. You can withdraw consent at any time.",
+      "refused": "You declined measurement in this browser.",
+      "undecided": "There is no current choice. Measurement in this browser is off.",
       "allow": "Allow",
       "refuse": "Refuse"
     }

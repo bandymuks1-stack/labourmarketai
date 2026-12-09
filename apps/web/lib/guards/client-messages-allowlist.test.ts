@@ -11,6 +11,7 @@ import {
   MARKETING_CLIENT_MESSAGE_ROOTS,
   NAVIGATION_CLIENT_MESSAGE_ROOTS,
   pickClientMessages,
+  pickInvitationProofMessages,
   pickMessages,
 } from "@/lib/i18n/client-messages";
 import { DASHBOARD_MODULES } from "@/lib/dashboard/dashboard-module-registry";
@@ -44,7 +45,7 @@ import { activeLocales } from "@/lib/i18n/config";
  *  6. (marketing) tree  ⊆ MARKETING_CLIENT_MESSAGE_ROOTS;
  *     focus-landing     ⊆ MARKETING_CLIENT_MESSAGE_ROOTS (own provider);
  *  7. auth + onboarding ⊆ AUTH_CLIENT_MESSAGE_ROOTS;
- *  8. everything under [locale] WITHOUT a group provider (cv, invite,
+ *  8. everything under [locale] WITHOUT a group provider (cv,
  *     [...rest], the root layout/error/not-found) ⊆ BASE_CLIENT_MESSAGE_ROOTS,
  *     and the canonical landing dispatcher ⊆ the union of its two arms;
  *  9. a client file with a NON-literal useTranslations() call (whole-tree
@@ -318,7 +319,7 @@ describe("route-group provider subsetting (v2) — every group pick covers its t
     assertGroupCovered(usage, AUTH_CLIENT_MESSAGE_ROOTS, "onboarding");
   });
 
-  it("provider-less trees (review, cv, invite, [...rest], root shell) ⊆ BASE_CLIENT_MESSAGE_ROOTS", () => {
+  it("provider-less trees (review, cv, [...rest], root shell) ⊆ BASE_CLIENT_MESSAGE_ROOTS", () => {
     // Every [locale] child WITHOUT its own provider must stay within the
     // root layout's minimal pick. Enumerated explicitly so a NEW top-level
     // route directory fails the inventory check below until it is either
@@ -327,7 +328,6 @@ describe("route-group provider subsetting (v2) — every group pick covers its t
       ...treeEntries(
         join(LOCALE_DIR, "business"),
         join(LOCALE_DIR, "cv"),
-        join(LOCALE_DIR, "invite"),
         join(LOCALE_DIR, "[...rest]"),
         // OAuth consent (owner directive 2026-08-29 §4) — a pure server
         // component: every oauthConsent string renders on the server, the
@@ -341,6 +341,26 @@ describe("route-group provider subsetting (v2) — every group pick covers its t
     assertGroupCovered(usage, BASE_CLIENT_MESSAGE_ROOTS, "provider-less trees");
   });
 
+  it("the invitation provider encloses the proof prompt and supplies only its exact namespace", () => {
+    const usage = deriveClientUsage(treeEntries(join(LOCALE_DIR, "invite")));
+    assertGroupCovered(usage, ["network"], "invite");
+    expect([...usage.literalNamespaces]).toEqual(["network.incoming.verify"]);
+    expect(() => pickInvitationProofMessages({ network: { incoming: {} } })).toThrow("Missing invitation proof translations");
+    const page = readFileSync(join(LOCALE_DIR, "invite", "[token]", "page.tsx"), "utf8");
+    expect(page.match(/<VerifyEmailPrompt\b/g)).toHaveLength(1);
+    expect(page).toMatch(
+      /<NextIntlClientProvider messages=\{pickInvitationProofMessages\(await getMessages\(\)\)\}>\s*<VerifyEmailPrompt\b[^>]*\/>\s*<\/NextIntlClientProvider>/,
+    );
+    for (const locale of activeLocales) {
+      const messages = JSON.parse(
+        readFileSync(join(ROOT, "messages", locale + ".json"), "utf8"),
+      ) as { network: { incoming: { verify: Record<string, string> } } };
+      const verify = messages.network.incoming.verify;
+      expect(verify.send, locale).toBeTruthy();
+      expect(pickInvitationProofMessages(messages)).toEqual({ network: { incoming: { verify } } });
+    }
+  });
+
   it("the public directory supplies every namespace used by its controls", () => {
     const usage = deriveClientUsage(treeEntries(join(LOCALE_DIR, "navigation")));
     assertGroupCovered(usage, NAVIGATION_CLIENT_MESSAGE_ROOTS, "navigation");
@@ -350,8 +370,8 @@ describe("route-group provider subsetting (v2) — every group pick covers its t
 
   it("every [locale] child route tree is accounted for", () => {
     // Inventory pin: full-pick trees (dashboard, design) + subset trees
-    // (marketing, focus-landing, auth, onboarding) + provider-less trees
-    // (home, review, cv, invite, [...rest]). A new top-level directory must
+    // (marketing, focus-landing, auth, onboarding, invite, navigation) + provider-less trees
+    // (home, review, cv, [...rest]). A new top-level directory must
     // be classified here.
     const children = readdirSync(LOCALE_DIR)
       .filter((e) => statSync(join(LOCALE_DIR, e)).isDirectory())

@@ -1211,6 +1211,7 @@
     "dayWithRecords": "{day} — {count, plural, one {# Eintrag} other {# Einträge}}",
     "dayEmpty": "{day} — keine Einträge",
     "exportHours": "Stunden herunterladen:",
+    "exportHoursExcel": "Excel:",
     "exportPeriod": {
       "week": "Woche",
       "2weeks": "2 Wochen",
