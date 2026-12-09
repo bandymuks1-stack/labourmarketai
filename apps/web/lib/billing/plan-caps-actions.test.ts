@@ -106,6 +106,7 @@ import { inviteCompanyWorkerAction } from "@/lib/company/actions";
 import { insertProjectForCompany } from "@/lib/projects/create-project-core";
 import { commitPeopleIngest } from "@/lib/organization-people/ingest-service";
 import { createRosterPerson } from "@/lib/organization-evidence/import-core";
+import { COMPANY_EXECUTORS } from "@/lib/conversation/company-executors";
 
 const form = (o: Record<string, string>) => {
   const f = new FormData();
@@ -161,6 +162,19 @@ describe("people: roster invite, roster add, roster import", () => {
     expect(r).toEqual({ ok: false, code: "over_plan_cap", cap: "organization_people", limit: 50, used: 50, next: "business" });
     expect(writes).toEqual([]);
     expect(gateCalls[0]).toMatchObject({ subject: { userId: "u-1", organizationId: "o-1" }, cap: "organization_people" });
+  });
+
+  it("roster invite through chat / MCP (company.invite-worker): refused at the cap, no RPC", async () => {
+    // The MCP tool company_invite-worker dispatches through the capability
+    // bridge to THIS executor, which calls the same roster action and core.
+    gateAnswer = (cap) => refuse(cap, 50, 50);
+    const exec = COMPANY_EXECUTORS["company.invite-worker"] as (i: unknown, c: unknown) => Promise<unknown>;
+    const r = await exec({ email: "w@example.test" }, { locale: "en", userId: "u-1" });
+    expect(r).toMatchObject({ ok: false, code: "over_plan_cap" });
+    expect((r as { message: string }).message).toMatch(/50/);
+    expect((r as { message: string }).message).toMatch(/nothing already here was removed/i);
+    expect(writes).toEqual([]);
+    expect(gateCalls[0]).toMatchObject({ cap: "organization_people", subject: { organizationId: "o-1" } });
   });
 
   it("roster invite: with room, the invite RPC runs once", async () => {

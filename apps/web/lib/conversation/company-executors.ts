@@ -349,6 +349,11 @@ export const COMPANY_EXECUTORS: {
     // RPC's own words; only `invited` is a new row — the others are honest
     // no-ops reported as such (never "saved" for something that already was).
     const r = await inviteCompanyWorkerAction(null, fd({ email: input.email, note: input.note ?? "" }));
+    // FN-7.15: the plan's people cap (checked in the roster core before the
+    // RPC), said plainly. Nothing was invited; nobody existing was removed.
+    if (!r.ok && r.code === "over_plan_cap") {
+      return { ok: false, code: "over_plan_cap", message: planCapMessage(r) };
+    }
     if (!r.ok) {
       return {
         ok: false,
