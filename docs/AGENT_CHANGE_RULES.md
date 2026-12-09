@@ -46,7 +46,9 @@ is filled with evidence.
   functionality, and the foundational principles and security mechanisms are
   unchanged; critical changes to architecture, security, access rights, database
   migrations and control mechanisms need the owner's own `owner-approve <sha>`
-  comment; `CLAUDE.md` / `AGENTS.md` "Merge model"). RED remains draft with
+  comment and, until identity separation (OI-172), the owner's own words in
+  chat quoted by the agent; agents never post `owner-*` or slot-granting `WIP:`
+  lines; `CLAUDE.md` / `AGENTS.md` "Merge model"). RED remains draft with
   `needs-human-gate`. No direct pushes that
   bypass review, no second branch carrying the same change.
 - **Collision rule.** If step 3 finds another open PR on the same capability,

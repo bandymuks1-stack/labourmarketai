@@ -216,14 +216,31 @@ the architecture, security, access rights, database migrations and the control
 mechanisms themselves (protected paths, workflows, guards, CODEOWNERS, the WIP
 gate) merge only after the owner approves that exact head.
 
-**What owner approval is.** Only the owner's own PR comment
-`owner-approve <full head sha>`, posted by the owner's account with
+**What owner approval is.** The gate accepts only the PR comment
+`owner-approve <full head sha>` posted by the owner's account with
 `performed_via_github_app` null. Nothing else counts: not a GitHub review, a
-label, or a comment made through an App. **Agents never imitate owner
-approval**: they never post `owner-*` commands, never enable GitHub auto-merge
-(`gh pr merge --auto`) and never grant themselves a waiver. Agent identities
-stay separate from the owner's: the `lm-wip-executor` App is used for register
-writes only. Two CI checks gate `main`: `quality` and `migration-safety`.
+label, or a comment made through an App.
+
+**Agent sessions currently act through the owner's own GitHub account**, so
+GitHub cannot tell an agent's comment or merge from the owner's: this rule
+binds the agent, not GitHub. Until identity separation (open item OI-172) is
+done:
+
+- an owner approval for a critical change must ALSO be given by the owner in
+  chat, in the owner's own words, and the agent quotes that line in the PR
+  handoff;
+- an `owner-approve` comment is valid only when it corresponds to such a chat
+  approval of that exact head;
+- agents never post `owner-approve`, `owner-wip-*` or `WIP:` lines that grant
+  slots on the owner's behalf.
+
+After separation (agents act through their own App or machine-user identity,
+without the owner's token), the owner's comment alone suffices. **Agents never
+imitate owner approval**, never enable GitHub auto-merge
+(`gh pr merge --auto`), never grant themselves a waiver and never use the owner's
+account or identity to simulate an approval. The
+`lm-wip-executor` App is meant for register writes only. Two CI checks gate
+`main`: `quality` and `migration-safety`.
 
 **Current-main compatibility (binding, owner order 2026-12-06).** This applies
 to every merge. In the existing PR handoff, record live `main` commit `B`,

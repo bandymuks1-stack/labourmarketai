@@ -304,7 +304,9 @@ describe("owner target architecture — one file, and it stays reconciled", () =
       "protected paths, workflows, guards, CODEOWNERS, the WIP gate, this principle",
       "Owner approval is only the owner's own `owner-approve <head sha>` comment with no App provenance",
       "Agents never imitate it",
-      "the lm-wip-executor App writes the work register only",
+      "so GitHub cannot tell an agent from the owner",
+      "until identity separation (OI-172) the owner also gives the approval in chat in their own words",
+      "The lm-wip-executor App is meant for register writes only",
     ]) expect(p11, phrase).toContain(phrase);
     // Owner decision 2026-12-09: nothing broader than the six conditions.
     expect(p11).not.toMatch(/without individual owner approval|after the #3801 safeguards are activated/i);
@@ -320,11 +322,16 @@ describe("owner target architecture — one file, and it stays reconciled", () =
       expect(doc, f).toMatch(/the foundational architecture principles and the security mechanisms are unchanged/);
       expect(doc, f).toMatch(/If any condition fails or cannot be shown, the coordinator does not merge/);
       expect(doc, f).toMatch(/Critical changes to the architecture, security, access rights, database migrations and the control mechanisms themselves \(protected paths, workflows, guards, CODEOWNERS, the WIP gate\) merge only after the owner approves that exact head/);
-      expect(doc, f).toMatch(/Only the owner's own PR comment `owner-approve <full head sha>`, posted by the owner's account with `performed_via_github_app` null/);
+      expect(doc, f).toMatch(/The gate accepts only the PR comment `owner-approve <full head sha>` posted by the owner's account with `performed_via_github_app` null/);
       expect(doc, f).toMatch(/not a GitHub review/);
       expect(doc, f).toMatch(/Agents never imitate owner approval/);
       expect(doc, f).toMatch(/never enable GitHub auto-merge/);
-      expect(doc, f).toMatch(/the `lm-wip-executor` App is used for register writes only/);
+      expect(doc, f).toMatch(/GitHub cannot tell an agent's comment or merge from the owner's/);
+      expect(doc, f).toMatch(/must ALSO be given by the owner in chat, in the owner's own words, and the agent quotes that line/);
+      expect(doc, f).toMatch(/an `owner-approve` comment is valid only when it corresponds to such a chat approval/);
+      expect(doc, f).toMatch(/agents never post `owner-approve`, `owner-wip-\*` or `WIP:` lines that grant slots on the owner's behalf/);
+      expect(doc, f).toMatch(/After separation \(agents act through their own App or machine-user identity, without the owner's token\), the owner's comment alone suffices/);
+      expect(doc, f).not.toMatch(/Agent identities stay separate/);
       expect(doc, f).toMatch(/RED class → hard human gate/);
       expect(doc, f).not.toMatch(/GREEN class → zero-human auto-merge/);
       expect(doc, f).not.toMatch(/Chat-Claude approval|need no individual owner approval|Review changes → Approve/);

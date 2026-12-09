@@ -230,12 +230,19 @@ const webFlowId = 19864447;
 const maxPullCommits = 250; // GitHub's pulls/{n}/commits returns at most 250.
 const maxPullFiles = 3000; // GitHub's pulls/{n}/files returns at most 3000.
 const dependabotVerified = new WeakSet();
-const manifestFile = /^(?:[A-Za-z0-9._@-]+\/)*package\.json$|^(?:pnpm-lock\.yaml|package-lock\.json|yarn\.lock|\.github\/dependabot\.yml)$/;
+const lockFile = /^(?:pnpm-lock\.yaml|package-lock\.json|yarn\.lock|\.github\/dependabot\.yml)$/;
+const packageFile = /^(?:[A-Za-z0-9._@-]+\/)*package\.json$/;
 const workflowFile = /^\.github\/workflows\/[A-Za-z0-9._-]+\.ya?ml$/;
-// A changed workflow line is a `uses:` pin (optionally a list item, with an
-// optional trailing version comment) or a comment-only line.
-const usesPinLine = /^[+-][ \t]*(?:-[ \t]+)?uses:[ \t]*[A-Za-z0-9._\/-]+@[A-Za-z0-9._\/-]+[ \t]*(?:#[^\r\n]*)?$/;
-const commentLine = /^[+-][ \t]*#[^\r\n]*$/;
+// A workflow `uses:` line: prefix (indent, optional list dash), action path, ref,
+// optional trailing version comment.
+const usesLine = /^([ \t]*(?:-[ \t]+)?)uses:[ \t]*([A-Za-z0-9._\/-]+)@([A-Za-z0-9._\/-]+)[ \t]*(?:#[^\r\n]*)?$/;
+const commentOnly = /^[ \t]*#[^\r\n]*$/;
+// A package.json dependency entry: "name": "version", nothing else on the line.
+const dependencySections = new Set(["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"]);
+const dependencyEntry = /^[ \t]*"((?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*)":[ \t]*"([\^~]?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)",?[ \t]*$/;
+const packageManagerEntry = /^[ \t]*"packageManager":[ \t]*"(?:npm|pnpm|yarn)@\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.]+)?",?[ \t]*$/;
+const sectionOpen = /^[ \t]*"([A-Za-z]+)":[ \t]*\{[ \t]*$/;
+const sectionClose = /^[ \t]*\},?[ \t]*$/;
 
 function dependabotIdentity(pr) {
   return projectPull(pr) && pr.head.repo.id === projectRepoId && pr.user?.type === "Bot" &&
@@ -258,23 +265,105 @@ export function verifyDependabotCommits(pr, commits) {
     commits.every(dependabotCommit);
 }
 
-function workflowPinPatch(patch) {
-  if (typeof patch !== "string" || patch === "") return false;
-  let changed = 0;
+// Split a unified-diff patch into hunks of { kind, text } lines. Returns null
+// for anything that is not a plain, parseable text patch (fail closed).
+function patchHunks(patch) {
+  if (typeof patch !== "string" || patch === "" || patch.includes("\r")) return null;
+  const hunks = [];
   for (const line of patch.split("\n")) {
-    if (line.startsWith("@@") || line.startsWith(" ") || line === "" || line.startsWith("\\")) continue;
-    if (!line.startsWith("+") && !line.startsWith("-")) return false;
-    if (usesPinLine.test(line)) { changed++; continue; }
-    if (!commentLine.test(line)) return false;
+    if (line.startsWith("@@")) { hunks.push([]); continue; }
+    if (!hunks.length) return null;
+    if (line === "\\ No newline at end of file") continue;
+    const kind = line[0];
+    if (kind !== " " && kind !== "+" && kind !== "-") return null;
+    hunks.at(-1).push({ kind, text: line.slice(1) });
   }
-  return changed > 0;
+  return hunks.length ? hunks : null;
+}
+
+// Changed lines grouped into maximal runs of consecutive +/- lines.
+function changeRuns(hunk) {
+  const runs = [];
+  let run = null;
+  for (const line of hunk) {
+    if (line.kind === " ") { run = null; continue; }
+    if (!run) runs.push(run = { removed: [], added: [] });
+    (line.kind === "-" ? run.removed : run.added).push(line.text);
+  }
+  return runs;
+}
+
+// Workflow: every run swaps `uses:` refs in -/+ pairs with the same prefix and
+// the same action path; comment-only lines may change beside them. Adding,
+// deleting or swapping a step's action is charged.
+function workflowPinPatch(patch) {
+  const hunks = patchHunks(patch);
+  if (!hunks) return false;
+  let pairs = 0;
+  for (const run of hunks.flatMap(changeRuns)) {
+    const removed = run.removed.filter((t) => !commentOnly.test(t));
+    const added = run.added.filter((t) => !commentOnly.test(t));
+    if (removed.length === 0 || removed.length !== added.length) return false;
+    for (let i = 0; i < removed.length; i++) {
+      const before = usesLine.exec(removed[i]);
+      const after = usesLine.exec(added[i]);
+      if (!before || !after || before[1] !== after[1] || before[2] !== after[2] || before[3] === after[3]) return false;
+      pairs++;
+    }
+  }
+  return pairs > 0;
+}
+
+// package.json: every changed line is a version entry inside a dependency
+// section, changed in a -/+ pair for the same package, or the packageManager
+// pin. The enclosing section must be visible in the hunk's own context;
+// otherwise the change cannot be placed and is charged.
+function packageVersionPatch(patch) {
+  const hunks = patchHunks(patch);
+  if (!hunks) return false;
+  let pairs = 0;
+  for (const hunk of hunks) {
+    let section = null; // unknown until an opener is seen in this hunk
+    let run = null;
+    const closeRun = () => {
+      if (!run) return true;
+      const ok = run.removed.length > 0 && run.removed.length === run.added.length &&
+        run.removed.every((entry, i) => entry === run.added[i]);
+      pairs += run.removed.length;
+      run = null;
+      return ok;
+    };
+    for (const { kind, text } of hunk) {
+      if (kind === " ") {
+        if (!closeRun()) return false;
+        const open = sectionOpen.exec(text);
+        if (open) section = open[1];
+        else if (sectionClose.test(text)) section = "";
+        continue;
+      }
+      let key;
+      if (packageManagerEntry.test(text)) key = "packageManager";
+      else {
+        const entry = dependencyEntry.exec(text);
+        if (!entry || !dependencySections.has(section)) return false;
+        key = section + "/" + entry[1];
+      }
+      if (!run) run = { removed: [], added: [] };
+      if (kind === "-" && run.added.length) return false; // a removal after an addition is not a pair
+      (kind === "-" ? run.removed : run.added).push(key);
+    }
+    if (!closeRun()) return false;
+  }
+  return pairs > 0;
 }
 
 function dependencyFile(file) {
   const name = file?.filename;
   if (typeof name !== "string" || (file.previous_filename !== undefined && file.previous_filename !== name)) return false;
-  if (manifestFile.test(name)) return true;
-  return workflowFile.test(name) && file.status === "modified" && workflowPinPatch(file.patch);
+  if (lockFile.test(name)) return true;
+  if (file.status !== "modified") return false;
+  if (packageFile.test(name)) return packageVersionPatch(file.patch);
+  return workflowFile.test(name) && workflowPinPatch(file.patch);
 }
 
 /** Every changed file is a dependency manifest, a lockfile or a workflow `uses:` pin bump. */
@@ -400,7 +489,8 @@ export function evaluateAdmission({
   if (pull && pull.head.repo?.full_name !== repo) return ["Admission requires a branch in the project repository."];
   // Decision B: a Dependabot PR's own check needs no register ID or slot; all
   // other CI checks still apply. Never an exemption for an agent claim on it.
-  if (pull && isDependabotPull(pull) && !reserving && !resuming) return [];
+  // Only with a verified queue; without one Dependabot is admitted as on main.
+  if (pull && pins && isDependabotPull(pull) && !reserving && !resuming) return [];
   const others = pulls.filter((candidate) => candidate.number !== pull?.number);
   const own = claims.filter((claim) => claim.item === item && claim.branch === branch);
   const problems = [];
