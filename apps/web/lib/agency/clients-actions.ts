@@ -3,8 +3,6 @@
 import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
-import { gateAgencyTools } from "@/lib/billing/agency-tools-gate";
-import type { PlanCapTier } from "@/lib/billing/plan-caps-core";
 import {
   isMissingRpcCode,
   validateAgencyClientInput,
@@ -29,31 +27,7 @@ export type AgencyClientActionState =
   | { status: "linked" }
   | { status: "needs-migration" }
   | { status: "invalid" }
-  /** OI-191: the client list is an agency tool (BUSINESS and above). Nothing
-   *  was saved; existing clients and links stay as they are. */
-  | { status: "plan-required"; organizationId: string | null; next: PlanCapTier | "enterprise" }
   | { status: "error" };
-
-/**
- * OI-191 — agency tools by plan (client limits: FREE 1, START 3, BUSINESS+ no
- * limit; organizations created before the cutover keep what they have).
- * Checked on the server before a NEW client-list write: adding a client
- * counts against the limit, linking a need to an existing client does not.
- * Removing a client and clearing a link stay open on every plan. `null` = go on.
- */
-async function clientListPlanRefusal(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  newClient?: "client_record",
-): Promise<AgencyClientActionState | null> {
-  // The agency is the caller's own company (the RPCs say so): the plan is the
-  // active employer workspace's.
-  const gate = await gateAgencyTools({ supabase, newClient });
-  if (gate.allowed) return null;
-  // The open clients could not be counted (review of #4056 S-new-1): not a plan
-  // refusal. Nothing was written; the generic "try again" error is the truth.
-  if (gate.reason === "agency_client_count_unavailable") return { status: "error" };
-  return { status: "plan-required", organizationId: gate.organizationId, next: gate.next };
-}
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
@@ -70,8 +44,6 @@ export async function saveAgencyClientAction(
   if (!validated.ok) return { status: "invalid" };
 
   const supabase = await createClient();
-  const refused = await clientListPlanRefusal(supabase, "client_record");
-  if (refused) return refused;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { error } = await (supabase as any).rpc("save_agency_client_v1", {
     p_name: validated.value.name,
@@ -122,11 +94,6 @@ export async function linkDemandToClientAction(
   if (clientId !== null && !UUID_RE.test(clientId)) return { status: "invalid" };
 
   const supabase = await createClient();
-  // A NEW link is an agency action; clearing one never is.
-  if (clientId !== null) {
-    const refused = await clientListPlanRefusal(supabase);
-    if (refused) return refused;
-  }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { error } = await (supabase as any).rpc("set_demand_agency_client_v1", {
     p_request_id: requestId,

@@ -5801,7 +5801,6 @@
           "Alles aus Kostenlos, im Betriebsmaßstab",
           "Für jede Art von Organisation",
           "5 Nutzer, 10 offene Projekte, bis zu 50 Personen",
-          "Agentur-Werkzeuge: bis zu 3 Kunden",
           "5 GB für Dateien",
           "Support per E-Mail, bis zu 30 Minuten im Monat"
         ]
@@ -5833,7 +5832,6 @@
           "Keine feste Grenze für aktive Positionen",
           "Alles aus START, in größerem Umfang",
           "25 Nutzer, 100 offene Projekte, bis zu 500 Personen",
-          "Agentur-Werkzeuge: Arbeitskräfte beliebig vielen Kunden anbieten",
           "50 GB für Dateien",
           "Support: 2,5 Stunden im Monat, Einführung inbegriffen"
         ]
@@ -5854,7 +5852,7 @@
     "faq": [
       {
         "q": "Worin unterscheiden sich die Pläne?",
-        "a": "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Die Pläne unterscheiden sich im Umfang: Kostenlos ist für den Einstieg; START (95 €/Monat) hat keine feste Obergrenze für aktive Positionen; BUSINESS (495 €/Monat) hat keine Kundengrenze bei den Agentur-Werkzeugen; PREMIUM (995 €/Monat) bietet den größten Umfang und priorisierten Support. Was ein Plan umfasst, zeigt seine Karte. Die Agentur-Werkzeuge, mit denen Sie Ihren Kunden Arbeitskräfte anbieten, umfassen im kostenlosen Plan 1 Kunden und in START 3 Kunden; eine Organisation, die vor dem 10. Dezember 2026 registriert wurde, behält die Agentur-Werkzeuge, die sie bereits hat."
+        "a": "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Die Pläne unterscheiden sich im Umfang: Kostenlos ist für den Einstieg; START (95 €/Monat) hat keine feste Obergrenze für aktive Positionen; BUSINESS (495 €/Monat) bietet einen größeren Umfang; PREMIUM (995 €/Monat) bietet den größten Umfang und priorisierten Support. Was ein Plan umfasst, zeigt seine Karte. Die Agentur-Werkzeuge, mit denen Sie Ihren Kunden Arbeitskräfte anbieten, sind in jedem Plan enthalten, auch im kostenlosen, ohne Kundengrenze."
       },
       {
         "q": "Bleibt der kostenlose Plan kostenlos?",
@@ -5886,7 +5884,7 @@
     "ctaStartFree": "Kostenlos im Organisationskonto starten",
     "ctaSubscribe": "Im Organisationskonto aktivieren",
     "faqClosed": [
-      "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Die Pläne unterscheiden sich im Umfang: START, BUSINESS und PREMIUM sind bezahlt; ab BUSINESS haben die Agentur-Werkzeuge keine Kundengrenze, und PREMIUM ergänzt priorisierten Support. Die Online-Zahlung ist noch nicht geöffnet, daher wird heute nichts belastet. Die Agentur-Werkzeuge, mit denen Sie Ihren Kunden Arbeitskräfte anbieten, umfassen im kostenlosen Plan 1 Kunden und in START 3 Kunden; eine Organisation, die vor dem 10. Dezember 2026 registriert wurde, behält die Agentur-Werkzeuge, die sie bereits hat.",
+      "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Die Pläne unterscheiden sich im Umfang: START, BUSINESS und PREMIUM sind bezahlt; BUSINESS und PREMIUM bieten einen größeren Umfang, und PREMIUM ergänzt priorisierten Support. Die Online-Zahlung ist noch nicht geöffnet, daher wird heute nichts belastet. Die Agentur-Werkzeuge, mit denen Sie Ihren Kunden Arbeitskräfte anbieten, sind in jedem Plan enthalten, auch im kostenlosen, ohne Kundengrenze.",
       "Ja. Personen bleiben kostenlos, und die Registrierung einer Organisation sowie das Veröffentlichen ihres Personalbedarfs sind kostenlos.",
       "Die Online-Zahlung ist für die Öffentlichkeit noch nicht geöffnet, hier kann also nichts gekauft werden. Registrierung und das Veröffentlichen von Personalbedarf sind kostenlos.",
       "Die Pläne START, BUSINESS und PREMIUM haben keine feste Obergrenze für aktive Positionen. Die Online-Zahlung ist noch nicht geöffnet; eine Obergrenze des kostenlosen Plans gilt nur für eine Organisation, deren Konto die Abrechnung als aktiv zeigt, und dieses Konto zeigt die Obergrenze dann an. Übliche Schutzmaßnahmen gegen Missbrauch, etwa Anfragelimits, gelten weiterhin."
@@ -21209,9 +21207,6 @@
     "peopleBatchReached": "Der Plan dieser Organisation erlaubt bis zu {limit} Personen, und es sind bereits {used}, daher passt diese Liste nicht. Nichts wurde importiert, und niemand wurde entfernt. Importieren Sie weniger Personen oder wählen Sie einen größeren Plan.",
     "projectsReached": "Der Plan dieser Organisation erlaubt bis zu {limit} offene Projekte, und es sind bereits {used}. Es wurde kein Projekt angelegt, und bestehende Projekte bleiben unverändert. Schließen Sie eines ab oder wählen Sie einen größeren Plan.",
     "generic": "Der Plan dieser Organisation hat hier seine Grenze erreicht. Nichts wurde hinzugefügt, und nichts Bestehendes wurde entfernt. Um mehr hinzuzufügen, wählen Sie einen größeren Plan."
-  },
-  "agencyTools": {
-    "refused": "Die Agentur-Werkzeuge Ihres Tarifs umfassen eine feste Zahl von Kunden (Kostenlos: 1 Kunde, START: 3 Kunden, BUSINESS und höher: ohne Grenze), und diese Zahl ist erreicht. Es wurde nichts gesendet oder hinzugefügt, und Ihre bestehenden Verbindungen, Angebote und Kunden bleiben unverändert. Um weitere Kunden hinzuzufügen, wählen Sie einen größeren Tarif."
   },
   "paidTermsConsent": {
     "terms": "Ich akzeptiere die Bedingungen für kostenpflichtige Leistungen (Version {version}).",

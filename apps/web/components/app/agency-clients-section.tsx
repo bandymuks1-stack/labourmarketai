@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState } from "react";
-import { AgencyToolsRefusal } from "@/components/app/agency-tools-refusal";
 import { Briefcase, Trash2 } from "lucide-react";
 
 import {
@@ -378,11 +377,6 @@ export function AgencyClientsSection({
               </Button>
             </div>
           </form>
-          {saveState.status === "plan-required" ? (
-            <AgencyToolsRefusal organizationId={saveState.organizationId} testId="agency-clients-plan-required" />
-          ) : linkState.status === "plan-required" ? (
-            <AgencyToolsRefusal organizationId={linkState.organizationId} testId="agency-clients-plan-required" />
-          ) : null}
           {(saveState.status === "error" ||
             saveState.status === "invalid" ||
             linkState.status === "error" ||

@@ -2,7 +2,6 @@
 
 import { JourneyStrip } from "@/components/app/journey-strip";
 import { useActionState } from "react";
-import { AgencyToolsRefusal } from "@/components/app/agency-tools-refusal";
 import type { CountryOption } from "@/lib/location/country-options";
 
 import {
@@ -199,8 +198,6 @@ export function AgencyDelegationPanel({
                 >
                   {labels.draftSaved}
                 </span>
-              ) : state.status === "plan-required" ? (
-                <AgencyToolsRefusal organizationId={state.organizationId} testId="agency-draft-plan-required" />
               ) : state.status !== "idle" ? (
                 <span
                   className="text-meta text-state-warning"

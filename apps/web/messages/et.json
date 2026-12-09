@@ -1009,7 +1009,7 @@
     "faq": [
       {
         "q": "Mille poolest plaanid erinevad?",
-        "a": "Iga organisatsioon — tööandja, personaliteenuse pakkuja, töövõtja või koolitaja — saab sama toote. Plaanid erinevad mahult: tasuta plaan on alustamiseks; START (95 €/kuu) puhul pole aktiivsetel ametikohtadel kindlat piiri; BUSINESS (495 €/kuu) puhul pole agentuuri tööriistadel klientide arvu piiri; PREMIUM (995 €/kuu) annab suurima mahu ja eelisabi. Mida iga plaan sisaldab, näitab selle kaart. Agentuuri tööriistad töötajate pakkumiseks oma klientidele hõlmavad tasuta plaanis 1 klienti ja START-plaanis 3 klienti; organisatsioon, mis registreeriti enne 10. detsembrit 2026, säilitab juba olemasolevad agentuuri tööriistad."
+        "a": "Iga organisatsioon — tööandja, personaliteenuse pakkuja, töövõtja või koolitaja — saab sama toote. Plaanid erinevad mahult: tasuta plaan on alustamiseks; START (95 €/kuu) puhul pole aktiivsetel ametikohtadel kindlat piiri; BUSINESS (495 €/kuu) annab suurema mahu; PREMIUM (995 €/kuu) annab suurima mahu ja eelisabi. Mida iga plaan sisaldab, näitab selle kaart. Agentuuri tööriistad töötajate pakkumiseks oma klientidele kuuluvad igasse plaani, ka tasuta plaani, ilma klientide arvu piiranguta."
       },
       {
         "q": "Kas Tasuta tase jääb tasuta?",
@@ -1046,7 +1046,6 @@
           "Kõik Tasuta plaanist, tööskaalas",
           "Igat liiki organisatsioonile",
           "5 kasutajat, 10 avatud projekti, kuni 50 inimest",
-          "Agentuuri tööriistad: kuni 3 klienti",
           "5 GB failide jaoks",
           "Tugi e-posti teel, kuni 30 minutit kuus"
         ]
@@ -1078,7 +1077,6 @@
           "Aktiivsete ametikohtade arvul pole kindlat piiri",
           "Kõik, mis START-is, suuremas mahus",
           "25 kasutajat, 100 avatud projekti, kuni 500 inimest",
-          "Agentuuri tööriistad: pakkuge töötajaid piiramatule arvule klientidele",
           "50 GB failide jaoks",
           "Tugi: 2,5 tundi kuus, kasutuselevõtt kaasa arvatud"
         ]

@@ -46,10 +46,8 @@ describe("the registry IS the approved launch table (limits, not figures)", () =
     for (const key of ["booking_requests", "communication", "team_matching", "worker_pool", "doc_readiness_tracking", "booking_pipeline"] as const) {
       expect(planIncludes(p, key), key).toBe(true);
     }
-    // Agency tools for 1 client (decision S1, 2026-12-09; organizations created
-    // before the cutover keep theirs unchanged — agency-tools-core).
-    expect(planIncludes(p, "agency_multi_company")).toBe(true);
-    expect(limitFor(p, "agency_multi_company")).toBe(1);
+    // Agency tools with NO client limit (owner decision 2026-12-09).
+    expect(p.entitlements.agency_multi_company).toBe(true);
     expect(defaultPlanFor("company").slug).toBe(FREE_ORGANIZATION_PLAN_KEY);
     expect(defaultPlanFor("agency").slug).toBe(FREE_ORGANIZATION_PLAN_KEY); // no role tunnel
   });

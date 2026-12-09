@@ -90,10 +90,9 @@ export type FeatureKey =
   // agency
   /**
    * Agency tools (paid-tiers proposal §1: supply workers to clients, client
-   * view). The figure is the CLIENT limit: FREE 1, START 3, `true` = no limit
-   * on BUSINESS and PREMIUM (coordinator decision S1, 2026-12-09; existing
-   * organizations grandfathered). Enforced on the agency side of the bridge
-   * and the agency client list by lib/billing/agency-tools-gate.ts.
+   * view). Included in EVERY organization plan with NO client limit (owner
+   * decision 2026-12-09: no additional commercial restrictions without an
+   * economic reason; organizations are to be attracted, not limited).
    */
   | "agency_multi_company"
   | "worker_pool"
@@ -288,12 +287,8 @@ export const PLAN_CATALOGUE: readonly PlanCatalogueEntry[] = [
       booking_requests: true,
       communication: true,
       team_matching: true,
-      // Agency tools for 1 client (coordinator decision S1, 2026-12-09, owner
-      // rule "FREE stays free, existing users get NO new limits"): the figure
-      // binds only organizations created after the cutover; every existing
-      // organization keeps its agency tools unchanged
-      // (lib/billing/agency-tools-core.ts).
-      agency_multi_company: 1,
+      // Agency tools with no client limit (owner decision 2026-12-09).
+      agency_multi_company: true,
       worker_pool: true,
       doc_readiness_tracking: true,
       booking_pipeline: true,
@@ -340,7 +335,7 @@ export const PLAN_CATALOGUE: readonly PlanCatalogueEntry[] = [
       booking_requests: true,
       communication: true,
       team_matching: true,
-      agency_multi_company: 3, // agency tools for 3 clients (decision S1, 2026-12-09; grandfathered before the cutover)
+      agency_multi_company: true, // no client limit (owner decision 2026-12-09)
       worker_pool: true,
       doc_readiness_tracking: true,
       booking_pipeline: true,

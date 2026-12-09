@@ -148,9 +148,6 @@ describe("company executors delegate only — canonical modules, no DB access (P
       // A PURE module (no DB, no I/O): it only formats the refusal the
       // project action already returned.
       "@/lib/billing/plan-caps-core",
-      // OI-191: a PURE module too (the agency-tools refusal sentence for the
-      // MCP door); the gate itself runs inside the bridge actions.
-      "@/lib/billing/agency-tools-core",
     ]);
     const imports = [...src.matchAll(/from\s+["']([^"']+)["']/g)].map((m) => m[1]);
     expect(imports.length).toBeGreaterThan(5);

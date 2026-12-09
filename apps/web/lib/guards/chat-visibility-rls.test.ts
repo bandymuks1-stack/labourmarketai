@@ -546,10 +546,6 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       "lib/admin/company-need-intakes.ts",
       "lib/admin/launch-readiness.ts",
       "lib/ai/runtime/audit-store.ts",
-      // (RETIRED 2026-12-09, re-review of #4056 S-new-1:
-      // lib/billing/agency-tools-gate.ts now reads organizations and the agency
-      // client counts under the CALLER's own RLS client; service_role has no
-      // SELECT grant on those tables in production.)
       // OI-190 billing notices: reads ONLY billing_subscriptions (org by
       // provider customer), company_memberships (active owners) and
       // profiles (their e-mail + locale) from the signed webhook, which has

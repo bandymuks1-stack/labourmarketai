@@ -171,8 +171,6 @@ The service-role client (`lib/supabase/admin.ts`, `createAdminClient()`,
 | `scripts/generate-pilot-owner-brief.ts` | CLI report | No | ✅ |
 | `scripts/e2e-*.ts`, `tests/e2e/*` | test harness (local only) | seeds only | ✅ never prod |
 
-Retired from this list (2026-12-09, re-review of #4056 S-new-1): `lib/billing/agency-tools-gate.ts` no longer uses the service role. It reads `organizations` (created_at, legacy_company_id) and the head-only counts of `agency_client_connections` / `agency_clients` under the CALLER's own RLS client: `service_role` has no SELECT grant on those three tables in production (explicit grants only), so the admin read failed and every organization looked grandfathered. No grant and no migration were added. Pinned in `lib/billing/agency-tools-gate.test.ts`.
-
 **The audited runtime `createAdminClient()` callers are exactly the five
 rows above — `app/api/leads/route.ts` (writes `leads` only), the two
 billing paths (billing tables only), the superadmin-gated read-only

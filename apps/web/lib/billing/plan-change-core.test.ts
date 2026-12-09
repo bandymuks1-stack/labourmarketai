@@ -50,7 +50,7 @@ describe("the paid organization ladder", () => {
     expect(PLAN_CAP_TIER_PLAN_KEYS).toEqual({ start: ORGANIZATION_PLAN_KEY, business: BUSINESS_PLAN_KEY, premium: PREMIUM_PLAN_KEY });
   });
 
-  it("BUSINESS and PREMIUM include everything START does (the caps grow; the agency client limit is lifted)", () => {
+  it("BUSINESS and PREMIUM include everything START does (the caps grow; agency tools have no client limit on any plan)", () => {
     const start = getPlan(ORGANIZATION_PLAN_KEY)!;
     for (const k of [BUSINESS_PLAN_KEY, PREMIUM_PLAN_KEY]) {
       const p = getPlan(k)!;
@@ -58,13 +58,12 @@ describe("the paid organization ladder", () => {
       expect(p.launch).toBe("sellable");
       for (const [f, v] of Object.entries(start.entitlements)) {
         const pv = p.entitlements[f as keyof typeof p.entitlements];
-        // Agency tools: START's 3-client figure becomes no limit (decision S1, 2026-12-09).
-        if (f === "agency_multi_company") expect(pv, `${k} ${f}`).toBe(true);
-        else if (typeof v === "number") expect(pv as number).toBeGreaterThan(v);
+        if (typeof v === "number") expect(pv as number).toBeGreaterThan(v);
         else expect(pv, `${k} ${f}`).toBe(v);
       }
     }
-    expect(start.entitlements.agency_multi_company).toBe(3);
+    // Agency tools: no client limit on any plan (owner decision 2026-12-09).
+    expect(start.entitlements.agency_multi_company).toBe(true);
   });
 });
 
