@@ -20,6 +20,14 @@ export const INTEREST_STATUSES = [
 ] as const;
 export type InterestStatus = (typeof INTEREST_STATUSES)[number];
 
+/** The interest states the NEED'S SIDE (the employer, its demand managers)
+ *  may ever see. A withdrawn hand is not one of them (owner decision
+ *  2026-12-07): the database hides the row from that side and its
+ *  counterparty read answers the neutral `unavailable`
+ *  (20261210091000). Only the worker's own surfaces show `withdrawn`. */
+export const COUNTERPARTY_INTEREST_STATUSES = ["interested", "reviewed", "contacted"] as const;
+export type CounterpartyInterestStatus = (typeof COUNTERPARTY_INTEREST_STATUSES)[number];
+
 export const WORKER_WRITABLE_INTEREST_STATUSES: readonly InterestStatus[] = [
   "interested",
   "withdrawn",

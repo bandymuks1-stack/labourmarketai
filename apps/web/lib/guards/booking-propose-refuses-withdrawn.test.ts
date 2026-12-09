@@ -227,6 +227,11 @@ const JOURNAL_WRITES = [
 ] as const;
 const count = (s: string, needle: string) => s.split(needle).length - 1;
 
+/** The forward file's one counterparty block (20261210091000, owner order
+ *  2026-12-09): the narrowed select policy and the neutral read. */
+const COUNTERPARTY_BLOCK_RE =
+  /-- ── Counterparty read: a withdrawn hand reads as neutral[\s\S]*?grant execute on function public\.demand_interest_counterparty_states_v1\(uuid, uuid\) to authenticated;\n/;
+
 const guardLine = (regproc: string, values: readonly string[]) =>
   `  v_md5 := md5(pg_get_functiondef('${regproc}'::regprocedure));\n` +
   `  IF v_md5 NOT IN (${values.map((v) => `'${v}'`).join(", ")}) THEN\n` +
@@ -376,11 +381,14 @@ describe("proposal and accept paths refuse a worker who withdrew from the need",
     expect(accept.indexOf("public.propose_booking_request_v3(")).toBeLessThan(accept.indexOf("update public.agency_candidate_offers"));
   });
 
-  it("changes only these bodies: v1, the agency accept, tables and policies untouched", () => {
+  it("changes only these bodies and the counterparty read: v1, the agency accept, tables untouched", () => {
     expect(up).not.toMatch(/function public\.propose_booking_request\(/i);
     expect(up).not.toMatch(/function public\.respond_agency_candidate_offer_v1\(/i);
     expect(up).not.toMatch(/function public\.respond_booking_request(_v2)?\(/i);
-    expect(up).not.toMatch(/create (table|policy|trigger)|alter (table|policy)|drop /i);
+    // Outside the one counterparty block, nothing but the door bodies.
+    const rest = up.replace(COUNTERPARTY_BLOCK_RE, "").replace(/--.*$/gm, "");
+    expect(rest.length).toBeLessThan(up.length);
+    expect(rest).not.toMatch(/create (table|policy|trigger|function)|alter (table|policy)|drop /i);
     expect((up.match(/CREATE OR REPLACE FUNCTION/g) ?? []).length).toBe(DOORS.length);
   });
 
@@ -469,5 +477,107 @@ describe("the other side is told only that the person is not available", () => {
     expect(en.privacyConsent.contactRequests.interestWithdrawn).toMatch(/^You withdrew/);
     expect(read("components/app/booking-respond-buttons.tsx")).toContain("interest-withdrawn");
     expect(read("components/app/contact-disclosure-requests.tsx")).toContain("interestWithdrawn");
+  });
+});
+
+/**
+ * Owner order 2026-12-09 (FN-4.16, same PR): the status is consistent across
+ * every process the other side reads. The need's creator and its
+ * organization's demand managers never receive 'withdrawn' — not on the
+ * interest-notice page, the hand-raiser list, the pending counts, the
+ * organization rollup and reports, the MCP demand list or the assistant's
+ * context. The database does it (the select policy hides the row; the
+ * counterparty read answers 'unavailable'), and the app maps the same way
+ * before the migration is applied. A hand raised again is visible again.
+ */
+describe("the other side never reads the word 'withdrawn' (counterparty reads)", () => {
+  const WEB = join(__dirname, "..", "..");
+  const read = (rel: string) => readFileSync(join(WEB, rel), "utf8");
+  const block = up.match(COUNTERPARTY_BLOCK_RE)?.[0] ?? "";
+  const policyGuard = (value: string) =>
+    "  SELECT md5(p.polcmd::text || p.polpermissive::text || p.polroles::text\n" +
+    "             || coalesce(pg_get_expr(p.polqual, p.polrelid), '')\n" +
+    "             || coalesce(pg_get_expr(p.polwithcheck, p.polrelid), ''))\n" +
+    "    into v_md5\n" +
+    "    from pg_policy p\n" +
+    "   where p.polrelid = 'public.demand_interest_signals'::regclass\n" +
+    "     and p.polname = 'demand_interest_signals_demand_owner_select';\n" +
+    `  IF v_md5 IS DISTINCT FROM '${value}' THEN`;
+  const BEFORE = "5d0e88eee34031903337eb47dff531fa"; // 20261021095000's policy
+  const AFTER = "6d3e4447a564fe0792b3d37aa441cf6e";
+  const FN = "779152ee4ddac34565667b360d84c27c";
+  const fnGuard = guardLine("public.demand_interest_counterparty_states_v1(uuid,uuid)", [FN]);
+
+  it("the policy is narrowed, never widened: the same two parties, minus a withdrawn row", () => {
+    expect(block).toContain("drop policy if exists demand_interest_signals_demand_owner_select");
+    expect(block).toMatch(
+      /create policy demand_interest_signals_demand_owner_select\s+on public\.demand_interest_signals for select\s+using \(\s+public\.is_admin\(\)\s+or \(\s+lower\(btrim\(status\)\) <> 'withdrawn'\s+and exists \(/,
+    );
+    expect(block).toMatch(
+      /cr\.profile_id = auth\.uid\(\)\s+or coalesce\(public\.has_org_demand_access\(cr\.organization_id\), false\)/,
+    );
+    expect(block).not.toMatch(/using \(true\)|to anon|to public/i);
+  });
+
+  it("the counterparty read answers only 'unavailable' for a withdrawn hand, to the same two parties", () => {
+    expect(block).toMatch(/create function public\.demand_interest_counterparty_states_v1\(\s*p_request_id uuid,\s*p_worker_id\s+uuid default null\s*\)/);
+    expect(block).toMatch(/returns table \(worker_id uuid, status text\)\s+language sql\s+stable\s+security definer\s+set search_path to 'public'/);
+    expect(block).toMatch(/case when lower\(btrim\(s\.status\)\) = 'withdrawn' then 'unavailable'\s+else s\.status end/);
+    expect(block).toMatch(/and auth\.uid\(\) is not null/);
+    expect(block).toMatch(/cr\.profile_id = auth\.uid\(\)\s+or coalesce\(public\.has_org_demand_access\(cr\.organization_id\), false\)/);
+    expect(block).toContain("revoke all on function public.demand_interest_counterparty_states_v1(uuid, uuid) from public;");
+    expect(block).toContain("revoke all on function public.demand_interest_counterparty_states_v1(uuid, uuid) from anon;");
+    expect(block).toContain("grant execute on function public.demand_interest_counterparty_states_v1(uuid, uuid) to authenticated;");
+  });
+
+  it("both files are md5-guarded on the policy and the function, before and after", () => {
+    const at = up.indexOf(block);
+    expect(up.indexOf(policyGuard(BEFORE))).toBeGreaterThan(-1);
+    expect(up.indexOf(policyGuard(BEFORE))).toBeLessThan(at);
+    expect(up).toContain("IF to_regprocedure('public.demand_interest_counterparty_states_v1(uuid,uuid)') IS NOT NULL THEN");
+    expect(up.indexOf(policyGuard(AFTER))).toBeGreaterThan(at);
+    expect(up.indexOf(fnGuard)).toBeGreaterThan(at);
+    expect(up).toContain("IF has_function_privilege('anon', 'public.demand_interest_counterparty_states_v1(uuid,uuid)', 'EXECUTE') THEN");
+    // Rollback: the forward result before, the 20261021095000 policy and no function after.
+    const drop = down.indexOf("drop function public.demand_interest_counterparty_states_v1(uuid, uuid);");
+    expect(drop).toBeGreaterThan(-1);
+    expect(down.indexOf(policyGuard(AFTER))).toBeLessThan(drop);
+    expect(down.indexOf(fnGuard)).toBeLessThan(drop);
+    expect(down.indexOf(policyGuard(BEFORE))).toBeGreaterThan(drop);
+    expect(down.indexOf("IF to_regprocedure('public.demand_interest_counterparty_states_v1(uuid,uuid)') IS NOT NULL THEN")).toBeGreaterThan(drop);
+  });
+
+  it("the rollback re-creates the 20261021095000 policy verbatim", () => {
+    const original = readFileSync(join(MIGRATIONS, "20261021095000_demand_interest_org_managers_v1.sql"), "utf8").replace(/\r\n/g, "\n");
+    const stmt = (sql: string) => {
+      const a = sql.indexOf("create policy demand_interest_signals_demand_owner_select");
+      return sql.slice(a, sql.indexOf(");\n", a) + 3);
+    };
+    expect(stmt(original).length).toBeGreaterThan(100);
+    expect(down).toContain(stmt(original));
+  });
+
+  it("the app reads hands on the need's side through the counterparty read, and maps the same way", () => {
+    const pair = read("lib/opportunities/need-interest.ts");
+    expect(pair).toContain('rpc("demand_interest_counterparty_states_v1"');
+    expect(pair).toMatch(/isInterestWithdrawn\(r\.status\) \? COUNTERPARTY_UNAVAILABLE : r\.status/);
+    expect(pair).toContain('const FUNCTION_ABSENT = new Set(["42883", "PGRST202"]);');
+    const scouting = read("lib/scouting/scouting.ts");
+    expect(scouting).toContain("await readCounterpartyInterest(supabase, requestId)");
+    expect(scouting).toMatch(/interestByWorker: Object\.fromEntries\(\s*Object\.entries\(interestByWorker\)\.filter\(\(\[, status\]\) => !isInterestWithdrawn\(status\)\),/);
+    // The neutral spelling is a step back for every refusal.
+    expect(isInterestWithdrawn("unavailable")).toBe(true);
+  });
+
+  it("the interest-notice page and the rollup never show or count a withdrawal", () => {
+    const notice = read("lib/opportunities/interest.ts");
+    expect(notice).toContain('if (signal.status === "withdrawn") return { kind: "not-owner" as const };');
+    const page = read("app/[locale]/dashboard/company/scouting/page.tsx");
+    expect(page).not.toMatch(/status\.withdrawn|signal\.status === "withdrawn"|signal\.status !== "withdrawn"/);
+    const rollup = read("lib/company/org-demand-rollup.ts");
+    expect(rollup).toContain("COUNTERPARTY_INTEREST_STATUSES.map((s) => [s, 0])");
+    expect(rollup).not.toMatch(/\bINTEREST_STATUSES\b/);
+    const ack = read("components/app/company-interest-ack.tsx");
+    expect(ack).toContain('r.kind === "no-signal") setFailure("not-available")');
   });
 });

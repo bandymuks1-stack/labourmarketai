@@ -17,6 +17,17 @@ const rpcCalls: string[] = [];
 const supabase = {
   auth: { getUser: async () => ({ data: { user: { id: "owner-1" } } }) },
   rpc: async (name: string) => {
+    // The counterparty read answers what the database would for `interest`:
+    // a withdrawn hand only as the neutral 'unavailable'. It is a read, not
+    // the ask, so it is not counted in `rpcCalls`.
+    if (name === "demand_interest_counterparty_states_v1") {
+      if (interest.error) return { data: null, error: interest.error as { code?: string } };
+      const status = (interest.data as { status?: string } | null)?.status;
+      return {
+        data: status ? [{ worker_id: "worker-1", status: status === "withdrawn" ? "unavailable" : status }] : [],
+        error: null,
+      };
+    }
     rpcCalls.push(name);
     return rpcAnswer;
   },
@@ -80,6 +91,6 @@ describe("a contact-details ask for a worker who withdrew from the need", () => 
       "utf8",
     );
     expect(button).toContain('res.kind === "worker-unavailable"');
-    expect(button).toContain('tRecheck(state === "withdrew" ? "notAvailable" : "interestUnread")');
+    expect(button).toContain('tRecheck(state === "worker_unavailable" ? "notAvailable" : "interestUnread")');
   });
 });

@@ -8,7 +8,11 @@
 -- respond_contact_disclosure_request_v1 (20260716120000),
 -- set_booking_response_deadline_v1 (20260711290000) and
 -- grant_employer_data_disclosure (20260922140000), each as pg_get_functiondef
--- prints the replay of that migration.
+-- prints the replay of that migration; and the counterparty read: drops
+-- demand_interest_counterparty_states_v1 (new in the forward migration) and
+-- restores demand_interest_signals_demand_owner_select exactly as
+-- 20261021095000 created it (creator or the need's organization's demand
+-- managers read every status, 'withdrawn' included).
 -- No row, owner or signature change. Grants are re-stated exactly as the
 -- forward migration leaves them, including its explicit anon revoke on
 -- set_booking_response_deadline_v1, so a rollback never re-opens anon reach. Refuses to overwrite a later
@@ -25,6 +29,10 @@
 --      hash of the last block below, and anon/PUBLIC must have no EXECUTE.
 --   4. App: nothing to revert. The app re-check (#3979) and the neutral
 --      wording stay; a database refusal simply no longer occurs.
+--   5. App: the employer surfaces fall back to the table read when the
+--      counterparty function is absent and still map a withdrawn hand to
+--      the neutral state themselves, so the wording stays neutral; only the
+--      raw row is readable to the need's side again.
 -- Effect: the database again lets a withdrawn worker be proposed, offered,
 -- rescheduled, given a respond-by date, asked for contact details, and lets
 -- an earlier proposal or ask be accepted around the withdrawal. No row is
@@ -71,6 +79,21 @@ BEGIN
   v_md5 := md5(pg_get_functiondef('public.grant_employer_data_disclosure(text,text,text,text,uuid,text,uuid,jsonb)'::regprocedure));
   IF v_md5 NOT IN ('070868186f2c12639073ab75e3e3ea2d') THEN
     RAISE EXCEPTION 'grant_employer_data_disclosure is not the 20261210091000 revision; review required (md5 %)', v_md5;
+  END IF;
+  v_md5 := NULL;
+  SELECT md5(p.polcmd::text || p.polpermissive::text || p.polroles::text
+             || coalesce(pg_get_expr(p.polqual, p.polrelid), '')
+             || coalesce(pg_get_expr(p.polwithcheck, p.polrelid), ''))
+    into v_md5
+    from pg_policy p
+   where p.polrelid = 'public.demand_interest_signals'::regclass
+     and p.polname = 'demand_interest_signals_demand_owner_select';
+  IF v_md5 IS DISTINCT FROM '6d3e4447a564fe0792b3d37aa441cf6e' THEN
+    RAISE EXCEPTION 'demand_interest_signals_demand_owner_select is not the 20261210091000 revision; review required (md5 %)', v_md5;
+  END IF;
+  v_md5 := md5(pg_get_functiondef('public.demand_interest_counterparty_states_v1(uuid,uuid)'::regprocedure));
+  IF v_md5 NOT IN ('779152ee4ddac34565667b360d84c27c') THEN
+    RAISE EXCEPTION 'demand_interest_counterparty_states_v1 is not the 20261210091000 revision; review required (md5 %)', v_md5;
   END IF;
 END
 $guard$;
@@ -978,6 +1001,24 @@ revoke all on function public.grant_employer_data_disclosure(text, text, text, t
 revoke all on function public.grant_employer_data_disclosure(text, text, text, text, uuid, text, uuid, jsonb) from anon;
 grant execute on function public.grant_employer_data_disclosure(text, text, text, text, uuid, text, uuid, jsonb) to authenticated;
 
+-- The counterparty read, as before 20261210091000: the function goes, and
+-- the select policy is re-created verbatim from 20261021095000.
+drop function public.demand_interest_counterparty_states_v1(uuid, uuid);
+
+drop policy if exists demand_interest_signals_demand_owner_select
+  on public.demand_interest_signals;
+create policy demand_interest_signals_demand_owner_select
+  on public.demand_interest_signals for select
+  using (
+    public.is_admin()
+    or exists (
+      select 1 from public.customer_requests cr
+       where cr.id = request_id
+         and (cr.profile_id = auth.uid()
+              or coalesce(public.has_org_demand_access(cr.organization_id), false))
+    )
+  );
+
 DO $guard$
 DECLARE
   v_md5 text;
@@ -1017,6 +1058,20 @@ BEGIN
   v_md5 := md5(pg_get_functiondef('public.grant_employer_data_disclosure(text,text,text,text,uuid,text,uuid,jsonb)'::regprocedure));
   IF v_md5 NOT IN ('bac3cca4fb6a28cd234e1c169978404e') THEN
     RAISE EXCEPTION 'grant_employer_data_disclosure did not return to the previous revision; nothing is kept (md5 %)', v_md5;
+  END IF;
+  v_md5 := NULL;
+  SELECT md5(p.polcmd::text || p.polpermissive::text || p.polroles::text
+             || coalesce(pg_get_expr(p.polqual, p.polrelid), '')
+             || coalesce(pg_get_expr(p.polwithcheck, p.polrelid), ''))
+    into v_md5
+    from pg_policy p
+   where p.polrelid = 'public.demand_interest_signals'::regclass
+     and p.polname = 'demand_interest_signals_demand_owner_select';
+  IF v_md5 IS DISTINCT FROM '5d0e88eee34031903337eb47dff531fa' THEN
+    RAISE EXCEPTION 'demand_interest_signals_demand_owner_select did not return to the previous revision; nothing is kept (md5 %)', v_md5;
+  END IF;
+  IF to_regprocedure('public.demand_interest_counterparty_states_v1(uuid,uuid)') IS NOT NULL THEN
+    RAISE EXCEPTION 'demand_interest_counterparty_states_v1 still exists; nothing is kept';
   END IF;
 END
 $guard$;

@@ -2,13 +2,18 @@
 -- migration-safety job pass on this draft; the PR stays RED (draft +
 -- needs-human-gate) until the owner approves this exact SQL. Findings this
 -- marker acknowledges: security-definer-function (body swaps of nine existing
--- SECURITY DEFINER functions; owner, grants and signatures unchanged) and
+-- SECURITY DEFINER functions; owner, grants and signatures unchanged; one new
+-- read-only SECURITY DEFINER function, demand_interest_counterparty_states_v1),
+-- the drop and re-create of ONE select policy (demand_interest_signals_demand_owner_select,
+-- NARROWED: it admits fewer rows than before, never more) and
 -- grant-or-revoke (the existing grants re-stated; one addition: an explicit
 -- anon revoke on set_booking_response_deadline_v1, the same line the
 -- rollback carries, so neither file leaves it reachable by anon). The gate
 -- also reports data-dml twice: those are the UPDATE statements the existing
 -- function bodies already contain (they run only when a door is called);
 -- this migration itself writes, changes or deletes no row.
+-- The new function's EXECUTE is revoked from PUBLIC and anon and granted to
+-- authenticated only.
 -- Rollback: supabase/rollbacks/20261210091000_proposal_paths_refuse_withdrawn_interest_v1.down.sql
 -- Version: 20261210091000 (re-stamped 2026-12-09 so it sorts after every
 -- migration on main, the newest being 20261209120000). Earlier stamps of
@@ -57,6 +62,26 @@
 -- lower(btrim(status)) = 'withdrawn'. No interest row is not a refusal, and
 -- a hand raised again ('interested') opens every door again.
 --
+-- COUNTERPARTY READ (owner decision 2026-12-07: the other side gets neutral
+-- wording and is never told the worker withdrew; owner order 2026-12-09:
+-- make that status consistent across every related process):
+--  10. demand_interest_signals_demand_owner_select — the need's creator and
+--      its organization's demand managers no longer read a withdrawn row.
+--      Every surface that reads the table under the employer's session (the
+--      interest-notice page, the hand-raiser list, the pending counts, the
+--      organization rollup and reports, the MCP demand list, the assistant's
+--      context) therefore never receives 'withdrawn'. A platform admin still
+--      reads every row; the worker's own select policy is untouched, so the
+--      worker keeps their own 'withdrawn'. A hand raised again reads as
+--      'interested' and is visible again at once.
+--  11. demand_interest_counterparty_states_v1(request, worker default null) —
+--      NEW, read-only, SECURITY DEFINER, same two parties as the policy. It
+--      answers the need's side with the neutral 'unavailable' for a
+--      withdrawn hand (every other status as stored), so the scouting list,
+--      the hand-raiser list and the server re-checks of contact, booking and
+--      contact asks keep refusing a withdrawn worker without the word
+--      'withdrawn' ever leaving the database for the counterparty.
+--
 -- ATOMIC: the status is read with FOR SHARE on the interest row inside the
 -- function, in the same transaction as the write that follows. The worker's
 -- withdrawal is an UPDATE of that row, which waits for the lock (and the
@@ -72,7 +97,8 @@
 -- ownership and visibility checks, and reschedule and the deadline after
 -- their owner check; the accepts after the subject-worker check.
 --
--- NOT CHANGED: no table, column, policy, trigger, owner or signature, and
+-- NOT CHANGED: no table, column, trigger, owner or existing signature, no
+-- policy other than (10), and
 -- no row; grants as before except the explicit anon revoke on
 -- set_booking_response_deadline_v1 (above). Each door still writes exactly
 -- the journal/audit rows it wrote before (one canonical entry per accepted
@@ -92,6 +118,12 @@
 -- that defined it; production must match it before apply (read-only check
 -- in the PR). The last block refuses (and the transaction rolls back) unless
 -- all nine reached exactly the reviewed result (the hashes in that block).
+-- The counterparty policy is guarded the same way (md5 of its command,
+-- permissive flag, roles, USING and WITH CHECK as pg_get_expr prints them:
+-- before 5d0e88eee34031903337eb47dff531fa, the 20261021095000 policy; after
+-- 6d3e4447a564fe0792b3d37aa441cf6e), and the new function must not exist
+-- before and must hash 779152ee4ddac34565667b360d84c27c after, with no anon
+-- EXECUTE.
 -- An apply tool that rewrites the text (for example strips comments)
 -- therefore fails closed, never half-applies.
 
@@ -136,6 +168,22 @@ BEGIN
   v_md5 := md5(pg_get_functiondef('public.grant_employer_data_disclosure(text,text,text,text,uuid,text,uuid,jsonb)'::regprocedure));
   IF v_md5 NOT IN ('bac3cca4fb6a28cd234e1c169978404e') THEN
     RAISE EXCEPTION 'grant_employer_data_disclosure is not the reviewed revision; re-review required (md5 %)', v_md5;
+  END IF;
+  -- The counterparty read policy, as 20261021095000 left it (command,
+  -- permissive, roles, USING and WITH CHECK, as pg_get_expr prints them).
+  v_md5 := NULL;
+  SELECT md5(p.polcmd::text || p.polpermissive::text || p.polroles::text
+             || coalesce(pg_get_expr(p.polqual, p.polrelid), '')
+             || coalesce(pg_get_expr(p.polwithcheck, p.polrelid), ''))
+    into v_md5
+    from pg_policy p
+   where p.polrelid = 'public.demand_interest_signals'::regclass
+     and p.polname = 'demand_interest_signals_demand_owner_select';
+  IF v_md5 IS DISTINCT FROM '5d0e88eee34031903337eb47dff531fa' THEN
+    RAISE EXCEPTION 'demand_interest_signals_demand_owner_select is not the reviewed revision; re-review required (md5 %)', v_md5;
+  END IF;
+  IF to_regprocedure('public.demand_interest_counterparty_states_v1(uuid,uuid)') IS NOT NULL THEN
+    RAISE EXCEPTION 'demand_interest_counterparty_states_v1 already exists; re-review required';
   END IF;
 END
 $guard$;
@@ -1172,6 +1220,61 @@ revoke all on function public.grant_employer_data_disclosure(text, text, text, t
 revoke all on function public.grant_employer_data_disclosure(text, text, text, text, uuid, text, uuid, jsonb) from anon;
 grant execute on function public.grant_employer_data_disclosure(text, text, text, text, uuid, text, uuid, jsonb) to authenticated;
 
+-- ── Counterparty read: a withdrawn hand reads as neutral ─────────────────────
+-- The need's side (creator, or a demand manager of its organization) no
+-- longer reads a withdrawn row at all; a platform admin still reads every
+-- row (operations, not a counterparty). The worker's own policy
+-- (demand_interest_signals_worker_select) is untouched, so the worker keeps
+-- reading their own 'withdrawn'. A hand raised again ('interested') is
+-- visible again at once: the rule reads the row's CURRENT status.
+drop policy if exists demand_interest_signals_demand_owner_select
+  on public.demand_interest_signals;
+create policy demand_interest_signals_demand_owner_select
+  on public.demand_interest_signals for select
+  using (
+    public.is_admin()
+    or (
+      lower(btrim(status)) <> 'withdrawn'
+      and exists (
+        select 1 from public.customer_requests cr
+         where cr.id = request_id
+           and (cr.profile_id = auth.uid()
+                or coalesce(public.has_org_demand_access(cr.organization_id), false))
+      )
+    )
+  );
+
+-- The need's side still has to know that a person it may have seen is not
+-- available, so that no surface offers a contact, proposal or ask the doors
+-- above would refuse. This read answers with the neutral state only:
+-- 'withdrawn' leaves the database as 'unavailable', every other status as
+-- stored. Same two parties as the policy; anyone else gets no rows.
+create function public.demand_interest_counterparty_states_v1(
+  p_request_id uuid,
+  p_worker_id  uuid default null
+)
+returns table (worker_id uuid, status text)
+language sql
+stable
+security definer
+set search_path to 'public'
+as $$
+  select s.worker_id,
+         case when lower(btrim(s.status)) = 'withdrawn' then 'unavailable'
+              else s.status end
+    from public.demand_interest_signals s
+    join public.customer_requests cr on cr.id = s.request_id
+   where s.request_id = p_request_id
+     and (p_worker_id is null or s.worker_id = p_worker_id)
+     and auth.uid() is not null
+     and (cr.profile_id = auth.uid()
+          or coalesce(public.has_org_demand_access(cr.organization_id), false))
+$$;
+
+revoke all on function public.demand_interest_counterparty_states_v1(uuid, uuid) from public;
+revoke all on function public.demand_interest_counterparty_states_v1(uuid, uuid) from anon;
+grant execute on function public.demand_interest_counterparty_states_v1(uuid, uuid) to authenticated;
+
 DO $guard$
 DECLARE
   v_md5 text;
@@ -1211,6 +1314,24 @@ BEGIN
   v_md5 := md5(pg_get_functiondef('public.grant_employer_data_disclosure(text,text,text,text,uuid,text,uuid,jsonb)'::regprocedure));
   IF v_md5 NOT IN ('070868186f2c12639073ab75e3e3ea2d') THEN
     RAISE EXCEPTION 'grant_employer_data_disclosure did not reach the reviewed result; nothing is kept (md5 %)', v_md5;
+  END IF;
+  v_md5 := NULL;
+  SELECT md5(p.polcmd::text || p.polpermissive::text || p.polroles::text
+             || coalesce(pg_get_expr(p.polqual, p.polrelid), '')
+             || coalesce(pg_get_expr(p.polwithcheck, p.polrelid), ''))
+    into v_md5
+    from pg_policy p
+   where p.polrelid = 'public.demand_interest_signals'::regclass
+     and p.polname = 'demand_interest_signals_demand_owner_select';
+  IF v_md5 IS DISTINCT FROM '6d3e4447a564fe0792b3d37aa441cf6e' THEN
+    RAISE EXCEPTION 'demand_interest_signals_demand_owner_select did not reach the reviewed result; nothing is kept (md5 %)', v_md5;
+  END IF;
+  v_md5 := md5(pg_get_functiondef('public.demand_interest_counterparty_states_v1(uuid,uuid)'::regprocedure));
+  IF v_md5 NOT IN ('779152ee4ddac34565667b360d84c27c') THEN
+    RAISE EXCEPTION 'demand_interest_counterparty_states_v1 did not reach the reviewed result; nothing is kept (md5 %)', v_md5;
+  END IF;
+  IF has_function_privilege('anon', 'public.demand_interest_counterparty_states_v1(uuid,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'demand_interest_counterparty_states_v1 is executable by anon; nothing is kept';
   END IF;
 END
 $guard$;

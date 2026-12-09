@@ -22,7 +22,21 @@ function answerFor(table: string): Answer {
 }
 
 type RpcAnswer = { data: unknown; error: { code?: string; message?: string } | null };
-async function okRpc(name: string): Promise<RpcAnswer> {
+/** The counterparty read (demand_interest_counterparty_states_v1) answers what
+ *  the database would for the pair in `answers.demand_interest_signals`: the
+ *  row's state, a withdrawn hand as the neutral 'unavailable'. It is a read,
+ *  so it is not counted among the write RPCs in `rpcCalls`. */
+async function okRpc(name: string, args?: { p_worker_id?: string }): Promise<RpcAnswer> {
+  if (name === "demand_interest_counterparty_states_v1") {
+    const a = answerFor("demand_interest_signals");
+    if (a.error) return { data: null, error: a.error as RpcAnswer["error"] };
+    const status = (a.data as { status?: string } | null)?.status;
+    if (!status) return { data: [], error: null };
+    return {
+      data: [{ worker_id: args?.p_worker_id ?? "worker-1", status: status === "withdrawn" ? "unavailable" : status }],
+      error: null,
+    };
+  }
   rpcCalls.push(name);
   return { data: "booking-1", error: null };
 }
@@ -93,9 +107,44 @@ beforeEach(() => {
 });
 
 describe("the pair reader", () => {
-  it("returns the stored status", async () => {
+  it("returns the state as the need's side may read it: a withdrawal only as 'unavailable'", async () => {
     answers.demand_interest_signals = { data: { status: "withdrawn" }, error: null };
-    expect(await readWorkerInterestOnNeed(supabase as never, "need-1", "worker-1")).toEqual({ kind: "ok", status: "withdrawn" });
+    expect(await readWorkerInterestOnNeed(supabase as never, "need-1", "worker-1")).toEqual({ kind: "ok", status: "unavailable" });
+    answers.demand_interest_signals = { data: { status: "reviewed" }, error: null };
+    expect(await readWorkerInterestOnNeed(supabase as never, "need-1", "worker-1")).toEqual({ kind: "ok", status: "reviewed" });
+  });
+
+  it("before the counterparty read is applied, the table is read and mapped the same way", async () => {
+    const reads: string[] = [];
+    const legacy = {
+      rpc: async () => ({ data: null, error: { code: "PGRST202" } }),
+      from(table: string) {
+        reads.push(table);
+        const chain: Record<string, unknown> = {};
+        for (const m of ["select", "eq"]) chain[m] = () => chain;
+        chain.then = (resolve: (v: unknown) => unknown) =>
+          resolve({ data: [{ worker_id: "worker-1", status: "withdrawn" }], error: null });
+        return chain;
+      },
+    };
+    expect(await readWorkerInterestOnNeed(legacy as never, "need-1", "worker-1")).toEqual({ kind: "ok", status: "unavailable" });
+    expect(await interestGateForEmployerAction(legacy as never, "need-1", "worker-1")).toBe("withdrawn");
+    expect(reads).toEqual(["demand_interest_signals", "demand_interest_signals"]);
+  });
+
+  it("the read never hands the need's side the word 'withdrawn'", async () => {
+    const { readCounterpartyInterest } = await import("./need-interest");
+    const raw = {
+      rpc: async () => ({ data: [{ worker_id: "w", status: "withdrawn" }, { worker_id: "v", status: "interested" }], error: null }),
+    };
+    const read = await readCounterpartyInterest(raw as never, "need-1");
+    expect(read).toEqual({
+      rows: [
+        { workerId: "w", status: "unavailable" },
+        { workerId: "v", status: "interested" },
+      ],
+      error: null,
+    });
   });
 
   it("no row is 'no hand raised', not a refusal", async () => {
@@ -185,7 +234,8 @@ describe("booking proposal (company.propose-booking, scouting button)", () => {
 
   it("the database's own refusal (20261210091000) reads as the same answer", async () => {
     answers.demand_interest_signals = { data: null, error: null };
-    supabase.rpc = async (name: string) => {
+    supabase.rpc = async (name: string, args?: { p_worker_id?: string }) => {
+      if (name === "demand_interest_counterparty_states_v1") return okRpc(name, args);
       rpcCalls.push(name);
       return { data: null, error: { code: "P0001", message: "worker_withdrew" } };
     };

@@ -112,6 +112,9 @@ function client(opts: {
   shortlist?: FakeRow[];
   discoverableRows?: FakeRow[];
   need?: FakeRow;
+  /** What demand_interest_counterparty_states_v1 answers (20261210091000).
+   *  Absent: the function is not applied yet (42883) and the table is read. */
+  counterparty?: FakeRow[];
 }) {
   const tables: FakeTables = {
     customer_requests: [opts.need ?? UNSTRUCTURED_NEED],
@@ -144,6 +147,9 @@ function client(opts: {
       if (name === "list_discoverable_worker_profiles_v1") {
         const want = new Set((args.p_worker_ids as string[]) ?? []);
         return { data: projection.filter((r) => want.has(r.id as string)), error: null };
+      }
+      if (name === "demand_interest_counterparty_states_v1" && opts.counterparty) {
+        return { data: opts.counterparty, error: null };
       }
       return { data: null, error: { code: "42883", message: "function does not exist" } };
     },
@@ -210,6 +216,32 @@ describe("hand-raisers on a need that names no trade (owner decision 2026-10-22)
     if (r.kind !== "not-structured") throw new Error(r.kind);
     expect(r.handRaisers).toEqual([]);
     expect(c.rpcCalls.filter((x) => x.name === "list_discoverable_worker_profiles_v1")).toEqual([]);
+  });
+
+  it("the database's neutral 'unavailable' is a lowered hand too: not returned, not fetched", async () => {
+    const c = client({
+      interest: [],
+      counterparty: [{ worker_id: W_FOUND, status: "unavailable" }],
+      discoverableRows: [discoverable(W_FOUND)],
+    });
+    const r = await scout(c);
+    if (r.kind !== "not-structured") throw new Error(r.kind);
+    expect(r.handRaisers).toEqual([]);
+    expect(c.rpcCalls.filter((x) => x.name === "list_discoverable_worker_profiles_v1")).toEqual([]);
+    // The need's side asked the counterparty read, never the table.
+    expect(c.rpcCalls.map((x) => x.name)).toContain("demand_interest_counterparty_states_v1");
+    expect(c.fake.queries.some((q) => q.table === "demand_interest_signals")).toBe(false);
+  });
+
+  it("a standing hand from the counterparty read is returned as before", async () => {
+    const c = client({
+      interest: [],
+      counterparty: [{ worker_id: W_FOUND, status: "interested" }],
+      discoverableRows: [discoverable(W_FOUND)],
+    });
+    const r = await scout(c);
+    if (r.kind !== "not-structured") throw new Error(r.kind);
+    expect(r.handRaisers.map((h) => [h.workerId, h.interestStatus])).toEqual([[W_FOUND, "interested"]]);
   });
 
   it("a hand-raiser the caller may not view stays invisible", async () => {
@@ -307,6 +339,7 @@ describe("hand-raisers on a need that names no trade (owner decision 2026-10-22)
     });
     // Nobody was looked up: no worker read and no discovery read.
     expect(c.fake.queries.some((q) => q.table === "workers")).toBe(false);
-    expect(c.rpcCalls).toEqual([]);
+    // Only the interest read itself (it falls back to the table here).
+    expect(c.rpcCalls.map((x) => x.name)).toEqual(["demand_interest_counterparty_states_v1"]);
   });
 });

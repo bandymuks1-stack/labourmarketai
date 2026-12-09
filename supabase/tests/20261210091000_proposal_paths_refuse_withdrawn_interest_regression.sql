@@ -25,6 +25,12 @@
 -- entry (booking_request_events / contact_disclosure_request_events +
 -- audit_logs / privacy_consent_events) and every refused one writes none.
 -- W8 is the ACL matrix of all nine doors, the respond-by date included.
+-- W15: the counterparty reads (owner decision 2026-12-07, order 2026-12-09):
+-- the need's creator and its organization's demand managers never read
+-- 'withdrawn' -- the table hides the row and demand_interest_counterparty_states_v1
+-- answers 'unavailable' -- while the worker keeps reading their own
+-- 'withdrawn', a re-raised hand is visible again at once, strangers read
+-- nothing, and an admin still reads the stored row.
 -- =====================================================================
 
 begin;
@@ -564,6 +570,171 @@ begin
     raise exception 'FAIL W14: a second ask row was written';
   end if;
   raise notice 'PASS W14 contact ask: created before, refused after the withdrawal (ask kept), open again after a re-raise';
+end $$;
+
+-- ── W15. The counterparty reads: a withdrawn hand never reads 'withdrawn' ─
+-- A fourth need (no organization) owned by the first employer, and a fifth
+-- owned by a NEW organization of the first employer in which the second
+-- employer is an active manager. On both, A lowered the hand and B's stands.
+-- The need's side reads through its own session (role authenticated, RLS
+-- on): the table hides A's row, the counterparty function answers
+-- 'unavailable' for A, and neither ever answers 'withdrawn'. The worker
+-- still reads their own 'withdrawn'. A hand raised again reads 'interested'
+-- on both, at once. Nobody else reads anything.
+grant select on t_ids to authenticated;
+
+do $$
+declare v_org uuid;
+begin
+  insert into public.organizations (owner_profile_id, organization_type, display_name)
+  values ('a1d4d000-0000-4000-8000-0000000000e1', 'company', 'Withdrawn-interest counterparty org')
+  returning id into v_org;
+  insert into public.company_memberships (organization_id, profile_id, role, status, accepted_at)
+  values (v_org, 'a1d4d000-0000-4000-8000-0000000000e2', 'manager', 'active', now());
+  insert into public.customer_requests (id, profile_id, organization_id, title, status)
+  values ('a1d4d000-0000-4000-8000-000000000104', 'a1d4d000-0000-4000-8000-0000000000e1', null,
+          'Withdrawn-interest counterparty read', 'submitted'),
+         ('a1d4d000-0000-4000-8000-000000000105', 'a1d4d000-0000-4000-8000-0000000000e1', v_org,
+          'Withdrawn-interest counterparty read (organization)', 'submitted');
+  insert into public.demand_interest_signals (request_id, worker_id, status)
+  select n.id, w.id,
+         case w.profile_id when 'a1d4d000-0000-4000-8000-0000000000a1' then 'withdrawn' else 'interested' end
+    from (values ('a1d4d000-0000-4000-8000-000000000104'::uuid),
+                 ('a1d4d000-0000-4000-8000-000000000105'::uuid)) n(id)
+    cross join public.workers w
+   where w.profile_id in ('a1d4d000-0000-4000-8000-0000000000a1', 'a1d4d000-0000-4000-8000-0000000000a2');
+end $$;
+
+-- One check of both reads, as p_caller, through role authenticated (RLS on).
+-- p_expect_a / p_expect_b: what the counterparty function must answer for A
+-- and B (null = no row). The table must show the same, except that a hand the
+-- function calls 'unavailable' must not be readable in the table at all.
+create or replace function pg_temp.cp_check(p_case text, p_caller uuid, p_need uuid,
+                                            p_expect_a text, p_expect_b text)
+returns void language plpgsql as $$
+declare
+  v_a uuid := (select w_withdrew from t_ids);
+  v_b uuid := (select w_interested from t_ids);
+  v_tab_a text; v_tab_b text; v_fn_a text; v_fn_b text; v_one text; v_n int; v_leak boolean;
+begin
+  perform pg_temp.act_as(p_caller);
+  set local role authenticated;
+  select status into v_tab_a from public.demand_interest_signals where request_id = p_need and worker_id = v_a;
+  select status into v_tab_b from public.demand_interest_signals where request_id = p_need and worker_id = v_b;
+  select s.status into v_fn_a from public.demand_interest_counterparty_states_v1(p_need) s where s.worker_id = v_a;
+  select s.status into v_fn_b from public.demand_interest_counterparty_states_v1(p_need) s where s.worker_id = v_b;
+  select s.status into v_one from public.demand_interest_counterparty_states_v1(p_need, v_a) s;
+  select count(*) into v_n from public.demand_interest_counterparty_states_v1(p_need, v_a);
+  v_leak := exists (select 1 from public.demand_interest_signals
+                     where request_id = p_need and lower(btrim(status)) = 'withdrawn')
+         or exists (select 1 from public.demand_interest_counterparty_states_v1(p_need) s
+                     where lower(btrim(s.status)) = 'withdrawn');
+  reset role;
+  if v_leak then
+    raise exception 'FAIL %: the need''s side read ''withdrawn''', p_case;
+  end if;
+  if v_tab_a is distinct from (case when p_expect_a = 'unavailable' then null else p_expect_a end)
+     or v_tab_b is distinct from p_expect_b then
+    raise exception 'FAIL %: table read A=% B=% (expected A=% B=%)', p_case, v_tab_a, v_tab_b,
+      case when p_expect_a = 'unavailable' then null else p_expect_a end, p_expect_b;
+  end if;
+  if v_fn_a is distinct from p_expect_a or v_fn_b is distinct from p_expect_b
+     or v_one is distinct from p_expect_a
+     or v_n <> (case when p_expect_a is null then 0 else 1 end) then
+    raise exception 'FAIL %: counterparty read A=% (one: %, rows %) B=% (expected A=% B=%)',
+      p_case, v_fn_a, v_one, v_n, v_fn_b, p_expect_a, p_expect_b;
+  end if;
+end $$;
+
+do $$
+begin
+  -- W15a. The need's creator, on a need with no organization.
+  perform pg_temp.cp_check('W15a creator', 'a1d4d000-0000-4000-8000-0000000000e1',
+                           'a1d4d000-0000-4000-8000-000000000104', 'unavailable', 'interested');
+  -- W15b. The creator and a demand manager, on the organization's need.
+  perform pg_temp.cp_check('W15b org creator', 'a1d4d000-0000-4000-8000-0000000000e1',
+                           'a1d4d000-0000-4000-8000-000000000105', 'unavailable', 'interested');
+  perform pg_temp.cp_check('W15b org manager', 'a1d4d000-0000-4000-8000-0000000000e2',
+                           'a1d4d000-0000-4000-8000-000000000105', 'unavailable', 'interested');
+  -- W15c. Someone with no part in the need: nothing at all, from either read.
+  perform pg_temp.cp_check('W15c stranger', 'a1d4d000-0000-4000-8000-0000000000e2',
+                           'a1d4d000-0000-4000-8000-000000000104', null, null);
+  perform pg_temp.cp_check('W15c agency', 'a1d4d000-0000-4000-8000-0000000000e3',
+                           'a1d4d000-0000-4000-8000-000000000105', null, null);
+  raise notice 'PASS W15a-c counterparty reads: the need''s side sees B as stored and A only as unavailable (the table hides the row); strangers read nothing';
+end $$;
+
+-- W15d. The worker keeps their own sentence: they read their own 'withdrawn'.
+do $$
+declare v_own text; v_n int; v_a uuid := (select w_withdrew from t_ids);
+begin
+  perform pg_temp.act_as('a1d4d000-0000-4000-8000-0000000000a1');
+  set local role authenticated;
+  select status into v_own from public.demand_interest_signals
+   where request_id = 'a1d4d000-0000-4000-8000-000000000104' and worker_id = v_a;
+  select count(*) into v_n from public.demand_interest_counterparty_states_v1('a1d4d000-0000-4000-8000-000000000104');
+  reset role;
+  if v_own is distinct from 'withdrawn' then
+    raise exception 'FAIL W15d: the worker read their own hand as %', v_own;
+  end if;
+  if v_n <> 0 then
+    raise exception 'FAIL W15d: the worker read the need''s side of the interest (% rows)', v_n;
+  end if;
+  raise notice 'PASS W15d worker: reads their own ''withdrawn''; the counterparty read answers them nothing';
+end $$;
+
+-- W15e. The hand is raised again (written directly, as in W7; the worker's
+-- own write path has its own gates and tests): visible again, as
+-- 'interested', on both needs and for both parties of the organization.
+do $$
+declare v_a uuid := (select w_withdrew from t_ids);
+begin
+  update public.demand_interest_signals set status = 'interested', updated_at = now()
+   where worker_id = v_a
+     and request_id in ('a1d4d000-0000-4000-8000-000000000104', 'a1d4d000-0000-4000-8000-000000000105');
+  perform pg_temp.cp_check('W15e creator', 'a1d4d000-0000-4000-8000-0000000000e1',
+                           'a1d4d000-0000-4000-8000-000000000104', 'interested', 'interested');
+  perform pg_temp.cp_check('W15e org manager', 'a1d4d000-0000-4000-8000-0000000000e2',
+                           'a1d4d000-0000-4000-8000-000000000105', 'interested', 'interested');
+  -- Lowered once more: hidden again at once.
+  update public.demand_interest_signals set status = 'withdrawn', updated_at = now()
+   where worker_id = v_a and request_id = 'a1d4d000-0000-4000-8000-000000000104';
+  perform pg_temp.cp_check('W15e lowered again', 'a1d4d000-0000-4000-8000-0000000000e1',
+                           'a1d4d000-0000-4000-8000-000000000104', 'unavailable', 'interested');
+  raise notice 'PASS W15e re-interest: visible again as interested at once; lowered again, hidden again';
+end $$;
+
+-- W15f. A platform admin (operations, not a counterparty) still reads the
+-- stored row.
+do $$
+declare v_st text; v_a uuid := (select w_withdrew from t_ids);
+begin
+  -- The grant is the owner's own script here (no signed-in caller).
+  perform set_config('request.jwt.claim.sub', '', true), set_config('request.jwt.claims', '', true);
+  insert into public.profile_roles (profile_id, role)
+  values ('a1d4d000-0000-4000-8000-0000000000e3', 'admin');
+  perform pg_temp.act_as('a1d4d000-0000-4000-8000-0000000000e3');
+  set local role authenticated;
+  select status into v_st from public.demand_interest_signals
+   where request_id = 'a1d4d000-0000-4000-8000-000000000104' and worker_id = v_a;
+  reset role;
+  if v_st is distinct from 'withdrawn' then
+    raise exception 'FAIL W15f: the admin read %', v_st;
+  end if;
+  delete from public.profile_roles
+   where profile_id = 'a1d4d000-0000-4000-8000-0000000000e3' and role = 'admin';
+  raise notice 'PASS W15f admin: still reads the stored row';
+end $$;
+
+-- W15g. The counterparty read's grants: authenticated only.
+do $$
+begin
+  if not has_function_privilege('authenticated', 'public.demand_interest_counterparty_states_v1(uuid,uuid)', 'execute')
+     or has_function_privilege('anon', 'public.demand_interest_counterparty_states_v1(uuid,uuid)', 'execute')
+     or has_function_privilege('public', 'public.demand_interest_counterparty_states_v1(uuid,uuid)', 'execute') then
+    raise exception 'FAIL W15g: grants on demand_interest_counterparty_states_v1';
+  end if;
+  raise notice 'PASS W15g grants: authenticated may execute the counterparty read, anon and PUBLIC may not';
 end $$;
 
 -- ── W8. The nine doors keep their grants ──────────────────────────────

@@ -292,7 +292,10 @@ export default async function CompanyScoutingPage({
               })}
             </h2>}
             <p className="text-sm text-text-secondary">{identity?.name ?? t("identity.nameHidden")}</p>
-            {signal.demandOpen && signal.status !== "withdrawn" ? (
+            {/* A hand the worker lowered never reaches this card: the notice
+                reads as "not available" (readEmployerInterestNotice; owner
+                decision 2026-12-07 — the other side is never told). */}
+            {signal.demandOpen ? (
               <CompanyInterestAck
                 locale={locale}
                 requestId={signal.requestId}
@@ -302,9 +305,7 @@ export default async function CompanyScoutingPage({
               />
             ) : (
               <>
-                <p className="text-sm text-text-secondary">
-                  {signal.status === "withdrawn" ? tPersonal("status.withdrawn") : t(`ack.status.${signal.status}`)}
-                </p>
+                <p className="text-sm text-text-secondary">{t(`ack.status.${signal.status}`)}</p>
                 <Link href={keepWorkspaceParam(`/${locale}/dashboard/company/scouting?request=${signal.requestId}`, currentOrg)} className="inline-flex min-h-11 items-center text-sm text-brand-blue hover:underline" data-testid="scouting-interest-open-need">
                   {tPersonal("viewDemand")} →
                 </Link>

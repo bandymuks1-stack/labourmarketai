@@ -57,7 +57,9 @@ export function CompanyInterestAck({
       setFailure("none");
       const r = await acknowledgeInterestAction(locale, requestId, workerId, "reviewed");
       if (r.kind === "ok") setStatus(r.status as InterestStatus);
-      else if (r.kind === "needs-migration") setFailure("not-available");
+      // No standing hand any more (the worker may have lowered it since the
+      // page loaded): the neutral "not available", never a reason.
+      else if (r.kind === "needs-migration" || r.kind === "no-signal") setFailure("not-available");
       else setFailure("error");
     });
 
@@ -70,8 +72,9 @@ export function CompanyInterestAck({
         router.push(`/${locale}/dashboard/communication/${r.conversationId}`);
         return;
       }
-      if (r.reason === "needs_migration") setFailure("not-available");
-      else setFailure("error");
+      if (r.reason === "needs_migration" || r.reason === "no_interest" || r.reason === "worker_unavailable") {
+        setFailure("not-available");
+      } else setFailure("error");
     });
 
   return (
