@@ -21213,7 +21213,7 @@
   "paidTermsConsent": {
     "terms": "Akceptuję Warunki usług płatnych (wersja {version}).",
     "termsLink": "Przeczytaj warunki",
-    "business": "Kupuję dla mojej firmy, nie jako konsument.",
+    "business": "Jestem upoważniony(-a) do zaciągania zobowiązań w imieniu tej organizacji, która kupuje jako przedsiębiorca, nie jako konsument.",
     "required": "Aby przejść do płatności, należy zaznaczyć oba pola."
   }
 }

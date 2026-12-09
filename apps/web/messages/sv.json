@@ -21211,9 +21211,9 @@
     "refused": "Byråverktyg (bjuda in kundföretag, erbjuda arbetstagare till kunder, kundlistan) ingår i BUSINESS-planen och högre. Inget skickades eller lades till, och era befintliga kopplingar, erbjudanden och kunder finns kvar som de är. Välj BUSINESS för att använda byråverktygen."
   },
   "paidTermsConsent": {
-    "terms": "Jag godkänner villkoren för betaltjänster (version {version}).",
+    "terms": "Jag godkänner Villkoren för betaltjänster (version {version}).",
     "termsLink": "Läs villkoren",
-    "business": "Jag köper för mitt företag, inte som konsument.",
+    "business": "Jag är behörig att binda denna organisation, som köper som företag, inte som konsument.",
     "required": "Kryssa i båda rutorna för att gå vidare till betalningen."
   }
 }
