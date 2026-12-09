@@ -5829,7 +5829,8 @@
         "features": [
           "Bez stałego limitu aktywnych stanowisk",
           "Wszystko z planu START, w większej skali",
-          "25 użytkowników, 100 otwartych projektów, do 500 osób"
+          "25 użytkowników, 100 otwartych projektów, do 500 osób",
+          "Narzędzia agencji: proponowanie pracowników klientom"
         ]
       },
       "org_premium": {
@@ -5838,7 +5839,9 @@
         "features": [
           "Bez stałego limitu aktywnych stanowisk",
           "Wszystko z planu BUSINESS, w największej skali",
-          "100 użytkowników, 1000 otwartych projektów, do 2000 osób"
+          "100 użytkowników, 1000 otwartych projektów, do 2000 osób",
+          "150 GB na pliki",
+          "Priorytetowe wsparcie: 3 godziny miesięcznie z wyznaczoną osobą kontaktową; Państwa zgłoszenia są obsługiwane przed zwykłymi"
         ]
       }
     },
@@ -8711,7 +8714,7 @@
       "not_found": "Nie znaleziono tego dokumentu.",
       "limit_reached": "Osiągnięto limit listy dokumentów.",
       "version_limit_reached": "Ten dokument osiągnął limit wersji.",
-      "storage_quota_exceeded": "Osiągnięto limit miejsca na dane Państwa organizacji (2 GB). Proszę usunąć stare pliki lub skontaktować się z pomocą, zanim prześlą Państwo kolejne.",
+      "storage_quota_exceeded": "Limit miejsca na pliki Państwa organizacji został wykorzystany, dlatego ten plik nie został przesłany. Nic z już zapisanych plików nie zostało usunięte. Proszę usunąć stare pliki lub wybrać większy plan.",
       "path_mismatch": "Nie udało się zweryfikować przesłanego pliku — nic nie zostało zapisane. Proszę spróbować ponownie.",
       "file_too_large": "Plik jest większy niż 5 MB — nic nie zostało zapisane.",
       "unsupported_type": "Ten typ pliku nie jest obsługiwany — proszę użyć PDF, Word lub zdjęcia.",
@@ -9712,6 +9715,7 @@
       "organization_users": "Użytkownicy organizacji",
       "organization_people": "Zarządzane osoby",
       "organization_projects": "Projekty",
+      "organization_storage_gb": "Miejsce na pliki (GB)",
       "agency_multi_company": "Zarządzanie wieloma firmami",
       "worker_pool": "Pula pracowników",
       "doc_readiness_tracking": "Śledzenie gotowości dokumentów",
@@ -21193,5 +21197,8 @@
     "peopleBatchReached": "Limit osób w planie tej organizacji: {limit}, jest już: {used}, więc ta lista się nie mieści. Nic nie zaimportowano, nikt z obecnych nie został usunięty. Prosimy zaimportować mniej osób lub wybrać większy plan.",
     "projectsReached": "Limit otwartych projektów w planie tej organizacji: {limit}, jest już: {used}. Projekt nie został utworzony, istniejące projekty pozostały bez zmian. Prosimy zakończyć jeden lub wybrać większy plan.",
     "generic": "Plan tej organizacji osiągnął tu limit. Nic nie dodano i nic z istniejącego nie usunięto. Aby dodać więcej, prosimy wybrać większy plan."
+  },
+  "agencyTools": {
+    "refused": "Narzędzia agencji (zapraszanie firm-klientów, proponowanie pracowników klientom, lista klientów) są dostępne w planie BUSINESS i wyższych. Nic nie zostało wysłane ani dodane, a dotychczasowe połączenia, oferty i klienci pozostają bez zmian. Aby korzystać z narzędzi agencji, proszę wybrać plan BUSINESS."
   }
 }

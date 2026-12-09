@@ -3,6 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/telemetry/server-funnel", () => ({ emitServerFunnelEvent: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+// OI-191: the agency-tools plan gate (its own tests: lib/billing/agency-tools-*.test.ts).
+const agencyGate = vi.hoisted(() => ({
+  gateAgencyTools: vi.fn(async () => ({ allowed: true, enforced: false, organizationId: null }) as unknown),
+}));
+vi.mock("@/lib/billing/agency-tools-gate", () => agencyGate);
 vi.mock("@/lib/invitations/actions", () => ({
   createShareableInvitationAction: vi.fn(),
   resendInvitationAction: vi.fn(),
@@ -209,5 +214,35 @@ describe("refreshClientInviteLinkAction — a fresh link through the primitive's
     );
     expect(state).toEqual({ status: "invalid" });
     expect(resendInvitationAction).not.toHaveBeenCalled();
+  });
+});
+
+describe("OI-191 — agency tools are on BUSINESS and above", () => {
+  it("a plan without agency tools refuses a NEW client invite before any write, with the plan link's data", async () => {
+    agencyGate.gateAgencyTools.mockResolvedValueOnce({
+      allowed: false,
+      reason: "agency_tools_not_in_plan",
+      next: "business",
+      planKey: "company_pilot",
+      organizationId: "org-1",
+    });
+    const r = await inviteClientAction(
+      { status: "idle" },
+      fd({ agencyCompanyId: AGENCY, email: "client@example.com" }),
+    );
+    expect(r).toEqual({ status: "plan-required", organizationId: "org-1", next: "business" });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(createShareableInvitationAction).not.toHaveBeenCalled();
+    // The gate is asked for THIS agency's plan.
+    expect(agencyGate.gateAgencyTools).toHaveBeenCalledWith(expect.objectContaining({ agencyCompanyId: AGENCY }));
+  });
+
+  it("refreshing an EXISTING invitation's link is never gated (only new agency actions are)", async () => {
+    asMock(resendInvitationAction).mockResolvedValue({ status: "ok", outcome: "created", invitationId: INVITATION, inviteLink: LINK });
+    await refreshClientInviteLinkAction(
+      { status: "idle" },
+      fd({ invitationId: INVITATION, email: "client@example.com" }),
+    );
+    expect(agencyGate.gateAgencyTools).not.toHaveBeenCalled();
   });
 });

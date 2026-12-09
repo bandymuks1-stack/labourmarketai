@@ -5829,7 +5829,8 @@
         "features": [
           "Ingen fast gräns för aktiva tjänster",
           "Allt i START, i större skala",
-          "25 användare, 100 öppna projekt, upp till 500 personer"
+          "25 användare, 100 öppna projekt, upp till 500 personer",
+          "Byråverktyg: erbjud arbetstagare till era kunder"
         ]
       },
       "org_premium": {
@@ -5838,7 +5839,9 @@
         "features": [
           "Ingen fast gräns för aktiva tjänster",
           "Allt i BUSINESS, i största skala",
-          "100 användare, 1 000 öppna projekt, upp till 2 000 personer"
+          "100 användare, 1 000 öppna projekt, upp till 2 000 personer",
+          "150 GB filer",
+          "Prioriterad support: 3 timmar i månaden med en namngiven kontaktperson; era ärenden hanteras före vanliga ärenden"
         ]
       }
     },
@@ -8711,7 +8714,7 @@
       "not_found": "Dokumentet hittades inte.",
       "limit_reached": "Gränsen för dokumentlistan är nådd.",
       "version_limit_reached": "Dokumentet har nått sin gräns för versioner.",
-      "storage_quota_exceeded": "Din organisations lagringsgräns (2 GB) är nådd. Ta bort gamla filer eller kontakta supporten innan du laddar upp fler.",
+      "storage_quota_exceeded": "Din organisations fillagring är förbrukad, så den här filen laddades inte upp. Inget som redan är lagrat har tagits bort. Ta bort gamla filer eller välj en större plan.",
       "path_mismatch": "Uppladdningen kunde inte verifieras – inget sparades. Försök igen.",
       "file_too_large": "Filen är större än 5 MB – inget sparades.",
       "unsupported_type": "Den här filtypen stöds inte – använd PDF, Word eller ett foto.",
@@ -9712,6 +9715,7 @@
       "organization_users": "Användare i organisationen",
       "organization_people": "Personer som hanteras",
       "organization_projects": "Projekt",
+      "organization_storage_gb": "Fillagring (GB)",
       "agency_multi_company": "Hantering av flera företag",
       "worker_pool": "Arbetstagarpool",
       "doc_readiness_tracking": "Uppföljning av dokumentberedskap",
@@ -21193,5 +21197,8 @@
     "peopleBatchReached": "Den här organisationens plan tillåter upp till {limit} personer och det finns redan {used}, så den här listan får inte plats. Inget importerades och ingen togs bort. Importera färre personer eller välj en större plan.",
     "projectsReached": "Den här organisationens plan tillåter upp till {limit} öppna projekt, och det finns redan {used}. Inget projekt skapades och befintliga projekt rördes inte. Avsluta ett eller välj en större plan.",
     "generic": "Den här organisationens plan har nått sin gräns här. Inget lades till och inget befintligt togs bort. Välj en större plan för att lägga till fler."
+  },
+  "agencyTools": {
+    "refused": "Byråverktyg (bjuda in kundföretag, erbjuda arbetstagare till kunder, kundlistan) ingår i BUSINESS-planen och högre. Inget skickades eller lades till, och era befintliga kopplingar, erbjudanden och kunder finns kvar som de är. Välj BUSINESS för att använda byråverktygen."
   }
 }

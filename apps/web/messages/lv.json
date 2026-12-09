@@ -1074,7 +1074,8 @@
         "features": [
           "Nav fiksēta aktīvo pozīciju limita",
           "Viss, kas plānā START, lielākā mērogā",
-          "25 lietotāji, 100 atvērti projekti, līdz 500 cilvēkiem"
+          "25 lietotāji, 100 atvērti projekti, līdz 500 cilvēkiem",
+          "Aģentūras rīki: piedāvājiet darbiniekus saviem klientiem"
         ]
       },
       "org_premium": {
@@ -1083,7 +1084,9 @@
         "features": [
           "Nav fiksēta aktīvo pozīciju limita",
           "Viss, kas plānā BUSINESS, lielākajā mērogā",
-          "100 lietotāji, 1000 atvērti projekti, līdz 2000 cilvēkiem"
+          "100 lietotāji, 1000 atvērti projekti, līdz 2000 cilvēkiem",
+          "150 GB failiem",
+          "Prioritārs atbalsts: 3 stundas mēnesī ar norīkotu kontaktpersonu; jūsu pieprasījumi tiek izskatīti pirms parastajiem"
         ]
       }
     },
@@ -5899,7 +5902,7 @@
       "not_found": "[EN] That document was not found.",
       "limit_reached": "[EN] The document list limit was reached.",
       "version_limit_reached": "[EN] This document reached its version limit.",
-      "storage_quota_exceeded": "Jūsu organizācijas krātuves limits (2 GB) ir sasniegts. Izdzēsiet vecus failus vai sazinieties ar atbalstu, pirms augšupielādējat vairāk.",
+      "storage_quota_exceeded": "Jūsu organizācijas failu krātuves limits ir izsmelts, tāpēc šis fails netika augšupielādēts. Nekas no jau saglabātā netika dzēsts. Izdzēsiet vecus failus vai izvēlieties lielāku plānu.",
       "path_mismatch": "[EN] The upload could not be verified — nothing was saved. Please try again.",
       "file_too_large": "[EN] The file is larger than 5 MB — nothing was saved.",
       "unsupported_type": "[EN] This file type is not supported — use PDF, Word or a photo.",

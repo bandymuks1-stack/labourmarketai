@@ -80,7 +80,19 @@ export type FeatureKey =
   | "organization_users" // numeric: governance members (active + invited)
   | "organization_people" // numeric: people managed (roster, crew, workers)
   | "organization_projects" // numeric: projects
+  /**
+   * File storage allowance in GB (1 GB = 1,000,000,000 bytes), paid-tiers
+   * proposal §1 "File storage" row (OI-191). Enforced at the organization
+   * upload doors by lib/billing/storage-allowance-gate.ts. `true` = no plan
+   * figure: the existing fair-use cap (ORG_STORAGE_CAP_BYTES) applies.
+   */
+  | "organization_storage_gb"
   // agency
+  /**
+   * Agency tools (paid-tiers proposal §1: supply workers to clients, client
+   * view): BUSINESS and above only (OI-191). Enforced on the agency side of
+   * the bridge and the agency client list by lib/billing/agency-tools-gate.ts.
+   */
   | "agency_multi_company"
   | "worker_pool"
   | "doc_readiness_tracking"
@@ -274,7 +286,10 @@ export const PLAN_CATALOGUE: readonly PlanCatalogueEntry[] = [
       booking_requests: true,
       communication: true,
       team_matching: true,
-      agency_multi_company: true,
+      // Agency tools are BUSINESS+ (paid-tiers proposal §1, §4.2; OI-191).
+      // Nothing an organization already has is removed: only NEW agency
+      // actions are refused (lib/billing/agency-tools-core.ts).
+      agency_multi_company: false,
       worker_pool: true,
       doc_readiness_tracking: true,
       booking_pipeline: true,
@@ -283,6 +298,9 @@ export const PLAN_CATALOGUE: readonly PlanCatalogueEntry[] = [
       organization_users: true,
       organization_people: true,
       organization_projects: true,
+      // No plan figure: the existing fair-use cap applies (the proposal's
+      // "1 GB for new organizations" waits for the owner's cut-off date).
+      organization_storage_gb: true,
     },
     commercial: {
       price: { source: "db", dbSlug: "free", column: "price_eur_monthly" },
@@ -318,7 +336,7 @@ export const PLAN_CATALOGUE: readonly PlanCatalogueEntry[] = [
       booking_requests: true,
       communication: true,
       team_matching: true,
-      agency_multi_company: true,
+      agency_multi_company: false, // agency tools are BUSINESS+ (OI-191)
       worker_pool: true,
       doc_readiness_tracking: true,
       booking_pipeline: true,
@@ -327,6 +345,7 @@ export const PLAN_CATALOGUE: readonly PlanCatalogueEntry[] = [
       organization_users: 5,
       organization_people: 50,
       organization_projects: 10,
+      organization_storage_gb: 5, // proposal §1 "File storage" (OI-191)
     },
     commercial: {
       price: { source: "db", dbSlug: "business", column: "price_eur_monthly" },
@@ -372,6 +391,7 @@ export const PLAN_CATALOGUE: readonly PlanCatalogueEntry[] = [
       organization_users: 25,
       organization_people: 500,
       organization_projects: 100,
+      organization_storage_gb: 50, // proposal §1 "File storage" (OI-191)
     },
     commercial: {
       price: { source: "db", dbSlug: "org_business", column: "price_eur_monthly" },
@@ -410,6 +430,7 @@ export const PLAN_CATALOGUE: readonly PlanCatalogueEntry[] = [
       organization_users: 100,
       organization_people: 2000,
       organization_projects: 1000,
+      organization_storage_gb: 150, // proposal §1/§2 "150 GB of files" (OI-191)
     },
     commercial: {
       price: { source: "db", dbSlug: "org_premium", column: "price_eur_monthly" },

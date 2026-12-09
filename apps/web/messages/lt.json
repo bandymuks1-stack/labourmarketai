@@ -5829,7 +5829,8 @@
         "features": [
           "Be fiksuoto aktyvių pozicijų limito",
           "Viskas, kas plane „START“ — didesniu mastu",
-          "25 naudotojai, 100 atvirų projektų, iki 500 žmonių"
+          "25 naudotojai, 100 atvirų projektų, iki 500 žmonių",
+          "Agentūros įrankiai: siūlykite darbuotojus savo klientams"
         ]
       },
       "org_premium": {
@@ -5838,7 +5839,9 @@
         "features": [
           "Be fiksuoto aktyvių pozicijų limito",
           "Viskas, kas plane „BUSINESS“ — didžiausiu mastu",
-          "100 naudotojų, 1 000 atvirų projektų, iki 2 000 žmonių"
+          "100 naudotojų, 1 000 atvirų projektų, iki 2 000 žmonių",
+          "150 GB failų",
+          "Prioritetinė pagalba: 3 valandos per mėnesį su paskirtu kontaktiniu asmeniu; jūsų užklausos sprendžiamos pirmiau už įprastas"
         ]
       }
     },
@@ -8711,7 +8714,7 @@
       "not_found": "Dokumentas nerastas.",
       "limit_reached": "Pasiektas dokumentų sąrašo limitas.",
       "version_limit_reached": "Šis dokumentas pasiekė versijų limitą.",
-      "storage_quota_exceeded": "Pasiektas jūsų organizacijos saugyklos limitas (2 GB). Pašalinkite senus failus arba susisiekite su pagalba, kad galėtumėte įkelti daugiau.",
+      "storage_quota_exceeded": "Jūsų organizacijos failų saugyklos limitas išnaudotas, todėl šis failas neįkeltas. Niekas, kas jau saugoma, nepašalinta. Pašalinkite senus failus arba pasirinkite didesnį planą.",
       "path_mismatch": "Įkėlimo nepavyko patikrinti — niekas neišsaugota. Bandykite dar kartą.",
       "file_too_large": "Failas didesnis nei 5 MB — niekas neišsaugota.",
       "unsupported_type": "Šis failo tipas nepalaikomas — naudokite PDF, Word arba nuotrauką.",
@@ -9712,6 +9715,7 @@
       "organization_users": "Organizacijos naudotojai",
       "organization_people": "Valdomi žmonės",
       "organization_projects": "Projektai",
+      "organization_storage_gb": "Failų saugykla (GB)",
       "agency_multi_company": "Kelių įmonių valdymas",
       "worker_pool": "Darbuotojų rezervas",
       "doc_readiness_tracking": "Dokumentų pasirengimo sekimas",
@@ -21193,5 +21197,8 @@
     "peopleBatchReached": "Šios organizacijos plano žmonių riba: {limit}, o jau yra {used}, todėl šis sąrašas netelpa. Niekas neimportuota, nė vienas esamas žmogus nepašalintas. Importuokite mažiau žmonių arba pasirinkite didesnį planą.",
     "projectsReached": "Šios organizacijos plano atvirų projektų riba: {limit}, o jau yra {used}. Projektas nesukurtas, esami projektai nepaliesti. Užbaikite vieną arba pasirinkite didesnį planą.",
     "generic": "Šios organizacijos planas čia pasiekė ribą. Niekas nepridėta, niekas iš esamų nepašalinta. Norėdami pridėti daugiau, pasirinkite didesnį planą."
+  },
+  "agencyTools": {
+    "refused": "Agentūros įrankiai (klientų įmonių kvietimas, darbuotojų siūlymas klientams, klientų sąrašas) yra BUSINESS ir aukštesniuose planuose. Niekas neišsiųsta ir nepridėta, o esami ryšiai, pasiūlymai ir klientai lieka kaip buvę. Norėdami naudoti agentūros įrankius, pasirinkite BUSINESS."
   }
 }

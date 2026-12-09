@@ -49,17 +49,21 @@ describe("the paid organization ladder", () => {
     expect(PLAN_CAP_TIER_PLAN_KEYS).toEqual({ start: ORGANIZATION_PLAN_KEY, business: BUSINESS_PLAN_KEY, premium: PREMIUM_PLAN_KEY });
   });
 
-  it("BUSINESS and PREMIUM include everything START does (only the caps grow)", () => {
+  it("BUSINESS and PREMIUM include everything START does (the caps grow; agency tools are added)", () => {
     const start = getPlan(ORGANIZATION_PLAN_KEY)!;
     for (const k of [BUSINESS_PLAN_KEY, PREMIUM_PLAN_KEY]) {
       const p = getPlan(k)!;
       expect(p.audience).toBe("company");
       expect(p.launch).toBe("sellable");
       for (const [f, v] of Object.entries(start.entitlements)) {
-        if (typeof v === "number") expect(p.entitlements[f as keyof typeof p.entitlements] as number).toBeGreaterThan(v);
-        else expect(p.entitlements[f as keyof typeof p.entitlements], `${k} ${f}`).toBe(v);
+        const pv = p.entitlements[f as keyof typeof p.entitlements];
+        if (typeof v === "number") expect(pv as number).toBeGreaterThan(v);
+        // OI-191: agency tools are the one capability START lacks and BUSINESS+ has.
+        else if (f === "agency_multi_company") expect(pv, `${k} ${f}`).toBe(true);
+        else expect(pv, `${k} ${f}`).toBe(v);
       }
     }
+    expect(start.entitlements.agency_multi_company).toBe(false);
   });
 });
 
