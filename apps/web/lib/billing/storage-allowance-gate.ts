@@ -16,10 +16,15 @@ import { readOrgStorageUsedBytes, resolveOrgStorageCapBytes } from "@/lib/storag
  * (lib/storage/org-storage-quota.ts) — no new SQL.
  *
  * Enforced on the server, before the bytes are stored, at the organization
- * upload doors:
+ * upload door:
  *   organization document file   lib/documents/document-file-actions.ts
- *   journal photo (org entry)    lib/storage/org-storage-actions.ts (the
- *                                composer asks before its direct upload)
+ *
+ * NEVER on a person's own record (OI-196, owner rule 2026-12-09: no plan,
+ * add-on or organization limit may restrict a person's professional history,
+ * competences or Living CV). A worker's journal photo is COUNTED in the
+ * stored bytes below (accounting) but never refused by this gate, also not
+ * when the organization's usage cannot be read. Pinned by
+ * lib/guards/personal-history-never-plan-capped.test.ts.
  *
  * KNOWN GAP (unchanged by this file): organization evidence photos
  * (`organization_evidence_media`) are not in the stored-bytes count, which
