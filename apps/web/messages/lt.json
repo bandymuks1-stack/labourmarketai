@@ -21151,5 +21151,11 @@
     "notFound": "Paslauga nerasta",
     "notFoundHint": "Ši paslauga nebėra viešai prieinama.",
     "allCountries": "Visos šalys"
+  },
+  "paidTermsConsent": {
+    "terms": "Sutinku su Mokamų paslaugų sąlygomis (versija {version}).",
+    "termsLink": "Skaityti sąlygas",
+    "business": "Perku savo verslui (įmonei), ne kaip vartotojas.",
+    "required": "Pažymėkite abu langelius, kad galėtumėte pereiti prie mokėjimo."
   }
 }

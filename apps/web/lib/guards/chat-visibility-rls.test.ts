@@ -549,6 +549,10 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       "lib/billing/checkout-operations-store.ts",
       "lib/billing/customer-store.ts",
       "lib/billing/effective-entitlements.ts",
+      // 2026-12-09 (OI-188): the checkout route's Paid Services Terms
+      // acceptance writer — billing_paid_terms_acceptances only, insert-only,
+      // service role is the only write path. No chat table, nothing outbound.
+      "lib/billing/paid-terms-store.ts",
       "lib/billing/reconcile.ts",
       "lib/billing/subscription-store.ts",
       // 2026-10-23 (Stripe Tax, owner order): the tax evidence store. Writes

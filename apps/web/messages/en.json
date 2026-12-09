@@ -21151,5 +21151,11 @@
     "notFound": "Service not found",
     "notFoundHint": "This service is no longer publicly available.",
     "allCountries": "All countries"
+  },
+  "paidTermsConsent": {
+    "terms": "I accept the Paid Services Terms (version {version}).",
+    "termsLink": "Read the terms",
+    "business": "I am buying for my business (a company), not as a consumer.",
+    "required": "Tick both boxes to continue to payment."
   }
 }

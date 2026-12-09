@@ -21151,5 +21151,11 @@
     "notFound": "Dienstleistung nicht gefunden",
     "notFoundHint": "Diese Dienstleistung ist nicht mehr öffentlich verfügbar.",
     "allCountries": "Alle Länder"
+  },
+  "paidTermsConsent": {
+    "terms": "Ich akzeptiere die Bedingungen für kostenpflichtige Leistungen (Version {version}).",
+    "termsLink": "Bedingungen lesen",
+    "business": "Ich kaufe für mein Unternehmen, nicht als Verbraucher.",
+    "required": "Bitte beide Kästchen ankreuzen, um zur Zahlung zu gelangen."
   }
 }

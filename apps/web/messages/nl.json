@@ -21151,5 +21151,11 @@
     "notFound": "Dienst niet gevonden",
     "notFoundHint": "Deze dienst is niet meer openbaar beschikbaar.",
     "allCountries": "Alle landen"
+  },
+  "paidTermsConsent": {
+    "terms": "Ik ga akkoord met de Voorwaarden voor betaalde diensten (versie {version}).",
+    "termsLink": "Lees de voorwaarden",
+    "business": "Ik koop voor mijn bedrijf, niet als consument.",
+    "required": "Vink beide vakjes aan om naar de betaling te gaan."
   }
 }

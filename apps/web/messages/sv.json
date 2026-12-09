@@ -21151,5 +21151,11 @@
     "notFound": "Tjänsten hittades inte",
     "notFoundHint": "Denna tjänst är inte längre offentligt tillgänglig.",
     "allCountries": "Alla länder"
+  },
+  "paidTermsConsent": {
+    "terms": "Jag godkänner villkoren för betaltjänster (version {version}).",
+    "termsLink": "Läs villkoren",
+    "business": "Jag köper för mitt företag, inte som konsument.",
+    "required": "Kryssa i båda rutorna för att gå vidare till betalningen."
   }
 }

@@ -1887,6 +1887,8 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261204130000_invitation_registered_in_time_v1.sql",
       // 2026-12-08 signup_completed once per account (#4001). RED draft, needs-human-gate, NOT applied; owner approves and applies.
       "20261208190000_signup_completed_once_per_account.sql",
+      // 2026-12-09 Paid Services Terms acceptance + business buyer (OI-188). RED draft, needs-human-gate, NOT applied; owner approves and applies.
+      "20261209080000_billing_paid_terms_acceptances_v1.sql",
     ]);
   });
 

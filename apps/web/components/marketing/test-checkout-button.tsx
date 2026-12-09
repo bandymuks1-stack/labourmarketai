@@ -1,30 +1,62 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
+
+import { PAID_SERVICES_TERMS } from "@/lib/billing/paid-terms-core";
 
 /**
- * Test checkout button (Stripe sprint PR3). Rendered ONLY inside the test-mode
- * block (server-gated). POSTs to the strict test-checkout route and redirects to
- * the Stripe TEST session. Honest errors; never claims a real payment.
+ * Checkout button (Stripe sprint PR3). POSTs to the strict checkout route and
+ * redirects to the Stripe session. Honest errors; never claims a real payment.
+ *
+ * OI-188 (owner directive 2026-12-08): two explicit checkboxes come first —
+ * the Paid Services Terms (current version, with a link to the text) and "I
+ * buy for my business". The button stays disabled until both are ticked. The
+ * server check in the route is authoritative; this only spares a round trip.
  */
+export interface PaidTermsConsentLabels {
+  /** "I accept the Paid Services Terms (version …)." — already formatted. */
+  terms: string;
+  /** Link text to the terms page. */
+  termsLink: string;
+  /** "I am buying for my business (a company), not as a consumer." */
+  business: string;
+  /** Hint shown while a box is unticked. */
+  required: string;
+  /** The page locale (evidence of the language shown) and the terms URL. */
+  locale: string;
+  termsHref: string;
+}
+
 export function TestCheckoutButton({
   planKey,
   labels,
+  consent,
 }: {
   planKey: string;
   labels: { start: string; starting: string; error: string };
+  consent: PaidTermsConsentLabels;
 }) {
+  const id = useId();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [businessBuyer, setBusinessBuyer] = useState(false);
+  const ready = termsAccepted && businessBuyer;
 
   function start() {
+    if (!ready) return;
     setError(null);
     startTransition(async () => {
       try {
         const res = await fetch("/api/billing/test-checkout", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ planKey }),
+          body: JSON.stringify({
+            planKey,
+            acceptedTermsVersion: PAID_SERVICES_TERMS.version,
+            businessBuyerConfirmed: true,
+            locale: consent.locale,
+          }),
         });
         const data = (await res.json()) as { ok: boolean; url?: string; reason?: string };
         if (data.ok && data.url) {
@@ -39,16 +71,56 @@ export function TestCheckoutButton({
   }
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1.5" data-testid={`paid-terms-consent-${planKey}`}>
+        <label htmlFor={`${id}-terms`} className="flex items-start gap-2 text-xs text-text-secondary">
+          <input
+            id={`${id}-terms`}
+            type="checkbox"
+            checked={termsAccepted}
+            onChange={(e) => setTermsAccepted(e.target.checked)}
+            className="mt-0.5"
+            data-testid={`paid-terms-accept-${planKey}`}
+          />
+          <span>
+            {consent.terms}{" "}
+            <a
+              href={consent.termsHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-brand-blue underline underline-offset-2"
+            >
+              {consent.termsLink}
+            </a>
+          </span>
+        </label>
+        <label htmlFor={`${id}-b2b`} className="flex items-start gap-2 text-xs text-text-secondary">
+          <input
+            id={`${id}-b2b`}
+            type="checkbox"
+            checked={businessBuyer}
+            onChange={(e) => setBusinessBuyer(e.target.checked)}
+            className="mt-0.5"
+            data-testid={`paid-terms-business-${planKey}`}
+          />
+          <span>{consent.business}</span>
+        </label>
+      </div>
       <button
         type="button"
         onClick={start}
-        disabled={pending}
+        disabled={pending || !ready}
+        aria-describedby={ready ? undefined : `${id}-required`}
         className="rounded-md border border-brand-blue/50 px-3 py-1.5 text-xs font-medium text-brand-blue hover:bg-brand-blue/10 disabled:opacity-50"
         data-testid={`test-checkout-${planKey}`}
       >
         {pending ? labels.starting : labels.start}
       </button>
+      {!ready ? (
+        <span id={`${id}-required`} className="text-meta text-text-muted">
+          {consent.required}
+        </span>
+      ) : null}
       {error ? (
         <span className="font-mono text-meta text-state-warning">
           {labels.error}: {error}

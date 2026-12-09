@@ -214,7 +214,7 @@ describe("org checkout fails closed until the linkage migration is applied", () 
     expect(route).toMatch(/checkoutMetadata/);
     expect(route).toMatch(/checkoutIdempotencyKey/);
     // the client can never supply an organization or price
-    expect(route).toMatch(/z\.object\(\{ planKey/);
+    expect(route).toMatch(/z\s*\.object\(\{\s*planKey/);
   });
 });
 

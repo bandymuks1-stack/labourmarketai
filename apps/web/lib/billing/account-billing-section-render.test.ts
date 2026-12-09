@@ -129,6 +129,25 @@ describe("the paid return with no row yet", () => {
   });
 });
 
+describe("Paid Services Terms + business buyer before the order (OI-188)", () => {
+  it("both checkboxes render from the REAL catalog in every active locale, the terms link carries the locale, and the Order button starts disabled", async () => {
+    for (const loc of activeLocales) {
+      state.locale = loc;
+      const html = await render(null);
+      const c = catalog(loc).paidTermsConsent as Record<string, string>;
+      for (const key of ["terms", "termsLink", "business", "required"]) {
+        expect(c[key], `${loc}.${key}`).toBeTruthy();
+        expect(c[key], `${loc}.${key}`).not.toMatch(/^\[EN\]/);
+      }
+      expect(html, loc).toContain('data-testid="paid-terms-accept-company_pilot"');
+      expect(html, loc).toContain('data-testid="paid-terms-business-company_pilot"');
+      expect(html, loc).toContain(`href="/${loc}/legal/paid-terms"`);
+      expect(html, loc).toMatch(/<button[^>]*disabled=""[^>]*data-testid="test-checkout-company_pilot"/);
+      expect(html, loc).not.toContain("MISSING:");
+    }
+  });
+});
+
 describe("paid from the first day (owner 2026-10-21)", () => {
   it("with the trial switched off the order area says the first month is charged today, in every active locale", async () => {
     state.trialEnabled = false;
