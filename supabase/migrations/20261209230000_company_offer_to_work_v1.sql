@@ -1,3 +1,4 @@
+-- @human-gate-approved
 -- 20261209230000_company_offer_to_work_v1
 --
 -- WHY (owner decision 2026-11-22, item 2): after the client's preliminary yes

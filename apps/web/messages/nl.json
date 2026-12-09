@@ -20063,7 +20063,9 @@
       "candidate_already_selected": "De klant heeft deze kandidaat al gekozen.",
       "connection_conflict": "De verbinding met dit bureau is intussen gewijzigd. Laad opnieuw en probeer het nog eens.",
       "candidate_limit_reached": "Op één aanbod kunnen hoogstens 10 kandidaten worden voorgesteld.",
-      "not_an_agency_offer": "Alleen het aanbod van een uitzendbureau kan kandidaten noemen."
+      "not_an_agency_offer": "Alleen het aanbod van een uitzendbureau kan kandidaten noemen.",
+      "worker_declined": "Deze persoon vroeg om niet voor deze behoefte te worden voorgesteld.",
+      "not_need_owner": "Alleen wie deze behoefte plaatste, kan een kandidaat kiezen."
     },
     "received": {
       "title": "Voor deze vraag aangeboden teams",

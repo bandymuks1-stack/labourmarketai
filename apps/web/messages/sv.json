@@ -20063,7 +20063,9 @@
       "candidate_already_selected": "Kunden har redan valt den här kandidaten.",
       "connection_conflict": "Kopplingen till den här bemanningsfirman ändrades under tiden. Ladda om och försök igen.",
       "candidate_limit_reached": "Högst 10 kandidater kan föreslås på ett erbjudande.",
-      "not_an_agency_offer": "Endast en bemanningsbyrås erbjudande kan ange kandidater."
+      "not_an_agency_offer": "Endast en bemanningsbyrås erbjudande kan ange kandidater.",
+      "worker_declined": "Personen har bett att inte föreslås för det här behovet.",
+      "not_need_owner": "Bara den som publicerade behovet kan välja en kandidat."
     },
     "received": {
       "title": "Team som erbjudits för det här behovet",

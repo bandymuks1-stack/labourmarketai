@@ -129,7 +129,7 @@ export function OfferCandidatesPanel({ offerId, side }: { offerId: string; side:
                   </Button>
                 </div>
               ) : null}
-              {side === "receiver" && c.status === "offered" ? (
+              {side === "receiver" && c.status === "offered" && c.canSelect ? (
                 <div className="flex flex-col gap-1.5">
                   <p className="text-meta text-text-muted">{t("selectNote")}</p>
                   <label className="flex flex-col gap-1 text-text-secondary" htmlFor={`${uid}-${c.candidateId}`}>

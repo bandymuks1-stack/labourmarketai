@@ -20063,7 +20063,9 @@
       "candidate_already_selected": "Klient już wybrał tego kandydata.",
       "connection_conflict": "Połączenie z tą agencją w międzyczasie się zmieniło. Prosimy odświeżyć stronę i spróbować ponownie.",
       "candidate_limit_reached": "W jednej ofercie można zaproponować najwyżej 10 kandydatów.",
-      "not_an_agency_offer": "Kandydatów może wskazać tylko oferta agencji pracy."
+      "not_an_agency_offer": "Kandydatów może wskazać tylko oferta agencji pracy.",
+      "worker_declined": "Ta osoba poprosiła, by nie proponować jej do tej potrzeby.",
+      "not_need_owner": "Kandydata może wybrać tylko osoba, która opublikowała tę potrzebę."
     },
     "received": {
       "title": "Zespoły zaproponowane do tego zapotrzebowania",

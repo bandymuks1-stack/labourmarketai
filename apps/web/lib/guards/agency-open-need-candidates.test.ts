@@ -184,6 +184,20 @@ describe("rollback and privacy", () => {
   });
 });
 
+describe("owner decisions 2026-12-09 (PostgreSQL proof findings)", () => {
+  it("a worker's own 'do not propose me' is final for that offer; an agency's own withdrawal is not", () => {
+    expect(UP).toMatch(/withdrawn_by_worker boolean not null default false/);
+    expect(UP).toMatch(/c\.withdrawn_by_worker\) then\s*raise exception 'worker_declined'/);
+    expect(UP).toMatch(/withdrawn_by_worker = \(v_by = 'worker'\)/);
+  });
+  it("only the need's own poster may choose, refused before anything is written, and the list says who may", () => {
+    expect(UP).toMatch(/if r\.profile_id is distinct from uid then\s*raise exception 'not_need_owner'/);
+    expect(UP).toMatch(/can_select\s+boolean/);
+    expect(parseOfferCandidate({ candidate_id: "k", status: "offered" })?.canSelect).toBe(false);
+    expect(parseOfferCandidate({ candidate_id: "k", status: "offered", can_select: true })?.canSelect).toBe(true);
+  });
+});
+
 describe("model", () => {
   it("parses facts and drops anything unknown; never carries a worker id", () => {
     const c = parseOfferCandidate({

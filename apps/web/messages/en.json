@@ -20063,7 +20063,9 @@
       "candidate_already_selected": "The client has already chosen this candidate.",
       "connection_conflict": "The connection with this agency changed meanwhile. Reload and try again.",
       "candidate_limit_reached": "At most 10 candidates can be proposed on one offer.",
-      "not_an_agency_offer": "Only a staffing agency's offer can name candidates."
+      "not_an_agency_offer": "Only a staffing agency's offer can name candidates.",
+      "worker_declined": "This person asked not to be proposed for this need.",
+      "not_need_owner": "Only the person who posted this need can choose a candidate."
     },
     "received": {
       "title": "Teams offered for this need",

@@ -20063,7 +20063,9 @@
       "candidate_already_selected": "Der Kunde hat diesen Kandidaten bereits gewählt.",
       "connection_conflict": "Die Verbindung mit dieser Agentur hat sich inzwischen geändert. Laden Sie neu und versuchen Sie es erneut.",
       "candidate_limit_reached": "Auf einem Angebot können höchstens 10 Kandidaten vorgeschlagen werden.",
-      "not_an_agency_offer": "Nur das Angebot einer Personalagentur kann Kandidaten nennen."
+      "not_an_agency_offer": "Nur das Angebot einer Personalagentur kann Kandidaten nennen.",
+      "worker_declined": "Diese Person hat gebeten, für diesen Bedarf nicht vorgeschlagen zu werden.",
+      "not_need_owner": "Nur die Person, die diesen Bedarf veröffentlicht hat, kann einen Kandidaten wählen."
     },
     "received": {
       "title": "Für diesen Bedarf angebotene Teams",

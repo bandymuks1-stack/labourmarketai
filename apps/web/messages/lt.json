@@ -20063,7 +20063,9 @@
       "candidate_already_selected": "Užsakovas šį kandidatą jau pasirinko.",
       "connection_conflict": "Ryšys su šia agentūra tuo metu pasikeitė. Atnaujinkite puslapį ir bandykite dar kartą.",
       "candidate_limit_reached": "Viename pasiūlyme galima pasiūlyti ne daugiau kaip 10 kandidatų.",
-      "not_an_agency_offer": "Kandidatus gali nurodyti tik įdarbinimo agentūros pasiūlymas."
+      "not_an_agency_offer": "Kandidatus gali nurodyti tik įdarbinimo agentūros pasiūlymas.",
+      "worker_declined": "Šis žmogus paprašė jo nesiūlyti šiam poreikiui.",
+      "not_need_owner": "Kandidatą pasirinkti gali tik šį poreikį paskelbęs asmuo."
     },
     "received": {
       "title": "Šiam poreikiui pasiūlytos komandos",

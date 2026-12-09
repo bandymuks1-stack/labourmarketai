@@ -1,3 +1,4 @@
+-- @human-gate-approved
 -- 20261209233000_agency_open_need_candidates_v1
 --
 -- WHY (owner decision 2026-11-22, item 3): an agency may propose SPECIFIC
@@ -74,6 +75,9 @@ create table if not exists public.team_demand_offer_candidates (
   status             text not null default 'offered' check (status in ('offered', 'withdrawn', 'selected')),
   created_at         timestamptz not null default now(),
   withdrawn_at       timestamptz,
+  -- The WORKER's own "do not propose me" on this offer: final for this offer.
+  -- An agency's own withdrawal leaves it false, so the agency may propose again.
+  withdrawn_by_worker boolean not null default false,
   selected_at        timestamptz,
   selected_by        uuid references public.profiles(id) on delete set null,
   candidate_offer_id uuid references public.agency_candidate_offers(id) on delete set null
@@ -204,6 +208,11 @@ begin
     raise exception 'worker_not_discoverable' using errcode = '22023';
   end if;
 
+  -- The worker said "do not propose me" for this offer: never again on it.
+  if exists (select 1 from public.team_demand_offer_candidates c
+              where c.offer_id = o.id and c.worker_id = p_worker_id and c.withdrawn_by_worker) then
+    raise exception 'worker_declined' using errcode = '22023';
+  end if;
   select c.id into v_id from public.team_demand_offer_candidates c
    where c.offer_id = o.id and c.worker_id = p_worker_id and c.status <> 'withdrawn';
   if v_id is not null then
@@ -263,7 +272,7 @@ begin
     raise exception 'candidate_already_selected' using errcode = '22023';
   end if;
   update public.team_demand_offer_candidates
-     set status = 'withdrawn', withdrawn_at = now() where id = c.id;
+     set status = 'withdrawn', withdrawn_at = now(), withdrawn_by_worker = (v_by = 'worker') where id = c.id;
   insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
   values (uid, 'offer_candidate_withdrawn_v1', 'team_demand_offers', c.offer_id,
     jsonb_build_object('candidate_id', c.id, 'by', v_by));
@@ -333,7 +342,10 @@ create or replace function public.list_offer_candidates_v1(
   skills             jsonb,
   booking_status     text,
   created_at         timestamptz,
-  available          boolean
+  available          boolean,
+  -- This caller may choose (the need's own poster: the existing candidate
+  -- offer and booking paths answer to them only). Never true for the agency.
+  can_select         boolean
 )
 language plpgsql
 stable
@@ -379,7 +391,11 @@ begin
             join public.agency_candidate_offers a on a.booking_id = b.id
            where a.id = k.candidate_offer_id),
          k.created_at,
-         public.offer_candidate_available_v1(v_agency, k.worker_id)
+         public.offer_candidate_available_v1(v_agency, k.worker_id),
+         (v_side = 'receiver' and k.status = 'offered'
+          and exists (select 1 from public.team_demand_offers t2
+                        join public.customer_requests cr2 on cr2.id = t2.request_id
+                       where t2.id = p_offer_id and cr2.profile_id = auth.uid()))
     from public.team_demand_offer_candidates k
     join public.workers w on w.id = k.worker_id
    where k.offer_id = p_offer_id
@@ -454,6 +470,11 @@ begin
     from public.customer_requests cr where cr.id = o.request_id;
   if r.status <> 'submitted' then
     raise exception 'demand_closed' using errcode = '22023';
+  end if;
+  -- The existing candidate-offer and booking paths answer to the need's own
+  -- poster; refuse anyone else here, before anything is written.
+  if r.profile_id is distinct from uid then
+    raise exception 'not_need_owner' using errcode = '22023';
   end if;
   v_client := public.demand_company_id_v1(r.organization_id, r.profile_id);
   if v_client is null or v_client = v_agency then

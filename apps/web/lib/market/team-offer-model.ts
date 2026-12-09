@@ -267,6 +267,10 @@ export type TeamOfferRefusal =
   | "worker_not_discoverable"
   /** The worker left the agency's roster or withdrew their consent. */
   | "candidate_not_available"
+  /** The worker asked not to be proposed for this need. */
+  | "worker_declined"
+  /** Only the need's own poster can choose a candidate. */
+  | "not_need_owner"
   | "connection_conflict"
   | "client_company_unknown"
   | "needs_migration"
@@ -308,6 +312,8 @@ const STABLE_WORDS: readonly TeamOfferRefusal[] = [
   "candidate_already_selected",
   "worker_not_discoverable",
   "candidate_not_available",
+  "worker_declined",
+  "not_need_owner",
   "connection_conflict",
   "client_company_unknown",
 ];
@@ -539,6 +545,9 @@ export interface OfferCandidate {
   /** Still on the agency's active roster AND discoverable by the worker's own
    *  consent. The client never receives an open candidate that is not. */
   readonly available: boolean;
+  /** This caller may choose the candidate (the need's own poster, an open
+   *  candidate). Everyone else sees the card without the choice. */
+  readonly canSelect: boolean;
 }
 
 /** The worker's own view: one time an agency proposed them (never the client). */
@@ -570,6 +579,7 @@ export function parseOfferCandidate(raw: unknown): OfferCandidate | null {
     skills: arr(raw.skills).flatMap((k) => (str(k.slug) ? [{ slug: str(k.slug)!, confirmed: k.confirmed === true }] : [])),
     bookingStatus: str(raw.booking_status),
     available: raw.available !== false,
+    canSelect: raw.can_select === true,
   };
 }
 
