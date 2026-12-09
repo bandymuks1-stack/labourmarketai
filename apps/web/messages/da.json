@@ -3840,20 +3840,20 @@
     },
     "preparingReason": {
       "default": "Denne rolle er ikke tilgængelig endnu.",
-      "startAvailable": "Opsætningen virker allerede: ét felt, det juridiske navn, og din konto oprettes. Det fulde arbejdsområde er stadig ved at blive udfyldt.",
+      "startAvailable": "Opsætningen virker allerede: ét felt, det juridiske navn, og din virksomheds område oprettes.",
       "customerPartial": "Det fulde køberområde er ikke tilgængeligt endnu. Du kan tilføje køberrollen og udfylde en forespørgsel."
     },
     "worker": {
       "description": "Arbejd som person: tekstbaseret profil, færdigheder og arbejdsjournal. Aktiv i dag."
     },
     "company": {
-      "description": "Din virksomhed: styring af team, projekter og behov. Aktiveres senere."
+      "description": "Din virksomhed: styring af team, projekter og behov. Aktiv i dag."
     },
     "agency": {
-      "description": "En virksomhedsfunktion — tilbyd kandidater eller teams, og find arbejdsforespørgsler. Aktiveres senere."
+      "description": "En virksomhedsfunktion — tilbyd kandidater eller teams, og find arbejdsforespørgsler. Aktiv i dag."
     },
     "customer": {
-      "description": "En handling — indsend og administrer forespørgsler om ydelser, specialister eller teams. Aktiveres senere."
+      "description": "En handling — indsend og administrer forespørgsler om ydelser, specialister eller teams. Aktiv i dag."
     },
     "freelancer": {
       "description": "Freelancer: ydelser og arbejdshistorik i én profil. Ikke tilgængelig endnu."

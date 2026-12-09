@@ -3840,20 +3840,20 @@
     },
     "preparingReason": {
       "default": "Ta rola nie jest jeszcze dostępna.",
-      "startAvailable": "Ścieżka konfiguracji już działa: jedno pole, nazwa prawna, i Państwa konto jest utworzone. Pełna przestrzeń robocza jest jeszcze uzupełniana.",
+      "startAvailable": "Ścieżka konfiguracji już działa: jedno pole, nazwa prawna, i przestrzeń Państwa firmy jest utworzona.",
       "customerPartial": "Pełna przestrzeń kupującego nie jest jeszcze dostępna. Mogą Państwo dodać rolę kupującego i wypełnić zapytanie."
     },
     "worker": {
       "description": "Praca jako osoba: profil oparty na tekście, umiejętności i dziennik pracy. Aktywne już dziś."
     },
     "company": {
-      "description": "Państwa firma: zarządzanie zespołem, projektami i zapotrzebowaniem. Zostanie włączone później."
+      "description": "Państwa firma: zarządzanie zespołem, projektami i zapotrzebowaniem. Aktywne już dziś."
     },
     "agency": {
-      "description": "Funkcja firmy — można oferować kandydatów lub zespoły i znajdować zapytania o pracę. Zostanie włączone później."
+      "description": "Funkcja firmy — można oferować kandydatów lub zespoły i znajdować zapytania o pracę. Aktywne już dziś."
     },
     "customer": {
-      "description": "Działanie — można składać zapytania o usługi, specjalistów lub zespoły i nimi zarządzać. Zostanie włączone później."
+      "description": "Działanie — można składać zapytania o usługi, specjalistów lub zespoły i nimi zarządzać. Aktywne już dziś."
     },
     "freelancer": {
       "description": "Freelancer: usługi i historia pracy w jednym profilu. Jeszcze niedostępne."

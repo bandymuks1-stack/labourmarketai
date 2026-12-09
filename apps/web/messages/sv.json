@@ -3840,20 +3840,20 @@
     },
     "preparingReason": {
       "default": "Den här rollen är inte tillgänglig än.",
-      "startAvailable": "Inställningsvägen fungerar redan: ett fält, det juridiska namnet, och ditt konto skapas. Hela arbetsytan håller fortfarande på att fyllas i.",
+      "startAvailable": "Inställningsvägen fungerar redan: ett fält, det juridiska namnet, och ditt företags yta skapas.",
       "customerPartial": "Hela köparutrymmet är inte tillgängligt än. Du kan lägga till köparrollen och fylla i en förfrågan."
     },
     "worker": {
       "description": "Arbeta som person: textbaserad profil, färdigheter och arbetsjournal. Aktivt i dag."
     },
     "company": {
-      "description": "Ditt företag: hantering av team, projekt och behov. Aktiveras senare."
+      "description": "Ditt företag: hantering av team, projekt och behov. Aktivt i dag."
     },
     "agency": {
-      "description": "En förmåga hos företaget – erbjud kandidater eller team och hitta arbetsförfrågningar. Aktiveras senare."
+      "description": "En förmåga hos företaget – erbjud kandidater eller team och hitta arbetsförfrågningar. Aktivt i dag."
     },
     "customer": {
-      "description": "En handling – skicka in och hantera förfrågningar om tjänster, specialister eller team. Aktiveras senare."
+      "description": "En handling – skicka in och hantera förfrågningar om tjänster, specialister eller team. Aktivt i dag."
     },
     "freelancer": {
       "description": "Frilansare: tjänster och arbetshistorik i en profil. Inte tillgängligt än."

@@ -3840,20 +3840,20 @@
     },
     "preparingReason": {
       "default": "Deze rol is nog niet beschikbaar.",
-      "startAvailable": "Het setup-pad werkt al: één veld, de juridische naam, en uw account wordt aangemaakt. De volledige werkruimte wordt nog ingevuld.",
+      "startAvailable": "Het setup-pad werkt al: één veld, de juridische naam, en uw bedrijfsruimte wordt aangemaakt.",
       "customerPartial": "De volledige kopersruimte is nog niet beschikbaar. U kunt de kopersrol toevoegen en een aanvraag invullen."
     },
     "worker": {
       "description": "Werken als persoon: tekst-eerst profiel, vaardigheden en werkjournaal. Vandaag actief."
     },
     "company": {
-      "description": "Uw bedrijf: beheer van ploegen, projecten en behoeften. Wordt later ingeschakeld."
+      "description": "Uw bedrijf: beheer van ploegen, projecten en behoeften. Vandaag actief."
     },
     "agency": {
-      "description": "Een bedrijfscapaciteit — bied kandidaten of ploegen aan en vind werkaanvragen. Wordt later ingeschakeld."
+      "description": "Een bedrijfscapaciteit — bied kandidaten of ploegen aan en vind werkaanvragen. Vandaag actief."
     },
     "customer": {
-      "description": "Een handeling — dien aanvragen in voor diensten, specialisten of ploegen en beheer ze. Wordt later ingeschakeld."
+      "description": "Een handeling — dien aanvragen in voor diensten, specialisten of ploegen en beheer ze. Vandaag actief."
     },
     "freelancer": {
       "description": "Freelancer: diensten en werkgeschiedenis in één profiel. Nog niet beschikbaar."

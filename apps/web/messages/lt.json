@@ -3840,20 +3840,20 @@
     },
     "preparingReason": {
       "default": "Šis vaidmuo dar neprieinamas.",
-      "startAvailable": "Nustatymo kelias jau veikia: vienu lauku įrašote pavadinimą, ir paskyra sukuriama. Pilna darbo erdvė dar pildoma.",
+      "startAvailable": "Nustatymo kelias jau veikia: vienu lauku įrašote pavadinimą, ir įmonės erdvė sukuriama.",
       "customerPartial": "Visa pirkėjo erdvė dar neprieinama. Galite pridėti pirkėjo vaidmenį ir pildyti užklausą."
     },
     "worker": {
       "description": "Veikla kaip asmuo: text-first profilis, įgūdžiai ir darbo žurnalas. Aktyvu šiandien."
     },
     "company": {
-      "description": "Jūsų įmonė: komandų, projektų ir poreikių valdymas. Bus įjungta vėliau."
+      "description": "Jūsų įmonė: komandų, projektų ir poreikių valdymas. Aktyvu šiandien."
     },
     "agency": {
-      "description": "Įmonės veikla — siūlyti kandidatus ar komandas ir ieškoti darbo užklausų. Bus įjungta vėliau."
+      "description": "Įmonės veikla — siūlyti kandidatus ar komandas ir ieškoti darbo užklausų. Aktyvu šiandien."
     },
     "customer": {
-      "description": "Veiksmas — pateikti ir valdyti užklausas dėl paslaugų, specialistų ar komandų. Bus įjungta vėliau."
+      "description": "Veiksmas — pateikti ir valdyti užklausas dėl paslaugų, specialistų ar komandų. Aktyvu šiandien."
     },
     "freelancer": {
       "description": "Laisvai samdomas: jūsų paslaugos ir darbo istorija viename profilyje. Dar neprieinama."
