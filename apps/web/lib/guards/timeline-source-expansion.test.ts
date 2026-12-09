@@ -12,11 +12,15 @@ import {
   itemsForDay,
   projectFinanceItem,
   projectIncomingInvitationItem,
+  focusedIncomingInvitationId,
+  incomingInvitationsReturnPath,
   projectSentInvitationItem,
   type FinancePlanningInput,
   type IncomingInvitationPlanningInput,
   type SentInvitationPlanningInput,
 } from "@/lib/planning/planning-model";
+import { getSafeReturnPath } from "@/lib/auth/redirect";
+import { focusedInvitationGoneNoteShown } from "@/lib/invitations/model";
 
 /**
  * Timeline Source Expansion v1 guard — finance_records + invitations join
@@ -99,7 +103,7 @@ describe("source integrity — real records, real links, honest degradation", ()
       "/dashboard/network",
     );
     expect(projectIncomingInvitationItem(incomingInvitation).href).toBe(
-      "/dashboard/network",
+      `/dashboard/network?view=pending-invitations&invitation=${incomingInvitation.id}#incoming-invitation-${incomingInvitation.id}`,
     );
   });
 
@@ -337,6 +341,112 @@ describe("invitation status/date semantics", () => {
     expect(item.roleContext).toBe("incoming");
     expect(item.label).toBe("Statybos UAB");
     expect(item.startDate).toBe("2026-07-22");
+  });
+
+  it("a revived referral's deadline is the database acceptUntil, not its lapsed expiry (review round 9)", () => {
+    const revived = projectIncomingInvitationItem({
+      ...incomingInvitation,
+      expiresAt: "2026-07-01T09:00:00Z",
+      acceptUntil: "2026-09-29T09:00:00Z",
+    });
+    expect(revived.startDate).toBe("2026-09-29");
+    const noWindow = projectIncomingInvitationItem({
+      ...incomingInvitation,
+      acceptUntil: null,
+    });
+    expect(noWindow.startDate).toBe("2026-07-22");
+  });
+
+  it("a revived referral's calendar entry opens its own row on the incoming list (review round 20)", () => {
+    const revived = projectIncomingInvitationItem({
+      ...incomingInvitation,
+      expiresAt: "2026-07-01T09:00:00Z",
+      acceptUntil: "2026-09-29T09:00:00Z",
+    });
+    expect(revived.href).toBe(
+      `/dashboard/network?view=pending-invitations&invitation=${incomingInvitation.id}#incoming-invitation-${incomingInvitation.id}`,
+    );
+    const list = readFileSync(
+      join(ROOT, "components", "app", "invitation-list.tsx"),
+      "utf8",
+    );
+    expect(list).toContain("id={`incoming-invitation-${row.id}`}");
+  });
+
+  it("an invitation the list no longer holds gets one short server-rendered note (review round 21)", () => {
+    expect(focusedIncomingInvitationId("abc")).toBe("abc");
+    expect(focusedIncomingInvitationId(undefined)).toBeNull();
+    expect(focusedIncomingInvitationId("")).toBeNull();
+    expect(focusedIncomingInvitationId(["a", "b"])).toBeNull();
+    expect(focusedIncomingInvitationId("x".repeat(65))).toBeNull();
+    const page = readFileSync(
+      join(ROOT, "app", "[locale]", "dashboard", "network", "page.tsx"),
+      "utf8",
+    );
+    // Decided by the one helper: a full (capped) list asks by id first
+    // (review round 22; behaviour in deploy-order-safety.test.ts).
+    expect(page).toMatch(/const focusedId = focusedIncomingInvitationId\(invitation\);/);
+    expect(page).toMatch(
+      /resolveFocusedIncomingInvitation\(\s+focusedId,\s+incoming\.items,\s+readIncomingInvitationById,\s+\)/,
+    );
+    expect(page).toMatch(/const focusedGone = focused\.gone;/);
+    // The list renders the note (review round 27), from the server's answer.
+    expect(page).toMatch(
+      /<IncomingInvitationList\s+items=\{focused\.items\}\s+locale=\{locale\}\s+focusedId=\{focusedId\}\s+focusedGone=\{focusedGone\}\s+focusedUnread=\{focusedUnread\}\s+\/>/,
+    );
+    // An unanswered by-id read on a full list says so (review round 28).
+    expect(page).toMatch(/const focusedUnread = focused\.unread;/);
+    const list = readFileSync(join(ROOT, "components", "app", "invitation-list.tsx"), "utf8");
+    // The existing localized "not found" notice of the same list: no new key.
+    expect(list).toMatch(
+      /\{goneNote && \([\s\S]{0,200}?data-testid="network-invitation-gone"[\s\S]{0,80}?\{t\("notices\.not_found"\)\}/,
+    );
+    // The existing localized "try again" notice: no new key (review round 28).
+    expect(list).toMatch(
+      /\{unreadNote && \([\s\S]{0,200}?data-testid="network-invitation-unread"[\s\S]{0,80}?\{t\("notices\.error"\)\}/,
+    );
+  });
+
+  it("a row answered on the focused list keeps its notice, not 'not found' (review round 27)", () => {
+    const id = "11111111-2222-3333-4444-555555555555";
+    // Gone and never answered here: the note.
+    expect(focusedInvitationGoneNoteShown(true, id, new Set())).toBe(true);
+    // Answered on this page a moment ago: its success notice says why.
+    expect(focusedInvitationGoneNoteShown(true, id, new Set([id]))).toBe(false);
+    // Another row answered: the focused one is still unexplained.
+    expect(focusedInvitationGoneNoteShown(true, id, new Set(["other"]))).toBe(true);
+    // Still listed, or no focus: no note.
+    expect(focusedInvitationGoneNoteShown(false, id, new Set())).toBe(false);
+    expect(focusedInvitationGoneNoteShown(true, null, new Set())).toBe(false);
+    const list = readFileSync(join(ROOT, "components", "app", "invitation-list.tsx"), "utf8");
+    // Every successful decision (accept AND decline) records the row.
+    expect(list.match(/if \(r\.status === "ok"\) setAnsweredIds\(/g)?.length).toBe(2);
+    // The notice survives the refresh that empties the list.
+    expect(list).toMatch(/if \(items\.length === 0 && !notice && !goneNote && !unreadNote\) return null;/);
+    const page = readFileSync(
+      join(ROOT, "app", "[locale]", "dashboard", "network", "page.tsx"),
+      "utf8",
+    );
+    // One place whatever the list holds: never swapped out for the "0" state.
+    expect(page).not.toMatch(/focused\.items\.length > 0 && <IncomingInvitationList/);
+  });
+
+  it("the mailbox proof returns to the SAME focused invitation (review round 24)", () => {
+    const id = "11111111-2222-3333-4444-555555555555";
+    expect(incomingInvitationsReturnPath(id)).toBe(
+      `/dashboard/network?view=pending-invitations&invitation=${id}#incoming-invitation-${id}`,
+    );
+    expect(incomingInvitationsReturnPath(null)).toBe("/dashboard/network?view=pending-invitations");
+    // The proof mail's return sanitiser keeps the id AND the anchor.
+    expect(getSafeReturnPath(incomingInvitationsReturnPath(id), "lt")).toBe(
+      `/lt/dashboard/network?view=pending-invitations&invitation=${id}#incoming-invitation-${id}`,
+    );
+    const page = readFileSync(
+      join(ROOT, "app", "[locale]", "dashboard", "network", "page.tsx"),
+      "utf8",
+    );
+    expect(page).toMatch(/<VerifyEmailPrompt[\s\S]{0,120}?next=\{incomingInvitationsReturnPath\(focusedId\)\}/);
+    expect(page).not.toMatch(/next="\/dashboard\/network\?view=pending-invitations"/);
   });
 });
 

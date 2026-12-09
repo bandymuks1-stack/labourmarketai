@@ -26,7 +26,7 @@ import {
   postLoginDestination,
 } from "@/lib/auth/post-login-destination";
 import { isVercelPreviewHost } from "@/lib/auth/oauth-trace";
-import { clearSignupPending, trackFunnel } from "@/lib/telemetry/task";
+import { trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
 import { pruneExpiredSends } from "@/lib/auth/mail-link-guard";
@@ -177,15 +177,6 @@ export function LoginForm({
     }
   }
 
-  // Any `?error=` bounce means the OAuth attempt did NOT create a session.
-  // The Google button optimistically marks a pending signup BEFORE the
-  // redirect; without this cleanup a cancelled attempt would leave that flag
-  // in localStorage and mislabel a much-later ordinary login as a completed
-  // signup. Clearing emits nothing — the signup never happened.
-  useEffect(() => {
-    if (oauthErrorCode) clearSignupPending();
-  }, [oauthErrorCode]);
-
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
@@ -232,7 +223,8 @@ export function LoginForm({
       // helper as the auth callback; best effort, never blocks the sign-in.
       if (onboardedAt !== null) {
         try {
-          await retryInvitationAcceptanceAtSignIn({ locale });
+          // A sign-in from an invitation link considers only that link.
+          await retryInvitationAcceptanceAtSignIn({ locale, next: nextParam ? nextPath : null });
         } catch {
           // The next sign-in retries again.
         }
@@ -354,10 +346,10 @@ export function LoginForm({
 
         {/* `context="signup"` because this button is ACCOUNT-CREATING for a new
             Google identity (see the notice above) — the press mirrors the signup
-            form exactly: first-touch attribution + `registration_started` +
-            the pending-signup marker. A returning login is never mis-counted:
-            only the /onboarding surface (which a returning user never mounts)
-            emits `signup_completed` from that marker.
+            form exactly: first-touch attribution + `registration_started`.
+            A returning login is never mis-counted as a signup: the server
+            records `signup_completed` once per account, when onboarding
+            completes (lib/telemetry/signup-completed.ts).
             `registrationStep="login_page"` (2026-09-22) names THIS page on the
             event, so the admin funnel can keep the raw count and stop counting
             a returning user's login-page press as a registration conversion. */}

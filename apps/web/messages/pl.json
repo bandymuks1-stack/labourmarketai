@@ -6088,7 +6088,7 @@
     },
     "cookies": {
       "title": "Polityka plików cookie",
-      "intro": "Ta strona wymienia, co platforma faktycznie przechowuje dzisiaj w Twojej przeglądarce. Celowo jest tego niewiele.",
+      "intro": "Niezbędne pliki cookie logowania podtrzymują sesję podczas przechodzenia między stronami. Wpis techniczny lm.consent.analytics.v1 przechowuje lokalnie decyzję dotyczącą analityki i jej datę, abyśmy mogli ją respektować. Po 365 dniach pytamy ponownie. Zapisane dane nie są wtedy automatycznie usuwane.",
       "items": [
         {
           "name": "Pliki cookie logowania",
@@ -6104,33 +6104,33 @@
         },
         {
           "name": "Znacznik próby logowania (lm.oauth.trace)",
-          "purpose": "Pamięć karty, usuwana po jej zamknięciu. Losowy kod łączący jedną próbę logowania z jej wynikiem, aby można było zbadać nieudane logowanie. Niezbędny dla rozpoczętego przez Ciebie logowania; nie zawiera danych konta."
+          "purpose": "Pamięć karty, usuwana po jej zamknięciu. Losowy kod łączący jedną próbę logowania z jej wynikiem, aby można było zbadać nieudane logowanie."
         }
       ],
       "localStorageNote": "Pamięć przeglądarki (nie pliki cookie) przechowuje też kilka elementów, o które sam poprosiłeś: wybór jasnego lub ciemnego motywu, Twoją decyzję w sprawie pomiaru korzystania oraz drobne udogodnienia, np. ukryte powiadomienia, ostatnio oglądane pozycje i język wprowadzania głosowego. Pozostają one na Twoim urządzeniu i w każdej chwili możesz je wyczyścić w przeglądarce.",
       "noTracking": "Na platformie nie ma reklamowych ani śledzących plików cookie stron trzecich i nic nie jest przekazywane stronom trzecim w celach reklamowych.",
       "settingsLink": "Ustawienia cookies",
       "analyticsTitle": "Pomiar korzystania — tylko za Twoją zgodą",
-      "analyticsIntro": "Za Twoją zgodą mierzymy, jak korzysta się z produktu: które strony i kroki są osiągane, kroki rejestracji, codzienną aktywność oraz która kampania przyprowadziła odwiedzającego. Zdarzenia są przechowywane na naszych własnych serwerach i, jeśli jesteś zalogowany, powiązane z Twoim kontem. Bez Twojej zgody żaden z poniższych elementów nie jest zapisywany i żadne zdarzenie pomiarowe nie jest wysyłane z Twojej przeglądarki.",
+      "analyticsIntro": "Dane analityczne z przeglądarki przetwarzamy i opcjonalne zdarzenie analityczne zakończenia rejestracji zapisujemy dopiero po uzyskaniu wyraźnej zgody na analitykę w tej przeglądarce. Mierzymy odwiedziny stron, etapy rejestracji i codzienną aktywność oraz ustalamy, która kampania przyciągnęła użytkownika. Zdarzenia są przechowywane na naszych własnych serwerach i, jeśli jesteś zalogowany, powiązane z Twoim kontem. Aby wykrywać problemy z rejestracją, osobno zliczamy konta, których konfigurację zakończono w ciągu ostatnich 7 dni. Korzystamy w tym celu z czasu zakończenia konfiguracji i uwzględniamy również konta osób, które odmówiły zgody na analitykę.",
       "analyticsItems": [
         {
           "name": "Kampania pierwszej wizyty (lm.attr.first)",
-          "purpose": "Pamięć przeglądarki. Tagi kampanii (utm_*), strona odsyłająca i strona wejścia przy pierwszej wizycie. Przy rejestracji są kopiowane do rekordu Twojego konta, aby można było policzyć kampanię, która Cię przyprowadziła."
+          "purpose": "W pamięci lokalnej możemy zapisać parametry kampanii (utm_source, utm_medium, utm_campaign, utm_content), witrynę odsyłającą, wzorzec adresu strony wejściowej oraz czas pierwszej zarejestrowanej wizyty. Dane kampanii mogą zostać skopiowane na nowe konto. Czas wizyty pozwala sprawdzić, czy poprzedzała ona rejestrację."
         },
         {
           "name": "Identyfikator sesji (lm.pilot.session)",
-          "purpose": "Pamięć karty, usuwana po jej zamknięciu. Losowy identyfikator wysyłany z każdym zdarzeniem pomiarowym, aby kroki w jednej karcie liczyć razem."
+          "purpose": "Pamięć karty, usuwana po jej zamknięciu. Losowy identyfikator łączy zdarzenia pomiarowe w jednej karcie przeglądarki."
         },
         {
-          "name": "Znaczniki aktywności (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
-          "purpose": "Pamięć przeglądarki. Ostatni dzień Twojej aktywności i znacznik, że trwa rejestracja."
+          "name": "Znaczniki aktywności (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
+          "purpose": "Pamięć lokalna zawiera ostatni dzień aktywności oraz znacznik dla każdego konta. Pokazuje on, czy sprawdzanie rejestracji zakończono (została zliczona lub nie kwalifikuje się do zliczenia), czy nadal czeka na sprawdzenie. Nazwa zawiera skrót obliczony z identyfikatora konta. Można go powiązać z kontem. Podczas kolejnej wizyty w ciągu 30 dni od zakończenia wstępnej konfiguracji możemy jeszcze zliczyć rejestrację. Liczymy ją raz na konto. Termin dotyczy sprawdzenia."
         },
         {
-          "name": "Znaczniki jednorazowego liczenia (lm.funnel.*)",
-          "purpose": "Pamięć karty. Zapobiega dwukrotnemu policzeniu tego samego zdarzenia pomiarowego."
+          "name": "Znaczniki jednorazowego liczenia (lm.funnel.login_succeeded, lm.funnel.landing_fired, lm.funnel.<event>)",
+          "purpose": "Pamięć karty. Zapobiega dwukrotnemu policzeniu tego samego zdarzenia pomiarowego, np. wyświetlenia strony (lm.funnel.pricing_viewed.pricing)."
         }
       ],
-      "analyticsBasis": "Odmowa lub wycofanie zgody od razu usuwa te elementy z tego urządzenia; jeśli jesteś zalogowany, usuwana jest też kampania przechowywana z Twoim kontem. Sam pomiar opiera się na naszym prawnie uzasadnionym interesie w ulepszaniu produktu (art. 6 ust. 1 lit. f RODO) i możesz się mu sprzeciwić w sposób opisany w Polityce prywatności."
+      "analyticsBasis": "Lokalne dane analityczne nie wygasają automatycznie. Dane karty pozostają do jej zamknięcia. Oba rodzaje danych można usunąć wcześniej. W razie odmowy lub wycofania zgody usuwamy dostępne dane analityczne z tej przeglądarki i bieżącej karty. Jeśli użytkownik jest zalogowany, wysyłamy też do serwera żądanie usunięcia danych kampanii z konta. Dane analityczne z przeglądarki przetwarzamy tylko za Twoją wyraźną zgodą. Możesz ją wycofać w każdej chwili."
     },
     "requestContact": "Aby zadać pytanie lub zgłosić żądanie dotyczące swoich danych, skontaktuj się z nami — sprawę rozpatrzy człowiek.",
     "related": "Powiązane strony",
@@ -8028,14 +8028,14 @@
     "campaigns": {
       "title": "Kampania → oferta → konto",
       "empty": "W tym oknie nie ma jeszcze zdarzeń oznaczonych kampanią.",
-      "help": "Pierwszy kontakt utm_campaign × utm_content w tym samym oknie, z tym samym filtrem populacji. To wystąpienia zdarzeń, nie unikalni odwiedzający — późniejsza kolumna nie jest podzbiorem wcześniejszej, więc żaden stosunek dwóch kolumn nie jest współczynnikiem konwersji. 25 najczęstszych według wejść; ruch nieoznaczony (organiczny) nie jest wymieniony. Kolumna zainteresowania jest emitowana po stronie serwera, gdzie kampania nie jest dostępna, więc z założenia pozostaje 0 — to brak pomiaru, nie zmierzone zero. Cztery kolumny po rejestracji liczą zdarzenia, nie osoby (wpisy w dzienniku to każdy zapisany wpis, nie pierwszy), i tylko dla kont, których własny rekord zawiera kampanię: rejestracje z dozwoloną analityką, a rejestracje przez Google dopiero od 2026-11-03. Odwiedzający, którzy odmówili analityki, w ogóle nie trafiają do tej tabeli.",
+      "help": "Pierwszy kontakt utm_campaign × utm_content w tym samym oknie, z tym samym filtrem populacji. To wystąpienia zdarzeń, nie unikalni odwiedzający (ukończone rejestracje liczone są raz na konto) — późniejsza kolumna nie jest podzbiorem wcześniejszej, więc żaden stosunek dwóch kolumn nie jest współczynnikiem konwersji. 25 najczęstszych według wejść; ruch nieoznaczony (organiczny) nie jest wymieniony. Kolumna zainteresowania jest emitowana po stronie serwera, gdzie kampania nie jest dostępna, więc z założenia pozostaje 0 — to brak pomiaru, nie zmierzone zero. Cztery kolumny po rejestracji liczą zdarzenia, nie osoby (wpisy w dzienniku to każdy zapisany wpis, nie pierwszy), i tylko dla kont, których własny rekord zawiera kampanię: rejestracje z dozwoloną analityką, a rejestracje przez Google dopiero od 2026-11-03. Odwiedzający, którzy odmówili analityki, w ogóle nie trafiają do tej tabeli.",
       "col": {
         "campaign": "Kampania / wariant",
         "landing": "Wejścia",
         "jobOpened": "Otwarto ofertę",
         "ctaClicked": "Kliknięto CTA",
         "registrationStarted": "Rozpoczęto rejestrację",
-        "signupCompleted": "Utworzono konto",
+        "registrationCompleted": "Ukończone rejestracje",
         "returnedToJob": "Powrót do oferty",
         "compared": "Porównano",
         "interest": "Zainteresowanie",
@@ -10203,6 +10203,13 @@
       "rule": "Reguła",
       "window": "Okres"
     },
+    "rules": {
+      "signupCompletedAccounts": "konta, których pierwsza ukończona rejestracja (signup_completed) mieści się w okresie, każde liczone raz",
+      "onboardingCompleted": "konta, których onboarding zakończył się w okresie (onboarded_at; zapisywane na serwerze, niezależne od zgody; syntetyczne konta testowe wyłączone)",
+      "signupUnknownLegacy": "NIEZNANE do czasu zastosowania migracji 20261208190000: obecny odczyt liczy surowe zdarzenia, a nie ukończone rejestracje",
+      "signupUnknownDefinition": "NIEZNANE: odpowiedź wskazuje nieznaną definicję signup_completed",
+      "signupArrivalsLegacy": "Stary odczyt: surowe zdarzenia signup_completed (wejścia do onboardingu, z powtórzeniami), a nie ukończone rejestracje"
+    },
     "signals": {
       "title": "Reguły alertów",
       "intro": "Sprawdzane co godzinę przez workflow product-monitor. Naruszenie otwiera jedno zgłoszenie GitHub na sygnał i zamyka je po powrocie do normy."
@@ -11623,7 +11630,7 @@
       "title": "Plan START",
       "cta": "Aktywuj plan START",
       "note": "Zostaną Państwo przekierowani do Stripe Checkout; subskrypcja jest przypisana do tej organizacji.",
-      "chargedToday": "Bez darmowego okresu próbnego: pierwszy miesiąc jest płatny dziś w Stripe Checkout, potem co miesiąc do czasu anulowania. Przed płatnością Stripe pokaże dokładną kwotę z VAT."
+      "chargedToday": "Bez darmowego okresu próbnego: pierwszy miesiąc jest płatny dziś w Stripe Checkout, potem co miesiąc do czasu anulowania. Przed płatnością Stripe pokaże dokładną kwotę."
     },
     "tax": {
       "lastPayment": "VAT w ostatniej płatności",
@@ -12869,6 +12876,7 @@
       "notices": {
         "accepted": "Zaproszenie zaakceptowane.",
         "already_accepted": "To zaproszenie zostało już zaakceptowane.",
+        "same_partner_already_accepted": "Polecenie od tego partnera zostało już zaakceptowane.",
         "expired": "To zaproszenie wygasło.",
         "revoked": "To zaproszenie zostało cofnięte.",
         "declined": "Zaproszenie odrzucone.",
@@ -13084,6 +13092,7 @@
       "notices": {
         "not_enabled": "Chwilowo niedostępne.",
         "already_accepted": "Już zaakceptowano.",
+        "same_partner_already_accepted": "Polecenie od tego partnera zostało już zaakceptowane.",
         "expired": "To zaproszenie wygasło.",
         "revoked": "To zaproszenie zostało cofnięte.",
         "declined": "Zaproszenie odrzucone.",
@@ -14637,7 +14646,8 @@
         "errorConflict": "Ta wartość jest już inna. Proszę otworzyć tryb zaawansowany, aby ją zastąpić.",
         "errorOpenNeedLimitUpgrade": "Plan bezpłatny tej organizacji pozwala na 1 aktywną pozycję. Proszę zamknąć jedną lub aktywować plan START (95 €/mies.) na koncie organizacji.",
         "errorOpenNeedLimitIndividual": "Ta organizacja osiągnęła limit aktywnych pozycji swojego planu. Nic nie pobrano ani nie zmieniono. Proszę skontaktować się z nami.",
-        "errorCountryRequired": "Podaj kraj miejsca (nazwę lub kod, np. Szwecja lub SE)."
+        "errorCountryRequired": "Podaj kraj miejsca (nazwę lub kod, np. Szwecja lub SE).",
+        "errorIntentDirectionConflict": "To opisuje zapotrzebowanie: utwórz je jako zapotrzebowanie (szukanie pracowników), a nie jako ofertę. Oferta jest tylko dla organizacji oferującej własnych ludzi lub zespoły. Nic nie zostało utworzone."
       },
       "urgency": {
         "flexible": "Elastycznie",
@@ -20986,9 +20996,9 @@
     },
     "control": {
       "title": "Pomiar korzystania i przypisanie kampanii",
-      "granted": "Zgoda została wyrażona. Możesz ją w każdej chwili wycofać — wtedy wpisy zostaną usunięte z tego urządzenia.",
-      "refused": "Odmówiono zgody. Na tym urządzeniu nic nie jest zapisywane na potrzeby pomiaru.",
-      "undecided": "Wybór nie został jeszcze dokonany, więc nic nie jest zapisywane na potrzeby pomiaru.",
+      "granted": "Pomiar jest dozwolony. Zgodę możesz wycofać w każdej chwili.",
+      "refused": "Nie wyrażono zgody na pomiar w tej przeglądarce.",
+      "undecided": "Brak aktualnej decyzji. Pomiar w tej przeglądarce jest wyłączony.",
       "allow": "Zezwól",
       "refuse": "Odmów"
     }

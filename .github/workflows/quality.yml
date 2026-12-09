@@ -170,6 +170,9 @@ jobs:
       - name: Backup watchdog (synthetic test, no real backups, no mail)
         run: sh ops/vps/lm-backup-watchdog.test.sh
 
+      - name: Backup receiver retention (synthetic test, temp folder, simulated disk; dash = the VPS /bin/sh)
+        run: RECEIVER_SHELL=dash sh ops/vps/lm-deploy-receive.test.sh
+
       - name: SEO watch (synthetic test, no network, no mail)
         run: sh ops/vps/lm-seo-watch.test.sh
 

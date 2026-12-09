@@ -46,6 +46,16 @@ import { type Role } from "@/lib/auth/actions";
 export const DASHBOARD_PATHNAME_HEADER = "x-lm-dashboard-path";
 
 /**
+ * The requested dashboard address WITH its query (review round 28), already
+ * passed through `getSafeReturnPath` by the middleware. The shell uses it for
+ * one thing only: a person with unfinished onboarding who opened a focused
+ * invitation (`?invitation=<id>`) keeps that invitation in onboarding's
+ * `next`, instead of landing on a bare `/onboarding` that has forgotten it.
+ * No authorization rides on it; the shell sanitises it again.
+ */
+export const DASHBOARD_RETURN_HEADER = "x-lm-dashboard-return";
+
+/**
  * The requested query string (`?a=b`, or empty), carried the same way and for
  * the same reason: a layout is not given `searchParams`, and the company gate's
  * workspace recovery (`lib/auth/org-link-recovery.ts`) must see whether the
