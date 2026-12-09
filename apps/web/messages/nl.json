@@ -3157,7 +3157,9 @@
           "claim_reminder": "Wachtende bedrijfsclaim: herinnering",
           "claim_escalation": "Wachtende bedrijfsclaim: escalatie",
           "verification_reminder": "Wachtend verificatieverzoek: herinnering",
-          "verification_escalation": "Wachtend verificatieverzoek: escalatie"
+          "verification_escalation": "Wachtend verificatieverzoek: escalatie",
+          "claim_immediate": "Melding van een nieuwe bedrijfsclaim",
+          "verification_immediate": "Melding van een nieuw verificatieverzoek"
         }
       }
     },

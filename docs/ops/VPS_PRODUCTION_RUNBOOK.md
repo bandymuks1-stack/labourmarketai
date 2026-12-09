@@ -94,6 +94,7 @@ pair tokens) stay OFF until the owner re-supplies or regenerates them (§6).
 | Commercial handoffs | `/api/cron/commercial-handoffs` (06:00 UTC) | **running** (measured 2026-10-23: the 06:00 UTC sweep read the queue; consented hand-offs are delivered by the immediate path) | VPS cron.d |
 | Job alerts | `/api/cron/job-alerts` (06:17 UTC) | the GitHub `job-alerts-cadence.yml` no-op was **removed** (it never had `CRON_SECRET`; nginx 404s `/api/cron/*` from the internet) | VPS cron.d (line present in the bundle) |
 | Billing recovery | `/api/cron/billing-recovery` | `billing-recovery-cadence.yml` kept **dispatch-only** (schedule removed; its static gate stays reviewable). Since 2026-10-23 it makes **no HTTP call**: nginx 404s `/api/cron/*` from the internet, so a runner call could never succeed; an open gate fails loudly and points at `lm-cron.sh billing-recovery` on the VPS. `apps/web/vercel.json` keeps its `crons` block unchanged: three guards read it as the schedule declaration and the Vercel project is disabled, so the block is inert documentation | VPS cron.d line added only with the Stripe GO |
+| Platform e-mails | `/api/cron/platform-emails` (every 10 min) | **prepared, not installed**: the line is in `ops/vps/labourmarket.cron`; the route answers 503 `needs_migration` until `20261210094000` + `20261210095000` are applied | VPS cron.d — the ONE sweep for registration notices, welcome e-mails, request alerts and the operator alerts (arrival / 24 h reminder / 48 h escalation to every entitled operator); `CRON_SECRET`, no second secret, no GitHub schedule |
 | **DB backup** | `db-backup.yml`, every 4 h with a 12 h skip guard (one or two backups a day): `pg_dump` on the runner (`public` + `auth` + `storage` metadata + `supabase_migrations` ledger) through the owner-approved read role `SUPABASE_BACKUP_DB_URL` (or a temporary CLI login role via `SUPABASE_ACCESS_TOKEN`) → **restore drill** with exact schema-object and per-table row proof → Storage **files** + pg_cron job definitions downloaded via the Storage API and size-checked → both `age`-encrypted to the VPS public key → shipped via the forced-command receiver (`backup`) → `/root/lm-prod/backups/` (700/600), retention: at most 20 sets and 14 days, free-space floor (§9.1.0c) | **producing backups since 2026-11-03** (drill 41636950462, full 41637888590); completeness proof + files bundle 2026-11-03 (§9.1.0) | GitHub-side dump; VPS stores ciphertext only; no DB password typed anywhere |
 | NAV (Norway) ingestion | `nav-supply-cadence.yml` 02/08/14/20 UTC (GitHub, service role) | GREEN after migration | keep (GitHub) |
 | Sweden ingestion | `sweden-supply-cadence.yml` 01/09/17 UTC | GREEN | keep |
@@ -122,7 +123,14 @@ pair tokens) stay OFF until the owner re-supplies or regenerates them (§6).
 
 1. **Cron:** `sh /root/lm-prod/bin/lm-cron-install.sh --dry-run`, then without the flag (installs
    `cron.d/labourmarket`: weekly-digest, commercial-handoffs, job-alerts, privacy-erasure,
-   forecast-recompute; billing-recovery stays out while payments are off). Rollback: `--remove`.
+   forecast-recompute, timesheet-reports, platform-emails; billing-recovery stays out while payments
+   are off). Rollback: `--remove`. **platform-emails** goes in with the shared deployment that
+   carries it: install the bundle only AFTER the two platform e-mail migrations
+   (`20261210094000_platform_email_deliveries_v1`, then `20261210095000_operator_alert_reads_v1`)
+   are applied through the owner channel — the install script's authenticated first run then
+   answers 200 instead of 503. Check after install: `tail /root/lm-prod/cron.log` shows
+   `platform-emails 200`; the admin home lists any e-mail that failed. To stop only this sweep,
+   delete its line from `/etc/cron.d/labourmarket` (nothing else depends on it).
    First copy the current `ops/vps/labourmarket.cron` and `ops/vps/lm-cron.sh` into
    `/root/lm-prod/bin`. The forecast switch-on plan and its proof are in
    [`FORECAST_RECOMPUTE_SWITCH_ON.md`](FORECAST_RECOMPUTE_SWITCH_ON.md) (register 3.34 stays

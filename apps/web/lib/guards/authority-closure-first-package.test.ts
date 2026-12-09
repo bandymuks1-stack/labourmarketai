@@ -339,7 +339,7 @@ describe("the four migrations ship paired, gated and stated", () => {
       "20261210094000_platform_email_deliveries_v1.sql",
       // 2026-12-10 the one waiting list behind the operator alerts (SECURITY DEFINER, service_role only).
       // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
-      "20261210095000_waiting_applications_v1.sql",
+      "20261210095000_operator_alert_reads_v1.sql",
     ];
     const before = names.filter(
       (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),

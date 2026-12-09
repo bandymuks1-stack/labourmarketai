@@ -303,15 +303,15 @@ const OPERATOR_ALERT_KIND_LT: Record<OperatorAlertApplication, string> = {
 };
 
 /**
- * Internal reminder (stage `reminder`) or escalation (stage `escalation`) for ONE
- * application that still waits on an operator (operator alerts, owner decision
- * 2026-11-11). Its type, how long it has waited, the country, a short reference and
+ * Internal arrival alert (stage `immediate`), reminder (`reminder`) or escalation
+ * (`escalation`) for ONE application that waits on an operator (operator alerts,
+ * owner decisions 2026-11-11 and 2026-12-09), to one entitled operator. Its type, how long it has waited, the country, a short reference and
  * where to review it. Never a name, a contact, a document or free text. The hours
  * are internal deadlines, never a promise to the person who applied.
  */
 export function operatorAlertEmail(input: {
   readonly application: OperatorAlertApplication;
-  readonly stage: "reminder" | "escalation";
+  readonly stage: "immediate" | "reminder" | "escalation";
   readonly waitedHours: number;
   readonly countryCode: string | null;
   readonly reference: string;
@@ -326,11 +326,15 @@ export function operatorAlertEmail(input: {
   const subject =
     input.stage === "escalation"
       ? `LabourMarket.ai – eskalacija: ${kind.toLowerCase()} neperžiūrėtas ${hours} val.`
-      : `LabourMarket.ai – priminimas: ${kind.toLowerCase()} laukia ${hours} val.`;
+      : input.stage === "reminder"
+        ? `LabourMarket.ai – priminimas: ${kind.toLowerCase()} laukia ${hours} val.`
+        : `LabourMarket.ai – naujas ${kind.toLowerCase()}`;
   const lead =
     input.stage === "escalation"
       ? "Ši paraiška vis dar neperžiūrėta. Pranešimas administratoriams."
-      : "Ši paraiška vis dar laukia operatoriaus peržiūros.";
+      : input.stage === "reminder"
+        ? "Ši paraiška vis dar laukia operatoriaus peržiūros."
+        : "Gauta nauja paraiška, kuri laukia operatoriaus peržiūros.";
   const rows: readonly (readonly [string, string])[] = [
     ["Paraiška", kind],
     ["Laukia", `${hours} val.`],
@@ -346,7 +350,7 @@ export function operatorAlertEmail(input: {
       : ([l, escapeHtml(v)] as const),
   );
   const bodyHtml = [
-    `<p style="margin:0 0 16px 0;font-size:18px;line-height:26px;font-weight:bold;">${input.stage === "escalation" ? "Eskalacija" : "Priminimas"}</p>`,
+    `<p style="margin:0 0 16px 0;font-size:18px;line-height:26px;font-weight:bold;">${input.stage === "escalation" ? "Eskalacija" : input.stage === "reminder" ? "Priminimas" : "Nauja paraiška"}</p>`,
     `<p style="margin:0 0 16px 0;">${escapeHtml(lead)}</p>`,
     rowsHtml(htmlRows),
     `<p style="margin:20px 0 0 0;font-size:13px;line-height:19px;color:#6b6a65;">${escapeHtml(footer)}</p>`,

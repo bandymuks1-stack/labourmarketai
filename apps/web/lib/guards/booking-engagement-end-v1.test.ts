@@ -1894,7 +1894,7 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261210094000_platform_email_deliveries_v1.sql",
       // 2026-12-10 the one waiting list behind the operator alerts (SECURITY DEFINER + GRANT/REVOKE).
       // RED draft, the marker is the human-gate acknowledgement, NOT applied.
-      "20261210095000_waiting_applications_v1.sql",
+      "20261210095000_operator_alert_reads_v1.sql",
     ]);
   });
 

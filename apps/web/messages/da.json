@@ -3157,7 +3157,9 @@
           "claim_reminder": "Ventende virksomhedsovertagelse: påmindelse",
           "claim_escalation": "Ventende virksomhedsovertagelse: eskalering",
           "verification_reminder": "Ventende verifikationsanmodning: påmindelse",
-          "verification_escalation": "Ventende verifikationsanmodning: eskalering"
+          "verification_escalation": "Ventende verifikationsanmodning: eskalering",
+          "claim_immediate": "Underretning om ny virksomhedsovertagelse",
+          "verification_immediate": "Underretning om ny verifikationsanmodning"
         }
       }
     },

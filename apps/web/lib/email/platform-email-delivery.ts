@@ -25,14 +25,20 @@
  *             COMPANY is NOT sent: without the record nothing could prove it
  *             would not be sent twice.
  *
- * OPERATOR ALERTS (owner decision 2026-11-11, folded in from #3230): an application
- * that waits on an operator — a stored request (`company_need_public_intakes`,
- * status `new`), an organization claim (`requested`) or a company's own request
- * for verification — gets ONE reminder once it has waited the internal threshold
- * and ONE escalation at twice that (24 h / 48 h by default). They are ordinary
- * events of this same record (one kind per application type and stage), sent to
- * the same administration mailbox, retried by the same sweep. The ONE rule for
- * "how long is too long" is `waitingStage` in lib/admin/company-need-intake-shared.ts,
+ * OPERATOR ALERTS (owner decisions 2026-11-11 and 2026-12-09, folded in from #3230):
+ * an application that waits on an operator — a stored request
+ * (`company_need_public_intakes`, status `new`), an organization claim (`requested`)
+ * or a company's own request for verification — is alerted on arrival (a request by
+ * `intake_alert`; a claim and a verification request by `*_immediate`), reminded once
+ * it has waited the internal threshold and escalated at twice that (24 h / 48 h by
+ * default). EACH ENTITLED OPERATOR is a separate event of this same record: the
+ * key is (kind = type + stage, subject, round, recipient), so nobody receives the
+ * same alert twice. The recipients come from the ONE lookup
+ * (`operator_alert_recipients_v1`, rights valid now); with nobody entitled, the
+ * administration mailbox receives it instead of nobody. Retried by the same sweep;
+ * once the application is resolved nothing more is sent (the composer re-reads the
+ * waiting list and suppresses). The ONE rule for "how long is too long" is
+ * `waitingStage` in lib/admin/company-need-intake-shared.ts,
  * the same rule the admin queue uses to mark a request overdue.
  *
  * NO PERSONAL DATA is stored or logged here: the record holds the event kind and
@@ -42,6 +48,8 @@
 
 /** The operator alerts: one kind per application type and stage. */
 export const OPERATOR_ALERT_KINDS = [
+  "claim_immediate",
+  "verification_immediate",
   "intake_reminder",
   "intake_escalation",
   "claim_reminder",
@@ -60,6 +68,8 @@ export const DELIVERY_AUDIENCE: Record<DeliveryKind, DeliveryAudience> = {
   company_registration_notice: "internal",
   company_welcome: "company",
   intake_alert: "internal",
+  claim_immediate: "internal",
+  verification_immediate: "internal",
   intake_reminder: "internal",
   intake_escalation: "internal",
   claim_reminder: "internal",
@@ -97,6 +107,8 @@ export type DeliveryEvent = {
    * round is part of the event key, so a new round is a new event.
    */
   readonly generation?: string | null;
+  /** The operator's profile id for a per-person operator alert; absent = the administration mailbox. */
+  readonly recipientId?: string | null;
 };
 
 export type DeliveryRow = {
@@ -131,7 +143,15 @@ export class DeliveryRecordUnavailable extends Error {
 
 export interface DeliveryStore {
   /** Insert the event as attempt 1 in `sending`. `null` = the event already exists. */
-  claimNew(e: { eventKey: string; kind: DeliveryKind; audience: DeliveryAudience; subjectId: string; locale: string | null; nowIso: string }): Promise<DeliveryRow | null>;
+  claimNew(e: {
+    eventKey: string;
+    kind: DeliveryKind;
+    audience: DeliveryAudience;
+    subjectId: string;
+    locale: string | null;
+    recipientId: string | null;
+    nowIso: string;
+  }): Promise<DeliveryRow | null>;
   /** `retry_wait` with exactly `attempts` tries → `sending`, attempts + 1. `null` = someone else took it. */
   claimRetry(id: string, attempts: number, nowIso: string): Promise<DeliveryRow | null>;
   /** Close the attempt this caller holds (the row is `sending` with `attempts` tries). */
@@ -189,10 +209,15 @@ export type DeliveryOutcome =
 
 const GENERATION = /^[0-9]{1,16}$/;
 
-export function deliveryEventKey(kind: DeliveryKind, subjectId: string, generation?: string | null): string {
-  const base = `${kind}:${subjectId.toLowerCase()}`;
-  return generation ? `${base}:${generation}` : base;
+/** `kind:subject[:round][:recipient]` — one event per alert, stage, round and recipient. */
+export function deliveryEventKey(kind: DeliveryKind, subjectId: string, generation?: string | null, recipientId?: string | null): string {
+  let key = `${kind}:${subjectId.toLowerCase()}`;
+  if (generation) key += `:${generation}`;
+  if (recipientId) key += `:${recipientId.toLowerCase()}`;
+  return key;
 }
+
+const keyOf = (e: DeliveryEvent) => deliveryEventKey(e.kind, e.subjectId, e.generation, e.recipientId);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -255,22 +280,24 @@ export async function deliverEvent(deps: DeliveryDeps, event: DeliveryEvent): Pr
   const audience = DELIVERY_AUDIENCE[event.kind];
   if (!UUID.test(event.subjectId)) return { outcome: "failed_unrecorded", reason: "invalid_subject" };
   if (event.generation != null && !GENERATION.test(event.generation)) return { outcome: "failed_unrecorded", reason: "invalid_generation" };
+  if (event.recipientId != null && !UUID.test(event.recipientId)) return { outcome: "failed_unrecorded", reason: "invalid_recipient" };
 
   let row: DeliveryRow | null;
   try {
     row = await deps.store.claimNew({
-      eventKey: deliveryEventKey(event.kind, event.subjectId, event.generation),
+      eventKey: keyOf(event),
       kind: event.kind,
       audience,
       subjectId: event.subjectId.toLowerCase(),
       locale: event.locale ?? null,
+      recipientId: event.recipientId ? event.recipientId.toLowerCase() : null,
       nowIso: iso(now()),
     });
   } catch (e) {
     log(DELIVERY_RECORD_UNAVAILABLE, { kind: event.kind, code: e instanceof DeliveryRecordUnavailable ? e.code : "error" });
     if (audience !== "internal" || !UNRECORDED_FALLBACK.has(event.kind)) return { outcome: "not_sent_no_record" };
     try {
-      const composed = await deps.compose({ eventKey: deliveryEventKey(event.kind, event.subjectId, event.generation), kind: event.kind, subjectId: event.subjectId, locale: event.locale ?? null, audience, createdAt: iso(now()) });
+      const composed = await deps.compose({ eventKey: keyOf(event), kind: event.kind, subjectId: event.subjectId, locale: event.locale ?? null, audience, createdAt: iso(now()) });
       if (composed.kind !== "send") return { outcome: "failed_unrecorded", reason: reasonCode(composed.reason) };
       const sent = await deps.send(composed.email, audience);
       return sent.status === "sent"
@@ -356,62 +383,90 @@ const ALERT_PREFIX: Record<WaitingApplication["entity"], "intake" | "claim" | "v
   companies: "verification",
 };
 
+export type AlertStage = "immediate" | "reminder" | "escalation";
+
+/** One stage an application has reached, before it is addressed to anyone. */
+export type DueAlert = {
+  readonly entity: WaitingApplication["entity"];
+  readonly stage: AlertStage;
+  readonly event: DeliveryEvent;
+};
+
 /**
- * The operator alerts that are due now: for each waiting application, the ONE
- * stage it has reached (`waitingStage`) — the escalation alone once it is past
- * twice the threshold, so switching this on never sends a reminder and an
- * escalation together. Oldest first.
+ * The stage each waiting application has reached now: `immediate` before the
+ * threshold, then the reminder, then the escalation (`waitingStage`). Only the ONE
+ * stage it is in, so switching this on late never sends an arrival alert and a
+ * reminder together. A stored request's arrival alert is `intake_alert`, raised by
+ * the request itself, so no `intake_immediate` exists. Oldest first.
  */
 export function dueOperatorAlerts(
   waiting: readonly WaitingApplication[],
   nowMs: number,
   stageOf: (waitedHours: number) => "reminder" | "escalation" | null,
-): DeliveryEvent[] {
-  const events: { event: DeliveryEvent; since: number }[] = [];
+): DueAlert[] {
+  const due: { alert: DueAlert; since: number }[] = [];
   for (const w of waiting) {
     const since = Date.parse(w.since);
     if (Number.isNaN(since) || !UUID.test(w.entityId)) continue;
     const prefix = ALERT_PREFIX[w.entity];
     if (!prefix) continue;
-    const stage = stageOf(Math.max(0, Math.floor((nowMs - since) / 3_600_000)));
-    if (!stage) continue;
+    const stage: AlertStage = stageOf(Math.max(0, Math.floor((nowMs - since) / 3_600_000))) ?? "immediate";
+    if (prefix === "intake" && stage === "immediate") continue;
     const generation = w.generation && GENERATION.test(w.generation) ? w.generation : null;
-    events.push({ event: { kind: `${prefix}_${stage}`, subjectId: w.entityId, generation }, since });
+    due.push({ alert: { entity: w.entity, stage, event: { kind: `${prefix}_${stage}` as DeliveryKind, subjectId: w.entityId, generation } }, since });
   }
-  return events.sort((a, b) => a.since - b.since).map((e) => e.event);
+  return due.sort((a, b) => a.since - b.since).map((d) => d.alert);
 }
+
+/** The ONE recipient lookup: the operators entitled now to review this type at this stage (profile ids). */
+export type RecipientLookup = (entity: WaitingApplication["entity"], stage: AlertStage) => Promise<readonly string[]>;
 
 export type OperatorAlertReport = {
   readonly due: number;
   readonly raised: number;
   readonly sent: number;
   readonly notSent: number;
+  /** Alerts with nobody entitled, addressed to the administration mailbox instead. */
+  readonly toMailbox: number;
 };
 
 /**
- * Raise the operator alerts that are due and not yet recorded, at most `limit`
- * per run (oldest first). Events already recorded are left out BEFORE the limit,
- * so older applications can never hold the run shut for newer ones; the unique
- * event key still refuses a race between two runs. Throws only
- * `DeliveryRecordUnavailable` — without the record nothing is raised.
+ * Address every due alert to each entitled operator (one event each; nobody
+ * entitled → one event to the administration mailbox), leave out what is already
+ * recorded BEFORE the limit — so older applications never hold the run shut for
+ * newer ones — and deliver at most `limit`. The unique key refuses a race between
+ * two runs. Throws only `DeliveryRecordUnavailable` (and a failed lookup): then
+ * nothing is raised.
  */
 export async function raiseOperatorAlerts(
   deps: DeliveryDeps,
   waiting: readonly WaitingApplication[],
   stageOf: (waitedHours: number) => "reminder" | "escalation" | null,
-  limit = 20,
+  recipients: RecipientLookup,
+  limit = 50,
 ): Promise<OperatorAlertReport> {
   const now = deps.now ?? Date.now;
   const due = dueOperatorAlerts(waiting, now(), stageOf);
-  if (due.length === 0) return { due: 0, raised: 0, sent: 0, notSent: 0 };
-  const known = await deps.store.knownEventKeys(due.map((e) => deliveryEventKey(e.kind, e.subjectId, e.generation)));
-  const fresh = due.filter((e) => !known.has(deliveryEventKey(e.kind, e.subjectId, e.generation))).slice(0, limit);
+  if (due.length === 0) return { due: 0, raised: 0, sent: 0, notSent: 0, toMailbox: 0 };
+  const cache = new Map<string, readonly string[]>();
+  const addressed: DeliveryEvent[] = [];
+  for (const d of due) {
+    const k = `${d.entity}/${d.stage}`;
+    if (!cache.has(k)) cache.set(k, [...new Set((await recipients(d.entity, d.stage)).filter((id) => UUID.test(id)).map((id) => id.toLowerCase()))]);
+    const ids = cache.get(k)!;
+    if (ids.length === 0) addressed.push(d.event);
+    else for (const id of ids) addressed.push({ ...d.event, recipientId: id });
+  }
+  const known = await deps.store.knownEventKeys(addressed.map(keyOf));
+  const fresh = addressed.filter((e) => !known.has(keyOf(e))).slice(0, limit);
   let sent = 0;
   let notSent = 0;
+  let toMailbox = 0;
   for (const event of fresh) {
+    if (!event.recipientId) toMailbox += 1;
     const outcome = await deliverEvent(deps, event);
     if (outcome.outcome === "sent") sent += 1;
     else if (outcome.outcome !== "duplicate") notSent += 1;
   }
-  return { due: due.length, raised: fresh.length, sent, notSent };
+  return { due: due.length, raised: fresh.length, sent, notSent, toMailbox };
 }

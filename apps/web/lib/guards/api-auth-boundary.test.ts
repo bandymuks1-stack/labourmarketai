@@ -116,7 +116,7 @@ const CLASSIFICATION: Record<
   },
   "cron/platform-emails/route.ts": {
     class: "public",
-    why: "The VPS cron bundle (ops/vps/labourmarket.cron) calls it every 10 minutes; identity is the CRON_SECRET machine secret (lib/api/cron-auth.ts), not a user — 401 while unset, so never an open trigger. It retries e-mails an earlier event recorded and did not send, and raises the operator reminder / escalation for applications still waiting (bounded: 20 retries and 20 new alerts per call, 5 tries per e-mail, one event per application and stage), and answers counts only.",
+    why: "The VPS cron bundle (ops/vps/labourmarket.cron) calls it every 10 minutes; identity is the CRON_SECRET machine secret (lib/api/cron-auth.ts), not a user — 401 while unset, so never an open trigger. It retries e-mails an earlier event recorded and did not send, and raises the operator arrival alert / reminder / escalation for applications still waiting, to each entitled operator (bounded: 20 retries and 50 new alerts per call, 5 tries per e-mail, one event per application, stage, round and recipient), and answers counts only.",
   },
   "cron/job-alerts/route.ts": {
     class: "public",

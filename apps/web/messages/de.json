@@ -3157,7 +3157,9 @@
           "claim_reminder": "Wartende Unternehmensübernahme: Erinnerung",
           "claim_escalation": "Wartende Unternehmensübernahme: Eskalation",
           "verification_reminder": "Wartende Prüfanfrage: Erinnerung",
-          "verification_escalation": "Wartende Prüfanfrage: Eskalation"
+          "verification_escalation": "Wartende Prüfanfrage: Eskalation",
+          "claim_immediate": "Hinweis auf eine neue Unternehmensübernahme",
+          "verification_immediate": "Hinweis auf eine neue Prüfanfrage"
         }
       }
     },

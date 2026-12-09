@@ -1431,7 +1431,9 @@
           "claim_reminder": "Ootel ettevõtte ülevõtmine: meeldetuletus",
           "claim_escalation": "Ootel ettevõtte ülevõtmine: eskaleerimine",
           "verification_reminder": "Ootel kontrollitaotlus: meeldetuletus",
-          "verification_escalation": "Ootel kontrollitaotlus: eskaleerimine"
+          "verification_escalation": "Ootel kontrollitaotlus: eskaleerimine",
+          "claim_immediate": "Teade uuest ettevõtte ülevõtmisest",
+          "verification_immediate": "Teade uuest kontrollitaotlusest"
         }
       }
     },

@@ -1,5 +1,5 @@
 -- Rollback for 20261210094000_platform_email_deliveries_v1 (re-stamped from
--- 20261113220000, never applied). Roll back 20261210095000_waiting_applications_v1
+-- 20261113220000, never applied). Roll back 20261210095000_operator_alert_reads_v1
 -- first: it does not depend on this table, but the two ship together.
 --
 -- REMOVES ONLY WHAT THAT MIGRATION CREATED, AND ONLY WHILE IT IS EMPTY.

@@ -46,10 +46,13 @@ describe("the migration", () => {
     const table = sql.match(/create table if not exists public\.platform_email_deliveries_v1 \(([\s\S]*?)\n\);/)![1];
     const columns = [...table.matchAll(/^\s{2}([a-z_]+)\s+(uuid|text|integer|timestamptz)/gm)].map((m) => m[1]);
     expect(columns).toEqual([
-      "id", "event_key", "kind", "audience", "subject_id", "locale", "status", "attempts",
+      "id", "event_key", "kind", "audience", "subject_id", "recipient_profile_id", "locale", "status", "attempts",
       "last_error", "message_id", "next_attempt_at", "created_at", "updated_at", "sent_at",
     ]);
     expect(table).not.toMatch(/\b(email|address|recipient|name|subject|body|html|payload)\b\s+(text|jsonb)/);
+    // the operator is an id (an audit pointer without a foreign key), never an address
+    expect(table).toMatch(/recipient_profile_id uuid,/);
+    expect(sql).not.toMatch(/recipient_profile_id uuid\s+(not null|references)/);
     // an error is a machine code, never a server's reply text
     expect(table).toContain("last_error ~ '^[a-z0-9_]{1,60}$'");
   });
@@ -61,7 +64,7 @@ describe("the migration", () => {
   it("the closed sets match the application", () => {
     const delivery = app("lib/email/platform-email-delivery.ts");
     for (const kind of [
-      "company_registration_notice", "company_welcome", "intake_alert",
+      "company_registration_notice", "company_welcome", "intake_alert", "claim_immediate", "verification_immediate",
       "intake_reminder", "intake_escalation", "claim_reminder", "claim_escalation",
       "verification_reminder", "verification_escalation",
     ]) {
@@ -231,9 +234,12 @@ describe("every send goes through the one delivery control", () => {
     const store = code(app("lib/email/platform-email-delivery-store.ts"));
     expect(store).toContain('addressFromEnv("LM_OWNER_NOTIFY_EMAIL", env)');
     expect(store).toContain('addressFromEnv("LM_SUPPORT_REPLY_TO", env)');
-    // exactly four composed recipients: owner mailbox three times (registration
-    // notice, request alert, operator alert), the proven account once
-    expect(store.match(/\bto: ownerNotifyAddress\(env\)/g)).toHaveLength(3);
+    // the composed recipients: the owner mailbox (registration notice, request
+    // alert), the proven account (welcome), and for an operator alert the entitled
+    // operator from the one lookup — or, with nobody entitled, the owner mailbox
+    expect(store.match(/\bto: ownerNotifyAddress\(env\)/g)).toHaveLength(2);
+    expect(store.match(/\blet to = ownerNotifyAddress\(env\);/g)).toHaveLength(1);
+    expect(store.match(/\bto = person\.email;/g)).toHaveLength(1);
     expect(store.match(/\bto: address\b/g)).toHaveLength(1);
     // …and that one address is verified by the platform's ONE rule, never by a
     // session, the JWT or email_confirmed_at
@@ -268,29 +274,49 @@ describe("every send goes through the one delivery control", () => {
 });
 
 /**
- * ONE NOTIFICATION AND ALERT MECHANISM (reconciliation of PR #3320 and PR #3230).
- * The operator alerts (owner decision 2026-11-11: reminder at 24 h, escalation at
- * 48 h) are events of the one delivery record; what waits comes from the one
- * waiting list; how long is too long is the one waiting rule; they run on the one
- * VPS sweep. A guard so the superseded second mechanism cannot come back.
+ * ONE NOTIFICATION AND ALERT MECHANISM (reconciliation of PR #3320 and PR #3230,
+ * owner decisions 2026-11-11 and 2026-12-09). The operator alerts (arrival, reminder
+ * at 24 h, escalation at 48 h, to every entitled operator) are events of the one
+ * delivery record, one per alert, stage, round and recipient; what waits comes from
+ * the one waiting list; who receives it from the one recipient lookup; how long is
+ * too long from the one waiting rule; they run on the one VPS sweep. A guard so the
+ * superseded second mechanism cannot come back.
  */
 describe("the operator alerts are part of the one mechanism", () => {
-  const WAITING = "20261210095000_waiting_applications_v1";
-  const waitingRaw = readFileSync(join(REPO, `supabase/migrations/${WAITING}.sql`), "utf8");
-  const waiting = waitingRaw.split(/\r?\n/).map((l) => l.replace(/--.*$/, "")).join("\n").toLowerCase();
+  const READS = "20261210095000_operator_alert_reads_v1";
+  const readsRaw = readFileSync(join(REPO, `supabase/migrations/${READS}.sql`), "utf8");
+  const reads = readsRaw.split(/\r?\n/).map((l) => l.replace(/--.*$/, "")).join("\n").toLowerCase();
 
-  it("the waiting list is one read-only, service_role-only function: no table, no ledger, no recipient", () => {
-    expect(waiting.match(/create or replace function public\.[a-z0-9_]+/g)).toEqual(["create or replace function public.waiting_applications_v1"]);
-    expect(waiting).toMatch(/\bstable\b/);
-    expect(waiting).not.toMatch(/\b(create table|alter table|insert into|update public\.|delete from|truncate|create policy)\b/);
+  it("two read-only, service_role-only functions: no table, no ledger, no write", () => {
+    expect(reads.match(/create or replace function public\.[a-z0-9_]+/g)).toEqual([
+      "create or replace function public.waiting_applications_v1",
+      "create or replace function public.operator_alert_recipients_v1",
+    ]);
+    expect(reads.match(/\bstable\b/g)).toHaveLength(2);
+    expect(reads).not.toMatch(/\b(create table|alter table|insert into|update public\.|delete from|truncate|create policy|create trigger)\b/);
+    for (const fn of ["waiting_applications_v1()", "operator_alert_recipients_v1(text, text)"]) {
+      expect(reads).toContain(`revoke all on function public.${fn} from public, anon, authenticated;`);
+    }
+    const grants = [...reads.matchAll(/\bgrant\b[\s\S]*?;/g)].map((m) => m[0]);
+    expect(grants).toEqual([
+      "grant execute on function public.waiting_applications_v1() to service_role;",
+      "grant execute on function public.operator_alert_recipients_v1(text, text) to service_role;",
+    ]);
+    // the waiting list carries no name or contact, and never mails a backlog when switched on
+    const waiting = reads.slice(reads.indexOf("function public.waiting_applications_v1"), reads.indexOf("function public.operator_alert_recipients_v1"));
     expect(waiting).not.toMatch(/\b(email|full_name|contact_|company_name|description)\b/);
-    expect(waiting).toContain("revoke all on function public.waiting_applications_v1() from public, anon, authenticated;");
-    const grants = [...waiting.matchAll(/\bgrant\b[\s\S]*?;/g)].map((m) => m[0]);
-    expect(grants).toEqual(["grant execute on function public.waiting_applications_v1() to service_role;"]);
-    // never mails a backlog when switched on
     expect(waiting.match(/interval '7 days'/g)).toHaveLength(3);
-    const rollback = readFileSync(join(REPO, `supabase/rollbacks/${WAITING}.down.sql`), "utf8").toLowerCase();
+    const rollback = readFileSync(join(REPO, `supabase/rollbacks/${READS}.down.sql`), "utf8").toLowerCase();
     expect(rollback).toContain("drop function if exists public.waiting_applications_v1();");
+    expect(rollback).toContain("drop function if exists public.operator_alert_recipients_v1(text, text);");
+  });
+
+  it("recipients come from server-side rights: the two admin signals, and claim reviewers before escalation", () => {
+    const fn = reads.slice(reads.indexOf("function public.operator_alert_recipients_v1"));
+    expect(fn).toContain("p.active_role = 'admin'");
+    expect(fn).toContain("r.role = 'admin'");
+    expect(fn).toContain("g.capability = 'marketplace_company_ingest' and g.revoked_at is null");
+    expect(fn).toContain("where p_entity = 'organization_claims' and p_stage in ('immediate', 'reminder')");
   });
 
   it("the superseded second mechanism of #3230 is gone and stays gone", () => {
@@ -305,19 +331,27 @@ describe("the operator alerts are part of the one mechanism", () => {
       expect(existsSync(join(REPO, gone))).toBe(false);
     }
     const all = migrations.map((f) => readFileSync(join(REPO, "supabase/migrations", f), "utf8")).join("\n");
-    expect(all).not.toMatch(/function public\.(record_operator_alert_v1|operator_alert_recipients_v1|operator_alerts_due_v1)\b/);
+    expect(all).not.toMatch(/function public\.(record_operator_alert_v1|operator_alerts_due_v1)\b/);
+    expect(all).not.toMatch(/'operator_alert\.(reserved|sent|failed)'/);
     expect(app("../../.env.example")).not.toContain("OPERATOR_ALERTS_TRIGGER_TOKEN");
   });
 
-  it("the alerts read the one waiting rule, the one waiting list and the one record", () => {
+  it("the alerts read the one waiting rule, the one waiting list, the one recipient lookup and the one record", () => {
     const store = code(app("lib/email/platform-email-delivery-store.ts"));
     expect(store).toContain('.rpc("waiting_applications_v1")');
+    expect(store).toContain('.rpc("operator_alert_recipients_v1", { p_entity: entity, p_stage: stage })');
+    expect(store.match(/\.rpc\("operator_alert_recipients_v1"/g)).toHaveLength(1);
     expect(store).toContain("waitingStage(h, overdueHours)");
     expect(store).toContain("raiseOperatorAlerts(");
+    // an operator alert goes only to an operator still entitled when it is sent
+    expect(store).toContain('return { kind: "skip", reason: "recipient_not_entitled" }');
+    expect(store).toContain('return { kind: "skip", reason: "no_longer_waiting" }');
     const shared = code(app("lib/admin/company-need-intake-shared.ts"));
     expect(shared).toContain("waitingStage(waited, overdueHours) !== null");
     // an operator alert is never sent without the record (it would repeat every run)
     const core = code(app("lib/email/platform-email-delivery.ts"));
     expect(core).toMatch(/UNRECORDED_FALLBACK[^;]*new Set<DeliveryKind>\(\["company_registration_notice", "intake_alert"\]\)/);
+    // one event per alert, stage, round and recipient
+    expect(core).toContain("if (recipientId) key += `:${recipientId.toLowerCase()}`;");
   });
 });

@@ -3157,7 +3157,9 @@
           "claim_reminder": "Laukiančio perėmimo prašymo priminimas",
           "claim_escalation": "Laukiančio perėmimo prašymo eskalacija",
           "verification_reminder": "Laukiančio patikros prašymo priminimas",
-          "verification_escalation": "Laukiančio patikros prašymo eskalacija"
+          "verification_escalation": "Laukiančio patikros prašymo eskalacija",
+          "claim_immediate": "Pranešimas apie naują perėmimo prašymą",
+          "verification_immediate": "Pranešimas apie naują patikros prašymą"
         }
       }
     },

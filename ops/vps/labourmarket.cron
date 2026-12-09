@@ -10,7 +10,7 @@ SHELL=/bin/sh
 */10 * * * * root sh /root/lm-prod/bin/lm-cron.sh privacy-erasure
 # Project FORECAST recompute (Stage 7, owner order 2026-10-24): every 5 min; bounded (25 projects / 60 s); weekly/daily/hourly/live cadence decided per organization in the app.
 */5 * * * * root sh /root/lm-prod/bin/lm-cron.sh forecast-recompute
-# Platform e-mails (owner P0 2026-11-13 + operator alerts 2026-11-11): retries of registration notices, welcome e-mails and request alerts, and the 24 h reminder / 48 h escalation for applications that wait on an operator. Bounded (20 per run, 5 tries per e-mail), one record per event, so a run sends nothing twice. 503 until migrations 20261210094000 + 20261210095000 are applied.
+# Platform e-mails (owner P0 2026-11-13 + operator alerts 2026-11-11 / 2026-12-09): retries of registration notices, welcome e-mails and request alerts, and the arrival alert / 24 h reminder / 48 h escalation to every entitled operator for applications that wait on one. Bounded (20 per run, 5 tries per e-mail), one record per event, so a run sends nothing twice. 503 until migrations 20261210094000 + 20261210095000 are applied.
 */10 * * * * root sh /root/lm-prod/bin/lm-cron.sh platform-emails
 
 # Per-worker report settings determine the actual due time; this is only the bounded dispatcher.

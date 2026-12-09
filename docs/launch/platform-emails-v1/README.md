@@ -13,13 +13,17 @@ screenshot in this folder is built from `QA-SYNTHETIC` values.
 | 1 | Notice of a new company | the owner mailbox (`LM_OWNER_NOTIFY_EMAIL`, default `info@labourmarket.ai`) | the save that gives a company its name (`saveCompanySetup`, the one place the web form, the chat and MCP all use) | Lithuanian |
 | 2 | Welcome and help | the registering account's own address, only when that address is verified for that account by the platform's existing rule `email_is_verified_v1` (a confirmed address, a verified Google or LinkedIn identity, or a completed mailbox proof) | same moment; if the address is not verified yet it is retried, see T8 point 8 | the language the account chose (LT, EN, RU, PL, DE, NL; English for any other) |
 | 3 | Alert about a new request | the owner mailbox | a no-signup request was stored: the three landing request doors and the `/company-need` form | Lithuanian |
-| 4 | Reminder / escalation for a waiting application | the owner mailbox | a stored request still `new`, an organization claim still `requested`, or a company's own verification request still undecided, after `LM_INTAKE_OVERDUE_HOURS` (24 h, reminder) and twice that (48 h, escalation); only applications younger than 7 days | Lithuanian |
+| 4 | Operator alert for a waiting application: arrival, reminder, escalation | **each operator entitled to review it**, one e-mail each, from the one recipient lookup `operator_alert_recipients_v1` (rights valid at send time): administrators for every type and stage; for an organization claim before its escalation also the active holders of `marketplace_company_ingest`. With nobody entitled, the owner mailbox instead of nobody | arrival: an organization claim (`requested`) or a company's own verification request (a stored request's arrival alert is e-mail 3); reminder after `LM_INTAKE_OVERDUE_HOURS` (24 h) and escalation at twice that (48 h) while still unresolved; only applications younger than 7 days | Lithuanian |
 
-E-mail 4 is the operator alert of owner decision 2026-11-11, first drafted as a separate mechanism
-in PR #3230 (its own audit-log ledger, recipient function, internal route, trigger token and GitHub
-schedule). That PR is **superseded**: the alert is now two more stages of this same record, read
-from one waiting list (`waiting_applications_v1`), decided by the one waiting rule (`waitingStage`,
-the same rule that marks a request overdue in the admin queue) and raised by the one VPS sweep.
+E-mail 4 is the operator alert of owner decisions 2026-11-11 and 2026-12-09, first drafted as a
+separate mechanism in PR #3230 (its own audit-log ledger, internal route, trigger token and GitHub
+schedule). That PR is **superseded**; its whole scope lives here: the alert is three more stages
+(`*_immediate`, `*_reminder`, `*_escalation`) of this same record, **one event per alert, stage,
+round and recipient** (no operator gets the same alert twice), read from one waiting list
+(`waiting_applications_v1`) and one recipient lookup (`operator_alert_recipients_v1`), decided by
+the one waiting rule (`waitingStage`, the same rule that marks a request overdue in the admin
+queue) and raised by the one VPS sweep. Once the application is resolved, or the operator has lost
+the right, a pending alert is recorded `suppressed` and nothing more is sent.
 
 Nothing is sent to the person who wrote a no-signup request. No e-mail states a response time, a
 price or a payment. None is commercial.
@@ -35,15 +39,17 @@ The Lithuanian welcome text is the owner's, used verbatim
 
 One record per event in `platform_email_deliveries_v1` (migration
 `20261210094000_platform_email_deliveries_v1`, RED, not applied; re-stamped from `20261113220000`).
-The waiting list is `20261210095000_waiting_applications_v1` (RED, not applied).
+The waiting list and the recipient lookup are `20261210095000_operator_alert_reads_v1` (RED, not
+applied; apply after `20261210094000`).
 
 - **Once.** The event key (`<kind>:<company or request id>`, plus `:<round>` for a company that asks
-  for verification again) is unique; inserting it is the claim.
+  for verification again, plus `:<operator profile id>` for an operator alert) is unique; inserting
+  it is the claim.
 - **Recorded.** `sent`, `retry_wait`, `failed`, `suppressed`, with the attempt count and a short
   machine error code. No address, name, subject or body is stored.
 - **Retried, bounded.** Five tries in total, after 5 min, 30 min, 2 h and 12 h
   (`/api/cron/platform-emails`, every 10 minutes on the VPS — the same sweep raises the reminders
-  and escalations, at most 20 new ones per run).
+  and escalations, at most 50 new ones per run).
 - **Visible.** A `failed` row is never deleted. The admin home shows the count under
   "Laukia sprendimo" and lists each failed or waiting e-mail with kind, time, tries and code.
 - **Unknown outcome.** If the process dies between sending and recording, the e-mail is not sent

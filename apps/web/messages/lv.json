@@ -1431,7 +1431,9 @@
           "claim_reminder": "Gaidoša uzņēmuma pārņemšana: atgādinājums",
           "claim_escalation": "Gaidoša uzņēmuma pārņemšana: eskalācija",
           "verification_reminder": "Gaidošs pārbaudes pieprasījums: atgādinājums",
-          "verification_escalation": "Gaidošs pārbaudes pieprasījums: eskalācija"
+          "verification_escalation": "Gaidošs pārbaudes pieprasījums: eskalācija",
+          "claim_immediate": "Paziņojums par jaunu uzņēmuma pārņemšanu",
+          "verification_immediate": "Paziņojums par jaunu pārbaudes pieprasījumu"
         }
       }
     },

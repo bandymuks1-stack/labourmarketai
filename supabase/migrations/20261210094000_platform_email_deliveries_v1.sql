@@ -11,12 +11,14 @@
 -- request alerts, delivery control, retries, no duplicates, error record).
 -- Re-stamped from 20261113220000 (never applied) after main's 20261209120000.
 --
--- RECONCILED WITH THE OPERATOR ALERTS (owner decision 2026-11-11, PR #3230,
--- superseded): the 24 h reminder and 48 h escalation for an application that
--- waits on an operator are SIX MORE KINDS of this same record — no second
--- ledger. #3230's audit_logs ledger (record_operator_alert_v1) and its
--- per-profile recipient function are NOT created. What waits is listed by
--- 20261210095000_waiting_applications_v1.
+-- RECONCILED WITH THE OPERATOR ALERTS (owner decisions 2026-11-11 and
+-- 2026-12-09, PR #3230, superseded): the arrival alert for a claim or a
+-- verification request, the 24 h reminder and the 48 h escalation are EIGHT
+-- MORE KINDS of this same record — no second ledger. Each entitled operator is
+-- a separate event (the recipient's profile id is part of the key and stored in
+-- recipient_profile_id), so nobody gets the same alert twice. #3230's
+-- audit_logs ledger (record_operator_alert_v1) is NOT created. What waits and
+-- who is entitled are read by 20261210095000_operator_alert_reads_v1.
 --
 -- WHY A NEW TABLE (existing structures inspected, none suffices):
 --   * email_send_ledger_v1  — a RATE LIMITER: one append-only row per send
@@ -38,7 +40,8 @@
 -- DESIGN: one row per EVENT, not per attempt.
 --   * event_key is UNIQUE: the insert is the claim. `kind:subject` or, for a
 --     subject that can wait again (a company re-asking for verification),
---     `kind:subject:round` (round = epoch seconds of that request). A second caller for the
+--     `kind:subject:round` (round = epoch seconds of that request); an operator
+--     alert to one operator ends in `:recipient` (the profile id). A second caller for the
 --     same event gets 23505 and sends nothing — one event, one e-mail.
 --   * status: sending → sent | retry_wait | failed | suppressed. A retry is
 --     claimed by a compare-and-set UPDATE (status + attempts in the WHERE), so
@@ -48,7 +51,9 @@
 --     re-sent — its outcome is unknown, so it is shown as failed
 --     (`outcome_unknown`) for a person to decide.
 --   * NO PERSONAL DATA: no address, no name, no subject, no body. The row
---     holds the event kind and the id of the organization or the intake; the
+--     holds the event kind, the id of the organization or the intake and, for
+--     an operator alert, the operator's profile id (an audit pointer WITHOUT A
+--     FOREIGN KEY, for the same reason as status_changed_by below); the
 --     e-mail is rebuilt from the live row at send time. last_error is a short
 --     machine code (CHECK), never a server reply text.
 --
@@ -120,6 +125,7 @@ create table if not exists public.platform_email_deliveries_v1 (
   kind             text not null,
   audience         text not null,
   subject_id       uuid not null,
+  recipient_profile_id uuid,
   locale           text,
   status           text not null default 'sending',
   attempts         integer not null default 0,
@@ -131,9 +137,10 @@ create table if not exists public.platform_email_deliveries_v1 (
   sent_at          timestamptz,
   constraint platform_email_deliveries_v1_event_key_uq unique (event_key),
   constraint platform_email_deliveries_v1_event_key_chk
-    check (event_key ~ '^[a-z_]{3,40}:[0-9a-f-]{36}(:[0-9]{1,16})?$'),
+    check (event_key ~ '^[a-z_]{3,40}:[0-9a-f-]{36}(:[0-9]{1,16})?(:[0-9a-f-]{36})?$'),
   constraint platform_email_deliveries_v1_kind_chk
     check (kind in ('company_registration_notice', 'company_welcome', 'intake_alert',
+                    'claim_immediate', 'verification_immediate',
                     'intake_reminder', 'intake_escalation',
                     'claim_reminder', 'claim_escalation',
                     'verification_reminder', 'verification_escalation')),

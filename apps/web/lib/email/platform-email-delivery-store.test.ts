@@ -102,31 +102,48 @@ async function composed(c: ReturnType<typeof createComposer>, r: ReturnType<type
   return out.email;
 }
 
-describe("operator alerts — composed from the one waiting list, to the one mailbox", () => {
-  const waitingDb = (data: unknown, error: { code: string } | null = null) =>
-    ({ rpc: async (fn: string) => (fn === "waiting_applications_v1" ? { data, error } : { data: null, error: { code: "42883" } }) }) as never;
+describe("operator alerts — composed from the one waiting list, to the entitled operator", () => {
+  const ADMIN = "00000000-0000-4000-8000-00000000aa01";
+  const db = (waiting: unknown, recipients: unknown = [{ profile_id: ADMIN, email: "qa.admin@example.test" }], error: { code: string } | null = null) =>
+    ({
+      rpc: async (fn: string) =>
+        fn === "waiting_applications_v1"
+          ? { data: waiting, error }
+          : fn === "operator_alert_recipients_v1"
+            ? { data: recipients, error: null }
+            : { data: null, error: { code: "42883" } },
+    }) as never;
   const since = new Date(Date.now() - 50 * 3_600_000).toISOString();
+  const intakeWaiting = [{ entity: "company_need_public_intakes", entity_id: INTAKE, since, generation: null, country: "LT" }];
 
-  it("an escalation for a waiting request: owner mailbox, type, hours, country, link — no name or contact", async () => {
-    const c = createComposer(() => waitingDb([{ entity: "company_need_public_intakes", entity_id: INTAKE, since, generation: null, country: "LT" }]), {});
-    const email = await composed(c, row("intake_escalation", INTAKE));
-    expect(email.to).toBe("info@labourmarket.ai");
+  it("an escalation to an entitled operator: their address, type, hours, country, link — no applicant name or contact", async () => {
+    const c = createComposer(() => db(intakeWaiting), {});
+    const email = await composed(c, { ...row("intake_escalation", INTAKE), eventKey: `intake_escalation:${INTAKE}:${ADMIN}` });
+    expect(email.to).toBe("qa.admin@example.test");
     expect(email.subject).toBe("LabourMarket.ai – eskalacija: įmonės poreikio užklausa neperžiūrėtas 50 val.");
     expect(email.text).toContain(`/lt/dashboard/admin/company-need-intakes#${INTAKE}`);
     expect(email.text).toContain("Šalis: Lietuva (LT)");
     expect(email.headers?.[NOTIFICATION_HEADER]).toBe("operator-escalation");
   });
 
+  it("an operator who lost the right since is skipped; with no recipient in the key it is the mailbox", async () => {
+    const c = createComposer(() => db(intakeWaiting, []), {});
+    expect(await c({ ...row("intake_reminder", INTAKE), eventKey: `intake_reminder:${INTAKE}:${ADMIN}` })).toEqual({ kind: "skip", reason: "recipient_not_entitled" });
+    expect((await composed(c, row("intake_reminder", INTAKE))).to).toBe("info@labourmarket.ai");
+  });
+
   it("a company's new round is matched by its round; an application handled since is skipped", async () => {
-    const c = createComposer(() => waitingDb([{ entity: "companies", entity_id: COMPANY, since, generation: "1763000000", country: null }]), {});
-    const r = { ...row("verification_reminder", COMPANY), eventKey: `verification_reminder:${COMPANY}:1763000000` };
-    expect((await composed(c, r)).text).toContain(`/lt/dashboard/admin/company-verification#company-${COMPANY}`);
-    expect(await c({ ...r, eventKey: `verification_reminder:${COMPANY}:1700000000` })).toEqual({ kind: "skip", reason: "no_longer_waiting" });
+    const c = createComposer(() => db([{ entity: "companies", entity_id: COMPANY, since, generation: "1763000000", country: null }]), {});
+    const r = { ...row("verification_immediate", COMPANY), eventKey: `verification_immediate:${COMPANY}:1763000000:${ADMIN}` };
+    const email = await composed(c, r);
+    expect(email.text).toContain(`/lt/dashboard/admin/company-verification#company-${COMPANY}`);
+    expect(email.subject).toBe("LabourMarket.ai – naujas įmonės patikros prašymas");
+    expect(await c({ ...r, eventKey: `verification_immediate:${COMPANY}:1700000000:${ADMIN}` })).toEqual({ kind: "skip", reason: "no_longer_waiting" });
     expect(await c(row("claim_reminder", COMPANY))).toEqual({ kind: "skip", reason: "no_longer_waiting" });
   });
 
   it("an unreadable waiting list is retried, never guessed", async () => {
-    const c = createComposer(() => waitingDb(null, { code: "57014" }), {});
+    const c = createComposer(() => db(null, [], { code: "57014" }), {});
     expect(await c(row("claim_escalation", INTAKE))).toEqual({ kind: "cannot", reason: "waiting_unreadable", retryable: true });
   });
 });

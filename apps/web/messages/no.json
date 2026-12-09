@@ -1431,7 +1431,9 @@
           "claim_reminder": "Ventende selskapsovertakelse: påminnelse",
           "claim_escalation": "Ventende selskapsovertakelse: eskalering",
           "verification_reminder": "Ventende verifiseringsforespørsel: påminnelse",
-          "verification_escalation": "Ventende verifiseringsforespørsel: eskalering"
+          "verification_escalation": "Ventende verifiseringsforespørsel: eskalering",
+          "claim_immediate": "Varsel om ny selskapsovertakelse",
+          "verification_immediate": "Varsel om ny verifiseringsforespørsel"
         }
       }
     },

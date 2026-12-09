@@ -3157,7 +3157,9 @@
           "claim_reminder": "Oczekujące przejęcie firmy: przypomnienie",
           "claim_escalation": "Oczekujące przejęcie firmy: eskalacja",
           "verification_reminder": "Oczekująca prośba o weryfikację: przypomnienie",
-          "verification_escalation": "Oczekująca prośba o weryfikację: eskalacja"
+          "verification_escalation": "Oczekująca prośba o weryfikację: eskalacja",
+          "claim_immediate": "Powiadomienie o nowym przejęciu firmy",
+          "verification_immediate": "Powiadomienie o nowej prośbie o weryfikację"
         }
       }
     },

@@ -3157,7 +3157,9 @@
           "claim_reminder": "Company claim waiting: reminder",
           "claim_escalation": "Company claim waiting: escalation",
           "verification_reminder": "Verification request waiting: reminder",
-          "verification_escalation": "Verification request waiting: escalation"
+          "verification_escalation": "Verification request waiting: escalation",
+          "claim_immediate": "New company claim alert",
+          "verification_immediate": "New verification request alert"
         }
       }
     },

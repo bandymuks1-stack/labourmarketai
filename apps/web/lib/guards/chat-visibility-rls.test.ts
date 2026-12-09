@@ -574,7 +574,8 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       // role because the sweep has no signed-in user. Reads ONLY the columns
       // migration 20261210094000 grants (organization name/country/owner, the
       // owner's name/e-mail/locale, a published-need count, an intake's source
-      // path) and the waiting list (waiting_applications_v1), and writes ONLY its own
+      // path), the waiting list (waiting_applications_v1) and the operator
+      // recipient lookup (operator_alert_recipients_v1), and writes ONLY its own
       // record, which holds no address, name or text. No chat table is touched.
       "lib/email/platform-email-delivery-store.ts",
       "lib/email/send-ledger-store.ts",

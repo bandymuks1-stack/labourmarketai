@@ -46,10 +46,12 @@ import {
   type DeliveryRow,
   type DeliveryStatus,
   type DeliveryStore,
+  type AlertStage,
   type OperatorAlertKind,
   type OperatorAlertReport,
   type RetrySweepReport,
   type Sender,
+  type RecipientLookup,
   type WaitingApplication,
 } from "@/lib/email/platform-email-delivery";
 import { createSupabaseEmailSendStore } from "@/lib/email/send-ledger-store";
@@ -125,6 +127,7 @@ export function createSupabaseDeliveryStore(getDb: () => Db = createAdminClient)
           kind: e.kind,
           audience: e.audience,
           subject_id: e.subjectId,
+          recipient_profile_id: e.recipientId,
           locale: e.locale,
           status: "sending",
           attempts: 1,
@@ -292,6 +295,43 @@ const ALERT_ENTITY: Record<"intake" | "claim" | "verification", WaitingApplicati
   verification: "companies",
 };
 
+export type OperatorRecipient = { readonly profileId: string; readonly email: string };
+
+/**
+ * THE ONE RECIPIENT LOOKUP for operator alerts: `operator_alert_recipients_v1(entity,
+ * stage)` (migration 20261210095000, definer rights, EXECUTE for service_role only)
+ * — the operators who can review that application type now, from server-side rights:
+ * administrators (profiles.active_role / profile_roles, the two signals of is_admin()),
+ * and for an organization claim before its escalation also the active holders of the
+ * `marketplace_company_ingest` capability. Throws when it cannot be read.
+ */
+export async function readOperatorRecipients(
+  entity: WaitingApplication["entity"],
+  stage: AlertStage,
+  getDb: () => Db = createAdminClient,
+): Promise<readonly OperatorRecipient[]> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (getDb() as any).rpc("operator_alert_recipients_v1", { p_entity: entity, p_stage: stage });
+  if (error || !Array.isArray(data)) {
+    throw new DeliveryRecordUnavailable(["42883", "PGRST202", "42501"].includes(error?.code ?? "") ? "not_applied" : "error");
+  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data as any[])
+    .filter((r) => typeof r?.profile_id === "string" && typeof r?.email === "string" && /^[^\s<>@"]+@[^\s<>@"]+\.[^\s<>@"]+$/.test(r.email.trim()))
+    .map((r) => ({ profileId: String(r.profile_id).toLowerCase(), email: r.email.trim() }));
+}
+
+const UUID_SEGMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** `kind:subject[:round][:recipient]` → its round and recipient. */
+function parseAlertKey(eventKey: string): { generation: string | null; recipientId: string | null } {
+  const rest = eventKey.split(":").slice(2);
+  return {
+    generation: rest.find((x) => GEN.test(x)) ?? null,
+    recipientId: rest.find((x) => UUID_SEGMENT.test(x)) ?? null,
+  };
+}
+
 function isOperatorAlertKind(kind: DeliveryKind): kind is OperatorAlertKind {
   return (OPERATOR_ALERT_KINDS as readonly string[]).includes(kind);
 }
@@ -305,18 +345,32 @@ export function createComposer(getDb: () => Db = createAdminClient, env: Record<
 
     if (isOperatorAlertKind(row.kind)) {
       // Re-read at send time: an application an operator has handled since is not alerted.
-      const [prefix, stage] = row.kind.split("_") as ["intake" | "claim" | "verification", "reminder" | "escalation"];
+      const [prefix, stage] = row.kind.split("_") as ["intake" | "claim" | "verification", AlertStage];
       let waiting: readonly WaitingRow[];
       try {
         waiting = await readWaitingApplications(getDb);
       } catch {
         return { kind: "cannot", reason: "waiting_unreadable", retryable: true };
       }
-      const generation = row.eventKey.split(":")[2] ?? null;
+      const { generation, recipientId } = parseAlertKey(row.eventKey);
       const item = waiting.find(
         (w) => w.entity === ALERT_ENTITY[prefix] && w.entityId === row.subjectId.toLowerCase() && (w.generation ?? null) === generation,
       );
       if (!item) return { kind: "skip", reason: "no_longer_waiting" };
+      // A per-person alert goes only to an operator who is STILL entitled, at the
+      // address the ONE lookup returns now; nobody entitled → the administration mailbox.
+      let to = ownerNotifyAddress(env);
+      if (recipientId) {
+        let entitled: readonly OperatorRecipient[];
+        try {
+          entitled = await readOperatorRecipients(ALERT_ENTITY[prefix], stage, getDb);
+        } catch {
+          return { kind: "cannot", reason: "recipients_unreadable", retryable: true };
+        }
+        const person = entitled.find((r) => r.profileId === recipientId);
+        if (!person) return { kind: "skip", reason: "recipient_not_entitled" };
+        to = person.email;
+      }
       const reviewUrl =
         prefix === "intake"
           ? `${CANONICAL_ORIGIN}${ADMIN_QUEUE_PATH}#${row.subjectId}`
@@ -337,7 +391,7 @@ export function createComposer(getDb: () => Db = createAdminClient, env: Record<
       });
       return {
         kind: "send",
-        email: { to: ownerNotifyAddress(env), ...built, headers: { [NOTIFICATION_HEADER]: `operator-${stage}` } },
+        email: { to, ...built, headers: { [NOTIFICATION_HEADER]: `operator-${stage}` } },
       };
     }
 
@@ -459,6 +513,11 @@ export type SweepResult =
   | { readonly kind: "unavailable"; readonly code: string };
 
 let waitingOverride: (() => Promise<readonly WaitingApplication[]>) | null = null;
+let recipientsOverride: RecipientLookup | null = null;
+/** Test seam. */
+export function __setOperatorRecipientsForTests(lookup: RecipientLookup | null): void {
+  recipientsOverride = lookup;
+}
 /** Test seam. */
 export function __setWaitingApplicationsForTests(read: (() => Promise<readonly WaitingApplication[]>) | null): void {
   waitingOverride = read;
@@ -476,7 +535,12 @@ export async function runPlatformEmailSweep(): Promise<SweepResult> {
     const report = await retryDueDeliveries(d);
     const waiting = await (waitingOverride ?? (() => readWaitingApplications()))();
     const overdueHours = intakeOverdueHours();
-    const operatorAlerts = await raiseOperatorAlerts(d, waiting, (h) => waitingStage(h, overdueHours));
+    const operatorAlerts = await raiseOperatorAlerts(
+      d,
+      waiting,
+      (h) => waitingStage(h, overdueHours),
+      recipientsOverride ?? (async (entity, stage) => (await readOperatorRecipients(entity, stage)).map((r) => r.profileId)),
+    );
     return { kind: "ok", report, operatorAlerts };
   } catch (e) {
     return { kind: "unavailable", code: e instanceof DeliveryRecordUnavailable ? e.code : "error" };
