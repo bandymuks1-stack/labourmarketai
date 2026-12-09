@@ -8332,9 +8332,9 @@
     },
     "control": {
       "title": "Kasutuse mõõtmine ja kampaania omistamine",
-      "granted": "Sa lubasid. Võid nõusoleku igal ajal tagasi võtta; siis eemaldatakse kirjed sellest seadmest.",
-      "refused": "Sa keeldusid. Sellesse seadmesse ei salvestata mõõtmiseks midagi.",
-      "undecided": "Sa pole veel valinud, seega mõõtmiseks ei salvestata midagi.",
+      "granted": "Lubasid mõõtmise. Võid nõusoleku igal ajal tagasi võtta.",
+      "refused": "Keeldusid selles brauseris mõõtmisest.",
+      "undecided": "Kehtivat valikut ei ole. Mõõtmine on selles brauseris välja lülitatud.",
       "allow": "Luba",
       "refuse": "Keeldu"
     }
@@ -8581,6 +8581,22 @@
     "sourceNotes": {
       "bookingError": "Broneeringuid ei õnnestunud praegu laadida. Plaan võib olla puudulik.",
       "planError": "Planeeritud tööd ei õnnestunud praegu laadida. Plaan võib olla puudulik."
+    }
+  },
+  "telemetry": {
+    "campaigns": {
+      "col": {
+        "registrationCompleted": "Lõpetatud registreerimised"
+      }
+    }
+  },
+  "adminMetrics": {
+    "rules": {
+      "signupCompletedAccounts": "kontod, mille esimene lõpetatud registreerimine (signup_completed) jääb ajavahemikku; iga konto loetakse üks kord",
+      "onboardingCompleted": "kontod, mille alustamine lõpetati ajavahemikus (onboarded_at; salvestatakse serveris, ei sõltu nõusolekust; sünteetilised testkontod välja arvatud)",
+      "signupUnknownLegacy": "TEADMATA, kuni migratsioon 20261208190000 on rakendatud: praegune lugeja loeb toorsündmusi, mitte lõpetatud registreerimisi",
+      "signupUnknownDefinition": "TEADMATA: vastus nimetab tundmatut signup_completed määratlust",
+      "signupArrivalsLegacy": "Vana lugeja: signup_completed toorsündmused (alustamisse saabumised, kordused kaasa arvatud), mitte lõpetatud registreerimised"
     }
   }
 }

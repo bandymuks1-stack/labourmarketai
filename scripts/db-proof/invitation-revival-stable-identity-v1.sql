@@ -1,4 +1,4 @@
--- invitation-revival-stable-identity-v1: AFTER 20261208180000. Synthetic data only.
+-- invitation-revival-stable-identity-v1: AFTER 20261209060000. Synthetic data only.
 -- Historical Gmail revival from facts a later sign-in does not move (finding D1),
 -- and every case where attribution to the person is not reliable stays refused.
 -- Uses the helpers the invitation-lifecycle-v1 file created (t_as, t_as_s, t_oc,

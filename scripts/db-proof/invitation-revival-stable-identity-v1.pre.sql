@@ -1,4 +1,4 @@
--- invitation-revival-stable-identity-v1, BEFORE 20261208180000 (production today).
+-- invitation-revival-stable-identity-v1, BEFORE 20261209060000 (production today).
 -- Synthetic data only. Documents finding D1: a historical Gmail registrant who
 -- created the account while the referral was live and never finished onboarding
 -- is NOT revived when they return with Google, because the return sign-in moves

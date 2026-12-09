@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================================
 # invitation-revival-stable-identity-v1 -- REAL PostgreSQL proof of
-# 20261208180000_invitation_revival_stable_identity_v1 (historical Gmail revival from
+# 20261209060000_invitation_revival_stable_identity_v1 (historical Gmail revival from
 # facts a later sign-in does not move; post-deploy finding D1 of PR #4003).
 # Synthetic data only. No Docker, no Supabase, no existing server.
 #
@@ -51,7 +51,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
 BASE=20261204130000_invitation_registered_in_time_v1
 BASE_MIG="$REPO/supabase/migrations/$BASE.sql"; BASE_DOWN="$REPO/supabase/rollbacks/$BASE.down.sql"
-NAME=20261208180000_invitation_revival_stable_identity_v1
+NAME=20261209060000_invitation_revival_stable_identity_v1
 MIG="$REPO/supabase/migrations/$NAME.sql"; DOWN="$REPO/supabase/rollbacks/$NAME.down.sql"
 P=invitation-revival-stable-identity-v1
 for f in "$BASE_MIG" "$BASE_DOWN" "$MIG" "$DOWN" "$HERE/invitation-lifecycle-v1.prelude.sql" "$HERE/invitation-lifecycle-v1.sql" "$HERE/$P.prelude.sql" "$HERE/$P.pre.sql" "$HERE/$P.sql" "$HERE/$P.race.sql"; do

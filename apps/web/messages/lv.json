@@ -8332,9 +8332,9 @@
     },
     "control": {
       "title": "Lietošanas mērīšana un kampaņas piesaiste",
-      "granted": "Jūs atļāvāt. Jūs varat jebkurā laikā atsaukt piekrišanu; tad ieraksti tiek noņemti no šīs ierīces.",
-      "refused": "Jūs atteicāties. Šajā ierīcē mērīšanai nekas netiek glabāts.",
-      "undecided": "Jūs vēl neesat izvēlējušies, tāpēc mērīšanai nekas netiek glabāts.",
+      "granted": "Jūs atļāvāt mērīšanu. Piekrišanu varat atsaukt jebkurā laikā.",
+      "refused": "Jūs atteicāties no mērīšanas šajā pārlūkprogrammā.",
+      "undecided": "Pašlaik nav spēkā esošas izvēles. Mērīšana šajā pārlūkprogrammā ir izslēgta.",
       "allow": "Atļaut",
       "refuse": "Atteikties"
     }
@@ -8581,6 +8581,22 @@
     "sourceNotes": {
       "bookingError": "Rezervācijas pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs.",
       "planError": "Plānoto darbu pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs."
+    }
+  },
+  "telemetry": {
+    "campaigns": {
+      "col": {
+        "registrationCompleted": "Pabeigtās reģistrācijas"
+      }
+    }
+  },
+  "adminMetrics": {
+    "rules": {
+      "signupCompletedAccounts": "konti, kuru pirmā pabeigtā reģistrācija (signup_completed) ietilpst periodā; katrs konts tiek skaitīts vienu reizi",
+      "onboardingCompleted": "konti, kuru sākotnējā iestatīšana pabeigta periodā (onboarded_at; reģistrē serverī, nav atkarīgs no piekrišanas; sintētiskie testa konti izslēgti)",
+      "signupUnknownLegacy": "NEZINĀMS, līdz tiek piemērota migrācija 20261208190000: pašreizējais lasītājs skaita neapstrādātus notikumus, nevis pabeigtas reģistrācijas",
+      "signupUnknownDefinition": "NEZINĀMS: atbildē norādīta nezināma signup_completed definīcija",
+      "signupArrivalsLegacy": "Vecais lasītājs: neapstrādāti signup_completed notikumi (ierašanās sākotnējā iestatīšanā, ieskaitot atkārtojumus), nevis pabeigtas reģistrācijas"
     }
   }
 }

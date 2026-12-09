@@ -1,4 +1,4 @@
--- ROLLBACK for 20261208180000_invitation_revival_stable_identity_v1
+-- ROLLBACK for 20261209060000_invitation_revival_stable_identity_v1
 -- Restores public.invitation_registered_in_time_core_v1(uuid, boolean) exactly
 -- as production has it before the forward migration: the body of
 -- 20261204130000_invitation_registered_in_time_v1, md5(prosrc)

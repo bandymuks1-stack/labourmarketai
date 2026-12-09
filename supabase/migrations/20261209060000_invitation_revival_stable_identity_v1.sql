@@ -1,7 +1,7 @@
 -- @human-gate-approved — acknowledgement ONLY that this is an intentional RED
 -- change (one SECURITY DEFINER function body replaced). It is NOT the owner's
 -- approval: the owner approves and applies.
--- 20261208180000_invitation_revival_stable_identity_v1
+-- 20261209060000_invitation_revival_stable_identity_v1
 --
 -- RED tier (needs-human-gate). Replaces ONE body: the registered-in-time
 -- rule's core, public.invitation_registered_in_time_core_v1(uuid, boolean),
@@ -56,7 +56,7 @@
 --
 -- DRIFT GUARD: md5(prosrc) of the replaced body must equal production's
 -- (read 2026-12-08). Any drift stops the migration before anything changes.
--- ROLLBACK: supabase/rollbacks/20261208180000_invitation_revival_stable_identity_v1.down.sql
+-- ROLLBACK: supabase/rollbacks/20261209060000_invitation_revival_stable_identity_v1.down.sql
 -- restores production's exact body.
 -- Apply via Supabase MCP apply_migration after the owner's approval, never
 -- `db push`.
@@ -72,14 +72,14 @@ begin
        and md5(p.prosrc) = '3511f895b012d58cc9e0e137b9f0fd4e'
        and p.prosecdef
        and pg_catalog.pg_get_userbyid(p.proowner) = 'postgres') then
-    raise exception 'Unexpected definition of public.invitation_registered_in_time_core_v1(uuid,boolean): reconcile 20261208180000 with the deployed body.';
+    raise exception 'Unexpected definition of public.invitation_registered_in_time_core_v1(uuid,boolean): reconcile 20261209060000 with the deployed body.';
   end if;
   -- The clause reads these auth.users columns; refuse if any is missing.
   if (select count(*) from information_schema.columns
        where table_schema = 'auth' and table_name = 'users'
          and column_name in ('email_confirmed_at', 'email_change', 'email_change_sent_at',
                              'email_change_token_new', 'email_change_token_current')) <> 5 then
-    raise exception 'auth.users lacks a column the rule reads: reconcile 20261208180000.';
+    raise exception 'auth.users lacks a column the rule reads: reconcile 20261209060000.';
   end if;
 end
 $guard$;
@@ -127,7 +127,7 @@ as $$
                  and v.email = lower(i.invited_email)
                  and v.method = 'mailbox_proof'),
              (select least(
-                  -- HISTORICAL GMAIL REGISTRATION (20261208180000): dated ONLY by
+                  -- HISTORICAL GMAIL REGISTRATION (20261209060000): dated ONLY by
                   -- facts a later sign-in never moves. A Google sign-in refreshes
                   -- identity_data, updated_at and last_sign_in_at, so none of them
                   -- dates anything here. The identity's own creation counts when:
