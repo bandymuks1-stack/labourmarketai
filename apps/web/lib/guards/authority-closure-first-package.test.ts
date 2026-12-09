@@ -329,6 +329,9 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-12-08 signup_completed once per account (#4001): BEFORE INSERT check + unique index on
       // pilot_events. Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261208190000_signup_completed_once_per_account.sql",
+      // 2026-12-09 Paid Services Terms acceptance + business buyer (OI-188): new billing table.
+      // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261209080000_billing_paid_terms_acceptances_v1.sql",
       // 2026-12-09 BUSINESS €495 / PREMIUM €995 plan rows (OI-189): guarded insert-or-activate of two
       // public.plans rows. Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261209090000_plans_business_premium_v1.sql",

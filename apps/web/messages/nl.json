@@ -21176,5 +21176,11 @@
   },
   "agencyTools": {
     "refused": "Bureautools (klantbedrijven uitnodigen, werknemers aan klanten aanbieden, de klantenlijst) horen bij het BUSINESS-abonnement en hoger. Er is niets verzonden of toegevoegd, en uw bestaande verbindingen, aanbiedingen en klanten blijven zoals ze zijn. Kies BUSINESS om de bureautools te gebruiken."
+  },
+  "paidTermsConsent": {
+    "terms": "Ik ga akkoord met de Voorwaarden voor betaalde diensten (versie {version}).",
+    "termsLink": "Lees de voorwaarden",
+    "business": "Ik koop voor mijn bedrijf, niet als consument.",
+    "required": "Vink beide vakjes aan om naar de betaling te gaan."
   }
 }

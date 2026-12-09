@@ -42,6 +42,7 @@ vi.mock("@/lib/billing/billing-subject", () => ({
 }));
 vi.mock("@/lib/billing/customer-store", () => ({ ensureBillingCustomer: vi.fn(async () => ({ ok: true, customerId: "cus_1" })) }));
 vi.mock("@/lib/billing/provider", () => ({ getBillingProvider: vi.fn() }));
+vi.mock("@/lib/billing/paid-terms-store", () => ({ recordPaidTermsAcceptance: vi.fn(async () => ({ kind: "recorded", id: "acc-1" })) }));
 vi.mock("@/lib/billing/checkout-admission", () => ({ admitCheckout: vi.fn(), readTrialHistory: vi.fn() }));
 vi.mock("@/lib/billing/checkout-operations-store", () => ({
   openCheckoutOperation: vi.fn(),
@@ -64,6 +65,7 @@ import { getBillingProvider } from "@/lib/billing/provider";
 import { admitCheckout, readTrialHistory } from "@/lib/billing/checkout-admission";
 import { openCheckoutOperation } from "@/lib/billing/checkout-operations-store";
 import { POST } from "@/app/api/billing/test-checkout/route";
+import { PAID_SERVICES_TERMS } from "@/lib/billing/paid-terms-core";
 import { createStripeProvider } from "@/lib/billing/providers/stripe-test";
 import { decideTrial, trialConsentText, TRIAL_PERIOD_DAYS } from "@/lib/billing/trial-core";
 import { resolveEntitlements } from "@/lib/billing/entitlements-v1";
@@ -122,7 +124,7 @@ function post(planKey = "company_pilot"): Promise<Response> {
   return POST(new Request("http://localhost/api/billing/test-checkout", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ planKey }),
+    body: JSON.stringify({ planKey, acceptedTermsVersion: PAID_SERVICES_TERMS.version, businessBuyerConfirmed: true }),
   }));
 }
 beforeEach(() => {

@@ -257,9 +257,11 @@ describe("P5 — DB uniqueness + status-guarded writes protect against concurren
 // ─── P6 amount authority ────────────────────────────────────────────────────
 
 describe("P6 — amount authority: the server resolves the price; the browser never supplies one", () => {
-  it("the checkout body is strict and carries only planKey", () => {
+  it("the checkout body is strict and carries only planKey + the OI-188 declarations (no price)", () => {
     const route = read("app/api/billing/test-checkout/route.ts");
-    expect(route).toMatch(/z\.object\(\{ planKey: z\.string\(\)\.min\(1\)\.max\(40\) \}\)\.strict\(\)/);
+    // OI-188 (2026-12-09): the body also carries the accepted terms version, the
+    // business-buyer confirmation and the page locale — declarations, never money.
+    expect(route).toMatch(/z\s*\.object\(\{\s*planKey: z\.string\(\)\.min\(1\)\.max\(40\),\s*acceptedTermsVersion: z\.string\(\)\.max\(60\)\.optional\(\),\s*businessBuyerConfirmed: z\.boolean\(\)\.optional\(\),\s*locale: z\.string\(\)\.max\(5\)\.optional\(\),\s*\}\)\s*\.strict\(\)/);
     expect(route).not.toMatch(/priceId\s*:\s*z\./);
     expect(route).not.toMatch(/amount/i);
     expect(route).toMatch(/const priceId = testPriceIdFor\(planKey\)/);

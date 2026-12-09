@@ -93,6 +93,7 @@ const db = vi.hoisted(() => {
     billing_subscriptions: [],
     payment_webhook_events: [],
     billing_checkout_operations: [],
+    billing_paid_terms_acceptances: [],
   };
   const unknownTables: string[] = [];
   let seq = 0;
@@ -353,6 +354,7 @@ import { limitFor } from "@/lib/billing/entitlements";
 import { getPlan, ORGANIZATION_PLAN_KEY, FREE_ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { POST as checkoutPOST } from "@/app/api/billing/test-checkout/route";
+import { PAID_SERVICES_TERMS } from "@/lib/billing/paid-terms-core";
 import { POST as webhookPOST } from "@/app/api/billing/webhook/route";
 
 // The real SDK signs with the SAME secret the env carries — exactly how Stripe
@@ -373,7 +375,7 @@ function postCheckout(planKey: string): Promise<Response> {
   return checkoutPOST(new Request("http://localhost/api/billing/test-checkout", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ planKey }),
+    body: JSON.stringify({ planKey, acceptedTermsVersion: PAID_SERVICES_TERMS.version, businessBuyerConfirmed: true }),
   }));
 }
 
@@ -491,6 +493,15 @@ describe("test-mode chain: config → checkout → signed webhook → entitlemen
     });
     expect(options).toEqual({ idempotencyKey: op.idempotency_key });
     expect(params.expires_at).toBe(Math.floor(Date.parse(String(op.expires_at)) / 1000));
+    // OI-188: the Paid Services Terms acceptance + business-buyer confirmation
+    // was stored for this organization and user, tied to the operation.
+    expect(db.tables.billing_paid_terms_acceptances).toEqual([
+      expect.objectContaining({
+        organization_id: ids.PILOT_ORG, user_id: ids.OWNER, plan_key: ORGANIZATION_PLAN_KEY,
+        terms_version: PAID_SERVICES_TERMS.version, terms_document_sha256: PAID_SERVICES_TERMS.documentSha256,
+        business_buyer_confirmed: true, test_mode: true, checkout_operation_id: op.id,
+      }),
+    ]);
     chain.sessionId = String(op.provider_session_id);
     expect(chain.sessionId).toMatch(/^cs_test_chain_/);
     expect(funnel.events).toContain(FUNNEL_EVENTS.checkoutStarted);

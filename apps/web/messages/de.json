@@ -21176,5 +21176,11 @@
   },
   "agencyTools": {
     "refused": "Agentur-Werkzeuge (Kundenunternehmen einladen, Kunden Arbeitskräfte anbieten, die Kundenliste) gehören zum Tarif BUSINESS und höher. Es wurde nichts gesendet oder hinzugefügt, und Ihre bestehenden Verbindungen, Angebote und Kunden bleiben unverändert. Um die Agentur-Werkzeuge zu nutzen, wählen Sie BUSINESS."
+  },
+  "paidTermsConsent": {
+    "terms": "Ich akzeptiere die Bedingungen für kostenpflichtige Leistungen (Version {version}).",
+    "termsLink": "Bedingungen lesen",
+    "business": "Ich kaufe für mein Unternehmen, nicht als Verbraucher.",
+    "required": "Bitte beide Kästchen ankreuzen, um zur Zahlung zu gelangen."
   }
 }

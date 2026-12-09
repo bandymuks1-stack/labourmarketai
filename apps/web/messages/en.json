@@ -21176,5 +21176,11 @@
   },
   "agencyTools": {
     "refused": "Agency tools (inviting client companies, offering workers to clients, the client list) are part of the BUSINESS plan and above. Nothing was sent or added, and your existing connections, offers and clients stay as they are. To use agency tools, choose BUSINESS."
+  },
+  "paidTermsConsent": {
+    "terms": "I accept the Paid Services Terms (version {version}).",
+    "termsLink": "Read the terms",
+    "business": "I am buying for my business (a company), not as a consumer.",
+    "required": "Tick both boxes to continue to payment."
   }
 }

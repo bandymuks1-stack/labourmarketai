@@ -21176,5 +21176,11 @@
   },
   "agencyTools": {
     "refused": "Agentūros įrankiai (klientų įmonių kvietimas, darbuotojų siūlymas klientams, klientų sąrašas) yra BUSINESS ir aukštesniuose planuose. Niekas neišsiųsta ir nepridėta, o esami ryšiai, pasiūlymai ir klientai lieka kaip buvę. Norėdami naudoti agentūros įrankius, pasirinkite BUSINESS."
+  },
+  "paidTermsConsent": {
+    "terms": "Sutinku su Mokamų paslaugų sąlygomis (versija {version}).",
+    "termsLink": "Skaityti sąlygas",
+    "business": "Perku savo verslui (įmonei), ne kaip vartotojas.",
+    "required": "Pažymėkite abu langelius, kad galėtumėte pereiti prie mokėjimo."
   }
 }

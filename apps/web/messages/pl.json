@@ -21176,5 +21176,11 @@
   },
   "agencyTools": {
     "refused": "Narzędzia agencji (zapraszanie firm-klientów, proponowanie pracowników klientom, lista klientów) są dostępne w planie BUSINESS i wyższych. Nic nie zostało wysłane ani dodane, a dotychczasowe połączenia, oferty i klienci pozostają bez zmian. Aby korzystać z narzędzi agencji, proszę wybrać plan BUSINESS."
+  },
+  "paidTermsConsent": {
+    "terms": "Akceptuję Warunki usług płatnych (wersja {version}).",
+    "termsLink": "Przeczytaj warunki",
+    "business": "Kupuję dla mojej firmy, nie jako konsument.",
+    "required": "Aby przejść do płatności, należy zaznaczyć oba pola."
   }
 }

@@ -28,6 +28,9 @@ import {
 } from "@/lib/billing/metadata-core";
 import { admitCheckout, readTrialHistory } from "@/lib/billing/checkout-admission";
 import { decideTrial } from "@/lib/billing/trial-core";
+import { evaluatePaidTermsAcceptance } from "@/lib/billing/paid-terms-core";
+import { recordPaidTermsAcceptance } from "@/lib/billing/paid-terms-store";
+import { isActiveLocale } from "@/lib/i18n/config";
 import {
   attachProviderSession,
   markCheckoutOperationFailed,
@@ -50,8 +53,17 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // STRICT: unknown fields (a price, an org id, a subject) are REJECTED — the
-// client's only input is the plan key.
-const Schema = z.object({ planKey: z.string().min(1).max(40) }).strict();
+// client's inputs are the plan key and the buyer's two declarations (OI-188,
+// owner directive 2026-12-08): the Paid Services Terms version they accepted
+// and the business-buyer confirmation, plus the page locale as evidence.
+const Schema = z
+  .object({
+    planKey: z.string().min(1).max(40),
+    acceptedTermsVersion: z.string().max(60).optional(),
+    businessBuyerConfirmed: z.boolean().optional(),
+    locale: z.string().max(5).optional(),
+  })
+  .strict();
 
 export async function POST(req: Request) {
   let raw: unknown;
@@ -139,6 +151,21 @@ export async function POST(req: Request) {
       { status: gate.status },
     );
   }
+
+  // Paid Services Terms + business buyer (OI-188). The server is authoritative:
+  // no session without the CURRENT terms version accepted and the B2B
+  // confirmation, whatever the UI showed.
+  const terms = evaluatePaidTermsAcceptance({
+    acceptedTermsVersion: parsed.data.acceptedTermsVersion,
+    businessBuyerConfirmed: parsed.data.businessBuyerConfirmed,
+  });
+  if (!terms.ok) {
+    return NextResponse.json(
+      { ok: false, reason: terms.reason, testMode: config.testMode },
+      { status: terms.status },
+    );
+  }
+  const acceptanceLocale = isActiveLocale(parsed.data.locale) ? parsed.data.locale : null;
 
   const priceId = testPriceIdFor(planKey);
   if (!priceId || !user) {
@@ -228,6 +255,26 @@ export async function POST(req: Request) {
   // its own (every other no-trial checkout keeps its key as before).
   const idempotencyKey =
     !trial.trial && trial.reason === "trial_switched_off" ? `${operationKey}_nt` : operationKey;
+
+  // 4. TERMS ACCEPTANCE RECORD (OI-188) — stored BEFORE the provider session
+  //    exists, with the organization, the user, the terms version + document
+  //    hash and the business-buyer confirmation. No stored acceptance → no
+  //    session (fail closed, also while the table is not yet applied).
+  const acceptance = await recordPaidTermsAcceptance({
+    organizationId,
+    userId: user.id,
+    planKey,
+    locale: acceptanceLocale,
+    testMode: config.testMode,
+    checkoutOperationId: operation?.id ?? null,
+  });
+  if (acceptance.kind !== "recorded") {
+    if (operation) await markCheckoutOperationFailed(operation.id, "terms_acceptance_unavailable");
+    return NextResponse.json(
+      { ok: false, reason: "terms_acceptance_unavailable", testMode: config.testMode },
+      { status: 503 },
+    );
+  }
 
   const result = await provider.createCheckoutSession({
     planKey,

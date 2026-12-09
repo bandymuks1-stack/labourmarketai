@@ -13,6 +13,7 @@ import { findBillingCustomer } from "@/lib/billing/customer-store";
 import { BillingPortalButton } from "@/components/app/billing-portal-button";
 import { RefreshBillingStatusButton } from "@/components/app/refresh-billing-status-button";
 import { TestCheckoutButton } from "@/components/marketing/test-checkout-button";
+import { paidTermsConsentLabels } from "@/lib/billing/paid-terms-labels";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { getPlan, ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
 import { readOrderablePaidPlanKeys } from "@/lib/billing/orderable-plans";
@@ -333,6 +334,7 @@ export async function AccountBillingSection({
                   <TestCheckoutButton
                     planKey={ORGANIZATION_PLAN_KEY}
                     labels={{ start: t("subscribe.cta"), starting: t("manage.opening"), error: t("manage.error") }}
+                    consent={await paidTermsConsentLabels()}
                   />
                   {extraOrder.map((k) => (
                     <TestCheckoutButton
