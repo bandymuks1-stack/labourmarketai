@@ -69,6 +69,9 @@ describe("the highest organization plan", () => {
       // (paid-tiers proposal §1). A VIP is not held to the catalogue's START
       // figure: `planCapLimit` reads PREMIUM for it (plan-caps-core.test.ts).
       if ((PLAN_CAP_KEYS as readonly string[]).includes(k)) continue;
+      // OI-191: FREE carries no storage figure (the fair-use cap applies); a
+      // VIP is held to PREMIUM's 150 GB (storage-allowance-core.test.ts).
+      if (k === "organization_storage_gb") continue;
       const t = top.entitlements[k as keyof typeof top.entitlements];
       if (v === true) expect(t, k).toBe(true);
       if (typeof v === "number") expect(t === true || (typeof t === "number" && t >= v), k).toBe(true);

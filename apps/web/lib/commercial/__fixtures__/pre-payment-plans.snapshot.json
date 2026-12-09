@@ -59,13 +59,14 @@
           "booking_requests": true,
           "communication": true,
           "team_matching": true,
-          "agency_multi_company": true,
+          "agency_multi_company": false,
           "worker_pool": true,
           "doc_readiness_tracking": true,
           "booking_pipeline": true,
           "organization_users": true,
           "organization_people": true,
-          "organization_projects": true
+          "organization_projects": true,
+          "organization_storage_gb": true
         }
       },
       {
@@ -82,13 +83,14 @@
           "booking_requests": true,
           "communication": true,
           "team_matching": true,
-          "agency_multi_company": true,
+          "agency_multi_company": false,
           "worker_pool": true,
           "doc_readiness_tracking": true,
           "booking_pipeline": true,
           "organization_users": 5,
           "organization_people": 50,
-          "organization_projects": 10
+          "organization_projects": 10,
+          "organization_storage_gb": 5
         }
       },
       {
@@ -111,7 +113,8 @@
           "booking_pipeline": true,
           "organization_users": 25,
           "organization_people": 500,
-          "organization_projects": 100
+          "organization_projects": 100,
+          "organization_storage_gb": 50
         }
       },
       {
@@ -134,7 +137,8 @@
           "booking_pipeline": true,
           "organization_users": 100,
           "organization_people": 2000,
-          "organization_projects": 1000
+          "organization_projects": 1000,
+          "organization_storage_gb": 150
         }
       },
       {

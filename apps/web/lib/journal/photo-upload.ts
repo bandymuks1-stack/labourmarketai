@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
-import { journalPhotoQuotaExceeded } from "@/lib/storage/org-storage-quota";
+import { journalPhotoStorageRefusedAction } from "@/lib/storage/org-storage-actions";
 
 /**
  * Work-report photo upload (free tier: ONE photo per journal entry).
@@ -52,10 +52,11 @@ export async function uploadJournalEntryPhoto(
   } = await supabase.auth.getUser();
   if (!user) return "failed";
 
-  // Organization fair-use cap (2 GiB default). Client pre-check against the
-  // usage RPC; personal entries (no organization) are never counted, and an
-  // unavailable RPC fails open with a warning.
-  if (await journalPhotoQuotaExceeded(supabase, entryId, file.size)) {
+  // The entry's organization file storage allowance (OI-191: the plan's
+  // figure once billing is enforced, else the fair-use cap). Asked of the
+  // server before the direct upload; personal entries (no organization) are
+  // never counted, and an unreadable answer does not block the photo.
+  if (await journalPhotoStorageRefusedAction(entryId, file.size)) {
     return "quota";
   }
 

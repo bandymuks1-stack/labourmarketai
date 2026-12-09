@@ -1074,7 +1074,8 @@
         "features": [
           "Aktiivsete ametikohtade arvul pole kindlat piiri",
           "Kõik, mis START-is, suuremas mahus",
-          "25 kasutajat, 100 avatud projekti, kuni 500 inimest"
+          "25 kasutajat, 100 avatud projekti, kuni 500 inimest",
+          "Agentuuri tööriistad: pakkuge töötajaid oma klientidele"
         ]
       },
       "org_premium": {
@@ -1083,7 +1084,9 @@
         "features": [
           "Aktiivsete ametikohtade arvul pole kindlat piiri",
           "Kõik, mis BUSINESS-is, suurimas mahus",
-          "100 kasutajat, 1000 avatud projekti, kuni 2000 inimest"
+          "100 kasutajat, 1000 avatud projekti, kuni 2000 inimest",
+          "150 GB failide jaoks",
+          "Eelisabi: 3 tundi kuus nimelise kontaktisikuga; teie päringuid käsitletakse enne tavalisi"
         ]
       }
     },
@@ -5899,7 +5902,7 @@
       "not_found": "[EN] That document was not found.",
       "limit_reached": "[EN] The document list limit was reached.",
       "version_limit_reached": "[EN] This document reached its version limit.",
-      "storage_quota_exceeded": "Teie organisatsiooni salvestuspiir (2 GB) on täis. Eemaldage vanu faile või võtke ühendust toega, enne kui laadite üles juurde.",
+      "storage_quota_exceeded": "Teie organisatsiooni failide salvestusruum on täis, seega seda faili üles ei laaditud. Midagi juba salvestatut ei eemaldatud. Eemaldage vanu faile või valige suurem pakett.",
       "path_mismatch": "[EN] The upload could not be verified — nothing was saved. Please try again.",
       "file_too_large": "[EN] The file is larger than 5 MB — nothing was saved.",
       "unsupported_type": "[EN] This file type is not supported — use PDF, Word or a photo.",

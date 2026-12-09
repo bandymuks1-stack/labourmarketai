@@ -136,11 +136,14 @@ export const FEATURE_ENFORCEMENT: Readonly<
   organization_users: { kind: "server_gate", site: "lib/billing/plan-caps-gate.ts" },
   organization_people: { kind: "server_gate", site: "lib/billing/plan-caps-gate.ts" },
   organization_projects: { kind: "server_gate", site: "lib/billing/plan-caps-gate.ts" },
+  // file storage allowance (OI-191, paid-tiers proposal §1 / §4.2): enforced
+  // at the organization upload doors; START 5 GB, BUSINESS 50 GB, PREMIUM
+  // 150 GB; FREE keeps the existing fair-use cap.
+  organization_storage_gb: { kind: "server_gate", site: "lib/billing/storage-allowance-gate.ts" },
   // agency
-  agency_multi_company: {
-    kind: "declared_boundary_only",
-    site: ENTITLEMENT_SEAM,
-  },
+  // Agency tools on BUSINESS and above (OI-191, proposal §4.2): enforced on the
+  // agency side of the bridge and the agency client list.
+  agency_multi_company: { kind: "server_gate", site: "lib/billing/agency-tools-gate.ts" },
   worker_pool: { kind: "declared_boundary_only", site: ENTITLEMENT_SEAM },
   doc_readiness_tracking: {
     kind: "declared_boundary_only",

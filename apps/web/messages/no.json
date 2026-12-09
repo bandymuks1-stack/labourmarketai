@@ -1074,7 +1074,8 @@
         "features": [
           "Ingen fast grense for aktive stillinger",
           "Alt i START, i større skala",
-          "25 brukere, 100 åpne prosjekter, opptil 500 personer"
+          "25 brukere, 100 åpne prosjekter, opptil 500 personer",
+          "Byråverktøy: tilby arbeidstakere til kundene deres"
         ]
       },
       "org_premium": {
@@ -1083,7 +1084,9 @@
         "features": [
           "Ingen fast grense for aktive stillinger",
           "Alt i BUSINESS, i største skala",
-          "100 brukere, 1 000 åpne prosjekter, opptil 2 000 personer"
+          "100 brukere, 1 000 åpne prosjekter, opptil 2 000 personer",
+          "150 GB til filer",
+          "Prioritert støtte: 3 timer i måneden med en navngitt kontaktperson; henvendelsene deres behandles før vanlige"
         ]
       }
     },
@@ -5899,7 +5902,7 @@
       "not_found": "[EN] That document was not found.",
       "limit_reached": "[EN] The document list limit was reached.",
       "version_limit_reached": "[EN] This document reached its version limit.",
-      "storage_quota_exceeded": "Organisasjonens lagringsgrense (2 GB) er nådd. Fjern gamle filer eller kontakt support før du laster opp flere.",
+      "storage_quota_exceeded": "Organisasjonens fillagring er brukt opp, så denne filen ble ikke lastet opp. Ingenting som allerede er lagret, er fjernet. Fjern gamle filer eller velg en større plan.",
       "path_mismatch": "[EN] The upload could not be verified — nothing was saved. Please try again.",
       "file_too_large": "[EN] The file is larger than 5 MB — nothing was saved.",
       "unsupported_type": "[EN] This file type is not supported — use PDF, Word or a photo.",

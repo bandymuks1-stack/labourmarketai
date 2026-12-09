@@ -5829,7 +5829,8 @@
         "features": [
           "Geen vaste limiet op actieve posities",
           "Alles uit START, op grotere schaal",
-          "25 gebruikers, 100 open projecten, tot 500 mensen"
+          "25 gebruikers, 100 open projecten, tot 500 mensen",
+          "Bureautools: bied werknemers aan uw klanten aan"
         ]
       },
       "org_premium": {
@@ -5838,7 +5839,9 @@
         "features": [
           "Geen vaste limiet op actieve posities",
           "Alles uit BUSINESS, op de grootste schaal",
-          "100 gebruikers, 1.000 open projecten, tot 2.000 mensen"
+          "100 gebruikers, 1.000 open projecten, tot 2.000 mensen",
+          "150 GB aan bestanden",
+          "Prioriteitsondersteuning: 3 uur per maand met een vaste contactpersoon; uw vragen worden vóór gewone vragen behandeld"
         ]
       }
     },
@@ -8711,7 +8714,7 @@
       "not_found": "Het document is niet gevonden.",
       "limit_reached": "De limiet van de documentenlijst is bereikt.",
       "version_limit_reached": "Dit document heeft zijn versielimiet bereikt.",
-      "storage_quota_exceeded": "De opslaglimiet van uw organisatie (2 GB) is bereikt. Verwijder oude bestanden of neem contact op met support voordat u meer uploadt.",
+      "storage_quota_exceeded": "De bestandsopslag van uw organisatie is vol, daarom is dit bestand niet geüpload. Er is niets verwijderd van wat al is opgeslagen. Verwijder oude bestanden of kies een groter abonnement.",
       "path_mismatch": "De upload kon niet worden geverifieerd — er is niets opgeslagen. Probeer opnieuw.",
       "file_too_large": "Het bestand is groter dan 5 MB — er is niets opgeslagen.",
       "unsupported_type": "Dit bestandstype wordt niet ondersteund — gebruik PDF, Word of een foto.",
@@ -9712,6 +9715,7 @@
       "organization_users": "Gebruikers in de organisatie",
       "organization_people": "Beheerde personen",
       "organization_projects": "Projecten",
+      "organization_storage_gb": "Bestandsopslag (GB)",
       "agency_multi_company": "Beheer van meerdere bedrijven",
       "worker_pool": "Werknemerspool",
       "doc_readiness_tracking": "Volgen van documentgereedheid",
@@ -21169,5 +21173,8 @@
     "peopleBatchReached": "Het abonnement van deze organisatie staat tot {limit} personen toe en er zijn er al {used}, dus deze lijst past niet. Er is niets geïmporteerd en niemand verwijderd. Importeer minder personen of kies een groter abonnement.",
     "projectsReached": "Het abonnement van deze organisatie staat tot {limit} open projecten toe, en er zijn er al {used}. Er is geen project aangemaakt en bestaande projecten zijn niet aangeraakt. Rond er een af of kies een groter abonnement.",
     "generic": "Het abonnement van deze organisatie heeft hier zijn limiet bereikt. Er is niets toegevoegd en niets bestaands verwijderd. Kies een groter abonnement om meer toe te voegen."
+  },
+  "agencyTools": {
+    "refused": "Bureautools (klantbedrijven uitnodigen, werknemers aan klanten aanbieden, de klantenlijst) horen bij het BUSINESS-abonnement en hoger. Er is niets verzonden of toegevoegd, en uw bestaande verbindingen, aanbiedingen en klanten blijven zoals ze zijn. Kies BUSINESS om de bureautools te gebruiken."
   }
 }

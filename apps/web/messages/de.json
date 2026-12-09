@@ -5829,7 +5829,8 @@
         "features": [
           "Keine feste Grenze für aktive Positionen",
           "Alles aus START, in größerem Umfang",
-          "25 Nutzer, 100 offene Projekte, bis zu 500 Personen"
+          "25 Nutzer, 100 offene Projekte, bis zu 500 Personen",
+          "Agentur-Werkzeuge: Arbeitskräfte Ihren Kunden anbieten"
         ]
       },
       "org_premium": {
@@ -5838,7 +5839,9 @@
         "features": [
           "Keine feste Grenze für aktive Positionen",
           "Alles aus BUSINESS, im größten Umfang",
-          "100 Nutzer, 1.000 offene Projekte, bis zu 2.000 Personen"
+          "100 Nutzer, 1.000 offene Projekte, bis zu 2.000 Personen",
+          "150 GB für Dateien",
+          "Priorisierter Support: 3 Stunden im Monat mit einer festen Ansprechperson; Ihre Anfragen werden vor regulären bearbeitet"
         ]
       }
     },
@@ -8711,7 +8714,7 @@
       "not_found": "Das Dokument wurde nicht gefunden.",
       "limit_reached": "Das Limit der Dokumentenliste wurde erreicht.",
       "version_limit_reached": "Dieses Dokument hat sein Versionslimit erreicht.",
-      "storage_quota_exceeded": "Das Speicherlimit Ihrer Organisation (2 GB) ist erreicht. Entfernen Sie alte Dateien oder wenden Sie sich an den Support, bevor Sie weitere hochladen.",
+      "storage_quota_exceeded": "Der Dateispeicher Ihrer Organisation ist ausgeschöpft, daher wurde diese Datei nicht hochgeladen. Bereits Gespeichertes wurde nicht entfernt. Entfernen Sie alte Dateien oder wählen Sie einen größeren Tarif.",
       "path_mismatch": "Der Upload konnte nicht überprüft werden — nichts wurde gespeichert. Bitte erneut versuchen.",
       "file_too_large": "Die Datei ist größer als 5 MB — nichts wurde gespeichert.",
       "unsupported_type": "Dieser Dateityp wird nicht unterstützt — verwenden Sie PDF, Word oder ein Foto.",
@@ -9712,6 +9715,7 @@
       "organization_users": "Nutzer der Organisation",
       "organization_people": "Verwaltete Personen",
       "organization_projects": "Projekte",
+      "organization_storage_gb": "Dateispeicher (GB)",
       "agency_multi_company": "Verwaltung mehrerer Unternehmen",
       "worker_pool": "Arbeitskräftepool",
       "doc_readiness_tracking": "Verfolgung der Dokumentenbereitschaft",
@@ -21169,5 +21173,8 @@
     "peopleBatchReached": "Der Plan dieser Organisation erlaubt bis zu {limit} Personen, und es sind bereits {used}, daher passt diese Liste nicht. Nichts wurde importiert, und niemand wurde entfernt. Importieren Sie weniger Personen oder wählen Sie einen größeren Plan.",
     "projectsReached": "Der Plan dieser Organisation erlaubt bis zu {limit} offene Projekte, und es sind bereits {used}. Es wurde kein Projekt angelegt, und bestehende Projekte bleiben unverändert. Schließen Sie eines ab oder wählen Sie einen größeren Plan.",
     "generic": "Der Plan dieser Organisation hat hier seine Grenze erreicht. Nichts wurde hinzugefügt, und nichts Bestehendes wurde entfernt. Um mehr hinzuzufügen, wählen Sie einen größeren Plan."
+  },
+  "agencyTools": {
+    "refused": "Agentur-Werkzeuge (Kundenunternehmen einladen, Kunden Arbeitskräfte anbieten, die Kundenliste) gehören zum Tarif BUSINESS und höher. Es wurde nichts gesendet oder hinzugefügt, und Ihre bestehenden Verbindungen, Angebote und Kunden bleiben unverändert. Um die Agentur-Werkzeuge zu nutzen, wählen Sie BUSINESS."
   }
 }

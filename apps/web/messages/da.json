@@ -5824,7 +5824,8 @@
         "features": [
           "Ingen fast grænse for aktive stillinger",
           "Alt i START, i større skala",
-          "25 brugere, 100 åbne projekter, op til 500 personer"
+          "25 brugere, 100 åbne projekter, op til 500 personer",
+          "Bureauværktøjer: tilbyd medarbejdere til jeres kunder"
         ]
       },
       "org_premium": {
@@ -5833,7 +5834,9 @@
         "features": [
           "Ingen fast grænse for aktive stillinger",
           "Alt i BUSINESS, i største skala",
-          "100 brugere, 1.000 åbne projekter, op til 2.000 personer"
+          "100 brugere, 1.000 åbne projekter, op til 2.000 personer",
+          "150 GB til filer",
+          "Prioriteret support: 3 timer om måneden med en navngiven kontaktperson; jeres henvendelser behandles før almindelige"
         ]
       }
     },
@@ -8250,7 +8253,7 @@
       "not_found": "Dokumentet blev ikke fundet.",
       "limit_reached": "Grænsen for dokumentlisten er nået.",
       "version_limit_reached": "Dokumentet har nået sin versionsgrænse.",
-      "storage_quota_exceeded": "Din organisations lagergrænse (2 GB) er nået. Fjern gamle filer, eller kontakt support, før du uploader flere.",
+      "storage_quota_exceeded": "Din organisations fillager er opbrugt, så denne fil blev ikke uploadet. Intet, der allerede er gemt, er fjernet. Fjern gamle filer, eller vælg en større plan.",
       "path_mismatch": "Uploaden kunne ikke verificeres — intet blev gemt. Prøv igen.",
       "file_too_large": "Filen er større end 5 MB — intet blev gemt.",
       "unsupported_type": "Denne filtype understøttes ikke — brug PDF, Word eller et foto.",

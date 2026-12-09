@@ -1,6 +1,7 @@
 import "server-only";
 
 import { planCapMessage } from "@/lib/billing/plan-caps-core";
+import { AGENCY_TOOLS_MESSAGE } from "@/lib/billing/agency-tools-core";
 import { submitDemandRequestAction } from "@/lib/demand/demand-request-actions";
 import { saveDemandDraftAction } from "@/lib/demand/demand-drafts-actions";
 import {
@@ -140,6 +141,11 @@ function mapLifecycle(r: DemandLifecycleResult): ExecResult {
 /** Normalize the agency-bridge tagged state (never fabricates success). */
 function mapBridge(r: BridgeActionState): ExecResult {
   if (r.status === "ok") return { ok: true };
+  // OI-191: agency tools are on BUSINESS and above — said plainly, in the
+  // plan's words (nothing sent, nothing existing removed).
+  if (r.status === "plan-required") {
+    return { ok: false, code: "over_plan_cap", message: AGENCY_TOOLS_MESSAGE };
+  }
   const code =
     r.status === "needs-migration"
       ? "needs_migration"
