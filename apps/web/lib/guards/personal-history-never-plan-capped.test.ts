@@ -97,11 +97,20 @@ describe("personal history write paths never consult an organization cap or plan
   it("NEGATIVE CONTROL: organization-owned documents keep the organization cap", () => {
     const src = read("lib/documents/document-file-actions.ts");
     const orgDoor = src.slice(src.indexOf("export async function uploadOrgDocumentFileAction("));
-    expect(orgDoor).toMatch(/\borgStorageQuotaExceeded\s*\(/);
+    // The organization cap is either the fair-use quota or, with the paid
+    // tiers (OI-191), the plan storage allowance gate over the same count.
+    expect(orgDoor).toMatch(/\b(orgStorageQuotaExceeded|gateOrgStorage)\s*\(/);
   });
 
   it("the org storage module no longer offers a journal-photo refusal", () => {
     expect(read("lib/storage/org-storage-quota.ts")).not.toMatch(/journalPhotoQuotaExceeded/);
+  });
+
+  it("the plan storage allowance has no journal-photo door (OI-191 pre-check removed)", () => {
+    expect(existsSync(join(ROOT, "lib/storage/org-storage-actions.ts"))).toBe(false);
+    for (const rel of ["lib/billing/storage-allowance-gate.ts", "lib/billing/storage-allowance-core.ts"]) {
+      expect(read(rel)).not.toMatch(/journalPhotoStorageRefusedAction|org-storage-actions/);
+    }
   });
 });
 
