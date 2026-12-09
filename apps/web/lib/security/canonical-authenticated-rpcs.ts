@@ -145,6 +145,9 @@ export const CANONICAL_APP_RPCS = [
   "recompute_worker_skill_confidence_from_manager_approval_v1",
   "record_external_action_receipt_v1",
   "record_identity_resolution_event_v1",
+  // 20261208190000 (PR #4001, owner-gated, NOT APPLIED): the one writer of
+  // signup_completed; authenticated, the caller's own account only.
+  "record_signup_completed_v1",
   "record_talent_source_v1",
   "register_conversation_message_attachment",
   "register_customer_request_attachment",
@@ -218,6 +221,10 @@ export const CANONICAL_APP_RPCS = [
   "set_work_task_status_v1",
   "set_worker_operational_status",
   "share_request_with_agency_v1",
+  // 20261208190000 admin readers: executable by authenticated, answer ONLY a
+  // platform admin (is_admin(); anyone else gets NULL / no row).
+  "signup_completed_cutover_v1",
+  "signup_completed_synthetic_accounts_v1",
   "submit_agency_candidate_offer_v1",
   "submit_company_need_public_v1",
   "submit_demand_request",
