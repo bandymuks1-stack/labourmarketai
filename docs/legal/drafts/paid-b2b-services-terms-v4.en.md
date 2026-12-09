@@ -3,8 +3,8 @@
 > **DRAFT FOR LAWYER AND ACCOUNTANT REVIEW. DO NOT PUBLISH.**
 > Not served on the site, not in `messages/*.json`, changes no code and enables no payment.
 > Work item OI-192. Proposed version id on publication: `2026-12-09.v4` (the checkout still
-> records the v3 draft, `2026-11-29.v3-draft`, in `apps/web/lib/billing/paid-terms-core.ts`;
-> that file is moved only when the lawyer-approved text is published).
+> records the corrected v3 draft, `2026-12-09.v3.1-draft` (OI-193), in `apps/web/lib/billing/paid-terms-core.ts`;
+> that file moves to v4 only when the lawyer-approved text is published).
 >
 > - The **Lithuanian text is the governing version** (`paid-b2b-services-terms-v4.lt.md`). This
 >   English text says the same thing with the same numbering.
@@ -307,9 +307,11 @@ payment-failed e-mail with a link to the billing section, where the payment meth
 and to the unpaid invoice.
 
 11.2. **Grace period.** While the payment is outstanding and the Payment Provider is still retrying,
-the paid functions stay available and the billing section shows that payment is due.
-**[OWNER DECISION: the length of the grace period is not set in the Platform; it is the retry schedule
-configured in the Stripe account. Choose it (for example 14 days) in Stripe and state the number here.]**
+the paid functions stay available and the billing section shows that payment is due. The grace period
+lasts up to **[N] days** from the failed payment.
+**[OWNER DECISION — PLACEHOLDER, FILL IN BEFORE PUBLICATION: replace [N] with the number of days of the
+retry schedule configured in the Stripe account. The Platform does not set this length; it keeps paid
+functions for as long as Stripe is still retrying. [N] must equal the Stripe setting.]**
 
 11.3. If the payment still fails when the retries end, the Subscription ends or becomes unpaid at the
 Payment Provider, the paid functions stop, and the organization **returns to FREE**. Nothing is
@@ -565,7 +567,8 @@ Annex A only when they work and their limit is enforced (3.5):
 
 ## Open decisions for the owner
 
-1. **Grace period** after a failed payment: set the Stripe retry schedule and state the days (11.2).
+1. **Grace period** after a failed payment: set the Stripe retry schedule and fill in the placeholder
+   **[N] days** in 11.2 with the same number.
 2. **Renewal reminder**: switch on Stripe upcoming-renewal events and choose the days before renewal
    (7.2).
 3. **Portal cancellation mode**: confirm Stripe's customer portal cancels at period end (9.2).

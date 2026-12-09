@@ -43,7 +43,7 @@ so it cannot be verified from code.
 
 | Fact | Terms clause | Code location | Pricing copy key | Match |
 |---|---|---|---|---|
-| Terms checkbox with version | 4.2(a) | `#4046` `apps/web/lib/billing/paid-terms-core.ts:21-34, 51-61` | `paidTermsConsent.terms`, `.termsLink` | yes (version still `2026-11-29.v3-draft`, M11) |
+| Terms checkbox with version | 4.2(a) | `#4046` `apps/web/lib/billing/paid-terms-core.ts:21-34, 51-61` | `paidTermsConsent.terms`, `.termsLink` | yes (version still a v3 draft, `2026-12-09.v3.1-draft`, M11) |
 | B2B checkbox | 4.2(b), 2.2 | `#4046` `paid-terms-core.ts:62-64` | `paidTermsConsent.business` | partial (M14) |
 | Server refuses missing / stale acceptance | 4.2 | `#4046` `paid-terms-core.ts:51-64`; route `app/api/billing/test-checkout/route.ts` | `paidTermsConsent.required` | yes |
 | Acceptance record contents | 4.3 | `#4046` `supabase/migrations/20261209080000_billing_paid_terms_acceptances_v1.sql:76-88` | — | yes |
@@ -131,7 +131,7 @@ Code is not changed here. Each item names who must act.
 - **M10 — invoices in the account need #2704.** `pricing.faq.2.a` says invoices live in the organization
   account. On `main` they are reachable only through the Stripe portal.
 - **M11 — the acceptance still points at the v3 draft.** `paid-terms-core.ts` holds version
-  `2026-11-29.v3-draft` and the hash of `paid-services-terms-draft-v1.lt.md`. The link `/legal/paid-terms` has
+  `2026-12-09.v3.1-draft` (the v3 draft corrected by OI-193, M17) and the hash of `paid-services-terms-draft-v1.lt.md`. The link `/legal/paid-terms` has
   no page yet. Publishing v4 needs a separate PR with a new version, a new hash and the page.
 - **M12 — v3 dispute wording was wrong.** v3 10.3 said paid features are restored if the dispute is resolved
   in the buyer's favour. The code does the reverse: won → restored, lost → held until a new payment. v4 12.3-12.4
@@ -146,3 +146,11 @@ Code is not changed here. Each item names who must act.
 - **M16 — "several sites" is not a plan difference in code.** The BUSINESS tagline
   (`pricing.plans.org_business.tagline`) mentions several sites or clients, but sites are not restricted by plan.
   v4 Annex A part 3 says so.
+- **M17 — v3 draft corrected to the built behaviour (OI-193, 2026-12-09).** The v3 draft that the checkout
+  still records (`paid-services-terms-draft-v1.{lt,en}.md`, on #4046) was brought in line with the code and
+  with v4: L-1 the pilot pass clause (v3 3.6) is replaced by "not offered"; L-2 the upgrade (v3 5.4) is applied
+  at once with the prorated difference on the next invoice; L-3 v3 2.2 and 3.1-3.3 now state the users /
+  people / open projects caps, the storage (5 / 50 / 150 GB) and the support level of each plan, as in Annex A
+  and `plan-catalogue.ts`; L-4 the BUSINESS promise of "more AI actions and integrations" is removed. The
+  grace period stays an explicit **[N] days** placeholder for the owner in v3 5.3 and v4 11.2. Version moved
+  to `2026-12-09.v3.1-draft` with a new hash. v4 needed no change for L-1 to L-4.

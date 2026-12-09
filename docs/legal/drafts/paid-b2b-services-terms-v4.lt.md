@@ -3,8 +3,8 @@
 > **JUODRAŠTIS TEISININKO IR BUHALTERIO PERŽIŪRAI. NEPUBLIKUOTI.**
 > Svetainėje nerodomas, į `messages/*.json` neįtrauktas, jokio kodo nekeičia ir jokio mokėjimo
 > neįjungia. Darbo įrašas OI-192. Siūlomas versijos identifikatorius publikavimo metu:
-> `2026-12-09.v4` (užsakymo metu vis dar įrašoma v3 juodraščio versija `2026-11-29.v3-draft`,
-> nurodyta `apps/web/lib/billing/paid-terms-core.ts`; tas failas keičiamas tik publikuojant
+> `2026-12-09.v4` (užsakymo metu vis dar įrašoma pataisyta v3 juodraščio versija `2026-12-09.v3.1-draft` (OI-193),
+> nurodyta `apps/web/lib/billing/paid-terms-core.ts`; v4 versija ten įrašoma tik publikuojant
 > teisininko patvirtintą tekstą).
 >
 > - **Lietuviškas tekstas yra viršesnis.** Angliškas tekstas (`paid-b2b-services-terms-v4.en.md`)
@@ -317,9 +317,10 @@ atnaujinti mokėjimo priemonę, ir į neapmokėtą sąskaitą.
 
 11.2. **Malonės laikotarpis.** Kol mokėjimas neatliktas ir Mokėjimų paslaugų teikėjas dar bando jį
 nuskaičiuoti, mokamos funkcijos lieka prieinamos, o atsiskaitymo skiltyje rodoma, kad reikia sumokėti.
-**[SAVININKO SPRENDIMAS: malonės laikotarpio trukmė Platformoje nenustatyta; tai Stripe paskyroje
-nustatytas pakartotinių bandymų grafikas. Jį pasirinkti Stripe (pvz., 14 dienų) ir dienų skaičių
-įrašyti čia.]**
+Malonės laikotarpis trunka iki **[N] dienų** nuo nepavykusio mokėjimo.
+**[SAVININKO SPRENDIMAS — VIETOS ŽYMĖ, UŽPILDYTI PRIEŠ PUBLIKAVIMĄ: [N] pakeisti Stripe paskyroje
+nustatyto pakartotinių bandymų grafiko dienų skaičiumi. Platforma šios trukmės nenustato; mokamos
+funkcijos lieka tol, kol Stripe dar bando nuskaičiuoti. [N] turi sutapti su Stripe nustatymu.]**
 
 11.3. Jei pakartotiniams bandymams pasibaigus mokėjimas vis tiek nepavyksta, Prenumerata pas Mokėjimų
 paslaugų teikėją baigiasi arba tampa neapmokėta, mokamos funkcijos sustabdomos, o organizacija
@@ -578,8 +579,8 @@ tik tada, kai veiks ir jų riba bus užtikrinama (3.5 punktas):
 
 ## Atviri sprendimai savininkui
 
-1. **Malonės laikotarpis** nepavykus mokėjimui: nustatyti Stripe pakartotinių bandymų grafiką ir
-   nurodyti dienas (11.2).
+1. **Malonės laikotarpis** nepavykus mokėjimui: nustatyti Stripe pakartotinių bandymų grafiką ir tą
+   patį skaičių įrašyti vietoje žymės **[N] dienų** 11.2 punkte.
 2. **Priminimas apie atnaujinimą**: įjungti Stripe artėjančio atnaujinimo įvykius ir pasirinkti dienų
    skaičių (7.2).
 3. **Nutraukimo būdas portale**: patvirtinti, kad Stripe klientų portalas nutraukia laikotarpio
