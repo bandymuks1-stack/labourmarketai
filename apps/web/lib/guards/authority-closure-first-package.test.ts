@@ -335,6 +335,10 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-12-09 BUSINESS €495 / PREMIUM €995 plan rows (OI-189): guarded insert-or-activate of two
       // public.plans rows. Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261209090000_plans_business_premium_v1.sql",
+      // 2026-12-09 OI-194: ten subcontracting needs stored as supply are reclassified as demand
+      // (guarded UPDATE in a DO block). Independent of the 2026-10-06 closure. RED; APPLIED 2026-12-09 on the
+      // owner's order as ledger version 20261209083254 (name reclassify_subcontract_needs_v1).
+      "20261209120000_reclassify_subcontract_needs_v1.sql",
     ];
     const before = names.filter(
       (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),

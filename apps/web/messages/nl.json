@@ -14715,7 +14715,8 @@
         "errorConflict": "Deze waarde verschilt al. Open geavanceerde modus om te vervangen.",
         "errorOpenNeedLimitUpgrade": "Het gratis plan van deze organisatie staat 1 actieve positie toe. Sluit er een, of activeer het plan START (€95/maand) in uw organisatieaccount.",
         "errorOpenNeedLimitIndividual": "Deze organisatie heeft de limiet voor actieve posities van haar plan bereikt. Er is niets afgeschreven of gewijzigd. Neem contact met ons op.",
-        "errorCountryRequired": "Vul het land van de locatie in (naam of code, bijv. Zweden of SE)."
+        "errorCountryRequired": "Vul het land van de locatie in (naam of code, bijv. Zweden of SE).",
+        "errorIntentDirectionConflict": "Dit beschrijft een behoefte: maak het aan als behoefte (personeel zoeken), niet als aanbod. Een aanbod is alleen voor een organisatie die eigen mensen of teams aanbiedt. Er is niets aangemaakt."
       },
       "urgency": {
         "flexible": "Flexibel",

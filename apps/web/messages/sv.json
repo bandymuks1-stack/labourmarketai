@@ -14715,7 +14715,8 @@
         "errorConflict": "Det här värdet skiljer sig redan. Öppna avancerat läge för att ersätta det.",
         "errorOpenNeedLimitUpgrade": "Den här organisationens gratisplan tillåter 1 aktiv position. Stäng en, eller aktivera planen START (95 €/månad) i organisationskontot.",
         "errorOpenNeedLimitIndividual": "Den här organisationen har nått gränsen för aktiva positioner i sin plan. Inget har debiterats eller ändrats. Kontakta oss.",
-        "errorCountryRequired": "Ange platsens land (namn eller kod, t.ex. Sverige eller SE)."
+        "errorCountryRequired": "Ange platsens land (namn eller kod, t.ex. Sverige eller SE).",
+        "errorIntentDirectionConflict": "Detta beskriver ett behov: skapa det som ett behov (söka personal), inte som ett erbjudande. Ett erbjudande är bara för en organisation som erbjuder egen personal eller egna team. Inget skapades."
       },
       "urgency": {
         "flexible": "Flexibel",

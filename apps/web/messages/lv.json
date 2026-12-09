@@ -4160,7 +4160,8 @@
         "errorConflict": "[EN] This value already differs. Open advanced mode to replace it.",
         "errorOpenNeedLimitUpgrade": "Šīs organizācijas bezmaksas plāns ļauj 1 aktīvu pozīciju. Aizveriet vienu vai aktivizējiet plānu „START” (95 €/mēn.) organizācijas kontā.",
         "errorOpenNeedLimitIndividual": "Šī organizācija ir sasniegusi sava plāna aktīvo pozīciju ierobežojumu. Nekas netika iekasēts vai mainīts. Sazinieties ar mums.",
-        "errorCountryRequired": "Norādiet vietas valsti (nosaukumu vai kodu, piem., Zviedrija vai SE)."
+        "errorCountryRequired": "Norādiet vietas valsti (nosaukumu vai kodu, piem., Zviedrija vai SE).",
+        "errorIntentDirectionConflict": "Tas apraksta vajadzību: izveidojiet to kā vajadzību (darbinieku meklēšana), nevis kā piedāvājumu. Piedāvājums ir tikai organizācijai, kas piedāvā savus cilvēkus vai komandas. Nekas netika izveidots."
       },
       "urgency": {
         "flexible": "Elastīgi",
