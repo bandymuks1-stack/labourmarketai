@@ -8028,14 +8028,14 @@
     "campaigns": {
       "title": "Kampagne → Stelle → Konto",
       "empty": "In diesem Zeitfenster gibt es noch keine Ereignisse mit Kampagnenkennung.",
-      "help": "First-Touch utm_campaign × utm_content im selben Zeitfenster und mit derselben Populationsfilterung. Das sind Ereigniszahlen, keine eindeutigen Besucher — eine spätere Spalte ist keine Teilmenge einer früheren, daher ist ein Verhältnis zwischen zwei Spalten keine Conversion. Höchstens 25 Zeilen nach Aufrufen; nicht gekennzeichneter (organischer) Verkehr wird nicht gelistet. Die Interesse-Spalte wird serverseitig gesendet, wo keine Kampagne verfügbar ist, und bleibt daher konstruktionsbedingt 0 — das ist eine fehlende Messung, keine gemessene Null. Die vier Spalten nach der Registrierung zählen Ereignisse, nicht Personen (Journaleinträge sind jeder gespeicherte Eintrag, nicht der erste), und nur für Konten, deren eigener Datensatz die Kampagne trägt: Registrierungen mit erlaubter Analyse, Google-Registrierungen erst ab 2026-11-03. Besucher, die die Analyse abgelehnt haben, sind in dieser Tabelle gar nicht enthalten.",
+      "help": "First-Touch utm_campaign × utm_content im selben Zeitfenster und mit derselben Populationsfilterung. Das sind Ereigniszahlen, keine eindeutigen Besucher (abgeschlossene Registrierungen werden einmal pro Konto gezählt) — eine spätere Spalte ist keine Teilmenge einer früheren, daher ist ein Verhältnis zwischen zwei Spalten keine Conversion. Höchstens 25 Zeilen nach Aufrufen; nicht gekennzeichneter (organischer) Verkehr wird nicht gelistet. Die Interesse-Spalte wird serverseitig gesendet, wo keine Kampagne verfügbar ist, und bleibt daher konstruktionsbedingt 0 — das ist eine fehlende Messung, keine gemessene Null. Die vier Spalten nach der Registrierung zählen Ereignisse, nicht Personen (Journaleinträge sind jeder gespeicherte Eintrag, nicht der erste), und nur für Konten, deren eigener Datensatz die Kampagne trägt: Registrierungen mit erlaubter Analyse, Google-Registrierungen erst ab 2026-11-03. Besucher, die die Analyse abgelehnt haben, sind in dieser Tabelle gar nicht enthalten.",
       "col": {
         "campaign": "Kampagne / Variante",
         "landing": "Aufrufe",
         "jobOpened": "Stelle geöffnet",
         "ctaClicked": "CTA geklickt",
         "registrationStarted": "Registrierung gestartet",
-        "signupCompleted": "Konto erstellt",
+        "registrationCompleted": "Abgeschlossene Registrierungen",
         "returnedToJob": "Zurück zur Stelle",
         "compared": "Verglichen",
         "interest": "Interesse",
@@ -10202,6 +10202,13 @@
       "rule": "Regel",
       "window": "Zeitraum"
     },
+    "rules": {
+      "signupCompletedAccounts": "Konten, deren erste abgeschlossene Registrierung (signup_completed) im Zeitraum liegt, jeweils einmal gezählt",
+      "onboardingCompleted": "Konten, deren Onboarding im Zeitraum abgeschlossen wurde (onboarded_at; serverseitig erfasst, nicht von der Einwilligung abhängig; synthetische Testkonten ausgenommen)",
+      "signupUnknownLegacy": "UNBEKANNT, bis Migration 20261208190000 angewendet ist: der aktuelle Leser zählt Rohereignisse, keine abgeschlossenen Registrierungen",
+      "signupUnknownDefinition": "UNBEKANNT: die Antwort nennt eine unbekannte Definition von signup_completed",
+      "signupArrivalsLegacy": "Alter Leser: rohe signup_completed-Ereignisse (Ankünfte im Onboarding, Wiederholungen eingeschlossen), keine abgeschlossenen Registrierungen"
+    },
     "signals": {
       "title": "Alarmregeln",
       "intro": "Stündlich vom product-monitor-Workflow ausgewertet. Ein Verstoß öffnet ein GitHub-Issue pro Signal und schließt es nach der Erholung."
@@ -11622,7 +11629,7 @@
       "title": "Plan „START“",
       "cta": "Plan „START“ aktivieren",
       "note": "Sie werden zu Stripe Checkout weitergeleitet; das Abonnement ist an diese Organisation gebunden.",
-      "chargedToday": "Keine kostenlose Testphase: Der erste Monat wird heute im Stripe Checkout berechnet, danach monatlich bis zur Kündigung. Stripe zeigt vor der Zahlung den genauen Betrag inklusive MwSt."
+      "chargedToday": "Keine kostenlose Testphase: Der erste Monat wird heute im Stripe Checkout berechnet, danach monatlich bis zur Kündigung. Stripe zeigt vor der Zahlung den genauen Betrag."
     },
     "tax": {
       "lastPayment": "USt. der letzten Zahlung",

@@ -8028,14 +8028,14 @@
     "campaigns": {
       "title": "Kampania → oferta → konto",
       "empty": "W tym oknie nie ma jeszcze zdarzeń oznaczonych kampanią.",
-      "help": "Pierwszy kontakt utm_campaign × utm_content w tym samym oknie, z tym samym filtrem populacji. To wystąpienia zdarzeń, nie unikalni odwiedzający — późniejsza kolumna nie jest podzbiorem wcześniejszej, więc żaden stosunek dwóch kolumn nie jest współczynnikiem konwersji. 25 najczęstszych według wejść; ruch nieoznaczony (organiczny) nie jest wymieniony. Kolumna zainteresowania jest emitowana po stronie serwera, gdzie kampania nie jest dostępna, więc z założenia pozostaje 0 — to brak pomiaru, nie zmierzone zero. Cztery kolumny po rejestracji liczą zdarzenia, nie osoby (wpisy w dzienniku to każdy zapisany wpis, nie pierwszy), i tylko dla kont, których własny rekord zawiera kampanię: rejestracje z dozwoloną analityką, a rejestracje przez Google dopiero od 2026-11-03. Odwiedzający, którzy odmówili analityki, w ogóle nie trafiają do tej tabeli.",
+      "help": "Pierwszy kontakt utm_campaign × utm_content w tym samym oknie, z tym samym filtrem populacji. To wystąpienia zdarzeń, nie unikalni odwiedzający (ukończone rejestracje liczone są raz na konto) — późniejsza kolumna nie jest podzbiorem wcześniejszej, więc żaden stosunek dwóch kolumn nie jest współczynnikiem konwersji. 25 najczęstszych według wejść; ruch nieoznaczony (organiczny) nie jest wymieniony. Kolumna zainteresowania jest emitowana po stronie serwera, gdzie kampania nie jest dostępna, więc z założenia pozostaje 0 — to brak pomiaru, nie zmierzone zero. Cztery kolumny po rejestracji liczą zdarzenia, nie osoby (wpisy w dzienniku to każdy zapisany wpis, nie pierwszy), i tylko dla kont, których własny rekord zawiera kampanię: rejestracje z dozwoloną analityką, a rejestracje przez Google dopiero od 2026-11-03. Odwiedzający, którzy odmówili analityki, w ogóle nie trafiają do tej tabeli.",
       "col": {
         "campaign": "Kampania / wariant",
         "landing": "Wejścia",
         "jobOpened": "Otwarto ofertę",
         "ctaClicked": "Kliknięto CTA",
         "registrationStarted": "Rozpoczęto rejestrację",
-        "signupCompleted": "Utworzono konto",
+        "registrationCompleted": "Ukończone rejestracje",
         "returnedToJob": "Powrót do oferty",
         "compared": "Porównano",
         "interest": "Zainteresowanie",
@@ -10202,6 +10202,13 @@
       "rule": "Reguła",
       "window": "Okres"
     },
+    "rules": {
+      "signupCompletedAccounts": "konta, których pierwsza ukończona rejestracja (signup_completed) mieści się w okresie, każde liczone raz",
+      "onboardingCompleted": "konta, których onboarding zakończył się w okresie (onboarded_at; zapisywane na serwerze, niezależne od zgody; syntetyczne konta testowe wyłączone)",
+      "signupUnknownLegacy": "NIEZNANE do czasu zastosowania migracji 20261208190000: obecny odczyt liczy surowe zdarzenia, a nie ukończone rejestracje",
+      "signupUnknownDefinition": "NIEZNANE: odpowiedź wskazuje nieznaną definicję signup_completed",
+      "signupArrivalsLegacy": "Stary odczyt: surowe zdarzenia signup_completed (wejścia do onboardingu, z powtórzeniami), a nie ukończone rejestracje"
+    },
     "signals": {
       "title": "Reguły alertów",
       "intro": "Sprawdzane co godzinę przez workflow product-monitor. Naruszenie otwiera jedno zgłoszenie GitHub na sygnał i zamyka je po powrocie do normy."
@@ -11622,7 +11629,7 @@
       "title": "Plan START",
       "cta": "Aktywuj plan START",
       "note": "Zostaną Państwo przekierowani do Stripe Checkout; subskrypcja jest przypisana do tej organizacji.",
-      "chargedToday": "Bez darmowego okresu próbnego: pierwszy miesiąc jest płatny dziś w Stripe Checkout, potem co miesiąc do czasu anulowania. Przed płatnością Stripe pokaże dokładną kwotę z VAT."
+      "chargedToday": "Bez darmowego okresu próbnego: pierwszy miesiąc jest płatny dziś w Stripe Checkout, potem co miesiąc do czasu anulowania. Przed płatnością Stripe pokaże dokładną kwotę."
     },
     "tax": {
       "lastPayment": "VAT w ostatniej płatności",

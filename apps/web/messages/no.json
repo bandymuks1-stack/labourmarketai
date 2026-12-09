@@ -8583,6 +8583,46 @@
       "planError": "Planlagt arbeid kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig."
     }
   },
+  "telemetry": {
+    "campaigns": {
+      "col": {
+        "registrationCompleted": "Fullførte registreringer"
+      }
+    }
+  },
+  "adminMetrics": {
+    "rules": {
+      "signupCompletedAccounts": "kontoer der den første fullførte registreringen (signup_completed) er i perioden, hver telt én gang",
+      "onboardingCompleted": "kontoer der oppstarten ble fullført i perioden (onboarded_at; registrert på serveren, ikke avhengig av samtykke; syntetiske testkontoer utelatt)",
+      "signupUnknownLegacy": "UKJENT til migrering 20261208190000 er tatt i bruk: den nåværende leseren teller rå hendelser, ikke fullførte registreringer",
+      "signupUnknownDefinition": "UKJENT: svaret oppgir en ukjent signup_completed-definisjon",
+      "signupArrivalsLegacy": "Eldre leser: rå signup_completed-hendelser (ankomster til oppstarten, gjentakelser inkludert), ikke fullførte registreringer"
+    }
+  },
+  "historyClaim": {
+    "title": "[EN] Your work history at a former employer",
+    "organization": "[EN] {name} kept a record of work you did there.",
+    "explain": "[EN] Nothing is shown or added yet: the company then confirms that you are the person in the record, and after that you accept or refuse it on your own profile.",
+    "redeem": "Det er meg",
+    "redeeming": "[EN] Sending…",
+    "redeemedTitle": "[EN] Sent to the company",
+    "redeemedHint": "[EN] They will confirm that you are the person in the record. When they do, the record comes to your profile, where you accept or refuse it.",
+    "waitingForOrganization": "[EN] The company is checking that you are the person in the record.",
+    "rejectedByOrganization": "[EN] The company did not confirm this link. If that is a mistake, ask them directly.",
+    "unavailable": "[EN] This link does not work. It may have been used, taken back, or it may have expired.",
+    "unnamedOrganization": "[EN] A company",
+    "errors": {
+      "auth": "[EN] Please sign in again.",
+      "unavailable": "[EN] This link does not work any more.",
+      "emailNotVerified": "[EN] Confirm your e-mail address first, then open this link again.",
+      "creatorCannotRedeem": "[EN] This link was made by you, so it is not for you.",
+      "noWorkerProfile": "[EN] Finish setting up your profile first, then open this link again.",
+      "alreadyOnRoster": "[EN] You are already on this company’s list.",
+      "rateLimited": "[EN] Too many attempts today. Try again tomorrow.",
+      "needsMigration": "[EN] This function is not available yet.",
+      "error": "[EN] It did not work. Try again."
+    }
+  },
   "organizationRoster": {
     "historyClaim": {
       "title": "Historikklenker for tidligere ansatte",
@@ -8633,30 +8673,6 @@
         "awaitingDecision": "[EN] Somebody has already opened the previous link. Answer them first.",
         "rateLimited": "[EN] Too many links for today. Try again tomorrow."
       }
-    }
-  },
-  "historyClaim": {
-    "title": "[EN] Your work history at a former employer",
-    "organization": "[EN] {name} kept a record of work you did there.",
-    "explain": "[EN] Nothing is shown or added yet: the company then confirms that you are the person in the record, and after that you accept or refuse it on your own profile.",
-    "redeem": "Det er meg",
-    "redeeming": "[EN] Sending…",
-    "redeemedTitle": "[EN] Sent to the company",
-    "redeemedHint": "[EN] They will confirm that you are the person in the record. When they do, the record comes to your profile, where you accept or refuse it.",
-    "waitingForOrganization": "[EN] The company is checking that you are the person in the record.",
-    "rejectedByOrganization": "[EN] The company did not confirm this link. If that is a mistake, ask them directly.",
-    "unavailable": "[EN] This link does not work. It may have been used, taken back, or it may have expired.",
-    "unnamedOrganization": "[EN] A company",
-    "errors": {
-      "auth": "[EN] Please sign in again.",
-      "unavailable": "[EN] This link does not work any more.",
-      "emailNotVerified": "[EN] Confirm your e-mail address first, then open this link again.",
-      "creatorCannotRedeem": "[EN] This link was made by you, so it is not for you.",
-      "noWorkerProfile": "[EN] Finish setting up your profile first, then open this link again.",
-      "alreadyOnRoster": "[EN] You are already on this company’s list.",
-      "rateLimited": "[EN] Too many attempts today. Try again tomorrow.",
-      "needsMigration": "[EN] This function is not available yet.",
-      "error": "[EN] It did not work. Try again."
     }
   }
 }

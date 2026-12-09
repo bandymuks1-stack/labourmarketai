@@ -27,10 +27,40 @@ import { isNonProductionOrigin } from "@/lib/telemetry/production-host";
 export const TTFV_ACTORS = ["worker", "employer", "agency", "student", "education"] as const;
 export type TtfvActor = (typeof TTFV_ACTORS)[number];
 
+/**
+ * THE START is the person's arrival as a user: the first onboarding visit
+ * (`onboarding_started`), or, for older history, the browser-emitted
+ * `signup_completed`, which fired on that same arrival.
+ *
+ * Since 2026-12-04 `signup_completed` is recorded by the server when
+ * onboarding COMPLETES (session `server:signup`, lib/telemetry/signup-completed.ts).
+ * That row is NOT a start: it would move the start from arrival to completion
+ * and shorten every time to value. Rows of the server path are therefore
+ * excluded ({@link isTtfvStartRow}); `onboarding_completed` stays the start
+ * of last resort, as before.
+ */
 export const TTFV_START_EVENTS: readonly string[] = [
+  FUNNEL_EVENTS.onboardingStarted,
   FUNNEL_EVENTS.signupCompleted,
   FUNNEL_EVENTS.onboardingCompleted,
 ];
+
+/** The session label of the server-recorded `signup_completed` (completion,
+ *  not arrival). Keep in step with SIGNUP_COMPLETED_SOURCE. */
+export const SERVER_SIGNUP_SESSION_PREFIX = "server:signup";
+
+/** Pure: does this row mark the person's start? */
+export function isTtfvStartRow(r: { event_name: string; session_id?: string | null }): boolean {
+  if (!TTFV_START_EVENTS.includes(r.event_name)) return false;
+  if (
+    r.event_name === FUNNEL_EVENTS.signupCompleted &&
+    typeof r.session_id === "string" &&
+    r.session_id.startsWith(SERVER_SIGNUP_SESSION_PREFIX)
+  ) {
+    return false;
+  }
+  return true;
+}
 
 export const TTFV_ACTOR_EVENTS: readonly string[] = [
   FUNNEL_EVENTS.roleSelected,
@@ -109,6 +139,8 @@ export type TtfvRow = {
   profile_id: string | null;
   created_at: string;
   metadata: Record<string, unknown> | null;
+  /** Read so the server-recorded signup_completed is not taken as a start. */
+  session_id?: string | null;
 };
 
 export type TtfvActorSummary = {
@@ -179,7 +211,7 @@ export function summariseTtfv(rows: readonly TtfvRow[]): TtfvSummary {
     const agg =
       byProfile.get(key) ??
       { startAt: null, actor: null, actorFromIntent: false, actionAt: null, systemResultAt: null, humanResultAt: null };
-    if (TTFV_START_EVENTS.includes(r.event_name)) {
+    if (isTtfvStartRow(r)) {
       agg.startAt = agg.startAt === null ? at : Math.min(agg.startAt, at);
     }
     if (TTFV_ACTOR_EVENTS.includes(r.event_name)) {
@@ -283,14 +315,24 @@ export async function getTimeToFirstValueByActor(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (supabase as any)
         .from("pilot_events")
-        .select("id, event_name, profile_id, created_at, metadata")
+        .select("id, event_name, profile_id, created_at, metadata, session_id")
         .in("event_name", names)
         .not("profile_id", "is", null)
+        // The server-recorded signup_completed rows are never read (Codex P2,
+        // 2026-12-05): they are not starts ({@link isTtfvStartRow}), and read
+        // here they used up the row cap before being discarded. Only that
+        // event carries a `server:signup…` session (session_id is NOT NULL).
+        .not("session_id", "like", `${SERVER_SIGNUP_SESSION_PREFIX}*`)
         .lte("created_at", snapshotAt),
     { maxRows: WINDOW_ROWS },
   );
   const error = paged.error as { message?: string } | null;
-  const data = error ? null : paged.rows;
+  // Only a failed read is unknown. A read that reached its cap is the
+  // report over the NEWEST {@link WINDOW_ROWS} qualifying events, which is
+  // what the panel states ("Medians over the last 8000 events"; Codex P2,
+  // round 21: the whole report must not go unavailable once that many
+  // events exist). The canonical-row exclusion above keeps the server
+  // signup rows from using up that window.
   if (error) return { available: false, byActor: [], usersWithStart: 0, excludedPreview: 0 };
-  return summariseTtfv((data ?? []) as TtfvRow[]);
+  return summariseTtfv(paged.rows as TtfvRow[]);
 }

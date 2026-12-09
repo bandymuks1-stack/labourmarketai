@@ -32,7 +32,7 @@ export interface ProtectedVerdict {
   unsafePaths: string[];
   requiresSection: boolean;
   requiresOwnerApproval: boolean;
-  /** An unedited `owner-approve <head sha>` comment by the owner login exists. */
+  /** An unedited `owner-approve <head sha>` comment by the owner (no App provenance) exists. */
   ownerApproved: boolean;
   ownerApprovalReason: string | null;
   problems: string[];
@@ -52,7 +52,8 @@ export declare function protectedHits(changedFiles: readonly string[], list: Pro
 export declare function parsePrinciplesSection(body: string | null | undefined): PrinciplesSection;
 export interface PrIssueComment {
   id?: number | string;
-  user?: { login?: string | null; type?: string | null } | null;
+  user?: { id?: number | null; login?: string | null; type?: string | null } | null;
+  performed_via_github_app?: { id?: number } | true | null;
   body?: string | null;
   created_at?: string | null;
   updated_at?: string | null;
@@ -65,6 +66,8 @@ export interface OwnerApproval {
 export declare const OWNER_APPROVE_COMMAND: string;
 export declare const CONTROL_CHAR_RE: RegExp;
 export declare function ownerLogin(owner: string | null | undefined): string;
+export declare const OWNER_USER_ID: number;
+export declare function isOwnerComment(comment: PrIssueComment, owner: string | null | undefined): boolean;
 export declare function ownerApproval(input: {
   owner: string | null | undefined;
   headSha: string | null | undefined;

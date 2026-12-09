@@ -1885,6 +1885,8 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261204120000_public_vacancy_board_page_on_index_v1.sql",
       // 2026-12-04 registration continuity (registered-in-time referral). RED draft, needs-human-gate, NOT applied.
       "20261204130000_invitation_registered_in_time_v1.sql",
+      // 2026-12-08 signup_completed once per account (#4001). RED draft, needs-human-gate, NOT applied; owner approves and applies.
+      "20261208190000_signup_completed_once_per_account.sql",
       // Lane H #3311: the former-worker history claim (RED draft, needs-human-gate, NOT applied).
       "20261208200000_roster_history_claim_v1.sql",
     ]);
