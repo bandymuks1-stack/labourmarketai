@@ -5800,7 +5800,7 @@
           "Be fiksuoto aktyvių pozicijų limito",
           "Viskas, kas nemokamame plane — darbiniu mastu",
           "Tinka visoms organizacijų rūšims",
-          "Projektų valdymas, ataskaitos ir CSV eksportas"
+          "5 naudotojai, 10 atvirų projektų, iki 50 žmonių"
         ]
       },
       "agency": {
@@ -9689,6 +9689,9 @@
       "booking_requests": "Rezervacijos užklausos",
       "communication": "Susirašinėjimas",
       "team_matching": "Komandų parinkimas",
+      "organization_users": "Organizacijos naudotojai",
+      "organization_people": "Valdomi žmonės",
+      "organization_projects": "Projektai",
       "agency_multi_company": "Kelių įmonių valdymas",
       "worker_pool": "Darbuotojų rezervas",
       "doc_readiness_tracking": "Dokumentų pasirengimo sekimas",
@@ -21127,5 +21130,13 @@
     "notFound": "Paslauga nerasta",
     "notFoundHint": "Ši paslauga nebėra viešai prieinama.",
     "allCountries": "Visos šalys"
+  },
+  "planCaps": {
+    "usersReached": "Šios organizacijos plano naudotojų riba: {limit}, o aktyvių ir pakviestų jau yra {used}. Kvietimas neišsiųstas, nė vienas esamas narys nepašalintas. Norėdami pridėti daugiau, pasirinkite didesnį planą.",
+    "usersAcceptReached": "Šios organizacijos plane šiuo metu nėra laisvos naudotojo vietos (riba: {limit}). Niekas nepasikeitė: kvietimas tebelaukia. Organizacija gali atlaisvinti vietą arba pasirinkti didesnį planą.",
+    "peopleReached": "Šios organizacijos plano žmonių riba: {limit}, o jau yra {used}. Niekas nepridėtas, nė vienas esamas žmogus nepašalintas. Norėdami pridėti daugiau, pasirinkite didesnį planą.",
+    "peopleBatchReached": "Šios organizacijos plano žmonių riba: {limit}, o jau yra {used}, todėl šis sąrašas netelpa. Niekas neimportuota, nė vienas esamas žmogus nepašalintas. Importuokite mažiau žmonių arba pasirinkite didesnį planą.",
+    "projectsReached": "Šios organizacijos plano atvirų projektų riba: {limit}, o jau yra {used}. Projektas nesukurtas, esami projektai nepaliesti. Užbaikite vieną arba pasirinkite didesnį planą.",
+    "generic": "Šios organizacijos planas čia pasiekė ribą. Niekas nepridėta, niekas iš esamų nepašalinta. Norėdami pridėti daugiau, pasirinkite didesnį planą."
   }
 }

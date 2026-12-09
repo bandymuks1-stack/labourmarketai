@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 
 import { Card } from "@/components/ui/Card";
+import { PlanCapRefusal } from "@/components/app/plan-cap-refusal";
 import {
   acceptMembershipAction,
   declineMembershipAction,
@@ -52,7 +53,9 @@ export function MembershipInvitationsPanel({
 
   if (invitations.length === 0 && !state) return null;
 
-  const message = state
+  // The plan-cap refusal has its own sentence (PlanCapRefusal, below).
+  const planCap = state && !state.ok && state.code === "over_plan_cap" ? state : null;
+  const message = state && !planCap
     ? (labels.outcomes[state.ok ? state.outcome : state.code] ??
       labels.outcomes.error ??
       null)
@@ -116,6 +119,16 @@ export function MembershipInvitationsPanel({
             </li>
           ))}
         </ul>
+        {planCap ? (
+          // The invitee cannot change the inviting organization's plan: the
+          // sentence for them, no plan link (FN-7.15).
+          <PlanCapRefusal
+            refusal={planCap}
+            workspaceId={null}
+            audience="invitee"
+            testId="membership-invitations-plan-cap"
+          />
+        ) : null}
         {message && (
           <p
             className="text-xs text-text-secondary"

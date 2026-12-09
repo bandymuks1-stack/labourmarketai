@@ -55,7 +55,10 @@
           "agency_multi_company": true,
           "worker_pool": true,
           "doc_readiness_tracking": true,
-          "booking_pipeline": true
+          "booking_pipeline": true,
+          "organization_users": true,
+          "organization_people": true,
+          "organization_projects": true
         }
       },
       {
@@ -75,7 +78,10 @@
           "agency_multi_company": true,
           "worker_pool": true,
           "doc_readiness_tracking": true,
-          "booking_pipeline": true
+          "booking_pipeline": true,
+          "organization_users": 5,
+          "organization_people": 50,
+          "organization_projects": 10
         }
       },
       {
@@ -94,7 +100,10 @@
           "vacancy_translations": false,
           "candidate_readiness_summaries": true,
           "booking_requests": true,
-          "communication": true
+          "communication": true,
+          "organization_users": true,
+          "organization_people": true,
+          "organization_projects": true
         }
       },
       {

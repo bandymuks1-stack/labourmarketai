@@ -121,6 +121,9 @@ export const CLIENT_MESSAGE_ROOTS = [
   "organizationCapabilities",
   // Roster ingestion panel on /dashboard/company (people-import-panel).
   "peopleImport",
+  // The plan-cap refusal (FN-7.15: users, people, projects) rendered inside
+  // client forms (components/app/plan-cap-refusal.tsx).
+  "planCaps",
   // The work behind an organization's record (HistoryContextBlock). It renders
   // inside client sections (the profile's organization history), so its words
   // must reach the browser or the person reads raw keys.
