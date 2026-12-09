@@ -35,6 +35,11 @@ const PERSONAL_TREES = [
   "lib/worker",
   "lib/skills",
   "lib/evidence",
+  // Catalogue report 2026-12-09: CV import / structuring (how history enters
+  // the Living CV) and the person's own documents and their storage stay free,
+  // so no add-on may ever be consulted there either.
+  "lib/cv",
+  "lib/documents",
 ] as const;
 
 const FORBIDDEN: readonly RegExp[] = [

@@ -20,8 +20,9 @@ import {
  * Same ledger (`billing_subscriptions`), same RLS (owner_id = auth.uid()), same
  * dispute records as the organizations: no parallel system.
  *
- * Cheap while nothing is sold: with an empty catalogue or the person switch
- * off, no query runs at all. Any read failure degrades to "no add-ons" —
+ * Cheap while nothing is sold: with no SELLABLE add-on in the catalogue
+ * (every entry deferred, as today) or the person switch off, no query runs at
+ * all, and only sellable slugs are ever read. Any read failure degrades to "no add-ons" —
  * never an error into a page, and never a restriction of the free base.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -39,7 +40,9 @@ export async function readPersonAddOns(
   } = {},
 ): Promise<PersonAddOns> {
   const catalogue = opts.catalogue ?? PERSON_ADDON_CATALOGUE;
-  if (catalogue.length === 0) return NO_PERSON_ADDONS;
+  // A deferred add-on is never granted (person-addons-core), so it is never read.
+  const sellableSlugs = catalogue.filter((a) => a.launch === "sellable").map((a) => a.slug);
+  if (sellableSlugs.length === 0) return NO_PERSON_ADDONS;
   const config = getPersonBillingConfig();
   const personBillingActive = config.state === "stripe_test" || config.state === "stripe_live";
   if (!personBillingActive) return resolvePersonAddOns({ personBillingActive, rows: [], catalogue });
@@ -50,7 +53,7 @@ export async function readPersonAddOns(
       .eq("owner_id", profileId)
       .eq("test_mode", config.testMode)
       .is("origin_organization_id", null)
-      .in("plan_key", catalogue.map((a) => a.slug));
+      .in("plan_key", sellableSlugs);
     if (error || !Array.isArray(data)) return NO_PERSON_ADDONS;
     const rows = data as Array<PersonAddOnRow & { provider_customer_id?: string | null }>;
     // Chargeback hold applies to persons (coordinator decision 2026-12-09):

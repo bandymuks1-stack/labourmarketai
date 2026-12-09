@@ -1,7 +1,8 @@
 /**
  * OI-197 — person add-ons foundation (pure parts): catalogue, the add-on layer,
  * the person switch and the person checkout gate. A TEST-ONLY fixture add-on is
- * passed in explicitly; the real catalogue stays empty (nothing is sold).
+ * passed in explicitly; the real catalogue holds only DEFERRED entries (the
+ * recommended first set of the catalogue report 2026-12-09), so nothing is sold.
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -37,6 +38,8 @@ const FIXTURE: readonly PersonAddOnProduct[] = [
     grants: ["person_addon.test_fixture"],
     priceDisplay: "vat_inclusive",
     billing: "subscription",
+    price: { status: "open", decision: "test fixture" },
+    blockedBy: [],
   },
   {
     slug: "test_fixture_deferred",
@@ -47,6 +50,8 @@ const FIXTURE: readonly PersonAddOnProduct[] = [
     grants: ["person_addon.test_deferred"],
     priceDisplay: "vat_inclusive",
     billing: "subscription",
+    price: { status: "open", decision: "test fixture" },
+    blockedBy: ["owner_approval"],
   },
 ];
 
@@ -71,10 +76,68 @@ const ACTIVE: BillingConfig = {
 };
 
 describe("catalogue (step 3): person audience + add-on kind, nothing sold", () => {
-  it("the real person add-on catalogue is EMPTY — no product, no price, no grant", () => {
-    expect(PERSON_ADDON_CATALOGUE).toEqual([]);
+  it("the real catalogue is the recommended first set, every entry DEFERRED, no figure in code", () => {
+    expect(PERSON_ADDON_CATALOGUE.map((a) => a.slug)).toEqual(["person_ai_plus", "person_cv_languages"]);
+    for (const a of PERSON_ADDON_CATALOGUE) {
+      expect(a.launch).toBe("deferred");
+      expect(a.billing).toBe("subscription");
+      // The price is an owner decision: an open marker, never a number.
+      expect("status" in a.price && a.price.status).toBe("open");
+      expect(JSON.stringify(a.price)).not.toMatch(/\d+[.,]\d{2}|€|EUR \d/);
+      // A consumer add-on waits on owner approval, B2C terms and OSS VAT at least.
+      expect(a.blockedBy).toEqual(expect.arrayContaining(["owner_approval", "b2c_terms", "oss_vat_registration"]));
+    }
     expect(getPersonAddOn("test_fixture_addon")).toBeNull();
     expect(isPersonAddOnKey("test_fixture_addon")).toBe(false);
+  });
+
+  it("the first set grants only its own capacities (AI allowance, CV translations)", () => {
+    expect(getPersonAddOn("person_ai_plus")?.grants).toEqual(["person_addon.ai_allowance_plus"]);
+    expect(getPersonAddOn("person_cv_languages")?.grants).toEqual(["person_addon.cv_translations"]);
+    // Both are AI-backed: neither can launch before AI is live and metered per person.
+    for (const a of PERSON_ADDON_CATALOGUE) {
+      expect(a.blockedBy).toEqual(expect.arrayContaining(["ai_runtime_live", "per_person_ai_meter"]));
+    }
+    expect(getPersonAddOn("person_cv_languages")?.blockedBy).toEqual(
+      expect.arrayContaining(["cv_translation_egress_grant", "cv_translation_rendering"]),
+    );
+  });
+
+  it("INVARIANT: an add-on is sellable only with nothing left in blockedBy (real + fixtures)", () => {
+    for (const a of [...PERSON_ADDON_CATALOGUE, ...FIXTURE]) {
+      if (a.launch === "sellable") expect(a.blockedBy).toEqual([]);
+      if (a.blockedBy.length > 0) expect(a.launch).toBe("deferred");
+    }
+  });
+
+  it("real add-on slugs are known add-on keys, so their rows never read as a base plan", () => {
+    for (const a of PERSON_ADDON_CATALOGUE) {
+      expect(isPersonAddOnKey(a.slug)).toBe(true);
+      expect(productKindOf(a.slug)).toBe("addon");
+    }
+  });
+
+  it("the real deferred set grants NOTHING, even with the switch on and an active row of the person", () => {
+    const out = resolvePersonAddOns({
+      personBillingActive: true,
+      rows: PERSON_ADDON_CATALOGUE.map((a) => ({
+        plan_key: a.slug,
+        status: "active",
+        provider_subscription_id: `sub_${a.slug}`,
+        origin_organization_id: null,
+      })),
+    });
+    expect(out.addOns.size).toBe(0);
+    expect(out.grants.size).toBe(0);
+    expect(personHasAddOn(out, "person_addon.ai_allowance_plus")).toBe(false);
+    expect(personHasAddOn(out, "person_addon.cv_translations")).toBe(false);
+  });
+
+  it("the real deferred set never reaches checkout (addon_deferred), even with a price configured", () => {
+    for (const a of PERSON_ADDON_CATALOGUE) {
+      const v = evaluatePersonAddOnCheckout({ config: ACTIVE, authenticated: true, addOn: a, priceConfigured: true });
+      expect(v).toEqual({ ok: false, status: 400, reason: "addon_deferred" });
+    }
   });
 
   it("product kind: plans stay plans, add-ons are add-ons, unknown is null", () => {

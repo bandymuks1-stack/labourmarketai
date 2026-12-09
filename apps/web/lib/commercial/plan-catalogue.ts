@@ -560,8 +560,14 @@ export function getCatalogueEntry(slug: string): PlanCatalogueEntry | null {
 //   - consumer terms (B2C): prices are shown WITH VAT, a full refund ends the
 //     add-on, the chargeback hold applies (coordinator decisions 2026-12-09).
 //
-// NOTHING IS SOLD. The list below is empty on purpose: no add-on, no price, no
-// grant exists until the owner approves one AND the B2C terms are published.
+// NOTHING IS SOLD. The list below carries the RECOMMENDED first set from the
+// person add-on catalogue report (2026-12-09), every entry `deferred`: it may
+// not reach checkout and the resolver grants nothing for it. An entry turns
+// `sellable` only when the owner approves it and its price, the B2C terms are
+// published, and every `blockedBy` item is done (pinned by
+// lib/billing/person-addons-core.test.ts). As for the plans, NO money figure
+// lives here: the price is an `open` marker until the owner decides it; the
+// recommended figures are in the report and the PR, not in code.
 // A test may inject a fixture; production code reads only this list.
 
 /** Who buys a product. `PlanAudience` plus the person buying for themself. */
@@ -591,12 +597,93 @@ export interface PersonAddOnProduct {
   readonly priceDisplay: "vat_inclusive";
   /** Subscription add-ons only until the one-time purchase ledger exists (RED step 8). */
   readonly billing: "subscription";
+  /** Where the price lives. `open` until the owner decides it; never a figure in code. */
+  readonly price: PriceSource;
+  /** What must exist before the add-on may become `sellable`. Empty = nothing left. */
+  readonly blockedBy: readonly PersonAddOnBlocker[];
 }
 
-/** The person add-ons that exist. EMPTY: nothing is sold (OI-197). */
-export const PERSON_ADDON_CATALOGUE: readonly PersonAddOnProduct[] = [];
+/** Preconditions an add-on can wait on (person add-on catalogue report 2026-12-09). */
+export type PersonAddOnBlocker =
+  /** Owner approval of the add-on itself and of its price. */
+  | "owner_approval"
+  /** Lawyer-approved B2C terms with withdrawal handling (architecture §3). */
+  | "b2c_terms"
+  /** OSS (Union scheme) VAT registration for consumer sales in other EU states. */
+  | "oss_vat_registration"
+  /** `AI_PROVIDER_MODE=live` with an owner-approved provider (AI is off today). */
+  | "ai_runtime_live"
+  /** A per-person monthly euro meter over `usage_cost_events.profile_id`
+   *  with a free base allowance; today personal runs have only the global cap. */
+  | "per_person_ai_meter"
+  /** Owner egress grant for the person's own CV text to the translation provider. */
+  | "cv_translation_egress_grant"
+  /** A translated rendering of the Living CV next to the original (never replacing it). */
+  | "cv_translation_rendering";
 
-/** The add-on with this slug in `catalogue` (default: the real, empty list). */
+const ADDON_PRICE_OPEN: OpenMarker = {
+  status: "open",
+  decision: "OI-197 owner price decision (person add-on catalogue report 2026-12-09)",
+};
+
+/** Blockers every consumer add-on shares while person billing is not launched. */
+const CONSUMER_LAUNCH_BLOCKERS: readonly PersonAddOnBlocker[] = [
+  "owner_approval",
+  "b2c_terms",
+  "oss_vat_registration",
+];
+
+/**
+ * The person add-ons (OI-197). The RECOMMENDED first set, all `deferred`:
+ * nothing is sold, the resolver grants nothing and checkout refuses
+ * `addon_deferred`. Each one ADDS optional capacity next to the free base and
+ * never owns a base feature: CV import, message translation, journal, Living
+ * CV, documents, evidence, verification requests and export stay free and
+ * never read the add-on layer (lib/guards/person-addons-never-gate-history.test.ts).
+ */
+export const PERSON_ADDON_CATALOGUE: readonly PersonAddOnProduct[] = [
+  {
+    // AI Plus: a larger personal AI allowance for OPTIONAL generative help
+    // (application and follow-up drafts, match and market explanations). The
+    // free allowance stays; tasks that build or protect the person's own
+    // record (CV import / structuring, translation of messages from an
+    // employer) are never counted against any personal allowance.
+    slug: "person_ai_plus",
+    audience: "person",
+    kind: "addon",
+    launch: "deferred",
+    labelKey: "person_ai_plus",
+    grants: ["person_addon.ai_allowance_plus"],
+    priceDisplay: "vat_inclusive",
+    billing: "subscription",
+    price: ADDON_PRICE_OPEN,
+    blockedBy: [...CONSUMER_LAUNCH_BLOCKERS, "ai_runtime_live", "per_person_ai_meter"],
+  },
+  {
+    // CV in more languages: a translated RENDERING of the person's own Living
+    // CV free text for employers abroad. The original CV, its structured
+    // skills and occupations and every export stay free and unchanged; the
+    // translation is an extra view next to the original, never a record.
+    slug: "person_cv_languages",
+    audience: "person",
+    kind: "addon",
+    launch: "deferred",
+    labelKey: "person_cv_languages",
+    grants: ["person_addon.cv_translations"],
+    priceDisplay: "vat_inclusive",
+    billing: "subscription",
+    price: ADDON_PRICE_OPEN,
+    blockedBy: [
+      ...CONSUMER_LAUNCH_BLOCKERS,
+      "ai_runtime_live",
+      "per_person_ai_meter",
+      "cv_translation_egress_grant",
+      "cv_translation_rendering",
+    ],
+  },
+];
+
+/** The add-on with this slug in `catalogue` (default: the real list; deferred entries included). */
 export function getPersonAddOn(
   slug: string,
   catalogue: readonly PersonAddOnProduct[] = PERSON_ADDON_CATALOGUE,

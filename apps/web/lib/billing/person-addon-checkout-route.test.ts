@@ -1,6 +1,6 @@
 /**
  * OI-197 — the checkout route's person add-on branch, every collaborator
- * mocked, with a TEST-ONLY fixture add-on (the real catalogue is empty).
+ * mocked, with a TEST-ONLY fixture add-on (the real catalogue holds only deferred add-ons).
  *
  *   - switch off (default) → 403 `person_billing_disabled`, nothing else runs;
  *   - switch on, a person with NO role row → the gate admits, the buyer type is

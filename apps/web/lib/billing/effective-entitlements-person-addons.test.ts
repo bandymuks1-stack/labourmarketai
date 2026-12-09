@@ -1,7 +1,7 @@
 /**
  * OI-197 — the add-on layer of the effective entitlements, server read.
  *
- * Pins, with a TEST-ONLY fixture add-on (the real catalogue is empty):
+ * Pins, with a TEST-ONLY fixture add-on (the real catalogue holds only deferred add-ons):
  *   1. a person's add-ons resolve from their IDENTITY: the same person gets the
  *      same add-ons in the personal workspace and in an organization workspace,
  *      whatever roles they hold (no role, workspace or organization filter in
@@ -10,7 +10,7 @@
  *      never read as the person's base plan;
  *   3. the person switch is OFF by default: nothing is granted and nothing is
  *      even read;
- *   4. with the real (empty) catalogue no add-on query runs at all.
+ *   4. with no sellable add-on in the catalogue no add-on query runs at all.
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
@@ -30,7 +30,7 @@ const state = vi.hoisted(() => ({
   subject: null as unknown,
   calls: [] as Call[],
   rows: [] as Array<Record<string, unknown>>,
-  catalogueOn: true,
+  catalogueOn: true as boolean | "real",
 }));
 
 const FIXTURE = vi.hoisted(() => [
@@ -51,10 +51,13 @@ vi.mock("@/lib/commercial/plan-catalogue", async (importOriginal) => {
   return {
     ...orig,
     get PERSON_ADDON_CATALOGUE() {
+      if (state.catalogueOn === "real") return orig.PERSON_ADDON_CATALOGUE;
       return state.catalogueOn ? FIXTURE : [];
     },
     getPersonAddOn: (slug: string, cat?: readonly { slug: string }[]) =>
-      (cat ?? (state.catalogueOn ? FIXTURE : [])).find((a) => a.slug === slug) ?? null,
+      (cat ??
+        (state.catalogueOn === "real" ? orig.PERSON_ADDON_CATALOGUE : state.catalogueOn ? FIXTURE : [])
+      ).find((a) => a.slug === slug) ?? null,
   };
 });
 
@@ -197,11 +200,26 @@ describe("switch off by default", () => {
     expect(addOnReads()).toHaveLength(0);
   });
 
-  it("the real (empty) catalogue → no add-on query at all", async () => {
+  it("an empty catalogue → no add-on query at all", async () => {
     state.catalogueOn = false;
     const ent = await getEffectiveEntitlements();
     expect(ent.personAddOns?.addOns.size).toBe(0);
     expect(addOnReads()).toHaveLength(0);
+  });
+
+  it("the REAL catalogue (deferred first set) with the switch ON → no add-on query, nothing granted, base plan unchanged", async () => {
+    state.catalogueOn = "real";
+    state.rows = [
+      { ...ADDON_ROW, plan_key: "person_ai_plus", provider_subscription_id: "sub_ai" },
+      { ...ADDON_ROW, plan_key: "person_cv_languages", provider_subscription_id: "sub_cv" },
+    ];
+    const ent = await getEffectiveEntitlements();
+    expect(ent.personAddOns?.addOns.size).toBe(0);
+    expect(ent.personAddOns?.grants.size).toBe(0);
+    expect(addOnReads()).toHaveLength(0);
+    // A deferred add-on row is still an add-on key: it is never read as the base plan.
+    expect(ent.effectivePlanKey).not.toBe("person_ai_plus");
+    expect(ent.effectivePlanKey).not.toBe("person_cv_languages");
   });
 
   it("env: BILLING_PERSON_ENABLED defaults to off", async () => {
