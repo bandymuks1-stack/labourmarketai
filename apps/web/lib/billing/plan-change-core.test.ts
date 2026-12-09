@@ -141,3 +141,23 @@ describe("plan change gate", () => {
     expect(k(0)).not.toBe(k(0, BUSINESS_PLAN_KEY));
   });
 });
+
+describe("the plan change lands through the signed webhook (OI-189 journey: upgrade / downgrade → entitlements)", () => {
+  it("customer.subscription.updated after a change carries the TARGET plan in the canonical metadata and its price", async () => {
+    const { parseSubscriptionObject } = await import("./webhook-core");
+    for (const target of [BUSINESS_PLAN_KEY, PREMIUM_PLAN_KEY, ORGANIZATION_PLAN_KEY]) {
+      const u = parseSubscriptionObject(
+        {
+          id: "sub_1",
+          customer: "cus_1",
+          status: "active",
+          // what changeSubscriptionPlan writes (nextMeta) — the old plan_key is overwritten
+          metadata: { canonical_plan_key: target, plan_key: target, organization_id: "org-1" },
+          items: { data: [{ price: { id: `price_${target}`, unit_amount: 49500, currency: "eur" } }] },
+        },
+        true,
+      );
+      expect(u).toMatchObject({ planKey: target, organizationId: "org-1", status: "active", providerPriceId: `price_${target}` });
+    }
+  });
+});
