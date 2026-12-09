@@ -1,7 +1,9 @@
 -- Rollback of 20261209150000_needs_board_type_synthetic_offer_guard_v1:
 -- drops the v3 board reader and restores offer_team_to_demand_v1 to its
 -- production body verbatim (md5(prosrc) 05deea94896a7c98270de9a8df54ad05,
--- = 20261020010000_demand_company_one_rule_v1). No data is touched:
+-- = 20261020010000_demand_company_one_rule_v1): the caller rule is again
+-- team / company / agency (an 'other' organization can no longer offer) and
+-- the synthetic-offerer refusal is gone. No data is touched:
 -- offers made while the migration was live stay as they are.
 
 begin;

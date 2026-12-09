@@ -13,7 +13,7 @@
 -- tell a subcontract need from a hiring need.
 -- WHAT: list_open_needs_for_offer_v3(uuid) - NEW, next to v2 (a RETURNS TABLE
 -- cannot change in place). It is v2's production body (md5 checked below)
--- with three more columns, each a CLOSED vocabulary of the need's
+-- with 'other' in the caller rule (see below) and three more columns, each a CLOSED vocabulary of the need's
 -- payload.structured_v2, anything else NULL:
 --   opportunity_type  employment | temporary_assignment | project_work |
 --                     subcontract | service_request | internship | apprenticeship
@@ -31,16 +31,27 @@
 -- the board, and offer_team_to_demand_v1 had no fixture check, so a QA walk
 -- that picked the wrong row could write an offer on a real need.
 -- WHAT: offer_team_to_demand_v1 - same signature, production body (md5
--- checked below) plus one condition: when the offerer is synthetic
+-- checked below) plus 'other' in the caller rule (below) and one
+-- condition: when the offerer is synthetic
 -- (is_synthetic_viewer_v1(), or is_synthetic_fixture_label_v1 on the offering
 -- organization's own names), the need must be synthetic too
 -- (demand_is_synthetic_fixture_v1); otherwise the same single refusal word
 -- 'demand_not_offerable'. A real organization is unchanged.
 --
+-- 'other' ORGANIZATIONS (owner decision 2026-12-09): subcontract needs must
+-- reach every company able to provide the service, whether it is registered
+-- as an agency, a construction company or another service provider. The
+-- caller rule of v3 AND of offer_team_to_demand_v1 (which makes an
+-- organization offer for every non-team type) admits organization_type
+-- 'other' next to team / company / agency. Nothing else in the rule moves:
+-- the caller must still manage or own the offering organization, and the need
+-- must still be submitted, of a verified company and not the caller's own.
+-- v2 keeps its old rule.
+--
 -- WHAT IS NOT DONE: no table, policy or row change; no grant widening (v3 is
 -- for signed-in callers, like v2). The board's rows are unchanged: a
--- synthetic viewer still sees real needs (it can no longer offer on them).
--- Organization type 'other' stays excluded (an owner decision, audit F4).
+-- synthetic viewer still sees real needs, no more than any organization sees
+-- (decided by the coordinator 2026-12-09); it can no longer offer on them.
 --
 -- ROLLBACK: supabase/rollbacks/20261209150000_needs_board_type_synthetic_offer_guard_v1.down.sql
 -- (drops v3, restores offer_team_to_demand_v1 verbatim; touches no data).
@@ -68,8 +79,9 @@ begin
 end;
 $check$;
 
--- 1. The open-needs board, v3: v2's rows, caller rule and filters, plus three
---    closed-vocabulary columns. v2 stays as it is for running callers.
+-- 1. The open-needs board, v3: v2's rows and filters, v2's caller rule plus
+--    organization_type 'other', and three closed-vocabulary columns. v2 stays
+--    as it is for running callers.
 CREATE OR REPLACE FUNCTION public.list_open_needs_for_offer_v3(p_team_org_id uuid)
  RETURNS TABLE(request_id uuid, role_text text, country text, team_size integer, start_period text, duration text, language_requirement text, need_skill_slugs text[], required_tools text[], created_at timestamp with time zone, open_offer_id uuid, open_offer_status text, opportunity_type text, target_supply text, engagement_form text)
  LANGUAGE plpgsql
@@ -83,12 +95,13 @@ begin
   if uid is null then
     raise exception 'Not authenticated' using errcode = '42501';
   end if;
-  -- The same caller rule as list_open_demand_for_team_offer_v1: a manager or
-  -- the owner of the team / company / agency that would make the offer.
+  -- The caller rule of list_open_demand_for_team_offer_v1 plus 'other'
+  -- (owner decision 2026-12-09): a manager or the owner of the team /
+  -- company / agency / other organization that would make the offer.
   if not coalesce((
        exists (select 1 from public.organizations o
                 where o.id = p_team_org_id
-                  and o.organization_type in ('team', 'company', 'agency'))
+                  and o.organization_type in ('team', 'company', 'agency', 'other'))
        and (public.manages_organization(p_team_org_id)
             or exists (select 1 from public.organizations o
                         where o.id = p_team_org_id and o.owner_profile_id = uid))
@@ -181,8 +194,9 @@ revoke all on function public.list_open_needs_for_offer_v3(uuid) from public;
 revoke all on function public.list_open_needs_for_offer_v3(uuid) from anon;
 grant execute on function public.list_open_needs_for_offer_v3(uuid) to authenticated;
 
--- 2. offer_team_to_demand_v1: the production body plus the synthetic-offerer
---    refusal. Same signature, return type and grants.
+-- 2. offer_team_to_demand_v1: the production body plus 'other' in the caller
+--    rule (an 'other' organization offers as offer_kind 'organization') and
+--    the synthetic-offerer refusal. Same signature, return type and grants.
 CREATE OR REPLACE FUNCTION public.offer_team_to_demand_v1(p_team_org_id uuid, p_request_id uuid, p_note text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -208,7 +222,7 @@ begin
   if not coalesce((
        exists (select 1 from public.organizations o
                 where o.id = p_team_org_id
-                  and o.organization_type in ('team', 'company', 'agency'))
+                  and o.organization_type in ('team', 'company', 'agency', 'other'))
        and (public.manages_organization(p_team_org_id)
             or exists (select 1 from public.organizations o
                         where o.id = p_team_org_id and o.owner_profile_id = uid))

@@ -49,6 +49,8 @@ SY=f6000000-0000-4000-8000-000000000002    # owner of a fixture-labelled organiz
 CL=f6000000-0000-4000-8000-000000000003    # the real need's poster
 FX=f6000000-0000-4000-8000-000000000004    # the fixture need's poster
 OUT=f6000000-0000-4000-8000-000000000005   # signed-in outsider, manages nothing
+OT=f6000000-0000-4000-8000-000000000006    # owner of an organization of type 'other' (a service provider)
+OTORG=f7000000-0000-4000-8000-000000000005
 SORG=f7000000-0000-4000-8000-000000000001; SYORG=f7000000-0000-4000-8000-000000000002
 CLORG=f7000000-0000-4000-8000-000000000003; FXORG=f7000000-0000-4000-8000-000000000004
 CLC=f8000000-0000-4000-8000-000000000003; FXC=f8000000-0000-4000-8000-000000000004
@@ -61,9 +63,9 @@ cleanup() {
   su "set session_replication_role = replica;
       delete from public.team_demand_offers where request_id in ('$REQ','$REQBAD','$REQFX');
       delete from public.customer_requests where id in ('$REQ','$REQBAD','$REQFX');
-      delete from public.organizations where id in ('$SORG','$SYORG','$CLORG','$FXORG');
+      delete from public.organizations where id in ('$SORG','$SYORG','$CLORG','$FXORG','$OTORG');
       delete from public.companies where id in ('$CLC','$FXC');
-      delete from auth.users where id in ('$S','$SY','$CL','$FX','$OUT');" >/dev/null
+      delete from auth.users where id in ('$S','$SY','$CL','$FX','$OUT','$OT');" >/dev/null
 }
 seed() {
   cleanup
@@ -73,8 +75,9 @@ seed() {
                ('00000000-0000-0000-0000-000000000000','$SY','authenticated','authenticated','proof-sy@example.test',now(),now()),
                ('00000000-0000-0000-0000-000000000000','$CL','authenticated','authenticated','proof-cl@example.test',now(),now()),
                ('00000000-0000-0000-0000-000000000000','$FX','authenticated','authenticated','proof-fx@example.test',now(),now()),
-               ('00000000-0000-0000-0000-000000000000','$OUT','authenticated','authenticated','proof-out@example.test',now(),now());
-      insert into public.profiles (id) values ('$S'),('$SY'),('$CL'),('$FX'),('$OUT') on conflict (id) do nothing;
+               ('00000000-0000-0000-0000-000000000000','$OUT','authenticated','authenticated','proof-out@example.test',now(),now()),
+               ('00000000-0000-0000-0000-000000000000','$OT','authenticated','authenticated','proof-ot@example.test',now(),now());
+      insert into public.profiles (id) values ('$S'),('$SY'),('$CL'),('$FX'),('$OUT'),('$OT') on conflict (id) do nothing;
       insert into public.companies (id, profile_id, legal_name, display_name, country, verification_status, company_type)
         values ('$CLC','$CL','$CLIENT UAB','$CLIENT','LT','verified','construction'),
                ('$FXC','$FX','QA-SYNTHETIC Proof Fixture Client','QA-SYNTHETIC Proof Fixture Client','LT','verified','construction');
@@ -82,7 +85,8 @@ seed() {
         values ('$SORG','$S','company','Proof Subcontractor UAB','Proof Subcontractor','LT',null),
                ('$SYORG','$SY','company','QA-SYNTHETIC Proof Offerer','QA-SYNTHETIC Proof Offerer','LT',null),
                ('$CLORG','$CL','company','$CLIENT UAB','$CLIENT','LT','$CLC'),
-               ('$FXORG','$FX','company','QA-SYNTHETIC Proof Fixture Client','QA-SYNTHETIC Proof Fixture Client','LT','$FXC');
+               ('$FXORG','$FX','company','QA-SYNTHETIC Proof Fixture Client','QA-SYNTHETIC Proof Fixture Client','LT','$FXC'),
+               ('$OTORG','$OT','other','Proof Services UAB','Proof Services','LT',null);
       insert into public.customer_requests (id, profile_id, title, role_or_work_type, country, team_size, start_period,
                                             notes, need_summary, status, kind, organization_id, payload)
         values ('$REQ','$CL','Facade crew','facade-installer','LT',6,'flexible','Call $CLIENT on +370 600 00000',
@@ -99,6 +103,8 @@ seed() {
 V3="select concat_ws('|', coalesce(opportunity_type,'-'), coalesce(target_supply,'-'), coalesce(engagement_form,'-')) from public.list_open_needs_for_offer_v3('$SORG') where request_id ="
 V3TEXT="select bool_or(row_to_json(r)::text ilike '%$CLIENT%' or row_to_json(r)::text ilike '%+370%' or row_to_json(r)::text ilike '%Main street%' or row_to_json(r)::text ilike '%Facade crew%')::text from public.list_open_needs_for_offer_v3('$SORG') r;"
 OFFER() { echo "select public.offer_team_to_demand_v1('$1','$2')->>'outcome';"; }
+# The offer as the 'other' organization's owner, then (same rolled-back transaction) its kind read back as the superuser.
+OFFERKIND="select public.offer_team_to_demand_v1('$OTORG','$REQ')->>'outcome'; reset role; select o.offer_kind from public.team_demand_offers o where o.team_org_id = '$OTORG' and o.request_id = '$REQ' and o.status = 'offered';"
 
 echo "== BEFORE (prior bodies): the gaps exist"
 apply "$DOWN"
@@ -107,6 +113,8 @@ check "v3 does not exist" "true" "$(su "select (to_regprocedure('public.list_ope
 check "the offer door has its production body" "05deea94896a7c98270de9a8df54ad05" "$(su "select md5(prosrc) from pg_proc where oid = 'public.offer_team_to_demand_v1(uuid,uuid,text)'::regprocedure")"
 check "gap: a fixture-labelled organization can offer on a real need" "created" "$(as $SY "$(OFFER $SYORG $REQ)")"
 check "gap: a QA identity can offer on a real need" "created" "$(as qa:$S "$(OFFER $SORG $REQ)")"
+check "before: an 'other' organization gets zero rows on v2" "0" "$(as $OT "select count(*) from public.list_open_needs_for_offer_v2('$OTORG');")"
+has "before: an 'other' organization cannot offer" "Not authorized to offer" "$(as $OT "$(OFFER $OTORG $REQ)")"
 
 echo "== AFTER (migration)"
 apply "$UP"
@@ -126,6 +134,11 @@ check "no JWT: v3 refused" "ERROR:  Not authenticated" "$(as nojwt "select count
 check "a real organization still offers on a real need" "created" "$(as $S "$(OFFER $SORG $REQ)")"
 has "a fixture-labelled organization cannot offer on a real need" "demand_not_offerable" "$(as $SY "$(OFFER $SYORG $REQ)")"
 has "a QA identity cannot offer on a real need" "demand_not_offerable" "$(as qa:$S "$(OFFER $SORG $REQ)")"
+check "an 'other' organization's owner sees the subcontract need on v3" "subcontract|company|company_subcontract" "$(as $OT "select concat_ws('|', opportunity_type, target_supply, engagement_form) from public.list_open_needs_for_offer_v3('$OTORG') where request_id = '$REQ';")"
+check "v2 keeps its rule: an 'other' organization still gets zero rows on v2" "0" "$(as $OT "select count(*) from public.list_open_needs_for_offer_v2('$OTORG');")"
+check "an 'other' organization offers (organization kind)" "organization" "$(as $OT "$OFFERKIND")"
+check "a non-manager gets zero rows for the 'other' organization" "0" "$(as $OUT "select count(*) from public.list_open_needs_for_offer_v3('$OTORG');")"
+has "a non-manager cannot offer for the 'other' organization" "Not authorized to offer" "$(as $OUT "$(OFFER $OTORG $REQ)")"
 check "a fixture-labelled organization offers on a fixture need" "created" "$(as $SY "$(OFFER $SYORG $REQFX)")"
 check "a QA identity offers on a fixture need" "created" "$(as qa:$S "$(OFFER $SORG $REQFX)")"
 
@@ -133,6 +146,7 @@ echo "== ROLLBACK"
 apply "$DOWN"
 check "rollback: v3 dropped" "true" "$(su "select (to_regprocedure('public.list_open_needs_for_offer_v3(uuid)') is null)::text")"
 check "rollback: the offer door is the production body again" "05deea94896a7c98270de9a8df54ad05" "$(su "select md5(prosrc) from pg_proc where oid = 'public.offer_team_to_demand_v1(uuid,uuid,text)'::regprocedure")"
+has "rollback: an 'other' organization can no longer offer" "Not authorized to offer" "$(as $OT "$(OFFER $OTORG $REQ)")"
 check "rollback: anon still has no EXECUTE on the offer door" "false" "$(su "select has_function_privilege('anon','public.offer_team_to_demand_v1(uuid,uuid,text)','execute')::text")"
 
 echo "== RE-APPLY"

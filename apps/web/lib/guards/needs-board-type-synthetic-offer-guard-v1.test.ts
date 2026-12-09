@@ -46,6 +46,8 @@ const V3 = fnBlock(UP, "list_open_needs_for_offer_v3");
 const V2 = fnBlock(V2_BASE, "list_open_needs_for_offer_v2");
 const OFFER = fnBlock(UP, "offer_team_to_demand_v1");
 const OFFER_PROD = fnBlock(OFFER_BASE, "offer_team_to_demand_v1");
+const RULE_OLD = "and o.organization_type in ('team', 'company', 'agency'))";
+const RULE_NEW = "and o.organization_type in ('team', 'company', 'agency', 'other'))";
 
 describe("the migration is an acknowledged RED draft, checked against production", () => {
   it("carries the @human-gate-approved acknowledgement (not owner approval)", () => {
@@ -84,6 +86,11 @@ describe("F4: v3 says what kind of need, never whose", () => {
   it("is v2's production body plus the three closed-vocabulary columns and nothing else", () => {
     const stripped = V3
       .replace("public.list_open_needs_for_offer_v3(", "public.list_open_needs_for_offer_v2(")
+      .replace(RULE_NEW, RULE_OLD)
+      .replace(
+        "  -- The caller rule of list_open_demand_for_team_offer_v1 plus 'other'\n  -- (owner decision 2026-12-09): a manager or the owner of the team /\n  -- company / agency / other organization that would make the offer.\n",
+        "  -- The same caller rule as list_open_demand_for_team_offer_v1: a manager or\n  -- the owner of the team / company / agency that would make the offer.\n",
+      )
       .replace(", opportunity_type text, target_supply text, engagement_form text)", ")")
       .replace(/\n {2}-- v3 \(20261209150000\)[^\n]*\n(?: {2}--[^\n]*\n){3}/, "\n")
       .replace(/o\.status,\n\s+case when[\s\S]*?\n\s+end,\n\s+case when[\s\S]*?\n\s+end,\n\s+case when[\s\S]*?\n\s+end\n/, "o.status\n");
@@ -123,6 +130,7 @@ describe("F4: v3 says what kind of need, never whose", () => {
 describe("F8: a synthetic offerer offers only on a synthetic need", () => {
   it("is the production body plus the synthetic-offerer lines only", () => {
     const stripped = OFFER
+      .replace(RULE_NEW, RULE_OLD)
       .replace("  v_synthetic_offerer boolean;\n", "")
       .replace(/\n {2}-- QA WRITE SAFETY[\s\S]*?is_synthetic_fixture_label_v1\(o\.display_name, o\.legal_name\)\);\n/, "")
       .replace(
@@ -152,6 +160,41 @@ describe("F8: a synthetic offerer offers only on a synthetic need", () => {
     expect(OFFER).toMatch(/^CREATE OR REPLACE FUNCTION public\.offer_team_to_demand_v1\(p_team_org_id uuid, p_request_id uuid, p_note text DEFAULT NULL::text\)\n RETURNS jsonb/);
     expect(UP).toContain("revoke all on function public.offer_team_to_demand_v1(uuid, uuid, text) from public, anon;");
     expect(UP).toContain("grant execute on function public.offer_team_to_demand_v1(uuid, uuid, text) to authenticated;");
+  });
+});
+
+describe("'other' organizations reach the board and may offer (owner decision 2026-12-09)", () => {
+  it("v3 and the offer door admit organization_type 'other'; v2 keeps its rule", () => {
+    expect(V3.split(RULE_NEW).length - 1).toBe(1);
+    expect(OFFER.split(RULE_NEW).length - 1).toBe(1);
+    expect(V3).not.toContain(RULE_OLD);
+    expect(OFFER).not.toContain(RULE_OLD);
+    expect(V2).toContain(RULE_OLD);
+    expect(UP).not.toMatch(/FUNCTION public\.list_open_needs_for_offer_v2\(/);
+  });
+
+  it("the rest of the caller rule is unchanged: manager or owner of the offering organization", () => {
+    for (const [name, b] of [["v3", V3], ["offer", OFFER]] as const) {
+      expect(b, name).toMatch(
+        /and \(public\.manages_organization\(p_team_org_id\)\s+or exists \(select 1 from public\.organizations o\s+where o\.id = p_team_org_id and o\.owner_profile_id = uid\)\)/,
+      );
+    }
+    // the need rule is untouched (verified company, submitted, not the caller's own)
+    expect(OFFER).toContain("c.verification_status = 'verified'");
+    expect(OFFER).toContain("cr.status = 'submitted'");
+    expect(OFFER).toContain("cr.organization_id is distinct from p_team_org_id");
+  });
+
+  it("an 'other' organization offers as an organization, never as a brigade", () => {
+    expect(OFFER).toContain("select case when o.organization_type = 'team' then 'team' else 'organization' end");
+  });
+
+  it("the db-proof covers 'other' admitted and a non-manager refused", () => {
+    const proof = read(PROOF);
+    expect(proof).toMatch(/an 'other' organization's owner sees the subcontract need/);
+    expect(proof).toMatch(/an 'other' organization offers \(organization kind\)/);
+    expect(proof).toMatch(/a non-manager cannot offer for the 'other' organization/);
+    expect(proof).toMatch(/a non-manager gets zero rows for the 'other' organization/);
   });
 });
 
