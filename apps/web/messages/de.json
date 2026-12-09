@@ -11675,7 +11675,7 @@
       "downgrade": "Zum Periodenende zu {plan} wechseln",
       "working": "Wird gewechselt…",
       "error": "Der Tarif konnte nicht gewechselt werden",
-      "note": "Ein Upgrade gilt sofort, Stripe berechnet die Differenz für den Rest der Periode. Ein kleinerer Tarif gilt ab dem Ende der bezahlten Periode. Nichts, was Sie erfasst haben, wird gelöscht.",
+      "note": "Ein Upgrade gilt sofort; Stripe setzt die anteilige Differenz für den Rest der Periode auf Ihre nächste Rechnung. Ein kleinerer Tarif gilt ab dem Ende der bezahlten Periode. Nichts, was Sie erfasst haben, wird gelöscht.",
       "doneNow": "Tarif gewechselt. Er erscheint hier, sobald der Zahlungsanbieter ihn bestätigt.",
       "donePeriodEnd": "Der Wechsel ist zum Ende der laufenden Periode geplant.",
       "keep": "Bei {plan} bleiben (storniert einen geplanten Wechsel zu einem kleineren Tarif)",

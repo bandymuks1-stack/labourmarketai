@@ -11675,7 +11675,7 @@
       "downgrade": "Przejdź na {plan} z końcem okresu",
       "working": "Zmieniamy…",
       "error": "Nie udało się zmienić planu",
-      "note": "Większy plan obowiązuje od razu, a Stripe nalicza różnicę za resztę okresu. Mniejszy plan obowiązuje od końca opłaconego okresu. Nic z tego, co zapisano, nie jest usuwane.",
+      "note": "Większy plan obowiązuje od razu; Stripe dolicza proporcjonalną różnicę za resztę okresu do następnej faktury. Mniejszy plan obowiązuje od końca opłaconego okresu. Nic z tego, co zapisano, nie jest usuwane.",
       "doneNow": "Plan zmieniony. Pojawi się tutaj, gdy operator płatności to potwierdzi.",
       "donePeriodEnd": "Zmiana jest zaplanowana na koniec bieżącego okresu.",
       "keep": "Zostań przy {plan} (anuluje zaplanowane przejście na mniejszy plan)",
