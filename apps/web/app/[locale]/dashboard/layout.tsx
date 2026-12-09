@@ -366,7 +366,10 @@ export default async function DashboardLayout({
         <Suspense key={workspace.activeWorkspaceId} fallback={null}>
           <SpineStream activeRole={activeRole} workspaceId={workspace.activeWorkspaceId} />
         </Suspense>
-        <SessionTelemetry />
+        {/* After onboarding: the signup_completed repair runs in every
+            signed-in product layout (this one and cv/layout.tsx), never on a
+            registration / auth / onboarding / invite / oauth path. */}
+        <SessionTelemetry signupRepair />
         {/* A page from the build before a deploy reloads once instead of
             failing its next action ("Failed to find Server Action"). */}
         <StaleBuildRecovery />

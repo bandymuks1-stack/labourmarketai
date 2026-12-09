@@ -138,12 +138,12 @@ grant execute on function public.t_receipts(uuid) to authenticated;
 -- LC2G: GOOGLE (Gmail) registration while the link is live -> onboarding left unfinished ->
 -- the link lapses -> the person returns with Google within 90 days -> revived and accepted once.
 insert into public.invitations (id, invitation_type, invited_email, external_source_slug, created_at, expires_at, status, max_uses, declared_context, token_hash)
-values ('10000000-0000-0000-0000-000000003601', 'join_platform', 'lc2g@gmail.com', 'lc2p', now() - interval '2 days', now() + interval '12 days', 'pending', 1, '{"trades":["tiler"]}',
+values ('10000000-0000-0000-0000-000000003601', 'join_platform', 'test-lc2g@gmail.com', 'lc2p', now() - interval '2 days', now() + interval '12 days', 'pending', 1, '{"trades":["tiler"]}',
         encode(extensions.digest('tok-lc2g', 'sha256'), 'hex'));
-select pg_temp.mk_user('00000000-0000-0000-0000-000000003601', 'lc2g@gmail.com', '1 hour', null);
-select pg_temp.mk_google('00000000-0000-0000-0000-000000003601', 'lc2g@gmail.com', '1 hour', '1 minute');
+select pg_temp.mk_user('00000000-0000-0000-0000-000000003601', 'test-lc2g@gmail.com', '1 hour', null);
+select pg_temp.mk_google('00000000-0000-0000-0000-000000003601', 'test-lc2g@gmail.com', '1 hour', '1 minute');
 set role authenticated;
-select public.t_as_s('00000000-0000-0000-0000-000000003601', 'lc2g@gmail.com', '50000000-0000-0000-0000-000000003601', 'oauth', public.t_gts('00000000-0000-0000-0000-000000003601'));
+select public.t_as_s('00000000-0000-0000-0000-000000003601', 'test-lc2g@gmail.com', '50000000-0000-0000-0000-000000003601', 'oauth', public.t_gts('00000000-0000-0000-0000-000000003601'));
 insert into r values ('LC2G register (Google, link live): the callback records the invitation receipt', (public.confirm_my_email_v1(true)) ->> 'outcome', 'checked');
 insert into r values ('LC2G receipt written once for the live referral', public.t_receipts('00000000-0000-0000-0000-000000003601'), '1');
 insert into r values ('LC2G a second callback writes no second receipt', (public.confirm_my_email_v1(true)) ->> 'outcome' || '/' || public.t_receipts('00000000-0000-0000-0000-000000003601'), 'checked/1');
@@ -156,7 +156,7 @@ insert into r values ('LC2G unfinished onboarding: onboarded_at still empty', (s
 -- the person returns: a new Google sign-in, a new session
 select pg_temp.google_sign_in('00000000-0000-0000-0000-000000003601');
 set role authenticated;
-select public.t_as_s('00000000-0000-0000-0000-000000003601', 'lc2g@gmail.com', '50000000-0000-0000-0000-000000003602', 'oauth', public.t_gts('00000000-0000-0000-0000-000000003601'));
+select public.t_as_s('00000000-0000-0000-0000-000000003601', 'test-lc2g@gmail.com', '50000000-0000-0000-0000-000000003602', 'oauth', public.t_gts('00000000-0000-0000-0000-000000003601'));
 insert into r values ('LC2G returned within 90 days: rule revives', public.invitation_registered_in_time_v1('10000000-0000-0000-0000-000000003601')::text, 'true');
 insert into r values ('LC2G returned: preview shows the link lapsed', (public.get_invitation_preview_v2('tok-lc2g')) ->> 'status', 'expired');
 insert into r values ('LC2G returned: revived row listed with accept_until = expiry + 90 days',
@@ -169,7 +169,7 @@ insert into r values ('LC2G onboarding with the link in next: token door accepts
 insert into r values ('LC2G repeat by id with revival', public.t_oc(public.accept_invitation_by_id_v2('10000000-0000-0000-0000-000000003601', true)), 'already_accepted');
 reset role;
 insert into r values ('LC2G one person, one profile, one acceptance, expiry date unchanged',
-  (select count(*)::text from public.profiles where lower(email) = 'lc2g@gmail.com') || '/' ||
+  (select count(*)::text from public.profiles where lower(email) = 'test-lc2g@gmail.com') || '/' ||
   (select count(*)::text from public.invitation_acceptances where invitation_id = '10000000-0000-0000-0000-000000003601') || '/' ||
   (select status || ':' || use_count || ':' || (expires_at < now())::text from public.invitations where id = '10000000-0000-0000-0000-000000003601'), '1/1/accepted:1:true');
 
@@ -194,13 +194,13 @@ reset role;
 -- LC2N: Google registrant WITHOUT a receipt (registered before this change), whose last Google
 -- observation is AFTER the lapse (signs in with Google again) -> refused, nothing written.
 insert into public.invitations (id, invitation_type, invited_email, external_source_slug, created_at, expires_at, status, max_uses, declared_context, token_hash)
-values ('10000000-0000-0000-0000-000000003621', 'join_platform', 'lc2n@gmail.com', 'lc2p', now() - interval '42 days', now() - interval '28 days', 'pending', 1, '{"x":1}',
+values ('10000000-0000-0000-0000-000000003621', 'join_platform', 'test-lc2n@gmail.com', 'lc2p', now() - interval '42 days', now() - interval '28 days', 'pending', 1, '{"x":1}',
         encode(extensions.digest('tok-lc2n', 'sha256'), 'hex'));
-select pg_temp.mk_user('00000000-0000-0000-0000-000000003621', 'lc2n@gmail.com', '41 days', null);
-select pg_temp.mk_google('00000000-0000-0000-0000-000000003621', 'lc2n@gmail.com', '41 days', '30 days');
+select pg_temp.mk_user('00000000-0000-0000-0000-000000003621', 'test-lc2n@gmail.com', '41 days', null);
+select pg_temp.mk_google('00000000-0000-0000-0000-000000003621', 'test-lc2n@gmail.com', '41 days', '30 days');
 select pg_temp.google_sign_in('00000000-0000-0000-0000-000000003621');
 set role authenticated;
-select public.t_as_s('00000000-0000-0000-0000-000000003621', 'lc2n@gmail.com', '50000000-0000-0000-0000-000000003621', 'oauth', public.t_gts('00000000-0000-0000-0000-000000003621'));
+select public.t_as_s('00000000-0000-0000-0000-000000003621', 'test-lc2n@gmail.com', '50000000-0000-0000-0000-000000003621', 'oauth', public.t_gts('00000000-0000-0000-0000-000000003621'));
 insert into r values ('LC2N no live receipt, Google observation after the lapse: rule false', public.invitation_registered_in_time_v1('10000000-0000-0000-0000-000000003621')::text, 'false');
 insert into r values ('LC2N accept by id with revival refused', public.t_oc(public.accept_invitation_by_id_v2('10000000-0000-0000-0000-000000003621', true)), 'expired');
 insert into r values ('LC2N a callback after the lapse records no receipt', (public.confirm_my_email_v1(true)) ->> 'outcome' || '/' || public.t_receipts('00000000-0000-0000-0000-000000003621'), 'checked/0');
@@ -210,21 +210,21 @@ insert into r values ('LC2N nothing accepted', (select count(*)::text from publi
 -- LC2M: the same kind of registrant whose last Google observation predates the lapse proves the
 -- mailbox in THIS session through the existing one-time verification -> revived (ambiguous case).
 insert into public.invitations (id, invitation_type, invited_email, external_source_slug, created_at, expires_at, status, max_uses, declared_context, token_hash)
-values ('10000000-0000-0000-0000-000000003631', 'join_platform', 'lc2m@gmail.com', 'lc2p', now() - interval '42 days', now() - interval '28 days', 'pending', 1, '{"x":1}',
+values ('10000000-0000-0000-0000-000000003631', 'join_platform', 'test-lc2m@gmail.com', 'lc2p', now() - interval '42 days', now() - interval '28 days', 'pending', 1, '{"x":1}',
         encode(extensions.digest('tok-lc2m', 'sha256'), 'hex'));
-select pg_temp.mk_user('00000000-0000-0000-0000-000000003631', 'lc2m@gmail.com', '41 days', null);
-select pg_temp.mk_google('00000000-0000-0000-0000-000000003631', 'lc2m@gmail.com', '41 days', '30 days');
+select pg_temp.mk_user('00000000-0000-0000-0000-000000003631', 'test-lc2m@gmail.com', '41 days', null);
+select pg_temp.mk_google('00000000-0000-0000-0000-000000003631', 'test-lc2m@gmail.com', '41 days', '30 days');
 set role authenticated;
-select public.t_as_s('00000000-0000-0000-0000-000000003631', 'lc2m@gmail.com', '50000000-0000-0000-0000-000000003631', 'otp', 0);
+select public.t_as_s('00000000-0000-0000-0000-000000003631', 'test-lc2m@gmail.com', '50000000-0000-0000-0000-000000003631', 'otp', 0);
 insert into r values ('LC2M before the challenge: no current mailbox -> rule false', public.invitation_registered_in_time_v1('10000000-0000-0000-0000-000000003631')::text, 'false');
 insert into r values ('LC2M before the challenge: inbox says email_unverified', (public.list_invitations_for_me_v1(true)) ->> 'email_unverified', 'true');
 insert into r values ('LC2M invitation challenge requested', (public.request_email_verification_v1(true)) ->> 'outcome', 'requested');
 select pg_sleep(1.2);
-select public.t_as_s('00000000-0000-0000-0000-000000003631', 'lc2m@gmail.com', '50000000-0000-0000-0000-000000003631', 'otp', floor(extract(epoch from clock_timestamp()))::bigint);
+select public.t_as_s('00000000-0000-0000-0000-000000003631', 'test-lc2m@gmail.com', '50000000-0000-0000-0000-000000003631', 'otp', floor(extract(epoch from clock_timestamp()))::bigint);
 insert into r values ('LC2M mailbox proved in this session', (public.confirm_my_email_v1()) ->> 'outcome', 'verified');
 insert into r values ('LC2M rule revives (Google observation before the lapse + this session''s proof)', public.invitation_registered_in_time_v1('10000000-0000-0000-0000-000000003631')::text, 'true');
 insert into r values ('LC2M accepted by id with revival', public.t_oc(public.accept_invitation_by_id_v2('10000000-0000-0000-0000-000000003631', true)), 'accepted');
-select public.t_as_s('00000000-0000-0000-0000-000000003631', 'lc2m@gmail.com', '50000000-0000-0000-0000-000000003632', 'otp', floor(extract(epoch from clock_timestamp()))::bigint);
+select public.t_as_s('00000000-0000-0000-0000-000000003631', 'test-lc2m@gmail.com', '50000000-0000-0000-0000-000000003632', 'otp', floor(extract(epoch from clock_timestamp()))::bigint);
 insert into r values ('LC2M another session without its own proof: email_unverified', public.t_oc(public.accept_invitation_by_id_v2('10000000-0000-0000-0000-000000003631', true)), 'email_unverified');
 reset role;
 
