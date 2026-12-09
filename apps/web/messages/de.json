@@ -2153,6 +2153,8 @@
           "chooseLearner": "Lernende/n wählen",
           "assign": "Zuweisen",
           "remove": "entfernen",
+          "removeMember": "{name} entfernen",
+          "removeMemberQuestion": "{name} aus dieser Gruppe entfernen?",
           "saving": "Speichern…",
           "saved": "Gespeichert.",
           "forbidden": "Das kann nur eine Leitung dieser Einrichtung.",
@@ -6090,7 +6092,7 @@
     },
     "cookies": {
       "title": "Cookie-Richtlinie",
-      "intro": "Diese Seite listet auf, was die Plattform heute tatsächlich in Ihrem Browser speichert. Es ist absichtlich wenig.",
+      "intro": "Erforderliche Anmelde-Cookies halten Sie beim Seitenwechsel angemeldet. Der technische Eintrag lm.consent.analytics.v1 speichert Ihre Entscheidung zur Analyse und das Datum lokal, damit wir sie berücksichtigen können. Nach 365 Tagen fragen wir erneut. Gespeicherte Einträge werden dadurch nicht automatisch gelöscht.",
       "items": [
         {
           "name": "Anmelde-Cookies",
@@ -6106,33 +6108,33 @@
         },
         {
           "name": "Anmeldeversuch-Marker (lm.oauth.trace)",
-          "purpose": "Tab-Speicher, wird beim Schließen des Tabs entfernt. Ein zufälliger Code, der einen Anmeldeversuch mit seinem Ergebnis verknüpft, damit eine fehlgeschlagene Anmeldung untersucht werden kann. Für die von Ihnen begonnene Anmeldung erforderlich; er enthält keine Kontodaten."
+          "purpose": "Tab-Speicher, wird beim Schließen des Tabs entfernt. Ein zufälliger Code, der einen Anmeldeversuch mit seinem Ergebnis verknüpft, damit eine fehlgeschlagene Anmeldung untersucht werden kann."
         }
       ],
       "localStorageNote": "Im eigenen Speicher Ihres Browsers (keine Cookies) liegen außerdem einige Einträge, die Sie selbst gewählt haben: Ihre Wahl des hellen oder dunklen Designs, Ihre Entscheidung zur Nutzungsmessung und kleine Annehmlichkeiten wie ausgeblendete Hinweise, zuletzt angesehene Einträge und Ihre Spracheingabesprache. Sie bleiben auf Ihrem Gerät, und Sie können sie jederzeit über Ihren Browser löschen.",
       "noTracking": "Auf der Plattform gibt es keine Werbe- oder Drittanbieter-Tracking-Cookies, und nichts wird zu Werbezwecken an Dritte weitergegeben.",
       "settingsLink": "Cookie-Einstellungen",
       "analyticsTitle": "Nutzungsmessung — nur mit Ihrer Einwilligung",
-      "analyticsIntro": "Mit Ihrer Einwilligung messen wir, wie das Produkt genutzt wird: welche Seiten und Schritte erreicht werden, die Schritte der Registrierung, die tägliche Aktivität und welche Kampagne einen Besucher gebracht hat. Die Ereignisse werden auf unseren eigenen Servern gespeichert und, wenn Sie angemeldet sind, Ihrem Konto zugeordnet. Ohne Ihre Einwilligung wird keiner der folgenden Einträge geschrieben und kein Messereignis aus Ihrem Browser gesendet.",
+      "analyticsIntro": "Wir verarbeiten Analysedaten aus diesem Browser und erfassen den Abschluss der Registrierung als optionales Analyseereignis erst, wenn Sie der Analyse in diesem Browser ausdrücklich zugestimmt haben. Wir erfassen Seitenaufrufe, Registrierungsschritte, tägliche Aktivität und die Kampagne, über die Sie zu uns gekommen sind. Die Ereignisse werden auf unseren eigenen Servern gespeichert und, wenn Sie angemeldet sind, Ihrem Konto zugeordnet. Um Probleme bei der Registrierung zu erkennen, zählen wir gesondert, wie viele Konten in den letzten 7 Tagen fertig eingerichtet wurden. Dafür verwenden wir den Zeitpunkt des Einrichtungsabschlusses und zählen auch Konten bei abgelehnter Analyse mit.",
       "analyticsItems": [
         {
           "name": "Kampagne des ersten Besuchs (lm.attr.first)",
-          "purpose": "Browserspeicher. Die Kampagnen-Tags (utm_*), die verweisende Website und die Einstiegsseite Ihres ersten Besuchs. Bei der Registrierung werden sie in Ihren eigenen Kontodatensatz übernommen, damit die Kampagne, die Sie gebracht hat, gezählt werden kann."
+          "purpose": "Lokaler Speicher. Beim ersten erfassten Besuch können Kampagnenparameter (utm_source, utm_medium, utm_campaign, utm_content), die verweisende Website, das Adressmuster der Einstiegsseite und der Erfassungszeitpunkt gespeichert werden. Kampagnendaten können in ein neues Konto übernommen werden. Anhand des Zeitpunkts prüfen wir, ob der Besuch vor der Registrierung lag."
         },
         {
           "name": "Sitzungskennung (lm.pilot.session)",
-          "purpose": "Tab-Speicher, wird beim Schließen des Tabs entfernt. Eine zufällige Kennung, die mit jedem Messereignis gesendet wird, damit die Schritte in einem Tab zusammen gezählt werden können."
+          "purpose": "Tab-Speicher, wird beim Schließen des Tabs entfernt. Eine zufällige Kennung ordnet Messereignisse im Browser demselben Tab zu."
         },
         {
-          "name": "Aktivitätsmarker (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
-          "purpose": "Browserspeicher. Der letzte Tag, an dem Sie aktiv waren, und ein Marker, dass eine Registrierung läuft."
+          "name": "Aktivitätsmarker (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
+          "purpose": "Der lokale Speicher enthält den letzten aktiven Tag und für jedes Konto einen Marker. Er zeigt, ob die Registrierung abschließend geprüft wurde (gezählt oder nicht zählbar) oder die Prüfung noch aussteht. Der Name enthält einen aus der Kontokennung berechneten Hashwert. Er lässt sich dem Konto zuordnen. Bis zu 30 Tage nach Abschluss der Ersteinrichtung können wir eine fehlende Registrierung bei einem späteren Besuch nachträglich erfassen. Wir zählen jedes Konto einmal. Die Frist gilt für die Prüfung."
         },
         {
-          "name": "Einmal-Zählmarker (lm.funnel.*)",
-          "purpose": "Tab-Speicher. Verhindert, dass dasselbe Messereignis doppelt gezählt wird."
+          "name": "Einmal-Zählmarker (lm.funnel.login_succeeded, lm.funnel.landing_fired, lm.funnel.<event>)",
+          "purpose": "Tab-Speicher. Verhindert, dass dasselbe Messereignis, etwa ein Seitenaufruf (lm.funnel.pricing_viewed.pricing), doppelt gezählt wird."
         }
       ],
-      "analyticsBasis": "Eine Ablehnung oder ein Widerruf entfernt diese Einträge sofort von diesem Gerät; wenn Sie angemeldet sind, wird auch die bei Ihrem Konto gespeicherte Kampagne gelöscht. Die Messung selbst beruht auf unserem berechtigten Interesse an der Verbesserung des Produkts (Art. 6 Abs. 1 lit. f DSGVO), und Sie können ihr wie in der Datenschutzerklärung beschrieben widersprechen."
+      "analyticsBasis": "Lokale Analyseeinträge haben kein automatisches Ablaufdatum. Einträge im Tab bleiben bis zum Schließen des Tabs erhalten. Sie können beide vorher löschen. Bei Ablehnung oder Widerruf entfernen wir die zugänglichen Analyseeinträge aus diesem Browser und dem aktuellen Tab. Wenn Sie angemeldet sind, fordern wir außerdem den Server auf, die Kampagnendaten aus Ihrem Konto zu entfernen. Wir verarbeiten Analysedaten aus Ihrem Browser nur mit Ihrer ausdrücklichen Einwilligung. Sie können Ihre Einwilligung jederzeit widerrufen."
     },
     "requestContact": "Um eine Frage zu stellen oder einen Antrag zu Ihren Daten zu stellen, kontaktieren Sie uns — ein Mensch wird ihn prüfen.",
     "related": "Verwandte Seiten",
@@ -6957,14 +6959,16 @@
         "includes": "{count, plural, one {Enthält # zusammengeführte Projektzeile — ihre Nachweise stehen hier.} other {Enthält # zusammengeführte Projektzeilen — ihre Nachweise stehen hier.}}"
       },
       "teams": {
-        "title": "Teams in diesem Projekt",
+        "title": "Wer in diesem Projekt arbeitet",
         "members": "{n, plural, one {# Person} other {# Personen}}",
         "personTeam": "Team: {team}",
         "unnamed": "Team ohne Namen",
         "unnamedMember": "Mitglied",
         "noMembers": "Derzeit keine Mitglieder.",
         "unavailable": "Die Teams konnten nicht geladen werden. Bitte erneut versuchen.",
-        "manage": "Teams ändern"
+        "manage": "Teams ändern",
+        "kindTeam": "Team",
+        "individual": "Einzeln zugewiesen"
       },
       "organizationLink": "Geschichte und Projekte der Organisation"
     },
@@ -7802,6 +7806,31 @@
       "failed": "Nicht aufgelöst: Eine Mitgliedschaft konnte nicht beendet werden. Es wurde nichts geändert.",
       "historyTitle": "{count, plural, one {# aufgelöste Brigade} other {# aufgelöste Brigaden}}",
       "historyLine": "aufgelöst am {date}"
+    },
+    "structure": {
+      "title": "Teamstruktur",
+      "scopeNote": "Zeigt die Teams, die Sie verwalten, und die aktiven Personen des Unternehmens.",
+      "kindTeam": "Team",
+      "teamEmpty": "Noch keine Mitglieder.",
+      "company": "Unternehmen",
+      "teamsCount": "{count, plural, one {Team} other {Teams}}",
+      "noTeams": "Noch keine Teams.",
+      "outside": "In keinem Team",
+      "outsideCapped": "Grundlage sind die ersten {count} Personen der Liste – weitere Personen sind hier möglicherweise nicht aufgeführt.",
+      "outsideIncomplete": "Die per Einladung beigetretenen Personen konnten nicht gelesen werden – die Liste ist möglicherweise unvollständig.",
+      "ownerRoot": "Ihre Teams",
+      "ownerScopeNote": "Teams sind keinem einzelnen Unternehmen zugeordnet und werden daher als Ihre eigenen angezeigt, nicht unter {company}."
+    },
+    "addSearch": "Personen suchen",
+    "addSearchNone": "Keine Treffer.",
+    "removeMember": {
+      "label": "Entfernen",
+      "question": "{name} aus diesem Team entfernen? Der Arbeitsverlauf bleibt. Ist das Team in einem Projekt, gehört die Person über das Team nicht mehr dazu.",
+      "confirm": "Ja, entfernen",
+      "cancel": "Abbrechen",
+      "done": "Aus dem Team entfernt.",
+      "notAllowed": "Sie können dieses Mitglied nicht entfernen.",
+      "failed": "Entfernen fehlgeschlagen. Bitte erneut versuchen."
     }
   },
   "teamEnquiries": {
@@ -8003,14 +8032,14 @@
     "campaigns": {
       "title": "Kampagne → Stelle → Konto",
       "empty": "In diesem Zeitfenster gibt es noch keine Ereignisse mit Kampagnenkennung.",
-      "help": "First-Touch utm_campaign × utm_content im selben Zeitfenster und mit derselben Populationsfilterung. Das sind Ereigniszahlen, keine eindeutigen Besucher — eine spätere Spalte ist keine Teilmenge einer früheren, daher ist ein Verhältnis zwischen zwei Spalten keine Conversion. Höchstens 25 Zeilen nach Aufrufen; nicht gekennzeichneter (organischer) Verkehr wird nicht gelistet. Die Interesse-Spalte wird serverseitig gesendet, wo keine Kampagne verfügbar ist, und bleibt daher konstruktionsbedingt 0 — das ist eine fehlende Messung, keine gemessene Null. Die vier Spalten nach der Registrierung zählen Ereignisse, nicht Personen (Journaleinträge sind jeder gespeicherte Eintrag, nicht der erste), und nur für Konten, deren eigener Datensatz die Kampagne trägt: Registrierungen mit erlaubter Analyse, Google-Registrierungen erst ab 2026-11-03. Besucher, die die Analyse abgelehnt haben, sind in dieser Tabelle gar nicht enthalten.",
+      "help": "First-Touch utm_campaign × utm_content im selben Zeitfenster und mit derselben Populationsfilterung. Das sind Ereigniszahlen, keine eindeutigen Besucher (abgeschlossene Registrierungen werden einmal pro Konto gezählt) — eine spätere Spalte ist keine Teilmenge einer früheren, daher ist ein Verhältnis zwischen zwei Spalten keine Conversion. Höchstens 25 Zeilen nach Aufrufen; nicht gekennzeichneter (organischer) Verkehr wird nicht gelistet. Die Interesse-Spalte wird serverseitig gesendet, wo keine Kampagne verfügbar ist, und bleibt daher konstruktionsbedingt 0 — das ist eine fehlende Messung, keine gemessene Null. Die vier Spalten nach der Registrierung zählen Ereignisse, nicht Personen (Journaleinträge sind jeder gespeicherte Eintrag, nicht der erste), und nur für Konten, deren eigener Datensatz die Kampagne trägt: Registrierungen mit erlaubter Analyse, Google-Registrierungen erst ab 2026-11-03. Besucher, die die Analyse abgelehnt haben, sind in dieser Tabelle gar nicht enthalten.",
       "col": {
         "campaign": "Kampagne / Variante",
         "landing": "Aufrufe",
         "jobOpened": "Stelle geöffnet",
         "ctaClicked": "CTA geklickt",
         "registrationStarted": "Registrierung gestartet",
-        "signupCompleted": "Konto erstellt",
+        "registrationCompleted": "Abgeschlossene Registrierungen",
         "returnedToJob": "Zurück zur Stelle",
         "compared": "Verglichen",
         "interest": "Interesse",
@@ -10177,6 +10206,13 @@
       "rule": "Regel",
       "window": "Zeitraum"
     },
+    "rules": {
+      "signupCompletedAccounts": "Konten, deren erste abgeschlossene Registrierung (signup_completed) im Zeitraum liegt, jeweils einmal gezählt",
+      "onboardingCompleted": "Konten, deren Onboarding im Zeitraum abgeschlossen wurde (onboarded_at; serverseitig erfasst, nicht von der Einwilligung abhängig; synthetische Testkonten ausgenommen)",
+      "signupUnknownLegacy": "UNBEKANNT, bis Migration 20261208190000 angewendet ist: der aktuelle Leser zählt Rohereignisse, keine abgeschlossenen Registrierungen",
+      "signupUnknownDefinition": "UNBEKANNT: die Antwort nennt eine unbekannte Definition von signup_completed",
+      "signupArrivalsLegacy": "Alter Leser: rohe signup_completed-Ereignisse (Ankünfte im Onboarding, Wiederholungen eingeschlossen), keine abgeschlossenen Registrierungen"
+    },
     "signals": {
       "title": "Alarmregeln",
       "intro": "Stündlich vom product-monitor-Workflow ausgewertet. Ein Verstoß öffnet ein GitHub-Issue pro Signal und schließt es nach der Erholung."
@@ -11597,7 +11633,7 @@
       "title": "Plan „START“",
       "cta": "Plan „START“ aktivieren",
       "note": "Sie werden zu Stripe Checkout weitergeleitet; das Abonnement ist an diese Organisation gebunden.",
-      "chargedToday": "Keine kostenlose Testphase: Der erste Monat wird heute im Stripe Checkout berechnet, danach monatlich bis zur Kündigung. Stripe zeigt vor der Zahlung den genauen Betrag inklusive MwSt."
+      "chargedToday": "Keine kostenlose Testphase: Der erste Monat wird heute im Stripe Checkout berechnet, danach monatlich bis zur Kündigung. Stripe zeigt vor der Zahlung den genauen Betrag."
     },
     "tax": {
       "lastPayment": "USt. der letzten Zahlung",
@@ -11853,6 +11889,8 @@
       "plan": "Geplante Arbeit"
     },
     "sourceNotes": {
+      "bookingError": "Buchungen konnten gerade nicht geladen werden. Der Plan ist möglicherweise unvollständig.",
+      "planError": "Geplante Arbeit konnte gerade nicht geladen werden. Der Plan ist möglicherweise unvollständig.",
       "taskError": "Aufgaben konnten gerade nicht geladen werden. Der Rest des Plans wird normal angezeigt.",
       "projectError": "Projekte konnten gerade nicht geladen werden. Der Rest des Plans wird normal angezeigt.",
       "journalError": "Journaleinträge konnten gerade nicht geladen werden. Der restliche Plan wird normal angezeigt.",
@@ -12041,7 +12079,8 @@
       }
     },
     "skills": {
-      "title": "Fehlende Fähigkeiten"
+      "title": "Fehlende Fähigkeiten",
+      "unknownTitle": "Abdeckung der Fähigkeiten unbekannt"
     },
     "action": {
       "title": "Empfohlener nächster Schritt",
@@ -12839,6 +12878,7 @@
       "notices": {
         "accepted": "Einladung angenommen.",
         "already_accepted": "Diese Einladung wurde bereits angenommen.",
+        "same_partner_already_accepted": "Sie haben bereits eine Vermittlung dieses Partners angenommen.",
         "expired": "Diese Einladung ist abgelaufen.",
         "revoked": "Diese Einladung wurde widerrufen.",
         "declined": "Einladung abgelehnt.",
@@ -13054,6 +13094,7 @@
       "notices": {
         "not_enabled": "Derzeit nicht verfügbar.",
         "already_accepted": "Bereits angenommen.",
+        "same_partner_already_accepted": "Sie haben bereits eine Vermittlung dieses Partners angenommen.",
         "expired": "Diese Einladung ist abgelaufen.",
         "revoked": "Diese Einladung wurde widerrufen.",
         "declined": "Einladung abgelehnt.",
@@ -13215,6 +13256,10 @@
       "planWork": "Angenommenes Angebot ansehen",
       "reviewOthers": "Weitere Kandidaten prüfen",
       "assignToProject": "Einem Projekt zuweisen"
+    },
+    "recheck": {
+      "withdrew": "Diese Person hat sich von diesem Bedarf zurückgezogen. Es wurde nichts gesendet.",
+      "interestUnread": "Gemeldetes Interesse konnte gerade nicht gelesen werden, daher wurde nichts gesendet. Versuchen Sie es gleich noch einmal."
     }
   },
   "agencyClients": {
@@ -13396,6 +13441,9 @@
       "edit": "Bearbeiten",
       "cancel": "Abbrechen",
       "remove": "Entfernen",
+      "editNamed": "{name} bearbeiten",
+      "removeNamed": "{name} entfernen",
+      "removeQuestion": "„{name}“ aus der Ausbildung entfernen?",
       "empty": "Noch keine Ausbildungseinträge.",
       "notEnabled": "Derzeit nicht verfügbar.",
       "error": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
@@ -17161,7 +17209,8 @@
       "refresh": "Aus dem Journal aktualisieren",
       "submit": "Zur Freigabe einreichen",
       "sync": "Status aktualisieren",
-      "exportCsv": "CSV herunterladen"
+      "exportCsv": "CSV herunterladen",
+      "exportXlsx": "Excel herunterladen"
     },
     "org": {
       "title": "Stundenzettel des Teams",
@@ -20948,9 +20997,9 @@
     },
     "control": {
       "title": "Nutzungsmessung und Kampagnenzuordnung",
-      "granted": "Sie haben zugestimmt. Sie können jederzeit widerrufen; die Einträge werden dann von diesem Gerät entfernt.",
-      "refused": "Sie haben abgelehnt. Auf diesem Gerät wird für die Messung nichts gespeichert.",
-      "undecided": "Sie haben noch nicht gewählt, daher wird für die Messung nichts gespeichert.",
+      "granted": "Sie haben der Messung zugestimmt. Sie können Ihre Einwilligung jederzeit widerrufen.",
+      "refused": "Sie haben die Messung in diesem Browser abgelehnt.",
+      "undecided": "Es liegt keine gültige Entscheidung vor. Die Messung in diesem Browser ist ausgeschaltet.",
       "allow": "Erlauben",
       "refuse": "Ablehnen"
     }

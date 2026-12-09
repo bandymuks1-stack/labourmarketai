@@ -206,7 +206,7 @@ export function IdentityStage({
                     .filter((f) => f.value !== null)
                     .map((f) => (
                       <div key={f.testid} className="flex min-w-0 flex-col gap-0.5" data-testid={f.testid}>
-                        <dt className="order-2 min-w-0 break-words font-mono text-[0.625rem] uppercase tracking-label text-text-muted sm:text-meta">
+                        <dt className="order-2 min-w-0 break-words font-mono text-meta uppercase tracking-label text-text-muted">
                           {f.label}
                         </dt>
                         <dd

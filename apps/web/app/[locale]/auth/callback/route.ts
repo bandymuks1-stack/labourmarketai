@@ -266,6 +266,8 @@ export async function GET(
       loginUrl,
       verifyEmailFlow: isVerifyEmailFlow(url.searchParams),
       signupProof: emailConfirmFlow || verification?.type === "signup",
+      googleInvitationProof:
+        !exchangeError && !verification && !emailConfirmFlow && !isVerifyEmailFlow(url.searchParams),
     });
   } catch (e) {
     // Without this the bare catch silently swallowed every unexpected error
@@ -293,6 +295,10 @@ type SignInContext = {
   verifyEmailFlow: boolean;
   /** A signup confirmation: record the mailbox proof (owner 2026-12-01). */
   signupProof: boolean;
+  /** A clean PKCE exchange that is no e-mail flow: a Google identity may
+   * record the invitation receipt (main, 20261204130000). Never on the
+   * exchange fallback or a token_hash / confirm-form verification. */
+  googleInvitationProof?: boolean;
   /** 303 on the confirm-form POST (a 307 would re-POST); default otherwise. */
   status?: 303;
 };
@@ -318,6 +324,19 @@ async function finishSignIn(
     });
     loginUrl.searchParams.set("error", "no_user");
     return redirect(loginUrl);
+  }
+
+  // This is only a hint to avoid an extra call for other providers. The
+  // database verifies the provider, session and address itself, and records
+  // a receipt only while a matching referral is live. Never attest a cached
+  // session from the exchange fallback or call the no-argument email proof.
+  if (ctx.googleInvitationProof && user.identities?.some((identity) => identity.provider === "google")) {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- named overload pending migration
+      await (supabase as any).rpc("confirm_my_email_v1", { p_invitation_google: true });
+    } catch {
+      // An unavailable proof does not block login or grant eligibility.
+    }
   }
 
   // PROGRESSIVE EMAIL PROOF (flow=verify_email): the session just minted
@@ -448,8 +467,9 @@ async function finishSignIn(
   // onboarding finish, or an address proved only now (the mailbox-proof
   // return lands here) — gets it accepted through the same server helper.
   // Only a partner join_platform referral addressed to the verified address
-  // and older than the account; never throws, never blocks sign-in.
-  await retryInvitedAcceptanceAtSignIn(landingLocale, user.created_at ?? null);
+  // and older than the account; never throws, never blocks sign-in. A
+  // sign-in from an invitation LINK considers only that link's invitation.
+  await retryInvitedAcceptanceAtSignIn(landingLocale, user.created_at ?? null, nextParam ?? null);
 
   // A `next` value carrying its OWN locale prefix is an explicit deep link
   // and keeps it; a bare path gets the landing locale prefixed.

@@ -229,7 +229,14 @@ describe("token-proved doors stay token-proved; login/recovery/onboarding never 
     expect(src).toMatch(/\} else if \(ctx\.signupProof\) \{/);
     expect(src).toMatch(/signupProof: emailConfirmFlow \|\| verification\?\.type === "signup"/);
     expect(src).toMatch(/signupProof: flow === EMAIL_CONFIRM_FLOW/);
-    expect(stripComments(src).match(/rpc\(\s*"confirm_my_email_v1"/g)?.length).toBe(2);
+    const code = stripComments(src);
+    expect(code.match(/rpc\(\s*"confirm_my_email_v1"\s*,?\s*\)/g)).toHaveLength(2);
+    expect(code.match(/rpc\(\s*"confirm_my_email_v1"/g)).toHaveLength(3);
+    expect(code).toContain('rpc("confirm_my_email_v1", { p_invitation_google: true })');
+    // The Google invitation receipt only after a clean PKCE exchange, never on
+    // a token_hash or confirm-form verification (the POST never sets it).
+    expect(code).toMatch(/googleInvitationProof:\s*!exchangeError && !verification && !emailConfirmFlow && !isVerifyEmailFlow\(url\.searchParams\)/);
+    expect(code.match(/googleInvitationProof:/g)).toHaveLength(1);
     expect(src).toMatch(/verifyResult = vError \? "failed"/);
   });
 });

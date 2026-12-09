@@ -2153,6 +2153,8 @@
           "chooseLearner": "Wybierz uczestnika",
           "assign": "Przypisz",
           "remove": "usuń",
+          "removeMember": "Usuń: {name}",
+          "removeMemberQuestion": "Usunąć {name} z tej grupy?",
           "saving": "Zapisywanie…",
           "saved": "Zapisano.",
           "forbidden": "Może to zrobić tylko kierownik tej instytucji.",
@@ -6090,7 +6092,7 @@
     },
     "cookies": {
       "title": "Polityka plików cookie",
-      "intro": "Ta strona wymienia, co platforma faktycznie przechowuje dzisiaj w Twojej przeglądarce. Celowo jest tego niewiele.",
+      "intro": "Niezbędne pliki cookie logowania podtrzymują sesję podczas przechodzenia między stronami. Wpis techniczny lm.consent.analytics.v1 przechowuje lokalnie decyzję dotyczącą analityki i jej datę, abyśmy mogli ją respektować. Po 365 dniach pytamy ponownie. Zapisane dane nie są wtedy automatycznie usuwane.",
       "items": [
         {
           "name": "Pliki cookie logowania",
@@ -6106,33 +6108,33 @@
         },
         {
           "name": "Znacznik próby logowania (lm.oauth.trace)",
-          "purpose": "Pamięć karty, usuwana po jej zamknięciu. Losowy kod łączący jedną próbę logowania z jej wynikiem, aby można było zbadać nieudane logowanie. Niezbędny dla rozpoczętego przez Ciebie logowania; nie zawiera danych konta."
+          "purpose": "Pamięć karty, usuwana po jej zamknięciu. Losowy kod łączący jedną próbę logowania z jej wynikiem, aby można było zbadać nieudane logowanie."
         }
       ],
       "localStorageNote": "Pamięć przeglądarki (nie pliki cookie) przechowuje też kilka elementów, o które sam poprosiłeś: wybór jasnego lub ciemnego motywu, Twoją decyzję w sprawie pomiaru korzystania oraz drobne udogodnienia, np. ukryte powiadomienia, ostatnio oglądane pozycje i język wprowadzania głosowego. Pozostają one na Twoim urządzeniu i w każdej chwili możesz je wyczyścić w przeglądarce.",
       "noTracking": "Na platformie nie ma reklamowych ani śledzących plików cookie stron trzecich i nic nie jest przekazywane stronom trzecim w celach reklamowych.",
       "settingsLink": "Ustawienia cookies",
       "analyticsTitle": "Pomiar korzystania — tylko za Twoją zgodą",
-      "analyticsIntro": "Za Twoją zgodą mierzymy, jak korzysta się z produktu: które strony i kroki są osiągane, kroki rejestracji, codzienną aktywność oraz która kampania przyprowadziła odwiedzającego. Zdarzenia są przechowywane na naszych własnych serwerach i, jeśli jesteś zalogowany, powiązane z Twoim kontem. Bez Twojej zgody żaden z poniższych elementów nie jest zapisywany i żadne zdarzenie pomiarowe nie jest wysyłane z Twojej przeglądarki.",
+      "analyticsIntro": "Dane analityczne z przeglądarki przetwarzamy i opcjonalne zdarzenie analityczne zakończenia rejestracji zapisujemy dopiero po uzyskaniu wyraźnej zgody na analitykę w tej przeglądarce. Mierzymy odwiedziny stron, etapy rejestracji i codzienną aktywność oraz ustalamy, która kampania przyciągnęła użytkownika. Zdarzenia są przechowywane na naszych własnych serwerach i, jeśli jesteś zalogowany, powiązane z Twoim kontem. Aby wykrywać problemy z rejestracją, osobno zliczamy konta, których konfigurację zakończono w ciągu ostatnich 7 dni. Korzystamy w tym celu z czasu zakończenia konfiguracji i uwzględniamy również konta osób, które odmówiły zgody na analitykę.",
       "analyticsItems": [
         {
           "name": "Kampania pierwszej wizyty (lm.attr.first)",
-          "purpose": "Pamięć przeglądarki. Tagi kampanii (utm_*), strona odsyłająca i strona wejścia przy pierwszej wizycie. Przy rejestracji są kopiowane do rekordu Twojego konta, aby można było policzyć kampanię, która Cię przyprowadziła."
+          "purpose": "W pamięci lokalnej możemy zapisać parametry kampanii (utm_source, utm_medium, utm_campaign, utm_content), witrynę odsyłającą, wzorzec adresu strony wejściowej oraz czas pierwszej zarejestrowanej wizyty. Dane kampanii mogą zostać skopiowane na nowe konto. Czas wizyty pozwala sprawdzić, czy poprzedzała ona rejestrację."
         },
         {
           "name": "Identyfikator sesji (lm.pilot.session)",
-          "purpose": "Pamięć karty, usuwana po jej zamknięciu. Losowy identyfikator wysyłany z każdym zdarzeniem pomiarowym, aby kroki w jednej karcie liczyć razem."
+          "purpose": "Pamięć karty, usuwana po jej zamknięciu. Losowy identyfikator łączy zdarzenia pomiarowe w jednej karcie przeglądarki."
         },
         {
-          "name": "Znaczniki aktywności (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
-          "purpose": "Pamięć przeglądarki. Ostatni dzień Twojej aktywności i znacznik, że trwa rejestracja."
+          "name": "Znaczniki aktywności (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
+          "purpose": "Pamięć lokalna zawiera ostatni dzień aktywności oraz znacznik dla każdego konta. Pokazuje on, czy sprawdzanie rejestracji zakończono (została zliczona lub nie kwalifikuje się do zliczenia), czy nadal czeka na sprawdzenie. Nazwa zawiera skrót obliczony z identyfikatora konta. Można go powiązać z kontem. Podczas kolejnej wizyty w ciągu 30 dni od zakończenia wstępnej konfiguracji możemy jeszcze zliczyć rejestrację. Liczymy ją raz na konto. Termin dotyczy sprawdzenia."
         },
         {
-          "name": "Znaczniki jednorazowego liczenia (lm.funnel.*)",
-          "purpose": "Pamięć karty. Zapobiega dwukrotnemu policzeniu tego samego zdarzenia pomiarowego."
+          "name": "Znaczniki jednorazowego liczenia (lm.funnel.login_succeeded, lm.funnel.landing_fired, lm.funnel.<event>)",
+          "purpose": "Pamięć karty. Zapobiega dwukrotnemu policzeniu tego samego zdarzenia pomiarowego, np. wyświetlenia strony (lm.funnel.pricing_viewed.pricing)."
         }
       ],
-      "analyticsBasis": "Odmowa lub wycofanie zgody od razu usuwa te elementy z tego urządzenia; jeśli jesteś zalogowany, usuwana jest też kampania przechowywana z Twoim kontem. Sam pomiar opiera się na naszym prawnie uzasadnionym interesie w ulepszaniu produktu (art. 6 ust. 1 lit. f RODO) i możesz się mu sprzeciwić w sposób opisany w Polityce prywatności."
+      "analyticsBasis": "Lokalne dane analityczne nie wygasają automatycznie. Dane karty pozostają do jej zamknięcia. Oba rodzaje danych można usunąć wcześniej. W razie odmowy lub wycofania zgody usuwamy dostępne dane analityczne z tej przeglądarki i bieżącej karty. Jeśli użytkownik jest zalogowany, wysyłamy też do serwera żądanie usunięcia danych kampanii z konta. Dane analityczne z przeglądarki przetwarzamy tylko za Twoją wyraźną zgodą. Możesz ją wycofać w każdej chwili."
     },
     "requestContact": "Aby zadać pytanie lub zgłosić żądanie dotyczące swoich danych, skontaktuj się z nami — sprawę rozpatrzy człowiek.",
     "related": "Powiązane strony",
@@ -6957,14 +6959,16 @@
         "includes": "{count, plural, one {Obejmuje # scalony wiersz projektu — jego wpisy są tutaj.} few {Obejmuje # scalone wiersze projektu — ich wpisy są tutaj.} many {Obejmuje # scalonych wierszy projektu — ich wpisy są tutaj.} other {Obejmuje # scalonego wiersza projektu — wpisy są tutaj.}}"
       },
       "teams": {
-        "title": "Zespoły w tym projekcie",
+        "title": "Kto pracuje w tym projekcie",
         "members": "{n, plural, one {# osoba} few {# osoby} other {# osób}}",
         "personTeam": "Zespół: {team}",
         "unnamed": "Zespół",
         "unnamedMember": "Członek",
         "noMembers": "Obecnie brak członków.",
         "unavailable": "Nie udało się wczytać zespołów. Proszę spróbować ponownie.",
-        "manage": "Zmień zespoły"
+        "manage": "Zmień zespoły",
+        "kindTeam": "zespół",
+        "individual": "Przypisani pojedynczo"
       },
       "organizationLink": "Historia i projekty organizacji"
     },
@@ -7802,6 +7806,31 @@
       "failed": "Nie rozwiązano: nie udało się zakończyć członkostwa. Nic nie zostało zmienione.",
       "historyTitle": "{count, plural, one {# rozwiązana brygada} few {# rozwiązane brygady} many {# rozwiązanych brygad} other {# rozwiązanych brygad}}",
       "historyLine": "rozwiązana {date}"
+    },
+    "structure": {
+      "title": "Struktura zespołów",
+      "scopeNote": "Pokazuje zespoły, którymi zarządzasz, i aktywne osoby w firmie.",
+      "kindTeam": "zespół",
+      "teamEmpty": "Brak członków.",
+      "company": "Firma",
+      "teamsCount": "{count, plural, one {zespół} few {zespoły} many {zespołów} other {zespołu}}",
+      "noTeams": "Brak zespołów.",
+      "outside": "Poza zespołem",
+      "outsideCapped": "Na podstawie pierwszych {count} osób z listy – pozostałe osoby mogą tu nie być wymienione.",
+      "outsideIncomplete": "Nie udało się odczytać osób, które dołączyły z zaproszenia – ta lista może być niepełna.",
+      "ownerRoot": "Państwa zespoły",
+      "ownerScopeNote": "Zespoły nie są przypisane do jednej firmy, dlatego są pokazane jako Państwa, a nie w ramach {company}."
+    },
+    "addSearch": "Szukaj osób",
+    "addSearchNone": "Nikt nie pasuje.",
+    "removeMember": {
+      "label": "Usuń",
+      "question": "Usunąć {name} z tego zespołu? Historia pracy zostaje. Jeśli zespół pracuje w projekcie, ta osoba nie będzie już w nim przez zespół.",
+      "confirm": "Tak, usuń",
+      "cancel": "Anuluj",
+      "done": "Usunięto z zespołu.",
+      "notAllowed": "Nie mogą Państwo usunąć tego członka.",
+      "failed": "Nie udało się usunąć. Spróbuj ponownie."
     }
   },
   "teamEnquiries": {
@@ -8003,14 +8032,14 @@
     "campaigns": {
       "title": "Kampania → oferta → konto",
       "empty": "W tym oknie nie ma jeszcze zdarzeń oznaczonych kampanią.",
-      "help": "Pierwszy kontakt utm_campaign × utm_content w tym samym oknie, z tym samym filtrem populacji. To wystąpienia zdarzeń, nie unikalni odwiedzający — późniejsza kolumna nie jest podzbiorem wcześniejszej, więc żaden stosunek dwóch kolumn nie jest współczynnikiem konwersji. 25 najczęstszych według wejść; ruch nieoznaczony (organiczny) nie jest wymieniony. Kolumna zainteresowania jest emitowana po stronie serwera, gdzie kampania nie jest dostępna, więc z założenia pozostaje 0 — to brak pomiaru, nie zmierzone zero. Cztery kolumny po rejestracji liczą zdarzenia, nie osoby (wpisy w dzienniku to każdy zapisany wpis, nie pierwszy), i tylko dla kont, których własny rekord zawiera kampanię: rejestracje z dozwoloną analityką, a rejestracje przez Google dopiero od 2026-11-03. Odwiedzający, którzy odmówili analityki, w ogóle nie trafiają do tej tabeli.",
+      "help": "Pierwszy kontakt utm_campaign × utm_content w tym samym oknie, z tym samym filtrem populacji. To wystąpienia zdarzeń, nie unikalni odwiedzający (ukończone rejestracje liczone są raz na konto) — późniejsza kolumna nie jest podzbiorem wcześniejszej, więc żaden stosunek dwóch kolumn nie jest współczynnikiem konwersji. 25 najczęstszych według wejść; ruch nieoznaczony (organiczny) nie jest wymieniony. Kolumna zainteresowania jest emitowana po stronie serwera, gdzie kampania nie jest dostępna, więc z założenia pozostaje 0 — to brak pomiaru, nie zmierzone zero. Cztery kolumny po rejestracji liczą zdarzenia, nie osoby (wpisy w dzienniku to każdy zapisany wpis, nie pierwszy), i tylko dla kont, których własny rekord zawiera kampanię: rejestracje z dozwoloną analityką, a rejestracje przez Google dopiero od 2026-11-03. Odwiedzający, którzy odmówili analityki, w ogóle nie trafiają do tej tabeli.",
       "col": {
         "campaign": "Kampania / wariant",
         "landing": "Wejścia",
         "jobOpened": "Otwarto ofertę",
         "ctaClicked": "Kliknięto CTA",
         "registrationStarted": "Rozpoczęto rejestrację",
-        "signupCompleted": "Utworzono konto",
+        "registrationCompleted": "Ukończone rejestracje",
         "returnedToJob": "Powrót do oferty",
         "compared": "Porównano",
         "interest": "Zainteresowanie",
@@ -10177,6 +10206,13 @@
       "rule": "Reguła",
       "window": "Okres"
     },
+    "rules": {
+      "signupCompletedAccounts": "konta, których pierwsza ukończona rejestracja (signup_completed) mieści się w okresie, każde liczone raz",
+      "onboardingCompleted": "konta, których onboarding zakończył się w okresie (onboarded_at; zapisywane na serwerze, niezależne od zgody; syntetyczne konta testowe wyłączone)",
+      "signupUnknownLegacy": "NIEZNANE do czasu zastosowania migracji 20261208190000: obecny odczyt liczy surowe zdarzenia, a nie ukończone rejestracje",
+      "signupUnknownDefinition": "NIEZNANE: odpowiedź wskazuje nieznaną definicję signup_completed",
+      "signupArrivalsLegacy": "Stary odczyt: surowe zdarzenia signup_completed (wejścia do onboardingu, z powtórzeniami), a nie ukończone rejestracje"
+    },
     "signals": {
       "title": "Reguły alertów",
       "intro": "Sprawdzane co godzinę przez workflow product-monitor. Naruszenie otwiera jedno zgłoszenie GitHub na sygnał i zamyka je po powrocie do normy."
@@ -11597,7 +11633,7 @@
       "title": "Plan START",
       "cta": "Aktywuj plan START",
       "note": "Zostaną Państwo przekierowani do Stripe Checkout; subskrypcja jest przypisana do tej organizacji.",
-      "chargedToday": "Bez darmowego okresu próbnego: pierwszy miesiąc jest płatny dziś w Stripe Checkout, potem co miesiąc do czasu anulowania. Przed płatnością Stripe pokaże dokładną kwotę z VAT."
+      "chargedToday": "Bez darmowego okresu próbnego: pierwszy miesiąc jest płatny dziś w Stripe Checkout, potem co miesiąc do czasu anulowania. Przed płatnością Stripe pokaże dokładną kwotę."
     },
     "tax": {
       "lastPayment": "VAT w ostatniej płatności",
@@ -11853,6 +11889,8 @@
       "plan": "Zaplanowana praca"
     },
     "sourceNotes": {
+      "bookingError": "Nie udało się teraz wczytać rezerwacji. Plan może być niepełny.",
+      "planError": "Nie udało się teraz wczytać zaplanowanej pracy. Plan może być niekompletny.",
       "taskError": "Nie udało się teraz wczytać zadań. Reszta planu nie jest tym dotknięta.",
       "projectError": "Nie udało się teraz wczytać projektów. Reszta planu nie jest tym dotknięta.",
       "journalError": "Nie udało się teraz wczytać wpisów dziennika. Reszta planu wyświetla się normalnie.",
@@ -12041,7 +12079,8 @@
       }
     },
     "skills": {
-      "title": "Brakujące umiejętności"
+      "title": "Brakujące umiejętności",
+      "unknownTitle": "Pokrycie umiejętności nieznane"
     },
     "action": {
       "title": "Zalecany następny krok",
@@ -12839,6 +12878,7 @@
       "notices": {
         "accepted": "Zaproszenie zaakceptowane.",
         "already_accepted": "To zaproszenie zostało już zaakceptowane.",
+        "same_partner_already_accepted": "Polecenie od tego partnera zostało już zaakceptowane.",
         "expired": "To zaproszenie wygasło.",
         "revoked": "To zaproszenie zostało cofnięte.",
         "declined": "Zaproszenie odrzucone.",
@@ -13054,6 +13094,7 @@
       "notices": {
         "not_enabled": "Chwilowo niedostępne.",
         "already_accepted": "Już zaakceptowano.",
+        "same_partner_already_accepted": "Polecenie od tego partnera zostało już zaakceptowane.",
         "expired": "To zaproszenie wygasło.",
         "revoked": "To zaproszenie zostało cofnięte.",
         "declined": "Zaproszenie odrzucone.",
@@ -13215,6 +13256,10 @@
       "planWork": "Przejrzyj zaakceptowaną rezerwację",
       "reviewOthers": "Przejrzyj innych kandydatów",
       "assignToProject": "Przypisz do projektu"
+    },
+    "recheck": {
+      "withdrew": "Ta osoba wycofała się z tej potrzeby. Nic nie zostało wysłane.",
+      "interestUnread": "Nie udało się teraz odczytać zgłoszeń zainteresowania, więc nic nie zostało wysłane. Spróbuj ponownie za chwilę."
     }
   },
   "agencyClients": {
@@ -13396,6 +13441,9 @@
       "edit": "Edytuj",
       "cancel": "Anuluj",
       "remove": "Usuń",
+      "editNamed": "Edytuj: {name}",
+      "removeNamed": "Usuń: {name}",
+      "removeQuestion": "Usunąć „{name}” z wykształcenia?",
       "empty": "Brak wpisów o wykształceniu.",
       "notEnabled": "Chwilowo niedostępne.",
       "error": "Nie udało się zapisać. Proszę spróbować ponownie.",
@@ -17161,7 +17209,8 @@
       "refresh": "Odśwież z dziennika",
       "submit": "Wyślij do zatwierdzenia",
       "sync": "Odśwież status",
-      "exportCsv": "Pobierz CSV"
+      "exportCsv": "Pobierz CSV",
+      "exportXlsx": "Pobierz Excel"
     },
     "org": {
       "title": "Karty czasu pracy zespołu",
@@ -20948,9 +20997,9 @@
     },
     "control": {
       "title": "Pomiar korzystania i przypisanie kampanii",
-      "granted": "Zgoda została wyrażona. Możesz ją w każdej chwili wycofać — wtedy wpisy zostaną usunięte z tego urządzenia.",
-      "refused": "Odmówiono zgody. Na tym urządzeniu nic nie jest zapisywane na potrzeby pomiaru.",
-      "undecided": "Wybór nie został jeszcze dokonany, więc nic nie jest zapisywane na potrzeby pomiaru.",
+      "granted": "Pomiar jest dozwolony. Zgodę możesz wycofać w każdej chwili.",
+      "refused": "Nie wyrażono zgody na pomiar w tej przeglądarce.",
+      "undecided": "Brak aktualnej decyzji. Pomiar w tej przeglądarce jest wyłączony.",
       "allow": "Zezwól",
       "refuse": "Odmów"
     }

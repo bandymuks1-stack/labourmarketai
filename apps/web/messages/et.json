@@ -2158,14 +2158,16 @@
         "includes": "{count, plural, one {Sisaldab # liidetud projektirida — selle kirjed on siin.} other {Sisaldab # liidetud projektirida — nende kirjed on siin.}}"
       },
       "teams": {
-        "title": "Meeskonnad selles projektis",
+        "title": "Kes selles projektis töötab",
         "members": "{n, plural, one {# inimene} other {# inimest}}",
         "personTeam": "Meeskond: {team}",
         "unnamed": "Meeskond",
         "unnamedMember": "Liige",
         "noMembers": "Praegu liikmeid pole.",
         "unavailable": "Meeskondi ei õnnestunud laadida. Proovige uuesti.",
-        "manage": "Muuda meeskondi"
+        "manage": "Muuda meeskondi",
+        "kindTeam": "meeskond",
+        "individual": "Määratud ükshaaval"
       },
       "organizationLink": "Organisatsiooni ajalugu ja projektid"
     },
@@ -3179,7 +3181,8 @@
       }
     },
     "skills": {
-      "title": "[EN] Missing skills"
+      "title": "[EN] Missing skills",
+      "unknownTitle": "Oskuste katvus teadmata"
     },
     "action": {
       "title": "[EN] Recommended next step",
@@ -6037,7 +6040,8 @@
       "refresh": "[EN] Refresh from journal",
       "submit": "[EN] Submit for approval",
       "sync": "[EN] Update status",
-      "exportCsv": "[EN] Download CSV"
+      "exportCsv": "[EN] Download CSV",
+      "exportXlsx": "[EN] Download Excel"
     },
     "org": {
       "title": "[EN] Team timesheets",
@@ -8332,9 +8336,9 @@
     },
     "control": {
       "title": "Kasutuse mõõtmine ja kampaania omistamine",
-      "granted": "Sa lubasid. Võid nõusoleku igal ajal tagasi võtta; siis eemaldatakse kirjed sellest seadmest.",
-      "refused": "Sa keeldusid. Sellesse seadmesse ei salvestata mõõtmiseks midagi.",
-      "undecided": "Sa pole veel valinud, seega mõõtmiseks ei salvestata midagi.",
+      "granted": "Lubasid mõõtmise. Võid nõusoleku igal ajal tagasi võtta.",
+      "refused": "Keeldusid selles brauseris mõõtmisest.",
+      "undecided": "Kehtivat valikut ei ole. Mõõtmine on selles brauseris välja lülitatud.",
       "allow": "Luba",
       "refuse": "Keeldu"
     }
@@ -8468,6 +8472,33 @@
       "error": "[EN] Something went wrong. Please try again."
     }
   },
+  "teamBrigades": {
+    "structure": {
+      "title": "Meeskondade struktuur",
+      "scopeNote": "Näitab meeskondi, mida juhite, ja ettevõtte aktiivseid inimesi.",
+      "kindTeam": "meeskond",
+      "teamEmpty": "Liikmeid veel pole.",
+      "company": "Ettevõte",
+      "teamsCount": "{count, plural, one {meeskond} other {meeskonda}}",
+      "noTeams": "Meeskondi veel pole.",
+      "outside": "Meeskonnata",
+      "outsideCapped": "Nimekirja esimese {count} inimese põhjal – teisi inimesi ei pruugi siin näidata.",
+      "outsideIncomplete": "Kutse kaudu liitunud inimesi ei õnnestunud lugeda – nimekiri võib olla puudulik.",
+      "ownerRoot": "Teie meeskonnad",
+      "ownerScopeNote": "Meeskonnad ei ole seotud ühe ettevõttega, seega on need näidatud teie omadena, mitte ettevõtte {company} all."
+    },
+    "addSearch": "Otsi inimesi",
+    "addSearchNone": "Vasteid pole.",
+    "removeMember": {
+      "label": "Eemalda",
+      "question": "Kas eemaldada {name} sellest meeskonnast? Tööajalugu jääb alles. Kui meeskond on projektis, ei ole inimene seal enam meeskonna kaudu.",
+      "confirm": "Jah, eemalda",
+      "cancel": "Tühista",
+      "done": "Meeskonnast eemaldatud.",
+      "notAllowed": "Te ei saa seda liiget eemaldada.",
+      "failed": "Eemaldamine ebaõnnestus. Proovige uuesti."
+    }
+  },
   "publicServices": {
     "title": "[EN] Find personal services",
     "lead": "[EN] Services published by individuals.",
@@ -8521,6 +8552,24 @@
       "errorCountry": "Valige riik, kus projekti asukoht on."
     }
   },
+  "network": {
+    "incoming": {
+      "notices": {
+        "same_partner_already_accepted": "Olete selle partneri soovituse juba vastu võtnud."
+      }
+    },
+    "invitePage": {
+      "notices": {
+        "same_partner_already_accepted": "Olete selle partneri soovituse juba vastu võtnud."
+      }
+    }
+  },
+  "candidatePipeline": {
+    "recheck": {
+      "withdrew": "See inimene loobus sellest vajadusest. Midagi ei saadetud.",
+      "interestUnread": "Tõstetud käsi ei õnnestunud praegu lugeda, seega midagi ei saadetud. Proovige hetke pärast uuesti."
+    }
+  },
   "companyModel": {
     "today": {
       "workspaceChanged": "Teie aktiivne tööruum on muutunud. Valige organisatsioon, milles selle teate avasite.",
@@ -8532,6 +8581,26 @@
     "day": {
       "focusMissing": "Avatud broneering ei hõiva enam seda päeva.",
       "focusUnread": "Broneeringuid ei õnnestunud praegu laadida, seega avatud broneeringut ei saa näidata."
+    },
+    "sourceNotes": {
+      "bookingError": "Broneeringuid ei õnnestunud praegu laadida. Plaan võib olla puudulik.",
+      "planError": "Planeeritud tööd ei õnnestunud praegu laadida. Plaan võib olla puudulik."
+    }
+  },
+  "telemetry": {
+    "campaigns": {
+      "col": {
+        "registrationCompleted": "Lõpetatud registreerimised"
+      }
+    }
+  },
+  "adminMetrics": {
+    "rules": {
+      "signupCompletedAccounts": "kontod, mille esimene lõpetatud registreerimine (signup_completed) jääb ajavahemikku; iga konto loetakse üks kord",
+      "onboardingCompleted": "kontod, mille alustamine lõpetati ajavahemikus (onboarded_at; salvestatakse serveris, ei sõltu nõusolekust; sünteetilised testkontod välja arvatud)",
+      "signupUnknownLegacy": "TEADMATA, kuni migratsioon 20261208190000 on rakendatud: praegune lugeja loeb toorsündmusi, mitte lõpetatud registreerimisi",
+      "signupUnknownDefinition": "TEADMATA: vastus nimetab tundmatut signup_completed määratlust",
+      "signupArrivalsLegacy": "Vana lugeja: signup_completed toorsündmused (alustamisse saabumised, kordused kaasa arvatud), mitte lõpetatud registreerimised"
     }
   }
 }

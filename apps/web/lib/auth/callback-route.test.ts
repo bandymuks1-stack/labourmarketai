@@ -711,7 +711,8 @@ describe("auth/callback route — invitation acceptance retry at sign-in", () =>
       params: Promise.resolve({ locale: "en" }),
     });
     expect(retryMock).toHaveBeenCalledTimes(1);
-    expect(retryMock.mock.calls[0]).toEqual(["en", "2026-11-10T10:30:00Z"]);
+    // The link travels too: a sign-in from a link considers only that link (review round 3).
+    expect(retryMock.mock.calls[0]).toEqual(["en", "2026-11-10T10:30:00Z", invite]);
     expect(new URL(res.headers.get("location")!).pathname).toBe(invite);
   });
 
@@ -776,6 +777,16 @@ describe("auth/callback route — signup confirmation records the mailbox proof"
       body: `token_hash=${HASH}&type=magiclink`,
     }), { params: Promise.resolve({ locale: "en" }) });
     expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("a Google exchange asks the database about a live referral without asserting email proof", async () => {
+    exchangeMock.mockResolvedValue({ error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u-google", identities: [{ provider: "google" }] } } });
+    profile(null);
+    rpcMock.mockRejectedValueOnce(new Error("unavailable"));
+    const res = await GET(buildRequest("code=PROVIDER"), { params: Promise.resolve({ locale: "en" }) });
+    expect(rpcMock).toHaveBeenCalledExactlyOnceWith("confirm_my_email_v1", { p_invitation_google: true });
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/en/onboarding");
   });
 
   it("a failing proof write never blocks the confirmation", async () => {
