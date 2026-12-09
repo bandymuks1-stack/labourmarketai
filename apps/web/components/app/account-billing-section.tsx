@@ -15,6 +15,9 @@ import { RefreshBillingStatusButton } from "@/components/app/refresh-billing-sta
 import { TestCheckoutButton } from "@/components/marketing/test-checkout-button";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { getPlan, ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
+import { readOrderablePaidPlanKeys } from "@/lib/billing/orderable-plans";
+import { paidOrganizationPlanRank } from "@/lib/billing/plan-change-core";
+import { ChangePlanButton } from "@/components/app/change-plan-button";
 import { subscriptionBlocksCheckout } from "@/lib/billing/checkout-operations-core";
 import {
   awaitingProviderSync,
@@ -165,6 +168,29 @@ export async function AccountBillingSection({
     : null;
   const planName = tBoundary ? tBoundary(`plans.${ent.effectivePlanKey}` as never) : null;
   const effectivePlanName = showEffectivePlan ? planName : null;
+  // OI-189: BUSINESS / PREMIUM are offered (order or plan change) ONLY while
+  // orderable — price slot set AND plan row active (deny by default). Read
+  // only when a control could be shown at all.
+  const mayManage =
+    billingOn && !readOnly && Boolean(subject?.subject?.type === "organization" && subject.billingAuthority);
+  const orderablePaid = mayManage ? await readOrderablePaidPlanKeys() : [];
+  // Order: START keeps its own button above; the larger plans follow.
+  const extraOrder = canOrder ? orderablePaid.filter((k) => k !== ORGANIZATION_PLAN_KEY) : [];
+  // Change: an active (not past-due) paid organization subscription moves to
+  // any OTHER orderable paid plan; no change while the pilot pass runs.
+  const currentRank = paidOrganizationPlanRank(ent.effectivePlanKey);
+  const changeTargets =
+    mayManage &&
+    hasSubscription &&
+    ent.active &&
+    !ent.grace &&
+    (status === "active" || status === "trialing") &&
+    currentRank >= 0 &&
+    !billingPilotPassEnabled()
+      ? orderablePaid.filter((k) => k !== ent.effectivePlanKey)
+      : [];
+  const tNames = extraOrder.length > 0 || changeTargets.length > 0 ? await getTranslations("planBoundary") : null;
+  const nameOf = (k: string) => (tNames ? tNames(`plans.${k}` as never) : k);
   // A count that could not be read is shown as nothing, never as "0 of 1".
   const usageReading = openNeedsUsage ? openNeedsUsageReading(openNeedsUsage) : null;
   const usage = usageReading?.kind === "ok" && usageReading.view.visible ? usageReading.view : null;
@@ -233,6 +259,30 @@ export async function AccountBillingSection({
                   {endsOnDate ? t("endsOn", { date: endsOnDate }) : t("endsAtPeriodEnd")}
                 </p>
               ) : null}
+              {changeTargets.length > 0 ? (
+                <div className="flex flex-col gap-2" data-testid="account-billing-change-plan">
+                  <p className="text-sm font-semibold text-text-primary">{t("change.title")}</p>
+                  <div className="flex flex-wrap gap-3">
+                    {changeTargets.map((k) => (
+                      <ChangePlanButton
+                        key={k}
+                        planKey={k}
+                        labels={{
+                          start:
+                            paidOrganizationPlanRank(k) > currentRank
+                              ? t("change.upgrade", { plan: nameOf(k) })
+                              : t("change.downgrade", { plan: nameOf(k) }),
+                          working: t("change.working"),
+                          error: t("change.error"),
+                          doneNow: t("change.doneNow"),
+                          donePeriodEnd: t("change.donePeriodEnd"),
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <p className="text-meta text-text-muted">{t("change.note")}</p>
+                </div>
+              ) : null}
             </>
           ) : (
             <>
@@ -269,6 +319,13 @@ export async function AccountBillingSection({
                     planKey={ORGANIZATION_PLAN_KEY}
                     labels={{ start: t("subscribe.cta"), starting: t("manage.opening"), error: t("manage.error") }}
                   />
+                  {extraOrder.map((k) => (
+                    <TestCheckoutButton
+                      key={k}
+                      planKey={k}
+                      labels={{ start: t("subscribe.ctaPlan", { plan: nameOf(k) }), starting: t("manage.opening"), error: t("manage.error") }}
+                    />
+                  ))}
                   <p className="text-meta text-text-muted">{t("subscribe.note")}</p>
                   {/* Paid from the first day (owner 2026-10-21): said before the
                       person leaves for Stripe, which then shows the amount due today. */}

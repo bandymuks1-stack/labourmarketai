@@ -119,6 +119,9 @@ const schema = z.object({
   // TEST price ids (price_…) per paid plan — owner sets these in Stripe test.
   STRIPE_PRICE_WORKER_PLUS: z.string().optional(),
   STRIPE_PRICE_COMPANY_PILOT: z.string().optional(),
+  // BUSINESS / PREMIUM (OI-189): empty until the owner sets the Stripe prices.
+  STRIPE_PRICE_COMPANY_BUSINESS: z.string().optional(),
+  STRIPE_PRICE_COMPANY_PREMIUM: z.string().optional(),
   STRIPE_PRICE_AGENCY_PILOT: z.string().optional(),
   // ── Internal LLM Agents (disabled by default; mock for tests/dev) ──────────
   // The runtime is `disabled` unless AI_PROVIDER_MODE is `mock` or `live`.
@@ -251,6 +254,8 @@ const parsed = schema.safeParse({
   BILLING_STRIPE_TAX_ENABLED: process.env.BILLING_STRIPE_TAX_ENABLED,
   STRIPE_PRICE_WORKER_PLUS: process.env.STRIPE_PRICE_WORKER_PLUS,
   STRIPE_PRICE_COMPANY_PILOT: process.env.STRIPE_PRICE_COMPANY_PILOT,
+  STRIPE_PRICE_COMPANY_BUSINESS: process.env.STRIPE_PRICE_COMPANY_BUSINESS,
+  STRIPE_PRICE_COMPANY_PREMIUM: process.env.STRIPE_PRICE_COMPANY_PREMIUM,
   STRIPE_PRICE_AGENCY_PILOT: process.env.STRIPE_PRICE_AGENCY_PILOT,
   AI_PROVIDER_MODE: process.env.AI_PROVIDER_MODE,
   AI_PROVIDER: process.env.AI_PROVIDER,

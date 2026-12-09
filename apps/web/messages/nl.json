@@ -5822,6 +5822,24 @@
           "SLA",
           "Toegewijde support"
         ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "Voor groeiende bedrijven en bureaus met meerdere locaties of klanten",
+        "features": [
+          "Geen vaste limiet op actieve posities",
+          "Alles uit START, op grotere schaal",
+          "25 gebruikers, 100 open projecten, tot 500 mensen"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "Voor grote bedrijven en bureaus die het platform elke dag gebruiken",
+        "features": [
+          "Geen vaste limiet op actieve posities",
+          "Alles uit BUSINESS, op de grootste schaal",
+          "100 gebruikers, 1.000 open projecten, tot 2.000 mensen"
+        ]
       }
     },
     "faqTitle": "Prijzen-FAQ",
@@ -9643,7 +9661,9 @@
       "company_pilot": "START",
       "agency_pilot": "Apart bureauplan (niet aangeboden)",
       "admin_internal": "Admin / Intern",
-      "free_organization": "Organisatie (gratis)"
+      "free_organization": "Organisatie (gratis)",
+      "company_business": "BUSINESS",
+      "company_premium": "PREMIUM"
     },
     "access": {
       "free": "Gratis",
@@ -11632,7 +11652,8 @@
       "title": "Plan START",
       "cta": "Plan START activeren",
       "note": "U gaat naar Stripe Checkout; het abonnement is gekoppeld aan deze organisatie.",
-      "chargedToday": "Geen gratis proefperiode: de eerste maand wordt vandaag bij Stripe Checkout afgerekend, daarna maandelijks tot u opzegt. Stripe toont vóór betaling het exacte bedrag."
+      "chargedToday": "Geen gratis proefperiode: de eerste maand wordt vandaag bij Stripe Checkout afgerekend, daarna maandelijks tot u opzegt. Stripe toont vóór betaling het exacte bedrag.",
+      "ctaPlan": "Het {plan}-abonnement activeren"
     },
     "tax": {
       "lastPayment": "Btw op de laatste betaling",
@@ -11647,6 +11668,16 @@
         "unknown": "controleresultaat niet ontvangen"
       },
       "invoice": "Factuur openen"
+    },
+    "change": {
+      "title": "Abonnement wijzigen",
+      "upgrade": "Upgraden naar {plan}",
+      "downgrade": "Aan het einde van de periode naar {plan}",
+      "working": "Bezig met wijzigen…",
+      "error": "Het abonnement kon niet worden gewijzigd",
+      "note": "Een upgrade gaat direct in en Stripe rekent het verschil voor de rest van de periode. Een kleiner abonnement gaat in aan het einde van de betaalde periode. Niets wat u hebt vastgelegd wordt verwijderd.",
+      "doneNow": "Abonnement gewijzigd. Het verschijnt hier zodra de betaalprovider het bevestigt.",
+      "donePeriodEnd": "De wijziging staat gepland voor het einde van de huidige periode."
     }
   },
   "accountPlan": {

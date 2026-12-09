@@ -50,14 +50,16 @@ describe("the registry IS the approved launch table (limits, not figures)", () =
     expect(defaultPlanFor("agency").slug).toBe(FREE_ORGANIZATION_PLAN_KEY); // no role tunnel
   });
 
-  it("START (€95, plan key company_pilot): the ONE sellable plan, NO numeric active-position limit, the same capabilities; the figure is NOT here", () => {
+  it("START (€95, plan key company_pilot): sellable beside BUSINESS / PREMIUM (OI-189), NO numeric active-position limit, the same capabilities; the figure is NOT here", () => {
     const p = getPlan(ORGANIZATION_PLAN_KEY)!;
     expect(isSellablePlan(p)).toBe(true);
     // included (boolean true) and deliberately unmetered: no numeric ceiling
     expect(limitFor(p, "company_create_needs")).toBeNull();
     expect(planIncludes(p, "company_create_needs")).toBe(true);
     expect(read("lib/billing/plans.ts")).not.toMatch(/OPEN_NEEDS_CONTACT_THRESHOLD/);
-    expect(PRE_PAYMENT_PLANS.filter(isSellablePlan).map((x) => x.slug)).toEqual([ORGANIZATION_PLAN_KEY]);
+    // OI-189: the three paid organization plans; each is ORDERABLE only with its price slot
+    // set and its plan row active (lib/billing/plan-change-core.ts isPlanOrderable).
+    expect(PRE_PAYMENT_PLANS.filter(isSellablePlan).map((x) => x.slug)).toEqual([ORGANIZATION_PLAN_KEY, "company_business", "company_premium"]);
     expect(/\b9[59]\b/.test(read("lib/billing/plans.ts").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, ""))).toBe(false);
   });
 
@@ -178,7 +180,9 @@ describe("one canonical path, honest surfaces (source pins)", () => {
     expect(T).toMatch(/href="\/dashboard\/account"/);
     expect(T).not.toMatch(/TestCheckoutButton|BillingTestCheckout/);
     expect(T).toMatch(/href="\/company-need"/);
-    expect(read("lib/marketing/plans.ts")).toMatch(/PLAN_SLUGS = \["free", "business"\] as const/);
+    // OI-189: the BUSINESS / PREMIUM cards render only while orderable (deny by default).
+    expect(read("lib/marketing/plans.ts")).toMatch(/PLAN_SLUGS = \["free", "business", "org_business", "org_premium"\] as const/);
+    expect(T).toMatch(/!ORDERABLE_ONLY_PLAN_SLUGS\.includes\(slug\) \|\| \(billingOn && confirmed && orderable\.has\(slug\)\)/);
   });
 });
 

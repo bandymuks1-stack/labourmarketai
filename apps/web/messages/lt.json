@@ -5822,6 +5822,24 @@
           "SLA",
           "Skirta pagalba"
         ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "Augančioms įmonėms ir agentūroms su keliais objektais ar klientais",
+        "features": [
+          "Be fiksuoto aktyvių pozicijų limito",
+          "Viskas, kas plane „START“ — didesniu mastu",
+          "25 naudotojai, 100 atvirų projektų, iki 500 žmonių"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "Didelėms įmonėms ir agentūroms, kurios platforma naudojasi kasdien",
+        "features": [
+          "Be fiksuoto aktyvių pozicijų limito",
+          "Viskas, kas plane „BUSINESS“ — didžiausiu mastu",
+          "100 naudotojų, 1 000 atvirų projektų, iki 2 000 žmonių"
+        ]
       }
     },
     "faqTitle": "Kainų DUK",
@@ -9643,7 +9661,9 @@
       "company_pilot": "START",
       "agency_pilot": "Atskiras agentūrų planas (nesiūlomas)",
       "admin_internal": "Administratorius / vidinis",
-      "free_organization": "Organizacija (nemokamas)"
+      "free_organization": "Organizacija (nemokamas)",
+      "company_business": "BUSINESS",
+      "company_premium": "PREMIUM"
     },
     "access": {
       "free": "Nemokama",
@@ -11632,7 +11652,8 @@
       "title": "Planas „START“",
       "cta": "Aktyvuoti planą „START“",
       "note": "Nukreipsime jus į Stripe Checkout; prenumerata susiejama su šia organizacija.",
-      "chargedToday": "Be nemokamo bandomojo laikotarpio: pirmas mėnuo apmokamas šiandien per Stripe Checkout, vėliau kas mėnesį, kol atšauksite. Prieš mokant Stripe parodys tikslią sumą."
+      "chargedToday": "Be nemokamo bandomojo laikotarpio: pirmas mėnuo apmokamas šiandien per Stripe Checkout, vėliau kas mėnesį, kol atšauksite. Prieš mokant Stripe parodys tikslią sumą.",
+      "ctaPlan": "Aktyvuoti planą „{plan}“"
     },
     "tax": {
       "lastPayment": "PVM paskutiniame mokėjime",
@@ -11647,6 +11668,16 @@
         "unknown": "patikros rezultatas negautas"
       },
       "invoice": "Atidaryti sąskaitą"
+    },
+    "change": {
+      "title": "Keisti planą",
+      "upgrade": "Pereiti į „{plan}“",
+      "downgrade": "Pereiti į „{plan}“ laikotarpio pabaigoje",
+      "working": "Keičiama…",
+      "error": "Nepavyko pakeisti plano",
+      "note": "Didesnis planas įsigalioja iš karto, o Stripe priskaičiuoja skirtumą už likusį laikotarpį. Mažesnis planas įsigalioja apmokėto laikotarpio pabaigoje. Niekas, ką įrašėte, neištrinama.",
+      "doneNow": "Planas pakeistas. Jis čia atsiras, kai mokėjimų tiekėjas patvirtins.",
+      "donePeriodEnd": "Pakeitimas suplanuotas dabartinio laikotarpio pabaigai."
     }
   },
   "accountPlan": {

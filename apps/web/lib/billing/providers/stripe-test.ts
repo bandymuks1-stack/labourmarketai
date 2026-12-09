@@ -10,6 +10,8 @@ import {
 import { trialConsentText } from "@/lib/billing/trial-core";
 import type {
   BillingProvider,
+  ChangeSubscriptionPlanInput,
+  ChangeSubscriptionPlanResult,
   BillingWebhookEvent,
   CheckoutSessionInput,
   CheckoutSessionResult,
@@ -219,6 +221,92 @@ export function createStripeProvider(): BillingProvider {
         });
         if (!session.url) return { ok: false, reason: "no_session_url" };
         return { ok: true, url: session.url };
+      } catch (e) {
+        return { ok: false, reason: reasonFrom(e) };
+      }
+    },
+
+    // PLAN CHANGE (OI-189) between paid organization plans, on the ONE
+    // existing subscription — never a second subscription. The canonical
+    // metadata moves with the price, so the signed customer.subscription.updated
+    // event re-points the local row's plan_key (webhook-core); this call
+    // writes nothing locally and grants nothing by itself.
+    //   upgrade   → subscriptions.update now; proration = Stripe's default
+    //               (no proration_behavior is sent). A pending downgrade
+    //               schedule is released first.
+    //   downgrade → a subscription schedule: the current phase keeps today's
+    //               price to the period end, the next phase carries the
+    //               smaller plan (and its metadata); then the schedule
+    //               releases and the subscription simply continues.
+    async changeSubscriptionPlan(
+      input: ChangeSubscriptionPlanInput,
+    ): Promise<ChangeSubscriptionPlanResult> {
+      try {
+        const stripe = client();
+        const sub = await stripe.subscriptions.retrieve(input.providerSubscriptionId);
+        const items = sub.items?.data ?? [];
+        if (items.length !== 1) return { ok: false, reason: "subscription_shape_unsupported" };
+        const item = items[0];
+        const quantity = item.quantity ?? 1;
+        const currentMeta: Record<string, string> = { ...(sub.metadata ?? {}) };
+        const nextMeta: Record<string, string> = {
+          ...currentMeta,
+          canonical_plan_key: input.planKey,
+          plan_key: input.planKey,
+        };
+        const scheduleId =
+          typeof sub.schedule === "string" ? sub.schedule : (sub.schedule?.id ?? null);
+
+        if (input.direction === "upgrade") {
+          if (scheduleId) {
+            await stripe.subscriptionSchedules.release(scheduleId, {}, {
+              idempotencyKey: `${input.idempotencyKey}_release`,
+            });
+          }
+          await stripe.subscriptions.update(
+            sub.id,
+            { items: [{ id: item.id, price: input.priceId }], metadata: nextMeta },
+            { idempotencyKey: input.idempotencyKey },
+          );
+          return { ok: true, effective: "now", effectiveAt: null };
+        }
+
+        const schedule = scheduleId
+          ? await stripe.subscriptionSchedules.retrieve(scheduleId)
+          : await stripe.subscriptionSchedules.create(
+              { from_subscription: sub.id },
+              { idempotencyKey: `${input.idempotencyKey}_schedule` },
+            );
+        const phase = schedule.current_phase ?? null;
+        const currentPhase = (schedule.phases ?? []).find(
+          (p) => phase !== null && p.start_date === phase.start_date,
+        );
+        if (!phase || !currentPhase) return { ok: false, reason: "schedule_without_current_phase" };
+        await stripe.subscriptionSchedules.update(
+          schedule.id,
+          {
+            end_behavior: "release",
+            phases: [
+              {
+                items: [{ price: typeof item.price === "string" ? item.price : item.price.id, quantity }],
+                start_date: currentPhase.start_date,
+                end_date: currentPhase.end_date,
+                metadata: currentMeta,
+              },
+              {
+                items: [{ price: input.priceId, quantity }],
+                duration: { interval: "month", interval_count: 1 },
+                metadata: nextMeta,
+              },
+            ],
+          },
+          { idempotencyKey: input.idempotencyKey },
+        );
+        return {
+          ok: true,
+          effective: "period_end",
+          effectiveAt: new Date(currentPhase.end_date * 1000).toISOString(),
+        };
       } catch (e) {
         return { ok: false, reason: reasonFrom(e) };
       }

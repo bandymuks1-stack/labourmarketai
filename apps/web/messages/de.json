@@ -5822,6 +5822,24 @@
           "SLA",
           "Dedizierter Support"
         ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "Für wachsende Unternehmen und Agenturen mit mehreren Standorten oder Kunden",
+        "features": [
+          "Keine feste Grenze für aktive Positionen",
+          "Alles aus START, in größerem Umfang",
+          "25 Nutzer, 100 offene Projekte, bis zu 500 Personen"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "Für große Unternehmen und Agenturen, die die Plattform täglich nutzen",
+        "features": [
+          "Keine feste Grenze für aktive Positionen",
+          "Alles aus BUSINESS, im größten Umfang",
+          "100 Nutzer, 1.000 offene Projekte, bis zu 2.000 Personen"
+        ]
       }
     },
     "faqTitle": "FAQ zu den Preisen",
@@ -9643,7 +9661,9 @@
       "company_pilot": "START",
       "agency_pilot": "Eigener Agenturplan (nicht angeboten)",
       "admin_internal": "Admin / Intern",
-      "free_organization": "Organisation (kostenlos)"
+      "free_organization": "Organisation (kostenlos)",
+      "company_business": "BUSINESS",
+      "company_premium": "PREMIUM"
     },
     "access": {
       "free": "Kostenlos",
@@ -11632,7 +11652,8 @@
       "title": "Plan „START“",
       "cta": "Plan „START“ aktivieren",
       "note": "Sie werden zu Stripe Checkout weitergeleitet; das Abonnement ist an diese Organisation gebunden.",
-      "chargedToday": "Keine kostenlose Testphase: Der erste Monat wird heute im Stripe Checkout berechnet, danach monatlich bis zur Kündigung. Stripe zeigt vor der Zahlung den genauen Betrag."
+      "chargedToday": "Keine kostenlose Testphase: Der erste Monat wird heute im Stripe Checkout berechnet, danach monatlich bis zur Kündigung. Stripe zeigt vor der Zahlung den genauen Betrag.",
+      "ctaPlan": "Tarif {plan} aktivieren"
     },
     "tax": {
       "lastPayment": "USt. der letzten Zahlung",
@@ -11647,6 +11668,16 @@
         "unknown": "Prüfergebnis nicht erhalten"
       },
       "invoice": "Rechnung öffnen"
+    },
+    "change": {
+      "title": "Tarif wechseln",
+      "upgrade": "Auf {plan} upgraden",
+      "downgrade": "Zum Periodenende zu {plan} wechseln",
+      "working": "Wird gewechselt…",
+      "error": "Der Tarif konnte nicht gewechselt werden",
+      "note": "Ein Upgrade gilt sofort, Stripe berechnet die Differenz für den Rest der Periode. Ein kleinerer Tarif gilt ab dem Ende der bezahlten Periode. Nichts, was Sie erfasst haben, wird gelöscht.",
+      "doneNow": "Tarif gewechselt. Er erscheint hier, sobald der Zahlungsanbieter ihn bestätigt.",
+      "donePeriodEnd": "Der Wechsel ist zum Ende der laufenden Periode geplant."
     }
   },
   "accountPlan": {

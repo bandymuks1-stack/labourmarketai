@@ -16,7 +16,9 @@ import {
   planRequiresOrganization,
   type OrgBindingResult,
 } from "@/lib/billing/checkout-core";
-import { getPlan } from "@/lib/billing/plans";
+import { PAID_ORGANIZATION_PLAN_KEYS, getPlan } from "@/lib/billing/plans";
+import { isPaidOrganizationPlanKey } from "@/lib/billing/plan-change-core";
+import { readPaidPlanRowActive } from "@/lib/billing/orderable-plans";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { isVipOrganization } from "@/lib/billing/vip-organizations";
 import { ensureBillingCustomer } from "@/lib/billing/customer-store";
@@ -127,6 +129,9 @@ export async function POST(req: Request) {
     isAdmin,
     priceConfigured: Boolean(testPriceIdFor(planKey)),
     orgBinding,
+    // OI-189: a paid organization plan is orderable only while its
+    // `public.plans` row is active and priced (unreadable → not active).
+    planRowActive: isPaidOrganizationPlanKey(planKey) ? await readPaidPlanRowActive(planKey) : undefined,
   });
   if (!gate.ok) {
     return NextResponse.json(
@@ -158,6 +163,25 @@ export async function POST(req: Request) {
         : { ok: false, reason: "checkout_unavailable", testMode: config.testMode },
       { status: admission.reason === "subscription_exists" ? 409 : 503 },
     );
+  }
+  // OI-189: ONE paid organization plan per organization. If the organization
+  // already pays for ANOTHER paid organization plan (START / BUSINESS /
+  // PREMIUM), a second checkout would bill twice: the existing subscription
+  // is moved through /api/billing/change-plan instead. Same admission rule
+  // (provider-verified, fail closed) for each other paid plan.
+  if (scope.type === "organization" && isPaidOrganizationPlanKey(planKey)) {
+    for (const other of PAID_ORGANIZATION_PLAN_KEYS) {
+      if (other === planKey) continue;
+      const held = await admitCheckout({ scope, planKey: other, testMode: config.testMode, provider });
+      if (held && !held.admit) {
+        return NextResponse.json(
+          held.reason === "subscription_exists"
+            ? { ok: false, reason: "plan_change_required", subscriptionStatus: held.localStatus, testMode: config.testMode }
+            : { ok: false, reason: "checkout_unavailable", testMode: config.testMode },
+          { status: held.reason === "subscription_exists" ? 409 : 503 },
+        );
+      }
+    }
   }
 
   // Per-payer customer for the ACTIVE mode (find-or-create, idempotent).

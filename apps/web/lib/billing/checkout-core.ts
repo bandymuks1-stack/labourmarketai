@@ -17,6 +17,11 @@ export type CheckoutRejectReason =
   | "plan_deferred"
   | "not_eligible"
   | "price_not_configured"
+  /** The plan's `public.plans` row is not active / priced (OI-189, deny by default). */
+  | "plan_not_active"
+  /** The organization already pays for another paid organization plan: the
+   *  plan-change path (/api/billing/change-plan) moves it, never a 2nd checkout. */
+  | "plan_change_required"
   | "not_authenticated"
   | "organization_required"
   | "not_organization_member";
@@ -64,6 +69,11 @@ export function evaluateCheckoutRequest(input: {
    * that predate org binding may omit it ONLY for worker-audience plans.
    */
   orgBinding?: OrgBindingResult;
+  /**
+   * The plan's `public.plans` row is active and priced (OI-189). The route
+   * always resolves it (an unreadable read is `false`); `false` refuses.
+   */
+  planRowActive?: boolean;
 }): CheckoutGateResult {
   // Billing must be in an active Stripe state (test, or owner-armed live).
   if (input.config.state === "stripe_live_blocked") {
@@ -116,6 +126,10 @@ export function evaluateCheckoutRequest(input: {
 
   if (!input.priceConfigured) {
     return { ok: false, status: 400, reason: "price_not_configured" };
+  }
+  // A plan is orderable only with its price slot set AND its plan row active.
+  if (input.planRowActive === false) {
+    return { ok: false, status: 400, reason: "plan_not_active" };
   }
 
   return { ok: true, planKey: plan.slug, audience: plan.audience };

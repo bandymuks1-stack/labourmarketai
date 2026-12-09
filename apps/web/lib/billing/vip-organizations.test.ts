@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { entitlementAllows, highestOrganizationPlanKey, resolveEntitlements, type ResolveEntitlementsInput } from "./entitlements-v1";
 import { decideOpenNeedsGate } from "./open-needs-gate";
 import { limitFor } from "./entitlements";
-import { FREE_ORGANIZATION_PLAN_KEY, ORGANIZATION_PLAN_KEY, PRE_PAYMENT_PLANS, getPlan } from "./plans";
+import { FREE_ORGANIZATION_PLAN_KEY, ORGANIZATION_PLAN_KEY, PREMIUM_PLAN_KEY, PRE_PAYMENT_PLANS, getPlan } from "./plans";
 import { effectivePilotPassStatus } from "./pilot-pass-core";
 import { VIP_ORGANIZATIONS, VIP_PLAN_LABEL, isVipOrganization } from "./vip-organizations";
 import { PLAN_CAP_KEYS } from "@/lib/commercial/plan-caps-ladder";
@@ -53,8 +53,8 @@ describe("the VIP list", () => {
 });
 
 describe("the highest organization plan", () => {
-  it("is today's one paid organization plan, derived from the catalogue", () => {
-    expect(highestOrganizationPlanKey()).toBe(ORGANIZATION_PLAN_KEY);
+  it("is PREMIUM, the top paid organization plan, derived from the catalogue (OI-189)", () => {
+    expect(highestOrganizationPlanKey()).toBe(PREMIUM_PLAN_KEY);
     const plan = getPlan(highestOrganizationPlanKey())!;
     expect(plan.audience).toBe("company");
     expect(plan.launch).toBe("sellable");

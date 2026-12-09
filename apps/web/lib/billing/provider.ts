@@ -121,6 +121,22 @@ export type PortalSessionResult =
   | { ok: true; url: string }
   | { ok: false; reason: string };
 
+/** Move ONE existing subscription to another paid organization plan (OI-189). */
+export interface ChangeSubscriptionPlanInput {
+  /** The organization's OWN stored provider subscription id — never caller-supplied. */
+  readonly providerSubscriptionId: string;
+  /** Server-resolved price id of the target plan (lib/billing/prices.ts). */
+  readonly priceId: string;
+  readonly planKey: string;
+  /** upgrade = now, Stripe-default proration; downgrade = at period end. */
+  readonly direction: "upgrade" | "downgrade";
+  readonly idempotencyKey: string;
+}
+
+export type ChangeSubscriptionPlanResult =
+  | { ok: true; effective: "now" | "period_end"; effectiveAt: string | null }
+  | { ok: false; reason: string };
+
 export interface BillingWebhookEvent {
   readonly id: string;
   readonly type: string;
@@ -141,6 +157,12 @@ export interface BillingProvider {
   createCustomer(input: CreateCustomerInput): Promise<CreateCustomerResult>;
   /** Create a Customer Portal session for the caller's OWN customer. */
   createPortalSession(input: PortalSessionInput): Promise<PortalSessionResult>;
+  /**
+   * Plan change between paid organization plans (OI-189). Optional — the noop
+   * provider refuses. Never creates a second subscription and never charges
+   * outside Stripe's own proration of an upgrade.
+   */
+  changeSubscriptionPlan?(input: ChangeSubscriptionPlanInput): Promise<ChangeSubscriptionPlanResult>;
   /** Verify signature + parse. Throws on an invalid/forged signature. */
   constructWebhookEvent(
     payload: string,
