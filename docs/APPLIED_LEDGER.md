@@ -2967,3 +2967,12 @@ Not re-verified here: each migration's own read-back, which its PR recorded when
 - Change: `search_public_vacancy_previews_v1`, unfiltered-board and profession-only branches page on the covering index, then join the page's rows by primary key. Same signature, return columns, filters, order, total and grants. Guard values and the read-only EXPLAIN evidence are in #3999.
 - Merged as `175d657cfc86ec91da9040d0db751627c06f672a`.
 - Rollback: `supabase/rollbacks/20261204120000_public_vacancy_board_page_on_index_v1.down.sql`, SHA256 `919664ad6a6c416747aa47b1c19705d04d5295e805ab612da7f4f24e14ee6869` (guarded; restores the 20261127 body only if the live definition is the one this migration installs).
+
+## 2026-12-09 — OI-194 subcontracting needs stored as supply (#4049)
+
+- APPLIED TO PROD 2026-12-09 on the owner's order through Supabase MCP `apply_migration`: the DO block of `supabase/migrations/20261209120000_reclassify_subcontract_needs_v1.sql` (without the outer begin/commit), from #4049 head `b031a5b4a284ae65ac254c18db21f6ea705e82d7`.
+- Production ledger: name `reclassify_subcontract_needs_v1`, version `20261209083254`. Never re-apply by repository filename; match on `name`. The file keeps its authored prefix (PLATFORM_DOCTRINE §16; `docs/audits/supabase-migration-version-drift-decision-v1.md` §4, §7).
+- Change (data only): exactly 10 `customer_requests` rows of the traced shape moved from `kind = 'agency_offer'` / `payload.intent = 'partner'` to `company_request` / `hire_workers`, each keeping its originals in `payload.reclassified_from` (reason `OI-194`). Status and every value the organization entered are unchanged.
+- Read-back: 10 of 10 rows `company_request`; the company-side `demand_list` shows all 10; the in-file before/after fingerprint proved user content unchanged.
+- After the apply, a 0-row branch (notice, nothing changed) was added to the file and to its rollback so a fresh database replaying every migration passes (isolated CI). The 10-row path is unchanged, so the repository body now differs from the applied body only by that branch and comments; `migration-ledger-parity.mjs` content comparison will report this file as DIFFERS for that reason.
+- Rollback: `supabase/rollbacks/20261209120000_reclassify_subcontract_needs_v1.down.sql` (reverses only rows marked `OI-194`; 0 marked rows → notice, nothing changed).
