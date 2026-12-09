@@ -34,6 +34,9 @@ import {
   completeCheckoutOperationBySession,
   expireCheckoutOperationBySession,
 } from "@/lib/billing/checkout-operations-store";
+import { isDisputeEventType, linkDisputeCustomer } from "@/lib/billing/dispute-link";
+import { billingNoticeFor } from "@/lib/billing/billing-notice-core";
+import { sendBillingNotice } from "@/lib/billing/billing-notices";
 
 /**
  * Stripe TEST webhook (Stripe sprint PR4). Verifies the signature (via the
@@ -78,7 +81,25 @@ export async function POST(req: Request) {
   // Record-only events (charge.refunded / charge.dispute.*) persist a parsed
   // summary with the record — that summary IS their processing outcome, so the
   // operator can read what was refunded/disputed without replaying Stripe.
-  const summary = summarizeRecordedEvent(event.type, event.object);
+  let summary = summarizeRecordedEvent(event.type, event.object);
+  // OI-190 dispute hold: a dispute names its charge, not the customer. One
+  // read-only provider call links it to the billing customer BEFORE the record
+  // is written, so the record alone says whose payment is disputed. A
+  // transient provider failure answers non-2xx with nothing recorded: Stripe
+  // redelivers, and the link is tried again.
+  if (summary && isDisputeEventType(event.type)) {
+    const link = await linkDisputeCustomer(provider, summary);
+    if (link.kind === "retry") {
+      return NextResponse.json(
+        { ok: false, received: true, processed: false, reason: "dispute_link_failed" },
+        { status: 500 },
+      );
+    }
+    if (link.kind === "unlinked") {
+      console.warn("[billing/webhook] dispute not linked to a billing customer", { type: event.type });
+    }
+    summary = link.summary;
+  }
   // Billing safety v1: Stripe's own `created` rides with the record (ordering
   // + incident forensics: which delivery moved which row, in what order).
   const created = typeof event.created === "number" ? event.created : null;
@@ -120,6 +141,11 @@ export async function POST(req: Request) {
   // state change arrives via the customer.subscription.* / invoice.* events
   // this route already applies conservatively. See webhook-core RECORD_ONLY.
   if (isRecordOnlyEventType(event.type)) {
+    // OI-190: the dispute notice (opened / won / lost) to the organization's
+    // billing contact. The record above IS the hold (dispute-state reads it);
+    // the e-mail never decides the outcome and never fails the event.
+    const notice = billingNoticeFor(event.type, event.object, summary);
+    if (notice) await sendBillingNotice(notice, { testMode: event.testMode });
     await markWebhookProcessed(event.id);
     return NextResponse.json({ ok: true, received: true, processed: true, recordOnly: true });
   }
@@ -188,6 +214,8 @@ export async function POST(req: Request) {
       if (event.type === "invoice.paid" && invoiceHadPayment(event.object)) {
         funnelInvoicePaid = invoiceBillingReason(event.object);
       }
+    } else if (event.type === "invoice.upcoming") {
+      // OI-190: a renewal reminder moves no state; its notice is sent below.
     } else if (event.type === "customer.tax_id.updated") {
       // Stripe Tax: the VAT id verification result lands on the tax evidence
       // rows of that customer (only rows that exist; no subscription state).
@@ -245,6 +273,14 @@ export async function POST(req: Request) {
           },
         });
       }
+    }
+    // OI-190 billing notices: paid (with Stripe's hosted invoice), failed, and
+    // upcoming renewal — only for an event whose processing just succeeded
+    // (never "stale-event", never a duplicate: the event-id record is the
+    // idempotency key). The send never fails the webhook.
+    if (result === "ok") {
+      const notice = billingNoticeFor(event.type, event.object, summary);
+      if (notice) await sendBillingNotice(notice, { testMode: event.testMode });
     }
     await markWebhookProcessed(event.id);
     return NextResponse.json({ ok: true, received: true, processed: true, result });
