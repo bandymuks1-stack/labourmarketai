@@ -451,7 +451,8 @@
       "projectOnCard": "Projekt: {name}",
       "noProjectOnCard": "Uden projekt"
     },
-    "loadFailed": "Gennemgangskøen kunne ikke indlæses. Det betyder ikke, at der ikke er noget at gennemgå — prøv igen."
+    "loadFailed": "Gennemgangskøen kunne ikke indlæses. Det betyder ikke, at der ikke er noget at gennemgå — prøv igen.",
+    "mayBeIncomplete": "For mange poster til at læse på én gang, så listen kan være ufuldstændig."
   },
   "listEmpty": "Du har endnu ingen arbejdsregistreringer — dine journalposter vises her.",
   "listEmptyTitle": "Begynd at opbygge arbejdsregistreringer",
@@ -1210,6 +1211,7 @@
     "dayWithRecords": "{day} — {count, plural, one {# registrering} other {# registreringer}}",
     "dayEmpty": "{day} — ingen registreringer",
     "exportHours": "Download timer:",
+    "exportHoursExcel": "Excel:",
     "exportPeriod": {
       "week": "uge",
       "2weeks": "2 uger",

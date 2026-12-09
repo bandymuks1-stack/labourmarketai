@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { test, expect, type Browser, type BrowserContext, type Page } from "./prod-walk";
+import { test, expect, type Browser, type BrowserContext, type Page, type Request, type Response } from "./prod-walk";
 
 /**
  * PRODUCTION — THE DAILY SURFACES AT PHONE WIDTH (owner programme 2026-10-12
@@ -356,6 +356,76 @@ async function verifyOrganizationDirectory(page: Page, path: string) {
   await expect(entry).toBeFocused();
 }
 
+/** Observe only the initial phone category transition. Never log URLs, content or error messages. */
+async function openPhoneCategory(page: Page, category: "work" | "workers") {
+  const entry = page.getByTestId("goal-rail").locator(`a[data-card-id="${category}"]`);
+  const functions = page.getByTestId("function-rail").locator("a[data-rail-card]");
+  const origin = new URL(page.url()).origin;
+  // Counts, not booleans: one RSC request that never settles the view (a lost
+  // retry) reads differently from two (Next's lazy refetch). Counts only.
+  const phase = () => ({ started: 0, response: 0, httpError: 0, finished: 0, failed: 0 });
+  const documentLoad = phase();
+  const rsc = phase();
+  const tracked = new WeakMap<Request, typeof rsc>();
+  let pageError = false;
+  const onRequest = (request: Request) => {
+    const url = new URL(request.url());
+    if (url.origin !== origin || url.pathname !== "/lt/dashboard" || url.searchParams.get("category") !== category) return;
+    const load = request.resourceType() === "document" ? documentLoad : request.headers().rsc === "1" ? rsc : null;
+    if (!load) return;
+    load.started += 1;
+    tracked.set(request, load);
+  };
+  const onResponse = (response: Response) => {
+    const load = tracked.get(response.request());
+    if (load) {
+      load.response += 1;
+      if (response.status() >= 400) load.httpError += 1;
+    }
+  };
+  const onFinished = (request: Request) => { const load = tracked.get(request); if (load) load.finished += 1; };
+  const onFailed = (request: Request) => { const load = tracked.get(request); if (load) load.failed += 1; };
+  const onError = () => { pageError = true; };
+  page.on("request", onRequest).on("response", onResponse).on("requestfinished", onFinished)
+    .on("requestfailed", onFailed).on("pageerror", onError);
+  const start = Date.now();
+  let clickMs: number | null = null;
+  try {
+    await entry.click();
+    clickMs = Date.now() - start;
+    await expect(functions.nth(1)).toBeVisible();
+    return { entry, functions };
+  } catch (error) {
+    const atFailure = {
+      worker: category === "work", phone375: page.viewportSize()?.width === 375,
+      elapsedMs: Date.now() - start, clickMs, pageError, documentLoad: { ...documentLoad }, rsc: { ...rsc },
+    };
+    const dom = await page.locator("html").evaluate((root, goal) => {
+      const cards = root.querySelectorAll('[data-testid="function-rail"] a[data-rail-card]');
+      const visible = (el: Element | null) => {
+        const box = el?.getBoundingClientRect();
+        return !!el && !!box && box.width > 0 && box.height > 0 && getComputedStyle(el).visibility === "visible";
+      };
+      return {
+        categoryReached: location.pathname === "/lt/dashboard" && location.search === `?category=${goal}`,
+        dashboardPanelChromeVisible: visible(root.querySelector('[data-surface="panel"]')),
+        homeVisible: visible(root.querySelector('[data-testid="goal-rail"]')),
+        pending: visible(root.querySelector(`[data-testid="goal-rail"] a[data-card-id="${goal}"] [data-testid="link-pending-mark"]`)),
+        loading: visible(root.querySelector('[data-testid="dashboard-section-loading"]')),
+        railPresent: !!root.querySelector('[data-testid="function-rail"]'),
+        cards: Math.min(cards.length, 100),
+        secondHiddenByStream: !!cards[1]?.closest('[hidden][id^="S:"]'),
+        secondVisible: visible(cards.item(1)),
+      };
+    }, category, { timeout: 1_000 }).catch(() => ({ unavailable: true }));
+    console.info("[nav] phone category failed", JSON.stringify({ ...atFailure, dom }));
+    throw error;
+  } finally {
+    page.off("request", onRequest).off("response", onResponse).off("requestfinished", onFinished)
+      .off("requestfailed", onFailed).off("pageerror", onError);
+  }
+}
+
 test("M-6. one navigation system: no sideways strips, no header overlap, labels at 1280, the area switcher links", async ({ browser }) => {
   test.setTimeout(300_000);
   for (const [slot, paths] of [
@@ -398,10 +468,7 @@ test("M-6. one navigation system: no sideways strips, no header overlap, labels 
         for (const categoryViewport of categoryViewports) {
           await page.setViewportSize(categoryViewport);
           const category = slot === "owner" ? "workers" : "work";
-          const entry = page.getByTestId("goal-rail").locator(`a[data-card-id="${category}"]`);
-          await entry.click();
-          const functions = page.getByTestId("function-rail").locator("a[data-rail-card]");
-          await expect(functions.nth(1)).toBeVisible();
+          const { entry, functions } = await openPhoneCategory(page, category);
           await expect(functions.first()).toBeFocused();
           if (slot === "worker") {
             const jobs = functions.first();

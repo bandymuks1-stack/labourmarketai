@@ -39,6 +39,7 @@ import {
   resolveRecipientLocale,
 } from "@/lib/invitations/email-content";
 import {
+  acceptOutcomeOf,
   buildInviteLink,
   clampCampaignUses,
   DEFAULT_INVITATION_EXPIRY_DAYS,
@@ -552,7 +553,7 @@ export async function acceptInvitationAction(input: {
       ? { status: "needs-migration" }
       : { status: "ok", outcome: "error" };
   }
-  const outcome = (data?.outcome ?? "error") as string;
+  const outcome = acceptOutcomeOf(data);
   const invitationId = (data?.invitation_id ?? null) as string | null;
   const relationship = (data?.relationship ?? null) as string | null;
   if (outcome === "accepted") {
@@ -618,6 +619,47 @@ export async function declineInvitationAction(input: {
   return { status: "ok", outcome };
 }
 
+/**
+ * DECLINE A REVIVED REFERRAL FROM THE NETWORK LIST, BY ID (review round 19).
+ * The list holds no token, so the token decline cannot serve it. The
+ * database door (`decline_invitation_by_id_v1`) declines ONLY a row the
+ * registered-in-time rule revives, for its verified addressee, through the
+ * same decline step as the invite page's token decline; any other row
+ * answers its state and nothing is written.
+ */
+export async function declineInvitationByIdAction(input: {
+  invitationId: string;
+  locale: string;
+}): Promise<SimpleInvitationResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { status: "not-authed" };
+  const { data, error } = await asAny(supabase).rpc("decline_invitation_by_id_v1", {
+    p_invitation_id: input.invitationId,
+  });
+  if (error) {
+    return isMissingSchema(error)
+      ? { status: "needs-migration" }
+      : { status: "ok", outcome: "error" };
+  }
+  const outcome = (data?.outcome ?? "error") as string;
+  if (outcome === "declined") {
+    emitServerFunnelEvent(FUNNEL_EVENTS.invitationDeclined, {
+      source: "invitations",
+      route: "/dashboard/network",
+      metadata: {
+        surface: "network",
+        entity_type: String(data?.invitation_type ?? "unknown"),
+        success: true,
+      },
+    });
+  }
+  revalidatePath(`/${input.locale}/dashboard/network`);
+  return { status: "ok", outcome };
+}
+
 export async function acceptInvitationByIdAction(input: {
   invitationId: string;
   locale: string;
@@ -625,6 +667,14 @@ export async function acceptInvitationByIdAction(input: {
   noticeSurface?: ReviewNoticeSurface;
   /** `REVIEW_NOTICE_VERSION` only when that surface showed the review sentence. */
   reviewNotice?: string | null;
+  /**
+   * MAY THIS CALL REVIVE a lapsed referral the person registered for in time
+   * (review round 21)? Only a surface where the person accepts THAT row
+   * themselves passes true: the Network list, the chat, onboarding. Absent
+   * (the sign-in retry): the database accepts a LIVE row only and refuses a
+   * lapsed one under its row lock (`p_allow_revival` defaults to false).
+   */
+  allowRevival?: boolean;
 }): Promise<SimpleInvitationResult> {
   const supabase = await createClient();
   const {
@@ -633,9 +683,19 @@ export async function acceptInvitationByIdAction(input: {
   if (!user) return { status: "not-authed" };
   // v2 (the shared acceptance core — demand arm, ledger, seats) first; the
   // v1 by-id function while v2 is not applied.
-  let { data, error } = await asAny(supabase).rpc("accept_invitation_by_id_v2", {
-    p_invitation_id: input.invitationId,
-  });
+  let { data, error } = await asAny(supabase).rpc(
+    "accept_invitation_by_id_v2",
+    input.allowRevival === true
+      ? { p_invitation_id: input.invitationId, p_allow_revival: true }
+      : { p_invitation_id: input.invitationId },
+  );
+  if (error && input.allowRevival === true && isMissingV2(error)) {
+    // Before 20261204130000 the door has no p_allow_revival (and nothing to
+    // revive): the id alone is the same acceptance.
+    ({ data, error } = await asAny(supabase).rpc("accept_invitation_by_id_v2", {
+      p_invitation_id: input.invitationId,
+    }));
+  }
   if (error && isMissingV2(error)) {
     ({ data, error } = await asAny(supabase).rpc("accept_invitation_by_id_v1", {
       p_invitation_id: input.invitationId,
@@ -646,7 +706,7 @@ export async function acceptInvitationByIdAction(input: {
       ? { status: "needs-migration" }
       : { status: "ok", outcome: "error" };
   }
-  const outcome = (data?.outcome ?? "error") as string;
+  const outcome = acceptOutcomeOf(data);
   if (outcome === "accepted") {
     await afterInvitationAccepted({
       userId: user.id,

@@ -74,6 +74,10 @@ export interface WorkerProjectListItem {
   /** Team name(s) when this project is reached ONLY through an actively
    *  assigned team (20261003150700). Absent for a person assignment. */
   readonly viaTeam?: string | null;
+  /** The project's OWN organization (`projects.organization_id`), null when it
+   *  has none. A link to the project names THIS organization, never the
+   *  active workspace (PR #4014 round 9): the list spans organizations. */
+  readonly organizationId?: string | null;
 }
 
 /** The caller's own profile id. Request-cached beside `getOwnWorkerId`, which
@@ -218,7 +222,7 @@ export async function listWorkerProjectsResult(): Promise<WorkerProjectsResult> 
   const ids = [...own.map((a) => a.project_id as string), ...teamOnly.map((t) => t.projectId)];
   const { data: projects, error: projectsError } = await supabase
     .from("projects")
-    .select("id, title, status, city, country")
+    .select("id, title, status, city, country, organization_id")
     .in("id", ids);
   if (projectsError) return { status: "unavailable" };
   const byId = new Map(
@@ -235,6 +239,7 @@ export async function listWorkerProjectsResult(): Promise<WorkerProjectsResult> 
       country: (p?.country as string | null) ?? null,
       assignmentStatus: (a.status as "active" | "ended") ?? "active",
       assignedAt: a.assigned_at as string,
+      organizationId: (p?.organization_id as string | null) ?? null,
     };
   });
   const fromTeam: WorkerProjectListItem[] = teamOnly.map((t) => {
@@ -248,6 +253,7 @@ export async function listWorkerProjectsResult(): Promise<WorkerProjectsResult> 
       assignmentStatus: "active" as const,
       assignedAt: t.assignedAt ?? "",
       viaTeam: viaTeamLabel(t.teamNames),
+      organizationId: (p?.organization_id as string | null) ?? null,
     };
   });
   return { status: "ok", rows: [...fromPerson, ...fromTeam] };

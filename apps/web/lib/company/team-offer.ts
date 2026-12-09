@@ -251,6 +251,10 @@ export async function offerTeamToDemand(input: {
       requestId: input.requestId,
       recipientProfileId: await teamOfferCounterpart(parsed.offerId, ctx.userId, "offered"),
       actorProfileId: ctx.userId,
+      // No organizationId: the offering team's session cannot read the
+      // buyer's unshared need (RLS), and `offer_team_to_demand_v1` does not
+      // return the need's organization, so the owner's bell stays unbound
+      // (SQL follow-up: return `organization_id` from the RPC).
     });
   }
   return { status: "ok", ...parsed };
@@ -298,6 +302,10 @@ export async function respondToTeamOffer(input: {
         recipientProfileId: await teamOfferCounterpart(input.offerId, ctx.userId, data),
         actorProfileId: ctx.userId,
         decision: data,
+        // No organizationId: the responding buyer cannot SELECT the offer row
+        // (RLS) and `respond_team_demand_offer_v2` does not return the offering
+        // team's organization, so the team's bell stays unbound (SQL
+        // follow-up: return `team_org_id` from the RPC).
       });
     }
     return { status: "ok", outcome: data };

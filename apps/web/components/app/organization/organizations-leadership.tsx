@@ -47,7 +47,7 @@ export async function OrganizationsLeadership({
       data-count={read.organizations.length}
     >
       <header className="flex flex-col gap-1">
-        {variant !== "cv" ? <span className="font-mono text-[0.7rem] uppercase tracking-[0.14em] text-text-muted">{t("eyebrow")}</span> : null}
+        {variant !== "cv" ? <span className="font-mono text-meta uppercase tracking-[0.14em] text-text-muted">{t("eyebrow")}</span> : null}
         <h2 className={variant === "cv" ? "font-display text-base font-semibold text-text-primary" : "font-display text-xl font-semibold tracking-[-0.02em] text-text-primary"}>{t("title")}</h2>
         {variant !== "cv" ? <p className="max-w-[60ch] text-sm text-text-secondary">{t("subtitle")}</p> : null}
       </header>

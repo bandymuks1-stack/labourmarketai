@@ -180,7 +180,7 @@ describe("the shared authenticated category navigation", () => {
     expect(await partners()).toContain('href="/lt/dashboard/company/education"');
     expect(await partners()).not.toContain('data-card-id="invite-learner"');
     admission.mockResolvedValue({ ...ordinary, education: true, canOpenEducation: true, invitationOrganizationId: "current-org" });
-    expect(await partners()).toContain('href="/lt/dashboard/network?invite=1&amp;type=join_organization&amp;org=current-org&amp;relationship=student"');
+    expect(await partners()).toContain('href="/lt/dashboard/network?invite=1&amp;type=join_organization&amp;relationship=student&amp;org=current-org"');
     admission.mockResolvedValue({ ...ordinary, opensCompanySpace: false, education: true, operatesAgency: true, invitationOrganizationId: "stale" });
     expect(await partners()).not.toContain('data-card-id="invite-learner"');
     expect(await agency()).not.toContain('data-card-id="agency-roster"');

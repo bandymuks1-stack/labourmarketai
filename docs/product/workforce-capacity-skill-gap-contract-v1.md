@@ -30,8 +30,13 @@ against the REAL internal supply:
 | eligible | available AND free AND fit — counts toward headcount |
 | busy-fit | fit + available but committed in the window — transfer candidates, never counted as capacity |
 | near-miss | partial skill coverage under the fit bar — training candidates |
+| one slot at a time (headcount only) | the horizon is cut into elementary segments (boundaries = every window start and the day after every end); in each segment a maximum bipartite matching gives the active slots their workers (an edge = qualifies incl. mandatory certificates, available, free for the line's window), confirmed lines before suggested ones; run on proven workers, then with unknown workers too; a line's headcount shortfall is its worst segment. Skill, certificate, language and supervisor gaps stay per-line eligibility counts, independent of placement. Known limit: a worker may be counted on different lines in consecutive segments of one window, so a shortfall can be under-reported, never over-reported from grouping (`matchConcurrentSlots`) |
 
 Unknown data never matches (an unknown location is not a location match).
+
+Severity (`ok` / `tight` / `critical`) and the risk date read the proven headcount, mandatory-certificate and supervisor shortfall only. A skill-only gap is reported as a missing skill and as training advice, never as a risk: the fit rule accepts profession OR half the skills, so a skill is not mandatory per head (PR #3905 review).
+
+Expected production state: `profile_skill_claims` (migration 0015) and `worker_documents` (20260610170000) are readable only by the worker or an admin. For a normal employer most workers' skill claims and certificates are therefore unknown unless `worker_skills` or the read itself proves a match, and the planning zone mostly shows skill coverage unknown and an unknown count rather than proven skill or certificate gaps. This is honest degradation, not a defect.
 
 ## The 8 gap types (per requirement, each with matchedWorkerIds + shortfall)
 

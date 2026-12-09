@@ -21,8 +21,11 @@ import {
   DEMAND_INVITATION_TYPES,
   INVITATION_TYPES,
   invitationTypeHasContext,
+  invitePanelPresetKey,
   MAX_CAMPAIGN_USES_WITH_CONTEXT,
   MAX_CAMPAIGN_USES_WITHOUT_CONTEXT,
+  allowedInvitationOrganization,
+  invitationOrganizationUnavailable,
   MAX_EMAILS_PER_ACTION,
   ORG_INVITATION_TYPES,
   RELATIONSHIP_INVITE_CHOICES,
@@ -43,7 +46,15 @@ import {
  *    never cancels the batch; the per-action cap is stated, not silent;
  *  - the link is shown once to the inviter who minted it.
  */
-export function InvitePanel({
+// Keyed by its address: a query-only navigation is a new form (round 6,
+// `invitePanelPresetKey`), so what it shows is what it sends.
+export function InvitePanel(props: InvitePanelProps) {
+  return <InvitePanelForm key={invitePanelPresetKey(props)} {...props} />;
+}
+
+type InvitePanelProps = Parameters<typeof InvitePanelForm>[0];
+
+function InvitePanelForm({
   locale,
   organizations,
   projects,
@@ -93,6 +104,7 @@ export function InvitePanel({
   const t = useTranslations("network.invite");
   // The ONE localized relationship vocabulary — the same words the CV prints.
   const tRelationships = useTranslations("relationshipTypes");
+  const tWorkspace = useTranslations("companyModel.today");
   /**
    * THE FORM OPENS WHEN SOMEBODY ASKS FOR IT.
    *
@@ -127,9 +139,16 @@ export function InvitePanel({
   const [invitedName, setInvitedName] = useState("");
   const [proposedRole, setProposedRole] = useState("");
   const [message, setMessage] = useState("");
-  const [organizationId, setOrganizationId] = useState(
-    defaultOrganizationId ?? organizations[0]?.id ?? "",
+  const [chosenOrganizationId, setOrganizationId] = useState(
+    defaultOrganizationId || organizations[0]?.id || "",
   );
+  // What the form shows AND sends: the choice while it is still allowed, else
+  // NONE (rounds 8–9) — a revoked organization that dropped out of the
+  // options is never sent from stale state, and never silently replaced by
+  // another one: the person chooses explicitly.
+  const organizationId = allowedInvitationOrganization(chosenOrganizationId, organizations);
+  // The address named an organization this person may not invite for.
+  const namedOrganizationUnavailable = invitationOrganizationUnavailable(defaultOrganizationId, organizations);
   const [projectId, setProjectId] = useState(
     defaultProjectId ?? projects[0]?.id ?? "",
   );
@@ -161,8 +180,9 @@ export function InvitePanel({
     (ORG_INVITATION_TYPES as readonly string[]).includes(defaultType ?? "") &&
     organizations.some((o) => o.id === defaultOrganizationId) &&
     RELATIONSHIP_INVITE_CHOICES.some((c) => c.slug === defaultRelationshipSlug);
+  // The name shown is the organization the form SENDS (`organizationId`).
   const presetOrganizationName = preset
-    ? (organizations.find((o) => o.id === defaultOrganizationId)?.name ?? "")
+    ? (organizations.find((o) => o.id === organizationId)?.name ?? "")
     : "";
   /** Field height: 44 px when preset (I-4), the panel's own size otherwise. */
   const fieldHeight = preset ? "min-h-11" : "min-h-9";
@@ -226,6 +246,8 @@ export function InvitePanel({
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (sending) return;
+    // No organization chosen for an organization invitation: nothing is sent.
+    if (needsOrg && organizationId === "") return;
     setSending(true);
     setResult(null);
     setLinkResult(null);
@@ -425,6 +447,12 @@ export function InvitePanel({
           </label>
         )}
 
+        {needsOrg && namedOrganizationUnavailable && organizationId === "" && (
+          <p role="status" className="text-sm text-text-secondary" data-testid="invite-organization-unavailable">
+            {tWorkspace("workspaceUnavailable")}
+          </p>
+        )}
+
         {needsOrg && !preset && (
           <label className="flex flex-col gap-1 text-xs text-text-secondary">
             {t("organizationLabel")}
@@ -432,8 +460,10 @@ export function InvitePanel({
               value={organizationId}
               onChange={(e) => setOrganizationId(e.target.value)}
               data-testid="invite-organization"
+              required
               className={`${fieldHeight} rounded-md border border-ink-500 bg-ink-800/40 px-2 py-1.5 text-sm text-text-primary`}
             >
+              {organizationId === "" && <option value="" disabled />}
               {organizations.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.name}
@@ -586,7 +616,7 @@ export function InvitePanel({
 
         <button
           type="submit"
-          disabled={sending || (mode === "email" && emails.trim().length === 0)}
+          disabled={sending || (mode === "email" && emails.trim().length === 0) || (needsOrg && organizationId === "")}
           data-testid="invite-submit"
           className="inline-flex min-h-11 items-center justify-center rounded-md bg-gradient-cta px-4 py-2 text-sm font-semibold text-text-on-brand transition-opacity hover:opacity-90 disabled:opacity-50"
         >

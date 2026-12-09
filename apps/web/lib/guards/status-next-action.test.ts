@@ -35,8 +35,9 @@ describe("1. contacted → conversation, in that order", () => {
     // role in the need's organization while acting in it — review of #2606)
     expect(action).toMatch(/actingDemandForInterest\(supabase, user\.id, requestId\)/);
     expect(action).toMatch(/acting\.kind !== "ok"\) return \{ ok: false, reason: "not_owner" \}/);
-    expect(action).toMatch(/demand_interest_signals/);
-    expect(action).toMatch(/interestStatus === "withdrawn"/);
+    // the ONE pair reader + the ONE withdrawal rule (candidate-actionability)
+    expect(action).toMatch(/readWorkerInterestOnNeed\(supabase, requestId, workerId\)/);
+    expect(action).toMatch(/isInterestWithdrawn\(signal\.status\)/);
   });
   it("the thread opens BEFORE the status is written (never a false flag)", () => {
     const openIdx = action.indexOf("getOrCreateDirectConversation");

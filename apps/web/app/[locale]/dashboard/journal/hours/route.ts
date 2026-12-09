@@ -7,12 +7,16 @@ import {
   buildHoursCsv,
   hoursCsvFilename,
   hoursExportRange,
+  hoursExportRows,
+  hoursXlsxFilename,
+  HOURS_CSV_HEADER,
   isHoursExportPeriod,
   isIsoDay,
   summarizeHours,
   type HoursExportEntryContext,
 } from "@/lib/journal/hours-export";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
+import { buildXlsxTable, XLSX_CONTENT_TYPE } from "@/lib/reports/xlsx-table";
 
 /**
  * GET — download the caller's OWN work hours for one week, two weeks or one
@@ -99,6 +103,23 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   const summary = summarizeHours(read.entries, range, contextByEntry);
+  // `?format=xlsx`: the SAME rows as an Excel workbook; anything else is CSV.
+  if (params.get("format") === "xlsx") {
+    const body = await buildXlsxTable({
+      sheetName: "hours",
+      header: HOURS_CSV_HEADER,
+      rows: hoursExportRows(summary),
+      createdDay: range.start,
+    });
+    return new NextResponse(new Uint8Array(body), {
+      status: 200,
+      headers: {
+        "Content-Type": XLSX_CONTENT_TYPE,
+        "Content-Disposition": `attachment; filename="${hoursXlsxFilename(period, range.start, range.end)}"`,
+        "Cache-Control": "no-store",
+      },
+    });
+  }
   return new NextResponse(buildHoursCsv(summary), {
     status: 200,
     headers: {
