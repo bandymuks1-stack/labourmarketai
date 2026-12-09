@@ -5800,7 +5800,9 @@
           "Keine feste Obergrenze für aktive Positionen",
           "Alles aus Kostenlos, im Betriebsmaßstab",
           "Für jede Art von Organisation",
-          "5 Nutzer, 10 offene Projekte, bis zu 50 Personen"
+          "5 Nutzer, 10 offene Projekte, bis zu 50 Personen",
+          "5 GB für Dateien",
+          "Support per E-Mail, bis zu 30 Minuten im Monat"
         ]
       },
       "agency": {
@@ -5825,12 +5827,14 @@
       },
       "org_business": {
         "name": "BUSINESS",
-        "tagline": "Für wachsende Unternehmen und Agenturen mit mehreren Standorten oder Kunden",
+        "tagline": "Für wachsende Unternehmen und Agenturen, die für Kunden arbeiten",
         "features": [
           "Keine feste Grenze für aktive Positionen",
           "Alles aus START, in größerem Umfang",
           "25 Nutzer, 100 offene Projekte, bis zu 500 Personen",
-          "Agentur-Werkzeuge: Arbeitskräfte Ihren Kunden anbieten"
+          "Agentur-Werkzeuge: Arbeitskräfte Ihren Kunden anbieten",
+          "50 GB für Dateien",
+          "Support: 2,5 Stunden im Monat, Einführung inbegriffen"
         ]
       },
       "org_premium": {

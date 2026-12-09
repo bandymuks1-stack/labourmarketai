@@ -5795,7 +5795,9 @@
           "Ingen fast grænse for aktive stillinger",
           "Alt fra Gratis, i driftsskala",
           "Til alle slags organisationer",
-          "5 brugere, 10 åbne projekter, op til 50 personer"
+          "5 brugere, 10 åbne projekter, op til 50 personer",
+          "5 GB til filer",
+          "Support via e-mail, op til 30 minutter om måneden"
         ]
       },
       "agency": {
@@ -5820,12 +5822,14 @@
       },
       "org_business": {
         "name": "BUSINESS",
-        "tagline": "Til voksende virksomheder og bureauer med flere arbejdssteder eller kunder",
+        "tagline": "Til voksende virksomheder og bureauer, der arbejder for kunder",
         "features": [
           "Ingen fast grænse for aktive stillinger",
           "Alt i START, i større skala",
           "25 brugere, 100 åbne projekter, op til 500 personer",
-          "Bureauværktøjer: tilbyd medarbejdere til jeres kunder"
+          "Bureauværktøjer: tilbyd medarbejdere til jeres kunder",
+          "50 GB til filer",
+          "Support: 2,5 timer om måneden, introduktion inkluderet"
         ]
       },
       "org_premium": {

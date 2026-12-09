@@ -5800,7 +5800,9 @@
           "Bez stałego limitu aktywnych stanowisk",
           "Wszystko z planu bezpłatnego, w skali operacyjnej",
           "Dla każdego rodzaju organizacji",
-          "5 użytkowników, 10 otwartych projektów, do 50 osób"
+          "5 użytkowników, 10 otwartych projektów, do 50 osób",
+          "5 GB na pliki",
+          "Wsparcie e-mailowe, do 30 minut miesięcznie"
         ]
       },
       "agency": {
@@ -5825,12 +5827,14 @@
       },
       "org_business": {
         "name": "BUSINESS",
-        "tagline": "Dla rosnących firm i agencji z kilkoma obiektami lub klientami",
+        "tagline": "Dla rosnących firm i agencji pracujących dla klientów",
         "features": [
           "Bez stałego limitu aktywnych stanowisk",
           "Wszystko z planu START, w większej skali",
           "25 użytkowników, 100 otwartych projektów, do 500 osób",
-          "Narzędzia agencji: proponowanie pracowników klientom"
+          "Narzędzia agencji: proponowanie pracowników klientom",
+          "50 GB na pliki",
+          "Wsparcie: 2,5 godziny miesięcznie, z wdrożeniem"
         ]
       },
       "org_premium": {

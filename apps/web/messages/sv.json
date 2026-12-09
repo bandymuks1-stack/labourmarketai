@@ -5800,7 +5800,9 @@
           "Ingen fast gräns för aktiva positioner",
           "Allt i Gratis, i driftskala",
           "För alla typer av organisationer",
-          "5 användare, 10 öppna projekt, upp till 50 personer"
+          "5 användare, 10 öppna projekt, upp till 50 personer",
+          "5 GB filer",
+          "Support via e-post, upp till 30 minuter i månaden"
         ]
       },
       "agency": {
@@ -5825,12 +5827,14 @@
       },
       "org_business": {
         "name": "BUSINESS",
-        "tagline": "För växande företag och byråer med flera arbetsplatser eller kunder",
+        "tagline": "För växande företag och byråer som arbetar åt kunder",
         "features": [
           "Ingen fast gräns för aktiva tjänster",
           "Allt i START, i större skala",
           "25 användare, 100 öppna projekt, upp till 500 personer",
-          "Byråverktyg: erbjud arbetstagare till era kunder"
+          "Byråverktyg: erbjud arbetstagare till era kunder",
+          "50 GB filer",
+          "Support: 2,5 timmar i månaden, introduktion ingår"
         ]
       },
       "org_premium": {

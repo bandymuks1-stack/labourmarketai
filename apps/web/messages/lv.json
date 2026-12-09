@@ -1045,7 +1045,9 @@
           "Bez noteikta aktīvo pozīciju ierobežojuma",
           "Viss no bezmaksas plāna — darbības mērogā",
           "Jebkura veida organizācijai",
-          "5 lietotāji, 10 atvērti projekti, līdz 50 cilvēkiem"
+          "5 lietotāji, 10 atvērti projekti, līdz 50 cilvēkiem",
+          "5 GB failiem",
+          "Atbalsts e-pastā, līdz 30 minūtēm mēnesī"
         ]
       },
       "enterprise": {
@@ -1070,12 +1072,14 @@
       },
       "org_business": {
         "name": "BUSINESS",
-        "tagline": "Augošiem uzņēmumiem un aģentūrām ar vairākiem objektiem vai klientiem",
+        "tagline": "Augošiem uzņēmumiem un aģentūrām, kas strādā klientiem",
         "features": [
           "Nav fiksēta aktīvo pozīciju limita",
           "Viss, kas plānā START, lielākā mērogā",
           "25 lietotāji, 100 atvērti projekti, līdz 500 cilvēkiem",
-          "Aģentūras rīki: piedāvājiet darbiniekus saviem klientiem"
+          "Aģentūras rīki: piedāvājiet darbiniekus saviem klientiem",
+          "50 GB failiem",
+          "Atbalsts: 2,5 stundas mēnesī, ieskaitot ieviešanu"
         ]
       },
       "org_premium": {

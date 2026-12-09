@@ -5800,7 +5800,9 @@
           "No fixed limit on active positions",
           "Everything in Free, at operating scale",
           "For every kind of organization",
-          "5 users, 10 open projects, up to 50 people"
+          "5 users, 10 open projects, up to 50 people",
+          "5 GB of files",
+          "E-mail support, up to 30 minutes a month"
         ]
       },
       "agency": {
@@ -5825,12 +5827,14 @@
       },
       "org_business": {
         "name": "BUSINESS",
-        "tagline": "For growing companies and agencies with several sites or clients",
+        "tagline": "For growing companies and agencies that work for clients",
         "features": [
           "No fixed limit on active positions",
           "Everything in START, at a larger scale",
           "25 users, 100 open projects, up to 500 people",
-          "Agency tools: offer workers to your clients"
+          "Agency tools: offer workers to your clients",
+          "50 GB of files",
+          "Support: 2.5 hours a month, onboarding included"
         ]
       },
       "org_premium": {

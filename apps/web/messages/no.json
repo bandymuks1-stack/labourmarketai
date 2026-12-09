@@ -1045,7 +1045,9 @@
           "Ingen fast grense for aktive stillinger",
           "Alt i Gratis, i driftsskala",
           "For alle typer organisasjoner",
-          "5 brukere, 10 åpne prosjekter, opptil 50 personer"
+          "5 brukere, 10 åpne prosjekter, opptil 50 personer",
+          "5 GB til filer",
+          "Støtte på e-post, opptil 30 minutter i måneden"
         ]
       },
       "enterprise": {
@@ -1070,12 +1072,14 @@
       },
       "org_business": {
         "name": "BUSINESS",
-        "tagline": "For voksende bedrifter og byråer med flere arbeidssteder eller kunder",
+        "tagline": "For voksende bedrifter og byråer som jobber for kunder",
         "features": [
           "Ingen fast grense for aktive stillinger",
           "Alt i START, i større skala",
           "25 brukere, 100 åpne prosjekter, opptil 500 personer",
-          "Byråverktøy: tilby arbeidstakere til kundene deres"
+          "Byråverktøy: tilby arbeidstakere til kundene deres",
+          "50 GB til filer",
+          "Støtte: 2,5 timer i måneden, opplæring inkludert"
         ]
       },
       "org_premium": {
