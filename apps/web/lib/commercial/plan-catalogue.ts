@@ -535,3 +535,81 @@ export function toBoundary(entry: PlanCatalogueEntry): PrePaymentPlan {
 export function getCatalogueEntry(slug: string): PlanCatalogueEntry | null {
   return PLAN_CATALOGUE.find((p) => p.slug === slug) ?? null;
 }
+
+// ---------------------------------------------------------------------------
+// PERSON ADD-ONS (OI-197, owner directive 2026-12-09) — foundation only
+// ---------------------------------------------------------------------------
+//
+// Organizations and natural persons buy through ONE payment and entitlement
+// mechanism (the same provider, checkout route, webhook, `billing_subscriptions`
+// ledger and entitlement resolver). A person's purchase binds to their single
+// identity (`profiles.id`), never to the active role, the active workspace or an
+// organization, and it survives leaving an organization.
+//
+// An ADD-ON is a separate product kind next to the plans above:
+//   - audience `person`: bought by a person for themself, never by or for an
+//     organization; `PlanAudience` (the organization / worker / admin plan
+//     audiences) is deliberately NOT widened, so no organization plan path can
+//     receive an add-on by accident;
+//   - it STACKS on the person's free base and never replaces it: the free base
+//     stays free, and an add-on never restricts professional history,
+//     competences, journal, evidence, export or Living CV
+//     (lib/guards/person-addons-never-gate-history.test.ts);
+//   - it follows the person into organization workspaces but never extends the
+//     organization's plan (lib/billing/person-addons-core.ts);
+//   - consumer terms (B2C): prices are shown WITH VAT, a full refund ends the
+//     add-on, the chargeback hold applies (coordinator decisions 2026-12-09).
+//
+// NOTHING IS SOLD. The list below is empty on purpose: no add-on, no price, no
+// grant exists until the owner approves one AND the B2C terms are published.
+// A test may inject a fixture; production code reads only this list.
+
+/** Who buys a product. `PlanAudience` plus the person buying for themself. */
+export type ProductAudience = PlanAudience | "person";
+
+/** What a product is: a subject's plan, or a person's stackable add-on. */
+export type ProductKind = "plan" | "addon";
+
+/**
+ * A capability an add-on GRANTS on top of the base. Its own namespace
+ * (`person_addon.*`), never a `FeatureKey`: an add-on can only add, it can
+ * never own (and so never take away) a base or organization feature.
+ */
+export type PersonAddOnGrant = `person_addon.${string}`;
+
+export interface PersonAddOnProduct {
+  readonly slug: string;
+  readonly audience: "person";
+  readonly kind: "addon";
+  /** Only `sellable` add-ons may reach checkout; deferred ones are never offered. */
+  readonly launch: "sellable" | "deferred";
+  /** i18n key suffix under namespace `addons.<slug>`. */
+  readonly labelKey: string;
+  /** What the add-on adds. Never a FeatureKey (see PersonAddOnGrant). */
+  readonly grants: readonly PersonAddOnGrant[];
+  /** Consumer products: the price shown to the buyer includes VAT (B2C). */
+  readonly priceDisplay: "vat_inclusive";
+  /** Subscription add-ons only until the one-time purchase ledger exists (RED step 8). */
+  readonly billing: "subscription";
+}
+
+/** The person add-ons that exist. EMPTY: nothing is sold (OI-197). */
+export const PERSON_ADDON_CATALOGUE: readonly PersonAddOnProduct[] = [];
+
+/** The add-on with this slug in `catalogue` (default: the real, empty list). */
+export function getPersonAddOn(
+  slug: string,
+  catalogue: readonly PersonAddOnProduct[] = PERSON_ADDON_CATALOGUE,
+): PersonAddOnProduct | null {
+  return catalogue.find((a) => a.slug === slug) ?? null;
+}
+
+/** The product kind of a slug: a person add-on, an organization/worker plan, or unknown. */
+export function productKindOf(
+  slug: string,
+  catalogue: readonly PersonAddOnProduct[] = PERSON_ADDON_CATALOGUE,
+): ProductKind | null {
+  if (getPersonAddOn(slug, catalogue)) return "addon";
+  if (getCatalogueEntry(slug)) return "plan";
+  return null;
+}

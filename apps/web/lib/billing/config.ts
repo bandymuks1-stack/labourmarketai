@@ -7,6 +7,8 @@ import {
   isLiveSecret,
   isStripeActive,
   billingConfigForSubject,
+  billingConfigForPerson,
+  parsePersonBillingEnabled,
   parsePilotOrganizations,
   type BillingConfig,
 } from "@/lib/billing/config-core";
@@ -61,6 +63,23 @@ export function getBillingConfigFor(organizationId: string | null): BillingConfi
     parsePilotOrganizations(env.BILLING_PILOT_ORGANIZATION_IDS),
     organizationId,
   );
+}
+
+/**
+ * Server-only: whether a person may buy a person add-on (OI-197). OFF unless
+ * `BILLING_PERSON_ENABLED` is exactly "true". Independent of the organization
+ * pilot list.
+ */
+export function personBillingEnabled(): boolean {
+  return parsePersonBillingEnabled(env.BILLING_PERSON_ENABLED);
+}
+
+/**
+ * Server-only: the billing config for a PERSON's own purchase or add-on read
+ * (OI-197). Same adapter as the organizations; behind the person switch only.
+ */
+export function getPersonBillingConfig(): BillingConfig {
+  return billingConfigForPerson(getBillingConfig(), personBillingEnabled());
 }
 
 /** Server-only: whether a NEW organization subscription starts with the 14-day trial.

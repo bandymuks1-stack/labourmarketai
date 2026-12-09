@@ -57,10 +57,31 @@ export type PaidTermsSubjectType = "organization" | "profile";
  * consumer (B2C terms, consumer VAT, withdrawal acknowledgement — record
  * `withdrawal_acknowledged_at` for an immediately supplied item) returns
  * "consumer" here, for a profile subject only. Not built: no consumer product
- * is sold and no consumer terms are published. Until then every checkout,
- * organization or profile subject, is a business purchase.
+ * is sold and no consumer terms are published. Until then every PLAN
+ * checkout, organization or profile subject, is a business purchase.
+ *
+ * OI-197: a person ADD-ON resolves to "consumer" already, so the verdict below
+ * refuses it with `consumer_checkout_not_offered` (403) — the B2B terms never
+ * cover a consumer.
+ * TODO(OI-197 B2C terms): publish the lawyer-approved consumer terms (14-day
+ * withdrawal + immediate-supply acknowledgement, VAT-inclusive price,
+ * "order with obligation to pay" button, consumer dispute body) as their own
+ * version + hash, and accept them in `evaluatePaidTermsAcceptance` for
+ * buyerType "consumer". Needs RED step 6 first (buyer_type-aware CHECK and a
+ * person-readable RLS on billing_paid_terms_acceptances).
  */
-export function resolveCheckoutBuyerType(_input: { subjectType: PaidTermsSubjectType }): PaidTermsBuyerType {
+export function resolveCheckoutBuyerType(input: {
+  subjectType: PaidTermsSubjectType;
+  /**
+   * OI-197: the product kind, decided by the server from the catalogue. A
+   * person ADD-ON (`lib/commercial/plan-catalogue.ts` PERSON_ADDON_CATALOGUE)
+   * bought by a profile subject is a CONSUMER purchase (coordinator decision
+   * 2026-12-09: consumer prices are shown with VAT, B2B and B2C terms are
+   * separate). Absent = a plan, exactly as before.
+   */
+  productKind?: "plan" | "addon";
+}): PaidTermsBuyerType {
+  if (input.productKind === "addon" && input.subjectType === "profile") return "consumer";
   return "business";
 }
 

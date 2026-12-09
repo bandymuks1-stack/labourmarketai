@@ -8,15 +8,18 @@ import { CANONICAL_ORIGIN } from "@/lib/domain/canonical";
 import {
   billingTrialEnabled,
   getBillingConfigFor,
+  getPersonBillingConfig,
 } from "@/lib/billing/config";
 import { getBillingProvider } from "@/lib/billing/provider";
 import { testPriceIdFor } from "@/lib/billing/prices";
 import {
   evaluateCheckoutRequest,
+  evaluatePersonAddOnCheckout,
   planRequiresOrganization,
   type OrgBindingResult,
 } from "@/lib/billing/checkout-core";
 import { PAID_ORGANIZATION_PLAN_KEYS, getPlan } from "@/lib/billing/plans";
+import { getPersonAddOn } from "@/lib/commercial/plan-catalogue";
 import { isPaidOrganizationPlanKey } from "@/lib/billing/plan-change-core";
 import { readPaidPlanRowActive } from "@/lib/billing/orderable-plans";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
@@ -91,6 +94,48 @@ export async function POST(req: Request) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  // OI-197 PERSON ADD-ON — its own branch, decided by the server from the
+  // catalogue (the client still sends only a slug). The subject is the
+  // person's identity (profiles.id): no role row, no workspace and no
+  // organization is consulted. Every organization plan request skips this
+  // branch and runs the organization checkout below exactly as before.
+  const addOn = getPersonAddOn(planKey);
+  if (addOn) {
+    const personConfig = getPersonBillingConfig();
+    const personGate = evaluatePersonAddOnCheckout({
+      config: personConfig,
+      authenticated: Boolean(user),
+      addOn,
+      priceConfigured: Boolean(testPriceIdFor(planKey)),
+    });
+    if (!personGate.ok) {
+      return NextResponse.json(
+        { ok: false, reason: personGate.reason, testMode: personConfig.testMode },
+        { status: personGate.status },
+      );
+    }
+    // A person add-on is a CONSUMER purchase (server-decided). The B2B terms
+    // a buyer may have ticked never cover a consumer, so the consumer path is
+    // refused with one clear code until the B2C terms exist.
+    const personBuyerType = resolveCheckoutBuyerType({ subjectType: "profile", productKind: "addon" });
+    // TODO(OI-197 RED steps 6-8 + B2C terms): once the consumer terms are
+    // published, this branch checks their acceptance (evaluatePaidTermsAcceptance
+    // with buyerType "consumer"), records a consumer acceptance (step 6:
+    // buyer_type-aware CHECK + person-readable RLS), opens the operation on the
+    // PROFILE scope with a per-subject Stripe customer and a VAT-inclusive price
+    // without tax-id collection (step 7), and lets repeatable / one-time add-ons
+    // share the ledger (step 8: `kind` + unique index). Until then nothing below
+    // is reachable for an add-on.
+    return NextResponse.json(
+      {
+        ok: false,
+        reason: personBuyerType === "consumer" ? "consumer_checkout_not_offered" : "checkout_unavailable",
+        testMode: personConfig.testMode,
+      },
+      { status: 403 },
+    );
+  }
 
   let userRoles: string[] = [];
   let isAdmin = false;
