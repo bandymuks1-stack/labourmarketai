@@ -50,12 +50,18 @@ const catalog = (loc: string) =>
 /** A `getTranslations`-shaped translator over the REAL catalog subtree; a
  *  missing key renders a VISIBLE marker so the assertions catch it. */
 function scoped(loc: string, ns: string) {
-  const root = catalog(loc)[ns] as Record<string, unknown>;
-  return (key: string, values?: Record<string, string>) => {
-    const v = key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], root);
+  // A dotted namespace ("planBoundary.plans") resolves like next-intl does.
+  const root = ns
+    .split(".")
+    .reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], catalog(loc)) as Record<string, unknown>;
+  const lookup = (key: string) =>
+    key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], root);
+  const t = (key: string, values?: Record<string, string>) => {
+    const v = lookup(key);
     if (typeof v !== "string") return `MISSING:${ns}.${key}`;
     return v.replace(/\{(\w+)\}/g, (m, name: string) => values?.[name] ?? m);
   };
+  return Object.assign(t, { has: (key: string) => typeof lookup(key) === "string" });
 }
 
 vi.mock("next-intl/server", () => ({
