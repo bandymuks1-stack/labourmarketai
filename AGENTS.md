@@ -650,6 +650,29 @@ done:
 - agents never post `owner-approve`, `owner-wip-*` or `WIP:` lines that grant
   slots on the owner's behalf.
 
+**Identity separation procedure (OI-172, owner order 2026-12-09).** One
+coordinator GitHub account (a machine user with Write access, never an owner or
+admin) is the only GitHub identity of every agent on every surface:
+
+- **Local machines** (Claude Code, Codex): the owner runs
+  `_agent-workspaces/_guard/identity/identity-switch.ps1 -Coordinator <login>`
+  once per computer. It signs in the coordinator, removes the owner's GitHub CLI
+  login and stored Git credentials, and verifies. Every agent session runs
+  `identity-check.ps1` before its first GitHub write; on FAIL it does not write
+  to GitHub and reports to the owner.
+- **Cloud surfaces** (Claude cloud sessions, ChatGPT/Codex connector): the
+  owner reconnects their GitHub connection to the coordinator account.
+- **Revocation covers machines not listed here:** on the owner's own GitHub
+  account the owner revokes the OAuth authorizations agents used (GitHub CLI,
+  Git Credential Manager, Claude, ChatGPT Codex Connector) and deletes any
+  personal access token handed to an agent. Every owner token an agent still
+  holds anywhere stops working at that moment.
+- Agents never use a browser signed in as the owner (Claude in Chrome) on
+  github.com, and never ask the owner for a token.
+- The coordinator account is the `dispatchers` entry of `wipExecutor` in
+  `.github/protected-paths.json` (owner-approved change); the lm-wip-executor
+  App stays the only register writer. No second App is created.
+
 After separation (agents act through their own App or machine-user identity,
 without the owner's token), the owner's comment alone suffices. **Agents never
 imitate owner approval**, never enable GitHub auto-merge
