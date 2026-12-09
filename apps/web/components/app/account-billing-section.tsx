@@ -301,6 +301,7 @@ export async function AccountBillingSection({
                           doneNow: t("change.doneNow"),
                           donePeriodEnd: t("change.donePeriodEnd"),
                         }}
+                        consent={consentLabels}
                       />
                     ))}
                     {/* The current plan chosen again releases a scheduled

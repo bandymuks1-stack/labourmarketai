@@ -15,6 +15,7 @@ import {
   planChangeIdempotencyKey,
 } from "@/lib/billing/plan-change-core";
 import type { SubStatus } from "@/lib/billing/webhook-core";
+import { acceptPaidTermsForOrder } from "@/lib/billing/paid-terms-store";
 
 /**
  * PLAN CHANGE between paid organization plans (OI-189): START ⇄ BUSINESS ⇄
@@ -36,7 +37,16 @@ import type { SubStatus } from "@/lib/billing/webhook-core";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const Schema = z.object({ planKey: z.string().min(1).max(40) }).strict();
+// The Paid Services Terms + business-buyer declarations ride with a plan
+// change exactly as with a checkout (terms v4 M6); the server decides.
+const Schema = z
+  .object({
+    planKey: z.string().min(1).max(40),
+    acceptedTermsVersion: z.string().max(60).optional(),
+    businessBuyerConfirmed: z.boolean().optional(),
+    locale: z.string().max(5).optional(),
+  })
+  .strict();
 
 const LIVE_STATES: readonly SubStatus[] = ["active", "trialing", "past_due", "incomplete", "unpaid"];
 
@@ -116,6 +126,26 @@ export async function POST(req: Request) {
   if (!priceId || !providerSubscriptionId) {
     // Defensive — the gate already covers both.
     return NextResponse.json({ ok: false, reason: "plan_not_orderable" }, { status: 400 });
+  }
+
+  // A move to ANOTHER paid plan is a new paid order: the current Paid Services
+  // Terms are accepted and recorded first (terms v4 M6; the same helper and
+  // table as the checkout). "keep" orders nothing new: it only cancels a
+  // scheduled downgrade, so it needs no new acceptance.
+  if (gate.direction !== "keep" && user) {
+    const terms = await acceptPaidTermsForOrder({
+      acceptedTermsVersion: parsed.data.acceptedTermsVersion,
+      businessBuyerConfirmed: parsed.data.businessBuyerConfirmed,
+      locale: parsed.data.locale,
+      organizationId,
+      userId: user.id,
+      planKey: gate.toPlanKey,
+      testMode: config.testMode,
+      source: "plan_change",
+    });
+    if (!terms.ok) {
+      return NextResponse.json({ ok: false, reason: terms.reason, testMode: config.testMode }, { status: terms.status });
+    }
   }
 
   const provider = await getBillingProvider();

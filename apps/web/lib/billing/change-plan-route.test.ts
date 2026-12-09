@@ -1,7 +1,8 @@
 /**
  * OI-189 — /api/billing/change-plan, every collaborator mocked.
  *
- *   - the body carries ONLY planKey (anything else → 400 before any read);
+ *   - the body carries ONLY planKey + the two Paid Services Terms
+ *     declarations (anything else → 400 before any read);
  *   - the subscription, price and direction are resolved on the server;
  *   - deny by default: a target without price slot / active row → refused,
  *     NO provider call;
@@ -16,6 +17,7 @@ const state = vi.hoisted(() => ({
   orderable: ["company_pilot", "company_business", "company_premium"] as string[],
   current: { planKey: "company_pilot", status: "active", sub: "sub_1" } as { planKey: string; status: string; sub: string } | null,
   vip: false,
+  termsStoreUp: true,
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -41,18 +43,25 @@ vi.mock("@/lib/billing/subscription-store", () => ({
       : { status: "none" },
   ),
 }));
+// OI-188 / terms v4 M6: the real verdict (paid-terms-core), the store mocked.
+const acceptTerms = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/billing/paid-terms-store", () => ({ acceptPaidTermsForOrder: acceptTerms }));
 const change = vi.fn();
 vi.mock("@/lib/billing/provider", () => ({
   getBillingProvider: vi.fn(async () => ({ id: "stripe_test", active: true, changeSubscriptionPlan: change })),
 }));
 
 import { POST } from "@/app/api/billing/change-plan/route";
+import { PAID_SERVICES_TERMS, evaluatePaidTermsAcceptance } from "@/lib/billing/paid-terms-core";
 
-function post(body: unknown): Promise<Response> {
+const TERMS = { acceptedTermsVersion: PAID_SERVICES_TERMS.version, businessBuyerConfirmed: true, locale: "en" };
+
+/** Every plan change carries the two declarations unless a test removes them. */
+function post(body: Record<string, unknown>, terms: Record<string, unknown> | null = TERMS): Promise<Response> {
   return POST(new Request("http://localhost/api/billing/change-plan", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ ...(terms ?? {}), ...body }),
   }));
 }
 
@@ -62,6 +71,13 @@ beforeEach(() => {
   state.orderable = ["company_pilot", "company_business", "company_premium"];
   state.current = { planKey: "company_pilot", status: "active", sub: "sub_1" };
   state.vip = false;
+  state.termsStoreUp = true;
+  acceptTerms.mockReset();
+  acceptTerms.mockImplementation(async (i: { acceptedTermsVersion?: string; businessBuyerConfirmed?: unknown }) => {
+    const v = evaluatePaidTermsAcceptance(i);
+    if (!v.ok) return { ok: false, status: v.status, reason: v.reason };
+    return state.termsStoreUp ? { ok: true, acceptanceId: "acc-1" } : { ok: false, status: 503, reason: "terms_acceptance_unavailable" };
+  });
   change.mockReset();
   change.mockResolvedValue({ ok: true, effective: "now", effectiveAt: null });
 });
@@ -92,6 +108,41 @@ describe("change-plan route", () => {
     const res = await post({ planKey: "company_pilot" });
     expect(await res.json()).toMatchObject({ ok: true, direction: "downgrade", effective: "period_end" });
     expect(change.mock.calls[0][0]).toMatchObject({ providerSubscriptionId: "sub_9", priceId: "price_START", direction: "downgrade" });
+  });
+
+  it("terms v4 M6: a plan change records the Paid Services Terms acceptance before the provider call", async () => {
+    const res = await post({ planKey: "company_premium" });
+    expect(res.status).toBe(200);
+    expect(acceptTerms).toHaveBeenCalledTimes(1);
+    expect(acceptTerms.mock.calls[0][0]).toMatchObject({
+      organizationId: "org-1",
+      userId: "user-1",
+      planKey: "company_premium",
+      source: "plan_change",
+      testMode: true,
+    });
+    expect(acceptTerms.mock.invocationCallOrder[0]).toBeLessThan(change.mock.invocationCallOrder[0]);
+  });
+
+  it("terms v4 M6: no acceptance, a stale version, no B2B box, or no stored row → refused, NO provider call", async () => {
+    expect((await post({ planKey: "company_business" }, null)).status).toBe(400);
+    const stale = await post({ planKey: "company_business" }, { ...TERMS, acceptedTermsVersion: "old" });
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toMatchObject({ reason: "terms_version_stale" });
+    const noB2b = await post({ planKey: "company_business" }, { ...TERMS, businessBuyerConfirmed: false });
+    expect(await noB2b.json()).toMatchObject({ reason: "business_buyer_required" });
+    state.termsStoreUp = false;
+    const down = await post({ planKey: "company_business" });
+    expect(down.status).toBe(503);
+    expect(await down.json()).toMatchObject({ reason: "terms_acceptance_unavailable" });
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  it("terms v4 M6: keep (cancel a scheduled downgrade) orders nothing new and needs no acceptance", async () => {
+    state.current = { planKey: "company_premium", status: "active", sub: "sub_7" };
+    const res = await post({ planKey: "company_premium" }, null);
+    expect(res.status).toBe(200);
+    expect(acceptTerms).not.toHaveBeenCalled();
   });
 
   it("deny by default: a target that is not orderable is refused with NO provider call", async () => {

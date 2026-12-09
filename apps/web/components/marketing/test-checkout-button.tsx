@@ -72,40 +72,15 @@ export function TestCheckoutButton({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-col gap-1.5" data-testid={`paid-terms-consent-${planKey}`}>
-        <label htmlFor={`${id}-terms`} className="flex items-start gap-2 text-xs text-text-secondary">
-          <input
-            id={`${id}-terms`}
-            type="checkbox"
-            checked={termsAccepted}
-            onChange={(e) => setTermsAccepted(e.target.checked)}
-            className="mt-0.5"
-            data-testid={`paid-terms-accept-${planKey}`}
-          />
-          <span>
-            {consent.terms}{" "}
-            <a
-              href={consent.termsHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-brand-blue underline underline-offset-2"
-            >
-              {consent.termsLink}
-            </a>
-          </span>
-        </label>
-        <label htmlFor={`${id}-b2b`} className="flex items-start gap-2 text-xs text-text-secondary">
-          <input
-            id={`${id}-b2b`}
-            type="checkbox"
-            checked={businessBuyer}
-            onChange={(e) => setBusinessBuyer(e.target.checked)}
-            className="mt-0.5"
-            data-testid={`paid-terms-business-${planKey}`}
-          />
-          <span>{consent.business}</span>
-        </label>
-      </div>
+      <PaidTermsConsentFields
+        idBase={id}
+        planKey={planKey}
+        consent={consent}
+        termsAccepted={termsAccepted}
+        onTermsAccepted={setTermsAccepted}
+        businessBuyer={businessBuyer}
+        onBusinessBuyer={setBusinessBuyer}
+      />
       <button
         type="button"
         onClick={start}
@@ -127,5 +102,66 @@ export function TestCheckoutButton({
         </span>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * The two declarations (Paid Services Terms + business buyer), shared by every
+ * paid order control: the checkout button and the plan change (terms v4 M6).
+ */
+export function PaidTermsConsentFields({
+  idBase,
+  planKey,
+  consent,
+  termsAccepted,
+  onTermsAccepted,
+  businessBuyer,
+  onBusinessBuyer,
+  testIdPrefix = "",
+}: {
+  idBase: string;
+  planKey: string;
+  consent: PaidTermsConsentLabels;
+  termsAccepted: boolean;
+  onTermsAccepted: (v: boolean) => void;
+  businessBuyer: boolean;
+  onBusinessBuyer: (v: boolean) => void;
+  testIdPrefix?: string;
+}) {
+  return (
+      <div className="flex flex-col gap-1.5" data-testid={`${testIdPrefix}paid-terms-consent-${planKey}`}>
+        <label htmlFor={`${idBase}-terms`} className="flex items-start gap-2 text-xs text-text-secondary">
+          <input
+            id={`${idBase}-terms`}
+            type="checkbox"
+            checked={termsAccepted}
+            onChange={(e) => onTermsAccepted(e.target.checked)}
+            className="mt-0.5"
+            data-testid={`${testIdPrefix}paid-terms-accept-${planKey}`}
+          />
+          <span>
+            {consent.terms}{" "}
+            <a
+              href={consent.termsHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-brand-blue underline underline-offset-2"
+            >
+              {consent.termsLink}
+            </a>
+          </span>
+        </label>
+        <label htmlFor={`${idBase}-b2b`} className="flex items-start gap-2 text-xs text-text-secondary">
+          <input
+            id={`${idBase}-b2b`}
+            type="checkbox"
+            checked={businessBuyer}
+            onChange={(e) => onBusinessBuyer(e.target.checked)}
+            className="mt-0.5"
+            data-testid={`${testIdPrefix}paid-terms-business-${planKey}`}
+          />
+          <span>{consent.business}</span>
+        </label>
+      </div>
   );
 }
