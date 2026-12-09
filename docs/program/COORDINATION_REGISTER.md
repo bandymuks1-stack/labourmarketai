@@ -25,6 +25,131 @@ or private commercial detail.
 
 This is the active handoff for the owner’s November 29 release. Read the release and evidence rows before taking an open PR. The lane and release notes dated November 2–28 below are historical.
 
+### Parked-PR realization audit and owner order, 2026-12-09
+
+The owner ordered a read-only audit of every parked PR (cloud session, 2026-12-09, against main `68df75fda`). The full text of this section is the canonical copy of that audit; it covers the 50 parked PRs and #3657.
+
+**Result:**
+- No parked PR is already realized on main, so none can be closed as done.
+- No migration from any parked PR is in `APPLIED_LEDGER.md`.
+- Every parked migration needs a new version later than `20261209120000` before it can be applied.
+- Where `FUNCTION_REGISTER.md` shows a row as LIVE_VERIFIED, that covers only what main does today, never the parked change.
+- Security rows here say only that an item is open; the detail stays in the private store.
+
+**Owner order, 2026-12-09 (binding):**
+- Keep **need** and **merge readiness** apart.
+- Prepare #4017 and #3980 first. Each gets current SQL, migration-safety, main compatibility, regression tests and a rollback plan. No SQL is applied.
+- Prepare #2993 for final SQL approval without changing its approved scope.
+- Raise #3208 to P1: the system may never store, on a company's behalf, answers the company did not give.
+- Reconcile #3320 and #3230 into one notification and alert mechanism.
+- Resume #3221 and #2996 only from their verified PR heads, `4a3e2f71d` and `9b6c3c8a6`. Their branches now hold other work, which is kept.
+- Give #3924, the dependency and CI updates, #3903 and #3307 to free agents.
+- **At most 20 open PRs, about 10 active work items** (owner, 2026-12-09, settled). No parallel branches and no duplicate work.
+- Do not stop the payment chain. Keep slots for critical security fixes.
+- One consolidated SQL approval packet, with a separate decision, risk and apply order per PR. It is below.
+- Merges, SQL migrations and production deploys happen only with a separate owner approval.
+
+**Owner rule, 2026-12-09 (binding for every agent and every future PR merge):** when PRs are merged or reconciled, duplicated code, tables, APIs and processes may be removed, but no owner-approved user functionality may be lost. Apply this on your own to every similar case, without asking the owner again.
+
+**Owner decision, 2026-12-09 — #3320 + #3230:** both functions are kept in one shared notification mechanism. The mechanism has:
+- alerts to every administrator with the matching rights and responsibility (not one mailbox);
+- immediate alerts for new company needs, company-profile claim requests and company verification requests;
+- a reminder at 24 h and an escalation at 48 h while the item is unresolved;
+- no duplicate alert to the same recipient, and reminders stop once the item is resolved;
+- one delivery ledger, one recipient resolution and one cron sweep;
+- cron enabled as part of the shared deployment.
+
+**Owner directive, 2026-12-09 (later the same day, binding):** finish the project now — no artificial blockers, no re-raised settled questions; check decisions, documents and permissions before asking; merge and deploy under the approval rules in force; the coordinator organizes all agents. Recorded in `AGENTS.md` § Finish the platform. **NAV source permission is obtained**: keep NAV in #2993, no further approval. Owner decisions of the same day: #4017 fixes all four remaining access gaps in the same PR; #3980 fixes the company-side status display in the same PR; the agency page's unproven claims are corrected (inside #3307 unless scope requires a separate PR); #4042–#4047 close as integrated only after #4056 is merged with all their functionality kept.
+
+**Technical dependencies kept (not lost):** unpdf 1.9.1 (#4031) needs CI on Node 22 (`.nvmrc` and 16 workflows are on Node 20; production already runs Node 22); react-native-reanimated 4.8.1 (#4033) needs the Expo SDK / react-native 0.87+ and worklets 0.14 upgrade. The other six bumps are on `chore/cc/deps-ci-batch-2026-12`. **#3903 activation plan:** both switches turn on in the same change that lands after #3904's two migrations are applied and listed in `APPLIED_LEDGER.md`; then walk the referral journey.
+
+**Legend.**
+- Need:
+  - **N**: still needed, not on main.
+  - **F**: folded into another open PR.
+  - **P**: partly on main.
+- Readiness:
+  - **R1**: GREEN, ready for an owner merge decision.
+  - **R2**: needs an owner SQL decision (RED).
+  - **R3**: needs an owner product, legal, billing or outreach decision.
+  - **R4**: needs rework before any decision.
+  - **R5**: dependency bump to redo on current main.
+
+| PR | Topic | Need | Readiness | Priority | Next step |
+|---|---|---|---|---|---|
+| #4017 | Organization membership end (security item open) | N | R2 (being prepared) | P0 | SQL packet item 1 |
+| #3980 | Withdrawn interest refused on every offer and accept path; neutral wording (FN-4.16) | N | R2 (being prepared) | P0 | SQL packet item 2 |
+| #3208 | Company-need intake: an answer not given stays unknown | N | R2 (being prepared) | P1 (raised) | SQL packet item 3 |
+| #2993 | Country and city for signed-out job visitors (scope approved 2026-11-03) | N | R2 (being prepared) | P1 | SQL packet item 4 |
+| #2440 | Assistant transcript hardening (security item open) | N | R2 | P1 | Re-stamp, then the SQL packet |
+| #3987 | Live ad shown as closed after a failed member read | N | R3 (scoped product-gate waiver; no SQL) | P1 | Owner waiver |
+| #3214 | Signed-in company search: archived hidden, unconfirmed marked (D2) | N | R2 (the app can ship first on the v1 fallback) | P1 | SQL packet |
+| #4004 | Country-requirements reading (walk C-5) | N | R3 (path A/B/C and processor terms) | P1 | Owner decision 0035 |
+| #3651 (incl. #3649) | Agencies propose candidates on open needs | N | R2 (two files; #3649 first) | P1 | Coordinator queue item 2 |
+| #3320 + #3230 | Company e-mails, request alerts, operator escalation | N | R4 (being merged into one mechanism on #3320's branch; #3230 superseded) | P1 | Then R2 |
+| #3626 | Respectful address in consent texts (lt, nl, pl) | N | R3 (owner and legal) | P1 | Before #3232 |
+| #3296 | Login form in server HTML | N | R3 (auth surface) | P1 | Owner approval |
+| #3912 | Team lead, team roles, project role (3.37, 3.38, 3.40) | N | R2 | P1 | Then one UI PR per row; close #3295 |
+| #3904 | Spoken languages beyond the interface locales; partial work-card stamp | N | R2 (two separate decisions) | P1 | Unblocks #3903's switches |
+| #3903 | Referral review decisions of 2026-12-02 | N | R1 (being refreshed; switches off) | P1 | Merge decision |
+| #3906 | Agency offer progress speed | N | R2 | P1 | SQL packet |
+| #3956 | `workers_select` own row first (speed; access unchanged) | N | R2 | P1 | SQL packet |
+| #3991/#3992 | Recipient's view of the initiator's professional profile | N | R2 | P2 | — |
+| #4021 | Same-day experience classification | N | R3 (rules, OI-146–148) | P2 | — |
+| #4020 | Competence registry directions | N | R2 | P2 | — |
+| #3307 | Audience pages for education and service providers | N | R4 (copy re-cut for decisions 0032 and 0034, in progress), then owner approval of the head SHA | P2 | — |
+| #3353 | Agency placement terms and commissions (4.30) | N | R2 and security proof | P2 | — |
+| #3256 | Unconfirmed companies' needs public only by consent | N | R4 (one push), then R2 | P2 | — |
+| #3270 | Organization Quick Access on home | N | R3 (visual) | P2 | Refresh the stale row at "Inventory of all earlier work" |
+| #3604 | RLS worker-lookup policies (speed) | N | R2 | P2 | #3019 is obsolete |
+| #3959 | Batch read of received team offers (speed) | N | R2 | P2 | — |
+| #3958 | Employer review queue (speed) | N | R2 | P2 | — |
+| #3924 | Shared anonymous job preview cache (FN-4.4) | N | R1 (being refreshed) | P2 | Merge decision |
+| #3226 | Chat-message e-mail on by default, with opt-out | N | R3 (live outreach) | P2 | Retarget to main |
+| #3221 | Public job search through the ChatGPT door (10.5) | N | R3 (anonymous access) | P2 | Resume from `4a3e2f71d`; #3222 follows |
+| #2996 | Sitemap keyset paging, plus IDX-12 lastmod | N | R2 | P2 | Resume from `9b6c3c8a6` |
+| #2747 | Free workers discoverable by default | N | R3 (legal basis) | P2 | — |
+| #1577 | Office professions in the catalogue | N | R2 (catalogue data) | P2 | Compare with OI-73 |
+| #3657 | Provider-side need pseudonyms and pre-offer messaging | N | R4 (rewrite on current bodies; decision 0033) | P2 | — |
+| #2704 | Organization invoices in account billing | F (in #4056) | — | P2 | Lands with the payment chain |
+| #2682 | Pilot-pass display | F (in #4056, resolved toward main) | — | P3 | Lands with the payment chain |
+| #3939 | Roster photos in one call | N | R2 | P3 | — |
+| #3918 | Danish legal texts (da inactive) | N | R1, then legal review | P3 | — |
+| #3893 | `uk` in company-need intake | N | Held: applies together with `uk` activation | P3 | — |
+| #3232 | Swedish consent texts (sv inactive) | N | R2 | P3 | After #3626 |
+| #3347 | Design: public programme catalogue | N | R1 (docs) and security review | P3 | — |
+| #2471 | External-profile disclosure through the per-company grant | N | R2 and consent copy | P3 | — |
+| #4029, #1620, #3883, #4031, #4034, #4030, #4033, #4032 | pnpm/action-setup, upload-artifact, codeql, unpdf, mammoth, prettier, reanimated, expo-system-ui | N | R5 (one dependency batch on current main; #4033 needs a mobile build) | P3 | — |
+
+**Open-PR cap.** #4056 contains #4042–#4047, and each of their heads is an ancestor of #4056. Once #4056 is the reviewed head, those six PRs are superseded.
+
+**Sequencing:**
+1. #3626, then #3232.
+2. #3649's SQL, then #3651.
+3. #3904's SQL, then #3903's switches.
+4. #2471, then #3232, then #3980, in DB-function order.
+5. #3230 folded into #3320.
+
+#### SQL approval packet (one decision per PR; nothing applied)
+
+Apply order, each item only after its own owner approval:
+1. Via `apply_migration` only.
+2. Code first where the item says so.
+3. One production DB change at a time (§1.6).
+
+Each item is on its original PR branch; the PR stays closed until the owner decides. sha256 values are prefixes; full values are in each file's PR body when reopened. "Checks" = typecheck, lint, migration-safety and the relevant vitest suites on that head, run locally by the cloud session on 2026-12-09.
+
+| # | PR, branch head | Migration and rollback (sha256) | What it changes | Risk | Checks | Apply order | Owner decision |
+|---|---|---|---|---|---|---|---|
+| 1 | #4017, `fix/cc/revoked-manager-access` `d46c284fc` | `20261210090000_end_org_membership_closes_governance_membership_v1` (`093ffa2e2ff05671`); `.down.sql` (`0069153a3f6c7d44`) | Eight existing functions get new bodies; signatures and grants unchanged; no table, policy or row change; history end-dated, never deleted | RED (auth core; security item open) | Pass, except the SQL regression and race tests on this head: they need a `signup-isolated` run (PR open, or an owner dispatch) and owner sign-off of the changed protected files | 1 | pending |
+| 2 | #3980, `fix/cc/booking-rpc-refuses-withdrawn` `b03e24f13` | `20261210091000_proposal_paths_refuse_withdrawn_interest_v1` (`2ebf01ac75567db1`); `.down.sql` (`baff5925cd860978`) | Nine existing SECURITY DEFINER functions refuse every offer and accept path after a withdrawal, and reopen on re-interest; neutral wording in 12 locales; no table, policy or row change | RED | Pass: regression 13/13 and race 8/8 on a local replay of main; the full-project lint and build not run. Before apply: a read-only md5 read of the nine functions in production | 2 | pending; open questions: the company still sees "Withdrawn" in its interest list (outside this PR), and whether the contact grant stays limited to the need context |
+| 3 | #3208, `fix/cc/intake-unknown-not-default` `65040445c` | `20261210093000_company_need_intake_unknown_not_default_v1` (`a3efb61bb06f41cf`); `.down.sql` (`7470cfd0c17a7a8a`) | The public intake RPC, form, action and AI draft keep an unanswered field unknown | RED | Pass (targeted suites; build not run locally) | 3; before #3893 | pending |
+| 4 | #2993, `feat/cc/public-vacancy-location` `86be2828e` | `20261210092000_public_vacancy_locations_v1` (`9aeb1eaf722fe09e`); `.down.sql` (`fd730ae7c70562ea`) | One new anonymous read function: id, country and city only, live public vacancies only, at most 50 ids per call; nothing else changes | RED (4 findings: anon grant, SECURITY DEFINER, grant/revoke; needs `@human-gate-approved` once approved) | Pass; migration-safety RED as expected | 4 | pending; scope approved 2026-11-03; source licence acceptance to confirm before apply; showing the location needs its own waiver |
+| 5 | #3320 (absorbs #3230), `feat/cc/lane-n-registration-emails` `ed9c5e7a8` | `20261210094000_platform_email_deliveries_v1` (`0bbd704f8e99e779`); `.down.sql` (`812d56f267ca2f7f`) | One delivery ledger table (RLS on, service role only), two nullable intake columns, column-level reads for the service role; writes no data | RED | Pass (full guard suite on `ccc14905e`, targeted suites on `ed9c5e7a8`) | 5 | pending |
+| 6 | #3320, same head | `20261210095000_operator_alert_reads_v1` (`845f989107b44fdc`); `.down.sql` (`1ae981f5603fffa1`) | Two read-only functions for the service role only: waiting applications and entitled alert recipients | RED | Pass | 6, after 5; then install the `platform-emails` cron line (runbook §5, §7) | pending |
+
+Rollback order is the reverse of apply order. Each down file refuses when its preconditions fail. Every other R2 row above enters this packet in its priority order once it is re-stamped.
+
 ### Handoff from the owner's local Claude Code to Codex, 2026-12-05
 
 The owner ordered Codex to take over every open task without duplicating work. This section is the single source for that takeover. Production state did not change after build `fb32d1ba` (2026-12-04); nothing below is merged or applied. No PR may be merged and no migration applied without the owner's approval naming the PR number in chat.

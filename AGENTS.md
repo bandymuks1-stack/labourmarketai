@@ -174,6 +174,36 @@ Follow the reservation and branch preflight in
 Only a separately authorized critical production or security incident may
 exceed the limits. Every previous owner merge and migration gate applies.
 
+## Finish the platform — no artificial blockers (binding, owner directive 2026-12-09)
+
+The owner needs a fully working platform, working payments and real revenue — not more
+administration, reports or repeated questions (goal 2026-12-08: real payments and commercial
+user journeys are the priority). Every agent and every session:
+
+1. **Finish, do not administer.** Complete the required functionality, run the required
+   checks, merge and deploy to production under the approval rules in force
+   (Merge model below). Production-working functionality, payments and revenue come first.
+2. **Check before asking.** Before turning to the owner, check earlier owner decisions, the
+   [coordination register](docs/program/COORDINATION_REGISTER.md), `docs/DECISIONS/`,
+   project communication and the permissions already held. A question the owner has already
+   answered is never asked again.
+3. **No artificial blockers.** Never re-raise a settled question, never demand an owner
+   decision for something already approved, and never invent an extra approval round where
+   the owner's principle decision exists. Example: the NAV source permission is obtained
+   (2026-12-09) — keep the NAV source, ask nothing more about it.
+4. **Fix related gaps yourself.** Functionality, security and data-consistency gaps found
+   inside the current work are fixed within that work, without asking.
+5. **Merging never loses approved functionality.** Duplicated code, tables, APIs and
+   processes may be removed; owner-approved user functionality may not.
+6. **The coordinator organizes all agents and removes blockers.** No agent stays idle while
+   unfinished work exists. The open-PR and active-work limits are in
+   [Finish existing work first](#finish-existing-work-first).
+7. **What still goes to the owner** is only what the binding rules reserve to the owner in
+   person: a critical change's exact-head approval and any other approval a guard requires
+   (Merge model), a RED production migration apply, a live payment, legal sign-off, accounts,
+   the deploy-freeze emergency. Ask for these once, together, as one consolidated list of
+   exact heads with links and instructions — not item by item.
+
 ## One register
 
 **Owner instruction, 2026-11-29. Binding on Codex, Claude Code and every other
@@ -721,17 +751,13 @@ coordinator, session and model. Do not re-ask them; build on them.
 - **Worker refusal (2026-12-09):** a worker can forbid being proposed again by
   an agency as a candidate for a need, without waiting to be proposed again.
   The agency cannot clear it.
-- **PR queue (2026-12-09):** open-PR limit 20, active-work orientation limit
-  10. These are coordination parameters, not product scope limits. The
+- **PR queue (2026-12-09):** the open-PR and active-work limits (see "Finish
+  existing work first") are coordination parameters, not product scope limits. The
   coordinator manages the queue on its own. Parking is temporary: no approved
   functionality is lost and branches are never deleted.
 - **Autonomy (2026-12-08/09):** agents make technical and administrative
-  decisions themselves. Only what needs the owner goes to the owner: approvals
-  that guards require, production SQL apply approval, payments and legal
-  sign-off, accounts. These are batched in one consolidated list with links and
-  instructions.
-- **Goal (2026-12-08):** a fully working system that generates real revenue.
-  Real payments and commercial user journeys are the priority.
+  decisions themselves. What still goes to the owner, and how it is asked, is
+  item 7 of "Finish the platform — no artificial blockers" above.
 
 ## Merge model — the coordinator merges ordinary PRs; the owner approves critical changes (P11, owner decision 2026-12-09)
 
