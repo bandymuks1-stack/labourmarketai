@@ -5772,7 +5772,7 @@
     "titleAccent": "satta rättvist.",
     "subcopyLive": "Priserna gäller. Aktivering sker i organisationskontot genom en säker Stripe-betalning; inget debiteras på den här sidan.",
     "subcopy": "Priserna är inte slutgiltiga, och fakturering startas aldrig åt dig på den här sidan. Nivåerna nedan beskriver omfattning; aktiveringen är manuell – hör av dig så bekräftar vi pris och omfattning med dig innan något startar.",
-    "subcopyConfirmed": "Registrering är gratis för personer och för organisationer, och det är gratis att publicera personalbehov. Just nu erbjuds en betald plan, den visas nedan. Den kan ännu inte köpas online, och inget debiteras på den här sidan.",
+    "subcopyConfirmed": "Registrering är gratis för personer och för organisationer, och det är gratis att publicera personalbehov. Fyra planer erbjuds: Gratis och de betalda planerna START, BUSINESS och PREMIUM, de visas nedan. De kan ännu inte köpas online, och inget debiteras på den här sidan.",
     "trialNote": "En organisations första prenumeration börjar med en 14 dagars provperiod. Därefter debiteras kortet månadspriset, och du kan avsluta innan provperioden tar slut.",
     "planCta": "Gå med i väntelistan för den här planen",
     "featuresLabel": "Ingår",
@@ -5852,8 +5852,8 @@
     "faqTitle": "Vanliga frågor om priser",
     "faq": [
       {
-        "q": "Varför bara en betald plan just nu?",
-        "a": "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Det som skiljer är omfattningen: 1 aktiv position gratis, och ingen fast gräns för aktiva positioner för 95 €/månad."
+        "q": "Hur skiljer sig planerna åt?",
+        "a": "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Planerna skiljer sig i omfattning: Gratis är för att komma igång; START (95 €/månad) har ingen fast gräns för aktiva positioner; BUSINESS (495 €/månad) lägger till byråverktyg för att erbjuda arbetstagare till era kunder; PREMIUM (995 €/månad) ger störst omfattning och prioriterad support. Vad varje plan omfattar visas på dess kort."
       },
       {
         "q": "Förblir gratisnivån gratis?",
@@ -5865,7 +5865,7 @@
       },
       {
         "q": "Finns det en gräns för aktiva positioner?",
-        "a": "Gratisplanen omfattar 1 aktiv position. START-planen har ingen fast gräns för aktiva positioner. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
+        "a": "Gratisplanen omfattar 1 aktiv position. Planerna START, BUSINESS och PREMIUM har ingen fast gräns för aktiva positioner. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
       }
     ],
     "priceState": {
@@ -5885,10 +5885,10 @@
     "ctaStartFree": "Kom igång gratis i ditt organisationskonto",
     "ctaSubscribe": "Aktivera i ditt organisationskonto",
     "faqClosed": [
-      "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt och samma betalda plan som erbjuds just nu. Onlinebetalning är inte öppen ännu, så inget debiteras i dag.",
+      "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Planerna skiljer sig i omfattning: START, BUSINESS och PREMIUM är betalda; byråverktyg för att erbjuda arbetstagare till era kunder ingår från BUSINESS, och PREMIUM lägger till prioriterad support. Onlinebetalning är inte öppen ännu, så inget debiteras i dag.",
       "Ja. Personer förblir kostnadsfria, och det är gratis att registrera en organisation och publicera dess personalbehov.",
       "Onlinebetalning är inte öppen för allmänheten ännu, så inget kan köpas här. Registrering och publicering av personalbehov är gratis.",
-      "START-planen har ingen fast gräns för aktiva positioner. Onlinebetalning är inte öppen ännu; en gräns i gratisplanen gäller bara för en organisation vars konto visar fakturering som aktiv, och då visar kontot gränsen. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
+      "Planerna START, BUSINESS och PREMIUM har ingen fast gräns för aktiva positioner. Onlinebetalning är inte öppen ännu; en gräns i gratisplanen gäller bara för en organisation vars konto visar fakturering som aktiv, och då visar kontot gränsen. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
     ]
   },
   "privacySelfService": {
@@ -9660,7 +9660,7 @@
   },
   "planBoundary": {
     "title": "Vad varje plan omfattar",
-    "subcopy": "Inget på den här sidan kan köpas och inget kort efterfrågas. Den betalda planen visas så att du vet vad den omfattar.",
+    "subcopy": "Inget på den här sidan kan köpas och inget kort efterfrågas. De betalda planerna visas så att du vet vad var och en omfattar.",
     "note": "Planerna beskriver omfattning, inte aktiv debitering. Inget debiteras på den här sidan.",
     "plans": {
       "free_worker": "Arbetstagare gratis",
@@ -9690,7 +9690,7 @@
     },
     "readiness": {
       "draft_pricing": "Inget pris här är slutgiltigt och inget kan köpas ännu.",
-      "owner_confirmed": "Den betalda planen kan inte köpas förrän onlinebetalning öppnar."
+      "owner_confirmed": "De betalda planerna kan inte köpas förrän onlinebetalning öppnar."
     },
     "featuresLabel": "Ingår",
     "limitValue": "upp till {count} när betalda planer startar",

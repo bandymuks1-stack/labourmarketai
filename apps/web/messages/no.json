@@ -1008,8 +1008,8 @@
     "eyebrow": "Priser",
     "faq": [
       {
-        "q": "Hvorfor bare én betalt plan akkurat nå?",
-        "a": "Hver organisasjon – arbeidsgiver, bemanningsleverandør, entreprenør eller opplæringstilbyder – får det samme produktet. Det som endres er omfanget: 1 aktiv stilling gratis, og ingen fast grense for aktive stillinger for 95 €/måned."
+        "q": "Hvordan skiller planene seg?",
+        "a": "Hver organisasjon – arbeidsgiver, bemanningsleverandør, entreprenør eller opplæringstilbyder – får det samme produktet. Planene skiller seg i omfang: Gratis er for å komme i gang; START (95 €/måned) har ingen fast grense for aktive stillinger; BUSINESS (495 €/måned) legger til byråverktøy for å tilby arbeidstakere til kundene deres; PREMIUM (995 €/måned) gir størst omfang og prioritert støtte. Hva hver plan omfatter, står på kortet for planen."
       },
       {
         "q": "Forblir gratisnivået gratis?",
@@ -1021,7 +1021,7 @@
       },
       {
         "q": "Finnes det en grense for aktive stillinger?",
-        "a": "Gratisplanen inkluderer 1 aktiv stilling. START-planen har ingen fast grense for aktive stillinger. Vanlig beskyttelse mot misbruk, for eksempel begrensninger på antall forespørsler, gjelder fortsatt."
+        "a": "Gratisplanen inkluderer 1 aktiv stilling. Planene START, BUSINESS og PREMIUM har ingen fast grense for aktive stillinger. Vanlig beskyttelse mot misbruk, for eksempel begrensninger på antall forespørsler, gjelder fortsatt."
       }
     ],
     "faqTitle": "Vanlige spørsmål om priser",

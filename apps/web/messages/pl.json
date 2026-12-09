@@ -5772,7 +5772,7 @@
     "titleAccent": "ustalone uczciwie.",
     "subcopyLive": "Ceny obowiązują. Aktywacja odbywa się na koncie organizacji poprzez bezpieczną płatność Stripe; na tej stronie nic nie jest pobierane.",
     "subcopy": "Ceny nie są jeszcze ostateczne, a rozliczenie nigdy nie jest tu uruchamiane za Ciebie. Poniższe plany opisują zakres; aktywacja jest ręczna — skontaktuj się, a przed rozpoczęciem potwierdzimy z Tobą cenę i zakres.",
-    "subcopyConfirmed": "Rejestracja jest bezpłatna dla osób i dla organizacji, a publikowanie zapotrzebowania na pracowników jest bezpłatne. Obecnie oferowany jest jeden płatny plan, pokazany poniżej. Nie można go jeszcze kupić online i na tej stronie nic nie jest pobierane.",
+    "subcopyConfirmed": "Rejestracja jest bezpłatna dla osób i dla organizacji, a publikowanie zapotrzebowania na pracowników jest bezpłatne. Oferowane są cztery plany: bezpłatny oraz płatne START, BUSINESS i PREMIUM, pokazane poniżej. Nie można ich jeszcze kupić online i na tej stronie nic nie jest pobierane.",
     "trialNote": "Pierwsza subskrypcja organizacji zaczyna się od 14-dniowego okresu próbnego. Po nim z karty pobierana jest cena miesięczna; można zrezygnować przed jego końcem.",
     "planCta": "Dołącz do listy oczekujących na ten plan",
     "featuresLabel": "Zawiera",
@@ -5852,8 +5852,8 @@
     "faqTitle": "FAQ dotyczące cennika",
     "faq": [
       {
-        "q": "Dlaczego obecnie tylko jeden płatny plan?",
-        "a": "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Zmienia się tylko skala: 1 aktywne stanowisko bezpłatnie, a za 95 €/miesiąc — bez stałego limitu aktywnych stanowisk."
+        "q": "Czym różnią się plany?",
+        "a": "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Plany różnią się skalą: bezpłatny jest na start; START (95 €/mies.) nie ma stałego limitu aktywnych stanowisk; BUSINESS (495 €/mies.) dodaje narzędzia agencji do proponowania pracowników klientom; PREMIUM (995 €/mies.) daje największą skalę i priorytetowe wsparcie. Co obejmuje każdy plan, pokazuje jego karta."
       },
       {
         "q": "Czy plan bezpłatny pozostanie bezpłatny?",
@@ -5865,7 +5865,7 @@
       },
       {
         "q": "Czy jest limit aktywnych stanowisk?",
-        "a": "Plan bezpłatny obejmuje 1 aktywne stanowisko. Plan START nie ma stałego limitu aktywnych stanowisk. Nadal obowiązują zwykłe zabezpieczenia przed nadużyciami, takie jak techniczne limity częstotliwości żądań."
+        "a": "Plan bezpłatny obejmuje 1 aktywne stanowisko. Plany START, BUSINESS i PREMIUM nie mają stałego limitu aktywnych stanowisk. Nadal obowiązują zwykłe zabezpieczenia przed nadużyciami, takie jak techniczne limity częstotliwości żądań."
       }
     ],
     "priceState": {
@@ -5885,10 +5885,10 @@
     "ctaStartFree": "Zacznij bezpłatnie na koncie organizacji",
     "ctaSubscribe": "Aktywuj na koncie organizacji",
     "faqClosed": [
-      "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt i ten sam obecnie oferowany płatny plan. Płatność online nie jest jeszcze otwarta, więc dziś nic nie jest pobierane.",
+      "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Plany różnią się skalą: START, BUSINESS i PREMIUM są płatne; narzędzia agencji do proponowania pracowników klientom są dostępne od planu BUSINESS, a PREMIUM dodaje priorytetowe wsparcie. Płatność online nie jest jeszcze otwarta, więc dziś nic nie jest pobierane.",
       "Tak. Dla osób fizycznych pozostaje bezpłatny, a rejestracja organizacji i publikowanie jej zapotrzebowania na pracowników są bezpłatne.",
       "Płatność online nie jest jeszcze publicznie dostępna, więc nic tu nie można kupić. Rejestracja i publikowanie zapotrzebowania na pracowników są bezpłatne.",
-      "Plan START nie ma stałego limitu aktywnych stanowisk. Płatność online nie jest jeszcze otwarta; limit planu bezpłatnego dotyczy tylko organizacji, której konto pokazuje rozliczenia jako aktywne, i wtedy to konto pokazuje ten limit. Nadal obowiązują zwykłe zabezpieczenia przed nadużyciami, takie jak limity liczby zapytań."
+      "Plany START, BUSINESS i PREMIUM nie mają stałego limitu aktywnych stanowisk. Płatność online nie jest jeszcze otwarta; limit planu bezpłatnego dotyczy tylko organizacji, której konto pokazuje rozliczenia jako aktywne, i wtedy to konto pokazuje ten limit. Nadal obowiązują zwykłe zabezpieczenia przed nadużyciami, takie jak limity liczby zapytań."
     ]
   },
   "privacySelfService": {
@@ -9660,7 +9660,7 @@
   },
   "planBoundary": {
     "title": "Co obejmuje każdy plan",
-    "subcopy": "Na tej stronie nic nie można kupić i nikt nie prosi o kartę. Płatny plan jest pokazany, abyś wiedział, co obejmuje.",
+    "subcopy": "Na tej stronie nic nie można kupić i nikt nie prosi o kartę. Płatne plany są pokazane, abyś wiedział, co obejmuje każdy z nich.",
     "note": "Plany opisują zakres, a nie aktywne rozliczenia. Na tej stronie nic nie jest naliczane.",
     "plans": {
       "free_worker": "Darmowy pracownik",
@@ -9690,7 +9690,7 @@
     },
     "readiness": {
       "draft_pricing": "Żadna cena tutaj nie jest ostateczna i nic nie można jeszcze kupić.",
-      "owner_confirmed": "Płatnego planu nie można kupić, dopóki płatność online nie zostanie otwarta."
+      "owner_confirmed": "Płatnych planów nie można kupić, dopóki płatność online nie zostanie otwarta."
     },
     "featuresLabel": "Obejmuje",
     "limitValue": "do {count}, gdy ruszą płatne plany",
