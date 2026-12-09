@@ -173,7 +173,7 @@ begin
   if uid is null then
     raise exception 'Not authenticated' using errcode = '42501';
   end if;
-  select t.id, t.status, t.offer_kind, t.team_org_id into o
+  select t.id, t.status, t.offer_kind, t.team_org_id, t.request_id into o
     from public.team_demand_offers t where t.id = p_offer_id for update;
   if not found then
     raise exception 'Not authorized to propose candidates on this offer' using errcode = '42501';
@@ -208,9 +208,13 @@ begin
     raise exception 'worker_not_discoverable' using errcode = '22023';
   end if;
 
-  -- The worker said "do not propose me" for this offer: never again on it.
+  -- The worker said "do not propose me" to this agency for this need: never
+  -- again on it — not on this offer, nor on a later re-offer on the same need.
   if exists (select 1 from public.team_demand_offer_candidates c
-              where c.offer_id = o.id and c.worker_id = p_worker_id and c.withdrawn_by_worker) then
+               join public.team_demand_offers t2 on t2.id = c.offer_id
+              where c.worker_id = p_worker_id and c.withdrawn_by_worker
+                and t2.request_id = o.request_id
+                and public.offer_agency_company_v1(t2.team_org_id) = v_agency) then
     raise exception 'worker_declined' using errcode = '22023';
   end if;
   select c.id into v_id from public.team_demand_offer_candidates c
@@ -265,6 +269,11 @@ begin
     raise exception 'Not authorized to withdraw this candidate' using errcode = '42501';
   end if;
   if c.status = 'withdrawn' then
+    -- The agency withdrew first: the worker can still record their own "no".
+    if v_by = 'worker' then
+      update public.team_demand_offer_candidates
+         set withdrawn_by_worker = true where id = c.id and not withdrawn_by_worker;
+    end if;
     return 'already_withdrawn';
   end if;
   if c.status = 'selected' then
@@ -445,6 +454,13 @@ begin
   if not found or public.team_offer_party_side_v1(c.offer_id) is distinct from 'receiver' then
     raise exception 'Not authorized to choose this candidate' using errcode = '42501';
   end if;
+  -- The existing candidate-offer and booking paths answer to the need's own
+  -- poster; refuse anyone else first — before any answer or any write.
+  if not exists (select 1 from public.team_demand_offers t
+                   join public.customer_requests cr on cr.id = t.request_id
+                  where t.id = c.offer_id and cr.profile_id = uid) then
+    raise exception 'not_need_owner' using errcode = '22023';
+  end if;
   if c.status = 'selected' then
     return jsonb_build_object('outcome', 'already_selected', 'candidate_offer_id', c.candidate_offer_id,
       'booking_id', (select a.booking_id from public.agency_candidate_offers a where a.id = c.candidate_offer_id));
@@ -470,11 +486,6 @@ begin
     from public.customer_requests cr where cr.id = o.request_id;
   if r.status <> 'submitted' then
     raise exception 'demand_closed' using errcode = '22023';
-  end if;
-  -- The existing candidate-offer and booking paths answer to the need's own
-  -- poster; refuse anyone else here, before anything is written.
-  if r.profile_id is distinct from uid then
-    raise exception 'not_need_owner' using errcode = '22023';
   end if;
   v_client := public.demand_company_id_v1(r.organization_id, r.profile_id);
   if v_client is null or v_client = v_agency then

@@ -292,6 +292,22 @@ has "D51 after W2 said 'do not propose me', Alpha cannot re-add W2 to the SAME o
 check "D51b ...and nothing was written" "1" "$(q "select count(*) from public.team_demand_offer_candidates where offer_id='$OA' and worker_id='$(w 2)';")"
 check "D51c the worker's own withdrawal is recorded as theirs; the agency's is not" "true|false" "$(q "select (select withdrawn_by_worker::text from public.team_demand_offer_candidates where id='${C[2]}')||'|'||(select withdrawn_by_worker::text from public.team_demand_offer_candidates where id='${C[4]}');")"
 
+# Review S1: the worker's "no" holds for this agency on this NEED — a re-offer
+# (withdraw the offer, offer again on the same need) does not reset it.
+OA2=0a000000-0000-0000-0000-0000000000a2
+su "update public.team_demand_offers set status='withdrawn' where id='$OA';
+    create temp table oa2 as select * from public.team_demand_offers where id='$OA';
+    update oa2 set id='$OA2', status='offered';
+    insert into public.team_demand_offers select * from oa2;" >/dev/null
+has "D51d Alpha re-offers on the same need: W2's 'do not propose me' still holds (worker_declined)" 'worker_declined' "$(as $PA "select public.add_offer_candidate_v1('$OA2','$(w 2)');")"
+check "D51e ...nothing written; W4 (withdrawn by the agency, not by the worker) can be proposed on the re-offer" "0|added" "$(q "select count(*) from public.team_demand_offer_candidates where offer_id='$OA2' and worker_id='$(w 2)';")|$(jv outcome "$(as $PA "select public.add_offer_candidate_v1('$OA2','$(w 4)');")")"
+su "delete from public.audit_logs where action='offer_candidate_added_v1' and entity_id='$OA2';
+    delete from public.team_demand_offer_candidates where offer_id='$OA2';
+    delete from public.team_demand_offers where id='$OA2';
+    update public.team_demand_offers set status='offered' where id='$OA';" >/dev/null
+check "D51f the worker records their own 'no' on a row the agency withdrew first" "already_withdrawn|true" "$(as $(wp 4) "select public.withdraw_offer_candidate_v1('${C[4]}');")|$(q "select withdrawn_by_worker::text from public.team_demand_offer_candidates where id='${C[4]}';")"
+has "D51g ...and from then on Alpha cannot re-add W4 on this need" 'worker_declined' "$(as $PA "select public.add_offer_candidate_v1('$OA','$(w 4)');")"
+
 echo "  -- consent withdrawn / offer no longer open"
 su "insert into public.privacy_consent_events (user_id, purpose, action, consent_text_version) values ('$(wp 5)','profile_discoverability','withdrawn','2026-07-11.v1');" >/dev/null
 check "D52 W5 withdrew discoverability: hidden from the client, kept for the agency as unavailable" "0|false" "$(as $PC "select count(*) from public.list_offer_candidates_v1('$OA') where candidate_id='${C[5]}';")|$(as $PA "select available::text from public.list_offer_candidates_v1('$OA') where candidate_id='${C[5]}';")"
@@ -319,6 +335,7 @@ SEL=$(as $PC "select public.select_offer_candidate_v1('$C1', 'Start 2027-01-10')
 has "D65 the client (need owner + company owner) chooses W1: selected" '"outcome": *"selected"' "$SEL"
 ACO=$(jv candidate_offer_id "$SEL"); BK=$(jv booking_id "$SEL")
 hasnt "D66 the choice's answer carries no name / worker id" 'Secretname|b1000000|b0000000' "$SEL"
+has "D66b review N2: the client's org manager on the CHOSEN candidate is still refused not_need_owner (no ids back)" 'not_need_owner' "$(as $PCM "select public.select_offer_candidate_v1('$C1');")"
 CONN=$(q "select id from public.agency_client_connections where agency_company_id='$AGA' and client_company_id='$CL' and status='active';")
 check "D67 a NEW active standing connection Alpha<->Client (the old REVOKED one is not reused)" "1|active|$PC|true|1" "$(q "$ACT_CONN")|$(q "select status||'|'||accepted_by||'|'||(accepted_at is not null) from public.agency_client_connections where id='$CONN';")|$(q "select count(*) from public.agency_client_connections where id='ac000000-0000-0000-0000-000000000001' and status='revoked'")"
 check "D68 its invited_email is the non-routable marker, never a person's address" "open-need+$(printf '%s' "$CL" | tr -d '-')@connection.invalid" "$(q "select invited_email from public.agency_client_connections where id='$CONN';")"

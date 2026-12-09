@@ -185,13 +185,23 @@ describe("rollback and privacy", () => {
 });
 
 describe("owner decisions 2026-12-09 (PostgreSQL proof findings)", () => {
-  it("a worker's own 'do not propose me' is final for that offer; an agency's own withdrawal is not", () => {
+  it("a worker's own 'do not propose me' holds for that agency on that NEED (a re-offer does not reset it); an agency's own withdrawal does not", () => {
     expect(UP).toMatch(/withdrawn_by_worker boolean not null default false/);
-    expect(UP).toMatch(/c\.withdrawn_by_worker\) then\s*raise exception 'worker_declined'/);
+    // Keyed on the need and the agency, never on the single offer (review S1).
+    expect(UP).toMatch(/c\.withdrawn_by_worker\s+and t2\.request_id = o\.request_id\s+and public\.offer_agency_company_v1\(t2\.team_org_id\) = v_agency\) then\s*raise exception 'worker_declined'/);
+    expect(UP).not.toMatch(/c\.offer_id = o\.id and c\.worker_id = p_worker_id and c\.withdrawn_by_worker/);
     expect(UP).toMatch(/withdrawn_by_worker = \(v_by = 'worker'\)/);
+    // The worker can still record their own "no" on a row the agency withdrew first.
+    expect(UP).toMatch(/if v_by = 'worker' then\s*update public\.team_demand_offer_candidates\s*set withdrawn_by_worker = true/);
   });
-  it("only the need's own poster may choose, refused before anything is written, and the list says who may", () => {
-    expect(UP).toMatch(/if r\.profile_id is distinct from uid then\s*raise exception 'not_need_owner'/);
+  it("only the need's own poster may choose, refused before any answer or write, and the list says who may", () => {
+    const sel = UP.slice(UP.indexOf("function public.select_offer_candidate_v1"));
+    const owner = sel.indexOf("raise exception 'not_need_owner'");
+    expect(owner).toBeGreaterThan(0);
+    // Before the already-selected answer (review N2) and before the first insert.
+    expect(owner).toBeLessThan(sel.indexOf("'already_selected'"));
+    expect(owner).toBeLessThan(sel.indexOf("insert into"));
+    expect(sel).toMatch(/cr\.profile_id = uid\) then\s*raise exception 'not_need_owner'/);
     expect(UP).toMatch(/can_select\s+boolean/);
     expect(parseOfferCandidate({ candidate_id: "k", status: "offered" })?.canSelect).toBe(false);
     expect(parseOfferCandidate({ candidate_id: "k", status: "offered", can_select: true })?.canSelect).toBe(true);

@@ -266,6 +266,9 @@ test("4b. the agency and the client talk in one thread; the agency follows the p
   const wRes = await w.goto(`${B}/en/dashboard/communication/${s.thread}`);
   expect(wRes?.status() ?? 0).toBeLessThan(500);
   for (const t of [ASK, ANSWER]) await expect(w.getByText(t), "the worker reads nothing of this thread").toHaveCount(0);
+  const wMsgs = await asUser(W, `conversation_messages?conversation_id=eq.${s.thread}&select=id`);
+  expect(wMsgs.status, "the worker's own read of the thread's messages").toBe(200);
+  expect(wMsgs.json, "under the worker's own row-level security: no message of this thread").toEqual([]);
 });
 
 test("5. decision 0033 negatives, read as the outsider itself (its own session)", async ({ browser }) => {
