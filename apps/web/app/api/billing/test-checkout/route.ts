@@ -28,7 +28,7 @@ import {
 } from "@/lib/billing/metadata-core";
 import { admitCheckout, readTrialHistory } from "@/lib/billing/checkout-admission";
 import { decideTrial } from "@/lib/billing/trial-core";
-import { evaluatePaidTermsAcceptance } from "@/lib/billing/paid-terms-core";
+import { evaluatePaidTermsAcceptance, resolveCheckoutBuyerType } from "@/lib/billing/paid-terms-core";
 import { recordPaidTermsAcceptance } from "@/lib/billing/paid-terms-store";
 import { isActiveLocale } from "@/lib/i18n/config";
 import {
@@ -154,10 +154,14 @@ export async function POST(req: Request) {
 
   // Paid Services Terms + business buyer (OI-188). The server is authoritative:
   // no session without the CURRENT terms version accepted and the B2B
-  // confirmation, whatever the UI showed.
+  // confirmation, whatever the UI showed. The billing subject and buyer type
+  // are decided here, never by the client (OI-193): an organization subject
+  // when the organization binding holds, otherwise the buyer's own profile.
+  const termsSubjectType = organizationId ? "organization" : "profile";
   const terms = evaluatePaidTermsAcceptance({
     acceptedTermsVersion: parsed.data.acceptedTermsVersion,
     businessBuyerConfirmed: parsed.data.businessBuyerConfirmed,
+    buyerType: resolveCheckoutBuyerType({ subjectType: termsSubjectType }),
   });
   if (!terms.ok) {
     return NextResponse.json(
@@ -261,8 +265,10 @@ export async function POST(req: Request) {
   //    hash and the business-buyer confirmation. No stored acceptance → no
   //    session (fail closed, also while the table is not yet applied).
   const acceptance = await recordPaidTermsAcceptance({
+    subjectType: termsSubjectType,
     organizationId,
     userId: user.id,
+    buyerType: terms.buyerType,
     planKey,
     locale: acceptanceLocale,
     testMode: config.testMode,

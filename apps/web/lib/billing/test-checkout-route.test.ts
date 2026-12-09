@@ -272,10 +272,19 @@ describe("Paid Services Terms + business buyer (OI-188) — the server is author
     const res = await post({ planKey: "company_pilot", locale: "lt" });
     expect(res.status).toBe(200);
     expect(recordTerms).toHaveBeenCalledWith({
-      organizationId: "org-1", userId: "user-1", planKey: "company_pilot",
-      locale: "lt", testMode: false, checkoutOperationId: "op-1",
+      subjectType: "organization", organizationId: "org-1", userId: "user-1", buyerType: "business",
+      planKey: "company_pilot", locale: "lt", testMode: false, checkoutOperationId: "op-1",
     });
     expect(recordTerms.mock.invocationCallOrder[0]).toBeLessThan(createSession.mock.invocationCallOrder[0]);
+  });
+
+  it("the organization plan is a BUSINESS purchase; the client cannot choose a buyer or subject type (OI-193)", async () => {
+    for (const extra of [{ buyerType: "consumer" }, { subjectType: "profile" }]) {
+      const res = await post({ planKey: "company_pilot", ...extra });
+      expect(res.status).toBe(400);
+      expect((await res.json()).reason).toBe("bad_request");
+    }
+    expect(recordTerms).not.toHaveBeenCalled();
   });
 
   it("an inactive or made-up locale is stored as null, never trusted", async () => {

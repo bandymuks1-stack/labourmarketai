@@ -6,7 +6,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import {
   PAID_SERVICES_TERMS,
   evaluatePaidTermsAcceptance,
+  resolveCheckoutBuyerType,
+  type PaidTermsBuyerType,
   type PaidTermsRejectReason,
+  type PaidTermsSubjectType,
 } from "@/lib/billing/paid-terms-core";
 import { isActiveLocale } from "@/lib/i18n/config";
 
@@ -20,6 +23,11 @@ import { isActiveLocale } from "@/lib/i18n/config";
  * without a stored acceptance must not exist. There is deliberately no
  * pre-apply fallback: before the table is applied (42P01) the write fails and
  * the checkout fails closed like on any other write error.
+ *
+ * Buyer-neutral (OI-193): the row names the billing subject type
+ * (organization | profile) and the buyer type (business | consumer). The
+ * table's CHECKs bind them: a business row carries the B2B confirmation, a
+ * profile subject carries no organization. Only `business` is written today.
  */
 
 export type RecordPaidTermsResult =
@@ -27,8 +35,12 @@ export type RecordPaidTermsResult =
   | { kind: "error"; reason: string };
 
 export async function recordPaidTermsAcceptance(input: {
+  /** organization → organizationId set; profile → the buyer's own identity, organizationId null. */
+  subjectType: PaidTermsSubjectType;
   organizationId: string | null;
   userId: string;
+  /** From the verdict (evaluatePaidTermsAcceptance): `business` is the only path sold today. */
+  buyerType: PaidTermsBuyerType;
   planKey: string;
   locale: string | null;
   testMode: boolean;
@@ -43,13 +55,20 @@ export async function recordPaidTermsAcceptance(input: {
     .from("billing_paid_terms_acceptances")
     .insert({
       id,
-      organization_id: input.organizationId,
+      subject_type: input.subjectType,
+      organization_id: input.subjectType === "organization" ? input.organizationId : null,
       user_id: input.userId,
+      buyer_type: input.buyerType,
       plan_key: input.planKey,
       terms_slug: PAID_SERVICES_TERMS.slug,
       terms_version: PAID_SERVICES_TERMS.version,
       terms_document_sha256: PAID_SERVICES_TERMS.documentSha256,
-      business_buyer_confirmed: true,
+      // The verdict already refused a business buyer without the confirmation;
+      // a consumer never carries it (DB CHECKs mirror both).
+      business_buyer_confirmed: input.buyerType === "business",
+      // TODO(OI-193 consumer-checkout): the consumer's withdrawal
+      // acknowledgement for an immediately supplied item. Never on a business row.
+      withdrawal_acknowledged_at: null,
       locale: input.locale,
       test_mode: input.testMode,
       checkout_operation_id: input.checkoutOperationId,
@@ -82,14 +101,20 @@ export async function acceptPaidTermsForOrder(input: {
   testMode: boolean;
   source: string;
 }): Promise<PaidTermsForOrderResult> {
+  // Buyer-neutral (OI-193): an organization order is the organization's; an
+  // order without one is the buyer's own profile.
+  const subjectType: PaidTermsSubjectType = input.organizationId ? "organization" : "profile";
   const verdict = evaluatePaidTermsAcceptance({
     acceptedTermsVersion: input.acceptedTermsVersion,
     businessBuyerConfirmed: input.businessBuyerConfirmed,
+    buyerType: resolveCheckoutBuyerType({ subjectType }),
   });
   if (!verdict.ok) return { ok: false, status: verdict.status, reason: verdict.reason };
   const recorded = await recordPaidTermsAcceptance({
+    subjectType,
     organizationId: input.organizationId,
     userId: input.userId,
+    buyerType: verdict.buyerType,
     planKey: input.planKey,
     locale: isActiveLocale(input.locale) ? (input.locale as string) : null,
     testMode: input.testMode,
