@@ -16,7 +16,7 @@ import {
 
 /**
  * FORMER WORKER ↔ ORGANIZATION HISTORY, the app side of
- * `20261208200000_roster_history_claim_v1` (RED, NOT APPLIED).
+ * `20261209200000_roster_history_claim_v1` (RED, NOT APPLIED).
  *
  * The database holds every rule; this file only carries words between the
  * screen and the four functions, and it is the ONE place the raw claim token

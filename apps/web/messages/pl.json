@@ -14646,7 +14646,8 @@
         "errorConflict": "Ta wartość jest już inna. Proszę otworzyć tryb zaawansowany, aby ją zastąpić.",
         "errorOpenNeedLimitUpgrade": "Plan bezpłatny tej organizacji pozwala na 1 aktywną pozycję. Proszę zamknąć jedną lub aktywować plan START (95 €/mies.) na koncie organizacji.",
         "errorOpenNeedLimitIndividual": "Ta organizacja osiągnęła limit aktywnych pozycji swojego planu. Nic nie pobrano ani nie zmieniono. Proszę skontaktować się z nami.",
-        "errorCountryRequired": "Podaj kraj miejsca (nazwę lub kod, np. Szwecja lub SE)."
+        "errorCountryRequired": "Podaj kraj miejsca (nazwę lub kod, np. Szwecja lub SE).",
+        "errorIntentDirectionConflict": "To opisuje zapotrzebowanie: utwórz je jako zapotrzebowanie (szukanie pracowników), a nie jako ofertę. Oferta jest tylko dla organizacji oferującej własnych ludzi lub zespoły. Nic nie zostało utworzone."
       },
       "urgency": {
         "flexible": "Elastycznie",

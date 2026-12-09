@@ -3,10 +3,10 @@
 -- DRAFT PR only (2026-11-13). NO OWNER APPROVAL OF THIS SQL EXISTS YET. Draft PR + needs-human-gate.
 -- NOT applied. Apply only via Supabase MCP apply_migration.
 -- ============================================================================
--- 20261208200000_roster_history_claim_v1
+-- 20261209200000_roster_history_claim_v1
 --
 -- SAFETY CLASS: RED (new table, SECURITY DEFINER functions, grants; a new road to a roster link).
--- Rollback: supabase/rollbacks/20261208200000_roster_history_claim_v1.down.sql
+-- Rollback: supabase/rollbacks/20261209200000_roster_history_claim_v1.down.sql
 --
 -- FORMER WORKER <-> ORGANIZATION HISTORY LINK. A general function for every
 -- person an organization holds history for, in any sector.

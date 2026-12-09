@@ -1,5 +1,5 @@
 -- ============================================================================
--- ROLLBACK for 20261208200000_roster_history_claim_v1.sql
+-- ROLLBACK for 20261209200000_roster_history_claim_v1.sql
 --
 -- REFUSES while any claim row exists: a claim is part of the record of who was
 -- offered whose history, who came and who decided. Dropping the table would

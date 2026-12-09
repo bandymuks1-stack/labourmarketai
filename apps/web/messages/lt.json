@@ -14646,7 +14646,8 @@
         "errorConflict": "Ši reikšmė jau skiriasi. Atidarykite išplėstinį režimą, kad pakeistumėte.",
         "errorOpenNeedLimitUpgrade": "Šios organizacijos nemokamas planas leidžia 1 aktyvią poziciją. Uždarykite vieną arba aktyvuokite planą „START“ (95 €/mėn.) organizacijos paskyroje.",
         "errorOpenNeedLimitIndividual": "Ši organizacija pasiekė savo plano aktyvių pozicijų ribą. Niekas nenuskaičiuota ir nepakeista. Susisiekite su mumis.",
-        "errorCountryRequired": "Nurodykite vietos šalį (pavadinimą arba kodą, pvz., Švedija arba SE)."
+        "errorCountryRequired": "Nurodykite vietos šalį (pavadinimą arba kodą, pvz., Švedija arba SE).",
+        "errorIntentDirectionConflict": "Tai aprašo poreikį: sukurkite jį kaip poreikį (darbuotojų paieška), o ne kaip pasiūlymą. Pasiūlymas skirtas tik organizacijai, siūlančiai savo žmones ar komandas. Niekas nesukurta."
       },
       "urgency": {
         "flexible": "Lankstu",

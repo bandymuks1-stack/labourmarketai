@@ -149,7 +149,7 @@ export type NotificationEventType =
   | "team_offer_answered"
   | "candidate_offer_received"
   | "candidate_offer_answered"
-  // v13 (20261208200000): a link between an organization's roster record and
+  // v13 (20261209200000): a link between an organization's roster record and
   // a person ended. ENDED: the organization withdrew an offer or an
   // unconfirmed link, the PERSON hears it. WITHDRAWN: the person withdrew a
   // confirmed link, the organization's MANAGERS hear it. No name, no hours.

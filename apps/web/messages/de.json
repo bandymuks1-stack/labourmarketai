@@ -14646,7 +14646,8 @@
         "errorConflict": "Dieser Wert weicht bereits ab. Öffnen Sie den erweiterten Modus zum Ersetzen.",
         "errorOpenNeedLimitUpgrade": "Der kostenlose Plan dieser Organisation erlaubt 1 aktive Position. Schließen Sie eine oder aktivieren Sie den Plan „START“ (95 €/Monat) im Organisationskonto.",
         "errorOpenNeedLimitIndividual": "Diese Organisation hat die Grenze für aktive Positionen ihres Plans erreicht. Nichts wurde belastet oder geändert. Kontaktieren Sie uns.",
-        "errorCountryRequired": "Geben Sie das Land des Ortes an (Name oder Code, z. B. Schweden oder SE)."
+        "errorCountryRequired": "Geben Sie das Land des Ortes an (Name oder Code, z. B. Schweden oder SE).",
+        "errorIntentDirectionConflict": "Dies beschreibt einen Bedarf: Legen Sie ihn als Bedarf (Arbeitskräfte suchen) an, nicht als Angebot. Ein Angebot ist nur für eine Organisation, die eigene Leute oder Teams anbietet. Es wurde nichts erstellt."
       },
       "urgency": {
         "flexible": "Flexibel",
