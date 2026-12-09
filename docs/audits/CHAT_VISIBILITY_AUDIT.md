@@ -555,3 +555,16 @@ audit.
   (`visible_from`), and a missed path would stay cached for the removed person. Paths are
   never returned to the client or logged (counts only). It writes, copies, moves and
   deletes nothing, and sends nothing outbound.
+
+- **2026-12-10 - `lib/email/platform-email-delivery-store.ts`** (platform e-mail
+  delivery record, migrations `20261210094000_platform_email_deliveries_v1` and
+  `20261210095000_waiting_applications_v1`, RED, owner-gated, not applied; first
+  drafted as `20261113220000` in #3320, reconciled with the operator alerts of
+  #3230). The service key is used because the sweep runs with no signed-in user.
+  It reads only the columns the first migration grants - an organization's name,
+  country and owner; the owner's name, e-mail and locale; a count of published
+  needs; an intake's source path - plus the waiting list (`waiting_applications_v1`:
+  entity, id, since when, round, country; no name or contact), and writes only its
+  own record (`platform_email_deliveries_v1`), which holds an event key, a kind, an
+  outcome and an attempt count: no address, no name, no text. No chat table is
+  read or written. Pinned in the `chat-visibility-rls.test.ts` caller inventory.

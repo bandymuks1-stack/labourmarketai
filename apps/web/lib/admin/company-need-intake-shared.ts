@@ -63,6 +63,19 @@ export function intakeWaitingHours(createdAt: string, nowMs: number): number | n
   return Math.max(0, Math.floor((nowMs - t) / 3_600_000));
 }
 
+/**
+ * THE ONE WAITING RULE (owner P0 2026-11-13 + operator alerts 2026-11-11): an
+ * application that waits on an operator is overdue from `overdueHours` (the
+ * reminder to the administration mailbox) and escalated from twice that (the
+ * escalation e-mail). 24 h / 48 h by default. The admin queue's "overdue" mark
+ * and the operator e-mails read this, so they can never disagree. Internal
+ * deadlines only — nothing tells the person who applied when they will be answered.
+ */
+export function waitingStage(waitedHours: number, overdueHours: number): "reminder" | "escalation" | null {
+  if (!Number.isFinite(waitedHours) || waitedHours < overdueHours) return null;
+  return waitedHours >= overdueHours * 2 ? "escalation" : "reminder";
+}
+
 export function isIntakeOverdue(
   row: { readonly status: string; readonly createdAt: string },
   nowMs: number,
@@ -70,7 +83,7 @@ export function isIntakeOverdue(
 ): boolean {
   if (row.status !== "new") return false;
   const waited = intakeWaitingHours(row.createdAt, nowMs);
-  return waited !== null && waited >= overdueHours;
+  return waited !== null && waitingStage(waited, overdueHours) !== null;
 }
 
 export interface UnhandledIntakeSummary {

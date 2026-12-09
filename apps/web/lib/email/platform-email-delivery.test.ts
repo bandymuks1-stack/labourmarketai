@@ -7,8 +7,11 @@ import {
   STALE_SENDING_MS,
   deliverEvent,
   deliveryEventKey,
+  dueOperatorAlerts,
+  raiseOperatorAlerts,
   reasonCode,
   retryDueDeliveries,
+  type WaitingApplication,
   type Compose,
   type DeliveryDeps,
   type DeliveryFinish,
@@ -65,6 +68,10 @@ function memoryStore() {
     },
     async listStaleSending(beforeIso) {
       return [...rows.values()].filter((r) => r.status === "sending" && r.updatedAt < beforeIso);
+    },
+    async knownEventKeys(keys) {
+      const all = new Set([...rows.values()].map((r) => r.eventKey));
+      return new Set(keys.filter((k) => all.has(k)));
     },
   };
   return { store, rows };
@@ -278,6 +285,9 @@ describe("when the record itself is unavailable (migration not applied, database
     listStaleSending: async () => {
       throw new DeliveryRecordUnavailable("not_applied");
     },
+    knownEventKeys: async () => {
+      throw new DeliveryRecordUnavailable("not_applied");
+    },
   };
 
   it("an internal alert is still sent once, and the gap is logged", async () => {
@@ -294,6 +304,15 @@ describe("when the record itself is unavailable (migration not applied, database
     expect(h.sent).toHaveLength(0);
   });
 
+  it("an operator alert is NOT sent unrecorded: the sweep would repeat it every run", async () => {
+    const h = harness([OK]);
+    expect(await deliverEvent({ ...h.deps, store: broken }, { kind: "intake_reminder", subjectId: INTAKE })).toEqual({ outcome: "not_sent_no_record" });
+    await expect(
+      raiseOperatorAlerts({ ...h.deps, store: broken }, [{ entity: "company_need_public_intakes", entityId: INTAKE, since: "2026-11-12T00:00:00Z", generation: null }], () => "reminder"),
+    ).rejects.toBeInstanceOf(DeliveryRecordUnavailable);
+    expect(h.sent).toHaveLength(0);
+  });
+
   it("the sweep reports it instead of pretending there was nothing to do", async () => {
     const h = harness([OK]);
     await expect(retryDueDeliveries({ ...h.deps, store: broken })).rejects.toBeInstanceOf(DeliveryRecordUnavailable);
@@ -303,5 +322,90 @@ describe("when the record itself is unavailable (migration not applied, database
     const h = harness([OK]);
     expect(await deliverEvent(h.deps, { kind: "intake_alert", subjectId: "'; drop table x; --" })).toEqual({ outcome: "failed_unrecorded", reason: "invalid_subject" });
     expect(h.sent).toHaveLength(0);
+  });
+});
+
+/**
+ * OPERATOR ALERTS (owner decision 2026-11-11, folded in from #3230): the reminder and
+ * the escalation for an application that waits on an operator are events of the same
+ * record, raised once per application and stage, by the same sweep.
+ */
+describe("operator alerts — one reminder, one escalation, never twice", () => {
+  const CLAIM = "00000000-0000-4000-8000-0000000000e1";
+  const NOW = Date.parse("2026-11-13T20:00:00Z");
+  const hoursAgo = (h: number) => new Date(NOW - h * 3_600_000).toISOString();
+  // the one waiting rule, at its default threshold (lib/admin/company-need-intake-shared.ts)
+  const stage = (h: number): "reminder" | "escalation" | null => (h < 24 ? null : h >= 48 ? "escalation" : "reminder");
+
+  it("picks the ONE stage each application has reached, oldest first", () => {
+    const waiting: WaitingApplication[] = [
+      { entity: "company_need_public_intakes", entityId: INTAKE, since: hoursAgo(30), generation: null },
+      { entity: "organization_claims", entityId: CLAIM, since: hoursAgo(50), generation: null },
+      { entity: "companies", entityId: COMPANY, since: hoursAgo(5), generation: "1763000000" },
+    ];
+    expect(dueOperatorAlerts(waiting, NOW, stage)).toEqual([
+      { kind: "claim_escalation", subjectId: CLAIM, generation: null },
+      { kind: "intake_reminder", subjectId: INTAKE, generation: null },
+    ]);
+  });
+
+  it("a company that asks again is a new round: its key carries the round", () => {
+    expect(deliveryEventKey("verification_reminder", COMPANY, "1763000000")).toBe(`verification_reminder:${COMPANY}:1763000000`);
+    expect(deliveryEventKey("verification_reminder", COMPANY, null)).toBe(`verification_reminder:${COMPANY}`);
+  });
+
+  it("raised once per application and stage: a second run sends nothing", async () => {
+    const h = harness([OK]);
+    h.clock.ms = NOW;
+    const waiting: WaitingApplication[] = [
+      { entity: "company_need_public_intakes", entityId: INTAKE, since: hoursAgo(30), generation: null },
+      { entity: "companies", entityId: COMPANY, since: hoursAgo(49), generation: "1763000000" },
+    ];
+    expect(await raiseOperatorAlerts(h.deps, waiting, stage)).toEqual({ due: 2, raised: 2, sent: 2, notSent: 0 });
+    expect(await raiseOperatorAlerts(h.deps, waiting, stage)).toEqual({ due: 2, raised: 0, sent: 0, notSent: 0 });
+    expect(h.sent).toHaveLength(2);
+    expect([...h.rows.values()].map((r) => r.eventKey).sort()).toEqual([
+      `intake_reminder:${INTAKE}`,
+      `verification_escalation:${COMPANY}:1763000000`,
+    ]);
+  });
+
+  it("the reminder, then the escalation a day later — two events, never a third", async () => {
+    const h = harness([OK]);
+    h.clock.ms = NOW;
+    const waiting: WaitingApplication[] = [{ entity: "organization_claims", entityId: CLAIM, since: hoursAgo(25), generation: null }];
+    await raiseOperatorAlerts(h.deps, waiting, stage);
+    h.clock.ms = NOW + 24 * 3_600_000;
+    await raiseOperatorAlerts(h.deps, waiting, stage);
+    h.clock.ms = NOW + 30 * 3_600_000;
+    await raiseOperatorAlerts(h.deps, waiting, stage);
+    expect([...h.rows.values()].map((r) => r.kind)).toEqual(["claim_reminder", "claim_escalation"]);
+    expect(h.sent).toHaveLength(2);
+  });
+
+  it("recorded events are left out BEFORE the limit, so old ones never hold newer ones back", async () => {
+    const h = harness([OK]);
+    h.clock.ms = NOW;
+    const ids = Array.from({ length: 3 }, (_, i) => `00000000-0000-4000-8000-00000000010${i}`);
+    const waiting: WaitingApplication[] = ids.map((id, i) => ({ entity: "company_need_public_intakes", entityId: id, since: hoursAgo(40 - i), generation: null }));
+    expect((await raiseOperatorAlerts(h.deps, waiting, stage, 2)).raised).toBe(2);
+    expect((await raiseOperatorAlerts(h.deps, waiting, stage, 2)).raised).toBe(1);
+    expect(h.sent).toHaveLength(3);
+  });
+
+  it("an application handled before the send is suppressed, not failed and not sent", async () => {
+    const h = harness([OK], async () => ({ kind: "skip", reason: "no_longer_waiting" }));
+    h.clock.ms = NOW;
+    const out = await deliverEvent(h.deps, { kind: "intake_escalation", subjectId: INTAKE });
+    expect(out).toEqual({ outcome: "suppressed", attempts: 1, reason: "no_longer_waiting" });
+    expect(h.sent).toHaveLength(0);
+  });
+
+  it("refuses a round that is not digits", async () => {
+    const h = harness([OK]);
+    expect(await deliverEvent(h.deps, { kind: "verification_reminder", subjectId: COMPANY, generation: "1; drop" })).toEqual({
+      outcome: "failed_unrecorded",
+      reason: "invalid_generation",
+    });
   });
 });

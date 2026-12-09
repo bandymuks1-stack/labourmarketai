@@ -1889,6 +1889,12 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261208190000_signup_completed_once_per_account.sql",
       // 2026-12-09 OI-194: subcontracting needs stored as supply reclassified as demand. RED; APPLIED 2026-12-09 on the owner's order (ledger version 20261209083254).
       "20261209120000_reclassify_subcontract_needs_v1.sql",
+      // 2026-12-10 platform e-mail delivery record + operator alert kinds (#3320 reconciled with #3230;
+      // service_role-only GRANT/REVOKE). RED draft, the marker is the human-gate acknowledgement, NOT applied.
+      "20261210094000_platform_email_deliveries_v1.sql",
+      // 2026-12-10 the one waiting list behind the operator alerts (SECURITY DEFINER + GRANT/REVOKE).
+      // RED draft, the marker is the human-gate acknowledgement, NOT applied.
+      "20261210095000_waiting_applications_v1.sql",
     ]);
   });
 

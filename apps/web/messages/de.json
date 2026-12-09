@@ -3151,7 +3151,13 @@
         "kind": {
           "company_registration_notice": "Hinweis auf ein neues Unternehmen",
           "company_welcome": "Begrüßungs-E-Mail an ein Unternehmen",
-          "intake_alert": "Hinweis auf eine neue Anfrage"
+          "intake_alert": "Hinweis auf eine neue Anfrage",
+          "intake_reminder": "Wartende Anfrage: Erinnerung",
+          "intake_escalation": "Wartende Anfrage: Eskalation",
+          "claim_reminder": "Wartende Unternehmensübernahme: Erinnerung",
+          "claim_escalation": "Wartende Unternehmensübernahme: Eskalation",
+          "verification_reminder": "Wartende Prüfanfrage: Erinnerung",
+          "verification_escalation": "Wartende Prüfanfrage: Eskalation"
         }
       }
     },

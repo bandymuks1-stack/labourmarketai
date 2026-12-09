@@ -7,7 +7,7 @@ import "server-only";
  *
  * SERVICE ROLE, WITHOUT A USER: a retry runs from the scheduled sweep, so every
  * read here goes through the service-role client and is limited to the columns
- * migration 20261113220000 grants. No function in this module takes an id from a
+ * migration 20261210094000 grants. No function in this module takes an id from a
  * browser: the ids come from a row the server has just written (a company save,
  * a stored request) or from the delivery record itself.
  *
@@ -25,13 +25,17 @@ import {
   companyWelcomeEmail,
   intakeAlertEmail,
   isSyntheticIntake,
+  operatorAlertEmail,
 } from "@/lib/email/company-registration-emails";
+import { intakeOverdueHours, waitingStage } from "@/lib/admin/company-need-intake-shared";
 import { reserveDurableEmailSend } from "@/lib/email/durable-send-guard";
 import { notificationEmailLocale } from "@/lib/email/notification-email";
 import {
   DELIVERY_KINDS,
   DeliveryRecordUnavailable,
+  OPERATOR_ALERT_KINDS,
   deliverEvent,
+  raiseOperatorAlerts,
   retryDueDeliveries,
   type Compose,
   type DeliveryDeps,
@@ -42,8 +46,11 @@ import {
   type DeliveryRow,
   type DeliveryStatus,
   type DeliveryStore,
+  type OperatorAlertKind,
+  type OperatorAlertReport,
   type RetrySweepReport,
   type Sender,
+  type WaitingApplication,
 } from "@/lib/email/platform-email-delivery";
 import { createSupabaseEmailSendStore } from "@/lib/email/send-ledger-store";
 import { sendSmtp, smtpConfigFromEnv } from "@/lib/email/smtp";
@@ -166,6 +173,12 @@ export function createSupabaseDeliveryStore(getDb: () => Db = createAdminClient)
       if (error) unavailable(error);
       return ((data ?? []) as unknown[]).map(mapRow);
     },
+    async knownEventKeys(eventKeys) {
+      if (eventKeys.length === 0) return new Set<string>();
+      const { data, error } = await table(getDb()).select("event_key").in("event_key", [...eventKeys]);
+      if (error) unavailable(error);
+      return new Set(((data ?? []) as { event_key: string }[]).map((r) => r.event_key));
+    },
     async listStaleSending(beforeIso, limit) {
       const { data, error } = await table(getDb())
         .select(COLUMNS)
@@ -245,12 +258,88 @@ type OrgRow = {
 const ADMIN_COMPANIES_PATH = "/lt/dashboard/admin/company-verification";
 const ADMIN_QUEUE_PATH = "/lt/dashboard/admin/company-need-intakes";
 
+type WaitingRow = WaitingApplication & { readonly country: string | null };
+const WAITING_ENTITIES = new Set<WaitingApplication["entity"]>(["company_need_public_intakes", "organization_claims", "companies"]);
+const GEN = /^[0-9]{1,16}$/;
+
+/**
+ * WHAT WAITS ON AN OPERATOR, from the ONE definition: `waiting_applications_v1()`
+ * (migration 20261210095000, definer rights, EXECUTE for service_role only). No
+ * name, no contact. Throws `DeliveryRecordUnavailable` when it cannot be read —
+ * then no alert is raised, and none is guessed.
+ */
+export async function readWaitingApplications(getDb: () => Db = createAdminClient): Promise<readonly WaitingRow[]> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (getDb() as any).rpc("waiting_applications_v1");
+  if (error || !Array.isArray(data)) {
+    throw new DeliveryRecordUnavailable(["42883", "PGRST202", "42501"].includes(error?.code ?? "") ? "not_applied" : "error");
+  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data as any[])
+    .filter((r) => WAITING_ENTITIES.has(r?.entity) && typeof r?.entity_id === "string" && typeof r?.since === "string")
+    .map((r) => ({
+      entity: r.entity,
+      entityId: String(r.entity_id).toLowerCase(),
+      since: r.since,
+      generation: typeof r.generation === "string" && GEN.test(r.generation) ? r.generation : null,
+      country: typeof r.country === "string" && r.country.trim() ? r.country.trim() : null,
+    }));
+}
+
+const ALERT_ENTITY: Record<"intake" | "claim" | "verification", WaitingApplication["entity"]> = {
+  intake: "company_need_public_intakes",
+  claim: "organization_claims",
+  verification: "companies",
+};
+
+function isOperatorAlertKind(kind: DeliveryKind): kind is OperatorAlertKind {
+  return (OPERATOR_ALERT_KINDS as readonly string[]).includes(kind);
+}
+
 /** What each e-mail is made of, read from the live rows at the moment of sending. */
 export function createComposer(getDb: () => Db = createAdminClient, env: Record<string, string | undefined> = process.env): Compose {
   return async (row) => {
     const db = getDb();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const any = db as any;
+
+    if (isOperatorAlertKind(row.kind)) {
+      // Re-read at send time: an application an operator has handled since is not alerted.
+      const [prefix, stage] = row.kind.split("_") as ["intake" | "claim" | "verification", "reminder" | "escalation"];
+      let waiting: readonly WaitingRow[];
+      try {
+        waiting = await readWaitingApplications(getDb);
+      } catch {
+        return { kind: "cannot", reason: "waiting_unreadable", retryable: true };
+      }
+      const generation = row.eventKey.split(":")[2] ?? null;
+      const item = waiting.find(
+        (w) => w.entity === ALERT_ENTITY[prefix] && w.entityId === row.subjectId.toLowerCase() && (w.generation ?? null) === generation,
+      );
+      if (!item) return { kind: "skip", reason: "no_longer_waiting" };
+      const reviewUrl =
+        prefix === "intake"
+          ? `${CANONICAL_ORIGIN}${ADMIN_QUEUE_PATH}#${row.subjectId}`
+          : prefix === "verification"
+            ? `${CANONICAL_ORIGIN}${ADMIN_COMPANIES_PATH}#company-${row.subjectId}`
+            : null;
+      const built = operatorAlertEmail({
+        application: prefix,
+        stage,
+        waitedHours: (Date.now() - Date.parse(item.since)) / 3_600_000,
+        countryCode: item.country,
+        reference: row.subjectId.slice(0, 8),
+        reviewUrl,
+        // Claims have no admin page: the working review path is the operator's own
+        // LabourMarket.ai MCP connection (company.claims.list, then company.claim.decide).
+        reviewHint: reviewUrl ? null : `${CANONICAL_ORIGIN}/api/mcp · company.claims.list → company.claim.decide (nr. ${row.subjectId})`,
+        siteUrl: CANONICAL_ORIGIN,
+      });
+      return {
+        kind: "send",
+        email: { to: ownerNotifyAddress(env), ...built, headers: { [NOTIFICATION_HEADER]: `operator-${stage}` } },
+      };
+    }
 
     if (row.kind === "intake_alert") {
       const { data, error } = await any.from("company_need_public_intakes").select("id, source_path, company_name").eq("id", row.subjectId).maybeSingle();
@@ -365,12 +454,30 @@ export async function deliverCompanyRegistrationEmails(input: { readonly company
   await deliverPlatformEmail({ kind: "company_welcome", subjectId: input.companyId, locale: input.locale ? notificationEmailLocale(input.locale) : null });
 }
 
-export type SweepResult = { readonly kind: "ok"; readonly report: RetrySweepReport } | { readonly kind: "unavailable"; readonly code: string };
+export type SweepResult =
+  | { readonly kind: "ok"; readonly report: RetrySweepReport; readonly operatorAlerts: OperatorAlertReport }
+  | { readonly kind: "unavailable"; readonly code: string };
 
-/** The scheduled sweep (app/api/cron/platform-email-retry). */
-export async function runPlatformEmailRetrySweep(): Promise<SweepResult> {
+let waitingOverride: (() => Promise<readonly WaitingApplication[]>) | null = null;
+/** Test seam. */
+export function __setWaitingApplicationsForTests(read: (() => Promise<readonly WaitingApplication[]>) | null): void {
+  waitingOverride = read;
+}
+
+/**
+ * The ONE scheduled sweep of the platform e-mails (app/api/cron/platform-emails,
+ * VPS cron every 10 minutes): retry what is due, then raise the operator alerts
+ * (reminder / escalation) for applications still waiting. Without the record or
+ * the waiting list nothing is raised.
+ */
+export async function runPlatformEmailSweep(): Promise<SweepResult> {
   try {
-    return { kind: "ok", report: await retryDueDeliveries(override ?? deps()) };
+    const d = override ?? deps();
+    const report = await retryDueDeliveries(d);
+    const waiting = await (waitingOverride ?? (() => readWaitingApplications()))();
+    const overdueHours = intakeOverdueHours();
+    const operatorAlerts = await raiseOperatorAlerts(d, waiting, (h) => waitingStage(h, overdueHours));
+    return { kind: "ok", report, operatorAlerts };
   } catch (e) {
     return { kind: "unavailable", code: e instanceof DeliveryRecordUnavailable ? e.code : "error" };
   }

@@ -13,6 +13,13 @@ screenshot in this folder is built from `QA-SYNTHETIC` values.
 | 1 | Notice of a new company | the owner mailbox (`LM_OWNER_NOTIFY_EMAIL`, default `info@labourmarket.ai`) | the save that gives a company its name (`saveCompanySetup`, the one place the web form, the chat and MCP all use) | Lithuanian |
 | 2 | Welcome and help | the registering account's own address, only when that address is verified for that account by the platform's existing rule `email_is_verified_v1` (a confirmed address, a verified Google or LinkedIn identity, or a completed mailbox proof) | same moment; if the address is not verified yet it is retried, see T8 point 8 | the language the account chose (LT, EN, RU, PL, DE, NL; English for any other) |
 | 3 | Alert about a new request | the owner mailbox | a no-signup request was stored: the three landing request doors and the `/company-need` form | Lithuanian |
+| 4 | Reminder / escalation for a waiting application | the owner mailbox | a stored request still `new`, an organization claim still `requested`, or a company's own verification request still undecided, after `LM_INTAKE_OVERDUE_HOURS` (24 h, reminder) and twice that (48 h, escalation); only applications younger than 7 days | Lithuanian |
+
+E-mail 4 is the operator alert of owner decision 2026-11-11, first drafted as a separate mechanism
+in PR #3230 (its own audit-log ledger, recipient function, internal route, trigger token and GitHub
+schedule). That PR is **superseded**: the alert is now two more stages of this same record, read
+from one waiting list (`waiting_applications_v1`), decided by the one waiting rule (`waitingStage`,
+the same rule that marks a request overdue in the admin queue) and raised by the one VPS sweep.
 
 Nothing is sent to the person who wrote a no-signup request. No e-mail states a response time, a
 price or a payment. None is commercial.
@@ -27,13 +34,16 @@ The Lithuanian welcome text is the owner's, used verbatim
 ## Delivery control
 
 One record per event in `platform_email_deliveries_v1` (migration
-`20261113220000_platform_email_deliveries_v1`, RED, not applied).
+`20261210094000_platform_email_deliveries_v1`, RED, not applied; re-stamped from `20261113220000`).
+The waiting list is `20261210095000_waiting_applications_v1` (RED, not applied).
 
-- **Once.** The event key (`<kind>:<company or request id>`) is unique; inserting it is the claim.
+- **Once.** The event key (`<kind>:<company or request id>`, plus `:<round>` for a company that asks
+  for verification again) is unique; inserting it is the claim.
 - **Recorded.** `sent`, `retry_wait`, `failed`, `suppressed`, with the attempt count and a short
   machine error code. No address, name, subject or body is stored.
 - **Retried, bounded.** Five tries in total, after 5 min, 30 min, 2 h and 12 h
-  (`/api/cron/platform-email-retry`, every 10 minutes on the VPS).
+  (`/api/cron/platform-emails`, every 10 minutes on the VPS — the same sweep raises the reminders
+  and escalations, at most 20 new ones per run).
 - **Visible.** A `failed` row is never deleted. The admin home shows the count under
   "Laukia sprendimo" and lists each failed or waiting e-mail with kind, time, tries and code.
 - **Unknown outcome.** If the process dies between sending and recording, the e-mail is not sent
@@ -42,7 +52,8 @@ One record per event in `platform_email_deliveries_v1` (migration
 
 Until the migration is applied: the request alert is still sent once per stored request
 (unrecorded, logged as `[email/delivery] RECORD UNAVAILABLE`), the registration notice likewise,
-and the welcome e-mail is **not** sent (without the record nothing proves it would not repeat).
+and the welcome e-mail and the reminders / escalations are **not** sent (without the record nothing
+proves they would not repeat).
 
 ## Rollback (changed after the independent security review of 2026-11-14)
 
@@ -62,8 +73,9 @@ and the welcome e-mail is **not** sent (without the record nothing proves it wou
 
 1. **The VPS cron line.** The deploy does not install it. On the VPS, as the existing cron
    bundle is installed: `sh ops/vps/lm-cron-install.sh --dry-run`, then `sh ops/vps/lm-cron-install.sh`.
-   It adds `*/10 * * * * root sh /root/lm-prod/bin/lm-cron.sh platform-email-retry`. Until then a
-   failed e-mail is recorded and visible but **not retried**.
+   It adds `*/10 * * * * root sh /root/lm-prod/bin/lm-cron.sh platform-emails`. Until then a
+   failed e-mail is recorded and visible but **not retried**, and no reminder or escalation is sent.
+   It uses the existing `CRON_SECRET`; there is no second secret and no GitHub schedule.
 2. The mailbox rule on `X-LabourMarket-Notification` (below).
 
 ## Test requests are labelled, never silenced

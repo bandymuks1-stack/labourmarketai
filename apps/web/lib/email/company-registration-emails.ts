@@ -6,6 +6,8 @@
  *      has registered and its organization exists.
  *   2. `companyWelcomeEmail` — to the company, in the language it chose.
  *   3. `intakeAlertEmail` — internal, when a no-signup request was stored.
+ *   4. `operatorAlertEmail` — internal, the reminder / escalation for an application
+ *      that still waits on an operator (24 h / 48 h by default).
  *
  * THE LITHUANIAN WELCOME TEXT IS THE OWNER'S, VERBATIM. It is not to be reworded,
  * re-punctuated or "improved"; `company-registration-emails.test.ts` compares it
@@ -288,6 +290,66 @@ export function intakeAlertEmail(input: {
     `<p style="margin:0 0 16px 0;">${escapeHtml(title)} laukia peržiūros.</p>`,
     `<p style="margin:0 0 16px 0;"><a href="${escapeHtml(input.queueUrl)}" style="color:#7a5c10;text-decoration:underline;">Atidaryti užklausų eilę</a></p>`,
     `<p style="margin:20px 0 0 0;font-size:13px;line-height:19px;color:#6b6a65;">${escapeHtml(NOTICE_FOOTER)}</p>`,
+  ].join("\n");
+  return { subject, text, html: layout({ lang: "lt", title: subject, siteUrl: input.siteUrl, bodyHtml }) };
+}
+
+export type OperatorAlertApplication = "intake" | "claim" | "verification";
+
+const OPERATOR_ALERT_KIND_LT: Record<OperatorAlertApplication, string> = {
+  intake: "Įmonės poreikio užklausa",
+  claim: "Įmonės perėmimo prašymas",
+  verification: "Įmonės patikros prašymas",
+};
+
+/**
+ * Internal reminder (stage `reminder`) or escalation (stage `escalation`) for ONE
+ * application that still waits on an operator (operator alerts, owner decision
+ * 2026-11-11). Its type, how long it has waited, the country, a short reference and
+ * where to review it. Never a name, a contact, a document or free text. The hours
+ * are internal deadlines, never a promise to the person who applied.
+ */
+export function operatorAlertEmail(input: {
+  readonly application: OperatorAlertApplication;
+  readonly stage: "reminder" | "escalation";
+  readonly waitedHours: number;
+  readonly countryCode: string | null;
+  readonly reference: string;
+  /** Absolute link to the review page; null when the type has no web review page. */
+  readonly reviewUrl: string | null;
+  /** Shown when there is no review page (claims: the operator's MCP connection). */
+  readonly reviewHint?: string | null;
+  readonly siteUrl: string;
+}): BuiltEmail {
+  const kind = OPERATOR_ALERT_KIND_LT[input.application];
+  const hours = Math.max(0, Math.floor(input.waitedHours));
+  const subject =
+    input.stage === "escalation"
+      ? `LabourMarket.ai – eskalacija: ${kind.toLowerCase()} neperžiūrėtas ${hours} val.`
+      : `LabourMarket.ai – priminimas: ${kind.toLowerCase()} laukia ${hours} val.`;
+  const lead =
+    input.stage === "escalation"
+      ? "Ši paraiška vis dar neperžiūrėta. Pranešimas administratoriams."
+      : "Ši paraiška vis dar laukia operatoriaus peržiūros.";
+  const rows: readonly (readonly [string, string])[] = [
+    ["Paraiška", kind],
+    ["Laukia", `${hours} val.`],
+    ["Šalis", countryLabelLt(input.countryCode)],
+    ["Nr.", clip(input.reference, 40)],
+    ["Peržiūra", input.reviewUrl ?? clip(input.reviewHint ?? "", 300)],
+  ];
+  const footer = `${NOTICE_FOOTER} Valandų ribos yra vidiniai terminai, ne pažadas klientui.`;
+  const text = [lead, "", ...rows.map(([l, v]) => `${l}: ${v}`), "", footer].join("\n");
+  const htmlRows = rows.map(([l, v]) =>
+    l === "Peržiūra" && input.reviewUrl
+      ? ([l, `<a href="${escapeHtml(v)}" style="color:#7a5c10;text-decoration:underline;">${escapeHtml(v)}</a>`] as const)
+      : ([l, escapeHtml(v)] as const),
+  );
+  const bodyHtml = [
+    `<p style="margin:0 0 16px 0;font-size:18px;line-height:26px;font-weight:bold;">${input.stage === "escalation" ? "Eskalacija" : "Priminimas"}</p>`,
+    `<p style="margin:0 0 16px 0;">${escapeHtml(lead)}</p>`,
+    rowsHtml(htmlRows),
+    `<p style="margin:20px 0 0 0;font-size:13px;line-height:19px;color:#6b6a65;">${escapeHtml(footer)}</p>`,
   ].join("\n");
   return { subject, text, html: layout({ lang: "lt", title: subject, siteUrl: input.siteUrl, bodyHtml }) };
 }

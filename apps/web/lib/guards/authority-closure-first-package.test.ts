@@ -333,6 +333,13 @@ describe("the four migrations ship paired, gated and stated", () => {
       // (guarded UPDATE in a DO block). Independent of the 2026-10-06 closure. RED; APPLIED 2026-12-09 on the
       // owner's order as ledger version 20261209083254 (name reclassify_subcontract_needs_v1).
       "20261209120000_reclassify_subcontract_needs_v1.sql",
+      // 2026-12-10 platform e-mail delivery record + who/when on an intake status, with the operator
+      // reminder / escalation kinds (owner P0 2026-11-13 + 2026-11-11; #3320 reconciled with #3230).
+      // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261210094000_platform_email_deliveries_v1.sql",
+      // 2026-12-10 the one waiting list behind the operator alerts (SECURITY DEFINER, service_role only).
+      // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261210095000_waiting_applications_v1.sql",
     ];
     const before = names.filter(
       (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),

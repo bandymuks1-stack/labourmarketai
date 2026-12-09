@@ -164,7 +164,12 @@ describe("the feature sends nothing outbound and adds no DB weakening", () => {
       // those two columns to service_role. No policy, no anon/authenticated
       // grant; the queue's service-role-only model is unchanged
       // (lib/guards/platform-email-deliveries-migration.test.ts).
-      "20261113220000_platform_email_deliveries_v1.sql",
+      "20261210094000_platform_email_deliveries_v1.sql",
+      // waiting_applications_v1 (2026-12-10, RED, needs-human-gate): one STABLE
+      // definer function that READS which intakes are still `new` (id, created_at,
+      // country — no name or contact) for the operator alerts. EXECUTE to
+      // service_role only; no policy, no grant on the table, no write.
+      "20261210095000_waiting_applications_v1.sql",
     ]);
     const grants = readFileSync(
       join(migDir, "20260713190000_company_need_intake_service_grants.sql"),

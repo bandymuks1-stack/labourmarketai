@@ -3151,7 +3151,13 @@
         "kind": {
           "company_registration_notice": "Melding van een nieuw bedrijf",
           "company_welcome": "Welkomstmail aan een bedrijf",
-          "intake_alert": "Melding van een nieuwe aanvraag"
+          "intake_alert": "Melding van een nieuwe aanvraag",
+          "intake_reminder": "Wachtende aanvraag: herinnering",
+          "intake_escalation": "Wachtende aanvraag: escalatie",
+          "claim_reminder": "Wachtende bedrijfsclaim: herinnering",
+          "claim_escalation": "Wachtende bedrijfsclaim: escalatie",
+          "verification_reminder": "Wachtend verificatieverzoek: herinnering",
+          "verification_escalation": "Wachtend verificatieverzoek: escalatie"
         }
       }
     },

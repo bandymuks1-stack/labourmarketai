@@ -55,6 +55,7 @@ import {
   intakeWaitingHours,
   isIntakeOverdue,
   unhandledIntakeSummary,
+  waitingStage,
 } from "./company-need-intake-shared";
 import { listCompanyNeedIntakes, setCompanyNeedIntakeStatus } from "./company-need-intakes";
 
@@ -164,5 +165,23 @@ describe("a status change records who and when", () => {
   it("an operator cannot set `converted`, and an unknown row is not-found", async () => {
     expect(await setCompanyNeedIntakeStatus("a", "converted")).toEqual({ kind: "invalid" });
     expect(await setCompanyNeedIntakeStatus("zzz", "contacted")).toEqual({ kind: "not-found" });
+  });
+});
+
+describe("the one waiting rule — the overdue mark and the operator e-mails agree", () => {
+  it("reminder from the threshold, escalation from twice it, nothing before", () => {
+    expect(waitingStage(0, 24)).toBeNull();
+    expect(waitingStage(23, 24)).toBeNull();
+    expect(waitingStage(24, 24)).toBe("reminder");
+    expect(waitingStage(47, 24)).toBe("reminder");
+    expect(waitingStage(48, 24)).toBe("escalation");
+    expect(waitingStage(12, 6)).toBe("escalation");
+    expect(waitingStage(Number.NaN, 24)).toBeNull();
+  });
+
+  it("a request is overdue exactly when it has reached a stage", () => {
+    for (const h of [0, 23, 24, 47, 48, 200]) {
+      expect(isIntakeOverdue({ status: "new", createdAt: hoursAgo(h) }, NOW, 24)).toBe(waitingStage(h, 24) !== null);
+    }
   });
 });

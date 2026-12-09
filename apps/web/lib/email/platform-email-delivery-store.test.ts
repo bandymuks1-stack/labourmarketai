@@ -88,6 +88,7 @@ const baseTables = (): Tables => ({
 });
 
 const row = (kind: DeliveryRow["kind"], subjectId: string, locale: string | null = null) => ({
+  eventKey: `${kind}:${subjectId}`,
   kind,
   subjectId,
   locale,
@@ -100,6 +101,35 @@ async function composed(c: ReturnType<typeof createComposer>, r: ReturnType<type
   if (out.kind !== "send") throw new Error(`not composed: ${out.reason}`);
   return out.email;
 }
+
+describe("operator alerts — composed from the one waiting list, to the one mailbox", () => {
+  const waitingDb = (data: unknown, error: { code: string } | null = null) =>
+    ({ rpc: async (fn: string) => (fn === "waiting_applications_v1" ? { data, error } : { data: null, error: { code: "42883" } }) }) as never;
+  const since = new Date(Date.now() - 50 * 3_600_000).toISOString();
+
+  it("an escalation for a waiting request: owner mailbox, type, hours, country, link — no name or contact", async () => {
+    const c = createComposer(() => waitingDb([{ entity: "company_need_public_intakes", entity_id: INTAKE, since, generation: null, country: "LT" }]), {});
+    const email = await composed(c, row("intake_escalation", INTAKE));
+    expect(email.to).toBe("info@labourmarket.ai");
+    expect(email.subject).toBe("LabourMarket.ai – eskalacija: įmonės poreikio užklausa neperžiūrėtas 50 val.");
+    expect(email.text).toContain(`/lt/dashboard/admin/company-need-intakes#${INTAKE}`);
+    expect(email.text).toContain("Šalis: Lietuva (LT)");
+    expect(email.headers?.[NOTIFICATION_HEADER]).toBe("operator-escalation");
+  });
+
+  it("a company's new round is matched by its round; an application handled since is skipped", async () => {
+    const c = createComposer(() => waitingDb([{ entity: "companies", entity_id: COMPANY, since, generation: "1763000000", country: null }]), {});
+    const r = { ...row("verification_reminder", COMPANY), eventKey: `verification_reminder:${COMPANY}:1763000000` };
+    expect((await composed(c, r)).text).toContain(`/lt/dashboard/admin/company-verification#company-${COMPANY}`);
+    expect(await c({ ...r, eventKey: `verification_reminder:${COMPANY}:1700000000` })).toEqual({ kind: "skip", reason: "no_longer_waiting" });
+    expect(await c(row("claim_reminder", COMPANY))).toEqual({ kind: "skip", reason: "no_longer_waiting" });
+  });
+
+  it("an unreadable waiting list is retried, never guessed", async () => {
+    const c = createComposer(() => waitingDb(null, { code: "57014" }), {});
+    expect(await c(row("claim_escalation", INTAKE))).toEqual({ kind: "cannot", reason: "waiting_unreadable", retryable: true });
+  });
+});
 
 describe("T1 — the registration notice", () => {
   it("goes to the configured owner mailbox with every fact the owner listed", async () => {
@@ -339,6 +369,7 @@ describe("a company registration raises both events, once each", () => {
         finish: async () => {},
         listDue: async () => [],
         listStaleSending: async () => [],
+        knownEventKeys: async () => new Set<string>(),
       },
       compose: async (r) => ({ kind: "send", email: { to: r.audience, subject: r.kind, text: "", html: "" } }),
       send: async (e) => {

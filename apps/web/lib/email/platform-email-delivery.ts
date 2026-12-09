@@ -25,12 +25,33 @@
  *             COMPANY is NOT sent: without the record nothing could prove it
  *             would not be sent twice.
  *
+ * OPERATOR ALERTS (owner decision 2026-11-11, folded in from #3230): an application
+ * that waits on an operator — a stored request (`company_need_public_intakes`,
+ * status `new`), an organization claim (`requested`) or a company's own request
+ * for verification — gets ONE reminder once it has waited the internal threshold
+ * and ONE escalation at twice that (24 h / 48 h by default). They are ordinary
+ * events of this same record (one kind per application type and stage), sent to
+ * the same administration mailbox, retried by the same sweep. The ONE rule for
+ * "how long is too long" is `waitingStage` in lib/admin/company-need-intake-shared.ts,
+ * the same rule the admin queue uses to mark a request overdue.
+ *
  * NO PERSONAL DATA is stored or logged here: the record holds the event kind and
  * the id of the organization or request; the message is composed from the live
  * row at send time; an error is a short machine code.
  */
 
-export const DELIVERY_KINDS = ["company_registration_notice", "company_welcome", "intake_alert"] as const;
+/** The operator alerts: one kind per application type and stage. */
+export const OPERATOR_ALERT_KINDS = [
+  "intake_reminder",
+  "intake_escalation",
+  "claim_reminder",
+  "claim_escalation",
+  "verification_reminder",
+  "verification_escalation",
+] as const;
+export type OperatorAlertKind = (typeof OPERATOR_ALERT_KINDS)[number];
+
+export const DELIVERY_KINDS = ["company_registration_notice", "company_welcome", "intake_alert", ...OPERATOR_ALERT_KINDS] as const;
 export type DeliveryKind = (typeof DELIVERY_KINDS)[number];
 export type DeliveryAudience = "internal" | "company";
 export type DeliveryStatus = "sending" | "sent" | "retry_wait" | "failed" | "suppressed";
@@ -39,7 +60,21 @@ export const DELIVERY_AUDIENCE: Record<DeliveryKind, DeliveryAudience> = {
   company_registration_notice: "internal",
   company_welcome: "company",
   intake_alert: "internal",
+  intake_reminder: "internal",
+  intake_escalation: "internal",
+  claim_reminder: "internal",
+  claim_escalation: "internal",
+  verification_reminder: "internal",
+  verification_escalation: "internal",
 };
+
+/**
+ * Kinds raised ONCE by a person's own action (a registration, a stored request).
+ * Only these may still be sent, unrecorded, when the record is unavailable. An
+ * operator alert is raised by the recurring sweep: without the record it would be
+ * raised again on every run, so it is never sent unrecorded.
+ */
+const UNRECORDED_FALLBACK: ReadonlySet<DeliveryKind> = new Set<DeliveryKind>(["company_registration_notice", "intake_alert"]);
 
 /** Tries in total (the first one included). */
 export const MAX_ATTEMPTS = 5;
@@ -56,6 +91,12 @@ export type DeliveryEvent = {
   /** The organization (registration notice, welcome) or the stored request (alert). */
   readonly subjectId: string;
   readonly locale?: string | null;
+  /**
+   * A subject that can wait more than once (a company that asks for verification
+   * again after a decision) names the round: digits only (epoch seconds). The
+   * round is part of the event key, so a new round is a new event.
+   */
+  readonly generation?: string | null;
 };
 
 export type DeliveryRow = {
@@ -98,6 +139,8 @@ export interface DeliveryStore {
   listDue(nowIso: string, limit: number): Promise<readonly DeliveryRow[]>;
   /** `sending` rows whose attempt began before `beforeIso`. */
   listStaleSending(beforeIso: string, limit: number): Promise<readonly DeliveryRow[]>;
+  /** Which of these event keys are already recorded (any status). */
+  knownEventKeys(eventKeys: readonly string[]): Promise<ReadonlySet<string>>;
 }
 
 export type OutboundEmail = {
@@ -112,10 +155,12 @@ export type OutboundEmail = {
 };
 
 /** What to send for a row, or why nothing can be sent. Reads the LIVE row each time. */
-export type Compose = (row: Pick<DeliveryRow, "kind" | "subjectId" | "locale" | "audience" | "createdAt">) => Promise<
+export type Compose = (row: Pick<DeliveryRow, "eventKey" | "kind" | "subjectId" | "locale" | "audience" | "createdAt">) => Promise<
   | { readonly kind: "send"; readonly email: OutboundEmail }
   /** `retryable: false` → terminal (e.g. the organization no longer exists). */
   | { readonly kind: "cannot"; readonly reason: string; readonly retryable: boolean }
+  /** Nothing is to be sent any more (e.g. an operator already handled the application): `suppressed`. */
+  | { readonly kind: "skip"; readonly reason: string }
 >;
 
 export type SendResult =
@@ -142,8 +187,11 @@ export type DeliveryOutcome =
   /** No record available: an e-mail to a company is not sent without one. */
   | { readonly outcome: "not_sent_no_record" };
 
-export function deliveryEventKey(kind: DeliveryKind, subjectId: string): string {
-  return `${kind}:${subjectId.toLowerCase()}`;
+const GENERATION = /^[0-9]{1,16}$/;
+
+export function deliveryEventKey(kind: DeliveryKind, subjectId: string, generation?: string | null): string {
+  const base = `${kind}:${subjectId.toLowerCase()}`;
+  return generation ? `${base}:${generation}` : base;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -168,7 +216,9 @@ async function attempt(deps: DeliveryDeps, row: DeliveryRow): Promise<DeliveryOu
     result =
       composed.kind === "cannot"
         ? { status: "failed", reason: composed.reason, retryable: composed.retryable }
-        : await deps.send(composed.email, row.audience);
+        : composed.kind === "skip"
+          ? { status: "suppressed", reason: composed.reason }
+          : await deps.send(composed.email, row.audience);
   } catch {
     // Compose or transport threw: the attempt failed, the record still closes.
     result = { status: "failed", reason: "attempt_threw", retryable: true };
@@ -204,11 +254,12 @@ export async function deliverEvent(deps: DeliveryDeps, event: DeliveryEvent): Pr
   const log = deps.log ?? (() => {});
   const audience = DELIVERY_AUDIENCE[event.kind];
   if (!UUID.test(event.subjectId)) return { outcome: "failed_unrecorded", reason: "invalid_subject" };
+  if (event.generation != null && !GENERATION.test(event.generation)) return { outcome: "failed_unrecorded", reason: "invalid_generation" };
 
   let row: DeliveryRow | null;
   try {
     row = await deps.store.claimNew({
-      eventKey: deliveryEventKey(event.kind, event.subjectId),
+      eventKey: deliveryEventKey(event.kind, event.subjectId, event.generation),
       kind: event.kind,
       audience,
       subjectId: event.subjectId.toLowerCase(),
@@ -217,10 +268,10 @@ export async function deliverEvent(deps: DeliveryDeps, event: DeliveryEvent): Pr
     });
   } catch (e) {
     log(DELIVERY_RECORD_UNAVAILABLE, { kind: event.kind, code: e instanceof DeliveryRecordUnavailable ? e.code : "error" });
-    if (audience !== "internal") return { outcome: "not_sent_no_record" };
+    if (audience !== "internal" || !UNRECORDED_FALLBACK.has(event.kind)) return { outcome: "not_sent_no_record" };
     try {
-      const composed = await deps.compose({ kind: event.kind, subjectId: event.subjectId, locale: event.locale ?? null, audience, createdAt: iso(now()) });
-      if (composed.kind === "cannot") return { outcome: "failed_unrecorded", reason: reasonCode(composed.reason) };
+      const composed = await deps.compose({ eventKey: deliveryEventKey(event.kind, event.subjectId, event.generation), kind: event.kind, subjectId: event.subjectId, locale: event.locale ?? null, audience, createdAt: iso(now()) });
+      if (composed.kind !== "send") return { outcome: "failed_unrecorded", reason: reasonCode(composed.reason) };
       const sent = await deps.send(composed.email, audience);
       return sent.status === "sent"
         ? { outcome: "sent_unrecorded", reason: null }
@@ -287,4 +338,80 @@ export async function retryDueDeliveries(deps: DeliveryDeps, limit = 20): Promis
     else report.failed += 1;
   }
   return report;
+}
+
+/** One application that waits on an operator, as `waiting_applications_v1()` lists it. */
+export type WaitingApplication = {
+  readonly entity: "company_need_public_intakes" | "organization_claims" | "companies";
+  readonly entityId: string;
+  /** Since when it waits (ISO 8601). */
+  readonly since: string;
+  /** The round, for a subject that can wait again (digits), else null. */
+  readonly generation: string | null;
+};
+
+const ALERT_PREFIX: Record<WaitingApplication["entity"], "intake" | "claim" | "verification"> = {
+  company_need_public_intakes: "intake",
+  organization_claims: "claim",
+  companies: "verification",
+};
+
+/**
+ * The operator alerts that are due now: for each waiting application, the ONE
+ * stage it has reached (`waitingStage`) — the escalation alone once it is past
+ * twice the threshold, so switching this on never sends a reminder and an
+ * escalation together. Oldest first.
+ */
+export function dueOperatorAlerts(
+  waiting: readonly WaitingApplication[],
+  nowMs: number,
+  stageOf: (waitedHours: number) => "reminder" | "escalation" | null,
+): DeliveryEvent[] {
+  const events: { event: DeliveryEvent; since: number }[] = [];
+  for (const w of waiting) {
+    const since = Date.parse(w.since);
+    if (Number.isNaN(since) || !UUID.test(w.entityId)) continue;
+    const prefix = ALERT_PREFIX[w.entity];
+    if (!prefix) continue;
+    const stage = stageOf(Math.max(0, Math.floor((nowMs - since) / 3_600_000)));
+    if (!stage) continue;
+    const generation = w.generation && GENERATION.test(w.generation) ? w.generation : null;
+    events.push({ event: { kind: `${prefix}_${stage}`, subjectId: w.entityId, generation }, since });
+  }
+  return events.sort((a, b) => a.since - b.since).map((e) => e.event);
+}
+
+export type OperatorAlertReport = {
+  readonly due: number;
+  readonly raised: number;
+  readonly sent: number;
+  readonly notSent: number;
+};
+
+/**
+ * Raise the operator alerts that are due and not yet recorded, at most `limit`
+ * per run (oldest first). Events already recorded are left out BEFORE the limit,
+ * so older applications can never hold the run shut for newer ones; the unique
+ * event key still refuses a race between two runs. Throws only
+ * `DeliveryRecordUnavailable` — without the record nothing is raised.
+ */
+export async function raiseOperatorAlerts(
+  deps: DeliveryDeps,
+  waiting: readonly WaitingApplication[],
+  stageOf: (waitedHours: number) => "reminder" | "escalation" | null,
+  limit = 20,
+): Promise<OperatorAlertReport> {
+  const now = deps.now ?? Date.now;
+  const due = dueOperatorAlerts(waiting, now(), stageOf);
+  if (due.length === 0) return { due: 0, raised: 0, sent: 0, notSent: 0 };
+  const known = await deps.store.knownEventKeys(due.map((e) => deliveryEventKey(e.kind, e.subjectId, e.generation)));
+  const fresh = due.filter((e) => !known.has(deliveryEventKey(e.kind, e.subjectId, e.generation))).slice(0, limit);
+  let sent = 0;
+  let notSent = 0;
+  for (const event of fresh) {
+    const outcome = await deliverEvent(deps, event);
+    if (outcome.outcome === "sent") sent += 1;
+    else if (outcome.outcome !== "duplicate") notSent += 1;
+  }
+  return { due: due.length, raised: fresh.length, sent, notSent };
 }

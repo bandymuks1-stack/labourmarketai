@@ -56,7 +56,7 @@ const RELATION_ABSENT = "42P01";
 // the owner queue — and MUST NOT be masked as the benign "being prepared"
 // (needs-migration) state. See Pre-Advertising Launch Readiness v1 audit P0-3.
 const INSUFFICIENT_PRIVILEGE = "42501";
-// The who/when columns (migration 20261113220000) are not in this environment
+// The who/when columns (migration 20261210094000) are not in this environment
 // yet: Postgres 42703, or PostgREST PGRST204 when its schema cache lacks them.
 // The queue then works exactly as before that migration — status only.
 const COLUMN_ABSENT = new Set(["42703", "PGRST204"]);
@@ -242,7 +242,7 @@ export async function setCompanyNeedIntakeStatus(
 
   const sb = createAdminClient();
   // WHO AND WHEN (owner P0 2026-11-13): the operator and the server time go on
-  // the row with the status. Until migration 20261113220000 is applied the
+  // the row with the status. Until migration 20261210094000 is applied the
   // columns do not exist; the status is then saved alone, as before.
   const operatorId = await currentOperatorId();
   let { data, error } = await intakes(sb)

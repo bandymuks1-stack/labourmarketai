@@ -3151,7 +3151,13 @@
         "kind": {
           "company_registration_notice": "Pranešimas apie naują įmonę",
           "company_welcome": "Pasveikinimo laiškas įmonei",
-          "intake_alert": "Pranešimas apie naują užklausą"
+          "intake_alert": "Pranešimas apie naują užklausą",
+          "intake_reminder": "Laukiančios užklausos priminimas",
+          "intake_escalation": "Laukiančios užklausos eskalacija",
+          "claim_reminder": "Laukiančio perėmimo prašymo priminimas",
+          "claim_escalation": "Laukiančio perėmimo prašymo eskalacija",
+          "verification_reminder": "Laukiančio patikros prašymo priminimas",
+          "verification_escalation": "Laukiančio patikros prašymo eskalacija"
         }
       }
     },

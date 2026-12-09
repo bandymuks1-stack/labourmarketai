@@ -3151,7 +3151,13 @@
         "kind": {
           "company_registration_notice": "Powiadomienie o nowej firmie",
           "company_welcome": "E-mail powitalny do firmy",
-          "intake_alert": "Powiadomienie o nowym zapytaniu"
+          "intake_alert": "Powiadomienie o nowym zapytaniu",
+          "intake_reminder": "Oczekujące zapytanie: przypomnienie",
+          "intake_escalation": "Oczekujące zapytanie: eskalacja",
+          "claim_reminder": "Oczekujące przejęcie firmy: przypomnienie",
+          "claim_escalation": "Oczekujące przejęcie firmy: eskalacja",
+          "verification_reminder": "Oczekująca prośba o weryfikację: przypomnienie",
+          "verification_escalation": "Oczekująca prośba o weryfikację: eskalacja"
         }
       }
     },

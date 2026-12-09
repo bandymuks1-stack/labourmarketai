@@ -3151,7 +3151,13 @@
         "kind": {
           "company_registration_notice": "New company notice",
           "company_welcome": "Welcome e-mail to a company",
-          "intake_alert": "New request alert"
+          "intake_alert": "New request alert",
+          "intake_reminder": "Request waiting: reminder",
+          "intake_escalation": "Request waiting: escalation",
+          "claim_reminder": "Company claim waiting: reminder",
+          "claim_escalation": "Company claim waiting: escalation",
+          "verification_reminder": "Verification request waiting: reminder",
+          "verification_escalation": "Verification request waiting: escalation"
         }
       }
     },

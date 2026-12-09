@@ -570,10 +570,11 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       "lib/communication/communication-core.ts",
       "lib/company/claim-public-intake.ts",
       // 2026-11-13: the platform e-mail delivery record (registration notice,
-      // company welcome, request alert). Service role because the retry sweep has
-      // no signed-in user. Reads ONLY the columns migration 20261113220000 grants
-      // (organization name/country/owner, the owner's name/e-mail/locale, a
-      // published-need count, an intake's source path) and writes ONLY its own
+      // company welcome, request alert, operator reminder / escalation). Service
+      // role because the sweep has no signed-in user. Reads ONLY the columns
+      // migration 20261210094000 grants (organization name/country/owner, the
+      // owner's name/e-mail/locale, a published-need count, an intake's source
+      // path) and the waiting list (waiting_applications_v1), and writes ONLY its own
       // record, which holds no address, name or text. No chat table is touched.
       "lib/email/platform-email-delivery-store.ts",
       "lib/email/send-ledger-store.ts",

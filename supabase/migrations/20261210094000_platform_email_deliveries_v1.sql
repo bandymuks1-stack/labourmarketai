@@ -6,9 +6,17 @@
 -- `supabase db push`. NO OWNER APPROVAL EXISTS FOR THIS FILE YET: the marker
 -- above is the risk acknowledgement the static gate reads, not an approval.
 --
--- 20261113220000 — platform e-mail delivery record + who/when on an intake
+-- 20261210094000 — platform e-mail delivery record + who/when on an intake
 -- status (owner P0 2026-11-13: company registration notices, welcome e-mail,
 -- request alerts, delivery control, retries, no duplicates, error record).
+-- Re-stamped from 20261113220000 (never applied) after main's 20261209120000.
+--
+-- RECONCILED WITH THE OPERATOR ALERTS (owner decision 2026-11-11, PR #3230,
+-- superseded): the 24 h reminder and 48 h escalation for an application that
+-- waits on an operator are SIX MORE KINDS of this same record — no second
+-- ledger. #3230's audit_logs ledger (record_operator_alert_v1) and its
+-- per-profile recipient function are NOT created. What waits is listed by
+-- 20261210095000_waiting_applications_v1.
 --
 -- WHY A NEW TABLE (existing structures inspected, none suffices):
 --   * email_send_ledger_v1  — a RATE LIMITER: one append-only row per send
@@ -20,11 +28,17 @@
 --                             a profile); the owner mailbox is not a profile
 --                             and an anonymous request has no user at all.
 --   * canonical_invitations — invitation sends only.
+--   * audit_logs            — append-only history; #3230 used it as an alert
+--                             ledger (reserve/sent/failed rows per recipient),
+--                             which made "was it sent" a scan over JSON payloads.
+--                             Superseded by this table.
 --   No table can answer "was THIS event's e-mail sent, how many times was it
 --   tried, and did the last try fail".
 --
 -- DESIGN: one row per EVENT, not per attempt.
---   * event_key is UNIQUE: the insert is the claim. A second caller for the
+--   * event_key is UNIQUE: the insert is the claim. `kind:subject` or, for a
+--     subject that can wait again (a company re-asking for verification),
+--     `kind:subject:round` (round = epoch seconds of that request). A second caller for the
 --     same event gets 23505 and sends nothing — one event, one e-mail.
 --   * status: sending → sent | retry_wait | failed | suppressed. A retry is
 --     claimed by a compare-and-set UPDATE (status + attempts in the WHERE), so
@@ -94,7 +108,7 @@
 -- a status change is saved without who/when.
 --
 -- -- ROLLBACK
--- supabase/rollbacks/20261113220000_platform_email_deliveries_v1.down.sql
+-- supabase/rollbacks/20261210094000_platform_email_deliveries_v1.down.sql
 
 begin;
 
@@ -117,9 +131,12 @@ create table if not exists public.platform_email_deliveries_v1 (
   sent_at          timestamptz,
   constraint platform_email_deliveries_v1_event_key_uq unique (event_key),
   constraint platform_email_deliveries_v1_event_key_chk
-    check (event_key ~ '^[a-z_]{3,40}:[0-9a-f-]{36}$'),
+    check (event_key ~ '^[a-z_]{3,40}:[0-9a-f-]{36}(:[0-9]{1,16})?$'),
   constraint platform_email_deliveries_v1_kind_chk
-    check (kind in ('company_registration_notice', 'company_welcome', 'intake_alert')),
+    check (kind in ('company_registration_notice', 'company_welcome', 'intake_alert',
+                    'intake_reminder', 'intake_escalation',
+                    'claim_reminder', 'claim_escalation',
+                    'verification_reminder', 'verification_escalation')),
   constraint platform_email_deliveries_v1_audience_chk
     check (audience in ('internal', 'company')),
   constraint platform_email_deliveries_v1_status_chk
@@ -135,7 +152,7 @@ create table if not exists public.platform_email_deliveries_v1 (
 );
 
 comment on table public.platform_email_deliveries_v1 is
-  'One row per platform e-mail EVENT (company registration notice, company welcome, request alert): unique event key, outcome, attempt count. No address, name, subject or body. service_role only.';
+  'One row per platform e-mail EVENT (company registration notice, company welcome, request alert, operator reminder / escalation): unique event key, outcome, attempt count. No address, name, subject or body. service_role only.';
 
 create index if not exists platform_email_deliveries_v1_status_idx
   on public.platform_email_deliveries_v1 (status, next_attempt_at);

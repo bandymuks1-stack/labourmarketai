@@ -10,14 +10,19 @@ import { describe, expect, it } from "vitest";
  *     e-mail, outcome recorded) — no caller talks to the mail server itself;
  *   - the recipient of an internal notice is configuration, not a literal;
  *   - nothing is sent to the person who wrote a no-signup request;
- *   - the retry sweep is a machine-authenticated route that creates no event.
+ *   - the one sweep is a machine-authenticated route; its retry half creates no
+ *     event, and the only events it raises are the operator alerts;
+ *   - ONE notification mechanism: the operator alerts of PR #3230 live in this
+ *     record, read the one waiting list and the one waiting rule, and run on the
+ *     one VPS sweep — #3230's second ledger, recipient function, internal route,
+ *     token and GitHub schedule do not come back.
  */
 const APP = join(__dirname, "..", "..");
 const REPO = join(APP, "..", "..");
 const app = (p: string) => readFileSync(join(APP, p), "utf8");
 const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\/\/[^\n]*/g, " ");
 
-const NAME = "20261113220000_platform_email_deliveries_v1";
+const NAME = "20261210094000_platform_email_deliveries_v1";
 const sql = readFileSync(join(REPO, `supabase/migrations/${NAME}.sql`), "utf8")
   .split(/\r?\n/)
   .map((l) => l.replace(/--.*$/, ""))
@@ -55,7 +60,11 @@ describe("the migration", () => {
 
   it("the closed sets match the application", () => {
     const delivery = app("lib/email/platform-email-delivery.ts");
-    for (const kind of ["company_registration_notice", "company_welcome", "intake_alert"]) {
+    for (const kind of [
+      "company_registration_notice", "company_welcome", "intake_alert",
+      "intake_reminder", "intake_escalation", "claim_reminder", "claim_escalation",
+      "verification_reminder", "verification_escalation",
+    ]) {
       expect(sql).toContain(`'${kind}'`);
       expect(delivery).toContain(`"${kind}"`);
     }
@@ -222,8 +231,9 @@ describe("every send goes through the one delivery control", () => {
     const store = code(app("lib/email/platform-email-delivery-store.ts"));
     expect(store).toContain('addressFromEnv("LM_OWNER_NOTIFY_EMAIL", env)');
     expect(store).toContain('addressFromEnv("LM_SUPPORT_REPLY_TO", env)');
-    // exactly three composed recipients: owner mailbox twice, the proven account once
-    expect(store.match(/\bto: ownerNotifyAddress\(env\)/g)).toHaveLength(2);
+    // exactly four composed recipients: owner mailbox three times (registration
+    // notice, request alert, operator alert), the proven account once
+    expect(store.match(/\bto: ownerNotifyAddress\(env\)/g)).toHaveLength(3);
     expect(store.match(/\bto: address\b/g)).toHaveLength(1);
     // …and that one address is verified by the platform's ONE rule, never by a
     // session, the JWT or email_confirmed_at
@@ -238,20 +248,76 @@ describe("every send goes through the one delivery control", () => {
     expect(all).not.toMatch(/utm_|campaign|newsletter|promo|unsubscribe|tracking|pixel/i);
   });
 
-  it("the retry sweep is machine-authenticated, read by the VPS cron, and creates no event", () => {
-    const route = app("app/api/cron/platform-email-retry/route.ts");
+  it("the one sweep is machine-authenticated and read by the VPS cron; its retry half creates no event", () => {
+    const route = app("app/api/cron/platform-emails/route.ts");
     expect(route).toContain("authorizeCronRequest(request)");
     expect(code(route)).not.toMatch(/headers\.get\(|deliverPlatformEmail|deliverEvent/);
     const sweep = code(app("lib/email/platform-email-delivery.ts"));
-    const body = sweep.slice(sweep.indexOf("export async function retryDueDeliveries"));
-    expect(body).not.toContain("claimNew");
-    expect(readFileSync(join(REPO, "ops/vps/labourmarket.cron"), "utf8")).toMatch(/^\*\/10 \* \* \* \* root sh \/root\/lm-prod\/bin\/lm-cron\.sh platform-email-retry$/m);
-    expect(readFileSync(join(REPO, "ops/vps/lm-cron.sh"), "utf8")).toMatch(/\|platform-email-retry\)/);
+    const retry = sweep.slice(sweep.indexOf("export async function retryDueDeliveries"), sweep.indexOf("export type WaitingApplication"));
+    expect(retry).not.toMatch(/claimNew|deliverEvent/);
+    expect(readFileSync(join(REPO, "ops/vps/labourmarket.cron"), "utf8")).toMatch(/^\*\/10 \* \* \* \* root sh \/root\/lm-prod\/bin\/lm-cron\.sh platform-emails$/m);
+    expect(readFileSync(join(REPO, "ops/vps/lm-cron.sh"), "utf8")).toMatch(/\|platform-emails\)/);
+    expect(existsSync(join(APP, "app/api/cron/platform-email-retry"))).toBe(false);
   });
 
   it("the delivery core stays pure: no database, no mail server, no environment", () => {
     const core = code(app("lib/email/platform-email-delivery.ts"));
     expect(core).not.toMatch(/^import /m);
     expect(core).not.toMatch(/process\.env|createAdminClient|sendSmtp|console\./);
+  });
+});
+
+/**
+ * ONE NOTIFICATION AND ALERT MECHANISM (reconciliation of PR #3320 and PR #3230).
+ * The operator alerts (owner decision 2026-11-11: reminder at 24 h, escalation at
+ * 48 h) are events of the one delivery record; what waits comes from the one
+ * waiting list; how long is too long is the one waiting rule; they run on the one
+ * VPS sweep. A guard so the superseded second mechanism cannot come back.
+ */
+describe("the operator alerts are part of the one mechanism", () => {
+  const WAITING = "20261210095000_waiting_applications_v1";
+  const waitingRaw = readFileSync(join(REPO, `supabase/migrations/${WAITING}.sql`), "utf8");
+  const waiting = waitingRaw.split(/\r?\n/).map((l) => l.replace(/--.*$/, "")).join("\n").toLowerCase();
+
+  it("the waiting list is one read-only, service_role-only function: no table, no ledger, no recipient", () => {
+    expect(waiting.match(/create or replace function public\.[a-z0-9_]+/g)).toEqual(["create or replace function public.waiting_applications_v1"]);
+    expect(waiting).toMatch(/\bstable\b/);
+    expect(waiting).not.toMatch(/\b(create table|alter table|insert into|update public\.|delete from|truncate|create policy)\b/);
+    expect(waiting).not.toMatch(/\b(email|full_name|contact_|company_name|description)\b/);
+    expect(waiting).toContain("revoke all on function public.waiting_applications_v1() from public, anon, authenticated;");
+    const grants = [...waiting.matchAll(/\bgrant\b[\s\S]*?;/g)].map((m) => m[0]);
+    expect(grants).toEqual(["grant execute on function public.waiting_applications_v1() to service_role;"]);
+    // never mails a backlog when switched on
+    expect(waiting.match(/interval '7 days'/g)).toHaveLength(3);
+    const rollback = readFileSync(join(REPO, `supabase/rollbacks/${WAITING}.down.sql`), "utf8").toLowerCase();
+    expect(rollback).toContain("drop function if exists public.waiting_applications_v1();");
+  });
+
+  it("the superseded second mechanism of #3230 is gone and stays gone", () => {
+    const migrations = readdirSync(join(REPO, "supabase/migrations"));
+    expect(migrations.filter((f) => /operator_application_alerts|20261113220000/.test(f))).toEqual([]);
+    for (const gone of [
+      ".github/workflows/operator-alerts-cadence.yml",
+      "apps/web/app/api/internal/operator-alerts",
+      "apps/web/lib/notifications/operator-alerts.ts",
+      "apps/web/lib/api/operator-alerts-auth.ts",
+    ]) {
+      expect(existsSync(join(REPO, gone))).toBe(false);
+    }
+    const all = migrations.map((f) => readFileSync(join(REPO, "supabase/migrations", f), "utf8")).join("\n");
+    expect(all).not.toMatch(/function public\.(record_operator_alert_v1|operator_alert_recipients_v1|operator_alerts_due_v1)\b/);
+    expect(app("../../.env.example")).not.toContain("OPERATOR_ALERTS_TRIGGER_TOKEN");
+  });
+
+  it("the alerts read the one waiting rule, the one waiting list and the one record", () => {
+    const store = code(app("lib/email/platform-email-delivery-store.ts"));
+    expect(store).toContain('.rpc("waiting_applications_v1")');
+    expect(store).toContain("waitingStage(h, overdueHours)");
+    expect(store).toContain("raiseOperatorAlerts(");
+    const shared = code(app("lib/admin/company-need-intake-shared.ts"));
+    expect(shared).toContain("waitingStage(waited, overdueHours) !== null");
+    // an operator alert is never sent without the record (it would repeat every run)
+    const core = code(app("lib/email/platform-email-delivery.ts"));
+    expect(core).toMatch(/UNRECORDED_FALLBACK[^;]*new Set<DeliveryKind>\(\["company_registration_notice", "intake_alert"\]\)/);
   });
 });
