@@ -180,12 +180,13 @@ test("2. the client reads a pseudonym and facts — never the name — and choos
   await co.getByTestId(`offer-candidate-select-${s.candidate}`).click();
   await expect(card).toContainText(/Booking request sent/, { timeout: 30_000 });
   await expect(co.locator("body"), "still unnamed before the worker decides").not.toContainText(W_NAME);
-  const row = sql<{ status: string; booking_id: string | null }>(
-    `select a.status, a.booking_id from public.agency_candidate_offers a join public.team_demand_offer_candidates k on k.candidate_offer_id = a.id where k.id = ${lit(s.candidate)}`,
+  const row = sql<{ id: string; status: string; booking_id: string | null }>(
+    `select a.id, a.status, a.booking_id from public.agency_candidate_offers a join public.team_demand_offer_candidates k on k.candidate_offer_id = a.id where k.id = ${lit(s.candidate)}`,
   )[0]!;
   expect(row.status, "the standard candidate offer, accepted by the client").toBe("accepted");
   expect(row.booking_id, "a booking was proposed to the worker").toBeTruthy();
   s.booking = row.booking_id!;
+  s.aco = row.id;
   expect(sql<{ status: string }>(`select status from public.booking_requests where id = ${lit(s.booking)}`)[0]!.status).toBe("proposed");
   // The connection the choice made is the agency's to read — and carries no person's e-mail.
   const conn = await asUser(AG, "agency_client_connections?select=invited_email,status");
@@ -205,6 +206,17 @@ test("3. the worker decides: accepts the booking", async () => {
   await expect
     .poll(() => sql<{ status: string }>(`select status from public.booking_requests where id = ${lit(s.booking)}`)[0]!.status, { timeout: 30_000 })
     .toBe("accepted");
+  // The cooperation continues on the existing path: the accept starts the
+  // worker's engagement with the client, sourced from THIS booking.
+  await expect
+    .poll(
+      () =>
+        sql<{ n: number }>(
+          `select count(*)::int as n from public.company_worker_engagements where source_booking_id = ${lit(s.booking)} and worker_id = ${lit(s.worker)} and status = 'active'`,
+        )[0]!.n,
+      { timeout: 30_000 },
+    )
+    .toBe(1);
 });
 
 test("4. the agency sees its candidate chosen and accepted; no other agency sees this offer", async () => {
@@ -221,6 +233,39 @@ test("4. the agency sees its candidate chosen and accepted; no other agency sees
   await expect(connections).not.toContainText(/connection\.invalid/);
   await connections.scrollIntoViewIfNeeded();
   await noSideways(ag, "agency clients");
+});
+
+test("4b. the agency and the client talk in one thread; the agency follows the placement", async () => {
+  const ASK = `Start date for the welder? ${RUN}`, ANSWER = `Monday at seven. ${RUN}`;
+  await ag.goto(`${B}/en/dashboard/company/partners`);
+  await ag.waitForLoadState("networkidle").catch(() => {});
+  const placement = ag.getByTestId(`agency-placement-${s.aco}`);
+  await expect(placement, "the agency follows this placement").toBeVisible({ timeout: 30_000 });
+  await expect(placement.getByTestId("agency-placement-step-clientAccepted")).toBeVisible();
+  await expect(placement.getByTestId("agency-placement-step-workerAccepted")).toBeVisible();
+  const conn = ag.getByTestId("agency-bridge-connection-row").filter({ hasText: /Client from an open need/ }).first();
+  await conn.locator('[data-testid^="agency-bridge-message-"]').click();
+  await ag.waitForURL(/\/en\/dashboard\/communication\/[0-9a-f-]{36}/, { timeout: 30_000 });
+  s.thread = /\/communication\/([0-9a-f-]{36})/.exec(ag.url())![1]!;
+  await ag.getByTestId("communication-composer-input").fill(ASK);
+  await ag.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(ag.getByRole("main")).toContainText(ASK, { timeout: 30_000 });
+  await co.goto(`${B}/en/dashboard/communication/${s.thread}`);
+  await expect(co.getByRole("main"), "the client reads the agency").toContainText(ASK, { timeout: 60_000 });
+  await co.getByTestId("communication-composer-input").fill(ANSWER);
+  await co.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(co.getByRole("main")).toContainText(ANSWER, { timeout: 30_000 });
+  await noSideways(co, "client thread");
+  await ag.reload();
+  await expect(ag.getByRole("main"), "the agency reads the answer").toContainText(ANSWER, { timeout: 60_000 });
+  expect(
+    sql<{ n: number }>(`select count(*)::int as n from public.conversation_messages where conversation_id = ${lit(s.thread)}`)[0]!.n,
+    "both messages are stored",
+  ).toBe(2);
+  // The thread is the agency's and the client's: the worker reads nothing of it.
+  const wRes = await w.goto(`${B}/en/dashboard/communication/${s.thread}`);
+  expect(wRes?.status() ?? 0).toBeLessThan(500);
+  for (const t of [ASK, ANSWER]) await expect(w.getByText(t), "the worker reads nothing of this thread").toHaveCount(0);
 });
 
 test("5. decision 0033 negatives, read as the outsider itself (its own session)", async ({ browser }) => {
