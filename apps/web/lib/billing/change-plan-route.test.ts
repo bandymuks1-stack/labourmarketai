@@ -46,6 +46,18 @@ vi.mock("@/lib/billing/subscription-store", () => ({
 // OI-188 / terms v4 M6: the real verdict (paid-terms-core), the store mocked.
 const acceptTerms = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/billing/paid-terms-store", () => ({ acceptPaidTermsForOrder: acceptTerms }));
+// The real acceptPaidTermsForOrder (below) writes through this admin client.
+const inserted = vi.hoisted(() => [] as Record<string, unknown>[]);
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({
+    from: () => ({
+      insert: async (row: Record<string, unknown>) => {
+        inserted.push(row);
+        return { error: null };
+      },
+    }),
+  }),
+}));
 const change = vi.fn();
 vi.mock("@/lib/billing/provider", () => ({
   getBillingProvider: vi.fn(async () => ({ id: "stripe_test", active: true, changeSubscriptionPlan: change })),
@@ -185,5 +197,52 @@ describe("change-plan route", () => {
     const res = await post({ planKey: "company_business" });
     expect(res.status).toBe(502);
     expect(await res.json()).toMatchObject({ ok: false, reason: "plan_change_failed" });
+  });
+});
+
+describe("acceptPaidTermsForOrder (terms v4 M6, buyer-neutral record OI-193)", () => {
+  async function realAccept() {
+    const mod = await vi.importActual<typeof import("@/lib/billing/paid-terms-store")>("@/lib/billing/paid-terms-store");
+    return mod.acceptPaidTermsForOrder;
+  }
+  const ORDER = { ...TERMS, userId: "user-1", planKey: "company_premium", testMode: true, source: "plan_change" };
+
+  beforeEach(() => {
+    inserted.length = 0;
+  });
+
+  it("an organization order records subject_type organization and buyer_type business", async () => {
+    const accept = await realAccept();
+    const res = await accept({ ...ORDER, organizationId: "org-1" });
+    expect(res.ok).toBe(true);
+    expect(inserted).toHaveLength(1);
+    expect(inserted[0]).toMatchObject({
+      subject_type: "organization",
+      organization_id: "org-1",
+      user_id: "user-1",
+      buyer_type: "business",
+      business_buyer_confirmed: true,
+      withdrawal_acknowledged_at: null,
+      plan_key: "company_premium",
+      terms_version: PAID_SERVICES_TERMS.version,
+      locale: "en",
+      test_mode: true,
+      checkout_operation_id: null,
+      source: "plan_change",
+    });
+  });
+
+  it("an order without an organization records the buyer's own profile, no organization", async () => {
+    const accept = await realAccept();
+    const res = await accept({ ...ORDER, organizationId: null });
+    expect(res.ok).toBe(true);
+    expect(inserted[0]).toMatchObject({ subject_type: "profile", organization_id: null, buyer_type: "business" });
+  });
+
+  it("no business confirmation → refused, nothing recorded", async () => {
+    const accept = await realAccept();
+    const res = await accept({ ...ORDER, businessBuyerConfirmed: false, organizationId: "org-1" });
+    expect(res).toMatchObject({ ok: false, status: 400, reason: "business_buyer_required" });
+    expect(inserted).toHaveLength(0);
   });
 });
