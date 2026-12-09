@@ -1,0 +1,139 @@
+import "server-only";
+
+/**
+ * Billing notices (OI-190) — the IO half: who receives a billing notice, and
+ * the send. Reuses the platform's ONE transactional e-mail path
+ * (`guardedSendTransactionalEmail`: the durable send ledger + caps, synthetic
+ * address suppression, truthful provider outcomes) — no second pipeline.
+ *
+ * RECIPIENT = the organization's billing contact, else its owner(s):
+ *   billing contact = the billing e-mail Stripe holds for the customer, as the
+ *     signed invoice event carries it (`customer_email`) — never persisted;
+ *   none (a dispute event names no e-mail) → every ACTIVE `owner` membership
+ *     of the organization (provider customer → `billing_subscriptions.
+ *     organization_id`, same mode) → their `profiles.email`.
+ * `companies.contact_email` is NOT read: it is a minimized private column
+ * (K2-1 v2) reachable only through the member-scoped reader.
+ * Language: the first owner's stored `profiles.locale`, else English.
+ *
+ * Integration point (#3320, open): when its platform e-mail delivery store
+ * (retry + delivery control) lands, `sendOne` below is the single call to move
+ * onto it. Until then a failed send is logged with a reason code and not
+ * retried — the webhook result never depends on an e-mail.
+ *
+ * NEVER THROWS, never logs an address or a body. A personal (non-organization)
+ * subscription gets no notice: only the organization plan is sold.
+ */
+import { createAdminClient } from "@/lib/supabase/admin";
+import { CANONICAL_ORIGIN } from "@/lib/domain/canonical";
+import { guardedSendTransactionalEmail } from "@/lib/email/send-ledger-store";
+import { buildBillingNoticeEmail, billingNoticeLocaleFor } from "@/lib/billing/billing-notice-copy";
+import type { BillingNotice } from "@/lib/billing/billing-notice-core";
+
+export type BillingNoticeOutcome =
+  | { readonly kind: "sent"; readonly recipients: number }
+  | { readonly kind: "skipped"; readonly reason: "no_customer" | "no_organization" | "no_recipient" | "not_configured" }
+  | { readonly kind: "failed"; readonly reason: string };
+
+/** Greppable marker for a billing notice that did not reach anyone. Codes only. */
+export const BILLING_NOTICE_FAILED = "[billing/notice] not delivered";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyClient = any;
+
+function validEmail(v: unknown): v is string {
+  return typeof v === "string" && v.length <= 320 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+}
+
+async function organizationForCustomer(db: AnyClient, customerId: string, testMode: boolean): Promise<string | null> {
+  const { data, error } = await db
+    .from("billing_subscriptions")
+    .select("organization_id")
+    .eq("provider_customer_id", customerId)
+    .eq("test_mode", testMode)
+    .not("organization_id", "is", null)
+    .limit(1);
+  if (error || !Array.isArray(data) || data.length === 0) return null;
+  const id = (data[0] as { organization_id?: unknown }).organization_id;
+  return typeof id === "string" ? id : null;
+}
+
+export type BillingNoticeRecipients = { readonly emails: readonly string[]; readonly locale: string | null };
+
+/** The billing contact, else the active owners; plus the language to write in. */
+export async function resolveBillingNoticeRecipients(
+  db: AnyClient,
+  organizationId: string,
+  billingEmail: string | null,
+): Promise<BillingNoticeRecipients> {
+  let locale: string | null = null;
+  const owners: string[] = [];
+  const { data: members } = await db
+    .from("company_memberships")
+    .select("profile_id")
+    .eq("organization_id", organizationId)
+    .eq("status", "active")
+    .eq("role", "owner");
+  const ownerIds = ((members ?? []) as { profile_id?: unknown }[])
+    .map((m) => m.profile_id)
+    .filter((v): v is string => typeof v === "string");
+  if (ownerIds.length > 0) {
+    const { data: profiles } = await db.from("profiles").select("id, email, locale").in("id", ownerIds);
+    for (const id of ownerIds) {
+      const p = ((profiles ?? []) as { id?: unknown; email?: unknown; locale?: unknown }[]).find((r) => r.id === id);
+      if (!p) continue;
+      if (locale === null && typeof p.locale === "string" && p.locale.length > 0) locale = p.locale;
+      if (validEmail(p.email)) owners.push(p.email.trim());
+    }
+  }
+
+  if (validEmail(billingEmail)) return { emails: [billingEmail.trim()], locale };
+  return { emails: [...new Set(owners.map((e) => e.toLowerCase()))], locale };
+}
+
+export async function sendBillingNotice(
+  notice: BillingNotice,
+  ctx: { readonly testMode: boolean },
+): Promise<BillingNoticeOutcome> {
+  try {
+    if (!notice.providerCustomerId) return { kind: "skipped", reason: "no_customer" };
+    let db: AnyClient;
+    try {
+      db = createAdminClient();
+    } catch {
+      return { kind: "skipped", reason: "not_configured" };
+    }
+    const organizationId = await organizationForCustomer(db, notice.providerCustomerId, ctx.testMode);
+    if (!organizationId) return { kind: "skipped", reason: "no_organization" };
+    const recipients = await resolveBillingNoticeRecipients(db, organizationId, notice.billingEmail ?? null);
+    if (recipients.emails.length === 0) {
+      console.warn(BILLING_NOTICE_FAILED, { kind: notice.kind, reason: "no_recipient" });
+      return { kind: "skipped", reason: "no_recipient" };
+    }
+    const locale = billingNoticeLocaleFor(recipients.locale);
+    const email = buildBillingNoticeEmail({
+      kind: notice.kind,
+      locale,
+      accountUrl: `${CANONICAL_ORIGIN}/${locale}/dashboard/account`,
+      invoiceUrl: notice.hostedInvoiceUrl,
+      testMode: ctx.testMode,
+    });
+    let sent = 0;
+    let lastFailure: string | null = null;
+    for (const to of recipients.emails) {
+      const r = await guardedSendTransactionalEmail(
+        { to, subject: email.subject, text: email.text },
+        { kind: "transactional", organizationId },
+      );
+      if (r.status === "sent" || r.status === "logged") sent += 1;
+      else if (r.status === "failed") lastFailure = r.reason;
+      else if (r.status === "not_configured") lastFailure = "not_configured";
+    }
+    if (sent > 0) return { kind: "sent", recipients: sent };
+    console.warn(BILLING_NOTICE_FAILED, { kind: notice.kind, reason: lastFailure ?? "not_sent" });
+    return { kind: "failed", reason: lastFailure ?? "not_sent" };
+  } catch {
+    console.warn(BILLING_NOTICE_FAILED, { kind: notice.kind, reason: "thrown" });
+    return { kind: "failed", reason: "thrown" };
+  }
+}

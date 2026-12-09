@@ -546,6 +546,12 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       "lib/admin/company-need-intakes.ts",
       "lib/admin/launch-readiness.ts",
       "lib/ai/runtime/audit-store.ts",
+      // OI-190 billing notices: reads ONLY billing_subscriptions (org by
+      // provider customer), company_memberships (active owners) and
+      // profiles (their e-mail + locale) from the signed webhook, which has
+      // no user session, to address a billing e-mail through the existing
+      // guarded transactional sender. Writes nothing; no chat table.
+      "lib/billing/billing-notices.ts",
       "lib/billing/checkout-operations-store.ts",
       "lib/billing/customer-store.ts",
       "lib/billing/effective-entitlements.ts",

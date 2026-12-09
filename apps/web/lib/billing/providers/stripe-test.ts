@@ -17,6 +17,7 @@ import type {
   CreateCustomerResult,
   ListSubscriptionsResult,
   OneTimeCheckoutInput,
+  RetrieveChargeCustomerResult,
   RetrieveRawSubscriptionResult,
   PortalSessionInput,
   PortalSessionResult,
@@ -364,6 +365,20 @@ export function createStripeProvider(): BillingProvider {
         return { ok: true, session, taxIds };
       } catch (e) {
         return { ok: false, reason: reasonFrom(e) };
+      }
+    },
+
+    // READ-ONLY (OI-190 dispute hold): a dispute names its charge, not the
+    // customer — this read links the two. A missing charge is an answer.
+    async retrieveChargeCustomer(chargeId: string): Promise<RetrieveChargeCustomerResult> {
+      try {
+        const charge = await client().charges.retrieve(chargeId);
+        const c = charge.customer;
+        const customerId = typeof c === "string" ? c : c && typeof c === "object" ? c.id : null;
+        return { ok: true, customerId: customerId ?? null };
+      } catch (e) {
+        if (isResourceMissing(e)) return { ok: true, customerId: null };
+        return { ok: false, reason: reasonFrom(e), retryable: isTransient(e) };
       }
     },
   };

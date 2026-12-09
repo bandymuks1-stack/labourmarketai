@@ -25,6 +25,7 @@ import { Card } from "@/components/ui/Card";
 import { AccountBillingTaxLine } from "@/components/app/account-billing-tax-line";
 import type { OpenNeedsUsageView } from "@/lib/billing/open-needs-usage";
 import { openNeedsUsageReading } from "@/lib/navigation/account-plan-view";
+import { billingHoldNotice } from "@/lib/billing/billing-notice-copy";
 
 /**
  * Account → billing/subscription state (commercial safe-prep v1; harvested
@@ -86,6 +87,9 @@ export async function AccountBillingSection({
 
   const status = ent.subscriptionStatus ?? "none";
   const locale = await getLocale();
+  // OI-190: why the paid plan is held — a payment dispute (open, or lost and
+  // not yet followed by a new payment). Said in the page's language.
+  const disputeNotice = ent.disputeHold ? billingHoldNotice(ent.disputeHold, locale) : null;
   const endsOnDate = formatPeriodEnd(ent.currentPeriodEnd, locale);
   const hasSubscription = ent.source === "subscription";
   // D3: the section is live for BOTH adapter states; the TEST badge only in test.
@@ -202,6 +206,17 @@ export async function AccountBillingSection({
           data-return={billingReturn}
         >
           {returnNotice}
+        </p>
+      ) : null}
+
+      {disputeNotice ? (
+        <p
+          className="mt-2 rounded-md border border-state-warning/40 bg-state-warning/5 px-3 py-2 text-sm text-text-primary"
+          data-testid="account-billing-dispute-hold"
+          data-hold={ent.disputeHold ?? undefined}
+          role="status"
+        >
+          {disputeNotice}
         </p>
       ) : null}
 

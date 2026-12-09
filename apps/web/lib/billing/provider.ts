@@ -111,6 +111,17 @@ export type TaxEvidenceSourcesResult =
     }
   | { ok: false; reason: string };
 
+/**
+ * READ-ONLY (OI-190 dispute hold): the provider customer a charge belongs to.
+ * A dispute event names the charge, never the customer; this one read links
+ * the dispute to the organization's billing customer. `retryable` marks a
+ * transient failure (429 / 5xx / connection) — the webhook then answers
+ * non-2xx so Stripe redelivers the event.
+ */
+export type RetrieveChargeCustomerResult =
+  | { ok: true; customerId: string | null }
+  | { ok: false; reason: string; retryable: boolean };
+
 export type CheckoutSessionResult =
   | { ok: true; url: string; sessionId: string; testMode: boolean }
   | { ok: false; reason: string };
@@ -183,6 +194,11 @@ export interface BillingProvider {
     readonly sessionId?: string | null;
     readonly customerId?: string | null;
   }): Promise<TaxEvidenceSourcesResult>;
+  /**
+   * READ-ONLY (OI-190): the customer of one charge. Optional — the noop
+   * provider has none; never creates, updates or charges anything.
+   */
+  retrieveChargeCustomer?(chargeId: string): Promise<RetrieveChargeCustomerResult>;
 }
 
 /**

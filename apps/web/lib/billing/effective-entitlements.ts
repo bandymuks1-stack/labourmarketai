@@ -15,6 +15,7 @@ import type { FeatureKey, PlanAudience } from "@/lib/billing/plans";
 import type { SubStatus } from "@/lib/billing/webhook-core";
 import { resolveBillingSubject, type BillingSubject } from "@/lib/billing/billing-subject";
 import { isVipOrganization } from "@/lib/billing/vip-organizations";
+import { readDisputeHold } from "@/lib/billing/dispute-state";
 
 /**
  * Effective entitlements (Stripe sprint PR5) — the server read path. Joins the
@@ -45,6 +46,12 @@ export interface EffectiveEntitlements extends EntitlementContext {
   readonly cancelAtPeriodEnd: boolean;
   /** End of the current paid period (ISO), as the provider reported it; null when unknown. */
   readonly currentPeriodEnd: string | null;
+  /**
+   * OI-190: a Stripe dispute holds the organization's paid plan — `open` while
+   * the dispute runs, `lost_unpaid` after a lost dispute until a new payment.
+   * null / absent = no hold (every person, signed-out and VIP read).
+   */
+  readonly disputeHold?: "open" | "lost_unpaid" | null;
 }
 
 /**
@@ -147,6 +154,10 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
   let cancelAtPeriodEnd = false;
   let currentPeriodEnd: string | null = null;
   let manualOverridePlanKey: string | null = null;
+  let disputeHold: "open" | "lost_unpaid" | null = null;
+  // The service-role reader of an ORGANIZATION subject (set below); the
+  // dispute records are admin-read only and are read through it.
+  let orgReader: SupabaseClient | null = null;
   // MODE SCOPE (production defect measured 2026-09-22): admission
   // (`findScopedSubscription`) and the customer lookup filter by the
   // adapter's mode, this read did not — a TEST-mode row (test_mode=true,
@@ -182,12 +193,13 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
     let reader: SupabaseClient = supabase;
     try {
       reader = createAdminClient() as unknown as SupabaseClient;
+      orgReader = reader;
     } catch {
       reader = supabase;
     }
     subsQueryResult = await asAny(reader)
       .from("billing_subscriptions")
-      .select("plan_key, status, provider_subscription_id, updated_at, cancel_at_period_end, current_period_end")
+      .select("plan_key, status, provider_subscription_id, provider_customer_id, updated_at, cancel_at_period_end, current_period_end")
       .eq("organization_id", subject.id)
       .eq("test_mode", config.testMode)
       .order("updated_at", { ascending: false });
@@ -234,6 +246,23 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
       cancelAtPeriodEnd = real.cancel_at_period_end === true;
       currentPeriodEnd = typeof real.current_period_end === "string" ? real.current_period_end : null;
     }
+    // OI-190 DISPUTE HOLD (organization subjects only — only the organization
+    // plan is sold): an open dispute, or a lost one not followed by a new
+    // payment, on any of the organization's provider customers takes the PAID
+    // plan away from this read. The manual override and VIP are not payments
+    // and stay as they are. Nothing is deleted: the free plan's caps refuse
+    // new additions only. A failed read is "no hold" (readDisputeHold).
+    if (real && orgReader) {
+      const customerIds = rows
+        .filter((r) => !String(r.provider_subscription_id ?? "").startsWith("manual_"))
+        .map((r) => (typeof r.provider_customer_id === "string" ? r.provider_customer_id : ""))
+        .filter((v) => v.length > 0);
+      const hold = await readDisputeHold(orgReader, customerIds, config.testMode);
+      if (hold.kind !== "none") {
+        disputeHold = hold.kind;
+        subscriptionPlanKey = null;
+      }
+    }
   } else if (error.code !== RELATION_ABSENT) {
     // a non-absent error → stay free/permissive, never throw into a page
   }
@@ -251,7 +280,7 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
   // A VIP plan has no period and nothing ends at it: the old pilot pass's end
   // date and cancel flag are not shown as the plan's (owner 2026-11-15).
   if (ctx.source === "vip") return { ...ctx, profileId: user.id, cancelAtPeriodEnd: false, currentPeriodEnd: null };
-  return { ...ctx, profileId: user.id, cancelAtPeriodEnd, currentPeriodEnd };
+  return { ...ctx, profileId: user.id, cancelAtPeriodEnd, currentPeriodEnd, disputeHold };
 }
 
 /** Server enforcement helper for routes/actions (not just UI hiding). */
