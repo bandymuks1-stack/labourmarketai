@@ -27,6 +27,8 @@ begin;
 -- 1e owner (pointer of org B, the last-owner case); 1a its only owner member;
 -- 10 / 11 an engagement ended before the fix whose membership came later / changed later;
 -- 12 / 13 / 14 manager engagements grant_org_manager created; 15 a paused governance engagement.
+-- 16 / 17 company creators (gap 3); 18 / 19 / 1b / 1c people of a brigade that disbands (gap 4);
+-- 1d a member with two engagements (gap 2); 1f a worker removed from the roster (gaps 1 and 2).
 insert into auth.users
   (instance_id, id, aud, role, email, encrypted_password,
    email_confirmed_at, created_at, updated_at,
@@ -39,9 +41,10 @@ select '00000000-0000-0000-0000-000000000000',
        ('d15c0000-0000-4000-8000-0000000000' || s)::uuid,
        'authenticated', 'authenticated', 'revoked-manager.' || s || '@local.test', '',
        now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
-       jsonb_build_object('role', case when s = '0f' then 'worker' else 'company' end, 'locale', 'en'),
+       jsonb_build_object('role', case when s in ('0f', '1f') then 'worker' else 'company' end, 'locale', 'en'),
        '', '', '', '', '', '', '', '', 0, false
-  from unnest(array['0e','01','02','03','04','05','06','07','08','09','0a','0b','0c','0d','0f','1e','1a','10','11','12','13','14','15']) as s;
+  from unnest(array['0e','01','02','03','04','05','06','07','08','09','0a','0b','0c','0d','0f','1e','1a','10','11','12','13','14','15',
+                     '16','17','18','19','1b','1c','1d','1f']) as s;
 
 -- The sign-up trigger creates the profile; make sure each one exists either way.
 insert into public.profiles (id, email)
@@ -684,17 +687,343 @@ begin
   raise notice 'PASS S paused is not access: membership revoked, paused engagement ended';
 end $$;
 
--- ── K. A 'member' membership is not governance and is not touched ─────
+-- ── Conversations of org A (gap 1), before K's removal ────────────────
+-- c1 a 'team' thread the owner (0e) created with 0d and the worker 0f; c2 a thread stamped
+-- as about one of org A's demands; c5 one stamped as about an org A booking (worker 0f);
+-- c3 a DIRECT thread 0e opened with 0d; c4 a 'team' thread 0d created; c6 a 'team' thread
+-- the owner created with 1f (roster case W).
+insert into public.customer_requests (id, profile_id, title, status, organization_id)
+values ('d15c0000-0000-4000-8000-00000000cd00', 'd15c0000-0000-4000-8000-00000000000e',
+        'Revoked manager need', 'submitted', 'd15c0000-0000-4000-8000-00000000a000');
+insert into public.booking_requests (id, owner_id, request_id, worker_id, status, organization_id)
+values ('d15c0000-0000-4000-8000-00000000cb00', 'd15c0000-0000-4000-8000-00000000000e',
+        'd15c0000-0000-4000-8000-00000000cd00',
+        (select w.id from public.workers w where w.profile_id = 'd15c0000-0000-4000-8000-00000000000f'),
+        'accepted', 'd15c0000-0000-4000-8000-00000000a000');
+insert into public.conversations (id, kind, created_by, source_type, source_id, subject)
+values ('d15c0000-0000-4000-8000-0000000c0001', 'team',   'd15c0000-0000-4000-8000-00000000000e', null, null, 'org A team'),
+       ('d15c0000-0000-4000-8000-0000000c0002', 'direct', 'd15c0000-0000-4000-8000-00000000000e', 'demand_interest',
+        'd15c0000-0000-4000-8000-00000000cd00', 'org A need'),
+       ('d15c0000-0000-4000-8000-0000000c0003', 'direct', 'd15c0000-0000-4000-8000-00000000000e', null, null, 'personal'),
+       ('d15c0000-0000-4000-8000-0000000c0004', 'team',   'd15c0000-0000-4000-8000-00000000000d', null, null, 'own thread'),
+       ('d15c0000-0000-4000-8000-0000000c0005', 'direct', 'd15c0000-0000-4000-8000-00000000000e', 'accepted_booking',
+        'd15c0000-0000-4000-8000-00000000cb00', 'org A booking'),
+       ('d15c0000-0000-4000-8000-0000000c0006', 'team',   'd15c0000-0000-4000-8000-00000000000e', null, null, 'org A roster');
+insert into public.conversation_participants (conversation_id, profile_id, added_by)
+select ('d15c0000-0000-4000-8000-0000000c000' || c)::uuid, ('d15c0000-0000-4000-8000-0000000000' || p)::uuid,
+       'd15c0000-0000-4000-8000-00000000000e'
+  from (values ('1', '0e'), ('1', '0d'), ('1', '0f'), ('2', '0e'), ('2', '0d'), ('3', '0e'), ('3', '0d'),
+               ('4', '0d'), ('4', '0e'), ('5', '0e'), ('5', '0d'), ('5', '0f'), ('6', '0e'), ('6', '1f')) as g(c, p);
+insert into public.conversation_messages (conversation_id, author_id, body)
+select ('d15c0000-0000-4000-8000-0000000c000' || c)::uuid, ('d15c0000-0000-4000-8000-0000000000' || p)::uuid, b
+  from (values ('1', '0e', 'owner note'), ('1', '0d', 'manager own message'), ('2', '0e', 'need note'),
+               ('3', '0d', 'personal note'), ('4', '0d', 'own thread note'), ('5', '0e', 'booking note'),
+               ('6', '1f', 'roster note')) as g(c, p, b);
+
+-- What a person reads of the six threads, under RLS: thread -> visible messages.
+create function pg_temp.rm_conv_reads(p text) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin
+  perform pg_temp.rm_as(p);
+  set local role authenticated;
+  select coalesce(jsonb_object_agg(right(c.id::text, 1), (select count(*) from public.conversation_messages m
+                                                          where m.conversation_id = c.id)), '{}'::jsonb)
+    into r
+    from public.conversations c
+   where c.id::text like 'd15c0000-0000-4000-8000-0000000c000%';
+  reset role;
+  return r;
+end $$;
+
+do $$
+begin
+  if pg_temp.rm_conv_reads('0d') <> '{"1": 2, "2": 1, "3": 1, "4": 1, "5": 1}'::jsonb then
+    raise exception 'FAIL T0: 0d does not read org A''s threads before removal: %', pg_temp.rm_conv_reads('0d');
+  end if;
+  raise notice 'PASS T0 the manager reads org A''s threads before removal';
+end $$;
+
+-- ── K. Governance engagement + 'member' membership: both end with the removal ─────
 do $$
 declare r jsonb;
 begin
   r := pg_temp.rm_end('0e', '0d1');
   if r->>'outcome' <> 'ended' or (r->>'governance_memberships_revoked')::int <> 0
-     or pg_temp.rm_membership_status('0d', 'a') <> 'member:active' then
+     or (r->>'member_memberships_revoked')::int <> 1
+     or pg_temp.rm_membership_status('0d', 'a') <> 'member:revoked' then
     raise exception 'FAIL K: % / %', r, pg_temp.rm_membership_status('0d', 'a');
   end if;
   perform pg_temp.rm_assert_removed('K', '0d');
-  raise notice 'PASS K member membership kept, governance gone';
+  if (pg_temp.rm_reach('0d')->>'member')::boolean or (pg_temp.rm_reach('0d')->>'belongs')::boolean then
+    raise exception 'FAIL K: the removed person is still a member of org A: %', pg_temp.rm_reach('0d');
+  end if;
+  if not exists (select 1 from public.audit_logs a
+                  where a.action = 'membership_revoke' and a.entity = 'company_memberships'
+                    and a.payload->>'revoked_role' = 'member' and a.payload->>'source' = 'end_org_membership'
+                    and a.payload->>'revoked_profile_id' = 'd15c0000-0000-4000-8000-00000000000d') then
+    raise exception 'FAIL K: no membership_revoke audit row for the member membership';
+  end if;
+  raise notice 'PASS K member membership ends with the removal (gap 2), governance gone';
+
+  -- T. Gap 1: the organization's threads close; the person's own thread and the direct one stay.
+  if (r->>'conversations_revoked')::int <> 3 then
+    raise exception 'FAIL T1: % org A threads closed, expected 3: %', r->>'conversations_revoked', r;
+  end if;
+  if pg_temp.rm_conv_reads('0d') <> '{"3": 1, "4": 1}'::jsonb then
+    raise exception 'FAIL T1: the removed manager still reads org A''s threads: %', pg_temp.rm_conv_reads('0d');
+  end if;
+  if pg_temp.rm_conv_reads('0f') <> '{"1": 2, "5": 1}'::jsonb or pg_temp.rm_conv_reads('0e')->>'1' <> '2' then
+    raise exception 'FAIL T2: the people who stay lost a thread: % / %', pg_temp.rm_conv_reads('0f'), pg_temp.rm_conv_reads('0e');
+  end if;
+  -- History kept: the participant rows are end-dated, the person's own message stays.
+  if (select count(*) from public.conversation_participants cp
+       where cp.profile_id = 'd15c0000-0000-4000-8000-00000000000d'
+         and cp.revoked_at is not null and cp.revoked_by = 'd15c0000-0000-4000-8000-00000000000e') <> 3
+     or (select count(*) from public.conversation_participants cp
+          where cp.profile_id = 'd15c0000-0000-4000-8000-00000000000d') <> 5
+     or not exists (select 1 from public.conversation_messages m
+                     where m.author_id = 'd15c0000-0000-4000-8000-00000000000d' and m.body = 'manager own message')
+     or (select count(*) from public.audit_logs a
+          where a.action = 'conversation_participant_revoked'
+            and a.payload->>'profile_id' = 'd15c0000-0000-4000-8000-00000000000d'
+            and a.payload->>'source' = 'end_org_membership') <> 3 then
+    raise exception 'FAIL T3 history: a participant row or the person''s own message was not kept';
+  end if;
+  -- A repeat writes nothing more.
+  r := pg_temp.rm_end('0e', '0d1');
+  if r->>'outcome' <> 'already_ended' or (r->>'conversations_revoked')::int <> 0 then
+    raise exception 'FAIL T4: repeat %', r;
+  end if;
+  raise notice 'PASS T removed member loses org A''s threads; own thread, direct thread, messages and rows kept';
+end $$;
+
+-- ── K2. Gap 2: a member keeps the membership while another live engagement remains ──
+insert into public.engagement_contexts (id, profile_id, organization_id, relationship_slug, status, hash_self)
+values ('d15c0000-0000-4000-8000-00000000e1d1', 'd15c0000-0000-4000-8000-00000000001d',
+        'd15c0000-0000-4000-8000-00000000a000', 'employee', 'active', md5('1d1employee')),
+       ('d15c0000-0000-4000-8000-00000000e1d2', 'd15c0000-0000-4000-8000-00000000001d',
+        'd15c0000-0000-4000-8000-00000000a000', 'collaborator', 'paused', md5('1d2collaborator'));
+insert into public.company_memberships (organization_id, profile_id, role, status, accepted_at, source)
+values ('d15c0000-0000-4000-8000-00000000a000', 'd15c0000-0000-4000-8000-00000000001d', 'member', 'active', now(), 'test');
+do $$
+declare r jsonb;
+begin
+  r := pg_temp.rm_end('0e', '1d1');
+  if r->>'outcome' <> 'ended' or (r->>'member_memberships_revoked')::int <> 0
+     or pg_temp.rm_membership_status('1d', 'a') <> 'member:active' then
+    raise exception 'FAIL K2: member revoked while a (paused) engagement remains: % / %', r, pg_temp.rm_membership_status('1d', 'a');
+  end if;
+  r := pg_temp.rm_end('0e', '1d2');
+  if r->>'outcome' <> 'ended' or (r->>'member_memberships_revoked')::int <> 1
+     or pg_temp.rm_membership_status('1d', 'a') <> 'member:revoked' then
+    raise exception 'FAIL K2: member kept after the last engagement ended: % / %', r, pg_temp.rm_membership_status('1d', 'a');
+  end if;
+  if (select count(*) from public.engagement_contexts
+       where profile_id = 'd15c0000-0000-4000-8000-00000000001d' and status = 'ended' and ended_at is not null) <> 2 then
+    raise exception 'FAIL K2 history: the engagements were not end-dated';
+  end if;
+  raise notice 'PASS K2 member membership kept while another live engagement remains, ended with the last';
+end $$;
+
+-- ── W. Gaps 1 + 2 on the roster door: end_roster_link_v1 ─────────────
+insert into public.company_workers (company_id, worker_id, status)
+values ('d15c0000-0000-4000-8000-00000000c0c0',
+        (select w.id from public.workers w where w.profile_id = 'd15c0000-0000-4000-8000-00000000001f'), 'active');
+insert into public.engagement_contexts (id, profile_id, organization_id, relationship_slug, status, hash_self)
+values ('d15c0000-0000-4000-8000-00000000e1f1', 'd15c0000-0000-4000-8000-00000000001f',
+        'd15c0000-0000-4000-8000-00000000a000', 'employee', 'active', md5('1f1employee'));
+insert into public.company_memberships (organization_id, profile_id, role, status, accepted_at, source)
+values ('d15c0000-0000-4000-8000-00000000a000', 'd15c0000-0000-4000-8000-00000000001f', 'member', 'active', now(), 'test');
+do $$
+declare r jsonb;
+begin
+  if pg_temp.rm_conv_reads('1f') <> '{"6": 1}'::jsonb then
+    raise exception 'FAIL W0: the worker does not read the roster thread: %', pg_temp.rm_conv_reads('1f');
+  end if;
+  perform pg_temp.rm_as('0e');
+  set local role authenticated;
+  r := public.end_roster_link_v1('company', 'd15c0000-0000-4000-8000-00000000c0c0',
+         (select w.id from public.workers w where w.profile_id = 'd15c0000-0000-4000-8000-00000000001f'), 'regression');
+  reset role;
+  if r->>'outcome' <> 'removed' or pg_temp.rm_engagement_status('1f1') <> 'ended'
+     or pg_temp.rm_membership_status('1f', 'a') <> 'member:revoked' then
+    raise exception 'FAIL W: % / % / %', r, pg_temp.rm_engagement_status('1f1'), pg_temp.rm_membership_status('1f', 'a');
+  end if;
+  if pg_temp.rm_conv_reads('1f') <> '{}'::jsonb
+     or not exists (select 1 from public.conversation_messages m
+                     where m.author_id = 'd15c0000-0000-4000-8000-00000000001f' and m.body = 'roster note')
+     or not exists (select 1 from public.company_workers cw
+                     where cw.company_id = 'd15c0000-0000-4000-8000-00000000c0c0' and cw.status = 'removed') then
+    raise exception 'FAIL W: roster removal left the thread open or lost history: %', pg_temp.rm_conv_reads('1f');
+  end if;
+  raise notice 'PASS W roster removal ends the member membership and the organization''s thread; rows kept';
+end $$;
+
+-- ── U. Gap 3: a creator who never held a membership loses owner rights with the engagement ──
+select set_config('lm.claim_link', 'on', true);
+insert into public.companies (id, profile_id, legal_name, display_name)
+values ('d15c0000-0000-4000-8000-00000000c0d0', 'd15c0000-0000-4000-8000-000000000016', 'Creator company D', 'Creator company D'),
+       ('d15c0000-0000-4000-8000-00000000c0e0', 'd15c0000-0000-4000-8000-000000000017', 'Creator company E', 'Creator company E');
+select set_config('lm.claim_link', '', true);
+insert into public.organizations (id, organization_type, owner_profile_id, display_name, legacy_company_id)
+values ('d15c0000-0000-4000-8000-00000000d000', 'company', 'd15c0000-0000-4000-8000-00000000000e', 'Creator org D',
+        'd15c0000-0000-4000-8000-00000000c0d0'),
+       ('d15c0000-0000-4000-8000-00000000e000', 'company', 'd15c0000-0000-4000-8000-00000000000e', 'Creator org E',
+        'd15c0000-0000-4000-8000-00000000c0e0');
+insert into public.engagement_contexts (profile_id, organization_id, relationship_slug, status, hash_self)
+select o.owner_profile_id, o.id, 'owner', 'active', md5(o.id::text || ':owner')
+  from public.organizations o
+ where o.id in ('d15c0000-0000-4000-8000-00000000d000', 'd15c0000-0000-4000-8000-00000000e000')
+   and not exists (select 1 from public.engagement_contexts ec
+                    where ec.organization_id = o.id and ec.profile_id = o.owner_profile_id
+                      and ec.relationship_slug = 'owner' and ec.status = 'active');
+-- 16: the creator of D, an owner by engagement only (no membership). 17: the creator of E,
+-- whose earlier owner engagement ended and who holds a current one again.
+insert into public.engagement_contexts (id, profile_id, organization_id, relationship_slug, status, ended_at, hash_self)
+values ('d15c0000-0000-4000-8000-00000000e161', 'd15c0000-0000-4000-8000-000000000016',
+        'd15c0000-0000-4000-8000-00000000d000', 'owner', 'active', null, md5('161owner')),
+       ('d15c0000-0000-4000-8000-00000000e171', 'd15c0000-0000-4000-8000-000000000017',
+        'd15c0000-0000-4000-8000-00000000e000', 'owner', 'ended', current_date - 30, md5('171owner')),
+       ('d15c0000-0000-4000-8000-00000000e172', 'd15c0000-0000-4000-8000-000000000017',
+        'd15c0000-0000-4000-8000-00000000e000', 'owner', 'active', null, md5('172owner'));
+
+create function pg_temp.rm_owns(p text, company text) returns boolean language plpgsql as $$
+declare v boolean;
+begin
+  perform pg_temp.rm_as(p);
+  v := public.owns_company(('d15c0000-0000-4000-8000-00000000' || company)::uuid);
+  return v;
+end $$;
+
+do $$
+declare r jsonb;
+begin
+  if not pg_temp.rm_owns('16', 'c0d0') or not pg_temp.rm_owns('17', 'c0e0') then
+    raise exception 'FAIL U0: the creators do not own their companies before removal';
+  end if;
+  if exists (select 1 from public.company_memberships where profile_id = 'd15c0000-0000-4000-8000-000000000016') then
+    raise exception 'FAIL U0: the creator of D holds a membership (precondition)';
+  end if;
+  r := pg_temp.rm_end('0e', '161');
+  if r->>'outcome' <> 'ended' then raise exception 'FAIL U1: %', r; end if;
+  if pg_temp.rm_owns('16', 'c0d0') then
+    raise exception 'FAIL U1: the removed creator still owns the company through the creator check';
+  end if;
+  perform pg_temp.rm_as('16');
+  if public.manages_organization('d15c0000-0000-4000-8000-00000000d000') then
+    raise exception 'FAIL U1: the removed creator still manages org D';
+  end if;
+  -- The organization keeps its owner.
+  if not pg_temp.rm_owns('0e', 'c0d0') then
+    raise exception 'FAIL U1: org D lost its owner';
+  end if;
+  -- A genuinely current owner keeps the creator arm: an active owner engagement (17) ...
+  if not pg_temp.rm_owns('17', 'c0e0') then
+    raise exception 'FAIL U2: a creator with a current owner engagement lost owner rights';
+  end if;
+  -- ... or the owner pointer (a lawful transfer back to 16).
+  update public.organizations set owner_profile_id = 'd15c0000-0000-4000-8000-000000000016'
+   where id = 'd15c0000-0000-4000-8000-00000000d000';
+  if not pg_temp.rm_owns('16', 'c0d0') then
+    raise exception 'FAIL U3: the creator who holds the owner pointer lost owner rights';
+  end if;
+  update public.organizations set owner_profile_id = 'd15c0000-0000-4000-8000-00000000000e'
+   where id = 'd15c0000-0000-4000-8000-00000000d000';
+  -- Once that current engagement ends too, the creator arm ends.
+  r := pg_temp.rm_end('0e', '172');
+  if r->>'outcome' <> 'ended' then raise exception 'FAIL U4: %', r; end if;
+  if pg_temp.rm_owns('17', 'c0e0') then
+    raise exception 'FAIL U4: the creator kept owner rights after the current engagement ended';
+  end if;
+  if (select ec.status from public.engagement_contexts ec where ec.id = 'd15c0000-0000-4000-8000-00000000e161') <> 'ended'
+     or (select ec.ended_at from public.engagement_contexts ec where ec.id = 'd15c0000-0000-4000-8000-00000000e161') is null then
+    raise exception 'FAIL U history: the creator''s engagement was not end-dated';
+  end if;
+  raise notice 'PASS U creator owner rights follow the current relationship; current owner and pointer keep them';
+end $$;
+
+-- ── V. Gap 4: a disbanded brigade ends memberships that had no engagement ──
+insert into public.organizations (id, organization_type, owner_profile_id, display_name)
+values ('d15c0000-0000-4000-8000-00000000f000', 'team', 'd15c0000-0000-4000-8000-00000000000e', 'Revoked manager brigade');
+insert into public.engagement_contexts (profile_id, organization_id, relationship_slug, status, hash_self)
+select o.owner_profile_id, o.id, 'owner', 'active', md5(o.id::text || ':owner')
+  from public.organizations o
+ where o.id = 'd15c0000-0000-4000-8000-00000000f000'
+   and not exists (select 1 from public.engagement_contexts ec
+                    where ec.organization_id = o.id and ec.profile_id = o.owner_profile_id
+                      and ec.relationship_slug = 'owner' and ec.status = 'active');
+insert into public.company_memberships (organization_id, profile_id, role, status, accepted_at, source)
+select 'd15c0000-0000-4000-8000-00000000f000', o.owner_profile_id, 'owner', 'active', now(), 'test'
+  from public.organizations o
+ where o.id = 'd15c0000-0000-4000-8000-00000000f000'
+   and not exists (select 1 from public.company_memberships m
+                    where m.organization_id = o.id and m.profile_id = o.owner_profile_id
+                      and m.status in ('invited', 'active'));
+insert into public.company_memberships (organization_id, profile_id, role, status, accepted_at, source)
+select 'd15c0000-0000-4000-8000-00000000f000', ('d15c0000-0000-4000-8000-0000000000' || p)::uuid, r, 'active', now(), 'test'
+  from (values ('18', 'admin'), ('19', 'member'), ('1b', 'manager'), ('1c', 'member')) as g(p, r);
+insert into public.engagement_contexts (id, profile_id, organization_id, relationship_slug, status, hash_self)
+values ('d15c0000-0000-4000-8000-00000000e1b1', 'd15c0000-0000-4000-8000-00000000001b',
+        'd15c0000-0000-4000-8000-00000000f000', 'manager', 'paused', md5('1b1manager')),
+       ('d15c0000-0000-4000-8000-00000000e1c1', 'd15c0000-0000-4000-8000-00000000001c',
+        'd15c0000-0000-4000-8000-00000000f000', 'employee', 'active', md5('1c1employee'));
+insert into public.conversations (id, kind, created_by, subject)
+values ('d15c0000-0000-4000-8000-0000000c0007', 'team', 'd15c0000-0000-4000-8000-00000000000e', 'brigade');
+insert into public.conversation_participants (conversation_id, profile_id, added_by)
+select 'd15c0000-0000-4000-8000-0000000c0007', ('d15c0000-0000-4000-8000-0000000000' || p)::uuid,
+       'd15c0000-0000-4000-8000-00000000000e'
+  from unnest(array['0e', '18', '19', '1c']) as p;
+insert into public.conversation_messages (conversation_id, author_id, body)
+values ('d15c0000-0000-4000-8000-0000000c0007', 'd15c0000-0000-4000-8000-000000000018', 'brigade note');
+
+create function pg_temp.rm_brigade_manages(p text) returns boolean language plpgsql as $$
+begin
+  perform pg_temp.rm_as(p);
+  return public.manages_organization('d15c0000-0000-4000-8000-00000000f000')
+      or public.is_active_org_member('d15c0000-0000-4000-8000-00000000f000');
+end $$;
+
+do $$
+declare v text;
+begin
+  if not pg_temp.rm_brigade_manages('18') or not pg_temp.rm_brigade_manages('1b') or not pg_temp.rm_brigade_manages('19') then
+    raise exception 'FAIL V0: the brigade people do not reach it before disbanding';
+  end if;
+  perform pg_temp.rm_as('0e');
+  set local role authenticated;
+  v := public.disband_team_v1('d15c0000-0000-4000-8000-00000000f000');
+  reset role;
+  if v <> 'disbanded' then raise exception 'FAIL V: %', v; end if;
+  if pg_temp.rm_membership_status('18', 'f') <> 'admin:revoked' or pg_temp.rm_membership_status('19', 'f') <> 'member:revoked'
+     or pg_temp.rm_membership_status('1b', 'f') <> 'manager:revoked' or pg_temp.rm_membership_status('1c', 'f') <> 'member:revoked'
+     or pg_temp.rm_membership_status('0e', 'f') <> 'owner:active' then
+    raise exception 'FAIL V: memberships % / % / % / % / %', pg_temp.rm_membership_status('18', 'f'),
+      pg_temp.rm_membership_status('19', 'f'), pg_temp.rm_membership_status('1b', 'f'),
+      pg_temp.rm_membership_status('1c', 'f'), pg_temp.rm_membership_status('0e', 'f');
+  end if;
+  if pg_temp.rm_engagement_status('1b1') <> 'ended' or pg_temp.rm_engagement_status('1c1') <> 'ended' then
+    raise exception 'FAIL V: engagements % / %', pg_temp.rm_engagement_status('1b1'), pg_temp.rm_engagement_status('1c1');
+  end if;
+  if pg_temp.rm_brigade_manages('18') or pg_temp.rm_brigade_manages('1b') or pg_temp.rm_brigade_manages('19')
+     or pg_temp.rm_brigade_manages('1c') then
+    raise exception 'FAIL V: a disbanded brigade''s person still reaches it';
+  end if;
+  if (select count(*) from public.conversation_participants
+       where conversation_id = 'd15c0000-0000-4000-8000-0000000c0007' and revoked_at is not null) <> 3
+     or exists (select 1 from public.conversation_participants
+                 where conversation_id = 'd15c0000-0000-4000-8000-0000000c0007'
+                   and profile_id = 'd15c0000-0000-4000-8000-00000000000e' and revoked_at is not null)
+     or not exists (select 1 from public.conversation_messages where body = 'brigade note') then
+    raise exception 'FAIL V: the brigade thread was not closed for the people who left, or history was lost';
+  end if;
+  if not exists (select 1 from public.audit_logs a
+                  where a.action = 'disband_team_v1' and a.entity_id = 'd15c0000-0000-4000-8000-00000000f000'
+                    and (a.payload->>'memberships_revoked')::int = 2
+                    and (a.payload->>'conversations_revoked')::int = 2) then
+    raise exception 'FAIL V: disband audit row % ', (select a.payload from public.audit_logs a
+      where a.action = 'disband_team_v1' and a.entity_id = 'd15c0000-0000-4000-8000-00000000f000');
+  end if;
+  raise notice 'PASS V disbanding ends memberships without an engagement and paused engagements; rows kept';
 end $$;
 
 -- ── L. The owner and the worker are untouched; a removed manager cannot act ──

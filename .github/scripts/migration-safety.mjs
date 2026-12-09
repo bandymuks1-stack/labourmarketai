@@ -482,13 +482,13 @@ const GOVERNANCE_FINDINGS = [
   ["auth-core-change", "modifies auth-core (auth schema) objects — auth.users / auth functions / policies / grants / triggers",
     "Existing erasure entry point remains service-only."],
   ["security-definer-function", "CREATE [OR REPLACE] / ALTER FUNCTION ... SECURITY DEFINER — bypasses RLS; requires human review",
-    "Eight replacements retain authorization checks and serialize governance decisions."],
+    "Eleven replacements retain authorization checks; one new internal step has no client grant."],
   ["grant-or-revoke", "GRANT/REVOKE present — any privilege change is RED",
-    "Six authenticated RPCs and one service-only RPC. No client grant for the trigger."],
+    "Eight authenticated RPCs, one authenticated read helper, one service-only RPC. No client grant for the trigger or the internal step."],
   ["data-dml", "UPDATE/DELETE of data — mutates existing rows",
     "Statement pattern also matches stored bodies. No top-level row mutation at apply."],
   ["data-dml", "UPDATE/DELETE/TRUNCATE inside a DO block or function body — mutates rows when it runs",
-    "Invocation closes scoped memberships and protects the last owner."],
+    "Invocation closes scoped memberships and conversation access and protects the last owner."],
   ["dynamic-sql", "EXECUTE of dynamic SQL (a variable, format(), or a string carrying DDL/DML/GRANT) — the gate cannot see what it runs; fail-closed RED",
     "Existing server-generated erasure plan rechecks approval and digest."],
   ["disable-trigger", "ALTER TABLE ... DISABLE TRIGGER — switches a guard off",
@@ -515,8 +515,8 @@ function checkMigration(input, rollback) {
   const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
   const reviewed = matchGovernanceFindings(result.errors);
   if (input.isAdded && input.rollbackFileExists && Buffer.isBuffer(input.raw) && Buffer.isBuffer(rollback) &&
-      sha256(input.raw) === "093ffa2e2ff056718f2201d0ec1b29f8f6e43718fa335ff930750d573808910d" &&
-      sha256(rollback) === "0069153a3f6c7d449cabcf5889a2d05e22248ec64ac3d4cac3067c6606e1b345" &&
+      sha256(input.raw) === "26d302b5ccd3094f2591cb79089097469cbd135ebed1351ee0cd48edef6336b4" &&
+      sha256(rollback) === "a1d60a2a3fb78ff189f060e24c6a8262cf436f66fc653076ef71706b666cfaf4" &&
       !result.gated && !result.notices.length && reviewed) {
     return { errors: [], notices: reviewed, gated: false, reviewedRed: true };
   }

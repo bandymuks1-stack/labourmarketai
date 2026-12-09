@@ -11,7 +11,8 @@ create temp table rb_before on commit drop as
 select (select count(*) from public.company_memberships)                         as memberships,
        (select count(*) from public.company_memberships where status = 'revoked') as revoked,
        (select count(*) from public.engagement_contexts)                         as engagements,
-       (select count(*) from public.engagement_contexts where status = 'ended')  as ended;
+       (select count(*) from public.engagement_contexts where status = 'ended')  as ended,
+       (select count(*) from public.conversation_participants where revoked_at is not null) as conv_revoked;
 
 do $$
 begin

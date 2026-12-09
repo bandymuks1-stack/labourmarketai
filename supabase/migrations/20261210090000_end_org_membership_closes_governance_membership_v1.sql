@@ -4,6 +4,9 @@
 -- DRAFT: explicit owner approval required before production apply.
 --
 -- Owner order 2026-12-05 (critical): a manager removed from an organization keeps access.
+-- Owner order 2026-12-09: in the same change, close the four related removal gaps (sections
+-- 0 and 9-11): (1) conversations, (2) plain 'member' memberships, (3) the company creator
+-- check, (4) a disbanded brigade's memberships without an engagement.
 --
 -- Why: organization authority has two grant rows. `manages_organization(org)` (and its
 -- siblings profile_manages_organization_v1, is_employer, has_org_demand_access,
@@ -85,26 +88,58 @@
 --      membership row first and the trigger asked for the lock second, while a concurrent
 --      revoke held the lock and asked for that row -- a deadlock. Token expiry is checked
 --      against the wall clock after the governance and authorization row locks.
+--   8. (gap 1, section 0) A removal closes the organization's conversations the person
+--      reached only through it: membership_close_removed_access_v1, a NEW internal function
+--      (no client grant), called by end_org_membership_v1, membership_revoke_v1,
+--      membership_leave_v1, disband_team_v1 and end_roster_link_v1 once the person holds no
+--      live membership, no live engagement and not the owner pointer. Threads stamped as
+--      about the organization's demands or bookings and 'team' threads its people created;
+--      never the person's own threads, direct threads or received work instructions. The
+--      participant row is end-dated (revoked_at / revoked_by), never deleted, and the
+--      person's own messages stay. The response of end_org_membership_v1 gains the additive
+--      keys `member_memberships_revoked` and `conversations_revoked`.
+--   9. (gap 2) A plain 'member' membership ends (status 'revoked') with the person's last
+--      live (active or paused) engagement in the organization, on the engagement door
+--      (end_org_membership_v1, so also end_engagement_lifecycle_v1 and disband_team_v1) and
+--      on the roster door (end_roster_link_v1); revoke / leave already end any role. A member
+--      who still works there keeps it; a demotion to 'member' is not a removal.
+--  10. (gap 3, section 9) creator_governance_ended_v1 reads TRUE also when the company
+--      creator's owner engagement ended and nothing current remains (no active owner
+--      engagement, no active membership, not the owner pointer), so owns_company /
+--      owns_agency stop granting owner rights through companies.profile_id /
+--      agencies.profile_id. A current owner keeps them; end_org_membership_v1 still never
+--      ends the pointer's or the last active owner engagement.
+--  11. (gap 4, section 10) disband_team_v1 takes the governance lock, ends active AND paused
+--      engagements, then revokes every remaining active membership but the owner pointer's
+--      (never the last owner membership), ends paused governance engagements through
+--      membership_close_governance_v1 and closes the brigade's conversations.
 --
 -- Kept, by decision 0025 (one person, one continuous professional history):
 --   the engagement row (status-only end, as before), the person's own journal, evidence,
---   confirmations and memberships history. A 'member' membership is not governance and is not
---   touched. Employment engagements are not touched.
+--   confirmations and memberships history, conversation participant rows and messages.
+--   Employment engagements are ended only by their own doors.
 --
 -- No other database function ends an owner / manager / external_manager engagement
 -- (production catalogue, 2026-12-05): end_roster_link_v1 ends only 'employee',
 -- end_worker_project_assignment and booking_hire_close_relationship_v1 end only the placement /
 -- hire engagement, and the lifecycle / onboarding / offboarding functions change
 -- lifecycle_stage, not status. apps/web/lib/guards/end-org-membership-closes-governance.test.ts
--- pins that list.
+-- pins that list. The project-placement and hire enders end one placement or hire, not the
+-- person's place in the organization, so they do not run section 0.
 --
--- No table, column, policy, grant or row change at apply time.
+-- No table, column, policy or row change at apply time. One new internal function
+-- (membership_close_removed_access_v1, executable by no client role); every other grant
+-- is restated unchanged.
 --
 -- md5 guards: each replaced or relied-on function must be the production revision
 -- (pg_get_functiondef, production 2026-12-05). Where production holds a whitespace-only
 -- variant of the repository text (membership_revoke_v1, membership_leave_v1,
 -- membership_close_governance_v1 were applied without comments), the md5 a clean replay of the
 -- repository produces is accepted too; both are the same reviewed revision.
+-- creator_governance_ended_v1, disband_team_v1 and end_roster_link_v1 (sections 9-11): the
+-- md5 of a clean replay of main's migrations, which applied them verbatim. If production
+-- differs, the guard stops the apply before any change, and the production md5 is
+-- confirmed and added beside it, as for the three functions above.
 
 DO $guard$
 BEGIN
@@ -151,8 +186,193 @@ BEGIN
   IF md5(pg_get_functiondef('public.membership_actor_role_v1(uuid,uuid)'::regprocedure)) <> 'c83ad90600e14a89ce13da1609fb988c' THEN
     RAISE EXCEPTION 'membership_actor_role_v1 definition changed; review required';
   END IF;
+  -- Replaced by sections 9-11 (the four removal gaps of 2026-12-09).
+  IF md5(pg_get_functiondef('public.creator_governance_ended_v1(uuid)'::regprocedure)) <> '04463cff226f446172167171b8236bad' THEN
+    RAISE EXCEPTION 'creator_governance_ended_v1 definition changed; review required';
+  END IF;
+  IF md5(pg_get_functiondef('public.disband_team_v1(uuid)'::regprocedure)) <> '042a646305256ceaa59a2d3839cbe5fb' THEN
+    RAISE EXCEPTION 'disband_team_v1 definition changed; review required';
+  END IF;
+  IF md5(pg_get_functiondef('public.end_roster_link_v1(text,uuid,uuid,text)'::regprocedure)) <> 'ce926caf9955f16381236b929ec68e7f' THEN
+    RAISE EXCEPTION 'end_roster_link_v1 definition changed; review required';
+  END IF;
+  -- Created by section 0: must not exist yet.
+  IF to_regprocedure('public.membership_close_removed_access_v1(uuid,uuid,uuid,text,boolean)') IS NOT NULL THEN
+    RAISE EXCEPTION 'membership_close_removed_access_v1 already exists; review required';
+  END IF;
 END
 $guard$;
+
+-- ── 0. membership_close_removed_access_v1: what a removal leaves behind ──
+-- One internal step, called by every door that removes a person from an organization
+-- (end_org_membership_v1 and through it end_engagement_lifecycle_v1, membership_revoke_v1,
+-- membership_leave_v1, disband_team_v1, end_roster_link_v1). No client grant. It changes
+-- status columns and writes audit rows; it never deletes (decision 0025).
+--   (a) p_close_member: a plain 'member' membership (invited or active) ends with the
+--       person's LAST live engagement there (active or paused); a member who still works
+--       there keeps it. Status 'revoked', revoked_at now(), one 'membership_revoke' audit
+--       row with the source.
+--   (b) Once the person holds NO live membership, NO live engagement and not the owner
+--       pointer of the organization, their live participation ends in the organization's
+--       conversations they reached only through it: a thread they did not create that is
+--       stamped as about one of the organization's demands (scouting / demand_interest) or
+--       bookings (accepted_booking, unless they are that booking's worker), or a 'team'
+--       thread created by one of the organization's people, unless the two of them still
+--       share another live organization. revoked_at / revoked_by on the participant row
+--       (the revoke_conversation_participant shape, with its audit row). The person's own
+--       messages, the participant row and the thread stay; direct threads, their own threads
+--       and work instructions they received stay theirs.
+-- Callers that change governance hold the organization's governance lock already; the
+-- updates are conditional on the row still being live, so a concurrent change is re-read.
+create function public.membership_close_removed_access_v1(
+  p_organization_id uuid,
+  p_profile_id      uuid,
+  p_actor           uuid,
+  p_source          text,
+  p_close_member    boolean
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_m       record;
+  v_c       record;
+  v_members int := 0;
+  v_convs   int := 0;
+  v_rows    int;
+  v_source  text := left(coalesce(nullif(trim(coalesce(p_source, '')), ''), 'organization_removal'), 100);
+begin
+  if p_organization_id is null or p_profile_id is null then
+    return jsonb_build_object('member_memberships_revoked', 0, 'conversations_revoked', 0);
+  end if;
+
+  -- (a) the plain member membership ends with the last live engagement.
+  if coalesce(p_close_member, false) and not exists (
+       select 1 from public.engagement_contexts ec
+        where ec.organization_id = p_organization_id
+          and ec.profile_id = p_profile_id
+          and ec.status in ('active', 'paused')) then
+    for v_m in
+      select m.id, m.status
+        from public.company_memberships m
+       where m.organization_id = p_organization_id
+         and m.profile_id = p_profile_id
+         and m.role = 'member'
+         and m.status in ('invited', 'active')
+       order by m.id
+    loop
+      update public.company_memberships
+         set status = 'revoked', revoked_at = now()
+       where id = v_m.id
+         and role = 'member'
+         and status in ('invited', 'active');
+      get diagnostics v_rows = row_count;
+      if v_rows > 0 then
+        insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+        values (p_actor, 'membership_revoke', 'company_memberships', v_m.id,
+          jsonb_build_object(
+            'organization_id',    p_organization_id,
+            'revoked_profile_id', p_profile_id,
+            'revoked_role',       'member',
+            'from_status',        v_m.status,
+            'result',             'revoked',
+            'source',             v_source,
+            'self_initiated',     (p_profile_id is not distinct from p_actor)));
+        v_members := v_members + 1;
+      end if;
+    end loop;
+  end if;
+
+  -- (b) the organization's conversations, once nothing ties the person to it.
+  if not exists (
+       select 1 from public.company_memberships m
+        where m.organization_id = p_organization_id
+          and m.profile_id = p_profile_id
+          and m.status in ('invited', 'active'))
+     and not exists (
+       select 1 from public.engagement_contexts ec
+        where ec.organization_id = p_organization_id
+          and ec.profile_id = p_profile_id
+          and ec.status in ('active', 'paused'))
+     and not exists (
+       select 1 from public.organizations o
+        where o.id = p_organization_id
+          and o.owner_profile_id = p_profile_id) then
+    for v_c in
+      select c.id
+        from public.conversation_participants cp
+        join public.conversations c on c.id = cp.conversation_id
+       where cp.profile_id = p_profile_id
+         and cp.revoked_at is null
+         and c.created_by <> p_profile_id
+         and (
+           (c.source_type in ('scouting', 'demand_interest')
+            and exists (select 1 from public.customer_requests cr
+                         where cr.id = c.source_id
+                           and cr.organization_id = p_organization_id))
+           or (c.source_type = 'accepted_booking'
+               and exists (select 1 from public.booking_requests br
+                            where br.id = c.source_id
+                              and br.organization_id = p_organization_id
+                              and not exists (select 1 from public.workers w
+                                               where w.id = br.worker_id
+                                                 and w.profile_id = p_profile_id)))
+           or (c.kind = 'team'
+               and (exists (select 1 from public.organizations o
+                             where o.id = p_organization_id and o.owner_profile_id = c.created_by)
+                    or exists (select 1 from public.company_memberships cm
+                                where cm.organization_id = p_organization_id and cm.profile_id = c.created_by)
+                    or exists (select 1 from public.engagement_contexts ce
+                                where ce.organization_id = p_organization_id and ce.profile_id = c.created_by))
+               and not exists (
+                 select 1
+                   from (select m1.organization_id from public.company_memberships m1
+                          where m1.profile_id = p_profile_id and m1.status = 'active'
+                         union
+                         select e1.organization_id from public.engagement_contexts e1
+                          where e1.profile_id = p_profile_id and e1.status in ('active', 'paused')) mine
+                   join (select m2.organization_id from public.company_memberships m2
+                          where m2.profile_id = c.created_by and m2.status = 'active'
+                         union
+                         select e2.organization_id from public.engagement_contexts e2
+                          where e2.profile_id = c.created_by and e2.status in ('active', 'paused')
+                         union
+                         select o2.id from public.organizations o2
+                          where o2.owner_profile_id = c.created_by) theirs
+                     on theirs.organization_id = mine.organization_id
+                  where mine.organization_id <> p_organization_id))
+         )
+       order by c.id
+    loop
+      update public.conversation_participants
+         set revoked_at = now(),
+             revoked_by = p_actor
+       where conversation_id = v_c.id
+         and profile_id = p_profile_id
+         and revoked_at is null;
+      get diagnostics v_rows = row_count;
+      if v_rows > 0 then
+        insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+        values (p_actor, 'conversation_participant_revoked', 'conversations', v_c.id,
+          jsonb_build_object(
+            'profile_id',      p_profile_id,
+            'organization_id', p_organization_id,
+            'source',          v_source));
+        v_convs := v_convs + 1;
+      end if;
+    end loop;
+  end if;
+
+  return jsonb_build_object('member_memberships_revoked', v_members,
+                            'conversations_revoked', v_convs);
+end $$;
+
+-- Internal: called only by the security definer doors above; no client may run it.
+revoke all on function public.membership_close_removed_access_v1(uuid, uuid, uuid, text, boolean) from public;
+revoke all on function public.membership_close_removed_access_v1(uuid, uuid, uuid, text, boolean) from anon;
+revoke all on function public.membership_close_removed_access_v1(uuid, uuid, uuid, text, boolean) from authenticated;
+
 
 -- ── 1. end_org_membership_v1 ─────────────────────────────────────────────
 create or replace function public.end_org_membership_v1(
@@ -182,6 +402,9 @@ declare
   v_since      timestamptz := 'infinity';
   v_granted_at   timestamptz;
   v_granted_from uuid;
+  v_closed     jsonb;
+  v_members    int := 0;
+  v_convs      int := 0;
 begin
   if uid is null then
     raise exception 'Not authenticated' using errcode = '42501';
@@ -416,6 +639,17 @@ begin
         end if;
       end if;
     end if;
+
+    -- A removal from the organization, whatever the engagement's role: a plain 'member'
+    -- membership ends with the person's last live engagement there, and the organization's
+    -- conversations they reached only through it close (section 0). A replay closes
+    -- conversations only after it repaired a governance membership.
+    if v_status <> 'ended' or v_revoked > 0 then
+      v_closed := public.membership_close_removed_access_v1(
+                    v_org, v_profile, uid, 'end_org_membership', v_status <> 'ended');
+      v_members := coalesce((v_closed->>'member_memberships_revoked')::int, 0);
+      v_convs   := coalesce((v_closed->>'conversations_revoked')::int, 0);
+    end if;
   exception when check_violation then
     if sqlerrm = 'last_owner_membership' then
       return jsonb_build_object('outcome', 'last_owner');
@@ -433,7 +667,9 @@ begin
       'profile_id', v_profile,
       'from_role', v_slug,
       'to_role', 'ended',
-      'governance_memberships_revoked', v_revoked);
+      'governance_memberships_revoked', v_revoked,
+      'member_memberships_revoked', v_members,
+      'conversations_revoked', v_convs);
   end if;
 
   -- ── Audit: who, when, from which role, to which role, why ───────────────
@@ -462,7 +698,9 @@ begin
     'profile_id', v_profile,
     'from_role', v_slug,
     'to_role', 'ended',
-    'governance_memberships_revoked', v_revoked);
+    'governance_memberships_revoked', v_revoked,
+    'member_memberships_revoked', v_members,
+    'conversations_revoked', v_convs);
 end $$;
 
 -- Grants unchanged (20260802160000): restated so a fresh replay ends in the same state.
@@ -625,6 +863,10 @@ begin
         raise exception 'last_owner_membership' using errcode = '23514';
       end if;
     end if;
+    -- Whatever the role: once nothing ties the person to the organization, its
+    -- conversations they reached only through it close (section 0).
+    perform public.membership_close_removed_access_v1(
+      m.organization_id, m.profile_id, uid, 'membership_revoke', false);
   exception when check_violation then
     if sqlerrm = 'last_owner_membership' then return 'last_owner'; end if;
     raise;
@@ -677,6 +919,8 @@ begin
         raise exception 'last_owner_membership' using errcode = '23514';
       end if;
     end if;
+    perform public.membership_close_removed_access_v1(
+      p_organization_id, uid, uid, 'membership_leave', false);
   exception when check_violation then
     if sqlerrm = 'last_owner_membership' then return 'last_owner'; end if;
     raise;
@@ -1060,3 +1304,419 @@ $$;
 
 revoke all on function public.erase_user_account_v3(uuid, text, uuid) from public, anon, authenticated;
 grant execute on function public.erase_user_account_v3(uuid, text, uuid) to service_role;
+
+-- ── 9. creator_governance_ended_v1: the creator check follows the relationship ──
+-- owns_company / owns_agency (and save_company_setup_v3, read through
+-- company_creator_governance_ended_v1 / agency_creator_governance_ended_v1) grant owner
+-- rights to the company's CREATOR (companies.profile_id / agencies.profile_id) unless this
+-- reads TRUE. It read TRUE only after a revoked accepted membership or a demotion, so a
+-- creator who never held a membership kept owner rights after their owner engagement
+-- ended. A third arm: the creator's owner engagement ENDED and nothing current remains --
+-- no active owner engagement, no active membership (an active owner / admin membership
+-- grants through the membership arm itself; any lower one already reads 'demoted') and
+-- not the organization's owner pointer. A genuinely current owner keeps the creator arm.
+-- The organization keeps an owner: end_org_membership_v1 never ends the pointer's or the
+-- last active owner engagement. The first two arms are unchanged (20261122140000).
+create or replace function public.creator_governance_ended_v1(p_organization_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path to 'public'
+as $$
+  select p_organization_id is not null
+     and (
+       -- ended: an accepted membership revoked, and no active one
+       (exists (
+          select 1 from public.company_memberships r
+           where r.organization_id = p_organization_id
+             and r.profile_id = auth.uid()
+             and r.status = 'revoked'
+             and r.accepted_at is not null)
+        and not exists (
+          select 1 from public.company_memberships l
+           where l.organization_id = p_organization_id
+             and l.profile_id = auth.uid()
+             and l.status = 'active'))
+       -- demoted: the active membership names a role below admin
+       or exists (
+          select 1 from public.company_memberships d
+           where d.organization_id = p_organization_id
+             and d.profile_id = auth.uid()
+             and d.status = 'active'
+             and d.role not in ('owner', 'admin'))
+       -- (20261210090000) owner engagement ended: an ended owner engagement and nothing
+       -- current -- no active owner engagement, no active membership, not the pointer
+       or (exists (
+             select 1 from public.engagement_contexts e
+              where e.organization_id = p_organization_id
+                and e.profile_id = auth.uid()
+                and e.relationship_slug = 'owner'
+                and e.status = 'ended')
+           and not exists (
+             select 1 from public.engagement_contexts a
+              where a.organization_id = p_organization_id
+                and a.profile_id = auth.uid()
+                and a.relationship_slug = 'owner'
+                and a.status = 'active')
+           and not exists (
+             select 1 from public.company_memberships n
+              where n.organization_id = p_organization_id
+                and n.profile_id = auth.uid()
+                and n.status = 'active')
+           and not exists (
+             select 1 from public.organizations o
+              where o.id = p_organization_id
+                and o.owner_profile_id = auth.uid()))
+     )
+$$;
+
+revoke all on function public.creator_governance_ended_v1(uuid) from public, anon;
+grant execute on function public.creator_governance_ended_v1(uuid) to authenticated;
+
+-- ── 10. disband_team_v1: a disbanded brigade ends every membership ───────
+-- The previous body (20261021120000) ended only the members' engagements. An admin /
+-- manager / member who held a membership but no engagement stayed active in the archived
+-- brigade and kept its grants. Now, under the governance lock, the engagements (active or
+-- paused) end as before, then every remaining active membership but the owner pointer's,
+-- and the brigade's conversations close for everyone who left. Nothing is deleted.
+create or replace function public.disband_team_v1(p_team_id uuid)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $function$
+declare
+  uid       uuid := auth.uid();
+  v_team    public.organizations%rowtype;
+  v_ec      record;
+  v_out     text;
+  v_members int := 0;
+  v_invites int := 0;
+  v_member_invites int := 0;
+  v_offers  int := 0;
+  v_m       record;
+  v_revoked int := 0;
+  v_convs   int := 0;
+  v_closed  jsonb;
+  v_person  uuid;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+
+  select * into v_team
+    from public.organizations o
+   where o.id = p_team_id
+     and o.owner_profile_id = uid
+     and o.organization_type = 'team';
+  if not found then
+    return 'not_found';
+  end if;
+  if v_team.archived_at is not null then
+    return 'already_disbanded';
+  end if;
+
+  -- (20261210090000) The organization's governance lock, then the team row again: the
+  -- memberships below are decided on the state after any concurrent governance change.
+  if current_setting('transaction_isolation') in ('repeatable read', 'serializable') then
+    raise exception 'governance_requires_read_committed' using errcode = '0A000';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('org_governance:' || p_team_id::text, 0));
+  select * into v_team
+    from public.organizations o
+   where o.id = p_team_id
+     and o.owner_profile_id = uid
+     and o.organization_type = 'team'
+     for update;
+  if not found then
+    return 'not_found';
+  end if;
+  if v_team.archived_at is not null then
+    return 'already_disbanded';
+  end if;
+
+  -- CHANGED (20261021120000): serialise with hand_off_team_demand_offer_v1,
+  -- which locks the offer row. The brigade's open offers are locked first, so
+  -- a concurrent hand-off either finished before this check (its active
+  -- assignment refuses below) or finds the offer withdrawn afterwards
+  -- (offer_not_accepted).
+  perform 1 from public.team_demand_offers d
+    where d.team_org_id = p_team_id and d.status in ('offered', 'accepted')
+    order by d.id
+    for update;
+
+  if exists (select 1 from public.team_assignments a
+              where a.team_org_id = p_team_id and a.status = 'active')
+     or exists (select 1 from public.team_demand_offers d
+                  join public.customer_requests cr on cr.id = d.request_id
+                 where d.team_org_id = p_team_id and d.status in ('offered', 'accepted')
+                   -- CHANGED (20261021120000): an offer on a need its buyer has
+                   -- CLOSED is no longer open work.
+                   and cr.status <> 'closed')
+     or exists (select 1 from public.team_enquiries e
+                 where e.team_org_id = p_team_id and e.status = 'created') then
+    return 'has_open_work';
+  end if;
+
+  begin
+    for v_ec in
+      select ec.id
+        from public.engagement_contexts ec
+       where ec.organization_id = p_team_id
+         -- (20261210090000) a paused engagement ends with the brigade too.
+         and ec.status in ('active', 'paused')
+         -- The owner's own 'owner' engagement stays: end_org_membership_v1
+         -- refuses the last owner by design, and an archived organization is
+         -- already left out of every workspace read with its memberships kept
+         -- as history (lib/company/archived-organizations.ts) — the same
+         -- treatment the 2026-09-23 org consolidation gave archived orgs.
+         and ec.profile_id is distinct from v_team.owner_profile_id
+       order by ec.created_at
+    loop
+      v_out := public.end_engagement_lifecycle_v1(v_ec.id::text, 'other', 'team_disbanded');
+      if v_out not in ('ended', 'already_ended') then
+        raise exception 'member_end_failed:%', v_out using errcode = 'P0001';
+      end if;
+      v_members := v_members + 1;
+    end loop;
+
+    -- (20261210090000) A membership without an engagement ends with the brigade too
+    -- (an admin / manager / member who never held an engagement here). Status only,
+    -- one audit row each; a governance holder's remaining (paused) governance
+    -- engagements end through the shared closing step. The owner pointer keeps theirs,
+    -- and the last active owner membership is never revoked.
+    for v_m in
+      select m.id, m.profile_id, m.role, m.status
+        from public.company_memberships m
+       where m.organization_id = p_team_id
+         and m.status = 'active'
+         and m.profile_id is distinct from v_team.owner_profile_id
+       order by m.id
+         for update
+    loop
+      continue when v_m.role = 'owner' and not exists (
+        select 1 from public.company_memberships o
+         where o.organization_id = p_team_id
+           and o.role = 'owner' and o.status = 'active'
+           and o.id <> v_m.id);
+      update public.company_memberships
+         set status = 'revoked', revoked_at = now()
+       where id = v_m.id
+         and status = 'active';
+      insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+      values (uid, 'membership_revoke', 'company_memberships', v_m.id,
+        jsonb_build_object('organization_id', p_team_id,
+          'revoked_profile_id', v_m.profile_id, 'revoked_role', v_m.role,
+          'from_status', v_m.status, 'result', 'revoked', 'source', 'disband_team_v1'));
+      if v_m.role in ('owner', 'admin', 'manager', 'external_manager') then
+        if coalesce(public.membership_close_governance_v1(
+              p_team_id, v_m.profile_id, uid, 'team_disbanded') = 'last_owner', false) then
+          raise exception 'member_end_failed:last_owner' using errcode = 'P0001';
+        end if;
+      end if;
+      v_revoked := v_revoked + 1;
+    end loop;
+
+    -- Everyone who leaves with the brigade loses the brigade's conversations they
+    -- reached only through it (their own messages and threads stay).
+    for v_person in
+      select p.profile_id
+        from (select m.profile_id from public.company_memberships m
+               where m.organization_id = p_team_id
+              union
+              select ec.profile_id from public.engagement_contexts ec
+               where ec.organization_id = p_team_id) p
+       where p.profile_id is distinct from v_team.owner_profile_id
+       order by p.profile_id
+    loop
+      v_closed := public.membership_close_removed_access_v1(
+                    p_team_id, v_person, uid, 'disband_team_v1', false);
+      v_convs := v_convs + coalesce((v_closed->>'conversations_revoked')::int, 0);
+    end loop;
+
+    -- CHANGED (20261021120000): every open offer left here is on a need its
+    -- buyer CLOSED (checked above). It is withdrawn with the brigade, so no
+    -- later hand-off can assign a disbanded brigade. Rows are kept.
+    update public.team_demand_offers
+       set status = 'withdrawn'
+     where team_org_id = p_team_id
+       and status in ('offered', 'accepted');
+    get diagnostics v_offers = row_count;
+
+    -- An invitation into a disbanded brigade is dead: every pending link
+    -- (any invitation type addressed to this organization) and every pending
+    -- governance invitation is revoked. Rows are kept as history.
+    update public.invitations
+       set status = 'revoked', revoked_at = now()
+     where organization_id = p_team_id
+       and status = 'pending';
+    get diagnostics v_invites = row_count;
+
+    update public.company_memberships
+       set status = 'revoked', revoked_at = now()
+     where organization_id = p_team_id
+       and status = 'invited';
+    get diagnostics v_member_invites = row_count;
+
+    update public.organizations
+       set archived_at = now(),
+           archived_reason = 'team_disbanded'
+     where id = p_team_id
+       and archived_at is null;
+
+    insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+    values (uid, 'disband_team_v1', 'organizations', p_team_id,
+      jsonb_build_object(
+        'organization_type', 'team',
+        'members_ended', v_members,
+        'invitations_revoked', v_invites,
+        'membership_invitations_revoked', v_member_invites,
+        'memberships_revoked', v_revoked,
+        'conversations_revoked', v_convs,
+        'closed_need_offers_withdrawn', v_offers,
+        'result', 'disbanded'));
+  exception when sqlstate 'P0001' then
+    -- Subtransaction rolled back: every membership ended above is restored.
+    return 'member_end_failed';
+  end;
+
+  return 'disbanded';
+end $function$;
+
+revoke all on function public.disband_team_v1(uuid) from public;
+revoke all on function public.disband_team_v1(uuid) from anon;
+grant execute on function public.disband_team_v1(uuid) to authenticated;
+
+-- ── 11. end_roster_link_v1: a roster removal ends the member's access ─────
+-- The previous body (20260919150000) is unchanged except the one call after the employee
+-- engagement ends.
+create or replace function public.end_roster_link_v1(
+  p_kind          text,
+  p_org_legacy_id uuid,
+  p_worker_id     uuid,
+  p_reason        text default null
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  uid            uuid := auth.uid();
+  v_reason       text := nullif(btrim(coalesce(p_reason, '')), '');
+  v_status       text;
+  v_profile      uuid;
+  v_capacity     text;
+  v_org          uuid;
+  v_engagement   uuid;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  if p_kind is null or p_kind not in ('company', 'agency') then
+    return jsonb_build_object('outcome', 'invalid');
+  end if;
+  if p_org_legacy_id is null or p_worker_id is null then
+    return jsonb_build_object('outcome', 'not_found');
+  end if;
+  if v_reason is not null and char_length(v_reason) > 500 then
+    v_reason := left(v_reason, 500);
+  end if;
+
+  -- The subject: the worker row's own profile.
+  select w.profile_id into v_profile from public.workers w where w.id = p_worker_id;
+
+  -- ROW LOCK on the link, per kind.
+  if p_kind = 'company' then
+    select cw.status into v_status
+      from public.company_workers cw
+     where cw.company_id = p_org_legacy_id and cw.worker_id = p_worker_id
+       for update;
+  else
+    select aw.status into v_status
+      from public.agency_workers aw
+     where aw.agency_id = p_org_legacy_id and aw.worker_id = p_worker_id
+       for update;
+  end if;
+  if not found then
+    return jsonb_build_object('outcome', 'not_found');
+  end if;
+
+  -- ── Authority ladder (the end_org_membership_v1 shape) ────────────────────
+  if public.is_admin() then
+    v_capacity := 'admin';
+  elsif (p_kind = 'company' and public.owns_company(p_org_legacy_id))
+     or (p_kind = 'agency'  and public.owns_agency(p_org_legacy_id)) then
+    v_capacity := 'owner';
+  elsif v_profile is not null and v_profile = uid then
+    v_capacity := 'self';
+  else
+    -- No standing: indistinguishable from a link that does not exist.
+    return jsonb_build_object('outcome', 'not_found');
+  end if;
+
+  -- ── Idempotency ───────────────────────────────────────────────────────────
+  if v_status = 'removed' then
+    return jsonb_build_object('outcome', 'already_removed');
+  end if;
+
+  -- ── The state change. Never a DELETE. ─────────────────────────────────────
+  if p_kind = 'company' then
+    update public.company_workers
+       set status = 'removed', journal_review_enabled = false, updated_at = now()
+     where company_id = p_org_legacy_id and worker_id = p_worker_id;
+    select o.id into v_org from public.organizations o where o.legacy_company_id = p_org_legacy_id limit 1;
+  else
+    update public.agency_workers
+       set status = 'removed', journal_review_enabled = false, updated_at = now()
+     where agency_id = p_org_legacy_id and worker_id = p_worker_id;
+    select o.id into v_org from public.organizations o where o.legacy_agency_id = p_org_legacy_id limit 1;
+  end if;
+
+  -- The membership the acceptance provisioned ends with the link it came from.
+  if v_org is not null and v_profile is not null then
+    update public.engagement_contexts
+       set status = 'ended',
+           ended_at = coalesce(ended_at, current_date),
+           journal_review_enabled = false,
+           is_primary = false,
+           updated_at = now()
+     where profile_id = v_profile
+       and organization_id = v_org
+       and relationship_slug = 'employee'
+       and status = 'active'
+    returning id into v_engagement;
+  end if;
+
+  -- (20261210090000) A removal from the roster is a removal from the organization: the
+  -- plain 'member' membership ends with the person's last live engagement there, and the
+  -- organization's conversations they reached only through it close. History stays.
+  if v_engagement is not null then
+    perform public.membership_close_removed_access_v1(
+      v_org, v_profile, uid, 'end_roster_link', true);
+  end if;
+
+  insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+  values (uid, 'end_roster_link',
+          case when p_kind = 'company' then 'company_workers' else 'agency_workers' end,
+          p_worker_id,
+          jsonb_build_object(
+            'kind', p_kind,
+            'org_legacy_id', p_org_legacy_id,
+            'worker_id', p_worker_id,
+            'profile_id', v_profile,
+            'from_status', v_status,
+            'to_status', 'removed',
+            'actor_capacity', v_capacity,
+            'self_initiated', (v_profile = uid),
+            'engagement_ended', v_engagement,
+            'reason', v_reason));
+
+  return jsonb_build_object(
+    'outcome', 'removed',
+    'actor_capacity', v_capacity,
+    'engagement_ended', v_engagement is not null);
+end $$;
+
+revoke all on function public.end_roster_link_v1(text, uuid, uuid, text) from public, anon;
+grant execute on function public.end_roster_link_v1(text, uuid, uuid, text) to authenticated;

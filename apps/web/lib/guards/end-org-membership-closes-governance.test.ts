@@ -57,7 +57,15 @@ const REPLACED = [
   "membership_change_role_v1",
   "company_memberships_protect_last_owner",
   "erase_user_account_v3",
+  // The four removal gaps (owner order 2026-12-09).
+  "creator_governance_ended_v1",
+  "disband_team_v1",
+  "end_roster_link_v1",
 ] as const;
+/** The replaced functions that change governance and take the organization's lock. */
+const LOCKED = REPLACED.filter((n) => n !== "creator_governance_ended_v1" && n !== "end_roster_link_v1");
+/** The one internal function the migration creates (no client grant). */
+const HELPER = "membership_close_removed_access_v1";
 const LOCK = "pg_advisory_xact_lock(hashtextextended('org_governance:' ||";
 
 describe("20261210090000 — the engagement door closes the governance membership", () => {
@@ -81,12 +89,19 @@ describe("20261210090000 — the engagement door closes the governance membershi
     expect(migration).toContain("'4ed5f32659405877ccde5dea175688ae'"); // membership_demote_governance_v1
     expect(migration).toContain("'c83ad90600e14a89ce13da1609fb988c'"); // membership_actor_role_v1
     expect(migration).toContain("'e8ddba9621a9142def58c59ed00fbe65'"); // erase_user_account_v3
-    expect(code.match(/security definer/g) ?? []).toHaveLength(REPLACED.length);
+    expect(migration).toContain("'04463cff226f446172167171b8236bad'"); // creator_governance_ended_v1
+    expect(migration).toContain("'042a646305256ceaa59a2d3839cbe5fb'"); // disband_team_v1
+    expect(migration).toContain("'ce926caf9955f16381236b929ec68e7f'"); // end_roster_link_v1
+    // The internal step is new: created (not replaced), refused if it already exists.
+    expect(code.match(/\bcreate function public\./g) ?? []).toHaveLength(1);
+    expect(code).toContain(`create function public.${HELPER}(`);
+    expect(migration).toContain(`IF to_regprocedure('public.${HELPER}(uuid,uuid,uuid,text,boolean)') IS NOT NULL THEN`);
+    expect(code.match(/security definer/g) ?? []).toHaveLength(REPLACED.length + 1);
     expect(code).not.toMatch(/\bsecurity invoker\b/);
   });
 
   it("every replaced function takes the one organization governance lock before it decides", () => {
-    for (const name of REPLACED) {
+    for (const name of LOCKED) {
       const body = bodyOf(migration, name);
       expect(body, name).toContain(LOCK);
     }
@@ -218,6 +233,27 @@ describe("20261210090000 — the engagement door closes the governance membershi
     expect(bodyOf(rollback, "erase_user_account_v3")).toBe(bodyOf(erasure, "erase_user_account_v3"));
     const rb = codeOf(rollback);
     expect(rb.match(/create or replace function/g) ?? []).toHaveLength(REPLACED.length);
+    // Each restored body is main's latest revision, byte for byte.
+    expect(bodyOf(rollback, "creator_governance_ended_v1")).toBe(
+      bodyOf(read("supabase/migrations/20261122140000_demoted_owner_loses_owner_authority_v1.sql"), "creator_governance_ended_v1"),
+    );
+    expect(bodyOf(rollback, "end_roster_link_v1")).toBe(
+      bodyOf(read("supabase/migrations/20260919150000_end_roster_link_v1.sql"), "end_roster_link_v1"),
+    );
+    const disband = read("supabase/migrations/20261021120000_team_disband_closed_need_offers_v1.sql");
+    const disbandBody = (sql: string) => {
+      const c = codeOf(sql);
+      const open = c.indexOf("as $function$", c.indexOf("function public.disband_team_v1("));
+      return c.slice(open + "as $function$".length, c.indexOf("$function$", open + "as $function$".length)).trim();
+    };
+    expect(disbandBody(rollback)).toBe(disbandBody(disband));
+    // The internal step goes last, after every caller is restored without it.
+    expect(rb).toMatch(new RegExp(`drop function public\\.${HELPER}\\(uuid, uuid, uuid, text, boolean\\);\\s*$`));
+    for (const name of REPLACED) {
+      if (name === "disband_team_v1") continue; // pg_get_functiondef text, compared above
+      expect(bodyOf(rollback, name), name).not.toContain(HELPER);
+    }
+    expect(disbandBody(rollback)).not.toContain(HELPER);
     for (const name of REPLACED) {
       expect(rb).toContain(`create or replace function public.${name}(`);
       expect(rollback).toMatch(new RegExp(`<> '[0-9a-f]{32}' THEN\\s+RAISE EXCEPTION '${name} is not the 20261210090000 revision`));
@@ -433,5 +469,117 @@ describe("every function that ends an engagement is classified", () => {
       const sql = readFileSync(resolve(MIGRATIONS, last as string), "utf8");
       expect(sql).toContain("relationship_slug = 'employee'");
     }
+  });
+});
+
+/**
+ * Owner order 2026-12-09: the four removal gaps closed in the same migration. Behaviour is
+ * proven by the SQL regression cases T / K / K2 / W / U / V and the race cases D1 / D2.
+ */
+describe("20261210090000 — a removal ends every access the removed person no longer holds", () => {
+  // `create function` (new), so bodyOf's `create or replace` anchor is rewritten for it.
+  const helper = bodyOf(migration.replace(`create function public.${HELPER}(`, `create or replace function public.${HELPER}(`), HELPER);
+
+  it("one internal step, no client grant, status only, never a delete", () => {
+    for (const role of ["public", "anon", "authenticated"]) {
+      expect(code).toContain(`revoke all on function public.${HELPER}(uuid, uuid, uuid, text, boolean) from ${role};`);
+    }
+    expect(code).not.toMatch(new RegExp(`grant [^;]*${HELPER}`));
+    expect(helper).not.toMatch(/\bdelete\s+from\b/);
+    const writes = [...helper.matchAll(/\b(insert\s+into|update|delete\s+from)\s+(?:public\.)?([a-z_]+)/g)].map(
+      (m) => `${m[1].replace(/\s+/g, " ")} ${m[2]}`,
+    );
+    expect([...new Set(writes)].sort()).toEqual([
+      "insert into audit_logs",
+      "update company_memberships",
+      "update conversation_participants",
+    ]);
+  });
+
+  it("gap 1: conversations close only once nothing ties the person to the organization", () => {
+    expect(helper).toMatch(/set revoked_at = now\(\),\s+revoked_by = p_actor/);
+    expect(helper).toContain("'conversation_participant_revoked', 'conversations'");
+    expect(helper).toContain("and c.created_by <> p_profile_id");
+    expect(helper).toContain("c.source_type in ('scouting', 'demand_interest')");
+    expect(helper).toContain("c.source_type = 'accepted_booking'");
+    expect(helper).toContain("c.kind = 'team'");
+    // Direct threads and received work instructions stay the person's own.
+    expect(helper).not.toContain("c.kind = 'direct'");
+    expect(helper).not.toContain("project_id");
+    // Fully removed: no live membership, no live engagement, not the owner pointer.
+    expect(helper).toMatch(
+      /m\.status in \('invited', 'active'\)\)\s+and not exists \(\s+select 1 from public\.engagement_contexts ec[\s\S]*?ec\.status in \('active', 'paused'\)\)\s+and not exists \(\s+select 1 from public\.organizations o[\s\S]*?o\.owner_profile_id = p_profile_id\) then/,
+    );
+  });
+
+  it("gap 2: a plain member membership ends with the last live engagement", () => {
+    expect(helper).toMatch(
+      /if coalesce\(p_close_member, false\) and not exists \(\s+select 1 from public\.engagement_contexts ec[\s\S]*?ec\.status in \('active', 'paused'\)\) then/,
+    );
+    expect(helper).toMatch(/set status = 'revoked', revoked_at = now\(\)\s+where id = v_m\.id\s+and role = 'member'/);
+    expect(helper).toContain("'revoked_role',       'member'");
+  });
+
+  it("every removal door runs the step; the engagement door closes members only on a live removal", () => {
+    expect(bodyOf(migration)).toMatch(
+      /if v_status <> 'ended' or v_revoked > 0 then\s+v_closed := public\.membership_close_removed_access_v1\(\s+v_org, v_profile, uid, 'end_org_membership', v_status <> 'ended'\);/,
+    );
+    expect(bodyOf(migration)).toContain("'member_memberships_revoked', v_members");
+    expect(bodyOf(migration)).toContain("'conversations_revoked', v_convs");
+    expect(bodyOf(migration, "membership_revoke_v1")).toMatch(
+      /perform public\.membership_close_removed_access_v1\(\s+m\.organization_id, m\.profile_id, uid, 'membership_revoke', false\);/,
+    );
+    expect(bodyOf(migration, "membership_leave_v1")).toMatch(
+      /perform public\.membership_close_removed_access_v1\(\s+p_organization_id, uid, uid, 'membership_leave', false\);/,
+    );
+    expect(bodyOf(migration, "end_roster_link_v1")).toMatch(
+      /if v_engagement is not null then\s+perform public\.membership_close_removed_access_v1\(\s+v_org, v_profile, uid, 'end_roster_link', true\);/,
+    );
+    expect(bodyOf(migration, "disband_team_v1")).toMatch(
+      /v_closed := public\.membership_close_removed_access_v1\(\s+p_team_id, v_person, uid, 'disband_team_v1', false\);/,
+    );
+  });
+
+  it("gap 3: the creator check ends with the owner engagement unless the creator is a current owner", () => {
+    const ended = bodyOf(migration, "creator_governance_ended_v1");
+    expect(ended).toMatch(/r\.status = 'revoked'\s+and r\.accepted_at is not null/);
+    expect(ended).toContain("and d.role not in ('owner', 'admin'))");
+    expect(ended).toMatch(/e\.relationship_slug = 'owner'\s+and e\.status = 'ended'\)/);
+    expect(ended).toMatch(/a\.relationship_slug = 'owner'\s+and a\.status = 'active'\)/);
+    expect(ended).toMatch(/n\.profile_id = auth\.uid\(\)\s+and n\.status = 'active'\)/);
+    expect(ended).toMatch(/o\.owner_profile_id = auth\.uid\(\)\)\)/);
+    expect(code).toContain("revoke all on function public.creator_governance_ended_v1(uuid) from public, anon;");
+    expect(code).toContain("grant execute on function public.creator_governance_ended_v1(uuid) to authenticated;");
+  });
+
+  it("gap 4: a disbanded brigade ends every membership but the owner pointer's, never the last owner", () => {
+    const disband = bodyOf(migration, "disband_team_v1");
+    expect(disband.indexOf(LOCK)).toBeGreaterThan(disband.indexOf("return 'already_disbanded';"));
+    expect(disband).toContain("and ec.status in ('active', 'paused')");
+    expect(disband).toMatch(/m\.status = 'active'\s+and m\.profile_id is distinct from v_team\.owner_profile_id/);
+    expect(disband).toMatch(/continue when v_m\.role = 'owner' and not exists \(/);
+    expect(disband).toMatch(/public\.membership_close_governance_v1\(\s+p_team_id, v_m\.profile_id, uid, 'team_disbanded'\)/);
+    expect(disband).toContain("'memberships_revoked', v_revoked,");
+    expect(disband).not.toMatch(/\bdelete\s+from\b/);
+    // The earlier steps stay: open work refused, offers withdrawn, invitations revoked, archived.
+    for (const kept of [
+      "return 'has_open_work';",
+      "set status = 'withdrawn'",
+      "update public.invitations",
+      "and status = 'invited';",
+      "archived_reason = 'team_disbanded'",
+    ]) {
+      expect(disband, kept).toContain(kept);
+    }
+  });
+
+  it("the regression and race files carry the new cases", () => {
+    const regression = read("supabase/tests/20261210090000_end_org_membership_closes_governance_membership_regression.sql");
+    for (const c of ["FAIL T1", "FAIL T3 history", "FAIL K2", "FAIL W", "FAIL U1", "FAIL U2", "FAIL U3", "FAIL V"]) {
+      expect(regression, c).toContain(c);
+    }
+    const race = read("supabase/tests/20261210090000_end_org_membership_governance_race.sh");
+    expect(race).toContain("race D1 ");
+    expect(race).toContain("race D2 ");
   });
 });

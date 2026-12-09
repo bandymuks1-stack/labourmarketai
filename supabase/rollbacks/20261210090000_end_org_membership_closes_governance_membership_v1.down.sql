@@ -1,5 +1,6 @@
 -- ROLLBACK of 20261210090000: restore the exact production revisions (pg_get_functiondef,
--- production 2026-12-05) of the eight functions the forward migration replaces:
+-- production 2026-12-05) of the eleven functions the forward migration replaces, and drop the
+-- one internal function it creates (membership_close_removed_access_v1):
 --   end_org_membership_v1                  b2610f7d932b9c6d2d8fb5dab4aa0243 (20260802160000)
 --   grant_org_manager                      b3111237d4aa9efced30d986e17bd4b4 (20261121100000)
 --   membership_accept_v1                   55a44ff9a52aaca2edddd0a81f14b64a (20260806120000)
@@ -8,30 +9,36 @@
 --   membership_change_role_v1              f6bf6a78ac5e4bae5ac328c09864cc7d (20261122140000)
 --   company_memberships_protect_last_owner cbcd3d89e6e8cc50b955b14ab49872dd (20260806090000)
 --   erase_user_account_v3                  e8ddba9621a9142def58c59ed00fbe65 (20261109120000)
+--   creator_governance_ended_v1            04463cff226f446172167171b8236bad (20261122140000)
+--   disband_team_v1                        042a646305256ceaa59a2d3839cbe5fb (20261021120000)
+--   end_roster_link_v1                     ce926caf9955f16381236b929ec68e7f (20260919150000)
 -- Same signatures, same grants. Refuses to overwrite any revision other than 20261210090000:
 -- md5(pg_get_functiondef(...)) of each live function must equal the md5 of the definition the
 -- forward migration installs.
--- Data: memberships the forward version revoked STAY revoked. A rollback must never silently
--- re-grant authority that an owner removed; restore one only through membership_invite_v1.
+-- Data: memberships the forward version revoked STAY revoked, and conversation participations
+-- it ended stay ended. A rollback must never silently re-grant authority or access that a
+-- removal ended; restore a membership only through membership_invite_v1 and a participant
+-- only through add_conversation_participant_v1.
 --
 -- ROLLBACK PLAN (order):
 --   1. SQL first: apply this file through the owner channel (Supabase MCP apply_migration,
 --      never `supabase db push`). It is one statement set with no row change; its guard
 --      refuses unless every function is exactly the 20261210090000 revision.
---   2. Verify: md5(pg_get_functiondef(...)) of the eight functions equals the production
+--   2. Verify: md5(pg_get_functiondef(...)) of the eleven functions equals the production
 --      md5s in the forward migration's guard (end_org_membership_v1 b2610f7d...; the full
 --      list is the header above). The CI step "rollback round trip" proves this on a
 --      throwaway stack by re-applying the forward migration, whose guard checks them.
 --   3. Code: no revert needed. apps/web/lib/operations/org-membership.ts reads only
---      `outcome` (the additive `governance_memberships_revoked` key is ignored) and maps
+--      `outcome` (the additive `governance_memberships_revoked`, `member_memberships_revoked`
+--      and `conversations_revoked` keys are ignored) and maps
 --      every database error to the same generic refusal, so it works with both revisions.
 --      If the code is reverted too, revert it after this file; either order is safe.
 --   4. Record the rollback in docs/APPLIED_LEDGER.md and the coordination register.
--- After a rollback the removed-manager defect returns for new removals; memberships already
--- revoked stay revoked.
+-- After a rollback the removed-manager defect and the four removal gaps return for new
+-- removals; memberships and conversation participations already ended stay ended.
 DO $guard$
 BEGIN
-  IF md5(pg_get_functiondef('public.end_org_membership_v1(uuid,text)'::regprocedure)) <> 'bdd5474e77199bb02df1a3623c16cf2f' THEN
+  IF md5(pg_get_functiondef('public.end_org_membership_v1(uuid,text)'::regprocedure)) <> 'b859dc191a4f8cbbdf12494f06174480' THEN
     RAISE EXCEPTION 'end_org_membership_v1 is not the 20261210090000 revision; review required';
   END IF;
   IF md5(pg_get_functiondef('public.grant_org_manager(uuid,uuid,text)'::regprocedure)) <> '5624528faab8cd44ec8e84eb1cf3ec60' THEN
@@ -40,10 +47,10 @@ BEGIN
   IF md5(pg_get_functiondef('public.membership_accept_v1(uuid)'::regprocedure)) <> '5640b3f62ee69baf92d0cf697752404d' THEN
     RAISE EXCEPTION 'membership_accept_v1 is not the 20261210090000 revision; review required';
   END IF;
-  IF md5(pg_get_functiondef('public.membership_revoke_v1(uuid)'::regprocedure)) <> '6c1eddf6eae3dd612aaa25f35ea632aa' THEN
+  IF md5(pg_get_functiondef('public.membership_revoke_v1(uuid)'::regprocedure)) <> 'eb4e954de8712355ebbadcfdc3bfe7e7' THEN
     RAISE EXCEPTION 'membership_revoke_v1 is not the 20261210090000 revision; review required';
   END IF;
-  IF md5(pg_get_functiondef('public.membership_leave_v1(uuid)'::regprocedure)) <> 'b2044cb608e8a8aeab9615e275296519' THEN
+  IF md5(pg_get_functiondef('public.membership_leave_v1(uuid)'::regprocedure)) <> '2d61c88e77377d72ca9c007f3f5f9984' THEN
     RAISE EXCEPTION 'membership_leave_v1 is not the 20261210090000 revision; review required';
   END IF;
   IF md5(pg_get_functiondef('public.membership_change_role_v1(uuid,text)'::regprocedure)) <> '59cf9e9b79ab4d7db33a9368f5d83ede' THEN
@@ -54,6 +61,18 @@ BEGIN
   END IF;
   IF md5(pg_get_functiondef('public.erase_user_account_v3(uuid,text,uuid)'::regprocedure)) <> 'f2c1896dd46f13fc8f9d1617cd5c52f0' THEN
     RAISE EXCEPTION 'erase_user_account_v3 is not the 20261210090000 revision; review required';
+  END IF;
+  IF md5(pg_get_functiondef('public.creator_governance_ended_v1(uuid)'::regprocedure)) <> '421076c52d9dee605353fc3c3b03af82' THEN
+    RAISE EXCEPTION 'creator_governance_ended_v1 is not the 20261210090000 revision; review required';
+  END IF;
+  IF md5(pg_get_functiondef('public.disband_team_v1(uuid)'::regprocedure)) <> '6ae147ece29eaa112eb11c7f7b4054e1' THEN
+    RAISE EXCEPTION 'disband_team_v1 is not the 20261210090000 revision; review required';
+  END IF;
+  IF md5(pg_get_functiondef('public.end_roster_link_v1(text,uuid,uuid,text)'::regprocedure)) <> 'e52a9b30a9aa8d373800498351251487' THEN
+    RAISE EXCEPTION 'end_roster_link_v1 is not the 20261210090000 revision; review required';
+  END IF;
+  IF md5(pg_get_functiondef('public.membership_close_removed_access_v1(uuid,uuid,uuid,text,boolean)'::regprocedure)) <> 'a6e0557aa67461cc5ee5e772eb185e04' THEN
+    RAISE EXCEPTION 'membership_close_removed_access_v1 is not the 20261210090000 revision; review required';
   END IF;
 END
 $guard$;
@@ -652,3 +671,292 @@ end;
 $$;
 revoke all on function public.erase_user_account_v3(uuid, text, uuid) from public, anon, authenticated;
 grant execute on function public.erase_user_account_v3(uuid, text, uuid) to service_role;
+
+-- ── creator_governance_ended_v1: the 20261122140000 revision ────────────
+create or replace function public.creator_governance_ended_v1(p_organization_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path to 'public'
+as $$
+  select p_organization_id is not null
+     and (
+       -- ended: an accepted membership revoked, and no active one
+       (exists (
+          select 1 from public.company_memberships r
+           where r.organization_id = p_organization_id
+             and r.profile_id = auth.uid()
+             and r.status = 'revoked'
+             and r.accepted_at is not null)
+        and not exists (
+          select 1 from public.company_memberships l
+           where l.organization_id = p_organization_id
+             and l.profile_id = auth.uid()
+             and l.status = 'active'))
+       -- demoted: the active membership names a role below admin
+       or exists (
+          select 1 from public.company_memberships d
+           where d.organization_id = p_organization_id
+             and d.profile_id = auth.uid()
+             and d.status = 'active'
+             and d.role not in ('owner', 'admin'))
+     )
+$$;
+
+revoke all on function public.creator_governance_ended_v1(uuid) from public, anon;
+grant execute on function public.creator_governance_ended_v1(uuid) to authenticated;
+
+-- ── disband_team_v1: the 20261021120000 revision (its pg_get_functiondef text) ──
+CREATE OR REPLACE FUNCTION public.disband_team_v1(p_team_id uuid)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  uid       uuid := auth.uid();
+  v_team    public.organizations%rowtype;
+  v_ec      record;
+  v_out     text;
+  v_members int := 0;
+  v_invites int := 0;
+  v_member_invites int := 0;
+  v_offers  int := 0;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+
+  select * into v_team
+    from public.organizations o
+   where o.id = p_team_id
+     and o.owner_profile_id = uid
+     and o.organization_type = 'team';
+  if not found then
+    return 'not_found';
+  end if;
+  if v_team.archived_at is not null then
+    return 'already_disbanded';
+  end if;
+
+  -- CHANGED (20261021120000): serialise with hand_off_team_demand_offer_v1,
+  -- which locks the offer row. The brigade's open offers are locked first, so
+  -- a concurrent hand-off either finished before this check (its active
+  -- assignment refuses below) or finds the offer withdrawn afterwards
+  -- (offer_not_accepted).
+  perform 1 from public.team_demand_offers d
+    where d.team_org_id = p_team_id and d.status in ('offered', 'accepted')
+    order by d.id
+    for update;
+
+  if exists (select 1 from public.team_assignments a
+              where a.team_org_id = p_team_id and a.status = 'active')
+     or exists (select 1 from public.team_demand_offers d
+                  join public.customer_requests cr on cr.id = d.request_id
+                 where d.team_org_id = p_team_id and d.status in ('offered', 'accepted')
+                   -- CHANGED (20261021120000): an offer on a need its buyer has
+                   -- CLOSED is no longer open work.
+                   and cr.status <> 'closed')
+     or exists (select 1 from public.team_enquiries e
+                 where e.team_org_id = p_team_id and e.status = 'created') then
+    return 'has_open_work';
+  end if;
+
+  begin
+    for v_ec in
+      select ec.id
+        from public.engagement_contexts ec
+       where ec.organization_id = p_team_id
+         and ec.status = 'active'
+         -- The owner's own 'owner' engagement stays: end_org_membership_v1
+         -- refuses the last owner by design, and an archived organization is
+         -- already left out of every workspace read with its memberships kept
+         -- as history (lib/company/archived-organizations.ts) — the same
+         -- treatment the 2026-09-23 org consolidation gave archived orgs.
+         and ec.profile_id is distinct from v_team.owner_profile_id
+       order by ec.created_at
+    loop
+      v_out := public.end_engagement_lifecycle_v1(v_ec.id::text, 'other', 'team_disbanded');
+      if v_out not in ('ended', 'already_ended') then
+        raise exception 'member_end_failed:%', v_out using errcode = 'P0001';
+      end if;
+      v_members := v_members + 1;
+    end loop;
+
+    -- CHANGED (20261021120000): every open offer left here is on a need its
+    -- buyer CLOSED (checked above). It is withdrawn with the brigade, so no
+    -- later hand-off can assign a disbanded brigade. Rows are kept.
+    update public.team_demand_offers
+       set status = 'withdrawn'
+     where team_org_id = p_team_id
+       and status in ('offered', 'accepted');
+    get diagnostics v_offers = row_count;
+
+    -- An invitation into a disbanded brigade is dead: every pending link
+    -- (any invitation type addressed to this organization) and every pending
+    -- governance invitation is revoked. Rows are kept as history.
+    update public.invitations
+       set status = 'revoked', revoked_at = now()
+     where organization_id = p_team_id
+       and status = 'pending';
+    get diagnostics v_invites = row_count;
+
+    update public.company_memberships
+       set status = 'revoked', revoked_at = now()
+     where organization_id = p_team_id
+       and status = 'invited';
+    get diagnostics v_member_invites = row_count;
+
+    update public.organizations
+       set archived_at = now(),
+           archived_reason = 'team_disbanded'
+     where id = p_team_id
+       and archived_at is null;
+
+    insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+    values (uid, 'disband_team_v1', 'organizations', p_team_id,
+      jsonb_build_object(
+        'organization_type', 'team',
+        'members_ended', v_members,
+        'invitations_revoked', v_invites,
+        'membership_invitations_revoked', v_member_invites,
+        'closed_need_offers_withdrawn', v_offers,
+        'result', 'disbanded'));
+  exception when sqlstate 'P0001' then
+    -- Subtransaction rolled back: every membership ended above is restored.
+    return 'member_end_failed';
+  end;
+
+  return 'disbanded';
+end $function$;
+
+revoke all on function public.disband_team_v1(uuid) from public;
+revoke all on function public.disband_team_v1(uuid) from anon;
+grant execute on function public.disband_team_v1(uuid) to authenticated;
+
+-- ── end_roster_link_v1: the 20260919150000 revision ─────────────────────
+create or replace function public.end_roster_link_v1(
+  p_kind          text,
+  p_org_legacy_id uuid,
+  p_worker_id     uuid,
+  p_reason        text default null
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  uid            uuid := auth.uid();
+  v_reason       text := nullif(btrim(coalesce(p_reason, '')), '');
+  v_status       text;
+  v_profile      uuid;
+  v_capacity     text;
+  v_org          uuid;
+  v_engagement   uuid;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  if p_kind is null or p_kind not in ('company', 'agency') then
+    return jsonb_build_object('outcome', 'invalid');
+  end if;
+  if p_org_legacy_id is null or p_worker_id is null then
+    return jsonb_build_object('outcome', 'not_found');
+  end if;
+  if v_reason is not null and char_length(v_reason) > 500 then
+    v_reason := left(v_reason, 500);
+  end if;
+
+  -- The subject: the worker row's own profile.
+  select w.profile_id into v_profile from public.workers w where w.id = p_worker_id;
+
+  -- ROW LOCK on the link, per kind.
+  if p_kind = 'company' then
+    select cw.status into v_status
+      from public.company_workers cw
+     where cw.company_id = p_org_legacy_id and cw.worker_id = p_worker_id
+       for update;
+  else
+    select aw.status into v_status
+      from public.agency_workers aw
+     where aw.agency_id = p_org_legacy_id and aw.worker_id = p_worker_id
+       for update;
+  end if;
+  if not found then
+    return jsonb_build_object('outcome', 'not_found');
+  end if;
+
+  -- ── Authority ladder (the end_org_membership_v1 shape) ────────────────────
+  if public.is_admin() then
+    v_capacity := 'admin';
+  elsif (p_kind = 'company' and public.owns_company(p_org_legacy_id))
+     or (p_kind = 'agency'  and public.owns_agency(p_org_legacy_id)) then
+    v_capacity := 'owner';
+  elsif v_profile is not null and v_profile = uid then
+    v_capacity := 'self';
+  else
+    -- No standing: indistinguishable from a link that does not exist.
+    return jsonb_build_object('outcome', 'not_found');
+  end if;
+
+  -- ── Idempotency ───────────────────────────────────────────────────────────
+  if v_status = 'removed' then
+    return jsonb_build_object('outcome', 'already_removed');
+  end if;
+
+  -- ── The state change. Never a DELETE. ─────────────────────────────────────
+  if p_kind = 'company' then
+    update public.company_workers
+       set status = 'removed', journal_review_enabled = false, updated_at = now()
+     where company_id = p_org_legacy_id and worker_id = p_worker_id;
+    select o.id into v_org from public.organizations o where o.legacy_company_id = p_org_legacy_id limit 1;
+  else
+    update public.agency_workers
+       set status = 'removed', journal_review_enabled = false, updated_at = now()
+     where agency_id = p_org_legacy_id and worker_id = p_worker_id;
+    select o.id into v_org from public.organizations o where o.legacy_agency_id = p_org_legacy_id limit 1;
+  end if;
+
+  -- The membership the acceptance provisioned ends with the link it came from.
+  if v_org is not null and v_profile is not null then
+    update public.engagement_contexts
+       set status = 'ended',
+           ended_at = coalesce(ended_at, current_date),
+           journal_review_enabled = false,
+           is_primary = false,
+           updated_at = now()
+     where profile_id = v_profile
+       and organization_id = v_org
+       and relationship_slug = 'employee'
+       and status = 'active'
+    returning id into v_engagement;
+  end if;
+
+  insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+  values (uid, 'end_roster_link',
+          case when p_kind = 'company' then 'company_workers' else 'agency_workers' end,
+          p_worker_id,
+          jsonb_build_object(
+            'kind', p_kind,
+            'org_legacy_id', p_org_legacy_id,
+            'worker_id', p_worker_id,
+            'profile_id', v_profile,
+            'from_status', v_status,
+            'to_status', 'removed',
+            'actor_capacity', v_capacity,
+            'self_initiated', (v_profile = uid),
+            'engagement_ended', v_engagement,
+            'reason', v_reason));
+
+  return jsonb_build_object(
+    'outcome', 'removed',
+    'actor_capacity', v_capacity,
+    'engagement_ended', v_engagement is not null);
+end $$;
+
+revoke all on function public.end_roster_link_v1(text, uuid, uuid, text) from public, anon;
+grant execute on function public.end_roster_link_v1(text, uuid, uuid, text) to authenticated;
+
+-- ── The internal function the forward migration created. No restored function calls it.
+drop function public.membership_close_removed_access_v1(uuid, uuid, uuid, text, boolean);

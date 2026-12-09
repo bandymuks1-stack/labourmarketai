@@ -14,6 +14,9 @@
 #      memberships.
 #   C  membership_accept_v1 vs revocation / cancellation: 'accepted' and its
 #      audit row only when the accept changed the row.
+#   D  disband_team_v1 vs membership_revoke_v1 in a brigade: the disband takes the same
+#      lock and decides on the memberships after the wait; every membership but the
+#      owner pointer's ends either way.
 #   Z  account erasure (erase_user_account_v3, whose cascade deletes the person's
 #      owner membership and fires the last-owner trigger) vs a revocation of that
 #      membership: one lock order (organization lock, then rows) on both sides, so
@@ -62,7 +65,7 @@ select '00000000-0000-0000-0000-000000000000', ('${X}' || s)::uuid, 'authenticat
        '', '', '', '', '', '', '', '', 0, false
   from unnest(array['00e0','0001','0002','0003','0004','00a1','00a2','00b1','00b2',
                     '0102','0103','0202','0203','0302','0303','0402','0403',
-                    '0501','0502','0503','0601','0602']) as s;
+                    '0501','0502','0503','0601','0602','0801','0802','0901','0902']) as s;
 insert into public.profiles (id, email)
 select u.id, u.email from auth.users u where u.id::text like '${X}%'
 on conflict (id) do nothing;
@@ -71,6 +74,10 @@ on conflict (id) do nothing;
 insert into public.organizations (id, organization_type, owner_profile_id, display_name)
 select ('${X}' || o)::uuid, 'company', '${P}'::uuid, 'Governance race ' || o
   from unnest(array['a000','a100','a200','a300','a400','a600','a700']) as o;
+-- D1 / D2: two brigades (organization_type 'team') that disband.
+insert into public.organizations (id, organization_type, owner_profile_id, display_name)
+select ('${X}' || o)::uuid, 'team', '${P}'::uuid, 'Governance race brigade ' || o
+  from unnest(array['a800','a900']) as o;
 insert into public.engagement_contexts (profile_id, organization_id, relationship_slug, status, hash_self)
 select o.owner_profile_id, o.id, 'owner', 'active', md5(o.id::text || ':owner')
   from public.organizations o
@@ -114,6 +121,13 @@ values ('${X}c601', '${X}0601', 'Account deletion', 'approved', '{"privacy_reque
 insert into public.privacy_erasure_confirmations_v1 (request_id, profile_id, method, note)
 values ('${X}c601', '${X}0601', 'owner_written_approval', 'governance race test'),
        ('${X}c602', '${X}0602', 'owner_written_approval', 'governance race test');
+
+-- D1 / D2: a co-owner and an admin by membership only in each brigade.
+insert into public.company_memberships (id, organization_id, profile_id, role, status, accepted_at, source)
+values ('${X}f801', '${X}a800', '${X}0801', 'owner', 'active', now(), 'test'),
+       ('${X}f802', '${X}a800', '${X}0802', 'admin', 'active', now(), 'test'),
+       ('${X}f901', '${X}a900', '${X}0901', 'owner', 'active', now(), 'test'),
+       ('${X}f902', '${X}a900', '${X}0902', 'admin', 'active', now(), 'test');
 
 -- L1..L4: two owner memberships each; the pointer holds 'admin', so those two
 -- are the organization's only owner memberships.
@@ -292,6 +306,20 @@ race C3 "$P" "public.membership_cancel_invite_v1('${X}f503')" "${X}0503" "public
 [ "$FIRST" = cancelled ] && [ "$SECOND" = not_invited ] || fail "C3: $FIRST / $SECOND"
 [ "$(mstatus f503)" = manager:revoked ] && [ "$(accepts f503)" = 0 ] || fail "C3: accept audited or row changed"
 echo "PASS C3 cancel first: accept waited on the row, answered not_invited, no accept audit"
+
+# ── D. a disbanding brigade and a revocation: one lock, every membership ends ──
+brigade_live() { q "select count(*) from public.company_memberships where organization_id = '${X}$1'
+                     and status = 'active' and profile_id <> '${P}'"; }
+race D1 "$P" "public.disband_team_v1('${X}a800')" "$P" "public.membership_revoke_v1('${X}f802')"
+[ "$FIRST" = disbanded ] && [ "$SECOND" = not_active ] || fail "D1: $FIRST / $SECOND"
+[ "$(brigade_live a800)" = 0 ] && [ "$(owners a800)" = 1 ] || fail "D1: live $(brigade_live a800), owners $(owners a800)"
+echo "PASS D1 disband first: the revoke waited and found the membership already ended"
+
+race D2 "$P" "public.membership_revoke_v1('${X}f902')" "$P" "public.disband_team_v1('${X}a900')"
+[ "$FIRST" = revoked ] && [ "$SECOND" = disbanded ] || fail "D2: $FIRST / $SECOND"
+[ "$(brigade_live a900)" = 0 ] && [ "$(owners a900)" = 1 ] && [ "$(mstatus f901)" = owner:revoked ] \
+  || fail "D2: live $(brigade_live a900), owners $(owners a900), co-owner $(mstatus f901)"
+echo "PASS D2 revoke first: the disband waited, then ended the remaining memberships"
 
 # ── Z. account erasure vs revocation: one lock order, never a deadlock ───
 # The erasure runs as the database owner (the service runner's path); the token

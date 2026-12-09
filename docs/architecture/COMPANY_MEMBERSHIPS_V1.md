@@ -61,8 +61,9 @@ company profile). It is NOT employment:
   (or `end_engagement_lifecycle_v1`, which calls it) revokes their live
   governance membership (`owner` / `admin` / `manager` / `external_manager`,
   status `revoked`, row kept), or is refused as `last_owner` when it is the
-  organization's last owner membership (20261210090000). A `member`
-  membership is not governance and is not touched. Pausing is not access: a
+  organization's last owner membership (20261210090000). A plain `member`
+  membership ends with the person's last live (active or paused) engagement
+  in the organization (see the removal bullet below). Pausing is not access: a
   paused governance engagement ends with a live removal. A repeat closes paused
   siblings only after repairing a stale membership and only when every paused
   sibling predates the original end and has stayed unchanged since then. Mixed
@@ -91,6 +92,27 @@ company profile). It is NOT employment:
   against the wall clock after both waits. An expired authorization stays unused.
   For a valid token, `consumed_at = now()` identifies the executing transaction
   to the evidence guard until the executor records its outcome.
+- a removal ends every access the person no longer holds (owner order
+  2026-12-09, 20261210090000), through one internal step
+  (`membership_close_removed_access_v1`, no client grant) that every removal
+  door runs: `end_org_membership_v1` (and `end_engagement_lifecycle_v1`),
+  `membership_revoke_v1`, `membership_leave_v1`, `disband_team_v1` and
+  `end_roster_link_v1`. (1) Once the person holds no live membership, no live
+  engagement and not the owner pointer, their participation ends
+  (`revoked_at` / `revoked_by`, row kept, own messages kept) in the
+  organization's conversations they did not create: threads stamped as about
+  its demands or bookings (not their own booking) and `team` threads its people
+  created, unless the two still share another live organization. Direct
+  threads and received work instructions stay theirs. (2) A plain `member`
+  membership ends with the last live engagement on the engagement and roster
+  doors; a member who still works there keeps it, and a demotion to `member`
+  is not a removal. (3) The company creator's owner rights
+  (`owns_company` / `owns_agency` through `creator_governance_ended_v1`) end
+  when their owner engagement ended and nothing current remains (no active
+  owner engagement, no active membership, not the owner pointer); a current
+  owner keeps them. (4) Disbanding a brigade ends active and paused
+  engagements and every remaining active membership but the owner pointer's
+  (never the last owner membership), and closes the brigade's conversations.
 - membership creates NO project assignment and ends none;
 - membership never alters the person's identity (no `profiles` /
   `profile_roles` writes);
