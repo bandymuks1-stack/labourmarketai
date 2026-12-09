@@ -693,8 +693,10 @@ sessions on reserve, resume, transfer or release. The single executor writes
 one signed register snapshot in #3265. Both existing gates verify its pinned
 App identity and signature. Unsigned App or machine-user comments grant no
 slots. Only the existing owner path can authorize an owner-only exception.
-Agents check their session against the same register and use their own
-identity for branch and PR work.
+Agents check their session against the same register. Activating #3801 does
+not give agents their own GitHub identity: until the owner completes identity
+separation (OI-172), agents still act through the owner's account, and they
+use their own identity for branch and PR work only after that separation.
 
 ```text
 WIP: OI-123 fix/example session-id ACTIVE

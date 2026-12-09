@@ -230,7 +230,7 @@ const webFlowId = 19864447;
 const maxPullCommits = 250; // GitHub's pulls/{n}/commits returns at most 250.
 const maxPullFiles = 3000; // GitHub's pulls/{n}/files returns at most 3000.
 const dependabotVerified = new WeakSet();
-const lockFile = /^(?:pnpm-lock\.yaml|package-lock\.json|yarn\.lock|\.github\/dependabot\.yml)$/;
+const lockFile = /^(?:pnpm-lock\.yaml|package-lock\.json|yarn\.lock)$/;
 const packageFile = /^(?:[A-Za-z0-9._@-]+\/)*package\.json$/;
 const workflowFile = /^\.github\/workflows\/[A-Za-z0-9._-]+\.ya?ml$/;
 // A workflow `uses:` line: prefix (indent, optional list dash), action path, ref,
@@ -360,8 +360,9 @@ function packageVersionPatch(patch) {
 function dependencyFile(file) {
   const name = file?.filename;
   if (typeof name !== "string" || (file.previous_filename !== undefined && file.previous_filename !== name)) return false;
-  if (lockFile.test(name)) return true;
+  // Only modified files: an added, removed or renamed lockfile or manifest is charged.
   if (file.status !== "modified") return false;
+  if (lockFile.test(name)) return true;
   if (packageFile.test(name)) return packageVersionPatch(file.patch);
   return workflowFile.test(name) && workflowPinPatch(file.patch);
 }
