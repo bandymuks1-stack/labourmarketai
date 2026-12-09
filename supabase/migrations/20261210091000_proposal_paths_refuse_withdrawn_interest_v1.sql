@@ -5,7 +5,10 @@
 -- SECURITY DEFINER functions; owner, grants and signatures unchanged) and
 -- grant-or-revoke (the existing grants re-stated; one addition: an explicit
 -- anon revoke on set_booking_response_deadline_v1, the same line the
--- rollback carries, so neither file leaves it reachable by anon).
+-- rollback carries, so neither file leaves it reachable by anon). The gate
+-- also reports data-dml twice: those are the UPDATE statements the existing
+-- function bodies already contain (they run only when a door is called);
+-- this migration itself writes, changes or deletes no row.
 -- Rollback: supabase/rollbacks/20261210091000_proposal_paths_refuse_withdrawn_interest_v1.down.sql
 -- Version: 20261210091000 (re-stamped 2026-12-09 so it sorts after every
 -- migration on main, the newest being 20261209120000). Earlier stamps of
