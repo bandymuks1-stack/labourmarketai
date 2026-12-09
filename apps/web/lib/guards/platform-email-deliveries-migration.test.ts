@@ -64,13 +64,16 @@ describe("the migration", () => {
   it("the closed sets match the application", () => {
     const delivery = app("lib/email/platform-email-delivery.ts");
     for (const kind of [
-      "company_registration_notice", "company_welcome", "intake_alert", "claim_immediate", "verification_immediate",
+      "company_registration_notice", "company_welcome", "intake_immediate", "claim_immediate", "verification_immediate",
       "intake_reminder", "intake_escalation", "claim_reminder", "claim_escalation",
       "verification_reminder", "verification_escalation",
     ]) {
       expect(sql).toContain(`'${kind}'`);
       expect(delivery).toContain(`"${kind}"`);
     }
+    // the mailbox-only request alert is retired: a stored request's arrival goes per operator
+    expect(sql).not.toContain("'intake_alert'");
+    expect(code(delivery)).not.toContain('"intake_alert"');
     for (const status of ["sending", "sent", "retry_wait", "failed", "suppressed"]) {
       expect(sql).toContain(`'${status}'`);
       expect(delivery).toContain(`"${status}"`);
@@ -227,17 +230,23 @@ describe("every send goes through the one delivery control", () => {
       expect(src).not.toMatch(/@labourmarket\.ai/);
     }
     const alert = code(app("lib/staffing/intake-alert.ts"));
-    expect(alert).toContain('deliverPlatformEmail({ kind: "intake_alert", subjectId: intakeId })');
+    // the arrival alert goes through the ONE per-operator path, never straight to a mailbox
+    expect(alert).toContain("raiseIntakeArrivalAlert(intakeId)");
+    expect(alert).not.toContain("deliverPlatformEmail(");
+    const store = code(app("lib/email/platform-email-delivery-store.ts"));
+    const arrival = store.slice(store.indexOf("export async function raiseIntakeArrivalAlert"));
+    expect(arrival.slice(0, arrival.indexOf("\n}\n"))).toMatch(/raiseOperatorAlerts\(\s*d,\s*\[\{ entity: "company_need_public_intakes"/);
   });
 
   it("an internal notice's recipient is configuration; a request's sender is never a recipient", () => {
     const store = code(app("lib/email/platform-email-delivery-store.ts"));
     expect(store).toContain('addressFromEnv("LM_OWNER_NOTIFY_EMAIL", env)');
     expect(store).toContain('addressFromEnv("LM_SUPPORT_REPLY_TO", env)');
-    // the composed recipients: the owner mailbox (registration notice, request
-    // alert), the proven account (welcome), and for an operator alert the entitled
-    // operator from the one lookup — or, with nobody entitled, the owner mailbox
-    expect(store.match(/\bto: ownerNotifyAddress\(env\)/g)).toHaveLength(2);
+    // the composed recipients: the owner mailbox (registration notice), the proven
+    // account (welcome), and for an operator alert (a request's arrival included) the
+    // entitled operator from the one lookup — or, with nobody entitled, the owner mailbox
+    expect(store.match(/\bto: ownerNotifyAddress\(env\)/g)).toHaveLength(1);
+    expect(store.match(/\blet to = ownerNotifyAddress\(env\);/g)).toHaveLength(1);
     expect(store.match(/\blet to = ownerNotifyAddress\(env\);/g)).toHaveLength(1);
     expect(store.match(/\bto = person\.email;/g)).toHaveLength(1);
     expect(store.match(/\bto: address\b/g)).toHaveLength(1);
@@ -350,7 +359,7 @@ describe("the operator alerts are part of the one mechanism", () => {
     expect(shared).toContain("waitingStage(waited, overdueHours) !== null");
     // an operator alert is never sent without the record (it would repeat every run)
     const core = code(app("lib/email/platform-email-delivery.ts"));
-    expect(core).toMatch(/UNRECORDED_FALLBACK[^;]*new Set<DeliveryKind>\(\["company_registration_notice", "intake_alert"\]\)/);
+    expect(core).toMatch(/UNRECORDED_FALLBACK[^;]*new Set<DeliveryKind>\(\["company_registration_notice"\]\)/);
     // one event per alert, stage, round and recipient
     expect(core).toContain("if (recipientId) key += `:${recipientId.toLowerCase()}`;");
   });

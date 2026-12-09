@@ -3151,7 +3151,7 @@
         "kind": {
           "company_registration_notice": "Avisering om nytt företag",
           "company_welcome": "Välkomstmejl till ett företag",
-          "intake_alert": "Avisering om ny förfrågan",
+          "intake_immediate": "Avisering om ny förfrågan",
           "intake_reminder": "Väntande förfrågan: påminnelse",
           "intake_escalation": "Väntande förfrågan: eskalering",
           "claim_reminder": "Väntande företagsövertagande: påminnelse",

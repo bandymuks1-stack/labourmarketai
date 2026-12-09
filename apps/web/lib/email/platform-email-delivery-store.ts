@@ -12,7 +12,8 @@ import "server-only";
  * a stored request) or from the delivery record itself.
  *
  * CONFIGURATION (server env, no code change to move a mailbox):
- *   LM_OWNER_NOTIFY_EMAIL   where registration notices and request alerts go
+ *   LM_OWNER_NOTIFY_EMAIL   where registration notices go, and operator alerts
+ *                           when no operator is entitled
  *                           (default info@labourmarket.ai)
  *   LM_SUPPORT_REPLY_TO     Reply-To on the welcome e-mail
  *                           (default info@labourmarket.ai)
@@ -371,6 +372,22 @@ export function createComposer(getDb: () => Db = createAdminClient, env: Record<
         if (!person) return { kind: "skip", reason: "recipient_not_entitled" };
         to = person.email;
       }
+      if (row.kind === "intake_immediate") {
+        // A stored request's arrival: which door it came through and whether it is a
+        // test, read from the live row. The company name is read ONLY to see whether
+        // it starts with the test mark; the name itself never enters the e-mail.
+        const { data, error } = await any.from("company_need_public_intakes").select("id, source_path, company_name").eq("id", row.subjectId).maybeSingle();
+        if (error) return { kind: "cannot", reason: "intake_unreadable", retryable: true };
+        if (!data) return { kind: "skip", reason: "no_longer_waiting" };
+        const door = requestDoorFromSourcePath(data.source_path as string | null);
+        const built = intakeAlertEmail({
+          title: door ? requestDoorOperatorTitle(door) : "Įmonės poreikio užklausa",
+          queueUrl: `${CANONICAL_ORIGIN}${ADMIN_QUEUE_PATH}#${row.subjectId}`,
+          siteUrl: CANONICAL_ORIGIN,
+          synthetic: isSyntheticIntake(data.company_name as string | null),
+        });
+        return { kind: "send", email: { to, ...built, headers: { [NOTIFICATION_HEADER]: door ? "request" : "company-need" } } };
+      }
       const reviewUrl =
         prefix === "intake"
           ? `${CANONICAL_ORIGIN}${ADMIN_QUEUE_PATH}#${row.subjectId}`
@@ -392,26 +409,6 @@ export function createComposer(getDb: () => Db = createAdminClient, env: Record<
       return {
         kind: "send",
         email: { to, ...built, headers: { [NOTIFICATION_HEADER]: `operator-${stage}` } },
-      };
-    }
-
-    if (row.kind === "intake_alert") {
-      const { data, error } = await any.from("company_need_public_intakes").select("id, source_path, company_name").eq("id", row.subjectId).maybeSingle();
-      if (error) return { kind: "cannot", reason: "intake_unreadable", retryable: true };
-      if (!data) return { kind: "cannot", reason: "intake_gone", retryable: false };
-      const door = requestDoorFromSourcePath(data.source_path as string | null);
-      const title = door ? requestDoorOperatorTitle(door) : "Įmonės poreikio užklausa";
-      // The company name is read ONLY to see whether it starts with the test mark;
-      // the name itself never enters the e-mail.
-      const built = intakeAlertEmail({
-        title,
-        queueUrl: `${CANONICAL_ORIGIN}${ADMIN_QUEUE_PATH}#${row.subjectId}`,
-        siteUrl: CANONICAL_ORIGIN,
-        synthetic: isSyntheticIntake(data.company_name as string | null),
-      });
-      return {
-        kind: "send",
-        email: { to: ownerNotifyAddress(env), ...built, headers: { [NOTIFICATION_HEADER]: door ? "request" : "company-need" } },
       };
     }
 
@@ -539,12 +536,41 @@ export async function runPlatformEmailSweep(): Promise<SweepResult> {
       d,
       waiting,
       (h) => waitingStage(h, overdueHours),
-      recipientsOverride ?? (async (entity, stage) => (await readOperatorRecipients(entity, stage)).map((r) => r.profileId)),
+      recipientLookup(),
     );
     return { kind: "ok", report, operatorAlerts };
   } catch (e) {
     return { kind: "unavailable", code: e instanceof DeliveryRecordUnavailable ? e.code : "error" };
   }
+}
+
+/**
+ * A stored no-signup request (a landing request door or the /company-need form):
+ * its arrival alert, `intake_immediate`, to EACH operator entitled now — the SAME
+ * path the sweep uses (one recipient lookup, one event per recipient, the
+ * administration mailbox only when nobody is entitled). A repeat of the same row
+ * raises nothing: its keys are already recorded. If it cannot be raised now (the
+ * record or the lookup is unavailable), the request stays waiting and the next
+ * sweep raises it — once. Null = not raised now. Never throws.
+ */
+export async function raiseIntakeArrivalAlert(intakeId: string): Promise<OperatorAlertReport | null> {
+  try {
+    const d = override ?? deps();
+    const now = (d.now ?? Date.now)();
+    return await raiseOperatorAlerts(
+      d,
+      [{ entity: "company_need_public_intakes", entityId: intakeId.toLowerCase(), since: new Date(now).toISOString(), generation: null }],
+      () => null,
+      recipientLookup(),
+    );
+  } catch {
+    console.warn("[email/delivery] arrival alert not raised now; the sweep raises it");
+    return null;
+  }
+}
+
+function recipientLookup(): RecipientLookup {
+  return recipientsOverride ?? (async (entity, stage) => (await readOperatorRecipients(entity, stage)).map((r) => r.profileId));
 }
 
 export type DeliveryProblem = {

@@ -1425,7 +1425,7 @@
         "kind": {
           "company_registration_notice": "Teade uuest ettevõttest",
           "company_welcome": "Tervituskiri ettevõttele",
-          "intake_alert": "Teade uuest päringust",
+          "intake_immediate": "Teade uuest päringust",
           "intake_reminder": "Ootel päring: meeldetuletus",
           "intake_escalation": "Ootel päring: eskaleerimine",
           "claim_reminder": "Ootel ettevõtte ülevõtmine: meeldetuletus",

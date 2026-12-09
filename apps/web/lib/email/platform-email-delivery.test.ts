@@ -137,9 +137,9 @@ describe("T1 — a company registration is notified once and recorded", () => {
 describe("T6 — one event never sends twice", () => {
   it("a second call for the same event sends nothing", async () => {
     const h = harness([OK]);
-    await deliverEvent(h.deps, { kind: "intake_alert", subjectId: INTAKE });
-    expect(await deliverEvent(h.deps, { kind: "intake_alert", subjectId: INTAKE })).toEqual({ outcome: "duplicate" });
-    expect(await deliverEvent(h.deps, { kind: "intake_alert", subjectId: INTAKE.toUpperCase() })).toEqual({ outcome: "duplicate" });
+    await deliverEvent(h.deps, { kind: "intake_immediate", subjectId: INTAKE });
+    expect(await deliverEvent(h.deps, { kind: "intake_immediate", subjectId: INTAKE })).toEqual({ outcome: "duplicate" });
+    expect(await deliverEvent(h.deps, { kind: "intake_immediate", subjectId: INTAKE.toUpperCase() })).toEqual({ outcome: "duplicate" });
     expect(h.sent).toHaveLength(1);
     expect(h.rows.size).toBe(1);
   });
@@ -156,14 +156,14 @@ describe("T6 — one event never sends twice", () => {
 
   it("a failed event is not re-sent by a new call either — only the sweep retries it", async () => {
     const h = harness([DOWN, OK]);
-    await deliverEvent(h.deps, { kind: "intake_alert", subjectId: INTAKE });
-    expect(await deliverEvent(h.deps, { kind: "intake_alert", subjectId: INTAKE })).toEqual({ outcome: "duplicate" });
+    await deliverEvent(h.deps, { kind: "intake_immediate", subjectId: INTAKE });
+    expect(await deliverEvent(h.deps, { kind: "intake_immediate", subjectId: INTAKE })).toEqual({ outcome: "duplicate" });
     expect(h.sent).toHaveLength(1);
   });
 
   it("two sweeps at once cannot both take the same retry", async () => {
     const h = harness((i) => (i === 0 ? DOWN : OK));
-    await deliverEvent(h.deps, { kind: "intake_alert", subjectId: INTAKE });
+    await deliverEvent(h.deps, { kind: "intake_immediate", subjectId: INTAKE });
     h.clock.ms += RETRY_DELAYS_MS[0];
     const [a, b] = await Promise.all([retryDueDeliveries(h.deps), retryDueDeliveries(h.deps)]);
     expect(a.sent + b.sent).toBe(1);
@@ -173,7 +173,7 @@ describe("T6 — one event never sends twice", () => {
 
   it("an already sent e-mail is never picked up by the sweep", async () => {
     const h = harness([OK]);
-    await deliverEvent(h.deps, { kind: "intake_alert", subjectId: INTAKE });
+    await deliverEvent(h.deps, { kind: "intake_immediate", subjectId: INTAKE });
     h.clock.ms += 30 * 24 * 3_600_000;
     expect(await retryDueDeliveries(h.deps)).toMatchObject({ due: 0, sent: 0, unknownClosed: 0 });
     expect(h.sent).toHaveLength(1);
@@ -186,7 +186,7 @@ describe("T6 — one event never sends twice", () => {
 });
 
 describe("T5 — a failure is recorded, retried a bounded number of times, and stays visible", () => {
-  for (const kind of ["company_registration_notice", "company_welcome", "intake_alert"] as const) {
+  for (const kind of ["company_registration_notice", "company_welcome", "intake_immediate"] as const) {
     it(`${kind}: failed record → retries → failed for good after ${MAX_ATTEMPTS} tries`, async () => {
       const h = harness(() => DOWN);
       const first = await deliverEvent(h.deps, { kind, subjectId: COMPANY });
@@ -243,7 +243,7 @@ describe("T5 — a failure is recorded, retried a bounded number of times, and s
     const h = harness([OK], async () => {
       throw new Error("db down");
     });
-    expect(await deliverEvent(h.deps, { kind: "intake_alert", subjectId: INTAKE })).toMatchObject({ outcome: "retry_wait", reason: "attempt_threw" });
+    expect(await deliverEvent(h.deps, { kind: "intake_immediate", subjectId: INTAKE })).toMatchObject({ outcome: "retry_wait", reason: "attempt_threw" });
   });
 
   it("an attempt whose outcome is unknown is NOT re-sent; it becomes a visible failure", async () => {
@@ -290,12 +290,21 @@ describe("when the record itself is unavailable (migration not applied, database
     },
   };
 
-  it("an internal alert is still sent once, and the gap is logged", async () => {
+  it("the internal registration notice is still sent once, and the gap is logged", async () => {
     const h = harness([OK]);
-    const out = await deliverEvent({ ...h.deps, store: broken }, { kind: "intake_alert", subjectId: INTAKE });
+    const out = await deliverEvent({ ...h.deps, store: broken }, { kind: "company_registration_notice", subjectId: COMPANY });
     expect(out).toEqual({ outcome: "sent_unrecorded", reason: null });
     expect(h.sent).toHaveLength(1);
     expect(h.logs.join()).toContain("RECORD UNAVAILABLE");
+  });
+
+  it("a stored request's arrival alert is NOT sent unrecorded: the request stays waiting and the sweep raises it once", async () => {
+    const h = harness([OK]);
+    expect(await deliverEvent({ ...h.deps, store: broken }, { kind: "intake_immediate", subjectId: INTAKE, recipientId: "00000000-0000-4000-8000-00000000aa01" })).toEqual({
+      outcome: "not_sent_no_record",
+    });
+    expect(await deliverEvent({ ...h.deps, store: broken }, { kind: "intake_immediate", subjectId: INTAKE })).toEqual({ outcome: "not_sent_no_record" });
+    expect(h.sent).toHaveLength(0);
   });
 
   it("an e-mail to a company is NOT sent: nothing could prove it would not repeat", async () => {
@@ -320,7 +329,7 @@ describe("when the record itself is unavailable (migration not applied, database
 
   it("never throws to the caller and refuses a subject that is not an id", async () => {
     const h = harness([OK]);
-    expect(await deliverEvent(h.deps, { kind: "intake_alert", subjectId: "'; drop table x; --" })).toEqual({ outcome: "failed_unrecorded", reason: "invalid_subject" });
+    expect(await deliverEvent(h.deps, { kind: "intake_immediate", subjectId: "'; drop table x; --" })).toEqual({ outcome: "failed_unrecorded", reason: "invalid_subject" });
     expect(h.sent).toHaveLength(0);
   });
 });
@@ -343,7 +352,7 @@ describe("operator alerts — every entitled operator, each stage once, stop whe
   const lookup = async (entity: string, s: string): Promise<string[]> =>
     entity === "organization_claims" && s !== "escalation" ? [ADMIN_A, ADMIN_B, HOLDER] : [ADMIN_A, ADMIN_B];
 
-  it("picks the ONE stage each application has reached; a request's arrival alert is intake_alert", () => {
+  it("picks the ONE stage each application has reached; a stored request's arrival is intake_immediate", () => {
     const waiting: WaitingApplication[] = [
       { entity: "company_need_public_intakes", entityId: INTAKE, since: hoursAgo(30), generation: null },
       { entity: "organization_claims", entityId: CLAIM, since: hoursAgo(50), generation: null },
@@ -354,7 +363,30 @@ describe("operator alerts — every entitled operator, each stage once, stop whe
       ["escalation", "claim_escalation", CLAIM, null],
       ["reminder", "intake_reminder", INTAKE, null],
       ["immediate", "verification_immediate", COMPANY, "1763000000"],
+      ["immediate", "intake_immediate", "00000000-0000-4000-8000-0000000000d2", null],
     ]);
+  });
+
+  it("a stored request's arrival goes to each administrator once; the sweep after it sends nothing twice", async () => {
+    const h = harness([OK]);
+    h.clock.ms = NOW;
+    const arrival: WaitingApplication[] = [{ entity: "company_need_public_intakes", entityId: INTAKE, since: new Date(NOW).toISOString(), generation: null }];
+    // raised by the request itself (raiseIntakeArrivalAlert) …
+    expect(await raiseOperatorAlerts(h.deps, arrival, () => null, lookup)).toEqual({ due: 1, raised: 2, sent: 2, notSent: 0, toMailbox: 0 });
+    // … then the sweep sees the same request waiting: already recorded, nothing more.
+    h.clock.ms = NOW + 10 * 60_000;
+    expect(await raiseOperatorAlerts(h.deps, arrival, stage, lookup)).toMatchObject({ due: 1, raised: 0, sent: 0 });
+    expect([...h.rows.values()].map((r) => r.eventKey).sort()).toEqual([ADMIN_A, ADMIN_B].map((id) => `intake_immediate:${INTAKE}:${id}`).sort());
+    expect(h.sent).toHaveLength(2);
+  });
+
+  it("an arrival that could not be raised at once is raised by the sweep, once", async () => {
+    const h = harness([OK]);
+    h.clock.ms = NOW;
+    const waiting: WaitingApplication[] = [{ entity: "company_need_public_intakes", entityId: INTAKE, since: hoursAgo(1), generation: null }];
+    expect(await raiseOperatorAlerts(h.deps, waiting, stage, lookup)).toMatchObject({ raised: 2, sent: 2 });
+    expect(await raiseOperatorAlerts(h.deps, waiting, stage, lookup)).toMatchObject({ raised: 0 });
+    expect(h.sent).toHaveLength(2);
   });
 
   it("each entitled operator is a separate event and receives it exactly once", async () => {

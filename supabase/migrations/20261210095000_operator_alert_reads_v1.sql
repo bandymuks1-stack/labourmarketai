@@ -38,7 +38,8 @@
 -- No name, no contact, no free text: the entity, its id, since when, the round and the country.
 --
 -- WHO RECEIVES IT — the people who can REVIEW that application, from the rights valid now:
---   company_need_public_intakes, companies   administrators, every stage: both review pages sit
+--   company_need_public_intakes, companies   administrators, every stage (a stored request's arrival
+--                                            alert, intake_immediate, included): both review pages sit
 --                                            behind requireSuperadmin (dashboard/admin/layout.tsx),
 --                                            so nobody else could act on the mail.
 --   organization_claims                      immediate + reminder: administrators AND the active

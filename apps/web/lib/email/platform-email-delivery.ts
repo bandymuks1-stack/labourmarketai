@@ -19,17 +19,19 @@
  *             "record"): it is NOT sent again — that could be a second e-mail —
  *             it becomes `failed / outcome_unknown` for a person to decide.
  *   NO RECORD The record itself can be unavailable (migration not applied, DB
- *             down). Then an INTERNAL alert is still sent once, unrecorded and
- *             loudly logged — a stored request must not go unnoticed, and a
- *             repeat in our own mailbox harms nobody — while an e-mail to a
- *             COMPANY is NOT sent: without the record nothing could prove it
- *             would not be sent twice.
+ *             down). Then the internal registration notice is still sent once,
+ *             unrecorded and loudly logged — a repeat in our own mailbox harms
+ *             nobody — while an e-mail to a COMPANY is NOT sent: without the
+ *             record nothing could prove it would not be sent twice. A stored
+ *             request's arrival alert goes per operator and is not sent
+ *             unrecorded either: the request stays waiting, so the sweep raises
+ *             it once the record is back — neither lost nor doubled.
  *
  * OPERATOR ALERTS (owner decisions 2026-11-11 and 2026-12-09, folded in from #3230):
  * an application that waits on an operator — a stored request
  * (`company_need_public_intakes`, status `new`), an organization claim (`requested`)
  * or a company's own request for verification — is alerted on arrival (a request by
- * `intake_alert`; a claim and a verification request by `*_immediate`), reminded once
+ * `*_immediate`), reminded once
  * it has waited the internal threshold and escalated at twice that (24 h / 48 h by
  * default). EACH ENTITLED OPERATOR is a separate event of this same record: the
  * key is (kind = type + stage, subject, round, recipient), so nobody receives the
@@ -48,6 +50,7 @@
 
 /** The operator alerts: one kind per application type and stage. */
 export const OPERATOR_ALERT_KINDS = [
+  "intake_immediate",
   "claim_immediate",
   "verification_immediate",
   "intake_reminder",
@@ -59,7 +62,7 @@ export const OPERATOR_ALERT_KINDS = [
 ] as const;
 export type OperatorAlertKind = (typeof OPERATOR_ALERT_KINDS)[number];
 
-export const DELIVERY_KINDS = ["company_registration_notice", "company_welcome", "intake_alert", ...OPERATOR_ALERT_KINDS] as const;
+export const DELIVERY_KINDS = ["company_registration_notice", "company_welcome", ...OPERATOR_ALERT_KINDS] as const;
 export type DeliveryKind = (typeof DELIVERY_KINDS)[number];
 export type DeliveryAudience = "internal" | "company";
 export type DeliveryStatus = "sending" | "sent" | "retry_wait" | "failed" | "suppressed";
@@ -67,7 +70,7 @@ export type DeliveryStatus = "sending" | "sent" | "retry_wait" | "failed" | "sup
 export const DELIVERY_AUDIENCE: Record<DeliveryKind, DeliveryAudience> = {
   company_registration_notice: "internal",
   company_welcome: "company",
-  intake_alert: "internal",
+  intake_immediate: "internal",
   claim_immediate: "internal",
   verification_immediate: "internal",
   intake_reminder: "internal",
@@ -79,12 +82,13 @@ export const DELIVERY_AUDIENCE: Record<DeliveryKind, DeliveryAudience> = {
 };
 
 /**
- * Kinds raised ONCE by a person's own action (a registration, a stored request).
- * Only these may still be sent, unrecorded, when the record is unavailable. An
- * operator alert is raised by the recurring sweep: without the record it would be
- * raised again on every run, so it is never sent unrecorded.
+ * Kinds raised ONCE by a person's own action (a registration). Only these may
+ * still be sent, unrecorded, when the record is unavailable. An operator alert
+ * (a stored request's arrival alert included) is also raised by the recurring
+ * sweep: without the record it would be raised again on every run, so it is never
+ * sent unrecorded — the sweep raises it once the record is back.
  */
-const UNRECORDED_FALLBACK: ReadonlySet<DeliveryKind> = new Set<DeliveryKind>(["company_registration_notice", "intake_alert"]);
+const UNRECORDED_FALLBACK: ReadonlySet<DeliveryKind> = new Set<DeliveryKind>(["company_registration_notice"]);
 
 /** Tries in total (the first one included). */
 export const MAX_ATTEMPTS = 5;
@@ -396,8 +400,9 @@ export type DueAlert = {
  * The stage each waiting application has reached now: `immediate` before the
  * threshold, then the reminder, then the escalation (`waitingStage`). Only the ONE
  * stage it is in, so switching this on late never sends an arrival alert and a
- * reminder together. A stored request's arrival alert is `intake_alert`, raised by
- * the request itself, so no `intake_immediate` exists. Oldest first.
+ * reminder together. A stored request's arrival alert (`intake_immediate`) is raised
+ * by the request itself through this same path; the sweep only catches one that
+ * could not be raised then (the key keeps it to one per recipient). Oldest first.
  */
 export function dueOperatorAlerts(
   waiting: readonly WaitingApplication[],
@@ -411,7 +416,6 @@ export function dueOperatorAlerts(
     const prefix = ALERT_PREFIX[w.entity];
     if (!prefix) continue;
     const stage: AlertStage = stageOf(Math.max(0, Math.floor((nowMs - since) / 3_600_000))) ?? "immediate";
-    if (prefix === "intake" && stage === "immediate") continue;
     const generation = w.generation && GENERATION.test(w.generation) ? w.generation : null;
     due.push({ alert: { entity: w.entity, stage, event: { kind: `${prefix}_${stage}` as DeliveryKind, subjectId: w.entityId, generation } }, since });
   }

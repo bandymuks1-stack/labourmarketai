@@ -12,8 +12,8 @@ screenshot in this folder is built from `QA-SYNTHETIC` values.
 |---|---|---|---|---|
 | 1 | Notice of a new company | the owner mailbox (`LM_OWNER_NOTIFY_EMAIL`, default `info@labourmarket.ai`) | the save that gives a company its name (`saveCompanySetup`, the one place the web form, the chat and MCP all use) | Lithuanian |
 | 2 | Welcome and help | the registering account's own address, only when that address is verified for that account by the platform's existing rule `email_is_verified_v1` (a confirmed address, a verified Google or LinkedIn identity, or a completed mailbox proof) | same moment; if the address is not verified yet it is retried, see T8 point 8 | the language the account chose (LT, EN, RU, PL, DE, NL; English for any other) |
-| 3 | Alert about a new request | the owner mailbox | a no-signup request was stored: the three landing request doors and the `/company-need` form | Lithuanian |
-| 4 | Operator alert for a waiting application: arrival, reminder, escalation | **each operator entitled to review it**, one e-mail each, from the one recipient lookup `operator_alert_recipients_v1` (rights valid at send time): administrators for every type and stage; for an organization claim before its escalation also the active holders of `marketplace_company_ingest`. With nobody entitled, the owner mailbox instead of nobody | arrival: an organization claim (`requested`) or a company's own verification request (a stored request's arrival alert is e-mail 3); reminder after `LM_INTAKE_OVERDUE_HOURS` (24 h) and escalation at twice that (48 h) while still unresolved; only applications younger than 7 days | Lithuanian |
+| 3 | Alert about a new request (`intake_immediate`) | **each administrator**, one e-mail each, from the same recipient lookup as e-mail 4; with nobody entitled, the owner mailbox instead of nobody | a no-signup request was stored: the three landing request doors and the `/company-need` form raise it at once; if that is not possible (record or lookup unavailable) the next sweep raises it, once | Lithuanian |
+| 4 | Operator alert for a waiting application: arrival, reminder, escalation | **each operator entitled to review it**, one e-mail each, from the one recipient lookup `operator_alert_recipients_v1` (rights valid at send time): administrators for every type and stage; for an organization claim before its escalation also the active holders of `marketplace_company_ingest`. With nobody entitled, the owner mailbox instead of nobody | arrival: an organization claim (`requested`) or a company's own verification request (a stored request's arrival is e-mail 3, the same kind of event); reminder after `LM_INTAKE_OVERDUE_HOURS` (24 h) and escalation at twice that (48 h) while still unresolved; only applications younger than 7 days | Lithuanian |
 
 E-mail 4 is the operator alert of owner decisions 2026-11-11 and 2026-12-09, first drafted as a
 separate mechanism in PR #3230 (its own audit-log ledger, internal route, trigger token and GitHub
@@ -56,10 +56,10 @@ applied; apply after `20261210094000`).
   again (that could be a duplicate); the row becomes `failed / outcome_unknown` for a person to
   decide.
 
-Until the migration is applied: the request alert is still sent once per stored request
-(unrecorded, logged as `[email/delivery] RECORD UNAVAILABLE`), the registration notice likewise,
-and the welcome e-mail and the reminders / escalations are **not** sent (without the record nothing
-proves they would not repeat).
+Until the migration is applied: the registration notice is still sent once (unrecorded, logged
+as `[email/delivery] RECORD UNAVAILABLE`); the welcome e-mail, the request alerts and the reminders /
+escalations are **not** sent (without the record nothing proves they would not repeat). A stored
+request keeps waiting in the queue, so its alert is raised by the sweep once the record exists.
 
 ## Rollback (changed after the independent security review of 2026-11-14)
 

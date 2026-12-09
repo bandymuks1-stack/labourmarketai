@@ -3151,7 +3151,7 @@
         "kind": {
           "company_registration_notice": "Сповіщення про нову компанію",
           "company_welcome": "Вітальний лист компанії",
-          "intake_alert": "Сповіщення про новий запит",
+          "intake_immediate": "Сповіщення про новий запит",
           "intake_reminder": "Запит очікує: нагадування",
           "intake_escalation": "Запит очікує: ескалація",
           "claim_reminder": "Заявка на компанію очікує: нагадування",

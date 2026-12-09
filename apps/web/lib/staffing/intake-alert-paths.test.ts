@@ -4,13 +4,13 @@
  * /company-need form. One alert per stored row; nothing to the sender.
  *
  * Synthetic data only. Persistence, the AI draft and the mailbox are mocked; the
- * alert module itself (`intake-alert.ts`) is real, so the event it raises is
- * asserted at the delivery boundary.
+ * alert module itself (`intake-alert.ts`) is real, so the arrival alert it raises
+ * is asserted at the delivery boundary (per operator: `raiseIntakeArrivalAlert`).
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const persistPublicCompanyNeed = vi.fn();
-const deliverPlatformEmail = vi.fn();
+const raiseIntakeArrivalAlert = vi.fn();
 const sendCompanyNeedOwnerAlert = vi.fn();
 
 vi.mock("server-only", () => ({}));
@@ -26,7 +26,7 @@ vi.mock("../notifications/telegram-owner-alerts", () => ({
   sendCompanyNeedOwnerAlert: (...a: unknown[]) => sendCompanyNeedOwnerAlert(...a),
 }));
 vi.mock("@/lib/email/platform-email-delivery-store", () => ({
-  deliverPlatformEmail: (...a: unknown[]) => deliverPlatformEmail(...a),
+  raiseIntakeArrivalAlert: (...a: unknown[]) => raiseIntakeArrivalAlert(...a),
 }));
 
 import { submitCompanyNeedAction } from "./company-need-form-actions";
@@ -63,31 +63,30 @@ function needForm(): FormData {
 
 beforeEach(() => {
   persistPublicCompanyNeed.mockReset().mockResolvedValue({ ok: true, advertising: false, intakeId: INTAKE });
-  deliverPlatformEmail.mockReset().mockResolvedValue({ outcome: "sent", attempts: 1, reason: null });
+  raiseIntakeArrivalAlert.mockReset().mockResolvedValue({ due: 1, raised: 2, sent: 2, notSent: 0, toMailbox: 0 });
   sendCompanyNeedOwnerAlert.mockReset();
 });
 
-const ALERT_EVENT = { kind: "intake_alert", subjectId: INTAKE };
 
 describe("T3 — the landing request doors", () => {
   for (const door of ["worker-search", "b2b", "project"]) {
     it(`${door}: a stored request raises exactly one alert event for its row`, async () => {
       expect(await submitRequestDoorAction(doorForm(door))).toBe("received");
-      expect(deliverPlatformEmail).toHaveBeenCalledTimes(1);
-      expect(deliverPlatformEmail).toHaveBeenCalledWith(ALERT_EVENT);
+      expect(raiseIntakeArrivalAlert).toHaveBeenCalledTimes(1);
+      expect(raiseIntakeArrivalAlert).toHaveBeenCalledWith(INTAKE);
     });
   }
 
   it("a request that was not stored raises none, and is not called received", async () => {
     persistPublicCompanyNeed.mockResolvedValue({ ok: false, code: "error" });
     expect(await submitRequestDoorAction(doorForm("b2b"))).toBe("unavailable");
-    expect(deliverPlatformEmail).not.toHaveBeenCalled();
+    expect(raiseIntakeArrivalAlert).not.toHaveBeenCalled();
   });
 
   it("a failed alert never loses a stored request", async () => {
-    deliverPlatformEmail.mockResolvedValue({ outcome: "retry_wait", attempts: 1, reason: "timeout" });
+    raiseIntakeArrivalAlert.mockResolvedValue({ due: 1, raised: 1, sent: 0, notSent: 1, toMailbox: 0 });
     expect(await submitRequestDoorAction(doorForm("project"))).toBe("received");
-    deliverPlatformEmail.mockRejectedValue(new Error("boom"));
+    raiseIntakeArrivalAlert.mockRejectedValue(new Error("boom"));
     expect(await submitRequestDoorAction(doorForm("project"))).toBe("received");
   });
 });
@@ -96,14 +95,14 @@ describe("T4 — the /company-need form", () => {
   it("a stored need raises the same alert event the doors raise", async () => {
     const state = await submitCompanyNeedAction(null, needForm());
     expect(state).toMatchObject({ ok: true, persisted: true });
-    expect(deliverPlatformEmail).toHaveBeenCalledTimes(1);
-    expect(deliverPlatformEmail).toHaveBeenCalledWith(ALERT_EVENT);
+    expect(raiseIntakeArrivalAlert).toHaveBeenCalledTimes(1);
+    expect(raiseIntakeArrivalAlert).toHaveBeenCalledWith(INTAKE);
   });
 
   it("works from any locale path, /de included", async () => {
     await submitCompanyNeedAction(null, needForm());
     expect(persistPublicCompanyNeed.mock.calls[0][0]).toMatchObject({ locale: "de", sourcePath: "/de/company-need" });
-    expect(deliverPlatformEmail).toHaveBeenCalledWith(ALERT_EVENT);
+    expect(raiseIntakeArrivalAlert).toHaveBeenCalledWith(INTAKE);
   });
 
   it("a need that was not stored, or was refused as spam, raises none", async () => {
@@ -111,7 +110,7 @@ describe("T4 — the /company-need form", () => {
       persistPublicCompanyNeed.mockResolvedValue({ ok: false, code });
       await submitCompanyNeedAction(null, needForm());
     }
-    expect(deliverPlatformEmail).not.toHaveBeenCalled();
+    expect(raiseIntakeArrivalAlert).not.toHaveBeenCalled();
   });
 
   it("the existing Agentai/Telegram alert still fires alongside it", async () => {
@@ -123,18 +122,23 @@ describe("T4 — the /company-need form", () => {
 describe("the alert itself", () => {
   it("a stored row without an id raises nothing and says so", async () => {
     expect(await notifyTeamOfStoredIntake(null)).toBe("not_sent");
-    expect(deliverPlatformEmail).not.toHaveBeenCalled();
+    expect(raiseIntakeArrivalAlert).not.toHaveBeenCalled();
   });
 
   it("a repeat of the same stored row is reported as a duplicate, not a second alert", async () => {
-    deliverPlatformEmail.mockResolvedValue({ outcome: "duplicate" });
+    raiseIntakeArrivalAlert.mockResolvedValue({ due: 1, raised: 0, sent: 0, notSent: 0, toMailbox: 0 });
     expect(await notifyTeamOfStoredIntake(INTAKE)).toBe("duplicate");
+  });
+
+  it("an alert that cannot be raised now is reported as not sent (the sweep raises it later)", async () => {
+    raiseIntakeArrivalAlert.mockResolvedValue(null);
+    expect(await notifyTeamOfStoredIntake(INTAKE)).toBe("not_sent");
   });
 
   it("does not hold the person longer than eight seconds", async () => {
     vi.useFakeTimers();
     try {
-      deliverPlatformEmail.mockReturnValue(new Promise(() => {}));
+      raiseIntakeArrivalAlert.mockReturnValue(new Promise(() => {}));
       const waiting = notifyTeamOfStoredIntake(INTAKE);
       await vi.advanceTimersByTimeAsync(8000);
       expect(await waiting).toBe("pending");

@@ -67,6 +67,15 @@ function fakeDb(tables: Tables, verified: boolean | "error" = true, failing: str
     rpcCalls,
     rpc: async (fn: string, args: unknown) => {
       rpcCalls.push([fn, args]);
+      // The stored requests that still wait (a resolved one is left out), and the entitled operators.
+      if (fn === "waiting_applications_v1")
+        return {
+          data: (tables.company_need_public_intakes ?? [])
+            .filter((r) => !r.resolved)
+            .map((r) => ({ entity: "company_need_public_intakes", entity_id: r.id, since: "2026-11-13T19:40:00.000Z", generation: null, country: "LT" })),
+          error: null,
+        };
+      if (fn === "operator_alert_recipients_v1") return { data: tables.operator_recipients ?? [], error: null };
       return verified === "error" ? { data: null, error: { code: "42883" } } : { data: verified, error: null };
     },
   } as never;
@@ -249,10 +258,29 @@ describe("T2 — the welcome e-mail", () => {
 });
 
 describe("T3/T4 — the request alert is the same e-mail for both no-signup paths", () => {
-  it("a request door and the /company-need form compose the same alert to the same mailbox", async () => {
+  const OPERATOR = "00000000-0000-4000-8000-00000000aa01";
+
+  it("goes to each entitled operator at the address the one lookup returns now", async () => {
+    const tables = { ...baseTables(), operator_recipients: [{ profile_id: OPERATOR, email: "qa.operator@example.test" }] };
+    const c = createComposer(() => fakeDb(tables), {});
+    const email = await composed(c, { ...row("intake_immediate", INTAKE), eventKey: `intake_immediate:${INTAKE}:${OPERATOR}` });
+    expect(email.to).toBe("qa.operator@example.test");
+    expect(email.subject).toBe("LabourMarket.ai – nauja užklausa: B2B bendradarbiavimo užklausa");
+    expect(email.headers).toEqual({ [NOTIFICATION_HEADER]: "request" });
+  });
+
+  it("an operator who lost the right, or a request handled before the send: nothing is sent", async () => {
     const c = createComposer(() => fakeDb(baseTables()), {});
-    const door = await composed(c, row("intake_alert", INTAKE));
-    const need = await composed(c, row("intake_alert", COMPANY));
+    expect(await c({ ...row("intake_immediate", INTAKE), eventKey: `intake_immediate:${INTAKE}:${OPERATOR}` })).toEqual({ kind: "skip", reason: "recipient_not_entitled" });
+    const tables = baseTables();
+    tables.company_need_public_intakes[0].resolved = true;
+    expect(await createComposer(() => fakeDb(tables), {})(row("intake_immediate", INTAKE))).toEqual({ kind: "skip", reason: "no_longer_waiting" });
+  });
+
+  it("nobody entitled: a request door and the /company-need form compose the same alert to the same mailbox", async () => {
+    const c = createComposer(() => fakeDb(baseTables()), {});
+    const door = await composed(c, row("intake_immediate", INTAKE));
+    const need = await composed(c, row("intake_immediate", COMPANY));
     expect(door.to).toBe("info@labourmarket.ai");
     expect(need.to).toBe(door.to);
     expect(door.subject).toBe("LabourMarket.ai – nauja užklausa: B2B bendradarbiavimo užklausa");
@@ -269,7 +297,7 @@ describe("T3/T4 — the request alert is the same e-mail for both no-signup path
     const tables = baseTables();
     Object.assign(tables.company_need_public_intakes[0], { contact_email: "sender@example.test", contact_name: "QA-SYNTHETIC Siuntejas", description: "QA-SYNTHETIC tekstas" });
     const c = createComposer(() => fakeDb(tables), {});
-    const email = await composed(c, row("intake_alert", INTAKE));
+    const email = await composed(c, row("intake_immediate", INTAKE));
     expect(email.to).toBe("info@labourmarket.ai");
     expect(JSON.stringify(email)).not.toMatch(/sender@example\.test|Siuntejas|QA-SYNTHETIC tekstas/);
   });
@@ -285,8 +313,8 @@ describe("a marked test request is labelled, never silenced", () => {
 
   it("the subject says QA-SYNTHETIC for both paths; the header a mailbox rule reads is unchanged", async () => {
     const c = createComposer(() => fakeDb(withMark()), {});
-    const door = await composed(c, row("intake_alert", INTAKE));
-    const need = await composed(c, row("intake_alert", COMPANY));
+    const door = await composed(c, row("intake_immediate", INTAKE));
+    const need = await composed(c, row("intake_immediate", COMPANY));
     expect(door.subject).toBe("LabourMarket.ai – nauja užklausa: [QA-SYNTHETIC] B2B bendradarbiavimo užklausa");
     expect(need.subject).toBe("LabourMarket.ai – nauja užklausa: [QA-SYNTHETIC] Įmonės poreikio užklausa");
     expect(door.headers).toEqual({ [NOTIFICATION_HEADER]: "request" });
@@ -295,21 +323,21 @@ describe("a marked test request is labelled, never silenced", () => {
 
   it("it is still sent to the same mailbox with the same queue link — a label, not an exemption", async () => {
     const c = createComposer(() => fakeDb(withMark()), {});
-    const email = await composed(c, row("intake_alert", INTAKE));
+    const email = await composed(c, row("intake_immediate", INTAKE));
     expect(email.to).toBe("info@labourmarket.ai");
     expect(email.text).toContain(`/lt/dashboard/admin/company-need-intakes#${INTAKE}`);
   });
 
   it("only the fixed mark enters the e-mail, never the rest of the name", async () => {
     const c = createComposer(() => fakeDb(withMark()), {});
-    expect(JSON.stringify(await composed(c, row("intake_alert", INTAKE)))).not.toMatch(/need walk|not a real company/);
+    expect(JSON.stringify(await composed(c, row("intake_immediate", INTAKE)))).not.toMatch(/need walk|not a real company/);
   });
 
   it("the mark must START the name; a real request is not labelled", async () => {
     const tables = baseTables();
     tables.company_need_public_intakes[0].company_name = "UAB Statyba (ne QA-SYNTHETIC)";
     const c = createComposer(() => fakeDb(tables), {});
-    expect((await composed(c, row("intake_alert", INTAKE))).subject).toBe("LabourMarket.ai – nauja užklausa: B2B bendradarbiavimo užklausa");
+    expect((await composed(c, row("intake_immediate", INTAKE))).subject).toBe("LabourMarket.ai – nauja užklausa: B2B bendradarbiavimo užklausa");
   });
 });
 

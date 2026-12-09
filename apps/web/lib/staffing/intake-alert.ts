@@ -1,19 +1,23 @@
 import "server-only";
 
-import { deliverPlatformEmail } from "@/lib/email/platform-email-delivery-store";
+import { raiseIntakeArrivalAlert } from "@/lib/email/platform-email-delivery-store";
 
 /**
- * ONE INTERNAL ALERT PER STORED NO-SIGNUP REQUEST (owner P0 2026-11-13), for both
- * anonymous paths: the three landing request doors and the /company-need form.
+ * ONE ARRIVAL ALERT PER STORED NO-SIGNUP REQUEST (owner P0 2026-11-13, per operator
+ * since owner decision 2026-12-09), for both anonymous paths: the three landing
+ * request doors and the /company-need form.
  *
- * The alert goes to the configured owner mailbox (LM_OWNER_NOTIFY_EMAIL) and says
- * only that a request of this type is waiting, with a link to the queue. NOTHING is
- * sent to the person who wrote the request, and nothing tells them when they will
- * be answered.
+ * The alert (`intake_immediate`) goes to EACH operator entitled now to review a
+ * request (the ONE recipient lookup, `operator_alert_recipients_v1`); the
+ * administration mailbox (LM_OWNER_NOTIFY_EMAIL) receives it only when nobody is
+ * entitled. It says only that a request of this type is waiting, with a link to
+ * the queue. NOTHING is sent to the person who wrote the request, and nothing
+ * tells them when they will be answered.
  *
  * The stored row's id is the event: an exact repeat within 24 h gets the same id
  * from the database, so it raises no second alert. The outcome is recorded
- * (lib/email/platform-email-delivery.ts); a failed send is retried by the sweep.
+ * (lib/email/platform-email-delivery.ts); a failed send is retried, and an alert
+ * that could not be raised now is raised by the sweep — once.
  *
  * The person is waiting for "received", so this returns after ALERT_WAIT_MS at the
  * latest; a slower send keeps running and still records its outcome. Never throws:
@@ -30,8 +34,8 @@ export async function notifyTeamOfStoredIntake(intakeId: string | null): Promise
     return "not_sent";
   }
   try {
-    const delivery = deliverPlatformEmail({ kind: "intake_alert", subjectId: intakeId }).then((o): IntakeAlertResult =>
-      o.outcome === "sent" || o.outcome === "sent_unrecorded" ? "sent" : o.outcome === "duplicate" ? "duplicate" : "not_sent",
+    const delivery = raiseIntakeArrivalAlert(intakeId).then((r): IntakeAlertResult =>
+      !r ? "not_sent" : r.sent > 0 ? "sent" : r.due > 0 && r.raised === 0 ? "duplicate" : "not_sent",
     );
     const late = new Promise<IntakeAlertResult>((done) => setTimeout(() => done("pending"), ALERT_WAIT_MS));
     return await Promise.race([delivery, late]);

@@ -3151,7 +3151,7 @@
         "kind": {
           "company_registration_notice": "Underretning om ny virksomhed",
           "company_welcome": "Velkomstmail til en virksomhed",
-          "intake_alert": "Underretning om ny forespørgsel",
+          "intake_immediate": "Underretning om ny forespørgsel",
           "intake_reminder": "Ventende forespørgsel: påmindelse",
           "intake_escalation": "Ventende forespørgsel: eskalering",
           "claim_reminder": "Ventende virksomhedsovertagelse: påmindelse",

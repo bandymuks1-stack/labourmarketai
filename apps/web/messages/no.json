@@ -1425,7 +1425,7 @@
         "kind": {
           "company_registration_notice": "Varsel om nytt selskap",
           "company_welcome": "Velkomst-e-post til et selskap",
-          "intake_alert": "Varsel om ny forespørsel",
+          "intake_immediate": "Varsel om ny forespørsel",
           "intake_reminder": "Ventende forespørsel: påminnelse",
           "intake_escalation": "Ventende forespørsel: eskalering",
           "claim_reminder": "Ventende selskapsovertakelse: påminnelse",

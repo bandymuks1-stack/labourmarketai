@@ -1425,7 +1425,7 @@
         "kind": {
           "company_registration_notice": "Paziņojums par jaunu uzņēmumu",
           "company_welcome": "Sveiciena e-pasts uzņēmumam",
-          "intake_alert": "Paziņojums par jaunu pieprasījumu",
+          "intake_immediate": "Paziņojums par jaunu pieprasījumu",
           "intake_reminder": "Gaidošs pieprasījums: atgādinājums",
           "intake_escalation": "Gaidošs pieprasījums: eskalācija",
           "claim_reminder": "Gaidoša uzņēmuma pārņemšana: atgādinājums",

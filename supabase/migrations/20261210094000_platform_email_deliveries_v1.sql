@@ -12,9 +12,12 @@
 -- Re-stamped from 20261113220000 (never applied) after main's 20261209120000.
 --
 -- RECONCILED WITH THE OPERATOR ALERTS (owner decisions 2026-11-11 and
--- 2026-12-09, PR #3230, superseded): the arrival alert for a claim or a
--- verification request, the 24 h reminder and the 48 h escalation are EIGHT
--- MORE KINDS of this same record — no second ledger. Each entitled operator is
+-- 2026-12-09, PR #3230, superseded): the arrival alert for a stored request, a
+-- claim or a verification request, the 24 h reminder and the 48 h escalation
+-- are NINE KINDS of this same record — no second ledger. A stored request's
+-- arrival alert is `intake_immediate`, per operator like the others; the
+-- earlier mailbox-only `intake_alert` kind is retired (never applied), so a
+-- request is never alerted twice. Each entitled operator is
 -- a separate event (the recipient's profile id is part of the key and stored in
 -- recipient_profile_id), so nobody gets the same alert twice. #3230's
 -- audit_logs ledger (record_operator_alert_v1) is NOT created. What waits and
@@ -139,8 +142,8 @@ create table if not exists public.platform_email_deliveries_v1 (
   constraint platform_email_deliveries_v1_event_key_chk
     check (event_key ~ '^[a-z_]{3,40}:[0-9a-f-]{36}(:[0-9]{1,16})?(:[0-9a-f-]{36})?$'),
   constraint platform_email_deliveries_v1_kind_chk
-    check (kind in ('company_registration_notice', 'company_welcome', 'intake_alert',
-                    'claim_immediate', 'verification_immediate',
+    check (kind in ('company_registration_notice', 'company_welcome',
+                    'intake_immediate', 'claim_immediate', 'verification_immediate',
                     'intake_reminder', 'intake_escalation',
                     'claim_reminder', 'claim_escalation',
                     'verification_reminder', 'verification_escalation')),
@@ -159,7 +162,7 @@ create table if not exists public.platform_email_deliveries_v1 (
 );
 
 comment on table public.platform_email_deliveries_v1 is
-  'One row per platform e-mail EVENT (company registration notice, company welcome, request alert, operator reminder / escalation): unique event key, outcome, attempt count. No address, name, subject or body. service_role only.';
+  'One row per platform e-mail EVENT (company registration notice, company welcome, operator arrival alert / reminder / escalation per recipient): unique event key, outcome, attempt count. No address, name, subject or body. service_role only.';
 
 create index if not exists platform_email_deliveries_v1_status_idx
   on public.platform_email_deliveries_v1 (status, next_attempt_at);
