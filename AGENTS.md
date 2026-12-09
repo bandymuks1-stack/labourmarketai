@@ -34,6 +34,35 @@ The goal is a fully working, commercially active, revenue-generating platform, n
 
 ---
 
+## Owner directive: PRs and project management (2026-12-09)
+
+**Owner instruction, 2026-12-09. Binding on the coordinator, Claude Code, Codex, ChatGPT and every other agent. Where an older rule in this file, `docs/program/COORDINATION_REGISTER.md` or any other instruction conflicts, this section wins. It does not relax any architecture principle or mandatory security mechanism.**
+
+What is forbidden is low-quality and uncoordinated work, not a number of PRs. Create as many PRs as the project objectively needs to work fully, to finish and to improve.
+
+1. **Understand before acting.** Before any work, understand the architecture, the existing functions, their dependencies and the owner-approved product concept.
+2. **No duplicates.** Before creating a PR, check that the function does not already exist, is not being built by another agent, and is not planned in another PR. Check the registers, the #3265 lane, open PRs, branches and main.
+3. **No parallel mechanisms.** Do not build duplicate functions, data structures, APIs or business logic. Extend the existing one.
+4. **Every PR has a purpose.** Each PR states its goal, its completion criteria and how it integrates into the system. A PR made only to show work done is forbidden.
+5. **Nothing hangs.** Do not leave started work hanging indefinitely. Manage dependencies, then finish, verify and integrate.
+6. **Limits serve the work.** The numeric limits (today 5 ACTIVE and 10 open PRs, enforced by `.github/scripts/work-in-progress.mjs`) exist to stop uncontrolled coding. They are not a fixed architecture principle. When they block rational work, an agent prepares a change to them. That change is a protection-mechanism change and goes through the usual `owner-approve <sha>` gate. Until it is merged, the enforced numbers still apply, and nobody bypasses the gate.
+7. **Parallel work is allowed** when tasks are coordinated in the #3265 lane and do not overlap.
+8. **Never close a needed PR only to meet a numeric limit.** Never move active work into the historical class to get around a limit.
+9. **Improve the platform** where that serves function, reliability, user experience, commercial value or competitiveness.
+10. **Judge every change in the context of the whole system,** not as an isolated coding task.
+
+Agents are expected to think systemically, decide rationally and own the final result. The goal is a fully working, coherent, secure, competitive and revenue-generating LabourMarket.ai.
+
+**Still binding, unchanged:**
+- the per-PR merge approval and `owner-approve <sha>` for protection mechanisms;
+- a separate owner approval for each production SQL apply;
+- the RED migration gate;
+- no guard bypass;
+- no personal data in public text;
+- one register (see below).
+
+---
+
 ## Mandatory continuity between agents
 
 **Owner instruction, 2026-11-27. Binding on Codex, Claude Code and every other
@@ -85,13 +114,9 @@ not replace their safety, ownership, review or production gates.
 
 ### Finish existing work first
 
-The owner set a project-wide limit of **10 open PRs** including drafts and
-approval waits, and **5 active work items** across all sessions on 2026-12-05.
-Resume an existing PR before starting another item. While the backlog is
-above the cap, work on existing PRs. Waiting work releases its active slot.
-Check the registers, remote and local branches, worktrees, open PRs and
-merged implementations before creating a branch. Use one register item, one
-implementation direction and one executor. Keep fixes on their existing PR.
+Resume an existing PR before starting a duplicate of it. Check the registers, remote and local branches, worktrees, open PRs and merged implementations before creating a branch. Use one register item, one implementation direction and one executor. Keep fixes on their existing PR.
+
+The admission gate currently enforces **10 open PRs** and **5 active work items** (owner order 2026-12-05). Per the owner directive of 2026-12-09 above, these numbers are a tool against uncontrolled coding, not a cap on needed work. When they block rational work, propose a change through the protection-mechanism gate. Never close a needed PR or bypass the gate to meet them.
 
 Follow the reservation and branch preflight in
 [Coordination §1.2](docs/program/COORDINATION_REGISTER.md#12-claiming-and-project-wide-limits).

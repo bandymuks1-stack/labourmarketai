@@ -668,7 +668,7 @@ GitHub snapshot 2026-11-29 09:24:01 UTC. **105 open**. 89 drafts and 16 ready fo
 
 ### 1.2 Claiming and project-wide limits
 
-**Owner order 2026-12-05. Finish existing work before starting new work.**
+**Owner order 2026-12-05, reframed by the owner directive of 2026-12-09 ([AGENTS.md](../../AGENTS.md#owner-directive-prs-and-project-management-2026-12-09)): the numbers below are enforced today, but they limit uncontrolled work, not needed work. When they block rational work, change them through the protection-mechanism gate. Never close needed PRs to meet them.**
 The project allows **10 open PRs** including drafts and approval waits, and
 **5 active work items** across all agents and sessions. Reservations before
 the PR opens count as active. Waiting for CI, review or approval releases
