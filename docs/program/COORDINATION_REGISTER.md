@@ -49,6 +49,16 @@ The owner ordered a read-only audit of every parked PR (cloud session, 2026-12-0
 - One consolidated SQL approval packet, with a separate decision, risk and apply order per PR. It is below.
 - Merges, SQL migrations and production deploys happen only with a separate owner approval.
 
+**Owner rule, 2026-12-09 (binding for every agent and every future PR merge):** when PRs are merged or reconciled, duplicated code, tables, APIs and processes may be removed, but no owner-approved user functionality may be lost. Apply this on your own to every similar case, without asking the owner again.
+
+**Owner decision, 2026-12-09 — #3320 + #3230:** both functions are kept in one shared notification mechanism. The mechanism has:
+- alerts to every administrator with the matching rights and responsibility (not one mailbox);
+- immediate alerts for new company needs, company-profile claim requests and company verification requests;
+- a reminder at 24 h and an escalation at 48 h while the item is unresolved;
+- no duplicate alert to the same recipient, and reminders stop once the item is resolved;
+- one delivery ledger, one recipient resolution and one cron sweep;
+- cron enabled as part of the shared deployment.
+
 **Legend.**
 - Need:
   - **N**: still needed, not on main.
