@@ -19537,8 +19537,7 @@
       "heading": "Dine tilbud",
       "none": "Ingen tilbud endnu.",
       "withdraw": "Træk tilbage",
-      "message": "Send besked til kunden",
-      "orgNext": "Kunden har sagt ja i princippet (ikke en kontrakt). Det er endnu ikke muligt at starte arbejdet fra et virksomhedstilbud via platformen: aftal detaljerne og hvem der skal arbejde i samtalen."
+      "message": "Send besked til kunden"
     },
     "status": {
       "offered": "Venter på svar",
