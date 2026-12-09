@@ -153,7 +153,7 @@ async function readReceivedOffers(requestId: string): Promise<ReadResult<Receive
 }
 
 /** Every terms version of one offer, for either party; zero rows for anyone else. */
-/** v2 (20261209210000) = v1 + place + the two confirmations; v1 while it is missing. */
+/** v2 (20261209230000) = v1 + place + the two confirmations; v1 while it is missing. */
 export async function listOfferTerms(offerId: string): Promise<ReadResult<OfferTermsVersion>> {
   const v2 = await readRows("list_team_demand_offer_terms_v2", { p_offer_id: offerId }, parseTermsVersion);
   if (v2.status !== "needs_migration") return v2;
@@ -399,7 +399,7 @@ export async function handOffTeamOffer(input: {
     p_work_object_id: input.workObjectId ?? null,
     p_task_id: input.taskId ?? null,
   };
-  // v2 (20261209210000): a company offer hands off its named crew once the
+  // v2 (20261209230000): a company offer hands off its named crew once the
   // terms are agreed by both; a brigade exactly as v1. v1 while v2 is missing.
   let { data, error } = await asAny(ctx.supabase).rpc("hand_off_team_demand_offer_v2", args);
   if (error && missingFn(error)) {
@@ -425,7 +425,7 @@ export async function proposeOfferTerms(
     p_scope_text: terms.scopeText,
     p_conditions_text: terms.conditionsText,
   };
-  // v2 (20261209210000) = v1 + place, and also after the preliminary yes.
+  // v2 (20261209230000) = v1 + place, and also after the preliminary yes.
   let { data, error } = await asAny(ctx.supabase).rpc("propose_team_demand_offer_terms_v2", {
     ...v1Args,
     p_place_text: terms.placeText,
@@ -438,7 +438,7 @@ export async function proposeOfferTerms(
   return typeof version === "number" ? { status: "ok", version } : { status: "error" };
 }
 
-// ── Agency candidates on an open need (20261209220000) ────────────────────
+// ── Agency candidates on an open need (20261209233000) ────────────────────
 
 /** Either party: the candidates on one offer (a pseudonym and facts for the client). */
 export function listOfferCandidates(offerId: string): Promise<ReadResult<OfferCandidate>> {

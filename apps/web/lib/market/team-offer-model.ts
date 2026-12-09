@@ -246,7 +246,7 @@ export type TeamOfferRefusal =
   | "terms_limit_reached"
   | "terms_await_other_side"
   | "organization_offer_not_a_unit"
-  /** Company offer to work (20261209210000). */
+  /** Company offer to work (20261209230000). */
   | "terms_missing"
   | "terms_not_agreed"
   | "unit_not_named"
@@ -257,7 +257,7 @@ export type TeamOfferRefusal =
   | "already_started"
   | "unit_has_no_members"
   | "not_an_organization_offer"
-  /** Agency candidates on an open need (20261209220000). */
+  /** Agency candidates on an open need (20261209233000). */
   | "not_an_agency_offer"
   | "worker_not_on_roster"
   | "candidate_limit_reached"
@@ -468,7 +468,7 @@ export function normalizeTermsInput(raw: Partial<Record<keyof OfferTermsInput, u
   return Object.values(out).some((v) => v !== null) ? out : null;
 }
 
-// ── Company offer to work (20261209210000) ────────────────────────────────
+// ── Company offer to work (20261209230000) ────────────────────────────────
 
 /** The latest terms version both parties may confirm after the preliminary
  *  yes: the newest one, unless it was superseded or declined. */
@@ -519,7 +519,7 @@ export function startWorkBlockers(p: OfferProgress): readonly ("terms_not_agreed
   return out;
 }
 
-// ── Agency candidates on an open need (20261209220000) ────────────────────
+// ── Agency candidates on an open need (20261209233000) ────────────────────
 
 /** One worker an agency attached to its company offer. The client's read is
  *  a pseudonym and professional facts only; the agency's read names its own

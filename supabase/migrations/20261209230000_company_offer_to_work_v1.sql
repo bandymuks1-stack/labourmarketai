@@ -1,4 +1,4 @@
--- 20261209210000_company_offer_to_work_v1
+-- 20261209230000_company_offer_to_work_v1
 --
 -- WHY (owner decision 2026-11-22, item 2): after the client's preliminary yes
 -- to a company offer the whole path must work up to the real start of work:
@@ -49,7 +49,7 @@
 -- WHAT IS NOT DONE: v1 functions, policies and grants are untouched; no row
 -- is changed. The app reads v2 and falls back to v1 while this is missing.
 --
--- ROLLBACK: supabase/rollbacks/20261209210000_company_offer_to_work_v1.down.sql
+-- ROLLBACK: supabase/rollbacks/20261209230000_company_offer_to_work_v1.down.sql
 -- (refuses while any confirmation, place or named crew exists).
 
 begin;

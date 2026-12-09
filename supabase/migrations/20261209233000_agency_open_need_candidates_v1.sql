@@ -1,4 +1,4 @@
--- 20261209220000_agency_open_need_candidates_v1
+-- 20261209233000_agency_open_need_candidates_v1
 --
 -- WHY (owner decision 2026-11-22, item 3): an agency may propose SPECIFIC
 -- workers on an anonymised open need without any earlier link to the client.
@@ -61,7 +61,7 @@
 --      accepted booking starts the engagement, and only then is the worker
 --      named to the client (caller_has_worker_relation_v1, unchanged).
 --
--- ROLLBACK: supabase/rollbacks/20261209220000_agency_open_need_candidates_v1.down.sql
+-- ROLLBACK: supabase/rollbacks/20261209233000_agency_open_need_candidates_v1.down.sql
 -- (refuses while any candidate row exists).
 
 begin;

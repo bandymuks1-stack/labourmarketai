@@ -1,4 +1,4 @@
--- Rollback of 20261209210000_company_offer_to_work_v1.
+-- Rollback of 20261209230000_company_offer_to_work_v1.
 -- Refuses while the new columns hold anything (a confirmation, a place, a
 -- named crew): those are agreements people made and must not vanish — then
 -- forward-fix instead. Otherwise drops the eight new functions and the columns.

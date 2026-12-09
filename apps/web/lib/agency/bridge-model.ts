@@ -28,7 +28,7 @@ export type OfferReviewStage =
 
 /**
  * A connection made when a client CHOSE an agency's candidate on an open need
- * (20261209220000) carries no person's e-mail: its NOT NULL invite field holds
+ * (20261209233000) carries no person's e-mail: its NOT NULL invite field holds
  * a non-routable marker (RFC 2606 `.invalid`). Show a label, never the marker.
  */
 export const OPEN_NEED_CONNECTION_MARKER = /^open-need\+[0-9a-f]{32}@connection\.invalid$/i;

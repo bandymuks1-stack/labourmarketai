@@ -249,7 +249,7 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
   { table: "invitation_acceptances", key: "profile_id" },
   { table: "matches", key: "worker_id" },
   { table: "agency_candidate_offers", key: "worker_id" },
-  // 20261209220000: this person proposed by an agency on a company offer for
+  // 20261209233000: this person proposed by an agency on a company offer for
   // an open need (an agency's roster worker) — theirs to see. The table is
   // RPC-only (no grant), so it is read through the person's own function,
   // which derives the subject from auth.uid() and never names the client.

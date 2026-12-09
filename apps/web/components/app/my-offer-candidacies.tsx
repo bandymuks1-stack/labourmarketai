@@ -11,7 +11,7 @@ import {
 } from "@/lib/company/team-offer-actions";
 
 /**
- * WHERE AN AGENCY PROPOSED YOU (20261209220000, R3 #3651). An agency whose
+ * WHERE AN AGENCY PROPOSED YOU (20261209233000, R3 #3651). An agency whose
  * roster the person is on may propose them, without their name, for a
  * company's open need — only while the person has chosen to be visible to
  * companies. This is the person's notice of each proposal, and their own

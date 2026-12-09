@@ -335,10 +335,10 @@ describe("the four migrations ship paired, gated and stated", () => {
       "20261209120000_reclassify_subcontract_needs_v1.sql",
       // 2026-11-22 owner decision (company offer to work): terms confirmed by both, the supplier's named crew,
       // hand-off v2. Additive columns + six new SECURITY DEFINER functions; draft, NOT applied.
-      "20261209210000_",
+      "20261209230000_",
       // 2026-11-22 owner decision (agency named candidates on an open need): a candidates table + five
       // SECURITY DEFINER functions; the client's choice uses the existing connection, share, offer and booking. Draft, NOT applied.
-      "20261209220000_",
+      "20261209233000_",
     ];
     const before = names.filter(
       (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),

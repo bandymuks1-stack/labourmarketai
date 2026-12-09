@@ -38,7 +38,7 @@ export function TeamOfferTerms({
   offerId: string;
   /** offered: propose + the preliminary yes; accepted (after the client's
    *  preliminary yes): keep proposing, and BOTH sides confirm one version
-   *  (20261209210000); anything else: history only. */
+   *  (20261209230000); anything else: history only. */
   offerStatus: TeamOfferStatus;
   /** This reader may agree to the OTHER side's open version. */
   canAgree: boolean;

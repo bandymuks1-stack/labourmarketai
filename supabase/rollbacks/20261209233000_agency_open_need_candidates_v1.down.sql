@@ -1,4 +1,4 @@
--- Rollback of 20261209220000_agency_open_need_candidates_v1.
+-- Rollback of 20261209233000_agency_open_need_candidates_v1.
 -- Refuses while any candidate row exists: a candidate an agency proposed (and
 -- possibly one a client chose, which started a booking) is a fact people acted
 -- on — forward-fix instead. The connections, shares, candidate offers and
