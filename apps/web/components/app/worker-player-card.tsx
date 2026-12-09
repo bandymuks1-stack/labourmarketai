@@ -23,6 +23,7 @@ import {
   type HistoryTimelineLabels,
 } from "@/components/app/player-card/work-history-timeline";
 import { deriveWorkHistoryTimeline } from "@/lib/player-card/evidence-visuals";
+import { shownWorkHistory } from "@/lib/player-card/work-history-model";
 import {
   deriveWorkerReadiness,
   missingReadinessPillars,
@@ -32,6 +33,7 @@ import { buildPlayerCardMinimum } from "@/lib/identity/player-card-minimum";
 import { ProvenanceEdge, ProvenanceLine } from "@/components/app/provenance/provenance-edge";
 import type { ProvenanceClass } from "@/lib/evidence/provenance";
 import { cn } from "@/lib/utils";
+import { INSTRUCTION_ATTENTION_HREF } from "@/lib/instructions/instruction-destinations";
 import { Link } from "@/lib/i18n/navigation";
 import { IdentityStage, type IdentityFact } from "@/components/app/player-card/identity-stage";
 import { PlayerCardModes } from "@/components/app/player-card/player-card-modes";
@@ -101,6 +103,7 @@ export interface PlayerCardLabels {
   attentionLabel: string;
   attentionHint: string;
   attentionZero: string;
+  attentionUnavailable: string;
   workCardLabel: string;
   workCardConfirmed: string;
   workCardPending: string;
@@ -314,7 +317,10 @@ export function WorkerPlayerCard({
    * name where the work happened carries no information, so it is dropped;
    * the section disappears entirely when none of them can.
    */
-  const namedHistory = card.workHistory.filter(
+  // The card's display bound, applied here at render time: the model holds
+  // the whole history (decision 0025), the card shows its newest rows.
+  const shownHistory = shownWorkHistory(card.workHistory);
+  const namedHistory = shownHistory.filter(
     (h) => (h.organizationName ?? h.title ?? "").trim().length > 0,
   );
   /**
@@ -322,7 +328,7 @@ export function WorkerPlayerCard({
    * SAME rows the text list uses, so the picture and the list can never
    * disagree; the deriver is pure and unit-tested.
    */
-  const historyTimeline = deriveWorkHistoryTimeline(card.workHistory, new Date());
+  const historyTimeline = deriveWorkHistoryTimeline(shownHistory, new Date());
   /**
    * Premium self-check (owner post-deploy review): the card used to print the
    * work history twice — once as a text list and, after this stage, once as a
@@ -341,6 +347,9 @@ export function WorkerPlayerCard({
   const historyUnavailable = card.unavailable.includes("workHistory");
   const verifiedUnavailable = card.unavailable.includes("verifiedSkills");
   const skillsUnavailable = card.unavailable.includes("skillsDeclared");
+  const evidenceUnavailable = card.unavailable.includes("evidenceEntries");
+  const candidateUnavailable = card.unavailable.includes("candidateSkills");
+  const provenanceUnknown = card.unavailable.includes("provenance");
   const secA = (
     <>
         {/* ── Readiness signal line: what is met + what to do next (honest) ── */}
@@ -367,6 +376,11 @@ export function WorkerPlayerCard({
                   {labels.readiness.pillars[k]}
                 </span>
               ))}
+            </span>
+          ) : readiness.pillars.some((p) => p.unknown) ? (
+            // Never "All set." while a pillar could not be read (SEP-7).
+            <span className="text-meta leading-relaxed text-text-secondary" data-testid="player-card-readiness-unknown">
+              {labels.skillsUnavailable}
             </span>
           ) : (
             <span className="text-meta leading-relaxed text-text-secondary">
@@ -488,26 +502,26 @@ export function WorkerPlayerCard({
           />
           <Stat
             testid="player-card-candidate"
-            value={String(card.candidateSkills)}
+            value={candidateUnavailable ? "—" : String(card.candidateSkills)}
             label={labels.candidateLabel}
-            hint={labels.candidateHint}
+            hint={candidateUnavailable ? labels.skillsUnavailable : labels.candidateHint}
             href="/dashboard/profile#candidate-skills"
             inert={sample}
           />
           <Stat
             testid="player-card-evidence"
-            value={String(card.evidenceEntries)}
+            value={evidenceUnavailable ? "—" : String(card.evidenceEntries)}
             label={labels.evidenceLabel}
-            hint={labels.evidenceHint}
+            hint={evidenceUnavailable ? labels.skillsUnavailable : labels.evidenceHint}
             href="/dashboard/journal#journal-entries"
             inert={sample}
           />
           <Stat
             testid="player-card-attention"
-            value={String(card.attentionInstructions)}
+            value={card.attentionInstructions === null ? "—" : String(card.attentionInstructions)}
             label={labels.attentionLabel}
-            hint={card.attentionInstructions === 0 ? labels.attentionZero : labels.attentionHint}
-            href="/dashboard/communication"
+            hint={card.attentionInstructions === null ? labels.attentionUnavailable : card.attentionInstructions === 0 ? labels.attentionZero : labels.attentionHint}
+            href={INSTRUCTION_ATTENTION_HREF}
             inert={sample}
           />
         </div>
@@ -689,13 +703,22 @@ export function WorkerPlayerCard({
         </p>
       </div>
     ) : null;
-  const secEvidenceChart = (
+  // A series whose read did not answer is not drawn as a row of zeros (SEP-7).
+  const secEvidenceChart = card.unavailable.includes("evidenceTimeline") ? (
+    <p className="text-xs text-text-secondary" data-testid="player-card-evidence-chart-unavailable">
+      <span className="font-medium text-text-primary">{labels.visuals.evidence.title}</span> · {labels.skillsUnavailable}
+    </p>
+  ) : (
     <EvidenceTimelineChart
             months={card.evidenceTimeline}
             labels={labels.visuals.evidence}
           />
   );
-  const secSkillChart = (
+  const secSkillChart = card.unavailable.includes("skillEvidence") ? (
+    <p className="text-xs text-text-secondary" data-testid="player-card-skill-chart-unavailable">
+      <span className="font-medium text-text-primary">{labels.visuals.skills.title}</span> · {labels.skillsUnavailable}
+    </p>
+  ) : (
     <SkillEvidenceChart
             skills={card.skillEvidence}
             labels={labels.visuals.skills}
@@ -718,7 +741,7 @@ export function WorkerPlayerCard({
     );
   const secWorkDoor = door("/dashboard/planning?view=week", "player-card-work-calendar", labels.modes.doorCalendar);
   const secRecordsDoor = door("/dashboard/journal#journal-entries", "player-card-records-journal", labels.modes.doorJournal);
-  const secHistoryDoor = door("/cv#cv-work-history", "player-card-history-cv", labels.modes.doorCv);
+  const secHistoryDoor = door("/cv?tab=experience#cv-work-history", "player-card-history-cv", labels.modes.doorCv);
   const secNextDoor = sample ? null : (
     <Link
       href={"/dashboard/opportunities" as "/dashboard"}
@@ -743,6 +766,9 @@ export function WorkerPlayerCard({
       )}
       data-testid="worker-player-card"
       data-provenance={card.provenance.class}
+      // The class above may be understated when its reads did not answer:
+      // machine readers (e2e, assistive tooling) must not take it as fact.
+      data-provenance-unread={provenanceUnknown ? "yes" : undefined}
     >
       {/* ── THE SAME PERSON, SEEN AS … — the card's modes (owner 2026-09-29
             §9). IDENTITY is the whole card as it was (the floor); each other
@@ -759,7 +785,8 @@ export function WorkerPlayerCard({
             avatarUrl={identity.avatarUrl}
             initials={identity.initials}
             avatarTestids={{ photo: "player-card-avatar-photo", monogram: "player-card-avatar-monogram" }}
-            edge={<ProvenanceEdge provenanceClass={card.provenance.class} />}
+            // No coloured edge for a class that could not be derived (SEP-7).
+            edge={provenanceUnknown ? undefined : <ProvenanceEdge provenanceClass={card.provenance.class} />}
             eyebrow={
               <span className="font-mono text-meta uppercase tracking-label text-text-muted">
                 {labels.title}

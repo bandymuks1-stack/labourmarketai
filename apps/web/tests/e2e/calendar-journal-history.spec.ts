@@ -98,14 +98,19 @@ test.describe("Calendar — a past journal day is visible and reachable", () => 
     // but the first run of this spec produced no row at all from it — so the
     // journey is driven the way the working intake spec drives it, rather than
     // asserting against a flow that looks right and saves nothing.
-    await page.goto("/lt/dashboard");
-    await composer(page).fill("Užpildyk darbo žurnalą");
-    await composer(page).press("Enter");
-    await expect(dateField(page)).toBeVisible({ timeout: 30_000 });
-    await dateField(page).fill(workDay);
-    await page.locator('input[type="text"]').first().fill(site);
-    await page.locator("textarea").first().fill(`Betonavau pamatus. ${marker}`);
-    await saveThroughConfirm(page);
+    const record = async (text: string) => {
+      await page.goto("/lt/dashboard");
+      await composer(page).fill("Užpildyk darbo žurnalą");
+      await composer(page).press("Enter");
+      await expect(dateField(page)).toBeVisible({ timeout: 30_000 });
+      await dateField(page).fill(workDay);
+      await page.locator('input[type="text"]').first().fill(site);
+      await page.locator("textarea").first().fill(text);
+      await saveThroughConfirm(page);
+    };
+    const otherMarker = `E2E-KITAS-${Date.now()}`;
+    await record(`Betonavau pamatus. ${marker}`);
+    await record(`Tvarkiau įrankius. ${otherMarker}`);
 
     // ── the month the work HAPPENED in — today is outside this grid ─────────
     await page.goto(`/lt/dashboard/planning?view=month&date=${workDay}`);
@@ -159,6 +164,23 @@ test.describe("Calendar — a past journal day is visible and reachable", () => 
     );
     await expect(dayCell).toBeVisible();
     await expect(dayCell).toHaveAttribute("data-state", "selected");
+
+    const dayGroup = main.getByTestId("journal-day-group");
+    const entryCard = (text: string) => dayGroup.locator('[data-testid^="journal-entry-card-"]').filter({ hasText: text });
+    await expect(entryCard(marker)).toBeVisible();
+    await expect(entryCard(otherMarker)).toBeVisible();
+    const entryId = (await entryCard(marker).getAttribute("data-testid"))?.replace("journal-entry-card-", "");
+    expect(entryId).toBeTruthy();
+
+    await page.goto(`/lt/dashboard/journal?date=${workDay}&entry=${entryId}#journal-focused-records`);
+    await expect(main.locator("#journal-focused-records")).toBeVisible();
+    await expect(entryCard(marker)).toBeVisible();
+    await expect(main.getByText(otherMarker, { exact: false })).toHaveCount(0);
+
+    const missing = "10000000-0000-0000-0000-000000000000";
+    await page.goto(`/lt/dashboard/journal?date=${workDay}&entry=${missing}#journal-focused-records`);
+    await expect(main.locator("#journal-focused-records")).toBeVisible();
+    await expect(main.getByTestId("journal-day-group")).toHaveCount(0);
   });
 
   test("the forward-only agenda offers a way into past days", async ({ page }) => {
@@ -167,7 +189,10 @@ test.describe("Calendar — a past journal day is visible and reachable", () => 
     // was a dead end rather than a door. (The month grid is the default view
     // since 2026-09-28; the agenda is one tap away.)
     await loginAsWorker(page);
-    await page.goto("/lt/dashboard/planning?view=agenda");
+    await page.goto("/lt/dashboard/planning");
+    await expect(page.getByTestId("planning-view-month")).toHaveAttribute("aria-current", "true");
+    await page.getByTestId("planning-view-agenda").click();
+    await expect(page.getByTestId("planning-view-agenda")).toHaveAttribute("aria-current", "true");
     const link = page.getByRole("main").locator('[data-testid="planning-past-link"]');
     await expect(link).toBeVisible();
 
@@ -194,8 +219,7 @@ test.describe("Calendar — a past journal day is visible and reachable", () => 
     for (const width of [320, 360, 375, 390, 412]) {
       await page.setViewportSize({ width, height: 844 });
       await page.goto("/lt/dashboard/planning?view=month");
-      // Scoped to <main> for the same streaming reason as above; the height
-      // probe below skips hidden (zero-height) copies on its own.
+      // The browser measurement skips hidden controls.
       await expect(
         page.getByRole("main").locator('[data-testid="planning-views"]'),
       ).toBeVisible();
@@ -210,10 +234,11 @@ test.describe("Calendar — a past journal day is visible and reachable", () => 
           '[data-testid="planning-filters"] a',
         ].join(",");
         for (const el of document.querySelectorAll(sel)) {
+          if (!el.getClientRects().length) continue;
           const r = el.getBoundingClientRect();
-          if (r.height > 0 && r.height < 44) {
+          if (r.height < 44 || r.width < 44) {
             bad.push(
-              `${el.getAttribute("data-testid") ?? el.tagName}:${Math.round(r.height)}`,
+              `${el.getAttribute("data-testid") ?? el.tagName}:${r.width.toFixed(1)}x${r.height.toFixed(1)}`,
             );
           }
         }

@@ -4,6 +4,7 @@
  */
 
 import { findExternalReferralSource } from "@/lib/invitations/external-sources";
+import { focusedIncomingInvitationId } from "@/lib/planning/planning-model";
 
 export const INVITATION_TYPES = [
   "join_platform",
@@ -387,7 +388,42 @@ export type DeclaredContextItem = {
   readonly key: string;
   readonly group: "professions" | "sectors" | "skills" | "languages" | "destinations";
   readonly label: string;
+  /** A profession's partner code as declared (`professions[i].id`), so the
+   *  server can resolve it against the registry and its aliases. */
+  readonly code?: string;
 };
+
+/** The review key of a profession the partner could only send inside
+ *  `freeText`, one per `Profession (as written): …` line (Nonstop #164). */
+export const WRITTEN_PROFESSION_KEY = "written_professions";
+
+/** The same bound as `worker_professions.label` — a longer line is prose, not
+ *  a trade name, and stays in the free text for the person to read. */
+const WRITTEN_PROFESSION_MAX = 200;
+const WRITTEN_PROFESSION_RX = /^\s*Profession \(as written\):\s*(.+?)\s*$/i;
+
+/** The `Profession (as written): X` lines of a declared free text, as the
+ *  trades they name (in order), and the free text WITHOUT those lines. A line
+ *  longer than a profession label stays in the text. Pure. */
+export function splitWrittenProfessions(freeText: unknown): {
+  readonly professions: readonly string[];
+  readonly rest: string | null;
+} {
+  if (typeof freeText !== "string" || !freeText.trim()) return { professions: [], rest: null };
+  const professions: string[] = [];
+  const kept: string[] = [];
+  for (const line of freeText.split(/\r?\n/)) {
+    const m = WRITTEN_PROFESSION_RX.exec(line);
+    const words = m ? m[1].trim() : "";
+    if (m && words.length >= 2 && words.length <= WRITTEN_PROFESSION_MAX && professions.length < 100) {
+      professions.push(words);
+    } else {
+      kept.push(line);
+    }
+  }
+  const rest = kept.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return { professions, rest: rest || null };
+}
 
 export const REVIEW_DECISIONS = ["accepted", "rejected", "corrected"] as const;
 export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
@@ -417,12 +453,21 @@ export function declaredContextItems(raw: unknown): DeclaredContextItem[] {
       if (label) out.push({ key: `${group}:${i}`, group, label });
     });
   };
-  list("professions", ctx.professions, (v) => {
-    if (!v || typeof v !== "object") return null;
-    const p = v as { id?: unknown; raw?: unknown };
-    const raw = typeof p.raw === "string" ? p.raw.trim() : "";
-    const id = typeof p.id === "string" ? p.id.trim() : "";
-    return raw || id || null;
+  if (Array.isArray(ctx.professions)) {
+    ctx.professions.slice(0, 100).forEach((v, i) => {
+      if (!v || typeof v !== "object") return;
+      const p = v as { id?: unknown; raw?: unknown };
+      const raw = typeof p.raw === "string" ? p.raw.trim() : "";
+      const id = typeof p.id === "string" ? p.id.trim() : "";
+      const label = raw || id;
+      if (!label) return;
+      out.push({ key: `professions:${i}`, group: "professions", label, ...(id ? { code: id } : {}) });
+    });
+  }
+  // Trades the partner could only send as free text are reviewed one by one,
+  // like any other declared trade — never left as a permanent paragraph.
+  splitWrittenProfessions(ctx.freeText).professions.forEach((label, i) => {
+    out.push({ key: `${WRITTEN_PROFESSION_KEY}:${i}`, group: "professions", label });
   });
   const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
   list("sectors", ctx.sectors, str);
@@ -437,13 +482,166 @@ export function declaredContextItems(raw: unknown): DeclaredContextItem[] {
  * owner decision 2026-10-06). The signup / onboarding pages receive the invite
  * landing as `?next=/{locale}/invite/{token}`; this reads the token back out of
  * exactly that shape and nothing else (url-safe, bounded, final path segment).
- * Anything else - a query string, a nested path, another route - is null, so a
- * crafted `next` can never name an arbitrary token source.
+ * The token is read from the PATH only: a query string or fragment after it
+ * (`?notice=expired`, review round 5) is ignored, never read, so the explicit
+ * link is still honoured. Anything else - a nested path, another route, a
+ * token outside the path - is null, so a crafted `next` can never name an
+ * arbitrary token source.
  */
 export function inviteTokenFromNextPath(next: string | null | undefined): string | null {
   if (!next) return null;
-  const m = /^\/(?:[a-z]{2}\/)?invite\/([A-Za-z0-9_-]{16,128})\/?$/.exec(next.trim());
+  const path = next.trim().split(/[?#]/)[0] ?? "";
+  const m = /^\/(?:[a-z]{2}\/)?invite\/([A-Za-z0-9_-]{16,128})\/?$/.exec(path);
   return m ? m[1] : null;
+}
+
+/**
+ * Does `next` point at an invitation LINK at all (2026-12-04, review round 3)?
+ * Looser than `inviteTokenFromNextPath` on purpose: a sign-in that came from a
+ * specific link must never fall back to "the invitation addressed to me",
+ * even when the token in it cannot be read (a query string, a malformed
+ * token). Pure.
+ */
+export function nextNamesInviteLink(next: string | null | undefined): boolean {
+  if (!next) return false;
+  const path = next.trim().split(/[?#]/)[0] ?? "";
+  return /(^|\/)invite\//.test(path);
+}
+
+/**
+ * The query marker the "Send a new link" result page puts on its sign-in
+ * destination (review round 14). Exported so the page and the check cannot
+ * drift apart.
+ */
+export const AFTER_RENEWAL_QUERY = "after=renewal";
+
+/**
+ * Is `next` the sign-in destination of the renewal result page (review round
+ * 14, 2026-12-04)? That page knows no invitation (it reads nothing), so a
+ * sign-in from it carries no invitation identity: nothing may be accepted
+ * automatically, neither at the sign-in retry nor at onboarding. Without this,
+ * the generic retry could accept ANOTHER lapsed referral (B) of the person who
+ * renewed referral A. Pure.
+ */
+export function nextIsAfterRenewal(next: string | null | undefined): boolean {
+  if (!next) return false;
+  const q = next.trim().split("#")[0]?.split("?")[1];
+  if (!q) return false;
+  return q.split("&").includes(AFTER_RENEWAL_QUERY);
+}
+
+/**
+ * Does `next` FOCUS an invitation on the Network page (review round 25,
+ * 2026-12-05)? The calendar and the incoming list send a person to one row
+ * (`incomingInvitationHref`: `invitation=<id>` in the query and the
+ * `incoming-invitation-<id>` anchor), or to the incoming list itself
+ * (`view=pending-invitations`). A sign-in toward such a path answers that row
+ * on its page: the generic retry must never accept a DIFFERENT live referral
+ * in its place (opening invitation A from a stale calendar after the session
+ * lapsed could otherwise accept B). Deliberately broad: any `invitation`
+ * query key (even empty or unreadable), the row anchor, or the incoming list
+ * view. A single percent-decoding pass is tried too, so an encoded `next`
+ * cannot slip past. Pure.
+ */
+export function nextFocusesInvitation(next: string | null | undefined): boolean {
+  if (!next) return false;
+  const raw = next.trim();
+  let decoded = raw;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    decoded = raw;
+  }
+  return [raw, decoded].some((candidate) => {
+    const hashAt = candidate.indexOf("#");
+    const beforeHash = hashAt >= 0 ? candidate.slice(0, hashAt) : candidate;
+    const hash = hashAt >= 0 ? candidate.slice(hashAt + 1) : "";
+    if (/(^|[^A-Za-z0-9_-])incoming-invitation-/.test(hash)) return true;
+    const qAt = beforeHash.indexOf("?");
+    if (qAt < 0) return false;
+    const params = beforeHash
+      .slice(qAt + 1)
+      .split("&")
+      .map((pair) => {
+        const eq = pair.indexOf("=");
+        return {
+          key: (eq >= 0 ? pair.slice(0, eq) : pair).trim().toLowerCase(),
+          value: (eq >= 0 ? pair.slice(eq + 1) : "").trim(),
+        };
+      });
+    return params.some(
+      (p) => p.key === "invitation" || (p.key === "view" && p.value === "pending-invitations"),
+    );
+  });
+}
+
+/**
+ * WHERE THE SHELL SENDS A PERSON WITH UNFINISHED ONBOARDING (review round 28).
+ * A focused invitation link (`/dashboard/network?view=pending-invitations&
+ * invitation=<id>`) opened before onboarding is finished keeps that address as
+ * onboarding's `next`, so the focused-invitation resolver (review round 26)
+ * settles only THAT row. Any other address keeps the bare `/onboarding` it
+ * always had. `requested` must already be sanitised (`getSafeReturnPath`).
+ */
+export function onboardingPathFromDashboard(locale: string, requested: string | null | undefined): string {
+  const bare = `/${locale}/onboarding`;
+  if (!requested || !nextFocusesInvitation(requested)) return bare;
+  return `${bare}?next=${encodeURIComponent(requested)}`;
+}
+
+/**
+ * THE ONE INVITATION ID a focused `next` names (review round 26): the
+ * TOP-LEVEL `invitation` query value and/or the `incoming-invitation-<id>`
+ * anchor. Null when nothing readable is named (the incoming list itself, an
+ * empty or oversized value) or when the path names MORE THAN ONE id (query and
+ * anchor disagree). A REPEATED `invitation` key - even twice the same id - is
+ * ambiguous too (review round 29): the query value goes through the SAME
+ * parser the incoming list uses (`focusedIncomingInvitationId`, which gets an
+ * array for a repeated key and answers null), so onboarding settles nothing
+ * where the inbox focuses nothing.
+ * THE URL IS PARSED FIRST, NEVER DECODED AS A WHOLE (review round 30): the raw
+ * `next` goes through URL / URLSearchParams exactly as the inbox page reads its
+ * own address, and only the two values are decoded. An id inside another
+ * parameter's text (`?q=x%26invitation%3D<id>`) or an encoded whole path is
+ * not a top-level parameter and names nothing; `nextFocusesInvitation` still
+ * sees it as focused, so onboarding settles NOTHING for it (never the generic
+ * picker). Pure.
+ */
+export function focusedInvitationIdFromNext(next: string | null | undefined): string | null {
+  if (!next) return null;
+  let url: URL;
+  try {
+    url = new URL(next.trim(), "http://next.invalid");
+  } catch {
+    return null;
+  }
+  const decodeOnce = (value: string): string => {
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return value;
+    }
+  };
+  const ids = new Set<string>();
+  let unreadable = false;
+  const anchor = /(?:^|[^A-Za-z0-9_-])incoming-invitation-(.*)$/.exec(url.hash.replace(/^#/, ""));
+  if (anchor) {
+    const v = decodeOnce((anchor[1] ?? "").trim());
+    if (v.length === 0 || v.length > 64) unreadable = true;
+    else ids.add(v);
+  }
+  // URLSearchParams decodes each key and value once; nothing else is decoded.
+  const values: string[] = [];
+  for (const [key, value] of url.searchParams) {
+    if (key.trim().toLowerCase() === "invitation") values.push(value.trim());
+  }
+  if (values.length > 0) {
+    const one = focusedIncomingInvitationId(values.length === 1 ? values[0] : values);
+    if (one === null) unreadable = true;
+    else ids.add(one);
+  }
+  if (unreadable || ids.size !== 1) return null;
+  return [...ids][0] ?? null;
 }
 
 /**
@@ -539,12 +737,248 @@ export function addressedReferralImpliesWorker(item: {
  * (`invitationImpliesWorkerContext`), and that needs the source slug — a
  * missing inviter name proves nothing (an inviter may simply have no name).
  */
+/** The most rows `list_invitations_for_me_v1` returns (its `limit 50`). A
+ *  read that holds this many may have left rows out. */
+export const INCOMING_INVITATIONS_LIMIT = 50;
+
+/**
+ * THE INVITATION A LINK POINTS AT, ON THE INBOX (review round 22). A calendar
+ * item opens the incoming list with one invitation in focus. The list is
+ * capped at 50 rows, so "not on the list" proves "gone" only when the list
+ * holds fewer rows than the cap; a full list asks for the row BY ID
+ * (`readById`, the same read narrowed to one row) before anything is said:
+ *   - found: it is shown first, with the rest of the list;
+ *   - the database says it is not the caller's (answered, withdrawn, past its
+ *     window): `gone`, the one short note;
+ *   - no answer (an error, an older database): neither shown nor called gone,
+ *     but `unread` (review round 28): the page says the read failed and to try
+ *     again, never a silent list of the other rows (decision 0022).
+ * A LISTED focused row is moved to the TOP too (review round 26): a sign-in
+ * redirect keeps the query id but drops the `#incoming-invitation-<id>`
+ * fragment, so the row the person opened must not depend on the anchor to be
+ * seen. The rest keep their order.
+ */
+export async function resolveFocusedIncomingInvitation<T extends { id: string }>(
+  focusedId: string | null,
+  items: readonly T[],
+  readById: (id: string) => Promise<{ status: "ok"; item: T | null } | { status: "unknown" }>,
+): Promise<{ items: T[]; gone: boolean; unread: boolean }> {
+  if (focusedId === null) return { items: [...items], gone: false, unread: false };
+  const listedAt = items.findIndex((i) => i.id === focusedId);
+  if (listedAt >= 0) {
+    return { items: [items[listedAt], ...items.filter((_, k) => k !== listedAt)], gone: false, unread: false };
+  }
+  if (items.length < INCOMING_INVITATIONS_LIMIT) return { items: [...items], gone: true, unread: false };
+  const one = await readById(focusedId);
+  if (one.status !== "ok") return { items: [...items], gone: false, unread: true };
+  if (one.item && one.item.id === focusedId) return { items: [one.item, ...items], gone: false, unread: false };
+  return { items: [...items], gone: true, unread: false };
+}
+
 export function pickAddressedJoinPlatform<
-  T extends { id: string; invitationType: string; externalSourceSlug?: string | null },
->(items: readonly T[]): T | null {
+  T extends {
+    id: string;
+    invitationType: string;
+    externalSourceSlug?: string | null;
+    createdAt?: string | null;
+    expiresAt?: string | null;
+    sameSourceAccepted?: boolean | null;
+  },
+>(
+  items: readonly T[],
+  now: number = Date.now(),
+  listCapped: boolean = items.length >= INCOMING_INVITATIONS_LIMIT,
+): T | null {
+  // A CAPPED READ IS NOT THE WHOLE SET (review round 11): the inbox read stops
+  // at 50 rows, so a full read may have left out a live row or a sibling that
+  // makes the choice ambiguous. Nothing is taken on the person's behalf then;
+  // each invitation stays on its own page, as for any unresolved choice.
+  if (listCapped) return null;
+  const all = items.filter((i) => i.invitationType === "join_platform");
+  // LIVE BEFORE REVIVED (2026-12-04): a referral past its date is listed only
+  // when the person registered for it in time (invitation_registered_in_time_v1).
+  // A revived row never competes with a live one: when ANY join_platform row
+  // is still live, only the live rows are considered; the revived ones count
+  // only when nothing is live. Decided over the FULL set (review round 6): a
+  // live row that is itself excluded below still keeps every lapsed row from
+  // being taken in its place.
+  const isLive = (i: T) => {
+    const at = Date.parse(i.expiresAt ?? "");
+    return !Number.isFinite(at) || at > now;
+  };
+  const live = all.filter(isLive);
+  // ONE ACCEPTANCE PER PARTNER (2026-12-04): once the person accepted a
+  // referral from a partner, that partner's other referrals for them are never
+  // taken on their behalf (onboarding or the sign-in retry) — they stay on the
+  // person's own list, shown as answered (`answeredBySamePartner`). Read-side
+  // only: the database marks them (`same_source_accepted`, migration
+  // 20261204130000); nothing is written.
+  const candidates = (live.length > 0 ? live : all).filter((i) => i.sameSourceAccepted !== true);
   // EXACTLY ONE. Two or more pending join_platform invitations for the same
   // person are ambiguous (which inviter? which partner?) — the platform does
   // not pick one on the person's behalf; each stays on its own page.
-  const candidates = items.filter((i) => i.invitationType === "join_platform");
-  return candidates.length === 1 ? candidates[0] : null;
+  if (candidates.length === 1) return candidates[0];
+  // ONE PARTNER, SENT TWICE (2026-12-04): the same partner referring the same
+  // person again (a new lead for the same address) is not a choice between
+  // inviters — every row names the same partner and no person. The newest is
+  // picked; the older stays on its own page. Any mix of sources, or any
+  // person-to-person row, is still ambiguous.
+  // ONLY WHEN THE DATABASE ANSWERED (review round 16): the pick relies on the
+  // database marking the older row answered once the newest is accepted
+  // (`same_source_accepted`) and refusing a second acceptance from the same
+  // partner. A read without that answer (null / absent: the database before
+  // migration 20261204130000) cannot tell, so the rows stay ambiguous and
+  // nothing is taken — otherwise the next sign-in would accept the older one
+  // as "the one left".
+  const source = candidates[0]?.externalSourceSlug ?? null;
+  const partnerAnswerKnown = candidates.every((c) => c.sameSourceAccepted === false);
+  if (
+    candidates.length > 1 &&
+    source &&
+    partnerAnswerKnown &&
+    candidates.every((c) => c.externalSourceSlug === source)
+  ) {
+    return [...candidates].sort((a, b) => Date.parse(b.createdAt ?? "") - Date.parse(a.createdAt ?? ""))[0] ?? null;
+  }
+  return null;
+}
+
+/**
+ * ANSWERED BY THE SAME PARTNER (review round 8): once the person accepted a
+ * referral from a partner, that partner's other referrals addressed to them
+ * are answered — accepting one would only get `same_partner_already_accepted`
+ * back. The incoming list shows such a row with that notice and no Accept, and
+ * it is not counted as waiting. Decided from the rows the list already holds:
+ * the database flag (`same_source_accepted`, migration 20261204130000) or a
+ * partner the person accepted on this page a moment ago (`acceptedSources`,
+ * before the refreshed read arrives).
+ */
+export function answeredBySamePartner(
+  row: { readonly id: string; readonly externalSourceSlug?: string | null; readonly sameSourceAccepted?: boolean | null },
+  acceptedSources: ReadonlyMap<string, string> = new Map(),
+): boolean {
+  if (row.sameSourceAccepted === true) return true;
+  const slug = row.externalSourceSlug ?? null;
+  if (!slug) return false;
+  const acceptedId = acceptedSources.get(slug);
+  return acceptedId !== undefined && acceptedId !== row.id;
+}
+
+/**
+ * THE FOCUSED ROW IS GONE (review round 27): the incoming list opened on one
+ * invitation (`invitation=` in the URL) says "not found" when the server no
+ * longer lists it - unless the person answered that very row on this page a
+ * moment ago: then its own success notice explains why it left the list.
+ */
+export function focusedInvitationGoneNoteShown(
+  focusedGone: boolean,
+  focusedId: string | null | undefined,
+  answeredIds: ReadonlySet<string>,
+): boolean {
+  if (!focusedGone || !focusedId) return false;
+  return !answeredIds.has(focusedId);
+}
+
+/**
+ * A REVIVED ROW ON MY LIST (review round 19): past its own date, listed only
+ * because the database found the person registered for it in time. Decided
+ * from the SERVER's fields, never the browser clock: `accept_until` is the
+ * row's own `expires_at` for a live row and `expires_at + 90 days` for a
+ * revived one (list_invitations_for_me_v1). Such a row has no link on the
+ * list, so it is the one offered Decline there (decline_invitation_by_id_v1).
+ */
+export function incomingRowRevived(row: {
+  readonly expiresAt?: string | null;
+  readonly acceptUntil?: string | null;
+}): boolean {
+  const until = Date.parse(row.acceptUntil ?? "");
+  const expires = Date.parse(row.expiresAt ?? "");
+  return Number.isFinite(until) && Number.isFinite(expires) && until > expires;
+}
+
+/**
+ * THE LINK HAS LAPSED (2026-12-04): the token in `?next=` names an invitation
+ * that is expired or past its date. Onboarding then does not try the token
+ * door (which would only mark it expired) and looks for the invitation
+ * addressed to the person's VERIFIED e-mail instead — where a partner
+ * referral the person registered for in time stays acceptable
+ * (`invitation_registered_in_time_v1`, migration 20261204130000).
+ */
+export function tokenInvitationLapsed(
+  preview: { readonly status: string; readonly expiresAt: string | null },
+  now: number = Date.now(),
+): boolean {
+  if (preview.status === "expired") return true;
+  if (preview.status !== "pending" || !preview.expiresAt) return false;
+  const at = Date.parse(preview.expiresAt);
+  return Number.isFinite(at) && at <= now;
+}
+
+/**
+ * The outcome of an acceptance door (token or id). ANOTHER REFERRAL FROM THE
+ * SAME PARTNER (review round 23): the database answers `already_accepted`
+ * WITH `same_source_accepted: true` - the code an app deployed before
+ * 20261204130000 understands - and nothing is written. That pair is this
+ * app's own notice, `same_partner_already_accepted` (THIS row was never
+ * accepted; review round 6). An acceptance of THIS row never carries the
+ * field. Pure.
+ */
+export function acceptOutcomeOf(data: unknown): string {
+  const d = data as { outcome?: unknown; same_source_accepted?: unknown } | null;
+  const outcome = typeof d?.outcome === "string" ? d.outcome : "error";
+  if (outcome === "already_accepted" && d?.same_source_accepted === true) {
+    return "same_partner_already_accepted";
+  }
+  return outcome;
+}
+
+/**
+ * THE FORM IS THE ADDRESS IT WAS OPENED FOR (PR #4014 round 6). The address
+ * presets (`?type=&org=&project=&relationship=`) seed client state once; a
+ * query-only navigation (`?org=A` → `?org=B`) re-rendered the client panel
+ * (components/app/invite-panel.tsx) with new props but kept that state, so
+ * the form displayed B and submitted A. Keyed by the preset, a new address is a new form: what it shows
+ * is what it sends. `create_invitation_v1/v2` still re-check the organization
+ * server-side (owner, admin or `invitation_org_authority_v1`).
+ */
+export function invitePanelPresetKey(props: {
+  readonly defaultType?: string;
+  readonly defaultOrganizationId?: string;
+  readonly defaultProjectId?: string;
+  readonly defaultRelationshipSlug?: string;
+}): string {
+  return [props.defaultType, props.defaultOrganizationId, props.defaultProjectId, props.defaultRelationshipSlug]
+    .map((value) => value ?? "")
+    .join("|");
+}
+
+/**
+ * THE ORGANIZATION THE INVITE FORM SENDS (PR #4014 rounds 8–9). The form keeps
+ * its chosen organization in state, while the allowed options come from the
+ * server and can change under it (an authority revoked, a re-render after a
+ * switch). A choice that is no longer among the options is never sent, and it
+ * is never silently replaced by another organization either (round 9): the
+ * answer is "" — no organization — so the form shows that the named
+ * organization is unavailable and waits for an explicit choice. The select,
+ * the preset line and the send all read this one value, so what is shown is
+ * what is sent. `create_invitation_v1/v2` still re-check the organization
+ * server-side.
+ */
+export function allowedInvitationOrganization(
+  chosen: string | null | undefined,
+  options: readonly { readonly id: string }[],
+): string {
+  return chosen && options.some((o) => o.id === chosen) ? chosen : "";
+}
+
+/**
+ * The address named an organization (`?org=`) the person may not invite for
+ * (not among the allowed options): the form says so and asks for an explicit
+ * choice instead of defaulting to another organization (round 9).
+ */
+export function invitationOrganizationUnavailable(
+  named: string | null | undefined,
+  options: readonly { readonly id: string }[],
+): boolean {
+  return typeof named === "string" && named.trim() !== "" && !options.some((o) => o.id === named);
 }

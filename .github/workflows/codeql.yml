@@ -24,6 +24,7 @@ on:
   # scanner that quietly does nothing is worse than one that is absent, because
   # the checks list still looks complete. Run on every PR regardless of base.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   schedule:
     # Weekly, so newly published queries reach existing code that has not
     # changed. A push-only trigger never re-examines dormant code.
@@ -41,6 +42,8 @@ concurrency:
 jobs:
   analyze:
     name: Analyze (javascript-typescript)
+    # Not on a DRAFT pull request (runner load, 2026-11-24): it runs when the PR is marked ready.
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -58,7 +61,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@e4fba868fa4b1b91e1fdab776edc8cfbe6e9fb81 # v4.37.3
+        uses: github/codeql-action/init@cdf488f595d80d6e07e03d4674febd5ab45fa938 # v4.37.9
         with:
           languages: javascript-typescript
           # `security-extended` adds the lower-severity security queries. This
@@ -69,6 +72,6 @@ jobs:
       # running `next build` here — that already happens in quality.yml, and
       # repeating it would double CI time for no extra coverage.
       - name: Perform CodeQL analysis
-        uses: github/codeql-action/analyze@e4fba868fa4b1b91e1fdab776edc8cfbe6e9fb81 # v4.37.3
+        uses: github/codeql-action/analyze@cdf488f595d80d6e07e03d4674febd5ab45fa938 # v4.37.9
         with:
           category: "/language:javascript-typescript"

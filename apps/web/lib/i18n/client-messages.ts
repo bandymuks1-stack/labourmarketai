@@ -28,7 +28,8 @@ import type { AbstractIntlMessages } from "next-intl";
  *  - (marketing) layout      → MARKETING_CLIENT_MESSAGE_ROOTS
  *  - auth + onboarding       → AUTH_CLIENT_MESSAGE_ROOTS
  *  - dashboard + design      → CLIENT_MESSAGE_ROOTS (full union pick)
- *  - cv, invite, [...rest]   → none beyond BASE (guard-enforced: zero
+ *  - invite proof prompt   → network.incoming.verify only
+ *  - cv, [...rest]           → none beyond BASE (guard-enforced: zero
  *                              client-reachable namespaces)
  *
  * `lib/guards/client-messages-allowlist.test.ts` re-derives EVERY list from
@@ -169,6 +170,21 @@ export const CLIENT_MESSAGE_ROOTS = [
  *  every route-group provider, and `useTranslations` throws without a
  *  provider in scope — so `errorBoundary` must stay at the root. (~0.1 KB) */
 export const BASE_CLIENT_MESSAGE_ROOTS = ["errorBoundary"] as const;
+
+/** Only the invitation proof prompt needs client translations here.
+ * Keep the rest of the Network catalog on the server. */
+export function pickInvitationProofMessages(messages: AbstractIntlMessages): AbstractIntlMessages {
+  const network = messages.network;
+  const incoming = network && typeof network === "object" ? network.incoming : undefined;
+  const verify = incoming && typeof incoming === "object" ? incoming.verify : undefined;
+  if (!verify || typeof verify !== "object") {
+    throw new Error("Missing invitation proof translations");
+  }
+  return { network: { incoming: { verify } } };
+}
+
+/** Public navigation passes its category labels from the server. Shared controls read common. */
+export const NAVIGATION_CLIENT_MESSAGE_ROOTS = ["common"] as const;
 
 /** Shipped by `app/[locale]/(marketing)/layout.tsx` — public site chrome
  *  (locale switcher, funnel beacon) + the public demo widgets (draft board,

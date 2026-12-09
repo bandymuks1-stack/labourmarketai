@@ -61,14 +61,14 @@ describe("UI tier truth (routing + selector + sitemap)", () => {
 });
 
 describe("catalog tier truth (§2.4 file presence)", () => {
-  it("the UI catalog is the 11 doctrine locales — FI is NOT one of them", () => {
+  it("the UI catalog is the 12 doctrine locales (UK since 2026-12-01) — FI is NOT one of them", () => {
     expect(UI_CATALOG_LOCALES).toBe(locales);
-    expect(locales.length).toBe(11);
+    expect(locales.length).toBe(12);
     expect([...locales]).not.toContain("fi");
     expect([...activeLocales]).not.toContain("fi");
   });
 
-  it("all 11 catalog message files exist; messages/fi.json does NOT", () => {
+  it("all 12 catalog message files exist; messages/fi.json does NOT", () => {
     for (const loc of locales) {
       expect(
         existsSync(join(APP_ROOT, "messages", `${loc}.json`)),
@@ -81,10 +81,10 @@ describe("catalog tier truth (§2.4 file presence)", () => {
   });
 });
 
-describe("taxonomy + recognition tier truth (12 languages incl. FI)", () => {
-  it("taxonomy locales = the 11 catalog locales + FI (12 unique)", () => {
-    expect(TAXONOMY_LOCALES.length).toBe(12);
-    expect(new Set(TAXONOMY_LOCALES).size).toBe(12);
+describe("taxonomy + recognition tier truth (13 languages incl. FI)", () => {
+  it("taxonomy locales = the 12 catalog locales + FI (13 unique)", () => {
+    expect(TAXONOMY_LOCALES.length).toBe(13);
+    expect(new Set(TAXONOMY_LOCALES).size).toBe(13);
     expect([...TAXONOMY_LOCALES]).toContain("fi");
     expect([...NON_UI_TAXONOMY_LOCALES]).toEqual(["fi"]);
   });
@@ -102,7 +102,7 @@ describe("taxonomy + recognition tier truth (12 languages incl. FI)", () => {
 
   it("offline recognition coverage matches the taxonomy tier exactly", () => {
     // Recognition languages (base lexicon + registered packs) must equal
-    // the declared 12 — a pack without taxonomy names, or a claimed
+    // the declared 13 — a pack without taxonomy names, or a claimed
     // language without a pack, is a false language claim either way.
     expect([...COVERED_RECOGNITION_LANGUAGES].sort()).toEqual(
       [...TAXONOMY_LOCALES].sort(),

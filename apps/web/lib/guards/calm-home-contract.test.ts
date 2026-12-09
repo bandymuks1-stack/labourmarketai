@@ -278,8 +278,8 @@ describe("the opening composition is not scrolled past ŠIANDIEN", () => {
   });
 
   it("ŠIANDIEN hands the composer to the sticky bar, so holding the top never hides the composer", () => {
-    expect(CHAT).toMatch(/composer=\{\s*openingContext \? undefined : \(/);
-    expect(CHAT).toMatch(/\{opening && !openingContext \? null : \(/);
+    expect(CHAT).toMatch(/composer=\{\s*openingContext \|\| openingNavigation \? undefined : \(/);
+    expect(CHAT).toMatch(/\{opening && !openingContext && !openingNavigation \? null : \(/);
   });
 
   it("NEGATIVE CONTROL: the retired always-scroll effect would fail", () => {

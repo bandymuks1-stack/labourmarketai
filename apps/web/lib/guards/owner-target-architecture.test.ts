@@ -233,6 +233,111 @@ describe("owner target architecture — one file, and it stays reconciled", () =
     expect(s).toMatch(/SEP-7/);
   });
 
+  it("§1.14 carries P1–P11, each with a source, a quote and an enforcing test or a tracked gap (owner 2026-12-05)", () => {
+    // The owner ruled that the foundational concept is unchanged and that
+    // implementation deviating from it is what gets fixed. A principle with no
+    // test and no open item is a principle nobody will notice breaking.
+    const s = read(CANONICAL);
+    expect(s).toMatch(/### 1\.14 Person-centred foundational principles/);
+    const register = read("docs/program/COORDINATION_REGISTER.md");
+    for (let n = 1; n <= 11; n++) {
+      const row = s.split("\n").find((l) => l.startsWith(`| **P${n}** |`));
+      expect(row, `principle P${n} is missing from §1.14`).toBeTruthy();
+      const cells = row!.split(" | ");
+      expect(cells.length, `P${n} row lost a column`).toBeGreaterThanOrEqual(5);
+      // Columns: | Id | Principle | Primary source | Quote | Enforced by |.
+      // Check the source and quote cells themselves, not a keyword anywhere in the row.
+      const source = cells[2].trim();
+      const quote = cells[3].trim().replace(/^"|"$/g, "").trim();
+      expect(source.length, `P${n} has an empty primary-source cell`).toBeGreaterThan(0);
+      expect(quote.length, `P${n} has an empty quote cell`).toBeGreaterThan(0);
+      expect(quote.split(/\s+/).length, `P${n} quote is longer than 15 words`).toBeLessThanOrEqual(15);
+      expect(row!, `P${n} names no enforcing test`).toMatch(/\.test\.ts`/);
+      // Every cited test exists — a principle "enforced" by a deleted file is not enforced.
+      for (const m of row!.matchAll(/`(lib\/[^`]+\.test\.ts)`/g)) {
+        expect(existsSync(resolve(REPO, "apps/web", m[1])), `P${n} cites ${m[1]}, which does not exist`).toBe(true);
+      }
+      // Every "to add" clause cites at least one open item, and every cited
+      // open item exists in the one register. A gap without an OI id is a gap
+      // nobody tracks.
+      const toAdd = [...row!.matchAll(/\bto add\b[:*\s]*([^|]*)/gi)];
+      for (const clause of toAdd) {
+        const ids = [...clause[1].matchAll(/OI-(\d+)/g)];
+        expect(ids.length, `P${n} has a "To add" clause citing no OI id: ${clause[0].trim()}`).toBeGreaterThan(0);
+      }
+      for (const m of row!.matchAll(/OI-(\d+)/g)) {
+        expect(register, `P${n} cites OI-${m[1]}, which is not in the coordination register`).toContain(`| OI-${m[1]} |`);
+      }
+    }
+  });
+
+  it("§1.14.1 states the one document hierarchy, and superseded provisions are annotated, not deleted", () => {
+    const s = read(CANONICAL);
+    expect(s).toMatch(/#### 1\.14\.1 Document hierarchy/);
+    expect(prose(CANONICAL)).toMatch(/Superseded provisions are annotated, never deleted/);
+    for (const rel of [
+      "docs/DECISIONS/0006-profession-specific-journals.md",
+      "docs/DECISIONS/0009-five-skill-verification-levels.md",
+      "docs/DECISIONS/0012-multi-role-per-user.md",
+      "docs/product/canonical-identity-workspace-contract-v1.md",
+    ]) {
+      expect(s, `${rel} is annotated but not in the §9 registry`).toContain(rel);
+      const doc = read(rel);
+      expect(doc, `${rel} lost its status annotation`).toMatch(/## Status annotation \(appended 2026-12-05/);
+      expect(doc, `${rel} lost its top pointer`).toMatch(/SUPERSEDED IN PART/);
+    }
+    expect(s).toContain("docs/PROJECT_VISION.md");
+    expect(read("docs/PROJECT_VISION.md")).toMatch(/NOT the canonical vision/);
+  });
+
+  it("P11: the coordinator merges ordinary PRs only under all six conditions; critical changes need the owner's own comment", () => {
+    const p11 = read(CANONICAL)
+      .split("\n").find((line) => line.startsWith("| **P11** |"));
+    for (const phrase of [
+      "fits the approved product concept",
+      "all required checks pass",
+      "the required independent review is done",
+      "no unresolved conflicts or review comments remain",
+      "it adds no duplicate functionality",
+      "the foundational architecture principles and security mechanisms are unchanged",
+      "Critical changes to architecture, security, access rights, database migrations and the control mechanisms themselves",
+      "protected paths, workflows, guards, CODEOWNERS, the WIP gate, this principle",
+      "Owner approval is only the owner's own `owner-approve <head sha>` comment with no App provenance",
+      "Agents never imitate it",
+      "so GitHub cannot tell an agent from the owner",
+      "until identity separation (OI-172) the owner also gives the approval in chat in their own words",
+      "The lm-wip-executor App is meant for register writes only",
+    ]) expect(p11, phrase).toContain(phrase);
+    // Owner decision 2026-12-09: nothing broader than the six conditions.
+    expect(p11).not.toMatch(/without individual owner approval|after the #3801 safeguards are activated/i);
+
+    for (const f of ["CLAUDE.md", "AGENTS.md"]) {
+      const doc = prose(f);
+      expect(doc, f).toMatch(/The coordinator may merge an ordinary PR on its own only when ALL of these hold/);
+      expect(doc, f).toMatch(/the change fits the approved product concept/);
+      expect(doc, f).toMatch(/all required checks pass/);
+      expect(doc, f).toMatch(/the required independent review is done/);
+      expect(doc, f).toMatch(/no unresolved conflicts or review comments remain/);
+      expect(doc, f).toMatch(/it adds no duplicate functionality/);
+      expect(doc, f).toMatch(/the foundational architecture principles and the security mechanisms are unchanged/);
+      expect(doc, f).toMatch(/If any condition fails or cannot be shown, the coordinator does not merge/);
+      expect(doc, f).toMatch(/Critical changes to the architecture, security, access rights, database migrations and the control mechanisms themselves \(protected paths, workflows, guards, CODEOWNERS, the WIP gate\) merge only after the owner approves that exact head/);
+      expect(doc, f).toMatch(/The gate accepts only the PR comment `owner-approve <full head sha>` posted by the owner's account with `performed_via_github_app` null/);
+      expect(doc, f).toMatch(/not a GitHub review/);
+      expect(doc, f).toMatch(/Agents never imitate owner approval/);
+      expect(doc, f).toMatch(/never enable GitHub auto-merge/);
+      expect(doc, f).toMatch(/GitHub cannot tell an agent's comment or merge from the owner's/);
+      expect(doc, f).toMatch(/must ALSO be given by the owner in chat, in the owner's own words, and the agent quotes that line/);
+      expect(doc, f).toMatch(/an `owner-approve` comment is valid only when it corresponds to such a chat approval/);
+      expect(doc, f).toMatch(/agents never post `owner-approve`, `owner-wip-\*` or `WIP:` lines that grant slots on the owner's behalf/);
+      expect(doc, f).toMatch(/After separation \(agents act through their own App or machine-user identity, without the owner's token\), the owner's comment alone suffices/);
+      expect(doc, f).not.toMatch(/Agent identities stay separate/);
+      expect(doc, f).toMatch(/RED class → hard human gate/);
+      expect(doc, f).not.toMatch(/GREEN class → zero-human auto-merge/);
+      expect(doc, f).not.toMatch(/Chat-Claude approval|need no individual owner approval|Review changes → Approve/);
+    }
+  });
+
   it("keeps the open owner decisions visible and unresolved by agents", () => {
     const s = read(CANONICAL);
     for (const id of ["PER-11", "ORG-2", "EVID-2", "EVID-6", "MKT-7", "GOV-1"]) {

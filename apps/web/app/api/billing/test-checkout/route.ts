@@ -5,7 +5,11 @@ import { z } from "zod";
 
 import { createClient } from "@/lib/supabase/server";
 import { CANONICAL_ORIGIN } from "@/lib/domain/canonical";
-import { billingTrialEnabled, getBillingConfigFor } from "@/lib/billing/config";
+import {
+  billingPilotPassEnabled,
+  billingTrialEnabled,
+  getBillingConfigFor,
+} from "@/lib/billing/config";
 import { getBillingProvider } from "@/lib/billing/provider";
 import { testPriceIdFor } from "@/lib/billing/prices";
 import {
@@ -15,6 +19,7 @@ import {
 } from "@/lib/billing/checkout-core";
 import { getPlan } from "@/lib/billing/plans";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
+import { isVipOrganization } from "@/lib/billing/vip-organizations";
 import { ensureBillingCustomer } from "@/lib/billing/customer-store";
 import {
   checkoutIdempotencyKey,
@@ -108,6 +113,12 @@ export async function POST(req: Request) {
     }
   }
 
+  // A permanent VIP organization already holds the highest plan at no charge
+  // (owner decision 2026-11-15): no checkout, no card, no subscription for it.
+  if (isVipOrganization(workspaceOrganizationId)) {
+    return NextResponse.json({ ok: false, reason: "vip_organization" }, { status: 409 });
+  }
+
   const config = getBillingConfigFor(workspaceOrganizationId);
   const gate = evaluateCheckoutRequest({
     config,
@@ -122,6 +133,16 @@ export async function POST(req: Request) {
     return NextResponse.json(
       { ok: false, reason: gate.reason, testMode: config.testMode },
       { status: gate.status },
+    );
+  }
+
+  // While the owner runs the 1 € pilot pass, the pass IS the way into the paid
+  // plan and no recurring order may start (owner ruling 2026-10-22). The account
+  // page withholds the button on this same switch; this is the server's half.
+  if (billingPilotPassEnabled()) {
+    return NextResponse.json(
+      { ok: false, reason: "pilot_pass_active", testMode: config.testMode },
+      { status: 409 },
     );
   }
 

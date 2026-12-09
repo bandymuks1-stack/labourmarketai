@@ -269,7 +269,7 @@ describe("6. i18n - every shipped full locale carries the namespace with the sam
 
 describe("7. what is not built says so (owner P0 2026-11-23)", () => {
   // #3715 told both sides that a company offer could not start work yet. With
-  // the company-offer-to-work flow (20261122200000) the OfferProgressPanel
+  // the company-offer-to-work flow (20261209210000) the OfferProgressPanel
   // carries that truth on BOTH sides: while the migration is missing it says
   // "this step is not open here yet" (needs_migration), never a working control.
   const panel = readFileSync(join(WEB, "components/app/offer-progress-panel.tsx"), "utf8");

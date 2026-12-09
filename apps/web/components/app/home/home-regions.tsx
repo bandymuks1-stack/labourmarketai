@@ -24,6 +24,7 @@ import type {
 import type { ActiveLocale } from "@/lib/i18n/config";
 import { Link } from "@/lib/i18n/navigation";
 import type { GrowthDirection } from "@/lib/journal/growth-reading";
+import { journalCheckRecordsHref } from "@/lib/journal/journal-record-selection";
 import { FIT_BAND_ORDER } from "@/lib/opportunities/fit-band";
 import { formatUtcDate } from "@/lib/time/display";
 import {
@@ -115,7 +116,8 @@ function Reading({ label }: { readonly label: string }) {
  *           BECAUSE) — RUNNING usually grows past it, but it sits last in its
  *           column, so what it pushes is below it;
  *
- * and `HomeLinePending` reserves the compact employer-visibility line.
+ * and `HomeLinePending` reserves the compact employer-visibility line
+ * (its status, sentence, private-data line and control).
  * Minimum heights only: nothing is clipped, nothing is hidden.
  */
 const PENDING_RESERVE = {
@@ -150,13 +152,36 @@ export function HomeRegionPending({
 }
 
 /** The pending state of the compact employer-visibility line (a compact
- *  `Card`: a status sentence and its one 44 px control). */
-export function HomeLinePending() {
+ *  `Card`: the status line, its one- or two-line sentence, the private-data
+ *  line and its one 44 px control).
+ *
+ *  SIZED FROM A MEASUREMENT (phone LCP/CLS pass, 2026-12-02). The reserve
+ *  was one line (96 px); ux-metrics phone 46922586504 measured the resolved
+ *  block at 221–261 px on a 390 px phone in every locale, and it was the
+ *  block that moved most (`cls_top=home-employer-visibility`, growth
+ *  97–179 px) on six of the eleven worker home loads. It now reserves the
+ *  smallest usual answer — 208 px on a phone, where the sentences wrap to
+ *  two or three lines, 160 px from `sm`, where they fit on one or two.
+ *  An account with no worker row keeps the one-line reserve: its answer is
+ *  nothing (or the failed-read line), so the big reserve would collapse. */
+export const LINE_PENDING_RESERVE = {
+  /** The consent block a worker row answers with. */
+  consent: "min-h-52 sm:min-h-40",
+  /** No worker row: nothing, or the one-line "could not be read" answer. */
+  line: "min-h-24",
+} as const;
+
+export function HomeLinePending({
+  reserve = "consent",
+}: {
+  readonly reserve?: keyof typeof LINE_PENDING_RESERVE;
+}) {
   return (
     <div
       aria-hidden
       data-testid="home-line-pending"
-      className="min-h-24 rounded-card border border-ink-600/70 bg-ink-800/40 p-4"
+      data-reserve={reserve}
+      className={cn("rounded-card border border-ink-600/70 bg-ink-800/40 p-4", LINE_PENDING_RESERVE[reserve])}
     >
       <span className="block h-5 w-3/4 animate-pulse rounded bg-ink-700/70 motion-reduce:animate-none" />
     </div>
@@ -199,14 +224,16 @@ export async function HomeWaitingView({
   const fmtHours = (h: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(h);
   const unitName = (slug: string) => (tUnits.has(slug) ? tUnits(slug) : slug);
 
-  /** A door carries its own route; the journal's own items open the journal. */
-  const openItemHref = (item: TodayOpenItem): string => ("href" in item ? item.href : "/dashboard/journal");
+  const openItemHref = (item: TodayOpenItem): string =>
+    item.kind === "check" ? journalCheckRecordsHref(item.check) : item.href;
   const openItemText = (item: TodayOpenItem): string => {
     switch (item.kind) {
       case "offers":
         return t("open.offers", { n: item.count });
       case "invitations":
         return t("open.invitations", { n: item.count });
+      case "referral":
+        return t("open.referralReview", { n: item.count });
       case "unread":
         return t("open.unread", { n: item.count });
       case "untimed":
@@ -263,7 +290,9 @@ export async function HomeWaitingView({
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between" data-testid="today-next">
           <div className="min-w-0">
             <p className="font-display text-body font-semibold text-text-primary sm:text-card-title">{tCard(`next.${next.next.dim}`)}</p>
-            <p className={`mt-1 ${NOTE}`}>{tCard(next.next.whyKey)}</p>
+            {/* No "why" line under the action (owner decisions 0032 and 0034:
+                no explanatory text; the action names itself). The chat's
+                player card still says why when asked. */}
             {next.next.stale ? (
               <p className={`mt-1 ${NOTE}`} data-testid="today-next-stale">
                 {tCard("stale.body")}
@@ -278,6 +307,7 @@ export async function HomeWaitingView({
                 data-testid="today-next-secondary"
                 data-dim={next.next.secondary.dim}
                 className="mt-1 inline-flex min-h-11 items-center text-support font-medium text-text-secondary underline-offset-4 hover:text-text-primary hover:underline"
+                prefetch={false}
               >
                 {tCard(`next.${next.next.secondary.dim}`)} →
               </Link>
@@ -288,6 +318,7 @@ export async function HomeWaitingView({
             href={next.next.href as "/dashboard"}
             data-testid="today-next-cta"
             className={`${buttonLinkClassName("primary")} shrink-0 max-md:w-full`}
+            prefetch={false}
           >
             {tCard(`next.${next.next.dim}`)}
           </Link>
@@ -308,7 +339,7 @@ export async function HomeWaitingView({
         >
           {open.map(({ item }, i) => (
             <li key={item.kind === "check" ? item.check.key : `${item.kind}-${i}`}>
-              <Link href={openItemHref(item) as "/dashboard"} data-testid={`today-open-${item.kind}`} className={ROW_LINK}>
+              <Link href={openItemHref(item) as "/dashboard"} data-testid={`today-open-${item.kind}`} className={ROW_LINK} prefetch={false}>
                 <span className="flex min-w-0 items-center gap-3">
                   <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-text-muted" />
                   <span className="min-w-0">{openItemText(item)}</span>
@@ -382,7 +413,7 @@ export async function HomeRunningView({
   const skillName = (slug: string) => (tSkill.has(slug) ? tSkill(slug) : slug);
   const professionName = (id: string) => (tProf.has(id) ? tProf(id) : id);
   const journalLink = (
-    <Link href="/dashboard/journal" data-testid="today-work-open" className={`${buttonLinkClassName("secondary")} shrink-0`}>
+    <Link href="/dashboard/journal" data-testid="today-work-open" className={`${buttonLinkClassName("secondary")} shrink-0`} prefetch={false}>
       {t("stations.journal")}
     </Link>
   );
@@ -498,6 +529,7 @@ export async function HomeRunningView({
                   href={`/dashboard/projects/${p.projectId}` as "/dashboard"}
                   data-testid={`today-project-${p.projectId}`}
                   className="group -mx-3 flex min-h-11 h-full items-center justify-between gap-3 rounded-control px-3 py-2 transition-colors sm:mx-0 sm:items-start sm:border sm:border-ink-600/60 sm:bg-ink-900/30 sm:px-3.5 sm:py-3 hover:border-ink-500 hover:bg-ink-700/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                  prefetch={false}
                 >
                   <span className="flex min-w-0 items-baseline gap-2 sm:flex-col sm:gap-0">
                     <span className="truncate text-support font-medium text-text-primary sm:text-body">{p.title?.trim() || t("projects.untitled")}</span>
@@ -511,7 +543,7 @@ export async function HomeRunningView({
             ))}
           </ul>
           {projects.length > HOME_PROJECTS_SHOWN ? (
-            <Link href="/dashboard/projects" data-testid="today-projects-all" className={`${ROW_LINK} mt-1 text-support text-text-secondary`}>
+            <Link href="/dashboard/projects" data-testid="today-projects-all" className={`${ROW_LINK} mt-1 text-support text-text-secondary`} prefetch={false}>
               <span>{t("projects.all", { count: projects.length })}</span>
               <span aria-hidden className={ARROW}>
                 →
@@ -538,7 +570,7 @@ export async function HomeRunningView({
               <p className={`mt-1 ${NOTE}`}>{t("growth.unknown")}</p>
             )}
           </div>
-          <Link href={stationHref("numbers")} data-testid="today-growth-open" className={SECONDARY}>
+          <Link href={stationHref("numbers")} data-testid="today-growth-open" className={SECONDARY} prefetch={false}>
             {t("stations.numbers")}
           </Link>
         </div>
@@ -644,7 +676,7 @@ export async function HomeOutsideView({ outside }: { readonly outside: OutsideRe
   if (!isTodayOpportunityShown(o)) return null;
 
   const openLink = (
-    <Link href="/dashboard/opportunities" data-testid="today-opportunity-open" className={`${buttonLinkClassName("secondary")} shrink-0`}>
+    <Link href="/dashboard/opportunities" data-testid="today-opportunity-open" className={`${buttonLinkClassName("secondary")} shrink-0`} prefetch={false}>
       {t("opportunity.open")}
     </Link>
   );
@@ -737,7 +769,7 @@ export async function HomeBecauseView({
   ]);
   const rl = await retryLabels();
   const allLink = (
-    <Link href="/dashboard/activity" data-testid="home-because-all" className="inline-flex min-h-11 items-center text-support text-text-secondary underline-offset-4 hover:text-text-primary hover:underline">
+    <Link href="/dashboard/activity" data-testid="home-because-all" className="inline-flex min-h-11 items-center text-support text-text-secondary underline-offset-4 hover:text-text-primary hover:underline" prefetch={false}>
       {tRegion("all")}
     </Link>
   );
@@ -764,7 +796,7 @@ export async function HomeBecauseView({
         {causes.map((c, i) => (
           <li key={c.id} className={cn("relative pl-6", i >= HOME_EVENTS_SHOWN_PHONE && "max-sm:hidden")}>
             <span aria-hidden className="absolute left-0 top-3.5 h-[11px] w-[11px] rounded-full border-2 border-ink-800 bg-text-secondary" />
-            <Link href={c.href as "/dashboard"} data-testid={`home-cause-${c.eventType}`} className={`${ROW_LINK} items-start`}>
+            <Link href={c.href as "/dashboard"} data-testid={`home-cause-${c.eventType}`} className={`${ROW_LINK} items-start`} prefetch={false}>
               <span className="flex min-w-0 flex-col gap-1.5">
                 <span className="font-medium">{label(c)}</span>
                 {/* EVENT → CONSEQUENCE → STATE — drawn only because the
@@ -785,7 +817,7 @@ export async function HomeBecauseView({
         ))}
         {events.map((c, i) => (
           <li key={c.id} className={cn("relative pl-6", causes.length + i >= HOME_EVENTS_SHOWN_PHONE && "max-sm:hidden")} data-testid="home-events">
-            <Link href={c.href as "/dashboard"} className={`${ROW_LINK} text-support`}>
+            <Link href={c.href as "/dashboard"} className={`${ROW_LINK} text-support`} prefetch={false}>
               <span className="flex min-w-0 items-center gap-2">
                 {/* A journal entry someone else confirmed: the grammar's
                     solid mark (a second party stands behind it). */}

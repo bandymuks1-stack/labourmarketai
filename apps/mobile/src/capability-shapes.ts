@@ -536,13 +536,25 @@ export function asksState(p: WorkerProject): "ok" | "unavailable" | "not_read" |
   return read;
 }
 
+/** `calendar.agenda.get` — the agenda summary the web chat answers with,
+ *  already written in the caller's language, plus the real conflict count. */
+export type CalendarAgendaData = {
+  readonly kind: "summary";
+  readonly text: string;
+  readonly conflictCount: number;
+};
+
 export type WorkerProjectsData =
   | {
       readonly kind: "ok";
       readonly projects: readonly WorkerProject[];
       readonly activeCount: number;
+      /** Every project, active and ended. Absent from an older server. */
+      readonly totalCount?: number;
     }
   | { readonly kind: "empty" };
+
+export { projectsCapped } from "./projects-capped";
 
 // ── offers: proposals and invitations addressed to me ─────────────────────
 // booking.list and invitations.list are the web pages' own reads; the answer
@@ -559,6 +571,10 @@ export type BookingOffer = {
   readonly note: string | null;
   readonly proposerName: string | null;
   readonly responseDeadlineDate: string | null;
+  /** The ACCEPTED dates this open proposal replaced: set only while the
+   *  worker is asked again after the company changed an accepted booking
+   *  (lib/booking BookingRow.changedFrom). Absent from an older server. */
+  readonly changedFrom?: { readonly startDate: string | null; readonly expectedEndDate: string | null } | null;
 };
 
 export type BookingListData = {
@@ -721,6 +737,14 @@ export type ClientOffersData = {
   readonly offers: readonly ClientAgencyOffer[];
   readonly teamOffers: readonly ClientTeamOffer[];
   readonly openDemands: number;
+  /**
+   * True when a need's agency-candidate (`offersUnreadable`) or team-offer
+   * (`teamOffersUnreadable`) read did not answer: the list may be incomplete,
+   * and an empty one is "could not read", never "nobody offered" (decision
+   * 0022). Optional: a server from before the flag sends neither.
+   */
+  readonly offersUnreadable?: boolean;
+  readonly teamOffersUnreadable?: boolean;
 };
 
 /**
@@ -836,5 +860,5 @@ export type MyAbsencesData =
   | { readonly applied: false }
   | { readonly applied: true; readonly workerId: string | null; readonly absences: readonly WorkerAbsence[] };
 export type ManagerAbsencesData =
-  | { readonly applied: false }
+  | { readonly applied: false; readonly readFailed?: true }
   | { readonly applied: true; readonly pending: readonly WorkerAbsence[] };

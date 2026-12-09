@@ -32,12 +32,14 @@ import type { OfferMatchView, ReceivedTeamOffer, TeamOfferRefusal } from "@/lib/
  */
 export function TeamOffersReceived({
   requestId,
+  demandTitle,
   offers,
   projects,
   needOpen,
   needTitle = null,
 }: {
   requestId: string;
+  demandTitle?: string;
   /** The need's title, prefilled as the new project's name. */
   needTitle?: string | null;
   offers: readonly { offer: ReceivedTeamOffer; match: OfferMatchView | null }[];
@@ -93,9 +95,9 @@ export function TeamOffersReceived({
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-ink-600 p-4" data-testid="scouting-team-offers">
+    <section aria-labelledby={`${uid}-title`} className="flex flex-col gap-3 rounded-lg border border-ink-600 p-4" data-testid="scouting-team-offers">
       <header className="flex flex-col gap-1">
-        <h2 className="font-display text-base font-semibold text-text-primary">{t("received.title")}</h2>
+        <h2 id={`${uid}-title`} className="font-display text-base font-semibold text-text-primary">{demandTitle ?? t("received.title")}</h2>
         <p className="text-xs leading-relaxed text-text-secondary">{t("received.subtitle")}</p>
         <p className="text-meta leading-relaxed text-text-muted">{t("received.privacy")}</p>
       </header>
@@ -254,6 +256,7 @@ export function TeamOffersReceived({
                   <Button
                     type="button"
                     size="sm"
+                    className="min-h-11 sm:min-h-9"
                     disabled={pending || !needOpen}
                     onClick={() => respond(offer.offerId, "accept")}
                     data-testid={`team-offer-accept-${offer.offerId}`}
@@ -264,6 +267,7 @@ export function TeamOffersReceived({
                     type="button"
                     size="sm"
                     variant="ghost"
+                    className="min-h-11 sm:min-h-9"
                     disabled={pending}
                     onClick={() => respond(offer.offerId, "decline")}
                     data-testid={`team-offer-decline-${offer.offerId}`}
@@ -321,6 +325,7 @@ export function TeamOffersReceived({
                       <Button
                         type="button"
                         size="sm"
+                        className="min-h-11 sm:min-h-9"
                         disabled={pending || !projectByOffer[offer.offerId]}
                         onClick={() => assign(offer.offerId)}
                         data-testid={`team-offer-assign-submit-${offer.offerId}`}

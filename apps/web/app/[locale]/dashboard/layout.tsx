@@ -10,14 +10,23 @@ import { AmbientGlow } from "@/components/decor/ambient-glow";
 import { LanguageFeedbackWidget } from "@/components/app/language-feedback-widget";
 import { SessionTelemetry } from "@/components/app/session-telemetry";
 import { SpineStream } from "@/components/app/spine-stream";
-import { DashboardChrome } from "@/components/app/dashboard-chrome";
+import { DashboardGoalMenuProvider } from "@/components/navigation/dashboard-goal-choices";
+import { dashboardGoalHref, DASHBOARD_DIRECTORY_HEADER } from "@/lib/navigation/dashboard-goal";
+import { loadDashboardDirectory } from "@/components/navigation/dashboard-directory";
+import { PUBLIC_INTENTS } from "@/lib/navigation/public-intents";
+import { GOAL_ICONS } from "@/lib/navigation/nav-card-icons";
+import { DashboardChrome, DashboardDocumentChrome } from "@/components/app/dashboard-chrome";
 import type { ConversationNavLabels } from "@/components/app/conversation/chat/conversation-header";
 import { AuthProvider } from "@/lib/auth/context";
 import { type Role } from "@/lib/auth/actions";
 import { deriveIsAdmin } from "@/lib/auth/admin-signal";
 import { readActiveRoleRows } from "@/lib/auth/profile-roles";
 import {
+  DASHBOARD_ORG_LINK_HEADER,
   DASHBOARD_PATHNAME_HEADER,
+  DASHBOARD_SEARCH_HEADER,
+  EDUCATION_DOOR_PATH,
+  DASHBOARD_RETURN_HEADER,
   refusalDestination,
   routeRequirement,
 } from "@/lib/auth/role-gated-routes";
@@ -25,6 +34,7 @@ import { readAdminUiHidden } from "@/lib/auth/admin-ui-pref";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
 import { workspaceOpensCompanySpace } from "@/lib/company/organization-authority";
+import { orgLinkRecoveryOrganization } from "@/lib/auth/org-link-recovery";
 import { isHistoryGrantPath } from "@/lib/organization-evidence/history-grant-paths";
 import { hasLiveHistoryReadGrant } from "@/lib/organization-evidence/history-read-access";
 import type { SwitchableOrganization } from "@/lib/company/organization-switch";
@@ -32,6 +42,8 @@ import { getSessionProfile } from "@/lib/auth/session-profile";
 import { StaleBuildRecovery } from "@/components/app/stale-build-recovery";
 import DashboardSectionLoading from "./loading";
 import { createClient } from "@/lib/supabase/server";
+import { getSafeReturnPath } from "@/lib/auth/redirect";
+import { onboardingPathFromDashboard } from "@/lib/invitations/model";
 
 const ROLES = new Set<Role>(["worker", "company", "agency", "customer"]);
 
@@ -123,7 +135,12 @@ export default async function DashboardLayout({
   // state (or keeps the person's own durable workspace choice); the shell
   // carries on with what it does know — nothing below fabricates a role.
   if (session.profileRead !== "failed" && !profile?.onboarded_at) {
-    redirect(`/${locale}/onboarding`);
+    // A FOCUSED INVITATION LINK keeps its invitation (review round 28): the
+    // requested address rides as onboarding's `next`, sanitised again here
+    // (a non-GET keeps any client-sent header), so onboarding settles only
+    // that row. Every other address goes to the bare onboarding, as before.
+    const requested = (await headers()).get(DASHBOARD_RETURN_HEADER);
+    redirect(onboardingPathFromDashboard(locale, requested ? getSafeReturnPath(requested, locale) : null));
   }
 
   const roles = (rolesRows ?? [])
@@ -163,7 +180,8 @@ export default async function DashboardLayout({
   // (React reuses this layout, so it does not re-run) and on any request where
   // the middleware header never arrived. Nothing here can grant access that
   // they would refuse: this gate only ever refuses EARLIER.
-  const gatedPath = (await headers()).get(DASHBOARD_PATHNAME_HEADER);
+  const gateHeaders = await headers();
+  const gatedPath = gateHeaders.get(DASHBOARD_PATHNAME_HEADER);
   const requirement = gatedPath ? routeRequirement(gatedPath) : null;
   // MEMBERSHIP IS THE COMPANY GATE TOO (capability matrix P1, 2026-09-23):
   // a governance membership in the ACTIVE workspace opens the employer
@@ -217,7 +235,29 @@ export default async function DashboardLayout({
   // grant, or any other path: the refusal below is unchanged.
   const historyGrantPage =
     companyMembershipArm && isHistoryGrantPath(gatedPath) && (await hasLiveHistoryReadGrant());
-  if (companyMembershipArm && requirement && !workspaceOpensCompanySpace(workspace) && !historyGrantPage) {
+  // A `?org=` LINK TO A COMPANY PAGE NAMING AN ORGANIZATION THE PERSON
+  // GOVERNS (PR #4014 round 3): a manager whose access is a governance
+  // membership in A, standing in B, must reach the "open A" switch the page's
+  // own server-side gate renders instead of itself (`workspaceLinkGate`), not
+  // a role refusal. The ONE rule
+  // (`orgLinkRecoveryOrganization`) admits only that case; without `?org=`, or
+  // naming an organization they do not govern, the refusal is unchanged.
+  const orgLinkRecoveryPage =
+    companyMembershipArm
+    && orgLinkRecoveryOrganization({ path: gatedPath, search: gateHeaders.get(DASHBOARD_SEARCH_HEADER), workspace }) !== null;
+  // THE EDUCATION DOOR'S `?org=` LINK: a manager invited into an institution
+  // holds its governance membership but no `profile_roles.company`, and while
+  // another workspace is active this frame used to refuse before the page's
+  // workspace gate could offer the switch. This frame cannot see the query, so
+  // the middleware says whether it carries `org` (DASHBOARD_ORG_LINK_HEADER):
+  // only a `?org=` link to the education path is left to the page, and a plain
+  // education URL is refused HERE exactly as before. The page admits a `?org=`
+  // link only when it names an organization the person governs
+  // (`workspaceGovernsOrganization`), says one that is not (or no longer) theirs
+  // to govern is unavailable, and otherwise runs `requireRoleOrRedirect`.
+  const educationOrgLinkPage =
+    companyMembershipArm && gatedPath === EDUCATION_DOOR_PATH && gateHeaders.get(DASHBOARD_ORG_LINK_HEADER) === "1";
+  if (companyMembershipArm && requirement && !workspaceOpensCompanySpace(workspace) && !historyGrantPage && !orgLinkRecoveryPage && !educationOrgLinkPage) {
     redirect(refusalDestination(locale, requirement));
   }
 
@@ -264,11 +304,16 @@ export default async function DashboardLayout({
   // The active organization's declared capabilities name the education area
   // in the header (UX_GAPS I-1). Request-cached: the organization pages read
   // the same rows in the same render. Read beside the labels, not after them.
-  const [tChat, activeOrganizationCapabilities] = await Promise.all([
+  const directory = gatedPath === "/dashboard" ? gateHeaders.get(DASHBOARD_DIRECTORY_HEADER) : null;
+  const isDirectoryDocument = directory === "organization" || directory === "menu";
+  const [tChat, tMenu, activeOrganizationCapabilities, directoryContent] = await Promise.all([
     getTranslations("conversation.chat"),
+    getTranslations(),
     activeOrganizationId
       ? readOrganizationCapabilities(activeOrganizationId)
       : Promise.resolve<readonly string[]>([]),
+    // Reuse the page's request-cached projection, after the same access checks.
+    isDirectoryDocument ? loadDashboardDirectory(directory, undefined) : undefined,
   ]);
   const nav: ConversationNavLabels = {
     chat: tChat("navChat"),
@@ -277,6 +322,15 @@ export default async function DashboardLayout({
     calendar: tChat("navCalendar"),
     profile: tChat("navProfile"),
   };
+
+  // A link naming another workspace (`?org=`) is answered by the page itself,
+  // server-side, in the same request as its reads (PR #4014).
+  const routedPage = (
+    <Suspense key={workspace.activeWorkspaceId} fallback={<DashboardSectionLoading />}>
+      {children}
+    </Suspense>
+  );
+  const headerTitle = tChat("headerTitle");
 
   return (
     <NextIntlClientProvider messages={pickClientMessages(await getMessages())}>
@@ -310,24 +364,43 @@ export default async function DashboardLayout({
             cache miss, showing "Switching…". A NEW boundary may show its
             fallback, so the switch commits at once and the bell fills in. */}
         <Suspense key={workspace.activeWorkspaceId} fallback={null}>
-          <SpineStream activeRole={activeRole} />
+          <SpineStream activeRole={activeRole} workspaceId={workspace.activeWorkspaceId} />
         </Suspense>
-        <SessionTelemetry />
+        {/* After onboarding: the signup_completed repair runs in every
+            signed-in product layout (this one and cv/layout.tsx), never on a
+            registration / auth / onboarding / invite / oauth path. */}
+        <SessionTelemetry signupRepair />
         {/* A page from the build before a deploy reloads once instead of
             failing its next action ("Failed to find Server Action"). */}
         <StaleBuildRecovery />
         <AmbientGlow />
-        <DashboardChrome
-          nav={nav}
-          headerTitle={tChat("headerTitle")}
-        >
-          {/* Same reason: after a switch the shell and the chip commit as soon
-              as the layout's own reads finish; the page streams in under the
-              section skeleton. Same workspace = same key = navigation as before. */}
-          <Suspense key={workspace.activeWorkspaceId} fallback={<DashboardSectionLoading />}>
-            {children}
-          </Suspense>
-        </DashboardChrome>
+        <DashboardGoalMenuProvider menu={{
+          heading: tMenu("siteNav.nav.heading"),
+          organization: tMenu("organizationDoors.label"),
+          otherPlaces: tMenu("todayScreen.home.stations.title"),
+          previous: tMenu("common.nav.previous"),
+          next: tMenu("common.nav.next"),
+          cards: PUBLIC_INTENTS.map(({ id }) => ({
+            id,
+            href: dashboardGoalHref(id),
+            iconKey: GOAL_ICONS[id],
+            label: tMenu(`siteNav.intents.${id}.short`),
+          })),
+        }}>
+          {/* Neither the header nor the routed page may put native directory
+              links behind a streamed fallback. RSC requests, including a
+              same-URL refresh, always use the normal routed page. */}
+          {isDirectoryDocument ? (
+            <DashboardDocumentChrome nav={nav} headerTitle={headerTitle}
+              initialDirectory={{ category: directory, locale, workspaceId: workspace.activeWorkspaceId, content: directoryContent }}>
+              {routedPage}
+            </DashboardDocumentChrome>
+          ) : (
+            <Suspense fallback={<DashboardSectionLoading />}>
+              <DashboardChrome nav={nav} headerTitle={headerTitle}>{routedPage}</DashboardChrome>
+            </Suspense>
+          )}
+        </DashboardGoalMenuProvider>
         {/* v1 tester language-feedback widget — authenticated sessions only. */}
         <LanguageFeedbackWidget />
       </AuthProvider>

@@ -107,8 +107,11 @@ import {
   runCapability,
 } from "./registry";
 import { getConversationAction } from "@/lib/conversation/action-registry";
+import { structuredV2FromDeclaredDemand } from "@/lib/demand/structured-demand-v2";
+import { logWorkFields } from "@/lib/journal/log-work-fields";
 import { CONVERSATION_ACTION_BRIDGE_CAPABILITIES, OVERWRITES, SENDS_EMAIL } from "./conversation-action-bridge";
 import type { CapabilityCaller } from "./contract";
+import { toolDefsOf } from "@/lib/mcp/toolset";
 
 /**
  * Handlers run against a scripted supabase stub — the capability layer's own
@@ -473,6 +476,9 @@ describe("the registry itself", () => {
       "project.forecast.get",
       "forecast.mode.set_draft",
       "forecast.mode.set_confirm",
+      "work_history.get",
+      "billing.subscription.get",
+      "search.query",
     ]);
     expect(listCapabilities().map((c) => c.id)).toEqual([
       "profile.get",
@@ -750,6 +756,9 @@ describe("the registry itself", () => {
       "project.forecast.get",
       "forecast.mode.set_draft",
       "forecast.mode.set_confirm",
+      "work_history.get",
+      "billing.subscription.get",
+      "search.query",
     ]);
   });
 
@@ -1279,6 +1288,7 @@ describe("interest draft → confirm (G4 tail wagon 1)", () => {
     expect(interestEmit).toHaveBeenCalledTimes(1);
     expect(interestEmit).toHaveBeenCalledWith({
       signalId: "sig-1",
+      requestId: REQ,
       ownerProfileId: "00000000-0000-4000-8000-0000000000bb",
       actorProfileId: "00000000-0000-4000-8000-0000000000aa",
       country: DEMAND_ROW.country ?? null,
@@ -1500,6 +1510,38 @@ describe("journal draft → confirm", () => {
       expect(preview.engagementLabel).toBe("Dev Statyba · employee");
       expect(typeof r.data?.confirmationToken).toBe("string");
     }
+  });
+
+  it("AI-3: a dictated entry keeps its voice provenance through MCP — the ONE mapping the chat sends", async () => {
+    coreWrite.mockClear();
+    const voice = { language: "lt", disclosureVersion: "2026-09-01" };
+    const drafted = await runCapability("journal.create_draft", caller(journalState("h0")), { ...DRAFT, voice });
+    expect(drafted.ok).toBe(true);
+    if (drafted.ok) expect(drafted.data?.preview).toMatchObject({ inputOrigin: "voice" });
+    const token = drafted.ok ? (drafted.data?.confirmationToken as string) : "";
+    const confirmed = await runCapability("journal.confirm", caller(journalState("h0")), {
+      ...DRAFT,
+      voice,
+      confirmationToken: token,
+    });
+    expect(confirmed).toMatchObject({ ok: true });
+    const sent = (coreWrite.mock.calls[0] as unknown[]).find((a) => a instanceof FormData) as FormData;
+    const fields = Object.fromEntries(sent.entries());
+    expect(fields).toEqual(logWorkFields(fields.locale as string, { ...DRAFT, voice }) as Record<string, string>);
+    expect(fields).toMatchObject({ input_origin: "voice", voice_language: "lt", voice_disclosure_version: "2026-09-01" });
+  });
+
+  it("AI-3: a confirm cannot add a voice label the draft never carried", async () => {
+    coreWrite.mockClear();
+    const drafted = await runCapability("journal.create_draft", caller(journalState("h0")), DRAFT);
+    const token = drafted.ok ? (drafted.data?.confirmationToken as string) : "";
+    const r = await runCapability("journal.confirm", caller(journalState("h0")), {
+      ...DRAFT,
+      voice: { language: "lt", disclosureVersion: "2026-09-01" },
+      confirmationToken: token,
+    });
+    expect(r.ok).toBe(false);
+    expect(coreWrite).not.toHaveBeenCalled();
   });
 
   it("a resolved draft's token confirms — the OMITTED id round-trips through the preview", async () => {
@@ -2142,6 +2184,64 @@ describe("demand draft → confirm (G4 wagon 3)", () => {
     expect(demandSubmit).not.toHaveBeenCalled();
   });
 
+  it("OI-194: partner + opportunityType is refused as intent_direction_conflict — NO token, nothing submitted", async () => {
+    demandSubmit.mockClear();
+    const r = await runCapability("demand.create_draft", caller({}), {
+      ...DRAFT,
+      intent: "partner",
+      opportunityType: "subcontract",
+    });
+    expect(r).toMatchObject({ ok: false, code: "intent_direction_conflict" });
+    expect(r.ok === false && r.message).toContain("use intent hire_workers");
+    expect(r.ok === false && r.message).toContain("OFFERING its own people or teams");
+    expect(JSON.stringify(r)).not.toContain("confirmationToken");
+    expect(demandSubmit).not.toHaveBeenCalled();
+  });
+
+  it("OI-194: partner WITHOUT opportunityType still drafts (an offer of the organization's own people)", async () => {
+    const r = await runCapability("demand.create_draft", caller({}), { ...DRAFT, intent: "partner" });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.data?.preview).toMatchObject({ intent: "partner" });
+      expect(typeof r.data?.confirmationToken).toBe("string");
+    }
+  });
+
+  it("OI-194: hire_workers + subcontract drafts and confirms through the core with intent hire_workers", async () => {
+    demandSubmit.mockClear();
+    const need = { ...DRAFT, intent: "hire_workers", opportunityType: "subcontract" };
+    const drafted = await runCapability("demand.create_draft", caller({}), need);
+    expect(drafted.ok).toBe(true);
+    const token = drafted.ok ? (drafted.data?.confirmationToken as string) : "";
+    const confirmed = await runCapability("demand.create_confirm", caller({}), { ...need, confirmationToken: token });
+    expect(confirmed.ok).toBe(true);
+    const [, , intentArg, fieldsArg] = demandSubmit.mock.calls[0] as unknown[];
+    expect(intentArg).toBe("hire_workers");
+    expect(fieldsArg).toMatchObject({ structuredV2: { opportunity_type: "subcontract" } });
+  });
+
+  it("OI-194: a core refusal intent_direction_conflict reaches the MCP caller with the direction message", async () => {
+    demandSubmit.mockClear();
+    const offer = { ...DRAFT, intent: "partner" };
+    const drafted = await runCapability("demand.create_draft", caller({}), offer);
+    const token = drafted.ok ? (drafted.data?.confirmationToken as string) : "";
+    demandSubmit.mockResolvedValueOnce({ ok: false, code: "intent_direction_conflict" } as never);
+    const confirmed = await runCapability("demand.create_confirm", caller({}), { ...offer, confirmationToken: token });
+    expect(confirmed).toMatchObject({ ok: false, code: "intent_direction_conflict" });
+    expect(confirmed.ok === false && confirmed.message).toContain("use intent hire_workers");
+  });
+
+  it("OI-194: the intent field tells an MCP client which direction each value means", () => {
+    // Exactly what the MCP server publishes (lib/mcp/toolset.ts).
+    for (const tool of toolDefsOf(listCapabilities()).filter((t) => t.name.startsWith("demand_create_"))) {
+      const intent = (tool.inputSchema.properties as Record<string, { description?: string }>).intent;
+      expect(intent.description, tool.name).toContain("NEEDS people, a team or a subcontractor");
+      expect(intent.description, tool.name).toContain("OFFERS its own people or teams");
+    }
+    const draft = listCapabilities().find((c) => c.id === "demand.create_draft")!;
+    expect(draft.description).toContain("partner together with opportunityType is refused as intent_direction_conflict");
+  });
+
   it("confirming with the SAME typed name spends the token and submits the resolved code", async () => {
     demandSubmit.mockClear();
     const typed = { ...DRAFT, country: "Sweden" };
@@ -2152,6 +2252,73 @@ describe("demand draft → confirm (G4 wagon 3)", () => {
     expect(demandSubmit).toHaveBeenCalledTimes(1);
     const [, , , fieldsArg] = demandSubmit.mock.calls[0] as unknown[];
     expect(fieldsArg).toMatchObject({ country: "SE" });
+  });
+
+  it.each([
+    { startDate: "2026-12-10", endDate: "2026-12-01" },
+    { startDate: "2026-02-30", endDate: "2026-03-01" },
+    { startDate: "2026-12-01", endDate: "2026-13-01" },
+  ])("invalid dates are refused before a token or a write: %j", async (dates) => {
+    demandSubmit.mockClear();
+    const input = { ...DRAFT, ...dates, teamCount: 1, perTeamSize: 3 };
+    const draft = await runCapability("demand.create_draft", caller({}), input);
+    expect(draft.ok).toBe(false);
+    expect(JSON.stringify(draft)).not.toContain("confirmationToken");
+    const confirm = await runCapability("demand.create_confirm", caller({}), {
+      ...input, confirmationToken: "invalid-date-proof-token",
+    });
+    expect(confirm.ok).toBe(false);
+    expect(demandSubmit).not.toHaveBeenCalled();
+  });
+
+  it("F7 / AI-2: confirm keeps the start and end day and the team split, through the ONE mapper the chat uses", async () => {
+    demandSubmit.mockClear();
+    const stated = {
+      ...DRAFT,
+      teamSize: 12,
+      startDate: "2026-12-01",
+      endDate: "2027-02-28",
+      teamCount: 3,
+      perTeamSize: 4,
+      opportunityType: "temporary_assignment" as const,
+    };
+    const drafted = await runCapability("demand.create_draft", caller({}), stated);
+    expect(drafted.ok).toBe(true);
+    if (drafted.ok) {
+      expect(drafted.data?.preview).toMatchObject({
+        startDate: "2026-12-01",
+        endDate: "2027-02-28",
+        teamCount: 3,
+        perTeamSize: 4,
+      });
+    }
+    const token = drafted.ok ? (drafted.data?.confirmationToken as string) : "";
+    const confirmed = await runCapability("demand.create_confirm", caller({}), { ...stated, confirmationToken: token });
+    expect(confirmed.ok).toBe(true);
+    const [, , , fieldsArg] = demandSubmit.mock.calls[0] as unknown[];
+    // Byte-identical to what the chat executor sends for the same input.
+    expect((fieldsArg as { structuredV2: unknown }).structuredV2).toEqual(structuredV2FromDeclaredDemand(stated));
+    expect((fieldsArg as { structuredV2: unknown }).structuredV2).toEqual({
+      opportunity_type: "temporary_assignment",
+      team: { count: 3, per_team: 4 },
+      time: { start_earliest: "2026-12-01", end_date: "2027-02-28" },
+    });
+  });
+
+  it("F7: the token binds the dates and the team split — a confirm cannot change them", async () => {
+    demandSubmit.mockClear();
+    const stated = { ...DRAFT, startDate: "2026-12-01", teamCount: 1, perTeamSize: 3 };
+    const drafted = await runCapability("demand.create_draft", caller({}), stated);
+    const token = drafted.ok ? (drafted.data?.confirmationToken as string) : "";
+    for (const changed of [
+      { ...stated, startDate: "2027-01-01" },
+      { ...stated, endDate: "2027-03-01" },
+      { ...stated, teamCount: 3, perTeamSize: 1 },
+    ]) {
+      const r = await runCapability("demand.create_confirm", caller({}), { ...changed, confirmationToken: token });
+      expect(r).toMatchObject({ ok: false, code: "confirmation_rejected" });
+    }
+    expect(demandSubmit).not.toHaveBeenCalled();
   });
 
   it("draft → confirm runs THE canonical submit core with the gate's own organization id", async () => {

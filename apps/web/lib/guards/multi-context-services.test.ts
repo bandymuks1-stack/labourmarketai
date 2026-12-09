@@ -156,7 +156,10 @@ describe("honest empty states — every empty list says why and the next real st
     expect(page).toMatch(/ownActive === 0\s*\?\s*t\("incomingEmptyNoActive"\)/);
     expect(page).toMatch(/t\("incomingEmptyHasActive", \{ count: ownActive \}\)/);
     // the CTA exists ONLY when there is nothing active (no fake CTA otherwise)
-    expect(page).toMatch(/incomingEmptyCta: ownActive === 0 \? t\("linkToServices"\) : null/);
+    // The empty inbox can own this link only when its read succeeded and the
+    // ordinary page does not already show it in the discovery section.
+    expect(page).toMatch(/incomingCarriesServicesLink = !focused && !discoverCarriesServicesLink && ownActive === 0 &&\s+inc.kind === "ok" && inc.rows.length === 0/);
+    expect(page).toContain('incomingEmptyCta: incomingCarriesServicesLink ? t("linkToServices") : null');
   });
 
   it("the discover empty state explains itself and never promises a notification path that does not exist", () => {

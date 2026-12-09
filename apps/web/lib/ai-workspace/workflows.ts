@@ -1279,6 +1279,13 @@ export async function runFigures(): Promise<WorkflowResult> {
 
   const view = await getReportsView(ctx.identity === "company" ? "company" : "worker");
   if (view.kind === "worker") {
+    if (!view.evidence && view.evidenceUnavailable) {
+      return {
+        kind: "answer",
+        text: t("wiUnread"),
+        explanation: { why: t("whyFigures") },
+      };
+    }
     if (!view.evidence) {
       return {
         kind: "answer",

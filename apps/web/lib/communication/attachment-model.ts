@@ -15,6 +15,18 @@ export const CONVERSATION_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
 export const CONVERSATION_ATTACHMENTS_PER_MESSAGE_MAX = 5;
 export const CONVERSATION_ATTACHMENT_BUCKET = "conversation-attachments";
 
+/**
+ * Where the thread page links an attachment: the app's own door
+ * (`app/api/communication/attachments/[attachmentId]`), never a storage URL.
+ * Supabase's storage CDN keeps serving a cached object for a URL it has seen,
+ * even after a signed token expired or the holder was removed from the thread
+ * (production walk 46509628944), so access is decided on every request by the
+ * app with the caller's own session instead. Pure.
+ */
+export function conversationAttachmentHref(attachmentId: string): string {
+  return `/api/communication/attachments/${encodeURIComponent(attachmentId)}`;
+}
+
 export const CONVERSATION_ATTACHMENT_ALLOWED_MIME = [
   "application/pdf",
   "image/jpeg",
@@ -35,6 +47,15 @@ export function isAllowedConversationAttachmentMime(
 /** Whether the attachment renders as an inline image in the thread. */
 export function isImageAttachmentMime(mime: string): boolean {
   return mime === "image/jpeg" || mime === "image/png" || mime === "image/webp";
+}
+
+/** Content-Disposition for the app's attachment door: images open inline in
+ *  the thread, every other type downloads. The original name is sent in RFC
+ *  5987 form with an ASCII fallback. Pure. */
+export function conversationAttachmentDisposition(mime: string, fileName: string): string {
+  const kind = isImageAttachmentMime(mime) ? "inline" : "attachment";
+  const ascii = safeAttachmentFileName(fileName || "file");
+  return `${kind}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(fileName || "file")}`;
 }
 
 /** Sanitized file name for the storage object key (same rules as the proven

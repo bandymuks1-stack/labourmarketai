@@ -1,8 +1,11 @@
+import { chipLinkClassName } from "@/components/ui/Chip";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { UserSearch } from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import {
@@ -63,7 +66,18 @@ export default async function CompanyNeedsPage({
       ? repeatRaw
       : null;
   setRequestLocale(locale);
+  // A `?org=` link naming another workspace: the switch (or "unavailable")
+  // INSTEAD of the page, decided in this request before any read
+  // (lib/navigation/workspace-link-gate.tsx). The role gate runs first except
+  // for an organization the person governs (lib/auth/org-link-recovery.ts).
+  const linkGate = await workspaceLinkGate("/dashboard/company/needs", sp, {
+    roleGate: () => requireRoleOrRedirect(locale, "company"),
+  });
+  if (linkGate) return linkGate;
   await requireRoleOrRedirect(locale, "company");
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
 
   const tNeeds = await getTranslations("organizationDoors.pages.needs");
   const tNeedsAgency = await getTranslations("organizationDoors.pages.needsAgency");
@@ -73,6 +87,12 @@ export default async function CompanyNeedsPage({
   const tClaim = await getTranslations("companyClaimIntake");
 
   const employerCtx = await resolveEmployerCompanyContext();
+  // The org context needs the company row only to CONFIRM which organization
+  // it mirrors, so it starts alongside the company read, as on the company
+  // home (request-cached: the await below reuses this promise). A failure
+  // still throws where it is awaited; until then it is not unhandled.
+  const earlyOrgContext = getActiveOrganizationContext();
+  void earlyOrgContext.catch(() => undefined);
   // READ access (any governance role the resolver accepted).
   const companyProfile =
     employerCtx.kind === "ok" ? await getAccessibleCompanyById(employerCtx.companyId) : null;
@@ -91,7 +111,18 @@ export default async function CompanyNeedsPage({
       </div>
     );
   }
-  const orgContext = await getActiveOrganizationContext();
+  // The page's own reads depend on nothing the capability answer decides, so
+  // they start now and run alongside the capability read (one round trip
+  // less). Same reads, same arguments, read only for a real company row.
+  const pageReads = Promise.all([
+    listOwnCustomerRequests(EMPLOYER_DEMAND_KINDS),
+    listClaimablePublicIntakesState(),
+    listPendingInterestCountsForCompany(),
+    readDemandReadbackLabels(),
+    readOpenNeedsUsage(),
+  ]);
+  void pageReads.catch(() => undefined);
+  const orgContext = await earlyOrgContext;
   const capabilityOrgId =
     orgContext.organizations.find((o) => o.legacyCompanyId === companyRow.id)?.id ??
     // Only a GOVERNED active organization — never an employee-only one.
@@ -114,13 +145,7 @@ export default async function CompanyNeedsPage({
   const t = isStaffingAgency ? tNeedsAgency : tNeeds;
 
   const [demandReadback, claimableState, rPendingInterest, readbackLabels, openNeedsUsage] =
-    await Promise.all([
-      listOwnCustomerRequests(EMPLOYER_DEMAND_KINDS),
-      listClaimablePublicIntakesState(),
-      listPendingInterestCountsForCompany(),
-      readDemandReadbackLabels(),
-      readOpenNeedsUsage(),
-    ]);
+    await pageReads;
 
   // An unverified address reads NOTHING from the intake queue (the service role is
   // never reached); the page offers the progressive proof instead — and says
@@ -163,7 +188,7 @@ export default async function CompanyNeedsPage({
 
       {/* THE NEXT STEP FIRST: matching lives one door further. */}
       <Link
-        href="/dashboard/company/scouting"
+        href={keepWorkspaceParam("/dashboard/company/scouting", currentOrg)}
         data-testid="company-needs-matching-door"
         className="flex items-center gap-3 rounded-card border border-ink-600 bg-ink-800/40 px-4 py-3 transition-colors hover:border-brand-blue"
       >
@@ -206,25 +231,17 @@ export default async function CompanyNeedsPage({
               data-testid="company-needs-audience-choice"
             >
               <Link
-                href="/dashboard/company/needs?audience=need#demand-intake"
+                href={keepWorkspaceParam("/dashboard/company/needs?audience=need#demand-intake", currentOrg)}
                 aria-current={!isStaffingAgency ? "true" : undefined}
-                className={`rounded-md border px-3 py-1.5 text-sm ${
-                  !isStaffingAgency
-                    ? "border-brand-cyan/60 bg-brand-cyan/10 text-text-primary"
-                    : "border-border text-text-secondary"
-                }`}
+                className={chipLinkClassName(!isStaffingAgency)}
                 data-testid="company-needs-audience-need"
               >
                 {tWow("demand.hire.title")}
               </Link>
               <Link
-                href="/dashboard/company/needs?audience=offer#demand-intake"
+                href={keepWorkspaceParam("/dashboard/company/needs?audience=offer#demand-intake", currentOrg)}
                 aria-current={isStaffingAgency ? "true" : undefined}
-                className={`rounded-md border px-3 py-1.5 text-sm ${
-                  isStaffingAgency
-                    ? "border-brand-cyan/60 bg-brand-cyan/10 text-text-primary"
-                    : "border-border text-text-secondary"
-                }`}
+                className={chipLinkClassName(isStaffingAgency)}
                 data-testid="company-needs-audience-offer"
               >
                 {tWow("demand.partner.title")}
@@ -305,7 +322,7 @@ export default async function CompanyNeedsPage({
           /company-need submissions continue here as a real draft demand. */}
       {claimableState.status === "email_unverified" ? (
         <div id="company-claims-verify" className="scroll-mt-20">
-          <VerifyEmailPrompt locale={locale} next="/dashboard/company/needs" variant="intake" />
+          <VerifyEmailPrompt locale={locale} next={keepWorkspaceParam("/dashboard/company/needs", currentOrg)} variant="intake" />
         </div>
       ) : null}
       {claimableIntakes.length > 0 ? (

@@ -18,8 +18,8 @@ import { parseOfferCandidate } from "@/lib/market/team-offer-model";
 const ROOT = join(__dirname, "..", "..", "..", "..");
 const WEB = join(ROOT, "apps", "web");
 const read = (p: string) => readFileSync(p, "utf8");
-const UP = read(join(ROOT, "supabase/migrations/20261122210000_agency_open_need_candidates_v1.sql"));
-const DOWN = read(join(ROOT, "supabase/rollbacks/20261122210000_agency_open_need_candidates_v1.down.sql"));
+const UP = read(join(ROOT, "supabase/migrations/20261209220000_agency_open_need_candidates_v1.sql"));
+const DOWN = read(join(ROOT, "supabase/rollbacks/20261209220000_agency_open_need_candidates_v1.down.sql"));
 const code = (sql: string) => sql.replace(/--[^\n]*/g, "");
 
 function fnBlock(name: string): string {

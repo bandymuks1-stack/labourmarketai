@@ -227,6 +227,10 @@ test("A-2. the owner invites a person by link; they register through it and acce
 
   // The owner creates a single-use "join my organization" LINK.
   const owner = await as(browser, OWNER);
+  await owner.page.goto(`${BASE}/en/dashboard/company/people`);
+  await owner.page.getByTestId("company-invite-link").click();
+  await expect(owner.page.getByTestId("invite-organization")).toHaveValue(state.orgId);
+  await expect(owner.page.getByTestId("invite-type")).toHaveValue("join_as_employee");
   await owner.page.goto(
     `${BASE}/en/dashboard/network?invite=1&type=join_organization&org=${state.orgId}#network-invite`,
   );

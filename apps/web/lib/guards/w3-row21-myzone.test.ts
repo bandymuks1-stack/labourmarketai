@@ -38,7 +38,8 @@ describe("W3 row 21 — the canonical work-card model carries MyZone's capabilit
     // …and `evidence` covers the first-journal-entry dimension, with the
     // journal as its next-action destination — the same place MyZone's
     // `firstEntry` deep link points.
-    expect(model).toMatch(/case "evidence":\s*\n\s*return s\.evidenceCount > 0/);
+    // (null = the count could not be read: never "write your first entry").
+    expect(model).toMatch(/case "evidence":\s*\n\s*return s\.evidenceCount !== null && s\.evidenceCount > 0/);
     expect(model).toMatch(/evidence: "\/dashboard\/journal"/);
     // Every missing dimension explains WHY it helps — the surviving form of
     // the "Kas ką gerina" explainer, attached to the action itself.
@@ -63,9 +64,13 @@ describe("W3 row 21 — the canonical work-card model carries MyZone's capabilit
     // canonical home named above — the player-card result.
     expect(model).toMatch(/WORK_CARD_EDITOR_HREF = "\/dashboard\?result=player-card"/);
     expect(model).toMatch(/href: card\.next\.href \?\? WORK_CARD_EDITOR_HREF/);
-    // The "why it helps" line travels with the action — the surviving form
-    // of the "Kas ką gerina" explainer, here too.
-    expect(read("components/app/home/home-regions.tsx")).toMatch(/tCard\(next\.next\.whyKey\)/);
+    // The home names the SAME model's next action. Its "why" line is no
+    // longer drawn under the action (owner decisions 0032 and 0034: no
+    // explanatory text); the chat's player card still carries it.
+    const home = read("components/app/home/home-regions.tsx");
+    expect(home).toMatch(/tCard\(`next\.\$\{next\.next\.dim\}`\)/);
+    expect(home).not.toMatch(/tCard\(next\.next\.whyKey\)/);
+    expect(read("lib/player-card/player-card-result.ts")).toMatch(/why: tw\(derived\.next\.whyKey\)/);
   });
 
   // The single-mount and explainer-single-consumer pins proved the deletion

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
-import { readReviewableJournalEntryIds } from "@/lib/journal/reviewable-count";
+import { readReviewableJournalEntryIds, reviewableIdsOf } from "@/lib/journal/reviewable-count";
 import { recognizeEntryDepth } from "@/lib/structuring/recognize-entry";
 import { reviewerHoursOf, type ReviewerHours } from "@/lib/journal/reviewer-hours";
 import { resolveWorkDay, type WorkTimeMetricRow } from "@/lib/journal/work-time";
@@ -82,20 +82,16 @@ function organizationOf(embed: unknown): { id: string | null; name: string | nul
 export async function fetchQuickReviewQueue(): Promise<QuickQueueEntry[]> {
   const supabase = await createClient();
 
-  // Gated reviewable set — degrades to an empty queue until applied (honest).
-  // The ONE `reviewable_journal_entry_ids` read, shared with the decisions
-  // count in the same render (request-scoped, see reviewable-count.ts).
-  let reviewableIds: string[] = [];
-  const { data: idRows } = await readReviewableJournalEntryIds();
-  if (Array.isArray(idRows)) {
-    reviewableIds = idRows
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .map((r: any) =>
-        typeof r === "string"
-          ? r
-          : (r?.reviewable_journal_entry_ids ?? r?.id ?? null),
-      )
-      .filter((v: unknown): v is string => typeof v === "string");
+  // Gated reviewable set: the ONE `reviewable_journal_entry_ids` read, shared
+  // with the decisions count in the same render (request-scoped, see
+  // reviewable-count.ts), parsed by the shared `reviewableIdsOf`. `[]`: none
+  // wait, or the RPC is not installed here (an honest empty queue). Null: the
+  // read FAILED — thrown like the entries read below, never returned as
+  // "nothing to review" (SEP-7; duplication audit ORG-7: this read used to drop
+  // its error and answer an empty queue while the inbox said "could not load").
+  const reviewableIds = reviewableIdsOf(await readReviewableJournalEntryIds());
+  if (reviewableIds === null) {
+    throw new Error("review_queue_unavailable:reviewable_ids");
   }
   if (reviewableIds.length === 0) return [];
 
@@ -121,19 +117,47 @@ export async function fetchQuickReviewQueue(): Promise<QuickQueueEntry[]> {
   const entries = rows ?? [];
   if (entries.length === 0) return [];
 
-  // Declared-unverified skills per worker — the candidate set. A failed read
-  // is a NAMED state (`skillsUnavailable`), never an empty list pretending
-  // the worker has nothing to confirm.
   const workerIds = [
     ...new Set(entries.map((r) => r.worker_id).filter(Boolean)),
   ] as string[];
+  const entryIds = entries.map((r) => r.id);
+  const projectIds = [...new Set(entries.map((r) => r.project_id).filter(Boolean))] as string[];
+
+  // THE FOUR FOLLOW-UP READS IN ONE ROUND TRIP (perf 2026-12-02). Each needs
+  // only the entries read above (their workers, ids and projects), never
+  // another's answer; they ran one after another, four sequential waves on
+  // every company home and quick inbox (production: ~1.8 s of the owner
+  // home's 3.4 s read window). Same reads, same bounds, same failure states.
+  const [wsRes, linkRes, wdRes, prRes] = await Promise.all([
+    workerIds.length > 0
+      ? supabase
+          .from("worker_skills")
+          .select("worker_id, skill_id, verified, skills(slug)")
+          .in("worker_id", workerIds)
+      : null,
+    // The entry ↔ skill links (bounded to the reviewable ids; RLS lets the
+    // manager of the entry's organization read them).
+    supabase
+      .from("journal_entry_skills")
+      .select("journal_entry_id, skill_id")
+      .in("journal_entry_id", entryIds),
+    // Stated work days and hours, one bounded read.
+    supabase
+      .from("journal_entry_metrics")
+      .select("entry_id, metric_slug, value_text, value_numeric, unit_slug, created_at")
+      .in("entry_id", entryIds),
+    // The entries' project titles, one bounded read under the caller's RLS.
+    projectIds.length > 0
+      ? supabase.from("projects").select("id, title").in("id", projectIds)
+      : null,
+  ]);
+
+  // Declared-unverified skills per worker — the candidate set. A failed read
+  // is a NAMED state (`skillsUnavailable`), never an empty list pretending
+  // the worker has nothing to confirm.
   const skillsByWorker = new Map<string, QuickQueueSkill[]>();
   let skillsUnavailable = false;
-  if (workerIds.length > 0) {
-    const wsRes = await supabase
-      .from("worker_skills")
-      .select("worker_id, skill_id, verified, skills(slug)")
-      .in("worker_id", workerIds);
+  if (wsRes !== null) {
     if (wsRes.error) {
       skillsUnavailable = true;
     } else {
@@ -148,15 +172,9 @@ export async function fetchQuickReviewQueue(): Promise<QuickQueueEntry[]> {
     }
   }
 
-  // The entry ↔ skill links (bounded to the reviewable ids; RLS lets the
-  // manager of the entry's organization read them). A failed read means
-  // "links unknown" → the per-worker fallback applies, still fully listed.
-  const entryIds = entries.map((r) => r.id);
+  // A failed links read means "links unknown" → the per-worker fallback
+  // applies, still fully listed.
   let linksByEntry: Map<string, Set<string>> | null = new Map();
-  const linkRes = await supabase
-    .from("journal_entry_skills")
-    .select("journal_entry_id, skill_id")
-    .in("journal_entry_id", entryIds);
   if (linkRes.error) {
     linksByEntry = null;
   } else {
@@ -168,29 +186,20 @@ export async function fetchQuickReviewQueue(): Promise<QuickQueueEntry[]> {
     }
   }
 
-  // Stated work days and hours, one bounded read. Unreadable → the filing day,
-  // the same fallback `resolveWorkDay` applies to an entry with no stated day,
-  // and no hours line: the reviewer reads the text, no number is made up.
+  // Unreadable metrics → the filing day, the same fallback `resolveWorkDay`
+  // applies to an entry with no stated day, and no hours line: the reviewer
+  // reads the text, no number is made up.
   const metricRows = new Map<string, WorkTimeMetricRow[]>();
-  const wdRes = await supabase
-    .from("journal_entry_metrics")
-    .select("entry_id, metric_slug, value_text, value_numeric, unit_slug, created_at")
-    .in("entry_id", entryIds);
   for (const m of (wdRes.data ?? []) as (WorkTimeMetricRow & { entry_id: string })[]) {
     const list = metricRows.get(m.entry_id) ?? [];
     list.push(m);
     metricRows.set(m.entry_id, list);
   }
 
-  // The entries' project titles, one bounded read under the caller's RLS. A
-  // failed or refused read leaves the titles unknown (null); the queue itself
-  // is never withheld for a label.
-  const projectIds = [...new Set(entries.map((r) => r.project_id).filter(Boolean))] as string[];
+  // A failed or refused project read leaves the titles unknown (null); the
+  // queue itself is never withheld for a label.
   const projectTitles = new Map<string, string | null>();
-  if (projectIds.length > 0) {
-    const prRes = await supabase.from("projects").select("id, title").in("id", projectIds);
-    for (const p of prRes.data ?? []) projectTitles.set(p.id, p.title ?? null);
-  }
+  for (const p of prRes?.data ?? []) projectTitles.set(p.id, p.title ?? null);
 
   return entries.map((r) => {
     const workerName = resolveWorkerName(r.workers as WorkerNameRow);

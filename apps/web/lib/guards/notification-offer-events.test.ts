@@ -29,6 +29,15 @@ function fakeQuery(table: string) {
     }
     return { error: null };
   };
+  // The emit uses ON CONFLICT DO NOTHING + returning: a duplicate returns no row, no error.
+  q.upsert = (row: Record<string, unknown>) => ({
+    select: async () => {
+      const before = store.length;
+      const r = (await (q.insert as (x: Record<string, unknown>) => Promise<{ error: unknown }>)(row));
+      if (r.error && (r.error as { code?: string }).code === "23505") return { data: [], error: null };
+      return { data: store.length > before ? [{ id: "x" }] : [], error: r.error };
+    },
+  });
   return q;
 }
 vi.mock("@/lib/supabase/admin", () => ({
@@ -137,17 +146,27 @@ describe("(a) recipient scope", () => {
 
   it("(a6) the write paths resolve the recipient from the offer's own rows, never from input", () => {
     const team = read("lib", "company", "team-offer.ts");
-    // Both team directions: the gated counterpart RPC, keyed on the OFFER id.
-    expect(team).toContain('rpc("team_offer_counterpart_v1", { p_offer_id: offerId })');
-    expect(team).toContain("recipientProfileId: await teamOfferCounterpart(ctx.supabase, parsed.offerId),");
-    expect(team).toContain("recipientProfileId: await teamOfferCounterpart(ctx.supabase, input.offerId),");
+    // Both team directions: the gated counterpart RPC, keyed on the OFFER id,
+    // with the caller id the action verified and the event (decision 0033:
+    // service_role only, resolved server-side, never returned to the client).
+    const emitters = read("lib", "notifications", "event-emitters.ts");
+    expect(emitters).toContain('.rpc("team_offer_counterpart_v1", { p_offer_id: offerId, p_caller: callerId, p_event: event })');
+    expect(team).toContain('recipientProfileId: await teamOfferCounterpart(parsed.offerId, ctx.userId, "offered"),');
+    expect(team).toContain("recipientProfileId: await teamOfferCounterpart(input.offerId, ctx.userId, data),");
+    expect(team).not.toMatch(/createAdminClient/);
     expect(team).not.toMatch(/recipientProfileId: input\./);
 
     const bridge = read("lib", "agency", "bridge-actions.ts");
     // Candidate received: the offer row, its request, that request's owner.
-    const submit = bridge.slice(bridge.indexOf("export async function submitOfferAction"));
+    const submit = bridge.slice(
+      bridge.indexOf("export async function submitOfferAction"),
+      bridge.indexOf("export async function respondCandidateOfferAction"),
+    );
     expect(submit).toContain('.from("agency_candidate_offers").select("request_id").eq("id", offerId)');
-    expect(submit).toContain('.from("customer_requests").select("profile_id").eq("id", requestId)');
+    expect(submit).toContain("const requestId = (offerRow as { request_id?: string } | null)?.request_id ?? null;");
+    // The payload supplies reservation dates only. The recipient stays the request owner.
+    expect(submit).toContain('.from("customer_requests").select("profile_id, organization_id, payload").eq("id", requestId)');
+    expect(submit).toContain("recipientProfileId: needRow?.profile_id ?? null,");
     // Candidate answered: the offer's own `created_by`.
     const respond = bridge.slice(bridge.indexOf("export async function respondCandidateOfferAction"));
     expect(respond).toContain('.from("agency_candidate_offers").select("created_by").eq("id", offerId)');
@@ -243,10 +262,20 @@ describe("rides the existing store, with no grant", () => {
     expect(NOTIFICATION_ENTITY_HREF.team_demand_offer).toBe("/dashboard/company/scouting");
     expect(NOTIFICATION_ENTITY_HREF.agency_candidate_offer).toBe("/dashboard/company/scouting");
     expect(NOTIFICATION_ENTITY_HREF.team_demand_offer_response).toBe("/dashboard/company/people");
-    // A received offer opens scouting ON its need; a non-uuid falls back.
-    expect(notificationEventHref("agency_candidate_offer", { requestId: NEED })).toBe(`/dashboard/company/scouting?request=${NEED}`);
-    expect(notificationEventHref("team_demand_offer", { requestId: NEED })).toBe(`/dashboard/company/scouting?request=${NEED}`);
-    expect(notificationEventHref("team_demand_offer", { requestId: "x/../../admin" })).toBe("/dashboard/company/scouting");
+    expect(notificationEventHref("agency_candidate_offer", { requestId: NEED }, OFFER))
+      .toBe(`/dashboard/company/scouting?offerNotice=candidate&offer=${OFFER}&request=${NEED}`);
+    expect(notificationEventHref("team_demand_offer", { requestId: NEED }, OFFER))
+      .toBe(`/dashboard/company/scouting?offerNotice=team&offer=${OFFER}&request=${NEED}`);
+    expect(notificationEventHref("team_demand_offer", { requestId: "x/../../admin" }, "bad"))
+      .toBe("/dashboard/company/scouting?offerNotice=team");
+    expect(notificationEventHref("agency_candidate_offer", { requestId: NEED }))
+      .toBe(`/dashboard/company/scouting?offerNotice=candidate&request=${NEED}`);
+    expect(notificationEventHref("team_demand_offer_response", { decision: "accepted" }, OFFER))
+      .toBe(`/dashboard/company/people?offerNotice=team&offer=${OFFER}`);
+    expect(notificationEventHref("agency_candidate_offer_response", { decision: "declined" }, OFFER))
+      .toBe(`/dashboard/company/partners?offerNotice=candidate&offer=${OFFER}`);
+    expect(notificationEventHref("team_demand_offer_response"))
+      .toBe("/dashboard/company/people?offerNotice=team");
     expect(NOTIFICATION_ENTITY_HREF.agency_candidate_offer_response).toBe("/dashboard/company/partners");
   });
 

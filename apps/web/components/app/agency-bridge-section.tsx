@@ -36,6 +36,7 @@ import { openAgencyConnectionConversationAction } from "@/lib/agency/bridge-conv
 import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
+import { ReservationNotice, useReservationLabels } from "@/components/app/project-assignment-manager";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -133,6 +134,7 @@ export function AgencyBridgeSection({
   agencyCompanyId,
   connections,
   shared,
+  sharedReadMessage,
   progress,
   roster,
   deliveries,
@@ -148,6 +150,7 @@ export function AgencyBridgeSection({
   agencyCompanyId: string;
   connections: AgencyConnectionsState;
   shared: SharedRequestsState;
+  sharedReadMessage?: string | null;
   progress: OfferProgressState;
   roster: readonly { workerId: string; label: string }[];
   /** The agency's sent connection invitations (the primitive's rows), so a
@@ -159,6 +162,18 @@ export function AgencyBridgeSection({
   const [inviteState, inviteAction, invitePending] = useActionState(inviteClientAction, IDLE);
   const [revokeState, revokeAction] = useActionState(revokeConnectionAction, IDLE);
   const [offerState, offerAction, offerPending] = useActionState(submitOfferAction, IDLE);
+  const reservationLabels = useReservationLabels();
+  // CAL-7: after an offer, whether the offered worker is already held on the
+  // need's days. A need without dates says nothing (there is nothing to
+  // compare); a clash or an unreadable calendar is named under that need.
+  const offerReservation =
+    offerState.status === "ok" &&
+    offerState.reservation &&
+    (offerState.reservation.verdict.state === "collides" ||
+      (offerState.reservation.verdict.state === "unknown" &&
+        offerState.reservation.verdict.gaps.some((g) => g.reason !== "undated_window")))
+      ? offerState.reservation
+      : null;
   const [withdrawState, withdrawAction] = useActionState(withdrawOfferAction, IDLE);
   const [linkState, linkAction, linkPending] = useActionState(refreshClientInviteLinkAction, IDLE);
 
@@ -401,9 +416,11 @@ export function AgencyBridgeSection({
           </div>
 
           {/* Shared requests + offer form */}
-          <div className="flex flex-col gap-2" data-testid="agency-bridge-shared">
+          <div id="shared-requests-awaiting-offer" className="flex scroll-mt-20 flex-col gap-2" data-testid="agency-bridge-shared">
             <h3 className="font-mono text-meta uppercase tracking-label text-text-muted">{labels.sharedHeading}</h3>
-            {sharedRows.length === 0 ? (
+            {sharedReadMessage ? (
+              <p role="status" className="text-xs text-text-muted">{sharedReadMessage}</p>
+            ) : sharedRows.length === 0 ? (
               <p className="text-xs text-text-muted">{labels.noShared}</p>
             ) : (
               <ul className="flex flex-col gap-2">
@@ -439,6 +456,9 @@ export function AgencyBridgeSection({
                         </Button>
                       </form>
                     )}
+                    {offerReservation?.shareId === s.shareId ? (
+                      <ReservationNotice verdict={offerReservation.verdict} labels={reservationLabels} />
+                    ) : null}
                   </li>
                 ))}
               </ul>

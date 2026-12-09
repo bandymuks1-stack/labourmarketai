@@ -1,12 +1,14 @@
 import "server-only";
 
 import { cache } from "react";
+import { readCompanyDemandsResult } from "@/lib/scouting/scouting";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
 import {
   emitOfferAnsweredNotification,
   emitOfferReceivedNotification,
+  resolveTeamOfferCounterpart,
 } from "@/lib/notifications/event-emitters";
 
 import type { MatchNeed } from "@/lib/market/match-v1";
@@ -80,18 +82,13 @@ async function authed(): Promise<{ supabase: SupabaseClient; userId: string } | 
 }
 
 /**
- * The OTHER party of a team offer, as the recipient of its notification: for
- * the team that offered, the owner of the need; for the company answering,
- * the person who made the offer. Neither side can read the other under its
- * own RLS, so it comes from the gated SECURITY DEFINER
- * `team_offer_counterpart_v1`, which answers only a party to the offer. That
- * function is a separate owner-gated migration: until it exists this is null
- * and the notification names an unresolved recipient instead of guessing.
+ * The OTHER party of a team offer, as the recipient of its notification. It
+ * is resolved server-side by `resolveTeamOfferCounterpart` (the notification
+ * module, with the caller id this action verified and the event); the id
+ * addresses one notification row and is never returned to the client
+ * (decision 0033).
  */
-async function teamOfferCounterpart(supabase: SupabaseClient, offerId: string): Promise<string | null> {
-  const { data, error } = await asAny(supabase).rpc("team_offer_counterpart_v1", { p_offer_id: offerId });
-  return !error && typeof data === "string" ? data : null;
-}
+const teamOfferCounterpart = resolveTeamOfferCounterpart;
 
 async function readRows<T>(
   rpc: string,
@@ -116,8 +113,13 @@ async function readRows<T>(
   }
 }
 
-/** Open demand the manager of `teamId` may offer against (worker-board whitelist). */
-export function listOfferableDemand(teamId: string): Promise<ReadResult<OfferableDemand>> {
+/** Open demand the manager of `teamId` may offer against (worker-board whitelist).
+ *  v2 (20261122170000) = the same rows with duration, language, skills and
+ *  tools, and no client column. Until it is applied, v1 answers; the model
+ *  never reads v1's company_name, so the client is not shown either way. */
+export async function listOfferableDemand(teamId: string): Promise<ReadResult<OfferableDemand>> {
+  const v2 = await readRows("list_open_needs_for_offer_v2", { p_team_org_id: teamId }, parseOfferableDemand);
+  if (v2.status !== "needs_migration") return v2;
   return readRows("list_open_demand_for_team_offer_v1", { p_team_org_id: teamId }, parseOfferableDemand);
 }
 
@@ -151,7 +153,7 @@ async function readReceivedOffers(requestId: string): Promise<ReadResult<Receive
 }
 
 /** Every terms version of one offer, for either party; zero rows for anyone else. */
-/** v2 (20261122200000) = v1 + place + the two confirmations; v1 while it is missing. */
+/** v2 (20261209210000) = v1 + place + the two confirmations; v1 while it is missing. */
 export async function listOfferTerms(offerId: string): Promise<ReadResult<OfferTermsVersion>> {
   const v2 = await readRows("list_team_demand_offer_terms_v2", { p_offer_id: offerId }, parseTermsVersion);
   if (v2.status !== "needs_migration") return v2;
@@ -229,6 +231,8 @@ export async function offerNegotiationAvailable(): Promise<boolean> {
 
 /** Bound on how many of the caller's own needs are asked per read. */
 export const OPEN_TEAM_OFFER_SCAN_LIMIT = 20;
+// The receiver v2 wraps v1, whose visible timeline is limited to 50 rows.
+export const RECEIVER_TEAM_OFFER_LIMIT = 50;
 
 /**
  * RECEIVING side, across the caller's own needs: how many team / brigade
@@ -240,16 +244,40 @@ export const OPEN_TEAM_OFFER_SCAN_LIMIT = 20;
 export async function countOpenTeamOffersByDemand(
   demandIds: readonly string[],
 ): Promise<Map<string, number>> {
-  const ids = [...new Set(demandIds)].slice(0, OPEN_TEAM_OFFER_SCAN_LIMIT);
-  const reads = await Promise.all(ids.map((id) => listReceivedOffers(id)));
-  const out = new Map<string, number>();
-  reads.forEach((r, i) => {
-    if (r.status !== "ok") return;
-    const n = r.rows.filter((o) => o.status === "offered").length;
-    if (n > 0) out.set(ids[i]!, n);
-  });
-  return out;
+  const { byDemand } = await readOpenTeamOffersByDemand(demandIds);
+  return new Map([...byDemand].map(([id, offers]) => [id, offers.length]));
 }
+
+async function readOpenTeamOffersByDemand(demandIds: readonly string[]) {
+  const ids = [...new Set(demandIds)];
+  const reads = await Promise.all(ids.slice(0, OPEN_TEAM_OFFER_SCAN_LIMIT).map((id) => listReceivedOffers(id)));
+  const byDemand = new Map<string, readonly ReceivedTeamOffer[]>();
+  let unreadable = ids.length > OPEN_TEAM_OFFER_SCAN_LIMIT;
+  reads.forEach((read, index) => {
+    if (read.status !== "ok") {
+      unreadable = true;
+      return;
+    }
+    if (read.rows.length >= RECEIVER_TEAM_OFFER_LIMIT) unreadable = true;
+    const offers = read.rows.filter((offer) => offer.status === "offered");
+    if (offers.length > 0) byDemand.set(ids[index]!, offers);
+  });
+  return { byDemand, unreadable };
+}
+
+/** Current needs the existing receiver can act on, shared by the signal and its destination. */
+export const readPendingTeamOffers = cache(async () => {
+  const demands = await readCompanyDemandsResult();
+  if (demands === null) return { groups: [], unreadable: true };
+  // The existing receiver RPC also admits authorized organization colleagues.
+  const open = demands.rows.filter((demand) => demand.status === "submitted");
+  const { byDemand, unreadable } = await readOpenTeamOffersByDemand(open.map((demand) => demand.id));
+  const groups = open.flatMap((demand) => {
+    const offers = byDemand.get(demand.id);
+    return offers ? [{ demand, offers }] : [];
+  });
+  return { groups, unreadable: demands.truncated || unreadable };
+});
 
 /**
  * The employer-side section: each offer joined with how the offered team fits THIS
@@ -293,8 +321,12 @@ export async function offerTeamToDemand(input: {
       kind: "team",
       offerId: parsed.offerId,
       requestId: input.requestId,
-      recipientProfileId: await teamOfferCounterpart(ctx.supabase, parsed.offerId),
+      recipientProfileId: await teamOfferCounterpart(parsed.offerId, ctx.userId, "offered"),
       actorProfileId: ctx.userId,
+      // No organizationId: the offering team's session cannot read the
+      // buyer's unshared need (RLS), and `offer_team_to_demand_v1` does not
+      // return the need's organization, so the owner's bell stays unbound
+      // (SQL follow-up: return `organization_id` from the RPC).
     });
   }
   return { status: "ok", ...parsed };
@@ -339,9 +371,13 @@ export async function respondToTeamOffer(input: {
       await emitOfferAnsweredNotification({
         kind: "team",
         offerId: input.offerId,
-        recipientProfileId: await teamOfferCounterpart(ctx.supabase, input.offerId),
+        recipientProfileId: await teamOfferCounterpart(input.offerId, ctx.userId, data),
         actorProfileId: ctx.userId,
         decision: data,
+        // No organizationId: the responding buyer cannot SELECT the offer row
+        // (RLS) and `respond_team_demand_offer_v2` does not return the offering
+        // team's organization, so the team's bell stays unbound (SQL
+        // follow-up: return `team_org_id` from the RPC).
       });
     }
     return { status: "ok", outcome: data };
@@ -363,7 +399,7 @@ export async function handOffTeamOffer(input: {
     p_work_object_id: input.workObjectId ?? null,
     p_task_id: input.taskId ?? null,
   };
-  // v2 (20261122200000): a company offer hands off its named crew once the
+  // v2 (20261209210000): a company offer hands off its named crew once the
   // terms are agreed by both; a brigade exactly as v1. v1 while v2 is missing.
   let { data, error } = await asAny(ctx.supabase).rpc("hand_off_team_demand_offer_v2", args);
   if (error && missingFn(error)) {
@@ -389,7 +425,7 @@ export async function proposeOfferTerms(
     p_scope_text: terms.scopeText,
     p_conditions_text: terms.conditionsText,
   };
-  // v2 (20261122200000) = v1 + place, and also after the preliminary yes.
+  // v2 (20261209210000) = v1 + place, and also after the preliminary yes.
   let { data, error } = await asAny(ctx.supabase).rpc("propose_team_demand_offer_terms_v2", {
     ...v1Args,
     p_place_text: terms.placeText,
@@ -402,7 +438,7 @@ export async function proposeOfferTerms(
   return typeof version === "number" ? { status: "ok", version } : { status: "error" };
 }
 
-// ── Agency candidates on an open need (20261122210000) ────────────────────
+// ── Agency candidates on an open need (20261209220000) ────────────────────
 
 /** Either party: the candidates on one offer (a pseudonym and facts for the client). */
 export function listOfferCandidates(offerId: string): Promise<ReadResult<OfferCandidate>> {

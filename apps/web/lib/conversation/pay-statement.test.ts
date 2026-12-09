@@ -37,6 +37,31 @@ describe("readPayStatement", () => {
   });
 });
 
+describe("a złoty amount is PLN, never a euro minimum (review R3, 2026-11-24)", () => {
+  // `foldText` folds "ł" to "l": the symbol arrives as "zl", the word form as
+  // "zlot…". Neither may fall through to the bare-figure euro minimum.
+  const sentences = [
+    "Chcę 6000 zł miesięcznie",
+    "Chcę 6000 złotych miesięcznie",
+    "Oczekuję 7000 złotych netto",
+    "Wynagrodzenie 5000 złoty",
+    "Wynagrodzenie 5000 złote",
+    "Chce 6000 zlotych miesiecznie",
+    "Od 4000 do 5000 złotych",
+  ];
+  for (const sentence of sentences) {
+    it(`"${sentence}" is other-currency and prefills nothing`, () => {
+      const read = readPayStatement(sentence);
+      expect(read).toEqual({ kind: "other-currency", currency: "zl" });
+      expect(payPrefill(read)).toEqual({});
+    });
+  }
+
+  it("NEGATIVE: a euro figure next to a Polish word is still euros", () => {
+    expect(readPayStatement("Wynagrodzenie od 4000 euro")).toEqual({ kind: "min", min: 4000 });
+  });
+});
+
 describe("pay statements route to the work card, seeking keeps find-work", () => {
   it.each([
     "Mano atlyginimo lūkestis nuo 2500 iki 3500 eurų.",
