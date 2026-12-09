@@ -19,6 +19,14 @@
 import type { MatchStatus } from "./match-v1";
 import type { TeamMatchResultV1 } from "./match-team-v1";
 import type { TeamMatchInputV1 } from "./team-match-contract";
+import {
+  ENGAGEMENT_FORMS,
+  OPPORTUNITY_TYPES,
+  TARGET_SUPPLIES,
+  type EngagementForm,
+  type OpportunityType,
+  type TargetSupply,
+} from "@/lib/demand/structured-demand-v2";
 
 export type TeamOfferStatus = "offered" | "accepted" | "declined" | "withdrawn" | "assigned";
 
@@ -82,6 +90,12 @@ export interface OfferableDemand {
   readonly needSkillSlugs: readonly string[];
   /** Closed-list tool slugs (v2; empty on v1). */
   readonly requiredTools: readonly string[];
+  /** WHAT KIND of need (v3, 20261209150000): closed vocabularies of the need's
+   *  structured_v2, null when unset, unknown or read from v2 / v1. Lets an
+   *  offering organization tell a subcontract need from a hiring need. */
+  readonly opportunityType: OpportunityType | null;
+  readonly targetSupply: TargetSupply | null;
+  readonly engagementForm: EngagementForm | null;
   readonly openOfferId: string | null;
   readonly openOfferStatus: TeamOfferStatus | null;
 }
@@ -90,6 +104,9 @@ const STATUSES: readonly TeamOfferStatus[] = ["offered", "accepted", "declined",
 const isStatus = (v: unknown): v is TeamOfferStatus => STATUSES.includes(v as TeamOfferStatus);
 const str = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+/** A value of one closed vocabulary, or null (never free text). */
+const oneOf = <T extends string>(list: readonly T[], v: unknown): T | null =>
+  typeof v === "string" && (list as readonly string[]).includes(v) ? (v as T) : null;
 const strs = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x !== "") : [];
 
@@ -170,6 +187,9 @@ export function parseOfferableDemand(raw: unknown): OfferableDemand | null {
     languageRequirement: str(raw.language_requirement),
     needSkillSlugs: strs(raw.need_skill_slugs),
     requiredTools: strs(raw.required_tools),
+    opportunityType: oneOf(OPPORTUNITY_TYPES, raw.opportunity_type),
+    targetSupply: oneOf(TARGET_SUPPLIES, raw.target_supply),
+    engagementForm: oneOf(ENGAGEMENT_FORMS, raw.engagement_form),
     openOfferId: str(raw.open_offer_id),
     openOfferStatus: isStatus(raw.open_offer_status) ? raw.open_offer_status : null,
   };

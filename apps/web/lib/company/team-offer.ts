@@ -110,8 +110,13 @@ async function readRows<T>(
 /** Open demand the manager of `teamId` may offer against (worker-board whitelist).
  *  v2 (20261122170000) = the same rows with duration, language, skills and
  *  tools, and no client column. Until it is applied, v1 answers; the model
- *  never reads v1's company_name, so the client is not shown either way. */
+ *  never reads v1's company_name, so the client is not shown either way.
+ *  v3 (20261209150000) = v2 + the need's kind (opportunity_type,
+ *  target_supply, engagement_form; closed vocabularies). Until it is
+ *  applied, v2 answers and the kind reads as unknown. */
 export async function listOfferableDemand(teamId: string): Promise<ReadResult<OfferableDemand>> {
+  const v3 = await readRows("list_open_needs_for_offer_v3", { p_team_org_id: teamId }, parseOfferableDemand);
+  if (v3.status !== "needs_migration") return v3;
   const v2 = await readRows("list_open_needs_for_offer_v2", { p_team_org_id: teamId }, parseOfferableDemand);
   if (v2.status !== "needs_migration") return v2;
   return readRows("list_open_demand_for_team_offer_v1", { p_team_org_id: teamId }, parseOfferableDemand);

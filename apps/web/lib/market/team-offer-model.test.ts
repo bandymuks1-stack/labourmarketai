@@ -149,6 +149,23 @@ describe("other rows and results", () => {
     expect(JSON.stringify(d)).not.toContain("Client UAB");
   });
 
+  it("v3: the need's kind is read from closed vocabularies only (20261209150000)", () => {
+    const sub = parseOfferableDemand({
+      request_id: "r", opportunity_type: "subcontract", target_supply: "company", engagement_form: "company_subcontract",
+    });
+    expect(sub).toMatchObject({ opportunityType: "subcontract", targetSupply: "company", engagementForm: "company_subcontract" });
+    // free text, a wrong type or an unknown value never reaches the screen
+    const bad = parseOfferableDemand({
+      request_id: "r", opportunity_type: "Call Client UAB", target_supply: ["team"], engagement_form: "Main street 1",
+    });
+    expect(bad).toMatchObject({ opportunityType: null, targetSupply: null, engagementForm: null });
+    expect(JSON.stringify(bad)).not.toMatch(/Client UAB|Main street/);
+    // a v2 / v1 row has no kind: unknown, not "employment"
+    expect(parseOfferableDemand({ request_id: "r" })).toMatchObject({
+      opportunityType: null, targetSupply: null, engagementForm: null,
+    });
+  });
+
   it("parses write results", () => {
     expect(parseOfferResult({ outcome: "already_offered", offer_id: "o" })).toEqual({ outcome: "already_offered", offerId: "o" });
     expect(parseOfferResult({ outcome: "created" })).toBeNull();

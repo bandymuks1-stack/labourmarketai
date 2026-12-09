@@ -329,6 +329,9 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-12-08 signup_completed once per account (#4001): BEFORE INSERT check + unique index on
       // pilot_events. Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261208190000_signup_completed_once_per_account.sql",
+      // 2026-12-09 OI-195 F4+F8: list_open_needs_for_offer_v3 (need kind) and the synthetic-offerer
+      // refusal in offer_team_to_demand_v1. Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261209150000_needs_board_type_synthetic_offer_guard_v1.sql",
     ];
     const before = names.filter(
       (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),

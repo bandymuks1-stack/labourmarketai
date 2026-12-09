@@ -1887,6 +1887,8 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261204130000_invitation_registered_in_time_v1.sql",
       // 2026-12-08 signup_completed once per account (#4001). RED draft, needs-human-gate, NOT applied; owner approves and applies.
       "20261208190000_signup_completed_once_per_account.sql",
+      // 2026-12-09 OI-195 F4+F8: open-needs board v3 (need kind) + synthetic offerer refusal. RED draft, needs-human-gate, NOT applied.
+      "20261209150000_needs_board_type_synthetic_offer_guard_v1.sql",
     ]);
   });
 
