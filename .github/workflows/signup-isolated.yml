@@ -37,6 +37,7 @@ on:
   # required check. A per-file path list let a PR that changed shared
   # components, navigation, auth, data or an API skip every journey.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -51,6 +52,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       run: ${{ steps.filter.outputs.run }}
+      draft: ${{ steps.filter.outputs.draft }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,11 +62,20 @@ jobs:
         id: filter
         env:
           EVENT: ${{ github.event_name }}
+          DRAFT: ${{ github.event.pull_request.draft }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           if [ "$EVENT" != "pull_request" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # A DRAFT pull request does not walk (runner load, 2026-11-24: 88 % of the open PRs were
+          # drafts and their walks starved the production deploy). Marking it ready for review
+          # starts a fresh run (`ready_for_review`), and `core-journeys` stays red until then.
+          if [ "$DRAFT" = "true" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"; echo "draft=true" >> "$GITHUB_OUTPUT"
+            echo "Draft pull request: the core journeys run when it is marked ready for review." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           base="$(git merge-base "$BASE_SHA" "$HEAD_SHA")"
           git diff --name-only "$base" "$HEAD_SHA" > "$RUNNER_TEMP/changed.txt"
           # Markdown alone never runs the journeys; everything else under these roots does.
@@ -259,8 +270,56 @@ jobs:
       - name: Closed need refuses an accept — concurrent close and accept
         run: bash supabase/tests/20261114100000_booking_refuses_closed_need_race.sh
 
+      # ONE COMPLETED REGISTRATION, ONE signup_completed ROW
+      # (20261208190000_signup_completed_once_per_account). Synthetic rows in one
+      # rolled-back transaction, this stack only.
+      - name: signup_completed once per account — database cases
+        run: |
+          set -euo pipefail
+          docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -v ON_ERROR_STOP=1 \
+            < supabase/tests/20261208190000_signup_completed_once_per_account_regression.sql
+
+      # The same migration as a first apply over pre-cutover rows labelled
+      # 'server:signup' (a client's claim): step 2 relabels them untrusted, the
+      # index still builds, and the recorder can write the real completion. One
+      # rolled-back transaction: part 1, the migration file itself, part 3.
+      - name: signup_completed once per account — dedupe before the index
+        run: |
+          set -euo pipefail
+          cat supabase/tests/20261208190000_signup_completed_once_per_account_dedupe_before.sql \
+              supabase/migrations/20261208190000_signup_completed_once_per_account.sql \
+              supabase/tests/20261208190000_signup_completed_once_per_account_dedupe_after.sql \
+            | docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -v ON_ERROR_STOP=1
+
+      # Two real sessions race the recorder for one account: A records without a
+      # campaign and holds its transaction open; B (with a campaign) loses on the
+      # unique index when A commits and must fill its campaign into A's row.
+      # One synthetic account, committed, removed by B at the end.
+      - name: signup_completed once per account — two sessions racing
+        run: |
+          set -euo pipefail
+          P="docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -v ON_ERROR_STOP=1"
+          $P < supabase/tests/20261208190000_signup_completed_once_per_account_race_a.sql > "$RUNNER_TEMP/signup-race-a.log" 2>&1 &
+          A=$!
+          $P < supabase/tests/20261208190000_signup_completed_once_per_account_race_b.sql
+          wait "$A" || { cat "$RUNNER_TEMP/signup-race-a.log"; exit 1; }
+
+      # D7: the REAL rollback, then the REAL migration again, on this throwaway
+      # stack (Codex P2, 2026-12-05): the rollback never deletes the cutover
+      # row, and the re-apply keeps the first apply's cutover_at. The stack
+      # ends with the migration applied, as before this step.
+      - name: signup_completed once per account — rollback keeps the cutover
+        run: |
+          set -euo pipefail
+          cat supabase/tests/20261208190000_signup_completed_once_per_account_rollback_cutover_before.sql \
+              supabase/rollbacks/20261208190000_signup_completed_once_per_account.down.sql \
+              supabase/tests/20261208190000_signup_completed_once_per_account_rollback_cutover_between.sql \
+              supabase/migrations/20261208190000_signup_completed_once_per_account.sql \
+              supabase/tests/20261208190000_signup_completed_once_per_account_rollback_cutover_after.sql \
+            | docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -v ON_ERROR_STOP=1
+
       # A REMOVED MANAGER LOSES EVERY ORGANIZATION GRANT
-      # (20261205090000_end_org_membership_closes_governance_membership_v1).
+      # (20261210090000_end_org_membership_closes_governance_membership_v1).
       # Each grant path (engagement + membership, membership only, engagement
       # only) removed through each door; one rolled-back transaction,
       # synthetic rows only, this stack only.
@@ -268,13 +327,13 @@ jobs:
         run: |
           set -euo pipefail
           docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -v ON_ERROR_STOP=1 \
-            < supabase/tests/20261205090000_end_org_membership_closes_governance_membership_regression.sql
+            < supabase/tests/20261210090000_end_org_membership_closes_governance_membership_regression.sql
 
       # The organization's governance commands raced by two real sessions, each pair in
       # both orders: one governance lock, authority re-checked after the wait, never zero
       # owners, an accept that changed nothing is not 'accepted'. Synthetic rows, deleted.
       - name: Removed manager loses organization access — concurrent cases
-        run: bash supabase/tests/20261205090000_end_org_membership_governance_race.sh
+        run: bash supabase/tests/20261210090000_end_org_membership_governance_race.sh
 
       # The same heap the other build jobs give `next build` (quality.yml, e2e-smoke.yml,
       # deploy-vps.yml). Its type-check worker passes 2 GB on this code base; without the
@@ -471,10 +530,13 @@ jobs:
         env:
           CHANGES: ${{ needs.changes.result }}
           RUN: ${{ needs.changes.outputs.run }}
+          DRAFT: ${{ needs.changes.outputs.draft }}
           WALK: ${{ needs.signup-isolated.result }}
         run: |
           set -euo pipefail
           if [ "$CHANGES" != "success" ]; then echo "::error::the change filter did not finish ($CHANGES)"; exit 1; fi
+          # Never green on a draft: nothing was walked. Marking the PR ready runs the journeys.
+          if [ "$DRAFT" = "true" ]; then echo "::error::DRAFT: the core journeys did not run; they run when this PR is marked ready for review (a re-run does not lift it)"; exit 1; fi
           if [ "$RUN" != "true" ]; then echo "No web app, database or package change: the core journeys are not needed."; exit 0; fi
           if [ "$WALK" != "success" ]; then echo "::error::core journeys: $WALK"; exit 1; fi
           echo "core journeys passed on both shards"

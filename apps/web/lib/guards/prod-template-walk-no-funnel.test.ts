@@ -66,11 +66,23 @@ describe("J-2 (2.36) production walk writes no funnel row", () => {
   });
 
   it("no migration writes pilot_events from inside the database", () => {
+    // ONE named exception (#4001): `record_signup_completed_v1` is the only
+    // writer of `signup_completed`, run only when a signed-in person's own
+    // session calls it (onboarding completion / repair, with consent). It is
+    // not a trigger and no trigger calls it, so a journal save cannot reach it.
+    const RECORDER = "20261208190000_signup_completed_once_per_account.sql";
     const dir = join(REPO, "supabase", "migrations");
     const writers = readdirSync(dir)
       .filter((f) => f.endsWith(".sql"))
       .filter((f) => /insert\s+into\s+(public\.)?pilot_events/i.test(read(join(dir, f))));
-    expect(writers).toEqual([]);
+    expect(writers.filter((f) => f !== RECORDER)).toEqual([]);
+    const sql = read(join(dir, RECORDER)).replace(/--[^\n]*/g, "");
+    const inserts = sql.match(/insert\s+into\s+(public\.)?pilot_events/gi) ?? [];
+    expect(inserts).toHaveLength(1);
+    const fn = sql.slice(sql.indexOf("create or replace function public.record_signup_completed_v1"), sql.indexOf("comment on function public.record_signup_completed_v1"));
+    expect(fn).toMatch(/insert\s+into\s+public\.pilot_events[\s\S]*?'signup_completed', 'info'/);
+    expect(fn).toMatch(/returns text/);
+    expect(sql).not.toMatch(/execute\s+function\s+public\.record_signup_completed_v1/i);
   });
 
   it("client events are consent-gated, and the walk asserts the refusal before and no analytics item after the save", () => {

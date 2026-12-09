@@ -4096,7 +4096,8 @@
         "errorConflict": "[EN] This value already differs. Open advanced mode to replace it.",
         "errorOpenNeedLimitUpgrade": "Šīs organizācijas bezmaksas plāns ļauj 1 aktīvu pozīciju. Aizveriet vienu vai aktivizējiet plānu „START” (95 €/mēn.) organizācijas kontā.",
         "errorOpenNeedLimitIndividual": "Šī organizācija ir sasniegusi sava plāna aktīvo pozīciju ierobežojumu. Nekas netika iekasēts vai mainīts. Sazinieties ar mums.",
-        "errorCountryRequired": "Norādiet vietas valsti (nosaukumu vai kodu, piem., Zviedrija vai SE)."
+        "errorCountryRequired": "Norādiet vietas valsti (nosaukumu vai kodu, piem., Zviedrija vai SE).",
+        "errorIntentDirectionConflict": "Tas apraksta vajadzību: izveidojiet to kā vajadzību (darbinieku meklēšana), nevis kā piedāvājumu. Piedāvājums ir tikai organizācijai, kas piedāvā savus cilvēkus vai komandas. Nekas netika izveidots."
       },
       "urgency": {
         "flexible": "Elastīgi",
@@ -8332,9 +8333,9 @@
     },
     "control": {
       "title": "Lietošanas mērīšana un kampaņas piesaiste",
-      "granted": "Jūs atļāvāt. Jūs varat jebkurā laikā atsaukt piekrišanu; tad ieraksti tiek noņemti no šīs ierīces.",
-      "refused": "Jūs atteicāties. Šajā ierīcē mērīšanai nekas netiek glabāts.",
-      "undecided": "Jūs vēl neesat izvēlējušies, tāpēc mērīšanai nekas netiek glabāts.",
+      "granted": "Jūs atļāvāt mērīšanu. Piekrišanu varat atsaukt jebkurā laikā.",
+      "refused": "Jūs atteicāties no mērīšanas šajā pārlūkprogrammā.",
+      "undecided": "Pašlaik nav spēkā esošas izvēles. Mērīšana šajā pārlūkprogrammā ir izslēgta.",
       "allow": "Atļaut",
       "refuse": "Atteikties"
     }
@@ -8548,6 +8549,18 @@
       "errorCountry": "Izvēlieties valsti, kurā atrodas projekta vieta."
     }
   },
+  "network": {
+    "incoming": {
+      "notices": {
+        "same_partner_already_accepted": "Jūs jau esat pieņēmuši šī partnera ieteikumu."
+      }
+    },
+    "invitePage": {
+      "notices": {
+        "same_partner_already_accepted": "Jūs jau esat pieņēmuši šī partnera ieteikumu."
+      }
+    }
+  },
   "candidatePipeline": {
     "recheck": {
       "withdrew": "Šī persona atsauca savu interesi par šo vajadzību. Nekas netika nosūtīts.",
@@ -8569,6 +8582,22 @@
     "sourceNotes": {
       "bookingError": "Rezervācijas pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs.",
       "planError": "Plānoto darbu pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs."
+    }
+  },
+  "telemetry": {
+    "campaigns": {
+      "col": {
+        "registrationCompleted": "Pabeigtās reģistrācijas"
+      }
+    }
+  },
+  "adminMetrics": {
+    "rules": {
+      "signupCompletedAccounts": "konti, kuru pirmā pabeigtā reģistrācija (signup_completed) ietilpst periodā; katrs konts tiek skaitīts vienu reizi",
+      "onboardingCompleted": "konti, kuru sākotnējā iestatīšana pabeigta periodā (onboarded_at; reģistrē serverī, nav atkarīgs no piekrišanas; sintētiskie testa konti izslēgti)",
+      "signupUnknownLegacy": "NEZINĀMS, līdz tiek piemērota migrācija 20261208190000: pašreizējais lasītājs skaita neapstrādātus notikumus, nevis pabeigtas reģistrācijas",
+      "signupUnknownDefinition": "NEZINĀMS: atbildē norādīta nezināma signup_completed definīcija",
+      "signupArrivalsLegacy": "Vecais lasītājs: neapstrādāti signup_completed notikumi (ierašanās sākotnējā iestatīšanā, ieskaitot atkārtojumus), nevis pabeigtas reģistrācijas"
     }
   }
 }

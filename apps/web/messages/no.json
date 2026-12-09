@@ -4096,7 +4096,8 @@
         "errorConflict": "[EN] This value already differs. Open advanced mode to replace it.",
         "errorOpenNeedLimitUpgrade": "Gratisplanen til denne organisasjonen tillater 1 aktiv stilling. Lukk én, eller aktiver START-planen (95 €/måned) i organisasjonskontoen.",
         "errorOpenNeedLimitIndividual": "Denne organisasjonen har nådd grensen for aktive stillinger i planen sin. Ingenting ble belastet eller endret. Kontakt oss.",
-        "errorCountryRequired": "Oppgi stedets land (navn eller kode, f.eks. Sverige eller SE)."
+        "errorCountryRequired": "Oppgi stedets land (navn eller kode, f.eks. Sverige eller SE).",
+        "errorIntentDirectionConflict": "Dette beskriver et behov: opprett det som et behov (søke arbeidere), ikke som et tilbud. Et tilbud er bare for en organisasjon som tilbyr egne folk eller team. Ingenting ble opprettet."
       },
       "urgency": {
         "flexible": "Fleksibel",
@@ -8332,9 +8333,9 @@
     },
     "control": {
       "title": "Bruksmåling og kampanjetilskriving",
-      "granted": "Du har gitt tillatelse. Du kan trekke den tilbake når som helst; elementene fjernes da fra denne enheten.",
-      "refused": "Du har avslått. Ingenting for måling lagres på denne enheten.",
-      "undecided": "Du har ikke valgt ennå, så ingenting for måling lagres.",
+      "granted": "Du har tillatt måling. Du kan trekke samtykket tilbake når som helst.",
+      "refused": "Du har avslått måling i denne nettleseren.",
+      "undecided": "Det finnes ikke noe gyldig valg. Måling i denne nettleseren er slått av.",
       "allow": "Tillat",
       "refuse": "Avslå"
     }
@@ -8548,6 +8549,18 @@
       "errorCountry": "Velg landet der prosjektets sted ligger."
     }
   },
+  "network": {
+    "incoming": {
+      "notices": {
+        "same_partner_already_accepted": "Du har allerede godtatt en henvisning fra denne partneren."
+      }
+    },
+    "invitePage": {
+      "notices": {
+        "same_partner_already_accepted": "Du har allerede godtatt en henvisning fra denne partneren."
+      }
+    }
+  },
   "candidatePipeline": {
     "recheck": {
       "withdrew": "Denne personen har trukket seg fra dette behovet. Ingenting ble sendt.",
@@ -8569,6 +8582,22 @@
     "sourceNotes": {
       "bookingError": "Bookingene kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig.",
       "planError": "Planlagt arbeid kunne ikke lastes inn akkurat nå. Planen kan være ufullstendig."
+    }
+  },
+  "telemetry": {
+    "campaigns": {
+      "col": {
+        "registrationCompleted": "Fullførte registreringer"
+      }
+    }
+  },
+  "adminMetrics": {
+    "rules": {
+      "signupCompletedAccounts": "kontoer der den første fullførte registreringen (signup_completed) er i perioden, hver telt én gang",
+      "onboardingCompleted": "kontoer der oppstarten ble fullført i perioden (onboarded_at; registrert på serveren, ikke avhengig av samtykke; syntetiske testkontoer utelatt)",
+      "signupUnknownLegacy": "UKJENT til migrering 20261208190000 er tatt i bruk: den nåværende leseren teller rå hendelser, ikke fullførte registreringer",
+      "signupUnknownDefinition": "UKJENT: svaret oppgir en ukjent signup_completed-definisjon",
+      "signupArrivalsLegacy": "Eldre leser: rå signup_completed-hendelser (ankomster til oppstarten, gjentakelser inkludert), ikke fullførte registreringer"
     }
   }
 }

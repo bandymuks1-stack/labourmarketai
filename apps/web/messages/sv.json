@@ -6088,7 +6088,7 @@
     },
     "cookies": {
       "title": "Cookiepolicy",
-      "intro": "Den här sidan listar vad plattformen faktiskt lagrar i din webbläsare i dag. Det är medvetet lite.",
+      "intro": "Nödvändiga inloggningskakor håller dig inloggad när du byter sida. Den tekniska posten lm.consent.analytics.v1 sparar ditt val om analys och datumet lokalt så att vi kan följa ditt beslut. Efter 365 dagar frågar vi igen. Sparade poster raderas då inte automatiskt.",
       "items": [
         {
           "name": "Inloggningscookies",
@@ -6104,33 +6104,33 @@
         },
         {
           "name": "Markör för inloggningsförsök (lm.oauth.trace)",
-          "purpose": "Fliklagring, tas bort när fliken stängs. En slumpmässig kod som kopplar ett inloggningsförsök till dess resultat, så att en misslyckad inloggning kan felsökas. Nödvändig för den inloggning du påbörjade; den innehåller inga kontouppgifter."
+          "purpose": "Fliklagring, tas bort när fliken stängs. En slumpmässig kod som kopplar ett inloggningsförsök till dess resultat, så att en misslyckad inloggning kan felsökas."
         }
       ],
       "localStorageNote": "Webbläsarens egen lagring (inte cookies) innehåller också några saker du har bett om: ditt val av ljust eller mörkt tema, ditt val om användningsmätning och små bekvämligheter som stängda meddelanden, nyligen visade objekt och språket för talinmatning. De stannar på din enhet och du kan rensa dem när som helst via webbläsaren.",
       "noTracking": "Det finns inga reklamcookies eller spårningscookies från tredje part på plattformen, och inget delas med tredje part för reklamändamål.",
       "settingsLink": "Cookieinställningar",
       "analyticsTitle": "Användningsmätning – bara med ditt samtycke",
-      "analyticsIntro": "Med ditt samtycke mäter vi hur produkten används: vilka sidor och steg personer når, registreringssteg, daglig aktivitet och vilken kampanj som förde hit en besökare. Händelserna lagras på våra egna servrar, kopplade till ditt konto om du är inloggad. Utan ditt samtycke skrivs ingen av sakerna nedan och ingen mäthändelse skickas från din webbläsare.",
+      "analyticsIntro": "Vi behandlar analysdata från webbläsaren och registrerar en slutförd registrering som en valfri analyshändelse först när du uttryckligen har samtyckt till analys i den här webbläsaren. Vi mäter sidbesök, steg i registreringen och daglig aktivitet och ser vilken kampanj som ledde hit. Händelserna lagras på våra egna servrar, kopplade till ditt konto om du är inloggad. För att upptäcka problem med registreringen räknar vi separat hur många konton som har konfigurerats färdigt de senaste 7 dagarna. Vi använder tidpunkten då konfigurationen blev klar och räknar även med konton där användaren har nekat analys.",
       "analyticsItems": [
         {
           "name": "Kampanj vid första besöket (lm.attr.first)",
-          "purpose": "Webbläsarlagring. Kampanjtaggarna (utm_*), den hänvisande webbplatsen och landningssidan vid ditt första besök. Vid registreringen kopieras de till din egen kontopost, så att den kampanj som förde dig hit kan räknas."
+          "purpose": "I lokal lagring kan vi spara kampanjtaggar (utm_source, utm_medium, utm_campaign, utm_content), hänvisande webbplats, en mall för landningssidans adress och tidpunkten för det första registrerade besöket. Kampanjuppgifter kan kopieras till ett nytt konto. Tidpunkten visar om besöket skedde före registreringen."
         },
         {
           "name": "Sessionsidentifierare (lm.pilot.session)",
-          "purpose": "Fliklagring, tas bort när fliken stängs. En slumpmässig identifierare som skickas med varje mätningshändelse, så att stegen i en flik kan räknas tillsammans."
+          "purpose": "Fliklagring, tas bort när fliken stängs. En slumpmässig kod kopplar ihop mäthändelser i samma webbläsarflik."
         },
         {
-          "name": "Aktivitetsmarkörer (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
-          "purpose": "Webbläsarlagring. Den senaste dagen du var aktiv och en markör för att en registrering pågår."
+          "name": "Aktivitetsmarkörer (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
+          "purpose": "Lokalt sparas den senaste aktiva dagen och en markör per konto. Den visar om registreringen är färdigkontrollerad (räknad eller kan inte räknas) eller om kontrollen återstår. Namnet innehåller ett hashvärde som beräknats från kontots id. Det kan kopplas till kontot. Vid ett senare besök inom 30 dagar efter den första konfigurationen kan registreringen räknas i efterhand. Vi räknar bara en gång per konto. Tidsgränsen gäller kontrollen."
         },
         {
-          "name": "Markörer för engångsräkning (lm.funnel.*)",
-          "purpose": "Fliklagring. Förhindrar att samma mätningshändelse räknas två gånger."
+          "name": "Markörer för engångsräkning (lm.funnel.login_succeeded, lm.funnel.landing_fired, lm.funnel.<event>)",
+          "purpose": "Fliklagring. Förhindrar att samma mätningshändelse, till exempel en sidvisning (lm.funnel.pricing_viewed.pricing), räknas två gånger."
         }
       ],
-      "analyticsBasis": "Om du nekar eller återkallar tas dessa saker bort från den här enheten direkt; om du är inloggad rensas även kampanjen som sparats med ditt konto. Själva mätningen grundar sig på vårt berättigade intresse av att förbättra produkten (GDPR art. 6.1 f), och du kan invända mot den enligt beskrivningen i integritetspolicyn."
+      "analyticsBasis": "Lokalt sparade analysposter har inget automatiskt slutdatum. Flikens poster finns kvar tills fliken stängs. Du kan rensa båda tidigare. Om du nekar eller återkallar samtycket tar vi bort de analysposter vi kommer åt i den här webbläsaren och den aktuella fliken. Om du är inloggad ber vi också servern att ta bort kampanjuppgifterna från ditt konto. Vi behandlar analysdata från webbläsaren endast med ditt uttryckliga samtycke. Du kan när som helst återkalla ditt samtycke."
     },
     "requestContact": "Om du vill ställa en fråga eller göra en begäran om dina uppgifter, kontakta oss – en person granskar den.",
     "related": "Relaterade sidor",
@@ -8028,14 +8028,14 @@
     "campaigns": {
       "title": "Kampanj → jobb → konto",
       "empty": "Inga kampanjmärkta händelser i det här fönstret än.",
-      "help": "Första kontakt utm_campaign × utm_content över samma fönster, med samma populationsfilter. Det här är förekomster av händelser, inte unika besökare – en senare kolumn är inte en delmängd av en tidigare, så ingen kvot mellan två kolumner är en konverteringsgrad. Topp 25 efter landningar; omärkt (organisk) trafik listas inte. Intressekolumnen skickas på serversidan, där ingen kampanj finns tillgänglig, så den förblir 0 per konstruktion – det är en saknad mätning, inte en uppmätt nolla. De fyra kolumnerna efter registrering räknar förekomster, inte personer (journalposter är varje sparad post, inte en första post), och bara för konton vars egen post bär kampanjen: registreringar som tillät analys, och registreringar via Google först från 2026-11-03. Besökare som avböjde analys finns inte alls i den här tabellen.",
+      "help": "Första kontakt utm_campaign × utm_content över samma fönster, med samma populationsfilter. Det här är förekomster av händelser, inte unika besökare (slutförda registreringar räknas en gång per konto) – en senare kolumn är inte en delmängd av en tidigare, så ingen kvot mellan två kolumner är en konverteringsgrad. Topp 25 efter landningar; omärkt (organisk) trafik listas inte. Intressekolumnen skickas på serversidan, där ingen kampanj finns tillgänglig, så den förblir 0 per konstruktion – det är en saknad mätning, inte en uppmätt nolla. De fyra kolumnerna efter registrering räknar förekomster, inte personer (journalposter är varje sparad post, inte en första post), och bara för konton vars egen post bär kampanjen: registreringar som tillät analys, och registreringar via Google först från 2026-11-03. Besökare som avböjde analys finns inte alls i den här tabellen.",
       "col": {
         "campaign": "Kampanj / variant",
         "landing": "Landningar",
         "jobOpened": "Jobb öppnat",
         "ctaClicked": "CTA klickad",
         "registrationStarted": "Registrering påbörjad",
-        "signupCompleted": "Konto skapat",
+        "registrationCompleted": "Slutförda registreringar",
         "returnedToJob": "Återvände till jobbet",
         "compared": "Jämförde",
         "interest": "Intresse",
@@ -10202,6 +10202,13 @@
       "rule": "Regel",
       "window": "Fönster"
     },
+    "rules": {
+      "signupCompletedAccounts": "konton vars första slutförda registrering (signup_completed) ligger i perioden, vart och ett räknat en gång",
+      "onboardingCompleted": "konton vars onboarding slutfördes under perioden (onboarded_at; registreras på servern, inte beroende av samtycke; syntetiska testkonton exkluderade)",
+      "signupUnknownLegacy": "OKÄNT tills migrering 20261208190000 har tillämpats: den nuvarande läsaren räknar råa händelser, inte slutförda registreringar",
+      "signupUnknownDefinition": "OKÄNT: svaret anger en okänd definition av signup_completed",
+      "signupArrivalsLegacy": "Äldre läsare: råa signup_completed-händelser (ankomster till onboarding, upprepningar inräknade), inte slutförda registreringar"
+    },
     "signals": {
       "title": "Larmregler",
       "intro": "Utvärderas varje timme av arbetsflödet product-monitor. Ett överskridande öppnar ett GitHub-ärende per signal och stänger det vid återhämtning."
@@ -11622,7 +11629,7 @@
       "title": "START-plan",
       "cta": "Aktivera START-planen",
       "note": "Du skickas till Stripe Checkout; abonnemanget knyts till den här organisationen.",
-      "chargedToday": "Ingen gratis provperiod: den första månaden debiteras i Stripe Checkout i dag och sedan varje månad tills du avslutar. Stripe visar det exakta beloppet inklusive moms innan du betalar."
+      "chargedToday": "Ingen gratis provperiod: den första månaden debiteras i Stripe Checkout i dag och sedan varje månad tills du avslutar. Stripe visar det exakta beloppet innan du betalar."
     },
     "tax": {
       "lastPayment": "Moms på den senaste betalningen",
@@ -12867,6 +12874,7 @@
       "notices": {
         "accepted": "Inbjudan har accepterats.",
         "already_accepted": "Den här inbjudan har redan accepterats.",
+        "same_partner_already_accepted": "Du har redan accepterat en hänvisning från den här partnern.",
         "expired": "Den här inbjudan har gått ut.",
         "revoked": "Den här inbjudan har återkallats.",
         "declined": "Inbjudan har avböjts.",
@@ -13082,6 +13090,7 @@
       "notices": {
         "not_enabled": "Inte tillgängligt just nu.",
         "already_accepted": "Redan accepterad.",
+        "same_partner_already_accepted": "Du har redan accepterat en hänvisning från den här partnern.",
         "expired": "Den här inbjudan har gått ut.",
         "revoked": "Den här inbjudan har återkallats.",
         "declined": "Inbjudan har avböjts.",
@@ -14635,7 +14644,8 @@
         "errorConflict": "Det här värdet skiljer sig redan. Öppna avancerat läge för att ersätta det.",
         "errorOpenNeedLimitUpgrade": "Den här organisationens gratisplan tillåter 1 aktiv position. Stäng en, eller aktivera planen START (95 €/månad) i organisationskontot.",
         "errorOpenNeedLimitIndividual": "Den här organisationen har nått gränsen för aktiva positioner i sin plan. Inget har debiterats eller ändrats. Kontakta oss.",
-        "errorCountryRequired": "Ange platsens land (namn eller kod, t.ex. Sverige eller SE)."
+        "errorCountryRequired": "Ange platsens land (namn eller kod, t.ex. Sverige eller SE).",
+        "errorIntentDirectionConflict": "Detta beskriver ett behov: skapa det som ett behov (söka personal), inte som ett erbjudande. Ett erbjudande är bara för en organisation som erbjuder egen personal eller egna team. Inget skapades."
       },
       "urgency": {
         "flexible": "Flexibel",
@@ -20984,9 +20994,9 @@
     },
     "control": {
       "title": "Användningsmätning och kampanjattribution",
-      "granted": "Du har tillåtit det. Du kan när som helst återkalla det; uppgifterna tas då bort från den här enheten.",
-      "refused": "Du har avböjt det. Inget för mätning sparas på den här enheten.",
-      "undecided": "Du har inte valt ännu, så inget för mätning sparas.",
+      "granted": "Du har tillåtit mätning. Du kan när som helst återkalla ditt samtycke.",
+      "refused": "Du har nekat mätning i den här webbläsaren.",
+      "undecided": "Det finns inget giltigt val. Mätning i den här webbläsaren är avstängd.",
       "allow": "Tillåt",
       "refuse": "Avböj"
     }

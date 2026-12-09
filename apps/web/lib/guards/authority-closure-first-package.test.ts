@@ -323,9 +323,19 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-12-04 public job board pages on the index, then joins the page (search_public_vacancy_previews_v1).
       // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261204120000_public_vacancy_board_page_on_index_v1.sql",
-      // 2026-12-05 a removed manager loses the governance membership too (end_org_membership_v1).
+      // 2026-12-04 registration continuity: a partner referral stays acceptable to an addressee who
+      // registered in time. Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261204130000_invitation_registered_in_time_v1.sql",
+      // 2026-12-08 signup_completed once per account (#4001): BEFORE INSERT check + unique index on
+      // pilot_events. Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261208190000_signup_completed_once_per_account.sql",
+      // 2026-12-09 OI-194: ten subcontracting needs stored as supply are reclassified as demand
+      // (guarded UPDATE in a DO block). Independent of the 2026-10-06 closure. RED; APPLIED 2026-12-09 on the
+      // owner's order as ledger version 20261209083254 (name reclassify_subcontract_needs_v1).
+      "20261209120000_reclassify_subcontract_needs_v1.sql",
+      // 2026-12-10 a removed manager loses the governance membership too (end_org_membership_v1).
       // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
-      "20261205090000_end_org_membership_closes_governance_membership_v1.sql",
+      "20261210090000_end_org_membership_closes_governance_membership_v1.sql",
     ];
     const before = names.filter(
       (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),
