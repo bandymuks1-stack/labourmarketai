@@ -20868,30 +20868,6 @@
     "notAllowed": "Może to zrobić właściciel lub kierownik organizacji.",
     "notSameWork": "Te wpisy już do siebie nie pasują — proszę odświeżyć stronę."
   },
-  "pilotPass": {
-    "title": "Plan START — {days}-dniowy pilotaż za 1 €",
-    "intro": "Po jednorazowej płatności 1 € Państwa organizacja na {days} dni otrzyma płatny plan START. Co dodaje do planu bezpłatnego: brak limitu jednocześnie otwartych stanowisk i potrzeb kadrowych (w planie bezpłatnym – jedno). Wiadomości, podsumowania kandydatów, dobór zespołów i rezerwacje pozostają dostępne jak w planie bezpłatnym.",
-    "terms": "Płatność jednorazowa. Nic się nie odnawia i nic nie jest pobierane ponownie: po {days} dniach plan kończy się sam, a organizacja wraca do planu bezpłatnego. Plan pojawi się poniżej, gdy tylko Stripe potwierdzi płatność.",
-    "pay": "Zapłać 1 € — {days}-dniowy pilotaż",
-    "status": {
-      "pilot_pass_disabled": "Pilotaż nie jest teraz oferowany.",
-      "unauthenticated": "Proszę się zalogować, aby rozpocząć pilotaż.",
-      "no_organization": "Najpierw proszę wybrać przestrzeń swojej organizacji.",
-      "not_billing_authority": "Pilotaż może rozpocząć tylko osoba zarządzająca płatnościami organizacji.",
-      "billing_not_active": "Płatności nie są dostępne dla tej organizacji.",
-      "plan_active": "Państwa organizacja ma już aktywny plan.",
-      "checkout_failed": "Stripe nie utworzył strony płatności. Nic nie pobrano; proszę spróbować później."
-    },
-    "result": {
-      "paid": "Stripe otrzymał płatność. Plan włączy się, gdy tylko nadejdzie potwierdzenie — jeśli go jeszcze nie widać, proszę odświeżyć stronę za chwilę.",
-      "cancelled": "Płatność anulowana — nic nie pobrano."
-    },
-    "elsewhere": "Proszę wybrać {organization} w przełączniku przestrzeni u góry strony — pilotaż uruchamia się z przestrzeni tej organizacji.",
-    "invite": {
-      "line": "Jednorazowa płatność 1 € za {days} dni płatnego planu START. Nic się nie odnawia.",
-      "cta": "Otwórz pilotaż"
-    }
-  },
   "marketLifecycle": {
     "actions": {
       "publish": "Opublikuj",

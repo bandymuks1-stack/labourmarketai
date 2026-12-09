@@ -132,9 +132,9 @@ export async function POST(req: Request) {
   let funnelTrialStarted = false;
   try {
     if (event.type === "checkout.session.completed") {
-      // Organization pilot pass: a paid one-time session activates the plan
-      // row right here (pilot-pass-core). Every other session is the
-      // subscription link, exactly as before.
+      // Organization pilot pass (retired offer, FN-7.6): nothing sells it any
+      // more, but a late event for an OLD paid pass session is still recorded
+      // here (pilot-pass-core). Every other session is the subscription link.
       const pass = await applyPilotPass(event.object, {
         testMode: event.testMode,
         evidence: { id: event.id, created },

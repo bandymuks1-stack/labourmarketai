@@ -75,8 +75,8 @@ const CLASSIFICATION: Record<
     why: "Same reasoning as the portal, and test-mode only on top of it: it starts a Stripe Checkout a browser then completes.",
   },
   "billing/pilot-pass/route.ts": {
-    class: "cookie-only",
-    why: "The organization pilot pass (1 EUR once -> the paid plan for the pilot period): a plain form POST from the signed-in account page, answered with a 303 to Stripe's hosted page that a BROWSER completes. No input; owner switch + pilot organization + billing authority + no active plan gate it. Money surface - a non-browser caller has no product reason to start it.",
+    class: "public",
+    why: "RETIRED offer (FN-7.6): the 1 EUR organization pilot pass ended 2026-11-22. The route only answers 410 Gone, reason offer_ended, so an old bookmark or cached form gets an honest answer. It reads no request, resolves no identity, touches no database and creates no provider session (the one-time session was removed from the billing provider).",
   },
   "billing/refresh/route.ts": {
     class: "cookie-only",

@@ -111,9 +111,6 @@ const schema = z.object({
   // OFF by default since the owner decision of 2026-11-29: no public trial — free use
   // already exists without buying a plan. Only an explicit "true" turns it on.
   BILLING_TRIAL_ENABLED: z.enum(["true", "false"]).default("false"),
-  // The organization pilot pass (pilot-pass-core): 1 € once → the paid
-  // Organization plan for the pilot period. Off unless the owner switches it on.
-  BILLING_PILOT_PASS_ENABLED: z.enum(["true", "false"]).default("false"),
   // STRIPE TAX SWITCH (owner order 2026-10-23): "true" = the webhook stores the
   // tax evidence + review flags (billing_tax_evidence) for the paid plans'
   // payments. It never changes a Checkout Session. OFF by default until the
@@ -251,7 +248,6 @@ const parsed = schema.safeParse({
   STRIPE_LIVE_ACTIVATION: process.env.STRIPE_LIVE_ACTIVATION,
   BILLING_PILOT_ORGANIZATION_IDS: process.env.BILLING_PILOT_ORGANIZATION_IDS,
   BILLING_TRIAL_ENABLED: process.env.BILLING_TRIAL_ENABLED,
-  BILLING_PILOT_PASS_ENABLED: process.env.BILLING_PILOT_PASS_ENABLED,
   BILLING_STRIPE_TAX_ENABLED: process.env.BILLING_STRIPE_TAX_ENABLED,
   STRIPE_PRICE_WORKER_PLUS: process.env.STRIPE_PRICE_WORKER_PLUS,
   STRIPE_PRICE_COMPANY_PILOT: process.env.STRIPE_PRICE_COMPANY_PILOT,

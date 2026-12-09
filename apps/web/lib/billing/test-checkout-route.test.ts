@@ -13,13 +13,14 @@
  *     key, no expires_at; an unreadable operations store → 503, no session.
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const supa = vi.hoisted(() => ({
   user: { id: "user-1", email: "o@example.com" } as { id: string; email: string } | null,
   roles: [{ role: "company" }],
 }));
 const trialSwitch = vi.hoisted(() => ({ on: true }));
-const pilotPass = vi.hoisted(() => ({ on: false }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({
     auth: { getUser: async () => ({ data: { user: supa.user } }) },
@@ -30,7 +31,6 @@ vi.mock("@/lib/billing/config", () => ({
   getBillingConfig: () => ({ state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" }),
   getBillingConfigFor: () => ({ state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" }),
   billingTrialEnabled: () => trialSwitch.on,
-  billingPilotPassEnabled: () => pilotPass.on,
 }));
 vi.mock("@/lib/billing/prices", () => ({ testPriceIdFor: (k: string) => (k === "company_pilot" ? "price_SERVER" : null) }));
 vi.mock("@/lib/billing/billing-subject", () => ({
@@ -107,18 +107,13 @@ describe("amount authority — the browser never supplies a price", () => {
 });
 
 describe("admission — one active subscription per subject + plan", () => {
-  it("while the pilot pass runs a direct request → 409, NO admission, NO operation, NO provider session", async () => {
-    pilotPass.on = true;
-    try {
-      const res = await post({ planKey: "company_pilot" });
-      expect(res.status).toBe(409);
-      expect((await res.json()).reason).toBe("pilot_pass_active");
-      expect(admit).not.toHaveBeenCalled();
-      expect(open).not.toHaveBeenCalled();
-      expect(createSession).not.toHaveBeenCalled();
-    } finally {
-      pilotPass.on = false;
-    }
+  it("the retired pilot pass no longer blocks the subscription order: no pilot_pass_active refusal exists (FN-7.6)", async () => {
+    const res = await post({ planKey: "company_pilot" });
+    expect(res.status).toBe(200);
+    expect(admit).toHaveBeenCalledTimes(1);
+    const src = readFileSync(join(__dirname, "..", "..", "app", "api", "billing", "test-checkout", "route.ts"), "utf8");
+    expect(src).not.toContain("pilot_pass_active");
+    expect(src).not.toContain("billingPilotPassEnabled");
   });
 
   it("subscription_exists → 409, NO operation opened, NO provider session", async () => {

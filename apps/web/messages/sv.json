@@ -20868,30 +20868,6 @@
     "notAllowed": "Organisationens ägare eller en chef kan göra detta.",
     "notSameWork": "De här posterna stämmer inte längre överens – uppdatera sidan."
   },
-  "pilotPass": {
-    "title": "START-plan – {days} dagars pilot för 1 €",
-    "intro": "Betala 1 € en gång så får din organisation den betalda START-planen i {days} dagar. Detta tillkommer jämfört med gratisplanen: ingen gräns för antalet öppna tjänster och personalbehov samtidigt (gratisplanen tillåter ett). Meddelanden, kandidatsammanfattningar, teamurval och bokningar finns kvar precis som i gratisplanen.",
-    "terms": "Engångsbetalning. Inget förnyas och inget debiteras igen: efter {days} dagar upphör planen av sig själv och organisationen återgår till gratisplanen. Planen visas nedan så snart Stripe bekräftar betalningen.",
-    "pay": "Betala 1 € – {days} dagars pilot",
-    "status": {
-      "pilot_pass_disabled": "Pilotpasset erbjuds inte just nu.",
-      "unauthenticated": "Logga in för att starta piloten.",
-      "no_organization": "Välj din organisations arbetsyta först.",
-      "not_billing_authority": "Endast en person som hanterar organisationens fakturering kan starta piloten.",
-      "billing_not_active": "Betalningar är inte tillgängliga för den här organisationen.",
-      "plan_active": "Din organisation har redan en aktiv plan.",
-      "checkout_failed": "Stripe skapade inte betalningssidan. Inget debiterades; försök igen senare."
-    },
-    "result": {
-      "paid": "Betalningen har tagits emot av Stripe. Planen aktiveras så snart bekräftelsen kommer – uppdatera sidan om en stund om den inte visas ännu.",
-      "cancelled": "Betalningen avbröts – inget debiterades."
-    },
-    "elsewhere": "Välj {organization} i väljaren för arbetsyta högst upp på sidan – piloten startas från den organisationens arbetsyta.",
-    "invite": {
-      "line": "Betala 1 € en gång för {days} dagar av den betalda START-planen. Inget förnyas.",
-      "cta": "Öppna piloten"
-    }
-  },
   "marketLifecycle": {
     "actions": {
       "publish": "Publicera",

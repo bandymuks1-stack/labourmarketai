@@ -20868,30 +20868,6 @@
     "notAllowed": "Tai gali padaryti organizacijos savininkas arba vadovas.",
     "notSameWork": "Šie įrašai jau nebeatitinka vienas kito — atnaujinkite puslapį."
   },
-  "pilotPass": {
-    "title": "Planas „START“ — {days} dienų pilotas už 1 €",
-    "intro": "Sumokėkite 1 € vieną kartą ir jūsų organizacija {days} dienas gauna mokamą planą „START“. Ką jis prideda prie nemokamo plano: be ribos vienu metu atvirų pozicijų ir darbuotojų poreikių (nemokamame plane – vienas). Susirašinėjimas, kandidatų santraukos, komandų parinkimas ir rezervacijos lieka prieinami kaip ir nemokamame plane.",
-    "terms": "Vienkartinis mokėjimas. Niekas neatsinaujina ir daugiau nenuskaičiuojama: po {days} dienų planas baigiasi savaime ir organizacija grįžta į nemokamą planą. Planas pasirodo žemiau, kai tik Stripe patvirtina mokėjimą.",
-    "pay": "Mokėti 1 € — {days} dienų pilotas",
-    "status": {
-      "pilot_pass_disabled": "Pilotas šiuo metu nesiūlomas.",
-      "unauthenticated": "Prisijunkite, kad pradėtumėte pilotą.",
-      "no_organization": "Pirma pasirinkite savo organizacijos erdvę.",
-      "not_billing_authority": "Pilotą gali pradėti tik organizacijos mokėjimus valdantis asmuo.",
-      "billing_not_active": "Šiai organizacijai mokėjimai nepasiekiami.",
-      "plan_active": "Jūsų organizacija jau turi aktyvų planą.",
-      "checkout_failed": "Stripe nesukūrė mokėjimo puslapio. Niekas nenuskaičiuota; bandykite vėliau."
-    },
-    "result": {
-      "paid": "Stripe gavo mokėjimą. Planas įsijungia, kai tik ateina patvirtinimas — jei dar nematote, po akimirkos atnaujinkite puslapį.",
-      "cancelled": "Mokėjimas atšauktas — niekas nenuskaičiuota."
-    },
-    "elsewhere": "Viršuje esančiame erdvių pasirinkime pasirinkite {organization} — pilotas pradedamas iš tos organizacijos erdvės.",
-    "invite": {
-      "line": "Sumokėkite 1 € vieną kartą ir gaukite mokamą planą „START“ {days} dienoms. Niekas neatsinaujina.",
-      "cta": "Atidaryti pilotą"
-    }
-  },
   "marketLifecycle": {
     "actions": {
       "publish": "Paskelbti",
