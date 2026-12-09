@@ -381,7 +381,7 @@ describe("no new employment-record model", () => {
       // engagement insert is byte-identical (the guard test
       // booking-propose-refuses-withdrawn pins that every earlier line is
       // kept). RED, PREPARED not applied.
-      "20261207213000_proposal_paths_refuse_withdrawn_interest_v1.sql",
+      "20261210091000_proposal_paths_refuse_withdrawn_interest_v1.sql",
     ]);
     const offenders = MIGRATIONS.filter(
       (m) =>

@@ -6,12 +6,15 @@
 -- grant-or-revoke (the existing grants re-stated; one addition: an explicit
 -- anon revoke on set_booking_response_deadline_v1, the same line the
 -- rollback carries, so neither file leaves it reachable by anon).
--- Rollback: supabase/rollbacks/20261207213000_proposal_paths_refuse_withdrawn_interest_v1.down.sql
--- Version: renamed from 20261207120000 (that version is #3991's). The
--- comments inside eight function bodies still say 20261207120000: they are
--- part of the bodies, so changing them would change the guarded md5s.
--- set_booking_response_deadline_v1 was rewritten on 2026-12-08 (it now locks
--- the booking row) and its comments say 20261207213000.
+-- Rollback: supabase/rollbacks/20261210091000_proposal_paths_refuse_withdrawn_interest_v1.down.sql
+-- Version: 20261210091000 (re-stamped 2026-12-09 so it sorts after every
+-- migration on main, the newest being 20261209120000). Earlier stamps of
+-- this same file: 20261207120000 (that version is #3991's), then
+-- 20261207213000. The comments inside eight function bodies still say
+-- 20261207120000, and those inside set_booking_response_deadline_v1 (rewritten
+-- 2026-12-08 to lock the booking row) say 20261207213000: they are part of
+-- the bodies, so changing them would change the reviewed, guarded md5s. The
+-- function bodies and every md5 below are unchanged by the re-stamp.
 --
 -- WHAT: a worker's withdrawn interest in a need ("withdrawn" on
 -- demand_interest_signals for that need and worker) is refused, in the

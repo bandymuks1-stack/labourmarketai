@@ -1,5 +1,5 @@
 -- =====================================================================
--- Regression test for 20261207213000_proposal_paths_refuse_withdrawn_interest_v1.
+-- Regression test for 20261210091000_proposal_paths_refuse_withdrawn_interest_v1.
 --
 -- Runs ONLY on a throwaway local database (the isolated CI job's stack,
 -- after every migration is replayed): `psql -v ON_ERROR_STOP=1 -f`.

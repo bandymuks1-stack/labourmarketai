@@ -1891,7 +1891,7 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261209120000_reclassify_subcontract_needs_v1.sql",
       // 2026-12-07 proposal paths (propose v3, agency offer, reschedule) refuse a withdrawn worker
       // (#3979 follow-up, PR #3980). RED draft, needs-human-gate, NOT applied.
-      "20261207213000_proposal_paths_refuse_withdrawn_interest_v1.sql",
+      "20261210091000_proposal_paths_refuse_withdrawn_interest_v1.sql",
     ]);
   });
 

@@ -319,7 +319,7 @@ jobs:
             | docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -v ON_ERROR_STOP=1
 
       # A WORKER WHO WITHDREW FROM A NEED IS NOT PUT FORWARD OR ACCEPTED AROUND
-      # IT (20261207213000_proposal_paths_refuse_withdrawn_interest_v1; owner
+      # IT (20261210091000_proposal_paths_refuse_withdrawn_interest_v1; owner
       # approved wiring these into CI, 2026-12-07). Same shape as above:
       # database cases in one rolled-back transaction, then two real sessions
       # racing a withdrawal against a proposal, new dates, a respond-by date
@@ -328,10 +328,10 @@ jobs:
         run: |
           set -euo pipefail
           docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -v ON_ERROR_STOP=1 \
-            < supabase/tests/20261207213000_proposal_paths_refuse_withdrawn_interest_regression.sql
+            < supabase/tests/20261210091000_proposal_paths_refuse_withdrawn_interest_regression.sql
 
       - name: Withdrawn interest refuses proposals and accepts — concurrent withdrawal
-        run: bash supabase/tests/20261207213000_proposal_paths_refuse_withdrawn_interest_race.sh
+        run: bash supabase/tests/20261210091000_proposal_paths_refuse_withdrawn_interest_race.sh
 
       # The same heap the other build jobs give `next build` (quality.yml, e2e-smoke.yml,
       # deploy-vps.yml). Its type-check worker passes 2 GB on this code base; without the

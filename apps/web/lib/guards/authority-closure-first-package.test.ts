@@ -335,7 +335,7 @@ describe("the four migrations ship paired, gated and stated", () => {
       "20261209120000_reclassify_subcontract_needs_v1.sql",
       // 2026-12-07 proposal paths (propose v3, agency offer, reschedule) refuse a worker who withdrew
       // from the need (#3979 follow-up, PR #3980). Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
-      "20261207213000_proposal_paths_refuse_withdrawn_interest_v1.sql",
+      "20261210091000_proposal_paths_refuse_withdrawn_interest_v1.sql",
     ];
     const before = names.filter(
       (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),

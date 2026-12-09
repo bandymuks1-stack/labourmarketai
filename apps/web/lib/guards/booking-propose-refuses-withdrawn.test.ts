@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { isInterestWithdrawn } from "@/lib/scouting/candidate-actionability";
 
 /**
- * RED draft 20261207213000 (NOT applied): every database door through which
+ * RED draft 20261210091000 (NOT applied): every database door through which
  * an employer or an agency puts a worker forward for a need refuses a worker
  * who withdrew from THAT need — the database twin of the app re-check in
  * #3979, so a direct PostgREST call cannot skip it.
@@ -28,7 +28,7 @@ import { isInterestWithdrawn } from "@/lib/scouting/candidate-actionability";
  */
 const ROOT = join(__dirname, "..", "..", "..", "..");
 const MIGRATIONS = join(ROOT, "supabase", "migrations");
-const NAME = "20261207213000_proposal_paths_refuse_withdrawn_interest_v1";
+const NAME = "20261210091000_proposal_paths_refuse_withdrawn_interest_v1";
 const up = readFileSync(join(MIGRATIONS, `${NAME}.sql`), "utf8").replace(/\r\n/g, "\n");
 const down = readFileSync(join(ROOT, "supabase", "rollbacks", `${NAME}.down.sql`), "utf8").replace(/\r\n/g, "\n");
 
@@ -386,5 +386,88 @@ describe("proposal and accept paths refuse a worker who withdrew from the need",
 
   it("the earlier single-door draft is gone (one migration for this change)", () => {
     expect(readdirSync(MIGRATIONS).some((f) => f.startsWith("20261203120000_"))).toBe(false);
+  });
+
+  it("the version sorts after every other migration, and the earlier stamps are gone", () => {
+    const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql"));
+    const others = files.filter((f) => f !== `${NAME}.sql`).sort();
+    expect(`${NAME}.sql` > others[others.length - 1]!).toBe(true);
+    expect(files.some((f) => /^20261207(120000|213000)_proposal_paths/.test(f))).toBe(false);
+  });
+});
+
+/**
+ * Owner decision 2026-12-07 (FN-4.16): the other side — the employer, the
+ * client, the agency — is never told the worker withdrew. It reads only the
+ * neutral "not available for this need" sentence, in every locale, and no
+ * code, key or page hook it can see names a withdrawal. Only the worker's
+ * own surfaces say "you withdrew".
+ */
+describe("the other side is told only that the person is not available", () => {
+  const WEB = join(__dirname, "..", "..");
+  const read = (rel: string) => readFileSync(join(WEB, rel), "utf8");
+  const LOCALES = ["da", "de", "en", "et", "lt", "lv", "nl", "no", "pl", "ru", "sv", "uk"] as const;
+  // Each locale's own words for "withdrew / took back" — none may appear in the neutral sentence.
+  const WITHDRAWAL_WORDS = /withdr|trukket|trukk|zurückgezog|loobu|atsiėm|atsiim|atsauc|teruggetrokken|wycofa|отозва|отзыв|dragit|відклик/i;
+  const COUNTERPARTY_SURFACES = [
+    "components/app/agency-bridge-section.tsx",
+    "components/app/offer-decision-buttons.tsx",
+    "components/app/booking-manage-controls.tsx",
+    "components/app/propose-booking-button.tsx",
+    "components/app/request-contact-details-button.tsx",
+    "components/app/request-communication-button.tsx",
+    "components/app/workspace/candidates-result.tsx",
+    "components/app/conversation/inline-action-form.tsx",
+  ];
+  const COUNTERPARTY_ACTIONS = [
+    "lib/agency/bridge-actions.ts",
+    "lib/booking/propose-outcome.ts",
+    "lib/communication/request-worker-conversation.ts",
+    "lib/conversation/company-executors.ts",
+  ];
+
+  it("every locale carries the neutral sentence and no 'withdrew' variant", () => {
+    for (const locale of LOCALES) {
+      const messages = JSON.parse(read(`messages/${locale}.json`)) as {
+        candidatePipeline?: { recheck?: Record<string, string> };
+      };
+      const recheck = messages.candidatePipeline?.recheck ?? {};
+      expect(Object.keys(recheck).sort(), locale).toEqual(["interestUnread", "notAvailable"]);
+      expect(recheck.notAvailable?.trim().length ?? 0, locale).toBeGreaterThan(10);
+      expect(recheck.notAvailable, locale).not.toMatch(WITHDRAWAL_WORDS);
+    }
+  });
+
+  it("the counterparty surfaces show the neutral sentence, never the worker's own one", () => {
+    for (const rel of COUNTERPARTY_SURFACES) {
+      const src = read(rel);
+      expect(src, rel).toContain("notAvailable");
+      expect(src, rel).not.toMatch(/interestWithdrawn|recheck\.withdrew|tRecheck\("withdrew"\)/);
+      expect(src, rel).not.toMatch(/data-testid=\{?["`][^"`]*withdrew/);
+    }
+  });
+
+  it("no code the other side can receive names the withdrawal", () => {
+    const codeOut = /(reason|code|kind|status)\s*:\s*["']worker[-_]withdrew["']/;
+    for (const rel of COUNTERPARTY_ACTIONS) expect(read(rel), rel).not.toMatch(codeOut);
+    const booking = read("lib/booking/booking-actions.ts");
+    expect(booking).not.toMatch(codeOut);
+    // The propose, reschedule and respond-by doors map the database code to the
+    // neutral refusal before the generic classifier (which gives the worker's own answer).
+    expect(booking.match(/proposeRefusal\(error\) === "worker-unavailable"/g)?.length).toBe(2);
+    expect(booking).toMatch(/if \(\/\\bworker_withdrew\\b\/\.test\(m\)\) return "worker-unavailable";/);
+    const contact = read("lib/privacy/contact-disclosure-actions.ts");
+    expect(contact).toContain('if (data?.error === "worker_withdrew") return { kind: "worker-unavailable" };');
+  });
+
+  it("the worker's own surfaces keep their own sentence", () => {
+    const en = JSON.parse(read("messages/en.json")) as {
+      bookings: { actions: { interestWithdrawn: string } };
+      privacyConsent: { contactRequests: { interestWithdrawn: string } };
+    };
+    expect(en.bookings.actions.interestWithdrawn).toMatch(/^You withdrew/);
+    expect(en.privacyConsent.contactRequests.interestWithdrawn).toMatch(/^You withdrew/);
+    expect(read("components/app/booking-respond-buttons.tsx")).toContain("interest-withdrawn");
+    expect(read("components/app/contact-disclosure-requests.tsx")).toContain("interestWithdrawn");
   });
 });

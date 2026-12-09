@@ -112,7 +112,7 @@ export function OfferDecisionButtons({
           </Link>
         </div>
       ) : state.status === "worker-unavailable" ? (
-        <p className="text-xs text-state-warning" role="alert" data-testid="offer-decision-withdrew">{tRecheck("notAvailable")}</p>
+        <p className="text-xs text-state-warning" role="alert" data-testid="offer-decision-unavailable">{tRecheck("notAvailable")}</p>
       ) : state.status === "error" || state.status === "invalid" ? (
         <p className="text-xs text-state-danger" role="alert">{labels.error}</p>
       ) : null}

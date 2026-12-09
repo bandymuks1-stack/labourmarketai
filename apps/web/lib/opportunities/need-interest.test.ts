@@ -63,8 +63,14 @@ vi.mock("@/lib/communication/direct-conversation", () => ({
 
 import { interestGateForEmployerAction, readWorkerInterestOnNeed } from "./need-interest";
 import { requestWorkerConversationAction } from "@/lib/communication/request-worker-conversation";
-import { proposeBookingAction, rescheduleBookingAction } from "@/lib/booking/booking-actions";
+import {
+  proposeBookingAction,
+  rescheduleBookingAction,
+  respondBookingAction,
+  setBookingDeadlineAction,
+} from "@/lib/booking/booking-actions";
 import { proposeOutcomeState } from "@/lib/booking/propose-outcome";
+import { mapKind } from "@/lib/conversation/executor-contract";
 
 const contact = () =>
   requestWorkerConversationAction({ locale: "en", requestId: "need-1", workerId: "worker-1" });
@@ -177,7 +183,7 @@ describe("booking proposal (company.propose-booking, scouting button)", () => {
     expect(rpcCalls).toEqual([]);
   });
 
-  it("the database's own refusal (20261207213000) reads as the same answer", async () => {
+  it("the database's own refusal (20261210091000) reads as the same answer", async () => {
     answers.demand_interest_signals = { data: null, error: null };
     supabase.rpc = async (name: string) => {
       rpcCalls.push(name);
@@ -203,7 +209,7 @@ describe("new dates for a worker who withdrew (reschedule)", () => {
   const reschedule = () =>
     rescheduleBookingAction({ locale: "en", bookingId: "booking-1", startDate: "2027-01-10", endDate: null, note: null });
 
-  it("the database's refusal (20261207213000) is the same answer as a new proposal", async () => {
+  it("the database's refusal (20261210091000) is the same answer as a new proposal", async () => {
     supabase.rpc = async (name: string) => {
       rpcCalls.push(name);
       return { data: null, error: { code: "P0001", message: "worker_withdrew" } };
@@ -233,5 +239,80 @@ describe("new dates for a worker who withdrew (reschedule)", () => {
     const card = readFileSync(join(__dirname, "..", "..", "components", "app", "booking-manage-controls.tsx"), "utf8");
     expect(card).toContain('res.kind === "refused" && res.reason === "worker-unavailable"');
     expect(card).toContain('tRecheck("notAvailable")');
+  });
+});
+
+/** Every RPC answers with the database's refusal (FN-4.16, 20261210091000). */
+async function withDbRefusal<T>(run: () => Promise<T>): Promise<T> {
+  supabase.rpc = async (name: string) => {
+    rpcCalls.push(name);
+    return { data: null, error: { code: "P0001", message: "worker_withdrew" } };
+  };
+  try {
+    return await run();
+  } finally {
+    supabase.rpc = okRpc;
+  }
+}
+
+describe("a respond-by date for a worker who withdrew (FN-4.16)", () => {
+  const deadline = () =>
+    setBookingDeadlineAction({ locale: "en", bookingId: "booking-1", deadline: "2027-01-05" });
+
+  it("the database's refusal is the same neutral answer as a new proposal", async () => {
+    expect(await withDbRefusal(deadline)).toEqual({ kind: "refused", reason: "worker-unavailable" });
+  });
+
+  it("a standing hand still sets the date", async () => {
+    expect(await deadline()).toEqual({ kind: "ok", status: "proposed" });
+    expect(rpcCalls).toEqual(["set_booking_response_deadline_v1"]);
+  });
+});
+
+describe("the worker accepts after withdrawing (FN-4.16)", () => {
+  const respond = (decision: "accepted" | "declined", acknowledgeClash?: boolean) =>
+    respondBookingAction({ locale: "en", bookingId: "booking-1", decision, acknowledgeClash });
+
+  it("the accept is refused with the worker's own answer, never the counterparty's", async () => {
+    const r = await withDbRefusal(() => respond("accepted"));
+    expect(r).toEqual({ kind: "interest-withdrawn" });
+    expect(mapKind(r.kind)).toBe("interest_withdrawn");
+    expect(rpcCalls).toEqual(["respond_booking_request_v3"]);
+  });
+
+  it("an accept that acknowledges a clash is refused the same way", async () => {
+    const r = await withDbRefusal(() => respond("accepted", true));
+    expect(r).toEqual({ kind: "interest-withdrawn" });
+    expect(rpcCalls).toEqual(["respond_booking_request_v4"]);
+  });
+
+  it("a decline is never refused", async () => {
+    expect(await respond("declined")).toEqual({ kind: "ok", status: "declined" });
+  });
+});
+
+describe("the worker shows interest again (FN-4.16 re-interest)", () => {
+  it("withdrawn refuses; the same pair raised again opens contact and proposal at once", async () => {
+    answers.demand_interest_signals = { data: { status: "withdrawn" }, error: null };
+    expect(await contact()).toEqual({ ok: false, reason: "worker_unavailable" });
+    expect(await propose()).toEqual({ kind: "refused", reason: "worker-unavailable" });
+    expect(rpcCalls).toEqual([]);
+    expect(conversationsOpened).toEqual([]);
+
+    // The same row, raised again: the gate reads the CURRENT status each time,
+    // so nothing from the withdrawal is left behind.
+    answers.demand_interest_signals = { data: { status: "interested" }, error: null };
+    expect(await interestGateForEmployerAction(supabase as never, "need-1", "worker-1")).toBe("allowed");
+    expect(await contact()).toEqual({ ok: true, conversationId: "conv-1" });
+    expect(await propose()).toEqual({ kind: "ok", status: "proposed" });
+    expect(rpcCalls).toEqual(["propose_booking_request_v3"]);
+  });
+
+  it("a withdrawal after a re-raise refuses again", async () => {
+    answers.demand_interest_signals = { data: { status: "interested" }, error: null };
+    expect(await propose()).toEqual({ kind: "ok", status: "proposed" });
+    answers.demand_interest_signals = { data: { status: "withdrawn" }, error: null };
+    expect(await propose()).toEqual({ kind: "refused", reason: "worker-unavailable" });
+    expect(rpcCalls).toEqual(["propose_booking_request_v3"]);
   });
 });

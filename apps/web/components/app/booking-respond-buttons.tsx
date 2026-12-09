@@ -80,7 +80,7 @@ export function BookingRespondButtons({
      *  acknowledgement button is NOT shown again, so it cannot loop. */
     | { kind: "overlap-not-recordable"; failed?: "error" | "unavailable" }
     /** `withdrawn` — the refusal is the worker's own withdrawn interest in
-     *  this need (20261207213000), not a closed need: the same choices (decline
+     *  this need (20261210091000), not a closed need: the same choices (decline
      *  only), its own sentence. */
     | { kind: "need-closed"; failed?: "error" | "unavailable"; withdrawn?: boolean }
     | { kind: "unavailable" }

@@ -78,7 +78,7 @@ export function ContactDisclosureRequests({
     withdrawGrant: string;
     withdrawGrantNote: string;
     withdrawnNote: string;
-    /** The worker's own interest in the need is withdrawn (20261207213000). */
+    /** The worker's own interest in the need is withdrawn (20261210091000). */
     interestWithdrawn: string;
     error: string;
   };

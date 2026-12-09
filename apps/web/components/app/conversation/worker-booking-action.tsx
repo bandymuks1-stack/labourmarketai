@@ -225,7 +225,7 @@ export function WorkerBookingAction({
             ? labels.errorStale
             : res.code === "interest_withdrawn"
               ? // The worker withdrew their own interest in this need: the
-                // accept is refused (20261207213000); declining stays open.
+                // accept is refused (20261210091000); declining stays open.
                 tBookingActions("interestWithdrawn")
               : labels.errorGeneric;
         if (decision === "declined") await settleDeclineFailure(message);
