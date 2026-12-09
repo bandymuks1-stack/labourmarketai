@@ -5822,6 +5822,24 @@
           "SLA",
           "Dedykowane wsparcie"
         ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "Dla rosnących firm i agencji z kilkoma obiektami lub klientami",
+        "features": [
+          "Bez stałego limitu aktywnych stanowisk",
+          "Wszystko z planu START, w większej skali",
+          "25 użytkowników, 100 otwartych projektów, do 500 osób"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "Dla dużych firm i agencji, które korzystają z platformy codziennie",
+        "features": [
+          "Bez stałego limitu aktywnych stanowisk",
+          "Wszystko z planu BUSINESS, w największej skali",
+          "100 użytkowników, 1000 otwartych projektów, do 2000 osób"
+        ]
       }
     },
     "faqTitle": "FAQ dotyczące cennika",
@@ -9643,7 +9661,9 @@
       "company_pilot": "START",
       "agency_pilot": "Osobny plan dla agencji (niedostępny)",
       "admin_internal": "Administrator / Wewnętrzny",
-      "free_organization": "Organizacja darmowa"
+      "free_organization": "Organizacja darmowa",
+      "company_business": "BUSINESS",
+      "company_premium": "PREMIUM"
     },
     "access": {
       "free": "Darmowe",
@@ -11632,7 +11652,8 @@
       "title": "Plan START",
       "cta": "Aktywuj plan START",
       "note": "Zostaną Państwo przekierowani do Stripe Checkout; subskrypcja jest przypisana do tej organizacji.",
-      "chargedToday": "Bez darmowego okresu próbnego: pierwszy miesiąc jest płatny dziś w Stripe Checkout, potem co miesiąc do czasu anulowania. Przed płatnością Stripe pokaże dokładną kwotę."
+      "chargedToday": "Bez darmowego okresu próbnego: pierwszy miesiąc jest płatny dziś w Stripe Checkout, potem co miesiąc do czasu anulowania. Przed płatnością Stripe pokaże dokładną kwotę.",
+      "ctaPlan": "Aktywuj plan {plan}"
     },
     "tax": {
       "lastPayment": "VAT w ostatniej płatności",
@@ -11647,6 +11668,16 @@
         "unknown": "brak wyniku sprawdzenia"
       },
       "invoice": "Otwórz fakturę"
+    },
+    "change": {
+      "title": "Zmień plan",
+      "upgrade": "Przejdź na {plan}",
+      "downgrade": "Przejdź na {plan} z końcem okresu",
+      "working": "Zmieniamy…",
+      "error": "Nie udało się zmienić planu",
+      "note": "Większy plan obowiązuje od razu, a Stripe nalicza różnicę za resztę okresu. Mniejszy plan obowiązuje od końca opłaconego okresu. Nic z tego, co zapisano, nie jest usuwane.",
+      "doneNow": "Plan zmieniony. Pojawi się tutaj, gdy operator płatności to potwierdzi.",
+      "donePeriodEnd": "Zmiana jest zaplanowana na koniec bieżącego okresu."
     }
   },
   "accountPlan": {

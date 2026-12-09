@@ -74,6 +74,10 @@ const CLASSIFICATION: Record<
     class: "cookie-only",
     why: "Same reasoning as the portal, and test-mode only on top of it: it starts a Stripe Checkout a browser then completes.",
   },
+  "billing/change-plan/route.ts": {
+    class: "cookie-only",
+    why: "Money surface (OI-189): moves the organization's ONE existing subscription between START, BUSINESS and PREMIUM from the signed-in account page. Input is the target plan key only; organization, billing authority, subscription, price and direction are resolved server-side. A non-browser caller has no product reason to change a paid plan, and billing is where a mistake is least recoverable.",
+  },
   "billing/pilot-pass/route.ts": {
     class: "cookie-only",
     why: "The organization pilot pass (1 EUR once -> the paid plan for the pilot period): a plain form POST from the signed-in account page, answered with a 303 to Stripe's hosted page that a BROWSER completes. No input; owner switch + pilot organization + billing authority + no active plan gate it. Money surface - a non-browser caller has no product reason to start it.",

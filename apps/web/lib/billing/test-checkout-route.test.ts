@@ -20,6 +20,12 @@ const supa = vi.hoisted(() => ({
 }));
 const trialSwitch = vi.hoisted(() => ({ on: true }));
 const pilotPass = vi.hoisted(() => ({ on: false }));
+// OI-189: the plan row (public.plans via public_plans_v1) is active in these scenarios.
+vi.mock("@/lib/billing/orderable-plans", () => ({
+  readPaidPlanRowActive: vi.fn(async () => true),
+  isPaidPlanOrderableNow: vi.fn(async () => true),
+  readOrderablePaidPlanKeys: vi.fn(async () => ["company_pilot"]),
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({
     auth: { getUser: async () => ({ data: { user: supa.user } }) },

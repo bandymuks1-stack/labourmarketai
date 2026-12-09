@@ -11,7 +11,12 @@ export type PlanRow = {
 /** Canonical tier order (matches supabase/reference-data.sql). */
 // Owner launch pricing 2026-09-05: two public tiers (€0 / €99) + the individual
 // plan card; `agency` and `enterprise` rows are retired (inactive), not tiers.
-export const PLAN_SLUGS = ["free", "business"] as const;
+// OI-189 (owner directive 2026-12-08): BUSINESS (`org_business`) and PREMIUM
+// (`org_premium`) render ONLY while orderable (price slot set AND row active,
+// lib/billing/orderable-plans.ts); otherwise their card is not shown at all.
+export const PLAN_SLUGS = ["free", "business", "org_business", "org_premium"] as const;
+/** Cards shown only while their plan is orderable (deny by default). */
+export const ORDERABLE_ONLY_PLAN_SLUGS: readonly string[] = ["org_business", "org_premium"];
 export type PlanSlug = (typeof PLAN_SLUGS)[number];
 
 /**

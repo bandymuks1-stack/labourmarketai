@@ -1067,6 +1067,24 @@
           "Bookings, projects, instructions",
           "Work confirmation by the employer"
         ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "Kasvavatele ettevõtetele ja agentuuridele, kellel on mitu objekti või klienti",
+        "features": [
+          "Aktiivsete ametikohtade arvul pole kindlat piiri",
+          "Kõik, mis START-is, suuremas mahus",
+          "25 kasutajat, 100 avatud projekti, kuni 500 inimest"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "Suurtele ettevõtetele ja agentuuridele, kes kasutavad platvormi iga päev",
+        "features": [
+          "Aktiivsete ametikohtade arvul pole kindlat piiri",
+          "Kõik, mis BUSINESS-is, suurimas mahus",
+          "100 kasutajat, 1000 avatud projekti, kuni 2000 inimest"
+        ]
       }
     },
     "subcopyLive": "Hinnad kehtivad. Aktiveerimine toimub organisatsiooni kontol turvalise Stripe'i makse kaudu; sellel lehel midagi ei võeta.",
@@ -2657,6 +2675,16 @@
         "unknown": "[EN] check result not received"
       },
       "invoice": "[EN] Open invoice"
+    },
+    "change": {
+      "title": "Muuda paketti",
+      "upgrade": "Vaheta paketile {plan}",
+      "downgrade": "Vaheta perioodi lõpus paketile {plan}",
+      "working": "Muudame…",
+      "error": "Paketti ei õnnestunud muuta",
+      "note": "Suurem pakett hakkab kehtima kohe ja Stripe arvestab vahe ülejäänud perioodi eest. Väiksem pakett hakkab kehtima tasutud perioodi lõpus. Midagi salvestatust ei kustutata.",
+      "doneNow": "Pakett on muudetud. See ilmub siia, kui makseteenuse pakkuja selle kinnitab.",
+      "donePeriodEnd": "Muudatus on kavandatud jooksva perioodi lõppu."
     }
   },
   "structuredDemand": {

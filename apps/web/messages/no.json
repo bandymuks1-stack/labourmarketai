@@ -1067,6 +1067,24 @@
           "Bookinger, prosjekter, instruksjoner",
           "Arbeidsbekreftelse fra arbeidsgiveren"
         ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "For voksende bedrifter og byråer med flere arbeidssteder eller kunder",
+        "features": [
+          "Ingen fast grense for aktive stillinger",
+          "Alt i START, i større skala",
+          "25 brukere, 100 åpne prosjekter, opptil 500 personer"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "For store bedrifter og byråer som bruker plattformen hver dag",
+        "features": [
+          "Ingen fast grense for aktive stillinger",
+          "Alt i BUSINESS, i største skala",
+          "100 brukere, 1 000 åpne prosjekter, opptil 2 000 personer"
+        ]
       }
     },
     "subcopyLive": "Prisene gjelder. Aktivering skjer i organisasjonskontoen via en sikker Stripe-betaling; ingenting belastes på denne siden.",
@@ -2657,6 +2675,16 @@
         "unknown": "[EN] check result not received"
       },
       "invoice": "[EN] Open invoice"
+    },
+    "change": {
+      "title": "Bytt plan",
+      "upgrade": "Oppgrader til {plan}",
+      "downgrade": "Bytt til {plan} ved periodens slutt",
+      "working": "Bytter…",
+      "error": "Kunne ikke bytte plan",
+      "note": "En oppgradering gjelder med en gang, og Stripe belaster differansen for resten av perioden. En mindre plan gjelder fra slutten av den betalte perioden. Ingenting du har registrert, slettes.",
+      "doneNow": "Planen er byttet. Den vises her når betalingsleverandøren har bekreftet den.",
+      "donePeriodEnd": "Byttet er planlagt til slutten av gjeldende periode."
     }
   },
   "structuredDemand": {

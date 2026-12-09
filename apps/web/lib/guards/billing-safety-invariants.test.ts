@@ -406,12 +406,32 @@ describe("P10 — nothing here can touch real money by accident", () => {
   });
   it("the reconcile/admission provider reads are NOT capture-shaped and stay inside the adapter", () => {
     const CAPTURE = [/paymentIntents\s*\.\s*(create|capture|confirm)/, /charges\s*\.\s*(create|capture)/, /subscriptions\s*\.\s*create/, /invoices\s*\.\s*pay\s*\(/, /setupIntents\s*\.\s*create/, /refunds\s*\.\s*create/, /subscriptions\s*\.\s*(update|cancel|del)\s*\(/];
+    // OI-189 plan change (owner directive 2026-12-08): the ONE subscription write
+    // is `changeSubscriptionPlan` in the adapter — it moves the EXISTING
+    // subscription between paid organization plans and is reached only from
+    // the server-gated /api/billing/change-plan route. Its body is cut out
+    // before the scan, so a capture-shaped call anywhere else still fails.
+    const withoutPlanChange = (f: string, txt: string) => {
+      if (rel(f) !== "lib/billing/providers/stripe-test.ts") return txt;
+      const start = txt.indexOf("async changeSubscriptionPlan(");
+      const end = txt.indexOf("async constructWebhookEvent(", start);
+      return start >= 0 && end > start ? txt.slice(0, start) + txt.slice(end) : txt;
+    };
     const offenders: string[] = [];
     for (const f of prodSources()) {
-      const txt = readFileSync(f, "utf8");
+      const txt = withoutPlanChange(f, readFileSync(f, "utf8"));
       for (const rx of CAPTURE) if (rx.test(txt)) offenders.push(`${rel(f)} [${rx.source}]`);
     }
     expect(offenders).toEqual([]);
+    // The plan change itself: an update of the existing subscription (never a
+    // create, cancel or invoice pay), called only by the change-plan route.
+    const adapter = read("lib/billing/providers/stripe-test.ts");
+    const body = adapter.slice(adapter.indexOf("async changeSubscriptionPlan("), adapter.indexOf("async constructWebhookEvent("));
+    expect(body).toMatch(/stripe\.subscriptions\.update\(/);
+    expect(body).not.toMatch(/subscriptions\.(create|cancel|del|resume)\(|invoices\.|paymentIntents\.|charges\.|refunds\./);
+    expect(body).not.toMatch(/proration_behavior/); // Stripe's default proration
+    const changeCallers = prodSources().filter((f) => /\.changeSubscriptionPlan\(/.test(readFileSync(f, "utf8"))).map(rel);
+    expect(changeCallers).toEqual(["app/api/billing/change-plan/route.ts"]);
     const sdkUsers = prodSources().filter((f) => /subscriptions\s*\.\s*(retrieve|list)\s*\(/.test(readFileSync(f, "utf8"))).map(rel);
     expect(sdkUsers).toEqual(["lib/billing/providers/stripe-test.ts"]);
   });

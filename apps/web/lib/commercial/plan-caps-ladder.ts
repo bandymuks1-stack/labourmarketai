@@ -14,15 +14,23 @@
  * today"), so FREE carries the capability as `true` (included, unmetered) and
  * never a number. ENTERPRISE has no figure ("by contract") and is not here.
  *
- * Only START exists as a plan in the catalogue today (`company_pilot`). The
- * BUSINESS and PREMIUM rows are recorded here so that (a) a plan added later
- * takes its figures from ONE place and (b) a permanent VIP organization, which
- * holds "the highest organization plan that exists now or later" (owner
- * decision 2026-11-15), is held to the top of this ladder rather than to the
- * smaller START row while START is still the only sold plan.
+ * ONE SOURCE OF TRUTH (OI-189): the figures are written ONCE, on the plan
+ * entries of the canonical catalogue (./plan-catalogue.ts: START
+ * `company_pilot`, BUSINESS `company_business`, PREMIUM `company_premium`).
+ * This file only DERIVES the ladder from them, so a figure cannot be changed
+ * in one place and left stale in the other. A permanent VIP organization,
+ * which holds "the highest organization plan that exists now or later" (owner
+ * decision 2026-11-15), is held to the top of this ladder.
  *
  * Pure data. No IO. No price: a cap is a count, never money.
  */
+
+import {
+  CATALOGUE_BUSINESS_KEY,
+  CATALOGUE_ORGANIZATION_KEY,
+  CATALOGUE_PREMIUM_KEY,
+  PLAN_CATALOGUE,
+} from "./plan-catalogue";
 
 /** The three entitlement keys a cap applies to. */
 export const PLAN_CAP_KEYS = [
@@ -36,15 +44,36 @@ export type PlanCapKey = (typeof PLAN_CAP_KEYS)[number];
 export const PLAN_CAP_TIER_ORDER = ["start", "business", "premium"] as const;
 export type PlanCapTier = (typeof PLAN_CAP_TIER_ORDER)[number];
 
+/** Which catalogue plan each ladder tier is. */
+export const PLAN_CAP_TIER_PLAN_KEYS: Readonly<Record<PlanCapTier, string>> = {
+  start: CATALOGUE_ORGANIZATION_KEY,
+  business: CATALOGUE_BUSINESS_KEY,
+  premium: CATALOGUE_PREMIUM_KEY,
+};
+
+function capsOf(tier: PlanCapTier): Readonly<Record<PlanCapKey, number>> {
+  const planKey = PLAN_CAP_TIER_PLAN_KEYS[tier];
+  const entry = PLAN_CATALOGUE.find((p) => p.slug === planKey);
+  const out = {} as Record<PlanCapKey, number>;
+  for (const cap of PLAN_CAP_KEYS) {
+    const v = entry?.entitlements[cap];
+    // A paid tier without a numeric figure is a catalogue error, never "unlimited".
+    if (typeof v !== "number") throw new Error(`plan-caps-ladder: ${planKey} has no numeric ${cap}`);
+    out[cap] = v;
+  }
+  return out;
+}
+
+/** Derived from the catalogue entries (the one home of the figures). */
 export const PLAN_CAP_TIERS: Readonly<Record<PlanCapTier, Readonly<Record<PlanCapKey, number>>>> = {
-  start: { organization_users: 5, organization_people: 50, organization_projects: 10 },
-  business: { organization_users: 25, organization_people: 500, organization_projects: 100 },
-  premium: { organization_users: 100, organization_people: 2000, organization_projects: 1000 },
+  start: capsOf("start"),
+  business: capsOf("business"),
+  premium: capsOf("premium"),
 };
 
 /** Where the figures come from, for review and for the readiness ledger. */
 export const PLAN_CAP_SOURCE =
-  "docs/commercial/paid-tiers-proposal-2026-11-23.md §1 (users, people, projects rows), §2 cards, §4.2 build item 1";
+  "docs/commercial/paid-tiers-proposal-2026-11-23.md §1 (users, people, projects rows), §2 cards, §4.2 build item 1; written on the plan entries of lib/commercial/plan-catalogue.ts";
 
 /** The top of the ladder — what a VIP organization is held to. */
 export const HIGHEST_PLAN_CAP_TIER: PlanCapTier = PLAN_CAP_TIER_ORDER[PLAN_CAP_TIER_ORDER.length - 1];

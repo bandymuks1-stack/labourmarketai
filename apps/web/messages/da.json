@@ -5817,6 +5817,24 @@
           "SLA",
           "Dedikeret support"
         ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "Til voksende virksomheder og bureauer med flere arbejdssteder eller kunder",
+        "features": [
+          "Ingen fast grænse for aktive stillinger",
+          "Alt i START, i større skala",
+          "25 brugere, 100 åbne projekter, op til 500 personer"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "Til store virksomheder og bureauer, der bruger platformen hver dag",
+        "features": [
+          "Ingen fast grænse for aktive stillinger",
+          "Alt i BUSINESS, i største skala",
+          "100 brugere, 1.000 åbne projekter, op til 2.000 personer"
+        ]
       }
     },
     "faqTitle": "FAQ om priser",
@@ -9182,7 +9200,9 @@
       "company_pilot": "START",
       "agency_pilot": "Separat abonnement for bureauer (tilbydes ikke)",
       "admin_internal": "Admin / Intern",
-      "free_organization": "Organisation gratis"
+      "free_organization": "Organisation gratis",
+      "company_business": "BUSINESS",
+      "company_premium": "PREMIUM"
     },
     "access": {
       "free": "Gratis",
@@ -11168,7 +11188,8 @@
       "title": "START-abonnement",
       "cta": "Aktivér START-abonnementet",
       "note": "Du sendes videre til Stripe Checkout; abonnementet knyttes til denne organisation.",
-      "chargedToday": "Ingen gratis prøveperiode: den første måned opkræves i Stripe Checkout i dag og derefter hver måned, indtil du opsiger. Stripe viser det præcise beløb, før du betaler."
+      "chargedToday": "Ingen gratis prøveperiode: den første måned opkræves i Stripe Checkout i dag og derefter hver måned, indtil du opsiger. Stripe viser det præcise beløb, før du betaler.",
+      "ctaPlan": "Aktivér planen {plan}"
     },
     "tax": {
       "lastPayment": "Moms på den seneste betaling",
@@ -11183,6 +11204,16 @@
         "unknown": "kontrolresultat ikke modtaget"
       },
       "invoice": "Åbn faktura"
+    },
+    "change": {
+      "title": "Skift plan",
+      "upgrade": "Opgradér til {plan}",
+      "downgrade": "Skift til {plan} ved periodens udløb",
+      "working": "Skifter…",
+      "error": "Planen kunne ikke skiftes",
+      "note": "En opgradering gælder med det samme, og Stripe opkræver forskellen for resten af perioden. En mindre plan gælder fra udløbet af den betalte periode. Intet, du har registreret, slettes.",
+      "doneNow": "Planen er skiftet. Den vises her, når betalingsudbyderen har bekræftet den.",
+      "donePeriodEnd": "Skiftet er planlagt til udløbet af den aktuelle periode."
     }
   },
   "accountPlan": {

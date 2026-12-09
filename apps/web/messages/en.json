@@ -5822,6 +5822,24 @@
           "SLA",
           "Dedicated support"
         ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "For growing companies and agencies with several sites or clients",
+        "features": [
+          "No fixed limit on active positions",
+          "Everything in START, at a larger scale",
+          "25 users, 100 open projects, up to 500 people"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "For large companies and agencies that use the platform every day",
+        "features": [
+          "No fixed limit on active positions",
+          "Everything in BUSINESS, at the largest scale",
+          "100 users, 1,000 open projects, up to 2,000 people"
+        ]
       }
     },
     "faqTitle": "Pricing FAQ",
@@ -9643,7 +9661,9 @@
       "company_pilot": "START",
       "agency_pilot": "Separate agency plan (not offered)",
       "admin_internal": "Admin / Internal",
-      "free_organization": "Organization Free"
+      "free_organization": "Organization Free",
+      "company_business": "BUSINESS",
+      "company_premium": "PREMIUM"
     },
     "access": {
       "free": "Free",
@@ -11632,7 +11652,8 @@
       "title": "START plan",
       "cta": "Activate the START plan",
       "note": "You will be taken to Stripe Checkout; the subscription is bound to this organization.",
-      "chargedToday": "No free trial: the first month is charged at Stripe Checkout today, then monthly until you cancel. Stripe shows the exact amount before you pay."
+      "chargedToday": "No free trial: the first month is charged at Stripe Checkout today, then monthly until you cancel. Stripe shows the exact amount before you pay.",
+      "ctaPlan": "Activate the {plan} plan"
     },
     "tax": {
       "lastPayment": "VAT on the last payment",
@@ -11647,6 +11668,16 @@
         "unknown": "check result not received"
       },
       "invoice": "Open invoice"
+    },
+    "change": {
+      "title": "Change plan",
+      "upgrade": "Upgrade to {plan}",
+      "downgrade": "Move to {plan} at the end of the period",
+      "working": "Changing…",
+      "error": "Could not change the plan",
+      "note": "An upgrade applies now and Stripe charges the difference for the rest of the period. A move to a smaller plan applies at the end of the paid period. Nothing you have recorded is deleted.",
+      "doneNow": "Plan changed. It shows here once the payment provider confirms it.",
+      "donePeriodEnd": "The change is scheduled for the end of the current period."
     }
   },
   "accountPlan": {

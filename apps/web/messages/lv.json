@@ -1067,6 +1067,24 @@
           "Rezervācijas, projekti, norādījumi",
           "Darba apstiprināšana no darba devēja puses"
         ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "Augošiem uzņēmumiem un aģentūrām ar vairākiem objektiem vai klientiem",
+        "features": [
+          "Nav fiksēta aktīvo pozīciju limita",
+          "Viss, kas plānā START, lielākā mērogā",
+          "25 lietotāji, 100 atvērti projekti, līdz 500 cilvēkiem"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "Lieliem uzņēmumiem un aģentūrām, kas platformu lieto katru dienu",
+        "features": [
+          "Nav fiksēta aktīvo pozīciju limita",
+          "Viss, kas plānā BUSINESS, lielākajā mērogā",
+          "100 lietotāji, 1000 atvērti projekti, līdz 2000 cilvēkiem"
+        ]
       }
     },
     "subcopyLive": "Cenas ir spēkā. Aktivizēšana notiek organizācijas kontā ar drošu Stripe maksājumu; šajā lapā nekas netiek iekasēts.",
@@ -2657,6 +2675,16 @@
         "unknown": "[EN] check result not received"
       },
       "invoice": "[EN] Open invoice"
+    },
+    "change": {
+      "title": "Mainīt plānu",
+      "upgrade": "Pāriet uz {plan}",
+      "downgrade": "Pāriet uz {plan} perioda beigās",
+      "working": "Mainām…",
+      "error": "Plānu neizdevās mainīt",
+      "note": "Lielāks plāns stājas spēkā uzreiz, un Stripe aprēķina starpību par atlikušo periodu. Mazāks plāns stājas spēkā apmaksātā perioda beigās. Nekas no ierakstītā netiek dzēsts.",
+      "doneNow": "Plāns ir mainīts. Tas šeit parādīsies, kad maksājumu pakalpojumu sniedzējs to apstiprinās.",
+      "donePeriodEnd": "Izmaiņas ir ieplānotas pašreizējā perioda beigās."
     }
   },
   "structuredDemand": {
