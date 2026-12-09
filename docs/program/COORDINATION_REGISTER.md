@@ -133,14 +133,18 @@ Apply order, each item only after its own owner approval:
 2. Code first where the item says so.
 3. One production DB change at a time (§1.6).
 
-| # | PR | Migration (new version) | Risk | Order and dependency | Owner decision |
-|---|---|---|---|---|---|
-| 1 | #4017 | `20261210090000_end_org_membership_closes_governance_membership_v1` | RED (auth core) | First. Independent | pending |
-| 2 | #3980 | `20261210091000_proposal_paths_refuse_withdrawn_interest_v1` | RED (consent; SECURITY DEFINER bodies) | Second. Independent of 1 | pending |
-| 3 | #3208 | `20261210093000_company_need_intake_unknown_not_default_v1` | RED (public intake RPC) | Form, action and RPC land together. Before #3893 | pending |
-| 4 | #2993 | `20261210092000_public_vacancy_locations_v1` | RED (anonymous read) | Independent | pending |
+Each item is on its original PR branch; the PR stays closed until the owner decides. sha256 values are prefixes; full values are in each file's PR body when reopened. "Checks" = typecheck, lint, migration-safety and the relevant vitest suites on that head, run locally by the cloud session on 2026-12-09.
 
-Items 1–4 are being refreshed on their original branches. Each item's head SHA, check results and rollback steps are added here when ready. Every other R2 row above enters this packet in its priority order once re-stamped.
+| # | PR, branch head | Migration and rollback (sha256) | What it changes | Risk | Checks | Apply order | Owner decision |
+|---|---|---|---|---|---|---|---|
+| 1 | #4017, `fix/cc/revoked-manager-access` `d46c284fc` | `20261210090000_end_org_membership_closes_governance_membership_v1` (`093ffa2e2ff05671`); `.down.sql` (`0069153a3f6c7d44`) | Eight existing functions get new bodies; signatures and grants unchanged; no table, policy or row change; history end-dated, never deleted | RED (auth core; security item open) | Pass, except the SQL regression and race tests on this head: they need a `signup-isolated` run (PR open, or an owner dispatch) and owner sign-off of the changed protected files | 1 | pending |
+| 2 | #3980, `fix/cc/booking-rpc-refuses-withdrawn` `b03e24f13` | `20261210091000_proposal_paths_refuse_withdrawn_interest_v1` (`2ebf01ac75567db1`); `.down.sql` (`baff5925cd860978`) | Nine existing SECURITY DEFINER functions refuse every offer and accept path after a withdrawal, and reopen on re-interest; neutral wording in 12 locales; no table, policy or row change | RED | Pass: regression 13/13 and race 8/8 on a local replay of main; the full-project lint and build not run. Before apply: a read-only md5 read of the nine functions in production | 2 | pending; open questions: the company still sees "Withdrawn" in its interest list (outside this PR), and whether the contact grant stays limited to the need context |
+| 3 | #3208, `fix/cc/intake-unknown-not-default` `65040445c` | `20261210093000_company_need_intake_unknown_not_default_v1` (`a3efb61bb06f41cf`); `.down.sql` (`7470cfd0c17a7a8a`) | The public intake RPC, form, action and AI draft keep an unanswered field unknown | RED | Pass (targeted suites; build not run locally) | 3; before #3893 | pending |
+| 4 | #2993, `feat/cc/public-vacancy-location` `86be2828e` | `20261210092000_public_vacancy_locations_v1` (`9aeb1eaf722fe09e`); `.down.sql` (`fd730ae7c70562ea`) | One new anonymous read function: id, country and city only, live public vacancies only, at most 50 ids per call; nothing else changes | RED (4 findings: anon grant, SECURITY DEFINER, grant/revoke; needs `@human-gate-approved` once approved) | Pass; migration-safety RED as expected | 4 | pending; scope approved 2026-11-03; source licence acceptance to confirm before apply; showing the location needs its own waiver |
+| 5 | #3320 (absorbs #3230), `feat/cc/lane-n-registration-emails` `ed9c5e7a8` | `20261210094000_platform_email_deliveries_v1` (`0bbd704f8e99e779`); `.down.sql` (`812d56f267ca2f7f`) | One delivery ledger table (RLS on, service role only), two nullable intake columns, column-level reads for the service role; writes no data | RED | Pass (full guard suite on `ccc14905e`, targeted suites on `ed9c5e7a8`) | 5 | pending |
+| 6 | #3320, same head | `20261210095000_operator_alert_reads_v1` (`845f989107b44fdc`); `.down.sql` (`1ae981f5603fffa1`) | Two read-only functions for the service role only: waiting applications and entitled alert recipients | RED | Pass | 6, after 5; then install the `platform-emails` cron line (runbook §5, §7) | pending |
+
+Rollback order is the reverse of apply order. Each down file refuses when its preconditions fail. Every other R2 row above enters this packet in its priority order once it is re-stamped.
 
 ### Handoff from the owner's local Claude Code to Codex, 2026-12-05
 
