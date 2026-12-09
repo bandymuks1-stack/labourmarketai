@@ -19,8 +19,8 @@ import {
  * PER-PERSON AI ALLOWANCE — the server read (OI-197). See
  * person-ai-allowance-core.ts for the rules.
  *
- * DARK BY DEFAULT. With `BILLING_PERSON_ENABLED` off, or the owner's allowance
- * figures still open (today), NOTHING is read — no ledger query, no add-on
+ * DARK BY DEFAULT. With `BILLING_PERSON_ENABLED` off (today), or an allowance
+ * figure set back to open, NOTHING is read — no ledger query, no add-on
  * query — and the answer is `enforced: false, allowed: true`.
  *
  * The spend is read from the existing ledger through its existing read
@@ -123,7 +123,7 @@ export async function readPersonAiAllowance(
     readonly addOns?: PersonAddOns;
     readonly db?: PersonSpendDb;
     readonly now?: Date;
-    /** Test seam: the owner figures (default: the catalogue, open today). */
+    /** Test seam: the figures (default: `PERSON_AI_ALLOWANCE`). */
     readonly figures?: PersonAiAllowanceFigures | null;
     /** Test seam: the person switch (default: BILLING_PERSON_ENABLED). */
     readonly personBillingActive?: boolean;

@@ -34,9 +34,15 @@ describe("per-person AI allowance meter (OI-197)", () => {
     expect(isPersonMeteredAiTask("explain_match")).toBe(true);
   });
 
-  it("the owner figures are still open: the real meter is unconfigured", () => {
-    expect(resolvePersonAiAllowanceFigures(PERSON_AI_ALLOWANCE)).toBeNull();
-    expect(resolvePersonAiAllowanceFigures()).toBeNull();
+  it("decided figures (2026-12-09): free base 50 cents, AI Plus +60 cents (110 total)", () => {
+    expect(PERSON_AI_ALLOWANCE).toEqual({ baseMonthlyCents: 50, plusExtraMonthlyCents: 60 });
+    const real = resolvePersonAiAllowanceFigures();
+    expect(real).toEqual({ baseMonthlyCents: 50, plusExtraMonthlyCents: 60 });
+    expect(personMonthlyAllowanceCents(real!, NONE)).toBe(50);
+    expect(personMonthlyAllowanceCents(real!, PLUS)).toBe(110);
+  });
+
+  it("an open or invalid figure leaves the meter unconfigured", () => {
     expect(resolvePersonAiAllowanceFigures(FIGURES)).toEqual(FIGURES);
     expect(
       resolvePersonAiAllowanceFigures({ baseMonthlyCents: 50, plusExtraMonthlyCents: { status: "open", decision: "x" } }),

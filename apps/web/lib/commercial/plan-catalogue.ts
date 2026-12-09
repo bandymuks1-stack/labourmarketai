@@ -620,9 +620,9 @@ export type PersonAddOnBlocker =
   /** `AI_PROVIDER_MODE=live` with an owner-approved provider (AI is off today). */
   | "ai_runtime_live"
   /** A per-person monthly euro meter over `usage_cost_events.profile_id`
-   *  with a free base allowance. The meter exists
-   *  (lib/billing/person-ai-allowance-core.ts) but its figures
-   *  (`PERSON_AI_ALLOWANCE` there) are open, so it counts and never refuses. */
+   *  with a free base allowance. The meter and its figures exist
+   *  (lib/billing/person-ai-allowance-core.ts, decided 2026-12-09); what
+   *  remains is that the metered AI call sites pass the person's profileId. */
   | "per_person_ai_meter"
   /** Owner egress grant for the person's own CV text to the translation provider. */
   | "cv_translation_egress_grant"

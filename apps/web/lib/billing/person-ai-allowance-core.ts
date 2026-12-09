@@ -33,9 +33,8 @@
  *
  * NEVER A NEW LIMIT BY ACCIDENT (owner rule: existing free functions stay
  * free, no new limits for existing users). The meter REFUSES only when ALL
- * hold: the person switch (`BILLING_PERSON_ENABLED`) is on, the owner has set
- * BOTH allowance figures (`PERSON_AI_ALLOWANCE` below, open today), and the spend
- * was read. Otherwise it reports `enforced: false, allowed: true`. An
+ * hold: the person switch (`BILLING_PERSON_ENABLED`) is on, BOTH allowance
+ * figures are set (`PERSON_AI_ALLOWANCE` below), and the spend was read. Otherwise it reports `enforced: false, allowed: true`. An
  * unreadable spend FAILS OPEN (the platform-wide caps still bound the money);
  * a person is never refused on a ledger hiccup.
  */
@@ -45,17 +44,23 @@ import { centsOf } from "@/lib/ai/runtime/monthly-cost-cap";
 import type { OpenMarker, PersonAddOnGrant } from "@/lib/commercial/plan-catalogue";
 
 /**
- * The owner's allowance figures, EUR cents per UTC month. `base` is what every
- * person has for free; `plusExtra` is what AI Plus ADDS on top. Both still
- * OPEN (the owner approved the add-on prices, not these amounts): an open
- * figure means the meter counts and never refuses.
+ * The allowance figures, EUR cents of METERED vendor cost per UTC month.
+ * `base` is what every person has for free; `plusExtra` is what AI Plus ADDS
+ * on top (total 110 with AI Plus).
+ *
+ * DECISION: coordinator decision 2026-12-09 under the owner's delegation
+ * (OI-197). Basis: the production ledger read of 2026-12-09 showed that no
+ * existing user exceeds the free base, so it limits nobody today; the AI Plus
+ * extra cost stays well inside the add-on's net price (margin >= 75%).
+ * A figure may be set back to an `OpenMarker`: the meter then counts and
+ * never refuses.
  */
 export const PERSON_AI_ALLOWANCE: {
   readonly baseMonthlyCents: number | OpenMarker;
   readonly plusExtraMonthlyCents: number | OpenMarker;
 } = {
-  baseMonthlyCents: { status: "open", decision: "OI-197 owner decision: free personal AI allowance (EUR/month)" },
-  plusExtraMonthlyCents: { status: "open", decision: "OI-197 owner decision: AI Plus extra allowance (EUR/month)" },
+  baseMonthlyCents: 50,
+  plusExtraMonthlyCents: 60,
 };
 
 /** The grant that raises the allowance. */
