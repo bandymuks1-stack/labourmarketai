@@ -113,9 +113,10 @@ const demandListInput = z
 const demandList: CapabilityDescriptor = {
   id: "demand.list",
   kind: "read",
-  title: "This organization's worker needs",
+  title: "This organization's needs (workers or subcontractors)",
   description:
-    "Lists the worker-needs (demand) of the organization the caller is ACTING " +
+    "Lists the needs (demand: looking for workers or for a subcontractor) of " +
+    "the organization the caller is ACTING " +
     "FOR — the caller's own plus colleagues' needs stamped with that " +
     "organization — newest first, at most 50. Each carries its status and two " +
     "counts read from real rows: people who expressed interest, and shortlist " +

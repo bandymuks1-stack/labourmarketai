@@ -367,6 +367,11 @@ export async function expressInterestCore(
         ownerProfileId: owner.kind === "owner" ? owner.profileId : null,
         actorProfileId: caller.userId,
         country: (visibleRow.country as string | null) ?? null,
+        // No `organizationId`: the board RPC (list_open_demand_for_workers)
+        // returns no organization and the worker may not read the need's row
+        // (customer_requests_select). The bell link stays unbound until
+        // contact_demand_owner_v1 returns the owner's organization (SQL
+        // follow-up, PR #4014).
       });
     }
   } else {

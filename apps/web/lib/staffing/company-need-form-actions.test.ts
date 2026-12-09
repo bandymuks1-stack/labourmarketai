@@ -217,6 +217,12 @@ describe("an answer the company did not give is stored as unknown (owner P0 2026
       transportNeeded: null,
       engagementType: null,
     });
+    // The AI draft is told which answers were not given, so it never reads a default as one.
+    expect([...(draftVacancyFromNeed.mock.calls.at(-1)![2] as Set<string>)].sort()).toEqual([
+      "accommodationOffer",
+      "numberOfWorkers",
+      "transportProvided",
+    ]);
   });
 
   it("a chosen answer is stored as chosen, an unknown value as null", async () => {
@@ -234,6 +240,7 @@ describe("an answer the company did not give is stored as unknown (owner P0 2026
       transportNeeded: false,
       engagementType: null,
     });
+    expect((draftVacancyFromNeed.mock.calls.at(-1)![2] as Set<string>).size).toBe(0);
   });
 });
 

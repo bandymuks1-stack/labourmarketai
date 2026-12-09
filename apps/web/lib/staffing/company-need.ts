@@ -103,8 +103,13 @@ function accommodationPhrase(offer: AccommodationOffer): string {
  * normalized vacancy SUGGESTION. Passes the free description + structured context
  * only; it never asks the model for pay or a readiness verdict.
  */
+/** Answers the public form can leave unanswered. The schema fills a default for
+ * each; the model is never told that default as the company's answer. */
+export type UnansweredNeedField = "numberOfWorkers" | "accommodationOffer" | "transportProvided";
+
 export function buildCompanyNeedAgentInput(
   need: CompanyNeed,
+  unanswered: ReadonlySet<UnansweredNeedField> = new Set(),
 ): z.infer<typeof companyNeedInputSchema> {
   return companyNeedInputSchema.parse({
     companyFreeText: need.description,
@@ -112,10 +117,16 @@ export function buildCompanyNeedAgentInput(
     city: need.cityRegion,
     startDate: need.startDate,
     duration: need.expectedDuration,
-    numberOfPeople: need.numberOfWorkers,
+    numberOfPeople: unanswered.has("numberOfWorkers") ? undefined : need.numberOfWorkers,
     languageRequirement: need.languageRequirements.join(", ") || undefined,
-    accommodation: accommodationPhrase(need.accommodationOffer),
-    transport: need.transportProvided ? "transport provided" : "transport not provided",
+    accommodation: unanswered.has("accommodationOffer")
+      ? undefined
+      : accommodationPhrase(need.accommodationOffer),
+    transport: unanswered.has("transportProvided")
+      ? undefined
+      : need.transportProvided
+        ? "transport provided"
+        : "transport not provided",
     existingCompanyReadiness: [
       ...need.requiredDocuments.map((d) => "requires document: " + d),
       ...need.requiredCertificates.map((c) => "requires certificate: " + c),

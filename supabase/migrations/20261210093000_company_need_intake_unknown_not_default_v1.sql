@@ -2,7 +2,11 @@
 -- (Acknowledges the SECURITY DEFINER re-create for CI only. The owner ordered PREPARING this
 --  migration on 2026-11-10; applying it to production needs a separate owner approval.)
 -- ============================================================================
--- 20261129120000 — public company-need intake: an answer not given stays unknown
+-- 20261210093000 — public company-need intake: an answer not given stays unknown
+--
+-- VERSION: re-stamped 2026-12-09 from 20261129120000 to 20261210093000, after the
+-- newest migration on main (20261209120000). Body unchanged; re-diffed against
+-- main's latest definition (20261110140000_company_need_intake_keep_locale_v1).
 --
 -- DEFECT (found on the 375 px production walk of 2026-11-10): an inquiry stored
 -- answers the company never gave. The RPC turned an empty value into a default:
@@ -48,7 +52,7 @@
 -- IMPACT: new intakes only. Existing rows are not touched and not backfilled:
 -- which of their values were chosen cannot be known, so none is rewritten.
 --
--- ROLLBACK (down): supabase/rollbacks/20261129120000_company_need_intake_unknown_not_default_v1.down.sql
+-- ROLLBACK (down): supabase/rollbacks/20261210093000_company_need_intake_unknown_not_default_v1.down.sql
 -- restores the 20261110140000 body exactly. Rows stored with NULL in between
 -- keep NULL (truthful); no data is lost either way.
 -- ============================================================================

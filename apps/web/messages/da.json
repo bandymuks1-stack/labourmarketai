@@ -2153,6 +2153,8 @@
           "chooseLearner": "Vælg en elev",
           "assign": "Tildel",
           "remove": "fjern",
+          "removeMember": "Fjern {name}",
+          "removeMemberQuestion": "Fjern {name} fra denne gruppe?",
           "saving": "Gemmer…",
           "saved": "Gemt.",
           "forbidden": "Kun en leder ved denne institution kan gøre dette.",
@@ -6492,14 +6494,16 @@
         "includes": "{count, plural, one {Omfatter # sammenlagt projektrække — dens poster vises her.} other {Omfatter # sammenlagte projektrækker — deres poster vises her.}}"
       },
       "teams": {
-        "title": "Hold på dette projekt",
+        "title": "Hvem arbejder på projektet",
         "members": "{n, plural, one {# person} other {# personer}}",
         "personTeam": "Hold: {team}",
         "unnamed": "Hold",
         "unnamedMember": "Medlem",
         "noMembers": "Ingen medlemmer lige nu.",
         "unavailable": "Holdene kunne ikke indlæses. Prøv igen.",
-        "manage": "Skift hold"
+        "manage": "Skift hold",
+        "kindTeam": "hold",
+        "individual": "Tildelt enkeltvis"
       },
       "organizationLink": "Organisationens historik og projekter"
     },
@@ -7337,6 +7341,31 @@
       "failed": "Ikke opløst: Et medlemskab kunne ikke afsluttes. Intet blev ændret.",
       "historyTitle": "{count, plural, one {# opløst sjak} other {# opløste sjak}}",
       "historyLine": "opløst {date}"
+    },
+    "structure": {
+      "title": "Holdstruktur",
+      "scopeNote": "Viser de hold, du leder, og virksomhedens aktive personer.",
+      "kindTeam": "hold",
+      "teamEmpty": "Ingen medlemmer endnu.",
+      "company": "Virksomhed",
+      "teamsCount": "{count, plural, one {hold} other {hold}}",
+      "noTeams": "Ingen hold endnu.",
+      "outside": "Ikke på et hold",
+      "outsideCapped": "Ud fra de første {count} personer på listen – flere personer vises måske ikke her.",
+      "outsideIncomplete": "Personer, der kom med via invitation, kunne ikke læses – listen er måske ikke komplet.",
+      "ownerRoot": "Dine hold",
+      "ownerScopeNote": "Holdene er ikke knyttet til én virksomhed og vises derfor som dine, ikke under {company}."
+    },
+    "addSearch": "Søg personer",
+    "addSearchNone": "Ingen matcher.",
+    "removeMember": {
+      "label": "Fjern",
+      "question": "Fjern {name} fra holdet? Arbejdshistorikken bliver. Hvis holdet er på et projekt, er personen ikke længere med via holdet.",
+      "confirm": "Ja, fjern",
+      "cancel": "Annuller",
+      "done": "Fjernet fra holdet.",
+      "notAllowed": "Du kan ikke fjerne dette medlem.",
+      "failed": "Kunne ikke fjerne. Prøv igen."
     }
   },
   "teamEnquiries": {
@@ -7538,14 +7567,14 @@
     "campaigns": {
       "title": "Kampagne → job → konto",
       "empty": "Ingen kampagnemærkede hændelser i dette vindue endnu.",
-      "help": "Første berøring utm_campaign × utm_content over samme vindue med samme populationsfilter. Det er forekomster af hændelser, ikke unikke besøgende — en senere kolonne er ikke en delmængde af en tidligere, så intet forhold mellem to kolonner er en konverteringsrate. Top 25 efter landinger; umærket (organisk) trafik vises ikke. Interessekolonnen udsendes på serversiden, hvor ingen kampagne er tilgængelig, så den forbliver 0 som følge af konstruktionen — det er en manglende måling, ikke et målt nul. De fire kolonner efter tilmelding tæller forekomster, ikke personer (journalposter er hver gemt journalpost, ikke en første journalpost), og kun for konti, hvis egen registrering bærer kampagnen: tilmeldinger, der tillod analyse, og Google-tilmeldinger først fra 2026-11-03. Besøgende, der afviste analyse, er slet ikke med i denne tabel.",
+      "help": "Første berøring utm_campaign × utm_content over samme vindue med samme populationsfilter. Det er forekomster af hændelser, ikke unikke besøgende (gennemførte registreringer tælles én gang pr. konto) — en senere kolonne er ikke en delmængde af en tidligere, så intet forhold mellem to kolonner er en konverteringsrate. Top 25 efter landinger; umærket (organisk) trafik vises ikke. Interessekolonnen udsendes på serversiden, hvor ingen kampagne er tilgængelig, så den forbliver 0 som følge af konstruktionen — det er en manglende måling, ikke et målt nul. De fire kolonner efter tilmelding tæller forekomster, ikke personer (journalposter er hver gemt journalpost, ikke en første journalpost), og kun for konti, hvis egen registrering bærer kampagnen: tilmeldinger, der tillod analyse, og Google-tilmeldinger først fra 2026-11-03. Besøgende, der afviste analyse, er slet ikke med i denne tabel.",
       "col": {
         "campaign": "Kampagne / variant",
         "landing": "Landinger",
         "jobOpened": "Job åbnet",
         "ctaClicked": "CTA klikket",
         "registrationStarted": "Registrering påbegyndt",
-        "signupCompleted": "Konto oprettet",
+        "registrationCompleted": "Gennemførte registreringer",
         "returnedToJob": "Vendte tilbage til job",
         "compared": "Sammenlignet",
         "interest": "Interesse",
@@ -9712,6 +9741,13 @@
       "rule": "Regel",
       "window": "Vindue"
     },
+    "rules": {
+      "signupCompletedAccounts": "konti, hvis første gennemførte registrering (signup_completed) ligger i perioden, hver talt én gang",
+      "onboardingCompleted": "konti, hvis onboarding blev gennemført i perioden (onboarded_at; registreret på serveren, ikke afhængigt af samtykke; syntetiske testkonti udeladt)",
+      "signupUnknownLegacy": "UKENDT, indtil migration 20261208190000 er anvendt: den aktuelle læser tæller rå hændelser, ikke gennemførte registreringer",
+      "signupUnknownDefinition": "UKENDT: svaret angiver en ukendt definition af signup_completed",
+      "signupArrivalsLegacy": "Ældre læser: rå signup_completed-hændelser (ankomster til onboarding, gentagelser medregnet), ikke gennemførte registreringer"
+    },
     "signals": {
       "title": "Alarmregler",
       "intro": "Evalueres hver time af workflowet product-monitor. En overskridelse åbner ét GitHub-issue pr. signal og lukker det ved genopretning."
@@ -11133,7 +11169,7 @@
       "title": "START-abonnement",
       "cta": "Aktivér START-abonnementet",
       "note": "Du sendes videre til Stripe Checkout; abonnementet knyttes til denne organisation.",
-      "chargedToday": "Ingen gratis prøveperiode: den første måned opkræves i Stripe Checkout i dag og derefter hver måned, indtil du opsiger. Stripe viser det præcise beløb inklusive moms, før du betaler."
+      "chargedToday": "Ingen gratis prøveperiode: den første måned opkræves i Stripe Checkout i dag og derefter hver måned, indtil du opsiger. Stripe viser det præcise beløb, før du betaler."
     },
     "tax": {
       "lastPayment": "Moms på den seneste betaling",
@@ -11389,6 +11425,8 @@
       "plan": "Planlagt arbejde"
     },
     "sourceNotes": {
+      "bookingError": "Bookinger kunne ikke indlæses lige nu. Planen kan være ufuldstændig.",
+      "planError": "Planlagt arbejde kunne ikke indlæses lige nu. Planen kan være ufuldstændig.",
       "taskError": "Opgaver kunne ikke indlæses lige nu. Resten af planen påvirkes ikke.",
       "projectError": "Projekter kunne ikke indlæses lige nu. Resten af planen påvirkes ikke.",
       "journalError": "Journalposter kunne ikke indlæses lige nu. Resten af planen vises som normalt.",
@@ -11577,7 +11615,8 @@
       }
     },
     "skills": {
-      "title": "Manglende færdigheder"
+      "title": "Manglende færdigheder",
+      "unknownTitle": "Ukendt dækning af færdigheder"
     },
     "action": {
       "title": "Anbefalet næste skridt",
@@ -12375,6 +12414,7 @@
       "notices": {
         "accepted": "Invitationen er accepteret.",
         "already_accepted": "Denne invitation er allerede accepteret.",
+        "same_partner_already_accepted": "Du har allerede accepteret en henvisning fra denne partner.",
         "expired": "Denne invitation er udløbet.",
         "revoked": "Denne invitation er tilbagekaldt.",
         "declined": "Invitationen er afvist.",
@@ -12590,6 +12630,7 @@
       "notices": {
         "not_enabled": "Ikke tilgængelig lige nu.",
         "already_accepted": "Allerede accepteret.",
+        "same_partner_already_accepted": "Du har allerede accepteret en henvisning fra denne partner.",
         "expired": "Denne invitation er udløbet.",
         "revoked": "Denne invitation blev trukket tilbage.",
         "declined": "Invitationen er afvist.",
@@ -12751,6 +12792,10 @@
       "planWork": "Gennemgå den accepterede booking",
       "reviewOthers": "Gennemgå andre kandidater",
       "assignToProject": "Tildel til et projekt"
+    },
+    "recheck": {
+      "withdrew": "Denne person har trukket sig fra dette behov. Intet blev sendt.",
+      "interestUnread": "Rakte hænder kunne ikke læses lige nu, så intet blev sendt. Prøv igen om et øjeblik."
     }
   },
   "agencyClients": {
@@ -12932,6 +12977,9 @@
       "edit": "Rediger",
       "cancel": "Annuller",
       "remove": "Fjern",
+      "editNamed": "Rediger {name}",
+      "removeNamed": "Fjern {name}",
+      "removeQuestion": "Fjern {name} fra uddannelsen?",
       "empty": "Ingen uddannelser endnu.",
       "notEnabled": "Ikke tilgængelig lige nu.",
       "error": "Kunne ikke gemme. Prøv igen.",
@@ -14136,7 +14184,8 @@
         "errorConflict": "Denne værdi er allerede anderledes. Åbn avanceret tilstand for at erstatte den.",
         "errorOpenNeedLimitUpgrade": "Denne organisations gratis plan tillader 1 aktiv stilling. Luk én, eller aktivér planen „START“ (95 €/md.) i din organisationskonto.",
         "errorOpenNeedLimitIndividual": "Denne organisation har nået grænsen for aktive stillinger i sin plan. Intet blev opkrævet eller ændret. Kontakt os.",
-        "errorCountryRequired": "Angiv stedets land (navn eller kode, f.eks. Sverige eller SE)."
+        "errorCountryRequired": "Angiv stedets land (navn eller kode, f.eks. Sverige eller SE).",
+        "errorIntentDirectionConflict": "Dette beskriver et behov: opret det som et behov (søge medarbejdere), ikke som et tilbud. Et tilbud er kun for en organisation, der tilbyder egne folk eller hold. Intet blev oprettet."
       },
       "urgency": {
         "flexible": "Fleksibel",
@@ -16693,7 +16742,8 @@
       "refresh": "Opdatér fra journalen",
       "submit": "Indsend til godkendelse",
       "sync": "Opdatér status",
-      "exportCsv": "Hent CSV"
+      "exportCsv": "Hent CSV",
+      "exportXlsx": "Hent Excel"
     },
     "org": {
       "title": "Holdets timesedler",
@@ -20480,9 +20530,9 @@
     },
     "control": {
       "title": "Brugsmåling og kampagnetilskrivning",
-      "granted": "Du har givet tilladelse. Du kan til enhver tid trække den tilbage; elementerne fjernes så fra denne enhed.",
-      "refused": "Du har afvist. Intet til måling gemmes på denne enhed.",
-      "undecided": "Du har ikke valgt endnu, så intet til måling gemmes.",
+      "granted": "Du har tilladt måling. Du kan når som helst trække dit samtykke tilbage.",
+      "refused": "Du har afvist måling i denne browser.",
+      "undecided": "Der er ikke noget gyldigt valg. Måling i denne browser er slået fra.",
       "allow": "Tillad",
       "refuse": "Afvis"
     }

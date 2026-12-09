@@ -1,5 +1,5 @@
 -- @human-gate-approved
--- ROLLBACK of 20261129120000_company_need_intake_unknown_not_default_v1:
+-- ROLLBACK of 20261210093000_company_need_intake_unknown_not_default_v1:
 -- restores the body of 20261110140000_company_need_intake_keep_locale_v1
 -- exactly (unchosen answers become the old defaults again). Rows written with
 -- NULL in between are left as they are.

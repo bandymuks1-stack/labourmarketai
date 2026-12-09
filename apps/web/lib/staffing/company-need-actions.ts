@@ -14,6 +14,7 @@ import {
   companyNeedSchema,
   buildCompanyNeedAgentInput,
   type CompanyNeed,
+  type UnansweredNeedField,
 } from "./company-need";
 
 export interface CompanyNeedDraftResult {
@@ -26,6 +27,7 @@ export interface CompanyNeedDraftResult {
 export async function draftVacancyFromNeed(
   raw: unknown,
   locale: AiLocale,
+  unanswered: ReadonlySet<UnansweredNeedField> = new Set(),
 ): Promise<CompanyNeedDraftResult> {
   const parsed = companyNeedSchema.safeParse(raw);
   if (!parsed.success) {
@@ -35,7 +37,7 @@ export async function draftVacancyFromNeed(
       error: parsed.error.message,
     };
   }
-  const agentInput = buildCompanyNeedAgentInput(parsed.data);
+  const agentInput = buildCompanyNeedAgentInput(parsed.data, unanswered);
   const draft = await runAiAgent("company_need", agentInput, { locale });
   return { ok: true, need: parsed.data, draft };
 }

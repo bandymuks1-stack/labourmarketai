@@ -138,7 +138,7 @@ describe("the feature sends nothing outbound and adds no DB weakening", () => {
     // with DB-side ceilings. It grants nothing on the table — its own guard
     // (lib/guards/anon-write-bounds.test.ts) pins that — so the queue's
     // service-role-only read model is unchanged.
-    const unknownAnswers = "20261129120000_company_need_intake_unknown_not_default_v1.sql";
+    const unknownAnswers = "20261210093000_company_need_intake_unknown_not_default_v1.sql";
     expect(touching).toEqual([
       "20260707120000_company_need_public_intake.sql",
       "20260713190000_company_need_intake_service_grants.sql",
@@ -165,9 +165,10 @@ describe("the feature sends nothing outbound and adds no DB weakening", () => {
     ]);
     // #3208 changes only optional RPC answers, with no grants or RLS changes.
     // Pin the entire reviewed RED migration so its name cannot mask later changes.
+    // Re-pinned 2026-12-09 after the re-stamp to 20261210093000 (comment lines only).
     const reviewed = readFileSync(join(migDir, unknownAnswers), "utf8").replace(/\r\n/g, "\n");
     expect(createHash("sha256").update(reviewed, "utf8").digest("hex")).toBe(
-      "c4f2d98b173993aa8139e95a528d7d2dc9933e8692d0a7e36a0d885517ac9707",
+      "a3efb61bb06f41cf48a4550933b49296f23814a44e9b8372fb86706e7604fb6a",
     );
     const grants = readFileSync(
       join(migDir, "20260713190000_company_need_intake_service_grants.sql"),

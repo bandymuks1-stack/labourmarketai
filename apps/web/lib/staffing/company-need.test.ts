@@ -74,6 +74,33 @@ describe("buildCompanyNeedAgentInput", () => {
   });
 });
 
+describe("buildCompanyNeedAgentInput — an unanswered field is not told as an answer", () => {
+  it("omits headcount, accommodation and transport the company did not give", () => {
+    const need = companyNeedSchema.parse({
+      ...baseNeed,
+      numberOfWorkers: undefined,
+      accommodationOffer: undefined,
+      transportProvided: undefined,
+    });
+    const agentInput = buildCompanyNeedAgentInput(
+      need,
+      new Set(["numberOfWorkers", "accommodationOffer", "transportProvided"] as const),
+    );
+    expect(agentInput.numberOfPeople).toBeUndefined();
+    expect(agentInput.accommodation).toBeUndefined();
+    expect(agentInput.transport).toBeUndefined();
+    expect(JSON.stringify(agentInput)).not.toMatch(/not provided/);
+  });
+
+  it("keeps a given 'not provided' answer", () => {
+    const need = companyNeedSchema.parse({ ...baseNeed, accommodationOffer: "not_provided", transportProvided: false });
+    const agentInput = buildCompanyNeedAgentInput(need, new Set());
+    expect(agentInput.accommodation).toBe("accommodation not provided");
+    expect(agentInput.transport).toBe("transport not provided");
+    expect(agentInput.numberOfPeople).toBe(3);
+  });
+});
+
 describe("need → AI vacancy draft (mock pipeline)", () => {
   it("produces a labelled vacancy suggestion to review before publishing", async () => {
     const need = companyNeedSchema.parse(baseNeed);

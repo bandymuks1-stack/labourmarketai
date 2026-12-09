@@ -45,8 +45,8 @@ import {
 } from "@/lib/documents/document-notice-target";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { activeRoleOpensOrgRegister } from "@/lib/company/role-capabilities";
-import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
-import { Notice } from "@/components/ui/Notice";
+import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-changed-notice";
+import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
 import { recordRecoveryNotice } from "@/components/app/access-refusal-notice";
 import { PageBack } from "@/components/app/premium/page-back";
 import { parseOrgRegisterFilters } from "@/lib/documents/document-file-model";
@@ -62,6 +62,7 @@ import {
 import type { Role } from "@/lib/auth/actions";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/documents", "documents.title");
@@ -222,6 +223,11 @@ export default async function WorkerDocumentsPage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
   const t = await getTranslations("documents");
   const tc = await getTranslations("documentCentre");
   const tf = await getTranslations("documentFiles");
@@ -264,16 +270,16 @@ export default async function WorkerDocumentsPage({
       const workspace = await getWorkspaceContext();
       const owning = workspace.workspaces.find((w) => w.kind === "organization" && w.id === noticeOrg);
       if (owning && owning.id !== workspace.activeWorkspaceId) {
-        const [review, open] = await Promise.all([
-          getTranslations("companyModel.today"),
-          getTranslations("companyWorkHistory.business.workspace"),
-        ]);
         panel = (
-          <Notice testId="documents-notice-workspace-changed"
-            action={<OpenWorkspaceButton organizationId={owning.id} label={review("openWorkspace")}
-              pendingLabel={open("opening")} errorLabel={open("error")} />}>
-            {review("workspaceChanged")}
-          </Notice>
+          <WorkspaceChangedNotice state="changed" organizationId={owning.id}
+            labels={await workspaceNoticeLabels()} testId="documents-notice-workspace-changed" />
+        );
+      } else if (!owning && workspace.membershipsComplete === false) {
+        // Not in an INCOMPLETE membership list: unknown, so try again, never
+        // "unavailable" (decision 0022, PR #4014 round 6).
+        panel = (
+          <WorkspaceChangedNotice state="read-failed"
+            labels={await workspaceNoticeLabels()} testId="documents-notice-workspace-read-failed" />
         );
       }
     }

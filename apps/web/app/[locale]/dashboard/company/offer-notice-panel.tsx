@@ -14,6 +14,7 @@ import {
 } from "@/lib/company/offer-notice-read";
 import { resolveDemandTitle } from "@/lib/demand/sanitize-demand-title";
 import { listManagedProjects } from "@/lib/projects/projects";
+import { linkedWorkspaceNotice } from "@/lib/navigation/linked-workspace-notice";
 import { anonymizedToken } from "@/lib/scouting/scout-safe-view";
 import { anonymizedWorkerLabel } from "@/lib/visibility/worker-profile-visibility";
 import { offerDecisionLabels } from "./scouting/pending-received-offers";
@@ -27,13 +28,15 @@ async function demandTitle(value: string) {
 }
 
 export async function OfferNoticePanel({
-  employer, surface, rawKind, rawOfferId, rawRequestId, backLabel,
+  employer, surface, rawKind, rawOfferId, rawRequestId, rawOrganizationId, backLabel,
 }: {
   employer: EmployerCompanyContext | null;
   surface: "scouting" | "people" | "partners";
   rawKind: unknown;
   rawOfferId: unknown;
   rawRequestId?: unknown;
+  /** `?org=`: the organization the notice was sent for (workspace-href.ts). */
+  rawOrganizationId?: unknown;
   backLabel: string;
 }) {
   const offerId = offerNoticeId(rawOfferId);
@@ -101,6 +104,11 @@ export async function OfferNoticePanel({
       </Card>
     );
   }
+  // Not readable here, and the notice named ANOTHER of the person's
+  // workspaces: the record lives there. Say so and offer that workspace,
+  // never "not enabled" (audit 2026-12-04 P2).
+  const elsewhere = content || result?.kind === "unavailable" ? null
+    : await linkedWorkspaceNotice(rawOrganizationId, { testId: "offer-notice-workspace" });
   const unavailable = result?.kind === "unavailable" || (employer?.kind === "unavailable" && employer.reason === "error");
   const tWaiting = unavailable ? await getTranslations("homeRegions.waiting") : null;
   return (
@@ -109,7 +117,7 @@ export async function OfferNoticePanel({
         <PageBack href={`/dashboard/company/${surface}`} prefetch={false}>{backLabel}</PageBack>
         <PageTitle>{title}</PageTitle>
       </header>
-      {content ?? <Notice tone="warning">{tWaiting ? tWaiting("unknown") : tTeam("refusal.needs_migration")}</Notice>}
+      {content ?? elsewhere ?? <Notice tone="warning">{tWaiting ? tWaiting("unknown") : tTeam("refusal.needs_migration")}</Notice>}
     </div>
   );
 }

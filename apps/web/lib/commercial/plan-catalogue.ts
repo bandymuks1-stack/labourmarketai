@@ -305,7 +305,11 @@ export const PLAN_CATALOGUE: readonly PlanCatalogueEntry[] = [
       price: { source: "db", dbSlug: "business", column: "price_eur_monthly" },
       currency: { status: "decided", value: "EUR", provenance: GATE },
       interval: { status: "decided", value: "month", provenance: GATE },
-      taxBasis: { status: "decided", value: "exclusive", provenance: `${GATE}; Stripe Tax adds VAT` },
+      // Re-confirmed 2026-10-23 and 2026-11-30 (owner decision 4: B2B prices
+      // excluding VAT; Stripe Tax per the accountant's model, switch OFF until
+      // confirmed). Until the seller's registration is in Stripe, 0 VAT is
+      // computed and no tax statement is shown to customers.
+      taxBasis: { status: "decided", value: "exclusive", provenance: `${GATE}; Stripe Tax adds VAT once the seller registration is in Stripe (owner decision 2026-10-23)` },
       annual: annualDeferred,
       dbSlug: "business",
       stripeSlot: "company_pilot",

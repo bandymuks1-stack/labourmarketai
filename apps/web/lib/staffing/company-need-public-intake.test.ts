@@ -56,6 +56,24 @@ describe("persistPublicCompanyNeed", () => {
     expect(rpc).toHaveBeenCalledTimes(3);
   });
 
+  it("an answer the company did not give reaches the RPC as null, never a default", async () => {
+    await persistPublicCompanyNeed({
+      ...base,
+      headcount: null,
+      urgency: null,
+      accommodation: null,
+      transportNeeded: null,
+      engagementType: null,
+    });
+    expect(rpc.mock.calls[0][1]).toMatchObject({
+      p_headcount: null,
+      p_urgency: null,
+      p_accommodation: null,
+      p_transport_needed: null,
+      p_engagement_type: null,
+    });
+  });
+
   it("the database's own ceiling (P0004) still maps to rate_limited", async () => {
     rpc.mockResolvedValue({ error: { code: "P0004" } });
     expect(await persistPublicCompanyNeed(base)).toEqual({ ok: false, code: "rate_limited" });

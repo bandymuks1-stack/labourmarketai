@@ -2153,6 +2153,8 @@
           "chooseLearner": "Kies een lerende",
           "assign": "Toewijzen",
           "remove": "verwijderen",
+          "removeMember": "{name} verwijderen",
+          "removeMemberQuestion": "{name} uit deze groep verwijderen?",
           "saving": "Opslaan…",
           "saved": "Opgeslagen.",
           "forbidden": "Alleen een beheerder van deze instelling kan dit doen.",
@@ -6086,7 +6088,7 @@
     },
     "cookies": {
       "title": "Cookiebeleid",
-      "intro": "Deze pagina toont wat het platform vandaag daadwerkelijk in je browser opslaat. Dat is bewust weinig.",
+      "intro": "Noodzakelijke aanmeldcookies houden je ingelogd als je van pagina wisselt. De technische vermelding lm.consent.analytics.v1 bewaart je keuze over analyse en de datum lokaal zodat we je keuze kunnen respecteren. Na 365 dagen vragen we het opnieuw. Opgeslagen gegevens worden dan niet automatisch gewist.",
       "items": [
         {
           "name": "Inlogcookies",
@@ -6102,33 +6104,33 @@
         },
         {
           "name": "Inlogpoging-markering (lm.oauth.trace)",
-          "purpose": "Tabbladopslag, verwijderd als het tabblad sluit. Een willekeurige code die één inlogpoging aan het resultaat koppelt, zodat een mislukte inlog kan worden onderzocht. Nodig voor de inlog die je startte; bevat geen accountgegevens."
+          "purpose": "Tabbladopslag, verwijderd als het tabblad sluit. Een willekeurige code die één inlogpoging aan het resultaat koppelt, zodat een mislukte inlog kan worden onderzocht."
         }
       ],
       "localStorageNote": "De eigen opslag van je browser (geen cookies) bevat daarnaast een paar items waar je zelf om vroeg: je keuze voor een licht of donker thema, je keuze over gebruiksmeting en kleine gemakken zoals weggeklikte meldingen, recent bekeken items en de taal van spraakinvoer. Ze blijven op je apparaat en je kunt ze op elk moment via je browser wissen.",
       "noTracking": "Er zijn op het platform geen advertentie- of trackingcookies van derden, en niets wordt voor advertenties met derden gedeeld.",
       "settingsLink": "Cookie-instellingen",
       "analyticsTitle": "Gebruiksmeting — alleen met je toestemming",
-      "analyticsIntro": "Met je toestemming meten we hoe het product wordt gebruikt: welke pagina's en stappen mensen bereiken, de stappen van de registratie, dagelijkse activiteit en welke campagne een bezoeker bracht. Gebeurtenissen worden op onze eigen servers bewaard en, als je bent ingelogd, aan je account gekoppeld. Zonder je toestemming wordt geen van de onderstaande items geschreven en wordt er geen meetgebeurtenis vanuit je browser verzonden.",
+      "analyticsIntro": "We verwerken analysegegevens uit deze browser en registreren een afgeronde registratie als optionele analysegebeurtenis pas nadat je in deze browser uitdrukkelijk toestemming voor analyse hebt gegeven. We meten paginabezoeken, registratiestappen en dagelijkse activiteit en bekijken via welke campagne je hier kwam. Gebeurtenissen worden op onze eigen servers bewaard en, als je bent ingelogd, aan je account gekoppeld. Om problemen bij de registratie te signaleren, tellen we apart hoeveel accounts in de afgelopen 7 dagen volledig zijn ingesteld. Hiervoor gebruiken we het tijdstip waarop de inrichting is voltooid. Ook accounts waarvoor analyse is geweigerd tellen mee.",
       "analyticsItems": [
         {
           "name": "Campagne van het eerste bezoek (lm.attr.first)",
-          "purpose": "Browseropslag. De campagnetags (utm_*), de verwijzende site en de landingspagina van je eerste bezoek. Bij registratie worden ze naar je eigen accountgegevens gekopieerd, zodat de campagne die je bracht kan worden geteld."
+          "purpose": "Lokale opslag. Van het eerste vastgelegde bezoek kunnen we campagnetags (utm_source, utm_medium, utm_campaign, utm_content), de verwijzende website, het adrespatroon van de landingspagina en het tijdstip bewaren. We kunnen campagnegegevens naar een nieuw account kopiëren. Met het tijdstip controleren we of het bezoek aan de registratie voorafging."
         },
         {
           "name": "Sessie-ID (lm.pilot.session)",
-          "purpose": "Tabbladopslag, verwijderd als het tabblad sluit. Een willekeurige code die met elke meetgebeurtenis wordt meegestuurd, zodat de stappen in één tabblad samen kunnen worden geteld."
+          "purpose": "Tabbladopslag, verwijderd als het tabblad sluit. Een willekeurige code koppelt meetgebeurtenissen in hetzelfde browsertabblad aan elkaar."
         },
         {
-          "name": "Activiteitsmarkeringen (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
-          "purpose": "Browseropslag. De laatste dag dat je actief was, en een markering dat een registratie bezig is."
+          "name": "Activiteitsmarkeringen (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
+          "purpose": "De lokale opslag bevat de laatste actieve dag en een markering per account. Die geeft aan of de controle van de registratie is afgerond (geteld of niet telbaar) of nog openstaat. De naam van de markering bevat een verwijzing die is afgeleid van de account-ID. Deze verwijzing kan aan het account worden gekoppeld. Bij een later bezoek kunnen we de registratie tot 30 dagen na de eerste inrichting alsnog meetellen. We tellen één keer per account. Deze termijn geldt voor de controle."
         },
         {
-          "name": "Eenmaal-tellen-markeringen (lm.funnel.*)",
-          "purpose": "Tabbladopslag. Voorkomt dat dezelfde meetgebeurtenis twee keer wordt geteld."
+          "name": "Eenmaal-tellen-markeringen (lm.funnel.login_succeeded, lm.funnel.landing_fired, lm.funnel.<event>)",
+          "purpose": "Tabbladopslag. Voorkomt dat dezelfde meetgebeurtenis, zoals een paginaweergave (lm.funnel.pricing_viewed.pricing), twee keer wordt geteld."
         }
       ],
-      "analyticsBasis": "Weigeren of intrekken verwijdert deze items direct van dit apparaat; als je bent ingelogd, wordt ook de campagne bij je account gewist. De meting zelf is gebaseerd op ons gerechtvaardigd belang bij het verbeteren van het product (art. 6, lid 1, onder f, AVG), en je kunt er bezwaar tegen maken zoals beschreven in het privacybeleid."
+      "analyticsBasis": "Lokale analysegegevens verlopen niet automatisch. Gegevens in een tabblad blijven bewaard tot het sluit. Je kunt beide eerder wissen. Bij weigering of intrekking verwijderen we de toegankelijke analysegegevens uit deze browser en het huidige tabblad. Als je bent ingelogd, vragen we de server ook de campagnegegevens uit je account te verwijderen. We verwerken analysegegevens uit de browser alleen met uitdrukkelijke toestemming. Die toestemming kan op elk moment worden ingetrokken."
     },
     "requestContact": "Neem contact met ons op om een vraag te stellen of een verzoek over je gegevens in te dienen — een persoon zal het beoordelen.",
     "related": "Gerelateerde pagina's",
@@ -6953,14 +6955,16 @@
         "includes": "{count, plural, one {Bevat # samengevoegde projectregel — de registraties staan hier.} other {Bevat # samengevoegde projectregels — de registraties staan hier.}}"
       },
       "teams": {
-        "title": "Ploegen op dit project",
+        "title": "Wie werkt er op dit project",
         "members": "{n, plural, one {# persoon} other {# personen}}",
         "personTeam": "Ploeg: {team}",
         "unnamed": "Ploeg zonder naam",
         "unnamedMember": "Lid",
         "noMembers": "Nu geen leden.",
         "unavailable": "De ploegen konden niet worden geladen. Probeer het opnieuw.",
-        "manage": "Ploegen wijzigen"
+        "manage": "Ploegen wijzigen",
+        "kindTeam": "ploeg",
+        "individual": "Eén voor één toegewezen"
       },
       "organizationLink": "Geschiedenis en projecten van de organisatie"
     },
@@ -7798,6 +7802,31 @@
       "failed": "Niet opgeheven: een lidmaatschap kon niet worden beëindigd. Er is niets gewijzigd.",
       "historyTitle": "{count, plural, one {# opgeheven ploeg} other {# opgeheven ploegen}}",
       "historyLine": "opgeheven {date}"
+    },
+    "structure": {
+      "title": "Ploegstructuur",
+      "scopeNote": "Toont de ploegen die u beheert en de actieve mensen van het bedrijf.",
+      "kindTeam": "ploeg",
+      "teamEmpty": "Nog geen leden.",
+      "company": "Bedrijf",
+      "teamsCount": "{count, plural, one {ploeg} other {ploegen}}",
+      "noTeams": "Nog geen ploegen.",
+      "outside": "Niet in een ploeg",
+      "outsideCapped": "Gebaseerd op de eerste {count} mensen van de lijst – anderen staan hier mogelijk niet bij.",
+      "outsideIncomplete": "De mensen die via een uitnodiging zijn toegetreden, konden niet worden gelezen – deze lijst is mogelijk onvolledig.",
+      "ownerRoot": "Uw ploegen",
+      "ownerScopeNote": "Ploegen zijn niet aan één bedrijf gekoppeld en worden daarom als de uwe getoond, niet onder {company}."
+    },
+    "addSearch": "Mensen zoeken",
+    "addSearchNone": "Niemand gevonden.",
+    "removeMember": {
+      "label": "Verwijderen",
+      "question": "{name} uit deze ploeg verwijderen? De werkgeschiedenis blijft. Staat de ploeg op een project, dan zit deze persoon er via de ploeg niet meer op.",
+      "confirm": "Ja, verwijderen",
+      "cancel": "Annuleren",
+      "done": "Uit de ploeg verwijderd.",
+      "notAllowed": "U kunt dit lid niet verwijderen.",
+      "failed": "Verwijderen is mislukt. Probeer het opnieuw."
     }
   },
   "teamEnquiries": {
@@ -7999,14 +8028,14 @@
     "campaigns": {
       "title": "Campagne → vacature → account",
       "empty": "Nog geen gebeurtenissen met een campagnelabel in dit venster.",
-      "help": "First-touch utm_campaign × utm_content over hetzelfde venster en dezelfde populatiefilter. Dit zijn aantallen gebeurtenissen, geen unieke bezoekers — een latere kolom is geen deelverzameling van een eerdere, dus een verhouding tussen twee kolommen is geen conversie. Maximaal 25 rijen op bezoeken; verkeer zonder label (organisch) wordt niet getoond. De interessekolom wordt server-side verstuurd, waar geen campagne beschikbaar is, dus hij blijft per constructie 0 — dat is een ontbrekende meting, geen gemeten nul. De vier kolommen na registratie tellen gebeurtenissen, geen mensen (logboekregels zijn elke opgeslagen regel, niet de eerste), en alleen voor accounts waarvan het eigen record de campagne draagt: registraties die analyse toestonden, en Google-registraties pas vanaf 2026-11-03. Bezoekers die analyse weigerden staan helemaal niet in deze tabel.",
+      "help": "First-touch utm_campaign × utm_content over hetzelfde venster en dezelfde populatiefilter. Dit zijn aantallen gebeurtenissen, geen unieke bezoekers (voltooide registraties worden één keer per account geteld) — een latere kolom is geen deelverzameling van een eerdere, dus een verhouding tussen twee kolommen is geen conversie. Maximaal 25 rijen op bezoeken; verkeer zonder label (organisch) wordt niet getoond. De interessekolom wordt server-side verstuurd, waar geen campagne beschikbaar is, dus hij blijft per constructie 0 — dat is een ontbrekende meting, geen gemeten nul. De vier kolommen na registratie tellen gebeurtenissen, geen mensen (logboekregels zijn elke opgeslagen regel, niet de eerste), en alleen voor accounts waarvan het eigen record de campagne draagt: registraties die analyse toestonden, en Google-registraties pas vanaf 2026-11-03. Bezoekers die analyse weigerden staan helemaal niet in deze tabel.",
       "col": {
         "campaign": "Campagne / variant",
         "landing": "Bezoeken",
         "jobOpened": "Vacature geopend",
         "ctaClicked": "CTA geklikt",
         "registrationStarted": "Registratie gestart",
-        "signupCompleted": "Account aangemaakt",
+        "registrationCompleted": "Voltooide registraties",
         "returnedToJob": "Terug naar vacature",
         "compared": "Vergeleken",
         "interest": "Interesse",
@@ -10173,6 +10202,13 @@
       "rule": "Regel",
       "window": "Periode"
     },
+    "rules": {
+      "signupCompletedAccounts": "accounts waarvan de eerste voltooide registratie (signup_completed) in de periode valt, elk één keer geteld",
+      "onboardingCompleted": "accounts waarvan de onboarding in de periode is voltooid (onboarded_at; op de server vastgelegd, niet afhankelijk van toestemming; synthetische testaccounts uitgesloten)",
+      "signupUnknownLegacy": "ONBEKEND totdat migratie 20261208190000 is toegepast: de huidige lezer telt ruwe gebeurtenissen, geen voltooide registraties",
+      "signupUnknownDefinition": "ONBEKEND: het antwoord noemt een onbekende definitie van signup_completed",
+      "signupArrivalsLegacy": "Oude lezer: ruwe signup_completed-gebeurtenissen (aankomsten bij de onboarding, herhalingen inbegrepen), geen voltooide registraties"
+    },
     "signals": {
       "title": "Alarmregels",
       "intro": "Elk uur geëvalueerd door de product-monitor-workflow. Een overschrijding opent één GitHub-issue per signaal en sluit het bij herstel."
@@ -11594,7 +11630,7 @@
       "title": "Plan START",
       "cta": "Plan START activeren",
       "note": "U gaat naar Stripe Checkout; het abonnement is gekoppeld aan deze organisatie.",
-      "chargedToday": "Geen gratis proefperiode: de eerste maand wordt vandaag bij Stripe Checkout afgerekend, daarna maandelijks tot u opzegt. Stripe toont vóór betaling het exacte bedrag met btw."
+      "chargedToday": "Geen gratis proefperiode: de eerste maand wordt vandaag bij Stripe Checkout afgerekend, daarna maandelijks tot u opzegt. Stripe toont vóór betaling het exacte bedrag."
     },
     "tax": {
       "lastPayment": "Btw op de laatste betaling",
@@ -11850,6 +11886,8 @@
       "plan": "Gepland werk"
     },
     "sourceNotes": {
+      "bookingError": "Boekingen konden nu niet worden geladen. De planning is mogelijk onvolledig.",
+      "planError": "Gepland werk kon nu niet worden geladen. Het plan is mogelijk onvolledig.",
       "taskError": "Taken konden nu niet worden geladen. De rest van de planning blijft gewoon zichtbaar.",
       "projectError": "Projecten konden nu niet worden geladen. De rest van de planning blijft gewoon zichtbaar.",
       "journalError": "Journaalregistraties konden nu niet worden geladen. De rest van de planning wordt normaal getoond.",
@@ -12038,7 +12076,8 @@
       }
     },
     "skills": {
-      "title": "Ontbrekende vaardigheden"
+      "title": "Ontbrekende vaardigheden",
+      "unknownTitle": "Dekking van vaardigheden onbekend"
     },
     "action": {
       "title": "Aanbevolen volgende stap",
@@ -12836,6 +12875,7 @@
       "notices": {
         "accepted": "Uitnodiging geaccepteerd.",
         "already_accepted": "Deze uitnodiging is al geaccepteerd.",
+        "same_partner_already_accepted": "U hebt al een doorverwijzing van deze partner aangenomen.",
         "expired": "Deze uitnodiging is verlopen.",
         "revoked": "Deze uitnodiging is ingetrokken.",
         "declined": "Uitnodiging afgewezen.",
@@ -13051,6 +13091,7 @@
       "notices": {
         "not_enabled": "Momenteel niet beschikbaar.",
         "already_accepted": "Al geaccepteerd.",
+        "same_partner_already_accepted": "U hebt al een doorverwijzing van deze partner aangenomen.",
         "expired": "Deze uitnodiging is verlopen.",
         "revoked": "Deze uitnodiging is ingetrokken.",
         "declined": "Uitnodiging afgewezen.",
@@ -13212,6 +13253,10 @@
       "planWork": "Geaccepteerd aanbod bekijken",
       "reviewOthers": "Andere kandidaten beoordelen",
       "assignToProject": "Aan een project toewijzen"
+    },
+    "recheck": {
+      "withdrew": "Deze persoon heeft zich teruggetrokken van deze behoefte. Er is niets verzonden.",
+      "interestUnread": "Opgestoken handen konden nu niet worden gelezen, dus er is niets verzonden. Probeer het zo opnieuw."
     }
   },
   "agencyClients": {
@@ -13393,6 +13438,9 @@
       "edit": "Bewerken",
       "cancel": "Annuleren",
       "remove": "Verwijderen",
+      "editNamed": "{name} bewerken",
+      "removeNamed": "{name} verwijderen",
+      "removeQuestion": "{name} uit de opleiding verwijderen?",
       "empty": "Nog geen opleidingsitems.",
       "notEnabled": "Momenteel niet beschikbaar.",
       "error": "Opslaan mislukt. Probeer opnieuw.",
@@ -14597,7 +14645,8 @@
         "errorConflict": "Deze waarde verschilt al. Open geavanceerde modus om te vervangen.",
         "errorOpenNeedLimitUpgrade": "Het gratis plan van deze organisatie staat 1 actieve positie toe. Sluit er een, of activeer het plan START (€95/maand) in uw organisatieaccount.",
         "errorOpenNeedLimitIndividual": "Deze organisatie heeft de limiet voor actieve posities van haar plan bereikt. Er is niets afgeschreven of gewijzigd. Neem contact met ons op.",
-        "errorCountryRequired": "Vul het land van de locatie in (naam of code, bijv. Zweden of SE)."
+        "errorCountryRequired": "Vul het land van de locatie in (naam of code, bijv. Zweden of SE).",
+        "errorIntentDirectionConflict": "Dit beschrijft een behoefte: maak het aan als behoefte (personeel zoeken), niet als aanbod. Een aanbod is alleen voor een organisatie die eigen mensen of teams aanbiedt. Er is niets aangemaakt."
       },
       "urgency": {
         "flexible": "Flexibel",
@@ -17158,7 +17207,8 @@
       "refresh": "Vernieuwen uit journaal",
       "submit": "Indienen ter goedkeuring",
       "sync": "Status bijwerken",
-      "exportCsv": "CSV downloaden"
+      "exportCsv": "CSV downloaden",
+      "exportXlsx": "Excel downloaden"
     },
     "org": {
       "title": "Urenstaten van het team",
@@ -20945,9 +20995,9 @@
     },
     "control": {
       "title": "Gebruiksmeting en campagnetoewijzing",
-      "granted": "Je hebt toestemming gegeven. Je kunt die altijd intrekken; de items worden dan van dit apparaat verwijderd.",
-      "refused": "Je hebt geweigerd. Op dit apparaat wordt niets voor meting opgeslagen.",
-      "undecided": "Je hebt nog niet gekozen, dus er wordt niets voor meting opgeslagen.",
+      "granted": "Je hebt meting toegestaan. Je kunt je toestemming altijd intrekken.",
+      "refused": "Je hebt meting in deze browser geweigerd.",
+      "undecided": "Er is geen geldige keuze. Meting in deze browser staat uit.",
       "allow": "Toestaan",
       "refuse": "Weigeren"
     }

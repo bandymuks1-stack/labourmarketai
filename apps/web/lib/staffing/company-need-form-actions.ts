@@ -10,7 +10,12 @@
  */
 import { getLocale } from "next-intl/server";
 import { draftVacancyFromNeed } from "./company-need-actions";
-import { ACCOMMODATION_OFFERS, ENGAGEMENT_MODELS, URGENCY_LEVELS } from "./company-need";
+import {
+  ACCOMMODATION_OFFERS,
+  ENGAGEMENT_MODELS,
+  URGENCY_LEVELS,
+  type UnansweredNeedField,
+} from "./company-need";
 import { isSyntheticCommercialRequest } from "./commercial-requests-feed";
 import { persistPublicCompanyNeed } from "./company-need-public-intake";
 import { aiActionRateLimited } from "../security/ai-action-throttle";
@@ -96,8 +101,9 @@ export async function submitCompanyNeedAction(
   // select starts on "not specified" (""); only a value the company chose is
   // stored, so the intake never says "accommodation not provided" or
   // "employment" on the company's behalf. The RPC keeps NULL as NULL
-  // (migration 20261129120000). The AI draft below still reads its own
-  // schema defaults; it is off in production and only ever a suggestion.
+  // (migration 20261210093000). The AI draft below validates against a schema
+  // that fills defaults, so it is told which answers were NOT given and never
+  // hears a default as the company's word.
   const workersRaw = str(formData.get("number_of_workers"));
   const workers = workersRaw ? Number(workersRaw) : Number.NaN;
   const known = <T extends string>(value: string | undefined, set: readonly T[]): T | null =>
@@ -109,6 +115,11 @@ export async function submitCompanyNeedAction(
   const transportAnswer = transportRaw === "yes" ? true : transportRaw === "no" ? false : null;
   const headcountAnswer = Number.isFinite(workers) && workers > 0 ? Math.trunc(workers) : null;
   const urgency = urgencyAnswer ?? "flexible";
+  const unansweredForDraft = new Set<UnansweredNeedField>([
+    ...(headcountAnswer === null ? (["numberOfWorkers"] as const) : []),
+    ...(accommodationAnswer === null ? (["accommodationOffer"] as const) : []),
+    ...(transportAnswer === null ? (["transportProvided"] as const) : []),
+  ]);
   const raw = {
     companyName: str(formData.get("company_name")) ?? "",
     contactPerson: str(formData.get("contact_person")),
@@ -254,7 +265,7 @@ export async function submitCompanyNeedAction(
   // screen (owner P0-E 2026-10-30, 0 EUR AI budget: providers WILL fail).
   let result: Awaited<ReturnType<typeof draftVacancyFromNeed>>;
   try {
-    result = await draftVacancyFromNeed(raw, locale);
+    result = await draftVacancyFromNeed(raw, locale, unansweredForDraft);
   } catch {
     return { ok: true, persisted, isConstruction, draftStatus: "disabled" };
   }
