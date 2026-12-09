@@ -4096,7 +4096,8 @@
         "errorConflict": "[EN] This value already differs. Open advanced mode to replace it.",
         "errorOpenNeedLimitUpgrade": "Gratisplanen til denne organisasjonen tillater 1 aktiv stilling. Lukk én, eller aktiver START-planen (95 €/måned) i organisasjonskontoen.",
         "errorOpenNeedLimitIndividual": "Denne organisasjonen har nådd grensen for aktive stillinger i planen sin. Ingenting ble belastet eller endret. Kontakt oss.",
-        "errorCountryRequired": "Oppgi stedets land (navn eller kode, f.eks. Sverige eller SE)."
+        "errorCountryRequired": "Oppgi stedets land (navn eller kode, f.eks. Sverige eller SE).",
+        "errorIntentDirectionConflict": "Dette beskriver et behov: opprett det som et behov (søke arbeidere), ikke som et tilbud. Et tilbud er bare for en organisasjon som tilbyr egne folk eller team. Ingenting ble opprettet."
       },
       "urgency": {
         "flexible": "Fleksibel",
