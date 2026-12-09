@@ -1,4 +1,5 @@
 import { runAutoMatchForDemand } from "@/lib/scouting/auto-match";
+import { planCapMessage } from "@/lib/billing/plan-caps-core";
 import { resolveCountryCode } from "@/lib/location/country-model";
 import "server-only";
 
@@ -662,12 +663,19 @@ const projectCreateConfirm: CapabilityDescriptor = {
       return { ok: false, code: "confirmation_rejected", message: `Confirmation token rejected (${verdict.reason}). Draft again.` };
     }
     const n = normalizedProject(draft);
-    const created = await insertProjectForCompany(caller.supabase, employer.companyId, {
-      title: n.title as string,
-      city: (n.city as string | null) ?? null,
-      country: (n.country as string | null) ?? null,
-    });
+    const created = await insertProjectForCompany(
+      caller.supabase,
+      employer.companyId,
+      {
+        title: n.title as string,
+        city: (n.city as string | null) ?? null,
+        country: (n.country as string | null) ?? null,
+      },
+      { userId: caller.userId },
+    );
     if (!created.ok) {
+      // FN-7.15: the plan's project cap, said plainly. Nothing was created.
+      if (created.reason === "over_plan_cap") return { ok: false, code: "over_plan_cap", message: planCapMessage(created) };
       if (created.reason === "country_required") return projectCountryMissing(draft) ?? { ok: false, code: "country_required" };
       if (created.code && PG_UNDEFINED.has(created.code)) {
         return { ok: false, code: "needs_migration", message: "Projects are not enabled on this environment." };

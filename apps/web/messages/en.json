@@ -5800,7 +5800,7 @@
           "No fixed limit on active positions",
           "Everything in Free, at operating scale",
           "For every kind of organization",
-          "Project operations, reports and CSV export"
+          "5 users, 10 open projects, up to 50 people"
         ]
       },
       "agency": {
@@ -9689,6 +9689,9 @@
       "booking_requests": "Booking requests",
       "communication": "Messaging",
       "team_matching": "Team matching",
+      "organization_users": "Users in the organization",
+      "organization_people": "People managed",
+      "organization_projects": "Projects",
       "agency_multi_company": "Multi-company management",
       "worker_pool": "Worker pool",
       "doc_readiness_tracking": "Document readiness tracking",
@@ -21151,5 +21154,13 @@
     "notFound": "Service not found",
     "notFoundHint": "This service is no longer publicly available.",
     "allCountries": "All countries"
+  },
+  "planCaps": {
+    "usersReached": "This organization's plan allows up to {limit} users, and {used} are already active or invited. No invitation was sent, and nobody already here was removed. To add more, choose a larger plan.",
+    "usersAcceptReached": "This organization's plan has no free user seat right now (limit {limit}). Nothing changed: the invitation is still waiting. The organization can free a seat or choose a larger plan.",
+    "peopleReached": "This organization's plan allows up to {limit} people, and it already has {used}. Nobody was added, and nobody already here was removed. To add more, choose a larger plan.",
+    "peopleBatchReached": "This organization's plan allows up to {limit} people and it already has {used}, so this list does not fit. Nothing was imported, and nobody already here was removed. Import fewer people, or choose a larger plan.",
+    "projectsReached": "This organization's plan allows up to {limit} open projects, and it already has {used}. No project was created, and no existing project was touched. Complete one, or choose a larger plan.",
+    "generic": "This organization's plan has reached its limit here. Nothing was added, and nothing already here was removed. To add more, choose a larger plan."
   }
 }

@@ -549,6 +549,13 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       "lib/billing/checkout-operations-store.ts",
       "lib/billing/customer-store.ts",
       "lib/billing/effective-entitlements.ts",
+      // 2026-12-09 (FN-7.15, plan caps): ONE head-only COUNT of an
+      // organization's ACTIVE governance memberships, only when a person
+      // ACCEPTS an invitation (they are not a member yet, so RLS hides the
+      // member list from them). Scoped by the organization their OWN
+      // invitation names; returns a number, never a row; writes nothing;
+      // touches no chat table. CHAT_VISIBILITY_AUDIT.md row.
+      "lib/billing/plan-caps-gate.ts",
       "lib/billing/reconcile.ts",
       "lib/billing/subscription-store.ts",
       // 2026-10-23 (Stripe Tax, owner order): the tax evidence store. Writes

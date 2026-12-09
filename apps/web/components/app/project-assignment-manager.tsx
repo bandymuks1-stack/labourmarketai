@@ -1,5 +1,6 @@
 "use client";
 
+import { PlanCapRefusal } from "@/components/app/plan-cap-refusal";
 import { PersonIdentityCard } from "@/components/app/identity/person-identity-card";
 import { Button } from "@/components/ui/Button";
 
@@ -167,6 +168,10 @@ function resultError(
   notAuthorized: string = l.notAuthorized,
 ) {
   if (!r || r.ok) return null;
+  // FN-7.15: the plan's project cap — the figure and the plan link.
+  if (r.code === "over_plan_cap") {
+    return <PlanCapRefusal refusal={r} workspaceId={null} testId="project-create-plan-cap" />;
+  }
   const msg =
     r.code === "not_authorized"
       ? notAuthorized

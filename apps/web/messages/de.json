@@ -5800,7 +5800,7 @@
           "Keine feste Obergrenze für aktive Positionen",
           "Alles aus Kostenlos, im Betriebsmaßstab",
           "Für jede Art von Organisation",
-          "Projektbetrieb, Berichte und CSV-Export"
+          "5 Nutzer, 10 offene Projekte, bis zu 50 Personen"
         ]
       },
       "agency": {
@@ -9689,6 +9689,9 @@
       "booking_requests": "Buchungsanfragen",
       "communication": "Nachrichten",
       "team_matching": "Team-Matching",
+      "organization_users": "Nutzer der Organisation",
+      "organization_people": "Verwaltete Personen",
+      "organization_projects": "Projekte",
       "agency_multi_company": "Verwaltung mehrerer Unternehmen",
       "worker_pool": "Arbeitskräftepool",
       "doc_readiness_tracking": "Verfolgung der Dokumentenbereitschaft",
@@ -21151,5 +21154,13 @@
     "notFound": "Dienstleistung nicht gefunden",
     "notFoundHint": "Diese Dienstleistung ist nicht mehr öffentlich verfügbar.",
     "allCountries": "Alle Länder"
+  },
+  "planCaps": {
+    "usersReached": "Der Plan dieser Organisation erlaubt bis zu {limit} Nutzer, und {used} sind bereits aktiv oder eingeladen. Es wurde keine Einladung gesendet, und niemand wurde entfernt. Um mehr hinzuzufügen, wählen Sie einen größeren Plan.",
+    "usersAcceptReached": "Im Plan dieser Organisation ist gerade kein Nutzerplatz frei (Grenze: {limit}). Nichts hat sich geändert: Die Einladung wartet weiter. Die Organisation kann einen Platz freigeben oder einen größeren Plan wählen.",
+    "peopleReached": "Der Plan dieser Organisation erlaubt bis zu {limit} Personen, und es sind bereits {used}. Niemand wurde hinzugefügt, und niemand wurde entfernt. Um mehr hinzuzufügen, wählen Sie einen größeren Plan.",
+    "peopleBatchReached": "Der Plan dieser Organisation erlaubt bis zu {limit} Personen, und es sind bereits {used}, daher passt diese Liste nicht. Nichts wurde importiert, und niemand wurde entfernt. Importieren Sie weniger Personen oder wählen Sie einen größeren Plan.",
+    "projectsReached": "Der Plan dieser Organisation erlaubt bis zu {limit} offene Projekte, und es sind bereits {used}. Es wurde kein Projekt angelegt, und bestehende Projekte bleiben unverändert. Schließen Sie eines ab oder wählen Sie einen größeren Plan.",
+    "generic": "Der Plan dieser Organisation hat hier seine Grenze erreicht. Nichts wurde hinzugefügt, und nichts Bestehendes wurde entfernt. Um mehr hinzuzufügen, wählen Sie einen größeren Plan."
   }
 }

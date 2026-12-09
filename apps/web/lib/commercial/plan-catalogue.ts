@@ -34,6 +34,8 @@
  * Pure data + types. No IO, no env, no server-only.
  */
 
+import { PLAN_CAP_TIERS } from "./plan-caps-ladder";
+
 // ---------------------------------------------------------------------------
 // Boundary types (moved verbatim from lib/billing/plans.ts; re-exported there)
 // ---------------------------------------------------------------------------
@@ -75,6 +77,10 @@ export type FeatureKey =
   | "booking_requests"
   | "communication"
   | "team_matching"
+  // organization size caps (FN-7.15; figures in ./plan-caps-ladder.ts)
+  | "organization_users" // numeric: governance members (active + invited)
+  | "organization_people" // numeric: people managed (roster, crew, workers)
+  | "organization_projects" // numeric: projects
   // agency
   | "agency_multi_company"
   | "worker_pool"
@@ -261,6 +267,11 @@ export const PLAN_CATALOGUE: readonly PlanCatalogueEntry[] = [
       worker_pool: true,
       doc_readiness_tracking: true,
       booking_pipeline: true,
+      // FREE gets NO new limit on users, people or projects (paid-tiers
+      // proposal §1): included, unmetered — exactly what it can do today.
+      organization_users: true,
+      organization_people: true,
+      organization_projects: true,
     },
     commercial: {
       price: { source: "db", dbSlug: "free", column: "price_eur_monthly" },
@@ -300,6 +311,10 @@ export const PLAN_CATALOGUE: readonly PlanCatalogueEntry[] = [
       worker_pool: true,
       doc_readiness_tracking: true,
       booking_pipeline: true,
+      // START caps (paid-tiers proposal §1/§2/§4.2 build item 1).
+      organization_users: PLAN_CAP_TIERS.start.organization_users,
+      organization_people: PLAN_CAP_TIERS.start.organization_people,
+      organization_projects: PLAN_CAP_TIERS.start.organization_projects,
     },
     commercial: {
       price: { source: "db", dbSlug: "business", column: "price_eur_monthly" },
@@ -336,6 +351,10 @@ export const PLAN_CATALOGUE: readonly PlanCatalogueEntry[] = [
       candidate_readiness_summaries: true,
       booking_requests: true,
       communication: true,
+      // Deferred, never sold: historical rows keep what they can do today.
+      organization_users: true,
+      organization_people: true,
+      organization_projects: true,
     },
     commercial: {
       price: deferred("agency tiers not sold at launch"),

@@ -5800,7 +5800,7 @@
           "Ingen fast gräns för aktiva positioner",
           "Allt i Gratis, i driftskala",
           "För alla typer av organisationer",
-          "Projektdrift, rapporter och CSV-export"
+          "5 användare, 10 öppna projekt, upp till 50 personer"
         ]
       },
       "agency": {
@@ -9689,6 +9689,9 @@
       "booking_requests": "Bokningsförfrågningar",
       "communication": "Meddelanden",
       "team_matching": "Teammatchning",
+      "organization_users": "Användare i organisationen",
+      "organization_people": "Personer som hanteras",
+      "organization_projects": "Projekt",
       "agency_multi_company": "Hantering av flera företag",
       "worker_pool": "Arbetstagarpool",
       "doc_readiness_tracking": "Uppföljning av dokumentberedskap",
@@ -21151,5 +21154,13 @@
     "notFound": "Tjänsten hittades inte",
     "notFoundHint": "Denna tjänst är inte längre offentligt tillgänglig.",
     "allCountries": "Alla länder"
+  },
+  "planCaps": {
+    "usersReached": "Den här organisationens plan tillåter upp till {limit} användare, och {used} är redan aktiva eller inbjudna. Ingen inbjudan skickades och ingen togs bort. Välj en större plan för att lägga till fler.",
+    "usersAcceptReached": "Den här organisationens plan har ingen ledig användarplats just nu (gräns: {limit}). Inget ändrades: inbjudan väntar fortfarande. Organisationen kan frigöra en plats eller välja en större plan.",
+    "peopleReached": "Den här organisationens plan tillåter upp till {limit} personer, och det finns redan {used}. Ingen lades till och ingen togs bort. Välj en större plan för att lägga till fler.",
+    "peopleBatchReached": "Den här organisationens plan tillåter upp till {limit} personer och det finns redan {used}, så den här listan får inte plats. Inget importerades och ingen togs bort. Importera färre personer eller välj en större plan.",
+    "projectsReached": "Den här organisationens plan tillåter upp till {limit} öppna projekt, och det finns redan {used}. Inget projekt skapades och befintliga projekt rördes inte. Avsluta ett eller välj en större plan.",
+    "generic": "Den här organisationens plan har nått sin gräns här. Inget lades till och inget befintligt togs bort. Välj en större plan för att lägga till fler."
   }
 }

@@ -5800,7 +5800,7 @@
           "Geen vaste limiet op actieve posities",
           "Alles uit Gratis, op werkschaal",
           "Voor elke soort organisatie",
-          "Projectbeheer, rapporten en CSV-export"
+          "5 gebruikers, 10 open projecten, tot 50 personen"
         ]
       },
       "agency": {
@@ -9689,6 +9689,9 @@
       "booking_requests": "Boekingsaanvragen",
       "communication": "Berichten",
       "team_matching": "Ploegmatching",
+      "organization_users": "Gebruikers in de organisatie",
+      "organization_people": "Beheerde personen",
+      "organization_projects": "Projecten",
       "agency_multi_company": "Beheer van meerdere bedrijven",
       "worker_pool": "Werknemerspool",
       "doc_readiness_tracking": "Volgen van documentgereedheid",
@@ -21151,5 +21154,13 @@
     "notFound": "Dienst niet gevonden",
     "notFoundHint": "Deze dienst is niet meer openbaar beschikbaar.",
     "allCountries": "Alle landen"
+  },
+  "planCaps": {
+    "usersReached": "Het abonnement van deze organisatie staat tot {limit} gebruikers toe, en er zijn er al {used} actief of uitgenodigd. Er is geen uitnodiging verstuurd en niemand is verwijderd. Kies een groter abonnement om meer toe te voegen.",
+    "usersAcceptReached": "Het abonnement van deze organisatie heeft nu geen vrije gebruikersplaats (limiet: {limit}). Er is niets veranderd: de uitnodiging staat nog open. De organisatie kan een plaats vrijmaken of een groter abonnement kiezen.",
+    "peopleReached": "Het abonnement van deze organisatie staat tot {limit} personen toe, en er zijn er al {used}. Er is niemand toegevoegd en niemand verwijderd. Kies een groter abonnement om meer toe te voegen.",
+    "peopleBatchReached": "Het abonnement van deze organisatie staat tot {limit} personen toe en er zijn er al {used}, dus deze lijst past niet. Er is niets geïmporteerd en niemand verwijderd. Importeer minder personen of kies een groter abonnement.",
+    "projectsReached": "Het abonnement van deze organisatie staat tot {limit} open projecten toe, en er zijn er al {used}. Er is geen project aangemaakt en bestaande projecten zijn niet aangeraakt. Rond er een af of kies een groter abonnement.",
+    "generic": "Het abonnement van deze organisatie heeft hier zijn limiet bereikt. Er is niets toegevoegd en niets bestaands verwijderd. Kies een groter abonnement om meer toe te voegen."
   }
 }

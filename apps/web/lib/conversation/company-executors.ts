@@ -1,5 +1,6 @@
 import "server-only";
 
+import { planCapMessage } from "@/lib/billing/plan-caps-core";
 import { submitDemandRequestAction } from "@/lib/demand/demand-request-actions";
 import { saveDemandDraftAction } from "@/lib/demand/demand-drafts-actions";
 import {
@@ -694,6 +695,8 @@ export const COMPANY_EXECUTORS: {
 
 /** The canonical project-create result → the dispatcher's honest codes. */
 function mapProjectCreate(r: Extract<ProjectActionResult, { ok: false }>): ExecResult {
+  // FN-7.15: the plan's project cap, said plainly. Nothing was created.
+  if (r.code === "over_plan_cap") return { ok: false, code: "over_plan_cap", message: planCapMessage(r) };
   if (r.code === "needs_migration") return { ok: false, code: "needs_migration" };
   if (r.code === "invalid") return { ok: false, code: "invalid" };
   // A place without a (resolvable) country is the person's input to correct,

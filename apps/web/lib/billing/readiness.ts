@@ -130,6 +130,12 @@ export const FEATURE_ENFORCEMENT: Readonly<
   },
   communication: { kind: "declared_boundary_only", site: ENTITLEMENT_SEAM },
   team_matching: { kind: "declared_boundary_only", site: ENTITLEMENT_SEAM },
+  // organization size caps (FN-7.15, paid-tiers proposal §4.2 build item 1):
+  // enforced on the server at member invite/accept, roster invite/add/import
+  // and project create; FREE unmetered, START 5 / 50 / 10.
+  organization_users: { kind: "server_gate", site: "lib/billing/plan-caps-gate.ts" },
+  organization_people: { kind: "server_gate", site: "lib/billing/plan-caps-gate.ts" },
+  organization_projects: { kind: "server_gate", site: "lib/billing/plan-caps-gate.ts" },
   // agency
   agency_multi_company: {
     kind: "declared_boundary_only",

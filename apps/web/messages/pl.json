@@ -5800,7 +5800,7 @@
           "Bez stałego limitu aktywnych stanowisk",
           "Wszystko z planu bezpłatnego, w skali operacyjnej",
           "Dla każdego rodzaju organizacji",
-          "Operacje projektowe, raporty i eksport CSV"
+          "5 użytkowników, 10 otwartych projektów, do 50 osób"
         ]
       },
       "agency": {
@@ -9689,6 +9689,9 @@
       "booking_requests": "Zapytania o rezerwację",
       "communication": "Wiadomości",
       "team_matching": "Dopasowanie zespołów",
+      "organization_users": "Użytkownicy organizacji",
+      "organization_people": "Zarządzane osoby",
+      "organization_projects": "Projekty",
       "agency_multi_company": "Zarządzanie wieloma firmami",
       "worker_pool": "Pula pracowników",
       "doc_readiness_tracking": "Śledzenie gotowości dokumentów",
@@ -21151,5 +21154,13 @@
     "notFound": "Nie znaleziono usługi",
     "notFoundHint": "Ta usługa nie jest już publicznie dostępna.",
     "allCountries": "Wszystkie kraje"
+  },
+  "planCaps": {
+    "usersReached": "Limit użytkowników w planie tej organizacji: {limit}, aktywnych i zaproszonych jest już: {used}. Zaproszenie nie zostało wysłane, nikt z obecnych nie został usunięty. Aby dodać więcej, prosimy wybrać większy plan.",
+    "usersAcceptReached": "Plan tej organizacji nie ma teraz wolnego miejsca dla użytkownika (limit: {limit}). Nic się nie zmieniło: zaproszenie nadal czeka. Organizacja może zwolnić miejsce lub wybrać większy plan.",
+    "peopleReached": "Limit osób w planie tej organizacji: {limit}, jest już: {used}. Nikogo nie dodano, nikt z obecnych nie został usunięty. Aby dodać więcej, prosimy wybrać większy plan.",
+    "peopleBatchReached": "Limit osób w planie tej organizacji: {limit}, jest już: {used}, więc ta lista się nie mieści. Nic nie zaimportowano, nikt z obecnych nie został usunięty. Prosimy zaimportować mniej osób lub wybrać większy plan.",
+    "projectsReached": "Limit otwartych projektów w planie tej organizacji: {limit}, jest już: {used}. Projekt nie został utworzony, istniejące projekty pozostały bez zmian. Prosimy zakończyć jeden lub wybrać większy plan.",
+    "generic": "Plan tej organizacji osiągnął tu limit. Nic nie dodano i nic z istniejącego nie usunięto. Aby dodać więcej, prosimy wybrać większy plan."
   }
 }

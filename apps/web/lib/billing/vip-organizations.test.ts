@@ -8,6 +8,7 @@ import { limitFor } from "./entitlements";
 import { FREE_ORGANIZATION_PLAN_KEY, ORGANIZATION_PLAN_KEY, PRE_PAYMENT_PLANS, getPlan } from "./plans";
 import { effectivePilotPassStatus } from "./pilot-pass-core";
 import { VIP_ORGANIZATIONS, VIP_PLAN_LABEL, isVipOrganization } from "./vip-organizations";
+import { PLAN_CAP_KEYS } from "@/lib/commercial/plan-caps-ladder";
 
 /**
  * PERMANENT VIP ORGANIZATIONS (owner decision 2026-11-15).
@@ -63,6 +64,11 @@ describe("the highest organization plan", () => {
     const top = getPlan(highestOrganizationPlanKey())!;
     const free = getPlan(FREE_ORGANIZATION_PLAN_KEY)!;
     for (const [k, v] of Object.entries(free.entitlements)) {
+      // FN-7.15: users / people / projects are the one owner-approved place
+      // where FREE is "as today (no limit)" while every paid plan is capped
+      // (paid-tiers proposal §1). A VIP is not held to the catalogue's START
+      // figure: `planCapLimit` reads PREMIUM for it (plan-caps-core.test.ts).
+      if ((PLAN_CAP_KEYS as readonly string[]).includes(k)) continue;
       const t = top.entitlements[k as keyof typeof top.entitlements];
       if (v === true) expect(t, k).toBe(true);
       if (typeof v === "number") expect(t === true || (typeof t === "number" && t >= v), k).toBe(true);
