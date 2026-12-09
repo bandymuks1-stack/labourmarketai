@@ -148,7 +148,13 @@ export type NotificationEventType =
   | "team_offer_received"
   | "team_offer_answered"
   | "candidate_offer_received"
-  | "candidate_offer_answered";
+  | "candidate_offer_answered"
+  // v13 (20261208200000): a link between an organization's roster record and
+  // a person ended. ENDED: the organization withdrew an offer or an
+  // unconfirmed link, the PERSON hears it. WITHDRAWN: the person withdrew a
+  // confirmed link, the organization's MANAGERS hear it. No name, no hours.
+  | "history_link_ended"
+  | "history_link_withdrawn";
 
 export type NotificationEntityType =
   | "booking_request"
@@ -233,6 +239,8 @@ export const NOTIFICATION_EVENT_TYPES = [
   "team_offer_answered",
   "candidate_offer_received",
   "candidate_offer_answered",
+  "history_link_ended",
+  "history_link_withdrawn",
 ] as const satisfies readonly NotificationEventType[];
 
 /** Compile-time exhaustiveness: a union member missing from the runtime list
@@ -368,6 +376,12 @@ function entityHref(
   }
   if (id && entityType === "worker_absence") return `/dashboard/absences?absence=${id}`;
   if (entityType === "invitation") return `/dashboard/network?sentInvitation=${id ?? "unavailable"}`;
+  // An ended link has no offer left to open: the person sees their history,
+  // the organization its roster (where the row now reads unlinked).
+  if (entityType === "organization_person" && eventType === "history_link_ended") return "/dashboard/profile";
+  if (entityType === "organization_person" && eventType === "history_link_withdrawn") {
+    return "/dashboard/company/people?view=import";
+  }
   if (entityType === "organization_person") return `/dashboard/profile?historyOffer=${id ?? "unavailable"}`;
   if (entityType === "work_task") {
     return id ? `/dashboard/tasks?task=${id}#task-${id}` : NOTIFICATION_ENTITY_HREF.work_task;

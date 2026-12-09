@@ -123,45 +123,51 @@ echo "  history fingerprint before: $FP0"
 echo; echo "== 1. OFFER (only an authorised representative) =============================="
 T0=$(tokhash 'qa-token-zero'); T1=$(tokhash 'qa-token-one'); T2=$(tokhash 'qa-token-two'); TEXP=$(tokhash 'qa-token-expired')
 check "a stranger cannot create a claim for that roster row" "not_found" \
-  "$(out "$(as $OTH oth@qa.example "select create_roster_history_claim_v1('$PEX','$T1');")")"
+  "$(out "$(as $OTH oth@qa.example "select create_roster_history_claim_v1('$PEX','$T1','new-address@qa.example');")")"
 check "another organization's manager cannot either (same answer, no oracle)" "not_found" \
-  "$(out "$(as $MGRB mgrb@qa.example "select create_roster_history_claim_v1('$PEX','$T1');")")"
+  "$(out "$(as $MGRB mgrb@qa.example "select create_roster_history_claim_v1('$PEX','$T1','new-address@qa.example');")")"
 check "the former worker cannot create one for their own row" "not_found" \
-  "$(out "$(as $EX new-address@qa.example "select create_roster_history_claim_v1('$PEX','$T1');")")"
+  "$(out "$(as $EX new-address@qa.example "select create_roster_history_claim_v1('$PEX','$T1','new-address@qa.example');")")"
 check "a manager of the organization creates it" "created" \
-  "$(out "$(as $MGRA mgra@qa.example "select create_roster_history_claim_v1('$PEX','$T0');")")"
+  "$(out "$(as $MGRA mgra@qa.example "select create_roster_history_claim_v1('$PEX','$T0','new-address@qa.example');")")"
 check "a second offer for the same row is accepted" "created" \
-  "$(out "$(as $MGRA mgra@qa.example "select create_roster_history_claim_v1('$PEX','$T1');")")"
+  "$(out "$(as $MGRA mgra@qa.example "select create_roster_history_claim_v1('$PEX','$T1','new-address@qa.example');")")"
+check "a malformed address is refused" "invalid_email" \
+  "$(out "$(as $MGRA mgra@qa.example "select create_roster_history_claim_v1('$PEX','$T0','not-an-address');")")"
 check "a malformed digest is refused" "invalid" \
-  "$(out "$(as $MGRA mgra@qa.example "select create_roster_history_claim_v1('$PEX','not-a-digest');")")"
+  "$(out "$(as $MGRA mgra@qa.example "select create_roster_history_claim_v1('$PEX','not-a-digest','new-address@qa.example');")")"
 check "an already-linked row cannot be claimed again" "already_linked" \
-  "$(out "$(as $MGRA mgra@qa.example "select create_roster_history_claim_v1('$PCUR','$T2');")")"
+  "$(out "$(as $MGRA mgra@qa.example "select create_roster_history_claim_v1('$PCUR','$T2','cur@qa.example');")")"
 check "a second offer replaces the first (one live claim per row)" "1|1" \
   "$(su "select count(*) filter (where status='open')||'|'||count(*) filter (where status='revoked') from organization_person_history_claims where organization_person_id='$PEX'")"
 check "the replaced link no longer works" "unavailable" \
   "$(out "$(as $OTH oth@qa.example "select get_roster_history_claim_preview_v1('qa-token-zero');")")"
 # 30 offers by one manager in a day are the ceiling (seeded as revoked history, removed after).
-su "insert into organization_person_history_claims (organization_id, organization_person_id, token_hash, created_by, status, revoked_at)
-    select '$ORGA','$PCUR', encode(sha256(convert_to('qa-rate-'||g,'UTF8')),'hex'), '$MGR2', 'revoked', now() from generate_series(1,30) g" >/dev/null
+su "insert into organization_person_history_claims (organization_id, organization_person_id, token_hash, recipient_email_hash, created_by, status, revoked_at)
+    select '$ORGA','$PCUR', encode(sha256(convert_to('qa-rate-'||g,'UTF8')),'hex'), repeat('0',64), '$MGR2', 'revoked', now() from generate_series(1,30) g" >/dev/null
 check "a manager's 31st offer in a day is refused" "rate_limited" \
-  "$(out "$(as $MGR2 mgra2@qa.example "select create_roster_history_claim_v1('$PEX2','$(tokhash qa-rate-x)');")")"
+  "$(out "$(as $MGR2 mgra2@qa.example "select create_roster_history_claim_v1('$PEX2','$(tokhash qa-rate-x)','someone@qa.example');")")"
 su "delete from organization_person_history_claims where token_hash in (select encode(sha256(convert_to('qa-rate-'||g,'UTF8')),'hex') from generate_series(1,30) g)" >/dev/null
 check "nothing is linked by creating a claim" "unlinked/-/-" "$(state)"
 check "the digest column is not readable by a signed-in user" "DENIED" \
   "$(as $MGRA mgra@qa.example "select token_hash from organization_person_history_claims limit 1;" | grep -q 'permission denied' && echo DENIED || echo READABLE)"
 
 echo; echo "== 2. PREVIEW (a forwarded link tells a stranger nothing) ====================="
-check "a bystander holding the link sees only the organization's name" "QA-SYNTHETIC Former Employer" \
-  "$(as $OTH oth@qa.example "select get_roster_history_claim_preview_v1('qa-token-one')->>'organization_name';")"
+check "a bystander holding the link is told nothing, not even the organization" "wrong_account|" \
+  "$(as $OTH oth@qa.example "select (get_roster_history_claim_preview_v1('qa-token-one')->>'outcome')||'|'||coalesce(get_roster_history_claim_preview_v1('qa-token-one')->>'organization_name','');")"
+check "the person the link is for sees only the organization's name" "QA-SYNTHETIC Former Employer" \
+  "$(as $EX new-address@qa.example "select get_roster_history_claim_preview_v1('qa-token-one')->>'organization_name';")"
 check "the preview never carries the roster person's name" "0" \
-  "$(as $OTH oth@qa.example "select (get_roster_history_claim_preview_v1('qa-token-one')::text ilike '%Former Worker%')::int;")"
+  "$(as $EX new-address@qa.example "select (get_roster_history_claim_preview_v1('qa-token-one')::text ilike '%Former Worker%')::int;")"
+check "the address is matched case-insensitively" "open" \
+  "$(out "$(as $EX NEW-Address@QA.example "select get_roster_history_claim_preview_v1('qa-token-one');")")"
 check "an unknown token is simply unavailable" "unavailable" \
   "$(out "$(as $OTH oth@qa.example "select get_roster_history_claim_preview_v1('guessed-token');")")"
 
 echo; echo "== 3. REDEEM (identity, single use, replay) ==================================="
 # Five redemptions a day per person are the ceiling (seeded, removed after).
-su "insert into organization_person_history_claims (organization_id, organization_person_id, token_hash, created_by, status, redeemed_by_profile_id, redeemed_worker_id, redeemed_at)
-    select '$ORGA','$PCUR', encode(sha256(convert_to('qa-redeem-'||g,'UTF8')),'hex'), '$MGRA', 'rejected', '$OTH', '$WOTH', now() from generate_series(1,5) g" >/dev/null
+su "insert into organization_person_history_claims (organization_id, organization_person_id, token_hash, recipient_email_hash, created_by, status, redeemed_by_profile_id, redeemed_worker_id, redeemed_at)
+    select '$ORGA','$PCUR', encode(sha256(convert_to('qa-redeem-'||g,'UTF8')),'hex'), repeat('0',64), '$MGRA', 'rejected', '$OTH', '$WOTH', now() from generate_series(1,5) g" >/dev/null
 check "a person's 6th redemption in a day is refused" "rate_limited" \
   "$(out "$(as $OTH oth@qa.example "select redeem_roster_history_claim_v1('qa-token-one');")")"
 su "delete from organization_person_history_claims where token_hash in (select encode(sha256(convert_to('qa-redeem-'||g,'UTF8')),'hex') from generate_series(1,5) g)" >/dev/null
@@ -169,7 +175,11 @@ check "an unproven address cannot redeem" "email_not_verified" \
   "$(out "$(as $UNV unv@qa.example "select redeem_roster_history_claim_v1('qa-token-one');")")"
 check "the manager who made the link cannot redeem it" "creator_cannot_redeem" \
   "$(out "$(as $MGRA mgra@qa.example "select redeem_roster_history_claim_v1('qa-token-one');")")"
-check "the former worker redeems with a DIFFERENT address" "redeemed" \
+check "holding the link is not enough: a bystander cannot redeem it" "wrong_account" \
+  "$(out "$(as $OTH oth@qa.example "select redeem_roster_history_claim_v1('qa-token-one');")")"
+check "and the claim is still open for the person it names" "open" \
+  "$(su "select status from organization_person_history_claims where token_hash='$T1'")"
+check "the former worker redeems with the address the organization named" "redeemed" \
   "$(out "$(as $EX new-address@qa.example "select redeem_roster_history_claim_v1('qa-token-one');")")"
 check "the same person cannot redeem it twice (replay)" "unavailable" \
   "$(out "$(as $EX new-address@qa.example "select redeem_roster_history_claim_v1('qa-token-one');")")"
@@ -177,8 +187,8 @@ check "a second account cannot redeem the spent link" "unavailable" \
   "$(out "$(as $OTH oth@qa.example "select redeem_roster_history_claim_v1('qa-token-one');")")"
 check "redeeming links nothing" "unlinked/-/-" "$(state)"
 check "and shows the redeemer no record" "0" "$(ex_reads)"
-su "insert into organization_person_history_claims (organization_id, organization_person_id, token_hash, created_by, expires_at)
-    values ('$ORGA','$PCUR','$TEXP','$MGRA', now() - interval '1 day')" >/dev/null
+su "insert into organization_person_history_claims (organization_id, organization_person_id, token_hash, recipient_email_hash, created_by, expires_at)
+    values ('$ORGA','$PCUR','$TEXP', encode(sha256(convert_to('oth@qa.example','UTF8')),'hex'), '$MGRA', now() - interval '1 day')" >/dev/null
 check "an expired link is unavailable" "unavailable" \
   "$(out "$(as $OTH oth@qa.example "select redeem_roster_history_claim_v1('qa-token-expired');")")"
 check "and it is recorded as expired" "expired" \
@@ -205,14 +215,14 @@ check "the offered person can read WHO offered it (they are not a member)" "QA-S
   "$(as $EX new-address@qa.example "select display_name from my_historical_organization_names_v2(array['$ORGA']::uuid[]);")"
 # A manager who is also the person who came may never decide their own claim.
 TM=$(tokhash 'qa-token-manager')
-as $MGRA mgra@qa.example "select create_roster_history_claim_v1('$PEX2','$TM');" >/dev/null
+as $MGRA mgra@qa.example "select create_roster_history_claim_v1('$PEX2','$TM','mgra2@qa.example');" >/dev/null
 check "a manager can redeem a link meant for them (made by another manager)" "redeemed" \
   "$(out "$(as $MGR2 mgra2@qa.example "select redeem_roster_history_claim_v1('qa-token-manager');")")"
 CM=$(su "select id from organization_person_history_claims where token_hash='$TM'")
 check "but cannot decide their own claim" "cannot_decide_own" \
   "$(out "$(as $MGR2 mgra2@qa.example "select decide_roster_history_claim_v1('$CM','approve');")")"
 check "a new offer waits until the person who came is answered" "awaiting_decision" \
-  "$(out "$(as $MGRA mgra@qa.example "select create_roster_history_claim_v1('$PEX2','$(tokhash qa-token-manager-2)');")")"
+  "$(out "$(as $MGRA mgra@qa.example "select create_roster_history_claim_v1('$PEX2','$(tokhash qa-token-manager-2)','mgra2@qa.example');")")"
 check "a stranger cannot take the link back" "not_found" \
   "$(out "$(as $OTH oth@qa.example "select revoke_roster_history_claim_v1('$CM');")")"
 check "the other manager takes it back" "revoked" \
@@ -270,24 +280,28 @@ check "the current employee's link is untouched" "linked|worker_confirmed|$CUR" 
   "$(su "select link_state||'|'||link_method||'|'||linked_profile_id from organization_people where id='$PCUR'")"
 
 echo; echo "== 8. REVERSAL ================================================================"
+check "the organization cannot take back history the person accepted" "person_confirmed" \
+  "$(out "$(as $MGRA mgra@qa.example "select unlink_roster_person_v1('$PEX','we want it back');")")"
+check "the history stays the person's" "3" "$(ex_reads)"
 check "the person withdraws through the existing door" "unlinked" \
   "$(as $EX new-address@qa.example "select respond_to_roster_link_v1('$PEX','withdraw');")"
 check "the records are unreadable to them again" "0" "$(ex_reads)"
 check "and the history still exists, unchanged" "$FP0" "$(su "$FP")"
-# linked again for the organization-side reversal
-as $MGR2 mgra2@qa.example "select create_roster_history_claim_v1('$PEX','$T2');" >/dev/null
+# offered again, then the organization withdraws its (unaccepted) offer
+as $MGR2 mgra2@qa.example "select create_roster_history_claim_v1('$PEX','$T2','new-address@qa.example');" >/dev/null
 as $EX new-address@qa.example "select redeem_roster_history_claim_v1('qa-token-two');" >/dev/null
 C2=$(su "select id from organization_person_history_claims where organization_person_id='$PEX' and status='redeemed'")
 as $MGRA mgra@qa.example "select decide_roster_history_claim_v1('$C2','approve');" >/dev/null
-as $EX new-address@qa.example "update organization_people set link_state='linked', link_method='worker_confirmed' where id='$PEX';" >/dev/null
-check "linked again for the second reversal" "3" "$(ex_reads)"
+check "offered again" "link_proposed/manager_offer/$EX" "$(state)"
 check "the organization must give a reason" "reason_required" \
   "$(out "$(as $MGRA mgra@qa.example "select unlink_roster_person_v1('$PEX', '  ');")")"
 check "a stranger cannot unlink" "not_found" \
   "$(out "$(as $OTH oth@qa.example "select unlink_roster_person_v1('$PEX','mine now');")")"
-check "the organization reverses a wrong link" "unlinked" \
-  "$(out "$(as $MGRA mgra@qa.example "select unlink_roster_person_v1('$PEX','linked to the wrong person');")")"
-check "the records are unreadable to that profile again" "0" "$(ex_reads)"
+check "the organization withdraws an offer the person has not accepted" "unlinked|$EX" \
+  "$(as $MGRA mgra@qa.example "select (r->>'outcome')||'|'||(r->>'profile_id') from (select unlink_roster_person_v1('$PEX','offered to the wrong person') r) x;")"
+check "the records are unreadable to that profile" "0" "$(ex_reads)"
+check "the two notification types are allowed" "2" \
+  "$(su "select (pg_get_constraintdef(oid) like '%history_link_ended%')::int + (pg_get_constraintdef(oid) like '%history_link_withdrawn%')::int from pg_constraint where conname='notification_events_type_check'")"
 check "the history survived both reversals" "$FP0" "$(su "$FP")"
 check "every act left an audit row (created x4, redeemed x3, approved x2; revoked; withdraw; unlinked)" "12" \
   "$(su "select count(*) from audit_logs where action like 'roster_%'")"

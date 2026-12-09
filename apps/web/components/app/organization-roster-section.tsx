@@ -210,6 +210,7 @@ export async function OrganizationRosterSection({
       not_live: t("historyClaim.errors.notLive"),
       needs_migration: t("historyClaim.errors.needsMigration"),
       // The offer's own refusals (create_roster_history_claim_v1).
+      invalid_email: t("historyClaim.errors.invalidEmail"),
       already_linked: t("historyClaim.errors.alreadyLinked"),
       awaiting_decision: t("historyClaim.errors.awaitingDecision"),
       rate_limited: t("historyClaim.errors.rateLimited"),
@@ -322,6 +323,7 @@ export async function OrganizationRosterSection({
                   labels={{
                     offer: t("historyClaim.offer"),
                     offering: t("historyClaim.offering"),
+                    recipientLabel: t("historyClaim.recipientLabel"),
                     created: t("historyClaim.created"),
                     linkLabel: t("historyClaim.linkLabel"),
                     onceOnly: t("historyClaim.onceOnly"),
@@ -330,10 +332,12 @@ export async function OrganizationRosterSection({
                   }}
                 />
               ) : null}
-              {/* REVERSAL by the organization: a link made to the wrong person
-                  is taken back, with a reason, on the audit trail. The
-                  person's own reversal stays on their profile. */}
-              {linkStateKey(p.linkState) !== "unlinked" ? (
+              {/* The organization withdraws an offer, or a link the person
+                  never confirmed, with a reason, on the audit trail. History
+                  the person ACCEPTED is theirs: no control here (owner
+                  decision 2026-12-09 #1); only they can remove it. */}
+              {linkStateKey(p.linkState) !== "unlinked" &&
+              !(linkStateKey(p.linkState) === "linked" && p.linkMethod === "worker_confirmed") ? (
                 <RosterUnlinkForm
                   personId={p.id}
                   labels={{
@@ -350,6 +354,7 @@ export async function OrganizationRosterSection({
                       reason_required: t("historyClaim.unlink.reasonRequired"),
                       not_found: claimLabels.errors.not_found,
                       not_linked: t("historyClaim.unlink.notLinked"),
+                      person_confirmed: t("historyClaim.unlink.personConfirmed"),
                       needs_migration: claimLabels.errors.needs_migration,
                       error: claimLabels.errors.error,
                     },

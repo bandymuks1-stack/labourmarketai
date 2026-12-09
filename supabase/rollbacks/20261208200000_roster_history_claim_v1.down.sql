@@ -26,6 +26,56 @@ begin
   end if;
 end $$;
 
+-- The two notification types this migration added: refuse while any row of
+-- them exists (a narrower CHECK would reject them), then restore the
+-- 20261111230000 list verbatim.
+do $$
+declare
+  n bigint;
+begin
+  select count(*) into n from public.notification_events
+   where event_type in ('history_link_ended', 'history_link_withdrawn');
+  if n > 0 then
+    raise exception 'ROLLBACK REFUSED: % link-ended notification(s) exist.', n;
+  end if;
+end $$;
+
+alter table public.notification_events
+  drop constraint notification_events_type_check;
+alter table public.notification_events
+  add constraint notification_events_type_check check (event_type in (
+    'booking_proposed',
+    'booking_accepted',
+    'booking_declined',
+    'booking_withdrawn',
+    'absence_requested',
+    'absence_approved',
+    'absence_rejected',
+    'engagement_created',
+    'engagement_ended',
+    'workflow_step_pending',
+    'workflow_decided',
+    'workflow_delegated',
+    'workflow_escalated',
+    'document_ack_assigned',
+    'document_ack_completed',
+    'document_expiring',
+    'work_task_assigned',
+    'demand_interest_expressed',
+    'demand_interest_reviewed',
+    'weekly_digest',
+    'saved_search_match',
+    'invitation_accepted',
+    'job_alert',
+    'message_received',
+    'journal_review_decided',
+    'history_link_offered',
+    'team_offer_received',
+    'team_offer_answered',
+    'candidate_offer_received',
+    'candidate_offer_answered'
+  ));
+
 do $$
 begin
   if to_regclass('public.privacy_erasure_registry_v3') is not null then
@@ -61,7 +111,7 @@ drop function if exists public.decide_roster_history_claim_v1(uuid, text, text);
 drop function if exists public.list_roster_history_claims_v1(uuid);
 drop function if exists public.redeem_roster_history_claim_v1(text);
 drop function if exists public.get_roster_history_claim_preview_v1(text);
-drop function if exists public.create_roster_history_claim_v1(uuid, text);
+drop function if exists public.create_roster_history_claim_v1(uuid, text, text);
 
 drop policy if exists organization_person_history_claims_select on public.organization_person_history_claims;
 drop index if exists public.organization_person_history_claims_one_live_uq;

@@ -5156,7 +5156,9 @@
         "event_candidate_offer_received": "Agentūra pasiūlė kandidatą jūsų poreikiui",
         "event_candidate_offer_answered": "Į jūsų pasiūlytą kandidatą atsakyta",
         "event_candidate_offer_answered_accepted": "Jūsų pasiūlytas kandidatas priimtas",
-        "event_candidate_offer_answered_declined": "Jūsų pasiūlytas kandidatas atmestas"
+        "event_candidate_offer_answered_declined": "Jūsų pasiūlytas kandidatas atmestas",
+        "event_history_link_ended": "Organizacija atšaukė pasiūlymą perimti jūsų įrašytą darbą",
+        "event_history_link_withdrawn": "Žmogus pašalino jūsų organizacijos įrašus iš savo darbo istorijos"
       },
       "label": "Mano pranešimai",
       "emptyTitle": "Šiuo metu nieko nereikia daryti.",
@@ -18977,7 +18979,7 @@
     "openHistory": "Atidaryti istoriją",
     "historyClaim": {
       "title": "Istorijos nuorodos buvusiems darbuotojams",
-      "intro": "Žmogaus, kuris čia nebedirba, negalima pakviesti kaip darbuotojo. Duokite vienkartinę nuorodą: jis ją atidaro, jūs patvirtinate, kas atėjo, o jis pats priima savo profilyje.",
+      "intro": "Žmogus, kuris čia nebedirba, gali perimti apie jį įrašytą darbą. Įveskite jo naudojamą el. pašto adresą: nuoroda veikia tik tam adresui. Jūs patvirtinate, kas ją atidarė, o jis įrašus priima savo profilyje.",
       "none": "Atvirų istorijos nuorodų nėra.",
       "unavailable": "Istorijos nuorodų įkelti nepavyko. Bandykite dar kartą.",
       "waiting": "Laukia jūsų atsakymo",
@@ -18995,19 +18997,20 @@
       "expires": "Galioja iki {date}.",
       "offer": "Duoti istorijos nuorodą",
       "offering": "Kuriama…",
-      "created": "Nuoroda paruošta. Perduokite ją tam žmogui.",
+      "created": "Nuoroda paruošta. Išsiųskite ją tuo adresu.",
       "linkLabel": "Vienkartinė istorijos nuoroda",
       "onceOnly": "Parodoma vieną kartą ir veikia vieną kartą.",
       "unlink": {
-        "open": "Atšaukti šį susiejimą",
+        "open": "Atšaukti pasiūlymą",
         "reasonLabel": "Priežastis",
         "reasonPlaceholder": "Kodėl šis susiejimas klaidingas",
-        "confirm": "Atšaukti susiejimą",
+        "confirm": "Atšaukti",
         "cancel": "Atšaukti",
-        "done": "Susiejimas atšauktas. Įrašai tam žmogui neberodomi.",
-        "note": "Įrašai, jų šaltinis ir būsena lieka tokie patys. Tik tas žmogus jų nebemato.",
+        "done": "Atšaukta. Žmogui pranešta.",
+        "note": "Žmogaus priimti įrašai lieka jo istorijoje. Atšaukti galima tik dar nepriimtą pasiūlymą.",
         "reasonRequired": "Nurodykite priežastį.",
-        "notLinked": "Šis žmogus nesusietas."
+        "notLinked": "Šis žmogus nesusietas.",
+        "personConfirmed": "Žmogus šiuos įrašus priėmė. Jie yra jo darbo istorijos dalis, ir pašalinti juos gali tik jis."
       },
       "errors": {
         "auth": "Prisijunkite dar kartą.",
@@ -19022,8 +19025,10 @@
         "error": "Nepavyko. Bandykite dar kartą.",
         "alreadyLinked": "Šis įrašas jau susietas.",
         "awaitingDecision": "Ankstesnę nuorodą jau kažkas atidarė. Pirmiau atsakykite jam.",
-        "rateLimited": "Per daug nuorodų šiandien. Bandykite rytoj."
-      }
+        "rateLimited": "Per daug nuorodų šiandien. Bandykite rytoj.",
+        "invalidEmail": "Įveskite tinkamą el. pašto adresą."
+      },
+      "recipientLabel": "Jo el. pašto adresas"
     }
   },
   "peopleImport": {
@@ -21203,28 +21208,30 @@
     "allCountries": "Visos šalys"
   },
   "historyClaim": {
-    "title": "Jūsų darbo istorija pas buvusį darbdavį",
-    "organization": "{name} išsaugojo įrašą apie jūsų ten atliktą darbą.",
-    "explain": "Kol kas niekas nerodoma ir nepridedama: įmonė patvirtins, kad įraše esate jūs, o tada jūs pats savo profilyje priimsite arba atsisakysite.",
-    "disclosure": "Jei tęsite, {name} matys jūsų vardą, pavardę ir el. pašto adresą.",
+    "title": "Darbo istorija iš organizacijos",
+    "organization": "{name} turi įrašų apie jūsų ten atliktą darbą.",
+    "explain": "Jei tęsite ir organizacija patvirtins, kad tai jūs, šie įrašai atsiras jūsų profilyje. Ar juos priimti, sprendžiate jūs. Priimti jie tampa jūsų darbo istorijos dalimi, ir pašalinti juos galite tik jūs. Prieigos prie kitų organizacijos duomenų negaunate.",
+    "disclosure": "{name} matys jūsų vardą, pavardę ir el. pašto adresą, kad galėtų patvirtinti, jog tai jūs.",
     "redeem": "Tai aš",
     "redeeming": "Siunčiama…",
-    "redeemedTitle": "Išsiųsta įmonei",
-    "redeemedHint": "Ji patvirtins, kad įraše esate jūs. Tada įrašas ateis į jūsų profilį, kur jį priimsite arba atsisakysite.",
-    "waitingForOrganization": "Įmonė tikrina, ar įraše esate jūs.",
-    "rejectedByOrganization": "Įmonė šio susiejimo nepatvirtino. Jei tai klaida, kreipkitės į ją tiesiogiai.",
-    "unavailable": "Ši nuoroda neveikia. Ji galėjo būti panaudota, atšaukta arba nebegalioti.",
-    "unnamedOrganization": "Įmonė",
+    "redeemedTitle": "Išsiųsta organizacijai",
+    "redeemedHint": "Organizacija patvirtins, kad tai jūs. Tada įrašai atsiras jūsų profilyje, kur juos priimsite arba atmesite.",
+    "waitingForOrganization": "Organizacija tikrina, ar tai jūs.",
+    "rejectedByOrganization": "Organizacija nepatvirtino, kad tai jūs. Jei tai klaida, susisiekite su ja tiesiogiai.",
+    "unavailable": "Ši nuoroda nebeveikia. Ji galėjo būti panaudota, atšaukta arba pasibaigusi.",
+    "unnamedOrganization": "Organizacija",
     "errors": {
       "auth": "Prisijunkite dar kartą.",
       "unavailable": "Ši nuoroda nebeveikia.",
       "emailNotVerified": "Pirmiau patvirtinkite savo el. pašto adresą ir atidarykite nuorodą iš naujo.",
       "creatorCannotRedeem": "Šią nuorodą sukūrėte jūs, todėl ji ne jums.",
       "noWorkerProfile": "Pirmiau užbaikite profilio kūrimą ir atidarykite nuorodą iš naujo.",
-      "alreadyOnRoster": "Jūs jau esate šios įmonės sąraše.",
+      "alreadyOnRoster": "Jūs jau esate šios organizacijos sąraše.",
       "rateLimited": "Per daug bandymų šiandien. Bandykite rytoj.",
       "needsMigration": "Ši funkcija dar neveikia.",
-      "error": "Nepavyko. Bandykite dar kartą."
-    }
+      "error": "Nepavyko. Bandykite dar kartą.",
+      "wrongAccount": "Ši nuoroda sukurta kitam el. pašto adresui. Prisijunkite adresu, kurį nurodėte organizacijai."
+    },
+    "wrongAccount": "Ši nuoroda sukurta kitam el. pašto adresui. Prisijunkite adresu, kurį nurodėte organizacijai."
   }
 }

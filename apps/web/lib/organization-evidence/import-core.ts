@@ -1779,6 +1779,8 @@ export interface RosterPersonView {
   readonly externalRef: string | null;
   readonly relationshipKind: string | null;
   readonly linkState: string | null;
+  /** How a link was made (`worker_confirmed` = the person accepted it). */
+  readonly linkMethod: string | null;
 }
 
 /**
@@ -1808,7 +1810,7 @@ export async function listRosterPeople(
 
   let q = db(caller.supabase)
     .from("organization_people")
-    .select("id, display_name, external_ref, relationship_kind, link_state")
+    .select("id, display_name, external_ref, relationship_kind, link_state, link_method")
     .eq("organization_id", org.organizationId)
     .order("display_name", { ascending: true })
     .limit(Math.min(Math.max(input.limit ?? 200, 1), 500));
@@ -1828,6 +1830,7 @@ export async function listRosterPeople(
       externalRef: (p.external_ref as string | null) ?? null,
       relationshipKind: (p.relationship_kind as string | null) ?? null,
       linkState: (p.link_state as string | null) ?? null,
+      linkMethod: (p.link_method as string | null) ?? null,
     })),
   };
 }

@@ -5156,7 +5156,9 @@
         "event_candidate_offer_received": "Agencja zaproponowała kandydata do Państwa zapotrzebowania",
         "event_candidate_offer_answered": "Odpowiedziano na zaproponowanego przez Państwa kandydata",
         "event_candidate_offer_answered_accepted": "Zaproponowany przez Państwa kandydat został przyjęty",
-        "event_candidate_offer_answered_declined": "Zaproponowany przez Państwa kandydat został odrzucony"
+        "event_candidate_offer_answered_declined": "Zaproponowany przez Państwa kandydat został odrzucony",
+        "event_history_link_ended": "Organizacja wycofała ofertę przejęcia Państwa zapisanej pracy",
+        "event_history_link_withdrawn": "Osoba usunęła zapisy Państwa organizacji ze swojej historii pracy"
       },
       "label": "Moje powiadomienia",
       "emptyTitle": "Nic nie wymaga teraz Państwa uwagi.",
@@ -18977,7 +18979,7 @@
     "openHistory": "Otwórz historię",
     "historyClaim": {
       "title": "Linki do historii dla byłych pracowników",
-      "intro": "Osoby, która już tu nie pracuje, nie można zaprosić jako pracownika. Zamiast tego proszę przekazać jej jednorazowy link: otworzy go, Państwo potwierdzą, kto przyszedł, a ona przyjmie wpis w swoim profilu.",
+      "intro": "Osoba, która już tu nie pracuje, może przejąć zapisaną o niej pracę. Proszę wpisać adres e-mail, którego używa: link działa tylko dla tego adresu. Państwo potwierdzają, kto go otworzył, a ta osoba przyjmuje zapisy w swoim profilu.",
       "none": "Nie ma otwartych linków.",
       "unavailable": "Nie udało się wczytać linków. Spróbuj ponownie.",
       "waiting": "Czeka na Państwa odpowiedź",
@@ -18995,19 +18997,20 @@
       "expires": "Ważny do {date}.",
       "offer": "Daj link do historii",
       "offering": "Przygotowywanie…",
-      "created": "Link gotowy. Przekaż go tej osobie.",
+      "created": "Link gotowy. Proszę wysłać go na ten adres.",
       "linkLabel": "Jednorazowy link do historii",
       "onceOnly": "Pokazywany raz i działa raz.",
       "unlink": {
-        "open": "Cofnij powiązanie",
+        "open": "Wycofaj ofertę",
         "reasonLabel": "Powód",
         "reasonPlaceholder": "Dlaczego to powiązanie jest błędne",
-        "confirm": "Cofnij powiązanie",
+        "confirm": "Wycofaj",
         "cancel": "Anuluj",
-        "done": "Powiązanie cofnięte. Wpisy nie są już pokazywane tej osobie.",
-        "note": "Wpisy, ich źródło i stan pozostają bez zmian. Tylko ta osoba przestaje je widzieć.",
+        "done": "Wycofano. Osoba zostanie powiadomiona.",
+        "note": "Zapisy przyjęte przez tę osobę pozostają w jej historii. Wycofać można tylko nieprzyjętą ofertę.",
         "reasonRequired": "Podaj powód.",
-        "notLinked": "Ta osoba nie jest powiązana."
+        "notLinked": "Ta osoba nie jest powiązana.",
+        "personConfirmed": "Ta osoba przyjęła te zapisy. Są częścią jej historii pracy i tylko ona może je usunąć."
       },
       "errors": {
         "auth": "Zaloguj się ponownie.",
@@ -19022,8 +19025,10 @@
         "error": "Nie udało się. Spróbuj ponownie.",
         "alreadyLinked": "Ten wpis jest już powiązany.",
         "awaitingDecision": "Ktoś już otworzył poprzedni link. Najpierw mu odpowiedz.",
-        "rateLimited": "Za dużo linków na dziś. Spróbuj jutro."
-      }
+        "rateLimited": "Za dużo linków na dziś. Spróbuj jutro.",
+        "invalidEmail": "Proszę wpisać prawidłowy adres e-mail."
+      },
+      "recipientLabel": "Adres e-mail tej osoby"
     }
   },
   "peopleImport": {
@@ -21203,28 +21208,30 @@
     "allCountries": "Wszystkie kraje"
   },
   "historyClaim": {
-    "title": "Państwa historia pracy u byłego pracodawcy",
-    "organization": "{name} zachowała zapis Państwa pracy w tym miejscu.",
-    "explain": "Na razie nic nie jest pokazywane ani dodawane: firma potwierdzi, że to Państwo są osobą z zapisu, a potem przyjmą go Państwo lub odrzucą w swoim profilu.",
-    "disclosure": "Po kontynuacji {name} zobaczy imię i nazwisko oraz adres e-mail Państwa.",
+    "title": "Historia pracy od organizacji",
+    "organization": "{name} ma zapisy pracy, którą Państwo tam wykonywali.",
+    "explain": "Jeśli Państwo kontynuują, a organizacja potwierdzi Państwa tożsamość, zapisy pojawią się w Państwa profilu. O ich przyjęciu decydują Państwo. Po przyjęciu stają się częścią Państwa historii pracy i tylko Państwo mogą je usunąć. Nie otrzymują Państwo dostępu do innych danych organizacji.",
+    "disclosure": "{name} zobaczy imię i nazwisko oraz adres e-mail Państwa, aby potwierdzić, że to Państwo.",
     "redeem": "To ja",
     "redeeming": "Wysyłanie…",
-    "redeemedTitle": "Wysłano do firmy",
-    "redeemedHint": "Firma potwierdzi, że to Państwo są osobą z zapisu. Potem zapis trafi do Państwa profilu, gdzie go Państwo przyjmą lub odrzucą.",
-    "waitingForOrganization": "Firma sprawdza, czy to Państwo są osobą z zapisu.",
-    "rejectedByOrganization": "Firma nie potwierdziła tego powiązania. Jeśli to pomyłka, skontaktuj się z nią bezpośrednio.",
-    "unavailable": "Ten link nie działa. Mógł zostać użyty, wycofany albo stracić ważność.",
-    "unnamedOrganization": "Firma",
+    "redeemedTitle": "Wysłano do organizacji",
+    "redeemedHint": "Organizacja potwierdzi, że to Państwo. Następnie zapisy pojawią się w Państwa profilu, gdzie Państwo je przyjmą lub odrzucą.",
+    "waitingForOrganization": "Organizacja sprawdza, czy to Państwo.",
+    "rejectedByOrganization": "Organizacja nie potwierdziła, że to Państwo. Jeśli to pomyłka, prosimy o bezpośredni kontakt z organizacją.",
+    "unavailable": "Ten link już nie działa. Mógł zostać użyty, wycofany lub wygasnąć.",
+    "unnamedOrganization": "Organizacja",
     "errors": {
       "auth": "Zaloguj się ponownie.",
       "unavailable": "Ten link już nie działa.",
       "emailNotVerified": "Najpierw potwierdź adres e-mail, a potem otwórz link ponownie.",
       "creatorCannotRedeem": "Ten link utworzyli Państwo sami, więc nie jest przeznaczony dla Państwa.",
       "noWorkerProfile": "Najpierw dokończ konfigurację profilu, a potem otwórz link ponownie.",
-      "alreadyOnRoster": "Są już Państwo na liście tej firmy.",
+      "alreadyOnRoster": "Są Państwo już na liście tej organizacji.",
       "rateLimited": "Za dużo prób dzisiaj. Spróbuj jutro.",
       "needsMigration": "Ta funkcja jeszcze nie działa.",
-      "error": "Nie udało się. Spróbuj ponownie."
-    }
+      "error": "Nie udało się. Spróbuj ponownie.",
+      "wrongAccount": "Ten link utworzono dla innego adresu e-mail. Proszę zalogować się adresem podanym organizacji."
+    },
+    "wrongAccount": "Ten link utworzono dla innego adresu e-mail. Proszę zalogować się adresem podanym organizacji."
   }
 }

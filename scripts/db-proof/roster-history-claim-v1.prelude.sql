@@ -44,6 +44,11 @@ create table public.engagement_contexts (
   id uuid primary key default gen_random_uuid(), profile_id uuid references public.profiles(id),
   organization_id uuid references public.organizations(id), status text, relationship_slug text,
   started_at date, ended_at date);
+-- notification_events: only its type CHECK, which the migration widens by name.
+create table public.notification_events (
+  event_type text not null,
+  constraint notification_events_type_check check (event_type in ('history_link_offered'))
+);
 create table public.audit_logs (
   id uuid primary key default gen_random_uuid(), actor_id uuid, action text, entity text,
   entity_id uuid, payload jsonb, occurred_at timestamptz not null default now());

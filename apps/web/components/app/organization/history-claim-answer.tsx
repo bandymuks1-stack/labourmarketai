@@ -40,6 +40,15 @@ export async function HistoryClaimAnswer({ token }: { token: string }) {
     </Card>
   );
 
+  // The link was made for another address: say so, and nothing else.
+  if (preview.state === "wrong_account") {
+    return shell(
+      <Notice tone="warning" testId="history-claim-wrong-account">
+        {t("wrongAccount")}
+      </Notice>,
+    );
+  }
+
   if (preview.state === "needs_migration" || preview.state === "unavailable") {
     return shell(
       <Notice tone="warning" testId="history-claim-unavailable">
@@ -91,6 +100,7 @@ export async function HistoryClaimAnswer({ token }: { token: string }) {
           errors: {
             auth: t("errors.auth"),
             unavailable: t("errors.unavailable"),
+            wrong_account: t("errors.wrongAccount"),
             email_not_verified: t("errors.emailNotVerified"),
             creator_cannot_redeem: t("errors.creatorCannotRedeem"),
             no_worker_profile: t("errors.noWorkerProfile"),

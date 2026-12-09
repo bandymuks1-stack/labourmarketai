@@ -9,7 +9,10 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { outboundLinkOrigin } from "@/lib/domain/canonical";
 import { locales } from "@/lib/i18n/config";
-import { emitHistoryLinkOfferedNotification } from "@/lib/notifications/event-emitters";
+import {
+  emitHistoryLinkEndedNotification,
+  emitHistoryLinkOfferedNotification,
+} from "@/lib/notifications/event-emitters";
 
 /**
  * FORMER WORKER ↔ ORGANIZATION HISTORY, the app side of
@@ -49,6 +52,7 @@ export type HistoryClaimCreateResult =
       readonly code:
         | "auth"
         | "invalid"
+        | "invalid_email"
         | "not_found"
         | "already_linked"
         | "awaiting_decision"
@@ -72,6 +76,9 @@ export async function createHistoryClaimAction(
   if (!user) return { ok: false, code: "auth" };
 
   const personId = String(form.get("person_id") ?? "").trim();
+  // The one address the link is for: only that person, signed in and
+  // verified, may open it (the database keeps only its digest).
+  const recipientEmail = String(form.get("recipient_email") ?? "").trim().slice(0, 320);
   const requestedLocale = String(form.get("locale") ?? "").trim();
   // Only a supported locale goes into the link; anything else is the default.
   const locale = (locales as readonly string[]).includes(requestedLocale) ? requestedLocale : "en";
@@ -84,11 +91,12 @@ export async function createHistoryClaimAction(
   const { data, error } = await (supabase as any).rpc("create_roster_history_claim_v1", {
     p_person_id: personId,
     p_token_hash: tokenHash,
+    p_recipient_email: recipientEmail,
   });
   if (error) return { ok: false, code: missing(error) ? "needs_migration" : "error" };
   const outcome = outcomeOf(data);
   if (outcome !== "created") {
-    const known = ["invalid", "not_found", "already_linked", "awaiting_decision", "rate_limited"] as const;
+    const known = ["invalid", "invalid_email", "not_found", "already_linked", "awaiting_decision", "rate_limited"] as const;
     return {
       ok: false,
       code: (known as readonly string[]).includes(outcome)
@@ -195,6 +203,7 @@ export type HistoryClaimRedeemResult =
       readonly code:
         | "auth"
         | "unavailable"
+        | "wrong_account"
         | "email_not_verified"
         | "creator_cannot_redeem"
         | "no_worker_profile"
@@ -234,6 +243,7 @@ export async function redeemHistoryClaimAction(
   }
   const known = [
     "unavailable",
+    "wrong_account",
     "email_not_verified",
     "creator_cannot_redeem",
     "no_worker_profile",
@@ -252,12 +262,22 @@ export type RosterUnlinkResult =
   | { readonly ok: true }
   | {
       readonly ok: false;
-      readonly code: "auth" | "invalid" | "reason_required" | "not_found" | "not_linked" | "needs_migration" | "error";
+      readonly code:
+        | "auth"
+        | "invalid"
+        | "reason_required"
+        | "not_found"
+        | "not_linked"
+        | "person_confirmed"
+        | "needs_migration"
+        | "error";
     };
 
 /**
- * REVERSAL by the organization: a wrong link is taken back, with a reason, on
- * the audit trail. The person's own reversal stays `respondToRosterLink`.
+ * The organization withdraws an offer or a link the person never confirmed,
+ * with a reason, on the audit trail. History the person accepted is theirs:
+ * the database answers `person_confirmed` (owner decision 2026-12-09 #1).
+ * The person's own reversal stays `respondToRosterLink`.
  */
 export async function unlinkRosterPersonAction(
   _previous: RosterUnlinkResult | null,
@@ -282,10 +302,21 @@ export async function unlinkRosterPersonAction(
   if (error) return { ok: false, code: missing(error) ? "needs_migration" : "error" };
   const outcome = outcomeOf(data);
   if (outcome === "unlinked") {
+    // The person is told their link was ended (owner decision 2026-12-09 #1).
+    const ended = data as { profile_id?: unknown; organization_id?: unknown } | null;
+    const profileId = typeof ended?.profile_id === "string" ? ended.profile_id : null;
+    if (profileId) {
+      await emitHistoryLinkEndedNotification({
+        personId,
+        profileId,
+        actorProfileId: user.id,
+        organizationId: typeof ended?.organization_id === "string" ? ended.organization_id : null,
+      });
+    }
     revalidatePath("/[locale]/dashboard/company/people", "page");
     return { ok: true };
   }
-  const known = ["reason_required", "not_found", "not_linked"] as const;
+  const known = ["reason_required", "not_found", "not_linked", "person_confirmed"] as const;
   return {
     ok: false,
     code: (known as readonly string[]).includes(outcome)

@@ -412,7 +412,9 @@
         "event_candidate_offer_received": "Aģentūra piedāvāja kandidātu jūsu vajadzībai",
         "event_candidate_offer_answered": "Uz jūsu piedāvāto kandidātu ir atbildēts",
         "event_candidate_offer_answered_accepted": "Jūsu piedāvātais kandidāts ir pieņemts",
-        "event_candidate_offer_answered_declined": "Jūsu piedāvātais kandidāts ir noraidīts"
+        "event_candidate_offer_answered_declined": "Jūsu piedāvātais kandidāts ir noraidīts",
+        "event_history_link_ended": "Organizācija atsauca piedāvājumu pārņemt jūsu ierakstīto darbu",
+        "event_history_link_withdrawn": "Cilvēks noņēma jūsu organizācijas ierakstus no savas darba vēstures"
       },
       "email": {
         "open": "Atvērt LabourMarket.ai:",
@@ -8602,7 +8604,7 @@
   "organizationRoster": {
     "historyClaim": {
       "title": "Vēstures saites bijušajiem darbiniekiem",
-      "intro": "[EN] A person who no longer works here cannot be invited as an employee. Give them a one-time link instead: they open it, you confirm who came, and they accept on their own profile.",
+      "intro": "Cilvēks, kurš šeit vairs nestrādā, var pārņemt par viņu ierakstīto darbu. Ievadiet e-pasta adresi, ko viņš lieto: saite darbojas tikai šai adresei. Jūs apstiprināt, kurš to atvēra, un cilvēks pieņem ierakstus savā profilā.",
       "none": "[EN] No history links are open.",
       "unavailable": "[EN] The history links could not be loaded. Try again.",
       "waiting": "[EN] Waiting for your answer",
@@ -8620,19 +8622,20 @@
       "expires": "[EN] Valid until {date}.",
       "offer": "Dot vēstures saiti",
       "offering": "[EN] Preparing…",
-      "created": "[EN] Link ready. Hand it to that person.",
+      "created": "Saite gatava. Nosūtiet to uz šo adresi.",
       "linkLabel": "[EN] One-time history link",
       "onceOnly": "[EN] It is shown once and works once.",
       "unlink": {
-        "open": "[EN] Undo this link",
+        "open": "Atsaukt piedāvājumu",
         "reasonLabel": "[EN] Reason",
         "reasonPlaceholder": "[EN] Why this link is wrong",
-        "confirm": "[EN] Undo the link",
+        "confirm": "Atsaukt",
         "cancel": "[EN] Cancel",
-        "done": "[EN] The link is undone. The records are no longer shown to that person.",
-        "note": "[EN] The records, their source and their state stay exactly as they are. Only that person stops seeing them.",
+        "done": "Atsaukts. Cilvēks tiks informēts.",
+        "note": "Cilvēka pieņemtie ieraksti paliek viņa vēsturē. Atsaukt var tikai vēl nepieņemtu piedāvājumu.",
         "reasonRequired": "[EN] Please give a reason.",
-        "notLinked": "[EN] This person is not linked."
+        "notLinked": "[EN] This person is not linked.",
+        "personConfirmed": "Cilvēks šos ierakstus ir pieņēmis. Tie ir daļa no viņa darba vēstures, un noņemt tos var tikai viņš."
       },
       "errors": {
         "auth": "[EN] Please sign in again.",
@@ -8647,33 +8650,37 @@
         "error": "[EN] It did not work. Try again.",
         "alreadyLinked": "[EN] This record is already linked.",
         "awaitingDecision": "[EN] Somebody has already opened the previous link. Answer them first.",
-        "rateLimited": "[EN] Too many links for today. Try again tomorrow."
-      }
+        "rateLimited": "[EN] Too many links for today. Try again tomorrow.",
+        "invalidEmail": "Ievadiet derīgu e-pasta adresi."
+      },
+      "recipientLabel": "Viņa e-pasta adrese"
     }
   },
   "historyClaim": {
-    "title": "[EN] Your work history at a former employer",
-    "organization": "[EN] {name} kept a record of work you did there.",
-    "explain": "[EN] Nothing is shown or added yet: the company then confirms that you are the person in the record, and after that you accept or refuse it on your own profile.",
-    "disclosure": "Ja turpināsiet, {name} redzēs jūsu vārdu un e-pasta adresi.",
+    "title": "Darba vēsture no organizācijas",
+    "organization": "{name} ir ieraksti par jūsu tur paveikto darbu.",
+    "explain": "Ja turpināsiet un organizācija apstiprinās, ka tas esat jūs, šie ieraksti parādīsies jūsu profilā. Vai tos pieņemt, izlemjat jūs. Pieņemti tie kļūst par daļu no jūsu darba vēstures, un noņemt tos varat tikai jūs. Piekļuvi citiem organizācijas datiem jūs nesaņemat.",
+    "disclosure": "{name} redzēs jūsu vārdu un e-pasta adresi, lai apstiprinātu, ka tas esat jūs.",
     "redeem": "Tas esmu es",
     "redeeming": "[EN] Sending…",
-    "redeemedTitle": "[EN] Sent to the company",
-    "redeemedHint": "[EN] They will confirm that you are the person in the record. When they do, the record comes to your profile, where you accept or refuse it.",
-    "waitingForOrganization": "[EN] The company is checking that you are the person in the record.",
-    "rejectedByOrganization": "[EN] The company did not confirm this link. If that is a mistake, ask them directly.",
-    "unavailable": "[EN] This link does not work. It may have been used, taken back, or it may have expired.",
-    "unnamedOrganization": "[EN] A company",
+    "redeemedTitle": "Nosūtīts organizācijai",
+    "redeemedHint": "Organizācija apstiprinās, ka tas esat jūs. Tad ieraksti parādīsies jūsu profilā, kur tos pieņemsiet vai noraidīsiet.",
+    "waitingForOrganization": "Organizācija pārbauda, vai tas esat jūs.",
+    "rejectedByOrganization": "Organizācija neapstiprināja, ka tas esat jūs. Ja tā ir kļūda, sazinieties ar to tieši.",
+    "unavailable": "Šī saite vairs nedarbojas. Tā, iespējams, jau izmantota, atsaukta vai beigusies.",
+    "unnamedOrganization": "Organizācija",
     "errors": {
       "auth": "[EN] Please sign in again.",
       "unavailable": "[EN] This link does not work any more.",
       "emailNotVerified": "[EN] Confirm your e-mail address first, then open this link again.",
       "creatorCannotRedeem": "[EN] This link was made by you, so it is not for you.",
       "noWorkerProfile": "[EN] Finish setting up your profile first, then open this link again.",
-      "alreadyOnRoster": "[EN] You are already on this company’s list.",
+      "alreadyOnRoster": "Jūs jau esat šīs organizācijas sarakstā.",
       "rateLimited": "[EN] Too many attempts today. Try again tomorrow.",
       "needsMigration": "[EN] This function is not available yet.",
-      "error": "[EN] It did not work. Try again."
-    }
+      "error": "[EN] It did not work. Try again.",
+      "wrongAccount": "Šī saite izveidota citai e-pasta adresei. Piesakieties ar adresi, ko norādījāt organizācijai."
+    },
+    "wrongAccount": "Šī saite izveidota citai e-pasta adresei. Piesakieties ar adresi, ko norādījāt organizācijai."
   }
 }

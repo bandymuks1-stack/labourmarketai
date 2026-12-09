@@ -23,6 +23,8 @@ function outcomeOf(data: unknown): string {
 export type HistoryClaimPreview =
   | { readonly state: "open" | "redeemed" | "approved" | "rejected"; readonly organizationName: string | null }
   | { readonly state: "unavailable" }
+  /** The link was made for another address than the signed-in one. */
+  | { readonly state: "wrong_account" }
   | { readonly state: "needs_migration" };
 
 /** What the holder of a link is told before acting: the organization's name only. */
@@ -41,6 +43,7 @@ export async function readHistoryClaimPreview(token: string): Promise<HistoryCla
         ((data as { organization_name?: unknown } | null)?.organization_name as string | null) ?? null,
     };
   }
+  if (outcome === "wrong_account") return { state: "wrong_account" };
   return { state: "unavailable" };
 }
 

@@ -5156,7 +5156,9 @@
         "event_candidate_offer_received": "Een bureau heeft een kandidaat voorgesteld voor uw vraag",
         "event_candidate_offer_answered": "Er is gereageerd op uw voorgestelde kandidaat",
         "event_candidate_offer_answered_accepted": "Uw voorgestelde kandidaat is geaccepteerd",
-        "event_candidate_offer_answered_declined": "Uw voorgestelde kandidaat is afgewezen"
+        "event_candidate_offer_answered_declined": "Uw voorgestelde kandidaat is afgewezen",
+        "event_history_link_ended": "Een organisatie heeft haar aanbod van uw vastgelegde werk ingetrokken",
+        "event_history_link_withdrawn": "Iemand heeft de gegevens van uw organisatie uit diens werkgeschiedenis verwijderd"
       },
       "label": "Mijn meldingen",
       "emptyTitle": "Er is nu niets dat uw aandacht nodig heeft.",
@@ -18977,7 +18979,7 @@
     "openHistory": "Open geschiedenis",
     "historyClaim": {
       "title": "Historielinks voor oud-medewerkers",
-      "intro": "Iemand die hier niet meer werkt, kunt u niet als medewerker uitnodigen. Geef in plaats daarvan een eenmalige link: de persoon opent die, u bevestigt wie er kwam, en de persoon accepteert op het eigen profiel.",
+      "intro": "Iemand die hier niet meer werkt, kan het over hem of haar vastgelegde werk overnemen. Vul het e-mailadres in dat die persoon gebruikt: de link werkt alleen voor dat adres. U bevestigt wie hem opende, en de persoon accepteert de gegevens in het eigen profiel.",
       "none": "Er staan geen historielinks open.",
       "unavailable": "De historielinks konden niet worden geladen. Probeer het opnieuw.",
       "waiting": "Wacht op uw antwoord",
@@ -18995,19 +18997,20 @@
       "expires": "Geldig tot {date}.",
       "offer": "Historielink geven",
       "offering": "Bezig…",
-      "created": "Link klaar. Geef hem aan die persoon.",
+      "created": "Link klaar. Stuur hem naar dat adres.",
       "linkLabel": "Eenmalige historielink",
       "onceOnly": "Wordt één keer getoond en werkt één keer.",
       "unlink": {
-        "open": "Koppeling ongedaan maken",
+        "open": "Aanbod intrekken",
         "reasonLabel": "Reden",
         "reasonPlaceholder": "Waarom deze koppeling fout is",
-        "confirm": "Koppeling ongedaan maken",
+        "confirm": "Intrekken",
         "cancel": "Annuleren",
-        "done": "De koppeling is ongedaan gemaakt. De records worden die persoon niet meer getoond.",
-        "note": "De records, hun bron en hun status blijven precies zoals ze zijn. Alleen die persoon ziet ze niet meer.",
+        "done": "Ingetrokken. De persoon krijgt bericht.",
+        "note": "Gegevens die de persoon heeft geaccepteerd, blijven in diens geschiedenis. Alleen een nog niet geaccepteerd aanbod kan worden ingetrokken.",
         "reasonRequired": "Geef een reden op.",
-        "notLinked": "Deze persoon is niet gekoppeld."
+        "notLinked": "Deze persoon is niet gekoppeld.",
+        "personConfirmed": "De persoon heeft deze gegevens geaccepteerd. Ze horen bij diens werkgeschiedenis en alleen die persoon kan ze verwijderen."
       },
       "errors": {
         "auth": "Log opnieuw in.",
@@ -19022,8 +19025,10 @@
         "error": "Het is niet gelukt. Probeer het opnieuw.",
         "alreadyLinked": "Dit record is al gekoppeld.",
         "awaitingDecision": "Iemand heeft de vorige link al geopend. Beantwoord hem eerst.",
-        "rateLimited": "Te veel links voor vandaag. Probeer het morgen."
-      }
+        "rateLimited": "Te veel links voor vandaag. Probeer het morgen.",
+        "invalidEmail": "Vul een geldig e-mailadres in."
+      },
+      "recipientLabel": "Diens e-mailadres"
     }
   },
   "peopleImport": {
@@ -21203,28 +21208,30 @@
     "allCountries": "Alle landen"
   },
   "historyClaim": {
-    "title": "Uw werkverleden bij een vorige werkgever",
-    "organization": "{name} bewaarde een record van werk dat u daar deed.",
-    "explain": "Er wordt nog niets getoond of toegevoegd: het bedrijf bevestigt dat u de persoon in het record bent, en daarna accepteert of weigert u het op uw eigen profiel.",
-    "disclosure": "Als u doorgaat, ziet {name} uw naam en e-mailadres.",
+    "title": "Werkgeschiedenis van een organisatie",
+    "organization": "{name} heeft gegevens over werk dat u daar deed.",
+    "explain": "Als u doorgaat en de organisatie bevestigt dat u het bent, verschijnen deze gegevens in uw profiel. U beslist of u ze accepteert. Eenmaal geaccepteerd horen ze bij uw werkgeschiedenis en kunt alleen u ze verwijderen. U krijgt geen toegang tot andere gegevens van de organisatie.",
+    "disclosure": "{name} ziet uw naam en e-mailadres om te bevestigen dat u het bent.",
     "redeem": "Dit ben ik",
     "redeeming": "Versturen…",
-    "redeemedTitle": "Naar het bedrijf gestuurd",
-    "redeemedHint": "Zij bevestigen dat u de persoon in het record bent. Daarna komt het record naar uw profiel, waar u het accepteert of weigert.",
-    "waitingForOrganization": "Het bedrijf controleert of u de persoon in het record bent.",
-    "rejectedByOrganization": "Het bedrijf heeft deze koppeling niet bevestigd. Als dat een vergissing is, neem dan rechtstreeks contact op.",
-    "unavailable": "Deze link werkt niet. Hij is misschien gebruikt, ingetrokken of verlopen.",
-    "unnamedOrganization": "Een bedrijf",
+    "redeemedTitle": "Verstuurd naar de organisatie",
+    "redeemedHint": "De organisatie bevestigt dat u het bent. Daarna verschijnen de gegevens in uw profiel, waar u ze accepteert of weigert.",
+    "waitingForOrganization": "De organisatie controleert of u het bent.",
+    "rejectedByOrganization": "De organisatie heeft niet bevestigd dat u het bent. Is dat een vergissing, neem dan rechtstreeks contact op.",
+    "unavailable": "Deze link werkt niet meer. Hij is mogelijk gebruikt, ingetrokken of verlopen.",
+    "unnamedOrganization": "Een organisatie",
     "errors": {
       "auth": "Log opnieuw in.",
       "unavailable": "Deze link werkt niet meer.",
       "emailNotVerified": "Bevestig eerst uw e-mailadres en open deze link daarna opnieuw.",
       "creatorCannotRedeem": "Deze link heeft u zelf gemaakt, dus hij is niet voor u.",
       "noWorkerProfile": "Maak eerst uw profiel af en open deze link daarna opnieuw.",
-      "alreadyOnRoster": "U staat al op de lijst van dit bedrijf.",
+      "alreadyOnRoster": "U staat al op de lijst van deze organisatie.",
       "rateLimited": "Te veel pogingen vandaag. Probeer het morgen.",
       "needsMigration": "Deze functie is nog niet beschikbaar.",
-      "error": "Het is niet gelukt. Probeer het opnieuw."
-    }
+      "error": "Het is niet gelukt. Probeer het opnieuw.",
+      "wrongAccount": "Deze link is gemaakt voor een ander e-mailadres. Log in met het adres dat u aan de organisatie gaf."
+    },
+    "wrongAccount": "Deze link is gemaakt voor een ander e-mailadres. Log in met het adres dat u aan de organisatie gaf."
   }
 }

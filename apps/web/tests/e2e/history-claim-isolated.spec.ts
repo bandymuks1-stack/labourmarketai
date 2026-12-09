@@ -24,16 +24,19 @@ import {
  * DIFFERENT e-mail address, and ends up seeing that work in their own history
  * as a FORMER employer — after, and only after, four acts by two parties:
  *
- *   H-1  the company's manager gives a one-time link for that roster row;
- *   H-2  a bystander who is forwarded the link learns nothing from it;
+ *   H-1  the company's manager gives a one-time link for that roster row,
+ *        made for the ONE address the person gave them;
+ *   H-2  a bystander who is forwarded the link learns nothing and cannot use it;
  *   H-3  the person signs up with another address and says "this is me";
  *   H-4  the company sees who came and confirms it;
  *   H-5  the person accepts on their own profile — and only now is the
  *        organization's history theirs to read, as ORGANIZATION-REPORTED,
  *        with the employer shown as FORMER (no active relationship exists);
  *   H-6  every record is exactly what it was: count, state, supplier, hours;
- *   H-7  reversal, by the person and by the company, closes the access again
- *        and leaves every record and the audit trail standing;
+ *   H-7  the company cannot take back history the person accepted; the person
+ *        can, and the company is told; the company can withdraw an offer the
+ *        person has not accepted, and the person is told. Every record and the
+ *        audit trail stand;
  *   H-8  a current employee of the same company is unaffected throughout.
  *
  * A pass here is PASS_CI_ONLY, never a production verification.
@@ -186,6 +189,8 @@ test("H-1. a company holds recorded work for somebody who no longer works there"
   await mgr.goto(`${BASE}/en/dashboard/company/people?view=import`);
   const offer = mgr.getByTestId(`history-claim-offer-${s.personId}`);
   await expect(offer, "the control is offered for an unlinked roster row").toBeVisible({ timeout: 30_000 });
+  // The link is made for the address the person gave: a NEW one, not the old.
+  await mgr.getByTestId(`history-claim-email-${s.personId}`).fill(EX_NEW);
   await offer.click();
   const link = mgr.getByTestId(`history-claim-link-${s.personId}`);
   await expect(link, "the link is shown once").toBeVisible({ timeout: 30_000 });
@@ -221,41 +226,22 @@ test("H-2. a bystander who is forwarded the link learns nothing and cannot use i
 
   await oth.goto(local(s.claimLink));
   await expect(oth.getByTestId("history-claim-page")).toBeVisible({ timeout: 30_000 });
+  // Holding the link is not enough: it was made for another address.
+  await expect(oth.getByTestId("history-claim-wrong-account"), "told only that it is not theirs").toBeVisible();
   const main = oth.locator("body");
-  await expect(main, "the company's name is said").toContainText(CO_ORG);
-  await expect(main, "the roster person's name is NOT").not.toContainText(ROSTER_NAME);
+  await expect(main, "not even the company's name is said").not.toContainText(CO_ORG);
+  await expect(main, "nor the roster person's name").not.toContainText(ROSTER_NAME);
   await expect(main, "nor any hours").not.toContainText("1680");
   await expect(main, "nor any date of the record").not.toContainText("2019-03-01");
-  // Before the button it says what pressing it does: the company will see
-  // who came, by name and e-mail.
-  await expect(oth.getByTestId("history-claim-disclosure"), "the consequence is said first").toContainText(CO_ORG);
-
-  // A bystander CAN press it — and that is the point of the next step: the
-  // company, not the link, decides who the record is about.
-  await oth.getByTestId("history-claim-redeem").click();
-  await expectRedeemed(oth);
-  expect(linkState(), "redeeming links nobody").toBe("unlinked/-/-");
-  expect(fingerprint(), "and changes no record").toBe(FP0);
-
-  // The company rejects them, and the link is spent: the real person needs a new one.
-  const mgr = as(MGR);
-  await mgr.goto(`${BASE}/en/dashboard/company/people?view=import`);
-  const claimId = sql<{ id: string }>(
-    `select id from public.organization_person_history_claims
-      where organization_person_id = ${lit(s.personId)} and status = 'redeemed'`,
-  )[0]!.id;
-  await expect(
-    mgr.getByTestId(`history-claim-redeemer-${claimId}`),
-    "the company is told WHO came, by name and address",
-  ).toContainText(OTH);
-  await mgr.getByTestId(`history-claim-reject-${claimId}`).click();
-  await expect(mgr.getByTestId("history-claim-decided")).toBeVisible({ timeout: 30_000 });
+  await expect(oth.getByTestId("history-claim-redeem"), "and there is nothing to press").toHaveCount(0);
+  expect(linkState(), "nothing is linked").toBe("unlinked/-/-");
+  expect(fingerprint(), "and no record changed").toBe(FP0);
   expect(
     sql<{ status: string }>(
-      `select status from public.organization_person_history_claims where id = ${lit(claimId)}`,
-    )[0]!.status,
-  ).toBe("rejected");
-  expect(linkState(), "a rejected claim links nobody").toBe("unlinked/-/-");
+      `select status from public.organization_person_history_claims where organization_person_id = ${lit(s.personId)}`,
+    ),
+    "the link is still waiting for the person it names",
+  ).toEqual([{ status: "open" }]);
 });
 
 // ── H-3 / H-4 / H-5 ─────────────────────────────────────────────────────────
@@ -263,15 +249,7 @@ test("H-2. a bystander who is forwarded the link learns nothing and cannot use i
 test("H-3/H-4/H-5. the former worker joins with ANOTHER address, is confirmed, and accepts", async ({
   browser,
 }) => {
-  // A new link for the real person.
   const mgr = as(MGR);
-  await mgr.goto(`${BASE}/en/dashboard/company/people?view=import`);
-  await mgr.getByTestId(`history-claim-offer-${s.personId}`).click();
-  const link = mgr.getByTestId(`history-claim-link-${s.personId}`);
-  await expect(link).toBeVisible({ timeout: 30_000 });
-  const second = (await link.inputValue()).trim();
-  expect(second, "a fresh link, not the spent one").not.toBe(s.claimLink);
-  s.claimLink = second;
 
   // The person signs up with an address the company never knew.
   const ex = await fresh(browser, EX_NEW);
@@ -284,6 +262,11 @@ test("H-3/H-4/H-5. the former worker joins with ANOTHER address, is confirmed, a
 
   await ex.goto(local(s.claimLink));
   await expect(ex.getByTestId("history-claim-page")).toBeVisible({ timeout: 30_000 });
+  await expect(ex.getByTestId("history-claim-organization"), "the person it names is told whose record").toContainText(CO_ORG);
+  // Before the button it says what pressing it does: the company will see
+  // who came, by name and e-mail.
+  await expect(ex.getByTestId("history-claim-disclosure"), "the consequence is said first").toContainText(CO_ORG);
+  await expect(ex.locator("body"), "but never the roster person's name").not.toContainText(ROSTER_NAME);
   await ex.getByTestId("history-claim-redeem").click();
   await expectRedeemed(ex);
   expect(linkState(), "saying 'this is me' links nothing yet").toBe("unlinked/-/-");
@@ -388,9 +371,15 @@ test("H-6. every record is exactly what it was, and nobody else can read it", as
 
 // ── H-7 ─────────────────────────────────────────────────────────────────────
 
-test("H-7. reversal by the person and by the company closes the access, keeping everything", async () => {
+test("H-7. only the person can take back accepted history; each side is told when a link ends", async () => {
   const ex = as(EX_NEW);
   const mgr = as(MGR);
+
+  // History the person accepted is theirs: the company has no control over it
+  // (owner decision 2026-12-09 #1).
+  await mgr.goto(`${BASE}/en/dashboard/company/people?view=import`);
+  await expect(mgr.getByTestId("organization-roster-section").first(), "the roster is rendered").toBeVisible({ timeout: 30_000 });
+  await expect(mgr.getByTestId(`roster-unlink-open-${s.personId}`), "no control to take it back").toHaveCount(0);
 
   // The person's own reversal, through the existing control. It lives inside
   // the profile's organization-history disclosure, which starts closed.
@@ -408,8 +397,22 @@ test("H-7. reversal by the person and by the company closes the access, keeping 
   expect(await exReadsRecords(), "the records are no longer theirs to read").toBe(0);
   expect(fingerprint(), "and every record still stands").toBe(FP0);
 
-  // Linked again, then reversed by the company.
+  // The company is told the person withdrew.
+  await expect
+    .poll(
+      () =>
+        sql<{ n: number }>(
+          `select count(*)::int as n from public.notification_events
+            where recipient_profile_id = ${lit(s.mgrId)} and event_type = 'history_link_withdrawn'
+              and entity_id = ${lit(s.personId)}`,
+        )[0]!.n,
+      { message: "the company hears of the withdrawal", timeout: 30_000 },
+    )
+    .toBe(1);
+
+  // Offered again; the company then withdraws the offer before it is accepted.
   await mgr.goto(`${BASE}/en/dashboard/company/people?view=import`);
+  await mgr.getByTestId(`history-claim-email-${s.personId}`).fill(EX_NEW);
   await mgr.getByTestId(`history-claim-offer-${s.personId}`).click();
   const link = mgr.getByTestId(`history-claim-link-${s.personId}`);
   await expect(link).toBeVisible({ timeout: 30_000 });
@@ -423,24 +426,27 @@ test("H-7. reversal by the person and by the company closes the access, keeping 
   await mgr.goto(`${BASE}/en/dashboard/company/people?view=import`);
   await mgr.getByTestId(`history-claim-approve-${claimId}`).click();
   await expect(mgr.getByTestId("history-claim-decided")).toBeVisible({ timeout: 30_000 });
-  await ex.goto(`${BASE}/en/dashboard/profile`);
-  await ex
-    .locator('[data-testid="roster-link-offer"][data-person-id="' + s.personId + '"]')
-    .locator('button[name="decision"][value="accept"]')
-    .click();
-  await expect.poll(() => linkState(), { timeout: 30_000 }).toBe(`linked/worker_confirmed/${s.exId}`);
+  await expect.poll(() => linkState(), { timeout: 30_000 }).toBe(`link_proposed/manager_offer/${s.exId}`);
 
   await mgr.goto(`${BASE}/en/dashboard/company/people?view=import`);
   await mgr.getByTestId(`roster-unlink-open-${s.personId}`).click();
-  await mgr.getByTestId(`roster-unlink-reason-${s.personId}`).fill("QA-SYNTHETIC: linked to the wrong person");
+  await mgr.getByTestId(`roster-unlink-reason-${s.personId}`).fill("QA-SYNTHETIC: offered to the wrong person");
   await mgr.getByTestId(`roster-unlink-confirm-${s.personId}`).click();
-  // The page re-reads the roster after the action, and an unlinked row has no
-  // unlink control left to say "done" in: the row itself now reads unlinked.
   await expect
-    .poll(() => linkState(), { message: "the company's reversal unlinks the row", timeout: 30_000 })
+    .poll(() => linkState(), { message: "the company withdraws its unaccepted offer", timeout: 30_000 })
     .toBe("unlinked/-/-");
-  await expect(mgr.getByTestId(`roster-unlink-open-${s.personId}`)).toHaveCount(0, { timeout: 30_000 });
-  expect(await exReadsRecords(), "and closes the person's access").toBe(0);
+  await expect
+    .poll(
+      () =>
+        sql<{ n: number }>(
+          `select count(*)::int as n from public.notification_events
+            where recipient_profile_id = ${lit(s.exId)} and event_type = 'history_link_ended'
+              and entity_id = ${lit(s.personId)}`,
+        )[0]!.n,
+      { message: "the person hears the offer was withdrawn", timeout: 30_000 },
+    )
+    .toBe(1);
+  expect(await exReadsRecords(), "nothing was theirs to read").toBe(0);
   expect(fingerprint(), "every record still stands after both reversals").toBe(FP0);
   expect(
     sql<{ n: number }>(
@@ -455,10 +461,10 @@ test("H-7. reversal by the person and by the company closes the access, keeping 
       `select count(*)::int as n from public.organization_person_history_claims
         where organization_person_id = ${lit(s.personId)}`,
     )[0]!.n,
-    // One offer in H-1 (redeemed by the bystander, rejected), one in H-3
-    // (approved, accepted), one in H-7 (approved, accepted, then reversed).
-    "no claim row was deleted: three offers, three rows",
-  ).toBe(3);
+    // One offer in H-1 (approved and accepted in H-3), one in H-7 (approved,
+    // then withdrawn by the company before it was accepted).
+    "no claim row was deleted: two offers, two rows",
+  ).toBe(2);
 });
 
 // ── H-8 ─────────────────────────────────────────────────────────────────────

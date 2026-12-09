@@ -412,7 +412,9 @@
         "event_candidate_offer_received": "Agentuur pakkus teie vajadusele kandidaadi",
         "event_candidate_offer_answered": "Teie pakutud kandidaadile vastati",
         "event_candidate_offer_answered_accepted": "Teie pakutud kandidaat võeti vastu",
-        "event_candidate_offer_answered_declined": "Teie pakutud kandidaat lükati tagasi"
+        "event_candidate_offer_answered_declined": "Teie pakutud kandidaat lükati tagasi",
+        "event_history_link_ended": "Organisatsioon võttis tagasi pakkumise teie salvestatud töö kohta",
+        "event_history_link_withdrawn": "Inimene eemaldas teie organisatsiooni kirjed oma tööajaloost"
       },
       "email": {
         "open": "Ava LabourMarket.ai-s:",
@@ -8600,34 +8602,36 @@
     }
   },
   "historyClaim": {
-    "title": "[EN] Your work history at a former employer",
-    "organization": "[EN] {name} kept a record of work you did there.",
-    "explain": "[EN] Nothing is shown or added yet: the company then confirms that you are the person in the record, and after that you accept or refuse it on your own profile.",
-    "disclosure": "Jätkamisel näeb {name} teie nime ja e-posti aadressi.",
+    "title": "Tööajalugu organisatsioonilt",
+    "organization": "Organisatsioonil {name} on kirjed teie seal tehtud töö kohta.",
+    "explain": "Kui jätkate ja organisatsioon kinnitab, et see olete teie, ilmuvad need kirjed teie profiilile. Kas need vastu võtta, otsustate teie. Vastu võetuna on need osa teie tööajaloost ja eemaldada saate neid ainult teie. Juurdepääsu organisatsiooni muudele andmetele te ei saa.",
+    "disclosure": "Jätkamisel näeb {name} teie nime ja e-posti aadressi, et kinnitada, et see olete teie.",
     "redeem": "See olen mina",
     "redeeming": "[EN] Sending…",
-    "redeemedTitle": "[EN] Sent to the company",
-    "redeemedHint": "[EN] They will confirm that you are the person in the record. When they do, the record comes to your profile, where you accept or refuse it.",
-    "waitingForOrganization": "[EN] The company is checking that you are the person in the record.",
-    "rejectedByOrganization": "[EN] The company did not confirm this link. If that is a mistake, ask them directly.",
-    "unavailable": "[EN] This link does not work. It may have been used, taken back, or it may have expired.",
-    "unnamedOrganization": "[EN] A company",
+    "redeemedTitle": "Saadetud organisatsioonile",
+    "redeemedHint": "Organisatsioon kinnitab, et see olete teie. Seejärel ilmuvad kirjed teie profiilile, kus te need vastu võtate või tagasi lükkate.",
+    "waitingForOrganization": "Organisatsioon kontrollib, kas see olete teie.",
+    "rejectedByOrganization": "Organisatsioon ei kinnitanud, et see olete teie. Kui see on viga, võtke temaga otse ühendust.",
+    "unavailable": "See link ei tööta enam. Võib-olla on seda juba kasutatud, see on tagasi võetud või aegunud.",
+    "unnamedOrganization": "Organisatsioon",
     "errors": {
       "auth": "[EN] Please sign in again.",
       "unavailable": "[EN] This link does not work any more.",
       "emailNotVerified": "[EN] Confirm your e-mail address first, then open this link again.",
       "creatorCannotRedeem": "[EN] This link was made by you, so it is not for you.",
       "noWorkerProfile": "[EN] Finish setting up your profile first, then open this link again.",
-      "alreadyOnRoster": "[EN] You are already on this company’s list.",
+      "alreadyOnRoster": "Te olete juba selle organisatsiooni nimekirjas.",
       "rateLimited": "[EN] Too many attempts today. Try again tomorrow.",
       "needsMigration": "[EN] This function is not available yet.",
-      "error": "[EN] It did not work. Try again."
-    }
+      "error": "[EN] It did not work. Try again.",
+      "wrongAccount": "See link on loodud teise e-posti aadressi jaoks. Logige sisse aadressiga, mille andsite organisatsioonile."
+    },
+    "wrongAccount": "See link on loodud teise e-posti aadressi jaoks. Logige sisse aadressiga, mille andsite organisatsioonile."
   },
   "organizationRoster": {
     "historyClaim": {
       "title": "Ajaloolingid endistele töötajatele",
-      "intro": "[EN] A person who no longer works here cannot be invited as an employee. Give them a one-time link instead: they open it, you confirm who came, and they accept on their own profile.",
+      "intro": "Inimene, kes siin enam ei tööta, saab üle võtta tema kohta salvestatud töö. Sisestage e-posti aadress, mida ta kasutab: link töötab ainult selle aadressiga. Teie kinnitate, kes selle avas, ja inimene võtab kirjed vastu oma profiilis.",
       "none": "[EN] No history links are open.",
       "unavailable": "[EN] The history links could not be loaded. Try again.",
       "waiting": "[EN] Waiting for your answer",
@@ -8645,19 +8649,20 @@
       "expires": "[EN] Valid until {date}.",
       "offer": "Anna ajalooling",
       "offering": "[EN] Preparing…",
-      "created": "[EN] Link ready. Hand it to that person.",
+      "created": "Link on valmis. Saatke see sellele aadressile.",
       "linkLabel": "[EN] One-time history link",
       "onceOnly": "[EN] It is shown once and works once.",
       "unlink": {
-        "open": "[EN] Undo this link",
+        "open": "Võta pakkumine tagasi",
         "reasonLabel": "[EN] Reason",
         "reasonPlaceholder": "[EN] Why this link is wrong",
-        "confirm": "[EN] Undo the link",
+        "confirm": "Võta tagasi",
         "cancel": "[EN] Cancel",
-        "done": "[EN] The link is undone. The records are no longer shown to that person.",
-        "note": "[EN] The records, their source and their state stay exactly as they are. Only that person stops seeing them.",
+        "done": "Tagasi võetud. Inimest teavitatakse.",
+        "note": "Inimese vastu võetud kirjed jäävad tema ajalukku. Tagasi saab võtta ainult veel vastu võtmata pakkumise.",
         "reasonRequired": "[EN] Please give a reason.",
-        "notLinked": "[EN] This person is not linked."
+        "notLinked": "[EN] This person is not linked.",
+        "personConfirmed": "Inimene on need kirjed vastu võtnud. Need on osa tema tööajaloost ja eemaldada saab neid ainult tema."
       },
       "errors": {
         "auth": "[EN] Please sign in again.",
@@ -8672,8 +8677,10 @@
         "error": "[EN] It did not work. Try again.",
         "alreadyLinked": "[EN] This record is already linked.",
         "awaitingDecision": "[EN] Somebody has already opened the previous link. Answer them first.",
-        "rateLimited": "[EN] Too many links for today. Try again tomorrow."
-      }
+        "rateLimited": "[EN] Too many links for today. Try again tomorrow.",
+        "invalidEmail": "Sisestage kehtiv e-posti aadress."
+      },
+      "recipientLabel": "Tema e-posti aadress"
     }
   }
 }

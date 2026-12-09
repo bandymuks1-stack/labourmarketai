@@ -13,7 +13,8 @@ import {
 /**
  * "This person no longer works here — give them their history."
  *
- * One press makes a one-time link for THIS roster row. The link is shown
+ * One press makes a one-time link for THIS roster row and the ONE address it
+ * is for (only that person, signed in and verified, may open it). The link is shown
  * once, because the raw token is kept nowhere: the manager hands it to the
  * person. It links nothing by itself — the person opens it, the organization
  * confirms who came, and then the person accepts on their own profile.
@@ -28,6 +29,7 @@ export function HistoryClaimOfferForm({
   labels: {
     readonly offer: string;
     readonly offering: string;
+    readonly recipientLabel: string;
     readonly created: string;
     readonly linkLabel: string;
     readonly onceOnly: string;
@@ -69,6 +71,19 @@ export function HistoryClaimOfferForm({
       <input type="hidden" name="person_id" value={personId} />
       <input type="hidden" name="locale" value={locale} />
       <div className="flex flex-wrap items-center gap-2">
+        {/* The ONE address the link is for: only that person, signed in and
+            verified, may open it (owner decision 2026-12-09 #2). */}
+        <Input
+          type="email"
+          name="recipient_email"
+          required
+          autoComplete="off"
+          aria-label={labels.recipientLabel}
+          placeholder={labels.recipientLabel}
+          maxLength={320}
+          className="min-w-0 sm:w-72"
+          data-testid={`history-claim-email-${personId}`}
+        />
         <Button
           type="submit"
           variant="secondary"

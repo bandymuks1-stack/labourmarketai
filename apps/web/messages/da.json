@@ -5151,7 +5151,9 @@
         "event_candidate_offer_received": "Et bureau har foreslået en kandidat til dit behov",
         "event_candidate_offer_answered": "Den kandidat, du foreslog, er besvaret",
         "event_candidate_offer_answered_accepted": "Den kandidat, du foreslog, er accepteret",
-        "event_candidate_offer_answered_declined": "Den kandidat, du foreslog, er afvist"
+        "event_candidate_offer_answered_declined": "Den kandidat, du foreslog, er afvist",
+        "event_history_link_ended": "En organisation trak sit tilbud om dit registrerede arbejde tilbage",
+        "event_history_link_withdrawn": "En person fjernede din organisations oplysninger fra sin arbejdshistorik"
       },
       "label": "Mine notifikationer",
       "emptyTitle": "Intet kræver din opmærksomhed lige nu.",
@@ -18512,7 +18514,7 @@
     "openHistory": "Åbn historik",
     "historyClaim": {
       "title": "Historiklinks til tidligere medarbejdere",
-      "intro": "En person, der ikke længere arbejder her, kan ikke inviteres som medarbejder. Giv vedkommende et engangslink i stedet: personen åbner det, du bekræfter, hvem der kom, og personen accepterer på sin egen profil.",
+      "intro": "En person, der ikke længere arbejder her, kan overtage det arbejde, der er registreret om vedkommende. Indtast den e-mailadresse, personen bruger: linket virker kun for den adresse. Du bekræfter, hvem der åbnede det, og personen accepterer oplysningerne på sin egen profil.",
       "none": "Ingen historiklinks er åbne.",
       "unavailable": "Historiklinkene kunne ikke indlæses. Prøv igen.",
       "waiting": "Venter på dit svar",
@@ -18530,19 +18532,20 @@
       "expires": "Gyldigt til {date}.",
       "offer": "Giv et historiklink",
       "offering": "Forbereder…",
-      "created": "Linket er klar. Giv det til personen.",
+      "created": "Linket er klar. Send det til den adresse.",
       "linkLabel": "Engangslink til historikken",
       "onceOnly": "Det vises én gang og virker én gang.",
       "unlink": {
-        "open": "Fortryd koblingen",
+        "open": "Træk tilbuddet tilbage",
         "reasonLabel": "Begrundelse",
         "reasonPlaceholder": "Hvorfor koblingen er forkert",
-        "confirm": "Fortryd koblingen",
+        "confirm": "Træk tilbage",
         "cancel": "Annuller",
-        "done": "Koblingen er fortrudt. Posterne vises ikke længere for personen.",
-        "note": "Posterne, deres kilde og deres status forbliver præcis, som de er. Kun den person holder op med at se dem.",
+        "done": "Trukket tilbage. Personen får besked.",
+        "note": "Oplysninger, som personen har accepteret, bliver i vedkommendes historik. Kun et tilbud, der ikke er accepteret, kan trækkes tilbage.",
         "reasonRequired": "Angiv en begrundelse.",
-        "notLinked": "Denne person er ikke koblet."
+        "notLinked": "Denne person er ikke koblet.",
+        "personConfirmed": "Personen har accepteret oplysningerne. De er en del af vedkommendes arbejdshistorik, og kun personen selv kan fjerne dem."
       },
       "errors": {
         "auth": "Log ind igen.",
@@ -18557,8 +18560,10 @@
         "error": "Det lykkedes ikke. Prøv igen.",
         "alreadyLinked": "Denne post er allerede koblet.",
         "awaitingDecision": "Nogen har allerede åbnet det forrige link. Svar personen først.",
-        "rateLimited": "For mange links i dag. Prøv igen i morgen."
-      }
+        "rateLimited": "For mange links i dag. Prøv igen i morgen.",
+        "invalidEmail": "Indtast en gyldig e-mailadresse."
+      },
+      "recipientLabel": "Personens e-mailadresse"
     }
   },
   "peopleImport": {
@@ -20738,28 +20743,30 @@
     "allCountries": "Alle lande"
   },
   "historyClaim": {
-    "title": "Din arbejdshistorik hos en tidligere arbejdsgiver",
-    "organization": "{name} har gemt en post om arbejde, du udførte der.",
-    "explain": "Intet vises eller tilføjes endnu: virksomheden bekræfter derefter, at du er personen i posten, og bagefter accepterer eller afviser du den på din egen profil.",
-    "disclosure": "Hvis du fortsætter, kan {name} se dit navn og din e-mailadresse.",
+    "title": "Arbejdshistorik fra en organisation",
+    "organization": "{name} har oplysninger om arbejde, du udførte der.",
+    "explain": "Hvis du fortsætter, og organisationen bekræfter, at det er dig, vises oplysningerne på din profil. Du bestemmer, om du accepterer dem. Når de er accepteret, er de en del af din arbejdshistorik, og kun du kan fjerne dem. Du får ikke adgang til organisationens øvrige data.",
+    "disclosure": "{name} kan se dit navn og din e-mailadresse for at bekræfte, at det er dig.",
     "redeem": "Det er mig",
     "redeeming": "Sender…",
-    "redeemedTitle": "Sendt til virksomheden",
-    "redeemedHint": "Virksomheden bekræfter, at du er personen i posten. Når det sker, kommer posten til din profil, hvor du accepterer eller afviser den.",
-    "waitingForOrganization": "Virksomheden tjekker, at du er personen i posten.",
-    "rejectedByOrganization": "Virksomheden bekræftede ikke denne kobling. Hvis det er en fejl, så spørg dem direkte.",
-    "unavailable": "Dette link virker ikke. Det kan være brugt, trukket tilbage eller udløbet.",
-    "unnamedOrganization": "En virksomhed",
+    "redeemedTitle": "Sendt til organisationen",
+    "redeemedHint": "Organisationen bekræfter, at det er dig. Derefter vises oplysningerne på din profil, hvor du accepterer eller afviser dem.",
+    "waitingForOrganization": "Organisationen tjekker, at det er dig.",
+    "rejectedByOrganization": "Organisationen bekræftede ikke, at det er dig. Hvis det er en fejl, så kontakt den direkte.",
+    "unavailable": "Linket virker ikke længere. Det kan være brugt, trukket tilbage eller udløbet.",
+    "unnamedOrganization": "En organisation",
     "errors": {
       "auth": "Log ind igen.",
       "unavailable": "Dette link virker ikke længere.",
       "emailNotVerified": "Bekræft først din e-mailadresse, og åbn så linket igen.",
       "creatorCannotRedeem": "Du har selv lavet dette link, så det er ikke til dig.",
       "noWorkerProfile": "Gør først din profil færdig, og åbn så linket igen.",
-      "alreadyOnRoster": "Du er allerede på virksomhedens liste.",
+      "alreadyOnRoster": "Du er allerede på organisationens liste.",
       "rateLimited": "For mange forsøg i dag. Prøv igen i morgen.",
       "needsMigration": "Denne funktion er ikke tilgængelig endnu.",
-      "error": "Det lykkedes ikke. Prøv igen."
-    }
+      "error": "Det lykkedes ikke. Prøv igen.",
+      "wrongAccount": "Linket er oprettet til en anden e-mailadresse. Log ind med den adresse, du gav organisationen."
+    },
+    "wrongAccount": "Linket er oprettet til en anden e-mailadresse. Log ind med den adresse, du gav organisationen."
   }
 }

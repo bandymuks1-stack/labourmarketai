@@ -38,8 +38,9 @@
 -- no worker row is created or changed: no work relationship arises. No
 -- organization_evidence_* row is inserted, updated or deleted: the history,
 -- its provenance and its state are exactly what they were. No name or e-mail
--- is ever compared to decide a link. No existing policy or trigger is altered
--- or dropped. ONE existing function is extended, not replaced in kind:
+-- is ever compared to decide a link: the address a manager names only says
+-- who may OPEN the link. No existing policy or trigger is altered or dropped;
+-- notification_events' type CHECK gains two types (strict superset). ONE existing function is extended, not replaced in kind:
 -- my_historical_organization_names_v2 also names an organization whose roster
 -- OFFER to the caller is open (see WHO NAMED ME); its confirmed-link and
 -- engagement arms are unchanged, and the rollback restores it verbatim.
@@ -57,6 +58,11 @@ create table if not exists public.organization_person_history_claims (
   organization_id        uuid not null,
   organization_person_id uuid not null,
   token_hash             text not null unique check (token_hash ~ '^[0-9a-f]{64}$'),
+  -- The ONE address the claim is for, as the SHA-256 digest of its lower-case
+  -- form: holding the link is never enough (owner decision 2026-12-09 #2);
+  -- only a signed-in person whose verified address is this one may use it.
+  -- The address itself is not stored.
+  recipient_email_hash   text not null check (recipient_email_hash ~ '^[0-9a-f]{64}$'),
   status                 text not null default 'open'
                            check (status in ('open','redeemed','approved','rejected','revoked','expired')),
   created_by             uuid references public.profiles(id) on delete set null,
@@ -111,8 +117,9 @@ grant select (id, organization_id, status, created_at, expires_at,
 -- The caller's app makes a random 256-bit token, keeps it for the link and
 -- sends only its SHA-256 digest here. The raw token is never stored.
 create or replace function public.create_roster_history_claim_v1(
-  p_person_id  uuid,
-  p_token_hash text
+  p_person_id       uuid,
+  p_token_hash      text,
+  p_recipient_email text
 ) returns jsonb
 language plpgsql
 security definer
@@ -124,12 +131,16 @@ declare
   v_state text;
   v_id    uuid;
   v_exp   timestamptz;
+  v_email text := lower(btrim(coalesce(p_recipient_email, '')));
 begin
   if uid is null then
     raise exception 'Not authenticated' using errcode = '42501';
   end if;
   if p_person_id is null or coalesce(p_token_hash, '') !~ '^[0-9a-f]{64}$' then
     return jsonb_build_object('outcome', 'invalid');
+  end if;
+  if char_length(v_email) > 320 or v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then
+    return jsonb_build_object('outcome', 'invalid_email');
   end if;
 
   -- One lock order everywhere (claim rows, then the roster row), as in
@@ -168,8 +179,8 @@ begin
    where organization_person_id = p_person_id and status = 'open';
 
   insert into public.organization_person_history_claims
-    (organization_id, organization_person_id, token_hash, created_by)
-  values (v_org, p_person_id, p_token_hash, uid)
+    (organization_id, organization_person_id, token_hash, recipient_email_hash, created_by)
+  values (v_org, p_person_id, p_token_hash, encode(sha256(convert_to(v_email, 'UTF8')), 'hex'), uid)
   returning id, expires_at into v_id, v_exp;
 
   insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
@@ -198,7 +209,7 @@ begin
   if uid is null then
     raise exception 'Not authenticated' using errcode = '42501';
   end if;
-  select c.id, c.status, c.expires_at, c.organization_id, c.redeemed_by_profile_id
+  select c.id, c.status, c.expires_at, c.organization_id, c.redeemed_by_profile_id, c.recipient_email_hash
     into v_c
     from public.organization_person_history_claims c
    where c.token_hash = encode(sha256(convert_to(coalesce(p_token, ''), 'UTF8')), 'hex');
@@ -213,6 +224,11 @@ begin
   end if;
   if v_c.status <> 'open' or v_c.expires_at <= now() then
     return jsonb_build_object('outcome', 'unavailable');
+  end if;
+  -- Somebody else holding the link learns nothing, not even the organization.
+  if encode(sha256(convert_to(lower(btrim(coalesce(auth.jwt() ->> 'email', ''))), 'UTF8')), 'hex')
+       <> v_c.recipient_email_hash then
+    return jsonb_build_object('outcome', 'wrong_account');
   end if;
   select coalesce(nullif(btrim(o.display_name), ''), nullif(btrim(o.legal_name), '')) into v_name
     from public.organizations o where o.id = v_c.organization_id;
@@ -265,6 +281,12 @@ begin
   -- The manager who made the link cannot be the person it is for.
   if v_c.created_by = uid then
     return jsonb_build_object('outcome', 'creator_cannot_redeem');
+  end if;
+  -- Holding the link is not enough: only the signed-in person whose verified
+  -- address is the one the claim was made for (checked above: verified).
+  if encode(sha256(convert_to(lower(btrim(coalesce(auth.jwt() ->> 'email', ''))), 'UTF8')), 'hex')
+       <> v_c.recipient_email_hash then
+    return jsonb_build_object('outcome', 'wrong_account');
   end if;
 
   select op.link_state into v_state
@@ -502,6 +524,13 @@ begin
   if v_state = 'unlinked' then
     return jsonb_build_object('outcome', 'not_linked');
   end if;
+  -- History the person has accepted is theirs (owner decision 2026-12-09 #1):
+  -- the organization can withdraw an offer or a link the person never
+  -- confirmed, never take back what they accepted. The person can, through
+  -- respond_to_roster_link_v1.
+  if v_state = 'linked' and v_method = 'worker_confirmed' then
+    return jsonb_build_object('outcome', 'person_confirmed');
+  end if;
 
   update public.organization_people
      set link_state = 'unlinked', link_method = null,
@@ -514,7 +543,7 @@ begin
     jsonb_build_object('organization_id', v_org, 'was_state', v_state, 'was_method', v_method,
                        'profile_id', v_profile, 'reason', v_reason));
 
-  return jsonb_build_object('outcome', 'unlinked');
+  return jsonb_build_object('outcome', 'unlinked', 'profile_id', v_profile, 'organization_id', v_org);
 end $function$;
 
 -- ── GDPR erasure (registry v3): what happens to a claim when a person's
@@ -582,9 +611,9 @@ as $function$
 $function$;
 
 -- A SECURITY DEFINER function never inherits a default EXECUTE grant: state each.
-revoke all on function public.create_roster_history_claim_v1(uuid, text) from public;
-revoke all on function public.create_roster_history_claim_v1(uuid, text) from anon;
-grant execute on function public.create_roster_history_claim_v1(uuid, text) to authenticated;
+revoke all on function public.create_roster_history_claim_v1(uuid, text, text) from public;
+revoke all on function public.create_roster_history_claim_v1(uuid, text, text) from anon;
+grant execute on function public.create_roster_history_claim_v1(uuid, text, text) to authenticated;
 revoke all on function public.get_roster_history_claim_preview_v1(text) from public;
 revoke all on function public.get_roster_history_claim_preview_v1(text) from anon;
 grant execute on function public.get_roster_history_claim_preview_v1(text) to authenticated;
@@ -606,3 +635,48 @@ grant execute on function public.unlink_roster_person_v1(uuid, text) to authenti
 revoke all on function public.my_historical_organization_names_v2(uuid[]) from public;
 revoke all on function public.my_historical_organization_names_v2(uuid[]) from anon;
 grant execute on function public.my_historical_organization_names_v2(uuid[]) to authenticated;
+
+-- ── NOTIFICATIONS: a link that ends is told to the other side ───────────────
+-- (owner decision 2026-12-09 #1). Strict CHECK superset of 20261111230000:
+--   history_link_ended      the organization withdrew an offer or an
+--                           unconfirmed link: the PERSON is told;
+--   history_link_withdrawn  the person withdrew their confirmed link: the
+--                           organization's managers are told.
+-- Entity: organization_person (already allowed). No RLS or grant change.
+alter table public.notification_events
+  drop constraint notification_events_type_check;
+alter table public.notification_events
+  add constraint notification_events_type_check check (event_type in (
+    'booking_proposed',
+    'booking_accepted',
+    'booking_declined',
+    'booking_withdrawn',
+    'absence_requested',
+    'absence_approved',
+    'absence_rejected',
+    'engagement_created',
+    'engagement_ended',
+    'workflow_step_pending',
+    'workflow_decided',
+    'workflow_delegated',
+    'workflow_escalated',
+    'document_ack_assigned',
+    'document_ack_completed',
+    'document_expiring',
+    'work_task_assigned',
+    'demand_interest_expressed',
+    'demand_interest_reviewed',
+    'weekly_digest',
+    'saved_search_match',
+    'invitation_accepted',
+    'job_alert',
+    'message_received',
+    'journal_review_decided',
+    'history_link_offered',
+    'team_offer_received',
+    'team_offer_answered',
+    'candidate_offer_received',
+    'candidate_offer_answered',
+    'history_link_ended',
+    'history_link_withdrawn'
+  ));
