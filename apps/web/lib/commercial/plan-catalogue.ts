@@ -16,7 +16,9 @@
  * behaviour: nothing reads it yet.
  *
  * Rules (owner constraints, pinned by guards):
- *   - NO money figure lives in code. The approved organization price stays in
+ *   - NO money figure lives in this file (person add-on display prices live
+ *     in lib/commercial/person-addon-prices.ts, see PERSON ADD-ONS below).
+ *     The approved organization price stays in
  *     `public.plans.price_eur_monthly` until the owner moves it; the catalogue
  *     only REFERENCES it (`source: "db"`). Moving it is a RED price-source change.
  *   - A Stripe price is never inferred from the DB figure. The Stripe amount,
@@ -560,14 +562,18 @@ export function getCatalogueEntry(slug: string): PlanCatalogueEntry | null {
 //   - consumer terms (B2C): prices are shown WITH VAT, a full refund ends the
 //     add-on, the chargeback hold applies (coordinator decisions 2026-12-09).
 //
-// NOTHING IS SOLD. The list below carries the RECOMMENDED first set from the
-// person add-on catalogue report (2026-12-09), every entry `deferred`: it may
-// not reach checkout and the resolver grants nothing for it. An entry turns
-// `sellable` only when the owner approves it and its price, the B2C terms are
-// published, and every `blockedBy` item is done (pinned by
-// lib/billing/person-addons-core.test.ts). As for the plans, NO money figure
-// lives here: the price is an `open` marker until the owner decides it; the
-// recommended figures are in the report and the PR, not in code.
+// NOTHING IS SOLD. The list below carries the first set from the person
+// add-on catalogue report (2026-12-09), every entry `deferred`: it may not
+// reach checkout and the resolver grants nothing for it. An entry turns
+// `sellable` only when the B2C terms are published and every `blockedBy` item
+// is done (pinned by lib/billing/person-addons-core.test.ts).
+//
+// PRICES (owner approval 2026-12-09, OI-197): each add-on's price is DECIDED.
+// The approved consumer figures (VAT included, B2C) are DISPLAY data in
+// lib/commercial/person-addon-prices.ts, referenced here by the marker below,
+// so this file stays figure-free. A display figure is never a charge
+// instruction: the amount charged is the Stripe price, whose id stays
+// env-configured (never inferred from the figure, never invented).
 // A test may inject a fixture; production code reads only this list.
 
 /** Who buys a product. `PlanAudience` plus the person buying for themself. */
@@ -597,8 +603,8 @@ export interface PersonAddOnProduct {
   readonly priceDisplay: "vat_inclusive";
   /** Subscription add-ons only until the one-time purchase ledger exists (RED step 8). */
   readonly billing: "subscription";
-  /** Where the price lives. `open` until the owner decides it; never a figure in code. */
-  readonly price: PriceSource;
+  /** Decided: the display figure lives in person-addon-prices.ts. `open` while undecided. */
+  readonly price: PersonAddOnPrice;
   /** What must exist before the add-on may become `sellable`. Empty = nothing left. */
   readonly blockedBy: readonly PersonAddOnBlocker[];
 }
@@ -614,21 +620,37 @@ export type PersonAddOnBlocker =
   /** `AI_PROVIDER_MODE=live` with an owner-approved provider (AI is off today). */
   | "ai_runtime_live"
   /** A per-person monthly euro meter over `usage_cost_events.profile_id`
-   *  with a free base allowance; today personal runs have only the global cap. */
+   *  with a free base allowance. The meter exists
+   *  (lib/billing/person-ai-allowance-core.ts) but its figures
+   *  (`PERSON_AI_ALLOWANCE` there) are open, so it counts and never refuses. */
   | "per_person_ai_meter"
   /** Owner egress grant for the person's own CV text to the translation provider. */
   | "cv_translation_egress_grant"
-  /** A translated rendering of the Living CV next to the original (never replacing it). */
+  /** A translated rendering of the Living CV next to the original (never
+   *  replacing it). The view path exists (lib/person-addons/cv-translation-core.ts);
+   *  what remains is the opt-in record and a provider under an egress grant. */
   | "cv_translation_rendering";
 
-const ADDON_PRICE_OPEN: OpenMarker = {
-  status: "open",
-  decision: "OI-197 owner price decision (person add-on catalogue report 2026-12-09)",
+/** A decided add-on price: the VAT-inclusive display figure lives in person-addon-prices.ts. */
+export interface DecidedPersonAddOnPrice {
+  readonly status: "decided";
+  readonly source: "person_addon_display_prices";
+  readonly vat: "included";
+  readonly provenance: string;
+}
+
+export type PersonAddOnPrice = DecidedPersonAddOnPrice | OpenMarker;
+
+const OWNER_APPROVED_PRICE: DecidedPersonAddOnPrice = {
+  status: "decided",
+  source: "person_addon_display_prices",
+  vat: "included",
+  provenance: "OI-197 owner price approval 2026-12-09 (VAT included)",
 };
 
-/** Blockers every consumer add-on shares while person billing is not launched. */
+/** Blockers every consumer add-on shares while person billing is not launched.
+ *  `owner_approval` is done: the owner approved the set and its prices 2026-12-09. */
 const CONSUMER_LAUNCH_BLOCKERS: readonly PersonAddOnBlocker[] = [
-  "owner_approval",
   "b2c_terms",
   "oss_vat_registration",
 ];
@@ -656,7 +678,7 @@ export const PERSON_ADDON_CATALOGUE: readonly PersonAddOnProduct[] = [
     grants: ["person_addon.ai_allowance_plus"],
     priceDisplay: "vat_inclusive",
     billing: "subscription",
-    price: ADDON_PRICE_OPEN,
+    price: OWNER_APPROVED_PRICE,
     blockedBy: [...CONSUMER_LAUNCH_BLOCKERS, "ai_runtime_live", "per_person_ai_meter"],
   },
   {
@@ -672,7 +694,26 @@ export const PERSON_ADDON_CATALOGUE: readonly PersonAddOnProduct[] = [
     grants: ["person_addon.cv_translations"],
     priceDisplay: "vat_inclusive",
     billing: "subscription",
-    price: ADDON_PRICE_OPEN,
+    price: OWNER_APPROVED_PRICE,
+    blockedBy: [
+      ...CONSUMER_LAUNCH_BLOCKERS,
+      "ai_runtime_live",
+      "per_person_ai_meter",
+      "cv_translation_egress_grant",
+      "cv_translation_rendering",
+    ],
+  },
+  {
+    // The two together: AI Plus + CV in more languages, one subscription.
+    slug: "person_ai_cv_bundle",
+    audience: "person",
+    kind: "addon",
+    launch: "deferred",
+    labelKey: "person_ai_cv_bundle",
+    grants: ["person_addon.ai_allowance_plus", "person_addon.cv_translations"],
+    priceDisplay: "vat_inclusive",
+    billing: "subscription",
+    price: OWNER_APPROVED_PRICE,
     blockedBy: [
       ...CONSUMER_LAUNCH_BLOCKERS,
       "ai_runtime_live",

@@ -4,6 +4,7 @@
  * passed in explicitly; the real catalogue holds only DEFERRED entries (the
  * recommended first set of the catalogue report 2026-12-09), so nothing is sold.
  */
+import { personAddOnDisplayPrice } from "@/lib/commercial/person-addon-prices";
 import { describe, expect, it } from "vitest";
 import {
   PERSON_ADDON_CATALOGUE,
@@ -76,17 +77,29 @@ const ACTIVE: BillingConfig = {
 };
 
 describe("catalogue (step 3): person audience + add-on kind, nothing sold", () => {
-  it("the real catalogue is the recommended first set, every entry DEFERRED, no figure in code", () => {
-    expect(PERSON_ADDON_CATALOGUE.map((a) => a.slug)).toEqual(["person_ai_plus", "person_cv_languages"]);
+  it("the real catalogue is the approved first set, every entry DEFERRED, owner-approved VAT-inclusive display prices", () => {
+    expect(PERSON_ADDON_CATALOGUE.map((a) => a.slug)).toEqual([
+      "person_ai_plus",
+      "person_cv_languages",
+      "person_ai_cv_bundle",
+    ]);
     for (const a of PERSON_ADDON_CATALOGUE) {
       expect(a.launch).toBe("deferred");
       expect(a.billing).toBe("subscription");
-      // The price is an owner decision: an open marker, never a number.
-      expect("status" in a.price && a.price.status).toBe("open");
-      expect(JSON.stringify(a.price)).not.toMatch(/\d+[.,]\d{2}|€|EUR \d/);
-      // A consumer add-on waits on owner approval, B2C terms and OSS VAT at least.
-      expect(a.blockedBy).toEqual(expect.arrayContaining(["owner_approval", "b2c_terms", "oss_vat_registration"]));
+      // Owner approval 2026-12-09: decided, VAT included; the figure lives in the display table.
+      expect(a.price).toMatchObject({ status: "decided", source: "person_addon_display_prices", vat: "included" });
+      expect(personAddOnDisplayPrice(a.slug)).toMatchObject({ currency: "EUR", vat: "included" });
+      // Never a Stripe id: the charged price stays env-configured.
+      expect(JSON.stringify([a, personAddOnDisplayPrice(a.slug)])).not.toMatch(/price_[A-Za-z0-9]{8,}|STRIPE_/);
+      // Owner approval is done; a consumer add-on still waits on B2C terms and OSS VAT.
+      expect(a.blockedBy).not.toContain("owner_approval");
+      expect(a.blockedBy).toEqual(expect.arrayContaining(["b2c_terms", "oss_vat_registration"]));
     }
+    const price = (slug: string) => personAddOnDisplayPrice(slug);
+    // AI Plus EUR 2.99 / month or EUR 24.99 / year; CV languages EUR 2.49; bundle EUR 3.99.
+    expect(price("person_ai_plus")).toMatchObject({ monthlyCents: 299, yearlyCents: 2499 });
+    expect(price("person_cv_languages")).toMatchObject({ monthlyCents: 249, yearlyCents: null });
+    expect(price("person_ai_cv_bundle")).toMatchObject({ monthlyCents: 399, yearlyCents: null });
     expect(getPersonAddOn("test_fixture_addon")).toBeNull();
     expect(isPersonAddOnKey("test_fixture_addon")).toBe(false);
   });
@@ -94,6 +107,10 @@ describe("catalogue (step 3): person audience + add-on kind, nothing sold", () =
   it("the first set grants only its own capacities (AI allowance, CV translations)", () => {
     expect(getPersonAddOn("person_ai_plus")?.grants).toEqual(["person_addon.ai_allowance_plus"]);
     expect(getPersonAddOn("person_cv_languages")?.grants).toEqual(["person_addon.cv_translations"]);
+    expect(getPersonAddOn("person_ai_cv_bundle")?.grants).toEqual([
+      "person_addon.ai_allowance_plus",
+      "person_addon.cv_translations",
+    ]);
     // Both are AI-backed: neither can launch before AI is live and metered per person.
     for (const a of PERSON_ADDON_CATALOGUE) {
       expect(a.blockedBy).toEqual(expect.arrayContaining(["ai_runtime_live", "per_person_ai_meter"]));
