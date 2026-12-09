@@ -5848,8 +5848,8 @@
     "faqTitle": "Pricing FAQ",
     "faq": [
       {
-        "q": "Why only one paid plan at present?",
-        "a": "Every organization — employer, staffing provider, contractor or training provider — gets the same product. What changes is scale: 1 active position free, and no fixed limit on active positions for €95/month."
+        "q": "Is the product the same for every organization?",
+        "a": "Yes. Every organization — employer, staffing provider, contractor or training provider — gets the same product. What changes is scale: 1 active position free, and no fixed limit on active positions on the paid plans, from START at €95/month."
       },
       {
         "q": "Will the Free tier stay free?",
@@ -5881,7 +5881,7 @@
     "ctaStartFree": "Start free in your organization account",
     "ctaSubscribe": "Activate in your organization account",
     "faqClosed": [
-      "Every organization — employer, staffing provider, contractor or training provider — gets the same product and the same paid plan offered at present. Online payment is not open yet, so nothing is charged today.",
+      "Yes. Every organization — employer, staffing provider, contractor or training provider — gets the same product. Online payment is not open yet, so nothing is charged today.",
       "Yes. Persons stay free, and registering an organization and posting its workforce needs are free.",
       "Online payment is not open to the public yet, so nothing can be bought here. Registration and posting workforce needs are free.",
       "The START plan has no fixed limit on active positions. Online payment is not open yet; a free-plan limit applies only to an organization whose account shows billing as active, and that account then shows the limit. Normal protections against abuse, such as request rate limits, still apply."
@@ -11706,9 +11706,11 @@
       "downgrade": "Move to {plan} at the end of the period",
       "working": "Changing…",
       "error": "Could not change the plan",
-      "note": "An upgrade applies now and Stripe charges the difference for the rest of the period. A move to a smaller plan applies at the end of the paid period. Nothing you have recorded is deleted.",
+      "note": "An upgrade applies now; Stripe adds the prorated difference for the rest of the period to your next invoice. A move to a smaller plan applies at the end of the paid period. Nothing you have recorded is deleted.",
       "doneNow": "Plan changed. It shows here once the payment provider confirms it.",
-      "donePeriodEnd": "The change is scheduled for the end of the current period."
+      "donePeriodEnd": "The change is scheduled for the end of the current period.",
+      "keep": "Keep {plan} (cancels a scheduled move to a smaller plan)",
+      "kept": "The scheduled change is cancelled. Your current plan continues."
     }
   },
   "accountPlan": {

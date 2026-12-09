@@ -303,6 +303,22 @@ export async function AccountBillingSection({
                         }}
                       />
                     ))}
+                    {/* The current plan chosen again releases a scheduled
+                        downgrade (terms v4 M15); only a plan above the lowest
+                        can have one. Nothing pending = the server says so. */}
+                    {currentRank > 0 && ent.effectivePlanKey ? (
+                      <ChangePlanButton
+                        key="keep"
+                        planKey={ent.effectivePlanKey}
+                        labels={{
+                          start: t("change.keep", { plan: nameOf(ent.effectivePlanKey) }),
+                          working: t("change.working"),
+                          error: t("change.error"),
+                          doneNow: t("change.kept"),
+                          donePeriodEnd: t("change.kept"),
+                        }}
+                      />
+                    ) : null}
                   </div>
                   <p className="text-meta text-text-muted">{t("change.note")}</p>
                 </div>

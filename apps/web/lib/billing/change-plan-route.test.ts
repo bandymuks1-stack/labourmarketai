@@ -102,11 +102,25 @@ describe("change-plan route", () => {
     expect(change).not.toHaveBeenCalled();
   });
 
-  it("no live paid subscription, same plan, no authority, pilot pass, VIP → refused, NO provider call", async () => {
+  it("the current plan chosen again releases a pending downgrade (terms v4 M15)", async () => {
+    state.current = { planKey: "company_premium", status: "active", sub: "sub_7" };
+    const res = await post({ planKey: "company_premium" });
+    expect(await res.json()).toMatchObject({ ok: true, direction: "keep", effective: "now" });
+    expect(change.mock.calls[0][0]).toMatchObject({ providerSubscriptionId: "sub_7", direction: "keep", planKey: "company_premium" });
+  });
+
+  it("the current plan with nothing pending is answered same_plan (409), never a change", async () => {
+    state.current = { planKey: "company_business", status: "active", sub: "sub_1" };
+    change.mockResolvedValue({ ok: false, reason: "no_pending_change" });
+    const res = await post({ planKey: "company_business" });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ ok: false, reason: "same_plan" });
+  });
+
+  it("no live paid subscription, no authority, pilot pass, VIP → refused, NO provider call", async () => {
     state.current = null;
     expect((await (await post({ planKey: "company_business" })).json()).reason).toBe("no_active_subscription");
     state.current = { planKey: "company_business", status: "active", sub: "sub_1" };
-    expect((await (await post({ planKey: "company_business" })).json()).reason).toBe("same_plan");
     state.authority = false;
     expect((await (await post({ planKey: "company_premium" })).json()).reason).toBe("not_organization_member");
     state.authority = true;

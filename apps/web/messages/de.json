@@ -5848,8 +5848,8 @@
     "faqTitle": "FAQ zu den Preisen",
     "faq": [
       {
-        "q": "Warum derzeit nur ein bezahlter Plan?",
-        "a": "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Nur der Umfang unterscheidet sich: 1 aktive Position kostenlos, für 95 €/Monat ohne feste Obergrenze für aktive Positionen."
+        "q": "Ist das Produkt für jede Organisation gleich?",
+        "a": "Ja. Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Was sich ändert, ist der Umfang: 1 aktive Position kostenlos, und keine feste Grenze für aktive Positionen in den bezahlten Tarifen, ab START für 95 €/Monat."
       },
       {
         "q": "Bleibt der kostenlose Plan kostenlos?",
@@ -5881,7 +5881,7 @@
     "ctaStartFree": "Kostenlos im Organisationskonto starten",
     "ctaSubscribe": "Im Organisationskonto aktivieren",
     "faqClosed": [
-      "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt und denselben derzeit angebotenen bezahlten Plan. Die Online-Zahlung ist noch nicht geöffnet, daher wird heute nichts belastet.",
+      "Ja. Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Die Online-Zahlung ist noch nicht geöffnet, daher wird heute nichts berechnet.",
       "Ja. Personen bleiben kostenlos, und die Registrierung einer Organisation sowie das Veröffentlichen ihres Personalbedarfs sind kostenlos.",
       "Die Online-Zahlung ist für die Öffentlichkeit noch nicht geöffnet, hier kann also nichts gekauft werden. Registrierung und das Veröffentlichen von Personalbedarf sind kostenlos.",
       "Der Plan „START“ hat keine feste Obergrenze für aktive Positionen. Die Online-Zahlung ist noch nicht geöffnet; eine Obergrenze des kostenlosen Plans gilt nur für eine Organisation, deren Konto die Abrechnung als aktiv zeigt, und dieses Konto zeigt die Obergrenze dann an. Übliche Schutzmaßnahmen gegen Missbrauch, etwa Anfragelimits, gelten weiterhin."
@@ -11706,9 +11706,11 @@
       "downgrade": "Zum Periodenende zu {plan} wechseln",
       "working": "Wird gewechselt…",
       "error": "Der Tarif konnte nicht gewechselt werden",
-      "note": "Ein Upgrade gilt sofort, Stripe berechnet die Differenz für den Rest der Periode. Ein kleinerer Tarif gilt ab dem Ende der bezahlten Periode. Nichts, was Sie erfasst haben, wird gelöscht.",
+      "note": "Ein Upgrade gilt sofort; Stripe setzt die anteilige Differenz für den Rest der Periode auf Ihre nächste Rechnung. Ein kleinerer Tarif gilt ab dem Ende der bezahlten Periode. Nichts, was Sie erfasst haben, wird gelöscht.",
       "doneNow": "Tarif gewechselt. Er erscheint hier, sobald der Zahlungsanbieter ihn bestätigt.",
-      "donePeriodEnd": "Der Wechsel ist zum Ende der laufenden Periode geplant."
+      "donePeriodEnd": "Der Wechsel ist zum Ende der laufenden Periode geplant.",
+      "keep": "Bei {plan} bleiben (storniert einen geplanten Wechsel zu einem kleineren Tarif)",
+      "kept": "Der geplante Wechsel ist storniert. Ihr aktueller Tarif läuft weiter."
     }
   },
   "accountPlan": {

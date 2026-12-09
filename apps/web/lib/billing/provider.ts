@@ -139,8 +139,9 @@ export interface ChangeSubscriptionPlanInput {
   /** Server-resolved price id of the target plan (lib/billing/prices.ts). */
   readonly priceId: string;
   readonly planKey: string;
-  /** upgrade = now, Stripe-default proration; downgrade = at period end. */
-  readonly direction: "upgrade" | "downgrade";
+  /** upgrade = now, Stripe-default proration; downgrade = at period end;
+   *  keep = release a pending downgrade schedule (nothing pending = refused). */
+  readonly direction: "upgrade" | "downgrade" | "keep";
   readonly idempotencyKey: string;
 }
 

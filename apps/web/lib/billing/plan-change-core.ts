@@ -76,7 +76,8 @@ export function isPlanOrderable(input: {
   return input.priceConfigured === true && input.rowActive === true;
 }
 
-export type PlanChangeDirection = "upgrade" | "downgrade";
+/** keep = the CURRENT plan chosen again: undo a scheduled downgrade (terms v4 M15). */
+export type PlanChangeDirection = "upgrade" | "downgrade" | "keep";
 
 export type PlanChangeRejectReason =
   | "payments_disabled"
@@ -131,10 +132,11 @@ export function evaluatePlanChangeRequest(input: {
 
   const from = paidOrganizationPlanRank(cur.planKey);
   if (from < 0) return { ok: false, status: 409, reason: "no_active_subscription" };
-  if (from === to) return { ok: false, status: 409, reason: "same_plan" };
+  // The current plan chosen again is not a change: it releases a pending
+  // downgrade schedule, if one exists (the provider answers otherwise).
   return {
     ok: true,
-    direction: to > from ? "upgrade" : "downgrade",
+    direction: to === from ? "keep" : to > from ? "upgrade" : "downgrade",
     fromPlanKey: cur.planKey,
     toPlanKey: input.targetPlanKey,
   };

@@ -124,7 +124,8 @@ describe("plan change gate", () => {
     expect(g({ orgBinding: "missing" })).toMatchObject({ ok: false, reason: "organization_required" });
     expect(g({ targetPlanKey: "agency_pilot" })).toMatchObject({ ok: false, reason: "not_a_paid_organization_plan" });
     expect(g({ targetOrderable: false })).toMatchObject({ ok: false, reason: "plan_not_orderable" });
-    expect(g({ current: on(BUSINESS_PLAN_KEY) })).toMatchObject({ ok: false, reason: "same_plan" });
+    // the current plan again = keep (releases a pending downgrade, terms v4 M15)
+    expect(g({ current: on(BUSINESS_PLAN_KEY) })).toMatchObject({ ok: true, direction: "keep", fromPlanKey: BUSINESS_PLAN_KEY, toPlanKey: BUSINESS_PLAN_KEY });
     expect(g({ current: null })).toMatchObject({ ok: false, reason: "no_active_subscription" });
     expect(g({ current: on(ORGANIZATION_PLAN_KEY, "past_due") })).toMatchObject({ ok: false, reason: "no_active_subscription" });
     // a manual grant or a pilot pass has no Stripe subscription to update
