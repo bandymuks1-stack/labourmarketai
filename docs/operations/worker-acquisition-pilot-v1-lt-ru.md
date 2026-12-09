@@ -93,6 +93,11 @@ utm_content  = {creative-slug}           e.g. hook-better-opps, hook-living-cv
 utm_term     = {audience-slug}           optional, e.g. lt-in-se, lt-in-lt
 ```
 
+`utm_term` is NOT recorded by the product (owner verification 2026-12-05): a
+search campaign fills it with the visitor's own typed query, so it is neither
+stored on the device nor sent on any event. When the audience must be
+measured, encode it in `utm_campaign`.
+
 Family slugs: `care`, `kitchen`, `construction`, `warehouse_driver`, `retail`.
 
 ## 5. First-session path (verified against shipped code)

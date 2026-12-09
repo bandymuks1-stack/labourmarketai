@@ -8028,14 +8028,14 @@
     "campaigns": {
       "title": "Kampanj → jobb → konto",
       "empty": "Inga kampanjmärkta händelser i det här fönstret än.",
-      "help": "Första kontakt utm_campaign × utm_content över samma fönster, med samma populationsfilter. Det här är förekomster av händelser, inte unika besökare – en senare kolumn är inte en delmängd av en tidigare, så ingen kvot mellan två kolumner är en konverteringsgrad. Topp 25 efter landningar; omärkt (organisk) trafik listas inte. Intressekolumnen skickas på serversidan, där ingen kampanj finns tillgänglig, så den förblir 0 per konstruktion – det är en saknad mätning, inte en uppmätt nolla. De fyra kolumnerna efter registrering räknar förekomster, inte personer (journalposter är varje sparad post, inte en första post), och bara för konton vars egen post bär kampanjen: registreringar som tillät analys, och registreringar via Google först från 2026-11-03. Besökare som avböjde analys finns inte alls i den här tabellen.",
+      "help": "Första kontakt utm_campaign × utm_content över samma fönster, med samma populationsfilter. Det här är förekomster av händelser, inte unika besökare (slutförda registreringar räknas en gång per konto) – en senare kolumn är inte en delmängd av en tidigare, så ingen kvot mellan två kolumner är en konverteringsgrad. Topp 25 efter landningar; omärkt (organisk) trafik listas inte. Intressekolumnen skickas på serversidan, där ingen kampanj finns tillgänglig, så den förblir 0 per konstruktion – det är en saknad mätning, inte en uppmätt nolla. De fyra kolumnerna efter registrering räknar förekomster, inte personer (journalposter är varje sparad post, inte en första post), och bara för konton vars egen post bär kampanjen: registreringar som tillät analys, och registreringar via Google först från 2026-11-03. Besökare som avböjde analys finns inte alls i den här tabellen.",
       "col": {
         "campaign": "Kampanj / variant",
         "landing": "Landningar",
         "jobOpened": "Jobb öppnat",
         "ctaClicked": "CTA klickad",
         "registrationStarted": "Registrering påbörjad",
-        "signupCompleted": "Konto skapat",
+        "registrationCompleted": "Slutförda registreringar",
         "returnedToJob": "Återvände till jobbet",
         "compared": "Jämförde",
         "interest": "Intresse",
@@ -10201,6 +10201,13 @@
       "source": "Källa",
       "rule": "Regel",
       "window": "Fönster"
+    },
+    "rules": {
+      "signupCompletedAccounts": "konton vars första slutförda registrering (signup_completed) ligger i perioden, vart och ett räknat en gång",
+      "onboardingCompleted": "konton vars onboarding slutfördes under perioden (onboarded_at; registreras på servern, inte beroende av samtycke; syntetiska testkonton exkluderade)",
+      "signupUnknownLegacy": "OKÄNT tills migrering 20261208190000 har tillämpats: den nuvarande läsaren räknar råa händelser, inte slutförda registreringar",
+      "signupUnknownDefinition": "OKÄNT: svaret anger en okänd definition av signup_completed",
+      "signupArrivalsLegacy": "Äldre läsare: råa signup_completed-händelser (ankomster till onboarding, upprepningar inräknade), inte slutförda registreringar"
     },
     "signals": {
       "title": "Larmregler",
