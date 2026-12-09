@@ -32,7 +32,8 @@ export async function loadWorkerDocumentGap(): Promise<WorkerDocumentGapResult> 
     } = await supabase.auth.getUser();
     if (!user) return { kind: "no-worker" };
     const [centre, snapshot] = await Promise.all([
-      getWorkerDocumentCentre(),
+      // Only the inventory is used here: skip the journal work-proof counts.
+      getWorkerDocumentCentre(undefined, { workProof: false }),
       getWorkerCriteriaSnapshot(user.id),
     ]);
     if (centre.inventory.kind === "no-worker") return { kind: "no-worker" };

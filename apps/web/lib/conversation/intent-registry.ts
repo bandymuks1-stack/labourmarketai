@@ -63,6 +63,7 @@ export type IntentAccess = "read" | "write" | "route" | "blocked";
 export type IntentHandlerId =
   | "findWork"
   | "offerCapacity"
+  | "offerTeam"
   | "professionStatement"
   | "availabilityStatement"
   | "payStatement"
@@ -106,6 +107,8 @@ export type IntentHandlerId =
   // Owner program 2026-09-23: rename the ACTIVE organization by sentence.
   | "renameOrganization"
   | "lmc"
+  | "commercial"
+  | "billingPlan"
   | "adminApprovals"
   | "adminRequests"
   | "timesheets"
@@ -306,6 +309,13 @@ export const INTENT_REGISTRY: Readonly<Record<RoutedIntent, IntentDescriptor>> =
   // renamed by THIS person, so a refusal is said before any form appears.
   "rename-organization": { domain: "company", access: "write", handler: "renameOrganization", ownTyping: true },
   lmc: { domain: "money", access: "route", handler: "lmc", ownTyping: false },
+  // ORDERS (owner P0 2026-11-12): proposals, contracts and service requests
+  // by sentence. `route`: chips to the two canonical screens — a sentence
+  // never creates, sends, accepts or signs a commercial obligation.
+  commercial: { domain: "money", access: "route", handler: "commercial", ownTyping: false },
+  // PLAN / SUBSCRIPTION (same order): `route` to the account plan fold and
+  // nothing else — no financial operation is reachable from a sentence.
+  "billing-plan": { domain: "money", access: "route", handler: "billingPlan", ownTyping: false },
   "admin-approvals": { domain: "admin", access: "route", handler: "adminApprovals", ownTyping: false },
   "admin-requests": { domain: "admin", access: "route", handler: "adminRequests", ownTyping: false },
   // The timesheet document area of the planning page — a `link:` chip to the
@@ -372,6 +382,11 @@ export const INTENT_REGISTRY: Readonly<Record<RoutedIntent, IntentDescriptor>> =
   // need (`company.create-demand`, intent "partner" → kind agency_offer),
   // so it is a company-domain WRITE behind the same confirmation token.
   "offer-capacity": { domain: "company", access: "write", handler: "offerCapacity", ownTyping: false },
+  // "Noriu pasiūlyti savo komandą" — the organisation offers its own team
+  // against an open need through the ONE team-offer flow (TeamDemandOfferForm
+  // → offer_team_to_demand_v1, which re-checks who may offer). The sentence
+  // only opens the form; its own button is the act.
+  "offer-team": { domain: "company", access: "write", handler: "offerTeam", ownTyping: false },
   // Documents first-class (§12/§14): a document RECORDED by sentence through
   // the one inline form over the canonical upsert; readiness re-answers.
   "add-document": { domain: "documents", access: "write", handler: "addDocument", ownTyping: true },

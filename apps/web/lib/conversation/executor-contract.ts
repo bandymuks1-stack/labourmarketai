@@ -8,7 +8,18 @@
 
 export type ExecResult =
   | { ok: true; data?: Record<string, unknown> }
-  | { ok: false; code: string; message?: string; existing?: string };
+  | {
+      ok: false;
+      code: string;
+      message?: string;
+      existing?: string;
+      /** Fields the caller must supply before retrying (e.g. ["country"]). */
+      missing?: readonly string[];
+      /** A booking clash (code "conflict"): the first clashing day, when known. */
+      clashFrom?: string;
+      /** A booking clash: the accepted booking it collides with, when known. */
+      clashBookingId?: string;
+    };
 
 /**
  * Workspace context carried into every executor (rebuild W4). Resolved

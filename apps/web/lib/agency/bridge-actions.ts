@@ -3,6 +3,15 @@
 import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
+import { agencyBoardBurstLimited } from "@/lib/agency/board-abuse-guard";
+import { decideAgencyOffer } from "@/lib/agency/board-abuse-limits";
+import { proposalLimitOf, type ProposalLimit } from "@/lib/booking/proposal-limit";
+import { resolveCountryCode } from "@/lib/location/country-model";
+import { notifyBooking } from "@/lib/booking/booking-notify";
+import {
+  emitOfferAnsweredNotification,
+  emitOfferReceivedNotification,
+} from "@/lib/notifications/event-emitters";
 import {
   isBridgeUuid,
   isMissingRpcCode,
@@ -20,6 +29,12 @@ import { AGENCY_CLIENT_PROPOSED_ROLE } from "@/lib/invitations/model";
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { displayedWorkspaceOf, refuseStaleWorkspace } from "@/lib/company/stale-workspace";
+import { checkWorkerReservation } from "@/lib/planning/worker-reservation";
+import { demandToFutureWork } from "@/lib/workforce/future-work-model";
+import {
+  counterpartySafeVerdict,
+  type ReservationVerdict,
+} from "@/lib/workforce/commitment-reservation";
 
 /**
  * TIME TO FIRST REAL VALUE (real recruiter pilot, 2026-09-04). Every bridge
@@ -83,11 +98,22 @@ export type BridgeActionState =
       /** The invitation delivery beside a connection invite (invite / new
        *  link); absent on every other action. */
       invite?: BridgeInviteDelivery;
+      /** Offer only (CAL-7): is the offered worker already held on the
+       *  need's days? Computed AFTER the offer is recorded; it warns and can
+       *  never refuse (SEP-2). Absent when the check itself could not run. */
+      reservation?: { readonly shareId: string; readonly verdict: ReservationVerdict };
     }
   | { status: "needs-migration" }
   | { status: "invalid" }
   | { status: "forbidden" }
   | { status: "not-found" }
+  /** Accepting proposes a booking, and the database caps an owner's proposals
+   *  (10 waiting for an answer, 30 per 24 h). Which cap it was, so the
+   *  employer is told the way out instead of a generic failure. */
+  | { status: "proposal-limit"; limit: ProposalLimit }
+  /** Too many offers: in a short burst, on one need, or in 24 h (owner
+   *  decision 2026-11-22: protection against floods and fake offers). */
+  | { status: "rate-limited" }
   | { status: "error"; reason?: string };
 
 function mapErr(code: string | undefined, message: string | undefined): BridgeActionState {
@@ -301,15 +327,114 @@ export async function submitOfferAction(
   const note = validateOfferNote(String(formData.get("note") ?? ""));
   if (!isBridgeUuid(shareId) || !isBridgeUuid(workerId)) return { status: "invalid" };
   const supabase = await createClient();
-  const { error } = await rpc(supabase).rpc("submit_agency_candidate_offer_v1", {
+  // Abuse limits (owner decision 2026-11-22): burst per account and IP, then
+  // caps counted from the agency's own offer rows. Unread counts refuse.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { status: "forbidden" };
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  // The daily cap is per AGENCY (the share's connection names it) and reads
+  // only columns signed-in callers keep after #3353's column grants
+  // (agency_company_id, created_at — never created_by). R2 P2-1 on #3629.
+  const agencyCompanyId = await (async () => {
+    try {
+      const { data: share } = await rpc(supabase)
+        .from("agency_client_request_shares")
+        .select("connection_id")
+        .eq("id", shareId)
+        .maybeSingle();
+      if (!share?.connection_id) return null;
+      const { data: conn } = await rpc(supabase)
+        .from("agency_client_connections")
+        .select("agency_company_id")
+        .eq("id", share.connection_id)
+        .maybeSingle();
+      return typeof conn?.agency_company_id === "string" ? (conn.agency_company_id as string) : null;
+    } catch {
+      return null;
+    }
+  })();
+  const [onNeed, today] = agencyCompanyId
+    ? await Promise.all([
+        rpc(supabase)
+          .from("agency_candidate_offers")
+          .select("id", { count: "exact", head: true })
+          .eq("request_share_id", shareId)
+          .eq("status", "offered")
+          .neq("worker_id", workerId),
+        rpc(supabase)
+          .from("agency_candidate_offers")
+          .select("id", { count: "exact", head: true })
+          .eq("agency_company_id", agencyCompanyId)
+          .gte("created_at", since),
+      ]).catch(() => [null, null] as const)
+    : ([null, null] as const);
+  const cap = decideAgencyOffer({
+    burstLimited: await agencyBoardBurstLimited("offer", user.id),
+    openOnNeed: onNeed && !onNeed.error && typeof onNeed.count === "number" ? onNeed.count : null,
+    last24h: today && !today.error && typeof today.count === "number" ? today.count : null,
+  });
+  if (!cap.allowed) return { status: "rate-limited" };
+  const { data: offerId, error } = await rpc(supabase).rpc("submit_agency_candidate_offer_v1", {
     p_request_share_id: shareId,
     p_worker_id: workerId,
     p_note: note,
   });
   if (error) return mapErr(error.code, error.message);
   emitFirstRealAction("agency", "offer_candidate", "agency_candidate_offer");
+  // The client company's demand owner hears of the candidate, after the
+  // write. Resolved from the OFFER ROW, under the agency's own session: its
+  // offer names the request, and the share it holds lets it read that
+  // request's owner (customer_requests_select_agency_share). Never from input.
+  let reservation: { shareId: string; verdict: ReservationVerdict } | undefined;
+  if (typeof offerId === "string" && isBridgeUuid(offerId)) {
+    const { data: offerRow } = await rpc(supabase).from("agency_candidate_offers").select("request_id").eq("id", offerId).maybeSingle();
+    const requestId = (offerRow as { request_id?: string } | null)?.request_id ?? null;
+    const { data: need } = requestId
+      ? await rpc(supabase).from("customer_requests").select("profile_id, organization_id, payload").eq("id", requestId).maybeSingle()
+      : { data: null };
+    const needRow = need as { profile_id?: string | null; organization_id?: string | null; payload?: unknown } | null;
+    // CAL-7 at the agency's commitment moment: the need's dates come from
+    // the same payload reading the capacity planner uses, and the worker's
+    // held time from the one reservation composition, under the agency's
+    // own session. An undated need answers `unknown` with its reason. It
+    // runs beside the client's notification, never ahead of it, and what
+    // reaches the agency's browser is the counterparty-safe verdict: kind
+    // and days only, no other party's titles and no row ids (decision 0033).
+    const reservationCheck: Promise<ReservationVerdict | undefined> = requestId
+      ? (async () => {
+          try {
+            const entry = demandToFutureWork({
+              id: requestId,
+              title: null,
+              status: "open",
+              payload: needRow?.payload ?? null,
+            });
+            const verdict = await checkWorkerReservation({
+              workerId,
+              window: { startDate: entry.startDate, endDate: entry.endDate },
+            });
+            return counterpartySafeVerdict(verdict);
+          } catch {
+            return undefined; // the offer stands; the check never fails it
+          }
+        })()
+      : Promise.resolve(undefined);
+    await emitOfferReceivedNotification({
+      kind: "candidate",
+      offerId,
+      requestId,
+      recipientProfileId: needRow?.profile_id ?? null,
+      actorProfileId: user.id,
+      // The client's workspace the need belongs to: the bell names it.
+      organizationId: needRow?.organization_id ?? null,
+    });
+    const verdict = await reservationCheck;
+    if (verdict) reservation = { shareId, verdict };
+  }
   revalidatePath("/[locale]/dashboard/company", "page");
-  return { status: "ok" };
+  return reservation ? { status: "ok", reservation } : { status: "ok" };
 }
 
 /** CLIENT: accept (→ canonical booking proposed to the worker) or decline an
@@ -325,7 +450,13 @@ export async function respondCandidateOfferAction(
   if (!isBridgeUuid(offerId)) return { status: "invalid" };
   if (decision !== "accepted" && decision !== "declined") return { status: "invalid" };
   const supabase = await createClient();
-  const { error } = await rpc(supabase).rpc("respond_agency_candidate_offer_v1", {
+  // Who proposed the candidate — read BEFORE the answer, under the client's
+  // own RLS (owns_company(client_company_id)), so the agency can hear it.
+  const [{ data: auth }, { data: offerRow }] = await Promise.all([
+    supabase.auth.getUser(),
+    rpc(supabase).from("agency_candidate_offers").select("created_by").eq("id", offerId).maybeSingle(),
+  ]);
+  const { data: decided, error } = await rpc(supabase).rpc("respond_agency_candidate_offer_v1", {
     p_offer_id: offerId,
     p_decision: decision,
     p_note: note,
@@ -333,9 +464,31 @@ export async function respondCandidateOfferAction(
   if (error) {
     const m = (error.message ?? "").toLowerCase();
     if (m.includes("offer_not_open") || m.includes("offer_not_found")) return { status: "not-found" };
+    const limit = proposalLimitOf(error.code, error.message);
+    if (limit) return { status: "proposal-limit", limit };
     return mapErr(error.code, error.message);
   }
+  // ACCEPT proposes dates to the worker (the function calls the canonical
+  // booking proposal and returns the new booking's id). The direct proposal
+  // path tells the worker; this one told them nothing, so a worker offered
+  // through an agency learned of it only by opening their bookings. Same
+  // bell, same facts read under the caller's own session (the caller owns
+  // the booking). The function answers the OFFER's id when it proposed
+  // nothing, so that id is never treated as a booking. Never throws: the
+  // decision is already recorded.
+  if (decision === "accepted" && typeof decided === "string" && isBridgeUuid(decided) && decided !== offerId) {
+    await notifyBooking(supabase, decided, "booking_proposed");
+  }
   emitFirstRealAction("company", "offer_" + decision, "agency_candidate_offer");
+  if (auth.user) {
+    await emitOfferAnsweredNotification({
+      kind: "candidate",
+      offerId,
+      recipientProfileId: (offerRow as { created_by?: string | null } | null)?.created_by ?? null,
+      actorProfileId: auth.user.id,
+      decision,
+    });
+  }
   revalidatePath("/[locale]/dashboard/company/scouting", "page");
   revalidatePath("/[locale]/dashboard/company", "page");
   return { status: "ok" };
@@ -370,7 +523,11 @@ export async function draftClientNeedAction(
   await refuseStaleWorkspace(displayedWorkspaceOf(formData));
   const connectionId = String(formData.get("connectionId") ?? "");
   const title = String(formData.get("title") ?? "").trim();
-  if (!isBridgeUuid(connectionId) || title.length === 0 || title.length > 200) {
+  // The client's need is found by country, so it must carry one: an ISO code
+  // (or a name resolved to one). The free two-letter field stored "se" or
+  // nothing (Swedish employer audit CL-4).
+  const country = resolveCountryCode(String(formData.get("country") ?? ""));
+  if (!isBridgeUuid(connectionId) || title.length === 0 || title.length > 200 || !country) {
     return { status: "invalid" };
   }
   const size = Number.parseInt(String(formData.get("teamSize") ?? ""), 10);
@@ -379,7 +536,7 @@ export async function draftClientNeedAction(
     p_connection_id: connectionId,
     p_title: title,
     p_role: String(formData.get("role") ?? "").trim() || null,
-    p_country: String(formData.get("country") ?? "").trim() || null,
+    p_country: country,
     p_location: String(formData.get("location") ?? "").trim() || null,
     p_summary: String(formData.get("summary") ?? "").trim() || null,
     p_team_size: Number.isFinite(size) && size > 0 ? size : null,

@@ -306,7 +306,10 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
     //    service_role-only RPCs invitation_delivery_retry_candidates_v1,
     //    reissue_external_referral_v1, mark_external_referral_delivery_v1,
     //    record_invitation_delivery_attempt_v1, dead_letter_invitation_delivery_v1
-    //    and invitation_delivery_health_v1. Touches no chat table.
+    //    and invitation_delivery_health_v1, plus record_invitation_dsn_v1 for bounce
+    //    reconciliation (our Message-IDs only), and invitation_known_historical_unknown_v1
+    //    (one integer: owner-registered historical unknown outcomes, 2026-11-14).
+    //    Touches no chat table.
     //  - lib/invitations/public-preview.ts — the logged-out invitation
     //    landing's read (universal network v1). A stranger holding a link has
     //    no session; the alternative — granting a preview function to anon —
@@ -534,6 +537,9 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       "app/api/cron/privacy-erasure/route.ts",
       "app/api/internal/capability-readback/v1/route.ts",
       "app/api/internal/commercial-requests/v1/route.ts",
+      // 2026-11-14: registrations daily, aggregate counts only through the service_role-only
+      // lm_registrations_daily_v1 RPC; reads no chat table.
+      "app/api/internal/registrations-daily/v1/route.ts",
       "components/admin/product-metrics-section.tsx",
       "components/admin/vacancy-sources-section.tsx",
       "lib/admin/billing-actions.ts",
@@ -545,7 +551,22 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       "lib/billing/effective-entitlements.ts",
       "lib/billing/reconcile.ts",
       "lib/billing/subscription-store.ts",
+      // 2026-10-23 (Stripe Tax, owner order): the tax evidence store. Writes
+      // ONLY billing_tax_evidence from the signed webhook (no user session) —
+      // the same billing-table design: no authenticated write policy, the
+      // service role is the only writer. Its admin review list and "mark
+      // reviewed" re-check isSuperadmin() inside the module. No chat table,
+      // nothing outbound.
+      "lib/billing/tax-evidence-store.ts",
       "lib/commercial/handoff-dispatch.ts",
+      // 2026-12-01: CDN purge after a participant removal (OI-137). Runs only
+      // after the caller's own revoke_conversation_participant succeeded;
+      // reads ONLY storage_path of that one thread with the CALLER's session
+      // (service_role has no grant on the table; paged, never returned or
+      // logged), and uses the service client only for Storage purgeCache,
+      // which accepts only the service key. Writes, copies, moves and deletes
+      // nothing; nothing outbound.
+      "lib/communication/attachment-cdn-purge.ts",
       "lib/communication/communication-core.ts",
       "lib/company/claim-public-intake.ts",
       // 2026-11-13: the platform e-mail delivery record (registration notice,
@@ -567,6 +588,11 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       "lib/forecast/forecast-store.ts",
       "lib/invitations/delivery-attempts.ts",
       "lib/invitations/delivery-retry-run.ts",
+      // 2026-11-30 (P3): "send a new link" on an expired partner invitation,
+      // pressed by the person. Only service_role RPCs: resend_invitation_v1
+      // (partner path), mark_external_referral_delivery_v1 and, via
+      // signup-bridge / delivery-attempts, their own reads. No chat table.
+      "lib/invitations/expired-referral-renewal.ts",
       "lib/invitations/external-referral-receive.ts",
       "lib/invitations/external-referral-reprocess-run.ts",
       "lib/invitations/public-preview.ts",
@@ -577,6 +603,9 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       "lib/profile/avatar.ts",
       "lib/sales/lead-intake.ts",
       "lib/supply-bridge/feed-source.ts",
+      // Owner-approved self opt-in dispatcher: three service-only bounded schedule RPCs;
+      // no chat reads, actor input, direct report writes or approval decisions.
+      "lib/timesheets/timesheet-schedule-runner.ts",
       "lib/usage/usage-cost-store.ts",
       "lib/vacancy-runner/vacancy-admin-actions.ts",
       "lib/vacancy-store/vacancy-translation-entitlement.ts",

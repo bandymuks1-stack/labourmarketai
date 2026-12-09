@@ -1,4 +1,6 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { collectPageErrors, expectRenderedOnce } from "./render-once";
+import { expectOrgBoundAddress, expectOrgBoundPage } from "./education-view-link";
 
 import {
   BASE,
@@ -14,6 +16,7 @@ import {
   sql,
   stackMailLink,
   userId,
+  onboardInvited,
 } from "./isolated-web-a-helpers";
 
 /**
@@ -127,7 +130,7 @@ async function joinCompanyByLink(browser: Browser, co: Page, address: string, na
   if (await confirm.count()) await confirm.fill(PASSWORD);
   await w.locator('form button[type="submit"]').click();
   await w.waitForURL(/\/en\/(onboarding|invite|dashboard)/, { timeout: 60_000 });
-  if (/\/onboarding/.test(w.url())) await onboard(w, "work", name);
+  if (/\/onboarding/.test(w.url())) await onboardInvited(w, name);
   await w.waitForURL(/\/en\/(dashboard|invite)/, { timeout: 60_000 });
   if (/\/invite\//.test(w.url())) {
     const accept = w.getByTestId("invite-accept");
@@ -175,10 +178,13 @@ async function inviteToTeam(co: Page, name: string, address: string, previousLin
   const code = co.getByTestId("team-invite-link").locator("code");
   const typed = co.getByTestId(`team-invite-email-${s.teamId}`);
   const fresher = async () => {
-    // count() first: innerText() on a link that is not there yet WAITS for it,
-    // and the address question would never be noticed.
-    if ((await code.count()) === 0) return "";
-    const text = (await code.first().innerText().catch(() => "")).trim();
+    // Never count() then innerText(): the previous link is still on screen for
+    // a moment after "add", React removes it when the product asks for the
+    // address, and innerText() then WAITS for a link that never comes back —
+    // the poll hangs on that one call while the address field is visible
+    // (CR-0a / T-3 flake, run 47275152452). allInnerTexts() reads what is
+    // there now and never waits.
+    const text = ((await code.allInnerTexts())[0] ?? "").trim();
     return text && text !== previousLink ? text : "";
   };
   // The owner may not be able to read the person's address; the product then
@@ -297,13 +303,49 @@ test("T-4. one invited person accepts and is in the team; the other declines and
 test("T-5. the company sees its team with the member who accepted, and both of its workers", async () => {
   expect(s.teamId, "T-3 created the team").toBeTruthy();
   const co = as(CO);
+  const errors = collectPageErrors(co);
   await co.goto(`${BASE}/en/dashboard/company/people`);
+  // Exactly once, with evidence on a duplicate (the intermittent fault seen here).
+  await expectRenderedOnce(co, `team-brigade-${s.teamId}`, errors, "T-5");
   const card = co.getByTestId(`team-brigade-${s.teamId}`);
   await expect(card).toBeVisible({ timeout: 30_000 });
   await expect(card, "the member who accepted is on the team").toContainText(W1_NAME);
   const main = co.getByRole("main");
   await expect(main, "the worker who accepted is one of the company's people").toContainText(W1_NAME);
   await expect(main, "the worker who declined the TEAM is still the company's person").toContainText(W2_NAME);
+
+  // The company's team structure, its own block on the people page (decision
+  // 0034): company → team → member, and the person who declined listed outside
+  // the teams (never dropped, never put in the team).
+  await co.goto(`${BASE}/en/dashboard/company/people?view=menu`);
+  // The structure card keeps the workspace it was made in (PR #4014): its
+  // href and the page it opens name exactly this company, nothing else.
+  const structureCard = co.getByTestId("company-people-structure-card");
+  expectOrgBoundAddress(
+    String(await structureCard.getAttribute("href")),
+    /^\/en\/dashboard\/company\/people$/, "structure", s.coOrgId, "the structure card",
+  );
+  await structureCard.click();
+  await expectOrgBoundPage(co, /^\/en\/dashboard\/company\/people$/, "structure", s.coOrgId, "the structure view");
+  const tree = co.getByTestId("company-team-tree");
+  await expect(tree).toBeVisible({ timeout: 30_000 });
+  await expect(tree).toContainText(CO_ORG);
+  await expect(tree).toContainText(TEAM);
+  const teamNode = tree.locator("details").filter({ hasText: TEAM }).last();
+  await expect(teamNode, "the member is under the team").toContainText(W1_NAME);
+  await expect(teamNode, "a person who declined is not under the team").not.toContainText(W2_NAME);
+  const outside = tree.locator("details").filter({ hasText: "Not in a team" }).last();
+  await expect(outside, "the person who declined is listed outside the teams").toContainText(W2_NAME);
+  await expect(outside).not.toContainText(W1_NAME);
+  for (const width of [375, 768]) {
+    await co.setViewportSize({ width, height: 900 });
+    await expect(tree).toBeVisible();
+    const overflow = await co.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, `no sideways scroll on the people door at ${width}px`).toBeLessThanOrEqual(1);
+  }
+  await co.setViewportSize({ width: 1280, height: 800 });
 });
 
 // ── T-6 / T-7 ───────────────────────────────────────────────────────────────
@@ -346,41 +388,170 @@ test("T-6/T-7. the company assigns the team to a project; the project page names
     "no per-person row is invented for a team member",
   ).toBe(0);
 
-  // The project page: the person, their position line, and the team by name.
-  for (const [width, height] of [
-    [1440, 900],
-    [390, 844],
-    [320, 640],
-  ] as const) {
-    await co.setViewportSize({ width, height });
+  // The project page: the person, their position line, and the structure
+  // project → team → people — at five widths, in both themes.
+  for (const theme of ["dark", "light"] as const) {
     await co.goto(`${BASE}/en/dashboard/projects/${s.projectId}`);
-    const field = co.getByTestId("stadium-field");
-    await expect(field, "the manager's project page").toBeVisible({ timeout: 30_000 });
-    const player = field.getByTestId("stadium-player").filter({ hasText: W1_NAME });
-    await expect(player, "the team's member is on the project").toHaveCount(1);
-    await expect(field, "a person who is not in the team is not on the project").not.toContainText(W2_NAME);
-    await expect(player.getByTestId("stadium-player-teams"), "the person's card names the team").toContainText(TEAM);
-    await expect(
-      player.locator("a p").nth(1),
-      "the card carries a position line (the person's profession, or that none is set)",
-    ).not.toBeEmpty();
-    const teams = co.getByTestId("stadium-teams");
-    await expect(teams.getByTestId("stadium-team"), "one team on this project").toHaveCount(1);
-    await expect(teams.getByTestId("stadium-team")).toContainText(TEAM);
-    await expect(teams.getByTestId("stadium-team")).toContainText(W1_NAME);
-    await expect(teams.getByTestId("stadium-team-count")).toContainText("1");
-    await expect(teams.getByTestId("stadium-teams-unavailable")).toHaveCount(0);
-    const overflow = await co.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow, `no sideways scroll at ${width}px`).toBeLessThanOrEqual(1);
+    await co.evaluate((t) => localStorage.setItem("theme", t), theme);
+    for (const [width, height] of [
+      [1440, 900],
+      [768, 1024],
+      [390, 844],
+      [375, 667],
+      [320, 640],
+    ] as const) {
+      const at = `${theme} ${width}px`;
+      await co.setViewportSize({ width, height });
+      await co.goto(`${BASE}/en/dashboard/projects/${s.projectId}`);
+      const field = co.getByTestId("stadium-field");
+      await expect(field, "the manager's project page").toBeVisible({ timeout: 30_000 });
+      expect(await co.evaluate(() => document.documentElement.dataset.theme), `theme applied (${at})`).toBe(theme);
+      const player = field.getByTestId("stadium-player").filter({ hasText: W1_NAME });
+      await expect(player, "the team's member is on the project").toHaveCount(1);
+      await expect(field, "a person who is not in the team is not on the project").not.toContainText(W2_NAME);
+      await expect(player.getByTestId("stadium-player-teams"), "the person's card names the team").toContainText(TEAM);
+      await expect(
+        player.locator("a p").nth(1),
+        "the card carries a position line (the person's profession, or that none is set)",
+      ).not.toBeEmpty();
+      const tree = co.getByTestId("stadium-structure");
+      await expect(tree, `the structure is shown (${at})`).toBeVisible();
+      await expect(tree.getByTestId("stadium-team"), "one team on this project").toHaveCount(1);
+      await expect(tree.getByTestId("stadium-team")).toContainText(TEAM);
+      await expect(tree.getByTestId("stadium-team-member"), "the team's one member").toHaveCount(1);
+      await expect(tree.getByTestId("stadium-team-member")).toBeVisible();
+      await expect(tree.getByTestId("stadium-team-member")).toContainText(W1_NAME);
+      await expect(tree.getByTestId("stadium-individual"), "nobody is assigned one by one").toHaveCount(0);
+      await expect(co.getByTestId("stadium-teams-unavailable")).toHaveCount(0);
+      // The text is readable against its background in this theme: the team
+      // name's colour is not the colour behind it.
+      const colours = await tree.getByTestId("stadium-team").evaluate((el) => {
+        let bg = "rgba(0, 0, 0, 0)";
+        for (let n: Element | null = el; n; n = n.parentElement) {
+          const c = getComputedStyle(n).backgroundColor;
+          if (c !== "rgba(0, 0, 0, 0)" && c !== "transparent") {
+            bg = c;
+            break;
+          }
+        }
+        return { fg: getComputedStyle(el).color, bg };
+      });
+      expect(colours.fg, `text differs from its background (${at})`).not.toBe(colours.bg);
+      const overflow = await co.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, `no sideways scroll (${at})`).toBeLessThanOrEqual(1);
+    }
   }
+
+  // Keyboard: the team node closes and opens from its summary with Enter.
+  await co.setViewportSize({ width: 1280, height: 800 });
+  await co.goto(`${BASE}/en/dashboard/projects/${s.projectId}`);
+  const teamSummary = co
+    .getByTestId("stadium-structure")
+    .locator("summary")
+    .filter({ has: co.getByTestId("stadium-team") })
+    .last();
+  await teamSummary.focus();
+  await co.keyboard.press("Enter");
+  await expect(co.getByTestId("stadium-team-member"), "Enter closes the team").toBeHidden();
+  await co.keyboard.press("Enter");
+  await expect(co.getByTestId("stadium-team-member"), "Enter opens it again").toBeVisible();
   await co.setViewportSize({ width: 1280, height: 800 });
 
   // The link under the section opens the place where teams are changed.
   await co.getByTestId("stadium-teams-manage").click();
   await co.waitForURL(/\/en\/dashboard\/projects(#.*)?$/, { timeout: 30_000 });
   await expect(co.locator("#project-teams")).toBeAttached({ timeout: 30_000 });
+});
+
+// ── T-8 ─────────────────────────────────────────────────────────────────────
+
+test("T-8. the organization's CV lists its project, and the project leads back to the organization", async () => {
+  expect(s.projectId, "T-6 created the project").toBeTruthy();
+  const co = as(CO);
+
+  // The project page names its organization, one door away.
+  await co.goto(`${BASE}/en/dashboard/projects/${s.projectId}`);
+  const back = co.getByTestId("project-organization-link");
+  await expect(back).toBeVisible({ timeout: 30_000 });
+  await back.click();
+  await co.waitForURL(/\/en\/dashboard\/company\/history/, { timeout: 30_000 });
+
+  // The organization's history carries its projects even with no imported
+  // history at all — a company's track record is what it ran.
+  const projects = co.getByTestId("company-work-history-projects");
+  await expect(projects).toBeVisible({ timeout: 30_000 });
+  const row = projects.locator(`[data-testid="company-work-history-project"][data-project="${s.projectId}"]`);
+  await expect(row).toContainText(PROJECT);
+  // No person and no hours ride on the organization's project list.
+  for (const name of [W1_NAME, W2_NAME]) await expect(projects).not.toContainText(name);
+  await row.click();
+  await co.waitForURL(new RegExp(`/en/dashboard/projects/${s.projectId}`), { timeout: 30_000 });
+});
+
+test("T-8b. the organization's CV carries its people's journal work as one figure, with no name", async () => {
+  expect(s.coOrgId && s.w1Id, "the company and its worker exist").toBeTruthy();
+  // The worker's engagement with THE COMPANY (they are also in its team, a
+  // second organization): the contract files an entry under an organization
+  // only through its engagement.
+  const engagement = sql<{ id: string }>(
+    `select id from public.engagement_contexts
+      where profile_id = ${lit(s.w1Id)} and organization_id = ${lit(s.coOrgId)}
+        and relationship_slug = 'employee' and status = 'active'`,
+  )[0]?.id;
+  expect(engagement, "the worker is the company's employee").toBeTruthy();
+
+  // A synthetic worker records one day of work. With two organizations the
+  // form does not guess (Rule C): the person chooses the company.
+  const w = as(W1);
+  await w.goto(`${BASE}/en/dashboard/journal`);
+  const main = w.getByRole("main");
+  await main.getByTestId("journal-quick-record-text").fill(`Prepared the banquet cold kitchen, 6 hours (${RUN})`);
+  await main.getByTestId("journal-quick-record-understand").click();
+  await expect(main.getByTestId("worklog-flow")).toBeVisible({ timeout: 30_000 });
+  const context = main.getByTestId("worklog-context");
+  await expect(context, "two organizations: the form asks which one").toBeVisible({ timeout: 30_000 });
+  await context.selectOption(engagement!);
+  // The company's project, if the form asks (one project is filed on its own).
+  const project = main.getByTestId("worklog-project");
+  if (await project.isVisible()) {
+    const values = await project.locator("option").evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
+    await project.selectOption(values.includes(s.projectId) ? s.projectId : "none");
+  }
+  await main.getByTestId("worklog-save").click();
+  await main.getByTestId("worklog-confirm").click({ timeout: 30_000 });
+  const done = main.getByTestId("worklog-done");
+  await expect(done.or(main.getByTestId("worklog-error")).or(main.getByTestId("worklog-blocked"))).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(done, "the journal entry is saved").toBeVisible();
+
+  // The entry is the company's through the worker's engagement, and nobody
+  // has approved it yet.
+  const held =
+    sql<{ n: number }>(
+      `select count(*)::int as n from public.journal_entries j
+         join public.engagement_contexts e on e.id = j.engagement_context_id
+        where e.organization_id = ${lit(s.coOrgId)}
+          and j.deleted_at is null and j.superseded_by is null`,
+    )[0]?.n ?? 0;
+  expect(held, "the entry is filed under the company").toBeGreaterThanOrEqual(1);
+
+  const co = as(CO);
+  await co.goto(`${BASE}/en/dashboard/company/history`);
+  await expect(co.getByTestId("company-work-history")).toBeVisible({ timeout: 30_000 });
+  // The read works under the company's own session: never "could not be read".
+  await expect(co.getByTestId("company-work-history-journal-unavailable")).toHaveCount(0);
+  const journal = co.getByTestId("company-work-history-journal");
+  await expect(journal).toBeVisible();
+  await expect(journal).toHaveAttribute("data-people", "1");
+  // Recorded, not confirmed: the organization has not approved it.
+  await expect(journal).toHaveAttribute("data-confirmed-hours", "0");
+  expect(Number(await journal.getAttribute("data-hours")), "the recorded hours reach the figure").toBeGreaterThan(0);
+  await expect(co.getByTestId("company-work-history-journal-basis")).toContainText(String(held));
+  // One aggregate: no person is named on the organization's figure.
+  for (const name of [W1_NAME, W2_NAME]) await expect(journal).not.toContainText(name);
 });
 
 // ── T-14 ────────────────────────────────────────────────────────────────────
@@ -393,7 +564,9 @@ test("T-14. another organization sees neither the team, its people nor the proje
   await setUpCompany(out, OUT_ORG);
 
   await out.goto(`${BASE}/en/dashboard/company/people`);
-  await expect(out.getByTestId("team-brigades-panel")).toBeVisible({ timeout: 30_000 });
+  // Scoped to <main>: while a section streams in, React can briefly hold a
+  // second, hidden copy outside it (CI 2026-11-16, strict-mode match of two).
+  await expect(out.getByRole("main").getByTestId("team-brigades-panel")).toBeVisible({ timeout: 30_000 });
   const people = (await out.getByRole("main").textContent()) ?? "";
   for (const secret of [TEAM, W1_NAME, W2_NAME, CO_ORG]) expect(people).not.toContain(secret);
 
@@ -416,4 +589,65 @@ test("T-14. another organization sees neither the team, its people nor the proje
     await readAs(OUT, `invitations?organization_id=eq.${s.teamId}&select=id`),
     "team invitations",
   ).toEqual([]);
+});
+
+// ── T-R ─────────────────────────────────────────────────────────────────────
+
+test("T-R. the owner removes ONE member: the team stays, the history stays, the person leaves the project", async () => {
+  expect(teamMembers(), "T-4 left one member").toEqual([s.w1Id]);
+  const co = as(CO);
+  await co.goto(`${BASE}/en/dashboard/company/people`);
+  const card = co.getByTestId(`team-brigade-${s.teamId}`);
+  await expect(card).toBeVisible({ timeout: 30_000 });
+  const [membership] = sql<{ id: string }>(
+    `select id from public.engagement_contexts
+      where organization_id = ${lit(s.teamId)} and profile_id = ${lit(s.w1Id)} and status = 'active'`,
+  );
+  expect(membership?.id, "the member's team membership").toBeTruthy();
+  const row = card.getByTestId(`team-member-${membership!.id}`);
+  await expect(row).toContainText(W1_NAME);
+
+  // Two steps: the first press only asks; cancelling changes nothing.
+  await row.getByTestId(`team-member-remove-${membership!.id}`).click();
+  await expect(row, "the question names the person and what happens").toContainText(W1_NAME);
+  await row.getByRole("button", { name: "Cancel" }).click();
+  expect(teamMembers(), "cancel removes nobody").toEqual([s.w1Id]);
+
+  await row.getByTestId(`team-member-remove-${membership!.id}`).click();
+  await row.getByRole("button", { name: "Yes, remove" }).click();
+  await expect.poll(() => teamMembers(), { message: "the membership is ended", timeout: 30_000 }).toEqual([]);
+
+  // Ended, not deleted: the row and the accepted invitation are history.
+  const after = sql<{ status: string; ended_at: string | null }>(
+    `select status, ended_at from public.engagement_contexts where id = ${lit(membership!.id)}`,
+  );
+  expect(after.length, "the membership row still exists").toBe(1);
+  expect(after[0]!.status).toBe("ended");
+  expect(after[0]!.ended_at).toBeTruthy();
+  expect(teamInvites().find((i) => i.invited_email === W1)?.status, "the invitation history is untouched").toBe(
+    "accepted",
+  );
+  // The team itself and the person's place in the COMPANY are untouched.
+  expect(
+    sql<{ n: number }>(`select count(*)::int as n from public.organizations where id = ${lit(s.teamId)}`)[0]?.n,
+  ).toBe(1);
+  expect(
+    sql<{ n: number }>(
+      `select count(*)::int as n from public.engagement_contexts
+        where profile_id = ${lit(s.w1Id)} and organization_id = ${lit(s.coOrgId)} and status = 'active'`,
+    )[0]?.n,
+    "still the company's employee",
+  ).toBe(1);
+
+  await co.goto(`${BASE}/en/dashboard/company/people`);
+  await expect(co.getByTestId(`team-brigade-${s.teamId}`), "the team is still listed").toBeVisible({ timeout: 30_000 });
+  await expect(co.getByTestId(`team-member-${membership!.id}`)).toHaveCount(0);
+
+  // The team is still on the project; the removed person is no longer there through it.
+  await co.goto(`${BASE}/en/dashboard/projects/${s.projectId}`);
+  const tree = co.getByTestId("stadium-structure");
+  await expect(tree).toBeVisible({ timeout: 30_000 });
+  await expect(tree.getByTestId("stadium-team")).toContainText(TEAM);
+  await expect(tree.getByTestId("stadium-team-member")).toHaveCount(0);
+  await expect(co.getByTestId("stadium-field")).not.toContainText(W1_NAME);
 });

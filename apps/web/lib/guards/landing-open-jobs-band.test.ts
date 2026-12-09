@@ -4,6 +4,7 @@ import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { PUBLIC_JOB_GENERIC_TITLE } from "@/lib/seo/public-job-json-ld";
 import type { PublicVacancyPreview } from "@/lib/vacancy-store/public-vacancy-preview";
 import type { LiveMarketVacancySample } from "@/lib/market/live-market-landing";
 
@@ -257,11 +258,83 @@ describe("the band owns no vacancy logic of its own", () => {
   it("the page mounts it inside the market block, compact, from the one snapshot", () => {
     // Landing V3 (owner, 2026-11-13): two or three real adverts sit directly
     // under the market sentence; with no live sample the block shows the link
-    // to the search instead — never a placeholder advert.
+    // to the search instead — never a placeholder advert. Since the owner
+    // decision of 2026-11-15 the rows are picked from the one snapshot per
+    // visitor, the visitor's language first.
     const focus = readFileSync(join(WEB, "app/[locale]/focus-landing/focus-landing.tsx"), "utf8");
-    expect(focus).toMatch(/<LandingMarketFacts[\s\S]*?adverts=\{[\s\S]*?<LandingOpenJobsBand sample=\{market\.sample\} locale=\{activeLocale\} compact \/>/);
-    expect(focus).toMatch(/market\.sample\.basis === "live" && market\.sample\.vacancies\.length > 0/);
+    expect(focus).toMatch(/<LandingMarketFacts[\s\S]*?adverts=\{[\s\S]*?<LandingOpenJobsBand sample=\{\{ basis: "live", vacancies: adverts \}\} locale=\{activeLocale\} compact \/>/);
+    expect(focus).toMatch(/market\.sample\.basis === "live" \? pickLandingVacancySample\(market\.sample\.vacancies, activeLocale\) : \[\]/);
+    expect(focus).toMatch(/const hasAdverts = adverts\.length > 0;/);
     const band = readFileSync(join(WEB, "components/marketing/landing-open-jobs-band.tsx"), "utf8");
     expect(band).toMatch(/sample\.vacancies\.slice\(0, 3\)/);
   });
+});
+
+describe("job origin is recorded provenance, not a language guess", () => {
+  it("an anonymous preview shows its approved source without promising an application URL", () => {
+    const html = renderToStaticMarkup(createElement(PublicVacancyCard, {
+      vacancy: vacancy(1, { attributionCode: "vacancySources.attribution.nav", sourceLanguage: "sv" }), locale: "en",
+    }));
+    expect(html).toContain(">NAV<");
+    expect(html).toContain("No on-platform application");
+    expect(html).not.toContain("Apply on an external website");
+    expect(html).not.toContain("Arbetsförmedlingen");
+  });
+  it.each([
+    ["vacancySources.attribution.nav", "NAV"],
+    ["vacancySources.attribution.arbetsformedlingen", "Arbetsförmedlingen"],
+    ["vacancySources.attribution.unknown", "External source"],
+  ])("a member sees the recorded source %s", (attributionCode, name) => {
+    const html = renderToStaticMarkup(createElement(PublicVacancyCard, {
+      vacancy: vacancy(2), locale: "en",
+      memberFacts: { employer: null, place: null, attributionCode, hasApplicationUrl: false },
+    }));
+    expect(html).toContain(name);
+    expect(html).toContain("Application link not provided");
+    expect(html).not.toContain("Apply on this platform");
+  });
+});
+
+it.each([null, "", "  "])("shows the localized card fallback for occupation %j", (occupation) => {
+  const html = renderToStaticMarkup(createElement(PublicVacancyCard, {
+    vacancy: vacancy(1, { professionSlug: null, occupation, sourceLanguage: "sv" }),
+    locale: "lt",
+    genericTitle: PUBLIC_JOB_GENERIC_TITLE.lt,
+  }));
+  expect(html).toMatch(/<h2\b[^>]*>Darbo pasiūlymas<\/h2>/);
+  expect(html).not.toMatch(/<h2\b[^>]*lang=/);
+});
+
+it.each([
+  ["Specialistofficer", "teacher", "Teacher", false],
+  ["Specialistofficer", "driver", "Driver", true],
+  ["Systemadministratör", "office_administrator", "Office administrator", false],
+  ["Systemadministratör", "receptionist", "Receptionist", true],
+])("shows the publisher's label %s even when the stored slug is %s", (occupation, professionSlug, localizedName, member) => {
+  const row = vacancy(1, {
+    occupation,
+    professionSlug,
+    sourceLanguage: "sv",
+    attributionCode: "vacancySources.attribution.arbetsformedlingen",
+  });
+  const html = renderToStaticMarkup(createElement(PublicVacancyCard, {
+    vacancy: row,
+    locale: "en",
+    headingFallback: localizedName,
+    genericTitle: PUBLIC_JOB_GENERIC_TITLE.en,
+    memberFacts: member ? {
+      employer: "Employer shown to member",
+      place: null,
+      attributionCode: row.attributionCode,
+      hasApplicationUrl: true,
+    } : undefined,
+  }));
+  expect(html.match(/<h2\b[^>]*lang="sv"[^>]*>([^<]+)<\/h2>/)?.[1]).toBe(occupation);
+  expect(html).not.toContain(`>${localizedName}<`);
+  if (member) {
+    expect(html).toContain("Apply on an external website");
+  } else {
+    expect(html).toContain("No on-platform application");
+    expect(html).not.toContain("Employer shown to member");
+  }
 });

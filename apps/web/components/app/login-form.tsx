@@ -15,17 +15,21 @@ import {
 } from "@/components/app/google-button";
 import { Link } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { mapAuthError } from "@/lib/auth-errors";
+import { authErrorMessage, mapAuthError } from "@/lib/auth-errors";
+import { bindWorkerIntakeDraft } from "@/lib/staffing/worker-intake-draft";
+import { isWorkerProfileDoorNext } from "@/lib/marketing/worker-profile-door";
 import { getSafeReturnPath } from "@/lib/auth/redirect";
 import { buildEmailConfirmRedirectTo } from "@/lib/auth/email-confirm";
+import { retryInvitationAcceptanceAtSignIn } from "@/lib/invitations/signup-accept-action";
 import {
   needsOnboardingCheck,
   postLoginDestination,
 } from "@/lib/auth/post-login-destination";
 import { isVercelPreviewHost } from "@/lib/auth/oauth-trace";
-import { clearSignupPending, trackFunnel } from "@/lib/telemetry/task";
+import { trackFunnel } from "@/lib/telemetry/task";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { AUTH_INPUT_CLASS } from "@/components/app/auth-field-class";
+import { pruneExpiredSends } from "@/lib/auth/mail-link-guard";
 
 /** Map of callback-route `?error=…` codes to a translation key under
  *  `auth.errors.oauth.*`. Any code not listed here falls through to the
@@ -113,6 +117,9 @@ export function LoginForm({
     "idle" | "sending" | "sent" | "error"
   >("idle");
   const [resendError, setResendError] = useState<string | null>(null);
+  // Sent-link records this browser kept (lib/auth/mail-link-guard.ts) whose
+  // window is over go on every auth page, this one included.
+  useEffect(() => pruneExpiredSends(), []);
 
   // Detect Vercel preview host (e.g. labourmarketai-<sha>.vercel.app)
   // client-side only — the host is window-bound. Production
@@ -165,19 +172,10 @@ export function LoginForm({
     } catch (e) {
       console.error("[login] resend confirmation failed:", e);
       const info = mapAuthError(e);
-      setResendError(tErr(info.key, info.params));
+      setResendError(authErrorMessage(tErr, info));
       setResendState("error");
     }
   }
-
-  // Any `?error=` bounce means the OAuth attempt did NOT create a session.
-  // The Google button optimistically marks a pending signup BEFORE the
-  // redirect; without this cleanup a cancelled attempt would leave that flag
-  // in localStorage and mislabel a much-later ordinary login as a completed
-  // signup. Clearing emits nothing — the signup never happened.
-  useEffect(() => {
-    if (oauthErrorCode) clearSignupPending();
-  }, [oauthErrorCode]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -192,6 +190,9 @@ export function LoginForm({
       setError(t("error_password_required"));
       return;
     }
+    // The intake draft, if this tab has one, is bound to this email only
+    // (decision 0024; lib/staffing/worker-intake-draft.ts).
+    if (nextParam && isWorkerProfileDoorNext(nextPath)) bindWorkerIntakeDraft(email);
     setStatus("signing");
     trackFunnel(FUNNEL_EVENTS.loginStarted, { surface: "password" });
     try {
@@ -218,6 +219,16 @@ export function LoginForm({
           .maybeSingle();
         if (!profErr && prof) onboardedAt = prof.onboarded_at ?? null;
       }
+      // The retry of a still-pending partner invitation (P1): same server
+      // helper as the auth callback; best effort, never blocks the sign-in.
+      if (onboardedAt !== null) {
+        try {
+          // A sign-in from an invitation link considers only that link.
+          await retryInvitationAcceptanceAtSignIn({ locale, next: nextParam ? nextPath : null });
+        } catch {
+          // The next sign-in retries again.
+        }
+      }
       // `next` already includes the locale prefix (or got one from
       // `getSafeReturnPath`), so use the raw `window.location` navigation
       // route instead of the locale-aware Link.
@@ -228,7 +239,7 @@ export function LoginForm({
       console.error("[login] signInWithPassword failed:", e);
       setStatus("error");
       const info = mapAuthError(e);
-      setError(tErr(info.key, info.params));
+      setError(authErrorMessage(tErr, info));
       if (info.key === "emailNotConfirmed") {
         // Not a wrong password and not a Google account: the person simply
         // has not opened the confirmation link yet. Offer a fresh one.
@@ -335,10 +346,10 @@ export function LoginForm({
 
         {/* `context="signup"` because this button is ACCOUNT-CREATING for a new
             Google identity (see the notice above) — the press mirrors the signup
-            form exactly: first-touch attribution + `registration_started` +
-            the pending-signup marker. A returning login is never mis-counted:
-            only the /onboarding surface (which a returning user never mounts)
-            emits `signup_completed` from that marker.
+            form exactly: first-touch attribution + `registration_started`.
+            A returning login is never mis-counted as a signup: the server
+            records `signup_completed` once per account, when onboarding
+            completes (lib/telemetry/signup-completed.ts).
             `registrationStep="login_page"` (2026-09-22) names THIS page on the
             event, so the admin funnel can keep the raw count and stop counting
             a returning user's login-page press as a registration conversion. */}
@@ -408,7 +419,7 @@ export function LoginForm({
           {t("password_label")}
           <Link
             href="/auth/forgot-password"
-            className="text-brand-blue hover:text-brand-champagne"
+            className="inline-flex min-h-11 items-center text-brand-blue hover:text-brand-champagne"
           >
             {t("forgot_password")}
           </Link>
@@ -510,7 +521,7 @@ export function LoginForm({
       >
         <Link
           href="/auth/forgot-password"
-          className="text-sm font-semibold text-brand-blue hover:text-brand-champagne"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-blue hover:text-brand-champagne"
           data-testid="login-recover-link"
         >
           {t("reset_password_cta")}

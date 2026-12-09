@@ -41,7 +41,7 @@ describe("Guard: /dashboard/profile renders the unified hub overview", () => {
   const page = read(PROFILE_PAGE);
 
   it("imports and renders ProfileHubOverview", () => {
-    expect(page).toMatch(/import\s*\{\s*ProfileHubOverview\s*\}/);
+    expect(page).toMatch(/import\s*\{\s*ProfileHubOverview\b/);
     expect(page).toMatch(/<ProfileHubOverview/);
   });
 

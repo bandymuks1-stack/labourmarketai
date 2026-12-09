@@ -45,7 +45,12 @@ import { activeLocales } from "@/lib/i18n/config";
 import { getLocale } from "next-intl/server";
 import { verifyCommitToken } from "@/lib/organization-evidence/commit-confirmation";
 import { isReportedEvidenceState } from "@/lib/organization-evidence/evidence-state";
-import { displayedWorkspaceOf, refuseStaleWorkspace } from "@/lib/company/stale-workspace";
+import { displayedWorkspaceOf, redirectStaleWorkspace, refuseStaleWorkspace } from "@/lib/company/stale-workspace";
+import {
+  importTargetVerdict,
+  readImportTargetOwners,
+  type ImportTarget,
+} from "@/lib/organization-evidence/import-target-workspace";
 
 /**
  * THE HUMAN TRANSPORT for the organization evidence import.
@@ -133,6 +138,31 @@ function refuse(f: EvidenceImportFailure): EvidenceImportActionState {
   }
 }
 
+/**
+ * The second half of the stale-screen refusal: every object the action acts
+ * on must belong to the workspace the PAGE RENDER named (the form's required
+ * `expectedWorkspaceId`), not merely be reachable while the active one
+ * equals it. A form with no displayed workspace, or a target of another
+ * organization, is the "workspace changed, nothing was saved" refusal; a
+ * failed read is an outage and a target the caller cannot see is "not
+ * found" — neither is ever a pass. Call it after the caller is
+ * known, outside any try/catch (a caught NEXT_REDIRECT would swallow it).
+ */
+async function refuseForeignTarget(
+  c: DomainCaller,
+  form: FormData,
+  target: ImportTarget,
+): Promise<EvidenceImportActionState | null> {
+  const owners = await readImportTargetOwners(c, target);
+  if (owners === null) return { kind: "refused", reason: "unavailable" };
+  const verdict = importTargetVerdict(displayedWorkspaceOf(form), owners);
+  // A target whose organization the caller cannot read is never acted on
+  // (round 13): refused as not found, not passed to the core.
+  if (verdict === "unreadable") return { kind: "refused", reason: "not_found" };
+  if (verdict !== "ok") await redirectStaleWorkspace();
+  return null;
+}
+
 function text(form: FormData, key: string): string {
   return String(form.get(key) ?? "").trim();
 }
@@ -160,6 +190,8 @@ export async function startEvidenceImportAction(
   await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
+  const foreign = await refuseForeignTarget(c, form, {});
+  if (foreign) return foreign;
 
   // THE HUMAN CHOOSES A FILE; THE SYSTEM DERIVES THE REST (owner entry
   // contract 2026-09-16 P0-B/P0-C). Every field below is optional on the form
@@ -303,8 +335,16 @@ export async function resolveEvidenceRowAction(
   _previous: EvidenceImportActionState,
   form: FormData,
 ): Promise<EvidenceImportActionState> {
+  await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
+  const foreign = await refuseForeignTarget(c, form, {
+    sessionId: text(form, "session_id"),
+    rowId: text(form, "row_id"),
+    personId: text(form, "person_id"),
+    workObjectId: text(form, "work_object_id"),
+  });
+  if (foreign) return foreign;
   const rowId = text(form, "row_id");
   if (rowId === "")
     return { kind: "refused", reason: "invalid", detail: "row" };
@@ -328,6 +368,7 @@ export async function resolveEvidenceLabelAction(
   _previous: EvidenceImportActionState,
   form: FormData,
 ): Promise<EvidenceImportActionState> {
+  await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
   const sessionId = text(form, "session_id");
@@ -346,6 +387,12 @@ export async function resolveEvidenceLabelAction(
             ? ({ kind: "object", workObjectId: choice } as const)
             : null;
   if (!decision) return { kind: "refused", reason: "invalid", detail: "choice" };
+  // The chosen place belongs to the displayed organization too (round 12).
+  const foreign = await refuseForeignTarget(c, form, {
+    sessionId,
+    workObjectId: decision.kind === "object" ? decision.workObjectId : null,
+  });
+  if (foreign) return foreign;
   const res = await resolveContextLabel(c, { sessionId, key, decision });
   if (res.kind !== "ok") return refuse(res);
   revalidatePath(PATH, "page");
@@ -362,8 +409,11 @@ export async function resolveTimeSemanticsAction(
   _previous: EvidenceImportActionState,
   form: FormData,
 ): Promise<EvidenceImportActionState> {
+  await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
+  const foreign = await refuseForeignTarget(c, form, { sessionId: text(form, "session_id") });
+  if (foreign) return foreign;
   const sessionId = text(form, "session_id");
   if (sessionId === "") return { kind: "refused", reason: "invalid", detail: "session" };
   const kind = oneOf(text(form, "kind"), ["daily", "period_aggregate", "unknown"] as const);
@@ -401,8 +451,11 @@ export async function createEvidencePersonAction(
   _previous: EvidenceImportActionState,
   form: FormData,
 ): Promise<EvidenceImportActionState> {
+  await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
+  const foreign = await refuseForeignTarget(c, form, { sessionId: text(form, "session_id"), rowId: text(form, "row_id") });
+  if (foreign) return foreign;
   const displayName = text(form, "display_name");
   if (displayName === "")
     return { kind: "refused", reason: "invalid", detail: "name" };
@@ -440,8 +493,11 @@ export async function commitEvidenceImportAction(
   _previous: EvidenceImportActionState,
   form: FormData,
 ): Promise<EvidenceImportActionState> {
+  await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
+  const foreign = await refuseForeignTarget(c, form, { sessionId: text(form, "session_id") });
+  if (foreign) return foreign;
   const sessionId = text(form, "session_id");
   const token = text(form, "confirmation_token");
   if (sessionId === "" || token === "") {
@@ -508,8 +564,11 @@ export async function withdrawEvidenceImportAction(
   _previous: EvidenceImportActionState,
   form: FormData,
 ): Promise<EvidenceImportActionState> {
+  await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
+  const foreign = await refuseForeignTarget(c, form, { sessionId: text(form, "session_id") });
+  if (foreign) return foreign;
   const sessionId = text(form, "session_id");
   if (sessionId === "")
     return { kind: "refused", reason: "invalid", detail: "session" };
@@ -541,8 +600,11 @@ export async function attestSessionRecordsAction(
   _previous: EvidenceImportActionState,
   form: FormData,
 ): Promise<EvidenceImportActionState> {
+  await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
+  const foreign = await refuseForeignTarget(c, form, { sessionId: text(form, "session_id") });
+  if (foreign) return foreign;
   const sessionId = text(form, "session_id");
   // The organization attests in the capacity it supplied the records in; a
   // stated role that is not that one is refused by the core, by name.
@@ -565,8 +627,11 @@ export async function attestEvidenceRecordAction(
   _previous: EvidenceImportActionState,
   form: FormData,
 ): Promise<EvidenceImportActionState> {
+  await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
+  const foreign = await refuseForeignTarget(c, form, { sessionId: text(form, "session_id"), recordId: text(form, "record_id") });
+  if (foreign) return foreign;
   const recordId = text(form, "record_id");
   const statedRole = text(form, "actor_role");
   const actorRole = statedRole === "" ? null : oneOf(statedRole, ATTESTATION_ROLES);
@@ -599,8 +664,11 @@ export async function attributePersonToPerformingCompanyAction(
   _previous: EvidenceImportActionState,
   form: FormData,
 ): Promise<EvidenceImportActionState> {
+  await refuseStaleWorkspace(displayedWorkspaceOf(form));
   const c = await caller();
   if (!c) return { kind: "refused", reason: "unauthenticated" };
+  const foreign = await refuseForeignTarget(c, form, { personId: text(form, "person_id") });
+  if (foreign) return foreign;
   const personId = text(form, "person_id");
   const performingOrganizationId = text(form, "performing_organization_id");
   const note = text(form, "note");

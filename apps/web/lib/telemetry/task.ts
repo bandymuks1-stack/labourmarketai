@@ -28,6 +28,12 @@ import type {
   FunnelMetadata,
 } from "@/lib/telemetry/funnel-events";
 import { isNonProductionHostname } from "@/lib/telemetry/production-host";
+import {
+  WEB_VITALS_EVENT,
+  buildWebVitalsSample,
+  webVitalsRoute,
+  type WebVitalsReading,
+} from "@/lib/telemetry/web-vitals";
 import { hasAnalyticsConsent } from "@/lib/consent/analytics-consent";
 
 const SESSION_KEY = "lm.pilot.session";
@@ -95,6 +101,9 @@ function fire(
     durationMs?: number | null;
     errorCode?: string | null;
     metadata?: Record<string, unknown> | null;
+    /** Filed under this route instead of the current path (web vitals: the
+     *  path with ids and tokens removed). */
+    route?: string | null;
   } = {},
 ): void {
   // Skip when there's no window — the helper is used by client
@@ -105,7 +114,7 @@ function fire(
   if (!hasAnalyticsConsent()) return;
   const payload = {
     sessionId: getPilotSessionId(),
-    route: currentRoute(),
+    route: opts.route ?? currentRoute(),
     locale: currentLocale(),
     eventName,
     taskName: opts.taskName ?? null,
@@ -242,63 +251,36 @@ export function trackFunnelFailure(
   fire(eventName, "error", { errorCode: errorCode.slice(0, 64), metadata: enriched });
 }
 
-// ── Signup-completion pending flag (Worker Launch Readiness v1) ──────────────
-// A brand-new signup and a returning login both land on an authenticated
-// surface, so `login_succeeded` alone cannot tell them apart. The signup
-// surfaces set this one-shot flag; SessionTelemetry consumes it exactly once
-// when the user first reaches an authed page and emits `signup_completed`.
-// The value is a bounded surface label (see SIGNUP_SURFACES) — never PII.
-const SIGNUP_PENDING_KEY = "lm.funnel.signup_pending";
-
-/** The CLOSED set of signup surfaces — email plus the Supabase OAuth provider
- *  ids the shared same-tab button can start (google-button.tsx). Bounded
- *  labels only, so the marker in localStorage can never carry PII. */
-const SIGNUP_SURFACES = [
-  "email",
-  "google",
-  "linkedin_oidc",
-  "facebook",
-] as const;
-export type SignupSurface = (typeof SIGNUP_SURFACES)[number];
-
-/** Mark that the current session is a fresh signup, so the next authed
- *  surface can emit `signup_completed`. Bounded surface label only. */
-export function markSignupPending(surface: SignupSurface): void {
-  if (typeof window === "undefined") return;
-  if (!hasAnalyticsConsent()) return;
-  try {
-    window.localStorage.setItem(SIGNUP_PENDING_KEY, surface);
-  } catch {
-    /* localStorage unavailable — signup_completed simply won't fire */
-  }
+/** One real-visitor page-speed sample for this page load (see
+ *  lib/telemetry/web-vitals.ts). Sent only with consent, like every event
+ *  here; a load with no usable Largest Contentful Paint sends nothing. */
+export function trackWebVitals(pathname: string, reading: WebVitalsReading): void {
+  const sample = buildWebVitalsSample(reading);
+  if (!sample) return;
+  const metadata: Record<string, unknown> = { ...sample.metadata };
+  if (isNonProductionHost()) metadata.preview_host = true;
+  fire(WEB_VITALS_EVENT, "info", {
+    durationMs: sample.durationMs,
+    route: webVitalsRoute(pathname),
+    metadata,
+  });
 }
 
-/** Clear a pending-signup marker WITHOUT emitting anything. Used when an
- *  OAuth attempt bounces back to /auth/login with an `?error=` (the person
- *  cancelled at the provider, or the handoff failed): the marked signup never
- *  happened, so the flag must not survive in localStorage to mislabel a
- *  much-later ordinary login as a completed signup. */
-export function clearSignupPending(): void {
+// ── Legacy signup-pending marker (removed 2026-12-04) ────────────────────────
+// `signup_completed` used to be decided in the browser from a press-time
+// marker in localStorage. It is now recorded ONCE PER ACCOUNT by the server
+// when onboarding completes (lib/telemetry/signup-completed.ts, unique in the
+// database), so a browser, device, reload or consent change cannot add or
+// lose a count. Devices that still hold the old marker have it removed here;
+// removing a device item needs no consent.
+const LEGACY_SIGNUP_PENDING_KEY = "lm.funnel.signup_pending";
+
+/** Remove the retired signup-pending marker from this device. Emits nothing. */
+export function clearLegacySignupMarker(): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.removeItem(SIGNUP_PENDING_KEY);
+    window.localStorage.removeItem(LEGACY_SIGNUP_PENDING_KEY);
   } catch {
     /* ignore */
   }
-}
-
-/** Read-and-clear the signup-pending flag. Returns the surface label if a
- *  signup is pending (fires `signup_completed` once), else null. */
-export function consumeSignupPending(): SignupSurface | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const v = window.localStorage.getItem(SIGNUP_PENDING_KEY);
-    if ((SIGNUP_SURFACES as readonly string[]).includes(v ?? "")) {
-      window.localStorage.removeItem(SIGNUP_PENDING_KEY);
-      return v as SignupSurface;
-    }
-  } catch {
-    /* ignore */
-  }
-  return null;
 }

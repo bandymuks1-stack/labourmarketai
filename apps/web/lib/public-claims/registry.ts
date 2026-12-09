@@ -242,7 +242,10 @@ export const PUBLIC_CLAIMS: readonly ClaimSpec[] = [
     status: "LIVE",
     structural: null,
     pages: [
-      { path: P.companies, locales: ALL, fragments: [k("companies.features.items[3].desc")] },
+      // The "Why companies" grid that carried this line was removed as a
+      // duplicate (owner copy cleanup 2026-11-15); the FAQ answer makes the
+      // same claim on the same page.
+      { path: P.companies, locales: ALL, fragments: [k("companies.faq.items[3].a")] },
     ],
   },
   {
@@ -262,23 +265,14 @@ export const PUBLIC_CLAIMS: readonly ClaimSpec[] = [
     pages: [{ path: P.companies, locales: ALL, fragments: [k("companies.faq.items[1].a")] }],
   },
   {
-    claimId: "employer.one-position-free",
-    audience: "EMPLOYER",
-    capabilityId: "MKT-7",
-    capabilityCaveat: BILLING_CAVEAT,
-    status: "LIVE",
-    structural: null,
-    pages: [{ path: P.pricing, locales: ALL, fragments: [k("pricing.faq[1].a")] }],
-  },
-  {
-    claimId: "employer.organization-plan-99-per-month",
+    claimId: "employer.start-plan-95-per-month",
     audience: "EMPLOYER",
     capabilityId: "MKT-7",
     capabilityCaveat: BILLING_CAVEAT,
     status: "LIVE",
     structural: null,
     note:
-      "English only, on purpose: the plan card's NAME is read from plans.name_en / name_lt in en / lt (every other locale reads its own catalog name, and the i18n key is the fallback everywhere), so only `en` is known to render this key's text from the DB-or-catalog pair checked here. The price figure is read per request from plans.price_eur_monthly by the same rule as PricingTable (owner-confirmed only) and formatted by pricing.pricePerMonth; when the page shows no price, the fragment is omitted. A monthly subscription, VAT on top — never a one-time fee.",
+      "The paid organization plan is sold as START (owner decision 2026-11-29, decision record docs/commercial/paid-tiers-proposal-2026-11-23.md): €95/month excl. VAT, plan key company_pilot, DB row plans.business. English only, on purpose: the plan card's NAME is read from plans.name_en / name_lt in en / lt (every other locale reads its own catalog name, and the i18n key is the fallback everywhere), so only `en` is known to render this key's text from the DB-or-catalog pair checked here. The price figure is read per request from plans.price_eur_monthly by the same rule as PricingTable (owner-confirmed only) and formatted by pricing.pricePerMonth; when the page shows no price, the fragment is omitted. A monthly subscription, VAT on top — never a one-time fee.",
     pages: [
       {
         path: P.pricing,
@@ -347,6 +341,15 @@ export const PUBLIC_CLAIMS: readonly ClaimSpec[] = [
   },
   // ── RETIRED — listed so a consumer stops citing them; never deleted ──────
   {
+    claimId: "employer.one-position-free",
+    audience: "EMPLOYER",
+    capabilityId: "MKT-7",
+    status: "RETIRED",
+    structural: null,
+    note: "\"An organization can run one active position at no cost\" — the free-position limit is enforced only for an organization whose billing is armed (open-needs-gate is permissive otherwise), so while public activation is closed /pricing no longer says it (owner approval 2026-11-12 (b)). Free registration and free need submission remain claimed by employer.inquiry-free.",
+    pages: [],
+  },
+  {
     claimId: "employer.organization-plan-price",
     audience: "EMPLOYER",
     capabilityId: "MKT-7",
@@ -356,12 +359,25 @@ export const PUBLIC_CLAIMS: readonly ClaimSpec[] = [
     pages: [],
   },
   {
+    claimId: "employer.organization-plan-99-per-month",
+    audience: "EMPLOYER",
+    capabilityId: "MKT-7",
+    status: "RETIRED",
+    structural: null,
+    note: "The ORGANIZATION plan at €99/month. Renamed START and repriced to €95/month for new buyers (owner decision 2026-11-29). Superseded by employer.start-plan-95-per-month.",
+    pages: [],
+  },
+  {
     claimId: "employer.vat-via-stripe-tax",
     audience: "EMPLOYER",
     capabilityId: "MKT-7",
     status: "RETIRED",
     structural: null,
-    note: "Stripe Tax is NOT configured and the owner refused Stripe Tax registration (2026-10-23).",
+    note:
+      "Not claimed until a live subscription has completed with a correct tax line. Owner chose Stripe Tax " +
+      "(2026-10-23), conditional on the VAT registration of the Stripe account's legal entity being confirmed " +
+      "and added in Stripe; until then Checkout keeps automatic_tax but no registration exists (0 VAT). " +
+      "See docs/billing/OWNER_DECISION_VAT_STRIPE_TAX_2026-10-23.md.",
     pages: [],
   },
   {

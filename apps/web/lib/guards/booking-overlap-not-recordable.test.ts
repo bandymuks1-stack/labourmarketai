@@ -101,7 +101,14 @@ describe("neither surface can loop the acknowledgement", () => {
   });
 
   it("chat card: cancelling the decline returns to the overlap answer, not the plain offer", () => {
-    expect(CARD).toMatch(/overlapRefused \? \{ kind: "overlap-not-recordable" \} : \{ kind: "idle" \}/);
+    // The overlap answer wins first; a plain clash (3.35) returns to the clash
+    // and its alternatives; only an ordinary offer returns to idle.
+    // A failure on the way (a refused confirmation step, a failed decline)
+    // returns to the same place, with the failure said beside it.
+    expect(CARD).toMatch(
+      /if \(overlapRefused\) setPhase\(\{ kind: "overlap-not-recordable"[^\n]*\n\s*else if \(clashSeen\) setPhase\(\{ kind: "conflict"[^\n]*\n\s*else if \(error\) setPhase\(\{ kind: "error", message: error \}\);\n\s*else setPhase\(\{ kind: "idle" \}\);/,
+    );
+    expect(CARD).toContain("onClick={() => settle()}");
   });
 });
 
@@ -127,10 +134,10 @@ describe("the sentence, in every locale that carries the clash copy", () => {
     expect(en.match(/[.!?](\s|$)/g)).toHaveLength(1);
   });
 
-  it("Lithuanian speaks to the person as \"tu\"", () => {
+  it("Lithuanian speaks to the person as \"jūs\" (owner decision 2026-11-15)", () => {
     const lt = JSON.parse(read("messages/lt.json")).bookings.clash.notRecordable as string;
-    expect(lt).toMatch(/\bpriėmei\b/);
-    expect(lt).toMatch(/\bgali\b/);
-    expect(lt).not.toMatch(/\b(jūs|galite|priėmėte)\b/i);
+    expect(lt).toMatch(/\bpriėmėte\b/);
+    expect(lt).toMatch(/\bgalite\b/);
+    expect(lt).not.toMatch(/\b(tu|tavo|gali|priėmei)\b/i);
   });
 });

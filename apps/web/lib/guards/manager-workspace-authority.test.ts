@@ -286,10 +286,12 @@ describe("the manager's refused write is NAMED (never a generic error)", () => {
 });
 
 describe("spine: the membership-invitation signal is wired end to end", () => {
-  it("is in the catalogue, points at the hub, badges no tab", () => {
+  it("points at the invitation panel on the hub and badges no tab", () => {
     const s = SPINE_SIGNALS.find((x) => x.id === "pending-membership-invitations");
     expect(s).toBeDefined();
-    expect(s?.href).toBe("/dashboard/start");
+    expect(s?.href).toBe("/dashboard/start#membership-invitations");
+    expect(code(read("app/[locale]/dashboard/start/page.tsx"))).toMatch(/<MembershipInvitationsPanel\b/);
+    expect(code(read("components/app/membership-invitations-panel.tsx"))).toContain('id="membership-invitations"');
     expect(s?.featureKey).toBeUndefined();
     expect(s?.count({
       unreadConversations: 0,

@@ -40,6 +40,12 @@ describe("Guard: <EmptyState> offers at most one real, non-fake CTA", () => {
     expect(src).toMatch(/<Link\b/);
   });
 
+  it("makes the entire message actionable for either kind of destination", () => {
+    expect(src).toMatch(/<Link href=\{cta.href as "\/dashboard"\}[^>]*>\{content\}<\/Link>/);
+    expect(src).toMatch(/<a href=\{cta.href\}[^>]*>\{content\}<\/a>/);
+    expect(src).toContain("<div className={surface}>{content}</div>");
+  });
+
   it("carries no fake AI / matching / verification / payment copy in the shell", () => {
     expect(src).not.toMatch(/\bAI[\s-]*(?:match|verif|confirm)/i);
     expect(src).not.toMatch(/stripe|checkout|subscription|\bpayment\b/i);

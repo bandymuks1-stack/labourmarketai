@@ -33,7 +33,8 @@
   "unnamedOrganization": {
     "company": "Nimeta ettevõte",
     "agency": "Nimeta agentuur",
-    "other": "Nimeta organisatsioon"
+    "other": "Nimeta organisatsioon",
+    "ended": "Varasem nimeta organisatsioon"
   },
   "activeWorkspaceNoRelationship": "Tegutsed organisatsiooni {org} nimel, kuid töösuhet organisatsiooniga {org} pole registreeritud, seega seda siin ei pakuta. Vali kontekst, kuhu see töö tegelikult kuulub.",
   "project": "Projekt",
@@ -43,7 +44,7 @@
   "projectAuto": "Projekt: {name}",
   "projectViaTeam": "{project} (meeskonna {team} kaudu)",
   "projectClient": "{project} (kliendi projekt)",
-  "unconfirmedTimeBlocked": "{count} registreeritud kestust ootab veel ülevaatamist ega salvestuks. Jäta need alles või eemalda.",
+  "unconfirmedTimeBlocked": "{count, plural, one {# registreeritud kestus ootab veel sinu ülevaatust ega salvestuks.} other {# registreeritud kestust ootavad veel sinu ülevaatust ega salvestuks.}} Jäta need alles või eemalda.",
   "entry": {
     "status": {
       "confirmed": "[EN] Confirmed",
@@ -99,14 +100,24 @@
       "outcomeBlocked": "[EN] not confirmed ({code})",
       "receipt": "Kinnitatud: {title}",
       "receiptSkills": "{count, plural, one {# oskus} other {# oskust}}",
-      "skillsUnavailable": "Oskuste loendit ei õnnestunud lugeda — puudutus kinnitab ainult kande enda."
+      "skillsUnavailable": "Oskuste loendit ei õnnestunud lugeda — puudutus kinnitab ainult kande enda.",
+      "projectFilterLabel": "Projekt",
+      "projectAll": "Kõik projektid ({n})",
+      "projectNone": "Projektita ({n})",
+      "projectUnnamed": "Projekt, nimi pole nähtav",
+      "projectOption": "{name} ({n})",
+      "projectShow": "Näita",
+      "projectResult": "Näidatakse {shown} kirjet {total}-st",
+      "projectOnCard": "Projekt: {name}",
+      "noProjectOnCard": "Projektita"
     },
     "result": {
       "entrySuperseded": "Sissekanne on juba asendatud uuema versiooniga — kaart ei ole enam aktuaalne ja eemaldatakse loendist.",
       "entryDeleted": "Sissekanne on kustutatud — kaart ei ole enam aktuaalne ja eemaldatakse loendist.",
       "staleTerminalHint": "Midagi ei salvestatud. Kui töötaja salvestas uuema versiooni, ilmub see postkasti uue kaardina."
     },
-    "loadFailed": "Ülevaatuse järjekorda ei õnnestunud laadida. See ei tähenda, et üle vaadata pole midagi — proovi uuesti."
+    "loadFailed": "Ülevaatuse järjekorda ei õnnestunud laadida. See ei tähenda, et üle vaadata pole midagi — proovi uuesti.",
+    "mayBeIncomplete": "Kirjeid on korraga lugemiseks liiga palju, seega võib see loend olla puudulik."
   },
   "listEmpty": "[EN] No entries yet.",
   "listTitle": "[EN] Entries",
@@ -281,6 +292,8 @@
     "conflictReload": "Laadi leht uuesti"
   },
   "errors": {
+    "projectsUnreadable": "[EN] Your projects could not be read right now, so nothing was saved. Try again in a moment.",
+    "projectAmbiguous": "Sind on määratud mitmele projektile. Enne salvestamist vali, millisele projektile need tunnid kuuluvad (või märgi, et see pole projektitöö).",
     "sessionExpired": "Seanss on aegunud. Palun logi uuesti sisse.",
     "noWorkerProfile": "Töötaja profiili ei leitud. Ava konto seaded ja lülita töötaja roll sisse.",
     "engagementRequired": "Vali töökontekst (organisatsioon või projekt), kuhu see sissekanne kuulub.",
@@ -312,5 +325,12 @@
     "metricsInsertFailed": "Sissekannet ei salvestatud täielikult: {reason}. Sissekanne lükati tagasi — proovi uuesti.",
     "moduleFieldInvalid": "Need väljad ei sobi seda tüüpi seotusega: {fields}. Midagi ei salvestatud — eemalda need ja proovi uuesti."
   },
-  "contextEnded": "lõppenud"
+  "contextEnded": "lõppenud",
+  "dayChoice": {
+    "today": "Täna",
+    "yesterday": "Eile",
+    "weekAgo": "Nädal tagasi",
+    "calendar": "Kalender",
+    "earlier": "Varasemad kirjed"
+  }
 }

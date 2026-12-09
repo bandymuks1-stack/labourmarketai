@@ -1,8 +1,11 @@
+import { chipLinkClassName } from "@/components/ui/Chip";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { Link } from "@/lib/i18n/navigation";
 import { TrustInsightCard } from "@/components/intelligence/trust-insight-card";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
 import { getCompanyDemandIntelligence } from "@/lib/intelligence/intelligence-read";
 import { buildCompanyDemandTrustCard } from "@/lib/intelligence/trust-card-model";
 import { openDemandIntakeAsCompanyAction } from "@/lib/company/demand-intake-navigation";
@@ -18,6 +21,7 @@ import { OrganizationTodayPanel } from "@/components/app/organization-today-pane
 import { TimeReality } from "@/components/app/work-world/primitives";
 import {
   buildPlanningZoneView,
+  planningActionEmptyState,
   type PlanningZoneEntry,
   type ZoneAction,
 } from "@/lib/workforce/planning-zone-view";
@@ -112,9 +116,25 @@ export default async function CompanyWorkforcePlanningPage({
   const { locale } = await params;
   const { from: rawFrom, by: rawBy, plan: planOutcome } = await searchParams;
   setRequestLocale(locale);
+  // A `?org=` link naming another workspace: the switch (or "unavailable")
+  // INSTEAD of the page, decided in this request before any read
+  // (lib/navigation/workspace-link-gate.tsx). The role gate runs first except
+  // for an organization the person governs (lib/auth/org-link-recovery.ts).
+  const linkGate = await workspaceLinkGate("/dashboard/company/planning", searchParams, {
+    roleGate: () => requireRoleOrRedirect(locale, "company"),
+  });
+  if (linkGate) return linkGate;
   await requireRoleOrRedirect(locale, "company");
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
 
   const t = await getTranslations("workforcePlanning");
+  // Skill chips show the locale label; a slug the catalogue does not name
+  // stays as written (same lookup as the CV page).
+  const tSkill = await getTranslations("skillNames");
+  const skillLabel = (slug: string) =>
+    tSkill.has(slug as never) ? tSkill(slug as never) : slug;
 
   const header = (
     <header className="flex flex-col gap-1">
@@ -233,7 +253,7 @@ export default async function CompanyWorkforcePlanningPage({
     if (target.kind === "route") {
       return (
         <Link
-          href={target.href as "/dashboard"}
+          href={keepWorkspaceParam(target.href as "/dashboard", currentOrg)}
           data-testid={testid}
           className={PRIMARY_CTA_CLASS}
         >
@@ -293,7 +313,7 @@ export default async function CompanyWorkforcePlanningPage({
     const linkClass =
       "inline-flex min-h-11 items-center rounded-md border border-ink-500 px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:border-brand-blue hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
     const links: { key: string; href: string }[] = [
-      { key: "project", href: "/dashboard/company/projects/new" },
+      { key: "project", href: keepWorkspaceParam("/dashboard/company/projects/new", currentOrg) },
       { key: "candidates", href: "/dashboard/candidates" },
       { key: "network", href: "/dashboard/network" },
     ];
@@ -363,7 +383,7 @@ export default async function CompanyWorkforcePlanningPage({
       <li>
         {entry.href ? (
           <Link
-            href={entry.href as "/dashboard"}
+            href={keepWorkspaceParam(entry.href as "/dashboard", currentOrg)}
             data-testid={`planning-zone-entry-${entry.id}`}
             className={`${rowClass} transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue`}
           >
@@ -547,7 +567,7 @@ export default async function CompanyWorkforcePlanningPage({
     if (from !== mondayOf(todayIso)) qs.set("from", from);
     if (by === "project") qs.set("by", "project");
     const s = qs.toString();
-    return (s ? `/dashboard/company/planning?${s}` : "/dashboard/company/planning") as "/dashboard";
+    return keepWorkspaceParam((s ? `/dashboard/company/planning?${s}` : "/dashboard/company/planning") as "/dashboard", currentOrg);
   };
   const timeline =
     commitments.status === "ok" && rosterWorkerIds.length > 0
@@ -571,7 +591,6 @@ export default async function CompanyWorkforcePlanningPage({
   const NAV_CHIP_BASE =
     "inline-flex min-h-11 items-center rounded-md border px-3 py-1.5 font-mono text-meta uppercase tracking-label transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
   const NAV_CHIP = `${NAV_CHIP_BASE} border-ink-500 text-text-secondary`;
-  const NAV_CHIP_ON = `${NAV_CHIP_BASE} border-brand-blue text-brand-blue`;
   const tickFmt = createUtcFormatter(locale, { day: "numeric", month: "short" });
   const timelineSection =
     timeline && timeline.people.length > 0 ? (
@@ -588,7 +607,7 @@ export default async function CompanyWorkforcePlanningPage({
             <Link
               href={timelineHref(timeline.from, "person")}
               aria-current={byProject ? undefined : "true"}
-              className={byProject ? NAV_CHIP : NAV_CHIP_ON}
+              className={chipLinkClassName(!byProject)}
             >
               {t("rosterTimeline.byPerson")}
             </Link>
@@ -596,7 +615,7 @@ export default async function CompanyWorkforcePlanningPage({
               href={timelineHref(timeline.from, "project")}
               aria-current={byProject ? "true" : undefined}
               data-testid="roster-timeline-by-project"
-              className={byProject ? NAV_CHIP_ON : NAV_CHIP}
+              className={chipLinkClassName(byProject)}
             >
               {t("rosterTimeline.byProject")}
             </Link>
@@ -631,6 +650,8 @@ export default async function CompanyWorkforcePlanningPage({
             data-testid="roster-timeline-jump"
           >
             {byProject ? <input type="hidden" name="by" value="project" /> : null}
+            {/* A GET form: its `org` travels as a field (round 7). */}
+            {currentOrg ? <input type="hidden" name="org" value={currentOrg} /> : null}
             <label className="sr-only" htmlFor="roster-timeline-date">
               {t("rosterTimeline.dateLabel")}
             </label>
@@ -955,18 +976,23 @@ export default async function CompanyWorkforcePlanningPage({
             label={`${t("summary.capacityLabel")}: ${view.totals.coveragePct}%`}
           />
         ) : null}
-        {/* Risk date — text label + tone, never colour-only. */}
-        <p
-          className="flex flex-wrap items-center gap-2 text-sm text-text-secondary"
-          data-testid="planning-zone-risk"
-        >
-          <RiskChip level={view.risk.level} />
-          <span>
-            {view.risk.riskDate
-              ? t("risk.onDate", { date: fmtDay(view.risk.riskDate) })
-              : t("risk.none")}
-          </span>
-        </p>
+        {/* Risk date — text label + tone, never colour-only. Severity and
+            date come from the proven shortfall only; with no proven risk
+            but unknown capacity, the summary's unknown line is the answer
+            and no all-clear is shown (SEP-7). */}
+        {view.risk.riskDate || view.totals.unknownCapacityWorkers === 0 ? (
+          <p
+            className="flex flex-wrap items-center gap-2 text-sm text-text-secondary"
+            data-testid="planning-zone-risk"
+          >
+            <RiskChip level={view.risk.level} />
+            <span>
+              {view.risk.riskDate
+                ? t("risk.onDate", { date: fmtDay(view.risk.riskDate) })
+                : t("risk.none")}
+            </span>
+          </p>
+        ) : null}
       </section>
 
       {intelContextCard}
@@ -986,12 +1012,40 @@ export default async function CompanyWorkforcePlanningPage({
                 key={skill}
                 className={`${CHIP_BASE} border-state-warning/50 text-text-primary`}
               >
-                {skill}
+                {skillLabel(skill)}
               </span>
             ))}
             {view.missingSkills.length > 12 ? (
               <span className={`${CHIP_BASE} border-ink-500 text-text-muted`}>
                 +{view.missingSkills.length - 12}
+              </span>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+
+      {/* Skills whose coverage could not be determined — unknown, never
+          shown as missing (SEP-7). */}
+      {view.unknownSkills.length > 0 ? (
+        <section
+          className="flex flex-col gap-2"
+          data-testid="planning-zone-skills-unknown"
+        >
+          <h2 className="font-mono text-meta uppercase tracking-label text-text-secondary">
+            {t("skills.unknownTitle")}
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {view.unknownSkills.slice(0, 12).map((skill) => (
+              <span
+                key={skill}
+                className={`${CHIP_BASE} border-ink-500 text-text-muted`}
+              >
+                {skillLabel(skill)}
+              </span>
+            ))}
+            {view.unknownSkills.length > 12 ? (
+              <span className={`${CHIP_BASE} border-ink-500 text-text-muted`}>
+                +{view.unknownSkills.length - 12}
               </span>
             ) : null}
           </div>
@@ -1062,9 +1116,11 @@ export default async function CompanyWorkforcePlanningPage({
               </div>
             ) : null}
           </>
-        ) : (
+        ) : planningActionEmptyState(view) === "none" ? (
           <p className="text-sm text-text-secondary">{t("action.none")}</p>
-        )}
+        ) : null}
+        {/* Unknown capacity with no recommendation: the summary above already
+            says so; no all-clear here and no repeat (decision 0032). */}
         {/* Other legitimate starting points — always available, no gating. */}
         <div className="flex flex-col gap-1 pt-2">
           <p className="text-meta uppercase tracking-label text-text-muted">
@@ -1086,7 +1142,9 @@ export default async function CompanyWorkforcePlanningPage({
           <div key={m.monthIso} className="flex flex-col gap-2">
             <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold capitalize text-text-primary">
               {fmtMonth(m.monthIso)}
-              {m.shortfall > 0 ? <RiskChip level={m.riskLevel} /> : null}
+              {m.shortfall > 0 && m.riskLevel !== "ok" ? (
+                <RiskChip level={m.riskLevel} />
+              ) : null}
             </h3>
             {m.requiredHeadcount > 0 ? (
               <div className="flex items-center gap-3">

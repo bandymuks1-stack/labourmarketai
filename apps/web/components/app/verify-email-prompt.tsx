@@ -27,7 +27,7 @@ export function VerifyEmailPrompt({
 }: {
   locale: string;
   next?: string | null;
-  /** Which trust-sensitive action needed the proof — only the wording differs. */
+  /** Selects the existing action-specific verification request and wording. */
   variant?: "invitations" | "intake";
   result?: string | null;
 }) {
@@ -44,7 +44,7 @@ export function VerifyEmailPrompt({
 
   function send() {
     start(async () => {
-      const r = await requestEmailVerificationAction({ locale, next });
+      const r = await requestEmailVerificationAction({ locale, next, invitation: variant === "invitations" });
       if (r.status !== "ok") return setPhase({ kind: "error" });
       if (r.outcome === "sent") return setPhase({ kind: "sent", email: r.email ?? null });
       if (r.outcome === "already_verified") return setPhase({ kind: "already_verified" });
@@ -89,7 +89,7 @@ export function VerifyEmailPrompt({
           onClick={send}
           disabled={pending}
           data-testid="verify-email-send"
-          className="inline-flex min-h-9 w-fit items-center rounded-md border border-brand-blue/50 px-3 py-1.5 text-xs font-semibold text-brand-blue hover:bg-brand-blue/10 disabled:opacity-50"
+          className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-3 py-1.5 text-xs font-semibold text-brand-blue hover:bg-brand-blue/10 disabled:opacity-50"
         >
           {pending ? t("sending") : t("send")}
         </button>

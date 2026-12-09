@@ -58,6 +58,7 @@ export async function WorkPlanSection({
   outcome: string | undefined;
 }) {
   const t = await getTranslations("workPlan");
+  const tChat = await getTranslations("conversation.chat");
   const tPlanning = await getTranslations("planning");
   const org = await getActiveOrganizationContext();
   const organizationId = org.activeOrganizationId;
@@ -141,7 +142,15 @@ export async function WorkPlanSection({
             <WorkPlanForm
               locale={locale}
               organizationId={organizationId}
-              workers={workers}
+              workers={(() => {
+                // A picker needs every option to read differently: people with
+                // no name on record are numbered in the list's own order.
+                let n = 0;
+                return workers.map((w) => ({
+                  workerId: w.workerId,
+                  name: w.name ?? `${tChat("unnamedPerson")} ${++n}`,
+                }));
+              })()}
               projects={projects
                 .filter((p) => p.organizationId === organizationId && p.title)
                 .map((p) => ({ id: p.id, title: p.title as string }))}
@@ -184,7 +193,11 @@ export async function WorkPlanSection({
             <p className="font-mono text-meta uppercase tracking-label text-text-muted">
               {t("listTitle")}
             </p>
-            {entries.entries.length === 0 ? (
+            {entries.readFailed ? (
+              <p className="mt-2 text-sm text-text-secondary" data-testid="work-plan-read-failed">
+                {tPlanning("sourceNotes.planError")}
+              </p>
+            ) : entries.entries.length === 0 ? (
               <p className="mt-2 text-sm text-text-secondary" data-testid="work-plan-empty">
                 {t("empty")}
               </p>
