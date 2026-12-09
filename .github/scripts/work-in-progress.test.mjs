@@ -688,7 +688,7 @@ test("Dependabot is excluded only for a dependency-only change: manifests, lockf
   assert.equal(judge([pkg(devBump.replace("\"devDependencies\": {", "\"pnpm\": {"))]), false, "pnpm overrides");
   assert.equal(judge([pkg(devBump + "\n   },\n-  \"main\": \"a.js\",\n+  \"main\": \"b.js\",")]), false,
     "a top-level key after the section closes");
-  assert.equal(judge([pkg(devBump.replace("\n", "\r\n"))]), false, "unparseable line endings");
+  assert.equal(judge([pkg(devBump.replaceAll("\n", "\r\n"))]), false, "unparseable line endings");
   assert.equal(judge([pkg(undefined)]), false, "missing patch");
   assert.equal(judge([{ ...pkg(devBump), status: "added" }]), false, "new package.json");
 
