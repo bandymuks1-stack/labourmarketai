@@ -5852,8 +5852,8 @@
     "faqTitle": "Prijzen-FAQ",
     "faq": [
       {
-        "q": "Is het product voor elke organisatie hetzelfde?",
-        "a": "Ja. Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. Wat verschilt is de schaal: 1 actieve positie gratis, en geen vaste limiet op actieve posities in de betaalde abonnementen, vanaf START voor € 95 per maand."
+        "q": "Waarom op dit moment maar één betaald plan?",
+        "a": "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. Alleen de schaal verschilt: 1 actieve positie gratis, en voor €95/maand geen vaste limiet op actieve posities."
       },
       {
         "q": "Blijft Gratis gratis?",
@@ -5885,7 +5885,7 @@
     "ctaStartFree": "Gratis starten in uw organisatieaccount",
     "ctaSubscribe": "Activeren in uw organisatieaccount",
     "faqClosed": [
-      "Ja. Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. Online betalen is nog niet open, dus vandaag wordt niets in rekening gebracht.",
+      "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product en hetzelfde betaalde plan dat op dit moment wordt aangeboden. Online betalen is nog niet open, dus vandaag wordt niets in rekening gebracht.",
       "Ja. Personen blijven gratis, en een organisatie registreren en haar personeelsbehoeften plaatsen is gratis.",
       "Online betalen is nog niet open voor het publiek, dus hier kan niets worden gekocht. Registratie en het plaatsen van personeelsbehoeften zijn gratis.",
       "Het plan START kent geen vaste limiet op actieve posities. Online betalen is nog niet open; een limiet van het gratis plan geldt alleen voor een organisatie waarvan het account facturering als actief toont, en dat account toont dan die limiet. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
@@ -11710,7 +11710,7 @@
       "downgrade": "Aan het einde van de periode naar {plan}",
       "working": "Bezig met wijzigen…",
       "error": "Het abonnement kon niet worden gewijzigd",
-      "note": "Een upgrade gaat direct in; Stripe zet het naar rato berekende verschil voor de rest van de periode op uw volgende factuur. Een kleiner abonnement gaat in aan het einde van de betaalde periode. Niets wat u hebt vastgelegd wordt verwijderd.",
+      "note": "Een upgrade gaat direct in en Stripe rekent het verschil voor de rest van de periode. Een kleiner abonnement gaat in aan het einde van de betaalde periode. Niets wat u hebt vastgelegd wordt verwijderd.",
       "doneNow": "Abonnement gewijzigd. Het verschijnt hier zodra de betaalprovider het bevestigt.",
       "donePeriodEnd": "De wijziging staat gepland voor het einde van de huidige periode.",
       "keep": "{plan} houden (annuleert een geplande overstap naar een kleiner abonnement)",

@@ -5852,8 +5852,8 @@
     "faqTitle": "Kainų DUK",
     "faq": [
       {
-        "q": "Ar produktas vienodas visoms organizacijoms?",
-        "a": "Taip. Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Skiriasi mastas: 1 aktyvi pozicija nemokamai, o mokamuose planuose, pradedant „START“ už 95 €/mėn., fiksuoto aktyvių pozicijų limito nėra."
+        "q": "Kodėl šiuo metu tik vienas mokamas planas?",
+        "a": "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Skiriasi tik mastas: 1 aktyvi pozicija nemokamai, o už 95 €/mėn. — be fiksuoto aktyvių pozicijų limito."
       },
       {
         "q": "Ar nemokamas planas liks nemokamas?",
@@ -5885,7 +5885,7 @@
     "ctaStartFree": "Pradėti nemokamai organizacijos paskyroje",
     "ctaSubscribe": "Aktyvuoti organizacijos paskyroje",
     "faqClosed": [
-      "Taip. Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Mokėjimas internetu dar neatidarytas, todėl šiandien niekas neapmokestinama.",
+      "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą ir tą patį šiuo metu siūlomą mokamą planą. Mokėjimas internetu dar neatidarytas, todėl šiandien niekas nenuskaičiuojama.",
       "Taip. Asmenims viskas nemokama, o organizacijos registracija ir darbuotojų poreikių skelbimas — nemokami.",
       "Mokėjimas internetu viešai dar neatidarytas, todėl čia nieko nusipirkti negalima. Registracija ir darbuotojų poreikių skelbimas nemokami.",
       "Plane „START“ nėra fiksuoto aktyvių pozicijų limito. Mokėjimas internetu dar neatidarytas; nemokamo plano limitas taikomas tik organizacijai, kurios paskyroje atsiskaitymai rodomi kaip aktyvūs, ir tada paskyra tą limitą parodo. Įprastos apsaugos nuo piktnaudžiavimo, pavyzdžiui, užklausų skaičiaus ribos, ir toliau galioja."
@@ -11710,7 +11710,7 @@
       "downgrade": "Pereiti į „{plan}“ laikotarpio pabaigoje",
       "working": "Keičiama…",
       "error": "Nepavyko pakeisti plano",
-      "note": "Didesnis planas įsigalioja iš karto; Stripe proporcingą skirtumą už likusį laikotarpį prideda prie kitos sąskaitos. Mažesnis planas įsigalioja apmokėto laikotarpio pabaigoje. Niekas, ką įrašėte, neištrinama.",
+      "note": "Didesnis planas įsigalioja iš karto, o Stripe priskaičiuoja skirtumą už likusį laikotarpį. Mažesnis planas įsigalioja apmokėto laikotarpio pabaigoje. Niekas, ką įrašėte, neištrinama.",
       "doneNow": "Planas pakeistas. Jis čia atsiras, kai mokėjimų tiekėjas patvirtins.",
       "donePeriodEnd": "Pakeitimas suplanuotas dabartinio laikotarpio pabaigai.",
       "keep": "Likti plane „{plan}“ (atšaukia suplanuotą perėjimą į mažesnį planą)",

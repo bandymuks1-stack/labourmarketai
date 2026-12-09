@@ -5852,8 +5852,8 @@
     "faqTitle": "FAQ dotyczące cennika",
     "faq": [
       {
-        "q": "Czy produkt jest taki sam dla każdej organizacji?",
-        "a": "Tak. Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Różni się skala: 1 aktywne stanowisko bezpłatnie, a w planach płatnych, od START za 95 €/mies., nie ma stałego limitu aktywnych stanowisk."
+        "q": "Dlaczego obecnie tylko jeden płatny plan?",
+        "a": "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Zmienia się tylko skala: 1 aktywne stanowisko bezpłatnie, a za 95 €/miesiąc — bez stałego limitu aktywnych stanowisk."
       },
       {
         "q": "Czy plan bezpłatny pozostanie bezpłatny?",
@@ -5885,7 +5885,7 @@
     "ctaStartFree": "Zacznij bezpłatnie na koncie organizacji",
     "ctaSubscribe": "Aktywuj na koncie organizacji",
     "faqClosed": [
-      "Tak. Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Płatność online nie jest jeszcze otwarta, więc dziś nic nie jest pobierane.",
+      "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt i ten sam obecnie oferowany płatny plan. Płatność online nie jest jeszcze otwarta, więc dziś nic nie jest pobierane.",
       "Tak. Dla osób fizycznych pozostaje bezpłatny, a rejestracja organizacji i publikowanie jej zapotrzebowania na pracowników są bezpłatne.",
       "Płatność online nie jest jeszcze publicznie dostępna, więc nic tu nie można kupić. Rejestracja i publikowanie zapotrzebowania na pracowników są bezpłatne.",
       "Plan START nie ma stałego limitu aktywnych stanowisk. Płatność online nie jest jeszcze otwarta; limit planu bezpłatnego dotyczy tylko organizacji, której konto pokazuje rozliczenia jako aktywne, i wtedy to konto pokazuje ten limit. Nadal obowiązują zwykłe zabezpieczenia przed nadużyciami, takie jak limity liczby zapytań."
@@ -11710,7 +11710,7 @@
       "downgrade": "Przejdź na {plan} z końcem okresu",
       "working": "Zmieniamy…",
       "error": "Nie udało się zmienić planu",
-      "note": "Większy plan obowiązuje od razu; Stripe dolicza proporcjonalną różnicę za resztę okresu do następnej faktury. Mniejszy plan obowiązuje od końca opłaconego okresu. Nic z tego, co zapisano, nie jest usuwane.",
+      "note": "Większy plan obowiązuje od razu, a Stripe nalicza różnicę za resztę okresu. Mniejszy plan obowiązuje od końca opłaconego okresu. Nic z tego, co zapisano, nie jest usuwane.",
       "doneNow": "Plan zmieniony. Pojawi się tutaj, gdy operator płatności to potwierdzi.",
       "donePeriodEnd": "Zmiana jest zaplanowana na koniec bieżącego okresu.",
       "keep": "Zostań przy {plan} (anuluje zaplanowane przejście na mniejszy plan)",

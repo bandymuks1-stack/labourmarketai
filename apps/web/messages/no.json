@@ -1008,8 +1008,8 @@
     "eyebrow": "Priser",
     "faq": [
       {
-        "q": "Er produktet det samme for alle organisasjoner?",
-        "a": "Ja. Alle organisasjoner — arbeidsgiver, bemanningsleverandør, entreprenør eller opplæringstilbyder — får det samme produktet. Det som endres, er skalaen: 1 aktiv stilling gratis, og ingen fast grense for aktive stillinger i de betalte planene, fra START til 95 €/måned."
+        "q": "Hvorfor bare én betalt plan akkurat nå?",
+        "a": "Hver organisasjon – arbeidsgiver, bemanningsleverandør, entreprenør eller opplæringstilbyder – får det samme produktet. Det som endres er omfanget: 1 aktiv stilling gratis, og ingen fast grense for aktive stillinger for 95 €/måned."
       },
       {
         "q": "Forblir gratisnivået gratis?",
@@ -2716,7 +2716,7 @@
       "downgrade": "Bytt til {plan} ved periodens slutt",
       "working": "Bytter…",
       "error": "Kunne ikke bytte plan",
-      "note": "En oppgradering gjelder med en gang; Stripe legger den forholdsmessige differansen for resten av perioden på neste faktura. En mindre plan gjelder fra slutten av den betalte perioden. Ingenting du har registrert, slettes.",
+      "note": "En oppgradering gjelder med en gang, og Stripe belaster differansen for resten av perioden. En mindre plan gjelder fra slutten av den betalte perioden. Ingenting du har registrert, slettes.",
       "doneNow": "Planen er byttet. Den vises her når betalingsleverandøren har bekreftet den.",
       "donePeriodEnd": "Byttet er planlagt til slutten av gjeldende periode.",
       "keep": "Behold {plan} (avbryter et planlagt bytte til en mindre plan)",

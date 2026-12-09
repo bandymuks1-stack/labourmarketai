@@ -5852,8 +5852,8 @@
     "faqTitle": "Vanliga frågor om priser",
     "faq": [
       {
-        "q": "Är produkten densamma för alla organisationer?",
-        "a": "Ja. Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Det som skiljer är skalan: 1 aktiv position gratis, och ingen fast gräns för aktiva positioner i de betalda planerna, från START för 95 €/månad."
+        "q": "Varför bara en betald plan just nu?",
+        "a": "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Det som skiljer är omfattningen: 1 aktiv position gratis, och ingen fast gräns för aktiva positioner för 95 €/månad."
       },
       {
         "q": "Förblir gratisnivån gratis?",
@@ -5885,7 +5885,7 @@
     "ctaStartFree": "Kom igång gratis i ditt organisationskonto",
     "ctaSubscribe": "Aktivera i ditt organisationskonto",
     "faqClosed": [
-      "Ja. Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Onlinebetalning är inte öppen ännu, så inget debiteras i dag.",
+      "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt och samma betalda plan som erbjuds just nu. Onlinebetalning är inte öppen ännu, så inget debiteras i dag.",
       "Ja. Personer förblir kostnadsfria, och det är gratis att registrera en organisation och publicera dess personalbehov.",
       "Onlinebetalning är inte öppen för allmänheten ännu, så inget kan köpas här. Registrering och publicering av personalbehov är gratis.",
       "START-planen har ingen fast gräns för aktiva positioner. Onlinebetalning är inte öppen ännu; en gräns i gratisplanen gäller bara för en organisation vars konto visar fakturering som aktiv, och då visar kontot gränsen. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
@@ -11710,7 +11710,7 @@
       "downgrade": "Byt till {plan} vid periodens slut",
       "working": "Byter…",
       "error": "Det gick inte att byta plan",
-      "note": "En uppgradering gäller direkt; Stripe lägger den proportionella skillnaden för resten av perioden på din nästa faktura. En mindre plan gäller från slutet av den betalda perioden. Inget du har registrerat raderas.",
+      "note": "En uppgradering gäller direkt och Stripe debiterar skillnaden för resten av perioden. En mindre plan gäller från slutet av den betalda perioden. Inget du har registrerat raderas.",
       "doneNow": "Planen är bytt. Den visas här när betalningsleverantören har bekräftat den.",
       "donePeriodEnd": "Bytet är planerat till slutet av den aktuella perioden.",
       "keep": "Behåll {plan} (avbryter ett planerat byte till en mindre plan)",
