@@ -74,6 +74,20 @@ describe("webhook event → billing notice (OI-190)", () => {
     });
   });
 
+  it("cancellation (terms v4 M3): once when cancel_at_period_end turns on, and when the subscription ends", () => {
+    const sub = (over: Record<string, unknown> = {}) => ({ id: "sub_1", customer: "cus_1", cancel_at_period_end: true, ...over });
+    expect(billingNoticeFor("customer.subscription.updated", sub(), null, { cancel_at_period_end: false })).toEqual({
+      kind: "cancellation_scheduled",
+      providerCustomerId: "cus_1",
+      hostedInvoiceUrl: null,
+    });
+    // any other update (no change of the flag, or the flag turned off) sends nothing
+    expect(billingNoticeFor("customer.subscription.updated", sub(), null, { items: {} })).toBeNull();
+    expect(billingNoticeFor("customer.subscription.updated", sub(), null, null)).toBeNull();
+    expect(billingNoticeFor("customer.subscription.updated", sub({ cancel_at_period_end: false }), null, { cancel_at_period_end: true })).toBeNull();
+    expect(billingNoticeFor("customer.subscription.deleted", sub({ status: "canceled" }), null)?.kind).toBe("subscription_ended");
+  });
+
   it("other events → no notice", () => {
     for (const t of ["customer.subscription.updated", "checkout.session.completed", "charge.refunded"]) {
       expect(billingNoticeFor(t, invoice(), null)).toBeNull();
@@ -110,6 +124,8 @@ describe("billing notice copy — every active locale", () => {
     "dispute_opened",
     "dispute_won",
     "dispute_lost",
+    "cancellation_scheduled",
+    "subscription_ended",
   ];
 
   it("covers lt en ru nl de pl sv; any other code falls back to English", () => {

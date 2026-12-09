@@ -154,6 +154,8 @@ export interface BillingWebhookEvent {
   readonly created?: number;
   /** The event.data.object payload. */
   readonly object: Record<string, unknown>;
+  /** event.data.previous_attributes (update events): what changed. */
+  readonly previousAttributes?: Record<string, unknown> | null;
 }
 
 export interface BillingProvider {
