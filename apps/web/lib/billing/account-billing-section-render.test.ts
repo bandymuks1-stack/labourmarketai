@@ -21,7 +21,6 @@ import { activeLocales } from "@/lib/i18n/config";
 const state = vi.hoisted(() => ({
   locale: "en",
   trialEnabled: true,
-  pilotPassEnabled: false,
   config: { state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" },
   ent: {
     effectivePlanKey: "free_organization",
@@ -66,7 +65,6 @@ vi.mock("@/lib/billing/config", () => ({
   getBillingConfig: () => state.config,
   getBillingConfigFor: () => state.config,
   billingTrialEnabled: () => state.trialEnabled,
-  billingPilotPassEnabled: () => state.pilotPassEnabled,
   // Stripe Tax switch OFF (the default): the section reads no tax evidence.
   billingStripeTaxEnabled: () => false,
 }));
@@ -91,7 +89,6 @@ async function render(billingReturn: string | null): Promise<string> {
 beforeEach(() => {
   state.locale = "en";
   state.trialEnabled = true;
-  state.pilotPassEnabled = false;
   state.config = { state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" };
   state.ent = {
     ...state.ent,
@@ -153,11 +150,11 @@ describe("the calm baseline stays", () => {
     expect(html).not.toContain('data-testid="account-billing-syncing"');
   });
 
-  it("while the 1 € pilot pass is switched on, the recurring order is withheld — the pass is the way in", async () => {
-    state.pilotPassEnabled = true;
+  it("the retired pilot pass withholds nothing: the order is gated only by subject, subscription and sync state (FN-7.6)", async () => {
     const html = await render(null);
-    expect(html).not.toContain('data-testid="account-billing-order"');
-    expect(html).not.toContain("MISSING:");
+    expect(html).toContain('data-testid="account-billing-order"');
+    const src = readFileSync(join(__dirname, "..", "..", "components", "app", "account-billing-section.tsx"), "utf8");
+    expect(src).not.toContain("billingPilotPassEnabled");
   });
 
   it("a cancelled return (live or test) keeps the Order button — nothing was bought", async () => {

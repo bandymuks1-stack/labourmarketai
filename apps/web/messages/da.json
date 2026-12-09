@@ -20403,30 +20403,6 @@
     "notAllowed": "Organisationens ejer eller en leder kan gøre dette.",
     "notSameWork": "Disse registreringer stemmer ikke længere overens — opdater siden."
   },
-  "pilotPass": {
-    "title": "START-abonnement — {days} dages pilot for 1 €",
-    "intro": "Betal 1 € én gang, så får din organisation det betalte START-abonnement i {days} dage. Det tilføjer i forhold til det gratis abonnement: ingen grænse for åbne stillinger og arbejdskraftbehov på samme tid (det gratis abonnement tillader ét). Beskeder, kandidatresuméer, teamudvælgelse og bookinger forbliver tilgængelige som i det gratis abonnement.",
-    "terms": "Engangsbetaling. Intet fornyes, og intet opkræves igen: efter {days} dage ophører abonnementet af sig selv, og organisationen vender tilbage til det gratis abonnement. Abonnementet vises nedenfor, så snart Stripe bekræfter betalingen.",
-    "pay": "Betal 1 € — {days} dages pilot",
-    "status": {
-      "pilot_pass_disabled": "Pilotpasset tilbydes ikke lige nu.",
-      "unauthenticated": "Log ind for at starte piloten.",
-      "no_organization": "Vælg først din organisations arbejdsområde.",
-      "not_billing_authority": "Kun en person, der administrerer organisationens fakturering, kan starte piloten.",
-      "billing_not_active": "Betalinger er ikke tilgængelige for denne organisation.",
-      "plan_active": "Din organisation har allerede et aktivt abonnement.",
-      "checkout_failed": "Stripe oprettede ikke betalingssiden. Intet blev opkrævet; prøv igen senere."
-    },
-    "result": {
-      "paid": "Betalingen er modtaget af Stripe. Abonnementet aktiveres, så snart bekræftelsen ankommer — opdater om et øjeblik, hvis det ikke vises endnu.",
-      "cancelled": "Betalingen er annulleret — intet blev opkrævet."
-    },
-    "elsewhere": "Vælg {organization} i vælgeren for arbejdsområde øverst på siden — piloten startes fra den organisations arbejdsområde.",
-    "invite": {
-      "line": "Betal 1 € én gang for {days} dage med det betalte START-abonnement. Intet fornyes.",
-      "cta": "Åbn piloten"
-    }
-  },
   "marketLifecycle": {
     "actions": {
       "publish": "Udgiv",

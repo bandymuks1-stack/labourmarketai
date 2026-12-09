@@ -20868,30 +20868,6 @@
     "notAllowed": "Das kann der Inhaber oder eine Führungskraft der Organisation tun.",
     "notSameWork": "Diese Einträge passen nicht mehr zusammen — laden Sie die Seite neu."
   },
-  "pilotPass": {
-    "title": "Plan „START“ — {days}-Tage-Pilot für 1 €",
-    "intro": "Zahlen Sie einmal 1 €, und Ihre Organisation erhält {days} Tage lang den kostenpflichtigen Plan „START“. Was er gegenüber dem kostenlosen Plan hinzufügt: kein Limit für gleichzeitig offene Stellen und Personalbedarfe (im kostenlosen Plan eine). Nachrichten, Kandidatenübersichten, Teamauswahl und Buchungen bleiben wie im kostenlosen Plan verfügbar.",
-    "terms": "Einmalzahlung. Nichts verlängert sich und nichts wird erneut belastet: Nach {days} Tagen endet der Plan von selbst, und die Organisation kehrt zum kostenlosen Plan zurück. Der Plan erscheint unten, sobald Stripe die Zahlung bestätigt.",
-    "pay": "1 € bezahlen — {days}-Tage-Pilot",
-    "status": {
-      "pilot_pass_disabled": "Der Pilot wird derzeit nicht angeboten.",
-      "unauthenticated": "Melden Sie sich an, um den Pilot zu starten.",
-      "no_organization": "Wählen Sie zuerst den Arbeitsbereich Ihrer Organisation.",
-      "not_billing_authority": "Nur wer die Zahlungen dieser Organisation verwaltet, kann den Pilot starten.",
-      "billing_not_active": "Für diese Organisation sind keine Zahlungen verfügbar.",
-      "plan_active": "Ihre Organisation hat bereits einen aktiven Plan.",
-      "checkout_failed": "Stripe hat keine Zahlungsseite erstellt. Es wurde nichts belastet; versuchen Sie es später erneut."
-    },
-    "result": {
-      "paid": "Stripe hat die Zahlung erhalten. Der Plan wird aktiv, sobald die Bestätigung eintrifft — laden Sie die Seite gleich neu, falls er noch nicht angezeigt wird.",
-      "cancelled": "Zahlung abgebrochen — es wurde nichts belastet."
-    },
-    "elsewhere": "Wählen Sie {organization} in der Arbeitsbereichsauswahl oben auf der Seite — der Pilot wird im Arbeitsbereich dieser Organisation gestartet.",
-    "invite": {
-      "line": "Zahlen Sie einmal 1 € für {days} Tage des kostenpflichtigen Plans „START“. Nichts verlängert sich.",
-      "cta": "Pilot öffnen"
-    }
-  },
   "marketLifecycle": {
     "actions": {
       "publish": "Veröffentlichen",

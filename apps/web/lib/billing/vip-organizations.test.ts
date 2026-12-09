@@ -144,10 +144,10 @@ describe("the server wiring", () => {
     expect(src).toMatch(/reason: "vip_organization"/);
   });
 
-  it("the pilot pass is neither offered to nor sold to a VIP organization", () => {
-    for (const p of ["lib/billing/pilot-pass-offer.ts", "app/api/billing/pilot-pass/route.ts"]) {
-      expect(read(p), p).toMatch(/ent\.source === "subscription" \|\| ent\.source === "vip"\) && ent\.active/);
-    }
+  it("the retired pilot pass is neither offered nor sold to anyone, a VIP organization included (FN-7.6)", () => {
+    const route = read("app/api/billing/pilot-pass/route.ts");
+    expect(route).toContain('{ ok: false, reason: "offer_ended" }, { status: 410 }');
+    expect(route).not.toMatch(/getBillingProvider|createClient|CheckoutSession/);
   });
 
   it("the account shows the plan name VIP and no order, card, end date or portal", () => {
