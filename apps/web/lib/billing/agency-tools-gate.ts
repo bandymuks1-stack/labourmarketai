@@ -10,7 +10,6 @@ import {
   type AgencyNewClientKind,
   type AgencyToolsGate,
 } from "@/lib/billing/agency-tools-core";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { resolveOrganizationIdForCompany } from "@/lib/company/resolve-organization-id";
 
@@ -51,15 +50,18 @@ export type AgencyToolsSubject = {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyClient = any;
 
-/** The service-role reader (counts must not depend on the caller's RLS view);
- *  the caller's own client when no service key is configured. */
-function reader(subject: AgencyToolsSubject): AnyClient {
-  try {
-    return createAdminClient();
-  } catch {
-    return subject.supabase;
-  }
-}
+/*
+ * WHO READS. Both reads below (the organization's creation time and the
+ * agency's client counts) run under the CALLER's own RLS client
+ * (`subject.supabase`), never the service role (review of #4056, S-new-1).
+ * `service_role` has no SELECT grant on `organizations`, `agency_clients` or
+ * `agency_client_connections` in production (explicit grants only), so an
+ * admin read failed with 42501 there and every organization looked
+ * grandfathered. The caller is a governance member of its own agency
+ * organization, and `authenticated` reads all three tables under membership /
+ * `owns_company` RLS; the gate only ever narrows, so the caller's own view is
+ * sufficient. Pinned in agency-tools-gate.test.ts (no admin client import).
+ */
 
 /** `organizations.created_at` + the agency company behind it; nulls on any failure. */
 async function organizationFacts(
@@ -87,16 +89,19 @@ async function countClients(
   db: AnyClient,
   kind: AgencyNewClientKind,
   companyId: string | null,
+  now: Date = new Date(),
 ): Promise<number | null> {
   if (!companyId) return null;
   try {
+    // A pending invitation past its `expires_at` can no longer be accepted
+    // (its status is never moved to `expired`), so it is not an open client.
     const q =
       kind === "client_connection"
         ? db
             .from("agency_client_connections")
             .select("id", { count: "exact", head: true })
             .eq("agency_company_id", companyId)
-            .in("status", ["pending", "active"])
+            .or(`status.eq.active,and(status.eq.pending,expires_at.gt.${now.toISOString()})`)
         : db
             .from("agency_clients")
             .select("id", { count: "exact", head: true })
@@ -154,13 +159,15 @@ export async function gateAgencyTools(
   if (quick.allowed && (!quick.enforced || ctx.source === "vip" || ctx.source === "admin")) {
     return { ...quick, organizationId };
   }
-  const db = reader(subject);
+  // The caller's own RLS client (see WHO READS above), never the service role.
+  const db: AnyClient = subject.supabase;
   const facts = organizationId
     ? await organizationFacts(db, organizationId)
     : { createdAt: null, companyId: null };
-  // No organization resolvable: nothing proves it is new, so it is not limited
-  // beyond the plan boundary itself (the RPC behind the action still decides).
-  const grandfathered = organizationId ? isGrandfatheredOrganization(facts.createdAt) : false;
+  // No organization resolvable: nothing proves it is new, so it is treated as
+  // existing (owner rule: no new limit on an existing agency; review N-c). The
+  // RPC behind the action still decides whether the caller is that agency.
+  const grandfathered = organizationId ? isGrandfatheredOrganization(facts.createdAt) : true;
   if (grandfathered || !subject.newClient) {
     return { ...decideAgencyTools(ctx, allowedByPlan, { grandfathered }), organizationId };
   }

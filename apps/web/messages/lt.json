@@ -9947,7 +9947,8 @@
     "body": "Stripe test mode įjungtas. Šie mygtukai atidaro TESTINĮ apmokėjimą — jokių realių pinigų, jokio realaus nuskaitymo. Naudokite tik Stripe test korteles.",
     "start": "Pradėti testinį apmokėjimą",
     "starting": "Pradedama…",
-    "error": "Nepavyko pradėti"
+    "error": "Nepavyko pradėti",
+    "openForOtherPlan": "Kito plano mokėjimas jau atidarytas. Galite jį užbaigti, arba jis nustos galioti per {minutes} min.; tada galėsite pasirinkti šį planą."
   },
   "adminLmc": {
     "title": "LMC žurnalas",

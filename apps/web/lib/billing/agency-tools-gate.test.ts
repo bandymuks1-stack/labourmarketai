@@ -43,31 +43,41 @@ vi.mock("@/lib/company/resolve-organization-id", () => ({
   resolveOrganizationIdForCompany: async () => orgOfCompany,
 }));
 
-// The service-role reader: organizations.created_at / legacy_company_id and
-// the per-door client counts.
+// The CALLER's own RLS client: organizations.created_at / legacy_company_id
+// and the per-door client counts (review of #4056 S-new-1: service_role has
+// no SELECT grant on these tables in production, so the gate must never read
+// them with the admin client).
 let orgRow: { created_at: string | null; legacy_company_id: string | null } | null = null;
 let clientCount: number | null = 0;
-const adminReads: Array<{ table: string; filters: Array<[string, unknown]> }> = [];
+const callerReads: Array<{ table: string; filters: Array<[string, unknown]> }> = [];
+const adminClientCalls = vi.fn();
 vi.mock("@/lib/supabase/admin", () => ({
-  createAdminClient: () => ({
-    from(table: string) {
-      const read = { table, filters: [] as Array<[string, unknown]> };
-      adminReads.push(read);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const b: any = {
-        select: () => b,
-        eq: (c: string, v: unknown) => (read.filters.push([c, v]), b),
-        in: (c: string, v: unknown) => (read.filters.push([c, v]), b),
-        maybeSingle: async () => ({ data: orgRow, error: null }),
-        then: (ok: (v: unknown) => unknown) =>
-          Promise.resolve(
-            clientCount === null ? { count: null, error: { code: "XX000" } } : { count: clientCount, error: null },
-          ).then(ok),
-      };
-      return b;
-    },
-  }),
+  createAdminClient: (...args: unknown[]) => {
+    adminClientCalls(...args);
+    throw new Error("agency-tools-gate must not use the service-role client");
+  },
 }));
+
+const supabase = {
+  auth: { getUser: async () => ({ data: { user: { id: "u-1" } } }) },
+  from(table: string) {
+    const read = { table, filters: [] as Array<[string, unknown]> };
+    callerReads.push(read);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const b: any = {
+      select: () => b,
+      eq: (c: string, v: unknown) => (read.filters.push([c, v]), b),
+      in: (c: string, v: unknown) => (read.filters.push([c, v]), b),
+      or: (v: string) => (read.filters.push(["or", v]), b),
+      maybeSingle: async () => ({ data: orgRow, error: null }),
+      then: (ok: (v: unknown) => unknown) =>
+        Promise.resolve(
+          clientCount === null ? { count: null, error: { code: "42501" } } : { count: clientCount, error: null },
+        ).then(ok),
+    };
+    return b;
+  },
+} as never;
 
 import { gateAgencyTools } from "./agency-tools-gate";
 
@@ -85,11 +95,10 @@ const ctxFor = (plan: string | null, opts: { billingActive?: boolean; vip?: bool
     vip: opts.vip,
   });
 
-const supabase = { auth: { getUser: async () => ({ data: { user: { id: "u-1" } } }) } } as never;
-
 beforeEach(() => {
   entitlementCalls.length = 0;
-  adminReads.length = 0;
+  callerReads.length = 0;
+  adminClientCalls.mockClear();
   orgRow = NEW_ORG;
   clientCount = 0;
   employer = { ok: false, reason: "none" };
@@ -167,10 +176,11 @@ describe("decideAgencyTools (pure)", () => {
     expect(decideAgencyTools(ctxFor(null), true, { grandfathered: false })).toEqual({ allowed: true, enforced: true });
   });
 
-  it("an unreadable count on a limited plan is refused (fail closed, as the plan caps)", () => {
-    expect(decideAgencyTools(ctxFor(null), true, { grandfathered: false, newClient: { used: null } })).toMatchObject({
+  it("an unreadable count on a limited plan is refused (fail closed) with a RETRYABLE reason, not a plan refusal", () => {
+    expect(decideAgencyTools(ctxFor(null), true, { grandfathered: false, newClient: { used: null } })).toEqual({
       allowed: false,
-      reason: "agency_client_limit_reached",
+      reason: "agency_client_count_unavailable",
+      retryable: true,
     });
   });
 
@@ -202,9 +212,12 @@ describe("gateAgencyTools (server): whose plan is asked, which list is counted",
     const g = await gateAgencyTools({ supabase, agencyCompanyId: "c-agency", newClient: "client_connection" });
     expect(entitlementCalls).toEqual([{ supabase, userId: "u-1", organizationId: "org-agency" }]);
     expect(g).toMatchObject({ allowed: false, next: "business", organizationId: "org-agency", limit: 3 });
-    const count = adminReads.find((r) => r.table === "agency_client_connections")!;
+    const count = callerReads.find((r) => r.table === "agency_client_connections")!;
     expect(count.filters).toContainEqual(["agency_company_id", "c-agency"]);
-    expect(count.filters).toContainEqual(["status", ["pending", "active"]]);
+    // Review N-a: an expired pending invitation is not an open client.
+    const or = count.filters.find(([c]) => c === "or")![1] as string;
+    expect(or).toMatch(/^status\.eq\.active,and\(status\.eq\.pending,expires_at\.gt\.\d{4}-\d{2}-\d{2}T[\d:.]+Z\)$/);
+    expect(count.filters.some(([c]) => c === "status")).toBe(false);
   });
 
   it("without a named company: the active employer workspace's organization; the client list is counted", async () => {
@@ -214,7 +227,7 @@ describe("gateAgencyTools (server): whose plan is asked, which list is counted",
     const g = await gateAgencyTools({ supabase, userId: "u-1", newClient: "client_record" });
     expect(entitlementCalls).toEqual([{ supabase, userId: "u-1", organizationId: "org-ws" }]);
     expect(g).toEqual({ allowed: true, enforced: true, organizationId: "org-ws" });
-    const count = adminReads.find((r) => r.table === "agency_clients")!;
+    const count = callerReads.find((r) => r.table === "agency_clients")!;
     expect(count.filters).toContainEqual(["company_id", "c-agency"]);
   });
 
@@ -225,7 +238,7 @@ describe("gateAgencyTools (server): whose plan is asked, which list is counted",
     clientCount = 40;
     const g = await gateAgencyTools({ supabase, userId: "u-1", agencyCompanyId: "c-agency", newClient: "client_connection" });
     expect(g).toEqual({ allowed: true, enforced: true, organizationId: "org-agency" });
-    expect(adminReads.some((r) => r.table === "agency_client_connections")).toBe(false);
+    expect(callerReads.some((r) => r.table === "agency_client_connections")).toBe(false);
   });
 
   it("an organization whose creation time cannot be read is treated as existing (owner rule)", async () => {
@@ -250,6 +263,47 @@ describe("gateAgencyTools (server): whose plan is asked, which list is counted",
     ctx = ctxFor(null);
     const g = await gateAgencyTools({ supabase, userId: "u-1", agencyCompanyId: "c-agency" });
     expect(g).toMatchObject({ allowed: true });
-    expect(adminReads.some((r) => r.table !== "organizations")).toBe(false);
+    expect(callerReads.some((r) => r.table !== "organizations")).toBe(false);
+  });
+  it("an unreadable count for a NEW organization is refused as retryable, never as a plan refusal", async () => {
+    orgOfCompany = "org-agency";
+    ctx = ctxFor(null);
+    clientCount = null;
+    const g = await gateAgencyTools({ supabase, userId: "u-1", agencyCompanyId: "c-agency", newClient: "client_connection" });
+    expect(g).toEqual({ allowed: false, reason: "agency_client_count_unavailable", retryable: true, organizationId: "org-agency" });
+  });
+
+  it("no organization resolvable: treated as existing (review N-c), no new refusal and no count", async () => {
+    ctx = ctxFor(null);
+    clientCount = 40;
+    const g = await gateAgencyTools({ supabase, userId: "u-1", newClient: "client_record" });
+    expect(g).toEqual({ allowed: true, enforced: true, organizationId: null });
+    expect(callerReads).toEqual([]);
+  });
+});
+
+describe("S-new-1: the gate reads ONLY under the caller's RLS client", () => {
+  it("every read (organization facts and both counts) goes through subject.supabase; the admin client is never built", async () => {
+    orgOfCompany = "org-agency";
+    ctx = ctxFor("company_pilot");
+    clientCount = 1;
+    await gateAgencyTools({ supabase, userId: "u-1", agencyCompanyId: "c-agency", newClient: "client_connection" });
+    employer = { ok: true, organizationId: "org-ws" };
+    await gateAgencyTools({ supabase, userId: "u-1", newClient: "client_record" });
+    expect(callerReads.map((r) => r.table)).toEqual([
+      "organizations",
+      "agency_client_connections",
+      "organizations",
+      "agency_clients",
+    ]);
+    expect(adminClientCalls).not.toHaveBeenCalled();
+  });
+
+  it("the source never imports the service-role client", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { fileURLToPath } = await import("node:url");
+    const src = readFileSync(fileURLToPath(new URL("./agency-tools-gate.ts", import.meta.url)), "utf8");
+    expect(src).not.toMatch(/@\/lib\/supabase\/admin/);
+    expect(src).not.toMatch(/createAdminClient|SUPABASE_SERVICE_ROLE/);
   });
 });

@@ -194,6 +194,9 @@ async function agencyPlanRefusal(
 ): Promise<BridgeActionState | null> {
   const gate = await gateAgencyTools({ supabase, userId, agencyCompanyId, newClient });
   if (gate.allowed) return null;
+  // The open clients could not be counted (review of #4056 S-new-1): not a plan
+  // refusal. Nothing was written; the generic "try again" error is the truth.
+  if (gate.reason === "agency_client_count_unavailable") return { status: "error", reason: gate.reason };
   return { status: "plan-required", organizationId: gate.organizationId, next: gate.next };
 }
 

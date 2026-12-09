@@ -9947,7 +9947,8 @@
     "body": "Stripes testläge är på. Dessa knappar öppnar ett TESTKÖP – inga riktiga pengar, ingen verklig debitering. Använd bara Stripes testkort.",
     "start": "Starta testköp",
     "starting": "Startar…",
-    "error": "Kunde inte starta"
+    "error": "Kunde inte starta",
+    "openForOtherPlan": "En betalning för en annan plan är redan öppen. Du kan slutföra den, annars upphör den inom {minutes} minuter; därefter kan du välja den här planen."
   },
   "adminLmc": {
     "title": "LMC-liggare",

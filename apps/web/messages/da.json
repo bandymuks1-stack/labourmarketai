@@ -9482,7 +9482,8 @@
     "body": "Stripe-testtilstand er slået til. Disse knapper åbner et TESTKØB — ingen rigtige penge, ingen reel opkrævning. Brug kun Stripe-testkort.",
     "start": "Start testkøb",
     "starting": "Starter…",
-    "error": "Kunne ikke starte"
+    "error": "Kunne ikke starte",
+    "openForOtherPlan": "En betaling for en anden plan er allerede åben. Du kan gøre den færdig, ellers udløber den inden for {minutes} minutter; derefter kan du vælge denne plan."
   },
   "adminLmc": {
     "title": "LMC-regnskab",

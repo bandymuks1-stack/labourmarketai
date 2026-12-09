@@ -27,13 +27,32 @@ export interface PaidTermsConsentLabels {
   termsHref: string;
 }
 
+/**
+ * The 409 `checkout_open_for_other_plan` (review of #4056 S1 / N-d) in plain
+ * words: English fallback for a locale without the `openForOtherPlan` label.
+ * 45 = CHECKOUT_WINDOW_MINUTES (lib/billing/checkout-operations-core.ts).
+ */
+export const CHECKOUT_OPEN_FOR_OTHER_PLAN_FALLBACK =
+  "A payment for another plan is already open. You can finish it, or it will expire within 45 minutes; after that you can choose this plan.";
+
+/** The sentence shown for a refusal reason, or null for the generic error line. */
+export function checkoutRefusalSentence(
+  reason: string | null,
+  labels: { openForOtherPlan?: string },
+): string | null {
+  if (reason === "checkout_open_for_other_plan") {
+    return labels.openForOtherPlan ?? CHECKOUT_OPEN_FOR_OTHER_PLAN_FALLBACK;
+  }
+  return null;
+}
+
 export function TestCheckoutButton({
   planKey,
   labels,
   consent,
 }: {
   planKey: string;
-  labels: { start: string; starting: string; error: string };
+  labels: { start: string; starting: string; error: string; openForOtherPlan?: string };
   consent: PaidTermsConsentLabels;
 }) {
   const id = useId();
@@ -96,7 +115,11 @@ export function TestCheckoutButton({
           {consent.required}
         </span>
       ) : null}
-      {error ? (
+      {error && checkoutRefusalSentence(error, labels) ? (
+        <span className="text-meta text-state-warning" role="status" data-testid={`test-checkout-refusal-${planKey}`}>
+          {checkoutRefusalSentence(error, labels)}
+        </span>
+      ) : error ? (
         <span className="font-mono text-meta text-state-warning">
           {labels.error}: {error}
         </span>

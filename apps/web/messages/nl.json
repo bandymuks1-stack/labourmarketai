@@ -9947,7 +9947,8 @@
     "body": "De Stripe-testmodus staat aan. Deze knoppen openen een TEST-checkout — geen echt geld, geen echte afschrijving. Gebruik alleen Stripe-testkaarten.",
     "start": "Start testcheckout",
     "starting": "Starten…",
-    "error": "Kon niet starten"
+    "error": "Kon niet starten",
+    "openForOtherPlan": "Er staat al een betaling voor een ander abonnement open. U kunt die afronden, anders verloopt die binnen {minutes} minuten; daarna kunt u dit abonnement kiezen."
   },
   "adminLmc": {
     "title": "LMC-grootboek",

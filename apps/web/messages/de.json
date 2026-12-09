@@ -9947,7 +9947,8 @@
     "body": "Der Stripe-Testmodus ist aktiv. Diese Buttons öffnen einen TEST-Checkout — kein echtes Geld, keine echte Abbuchung. Verwenden Sie nur Stripe-Testkarten.",
     "start": "Test-Checkout starten",
     "starting": "Wird gestartet…",
-    "error": "Konnte nicht gestartet werden"
+    "error": "Konnte nicht gestartet werden",
+    "openForOtherPlan": "Eine Zahlung für einen anderen Plan ist bereits offen. Sie können sie abschließen, sonst läuft sie innerhalb von {minutes} Minuten ab; danach können Sie diesen Plan wählen."
   },
   "adminLmc": {
     "title": "LMC-Hauptbuch",

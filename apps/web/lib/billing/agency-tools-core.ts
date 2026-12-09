@@ -32,7 +32,9 @@
  *   - a permanent VIP organization holds the highest plan → allowed;
  *   - a platform admin acting outside an organization → allowed;
  *   - a numeric limit with an UNREADABLE count → refused (fail closed, the
- *     plan caps' rule; only organizations created after the cutover get here).
+ *     plan caps' rule; only organizations created after the cutover get here)
+ *     with the retryable reason `agency_client_count_unavailable`, never as a
+ *     plan refusal (the plan is not the problem; trying again is the way out).
  *
  * EXISTING AGENCY WORK: nothing is deleted, hidden or revoked. Connections,
  * offers, client records and placements already made stay; the agency can
@@ -119,6 +121,14 @@ export type AgencyToolsGate =
       readonly planKey: string;
       /** The plan's client limit (limit refusals only). */
       readonly limit?: number;
+    }
+  | {
+      /** A NEW organization adds a client and its open clients could not be
+       *  counted: refused, but not a plan refusal: nothing is wrong with the
+       *  plan, the same action can simply be tried again. */
+      readonly allowed: false;
+      readonly reason: "agency_client_count_unavailable";
+      readonly retryable: true;
     };
 
 export type AgencyToolsFacts = {
@@ -151,7 +161,9 @@ export function decideAgencyTools(
   const limit = agencyClientLimit(ctx.effectivePlanKey);
   if (limit === null) return { allowed: true, enforced: true };
   const used = facts.newClient.used;
-  if (used !== null && used < limit) return { allowed: true, enforced: true };
+  // Unreadable count (fail closed for a NEW organization), said as what it is.
+  if (used === null) return { allowed: false, reason: "agency_client_count_unavailable", retryable: true };
+  if (used < limit) return { allowed: true, enforced: true };
   return {
     allowed: false,
     reason: "agency_client_limit_reached",

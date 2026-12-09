@@ -9947,7 +9947,8 @@
     "body": "Tryb testowy Stripe jest włączony. Te przyciski otwierają TESTOWĄ płatność — bez prawdziwych pieniędzy, bez rzeczywistego obciążenia. Należy używać wyłącznie testowych kart Stripe.",
     "start": "Rozpocznij testową płatność",
     "starting": "Rozpoczynanie…",
-    "error": "Nie udało się rozpocząć"
+    "error": "Nie udało się rozpocząć",
+    "openForOtherPlan": "Płatność za inny plan jest już otwarta. Można ją dokończyć albo wygaśnie w ciągu {minutes} minut; potem można wybrać ten plan."
   },
   "adminLmc": {
     "title": "Rejestr LMC",
