@@ -3382,8 +3382,8 @@
       "statusChanged": "Status ändrad av {who}, {when} UTC",
       "statusChangedUnknown": "oidentifierad operatör",
       "age": {
-        "hours": "{count} h",
-        "days": "{count} d"
+        "hours": "{count} tim",
+        "days": "{count} dgr"
       }
     },
     "matching": {
