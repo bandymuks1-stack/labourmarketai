@@ -12,7 +12,9 @@
 //                questions (A) and (B).
 //   mechanism  — the same section AND the owner's approval of the exact head:
 //                an unedited PR comment `owner-approve <full head sha>` by the
-//                owner login named in the list (see ownerApproval below).
+//                owner named in the list (see ownerApproval below). A GitHub
+//                review never approves: reviews carry no App provenance, so an
+//                App holding the owner's user token could submit one.
 //
 // HONESTY ABOUT WHAT THIS ENFORCES. The approval is bound to the owner's LOGIN
 // and to one SHA, so it cannot outlive a push. But while agent sessions act
@@ -70,9 +72,9 @@ export function mergeLists(baseList, headList) {
       if (!prev || e.tier === "mechanism") byPattern.set(e.pattern, { ...e });
     }
   }
-  const primary = baseList ?? headList ?? {};
+  // The PR can add protected paths, but only the trusted base supplies the owner.
   return {
-    owner: primary.owner,
+    owner: baseList?.owner,
     paths: [...byPattern.values()],
   };
 }
@@ -136,7 +138,7 @@ export function parsePrinciplesSection(body) {
 //     owner-approve <full 40-character head SHA>
 //
 // It counts only when ALL hold:
-//   - the comment author's login equals the list's `owner` (case-insensitive);
+//   - the direct GitHub User matches the pinned account ID and the base owner's login;
 //   - the SHA equals the head SHA being evaluated (any new head — a push, a
 //     fast-forward to a descendant that already ran CI, a force-push back to
 //     an older commit — has a different SHA and needs a new approval);
@@ -154,10 +156,23 @@ export function ownerLogin(owner) {
   return /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(s) ? s : "";
 }
 
+// This ID is part of the trusted base's gate. A login can be renamed or reused.
+// Only a GitHub REST comment with explicit null App provenance conveys authority.
+export const OWNER_USER_ID = 265228753;
+export function isOwnerComment(comment, owner) {
+  const login = ownerLogin(owner);
+  const user = comment?.user;
+  return login !== "" && user?.type === "User" && user.id === OWNER_USER_ID &&
+    typeof user.login === "string" && user.login.toLowerCase() === login &&
+    comment.performed_via_github_app === null;
+}
+
 /**
  * Is the head approved by the owner?
  * `comments` are the PR's issue comments as GitHub returns them
- * (`user.login`, `body`, `created_at`, `updated_at`).
+ * with caller identity, App provenance, body and creation/update timestamps.
+ * Only an unedited `owner-approve <head sha>` comment by the owner, with
+ * `performed_via_github_app === null`, approves it. Reviews are never read.
  */
 export function ownerApproval({ owner, headSha, comments }) {
   const login = ownerLogin(owner);
@@ -167,7 +182,7 @@ export function ownerApproval({ owner, headSha, comments }) {
   let otherSha = null;
   let edited = false;
   for (const c of comments ?? []) {
-    if (ownerLogin(c?.user?.login) !== login) continue;
+    if (!isOwnerComment(c, login)) continue;
     const m = APPROVE_RE.exec(String(c?.body ?? "").trim());
     if (!m) continue;
     const named = m[1].toLowerCase();

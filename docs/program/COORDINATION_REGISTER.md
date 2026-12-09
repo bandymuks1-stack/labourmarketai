@@ -58,7 +58,7 @@ The owner ordered Codex to take over every open task without duplicating work. T
 - Remaining register rows OI-142..182 in priority order: security → data correctness → history → competences.
 
 #### Rules that stay binding
-- Owner approval naming the PR number before any merge; RED SQL only after its own approval, via Supabase MCP `apply_migration`.
+- Apply the P11 merge model (`CLAUDE.md` / `AGENTS.md`). RED SQL needs the owner's approval before Supabase MCP `apply_migration`.
 - No new parallel mechanisms; reuse and extend.
 - Public repository: no security exploit detail, no production counts, no personal data in PRs, commits or this register.
 - Report to the owner only owner decisions and a final summary, not every review round.
@@ -66,7 +66,7 @@ The owner ordered Codex to take over every open task without duplicating work. T
 
 - **The foundational concept is not changed; implementation that deviates from it is fixed.** Recorded as `docs/OWNER_TARGET_ARCHITECTURE_V1.md` §1.14, principles P1–P11, each with its source decision and enforcing test or open item.
 - **One document hierarchy:** recorded owner decisions → §1.14 + the canonical architecture → `PLATFORM_DOCTRINE` → numbered decisions → supporting documents (§1.14.1). Outdated provisions are marked SUPERSEDED with what replaced them and when; nothing is deleted or rewritten (ADR 0006, 0009, 0012, the identity contract and `PROJECT_VISION.md`, listed in §9).
-- **Merging any PR requires the owner's approval naming the PR number** (owner order 2026-11-10, reconfirmed 2026-12-05). No zero-human auto-merge; agents never enable auto-merge. `CLAUDE.md` and `AGENTS.md` "Merge model".
+- **Merge model (owner decision 2026-12-09).** The coordinator may merge an ordinary PR on its own only when it fits the approved product concept, all required checks pass, the required independent review is done, no unresolved conflicts or review comments remain, it adds no duplicate functionality, and the foundational architecture principles and security mechanisms are unchanged. Critical changes to architecture, security, access rights, database migrations and the control mechanisms (protected paths, workflows, guards, CODEOWNERS, the WIP gate) need the owner's own `owner-approve <sha>` comment. Agents still act through the owner's GitHub account, so GitHub cannot tell an agent from the owner: until identity separation (OI-172), such an approval must also be given by the owner in chat in their own words, quoted by the agent, and a comment counts only when it matches that chat approval. Agents never post `owner-approve`, `owner-wip-*` or slot-granting `WIP:` lines, and never enable auto-merge. `CLAUDE.md` and `AGENTS.md` "Merge model".
 - **Every audit finding is in this one register:** OI-142 to OI-182 in §7 Open items, status open. The security rows carry no exploit detail in this public file.
 
 #### Codex intake and backlog reduction, 2026-12-05
@@ -668,9 +668,11 @@ GitHub snapshot 2026-11-29 09:24:01 UTC. **105 open**. 89 drafts and 16 ready fo
 
 ### 1.2 Claiming and project-wide limits
 
-**Owner order 2026-12-05, reframed by the owner directive of 2026-12-09 ([AGENTS.md](../../AGENTS.md#owner-directive-prs-and-project-management-2026-12-09)): the numbers below are enforced today, but they limit uncontrolled work, not needed work. When they block rational work, change them through the protection-mechanism gate. Never close needed PRs to meet them.**
-The project allows **10 open PRs** including drafts and approval waits, and
-**5 active work items** across all agents and sessions. Reservations before
+**Owner order 2026-12-05, reframed by the owner directive of 2026-12-09 ([AGENTS.md](../../AGENTS.md#owner-directive-prs-and-project-management-2026-12-09)): the numbers below limit uncontrolled work, not needed work. When they block rational work, change them through the protection-mechanism gate. Never close needed PRs to meet them.**
+The project allows **20 open PRs** including drafts and approval waits, and
+**10 active work items** across all agents and sessions (raised by the owner
+2026-12-09). Until the #3801 queue is verified every open PR counts,
+Dependabot's included; afterwards the limit counts the charged queue. Reservations before
 the PR opens count as active. Waiting for CI, review or approval releases
 the active slot and keeps counting as an open PR. After finishing, take the
 next existing PR. While above the cap, finish, review, test or retire
@@ -684,13 +686,17 @@ item has one implementation direction, branch and executor. Fix conflicts,
 failing tests and old code on the existing PR.
 
 The coordinator serializes reservations in the [existing lane issue](https://github.com/bandymuks1-stack/labourmarketai/issues/3265).
-Use the existing lane comment and one line per claim. The gate reads only
-comments authored by the configured owner login with GitHub type `User`.
-After identity separation, the human owner coordinates reservations by
-editing the owner-authored lane comment on #3265. The owner records the
-assigned session when reserving, resuming, transferring or releasing work.
-Agent App and machine-user comments grant no slots. Agents read the same
-lane, check their session and use their own identity for branch and PR work.
+Until verified #3801 activation, keep the current owner-authored lane entry
+and one line per claim. After activation, the authenticated coordinator
+administers technical reservations under the same limits and records assigned
+sessions on reserve, resume, transfer or release. The single executor writes
+one signed register snapshot in #3265. Both existing gates verify its pinned
+App identity and signature. Unsigned App or machine-user comments grant no
+slots. Only the existing owner path can authorize an owner-only exception.
+Agents check their session against the same register. Activating #3801 does
+not give agents their own GitHub identity: until the owner completes identity
+separation (OI-172), agents still act through the owner's account, and they
+use their own identity for branch and PR work only after that separation.
 
 ```text
 WIP: OI-123 fix/example session-id ACTIVE
