@@ -88,8 +88,15 @@ describe("1 · the World is read-only", () => {
     });
   }
   it("the only RPC is the EXISTING gated worker demand read", () => {
+    // Since 2026-12-02 the World reaches it through the canonical demand
+    // read's request-scoped helper (one call per render, shared with the
+    // canonical demand read); that helper is the only RPC it calls.
     const rpcs = [...read(READ).matchAll(/\.rpc\(\s*"([^"]+)"/g)].map((m) => m[1]);
-    expect(rpcs).toEqual(["list_open_demand_for_workers"]);
+    expect(rpcs).toEqual([]);
+    expect(read(READ)).toContain("readOpenDemandForWorkersOnce(supabase)");
+    const helper = read("lib/demand/canonical-demand.ts");
+    const once = helper.slice(helper.indexOf("export const readOpenDemandForWorkersOnce"));
+    expect([...once.slice(0, 400).matchAll(/\.rpc\(\s*"([^"]+)"/g)].map((m) => m[1])).toEqual(["list_open_demand_for_workers"]);
     expect(read(MODEL)).not.toMatch(/\.rpc\(/);
     expect(read(COMPONENT)).not.toMatch(/\.rpc\(|\.from\(/);
   });

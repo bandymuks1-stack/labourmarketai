@@ -46,9 +46,10 @@ describe("the scouting core looks at hand-raisers before giving up on structure"
     const giveUp = CORE.indexOf("if (source === null)");
     expect(read).toBeGreaterThan(-1);
     expect(giveUp).toBeGreaterThan(read);
-    expect(CORE).toMatch(/kind: "not-structured",\s*demand,\s*handRaisers: await readUnassessedHandRaisers\(/);
+    expect(CORE).toMatch(/const raised = await readUnassessedHandRaisers\(/);
+    expect(CORE).toMatch(/kind: "not-structured",\s*demand,\s*handRaisers: raised\.handRaisers,/);
     // The result type forces every consumer to see the field.
-    expect(CORE).toMatch(/kind: "not-structured"; demand: CompanyDemand; handRaisers: UnassessedHandRaiser\[\]/);
+    expect(CORE).toMatch(/kind: "not-structured";\s*demand: CompanyDemand;\s*handRaisers: UnassessedHandRaiser\[\];/);
   });
 
   it("the unassessed read reuses the privacy gates and scores NOTHING", () => {
@@ -152,6 +153,15 @@ describe("the chat candidates panel shows them, labelled, server-side", () => {
     for (const forbidden of [/matchStatus/, /coveragePct/, /confirmedCount/, /eligible/, /gaps/, /\.match\b/]) {
       expect(forbidden.test(branch), `${forbidden}`).toBe(false);
     }
+  });
+
+  it("shows a failed interest read even with no visible hand-raisers", () => {
+    const branch = PANEL.indexOf('if (view.kind === "not-structured")');
+    const warning = PANEL.indexOf('data-testid="candidates-hand-raisers-states-unreadable"', branch);
+    const list = PANEL.indexOf("view.handRaisers.length > 0", branch);
+    expect(branch).toBeGreaterThanOrEqual(0);
+    expect(warning).toBeGreaterThan(branch);
+    expect(warning).toBeLessThan(list);
   });
 
   it("the panel states 'not assessed' for the section and in place of the match line", () => {

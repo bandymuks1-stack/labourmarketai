@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
 import { countryOptionsForLocale } from "@/lib/location/country-options";
 import { Link } from "@/lib/i18n/navigation";
+import { PlanLimitLink } from "@/components/app/plan-limit-link";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -1192,6 +1193,9 @@ export function DemandRequestButton({
       {(state === "limitUpgrade" || state === "limitIndividual") && (
         <p className="text-xs text-state-warning" role="alert" data-testid="demand-open-need-limit" data-next={state === "limitIndividual" ? "individual_plan" : "upgrade"}>
           {state === "limitIndividual" ? t("errorOpenNeedLimitIndividual") : t("errorOpenNeedLimitUpgrade")}
+          {state === "limitUpgrade" ? (
+            <PlanLimitLink workspaceId={organizationId} testId="demand-open-need-limit-plan" />
+          ) : null}
         </p>
       )}
       {state === "workspaceChanged" && (

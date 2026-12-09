@@ -131,7 +131,8 @@ describe("Guard: the confirmed state is only shown when real data supports it", 
 
   it("the reviewer inbox uses a real independently confirmed count before activating the chip", () => {
     const inbox = read("app/[locale]/dashboard/inbox/page.tsx");
-    expect(inbox).toMatch(/if \(!confError && Array\.isArray\(confRows\)\) \{\s*[\s\S]{0,220}const counted = countConfirmedEntriesFromRows\(/);
+    // A read that reaches the row cap is incomplete: unknown, never a count (PR #4014 round 6).
+    expect(inbox).toMatch(/if \(!confError && Array\.isArray\(confRows\) && confRows\.length < INBOX_READ_CAP\) \{\s*[\s\S]{0,220}const counted = countConfirmedEntriesFromRows\(/);
     expect(inbox).toMatch(/subject_profile_id: r\.journal_entries\?\.workers\?\.profile_id \?\? null/);
     expect(inbox).toContain("confirmedCount = counted.confirmed");
     expect(inbox).toContain('if (confirmedCount !== null && confirmedCount > 0) reviewLegend.push("confirmed")');

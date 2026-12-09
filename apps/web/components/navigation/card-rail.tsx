@@ -17,21 +17,38 @@ import { ChevronLeft, ChevronRight, Pin, PinOff } from "lucide-react";
 import { Link } from "@/lib/i18n/navigation";
 import { LocalizedDocumentLink } from "@/components/navigation/localized-document-link";
 import { NAV_CARD_ICONS } from "@/components/navigation/nav-card-icon";
+import { LinkPendingMark } from "@/components/app/nav-link-pending";
 import type { NavCardIconKey } from "@/lib/navigation/nav-card-icons";
 import { cn } from "@/lib/utils";
 import { GOAL_CARD_GROUP_SIZE, goalCardGroups, goalCardGroupHref } from "@/lib/navigation/goal-card-groups";
 import { rememberGoalOpener } from "@/lib/navigation/goal-focus";
+import { createTraversalMark, currentHistoryEntry } from "@/lib/navigation/history-traversal";
 import { useSignedInHint } from "@/components/layouts/nav-auth-ctas";
 
-/** Fragments stay on the page. Signed-in category entries open a separate document. */
+/** Fragments stay on the page. Signed-in category entries are client navigations (LocalizedDocumentLink). */
 const CardLink = forwardRef<HTMLAnchorElement, ComponentPropsWithoutRef<"a"> & { href: string; documentLink?: boolean }>(
   function CardLink({ href, documentLink, ...rest }, ref) {
-    if (documentLink) return <LocalizedDocumentLink ref={ref} href={href} {...rest} />;
-    return href.startsWith("#") ? (
-      <a ref={ref} href={href} {...rest} />
-    ) : (
+    if (href.startsWith("#")) return <a ref={ref} href={href} {...rest} />;
+    // A router link shows its own pending mark, so a tap answers at once.
+    const { children, className, ...props } = rest;
+    const content = (
+      <>
+        {children}
+        <LinkPendingMark />
+      </>
+    );
+    if (documentLink) {
+      return (
+        <LocalizedDocumentLink ref={ref} href={href} className={cn("relative", className)} {...props}>
+          {content}
+        </LocalizedDocumentLink>
+      );
+    }
+    return (
       // A signed-in destination is never prefetched from a public page.
-      <Link ref={ref} href={href} prefetch={href.startsWith("/dashboard") ? false : undefined} {...rest} />
+      <Link ref={ref} href={href} prefetch={href.startsWith("/dashboard") ? false : undefined} className={cn("relative", className)} {...props}>
+        {content}
+      </Link>
     );
   },
 );
@@ -83,6 +100,21 @@ function subscribeToGoalLocation(notify: () => void) {
 }
 
 const noGoalLocation = () => () => {};
+
+/**
+ * A history traversal (Back / Forward) inside the app. A rail card is a
+ * client navigation, so Back no longer reloads the document (navigation type
+ * stays the first load's) and the rail mounts again from the router. The mark,
+ * set by `popstate` before the router renders, names the entry Back went to;
+ * a rail mounted on that same entry was reached by Back and returns focus to
+ * its opener. It is never valid for another entry (history-traversal.ts).
+ */
+const traversal = createTraversalMark();
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", () => {
+    traversal.note(currentHistoryEntry(window));
+  });
+}
 
 function browserGroup(groupCount: number): number {
   if (groupCount < 2) return 0;
@@ -160,8 +192,13 @@ export function CardRail({
 
   useEffect(() => {
     if (groupCount < 2) return;
+    // Reading does not consume the mark: a rail that unmounted on the way
+    // (Back from one grouped page to another) must not hide it from this one.
+    const traversedInApp = traversal.reached(currentHistoryEntry(window));
     const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-    let traversed = navigation?.type === "back_forward";
+    // Document Back (a full load from the history) or an in-app Back that
+    // mounted this rail from the router (`popstate` fired just before).
+    let traversed = navigation?.type === "back_forward" || traversedInApp;
     let frame = 0;
 
     function restore() {
@@ -177,7 +214,9 @@ export function CardRail({
       (opener ?? visible[0])?.focus({ preventScroll: true });
       if (opener) {
         frame = requestAnimationFrame(() => {
-          if (document.activeElement === opener) consume(opener.dataset.cardId);
+          if (document.activeElement !== opener) return;
+          consume(opener.dataset.cardId);
+          traversal.clear();
         });
       }
     }
@@ -202,12 +241,22 @@ export function CardRail({
       afterPagePaint();
     }
 
+    // An in-app Back that keeps this rail mounted (the router re-renders the
+    // same page for the previous entry). It leaves the mark alone: if this rail
+    // is about to unmount, the rail of the previous entry still needs it.
+    function onPopState() {
+      traversed = true;
+      afterPagePaint();
+    }
+
     // The browser restores its own focus during document traversal.
     if (document.readyState === "complete") afterPagePaint();
     window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("popstate", onPopState);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("popstate", onPopState);
     };
   }, [group, groupCount]);
 
@@ -273,10 +322,10 @@ export function CardRail({
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     if (rememberGoalEntry) rememberGoalOpener(card.id, "home");
     if (groupCount > 1 && window.matchMedia("(max-width: 639.98px)").matches) {
-      // A document return restores the addressed group before the invoking card gets focus.
+      // The opener is remembered in THIS history entry; Back (in-app or a
+      // document return) restores the addressed group, then focuses it. The
+      // card's own link navigates in the app: no full page load.
       window.history.replaceState({ ...window.history.state, goalFunction: card.id }, "");
-      e.preventDefault();
-      window.location.assign(e.currentTarget.href);
       return;
     }
     if (onSelect) {
@@ -338,6 +387,8 @@ export function CardRail({
           data-more={(layout === "rail" && !edge.end) || undefined}
           className={cn(
             "min-w-0 flex-1 gap-2 py-1 sm:gap-3",
+            // A grouped phone directory shows a whole group without scrolling.
+            groupHref && "max-sm:gap-1.5",
             layout === "grid" ? (compact
               ? "grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6"
               : "grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]") :
@@ -370,7 +421,8 @@ export function CardRail({
                     "flex h-full gap-2 rounded-xl border p-3 outline-none transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-brand-blue motion-reduce:transition-none motion-reduce:hover:translate-y-0",
                     compact && layout === "grid"
                       ? cn(
-                          "min-h-14 items-center px-2 text-left sm:min-h-20 sm:flex-col sm:items-start sm:p-3",
+                          "items-center px-2 text-left sm:min-h-20 sm:flex-col sm:items-start sm:p-3",
+                          groupHref ? "min-h-11 max-sm:gap-1.5 max-sm:py-1.5" : "min-h-14",
                           mobileGroups || horizontalPhoneCards ? "max-sm:flex-row" : "flex-col flex-row",
                         )
                       : compact
@@ -378,7 +430,7 @@ export function CardRail({
                         : "min-h-[7.5rem] flex-col sm:p-4",
                     active
                       ? "border-brand-blue bg-ink-800"
-                      : "border-ink-600 bg-ink-800/50 hover:border-ink-500",
+                      : "border-ink-600 bg-ink-800/50 hover:border-brand-blue/50",
                   )}
                 >
                   {/* The tile is the photo slot: a fixed square, so a licensed
@@ -387,10 +439,13 @@ export function CardRail({
                     aria-hidden
                     className={cn(
                       "flex size-10 shrink-0 items-center justify-center rounded-lg",
-                      active ? "bg-brand-blue/15 text-brand-blue" : "bg-ink-700/70 text-text-secondary",
+                      groupHref && "max-sm:size-6",
+                      // The accent marks every goal (the reference's gold on dark);
+                      // the chosen one is stronger.
+                      active ? "bg-brand-blue/20 text-brand-blue" : "bg-brand-blue/10 text-brand-blue",
                     )}
                   >
-                    <Icon className="size-5" />
+                    <Icon className={cn("size-5", groupHref && "max-sm:size-4")} />
                   </span>
                   <span className="flex min-w-0 flex-col gap-0.5">
                     {/* Compact cards grow to fit their longest word. Keep

@@ -1,10 +1,15 @@
+import { Suspense } from "react";
 import { actsAsAgency } from "@/lib/company/agency-capability";
 import { setRequestLocale, getTranslations } from "next-intl/server";
-import { ClipboardList, Network, Upload, UserPlus, UserRoundCheck, Users } from "lucide-react";
+import { ClipboardList, ListTree, Network, Upload, UserPlus, UserRoundCheck, Users } from "lucide-react";
 import { OfferNoticePanel } from "../offer-notice-panel";
 
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { linkedOrganizationAdmissible } from "@/lib/auth/org-link-recovery";
+import { pageWorkspaceOf, repeatedWorkspaceParamNotice, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { offerNoticeWorkspaceRecovery } from "@/lib/navigation/linked-workspace-notice";
+import { keepWorkspaceParam, workspaceHref } from "@/lib/navigation/workspace-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { ManagerScopeNotice } from "@/components/app/organization/manager-scope-notice";
@@ -16,13 +21,18 @@ import {
 } from "@/lib/company/active-organization";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
 import {
+  COMPANY_ROSTER_READ_LIMIT,
   listActiveCompanyWorkers,
   listCompanyWorkerInvitations,
 } from "@/lib/company/company-workers";
+import { companyRosterPeople } from "@/lib/company/people-outside-teams";
+import { teamStructureScope } from "@/lib/company/team-structure-scope";
 import { getOrgMembersData, readOrgMemberReviewSelection } from "@/lib/operations/org-members";
 import { isUuid } from "@/lib/journal/counterparty-review-model";
-import { REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
+import { memberReviewModeOf, REVIEW_ACCESS_HELP } from "@/lib/journal/review-scope";
 import { getTeamBrigadesData } from "@/lib/company/team-brigades";
+import { Unreadable, retryLabels } from "@/components/app/home/region-frame";
+import { CompanyTeamStructure } from "@/components/app/organization/company-team-structure";
 import { listManagedProjects } from "@/lib/projects/projects";
 import { getWorkerReadiness } from "@/lib/company/worker-readiness";
 import { getManagerEvidence } from "@/lib/operations/manager-evidence";
@@ -48,7 +58,7 @@ import {
   CompanyWorkersSection,
   type CompanyWorkersTeamView,
 } from "@/components/app/company-workers-section";
-import { TeamRecordedWork } from "@/components/app/organization/team-recorded-work";
+import { TeamRecordedWork, TeamRecordedWorkPending } from "@/components/app/organization/team-recorded-work";
 import { TeamBrigadesPanel } from "@/components/app/team-brigades-panel";
 import { TeamRosterEmptyState } from "@/components/app/team-roster-empty-state";
 import { PeopleImportPanel } from "@/components/app/people-import-panel";
@@ -56,7 +66,8 @@ import { OrganizationRosterSection } from "@/components/app/organization-roster-
 import { WorkerReadinessSummary } from "@/components/app/worker-readiness-summary";
 import { ManagerEvidenceCard } from "@/components/app/manager-evidence-card";
 import { OrgMembersPanel } from "@/components/app/org-members-panel";
-import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
+import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-changed-notice";
+import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
 import { LifecycleSection } from "../lifecycle-section";
 import { CompanyNoProfileGuide } from "@/components/app/company-next-actions";
 import { PageTitle } from "@/components/app/premium/page-title";
@@ -73,25 +84,32 @@ import { PEOPLE_MENU_HREF, workerInviteHref } from "@/lib/navigation/work-areas"
 export const generateMetadata = dashboardPageMetadata("/dashboard/company/people", "organizationDoors.pages.people.title");
 
 const PEOPLE_HREF = "/dashboard/company/people";
+
+async function UnavailableTeamList() {
+  const [t, labels] = await Promise.all([getTranslations("organizationMembers.members"), retryLabels()]);
+  return <Unreadable text={t("unavailable")} testid="company-teams-unavailable" labels={labels} />;
+}
 const MEMBERS_LINK = "?view=members#org-members";
 
 async function ReviewWorkspaceRecovery({ organizationId, title }: { organizationId: string | null; title: string }) {
-  const review = await getTranslations("companyModel.today");
-  const workspaces = organizationId ? (await getWorkspaceContext()).workspaces : [];
+  const [review, labels] = await Promise.all([getTranslations("companyModel.today"), workspaceNoticeLabels()]);
+  const context = organizationId ? await getWorkspaceContext() : null;
+  const workspaces = context?.workspaces ?? [];
   const target = workspaces.find((workspace) => workspace.kind === "organization"
     && workspace.companyBound === true && workspace.id === organizationId);
-  if (!target) {
-    return <Notice title={<PageTitle>{title}</PageTitle>} testId="member-review-workspace-unavailable"
-      destination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }}>{review("workspaceUnavailable")}</Notice>;
-  }
-  const open = await getTranslations("companyWorkHistory.business.workspace");
-  return (
-    <Notice title={<PageTitle>{title}</PageTitle>} testId="member-review-workspace-changed"
-      action={<OpenWorkspaceButton organizationId={target.id} label={review("openWorkspace")}
-        pendingLabel={open("opening")} errorLabel={open("error")} />}>
-      {review("workspaceChanged")}
-    </Notice>
-  );
+  // Not in an INCOMPLETE membership list: unknown, so try again, never
+  // "unavailable" (decision 0022, PR #4014 round 6).
+  const unknown = context?.membershipsComplete === false
+    && !workspaces.some((workspace) => workspace.kind === "organization" && workspace.id === organizationId);
+  return target
+    ? <WorkspaceChangedNotice state="changed" organizationId={target.id} labels={labels}
+        title={<PageTitle>{title}</PageTitle>} testId="member-review-workspace-changed" />
+    : unknown
+    ? <WorkspaceChangedNotice state="read-failed" labels={labels} title={<PageTitle>{title}</PageTitle>}
+        testId="member-review-workspace-read-failed" />
+    : <WorkspaceChangedNotice state="unavailable" labels={labels} title={<PageTitle>{title}</PageTitle>}
+        testId="member-review-workspace-unavailable"
+        unavailableDestination={{ href: REVIEW_ACCESS_HELP, label: review("reviewHelp") }} />;
 }
 
 async function MemberReviewStation({ organizationId, mode, title }: {
@@ -110,7 +128,7 @@ async function MemberReviewStation({ organizationId, mode, title }: {
     <section id="org-members" className="flex scroll-mt-20 flex-col gap-4" data-testid="company-people-review"
       data-review={mode}>
       <header className="flex flex-col gap-1">
-        <PageBack href={`${PEOPLE_HREF}${MEMBERS_LINK}`} prefetch={false}>{labels.title}</PageBack>
+        <PageBack href={workspaceHref(`${PEOPLE_HREF}${MEMBERS_LINK}`, organizationId)} prefetch={false}>{labels.title}</PageBack>
         <PageTitle>{title}</PageTitle>
       </header>
       {selection.kind === "unavailable" ? (
@@ -141,25 +159,70 @@ export default async function CompanyPeoplePage({
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams, ["org", "organization"]);
+  if (repeatedOrg) return repeatedOrg;
   const sp = (await searchParams) ?? {};
   const rawLc = typeof sp.lc === "string" ? sp.lc : "";
   const lifecycleNotice = isLifecycleNotice(rawLc) ? rawLc : null;
   const requestedView = typeof sp.view === "string" ? sp.view : lifecycleNotice ? "employment" : "team";
-  const reviewMode = requestedView === "members" && (sp.review === "off" || sp.review === "recorded") ? sp.review : null;
+  const reviewMode = memberReviewModeOf(requestedView, sp.review);
   const wantsTeam = !["menu", "import", "members", "employment", "more"].includes(requestedView);
+  // A `?org=` link naming another workspace: the switch (or "unavailable")
+  // INSTEAD of the page, decided in this request before any read
+  // (lib/navigation/workspace-link-gate.tsx). The role gate runs first except
+  // for an organization the person governs (lib/auth/org-link-recovery.ts).
+  const linkGate = await workspaceLinkGate("/dashboard/company/people", sp, {
+    roleGate: () => requireRoleOrRedirect(locale, "company"),
+  });
+  if (linkGate) return linkGate;
+  // `?org=` is the one workspace param (lib/navigation/workspace-href.ts);
+  // `?organization=` is its older alias.
+  const reviewedParam = sp.org ?? sp.organization;
+  const reviewedOrganizationId = isUuid(reviewedParam) ? reviewedParam.toLowerCase() : null;
+  const reviewTitle = reviewMode === "off" ? (await getTranslations("orgMembers"))("reviewOff")
+    : reviewMode === "recorded" ? (await getTranslations("roleDashboards.company.decisions"))("reviewOff") : null;
+  // MEMBER REVIEW RECOVERY BEFORE THE ROLE GATE (PR #4014 round 8): the link
+  // gate skips this mode, so a `?org=A` member review link opened by a person
+  // who governs A (access by membership, no `profile_roles.company`) while
+  // another workspace is active answers "open A" here, never a role refusal.
+  // The ONE rule the layout admits by (`linkedOrganizationAdmissible`); a
+  // person who does not govern A meets the unchanged role gate.
+  if (reviewMode && reviewTitle && reviewedOrganizationId) {
+    const recoveryWorkspace = await getWorkspaceContext();
+    if (
+      linkedOrganizationAdmissible(recoveryWorkspace, reviewedOrganizationId)
+      && reviewedOrganizationId !== recoveryWorkspace.activeWorkspaceId.toLowerCase()
+    ) {
+      return <ReviewWorkspaceRecovery organizationId={reviewedOrganizationId} title={reviewTitle} />;
+    }
+  }
+  // OFFER NOTICE RECOVERY BEFORE THE ROLE GATE (round 14): an offer notice
+  // link naming another organization the person governs answers "open <org>"
+  // (the offer link kept for after the switch); anyone else meets the
+  // unchanged role gate below.
+  if (sp.offerNotice !== undefined) {
+    const offerRecovery = await offerNoticeWorkspaceRecovery(sp.org, {
+      title: <PageTitle>{(await getTranslations("organizationDoors.pages.people"))("title")}</PageTitle>,
+      testId: "people-offer-workspace-recovery",
+    });
+    if (offerRecovery) return offerRecovery;
+  }
   await requireRoleOrRedirect(locale, "company");
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
 
   const t = await getTranslations("organizationDoors.pages.people");
   const tNetwork = await getTranslations("network");
 
   const employerCtx = await resolveEmployerCompanyContext();
   if (sp.offerNotice !== undefined) {
-    return <OfferNoticePanel employer={employerCtx} surface="people" rawKind={sp.offerNotice}
+    return <OfferNoticePanel employer={employerCtx} surface="people" rawKind={sp.offerNotice} rawOrganizationId={sp.org}
       rawOfferId={sp.offer} backLabel={t("title")} />;
   }
-  const reviewedOrganizationId = isUuid(sp.organization) ? sp.organization.toLowerCase() : null;
-  const reviewTitle = reviewMode === "off" ? (await getTranslations("orgMembers"))("reviewOff")
-    : reviewMode === "recorded" ? (await getTranslations("roleDashboards.company.decisions"))("reviewOff") : null;
   if (reviewMode && reviewTitle && (!reviewedOrganizationId || employerCtx.kind !== "ok"
     || employerCtx.organizationId !== reviewedOrganizationId)) {
     return <ReviewWorkspaceRecovery organizationId={reviewedOrganizationId} title={reviewTitle} />;
@@ -232,6 +295,8 @@ export default async function CompanyPeoplePage({
   const availableViews = {
     menu: true,
     team: true,
+    // The company -> teams -> people tree: its own block (decision 0034).
+    structure: true,
     import: Boolean(capabilityOrgId),
     members: Boolean(orgMembers || managerEvidence),
     employment: Boolean(orgMembers),
@@ -243,6 +308,7 @@ export default async function CompanyPeoplePage({
       (key) => key === requestedView && availableViews[key],
     ) ?? "team";
   const showTeam = view === "team";
+  const showStructure = view === "structure";
   const showImport = availableViews.import && (view === "import" || view === "more");
 
   // WAVE B: everything below needs only wave A's answers, so it runs together.
@@ -295,7 +361,7 @@ export default async function CompanyPeoplePage({
         })
       : null,
     // An inaccessible focused view falls back to the authorized team view.
-    showTeam ? initialBrigades ?? getTeamBrigadesData() : null,
+    showTeam || showStructure ? initialBrigades ?? getTeamBrigadesData() : null,
     showTeam ? initialProjects ?? listManagedProjects() : [],
   ]);
   // ORG-2: the ONE agency rule (type OR declared workforce role).
@@ -390,6 +456,7 @@ export default async function CompanyPeoplePage({
   const titles = {
     menu: t("title"),
     team: workersLabels.title,
+    structure: tBrigades("structure.title"),
     import: tImport("title"),
     members: orgMembers ? orgMembersLabels.title : tManagerEvidence("title"),
     employment: tLifecycle("title"),
@@ -410,6 +477,7 @@ export default async function CompanyPeoplePage({
     "company-invitations": "team",
     "team-brigades": "team",
     operations: "team",
+    "company-team-structure": "structure",
     ...(availableViews.import ? {
       "people-import-section": "import",
       "people-import": "import",
@@ -425,7 +493,7 @@ export default async function CompanyPeoplePage({
         {view === "menu" ? (
           <PageBack href={dashboardGoalHref("menu")}>{tNav("areas")}</PageBack>
         ) : (
-          <PageBack href={PEOPLE_MENU_HREF} data-testid="company-people-back">{t("title")}</PageBack>
+          <PageBack href={keepWorkspaceParam(PEOPLE_MENU_HREF, currentOrg)} data-testid="company-people-back">{t("title")}</PageBack>
         )}
         <PageTitle>{titles[view]}</PageTitle>
         {showTeam && <p
@@ -463,7 +531,7 @@ export default async function CompanyPeoplePage({
             key: "team",
             icon: Users,
             label: workersLabels.title,
-            href: PEOPLE_HREF,
+            href: keepWorkspaceParam(PEOPLE_HREF, currentOrg),
             prefetch: false,
             emphasis: inviteLeads ? "default" : "primary",
             testId: "company-people-team-card",
@@ -472,9 +540,17 @@ export default async function CompanyPeoplePage({
             key: "brigades",
             icon: Network,
             label: tBrigades("title"),
-            href: `${PEOPLE_HREF}#team-brigades`,
+            href: keepWorkspaceParam(`${PEOPLE_HREF}#team-brigades`, currentOrg),
             prefetch: false,
             testId: "company-people-brigades-card",
+          },
+          {
+            key: "structure",
+            icon: ListTree,
+            label: tBrigades("structure.title"),
+            href: keepWorkspaceParam(`${PEOPLE_HREF}?view=structure`, currentOrg),
+            prefetch: false,
+            testId: "company-people-structure-card",
           },
           ...(inviteCard && !isStaffingAgency ? [inviteCard] : []),
           ...(availableViews.import ? [{
@@ -483,7 +559,7 @@ export default async function CompanyPeoplePage({
             label: tImport("title"),
             hint: tRoster("title"),
             hintAlways: true,
-            href: `${PEOPLE_HREF}?view=import`,
+            href: keepWorkspaceParam(`${PEOPLE_HREF}?view=import`, currentOrg),
             prefetch: false,
             testId: "company-people-import-card",
           }] : []),
@@ -491,7 +567,7 @@ export default async function CompanyPeoplePage({
             key: "members",
             icon: UserRoundCheck,
             label: orgMembers ? orgMembersLabels.title : tManagerEvidence("title"),
-            href: `${PEOPLE_HREF}?view=members`,
+            href: keepWorkspaceParam(`${PEOPLE_HREF}?view=members`, currentOrg),
             prefetch: false,
             testId: "company-people-members-card",
           }] : []),
@@ -499,7 +575,7 @@ export default async function CompanyPeoplePage({
             key: "employment",
             icon: ClipboardList,
             label: tLifecycle("title"),
-            href: `${PEOPLE_HREF}?view=employment`,
+            href: keepWorkspaceParam(`${PEOPLE_HREF}?view=employment`, currentOrg),
             prefetch: false,
             testId: "company-people-employment-card",
           }] : []),
@@ -508,6 +584,31 @@ export default async function CompanyPeoplePage({
       <HashTabRedirect tabByAnchor={tabByAnchor} current={view} param="view" />
 
       {showTeam && inviteLeads && inviteCard && <PremiumActionDeck ariaLabel={workersLabels.title} items={[inviteCard]} />}
+
+      {showStructure ? (
+        <div id="company-team-structure" className="scroll-mt-20" data-testid="company-people-structure-view">
+          {teamBrigades?.applied && teamBrigades.error !== null ? (
+            <UnavailableTeamList />
+          ) : teamBrigades?.applied ? (
+            <CompanyTeamStructure
+              organizationName={(companyRow.displayName || companyRow.legalName || "").trim()}
+              teams={teamBrigades.teams}
+              // Teams are the viewer's own rows with no company link: rooted
+              // under this company only when it is the one they could belong to.
+              scope={teamStructureScope(orgContext.organizations, companyRow.id)}
+              // "Not in a team" = this company's roster (both roster reads
+              // above) minus team members - never the bounded invite pickers.
+              // A failed members read is not "nobody joined by invitation".
+              roster={companyRosterPeople(workersResult, orgMembers?.members ?? null, COMPANY_ROSTER_READ_LIMIT, {
+                membersReadFailed: orgMembers?.membersReadFailed === true,
+              })}
+              rosterReadLimit={COMPANY_ROSTER_READ_LIMIT}
+            />
+          ) : (
+            <TeamRosterEmptyState variant={isStaffingAgency ? "agency" : "company"} />
+          )}
+        </div>
+      ) : null}
 
       {showTeam ? (
         <div className="flex flex-col gap-6" data-testid="company-people-team-view">
@@ -531,14 +632,22 @@ export default async function CompanyPeoplePage({
             {/* Užfiksuotas darbas (owner req. 15–17, #1724): the roster's
                 recorded work through THE one work-intelligence reader, one call
                 per row as this manager, bounded to the rows above. */}
-            <TeamRecordedWork
-              locale={locale}
-              members={activeWorkerRows.map((w) => ({
-                workerId: w.workerId,
-                displayName: w.displayName,
-                email: w.email,
-              }))}
-            />
+            {/* STREAMED (DB load, 2026-12-02): one work-intelligence read per
+                roster row (up to TEAM_ROLLUP_MAX, ~7 queries each) used to hold
+                the whole page; the roster above now paints first and this
+                block follows into a placeholder of its own collapsed structure. */}
+            {activeWorkerRows.length > 0 ? (
+              <Suspense fallback={<TeamRecordedWorkPending />}>
+                <TeamRecordedWork
+                  locale={locale}
+                  members={activeWorkerRows.map((w) => ({
+                    workerId: w.workerId,
+                    displayName: w.displayName,
+                    email: w.email,
+                  }))}
+                />
+              </Suspense>
+            ) : null}
           </div>
 
           {inviteLinked.length > 0 ? (
@@ -561,7 +670,7 @@ export default async function CompanyPeoplePage({
                   </li>
                 ))}
               </ul>
-              <Link href={`${PEOPLE_HREF}${MEMBERS_LINK}` as "/dashboard"} className="w-fit text-sm text-brand-blue hover:underline">
+              <Link href={keepWorkspaceParam(`${PEOPLE_HREF}${MEMBERS_LINK}` as "/dashboard", currentOrg)} className="w-fit text-sm text-brand-blue hover:underline">
                 {tInviteLinked("manage")}
               </Link>
             </section>
@@ -579,7 +688,9 @@ export default async function CompanyPeoplePage({
               (organization_type='team'); membership arrives ONLY via an accepted
               join_team invitation; honest not-applied state otherwise. */}
           <div id="team-brigades" className="scroll-mt-20">
-            {teamBrigades?.applied ? (
+            {teamBrigades?.applied && teamBrigades.error !== null ? (
+              <UnavailableTeamList />
+            ) : teamBrigades?.applied ? (
               <TeamBrigadesPanel
                 teams={teamBrigades.teams}
                 locale={locale}

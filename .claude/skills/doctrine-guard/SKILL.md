@@ -101,8 +101,9 @@ These are schema-level defaults, not per-feature decisions:
 
 ## 4. MIGRATION RULES
 
-- **GREEN (auto-merge):** additive or guarded migrations that pass the
-  `migration-safety` CI check.
+- **GREEN:** additive or guarded migrations that pass the
+  `migration-safety` CI check. They merge only after the owner approves the
+  PR by number (`CLAUDE.md` "Merge model"); agents never enable auto-merge.
 - **RED (hard human gate):** unguarded `DROP`, RLS-loosening
   (`using (true)`, grants to `anon`/`public`), `SECURITY DEFINER` functions,
   any `GRANT`/`REVOKE`, `ALTER … OWNER`, `ALTER`/`DROP POLICY`, `SET ROLE`,
