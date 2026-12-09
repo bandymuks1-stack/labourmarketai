@@ -18,7 +18,7 @@ export interface PaidTermsConsentLabels {
   terms: string;
   /** Link text to the terms page. */
   termsLink: string;
-  /** "I am buying for my business (a company), not as a consumer." */
+  /** "I am authorised to bind this organisation, which buys as a business, not as a consumer." */
   business: string;
   /** Hint shown while a box is unticked. */
   required: string;

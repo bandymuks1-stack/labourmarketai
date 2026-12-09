@@ -21155,7 +21155,7 @@
   "paidTermsConsent": {
     "terms": "Sutinku su Mokamų paslaugų sąlygomis (versija {version}).",
     "termsLink": "Skaityti sąlygas",
-    "business": "Perku savo verslui (įmonei), ne kaip vartotojas.",
+    "business": "Esu įgaliotas (-a) įpareigoti šią organizaciją, kuri perka kaip verslo klientas, ne kaip vartotojas.",
     "required": "Pažymėkite abu langelius, kad galėtumėte pereiti prie mokėjimo."
   }
 }

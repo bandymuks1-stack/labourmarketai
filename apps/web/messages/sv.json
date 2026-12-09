@@ -21153,9 +21153,9 @@
     "allCountries": "Alla länder"
   },
   "paidTermsConsent": {
-    "terms": "Jag godkänner villkoren för betaltjänster (version {version}).",
+    "terms": "Jag godkänner Villkoren för betaltjänster (version {version}).",
     "termsLink": "Läs villkoren",
-    "business": "Jag köper för mitt företag, inte som konsument.",
+    "business": "Jag är behörig att binda denna organisation, som köper som företag, inte som konsument.",
     "required": "Kryssa i båda rutorna för att gå vidare till betalningen."
   }
 }

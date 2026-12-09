@@ -21155,7 +21155,7 @@
   "paidTermsConsent": {
     "terms": "Ich akzeptiere die Bedingungen für kostenpflichtige Leistungen (Version {version}).",
     "termsLink": "Bedingungen lesen",
-    "business": "Ich kaufe für mein Unternehmen, nicht als Verbraucher.",
+    "business": "Ich bin berechtigt, diese Organisation zu verpflichten, die als Unternehmen kauft, nicht als Verbraucher.",
     "required": "Bitte beide Kästchen ankreuzen, um zur Zahlung zu gelangen."
   }
 }

@@ -21155,7 +21155,7 @@
   "paidTermsConsent": {
     "terms": "I accept the Paid Services Terms (version {version}).",
     "termsLink": "Read the terms",
-    "business": "I am buying for my business (a company), not as a consumer.",
+    "business": "I am authorised to bind this organisation, which buys as a business, not as a consumer.",
     "required": "Tick both boxes to continue to payment."
   }
 }

@@ -21155,7 +21155,7 @@
   "paidTermsConsent": {
     "terms": "Ik ga akkoord met de Voorwaarden voor betaalde diensten (versie {version}).",
     "termsLink": "Lees de voorwaarden",
-    "business": "Ik koop voor mijn bedrijf, niet als consument.",
+    "business": "Ik ben bevoegd deze organisatie te binden, die als bedrijf koopt, niet als consument.",
     "required": "Vink beide vakjes aan om naar de betaling te gaan."
   }
 }
