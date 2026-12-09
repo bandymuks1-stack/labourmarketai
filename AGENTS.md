@@ -71,6 +71,34 @@ Agents are expected to think systemically, decide rationally and own the final r
 
 ---
 
+## Owner directive: user-provided facts are not errors (2026-12-09)
+
+Binding for every agent, coordinator, session and model, across the whole
+platform. LabourMarket.ai is a global platform for every country, profession and
+lawful form of professional and commercial activity.
+
+- Information a user provides is not an error because it is unusual.
+- Historical data is not wrong because it does not fit the current system model.
+- Statistical rarity is not evidence of a data error.
+- Never correct, delete, reclassify or simplify a user's factual data on your own
+  judgement: a country, a location, a profession, a date, an amount, a
+  description or any other stated fact.
+- When you find a technical defect, fix the system mechanism, not the facts the
+  user stated. A technical field the system itself derived wrongly (for example a
+  market-direction `kind` produced by a misleading tool description) may be
+  corrected only through the reviewed change path, keeps the original value as
+  history, and leaves the user's own content unchanged.
+- In every report, keep three things apart: **confirmed facts** (read from the
+  source), **assumptions** (your inference, labelled as such) and **technical
+  mismatches** (what the system did wrong). Never present an assumption about a
+  user's data as a finding, and never ask a user to "correct" a fact on the
+  strength of an assumption.
+
+Origin: on 2026-12-09 an agent called a user's stated project country "almost
+certainly wrong" because it was rare. The project was real.
+
+---
+
 ## Mandatory continuity between agents
 
 **Owner instruction, 2026-11-27. Binding on Codex, Claude Code and every other
