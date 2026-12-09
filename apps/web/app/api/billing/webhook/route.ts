@@ -19,9 +19,13 @@ import {
 } from "@/lib/billing/subscription-store";
 import {
   applyCheckoutLink,
+  applyOneTimeAddOn,
   applyPilotPass,
   applyRawSubscriptionObject,
 } from "@/lib/billing/apply-subscription-snapshot";
+import { endOneTimePurchaseByPaymentIntent } from "@/lib/billing/subscription-store";
+import { decideOneTimeRefund, ONE_TIME_ID_PREFIX, parseOneTimeAddOnGrant } from "@/lib/billing/purchase-kind-core";
+import { recordSaleFromEvent } from "@/lib/billing/sale-record-apply";
 import {
   invoiceBillingReason,
   invoiceHadPayment,
@@ -141,6 +145,31 @@ export async function POST(req: Request) {
   // state change arrives via the customer.subscription.* / invoice.* events
   // this route already applies conservatively. See webhook-core RECORD_ONLY.
   if (isRecordOnlyEventType(event.type)) {
+    // OI-197 step 9: a FULL refund ends a person's ONE-TIME purchase (consumer
+    // terms). The store matches only kind = 'one_time' rows of a person, so a
+    // refund of any subscription invoice — every organization plan — changes
+    // no state, as before. A store failure keeps the event open (Stripe retries).
+    if (event.type === "charge.refunded") {
+      const refund = decideOneTimeRefund(summary);
+      if (refund.end) {
+        let ended: string;
+        try {
+          ended = await endOneTimePurchaseByPaymentIntent({
+            paymentIntentId: refund.paymentIntentId,
+            event: { id: event.id, created },
+          });
+        } catch (e) {
+          ended = e instanceof Error ? e.message : "process_error";
+        }
+        if (ended !== "ok") {
+          await markWebhookFailed(event.id, ended);
+          return NextResponse.json(
+            { ok: false, received: true, processed: false, reason: ended },
+            { status: ended === "needs-migration" ? 200 : 500 },
+          );
+        }
+      }
+    }
     // OI-190: the dispute notice (opened / won / lost) to the organization's
     // billing contact. The record above IS the hold (dispute-state reads it);
     // the e-mail never decides the outcome and never fails the event.
@@ -166,7 +195,22 @@ export async function POST(req: Request) {
         evidence: { id: event.id, created },
       });
       if (pass !== null) result = pass;
-      const linked = pass !== null ? null : await applyCheckoutLink(event.object, {
+      // OI-197 step 9: a person's paid ONE-TIME add-on session (payment mode,
+      // marked one_time, no organization). Every subscription session — every
+      // organization plan — fails the PURE parse, never reaches the store, and
+      // is linked below exactly as before.
+      const oneTime = pass !== null || !parseOneTimeAddOnGrant(event.object, created) ? null : await applyOneTimeAddOn(event.object, {
+        testMode: event.testMode,
+        evidence: { id: event.id, created },
+      });
+      if (oneTime !== null) {
+        result = oneTime;
+        const sessionId = typeof event.object.id === "string" ? event.object.id : null;
+        if (sessionId && (oneTime === "ok" || oneTime === "stale-event")) {
+          await completeCheckoutOperationBySession({ sessionId, providerSubscriptionId: `${ONE_TIME_ID_PREFIX}${sessionId}` });
+        }
+      }
+      const linked = pass !== null || oneTime !== null ? null : await applyCheckoutLink(event.object, {
         testMode: event.testMode,
         evidence: { id: event.id, created },
       });
@@ -278,6 +322,22 @@ export async function POST(req: Request) {
     // upcoming renewal — only for an event whose processing just succeeded
     // (never "stale-event", never a duplicate: the event-id record is the
     // idempotency key). The send never fails the webhook.
+    // Sale record (owner decision 2026-12-09, SELLER_AND_VAT): a paid invoice
+    // or a paid one-time session becomes one append-only VAT record. ADDITIVE:
+    // a failure is logged and never changes this event's answer.
+    if (result === "ok" && (event.type === "invoice.paid" || event.type === "checkout.session.completed")) {
+      try {
+        const sale = await recordSaleFromEvent(event, provider);
+        if (sale.kind === "recorded" && sale.result !== "ok" && sale.result !== "duplicate") {
+          console.error("[billing/webhook] sale record not stored", { type: event.type, result: sale.result });
+        }
+        if (sale.kind === "recorded" && sale.ossCrossed) {
+          console.warn("[billing/webhook] OSS running total crossed", { threshold: sale.ossCrossed, testMode: event.testMode });
+        }
+      } catch (e) {
+        console.error("[billing/webhook] sale record failed", { type: event.type, error: e instanceof Error ? e.message : "error" });
+      }
+    }
     if (result === "ok") {
       const notice = billingNoticeFor(event.type, event.object, summary, event.previousAttributes ?? null);
       if (notice) await sendBillingNotice(notice, { testMode: event.testMode });

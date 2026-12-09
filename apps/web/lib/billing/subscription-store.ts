@@ -8,6 +8,7 @@ import {
   type SubscriptionUpsert,
 } from "@/lib/billing/webhook-core";
 import type { BillingScope } from "@/lib/billing/checkout-operations-core";
+import { isOneTimePurchaseId } from "@/lib/billing/purchase-kind-core";
 
 /**
  * Subscription store (Stripe sprint PR4) — the SERVER-only write path for the
@@ -162,6 +163,16 @@ function safetyColumnsFor(u: SubscriptionUpsert): Record<string, unknown> {
   return cols;
 }
 
+/** The one-time columns a write carries (empty for every recurring row). */
+function oneTimeColumnsFor(u: SubscriptionUpsert): Record<string, unknown> {
+  if (u.kind !== "one_time") return {};
+  return {
+    kind: "one_time",
+    provider_checkout_session_id: u.providerCheckoutSessionId ?? null,
+    provider_payment_intent_id: u.providerPaymentIntentId ?? null,
+  };
+}
+
 interface ExistingRow {
   id: string;
   owner_id: string | null;
@@ -267,6 +278,12 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
   // Only when the caller KNOWS the outcome (a paid one-time session); every
   // subscription keeps receiving it from its invoice events, as before.
   if (u.lastPaymentStatus) row.last_payment_status = u.lastPaymentStatus;
+  // OI-197 step 8: a one-time purchase carries its kind and ids. Without the
+  // columns (20261209210000 unapplied, 42703) it is never stored as a
+  // recurring row: the write below ends in needs-migration and the event
+  // stays open for a redelivery after the apply.
+  const oneTime = oneTimeColumnsFor(u);
+  Object.assign(row, oneTime);
   const safety = safetyAvailable ? safetyColumnsFor(u) : {};
   const hasSafety = Object.keys(safety).length > 0;
 
@@ -351,6 +368,19 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
     // The superseded row's old outcome (possibly "failed") must not survive a
     // paid one-time session: no later invoice event would correct it.
     if (u.lastPaymentStatus) patch.last_payment_status = u.lastPaymentStatus;
+    // OI-197 step 8: a new one-time purchase brings its kind and ids; a
+    // subscription superseding an ended ONE-TIME row turns it back into a
+    // recurring row (its old session / payment ids no longer describe it).
+    // Superseding any other row patches exactly what it did before.
+    if (u.kind === "one_time") {
+      Object.assign(patch, oneTime);
+    } else if (isOneTimePurchaseId(heldSubId)) {
+      Object.assign(patch, {
+        kind: "recurring",
+        provider_checkout_session_id: null,
+        provider_payment_intent_id: null,
+      });
+    }
     const scoped = (p: Record<string, unknown>) => {
       let q = sb
         .from("billing_subscriptions")
@@ -382,6 +412,45 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
   return "error";
 }
 
+/**
+ * OI-197 step 9 — a FULL refund ends a person's ONE-TIME purchase. Matches
+ * only `kind = 'one_time'` rows of a PERSON (no organization) paid by this
+ * PaymentIntent and still live; a refund of a subscription invoice (every
+ * organization plan, every recurring add-on) matches nothing and stays the
+ * record-only event it always was. Moves the row to `cancelled` (terminal:
+ * the ordering guard never revives it), stamped with the refund event.
+ * Idempotent: a redelivery finds the row already cancelled and changes nothing.
+ */
+export async function endOneTimePurchaseByPaymentIntent(input: {
+  paymentIntentId: string;
+  event: { id: string; created?: number | null };
+}): Promise<StoreResult> {
+  const createdIso = isoFromUnixSeconds(input.event.created ?? null);
+  const patch: Record<string, unknown> = {
+    status: "cancelled",
+    cancel_at_period_end: true,
+    updated_at: new Date().toISOString(),
+    last_event_id: input.event.id,
+  };
+  if (createdIso) {
+    patch.current_period_end = createdIso;
+    patch.last_event_created_at = createdIso;
+  }
+  const { error } = await admin()
+    .from("billing_subscriptions")
+    .update(patch)
+    .eq("provider", "stripe")
+    .eq("kind", "one_time")
+    .eq("provider_payment_intent_id", input.paymentIntentId)
+    .is("origin_organization_id", null)
+    .not("status", "in", "(cancelled,expired)");
+  if (!error) return "ok";
+  if (error.code === RELATION_ABSENT) return "needs-migration";
+  // Before 20261209210000 no one-time row can exist: nothing to end.
+  if (error.code === UNDEFINED_COLUMN) return "ok";
+  return "error";
+}
+
 /** Update the last payment status for a subscription (invoice events). */
 export async function applyInvoicePayment(
   providerSubscriptionId: string | null,
@@ -395,6 +464,14 @@ export async function applyInvoicePayment(
     updated_at: new Date().toISOString(),
   };
   // A failed payment moves an active subscription to past_due (honest signal).
+  // Retry / dunning terms are NOT decided here (OI-197): how many retries and
+  // when the subscription finally ends are the Stripe account's settings, and
+  // the final outcome arrives as customer.subscription.updated/deleted.
+  // TODO(OI-197 dunning): no retry/dunning configuration exists in this
+  // repository. Record the owner's Stripe Smart Retries setting (Dashboard ->
+  // Billing -> Revenue recovery -> Retries: retry count/window and the final
+  // action — cancel or mark unpaid) in config before any wording or behaviour
+  // depends on it; never hard-code a schedule here.
   if (status === "failed") patch.status = "past_due";
 
   // Billing safety v1 — ORDERING: an old invoice.payment_failed must not drag

@@ -8,6 +8,7 @@ import { testPriceIdFor } from "@/lib/billing/prices";
 import { ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
 import { getPlans } from "@/lib/marketing/plans";
 import { mapStripeStatus } from "@/lib/billing/webhook-core";
+import { isOneTimePurchaseId } from "@/lib/billing/purchase-kind-core";
 import {
   detectAnomalies,
   summarizeAnomalies,
@@ -246,6 +247,8 @@ export async function runBillingReconciliation(): Promise<ReconciliationReport> 
         !s.providerSubscriptionId ||
         s.providerSubscriptionId.startsWith("manual_") ||
         s.providerSubscriptionId.startsWith("pilotpass_") ||
+        // OI-197: a one-time purchase has no provider subscription to look up.
+        isOneTimePurchaseId(s.providerSubscriptionId) ||
         s.testMode !== modeIsTest
       ) continue;
       providerLookups += 1;

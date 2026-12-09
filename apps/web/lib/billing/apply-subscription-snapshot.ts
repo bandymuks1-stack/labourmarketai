@@ -1,5 +1,6 @@
 import "server-only";
 import { parsePilotPassGrant } from "@/lib/billing/pilot-pass-core";
+import { parseOneTimeAddOnGrant } from "@/lib/billing/purchase-kind-core";
 
 import {
   parseCheckoutSessionObject,
@@ -101,6 +102,42 @@ export async function applyPilotPass(
     currency: grant.currency,
     // parsePilotPassGrant returns a grant only for payment_status "paid".
     lastPaymentStatus: "succeeded",
+  });
+}
+
+/**
+ * OI-197 step 9 — a completed, PAID one-time session of a PERSON add-on
+ * (purchase-kind-core.parseOneTimeAddOnGrant) becomes the person's ACTIVE
+ * ledger row `onetime_<session>`, kind one_time. Nothing renews it
+ * (cancel_at_period_end = true, no period end: it lasts until a full refund
+ * ends it). Null for every other session — every organization plan session is
+ * a subscription session and never matches.
+ */
+export async function applyOneTimeAddOn(
+  session: Record<string, unknown> | null | undefined,
+  input: { readonly testMode: boolean; readonly evidence: SnapshotEvidence },
+): Promise<ApplyResult | null> {
+  const grant = parseOneTimeAddOnGrant(session, input.evidence.created);
+  if (!grant) return null;
+  return upsertSubscription({
+    providerSubscriptionId: grant.providerSubscriptionId,
+    providerCustomerId: grant.providerCustomerId,
+    ownerId: grant.ownerId,
+    planKey: grant.planKey,
+    organizationId: null,
+    status: "active",
+    currentPeriodStart: grant.periodStart,
+    currentPeriodEnd: null,
+    cancelAtPeriodEnd: true,
+    testMode: input.testMode,
+    eventId: input.evidence.id,
+    eventCreated: input.evidence.created,
+    unitAmountCents: grant.amountTotal,
+    currency: grant.currency,
+    lastPaymentStatus: "succeeded",
+    kind: "one_time",
+    providerCheckoutSessionId: grant.providerCheckoutSessionId,
+    providerPaymentIntentId: grant.providerPaymentIntentId,
   });
 }
 

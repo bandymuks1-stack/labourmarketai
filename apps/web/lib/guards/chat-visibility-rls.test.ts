@@ -567,6 +567,11 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       // touches no chat table. CHAT_VISIBILITY_AUDIT.md row.
       "lib/billing/plan-caps-gate.ts",
       "lib/billing/reconcile.ts",
+      // 2026-12-09 (owner decision, SELLER_AND_VAT): the sale-record store.
+      // Writes ONLY billing_sale_records (append-only: SELECT + INSERT) from the
+      // signed webhook, which has no user session, and reads the same table for
+      // the OSS running total. No chat table, nothing outbound.
+      "lib/billing/sale-record-store.ts",
       "lib/billing/subscription-store.ts",
       // 2026-10-23 (Stripe Tax, owner order): the tax evidence store. Writes
       // ONLY billing_tax_evidence from the signed webhook (no user session) —

@@ -595,8 +595,14 @@ export interface PersonAddOnProduct {
   readonly grants: readonly PersonAddOnGrant[];
   /** Consumer products: the price shown to the buyer includes VAT (B2C). */
   readonly priceDisplay: "vat_inclusive";
-  /** Subscription add-ons only until the one-time purchase ledger exists (RED step 8). */
-  readonly billing: "subscription";
+  /**
+   * How it is paid (OI-197 step 9, lib/billing/purchase-kind-core.ts):
+   * "subscription" = recurring Checkout (ends at period end when cancelled);
+   * "one_time" = one paid Checkout in payment mode (a full refund ends it).
+   * A one-time add-on needs RED step 8 (20261209210000) applied before it may
+   * become sellable.
+   */
+  readonly billing: "subscription" | "one_time";
   /** Where the price lives. `open` until the owner decides it; never a figure in code. */
   readonly price: PriceSource;
   /** What must exist before the add-on may become `sellable`. Empty = nothing left. */

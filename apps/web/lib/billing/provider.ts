@@ -39,6 +39,18 @@ export interface CheckoutSessionInput {
    * the price it is about to describe.
    */
   readonly trialPeriodDays?: number;
+  /**
+   * OI-197 step 9: the Checkout mode, server-decided from the catalogue
+   * (purchase-kind-core.checkoutModeFor). Omitted = "subscription" — every
+   * organization plan omits it, so its session parameters are unchanged.
+   * "payment" = a one-time purchase (no subscription, no trial).
+   */
+  readonly mode?: "subscription" | "payment";
+  /**
+   * OI-197: "consumer" (a person's add-on, B2C) turns tax-id collection off.
+   * Omitted = the business checkout exactly as before.
+   */
+  readonly buyerType?: "business" | "consumer";
   readonly successUrl: string;
   readonly cancelUrl: string;
 }
@@ -116,6 +128,12 @@ export interface CreateCustomerInput {
   readonly ownerId: string;
   readonly email?: string | null;
   readonly metadata: Readonly<Record<string, string>>;
+  /**
+   * OI-197 step 7: a per-SUBJECT customer needs its own Stripe idempotency key
+   * (a person's own customer must never replay the payer customer created
+   * under `cus1_<owner>`). Omitted = the payer key, exactly as before.
+   */
+  readonly idempotencyKey?: string;
 }
 
 export type CreateCustomerResult =
@@ -222,7 +240,17 @@ export interface BillingProvider {
    * provider has none; never creates, updates or charges anything.
    */
   retrieveChargeCustomer?(chargeId: string): Promise<RetrieveChargeCustomerResult>;
+  /**
+   * READ-ONLY (sale records, owner decision 2026-12-09): the second location
+   * proof of a payment — the card issuer country of its latest charge.
+   * Optional — the noop provider has none; never creates or charges anything.
+   */
+  retrievePaymentLocation?(paymentIntentId: string): Promise<RetrievePaymentLocationResult>;
 }
+
+export type RetrievePaymentLocationResult =
+  | { ok: true; chargeId: string | null; cardCountry: string | null }
+  | { ok: false; reason: string };
 
 /**
  * Returns the active provider. `stripe_test` → the Stripe adapter in test

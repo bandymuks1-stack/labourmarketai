@@ -1891,6 +1891,8 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261209080000_billing_paid_terms_acceptances_v1.sql",
       // 2026-12-09 BUSINESS / PREMIUM plan rows (OI-189). RED draft, needs-human-gate, NOT applied; owner approves and applies.
       "20261209090000_plans_business_premium_v1.sql",
+      // 2026-12-09 billing subject customers + one-time purchases + sale records (OI-197 steps 7-8, SELLER_AND_VAT). RED draft, needs-human-gate, NOT applied; owner approves and applies.
+      "20261209210000_billing_subject_customers_one_time_v1.sql",
     ]);
   });
 
