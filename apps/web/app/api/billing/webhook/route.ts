@@ -279,7 +279,7 @@ export async function POST(req: Request) {
     // (never "stale-event", never a duplicate: the event-id record is the
     // idempotency key). The send never fails the webhook.
     if (result === "ok") {
-      const notice = billingNoticeFor(event.type, event.object, summary);
+      const notice = billingNoticeFor(event.type, event.object, summary, event.previousAttributes ?? null);
       if (notice) await sendBillingNotice(notice, { testMode: event.testMode });
     }
     await markWebhookProcessed(event.id);

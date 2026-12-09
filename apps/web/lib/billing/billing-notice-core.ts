@@ -38,8 +38,21 @@ export function billingNoticeFor(
   object: Record<string, unknown> | null | undefined,
   /** The persisted record summary (dispute events carry the linked customer). */
   summary: Readonly<Record<string, unknown>> | null,
+  /** event.data.previous_attributes of an update event (what changed). */
+  previousAttributes: Readonly<Record<string, unknown>> | null = null,
 ): BillingNotice | null {
   const obj = object ?? {};
+  // Cancellation (terms v4 M3): confirmed once, when cancel_at_period_end
+  // turns ON (Stripe lists the previous value only when it changed), and when
+  // the subscription is deleted. Any other update sends nothing.
+  if (eventType === "customer.subscription.updated" || eventType === "customer.subscription.deleted") {
+    const customer = typeof obj.customer === "string" ? obj.customer : null;
+    if (eventType === "customer.subscription.deleted") {
+      return { kind: "subscription_ended", providerCustomerId: customer, hostedInvoiceUrl: null };
+    }
+    const turnedOn = obj.cancel_at_period_end === true && previousAttributes?.cancel_at_period_end === false;
+    return turnedOn ? { kind: "cancellation_scheduled", providerCustomerId: customer, hostedInvoiceUrl: null } : null;
+  }
   if (eventType === "invoice.paid" || eventType === "invoice.payment_failed" || eventType === "invoice.upcoming") {
     if (eventType === "invoice.paid" && !amountPaid(obj)) return null;
     const inv = parseNoticeInvoice(obj);

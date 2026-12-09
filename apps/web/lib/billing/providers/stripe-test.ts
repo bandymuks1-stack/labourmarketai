@@ -365,6 +365,8 @@ export function createStripeProvider(): BillingProvider {
         testMode: event.livemode === false,
         created: event.created,
         object: (event.data?.object ?? {}) as unknown as Record<string, unknown>,
+        previousAttributes:
+          (event.data as { previous_attributes?: Record<string, unknown> } | undefined)?.previous_attributes ?? null,
       };
     },
 

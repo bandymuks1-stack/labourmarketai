@@ -21,7 +21,11 @@ export type BillingNoticeKind =
   | "renewal_upcoming"
   | "dispute_opened"
   | "dispute_won"
-  | "dispute_lost";
+  | "dispute_lost"
+  /** customer.subscription.updated: cancel_at_period_end turned on (terms v4 M3). */
+  | "cancellation_scheduled"
+  /** customer.subscription.deleted: the subscription ended (terms v4 M3). */
+  | "subscription_ended";
 
 export type BillingHoldKind = "open" | "lost_unpaid";
 
@@ -87,6 +91,22 @@ const COPY: Record<BillingNoticeLocale, LocaleCopy> = {
           "Billing settings: {account}",
         ],
       },
+      cancellation_scheduled: {
+        subject: "Subscription cancelled – LabourMarket.ai",
+        lines: [
+          "Hello,",
+          "The cancellation of your organisation's LabourMarket.ai subscription has been received. The paid features stay active until the end of the paid period, and nothing more is charged after it.",
+          "Nothing is deleted: the organisation's data, projects and records stay. The end date is shown in the billing settings: {account}",
+        ],
+      },
+      subscription_ended: {
+        subject: "Subscription ended – LabourMarket.ai",
+        lines: [
+          "Hello,",
+          "Your organisation's LabourMarket.ai subscription has ended. The organisation now uses the free plan, and nothing more is charged.",
+          "Nothing has been deleted: only new additions above the free plan's limits are refused. You can subscribe again at any time: {account}",
+        ],
+      },
       dispute_lost: {
         subject: "Payment dispute closed: paid features stay suspended – LabourMarket.ai",
         lines: [
@@ -147,6 +167,22 @@ const COPY: Record<BillingNoticeLocale, LocaleCopy> = {
           "Sveiki,",
           "Mokėjimo ginčas išspręstas Jūsų naudai. Jūsų organizacijos mokamos funkcijos vėl veikia.",
           "Atsiskaitymo nustatymai: {account}",
+        ],
+      },
+      cancellation_scheduled: {
+        subject: "Prenumerata atšaukta – LabourMarket.ai",
+        lines: [
+          "Sveiki,",
+          "Gavome jūsų organizacijos LabourMarket.ai prenumeratos atšaukimą. Mokamos funkcijos veikia iki apmokėto laikotarpio pabaigos, o po jo daugiau niekas neapmokestinama.",
+          "Niekas neištrinama: organizacijos duomenys, projektai ir įrašai lieka. Pabaigos data rodoma atsiskaitymo nustatymuose: {account}",
+        ],
+      },
+      subscription_ended: {
+        subject: "Prenumerata baigėsi – LabourMarket.ai",
+        lines: [
+          "Sveiki,",
+          "Jūsų organizacijos LabourMarket.ai prenumerata baigėsi. Organizacija dabar naudoja nemokamą planą, ir daugiau niekas neapmokestinama.",
+          "Niekas neištrinta: atsisakoma tik naujų papildymų, viršijančių nemokamo plano ribas. Bet kada galite vėl užsisakyti: {account}",
         ],
       },
       dispute_lost: {
@@ -211,6 +247,22 @@ const COPY: Record<BillingNoticeLocale, LocaleCopy> = {
           "Настройки оплаты: {account}",
         ],
       },
+      cancellation_scheduled: {
+        subject: "Подписка отменена – LabourMarket.ai",
+        lines: [
+          "Здравствуйте,",
+          "Мы получили отмену подписки LabourMarket.ai вашей организации. Платные функции действуют до конца оплаченного периода, после него ничего больше не списывается.",
+          "Ничего не удаляется: данные, проекты и записи организации сохраняются. Дата окончания указана в настройках оплаты: {account}",
+        ],
+      },
+      subscription_ended: {
+        subject: "Подписка закончилась – LabourMarket.ai",
+        lines: [
+          "Здравствуйте,",
+          "Подписка LabourMarket.ai вашей организации закончилась. Организация теперь пользуется бесплатным планом, и ничего больше не списывается.",
+          "Ничего не удалено: отклоняются только новые добавления сверх лимитов бесплатного плана. Подписаться снова можно в любое время: {account}",
+        ],
+      },
       dispute_lost: {
         subject: "Спор по платежу закрыт: платные функции остаются приостановленными – LabourMarket.ai",
         lines: [
@@ -271,6 +323,22 @@ const COPY: Record<BillingNoticeLocale, LocaleCopy> = {
           "Goedendag,",
           "Het betalingsgeschil is in uw voordeel gesloten. De betaalde functies van uw organisatie zijn weer actief.",
           "Factuurinstellingen: {account}",
+        ],
+      },
+      cancellation_scheduled: {
+        subject: "Abonnement opgezegd – LabourMarket.ai",
+        lines: [
+          "Hallo,",
+          "We hebben de opzegging van het LabourMarket.ai-abonnement van uw organisatie ontvangen. De betaalde functies blijven actief tot het einde van de betaalde periode; daarna wordt niets meer in rekening gebracht.",
+          "Er wordt niets verwijderd: de gegevens, projecten en registraties van de organisatie blijven bestaan. De einddatum staat in de factuurinstellingen: {account}",
+        ],
+      },
+      subscription_ended: {
+        subject: "Abonnement beëindigd – LabourMarket.ai",
+        lines: [
+          "Hallo,",
+          "Het LabourMarket.ai-abonnement van uw organisatie is beëindigd. De organisatie gebruikt nu het gratis abonnement en er wordt niets meer in rekening gebracht.",
+          "Er is niets verwijderd: alleen nieuwe toevoegingen boven de limieten van het gratis abonnement worden geweigerd. U kunt op elk moment opnieuw een abonnement nemen: {account}",
         ],
       },
       dispute_lost: {
@@ -335,6 +403,22 @@ const COPY: Record<BillingNoticeLocale, LocaleCopy> = {
           "Abrechnungseinstellungen: {account}",
         ],
       },
+      cancellation_scheduled: {
+        subject: "Abonnement gekündigt – LabourMarket.ai",
+        lines: [
+          "Hallo,",
+          "Die Kündigung des LabourMarket.ai-Abonnements Ihrer Organisation ist eingegangen. Die bezahlten Funktionen bleiben bis zum Ende der bezahlten Periode aktiv; danach wird nichts mehr berechnet.",
+          "Es wird nichts gelöscht: Daten, Projekte und Aufzeichnungen der Organisation bleiben erhalten. Das Enddatum steht in den Abrechnungseinstellungen: {account}",
+        ],
+      },
+      subscription_ended: {
+        subject: "Abonnement beendet – LabourMarket.ai",
+        lines: [
+          "Hallo,",
+          "Das LabourMarket.ai-Abonnement Ihrer Organisation ist beendet. Die Organisation nutzt jetzt den kostenlosen Tarif, und es wird nichts mehr berechnet.",
+          "Es wurde nichts gelöscht: Nur neue Ergänzungen über die Grenzen des kostenlosen Tarifs hinaus werden abgelehnt. Sie können jederzeit wieder abonnieren: {account}",
+        ],
+      },
       dispute_lost: {
         subject: "Zahlungsstreit geschlossen: kostenpflichtige Funktionen bleiben ausgesetzt – LabourMarket.ai",
         lines: [
@@ -397,6 +481,22 @@ const COPY: Record<BillingNoticeLocale, LocaleCopy> = {
           "Ustawienia rozliczeń: {account}",
         ],
       },
+      cancellation_scheduled: {
+        subject: "Subskrypcja anulowana – LabourMarket.ai",
+        lines: [
+          "Dzień dobry,",
+          "Otrzymaliśmy anulowanie subskrypcji LabourMarket.ai Państwa organizacji. Płatne funkcje działają do końca opłaconego okresu, a po nim nic więcej nie jest pobierane.",
+          "Nic nie jest usuwane: dane, projekty i zapisy organizacji pozostają. Data zakończenia jest widoczna w ustawieniach rozliczeń: {account}",
+        ],
+      },
+      subscription_ended: {
+        subject: "Subskrypcja zakończona – LabourMarket.ai",
+        lines: [
+          "Dzień dobry,",
+          "Subskrypcja LabourMarket.ai Państwa organizacji zakończyła się. Organizacja korzysta teraz z planu bezpłatnego i nic więcej nie jest pobierane.",
+          "Nic nie zostało usunięte: odrzucane są tylko nowe dodania ponad limity planu bezpłatnego. W każdej chwili można ponownie wykupić subskrypcję: {account}",
+        ],
+      },
       dispute_lost: {
         subject: "Spór dotyczący płatności zamknięty: płatne funkcje pozostają zawieszone – LabourMarket.ai",
         lines: [
@@ -457,6 +557,22 @@ const COPY: Record<BillingNoticeLocale, LocaleCopy> = {
           "Hej,",
           "Betalningstvisten har avgjorts till din fördel. Din organisations betalda funktioner är aktiva igen.",
           "Faktureringsinställningar: {account}",
+        ],
+      },
+      cancellation_scheduled: {
+        subject: "Abonnemanget är uppsagt – LabourMarket.ai",
+        lines: [
+          "Hej,",
+          "Vi har tagit emot uppsägningen av din organisations LabourMarket.ai-abonnemang. De betalda funktionerna är aktiva till slutet av den betalda perioden, och därefter debiteras inget mer.",
+          "Inget raderas: organisationens data, projekt och registreringar finns kvar. Slutdatumet visas i faktureringsinställningarna: {account}",
+        ],
+      },
+      subscription_ended: {
+        subject: "Abonnemanget har upphört – LabourMarket.ai",
+        lines: [
+          "Hej,",
+          "Din organisations LabourMarket.ai-abonnemang har upphört. Organisationen använder nu den kostnadsfria planen, och inget mer debiteras.",
+          "Inget har raderats: endast nya tillägg över den kostnadsfria planens gränser nekas. Du kan teckna ett nytt abonnemang när som helst: {account}",
         ],
       },
       dispute_lost: {
