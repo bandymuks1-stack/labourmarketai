@@ -163,7 +163,7 @@ jobs:
         # accounting never contains the token (guard-pinned: the runner and the
         # importer log/event types cannot carry one).
         if: always() && steps.gate.outputs.configuration_gated == 'false'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: nav-run-accounting-${{ github.run_id }}
           path: |

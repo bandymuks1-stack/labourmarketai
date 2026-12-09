@@ -39,7 +39,7 @@ describe("the report job", () => {
     expect(wf).toMatch(/window: \$\{\{ steps\.after\.outputs\.window \}\}/);
     expect(report).toMatch(/SMOKE_WINDOW: \$\{\{ needs\.smoke\.outputs\.window \}\}/);
     expect(report).toContain("SIGNED_IN_WINDOW: ${{ needs.signed-in.outputs.window }}");
-    expect(report).toMatch(/if: steps\.report\.outputs\.green == 'true'\n\s+uses: actions\/upload-artifact@[0-9a-f]+ # v4\n\s+with:\n\s+name: verified-build/);
+    expect(report).toMatch(/if: steps\.report\.outputs\.green == 'true'\n\s+uses: actions\/upload-artifact@[0-9a-f]{40} # v\d+(?:\.\d+)*\n\s+with:\n\s+name: verified-build/);
   });
 
   it("the script never rolls back and keeps one issue", () => {
