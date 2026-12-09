@@ -1211,6 +1211,7 @@
     "dayWithRecords": "{day} — {count, plural, one {# registratie} other {# registraties}}",
     "dayEmpty": "{day} — geen registraties",
     "exportHours": "Uren downloaden:",
+    "exportHoursExcel": "Excel:",
     "exportPeriod": {
       "week": "week",
       "2weeks": "2 weken",

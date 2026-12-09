@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContext, type Page, type Route } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Page, type Request, type Route } from "@playwright/test";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
 import { onboardInvited } from "./isolated-web-a-helpers";
 
@@ -1238,6 +1238,8 @@ test("J-NAV. one category from a projection shows only the worker's or employer'
       await page.goBack({ waitUntil: "commit" });
       await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=menu`);
       await expect(menu, `${actor} at ${width}px sees the restored menu after Back before hydration`).toBeVisible({ timeout: 10_000 });
+      expect(await menu.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactFiber"))),
+        `${actor} at ${width}px: the menu came back before hydration`).toBe(false);
     } finally {
       releaseChunks();
       await page.unroute("**/_next/static/chunks/**", holdChunks);
@@ -1265,4 +1267,101 @@ test("J-NAV. one category from a projection shows only the worker's or employer'
   await worker.goto(`${BASE}/lt/dashboard#goal=orders`);
   await expect(worker).toHaveURL(`${BASE}/lt/dashboard?category=services`);
   await expect(worker.getByTestId("goal-panel")).toHaveAttribute("data-goal", "services");
+});
+
+test("J-NAV phone groups. a group-2 card opens in the app and Back returns focus to it", async () => {
+  const page = as(EMP);
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto(`${BASE}/lt/dashboard?category=work&group=2`);
+  const rail = page.getByTestId("function-rail");
+  const secondGroup = rail.locator('[data-rail-part="groups"] a').nth(1);
+  await expect(secondGroup).toHaveAttribute("aria-current", "page");
+  // Station cards carry `area-<station>` ids (signed-in-goals.ts `fromArea`).
+  // "Work in numbers" is the 9th or 10th Work card, so it is in group 2
+  // whether or not the worker-only opportunities card is admitted.
+  const opener = rail.locator('a[data-card-id="area-numbers"]');
+  await expect(opener).toHaveAttribute("href", "/lt/dashboard/work-in-numbers");
+  await expect(opener).toBeInViewport({ ratio: 1 });
+  // The card's client handler (it remembers the opener in this history entry)
+  // and its router link exist only once THIS node has hydrated: React attaches
+  // its props to the node then. A tap before that follows the plain link.
+  await page.waitForFunction(() => {
+    const node = document.querySelector('[data-testid="function-rail"] a[data-card-id="area-numbers"]');
+    return !!node && Object.keys(node).some((key) => key.startsWith("__reactProps"));
+  });
+  const documentLoads: string[] = [];
+  const onRequest = (request: Request) => {
+    if (request.resourceType() === "document") documentLoads.push(new URL(request.url()).pathname);
+  };
+  page.on("request", onRequest);
+  try {
+    await opener.click();
+    await expect(page).toHaveURL(`${BASE}/lt/dashboard/work-in-numbers`);
+    await expect(rail).toHaveCount(0);
+  } finally {
+    page.off("request", onRequest);
+  }
+  expect(documentLoads, "the card tap is a client navigation, not a document load").toEqual([]);
+  await page.goBack({ waitUntil: "commit" });
+  await expect(page).toHaveURL(url => url.pathname === "/lt/dashboard" &&
+    url.searchParams.get("category") === "work" && url.searchParams.get("group") === "2");
+  await expect(secondGroup).toHaveAttribute("aria-current", "page");
+  await expect(opener).toBeInViewport({ ratio: 1 });
+  await expect(opener, "Back returns focus to the card that opened the page").toBeFocused();
+});
+
+test("J-NAV home rail. a home category is a document load and its functions show within 5 s", async ({ browser }) => {
+  // Production walk M-6 (runs 47941337318 and 47944883782, 375/390 px): as a
+  // client navigation, home → `/dashboard?category=<goal>` finished its RSC
+  // request but the section loading state stayed and the function rail never
+  // rendered. The home goal rail is a document load again (NativeDocumentLink);
+  // menu → category (J-NAV above) stays a client navigation.
+  for (const [address, category] of [[EMP, "work"], [CO, "workers"]] as const) {
+    const actor = address === CO ? "owner" : "worker";
+    const storageState = await as(address).context().storageState();
+    for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+      const touch = viewport.width < 768;
+      const ctx = await browser.newContext({ baseURL: BASE, storageState, viewport, isMobile: touch, hasTouch: touch });
+      try {
+        const page = await ctx.newPage();
+        const where = `${actor} at ${viewport.width}px`;
+        await page.goto("/lt/dashboard");
+        const entry = page.getByTestId("goal-rail").locator(`a[data-card-id="${category}"]`);
+        await expect(entry, `${where}: the home goal rail offers ${category}`).toHaveAttribute("href", `/lt/dashboard?category=${category}`);
+        // Tap only once THIS card has hydrated (React attaches its props then),
+        // so its click handler (the opener memory) runs, as in production.
+        await page.waitForFunction((id) => {
+          const node = document.querySelector(`[data-testid="goal-rail"] a[data-card-id="${id}"]`);
+          return !!node && Object.keys(node).some((key) => key.startsWith("__reactProps"));
+        }, category);
+        let documentLoads = 0;
+        const onRequest = (request: Request) => {
+          const url = new URL(request.url());
+          if (request.resourceType() === "document" && url.pathname === "/lt/dashboard" &&
+            url.searchParams.get("category") === category) documentLoads += 1;
+        };
+        page.on("request", onRequest);
+        try {
+          if (touch) await entry.tap();
+          else await entry.click();
+          await expect(page).toHaveURL(`${BASE}/lt/dashboard?category=${category}`);
+          const functions = page.getByTestId("function-rail").locator("a[data-rail-card]");
+          await expect(functions.nth(1), `${where}: the category's functions show within 5 s`).toBeVisible({ timeout: 5_000 });
+          await expect(page.getByTestId("dashboard-section-loading")).toHaveCount(0);
+          await expect(functions.first(), `${where}: focus starts on the first function`).toBeFocused();
+        } finally {
+          page.off("request", onRequest);
+        }
+        expect(documentLoads, `${where}: the home category tap is a document load`).toBe(1);
+        // Close returns to the home and to the card that opened the category.
+        const close = page.getByTestId("goal-panel-close");
+        await expect.poll(() => close.evaluate(el => Object.keys(el).some(key => key.startsWith("__reactProps")))).toBe(true);
+        await close.click();
+        await page.waitForURL(url => url.pathname === "/lt/dashboard" && !url.search, { waitUntil: "commit", timeout: 15_000 });
+        await expect(entry, `${where}: focus returns to the home card`).toBeFocused();
+      } finally {
+        await ctx.close();
+      }
+    }
+  }
 });

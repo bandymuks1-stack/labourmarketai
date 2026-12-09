@@ -30,6 +30,7 @@
 //        # BASE_SHA, HEAD_REF (default HEAD), PR_NUMBER; in CI PR_JSON_FILE +
 //        # PR_COMMENTS_FILE (the PR and its issue comments read at run time) and
 //        # EVENT_HEAD_SHA; locally PR_BODY + PR_COMMENTS (JSON array of comments).
+//        # A GitHub review never approves: it carries no App provenance.
 //        # Run by .github/workflows/architecture-protection.yml from the BASE
 //        # branch.
 //
@@ -766,6 +767,13 @@ const ASSISTANT_FILE_RE = /assistant|copilot|\bagent\b/i;
 // ── self-test: prove each rule can actually fire ────────────────────────────
 
 function selfTest() {
+  const approvalComment = {
+    user: { id: 265228753, login: "O", type: "User" },
+    performed_via_github_app: null,
+    body: `owner-approve ${"a".repeat(40)}`,
+    created_at: "t",
+    updated_at: "t",
+  };
   const cases = [
     ["second_dashboard", DASHBOARD_LIKE.test("apps/web/app/[locale]/dashboard/visual-os/page.tsx/")],
     ["new_journal_module", JOURNAL_MODULE.test("apps/web/app/[locale]/dashboard/journal/voice/page.tsx")],
@@ -844,22 +852,32 @@ function selfTest() {
     ["waiver_edited_in_pr_ignored", waiversOnBase([{ id: "w", files: ["y"] }], [{ id: "w", files: ["x"] }]).length === 0],
     ["waiver_unchanged_on_base_kept", waiversOnBase([{ id: "w", files: ["x"] }], [{ files: ["x"], id: "w" }]).length === 1],
     ["waiver_unreadable_base_fails_closed", waiversOnBase([{ id: "w" }], null).length === 0],
-    // The owner approves ONE head SHA, by login, with an unedited comment.
+    // The owner approves one head SHA via a direct, unedited User comment.
     ["owner_approve_exact_sha", ownerApproval({
       owner: "@o", headSha: "a".repeat(40),
-      comments: [{ user: { login: "O" }, body: `owner-approve ${"a".repeat(40)}`, created_at: "t", updated_at: "t" }],
+      comments: [approvalComment],
     }).approved],
     ["owner_approve_other_sha_refused", !ownerApproval({
       owner: "@o", headSha: "b".repeat(40),
-      comments: [{ user: { login: "o" }, body: `owner-approve ${"a".repeat(40)}`, created_at: "t", updated_at: "t" }],
+      comments: [approvalComment],
     }).approved],
     ["owner_approve_other_login_refused", !ownerApproval({
       owner: "@o", headSha: "a".repeat(40),
-      comments: [{ user: { login: "x" }, body: `owner-approve ${"a".repeat(40)}`, created_at: "t", updated_at: "t" }],
+      comments: [{ ...approvalComment, user: { ...approvalComment.user, login: "x" } }],
     }).approved],
     ["owner_approve_edited_refused", !ownerApproval({
       owner: "@o", headSha: "a".repeat(40),
-      comments: [{ user: { login: "o" }, body: `owner-approve ${"a".repeat(40)}`, created_at: "t", updated_at: "u" }],
+      comments: [{ ...approvalComment, updated_at: "u" }],
+    }).approved],
+    // A native GitHub review is never owner approval: reviews carry no App
+    // provenance, so an App holding the owner's user token could submit one.
+    ["owner_review_never_approves", !ownerApproval({
+      owner: "@o", headSha: "a".repeat(40), comments: [],
+      reviews: [{ user: { id: 265228753, login: "O", type: "User" }, state: "APPROVED", commit_id: "a".repeat(40) }],
+    }).approved],
+    ["owner_approve_app_provenance_refused", !ownerApproval({
+      owner: "@o", headSha: "a".repeat(40),
+      comments: [{ ...approvalComment, performed_via_github_app: { id: 1 } }],
     }).approved],
   ];
   const failed = cases.filter(([, ok]) => !ok).map(([n]) => n);
@@ -964,8 +982,8 @@ function protectedPathsGate() {
   }
   const baseList = readListAt(base);
   const headList = readListAt(head);
-  if (!baseList && !headList) {
-    console.error(`::error::${PROTECTED_LIST_FILE} is missing at both ${base} and ${head} — fail closed.`);
+  if (!baseList) {
+    console.error(`::error::${PROTECTED_LIST_FILE} is missing at trusted base ${base} — fail closed.`);
     process.exit(1);
   }
   const v = evaluateProtectedChange({
