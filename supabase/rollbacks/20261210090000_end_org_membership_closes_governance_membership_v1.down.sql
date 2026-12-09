@@ -1,4 +1,4 @@
--- ROLLBACK of 20261205090000: restore the exact production revisions (pg_get_functiondef,
+-- ROLLBACK of 20261210090000: restore the exact production revisions (pg_get_functiondef,
 -- production 2026-12-05) of the eight functions the forward migration replaces:
 --   end_org_membership_v1                  b2610f7d932b9c6d2d8fb5dab4aa0243 (20260802160000)
 --   grant_org_manager                      b3111237d4aa9efced30d986e17bd4b4 (20261121100000)
@@ -8,36 +8,52 @@
 --   membership_change_role_v1              f6bf6a78ac5e4bae5ac328c09864cc7d (20261122140000)
 --   company_memberships_protect_last_owner cbcd3d89e6e8cc50b955b14ab49872dd (20260806090000)
 --   erase_user_account_v3                  e8ddba9621a9142def58c59ed00fbe65 (20261109120000)
--- Same signatures, same grants. Refuses to overwrite any revision other than 20261205090000:
+-- Same signatures, same grants. Refuses to overwrite any revision other than 20261210090000:
 -- md5(pg_get_functiondef(...)) of each live function must equal the md5 of the definition the
 -- forward migration installs.
 -- Data: memberships the forward version revoked STAY revoked. A rollback must never silently
 -- re-grant authority that an owner removed; restore one only through membership_invite_v1.
+--
+-- ROLLBACK PLAN (order):
+--   1. SQL first: apply this file through the owner channel (Supabase MCP apply_migration,
+--      never `supabase db push`). It is one statement set with no row change; its guard
+--      refuses unless every function is exactly the 20261210090000 revision.
+--   2. Verify: md5(pg_get_functiondef(...)) of the eight functions equals the production
+--      md5s in the forward migration's guard (end_org_membership_v1 b2610f7d...; the full
+--      list is the header above). The CI step "rollback round trip" proves this on a
+--      throwaway stack by re-applying the forward migration, whose guard checks them.
+--   3. Code: no revert needed. apps/web/lib/operations/org-membership.ts reads only
+--      `outcome` (the additive `governance_memberships_revoked` key is ignored) and maps
+--      every database error to the same generic refusal, so it works with both revisions.
+--      If the code is reverted too, revert it after this file; either order is safe.
+--   4. Record the rollback in docs/APPLIED_LEDGER.md and the coordination register.
+-- After a rollback the removed-manager defect returns for new removals; memberships already
+-- revoked stay revoked.
 DO $guard$
 BEGIN
   IF md5(pg_get_functiondef('public.end_org_membership_v1(uuid,text)'::regprocedure)) <> 'bdd5474e77199bb02df1a3623c16cf2f' THEN
-    RAISE EXCEPTION 'end_org_membership_v1 is not the 20261205090000 revision; review required';
+    RAISE EXCEPTION 'end_org_membership_v1 is not the 20261210090000 revision; review required';
   END IF;
   IF md5(pg_get_functiondef('public.grant_org_manager(uuid,uuid,text)'::regprocedure)) <> '5624528faab8cd44ec8e84eb1cf3ec60' THEN
-    RAISE EXCEPTION 'grant_org_manager is not the 20261205090000 revision; review required';
+    RAISE EXCEPTION 'grant_org_manager is not the 20261210090000 revision; review required';
   END IF;
   IF md5(pg_get_functiondef('public.membership_accept_v1(uuid)'::regprocedure)) <> '5640b3f62ee69baf92d0cf697752404d' THEN
-    RAISE EXCEPTION 'membership_accept_v1 is not the 20261205090000 revision; review required';
+    RAISE EXCEPTION 'membership_accept_v1 is not the 20261210090000 revision; review required';
   END IF;
   IF md5(pg_get_functiondef('public.membership_revoke_v1(uuid)'::regprocedure)) <> '6c1eddf6eae3dd612aaa25f35ea632aa' THEN
-    RAISE EXCEPTION 'membership_revoke_v1 is not the 20261205090000 revision; review required';
+    RAISE EXCEPTION 'membership_revoke_v1 is not the 20261210090000 revision; review required';
   END IF;
   IF md5(pg_get_functiondef('public.membership_leave_v1(uuid)'::regprocedure)) <> 'b2044cb608e8a8aeab9615e275296519' THEN
-    RAISE EXCEPTION 'membership_leave_v1 is not the 20261205090000 revision; review required';
+    RAISE EXCEPTION 'membership_leave_v1 is not the 20261210090000 revision; review required';
   END IF;
   IF md5(pg_get_functiondef('public.membership_change_role_v1(uuid,text)'::regprocedure)) <> '59cf9e9b79ab4d7db33a9368f5d83ede' THEN
-    RAISE EXCEPTION 'membership_change_role_v1 is not the 20261205090000 revision; review required';
+    RAISE EXCEPTION 'membership_change_role_v1 is not the 20261210090000 revision; review required';
   END IF;
   IF md5(pg_get_functiondef('public.company_memberships_protect_last_owner()'::regprocedure)) <> 'd307e648bf5f938dea4c3b016bc0c0c7' THEN
-    RAISE EXCEPTION 'company_memberships_protect_last_owner is not the 20261205090000 revision; review required';
+    RAISE EXCEPTION 'company_memberships_protect_last_owner is not the 20261210090000 revision; review required';
   END IF;
-  IF md5(pg_get_functiondef('public.erase_user_account_v3(uuid,text,uuid)'::regprocedure)) <> '88869fe385aad9411d1096c91a7b0db2' THEN
-    RAISE EXCEPTION 'erase_user_account_v3 is not the 20261205090000 revision; review required';
+  IF md5(pg_get_functiondef('public.erase_user_account_v3(uuid,text,uuid)'::regprocedure)) <> 'f2c1896dd46f13fc8f9d1617cd5c52f0' THEN
+    RAISE EXCEPTION 'erase_user_account_v3 is not the 20261210090000 revision; review required';
   END IF;
 END
 $guard$;

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
-# Concurrency test for 20261205090000_end_org_membership_closes_governance_membership_v1.
+# Concurrency test for 20261210090000_end_org_membership_closes_governance_membership_v1.
 #
 # Throwaway local database ONLY (the isolated CI job). Two real sessions race
 # the organization's governance commands, each pair in both orders. All of them
@@ -362,7 +362,7 @@ SQL
 done
 
 # Z1: the revocation holds the lock and then wants the row; the erasure starts
-# meanwhile. Before 20261205090000 the erasure's cascade locked that row and then
+# meanwhile. Before 20261210090000 the erasure's cascade locked that row and then
 # waited for the lock in the last-owner trigger: a deadlock. Now the erasure takes
 # the lock before any row, waits, and decides on the state after the revocation.
 T601=$(authorize c601)

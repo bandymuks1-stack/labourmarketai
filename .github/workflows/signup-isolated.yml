@@ -335,6 +335,19 @@ jobs:
       - name: Removed manager loses organization access — concurrent cases
         run: bash supabase/tests/20261210090000_end_org_membership_governance_race.sh
 
+      # The REAL rollback, then the REAL migration again, in one rolled-back transaction on
+      # this throwaway stack: each file's md5 guard proves the other restored the exact
+      # revisions; the rollback changes no row and no grant. The stack ends as before.
+      - name: Removed manager loses organization access — rollback round trip
+        run: |
+          set -euo pipefail
+          cat supabase/tests/20261210090000_end_org_membership_rollback_roundtrip_before.sql \
+              supabase/rollbacks/20261210090000_end_org_membership_closes_governance_membership_v1.down.sql \
+              supabase/tests/20261210090000_end_org_membership_rollback_roundtrip_between.sql \
+              supabase/migrations/20261210090000_end_org_membership_closes_governance_membership_v1.sql \
+              supabase/tests/20261210090000_end_org_membership_rollback_roundtrip_after.sql \
+            | docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -v ON_ERROR_STOP=1
+
       # The same heap the other build jobs give `next build` (quality.yml, e2e-smoke.yml,
       # deploy-vps.yml). Its type-check worker passes 2 GB on this code base; without the
       # setting the build depends on Node's default for the runner's memory, next to a

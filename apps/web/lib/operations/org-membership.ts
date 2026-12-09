@@ -101,7 +101,7 @@ export async function grantOrgManager(
  * siblings (`profile_manages_organization_v1`, `has_org_demand_access`,
  * `org_owner_admin_v1`, `is_employer`, ...) are true while EITHER exists
  * (20260806180000). Ending only the engagement therefore did NOT remove a
- * manager who also held a membership. Since 20261205090000, ending a governance
+ * manager who also held a membership. Since 20261210090000, ending a governance
  * engagement also revokes the person's live governance membership when no other
  * ACTIVE governance engagement remains (a paused one is not access and ends with
  * it; refused as `last_owner` when it is the organization's last owner

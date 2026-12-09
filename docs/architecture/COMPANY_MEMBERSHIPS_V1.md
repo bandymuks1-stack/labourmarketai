@@ -61,7 +61,7 @@ company profile). It is NOT employment:
   (or `end_engagement_lifecycle_v1`, which calls it) revokes their live
   governance membership (`owner` / `admin` / `manager` / `external_manager`,
   status `revoked`, row kept), or is refused as `last_owner` when it is the
-  organization's last owner membership (20261205090000). A `member`
+  organization's last owner membership (20261210090000). A `member`
   membership is not governance and is not touched. Pausing is not access: a
   paused governance engagement ends with a live removal. A repeat closes paused
   siblings only after repairing a stale membership and only when every paused
@@ -72,7 +72,7 @@ company profile). It is NOT employment:
   grant, whatever its role, recorded as `membership_id` in the grant's audit
   row; otherwise the engagement's own role), never one created or changed since
   it ended;
-- one organization governance lock (20261205090000): `end_org_membership_v1`,
+- one organization governance lock (20261210090000): `end_org_membership_v1`,
   `grant_org_manager`, `membership_accept_v1`, `membership_revoke_v1`,
   `membership_leave_v1`, `membership_change_role_v1` and the last-owner trigger
   take `pg_advisory_xact_lock(hashtextextended('org_governance:' || org, 0))`

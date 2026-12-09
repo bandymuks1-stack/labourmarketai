@@ -1,6 +1,6 @@
 -- RED / needs-human-gate. SECURITY DEFINER function redefinitions (grants unchanged) whose bodies
 -- revoke company_memberships rows (data DML at call time; zero DML at apply time).
--- Rollback: supabase/rollbacks/20261205090000_end_org_membership_closes_governance_membership_v1.down.sql
+-- Rollback: supabase/rollbacks/20261210090000_end_org_membership_closes_governance_membership_v1.down.sql
 -- DRAFT: explicit owner approval required before production apply.
 --
 -- Owner order 2026-12-05 (critical): a manager removed from an organization keeps access.
@@ -877,7 +877,7 @@ begin
     return jsonb_build_object('erased', false, 'refusals', jsonb_build_array(jsonb_build_object('reason', 'request withdrawn, closed or no longer confirmed')));
   end if;
 
-  -- 9.0a (20261205090000) every organization governance lock the erasure can need, in one
+  -- 9.0a (20261210090000) every organization governance lock the erasure can need, in one
   --     sorted order, BEFORE the token is consumed and before any row is planned or
   --     changed. Deleting the person's owner membership fires the protect_last_owner
   --     trigger, which takes that organization's lock AFTER the delete has locked the row;

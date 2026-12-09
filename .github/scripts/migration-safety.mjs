@@ -475,7 +475,7 @@ export function analyzeMigration(a) {
 // PR #4017 stays RED. The raw analyzer below must still report every finding.
 // Bind each reviewed diagnostic (including the two different data-dml messages)
 // to both new files. No SQL marker, prefix match or transferable exception.
-const GOVERNANCE = "20261205090000_end_org_membership_closes_governance_membership_v1";
+const GOVERNANCE = "20261210090000_end_org_membership_closes_governance_membership_v1";
 const GOVERNANCE_UP = `supabase/migrations/${GOVERNANCE}.sql`;
 const GOVERNANCE_DOWN = `supabase/rollbacks/${GOVERNANCE}.down.sql`;
 const GOVERNANCE_FINDINGS = [
@@ -515,8 +515,8 @@ function checkMigration(input, rollback) {
   const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
   const reviewed = matchGovernanceFindings(result.errors);
   if (input.isAdded && input.rollbackFileExists && Buffer.isBuffer(input.raw) && Buffer.isBuffer(rollback) &&
-      sha256(input.raw) === "c6bfe16d052d581cf548421377d724ebce318431373eddecf44b9ee3a5b3a406" &&
-      sha256(rollback) === "bc23e6027826773b9954b596b87ad24c60dd90b2bff6cbd981fc143d67cf6f06" &&
+      sha256(input.raw) === "093ffa2e2ff056718f2201d0ec1b29f8f6e43718fa335ff930750d573808910d" &&
+      sha256(rollback) === "0069153a3f6c7d449cabcf5889a2d05e22248ec64ac3d4cac3067c6606e1b345" &&
       !result.gated && !result.notices.length && reviewed) {
     return { errors: [], notices: reviewed, gated: false, reviewedRed: true };
   }
@@ -902,7 +902,7 @@ function selfTest() {
   const up = file(GOVERNANCE_UP);
   const down = file(GOVERNANCE_DOWN);
   const input = { filename: GOVERNANCE_UP, raw: up, isAdded: true, baseVersions,
-    addedVersionCounts: av("20261205090000"), rollbackFileExists: true };
+    addedVersionCounts: av("20261210090000"), rollbackFileExists: true };
   const raw = analyzeMigration({ ...input, raw: up.toString("utf8") });
   const reviewed = checkMigration(input, down);
   const rejected = (changes, rollback = down) => {
@@ -923,10 +923,10 @@ function selfTest() {
     ["missing rollback", rejected({ rollbackFileExists: false }, null)],
     ["generic annotation cannot override the pair", rejected({ raw: Buffer.concat([Buffer.from("-- @human-gate-approved\n"), up]) })],
     ["modified old revision rejected", rejected({ isAdded: false })],
-    ["structural errors preserved", checkMigration({ ...input, baseVersions: new Set(["20261205090000"]) }, down)
+    ["structural errors preserved", checkMigration({ ...input, baseVersions: new Set(["20261210090000"]) }, down)
       .errors.some((e) => e.id === "version-already-applied")],
     ["same bytes at another path still block", checkMigration({ ...input,
-      filename: "supabase/migrations/20261205090000_other.sql" }, down).errors.length === 7],
+      filename: "supabase/migrations/20261210090000_other.sql" }, down).errors.length === 7],
     ["order independent", matchGovernanceFindings([...findings].reverse())?.length === 7],
     ["missing finding", !matchGovernanceFindings(findings.slice(1))],
     ["extra finding", !matchGovernanceFindings([...findings, findings[0]])],

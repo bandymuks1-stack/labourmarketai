@@ -1,5 +1,5 @@
 -- =====================================================================
--- Regression test for 20261205090000_end_org_membership_closes_governance_membership_v1.
+-- Regression test for 20261210090000_end_org_membership_closes_governance_membership_v1.
 --
 -- Runs ONLY on a throwaway local database (the isolated CI job,
 -- .github/workflows/signup-isolated.yml): `psql -v ON_ERROR_STOP=1 -f`.
@@ -17,7 +17,7 @@
 -- Each case raises 'FAIL <case>: …' when the database behaves wrongly; the
 -- first failure stops the run (ON_ERROR_STOP) and fails the CI step.
 -- The concurrent cases need two sessions:
--- supabase/tests/20261205090000_end_org_membership_governance_race.sh (same CI job).
+-- supabase/tests/20261210090000_end_org_membership_governance_race.sh (same CI job).
 -- =====================================================================
 
 begin;
@@ -72,6 +72,22 @@ select o.id, o.owner_profile_id, 'owner', 'active', now(), 'test'
 -- A project of org A (projects_select reads manages_organization).
 insert into public.projects (id, organization_id, title)
 values ('d15c0000-0000-4000-8000-00000000a0a0', 'd15c0000-0000-4000-8000-00000000a000', 'Revoked manager project');
+
+-- Company and agency context: org A is bound to company C (owns_company reads owner / admin
+-- memberships of the bound organization); agency X has an ACTIVE client connection to C.
+-- lm.claim_link skips the company -> organization mirror, so no extra organization appears.
+select set_config('lm.claim_link', 'on', true);
+insert into public.companies (id, profile_id, legal_name, display_name)
+values ('d15c0000-0000-4000-8000-00000000c0c0', 'd15c0000-0000-4000-8000-00000000000e', 'Revoked manager client', 'Revoked manager client'),
+       ('d15c0000-0000-4000-8000-00000000c0a0', 'd15c0000-0000-4000-8000-00000000001e', 'Revoked manager agency', 'Revoked manager agency');
+select set_config('lm.claim_link', '', true);
+update public.organizations set legacy_company_id = 'd15c0000-0000-4000-8000-00000000c0c0'
+ where id = 'd15c0000-0000-4000-8000-00000000a000';
+insert into public.agency_client_connections
+  (id, agency_company_id, client_company_id, invited_email, status, invited_by, accepted_by, accepted_at)
+values ('d15c0000-0000-4000-8000-00000000acc0', 'd15c0000-0000-4000-8000-00000000c0a0',
+        'd15c0000-0000-4000-8000-00000000c0c0', 'revoked-manager.client@local.test', 'active',
+        'd15c0000-0000-4000-8000-00000000001e', 'd15c0000-0000-4000-8000-00000000000e', now());
 
 -- ── Grants under test ─────────────────────────────────────────────────
 -- engagement rows: id d15c0000-0000-4000-8000-00000000e<person><n>
@@ -184,6 +200,22 @@ update public.company_memberships set role = 'admin'
  where organization_id = 'd15c0000-0000-4000-8000-00000000b000'
    and profile_id = 'd15c0000-0000-4000-8000-00000000001e';
 
+-- Project role: 01 is named a project manager (project_members confers no authority; the
+-- row is the person's project history and is kept).
+insert into public.project_members (project_id, profile_id, role)
+values ('d15c0000-0000-4000-8000-00000000a0a0', 'd15c0000-0000-4000-8000-000000000001', 'manager');
+
+-- Work history (decision 0025): the worker's journal entry in org A (j0f) and the manager's
+-- own journal entry on the manager engagement (j01). Written with no session identity, as
+-- the privileged writer; the chain trigger sets the hash.
+insert into public.journal_entries
+  (id, worker_id, engagement_context_id, entry_type_slug, original_text, original_language, hash_self)
+select ('d15c0000-0000-4000-8000-0000000ab0' || p)::uuid,
+       (select w.id from public.workers w where w.profile_id = ('d15c0000-0000-4000-8000-0000000000' || p)::uuid),
+       ('d15c0000-0000-4000-8000-00000000e' || p || '1')::uuid,
+       'freeform', 'Synthetic regression entry', 'en', 'set-by-trigger'
+  from unnest(array['0f', '01']) as p;
+
 -- ── Reading as a person ───────────────────────────────────────────────
 create function pg_temp.rm_as(p text) returns void language plpgsql as $$
 begin
@@ -211,7 +243,11 @@ begin
     'belongs',        public.belongs_to_organization(v_org),
     'co_manage_owner', public.profiles_co_manage_organization_v1(
                         ('d15c0000-0000-4000-8000-0000000000' || p)::uuid,
-                        'd15c0000-0000-4000-8000-00000000000e'))
+                        'd15c0000-0000-4000-8000-00000000000e'),
+    -- Project context: project management follows organization authority.
+    'manage_project', public.can_manage_project('d15c0000-0000-4000-8000-00000000a0a0'),
+    -- Company / agency context: owner-equivalence over the bound company C.
+    'owns_client_company', public.owns_company('d15c0000-0000-4000-8000-00000000c0c0'))
     into h;
   set local role authenticated;
   select h || jsonb_build_object(
@@ -226,7 +262,13 @@ begin
                          where profile_id = ('d15c0000-0000-4000-8000-0000000000' || p)::uuid
                            and organization_id = v_org),
     'own_memberships', (select count(*) from public.company_memberships
-                         where profile_id = ('d15c0000-0000-4000-8000-0000000000' || p)::uuid))
+                         where profile_id = ('d15c0000-0000-4000-8000-0000000000' || p)::uuid),
+    'client_connection_rows', (select count(*) from public.agency_client_connections
+                                where id = 'd15c0000-0000-4000-8000-00000000acc0'),
+    'worker_journal_rows', (select count(*) from public.journal_entries
+                             where id = 'd15c0000-0000-4000-8000-0000000ab00f'),
+    'own_journal_rows', (select count(*) from public.journal_entries
+                          where id = ('d15c0000-0000-4000-8000-0000000ab0' || p)::uuid))
     into r;
   reset role;
   return r;
@@ -241,8 +283,12 @@ begin
      or (r->>'owner_admin')::boolean or (r->>'co_manage_owner')::boolean then
     raise exception 'FAIL %: removed person still governs org A: %', c, r;
   end if;
-  if (r->>'worker_engagement_rows')::int <> 0 or (r->>'project_rows')::int <> 0 then
-    raise exception 'FAIL %: removed person still reads org A''s people / projects: %', c, r;
+  if (r->>'manage_project')::boolean or (r->>'owns_client_company')::boolean then
+    raise exception 'FAIL %: removed person still manages org A''s project or company: %', c, r;
+  end if;
+  if (r->>'worker_engagement_rows')::int <> 0 or (r->>'project_rows')::int <> 0
+     or (r->>'worker_journal_rows')::int <> 0 or (r->>'client_connection_rows')::int <> 0 then
+    raise exception 'FAIL %: removed person still reads org A''s people / projects / journal / clients: %', c, r;
   end if;
   if (r->>'own_engagements')::int < own_floor then
     raise exception 'FAIL %: removed person lost their own history: %', c, r;
@@ -252,7 +298,8 @@ end $$;
 create function pg_temp.rm_assert_governs(c text, p text) returns void language plpgsql as $$
 declare r jsonb := pg_temp.rm_reach(p);
 begin
-  if not (r->>'manages')::boolean or (r->>'worker_engagement_rows')::int <> 1 or (r->>'project_rows')::int <> 1 then
+  if not (r->>'manages')::boolean or (r->>'worker_engagement_rows')::int <> 1 or (r->>'project_rows')::int <> 1
+     or not (r->>'manage_project')::boolean or (r->>'worker_journal_rows')::int <> 1 then
     raise exception 'FAIL %: person should still govern org A: %', c, r;
   end if;
 end $$;
@@ -286,6 +333,14 @@ begin
   perform pg_temp.rm_assert_governs('P02', '02');
   perform pg_temp.rm_assert_governs('P03', '03');
   perform pg_temp.rm_assert_governs('P08', '08');   -- engagement ended, membership survived
+  -- The admin (04) is owner-equivalent over company C and reads agency X's client connection.
+  if not (pg_temp.rm_reach('04')->>'owns_client_company')::boolean
+     or (pg_temp.rm_reach('04')->>'client_connection_rows')::int <> 1 then
+    raise exception 'FAIL P04: the admin does not reach the company / agency context: %', pg_temp.rm_reach('04');
+  end if;
+  if (pg_temp.rm_reach('01')->>'own_journal_rows')::int <> 1 then
+    raise exception 'FAIL P01: the manager does not read their own journal entry: %', pg_temp.rm_reach('01');
+  end if;
   raise notice 'PASS P every grant path governs before removal (incl. the pre-fix leftover)';
 end $$;
 
@@ -311,6 +366,26 @@ begin
                     and a.payload->>'source' = 'end_org_membership'
                     and a.payload->>'revoked_profile_id' = 'd15c0000-0000-4000-8000-000000000001') then
     raise exception 'FAIL A: no membership_revoke audit row';
+  end if;
+  -- Work history kept (decision 0025): the person's own journal entry stays, readable to
+  -- them, on the ended engagement; the rows are end-dated, never deleted; the project role
+  -- row stays as history without authority.
+  if (pg_temp.rm_reach('01')->>'own_journal_rows')::int <> 1 then
+    raise exception 'FAIL A history: the removed manager lost their own journal entry: %', pg_temp.rm_reach('01');
+  end if;
+  if not exists (select 1 from public.journal_entries j
+                  where j.id = 'd15c0000-0000-4000-8000-0000000ab001'
+                    and j.engagement_context_id = 'd15c0000-0000-4000-8000-00000000e011'
+                    and j.deleted_at is null and j.superseded_by is null)
+     or not exists (select 1 from public.engagement_contexts ec
+                     where ec.id = 'd15c0000-0000-4000-8000-00000000e011' and ec.ended_at is not null)
+     or not exists (select 1 from public.company_memberships m
+                     where m.profile_id = 'd15c0000-0000-4000-8000-000000000001'
+                       and m.status = 'revoked' and m.revoked_at is not null and m.accepted_at is not null)
+     or not exists (select 1 from public.project_members pm
+                     where pm.profile_id = 'd15c0000-0000-4000-8000-000000000001'
+                       and pm.project_id = 'd15c0000-0000-4000-8000-00000000a0a0') then
+    raise exception 'FAIL A history: a historical row was deleted or not end-dated';
   end if;
   -- A second call is idempotent and writes nothing more.
   r := pg_temp.rm_end('0e', '011');
@@ -363,7 +438,7 @@ begin
     raise exception 'FAIL D: % / %', r, pg_temp.rm_membership_status('04', 'a');
   end if;
   perform pg_temp.rm_assert_removed('D', '04');
-  raise notice 'PASS D admin membership closed with the manager engagement';
+  raise notice 'PASS D admin membership closed with the manager engagement (company and agency client context gone)';
 end $$;
 
 -- ── E. Two governance engagements: the membership ends with the LAST ──
@@ -632,7 +707,13 @@ begin
   if r->>'outcome' not in ('not_found', 'not_authorized') or pg_temp.rm_engagement_status('0f1') <> 'active' then
     raise exception 'FAIL L3: a removed manager ended the worker: %', r;
   end if;
-  raise notice 'PASS L owner keeps governing; removed manager cannot end the worker';
+  if (pg_temp.rm_reach('0f')->>'own_journal_rows')::int <> 1 then
+    raise exception 'FAIL L4: the worker lost their own journal entry: %', pg_temp.rm_reach('0f');
+  end if;
+  if (pg_temp.rm_reach('0e')->>'client_connection_rows')::int <> 1 or not (pg_temp.rm_reach('0e')->>'owns_client_company')::boolean then
+    raise exception 'FAIL L5: the owner lost the company / agency context: %', pg_temp.rm_reach('0e');
+  end if;
+  raise notice 'PASS L owner keeps governing; removed manager cannot end the worker; worker keeps own history';
 end $$;
 
 -- ── M. Grants unchanged ───────────────────────────────────────────────
