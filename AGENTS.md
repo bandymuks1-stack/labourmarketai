@@ -51,6 +51,14 @@ What is forbidden is low-quality and uncoordinated work, not a number of PRs. Cr
 9. **Improve the platform** where that serves function, reliability, user experience, commercial value or competitiveness.
 10. **Judge every change in the context of the whole system,** not as an isolated coding task.
 
+**Owner follow-up, 2026-12-09.** The owner approves **10 ACTIVE work items and 20 current (charged) open PRs** as the current working parameters. They take effect in the admission gate with #3801, which also stops the pinned historical backlog from counting. These numbers are not fixed either: the coordinator re-evaluates them against real project needs, agent capacity and dependencies, and proposes changes through the mechanism gate.
+
+- Every started work item is either finished or terminated for a stated reason, recorded in the register. Nothing is abandoned silently.
+- Leaving old PRs out of the current-work limit does **not** release anyone from sorting them out. The coordinator triages the historical backlog: each PR is finished, merged into an existing PR, or closed with its branch, head and owner-approved scope recorded so no scope is lost.
+- Agent autonomy never overrides the foundational architecture or the security mechanisms.
+- Administrative mechanisms exist to help finish the product. When one becomes an obstacle, fix the mechanism through its gate instead of working around it.
+- The coordinator runs the project as one system (architecture, dependencies, payments and revenue), not as a PR counter.
+
 Agents are expected to think systemically, decide rationally and own the final result. The goal is a fully working, coherent, secure, competitive and revenue-generating LabourMarket.ai.
 
 **Still binding, unchanged:**
@@ -116,7 +124,7 @@ not replace their safety, ownership, review or production gates.
 
 Resume an existing PR before starting a duplicate of it. Check the registers, remote and local branches, worktrees, open PRs and merged implementations before creating a branch. Use one register item, one implementation direction and one executor. Keep fixes on their existing PR.
 
-The admission gate currently enforces **10 open PRs** and **5 active work items** (owner order 2026-12-05). Per the owner directive of 2026-12-09 above, these numbers are a tool against uncontrolled coding, not a cap on needed work. When they block rational work, propose a change through the protection-mechanism gate. Never close a needed PR or bypass the gate to meet them.
+The admission gate on main still enforces **10 open PRs** and **5 active work items** (owner order 2026-12-05). The owner approved **20 charged open PRs and 10 ACTIVE** on 2026-12-09; these take effect when #3801 lands. Per the owner directive of 2026-12-09 above, these numbers are a tool against uncontrolled coding, not a cap on needed work. When they block rational work, propose a change through the protection-mechanism gate. Never close a needed PR or bypass the gate to meet them.
 
 Follow the reservation and branch preflight in
 [Coordination §1.2](docs/program/COORDINATION_REGISTER.md#12-claiming-and-project-wide-limits).
