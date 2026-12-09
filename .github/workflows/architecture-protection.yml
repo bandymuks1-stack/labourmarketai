@@ -15,19 +15,15 @@ name: Architecture protection
 # CI'd descendant, force-push) has another SHA and needs a new approval; no
 # label, push time or event order is consulted.
 #
-# Equivalent (owner order 2026-12-08): the owner's native GitHub review with
-# state APPROVED whose commit_id is the exact head SHA, given by the pinned
-# owner identity (type User, owner id and login). The owner's LATEST decisive
-# review counts (APPROVED / CHANGES_REQUESTED / DISMISSED); a review of an
-# older commit, a COMMENTED review or any Bot/App review never approves. A new
-# head invalidates both paths.
+# The comment must come from the pinned owner account (type User, owner id and
+# login) with no App provenance (`performed_via_github_app` null). A GitHub
+# review is never an approval: reviews carry no App provenance, so an App
+# holding the owner's user token could submit one. Reviews are not read.
 #
-# Owner how-to: either approve the PR with "Review changes → Approve" on the
-# current head, or copy the head SHA from the PR's Commits tab (or
-# `gh pr view <n> --json headRefOid`) and comment `owner-approve <sha>`; then
+# Owner how-to: copy the head SHA from the PR's Commits tab (or
+# `gh pr view <n> --json headRefOid`), comment `owner-approve <sha>`, then
 # re-run this check (Actions → Re-run all jobs, or edit the PR description, which
-# fires `edited`). A review does not trigger this workflow by itself, and a
-# later review does not revoke a published status until the next run.
+# fires `edited`).
 #
 # pull_request_target, not pull_request: the gate script and this workflow are
 # read from the default-branch event commit, so a pull request cannot weaken the gate that
@@ -107,7 +103,7 @@ jobs:
           git cat-file -e "${HEAD_SHA}^{commit}" 2>/dev/null || git fetch --no-tags origin "${HEAD_SHA}"
           git cat-file -e "${HEAD_SHA}^{commit}"
 
-      - name: Read the PR's current body, comments and reviews (read-only API)
+      - name: Read the PR's current body and comments (read-only API)
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -117,9 +113,6 @@ jobs:
           gh api --paginate "repos/${REPO}/issues/${PR_NUMBER}/comments?per_page=100" \
             --jq '.[] | {id, user: {id: .user.id, login: .user.login, type: .user.type}, performed_via_github_app: (if has("performed_via_github_app") and .performed_via_github_app == null then null else true end), body, created_at, updated_at}' \
             | jq -s '.' > "${RUNNER_TEMP}/pr-comments.json"
-          gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/reviews?per_page=100" \
-            --jq '.[] | {id, user: {id: .user.id, login: .user.login, type: .user.type}, state, commit_id, submitted_at}' \
-            | jq -s '.' > "${RUNNER_TEMP}/pr-reviews.json"
 
       - name: Protected paths need §1.14; protection mechanisms need the owner's approval of the head SHA
         env:
@@ -129,7 +122,6 @@ jobs:
           EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_JSON_FILE: ${{ runner.temp }}/pr.json
           PR_COMMENTS_FILE: ${{ runner.temp }}/pr-comments.json
-          PR_REVIEWS_FILE: ${{ runner.temp }}/pr-reviews.json
         run: node .github/scripts/product-gate.mjs --protected-paths
 
       - name: Check PR admission against the shared work limits
@@ -146,7 +138,7 @@ jobs:
         run: |
           set -euo pipefail
           printf 'attempt=%s\n' "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
-          jq -cS -s '[.[0].body, .[1], .[2]]' "$RUNNER_TEMP/pr.json" "$RUNNER_TEMP/pr-comments.json" "$RUNNER_TEMP/pr-reviews.json" \
+          jq -cS -s '[.[0].body, .[1]]' "$RUNNER_TEMP/pr.json" "$RUNNER_TEMP/pr-comments.json" \
             | sha256sum | cut -d' ' -f1 | sed 's/^/evidence=/' >> "$GITHUB_OUTPUT"
 
   publish-head-status:

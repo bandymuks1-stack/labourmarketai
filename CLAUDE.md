@@ -196,37 +196,44 @@ First line ≤72 chars, present tense, no period. Body (optional) explains WHY.
   path. `DROP TABLE` / `DROP COLUMN` only after asserting the target has zero
   rows, and must still ship a reversible recreate.
 
-## Merge model — delegated GREEN releases and separate owner gates (P11, owner order 2026-12-08)
+## Merge model — the coordinator merges ordinary PRs; the owner approves critical changes (P11, owner decision 2026-12-09)
 
-**Until #3801 is activated, existing approvals continue to apply.** The
-coordinator records activation in the existing coordination register only
-after the new policy and protections are approved and the live gates,
-authenticated identities and pass, refusal and revocation tests are verified.
-Until then, every merge into `main` requires the owner's recorded approval in
-chat naming that specific PR number. Where the protection-mechanism gate
-requires owner approval of the exact head, obtain that evidence separately.
+**Ordinary PRs.** The coordinator may merge an ordinary PR on its own only
+when ALL of these hold:
 
-After activation, ordinary GREEN PRs in approved product and architecture
-scope need no individual owner approval. RED changes, production SQL,
-essential architecture and critical security changes, financial and legal
-decisions, live outreach, deploy-freeze emergencies and changes to protection
-mechanisms retain their separate owner gates. A PR that requires owner
-approval still needs approval naming that PR. A recorded owner decision remains
-valid within its approved scope. If scope materially changes, reassess it.
+1. the change fits the approved product concept;
+2. all required checks pass;
+3. the required independent review is done;
+4. no unresolved conflicts or review comments remain;
+5. it adds no duplicate functionality;
+6. the foundational architecture principles and the security mechanisms are
+   unchanged.
 
-**Agents never enable GitHub auto-merge** (`gh pr merge --auto`), grant
-themselves waivers or use the owner's account or identity to simulate approval.
-Use the existing architecture gate, `quality` and `migration-safety` checks.
+If any condition fails or cannot be shown, the coordinator does not merge.
+
+**Critical changes need the owner's personal approval.** Critical changes to
+the architecture, security, access rights, database migrations and the control
+mechanisms themselves (protected paths, workflows, guards, CODEOWNERS, the WIP
+gate) merge only after the owner approves that exact head.
+
+**What owner approval is.** Only the owner's own PR comment
+`owner-approve <full head sha>`, posted by the owner's account with
+`performed_via_github_app` null. Nothing else counts: not a GitHub review, a
+label, or a comment made through an App. **Agents never imitate owner
+approval**: they never post `owner-*` commands, never enable GitHub auto-merge
+(`gh pr merge --auto`) and never grant themselves a waiver. Agent identities
+stay separate from the owner's: the `lm-wip-executor` App is used for register
+writes only. Two CI checks gate `main`: `quality` and `migration-safety`.
 
 **Current-main compatibility (binding, owner order 2026-12-06).** This applies
-to every GREEN and RED merge. In the existing PR handoff, record live `main`
-commit `B`, independently reviewed PR head `H`, and the tested integration
-commit or tree. Each required integration job must pass on that exact checkout.
-Read the actual checkout from the job log and prove the tested merge commit has
-ordered parents `[B, H]`, or verify equivalent evidence of the exact integration
-tree. Verify any base-dependent
-inputs that affect what the job checked. Green CI for an older base, GitHub PR
-base metadata, mergeability and a clean local merge preview are insufficient.
+to every merge. In the existing PR handoff, record live `main` commit `B`,
+independently reviewed PR head `H`, and the tested integration commit or tree.
+Each required integration job must pass on that exact checkout. Read the actual
+checkout from the job log and prove the tested merge commit has ordered parents
+`[B, H]`, or verify equivalent evidence of the exact integration tree. Verify
+any base-dependent inputs that affect what the job checked. Green CI for an
+older base, GitHub PR base metadata, mergeability and a clean local merge
+preview are insufficient.
 
 If evidence is missing or stale, refresh the integration on the existing PR
 and rerun the required checks. Re-read live `main` and the PR head immediately
@@ -234,18 +241,6 @@ before squash merging. If either changed, revalidate the evidence and any
 affected reviews and approvals. Pin the merge to `H` and verify the resulting
 commit has parent `B` and the tested tree. While `main` checks fail, hold
 unrelated merges and continue preparing independent work.
-
-**GREEN class → coordinator-led release after activation.** Scope = ordinary changes
-that fit the approved product and architecture and trigger no separate owner
-gate. A path classified as a protection mechanism, including any migration
-covered by that classification, retains its own gate.
-When classification or evidence is uncertain, hold the merge for review.
-- For authorized new work, open a PR only once the slice is fully pushed.
-- Keep the work on its existing registered PR and obtain independent review of the exact head.
-- Require all mandatory checks on the verified integration with live `main`.
-- After the live recheck above, the coordinator squash-merges, verifies the
-  deployed version and relevant production behavior, and records the evidence
-  in the existing PR handoff and functionality register where applicable.
 
 **RED class → hard human gate (no auto-merge).** Any of:
 - a migration that trips `migration-safety` (unguarded `drop`, missing rollback,
@@ -256,7 +251,8 @@ When classification or evidence is uncertain, hold the merge for review.
 
 For RED: do **not** enable auto-merge. Open the PR as **draft**, add the
 **`needs-human-gate`** label, and post the **exact migration SQL + RLS policy
-diff** in the description for explicit **DI / Chat-Claude approval**. Prod
+diff** in the description for the owner's approval of that head
+(`owner-approve <head sha>`, see above). Prod
 migration APPLY for RED stays **manual via Supabase MCP `apply_migration` after
 approval** — never `supabase db push` (the repo's filenames don't match the
 ledger versions; a push would re-run applied migrations).
@@ -295,7 +291,7 @@ freeze reports the blocker and the fix PR to the owner and waits.
   - Antigravity: `feat/ag/...`, `fix/ag/...`
   - Codex: `codex/...`
   - Manual DI work: `feat/manual/...`
-- Feature branches: follow the GREEN release conditions in the **Merge model** above. RED-class PRs open as
+- Feature branches: follow the **Merge model** above. RED-class PRs open as
   **draft** with `needs-human-gate` for DI.
 
 ## Reading owner instructions (binding, decision 0022)

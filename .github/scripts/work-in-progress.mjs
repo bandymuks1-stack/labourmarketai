@@ -8,8 +8,10 @@ const repo = "bandymuks1-stack/labourmarketai";
 const coordinationIssue = 3265;
 const lastLegacyPull = 4022;
 const intakePolicyStart = '2026-12-05T11:00:00Z';
-const openLimit = 10;
-const activeLimit = 5;
+// Owner order 2026-12-09: 10 active work items and 20 open PRs. The count is
+// not the problem; uncoordinated work is.
+const openLimit = 20;
+const activeLimit = 10;
 // Owner rule 2026-12-08: the historical backlog is frozen at this instant.
 // A protected baseline may pin only PRs whose head predates it.
 export const QUEUE_CUTOVER = "2026-12-08T00:00:00Z";
@@ -213,10 +215,44 @@ function verifiedQueue(executor, ownerClaims, signedClaims, signedSecond) {
 }
 
 // Owner decision B: the exact Dependabot identity on a project branch is
-// counted and checked, but never takes one of the agents' 10 PR slots.
-function isDependabotPull(pr) {
+// counted and checked, but never takes one of the agents' open PR slots.
+// The PR author alone proves nothing: anyone who can push to the branch can
+// add commits. A PR counts as Dependabot only when the snapshot loader read
+// every commit on it (GitHub's pulls/{n}/commits) and each one is authored by
+// dependabot[bot], committed by dependabot[bot] or GitHub's web-flow signer,
+// and verified by GitHub. Anything else, an API error included, is charged.
+const webFlowId = 19864447;
+const maxPullCommits = 250; // GitHub's pulls/{n}/commits returns at most 250.
+const dependabotVerified = new WeakSet();
+
+function dependabotIdentity(pr) {
   return projectPull(pr) && pr.head.repo.id === projectRepoId && pr.user?.type === "Bot" &&
     pr.user.id === dependabotId && pr.user.login === "dependabot[bot]";
+}
+
+function dependabotCommit(entry) {
+  const author = entry?.author;
+  const committer = entry?.committer;
+  return author?.type === "Bot" && author.id === dependabotId && author.login === "dependabot[bot]" &&
+    ((committer?.type === "Bot" && committer.id === dependabotId && committer.login === "dependabot[bot]") ||
+      (committer?.id === webFlowId && committer.login === "web-flow")) &&
+    entry.commit?.verification?.verified === true;
+}
+
+/**
+ * Record a PR as Dependabot's only when every commit on its current head is
+ * Dependabot's own, signed and verified by GitHub. Returns the verdict.
+ */
+export function verifyDependabotCommits(pr, commits) {
+  if (!dependabotIdentity(pr) || !Array.isArray(commits) || commits.length === 0 ||
+      commits.length >= maxPullCommits || commits.at(-1)?.sha !== pr.head.sha ||
+      !commits.every(dependabotCommit)) return false;
+  dependabotVerified.add(pr);
+  return true;
+}
+
+function isDependabotPull(pr) {
+  return dependabotIdentity(pr) && dependabotVerified.has(pr);
 }
 
 // A bound ACTIVE or WAITING claim cannot finish while its PR is open.
@@ -225,8 +261,11 @@ function isDependabotPull(pr) {
 // force-push). Never trust Git author/committer times, labels, drafts or
 // PR body flags.
 function queueClass(pr, claims, pins) {
+  // Without a verified queue every open PR counts, Dependabot's included, as on
+  // main. The exclusion exists only once the protected register verifies.
+  if (!pins) return "charged";
   if (isDependabotPull(pr)) return "dependabot";
-  if (!pins || !projectPull(pr) || pr.head.repo.id !== projectRepoId) return "charged";
+  if (!projectPull(pr) || pr.head.repo.id !== projectRepoId) return "charged";
   const pin = pins.get(pr.number);
   if (!pin || pr.user?.type !== "User" || !safeId(pr.user.id) ||
       !gitHubTimestamp(pr.created_at) || pr.created_at > pin.seenAt ||
@@ -359,12 +398,12 @@ export function evaluateAdmission({
       (claim.pull ? candidate.number === claim.pull : readItem(candidate.body) === claim.item)),
   );
   if (!exception && (!resuming || fromBacklog) && queued + unfinishedReservations.length >= openLimit) {
-    problems.push("All 10 open PR slots are in use, including drafts and reserved branches.");
+    problems.push(`All ${openLimit} open PR slots are in use, including drafts and reserved branches.`);
   }
   const usingNewSlot = reserving || (resuming && own[0]?.state !== "ACTIVE");
   const active = claims.filter((claim) => claim.state === "ACTIVE").length + Number(usingNewSlot);
   if (!exception && active > activeLimit && (!resuming || usingNewSlot)) {
-    problems.push("All 5 active slots are in use. Release a slot before admitting additional work.");
+    problems.push(`All ${activeLimit} active slots are in use. Release a slot before admitting additional work.`);
   }
   return problems;
 }
@@ -557,6 +596,18 @@ export function registerExecutor(wipExecutor) {
   return wipExecutor?.enabled === false ? undefined : wipExecutor;
 }
 
+// Read each Dependabot-looking PR's commits once. Any read error leaves the
+// PR unverified, so it is charged and needs full admission (fail closed).
+export function loadDependabotCommits(pulls, readPages = apiPages) {
+  for (const pr of pulls) {
+    if (!dependabotIdentity(pr)) continue;
+    try {
+      verifyDependabotCommits(pr, readPages("repos/" + repo + "/pulls/" + pr.number + "/commits?per_page=100"));
+    } catch { /* unverified: charged */ }
+  }
+  return pulls;
+}
+
 function loadSnapshot() {
   const { owner, wipExecutor } = JSON.parse(readFileSync(".github/protected-paths.json", "utf8"));
   if (!ownerLogin(owner)) throw new Error("Coordination owner is missing.");
@@ -567,7 +618,7 @@ function loadSnapshot() {
     owner,
     coordination: read("docs/program/COORDINATION_REGISTER.md"),
     functions: read("docs/program/FUNCTION_REGISTER.md"),
-    pulls: apiPages(prefix + "/pulls?state=open&per_page=100"),
+    pulls: loadDependabotCommits(apiPages(prefix + "/pulls?state=open&per_page=100")),
     ...readWorkRegistry(laneComments, owner, registerExecutor(wipExecutor)),
     comments: laneComments,
   };

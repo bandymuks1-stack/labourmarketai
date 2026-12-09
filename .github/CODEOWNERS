@@ -1,13 +1,8 @@
-# CODE OWNERS — mechanism-tier protected paths ONLY (owner orders 2026-12-05 and 2026-12-08;
-# OWNER_TARGET_ARCHITECTURE_V1 §1.14 P11).
+# CODE OWNERS — protected paths (owner order 2026-12-05; OWNER_TARGET_ARCHITECTURE_V1 §1.14 P11).
 #
-# Generated from, and checked against, the ONE list: .github/protected-paths.json.
-# This file lists EXACTLY the paths whose tier is `mechanism` there, nothing else
+# Generated from, and checked against, the ONE list: .github/protected-paths.json
 # (apps/web/lib/guards/architecture-protection.test.ts fails on any drift).
-# Principle-tier paths are NOT listed: they stay enforced by the §1.14 body check
-# (`product-gate.mjs --protected-paths`), not by owner review, so ordinary and
-# principle-only PRs never wait for the owner.
-# Change both files together, and only through the owner gate.
+# Change both together, and only through the owner gate.
 #
 # @bandymuks1-stack is the OWNER's personal account. When agents move to their
 # own GitHub identity (bot account or GitHub App), this stays the owner's login:
@@ -16,6 +11,13 @@
 /docs/OWNER_TARGET_ARCHITECTURE_V1.md @bandymuks1-stack
 /docs/PLATFORM_DOCTRINE.md @bandymuks1-stack
 /docs/DECISIONS/** @bandymuks1-stack
+/apps/web/lib/journal/professional-experience* @bandymuks1-stack
+/apps/web/lib/journal/hours-ledger* @bandymuks1-stack
+/apps/web/lib/skills/potential-skills* @bandymuks1-stack
+/apps/web/lib/cv-export/** @bandymuks1-stack
+/apps/web/lib/config/roles.ts @bandymuks1-stack
+/apps/web/lib/auth/active-role-core* @bandymuks1-stack
+/apps/web/lib/product-gate/** @bandymuks1-stack
 /supabase/migrations/** @bandymuks1-stack
 /CLAUDE.md @bandymuks1-stack
 /AGENTS.md @bandymuks1-stack

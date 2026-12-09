@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import test from "node:test";
-import { QUEUE_CUTOVER, countAgentQueue, encodeCoordinatorRegister, evaluateAdmission, evaluateClaimTransition, evaluateOpeningBinding, queueBaselineDrift, queueSummary, readClaims, readWorkRegistry, registerExecutor } from "./work-in-progress.mjs";
+import { QUEUE_CUTOVER, countAgentQueue, loadDependabotCommits, verifyDependabotCommits, encodeCoordinatorRegister, evaluateAdmission, evaluateClaimTransition, evaluateOpeningBinding, queueBaselineDrift, queueSummary, readClaims, readWorkRegistry, registerExecutor } from "./work-in-progress.mjs";
 
 const owner = "owner";
 const sha = "a".repeat(40);
@@ -15,10 +15,13 @@ const openedAt = "2026-12-05T10:00:00Z";
 const pr = { number: 4023, head: { ref: claim.branch, sha, repo: headRepo },
   body: "Work item: OI-12", created_at: openedAt };
 const check = (options = {}) => evaluateAdmission({ ...context, pulls: [], claims: [claim], ...options });
-const backlog = Array.from({ length: 10 }, (_, n) => ({
+// Owner order 2026-12-09: 20 open PRs, 10 active work items.
+const OPEN = 20;
+const ACTIVE = 10;
+const backlog = Array.from({ length: OPEN }, (_, n) => ({
   number: n + 1, state: "open", draft: true, head: { ref: "fix/old-" + n },
 }));
-const active = backlog.slice(0, 5).map((_, n) => ({
+const active = backlog.slice(0, ACTIVE).map((_, n) => ({
   item: "OI-" + (n + 40), branch: "fix/other-" + n, session: "s" + n, state: "ACTIVE",
 }));
 const comment = (body, login = owner, updated = "2026-12-05T10:00:00Z") => ({
@@ -29,19 +32,19 @@ const comment = (body, login = owner, updated = "2026-12-05T10:00:00Z") => ({
 const foreign = (body) => ({ ...comment(body), user: { id: 7, login: "other", type: "User" } });
 
 test("nine open PRs admit the tenth; all drafts count", () => {
-  assert.deepEqual(check({ pulls: [...backlog.slice(0, 9), pr], pull: pr, action: "opened" }), []);
-  assert.match(check({ pulls: [...backlog, pr], pull: pr, action: "opened" }).join(), /10 open/);
+  assert.deepEqual(check({ pulls: [...backlog.slice(0, OPEN - 1), pr], pull: pr, action: "opened" }), []);
+  assert.match(check({ pulls: [...backlog, pr], pull: pr, action: "opened" }).join(), /20 open/);
 });
 test("four active slots admit a fifth reservation; a sixth is rejected", () => {
-  assert.deepEqual(check({ claims: active.slice(0, 4), reserving: true }), []);
-  assert.match(check({ claims: active, reserving: true }).join(), /5 active/);
-  assert.deepEqual(check({ claims: [...active.slice(0, 4), claim] }), []);
-  assert.match(check({ claims: [...active, claim] }).join(), /5 active/);
+  assert.deepEqual(check({ claims: active.slice(0, ACTIVE - 1), reserving: true }), []);
+  assert.match(check({ claims: active, reserving: true }).join(), /10 active/);
+  assert.deepEqual(check({ claims: [...active.slice(0, ACTIVE - 1), claim] }), []);
+  assert.match(check({ claims: [...active, claim] }).join(), /10 active/);
 });
 test("waiting work frees its active slot and keeps its open PR", () => {
   const waiting = { ...active[0], state: "WAITING" };
   assert.deepEqual(check({ claims: [waiting, ...active.slice(1), claim] }), []);
-  assert.match(check({ pulls: backlog, claims: [waiting, claim] }).join(), /10 open/);
+  assert.match(check({ pulls: backlog, claims: [waiting, claim] }).join(), /20 open/);
 });
 test("register, claim and duplicate branch or item checks", () => {
   assert.match(check({ item: "OI-13", claims: [] }).join(), /existing register/);
@@ -54,7 +57,7 @@ test("register, claim and duplicate branch or item checks", () => {
 test("legacy repairs and admitted remediation continue; reopening must qualify", () => {
   const old = { ...pr, number: 3900 };
   assert.deepEqual(check({ pulls: backlog, claims: active, pull: old, action: "synchronize" }), []);
-  assert.match(check({ pulls: backlog, pull: old, action: "reopened" }).join(), /10 open/);
+  assert.match(check({ pulls: backlog, pull: old, action: "reopened" }).join(), /20 open/);
   assert.deepEqual(check({ pulls: backlog, claims: [{ ...claim, state: "WAITING", pull: pr.number, openedAt }], pull: pr, action: "synchronize" }), []);
 });
 test("incident exception requires an unedited owner comment scoped to the claim and SHA", () => {
@@ -63,7 +66,7 @@ test("incident exception requires an unedited owner comment scoped to the claim 
   assert.deepEqual(check({ ...inputs, comments: [comment(approval)] }), []);
   for (const bad of [comment(approval, "other"), comment(approval, owner, "2026-12-05T10:05:00Z"),
     comment(approval.replace(sha, "b".repeat(40))), comment(approval.replace("12:00", "10:30"))]) {
-    assert.match(check({ ...inputs, comments: [bad] }).join(), /10 open/);
+    assert.match(check({ ...inputs, comments: [bad] }).join(), /20 open/);
   }
   assert.deepEqual(check({ pulls: backlog, claims: active, reserving: true,
     comments: [comment("owner-wip-reserve OI-12 fix/one 2026-12-05T12:00:00Z")] }), []);
@@ -77,13 +80,13 @@ test("only the configured owner can publish lane claims", () => {
   ], owner), [{ ...claim, pull: 4023, openedAt }]);
 });
 
-test("the fifth ACTIVE slot is counted even when a foreign account posts claims, and a hidden one stops the check", () => {
-  const four = active.slice(0, 4).map((c) => comment(`WIP: ${c.item} ${c.branch} ${c.session} ACTIVE`));
+test("the last ACTIVE slot is counted even when a foreign account posts claims, and a hidden one stops the check", () => {
+  const four = active.slice(0, ACTIVE - 1).map((c) => comment(`WIP: ${c.item} ${c.branch} ${c.session} ACTIVE`));
   const claims = readClaims([...four, foreign("WIP: OI-60 fix/foreign s9 ACTIVE")], owner);
-  assert.equal(claims.length, 4);
+  assert.equal(claims.length, ACTIVE - 1);
   assert.deepEqual(check({ claims, reserving: true, claim: undefined }).filter((p) => /active slots/.test(p)), []);
   const five = [...claims, { item: "OI-61", branch: "fix/fifth", session: "s8", state: "ACTIVE" }];
-  assert.match(check({ claims: five, reserving: true }).join(), /All 5 active slots/);
+  assert.match(check({ claims: five, reserving: true }).join(), /All 10 active slots/);
   const hidden = { ...comment("WIP: OI-61 fix/fifth s8 ACTIVE"), performed_via_github_app: { id: 9 }, id: 5 };
   assert.throws(() => readClaims([...four, hidden], owner), /WIP_UNVERIFIED_OWNER_CLAIM comment=5 line=1/);
 });
@@ -109,8 +112,8 @@ test("owner claims and both forms of incident approval require the same direct U
     }
     const reserve = { ...invalid, body: "owner-wip-reserve OI-12 fix/one 2026-12-05T12:00:00Z" };
     const incident = { ...invalid, body: "owner-wip-incident OI-12 " + sha + " 2026-12-05T12:00:00Z" };
-    assert.match(check({ pulls: backlog, reserving: true, claims: [], comments: [reserve] }).join(), /10 open/);
-    assert.match(check({ pulls: backlog, action: "opened", pull: pr, comments: [incident] }).join(), /10 open/);
+    assert.match(check({ pulls: backlog, reserving: true, claims: [], comments: [reserve] }).join(), /20 open/);
+    assert.match(check({ pulls: backlog, action: "opened", pull: pr, comments: [incident] }).join(), /20 open/);
   }
 });
 
@@ -138,7 +141,7 @@ test("reopened PRs cannot rely on stale admission and forks cannot borrow a clai
   const reopenedAt = "2026-12-05T11:01:00Z";
   const old = { ...pr, number: 3900 };
   assert.match(check({ pulls: backlog, pull: old, action: "synchronize", reopened: true, openedAt: reopenedAt,
-    claims: [{ ...claim, pull: old.number, openedAt }] }).join(), /10 open/);
+    claims: [{ ...claim, pull: old.number, openedAt }] }).join(), /20 open/);
   const fork = { ...pr, head: { ...pr.head, repo: { full_name: "someone/fork" } } };
   assert.match(check({ pull: fork, action: "opened" }).join(), /project repository/);
   assert.deepEqual(check({ pulls: [{ ...fork, number: 4024 }] }), []);
@@ -148,9 +151,9 @@ test("resuming work keeps the open backlog unblocked and uses the next active sl
   const legacy = { ...pr, number: 3900 };
   const waiting = { ...claim, pull: legacy.number, state: "WAITING", openedAt };
   const inputs = { pull: legacy, pulls: backlog, resuming: true };
-  assert.deepEqual(check({ ...inputs, claims: [...active.slice(0, 4), waiting] }), []);
-  assert.match(check({ ...inputs, claims: [...active, waiting] }).join(), /5 active/);
-  assert.deepEqual(check({ ...inputs, claims: [...active.slice(0, 4), { ...waiting, state: "ACTIVE" }] }), []);
+  assert.deepEqual(check({ ...inputs, claims: [...active.slice(0, ACTIVE - 1), waiting] }), []);
+  assert.match(check({ ...inputs, claims: [...active, waiting] }).join(), /10 active/);
+  assert.deepEqual(check({ ...inputs, claims: [...active.slice(0, ACTIVE - 1), { ...waiting, state: "ACTIVE" }] }), []);
   assert.match(check({ ...inputs, reopened: true, openedAt: "2026-12-05T12:00:00Z", claims: [waiting] }).join(), /completed admission/);
   assert.match(check({ pull: pr, resuming: true }).join(), /completed admission/);
   assert.deepEqual(check({ pull: pr, resuming: true, claims: [{ ...waiting, pull: pr.number }] }), []);
@@ -159,9 +162,9 @@ test("resuming work keeps the open backlog unblocked and uses the next active sl
 
 test("unopened reservations consume capacity once and only their session can use them", () => {
   const reserved = { ...active[0], branch: "fix/reserved" };
-  assert.match(check({ pulls: backlog.slice(0, 9), claims: [reserved], reserving: true }).join(), /10 open/);
+  assert.match(check({ pulls: backlog.slice(0, OPEN - 1), claims: [reserved], reserving: true }).join(), /20 open/);
   const ownPull = { number: 22, head: { ref: reserved.branch, repo: headRepo }, body: "Work item: " + reserved.item };
-  assert.deepEqual(check({ pulls: [...backlog.slice(0, 8), ownPull], claims: [reserved], reserving: true }), []);
+  assert.deepEqual(check({ pulls: [...backlog.slice(0, OPEN - 2), ownPull], claims: [reserved], reserving: true }), []);
   assert.match(check({ session: "unrelated" }).join(), /different session/);
   assert.deepEqual(check({ session: claim.session }), []);
   assert.throws(() => readClaims([comment("WIP: invalid")], owner), /Malformed claim/);
@@ -170,9 +173,9 @@ test("unopened reservations consume capacity once and only their session can use
 test("only the assigned session can resume a waiting claim and the fifth active slot cannot be reused", () => {
   const waiting = { ...claim, state: "WAITING", pull: pr.number, openedAt };
   const resume = { pull: pr, resuming: true, session: claim.session, pulls: backlog };
-  assert.deepEqual(check({ ...resume, claims: [...active.slice(0, 4), waiting] }), []);
+  assert.deepEqual(check({ ...resume, claims: [...active.slice(0, ACTIVE - 1), waiting] }), []);
   assert.match(check({ ...resume, claims: [waiting], session: "other" }).join(), /different session/);
-  assert.match(check({ ...resume, claims: [...active, waiting] }).join(), /5 active/);
+  assert.match(check({ ...resume, claims: [...active, waiting] }).join(), /10 active/);
   assert.match(check({ claims: [waiting], session: claim.session }).join(), /one ACTIVE/);
 });
 
@@ -199,19 +202,19 @@ function transition(action, changes = {}, snapshotChanges = {}, author = actor) 
 }
 
 test("delegated reservations enforce both limits, including drafts and branch claims", () => {
-  const started = transition("reserve", {}, { pulls: backlog.slice(0, 9)
-    .map((pull) => ({ ...pull, head: { ...pull.head, repo: headRepo } })), claims: active.slice(0, 4)
+  const started = transition("reserve", {}, { pulls: backlog.slice(0, OPEN - 1)
+    .map((pull) => ({ ...pull, head: { ...pull.head, repo: headRepo } })), claims: active.slice(0, ACTIVE - 1)
     .map((entry, i) => ({ ...entry, pull: backlog[i].number, branch: backlog[i].head.ref })) });
   assert.deepEqual(started, { problems: [], claim: { ...claim, pull: null, openedAt: null } });
   assert.deepEqual(transition("reserve", {}, { branchExists: true }).problems, ["WIP_BRANCH_EXISTS"]);
   assert.deepEqual(transition("reserve", {}, { branchExists: null }).problems, ["WIP_UNKNOWN_BRANCH"]);
-  assert.match(transition("reserve", {}, { claims: active }).problems.join(), /5 active/);
-  assert.match(transition("reserve", {}, { pulls: backlog }).problems.join(), /10 open/);
-  assert.match(transition("reserve", {}, { pulls: backlog.slice(0, 9), claims: [active[0]] })
-    .problems.join(), /10 open/);
+  assert.match(transition("reserve", {}, { claims: active }).problems.join(), /10 active/);
+  assert.match(transition("reserve", {}, { pulls: backlog }).problems.join(), /20 open/);
+  assert.match(transition("reserve", {}, { pulls: backlog.slice(0, OPEN - 1), claims: [active[0]] })
+    .problems.join(), /20 open/);
   assert.match(transition("reserve", {},
     { pulls: backlog, comments: [comment("owner-wip-reserve OI-12 fix/one 2026-12-05T12:00:00Z")] })
-    .problems.join(), /10 open/);
+    .problems.join(), /20 open/);
 });
 
 test("incomplete snapshots, stale revisions and duplicate claims cannot mutate the registry", () => {
@@ -252,11 +255,11 @@ test("only an authorized transfer changes the claim session without changing cap
 });
 
 test("existing admitted work resumes above the open PR limit but cannot consume a sixth active slot", () => {
-  const snapshot = { claims: [released, ...active.slice(0, 4)], pulls: [live, ...backlog],
+  const snapshot = { claims: [released, ...active.slice(0, ACTIVE - 1)], pulls: [live, ...backlog],
     openings: { [live.number]: opening } };
   assert.deepEqual(transition("activate", {}, snapshot).claim, bound);
   assert.match(transition("activate", {}, { ...snapshot, claims: [released, ...active] })
-    .problems.join(), /5 active/);
+    .problems.join(), /10 active/);
   const reopened = { ...opening, openedAt: "2026-12-07T10:00:00Z", reopened: true };
   assert.match(transition("activate", {}, { ...snapshot, openings: { [live.number]: reopened } })
     .problems.join(), /completed admission/);
@@ -308,7 +311,7 @@ test("only the server opening evidence can bind a reservation to an actual same-
   }).problems, ["WIP_STALE_OPENING"]);
   assert.deepEqual(bind({ pull: { ...live, head: { ...live.head, sha: "b".repeat(40) } } }).problems,
     ["WIP_STALE_BINDING"]);
-  assert.match(bind({ snapshot: { ...snapshot, pulls: [live, ...backlog] } }).problems.join(), /10 open/);
+  assert.match(bind({ snapshot: { ...snapshot, pulls: [live, ...backlog] } }).problems.join(), /20 open/);
   assert.match(bind({ snapshot: { ...snapshot, claims: [released] } }).problems.join(), /one ACTIVE/);
   assert.match(bind({ snapshot: { ...snapshot, claims: [claim, claim] } }).problems.join(), /one ACTIVE/);
 });
@@ -336,8 +339,18 @@ const pinnedPr = { ...pr, number: 3021, state: "open", body: null, draft: true,
 const pin = { number: pinnedPr.number, branch: pinnedPr.head.ref, sha, seenAt: pinnedPr.updated_at };
 const queueBaseline = { cutoverAt: QUEUE_CUTOVER, historical: [pin] };
 const signedAfterCutover = "2026-12-08T10:00:00Z";
-const botPr = { ...pinnedPr, number: 4029, user: { type: "Bot", login: "dependabot[bot]", id: 49699333 },
-  head: { ...pinnedPr.head, ref: "dependabot/npm_and_yarn/web" } };
+const dependabotUser = { type: "Bot", login: "dependabot[bot]", id: 49699333 };
+const webFlow = { type: "User", login: "web-flow", id: 19864447 };
+// One commit as GitHub's pulls/{n}/commits returns it.
+const depCommit = (commitSha, changes = {}) => ({ sha: commitSha, author: dependabotUser, committer: webFlow,
+  commit: { verification: { verified: true, reason: "valid" } }, ...changes });
+// The snapshot loader records a PR as Dependabot's only after reading its commits.
+const verifiedBot = (pull) => {
+  assert.equal(verifyDependabotCommits(pull, [depCommit("c".repeat(40)), depCommit(pull.head.sha)]), true);
+  return pull;
+};
+const botPr = verifiedBot({ ...pinnedPr, number: 4029, user: dependabotUser,
+  head: { ...pinnedPr.head, ref: "dependabot/npm_and_yarn/web" } });
 const registryWithQueue = (claims = [], policy = queueBaseline) =>
   readWorkRegistry([ownerLane, executorComment(claims, signedAfterCutover)], owner, { ...executor, queueBaseline: policy });
 
@@ -345,10 +358,10 @@ test("only the verified register enables a protected historical baseline and exa
   const registry = registryWithQueue();
   const pulls = [...backlog, pinnedPr, botPr];
   for (const raw of [undefined, queueBaseline, { ...registry.queue }]) {
-    // Decision B holds without a baseline; the historical backlog does not.
-    assert.deepEqual(countAgentQueue({ pulls, claims: [], queue: raw }), { charged: 11, historical: 0, dependabot: 1 });
+    // Without a verified queue every open PR counts, Dependabot's included, as on main.
+    assert.deepEqual(countAgentQueue({ pulls, claims: [], queue: raw }), { charged: OPEN + 2, historical: 0, dependabot: 0 });
   }
-  assert.deepEqual(countAgentQueue({ pulls, ...registry }), { charged: 10, historical: 1, dependabot: 1 });
+  assert.deepEqual(countAgentQueue({ pulls, ...registry }), { charged: OPEN, historical: 1, dependabot: 1 });
   const charge = (candidate) => assert.equal(countAgentQueue({ ...registry, pulls: [candidate] }).charged, 1);
   // A comment, label or reopen after the cutover leaves the head unchanged.
   assert.equal(countAgentQueue({ ...registry, pulls: [{ ...pinnedPr, updated_at: "2026-12-08T06:19:47Z" }] }).historical, 1);
@@ -379,7 +392,7 @@ test("resuming a parked PR needs capacity and a bound WAITING claim stays charge
   const pulls = [...backlog, pinnedPr, botPr];
   const resume = (values = {}) => evaluateAdmission({ ...context, ...registry, pulls, pull: pinnedPr,
     branch: pin.branch, resuming: true, session: claim.session, ...values });
-  assert.match(resume().join(), /10 open/);
+  assert.match(resume().join(), /20 open/);
   assert.deepEqual(resume({ pulls: pulls.slice(1) }), []);
   assert.deepEqual(resume({ resuming: false }), []); // An untouched historical PR remains reviewable.
   const changed = { ...pinnedPr, updated_at: openedAt, head: { ...pinnedPr.head, sha: "b".repeat(40) } };
@@ -388,13 +401,13 @@ test("resuming a parked PR needs capacity and a bound WAITING claim stays charge
   const own = { ...managedClaim, pull: pin.number, branch: pin.branch, openedAt: pinnedPr.created_at };
   for (const state of ["ACTIVE", "WAITING"]) {
     const bound = registryWithQueue([{ ...own, state }]);
-    assert.deepEqual(countAgentQueue({ ...bound, pulls }), { charged: 11, historical: 0, dependabot: 1 });
+    assert.deepEqual(countAgentQueue({ ...bound, pulls }), { charged: OPEN + 1, historical: 0, dependabot: 1 });
     assert.deepEqual(resume(bound), []); // Existing admitted work can still be fixed above the cap.
   }
   const reserve = (rows, registered) => evaluateAdmission({ ...context, ...registered, pulls: rows, reserving: true });
-  assert.match(reserve(pulls, registry).join(), /10 open/);
+  assert.match(reserve(pulls, registry).join(), /20 open/);
   assert.deepEqual(reserve(pulls.slice(1), registry), []);
-  assert.match(reserve(pulls.slice(1), { claims: [] }).join(), /10 open/);
+  assert.match(reserve(pulls.slice(1), { claims: [] }).join(), /20 open/);
 });
 
 test("shared registry supplies the same authenticated claim to resume and PR admission", () => {
@@ -434,7 +447,7 @@ test("managed snapshots fail closed on legacy changes, invalid claims and excess
     /WIP_COORDINATOR_DUPLICATE_CLAIM/);
   assert.throws(() => readWorkRegistry([ownerLane, executorComment([{ ...managedClaim, state: "DONE" }])], owner, executor),
     /WIP_COORDINATOR_SNAPSHOT_INVALID/);
-  const excess = [...Array.from({ length: 5 }, (_, i) => ({
+  const excess = [...Array.from({ length: ACTIVE }, (_, i) => ({
     ...active[i], pull: null, openedAt: null,
   })), managedClaim];
   assert.throws(() => readWorkRegistry([ownerLane, executorComment(excess)], owner, executor),
@@ -464,8 +477,8 @@ test("managed snapshots require complete opening bindings and use the signed rev
     readWorkRegistry([ownerLane, reformatted], owner, executor).revision);
 });
 
-test("owner queue rule: many historical PRs never block, the 11th active PR is refused", () => {
-  const legacy = Array.from({ length: 15 }, (_, n) => ({ ...pinnedPr, number: 3000 + n,
+test("owner queue rule: many historical PRs never block, the 21st active PR is refused", () => {
+  const legacy = Array.from({ length: OPEN + 5 }, (_, n) => ({ ...pinnedPr, number: 3000 + n,
     head: { ...pinnedPr.head, ref: "held/" + n } }));
   const pins = legacy.map((p) => ({ number: p.number, branch: p.head.ref, sha, seenAt: p.updated_at }));
   const registry = registryWithQueue([], { cutoverAt: QUEUE_CUTOVER, historical: pins });
@@ -475,24 +488,24 @@ test("owner queue rule: many historical PRs never block, the 11th active PR is r
   const own = [{ ...claim }];
   const admitOwn = (open) => evaluateAdmission({ ...context, queue: registry.queue, claims: own,
     pulls: [...legacy, ...open, fresh], pull: fresh, action: "opened", openedAt: fresh.created_at });
-  assert.deepEqual(admitOwn(charged(9)), []);
-  assert.match(admitOwn(charged(10)).join(), /10 open/);
-  assert.equal(queueSummary({ queue: registry.queue, claims: own, pulls: [...legacy, ...charged(9), fresh] }),
-    "active queue 10/10, historical 15, dependabot 0 (not in the 10)");
+  assert.deepEqual(admitOwn(charged(OPEN - 1)), []);
+  assert.match(admitOwn(charged(OPEN)).join(), /All 20 open PR slots/);
+  assert.equal(queueSummary({ queue: registry.queue, claims: own, pulls: [...legacy, ...charged(OPEN - 1), fresh] }),
+    "active queue 20/20, historical 25, dependabot 0 (not in the 20)");
   // Without the protected baseline every legacy PR is charged (fail closed).
   assert.match(evaluateAdmission({ ...context, claims: own, pulls: [...legacy, fresh], pull: fresh,
-    action: "opened", openedAt: fresh.created_at }).join(), /10 open/);
+    action: "opened", openedAt: fresh.created_at }).join(), /20 open/);
   // A new commit on a pinned PR moves it into the active queue; a closed pin only shrinks.
   const moved = { ...legacy[0], head: { ...legacy[0].head, sha: "d".repeat(40) } };
   assert.deepEqual(countAgentQueue({ ...registry, pulls: [moved, ...legacy.slice(1)] }),
-    { charged: 1, historical: 14, dependabot: 0 });
+    { charged: 1, historical: OPEN + 4, dependabot: 0 });
   assert.deepEqual(queueBaselineDrift({ ...registry, pulls: legacy.slice(5) }), []);
   assert.deepEqual(queueBaselineDrift({ ...registry,
     pulls: [{ ...legacy[0], head: { ...legacy[0].head, ref: "swapped" } }] }), [legacy[0].number]);
 });
 
 test("decision B: exact Dependabot needs no register ID or slot; humans and other bots still do", () => {
-  const deps = [4029, 4030, 4031].map((number) => ({ ...botPr, number, state: "open",
+  const deps = [4029, 4030, 4031].map((number) => verifiedBot({ ...botPr, number, state: "open",
     head: { ...botPr.head, ref: "dependabot/npm_and_yarn/p" + number } }));
   const admitBot = (pull, pulls = deps) => evaluateAdmission({ ...context, item: undefined, branch: undefined,
     claims: [], pulls, pull, action: "opened", openedAt: pull.created_at });
@@ -508,10 +521,12 @@ test("decision B: exact Dependabot needs no register ID or slot; humans and othe
   }
   const forked = { ...deps[0], head: { ...deps[0].head, repo: { full_name: "fork/repo", id: 5 } } };
   assert.match(admitBot(forked).join(), /project repository/);
-  assert.deepEqual(countAgentQueue({ pulls: deps, claims: [] }), { charged: 0, historical: 0, dependabot: 3 });
-  // An agent claim on a Dependabot branch gets no exemption from the 5 ACTIVE limit.
+  // Without a verified queue Dependabot PRs count in the open limit, as on main.
+  assert.deepEqual(countAgentQueue({ pulls: deps, claims: [] }), { charged: 3, historical: 0, dependabot: 0 });
+  assert.deepEqual(countAgentQueue({ pulls: deps, ...registryWithQueue() }), { charged: 0, historical: 0, dependabot: 3 });
+  // An agent claim on a Dependabot branch gets no exemption from the ACTIVE limit.
   assert.match(evaluateAdmission({ ...context, item: "OI-12", branch: deps[0].head.ref, claims: active,
-    pulls: deps, pull: deps[0], resuming: true, session: "s9", openedAt: deps[0].created_at }).join(), /5 active/);
+    pulls: deps, pull: deps[0], resuming: true, session: "s9", openedAt: deps[0].created_at }).join(), /10 active/);
 });
 
 test("a recorded but disabled executor keeps both gates on the owner's lines; anything else is verified", async () => {
@@ -529,4 +544,63 @@ test("a recorded but disabled executor keeps both gates on the owner's lines; an
     issue_url: "https://api.github.com/repos/bandymuks1-stack/labourmarketai/issues/3265" };
   assert.throws(() => readWorkRegistry([ownerComment], owner, { ...enabled, commentId: 7458677244 }),
     /WIP_COORDINATOR_SNAPSHOT_UNVERIFIED/);
+});
+
+test("enabled:false counts Dependabot in the open limit, as on main", () => {
+  const deps = Array.from({ length: 3 }, (_, n) => verifiedBot({ ...botPr, number: 4300 + n,
+    head: { ...botPr.head, ref: "dependabot/npm_and_yarn/q" + n } }));
+  const open = [...backlog.slice(0, OPEN - 3), ...deps];
+  // No queue (the executor is disabled): the 3 verified Dependabot PRs fill the last slots.
+  assert.match(check({ pulls: [...open, pr], pull: pr, action: "opened" }).join(), /All 20 open PR slots/);
+  assert.match(check({ pulls: open, reserving: true, claims: [] }).join(), /All 20 open PR slots/);
+  assert.equal(queueSummary({ pulls: open, claims: [] }), "active queue 20/20, historical 0, dependabot 0 (not in the 20)");
+  // Only a verified queue moves them out of the agents' count.
+  const registry = registryWithQueue();
+  assert.deepEqual(countAgentQueue({ ...registry, pulls: open }), { charged: OPEN - 3, historical: 0, dependabot: 3 });
+});
+
+test("a Dependabot-authored PR with any foreign or unverified commit is charged and admitted in full", () => {
+  const fresh = (n) => ({ ...botPr, number: 4400 + n, head: { ...botPr.head, ref: "dependabot/npm_and_yarn/f" + n,
+    sha: String(n).repeat(40).slice(0, 40) } });
+  const agent = { type: "User", login: "someone", id: 8 };
+  const bad = (head) => [
+    [depCommit("c".repeat(40)), depCommit(head, { author: agent })],
+    [depCommit("c".repeat(40)), depCommit(head, { committer: agent })],
+    [depCommit(head, { author: { ...dependabotUser, id: 1 } })],
+    [depCommit(head, { committer: { ...webFlow, id: 1 } })],
+    [depCommit(head, { author: null })],
+    [depCommit(head, { commit: { verification: { verified: false, reason: "unsigned" } } })],
+    [depCommit(head, { commit: {} })],
+    [depCommit("e".repeat(40))], // the list does not end at the evaluated head
+    [],
+    Array.from({ length: 250 }, () => depCommit(head)), // GitHub truncates at 250: unprovable
+    null,
+  ];
+  const registry = registryWithQueue();
+  bad("1".repeat(40)).forEach((commits, n) => {
+    const pull = fresh(n + 1);
+    const head = pull.head.sha;
+    const list = bad(head)[n];
+    assert.equal(verifyDependabotCommits(pull, list), false, "case " + n);
+    // Charged even with a verified queue, and its own check needs full admission.
+    assert.deepEqual(countAgentQueue({ ...registry, pulls: [pull] }), { charged: 1, historical: 0, dependabot: 0 });
+    assert.match(evaluateAdmission({ ...context, item: undefined, branch: undefined, claims: [], pulls: [pull],
+      pull, action: "opened", openedAt: pull.created_at }).join(), /existing register ID/);
+  });
+  // Dependabot's own committer identity also counts; the PR author alone never does.
+  const own = fresh(20);
+  assert.equal(verifyDependabotCommits(own, [depCommit(own.head.sha, { committer: dependabotUser })]), true);
+  const human = { ...fresh(21), user: agent };
+  assert.equal(verifyDependabotCommits(human, [depCommit(human.head.sha)]), false);
+  // The loader reads commits once per Dependabot-looking PR; an API error leaves it charged.
+  const viaLoader = fresh(22);
+  const thrown = fresh(23);
+  const reads = [];
+  loadDependabotCommits([viaLoader, thrown, pr], (path) => {
+    reads.push(path);
+    if (path.includes("/" + thrown.number + "/")) throw new Error("HTTP 502");
+    return [depCommit(viaLoader.head.sha)];
+  });
+  assert.deepEqual(reads, [4422, 4423].map((n) => "repos/bandymuks1-stack/labourmarketai/pulls/" + n + "/commits?per_page=100"));
+  assert.deepEqual(countAgentQueue({ ...registry, pulls: [viaLoader, thrown] }), { charged: 1, historical: 0, dependabot: 1 });
 });

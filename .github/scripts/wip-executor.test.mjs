@@ -117,7 +117,7 @@ test("incomplete or ambiguous exports, missing openings and new PRs without admi
   assert.equal(run().holds[0].code, "WIP_CONFLICTING_CLAIM");
   lane.body = "WIP: OI-12 fix/one s1 ACTIVE";
   assert.equal(run().holds[0].code, "WIP_UNBOUND_CLAIM");
-  lane.body = "WIP: OI-12 fix/one s1 ACTIVE #1200\n".repeat(6);
+  lane.body = "WIP: OI-12 fix/one s1 ACTIVE #1200\n".repeat(11);
   assert.equal(run().holds[0].code, "WIP_ACTIVE_LIMIT");
 });
 
@@ -151,7 +151,7 @@ test("offline preflight and the writer count the same pinned legacy PR, never a 
   const trusted = executorConfig(list).config;
   const capture = { ...snapshot, pulls: [pull, parked] };
   assert.deepEqual(run(capture, list).queue, { charged: 1, historical: 1, dependabot: 0 });
-  assert.equal(run(capture, list).queueSummary, "active queue 1/10, historical 1, dependabot 0 (not in the 10)");
+  assert.equal(run(capture, list).queueSummary, "active queue 1/20, historical 1, dependabot 0 (not in the 20)");
   assert.deepEqual(run(capture, list).holds, []);
   // A pinned PR closed or merged after the cutover only shrinks the backlog.
   assert.deepEqual(run(snapshot, list).holds, []);
@@ -164,17 +164,17 @@ test("offline preflight and the writer count the same pinned legacy PR, never a 
   assert.deepEqual(run({ ...snapshot, pulls: [pull, substituted] }, list).holds,
     [{ code: "WIP_QUEUE_BASELINE_MISMATCH", pull: parked.number }]);
   const registry = readWorkRegistry(snapshot.comments, owner, trusted);
-  const more = Array.from({ length: 8 }, (_, n) =>
+  const more = Array.from({ length: 18 }, (_, n) =>
     ({ ...parked, number: 700 + n, head: { ...parked.head, ref: "old/" + n } }));
   const request = { item: "OI-13", action: "reserve", branch: "fix/two", expectedRevision: registry.revision };
   const snapshotExtras = { ...extras, pulls: [...capture.pulls, ...more], branchExists: false, queue: registry.queue };
   const base = { request, snapshotExtras, comments: snapshot.comments, owner, config: trusted,
     session: "s1", dispatch, privateKey, now: t0 + 3000 };
   assert.deepEqual(planWrite(base).problems, []);
-  assert.match(planWrite({ ...base, config }).problems.join(), /10 open/);
+  assert.match(planWrite({ ...base, config }).problems.join(), /20 open/);
   const changed = { ...parked, updated_at: "2026-12-08T01:00:00Z", head: { ...parked.head, sha: "c".repeat(40) } };
   assert.match(planWrite({ ...base, snapshotExtras: { ...snapshotExtras, pulls: [pull, changed, ...more] } })
-    .problems.join(), /10 open/);
+    .problems.join(), /20 open/);
 });
 
 test("signed cutover WAITING survives transfer, first activation consumes its marker permanently", () => {
@@ -199,10 +199,10 @@ test("signed cutover WAITING survives transfer, first activation consumes its ma
     comments: snapshot.comments, owner, config: trusted, session: "s1", dispatch, privateKey, now, snapshotExtras, ...options,
   });
   assert.equal(apply("transfer", t0 + 1000).claims[0].parked, true);
-  const backlog = Array.from({ length: 10 }, (_, n) =>
+  const backlog = Array.from({ length: 20 }, (_, n) =>
     ({ ...pull, number: 700 + n, body: null, head: { ...pull.head, ref: "held/" + n } }));
   assert.match(apply("activate", t0 + 1000, { snapshotExtras: { ...snapshotExtras, pulls: [pull, ...backlog] } })
-    .problems.join(), /10 open/);
+    .problems.join(), /20 open/);
   for (const [action, now] of [["activate", t0 + 2000], ["pause", t0 + 3000]]) {
     const plan = apply(action, now);
     assert.deepEqual(plan.problems, []);
@@ -359,10 +359,10 @@ test("binding uses the caller's own ACTIVE lane, the live PR and the exact openi
     const expectedRevision = readWorkRegistry(otherComments, owner, config).revision;
     assert.equal(planWrite({ ...base, comments: otherComments, request: { ...request, expectedRevision } }).body, undefined);
   }
-  const backlog = Array.from({ length: 10 }, (_, n) =>
+  const backlog = Array.from({ length: 20 }, (_, n) =>
     ({ ...pull, number: 3000 + n, body: "", head: { ...pull.head, ref: "other/" + n } }));
   assert.match(planWrite({ ...base, snapshotExtras: { ...snapshotExtras, pulls: [...pulls, ...backlog] } })
-    .problems.join(), /10 open/);
+    .problems.join(), /20 open/);
 });
 
 test("transfer requires a pinned coordinator role and destination, preserves binding and never adds a slot", () => {
@@ -493,7 +493,7 @@ test("bootstrap derives the first signed entry that activation accepts, never fr
   assert.deepEqual(first, { claims: [{ ...claim, parked: true }], holds: [] });
   comment.body = sign(first.claims);
   assert.deepEqual(run(snapshot, list).holds, []);
-  assert.equal(run(snapshot, list).queueSummary, "active queue 0/10, historical 1, dependabot 0 (not in the 10)");
+  assert.equal(run(snapshot, list).queueSummary, "active queue 0/20, historical 1, dependabot 0 (not in the 20)");
   // Without a pin the claim is kept exactly and charged.
   assert.deepEqual(bootstrapClaims({ ...args, list: { owner, wipExecutor: config } }).claims, [claim]);
   assert.deepEqual(bootstrapClaims({ ...args, snapshot: { ...snapshot, complete: false } }),

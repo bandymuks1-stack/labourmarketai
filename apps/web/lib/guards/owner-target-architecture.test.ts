@@ -290,34 +290,44 @@ describe("owner target architecture — one file, and it stays reconciled", () =
     expect(read("docs/PROJECT_VISION.md")).toMatch(/NOT the canonical vision/);
   });
 
-  it("P11 delegates ordinary GREEN releases only after activation and keeps separate owner gates", () => {
+  it("P11: the coordinator merges ordinary PRs only under all six conditions; critical changes need the owner's own comment", () => {
     const p11 = read(CANONICAL)
       .split("\n").find((line) => line.startsWith("| **P11** |"));
-    expect(p11).toContain("within approved product and architecture scope without individual owner approval");
-    expect(p11).toContain("independent review of the exact PR head");
-    expect(p11).toContain("all mandatory checks on the integration with live `main`");
-    expect(p11).toContain("RED changes and production SQL");
-    expect(p11).toContain("essential architecture and critical security changes");
-    expect(p11).toContain("financial and legal decisions");
-    expect(p11).toContain("deploy-freeze emergencies");
-    expect(p11).toContain("changes to protection mechanisms (including P11 itself)");
-    expect(p11).toContain("Until activation, existing approvals continue to apply");
+    for (const phrase of [
+      "fits the approved product concept",
+      "all required checks pass",
+      "the required independent review is done",
+      "no unresolved conflicts or review comments remain",
+      "it adds no duplicate functionality",
+      "the foundational architecture principles and security mechanisms are unchanged",
+      "Critical changes to architecture, security, access rights, database migrations and the control mechanisms themselves",
+      "protected paths, workflows, guards, CODEOWNERS, the WIP gate, this principle",
+      "Owner approval is only the owner's own `owner-approve <head sha>` comment with no App provenance",
+      "Agents never imitate it",
+      "the lm-wip-executor App writes the work register only",
+    ]) expect(p11, phrase).toContain(phrase);
+    // Owner decision 2026-12-09: nothing broader than the six conditions.
+    expect(p11).not.toMatch(/without individual owner approval|after the #3801 safeguards are activated/i);
 
     for (const f of ["CLAUDE.md", "AGENTS.md"]) {
       const doc = prose(f);
-      expect(doc, f).toMatch(/Until #3801 is activated, existing approvals continue to apply/);
-      expect(doc, f).toMatch(/owner's recorded approval in chat naming that specific PR number/);
-      expect(doc, f).toMatch(/Where the protection-mechanism gate requires owner approval of the exact head, obtain that evidence separately/);
-      expect(doc, f).toMatch(/For authorized new work, open a PR only once the slice is fully pushed/);
-      expect(doc, f).toMatch(/After activation, ordinary GREEN PRs in approved product and architecture scope need no individual owner approval/);
-      expect(doc, f).toMatch(/A PR that requires owner approval still needs approval naming that PR/);
-      expect(doc, f).toMatch(/A recorded owner decision remains valid within its approved scope/);
-      expect(doc, f).toMatch(/independent review of the exact head/);
-      expect(doc, f).toMatch(/all mandatory checks on the verified integration with live `main`/);
-      expect(doc, f).toMatch(/the coordinator squash-merges, verifies the deployed version and relevant production behavior/);
-      expect(doc, f).toMatch(/Agents never enable GitHub auto-merge/);
+      expect(doc, f).toMatch(/The coordinator may merge an ordinary PR on its own only when ALL of these hold/);
+      expect(doc, f).toMatch(/the change fits the approved product concept/);
+      expect(doc, f).toMatch(/all required checks pass/);
+      expect(doc, f).toMatch(/the required independent review is done/);
+      expect(doc, f).toMatch(/no unresolved conflicts or review comments remain/);
+      expect(doc, f).toMatch(/it adds no duplicate functionality/);
+      expect(doc, f).toMatch(/the foundational architecture principles and the security mechanisms are unchanged/);
+      expect(doc, f).toMatch(/If any condition fails or cannot be shown, the coordinator does not merge/);
+      expect(doc, f).toMatch(/Critical changes to the architecture, security, access rights, database migrations and the control mechanisms themselves \(protected paths, workflows, guards, CODEOWNERS, the WIP gate\) merge only after the owner approves that exact head/);
+      expect(doc, f).toMatch(/Only the owner's own PR comment `owner-approve <full head sha>`, posted by the owner's account with `performed_via_github_app` null/);
+      expect(doc, f).toMatch(/not a GitHub review/);
+      expect(doc, f).toMatch(/Agents never imitate owner approval/);
+      expect(doc, f).toMatch(/never enable GitHub auto-merge/);
+      expect(doc, f).toMatch(/the `lm-wip-executor` App is used for register writes only/);
       expect(doc, f).toMatch(/RED class → hard human gate/);
       expect(doc, f).not.toMatch(/GREEN class → zero-human auto-merge/);
+      expect(doc, f).not.toMatch(/Chat-Claude approval|need no individual owner approval|Review changes → Approve/);
     }
   });
 

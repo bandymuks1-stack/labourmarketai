@@ -58,7 +58,7 @@ The owner ordered Codex to take over every open task without duplicating work. T
 - Remaining register rows OI-142..182 in priority order: security → data correctness → history → competences.
 
 #### Rules that stay binding
-- Apply the P11 merge model. Existing approvals govern until #3801 is activated. RED SQL needs its own approval before Supabase MCP `apply_migration`.
+- Apply the P11 merge model (`CLAUDE.md` / `AGENTS.md`). RED SQL needs the owner's approval before Supabase MCP `apply_migration`.
 - No new parallel mechanisms; reuse and extend.
 - Public repository: no security exploit detail, no production counts, no personal data in PRs, commits or this register.
 - Report to the owner only owner decisions and a final summary, not every review round.
@@ -66,7 +66,7 @@ The owner ordered Codex to take over every open task without duplicating work. T
 
 - **The foundational concept is not changed; implementation that deviates from it is fixed.** Recorded as `docs/OWNER_TARGET_ARCHITECTURE_V1.md` §1.14, principles P1–P11, each with its source decision and enforcing test or open item.
 - **One document hierarchy:** recorded owner decisions → §1.14 + the canonical architecture → `PLATFORM_DOCTRINE` → numbered decisions → supporting documents (§1.14.1). Outdated provisions are marked SUPERSEDED with what replaced them and when; nothing is deleted or rewritten (ADR 0006, 0009, 0012, the identity contract and `PROJECT_VISION.md`, listed in §9).
-- **Delegated GREEN releases (owner order 2026-12-08).** After #3801 activation, the coordinator handles eligible GREEN squash merges, deploys and verifies production using the P11 evidence requirements. Existing approvals govern until activation. Separate owner gates and the ban on GitHub auto-merge still apply. Use the existing PR and register evidence.
+- **Merge model (owner decision 2026-12-09).** The coordinator may merge an ordinary PR on its own only when it fits the approved product concept, all required checks pass, the required independent review is done, no unresolved conflicts or review comments remain, it adds no duplicate functionality, and the foundational architecture principles and security mechanisms are unchanged. Critical changes to architecture, security, access rights, database migrations and the control mechanisms (protected paths, workflows, guards, CODEOWNERS, the WIP gate) need the owner's own `owner-approve <sha>` comment. Agents never imitate it and never enable auto-merge. `CLAUDE.md` and `AGENTS.md` "Merge model".
 - **Every audit finding is in this one register:** OI-142 to OI-182 in §7 Open items, status open. The security rows carry no exploit detail in this public file.
 
 #### Codex intake and backlog reduction, 2026-12-05
@@ -669,8 +669,10 @@ GitHub snapshot 2026-11-29 09:24:01 UTC. **105 open**. 89 drafts and 16 ready fo
 ### 1.2 Claiming and project-wide limits
 
 **Owner order 2026-12-05. Finish existing work before starting new work.**
-The project allows **10 open PRs** including drafts and approval waits, and
-**5 active work items** across all agents and sessions. Reservations before
+The project allows **20 open PRs** including drafts and approval waits, and
+**10 active work items** across all agents and sessions (raised by the owner
+2026-12-09). Until the #3801 queue is verified every open PR counts,
+Dependabot's included; afterwards the limit counts the charged queue. Reservations before
 the PR opens count as active. Waiting for CI, review or approval releases
 the active slot and keeps counting as an open PR. After finishing, take the
 next existing PR. While above the cap, finish, review, test or retire
