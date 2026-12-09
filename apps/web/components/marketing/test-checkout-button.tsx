@@ -129,7 +129,7 @@ export function PaidTermsConsentFields({
   testIdPrefix?: string;
 }) {
   return (
-      <div className="flex flex-col gap-1.5" data-testid={`${testIdPrefix}paid-terms-consent-${planKey}`}>
+      <div className="flex flex-col gap-1.5" data-testid={`paid-terms-consent-${testIdPrefix}${planKey}`}>
         <label htmlFor={`${idBase}-terms`} className="flex items-start gap-2 text-xs text-text-secondary">
           <input
             id={`${idBase}-terms`}
@@ -137,7 +137,7 @@ export function PaidTermsConsentFields({
             checked={termsAccepted}
             onChange={(e) => onTermsAccepted(e.target.checked)}
             className="mt-0.5"
-            data-testid={`${testIdPrefix}paid-terms-accept-${planKey}`}
+            data-testid={`paid-terms-accept-${testIdPrefix}${planKey}`}
           />
           <span>
             {consent.terms}{" "}
@@ -158,7 +158,7 @@ export function PaidTermsConsentFields({
             checked={businessBuyer}
             onChange={(e) => onBusinessBuyer(e.target.checked)}
             className="mt-0.5"
-            data-testid={`${testIdPrefix}paid-terms-business-${planKey}`}
+            data-testid={`paid-terms-business-${testIdPrefix}${planKey}`}
           />
           <span>{consent.business}</span>
         </label>
