@@ -14887,7 +14887,8 @@
         "errorConflict": "This value already differs. Open advanced mode to replace it.",
         "errorOpenNeedLimitUpgrade": "This organization's free plan allows 1 active position. Close one, or activate the START plan (€95/month) in your organization account.",
         "errorOpenNeedLimitIndividual": "This organization has reached the active-position limit of its plan. Nothing was charged or changed. Contact us.",
-        "errorCountryRequired": "Add the country of the place (a name or a code, e.g. Sweden or SE)."
+        "errorCountryRequired": "Add the country of the place (a name or a code, e.g. Sweden or SE).",
+        "errorIntentDirectionConflict": "This describes a need: create it as a need (looking for workers), not as an offer. An offer is only for an organization offering its own people or teams. Nothing was created."
       },
       "urgency": {
         "flexible": "Flexible",

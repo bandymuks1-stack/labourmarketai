@@ -58,7 +58,7 @@ The owner ordered Codex to take over every open task without duplicating work. T
 - Remaining register rows OI-142..182 in priority order: security → data correctness → history → competences.
 
 #### Rules that stay binding
-- Owner approval naming the PR number before any merge; RED SQL only after its own approval, via Supabase MCP `apply_migration`.
+- Apply the P11 merge model (`CLAUDE.md` / `AGENTS.md`). RED SQL needs the owner's approval before Supabase MCP `apply_migration`.
 - No new parallel mechanisms; reuse and extend.
 - Public repository: no security exploit detail, no production counts, no personal data in PRs, commits or this register.
 - Report to the owner only owner decisions and a final summary, not every review round.
@@ -66,7 +66,7 @@ The owner ordered Codex to take over every open task without duplicating work. T
 
 - **The foundational concept is not changed; implementation that deviates from it is fixed.** Recorded as `docs/OWNER_TARGET_ARCHITECTURE_V1.md` §1.14, principles P1–P11, each with its source decision and enforcing test or open item.
 - **One document hierarchy:** recorded owner decisions → §1.14 + the canonical architecture → `PLATFORM_DOCTRINE` → numbered decisions → supporting documents (§1.14.1). Outdated provisions are marked SUPERSEDED with what replaced them and when; nothing is deleted or rewritten (ADR 0006, 0009, 0012, the identity contract and `PROJECT_VISION.md`, listed in §9).
-- **Merging any PR requires the owner's approval naming the PR number** (owner order 2026-11-10, reconfirmed 2026-12-05). No zero-human auto-merge; agents never enable auto-merge. `CLAUDE.md` and `AGENTS.md` "Merge model".
+- **Merge model (owner decision 2026-12-09).** The coordinator may merge an ordinary PR on its own only when it fits the approved product concept, all required checks pass, the required independent review is done, no unresolved conflicts or review comments remain, it adds no duplicate functionality, and the foundational architecture principles and security mechanisms are unchanged. Critical changes to architecture, security, access rights, database migrations and the control mechanisms (protected paths, workflows, guards, CODEOWNERS, the WIP gate) need the owner's own `owner-approve <sha>` comment. Agents still act through the owner's GitHub account, so GitHub cannot tell an agent from the owner: until identity separation (OI-172), such an approval must also be given by the owner in chat in their own words, quoted by the agent, and a comment counts only when it matches that chat approval. Agents never post `owner-approve`, `owner-wip-*` or slot-granting `WIP:` lines, and never enable auto-merge. `CLAUDE.md` and `AGENTS.md` "Merge model".
 - **Every audit finding is in this one register:** OI-142 to OI-182 in §7 Open items, status open. The security rows carry no exploit detail in this public file.
 
 #### Codex intake and backlog reduction, 2026-12-05
@@ -669,8 +669,10 @@ GitHub snapshot 2026-11-29 09:24:01 UTC. **105 open**. 89 drafts and 16 ready fo
 ### 1.2 Claiming and project-wide limits
 
 **Owner order 2026-12-05. Finish existing work before starting new work.**
-The project allows **10 open PRs** including drafts and approval waits, and
-**5 active work items** across all agents and sessions. Reservations before
+The project allows **20 open PRs** including drafts and approval waits, and
+**10 active work items** across all agents and sessions (raised by the owner
+2026-12-09). Until the #3801 queue is verified every open PR counts,
+Dependabot's included; afterwards the limit counts the charged queue. Reservations before
 the PR opens count as active. Waiting for CI, review or approval releases
 the active slot and keeps counting as an open PR. After finishing, take the
 next existing PR. While above the cap, finish, review, test or retire
@@ -684,13 +686,17 @@ item has one implementation direction, branch and executor. Fix conflicts,
 failing tests and old code on the existing PR.
 
 The coordinator serializes reservations in the [existing lane issue](https://github.com/bandymuks1-stack/labourmarketai/issues/3265).
-Use the existing lane comment and one line per claim. The gate reads only
-comments authored by the configured owner login with GitHub type `User`.
-After identity separation, the human owner coordinates reservations by
-editing the owner-authored lane comment on #3265. The owner records the
-assigned session when reserving, resuming, transferring or releasing work.
-Agent App and machine-user comments grant no slots. Agents read the same
-lane, check their session and use their own identity for branch and PR work.
+Until verified #3801 activation, keep the current owner-authored lane entry
+and one line per claim. After activation, the authenticated coordinator
+administers technical reservations under the same limits and records assigned
+sessions on reserve, resume, transfer or release. The single executor writes
+one signed register snapshot in #3265. Both existing gates verify its pinned
+App identity and signature. Unsigned App or machine-user comments grant no
+slots. Only the existing owner path can authorize an owner-only exception.
+Agents check their session against the same register. Activating #3801 does
+not give agents their own GitHub identity: until the owner completes identity
+separation (OI-172), agents still act through the owner's account, and they
+use their own identity for branch and PR work only after that separation.
 
 ```text
 WIP: OI-123 fix/example session-id ACTIVE
@@ -1485,3 +1491,18 @@ Limits: mergeability and checks are a snapshot. The 8 dependency PRs were compar
 | OI-180 | Audit 2026-12-05 D3: Two documents called themselves the canonical vision. | audit 2026-12-05 · documents · open | P3 | coordinator assigns |  | `docs/PROJECT_VISION.md` annotated as SUPPORTING (this PR); no other file claims the title |  | Finding D3; `docs/PROJECT_VISION.md`, `docs/product/LABOURMARKET_AI_CANONICAL_PRODUCT_VISION.md`; principle P10; owner decision ref 2026-12-05; status open |
 | OI-181 | Audit 2026-12-05 D4: Two function registers. | audit 2026-12-05 · documents · open | P2 | coordinator assigns |  | Planned fix: REG-1 of `docs/audits/DUPLICATION_AUDIT.md`, one source |  | Finding D4; `docs/program/FUNCTION_REGISTER.md`, `apps/web/lib/product-gate/capability-register.ts`; principle P10; owner decision ref 2026-12-05; status open |
 | OI-182 | Audit 2026-12-05 D5: Decision numbering: two files each for 0009, 0010 and 0011; no file for 0019, 0026 and 0031. | audit 2026-12-05 · documents · open | P4 | coordinator assigns |  | Recorded in architecture §9 (this PR); numbers are never reused or renumbered |  | Finding D5; `docs/DECISIONS/`; owner decision ref 2026-12-05; status open |
+| OI-183 | Production walk results on build 03c9a91f (2026-12-08); the remaining failures and skipped walks trace to a fixed defect or to test fixtures. | work item 2026-12-08 · QA walks · recorded | — | coordinator assigns | OI-182 (shared synthetic account fixture) | Failed and not-run walks re-run after their fixes and recorded |  | Coordination issue #3265 register comment; mobile-surfaces defect fixed by #4035 (merged); status recorded |
+| OI-184 | Retired alias: it named the same work as OI-64 (#2440). The ID is not reused. | retired alias | — | — |  | Nothing: the work is tracked under OI-64 |  | Coordination issue #3265 note 2026-12-08; PR #2440 (draft); status retired |
+| OI-185 | A-01 audience pages for education and service providers, with the owner-approved A-01 waiver. | work item 2026-12-08 · marketing · waiting | — | Claude Code (claim in #3265) | waiver #4038 first | #3307 refreshed on `main` and merged after review |  | PR #4038 (merged), PR #3307 (draft); claims WAITING; status open |
+| OI-186 | Public role copy says company, agency and buyer spaces are not available yet, although they work. | work item 2026-12-08 · copy · waiting | — | Claude Code (claim in #3265) |  | #4041 merged; all active locales corrected |  | PR #4041 (ready); claim WAITING; status open |
+| OI-187 | Canonical agent instructions record the owner directives of 2026-12-08 (full operation) and 2026-12-09 (PRs and project management). | work item 2026-12-09 · docs · waiting | — | Claude Code (claim in #3265) |  | #4040 merged |  | PR #4040 (draft); claim WAITING; status open |
+| OI-188 | Paid Services Terms acceptance and business-buyer confirmation are recorded before any paid order. | work item 2026-12-09 · billing · RED · waiting | — | Claude Code (claim in #3265) | its SQL applied before deploy; public paid-terms page with the approved text (OI-192) | #4046 merged after both conditions hold |  | PR #4046 (draft); claim WAITING; status open |
+| OI-189 | BUSINESS and PREMIUM plans become sellable, with a plan change path. | work item 2026-12-09 · billing · RED · waiting | — | Claude Code (claim in #3265) |  | #4044 merged; its SQL applied on owner approval |  | PR #4044 (draft); claim WAITING; status open |
+| OI-190 | Billing e-mails (receipt, failed payment, renewal) and a dispute hold on paid features. | work item 2026-12-09 · billing · waiting | — | Claude Code (claim in #3265) |  | #4045 merged |  | PR #4045 (draft); claim WAITING; status open |
+| OI-191 | paid-tiers §4 sale gate for BUSINESS and PREMIUM: agency tools, storage allowance, priority-support process. | work item 2026-12-09 · billing · waiting | — | Claude Code (claim in #3265) | OI-189 (stacked on #4044) | #4047 merged |  | PR #4047 (draft); claim WAITING; status open |
+| OI-192 | Paid B2B Services Terms v4 draft (EN, LT) for legal review. | work item 2026-12-09 · legal text · waiting | — | Claude Code (claim in #3265) | legal review | #4048 merged with the reviewed text |  | PR #4048 (draft); claim WAITING; status open |
+| OI-193 | Payment chain as one: plans consistent across site, app, Stripe and legal text; merge, SQL and deploy order; buyer journey verified. | work item 2026-12-09 · billing · active | — | Claude Code (claim in #3265) | OI-188 to OI-192 | The listed PRs merged in order and the buyer journey verified |  | PRs #2682, #4042, #4043, #4044, #4045, #4046, #2704, #4047; claim ACTIVE; status open |
+| OI-194 | Subcontracting needs were stored as supply; the intake refuses the contradictory direction and MCP tools describe the four cases. | work item 2026-12-09 · demand · RED · active | P0 | Claude Code (claim in #3265) | owner approval of the exact head | #4049 merged |  | PR #4049 (draft); data repair applied on the owner's order 2026-12-09; claim ACTIVE; status open |
+| OI-195 | The B2B organization-offer flow is reachable through MCP and the needs page shows need and offer side by side. | work item 2026-12-09 · market · active | — | Claude Code (claim in #3265) |  | #4050 and #4052 merged |  | PRs #4050, #4052 (draft); claim ACTIVE; status open |
+| OI-196 | A worker's journal photo is never refused by an organization's storage cap. | work item 2026-12-09 · journal · active | — | Claude Code (claim in #3265) |  | #4051 merged |  | PR #4051 (draft); claim ACTIVE; status open |
+| OI-197 | Personal paid add-ons foundation on the shared billing mechanism, switched off. | work item 2026-12-09 · billing · active | — | Claude Code (claim in #3265) |  | #4053 merged |  | PR #4053 (draft); claim ACTIVE; status open |
