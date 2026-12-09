@@ -11677,7 +11677,9 @@
       "error": "Det gick inte att byta plan",
       "note": "En uppgradering gäller direkt och Stripe debiterar skillnaden för resten av perioden. En mindre plan gäller från slutet av den betalda perioden. Inget du har registrerat raderas.",
       "doneNow": "Planen är bytt. Den visas här när betalningsleverantören har bekräftat den.",
-      "donePeriodEnd": "Bytet är planerat till slutet av den aktuella perioden."
+      "donePeriodEnd": "Bytet är planerat till slutet av den aktuella perioden.",
+      "keep": "Behåll {plan} (avbryter ett planerat byte till en mindre plan)",
+      "kept": "Det planerade bytet är avbrutet. Din nuvarande plan fortsätter."
     }
   },
   "accountPlan": {

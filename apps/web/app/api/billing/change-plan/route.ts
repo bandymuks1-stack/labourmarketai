@@ -21,6 +21,8 @@ import type { SubStatus } from "@/lib/billing/webhook-core";
  * PREMIUM on the organization's ONE existing Stripe subscription.
  *
  *   upgrade   → now; proration is Stripe's default;
+ *   keep      → the current plan chosen again: releases a pending downgrade
+ *               (terms v4 M15); with nothing pending the answer is same_plan;
  *   downgrade → at the end of the current period; nothing is deleted, the
  *               caps (#4043) refuse only NEW additions above the smaller plan.
  *
@@ -138,6 +140,9 @@ export async function POST(req: Request) {
       nowMs: Date.now(),
     }),
   });
+  if (!result.ok && result.reason === "no_pending_change") {
+    return NextResponse.json({ ok: false, reason: "same_plan", testMode: config.testMode }, { status: 409 });
+  }
   if (!result.ok) {
     return NextResponse.json({ ok: false, reason: "plan_change_failed", testMode: config.testMode }, { status: 502 });
   }

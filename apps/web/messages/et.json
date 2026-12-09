@@ -2684,7 +2684,9 @@
       "error": "Paketti ei õnnestunud muuta",
       "note": "Suurem pakett hakkab kehtima kohe ja Stripe arvestab vahe ülejäänud perioodi eest. Väiksem pakett hakkab kehtima tasutud perioodi lõpus. Midagi salvestatust ei kustutata.",
       "doneNow": "Pakett on muudetud. See ilmub siia, kui makseteenuse pakkuja selle kinnitab.",
-      "donePeriodEnd": "Muudatus on kavandatud jooksva perioodi lõppu."
+      "donePeriodEnd": "Muudatus on kavandatud jooksva perioodi lõppu.",
+      "keep": "Jää paketile {plan} (tühistab plaanitud ülemineku väiksemale paketile)",
+      "kept": "Plaanitud muudatus on tühistatud. Praegune pakett jätkub."
     }
   },
   "structuredDemand": {

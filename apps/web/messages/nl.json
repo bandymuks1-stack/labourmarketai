@@ -11677,7 +11677,9 @@
       "error": "Het abonnement kon niet worden gewijzigd",
       "note": "Een upgrade gaat direct in en Stripe rekent het verschil voor de rest van de periode. Een kleiner abonnement gaat in aan het einde van de betaalde periode. Niets wat u hebt vastgelegd wordt verwijderd.",
       "doneNow": "Abonnement gewijzigd. Het verschijnt hier zodra de betaalprovider het bevestigt.",
-      "donePeriodEnd": "De wijziging staat gepland voor het einde van de huidige periode."
+      "donePeriodEnd": "De wijziging staat gepland voor het einde van de huidige periode.",
+      "keep": "{plan} houden (annuleert een geplande overstap naar een kleiner abonnement)",
+      "kept": "De geplande wijziging is geannuleerd. Uw huidige abonnement loopt door."
     }
   },
   "accountPlan": {

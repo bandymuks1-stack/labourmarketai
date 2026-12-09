@@ -282,6 +282,9 @@ export function createStripeProvider(): BillingProvider {
     //               price to the period end, the next phase carries the
     //               smaller plan (and its metadata); then the schedule
     //               releases and the subscription simply continues.
+    //   keep      → the current plan chosen again: a pending downgrade
+    //               schedule is released, so the subscription continues on
+    //               today's plan; with nothing pending → no_pending_change.
     async changeSubscriptionPlan(
       input: ChangeSubscriptionPlanInput,
     ): Promise<ChangeSubscriptionPlanResult> {
@@ -300,6 +303,14 @@ export function createStripeProvider(): BillingProvider {
         };
         const scheduleId =
           typeof sub.schedule === "string" ? sub.schedule : (sub.schedule?.id ?? null);
+
+        if (input.direction === "keep") {
+          if (!scheduleId) return { ok: false, reason: "no_pending_change" };
+          await stripe.subscriptionSchedules.release(scheduleId, {}, {
+            idempotencyKey: `${input.idempotencyKey}_release`,
+          });
+          return { ok: true, effective: "now", effectiveAt: null };
+        }
 
         if (input.direction === "upgrade") {
           if (scheduleId) {

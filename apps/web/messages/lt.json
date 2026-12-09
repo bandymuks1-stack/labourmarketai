@@ -11677,7 +11677,9 @@
       "error": "Nepavyko pakeisti plano",
       "note": "Didesnis planas įsigalioja iš karto, o Stripe priskaičiuoja skirtumą už likusį laikotarpį. Mažesnis planas įsigalioja apmokėto laikotarpio pabaigoje. Niekas, ką įrašėte, neištrinama.",
       "doneNow": "Planas pakeistas. Jis čia atsiras, kai mokėjimų tiekėjas patvirtins.",
-      "donePeriodEnd": "Pakeitimas suplanuotas dabartinio laikotarpio pabaigai."
+      "donePeriodEnd": "Pakeitimas suplanuotas dabartinio laikotarpio pabaigai.",
+      "keep": "Likti plane „{plan}“ (atšaukia suplanuotą perėjimą į mažesnį planą)",
+      "kept": "Suplanuotas pakeitimas atšauktas. Dabartinis planas tęsiasi."
     }
   },
   "accountPlan": {

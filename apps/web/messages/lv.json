@@ -2684,7 +2684,9 @@
       "error": "Plānu neizdevās mainīt",
       "note": "Lielāks plāns stājas spēkā uzreiz, un Stripe aprēķina starpību par atlikušo periodu. Mazāks plāns stājas spēkā apmaksātā perioda beigās. Nekas no ierakstītā netiek dzēsts.",
       "doneNow": "Plāns ir mainīts. Tas šeit parādīsies, kad maksājumu pakalpojumu sniedzējs to apstiprinās.",
-      "donePeriodEnd": "Izmaiņas ir ieplānotas pašreizējā perioda beigās."
+      "donePeriodEnd": "Izmaiņas ir ieplānotas pašreizējā perioda beigās.",
+      "keep": "Palikt plānā {plan} (atceļ ieplānoto pāreju uz mazāku plānu)",
+      "kept": "Ieplānotās izmaiņas ir atceltas. Pašreizējais plāns turpinās."
     }
   },
   "structuredDemand": {

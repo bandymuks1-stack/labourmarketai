@@ -11213,7 +11213,9 @@
       "error": "Planen kunne ikke skiftes",
       "note": "En opgradering gælder med det samme, og Stripe opkræver forskellen for resten af perioden. En mindre plan gælder fra udløbet af den betalte periode. Intet, du har registreret, slettes.",
       "doneNow": "Planen er skiftet. Den vises her, når betalingsudbyderen har bekræftet den.",
-      "donePeriodEnd": "Skiftet er planlagt til udløbet af den aktuelle periode."
+      "donePeriodEnd": "Skiftet er planlagt til udløbet af den aktuelle periode.",
+      "keep": "Behold {plan} (annullerer et planlagt skift til en mindre plan)",
+      "kept": "Det planlagte skift er annulleret. Din nuværende plan fortsætter."
     }
   },
   "accountPlan": {

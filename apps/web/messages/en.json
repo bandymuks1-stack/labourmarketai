@@ -11677,7 +11677,9 @@
       "error": "Could not change the plan",
       "note": "An upgrade applies now and Stripe charges the difference for the rest of the period. A move to a smaller plan applies at the end of the paid period. Nothing you have recorded is deleted.",
       "doneNow": "Plan changed. It shows here once the payment provider confirms it.",
-      "donePeriodEnd": "The change is scheduled for the end of the current period."
+      "donePeriodEnd": "The change is scheduled for the end of the current period.",
+      "keep": "Keep {plan} (cancels a scheduled move to a smaller plan)",
+      "kept": "The scheduled change is cancelled. Your current plan continues."
     }
   },
   "accountPlan": {
