@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { AudienceFacts, type AudienceFactsCopy } from "@/components/marketing/audience-facts";
 import { BenefitCards } from "@/components/marketing/benefit-cards";
 import { PageHero } from "@/components/marketing/page-hero";
 import { INSTITUTION_DOOR_NEXT } from "@/lib/marketing/public-doors";
@@ -9,14 +8,14 @@ import { buildPageMetadataFor } from "@/lib/seo/metadata";
 
 /**
  * FOR EDUCATION INSTITUTIONS — the page the institution sign-up door had no
- * "learn more" for (owner P0 2026-11-13: an institution could choose the door
- * and could not tell what it would be able to do).
+ * "learn more" for (owner P0 2026-11-13).
  *
- * Every card states a function that works in production today (function
- * register rows 11.1–11.7). What does not work or is not built (11.9–11.10; 11.8 is live since 2026-11-29)
- * is named under "not available yet" and promised nowhere. The CTA is the
- * SAME destination as the landing's institution door: organisation setup with
- * the training-provider capability preselected.
+ * The same structure as the sibling audience pages: hero + benefit cards.
+ * Every card states a function that is LIVE_VERIFIED in the function register
+ * (rows 11.1, 11.2, 11.5, 11.6, 11.7); nothing that is not built is named
+ * (decisions 0032 and 0034: no limits list, no how-to text, one screen). The
+ * CTA is the SAME destination as the landing's institution door: organisation
+ * setup with the training-provider capability preselected.
  */
 export async function generateMetadata({
   params,
@@ -36,7 +35,6 @@ export default async function ForEducationPage({
   setRequestLocale(locale);
   const t = await getTranslations("pages.education");
   const benefits = t.raw("benefits") as { title: string; body: string }[];
-  const facts = t.raw("facts") as AudienceFactsCopy;
 
   return (
     <>
@@ -52,7 +50,6 @@ export default async function ForEducationPage({
         ctaAudience="education"
       />
       <BenefitCards items={benefits} />
-      <AudienceFacts copy={facts} />
     </>
   );
 }

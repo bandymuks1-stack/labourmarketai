@@ -5305,7 +5305,7 @@
         "line1": "Zo ziet de stroom",
         "line2": "van kansen eruit."
       },
-      "subcopy": "Plaats wat elk project nodig heeft en zie een uitlegbare geschiktheidsrichting van beschikbare werknemers en bureaus.",
+      "subcopy": "Plaats wat elk project nodig heeft en zie uitlegbare fit-richting van beschikbare werknemers en uitzendbureaus — binnen uren, niet weken.",
       "bullets": [
         "Project + locatie — baken elke behoefte precies af.",
         "Aantal mensen — hoeveel u van elke rol nodig heeft.",
@@ -5330,8 +5330,8 @@
           "desc": "Benader de mensen die u wilt — zonder poortwachter."
         },
         {
-          "title": "Beslis",
-          "desc": "Kies met wie u contact opneemt en zet zelf de volgende stap."
+          "title": "Sneller aannemen",
+          "desc": "Vul rollen in dagen, met verantwoorde beslissingen."
         }
       ]
     },
@@ -5359,41 +5359,11 @@
     },
     "cta": {
       "headline": {
-        "line1": "Beschrijf het werk,",
-        "line2": "zie wie past."
+        "line1": "Stop met weken wachten",
+        "line2": "om een rol te vullen."
       },
       "subcopy": "Maak een bedrijfsaccount aan, plaats een personeelsbehoefte en zie welke beschikbare werknemers erbij passen.",
       "button": "Maak een bedrijfsaccount aan"
-    },
-    "features": {
-      "eyebrow": "Waarom bedrijven",
-      "headline": "Aanbod waarmee u aan de slag kunt",
-      "items": [
-        {
-          "title": "Uitlegbare fit-richting",
-          "desc": "Elk fit-signaal toont de redenen erachter."
-        },
-        {
-          "title": "Mensen en bureaukandidaten op één plek",
-          "desc": "Beschikbare werknemers en kandidaten van gekoppelde bureaus voor dezelfde behoefte, naast elkaar."
-        },
-        {
-          "title": "Geen ondoorzichtige tussenpersonen",
-          "desc": "U ziet en bezit de relatie."
-        },
-        {
-          "title": "Vaardigheidsrecords + fit-signalen",
-          "desc": "Neem aan op basis van records, niet op basis van claims."
-        },
-        {
-          "title": "Aanbodsignalen",
-          "desc": "Zie de opgegeven beschikbaarheid van werknemers terwijl profielen worden bijgewerkt."
-        },
-        {
-          "title": "Direct contact",
-          "desc": "U bezit de relatie met de werknemer."
-        }
-      ]
     }
   },
   "agencies": {
@@ -5405,10 +5375,10 @@
       },
       "subcopy": "Beheer uw werknemers, koppel ze aan klantbehoeften en bemiddel kennismakingen — zonder zicht of controle te verliezen.",
       "bullets": [
-        "Overzicht — iedere persoon die u beheert, met de koppelstatus.",
-        "Beschikbaarheid — zoals elke persoon die zelf heeft opgegeven.",
-        "Klantbehoeften — de behoeften die gekoppelde klanten met u hebben gedeeld.",
-        "Voorstellen — de kandidaten die u hebt voorgesteld en de beslissing van elke klant."
+        "Poolomvang — elke beheerde werknemer in één oogopslag.",
+        "Verdeling per vak — capaciteit per vaardigheid, zoals opgegeven in profielen.",
+        "Opdrachtstatus — Actief, In afwachting, Beschikbaar.",
+        "Meerdere klanten — plaats de juiste mensen bij verschillende klanten."
       ]
     },
     "journey": {
@@ -5424,12 +5394,12 @@
           "desc": "Stuur uw mensen naar openstaande rollen bij klanten."
         },
         {
-          "title": "Stel kandidaten voor",
-          "desc": "Stel mensen voor bij een gedeelde behoefte en volg de beslissing van de klant."
+          "title": "Beheer opdrachten",
+          "desc": "Volg actief, in afwachting en beschikbaar."
         },
         {
-          "title": "Voeg klanten toe",
-          "desc": "Nodig meer klantbedrijven uit naarmate uw werk groeit."
+          "title": "Laat uw pool groeien",
+          "desc": "Voeg capaciteit toe waar de vraag stijgt."
         }
       ]
     },
@@ -5447,11 +5417,11 @@
         },
         {
           "q": "Kunnen we de zichtbaarheid van werknemers bepalen?",
-          "a": "Elke persoon bepaalt zelf of werkgevers het profiel kunnen vinden — het staat aan of uit en kan altijd worden gewijzigd. Zichtbaarheidsinstellingen per klant zijn nog niet beschikbaar."
+          "a": "Ja — openbaar, alleen voor uitzendbureaus of direct, per werknemer en per vraag."
         },
         {
           "q": "Kan één werknemer meerdere klanten bedienen?",
-          "a": "Ja — je kunt dezelfde persoon voorstellen bij behoeften van meerdere klanten. Het platform voorkomt dubbele boekingen nog niet voor je, dus controleer de beschikbaarheid voordat je iemand voorstelt."
+          "a": "Ja, met registratie van de opdrachtstatus zodat niets dubbel wordt geboekt."
         }
       ]
     },
@@ -5462,36 +5432,6 @@
       },
       "subcopy": "Maak een uitzendbureau-account en beheer uw pool in één werkruimte.",
       "button": "Maak een uitzendbureau-account"
-    },
-    "features": {
-      "eyebrow": "Waarom uitzendbureaus",
-      "headline": "Meer slagkracht, geen controleverlies",
-      "items": [
-        {
-          "title": "Beheer uw pool",
-          "desc": "Werknemers, beschikbaarheid en status op één plek."
-        },
-        {
-          "title": "Werk met klantbehoeften",
-          "desc": "Klanten delen behoeften met u; u stelt kandidaten voor en ziet de beslissing van de klant."
-        },
-        {
-          "title": "Gerichte matching",
-          "desc": "Plaats de juiste mensen sneller."
-        },
-        {
-          "title": "Eerst toestemming",
-          "desc": "Het profiel van een persoon is alleen zichtbaar voor werkgevers als die persoon dat toestaat."
-        },
-        {
-          "title": "Meerdere talen",
-          "desc": "De werkruimte is beschikbaar in meerdere talen."
-        },
-        {
-          "title": "Werkgeschiedenis",
-          "desc": "Aantekeningen in het Werkjournaal bouwen de geschiedenis van elke persoon op."
-        }
-      ]
     }
   },
   "nav": {
@@ -5642,8 +5582,8 @@
       "subcopy": "Eén profiel – echte vraag vindt u over de grens.",
       "benefits": [
         {
-          "title": "Eén profiel, over grenzen heen",
-          "body": "Onderhoud één avatar met door aantekeningen onderbouwde vaardigheden en beschikbaarheid — zichtbaar voor geregistreerde werkgevers wanneer u dat toestaat."
+          "title": "Eén profiel, elke markt",
+          "body": "Onderhoud één avatar met door records onderbouwde vaardigheden en beschikbaarheid — zichtbaar voor geregistreerde werkgevers over de grens."
         },
         {
           "title": "Echte vraag",
@@ -5659,32 +5599,7 @@
         }
       ],
       "screenshot": "Werknemer-avatarflow",
-      "cta": "Maak gratis profiel",
-      "facts": {
-        "headline": "Start, kosten en grenzen",
-        "items": [
-          {
-            "title": "Voor wie",
-            "body": "Mensen die werken of willen werken, in elk beroep: werknemers, specialisten, freelancers en studenten."
-          },
-          {
-            "title": "Zo begint u",
-            "body": "Maak een gratis account aan, open de link die we naar uw e-mailadres sturen en vul daarna het korte profiel in. Daarna kunt u uw eerste werkdag vastleggen of open personeelsbehoeften bekijken."
-          },
-          {
-            "title": "Wat is gratis",
-            "body": "Het profiel, het Werkjournaal, het levende cv en interesse tonen in werk zijn gratis."
-          },
-          {
-            "title": "Betaalde diensten",
-            "body": "Er wordt geen betaald abonnement voor werknemers verkocht."
-          },
-          {
-            "title": "Nog niet beschikbaar",
-            "body": "Spraakinvoer voor het Werkjournaal en automatische vertaling van berichten zijn nog niet beschikbaar."
-          }
-        ]
-      }
+      "cta": "Maak gratis profiel"
     },
     "companies": {
       "eyebrow": "Voor bedrijven",
@@ -5782,38 +5697,13 @@
             "Werknemers, bedrijven en bureaus gebruiken hetzelfde platform. Is er nog geen passende partner, dan zeggen we dat — we verzinnen geen match."
           ]
         }
-      },
-      "facts": {
-        "headline": "Start, kosten en grenzen",
-        "items": [
-          {
-            "title": "Voor wie",
-            "body": "Bedrijven en werkgevers in elke sector die mensen nodig hebben voor concreet werk."
-          },
-          {
-            "title": "Zo begint u",
-            "body": "Beschrijf een behoefte zonder account, of maak een gratis account aan, richt uw organisatie in en plaats de behoefte vanuit uw werkruimte."
-          },
-          {
-            "title": "Wat is gratis",
-            "body": "Eén open behoefte per organisatie, het teamoverzicht, projecten en het beoordelen van werkaantekeningen zijn gratis."
-          },
-          {
-            "title": "Betaalde diensten",
-            "body": "Voor meer dan één open behoefte tegelijk is het organisatieabonnement nodig. De prijspagina beschrijft het en laat zien of het nu besteld kan worden."
-          },
-          {
-            "title": "Nog niet beschikbaar",
-            "body": "Automatische vertaling van berichten en pushmeldingen zijn nog niet beschikbaar."
-          }
-        ]
       }
     },
     "agencies": {
       "eyebrow": "Voor uitzendbureaus",
       "title": "Uw pool,",
       "titleAccent": "in beweging.",
-      "subcopy": "Houd uw mensen in één overzicht, koppel met klantbedrijven en stel kandidaten voor bij de behoeften die zij delen — alles op één plek.",
+      "subcopy": "Beheer uw werknemers, plaats vraag namens klanten en verzorg introducties — alles op één plek.",
       "benefits": [
         {
           "title": "Beheer uw pool",
@@ -5824,37 +5714,12 @@
           "body": "Deel klantbehoeften en plaats sneller de juiste mensen met uitlegbare fit-richting."
         },
         {
-          "title": "Klantkoppelingen",
-          "body": "Nodig een klantbedrijf uit. Na de koppeling deelt de klant een behoefte met u en stelt u er kandidaten voor."
+          "title": "Zichtbaarheidsinstellingen",
+          "body": "Kies wat openbaar, alleen voor uitzendbureaus of direct is — u bepaalt de zichtbaarheid."
         }
       ],
       "screenshot": "Uitzendbureau-modusflow",
-      "cta": "Maak een uitzendbureau-account aan",
-      "facts": {
-        "headline": "Start, kosten en grenzen",
-        "items": [
-          {
-            "title": "Voor wie",
-            "body": "Uitzend- en wervingsbureaus en andere organisaties die mensen leveren, in elke sector."
-          },
-          {
-            "title": "Zo begint u",
-            "body": "Maak een account aan — de optie bureau is al geselecteerd — en richt uw organisatie in als uitzendbureau. Nodig daarna een klantbedrijf uit of voeg uw mensen toe aan het overzicht."
-          },
-          {
-            "title": "Wat is gratis",
-            "body": "Het bureau-account, het overzicht van uw mensen, klantkoppelingen en het voorstellen van kandidaten zijn gratis. Eén eigen open behoefte is gratis."
-          },
-          {
-            "title": "Betaalde diensten",
-            "body": "Er is geen bureautarief en er wordt er geen verkocht. Voor meer dan één eigen open behoefte is het organisatieabonnement nodig dat op de prijspagina staat beschreven."
-          },
-          {
-            "title": "Nog niet beschikbaar",
-            "body": "Bureaucommissies, samenwerking tussen bureaus en zichtbaarheidsinstellingen per klant zijn nog niet beschikbaar."
-          }
-        ]
-      }
+      "cta": "Maak een uitzendbureau-account aan"
     },
     "createCv": {
       "eyebrow": "Gratis cv-maker",
@@ -5901,109 +5766,51 @@
       "eyebrow": "Voor onderwijsinstellingen",
       "title": "Opleidingen, groepen en praktijk",
       "titleAccent": "in één werkruimte.",
-      "subcopy": "Voor scholen, hogescholen, universiteiten en opleiders: maak opleidingen en groepen aan, beoordeel de praktijk die uw lerenden vastleggen, erken competenties en exporteer een rapport.",
+      "subcopy": "Volg de praktijk van uw lerenden en erken wat ze kunnen.",
       "cta": "Maak een instellingsaccount",
       "benefits": [
         {
           "title": "Opleidingen en groepen",
-          "body": "Maak uw opleidingen aan en open een groep per instroom. De gegevens van een opleiding kunt u later aanpassen."
+          "body": "Maak opleidingen, open een groep per instroom en nodig lerenden uit of accepteer hun verzoek om deel te nemen."
         },
         {
-          "title": "Lerenden",
-          "body": "Nodig lerenden uit of accepteer het verzoek van een lerende om bij een groep te komen. Een verzoek geeft geen toegang totdat uw bevoegde medewerker het accepteert."
-        },
-        {
-          "title": "Vastgelegde praktijk",
-          "body": "Lerenden leggen hun praktijkdagen vast in hun eigen Werkjournaal. Uw bevoegde medewerker bekijkt elke aantekening en tekent die af."
+          "title": "Afgetekende praktijk",
+          "body": "Lerenden leggen praktijkdagen vast in hun Werkjournaal; uw bevoegde medewerker tekent elke dag af."
         },
         {
           "title": "Erkenning van competenties",
-          "body": "Leg een erkenning vast op basis van praktijk die u hebt afgetekend. Het is een apart besluit van uw beoordelaar, nooit automatisch, en de lerende ziet het."
+          "body": "Uw beoordelaar legt een erkenning vast op basis van afgetekende praktijk. De lerende ziet die."
         },
         {
-          "title": "Rapport over vraag en resultaten",
-          "body": "Bekijk open vacatures in de richtingen waarvoor uw opleidingen opleiden en de resultaten van uw lerenden, en exporteer het rapport als bestand."
+          "title": "Resultatenrapport",
+          "body": "Bekijk de resultaten van uw lerenden en exporteer het rapport."
         }
-      ],
-      "facts": {
-        "headline": "Start, kosten en grenzen",
-        "items": [
-          {
-            "title": "Voor wie",
-            "body": "Scholen, hogescholen, universiteiten en andere opleiders, in elk vakgebied."
-          },
-          {
-            "title": "Zo begint u",
-            "body": "Maak een account aan en open de link die we naar uw e-mailadres sturen. Vul het korte profiel in en richt daarna uw organisatie in — de optie opleider is al geselecteerd. Open ‘Opleiding’ in de werkruimte van uw organisatie en maak uw eerste opleiding aan."
-          },
-          {
-            "title": "Wat is gratis",
-            "body": "Het instellingsaccount, opleidingen, groepen, praktijkbeoordeling, erkenning van competenties en het rapport zijn gratis."
-          },
-          {
-            "title": "Betaalde diensten",
-            "body": "Er is geen betaald abonnement voor onderwijsinstellingen en geen van deze functies vereist er een. Het organisatieabonnement op de prijspagina gaat alleen over open personeelsbehoeften."
-          },
-          {
-            "title": "Nog niet beschikbaar",
-            "body": "Formele erkenning van eerder verworven competenties is nog niet beschikbaar. Een hier vastgelegde erkenning is geen door de overheid erkende kwalificatie."
-          }
-        ]
-      }
+      ]
     },
     "serviceProviders": {
       "eyebrow": "Voor dienstverleners en teams",
       "title": "Bied uw dienst aan",
       "titleAccent": "en beantwoord echte aanvragen.",
-      "subcopy": "Voor zelfstandige specialisten, ploegen en dienstverlenende bedrijven in elk vakgebied: publiceer wat u doet, ontvang aanvragen, beantwoord ze en bewaar voorstellen en contracten op één plek.",
+      "subcopy": "Specialisten, ploegen en dienstverleners in elk vakgebied: diensten, aanvragen, voorstellen en contracten op één plek.",
       "cta": "Maak een gratis account",
       "benefits": [
         {
-          "title": "Publiceer een dienstaanbod",
-          "body": "Beschrijf een dienst die u levert en publiceer die zodra hij klaar is. U kunt hem op elk moment pauzeren of intrekken."
+          "title": "Dienstaanbod",
+          "body": "Publiceer wat u doet. Ingelogde leden vinden het in de gedeelde zoekfunctie."
         },
         {
-          "title": "Ontvang en beantwoord aanvragen",
-          "body": "Een klant stuurt een aanvraag naar uw aanbod. U accepteert of weigert die; er is niets afgesproken totdat u antwoordt."
-        },
-        {
-          "title": "Eén gedeelde zoekfunctie",
-          "body": "Gepubliceerde diensten en advertenties verschijnen in de gedeelde zoekfunctie die ingelogde leden gebruiken, naast personeelsbehoeften."
+          "title": "Aanvragen",
+          "body": "Accepteer of weiger elke aanvraag voor uw aanbod."
         },
         {
           "title": "Voorstellen en contracten",
-          "body": "Stel een commercieel voorstel op, markeer het als verzonden of geaccepteerd en bewaar een contractregistratie met de status. Het is een registratie, geen elektronische handtekening."
+          "body": "Stel een commercieel voorstel op en bewaar een contractregistratie met de status."
         },
         {
-          "title": "Schat een klus in",
-          "body": "Bepaal de omvang van een klus met de projectkostencalculator: arbeidsuren, materialen, materieel en reizen, met uw eigen cijfers."
+          "title": "Kostenraming",
+          "body": "Bereken een klus met de projectkostencalculator: uren, materialen, materieel en reizen."
         }
-      ],
-      "facts": {
-        "headline": "Start, kosten en grenzen",
-        "items": [
-          {
-            "title": "Voor wie",
-            "body": "Zelfstandige specialisten, ploegen en dienstverlenende bedrijven, in elk vak of beroep."
-          },
-          {
-            "title": "Zo begint u",
-            "body": "Maak een account aan en open de link die we naar uw e-mailadres sturen. Vul het korte profiel in; daarna komt u bij uw dienstenaanbod uit en kunt u het eerste aanbod schrijven."
-          },
-          {
-            "title": "Wat is gratis",
-            "body": "Het account, dienstaanbod, aanvragen, voorstellen, contractregistraties en de calculator zijn gratis."
-          },
-          {
-            "title": "Betaalde diensten",
-            "body": "Om diensten aan te bieden is geen betaalde dienst nodig en er wordt er ook geen voor verkocht. Het platform verwerkt geen betalingen tussen u en uw klant."
-          },
-          {
-            "title": "Nog niet beschikbaar",
-            "body": "Beoordelingen, annulering en geschilafhandeling voor dienstorders, het bestellen van goederen, logistiek en een openbare bedrijfspagina zijn nog niet beschikbaar."
-          }
-        ]
-      }
+      ]
     }
   },
   "pricing": {

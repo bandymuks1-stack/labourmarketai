@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { AudienceFacts, type AudienceFactsCopy } from "@/components/marketing/audience-facts";
 import { BenefitCards } from "@/components/marketing/benefit-cards";
 import { PageHero } from "@/components/marketing/page-hero";
 import { buildPageMetadataFor } from "@/lib/seo/metadata";
@@ -10,10 +9,11 @@ import { buildPageMetadataFor } from "@/lib/seo/metadata";
  * FOR SERVICE PROVIDERS AND TEAMS — independent specialists, crews and
  * service companies in ANY field (never one trade; axiom A-13).
  *
- * Every card states a function that works in production today (function
- * register rows 6.1, 6.3, 6.6, 6.10). What is not built (6.13, 6.14, 6.21,
- * 6.23) is named under "not available yet". The CTA lands on the person's
- * own service offerings after sign-up — the first useful action.
+ * The same structure as the sibling audience pages: hero + benefit cards.
+ * Every card states a function that is LIVE_VERIFIED in the function register
+ * (rows 6.1, 6.3, 6.6, 6.10); nothing that is not built is named (decisions
+ * 0032 and 0034). The CTA lands on the person's own service offerings after
+ * sign-up — the first useful action.
  */
 const SERVICES_AFTER_SIGNUP = "/dashboard/services";
 
@@ -35,7 +35,6 @@ export default async function ForServiceProvidersPage({
   setRequestLocale(locale);
   const t = await getTranslations("pages.serviceProviders");
   const benefits = t.raw("benefits") as { title: string; body: string }[];
-  const facts = t.raw("facts") as AudienceFactsCopy;
 
   return (
     <>
@@ -51,7 +50,6 @@ export default async function ForServiceProvidersPage({
         ctaAudience="service_providers"
       />
       <BenefitCards items={benefits} />
-      <AudienceFacts copy={facts} />
     </>
   );
 }

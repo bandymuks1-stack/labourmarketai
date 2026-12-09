@@ -71,7 +71,6 @@ export async function generateMetadata({
     description: t("metaDescription"),
   });
 }
-import { AudienceFacts, type AudienceFactsCopy } from "@/components/marketing/audience-facts";
 import { PageHero } from "@/components/marketing/page-hero";
 import { RoleEnrichment } from "@/components/marketing/role-enrichment";
 
@@ -119,7 +118,6 @@ export default async function ForCompaniesPage({
           </Link>
         </Card>
       </section>
-      <AudienceFacts copy={t.raw("facts") as AudienceFactsCopy} />
       {/* The B2B intent versions, linked from the page they belong to (not only
           the sitemap): a crew or subcontractor, or a staffing partner. */}
       <section className="mx-auto max-w-container px-6 pb-12 sm:px-12" data-testid="companies-need-links">

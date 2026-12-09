@@ -376,7 +376,7 @@ export const PRODUCT_SURFACES: readonly SurfaceDeclaration[] = [
     // an explanation before a door; it blocks no path and requires nothing.
     originAxiom: "A-04",
     purpose:
-      "The public page an education institution reads before choosing its sign-up door: which functions work today (programmes, groups, practice review, competency recognition, report), how to start, what is free, and what is not available yet.",
+      "The public page an education institution reads before choosing its sign-up door: which functions work today (programmes, groups, practice sign-off, competency recognition, outcomes report).",
     whyNotChat:
       "There is no conversation before authentication. The reader is an anonymous visitor deciding whether to sign up; nothing exists yet for an assistant to act on. After sign-up the assistant and the workspace take over.",
     whyNotExistingComponent:
@@ -441,7 +441,7 @@ export const PRODUCT_SURFACES: readonly SurfaceDeclaration[] = [
     // an explanation before a door; it blocks no path and requires nothing.
     originAxiom: "A-04",
     purpose:
-      "The public page an independent specialist, crew or service company reads before signing up: which functions work today (service offerings, requests, shared search, proposals and contracts, cost calculator), how to start, what is free, and what is not available yet.",
+      "The public page an independent specialist, crew or service company reads before signing up: which functions work today (service offerings, requests, shared search, proposals and contracts, cost calculator).",
     whyNotChat:
       "There is no conversation before authentication. The reader is an anonymous visitor deciding whether to sign up; nothing exists yet for an assistant to act on. After sign-up the assistant and the workspace take over.",
     whyNotExistingComponent:

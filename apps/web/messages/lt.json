@@ -5305,7 +5305,7 @@
         "line1": "Štai kaip atrodo",
         "line2": "galimybių srautas."
       },
-      "subcopy": "Paskelbkite, ko reikia kiekvienam projektui, ir matykite paaiškinamą laisvų darbuotojų bei agentūrų tinkamumo kryptį.",
+      "subcopy": "Nurodykite, ko reikia kiekvienam projektui, ir matykite paaiškinamą atitikimo kryptį iš laisvų darbuotojų ir agentūrų — per valandas, ne savaites.",
       "bullets": [
         "Projektas + vieta — tiksliai apibrėžkite poreikį.",
         "Žmonių skaičius — kiek kiekvienos pareigybės reikia.",
@@ -5330,8 +5330,8 @@
           "desc": "Susisiekite su norimais žmonėmis — be tarpininko."
         },
         {
-          "title": "Nuspręskite",
-          "desc": "Pasirinkite, su kuo susisiekti, ir kitą žingsnį ženkite patys."
+          "title": "Samdykite greičiau",
+          "desc": "Užpildykite pareigybes per dienas, atsekamai."
         }
       ]
     },
@@ -5359,41 +5359,11 @@
     },
     "cta": {
       "headline": {
-        "line1": "Aprašykite darbą –",
-        "line2": "matykite, kas tinka."
+        "line1": "Nustokite laukti savaites",
+        "line2": "kol užpildysite pareigybę."
       },
       "subcopy": "Sukurkite įmonės paskyrą, paskelbkite darbo poreikį ir matykite, kurie prieinami darbuotojai jį atitinka.",
       "button": "Sukurti įmonės paskyrą"
-    },
-    "features": {
-      "eyebrow": "Kodėl įmonės",
-      "headline": "Pasiūla, su kuria galima veikti",
-      "items": [
-        {
-          "title": "Paaiškinama atitikimo kryptis",
-          "desc": "Kiekvienas atitikimo signalas pateikia priežastis."
-        },
-        {
-          "title": "Žmonės ir agentūrų kandidatai vienoje vietoje",
-          "desc": "Laisvi darbuotojai ir prisijungusių agentūrų pasiūlyti kandidatai tam pačiam poreikiui – greta."
-        },
-        {
-          "title": "Be neskaidrių tarpininkų",
-          "desc": "Jūs matote ir valdote santykį."
-        },
-        {
-          "title": "Įgūdžių įrašai + atitikimo signalai",
-          "desc": "Samdykite pagal įrašus, ne pažadus."
-        },
-        {
-          "title": "Pasiūlos signalai",
-          "desc": "Matykite deklaruotą darbuotojų prieinamumą, kai profiliai atnaujinami."
-        },
-        {
-          "title": "Tiesioginis kontaktas",
-          "desc": "Santykis su darbuotoju priklauso jums."
-        }
-      ]
     }
   },
   "agencies": {
@@ -5405,10 +5375,10 @@
       },
       "subcopy": "Valdykite darbuotojus, susiekite juos su klientų poreikiu ir tarpininkaukite — neprarandant matomumo ir kontrolės.",
       "bullets": [
-        "Sąrašas – kiekvienas jūsų valdomas žmogus ir jo ryšio būsena.",
-        "Prieinamumas – toks, kokį nurodė pats žmogus.",
-        "Klientų poreikiai – poreikiai, kuriais su jumis pasidalino prisijungę klientai.",
-        "Pasiūlymai – jūsų pasiūlyti kandidatai ir kiekvieno kliento sprendimas."
+        "Rezervo dydis — visi kuruojami darbuotojai iškart.",
+        "Pasiskirstymas pagal profesiją — pajėgumas pagal įgūdį.",
+        "Paskyrimų būsena — Aktyvūs, Laukiantys, Laisvi.",
+        "Keli klientai — tinkami žmonės skirtingiems klientams."
       ]
     },
     "journey": {
@@ -5424,12 +5394,12 @@
           "desc": "Priderinkite žmones prie klientų poreikių."
         },
         {
-          "title": "Siūlykite kandidatus",
-          "desc": "Siūlykite žmones pasidalintam poreikiui ir sekite kliento sprendimą."
+          "title": "Valdykite paskyrimus",
+          "desc": "Sekite aktyvius, laukiančius ir laisvus."
         },
         {
-          "title": "Pridėkite klientų",
-          "desc": "Kvieskite daugiau įmonių klienčių, kai darbo daugėja."
+          "title": "Auginkite savo rezervą",
+          "desc": "Pridėkite pajėgumo, kur auga paklausa."
         }
       ]
     },
@@ -5447,11 +5417,11 @@
         },
         {
           "q": "Ar galime valdyti darbuotojų matomumą?",
-          "a": "Kiekvienas žmogus pats sprendžia, ar darbdaviai gali rasti jo profilį – tai įjungta arba išjungta, ir jis gali bet kada pakeisti. Matomumo nustatymai atskiram klientui dar neveikia."
+          "a": "Taip — vieša, tik agentūroms ar tiesioginė, kiekvienam darbuotojui ir poreikiui."
         },
         {
           "q": "Ar darbuotojas gali aptarnauti kelis klientus?",
-          "a": "Taip – tą patį žmogų galite siūlyti kelių klientų poreikiams. Platforma kol kas neapsaugo nuo dvigubo užimtumo, todėl prieš siūlydami patikrinkite prieinamumą."
+          "a": "Taip, su paskyrimų būsenos sekimu, kad nebūtų dvigubų rezervacijų."
         }
       ]
     },
@@ -5462,36 +5432,6 @@
       },
       "subcopy": "Sukurkite agentūros paskyrą ir valdykite savo darbuotojų grupę vienoje darbo erdvėje.",
       "button": "Sukurti agentūros paskyrą"
-    },
-    "features": {
-      "eyebrow": "Kodėl agentūros",
-      "headline": "Svertas, ne kontrolės praradimas",
-      "items": [
-        {
-          "title": "Valdykite rezervą",
-          "desc": "Darbuotojai, prieinamumas ir būsena vienoje vietoje."
-        },
-        {
-          "title": "Dirbkite su klientų poreikiais",
-          "desc": "Klientai dalijasi poreikiais su jumis; jūs siūlote kandidatus ir matote kliento sprendimą."
-        },
-        {
-          "title": "Atitikimo kryptis",
-          "desc": "Greičiau įdarbinkite tinkamus."
-        },
-        {
-          "title": "Pirmiausia sutikimas",
-          "desc": "Žmogaus profilis darbdaviams matomas tik tada, kai pats žmogus tai leidžia."
-        },
-        {
-          "title": "Kelios kalbos",
-          "desc": "Darbo erdvė veikia keliomis kalbomis."
-        },
-        {
-          "title": "Darbo istorija",
-          "desc": "Darbo žurnalo įrašai kuria kiekvieno žmogaus istoriją."
-        }
-      ]
     }
   },
   "nav": {
@@ -5642,8 +5582,8 @@
       "subcopy": "Vienas profilis – reali paklausa jus randa ir kitose šalyse.",
       "benefits": [
         {
-          "title": "Vienas profilis, per sienas",
-          "body": "Tvarkykite vieną avatarą su įrašais pagrįstais įgūdžiais ir prieinamumu – matomą registruotiems darbdaviams, kai patys tai leidžiate."
+          "title": "Vienas profilis visoms rinkoms",
+          "body": "Vienas avataras su įrašais paremtais įgūdžiais ir prieinamumu — matomas registruotiems darbdaviams įvairiose šalyse."
         },
         {
           "title": "Reali paklausa",
@@ -5659,32 +5599,7 @@
         }
       ],
       "screenshot": "Darbuotojo profilio srautas",
-      "cta": "Sukurti nemokamą profilį",
-      "facts": {
-        "headline": "Pradžia, kaina ir ribos",
-        "items": [
-          {
-            "title": "Kam skirta",
-            "body": "Žmonėms, kurie dirba arba nori dirbti, – bet kurios profesijos: darbuotojams, specialistams, laisvai samdomiems ir studentams."
-          },
-          {
-            "title": "Kaip pradėti",
-            "body": "Sukurkite nemokamą paskyrą ir atidarykite el. paštu atsiųstą nuorodą, tada užpildykite trumpą profilį. Po to galėsite užfiksuoti pirmąją darbo dieną arba peržiūrėti atvirus darbo poreikius."
-          },
-          {
-            "title": "Kas nemokama",
-            "body": "Profilis, Darbo žurnalas, gyvas CV ir susidomėjimo darbu pareiškimas yra nemokami."
-          },
-          {
-            "title": "Mokamos paslaugos",
-            "body": "Mokamas planas darbuotojams neparduodamas."
-          },
-          {
-            "title": "Dar neveikia",
-            "body": "Darbo žurnalo pildymas balsu ir automatinis žinučių vertimas dar neveikia."
-          }
-        ]
-      }
+      "cta": "Sukurti nemokamą profilį"
     },
     "companies": {
       "eyebrow": "Įmonėms",
@@ -5782,38 +5697,13 @@
             "Darbuotojai, įmonės ir agentūros naudojasi ta pačia platforma. Jei tinkamo partnerio dar nėra, taip ir pasakome — atitikmens neišgalvojame."
           ]
         }
-      },
-      "facts": {
-        "headline": "Pradžia, kaina ir ribos",
-        "items": [
-          {
-            "title": "Kam skirta",
-            "body": "Įmonėms ir darbdaviams bet kuriame sektoriuje, kuriems reikia žmonių konkrečiam darbui."
-          },
-          {
-            "title": "Kaip pradėti",
-            "body": "Aprašykite poreikį be paskyros arba sukurkite nemokamą paskyrą, sukurkite organizaciją ir paskelbkite poreikį savo darbo erdvėje."
-          },
-          {
-            "title": "Kas nemokama",
-            "body": "Vienas atviras poreikis organizacijai, komandos sąrašas, projektai ir darbo įrašų peržiūra yra nemokami."
-          },
-          {
-            "title": "Mokamos paslaugos",
-            "body": "Daugiau nei vienam atviram poreikiu vienu metu reikia organizacijos plano. Kainų puslapyje jis aprašytas ir nurodyta, ar jį šiuo metu galima užsisakyti."
-          },
-          {
-            "title": "Dar neveikia",
-            "body": "Automatinis žinučių vertimas ir tiesioginiai (push) pranešimai dar neveikia."
-          }
-        ]
       }
     },
     "agencies": {
       "eyebrow": "Agentūroms",
       "title": "Jūsų rezervas —",
       "titleAccent": "judantis.",
-      "subcopy": "Laikykite savo žmones viename sąraše, susijunkite su įmonėmis klientėmis ir siūlykite kandidatus jų pasidalintiems poreikiams – viskas vienoje vietoje.",
+      "subcopy": "Valdykite kuruojamus darbuotojus, skelbkite paklausą klientų vardu ir tarpininkaukite — viskas vienoje vietoje.",
       "benefits": [
         {
           "title": "Valdykite rezervą",
@@ -5824,37 +5714,12 @@
           "body": "Dalinkitės klientų poreikiais ir greičiau įdarbinkite tinkamus žmones su paaiškinama atitikimo kryptimi."
         },
         {
-          "title": "Ryšiai su klientais",
-          "body": "Pakvieskite įmonę klientę. Kai susijungsite, klientas pasidalins su jumis poreikiu, o jūs pasiūlysite jam kandidatus."
+          "title": "Matomumo valdymas",
+          "body": "Pasirinkite, kas vieša, tik agentūroms ar tiesioginė — matomumą valdote jūs."
         }
       ],
       "screenshot": "Agentūros režimo srautas",
-      "cta": "Sukurti agentūros paskyrą",
-      "facts": {
-        "headline": "Pradžia, kaina ir ribos",
-        "items": [
-          {
-            "title": "Kam skirta",
-            "body": "Įdarbinimo ir personalo atrankos agentūroms bei kitoms organizacijoms, tiekiančioms žmones, – bet kuriame sektoriuje."
-          },
-          {
-            "title": "Kaip pradėti",
-            "body": "Sukurkite paskyrą – agentūros pasirinkimas jau pažymėtas – ir sukurkite organizaciją kaip įdarbinimo agentūrą. Tada pakvieskite įmonę klientę arba įtraukite savo žmones į sąrašą."
-          },
-          {
-            "title": "Kas nemokama",
-            "body": "Agentūros paskyra, žmonių sąrašas, ryšiai su klientais ir kandidatų siūlymas yra nemokami. Vienas atviras nuosavas poreikis nemokamas."
-          },
-          {
-            "title": "Mokamos paslaugos",
-            "body": "Atskiro agentūrų tarifo nėra ir jis neparduodamas. Daugiau nei vienam atviram nuosavam poreikiui reikia organizacijos plano, aprašyto kainų puslapyje."
-          },
-          {
-            "title": "Dar neveikia",
-            "body": "Agentūrų komisiniai, agentūrų tarpusavio bendradarbiavimas ir matomumo nustatymai atskiram klientui dar neveikia."
-          }
-        ]
-      }
+      "cta": "Sukurti agentūros paskyrą"
     },
     "createCv": {
       "eyebrow": "Nemokamas CV kūrimas",
@@ -5901,109 +5766,51 @@
       "eyebrow": "Švietimo įstaigoms",
       "title": "Programos, grupės ir praktika",
       "titleAccent": "vienoje darbo erdvėje.",
-      "subcopy": "Mokykloms, kolegijoms, universitetams ir mokymo teikėjams: kurkite programas ir grupes, peržiūrėkite besimokančiųjų užfiksuotą praktiką, pripažinkite kompetencijas ir eksportuokite ataskaitą.",
+      "subcopy": "Sekite besimokančiųjų praktiką ir pripažinkite, ką jie moka.",
       "cta": "Sukurti įstaigos paskyrą",
       "benefits": [
         {
           "title": "Programos ir grupės",
-          "body": "Sukurkite programas ir kiekvienam priėmimui atidarykite grupę. Programos duomenis vėliau galima pataisyti."
+          "body": "Kurkite programas, kiekvienam priėmimui atidarykite grupę, kvieskite besimokančiuosius arba priimkite jų prašymus prisijungti."
         },
         {
-          "title": "Besimokantieji",
-          "body": "Pakvieskite besimokančiuosius arba priimkite jų pačių prašymą prisijungti prie grupės. Prašymas nesuteikia jokios prieigos, kol jo nepriima įstaigos įgaliotas asmuo."
-        },
-        {
-          "title": "Dokumentuota praktika",
-          "body": "Besimokantieji praktikos dienas fiksuoja savo Darbo žurnale. Įstaigos įgaliotas asmuo kiekvieną įrašą peržiūri ir patvirtina."
+          "title": "Pasirašyta praktika",
+          "body": "Besimokantieji praktikos dienas fiksuoja savo Darbo žurnale, o jūsų įgaliotas asmuo kiekvieną pasirašo."
         },
         {
           "title": "Kompetencijų pripažinimas",
-          "body": "Užregistruokite pripažinimą pagal įstaigos pasirašytą praktiką. Tai atskiras vertintojo sprendimas, niekada ne automatinis, ir besimokantysis jį mato."
+          "body": "Vertintojas užregistruoja pripažinimą pagal pasirašytą praktiką. Besimokantysis jį mato."
         },
         {
-          "title": "Paklausos ir rezultatų ataskaita",
-          "body": "Matykite atviras darbo vietas kryptyse, kurioms ruošia jūsų programos, ir besimokančiųjų rezultatus, o ataskaitą eksportuokite failu."
+          "title": "Rezultatų ataskaita",
+          "body": "Matykite besimokančiųjų rezultatus ir eksportuokite ataskaitą."
         }
-      ],
-      "facts": {
-        "headline": "Pradžia, kaina ir ribos",
-        "items": [
-          {
-            "title": "Kam skirta",
-            "body": "Mokykloms, kolegijoms, universitetams ir kitiems mokymo teikėjams – bet kurioje studijų ar mokymo srityje."
-          },
-          {
-            "title": "Kaip pradėti",
-            "body": "Sukurkite paskyrą ir atidarykite el. paštu atsiųstą nuorodą. Užpildykite trumpą profilį, tada sukurkite organizaciją – mokymo teikėjo pasirinkimas jau pažymėtas. Organizacijos darbo erdvėje atidarykite „Mokymai“ ir sukurkite pirmąją programą."
-          },
-          {
-            "title": "Kas nemokama",
-            "body": "Įstaigos paskyra, programos, grupės, praktikos peržiūra, kompetencijų pripažinimas ir ataskaita yra nemokami."
-          },
-          {
-            "title": "Mokamos paslaugos",
-            "body": "Švietimo įstaigoms mokamo plano nėra, ir nė viena iš šių funkcijų jo nereikalauja. Kainų puslapyje aprašytas organizacijos planas susijęs tik su atvirais darbo poreikiais."
-          },
-          {
-            "title": "Dar neveikia",
-            "body": "Formalus ankstesnio mokymosi įskaitymas dar neveikia. Čia užregistruotas pripažinimas nėra valstybės pripažinta kvalifikacija."
-          }
-        ]
-      }
+      ]
     },
     "serviceProviders": {
       "eyebrow": "Paslaugų teikėjams ir komandoms",
       "title": "Siūlykite savo paslaugą",
       "titleAccent": "ir atsakykite į tikras užklausas.",
-      "subcopy": "Savarankiškiems specialistams, brigadoms ir paslaugų įmonėms bet kurioje srityje: paskelbkite, ką darote, gaukite užklausas, atsakykite į jas ir laikykite pasiūlymus bei sutartis vienoje vietoje.",
+      "subcopy": "Specialistams, brigadoms ir paslaugų įmonėms bet kurioje srityje: paslaugos, užklausos, pasiūlymai ir sutartys vienoje vietoje.",
       "cta": "Sukurti nemokamą paskyrą",
       "benefits": [
         {
-          "title": "Paskelbkite paslaugos pasiūlymą",
-          "body": "Aprašykite teikiamą paslaugą ir paskelbkite, kai ji paruošta. Bet kada galima ją sustabdyti arba atsiimti."
+          "title": "Paslaugos pasiūlymas",
+          "body": "Paskelbkite, ką darote. Prisijungę nariai jį randa bendroje paieškoje."
         },
         {
-          "title": "Gaukite užklausas ir atsakykite",
-          "body": "Klientas atsiunčia užklausą jūsų pasiūlymui. Jūs ją priimate arba atmetate; kol neatsakėte, niekas nesutarta."
-        },
-        {
-          "title": "Viena bendra paieška",
-          "body": "Paskelbti pasiūlymai ir skelbimai rodomi bendroje paieškoje, kuria naudojasi prisijungę nariai, šalia darbo poreikių."
+          "title": "Užklausos",
+          "body": "Kiekvieną užklausą savo pasiūlymui priimkite arba atmeskite."
         },
         {
           "title": "Pasiūlymai ir sutartys",
-          "body": "Parenkite komercinį pasiūlymą, pažymėkite jį išsiųstu ar priimtu ir laikykite sutarties įrašą su jo būsena. Tai įrašas, o ne elektroninis parašas."
+          "body": "Parenkite komercinį pasiūlymą ir laikykite sutarties įrašą su jo būsena."
         },
         {
-          "title": "Įvertinkite darbą",
-          "body": "Įvertinkite darbo apimtį projekto sąnaudų skaičiuokle: darbo valandos, medžiagos, įranga ir kelionės – jūsų pačių skaičiais."
+          "title": "Kainos skaičiavimas",
+          "body": "Apskaičiuokite darbo kainą projekto sąnaudų skaičiuokle: valandos, medžiagos, įranga ir kelionės."
         }
-      ],
-      "facts": {
-        "headline": "Pradžia, kaina ir ribos",
-        "items": [
-          {
-            "title": "Kam skirta",
-            "body": "Savarankiškiems specialistams, brigadoms ir paslaugų įmonėms – bet kurio amato ar profesijos."
-          },
-          {
-            "title": "Kaip pradėti",
-            "body": "Sukurkite paskyrą ir atidarykite el. paštu atsiųstą nuorodą. Užpildykite trumpą profilį – po to atsidursite savo paslaugų pasiūlymuose ir galėsite parašyti pirmąjį."
-          },
-          {
-            "title": "Kas nemokama",
-            "body": "Paskyra, paslaugų pasiūlymai, užklausos, komerciniai pasiūlymai, sutarčių įrašai ir skaičiuoklė yra nemokami."
-          },
-          {
-            "title": "Mokamos paslaugos",
-            "body": "Paslaugoms siūlyti jokios mokamos paslaugos nereikia, ir jokia tam neparduodama. Platforma netvarko mokėjimų tarp jūsų ir jūsų kliento."
-          },
-          {
-            "title": "Dar neveikia",
-            "body": "Paslaugų užsakymų vertinimai, atšaukimas ir ginčų sprendimas, prekių užsakymas, logistika ir viešas verslo puslapis dar neveikia."
-          }
-        ]
-      }
+      ]
     }
   },
   "pricing": {

@@ -986,6 +986,56 @@
         }
       ],
       "privacyNote": "CV-en din forblir privat som standard. Ingenting deles med arbeidsgivere før du uttrykkelig slår på synlighet — og du kan slå den av når som helst."
+    },
+    "education": {
+      "eyebrow": "For utdanningsinstitusjoner",
+      "title": "Utdanninger, grupper og praksis",
+      "titleAccent": "i ett arbeidsområde.",
+      "subcopy": "Følg elevenes praksis og anerkjenn det de kan.",
+      "cta": "Opprett en institusjonskonto",
+      "benefits": [
+        {
+          "title": "Utdanninger og grupper",
+          "body": "Opprett utdanninger, åpne en gruppe for hvert opptak, og inviter elever eller godta forespørslene deres om å bli med."
+        },
+        {
+          "title": "Signert praksis",
+          "body": "Elevene registrerer praksisdager i Arbeidsjournalen sin; din autoriserte person signerer hver enkelt."
+        },
+        {
+          "title": "Anerkjennelse av kompetanse",
+          "body": "Bedømmeren din registrerer en anerkjennelse basert på signert praksis. Eleven ser den."
+        },
+        {
+          "title": "Resultatrapport",
+          "body": "Se elevenes resultater og eksporter rapporten."
+        }
+      ]
+    },
+    "serviceProviders": {
+      "eyebrow": "For tjenesteytere og team",
+      "title": "Tilby tjenesten din",
+      "titleAccent": "og svar på ekte forespørsler.",
+      "subcopy": "Spesialister, arbeidslag og tjenestebedrifter i alle fag: tjenester, forespørsler, tilbud og kontrakter samlet på ett sted.",
+      "cta": "Opprett en gratis konto",
+      "benefits": [
+        {
+          "title": "Tjenestetilbud",
+          "body": "Publiser det du gjør. Innloggede medlemmer finner det i det felles søket."
+        },
+        {
+          "title": "Forespørsler",
+          "body": "Godta eller avslå hver forespørsel på tilbudet ditt."
+        },
+        {
+          "title": "Tilbud og kontrakter",
+          "body": "Lag et kommersielt tilbud og før en kontraktpost med status."
+        },
+        {
+          "title": "Kostnadsoverslag",
+          "body": "Beregn et oppdrag med prosjektkostnadskalkulatoren: timer, materialer, utstyr og reiser."
+        }
+      ]
     }
   },
   "playercards": {

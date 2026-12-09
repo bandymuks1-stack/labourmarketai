@@ -255,37 +255,37 @@ export const PAGE_SEO: Readonly<
     en: {
       title: "For Agencies — Coordinate workers and teams",
       description:
-        "Staffing agencies: coordinate workers, teams and employer needs in one place. LabourMarket.ai keeps your roster, client links and candidate offers together.",
+        "Staffing agencies: coordinate workers, teams and employer needs in one place. LabourMarket.ai helps structure intake, matching and accommodation in Europe.",
     },
     lt: {
       title: "Agentūroms — koordinuok darbuotojus ir brigadas",
       description:
-        "Įdarbinimo agentūros: koordinuok darbuotojus, brigadas ir darbdavių poreikius vienoje vietoje. Žmonių sąrašas, klientai ir kandidatų siūlymas kartu.",
+        "Įdarbinimo agentūros: koordinuok darbuotojus, brigadas ir darbdavių poreikius vienoje vietoje. LabourMarket.ai padeda struktūruoti priėmimą ir apgyvendinimą.",
     },
     ru: {
       title: "Агентствам — координируйте работников и бригады",
       description:
-        "Кадровые агентства: координируйте работников, бригады и потребности работодателей в одном месте. Список людей, клиенты и предложение кандидатов вместе.",
+        "Кадровые агентства: координируйте работников, бригады и потребности работодателей в одном месте. Приём, подбор и проживание — в LabourMarket.ai.",
     },
     nl: {
       title: "Uitzendbureaus — Coördineer werknemers en ploegen",
       description:
-        "Uitzendbureaus: coördineer werknemers, ploegen en personeelsbehoeften op één plek. LabourMarket.ai houdt mensen, klanten en kandidaatvoorstellen bijeen.",
+        "Uitzendbureaus: coördineer werknemers, ploegen en personeelsbehoeften op één plek. LabourMarket.ai helpt intake, selectie en huisvesting te structureren.",
     },
     de: {
       title: "Personalagenturen — Arbeitskräfte koordinieren",
       description:
-        "Personalagenturen: Arbeitskräfte, Kolonnen und Arbeitgeberbedarfe an einem Ort koordinieren. Personenliste, Kunden und Kandidatenvorschläge zusammen.",
+        "Personalagenturen: Arbeitskräfte, Kolonnen und Arbeitgeberbedarfe an einem Ort koordinieren. LabourMarket.ai strukturiert Aufnahme, Auswahl und Unterkunft.",
     },
     pl: {
       title: "Dla agencji — koordynuj pracowników i zespoły",
       description:
-        "Agencje pracy: koordynuj pracowników, zespoły i zapotrzebowanie pracodawców w jednym miejscu. Lista osób, klienci i propozycje kandydatów razem.",
+        "Agencje pracy: koordynuj pracowników, zespoły i zapotrzebowanie pracodawców w jednym miejscu. LabourMarket.ai porządkuje zgłoszenia i zakwaterowanie.",
     },
     sv: {
       title: "För bemanningsföretag — samordna personal och team",
       description:
-        "Bemanningsföretag: samordna arbetstagare, team och arbetsgivares behov på ett ställe. Personlista, kunder och kandidatförslag samlade.",
+        "Bemanningsföretag: samordna arbetstagare, team och arbetsgivares behov på ett ställe. LabourMarket.ai strukturerar registrering, urval och boende i Europa.",
     },
   },
   education: {

@@ -5756,6 +5756,56 @@
         }
       ],
       "privacyNote": "Dit CV forbliver privat som standard. Intet deles med arbejdsgivere, før du udtrykkeligt slår synlighed til — og du kan slå den fra når som helst."
+    },
+    "education": {
+      "eyebrow": "For uddannelsesinstitutioner",
+      "title": "Uddannelser, hold og praktik",
+      "titleAccent": "i ét arbejdsområde.",
+      "subcopy": "Følg dine elevers praktik, og anerkend det, de kan.",
+      "cta": "Opret en institutionskonto",
+      "benefits": [
+        {
+          "title": "Uddannelser og hold",
+          "body": "Opret uddannelser, åbn et hold for hvert optag, og invitér elever eller godkend deres anmodninger om at deltage."
+        },
+        {
+          "title": "Afkvitteret praktik",
+          "body": "Eleverne registrerer praktikdage i deres Arbejdsjournal; din bemyndigede person afkvitterer hver enkelt."
+        },
+        {
+          "title": "Anerkendelse af kompetencer",
+          "body": "Din bedømmer registrerer en anerkendelse ud fra afkvitteret praktik. Eleven kan se den."
+        },
+        {
+          "title": "Resultatrapport",
+          "body": "Se dine elevers resultater, og eksportér rapporten."
+        }
+      ]
+    },
+    "serviceProviders": {
+      "eyebrow": "For tjenesteudbydere og teams",
+      "title": "Tilbyd din ydelse",
+      "titleAccent": "og besvar rigtige forespørgsler.",
+      "subcopy": "Specialister, sjak og servicevirksomheder inden for alle fag: ydelser, forespørgsler, tilbud og kontrakter samlet ét sted.",
+      "cta": "Opret en gratis konto",
+      "benefits": [
+        {
+          "title": "Ydelsestilbud",
+          "body": "Offentliggør det, du laver. Indloggede medlemmer finder det i den fælles søgning."
+        },
+        {
+          "title": "Forespørgsler",
+          "body": "Accepter eller afvis hver forespørgsel på dit tilbud."
+        },
+        {
+          "title": "Tilbud og kontrakter",
+          "body": "Udarbejd et kommercielt tilbud, og før en kontraktpost med dens status."
+        },
+        {
+          "title": "Prisoverslag",
+          "body": "Beregn en opgave med projektomkostningsberegneren: timer, materialer, udstyr og kørsel."
+        }
+      ]
     }
   },
   "pricing": {

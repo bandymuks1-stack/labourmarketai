@@ -13,7 +13,6 @@ export async function generateMetadata({
   return buildPageMetadataFor("workers", locale, "/for-workers");
 }
 import { PageHero } from "@/components/marketing/page-hero";
-import { AudienceFacts, type AudienceFactsCopy } from "@/components/marketing/audience-facts";
 import { WORKER_PROFILE_DOOR_NEXT } from "@/lib/marketing/worker-profile-door";
 
 export default async function ForWorkersPage({
@@ -40,7 +39,6 @@ export default async function ForWorkersPage({
       />
       <WorkLifecycleSection audience="workers" />
       <BenefitCards items={benefits} />
-      <AudienceFacts copy={t.raw("facts") as AudienceFactsCopy} />
     </>
   );
 }

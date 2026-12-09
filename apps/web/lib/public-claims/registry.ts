@@ -311,12 +311,11 @@ export const PUBLIC_CLAIMS: readonly ClaimSpec[] = [
     ],
   },
   {
-    claimId: "partner.roster-connect-offer",
+    claimId: "partner.manage-post-broker",
     audience: "PARTNER",
     capabilityId: "ORG-8",
     status: "LIVE",
     structural: null,
-    note: "The /for-agencies hero sentence since 2026-11-13: one roster, connections with client companies, candidates offered for the needs clients share (the agency ↔ client bridge walked on production). Replaces partner.manage-post-broker.",
     pages: [{ path: P.agencies, locales: ALL, fragments: [k("pages.agencies.subcopy")] }],
   },
   // ── PLATFORM ──────────────────────────────────────────────────────────────
@@ -348,15 +347,6 @@ export const PUBLIC_CLAIMS: readonly ClaimSpec[] = [
     status: "RETIRED",
     structural: null,
     note: "\"An organization can run one active position at no cost\" — the free-position limit is enforced only for an organization whose billing is armed (open-needs-gate is permissive otherwise), so while public activation is closed /pricing no longer says it (owner approval 2026-11-12 (b)). Free registration and free need submission remain claimed by employer.inquiry-free.",
-    pages: [],
-  },
-  {
-    claimId: "partner.manage-post-broker",
-    audience: "PARTNER",
-    capabilityId: "ORG-8",
-    status: "RETIRED",
-    structural: null,
-    note: "Promised that an agency can \"post demand on behalf of clients\". The page stopped saying it on 2026-11-13: drafting a need for a client to confirm is built but was never walked in production and has no function-register row. Superseded by partner.roster-connect-offer.",
     pages: [],
   },
   {

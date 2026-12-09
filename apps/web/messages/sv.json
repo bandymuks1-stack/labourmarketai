@@ -5305,7 +5305,7 @@
         "line1": "Så här ser flödet av möjligheter",
         "line2": "ut."
       },
-      "subcopy": "Publicera vad varje projekt behöver och se en förklarlig passningsriktning från tillgängliga arbetstagare och bemanningsföretag.",
+      "subcopy": "Publicera vad varje projekt behöver och se en förklarbar passningsriktning från tillgängliga arbetstagare och bemanningsföretag – på timmar, inte veckor.",
       "bullets": [
         "Projekt + plats — avgränsa varje behov exakt.",
         "Antal personer — hur många av varje roll du behöver.",
@@ -5330,8 +5330,8 @@
           "desc": "Kontakta de personer du vill — utan grindvakt."
         },
         {
-          "title": "Bestäm",
-          "desc": "Välj vem du kontaktar och ta nästa steg själv."
+          "title": "Anställ snabbare",
+          "desc": "Tillsätt roller på dagar, med beslut som går att följa upp."
         }
       ]
     },
@@ -5359,41 +5359,11 @@
     },
     "cta": {
       "headline": {
-        "line1": "Beskriv arbetet,",
-        "line2": "se vem som passar."
+        "line1": "Sluta vänta i veckor",
+        "line2": "på att tillsätta en roll."
       },
       "subcopy": "Skapa ett företagskonto, publicera ett arbetsbehov och se vilka tillgängliga arbetstagare som passar.",
       "button": "Skapa ett företagskonto"
-    },
-    "features": {
-      "eyebrow": "Varför företag",
-      "headline": "Utbud ni kan agera på",
-      "items": [
-        {
-          "desc": "Varje passningssignal visar skälen bakom den.",
-          "title": "Förklarlig passningsriktning"
-        },
-        {
-          "desc": "Tillgängliga arbetstagare och kandidater som kopplade bemanningsföretag har föreslagit för samma behov, sida vid sida.",
-          "title": "Personer och bemanningsföretagens kandidater på ett ställe"
-        },
-        {
-          "desc": "Ni ser och äger relationen.",
-          "title": "Inga dolda mellanhänder"
-        },
-        {
-          "desc": "Anställ utifrån anteckningar, inte påståenden.",
-          "title": "Kompetensanteckningar + passningssignaler"
-        },
-        {
-          "desc": "Se arbetstagarnas angivna tillgänglighet när profilerna uppdateras.",
-          "title": "Utbudssignaler"
-        },
-        {
-          "desc": "Relationen med arbetstagaren är er.",
-          "title": "Direktkontakt"
-        }
-      ]
     }
   },
   "agencies": {
@@ -5405,10 +5375,10 @@
       },
       "subcopy": "Hantera dina arbetstagare, koppla dem till kundernas behov och förmedla kontakter – utan att förlora överblick eller kontroll.",
       "bullets": [
-        "Lista — varje person du hanterar, med kopplingsstatus.",
-        "Tillgänglighet — så som varje person själv har angett den.",
-        "Kundbehov — de behov som kopplade kunder har delat med dig.",
-        "Förslag — kandidaterna du har föreslagit och varje kunds beslut."
+        "Poolens storlek — alla arbetstagare du förvaltar i en överblick.",
+        "Fördelning per yrke — kapacitet per färdighet, enligt profilerna.",
+        "Uppdragsstatus — Aktiv, Väntande, Tillgänglig.",
+        "Flera kunder — placera rätt personer hos olika kunder."
       ]
     },
     "journey": {
@@ -5424,12 +5394,12 @@
           "desc": "Styr dina personer mot öppna roller hos kunder."
         },
         {
-          "title": "Föreslå kandidater",
-          "desc": "Föreslå personer till ett delat behov och följ kundens beslut."
+          "title": "Hantera uppdrag",
+          "desc": "Följ aktiva, väntande och tillgängliga."
         },
         {
-          "title": "Lägg till kunder",
-          "desc": "Bjud in fler kundföretag när ditt arbete växer."
+          "title": "Väx din pool",
+          "desc": "Bygg kapacitet där efterfrågan ökar."
         }
       ]
     },
@@ -5447,11 +5417,11 @@
         },
         {
           "q": "Kan vi styra arbetstagarnas synlighet?",
-          "a": "Varje person bestämmer själv om arbetsgivare kan hitta profilen — det är på eller av och kan ändras när som helst. Synlighetsinställningar per kund är inte tillgängliga än."
+          "a": "Ja — offentligt, bara bemanningsföretag eller direkt, per arbetstagare och per behov."
         },
         {
           "q": "Kan en arbetstagare arbeta för flera kunder?",
-          "a": "Ja — du kan föreslå samma person till flera kunders behov. Plattformen förhindrar ännu inte dubbelbokning åt dig, så kontrollera tillgängligheten innan du föreslår någon."
+          "a": "Ja, med uppföljning av uppdragsstatus så att inget dubbelbokas."
         }
       ]
     },
@@ -5462,36 +5432,6 @@
       },
       "subcopy": "Skapa ett konto för bemanningsföretag och hantera din pool i en arbetsyta.",
       "button": "Skapa ett konto för bemanningsföretag"
-    },
-    "features": {
-      "eyebrow": "Varför bemanningsföretag",
-      "headline": "Hävstång utan att tappa kontrollen",
-      "items": [
-        {
-          "desc": "Arbetstagare, tillgänglighet och status på ett ställe.",
-          "title": "Hantera er pool"
-        },
-        {
-          "desc": "Kunder delar behov med dig; du föreslår kandidater och ser kundens beslut.",
-          "title": "Arbeta med kundbehov"
-        },
-        {
-          "desc": "Placera rätt personer snabbare.",
-          "title": "Passningsriktning"
-        },
-        {
-          "desc": "En persons profil är synlig för arbetsgivare bara när personen själv tillåter det.",
-          "title": "Samtycke först"
-        },
-        {
-          "desc": "Arbetsytan finns på flera språk.",
-          "title": "Flera språk"
-        },
-        {
-          "desc": "Anteckningar i Arbetsjournalen bygger upp varje persons historik.",
-          "title": "Arbetshistorik"
-        }
-      ]
     }
   },
   "nav": {
@@ -5642,8 +5582,8 @@
       "subcopy": "En profil – verklig efterfrågan hittar dig över gränserna.",
       "benefits": [
         {
-          "title": "En profil, över gränser",
-          "body": "Sköt en enda avatar med kompetenser som stöds av anteckningar och tillgänglighet — synlig för registrerade arbetsgivare när du tillåter det."
+          "title": "En profil, alla marknader",
+          "body": "Ha en enda profil med färdigheter som stöds av belägg och din tillgänglighet — synlig för registrerade arbetsgivare över gränserna."
         },
         {
           "title": "Verkliga behov",
@@ -5659,32 +5599,7 @@
         }
       ],
       "screenshot": "Arbetstagarens avatarflöde",
-      "cta": "Skapa gratis profil",
-      "facts": {
-        "headline": "Start, kostnad och begränsningar",
-        "items": [
-          {
-            "title": "Vem det är för",
-            "body": "Människor som arbetar eller vill arbeta, inom alla yrken: anställda, specialister, frilansare och studenter."
-          },
-          {
-            "title": "Så börjar du",
-            "body": "Skapa ett gratis konto och bekräfta din e-postadress, och fyll sedan i den korta profilen. Därefter kan du registrera din första arbetsdag eller titta på öppna personalbehov."
-          },
-          {
-            "title": "Vad som är gratis",
-            "body": "Profilen, Arbetsjournalen, det levande cv:t och att visa intresse för arbete är gratis."
-          },
-          {
-            "title": "Betaltjänster",
-            "body": "Ingen betalplan för arbetstagare säljs."
-          },
-          {
-            "title": "Inte tillgängligt än",
-            "body": "Röstinmatning i Arbetsjournalen och automatisk översättning av meddelanden är inte tillgängliga än."
-          }
-        ]
-      }
+      "cta": "Skapa gratis profil"
     },
     "companies": {
       "eyebrow": "För företag",
@@ -5782,38 +5697,13 @@
             "Arbetstagare, företag och bemanningsföretag använder samma plattform. Om ingen lämplig partner finns ännu säger vi det – vi hittar aldrig på en matchning."
           ]
         }
-      },
-      "facts": {
-        "headline": "Start, kostnad och begränsningar",
-        "items": [
-          {
-            "title": "Vem det är för",
-            "body": "Företag och arbetsgivare i alla branscher som behöver människor för konkret arbete."
-          },
-          {
-            "title": "Så börjar du",
-            "body": "Beskriv ett behov utan konto, eller skapa ett gratis konto, lägg upp din organisation och publicera behovet från din arbetsyta."
-          },
-          {
-            "title": "Vad som är gratis",
-            "body": "Ett öppet behov per organisation, teamlistan, projekt och granskning av arbetsanteckningar är gratis."
-          },
-          {
-            "title": "Betaltjänster",
-            "body": "Mer än ett öppet behov samtidigt kräver organisationsplanen. Prissidan beskriver den och visar om den kan beställas nu."
-          },
-          {
-            "title": "Inte tillgängligt än",
-            "body": "Automatisk översättning av meddelanden och pushnotiser är inte tillgängliga än."
-          }
-        ]
       }
     },
     "agencies": {
       "eyebrow": "För bemanningsföretag",
       "title": "Din pool,",
       "titleAccent": "i rörelse.",
-      "subcopy": "Håll dina personer i en lista, koppla ihop dig med kundföretag och föreslå kandidater till de behov de delar — allt på ett ställe.",
+      "subcopy": "Hantera arbetstagarna du förmedlar, publicera behov för kunders räkning och förmedla kontakter – allt på ett ställe.",
       "benefits": [
         {
           "title": "Hantera din pool",
@@ -5824,37 +5714,12 @@
           "body": "Dela kunders behov och placera rätt personer snabbare med förklarad matchningsriktning."
         },
         {
-          "title": "Kundkopplingar",
-          "body": "Bjud in ett kundföretag. När ni är kopplade delar kunden ett behov med dig och du föreslår kandidater till det."
+          "title": "Synlighetsinställningar",
+          "body": "Välj vad som är offentligt, bara för bemanningsföretag eller direkt — du styr synligheten."
         }
       ],
       "screenshot": "Flöde i bemanningsläge",
-      "cta": "Skapa ett konto för bemanningsföretag",
-      "facts": {
-        "headline": "Start, kostnad och begränsningar",
-        "items": [
-          {
-            "title": "Vem det är för",
-            "body": "Bemannings- och rekryteringsföretag och andra organisationer som förmedlar människor, i alla branscher."
-          },
-          {
-            "title": "Så börjar du",
-            "body": "Skapa ett konto — alternativet bemanningsföretag är redan valt — och lägg upp din organisation som bemanningsföretag. Bjud sedan in ett kundföretag eller lägg till dina personer i listan."
-          },
-          {
-            "title": "Vad som är gratis",
-            "body": "Kontot, personlistan, kundkopplingar och att föreslå kandidater är gratis. Ett eget öppet behov är gratis."
-          },
-          {
-            "title": "Betaltjänster",
-            "body": "Det finns ingen särskild taxa för bemanningsföretag och ingen säljs. Mer än ett eget öppet behov kräver organisationsplanen som beskrivs på prissidan."
-          },
-          {
-            "title": "Inte tillgängligt än",
-            "body": "Provisioner, samarbete mellan bemanningsföretag och synlighetsinställningar per kund är inte tillgängliga än."
-          }
-        ]
-      }
+      "cta": "Skapa ett konto för bemanningsföretag"
     },
     "createCv": {
       "eyebrow": "Gratis CV-byggare",
@@ -5901,109 +5766,51 @@
       "eyebrow": "För utbildningsanordnare",
       "title": "Program, grupper och praktik",
       "titleAccent": "i en arbetsyta.",
-      "subcopy": "För skolor, högskolor, universitet och utbildningsföretag: skapa program och grupper, granska den praktik dina deltagare registrerar, erkänn kompetenser och exportera en rapport.",
+      "subcopy": "Följ deltagarnas praktik och erkänn det de kan.",
       "cta": "Skapa ett konto för utbildningsanordnare",
       "benefits": [
         {
           "title": "Program och grupper",
-          "body": "Skapa dina program och öppna en grupp för varje antagning. Uppgifterna om ett program kan du rätta senare."
+          "body": "Skapa program, öppna en grupp för varje intag och bjud in deltagare eller godkänn deras förfrågningar om att gå med."
         },
         {
-          "title": "Deltagare",
-          "body": "Bjud in deltagare eller godkänn en deltagares egen begäran om att gå med i en grupp. En begäran ger ingen åtkomst förrän din behöriga person godkänner den."
-        },
-        {
-          "title": "Dokumenterad praktik",
-          "body": "Deltagarna registrerar sina praktikdagar i sin egen Arbetsjournal. Din behöriga person granskar och signerar varje anteckning."
+          "title": "Signerad praktik",
+          "body": "Deltagarna registrerar praktikdagar i sin Arbetsjournal; din behöriga person signerar var och en."
         },
         {
           "title": "Erkännande av kompetens",
-          "body": "Registrera ett erkännande utifrån praktik som du har signerat. Det är ett separat beslut av din bedömare, aldrig automatiskt, och deltagaren ser det."
+          "body": "Din bedömare registrerar ett erkännande utifrån signerad praktik. Deltagaren ser det."
         },
         {
-          "title": "Rapport om efterfrågan och resultat",
-          "body": "Se lediga jobb i de inriktningar som dina program förbereder för och dina deltagares resultat, och exportera rapporten som en fil."
+          "title": "Resultatrapport",
+          "body": "Se deltagarnas resultat och exportera rapporten."
         }
-      ],
-      "facts": {
-        "headline": "Start, kostnad och begränsningar",
-        "items": [
-          {
-            "title": "Vem det är för",
-            "body": "Skolor, högskolor, universitet och andra utbildningsanordnare, inom alla ämnesområden."
-          },
-          {
-            "title": "Så börjar du",
-            "body": "Skapa ett konto och öppna länken vi skickar till din e-postadress. Fyll i den korta profilen och lägg sedan upp din organisation — alternativet utbildningsanordnare är redan valt. Öppna sedan utbildningsdelen av arbetsytan och skapa ditt första program."
-          },
-          {
-            "title": "Vad som är gratis",
-            "body": "Kontot, program, grupper, granskning av praktik, erkännande av kompetens och rapporten är gratis."
-          },
-          {
-            "title": "Betaltjänster",
-            "body": "Det finns ingen betalplan för utbildningsanordnare och ingen av dessa funktioner kräver en. Organisationsplanen på prissidan gäller bara öppna personalbehov."
-          },
-          {
-            "title": "Inte tillgängligt än",
-            "body": "Formell validering av tidigare lärande är inte tillgänglig än. Ett erkännande som registreras här är ingen statligt erkänd kvalifikation."
-          }
-        ]
-      }
+      ]
     },
     "serviceProviders": {
       "eyebrow": "För tjänsteleverantörer och team",
       "title": "Erbjud din tjänst",
       "titleAccent": "och svara på riktiga förfrågningar.",
-      "subcopy": "För självständiga specialister, arbetslag och tjänsteföretag inom alla områden: publicera vad du gör, ta emot förfrågningar, svara på dem och samla offerter och kontrakt på ett ställe.",
+      "subcopy": "Specialister, arbetslag och tjänsteföretag inom alla områden: tjänster, förfrågningar, offerter och kontrakt på ett ställe.",
       "cta": "Skapa ett gratis konto",
       "benefits": [
         {
-          "title": "Publicera ett tjänsteerbjudande",
-          "body": "Beskriv en tjänst du utför och publicera den när den är klar. Du kan pausa eller dra tillbaka den när som helst."
+          "title": "Tjänsteerbjudande",
+          "body": "Publicera det du gör. Inloggade medlemmar hittar det i den gemensamma sökningen."
         },
         {
-          "title": "Ta emot och besvara förfrågningar",
-          "body": "En kund skickar en förfrågan till ditt erbjudande. Du accepterar eller avböjer den; inget är överenskommet förrän du svarar."
-        },
-        {
-          "title": "En gemensam sökning",
-          "body": "Publicerade erbjudanden och annonser visas i den gemensamma sökning som inloggade medlemmar använder, bredvid personalbehov."
+          "title": "Förfrågningar",
+          "body": "Acceptera eller avböj varje förfrågan till ditt erbjudande."
         },
         {
           "title": "Offerter och kontrakt",
-          "body": "Ta fram en offert, markera den som skickad eller accepterad och för en kontraktspost med status. Det är en post, inte en elektronisk signatur."
+          "body": "Ta fram en offert och för en kontraktspost med status."
         },
         {
-          "title": "Beräkna ett uppdrag",
-          "body": "Uppskatta ett uppdrag med projektkostnadskalkylatorn: arbetstimmar, material, utrustning och resor, med dina egna siffror."
+          "title": "Kostnadsberäkning",
+          "body": "Beräkna ett uppdrag med projektkostnadskalkylatorn: timmar, material, utrustning och resor."
         }
-      ],
-      "facts": {
-        "headline": "Start, kostnad och begränsningar",
-        "items": [
-          {
-            "title": "Vem det är för",
-            "body": "Självständiga specialister, arbetslag och tjänsteföretag, inom alla yrken."
-          },
-          {
-            "title": "Så börjar du",
-            "body": "Skapa ett konto och öppna länken vi skickar till din e-postadress. Fyll i den korta profilen; sedan kommer du till dina tjänsteerbjudanden och kan skriva det första."
-          },
-          {
-            "title": "Vad som är gratis",
-            "body": "Kontot, tjänsteerbjudanden, förfrågningar, offerter, kontraktsposter och kalkylatorn är gratis."
-          },
-          {
-            "title": "Betaltjänster",
-            "body": "Ingen betaltjänst behövs för att erbjuda tjänster, och ingen säljs för det. Plattformen hanterar inga betalningar mellan dig och din kund."
-          },
-          {
-            "title": "Inte tillgängligt än",
-            "body": "Betyg, avbokning och tvistlösning för tjänsteuppdrag, beställning av varor, logistik och en offentlig företagssida är inte tillgängliga än."
-          }
-        ]
-      }
+      ]
     }
   },
   "pricing": {

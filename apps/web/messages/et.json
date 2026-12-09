@@ -986,6 +986,56 @@
         }
       ],
       "privacyNote": "Sinu CV jääb vaikimisi privaatseks. Midagi ei jagata tööandjatega enne, kui sa nähtavuse selgesõnaliselt sisse lülitad — ja selle saab igal ajal välja lülitada."
+    },
+    "education": {
+      "eyebrow": "Haridusasutustele",
+      "title": "Õppekavad, rühmad ja praktika",
+      "titleAccent": "ühes tööruumis.",
+      "subcopy": "Jälgige õppijate praktikat ja tunnustage seda, mida nad oskavad.",
+      "cta": "Loo asutuse konto",
+      "benefits": [
+        {
+          "title": "Õppekavad ja rühmad",
+          "body": "Looge õppekavad, avage igale vastuvõtule rühm ning kutsuge õppijaid või võtke vastu nende liitumissoovid."
+        },
+        {
+          "title": "Allkirjastatud praktika",
+          "body": "Õppijad kirjutavad praktikapäevad oma Tööpäevikusse; teie volitatud isik allkirjastab igaühe."
+        },
+        {
+          "title": "Kompetentside tunnustamine",
+          "body": "Hindaja registreerib tunnustamise allkirjastatud praktika alusel. Õppija näeb seda."
+        },
+        {
+          "title": "Tulemuste aruanne",
+          "body": "Vaadake õppijate tulemusi ja eksportige aruanne."
+        }
+      ]
+    },
+    "serviceProviders": {
+      "eyebrow": "Teenuseosutajatele ja meeskondadele",
+      "title": "Pakkuge oma teenust",
+      "titleAccent": "ja vastake päris päringutele.",
+      "subcopy": "Spetsialistidele, brigaadidele ja teenindusettevõtetele igas valdkonnas: teenused, päringud, pakkumised ja lepingud ühes kohas.",
+      "cta": "Loo tasuta konto",
+      "benefits": [
+        {
+          "title": "Teenusepakkumine",
+          "body": "Avaldage, mida teete. Sisselogitud liikmed leiavad selle ühisest otsingust."
+        },
+        {
+          "title": "Päringud",
+          "body": "Võtke iga päring oma pakkumisele vastu või lükake see tagasi."
+        },
+        {
+          "title": "Pakkumised ja lepingud",
+          "body": "Koostage äripakkumine ja hoidke lepingukirjet koos selle olekuga."
+        },
+        {
+          "title": "Kuluarvestus",
+          "body": "Arvutage töö hind projekti kulukalkulaatoriga: tunnid, materjalid, seadmed ja sõidud."
+        }
+      ]
     }
   },
   "playercards": {

@@ -5305,7 +5305,7 @@
         "line1": "So sieht der Chancenfluss",
         "line2": "aus."
       },
-      "subcopy": "Veröffentlichen Sie, was jedes Projekt braucht, und sehen Sie eine erklärbare Passungsrichtung von verfügbaren Arbeitskräften und Agenturen.",
+      "subcopy": "Veröffentlichen Sie, was jedes Projekt braucht, und sehen Sie erklärbare Passungsrichtung von verfügbaren Arbeitskräften und Personalagenturen — in Stunden, nicht in Wochen.",
       "bullets": [
         "Projekt + Standort — grenzen Sie jeden Bedarf präzise ein.",
         "Personalstärke — wie viele Personen Sie pro Rolle brauchen.",
@@ -5330,8 +5330,8 @@
           "desc": "Kontaktieren Sie die Personen, die Sie möchten — ohne Gatekeeper."
         },
         {
-          "title": "Entscheiden",
-          "desc": "Wählen Sie, wen Sie kontaktieren, und gehen Sie den nächsten Schritt selbst."
+          "title": "Schneller einstellen",
+          "desc": "Besetzen Sie Rollen in Tagen, mit nachvollziehbaren Entscheidungen."
         }
       ]
     },
@@ -5359,41 +5359,11 @@
     },
     "cta": {
       "headline": {
-        "line1": "Beschreiben Sie die Arbeit,",
-        "line2": "sehen Sie, wer passt."
+        "line1": "Schluss mit wochenlangem Warten,",
+        "line2": "um eine Rolle zu besetzen."
       },
       "subcopy": "Erstellen Sie ein Unternehmenskonto, veröffentlichen Sie einen Personalbedarf und sehen Sie, welche verfügbaren Arbeitskräfte dazu passen.",
       "button": "Unternehmenskonto erstellen"
-    },
-    "features": {
-      "eyebrow": "Warum Unternehmen",
-      "headline": "Angebot, mit dem Sie arbeiten können",
-      "items": [
-        {
-          "title": "Erklärbare Passungsrichtung",
-          "desc": "Jedes Passungssignal zeigt die Gründe dahinter."
-        },
-        {
-          "title": "Menschen und Agenturkandidaten an einem Ort",
-          "desc": "Verfügbare Arbeitskräfte und von verbundenen Agenturen vorgeschlagene Kandidaten für dieselbe Anfrage, nebeneinander."
-        },
-        {
-          "title": "Keine undurchsichtigen Zwischenhändler",
-          "desc": "Sie sehen die Beziehung, und sie gehört Ihnen."
-        },
-        {
-          "title": "Fähigkeitsnachweise + Passungssignale",
-          "desc": "Stellen Sie auf Basis von Nachweisen ein, nicht von Behauptungen."
-        },
-        {
-          "title": "Angebotssignale",
-          "desc": "Sehen Sie die angegebene Verfügbarkeit der Arbeitskräfte, sobald Profile aktualisiert werden."
-        },
-        {
-          "title": "Direkter Kontakt",
-          "desc": "Die Beziehung zur Arbeitskraft gehört Ihnen."
-        }
-      ]
     }
   },
   "agencies": {
@@ -5405,10 +5375,10 @@
       },
       "subcopy": "Verwalten Sie Ihre Arbeitskräfte, verbinden Sie sie mit Kundenbedarfen und vermitteln Sie Kontakte — ohne Übersicht oder Kontrolle zu verlieren.",
       "bullets": [
-        "Liste — jede Person, die Sie betreuen, mit ihrem Verbindungsstatus.",
-        "Verfügbarkeit — so, wie jede Person sie selbst angegeben hat.",
-        "Kundenanfragen — die Anfragen, die verbundene Kunden mit Ihnen geteilt haben.",
-        "Vorschläge — die von Ihnen vorgeschlagenen Kandidaten und die Entscheidung jedes Kunden."
+        "Poolgröße — jede verwaltete Arbeitskraft auf einen Blick.",
+        "Aufschlüsselung nach Beruf — Kapazität nach Fähigkeit, wie in den Profilen angegeben.",
+        "Einsatzstatus — Aktiv, Ausstehend, Verfügbar.",
+        "Mehrere Kunden — setzen Sie die richtigen Leute bei verschiedenen Kunden ein."
       ]
     },
     "journey": {
@@ -5424,12 +5394,12 @@
           "desc": "Lenken Sie Ihre Leute zu offenen Positionen bei Kunden."
         },
         {
-          "title": "Kandidaten vorschlagen",
-          "desc": "Schlagen Sie Personen für eine geteilte Anfrage vor und verfolgen Sie die Entscheidung des Kunden."
+          "title": "Einsätze verwalten",
+          "desc": "Verfolgen Sie Aktiv, Ausstehend und Verfügbar."
         },
         {
-          "title": "Kunden hinzufügen",
-          "desc": "Laden Sie weitere Kundenunternehmen ein, wenn Ihre Arbeit wächst."
+          "title": "Pool vergrößern",
+          "desc": "Bauen Sie Kapazität dort auf, wo die Nachfrage steigt."
         }
       ]
     },
@@ -5447,11 +5417,11 @@
         },
         {
           "q": "Können wir die Sichtbarkeit der Arbeitskräfte steuern?",
-          "a": "Jede Person entscheidet selbst, ob Arbeitgeber ihr Profil finden können — es ist ein- oder ausgeschaltet und jederzeit änderbar. Sichtbarkeitseinstellungen pro Kunde sind noch nicht verfügbar."
+          "a": "Ja — öffentlich, nur für Personalagenturen oder direkt, pro Arbeitskraft und pro Bedarf."
         },
         {
           "q": "Kann eine Arbeitskraft mehrere Kunden bedienen?",
-          "a": "Ja — Sie können dieselbe Person für Anfragen mehrerer Kunden vorschlagen. Die Plattform verhindert Doppelbuchungen noch nicht für Sie; prüfen Sie daher die Verfügbarkeit, bevor Sie jemanden vorschlagen."
+          "a": "Ja, mit Einsatzstatus-Verfolgung, damit nichts doppelt gebucht wird."
         }
       ]
     },
@@ -5462,36 +5432,6 @@
       },
       "subcopy": "Erstellen Sie ein Personalagentur-Konto und verwalten Sie Ihren Pool in einem Arbeitsbereich.",
       "button": "Personalagentur-Konto erstellen"
-    },
-    "features": {
-      "eyebrow": "Warum Personalagenturen",
-      "headline": "Hebelwirkung statt Kontrollverlust",
-      "items": [
-        {
-          "title": "Ihren Pool verwalten",
-          "desc": "Arbeitskräfte, Verfügbarkeit und Status an einem Ort."
-        },
-        {
-          "title": "Mit Kundenanfragen arbeiten",
-          "desc": "Kunden teilen Anfragen mit Ihnen; Sie schlagen Kandidaten vor und sehen die Entscheidung des Kunden."
-        },
-        {
-          "title": "Passgenaue Vermittlung",
-          "desc": "Setzen Sie die richtigen Leute schneller ein."
-        },
-        {
-          "title": "Zuerst die Einwilligung",
-          "desc": "Das Profil einer Person ist für Arbeitgeber nur sichtbar, wenn diese Person es erlaubt."
-        },
-        {
-          "title": "Mehrere Sprachen",
-          "desc": "Der Arbeitsbereich ist in mehreren Sprachen verfügbar."
-        },
-        {
-          "title": "Arbeitshistorie",
-          "desc": "Einträge im Arbeitsjournal bauen die Historie jeder Person auf."
-        }
-      ]
     }
   },
   "nav": {
@@ -5642,8 +5582,8 @@
       "subcopy": "Ein Profil – echte Nachfrage findet Sie über Grenzen hinweg.",
       "benefits": [
         {
-          "title": "Ein Profil, über Grenzen hinweg",
-          "body": "Pflegen Sie einen einzigen Avatar mit durch Einträge belegten Fähigkeiten und Verfügbarkeit — sichtbar für registrierte Arbeitgeber, wenn Sie es erlauben."
+          "title": "Ein Profil, jeder Markt",
+          "body": "Pflegen Sie einen einzigen Avatar mit nachweisgestützten Fähigkeiten und Verfügbarkeit — sichtbar für registrierte Arbeitgeber über Grenzen hinweg."
         },
         {
           "title": "Echte Nachfrage",
@@ -5659,32 +5599,7 @@
         }
       ],
       "screenshot": "Avatar-Ablauf für Arbeitskräfte",
-      "cta": "Kostenloses Profil erstellen",
-      "facts": {
-        "headline": "Start, Kosten und Grenzen",
-        "items": [
-          {
-            "title": "Für wen",
-            "body": "Menschen, die arbeiten oder arbeiten möchten, in jedem Beruf: Beschäftigte, Fachkräfte, Freiberufler und Studierende."
-          },
-          {
-            "title": "So starten Sie",
-            "body": "Erstellen Sie ein kostenloses Konto und bestätigen Sie Ihre E-Mail-Adresse, dann füllen Sie das kurze Profil aus. Danach können Sie Ihren ersten Arbeitstag erfassen oder offene Personalanfragen ansehen."
-          },
-          {
-            "title": "Was kostenlos ist",
-            "body": "Das Profil, das Arbeitsjournal, der lebendige Lebenslauf und das Bekunden von Interesse an Arbeit sind kostenlos."
-          },
-          {
-            "title": "Kostenpflichtige Leistungen",
-            "body": "Ein kostenpflichtiger Tarif für Arbeitskräfte wird nicht verkauft."
-          },
-          {
-            "title": "Noch nicht verfügbar",
-            "body": "Spracheingabe für das Arbeitsjournal und die automatische Übersetzung von Nachrichten sind noch nicht verfügbar."
-          }
-        ]
-      }
+      "cta": "Kostenloses Profil erstellen"
     },
     "companies": {
       "eyebrow": "Für Unternehmen",
@@ -5782,38 +5697,13 @@
             "Arbeitskräfte, Firmen und Agenturen nutzen dieselbe Plattform. Gibt es noch keinen passenden Partner, sagen wir es Ihnen — wir erfinden keinen Treffer."
           ]
         }
-      },
-      "facts": {
-        "headline": "Start, Kosten und Grenzen",
-        "items": [
-          {
-            "title": "Für wen",
-            "body": "Unternehmen und Arbeitgeber in jeder Branche, die Menschen für konkrete Arbeit brauchen."
-          },
-          {
-            "title": "So starten Sie",
-            "body": "Beschreiben Sie einen Bedarf ohne Konto, oder erstellen Sie ein kostenloses Konto, richten Sie Ihre Organisation ein und veröffentlichen Sie den Bedarf in Ihrem Arbeitsbereich."
-          },
-          {
-            "title": "Was kostenlos ist",
-            "body": "Eine offene Personalanfrage pro Organisation, die Teamliste, Projekte und die Prüfung von Arbeitseinträgen sind kostenlos."
-          },
-          {
-            "title": "Kostenpflichtige Leistungen",
-            "body": "Für mehr als eine offene Personalanfrage gleichzeitig ist der Organisationstarif nötig. Die Preisseite beschreibt ihn und zeigt, ob er derzeit bestellt werden kann."
-          },
-          {
-            "title": "Noch nicht verfügbar",
-            "body": "Die automatische Übersetzung von Nachrichten und Push-Benachrichtigungen sind noch nicht verfügbar."
-          }
-        ]
       }
     },
     "agencies": {
       "eyebrow": "Für Personalagenturen",
       "title": "Ihr Pool,",
       "titleAccent": "in Bewegung.",
-      "subcopy": "Führen Sie Ihre Leute in einer Liste, verbinden Sie sich mit Kundenunternehmen und schlagen Sie Kandidaten für deren geteilte Anfragen vor — alles an einem Ort.",
+      "subcopy": "Verwalten Sie Ihre betreuten Arbeitskräfte, veröffentlichen Sie Bedarf im Auftrag von Kunden und vermitteln Sie Kontakte — alles an einem Ort.",
       "benefits": [
         {
           "title": "Pool verwalten",
@@ -5824,37 +5714,12 @@
           "body": "Teilen Sie Kundenbedarfe und platzieren Sie die richtigen Personen schneller — mit erklärbarer Passungsrichtung."
         },
         {
-          "title": "Kundenverbindungen",
-          "body": "Laden Sie ein Kundenunternehmen ein. Nach der Verbindung teilt der Kunde eine Anfrage mit Ihnen, und Sie schlagen Kandidaten dafür vor."
+          "title": "Sichtbarkeitssteuerung",
+          "body": "Wählen Sie, was öffentlich, nur für Agenturen oder direkt sichtbar ist — Sie steuern die Sichtbarkeit."
         }
       ],
       "screenshot": "Agenturmodus-Ablauf",
-      "cta": "Agenturkonto erstellen",
-      "facts": {
-        "headline": "Start, Kosten und Grenzen",
-        "items": [
-          {
-            "title": "Für wen",
-            "body": "Personaldienstleister und Personalvermittlungen sowie andere Organisationen, die Menschen stellen, in jeder Branche."
-          },
-          {
-            "title": "So starten Sie",
-            "body": "Erstellen Sie ein Konto — die Option Agentur ist bereits ausgewählt — und richten Sie Ihre Organisation als Personalagentur ein. Laden Sie dann ein Kundenunternehmen ein oder nehmen Sie Ihre Leute in die Liste auf."
-          },
-          {
-            "title": "Was kostenlos ist",
-            "body": "Das Agenturkonto, die Personenliste, Kundenverbindungen und das Vorschlagen von Kandidaten sind kostenlos. Eine eigene offene Personalanfrage ist kostenlos."
-          },
-          {
-            "title": "Kostenpflichtige Leistungen",
-            "body": "Es gibt keinen Agenturtarif, und es wird keiner verkauft. Für mehr als eine eigene offene Personalanfrage ist der auf der Preisseite beschriebene Organisationstarif nötig."
-          },
-          {
-            "title": "Noch nicht verfügbar",
-            "body": "Agenturprovisionen, die Zusammenarbeit zwischen Agenturen und Sichtbarkeitseinstellungen pro Kunde sind noch nicht verfügbar."
-          }
-        ]
-      }
+      "cta": "Agenturkonto erstellen"
     },
     "createCv": {
       "eyebrow": "Kostenloser Lebenslauf-Generator",
@@ -5901,109 +5766,51 @@
       "eyebrow": "Für Bildungseinrichtungen",
       "title": "Programme, Gruppen und Praxis",
       "titleAccent": "in einem Arbeitsbereich.",
-      "subcopy": "Für Schulen, Hochschulen, Universitäten und Bildungsanbieter: Programme und Gruppen anlegen, die von Lernenden erfasste Praxis prüfen, Kompetenzen anerkennen und einen Bericht exportieren.",
+      "subcopy": "Begleiten Sie die Praxis Ihrer Lernenden und erkennen Sie an, was sie können.",
       "cta": "Konto für Bildungseinrichtung erstellen",
       "benefits": [
         {
           "title": "Programme und Gruppen",
-          "body": "Legen Sie Ihre Programme an und eröffnen Sie für jeden Jahrgang eine Gruppe. Die Angaben eines Programms können Sie später korrigieren."
+          "body": "Legen Sie Programme an, eröffnen Sie für jeden Jahrgang eine Gruppe und laden Sie Lernende ein oder nehmen Sie ihre Beitrittsanfragen an."
         },
         {
-          "title": "Lernende",
-          "body": "Laden Sie Lernende ein oder nehmen Sie deren eigene Anfrage zum Gruppenbeitritt an. Eine Anfrage gewährt keinen Zugriff, bis Ihre berechtigte Person sie annimmt."
-        },
-        {
-          "title": "Dokumentierte Praxis",
-          "body": "Lernende erfassen ihre Praxistage im eigenen Arbeitsjournal. Ihre berechtigte Person prüft jeden Eintrag und zeichnet ihn ab."
+          "title": "Abgezeichnete Praxis",
+          "body": "Lernende erfassen Praxistage in ihrem Arbeitsjournal; Ihre berechtigte Person zeichnet jeden Eintrag ab."
         },
         {
           "title": "Anerkennung von Kompetenzen",
-          "body": "Erfassen Sie eine Anerkennung auf Grundlage abgezeichneter Praxis. Sie ist eine eigene Entscheidung Ihrer prüfenden Person, nie automatisch, und für die lernende Person sichtbar."
+          "body": "Ihre prüfende Person erfasst eine Anerkennung auf Grundlage abgezeichneter Praxis. Die lernende Person sieht sie."
         },
         {
-          "title": "Bericht zu Nachfrage und Ergebnissen",
-          "body": "Sehen Sie offene Stellen in den Richtungen, auf die Ihre Programme vorbereiten, sowie die Ergebnisse Ihrer Lernenden, und exportieren Sie den Bericht als Datei."
+          "title": "Ergebnisbericht",
+          "body": "Sehen Sie die Ergebnisse Ihrer Lernenden und exportieren Sie den Bericht."
         }
-      ],
-      "facts": {
-        "headline": "Start, Kosten und Grenzen",
-        "items": [
-          {
-            "title": "Für wen",
-            "body": "Schulen, Hochschulen, Universitäten und andere Bildungsanbieter, in jedem Fachgebiet."
-          },
-          {
-            "title": "So starten Sie",
-            "body": "Erstellen Sie ein Konto und öffnen Sie den Link, den wir an Ihre E-Mail-Adresse senden. Füllen Sie das kurze Profil aus und richten Sie dann Ihre Organisation ein — die Option Bildungsanbieter ist bereits ausgewählt. Öffnen Sie „Ausbildung“ im Arbeitsbereich Ihrer Organisation und legen Sie Ihr erstes Programm an."
-          },
-          {
-            "title": "Was kostenlos ist",
-            "body": "Das Konto der Einrichtung, Programme, Gruppen, Praxisprüfung, Anerkennung von Kompetenzen und der Bericht sind kostenlos."
-          },
-          {
-            "title": "Kostenpflichtige Leistungen",
-            "body": "Es gibt keinen kostenpflichtigen Tarif für Bildungseinrichtungen, und keine dieser Funktionen setzt einen voraus. Der Organisationstarif auf der Preisseite betrifft nur offene Personalanfragen."
-          },
-          {
-            "title": "Noch nicht verfügbar",
-            "body": "Die formale Anrechnung früheren Lernens ist noch nicht verfügbar. Eine hier erfasste Anerkennung ist keine staatlich anerkannte Qualifikation."
-          }
-        ]
-      }
+      ]
     },
     "serviceProviders": {
       "eyebrow": "Für Dienstleister und Teams",
       "title": "Bieten Sie Ihre Leistung an",
       "titleAccent": "und beantworten Sie echte Anfragen.",
-      "subcopy": "Für selbstständige Fachkräfte, Teams und Dienstleistungsunternehmen in jedem Bereich: Veröffentlichen Sie, was Sie tun, erhalten Sie Anfragen, beantworten Sie sie und verwalten Sie Angebote und Verträge an einem Ort.",
+      "subcopy": "Fachkräfte, Teams und Dienstleistungsunternehmen jeder Branche: Leistungen, Anfragen, Angebote und Verträge an einem Ort.",
       "cta": "Kostenloses Konto erstellen",
       "benefits": [
         {
-          "title": "Leistungsangebot veröffentlichen",
-          "body": "Beschreiben Sie eine Leistung, die Sie erbringen, und veröffentlichen Sie sie, sobald sie fertig ist. Sie können sie jederzeit pausieren oder zurückziehen."
+          "title": "Leistungsangebot",
+          "body": "Veröffentlichen Sie, was Sie tun. Angemeldete Mitglieder finden es in der gemeinsamen Suche."
         },
         {
-          "title": "Anfragen erhalten und beantworten",
-          "body": "Ein Kunde sendet eine Anfrage zu Ihrem Angebot. Sie nehmen sie an oder lehnen sie ab; bis zu Ihrer Antwort ist nichts vereinbart."
-        },
-        {
-          "title": "Eine gemeinsame Suche",
-          "body": "Veröffentlichte Angebote und Anzeigen erscheinen in der gemeinsamen Suche, die angemeldete Mitglieder nutzen, neben Personalanfragen."
+          "title": "Anfragen",
+          "body": "Nehmen Sie jede Anfrage zu Ihrem Leistungsangebot an oder lehnen Sie sie ab."
         },
         {
           "title": "Angebote und Verträge",
-          "body": "Erstellen Sie ein kommerzielles Angebot, markieren Sie es als gesendet oder angenommen und führen Sie einen Vertragseintrag mit Status. Es ist ein Eintrag, keine elektronische Signatur."
+          "body": "Erstellen Sie ein kommerzielles Angebot und führen Sie einen Vertragseintrag mit Status."
         },
         {
-          "title": "Auftrag kalkulieren",
-          "body": "Schätzen Sie einen Auftrag mit dem Projektkostenrechner: Arbeitsstunden, Material, Geräte und Anfahrt, mit Ihren eigenen Zahlen."
+          "title": "Kostenschätzung",
+          "body": "Kalkulieren Sie einen Auftrag mit dem Projektkostenrechner: Stunden, Material, Geräte und Anfahrt."
         }
-      ],
-      "facts": {
-        "headline": "Start, Kosten und Grenzen",
-        "items": [
-          {
-            "title": "Für wen",
-            "body": "Selbstständige Fachkräfte, Teams und Dienstleistungsunternehmen, in jedem Gewerk oder Beruf."
-          },
-          {
-            "title": "So starten Sie",
-            "body": "Erstellen Sie ein Konto und öffnen Sie den Link, den wir an Ihre E-Mail-Adresse senden. Füllen Sie das kurze Profil aus; danach gelangen Sie zu Ihren Dienstleistungsangeboten und können das erste schreiben."
-          },
-          {
-            "title": "Was kostenlos ist",
-            "body": "Das Konto, Leistungsangebote, Anfragen, Angebote, Vertragseinträge und der Rechner sind kostenlos."
-          },
-          {
-            "title": "Kostenpflichtige Leistungen",
-            "body": "Um Leistungen anzubieten, ist keine kostenpflichtige Leistung nötig, und es wird keine dafür verkauft. Die Plattform wickelt keine Zahlungen zwischen Ihnen und Ihrem Kunden ab."
-          },
-          {
-            "title": "Noch nicht verfügbar",
-            "body": "Bewertungen, Stornierung und Streitbeilegung für Dienstleistungsaufträge, die Bestellung von Waren, Logistik und eine öffentliche Unternehmensseite sind noch nicht verfügbar."
-          }
-        ]
-      }
+      ]
     }
   },
   "pricing": {

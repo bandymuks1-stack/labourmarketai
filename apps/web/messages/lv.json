@@ -986,6 +986,56 @@
         }
       ],
       "privacyNote": "Jūsu CV pēc noklusējuma paliek privāts. Nekas netiek kopīgots ar darba devējiem, kamēr jūs skaidri neieslēdzat redzamību — un to jebkurā brīdī varat izslēgt."
+    },
+    "education": {
+      "eyebrow": "Izglītības iestādēm",
+      "title": "Programmas, grupas un prakse",
+      "titleAccent": "vienā darba telpā.",
+      "subcopy": "Sekojiet izglītojamo praksei un atzīstiet to, ko viņi prot.",
+      "cta": "Izveidot iestādes kontu",
+      "benefits": [
+        {
+          "title": "Programmas un grupas",
+          "body": "Veidojiet programmas, katrai uzņemšanai atveriet grupu un aiciniet izglītojamos vai pieņemiet viņu pieteikumus pievienoties."
+        },
+        {
+          "title": "Parakstīta prakse",
+          "body": "Izglītojamie prakses dienas fiksē savā Darba žurnālā; jūsu pilnvarotā persona paraksta katru no tām."
+        },
+        {
+          "title": "Kompetenču atzīšana",
+          "body": "Vērtētājs reģistrē atzīšanu, pamatojoties uz parakstītu praksi. Izglītojamais to redz."
+        },
+        {
+          "title": "Rezultātu pārskats",
+          "body": "Skatiet izglītojamo rezultātus un eksportējiet pārskatu."
+        }
+      ]
+    },
+    "serviceProviders": {
+      "eyebrow": "Pakalpojumu sniedzējiem un komandām",
+      "title": "Piedāvājiet savu pakalpojumu",
+      "titleAccent": "un atbildiet uz reāliem pieprasījumiem.",
+      "subcopy": "Speciālistiem, brigādēm un pakalpojumu uzņēmumiem jebkurā jomā: piedāvājumi, pieprasījumi, komerciālie piedāvājumi un līgumi vienā vietā.",
+      "cta": "Izveidot bezmaksas kontu",
+      "benefits": [
+        {
+          "title": "Pakalpojuma piedāvājums",
+          "body": "Publicējiet to, ko darāt. Pierakstījušies dalībnieki to atrod kopīgajā meklēšanā."
+        },
+        {
+          "title": "Pieprasījumi",
+          "body": "Pieņemiet vai noraidiet katru pieprasījumu savam piedāvājumam."
+        },
+        {
+          "title": "Komerciālie piedāvājumi un līgumi",
+          "body": "Sagatavojiet komerciālo piedāvājumu un glabājiet līguma ierakstu ar tā statusu."
+        },
+        {
+          "title": "Izmaksu aprēķins",
+          "body": "Aprēķiniet darba cenu ar projekta izmaksu kalkulatoru: stundas, materiāli, aprīkojums un ceļš."
+        }
+      ]
     }
   },
   "playercards": {

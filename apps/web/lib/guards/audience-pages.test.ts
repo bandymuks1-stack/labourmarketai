@@ -3,28 +3,22 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { activeLocales } from "@/lib/i18n/config";
+import { locales } from "@/lib/i18n/config";
 import { INSTITUTION_DOOR_NEXT, STARTING_CONTEXTS } from "@/lib/marketing/public-doors";
 
 /**
- * AUDIENCE PAGES STATE ONLY WHAT WORKS (owner P0 2026-11-13).
+ * THE TWO NEWER AUDIENCE PAGES STATE ONLY WHAT WORKS (owner P0 2026-11-13).
  *
- * Every audience page gives the same five plain answers — who it is for, how
- * to start, what is free, which paid services can really be ordered, what is
- * not available yet — and the two new pages (education institutions, service
- * providers) tie each "you can do this today" card to a row of the function
- * register that is LIVE_VERIFIED. When a row stops being verified, or a "not
- * available yet" row becomes verified, this fails and the copy is corrected
- * in the same change — the page can never drift from the register in silence.
+ * `/for-education` and `/for-service-providers` follow the sibling audience
+ * pages' structure (hero + benefit cards, no extra sections: decisions 0032
+ * and 0034). Each card is tied to rows of the function register that are
+ * LIVE_VERIFIED. When a row stops being verified this fails and the copy is
+ * corrected in the same change, so the page can never drift from the register
+ * in silence. Nothing that is not built is named on these pages.
  */
 
 const WEB = join(__dirname, "..", "..");
 const REGISTER = readFileSync(join(WEB, "..", "..", "docs", "program", "FUNCTION_REGISTER.md"), "utf8");
-
-/** Catalogs that carry the audience pages: the routed locales plus Swedish,
- *  which is prepared and not yet routed (its publication is a separate
- *  localisation decision). */
-const CATALOGS = [...activeLocales, "sv"] as const;
 
 type Card = { title: string; body: string };
 type AudiencePage = {
@@ -34,7 +28,6 @@ type AudiencePage = {
   subcopy: string;
   cta: string;
   benefits: Card[];
-  facts: { headline: string; items: Card[] };
 };
 
 function catalog(locale: string): { pages: Record<string, AudiencePage> } {
@@ -53,10 +46,7 @@ function registerStatus(row: string): string | null {
   return m ? m[1] : null;
 }
 
-const AUDIENCES = [
-  { key: "workers", dir: "for-workers" },
-  { key: "companies", dir: "for-companies" },
-  { key: "agencies", dir: "for-agencies" },
+const NEW_PAGES = [
   { key: "education", dir: "for-education" },
   { key: "serviceProviders", dir: "for-service-providers" },
 ] as const;
@@ -65,41 +55,50 @@ function pageSource(dir: string): string {
   return readFileSync(join(WEB, "app", "[locale]", "(marketing)", dir, "page.tsx"), "utf8");
 }
 
-describe("every audience page gives the five plain answers", () => {
-  for (const a of AUDIENCES) {
-    it(`${a.dir} renders the facts block from its own copy`, () => {
-      const src = pageSource(a.dir);
-      expect(src).toMatch(/<AudienceFacts\s+copy=/);
-      expect(src).toContain(`getTranslations("pages.${a.key}")`);
-    });
+/**
+ * The claim map. Index = the card's position in `pages.<key>.benefits`.
+ * Every row must be LIVE_VERIFIED.
+ */
+const CLAIMS: Record<(typeof NEW_PAGES)[number]["key"], readonly (readonly string[])[]> = {
+  education: [
+    ["11.1", "11.2"], // programmes, groups; learners invited or their join request accepted
+    ["11.7"], // practice recorded by the learner and signed off by the institution
+    ["11.7"], // recognition recorded against signed-off practice, read by the learner
+    ["11.5", "11.6"], // outcomes, reporting and export
+  ],
+  serviceProviders: [
+    ["6.1", "6.3"], // service offering, found in the one discovery index
+    ["6.1"], // request loop
+    ["6.6"], // proposals and contracts
+    ["6.10"], // project-cost calculator
+  ],
+};
 
-    for (const locale of CATALOGS) {
-      it(`${a.key} / ${locale}: five answers, none empty`, () => {
-        const facts = catalog(locale).pages[a.key]?.facts;
-        expect(facts, "facts block is missing").toBeTruthy();
-        expect(facts.headline.trim().length).toBeGreaterThan(0);
-        expect(facts.items).toHaveLength(5);
-        for (const item of facts.items) {
-          expect(item.title.trim().length, "title").toBeGreaterThan(0);
-          expect(item.body.trim().length, item.title).toBeGreaterThan(20);
-        }
-      });
-    }
+describe("the two pages match the sibling audience pages", () => {
+  for (const a of NEW_PAGES) {
+    it(`${a.dir} is hero + benefit cards from its own namespace, nothing more`, () => {
+      const src = pageSource(a.dir);
+      expect(src).toContain(`getTranslations("pages.${a.key}")`);
+      expect(src).toMatch(/<PageHero\b/);
+      expect(src).toMatch(/<BenefitCards items=\{benefits\} \/>/);
+      expect(src).not.toMatch(/AudienceFacts|RoleEnrichment/);
+    });
   }
 });
 
-describe("no price, no placeholder", () => {
+describe("complete, translated copy in every catalog, with no price", () => {
   const MONEY = /(\d[\d.,]*\s*(€|eur\b|euro\b|usd\b|\$|zł|pln\b|kr\b|sek\b|руб))|((€|\$)\s*\d)/i;
-  for (const a of AUDIENCES) {
-    for (const locale of CATALOGS) {
-      it(`${a.key} / ${locale}: the facts name no price and are translated`, () => {
+  for (const a of NEW_PAGES) {
+    for (const locale of locales) {
+      it(`${a.key} / ${locale}`, () => {
         const page = catalog(locale).pages[a.key];
-        const texts = page.facts.items.flatMap((i) => [i.title, i.body]);
-        if (a.key === "education" || a.key === "serviceProviders") {
-          texts.push(page.eyebrow, page.title, page.titleAccent, page.subcopy, page.cta);
-          texts.push(...page.benefits.flatMap((b) => [b.title, b.body]));
-        }
+        expect(page, "page copy is missing").toBeTruthy();
+        expect(page.benefits).toHaveLength(CLAIMS[a.key].length);
+        const texts = [page.eyebrow, page.title, page.titleAccent, page.subcopy, page.cta];
+        texts.push(...page.benefits.flatMap((b) => [b.title, b.body]));
         for (const text of texts) {
+          expect(typeof text).toBe("string");
+          expect(text.trim().length).toBeGreaterThan(0);
           expect(text, "a price belongs to the pricing page only").not.toMatch(MONEY);
           expect(text, "untranslated placeholder").not.toMatch(/^\[EN\]/);
         }
@@ -108,90 +107,20 @@ describe("no price, no placeholder", () => {
   }
 });
 
-/**
- * The claim map. Index = the card's position in `pages.<key>.benefits`.
- * `works` rows must be LIVE_VERIFIED; `notYet` rows are what the page names
- * under "not available yet" and must NOT be LIVE_VERIFIED.
- */
-const CLAIMS = {
-  education: {
-    works: [
-      ["11.2"], // programmes and groups
-      ["11.1", "11.2"], // learners: link, invitation, join request accepted by the institution
-      ["11.7"], // practice recorded by the learner and signed off by the institution
-      ["11.7"], // recognition recorded against signed-off practice, read by the learner
-      ["11.5", "11.6"], // outcomes, reporting and export
-    ],
-    notYet: ["11.10"], // 11.8 (training register) is LIVE_VERIFIED since 2026-11-29
-  },
-  serviceProviders: {
-    works: [
-      ["6.1"], // service offering
-      ["6.1"], // request loop
-      ["6.3"], // one discovery index
-      ["6.6"], // proposals and contracts
-      ["6.10"], // project-cost calculator
-    ],
-    notYet: ["6.13", "6.14", "6.21", "6.23"],
-  },
-} as const;
+describe("each card is a verified function", () => {
+  it("the register tables were found (the anchor heading still exists)", () => {
+    expect(REGISTER_TABLES.length).toBeGreaterThan(1000);
+    expect(REGISTER_TABLES.length).toBeLessThan(REGISTER.length);
+  });
 
-/**
- * The three older pages: what their facts block names under "not available
- * yet", and the one function the reworded agency copy now rests on. A row
- * that becomes verified must leave the "not available yet" answer.
- */
-const OLDER_PAGES = {
-  workers: { works: [] as string[], notYet: ["2.30", "5.5"] }, // voice journal, message translation
-  companies: { works: [] as string[], notYet: ["5.5", "5.8"] }, // message translation, push
-  agencies: { works: ["4.15"], notYet: ["4.30"] }, // agency ↔ client bridge; commissions, agency-to-agency
-} as const;
-
-describe("each 'you can do this today' card is a verified function", () => {
-  for (const [key, claim] of Object.entries(CLAIMS)) {
-    it(`${key}: one register mapping per card, in every catalog`, () => {
-      for (const locale of CATALOGS) {
-        expect(catalog(locale).pages[key].benefits, locale).toHaveLength(claim.works.length);
-      }
-    });
-
-    claim.works.forEach((rows, index) => {
+  for (const [key, cards] of Object.entries(CLAIMS)) {
+    cards.forEach((rows, index) => {
       for (const row of rows) {
         it(`${key} card ${index + 1} → register ${row} is LIVE_VERIFIED`, () => {
           expect(registerStatus(row)).toBe("LIVE_VERIFIED");
         });
       }
     });
-
-    for (const row of claim.notYet) {
-      it(`${key}: register ${row} is named 'not available yet' and is indeed not verified`, () => {
-        const status = registerStatus(row);
-        expect(status, `row ${row} not found`).not.toBeNull();
-        expect(status, `row ${row} now works — move it out of 'not available yet'`).not.toBe("LIVE_VERIFIED");
-      });
-    }
-  }
-});
-
-describe("the older pages' facts rest on the register too", () => {
-  it("the register tables were found (the anchor heading still exists)", () => {
-    expect(REGISTER_TABLES.length).toBeGreaterThan(1000);
-    expect(REGISTER_TABLES.length).toBeLessThan(REGISTER.length);
-  });
-
-  for (const [key, claim] of Object.entries(OLDER_PAGES)) {
-    for (const row of claim.works) {
-      it(`${key}: register ${row} is LIVE_VERIFIED`, () => {
-        expect(registerStatus(row)).toBe("LIVE_VERIFIED");
-      });
-    }
-    for (const row of claim.notYet) {
-      it(`${key}: register ${row} is named 'not available yet' and is indeed not verified`, () => {
-        const status = registerStatus(row);
-        expect(status, `row ${row} not found`).not.toBeNull();
-        expect(status, `row ${row} now works — move it out of 'not available yet'`).not.toBe("LIVE_VERIFIED");
-      });
-    }
   }
 });
 
