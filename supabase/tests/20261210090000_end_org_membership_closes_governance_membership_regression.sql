@@ -887,6 +887,71 @@ values ('d15c0000-0000-4000-8000-00000000e161', 'd15c0000-0000-4000-8000-0000000
        ('d15c0000-0000-4000-8000-00000000e172', 'd15c0000-0000-4000-8000-000000000017',
         'd15c0000-0000-4000-8000-00000000e000', 'owner', 'active', null, md5('172owner'));
 
+-- The other direct creator surfaces of D and E (section 12-13): a location, a match on a
+-- project of the company (worker 0f), and an LMC company account with a purchase, a lot,
+-- a spend and its lot consumption.
+insert into public.company_locations (id, company_id, kind, country)
+values ('d15c0000-0000-4000-8000-0000000010d0', 'd15c0000-0000-4000-8000-00000000c0d0', 'operating', 'LT'),
+       ('d15c0000-0000-4000-8000-0000000010e0', 'd15c0000-0000-4000-8000-00000000c0e0', 'operating', 'LT');
+insert into public.projects (id, company_id, title)
+values ('d15c0000-0000-4000-8000-0000000020d0', 'd15c0000-0000-4000-8000-00000000c0d0', 'Creator project D'),
+       ('d15c0000-0000-4000-8000-0000000020e0', 'd15c0000-0000-4000-8000-00000000c0e0', 'Creator project E');
+insert into public.job_demands (id, project_id, role_title)
+values ('d15c0000-0000-4000-8000-0000000030d0', 'd15c0000-0000-4000-8000-0000000020d0', 'Creator demand D'),
+       ('d15c0000-0000-4000-8000-0000000030e0', 'd15c0000-0000-4000-8000-0000000020e0', 'Creator demand E');
+insert into public.matches (id, worker_id, job_demand_id)
+select ('d15c0000-0000-4000-8000-0000000040' || x)::uuid,
+       (select w.id from public.workers w where w.profile_id = 'd15c0000-0000-4000-8000-00000000000f'),
+       ('d15c0000-0000-4000-8000-0000000030' || x)::uuid
+  from unnest(array['d0', 'e0']) as x;
+insert into public.lmc_accounts (id, subject_type, company_id)
+values ('d15c0000-0000-4000-8000-0000000050d0', 'company', 'd15c0000-0000-4000-8000-00000000c0d0'),
+       ('d15c0000-0000-4000-8000-0000000050e0', 'company', 'd15c0000-0000-4000-8000-00000000c0e0');
+insert into public.lmc_transactions (id, account_id, kind, amount_cents, idempotency_key, reason)
+select ('d15c0000-0000-4000-8000-00000000' || k || x)::uuid, ('d15c0000-0000-4000-8000-0000000050' || x)::uuid,
+       case k when '60' then 'purchased' else 'spend' end, 100, 'rm-creator-' || k || x, 'regression'
+  from unnest(array['d0', 'e0']) as x, unnest(array['60', '61']) as k;
+insert into public.lmc_lots (id, account_id, transaction_id, source_kind, amount_cents)
+select ('d15c0000-0000-4000-8000-0000000070' || x)::uuid, ('d15c0000-0000-4000-8000-0000000050' || x)::uuid,
+       ('d15c0000-0000-4000-8000-0000000060' || x)::uuid, 'purchased', 100
+  from unnest(array['d0', 'e0']) as x;
+insert into public.lmc_lot_consumptions (account_id, lot_id, transaction_id, consumption_kind, amount_cents)
+select ('d15c0000-0000-4000-8000-0000000050' || x)::uuid, ('d15c0000-0000-4000-8000-0000000070' || x)::uuid,
+       ('d15c0000-0000-4000-8000-0000000061' || x)::uuid, 'spend', 40
+  from unnest(array['d0', 'e0']) as x;
+
+-- What person p reaches on company x ('d0' / 'e0') through the other creator surfaces:
+-- save_company_location_v1 (then remove_company_location_v1 of the saved row) or, when the
+-- save is refused, remove_company_location_v1 of the fixture row; can_access_match; and
+-- the LMC rows of the company account read under RLS.
+create function pg_temp.rm_surfaces(p text, x text) returns jsonb language plpgsql as $$
+declare
+  v_save text := 'ok';
+  v_id uuid;
+  v_removed boolean;
+  v_match boolean;
+  v_lmc jsonb;
+  v_acc uuid := ('d15c0000-0000-4000-8000-0000000050' || x)::uuid;
+begin
+  perform pg_temp.rm_as(p);
+  begin
+    v_id := public.save_company_location_v1('operating', 'LV');
+  exception when others then
+    v_save := sqlstate;
+  end;
+  v_removed := public.remove_company_location_v1(
+                 coalesce(v_id, ('d15c0000-0000-4000-8000-0000000010' || x)::uuid));
+  v_match := public.can_access_match(('d15c0000-0000-4000-8000-0000000040' || x)::uuid);
+  set local role authenticated;
+  v_lmc := jsonb_build_array(
+    (select count(*) from public.lmc_accounts where id = v_acc),
+    (select count(*) from public.lmc_transactions where account_id = v_acc),
+    (select count(*) from public.lmc_lots where account_id = v_acc),
+    (select count(*) from public.lmc_lot_consumptions where account_id = v_acc));
+  reset role;
+  return jsonb_build_object('save', v_save, 'remove', v_removed, 'match', v_match, 'lmc', v_lmc);
+end $$;
+
 create function pg_temp.rm_owns(p text, company text) returns boolean language plpgsql as $$
 declare v boolean;
 begin
@@ -901,6 +966,10 @@ begin
   if not pg_temp.rm_owns('16', 'c0d0') or not pg_temp.rm_owns('17', 'c0e0') then
     raise exception 'FAIL U0: the creators do not own their companies before removal';
   end if;
+  if pg_temp.rm_surfaces('16', 'd0') <> '{"save": "ok", "remove": true, "match": true, "lmc": [1, 2, 1, 1]}'::jsonb
+     or pg_temp.rm_surfaces('17', 'e0') <> '{"save": "ok", "remove": true, "match": true, "lmc": [1, 2, 1, 1]}'::jsonb then
+    raise exception 'FAIL U0 surfaces: % %', pg_temp.rm_surfaces('16', 'd0'), pg_temp.rm_surfaces('17', 'e0');
+  end if;
   if exists (select 1 from public.company_memberships where profile_id = 'd15c0000-0000-4000-8000-000000000016') then
     raise exception 'FAIL U0: the creator of D holds a membership (precondition)';
   end if;
@@ -908,6 +977,18 @@ begin
   if r->>'outcome' <> 'ended' then raise exception 'FAIL U1: %', r; end if;
   if pg_temp.rm_owns('16', 'c0d0') then
     raise exception 'FAIL U1: the removed creator still owns the company through the creator check';
+  end if;
+  -- ... nor through the location RPCs, the match check or the LMC read policies.
+  if pg_temp.rm_surfaces('16', 'd0') <> '{"save": "42501", "remove": false, "match": false, "lmc": [0, 0, 0, 0]}'::jsonb then
+    raise exception 'FAIL U1 surfaces: the removed creator still reaches %', pg_temp.rm_surfaces('16', 'd0');
+  end if;
+  if not exists (select 1 from public.company_locations where id = 'd15c0000-0000-4000-8000-0000000010d0') then
+    raise exception 'FAIL U1 surfaces: the removed creator deleted a company location';
+  end if;
+  -- The worker on the match keeps the worker arm.
+  perform pg_temp.rm_as('0f');
+  if not public.can_access_match('d15c0000-0000-4000-8000-0000000040d0') then
+    raise exception 'FAIL U1 surfaces: the worker lost access to the match';
   end if;
   perform pg_temp.rm_as('16');
   if public.manages_organization('d15c0000-0000-4000-8000-00000000d000') then
@@ -921,11 +1002,17 @@ begin
   if not pg_temp.rm_owns('17', 'c0e0') then
     raise exception 'FAIL U2: a creator with a current owner engagement lost owner rights';
   end if;
+  if pg_temp.rm_surfaces('17', 'e0') <> '{"save": "ok", "remove": true, "match": true, "lmc": [1, 2, 1, 1]}'::jsonb then
+    raise exception 'FAIL U2 surfaces: the current owner lost %', pg_temp.rm_surfaces('17', 'e0');
+  end if;
   -- ... or the owner pointer (a lawful transfer back to 16).
   update public.organizations set owner_profile_id = 'd15c0000-0000-4000-8000-000000000016'
    where id = 'd15c0000-0000-4000-8000-00000000d000';
   if not pg_temp.rm_owns('16', 'c0d0') then
     raise exception 'FAIL U3: the creator who holds the owner pointer lost owner rights';
+  end if;
+  if pg_temp.rm_surfaces('16', 'd0') <> '{"save": "ok", "remove": true, "match": true, "lmc": [1, 2, 1, 1]}'::jsonb then
+    raise exception 'FAIL U3 surfaces: the pointer holder lost %', pg_temp.rm_surfaces('16', 'd0');
   end if;
   update public.organizations set owner_profile_id = 'd15c0000-0000-4000-8000-00000000000e'
    where id = 'd15c0000-0000-4000-8000-00000000d000';
@@ -935,11 +1022,15 @@ begin
   if pg_temp.rm_owns('17', 'c0e0') then
     raise exception 'FAIL U4: the creator kept owner rights after the current engagement ended';
   end if;
+  if pg_temp.rm_surfaces('17', 'e0') <> '{"save": "42501", "remove": false, "match": false, "lmc": [0, 0, 0, 0]}'::jsonb then
+    raise exception 'FAIL U4 surfaces: the ended creator still reaches %', pg_temp.rm_surfaces('17', 'e0');
+  end if;
   if (select ec.status from public.engagement_contexts ec where ec.id = 'd15c0000-0000-4000-8000-00000000e161') <> 'ended'
      or (select ec.ended_at from public.engagement_contexts ec where ec.id = 'd15c0000-0000-4000-8000-00000000e161') is null then
     raise exception 'FAIL U history: the creator''s engagement was not end-dated';
   end if;
   raise notice 'PASS U creator owner rights follow the current relationship; current owner and pointer keep them';
+  raise notice 'PASS U surfaces locations, can_access_match and the four LMC read policies follow the same rule';
 end $$;
 
 -- ── V. Gap 4: a disbanded brigade ends memberships that had no engagement ──

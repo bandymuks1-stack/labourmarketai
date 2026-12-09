@@ -62,6 +62,18 @@ const REPLACED = [
   "disband_team_v1",
   "end_roster_link_v1",
 ] as const;
+/**
+ * The remaining direct creator checks (owner order 2026-12-09), each replaced with the
+ * creator-governance-ended rule added to its one creator predicate; none takes the lock.
+ */
+const CREATOR_SURFACES = ["save_company_location_v1", "remove_company_location_v1", "can_access_match"] as const;
+/** The four LMC billing read policies narrowed the same way (ALTER POLICY, USING only). */
+const LMC_POLICIES = [
+  ["lmc_accounts", "lmc_accounts_select"],
+  ["lmc_transactions", "lmc_transactions_select"],
+  ["lmc_lots", "lmc_lots_select"],
+  ["lmc_lot_consumptions", "lmc_lot_consumptions_select"],
+] as const;
 /** The replaced functions that change governance and take the organization's lock. */
 const LOCKED = REPLACED.filter((n) => n !== "creator_governance_ended_v1" && n !== "end_roster_link_v1");
 /** The one internal function the migration creates (no client grant). */
@@ -70,7 +82,7 @@ const LOCK = "pg_advisory_xact_lock(hashtextextended('org_governance:' ||";
 
 describe("20261210090000 — the engagement door closes the governance membership", () => {
   it("replaces exactly the governance functions, md5-guarded against the production bodies", () => {
-    expect(code.match(/create or replace function/g) ?? []).toHaveLength(REPLACED.length);
+    expect(code.match(/create or replace function/g) ?? []).toHaveLength(REPLACED.length + CREATOR_SURFACES.length);
     for (const name of REPLACED) {
       expect(code).toContain(`create or replace function public.${name}(`);
       expect(migration).toMatch(new RegExp(`md5\\(pg_get_functiondef\\('public\\.${name}\\(`));
@@ -96,7 +108,7 @@ describe("20261210090000 — the engagement door closes the governance membershi
     expect(code.match(/\bcreate function public\./g) ?? []).toHaveLength(1);
     expect(code).toContain(`create function public.${HELPER}(`);
     expect(migration).toContain(`IF to_regprocedure('public.${HELPER}(uuid,uuid,uuid,text,boolean)') IS NOT NULL THEN`);
-    expect(code.match(/security definer/g) ?? []).toHaveLength(REPLACED.length + 1);
+    expect(code.match(/security definer/g) ?? []).toHaveLength(REPLACED.length + CREATOR_SURFACES.length + 1);
     expect(code).not.toMatch(/\bsecurity invoker\b/);
   });
 
@@ -232,7 +244,7 @@ describe("20261210090000 — the engagement door closes the governance membershi
     const erasure = read("supabase/migrations/20261109120000_privacy_cancel_account_deletion.sql");
     expect(bodyOf(rollback, "erase_user_account_v3")).toBe(bodyOf(erasure, "erase_user_account_v3"));
     const rb = codeOf(rollback);
-    expect(rb.match(/create or replace function/g) ?? []).toHaveLength(REPLACED.length);
+    expect(rb.match(/create or replace function/g) ?? []).toHaveLength(REPLACED.length + CREATOR_SURFACES.length);
     // Each restored body is main's latest revision, byte for byte.
     expect(bodyOf(rollback, "creator_governance_ended_v1")).toBe(
       bodyOf(read("supabase/migrations/20261122140000_demoted_owner_loses_owner_authority_v1.sql"), "creator_governance_ended_v1"),
@@ -260,7 +272,13 @@ describe("20261210090000 — the engagement door closes the governance membershi
     }
     // The restored bodies take no governance lock: they are the production revisions.
     expect(rb).not.toContain("org_governance:");
-    expect(rb.replace(bodyOf(rollback, "erase_user_account_v3"), "")).not.toMatch(/\bdelete\s+from\b/);
+    // The only deletes are erasure's and the restored location RPCs' own (byte-for-byte main).
+    expect(
+      rb
+        .replace(bodyOf(rollback, "erase_user_account_v3"), "")
+        .replace(bodyOf(rollback, "save_company_location_v1"), "")
+        .replace(bodyOf(rollback, "remove_company_location_v1"), ""),
+    ).not.toMatch(/\bdelete\s+from\b/);
   });
 
   it("account erasure takes every governance lock it can need, sorted, before any row", () => {
@@ -581,5 +599,95 @@ describe("20261210090000 — a removal ends every access the removed person no l
     const race = read("supabase/tests/20261210090000_end_org_membership_governance_race.sh");
     expect(race).toContain("race D1 ");
     expect(race).toContain("race D2 ");
+  });
+});
+
+describe("20261210090000 — the remaining direct creator checks follow the same rule", () => {
+  const RULE = "and not public.company_creator_governance_ended_v1(";
+  const locations = read("supabase/migrations/20260713120000_company_locations_v1.sql");
+  const initial = read("supabase/migrations/0001_initial_schema.sql");
+  const ledger = read("supabase/migrations/20260720190000_lmc_ledger_foundation_v1.sql");
+
+  it("each function is main's body with the rule added to its one creator predicate, md5-guarded", () => {
+    expect(migration).toContain("'e822e8b90d9613f6359de60d2fd18226'"); // save_company_location_v1
+    expect(migration).toContain("'22193a55c8b574adb8a70168de315f99'"); // remove_company_location_v1
+    expect(migration).toContain("'f9839edc5414579e9cecfb3d1b52df21'"); // can_access_match
+    expect(migration).toContain("'e103182a9d7591fb7ff874a43232d48f'"); // company_creator_governance_ended_v1
+    expect(bodyOf(migration, "save_company_location_v1")).toBe(
+      bodyOf(locations, "save_company_location_v1").replace(
+        "where c.profile_id = auth.uid();",
+        "where c.profile_id = auth.uid()\n    and not public.company_creator_governance_ended_v1(c.id);",
+      ),
+    );
+    expect(bodyOf(migration, "remove_company_location_v1")).toBe(
+      bodyOf(locations, "remove_company_location_v1").replace(
+        "and c.profile_id = auth.uid();",
+        "and c.profile_id = auth.uid()\n    and not public.company_creator_governance_ended_v1(c.id);",
+      ),
+    );
+    expect(bodyOf(migration, "can_access_match")).toBe(
+      bodyOf(initial, "can_access_match").replace(
+        "(w.profile_id = auth.uid() or co.profile_id = auth.uid())",
+        "(w.profile_id = auth.uid()\n           or (co.profile_id = auth.uid()\n               and not public.company_creator_governance_ended_v1(co.id)))",
+      ),
+    );
+    for (const name of CREATOR_SURFACES) {
+      const body = bodyOf(migration, name);
+      expect(body.split(RULE), name).toHaveLength(2);
+      expect(body, name).not.toContain("owns_company");
+      expect(body, name).not.toContain("company_memberships");
+      expect(body, name).not.toContain(LOCK);
+    }
+    // Grants as on main: authenticated only.
+    expect(code).toContain(
+      "grant execute on function public.save_company_location_v1(text, text, text, text, text, double precision, double precision) to authenticated;",
+    );
+    expect(code).toContain("grant execute on function public.remove_company_location_v1(uuid) to authenticated;");
+    expect(code).toContain("grant  execute on function public.can_access_match(m uuid) to authenticated;");
+  });
+
+  it("each LMC read policy keeps command, role and PERMISSIVE and only narrows its creator arm", () => {
+    // Guarded on the 20260720190000 text: SELECT, authenticated, PERMISSIVE, no WITH CHECK, the only policy.
+    expect(migration).toContain("p.cmd = 'SELECT' AND p.permissive = 'PERMISSIVE'");
+    expect(migration).toContain("p.roles = '{authenticated}'::name[] AND p.with_check IS NULL");
+    expect(migration).toContain("'38fa96fca70e92b3d1b749afbec007b2'");
+    expect(migration).toContain("'fec847acc50dae03f55a3077460fb49c'");
+    expect(migration).toContain("'f472dd87056e1471bb3d89bd44a6c101'");
+    expect(migration).toContain("'6f6dec75d3ed3ed3bd719695c9a89f96'");
+    expect(code).not.toMatch(/\b(create|drop) policy\b/);
+    expect(code.match(/\balter policy\b/g) ?? []).toHaveLength(LMC_POLICIES.length);
+    expect(code).not.toMatch(/\balter policy[^;]*\b(to|with check|rename)\b/);
+    const usingOf = (sql: string, table: string, policy: string, verb: "create" | "alter") => {
+      const c = codeOf(sql);
+      const start = c.indexOf(`${verb} policy ${policy} on public.${table}`);
+      expect(start, `${verb} ${policy}`).toBeGreaterThanOrEqual(0);
+      const body = c.slice(start, c.indexOf(";", start));
+      return body.slice(body.indexOf("using (")).replace(/\s+/g, " ");
+    };
+    const narrowed = (s: string) =>
+      s.replace(
+        /c\.profile_id = auth\.uid\(\)\)/,
+        "c.profile_id = auth.uid() and not public.company_creator_governance_ended_v1(c.id))",
+      );
+    for (const [table, policy] of LMC_POLICIES) {
+      const before = usingOf(ledger, table, policy, "create");
+      expect(usingOf(migration, table, policy, "alter"), policy).toBe(narrowed(before));
+      // The rollback restores the 20260720190000 USING text exactly.
+      expect(usingOf(rollback, table, policy, "alter"), policy).toBe(before);
+    }
+  });
+
+  it("the rollback restores the three functions byte for byte with their grants", () => {
+    expect(bodyOf(rollback, "save_company_location_v1")).toBe(bodyOf(locations, "save_company_location_v1"));
+    expect(bodyOf(rollback, "remove_company_location_v1")).toBe(bodyOf(locations, "remove_company_location_v1"));
+    expect(bodyOf(rollback, "can_access_match")).toBe(bodyOf(initial, "can_access_match"));
+    for (const name of CREATOR_SURFACES) {
+      expect(rollback).toMatch(new RegExp(`<> '[0-9a-f]{32}' THEN\\s+RAISE EXCEPTION '${name} is not the 20261210090000 revision`));
+    }
+    expect(rollback).toContain("RAISE EXCEPTION 'LMC read policies are not the 20261210090000 revision; review required'");
+    const rb = codeOf(rollback);
+    expect(rb).not.toContain("company_creator_governance_ended_v1(");
+    expect(rb).toContain("grant  execute on function public.can_access_match(m uuid) to authenticated;");
+    expect(rb).toContain("grant execute on function public.remove_company_location_v1(uuid) to authenticated;");
   });
 });

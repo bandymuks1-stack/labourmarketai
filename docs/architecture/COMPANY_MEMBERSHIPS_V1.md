@@ -110,7 +110,10 @@ company profile). It is NOT employment:
   (`owns_company` / `owns_agency` through `creator_governance_ended_v1`) end
   when their owner engagement ended and nothing current remains (no active
   owner engagement, no active membership, not the owner pointer); a current
-  owner keeps them. (4) Disbanding a brigade ends active and paused
+  owner keeps them. The same rule now gates the other direct creator checks:
+  `save_company_location_v1`, `remove_company_location_v1`,
+  `can_access_match` and the `lmc_accounts` / `lmc_transactions` /
+  `lmc_lots` / `lmc_lot_consumptions` read policies. (4) Disbanding a brigade ends active and paused
   engagements and every remaining active membership but the owner pointer's
   (never the last owner membership), and closes the brigade's conversations.
 - membership creates NO project assignment and ends none;

@@ -11,7 +11,7 @@
 // For each supabase/migrations/*.sql file ADDED or MODIFIED in a PR diff, it
 // fails the job (RED class) when a risky pattern is present WITHOUT an explicit
 // `-- @human-gate-approved` annotation. For #4017 the CI decision instead
-// requires the exact individually reviewed RED pair and all seven findings:
+// requires the exact individually reviewed RED pair and all eight findings:
 //   (a) drop table/column/function not preceded by a 0-row assertion guard
 //   (b) missing reversible rollback block (down / commented recreate)
 //   (e) RLS-loosening: using/with check (true), to anon, grant to anon/public
@@ -482,9 +482,11 @@ const GOVERNANCE_FINDINGS = [
   ["auth-core-change", "modifies auth-core (auth schema) objects — auth.users / auth functions / policies / grants / triggers",
     "Existing erasure entry point remains service-only."],
   ["security-definer-function", "CREATE [OR REPLACE] / ALTER FUNCTION ... SECURITY DEFINER — bypasses RLS; requires human review",
-    "Eleven replacements retain authorization checks; one new internal step has no client grant."],
+    "Fourteen replacements retain authorization checks; one new internal step has no client grant."],
   ["grant-or-revoke", "GRANT/REVOKE present — any privilege change is RED",
-    "Eight authenticated RPCs, one authenticated read helper, one service-only RPC. No client grant for the trigger or the internal step."],
+    "Ten authenticated RPCs, two authenticated read helpers, one service-only RPC. No client grant for the trigger or the internal step."],
+  ["alter-drop-policy", "ALTER/DROP POLICY — RLS policy change",
+    "Four LMC read policies: USING only, creator arm narrowed. Same command, role and PERMISSIVE; no drop."],
   ["data-dml", "UPDATE/DELETE of data — mutates existing rows",
     "Statement pattern also matches stored bodies. No top-level row mutation at apply."],
   ["data-dml", "UPDATE/DELETE/TRUNCATE inside a DO block or function body — mutates rows when it runs",
@@ -515,8 +517,8 @@ function checkMigration(input, rollback) {
   const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
   const reviewed = matchGovernanceFindings(result.errors);
   if (input.isAdded && input.rollbackFileExists && Buffer.isBuffer(input.raw) && Buffer.isBuffer(rollback) &&
-      sha256(input.raw) === "26d302b5ccd3094f2591cb79089097469cbd135ebed1351ee0cd48edef6336b4" &&
-      sha256(rollback) === "a1d60a2a3fb78ff189f060e24c6a8262cf436f66fc653076ef71706b666cfaf4" &&
+      sha256(input.raw) === "a85e6a95621b4688e7ba15ab8fb72b86c7916062e509e188bd7da7ac94f2bb45" &&
+      sha256(rollback) === "70e10b15904ddb01f5642c178c2cfbe04f94bee88825484bdb27d68f1cd8d730" &&
       !result.gated && !result.notices.length && reviewed) {
     return { errors: [], notices: reviewed, gated: false, reviewedRed: true };
   }
@@ -596,7 +598,7 @@ function runDiff() {
     }, f === GOVERNANCE_UP && pairStatus ? readFileSync(GOVERNANCE_DOWN) : null);
     if (reviewedRed) {
       reviewedGovernance = true;
-      console.log(`::warning file=${f}::RED #4017: seven individual findings reviewed. Draft + needs-human-gate + owner approval required. No auto-merge or automatic apply.`);
+      console.log(`::warning file=${f}::RED #4017: eight individual findings reviewed. Draft + needs-human-gate + owner approval required. No auto-merge or automatic apply.`);
     }
     const tag = gated ? " [human-gated]" : "";
     console.log(`• ${f}${tag}`);
@@ -912,10 +914,10 @@ function selfTest() {
   const findings = raw.errors;
   const pair = `A\t${GOVERNANCE_UP}\nA\t${GOVERNANCE_DOWN}`;
   for (const [name, ok] of [
-    ["exact raw diagnostics remain RED", !raw.gated && findings.length === 7 &&
+    ["exact raw diagnostics remain RED", !raw.gated && findings.length === 8 &&
       findings.filter((e) => e.id === "data-dml").length === 2],
-    ["only the reviewed pair gets seven RED notices", reviewed.reviewedRed &&
-      !reviewed.gated && !reviewed.errors.length && reviewed.notices.length === 7],
+    ["only the reviewed pair gets eight RED notices", reviewed.reviewedRed &&
+      !reviewed.gated && !reviewed.errors.length && reviewed.notices.length === 8],
     ["forward byte drift", rejected({ raw: Buffer.concat([up, Buffer.from(" ")]) })],
     ["no decoded substitution for byte evidence", rejected({ raw: up.toString("utf8") }) &&
       rejected({}, down.toString("utf8"))],
@@ -926,8 +928,8 @@ function selfTest() {
     ["structural errors preserved", checkMigration({ ...input, baseVersions: new Set(["20261210090000"]) }, down)
       .errors.some((e) => e.id === "version-already-applied")],
     ["same bytes at another path still block", checkMigration({ ...input,
-      filename: "supabase/migrations/20261210090000_other.sql" }, down).errors.length === 7],
-    ["order independent", matchGovernanceFindings([...findings].reverse())?.length === 7],
+      filename: "supabase/migrations/20261210090000_other.sql" }, down).errors.length === 8],
+    ["order independent", matchGovernanceFindings([...findings].reverse())?.length === 8],
     ["missing finding", !matchGovernanceFindings(findings.slice(1))],
     ["extra finding", !matchGovernanceFindings([...findings, findings[0]])],
     ["substituted duplicate of the same ID", !matchGovernanceFindings(findings.map((e) =>

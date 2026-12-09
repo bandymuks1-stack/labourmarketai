@@ -108,7 +108,11 @@
 --      engagement, no active membership, not the owner pointer), so owns_company /
 --      owns_agency stop granting owner rights through companies.profile_id /
 --      agencies.profile_id. A current owner keeps them; end_org_membership_v1 still never
---      ends the pointer's or the last active owner engagement.
+--      ends the pointer's or the last active owner engagement. Sections 12-13 put the same
+--      rule on the remaining direct creator checks: save_company_location_v1,
+--      remove_company_location_v1, can_access_match and the four LMC billing read policies
+--      (lmc_accounts / lmc_transactions / lmc_lots / lmc_lot_consumptions; ALTER POLICY,
+--      USING only, each equal or narrower).
 --  11. (gap 4, section 10) disband_team_v1 takes the governance lock, ends active AND paused
 --      engagements, then revokes every remaining active membership but the owner pointer's
 --      (never the last owner membership), ends paused governance engagements through
@@ -127,7 +131,7 @@
 -- pins that list. The project-placement and hire enders end one placement or hire, not the
 -- person's place in the organization, so they do not run section 0.
 --
--- No table, column, policy or row change at apply time. One new internal function
+-- No table, column or row change at apply time; four policies' USING narrowed (section 13). One new internal function
 -- (membership_close_removed_access_v1, executable by no client role); every other grant
 -- is restated unchanged.
 --
@@ -195,6 +199,35 @@ BEGIN
   END IF;
   IF md5(pg_get_functiondef('public.end_roster_link_v1(text,uuid,uuid,text)'::regprocedure)) <> 'ce926caf9955f16381236b929ec68e7f' THEN
     RAISE EXCEPTION 'end_roster_link_v1 definition changed; review required';
+  END IF;
+  -- Sections 12-13: the remaining direct creator checks, and the rule they now read.
+  IF md5(pg_get_functiondef('public.save_company_location_v1(text,text,text,text,text,double precision,double precision)'::regprocedure)) <> 'e822e8b90d9613f6359de60d2fd18226' THEN
+    RAISE EXCEPTION 'save_company_location_v1 definition changed; review required';
+  END IF;
+  IF md5(pg_get_functiondef('public.remove_company_location_v1(uuid)'::regprocedure)) <> '22193a55c8b574adb8a70168de315f99' THEN
+    RAISE EXCEPTION 'remove_company_location_v1 definition changed; review required';
+  END IF;
+  IF md5(pg_get_functiondef('public.can_access_match(uuid)'::regprocedure)) <> 'f9839edc5414579e9cecfb3d1b52df21' THEN
+    RAISE EXCEPTION 'can_access_match definition changed; review required';
+  END IF;
+  IF md5(pg_get_functiondef('public.company_creator_governance_ended_v1(uuid)'::regprocedure)) <> 'e103182a9d7591fb7ff874a43232d48f' THEN
+    RAISE EXCEPTION 'company_creator_governance_ended_v1 definition changed; review required';
+  END IF;
+  -- Each LMC read policy must be exactly the 20260720190000 one: SELECT, authenticated,
+  -- PERMISSIVE, no WITH CHECK, the reviewed USING text, and the only policy on its table.
+  IF (SELECT count(*) FROM pg_policies p
+       WHERE p.schemaname = 'public'
+         AND p.cmd = 'SELECT' AND p.permissive = 'PERMISSIVE'
+         AND p.roles = '{authenticated}'::name[] AND p.with_check IS NULL
+         AND (p.tablename, p.policyname, md5(p.qual)) IN (
+               ('lmc_accounts',         'lmc_accounts_select',         '38fa96fca70e92b3d1b749afbec007b2'),
+               ('lmc_transactions',     'lmc_transactions_select',     'fec847acc50dae03f55a3077460fb49c'),
+               ('lmc_lots',             'lmc_lots_select',             'f472dd87056e1471bb3d89bd44a6c101'),
+               ('lmc_lot_consumptions', 'lmc_lot_consumptions_select', '6f6dec75d3ed3ed3bd719695c9a89f96'))) <> 4
+     OR (SELECT count(*) FROM pg_policies p
+          WHERE p.schemaname = 'public'
+            AND p.tablename IN ('lmc_accounts', 'lmc_transactions', 'lmc_lots', 'lmc_lot_consumptions')) <> 4 THEN
+    RAISE EXCEPTION 'LMC read policies changed; review required';
   END IF;
   -- Created by section 0: must not exist yet.
   IF to_regprocedure('public.membership_close_removed_access_v1(uuid,uuid,uuid,text,boolean)') IS NOT NULL THEN
@@ -1720,3 +1753,163 @@ end $$;
 
 revoke all on function public.end_roster_link_v1(text, uuid, uuid, text) from public, anon;
 grant execute on function public.end_roster_link_v1(text, uuid, uuid, text) to authenticated;
+
+-- ── 12. The remaining direct creator checks follow the same rule ─────────
+-- save_company_location_v1, remove_company_location_v1 and can_access_match granted the
+-- company CREATOR (companies.profile_id = auth.uid()) access without the
+-- creator-governance-ended rule that owns_company applies (section 9). Each now adds
+-- `and not public.company_creator_governance_ended_v1(<company>)` to that one creator
+-- predicate: equal or narrower, never broader (no membership arm is added). A removed
+-- creator is refused; a genuinely current owner keeps access. Everything else in each
+-- body is the previous revision (20260713120000, 0001_initial_schema) unchanged.
+create or replace function public.save_company_location_v1(
+  p_kind      text,
+  p_country   text,
+  p_region    text default null,
+  p_city      text default null,
+  p_label     text default null,
+  p_latitude  double precision default null,
+  p_longitude double precision default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_company_id uuid;
+  v_count int;
+  v_id uuid;
+begin
+  select c.id into v_company_id
+  from public.companies c
+  where c.profile_id = auth.uid()
+    and not public.company_creator_governance_ended_v1(c.id);
+  if v_company_id is null then
+    raise exception 'not_company_owner' using errcode = '42501';
+  end if;
+
+  if p_kind not in ('headquarters','operating','desired_market') then
+    raise exception 'invalid_kind' using errcode = '22023';
+  end if;
+  if p_country is null or p_country !~ '^[A-Z]{2}$' then
+    raise exception 'invalid_country' using errcode = '22023';
+  end if;
+
+  select count(*) into v_count
+  from public.company_locations
+  where company_id = v_company_id;
+  if v_count >= 50 then
+    raise exception 'location_cap_reached' using errcode = 'P0001';
+  end if;
+
+  -- Single-HQ contract: saving a headquarters replaces the previous one.
+  if p_kind = 'headquarters' then
+    delete from public.company_locations
+    where company_id = v_company_id and kind = 'headquarters';
+  end if;
+
+  insert into public.company_locations
+    (company_id, kind, country, region, city, label, latitude, longitude, created_by)
+  values
+    (v_company_id, p_kind, p_country,
+     nullif(btrim(coalesce(p_region, '')), ''),
+     nullif(btrim(coalesce(p_city, '')), ''),
+     nullif(btrim(coalesce(p_label, '')), ''),
+     p_latitude, p_longitude, auth.uid())
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+create or replace function public.remove_company_location_v1(p_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_deleted int;
+begin
+  delete from public.company_locations cl
+  using public.companies c
+  where cl.id = p_id
+    and c.id = cl.company_id
+    and c.profile_id = auth.uid()
+    and not public.company_creator_governance_ended_v1(c.id);
+  get diagnostics v_deleted = row_count;
+  return v_deleted > 0;
+end;
+$$;
+
+revoke all on function public.save_company_location_v1(text, text, text, text, text, double precision, double precision) from public;
+revoke all on function public.save_company_location_v1(text, text, text, text, text, double precision, double precision) from anon;
+grant execute on function public.save_company_location_v1(text, text, text, text, text, double precision, double precision) to authenticated;
+revoke all on function public.remove_company_location_v1(uuid) from public;
+revoke all on function public.remove_company_location_v1(uuid) from anon;
+grant execute on function public.remove_company_location_v1(uuid) to authenticated;
+
+create or replace function public.can_access_match(m uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1
+    from public.matches mt
+    join public.workers w        on w.id  = mt.worker_id
+    join public.job_demands jd   on jd.id = mt.job_demand_id
+    join public.projects p       on p.id  = jd.project_id
+    join public.companies co     on co.id = p.company_id
+    where mt.id = m
+      and (w.profile_id = auth.uid()
+           or (co.profile_id = auth.uid()
+               and not public.company_creator_governance_ended_v1(co.id)))
+  )
+$$;
+
+revoke execute on function public.can_access_match(m uuid) from public;
+revoke execute on function public.can_access_match(m uuid) from anon;
+grant  execute on function public.can_access_match(m uuid) to authenticated;
+
+-- ── 13. The LMC billing read policies: the same rule on the creator arm ──
+-- ALTER POLICY changes only the USING expression: the command (SELECT), the role
+-- (authenticated), PERMISSIVE and the absence of WITH CHECK stay exactly as created by
+-- 20260720190000. Each expression is the previous one with
+-- `and not public.company_creator_governance_ended_v1(c.id)` added to the creator arm, so
+-- it is equal or narrower. The person's own account (profile_id) and admin arms are
+-- unchanged.
+alter policy lmc_accounts_select on public.lmc_accounts
+  using (
+    profile_id = auth.uid()
+    or exists (select 1 from public.companies c
+                where c.id = company_id and c.profile_id = auth.uid()
+                  and not public.company_creator_governance_ended_v1(c.id))
+    or public.is_admin());
+
+alter policy lmc_transactions_select on public.lmc_transactions
+  using (exists (
+    select 1 from public.lmc_accounts a
+     where a.id = account_id
+       and (a.profile_id = auth.uid()
+            or exists (select 1 from public.companies c
+                        where c.id = a.company_id and c.profile_id = auth.uid()
+                          and not public.company_creator_governance_ended_v1(c.id))
+            or public.is_admin())));
+
+alter policy lmc_lots_select on public.lmc_lots
+  using (exists (
+    select 1 from public.lmc_accounts a
+     where a.id = account_id
+       and (a.profile_id = auth.uid()
+            or exists (select 1 from public.companies c
+                        where c.id = a.company_id and c.profile_id = auth.uid()
+                          and not public.company_creator_governance_ended_v1(c.id))
+            or public.is_admin())));
+
+alter policy lmc_lot_consumptions_select on public.lmc_lot_consumptions
+  using (exists (
+    select 1 from public.lmc_accounts a
+     where a.id = account_id
+       and (a.profile_id = auth.uid()
+            or exists (select 1 from public.companies c
+                        where c.id = a.company_id and c.profile_id = auth.uid()
+                          and not public.company_creator_governance_ended_v1(c.id))
+            or public.is_admin())));

@@ -1,6 +1,7 @@
 -- ROLLBACK of 20261210090000: restore the exact production revisions (pg_get_functiondef,
--- production 2026-12-05) of the eleven functions the forward migration replaces, and drop the
--- one internal function it creates (membership_close_removed_access_v1):
+-- production 2026-12-05) of the fourteen functions the forward migration replaces, restore the
+-- USING text of the four LMC read policies it narrows, and drop the one internal function it
+-- creates (membership_close_removed_access_v1):
 --   end_org_membership_v1                  b2610f7d932b9c6d2d8fb5dab4aa0243 (20260802160000)
 --   grant_org_manager                      b3111237d4aa9efced30d986e17bd4b4 (20261121100000)
 --   membership_accept_v1                   55a44ff9a52aaca2edddd0a81f14b64a (20260806120000)
@@ -12,9 +13,17 @@
 --   creator_governance_ended_v1            04463cff226f446172167171b8236bad (20261122140000)
 --   disband_team_v1                        042a646305256ceaa59a2d3839cbe5fb (20261021120000)
 --   end_roster_link_v1                     ce926caf9955f16381236b929ec68e7f (20260919150000)
--- Same signatures, same grants. Refuses to overwrite any revision other than 20261210090000:
--- md5(pg_get_functiondef(...)) of each live function must equal the md5 of the definition the
--- forward migration installs.
+--   save_company_location_v1               e822e8b90d9613f6359de60d2fd18226 (20260713120000)
+--   remove_company_location_v1             22193a55c8b574adb8a70168de315f99 (20260713120000)
+--   can_access_match                       f9839edc5414579e9cecfb3d1b52df21 (0001_initial_schema)
+-- Policies (USING text from 20260720190000; md5(pg_policies.qual)):
+--   lmc_accounts_select                    38fa96fca70e92b3d1b749afbec007b2
+--   lmc_transactions_select                fec847acc50dae03f55a3077460fb49c
+--   lmc_lots_select                        f472dd87056e1471bb3d89bd44a6c101
+--   lmc_lot_consumptions_select            6f6dec75d3ed3ed3bd719695c9a89f96
+-- Same signatures, same grants; each policy keeps its command, role and PERMISSIVE. Refuses to
+-- overwrite any revision other than 20261210090000: md5(pg_get_functiondef(...)) of each live
+-- function, and md5(qual) of each policy, must equal what the forward migration installs.
 -- Data: memberships the forward version revoked STAY revoked, and conversation participations
 -- it ended stay ended. A rollback must never silently re-grant authority or access that a
 -- removal ended; restore a membership only through membership_invite_v1 and a participant
@@ -24,7 +33,8 @@
 --   1. SQL first: apply this file through the owner channel (Supabase MCP apply_migration,
 --      never `supabase db push`). It is one statement set with no row change; its guard
 --      refuses unless every function is exactly the 20261210090000 revision.
---   2. Verify: md5(pg_get_functiondef(...)) of the eleven functions equals the production
+--   2. Verify: md5(pg_get_functiondef(...)) of the fourteen functions, and md5(qual) of the
+--      four LMC read policies, equal the production
 --      md5s in the forward migration's guard (end_org_membership_v1 b2610f7d...; the full
 --      list is the header above). The CI step "rollback round trip" proves this on a
 --      throwaway stack by re-applying the forward migration, whose guard checks them.
@@ -73,6 +83,26 @@ BEGIN
   END IF;
   IF md5(pg_get_functiondef('public.membership_close_removed_access_v1(uuid,uuid,uuid,text,boolean)'::regprocedure)) <> 'a6e0557aa67461cc5ee5e772eb185e04' THEN
     RAISE EXCEPTION 'membership_close_removed_access_v1 is not the 20261210090000 revision; review required';
+  END IF;
+  IF md5(pg_get_functiondef('public.save_company_location_v1(text,text,text,text,text,double precision,double precision)'::regprocedure)) <> '307a80c991879a7cac73831ee83b052e' THEN
+    RAISE EXCEPTION 'save_company_location_v1 is not the 20261210090000 revision; review required';
+  END IF;
+  IF md5(pg_get_functiondef('public.remove_company_location_v1(uuid)'::regprocedure)) <> '4451e4f2081644e1772e7558bd6643f7' THEN
+    RAISE EXCEPTION 'remove_company_location_v1 is not the 20261210090000 revision; review required';
+  END IF;
+  IF md5(pg_get_functiondef('public.can_access_match(uuid)'::regprocedure)) <> '1eb09e5cd4f9a804b9103b649592c3b3' THEN
+    RAISE EXCEPTION 'can_access_match is not the 20261210090000 revision; review required';
+  END IF;
+  IF (SELECT count(*) FROM pg_policies p
+       WHERE p.schemaname = 'public'
+         AND p.cmd = 'SELECT' AND p.permissive = 'PERMISSIVE'
+         AND p.roles = '{authenticated}'::name[] AND p.with_check IS NULL
+         AND (p.tablename, p.policyname, md5(p.qual)) IN (
+               ('lmc_accounts',         'lmc_accounts_select',         '1f106c1db1ca9eb6fd1e94e47bc7e99c'),
+               ('lmc_transactions',     'lmc_transactions_select',     '551916907b3fa6d8600392cb18032a3e'),
+               ('lmc_lots',             'lmc_lots_select',             '3e9f3cf3b3433e349b215cb46c21554e'),
+               ('lmc_lot_consumptions', 'lmc_lot_consumptions_select', '3531c32f25318249cf8e3d8e7584d419'))) <> 4 THEN
+    RAISE EXCEPTION 'LMC read policies are not the 20261210090000 revision; review required';
   END IF;
 END
 $guard$;
@@ -957,6 +987,149 @@ end $$;
 
 revoke all on function public.end_roster_link_v1(text, uuid, uuid, text) from public, anon;
 grant execute on function public.end_roster_link_v1(text, uuid, uuid, text) to authenticated;
+
+
+-- ── The remaining direct creator checks: the exact previous revisions and grants ──
+-- save_company_location_v1 / remove_company_location_v1: 20260713120000, byte for byte.
+create or replace function public.save_company_location_v1(
+  p_kind      text,
+  p_country   text,
+  p_region    text default null,
+  p_city      text default null,
+  p_label     text default null,
+  p_latitude  double precision default null,
+  p_longitude double precision default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_company_id uuid;
+  v_count int;
+  v_id uuid;
+begin
+  select c.id into v_company_id
+  from public.companies c
+  where c.profile_id = auth.uid();
+  if v_company_id is null then
+    raise exception 'not_company_owner' using errcode = '42501';
+  end if;
+
+  if p_kind not in ('headquarters','operating','desired_market') then
+    raise exception 'invalid_kind' using errcode = '22023';
+  end if;
+  if p_country is null or p_country !~ '^[A-Z]{2}$' then
+    raise exception 'invalid_country' using errcode = '22023';
+  end if;
+
+  select count(*) into v_count
+  from public.company_locations
+  where company_id = v_company_id;
+  if v_count >= 50 then
+    raise exception 'location_cap_reached' using errcode = 'P0001';
+  end if;
+
+  -- Single-HQ contract: saving a headquarters replaces the previous one.
+  if p_kind = 'headquarters' then
+    delete from public.company_locations
+    where company_id = v_company_id and kind = 'headquarters';
+  end if;
+
+  insert into public.company_locations
+    (company_id, kind, country, region, city, label, latitude, longitude, created_by)
+  values
+    (v_company_id, p_kind, p_country,
+     nullif(btrim(coalesce(p_region, '')), ''),
+     nullif(btrim(coalesce(p_city, '')), ''),
+     nullif(btrim(coalesce(p_label, '')), ''),
+     p_latitude, p_longitude, auth.uid())
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+create or replace function public.remove_company_location_v1(p_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_deleted int;
+begin
+  delete from public.company_locations cl
+  using public.companies c
+  where cl.id = p_id
+    and c.id = cl.company_id
+    and c.profile_id = auth.uid();
+  get diagnostics v_deleted = row_count;
+  return v_deleted > 0;
+end;
+$$;
+
+revoke all on function public.save_company_location_v1(text, text, text, text, text, double precision, double precision) from public;
+revoke all on function public.save_company_location_v1(text, text, text, text, text, double precision, double precision) from anon;
+grant execute on function public.save_company_location_v1(text, text, text, text, text, double precision, double precision) to authenticated;
+
+revoke all on function public.remove_company_location_v1(uuid) from public;
+revoke all on function public.remove_company_location_v1(uuid) from anon;
+grant execute on function public.remove_company_location_v1(uuid) to authenticated;
+
+-- can_access_match: 0001_initial_schema, byte for byte; grants as 20260722160000.
+create or replace function public.can_access_match(m uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1
+    from public.matches mt
+    join public.workers w        on w.id  = mt.worker_id
+    join public.job_demands jd   on jd.id = mt.job_demand_id
+    join public.projects p       on p.id  = jd.project_id
+    join public.companies co     on co.id = p.company_id
+    where mt.id = m
+      and (w.profile_id = auth.uid() or co.profile_id = auth.uid())
+  )
+$$;
+
+revoke execute on function public.can_access_match(m uuid) from public;
+revoke execute on function public.can_access_match(m uuid) from anon;
+grant  execute on function public.can_access_match(m uuid) to authenticated;
+
+-- ── The LMC read policies: the USING text of 20260720190000, USING only ──
+alter policy lmc_accounts_select on public.lmc_accounts
+  using (
+    profile_id = auth.uid()
+    or exists (select 1 from public.companies c
+                where c.id = company_id and c.profile_id = auth.uid())
+    or public.is_admin());
+
+alter policy lmc_transactions_select on public.lmc_transactions
+  using (exists (
+    select 1 from public.lmc_accounts a
+     where a.id = account_id
+       and (a.profile_id = auth.uid()
+            or exists (select 1 from public.companies c
+                        where c.id = a.company_id and c.profile_id = auth.uid())
+            or public.is_admin())));
+
+alter policy lmc_lots_select on public.lmc_lots
+  using (exists (
+    select 1 from public.lmc_accounts a
+     where a.id = account_id
+       and (a.profile_id = auth.uid()
+            or exists (select 1 from public.companies c
+                        where c.id = a.company_id and c.profile_id = auth.uid())
+            or public.is_admin())));
+
+alter policy lmc_lot_consumptions_select on public.lmc_lot_consumptions
+  using (exists (
+    select 1 from public.lmc_accounts a
+     where a.id = account_id
+       and (a.profile_id = auth.uid()
+            or exists (select 1 from public.companies c
+                        where c.id = a.company_id and c.profile_id = auth.uid())
+            or public.is_admin())));
 
 -- ── The internal function the forward migration created. No restored function calls it.
 drop function public.membership_close_removed_access_v1(uuid, uuid, uuid, text, boolean);
