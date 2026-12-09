@@ -5801,6 +5801,7 @@
           "Allt i Gratis, i driftskala",
           "För alla typer av organisationer",
           "5 användare, 10 öppna projekt, upp till 50 personer",
+          "Byråverktyg: upp till 3 kunder",
           "5 GB filer",
           "Support via e-post, upp till 30 minuter i månaden"
         ]
@@ -5832,7 +5833,7 @@
           "Ingen fast gräns för aktiva tjänster",
           "Allt i START, i större skala",
           "25 användare, 100 öppna projekt, upp till 500 personer",
-          "Byråverktyg: erbjud arbetstagare till era kunder",
+          "Byråverktyg: erbjud arbetstagare till hur många kunder som helst",
           "50 GB filer",
           "Support: 2,5 timmar i månaden, introduktion ingår"
         ]
@@ -5853,7 +5854,7 @@
     "faq": [
       {
         "q": "Hur skiljer sig planerna åt?",
-        "a": "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Planerna skiljer sig i omfattning: Gratis är för att komma igång; START (95 €/månad) har ingen fast gräns för aktiva positioner; BUSINESS (495 €/månad) lägger till byråverktyg för att erbjuda arbetstagare till era kunder; PREMIUM (995 €/månad) ger störst omfattning och prioriterad support. Vad varje plan omfattar visas på dess kort."
+        "a": "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Planerna skiljer sig i omfattning: Gratis är för att komma igång; START (95 €/månad) har ingen fast gräns för aktiva positioner; BUSINESS (495 €/månad) har ingen kundgräns för byråverktygen; PREMIUM (995 €/månad) ger störst omfattning och prioriterad support. Vad varje plan omfattar visas på dess kort. Byråverktygen för att erbjuda arbetstagare till era kunder omfattar 1 kund i Gratis och 3 kunder i START; en organisation som registrerades före den 10 december 2026 behåller de byråverktyg den redan har."
       },
       {
         "q": "Förblir gratisnivån gratis?",
@@ -5885,7 +5886,7 @@
     "ctaStartFree": "Kom igång gratis i ditt organisationskonto",
     "ctaSubscribe": "Aktivera i ditt organisationskonto",
     "faqClosed": [
-      "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Planerna skiljer sig i omfattning: START, BUSINESS och PREMIUM är betalda; byråverktyg för att erbjuda arbetstagare till era kunder ingår från BUSINESS, och PREMIUM lägger till prioriterad support. Onlinebetalning är inte öppen ännu, så inget debiteras i dag.",
+      "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Planerna skiljer sig i omfattning: START, BUSINESS och PREMIUM är betalda; från BUSINESS har byråverktygen ingen kundgräns, och PREMIUM lägger till prioriterad support. Onlinebetalning är inte öppen ännu, så inget debiteras i dag. Byråverktygen för att erbjuda arbetstagare till era kunder omfattar 1 kund i Gratis och 3 kunder i START; en organisation som registrerades före den 10 december 2026 behåller de byråverktyg den redan har.",
       "Ja. Personer förblir kostnadsfria, och det är gratis att registrera en organisation och publicera dess personalbehov.",
       "Onlinebetalning är inte öppen för allmänheten ännu, så inget kan köpas här. Registrering och publicering av personalbehov är gratis.",
       "Planerna START, BUSINESS och PREMIUM har ingen fast gräns för aktiva positioner. Onlinebetalning är inte öppen ännu; en gräns i gratisplanen gäller bara för en organisation vars konto visar fakturering som aktiv, och då visar kontot gränsen. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
@@ -21209,7 +21210,7 @@
     "generic": "Den här organisationens plan har nått sin gräns här. Inget lades till och inget befintligt togs bort. Välj en större plan för att lägga till fler."
   },
   "agencyTools": {
-    "refused": "Byråverktyg (bjuda in kundföretag, erbjuda arbetstagare till kunder, kundlistan) ingår i BUSINESS-planen och högre. Inget skickades eller lades till, och era befintliga kopplingar, erbjudanden och kunder finns kvar som de är. Välj BUSINESS för att använda byråverktygen."
+    "refused": "Byråverktygen i er plan omfattar ett bestämt antal kunder (Gratis: 1 kund, START: 3 kunder, BUSINESS och högre: ingen gräns), och det antalet är nått. Inget skickades eller lades till, och era befintliga kopplingar, erbjudanden och kunder finns kvar som de är. Välj en större plan för att lägga till fler kunder."
   },
   "paidTermsConsent": {
     "terms": "Jag godkänner Villkoren för betaltjänster (version {version}).",

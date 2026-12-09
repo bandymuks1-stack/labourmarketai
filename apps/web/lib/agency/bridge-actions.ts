@@ -178,18 +178,21 @@ async function deliverClientInvitation(
 }
 
 /**
- * OI-191 — agency tools are on BUSINESS and above (paid-tiers proposal §1,
- * §4.2). Checked on the server BEFORE a NEW agency write; `null` = go on.
- * Only new agency actions are refused: withdrawing an offer, revoking a
- * connection and refreshing an existing invitation's link stay open on every
- * plan, and nothing already recorded is touched.
+ * OI-191 — agency tools by plan (client limits: FREE 1, START 3, BUSINESS+ no
+ * limit; organizations created before the cutover keep what they have —
+ * lib/billing/agency-tools-core.ts). Checked on the server BEFORE a NEW agency
+ * write; `null` = go on. Only a NEW client over the plan's figure is refused:
+ * withdrawing an offer, revoking a connection and refreshing an existing
+ * invitation's link stay open on every plan, and nothing already recorded is
+ * touched.
  */
 async function agencyPlanRefusal(
   supabase: Awaited<ReturnType<typeof createClient>>,
   agencyCompanyId: string | null,
   userId?: string,
+  newClient?: "client_connection",
 ): Promise<BridgeActionState | null> {
-  const gate = await gateAgencyTools({ supabase, userId, agencyCompanyId });
+  const gate = await gateAgencyTools({ supabase, userId, agencyCompanyId, newClient });
   if (gate.allowed) return null;
   return { status: "plan-required", organizationId: gate.organizationId, next: gate.next };
 }
@@ -221,8 +224,8 @@ export async function inviteClientAction(
   const email = validateInviteEmail(String(formData.get("email") ?? ""));
   if (!isBridgeUuid(agencyCompanyId) || !email.ok) return { status: "invalid" };
   const supabase = await createClient();
-  // OI-191: a NEW client connection is an agency tool (BUSINESS+).
-  const refused = await agencyPlanRefusal(supabase, agencyCompanyId);
+  // OI-191: a NEW client connection counts against the plan's client limit.
+  const refused = await agencyPlanRefusal(supabase, agencyCompanyId, undefined, "client_connection");
   if (refused) return refused;
   const { error } = await rpc(supabase).rpc("create_agency_client_connection_v1", {
     p_agency_company_id: agencyCompanyId,

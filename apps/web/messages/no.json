@@ -1009,7 +1009,7 @@
     "faq": [
       {
         "q": "Hvordan skiller planene seg?",
-        "a": "Hver organisasjon – arbeidsgiver, bemanningsleverandør, entreprenør eller opplæringstilbyder – får det samme produktet. Planene skiller seg i omfang: Gratis er for å komme i gang; START (95 €/måned) har ingen fast grense for aktive stillinger; BUSINESS (495 €/måned) legger til byråverktøy for å tilby arbeidstakere til kundene deres; PREMIUM (995 €/måned) gir størst omfang og prioritert støtte. Hva hver plan omfatter, står på kortet for planen."
+        "a": "Hver organisasjon – arbeidsgiver, bemanningsleverandør, entreprenør eller opplæringstilbyder – får det samme produktet. Planene skiller seg i omfang: Gratis er for å komme i gang; START (95 €/måned) har ingen fast grense for aktive stillinger; BUSINESS (495 €/måned) har ingen kundegrense for byråverktøyene; PREMIUM (995 €/måned) gir størst omfang og prioritert støtte. Hva hver plan omfatter, står på kortet for planen. Byråverktøyene for å tilby arbeidstakere til kundene deres omfatter 1 kunde i Gratis og 3 kunder i START; en organisasjon som ble registrert før 10. desember 2026, beholder byråverktøyene den allerede har."
       },
       {
         "q": "Forblir gratisnivået gratis?",
@@ -1046,6 +1046,7 @@
           "Alt i Gratis, i driftsskala",
           "For alle typer organisasjoner",
           "5 brukere, 10 åpne prosjekter, opptil 50 personer",
+          "Byråverktøy: opptil 3 kunder",
           "5 GB til filer",
           "Støtte på e-post, opptil 30 minutter i måneden"
         ]
@@ -1077,7 +1078,7 @@
           "Ingen fast grense for aktive stillinger",
           "Alt i START, i større skala",
           "25 brukere, 100 åpne prosjekter, opptil 500 personer",
-          "Byråverktøy: tilby arbeidstakere til kundene deres",
+          "Byråverktøy: tilby arbeidstakere til et ubegrenset antall kunder",
           "50 GB til filer",
           "Støtte: 2,5 timer i måneden, opplæring inkludert"
         ]

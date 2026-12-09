@@ -5801,6 +5801,7 @@
           "Wszystko z planu bezpłatnego, w skali operacyjnej",
           "Dla każdego rodzaju organizacji",
           "5 użytkowników, 10 otwartych projektów, do 50 osób",
+          "Narzędzia agencji: do 3 klientów",
           "5 GB na pliki",
           "Wsparcie e-mailowe, do 30 minut miesięcznie"
         ]
@@ -5832,7 +5833,7 @@
           "Bez stałego limitu aktywnych stanowisk",
           "Wszystko z planu START, w większej skali",
           "25 użytkowników, 100 otwartych projektów, do 500 osób",
-          "Narzędzia agencji: proponowanie pracowników klientom",
+          "Narzędzia agencji: proponowanie pracowników dowolnej liczbie klientów",
           "50 GB na pliki",
           "Wsparcie: 2,5 godziny miesięcznie, z wdrożeniem"
         ]
@@ -5853,7 +5854,7 @@
     "faq": [
       {
         "q": "Czym różnią się plany?",
-        "a": "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Plany różnią się skalą: bezpłatny jest na start; START (95 €/mies.) nie ma stałego limitu aktywnych stanowisk; BUSINESS (495 €/mies.) dodaje narzędzia agencji do proponowania pracowników klientom; PREMIUM (995 €/mies.) daje największą skalę i priorytetowe wsparcie. Co obejmuje każdy plan, pokazuje jego karta."
+        "a": "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Plany różnią się skalą: bezpłatny jest na start; START (95 €/mies.) nie ma stałego limitu aktywnych stanowisk; BUSINESS (495 €/mies.) nie ma limitu klientów w narzędziach agencji; PREMIUM (995 €/mies.) daje największą skalę i priorytetowe wsparcie. Co obejmuje każdy plan, pokazuje jego karta. Narzędzia agencji do proponowania pracowników klientom obejmują 1 klienta w planie bezpłatnym i 3 klientów w planie START; organizacja zarejestrowana przed 10 grudnia 2026 r. zachowuje narzędzia agencji, które już ma."
       },
       {
         "q": "Czy plan bezpłatny pozostanie bezpłatny?",
@@ -5885,7 +5886,7 @@
     "ctaStartFree": "Zacznij bezpłatnie na koncie organizacji",
     "ctaSubscribe": "Aktywuj na koncie organizacji",
     "faqClosed": [
-      "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Plany różnią się skalą: START, BUSINESS i PREMIUM są płatne; narzędzia agencji do proponowania pracowników klientom są dostępne od planu BUSINESS, a PREMIUM dodaje priorytetowe wsparcie. Płatność online nie jest jeszcze otwarta, więc dziś nic nie jest pobierane.",
+      "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Plany różnią się skalą: START, BUSINESS i PREMIUM są płatne; od planu BUSINESS narzędzia agencji nie mają limitu klientów, a PREMIUM dodaje priorytetowe wsparcie. Płatność online nie jest jeszcze otwarta, więc dziś nic nie jest pobierane. Narzędzia agencji do proponowania pracowników klientom obejmują 1 klienta w planie bezpłatnym i 3 klientów w planie START; organizacja zarejestrowana przed 10 grudnia 2026 r. zachowuje narzędzia agencji, które już ma.",
       "Tak. Dla osób fizycznych pozostaje bezpłatny, a rejestracja organizacji i publikowanie jej zapotrzebowania na pracowników są bezpłatne.",
       "Płatność online nie jest jeszcze publicznie dostępna, więc nic tu nie można kupić. Rejestracja i publikowanie zapotrzebowania na pracowników są bezpłatne.",
       "Plany START, BUSINESS i PREMIUM nie mają stałego limitu aktywnych stanowisk. Płatność online nie jest jeszcze otwarta; limit planu bezpłatnego dotyczy tylko organizacji, której konto pokazuje rozliczenia jako aktywne, i wtedy to konto pokazuje ten limit. Nadal obowiązują zwykłe zabezpieczenia przed nadużyciami, takie jak limity liczby zapytań."
@@ -21209,7 +21210,7 @@
     "generic": "Plan tej organizacji osiągnął tu limit. Nic nie dodano i nic z istniejącego nie usunięto. Aby dodać więcej, prosimy wybrać większy plan."
   },
   "agencyTools": {
-    "refused": "Narzędzia agencji (zapraszanie firm-klientów, proponowanie pracowników klientom, lista klientów) są dostępne w planie BUSINESS i wyższych. Nic nie zostało wysłane ani dodane, a dotychczasowe połączenia, oferty i klienci pozostają bez zmian. Aby korzystać z narzędzi agencji, proszę wybrać plan BUSINESS."
+    "refused": "Narzędzia agencji w planie obejmują określoną liczbę klientów (bezpłatny: 1 klient, START: 3 klientów, BUSINESS i wyższe: bez limitu), a ta liczba została osiągnięta. Nic nie zostało wysłane ani dodane, a dotychczasowe połączenia, oferty i klienci pozostają bez zmian. Aby dodać więcej klientów, proszę wybrać większy plan."
   },
   "paidTermsConsent": {
     "terms": "Akceptuję Warunki usług płatnych (wersja {version}).",

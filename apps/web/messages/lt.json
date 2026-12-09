@@ -5801,6 +5801,7 @@
           "Viskas, kas nemokamame plane — darbiniu mastu",
           "Tinka visoms organizacijų rūšims",
           "5 naudotojai, 10 atvirų projektų, iki 50 žmonių",
+          "Agentūros įrankiai: iki 3 klientų",
           "5 GB failų",
           "Pagalba el. paštu, iki 30 minučių per mėnesį"
         ]
@@ -5832,7 +5833,7 @@
           "Be fiksuoto aktyvių pozicijų limito",
           "Viskas, kas plane „START“ — didesniu mastu",
           "25 naudotojai, 100 atvirų projektų, iki 500 žmonių",
-          "Agentūros įrankiai: siūlykite darbuotojus savo klientams",
+          "Agentūros įrankiai: siūlykite darbuotojus neribotam klientų skaičiui",
           "50 GB failų",
           "Pagalba: 2,5 valandos per mėnesį, įskaitant pradinį įvedimą"
         ]
@@ -5853,7 +5854,7 @@
     "faq": [
       {
         "q": "Kuo skiriasi planai?",
-        "a": "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Planai skiriasi mastu: nemokamas skirtas pradžiai, START (95 €/mėn.) neturi fiksuoto aktyvių pozicijų limito, BUSINESS (495 €/mėn.) prideda agentūros įrankius darbuotojams siūlyti savo klientams, o PREMIUM (995 €/mėn.) suteikia didžiausią mastą ir prioritetinę pagalbą. Ką apima kiekvienas planas, parodyta jo kortelėje."
+        "a": "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Planai skiriasi mastu: nemokamas skirtas pradžiai, START (95 €/mėn.) neturi fiksuoto aktyvių pozicijų limito, BUSINESS (495 €/mėn.) agentūros įrankiams netaiko klientų skaičiaus ribos, o PREMIUM (995 €/mėn.) suteikia didžiausią mastą ir prioritetinę pagalbą. Ką apima kiekvienas planas, parodyta jo kortelėje. Agentūros įrankiai darbuotojams siūlyti savo klientams nemokamame plane apima 1 klientą, START plane — 3 klientus; organizacija, užregistruota iki 2026 m. gruodžio 10 d., išlaiko jau turimus agentūros įrankius."
       },
       {
         "q": "Ar nemokamas planas liks nemokamas?",
@@ -5885,7 +5886,7 @@
     "ctaStartFree": "Pradėti nemokamai organizacijos paskyroje",
     "ctaSubscribe": "Aktyvuoti organizacijos paskyroje",
     "faqClosed": [
-      "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Planai skiriasi mastu: START, BUSINESS ir PREMIUM yra mokami, nuo BUSINESS plano prieinami agentūros įrankiai darbuotojams siūlyti savo klientams, o PREMIUM dar suteikia prioritetinę pagalbą. Mokėjimas internetu dar neatidarytas, todėl šiandien niekas nenuskaičiuojama.",
+      "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Planai skiriasi mastu: START, BUSINESS ir PREMIUM yra mokami, nuo BUSINESS plano agentūros įrankiams netaikoma klientų skaičiaus riba, o PREMIUM dar suteikia prioritetinę pagalbą. Mokėjimas internetu dar neatidarytas, todėl šiandien niekas nenuskaičiuojama. Agentūros įrankiai darbuotojams siūlyti savo klientams nemokamame plane apima 1 klientą, START plane — 3 klientus; organizacija, užregistruota iki 2026 m. gruodžio 10 d., išlaiko jau turimus agentūros įrankius.",
       "Taip. Asmenims viskas nemokama, o organizacijos registracija ir darbuotojų poreikių skelbimas — nemokami.",
       "Mokėjimas internetu viešai dar neatidarytas, todėl čia nieko nusipirkti negalima. Registracija ir darbuotojų poreikių skelbimas nemokami.",
       "Planuose START, BUSINESS ir PREMIUM nėra fiksuoto aktyvių pozicijų limito. Mokėjimas internetu dar neatidarytas; nemokamo plano limitas taikomas tik organizacijai, kurios paskyroje atsiskaitymai rodomi kaip aktyvūs, ir tada paskyra tą limitą parodo. Įprastos apsaugos nuo piktnaudžiavimo, pavyzdžiui, užklausų skaičiaus ribos, ir toliau galioja."
@@ -21209,7 +21210,7 @@
     "generic": "Šios organizacijos planas čia pasiekė ribą. Niekas nepridėta, niekas iš esamų nepašalinta. Norėdami pridėti daugiau, pasirinkite didesnį planą."
   },
   "agencyTools": {
-    "refused": "Agentūros įrankiai (klientų įmonių kvietimas, darbuotojų siūlymas klientams, klientų sąrašas) yra BUSINESS ir aukštesniuose planuose. Niekas neišsiųsta ir nepridėta, o esami ryšiai, pasiūlymai ir klientai lieka kaip buvę. Norėdami naudoti agentūros įrankius, pasirinkite BUSINESS."
+    "refused": "Jūsų plano agentūros įrankiai apima nustatytą klientų skaičių (nemokamas planas — 1 klientas, START — 3 klientai, BUSINESS ir aukštesni — be ribos), ir šis skaičius pasiektas. Niekas neišsiųsta ir nepridėta, o esami ryšiai, pasiūlymai ir klientai lieka kaip buvę. Norėdami pridėti daugiau klientų, pasirinkite didesnį planą."
   },
   "paidTermsConsent": {
     "terms": "Sutinku su Mokamų paslaugų sąlygomis (versija {version}).",

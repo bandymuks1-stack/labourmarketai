@@ -35,16 +35,19 @@ export type AgencyClientActionState =
   | { status: "error" };
 
 /**
- * OI-191 — agency tools are on BUSINESS and above (paid-tiers proposal §1,
- * §4.2). Checked on the server before a NEW client-list write. Removing a
- * client and clearing a link stay open on every plan. `null` = go on.
+ * OI-191 — agency tools by plan (client limits: FREE 1, START 3, BUSINESS+ no
+ * limit; organizations created before the cutover keep what they have).
+ * Checked on the server before a NEW client-list write: adding a client
+ * counts against the limit, linking a need to an existing client does not.
+ * Removing a client and clearing a link stay open on every plan. `null` = go on.
  */
 async function clientListPlanRefusal(
   supabase: Awaited<ReturnType<typeof createClient>>,
+  newClient?: "client_record",
 ): Promise<AgencyClientActionState | null> {
   // The agency is the caller's own company (the RPCs say so): the plan is the
   // active employer workspace's.
-  const gate = await gateAgencyTools({ supabase });
+  const gate = await gateAgencyTools({ supabase, newClient });
   if (gate.allowed) return null;
   return { status: "plan-required", organizationId: gate.organizationId, next: gate.next };
 }
@@ -64,7 +67,7 @@ export async function saveAgencyClientAction(
   if (!validated.ok) return { status: "invalid" };
 
   const supabase = await createClient();
-  const refused = await clientListPlanRefusal(supabase);
+  const refused = await clientListPlanRefusal(supabase, "client_record");
   if (refused) return refused;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { error } = await (supabase as any).rpc("save_agency_client_v1", {

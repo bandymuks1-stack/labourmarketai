@@ -4,15 +4,21 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { getEffectiveEntitlements } from "@/lib/billing/effective-entitlements";
 import { entitlementAllows } from "@/lib/billing/entitlements-v1";
-import { decideAgencyTools, type AgencyToolsGate } from "@/lib/billing/agency-tools-core";
+import {
+  decideAgencyTools,
+  isGrandfatheredOrganization,
+  type AgencyNewClientKind,
+  type AgencyToolsGate,
+} from "@/lib/billing/agency-tools-core";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { resolveOrganizationIdForCompany } from "@/lib/company/resolve-organization-id";
 
 /**
- * AGENCY TOOLS ON BUSINESS AND ABOVE — the SERVER gate (OI-191).
- *
- * Paid-tiers proposal §4.2: BUSINESS goes on sale only once agency tools are
- * restricted to BUSINESS+. Decision: lib/billing/agency-tools-core.ts (pure).
+ * AGENCY TOOLS — the SERVER gate (OI-191; client limits per coordinator
+ * decision S1 of 2026-12-09: FREE 1 client, START 3, BUSINESS+ no limit,
+ * organizations created before the cutover keep what they have).
+ * Decision: lib/billing/agency-tools-core.ts (pure).
  *
  * Enforced on the server, before the write, at every agency door:
  *   invite a client company       inviteClientAction        lib/agency/bridge-actions.ts
@@ -38,7 +44,70 @@ export type AgencyToolsSubject = {
   readonly userId?: string | null;
   /** The agency company the action acts as, when the action names one. */
   readonly agencyCompanyId?: string | null;
+  /** Set only on a door that ADDS a client: which list it adds to. */
+  readonly newClient?: AgencyNewClientKind;
 };
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyClient = any;
+
+/** The service-role reader (counts must not depend on the caller's RLS view);
+ *  the caller's own client when no service key is configured. */
+function reader(subject: AgencyToolsSubject): AnyClient {
+  try {
+    return createAdminClient();
+  } catch {
+    return subject.supabase;
+  }
+}
+
+/** `organizations.created_at` + the agency company behind it; nulls on any failure. */
+async function organizationFacts(
+  db: AnyClient,
+  organizationId: string,
+): Promise<{ createdAt: string | null; companyId: string | null }> {
+  try {
+    const { data, error } = await db
+      .from("organizations")
+      .select("created_at, legacy_company_id")
+      .eq("id", organizationId)
+      .maybeSingle();
+    if (error || !data) return { createdAt: null, companyId: null };
+    return {
+      createdAt: typeof data.created_at === "string" ? data.created_at : null,
+      companyId: typeof data.legacy_company_id === "string" ? data.legacy_company_id : null,
+    };
+  } catch {
+    return { createdAt: null, companyId: null };
+  }
+}
+
+/** The open clients on one door's list; null = unreadable (the gate fails closed). */
+async function countClients(
+  db: AnyClient,
+  kind: AgencyNewClientKind,
+  companyId: string | null,
+): Promise<number | null> {
+  if (!companyId) return null;
+  try {
+    const q =
+      kind === "client_connection"
+        ? db
+            .from("agency_client_connections")
+            .select("id", { count: "exact", head: true })
+            .eq("agency_company_id", companyId)
+            .in("status", ["pending", "active"])
+        : db
+            .from("agency_clients")
+            .select("id", { count: "exact", head: true })
+            .eq("company_id", companyId);
+    const { count, error } = await q;
+    if (error || typeof count !== "number") return null;
+    return count;
+  } catch {
+    return null;
+  }
+}
 
 async function agencyOrganizationId(subject: AgencyToolsSubject): Promise<string | null> {
   if (subject.agencyCompanyId) {
@@ -57,7 +126,7 @@ async function agencyOrganizationId(subject: AgencyToolsSubject): Promise<string
   }
 }
 
-/** May the agency take ONE NEW agency action under its plan? */
+/** May the agency take ONE NEW agency action (add ONE client) under its plan? */
 export async function gateAgencyTools(
   subject: AgencyToolsSubject,
 ): Promise<AgencyToolsGate & { readonly organizationId: string | null }> {
@@ -79,5 +148,25 @@ export async function gateAgencyTools(
   // enforcement site of `agency_multi_company`.
   // `organizationId` is the caller's own agency organization: the refusal's
   // plan link names it.
-  return { ...decideAgencyTools(ctx, entitlementAllows(ctx, "agency_multi_company")), organizationId };
+  const allowedByPlan = entitlementAllows(ctx, "agency_multi_company");
+  const quick = decideAgencyTools(ctx, allowedByPlan);
+  // Not enforced / VIP / admin: nothing to read.
+  if (quick.allowed && (!quick.enforced || ctx.source === "vip" || ctx.source === "admin")) {
+    return { ...quick, organizationId };
+  }
+  const db = reader(subject);
+  const facts = organizationId
+    ? await organizationFacts(db, organizationId)
+    : { createdAt: null, companyId: null };
+  // No organization resolvable: nothing proves it is new, so it is not limited
+  // beyond the plan boundary itself (the RPC behind the action still decides).
+  const grandfathered = organizationId ? isGrandfatheredOrganization(facts.createdAt) : false;
+  if (grandfathered || !subject.newClient) {
+    return { ...decideAgencyTools(ctx, allowedByPlan, { grandfathered }), organizationId };
+  }
+  const used = await countClients(db, subject.newClient, facts.companyId ?? subject.agencyCompanyId ?? null);
+  return {
+    ...decideAgencyTools(ctx, allowedByPlan, { grandfathered, newClient: { used } }),
+    organizationId,
+  };
 }

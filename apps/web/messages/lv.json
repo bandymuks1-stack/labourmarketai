@@ -1009,7 +1009,7 @@
     "faq": [
       {
         "q": "Ar ko plāni atšķiras?",
-        "a": "Katra organizācija — darba devējs, personāla nodrošinātājs, darbuzņēmējs vai mācību iestāde — saņem to pašu produktu. Plāni atšķiras pēc mēroga: bezmaksas plāns ir darba sākšanai; START (95 €/mēn.) nav noteikta aktīvo pozīciju ierobežojuma; BUSINESS (495 €/mēn.) pievieno aģentūras rīkus, lai piedāvātu darbiniekus saviem klientiem; PREMIUM (995 €/mēn.) dod lielāko mērogu un prioritāru atbalstu. Ko ietver katrs plāns, parādīts tā kartītē."
+        "a": "Katra organizācija — darba devējs, personāla nodrošinātājs, darbuzņēmējs vai mācību iestāde — saņem to pašu produktu. Plāni atšķiras pēc mēroga: bezmaksas plāns ir darba sākšanai; START (95 €/mēn.) nav noteikta aktīvo pozīciju ierobežojuma; BUSINESS (495 €/mēn.) aģentūras rīkiem nav klientu skaita ierobežojuma; PREMIUM (995 €/mēn.) dod lielāko mērogu un prioritāru atbalstu. Ko ietver katrs plāns, parādīts tā kartītē. Aģentūras rīki darbinieku piedāvāšanai saviem klientiem bezmaksas plānā aptver 1 klientu un START plānā 3 klientus; organizācija, kas reģistrēta pirms 2026. gada 10. decembra, saglabā jau esošos aģentūras rīkus."
       },
       {
         "q": "Vai bezmaksas līmenis paliks bezmaksas?",
@@ -1046,6 +1046,7 @@
           "Viss no bezmaksas plāna — darbības mērogā",
           "Jebkura veida organizācijai",
           "5 lietotāji, 10 atvērti projekti, līdz 50 cilvēkiem",
+          "Aģentūras rīki: līdz 3 klientiem",
           "5 GB failiem",
           "Atbalsts e-pastā, līdz 30 minūtēm mēnesī"
         ]
@@ -1077,7 +1078,7 @@
           "Nav fiksēta aktīvo pozīciju limita",
           "Viss, kas plānā START, lielākā mērogā",
           "25 lietotāji, 100 atvērti projekti, līdz 500 cilvēkiem",
-          "Aģentūras rīki: piedāvājiet darbiniekus saviem klientiem",
+          "Aģentūras rīki: piedāvājiet darbiniekus neierobežotam klientu skaitam",
           "50 GB failiem",
           "Atbalsts: 2,5 stundas mēnesī, ieskaitot ieviešanu"
         ]

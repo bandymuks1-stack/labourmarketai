@@ -12,6 +12,7 @@ import {
   paidOrganizationPlanRank,
   planChangeIdempotencyKey,
   planRowActive,
+  downgradePhaseCarryOver,
 } from "./plan-change-core";
 import { BUSINESS_PLAN_KEY, ORGANIZATION_PLAN_KEY, PAID_ORGANIZATION_PLAN_KEYS, PREMIUM_PLAN_KEY, getPlan } from "./plans";
 import { limitFor } from "./entitlements";
@@ -49,7 +50,7 @@ describe("the paid organization ladder", () => {
     expect(PLAN_CAP_TIER_PLAN_KEYS).toEqual({ start: ORGANIZATION_PLAN_KEY, business: BUSINESS_PLAN_KEY, premium: PREMIUM_PLAN_KEY });
   });
 
-  it("BUSINESS and PREMIUM include everything START does (the caps grow; agency tools are added)", () => {
+  it("BUSINESS and PREMIUM include everything START does (the caps grow; the agency client limit is lifted)", () => {
     const start = getPlan(ORGANIZATION_PLAN_KEY)!;
     for (const k of [BUSINESS_PLAN_KEY, PREMIUM_PLAN_KEY]) {
       const p = getPlan(k)!;
@@ -57,13 +58,13 @@ describe("the paid organization ladder", () => {
       expect(p.launch).toBe("sellable");
       for (const [f, v] of Object.entries(start.entitlements)) {
         const pv = p.entitlements[f as keyof typeof p.entitlements];
-        if (typeof v === "number") expect(pv as number).toBeGreaterThan(v);
-        // OI-191: agency tools are the one capability START lacks and BUSINESS+ has.
-        else if (f === "agency_multi_company") expect(pv, `${k} ${f}`).toBe(true);
+        // Agency tools: START's 3-client figure becomes no limit (decision S1, 2026-12-09).
+        if (f === "agency_multi_company") expect(pv, `${k} ${f}`).toBe(true);
+        else if (typeof v === "number") expect(pv as number).toBeGreaterThan(v);
         else expect(pv, `${k} ${f}`).toBe(v);
       }
     }
-    expect(start.entitlements.agency_multi_company).toBe(false);
+    expect(start.entitlements.agency_multi_company).toBe(3);
   });
 });
 
@@ -159,5 +160,63 @@ describe("the plan change lands through the signed webhook (OI-189 journey: upgr
       );
       expect(u).toMatchObject({ planKey: target, organizationId: "org-1", status: "active", providerPriceId: `price_${target}` });
     }
+  });
+});
+
+describe("S3 (review of #4056): a downgrade keeps the current phase's trial, tax and discounts", () => {
+  const NOW = 1_800_000_000;
+  const PHASE = {
+    start_date: NOW - 86_400,
+    end_date: NOW + 20 * 86_400,
+    trial_end: NOW + 5 * 86_400,
+    automatic_tax: { enabled: true, liability: { type: "account", account: { id: "acct_1" } } },
+    default_tax_rates: [{ id: "txr_1" }, "txr_2"],
+    discounts: [{ discount: { id: "di_1" }, coupon: "co_1" }, { coupon: { id: "co_2" } }, { promotion_code: "promo_1" }],
+    billing_cycle_anchor: "phase_start" as const,
+  };
+
+  it("the current phase params carry trial_end, automatic_tax, tax rates, discounts and the anchor", () => {
+    const r = downgradePhaseCarryOver({ phase: PHASE, subscriptionStatus: "trialing", subscriptionTrialEnd: null, nowSec: NOW });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.current).toEqual({
+      trial_end: NOW + 5 * 86_400,
+      automatic_tax: { enabled: true, liability: { type: "account", account: "acct_1" } },
+      default_tax_rates: ["txr_1", "txr_2"],
+      discounts: [{ discount: "di_1" }, { coupon: "co_2" }, { promotion_code: "promo_1" }],
+      billing_cycle_anchor: "phase_start",
+    });
+    // The next phase keeps tax settings and the ALREADY applied discount only.
+    expect(r.next).toEqual({
+      automatic_tax: { enabled: true, liability: { type: "account", account: "acct_1" } },
+      default_tax_rates: ["txr_1", "txr_2"],
+      discounts: [{ discount: "di_1" }],
+    });
+  });
+
+  it("a trialing subscription falls back to the subscription's trial end", () => {
+    const r = downgradePhaseCarryOver({
+      phase: { start_date: NOW, end_date: NOW + 10, trial_end: null },
+      subscriptionStatus: "trialing",
+      subscriptionTrialEnd: NOW + 100,
+      nowSec: NOW,
+    });
+    expect(r).toEqual({ ok: true, current: { trial_end: NOW + 100 }, next: {} });
+  });
+
+  it("a trialing subscription whose trial end is unknown is refused (never ended by the change)", () => {
+    expect(
+      downgradePhaseCarryOver({ phase: { start_date: NOW, end_date: NOW + 10 }, subscriptionStatus: "trialing", subscriptionTrialEnd: null, nowSec: NOW }),
+    ).toEqual({ ok: false, reason: "trial_carry_over_impossible" });
+  });
+
+  it("an active subscription with a past trial sends no trial_end", () => {
+    const r = downgradePhaseCarryOver({
+      phase: { start_date: NOW - 100, end_date: NOW + 10, trial_end: NOW - 50 },
+      subscriptionStatus: "active",
+      subscriptionTrialEnd: NOW - 50,
+      nowSec: NOW,
+    });
+    expect(r).toEqual({ ok: true, current: {}, next: {} });
   });
 });

@@ -5796,6 +5796,7 @@
           "Alt fra Gratis, i driftsskala",
           "Til alle slags organisationer",
           "5 brugere, 10 åbne projekter, op til 50 personer",
+          "Bureauværktøjer: op til 3 kunder",
           "5 GB til filer",
           "Support via e-mail, op til 30 minutter om måneden"
         ]
@@ -5827,7 +5828,7 @@
           "Ingen fast grænse for aktive stillinger",
           "Alt i START, i større skala",
           "25 brugere, 100 åbne projekter, op til 500 personer",
-          "Bureauværktøjer: tilbyd medarbejdere til jeres kunder",
+          "Bureauværktøjer: tilbyd medarbejdere til et ubegrænset antal kunder",
           "50 GB til filer",
           "Support: 2,5 timer om måneden, introduktion inkluderet"
         ]
@@ -5848,7 +5849,7 @@
     "faq": [
       {
         "q": "Hvordan adskiller planerne sig?",
-        "a": "Alle organisationer — arbejdsgivere, vikarbureauer, entreprenører og uddannelsesudbydere — får det samme produkt. Planerne adskiller sig i omfang: Gratis er til at komme i gang; START (95 €/md.) har ingen fast grænse for aktive stillinger; BUSINESS (495 €/md.) tilføjer bureauværktøjer til at tilbyde medarbejdere til jeres kunder; PREMIUM (995 €/md.) giver det største omfang og prioriteret support. Hvad hver plan omfatter, står på dens kort."
+        "a": "Alle organisationer — arbejdsgivere, vikarbureauer, entreprenører og uddannelsesudbydere — får det samme produkt. Planerne adskiller sig i omfang: Gratis er til at komme i gang; START (95 €/md.) har ingen fast grænse for aktive stillinger; BUSINESS (495 €/md.) har ingen kundegrænse for bureauværktøjerne; PREMIUM (995 €/md.) giver det største omfang og prioriteret support. Hvad hver plan omfatter, står på dens kort. Bureauværktøjerne til at tilbyde medarbejdere til jeres kunder omfatter 1 kunde i Gratis og 3 kunder i START; en organisation, der blev registreret før den 10. december 2026, beholder de bureauværktøjer, den allerede har."
       },
       {
         "q": "Forbliver gratisniveauet gratis?",
@@ -5880,7 +5881,7 @@
     "ctaStartFree": "Start gratis på din organisationskonto",
     "ctaSubscribe": "Aktivér i din organisationskonto",
     "faqClosed": [
-      "Alle organisationer — arbejdsgiver, udbyder af bemanding, entreprenør eller uddannelsesudbyder — får det samme produkt. Planerne adskiller sig i omfang: START, BUSINESS og PREMIUM er betalte; bureauværktøjer til at tilbyde medarbejdere til jeres kunder følger med fra BUSINESS, og PREMIUM tilføjer prioriteret support. Onlinebetaling er ikke åben endnu, så intet opkræves i dag.",
+      "Alle organisationer — arbejdsgiver, udbyder af bemanding, entreprenør eller uddannelsesudbyder — får det samme produkt. Planerne adskiller sig i omfang: START, BUSINESS og PREMIUM er betalte; fra BUSINESS har bureauværktøjerne ingen kundegrænse, og PREMIUM tilføjer prioriteret support. Onlinebetaling er ikke åben endnu, så intet opkræves i dag. Bureauværktøjerne til at tilbyde medarbejdere til jeres kunder omfatter 1 kunde i Gratis og 3 kunder i START; en organisation, der blev registreret før den 10. december 2026, beholder de bureauværktøjer, den allerede har.",
       "Ja. Personer forbliver gratis, og det er gratis at registrere en organisation og angive dens behov for arbejdskraft.",
       "Onlinebetaling er endnu ikke åben for offentligheden, så intet kan købes her. Registrering og angivelse af behov for arbejdskraft er gratis.",
       "Abonnementerne START, BUSINESS og PREMIUM har ingen fast grænse for aktive stillinger. Onlinebetaling er ikke åben endnu; en grænse for det gratis abonnement gælder kun for en organisation, hvis konto viser fakturering som aktiv, og den konto viser så grænsen. Normal beskyttelse mod misbrug, såsom grænser for antal forespørgsler, gælder stadig."

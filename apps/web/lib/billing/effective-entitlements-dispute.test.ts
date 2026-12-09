@@ -30,7 +30,17 @@ function fakeClient(kind: "user" | "admin") {
       const finish = () => {
         if (table === "profile_roles") return { data: [{ role: "company" }], error: null };
         if (table === "billing_subscriptions") return { data: state.rows, error: null };
-        if (table === "payment_webhook_events") return { data: state.ledgerError ? null : state.ledger, error: state.ledgerError };
+        if (table === "payment_webhook_events") {
+          if (state.ledgerError) return { data: null, error: state.ledgerError };
+          // Honour the summary-path filter the reader sends.
+          const f = call.filters.find(([c]) => c.startsWith("payload->summary->>"));
+          const key = f ? f[0].slice("payload->summary->>".length) : null;
+          const ids = f ? (f[1] as string[]) : null;
+          const data = (state.ledger as Array<{ payload: { summary: Record<string, unknown> } }>).filter(
+            (e) => !key || !ids || ids.includes(e.payload.summary[key] as string),
+          );
+          return { data, error: null };
+        }
         return { data: [], error: null };
       };
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -102,13 +112,35 @@ describe("dispute hold on the organization's paid plan (OI-190)", () => {
     expect(entitlementAllows(ent, "company_create_needs" as never)).toBeTypeOf("boolean");
   });
 
-  it("the ledger read is admin, mode-scoped and by the organization's customer", async () => {
+  it("the ledger read is admin, mode-scoped, by the organization's OWN subscriptions and (unscoped records) its customer", async () => {
     state.ledger = [opened];
     await getEffectiveEntitlements();
-    const read = state.calls.find((c) => c.table === "payment_webhook_events")!;
-    expect(read.client).toBe("admin");
-    expect(read.filters).toContainEqual(["test_mode", false]);
-    expect(read.filters).toContainEqual(["payload->summary->>providerCustomerId", ["cus_1"]]);
+    const reads = state.calls.filter((c) => c.table === "payment_webhook_events");
+    expect(reads.every((r) => r.client === "admin")).toBe(true);
+    expect(reads.every((r) => r.filters.some(([c, v]) => c === "test_mode" && v === false))).toBe(true);
+    expect(reads.map((r) => r.filters.find(([c]) => c.startsWith("payload->summary->>")))).toEqual([
+      ["payload->summary->>providerSubscriptionId", ["sub_live_1"]],
+      ["payload->summary->>providerCustomerId", ["cus_1"]],
+    ]);
+  });
+
+  it("S2: a dispute on ANOTHER organization's subscription of the same payer never holds this one", async () => {
+    state.ledger = [ev("charge.dispute.created", 100, { disputeId: "dp_9", status: "needs_response", providerSubscriptionId: "sub_other_org" })];
+    const ent = await getEffectiveEntitlements();
+    expect(ent.effectivePlanKey).toBe("company_pilot");
+    expect(ent.disputeHold).toBeNull();
+  });
+
+  it("S2: a dispute on this organization's own subscription holds it", async () => {
+    state.ledger = [ev("charge.dispute.created", 100, { disputeId: "dp_8", status: "needs_response", providerSubscriptionId: "sub_live_1" })];
+    const ent = await getEffectiveEntitlements();
+    expect(ent.disputeHold).toBe("open");
+  });
+
+  it("S2: another organization's paid invoice does not lift this organization's lost dispute", async () => {
+    state.ledger = [opened, lost, ev("invoice.paid", 300, { providerSubscriptionId: "sub_other_org", paid: true })];
+    const ent = await getEffectiveEntitlements();
+    expect(ent.disputeHold).toBe("lost_unpaid");
   });
 
   it("dispute won → restored", async () => {
@@ -146,8 +178,8 @@ describe("dispute hold on the organization's paid plan (OI-190)", () => {
     expect(ent.disputeHold).toBeNull();
   });
 
-  it("a row without a provider customer reads no ledger at all", async () => {
-    state.rows = [{ ...PAID_ROW, provider_customer_id: null }];
+  it("a row without provider ids reads no ledger at all", async () => {
+    state.rows = [{ ...PAID_ROW, provider_customer_id: null, provider_subscription_id: null }];
     await getEffectiveEntitlements();
     expect(state.calls.some((c) => c.table === "payment_webhook_events")).toBe(false);
   });

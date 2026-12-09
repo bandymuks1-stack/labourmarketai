@@ -5,8 +5,8 @@ import { useTranslations } from "next-intl";
 import { PlanLimitLink } from "@/components/app/plan-limit-link";
 
 /**
- * THE ONE rendering of the agency-tools refusal (OI-191: agency tools are on
- * BUSINESS and above). The plan-cap refusal's pattern
+ * THE ONE rendering of the agency-tools refusal (OI-191: the plan's client
+ * limit for agency tools is reached — FREE 1, START 3, BUSINESS+ no limit). The plan-cap refusal's pattern
  * (components/app/plan-cap-refusal.tsx): one plain sentence, then the link to
  * the organization's plan in a new tab, so the half-written form stays as it
  * was. The sentence says that nothing already here was removed: existing

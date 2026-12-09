@@ -248,16 +248,22 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
     }
     // OI-190 DISPUTE HOLD (organization subjects only — only the organization
     // plan is sold): an open dispute, or a lost one not followed by a new
-    // payment, on any of the organization's provider customers takes the PAID
+    // payment, on the organization's OWN subscriptions (S2) takes the PAID
     // plan away from this read. The manual override and VIP are not payments
     // and stay as they are. Nothing is deleted: the free plan's caps refuse
     // new additions only. A failed read is "no hold" (readDisputeHold).
     if (real && orgReader) {
-      const customerIds = rows
-        .filter((r) => !String(r.provider_subscription_id ?? "").startsWith("manual_"))
+      const paidRows = rows.filter((r) => !String(r.provider_subscription_id ?? "").startsWith("manual_"));
+      const customerIds = paidRows
         .map((r) => (typeof r.provider_customer_id === "string" ? r.provider_customer_id : ""))
         .filter((v) => v.length > 0);
-      const hold = await readDisputeHold(orgReader, customerIds, config.testMode);
+      // S2 (review of #4056): a dispute on ANOTHER organization's charge of
+      // the same payer never holds this one — records naming a subscription
+      // count only for this organization's own subscriptions.
+      const subscriptionIds = paidRows
+        .map((r) => (typeof r.provider_subscription_id === "string" ? r.provider_subscription_id : ""))
+        .filter((v) => v.length > 0);
+      const hold = await readDisputeHold(orgReader, { subscriptionIds, customerIds }, config.testMode);
       if (hold.kind !== "none") {
         disputeHold = hold.kind;
         subscriptionPlanKey = null;

@@ -25,6 +25,7 @@ describe("webhook event → billing notice (OI-190)", () => {
     expect(billingNoticeFor("invoice.paid", invoice(), null)).toEqual({
       kind: "payment_succeeded",
       providerCustomerId: "cus_1",
+      providerSubscriptionId: "sub_1",
       hostedInvoiceUrl: HOSTED,
       billingEmail: null,
     });
@@ -42,6 +43,7 @@ describe("webhook event → billing notice (OI-190)", () => {
     expect(billingNoticeFor("invoice.payment_failed", invoice({ amount_paid: 0 }), null)).toEqual({
       kind: "payment_failed",
       providerCustomerId: "cus_1",
+      providerSubscriptionId: "sub_1",
       hostedInvoiceUrl: HOSTED,
       billingEmail: null,
     });
@@ -51,6 +53,7 @@ describe("webhook event → billing notice (OI-190)", () => {
     expect(billingNoticeFor("invoice.upcoming", invoice(), null)).toEqual({
       kind: "renewal_upcoming",
       providerCustomerId: "cus_1",
+      providerSubscriptionId: "sub_1",
       hostedInvoiceUrl: null,
       billingEmail: null,
     });
@@ -79,6 +82,7 @@ describe("webhook event → billing notice (OI-190)", () => {
     expect(billingNoticeFor("customer.subscription.updated", sub(), null, { cancel_at_period_end: false })).toEqual({
       kind: "cancellation_scheduled",
       providerCustomerId: "cus_1",
+      providerSubscriptionId: "sub_1",
       hostedInvoiceUrl: null,
     });
     // any other update (no change of the flag, or the flag turned off) sends nothing

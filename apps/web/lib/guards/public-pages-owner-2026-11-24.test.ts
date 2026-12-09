@@ -41,9 +41,11 @@ describe("owner 2026-11-24 — public pages", () => {
         expect(s, `${locale}: ${s}`).not.toMatch(figure);
       }
       for (const plan of ["START", "BUSINESS", "PREMIUM"]) expect(p.faq[0].a, `${locale} faq[0]`).toContain(plan);
-      // Only the owner-decided prices may appear in the plans answer.
+      // Only owner-decided figures may appear in the plans answer: the prices,
+      // and the agency client limits (Free 1, START 3) with their cutover date
+      // 10 December 2026 (decision S1, 2026-12-09, review of #4056 B2).
       const numbers = (p.faq[0].a.match(/\d+/g) ?? []).map(Number);
-      expect(numbers.every((n: number) => [95, 495, 995].includes(n)), `${locale}: ${numbers}`).toBe(true);
+      expect(numbers.every((n: number) => [95, 495, 995, 1, 3, 10, 2026].includes(n)), `${locale}: ${numbers}`).toBe(true);
     }
   });
 

@@ -15,6 +15,7 @@ import {
   recordWebhookEvent,
   markWebhookProcessed,
   markWebhookFailed,
+  markWebhookReview,
   applyInvoicePayment,
 } from "@/lib/billing/subscription-store";
 import {
@@ -145,7 +146,7 @@ export async function POST(req: Request) {
     // billing contact. The record above IS the hold (dispute-state reads it);
     // the e-mail never decides the outcome and never fails the event.
     const notice = billingNoticeFor(event.type, event.object, summary);
-    if (notice) await sendBillingNotice(notice, { testMode: event.testMode });
+    if (notice) await sendBillingNotice(notice, { testMode: event.testMode, eventId: event.id });
     await markWebhookProcessed(event.id);
     return NextResponse.json({ ok: true, received: true, processed: true, recordOnly: true });
   }
@@ -156,6 +157,8 @@ export async function POST(req: Request) {
   let funnelSubscriptionStarted = false;
   let funnelInvoicePaid: ReturnType<typeof invoiceBillingReason> | null = null;
   let funnelTrialStarted = false;
+  // S1: a second paid organization subscription linked → operator review.
+  let reviewNote: string | null = null;
   try {
     if (event.type === "checkout.session.completed") {
       // Organization pilot pass (retired offer, FN-7.6): nothing sells it any
@@ -173,6 +176,7 @@ export async function POST(req: Request) {
       if (linked) {
         result = linked.result;
         funnelSubscriptionStarted = true;
+        if (linked.review) reviewNote = linked.review;
         // Bookkeeping: the server-side checkout operation behind this session
         // is complete. Best-effort — the operation's window closes it anyway.
         const sessionId = typeof event.object.id === "string" ? event.object.id : null;
@@ -280,7 +284,17 @@ export async function POST(req: Request) {
     // idempotency key). The send never fails the webhook.
     if (result === "ok") {
       const notice = billingNoticeFor(event.type, event.object, summary, event.previousAttributes ?? null);
-      if (notice) await sendBillingNotice(notice, { testMode: event.testMode });
+      if (notice) await sendBillingNotice(notice, { testMode: event.testMode, eventId: event.id });
+    }
+    if (reviewNote) {
+      // Recorded on the processed event (not a failure: Stripe must not
+      // redeliver); an operator decides the refund. No customer data logged.
+      await markWebhookProcessed(event.id);
+      await markWebhookReview(event.id, reviewNote);
+      console.error("[billing/webhook] second paid organization subscription linked; marked for refund review", {
+        eventId: event.id,
+      });
+      return NextResponse.json({ ok: true, received: true, processed: true, result, review: "second_paid_organization_subscription" });
     }
     await markWebhookProcessed(event.id);
     return NextResponse.json({ ok: true, received: true, processed: true, result });

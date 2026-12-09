@@ -8,6 +8,8 @@ import {
   requireStripeWebhookSecret,
 } from "@/lib/billing/config";
 import { trialConsentText } from "@/lib/billing/trial-core";
+import { subscriptionIdFromInvoice } from "@/lib/billing/webhook-core";
+import { downgradePhaseCarryOver, type CurrentSchedulePhase } from "@/lib/billing/plan-change-core";
 import type {
   BillingProvider,
   ChangeSubscriptionPlanInput,
@@ -318,6 +320,16 @@ export function createStripeProvider(): BillingProvider {
           (p) => phase !== null && p.start_date === phase.start_date,
         );
         if (!phase || !currentPhase) return { ok: false, reason: "schedule_without_current_phase" };
+        // S3 (review of #4056): the current phase goes back with its trial,
+        // automatic tax, tax rates, discounts and billing-cycle anchor; a
+        // trialing subscription whose trial end is unknown is refused.
+        const carry = downgradePhaseCarryOver({
+          phase: currentPhase as unknown as CurrentSchedulePhase,
+          subscriptionStatus: sub.status,
+          subscriptionTrialEnd: typeof sub.trial_end === "number" ? sub.trial_end : null,
+          nowSec: Math.floor(Date.now() / 1000),
+        });
+        if (!carry.ok) return { ok: false, reason: carry.reason };
         await stripe.subscriptionSchedules.update(
           schedule.id,
           {
@@ -328,14 +340,16 @@ export function createStripeProvider(): BillingProvider {
                 start_date: currentPhase.start_date,
                 end_date: currentPhase.end_date,
                 metadata: currentMeta,
+                ...carry.current,
               },
               {
                 items: [{ price: input.priceId, quantity }],
                 duration: { interval: "month", interval_count: 1 },
                 metadata: nextMeta,
+                ...carry.next,
               },
             ],
-          },
+          } as Stripe.SubscriptionScheduleUpdateParams,
           { idempotencyKey: input.idempotencyKey },
         );
         return {
@@ -453,10 +467,32 @@ export function createStripeProvider(): BillingProvider {
     // customer — this read links the two. A missing charge is an answer.
     async retrieveChargeCustomer(chargeId: string): Promise<RetrieveChargeCustomerResult> {
       try {
-        const charge = await client().charges.retrieve(chargeId);
+        const stripe = client();
+        const charge = await stripe.charges.retrieve(chargeId);
         const c = charge.customer;
         const customerId = typeof c === "string" ? c : c && typeof c === "object" ? c.id : null;
-        return { ok: true, customerId: customerId ?? null };
+        // S2 (review of #4056): the dispute hold is scoped to the disputed
+        // charge's OWN subscription. Charge → its payment intent → the invoice
+        // payment that paid an invoice (post-Basil: charges carry no invoice)
+        // → that invoice's subscription. Read-only.
+        const pi = charge.payment_intent;
+        const paymentIntentId = typeof pi === "string" ? pi : pi && typeof pi === "object" ? pi.id : null;
+        let subscriptionId: string | null = null;
+        if (paymentIntentId) {
+          const payments = await stripe.invoicePayments.list({
+            payment: { type: "payment_intent", payment_intent: paymentIntentId },
+            limit: 1,
+            expand: ["data.invoice"],
+          });
+          const inv = payments.data[0]?.invoice;
+          if (inv && typeof inv === "object") {
+            subscriptionId = subscriptionIdFromInvoice(inv as unknown as Record<string, unknown>);
+          } else if (typeof inv === "string") {
+            const full = await stripe.invoices.retrieve(inv);
+            subscriptionId = subscriptionIdFromInvoice(full as unknown as Record<string, unknown>);
+          }
+        }
+        return { ok: true, customerId: customerId ?? null, subscriptionId };
       } catch (e) {
         if (isResourceMissing(e)) return { ok: true, customerId: null };
         return { ok: false, reason: reasonFrom(e), retryable: isTransient(e) };

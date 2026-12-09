@@ -5801,6 +5801,7 @@
           "Everything in Free, at operating scale",
           "For every kind of organization",
           "5 users, 10 open projects, up to 50 people",
+          "Agency tools: up to 3 clients",
           "5 GB of files",
           "E-mail support, up to 30 minutes a month"
         ]
@@ -5832,7 +5833,7 @@
           "No fixed limit on active positions",
           "Everything in START, at a larger scale",
           "25 users, 100 open projects, up to 500 people",
-          "Agency tools: offer workers to your clients",
+          "Agency tools: offer workers to any number of clients",
           "50 GB of files",
           "Support: 2.5 hours a month, onboarding included"
         ]
@@ -5853,7 +5854,7 @@
     "faq": [
       {
         "q": "How do the plans differ?",
-        "a": "Every organization — employer, staffing provider, contractor or training provider — gets the same product. The plans differ in scale: Free is for getting started; START (€95/month) has no fixed limit on active positions; BUSINESS (€495/month) adds agency tools for offering workers to your clients; PREMIUM (€995/month) gives the largest scale and priority support. Each plan's card shows what it includes."
+        "a": "Every organization — employer, staffing provider, contractor or training provider — gets the same product. The plans differ in scale: Free is for getting started; START (€95/month) has no fixed limit on active positions; BUSINESS (€495/month) has no client limit on agency tools; PREMIUM (€995/month) gives the largest scale and priority support. Each plan's card shows what it includes. Agency tools, for offering workers to your clients, cover 1 client on Free and 3 clients on START; an organization registered before 10 December 2026 keeps the agency tools it already has."
       },
       {
         "q": "Will the Free tier stay free?",
@@ -5885,7 +5886,7 @@
     "ctaStartFree": "Start free in your organization account",
     "ctaSubscribe": "Activate in your organization account",
     "faqClosed": [
-      "Every organization — employer, staffing provider, contractor or training provider — gets the same product. The plans differ in scale: START, BUSINESS and PREMIUM are paid; agency tools for offering workers to your clients come with BUSINESS and above, and PREMIUM adds priority support. Online payment is not open yet, so nothing is charged today.",
+      "Every organization — employer, staffing provider, contractor or training provider — gets the same product. The plans differ in scale: START, BUSINESS and PREMIUM are paid; agency tools have no client limit on BUSINESS and above, and PREMIUM adds priority support. Online payment is not open yet, so nothing is charged today. Agency tools, for offering workers to your clients, cover 1 client on Free and 3 clients on START; an organization registered before 10 December 2026 keeps the agency tools it already has.",
       "Yes. Persons stay free, and registering an organization and posting its workforce needs are free.",
       "Online payment is not open to the public yet, so nothing can be bought here. Registration and posting workforce needs are free.",
       "The START, BUSINESS and PREMIUM plans have no fixed limit on active positions. Online payment is not open yet; a free-plan limit applies only to an organization whose account shows billing as active, and that account then shows the limit. Normal protections against abuse, such as request rate limits, still apply."
@@ -21209,7 +21210,7 @@
     "generic": "This organization's plan has reached its limit here. Nothing was added, and nothing already here was removed. To add more, choose a larger plan."
   },
   "agencyTools": {
-    "refused": "Agency tools (inviting client companies, offering workers to clients, the client list) are part of the BUSINESS plan and above. Nothing was sent or added, and your existing connections, offers and clients stay as they are. To use agency tools, choose BUSINESS."
+    "refused": "Your plan's agency tools cover a set number of clients (Free: 1 client, START: 3 clients, BUSINESS and above: no limit), and that number is reached. Nothing was sent or added, and your existing connections, offers and clients stay as they are. To add more clients, choose a larger plan."
   },
   "paidTermsConsent": {
     "terms": "I accept the Paid Services Terms (version {version}).",

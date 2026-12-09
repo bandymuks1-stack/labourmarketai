@@ -22,6 +22,9 @@ export type CheckoutRejectReason =
   /** The organization already pays for another paid organization plan: the
    *  plan-change path (/api/billing/change-plan) moves it, never a 2nd checkout. */
   | "plan_change_required"
+  /** S1: a checkout for ANOTHER paid organization plan of the same
+   *  organization is still open; finishing both would bill twice. */
+  | "checkout_open_for_other_plan"
   | "not_authenticated"
   | "organization_required"
   | "not_organization_member";
