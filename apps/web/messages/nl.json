@@ -5800,7 +5800,9 @@
           "Geen vaste limiet op actieve posities",
           "Alles uit Gratis, op werkschaal",
           "Voor elke soort organisatie",
-          "5 gebruikers, 10 open projecten, tot 50 personen"
+          "5 gebruikers, 10 open projecten, tot 50 personen",
+          "5 GB aan bestanden",
+          "Ondersteuning per e-mail, tot 30 minuten per maand"
         ]
       },
       "agency": {
@@ -5825,12 +5827,14 @@
       },
       "org_business": {
         "name": "BUSINESS",
-        "tagline": "Voor groeiende bedrijven en bureaus met meerdere locaties of klanten",
+        "tagline": "Voor groeiende bedrijven en bureaus die voor klanten werken",
         "features": [
           "Geen vaste limiet op actieve posities",
           "Alles uit START, op grotere schaal",
           "25 gebruikers, 100 open projecten, tot 500 mensen",
-          "Bureautools: bied werknemers aan uw klanten aan"
+          "Bureautools: bied werknemers aan uw klanten aan",
+          "50 GB aan bestanden",
+          "Ondersteuning: 2,5 uur per maand, onboarding inbegrepen"
         ]
       },
       "org_premium": {

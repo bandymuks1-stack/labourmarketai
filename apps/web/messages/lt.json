@@ -5800,7 +5800,9 @@
           "Be fiksuoto aktyvių pozicijų limito",
           "Viskas, kas nemokamame plane — darbiniu mastu",
           "Tinka visoms organizacijų rūšims",
-          "5 naudotojai, 10 atvirų projektų, iki 50 žmonių"
+          "5 naudotojai, 10 atvirų projektų, iki 50 žmonių",
+          "5 GB failų",
+          "Pagalba el. paštu, iki 30 minučių per mėnesį"
         ]
       },
       "agency": {
@@ -5825,12 +5827,14 @@
       },
       "org_business": {
         "name": "BUSINESS",
-        "tagline": "Augančioms įmonėms ir agentūroms su keliais objektais ar klientais",
+        "tagline": "Augančioms įmonėms ir agentūroms, dirbančioms klientams",
         "features": [
           "Be fiksuoto aktyvių pozicijų limito",
           "Viskas, kas plane „START“ — didesniu mastu",
           "25 naudotojai, 100 atvirų projektų, iki 500 žmonių",
-          "Agentūros įrankiai: siūlykite darbuotojus savo klientams"
+          "Agentūros įrankiai: siūlykite darbuotojus savo klientams",
+          "50 GB failų",
+          "Pagalba: 2,5 valandos per mėnesį, įskaitant pradinį įvedimą"
         ]
       },
       "org_premium": {

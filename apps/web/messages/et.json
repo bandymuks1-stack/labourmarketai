@@ -1045,7 +1045,9 @@
           "Aktiivsete ametikohtade arvul pole kindlat piiri",
           "Kõik Tasuta plaanist, tööskaalas",
           "Igat liiki organisatsioonile",
-          "5 kasutajat, 10 avatud projekti, kuni 50 inimest"
+          "5 kasutajat, 10 avatud projekti, kuni 50 inimest",
+          "5 GB failide jaoks",
+          "Tugi e-posti teel, kuni 30 minutit kuus"
         ]
       },
       "enterprise": {
@@ -1070,12 +1072,14 @@
       },
       "org_business": {
         "name": "BUSINESS",
-        "tagline": "Kasvavatele ettevõtetele ja agentuuridele, kellel on mitu objekti või klienti",
+        "tagline": "Kasvavatele ettevõtetele ja agentuuridele, kes töötavad klientidele",
         "features": [
           "Aktiivsete ametikohtade arvul pole kindlat piiri",
           "Kõik, mis START-is, suuremas mahus",
           "25 kasutajat, 100 avatud projekti, kuni 500 inimest",
-          "Agentuuri tööriistad: pakkuge töötajaid oma klientidele"
+          "Agentuuri tööriistad: pakkuge töötajaid oma klientidele",
+          "50 GB failide jaoks",
+          "Tugi: 2,5 tundi kuus, kasutuselevõtt kaasa arvatud"
         ]
       },
       "org_premium": {
