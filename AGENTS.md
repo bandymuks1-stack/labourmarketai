@@ -655,6 +655,32 @@ First line ≤72 chars, present tense, no period. Body (optional) explains WHY.
   only after asserting the target has zero rows, and must still ship a
   reversible recreate.
 
+## Seller of record and VAT (binding, owner decision 2026-12-09 — do not ask again)
+
+- **The seller of every LabourMarket.ai paid service is UAB „Nonstop Group“**, an
+  ordinary Lithuanian VAT payer. This covers organization plans and personal
+  add-ons, Stripe, invoices, receipts and every legal text (B2B and B2C terms).
+  Take the details only from `PLATFORM_OPERATOR` in
+  `apps/web/lib/legal/entity-identity.ts` (guarded by
+  `lib/guards/legal-entity-truth.test.ts`). Never copy them by hand, never name
+  the brand or the Polish IP owner as seller.
+- **VAT registration is settled.** Do not raise it again with the owner, and do
+  not list it as a blocker.
+- **OSS is not a sales blocker.** It is judged on actual sales and the law:
+  cross-border B2C sales of electronic services to other EU states count toward
+  the €10,000 EU-wide threshold (current or previous calendar year, net of VAT);
+  B2B reverse-charge, Lithuanian and non-EU sales do not. Below it, B2C is taxed
+  as a Lithuanian supply (21%). The obligation starts with the sale that crosses
+  the threshold; register in the Union OSS (vmi.lt/oss) by the 10th day of the
+  following month. Do not opt in voluntarily early (2-year lock-in).
+- **Sales and VAT tracking from the first sale.** Every paid sale records buyer
+  type (business / consumer), billing country, a second location proof (card
+  issuer country or IP country), net, VAT and gross amounts, and the VIES result
+  for a business VAT number. The cross-border B2C running total is watched from
+  the first sale. Details: `docs/billing/SELLER_AND_VAT_2026-12-09.md`.
+- **Priority:** finish selling organization plans and personal add-ons and start
+  real revenue.
+
 ## Merge model — the coordinator merges ordinary PRs; the owner approves critical changes (P11, owner decision 2026-12-09)
 
 **Ordinary PRs.** The coordinator may merge an ordinary PR on its own only
