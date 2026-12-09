@@ -16,7 +16,9 @@
  *
  * EXTENDS the existing quota, never a second one: the stored bytes are the
  * same count (`org_storage_used_bytes_v1`: organization document files and
- * journal photos); only the ceiling now comes from the plan.
+ * journal photos); only the ceiling now comes from the plan. The ceiling is
+ * applied to organization document uploads only: journal photos are counted
+ * but never refused (OI-196, a person's own record is never plan-capped).
  *
  * Rules (the plan caps' rules, lib/billing/plan-caps-core.ts):
  *   - billing not enforced → the fair-use cap, as today (pilot unchanged);
