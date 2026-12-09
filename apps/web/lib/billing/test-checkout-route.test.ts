@@ -124,7 +124,9 @@ describe("admission — one active subscription per subject + plan", () => {
   it("the retired pilot pass no longer blocks the subscription order: no pilot_pass_active refusal exists (FN-7.6)", async () => {
     const res = await post({ planKey: "company_pilot" });
     expect(res.status).toBe(200);
-    expect(admit).toHaveBeenCalledTimes(1);
+    // OI-189: the START order is admitted, then the other paid organization
+    // plans are checked (one paid plan per organization) — 1 + 2 reads.
+    expect(admit.mock.calls[0][0]).toEqual(expect.objectContaining({ planKey: "company_pilot" }));
     const src = readFileSync(join(__dirname, "..", "..", "app", "api", "billing", "test-checkout", "route.ts"), "utf8");
     expect(src).not.toContain("pilot_pass_active");
     expect(src).not.toContain("billingPilotPassEnabled");
