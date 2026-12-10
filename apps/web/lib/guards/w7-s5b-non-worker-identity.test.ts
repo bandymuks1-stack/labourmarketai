@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { routeRequirement } from "@/lib/auth/role-gated-routes";
+import { getConversationAction } from "@/lib/conversation/action-registry";
+import { authorizeDispatch, heldDispatchRoles } from "@/lib/conversation/dispatch-core";
+import { createJournalEntryCore } from "@/lib/journal/journal-write-core";
 import { deriveNonWorkerIdentityNotice } from "@/lib/profile/non-worker-identity";
 
 /**
@@ -197,4 +201,50 @@ describe("W7-S5b — copy is real, honest and silo-free in every shipped locale"
       }
     });
   }
+});
+
+/**
+ * Owner principle 2026-12-10: one person = one identity with one life history.
+ * A journal and a Living CV never depend on the worker ROLE. The one mechanism
+ * is the 0009 trigger (a personal record for every profile); no second one.
+ */
+describe("a person's own journal and CV never depend on the worker role", () => {
+  const migrations = join(root, "..", "..", "supabase", "migrations");
+
+  it("every new profile gets a personal record, and nothing removes that trigger", () => {
+    const creators = readdirSync(migrations).filter(
+      (f) =>
+        f.endsWith(".sql") &&
+        /(create|drop) trigger (if exists )?on_profile_created_ensure_worker/i.test(
+          readFileSync(join(migrations, f), "utf8"),
+        ),
+    );
+    expect(creators).toEqual(["0009_auth_role_architecture_v1.sql"]);
+  });
+
+  it("the personal record is created empty: no profession, no availability, no name", () => {
+    const sql = readFileSync(join(migrations, "0009_auth_role_architecture_v1.sql"), "utf8");
+    expect(sql).toMatch(/insert into public\.workers \(profile_id\)\s+values \(new\.id\)/);
+  });
+
+  it("the journal and the CV are open to every signed-in person", () => {
+    for (const path of ["/dashboard/journal", "/dashboard/journal/hours", "/cv", "/dashboard/profile"]) {
+      expect(routeRequirement(path), path).toBeNull();
+    }
+  });
+
+  it.each(["company", "agency", "customer"])("a %s-only account may save a journal entry in the chat", (role) => {
+    const held = heldDispatchRoles({ profileRoles: [role], opensCompanySpace: false, ownsWorkerProfile: true });
+    const descriptor = getConversationAction("worker.log-work");
+    expect(authorizeDispatch({ descriptor, heldRoles: held, executable: true })).toEqual({ ok: true });
+  });
+
+  it("a read of the personal record that failed is never answered as 'no record'", async () => {
+    const q: Record<string, unknown> = {};
+    for (const m of ["select", "eq"]) q[m] = () => q;
+    q.maybeSingle = async () => ({ data: null, error: { code: "57014", message: "timeout" } });
+    const deps = { supabase: { from: () => q }, userId: "u", t: (k: string) => k };
+    const result = await createJournalEntryCore(deps as never, new FormData());
+    expect(result).toEqual({ ok: false, code: "entry_insert_failed", message: "saveFailed" });
+  });
 });

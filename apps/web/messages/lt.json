@@ -2053,7 +2053,8 @@
     "interestWaiting": "{count, plural, one {# žmogus laukia atsakymo} few {# žmonės laukia atsakymo} other {# žmonių laukia atsakymo}}",
     "untitledInquiry": "Užklausa be pavadinimo",
     "supplyHeading": "Jūsų pasiūlyti pajėgumai",
-    "supplyNote": "Čia žmonės, kuriuos rinkai nurodėte TURINTYS, o ne tie, kurių ieškote. Jie išsaugoti ir matomi jums. Darbdaviai kol kas negali ieškoti pasiūlytų pajėgumų, todėl dėl jų dar niekas nesusisiekė.",
+    "supplyNote": "Čia žmonės, kuriuos rinkai nurodėte TURINTYS, o ne tie, kurių ieškote. Išsiuntus darbdaviai mato darbo rūšį, šalį, žmonių skaičių ir laiką, bet ne jūsų pavadinimą, todėl ten su jumis susisiekti negali. Norėdami pasiūlyti savo organizaciją konkrečiai užklausai, atverkite užklausų lentą.",
+    "supplyBoardDoor": "Užklausos, kurioms galite pasiūlyti savo organizaciją",
     "capacityNeeded": "Reikia {count}",
     "capacityInterested": "{count} pareiškė norą"
   },
@@ -3717,11 +3718,11 @@
   },
   "profileIdentityNotice": {
     "title": "Čia — jūsų asmens profilis",
-    "bodySectionsEmpty": "Šiuo metu jūsų paskyra turi tik organizacijos tapatybę — asmens tapatybė nepridėta. Žemiau esančios asmens skiltys (CV, prieinamumas ir darbo nuostatos, kalbos, išsilavinimas, pasiekimai, pasitikėjimo signalai) priklauso šiam puslapiui, bet yra tuščios, nes asmens duomenų dar nėra. Automatiškai niekas neužpildoma.",
-    "bodySectionsHidden": "Šiuo metu jūsų paskyra turi tik organizacijos tapatybę — asmens tapatybės dar nėra. Asmens skiltys (CV, prieinamumas ir darbo nuostatos, kalbos, išsilavinimas, pasiekimai, pasitikėjimo signalai) nerodomos, nes nėra asmens duomenų. Niekas nepaslėpta per klaidą ir niekas neprarasta.",
+    "bodySectionsEmpty": "Šis puslapis yra jūsų, kad ir koks būtų paskyros vaidmuo. Savo žurnalą ir CV galite turėti nepridėję darbuotojo vaidmens. Neužpildytos skiltys lieka tuščios. Žmonių ieškantys darbdaviai jūsų profilio neranda, kol patys to neįjungiate.",
+    "bodySectionsHidden": "Šis puslapis yra jūsų, kad ir koks būtų paskyros vaidmuo, bet jūsų asmeninio įrašo atidaryti nepavyko, todėl žurnalo ir CV skiltys dabar nerodomos. Pabandykite vėliau, o jei niekas nepasikeis, parašykite pagalbai.",
     "companyProfileHint": "Jūsų organizacijos informacija yra įmonės profilyje.",
     "companyProfileLink": "Atidaryti įmonės profilį",
-    "addIdentityHint": "Jei norite veikti ir kaip asmuo, pridėkite asmens tapatybę vaidmenų perjungiklyje puslapio viršuje. Automatiškai niekas nesukuriama ir neužpildoma."
+    "addIdentityHint": "Darbuotojo vaidmenį pridėkite tik tada, jei čia norite ir ieškoti darbo. Tai padarysite vaidmenų perjungiklyje puslapio viršuje."
   },
   "skillGroups": {
     "profession": "Profesija / darbo kryptis",
@@ -5153,6 +5154,11 @@
         "event_team_offer_answered": "Į jūsų komandos pasiūlymą atsakyta",
         "event_team_offer_answered_accepted": "Jūsų komandos pasiūlymas priimtas",
         "event_team_offer_answered_declined": "Jūsų komandos pasiūlymas atmestas",
+        "event_team_offer_terms_proposed": "Pasiūlymui pasiūlytos naujos sąlygos",
+        "event_team_offer_terms_confirmed": "Kita pusė patvirtino pasiūlymo sąlygas",
+        "event_team_offer_terms_agreed": "Pasiūlymo sąlygas patvirtino abi pusės",
+        "event_team_offer_crew_changed": "Pasiūlyme pakeista brigada. Patvirtinkite sąlygas iš naujo",
+        "event_team_offer_withdrawn": "Pasiūlymas jūsų poreikiui atšauktas",
         "event_candidate_offer_received": "Agentūra pasiūlė kandidatą jūsų poreikiui",
         "event_candidate_offer_answered": "Į jūsų pasiūlytą kandidatą atsakyta",
         "event_candidate_offer_answered_accepted": "Jūsų pasiūlytas kandidatas priimtas",
@@ -8880,7 +8886,7 @@
     "proofRole": "Įrašo ryšys",
     "proofEmpty": "Susietų įrašų dar nėra.",
     "generatedAt": "Sugeneruota",
-    "notWorker": "CV eksportas galimas tik darbuotojo profiliui.",
+    "notWorker": "Jūsų asmeninio įrašo atidaryti nepavyko, todėl CV dabar parodyti negalima. Pabandykite vėliau, o jei niekas nepasikeis, parašykite pagalbai.",
     "unavailable": "Jūsų CV dabar nepavyko perskaityti. Bandykite dar kartą po akimirkos.",
     "summaryTitle": "Profesinis aprašymas",
     "facts": {
@@ -14528,6 +14534,30 @@
         "respondTeamOffer": {
           "label": "Atsakyti į brigados ar įmonės pasiūlymą",
           "description": "Sutarti iš esmės arba atmesti brigadą ar įmonę, pasiūlytą jūsų poreikiui."
+        },
+        "offerOrganization": {
+          "label": "Pasiūlyti savo organizaciją poreikiui",
+          "description": "Pasiūlykite savo organizaciją kaip tiekėją ar subrangovą kitos organizacijos atviram poreikiui."
+        },
+        "proposeOfferTerms": {
+          "label": "Pasiūlyti sąlygas",
+          "description": "Pasiūlykite kitą vieno pasiūlymo sąlygų versiją; kita pusė gali sutikti arba pasiūlyti savo."
+        },
+        "withdrawTeamOffer": {
+          "label": "Atšaukti mūsų pasiūlymą",
+          "description": "Atšaukite pasiūlymą, kurį jūsų organizacija pateikė kitos organizacijos poreikiui."
+        },
+        "confirmOfferTerms": {
+          "label": "Patvirtinti pasiūlymo sąlygas",
+          "description": "Patvirtinkite naujausią pasiūlymo sąlygų versiją; kai patvirtina abi pusės, sąlygos sutartos."
+        },
+        "nameOfferCrew": {
+          "label": "Nurodyti pasiūlymo brigadą",
+          "description": "Nurodykite, kuri jūsų brigada atliks priimto pasiūlymo darbus."
+        },
+        "startOfferWork": {
+          "label": "Pradėti pasiūlymo darbus",
+          "description": "Įtraukite tiekėjo brigadą į savo projektą arba į naują, kai abi pusės patvirtino sąlygas."
         }
       },
       "education": {
@@ -15249,7 +15279,7 @@
       "cvStateSubstantive": "Jūsų CV jau yra. Darbo istorija: {work}. Įgūdžiai: {skills}, iš jų patvirtinti: {confirmed}. Patvirtinti darbo įrašai: {proof}. Nieko neįkėlėme ir nekeitėme — atidarykite ir peržiūrėkite.",
       "cvStateStarted": "Jūsų CV pradėtas, bet jame kol kas nėra darbo istorijos ir patvirtintų darbų. Šiuo metu jame yra: įgūdžių {skills}, išsilavinimo įrašų {education}, sertifikatų {certificates}, kalbų {languages}.",
       "cvStateEmpty": "CV dar neturite — įrašas tuščias. Galiu jį sudaryti iš jau turimo failo arba iš jūsų profilio.",
-      "cvStateNotWorker": "Asmeninio darbo įrašo dar neturite, todėl CV nėra ko parodyti. Jis sukuriamas pradėjus asmeninę erdvę.",
+      "cvStateNotWorker": "Jūsų asmeninio įrašo atidaryti nepavyko, todėl CV dabar parodyti negalima. Pabandykite vėliau, o jei niekas nepasikeis, parašykite pagalbai.",
       "cvStateUnreadable": "Nepavyko perskaityti jūsų CV — tai mūsų pusės klaida, o ne tuščias CV. Niekas nepakeista. Pabandykite po akimirkos.",
       "capIntroPerson": "Tai jūsų asmeninė erdvė. Naudingiausia dabar:",
       "capIntroEmployer": "Dirbate kaip darbdavys. Naudingiausia dabar:",
@@ -15513,7 +15543,7 @@
       "loading": "Kraunama…",
       "noContext": "Kad įrašyčiau darbo laiką, pirmiausia reikia darbo konteksto (organizacijos ar projekto). Nustatykite jį ir grįžkite.",
       "noContextCta": "Nustatyti darbo kontekstą",
-      "noWorker": "Nerastas darbuotojo profilis. Įjunkite darbuotojo vaidmenį paskyros nustatymuose.",
+      "noWorker": "Jūsų asmeninio įrašo atidaryti nepavyko, todėl darbo dabar įrašyti negalima. Pabandykite vėliau, o jei niekas nepasikeis, parašykite pagalbai.",
       "notAuthed": "Sesija nutrūko. Prisijunkite iš naujo.",
       "labelDate": "Data",
       "labelTime": "Laikas",
@@ -19344,6 +19374,15 @@
       "needsAgency": {
         "title": "Jūsų pasiūla ir rinkos poreikiai",
         "subtitle": "Kokius žmones ar komandas siūlote, ką jau paskelbėte ir kur vyksta atranka."
+      },
+      "needsSides": {
+        "heading": "Ką norite daryti?",
+        "needDoor": "Paskelbti poreikį",
+        "needNote": "Darbuotojai ar subrangovas, kurių ieško jūsų organizacija.",
+        "offerDoor": "Pasiūlyti pajėgumus",
+        "offerNote": "Žmonės ar komandos, kuriuos gali pasiūlyti jūsų organizacija.",
+        "boardDoor": "Atviri poreikiai, kuriems galite pasiūlyti",
+        "boardNote": "Kitų organizacijų darbuotojų ar subrangovų poreikiai. Pasiūlykite savo organizaciją kaip tiekėją."
       }
     },
     "needsAgency": "Pasiūla"
@@ -20243,6 +20282,7 @@
       "note": "Komandos pastaba",
       "noteCompany": "Įmonės pastaba",
       "accept": "Sutarti iš esmės",
+      "readTermsFirst": "Kita pusė pateikė sąlygas ({version} versija). Perskaitykite jas čia ir, jei sutinkate, paspauskite mygtuką dar kartą.",
       "decline": "Atmesti",
       "noProjects": "Dar neturite atviro projekto, kuriam galėtumėte priskirti komandą.",
       "assignIntro": "Sutarta iš esmės (ne sutartis). Suderinus sąlygas priskirkite komandą vienam iš savo projektų.",
@@ -20331,7 +20371,12 @@
       "crewNamed": "Brigada nurodyta.",
       "crewNamedReconfirm": "Brigada nurodyta. Sąlygos buvo patvirtintos kitai brigadai, todėl abi pusės jas patvirtina iš naujo.",
       "startNeeds": "Darbus galima pradėti, kai abi šalys patvirtina sąlygas ir įmonė nurodo savo brigadą.",
-      "startIntro": "Abi šalys patvirtino sąlygas, brigada nurodyta. Sukurkite projektą: brigada bus į jį įtraukta ir darbai prasidės ten.",
+      "startIntro": "Abi šalys patvirtino sąlygas, brigada nurodyta. Pasirinkite vieną iš savo projektų arba sukurkite naują: brigada bus į jį įtraukta ir darbai prasidės ten.",
+      "projectsUnread": "Jūsų projektų dabar nepavyko perskaityti. Galite sukurti naują.",
+      "projectLabel": "Projektas",
+      "projectNew": "Sukurti naują projektą",
+      "startSubmitExisting": "Pradėti darbus šiame projekte",
+      "openProject": "Atverti projektą",
       "titleLabel": "Projekto pavadinimas",
       "startSubmit": "Sukurti projektą ir pradėti darbus",
       "titleInvalid": "Projekto pavadinimas turi būti nuo 2 iki 120 simbolių.",
