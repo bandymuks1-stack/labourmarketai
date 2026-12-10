@@ -94,7 +94,8 @@
 --      membership_leave_v1, disband_team_v1 and end_roster_link_v1 once the person holds no
 --      live membership, no live engagement and not the owner pointer. Threads stamped as
 --      about the organization's demands or bookings and 'team' threads its people created;
---      never the person's own threads, direct threads or received work instructions. The
+--      never the person's own threads, the threads where they are the worker or candidate,
+--      other direct threads or received work instructions. The
 --      participant row is end-dated (revoked_at / revoked_by), never deleted, and the
 --      person's own messages stay. The response of end_org_membership_v1 gains the additive
 --      keys `member_memberships_revoked` and `conversations_revoked`.
@@ -134,6 +135,21 @@
 -- No table, column or row change at apply time; four policies' USING narrowed (section 13). One new internal function
 -- (membership_close_removed_access_v1, executable by no client role); every other grant
 -- is restated unchanged.
+--
+-- THE OWNER POINTER AND THE CREATOR RULE (section 12-13). A person named by
+-- organizations.owner_profile_id whose accepted membership was revoked, or whose active
+-- membership is below admin, is refused by the FIRST TWO arms of
+-- creator_governance_ended_v1, unchanged here: owns_company already refuses them in
+-- production (20261021093000, 20261122140000), and sections 12-13 only stop these surfaces
+-- from disagreeing with it. This is the owner's decision of 2026-11-22 ("a demoted owner
+-- loses owner rights at once; only the new role's rights remain"), whose migration names a
+-- leftover pointer of an earlier removal and says it loses owner rights on apply. Revoke,
+-- leave and demotion move the pointer or refuse ('last_owner'), so only a stale legacy
+-- pointer can be in that state. A pointer owner with no such membership keeps access.
+--
+-- APPLY AS ONE TRANSACTION (Supabase MCP apply_migration, or psql -1). The file holds no
+-- BEGIN / COMMIT of its own because the CI round trip runs it inside an outer transaction;
+-- statement by statement it could stop half-way. The rollback has the same rule.
 --
 -- md5 guards: each replaced or relied-on function must be the production revision
 -- (pg_get_functiondef, production 2026-12-05). Where production holds a whitespace-only
@@ -251,7 +267,11 @@ $guard$;
 --       stamped as about one of the organization's demands (scouting / demand_interest) or
 --       bookings (accepted_booking, unless they are that booking's worker), or a 'team'
 --       thread created by one of the organization's people, unless the two of them still
---       share another live organization. revoked_at / revoked_by on the participant row
+--       share another live organization. NEVER their own thread as the worker or candidate:
+--       about a need they answered or were booked on, opened with them by the employer, or
+--       about their own booking (also once a third person made it a 'team' thread). That row
+--       is not touched, so its visible_from stays and nothing is hidden if they come back.
+--       revoked_at / revoked_by on the participant row
 --       (the revoke_conversation_participant shape, with its audit row). The person's own
 --       messages, the participant row and the thread stay; direct threads, their own threads
 --       and work instructions they received stay theirs.
@@ -339,6 +359,38 @@ begin
        where cp.profile_id = p_profile_id
          and cp.revoked_at is null
          and c.created_by <> p_profile_id
+         -- Never the person's OWN thread as the worker (decision 0025): a thread about a
+         -- need they answered or were booked on, one an employer opened WITH them (an
+         -- original pair, never added later), or one about their own booking. A thread the
+         -- worker opened (their signal on the need) was read by the other person for the
+         -- organization, so it still closes for that person.
+         and not (c.source_type in ('scouting', 'demand_interest')
+                  and (exists (select 1
+                                 from public.workers w
+                                 join public.demand_interest_signals s on s.worker_id = w.id
+                                where w.profile_id = p_profile_id
+                                  and s.request_id = c.source_id)
+                       or exists (select 1
+                                    from public.workers w
+                                    join public.booking_requests br on br.worker_id = w.id
+                                   where w.profile_id = p_profile_id
+                                     and br.request_id = c.source_id)
+                       or (not exists (select 1
+                                         from public.workers w
+                                         join public.demand_interest_signals s on s.worker_id = w.id
+                                        where w.profile_id = c.created_by
+                                          and s.request_id = c.source_id)
+                           and not exists (select 1 from public.audit_logs a
+                                            where a.action = 'conversation_participant_added'
+                                              and a.entity = 'conversations'
+                                              and a.entity_id = c.id
+                                              and a.payload->>'profile_id' = p_profile_id::text))))
+         and not (c.source_type = 'accepted_booking'
+                  and exists (select 1
+                                from public.booking_requests br
+                                join public.workers w on w.id = br.worker_id
+                               where br.id = c.source_id
+                                 and w.profile_id = p_profile_id))
          and (
            (c.source_type in ('scouting', 'demand_interest')
             and exists (select 1 from public.customer_requests cr
@@ -347,10 +399,7 @@ begin
            or (c.source_type = 'accepted_booking'
                and exists (select 1 from public.booking_requests br
                             where br.id = c.source_id
-                              and br.organization_id = p_organization_id
-                              and not exists (select 1 from public.workers w
-                                               where w.id = br.worker_id
-                                                 and w.profile_id = p_profile_id)))
+                              and br.organization_id = p_organization_id))
            or (c.kind = 'team'
                and (exists (select 1 from public.organizations o
                              where o.id = p_organization_id and o.owner_profile_id = c.created_by)

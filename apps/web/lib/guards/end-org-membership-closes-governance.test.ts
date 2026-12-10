@@ -521,6 +521,15 @@ describe("20261210090000 — a removal ends every access the removed person no l
     expect(helper).toContain("c.source_type in ('scouting', 'demand_interest')");
     expect(helper).toContain("c.source_type = 'accepted_booking'");
     expect(helper).toContain("c.kind = 'team'");
+    // Never the person's own thread as the worker or candidate, in any arm.
+    expect(helper).toMatch(
+      /and not \(c\.source_type in \('scouting', 'demand_interest'\)\s+and \(exists \([\s\S]*?w\.profile_id = p_profile_id\s+and s\.request_id = c\.source_id\)/,
+    );
+    expect(helper).toMatch(/w\.profile_id = c\.created_by\s+and s\.request_id = c\.source_id\)/);
+    expect(helper).toContain("a.action = 'conversation_participant_added'");
+    expect(helper).toMatch(
+      /and not \(c\.source_type = 'accepted_booking'\s+and exists \([\s\S]*?w\.profile_id = p_profile_id\)\)\s+and \(/,
+    );
     // Direct threads and received work instructions stay the person's own.
     expect(helper).not.toContain("c.kind = 'direct'");
     expect(helper).not.toContain("project_id");
@@ -593,7 +602,7 @@ describe("20261210090000 — a removal ends every access the removed person no l
 
   it("the regression and race files carry the new cases", () => {
     const regression = read("supabase/tests/20261210090000_end_org_membership_closes_governance_membership_regression.sql");
-    for (const c of ["FAIL T1", "FAIL T3 history", "FAIL K2", "FAIL W", "FAIL U1", "FAIL U2", "FAIL U3", "FAIL V"]) {
+    for (const c of ["FAIL T1", "FAIL T3 history", "FAIL X", "FAIL K2", "FAIL W", "FAIL U1", "FAIL U2", "FAIL U3", "FAIL V"]) {
       expect(regression, c).toContain(c);
     }
     const race = read("supabase/tests/20261210090000_end_org_membership_governance_race.sh");

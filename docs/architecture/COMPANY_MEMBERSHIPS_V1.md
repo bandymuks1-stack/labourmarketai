@@ -101,8 +101,9 @@ company profile). It is NOT employment:
   engagement and not the owner pointer, their participation ends
   (`revoked_at` / `revoked_by`, row kept, own messages kept) in the
   organization's conversations they did not create: threads stamped as about
-  its demands or bookings (not their own booking) and `team` threads its people
-  created, unless the two still share another live organization. Direct
+  its demands or bookings and `team` threads its people
+  created, unless the two still share another live organization. A thread where
+  the person is the worker or candidate is never touched. Direct
   threads and received work instructions stay theirs. (2) A plain `member`
   membership ends with the last live engagement on the engagement and roster
   doors; a member who still works there keeps it, and a demotion to `member`

@@ -28,6 +28,7 @@ begin;
 -- 10 / 11 an engagement ended before the fix whose membership came later / changed later;
 -- 12 / 13 / 14 manager engagements grant_org_manager created; 15 a paused governance engagement.
 -- 16 / 17 company creators (gap 3); 18 / 19 / 1b / 1c people of a brigade that disbands (gap 4);
+-- 2c a candidate hired by org A and removed again (X);
 -- 1d a member with two engagements (gap 2); 1f a worker removed from the roster (gaps 1 and 2).
 insert into auth.users
   (instance_id, id, aud, role, email, encrypted_password,
@@ -41,10 +42,10 @@ select '00000000-0000-0000-0000-000000000000',
        ('d15c0000-0000-4000-8000-0000000000' || s)::uuid,
        'authenticated', 'authenticated', 'revoked-manager.' || s || '@local.test', '',
        now(), now(), now(), '{"provider":"email","providers":["email"]}'::jsonb,
-       jsonb_build_object('role', case when s in ('0f', '1f') then 'worker' else 'company' end, 'locale', 'en'),
+       jsonb_build_object('role', case when s in ('0f', '1f', '2c') then 'worker' else 'company' end, 'locale', 'en'),
        '', '', '', '', '', '', '', '', 0, false
   from unnest(array['0e','01','02','03','04','05','06','07','08','09','0a','0b','0c','0d','0f','1e','1a','10','11','12','13','14','15',
-                     '16','17','18','19','1b','1c','1d','1f']) as s;
+                     '16','17','18','19','1b','1c','1d','1f','2c']) as s;
 
 -- The sign-up trigger creates the profile; make sure each one exists either way.
 insert into public.profiles (id, email)
@@ -688,8 +689,8 @@ begin
 end $$;
 
 -- ── Conversations of org A (gap 1), before K's removal ────────────────
--- c1 a 'team' thread the owner (0e) created with 0d and the worker 0f; c2 a thread stamped
--- as about one of org A's demands; c5 one stamped as about an org A booking (worker 0f);
+-- c1 a 'team' thread the owner (0e) created with 0d and the worker 0f; c2 a thread the worker 0f
+-- opened with 0d about one of org A's demands (0f raised a hand on it); c5 one stamped as about an org A booking (worker 0f);
 -- c3 a DIRECT thread 0e opened with 0d; c4 a 'team' thread 0d created; c6 a 'team' thread
 -- the owner created with 1f (roster case W).
 insert into public.customer_requests (id, profile_id, title, status, organization_id)
@@ -700,9 +701,12 @@ values ('d15c0000-0000-4000-8000-00000000cb00', 'd15c0000-0000-4000-8000-0000000
         'd15c0000-0000-4000-8000-00000000cd00',
         (select w.id from public.workers w where w.profile_id = 'd15c0000-0000-4000-8000-00000000000f'),
         'accepted', 'd15c0000-0000-4000-8000-00000000a000');
+insert into public.demand_interest_signals (request_id, worker_id, status)
+select 'd15c0000-0000-4000-8000-00000000cd00', w.id, 'interested'
+  from public.workers w where w.profile_id = 'd15c0000-0000-4000-8000-00000000000f';
 insert into public.conversations (id, kind, created_by, source_type, source_id, subject)
 values ('d15c0000-0000-4000-8000-0000000c0001', 'team',   'd15c0000-0000-4000-8000-00000000000e', null, null, 'org A team'),
-       ('d15c0000-0000-4000-8000-0000000c0002', 'direct', 'd15c0000-0000-4000-8000-00000000000e', 'demand_interest',
+       ('d15c0000-0000-4000-8000-0000000c0002', 'direct', 'd15c0000-0000-4000-8000-00000000000f', 'demand_interest',
         'd15c0000-0000-4000-8000-00000000cd00', 'org A need'),
        ('d15c0000-0000-4000-8000-0000000c0003', 'direct', 'd15c0000-0000-4000-8000-00000000000e', null, null, 'personal'),
        ('d15c0000-0000-4000-8000-0000000c0004', 'team',   'd15c0000-0000-4000-8000-00000000000d', null, null, 'own thread'),
@@ -712,11 +716,11 @@ values ('d15c0000-0000-4000-8000-0000000c0001', 'team',   'd15c0000-0000-4000-80
 insert into public.conversation_participants (conversation_id, profile_id, added_by)
 select ('d15c0000-0000-4000-8000-0000000c000' || c)::uuid, ('d15c0000-0000-4000-8000-0000000000' || p)::uuid,
        'd15c0000-0000-4000-8000-00000000000e'
-  from (values ('1', '0e'), ('1', '0d'), ('1', '0f'), ('2', '0e'), ('2', '0d'), ('3', '0e'), ('3', '0d'),
+  from (values ('1', '0e'), ('1', '0d'), ('1', '0f'), ('2', '0f'), ('2', '0d'), ('3', '0e'), ('3', '0d'),
                ('4', '0d'), ('4', '0e'), ('5', '0e'), ('5', '0d'), ('5', '0f'), ('6', '0e'), ('6', '1f')) as g(c, p);
 insert into public.conversation_messages (conversation_id, author_id, body)
 select ('d15c0000-0000-4000-8000-0000000c000' || c)::uuid, ('d15c0000-0000-4000-8000-0000000000' || p)::uuid, b
-  from (values ('1', '0e', 'owner note'), ('1', '0d', 'manager own message'), ('2', '0e', 'need note'),
+  from (values ('1', '0e', 'owner note'), ('1', '0d', 'manager own message'), ('2', '0f', 'need note'),
                ('3', '0d', 'personal note'), ('4', '0d', 'own thread note'), ('5', '0e', 'booking note'),
                ('6', '1f', 'roster note')) as g(c, p, b);
 
@@ -772,7 +776,7 @@ begin
   if pg_temp.rm_conv_reads('0d') <> '{"3": 1, "4": 1}'::jsonb then
     raise exception 'FAIL T1: the removed manager still reads org A''s threads: %', pg_temp.rm_conv_reads('0d');
   end if;
-  if pg_temp.rm_conv_reads('0f') <> '{"1": 2, "5": 1}'::jsonb or pg_temp.rm_conv_reads('0e')->>'1' <> '2' then
+  if pg_temp.rm_conv_reads('0f') <> '{"1": 2, "2": 1, "5": 1}'::jsonb or pg_temp.rm_conv_reads('0e')->>'1' <> '2' then
     raise exception 'FAIL T2: the people who stay lost a thread: % / %', pg_temp.rm_conv_reads('0f'), pg_temp.rm_conv_reads('0e');
   end if;
   -- History kept: the participant rows are end-dated, the person's own message stays.
@@ -857,6 +861,90 @@ begin
     raise exception 'FAIL W: roster removal left the thread open or lost history: %', pg_temp.rm_conv_reads('1f');
   end if;
   raise notice 'PASS W roster removal ends the member membership and the organization''s thread; rows kept';
+end $$;
+
+-- ── X. Decision 0025: a candidate hired by org A keeps their OWN threads when they leave ──
+-- 2c answered org A's need and was hired. c8 a scouting thread the owner opened with them;
+-- c9 a demand_interest thread the owner opened after their hand was raised; ca a scouting
+-- thread on another need (no hand, no booking) that a third person, 1f, later joined
+-- (so it became a 'team' thread, and 1f was ADDED); cb a thread about their own booking.
+insert into public.workers (profile_id, display_name)
+values ('d15c0000-0000-4000-8000-00000000002c', 'Revoked manager candidate') on conflict (profile_id) do nothing;
+insert into public.customer_requests (id, profile_id, title, status, organization_id)
+values ('d15c0000-0000-4000-8000-00000000cd01', 'd15c0000-0000-4000-8000-00000000000e',
+        'Revoked manager need 2', 'submitted', 'd15c0000-0000-4000-8000-00000000a000'),
+       ('d15c0000-0000-4000-8000-00000000cd02', 'd15c0000-0000-4000-8000-00000000000e',
+        'Revoked manager need 3', 'submitted', 'd15c0000-0000-4000-8000-00000000a000');
+insert into public.demand_interest_signals (request_id, worker_id, status)
+select 'd15c0000-0000-4000-8000-00000000cd01', w.id, 'interested'
+  from public.workers w where w.profile_id = 'd15c0000-0000-4000-8000-00000000002c';
+insert into public.booking_requests (id, owner_id, request_id, worker_id, status, organization_id)
+values ('d15c0000-0000-4000-8000-00000000cb01', 'd15c0000-0000-4000-8000-00000000000e',
+        'd15c0000-0000-4000-8000-00000000cd01',
+        (select w.id from public.workers w where w.profile_id = 'd15c0000-0000-4000-8000-00000000002c'),
+        'accepted', 'd15c0000-0000-4000-8000-00000000a000');
+insert into public.conversations (id, kind, created_by, source_type, source_id, subject)
+values ('d15c0000-0000-4000-8000-0000000c0008', 'direct', 'd15c0000-0000-4000-8000-00000000000e', 'scouting',
+        'd15c0000-0000-4000-8000-00000000cd01', 'candidate scouting'),
+       ('d15c0000-0000-4000-8000-0000000c0009', 'direct', 'd15c0000-0000-4000-8000-00000000000e', 'demand_interest',
+        'd15c0000-0000-4000-8000-00000000cd01', 'candidate need'),
+       ('d15c0000-0000-4000-8000-0000000c000a', 'direct', 'd15c0000-0000-4000-8000-00000000000e', 'scouting',
+        'd15c0000-0000-4000-8000-00000000cd02', 'candidate scouting 2'),
+       ('d15c0000-0000-4000-8000-0000000c000b', 'team', 'd15c0000-0000-4000-8000-00000000000e', 'accepted_booking',
+        'd15c0000-0000-4000-8000-00000000cb01', 'candidate booking');
+insert into public.conversation_participants (conversation_id, profile_id, added_by)
+select ('d15c0000-0000-4000-8000-0000000c000' || c)::uuid, ('d15c0000-0000-4000-8000-0000000000' || p)::uuid,
+       'd15c0000-0000-4000-8000-00000000000e'
+  from unnest(array['8', '9', 'a', 'b']) as c, unnest(array['0e', '2c']) as p;
+insert into public.conversation_messages (conversation_id, author_id, body)
+select ('d15c0000-0000-4000-8000-0000000c000' || c)::uuid, 'd15c0000-0000-4000-8000-00000000000e', 'candidate note'
+  from unnest(array['8', '9', 'a', 'b']) as c;
+select public.add_conversation_participant_v1('d15c0000-0000-4000-8000-00000000000e',
+  'd15c0000-0000-4000-8000-0000000c000a', 'd15c0000-0000-4000-8000-00000000001f');
+insert into public.engagement_contexts (id, profile_id, organization_id, relationship_slug, status, hash_self)
+values ('d15c0000-0000-4000-8000-00000000e2c1', 'd15c0000-0000-4000-8000-00000000002c',
+        'd15c0000-0000-4000-8000-00000000a000', 'employee', 'active', md5('2c1employee'));
+insert into public.company_memberships (organization_id, profile_id, role, status, accepted_at, source)
+values ('d15c0000-0000-4000-8000-00000000a000', 'd15c0000-0000-4000-8000-00000000002c', 'member', 'active', now(), 'test');
+create temporary table t_candidate_rows on commit drop as
+select cp.conversation_id, cp.visible_from, cp.added_at
+  from public.conversation_participants cp where cp.profile_id = 'd15c0000-0000-4000-8000-00000000002c';
+
+do $$
+declare
+  r jsonb;
+  v_reads jsonb := '{"8": 1, "9": 1, "a": 1, "b": 1}'::jsonb;
+begin
+  if pg_temp.rm_conv_reads('2c') <> v_reads then
+    raise exception 'FAIL X0: the candidate does not read their threads: %', pg_temp.rm_conv_reads('2c');
+  end if;
+  r := pg_temp.rm_end('0e', '2c1');
+  if r->>'outcome' <> 'ended' or (r->>'member_memberships_revoked')::int <> 1
+     or (r->>'conversations_revoked')::int <> 0 then
+    raise exception 'FAIL X1: removal of the hired candidate: %', r;
+  end if;
+  if pg_temp.rm_conv_reads('2c') <> v_reads then
+    raise exception 'FAIL X1: the removed worker lost their own thread: %', pg_temp.rm_conv_reads('2c');
+  end if;
+  -- Added again by the owner: nothing was revoked, so nothing is cut to "from now".
+  if public.add_conversation_participant_v1('d15c0000-0000-4000-8000-00000000000e',
+       'd15c0000-0000-4000-8000-0000000c0008', 'd15c0000-0000-4000-8000-00000000002c') <> 'already_participant'
+     or exists (select 1 from public.conversation_participants cp
+                  join t_candidate_rows t using (conversation_id)
+                 where cp.profile_id = 'd15c0000-0000-4000-8000-00000000002c'
+                   and (cp.revoked_at is not null or cp.visible_from is distinct from t.visible_from
+                        or cp.added_at is distinct from t.added_at))
+     or pg_temp.rm_conv_reads('2c') <> v_reads then
+    raise exception 'FAIL X2: the worker''s earlier visibility changed: %', pg_temp.rm_conv_reads('2c');
+  end if;
+  -- The person who was only ADDED to the candidate's thread does lose it once removed
+  -- (1f left org A in case W; the step is run directly, as the doors run it).
+  r := public.membership_close_removed_access_v1('d15c0000-0000-4000-8000-00000000a000',
+         'd15c0000-0000-4000-8000-00000000001f', 'd15c0000-0000-4000-8000-00000000000e', 'regression', true);
+  if (r->>'conversations_revoked')::int <> 1 or pg_temp.rm_conv_reads('1f') <> '{}'::jsonb then
+    raise exception 'FAIL X3: a person added to the candidate''s thread kept it: % / %', r, pg_temp.rm_conv_reads('1f');
+  end if;
+  raise notice 'PASS X a hired candidate keeps their own threads, full visibility included, when removed';
 end $$;
 
 -- ── U. Gap 3: a creator who never held a membership loses owner rights with the engagement ──

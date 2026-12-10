@@ -24,6 +24,7 @@
 -- Same signatures, same grants; each policy keeps its command, role and PERMISSIVE. Refuses to
 -- overwrite any revision other than 20261210090000: md5(pg_get_functiondef(...)) of each live
 -- function, and md5(qual) of each policy, must equal what the forward migration installs.
+-- APPLY AS ONE TRANSACTION (Supabase MCP apply_migration, or psql -1): no BEGIN / COMMIT here.
 -- Data: memberships the forward version revoked STAY revoked, and conversation participations
 -- it ended stay ended. A rollback must never silently re-grant authority or access that a
 -- removal ended; restore a membership only through membership_invite_v1 and a participant
@@ -81,7 +82,7 @@ BEGIN
   IF md5(pg_get_functiondef('public.end_roster_link_v1(text,uuid,uuid,text)'::regprocedure)) <> 'e52a9b30a9aa8d373800498351251487' THEN
     RAISE EXCEPTION 'end_roster_link_v1 is not the 20261210090000 revision; review required';
   END IF;
-  IF md5(pg_get_functiondef('public.membership_close_removed_access_v1(uuid,uuid,uuid,text,boolean)'::regprocedure)) <> 'a6e0557aa67461cc5ee5e772eb185e04' THEN
+  IF md5(pg_get_functiondef('public.membership_close_removed_access_v1(uuid,uuid,uuid,text,boolean)'::regprocedure)) <> 'da64fdaf18de04bb863ae26140aec855' THEN
     RAISE EXCEPTION 'membership_close_removed_access_v1 is not the 20261210090000 revision; review required';
   END IF;
   IF md5(pg_get_functiondef('public.save_company_location_v1(text,text,text,text,text,double precision,double precision)'::regprocedure)) <> '307a80c991879a7cac73831ee83b052e' THEN

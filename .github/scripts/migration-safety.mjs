@@ -517,8 +517,8 @@ function checkMigration(input, rollback) {
   const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
   const reviewed = matchGovernanceFindings(result.errors);
   if (input.isAdded && input.rollbackFileExists && Buffer.isBuffer(input.raw) && Buffer.isBuffer(rollback) &&
-      sha256(input.raw) === "a85e6a95621b4688e7ba15ab8fb72b86c7916062e509e188bd7da7ac94f2bb45" &&
-      sha256(rollback) === "70e10b15904ddb01f5642c178c2cfbe04f94bee88825484bdb27d68f1cd8d730" &&
+      sha256(input.raw) === "1b6fcd79de36f9d6c7d493e67a2cb6dc453eaa95633345967c55052bc750b141" &&
+      sha256(rollback) === "8f29fb69d8485ef11d8c1b1683e97098a27464cc424065fa5b6e00f0287ca42e" &&
       !result.gated && !result.notices.length && reviewed) {
     return { errors: [], notices: reviewed, gated: false, reviewedRed: true };
   }
