@@ -2053,7 +2053,8 @@
     "interestWaiting": "{count, plural, one {# Person wartet auf eine Antwort} other {# Personen warten auf eine Antwort}}",
     "untitledInquiry": "Anfrage ohne Titel",
     "supplyHeading": "Von Ihnen angebotene Kapazität",
-    "supplyNote": "Das sind Menschen, von denen Sie dem Markt gesagt haben, dass Sie sie HABEN — nicht solche, die Sie suchen. Sie sind gespeichert und für Sie sichtbar. Arbeitgeber können angebotene Kapazität noch nicht durchsuchen, daher hat sich dazu noch niemand gemeldet.",
+    "supplyNote": "Das sind Menschen, von denen Sie dem Markt gesagt haben, dass Sie sie HABEN, nicht solche, die Sie suchen. Nach dem Absenden sehen Arbeitgeber die Art der Arbeit, das Land, die Personenzahl und den Zeitraum, aber nicht Ihren Namen, und können Sie dort nicht kontaktieren. Um Ihre Organisation für eine konkrete Anfrage anzubieten, öffnen Sie die Anfragenübersicht.",
+    "supplyBoardDoor": "Anfragen, für die Sie anbieten können",
     "capacityNeeded": "{count} benötigt",
     "capacityInterested": "{count} interessiert"
   },
@@ -5153,6 +5154,11 @@
         "event_team_offer_answered": "Auf das Angebot Ihres Teams wurde geantwortet",
         "event_team_offer_answered_accepted": "Das Angebot Ihres Teams wurde angenommen",
         "event_team_offer_answered_declined": "Das Angebot Ihres Teams wurde abgelehnt",
+        "event_team_offer_terms_proposed": "Zu einem Angebot wurden neue Bedingungen vorgeschlagen",
+        "event_team_offer_terms_confirmed": "Die andere Seite hat die Bedingungen eines Angebots bestätigt",
+        "event_team_offer_terms_agreed": "Beide Seiten haben die Bedingungen eines Angebots bestätigt",
+        "event_team_offer_crew_changed": "Das Team eines Angebots hat sich geändert. Bestätigen Sie die Bedingungen erneut",
+        "event_team_offer_withdrawn": "Ein Angebot für Ihren Bedarf wurde zurückgezogen",
         "event_candidate_offer_received": "Eine Agentur hat einen Kandidaten für Ihren Bedarf vorgeschlagen",
         "event_candidate_offer_answered": "Auf Ihren vorgeschlagenen Kandidaten wurde geantwortet",
         "event_candidate_offer_answered_accepted": "Ihr vorgeschlagener Kandidat wurde angenommen",
@@ -14528,6 +14534,30 @@
         "respondTeamOffer": {
           "label": "Auf das Angebot eines Teams oder Unternehmens antworten",
           "description": "Einem für Ihren Bedarf angebotenen Team oder Unternehmen grundsätzlich zustimmen oder es ablehnen."
+        },
+        "offerOrganization": {
+          "label": "Unsere Organisation für einen Bedarf anbieten",
+          "description": "Bieten Sie Ihre Organisation als Lieferant oder Subunternehmer für einen offenen Bedarf einer anderen Organisation an."
+        },
+        "proposeOfferTerms": {
+          "label": "Konditionen vorschlagen",
+          "description": "Schlagen Sie die nächste Version der Konditionen eines Angebots vor; die andere Seite kann zustimmen oder selbst einen Vorschlag machen."
+        },
+        "withdrawTeamOffer": {
+          "label": "Unser Angebot zurückziehen",
+          "description": "Ziehen Sie ein Angebot zurück, das Ihre Organisation für den Bedarf einer anderen Organisation abgegeben hat."
+        },
+        "confirmOfferTerms": {
+          "label": "Bedingungen des Angebots bestätigen",
+          "description": "Bestätigen Sie die neueste Version der Bedingungen; bestätigen beide Seiten, gelten sie als vereinbart."
+        },
+        "nameOfferCrew": {
+          "label": "Team für ein Angebot benennen",
+          "description": "Benennen Sie, welches Ihrer Teams die Arbeit eines angenommenen Angebots ausführt."
+        },
+        "startOfferWork": {
+          "label": "Arbeit aus einem Angebot beginnen",
+          "description": "Fügen Sie das Team des Anbieters einem Ihrer Projekte oder einem neuen hinzu, sobald beide Seiten die Bedingungen bestätigt haben."
         }
       },
       "education": {
@@ -19336,6 +19366,15 @@
       "needsAgency": {
         "title": "Ihr Angebot und der Bedarf des Marktes",
         "subtitle": "Welche Personen oder Teams Sie anbieten, was Sie bereits veröffentlicht haben und wo das Matching stattfindet."
+      },
+      "needsSides": {
+        "heading": "Was möchten Sie tun?",
+        "needDoor": "Bedarf veröffentlichen",
+        "needNote": "Arbeitskräfte oder ein Subunternehmer, die Ihre Organisation sucht.",
+        "offerDoor": "Kapazität anbieten",
+        "offerNote": "Personen oder Teams, die Ihre Organisation stellen kann.",
+        "boardDoor": "Offene Bedarfe, auf die Sie anbieten können",
+        "boardNote": "Bedarfe anderer Organisationen an Arbeitskräften oder Subunternehmern. Bieten Sie Ihre Organisation als Lieferant an."
       }
     },
     "needsAgency": "Angebot"
@@ -20235,6 +20274,7 @@
       "note": "Hinweis des Teams",
       "noteCompany": "Hinweis des Unternehmens",
       "accept": "Grundsätzlich zustimmen",
+      "readTermsFirst": "Die andere Seite hat Bedingungen gesendet (Version {version}). Lesen Sie sie hier und drücken Sie zum Zustimmen noch einmal auf die Schaltfläche.",
       "decline": "Ablehnen",
       "noProjects": "Sie haben noch kein offenes Projekt, dem Sie das Team zuweisen können.",
       "assignIntro": "Grundsätzlich vereinbart (kein Vertrag). Wenn die Bedingungen geklärt sind, weisen Sie das Team einem Ihrer Projekte zu.",
@@ -20323,7 +20363,12 @@
       "crewNamed": "Kolonne benannt.",
       "crewNamedReconfirm": "Kolonne benannt. Die Bedingungen waren für eine andere Kolonne bestätigt, daher bestätigen beide Seiten sie erneut.",
       "startNeeds": "Die Arbeit kann beginnen, wenn beide Seiten die Bedingungen bestätigt haben und das Unternehmen seine Kolonne benannt hat.",
-      "startIntro": "Beide Seiten haben die Bedingungen bestätigt und die Kolonne ist benannt. Legen Sie das Projekt an: die Kolonne wird hinzugefügt und die Arbeit beginnt dort.",
+      "startIntro": "Beide Seiten haben die Bedingungen bestätigt, und das Team ist benannt. Wählen Sie eines Ihrer Projekte oder legen Sie ein neues an: Das Team wird hinzugefügt, und die Arbeit beginnt dort.",
+      "projectsUnread": "Ihre Projekte konnten gerade nicht gelesen werden. Sie können ein neues anlegen.",
+      "projectLabel": "Projekt",
+      "projectNew": "Neues Projekt anlegen",
+      "startSubmitExisting": "Arbeit in diesem Projekt beginnen",
+      "openProject": "Projekt öffnen",
       "titleLabel": "Projektname",
       "startSubmit": "Projekt anlegen und Arbeit beginnen",
       "titleInvalid": "Der Projektname braucht 2 bis 120 Zeichen.",
