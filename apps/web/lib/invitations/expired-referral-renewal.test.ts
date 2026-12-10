@@ -603,7 +603,11 @@ describe("P6.1 — opened (render) and started (human press) are separate", () =
     expect(result).not.toMatch(/rpc\(|readPublicInvitationPreview|signInHref/);
     // Offered only for my own lapsed partner referral the database does not revive.
     expect(page).toMatch(
-      /const renewableSignedIn =\s+lapsed &&\s+!revivable &&\s+Boolean\(preview\.external_source_slug\) &&\s+!preview\.inviter_name &&\s+!preview\.organization_name;/,
+      /const renewableSignedIn =\s+lapsed &&\s+!revivable &&\s+Boolean\(preview\.external_source_slug\) &&\s+!preview\.inviter_name &&\s+!preview\.organization_name &&\s+addressedToMe;/,
+    );
+    // Never to a signed-in person who is not the invitee (review P3).
+    expect(page).toMatch(
+      /const addressedToMe = invitedAddress\.length > 0 && invitedAddress === signedInAddress;/,
     );
     // The existing action, never a parallel mechanism; the dashboard link stays.
     const closedBranch = page.slice(page.indexOf(") : closed ? ("), page.indexOf(") : answeredByPartner ? ("));

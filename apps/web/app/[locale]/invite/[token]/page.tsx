@@ -536,12 +536,18 @@ export default async function InvitePage({
   // not find registered for in time. The dead end gets the SAME renewal a
   // visitor has ("Send a new link", renewInviteFormAction): the database
   // decides whether a new link goes out, only on this press, never by itself.
+  // Only for the invited address itself: a referral with no address shows to
+  // any holder of the link, and a renewal mails nobody there.
+  const invitedAddress = (preview.invited_email ?? "").trim().toLowerCase();
+  const signedInAddress = (user.email ?? "").trim().toLowerCase();
+  const addressedToMe = invitedAddress.length > 0 && invitedAddress === signedInAddress;
   const renewableSignedIn =
     lapsed &&
     !revivable &&
     Boolean(preview.external_source_slug) &&
     !preview.inviter_name &&
-    !preview.organization_name;
+    !preview.organization_name &&
+    addressedToMe;
   // A campaign link stays open for others after MY answer; my own answer is
   // what closes it for me.
   const closed =
@@ -597,8 +603,6 @@ export default async function InvitePage({
     invitationType: preview.invitation_type,
     proposedRole: preview.proposed_role,
   });
-  const invitedAddress = (preview.invited_email ?? "").trim().toLowerCase();
-  const signedInAddress = (user.email ?? "").trim().toLowerCase();
   const addressedToOther =
     agencyClient && invitedAddress.length > 0 && invitedAddress !== signedInAddress;
   // Resolved here, on the server: the /invite tree ships no `network`
