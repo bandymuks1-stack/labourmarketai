@@ -430,7 +430,7 @@ async function crawlPage(context, path, width, discovered, firstFailure = null) 
     else if (res.status >= 400 && res.status !== 401 && res.status !== 403) report("link-error", path, width, `${label} -> ${targetPath} (HTTP ${res.status})`);
     const from = localeOf(path);
     const to = localeOf(new URL(res.finalUrl).pathname);
-    if (LOCALES.includes(from) && activeLocaleSet.has(to) && to !== from && link.visible && !/^[a-z]{2}$/i.test(link.text) && !languageNames.test(link.text) && !declaresLanguageCrossing(link, from))
+    if (LOCALES.includes(from) && activeLocaleSet.has(to) && to !== from && link.visible && !/^[a-z]{2}$/i.test(link.text) && !languageNames.test(link.text) && !declaresLanguageCrossing(link, from, to))
       report("locale-leak", path, width, `${label} -> ${targetPath} lands in /${to}`);
     if (!NOT_A_PUBLIC_PAGE.test(targetPath) && LOCALES.includes(localeOf(targetPath)) && res.status === 200) discovered.add(targetPath.split("#")[0]);
   }
@@ -608,14 +608,18 @@ const pressCount = new Map();
 const authActions = [];
 /** A page's shape: its path without the locale and without ids. */
 const pageShape = (p) => p.split("?")[0].split("/").slice(2).map((s) => (/\d/.test(s) || s.length > 24 ? ":id" : s)).join("/");
-/** A language switcher is allowed to leave the locale. */
 // Not a leak when the link itself declares that it leads to content in
-// another language: `hreflang` set, different from the page's locale, and the
-// same as the `lang` of the content the link sits in. An undeclared link that
-// lands in another locale is still reported.
-function declaresLanguageCrossing(link, from) {
-  return link.hreflang !== "" && link.hreflang !== from && link.lang.split("-")[0] === link.hreflang.split("-")[0];
+// another language: `hreflang` set, different from the page's locale, the
+// same as the `lang` of the content the link sits in, AND the link lands where
+// that language lives — its own UI locale when it has one, otherwise the
+// default locale /en (e.g. the Turkish guides). An undeclared link, or a
+// declared one that lands anywhere else, is still reported.
+function declaresLanguageCrossing(link, from, to) {
+  const declared = link.hreflang.split("-")[0];
+  if (declared === "" || declared === from || link.lang.split("-")[0] !== declared) return false;
+  return to === (activeLocaleSet.has(declared) ? declared : "en");
 }
+/** A language switcher is allowed to leave the locale. */
 const languageNames = /^(lietuvi|english|русский|nederlands|deutsch|polski|svenska|norsk|dansk|latvie|eesti|lt|en|ru|nl|de|pl)/i;
 
 async function main() {

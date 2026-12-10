@@ -20,17 +20,29 @@ describe("work-abroad guide links declare their language", () => {
     expect(crawl).toContain('hreflang: (a.getAttribute("hreflang") || "").toLowerCase()');
     expect(crawl).toContain('lang: (a.closest("[lang]")?.getAttribute("lang") || "").toLowerCase()');
     expect(crawl).toMatch(/report\("locale-leak"/);
-    expect(crawl).toMatch(/!declaresLanguageCrossing\(link, from\)\)\s*\n\s*report\("locale-leak"/);
+    expect(crawl).toMatch(/!declaresLanguageCrossing\(link, from, to\)\)\s*\n\s*report\("locale-leak"/);
   });
 
-  it("the declared-crossing rule needs hreflang, a different locale and a matching lang", () => {
-    const body = crawl.match(/function declaresLanguageCrossing\(link, from\) \{\n([\s\S]*?)\n\}/)?.[1] ?? "";
-    const rule = new Function("link", "from", body) as (l: { hreflang: string; lang: string }, f: string) => boolean;
-    expect(rule({ hreflang: "ru", lang: "ru" }, "sv")).toBe(true);
-    expect(rule({ hreflang: "tr", lang: "tr" }, "de")).toBe(true);
-    expect(rule({ hreflang: "", lang: "ru" }, "sv")).toBe(false);
-    expect(rule({ hreflang: "ru", lang: "" }, "sv")).toBe(false);
-    expect(rule({ hreflang: "ru", lang: "sv" }, "sv")).toBe(false);
-    expect(rule({ hreflang: "sv", lang: "sv" }, "sv")).toBe(false);
+  it("the declared-crossing rule needs hreflang, a different locale, a matching lang and the right landing locale", () => {
+    const body = crawl.match(/function declaresLanguageCrossing\(link, from, to\) \{\n([\s\S]*?)\n\}/)?.[1] ?? "";
+    expect(body).not.toBe("");
+    const activeLocaleSet = new Set(["en", "lt", "ru", "de", "nl", "pl", "sv"]);
+    const rule = new Function("activeLocaleSet", "link", "from", "to", body) as (
+      s: Set<string>,
+      l: { hreflang: string; lang: string },
+      f: string,
+      t: string,
+    ) => boolean;
+    const r = (l: { hreflang: string; lang: string }, f: string, t: string) => rule(activeLocaleSet, l, f, t);
+    expect(r({ hreflang: "ru", lang: "ru" }, "sv", "ru")).toBe(true);
+    expect(r({ hreflang: "tr", lang: "tr" }, "de", "en")).toBe(true);
+    // declared, but lands in the wrong locale: still a leak
+    expect(r({ hreflang: "ru", lang: "ru" }, "sv", "lt")).toBe(false);
+    expect(r({ hreflang: "tr", lang: "tr" }, "de", "lt")).toBe(false);
+    // not declared, or declared inconsistently: still a leak
+    expect(r({ hreflang: "", lang: "ru" }, "sv", "ru")).toBe(false);
+    expect(r({ hreflang: "ru", lang: "" }, "sv", "ru")).toBe(false);
+    expect(r({ hreflang: "ru", lang: "sv" }, "sv", "ru")).toBe(false);
+    expect(r({ hreflang: "sv", lang: "sv" }, "sv", "ru")).toBe(false);
   });
 });
