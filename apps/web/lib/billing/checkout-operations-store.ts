@@ -150,6 +150,37 @@ export async function openCheckoutOperation(input: {
   return { kind: "error", reason: "contention" };
 }
 
+/**
+ * S1 (review of #4056, 2026-12-09) — is an OPEN, unexpired checkout operation
+ * held for ANOTHER plan in the same billing scope? The one-open index is per
+ * (scope, plan), so a START session and a BUSINESS session could both be open
+ * and both be paid (two subscriptions, double charge). The route refuses a
+ * new checkout while one exists. Read-only. Unreadable → "error" (the route
+ * fails closed); table absent → "needs-migration" (legacy path, no identity
+ * table to read).
+ */
+export async function findOpenCheckoutForOtherPlan(input: {
+  scope: BillingScope;
+  /** The plans that collide with this checkout (every OTHER paid org plan). */
+  otherPlanKeys: readonly string[];
+  now?: Date;
+}): Promise<{ kind: "none" } | { kind: "open"; planKey: string } | { kind: "needs-migration" } | { kind: "error" }> {
+  if (input.otherPlanKeys.length === 0) return { kind: "none" };
+  const now = (input.now ?? new Date()).toISOString();
+  const { data, error } = await admin()
+    .from("billing_checkout_operations")
+    .select("plan_key, expires_at")
+    .eq("scope_key", scopeKeyFor(input.scope))
+    .eq("provider", "stripe")
+    .eq("status", "open")
+    .in("plan_key", [...input.otherPlanKeys])
+    .gt("expires_at", now)
+    .limit(1);
+  if (error) return error.code === RELATION_ABSENT ? { kind: "needs-migration" } : { kind: "error" };
+  const row = Array.isArray(data) ? (data[0] as { plan_key?: unknown } | undefined) : undefined;
+  return row && typeof row.plan_key === "string" ? { kind: "open", planKey: row.plan_key } : { kind: "none" };
+}
+
 /** Record the Stripe session the operation produced (evidence link). */
 export async function attachProviderSession(operationId: string, sessionId: string): Promise<void> {
   await admin()

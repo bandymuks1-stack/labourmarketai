@@ -48,20 +48,6 @@ export interface CheckoutSessionInput {
  * organization pilot pass (lib/billing/pilot-pass-core.ts). Never a
  * subscription; the client supplies none of these fields.
  */
-export interface OneTimeCheckoutInput {
-  readonly amountCents: number;
-  readonly currency: string;
-  readonly productName: string;
-  readonly clientReferenceId: string;
-  readonly customerEmail?: string | null;
-  /** The payer's stored customer (cus_…): the payment joins their history and portal. */
-  readonly providerCustomerId?: string | null;
-  readonly metadata: Readonly<Record<string, string>>;
-  readonly idempotencyKey: string;
-  readonly successUrl: string;
-  readonly cancelUrl: string;
-}
-
 /** Normalized READ of one provider subscription (reconciliation / admission). */
 export interface ProviderSubscriptionView {
   readonly id: string;
@@ -111,6 +97,24 @@ export type TaxEvidenceSourcesResult =
     }
   | { ok: false; reason: string };
 
+/**
+ * READ-ONLY (OI-190 dispute hold): the provider customer a charge belongs to.
+ * A dispute event names the charge, never the customer; this one read links
+ * the dispute to the organization's billing customer. `retryable` marks a
+ * transient failure (429 / 5xx / connection) — the webhook then answers
+ * non-2xx so Stripe redelivers the event.
+ */
+export type RetrieveChargeCustomerResult =
+  | {
+      ok: true;
+      customerId: string | null;
+      /** S2 (review of #4056): the subscription the disputed charge paid for
+       *  (charge → invoice payment → invoice → subscription); null when the
+       *  charge paid no subscription invoice. */
+      subscriptionId?: string | null;
+    }
+  | { ok: false; reason: string; retryable: boolean };
+
 export type CheckoutSessionResult =
   | { ok: true; url: string; sessionId: string; testMode: boolean }
   | { ok: false; reason: string };
@@ -135,6 +139,32 @@ export type PortalSessionResult =
   | { ok: true; url: string }
   | { ok: false; reason: string };
 
+/** Move ONE existing subscription to another paid organization plan (OI-189). */
+export interface ChangeSubscriptionPlanInput {
+  /** The organization's OWN stored provider subscription id — never caller-supplied. */
+  readonly providerSubscriptionId: string;
+  /** Server-resolved price id of the target plan (lib/billing/prices.ts). */
+  readonly priceId: string;
+  readonly planKey: string;
+  /** upgrade = now, Stripe-default proration; downgrade = at period end;
+   *  keep = release a pending downgrade schedule (nothing pending = refused). */
+  readonly direction: "upgrade" | "downgrade" | "keep";
+  readonly idempotencyKey: string;
+}
+
+export type ChangeSubscriptionPlanResult =
+  | { ok: true; effective: "now" | "period_end"; effectiveAt: string | null }
+  | { ok: false; reason: string };
+
+/**
+ * READ-ONLY (registry 7.20): one provider customer's invoices as raw provider
+ * objects, newest first, for the pure normalizer in org-invoices-core.ts (no
+ * second parser here). `hasMore` = the provider has more than one page.
+ */
+export type ListCustomerInvoicesResult =
+  | { ok: true; invoices: readonly Record<string, unknown>[]; hasMore: boolean }
+  | { ok: false; reason: string };
+
 export interface BillingWebhookEvent {
   readonly id: string;
   readonly type: string;
@@ -143,6 +173,8 @@ export interface BillingWebhookEvent {
   readonly created?: number;
   /** The event.data.object payload. */
   readonly object: Record<string, unknown>;
+  /** event.data.previous_attributes (update events): what changed. */
+  readonly previousAttributes?: Record<string, unknown> | null;
 }
 
 export interface BillingProvider {
@@ -151,14 +183,23 @@ export interface BillingProvider {
   createCheckoutSession(
     input: CheckoutSessionInput,
   ): Promise<CheckoutSessionResult>;
-  /** One-time payment session (the organization pilot pass). */
-  createOneTimeCheckoutSession?(
-    input: OneTimeCheckoutInput,
-  ): Promise<CheckoutSessionResult>;
   /** Create a provider TEST customer for a profile (canonical metadata). */
   createCustomer(input: CreateCustomerInput): Promise<CreateCustomerResult>;
   /** Create a Customer Portal session for the caller's OWN customer. */
   createPortalSession(input: PortalSessionInput): Promise<PortalSessionResult>;
+  /**
+   * Plan change between paid organization plans (OI-189). Optional — the noop
+   * provider refuses. Never creates a second subscription and never charges
+   * outside Stripe's own proration of an upgrade.
+   */
+  changeSubscriptionPlan?(input: ChangeSubscriptionPlanInput): Promise<ChangeSubscriptionPlanResult>;
+  /**
+   * READ-ONLY (registry 7.20): the invoices of one provider customer the
+   * SERVER resolved for an organization — never a caller-supplied id. Never
+   * creates, finalizes, pays or voids anything. Optional: the noop provider
+   * answers payments_disabled.
+   */
+  listCustomerInvoices?(providerCustomerId: string): Promise<ListCustomerInvoicesResult>;
   /** Verify signature + parse. Throws on an invalid/forged signature. */
   constructWebhookEvent(
     payload: string,
@@ -183,6 +224,11 @@ export interface BillingProvider {
     readonly sessionId?: string | null;
     readonly customerId?: string | null;
   }): Promise<TaxEvidenceSourcesResult>;
+  /**
+   * READ-ONLY (OI-190): the customer of one charge. Optional — the noop
+   * provider has none; never creates, updates or charges anything.
+   */
+  retrieveChargeCustomer?(chargeId: string): Promise<RetrieveChargeCustomerResult>;
 }
 
 /**

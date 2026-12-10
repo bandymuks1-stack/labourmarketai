@@ -133,6 +133,9 @@ function refuse(f: EvidenceImportFailure): EvidenceImportActionState {
         reason: "too_many_rows",
         detail: String(f.limit),
       };
+    case "over-plan-cap":
+      // FN-7.15: the plan's people cap. The figure travels as the detail.
+      return { kind: "refused", reason: "over_plan_cap", detail: String(f.limit) };
     case "error":
       return { kind: "refused", reason: "unavailable" };
   }

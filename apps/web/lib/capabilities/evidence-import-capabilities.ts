@@ -1,5 +1,6 @@
 import "server-only";
 
+import { planCapMessage } from "@/lib/billing/plan-caps-core";
 import { createHash } from "node:crypto";
 
 import { z } from "zod";
@@ -130,6 +131,9 @@ function fail(f: EvidenceImportFailure): ExecResult {
         code: "too_many_rows",
         message: `At most ${f.limit} rows. Split the source and submit in batches.`,
       };
+    case "over-plan-cap":
+      // FN-7.15: the plan's people cap, said plainly. Nothing was written.
+      return { ok: false, code: "over_plan_cap", message: planCapMessage(f) };
     case "error":
       return {
         ok: false,
