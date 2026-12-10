@@ -1,6 +1,6 @@
 # Paid B2B Services Terms v4: consistency with the built product
 
-Work item OI-192. Checks every plan fact in `paid-b2b-services-terms-v4.{lt,en}.md` against the code
+Work item OI-192. Checks every plan fact in `../paid-services-terms-v4.{lt,en}.md` against the code
 and the pricing copy. Read on 2026-12-09; updated 2026-12-10 after the whole payment chain (#4056: #4042,
 #4043, #4044, #4045, #4046, #4047 and #2704) landed on `main` @ `1b2ad1ad97`. The `#40xx` file references
 below now all resolve on `main`; line numbers are those of the original reading.

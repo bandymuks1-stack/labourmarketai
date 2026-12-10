@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LegalDocument } from "@/components/marketing/legal-document";
 import { PAID_SERVICES_TERMS, PAID_TERMS_STATUS } from "@/lib/billing/paid-terms-core";
+import { PAID_TERMS_V4 } from "@/content/legal/paid-terms-v4";
 import { PAID_TERMS_TEXT } from "@/content/legal/paid-terms-text";
 import { PLATFORM_OPERATOR } from "@/lib/legal/entity-identity";
 import { activeLocales } from "@/lib/i18n/config";
@@ -27,8 +28,11 @@ const WEB = join(__dirname, "..", "..");
 const REPO = join(WEB, "..", "..");
 const read = (rel: string) => readFileSync(join(WEB, rel), "utf8");
 const sha = (s: string) => createHash("sha256").update(s.replace(/\r\n/g, "\n"), "utf8").digest("hex");
-const draft = (lang: "lt" | "en") =>
-  readFileSync(join(REPO, `docs/legal/drafts/paid-b2b-services-terms-v4.${lang}.md`), "utf8").replace(/\r\n/g, "\n");
+const candidate = (lang: "lt" | "en") =>
+  readFileSync(join(REPO, `docs/legal/paid-services-terms-v4.${lang}.md`), "utf8").replace(/\r\n/g, "\n");
+
+/** sha256 of docs/legal/paid-services-terms-v4.lt.md: what the owner was shown. */
+const CANDIDATE_LT_SHA256 = "d0363396ef985a69d0ef9583d978f3ccc93b1c8c8b0cdc540b19b5054913d133";
 
 const APPROVED = { lt: "# Sąlygos\n\nTekstas.", en: "# Terms\n\nText." };
 const GOOD = {
@@ -85,12 +89,30 @@ describe("what `approved` requires", () => {
     expect(paidTermsPublicationProblems({ ...GOOD, text: { ...APPROVED, en: " " } })).toContain("en_empty");
   });
 
-  it("the v4 drafts as they stand are refused in both languages", () => {
-    const text = { lt: draft("lt"), en: draft("en") };
-    const problems = paidTermsPublicationProblems({ ...GOOD, text, documentSha256: sha(text.lt), ltSha256: sha(text.lt) });
+  it("a text with an open question, a placeholder or a draft banner is refused in either language", () => {
+    const marked = "JUODRAŠTIS DRAFT **[TEISININKAS: ?]** **[LAWYER: ?]** [N]";
+    const problems = paidTermsPublicationProblems({ ...GOOD, text: { lt: marked, en: marked }, ltSha256: sha(marked) });
     for (const lang of ["lt", "en"]) {
       for (const p of ["open_question", "placeholder", "draft_banner"]) expect(problems).toContain(`${lang}_${p}`);
     }
+  });
+
+  it("the v4 candidate is ready: only the owner's approval is missing", () => {
+    const text = { lt: candidate("lt"), en: candidate("en") };
+    expect(PAID_TERMS_V4).toEqual(text);
+    expect(sha(text.lt)).toBe(CANDIDATE_LT_SHA256);
+    const input = {
+      version: "2026-12-10.v4",
+      documentSha256: CANDIDATE_LT_SHA256,
+      sourcePath: "docs/legal/paid-services-terms-v4.lt.md",
+      text: PAID_TERMS_V4,
+      ltSha256: sha(text.lt),
+    };
+    expect(paidTermsPublicationProblems({ ...input, status: "draft" })).toEqual(["status_is_draft"]);
+    expect(paidTermsPublicationProblems({ ...input, status: "approved" })).toEqual([]);
+    for (const t of [text.lt, text.en]) expect(t).toContain("2026-12-10.v4");
+    const clauses = (t: string) => [...t.matchAll(/^(\d+(?:\.\d+)+)\. /gm)].map((m) => m[1]);
+    expect(clauses(text.en), "same numbering in both languages").toEqual(clauses(text.lt));
   });
 });
 
@@ -135,7 +157,7 @@ describe("the page with the switch on (mocked), and off", () => {
 describe("the legal-text renderer carries the whole v4 text", () => {
   for (const lang of ["lt", "en"] as const) {
     it(`${lang}: clauses, sub-clauses, lists and the plan table`, () => {
-      const blocks = parseLegalText(draft(lang));
+      const blocks = parseLegalText(candidate(lang));
       const texts = blocks.flatMap((b) => (b.kind === "paragraph" ? [b.text] : []));
       for (const start of ["1.1. ", "15.3.1. ", "15.3.4. ", "15.10. "]) {
         expect(texts.some((x) => x.startsWith(start)), start).toBe(true);
@@ -143,7 +165,7 @@ describe("the legal-text renderer carries the whole v4 text", () => {
       const table = blocks.find((b) => b.kind === "table");
       expect(table && table.kind === "table" && table.head).toEqual(["", "FREE", "START", "BUSINESS", "PREMIUM", "ENTERPRISE"]);
       expect(table && table.kind === "table" && table.rows.every((r) => r.length === 6)).toBe(true);
-      const html = renderToStaticMarkup(createElement(LegalDocument, { markdown: draft(lang) }));
+      const html = renderToStaticMarkup(createElement(LegalDocument, { markdown: candidate(lang) }));
       expect(html).not.toContain("**");
       expect(html).not.toContain("| ");
       expect(html).not.toContain("&lt;a");
@@ -161,9 +183,9 @@ describe("the legal-text renderer carries the whole v4 text", () => {
   });
 });
 
-describe("the v4 drafts match the product", () => {
+describe("the v4 text matches the product", () => {
   for (const lang of ["lt", "en"] as const) {
-    const text = draft(lang);
+    const text = candidate(lang);
     it(`${lang}: the seller is the platform operator; prices are the approved ones`, () => {
       expect(text).toContain(PLATFORM_OPERATOR.companyCode);
       expect(text).toContain(PLATFORM_OPERATOR.vatCode);

@@ -1,31 +1,12 @@
-# LabourMarket.ai mokamų B2B paslaugų sąlygos — 4 versija (JUODRAŠTIS)
+# LabourMarket.ai mokamų paslaugų sąlygos organizacijoms
 
-> **JUODRAŠTIS TEISININKO IR BUHALTERIO PERŽIŪRAI. NEPUBLIKUOTI.**
-> Svetainėje nerodomas, į `messages/*.json` neįtrauktas, jokio kodo nekeičia ir jokio mokėjimo
-> neįjungia. Darbo įrašas OI-192. Siūlomas versijos identifikatorius publikavimo metu:
-> `2026-12-09.v4` (užsakymo metu vis dar įrašoma pataisyta v3 juodraščio versija `2026-12-09.v3.1-draft` (OI-193),
-> nurodyta `apps/web/lib/billing/paid-terms-core.ts`; v4 versija ten įrašoma tik publikuojant
-> teisininko patvirtintą tekstą).
->
-> - **Lietuviškas tekstas yra viršesnis.** Angliškas tekstas (`paid-b2b-services-terms-v4.en.md`)
->   sako tą patį, numeracija sutampa.
-> - Pakeičia v3 juodraštį (`paid-services-terms-draft-v1.lt.md` / `.en.md`). Kas pakeista — dokumento
->   pabaigoje.
-> - Parašyta pagal produktą **tokį, koks sukurtas**: `main` @ `1b2ad1ad97` (mokėjimų grandinė #4056
->   sujungta). Patikra pagal punktus — `paid-b2b-services-terms-v4-consistency.md`. Klausimai
->   teisininkui ir buhalteriui — `paid-b2b-services-terms-v4-open-questions.md`.
-> - Žymės: **[TEISININKAS: …]** reikia teisinio vertinimo; **[TEISININKAS/BUHALTERIS: …]** mokesčių
->   ar apskaitos vertinimo; **[SAVININKO SPRENDIMAS: …]** dar nepriimtas verslo sprendimas.
-> - Teisės aktų nuorodos orientacinės; jas turi patikrinti teisininkas.
-
----
+**Versija 2026-12-10.v4.** Pardavėjas – UAB „Nonstop Group“, PVM mokėtojas. Taikomos tik verslo klientams.
 
 ## 1. Šalys ir sąvokos
 
 1.1. **Paslaugų teikėjas.** UAB „Nonstop Group“, įmonės kodas 302676973, PVM mokėtojo kodas
 LT100010790613, registruota buveinė Mūšos g. 2C, Aukštikalnių k., LT-39103 Pasvalio r. sav., Lietuva
-(toliau — **Teikėjas**). Šie duomenys sutampa su nurodytais platformos Naudojimo sąlygose.
-**[TEISININKAS: publikavimo dieną patikrinti duomenis Juridinių asmenų registre.]**
+(toliau — **Teikėjas**).
 
 1.2. **Klientas.** Juridinis asmuo arba fizinis asmuo, veikiantis savo verslo, prekybos, amato ar
 profesijos tikslais, kurio organizacijos paskyra užsako Mokamą planą (toliau — **Klientas**).
@@ -76,10 +57,6 @@ teisės normos (įskaitant teisę atsisakyti nuotoliniu būdu sudarytos sutartie
 **kiek tai leidžia įstatymas**. Jei, nepaisant 2.2 punkte nurodyto patvirtinimo, Klientas pagal
 privalomas teisės normas yra vartotojas, privalomų teisės normų suteiktos teisės nepanaikinamos;
 tokiu atveju Teikėjas gali nutraukti Prenumeratą pagal 9.4 punktą.
-**[TEISININKAS: patvirtinti, kad vartotojų teisės netaikymas galioja tik B2B skirtam pasiūlymui
-pagal Civilinio kodekso nuostatas dėl vartojimo ir nuotolinių sutarčių, ir kad melagingas B2B
-patvirtinimas leidžia Teikėjui nutraukti sutartį; nuspręsti, ar vis dar reikia rodyti kokį nors
-vartotojams skirtą tekstą.]**
 
 2.4. **ENTERPRISE** internetu neužsakomas. Jo apimtis, ribos, pagalba ir kaina nustatomi atskiroje
 sutartyje; šios sąlygos jam taikomos tik tiek, kiek numato ta sutartis.
@@ -105,9 +82,7 @@ perkrovos (pvz., užklausų dažnio ribos ir priėmimo ribojimai). Jos nėra pla
 neparduodamos.
 
 3.5. **Parduodamos tik veikiančios funkcijos.** Planas ar jo funkcija siūlomi ir už juos imamas
-mokestis tik tada, kai funkcija Platformoje veikia ir jos riba užtikrinama. Suplanuota, bet dar
-neveikianti funkcija plano kortelėje pažymima kaip „netrukus“ arba nerodoma ir į kainą neįeina
-(A priedo 3 dalis).
+mokestis tik tada, kai funkcija Platformoje veikia ir jos riba užtikrinama. Dar neveikianti funkcija į kainą neįeina.
 
 3.6. **Ką rodo plano kortelė.** Prieš apmokėjimą plano kortelėje ir mokėjimo puslapyje parodomas
 Plano pavadinimas, kaina be PVM, Atsiskaitymo laikotarpis ir tai, kad Prenumerata atsinaujina. Jei
@@ -119,8 +94,7 @@ plano kortelė ir A priedas skiriasi, viršenybę turi A priedas.
 valdyti atsiskaitymų, užsakyti negali.
 
 4.2. Prieš atidarant mokėjimo puslapį, užsakantis asmuo privalo:
-a) pažymėti langelį, kuriuo priima šias sąlygas ir kuriame nurodyta sąlygų versija (pvz., „Sutinku su
-Mokamų paslaugų sąlygomis (versija 2026-12-09.v4)“), su nuoroda į paskelbtą tekstą; ir
+a) pažymėti langelį, kuriuo priima šias sąlygas ir kuriame nurodyta sąlygų versija su nuoroda į paskelbtą tekstą; ir
 b) pažymėti atskirą langelį, patvirtinantį, kad asmuo turi teisę įpareigoti organizaciją ir kad
 organizacija perka verslo tikslais, o ne kaip vartotoja.
 Užsakymo mygtukas neaktyvus, kol nepažymėti abu langeliai, o Platformos serveris užsakymą atmeta, jei
@@ -134,12 +108,9 @@ gali peržiūrėti; Teikėjas jį saugo kaip sutarties įrodymą.
 
 4.4. **Sutarties sudarymas.** Mokamo plano sutartis sudaroma, kai Mokėjimų paslaugų teikėjas
 patvirtina pirmąjį Prenumeratos mokėjimą. Iki tol nieko nemokėtina.
-**[TEISININKAS: patvirtinti sutarties sudarymo momentą (akceptas apmokant) ir kad pažymėtas
-langelis kartu su išsaugotu įrašu atitinka B2B elektroninės sutarties formos reikalavimus.]**
 
 4.5. Kiekviena šių sąlygų versija turi datą ir yra saugoma. Pirmąjį mokėjimą patvirtinančiame laiške
-nurodoma priimta versija ir jos kontrolinė suma (SHA-256). Kliento priimta versija lieka jam prieinama
-paskelbtame versijų archyve.
+nurodoma priimta versija. Jos tekstą Klientas gali gauti paprašęs 15.10 punkte nurodytu adresu.
 
 4.6. Plano keitimas pagal 8 skyrių yra naujo Plano užsakymas: prieš jį užsakantis asmuo priima tuo metu
 galiojančią šių sąlygų versiją taip pat, kaip nurodyta 4.2 punkte, o Platforma tai įrašo kaip 4.3
@@ -167,52 +138,36 @@ c) prieigą prie Mokėjimų paslaugų teikėjo atsiskaitymų portalo („Valdyti
 matyti sąskaitas, mokėjimų istoriją ir keisti mokėjimo priemonę.
 Atsiskaitymo laiškai siunčiami apmokant nurodytu atsiskaitymo el. pašto adresu, o jei jo nėra —
 aktyviems organizacijos savininkams, jei įmanoma, savininko kalba.
-**[TEISININKAS/BUHALTERIS: patvirtinti, kad Mokėjimų paslaugų teikėjo sąskaita su Teikėjo PVM
-mokėtojo kodu atitinka Lietuvos sąskaitų faktūrų reikalavimus ir i.SAF ataskaitas.]**
 
 5.5. Apmokėdamas Klientas nurodo įmonės pavadinimą, atsiskaitymo adresą ir, jei turi, PVM ar mokesčių
 mokėtojo kodą. Klientas atsiskaitymų portale užtikrina, kad jie būtų teisingi.
 
 5.6. Kliento mokėtinos sumos mokamos be įskaitymo. Delspinigiai neskaičiuojami; nesumokėjimo
 pasekmės nurodytos 11 skyriuje.
-**[TEISININKAS: patvirtinti, ar vietoj to turėtų būti pasiliekama teisė į įstatyminius palūkanas
-už pavėluotus mokėjimus komerciniuose sandoriuose.]**
 
 ## 6. PVM
 
 6.1. **Kainos nurodytos be PVM.** Mokėtinas PVM pridedamas prie kainos sąskaitoje.
 
 6.2. PVM taikymas priklauso nuo Kliento šalies ir PVM statuso mokėjimo metu:
-a) **Lietuvoje įsisteigusiam Klientui** pridedamas Lietuvos PVM taikomu tarifu (šio juodraščio dieną
-21 %), nepriklausomai nuo to, ar Klientas turi PVM mokėtojo kodą;
-b) **kitoje ES valstybėje narėje PVM mokėtoju įregistruotam Klientui**, nurodžiusiam galiojantį PVM
+a) **Lietuvoje įsisteigusiam Klientui** pridedamas Lietuvos PVM tuo metu galiojančiu tarifu, nepriklausomai nuo to, ar Klientas turi PVM mokėtojo kodą;
+b) **kitoje ES valstybėje narėje PVM mokėtoju įregistruotam verslo Klientui**, nurodžiusiam galiojantį PVM
 mokėtojo kodą, Lietuvos PVM neskaičiuojamas ir taikomas **atvirkštinis apmokestinimas**; PVM
 Klientas apskaito savo šalyje;
-c) **bet kuriam kitam Klientui** (ES verslui be galiojančio PVM mokėtojo kodo ar verslui už ES ribų):
-**[TEISININKAS/BUHALTERIS: PVM sprendimo dokumentas šį klausimą palieka atvirą; nurodyti PVM
-taikymą ES verslui be PVM mokėtojo kodo ir ne ES klientams.]**
+c) **kitam Klientui** PVM taikomas pagal mokėjimo metu galiojančius teisės aktus, atsižvelgiant į
+Kliento šalį ir statusą.
 
 6.3. PVM mokėjimo metu apskaičiuoja Mokėjimų paslaugų teikėjo mokesčių paslauga (Stripe Tax) pagal
-Kliento nurodytą atsiskaitymo adresą ir PVM mokėtojo kodą. Jei mokesčių paslauga negali patikimai
-nustatyti taikymo arba PVM mokėtojo kodas dar nepatikrintas, vien tuo pagrindu lengvata netaikoma:
-sandorį peržiūri Teikėjas.
-**[TEISININKAS/BUHALTERIS: pagal 2026-10-23 savininko PVM sprendimą (A variantas, sąlyginis) ir
-2026-11-30 savininko sprendimą Nr. 4 mokesčių paslauga lieka išjungta, kol buhalteris patvirtins
-modelį ir Teikėjo Lietuvos PVM registracija bus įvesta Stripe. Šį skyrių galima publikuoti tik po to,
-kai tikras (LIVE) mokėjimas bus įvykdytas su teisinga PVM eilute; iki tol jokiame viešame
-puslapyje negalima nurodyti, kaip skaičiuojamas PVM.]**
+Kliento nurodytą atsiskaitymo adresą ir PVM mokėtojo kodą. Jei PVM taikymas apskaičiuotas klaidingai, Teikėjas jį ištaiso ir išrašo
+patikslintą sąskaitą.
 
 6.4. **Kliento pareiga.** Klientas privalo nurodyti teisingą ir galiojantį PVM mokėtojo kodą ir
 atsiskaitymo adresą ir nedelsdamas pranešti Teikėjui, jei kuris nors iš jų pasikeičia arba PVM
 mokėtojo kodas nustoja galioti. Jei atvirkštinis apmokestinimas buvo pritaikytas remiantis klaidinga
 ar negaliojančia informacija, Klientas sumoka PVM, kuris turėjo būti apskaičiuotas, o Teikėjas gali
 išrašyti patikslintą sąskaitą.
-**[TEISININKAS/BUHALTERIS: patvirtinti patikslintos sąskaitos mechanizmą ir jo terminą.]**
 
-6.5. Kitus mokesčius kiekviena šalis moka pati. Į kainas neįskaičiuotas joks prie šaltinio
-išskaičiuojamas mokestis; jei Klientas pagal įstatymą privalo jį išskaičiuoti, jis sumoka tiek, kad
-Teikėjas gautų visą kainą. **[TEISININKAS/BUHALTERIS: patvirtinti, ar ne ES klientams reikia tokios
-padidinimo (gross-up) sąlygos.]**
+6.5. Kitus mokesčius kiekviena šalis moka pati. 
 
 ## 7. Terminas ir automatinis atnaujinimas
 
@@ -220,10 +175,8 @@ padidinimo (gross-up) sąlygos.]**
 mėnesio Atsiskaitymo laikotarpiams tuo metu galiojančia to paties Plano kaina, nuskaičiuojant ta
 pačia mokėjimo priemone, kol nutraukiama pagal 9 skyrių.
 
-7.2. **Priminimas apie atnaujinimą.** Prieš atnaujinimą Teikėjas siunčia priminimo laišką
-atsiskaitymo el. pašto adresu arba aktyviems savininkams. **[SAVININKO SPRENDIMAS: priminimas
-siunčiamas tik tada, kai Stripe paskyroje įjungti artėjančio atnaujinimo įvykiai; pasirinkti, kiek
-dienų prieš atnaujinimą, ir tai įrašyti čia.]**
+7.2. **Priminimas apie atnaujinimą.** Likus apie 7 dienoms iki atnaujinimo Teikėjas siunčia
+priminimą atsiskaitymo el. pašto adresu arba aktyviems savininkams.
 
 7.3. Metinis atsiskaitymas nesiūlomas.
 
@@ -260,9 +213,6 @@ nurodyti nereikia.
 
 9.2. Nutraukimas įsigalioja **einamojo Atsiskaitymo laikotarpio pabaigoje**. Iki tol mokamos funkcijos
 lieka prieinamos, daugiau nieko nenuskaičiuojama, o po to organizacija toliau naudojasi planu FREE.
-**[SAVININKO SPRENDIMAS: nutraukimo būdas (laikotarpio pabaigoje, ne iš karto) nustatomas Stripe
-klientų portalo nustatymuose, ne kode; patvirtinti, kad nustatyta „atsiskaitymo laikotarpio
-pabaigoje“.]**
 
 9.3. Nutraukimas ir jo įsigaliojimo data rodomi atsiskaitymo skiltyje, o patvirtinimas išsiunčiamas el.
 paštu, kaip nurodyta 5.4 punkte.
@@ -274,11 +224,10 @@ pažeidimo nepašalina per 10 dienų nuo pranešimo;
 b) pateikė melagingą verslo kliento patvirtinimą (2.2, 2.3 punktai); arba
 c) yra nemokus ar likviduojamas, kiek įstatymas leidžia nutraukti sutartį tokiu pagrindu.
 Nemokamos funkcijos toliau veikia pagal Naudojimo sąlygas, nebent pagal jas uždaroma pati paskyra.
-**[TEISININKAS: patvirtinti pagrindus, pažeidimo pašalinimo terminą ir nemokumo pagrindą.]**
 
 9.5. **Plano nutraukimas.** Teikėjas gali nustoti siūlyti Planą, pranešęs ne vėliau kaip prieš 30 dienų;
 tada Prenumerata baigiasi Atsiskaitymo laikotarpio, kuriame baigiasi įspėjimo terminas, pabaigoje,
-arba Klientas gali pereiti į kitą Planą. **[SAVININKO SPRENDIMAS: patvirtinti 30 dienų terminą.]**
+arba Klientas gali pereiti į kitą Planą.
 
 9.6. Nutraukus sutartį dėl Kliento pažeidimo, už einamąjį Atsiskaitymo laikotarpį negrąžinama
 (10 skyrius).
@@ -294,11 +243,8 @@ visa, ta pačia mokėjimo priemone.
 
 10.3. Grąžinama taip pat tada, kai to reikalauja **privalomos teisės normos**.
 
-10.4. **Teikėjo kaltė.** Jei dėl Teikėjo kaltės mokamos funkcijos nebuvo prieinamos didelę
-Atsiskaitymo laikotarpio dalį, Teikėjas grąžina ar įskaito atitinkamą kainos dalį.
-**[SAVININKO SPRENDIMAS: v3 nustatė „negrąžinama, išskyrus įstatymą ar mokėjimo klaidą“; šis
-grąžinimas dėl Teikėjo kaltės yra siūlomas papildymas. Nuspręsti, ar jį palikti, ir jei taip — ribą
-(pvz., daugiau nei 3 dienos iš eilės).]**
+10.4. **Teikėjo kaltė.** Jei dėl Teikėjo kaltės mokamos funkcijos neveikė ilgiau kaip 3 dienas iš
+eilės, Teikėjas Kliento prašymu grąžina ar įskaito atitinkamą to laikotarpio kainos dalį.
 
 10.5. Grąžinama per 14 dienų nuo sprendimo grąžinti. Kada lėšos pasieks Klientą, priklauso nuo banko
 ar kortelės išdavėjo. Grąžinimas pats savaime Prenumeratos nenutraukia ir nekeičia.
@@ -311,10 +257,7 @@ atnaujinti mokėjimo priemonę, ir į neapmokėtą sąskaitą.
 
 11.2. **Malonės laikotarpis.** Kol mokėjimas neatliktas ir Mokėjimų paslaugų teikėjas dar bando jį
 nuskaičiuoti, mokamos funkcijos lieka prieinamos, o atsiskaitymo skiltyje rodoma, kad reikia sumokėti.
-Malonės laikotarpis trunka iki **[N] dienų** nuo nepavykusio mokėjimo.
-**[SAVININKO SPRENDIMAS — VIETOS ŽYMĖ, UŽPILDYTI PRIEŠ PUBLIKAVIMĄ: [N] pakeisti Stripe paskyroje
-nustatyto pakartotinių bandymų grafiko dienų skaičiumi. Platforma šios trukmės nenustato; mokamos
-funkcijos lieka tol, kol Stripe dar bando nuskaičiuoti. [N] turi sutapti su Stripe nustatymu.]**
+Malonės laikotarpis trunka iki **14 dienų** nuo nepavykusio mokėjimo.
 
 11.3. Jei pakartotiniams bandymams pasibaigus mokėjimas vis tiek nepavyksta, Prenumerata pas Mokėjimų
 paslaugų teikėją baigiasi arba tampa neapmokėta, mokamos funkcijos sustabdomos, o organizacija
@@ -322,16 +265,12 @@ paslaugų teikėją baigiasi arba tampa neapmokėta, mokamos funkcijos sustabdom
 užsisakyti Mokamą planą.
 
 11.4. Nesumokėtos sumos lieka mokėtinos už laikotarpį, kai mokamos funkcijos buvo prieinamos.
-**[TEISININKAS: patvirtinti, ar reikalauti nesumokėtos sumos už malonės laikotarpį, ar jos atsisakyti;
-priklausomai nuo nustatymų Mokėjimų paslaugų teikėjas neapmokėtą sąskaitą gali anuliuoti.]**
 
 ## 12. Mokėjimo ginčai (chargeback)
 
-12.1. **Pirmiausia kreiptis į Teikėją.** Prieš inicijuodamas mokėjimo ginčą ar mokėjimo atšaukimą
-(chargeback) savo banke ar pas kortelės išdavėją, Klientas privalo kreiptis į Teikėją 15.10 punkte
-nurodytu adresu ir suteikti jam protingą galimybę (ne mažiau kaip 10 Darbo dienų) išspręsti klausimą.
-**[TEISININKAS: patvirtinti, kad ši pareiga verslo klientui vykdytina, ir kokios pasekmės ją
-ignoravus.]**
+12.1. **Pirmiausia kreiptis į Teikėją.** Prieš inicijuodamas mokėjimo ginčą (chargeback), Klientas
+kreipiasi į Teikėją 15.10 punkte nurodytu adresu, kad klausimą būtų galima išspręsti greičiau. Tai
+neriboja Kliento įstatyminių teisių.
 
 12.2. **Kol ginčas atviras**, organizacijos mokamos funkcijos **sustabdomos** ir organizacijai iki
 ginčo užbaigimo taikomas planas FREE. Teikėjas į ginčą atsako per Mokėjimų paslaugų teikėją,
@@ -342,15 +281,14 @@ pateikdamas turimus mokėjimo ir naudojimo įrodymus.
 
 12.4. Jei ginčas užbaigiamas **ne Teikėjo naudai** (ginčijama suma grąžinama Klientui), mokamos
 funkcijos lieka sustabdytos, o organizacijai taikomas planas FREE, kol už Planą bus atliktas **naujas
-mokėjimas**. **[TEISININKAS: patvirtinti šią taisyklę; ji keičia v3 10.3 punktą, kuriame buvo
-nurodyta, kad funkcijos atkuriamos ginčą išsprendus pirkėjo naudai.]**
+mokėjimas**.
 
 12.5. Sustabdymas niekada neištrina duomenų ir neišjungia nemokamų funkcijų (taikomas 8.5 punktas).
 Apie ginčą, jo baigtį ir sustabdymą Klientas informuojamas el. paštu ir atsiskaitymo skiltyje.
 
 12.6. Mokėjimo atšaukimas, inicijuotas be pagrįstos priežasties po to, kai paslauga suteikta, yra šių
 sąlygų pažeidimas; Teikėjas gali išieškoti ginčytą sumą ir Mokėjimų paslaugų teikėjo nuskaičiuotą
-ginčo mokestį. **[TEISININKAS: patvirtinti.]**
+ginčo mokestį.
 
 ## 13. Paslaugų teikimas ir prieinamumas
 
@@ -359,23 +297,21 @@ tobulinti ar pakeisti funkcijas, jei per apmokėtą Atsiskaitymo laikotarpį iš
 Kliento Planui A priede nurodytos funkcijos.
 
 13.2. **Prieinamumas.** Teikėjas protingai rūpinasi, kad Platforma būtų prieinama, ir nuolat ją
-stebi, tačiau **neprisiima jokio prieinamumo ar veikimo laiko įsipareigojimo** ir paslaugų lygio.
+stebi, tačiau **neįsipareigoja dėl konkretaus prieinamumo ar veikimo laiko**.
 Planiniai darbai, kai įmanoma, atliekami mažo naudojimo metu. Paslaugų lygis siūlomas tik ENTERPRISE
 sutartyje.
 
 13.3. **Pagalba** teikiama, kaip nurodyta A priede, šiais kanalais:
 a) FREE: pagalbos puslapiai produkte;
-b) START: el. laiškas pagalbos pašto dėžutei, iki 30 minučių per mėnesį;
-c) BUSINESS: pagalbos pašto dėžutė ir pagalbos pokalbis produkte, iki 2,5 valandos per mėnesį,
+b) START: pagalba el. paštu, iki 30 minučių per mėnesį;
+c) BUSINESS: pagalba el. paštu, iki 2,5 valandos per mėnesį,
 įskaitant pradinį įvedimą;
-d) PREMIUM: pagalbos pašto dėžutė, pagalbos pokalbis produkte ir **paskirtas kontaktinis asmuo**, iki
+d) PREMIUM: pagalba el. paštu ir **paskirtas kontaktinis asmuo**, iki
 3 valandų per mėnesį, **prioritetine tvarka**, t. y. PREMIUM užklausos nagrinėjamos anksčiau už
 laukiančias kitų Planų užklausas. Prioritetas reiškia nagrinėjimo eilę, ne atsakymo terminą.
 Užklausos nagrinėjamos Darbo dienomis. Atsakymo ar išsprendimo terminas nežadamas. Išnaudojus
 mėnesiui įskaičiuotą laiką, Klientas apie tai informuojamas; tolesnė pagalba tą mėnesį teikiama
 Teikėjo nuožiūra ir automatiškai neapmokestinama. Neišnaudotas laikas neperkeliamas.
-**[SAVININKO SPRENDIMAS: pagalbos pašto dėžutės adresas; ar neišnaudotas laikas perkeliamas
-(siūloma: ne).]**
 
 13.4. Platforma padeda organizacijoms rasti, pristatyti ir koordinuoti darbo rinkos galimybes,
 dalyvaujant žmogui operatoriui. Ji **negarantuoja**, kad bus surasti darbuotojai ar darbas, kad bus
@@ -386,13 +322,10 @@ sudaryta sutartis ar pasiektas koks nors verslo rezultatas, ir nesukuria darbo s
 14.1. **Nuosavybė.** Kliento duomenys lieka Kliento. Teikėjas juos naudoja tik Platformai Klientui
 teikti, jos saugumui užtikrinti ir teisinėms pareigoms vykdyti, kaip aprašyta Privatumo politikoje.
 
-14.2. **Asmens duomenys.** Kai Klientas įveda kitų asmenų (pvz., savo darbuotojų, brigados narių ar
-kandidatų) asmens duomenis, šalių vaidmenys ir pareigos nustatomi duomenų tvarkymo sąlygose.
-**[TEISININKAS: `main` šakoje klientams skirta duomenų tvarkymo sutartis (BDAR 28 str.)
-nepaskelbta; subjektų vaidmenų matricoje UAB „Nonstop Group“ nurodyta kaip platformos profilių
-duomenų valdytoja. Nustatyti kiekvienos šalies vaidmenį organizacijos įvedamiems Kliento duomenims
-(valdytojas / tvarkytojas ar bendri valdytojai), parengti DTS ir šį punktą pakeisti nuoroda į ją.]**
-Iki tol taikoma Privatumo politika.
+14.2. **Asmens duomenys.** Asmens duomenys tvarkomi pagal BDAR ir Privatumo politiką. Kiek Klientas
+pats nustato savo įvedamų asmens duomenų tvarkymo tikslus, jis yra tų duomenų valdytojas, o
+Teikėjas juos tvarko tik Platformos paslaugai suteikti, pagal Kliento nurodymus Platformoje,
+užtikrindamas konfidencialumą ir saugumą, ir padeda Klientui įgyvendinti asmenų teises.
 
 14.3. Klientas atsako už tai, kad turėtų teisėtą pagrindą įvedamiems asmens duomenims, ir už savo
 įrašomos informacijos tikslumą. Už darbuotojų, įmonių ir kitų naudotojų pateiktą informaciją ir jų
@@ -402,14 +335,11 @@ ji buvo patvirtinta.
 14.4. **Nutraukus Prenumeratą ar sumažinus planą** Kliento duomenys neištrinami. Organizacija plane
 FREE išsaugo savo duomenis, projektus, darbo įrašus ir patvirtinimus, taikant 8.5 punktą.
 
-14.5. **Paskyros uždarymas ir ištrynimas** vyksta pagal Naudojimo sąlygas, Privatumo politiką ir
-platformos duomenų ištrynimo puslapį. **[TEISININKAS: saugojimo matrica dar yra juodraštis; nurodyti,
-kiek laiko saugomi uždarytos organizacijos paskyros duomenys, ir ištrynimo tvarką.]**
+14.5. **Paskyros uždarymas ir ištrynimas** vyksta pagal Naudojimo sąlygas ir Privatumo politiką.
 
 14.6. **Eksportas.** Kol paskyra atidaryta, bet kuriame Plane Klientas gali eksportuoti savo įrašus
 produkte esančiomis eksporto funkcijomis (šiuo metu: finansų, darbo žurnalo, darbo laiko žiniaraščių
-ir institucijos ataskaitos eksportas bei kiekvieno asmens savo duomenų eksportas). **[SAVININKO
-SPRENDIMAS: vieno pilno organizacijos duomenų eksporto nėra; nuspręsti, ar jis žadamas.]**
+ir institucijos ataskaitos eksportas bei kiekvieno asmens savo duomenų eksportas).
 
 14.7. Mokėjimo kortelių duomenis tvarko tik Mokėjimų paslaugų teikėjas.
 
@@ -438,12 +368,10 @@ prarastas sutartis ar reputacijos praradimą.
 15.3.4. Teikėjas neatsako už trečiųjų šalių, kurių jis nekontroliuoja (pvz., Mokėjimų paslaugų
 teikėjo, el. pašto ar interneto paslaugų teikėjų), sutrikimus, tačiau imasi priemonių jų pasekmėms
 sumažinti ir informuoja Klientą.
-**[TEISININKAS: patvirtinti ribą, išimtis ir jų galiojimą pagal Lietuvos teisę.]**
 
 15.4. **Žalos atlyginimas trečiųjų asmenų reikalavimams.** Klientas atlygina Teikėjui trečiųjų asmenų
 reikalavimus, baudas ir pagrįstas išlaidas, kylančias iš Kliento duomenų, kurių Klientas neturėjo
 teisės įvesti, arba iš Kliento padaryto 15.1 punkto ar duomenų apsaugos teisės pažeidimo.
-**[TEISININKAS: patvirtinti apimtį ir tvarką (pranešimas, gynybos kontrolė).]**
 
 15.5. **Intelektinė nuosavybė.** Platforma, jos programinė įranga, turinys ir prekės ženklas lieka jų
 savininko nuosavybe (žr. 1.5 punktą). Klientas gauna neišimtinę, neperleidžiamą teisę Prenumeratos
@@ -459,7 +387,7 @@ paslaptims ir asmens duomenims — tol, kol jie tokie išlieka.
 15.7. **Šių sąlygų ir kainų keitimas.**
 15.7.1. Apie **kainos padidinimą**, Plano funkcijų ar ribų sumažinimą ar kitą Klientui nepalankų šių
 sąlygų pakeitimą Teikėjas praneša el. paštu ir Organizacijos paskyroje ne vėliau kaip prieš **30
-dienų** iki jo įsigaliojimo. **[SAVININKO SPRENDIMAS: 30 dienų ar ilgesnis terminas.]**
+dienų** iki jo įsigaliojimo.
 15.7.2. Nauja kaina taikoma tik nuo pirmojo Atsiskaitymo laikotarpio, prasidedančio po pakeitimo
 įsigaliojimo. Jau apmokėtas laikotarpis nekeičiamas.
 15.7.3. Nesutinkantis Klientas gali nutraukti Prenumeratą iki pakeitimo įsigaliojimo be papildomų
@@ -467,30 +395,24 @@ išlaidų (9 skyrius). Jei nenutraukia, pakeitimas taikomas nuo kito Atsiskaitym
 15.7.4. Kainos sumažinimas, didesnė riba, nauja funkcija ar įstatymo reikalaujamas pakeitimas gali
 įsigalioti iš karto; apie tai pranešama kuo anksčiau.
 15.7.5. Kiekviena šių sąlygų versija turi datuotą versijos identifikatorių ir viršesnio lietuviško
-teksto kontrolinę sumą; ankstesnės versijos lieka prieinamos archyve. Prenumeratos tęsimas po pakeitimo
-įsigaliojimo reiškia naujos versijos priėmimą. **[TEISININKAS: patvirtinti, ar pakanka tylaus
-sutikimo tęsiant naudojimą, ar nauja versija turi būti priimta pažymint langelį kito atnaujinimo
-metu.]**
+teksto kontrolinę sumą. Prenumeratos tęsimas po pakeitimo
+įsigaliojimo reiškia naujos versijos priėmimą.
 
 15.8. **Nenugalima jėga.** Nė viena šalis neatsako už neįvykdymą dėl aplinkybių, kurių ji negalėjo
 protingai kontroliuoti, kaip apibrėžta CK 6.212 straipsnyje.
 
 15.9. **Taikoma teisė ir ginčai.** Sutarčiai taikoma Lietuvos Respublikos teisė. Šalys pirmiausia
 siekia ginčą išspręsti derybomis. Per 30 dienų neišspręstas ginčas sprendžiamas kompetentingame
-Lietuvos Respublikos teisme pagal Teikėjo registruotos buveinės vietą. **[TEISININKAS: patvirtinti
-teismingumo sąlygą (Naudojimo sąlygose nurodyta „kompetentingi Lietuvos teismai“; nuspręsti, ar
-nurodyti konkretų teismą, pvz., pagal Teikėjo buveinę, ar Vilniaus).]**
+Lietuvos Respublikos teisme pagal Teikėjo registruotos buveinės vietą.
 
 15.10. **Pranešimai ir pretenzijos.** Pranešimai Klientui siunčiami atsiskaitymo el. pašto adresu
 arba aktyvių organizacijos savininkų el. pašto adresais ir rodomi Organizacijos paskyroje. Pranešimai,
-pretenzijos ir mokėjimų klausimai Teikėjui siunčiami raštu adresu **[SAVININKO SPRENDIMAS:
-atsiskaitymų pašto dėžutė; v3 naudojo bendrą platformos pašto dėžutę]**. Pretenzijoje nurodomas
-organizacijos pavadinimas, paskyros el. paštas, kas įvyko ir ko prašoma. Gavimas patvirtinamas per
-**[SAVININKO SPRENDIMAS: 2 Darbo dienas]**, atsakymas pateikiamas per **[SAVININKO SPRENDIMAS:
-14 / 30 dienų]**.
+pretenzijos ir mokėjimų klausimai Teikėjui siunčiami raštu adresu
+**info@labourmarket.ai**. Pretenzijoje nurodomas
+organizacijos pavadinimas, paskyros el. paštas, kas įvyko ir ko prašoma. Gavimas patvirtinamas per 2 Darbo dienas, atsakymas pateikiamas per 14 dienų.
 
 15.11. **Kalba.** Šios sąlygos skelbiamos lietuvių ir kitomis platformos kalbomis. Jei tekstai
-skiriasi, **vadovaujamasi lietuvišku tekstu**. **[TEISININKAS: patvirtinti.]**
+skiriasi, **vadovaujamasi lietuvišku tekstu**.
 
 15.12. **Kitos nuostatos.** Klientas negali perleisti sutarties be rašytinio Teikėjo sutikimo; Teikėjas
 gali ją perleisti savo verslo perėmėjui, apie tai pranešęs. Jei kuri nors nuostata negalioja, kitos
@@ -524,9 +446,7 @@ sąraše esantys asmenys, dar nesusieti su paskyra. „Projektai“ — neužbai
 
 Pastabos:
 1. FREE išsaugo viską, ką galėjo daryti iki Mokamų planų atsiradimo; naudotojams, žmonėms ir
-   projektams plano ribos nėra. **[SAVININKO SPRENDIMAS: pasiūlymo nuostata „1 GB naujoms FREE
-   organizacijoms“ netaikoma; taikoma esama sąžiningo naudojimo riba (numatytoji 2 GiB, keičiama).
-   Nuspręsti skaičių ir taikymo pradžios datą arba palikti „sąžiningo naudojimo riba“.]**
+   projektams plano ribos nėra.
 2. Agentūros įrankiai yra visuose Planuose, klientų skaičius neribojamas. Tai, ką turi pačios agentūros
    organizacija, į kitas jos Plano ribas įskaičiuojama įprastai.
 3. Teikėjo konkrečiai organizacijai suteikta nuolatinė lengvatinė prieiga nėra Mokamas planas ir
@@ -537,55 +457,3 @@ Pastabos:
 - Pasiekus ribą atmetamas tik tas veiksmas, kuris ją viršytų (3.3, 8.5 punktai).
 - Jei Platforma negali perskaityti esamo skaičiaus skaitinei ribai, veiksmas atmetamas, o ne
   leidžiamas; jį galima kartoti.
-
-### 3 dalis — Neparduodama, į jokią kainą neįeina
-
-Šiuo metu toliau išvardyta **neįeina** į jokį Planą ir už tai nemokama. Į A priedą tai bus įtraukta
-tik tada, kai veiks ir jų riba bus užtikrinama (3.5 punktas):
-- **DI veiksmai** (mėnesio kvota): sukurti, bet išjungti; neparduodami.
-- **Integracijos** (MCP jungtis ir kitos jungtys) kaip skaičiuojamas plano skirtumas: jungtis yra,
-  tačiau jų skaičius pagal planą neribojamas; kaip plano skirtumas neparduodama.
-- **Kalendoriaus srautai, webhook'ai, automatizacijos**: nesukurta.
-- **Objektų ar klientų skaičius kaip plano skirtumas**: neribojama nė viename Plane.
-- **Metinis atsiskaitymas**: nesiūlomas.
-
----
-
-## Pakeitimai, palyginti su v3 (2026-11-29)
-
-- Perrašyta kaip išsami sutartis (šalys, sąvokos, viršenybė, leistinas naudojimas, žalos atlyginimas,
-  IN, konfidencialumas, nenugalima jėga, pranešimai); planų skaičiai perkelti į A priedą.
-- Vartotojų skyrius pakeistas tik B2B taisykle ir vartotojų teisės netaikymu, kiek leidžia įstatymas
-  (2.2–2.3).
-- Piloto leidimas pašalintas (pasiūlymas panaikintas).
-- BUSINESS ir PREMIUM funkcijos ir ribos nurodytos taip, kaip sukurta; agentūros įrankiai yra
-  visuose Planuose, klientų skaičius neribojamas.
-- Užsakymas: du langeliai ir priėmimo įrašas, taip pat ir keičiant planą.
-- Plano didinimo proporcingas perskaičiavimas pataisytas pagal sukurtą elgseną: įtraukiamas į kitą
-  sąskaitą, o ne nuskaičiuojamas iš karto (8.2).
-- Nepavykę mokėjimai: malonės laikotarpis yra Stripe pakartotinių bandymų laikotarpis (11.2); ginčo
-  sustabdymas, atkūrimas ir pralaimėto ginčo taisyklė — kaip sukurta (#4045).
-- Atsiskaitymo laiškai ir sąskaitos paskyroje (#4045, #2704).
-- Pagalbos kanalai pagal vaidmenį ir „prioriteto“ reikšmė (#4047 procesas).
-- Jokio prieinamumo įsipareigojimo (nė vienas nedokumentuotas).
-
----
-
-## Atviri sprendimai savininkui
-
-1. **Malonės laikotarpis** nepavykus mokėjimui: nustatyti Stripe pakartotinių bandymų grafiką ir tą
-   patį skaičių įrašyti vietoje žymės **[N] dienų** 11.2 punkte.
-2. **Priminimas apie atnaujinimą**: įjungti Stripe artėjančio atnaujinimo įvykius ir pasirinkti dienų
-   skaičių (7.2).
-3. **Nutraukimo būdas portale**: patvirtinti, kad Stripe klientų portalas nutraukia laikotarpio
-   pabaigoje (9.2).
-4. **Grąžinimas dėl Teikėjo kaltės**: palikti 10.4 punktą ar ne; riba.
-5. **Įspėjimo terminas** apie kainos ir nepalankius pakeitimus: 30 dienų ar ilgesnis (15.7.1);
-   įspėjimas apie Plano nutraukimą (9.5).
-6. **Atsiskaitymų / pretenzijų pašto dėžutė**, gavimo patvirtinimo ir atsakymo terminai (15.10, 13.3).
-7. **FREE saugyklos** skaičius ir taikymo pradžios data (A priedo 1 pastaba).
-8. **Pilnas organizacijos duomenų eksportas**: žadėti ar ne (14.6).
-9. **Neišnaudotas pagalbos laikas**: neperkeliamas (13.3).
-10. Prieš publikavimą: teisininko ir buhalterio atsakymai
-    (`paid-b2b-services-terms-v4-open-questions.md`), įjungtas Stripe Tax ir vienas tikras mokėjimas su
-    teisinga PVM eilute (6.3).

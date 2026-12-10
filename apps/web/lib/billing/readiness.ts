@@ -56,13 +56,16 @@ export type EnforcementKind =
   | "server_gate"
   /** Admin-only feature enforced by superadmin RBAC, not billing. */
   | "admin_rbac"
-  /** Free-tier feature backed by a real product surface; never billed. */
+  /** A real, reachable product surface that no plan check stands in front of:
+   *  it works today, on every plan (verified per key 2026-12-10). */
   | "free_surface"
   /**
    * Boundary declared in plans.ts; enforced by the entitlement seam
    * (entitlements-v1 entitlementAllows) the moment billing activates.
    * While payments are OFF the seam is deliberately permissive (pilot
    * preserved) — nothing is locked and nothing is charged.
+   * PUBLIC MEANING: visitors read this kind as "Not available yet", so a key
+   * carries it only when no surface exists.
    */
   | "declared_boundary_only";
 
@@ -92,14 +95,17 @@ export const FEATURE_ENFORCEMENT: Readonly<
     site: "app/[locale]/dashboard/profile/page.tsx",
   },
   readiness_checklist_countries: {
-    kind: "declared_boundary_only",
-    site: ENTITLEMENT_SEAM,
+    kind: "free_surface",
+    site: "app/[locale]/dashboard/documents/page.tsx",
   },
   document_expiry_reminders: {
-    kind: "declared_boundary_only",
-    site: ENTITLEMENT_SEAM,
+    kind: "free_surface",
+    site: "lib/documents/document-files.ts",
   },
-  expanded_cv: { kind: "declared_boundary_only", site: ENTITLEMENT_SEAM },
+  expanded_cv: {
+    kind: "free_surface",
+    site: "app/[locale]/cv/page.tsx",
+  },
   priority_visibility: {
     kind: "declared_boundary_only",
     site: ENTITLEMENT_SEAM,
@@ -121,15 +127,21 @@ export const FEATURE_ENFORCEMENT: Readonly<
     site: "lib/billing/open-needs-gate.ts",
   },
   candidate_readiness_summaries: {
-    kind: "declared_boundary_only",
-    site: ENTITLEMENT_SEAM,
+    kind: "free_surface",
+    site: "app/[locale]/dashboard/company/scouting/page.tsx",
   },
   booking_requests: {
     kind: "server_gate",
     site: "lib/booking/booking-actions.ts",
   },
-  communication: { kind: "declared_boundary_only", site: ENTITLEMENT_SEAM },
-  team_matching: { kind: "declared_boundary_only", site: ENTITLEMENT_SEAM },
+  communication: {
+    kind: "free_surface",
+    site: "app/[locale]/dashboard/communication/page.tsx",
+  },
+  team_matching: {
+    kind: "free_surface",
+    site: "app/[locale]/dashboard/company/scouting/page.tsx",
+  },
   // organization size caps (FN-7.15, paid-tiers proposal §4.2 build item 1):
   // enforced on the server at member invite/accept, roster invite/add/import
   // and project create; FREE unmetered, START 5 / 50 / 10.
@@ -144,15 +156,21 @@ export const FEATURE_ENFORCEMENT: Readonly<
   // Agency tools: included in every organization plan with no client limit
   // (owner decision 2026-12-09), so there is no server gate to cite.
   agency_multi_company: {
-    kind: "declared_boundary_only",
-    site: ENTITLEMENT_SEAM,
+    kind: "free_surface",
+    site: "app/[locale]/dashboard/company/partners/page.tsx",
   },
-  worker_pool: { kind: "declared_boundary_only", site: ENTITLEMENT_SEAM },
+  worker_pool: {
+    kind: "free_surface",
+    site: "app/[locale]/dashboard/company/people/page.tsx",
+  },
   doc_readiness_tracking: {
-    kind: "declared_boundary_only",
-    site: ENTITLEMENT_SEAM,
+    kind: "free_surface",
+    site: "app/[locale]/dashboard/company/people/page.tsx",
   },
-  booking_pipeline: { kind: "declared_boundary_only", site: ENTITLEMENT_SEAM },
+  booking_pipeline: {
+    kind: "free_surface",
+    site: "app/[locale]/dashboard/bookings/page.tsx",
+  },
   // admin
   verify_documents: { kind: "admin_rbac", site: ADMIN_RBAC_SITE },
   manage_country_rules: { kind: "admin_rbac", site: ADMIN_RBAC_SITE },

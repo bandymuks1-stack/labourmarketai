@@ -1,7 +1,8 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { TrackedCta } from "@/components/app/tracked-cta";
 import { WaitlistModal } from "@/components/marketing/waitlist-modal";
-import { getPlans, ORDERABLE_ONLY_PLAN_SLUGS, PLAN_SLUGS } from "@/lib/marketing/plans";
+import { getPlans, PLAN_SLUGS } from "@/lib/marketing/plans";
+import { pricingCardOpen } from "@/lib/marketing/pricing-cards-core";
 import { readOrderablePaidPlanKeys } from "@/lib/billing/orderable-plans";
 import { PAID_ORGANIZATION_PLAN_KEYS } from "@/lib/billing/plans";
 import { paidOrganizationPlanDbSlug } from "@/lib/billing/plan-change-core";
@@ -18,6 +19,7 @@ import { isStripeActive } from "@/lib/billing/config-core";
  *                                              where billing is armed)
  *   €95/month   START: organizations actively     no fixed limit on active positions
  *               hiring / building teams
+ *   €495 / €995 BUSINESS / PREMIUM: the same, at a larger scale
  *   Special requirements?  contact us (no public tier, no price)
  *
  * The price FIGURE is read from `plans.price_eur_monthly` (the one home a
@@ -35,21 +37,18 @@ export async function PricingTable() {
   const billingOn = isStripeActive(getBillingConfigFor(null));
   const trialOn = billingTrialEnabled();
   const cardClass = "flex flex-col card-border p-6";
-  // OI-189: BUSINESS / PREMIUM cards exist only while the plan can really be
-  // ordered — price slot set, plan row active, billing armed and the table
-  // confirmed. Anything missing → the card is not rendered (deny by default).
+  // OI-189: every plan with an active, priced row is SHOWN, so the cards match
+  // the intro's "four plans". The ORDER link needs more — price slot set,
+  // billing armed, table confirmed — and is absent otherwise (deny by default).
   const orderable = new Set(
     (await readOrderablePaidPlanKeys())
       .filter((k) => (PAID_ORGANIZATION_PLAN_KEYS as readonly string[]).includes(k))
       .map((k) => paidOrganizationPlanDbSlug(k)),
   );
-  const slugs = PLAN_SLUGS.filter(
-    (slug) => !ORDERABLE_ONLY_PLAN_SLUGS.includes(slug) || (billingOn && confirmed && orderable.has(slug)),
-  );
 
   return (
     <section className="mx-auto grid max-w-container gap-6 px-6 pb-16 sm:px-12 lg:grid-cols-3">
-      {slugs.map((slug) => {
+      {PLAN_SLUGS.map((slug) => {
         const row = rows?.find((r) => r.slug === slug);
         // The plans table carries a name in LT and EN only. Every other locale
         // reads its own catalog name — a German reader was shown the English
@@ -67,6 +66,7 @@ export async function PricingTable() {
             ? t.raw(closedKey as never)
             : t.raw(`plans.${slug}.features`)
         ) as string[];
+        const open = pricingCardOpen({ slug, billingOn, confirmed, orderableSlugs: orderable });
         const price = confirmed && typeof row?.price_eur_monthly === "number" ? row.price_eur_monthly : null;
 
         return (
@@ -96,7 +96,7 @@ export async function PricingTable() {
               {/* Confirmed prices while online payment is closed must not say
                   "activation happens in your organization account" (owner P0
                   2026-11-10): the closed state has its own sentence. */}
-              {confirmed && !billingOn
+              {confirmed && !open
                 ? t("priceState.owner_confirmed_closed")
                 : t(`priceState.${PRICING_READINESS_STATE}` as never)}
             </p>
@@ -118,14 +118,14 @@ export async function PricingTable() {
 
             {/* The 14-day trial is mentioned only where it is truly offered:
                 the trial switched on, the paid card, billing armed and the table confirmed. */}
-            {trialOn && billingOn && confirmed && price !== null && price > 0 ? (
+            {trialOn && billingOn && confirmed && open && price !== null && price > 0 ? (
               <p className="mt-3 text-meta leading-snug text-text-muted" data-testid={`pricing-trial-${slug}`}>
                 {t("trialNote")}
               </p>
             ) : null}
 
             <div className="mt-6">
-              {billingOn && confirmed ? (
+              {open ? (
                 <TrackedCta
                   href="/dashboard/account"
                   ctaId={`pricing_plan_${slug}`}

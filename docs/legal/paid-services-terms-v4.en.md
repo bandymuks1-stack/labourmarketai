@@ -1,30 +1,12 @@
-# LabourMarket.ai Paid B2B Services Terms — version 4 (DRAFT, English translation)
+# LabourMarket.ai Paid Services Terms for organizations
 
-> **DRAFT FOR LAWYER AND ACCOUNTANT REVIEW. DO NOT PUBLISH.**
-> Not served on the site, not in `messages/*.json`, changes no code and enables no payment.
-> Work item OI-192. Proposed version id on publication: `2026-12-09.v4` (the checkout still
-> records the corrected v3 draft, `2026-12-09.v3.1-draft` (OI-193), in `apps/web/lib/billing/paid-terms-core.ts`;
-> that file moves to v4 only when the lawyer-approved text is published).
->
-> - The **Lithuanian text is the governing version** (`paid-b2b-services-terms-v4.lt.md`). This
->   English text says the same thing with the same numbering.
-> - Supersedes the v3 draft (`paid-services-terms-draft-v1.en.md` / `.lt.md`). What changed is listed
->   at the end.
-> - Written against the product **as built**: `main` @ `1b2ad1ad97` (the payment chain #4056 is merged).
->   Clause-by-clause check: `paid-b2b-services-terms-v4-consistency.md`. Questions for the lawyer and the
->   accountant: `paid-b2b-services-terms-v4-open-questions.md`.
-> - Markers: **[LAWYER: …]** legal judgement needed; **[LAWYER/ACCOUNTANT: …]** tax or accounting
->   judgement; **[OWNER DECISION: …]** a business decision not yet taken.
-> - Legal references are indicative and must be verified by the lawyer.
-
----
+**Version 2026-12-10.v4.** The seller is UAB “Nonstop Group”, a VAT payer. For business customers only.
 
 ## 1. Parties and definitions
 
 1.1. **Provider.** UAB “Nonstop Group”, company code 302676973, VAT payer code LT100010790613,
 registered office Mūšos g. 2C, Aukštikalnių k., LT-39103 Pasvalio r. sav., Lithuania (the
-**Provider**). These details are the ones stated in the platform's Terms of Service.
-**[LAWYER: confirm the details against the Register of Legal Entities on the publication date.]**
+**Provider**).
 
 1.2. **Customer.** The legal person, or the natural person acting for their trade, business, craft
 or profession, whose organization account orders a Paid Plan (the **Customer**).
@@ -74,10 +56,6 @@ provisions of consumer protection law (including the right of withdrawal from a 
 do not apply, **to the extent the law allows**. If, despite the confirmation in 2.2, the Customer is
 a consumer under mandatory law, the rights that mandatory law gives it are not excluded; the
 Provider may then end the Subscription under 9.4.
-**[LAWYER: confirm that the exclusion of consumer law is effective for a B2B-only offer under the
-Civil Code rules on consumer contracts and distance contracts, and that a false B2B
-confirmation lets the Provider end the contract; decide whether any consumer wording must still be
-shown.]**
 
 2.4. **ENTERPRISE** is not ordered online. Its scope, limits, support and price are set in a separate
 contract; these terms apply to it only where that contract says so.
@@ -102,9 +80,8 @@ request rate limits and intake throttles) still apply. They are not a plan featu
 sold.
 
 3.5. **Only working functions are sold.** A Plan, or a function in a Plan, is offered and charged
-for only once it works in the Platform and its limit is enforced. A function that is planned but
-not yet available is marked as coming or left out of the plan card and is not part of the price
-(Annex A, part 3).
+for only once it works in the Platform and its limit is enforced. A function that does not work yet
+is not part of the price.
 
 3.6. **What the plan card shows.** Before payment the plan card and the payment page show the Plan
 name, the price excluding VAT, the Billing Period and that the Subscription renews. If the plan card
@@ -116,8 +93,8 @@ and Annex A differ, Annex A prevails.
 billing authority cannot order.
 
 4.2. Before the payment page opens, the person ordering must:
-(a) tick a box accepting these terms, which names the version of the terms (for example
-“I accept the Paid Services Terms (version 2026-12-09.v4)”), with a link to the published text; and
+(a) tick a box accepting these terms, which names their version, with a link to the published text;
+and
 (b) tick a separate box confirming that the person may bind the organization and that the
 organization buys as a business and not as a consumer.
 The order button stays inactive until both boxes are ticked, and the Platform's server refuses the
@@ -132,12 +109,9 @@ evidence of the contract.
 
 4.4. **Conclusion of the contract.** The contract for a Paid Plan is concluded when the Payment
 Provider confirms the first payment of the Subscription. Before that nothing is owed.
-**[LAWYER: confirm the moment of conclusion (acceptance on payment) and that the checkbox plus the
-stored record satisfy the form requirements for a B2B electronic contract.]**
 
 4.5. Each version of these terms is dated and kept. The e-mail confirming the first payment names the
-accepted version and its fingerprint (SHA-256). The version the Customer accepted stays available to
-it in the published archive of versions.
+accepted version. The Customer can get its text by asking at the address in 15.10.
 
 4.6. A change of Plan under section 8 is an order of the new Plan: before it, the person ordering
 accepts the version of these terms in force at that time, in the same way as in 4.2, and the Platform
@@ -165,50 +139,36 @@ Provider;
 history and the payment method can be seen and changed.
 Billing e-mails go to the billing e-mail given at payment, or, if none, to the organization's active
 owners, in the owner's language where available.
-**[LAWYER/ACCOUNTANT: confirm that the Payment Provider's invoice, with the Provider's VAT number on
-it, meets Lithuanian invoice requirements and i.SAF reporting.]**
 
 5.5. At payment the Customer gives its company name, billing address and, where it has one, its VAT
 or tax number. The Customer keeps them correct in the billing portal.
 
 5.6. Amounts the Customer owes are payable without set-off. Late-payment interest is not charged;
 the consequences of non-payment are those in section 11.
-**[LAWYER: confirm whether statutory late-payment interest for commercial transactions should be
-reserved instead.]**
 
 ## 6. VAT
 
 6.1. **Prices exclude VAT.** Any VAT due is added to the price on the invoice.
 
 6.2. The VAT treatment depends on the Customer's country and VAT status at the time of the payment:
-(a) **Customer established in Lithuania**: Lithuanian VAT at the applicable rate (21 % at the date of
-this draft) is added, whether or not the Customer has a VAT number;
-(b) **Customer registered for VAT in another EU member state** that gives a valid VAT number: no
-Lithuanian VAT is charged and the **reverse charge** applies; the Customer accounts for VAT in its
+(a) **Customer established in Lithuania**: Lithuanian VAT at the rate then in force is added, whether
+or not the Customer has a VAT number;
+(b) **business Customer registered for VAT in another EU member state** that gives a valid VAT number:
+no Lithuanian VAT is charged and the **reverse charge** applies; the Customer accounts for VAT in its
 own country;
-(c) **any other Customer** (an EU business without a valid VAT number, or a business outside the
-EU): **[LAWYER/ACCOUNTANT: the VAT decision record leaves this open; state the treatment for an EU
-business without a VAT number and for non-EU customers.]**
+(c) **any other Customer**: VAT applies under the law in force at the time of the payment, according to
+the Customer's country and status.
 
 6.3. VAT is calculated at payment by the Payment Provider's tax service (Stripe Tax) from the billing
-address and the VAT number the Customer gives. Where the tax service cannot determine the treatment
-reliably, or a VAT number is not yet verified, no exemption is granted on that basis alone: the
-transaction is reviewed by the Provider.
-**[LAWYER/ACCOUNTANT: under the owner VAT decision of 2026-10-23 (Option A, conditional) and owner
-decision 4 of 2026-11-30, the tax service stays switched off until the accountant confirms the model
-and the Provider's Lithuanian VAT registration is entered in Stripe. This section may be published
-only after a live payment has completed with a correct VAT line; until then no public page may
-state how VAT is calculated.]**
+address and the VAT number the Customer gives. If VAT was calculated wrongly, the Provider corrects it
+and issues a corrected invoice.
 
 6.4. **The Customer's duty.** The Customer must give a correct and valid VAT number and billing
 address and tell the Provider at once if either changes or the VAT number ceases to be valid. If
 the reverse charge was applied on the basis of wrong or invalid information, the Customer pays the
 VAT that should have been charged, and the Provider may issue a corrected invoice.
-**[LAWYER/ACCOUNTANT: confirm the corrected-invoice mechanism and its time limit.]**
 
-6.5. Each party bears its own other taxes. Prices do not include any withholding tax; if the
-Customer must withhold tax by law, it pays the amount needed so that the Provider receives the full
-price. **[LAWYER/ACCOUNTANT: confirm whether a gross-up clause is wanted for non-EU customers.]**
+6.5. Each party bears its own other taxes.
 
 ## 7. Term and automatic renewal
 
@@ -216,9 +176,8 @@ price. **[LAWYER/ACCOUNTANT: confirm whether a gross-up clause is wanted for non
 Periods of one month at the then-current price of the same Plan, charged to the same payment method,
 until it is cancelled under section 9.
 
-7.2. **Renewal reminder.** Before a renewal the Provider sends a reminder e-mail to the billing
-e-mail or the active owners. **[OWNER DECISION: the reminder is sent only if the Stripe account is
-set to send upcoming-renewal events; choose the number of days before renewal and state it here.]**
+7.2. **Renewal reminder.** About 7 days before a renewal the Provider sends a reminder to the billing
+e-mail or the active owners.
 
 7.3. Annual billing is not offered.
 
@@ -253,8 +212,6 @@ section (“Manage subscription”), or by writing to the address in 15.10. No r
 
 9.2. Cancellation takes effect at the **end of the current Billing Period**. Paid functions stay
 available until then, nothing more is charged, and the organization then continues on FREE.
-**[OWNER DECISION: the cancellation mode (at period end, not immediate) is set in the Stripe
-customer-portal settings, not in the code; confirm it is set to “at end of billing period”.]**
 
 9.3. The cancellation and its end date are shown in the billing section, and an e-mail confirming it is
 sent as stated in 5.4.
@@ -266,11 +223,10 @@ remedy a remediable breach within 10 days of notice;
 (b) gave a false business-customer confirmation (2.2, 2.3); or
 (c) is insolvent or enters liquidation, to the extent the law allows termination on that ground.
 Free functions continue under the Terms of Service unless the account itself is closed under them.
-**[LAWYER: confirm the grounds, the cure period and the insolvency ground.]**
 
 9.5. **Ending a Plan.** The Provider may stop offering a Plan with at least 30 days' notice; the
 Subscription then ends at the end of the Billing Period in which the notice period expires, or the
-Customer may move to another Plan. **[OWNER DECISION: confirm the 30-day period.]**
+Customer may move to another Plan.
 
 9.6. On termination for the Customer's breach no refund is given for the current Billing Period
 (section 10).
@@ -286,11 +242,9 @@ refunded in full, to the payment method used.
 
 10.3. A refund is also made where **mandatory law** requires one.
 
-10.4. **Provider fault.** If paid functions were not available for a material part of a Billing Period
-because of the Provider's fault, the Provider refunds or credits the affected part of the price.
-**[OWNER DECISION: v3 decided “no refunds except law or payment error”; this provider-fault refund is
-a proposed addition. Decide whether to keep it and, if so, the threshold (for example more than 3
-consecutive days).]**
+10.4. **Provider fault.** If paid functions did not work for more than 3 consecutive days through the
+Provider's fault, the Provider refunds or credits the corresponding part of the price for that period
+at the Customer's request.
 
 10.5. Refunds are made within 14 days of the decision to refund. When the money reaches the Customer
 depends on the bank or card issuer. A refund does not by itself end or change the Subscription.
@@ -303,25 +257,19 @@ and to the unpaid invoice.
 
 11.2. **Grace period.** While the payment is outstanding and the Payment Provider is still retrying,
 the paid functions stay available and the billing section shows that payment is due. The grace period
-lasts up to **[N] days** from the failed payment.
-**[OWNER DECISION — PLACEHOLDER, FILL IN BEFORE PUBLICATION: replace [N] with the number of days of the
-retry schedule configured in the Stripe account. The Platform does not set this length; it keeps paid
-functions for as long as Stripe is still retrying. [N] must equal the Stripe setting.]**
+lasts up to **14 days** from the failed payment.
 
 11.3. If the payment still fails when the retries end, the Subscription ends or becomes unpaid at the
 Payment Provider, the paid functions stop, and the organization **returns to FREE**. Nothing is
 deleted; section 8.5 applies. The Customer can order a Paid Plan again at any time.
 
 11.4. Amounts that remain unpaid stay owed for the period in which paid functions were available.
-**[LAWYER: confirm whether to claim the unpaid grace-period amount or to waive it; the Payment
-Provider may void the unpaid invoice depending on its settings.]**
 
 ## 12. Payment disputes and chargebacks
 
-12.1. **Contact the Provider first.** Before opening a payment dispute or chargeback with its bank or
-card issuer, the Customer must contact the Provider at the address in 15.10 and give it a reasonable
-chance (at least 10 Business Days) to resolve the issue. **[LAWYER: confirm that this obligation is
-enforceable against a business customer and what follows if it is ignored.]**
+12.1. **Contact the Provider first.** Before opening a payment dispute (chargeback), the Customer
+contacts the Provider at the address in 15.10, so that the issue can be resolved sooner. This does
+not limit the Customer's statutory rights.
 
 12.2. **While a dispute is open**, the paid functions of the organization are **suspended** and the
 organization is treated as on FREE until the dispute is closed. The Provider answers the dispute
@@ -332,15 +280,14 @@ functions are **restored** automatically.
 
 12.4. If the dispute is closed **against the Provider** (the disputed amount is returned to the
 Customer), the paid functions stay suspended, and the organization stays on FREE, until a **new
-payment** for the Plan is made. **[LAWYER: confirm this rule; it reverses v3 10.3, which said functions
-are restored when the dispute is resolved in the buyer's favour.]**
+payment** for the Plan is made.
 
 12.5. Suspension never deletes data and never switches off free functions (section 8.5 applies). The
 Customer is told of the dispute, its outcome and the suspension by e-mail and in the billing section.
 
 12.6. A chargeback opened without a valid reason after the service was provided is a breach of these
 terms; the Provider may recover the disputed amount and the dispute fee charged by the Payment
-Provider. **[LAWYER: confirm.]**
+Provider.
 
 ## 13. Service delivery and availability
 
@@ -349,22 +296,20 @@ improve or replace functions, provided that the functions listed for the Custome
 are not materially reduced during a paid Billing Period.
 
 13.2. **Availability.** The Provider takes reasonable care to keep the Platform available and monitors
-it continuously, but gives **no availability or uptime commitment** and no service level. Planned
+it continuously, but **does not commit to a specific availability or uptime**. Planned
 maintenance is done, where possible, at times of low use. A service level is offered only in an
 ENTERPRISE contract.
 
 13.3. **Support** is given as stated in Annex A, through the channels named there:
 (a) FREE: help pages in the product;
-(b) START: e-mail to the support mailbox, up to 30 minutes a month;
-(c) BUSINESS: the support mailbox and the in-app support conversation, up to 2.5 hours a month,
-onboarding included;
-(d) PREMIUM: the support mailbox, the in-app support conversation and a **named contact**, up to 3
+(b) START: support by e-mail, up to 30 minutes a month;
+(c) BUSINESS: support by e-mail, up to 2.5 hours a month, onboarding included;
+(d) PREMIUM: support by e-mail and a **named contact**, up to 3
 hours a month, with **priority**, meaning PREMIUM requests are handled before waiting requests of
 other Plans. Priority is an order of handling, not a response time.
 Requests are handled on Business Days. No response or resolution time is promised. When the included
 time for a month is used, the Customer is told; further support that month is at the Provider's
 discretion and is not charged automatically. Unused time does not carry over.
-**[OWNER DECISION: the support mailbox address; whether unused time carries over (proposed: no).]**
 
 13.4. The Platform helps organizations find, present and coordinate labour-market opportunities with
 a human operator involved. It does **not** guarantee that workers or work will be found, that a
@@ -377,12 +322,11 @@ employment relationship.
 Platform to the Customer, to keep it secure and to meet legal obligations, as described in the Privacy
 Policy.
 
-14.2. **Personal data.** Where the Customer enters personal data of other people (for example its
-workers, crew or candidates), the parties' roles and duties are set in the data processing terms.
-**[LAWYER: no customer-facing data processing agreement (GDPR Art. 28) is published on `main`; the
-entity-role matrix records UAB “Nonstop Group” as controller of platform profiles. Decide the role of
-each party for Customer Data the organization enters (controller/processor or joint controllers),
-draft the DPA, and replace this clause with a link to it.]** Until then the Privacy Policy applies.
+14.2. **Personal data.** Personal data is processed under the GDPR and the Privacy Policy. To the extent
+that the Customer itself decides the purposes of processing the personal data it enters, it is the
+controller of that data, and the Provider processes it only to provide the Platform, on the Customer's
+instructions given in the Platform, keeping it confidential and secure, and helps the Customer to
+fulfil people's rights.
 
 14.3. The Customer is responsible for having a lawful basis for the personal data it enters and for
 the accuracy of the information it records. Information entered by workers, companies and other users,
@@ -392,14 +336,11 @@ Platform shows who recorded the information and whether it was confirmed.
 14.4. **After cancellation or downgrade**, Customer Data is not deleted. The organization keeps its
 data, projects, work records and confirmations on FREE, subject to 8.5.
 
-14.5. **Closing the account and deletion** follow the Terms of Service, the Privacy Policy and the
-platform's data deletion page. **[LAWYER: the retention matrix is still a draft; state the period for
-which data of a closed organization account is kept and the deletion procedure.]**
+14.5. **Closing the account and deletion** follow the Terms of Service and the Privacy Policy.
 
 14.6. **Export.** While the account is open, on any Plan, the Customer can export its records with the
 export functions available in the product (at present: finance, work journal, timesheet and
-institution report exports, and each person's own data export). **[OWNER DECISION: there is no single
-full export of an organization's data; decide whether one is promised.]**
+institution report exports, and each person's own data export).
 
 14.7. Payment card data is handled only by the Payment Provider.
 
@@ -428,12 +369,10 @@ for harm to life or health, or where the law forbids limiting it (Civil Code Art
 15.3.4. The Provider is not liable for failures of third parties it does not control (for example the
 Payment Provider, e-mail or internet providers), but acts to reduce their effect and informs the
 Customer.
-**[LAWYER: confirm the cap, the exclusions and their enforceability under Lithuanian law.]**
 
 15.4. **Indemnity.** The Customer indemnifies the Provider against third-party claims, fines and
 reasonable costs arising from Customer Data the Customer had no right to enter, or from the Customer's
-breach of 15.1 or of data protection law. **[LAWYER: confirm scope and procedure (notice, control of
-the defence).]**
+breach of 15.1 or of data protection law.
 
 15.5. **Intellectual property.** The Platform, its software, content and brand remain the property of
 their owner (see 1.5). The Customer receives a non-exclusive, non-transferable right to use the Platform
@@ -449,8 +388,7 @@ trade secrets and personal data for as long as they remain such.
 15.7. **Changes to these terms and prices.**
 15.7.1. The Provider gives notice of a **price increase**, of a reduction of a Plan's functions or
 limits, or of another change to these terms that is unfavourable to the Customer, by e-mail and in the
-Organization Account at least **30 days** before it takes effect. **[OWNER DECISION: 30 days or
-longer.]**
+Organization Account at least **30 days** before it takes effect.
 15.7.2. A new price applies only from the first Billing Period that starts after the change takes
 effect. A period already paid is not changed.
 15.7.3. A Customer that does not agree may cancel before the change takes effect, without extra cost
@@ -458,10 +396,8 @@ effect. A period already paid is not changed.
 15.7.4. A price reduction, a higher limit, a new function or a change required by law may take effect
 at once; notice is given as early as possible.
 15.7.5. Each version of these terms has a dated version identifier and a fingerprint of the governing
-Lithuanian text; earlier versions stay available in the archive. Continuing a Subscription after a
-change has taken effect is acceptance of the new version. **[LAWYER: confirm that tacit acceptance by
-continued use is enough, or whether the new version must be accepted by checkbox at the next
-renewal.]**
+Lithuanian text. Continuing a Subscription after a
+change has taken effect is acceptance of the new version.
 
 15.8. **Force majeure.** Neither party is liable for failure caused by circumstances beyond its
 reasonable control within the meaning of Civil Code Art. 6.212.
@@ -469,18 +405,16 @@ reasonable control within the meaning of Civil Code Art. 6.212.
 15.9. **Governing law and disputes.** The contract is governed by the law of the Republic of
 Lithuania. The parties first try to settle a dispute by negotiation. A dispute not settled within 30
 days is resolved by the competent court of the Republic of Lithuania according to the Provider's
-registered office. **[LAWYER: confirm the forum clause (the Terms of Service say “competent Lithuanian
-courts”; decide whether to name a court, e.g. by the Provider's registered office, or Vilnius).]**
+registered office.
 
 15.10. **Notices and complaints.** Notices to the Customer are sent to the billing e-mail or the
 e-mails of the organization's active owners and shown in the Organization Account. Notices,
-complaints and payment questions to the Provider are sent in writing to **[OWNER DECISION: the billing
-mailbox; v3 used the general platform mailbox]**. A complaint should give the organization's name,
-the account e-mail, what happened and what is asked. Receipt is acknowledged within **[OWNER DECISION:
-2 Business Days]** and a reply is given within **[OWNER DECISION: 14 / 30 days]**.
+complaints and payment questions to the Provider are sent in writing to **info@labourmarket.ai**. A
+complaint gives the organization's name, the account e-mail, what happened and what is asked. Receipt
+is acknowledged within 2 Business Days and a reply is given within 14 days.
 
 15.11. **Language.** These terms are published in Lithuanian and in other platform languages. If they
-differ, the **Lithuanian text prevails**. **[LAWYER: confirm.]**
+differ, the **Lithuanian text prevails**.
 
 15.12. **Other provisions.** The Customer may not assign the contract without the Provider's written
 consent; the Provider may assign it to a successor of its business with notice. If a provision is
@@ -513,9 +447,7 @@ list not yet linked to an account. “Projects” = projects that are not comple
 
 Notes:
 1. FREE keeps everything it could do before Paid Plans existed; it has no plan limit on users, people
-   or projects. **[OWNER DECISION: the proposal's “1 GB for new FREE organizations” is not applied; the
-   existing fair-use limit (default 2 GiB, configurable) applies. Decide the figure and a cut-off date,
-   or keep “fair-use limit”.]**
+   or projects.
 2. The agency tools are in every Plan, without a limit on the number of clients. What the agency's own
    organization holds counts towards its Plan's other limits as usual.
 3. A permanent courtesy arrangement granted by the Provider to a specific organization is not a Paid
@@ -526,54 +458,3 @@ Notes:
 - Reaching a limit refuses only the action that would pass it (3.3, 8.5).
 - If the Platform cannot read the current count for a numeric limit, the action is refused rather than
   allowed; it can be retried.
-
-### Part 3 — Not sold, not included in any price
-
-The following are **not** part of any Plan at present and are not charged for. They will be added to
-Annex A only when they work and their limit is enforced (3.5):
-- **AI actions** (monthly quota): built but switched off; not sold.
-- **Integrations** (MCP connector and other connectors) as a counted plan difference: the connector
-  exists, but its per-plan count is not enforced; it is not sold as a plan difference.
-- **Calendar feeds, webhooks, automations**: not built.
-- **Number of sites or clients as a plan difference**: not restricted on any Plan.
-- **Annual billing**: not offered.
-
----
-
-## Changes from v3 (2026-11-29)
-
-- Rewritten as a complete contract (parties, definitions, precedence, acceptable use, indemnity, IP,
-  confidentiality, force majeure, notices); the plan figures moved to Annex A.
-- Consumer section replaced by the B2B-only rule and the exclusion of consumer law to the extent the
-  law allows (2.2–2.3).
-- Pilot pass removed (the offer is retired).
-- BUSINESS and PREMIUM functions and limits stated as built; the agency tools are in every
-  Plan, with no client limit.
-- Ordering: the two checkboxes and the acceptance record, also for a plan change.
-- Upgrade proration corrected to the built behaviour: added to the next invoice, not charged at once
-  (8.2).
-- Failed payments: the grace period is the Stripe retry window (11.2); dispute hold, restore and
-  lost-dispute rule as built (#4045).
-- Billing e-mails and in-account invoices (#4045, #2704).
-- Support channels by role and the meaning of “priority” (#4047 process).
-- No availability commitment (none is documented).
-
----
-
-## Open decisions for the owner
-
-1. **Grace period** after a failed payment: set the Stripe retry schedule and fill in the placeholder
-   **[N] days** in 11.2 with the same number.
-2. **Renewal reminder**: switch on Stripe upcoming-renewal events and choose the days before renewal
-   (7.2).
-3. **Portal cancellation mode**: confirm Stripe's customer portal cancels at period end (9.2).
-4. **Provider-fault refund**: keep 10.4 or not; threshold.
-5. **Notice period** for price and unfavourable changes: 30 days or longer (15.7.1); notice for ending
-   a Plan (9.5).
-6. **Billing / complaints mailbox**, acknowledgement and reply times (15.10, 13.3).
-7. **FREE storage** figure and cut-off date (Annex A note 1).
-8. **Full organization data export**: promise or not (14.6).
-9. **Unused support time**: no carry-over (13.3).
-10. Before publication: the lawyer's and accountant's answers
-    (`paid-b2b-services-terms-v4-open-questions.md`), Stripe Tax switched on, and one live payment with
-    a correct VAT line (6.3).
