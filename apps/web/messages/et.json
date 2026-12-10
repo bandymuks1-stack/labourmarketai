@@ -413,6 +413,7 @@
         "event_team_offer_terms_proposed": "Pakkumisele esitati uued tingimused",
         "event_team_offer_terms_confirmed": "Teine pool kinnitas pakkumise tingimused",
         "event_team_offer_terms_agreed": "Mõlemad pooled kinnitasid pakkumise tingimused",
+        "event_team_offer_crew_changed": "Pakkumise meeskond muutus. Kinnitage tingimused uuesti",
         "event_team_offer_withdrawn": "Teie vajadusele tehtud pakkumine võeti tagasi",
         "event_candidate_offer_received": "Agentuur pakkus teie vajadusele kandidaadi",
         "event_candidate_offer_answered": "Teie pakutud kandidaadile vastati",

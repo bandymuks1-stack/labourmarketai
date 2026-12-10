@@ -24,8 +24,8 @@ import {
 } from "@/lib/agency/bridge-actions";
 import { inviteCompanyWorkerAction } from "@/lib/company/actions";
 import {
-  answerableTermsVersionAction,
-  confirmOfferTermsAction,
+  confirmShownOfferTermsAction,
+  loadOfferTermsAction,
   nameOfferUnitAction,
   offerTeamToDemandAction,
   proposeOfferTermsAction,
@@ -33,6 +33,7 @@ import {
   startWorkFromOfferAction,
   withdrawTeamOfferAction,
 } from "@/lib/company/team-offer-actions";
+import { projectTermsVersion } from "@/lib/market/team-offer-model";
 import { renameActiveOrganization } from "@/lib/company/organization-rename";
 import { createWorkTaskForChatAction, setWorkTaskStatusForChatAction } from "@/lib/tasks/task-chat-actions";
 import { updateStageStatusAction } from "@/lib/projects/stages-actions";
@@ -568,16 +569,25 @@ export const COMPANY_EXECUTORS: {
     // The receiver's answer to a brigade / company offer — the SAME canonical
     // action the scouting page's buttons call; the RPC re-checks that the
     // caller receives this need and that the offer is still open.
-    // An accept agrees to the terms version the person can see right now
-    // (the same answerable version the offer card shows) — v2 refuses when
-    // another version is proposed by the time it runs.
-    const accepting = input.decision === "accepted";
-    const expectedVersion = accepting ? await answerableTermsVersionAction({ offerId: input.offerId }) : null;
+    // An accept carries the terms version the person was SHOWN (absent = no
+    // open terms). It is never looked up here: the database compares it, and
+    // a different open version is refused with the terms as they stand.
     const r = await respondToTeamOfferAction({
       offerId: input.offerId,
-      decision: accepting ? "accept" : "decline",
-      expectedVersion,
+      decision: input.decision === "accepted" ? "accept" : "decline",
+      expectedVersion: input.decision === "accepted" ? (input.expectedVersion ?? null) : null,
     });
+    if (r.status === "terms_changed") {
+      const now = await loadOfferTermsAction({ offerId: input.offerId });
+      const open = now.status === "ok" ? (now.versions.find((v) => v.status === "proposed") ?? null) : null;
+      return {
+        ok: false,
+        code: "terms_changed",
+        message:
+          "The offer's terms are not the version this confirmation names. Nothing was agreed. Show the person the current terms, then prepare again.",
+        currentTerms: open ? projectTermsVersion(open) : null,
+      };
+    }
     if (r.status === "ok") return { ok: true, data: { decision: input.decision, outcome: r.outcome } };
     if (r.status === "needs_migration") return { ok: false, code: "needs_migration" };
     if (r.status === "not_authorized" || r.status === "not_authed") return { ok: false, code: "not_authorized" };
@@ -639,7 +649,19 @@ export const COMPANY_EXECUTORS: {
   },
   "company.confirm-offer-terms": async (input) => {
     // Exactly the version the person was shown; a newer one refuses.
-    const r = await confirmOfferTermsAction({ offerId: input.offerId, expectedVersion: input.version });
+    // Exactly the crew, too: another crew cleared the confirmations.
+    if (!input.crewToken) {
+      return { ok: false, code: "crew_not_shown", message: "Prepare first: it shows the crew this confirmation is for. Nothing was confirmed." };
+    }
+    const r = await confirmShownOfferTermsAction({ offerId: input.offerId, expectedVersion: input.version, crewToken: input.crewToken });
+    if (r.status === "crew_changed") {
+      return {
+        ok: false,
+        code: "crew_changed",
+        message: "The supplier's crew changed after it was shown. Nothing was confirmed. Show the person the current crew, then prepare again.",
+        currentCrew: { name: r.crewName, memberCount: r.crewMemberCount },
+      };
+    }
     if (r.status === "ok") return { ok: true, data: { offerId: input.offerId, outcome: r.outcome, version: r.version } };
     return mapTeamOfferRefusal(r.status);
   },

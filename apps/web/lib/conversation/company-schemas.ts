@@ -279,6 +279,9 @@ export const companyRespondOfferSchema = z.object({
 export const companyRespondTeamOfferSchema = z.object({
   offerId: uuid,
   decision: z.enum(["accepted", "declined"]),
+  /** The terms version the person was SHOWN and agrees to. Absent = the offer
+   *  had no open terms. An accept is refused when it is not the current one. */
+  expectedVersion: z.number().int().min(1).nullable().optional(),
 });
 
 /** A work package (task) on the company's project, by sentence — the shape

@@ -166,6 +166,10 @@ export async function loadOfferProgress(offerId: string): Promise<ReadResult<Off
   return readRows("team_demand_offer_progress_v1", { p_offer_id: offerId }, parseOfferProgress);
 }
 
+/** A step that can truly happen again on the same version (confirm, crew
+ *  change, confirm): the database says when it did, so each is its own notice. */
+const freshFact = () => Date.now().toString(36);
+
 const MISSING_FN = new Set(["42883", "PGRST202"]);
 const missingFn = (error: unknown) => MISSING_FN.has(((error as { code?: string } | null)?.code) ?? "");
 
@@ -186,7 +190,7 @@ export async function confirmOfferTerms(
   const outcome = d.outcome === "agreed" || d.outcome === "already_confirmed" ? d.outcome : d.outcome === "confirmed" ? "confirmed" : null;
   if (!outcome || typeof d.version !== "number") return { status: "error" };
   if (outcome !== "already_confirmed") {
-    await announceOfferChange(ctx, offerId, outcome === "agreed" ? "terms_agreed" : "terms_confirmed", d.version);
+    await announceOfferChange(ctx, offerId, outcome === "agreed" ? "terms_agreed" : "terms_confirmed", d.version, freshFact());
   }
   return { status: "ok", outcome, version: d.version };
 }
@@ -205,6 +209,10 @@ export async function nameOfferUnit(
   if (error) return { status: offerRefusalOf(error) };
   const d = data as { outcome?: unknown; confirmations_cleared?: unknown } | null;
   const outcome = d?.outcome;
+  // Both confirmations are gone: the other side must hear it has to confirm again.
+  if (outcome === "named" && d?.confirmations_cleared === true) {
+    await announceOfferChange(ctx, offerId, "crew_changed", null, freshFact());
+  }
   return outcome === "named" || outcome === "unchanged"
     ? { status: "ok", outcome, confirmationsCleared: d?.confirmations_cleared === true }
     : { status: "error" };

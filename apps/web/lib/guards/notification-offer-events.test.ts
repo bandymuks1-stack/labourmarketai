@@ -310,7 +310,7 @@ describe("rides the existing store, with no grant", () => {
     // ids and the closed change word only; the supplier's row carries no need id
     expect(store[0].metadata).toEqual({ decision: "terms_proposed", requestId: NEED });
     expect(store[3].metadata).toEqual({ decision: "terms_confirmed" });
-    for (const change of ["terms_proposed", "terms_confirmed", "terms_agreed", "withdrawn"]) {
+    for (const change of ["terms_proposed", "terms_confirmed", "terms_agreed", "crew_changed", "withdrawn"]) {
       const type = notificationRenderedType("team_offer_received", { decision: change });
       expect(type).toBe(`event_team_offer_${change}`);
       expect(durableNotificationRole(type, "worker")).toBe("company");
@@ -321,6 +321,18 @@ describe("rides the existing store, with no grant", () => {
     // a withdrawn offer has no card left: the notice opens the need
     expect(notificationEventHref("team_demand_offer", { requestId: NEED, decision: "withdrawn" }, OFFER))
       .toBe(`/dashboard/company/scouting?request=${NEED}`);
+  });
+
+  it("a confirmation that happens again on the same version is a new notice", async () => {
+    const facts = { offerId: OFFER, requestId: NEED, recipientProfileId: OWNER, actorProfileId: AGENT, to: "client" } as const;
+    await emitTeamOfferChangeNotification({ ...facts, change: "terms_confirmed", version: 2, occurrence: "a1" });
+    await emitTeamOfferChangeNotification({ ...facts, change: "crew_changed", version: null, occurrence: "a2" });
+    await emitTeamOfferChangeNotification({ ...facts, change: "terms_confirmed", version: 2, occurrence: "a3" });
+    expect(store.map((r) => r.dedupe_key)).toEqual([
+      `team_offer_received:${OFFER}:terms_confirmed-2-a1`,
+      `team_offer_received:${OFFER}:crew_changed-a2`,
+      `team_offer_received:${OFFER}:terms_confirmed-2-a3`,
+    ]);
   });
 
   it("an employer reading an offer as a worker is pointed at the company side", () => {

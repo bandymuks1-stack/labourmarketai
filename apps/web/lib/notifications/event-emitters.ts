@@ -3180,6 +3180,8 @@ export async function emitTeamOfferChangeNotification(facts: {
   readonly to: "client" | "supplier";
   readonly change: TeamOfferChange;
   readonly version: number | null;
+  /** Set when the same change can truly recur on one version. */
+  readonly occurrence?: string;
   readonly requestId: string | null;
   readonly recipientProfileId: string | null;
   readonly actorProfileId: string;
@@ -3190,7 +3192,7 @@ export async function emitTeamOfferChangeNotification(facts: {
     entityType,
     { kind: "team", offerId: facts.offerId, recipientProfileId: facts.recipientProfileId, actorProfileId: facts.actorProfileId },
     { decision: facts.change, ...(facts.to === "client" && facts.requestId ? { requestId: facts.requestId } : {}) },
-    `${facts.change}${facts.version === null ? "" : `-${facts.version}`}`,
+    [facts.change, facts.version, facts.occurrence].filter((x) => x !== null && x !== undefined).join("-"),
   );
 }
 

@@ -38,6 +38,7 @@ vi.mock("@/lib/company/employer-company-context", () => ({
 const listOfferableDemand = vi.fn();
 const listSentOffers = vi.fn();
 const listOfferTerms = vi.fn();
+const loadOfferProgress = vi.fn();
 // The ONE offer-thread opener (web button + web chat): party gate inside.
 const openThread = vi.fn(async (..._a: unknown[]): Promise<{ route: string | null }> => ({ route: null }));
 vi.mock("@/lib/company/team-offer-conversation", () => ({
@@ -52,6 +53,7 @@ vi.mock("@/lib/company/team-offer", () => ({
   listOfferableDemand: (...a: unknown[]) => listOfferableDemand(...a),
   listSentOffers: (...a: unknown[]) => listSentOffers(...a),
   listOfferTerms: (...a: unknown[]) => listOfferTerms(...a),
+  loadOfferProgress: (...a: unknown[]) => loadOfferProgress(...a),
 }));
 
 import { runAsBearerCaller } from "@/lib/api/bearer-caller-scope";
@@ -485,8 +487,104 @@ describe("organization_offer.progress.get — the way to work", () => {
     const input = { offerId: OFFER, projectId: REQUEST };
     await inScope(() => runCapability("organization_offer.start_work.prepare", bearer, input));
     expect(prepare).toHaveBeenCalledWith("company.start-offer-work", input);
+    loadOfferProgress.mockResolvedValue({ status: "ok", rows: [{ unitNamed: false, unitName: null, unitMemberCount: 0 }] });
     await inScope(() => runCapability("organization_offer.terms_confirm.prepare", bearer, { offerId: OFFER, version: 2 }));
-    expect(prepare).toHaveBeenCalledWith("company.confirm-offer-terms", { offerId: OFFER, version: 2 });
+    expect(prepare).toHaveBeenCalledWith("company.confirm-offer-terms", { offerId: OFFER, version: 2, crewToken: "crew:none" });
     expect(dispatch).not.toHaveBeenCalled();
+  });
+});
+
+describe("answering a received offer: the terms are shown before they are agreed", () => {
+  const terms = (over: Record<string, unknown> = {}) => ({
+    version: 2, status: "proposed", mine: false, proposedSide: "supplier", capacity: 4, rateText: "24 EUR/h", ...over,
+  });
+  const answer = (input: Record<string, unknown>) =>
+    inScope(() => runCapability("company.respond-team-offer.prepare", bearer, input));
+
+  it("the tool names already connected clients use are unchanged", () => {
+    const ids = exposedCapabilities().map((c) => c.id);
+    expect(ids).toContain("company.respond-team-offer.prepare");
+    expect(ids).toContain("company.respond-team-offer.confirm");
+  });
+
+  it("prepare returns the open terms and signs their version, whatever the client sent", async () => {
+    listOfferTerms.mockResolvedValue({ status: "ok", rows: [terms()] });
+    const r = await answer({ offerId: OFFER, decision: "accepted", expectedVersion: 1 });
+    const input = { offerId: OFFER, decision: "accepted", expectedVersion: 2 };
+    expect(prepare).toHaveBeenCalledWith("company.respond-team-offer", input);
+    expect(r).toMatchObject({ ok: true, data: { input, termsVersion: 2, currentTerms: { version: 2, rateText: "24 EUR/h" } } });
+  });
+
+  it("confirm carries that version, and a refusal brings the new terms", async () => {
+    dispatch.mockResolvedValueOnce({ ok: false, code: "terms_changed", currentTerms: { version: 3 } });
+    const input = { offerId: OFFER, decision: "accepted", expectedVersion: 2 };
+    const r = await inScope(() =>
+      runCapability("company.respond-team-offer.confirm", bearer, { input, confirmationToken: "tok-0123456789" }),
+    );
+    expect(dispatch.mock.calls[0]![1]).toEqual(input);
+    expect(r).toMatchObject({ ok: false, code: "terms_changed", currentTerms: { version: 3 } });
+  });
+
+  it("no terms: says so; own proposal or an unreadable read: no token", async () => {
+    listOfferTerms.mockResolvedValueOnce({ status: "ok", rows: [] });
+    expect(await answer({ offerId: OFFER, decision: "accepted" })).toMatchObject({ ok: true, data: { currentTerms: null, termsVersion: null } });
+    prepare.mockClear();
+    listOfferTerms.mockResolvedValueOnce({ status: "ok", rows: [terms({ mine: true })] });
+    expect(await answer({ offerId: OFFER, decision: "accepted" })).toMatchObject({ ok: false, code: "awaiting_other_side" });
+    listOfferTerms.mockResolvedValueOnce({ status: "unavailable" });
+    expect(await answer({ offerId: OFFER, decision: "accepted" })).toMatchObject({ ok: false, code: "unavailable" });
+    expect(prepare).not.toHaveBeenCalled();
+  });
+
+  it("a decline needs no terms", async () => {
+    expect(await answer({ offerId: OFFER, decision: "declined" })).toMatchObject({ ok: true });
+    expect(listOfferTerms).not.toHaveBeenCalled();
+  });
+});
+
+describe("confirming terms names the crew that was shown; texts match behaviour", () => {
+  const progress = (over: Record<string, unknown> = {}) => ({
+    mySide: "receiver", offerKind: "organization", status: "accepted", unitNamed: true, unitName: "North crew",
+    unitMemberCount: 5, latestVersion: 2, supplierConfirmed: true, receiverConfirmed: false, agreed: false, ...over,
+  });
+
+  it("prepare shows the crew and signs it into the input", async () => {
+    loadOfferProgress.mockResolvedValue({ status: "ok", rows: [progress()] });
+    const r = await inScope(() =>
+      runCapability("organization_offer.terms_confirm.prepare", bearer, { offerId: OFFER, version: 2 }),
+    );
+    const input = { offerId: OFFER, version: 2, crewToken: "crew:5:North crew" };
+    expect(prepare).toHaveBeenCalledWith("company.confirm-offer-terms", input);
+    expect(r).toMatchObject({ ok: true, data: { input, crewName: "North crew", crewMemberCount: 5 } });
+  });
+
+  it("no token when the offer is not the caller's", async () => {
+    loadOfferProgress.mockResolvedValue({ status: "ok", rows: [] });
+    const r = await inScope(() =>
+      runCapability("organization_offer.terms_confirm.prepare", bearer, { offerId: OFFER, version: 2 }),
+    );
+    expect(r).toMatchObject({ ok: false, code: "not_authorized" });
+    expect(prepare).not.toHaveBeenCalled();
+  });
+
+  it("progress carries crew name and size, and an unreadable project list is not an empty one", async () => {
+    const call = () => inScope(() => runCapability("organization_offer.progress.get", bearer, { offerId: OFFER }));
+    loadOfferProgressAction.mockResolvedValueOnce({ status: "ok", progress: progress(), crews: [], projects: null });
+    expect(await call()).toMatchObject({ ok: true, data: { crewName: "North crew", crewMemberCount: 5, projects: [], notRead: ["projects"] } });
+    loadOfferProgressAction.mockResolvedValueOnce({ status: "ok", progress: progress(), crews: [], projects: [] });
+    expect((await call() as { data: object }).data).not.toHaveProperty("notRead");
+  });
+
+  it("tools on any offer the caller is a party to do not claim the active workspace; crew naming overwrites", () => {
+    const by = new Map(exposedCapabilities().map((c) => [c.id, c]));
+    for (const id of ["company.respond-team-offer", "organization_offer.terms_propose", "organization_offer.withdraw", "organization_offer.terms_confirm", "organization_offer.crew_name"]) {
+      for (const step of ["prepare", "confirm"]) {
+        const text = by.get(`${id}.${step}`)!.description;
+        expect(text, id).toContain("any offer the caller is a party to");
+        expect(text, id).not.toContain("Acts in the caller's ACTIVE workspace");
+      }
+    }
+    expect(by.get("organization_offer.start_work.confirm")!.description).toContain("ACTIVE workspace");
+    expect(by.get("organization_offer.crew_name.confirm")!.annotations.destructiveHint).toBe(true);
   });
 });

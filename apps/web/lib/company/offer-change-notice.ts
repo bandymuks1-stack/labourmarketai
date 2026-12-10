@@ -11,8 +11,8 @@ function db(client: SupabaseClient): any {
 }
 
 /**
- * The other party hears that the offer CHANGED (new terms, a confirmation, a
- * withdrawal). Awaited, never fails the write. The recipient comes from the
+ * The other party hears that the offer CHANGED (new terms, a confirmation, another
+ * crew, a withdrawal). Awaited, never fails the write. The recipient comes from the
  * party-gated read the offer's own thread uses (`team_offer_thread_party_v1`,
  * under the caller's session: rows only for a party); the id addresses one
  * notification row and is never returned to the client (decision 0033).
@@ -22,6 +22,7 @@ export async function announceOfferChange(
   offerId: string,
   change: TeamOfferChange,
   version: number | null,
+  occurrence?: string,
 ): Promise<void> {
   try {
     const { data: rows } = await db(ctx.supabase).rpc("team_offer_thread_party_v1", { p_offer_id: offerId });
@@ -40,6 +41,7 @@ export async function announceOfferChange(
       to: party.side === "supplier" ? "client" : "supplier",
       change,
       version,
+      occurrence,
       requestId,
       recipientProfileId: typeof party.counterpart_profile_id === "string" ? party.counterpart_profile_id : null,
       actorProfileId: ctx.userId,

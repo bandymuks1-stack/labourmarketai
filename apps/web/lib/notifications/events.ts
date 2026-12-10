@@ -539,7 +539,7 @@ export const OFFER_DECISIONS = ["accepted", "declined"] as const;
 /** What changed on a live team / company offer, carried as `decision` on the
  *  two existing team-offer types (no new stored type): rendered as
  *  `event_team_offer_<change>`, so the bell says exactly what happened. */
-export const TEAM_OFFER_CHANGES = ["terms_proposed", "terms_confirmed", "terms_agreed", "withdrawn"] as const;
+export const TEAM_OFFER_CHANGES = ["terms_proposed", "terms_confirmed", "terms_agreed", "crew_changed", "withdrawn"] as const;
 export type TeamOfferChange = (typeof TEAM_OFFER_CHANGES)[number];
 
 export const JOURNAL_REVIEW_DECISIONS = [

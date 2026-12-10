@@ -5152,6 +5152,7 @@
         "event_team_offer_terms_proposed": "Der er foreslået nye vilkår for et tilbud",
         "event_team_offer_terms_confirmed": "Den anden part har bekræftet vilkårene for et tilbud",
         "event_team_offer_terms_agreed": "Begge parter har bekræftet vilkårene for et tilbud",
+        "event_team_offer_crew_changed": "Holdet i et tilbud er ændret. Bekræft vilkårene igen",
         "event_team_offer_withdrawn": "Et tilbud til dit behov er trukket tilbage",
         "event_candidate_offer_received": "Et bureau har foreslået en kandidat til dit behov",
         "event_candidate_offer_answered": "Den kandidat, du foreslog, er besvaret",

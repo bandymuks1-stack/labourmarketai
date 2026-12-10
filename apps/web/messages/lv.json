@@ -413,6 +413,7 @@
         "event_team_offer_terms_proposed": "Piedāvājumam ierosināti jauni nosacījumi",
         "event_team_offer_terms_confirmed": "Otra puse apstiprināja piedāvājuma nosacījumus",
         "event_team_offer_terms_agreed": "Abas puses apstiprināja piedāvājuma nosacījumus",
+        "event_team_offer_crew_changed": "Piedāvājumā mainīta brigāde. Apstipriniet nosacījumus vēlreiz",
         "event_team_offer_withdrawn": "Piedāvājums jūsu vajadzībai ir atsaukts",
         "event_candidate_offer_received": "Aģentūra piedāvāja kandidātu jūsu vajadzībai",
         "event_candidate_offer_answered": "Uz jūsu piedāvāto kandidātu ir atbildēts",

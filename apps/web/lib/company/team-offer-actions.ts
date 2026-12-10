@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
-import { requireEmployerCompany } from "@/lib/company/employer-company-context";
+import { isEmployerContextFailure, requireEmployerCompany } from "@/lib/company/employer-company-context";
+import { offerProjectRefusal } from "@/lib/company/offer-need-scope";
 import { hasOrganizationCapability } from "@/lib/company/role-capabilities";
-import { listManagedProjects } from "@/lib/projects/projects";
+import { listManagedProjectsResult } from "@/lib/projects/projects";
 import { insertProjectForCompany, rollbackCreatedProject } from "@/lib/projects/create-project-core";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { listActiveCompanyWorkers } from "@/lib/company/company-workers";
@@ -31,8 +32,8 @@ import {
   withdrawTeamOffer,
 } from "@/lib/company/team-offer";
 import {
-  answerableTerms,
   normalizeTermsInput,
+  offerCrewToken,
   startWorkBlockers,
   type OfferCandidate,
   type MyOfferCandidacy,
@@ -102,13 +103,6 @@ export async function loadOfferTermsAction(input: { offerId: string }): Promise<
   return r.status === "ok" ? { status: "ok", versions: r.rows } : { status: r.status };
 }
 
-/** The terms version the person can answer right now (the same
- *  `answerableTerms` the offer card shows); null when there is none. */
-export async function answerableTermsVersionAction(input: { offerId: string }): Promise<number | null> {
-  const r = await loadOfferTermsAction(input);
-  return r.status === "ok" ? (answerableTerms(r.versions)?.version ?? null) : null;
-}
-
 export async function withdrawTeamOfferAction(input: { offerId: string }) {
   if (!UUID.test(input.offerId)) return BAD;
   const result = await withdrawTeamOffer(input.offerId);
@@ -130,6 +124,14 @@ export async function respondToTeamOfferAction(input: {
   return result;
 }
 
+/** The work may start only where the NEED is: never A's need into B. */
+async function projectRefusalOf(organizationId: string | null, offerId: string, projectId: string | null) {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return "not_authed" as const;
+  return offerProjectRefusal(supabase, data.user.id, organizationId, offerId, projectId);
+}
+
 export async function handOffTeamOfferAction(input: {
   offerId: string;
   projectId: string;
@@ -138,6 +140,9 @@ export async function handOffTeamOfferAction(input: {
 }) {
   if (!UUID.test(input.offerId) || !UUID.test(input.projectId)) return BAD;
   if (!optionalId(input.workObjectId) || !optionalId(input.taskId)) return BAD;
+  const company = await requireEmployerCompany();
+  const refused = await projectRefusalOf(company.ok ? company.organizationId : null, input.offerId, input.projectId);
+  if (refused) return { status: refused };
   const result = await handOffTeamOffer({
     offerId: input.offerId,
     projectId: input.projectId,
@@ -180,6 +185,24 @@ export async function confirmOfferTermsAction(input: { offerId: string; expected
   return result;
 }
 
+/**
+ * Confirm a terms version together with the CREW the person was shown (the
+ * assistant's door). Naming another crew clears both confirmations, so a
+ * confirmation must never land on a crew nobody saw. The database checks the
+ * version atomically; the crew is checked here, just before it.
+ */
+export async function confirmShownOfferTermsAction(input: { offerId: string; expectedVersion: number; crewToken: string }) {
+  if (!UUID.test(input.offerId)) return BAD;
+  const r = await loadOfferProgress(input.offerId);
+  if (r.status !== "ok") return BAD;
+  const progress = r.rows[0];
+  if (!progress) return { status: "not_authorized" as const };
+  if (offerCrewToken(progress) !== input.crewToken) {
+    return { status: "crew_changed" as const, crewName: progress.unitName, crewMemberCount: progress.unitMemberCount };
+  }
+  return confirmOfferTermsAction({ offerId: input.offerId, expectedVersion: input.expectedVersion });
+}
+
 export async function nameOfferUnitAction(input: { offerId: string; unitTeamOrgId: string }) {
   if (!UUID.test(input.offerId) || !UUID.test(input.unitTeamOrgId)) return BAD;
   const result = await nameOfferUnit(input.offerId, input.unitTeamOrgId);
@@ -188,7 +211,8 @@ export async function nameOfferUnitAction(input: { offerId: string; unitTeamOrgI
 }
 
 export type OfferProgressData =
-  | { status: "ok"; progress: OfferProgress; crews: readonly { id: string; name: string; memberCount: number }[]; projects: readonly { id: string; title: string }[] }
+  | { status: "ok"; progress: OfferProgress; crews: readonly { id: string; name: string; memberCount: number }[]; /** null = could not be read (never shown as "none"). */
+      projects: readonly { id: string; title: string }[] | null }
   | { status: "needs_migration" | "unavailable" | "error" };
 
 /** Where the offer stands; for the supplier also the crews it may name, for
@@ -211,11 +235,13 @@ export async function loadOfferProgressAction(input: { offerId: string }): Promi
 }
 
 /** The acting company's own unfinished projects (the projects page's read). */
-async function ownOpenProjects(): Promise<{ id: string; title: string }[]> {
+async function ownOpenProjects(): Promise<{ id: string; title: string }[] | null> {
   const company = await requireEmployerCompany();
-  if (!company.ok || !hasOrganizationCapability(company.role, "manage-projects")) return [];
-  const projects = await listManagedProjects({ organizationId: company.organizationId });
-  return projects
+  if (!company.ok) return isEmployerContextFailure(company.reason) ? null : [];
+  if (!hasOrganizationCapability(company.role, "manage-projects")) return [];
+  const projects = await listManagedProjectsResult({ organizationId: company.organizationId });
+  if (projects.status !== "ok") return null;
+  return projects.rows
     .filter((p) => p.status !== "completed")
     .map((p) => ({ id: p.id, title: p.title ?? p.id.slice(0, 8) }));
 }
@@ -252,15 +278,26 @@ export async function startWorkFromOfferAction(input: { offerId: string; title?:
   if (before.status === "ok" && before.rows[0]) {
     const blockers = startWorkBlockers(before.rows[0]);
     if (blockers.length > 0) return { status: blockers[0]! };
-    if (before.rows[0].status !== "accepted") return { status: "offer_not_accepted" };
+    // A repeated start on the chosen project answers with that project below.
+    const { status } = before.rows[0];
+    if (status !== "accepted" && !(status === "assigned" && input.projectId)) return { status: "offer_not_accepted" };
   }
   const company = await requireEmployerCompany();
   if (!company.ok) return { status: "no_company" };
   if (!hasOrganizationCapability(company.role, "manage-projects")) return { status: "not_authorized" };
+  const refused = await projectRefusalOf(company.organizationId, input.offerId, input.projectId || null);
+  if (refused) return { status: refused };
   if (input.projectId) {
     const handed = await handOffTeamOffer({ offerId: input.offerId, projectId: input.projectId });
     if (handed.status !== "ok") return { status: handed.status };
-    if (handed.outcome === "already_assigned") return { status: "already_started" };
+    // "Already assigned" is success when it is THIS project (the crew worked
+    // there before, or the start was repeated); only another one refuses.
+    if (
+      handed.outcome === "already_assigned" &&
+      (await loadAssignedProjectAction({ assignmentId: handed.assignmentId })) !== input.projectId
+    ) {
+      return { status: "already_started" };
+    }
     revalidatePath("/", "layout");
     return { status: "ok", projectId: input.projectId };
   }

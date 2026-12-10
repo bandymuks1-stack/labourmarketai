@@ -3,8 +3,8 @@ import { z } from "zod";
 import type { ExecResult } from "@/lib/conversation/executor-contract";
 import {
   answerableTerms,
+  projectTermsVersion,
   startWorkBlockers,
-  type OfferTermsVersion,
   type OfferableDemand,
   type SentTeamOffer,
 } from "@/lib/market/team-offer-model";
@@ -94,27 +94,6 @@ export function projectSentOffer(o: SentTeamOffer) {
     status: o.status,
     offeredAt: o.offeredAt,
     respondedAt: o.respondedAt,
-  };
-}
-
-/** One version of an offer's terms: the side that wrote it, never a person. */
-export function projectTermsVersion(v: OfferTermsVersion) {
-  return {
-    version: v.version,
-    proposedBy: v.proposedSide,
-    yours: v.mine,
-    status: v.status,
-    capacity: v.capacity,
-    rateText: v.rateText,
-    startDate: v.startDate,
-    endDate: v.endDate,
-    scopeText: v.scopeText,
-    conditionsText: v.conditionsText,
-    placeText: v.placeText,
-    supplierConfirmed: v.supplierConfirmed,
-    receiverConfirmed: v.receiverConfirmed,
-    createdAt: v.createdAt,
-    decidedAt: v.decidedAt,
   };
 }
 
@@ -276,10 +255,10 @@ const progressGet = read(
   "Where one offer stands on the way to work",
   "Where ONE offer stands between agreement and the start of work, for either party: your side (supplier / " +
     "receiver), the offer's status, the latest terms version and whether each side confirmed it (both = agreed), " +
-    "and whether the supplier named its crew. `missing` lists what still blocks the start (terms_not_agreed, " +
+    "and whether the supplier named its crew (crewName, crewMemberCount). `missing` lists what still blocks the start (terms_not_agreed, " +
     "unit_not_named). The supplier also gets `crews`, its own crews it may name (for " +
     "organization_offer_crew_name_prepare); the client also gets `projects`, its own open projects the work could " +
-    "start on (for organization_offer_start_work_prepare). No worker is named. Anyone who is not a party gets nothing.",
+    "start on (for organization_offer_start_work_prepare); `notRead` names a list that could not be read, which is not an empty one. No worker is named. Anyone who is not a party gets nothing.",
   z.object({ offerId: z.string().uuid() }).strict(),
   async ({ offerId }) => {
     const { loadOfferProgressAction } = await import("@/lib/company/team-offer-actions");
@@ -298,9 +277,12 @@ const progressGet = read(
         receiverConfirmed: p.receiverConfirmed,
         agreed: p.agreed,
         crewNamed: p.unitNamed,
+        crewName: p.unitNamed ? p.unitName : null,
+        crewMemberCount: p.unitNamed ? p.unitMemberCount : null,
         missing: p.status === "assigned" ? [] : [...startWorkBlockers(p)],
         crews: r.crews.map((c) => ({ crewId: c.id, name: c.name, memberCount: c.memberCount })),
-        projects: r.projects.map((x) => ({ projectId: x.id, title: x.title })),
+        projects: (r.projects ?? []).map((x) => ({ projectId: x.id, title: x.title })),
+        ...(r.projects === null ? { notRead: ["projects"] } : {}),
       },
     };
   },
@@ -339,7 +321,7 @@ const startWorkPair = bridgeConversationActionAs("company.start-offer-work", {
   confirmId: "organization_offer.start_work.confirm",
   description:
     "The CLIENT starts the work of an accepted company offer: the supplier's named crew is put on ONE of the client's " +
-    "own projects. Pass `projectId` (from organization_offer_progress_get) for an existing project, or `projectTitle` " +
+    "own projects, in the active workspace, which must be the one the need belongs to. Pass `projectId` (from organization_offer_progress_get) for an existing project, or `projectTitle` " +
     "to create a new one; ask the person which. Refused with terms_not_agreed or unit_not_named until both sides " +
     "confirmed the terms and the crew is named. Needs the right to manage projects.",
 });

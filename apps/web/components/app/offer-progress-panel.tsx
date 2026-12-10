@@ -151,7 +151,9 @@ export function OfferProgressPanel({
             ) : (
               <div className="flex flex-col gap-2" data-testid={`offer-progress-start-${offerId}`}>
                 <p className="text-text-secondary">{t("startIntro")}</p>
-                {data.projects.length > 0 ? (
+                {data.projects === null ? (
+                  <p className="text-state-danger" role="status">{t("projectsUnread")}</p>
+                ) : data.projects.length > 0 ? (
                   <label className="flex flex-col gap-1 text-text-secondary" htmlFor={`${uid}-project`}>
                     {t("projectLabel")}
                     <Select id={`${uid}-project`} value={projectChoice} onChange={(e) => setProjectChoice(e.target.value)}

@@ -44,7 +44,12 @@ export const companyWithdrawTeamOfferSchema = z.object({ offerId: uuid }).strict
 
 /** Confirm ONE terms version the person has read. */
 export const companyConfirmOfferTermsSchema = z
-  .object({ offerId: uuid, version: z.number().int().min(1) })
+  .object({
+    offerId: uuid,
+    version: z.number().int().min(1),
+    /** The crew the person was shown; the PREPARE step fills it in. */
+    crewToken: z.string().min(1).max(300).optional(),
+  })
   .strict();
 
 /** The supplier names one of its own crews. */

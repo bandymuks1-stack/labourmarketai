@@ -343,6 +343,7 @@ const ORG_SIDE_EVENT_TYPES: ReadonlySet<string> = new Set([
   "event_team_offer_terms_proposed",
   "event_team_offer_terms_confirmed",
   "event_team_offer_terms_agreed",
+  "event_team_offer_crew_changed",
   "event_team_offer_withdrawn",
   "event_candidate_offer_received",
   "event_candidate_offer_answered",

@@ -27,16 +27,18 @@ vi.mock("@/lib/company/organization-rename", () => ({ renameActiveOrganization: 
 const offerTeamToDemandAction = vi.fn();
 const proposeOfferTermsAction = vi.fn();
 const withdrawTeamOfferAction = vi.fn();
-const confirmOfferTermsAction = vi.fn();
+const confirmShownOfferTermsAction = vi.fn();
 const nameOfferUnitAction = vi.fn();
 const startWorkFromOfferAction = vi.fn();
+const respondToTeamOfferAction = vi.fn();
+const loadOfferTermsAction = vi.fn();
 vi.mock("@/lib/company/team-offer-actions", () => ({
   offerTeamToDemandAction: (...a: unknown[]) => offerTeamToDemandAction(...a),
   proposeOfferTermsAction: (...a: unknown[]) => proposeOfferTermsAction(...a),
-  respondToTeamOfferAction: vi.fn(),
-  answerableTermsVersionAction: vi.fn(),
+  respondToTeamOfferAction: (...a: unknown[]) => respondToTeamOfferAction(...a),
+  loadOfferTermsAction: (...a: unknown[]) => loadOfferTermsAction(...a),
   withdrawTeamOfferAction: (...a: unknown[]) => withdrawTeamOfferAction(...a),
-  confirmOfferTermsAction: (...a: unknown[]) => confirmOfferTermsAction(...a),
+  confirmShownOfferTermsAction: (...a: unknown[]) => confirmShownOfferTermsAction(...a),
   nameOfferUnitAction: (...a: unknown[]) => nameOfferUnitAction(...a),
   startWorkFromOfferAction: (...a: unknown[]) => startWorkFromOfferAction(...a),
 }));
@@ -58,6 +60,26 @@ beforeEach(() => {
   offerTeamToDemandAction.mockReset();
   proposeOfferTermsAction.mockReset();
   employer = { ok: true, companyId: "co-1", organizationId: "org-1", organizationName: "Construction Org", role: "manager" };
+});
+
+describe("company.respond-team-offer: only terms the person was shown", () => {
+  const V3 = { version: 3, status: "proposed", mine: false, proposedSide: "supplier", capacity: 4, rateText: "26 EUR/h" };
+
+  it("passes on exactly the version the confirmation carries and never looks one up", async () => {
+    respondToTeamOfferAction.mockReset().mockResolvedValue({ status: "ok", outcome: "accepted" });
+    loadOfferTermsAction.mockReset();
+    await COMPANY_EXECUTORS["company.respond-team-offer"]({ offerId: OFFER, decision: "accepted", expectedVersion: 2 }, ctx);
+    expect(respondToTeamOfferAction).toHaveBeenCalledWith({ offerId: OFFER, decision: "accept", expectedVersion: 2 });
+    expect(loadOfferTermsAction).not.toHaveBeenCalled();
+  });
+
+  it.each([2, undefined])("terms changed (confirmation names %s): refused, with the new terms", async (expectedVersion) => {
+    respondToTeamOfferAction.mockReset().mockResolvedValue({ status: "terms_changed" });
+    loadOfferTermsAction.mockReset().mockResolvedValue({ status: "ok", versions: [V3] });
+    const r = await COMPANY_EXECUTORS["company.respond-team-offer"]({ offerId: OFFER, decision: "accepted", expectedVersion }, ctx);
+    expect(respondToTeamOfferAction).toHaveBeenCalledTimes(1);
+    expect(r).toMatchObject({ ok: false, code: "terms_changed", currentTerms: { version: 3, rateText: "26 EUR/h" } });
+  });
 });
 
 describe("company.offer-organization", () => {
@@ -152,11 +174,11 @@ describe("the offer carried on to work", () => {
   });
 
   it("confirm passes exactly the version the person read; a newer one is refused", async () => {
-    confirmOfferTermsAction.mockResolvedValue({ status: "terms_changed" });
-    expect(await COMPANY_EXECUTORS["company.confirm-offer-terms"]({ offerId: OFFER, version: 2 }, ctx)).toMatchObject({
+    confirmShownOfferTermsAction.mockResolvedValue({ status: "terms_changed" });
+    expect(await COMPANY_EXECUTORS["company.confirm-offer-terms"]({ offerId: OFFER, version: 2, crewToken: "crew:none" }, ctx)).toMatchObject({
       ok: false, message: "terms_changed",
     });
-    expect(confirmOfferTermsAction).toHaveBeenCalledWith({ offerId: OFFER, expectedVersion: 2 });
+    expect(confirmShownOfferTermsAction).toHaveBeenCalledWith({ offerId: OFFER, expectedVersion: 2, crewToken: "crew:none" });
   });
 
   it("start work uses the chosen project, or a new one, and never guesses", async () => {

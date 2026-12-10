@@ -11,6 +11,7 @@ import { ENGAGEMENT_ACTION_SCHEMAS } from "@/lib/engagements/engagement-schemas"
 import type { ExecResult } from "@/lib/conversation/executor-contract";
 import enMessages from "@/messages/en.json";
 
+import { OFFER_PREPARES } from "./team-offer-answer";
 import type { CapabilityAnnotations, CapabilityCaller, CapabilityDescriptor } from "./contract";
 
 /**
@@ -98,7 +99,20 @@ export const OVERWRITES: ReadonlySet<string> = new Set([
   "company.enable-journal-review",
   "company.rename-organization",
   "company.move-worker", // ends the previous assignment
+  "company.name-offer-crew", // replaces the named crew and clears both confirmations
   "engagement.end", // final: an ended engagement cannot be reopened
+]);
+
+/**
+ * Actions on ONE offer, authorized by the database by which PARTY of that
+ * offer the caller is - not by the active workspace. Their tool text says so.
+ */
+export const PARTY_SCOPED: ReadonlySet<string> = new Set([
+  "company.respond-team-offer",
+  "company.propose-offer-terms",
+  "company.withdraw-team-offer",
+  "company.confirm-offer-terms",
+  "company.name-offer-crew",
 ]);
 
 /** Actions that send an e-mail to someone outside the product. */
@@ -246,10 +260,14 @@ function bridgeOne(
   const label = englishText(action.labelKey) ?? action.id;
   const description = naming?.description ?? englishText(action.descriptionKey) ?? "";
   const overwrites = OVERWRITES.has(action.id);
+  const offerPrepare = OFFER_PREPARES[action.id];
   const openWorld = SENDS_EMAIL.has(action.id);
   const sameAsWeb =
     `The SAME action, validation, role gate and confirmation as the LabourMarket.ai web chat action "${action.id}" ` +
-    `(web screen: ${action.advancedRoute}). Acts in the caller's ACTIVE workspace (see context_list).`;
+    `(web screen: ${action.advancedRoute}). ` +
+    (PARTY_SCOPED.has(action.id)
+      ? "Acts on the offer named by its id: any offer the caller is a party to, whichever workspace is active (the role is checked in the active one)."
+      : "Acts in the caller's ACTIVE workspace (see context_list).");
 
   if (!NEEDS_CONFIRMATION.has(action.confirmation)) {
     const annotations: CapabilityAnnotations = {
@@ -304,7 +322,9 @@ function bridgeOne(
       description:
         `${label}. ${description} ${strength} This PREPARE step validates the input, checks the caller's role in the ` +
         `active workspace and returns a one-time confirmation token bound to the current state. NOTHING is written. ` +
-        `Show the person what will happen, then call ${confirmToolName} with {input, confirmationToken}. ${sameAsWeb} ${roleText(action)}`,
+        `Show the person what will happen, then call ${confirmToolName} with {input, confirmationToken}. ` +
+        (offerPrepare ? `${offerPrepare.prepareNote} ` : "") +
+        `${sameAsWeb} ${roleText(action)}`,
       exposed: true,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       inputSchema: schema,
@@ -312,7 +332,14 @@ function bridgeOne(
         const refused = await scopedCallerRefusal(caller);
         if (refused) return refused;
         const { prepareConfirmationAction } = await import("@/lib/conversation/dispatch");
-        const actionInput = unwrap(input);
+        let actionInput = unwrap(input);
+        let shown: Record<string, unknown> = {};
+        if (offerPrepare) {
+          const offer = await offerPrepare.read(actionInput);
+          if (!offer.ok) return offer;
+          actionInput = offer.input;
+          shown = offer.shown;
+        }
         const r = await prepareConfirmationAction(action.id, actionInput);
         if (!r.ok) return withMessage({ ok: false, code: r.code });
         return {
@@ -321,8 +348,9 @@ function bridgeOne(
             action: action.id,
             label,
             tier: action.confirmation,
-            actingIn: await activeWorkspaceLabel(),
+            actingIn: PARTY_SCOPED.has(action.id) ? null : await activeWorkspaceLabel(),
             input: actionInput,
+            ...shown,
             confirmationToken: r.token,
             confirmWith: confirmToolName,
             note: `Nothing was written. To carry it out, call ${confirmToolName} with this exact input and token after the person agrees.`,
@@ -341,6 +369,7 @@ function bridgeOne(
         (singleUse
           ? "The token is bound to the record's CURRENT state, so once used (or once the state changes) it is refused. "
           : "Call it ONCE per prepare: repeating it within the token's lifetime may repeat the action. ") +
+        (offerPrepare ? `${offerPrepare.confirmNote} ` : "") +
         sameAsWeb,
       exposed: true,
       annotations: { readOnlyHint: false, destructiveHint: overwrites, idempotentHint: singleUse, openWorldHint: openWorld },
