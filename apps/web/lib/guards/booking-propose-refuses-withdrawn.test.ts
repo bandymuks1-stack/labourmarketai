@@ -426,7 +426,12 @@ describe("proposal and accept paths refuse a worker who withdrew from the need",
 
   it("the version sorts after every other migration, and the earlier stamps are gone", () => {
     const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql"));
-    const others = files.filter((f) => f !== `${NAME}.sql`).sort();
+    // Except a migration that says in its own text that it applies AFTER this
+    // one (OI-198 is stacked on it and refuses any other body).
+    const others = files
+      .filter((f) => f !== `${NAME}.sql`)
+      .filter((f) => !readFileSync(join(MIGRATIONS, f), "utf8").includes(`apply ${NAME} first`))
+      .sort();
     expect(`${NAME}.sql` > others[others.length - 1]!).toBe(true);
     expect(files.some((f) => /^20261207(120000|213000)_proposal_paths/.test(f))).toBe(false);
   });

@@ -27,7 +27,9 @@ function body(sql: string, fn: string): string {
   const i = sql.indexOf(`create or replace function public.${fn}(`);
   expect(i, fn).toBeGreaterThan(-1);
   const tag = /\nas (\$[a-z]*\$)/i.exec(sql.slice(i))![1];
-  return sql.slice(i, sql.indexOf(`\n${tag};`, i));
+  const from = sql.slice(i);
+  const ends = [from.indexOf(`\n${tag};`), from.indexOf(`\n${tag}\n;`)].filter((n) => n > 0);
+  return from.slice(0, Math.min(...ends));
 }
 
 describe("OI-198 — a worker forbids an agency to propose them", () => {
