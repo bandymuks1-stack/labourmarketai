@@ -1,33 +1,33 @@
 import "server-only";
 
+import { env } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
  * EXISTING ORGANIZATIONS KEEP WHAT THEY HAD (owner decision 2026-12-09: no new
  * restriction is imposed on existing users). The FREE open-need limit applies
  * only to organizations created AFTER PUBLIC SALES REALLY OPENED. That moment
- * is not known in advance, so it is not guessed here: `null` = sales are not
- * open to the public yet and every organization counts as existing.
- *
- * ON LAUNCH (docs/human-gates/payments-price-table-gate.md, step 8): set it,
- * in its own reviewed change, to the ISO instant of the release that opens
- * sales to everyone (BILLING_PILOT_ORGANIZATION_IDS=ALL_ORGANIZATIONS), never
- * to an earlier one. `organizations.created_at` is server-written and never
- * user-editable.
+ * is not known in advance, so no date is guessed in code: it is the server
+ * setting BILLING_SALES_OPENED_AT, set on launch to the real instant
+ * (docs/human-gates/payments-price-table-gate.md, G-8 step 8). Not set = sales
+ * are not open to the public and every organization counts as existing.
+ * `organizations.created_at` is server-written and never user-editable.
  */
-export const FREE_OPEN_NEED_LIMIT_APPLIES_FROM: string | null = null;
+export function salesOpenedAt(): string | null {
+  return env.BILLING_SALES_OPENED_AT?.trim() || null;
+}
 
 /** `unknown` = the creation date could not be read; callers must not refuse on it. */
 export type OrganizationAge = "existing" | "new" | "unknown";
 
 export function organizationAgeFrom(
   createdAt: unknown,
-  salesOpenedAt: string | null = FREE_OPEN_NEED_LIMIT_APPLIES_FROM,
+  openedAt: string | null = salesOpenedAt(),
 ): OrganizationAge {
   const at = typeof createdAt === "string" ? Date.parse(createdAt) : Number.NaN;
   if (!Number.isFinite(at)) return "unknown";
-  if (salesOpenedAt === null) return "existing";
-  const opened = Date.parse(salesOpenedAt);
+  if (openedAt === null) return "existing";
+  const opened = Date.parse(openedAt);
   // An unreadable launch date limits nobody.
   if (!Number.isFinite(opened)) return "unknown";
   return at < opened ? "existing" : "new";
@@ -41,7 +41,7 @@ export function organizationAgeFrom(
  */
 export async function readOrganizationAge(
   organizationId: string,
-  salesOpenedAt: string | null = FREE_OPEN_NEED_LIMIT_APPLIES_FROM,
+  openedAt: string | null = salesOpenedAt(),
 ): Promise<OrganizationAge> {
   let age: OrganizationAge = "unknown";
   let code: string | null = null;
@@ -52,7 +52,7 @@ export async function readOrganizationAge(
       .eq("id", organizationId)
       .maybeSingle();
     if (error) code = error.code ?? "read_failed";
-    else age = organizationAgeFrom(data?.created_at, salesOpenedAt);
+    else age = organizationAgeFrom(data?.created_at, openedAt);
   } catch {
     code = "read_failed";
   }

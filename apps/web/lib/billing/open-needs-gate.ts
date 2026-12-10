@@ -33,8 +33,8 @@ import { DEMAND_KIND_OR_FILTER } from "@/lib/demand/market-direction";
  * moment a Stripe adapter state is active.
  *
  * EXISTING ORGANIZATIONS ARE NEVER REFUSED (owner decision 2026-12-09): the
- * FREE limit applies only to organizations created from
- * `FREE_OPEN_NEED_LIMIT_APPLIES_FROM` on. An unreadable creation date does not
+ * FREE limit applies only to organizations created after public sales opened
+ * (`salesOpenedAt`). An unreadable creation date does not
  * refuse either, and neither does an unreadable plan
  * (effective-entitlements.ts, source `unknown`).
  *

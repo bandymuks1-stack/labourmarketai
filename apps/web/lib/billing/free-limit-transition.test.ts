@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { FREE_OPEN_NEED_LIMIT_APPLIES_FROM, organizationAgeFrom } from "./existing-organization";
+import { organizationAgeFrom, salesOpenedAt } from "./existing-organization";
 import { decideOpenNeedsGate } from "./open-needs-gate";
 import { openNeedsUsageView } from "./open-needs-usage";
 
@@ -14,7 +14,7 @@ import { openNeedsUsageView } from "./open-needs-usage";
  *
  * Owner decision 2026-12-09 ("Esamiems naudotojams savavališkai neįvesti naujų
  * apribojimų") SUPERSEDES the 2026-11-13 transition for EXISTING
- * organizations: one created before `FREE_OPEN_NEED_LIMIT_APPLIES_FROM` is
+ * organizations: one created before public sales opened (`salesOpenedAt`) is
  * never refused, so it needs no notice and no transition period.
  *   R0  an existing organization (or one whose date is unreadable) is never
  *       refused by the FREE limit.
@@ -37,8 +37,8 @@ const WEB = join(__dirname, "..", "..");
 const FREE = { enforced: true, planKey: "free_organization", limit: 1 } as const;
 
 describe("R0 — existing organizations are outside the FREE limit", () => {
-  it("no date is guessed: until public sales open the cutoff is null and every organization is existing", () => {
-    expect(FREE_OPEN_NEED_LIMIT_APPLIES_FROM).toBeNull();
+  it("no date is guessed: until public sales open the cutoff is unset and every organization is existing", () => {
+    expect(salesOpenedAt()).toBeNull();
     for (const at of ["2026-09-01T00:00:00Z", "2026-12-11T00:00:00Z", "2031-01-01T00:00:00Z"]) {
       expect(organizationAgeFrom(at)).toBe("existing");
     }
