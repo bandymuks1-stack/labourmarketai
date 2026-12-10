@@ -9810,6 +9810,7 @@
       "findAnother": "Andere werknemer zoeken",
       "proposeAgain": "Opnieuw voorstellen met nieuwe datums",
       "needClosed": "De werkgever heeft deze vraag gesloten, dus u kunt het voorstel niet meer accepteren. Afwijzen kan nog wel.",
+      "interestWithdrawn": "U hebt uw interesse in deze behoefte ingetrokken, dus dit voorstel kan nu niet worden geaccepteerd. U kunt opnieuw interesse in de behoefte tonen om het te accepteren, of het afwijzen.",
       "planning": "Bekijk in kalender"
     },
     "connections": {
@@ -11840,6 +11841,7 @@
       "withdrawGrant": "Contactgegevens intrekken",
       "withdrawGrantNote": "Je kunt dit op elk moment intrekken. Het bedrijf verliest dan de toegang tot de gegevens die je deelde; wat het al gelezen heeft, wordt niet ongedaan gemaakt.",
       "withdrawnNote": "Ingetrokken. Dit bedrijf heeft geen toegang meer tot je contactgegevens.",
+      "interestWithdrawn": "U hebt uw interesse in deze behoefte ingetrokken, dus dit kan nu niet worden geaccepteerd. U kunt eerst opnieuw interesse in de behoefte tonen.",
       "grantedNote": "Toegestaan. Deze toestemming staat in je toestemmingsgeschiedenis hieronder.",
       "declinedNote": "Afgewezen. Er is niets gedeeld.",
       "error": "Je antwoord kon niet worden opgeslagen. Probeer het opnieuw.",
@@ -13335,7 +13337,7 @@
       "assignToProject": "Aan een project toewijzen"
     },
     "recheck": {
-      "withdrew": "Deze persoon heeft zich teruggetrokken van deze behoefte. Er is niets verzonden.",
+      "notAvailable": "Deze persoon is niet beschikbaar voor deze behoefte. Er is niets verzonden of gewijzigd.",
       "interestUnread": "Opgestoken handen konden nu niet worden gelezen, dus er is niets verzonden. Probeer het zo opnieuw."
     }
   },
@@ -20186,6 +20188,7 @@
       "already_withdrawn": "Dit aanbod was al ingetrokken."
     },
     "refusal": {
+      "crew_not_available": "Deze ploeg is niet beschikbaar voor deze behoefte. Er is niets gewijzigd.",
       "not_authed": "Meld u opnieuw aan om door te gaan.",
       "not_authorized": "U mag dit niet doen voor dit team of deze vraag.",
       "demand_not_offerable": "Voor deze vraag kan geen team worden aangeboden (gesloten, geen personeelsvraag of uw eigen vraag).",
@@ -20232,7 +20235,8 @@
       "candidate_limit_reached": "Op één aanbod kunnen hoogstens 10 kandidaten worden voorgesteld.",
       "not_an_agency_offer": "Alleen het aanbod van een uitzendbureau kan kandidaten noemen.",
       "worker_declined": "Deze persoon vroeg om niet voor deze behoefte te worden voorgesteld.",
-      "not_need_owner": "Alleen wie deze behoefte plaatste, kan een kandidaat kiezen."
+      "not_need_owner": "Alleen wie deze behoefte plaatste, kan een kandidaat kiezen.",
+      "agency_not_yours": "Dat bedrijf is niet uw bureau."
     },
     "received": {
       "title": "Voor deze vraag aangeboden teams",
@@ -20425,6 +20429,16 @@
       "add": "Deze persoon voorstellen",
       "added": "Kandidaat voorgesteld.",
       "unavailable": "Niet meer beschikbaar: niet in uw bestand of niet zichtbaar voor bedrijven"
+    },
+    "agencyChoice": {
+      "heading": "Welke bureaus u mogen voorstellen",
+      "intro": "U beslist of een bureau u aan bedrijven mag voorstellen. Verbiedt u het, dan kan het bureau u niet meer voorstellen tot u het weer toestaat. Voorstellen en boekingen die al gedaan zijn, blijven zoals ze zijn.",
+      "allowed": "mag u voorstellen",
+      "forbidden": "mag u niet voorstellen",
+      "forbid": "Stel mij niet voor",
+      "allow": "Weer toestaan",
+      "savedForbidden": "Dit bureau kan u niet meer voorstellen.",
+      "savedAllowed": "Dit bureau mag u weer voorstellen."
     }
   },
   "teamAssignment": {

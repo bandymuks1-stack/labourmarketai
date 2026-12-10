@@ -40,6 +40,7 @@ export function BookingManageControls({
   responseDeadlineDate: string | null;
 }) {
   const t = useTranslations("bookings");
+  const tRecheck = useTranslations("candidatePipeline.recheck");
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [panel, setPanel] = useState<"none" | "dates" | "deadline">("none");
@@ -53,6 +54,7 @@ export function BookingManageControls({
     | "dates-reopened"
     | "dates-same"
     | "dates-unchanged"
+    | "dates-withdrew"
     | "deadline-saved"
     | "deadline-unsaved"
     | "error"
@@ -81,6 +83,11 @@ export function BookingManageControls({
         // Honest degradation: nothing changed on the row.
         setNotice("dates-unchanged");
         setPanel("none");
+      } else if (res.kind === "refused" && res.reason === "worker-unavailable") {
+        // The worker withdrew from this need: new dates are a new ask, and
+        // the database refuses it (20261210091000). Nothing was changed.
+        setNotice("dates-withdrew");
+        setPanel("none");
       } else {
         setNotice("error");
       }
@@ -100,6 +107,11 @@ export function BookingManageControls({
         router.refresh();
       } else if (res.kind === "needs-migration") {
         setNotice("deadline-unsaved");
+        setPanel("none");
+      } else if (res.kind === "refused" && res.reason === "worker-unavailable") {
+        // 20261210091000: a respond-by date is refused like new dates; the
+        // same neutral sentence, nothing changed.
+        setNotice("dates-withdrew");
         setPanel("none");
       } else {
         setNotice("error");
@@ -268,6 +280,13 @@ export function BookingManageControls({
           data-testid="booking-reschedule-unchanged"
         >
           {t("reschedule.notChanged")}
+        </span>
+      ) : notice === "dates-withdrew" ? (
+        <span
+          className="text-meta text-state-warning"
+          data-testid="booking-reschedule-unavailable"
+        >
+          {tRecheck("notAvailable")}
         </span>
       ) : notice === "deadline-saved" ? (
         <span className="text-meta text-state-success">

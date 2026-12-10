@@ -9810,6 +9810,7 @@
       "findAnother": "Znajdź innego pracownika",
       "proposeAgain": "Zaproponuj ponownie z nowymi datami",
       "needClosed": "Pracodawca zamknął to zapotrzebowanie, więc nie można go już przyjąć. Nadal mogą Państwo je odrzucić.",
+      "interestWithdrawn": "Zainteresowanie tą potrzebą zostało wycofane, więc tej propozycji nie można teraz przyjąć. Aby ją przyjąć, prosimy ponownie zgłosić zainteresowanie potrzebą albo ją odrzucić.",
       "planning": "Zobacz w kalendarzu"
     },
     "connections": {
@@ -11840,6 +11841,7 @@
       "withdrawGrant": "Wycofaj dane kontaktowe",
       "withdrawGrantNote": "Możesz to wycofać w każdej chwili. Firma traci wtedy dostęp do udostępnionych danych; tego, co już odczytała, nie da się cofnąć.",
       "withdrawnNote": "Wycofane. Ta firma nie ma już dostępu do Twoich danych kontaktowych.",
+      "interestWithdrawn": "Zainteresowanie tą potrzebą zostało wycofane, więc nie można tego teraz przyjąć. Prosimy najpierw ponownie zgłosić zainteresowanie potrzebą.",
       "grantedNote": "Zezwolono. To pozwolenie jest zapisane w Twojej historii zgód poniżej.",
       "declinedNote": "Odrzucone. Nic nie zostało udostępnione.",
       "error": "Nie udało się zapisać Twojej odpowiedzi. Spróbuj ponownie.",
@@ -13335,7 +13337,7 @@
       "assignToProject": "Przypisz do projektu"
     },
     "recheck": {
-      "withdrew": "Ta osoba wycofała się z tej potrzeby. Nic nie zostało wysłane.",
+      "notAvailable": "Ta osoba nie jest dostępna dla tej potrzeby. Nic nie zostało wysłane ani zmienione.",
       "interestUnread": "Nie udało się teraz odczytać zgłoszeń zainteresowania, więc nic nie zostało wysłane. Spróbuj ponownie za chwilę."
     }
   },
@@ -20186,6 +20188,7 @@
       "already_withdrawn": "Ta oferta była już wycofana."
     },
     "refusal": {
+      "crew_not_available": "Ta brygada nie jest dostępna dla tej potrzeby. Nic nie zmieniono.",
       "not_authed": "Proszę zalogować się ponownie, aby kontynuować.",
       "not_authorized": "Nie mogą Państwo tego zrobić dla tego zespołu ani zapotrzebowania.",
       "demand_not_offerable": "Do tego zapotrzebowania nie można zaproponować zespołu (jest zamknięte, nie dotyczy ludzi albo jest Państwa własne).",
@@ -20232,7 +20235,8 @@
       "candidate_limit_reached": "W jednej ofercie można zaproponować najwyżej 10 kandydatów.",
       "not_an_agency_offer": "Kandydatów może wskazać tylko oferta agencji pracy.",
       "worker_declined": "Ta osoba poprosiła, by nie proponować jej do tej potrzeby.",
-      "not_need_owner": "Kandydata może wybrać tylko osoba, która opublikowała tę potrzebę."
+      "not_need_owner": "Kandydata może wybrać tylko osoba, która opublikowała tę potrzebę.",
+      "agency_not_yours": "Ta firma nie jest Państwa agencją."
     },
     "received": {
       "title": "Zespoły zaproponowane do tego zapotrzebowania",
@@ -20425,6 +20429,16 @@
       "since": "zaproponowano {date}",
       "withdraw": "Proszę mnie do tego nie proponować",
       "withdrawn": "Nie będą Państwo proponowani do tej potrzeby."
+    },
+    "agencyChoice": {
+      "heading": "Które agencje mogą Państwa proponować",
+      "intro": "Decydują Państwo, czy agencja może proponować Państwa kandydaturę firmom. Po zakazie agencja nie może tego robić, dopóki nie zezwolą Państwo ponownie. Złożone już propozycje i rezerwacje pozostają bez zmian.",
+      "allowed": "może Państwa proponować",
+      "forbidden": "nie może Państwa proponować",
+      "forbid": "Nie proponuj mnie",
+      "allow": "Zezwól ponownie",
+      "savedForbidden": "Ta agencja nie może już Państwa proponować.",
+      "savedAllowed": "Ta agencja może znów Państwa proponować."
     }
   },
   "teamAssignment": {

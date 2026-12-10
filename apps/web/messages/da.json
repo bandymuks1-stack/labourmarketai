@@ -9345,6 +9345,7 @@
       "findAnother": "Find en anden arbejdstager",
       "proposeAgain": "Foreslå igen med nye datoer",
       "needClosed": "Arbejdsgiveren har lukket dette behov, så forslaget kan ikke længere accepteres. Du kan stadig afvise det.",
+      "interestWithdrawn": "Du har trukket din interesse i dette behov tilbage, så forslaget kan ikke accepteres nu. Vis interesse for behovet igen for at acceptere det, eller afvis det.",
       "planning": "Se i planlægning"
     },
     "connections": {
@@ -11375,6 +11376,7 @@
       "withdrawGrant": "Træk kontaktoplysninger tilbage",
       "withdrawGrantNote": "Du kan til enhver tid trække dette tilbage. Virksomheden mister så adgangen til de oplysninger, du har delt; det, den allerede har læst, kan ikke gøres ulæst.",
       "withdrawnNote": "Trukket tilbage. Denne virksomhed har ikke længere adgang til dine kontaktoplysninger.",
+      "interestWithdrawn": "Du har trukket din interesse i dette behov tilbage, så dette kan ikke accepteres nu. Vis først interesse for behovet igen.",
       "grantedNote": "Tilladt. Denne tilladelse registreres i din samtykkehistorik nedenfor.",
       "declinedNote": "Afvist. Intet blev delt.",
       "error": "Dit svar kunne ikke gemmes. Prøv igen.",
@@ -12870,7 +12872,7 @@
       "assignToProject": "Tildel til et projekt"
     },
     "recheck": {
-      "withdrew": "Denne person har trukket sig fra dette behov. Intet blev sendt.",
+      "notAvailable": "Denne person er ikke tilgængelig for dette behov. Intet blev sendt eller ændret.",
       "interestUnread": "Rakte hænder kunne ikke læses lige nu, så intet blev sendt. Prøv igen om et øjeblik."
     }
   },
@@ -19683,6 +19685,7 @@
       "already_withdrawn": "Dette tilbud var allerede trukket tilbage."
     },
     "refusal": {
+      "crew_not_available": "Dette team er ikke tilgængeligt for dette behov. Intet blev ændret.",
       "not_authed": "Log ind igen for at fortsætte.",
       "not_authorized": "Du kan ikke gøre dette for dette team eller denne efterspørgsel.",
       "demand_not_offerable": "Denne efterspørgsel kan ikke modtage et teamtilbud (den er lukket, ikke et behov for personer eller din egen).",
@@ -19709,7 +19712,8 @@
       "organization_offer_not_a_unit": "Et virksomhedstilbud tildeles ikke som et team; aftal personerne i samtalen.",
       "terms_changed": "Den anden part har netop foreslået nye vilkår. Gennemgå den seneste version, og svar derefter.",
       "worker_declined": "Personen har bedt om ikke at blive foreslået til dette behov.",
-      "not_need_owner": "Kun den, der har slået behovet op, kan vælge en kandidat."
+      "not_need_owner": "Kun den, der har slået behovet op, kan vælge en kandidat.",
+      "agency_not_yours": "Den virksomhed er ikke dit bureau."
     },
     "received": {
       "title": "Teams tilbudt til dette behov",
@@ -19809,7 +19813,17 @@
     "threadContext": "Om tilbuddet: {subject}",
     "messageAbout": "Sv: {subject}",
     "threadContextShared": "Alle tilbud mellem jer drøftes i denne ene samtale; den blev åbnet for tilbuddet ovenfor.",
-    "profileDisclosure": "Behovets ejer ser din organisations faglige profil og sjakkets størrelse. Medlemmernes CV'er og kontaktoplysninger deles ikke."
+    "profileDisclosure": "Behovets ejer ser din organisations faglige profil og sjakkets størrelse. Medlemmernes CV'er og kontaktoplysninger deles ikke.",
+    "agencyChoice": {
+      "heading": "Hvilke bureauer må foreslå dig",
+      "intro": "Du bestemmer, om et bureau må foreslå dig til virksomheder. Hvis du forbyder det, kan bureauet ikke foreslå dig igen, før du tillader det. Forslag og bookinger, der allerede er lavet, bliver som de er.",
+      "allowed": "må foreslå dig",
+      "forbidden": "må ikke foreslå dig",
+      "forbid": "Foreslå mig ikke",
+      "allow": "Tillad igen",
+      "savedForbidden": "Dette bureau kan ikke længere foreslå dig.",
+      "savedAllowed": "Dette bureau må foreslå dig igen."
+    }
   },
   "teamAssignment": {
     "title": "Teams på dette projekt",

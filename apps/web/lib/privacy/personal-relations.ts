@@ -260,6 +260,15 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
     rlsNote:
       "Each time an agency whose roster you are on proposed you, without your name, for a company's need: the agency, the role, the status and the dates. The client company is not named here. Until the read function is applied in production this relation is listed as unavailable.",
   },
+  // 20261210110000 (OI-198): the person's own "this agency may not propose me".
+  // RPC-only, read through their own function (subject = auth.uid()).
+  {
+    table: "worker_agency_proposal_blocks",
+    key: "worker_id",
+    rpc: "list_my_agency_proposal_choices_v1",
+    rlsNote:
+      "Each agency whose roster you are on or that proposed you, and whether you forbade it to propose you, with the dates. Until the read function is applied in production this relation is listed as unavailable.",
+  },
   // Requests to disclose THIS person's contact details — theirs above all.
   { table: "contact_disclosure_requests", key: "worker_id" },
   { table: "market_intelligence_insight_queries", key: "profile_id" },

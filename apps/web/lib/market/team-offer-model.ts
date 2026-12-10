@@ -267,8 +267,11 @@ export type TeamOfferRefusal =
   | "worker_not_discoverable"
   /** The worker left the agency's roster or withdrew their consent. */
   | "candidate_not_available"
+  /** The brigade or crew cannot be offered for this need; nobody is named. */
+  | "crew_not_available"
   /** The worker asked not to be proposed for this need. */
   | "worker_declined"
+  | "agency_not_yours"
   /** Only the need's own poster can choose a candidate. */
   | "not_need_owner"
   | "connection_conflict"
@@ -313,6 +316,7 @@ const STABLE_WORDS: readonly TeamOfferRefusal[] = [
   "worker_not_discoverable",
   "candidate_not_available",
   "worker_declined",
+  "agency_not_yours",
   "not_need_owner",
   "connection_conflict",
   "client_company_unknown",
@@ -326,9 +330,19 @@ export function offerRefusalOf(error: { code?: string | null; message?: string |
   const message = error.message ?? "";
   if (error.code && MISSING_CODES.has(error.code)) return "needs_migration";
   if (/Not authenticated/i.test(message)) return "not_authed";
+  // 20261210091000: the worker withdrew from this need. Nobody but the worker is
+  // told so (owner decision 2026-12-07): the neutral refusal.
+  if (message.includes("worker_unavailable")) return "candidate_not_available";
   for (const word of STABLE_WORDS) if (message.includes(word)) return word;
   if (error.code === "42501" || /Not authorized/i.test(message)) return "not_authorized";
   return "error";
+}
+
+/** The same refusal where a whole brigade or crew was offered: it is about the
+ *  crew, not a candidate, and says nothing of who or why. */
+export function crewRefusalOf(error: Parameters<typeof offerRefusalOf>[0]): TeamOfferRefusal {
+  const refusal = offerRefusalOf(error);
+  return refusal === "candidate_not_available" ? "crew_not_available" : refusal;
 }
 
 export type OfferWriteOutcome = "created" | "already_offered";
@@ -603,6 +617,20 @@ export interface MyOfferCandidacy {
   readonly status: "offered" | "withdrawn" | "selected";
   readonly createdAt: string;
   readonly bookingStatus: string | null;
+}
+
+/** The worker's own setting for one agency (OI-198, 20261210110000). */
+export interface MyAgencyProposalChoice {
+  readonly agencyCompanyId: string;
+  readonly agencyName: string;
+  readonly forbidden: boolean;
+}
+
+export function parseMyAgencyProposalChoice(raw: unknown): MyAgencyProposalChoice | null {
+  if (!isRow(raw)) return null;
+  const agencyCompanyId = str(raw.agency_company_id);
+  if (!agencyCompanyId || typeof raw.forbidden !== "boolean") return null;
+  return { agencyCompanyId, agencyName: str(raw.agency_name) ?? "-", forbidden: raw.forbidden };
 }
 
 const CANDIDATE_STATUSES = new Set(["offered", "withdrawn", "selected"]);

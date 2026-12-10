@@ -9810,6 +9810,7 @@
       "findAnother": "Find another worker",
       "proposeAgain": "Propose again with new dates",
       "needClosed": "The employer closed this need, so it can no longer be accepted. You can still decline it.",
+      "interestWithdrawn": "You withdrew your interest in this need, so this proposal cannot be accepted now. Show interest in the need again to accept it, or decline it.",
       "planning": "View in calendar"
     },
     "connections": {
@@ -11840,6 +11841,7 @@
       "withdrawGrant": "Withdraw contact details",
       "withdrawGrantNote": "You can withdraw this at any time. The company then loses access to the details you shared; what it already read is not unread.",
       "withdrawnNote": "Withdrawn. This company no longer has access to your contact details.",
+      "interestWithdrawn": "You withdrew your interest in this need, so this cannot be accepted now. Show interest in the need again first.",
       "grantedNote": "Allowed. This permission is recorded in your consent history below.",
       "declinedNote": "Declined. Nothing was shared.",
       "error": "Could not save your answer. Please try again.",
@@ -13335,7 +13337,7 @@
       "assignToProject": "Assign to a project"
     },
     "recheck": {
-      "withdrew": "This person withdrew from this need. Nothing was sent.",
+      "notAvailable": "This person is not available for this need. Nothing was sent or changed.",
       "interestUnread": "Raised hands could not be read just now, so nothing was sent. Try again in a moment."
     }
   },
@@ -20186,6 +20188,7 @@
       "already_withdrawn": "This offer was already withdrawn."
     },
     "refusal": {
+      "crew_not_available": "This crew is not available for this need. Nothing was changed.",
       "not_authed": "Sign in again to continue.",
       "not_authorized": "You cannot do this for this team or demand.",
       "demand_not_offerable": "This demand cannot take a team offer (it is closed, not a need for people, or your own).",
@@ -20232,7 +20235,8 @@
       "candidate_limit_reached": "At most 10 candidates can be proposed on one offer.",
       "not_an_agency_offer": "Only a staffing agency's offer can name candidates.",
       "worker_declined": "This person asked not to be proposed for this need.",
-      "not_need_owner": "Only the person who posted this need can choose a candidate."
+      "not_need_owner": "Only the person who posted this need can choose a candidate.",
+      "agency_not_yours": "That company is not your agency."
     },
     "received": {
       "title": "Teams offered for this need",
@@ -20425,6 +20429,16 @@
       "add": "Propose this person",
       "added": "Candidate proposed.",
       "unavailable": "No longer available: not on your roster or not visible to companies"
+    },
+    "agencyChoice": {
+      "heading": "Which agencies may propose you",
+      "intro": "You decide whether an agency may propose you to companies. If you forbid it, the agency cannot propose you again until you allow it. Proposals and bookings already made stay as they are.",
+      "allowed": "may propose you",
+      "forbidden": "may not propose you",
+      "forbid": "Do not propose me",
+      "allow": "Allow again",
+      "savedForbidden": "This agency can no longer propose you.",
+      "savedAllowed": "This agency may propose you again."
     }
   },
   "teamAssignment": {
