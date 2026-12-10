@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { routeRequirement } from "@/lib/auth/role-gated-routes";
 import { getConversationAction } from "@/lib/conversation/action-registry";
 import { authorizeDispatch, heldDispatchRoles } from "@/lib/conversation/dispatch-core";
+import { createJournalEntryCore } from "@/lib/journal/journal-write-core";
 import { deriveNonWorkerIdentityNotice } from "@/lib/profile/non-worker-identity";
 
 /**
@@ -238,8 +239,12 @@ describe("a person's own journal and CV never depend on the worker role", () => 
     expect(authorizeDispatch({ descriptor, heldRoles: held, executable: true })).toEqual({ ok: true });
   });
 
-  it("a read of the personal record that failed is never answered as 'no record'", () => {
-    const save = code("lib/journal/journal-write-core.ts").split("export async function createJournalEntryCore")[1] ?? "";
-    expect(save).toMatch(/if \(workerError\) \{[\s\S]{0,200}?entry_insert_failed[\s\S]{0,300}?if \(!worker\)/);
+  it("a read of the personal record that failed is never answered as 'no record'", async () => {
+    const q: Record<string, unknown> = {};
+    for (const m of ["select", "eq"]) q[m] = () => q;
+    q.maybeSingle = async () => ({ data: null, error: { code: "57014", message: "timeout" } });
+    const deps = { supabase: { from: () => q }, userId: "u", t: (k: string) => k };
+    const result = await createJournalEntryCore(deps as never, new FormData());
+    expect(result).toEqual({ ok: false, code: "entry_insert_failed", message: "saveFailed" });
   });
 });
