@@ -39,6 +39,28 @@ export const companyOfferOrganizationSchema = z
   })
   .strict();
 
+/** The supplier takes back its own offer. */
+export const companyWithdrawTeamOfferSchema = z.object({ offerId: uuid }).strict();
+
+/** Confirm ONE terms version the person has read. */
+export const companyConfirmOfferTermsSchema = z
+  .object({ offerId: uuid, version: z.number().int().min(1) })
+  .strict();
+
+/** The supplier names one of its own crews. */
+export const companyNameOfferCrewSchema = z.object({ offerId: uuid, crewId: uuid }).strict();
+
+/** The client starts the work: on an existing project, or on a new one. */
+export const companyStartOfferWorkSchema = z
+  .object({
+    offerId: uuid,
+    /** One of the client's own projects (organization_offer_progress_get). */
+    projectId: uuid.nullable().optional(),
+    /** The name of a NEW project; used only when projectId is absent. */
+    projectTitle: z.string().trim().min(2).max(120).nullable().optional(),
+  })
+  .strict();
+
 export const companyProposeOfferTermsSchema = z
   .object({
     offerId: uuid,

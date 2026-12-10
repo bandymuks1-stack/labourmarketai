@@ -8,9 +8,11 @@ import { createClient } from "@/lib/supabase/server";
 import {
   emitOfferAnsweredNotification,
   emitOfferReceivedNotification,
+  emitTeamOfferChangeNotification,
   resolveTeamOfferCounterpart,
 } from "@/lib/notifications/event-emitters";
 
+import type { TeamOfferChange } from "@/lib/notifications/events";
 import type { MatchNeed } from "@/lib/market/match-v1";
 import { matchTeamToNeed } from "@/lib/market/match-team-v1";
 import {
@@ -89,6 +91,45 @@ async function authed(): Promise<{ supabase: SupabaseClient; userId: string } | 
  * (decision 0033).
  */
 const teamOfferCounterpart = resolveTeamOfferCounterpart;
+
+/**
+ * The other party hears that the offer CHANGED (new terms, a confirmation, a
+ * withdrawal). Awaited, never fails the write. The recipient comes from the
+ * party-gated read the offer's own thread uses (`team_offer_thread_party_v1`,
+ * under the caller's session: rows only for a party); the id addresses one
+ * notification row and is never returned to the client (decision 0033).
+ */
+async function announceOfferChange(
+  ctx: { supabase: SupabaseClient; userId: string },
+  offerId: string,
+  change: TeamOfferChange,
+  version: number | null,
+): Promise<void> {
+  try {
+    const { data: rows } = await asAny(ctx.supabase).rpc("team_offer_thread_party_v1", { p_offer_id: offerId });
+    const party = (Array.isArray(rows) ? rows[0] : null) as { side?: unknown; counterpart_profile_id?: unknown } | null;
+    if (party?.side !== "supplier" && party?.side !== "receiver") return;
+    let requestId: string | null = null;
+    if (party.side === "supplier") {
+      // The client's bell opens the need this offer is for; the supplier
+      // reads its own offer row under RLS.
+      const { data: offer } = await asAny(ctx.supabase)
+        .from("team_demand_offers").select("request_id").eq("id", offerId).maybeSingle();
+      requestId = typeof offer?.request_id === "string" ? offer.request_id : null;
+    }
+    await emitTeamOfferChangeNotification({
+      offerId,
+      to: party.side === "supplier" ? "client" : "supplier",
+      change,
+      version,
+      requestId,
+      recipientProfileId: typeof party.counterpart_profile_id === "string" ? party.counterpart_profile_id : null,
+      actorProfileId: ctx.userId,
+    });
+  } catch (error) {
+    console.error("[team-offer] change notice failed:", error);
+  }
+}
 
 async function readRows<T>(
   rpc: string,
@@ -183,7 +224,11 @@ export async function confirmOfferTerms(
   if (error) return { status: offerRefusalOf(error) };
   const d = (data ?? {}) as { outcome?: unknown; version?: unknown };
   const outcome = d.outcome === "agreed" || d.outcome === "already_confirmed" ? d.outcome : d.outcome === "confirmed" ? "confirmed" : null;
-  return outcome && typeof d.version === "number" ? { status: "ok", outcome, version: d.version } : { status: "error" };
+  if (!outcome || typeof d.version !== "number") return { status: "error" };
+  if (outcome !== "already_confirmed") {
+    await announceOfferChange(ctx, offerId, outcome === "agreed" ? "terms_agreed" : "terms_confirmed", d.version);
+  }
+  return { status: "ok", outcome, version: d.version };
 }
 
 /** The supplier names the crew (one of its own brigades) a company offer works with. */
@@ -339,7 +384,9 @@ export async function withdrawTeamOffer(
   if (!ctx) return { status: "not_authed" };
   const { data, error } = await asAny(ctx.supabase).rpc("withdraw_team_demand_offer_v1", { p_offer_id: offerId });
   if (error) return { status: offerRefusalOf(error) };
-  return { status: "ok", outcome: data === "already_withdrawn" ? "already_withdrawn" : "withdrawn" };
+  const outcome = data === "already_withdrawn" ? "already_withdrawn" : "withdrawn";
+  if (outcome === "withdrawn") await announceOfferChange(ctx, offerId, "withdrawn", null);
+  return { status: "ok", outcome };
 }
 
 export async function respondToTeamOffer(input: {
@@ -413,6 +460,7 @@ export async function handOffTeamOffer(input: {
 export async function proposeOfferTerms(
   offerId: string,
   terms: OfferTermsInput,
+  opts: { readonly announce?: boolean } = {},
 ): Promise<TeamOfferWriteResult<{ version: number }>> {
   const ctx = await authed();
   if (!ctx) return { status: "not_authed" };
@@ -435,7 +483,9 @@ export async function proposeOfferTerms(
   }
   if (error) return { status: offerRefusalOf(error) };
   const version = data && typeof data === "object" ? (data as { version?: unknown }).version : null;
-  return typeof version === "number" ? { status: "ok", version } : { status: "error" };
+  if (typeof version !== "number") return { status: "error" };
+  if (opts.announce !== false) await announceOfferChange(ctx, offerId, "terms_proposed", version);
+  return { status: "ok", version };
 }
 
 // ── Agency candidates on an open need (20261209233000) ────────────────────

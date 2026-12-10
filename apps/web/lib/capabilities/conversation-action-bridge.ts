@@ -74,6 +74,10 @@ export const ALREADY_CAPABILITIES: Readonly<Record<string, readonly string[]>> =
   // (`organization-offer-capabilities.ts`, built by `bridgeConversationActionAs`).
   "company.offer-organization": ["organization_offer.prepare", "organization_offer.confirm"],
   "company.propose-offer-terms": ["organization_offer.terms_propose.prepare", "organization_offer.terms_propose.confirm"],
+  "company.withdraw-team-offer": ["organization_offer.withdraw.prepare", "organization_offer.withdraw.confirm"],
+  "company.confirm-offer-terms": ["organization_offer.terms_confirm.prepare", "organization_offer.terms_confirm.confirm"],
+  "company.name-offer-crew": ["organization_offer.crew_name.prepare", "organization_offer.crew_name.confirm"],
+  "company.start-offer-work": ["organization_offer.start_work.prepare", "organization_offer.start_work.confirm"],
 };
 
 /**

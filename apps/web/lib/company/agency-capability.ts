@@ -58,9 +58,10 @@ export type NeedsAudience = "need" | "offer";
 /**
  * The SIDES the /dashboard/company/needs page shows (OI-195, owner
  * 2026-12-09: one organization may look for workers and subcontractors AND
- * offer its own capacity at the same time). A client gets the `need` side,
- * an agency-capable organization the `offer` side, and an organization that
- * is both gets BOTH, side by side — never an either/or switch. `primary` is
+ * offer its own capacity at the same time, with no limit by its type or by a
+ * single role). EVERY organization gets the `need` side, so an agency can also
+ * publish a need of its own; an agency-capable one gets the `offer` side as
+ * well, side by side — never an either/or switch. `primary` is
  * the side whose intake the page opens (the `?audience=` deep link when it
  * names an available side, else each organization's previous default).
  * Capability answer only: it selects an already-allowed demand kind and
@@ -72,12 +73,9 @@ export function resolveNeedsSides(input: {
   requested?: string | null;
 }): { sides: readonly NeedsAudience[]; primary: NeedsAudience } {
   const agency = actsAsAgency(input.companyType, input.capabilities);
-  const client = actsAsClient(input.companyType, input.capabilities);
-  const sides: NeedsAudience[] = [];
-  if (client || !agency) sides.push("need");
-  if (agency) sides.push("offer");
+  const sides: NeedsAudience[] = agency ? ["need", "offer"] : ["need"];
   const fallback: NeedsAudience =
-    sides.length === 1 ? sides[0]! : input.companyType === "staffing_agency" ? "offer" : "need";
+    input.companyType === "staffing_agency" ? "offer" : "need";
   const requested = input.requested === "offer" || input.requested === "need" ? input.requested : null;
   const primary = requested && sides.includes(requested) ? requested : fallback;
   return { sides, primary };
@@ -85,9 +83,10 @@ export function resolveNeedsSides(input: {
 
 /**
  * The /dashboard/company/needs PRIMARY side (ORG-2). Not an agency -> "need".
- * Agency-only -> "offer" (unchanged). BOTH agency and client (a construction
- * company that also supplies people) -> both sides are available (OI-195:
- * `resolveNeedsSides`); the primary one keeps what each organization saw
+ * Agency-only -> "offer" (unchanged: its home and scouting doors keep leading
+ * to what it offers; the needs page itself also holds the need side, OI-195:
+ * `resolveNeedsSides`). BOTH agency and client (a construction company that
+ * also supplies people) -> both doors are available; the primary one keeps what each organization saw
  * before (type staffing_agency -> offer, any other type -> need) unless a
  * deep link asks for the other. It grants nothing.
  */
@@ -96,8 +95,9 @@ export function resolveNeedsAudience(input: {
   capabilities: readonly string[];
   requested?: string | null;
 }): { audience: NeedsAudience; canChoose: boolean } {
-  // The same answer as `resolveNeedsSides`, in the shape the home and
-  // scouting doors read: the primary side, and whether there are two.
-  const { sides, primary } = resolveNeedsSides(input);
-  return { audience: primary, canChoose: sides.length > 1 };
+  // The shape the home and scouting doors read. An organization that declared
+  // only supply roles keeps its one offer door there.
+  const agency = actsAsAgency(input.companyType, input.capabilities);
+  if (agency && !actsAsClient(input.companyType, input.capabilities)) return { audience: "offer", canChoose: false };
+  return { audience: resolveNeedsSides(input).primary, canChoose: agency };
 }

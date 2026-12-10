@@ -21,11 +21,12 @@ describe("resolveNeedsSides — type × capability matrix", () => {
     ["construction", ["workforce_provider"], ["need", "offer"], "need"],
     ["other", [], ["need"], "need"],
     ["other", ["recruitment_partner"], ["need", "offer"], "need"],
-    ["staffing_agency", [], ["offer"], "offer"],
+    // an agency publishes its own needs too, whatever it declared (OI-195)
+    ["staffing_agency", [], ["need", "offer"], "offer"],
     ["staffing_agency", ["employer"], ["need", "offer"], "offer"],
     // a declared CLIENT role makes an agency a client too (OI-195)
     ["staffing_agency", ["client"], ["need", "offer"], "offer"],
-    ["staffing_agency", ["workforce_provider"], ["offer"], "offer"],
+    ["staffing_agency", ["workforce_provider"], ["need", "offer"], "offer"],
   ];
   for (const [type, caps, sides, primary] of cases) {
     it(`${type} × [${caps.join(",") || "none"}] → ${sides.join("+")} (${primary})`, () => {
@@ -44,18 +45,18 @@ describe("resolveNeedsSides — type × capability matrix", () => {
       primary: "need",
     });
     expect(resolveNeedsSides({ companyType: "staffing_agency", capabilities: [], requested: "need" })).toEqual({
-      sides: ["offer"],
-      primary: "offer",
+      sides: ["need", "offer"],
+      primary: "need",
     });
   });
 
-  it("resolveNeedsAudience stays the same answer in the doors' shape", () => {
+  it("resolveNeedsAudience keeps the home doors: the same primary side, a choice only for declared clients", () => {
     for (const caps of [[], ["employer"], ["client"], ["workforce_provider"]]) {
       for (const type of ["construction", "staffing_agency", "other"]) {
         const s = resolveNeedsSides({ companyType: type, capabilities: caps });
         expect(resolveNeedsAudience({ companyType: type, capabilities: caps })).toEqual({
           audience: s.primary,
-          canChoose: s.sides.length > 1,
+          canChoose: s.sides.length > 1 && actsAsClient(type, caps),
         });
       }
     }

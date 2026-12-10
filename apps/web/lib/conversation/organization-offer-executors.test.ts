@@ -26,11 +26,19 @@ vi.mock("@/lib/company/organization-rename", () => ({ renameActiveOrganization: 
 
 const offerTeamToDemandAction = vi.fn();
 const proposeOfferTermsAction = vi.fn();
+const withdrawTeamOfferAction = vi.fn();
+const confirmOfferTermsAction = vi.fn();
+const nameOfferUnitAction = vi.fn();
+const startWorkFromOfferAction = vi.fn();
 vi.mock("@/lib/company/team-offer-actions", () => ({
   offerTeamToDemandAction: (...a: unknown[]) => offerTeamToDemandAction(...a),
   proposeOfferTermsAction: (...a: unknown[]) => proposeOfferTermsAction(...a),
   respondToTeamOfferAction: vi.fn(),
   answerableTermsVersionAction: vi.fn(),
+  withdrawTeamOfferAction: (...a: unknown[]) => withdrawTeamOfferAction(...a),
+  confirmOfferTermsAction: (...a: unknown[]) => confirmOfferTermsAction(...a),
+  nameOfferUnitAction: (...a: unknown[]) => nameOfferUnitAction(...a),
+  startWorkFromOfferAction: (...a: unknown[]) => startWorkFromOfferAction(...a),
 }));
 
 type Employer = { ok: true; companyId: string; organizationId: string; organizationName: string; role: string } | { ok: false; reason: string };
@@ -127,5 +135,38 @@ describe("company.propose-offer-terms", () => {
       ok: false,
       code: "not_authorized",
     });
+  });
+});
+
+describe("the offer carried on to work", () => {
+  it("withdraw and crew naming run the offer card's own actions", async () => {
+    withdrawTeamOfferAction.mockResolvedValue({ status: "ok", outcome: "withdrawn" });
+    expect(await COMPANY_EXECUTORS["company.withdraw-team-offer"]({ offerId: OFFER }, ctx)).toEqual({
+      ok: true, data: { offerId: OFFER, outcome: "withdrawn" },
+    });
+    nameOfferUnitAction.mockResolvedValue({ status: "ok", outcome: "named", confirmationsCleared: true });
+    expect(await COMPANY_EXECUTORS["company.name-offer-crew"]({ offerId: OFFER, crewId: REQUEST }, ctx)).toMatchObject({
+      ok: true, data: { confirmationsCleared: true },
+    });
+    expect(nameOfferUnitAction).toHaveBeenCalledWith({ offerId: OFFER, unitTeamOrgId: REQUEST });
+  });
+
+  it("confirm passes exactly the version the person read; a newer one is refused", async () => {
+    confirmOfferTermsAction.mockResolvedValue({ status: "terms_changed" });
+    expect(await COMPANY_EXECUTORS["company.confirm-offer-terms"]({ offerId: OFFER, version: 2 }, ctx)).toMatchObject({
+      ok: false, message: "terms_changed",
+    });
+    expect(confirmOfferTermsAction).toHaveBeenCalledWith({ offerId: OFFER, expectedVersion: 2 });
+  });
+
+  it("start work uses the chosen project, or a new one, and never guesses", async () => {
+    startWorkFromOfferAction.mockResolvedValue({ status: "ok", projectId: REQUEST });
+    await COMPANY_EXECUTORS["company.start-offer-work"]({ offerId: OFFER, projectId: REQUEST }, ctx);
+    expect(startWorkFromOfferAction).toHaveBeenLastCalledWith({ offerId: OFFER, projectId: REQUEST });
+    await COMPANY_EXECUTORS["company.start-offer-work"]({ offerId: OFFER, projectTitle: "House A" }, ctx);
+    expect(startWorkFromOfferAction).toHaveBeenLastCalledWith({ offerId: OFFER, title: "House A" });
+    startWorkFromOfferAction.mockClear();
+    expect(await COMPANY_EXECUTORS["company.start-offer-work"]({ offerId: OFFER }, ctx)).toMatchObject({ ok: false, message: "project_required" });
+    expect(startWorkFromOfferAction).not.toHaveBeenCalled();
   });
 });

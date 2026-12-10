@@ -43,6 +43,8 @@ export function OfferProgressPanel({
   const [pending, startTransition] = useTransition();
   const [data, setData] = useState<OfferProgressData | null>(null);
   const [crew, setCrew] = useState("");
+  /** "" = a new project; otherwise one of the company's own projects. */
+  const [projectChoice, setProjectChoice] = useState("");
   const [title, setTitle] = useState((needTitle ?? "").slice(0, 120));
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -79,7 +81,7 @@ export function OfferProgressPanel({
   function startWork() {
     setMsg(null);
     startTransition(async () => {
-      const r = await startWorkFromOfferAction({ offerId, title });
+      const r = await startWorkFromOfferAction(projectChoice ? { offerId, projectId: projectChoice } : { offerId, title });
       if (r.status === "ok") {
         router.push(`/${locale}/dashboard/projects/${r.projectId}`);
       } else {
@@ -149,15 +151,29 @@ export function OfferProgressPanel({
             ) : (
               <div className="flex flex-col gap-2" data-testid={`offer-progress-start-${offerId}`}>
                 <p className="text-text-secondary">{t("startIntro")}</p>
+                {data.projects.length > 0 ? (
+                  <label className="flex flex-col gap-1 text-text-secondary" htmlFor={`${uid}-project`}>
+                    {t("projectLabel")}
+                    <Select id={`${uid}-project`} value={projectChoice} onChange={(e) => setProjectChoice(e.target.value)}
+                      className="min-h-11 sm:min-h-9 max-sm:text-base" data-testid={`offer-progress-project-${offerId}`}>
+                      <option value="">{t("projectNew")}</option>
+                      {data.projects.map((pr) => (
+                        <option key={pr.id} value={pr.id}>{pr.title}</option>
+                      ))}
+                    </Select>
+                  </label>
+                ) : null}
+                {projectChoice ? null : (
                 <label className="flex flex-col gap-1 text-text-secondary" htmlFor={`${uid}-title`}>
                   {t("titleLabel")}
                   <Input id={`${uid}-title`} value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)}
                     className="min-h-11 max-sm:text-base" data-testid={`offer-progress-title-${offerId}`} />
                 </label>
+                )}
                 <div>
-                  <Button className="min-h-11" type="button" size="sm" disabled={pending || title.trim().length < 2}
+                  <Button className="min-h-11" type="button" size="sm" disabled={pending || (!projectChoice && title.trim().length < 2)}
                     onClick={startWork} data-testid={`offer-progress-start-submit-${offerId}`}>
-                    {t("startSubmit")}
+                    {projectChoice ? t("startSubmitExisting") : t("startSubmit")}
                   </Button>
                 </div>
               </div>

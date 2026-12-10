@@ -4,6 +4,10 @@ import { OPPORTUNITY_TYPES } from "@/lib/demand/structured-demand-v2";
 import { OVERRIDE_REASON_CODES } from "@/lib/projects/override-receipt-model";
 import { PROJECT_CITY_MAX, PROJECT_TITLE_MAX, PROJECT_TITLE_MIN } from "@/lib/projects/project-title-limits";
 import {
+  companyConfirmOfferTermsSchema,
+  companyNameOfferCrewSchema,
+  companyStartOfferWorkSchema,
+  companyWithdrawTeamOfferSchema,
   companyOfferOrganizationSchema,
   companyProposeOfferTermsSchema,
 } from "@/lib/conversation/organization-offer-schemas";
@@ -401,6 +405,10 @@ export const COMPANY_ACTION_SCHEMAS = {
   // OI-195: the SUPPLY side answering another organization's open need.
   "company.offer-organization": companyOfferOrganizationSchema,
   "company.propose-offer-terms": companyProposeOfferTermsSchema,
+  "company.withdraw-team-offer": companyWithdrawTeamOfferSchema,
+  "company.confirm-offer-terms": companyConfirmOfferTermsSchema,
+  "company.name-offer-crew": companyNameOfferCrewSchema,
+  "company.start-offer-work": companyStartOfferWorkSchema,
   "company.accept-connection": companyAcceptConnectionSchema,
   "company.decline-connection": companyDeclineConnectionSchema,
   "company.share-request": companyShareRequestSchema,

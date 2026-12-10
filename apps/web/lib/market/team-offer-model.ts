@@ -443,6 +443,24 @@ export function answerableTerms(versions: readonly OfferTermsVersion[]): OfferTe
   return open && !open.mine ? open : null;
 }
 
+/** What the main "agree" button does, given the freshly read versions and the
+ *  version the person has ON SCREEN (undefined = the terms were never opened).
+ *  Nobody agrees to terms they have not seen: an unseen version of the other
+ *  side is shown first; the person's own open version waits for the other side. */
+export type AcceptStep =
+  | { readonly kind: "send"; readonly expectedVersion: number | null }
+  | { readonly kind: "show"; readonly version: number }
+  | { readonly kind: "await" };
+
+export function acceptStep(versions: readonly OfferTermsVersion[], shownVersion: number | null | undefined): AcceptStep {
+  const open = versions.find((v) => v.status === "proposed");
+  if (!open) return { kind: "send", expectedVersion: null };
+  if (open.mine) return { kind: "await" };
+  return shownVersion === open.version
+    ? { kind: "send", expectedVersion: open.version }
+    : { kind: "show", version: open.version };
+}
+
 export interface OfferTermsInput {
   readonly capacity: number | null;
   readonly rateText: string | null;

@@ -25,9 +25,13 @@ import {
 import { inviteCompanyWorkerAction } from "@/lib/company/actions";
 import {
   answerableTermsVersionAction,
+  confirmOfferTermsAction,
+  nameOfferUnitAction,
   offerTeamToDemandAction,
   proposeOfferTermsAction,
   respondToTeamOfferAction,
+  startWorkFromOfferAction,
+  withdrawTeamOfferAction,
 } from "@/lib/company/team-offer-actions";
 import { renameActiveOrganization } from "@/lib/company/organization-rename";
 import { createWorkTaskForChatAction, setWorkTaskStatusForChatAction } from "@/lib/tasks/task-chat-actions";
@@ -623,6 +627,43 @@ export const COMPANY_EXECUTORS: {
   "company.propose-offer-terms": async (input) => {
     const r = await proposeOfferTermsAction({ offerId: input.offerId, terms: input.terms });
     if (r.status === "ok") return { ok: true, data: { offerId: input.offerId, version: r.version } };
+    return mapTeamOfferRefusal(r.status);
+  },
+
+  // OI-195: the rest of the offer's way to work — each the offer card's own
+  // action; the RPC decides who is which party and whether the step is due.
+  "company.withdraw-team-offer": async (input) => {
+    const r = await withdrawTeamOfferAction({ offerId: input.offerId });
+    if (r.status === "ok") return { ok: true, data: { offerId: input.offerId, outcome: r.outcome } };
+    return mapTeamOfferRefusal(r.status);
+  },
+  "company.confirm-offer-terms": async (input) => {
+    // Exactly the version the person was shown; a newer one refuses.
+    const r = await confirmOfferTermsAction({ offerId: input.offerId, expectedVersion: input.version });
+    if (r.status === "ok") return { ok: true, data: { offerId: input.offerId, outcome: r.outcome, version: r.version } };
+    return mapTeamOfferRefusal(r.status);
+  },
+  "company.name-offer-crew": async (input) => {
+    const r = await nameOfferUnitAction({ offerId: input.offerId, unitTeamOrgId: input.crewId });
+    if (r.status === "ok") {
+      return { ok: true, data: { offerId: input.offerId, outcome: r.outcome, confirmationsCleared: r.confirmationsCleared } };
+    }
+    return mapTeamOfferRefusal(r.status);
+  },
+  "company.start-offer-work": async (input) => {
+    if (!input.projectId && !input.projectTitle) return { ok: false, code: "invalid", message: "project_required" };
+    const r = await startWorkFromOfferAction(
+      input.projectId
+        ? { offerId: input.offerId, projectId: input.projectId }
+        : { offerId: input.offerId, title: input.projectTitle ?? "" },
+    );
+    if (r.status === "ok") {
+      return {
+        ok: true,
+        data: { offerId: input.offerId, projectId: r.projectId, structuredDestination: `/dashboard/projects/${r.projectId}` },
+      };
+    }
+    if (r.status === "no_company") return { ok: false, code: "no_organization_context" };
     return mapTeamOfferRefusal(r.status);
   },
 

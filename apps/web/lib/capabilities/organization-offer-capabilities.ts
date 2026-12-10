@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { ExecResult } from "@/lib/conversation/executor-contract";
 import {
   answerableTerms,
+  startWorkBlockers,
   type OfferTermsVersion,
   type OfferableDemand,
   type SentTeamOffer,
@@ -30,6 +31,9 @@ import { bridgeConversationActionAs, scopedCallerRefusal } from "./conversation-
  *   organization_offer.terms.get     → listOfferTerms       → list_team_demand_offer_terms_v1
  *   organization_offer.terms_propose.prepare/confirm
  *                                    → company.propose-offer-terms → propose_team_demand_offer_terms_v1
+ *   organization_offer.progress.get  → loadOfferProgressAction → team_demand_offer_progress_v1
+ *   organization_offer.withdraw / terms_confirm / crew_name / start_work (.prepare/.confirm)
+ *                                    → the offer card's own actions, one dispatcher
  *
  * The offering organization is ALWAYS the caller's active workspace, resolved
  * by the one employer resolver (`requireEmployerCompany`); no organization id
@@ -267,6 +271,79 @@ const termsProposePair = bridgeConversationActionAs("company.propose-offer-terms
     "shown to the other party of that offer only. Read the current versions first with organization_offer_terms_get.",
 });
 
+const progressGet = read(
+  "organization_offer.progress.get",
+  "Where one offer stands on the way to work",
+  "Where ONE offer stands between agreement and the start of work, for either party: your side (supplier / " +
+    "receiver), the offer's status, the latest terms version and whether each side confirmed it (both = agreed), " +
+    "and whether the supplier named its crew. `missing` lists what still blocks the start (terms_not_agreed, " +
+    "unit_not_named). The supplier also gets `crews`, its own crews it may name (for " +
+    "organization_offer_crew_name_prepare); the client also gets `projects`, its own open projects the work could " +
+    "start on (for organization_offer_start_work_prepare). No worker is named. Anyone who is not a party gets nothing.",
+  z.object({ offerId: z.string().uuid() }).strict(),
+  async ({ offerId }) => {
+    const { loadOfferProgressAction } = await import("@/lib/company/team-offer-actions");
+    const r = await loadOfferProgressAction({ offerId });
+    if (r.status !== "ok") return readFailure(r.status === "needs_migration" ? "needs_migration" : "unavailable");
+    const p = r.progress;
+    return {
+      ok: true,
+      data: {
+        offerId,
+        yourSide: p.mySide,
+        offerKind: p.offerKind,
+        status: p.status,
+        latestTermsVersion: p.latestVersion,
+        supplierConfirmed: p.supplierConfirmed,
+        receiverConfirmed: p.receiverConfirmed,
+        agreed: p.agreed,
+        crewNamed: p.unitNamed,
+        missing: p.status === "assigned" ? [] : [...startWorkBlockers(p)],
+        crews: r.crews.map((c) => ({ crewId: c.id, name: c.name, memberCount: c.memberCount })),
+        projects: r.projects.map((x) => ({ projectId: x.id, title: x.title })),
+      },
+    };
+  },
+);
+
+const withdrawPair = bridgeConversationActionAs("company.withdraw-team-offer", {
+  prepareId: "organization_offer.withdraw.prepare",
+  confirmId: "organization_offer.withdraw.confirm",
+  description:
+    "The SUPPLIER takes back ONE offer its organization made (offerId from organization_offers_sent_list), while it " +
+    "is offered or accepted and work has not started. The organization whose need it is gets a notification. Only " +
+    "someone who manages the offering organization may withdraw it.",
+});
+
+const termsConfirmPair = bridgeConversationActionAs("company.confirm-offer-terms", {
+  prepareId: "organization_offer.terms_confirm.prepare",
+  confirmId: "organization_offer.terms_confirm.confirm",
+  description:
+    "Either party confirms ONE version of an ACCEPTED offer's terms. Read the terms first with " +
+    "organization_offer_terms_get, show that version to the person, and pass its number as `version`; if a newer one " +
+    "exists the answer is terms_changed and nothing is confirmed. When both sides confirmed the same latest version " +
+    "the terms are agreed. This is an agreement in the product, not a signed contract.",
+});
+
+const crewNamePair = bridgeConversationActionAs("company.name-offer-crew", {
+  prepareId: "organization_offer.crew_name.prepare",
+  confirmId: "organization_offer.crew_name.confirm",
+  description:
+    "The SUPPLIER names which of its own crews will do the work of one offer (crewId from " +
+    "organization_offer_progress_get). Naming a different crew clears both sides' confirmations of the terms, so both " +
+    "confirm again (confirmationsCleared).",
+});
+
+const startWorkPair = bridgeConversationActionAs("company.start-offer-work", {
+  prepareId: "organization_offer.start_work.prepare",
+  confirmId: "organization_offer.start_work.confirm",
+  description:
+    "The CLIENT starts the work of an accepted company offer: the supplier's named crew is put on ONE of the client's " +
+    "own projects. Pass `projectId` (from organization_offer_progress_get) for an existing project, or `projectTitle` " +
+    "to create a new one; ask the person which. Refused with terms_not_agreed or unit_not_named until both sides " +
+    "confirmed the terms and the crew is named. Needs the right to manage projects.",
+});
+
 /** The conversation id inside the route the canonical opener returns. */
 export function threadIdFromRoute(route: string | null): string | null {
   const m = route?.match(/\/dashboard\/communication\/([0-9a-f-]{36})(?:[?#]|$)/i);
@@ -330,5 +407,10 @@ export const ORGANIZATION_OFFER_CAPABILITIES: readonly CapabilityDescriptor[] = 
   sentOffersList,
   termsGet,
   ...termsProposePair,
+  progressGet,
+  ...withdrawPair,
+  ...termsConfirmPair,
+  ...crewNamePair,
+  ...startWorkPair,
   threadOpen,
 ];

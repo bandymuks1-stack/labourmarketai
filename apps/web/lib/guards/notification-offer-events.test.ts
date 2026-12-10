@@ -68,6 +68,7 @@ import {
 import {
   emitOfferAnsweredNotification,
   emitOfferReceivedNotification,
+  emitTeamOfferChangeNotification,
 } from "@/lib/notifications/event-emitters";
 import { durableNotificationRole } from "@/lib/notifications/spine-signals";
 
@@ -290,6 +291,36 @@ describe("rides the existing store, with no grant", () => {
         for (const d of ["accepted", "declined"]) expect(types[`event_${e}_${d}`], `${l} ${e}_${d}`).toBeTruthy();
       }
     }
+  });
+
+  it("a changed offer is named on the existing types: each terms version once, on the right side", async () => {
+    const facts = { offerId: OFFER, requestId: NEED, recipientProfileId: OWNER, actorProfileId: AGENT };
+    await emitTeamOfferChangeNotification({ ...facts, to: "client", change: "terms_proposed", version: 1 });
+    await emitTeamOfferChangeNotification({ ...facts, to: "client", change: "terms_proposed", version: 1 });
+    await emitTeamOfferChangeNotification({ ...facts, to: "client", change: "terms_proposed", version: 2 });
+    await emitTeamOfferChangeNotification({ ...facts, to: "client", change: "withdrawn", version: null });
+    await emitTeamOfferChangeNotification({ ...facts, to: "supplier", change: "terms_confirmed", version: 2 });
+    await emitTeamOfferChangeNotification({ ...facts, to: "client", change: "withdrawn", version: null, recipientProfileId: null });
+    expect(store.map((r) => r.dedupe_key)).toEqual([
+      `team_offer_received:${OFFER}:terms_proposed-1`,
+      `team_offer_received:${OFFER}:terms_proposed-2`,
+      `team_offer_received:${OFFER}:withdrawn`,
+      `team_offer_answered:${OFFER}:terms_confirmed-2`,
+    ]);
+    // ids and the closed change word only; the supplier's row carries no need id
+    expect(store[0].metadata).toEqual({ decision: "terms_proposed", requestId: NEED });
+    expect(store[3].metadata).toEqual({ decision: "terms_confirmed" });
+    for (const change of ["terms_proposed", "terms_confirmed", "terms_agreed", "withdrawn"]) {
+      const type = notificationRenderedType("team_offer_received", { decision: change });
+      expect(type).toBe(`event_team_offer_${change}`);
+      expect(durableNotificationRole(type, "worker")).toBe("company");
+      for (const l of [...ALL_LOCALES, "uk"]) {
+        expect(JSON.parse(read("messages", `${l}.json`)).auth.notifications.types[type], `${l} ${type}`).toBeTruthy();
+      }
+    }
+    // a withdrawn offer has no card left: the notice opens the need
+    expect(notificationEventHref("team_demand_offer", { requestId: NEED, decision: "withdrawn" }, OFFER))
+      .toBe(`/dashboard/company/scouting?request=${NEED}`);
   });
 
   it("an employer reading an offer as a worker is pointed at the company side", () => {

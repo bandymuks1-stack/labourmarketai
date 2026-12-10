@@ -44,6 +44,10 @@ vi.mock("@/lib/company/team-offer-conversation", () => ({
   openTeamOfferThreadForChat: (...a: unknown[]) => openThread(...a),
 }));
 
+const loadOfferProgressAction = vi.fn();
+vi.mock("@/lib/company/team-offer-actions", () => ({
+  loadOfferProgressAction: (...a: unknown[]) => loadOfferProgressAction(...a),
+}));
 vi.mock("@/lib/company/team-offer", () => ({
   listOfferableDemand: (...a: unknown[]) => listOfferableDemand(...a),
   listSentOffers: (...a: unknown[]) => listSentOffers(...a),
@@ -124,10 +128,19 @@ beforeEach(() => {
   employer = { ok: true, companyId: "co-1", organizationId: "org-1", organizationName: "Builder Org", role: "owner" };
 });
 
+const OFFER_ACTIONS = [
+  "company.offer-organization",
+  "company.propose-offer-terms",
+  "company.withdraw-team-offer",
+  "company.confirm-offer-terms",
+  "company.name-offer-crew",
+  "company.start-offer-work",
+];
+
 describe("OI-195 family — registered on the live path, nothing parallel", () => {
   const ids = ORGANIZATION_OFFER_CAPABILITIES.map((c) => [c.id, c.kind]);
 
-  it("exposes the reads and the two prepare → confirm pairs", () => {
+  it("exposes the reads and the prepare → confirm pairs", () => {
     expect(ids).toEqual([
       ["open_needs.list", "read"],
       ["organization_offer.prepare", "draft"],
@@ -136,6 +149,15 @@ describe("OI-195 family — registered on the live path, nothing parallel", () =
       ["organization_offer.terms.get", "read"],
       ["organization_offer.terms_propose.prepare", "draft"],
       ["organization_offer.terms_propose.confirm", "confirm"],
+      ["organization_offer.progress.get", "read"],
+      ["organization_offer.withdraw.prepare", "draft"],
+      ["organization_offer.withdraw.confirm", "confirm"],
+      ["organization_offer.terms_confirm.prepare", "draft"],
+      ["organization_offer.terms_confirm.confirm", "confirm"],
+      ["organization_offer.crew_name.prepare", "draft"],
+      ["organization_offer.crew_name.confirm", "confirm"],
+      ["organization_offer.start_work.prepare", "draft"],
+      ["organization_offer.start_work.confirm", "confirm"],
       ["organization_offer.thread_open", "execute"],
     ]);
     const exposed = new Set(exposedCapabilities().map((c) => c.id));
@@ -149,12 +171,12 @@ describe("OI-195 family — registered on the live path, nothing parallel", () =
       "organization_offer.terms_propose.confirm",
     ]);
     for (const c of ORGANIZATION_OFFER_CAPABILITIES.filter((x) => x.kind === "draft" || x.kind === "confirm")) {
-      expect(["company.offer-organization", "company.propose-offer-terms"]).toContain(c.conversationActionId);
+      expect(OFFER_ACTIONS).toContain(c.conversationActionId);
     }
   });
 
   it("every write is important_write behind the company/agency role gate", () => {
-    for (const id of ["company.offer-organization", "company.propose-offer-terms"]) {
+    for (const id of OFFER_ACTIONS) {
       const a = getConversationAction(id)!;
       expect(a.confirmation, id).toBe("important_write");
       expect([...a.allowedRoles].sort(), id).toEqual(["agency", "company"]);
@@ -340,7 +362,7 @@ describe("a construction-type organization with NO agency role can list and offe
     // organization opens the company space — exactly what heldRolesOf builds.
     const held = heldDispatchRoles({ profileRoles: [], opensCompanySpace: true, ownsWorkerProfile: false });
     expect([...held]).toEqual(["company"]);
-    for (const id of ["company.offer-organization", "company.propose-offer-terms"]) {
+    for (const id of OFFER_ACTIONS) {
       expect(authorizeDispatch({ descriptor: getConversationAction(id), heldRoles: held, executable: true }), id).toEqual({ ok: true });
     }
     // A person acting only for themselves is refused.
@@ -432,5 +454,39 @@ describe("organization_offer.thread_open — owner decision 2026-12-09 (F6 rejec
     expect(threadIdFromRoute(`/lt/dashboard/communication/${CONV}?offer=${OFFER}`)).toBe(CONV);
     expect(threadIdFromRoute(`/lt/dashboard/communication?notice=cannot_open`)).toBeNull();
     expect(threadIdFromRoute(null)).toBeNull();
+  });
+});
+
+describe("organization_offer.progress.get — the way to work", () => {
+  it("says what is missing, and gives the client its own projects", async () => {
+    loadOfferProgressAction.mockResolvedValue({
+      status: "ok",
+      progress: {
+        mySide: "receiver", offerKind: "organization", status: "accepted", unitNamed: true, unitName: "Crew Secret",
+        unitMemberCount: 3, latestVersion: 2, supplierConfirmed: true, receiverConfirmed: false, agreed: false,
+      },
+      crews: [],
+      projects: [{ id: REQUEST, title: "House A" }],
+    });
+    const r = await inScope(() => runCapability("organization_offer.progress.get", bearer, { offerId: OFFER }));
+    expect(r).toMatchObject({
+      ok: true,
+      data: { yourSide: "receiver", latestTermsVersion: 2, agreed: false, missing: ["terms_not_agreed"], projects: [{ projectId: REQUEST, title: "House A" }] },
+    });
+  });
+
+  it("an unreadable offer is unavailable, never an empty success", async () => {
+    loadOfferProgressAction.mockResolvedValue({ status: "unavailable" });
+    const r = await inScope(() => runCapability("organization_offer.progress.get", bearer, { offerId: OFFER }));
+    expect(r).toMatchObject({ ok: false, code: "unavailable" });
+  });
+
+  it("start work and confirm only PREPARE until the person confirms", async () => {
+    const input = { offerId: OFFER, projectId: REQUEST };
+    await inScope(() => runCapability("organization_offer.start_work.prepare", bearer, input));
+    expect(prepare).toHaveBeenCalledWith("company.start-offer-work", input);
+    await inScope(() => runCapability("organization_offer.terms_confirm.prepare", bearer, { offerId: OFFER, version: 2 }));
+    expect(prepare).toHaveBeenCalledWith("company.confirm-offer-terms", { offerId: OFFER, version: 2 });
+    expect(dispatch).not.toHaveBeenCalled();
   });
 });

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { hasOrganizationCapability } from "@/lib/company/role-capabilities";
+import { listManagedProjects } from "@/lib/projects/projects";
 import { insertProjectForCompany, rollbackCreatedProject } from "@/lib/projects/create-project-core";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { listActiveCompanyWorkers } from "@/lib/company/company-workers";
@@ -71,7 +72,8 @@ export async function offerTeamToDemandAction(input: {
   const terms = input.terms ? normalizeTermsInput(input.terms) : null;
   const written =
     result.status === "ok" && result.outcome === "created" && terms
-      ? await proposeOfferTerms(result.offerId, terms)
+      ? // The new offer itself is announced; its first terms are not a second notice.
+        await proposeOfferTerms(result.offerId, terms, { announce: false })
       : null;
   if (result.status !== "ok") return result;
   revalidatePath("/", "layout");
@@ -186,10 +188,11 @@ export async function nameOfferUnitAction(input: { offerId: string; unitTeamOrgI
 }
 
 export type OfferProgressData =
-  | { status: "ok"; progress: OfferProgress; crews: readonly { id: string; name: string; memberCount: number }[] }
+  | { status: "ok"; progress: OfferProgress; crews: readonly { id: string; name: string; memberCount: number }[]; projects: readonly { id: string; title: string }[] }
   | { status: "needs_migration" | "unavailable" | "error" };
 
-/** Where the offer stands; for the supplier also the crews it may name. */
+/** Where the offer stands; for the supplier also the crews it may name, for
+ *  the client its own open projects the work could start on. */
 export async function loadOfferProgressAction(input: { offerId: string }): Promise<OfferProgressData> {
   if (!UUID.test(input.offerId)) return { status: "error" };
   const r = await loadOfferProgress(input.offerId);
@@ -200,7 +203,34 @@ export async function loadOfferProgressAction(input: { offerId: string }): Promi
     progress.mySide === "supplier" && progress.offerKind === "organization"
       ? await listOfferCrewOptions(input.offerId).then((c) => (c.status === "ok" ? c.rows : []))
       : [];
-  return { status: "ok", progress, crews };
+  const projects =
+    progress.mySide === "receiver" && progress.offerKind === "organization" && progress.status === "accepted"
+      ? await ownOpenProjects()
+      : [];
+  return { status: "ok", progress, crews, projects };
+}
+
+/** The acting company's own unfinished projects (the projects page's read). */
+async function ownOpenProjects(): Promise<{ id: string; title: string }[]> {
+  const company = await requireEmployerCompany();
+  if (!company.ok || !hasOrganizationCapability(company.role, "manage-projects")) return [];
+  const projects = await listManagedProjects({ organizationId: company.organizationId });
+  return projects
+    .filter((p) => p.status !== "completed")
+    .map((p) => ({ id: p.id, title: p.title ?? p.id.slice(0, 8) }));
+}
+
+/** The project an offer's crew was put on, when the caller may read it (RLS). */
+export async function loadAssignedProjectAction(input: { assignmentId: string }): Promise<string | null> {
+  if (!UUID.test(input.assignmentId)) return null;
+  const supabase = await createClient();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
+    .from("team_assignments")
+    .select("project_id")
+    .eq("id", input.assignmentId)
+    .maybeSingle();
+  return !error && typeof data?.project_id === "string" ? data.project_id : null;
 }
 
 export type StartWorkResult =
@@ -208,14 +238,15 @@ export type StartWorkResult =
   | { status: TeamOfferRefusal | "invalid_title" | "no_company" | "project_not_created" };
 
 /**
- * The client starts the work: ONE new project of its own (the same create
- * core and the same manage-projects gate as the projects page), then the
+ * The client starts the work on ONE project of its own: one it already has
+ * (`projectId`; the hand-off RPC proves it is theirs), or a new one (the same
+ * create core and manage-projects gate as the projects page). Then the
  * existing hand-off puts the supplier's crew on it. If the hand-off is
- * refused, the just-created empty project is removed again, so a refusal
- * never leaves a stray project behind.
+ * refused, a just-created empty project is removed again, so a refusal
+ * never leaves a stray project behind; an existing project is never touched.
  */
-export async function startWorkFromOfferAction(input: { offerId: string; title: string }): Promise<StartWorkResult> {
-  if (!UUID.test(input.offerId)) return BAD;
+export async function startWorkFromOfferAction(input: { offerId: string; title?: string; projectId?: string }): Promise<StartWorkResult> {
+  if (!UUID.test(input.offerId) || !optionalId(input.projectId)) return BAD;
   const title = String(input.title ?? "").trim();
   const before = await loadOfferProgress(input.offerId);
   if (before.status === "ok" && before.rows[0]) {
@@ -226,6 +257,13 @@ export async function startWorkFromOfferAction(input: { offerId: string; title: 
   const company = await requireEmployerCompany();
   if (!company.ok) return { status: "no_company" };
   if (!hasOrganizationCapability(company.role, "manage-projects")) return { status: "not_authorized" };
+  if (input.projectId) {
+    const handed = await handOffTeamOffer({ offerId: input.offerId, projectId: input.projectId });
+    if (handed.status !== "ok") return { status: handed.status };
+    if (handed.outcome === "already_assigned") return { status: "already_started" };
+    revalidatePath("/", "layout");
+    return { status: "ok", projectId: input.projectId };
+  }
   const supabase = await createClient();
   const created = await insertProjectForCompany(supabase, company.companyId, { title, city: null });
   if (!created.ok) return { status: created.reason === "invalid_title" ? "invalid_title" : "project_not_created" };
