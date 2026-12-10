@@ -370,6 +370,11 @@ async function crawlPage(context, path, width, discovered, firstFailure = null) 
       // A box alone is not "visible": the content of a closed <details> keeps its box under
       // `content-visibility: hidden` and cannot be seen or pressed (checkVisibility says so).
       visible: !!(a.offsetWidth || a.offsetHeight || a.getClientRects().length) && (typeof a.checkVisibility !== "function" || a.checkVisibility()),
+      // A declared language crossing: the link names its target's language
+      // (`hreflang`) and sits in content marked with that same language
+      // (`lang`), e.g. the Russian and Turkish guide lists on every hub.
+      hreflang: (a.getAttribute("hreflang") || "").toLowerCase(),
+      lang: (a.closest("[lang]")?.getAttribute("lang") || "").toLowerCase(),
     })),
   );
   // Resolve the page's own-site targets six at a time; each distinct target is fetched once per crawl.
@@ -425,7 +430,7 @@ async function crawlPage(context, path, width, discovered, firstFailure = null) 
     else if (res.status >= 400 && res.status !== 401 && res.status !== 403) report("link-error", path, width, `${label} -> ${targetPath} (HTTP ${res.status})`);
     const from = localeOf(path);
     const to = localeOf(new URL(res.finalUrl).pathname);
-    if (LOCALES.includes(from) && activeLocaleSet.has(to) && to !== from && link.visible && !/^[a-z]{2}$/i.test(link.text) && !languageNames.test(link.text))
+    if (LOCALES.includes(from) && activeLocaleSet.has(to) && to !== from && link.visible && !/^[a-z]{2}$/i.test(link.text) && !languageNames.test(link.text) && !declaresLanguageCrossing(link, from))
       report("locale-leak", path, width, `${label} -> ${targetPath} lands in /${to}`);
     if (!NOT_A_PUBLIC_PAGE.test(targetPath) && LOCALES.includes(localeOf(targetPath)) && res.status === 200) discovered.add(targetPath.split("#")[0]);
   }
@@ -604,6 +609,13 @@ const authActions = [];
 /** A page's shape: its path without the locale and without ids. */
 const pageShape = (p) => p.split("?")[0].split("/").slice(2).map((s) => (/\d/.test(s) || s.length > 24 ? ":id" : s)).join("/");
 /** A language switcher is allowed to leave the locale. */
+// Not a leak when the link itself declares that it leads to content in
+// another language: `hreflang` set, different from the page's locale, and the
+// same as the `lang` of the content the link sits in. An undeclared link that
+// lands in another locale is still reported.
+function declaresLanguageCrossing(link, from) {
+  return link.hreflang !== "" && link.hreflang !== from && link.lang.split("-")[0] === link.hreflang.split("-")[0];
+}
 const languageNames = /^(lietuvi|english|русский|nederlands|deutsch|polski|svenska|norsk|dansk|latvie|eesti|lt|en|ru|nl|de|pl)/i;
 
 async function main() {
