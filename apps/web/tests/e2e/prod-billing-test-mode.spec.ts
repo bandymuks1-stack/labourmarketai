@@ -135,9 +135,19 @@ async function openAccount(page: Page): Promise<BillingView> {
   };
 }
 
-/** The order button of the ONE paid plan (rendered `test-checkout-${planKey}`). */
+/** The START order button (rendered `test-checkout-${planKey}`); BUSINESS /
+ *  PREMIUM buttons may sit next to it once their price slots are set. */
 function orderButton(page: Page): Locator {
-  return page.getByTestId("account-billing-order").getByRole("button");
+  return page.getByTestId("account-billing-order").getByTestId("test-checkout-company_pilot");
+}
+
+/** OI-188: the order stays disabled until the Paid Services Terms and the
+ *  business-buyer declaration are ticked — what a person does before paying. */
+async function acceptPaidTerms(page: Page): Promise<void> {
+  const order = page.getByTestId("account-billing-order");
+  await order.getByTestId("paid-terms-accept-company_pilot").check();
+  await order.getByTestId("paid-terms-business-company_pilot").check();
+  await expect(orderButton(page)).toBeEnabled();
 }
 
 /**
@@ -456,6 +466,7 @@ test("2 (7.15). the owner orders the Organization plan and pays in Stripe TEST C
     }
     await route.fulfill({ response: res });
   });
+  await acceptPaidTerms(page);
   await orderButton(page).click();
   await page.waitForURL((u) => u.hostname === STRIPE_CHECKOUT_HOST, { timeout: 60_000 }).catch(() => undefined);
   evidence(`7.15 checkout route answer=${checkout}`);

@@ -546,9 +546,33 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       "lib/admin/company-need-intakes.ts",
       "lib/admin/launch-readiness.ts",
       "lib/ai/runtime/audit-store.ts",
+      // OI-190 billing notices: reads ONLY billing_subscriptions (org by
+      // provider customer), company_memberships (active owners) and
+      // profiles (their e-mail + locale) from the signed webhook, which has
+      // no user session, to address a billing e-mail through the existing
+      // guarded transactional sender. Its ONE write (review of #4056 N4) is
+      // the per-event notice claim on the event's own payment_webhook_events
+      // payload, so a redelivery never e-mails twice. No chat table.
+      "lib/billing/billing-notices.ts",
       "lib/billing/checkout-operations-store.ts",
       "lib/billing/customer-store.ts",
+      // 2026-12-09 (review of #4056 N3): READ-ONLY dispute hold of ONE
+      // organization (its billing_subscriptions ids, then the dispute records
+      // in payment_webhook_events) for the change-plan route; the organization
+      // is the server-resolved billing subject. Writes nothing; no chat table.
+      "lib/billing/dispute-state.ts",
       "lib/billing/effective-entitlements.ts",
+      // 2026-12-09 (OI-188): the checkout route's Paid Services Terms
+      // acceptance writer — billing_paid_terms_acceptances only, insert-only,
+      // service role is the only write path. No chat table, nothing outbound.
+      "lib/billing/paid-terms-store.ts",
+      // 2026-12-09 (FN-7.15, plan caps): ONE head-only COUNT of an
+      // organization's ACTIVE governance memberships, only when a person
+      // ACCEPTS an invitation (they are not a member yet, so RLS hides the
+      // member list from them). Scoped by the organization their OWN
+      // invitation names; returns a number, never a row; writes nothing;
+      // touches no chat table. CHAT_VISIBILITY_AUDIT.md row.
+      "lib/billing/plan-caps-gate.ts",
       "lib/billing/reconcile.ts",
       "lib/billing/subscription-store.ts",
       // 2026-10-23 (Stripe Tax, owner order): the tax evidence store. Writes

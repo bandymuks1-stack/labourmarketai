@@ -7,7 +7,7 @@
 #   sh lm-stripe-arm.sh test   # Stripe TEST keys + the pilot organization id(s)
 #   sh lm-stripe-arm.sh live   # Stripe LIVE keys + the owner token + the pilot id(s)
 #   sh lm-stripe-arm.sh off    # PAYMENTS_ENABLED=false (keys stay; billing reads off)
-#   sh lm-stripe-arm.sh pilot-pass-off  # switch the 1 EUR organization pilot pass off (an active pass keeps its period)
+#   sh lm-stripe-arm.sh pilot-pass-off  # write BILLING_PILOT_PASS_ENABLED=false (the pass is retired, FN-7.6; the app no longer reads it)
 #   sh lm-stripe-arm.sh restore [FILE]  # put back the env exactly as it was before an arm/off run
 #
 # KEEP WHAT IS THERE (owner 2026-10-21): at every prompt, Enter keeps the value already in
@@ -126,15 +126,13 @@ case "$MODE" in
     put STRIPE_MODE "$MODE"
     if [ "$MODE" = live ]; then
       put STRIPE_LIVE_ACTIVATION approved-by-owner
-      # The organization pilot pass (account page): 1 EUR once -> the Organization plan
-      # for 30 days, no renewal. A separate, explicit yes; `pilot-pass-off` switches it off.
-      printf 'Switch on the 1 EUR / 30-day organization pilot pass for the pilot? Type YES: ' >&2
-      IFS= read -r PP
-      if [ "$PP" = YES ]; then put BILLING_PILOT_PASS_ENABLED true; else put BILLING_PILOT_PASS_ENABLED false; fi
     else
       grep -q '^STRIPE_LIVE_ACTIVATION=' "$ENVF" && sh "$SET" STRIPE_LIVE_ACTIVATION --unset || true
-      put BILLING_PILOT_PASS_ENABLED false
     fi
+    # The 1 EUR organization pilot pass ended 2026-11-22 and is retired (FN-7.6): the app
+    # no longer reads this switch and nothing can sell the pass. Written false only so a
+    # stale "true" never lingers in the env file.
+    put BILLING_PILOT_PASS_ENABLED false
     put PAYMENTS_ENABLED true
     ;;
   *) echo "STOP: usage: lm-stripe-arm.sh test|live|off|pilot-pass-off|restore [FILE]"; exit 1;;

@@ -5774,7 +5774,7 @@
     "titleAccent": "set fairly.",
     "subcopyLive": "Prices are in force. Activation happens in the organization account through a secure Stripe payment; nothing is charged on this page.",
     "subcopy": "Prices are not finalised yet and billing is never started for you on this page. The tiers below describe scope; activation is manual — reach out and we'll confirm pricing and scope with you before anything starts.",
-    "subcopyConfirmed": "Registration is free for people and for organizations, and posting workforce needs is free. One paid plan is offered at present, shown below. It cannot be bought online yet, and nothing is charged on this page.",
+    "subcopyConfirmed": "Registration is free for people and for organizations, and posting workforce needs is free. Four plans are offered: Free and the paid START, BUSINESS and PREMIUM plans, shown below. They cannot be bought online yet, and nothing is charged on this page.",
     "trialNote": "An organization's first subscription starts with a 14-day trial. Your card is charged the monthly price after the trial, and you can cancel before it ends.",
     "planCta": "Join the waitlist for this plan",
     "featuresLabel": "Includes",
@@ -5802,7 +5802,9 @@
           "No fixed limit on active positions",
           "Everything in Free, at operating scale",
           "For every kind of organization",
-          "Project operations, reports and CSV export"
+          "5 users, 10 open projects, up to 50 people",
+          "5 GB of files",
+          "E-mail support, up to 30 minutes a month"
         ]
       },
       "agency": {
@@ -5824,13 +5826,35 @@
           "SLA",
           "Dedicated support"
         ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "For growing companies and agencies that work for clients",
+        "features": [
+          "No fixed limit on active positions",
+          "Everything in START, at a larger scale",
+          "25 users, 100 open projects, up to 500 people",
+          "50 GB of files",
+          "Support: 2.5 hours a month, onboarding included"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "For large companies and agencies that use the platform every day",
+        "features": [
+          "No fixed limit on active positions",
+          "Everything in BUSINESS, at the largest scale",
+          "100 users, 1,000 open projects, up to 2,000 people",
+          "150 GB of files",
+          "Priority support: 3 hours a month with a named contact; your requests are handled before standard ones"
+        ]
       }
     },
     "faqTitle": "Pricing FAQ",
     "faq": [
       {
-        "q": "Why only one paid plan at present?",
-        "a": "Every organization — employer, staffing provider, contractor or training provider — gets the same product. What changes is scale: 1 active position free, and no fixed limit on active positions for €95/month."
+        "q": "How do the plans differ?",
+        "a": "Every organization — employer, staffing provider, contractor or training provider — gets the same product. The plans differ in scale: Free is for getting started; START (€95/month) has no fixed limit on active positions; BUSINESS (€495/month) gives a larger scale; PREMIUM (€995/month) gives the largest scale and priority support. Each plan's card shows what it includes. Agency tools, for offering workers to your clients, are included in every plan, Free included, with no client limit."
       },
       {
         "q": "Will the Free tier stay free?",
@@ -5842,7 +5866,7 @@
       },
       {
         "q": "Is there a limit on active positions?",
-        "a": "Free includes 1 active position. The START plan has no fixed limit on active positions. Normal protections against abuse, such as request rate limits, still apply."
+        "a": "Free includes 1 active position. The START, BUSINESS and PREMIUM plans have no fixed limit on active positions. Normal protections against abuse, such as request rate limits, still apply."
       }
     ],
     "priceState": {
@@ -5862,10 +5886,10 @@
     "ctaStartFree": "Start free in your organization account",
     "ctaSubscribe": "Activate in your organization account",
     "faqClosed": [
-      "Every organization — employer, staffing provider, contractor or training provider — gets the same product and the same paid plan offered at present. Online payment is not open yet, so nothing is charged today.",
+      "Every organization — employer, staffing provider, contractor or training provider — gets the same product. The plans differ in scale: START, BUSINESS and PREMIUM are paid; BUSINESS and PREMIUM give a larger scale, and PREMIUM adds priority support. Online payment is not open yet, so nothing is charged today. Agency tools, for offering workers to your clients, are included in every plan, Free included, with no client limit.",
       "Yes. Persons stay free, and registering an organization and posting its workforce needs are free.",
       "Online payment is not open to the public yet, so nothing can be bought here. Registration and posting workforce needs are free.",
-      "The START plan has no fixed limit on active positions. Online payment is not open yet; a free-plan limit applies only to an organization whose account shows billing as active, and that account then shows the limit. Normal protections against abuse, such as request rate limits, still apply."
+      "The START, BUSINESS and PREMIUM plans have no fixed limit on active positions. Online payment is not open yet; a free-plan limit applies only to an organization whose account shows billing as active, and that account then shows the limit. Normal protections against abuse, such as request rate limits, still apply."
     ]
   },
   "privacySelfService": {
@@ -8695,7 +8719,7 @@
       "not_found": "That document was not found.",
       "limit_reached": "The document list limit was reached.",
       "version_limit_reached": "This document reached its version limit.",
-      "storage_quota_exceeded": "Your organization's storage limit (2 GB) is reached. Remove old files or contact support before uploading more.",
+      "storage_quota_exceeded": "Your organization's file storage allowance is used up, so this file was not uploaded. Nothing already stored was removed. Remove old files or choose a larger plan.",
       "path_mismatch": "The upload could not be verified — nothing was saved. Please try again.",
       "file_too_large": "The file is larger than 5 MB — nothing was saved.",
       "unsupported_type": "This file type is not supported — use PDF, Word or a photo.",
@@ -9637,7 +9661,7 @@
   },
   "planBoundary": {
     "title": "What each plan covers",
-    "subcopy": "Nothing on this page can be bought and no card is asked for. The paid plan is shown so you know what it covers.",
+    "subcopy": "Nothing on this page can be bought and no card is asked for. The paid plans are shown so you know what each covers.",
     "note": "Plans describe scope, not active billing. Nothing is charged on this page.",
     "plans": {
       "free_worker": "Free Worker",
@@ -9645,7 +9669,9 @@
       "company_pilot": "START",
       "agency_pilot": "Separate agency plan (not offered)",
       "admin_internal": "Admin / Internal",
-      "free_organization": "Organization Free"
+      "free_organization": "Organization Free",
+      "company_business": "BUSINESS",
+      "company_premium": "PREMIUM"
     },
     "access": {
       "free": "Free",
@@ -9665,7 +9691,7 @@
     },
     "readiness": {
       "draft_pricing": "No price here is final and nothing can be bought yet.",
-      "owner_confirmed": "The paid plan cannot be bought until online payment opens."
+      "owner_confirmed": "The paid plans cannot be bought until online payment opens."
     },
     "featuresLabel": "Includes",
     "limitValue": "up to {count} once paid plans start",
@@ -9691,6 +9717,10 @@
       "booking_requests": "Booking requests",
       "communication": "Messaging",
       "team_matching": "Team matching",
+      "organization_users": "Users in the organization",
+      "organization_people": "People managed",
+      "organization_projects": "Projects",
+      "organization_storage_gb": "File storage (GB)",
       "agency_multi_company": "Multi-company management",
       "worker_pool": "Worker pool",
       "doc_readiness_tracking": "Document readiness tracking",
@@ -9917,7 +9947,8 @@
     "body": "Stripe test mode is on. These buttons open a TEST checkout — no real money, no live charge. Use Stripe test cards only.",
     "start": "Start test checkout",
     "starting": "Starting…",
-    "error": "Could not start"
+    "error": "Could not start",
+    "openForOtherPlan": "A payment for another plan is already open. You can finish it, or it will expire within {minutes} minutes; after that you can choose this plan."
   },
   "adminLmc": {
     "title": "LMC ledger",
@@ -11586,6 +11617,33 @@
     }
   },
   "accountBilling": {
+    "invoices": {
+      "title": "Invoices",
+      "billingOff": "Invoices are not shown while payments are off for this organization.",
+      "noCustomer": "No payment account is linked to this organization.",
+      "unknown": "The invoices could not be read from the payment provider right now. This does not mean there are none — please try again later.",
+      "empty": "No invoices for this organization were found in the linked payment accounts.",
+      "incomplete": "This list may be incomplete: not every invoice could be read from the payment provider.",
+      "number": "Invoice number",
+      "noNumber": "Invoice without a number",
+      "date": "Date",
+      "period": "Period",
+      "oneTime": "One-time payment",
+      "excludingVat": "Amount excl. VAT",
+      "vat": "VAT",
+      "total": "Total",
+      "notReported": "not reported",
+      "view": "View invoice",
+      "pdf": "Download PDF",
+      "opensStripe": "opens Stripe in a new tab",
+      "status": {
+        "paid": "Paid",
+        "open": "Awaiting payment",
+        "void": "Voided",
+        "uncollectible": "Uncollectible"
+      },
+      "coverage": "Only invoices from linked payment accounts are shown. If the payer changed, some earlier invoices may be missing."
+    },
     "title": "Billing & subscription",
     "testBadge": "No real charges",
     "returned": {
@@ -11631,7 +11689,8 @@
       "title": "START plan",
       "cta": "Activate the START plan",
       "note": "You will be taken to Stripe Checkout; the subscription is bound to this organization.",
-      "chargedToday": "No free trial: the first month is charged at Stripe Checkout today, then monthly until you cancel. Stripe shows the exact amount before you pay."
+      "chargedToday": "No free trial: the first month is charged at Stripe Checkout today, then monthly until you cancel. Stripe shows the exact amount before you pay.",
+      "ctaPlan": "Activate the {plan} plan"
     },
     "tax": {
       "lastPayment": "VAT on the last payment",
@@ -11646,6 +11705,18 @@
         "unknown": "check result not received"
       },
       "invoice": "Open invoice"
+    },
+    "change": {
+      "title": "Change plan",
+      "upgrade": "Upgrade to {plan}",
+      "downgrade": "Move to {plan} at the end of the period",
+      "working": "Changing…",
+      "error": "Could not change the plan",
+      "note": "An upgrade applies now; Stripe adds the prorated difference for the rest of the period to your next invoice. A move to a smaller plan applies at the end of the paid period. Nothing you have recorded is deleted.",
+      "doneNow": "Plan changed. It shows here once the payment provider confirms it.",
+      "donePeriodEnd": "The change is scheduled for the end of the current period.",
+      "keep": "Keep {plan} (cancels a scheduled move to a smaller plan)",
+      "kept": "The scheduled change is cancelled. Your current plan continues."
     }
   },
   "accountPlan": {
@@ -20924,30 +20995,6 @@
     "notAllowed": "The organization's owner or a manager can do this.",
     "notSameWork": "These records no longer match — refresh the page."
   },
-  "pilotPass": {
-    "title": "START plan — {days}-day pilot for 1 €",
-    "intro": "Pay 1 € once and your organization gets the paid START plan for {days} days. What it adds over the free plan: no limit on open positions and workforce needs at the same time (the free plan allows one). Messaging, candidate summaries, team selection and bookings stay available as on the free plan.",
-    "terms": "One-time payment. Nothing renews and nothing is charged again: after {days} days the plan ends by itself and the organization returns to the free plan. The plan appears below as soon as Stripe confirms the payment.",
-    "pay": "Pay 1 € — {days}-day pilot",
-    "status": {
-      "pilot_pass_disabled": "The pilot pass is not offered right now.",
-      "unauthenticated": "Sign in to start the pilot.",
-      "no_organization": "Choose your organization's workspace first.",
-      "not_billing_authority": "Only a person who manages this organization's billing can start the pilot.",
-      "billing_not_active": "Payments are not available for this organization.",
-      "plan_active": "Your organization already has an active plan.",
-      "checkout_failed": "Stripe did not create the payment page. Nothing was charged; try again later."
-    },
-    "result": {
-      "paid": "Payment received by Stripe. The plan activates as soon as the confirmation arrives — refresh in a moment if it is not shown yet.",
-      "cancelled": "Payment cancelled — nothing was charged."
-    },
-    "elsewhere": "Choose {organization} in the workspace selector at the top of the page — the pilot is started from that organization's workspace.",
-    "invite": {
-      "line": "Pay 1 € once for {days} days of the paid START plan. Nothing renews.",
-      "cta": "Open the pilot"
-    }
-  },
   "marketLifecycle": {
     "actions": {
       "publish": "Publish",
@@ -21234,5 +21281,19 @@
       "wrongAccount": "This link was made for another e-mail address. Sign in with the address you gave the organization."
     },
     "wrongAccount": "This link was made for another e-mail address. Sign in with the address you gave the organization."
+  },
+  "planCaps": {
+    "usersReached": "This organization's plan allows up to {limit} users, and {used} are already active or invited. No invitation was sent, and nobody already here was removed. To add more, choose a larger plan.",
+    "usersAcceptReached": "This organization's plan has no free user seat right now (limit {limit}). Nothing changed: the invitation is still waiting. The organization can free a seat or choose a larger plan.",
+    "peopleReached": "This organization's plan allows up to {limit} people, and it already has {used}. Nobody was added, and nobody already here was removed. To add more, choose a larger plan.",
+    "peopleBatchReached": "This organization's plan allows up to {limit} people and it already has {used}, so this list does not fit. Nothing was imported, and nobody already here was removed. Import fewer people, or choose a larger plan.",
+    "projectsReached": "This organization's plan allows up to {limit} open projects, and it already has {used}. No project was created, and no existing project was touched. Complete one, or choose a larger plan.",
+    "generic": "This organization's plan has reached its limit here. Nothing was added, and nothing already here was removed. To add more, choose a larger plan."
+  },
+  "paidTermsConsent": {
+    "terms": "I accept the Paid Services Terms (version {version}).",
+    "termsLink": "Read the terms",
+    "business": "I am authorised to bind this organisation, which buys as a business, not as a consumer.",
+    "required": "Tick both boxes to continue to payment."
   }
 }

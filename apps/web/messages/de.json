@@ -5774,7 +5774,7 @@
     "titleAccent": "fair angesetzt.",
     "subcopyLive": "Die Preise sind gültig. Die Aktivierung erfolgt im Organisationskonto über eine sichere Stripe-Zahlung; auf dieser Seite wird nichts abgebucht.",
     "subcopy": "Die Preise sind noch nicht endgültig, und die Abrechnung wird auf dieser Seite niemals für Sie gestartet. Die Stufen unten beschreiben den Umfang; die Aktivierung erfolgt manuell — melden Sie sich, und wir bestätigen Preis und Umfang mit Ihnen, bevor irgendetwas startet.",
-    "subcopyConfirmed": "Die Registrierung ist für Personen und für Organisationen kostenlos, und das Veröffentlichen von Personalbedarf ist kostenlos. Derzeit wird ein bezahlter Plan angeboten, er ist unten dargestellt. Er kann noch nicht online gekauft werden, und auf dieser Seite wird nichts belastet.",
+    "subcopyConfirmed": "Die Registrierung ist für Personen und für Organisationen kostenlos, und das Veröffentlichen von Personalbedarf ist kostenlos. Angeboten werden vier Pläne: Kostenlos sowie die bezahlten Pläne START, BUSINESS und PREMIUM, sie sind unten dargestellt. Sie können noch nicht online gekauft werden, und auf dieser Seite wird nichts belastet.",
     "trialNote": "Das erste Abonnement einer Organisation beginnt mit einer 14-tägigen Testphase. Danach wird Ihre Karte mit dem Monatspreis belastet; vor Ablauf können Sie kündigen.",
     "planCta": "Für diesen Plan auf die Warteliste",
     "featuresLabel": "Enthält",
@@ -5802,7 +5802,9 @@
           "Keine feste Obergrenze für aktive Positionen",
           "Alles aus Kostenlos, im Betriebsmaßstab",
           "Für jede Art von Organisation",
-          "Projektbetrieb, Berichte und CSV-Export"
+          "5 Nutzer, 10 offene Projekte, bis zu 50 Personen",
+          "5 GB für Dateien",
+          "Support per E-Mail, bis zu 30 Minuten im Monat"
         ]
       },
       "agency": {
@@ -5824,13 +5826,35 @@
           "SLA",
           "Dedizierter Support"
         ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "Für wachsende Unternehmen und Agenturen, die für Kunden arbeiten",
+        "features": [
+          "Keine feste Grenze für aktive Positionen",
+          "Alles aus START, in größerem Umfang",
+          "25 Nutzer, 100 offene Projekte, bis zu 500 Personen",
+          "50 GB für Dateien",
+          "Support: 2,5 Stunden im Monat, Einführung inbegriffen"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "Für große Unternehmen und Agenturen, die die Plattform täglich nutzen",
+        "features": [
+          "Keine feste Grenze für aktive Positionen",
+          "Alles aus BUSINESS, im größten Umfang",
+          "100 Nutzer, 1.000 offene Projekte, bis zu 2.000 Personen",
+          "150 GB für Dateien",
+          "Priorisierter Support: 3 Stunden im Monat mit einer festen Ansprechperson; Ihre Anfragen werden vor regulären bearbeitet"
+        ]
       }
     },
     "faqTitle": "FAQ zu den Preisen",
     "faq": [
       {
-        "q": "Warum derzeit nur ein bezahlter Plan?",
-        "a": "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Nur der Umfang unterscheidet sich: 1 aktive Position kostenlos, für 95 €/Monat ohne feste Obergrenze für aktive Positionen."
+        "q": "Worin unterscheiden sich die Pläne?",
+        "a": "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Die Pläne unterscheiden sich im Umfang: Kostenlos ist für den Einstieg; START (95 €/Monat) hat keine feste Obergrenze für aktive Positionen; BUSINESS (495 €/Monat) bietet einen größeren Umfang; PREMIUM (995 €/Monat) bietet den größten Umfang und priorisierten Support. Was ein Plan umfasst, zeigt seine Karte. Die Agentur-Werkzeuge, mit denen Sie Ihren Kunden Arbeitskräfte anbieten, sind in jedem Plan enthalten, auch im kostenlosen, ohne Kundengrenze."
       },
       {
         "q": "Bleibt der kostenlose Plan kostenlos?",
@@ -5842,7 +5866,7 @@
       },
       {
         "q": "Gibt es eine Obergrenze für aktive Positionen?",
-        "a": "Kostenlos ist 1 aktive Position enthalten. Der Plan „START“ hat keine feste Obergrenze für aktive Positionen. Übliche Schutzmaßnahmen gegen Missbrauch, etwa technische Begrenzungen der Zugriffshäufigkeit, gelten weiterhin."
+        "a": "Kostenlos ist 1 aktive Position enthalten. Die Pläne START, BUSINESS und PREMIUM haben keine feste Obergrenze für aktive Positionen. Übliche Schutzmaßnahmen gegen Missbrauch, etwa technische Begrenzungen der Zugriffshäufigkeit, gelten weiterhin."
       }
     ],
     "priceState": {
@@ -5862,10 +5886,10 @@
     "ctaStartFree": "Kostenlos im Organisationskonto starten",
     "ctaSubscribe": "Im Organisationskonto aktivieren",
     "faqClosed": [
-      "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt und denselben derzeit angebotenen bezahlten Plan. Die Online-Zahlung ist noch nicht geöffnet, daher wird heute nichts belastet.",
+      "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Die Pläne unterscheiden sich im Umfang: START, BUSINESS und PREMIUM sind bezahlt; BUSINESS und PREMIUM bieten einen größeren Umfang, und PREMIUM ergänzt priorisierten Support. Die Online-Zahlung ist noch nicht geöffnet, daher wird heute nichts belastet. Die Agentur-Werkzeuge, mit denen Sie Ihren Kunden Arbeitskräfte anbieten, sind in jedem Plan enthalten, auch im kostenlosen, ohne Kundengrenze.",
       "Ja. Personen bleiben kostenlos, und die Registrierung einer Organisation sowie das Veröffentlichen ihres Personalbedarfs sind kostenlos.",
       "Die Online-Zahlung ist für die Öffentlichkeit noch nicht geöffnet, hier kann also nichts gekauft werden. Registrierung und das Veröffentlichen von Personalbedarf sind kostenlos.",
-      "Der Plan „START“ hat keine feste Obergrenze für aktive Positionen. Die Online-Zahlung ist noch nicht geöffnet; eine Obergrenze des kostenlosen Plans gilt nur für eine Organisation, deren Konto die Abrechnung als aktiv zeigt, und dieses Konto zeigt die Obergrenze dann an. Übliche Schutzmaßnahmen gegen Missbrauch, etwa Anfragelimits, gelten weiterhin."
+      "Die Pläne START, BUSINESS und PREMIUM haben keine feste Obergrenze für aktive Positionen. Die Online-Zahlung ist noch nicht geöffnet; eine Obergrenze des kostenlosen Plans gilt nur für eine Organisation, deren Konto die Abrechnung als aktiv zeigt, und dieses Konto zeigt die Obergrenze dann an. Übliche Schutzmaßnahmen gegen Missbrauch, etwa Anfragelimits, gelten weiterhin."
     ]
   },
   "privacySelfService": {
@@ -8695,7 +8719,7 @@
       "not_found": "Das Dokument wurde nicht gefunden.",
       "limit_reached": "Das Limit der Dokumentenliste wurde erreicht.",
       "version_limit_reached": "Dieses Dokument hat sein Versionslimit erreicht.",
-      "storage_quota_exceeded": "Das Speicherlimit Ihrer Organisation (2 GB) ist erreicht. Entfernen Sie alte Dateien oder wenden Sie sich an den Support, bevor Sie weitere hochladen.",
+      "storage_quota_exceeded": "Der Dateispeicher Ihrer Organisation ist ausgeschöpft, daher wurde diese Datei nicht hochgeladen. Bereits Gespeichertes wurde nicht entfernt. Entfernen Sie alte Dateien oder wählen Sie einen größeren Tarif.",
       "path_mismatch": "Der Upload konnte nicht überprüft werden — nichts wurde gespeichert. Bitte erneut versuchen.",
       "file_too_large": "Die Datei ist größer als 5 MB — nichts wurde gespeichert.",
       "unsupported_type": "Dieser Dateityp wird nicht unterstützt — verwenden Sie PDF, Word oder ein Foto.",
@@ -9637,7 +9661,7 @@
   },
   "planBoundary": {
     "title": "Was jeder Plan umfasst",
-    "subcopy": "Auf dieser Seite kann nichts gekauft werden, und es wird keine Karte verlangt. Der bezahlte Plan wird gezeigt, damit Sie wissen, was er umfasst.",
+    "subcopy": "Auf dieser Seite kann nichts gekauft werden, und es wird keine Karte verlangt. Die bezahlten Pläne werden gezeigt, damit Sie wissen, was jeder umfasst.",
     "note": "Die Pläne beschreiben den Umfang, keine aktive Abrechnung. Auf dieser Seite wird nichts berechnet.",
     "plans": {
       "free_worker": "Arbeitskraft (kostenlos)",
@@ -9645,7 +9669,9 @@
       "company_pilot": "START",
       "agency_pilot": "Eigener Agenturplan (nicht angeboten)",
       "admin_internal": "Admin / Intern",
-      "free_organization": "Organisation (kostenlos)"
+      "free_organization": "Organisation (kostenlos)",
+      "company_business": "BUSINESS",
+      "company_premium": "PREMIUM"
     },
     "access": {
       "free": "Kostenlos",
@@ -9665,7 +9691,7 @@
     },
     "readiness": {
       "draft_pricing": "Kein Preis hier ist endgültig, und es kann noch nichts gekauft werden.",
-      "owner_confirmed": "Der bezahlte Plan kann nicht gekauft werden, bis die Online-Zahlung geöffnet ist."
+      "owner_confirmed": "Die bezahlten Pläne können nicht gekauft werden, bis die Online-Zahlung geöffnet ist."
     },
     "featuresLabel": "Enthält",
     "limitValue": "bis zu {count}, sobald bezahlte Pläne starten",
@@ -9691,6 +9717,10 @@
       "booking_requests": "Buchungsanfragen",
       "communication": "Nachrichten",
       "team_matching": "Team-Matching",
+      "organization_users": "Nutzer der Organisation",
+      "organization_people": "Verwaltete Personen",
+      "organization_projects": "Projekte",
+      "organization_storage_gb": "Dateispeicher (GB)",
       "agency_multi_company": "Verwaltung mehrerer Unternehmen",
       "worker_pool": "Arbeitskräftepool",
       "doc_readiness_tracking": "Verfolgung der Dokumentenbereitschaft",
@@ -9917,7 +9947,8 @@
     "body": "Der Stripe-Testmodus ist aktiv. Diese Buttons öffnen einen TEST-Checkout — kein echtes Geld, keine echte Abbuchung. Verwenden Sie nur Stripe-Testkarten.",
     "start": "Test-Checkout starten",
     "starting": "Wird gestartet…",
-    "error": "Konnte nicht gestartet werden"
+    "error": "Konnte nicht gestartet werden",
+    "openForOtherPlan": "Eine Zahlung für einen anderen Plan ist bereits offen. Sie können sie abschließen, sonst läuft sie innerhalb von {minutes} Minuten ab; danach können Sie diesen Plan wählen."
   },
   "adminLmc": {
     "title": "LMC-Hauptbuch",
@@ -11586,6 +11617,33 @@
     }
   },
   "accountBilling": {
+    "invoices": {
+      "title": "Rechnungen",
+      "billingOff": "Solange Zahlungen für diese Organisation ausgeschaltet sind, werden keine Rechnungen angezeigt.",
+      "noCustomer": "Für diese Organisation wurde kein verknüpftes Zahlungskonto gefunden.",
+      "unknown": "Die Rechnungen konnten gerade nicht vom Zahlungsanbieter gelesen werden. Das heißt nicht, dass es keine gibt — bitte später erneut versuchen.",
+      "empty": "In den verknüpften Zahlungskonten wurden keine Rechnungen für diese Organisation gefunden.",
+      "incomplete": "Diese Liste ist möglicherweise unvollständig: Nicht jede Rechnung konnte vom Zahlungsanbieter gelesen werden.",
+      "number": "Rechnungsnummer",
+      "noNumber": "Rechnung ohne Nummer",
+      "date": "Datum",
+      "period": "Zeitraum",
+      "oneTime": "Einmalzahlung",
+      "excludingVat": "Betrag ohne USt.",
+      "vat": "USt.",
+      "total": "Gesamt",
+      "notReported": "nicht angegeben",
+      "view": "Rechnung ansehen",
+      "pdf": "PDF herunterladen",
+      "opensStripe": "Stripe öffnet sich in einem neuen Tab",
+      "status": {
+        "paid": "Bezahlt",
+        "open": "Zahlung ausstehend",
+        "void": "Storniert",
+        "uncollectible": "Uneinbringlich"
+      },
+      "coverage": "Angezeigt werden Rechnungen aus verknüpften Zahlungskonten. Nach einem Wechsel des Zahlers können frühere Rechnungen fehlen."
+    },
     "title": "Abrechnung & Abonnement",
     "testBadge": "Keine echten Abbuchungen",
     "returned": {
@@ -11631,7 +11689,8 @@
       "title": "Plan „START“",
       "cta": "Plan „START“ aktivieren",
       "note": "Sie werden zu Stripe Checkout weitergeleitet; das Abonnement ist an diese Organisation gebunden.",
-      "chargedToday": "Keine kostenlose Testphase: Der erste Monat wird heute im Stripe Checkout berechnet, danach monatlich bis zur Kündigung. Stripe zeigt vor der Zahlung den genauen Betrag."
+      "chargedToday": "Keine kostenlose Testphase: Der erste Monat wird heute im Stripe Checkout berechnet, danach monatlich bis zur Kündigung. Stripe zeigt vor der Zahlung den genauen Betrag.",
+      "ctaPlan": "Tarif {plan} aktivieren"
     },
     "tax": {
       "lastPayment": "USt. der letzten Zahlung",
@@ -11646,6 +11705,18 @@
         "unknown": "Prüfergebnis nicht erhalten"
       },
       "invoice": "Rechnung öffnen"
+    },
+    "change": {
+      "title": "Tarif wechseln",
+      "upgrade": "Auf {plan} upgraden",
+      "downgrade": "Zum Periodenende zu {plan} wechseln",
+      "working": "Wird gewechselt…",
+      "error": "Der Tarif konnte nicht gewechselt werden",
+      "note": "Ein Upgrade gilt sofort; Stripe setzt die anteilige Differenz für den Rest der Periode auf Ihre nächste Rechnung. Ein kleinerer Tarif gilt ab dem Ende der bezahlten Periode. Nichts, was Sie erfasst haben, wird gelöscht.",
+      "doneNow": "Tarif gewechselt. Er erscheint hier, sobald der Zahlungsanbieter ihn bestätigt.",
+      "donePeriodEnd": "Der Wechsel ist zum Ende der laufenden Periode geplant.",
+      "keep": "Bei {plan} bleiben (storniert einen geplanten Wechsel zu einem kleineren Tarif)",
+      "kept": "Der geplante Wechsel ist storniert. Ihr aktueller Tarif läuft weiter."
     }
   },
   "accountPlan": {
@@ -20924,30 +20995,6 @@
     "notAllowed": "Das kann der Inhaber oder eine Führungskraft der Organisation tun.",
     "notSameWork": "Diese Einträge passen nicht mehr zusammen — laden Sie die Seite neu."
   },
-  "pilotPass": {
-    "title": "Plan „START“ — {days}-Tage-Pilot für 1 €",
-    "intro": "Zahlen Sie einmal 1 €, und Ihre Organisation erhält {days} Tage lang den kostenpflichtigen Plan „START“. Was er gegenüber dem kostenlosen Plan hinzufügt: kein Limit für gleichzeitig offene Stellen und Personalbedarfe (im kostenlosen Plan eine). Nachrichten, Kandidatenübersichten, Teamauswahl und Buchungen bleiben wie im kostenlosen Plan verfügbar.",
-    "terms": "Einmalzahlung. Nichts verlängert sich und nichts wird erneut belastet: Nach {days} Tagen endet der Plan von selbst, und die Organisation kehrt zum kostenlosen Plan zurück. Der Plan erscheint unten, sobald Stripe die Zahlung bestätigt.",
-    "pay": "1 € bezahlen — {days}-Tage-Pilot",
-    "status": {
-      "pilot_pass_disabled": "Der Pilot wird derzeit nicht angeboten.",
-      "unauthenticated": "Melden Sie sich an, um den Pilot zu starten.",
-      "no_organization": "Wählen Sie zuerst den Arbeitsbereich Ihrer Organisation.",
-      "not_billing_authority": "Nur wer die Zahlungen dieser Organisation verwaltet, kann den Pilot starten.",
-      "billing_not_active": "Für diese Organisation sind keine Zahlungen verfügbar.",
-      "plan_active": "Ihre Organisation hat bereits einen aktiven Plan.",
-      "checkout_failed": "Stripe hat keine Zahlungsseite erstellt. Es wurde nichts belastet; versuchen Sie es später erneut."
-    },
-    "result": {
-      "paid": "Stripe hat die Zahlung erhalten. Der Plan wird aktiv, sobald die Bestätigung eintrifft — laden Sie die Seite gleich neu, falls er noch nicht angezeigt wird.",
-      "cancelled": "Zahlung abgebrochen — es wurde nichts belastet."
-    },
-    "elsewhere": "Wählen Sie {organization} in der Arbeitsbereichsauswahl oben auf der Seite — der Pilot wird im Arbeitsbereich dieser Organisation gestartet.",
-    "invite": {
-      "line": "Zahlen Sie einmal 1 € für {days} Tage des kostenpflichtigen Plans „START“. Nichts verlängert sich.",
-      "cta": "Pilot öffnen"
-    }
-  },
   "marketLifecycle": {
     "actions": {
       "publish": "Veröffentlichen",
@@ -21234,5 +21281,19 @@
       "wrongAccount": "Dieser Link wurde für eine andere E-Mail-Adresse erstellt. Melden Sie sich mit der Adresse an, die Sie der Organisation genannt haben."
     },
     "wrongAccount": "Dieser Link wurde für eine andere E-Mail-Adresse erstellt. Melden Sie sich mit der Adresse an, die Sie der Organisation genannt haben."
+  },
+  "planCaps": {
+    "usersReached": "Der Plan dieser Organisation erlaubt bis zu {limit} Nutzer, und {used} sind bereits aktiv oder eingeladen. Es wurde keine Einladung gesendet, und niemand wurde entfernt. Um mehr hinzuzufügen, wählen Sie einen größeren Plan.",
+    "usersAcceptReached": "Im Plan dieser Organisation ist gerade kein Nutzerplatz frei (Grenze: {limit}). Nichts hat sich geändert: Die Einladung wartet weiter. Die Organisation kann einen Platz freigeben oder einen größeren Plan wählen.",
+    "peopleReached": "Der Plan dieser Organisation erlaubt bis zu {limit} Personen, und es sind bereits {used}. Niemand wurde hinzugefügt, und niemand wurde entfernt. Um mehr hinzuzufügen, wählen Sie einen größeren Plan.",
+    "peopleBatchReached": "Der Plan dieser Organisation erlaubt bis zu {limit} Personen, und es sind bereits {used}, daher passt diese Liste nicht. Nichts wurde importiert, und niemand wurde entfernt. Importieren Sie weniger Personen oder wählen Sie einen größeren Plan.",
+    "projectsReached": "Der Plan dieser Organisation erlaubt bis zu {limit} offene Projekte, und es sind bereits {used}. Es wurde kein Projekt angelegt, und bestehende Projekte bleiben unverändert. Schließen Sie eines ab oder wählen Sie einen größeren Plan.",
+    "generic": "Der Plan dieser Organisation hat hier seine Grenze erreicht. Nichts wurde hinzugefügt, und nichts Bestehendes wurde entfernt. Um mehr hinzuzufügen, wählen Sie einen größeren Plan."
+  },
+  "paidTermsConsent": {
+    "terms": "Ich akzeptiere die Bedingungen für kostenpflichtige Leistungen (Version {version}).",
+    "termsLink": "Bedingungen lesen",
+    "business": "Ich bin berechtigt, diese Organisation zu verpflichten, die als Unternehmen kauft, nicht als Verbraucher.",
+    "required": "Bitte beide Kästchen ankreuzen, um zur Zahlung zu gelangen."
   }
 }

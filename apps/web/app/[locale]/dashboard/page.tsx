@@ -66,7 +66,6 @@ import {
 import { TodayScreen } from "@/components/app/today/today-screen";
 import { CompanyModelScreen } from "@/components/app/organization/company-model-screen";
 import { isEducationInstitution } from "@/lib/organizations/capabilities";
-import { PilotPassInvite } from "@/components/app/pilot-pass-invite";
 import { conversationOpeningContext } from "@/lib/today/today-route";
 import { AccessRefusalNotice } from "@/components/app/access-refusal-notice";
 import {
@@ -440,14 +439,7 @@ export default async function DashboardHomePage({
         agency={agencyWorkspace}
       />
     ) : null;
-  // The pilot pass pointer leads it — the employer home is where an owner
-  // looks first, and it renders nothing unless the pass is theirs to start.
-  const companyOpeningContext = companyModel ? (
-    <>
-      <PilotPassInvite className="mb-4" />
-      {companyModel}
-    </>
-  ) : null;
+  const companyOpeningContext = companyModel ?? null;
   const conversationKey = `${rootWorkspace.activeWorkspaceId}:${identity}`;
 
   // No overlay: the thin dashboard layout renders no chrome, so the chat simply
