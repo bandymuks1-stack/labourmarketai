@@ -65,6 +65,8 @@ export async function portalCustomerAccess(input: {
   caller: DomainCaller;
   customerId: string;
   testMode: boolean;
+  /** Strictly personal add-on customer, already resolved by profile and mode. */
+  profileOnly?: boolean;
 }): Promise<PortalCustomerAccess> {
   try {
     const { data, error } = await admin()
@@ -78,6 +80,13 @@ export async function portalCustomerAccess(input: {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const rows = (data ?? []) as any[];
     if (rows.length > 200) return "error";
+    if (input.profileOnly) {
+      // No legacy payer exception or manager permissions on a personal portal.
+      // One-time purchases and subscriptions both live in this same ledger.
+      return CUSTOMER_ID.test(input.customerId) && rows.length > 0 && rows.every((r) =>
+        r.owner_id === input.caller.userId && r.organization_id === null && r.origin_organization_id === null
+      ) ? "allowed" : "refused";
+    }
     if (rows.length > 0 && rows.every((r) => r.owner_id === input.caller.userId)) {
       // The caller's OWN customer only: an organization's customer also shows
       // its cards, billing data and everybody's invoices, and `owner_id` says

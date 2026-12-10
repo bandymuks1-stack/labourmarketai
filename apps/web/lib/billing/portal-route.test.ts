@@ -21,6 +21,8 @@ const s = vi.hoisted(() => ({
   config: { state: "stripe_live", testMode: false } as Record<string, unknown>,
   subject: null as unknown,
   ownCustomer: { status: "absent" } as unknown,
+  personEnabled: false,
+  profileLookup: vi.fn(),
   rows: [] as unknown[],
   readError: null as { code: string } | null,
   roles: {} as Record<string, string>,
@@ -49,9 +51,16 @@ vi.mock("@/lib/supabase/admin", () => ({
     },
   }),
 }));
-vi.mock("@/lib/billing/config", () => ({ getBillingConfig: () => s.config }));
+vi.mock("@/lib/billing/config", () => ({
+  getBillingConfig: () => s.config,
+  getPersonBillingConfig: () => s.personEnabled ? s.config : { state: "disabled", testMode: false },
+}));
 vi.mock("@/lib/billing/billing-subject", () => ({ resolveBillingSubject: async () => s.subject }));
-vi.mock("@/lib/billing/customer-store", () => ({ findBillingCustomer: async () => s.ownCustomer, syncOrganizationCustomerEmail: async () => null }));
+vi.mock("@/lib/billing/customer-store", () => ({
+  findBillingCustomer: async () => s.ownCustomer,
+  findSubjectBillingCustomer: s.profileLookup,
+  syncOrganizationCustomerEmail: async () => null,
+}));
 vi.mock("@/lib/company/active-organization", () => ({
   getWorkspaceContext: async () => ({ activeWorkspaceId: "personal", workspaces: [] }),
 }));
@@ -86,8 +95,8 @@ const row = (over: Partial<Row> = {}): Row => ({
 const acting = (id: string, billingAuthority = true) => ({ subject: { type: "organization", id }, payerProfileId: s.user?.id, billingAuthority });
 const personal = () => ({ subject: { type: "profile", id: s.user?.id }, payerProfileId: s.user?.id, billingAuthority: true });
 
-async function post() {
-  const res = await POST(new Request("http://localhost/api/billing/portal", { method: "POST", body: JSON.stringify({ customerId: "cus_evil" }) }));
+async function post(query = "") {
+  const res = await POST(new Request("http://localhost/api/billing/portal" + query, { method: "POST", body: JSON.stringify({ customerId: "cus_evil" }) }));
   return { status: res.status, body: await res.json() };
 }
 
@@ -96,10 +105,86 @@ beforeEach(() => {
   s.config = { state: "stripe_live", testMode: false };
   s.subject = acting("org-1");
   s.ownCustomer = { status: "absent" };
+  s.personEnabled = false;
+  s.profileLookup.mockReset().mockResolvedValue({ status: "found", customerId: "cus_profile" });
   s.rows = [row()];
   s.readError = null;
   s.roles = { "org-1": "admin" };
   s.opened = [];
+});
+
+describe("explicit personal add-on portal", () => {
+  const intent = "?subject=profile";
+  const mine = (over: Partial<Row> = {}) => row({
+    provider_customer_id: "cus_profile", owner_id: "u-manager", organization_id: null, ...over,
+  });
+
+  beforeEach(() => {
+    s.subject = personal();
+    s.ownCustomer = { status: "found", customerId: "cus_payer" };
+    s.rows = [mine(), row({ owner_id: "u-manager" })];
+    s.personEnabled = true;
+  });
+
+  it("uses only the authenticated profile and current mode, preserving the default payer portal", async () => {
+    expect((await post(intent + "&customerId=cus_other&owner_id=other")).status).toBe(200);
+    expect(s.profileLookup).toHaveBeenCalledWith({ subject: { type: "profile", id: "u-manager" }, testMode: false });
+    expect((await post()).status).toBe(200);
+    expect(s.opened).toEqual(["cus_profile", "cus_payer"]);
+  });
+
+  it("selects only the active mode, including a one-time purchase", async () => {
+    s.config = { state: "stripe_test", testMode: true };
+    s.rows = [mine({ test_mode: true, provider_subscription_id: "" }), mine({ owner_id: "other" })];
+    expect((await post(intent)).status).toBe(200);
+    expect(s.profileLookup).toHaveBeenCalledWith({ subject: { type: "profile", id: "u-manager" }, testMode: true });
+    expect(s.opened).toEqual(["cus_profile"]);
+  });
+
+  it("does not even look up a customer when switched off or signed out", async () => {
+    s.personEnabled = false;
+    expect(await post(intent)).toMatchObject({ status: 400, body: { reason: "payments_disabled" } });
+    s.personEnabled = true;
+    s.user = null;
+    expect((await post(intent)).status).toBe(401);
+    expect(s.profileLookup).not.toHaveBeenCalled();
+    expect(s.opened).toEqual([]);
+  });
+
+  it("never substitutes a manager, a different profile or an unverified workspace", async () => {
+    for (const workspace of [acting("org-1"), null, { ...personal(), payerProfileId: "other" },
+      { ...personal(), subject: { type: "profile", id: "other" } }, { ...personal(), billingAuthority: false }]) {
+      s.subject = workspace;
+      expect((await post(intent)).status).toBe(403);
+    }
+    expect(s.profileLookup).not.toHaveBeenCalled();
+    expect(s.opened).toEqual([]);
+  });
+
+  it("refuses ambiguous or unknown intents without falling back to the payer", async () => {
+    for (const query of ["?subject=other", "?subject=", "?subject=profile&subject=profile"]) {
+      expect((await post(query)).status).toBe(400);
+    }
+    expect(s.opened).toEqual([]);
+  });
+
+  it("does not fall back when the profile has no mapping or needs migration", async () => {
+    s.profileLookup.mockResolvedValueOnce({ status: "absent" }).mockResolvedValueOnce({ status: "needs-migration" });
+    expect((await post(intent)).status).toBe(404);
+    expect(await post(intent)).toMatchObject({ status: 400, body: { reason: "needs_migration" } });
+    expect(s.opened).toEqual([]);
+  });
+
+  it("requires personal ledger evidence even for a manager who pays every organization row", async () => {
+    for (const rows of [[], [mine({ test_mode: true })], [mine(), mine({ owner_id: "other" })],
+      [mine({ organization_id: "org-1" })], [mine({ origin_organization_id: "org-1" })]]) {
+      s.rows = rows;
+      expect((await post(intent)).status).toBe(403);
+    }
+    s.readError = { code: "57014" };
+    expect((await post(intent)).status).toBe(503);
+    expect(s.opened).toEqual([]);
+  });
 });
 
 describe("organization", () => {
