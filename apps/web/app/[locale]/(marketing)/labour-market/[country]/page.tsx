@@ -5,6 +5,7 @@ import { CountrySignals } from "@/components/marketing/country-signals";
 import { LabourMarketEvidence } from "@/components/marketing/labour-market-evidence";
 import { CountryReadinessRequirements } from "@/components/marketing/country-readiness-requirements";
 import {
+  MARKETS_WITH_PUBLIC_JOB_ADS,
   SUPPORTED_COUNTRIES,
   countrySignals,
   isCountryPageIndexable,
@@ -76,6 +77,15 @@ export default async function CountryPage({
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-text-secondary sm:text-base">
           {t(`countryEvidence.${code}.intro`)}
         </p>
+        {MARKETS_WITH_PUBLIC_JOB_ADS.includes(code) ? (
+          <Link
+            href="/jobs"
+            className="mt-3 inline-flex min-h-11 items-center font-mono text-meta uppercase tracking-label text-brand-blue hover:text-brand-champagne"
+            data-testid={`country-jobs-link-${code}`}
+          >
+            {t("countryJobAds")} →
+          </Link>
+        ) : null}
       </header>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">

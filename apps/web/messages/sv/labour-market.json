@@ -191,6 +191,28 @@
         "title": "Efterfrågan på digitala färdigheter ökar",
         "summary": "Cedefops Skills Forecast pekar på en växande efterfrågan på digitala och mer avancerade färdigheter inom alla yrken, även i Nederländerna."
       }
+    },
+    "SE": {
+      "intro": "Sverige — källbelagda signaler för arbetstagare och arbetsgivare.",
+      "shortages": {
+        "title": "Brist inom vård och bygg",
+        "summary": "Enligt EURES var bristyrken i Sverige 2024 vanligast bland hälso- och sjukvårdsspecialister, byggnadsarbetare och närliggande hantverkare (utom elektriker) och övrig hälso- och sjukvårdspersonal."
+      },
+      "surplus": {
+        "title": "Överskott inom ekonomi och administration och bland grovarbetare",
+        "summary": "Enligt EURES var överskottsyrken 2024 vanligast bland specialister och assistenter inom ekonomi och förvaltning samt grovarbetare inom gruvdrift, bygg, tillverkning och transport."
+      }
+    },
+    "NO": {
+      "intro": "Norge — källbelagda signaler för arbetstagare och arbetsgivare.",
+      "shortages": {
+        "title": "Brist inom bygg, teknik och undervisning",
+        "summary": "Enligt EURES var bristyrken i Norge 2024 vanligast bland byggnadsarbetare och närliggande hantverkare (utom elektriker), specialister inom naturvetenskap och teknik samt lärare."
+      },
+      "surplus": {
+        "title": "Överskott bland städare, grovarbetare och registreringspersonal",
+        "summary": "Enligt EURES var överskottsyrken 2024 vanligast bland städare och hjälppersonal, grovarbetare inom gruvdrift, bygg, tillverkning och transport samt ekonomi- och lageradministratörer."
+      }
     }
   }
 }

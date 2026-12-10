@@ -108,6 +108,13 @@ export const TRAINING_EVENT_TYPES = [
 ] as const;
 export type TrainingEventType = (typeof TRAINING_EVENT_TYPES)[number];
 
+/** A skill a finished, certified course was linked to. Evidence that the course
+ *  was finished, never a statement about the person's skill. */
+export interface TrainingSkillLink {
+  readonly assignmentId: string;
+  readonly skillSlug: string;
+}
+
 /** The one provenance a training_skill_links row can carry. */
 export const TRAINING_SKILL_PROVENANCE = "training_completion" as const;
 

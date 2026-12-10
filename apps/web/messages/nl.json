@@ -2053,7 +2053,8 @@
     "interestWaiting": "{count, plural, one {# persoon wacht op een reactie} other {# personen wachten op een reactie}}",
     "untitledInquiry": "Naamloze aanvraag",
     "supplyHeading": "Door u aangeboden capaciteit",
-    "supplyNote": "Dit zijn mensen waarvan u de markt hebt verteld dat u ze HEEFT, niet mensen die u zoekt. Ze zijn opgeslagen en voor u zichtbaar. Werkgevers kunnen aangeboden capaciteit nog niet doorzoeken, dus hierover heeft nog niemand contact opgenomen.",
+    "supplyNote": "Dit zijn mensen waarvan u de markt hebt verteld dat u ze HEEFT, niet mensen die u zoekt. Na verzending zien werkgevers het soort werk, het land, het aantal mensen en de periode, maar niet uw naam, dus ze kunnen daar geen contact met u opnemen. Wilt u uw organisatie aanbieden voor een concrete aanvraag, open dan het overzicht van aanvragen.",
+    "supplyBoardDoor": "Aanvragen waarop u kunt aanbieden",
     "capacityNeeded": "{count} nodig",
     "capacityInterested": "{count} geïnteresseerd"
   },
@@ -3717,11 +3718,11 @@
   },
   "profileIdentityNotice": {
     "title": "Dit is uw persoonsprofiel",
-    "bodySectionsEmpty": "Uw account heeft op dit moment alleen een organisatie-identiteit — de persoonsidentiteit is niet toegevoegd. De persoonssecties hieronder (cv, beschikbaarheid en werkvoorkeuren, talen, opleiding, prestaties, vertrouwenssignalen) horen bij deze pagina maar zijn leeg, omdat er nog geen persoonsgegevens zijn. Er wordt niets automatisch ingevuld.",
-    "bodySectionsHidden": "Uw account heeft op dit moment alleen een organisatie-identiteit — er is nog geen persoonsidentiteit. Persoonssecties (cv, beschikbaarheid en werkvoorkeuren, talen, opleiding, prestaties, vertrouwenssignalen) worden niet getoond omdat er geen persoonsgegevens zijn. Er is niets per ongeluk verborgen en niets verloren gegaan.",
+    "bodySectionsEmpty": "Deze pagina is van u, welke rol uw account ook heeft. U kunt uw eigen werkjournaal en cv bijhouden zonder de werknemersrol toe te voegen. Onderdelen die u nog niet hebt ingevuld, blijven leeg. Werkgevers die mensen zoeken, vinden uw profiel alleen als u dat zelf aanzet.",
+    "bodySectionsHidden": "Deze pagina is van u, welke rol uw account ook heeft, maar uw persoonlijke gegevens konden niet worden geopend. Daarom worden het werkjournaal en het cv nu niet getoond. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
     "companyProfileHint": "De gegevens van uw organisatie staan in het bedrijfsprofiel.",
     "companyProfileLink": "Bedrijfsprofiel openen",
-    "addIdentityHint": "Wilt u ook als persoon werken, voeg dan de persoonsidentiteit toe via de rolwisselaar bovenaan de pagina. Er wordt niets automatisch aangemaakt of ingevuld."
+    "addIdentityHint": "Voeg de werknemersrol alleen toe als u hier ook werk wilt zoeken. Dat doet u in de rolwisselaar bovenaan de pagina."
   },
   "skillGroups": {
     "profession": "Beroep / werkrichting",
@@ -5153,6 +5154,11 @@
         "event_team_offer_answered": "Er is gereageerd op het aanbod van uw team",
         "event_team_offer_answered_accepted": "Het aanbod van uw team is geaccepteerd",
         "event_team_offer_answered_declined": "Het aanbod van uw team is afgewezen",
+        "event_team_offer_terms_proposed": "Er zijn nieuwe voorwaarden voorgesteld voor een aanbod",
+        "event_team_offer_terms_confirmed": "De andere partij heeft de voorwaarden van een aanbod bevestigd",
+        "event_team_offer_terms_agreed": "Beide partijen hebben de voorwaarden van een aanbod bevestigd",
+        "event_team_offer_crew_changed": "De ploeg in een aanbod is gewijzigd. Bevestig de voorwaarden opnieuw",
+        "event_team_offer_withdrawn": "Een aanbod voor uw behoefte is ingetrokken",
         "event_candidate_offer_received": "Een bureau heeft een kandidaat voorgesteld voor uw vraag",
         "event_candidate_offer_answered": "Er is gereageerd op uw voorgestelde kandidaat",
         "event_candidate_offer_answered_accepted": "Uw voorgestelde kandidaat is geaccepteerd",
@@ -8880,7 +8886,7 @@
     "proofRole": "Bevestigd door (rol)",
     "proofEmpty": "Nog geen bevestigde registraties.",
     "generatedAt": "Gegenereerd",
-    "notWorker": "CV-export is beschikbaar voor werknemersprofielen — het wordt opgebouwd uit het werkjournaal en bevestigde vaardigheden.",
+    "notWorker": "Uw persoonlijke gegevens konden niet worden geopend, dus het cv kan nu niet worden getoond. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
     "unavailable": "Uw cv kon nu niet worden gelezen. Probeer het zo opnieuw.",
     "summaryTitle": "Professionele samenvatting",
     "facts": {
@@ -14528,6 +14534,30 @@
         "respondTeamOffer": {
           "label": "Antwoorden op het aanbod van een ploeg of bedrijf",
           "description": "In principe akkoord gaan met, of afwijzen van, een ploeg of bedrijf aangeboden voor uw behoefte."
+        },
+        "offerOrganization": {
+          "label": "Onze organisatie aanbieden voor een behoefte",
+          "description": "Bied uw organisatie aan als leverancier of onderaannemer voor een open behoefte van een andere organisatie."
+        },
+        "proposeOfferTerms": {
+          "label": "Voorwaarden voorstellen",
+          "description": "Stel de volgende versie van de voorwaarden van één aanbod voor; de andere partij kan akkoord gaan of zelf een voorstel doen."
+        },
+        "withdrawTeamOffer": {
+          "label": "Ons aanbod intrekken",
+          "description": "Trek een aanbod in dat uw organisatie deed voor de behoefte van een andere organisatie."
+        },
+        "confirmOfferTerms": {
+          "label": "Voorwaarden van het aanbod bevestigen",
+          "description": "Bevestig de nieuwste versie van de voorwaarden; als beide partijen bevestigen, zijn ze overeengekomen."
+        },
+        "nameOfferCrew": {
+          "label": "Ploeg voor een aanbod noemen",
+          "description": "Noem welke van uw ploegen het werk van een aanvaard aanbod doet."
+        },
+        "startOfferWork": {
+          "label": "Het werk van een aanbod starten",
+          "description": "Zet de ploeg van de aanbieder op een van uw projecten of op een nieuw project, zodra beide partijen de voorwaarden hebben bevestigd."
         }
       },
       "education": {
@@ -15249,7 +15279,7 @@
       "cvStateSubstantive": "U heeft al een cv. Werkervaring: {work}. Vaardigheden: {skills}, waarvan bevestigd: {confirmed}. Bevestigde werkregistraties: {proof}. Er is niets geüpload en niets gewijzigd — open het en bekijk het.",
       "cvStateStarted": "Uw cv is begonnen, maar bevat nog geen werkervaring en geen bevestigd werk. Nu bevat het: vaardigheden {skills}, opleidingen {education}, certificaten {certificates}, talen {languages}.",
       "cvStateEmpty": "U heeft nog geen cv — de registratie is leeg. Ik kan het opbouwen uit een bestand dat u al heeft, of uit uw profiel.",
-      "cvStateNotWorker": "U heeft nog geen persoonlijke werkregistratie, dus er is geen cv om te tonen. Die ontstaat zodra u uw persoonlijke ruimte start.",
+      "cvStateNotWorker": "Uw persoonlijke gegevens konden niet worden geopend, dus het cv kan nu niet worden getoond. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
       "cvStateUnreadable": "Ik kon uw cv nu niet lezen — dat is een storing aan onze kant, geen leeg cv. Er is niets gewijzigd. Probeer het zo nog eens.",
       "capIntroPerson": "Dit is uw eigen ruimte. Het nuttigst op dit moment:",
       "capIntroEmployer": "U werkt als werkgever. Het nuttigst op dit moment:",
@@ -15513,7 +15543,7 @@
       "loading": "Laden…",
       "noContext": "Om werktijd vast te leggen heeft u eerst een werkcontext (organisatie of project) nodig. Stel er een in en kom terug.",
       "noContextCta": "Werkcontext instellen",
-      "noWorker": "Geen werknemersprofiel gevonden. Schakel de werknemersrol in bij accountinstellingen.",
+      "noWorker": "Uw persoonlijke gegevens konden niet worden geopend, dus er kan nu geen werk worden vastgelegd. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
       "notAuthed": "Sessie beëindigd. Log opnieuw in.",
       "labelDate": "Datum",
       "labelTime": "Tijd",
@@ -17964,6 +17994,14 @@
       "not_found": "Niet gevonden.",
       "limit_reached": "Er staat hier al te veel.",
       "error": "Er ging iets mis. Er is niets opgeslagen."
+    },
+    "skills": {
+      "supports": "Vaardigheid die deze cursus ondersteunt: {skills}",
+      "note": "Een suggestie op basis van een afgeronde cursus, geen bevestigde vaardigheid. U bepaalt of u die toevoegt.",
+      "managerNote": "Een suggestie op basis van een afgeronde cursus, geen bevestigde vaardigheid.",
+      "openMine": "Mijn vaardigheden openen",
+      "choose": "Vaardigheid die deze cursus ondersteunt",
+      "link": "Vaardigheid koppelen"
     }
   },
   "developmentReviews": {
@@ -19336,6 +19374,15 @@
       "needsAgency": {
         "title": "Uw aanbod en de behoeften van de markt",
         "subtitle": "Welke mensen of teams u aanbiedt, wat u al hebt gepubliceerd en waar de matching plaatsvindt."
+      },
+      "needsSides": {
+        "heading": "Wat wilt u doen?",
+        "needDoor": "Een behoefte plaatsen",
+        "needNote": "Medewerkers of een onderaannemer die uw organisatie zoekt.",
+        "offerDoor": "Capaciteit aanbieden",
+        "offerNote": "Mensen of teams die uw organisatie kan leveren.",
+        "boardDoor": "Open behoeften waarop u kunt aanbieden",
+        "boardNote": "Behoeften van andere organisaties aan medewerkers of onderaannemers. Bied uw organisatie aan als leverancier."
       }
     },
     "needsAgency": "Aanbod"
@@ -20235,6 +20282,7 @@
       "note": "Bericht van het team",
       "noteCompany": "Bericht van het bedrijf",
       "accept": "In principe akkoord",
+      "readTermsFirst": "De andere partij heeft voorwaarden gestuurd (versie {version}). Lees ze hier en druk nogmaals op de knop als u akkoord gaat.",
       "decline": "Afwijzen",
       "noProjects": "U heeft nog geen open project om het team aan toe te wijzen.",
       "assignIntro": "In principe akkoord (geen contract). Wijs het team toe aan een van uw projecten zodra de voorwaarden rond zijn.",
@@ -20323,7 +20371,12 @@
       "crewNamed": "Ploeg genoemd.",
       "crewNamedReconfirm": "Ploeg aangewezen. De voorwaarden waren bevestigd voor een andere ploeg, dus beide partijen bevestigen ze opnieuw.",
       "startNeeds": "Het werk kan beginnen wanneer beide partijen de voorwaarden hebben bevestigd en het bedrijf zijn ploeg heeft genoemd.",
-      "startIntro": "Beide partijen hebben de voorwaarden bevestigd en de ploeg is genoemd. Maak het project aan: de ploeg wordt eraan toegevoegd en het werk begint daar.",
+      "startIntro": "Beide partijen hebben de voorwaarden bevestigd en de ploeg is genoemd. Kies een van uw projecten of maak een nieuw project aan: de ploeg wordt toegevoegd en het werk begint daar.",
+      "projectsUnread": "Uw projecten konden nu niet worden gelezen. U kunt wel een nieuw project maken.",
+      "projectLabel": "Kies een project",
+      "projectNew": "Nieuw project aanmaken",
+      "startSubmitExisting": "Het werk in dit project starten",
+      "openProject": "Project openen",
       "titleLabel": "Projectnaam",
       "startSubmit": "Project aanmaken en het werk starten",
       "titleInvalid": "De projectnaam moet 2 tot 120 tekens hebben.",

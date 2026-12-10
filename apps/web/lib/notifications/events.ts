@@ -440,6 +440,12 @@ function entityHref(
   if (entityType === "team_demand_offer" || entityType === "agency_candidate_offer" ||
       entityType === "team_demand_offer_response" || entityType === "agency_candidate_offer_response") {
     const received = entityType === "team_demand_offer" || entityType === "agency_candidate_offer";
+    // A withdrawn offer has no card left on the client's side (the received
+    // list holds live offers only): its notice opens the need itself.
+    if (entityType === "team_demand_offer" && metadata?.decision === "withdrawn" &&
+        metadata.requestId && ENTITY_ID_RE.test(metadata.requestId)) {
+      return `${NOTIFICATION_ENTITY_HREF[entityType]}?request=${metadata.requestId.toLowerCase()}`;
+    }
     const params = new URLSearchParams({
       offerNotice: entityType.startsWith("team_") ? "team" : "candidate",
     });
@@ -474,6 +480,13 @@ export function notificationRenderedType(
     (OFFER_DECISIONS as readonly string[]).includes(metadata.decision)
   ) {
     return `event_${eventType}_${metadata.decision}`;
+  }
+  if (
+    (eventType === "team_offer_received" || eventType === "team_offer_answered") &&
+    metadata?.decision &&
+    (TEAM_OFFER_CHANGES as readonly string[]).includes(metadata.decision)
+  ) {
+    return `event_team_offer_${metadata.decision}`;
   }
   if (
     eventType === "weekly_digest" &&
@@ -522,6 +535,12 @@ const SAFE_METADATA_KEYS = [
 /** v12: the two answers an offer can get — rendered as
  *  `event_<team|candidate>_offer_answered_<decision>`. */
 export const OFFER_DECISIONS = ["accepted", "declined"] as const;
+
+/** What changed on a live team / company offer, carried as `decision` on the
+ *  two existing team-offer types (no new stored type): rendered as
+ *  `event_team_offer_<change>`, so the bell says exactly what happened. */
+export const TEAM_OFFER_CHANGES = ["terms_proposed", "terms_confirmed", "terms_agreed", "crew_changed", "withdrawn"] as const;
+export type TeamOfferChange = (typeof TEAM_OFFER_CHANGES)[number];
 
 export const JOURNAL_REVIEW_DECISIONS = [
   "approved",
@@ -576,8 +595,15 @@ export interface NotificationEventInput {
    * so the period tag stays opaque without a secret. See `dedupePeriodTag`.
    */
   readonly dedupeSalt?: string;
+  /**
+   * A different FACT about the same entity (a later terms version of one
+   * offer): announced once per detail. A short closed word, never text from
+   * a person; anything else is ignored (the plain per-entity key).
+   */
+  readonly dedupeDetail?: string;
 }
 
+const DEDUPE_DETAIL = /^[a-z][a-z0-9_-]{0,39}$/;
 const PERIOD_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** One event per (type, entity) per recipient — a retried action re-emitting
@@ -752,12 +778,13 @@ function notificationEventRow(input: NotificationEventInput) {
     event_type: input.eventType,
     entity_type: input.entityType,
     entity_id: input.entityId,
-    dedupe_key: notificationDedupeKey(
-      input.eventType,
-      input.entityId,
-      input.dedupePeriod,
-      input.dedupeSalt,
-    ),
+    dedupe_key:
+      notificationDedupeKey(
+        input.eventType,
+        input.entityId,
+        input.dedupePeriod,
+        input.dedupeSalt,
+      ) + (input.dedupeDetail && DEDUPE_DETAIL.test(input.dedupeDetail) ? `:${input.dedupeDetail}` : ""),
     metadata: sanitizeMetadata(input.metadata),
   };
 }
