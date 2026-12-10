@@ -163,15 +163,30 @@ describe("personal workspace", () => {
     s.ownCustomer = { status: "found", customerId: "cus_payer" };
   });
 
-  it("a FORMER member who once paid cannot reach the organization's subscription", async () => {
+  it("a FORMER member who does not pay for the rows on the customer cannot reach them", async () => {
+    s.rows = [row({ owner_id: "u-colleague" })];
     s.roles = {};
     expect(await post()).toMatchObject({ status: 403, body: { reason: "not_billing_manager" } });
     expect(s.opened).toEqual([]);
   });
 
-  it("a payer demoted below billing authority cannot either", async () => {
+  it("the PAYER of every subscription on the customer always reaches it: several organizations, some no longer managed", async () => {
+    s.rows = [row(), row({ provider_subscription_id: "sub_2", organization_id: "org-2" })];
     s.roles = { "org-1": "member" };
+    expect((await post()).status).toBe(200);
+    expect(s.opened).toEqual(["cus_payer"]);
+  });
+
+  it("not when one subscription on it is paid by someone else in an organization the caller does not manage", async () => {
+    s.rows = [row(), row({ provider_subscription_id: "sub_2", organization_id: "org-2", owner_id: "u-other" })];
     expect((await post()).status).toBe(403);
+  });
+
+  it("the payer, demoted, acting in that organization, still reaches their OWN customer", async () => {
+    s.subject = { ...acting("org-1", false) };
+    s.roles = { "org-1": "member" };
+    expect((await post()).status).toBe(200);
+    expect(s.opened).toEqual(["cus_payer"]);
   });
 
   it("a payer who still manages the organization can", async () => {

@@ -19,6 +19,11 @@ const state = vi.hoisted(() => ({
   needFilters: [] as unknown[][],
 }));
 
+// Sales opened in these scenarios: the shipped constant is null until launch.
+vi.mock("@/lib/billing/existing-organization", async (original) => {
+  const real = await original<typeof import("@/lib/billing/existing-organization")>();
+  return { ...real, readOrganizationAge: (id: string) => real.readOrganizationAge(id, "2026-12-11T00:00:00.000Z") };
+});
 function client(kind: "user" | "admin") {
   return {
     auth: { getUser: async () => ({ data: { user: state.cookieUser } }) },

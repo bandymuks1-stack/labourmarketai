@@ -41,6 +41,20 @@ describe("the three sold plans", () => {
   });
 });
 
+describe("switching off and restoring never depend on the validations of arming", () => {
+  it("the lm-env-set.sh version checks run for test|live only", () => {
+    const gate = SRC.indexOf('case "$MODE" in test|live)');
+    const end = SRC.indexOf(";; esac", gate);
+    expect(gate).toBeGreaterThan(0);
+    for (const check of ['grep -q STRIPE_PRICE_COMPANY_PREMIUM "$SET"', 'grep -q BILLING_PILOT_ORGANIZATION_IDS "$SET"']) {
+      const at = SRC.indexOf(check);
+      expect(at).toBeGreaterThan(gate);
+      expect(at).toBeLessThan(end);
+      expect(SRC.lastIndexOf(check)).toBe(at);
+    }
+  });
+});
+
 describe("lm-stripe-arm.sh keeps, snapshots and restores", () => {
   it("snapshots the env before the first change of an arm/off run", () => {
     const snap = SRC.indexOf('cp -p "$ENVF" "$SNAP"');

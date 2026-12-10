@@ -279,6 +279,18 @@ export async function POST(req: Request) {
   if (opened.kind === "error") {
     return NextResponse.json({ ok: false, reason: "checkout_unavailable", testMode: config.testMode }, { status: 503 });
   }
+  // M1: the open session belongs to a COLLEAGUE (another billing manager). Its
+  // identity carries their Stripe customer, so replaying it with ours is an
+  // idempotency error, and opening a second one would allow paying twice.
+  if (opened.kind === "reused" && opened.operation.ownerId !== null && opened.operation.ownerId !== user.id) {
+    return NextResponse.json(
+      { ok: false, reason: "checkout_open_by_colleague", testMode: config.testMode },
+      { status: 409 },
+    );
+  }
+  // A REUSED operation may already have a payable session: only the request
+  // that opened it may close it, else the next click mints a second one.
+  const ownsOperation = opened.kind === "opened";
   const operation = opened.kind === "needs-migration" ? null : opened.operation;
   const operationKey = operation
     ? operation.idempotencyKey
@@ -316,7 +328,7 @@ export async function POST(req: Request) {
     checkoutOperationId: operation?.id ?? null,
   });
   if (acceptance.kind !== "recorded") {
-    if (operation) await markCheckoutOperationFailed(operation.id, "terms_acceptance_unavailable");
+    if (operation && ownsOperation) await markCheckoutOperationFailed(operation.id, "terms_acceptance_unavailable");
     return NextResponse.json(
       { ok: false, reason: "terms_acceptance_unavailable", testMode: config.testMode },
       { status: 503 },
@@ -340,7 +352,7 @@ export async function POST(req: Request) {
   if (!result.ok) {
     // Close the identity so the next attempt gets a fresh one (an honest
     // provider refusal must not pin a dead key for 45 minutes).
-    if (operation) await markCheckoutOperationFailed(operation.id, result.reason);
+    if (operation && ownsOperation) await markCheckoutOperationFailed(operation.id, result.reason);
     return NextResponse.json({ ok: false, reason: result.reason }, { status: 400 });
   }
   if (operation) await attachProviderSession(operation.id, result.sessionId);

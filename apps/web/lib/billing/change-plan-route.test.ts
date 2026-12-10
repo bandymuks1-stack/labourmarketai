@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   orderable: ["company_pilot", "company_business", "company_premium"] as string[],
   current: { planKey: "company_pilot", status: "active", sub: "sub_1" } as { planKey: string; status: string; sub: string } | null,
   vip: false,
+  passOnStart: false,
   termsStoreUp: true,
   live: false,
 }));
@@ -44,7 +45,9 @@ vi.mock("@/lib/billing/orderable-plans", () => ({
 }));
 vi.mock("@/lib/billing/subscription-store", () => ({
   findScopedSubscription: vi.fn(async ({ planKey }: { planKey: string }) =>
-    state.current && state.current.planKey === planKey
+    state.passOnStart && planKey === "company_pilot"
+      ? { status: "found", row: { providerSubscriptionId: "pilotpass_cs_1", status: "active", testMode: true } }
+      : state.current && state.current.planKey === planKey
       ? { status: "found", row: { providerSubscriptionId: state.current.sub, status: state.current.status, testMode: true } }
       : { status: "none" },
   ),
@@ -109,6 +112,7 @@ beforeEach(() => {
   state.orderable = ["company_pilot", "company_business", "company_premium"];
   state.current = { planKey: "company_pilot", status: "active", sub: "sub_1" };
   state.vip = false;
+  state.passOnStart = false;
   state.termsStoreUp = true;
   state.live = false;
   acceptTerms.mockReset();
@@ -196,6 +200,20 @@ describe("change-plan route", () => {
       planKey: "company_business",
       direction: "upgrade",
     });
+  });
+
+  it("an ended pilot pass on the START slot never hides the paid BUSINESS subscription", async () => {
+    state.passOnStart = true;
+    state.current = { planKey: "company_business", status: "active", sub: "sub_biz" };
+    expect((await post({ planKey: "company_premium" })).status).toBe(200);
+    expect(change.mock.calls[0][0]).toMatchObject({ providerSubscriptionId: "sub_biz", direction: "upgrade" });
+  });
+
+  it("a pass alone is not a subscription to change: no provider call", async () => {
+    state.passOnStart = true;
+    state.current = null;
+    expect((await post({ planKey: "company_premium" })).status).not.toBe(200);
+    expect(change).not.toHaveBeenCalled();
   });
 
   it("PREMIUM → START: downgrade at period end", async () => {

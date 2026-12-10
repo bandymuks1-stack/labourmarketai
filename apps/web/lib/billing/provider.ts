@@ -99,7 +99,8 @@ export interface ProviderPriceView {
 
 export type RetrievePriceResult =
   | { ok: true; price: ProviderPriceView }
-  | { ok: false; reason: string };
+  /** `missingPermission`: the key is a restricted one without "Prices: Read". */
+  | { ok: false; reason: string; missingPermission?: boolean };
 
 export type ListSubscriptionsResult =
   | { ok: true; subscriptions: readonly ProviderSubscriptionView[] }

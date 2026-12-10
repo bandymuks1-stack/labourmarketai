@@ -9,6 +9,7 @@ import { readLatestTaxEvidence } from "@/lib/billing/tax-evidence-read";
 import { createClient } from "@/lib/supabase/server";
 import { getEffectiveEntitlements } from "@/lib/billing/effective-entitlements";
 import { VIP_PLAN_LABEL } from "@/lib/billing/vip-organizations";
+import { findOrganizationPortalCustomer, portalCustomerAccess } from "@/lib/billing/portal-customer";
 import { findBillingCustomer } from "@/lib/billing/customer-store";
 import { BillingPortalButton } from "@/components/app/billing-portal-button";
 import { RefreshBillingStatusButton } from "@/components/app/refresh-billing-status-button";
@@ -77,6 +78,9 @@ export async function AccountBillingSection({
   const openForOtherPlan = tCheckout.has("openForOtherPlan")
     ? tCheckout("openForOtherPlan", { minutes: CHECKOUT_WINDOW_MINUTES })
     : undefined;
+  const openByColleague = tCheckout.has("openByColleague")
+    ? tCheckout("openByColleague", { minutes: CHECKOUT_WINDOW_MINUTES })
+    : undefined;
   // Pilot-aware (2026-10-21): the workspace's organization decides whether
   // billing is on for this section; outside a pilot list it reads as off.
   // resolveBillingSubject is request-cached (the entitlement read uses it too).
@@ -136,9 +140,21 @@ export async function AccountBillingSection({
   // The portal opens ONLY for a stored billing customer — never offered
   // while payments are disabled, and never a dead button.
   let portalAvailable = false;
-  if (billingOn && ent.profileId) {
-    const lookup = await findBillingCustomer(ent.profileId);
-    portalAvailable = lookup.status === "found";
+  if (billingOn && ent.profileId && !readOnly) {
+    // The route's own resolution: an organization's billing manager reaches the
+    // organization's customer whoever paid; anyone else only their own.
+    const organizationId =
+      workspace.subject?.type === "organization" && workspace.billingAuthority ? workspace.subject.id : null;
+    const lookup = organizationId
+      ? await findOrganizationPortalCustomer(organizationId, cfg.testMode)
+      : await findBillingCustomer(ent.profileId);
+    portalAvailable =
+      lookup.status === "found" &&
+      (await portalCustomerAccess({
+        caller: { supabase: await createClient(), userId: ent.profileId },
+        customerId: lookup.customerId,
+        testMode: cfg.testMode,
+      })) === "allowed";
   }
   // Registry 7.20: the organization's own Stripe invoices, read live for its
   // billing managers only (org-invoices.ts resolves the organization, the
@@ -196,6 +212,8 @@ export async function AccountBillingSection({
   // only when a control could be shown at all.
   const mayManage =
     billingOn && !readOnly && Boolean(subject?.subject?.type === "organization" && subject.billingAuthority);
+  // Said in plain words instead of silently missing buttons (OI-192).
+  const ordersClosed = mayManage && !ordersOpen && !syncing;
   const orderablePaid = mayManage && ordersOpen ? await readOrderablePaidPlanKeys() : [];
   // Order: START keeps its own button above; the larger plans follow.
   const extraOrder = canOrder ? orderablePaid.filter((k) => k !== ORGANIZATION_PLAN_KEY) : [];
@@ -370,14 +388,14 @@ export async function AccountBillingSection({
                   <p className="text-sm font-semibold text-text-primary">{t("subscribe.title")}</p>
                   <TestCheckoutButton
                     planKey={ORGANIZATION_PLAN_KEY}
-                    labels={{ start: t("subscribe.cta"), starting: t("manage.opening"), error: checkoutError, openForOtherPlan }}
+                    labels={{ start: t("subscribe.cta"), starting: t("manage.opening"), error: checkoutError, openForOtherPlan, openByColleague }}
                     consent={consentLabels}
                   />
                   {extraOrder.map((k) => (
                     <TestCheckoutButton
                       key={k}
                       planKey={k}
-                      labels={{ start: t("subscribe.ctaPlan", { plan: nameOf(k) }), starting: t("manage.opening"), error: checkoutError, openForOtherPlan }}
+                      labels={{ start: t("subscribe.ctaPlan", { plan: nameOf(k) }), starting: t("manage.opening"), error: checkoutError, openForOtherPlan, openByColleague }}
                       consent={consentLabels}
                     />
                   ))}
@@ -393,6 +411,12 @@ export async function AccountBillingSection({
               ) : null}
             </>
           )}
+
+          {ordersClosed ? (
+            <p className="text-sm text-text-secondary" data-testid="account-billing-orders-closed">
+              {t("ordersClosed")}
+            </p>
+          ) : null}
 
           {/* Stripe Tax: VAT of the last payment — renders nothing unless the
               owner switched Stripe Tax on and Stripe recorded tax evidence. */}

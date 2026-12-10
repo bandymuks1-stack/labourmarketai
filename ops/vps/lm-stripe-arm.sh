@@ -34,8 +34,11 @@ BIN="$(cd "$(dirname "$0")" && pwd)"
 SET="$BIN/lm-env-set.sh"
 MODE="${1:?usage: lm-stripe-arm.sh test|live|off|pilot-pass-off|restore [FILE]}"
 [ -f "$SET" ] || { echo "STOP: $SET missing"; exit 1; }
-grep -q STRIPE_PRICE_COMPANY_PREMIUM "$SET" || { echo "STOP: $SET is older than the BUSINESS / PREMIUM price validation; update it first"; exit 1; }
-grep -q BILLING_PILOT_ORGANIZATION_IDS "$SET" || { echo "STOP: $SET is older than the pilot validation; update it first"; exit 1; }
+# Only arming needs the newer validations; switching off and restoring must always work.
+case "$MODE" in test|live)
+  grep -q STRIPE_PRICE_COMPANY_PREMIUM "$SET" || { echo "STOP: $SET is older than the BUSINESS / PREMIUM price validation; update it first"; exit 1; }
+  grep -q BILLING_PILOT_ORGANIZATION_IDS "$SET" || { echo "STOP: $SET is older than the pilot validation; update it first"; exit 1; }
+;; esac
 
 ENVF=/root/lm-prod/env
 put() { printf '%s' "$2" | sh "$SET" "$1"; }

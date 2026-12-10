@@ -199,6 +199,7 @@ describe("C. Stripe adapter - session params", () => {
     expect(params.subscription_data.trial_period_days).toBe(14);
     expect(params.subscription_data.trial_settings).toEqual({ end_behavior: { missing_payment_method: "cancel" } });
     expect(params.payment_method_collection).toBe("always");
+    expect(params.custom_text.submit.message).toMatch(/^LabourMarket\.ai START plan\. /);
     expect(params.custom_text.submit.message).toContain("€99/month");
     expect(params.custom_text.submit.message).toContain("excl. VAT");
     expect(params.subscription_data.metadata).toEqual(expect.objectContaining({ plan_key: "company_pilot" }));
@@ -208,8 +209,22 @@ describe("C. Stripe adapter - session params", () => {
     await createStripeProvider().createCheckoutSession(baseInput);
     const params = stripeSdk.sessionsCreate.mock.calls[0][0];
     expect(params.subscription_data).not.toHaveProperty("trial_period_days");
-    expect(params).not.toHaveProperty("custom_text");
+    // M5: one Stripe product, three prices, so the plan is named.
+    expect(params.custom_text.submit.message).toBe("LabourMarket.ai START plan");
+    expect(params.subscription_data.description).toBe("LabourMarket.ai START plan");
     expect(stripeSdk.pricesRetrieve).not.toHaveBeenCalled();
+  });
+  it.each([["company_business", "BUSINESS"], ["company_premium", "PREMIUM"]])("M5: %s is named %s", async (planKey, name) => {
+    await createStripeProvider().createCheckoutSession({ ...baseInput, planKey });
+    const params = stripeSdk.sessionsCreate.mock.calls[0][0];
+    expect(params.custom_text.submit.message).toBe(`LabourMarket.ai ${name} plan`);
+    expect(params.subscription_data.description).toBe(`LabourMarket.ai ${name} plan`);
+  });
+  it("M3: Stripe's permission refusal is told apart from any other price read failure", async () => {
+    stripeSdk.pricesRetrieve.mockRejectedValueOnce(Object.assign(new Error("no"), { statusCode: 403, type: "StripePermissionError" }));
+    expect(await createStripeProvider().retrievePrice("price_1")).toMatchObject({ ok: false, missingPermission: true });
+    stripeSdk.pricesRetrieve.mockRejectedValueOnce(Object.assign(new Error("no"), { statusCode: 500 }));
+    expect(await createStripeProvider().retrievePrice("price_1")).not.toHaveProperty("missingPermission");
   });
   it("trial but the price cannot be read -> NO session (never a trial with an unstated charge)", async () => {
     stripeSdk.pricesRetrieve.mockResolvedValue({ unit_amount: null, currency: "eur" });

@@ -86,6 +86,14 @@ vi.mock("@/lib/billing/effective-entitlements", () => ({
 vi.mock("@/lib/billing/customer-store", () => ({
   findBillingCustomer: vi.fn(async () => ({ status: "absent" })),
 }));
+const portal = vi.hoisted(() => ({ found: false, access: "allowed" }));
+vi.mock("@/lib/billing/portal-customer", () => ({
+  findOrganizationPortalCustomer: vi.fn(async () =>
+    portal.found ? { status: "found", customerId: "cus_payer" } : { status: "absent" },
+  ),
+  portalCustomerAccess: vi.fn(async () => portal.access),
+}));
+vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/lib/billing/billing-subject", () => ({
   resolveBillingSubject: vi.fn(async () => state.subject),
@@ -119,6 +127,40 @@ beforeEach(() => {
     currentPeriodEnd: null,
   };
   state.subject = { ...state.subject, billingAuthority: true };
+});
+
+describe("M6: the portal control follows billing authority, not who paid", () => {
+  const button = (html: string) => html.includes(JSON.parse(readFileSync(join(WEB, "messages", "en.json"), "utf8")).accountBilling.manage.open);
+  it("a billing manager who did not pay sees it; a refused or customer-less one does not", async () => {
+    portal.found = true;
+    portal.access = "allowed";
+    expect(button(await render(null))).toBe(true);
+    portal.access = "refused";
+    expect(button(await render(null))).toBe(false);
+    portal.access = "allowed";
+    state.subject = { ...state.subject, billingAuthority: false };
+    expect(button(await render(null))).toBe(false);
+    portal.found = false;
+  });
+});
+
+describe("M2: armed billing without published terms says why nothing can be ordered", () => {
+  it.each(activeLocales)("%s: a plain sentence for the billing manager, no order button", async (locale) => {
+    state.locale = locale;
+    termsPublished.on = false;
+    try {
+      const html = await render(null);
+      expect(html).toContain('data-testid="account-billing-orders-closed"');
+      expect(html).not.toContain("MISSING:");
+      expect(html).not.toContain('data-testid="account-billing-order"');
+      state.subject = { ...state.subject, billingAuthority: false };
+      expect(await render(null)).not.toContain("account-billing-orders-closed");
+    } finally {
+      termsPublished.on = true;
+    }
+    state.subject = { ...state.subject, billingAuthority: true };
+    expect(await render(null)).not.toContain("account-billing-orders-closed");
+  });
 });
 
 describe("the organization's invoices sit inside the billing section (registry 7.20)", () => {

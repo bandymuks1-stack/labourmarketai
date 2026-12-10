@@ -36,13 +36,20 @@ export interface PaidTermsConsentLabels {
 export const CHECKOUT_OPEN_FOR_OTHER_PLAN_FALLBACK =
   "A payment for another plan is already open. You can finish it, or it will expire within 45 minutes; after that you can choose this plan.";
 
+/** The 409 `checkout_open_by_colleague`: another billing manager's open payment. */
+export const CHECKOUT_OPEN_BY_COLLEAGUE_FALLBACK =
+  "A colleague has already opened the payment for this plan. They can finish it, or it will expire within 45 minutes; after that you can order.";
+
 /** The sentence shown for a refusal reason, or null for the generic error line. */
 export function checkoutRefusalSentence(
   reason: string | null,
-  labels: { openForOtherPlan?: string },
+  labels: { openForOtherPlan?: string; openByColleague?: string },
 ): string | null {
   if (reason === "checkout_open_for_other_plan") {
     return labels.openForOtherPlan ?? CHECKOUT_OPEN_FOR_OTHER_PLAN_FALLBACK;
+  }
+  if (reason === "checkout_open_by_colleague") {
+    return labels.openByColleague ?? CHECKOUT_OPEN_BY_COLLEAGUE_FALLBACK;
   }
   return null;
 }
@@ -53,7 +60,7 @@ export function TestCheckoutButton({
   consent,
 }: {
   planKey: string;
-  labels: { start: string; starting: string; error: string; openForOtherPlan?: string };
+  labels: { start: string; starting: string; error: string; openForOtherPlan?: string; openByColleague?: string };
   consent: PaidTermsConsentLabels;
 }) {
   const id = useId();

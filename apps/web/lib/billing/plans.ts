@@ -43,6 +43,13 @@ export const PREMIUM_PLAN_KEY = "company_premium" as const;
 /** The paid organization plans, lowest first (START, BUSINESS, PREMIUM). */
 export const PAID_ORGANIZATION_PLAN_KEYS = [ORGANIZATION_PLAN_KEY, BUSINESS_PLAN_KEY, PREMIUM_PLAN_KEY] as const;
 
+/** The sold names, for provider-side text (checkout page, subscription). */
+export const PAID_ORGANIZATION_PLAN_NAMES: Readonly<Record<string, string | undefined>> = {
+  company_pilot: "START",
+  company_business: "BUSINESS",
+  company_premium: "PREMIUM",
+};
+
 /** Plans that exist in the registry but are not offered at launch. */
 export const DEFERRED_PLAN_KEYS = ["worker_plus", "agency_pilot"] as const;
 

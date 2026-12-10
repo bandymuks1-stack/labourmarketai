@@ -36,6 +36,13 @@ export async function verifyCheckoutPrice(input: {
   if (!expected.ok) return refuse(input.planKey, { ok: false, reason: "checkout_unavailable", cause: expected.reason });
 
   const read = await input.provider.retrievePrice(input.priceId);
+  if (!read.ok && read.missingPermission) {
+    // Operator error, not a customer one: every order fails until the key is fixed.
+    console.error(
+      '[billing] the Stripe key cannot read prices: give the restricted key the permission "Prices: Read" (Stripe Dashboard, API keys). No order can start until then.',
+    );
+    return refuse(input.planKey, { ok: false, reason: "checkout_unavailable", cause: "stripe_key_lacks_prices_read" });
+  }
   if (!read.ok) return refuse(input.planKey, { ok: false, reason: "checkout_unavailable", cause: "provider_price_unreadable" });
 
   const cmp = compareCheckoutPrice(expected.expected, read.price);

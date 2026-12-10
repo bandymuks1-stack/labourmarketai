@@ -340,7 +340,11 @@ vi.mock("stripe", async (importOriginal) => {
         stripeNet.unexpected.push(name);
         throw new Error(`unexpected Stripe network call: ${name}`);
       };
-      s.subscriptions.retrieve = refuse("subscriptions.retrieve");
+      // The link alone leaves the row incomplete, so the webhook asks Stripe;
+      // here Stripe knows no such object yet and the next event decides.
+      s.subscriptions.retrieve = async () => {
+        throw Object.assign(new Error("no such subscription"), { code: "resource_missing" });
+      };
       s.subscriptions.list = refuse("subscriptions.list");
       s.billingPortal.sessions.create = refuse("billingPortal.sessions.create");
       return s;
@@ -404,6 +408,8 @@ db.tables.billing_subscriptions.push({
 });
 
 const testRows = (table: string) => db.tables[table].filter((r) => r.test_mode === true);
+/** Stripe deliveries only, without the recovery audit rows. */
+const webhookEvents = () => db.tables.payment_webhook_events.filter((e) => e.event_type !== "reconcile.subscription");
 const ourSubs = () => db.tables.billing_subscriptions.filter((r) => r.organization_id === ids.PILOT_ORG);
 
 // Captured across the ordered steps below.
@@ -559,7 +565,7 @@ describe("test-mode chain: config → checkout → signed webhook → entitlemen
     expect(await r2.json()).toMatchObject({ ok: true, processed: true, result: "ok" });
 
     // payment_webhook_events: both recorded, test mode, processed.
-    expect(db.tables.payment_webhook_events.map((e) => [e.event_id, e.event_type, e.test_mode, e.processed])).toEqual([
+    expect(webhookEvents().map((e) => [e.event_id, e.event_type, e.test_mode, e.processed])).toEqual([
       ["evt_test_chain_session", "checkout.session.completed", true, true],
       ["evt_test_chain_sub_created", "customer.subscription.created", true, true],
     ]);
@@ -635,7 +641,7 @@ describe("test-mode chain: config → checkout → signed webhook → entitlemen
 
     expect(ourSubs()).toHaveLength(1);
     expect(testRows("billing_subscriptions")).toHaveLength(1);
-    expect(db.tables.payment_webhook_events).toHaveLength(2);
+    expect(webhookEvents()).toHaveLength(2);
     expect(ourSubs()[0]).toMatchObject({ status: "trialing", last_event_id: "evt_test_chain_sub_created" });
 
     // Entitlement is unchanged by the replay.

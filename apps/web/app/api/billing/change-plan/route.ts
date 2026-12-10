@@ -105,7 +105,14 @@ export async function POST(req: Request) {
       if (lookup.status !== "found" && lookup.status !== "none") {
         return NextResponse.json({ ok: false, reason: "plan_change_unavailable", testMode: config.testMode }, { status: 503 });
       }
-      if (lookup.status === "found" && LIVE_STATES.includes(lookup.row.status)) {
+      // Only a real Stripe subscription can be moved: an ended pilot pass or a
+      // manual override also holds the START slot and must not hide the paid
+      // BUSINESS / PREMIUM row behind it.
+      if (
+        lookup.status === "found" &&
+        lookup.row.providerSubscriptionId?.startsWith("sub_") &&
+        LIVE_STATES.includes(lookup.row.status)
+      ) {
         current = { planKey, status: lookup.row.status, providerSubscriptionId: lookup.row.providerSubscriptionId };
         break;
       }

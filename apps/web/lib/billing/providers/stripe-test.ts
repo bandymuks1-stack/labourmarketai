@@ -9,6 +9,7 @@ import {
 } from "@/lib/billing/config";
 import { trialConsentText } from "@/lib/billing/trial-core";
 import { subscriptionIdFromInvoice } from "@/lib/billing/webhook-core";
+import { PAID_ORGANIZATION_PLAN_NAMES } from "@/lib/billing/plans";
 import { downgradePhaseCarryOver, type CurrentSchedulePhase } from "@/lib/billing/plan-change-core";
 import type {
   BillingProvider,
@@ -74,6 +75,13 @@ function isResourceMissing(e: unknown): boolean {
   return Boolean(e && typeof e === "object" && (e as { code?: unknown }).code === "resource_missing");
 }
 
+/** A restricted key without the permission this call needs (HTTP 403). */
+function isPermissionError(e: unknown): boolean {
+  if (!e || typeof e !== "object") return false;
+  const o = e as { statusCode?: unknown; type?: unknown };
+  return o.statusCode === 403 || o.type === "StripePermissionError";
+}
+
 /** 429 / 5xx / connection-level failures are transient; everything else is not. */
 function isTransient(e: unknown): boolean {
   if (!e || typeof e !== "object") return false;
@@ -96,6 +104,17 @@ function viewOf(sub: Stripe.Subscription): ProviderSubscriptionView {
     livemode: sub.livemode,
     cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end),
   };
+}
+
+/** "LabourMarket.ai START plan": which of the plans on the one Stripe product. */
+function planDescription(planKey: string): string | null {
+  const name = PAID_ORGANIZATION_PLAN_NAMES[planKey];
+  return name ? `LabourMarket.ai ${name} plan` : null;
+}
+
+function describe(planKey: string): { description?: string } {
+  const description = planDescription(planKey);
+  return description ? { description } : {};
 }
 
 export function createStripeProvider(): BillingProvider {
@@ -125,6 +144,11 @@ export function createStripeProvider(): BillingProvider {
         // Stripe price that will bill — if it cannot be read, no trial session
         // is created (fail closed), never a trial with an unstated charge.
         const trialDays = input.trialPeriodDays;
+        // One Stripe product carries all three prices (owner decision), so the
+        // product name alone does not say which plan is bought: the plan is
+        // named beside the pay button and on the subscription.
+        const planLine = planDescription(input.planKey);
+        const submitMessages: string[] = planLine ? [planLine] : [];
         let trialFields: Partial<Stripe.Checkout.SessionCreateParams> = {};
         let trialSubscriptionData: Stripe.Checkout.SessionCreateParams.SubscriptionData = {};
         if (typeof trialDays === "number" && trialDays > 0) {
@@ -134,17 +158,15 @@ export function createStripeProvider(): BillingProvider {
           }
           trialFields = {
             payment_method_collection: "always",
-            custom_text: {
-              submit: {
-                message: trialConsentText({
-                  days: trialDays,
-                  unitAmountCents: price.unit_amount,
-                  currency: price.currency,
-                  interval: price.recurring?.interval ?? null,
-                }),
-              },
-            },
           };
+          submitMessages.push(
+            trialConsentText({
+              days: trialDays,
+              unitAmountCents: price.unit_amount,
+              currency: price.currency,
+              interval: price.recurring?.interval ?? null,
+            }),
+          );
           trialSubscriptionData = {
             trial_period_days: trialDays,
             // No card on file at trial end → the subscription ends; it never
@@ -180,8 +202,15 @@ export function createStripeProvider(): BillingProvider {
             // The SAME canonical metadata rides on the subscription object, so
             // customer.subscription.* events carry owner/plan/org linkage even
             // when they arrive before (or without) the session event.
-            subscription_data: { metadata, ...trialSubscriptionData },
+            subscription_data: {
+              metadata,
+              ...(planLine ? { description: planLine } : {}),
+              ...trialSubscriptionData,
+            },
             ...trialFields,
+            ...(submitMessages.length > 0
+              ? { custom_text: { submit: { message: submitMessages.join(". ") } } }
+              : {}),
             // Billing safety v1: the hosted session dies with the server-side
             // checkout operation's window — at most one payable session per
             // subject + plan at any instant.
@@ -304,7 +333,7 @@ export function createStripeProvider(): BillingProvider {
           }
           await stripe.subscriptions.update(
             sub.id,
-            { items: [{ id: item.id, price: input.priceId }], metadata: nextMeta },
+            { items: [{ id: item.id, price: input.priceId }], metadata: nextMeta, ...describe(input.planKey) },
             { idempotencyKey: input.idempotencyKey },
           );
           return { ok: true, effective: "now", effectiveAt: null };
@@ -347,6 +376,7 @@ export function createStripeProvider(): BillingProvider {
                 items: [{ price: input.priceId, quantity }],
                 duration: { interval: "month", interval_count: 1 },
                 metadata: nextMeta,
+                ...describe(input.planKey),
                 ...carry.next,
               },
             ],
@@ -436,7 +466,7 @@ export function createStripeProvider(): BillingProvider {
           },
         };
       } catch (e) {
-        return { ok: false, reason: reasonFrom(e) };
+        return { ok: false, reason: reasonFrom(e), ...(isPermissionError(e) ? { missingPermission: true } : {}) };
       }
     },
 

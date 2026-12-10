@@ -12,9 +12,11 @@ import type { CustomerLookup } from "@/lib/billing/customer-store";
  *
  * The plan belongs to the ORGANIZATION, so any of its billing managers must
  * reach its subscription (cancel, card, invoices), whoever paid; a former
- * member must not. The Stripe customer is still keyed by the PAYER, so one
+ * member who does not pay must not. The Stripe customer is still keyed by the PAYER, so one
  * customer may carry several organizations' subscriptions: it is opened only
- * when EVERY stored subscription on it is one the caller may manage.
+ * when EVERY stored subscription on it is one the caller may manage, or when
+ * the caller is the PAYER of every one of them: whoever pays can always
+ * cancel what they pay for, also after losing a role.
  *
  * Every id is server-resolved; nothing here comes from a request. Read-only,
  * and an unreadable answer is never a permission.
@@ -74,6 +76,7 @@ export async function portalCustomerAccess(input: {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const rows = (data ?? []) as any[];
     if (rows.length > 200) return "error";
+    if (rows.length > 0 && rows.every((r) => r.owner_id === input.caller.userId)) return "allowed";
     const organizations = new Set<string>();
     for (const r of rows) {
       const org = r.organization_id ?? r.origin_organization_id;

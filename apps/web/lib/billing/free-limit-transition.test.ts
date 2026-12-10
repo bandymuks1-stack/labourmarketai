@@ -37,13 +37,20 @@ const WEB = join(__dirname, "..", "..");
 const FREE = { enforced: true, planKey: "free_organization", limit: 1 } as const;
 
 describe("R0 — existing organizations are outside the FREE limit", () => {
-  it("the cutoff is one documented instant", () => {
-    expect(FREE_OPEN_NEED_LIMIT_APPLIES_FROM).toBe("2026-12-11T00:00:00.000Z");
+  it("no date is guessed: until public sales open the cutoff is null and every organization is existing", () => {
+    expect(FREE_OPEN_NEED_LIMIT_APPLIES_FROM).toBeNull();
+    for (const at of ["2026-09-01T00:00:00Z", "2026-12-11T00:00:00Z", "2031-01-01T00:00:00Z"]) {
+      expect(organizationAgeFrom(at)).toBe("existing");
+    }
   });
+  it("an unreadable launch date limits nobody", () => {
+    expect(organizationAgeFrom("2031-01-01T00:00:00Z", "soon")).toBe("unknown");
+  });
+  const OPENED = "2026-12-11T00:00:00.000Z";
   it("before the cutoff = existing, from it on = new, unreadable = unknown", () => {
-    expect(organizationAgeFrom("2026-12-10T23:59:59.999Z")).toBe("existing");
-    expect(organizationAgeFrom("2026-12-11T00:00:00.000Z")).toBe("new");
-    for (const bad of [null, undefined, "", "n/a", 0]) expect(organizationAgeFrom(bad)).toBe("unknown");
+    expect(organizationAgeFrom("2026-12-10T23:59:59.999Z", OPENED)).toBe("existing");
+    expect(organizationAgeFrom("2026-12-11T00:00:00.000Z", OPENED)).toBe("new");
+    for (const bad of [null, undefined, "", "n/a", 0]) expect(organizationAgeFrom(bad, OPENED)).toBe("unknown");
   });
   it("only a PROVEN new organization meets the limit (an unknown date never refuses)", () => {
     const src = readFileSync(join(WEB, "lib/billing/open-needs-gate.ts"), "utf8");

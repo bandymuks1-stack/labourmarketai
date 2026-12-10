@@ -95,6 +95,7 @@ const MATCHING_PRICE = {
 
 const OP = {
   id: "op-1",
+  ownerId: "user-1",
   scopeKey: "organization:org-1",
   planKey: "company_pilot",
   idempotencyKey: "co2_organization_org-1_company_pilot_op-1",
@@ -143,6 +144,21 @@ describe("amount authority — the browser never supplies a price", () => {
     expect(res.status).toBe(200);
     expect(createSession).toHaveBeenCalledTimes(1);
     expect(createSession.mock.calls[0][0]).toEqual(expect.objectContaining({ priceId: "price_SERVER", planKey: "company_pilot" }));
+  });
+});
+
+describe("M3: a restricted key without Prices: Read is named to the operator", () => {
+  it("503 for the buyer, one clear error line with the permission and no key material", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    retrievePrice.mockResolvedValue({ ok: false, reason: "The key rk_live_x lacks access", missingPermission: true });
+    const res = await post({ planKey: "company_pilot" });
+    expect(res.status).toBe(503);
+    expect((await res.json()).reason).toBe("checkout_unavailable");
+    const line = err.mock.calls.flat().join(" ");
+    expect(line).toContain('"Prices: Read"');
+    expect(line).not.toContain("rk_live");
+    err.mockRestore();
   });
 });
 
@@ -256,6 +272,25 @@ describe("operation identity → Stripe idempotency key + expires_at", () => {
     expect((await res.json()).reused).toBe(true);
     expect(createSession.mock.calls[0][0].idempotencyKey).toBe(OP.idempotencyKey);
     expect(createSession.mock.calls[0][0].expiresAt).toBe(Math.floor(Date.parse(OP.expiresAt) / 1000));
+  });
+
+  it("M1: a COLLEAGUE's open operation → 409 checkout_open_by_colleague, no session, no acceptance, nothing closed", async () => {
+    open.mockResolvedValue({ kind: "reused", operation: { ...OP, ownerId: "user-2" } });
+    const res = await post({ planKey: "company_pilot" });
+    expect(res.status).toBe(409);
+    expect((await res.json()).reason).toBe("checkout_open_by_colleague");
+    expect(createSession).not.toHaveBeenCalled();
+    expect(recordTerms).not.toHaveBeenCalled();
+    expect(markCheckoutOperationFailed).not.toHaveBeenCalled();
+  });
+
+  it("M1: a failure on a REUSED operation never closes it (its payable session may exist)", async () => {
+    open.mockResolvedValue({ kind: "reused", operation: OP });
+    createSession.mockResolvedValue({ ok: false, reason: "idempotency_error" });
+    expect((await post({ planKey: "company_pilot" })).status).toBe(400);
+    recordTerms.mockResolvedValue({ kind: "error" } as never);
+    expect((await post({ planKey: "company_pilot" })).status).toBe(503);
+    expect(markCheckoutOperationFailed).not.toHaveBeenCalled();
   });
 
   it("a provider refusal closes the operation (fresh identity next time) and answers 400", async () => {
