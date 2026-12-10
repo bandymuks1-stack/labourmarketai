@@ -11,7 +11,7 @@
 #   - initdb into a fresh `mktemp -d` directory, start it on its own loopback
 #     port (no Unix socket) with a random `cluster_name`, and refuse to go on
 #     unless the server answering on that port reports exactly that name;
-#   - one uniquely named database inside it;
+#   - two uniquely named scratch databases inside it;
 #   - an EXIT trap stops that cluster and removes only that directory;
 #   - `set -euo pipefail` (+ inherit_errexit) and `psql -v ON_ERROR_STOP=1`
 #     on every step, administrative and rollback-snapshot steps included; the
@@ -25,10 +25,11 @@
 # STEPS: the invitation-lifecycle-v1 prelude and rollback give production's state
 # before #4003; the #4003 migration is applied and EVERY function it created or
 # replaced is checked against production's md5(prosrc) and ACL (read 2026-12-08),
-# so the scratch database is production today. #4003's lifecycle (unchanged) must
+# so the scratch database is production today. #4003's original lifecycle must
 # pass; the D1 case is shown refused on that state; a drifted body must make the
 # new migration refuse with nothing changed; the new migration must replace exactly
-# one body; the new cases and two races run; the rollback must restore production's
+# one body; the lifecycle is replayed with the revised LC2M expectations;
+# the new cases and two races run; the rollback must restore production's
 # body exactly and leave the full public function set identical; then the round
 # trip (re-apply identical, roll back again) is repeated.
 # ============================================================================
@@ -57,7 +58,7 @@ P=invitation-revival-stable-identity-v1
 for f in "$BASE_MIG" "$BASE_DOWN" "$MIG" "$DOWN" "$HERE/invitation-lifecycle-v1.prelude.sql" "$HERE/invitation-lifecycle-v1.sql" "$HERE/$P.prelude.sql" "$HERE/$P.pre.sql" "$HERE/$P.sql" "$HERE/$P.race.sql"; do
   [ -f "$f" ] || { echo "missing $f" >&2; exit 2; }
 done
-for bin in initdb pg_ctl psql pg_isready od; do
+for bin in initdb pg_ctl psql pg_isready od awk; do
   command -v "$bin" >/dev/null || { echo "missing $bin on PATH" >&2; exit 2; }
 done
 # No external target can be named: the old PGPROOF_HOST/PGPROOF_PORT knobs are refused.
@@ -165,17 +166,33 @@ if [ "$NOW" != "$PROD_NOW" ]; then
 fi
 echo "SCRATCH = PRODUCTION TODAY ($(printf '%s\n' "$NOW" | wc -l | tr -d ' ') function bodies and ACLs)"
 
-# #4003's own lifecycle, unchanged, on production's state.
-OUT=$("${PSQL[@]}" -f "$HERE/invitation-lifecycle-v1.sql" 2>"$ERR" | tr -d '\r' | grep -v '^$') \
-  || { echo "FAILED: #4003 lifecycle" >&2; cat "$ERR" >&2; exit 1; }
-printf '%s\n' "$OUT" | grep -q '^TOTAL [0-9]* FAIL 0$' || { printf '%s\n' "$OUT"; echo "#4003 lifecycle failed on production's state" >&2; exit 1; }
-echo "#4003 lifecycle on production's state: $(printf '%s\n' "$OUT" | grep '^TOTAL')"
+# Require the exact fixture size, actual passing rows, and one matching summary.
+# A missing, partial, duplicated or empty result set must never look green.
+run_cases() {
+  local label=$1 expected=$2 file=$3 out
+  shift 3
+  out=$("${PSQL[@]}" "$@" -f "$file" 2>"$ERR" | tr -d '\r') \
+    || { echo "FAILED: $label" >&2; cat "$ERR" >&2; exit 1; }
+  if ! awk -v n="$expected" '
+    /^PASS \| / { passed++ }
+    /^FAIL/ { failed++ }
+    /^TOTAL/ { totals++; if ($0 != "TOTAL " n " FAIL 0") failed++ }
+    END { exit !(n > 0 && passed == n && totals == 1 && !failed) }
+  ' <<<"$out"; then
+    printf '%s\n' "$out" >&2
+    echo "FAILED: $label (expected $expected passes, no failures)" >&2
+    exit 1
+  fi
+  echo "$label: TOTAL $expected FAIL 0"
+  printf '%s\n' "$out" | awk '/^(PASS|FAIL) \| /'
+}
 
-# Finding D1 on production's state.
-OUT=$("${PSQL[@]}" -f "$HERE/$P.pre.sql" 2>"$ERR" | tr -d '\r' | grep -v '^$') \
-  || { echo "FAILED: D1 pre-state" >&2; cat "$ERR" >&2; exit 1; }
-printf '%s\n' "$OUT"
-printf '%s\n' "$OUT" | grep -q '^TOTAL [0-9]* FAIL 0$' || { echo "D1 pre-state not reproduced" >&2; exit 1; }
+# Both runs need fresh rows and independent sessions (the lifecycle advances
+# wall-clock time). Copy the verified scratch state before any test data exists.
+REPLAY_DB="${DB}_replay"
+"${ADMINP[@]}" -c "create database $REPLAY_DB template $DB" >/dev/null
+run_cases "#4003 lifecycle before UP" 86 "$HERE/invitation-lifecycle-v1.sql"
+run_cases "D1 pre-state" 2 "$HERE/$P.pre.sql"
 
 FULLSET="select p.oid::regprocedure::text||'|'||md5(p.prosrc)||'|'||coalesce(p.proacl::text,'')||'|'||p.prosecdef||'|'||coalesce(p.proconfig::text,'')||'|'||pg_get_userbyid(p.proowner)
  from pg_proc p where p.pronamespace='public'::regnamespace order by 1"
@@ -202,10 +219,17 @@ META=$(snap "select coalesce(proacl::text,'')||'|'||prosecdef||'|'||coalesce(pro
 [ "$META" = '{postgres=X/postgres}|true|{"search_path=public, pg_temp"}|postgres|s' ] || { echo "ACL / definer / config / volatility changed: $META" >&2; exit 1; }
 echo "migration replaced exactly one body (ACL, SECURITY DEFINER, search_path, owner, STABLE unchanged)"
 
-OUT=$("${PSQL[@]}" -f "$HERE/$P.sql" 2>"$ERR" | tr -d '\r' | grep -v '^$') \
-  || { echo "FAILED: new cases" >&2; cat "$ERR" >&2; exit 1; }
-printf '%s\n' "$OUT"
-printf '%s\n' "$OUT" | grep -q '^TOTAL [0-9]* FAIL 0$' || { echo "new cases reported failures" >&2; exit 1; }
+# Replay the same 86 checks on the migrated body. LC2M now requires
+# refusal of the unconfirmed account; H19/H20 exercise both account states.
+MIGRATED_NOW=$(now_sorted)
+(
+  PSQL=(psql -X -h 127.0.0.1 -p "$PORT" -U postgres -d "$REPLAY_DB" -tA -q -v ON_ERROR_STOP=1)
+  run_file "$MIG"
+  REPLAY_NOW=$(now_sorted)
+  [ "$REPLAY_NOW" = "$MIGRATED_NOW" ] || { echo "replay differs from migrated state" >&2; exit 1; }
+  run_cases "#4003 lifecycle after UP (LC2M requires refusal)" 86 "$HERE/invitation-lifecycle-v1.sql" -v stable_identity_up=1
+)
+run_cases "new cases" 111 "$HERE/$P.sql"
 
 # ---- races: two sessions, one historical Gmail referral, one outcome ---------
 run_file "$HERE/$P.race.sql"
