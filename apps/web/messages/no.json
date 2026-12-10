@@ -3056,7 +3056,8 @@
       "refusedNotReachable": "Denne personen kan ikke få et bookingforslag herfra — profilen er ikke synlig for arbeidsgivere, og det finnes ingen arbeidsrelasjon med deg.",
       "refusedNeedClosed": "Dette behovet er lukket — åpne det igjen før du foreslår en booking.",
       "refusedAnswered": "Arbeidstakeren avslo dette forslaget, så det åpnes ikke på nytt uten ny samtykke fra arbeidstakeren. Fortsett i samtalen eller finn en annen arbeidstaker.",
-      "unconfirmed": "[EN] No answer from the server yet. The proposal may already have been sent — check Bookings, or send it again (the same proposal is never duplicated)."
+      "unconfirmed": "[EN] No answer from the server yet. The proposal may already have been sent — check Bookings, or send it again (the same proposal is never duplicated).",
+      "refusedForbids": "Denne personen tillater ikke at byrået ditt foreslår dem."
     },
     "reason": {
       "optionalTitle": "[EN] Reason (optional)",

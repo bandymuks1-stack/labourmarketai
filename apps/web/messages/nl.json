@@ -9830,7 +9830,8 @@
       "refusedNotReachable": "Deze persoon kan hier geen boekingsvoorstel krijgen — het profiel is niet zichtbaar voor werkgevers en er is geen werkrelatie met u.",
       "refusedNeedClosed": "Deze behoefte is gesloten — heropen hem voordat u een boeking voorstelt.",
       "refusedAnswered": "De werknemer heeft dit voorstel geweigerd; zonder nieuwe toestemming wordt het niet heropend. Ga verder in het gesprek of zoek een andere werknemer.",
-      "unconfirmed": "Nog geen antwoord van de server. Het voorstel is mogelijk al verstuurd — kijk bij Boekingen of verstuur het opnieuw (hetzelfde voorstel wordt nooit dubbel aangemaakt)."
+      "unconfirmed": "Nog geen antwoord van de server. Het voorstel is mogelijk al verstuurd — kijk bij Boekingen of verstuur het opnieuw (hetzelfde voorstel wordt nooit dubbel aangemaakt).",
+      "refusedForbids": "Deze persoon staat niet toe dat uw bureau hem of haar voorstelt."
     },
     "reason": {
       "optionalTitle": "Reden (optioneel)",
@@ -13422,7 +13423,8 @@
     "newLink": "Nieuwe link",
     "messageButton": "Bericht",
     "deliveryAccepted": "Bezorgd — de klant heeft de uitnodiging geaccepteerd en bevestigt de verbinding nu op zijn pagina Partners.",
-    "openNeedClient": "Opdrachtgever via een open behoefte (koos uw kandidaat)"
+    "openNeedClient": "Opdrachtgever via een open behoefte (koos uw kandidaat)",
+    "workerForbidsLabel": "Deze persoon staat niet toe dat uw bureau hem of haar voorstelt."
   },
   "clientBridge": {
     "title": "Uitzendbureaus",
@@ -20195,7 +20197,9 @@
       "candidate_limit_reached": "Op één aanbod kunnen hoogstens 10 kandidaten worden voorgesteld.",
       "not_an_agency_offer": "Alleen het aanbod van een uitzendbureau kan kandidaten noemen.",
       "worker_declined": "Deze persoon vroeg om niet voor deze behoefte te worden voorgesteld.",
-      "not_need_owner": "Alleen wie deze behoefte plaatste, kan een kandidaat kiezen."
+      "not_need_owner": "Alleen wie deze behoefte plaatste, kan een kandidaat kiezen.",
+      "worker_forbids_agency": "Deze persoon staat niet toe dat uw bureau hem of haar voorstelt.",
+      "agency_not_yours": "Dat bedrijf is niet uw bureau."
     },
     "received": {
       "title": "Voor deze vraag aangeboden teams",
@@ -20382,6 +20386,16 @@
       "add": "Deze persoon voorstellen",
       "added": "Kandidaat voorgesteld.",
       "unavailable": "Niet meer beschikbaar: niet in uw bestand of niet zichtbaar voor bedrijven"
+    },
+    "agencyChoice": {
+      "heading": "Welke bureaus u mogen voorstellen",
+      "intro": "U beslist of een bureau u aan bedrijven mag voorstellen. Verbiedt u het, dan kan het bureau u niet meer voorstellen tot u het weer toestaat. Voorstellen en boekingen die al gedaan zijn, blijven zoals ze zijn.",
+      "allowed": "mag u voorstellen",
+      "forbidden": "mag u niet voorstellen",
+      "forbid": "Stel mij niet voor",
+      "allow": "Weer toestaan",
+      "savedForbidden": "Dit bureau kan u niet meer voorstellen.",
+      "savedAllowed": "Dit bureau mag u weer voorstellen."
     }
   },
   "teamAssignment": {

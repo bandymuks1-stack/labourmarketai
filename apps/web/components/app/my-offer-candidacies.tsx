@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 
+import { MyAgencyProposalChoices } from "@/components/app/my-agency-proposal-choices";
 import { Button } from "@/components/ui/Button";
 import {
   loadMyOfferCandidaciesAction,
@@ -21,6 +22,17 @@ import {
  * Renders nothing when there is nothing to show.
  */
 export function MyOfferCandidacies() {
+  // The proposals made, then the person's own setting per agency: the setting
+  // is there before anyone proposes them (OI-198).
+  return (
+    <>
+      <MyCandidacyList />
+      <MyAgencyProposalChoices />
+    </>
+  );
+}
+
+function MyCandidacyList() {
   const t = useTranslations("teamDemandOffer.mine");
   const tStatus = useTranslations("teamDemandOffer.candidates");
   const tRefusal = useTranslations("teamDemandOffer.refusal");

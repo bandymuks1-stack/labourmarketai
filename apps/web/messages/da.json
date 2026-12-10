@@ -9365,7 +9365,8 @@
       "refusedNotReachable": "Denne person kan ikke få et bookingforslag herfra — profilen er ikke synlig for arbejdsgivere, og der er ingen arbejdsrelation med dig.",
       "refusedNeedClosed": "Dette behov er lukket — genåbn det, før du foreslår en booking.",
       "refusedAnswered": "Medarbejderen har afvist dette forslag, så det genåbnes ikke uden medarbejderens nye samtykke. Fortsæt i samtalen, eller find en anden medarbejder.",
-      "unconfirmed": "Intet svar fra serveren endnu. Forslaget kan allerede være sendt — tjek Bookinger, eller send det igen (det samme forslag oprettes aldrig to gange)."
+      "unconfirmed": "Intet svar fra serveren endnu. Forslaget kan allerede være sendt — tjek Bookinger, eller send det igen (det samme forslag oprettes aldrig to gange).",
+      "refusedForbids": "Personen tillader ikke, at jeres bureau foreslår dem."
     },
     "reason": {
       "optionalTitle": "Årsag (valgfrit)",
@@ -12956,7 +12957,8 @@
     "getLink": "Hent link",
     "newLink": "Nyt link",
     "messageButton": "Besked",
-    "deliveryAccepted": "Leveret — kunden accepterede invitationen og bekræfter nu forbindelsen på sin side Partnere."
+    "deliveryAccepted": "Leveret — kunden accepterede invitationen og bekræfter nu forbindelsen på sin side Partnere.",
+    "workerForbidsLabel": "Personen tillader ikke, at jeres bureau foreslår dem."
   },
   "clientBridge": {
     "title": "Bemandingsbureauer",
@@ -19705,7 +19707,9 @@
       "organization_offer_not_a_unit": "Et virksomhedstilbud tildeles ikke som et team; aftal personerne i samtalen.",
       "terms_changed": "Den anden part har netop foreslået nye vilkår. Gennemgå den seneste version, og svar derefter.",
       "worker_declined": "Personen har bedt om ikke at blive foreslået til dette behov.",
-      "not_need_owner": "Kun den, der har slået behovet op, kan vælge en kandidat."
+      "not_need_owner": "Kun den, der har slået behovet op, kan vælge en kandidat.",
+      "worker_forbids_agency": "Personen tillader ikke, at jeres bureau foreslår dem.",
+      "agency_not_yours": "Den virksomhed er ikke dit bureau."
     },
     "received": {
       "title": "Teams tilbudt til dette behov",
@@ -19804,7 +19808,17 @@
     "threadContext": "Om tilbuddet: {subject}",
     "messageAbout": "Sv: {subject}",
     "threadContextShared": "Alle tilbud mellem jer drøftes i denne ene samtale; den blev åbnet for tilbuddet ovenfor.",
-    "profileDisclosure": "Behovets ejer ser din organisations faglige profil og sjakkets størrelse. Medlemmernes CV'er og kontaktoplysninger deles ikke."
+    "profileDisclosure": "Behovets ejer ser din organisations faglige profil og sjakkets størrelse. Medlemmernes CV'er og kontaktoplysninger deles ikke.",
+    "agencyChoice": {
+      "heading": "Hvilke bureauer må foreslå dig",
+      "intro": "Du bestemmer, om et bureau må foreslå dig til virksomheder. Hvis du forbyder det, kan bureauet ikke foreslå dig igen, før du tillader det. Forslag og bookinger, der allerede er lavet, bliver som de er.",
+      "allowed": "må foreslå dig",
+      "forbidden": "må ikke foreslå dig",
+      "forbid": "Foreslå mig ikke",
+      "allow": "Tillad igen",
+      "savedForbidden": "Dette bureau kan ikke længere foreslå dig.",
+      "savedAllowed": "Dette bureau må foreslå dig igen."
+    }
   },
   "teamAssignment": {
     "title": "Teams på dette projekt",

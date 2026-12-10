@@ -237,6 +237,10 @@ export function ProposeBookingButton({
         <span className="text-meta text-state-warning" data-testid="propose-booking-refused">
           {tPropose("refusedAnswered")}
         </span>
+      ) : state === "refused_forbids" ? (
+        <span className="text-meta text-state-warning" data-testid="propose-booking-refused">
+          {tPropose("refusedForbids")}
+        </span>
       ) : state === "refused_unavailable" ? (
         <span className="text-meta text-state-warning" data-testid="propose-booking-refused">
           {tRecheck("notAvailable")}

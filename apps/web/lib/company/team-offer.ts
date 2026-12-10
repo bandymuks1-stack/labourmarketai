@@ -27,6 +27,8 @@ import {
   parseOfferProgress,
   parseOfferCandidate,
   parseMyOfferCandidacy,
+  parseMyAgencyProposalChoice,
+  type MyAgencyProposalChoice,
   type MyOfferCandidacy,
   type OfferCandidate,
   type OfferProgress,
@@ -448,6 +450,26 @@ export function listOfferCandidates(offerId: string): Promise<ReadResult<OfferCa
 /** The worker: every time an agency proposed them (their notice; never the client). */
 export function listMyOfferCandidacies(): Promise<ReadResult<MyOfferCandidacy>> {
   return readRows("list_my_offer_candidacies_v1", {}, parseMyOfferCandidacy);
+}
+
+/** The worker: their agencies and whether each may propose them (OI-198). */
+export function listMyAgencyProposalChoices(): Promise<ReadResult<MyAgencyProposalChoice>> {
+  return readRows("list_my_agency_proposal_choices_v1", {}, parseMyAgencyProposalChoice);
+}
+
+/** The worker forbids one agency to propose them, or allows it again. */
+export async function setMyAgencyProposalChoice(
+  agencyCompanyId: string,
+  forbidden: boolean,
+): Promise<TeamOfferWriteResult<{ forbidden: boolean }>> {
+  const ctx = await authed();
+  if (!ctx) return { status: "not_authed" };
+  const { data, error } = await asAny(ctx.supabase).rpc("set_my_agency_proposal_choice_v1", {
+    p_agency_company_id: agencyCompanyId,
+    p_forbidden: forbidden,
+  });
+  if (error) return { status: offerRefusalOf(error) };
+  return data === "forbidden" || data === "allowed" ? { status: "ok", forbidden: data === "forbidden" } : { status: "error" };
 }
 
 /** The agency attaches one worker of its own active roster to its company offer. */

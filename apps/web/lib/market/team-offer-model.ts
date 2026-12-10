@@ -269,6 +269,9 @@ export type TeamOfferRefusal =
   | "candidate_not_available"
   /** The worker asked not to be proposed for this need. */
   | "worker_declined"
+  /** The worker forbade this agency to propose them at all (OI-198). */
+  | "worker_forbids_agency"
+  | "agency_not_yours"
   /** Only the need's own poster can choose a candidate. */
   | "not_need_owner"
   | "connection_conflict"
@@ -313,6 +316,8 @@ const STABLE_WORDS: readonly TeamOfferRefusal[] = [
   "worker_not_discoverable",
   "candidate_not_available",
   "worker_declined",
+  "worker_forbids_agency",
+  "agency_not_yours",
   "not_need_owner",
   "connection_conflict",
   "client_company_unknown",
@@ -561,6 +566,20 @@ export interface MyOfferCandidacy {
   readonly status: "offered" | "withdrawn" | "selected";
   readonly createdAt: string;
   readonly bookingStatus: string | null;
+}
+
+/** The worker's own setting for one agency (OI-198, 20261210110000). */
+export interface MyAgencyProposalChoice {
+  readonly agencyCompanyId: string;
+  readonly agencyName: string;
+  readonly forbidden: boolean;
+}
+
+export function parseMyAgencyProposalChoice(raw: unknown): MyAgencyProposalChoice | null {
+  if (!isRow(raw)) return null;
+  const agencyCompanyId = str(raw.agency_company_id);
+  if (!agencyCompanyId || typeof raw.forbidden !== "boolean") return null;
+  return { agencyCompanyId, agencyName: str(raw.agency_name) ?? "-", forbidden: raw.forbidden };
 }
 
 const CANDIDATE_STATUSES = new Set(["offered", "withdrawn", "selected"]);

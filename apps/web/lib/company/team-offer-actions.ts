@@ -15,6 +15,8 @@ import {
   selectOfferCandidate,
   withdrawOfferCandidate,
   listMyOfferCandidacies,
+  listMyAgencyProposalChoices,
+  setMyAgencyProposalChoice,
   confirmOfferTerms,
   handOffTeamOffer,
   listOfferCrewOptions,
@@ -35,6 +37,7 @@ import {
   startWorkBlockers,
   type OfferCandidate,
   type MyOfferCandidacy,
+  type MyAgencyProposalChoice,
   type OfferProgress,
   type OfferTermsInput,
   type OfferTermsVersion,
@@ -308,6 +311,23 @@ export type MyOfferCandidaciesData =
 export async function loadMyOfferCandidaciesAction(): Promise<MyOfferCandidaciesData> {
   const r = await listMyOfferCandidacies();
   return r.status === "ok" ? { status: "ok", rows: r.rows } : { status: r.status === "needs_migration" ? "needs_migration" : "unavailable" };
+}
+
+export type MyAgencyProposalChoicesData =
+  | { status: "ok"; rows: readonly MyAgencyProposalChoice[] }
+  | { status: "needs_migration" | "unavailable" };
+
+/** The worker's own agencies and their "may propose me" setting (OI-198). */
+export async function loadMyAgencyProposalChoicesAction(): Promise<MyAgencyProposalChoicesData> {
+  const r = await listMyAgencyProposalChoices();
+  return r.status === "ok" ? { status: "ok", rows: r.rows } : { status: r.status === "needs_migration" ? "needs_migration" : "unavailable" };
+}
+
+export async function setMyAgencyProposalChoiceAction(input: { agencyCompanyId: string; forbidden: boolean }) {
+  if (!UUID.test(input.agencyCompanyId) || typeof input.forbidden !== "boolean") return BAD;
+  const result = await setMyAgencyProposalChoice(input.agencyCompanyId, input.forbidden);
+  if (result.status === "ok") revalidatePath("/", "layout");
+  return result;
 }
 
 export async function selectOfferCandidateAction(input: { candidateId: string; note?: string | null }) {

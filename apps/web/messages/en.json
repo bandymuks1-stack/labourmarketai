@@ -9830,7 +9830,8 @@
       "refusedNotReachable": "This person can't be offered a booking from here — they haven't made their profile visible to employers and have no working relationship with you.",
       "refusedNeedClosed": "This need is closed — reopen it before proposing a booking.",
       "refusedAnswered": "The worker declined this proposal, so it is not reopened without their new consent. Continue in the conversation or find another worker.",
-      "unconfirmed": "No answer from the server yet. The proposal may already have been sent — check Bookings, or send it again (the same proposal is never duplicated)."
+      "unconfirmed": "No answer from the server yet. The proposal may already have been sent — check Bookings, or send it again (the same proposal is never duplicated).",
+      "refusedForbids": "This person does not allow your agency to propose them."
     },
     "reason": {
       "optionalTitle": "Reason (optional)",
@@ -13422,7 +13423,8 @@
     "newLink": "New link",
     "messageButton": "Message",
     "deliveryAccepted": "Delivered — the client accepted the invitation and now confirms the connection on their Partners page.",
-    "openNeedClient": "Client from an open need (chose your candidate)"
+    "openNeedClient": "Client from an open need (chose your candidate)",
+    "workerForbidsLabel": "This person does not allow your agency to propose them."
   },
   "clientBridge": {
     "title": "Staffing agencies",
@@ -20195,7 +20197,9 @@
       "candidate_limit_reached": "At most 10 candidates can be proposed on one offer.",
       "not_an_agency_offer": "Only a staffing agency's offer can name candidates.",
       "worker_declined": "This person asked not to be proposed for this need.",
-      "not_need_owner": "Only the person who posted this need can choose a candidate."
+      "not_need_owner": "Only the person who posted this need can choose a candidate.",
+      "worker_forbids_agency": "This person does not allow your agency to propose them.",
+      "agency_not_yours": "That company is not your agency."
     },
     "received": {
       "title": "Teams offered for this need",
@@ -20382,6 +20386,16 @@
       "add": "Propose this person",
       "added": "Candidate proposed.",
       "unavailable": "No longer available: not on your roster or not visible to companies"
+    },
+    "agencyChoice": {
+      "heading": "Which agencies may propose you",
+      "intro": "You decide whether an agency may propose you to companies. If you forbid it, the agency cannot propose you again until you allow it. Proposals and bookings already made stay as they are.",
+      "allowed": "may propose you",
+      "forbidden": "may not propose you",
+      "forbid": "Do not propose me",
+      "allow": "Allow again",
+      "savedForbidden": "This agency can no longer propose you.",
+      "savedAllowed": "This agency may propose you again."
     }
   },
   "teamAssignment": {

@@ -1901,6 +1901,8 @@ describe("the migration set is exactly what this slice declared", () => {
       // 2026-12-07 proposal paths (propose v3, agency offer, reschedule) refuse a withdrawn worker
       // (#3979 follow-up, PR #3980). RED draft, needs-human-gate, NOT applied.
       "20261210091000_proposal_paths_refuse_withdrawn_interest_v1.sql",
+      // OI-198: a worker forbids an agency to propose them (RED draft, needs-human-gate, NOT applied).
+      "20261210110000_worker_forbids_agency_proposals_v1.sql",
     ]);
   });
 

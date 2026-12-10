@@ -9830,7 +9830,8 @@
       "refusedNotReachable": "Dieser Person kann hier keine Buchung vorgeschlagen werden — ihr Profil ist für Arbeitgeber nicht sichtbar und es besteht keine Arbeitsbeziehung mit Ihnen.",
       "refusedNeedClosed": "Dieser Bedarf ist geschlossen — öffnen Sie ihn erneut, bevor Sie eine Buchung vorschlagen.",
       "refusedAnswered": "Die Arbeitskraft hat diesen Vorschlag abgelehnt; ohne ihre neue Zustimmung wird er nicht wieder geöffnet. Schreiben Sie im Gespräch weiter oder finden Sie eine andere Arbeitskraft.",
-      "unconfirmed": "Noch keine Antwort vom Server. Der Vorschlag wurde möglicherweise schon gesendet — prüfen Sie Buchungen oder senden Sie ihn erneut (derselbe Vorschlag wird nie doppelt angelegt)."
+      "unconfirmed": "Noch keine Antwort vom Server. Der Vorschlag wurde möglicherweise schon gesendet — prüfen Sie Buchungen oder senden Sie ihn erneut (derselbe Vorschlag wird nie doppelt angelegt).",
+      "refusedForbids": "Diese Person erlaubt Ihrer Agentur nicht, sie vorzuschlagen."
     },
     "reason": {
       "optionalTitle": "Grund (optional)",
@@ -13422,7 +13423,8 @@
     "newLink": "Neuer Link",
     "messageButton": "Nachricht",
     "deliveryAccepted": "Zugestellt — der Kunde hat die Einladung angenommen und bestätigt die Verbindung nun auf seiner Partnerseite.",
-    "openNeedClient": "Auftraggeber aus einem offenen Bedarf (hat Ihren Kandidaten gewählt)"
+    "openNeedClient": "Auftraggeber aus einem offenen Bedarf (hat Ihren Kandidaten gewählt)",
+    "workerForbidsLabel": "Diese Person erlaubt Ihrer Agentur nicht, sie vorzuschlagen."
   },
   "clientBridge": {
     "title": "Personalagenturen",
@@ -20195,7 +20197,9 @@
       "candidate_limit_reached": "Auf einem Angebot können höchstens 10 Kandidaten vorgeschlagen werden.",
       "not_an_agency_offer": "Nur das Angebot einer Personalagentur kann Kandidaten nennen.",
       "worker_declined": "Diese Person hat gebeten, für diesen Bedarf nicht vorgeschlagen zu werden.",
-      "not_need_owner": "Nur die Person, die diesen Bedarf veröffentlicht hat, kann einen Kandidaten wählen."
+      "not_need_owner": "Nur die Person, die diesen Bedarf veröffentlicht hat, kann einen Kandidaten wählen.",
+      "worker_forbids_agency": "Diese Person erlaubt Ihrer Agentur nicht, sie vorzuschlagen.",
+      "agency_not_yours": "Dieses Unternehmen ist nicht Ihre Agentur."
     },
     "received": {
       "title": "Für diesen Bedarf angebotene Teams",
@@ -20382,6 +20386,16 @@
       "add": "Diese Person vorschlagen",
       "added": "Kandidat vorgeschlagen.",
       "unavailable": "Nicht mehr verfügbar: nicht in Ihrem Bestand oder nicht für Unternehmen sichtbar"
+    },
+    "agencyChoice": {
+      "heading": "Welche Agenturen Sie vorschlagen dürfen",
+      "intro": "Sie entscheiden, ob eine Agentur Sie Unternehmen vorschlagen darf. Wenn Sie es untersagen, kann die Agentur Sie nicht mehr vorschlagen, bis Sie es wieder erlauben. Bereits gemachte Vorschläge und Buchungen bleiben, wie sie sind.",
+      "allowed": "darf Sie vorschlagen",
+      "forbidden": "darf Sie nicht vorschlagen",
+      "forbid": "Mich nicht vorschlagen",
+      "allow": "Wieder erlauben",
+      "savedForbidden": "Diese Agentur kann Sie nicht mehr vorschlagen.",
+      "savedAllowed": "Diese Agentur darf Sie wieder vorschlagen."
     }
   },
   "teamAssignment": {
