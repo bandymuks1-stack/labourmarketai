@@ -5,6 +5,8 @@ import { Archive, ArchiveRestore, Landmark, MapPin, UserRound } from "lucide-rea
 
 import type { WorkObject } from "@/lib/objects/objects-model";
 import { workObjectPlace } from "@/lib/objects/objects-model";
+import { OpenInWaze } from "@/components/app/open-in-waze";
+import { wazeDestinationFromLocation } from "@/lib/maps/waze";
 import {
   archiveWorkObjectAction,
   restoreWorkObjectAction,
@@ -342,6 +344,14 @@ export function WorkObjectsSection({
                         </button>
                       </form>
                     </div>
+
+                    {/* Navigation to the site. A country alone is not a place to drive to. */}
+                    <OpenInWaze
+                      destination={wazeDestinationFromLocation({
+                        kind: "project",
+                        areaQuery: row.addressLine || row.city ? place : null,
+                      })}
+                    />
 
                     <div className="flex flex-wrap items-center gap-2 font-mono text-meta uppercase tracking-label text-text-muted">
                       {project ? (
