@@ -163,7 +163,7 @@ export async function listOfferTerms(offerId: string): Promise<ReadResult<OfferT
 
 /** Where one offer stands, for either party; null when unreadable or not a party. */
 export async function loadOfferProgress(offerId: string): Promise<ReadResult<OfferProgress>> {
-  return readRows("team_demand_offer_progress_v1", { p_offer_id: offerId }, parseOfferProgress);
+  return readRows("team_demand_offer_progress_v2", { p_offer_id: offerId }, parseOfferProgress);
 }
 
 /** A step that can truly happen again on the same version (confirm, crew
@@ -178,13 +178,16 @@ const missingFn = (error: unknown) => MISSING_FN.has(((error as { code?: string 
 export async function confirmOfferTerms(
   offerId: string,
   expectedVersion: number,
-): Promise<TeamOfferWriteResult<{ outcome: "confirmed" | "agreed" | "already_confirmed"; version: number }>> {
+  crewToken: string | null = null,
+): Promise<TeamOfferWriteResult<{ outcome: "confirmed" | "agreed" | "already_confirmed"; version: number }> | { status: "crew_changed" }> {
   const ctx = await authed();
   if (!ctx) return { status: "not_authed" };
-  const { data, error } = await asAny(ctx.supabase).rpc("confirm_team_demand_offer_terms_v1", {
+  const { data, error } = await asAny(ctx.supabase).rpc("confirm_team_demand_offer_terms_v2", {
     p_offer_id: offerId,
     p_expected_version: expectedVersion,
+    p_expected_crew_token: crewToken,
   });
+  if (error?.code === "22023" && error.message === "crew_changed") return { status: "crew_changed" };
   if (error) return { status: offerRefusalOf(error) };
   const d = (data ?? {}) as { outcome?: unknown; version?: unknown };
   const outcome = d.outcome === "agreed" || d.outcome === "already_confirmed" ? d.outcome : d.outcome === "confirmed" ? "confirmed" : null;

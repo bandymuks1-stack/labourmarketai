@@ -15,6 +15,7 @@ const P_A = "11111111-1111-4111-8111-111111111111";
 const P_B = "22222222-2222-4222-8222-222222222222";
 const ASSIGNMENT = "33333333-3333-4333-8333-333333333333";
 
+const NEED = "44444444-4444-4444-8444-444444444444";
 type Need = { id: string; organization_id: string | null; profile_id: string };
 const world = vi.hoisted(() => ({
   active: "",
@@ -22,6 +23,9 @@ const world = vi.hoisted(() => ({
   projects: {} as Record<string, string>,
   assignedTo: "",
   employerOk: true,
+  needsError: false,
+  offersRead: "ok",
+  reads: [] as string[],
   projectList: { status: "ok", rows: [] } as { status: string; rows?: unknown[] },
 }));
 
@@ -41,15 +45,17 @@ function client() {
       q.is = () => keep((n) => n.organization_id === null);
       q.eq = (col: string, v: string) => {
         if (col === "profile_id") return keep((n) => n.profile_id === v);
+        if (table === "customer_requests") return keep((n) => n.id === v);
         id = v;
         return q;
       };
       // the workspace filter: the organization's own needs, or mine without one
       q.or = (f: string) =>
         keep((n) => f.startsWith(`organization_id.eq.${n.organization_id},`) || (n.organization_id === null && n.profile_id === ME));
-      q.limit = async () => ({ data: rows, error: null });
+      q.range = async (a: number, b: number) =>
+        world.needsError ? { data: null, error: { message: "down" } } : { data: rows.slice(a, b + 1), error: null };
       q.maybeSingle = async () => ({
-        data: table === "projects" ? { organization_id: world.projects[id] } : { project_id: world.assignedTo },
+        data: table === "customer_requests" ? (rows[0] ?? null) : table === "projects" ? { organization_id: world.projects[id] } : { project_id: world.assignedTo },
         error: null,
       });
       return q;
@@ -82,8 +88,11 @@ vi.mock("@/lib/company/team-offer", () => ({
   handOffTeamOffer: (...a: unknown[]) => handOff(...a),
   loadOfferProgress: (...a: unknown[]) => progress(...a),
   confirmOfferTerms: (...a: unknown[]) => confirm(...a),
-  // the one offer in this world is for the need "need-1"
-  listReceivedOffers: async (requestId: string) => ({ status: "ok", rows: requestId === "need-1" ? [{ offerId: OFFER }] : [] }),
+  // the one offer in this world is for the need NEED
+  listReceivedOffers: async (requestId: string) => {
+    world.reads.push(requestId);
+    return { status: world.offersRead, rows: requestId === "44444444-4444-4444-8444-444444444444" ? [{ offerId: OFFER }] : [] };
+  },
 }));
 
 import {
@@ -102,7 +111,10 @@ beforeEach(() => {
   for (const f of [handOff, progress, confirm, insert, rollback]) f.mockReset();
   world.active = A;
   world.employerOk = true;
-  world.needs = [{ id: "need-1", organization_id: A, profile_id: ME }, { id: "need-2", organization_id: B, profile_id: ME }];
+  world.needsError = false;
+  world.offersRead = "ok";
+  world.reads = [];
+  world.needs = [{ id: NEED, organization_id: A, profile_id: ME }, { id: "need-2", organization_id: B, profile_id: ME }];
   world.projects = { [P_A]: A, [P_B]: B };
   world.assignedTo = P_A;
   progress.mockResolvedValue({ status: "ok", rows: [row()] });
@@ -156,9 +168,54 @@ describe("A's need never goes into B", () => {
   });
 
   it("my own need posted without an organization still starts in my company", async () => {
-    world.needs = [{ id: "need-1", organization_id: null, profile_id: ME }];
+    world.needs = [{ id: NEED, organization_id: null, profile_id: ME }];
     expect(await startWorkFromOfferAction({ offerId: OFFER, projectId: P_A })).toEqual({ status: "ok", projectId: P_A });
     expect(await startWorkFromOfferAction({ offerId: OFFER, title: "New project" })).toEqual({ status: "ok", projectId: P_A });
+  });
+});
+
+describe("finding the need an offer is for", () => {
+  const many = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `other-${i}`, organization_id: A, profile_id: ME }));
+
+  it("a poster with hundreds of needs is not refused for having them", async () => {
+    world.needs = [...many(450), { id: NEED, organization_id: A, profile_id: ME }];
+    expect(await handOffTeamOfferAction({ offerId: OFFER, projectId: P_A })).toMatchObject({ status: "ok" });
+  });
+
+  it("the need on the screen is asked first, alone; a wrong one proves nothing", async () => {
+    world.needs = [...many(450), { id: NEED, organization_id: A, profile_id: ME }];
+    expect(await handOffTeamOfferAction({ offerId: OFFER, projectId: P_A, requestId: NEED })).toMatchObject({ status: "ok" });
+    expect(world.reads).toEqual([NEED]);
+    expect(await startWorkFromOfferAction({ offerId: OFFER, projectId: P_B, requestId: NEED })).toEqual({ status: "project_not_of_demand_owner" });
+    world.needs = [{ id: NEED, organization_id: A, profile_id: ME }, { id: "55555555-5555-4555-8555-555555555555", organization_id: B, profile_id: ME }];
+    expect(
+      await handOffTeamOfferAction({ offerId: OFFER, projectId: P_B, requestId: "55555555-5555-4555-8555-555555555555" }),
+    ).toEqual({ status: "project_not_of_demand_owner" });
+  });
+
+  it("the need's own project works from another workspace, without a switch", async () => {
+    world.active = B;
+    expect(await handOffTeamOfferAction({ offerId: OFFER, projectId: P_A })).toMatchObject({ status: "ok" });
+    world.employerOk = false; // the personal workspace
+    expect(await handOffTeamOfferAction({ offerId: OFFER, projectId: P_A })).toMatchObject({ status: "ok" });
+    // a colleague of the poster, with the need on the screen
+    world.needs = [{ id: NEED, organization_id: A, profile_id: "someone-else" }];
+    expect(await handOffTeamOfferAction({ offerId: OFFER, projectId: P_A, requestId: NEED })).toMatchObject({ status: "ok" });
+  });
+
+  it("someone else's need without an organization is not settled here", async () => {
+    world.needs = [{ id: NEED, organization_id: null, profile_id: "someone-else" }];
+    expect(await handOffTeamOfferAction({ offerId: OFFER, projectId: P_A, requestId: NEED })).toEqual({ status: "project_not_of_demand_owner" });
+  });
+
+  it("a failed read says try again, and hands nothing off", async () => {
+    world.offersRead = "unavailable";
+    expect(await handOffTeamOfferAction({ offerId: OFFER, projectId: P_A })).toEqual({ status: "need_unreadable" });
+    world.offersRead = "ok";
+    world.needsError = true;
+    expect(await startWorkFromOfferAction({ offerId: OFFER, title: "New project" })).toEqual({ status: "need_unreadable" });
+    expect(handOff).not.toHaveBeenCalled();
+    expect(insert).not.toHaveBeenCalled();
   });
 });
 
@@ -172,13 +229,44 @@ describe("the client's project list", () => {
 });
 
 describe("confirming terms on the crew that was shown", () => {
-  it("the same crew confirms; a changed crew (or size) refuses and says which it is now", async () => {
+  const input = { offerId: OFFER, expectedVersion: 2, crewToken: "a".repeat(64) };
+
+  it("passes the exact displayed revision to the write without a check-then-write read", async () => {
     confirm.mockResolvedValue({ status: "ok", outcome: "confirmed", version: 2 });
-    const input = { offerId: OFFER, expectedVersion: 2, crewToken: "crew:5:North crew" };
     expect(await confirmShownOfferTermsAction(input)).toMatchObject({ status: "ok" });
-    confirm.mockClear();
-    progress.mockResolvedValue({ status: "ok", rows: [row({ unitName: "South crew", unitMemberCount: 3 })] });
-    expect(await confirmShownOfferTermsAction(input)).toEqual({ status: "crew_changed", crewName: "South crew", crewMemberCount: 3 });
+    expect(confirm).toHaveBeenCalledWith(OFFER, 2, input.crewToken);
+    expect(progress).not.toHaveBeenCalled();
+  });
+
+  it("an identically named and sized replacement requires a fresh decision, never an automatic retry", async () => {
+    confirm.mockResolvedValue({ status: "crew_changed" });
+    progress.mockResolvedValue({ status: "ok", rows: [row({ crewToken: "b".repeat(64) })] });
+    expect(await confirmShownOfferTermsAction(input)).toEqual({
+      status: "crew_changed", currentCrew: { name: "North crew", memberCount: 5, reference: "b".repeat(12) },
+    });
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(confirm.mock.invocationCallOrder[0]).toBeLessThan(progress.mock.invocationCallOrder[0]!);
+  });
+
+  it("a legacy label or missing revision cannot be upgraded by reading the current crew", async () => {
+    for (const crewToken of ["crew:5:North crew", "crew:none", ""]) {
+      expect(await confirmShownOfferTermsAction({ ...input, crewToken })).toMatchObject({ status: "error" });
+    }
+    expect(progress).not.toHaveBeenCalled();
     expect(confirm).not.toHaveBeenCalled();
+  });
+});
+
+describe("the web terms box", () => {
+  it("confirms the crew it shows: the crew token travels, a changed crew reloads", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const box = readFileSync(resolve(__dirname, "../../components/app/team-offer-terms.tsx"), "utf8");
+    expect(box).toContain("crew && offerCrewToken(crew)");
+    expect(box).toContain("offerCrewReference(crew)");
+    expect(box).toContain("crew.latestVersion !== confirmable.version");
+    expect(box).not.toMatch(/\bconfirmOfferTermsAction\b/);
+    expect(box).toContain("team-offer-terms-crew-");
+    expect(box).toMatch(/=== "crew_changed"\) \{\s*setMsg\([^;]*\);\s*await reload\(\)/);
   });
 });

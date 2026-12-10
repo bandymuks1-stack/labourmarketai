@@ -20204,6 +20204,8 @@
       "offer_not_accepted": "Accepteer het aanbod voordat u het team indeelt.",
       "demand_closed": "Deze vraag is gesloten, dus het aanbod kan niet worden geaccepteerd.",
       "project_not_of_demand_owner": "Kies een van uw eigen projecten.",
+      "need_unreadable": "Het aanbod kon nu niet worden gecontroleerd. Er is niets gewijzigd; probeer het opnieuw.",
+      "crew_changed": "De ploeg in dit aanbod is gewijzigd. Bekijk de ploeg en bevestig opnieuw.",
       "project_completed": "Dit project is afgerond.",
       "task_not_assignable": "Aan deze taak kan geen team worden toegewezen.",
       "object_not_assignable": "Aan deze werklocatie kan geen team worden toegewezen.",

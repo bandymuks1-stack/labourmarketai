@@ -20204,6 +20204,8 @@
       "offer_not_accepted": "Accept the offer before assigning the team.",
       "demand_closed": "This need is closed, so the offer cannot be accepted.",
       "project_not_of_demand_owner": "Choose one of your own projects.",
+      "need_unreadable": "The offer could not be checked just now. Nothing was changed; try again.",
+      "crew_changed": "The crew on this offer has changed. Look at the crew, then confirm again.",
       "project_completed": "This project is completed.",
       "task_not_assignable": "This task cannot take a team.",
       "object_not_assignable": "This work site cannot take a team.",

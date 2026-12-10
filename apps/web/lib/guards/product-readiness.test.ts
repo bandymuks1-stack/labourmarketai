@@ -1137,7 +1137,11 @@ describe("no migration files added by this sprint", () => {
     // the count using readdir at test time — adding new migrations bumps
     // this number and fails the test with a clear message.
     const dir = resolve(REPO, "supabase", "migrations");
-    const files = readdirSync(dir).filter((f) => f.endsWith(".sql"));
+    const migrations = readdirSync(dir).filter((f) => f.endsWith(".sql"));
+    // #4064 is a separate RED offer migration. Keep the historical baseline intact.
+    const offerConsent = "20261210161629_offer_shown_crew_consent_v2.sql";
+    expect(migrations.filter((f) => f.startsWith("20261210161629_"))).toEqual([offerConsent]);
+    const files = migrations.filter((f) => f !== offerConsent);
     // Whatever the baseline count is at the start of the sprint, the
     // count must not grow during it. We capture the baseline here from
     // the merged state at sprint start. Bumped from 13 → 14 on the

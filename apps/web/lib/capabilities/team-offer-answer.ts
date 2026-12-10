@@ -1,17 +1,18 @@
 import type { ExecResult } from "@/lib/conversation/executor-contract";
-import { offerCrewToken, projectTermsVersion } from "@/lib/market/team-offer-model";
+import { confirmableTerms, offerCrewReference, offerCrewToken, projectTermsVersion } from "@/lib/market/team-offer-model";
 
 /**
  * Agreeing to a brigade / company offer through an assistant: nobody agrees
- * to terms they were not shown. PREPARE reads the open terms, returns them
- * and puts their version into the input the token signs; CONFIRM carries
- * that exact version and the database refuses any other.
+ * to terms they were not shown. PREPARE reads the open terms; a caller that
+ * does not name their version gets the terms back and NO token, whatever the
+ * client (an older app or assistant included). Only a caller naming the open
+ * version gets a token, which signs it; the database refuses any other.
  */
 const ANSWER_NOTES = {
   prepareNote:
-    "For an acceptance it also returns `currentTerms` (the open terms, or null when none were proposed) and `termsVersion`, " +
-    "and puts that version into the returned `input` as `expectedVersion`: SHOW the person those terms first, and pass that " +
-    "returned input unchanged.",
+    "An acceptance of an offer with open terms must name their version as `expectedVersion`. Without it, or with another " +
+    "version, it is refused with `terms_not_shown`, NO token, `currentTerms` and `termsVersion`: SHOW the person those terms, " +
+    "then prepare again with that version. Pass the returned `input` unchanged.",
   confirmNote:
     "An acceptance agrees to exactly the terms version in the input; if the terms changed since, it is refused with " +
     "`terms_changed` and `currentTerms` (the new terms): show them and prepare again.",
@@ -42,6 +43,17 @@ async function withCurrentOfferTerms(input: Answer): Promise<Prepared> {
       currentTerms: projectTermsVersion(open),
     };
   }
+  if ((input.expectedVersion ?? null) !== (open?.version ?? null)) {
+    return {
+      ok: false,
+      code: "terms_not_shown",
+      message: open
+        ? "The other side proposed terms the person must see first. Show `currentTerms`, then prepare again with `expectedVersion` set to `termsVersion`. Nothing was changed."
+        : "The terms this names are no longer open. Read the offer again, then prepare without `expectedVersion`. Nothing was changed.",
+      currentTerms: open ? projectTermsVersion(open) : null,
+      termsVersion: open?.version ?? null,
+    };
+  }
   return {
     ok: true,
     input: { offerId, decision, ...(open ? { expectedVersion: open.version } : {}) },
@@ -51,7 +63,7 @@ async function withCurrentOfferTerms(input: Answer): Promise<Prepared> {
 
 /** Confirming terms names the crew the person was shown, the same way. */
 async function withCurrentCrew(input: { offerId: string; version: number }): Promise<Prepared> {
-  const { loadOfferProgress } = await import("@/lib/company/team-offer");
+  const { loadOfferProgress, listOfferTerms } = await import("@/lib/company/team-offer");
   const r = await loadOfferProgress(input.offerId);
   const p = r.status === "ok" ? r.rows[0] : undefined;
   if (!p) {
@@ -61,10 +73,28 @@ async function withCurrentCrew(input: { offerId: string; version: number }): Pro
       message: "This offer could not be read for this account, so its terms cannot be confirmed now. Nothing was changed.",
     };
   }
+  const crewToken = offerCrewToken(p);
+  if (!crewToken || p.status !== "accepted") {
+    return { ok: false, code: "unavailable", message: "Refresh this offer before confirming. Nothing was changed." };
+  }
+  const terms = await listOfferTerms(input.offerId);
+  if (terms.status !== "ok") return { ok: false, code: terms.status };
+  const latest = confirmableTerms(terms.rows);
+  if (!latest || latest.version !== p.latestVersion || latest.version !== input.version) {
+    return {
+      ok: false, code: "terms_changed",
+      message: "Read the current terms and prepare again. Nothing was confirmed.",
+      currentTerms: latest ? projectTermsVersion(latest) : null,
+    };
+  }
   return {
     ok: true,
-    input: { offerId: input.offerId, version: input.version, crewToken: offerCrewToken(p) },
-    shown: { crewName: p.unitName, crewMemberCount: p.unitNamed ? p.unitMemberCount : null, latestTermsVersion: p.latestVersion },
+    input: { offerId: input.offerId, version: latest.version, crewToken },
+    shown: {
+      currentTerms: projectTermsVersion(latest), latestTermsVersion: latest.version,
+      crewName: p.unitName, crewMemberCount: p.unitNamed ? p.unitMemberCount : null,
+      crewReference: offerCrewReference(p),
+    },
   };
 }
 

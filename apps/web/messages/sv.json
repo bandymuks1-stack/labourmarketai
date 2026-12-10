@@ -20204,6 +20204,8 @@
       "offer_not_accepted": "Acceptera erbjudandet innan du tilldelar teamet.",
       "demand_closed": "Det här behovet är stängt, så erbjudandet kan inte accepteras.",
       "project_not_of_demand_owner": "Välj ett av dina egna projekt.",
+      "need_unreadable": "Erbjudandet kunde inte kontrolleras just nu. Inget ändrades; försök igen.",
+      "crew_changed": "Arbetslaget i erbjudandet har ändrats. Titta på arbetslaget och bekräfta igen.",
       "project_completed": "Det här projektet är avslutat.",
       "task_not_assignable": "Den här uppgiften kan inte ta emot ett team.",
       "object_not_assignable": "Den här arbetsplatsen kan inte ta emot ett team.",

@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/Button";
 import {
-  confirmOfferTermsAction,
+  confirmShownOfferTermsAction,
+  loadOfferProgressAction,
   loadOfferTermsAction,
   proposeOfferTermsAction,
   respondToTeamOfferAction,
@@ -15,6 +16,9 @@ import {
 import {
   answerableTerms,
   confirmableTerms,
+  offerCrewReference,
+  offerCrewToken,
+  type OfferProgress,
   type OfferTermsVersion,
   type TeamOfferRefusal,
   type TeamOfferStatus,
@@ -53,31 +57,62 @@ export function TeamOfferTerms({
   const canPropose = offerStatus === "offered" || offerStatus === "accepted";
   const t = useTranslations("teamDemandOffer.terms");
   const tRefusal = useTranslations("teamDemandOffer.refusal");
+  const tProgress = useTranslations("teamDemandOffer.progress");
   const router = useRouter();
   const uid = useId();
   const [pending, startTransition] = useTransition();
   const [data, setData] = useState<OfferTermsData | null>(null);
+  // The crew the confirmation is for, as this box shows it. Null = not read:
+  // then there is nothing to confirm on.
+  const [crew, setCrew] = useState<OfferProgress | null>(null);
   const EMPTY = { capacity: "", rateText: "", startDate: "", endDate: "", scopeText: "", conditionsText: "", placeText: "" };
   const [form, setForm] = useState(EMPTY);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const [open, setOpen] = useState(false);
+  // Only the newest read may land: one started before the status changed
+  // carries no crew.
+  const newestRead = useRef(0);
   const reload = async () => {
-    const next = await loadOfferTermsAction({ offerId });
+    const read = ++newestRead.current;
+    const [next, progress] = await Promise.all([
+      loadOfferTermsAction({ offerId }),
+      offerStatus === "accepted" ? loadOfferProgressAction({ offerId }) : null,
+    ]);
+    if (read !== newestRead.current) return;
+    setCrew(progress?.status === "ok" ? progress.progress : null);
     setData(next);
     if (next.status === "ok") onShown?.(answerableTerms(next.versions)?.version ?? null);
   };
   useEffect(() => {
     if (openSignal === 0) return;
     setOpen(true);
-    startTransition(reload);
-    // Only the caller's signal unfolds and re-reads; `reload` is per render.
+    load();
+    // Only the caller's signal unfolds and re-reads; `load` is per render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openSignal]);
+  // The box stays mounted when the offer is answered: what it read before is
+  // read again (now, or when it is next unfolded).
+  const readFor = useRef(offerStatus);
+  useEffect(() => {
+    if (readFor.current === offerStatus) return;
+    readFor.current = offerStatus;
+    if (open) startTransition(reload);
+    else {
+      newestRead.current += 1;
+      setData(null);
+    }
+    // Only a changed status re-reads; `reload` and `open` are per render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offerStatus]);
   const refusal = (s: TeamOfferRefusal) => tRefusal(s);
 
   function load() {
-    if (data) return;
+    // The other party may have changed the assignment while this stayed
+    // mounted. Do not display or act on a previous read during a retry.
+    setData(null);
+    setCrew(null);
+    setMsg(null);
     startTransition(reload);
   }
 
@@ -118,15 +153,24 @@ export function TeamOfferTerms({
   }
 
   function confirm() {
-    if (!confirmable) return;
+    const crewToken = crew && offerCrewToken(crew);
+    if (!confirmable || !crewToken || crew?.latestVersion !== confirmable.version) return;
     setMsg(null);
     startTransition(async () => {
-      // Confirm the version ON THE SCREEN — a newer one refuses and reloads.
-      const r = await confirmOfferTermsAction({ offerId, expectedVersion: confirmable.version });
+      // Confirm the version AND the crew ON THE SCREEN — a newer version or
+      // another crew refuses and reloads.
+      const r = await confirmShownOfferTermsAction({
+        offerId,
+        expectedVersion: confirmable.version,
+        crewToken,
+      });
       if (r.status === "ok") {
         setMsg({ ok: true, text: r.outcome === "agreed" ? t("agreedBoth", { version: r.version }) : t("confirmedMine") });
         await reload();
         router.refresh();
+      } else if (r.status === "crew_changed") {
+        setMsg({ ok: false, text: tRefusal("crew_changed") });
+        await reload();
       } else {
         setMsg({ ok: false, text: refusal(r.status) });
         if (r.status === "terms_changed") await reload();
@@ -148,7 +192,12 @@ export function TeamOfferTerms({
       onToggle={(e) => {
         const now = (e.currentTarget as HTMLDetailsElement).open;
         setOpen(now);
-        if (now) load();
+        if (now && !open) load();
+        if (!now) {
+          newestRead.current += 1;
+          setData(null);
+          setCrew(null);
+        }
       }}
     >
       <summary className="cursor-pointer text-xs font-medium text-text-secondary">{t("heading")}</summary>
@@ -219,7 +268,19 @@ export function TeamOfferTerms({
                       {" · "}
                       {otherConfirmed(confirmable) ? t("otherConfirmed") : t("otherNotConfirmed")}
                     </p>
-                    {!confirmable.confirmedByMe ? (
+                    {crew?.offerKind === "organization" ? (
+                      <p className="text-xs text-text-primary" data-testid={`team-offer-terms-crew-${offerId}`}>
+                        {crew.unitNamed
+                          ? tProgress("crew", { name: crew.unitName ?? "-", count: crew.unitMemberCount })
+                          : crew.mySide === "supplier"
+                            ? tProgress("crewNotNamedSupplier")
+                            : tProgress("crewNotNamedReceiver")}
+                        {offerCrewReference(crew) ? <bdi className="whitespace-nowrap"> · #{offerCrewReference(crew)}</bdi> : null}
+                      </p>
+                    ) : null}
+                    {!confirmable.confirmedByMe && (!crew?.crewToken || crew.latestVersion !== confirmable.version) ? (
+                      <p className="text-xs text-text-muted">{t("unavailable")}</p>
+                    ) : !confirmable.confirmedByMe ? (
                       <div>
                         <Button className="min-h-11" type="button" size="sm" disabled={pending} onClick={confirm}
                           data-testid={`team-offer-terms-confirm-submit-${offerId}`}>
