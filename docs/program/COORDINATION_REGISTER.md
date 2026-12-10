@@ -44,7 +44,7 @@ The owner ordered a read-only audit of every parked PR (cloud session, 2026-12-0
 - Reconcile #3320 and #3230 into one notification and alert mechanism.
 - Resume #3221 and #2996 only from their verified PR heads, `4a3e2f71d` and `9b6c3c8a6`. Their branches now hold other work, which is kept.
 - Give #3924, the dependency and CI updates, #3903 and #3307 to free agents.
-- **At most 20 open PRs, about 10 active work items** (owner, 2026-12-09, settled). No parallel branches and no duplicate work.
+- **At most 20 open PRs and 10 active work items** across all agents and sessions (owner, 2026-12-09). Apply the counting rules in §1.2. No parallel branches and no duplicate work.
 - Do not stop the payment chain. Keep slots for critical security fixes.
 - One consolidated SQL approval packet, with a separate decision, risk and apply order per PR. It is below.
 - Merges, SQL migrations and production deploys happen only with a separate owner approval.
@@ -796,10 +796,13 @@ GitHub snapshot 2026-11-29 09:24:01 UTC. **105 open**. 89 drafts and 16 ready fo
 **Owner order 2026-12-05, reframed by the owner directive of 2026-12-09 ([AGENTS.md](../../AGENTS.md#owner-directive-prs-and-project-management-2026-12-09)): the numbers below limit uncontrolled work, not needed work. When they block rational work, change them through the protection-mechanism gate. Never close needed PRs to meet them.**
 The project allows **20 open PRs** including drafts and approval waits, and
 **10 active work items** across all agents and sessions (raised by the owner
-2026-12-09). Until the #3801 queue is verified every open PR counts,
-Dependabot's included; afterwards the limit counts the charged queue. Reservations before
-the PR opens count as active. Waiting for CI, review or approval releases
-the active slot and keeps counting as an open PR. After finishing, take the
+2026-12-09). The limits are enforced on `main` by `.github/scripts/work-in-progress.mjs`.
+The signed queue from #3801 is disabled. Until it is activated and verified,
+every open PR counts, including Dependabot PRs. After verification, the
+limit applies to the charged queue. An ACTIVE reservation
+before a PR opens uses one active slot and reserves one PR slot. Moving a
+claim to WAITING for CI, review or approval releases its active slot
+while the open PR keeps its PR slot. After finishing, take the
 next existing PR. While above the cap, finish, review, test or retire
 existing work. Reopening requires admission. Only a separate owner decision
 for a critical production or security incident permits exceeding these
@@ -1620,7 +1623,7 @@ Limits: mergeability and checks are a snapshot. The 8 dependency PRs were compar
 | OI-184 | Retired alias: it named the same work as OI-64 (#2440). The ID is not reused. | retired alias | — | — |  | Nothing: the work is tracked under OI-64 |  | Coordination issue #3265 note 2026-12-08; PR #2440 (draft); status retired |
 | OI-185 | A-01 audience pages for education and service providers, with the owner-approved A-01 waiver. | work item 2026-12-08 · marketing · waiting | — | Claude Code (claim in #3265) | waiver #4038 first | #3307 refreshed on `main` and merged after review |  | PR #4038 (merged), PR #3307 (draft); claims WAITING; status open |
 | OI-186 | Public role copy says company, agency and buyer spaces are not available yet, although they work. | work item 2026-12-08 · copy · waiting | — | Claude Code (claim in #3265) |  | #4041 merged; all active locales corrected |  | PR #4041 (ready); claim WAITING; status open |
-| OI-187 | Canonical agent instructions record the owner directives of 2026-12-08 (full operation) and 2026-12-09 (PRs and project management). | work item 2026-12-09 · docs · waiting | — | Claude Code (claim in #3265) |  | #4040 merged |  | PR #4040 (draft); claim WAITING; status open |
+| OI-187 | Canonical agent instructions record the owner directives of 2026-12-08 (full operation) and 2026-12-09 (PRs and project management). | work item 2026-12-09 · docs · open | — | Codex (claim in #3265) |  | #4040 merged |  | PR #4040 ready for review. Claude Code handed OI-187 to Codex on 2026-12-10. See #3265 for the current reservation. |
 | OI-188 | Paid Services Terms acceptance and business-buyer confirmation are recorded before any paid order. | work item 2026-12-09 · billing · RED · waiting | — | Claude Code (claim in #3265) | its SQL applied before deploy; public paid-terms page with the approved text (OI-192) | #4046 merged after both conditions hold |  | PR #4046 (draft); claim WAITING; status open |
 | OI-189 | BUSINESS and PREMIUM plans become sellable, with a plan change path. | work item 2026-12-09 · billing · RED · waiting | — | Claude Code (claim in #3265) |  | #4044 merged; its SQL applied on owner approval |  | PR #4044 (draft); claim WAITING; status open |
 | OI-190 | Billing e-mails (receipt, failed payment, renewal) and a dispute hold on paid features. | work item 2026-12-09 · billing · waiting | — | Claude Code (claim in #3265) |  | #4045 merged |  | PR #4045 (draft); claim WAITING; status open |

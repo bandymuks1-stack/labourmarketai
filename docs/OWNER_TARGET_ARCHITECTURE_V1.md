@@ -1523,21 +1523,23 @@ suite here means less than it looks like.
 
 ### 11.1 CURRENT against the owner vision mandate (2026-12-10)
 
-Summary at `main` `80f3d32b3`. "Works" means a recorded production walk; dates
-and evidence are in [`FUNCTION_REGISTER.md`](program/FUNCTION_REGISTER.md), and
-nothing was walked again for this table. A gap here never narrows §1.15.
+The production evidence below comes from the summary at `80f3d32b3`.
+"Works" requires a recorded production walk in
+[`FUNCTION_REGISTER.md`](program/FUNCTION_REGISTER.md). The code review
+through `main` `adae8ebd45` adds no new production results. A gap here
+never narrows §1.15.
 
 | Mandate | Built and working | Built, but off, limited or incomplete | Not built |
 |---|---|---|---|
-| III–V Person, journal, Living CV | one account with several roles; journal with photos and review; Living CV and player card; visibility control | history claim by a former worker (#3311: merged, SQL applied, not walked); a journal entry still needs a worker profile (OI-164); learning counted as work (OI-148); voice | linking two sign-ins; whole-life history beyond work; evidence levels 4–5 |
+| III–V Person, journal, Living CV | one account with several roles; journal with photos and review; Living CV and player card; visibility control | history claim by a former worker (#3311: merged, SQL applied, not walked); journal and CV access without the worker role (#4060, `2c03d1e459`, OI-164) uses the existing personal record, with no new production walk recorded here; learning counted as work (OI-148); voice | linking two sign-ins; whole-life history beyond work; evidence levels 4–5 |
 | VI World map | map, privacy, demand, supply and project layers | other layers; a new object type still needs a code change | person avatars on the map; time layer |
 | VII–VIII AI, agents | chat with confirmations; ChatGPT and Claude connector (MCP); deterministic router | **AI CV reading and message translation: off since the 2026-10-17 move** (below) | user automations; shared agent runtime; agents as participants |
 | IX–X Organizations, projects | people, projects, hours, documents, approvals, reports; agency–client chain | agency candidates on open needs (#3651: merged, SQL applied, not walked); what-if for one person between two projects; forecast; team roles | moving avatars between projects; agency-to-agency |
-| XI Market | jobs, services, goods and rental listings; subcontracting as demand | an organization answering a need (#4050, #4052) | order dispute and rating; housing; partnership and investment as opportunity types |
+| XI Market | jobs, services, goods and rental listings; subcontracting as demand | organizations can respond through MCP and the needs page shows both sides in code (#4050, `a58f8cc1bc`, merged). The open-needs board changes in #4052 remain pending | order dispute and rating; housing; partnership and investment as opportunity types |
 | XII Education | institution, cohort, practice, recognition, learning compass | public programme catalogue (design) | recognition of prior learning; future skills; minors |
 | XIII, XV Investment, research centre | — | — | not started |
 | XIV, XVI Market intelligence, international | Swedish and Norwegian vacancies; country pages; six languages; cross-border requirements | Ukrainian and Swedish interface; Eurostat | permits, tenders and investment signals; EURES |
-| XVII Finance | plans, seller and payment chain in code | **live paid checkout: a pilot organization only** (below); person add-ons | — |
+| XVII Finance | plans, seller and payment chain in code | **live paid checkout: a pilot organization only** (below). #4048 (`d309eb21e0`) checks prices and blocks LIVE orders on draft terms. Personal add-ons remain incomplete | — |
 | XVIII Design, mobile | web, PWA, chat home | Android and iOS apps, not in stores; public vision page | project square |
 
 Two temporary limits, neither a product rule (§1.15.3):
