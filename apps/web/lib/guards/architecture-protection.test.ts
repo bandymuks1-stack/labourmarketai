@@ -518,6 +518,11 @@ describe("(d) the protection protects itself", () => {
     expect(res.status, res.stdout + res.stderr).toBe(0);
   });
 
+  it("an owner approval carries over only to the same change with main merged in", () => {
+    const res = spawnSync(process.execPath, ["--test", ".github/scripts/owner-approval-carry-over.test.mjs"], { cwd: repoRoot, encoding: "utf8" });
+    expect(res.status, res.stdout + res.stderr).toBe(0);
+  }, 120_000);
+
   it("the gate entry wires the protected-paths mode and its self-tests", () => {
     const gate = read(".github/scripts/product-gate.mjs");
     expect(gate).toContain('process.argv.includes("--protected-paths")');

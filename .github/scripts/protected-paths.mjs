@@ -213,7 +213,7 @@ export const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/;
  *           body: string, headSha?: string|null, comments?: object[] }} input
  * Without `headSha` + `comments` nothing is owner-approved (fail closed).
  */
-export function evaluateProtectedChange({ changedFiles, baseList, headList, body, headSha, comments }) {
+export function evaluateProtectedChange({ changedFiles, baseList, headList, body, headSha, comments, carriedOver }) {
   const list = mergeLists(baseList, headList);
   const problems = [];
 
@@ -242,7 +242,9 @@ export function evaluateProtectedChange({ changedFiles, baseList, headList, body
         problems.push("review question (B) did we make impossible something the architecture allowed? is not answered");
     }
   }
-  const approval = ownerApproval({ owner: list.owner, headSha, comments });
+  const exact = ownerApproval({ owner: list.owner, headSha, comments });
+  // owner-approval-carry-over.mjs: the same change, only main merged in since.
+  const approval = !exact.approved && carriedOver?.approved === true ? carriedOver : exact;
   if (mechanism.length > 0 && !approval.approved) {
     problems.push(
       `a protection mechanism changed (${mechanism.map((h) => h.file).join(", ")}); it needs the owner's comment "${OWNER_APPROVE_COMMAND} <head sha>": ${approval.reason}`,

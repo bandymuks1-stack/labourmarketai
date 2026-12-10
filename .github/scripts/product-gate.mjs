@@ -46,6 +46,7 @@ import {
   waiverValidUntil,
   waiversOnBase,
 } from "./owner-waivers.mjs";
+import { carriedOverApproval } from "./owner-approval-carry-over.mjs";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import {
@@ -986,6 +987,7 @@ function protectedPathsGate() {
     console.error(`::error::${PROTECTED_LIST_FILE} is missing at trusted base ${base} — fail closed.`);
     process.exit(1);
   }
+  const carriedOver = carriedOverApproval({ git, base, head: headSha, baseList, headList, comments });
   const v = evaluateProtectedChange({
     changedFiles,
     baseList,
@@ -993,12 +995,14 @@ function protectedPathsGate() {
     body,
     headSha,
     comments,
+    carriedOver,
   });
   console.log(`protected-paths: PR #${pr}, ${changedFiles.length} changed file(s), ${v.hits.length} protected.`);
   for (const h of v.hits) console.log(`  • ${h.tier.padEnd(9)} ${h.file}  (${h.pattern})`);
   if (v.requiresOwnerApproval) {
     const state = v.ownerApproved ? "APPROVED" : `MISSING (${v.ownerApprovalReason})`;
     console.log(`protected-paths: protection mechanism changed — owner approval of ${headSha || "the head"}: ${state}.`);
+    console.log(`protected-paths: ${carriedOver.approved ? `carried over from ${carriedOver.from}` : `no carry-over: ${carriedOver.reason}`}.`);
   }
   if (v.pass) {
     console.log("protected-paths: PASS");

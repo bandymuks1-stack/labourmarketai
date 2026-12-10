@@ -80,4 +80,6 @@ export declare function evaluateProtectedChange(input: {
   body: string;
   headSha?: string | null;
   comments?: readonly PrIssueComment[] | null;
+  /** From owner-approval-carry-over.mjs; used only when the exact head is not approved. */
+  carriedOver?: (OwnerApproval & { from: string | null }) | null;
 }): ProtectedVerdict;

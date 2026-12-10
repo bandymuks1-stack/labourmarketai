@@ -575,7 +575,9 @@ gate) merge only after the owner approves that exact head.
 **What owner approval is.** The gate accepts only the PR comment
 `owner-approve <full head sha>` posted by the owner's account with
 `performed_via_github_app` null. Nothing else counts: not a GitHub review, a
-label, or a comment made through an App.
+label, or a comment made through an App. It stays valid for a later head only
+when main was merged in and the PR's whole change is byte-identical
+(`.github/scripts/owner-approval-carry-over.mjs`).
 
 **Agent sessions currently act through the owner's own GitHub account**, so
 GitHub cannot tell an agent's comment or merge from the owner's: this rule
