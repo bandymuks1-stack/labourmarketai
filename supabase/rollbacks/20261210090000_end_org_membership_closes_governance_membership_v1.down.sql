@@ -1,5 +1,5 @@
--- ROLLBACK of 20261210090000: restore the exact production revisions (pg_get_functiondef,
--- production 2026-12-05) of the fourteen functions the forward migration replaces, restore the
+-- ROLLBACK of 20261210090000: restore twelve functions plus the two legacy
+-- location RPCs only where present (pg_get_functiondef), restore the
 -- USING text of the four LMC read policies it narrows, and drop the one internal function it
 -- creates (membership_close_removed_access_v1):
 --   end_org_membership_v1                  b2610f7d932b9c6d2d8fb5dab4aa0243 (20260802160000)
@@ -15,7 +15,8 @@
 --   end_roster_link_v1                     ce926caf9955f16381236b929ec68e7f (20260919150000)
 --   save_company_location_v1               e822e8b90d9613f6359de60d2fd18226 (20260713120000)
 --   remove_company_location_v1             22193a55c8b574adb8a70168de315f99 (20260713120000)
---   can_access_match                       f9839edc5414579e9cecfb3d1b52df21 (0001_initial_schema)
+--   can_access_match                       f9839edc5414579e9cecfb3d1b52df21 (0001_initial_schema, LF)
+--                                          ff883888f161519a3a0562ddd213692a (same body, CRLF)
 -- Policies (USING text from 20260720190000; md5(pg_policies.qual)):
 --   lmc_accounts_select                    38fa96fca70e92b3d1b749afbec007b2
 --   lmc_transactions_select                fec847acc50dae03f55a3077460fb49c
@@ -34,7 +35,7 @@
 --   1. SQL first: apply this file through the owner channel (Supabase MCP apply_migration,
 --      never `supabase db push`). It is one statement set with no row change; its guard
 --      refuses unless every function is exactly the 20261210090000 revision.
---   2. Verify: md5(pg_get_functiondef(...)) of the fourteen functions, and md5(qual) of the
+--   2. Verify: md5(pg_get_functiondef(...)) of all applicable functions, and md5(qual) of the
 --      four LMC read policies, equal the production
 --      md5s in the forward migration's guard (end_org_membership_v1 b2610f7d...; the full
 --      list is the header above). The CI step "rollback round trip" proves this on a
@@ -79,19 +80,29 @@ BEGIN
   IF md5(pg_get_functiondef('public.disband_team_v1(uuid)'::regprocedure)) <> '6ae147ece29eaa112eb11c7f7b4054e1' THEN
     RAISE EXCEPTION 'disband_team_v1 is not the 20261210090000 revision; review required';
   END IF;
-  IF md5(pg_get_functiondef('public.end_roster_link_v1(text,uuid,uuid,text)'::regprocedure)) <> 'e52a9b30a9aa8d373800498351251487' THEN
+  IF md5(pg_get_functiondef('public.end_roster_link_v1(text,uuid,uuid,text)'::regprocedure)) <> '455c6f91148e609b767daf5b0ea54a0c' THEN
     RAISE EXCEPTION 'end_roster_link_v1 is not the 20261210090000 revision; review required';
   END IF;
-  IF md5(pg_get_functiondef('public.membership_close_removed_access_v1(uuid,uuid,uuid,text,boolean)'::regprocedure)) <> 'da64fdaf18de04bb863ae26140aec855' THEN
+  IF md5(pg_get_functiondef('public.membership_close_removed_access_v1(uuid,uuid,uuid,text,boolean)'::regprocedure)) <> '831ca6feb4e3940998937b4edc52ff22' THEN
     RAISE EXCEPTION 'membership_close_removed_access_v1 is not the 20261210090000 revision; review required';
   END IF;
-  IF md5(pg_get_functiondef('public.save_company_location_v1(text,text,text,text,text,double precision,double precision)'::regprocedure)) <> '307a80c991879a7cac73831ee83b052e' THEN
-    RAISE EXCEPTION 'save_company_location_v1 is not the 20261210090000 revision; review required';
+  -- 20260713120000 was superseded by work_objects and never installed on the live stack.
+  -- A full historical replay has the complete legacy surface. Reject partial catalogs.
+  IF num_nonnulls(to_regclass('public.company_locations')::oid,
+                  to_regprocedure('public.save_company_location_v1(text,text,text,text,text,double precision,double precision)')::oid,
+                  to_regprocedure('public.remove_company_location_v1(uuid)')::oid) NOT IN (0, 3) THEN
+    RAISE EXCEPTION 'incomplete legacy company locations; review required';
   END IF;
-  IF md5(pg_get_functiondef('public.remove_company_location_v1(uuid)'::regprocedure)) <> '4451e4f2081644e1772e7558bd6643f7' THEN
-    RAISE EXCEPTION 'remove_company_location_v1 is not the 20261210090000 revision; review required';
+  IF to_regclass('public.company_locations') IS NOT NULL THEN
+    IF md5(pg_get_functiondef('public.save_company_location_v1(text,text,text,text,text,double precision,double precision)'::regprocedure)) <> '307a80c991879a7cac73831ee83b052e' THEN
+      RAISE EXCEPTION 'save_company_location_v1 is not the 20261210090000 revision; review required';
+    END IF;
+    IF md5(pg_get_functiondef('public.remove_company_location_v1(uuid)'::regprocedure)) <> '4451e4f2081644e1772e7558bd6643f7' THEN
+      RAISE EXCEPTION 'remove_company_location_v1 is not the 20261210090000 revision; review required';
+    END IF;
   END IF;
-  IF md5(pg_get_functiondef('public.can_access_match(uuid)'::regprocedure)) <> '1eb09e5cd4f9a804b9103b649592c3b3' THEN
+  IF md5(pg_get_functiondef('public.can_access_match(uuid)'::regprocedure)) NOT IN
+       ('1eb09e5cd4f9a804b9103b649592c3b3', '27ff1091451de0d5104a8f78db348ae1') THEN
     RAISE EXCEPTION 'can_access_match is not the 20261210090000 revision; review required';
   END IF;
   IF (SELECT count(*) FROM pg_policies p
@@ -102,7 +113,10 @@ BEGIN
                ('lmc_accounts',         'lmc_accounts_select',         '1f106c1db1ca9eb6fd1e94e47bc7e99c'),
                ('lmc_transactions',     'lmc_transactions_select',     '551916907b3fa6d8600392cb18032a3e'),
                ('lmc_lots',             'lmc_lots_select',             '3e9f3cf3b3433e349b215cb46c21554e'),
-               ('lmc_lot_consumptions', 'lmc_lot_consumptions_select', '3531c32f25318249cf8e3d8e7584d419'))) <> 4 THEN
+               ('lmc_lot_consumptions', 'lmc_lot_consumptions_select', '3531c32f25318249cf8e3d8e7584d419'))) <> 4
+     OR (SELECT count(*) FROM pg_policies p
+          WHERE p.schemaname = 'public'
+            AND p.tablename IN ('lmc_accounts', 'lmc_transactions', 'lmc_lots', 'lmc_lot_consumptions')) <> 4 THEN
     RAISE EXCEPTION 'LMC read policies are not the 20261210090000 revision; review required';
   END IF;
 END
@@ -992,6 +1006,10 @@ grant execute on function public.end_roster_link_v1(text, uuid, uuid, text) to a
 
 -- ── The remaining direct creator checks: the exact previous revisions and grants ──
 -- save_company_location_v1 / remove_company_location_v1: 20260713120000, byte for byte.
+-- Keep both location RPCs and their grants absent on the work_objects-only stack.
+DO $legacy_locations$
+BEGIN
+  IF to_regclass('public.company_locations') IS NOT NULL THEN
 create or replace function public.save_company_location_v1(
   p_kind      text,
   p_country   text,
@@ -1077,9 +1095,17 @@ grant execute on function public.save_company_location_v1(text, text, text, text
 revoke all on function public.remove_company_location_v1(uuid) from public;
 revoke all on function public.remove_company_location_v1(uuid) from anon;
 grant execute on function public.remove_company_location_v1(uuid) to authenticated;
+  END IF;
+END
+$legacy_locations$;
 
 -- can_access_match: 0001_initial_schema, byte for byte; grants as 20260722160000.
-create or replace function public.can_access_match(m uuid)
+-- Only the reviewed literal below is executable. The two catalog versions differ
+-- solely in the line endings of the stored SQL body. Keep that distinction on rollback.
+DO $match_revision$
+DECLARE
+  v_before constant text := md5(pg_get_functiondef('public.can_access_match(uuid)'::regprocedure));
+  v_ddl constant text := $ddl$create or replace function public.can_access_match(m uuid)
 returns boolean language sql stable security definer set search_path = public as $$
   select exists (
     select 1
@@ -1091,7 +1117,24 @@ returns boolean language sql stable security definer set search_path = public as
     where mt.id = m
       and (w.profile_id = auth.uid() or co.profile_id = auth.uid())
   )
-$$;
+$$;$ddl$;
+  v_body constant text := split_part(v_ddl, '$$', 2);
+  v_expected text;
+BEGIN
+  IF v_before = '1eb09e5cd4f9a804b9103b649592c3b3' THEN
+    EXECUTE v_ddl;
+    v_expected := 'f9839edc5414579e9cecfb3d1b52df21';
+  ELSIF v_before = '27ff1091451de0d5104a8f78db348ae1' THEN
+    EXECUTE replace(v_ddl, v_body, replace(v_body, chr(10), chr(13) || chr(10)));
+    v_expected := 'ff883888f161519a3a0562ddd213692a';
+  ELSE
+    RAISE EXCEPTION 'can_access_match changed after preflight; review required';
+  END IF;
+  IF md5(pg_get_functiondef('public.can_access_match(uuid)'::regprocedure)) IS DISTINCT FROM v_expected THEN
+    RAISE EXCEPTION 'can_access_match postcondition failed; review required';
+  END IF;
+END
+$match_revision$;
 
 revoke execute on function public.can_access_match(m uuid) from public;
 revoke execute on function public.can_access_match(m uuid) from anon;

@@ -348,6 +348,9 @@ jobs:
               supabase/tests/20261210090000_end_org_membership_rollback_roundtrip_after.sql \
             | docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -v ON_ERROR_STOP=1
 
+      - name: Removed manager loses organization access — catalog compatibility
+        run: bash supabase/tests/20261210090000_end_org_membership_catalog_profiles.sh
+
       # The same heap the other build jobs give `next build` (quality.yml, e2e-smoke.yml,
       # deploy-vps.yml). Its type-check worker passes 2 GB on this code base; without the
       # setting the build depends on Node's default for the runner's memory, next to a

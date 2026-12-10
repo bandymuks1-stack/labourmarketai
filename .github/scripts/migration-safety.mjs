@@ -482,9 +482,9 @@ const GOVERNANCE_FINDINGS = [
   ["auth-core-change", "modifies auth-core (auth schema) objects — auth.users / auth functions / policies / grants / triggers",
     "Existing erasure entry point remains service-only."],
   ["security-definer-function", "CREATE [OR REPLACE] / ALTER FUNCTION ... SECURITY DEFINER — bypasses RLS; requires human review",
-    "Fourteen replacements retain authorization checks; one new internal step has no client grant."],
+    "Twelve replacements plus two legacy location RPCs only where installed retain authorization checks. One new internal step has no client grant."],
   ["grant-or-revoke", "GRANT/REVOKE present — any privilege change is RED",
-    "Ten authenticated RPCs, two authenticated read helpers, one service-only RPC. No client grant for the trigger or the internal step."],
+    "Eight authenticated RPCs plus two only on legacy replays, two authenticated read helpers, one service-only RPC. No client grant for the trigger or the internal step."],
   ["alter-drop-policy", "ALTER/DROP POLICY — RLS policy change",
     "Four LMC read policies: USING only, creator arm narrowed. Same command, role and PERMISSIVE; no drop."],
   ["data-dml", "UPDATE/DELETE of data — mutates existing rows",
@@ -492,7 +492,7 @@ const GOVERNANCE_FINDINGS = [
   ["data-dml", "UPDATE/DELETE/TRUNCATE inside a DO block or function body — mutates rows when it runs",
     "Invocation closes scoped memberships and conversation access and protects the last owner."],
   ["dynamic-sql", "EXECUTE of dynamic SQL (a variable, format(), or a string carrying DDL/DML/GRANT) — the gate cannot see what it runs; fail-closed RED",
-    "Existing server-generated erasure plan rechecks approval and digest."],
+    "Existing erasure plan rechecks approval and digest. Match DDL uses a fixed literal with exact LF/CRLF preimages and postconditions."],
   ["disable-trigger", "ALTER TABLE ... DISABLE TRIGGER — switches a guard off",
     "Existing named erasure guards are restored in the same subtransaction."],
 ];
@@ -517,8 +517,8 @@ function checkMigration(input, rollback) {
   const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
   const reviewed = matchGovernanceFindings(result.errors);
   if (input.isAdded && input.rollbackFileExists && Buffer.isBuffer(input.raw) && Buffer.isBuffer(rollback) &&
-      sha256(input.raw) === "1b6fcd79de36f9d6c7d493e67a2cb6dc453eaa95633345967c55052bc750b141" &&
-      sha256(rollback) === "8f29fb69d8485ef11d8c1b1683e97098a27464cc424065fa5b6e00f0287ca42e" &&
+      sha256(input.raw) === "5e2b02dd29621bcceda2101400796f06b0f1b8decdcfe6e92778aa561297f23a" &&
+      sha256(rollback) === "26699d5f5c3032a593a574f8e52a0809c933af555fe76a5b2cc6124c2aaec264" &&
       !result.gated && !result.notices.length && reviewed) {
     return { errors: [], notices: reviewed, gated: false, reviewedRed: true };
   }

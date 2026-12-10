@@ -8,7 +8,7 @@ begin
     'public.membership_accept_v1(uuid)', 'public.membership_revoke_v1(uuid)',
     'public.membership_leave_v1(uuid)', 'public.membership_change_role_v1(uuid,text)',
     'public.company_memberships_protect_last_owner()', 'public.erase_user_account_v3(uuid,text,uuid)',
-    'public.disband_team_v1(uuid)']
+    'public.disband_team_v1(uuid)', 'public.end_roster_link_v1(text,uuid,uuid,text)']
   loop
     if position('org_governance:' in pg_get_functiondef(f::regprocedure)) > 0 then
       raise exception 'FAIL RB1: % still takes the governance lock after the rollback', f;
@@ -59,7 +59,10 @@ begin
                ('lmc_accounts',         'lmc_accounts_select',         '38fa96fca70e92b3d1b749afbec007b2'),
                ('lmc_transactions',     'lmc_transactions_select',     'fec847acc50dae03f55a3077460fb49c'),
                ('lmc_lots',             'lmc_lots_select',             'f472dd87056e1471bb3d89bd44a6c101'),
-               ('lmc_lot_consumptions', 'lmc_lot_consumptions_select', '6f6dec75d3ed3ed3bd719695c9a89f96'))) <> 4 then
+               ('lmc_lot_consumptions', 'lmc_lot_consumptions_select', '6f6dec75d3ed3ed3bd719695c9a89f96'))) <> 4
+     or (select count(*) from pg_policies p
+          where p.schemaname = 'public'
+            and p.tablename in ('lmc_accounts', 'lmc_transactions', 'lmc_lots', 'lmc_lot_consumptions')) <> 4 then
     raise exception 'FAIL RB1: the LMC read policies are not their previous revision after the rollback';
   end if;
   -- Grants as before: authenticated only for the commands, service_role only for erasure.

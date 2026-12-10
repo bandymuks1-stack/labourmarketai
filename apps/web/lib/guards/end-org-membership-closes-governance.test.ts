@@ -75,7 +75,7 @@ const LMC_POLICIES = [
   ["lmc_lot_consumptions", "lmc_lot_consumptions_select"],
 ] as const;
 /** The replaced functions that change governance and take the organization's lock. */
-const LOCKED = REPLACED.filter((n) => n !== "creator_governance_ended_v1" && n !== "end_roster_link_v1");
+const LOCKED = REPLACED.filter((n) => n !== "creator_governance_ended_v1");
 /** The one internal function the migration creates (no client grant). */
 const HELPER = "membership_close_removed_access_v1";
 const LOCK = "pg_advisory_xact_lock(hashtextextended('org_governance:' ||";
@@ -131,6 +131,22 @@ describe("20261210090000 — the engagement door closes the governance membershi
     reread("grant_org_manager", "if not (public.is_admin() or (v_owner is not null and v_owner = uid)) then return 'not_owner'; end if;");
     reread("grant_org_manager", "return 'not_a_governance_member';");
     reread("company_memberships_protect_last_owner", "raise exception 'last_owner_membership'");
+    const roster = bodyOf(migration, "end_roster_link_v1");
+    expect(roster).toMatch(/for v_pass in 1\.\.2 loop\s+if v_pass = 2 then\s+if v_org is not null then/);
+    const order = [
+      LOCK, "from public.company_memberships m", "order by m.id for update;",
+      "from public.organizations o where o.id = v_org for update;",
+      "from public.company_workers cw", "from public.agency_workers aw",
+      "v_org is distinct from v_bound_org or v_profile is distinct from v_subject",
+      "if public.is_admin() then", "public.owns_company(", "public.owns_agency(",
+      "elsif v_profile is not null and v_profile = uid then", "end loop;",
+      "update public.company_workers", "update public.agency_workers",
+      "update public.engagement_contexts", "perform public.membership_close_removed_access_v1(",
+    ].map((marker) => roster.indexOf(marker));
+    expect(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1]))).toBe(true);
+    expect(roster.indexOf("for update")).toBeGreaterThan(roster.indexOf(LOCK));
+    expect(roster).toMatch(/from public\.company_workers cw[^;]+for update;/);
+    expect(roster).toMatch(/from public\.agency_workers aw[^;]+for update;/);
     // end_org_membership_v1 runs its authority ladder twice: before the lock and under it.
     const end = bodyOf(migration);
     expect(end).toMatch(/for v_pass in 1\.\.2 loop\s+if v_pass = 2 then\s+if current_setting/);
@@ -144,6 +160,7 @@ describe("20261210090000 — the engagement door closes the governance membershi
       "membership_revoke_v1",
       "membership_leave_v1",
       "membership_change_role_v1",
+      "end_roster_link_v1",
     ]) {
       const body = bodyOf(migration, name);
       const lock = body.indexOf(LOCK);
@@ -523,12 +540,12 @@ describe("20261210090000 — a removal ends every access the removed person no l
     expect(helper).toContain("c.kind = 'team'");
     // Never the person's own thread as the worker or candidate, in any arm.
     expect(helper).toMatch(
-      /and not \(c\.source_type in \('scouting', 'demand_interest'\)\s+and \(exists \([\s\S]*?w\.profile_id = p_profile_id\s+and s\.request_id = c\.source_id\)/,
+      /and not \(\(c\.source_type in \('scouting', 'demand_interest'\)\) is true\s+and \(exists \([\s\S]*?w\.profile_id = p_profile_id\s+and s\.request_id = c\.source_id\)/,
     );
     expect(helper).toMatch(/w\.profile_id = c\.created_by\s+and s\.request_id = c\.source_id\)/);
     expect(helper).toContain("a.action = 'conversation_participant_added'");
     expect(helper).toMatch(
-      /and not \(c\.source_type = 'accepted_booking'\s+and exists \([\s\S]*?w\.profile_id = p_profile_id\)\)\s+and \(/,
+      /and not \(\(c\.source_type = 'accepted_booking'\) is true\s+and exists \([\s\S]*?w\.profile_id = p_profile_id\)\)\s+and \(/,
     );
     // Direct threads and received work instructions stay the person's own.
     expect(helper).not.toContain("c.kind = 'direct'");
@@ -608,6 +625,9 @@ describe("20261210090000 — a removal ends every access the removed person no l
     const race = read("supabase/tests/20261210090000_end_org_membership_governance_race.sh");
     expect(race).toContain("race D1 ");
     expect(race).toContain("race D2 ");
+    expect(race).toContain("race W1 ");
+    expect(race).toContain("race W2 ");
+    expect(race).toContain("expected fixed snapshot refusal from public.end_roster_link_v1");
   });
 });
 
@@ -616,6 +636,39 @@ describe("20261210090000 — the remaining direct creator checks follow the same
   const locations = read("supabase/migrations/20260713120000_company_locations_v1.sql");
   const initial = read("supabase/migrations/0001_initial_schema.sql");
   const ledger = read("supabase/migrations/20260720190000_lmc_ledger_foundation_v1.sql");
+
+  it("accepts only a complete or absent legacy surface and preserves both exact match revisions", () => {
+    const lf = ["f9839edc5414579e9cecfb3d1b52df21", "1eb09e5cd4f9a804b9103b649592c3b3"];
+    const crlf = ["ff883888f161519a3a0562ddd213692a", "27ff1091451de0d5104a8f78db348ae1"];
+    const catalog = "supabase/tests/20261210090000_end_org_membership_catalog_profiles.sh";
+    expect(read(".github/workflows/signup-isolated.yml")).toContain(`bash ${catalog}`);
+    expect(read(catalog)).toContain("assert_work_objects_catalog");
+    expect(read(catalog)).toContain("for drift in partial extra");
+    for (const [direction, sql] of [migration, rollback].entries()) {
+      const flat = codeOf(sql).replace(/\s+/g, " ");
+      expect(flat).toContain(
+        "if num_nonnulls(to_regclass('public.company_locations')::oid, " +
+          "to_regprocedure('public.save_company_location_v1(text,text,text,text,text,double precision,double precision)')::oid, " +
+          "to_regprocedure('public.remove_company_location_v1(uuid)')::oid) not in (0, 3) then",
+      );
+      const legacy = flat.split("$legacy_locations$")[1];
+      expect(legacy).toContain("begin if to_regclass('public.company_locations') is not null then");
+      expect(legacy).toContain("create or replace function public.save_company_location_v1(");
+      expect(legacy).toContain("create or replace function public.remove_company_location_v1(");
+      expect(legacy).toContain("grant execute on function public.remove_company_location_v1(uuid) to authenticated; end if;");
+      expect(flat).toContain(
+        `md5(pg_get_functiondef('public.can_access_match(uuid)'::regprocedure)) not in ('${lf[direction]}', '${crlf[direction]}') then raise exception`,
+      );
+      const match = flat.split("$match_revision$")[1];
+      expect(match).toContain("v_ddl constant text := $ddl$create or replace function public.can_access_match(m uuid)");
+      expect(match).toContain("v_body constant text := split_part(v_ddl, '$$', 2);");
+      expect(match).toContain(`if v_before = '${lf[direction]}' then execute v_ddl; v_expected := '${lf[1 - direction]}';`);
+      expect(match).toContain(
+        `elsif v_before = '${crlf[direction]}' then execute replace(v_ddl, v_body, replace(v_body, chr(10), chr(13) || chr(10))); v_expected := '${crlf[1 - direction]}';`,
+      );
+      expect(match).toContain("is distinct from v_expected then raise exception");
+    }
+  });
 
   it("each function is main's body with the rule added to its one creator predicate, md5-guarded", () => {
     expect(migration).toContain("'e822e8b90d9613f6359de60d2fd18226'"); // save_company_location_v1
@@ -657,6 +710,12 @@ describe("20261210090000 — the remaining direct creator checks follow the same
 
   it("each LMC read policy keeps command, role and PERMISSIVE and only narrows its creator arm", () => {
     // Guarded on the 20260720190000 text: SELECT, authenticated, PERMISSIVE, no WITH CHECK, the only policy.
+    for (const sql of [migration, rollback]) {
+      expect(codeOf(sql).replace(/\s+/g, " ")).toContain(
+        "))) <> 4 or (select count(*) from pg_policies p where p.schemaname = 'public' " +
+          "and p.tablename in ('lmc_accounts', 'lmc_transactions', 'lmc_lots', 'lmc_lot_consumptions')) <> 4 then",
+      );
+    }
     expect(migration).toContain("p.cmd = 'SELECT' AND p.permissive = 'PERMISSIVE'");
     expect(migration).toContain("p.roles = '{authenticated}'::name[] AND p.with_check IS NULL");
     expect(migration).toContain("'38fa96fca70e92b3d1b749afbec007b2'");
@@ -690,7 +749,8 @@ describe("20261210090000 — the remaining direct creator checks follow the same
     expect(bodyOf(rollback, "save_company_location_v1")).toBe(bodyOf(locations, "save_company_location_v1"));
     expect(bodyOf(rollback, "remove_company_location_v1")).toBe(bodyOf(locations, "remove_company_location_v1"));
     expect(bodyOf(rollback, "can_access_match")).toBe(bodyOf(initial, "can_access_match"));
-    for (const name of CREATOR_SURFACES) {
+    // The match guard has two exact preimages, checked separately above.
+    for (const name of ["save_company_location_v1", "remove_company_location_v1"]) {
       expect(rollback).toMatch(new RegExp(`<> '[0-9a-f]{32}' THEN\\s+RAISE EXCEPTION '${name} is not the 20261210090000 revision`));
     }
     expect(rollback).toContain("RAISE EXCEPTION 'LMC read policies are not the 20261210090000 revision; review required'");

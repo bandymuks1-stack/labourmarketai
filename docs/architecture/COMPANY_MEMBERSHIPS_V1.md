@@ -75,7 +75,8 @@ company profile). It is NOT employment:
   it ended;
 - one organization governance lock (20261210090000): `end_org_membership_v1`,
   `grant_org_manager`, `membership_accept_v1`, `membership_revoke_v1`,
-  `membership_leave_v1`, `membership_change_role_v1` and the last-owner trigger
+  `membership_leave_v1`, `membership_change_role_v1`, `end_roster_link_v1`
+  (for a mapped organization) and the last-owner trigger
   take `pg_advisory_xact_lock(hashtextextended('org_governance:' || org, 0))`
   first and re-read the rows and the caller's authority under it, so a removal
   and a grant, two owner removals, or an accept and a revocation cannot
@@ -83,8 +84,9 @@ company profile). It is NOT employment:
   last-owner trigger rejects an active owner departure under REPEATABLE READ
   or SERIALIZABLE (`owner_departure_requires_read_committed`, SQLSTATE `0A000`)
   because a fixed snapshot can miss a departure committed during the wait.
-  End, grant, revoke, leave and role change also require fresh reads across
-  rows after a lock wait. For those commands, an authorized request in either
+  Engagement end, mapped roster removal, grant, revoke, leave and role change
+  require fresh reads across rows after a lock wait. For those commands,
+  an authorized request in either
   fixed-snapshot mode fails before locking or writing (`governance_requires_read_committed`,
   SQLSTATE `0A000`). Accept still checks the row count of its conditional update.
   Account erasure (`erase_user_account_v3`) locks the person's organizations
@@ -112,9 +114,12 @@ company profile). It is NOT employment:
   when their owner engagement ended and nothing current remains (no active
   owner engagement, no active membership, not the owner pointer); a current
   owner keeps them. The same rule now gates the other direct creator checks:
-  `save_company_location_v1`, `remove_company_location_v1`,
+  both legacy company location RPCs where already installed,
   `can_access_match` and the `lmc_accounts` / `lmc_transactions` /
-  `lmc_lots` / `lmc_lot_consumptions` read policies. (4) Disbanding a brigade ends active and paused
+  `lmc_lots` / `lmc_lot_consumptions` read policies. The migration and rollback
+  leave the retired location table and both RPCs absent on a work_objects-only
+  stack. A partial legacy installation blocks either direction. (4) Disbanding
+  a brigade ends active and paused
   engagements and every remaining active membership but the owner pointer's
   (never the last owner membership), and closes the brigade's conversations.
 - membership creates NO project assignment and ends none;

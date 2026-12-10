@@ -16,7 +16,8 @@ select (select count(*) from public.company_memberships)                        
 
 do $$
 begin
-  if position('org_governance:' in pg_get_functiondef('public.end_org_membership_v1(uuid,text)'::regprocedure)) = 0 then
+  if position('org_governance:' in pg_get_functiondef('public.end_org_membership_v1(uuid,text)'::regprocedure)) = 0
+     or position('org_governance:' in pg_get_functiondef('public.end_roster_link_v1(text,uuid,uuid,text)'::regprocedure)) = 0 then
     raise exception 'FAIL RB0: the stack does not hold the 20261210090000 revision';
   end if;
   raise notice 'PASS RB0 forward revision present before the rollback';

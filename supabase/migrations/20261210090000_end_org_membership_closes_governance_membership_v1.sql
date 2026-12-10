@@ -33,13 +33,14 @@
 -- same authority test runs again under it. Row locks follow in one order: the membership
 -- row, the organization row, the person's governance engagements. Functions:
 --   end_org_membership_v1, grant_org_manager, membership_accept_v1, membership_revoke_v1,
---   membership_leave_v1, membership_change_role_v1, the protect_last_owner trigger
+--   membership_leave_v1, membership_change_role_v1, end_roster_link_v1 (mapped roster),
+--   the protect_last_owner trigger
 --   (before it counts the remaining owner memberships), and erase_user_account_v3, which
 --   takes the lock of every organization the erased person touches, in sorted order,
 --   before it plans or changes any row.
 --
 -- The commands that decide from multiple rows after waiting (end, grant, revoke,
--- leave, role change) require a fresh statement snapshot. Reject fixed snapshots
+-- leave, role change, mapped roster removal) require a fresh statement snapshot. Reject fixed snapshots
 -- after the initial permission check and before locking or writing. Accept uses
 -- a conditional update of its own invitation and checks the affected row count.
 --
@@ -110,8 +111,8 @@
 --      owns_agency stop granting owner rights through companies.profile_id /
 --      agencies.profile_id. A current owner keeps them; end_org_membership_v1 still never
 --      ends the pointer's or the last active owner engagement. Sections 12-13 put the same
---      rule on the remaining direct creator checks: save_company_location_v1,
---      remove_company_location_v1, can_access_match and the four LMC billing read policies
+--      rule on the remaining direct creator checks: the two location RPCs only where
+--      already installed, can_access_match and the four LMC billing read policies
 --      (lmc_accounts / lmc_transactions / lmc_lots / lmc_lot_consumptions; ALTER POLICY,
 --      USING only, each equal or narrower).
 --  11. (gap 4, section 10) disband_team_v1 takes the governance lock, ends active AND paused
@@ -217,13 +218,23 @@ BEGIN
     RAISE EXCEPTION 'end_roster_link_v1 definition changed; review required';
   END IF;
   -- Sections 12-13: the remaining direct creator checks, and the rule they now read.
-  IF md5(pg_get_functiondef('public.save_company_location_v1(text,text,text,text,text,double precision,double precision)'::regprocedure)) <> 'e822e8b90d9613f6359de60d2fd18226' THEN
-    RAISE EXCEPTION 'save_company_location_v1 definition changed; review required';
+  -- 20260713120000 was superseded by work_objects and never installed on the live stack.
+  -- A full historical replay has the complete legacy surface. Reject partial catalogs.
+  IF num_nonnulls(to_regclass('public.company_locations')::oid,
+                  to_regprocedure('public.save_company_location_v1(text,text,text,text,text,double precision,double precision)')::oid,
+                  to_regprocedure('public.remove_company_location_v1(uuid)')::oid) NOT IN (0, 3) THEN
+    RAISE EXCEPTION 'incomplete legacy company locations; review required';
   END IF;
-  IF md5(pg_get_functiondef('public.remove_company_location_v1(uuid)'::regprocedure)) <> '22193a55c8b574adb8a70168de315f99' THEN
-    RAISE EXCEPTION 'remove_company_location_v1 definition changed; review required';
+  IF to_regclass('public.company_locations') IS NOT NULL THEN
+    IF md5(pg_get_functiondef('public.save_company_location_v1(text,text,text,text,text,double precision,double precision)'::regprocedure)) <> 'e822e8b90d9613f6359de60d2fd18226' THEN
+      RAISE EXCEPTION 'save_company_location_v1 definition changed; review required';
+    END IF;
+    IF md5(pg_get_functiondef('public.remove_company_location_v1(uuid)'::regprocedure)) <> '22193a55c8b574adb8a70168de315f99' THEN
+      RAISE EXCEPTION 'remove_company_location_v1 definition changed; review required';
+    END IF;
   END IF;
-  IF md5(pg_get_functiondef('public.can_access_match(uuid)'::regprocedure)) <> 'f9839edc5414579e9cecfb3d1b52df21' THEN
+  IF md5(pg_get_functiondef('public.can_access_match(uuid)'::regprocedure)) NOT IN
+       ('f9839edc5414579e9cecfb3d1b52df21', 'ff883888f161519a3a0562ddd213692a') THEN
     RAISE EXCEPTION 'can_access_match definition changed; review required';
   END IF;
   IF md5(pg_get_functiondef('public.company_creator_governance_ended_v1(uuid)'::regprocedure)) <> 'e103182a9d7591fb7ff874a43232d48f' THEN
@@ -364,7 +375,8 @@ begin
          -- original pair, never added later), or one about their own booking. A thread the
          -- worker opened (their signal on the need) was read by the other person for the
          -- organization, so it still closes for that person.
-         and not (c.source_type in ('scouting', 'demand_interest')
+         -- An unstamped team thread still has to pass the team scope below.
+         and not ((c.source_type in ('scouting', 'demand_interest')) is true
                   and (exists (select 1
                                  from public.workers w
                                  join public.demand_interest_signals s on s.worker_id = w.id
@@ -385,7 +397,7 @@ begin
                                               and a.entity = 'conversations'
                                               and a.entity_id = c.id
                                               and a.payload->>'profile_id' = p_profile_id::text))))
-         and not (c.source_type = 'accepted_booking'
+         and not ((c.source_type = 'accepted_booking') is true
                   and exists (select 1
                                 from public.booking_requests br
                                 join public.workers w on w.id = br.worker_id
@@ -1671,8 +1683,8 @@ revoke all on function public.disband_team_v1(uuid) from anon;
 grant execute on function public.disband_team_v1(uuid) to authenticated;
 
 -- ── 11. end_roster_link_v1: a roster removal ends the member's access ─────
--- The previous body (20260919150000) is unchanged except the one call after the employee
--- engagement ends.
+-- Resolve the organization before taking any row lock. Recheck the binding and
+-- authority under the same lock as every other last-engagement decision.
 create or replace function public.end_roster_link_v1(
   p_kind          text,
   p_org_legacy_id uuid,
@@ -1691,6 +1703,8 @@ declare
   v_capacity     text;
   v_org          uuid;
   v_engagement   uuid;
+  v_bound_org    uuid;
+  v_subject      uuid;
 begin
   if uid is null then
     raise exception 'Not authenticated' using errcode = '42501';
@@ -1705,37 +1719,63 @@ begin
     v_reason := left(v_reason, 500);
   end if;
 
-  -- The subject: the worker row's own profile.
-  select w.profile_id into v_profile from public.workers w where w.id = p_worker_id;
+  -- Refuse a stranger before queuing. A legacy-only link has no organization
+  -- to close, but must still be locked and checked again before it changes.
+  for v_pass in 1..2 loop
+    if v_pass = 2 then
+      if v_org is not null then
+        if current_setting('transaction_isolation') in ('repeatable read', 'serializable') then
+          raise exception 'governance_requires_read_committed' using errcode = '0A000';
+        end if;
+        perform pg_advisory_xact_lock(hashtextextended('org_governance:' || v_org::text, 0));
+        -- Membership, organization, roster link, then the employee engagement.
+        perform 1 from public.company_memberships m
+         where m.organization_id = v_org and m.profile_id = v_profile
+           and m.status in ('invited', 'active')
+         order by m.id for update;
+        perform 1 from public.organizations o where o.id = v_org for update;
+      end if;
 
-  -- ROW LOCK on the link, per kind.
-  if p_kind = 'company' then
-    select cw.status into v_status
-      from public.company_workers cw
-     where cw.company_id = p_org_legacy_id and cw.worker_id = p_worker_id
-       for update;
-  else
-    select aw.status into v_status
-      from public.agency_workers aw
-     where aw.agency_id = p_org_legacy_id and aw.worker_id = p_worker_id
-       for update;
-  end if;
-  if not found then
-    return jsonb_build_object('outcome', 'not_found');
-  end if;
+      -- ROW LOCK on the link, per kind.
+      if p_kind = 'company' then
+        select cw.status into v_status
+          from public.company_workers cw
+         where cw.company_id = p_org_legacy_id and cw.worker_id = p_worker_id
+           for update;
+      else
+        select aw.status into v_status
+          from public.agency_workers aw
+         where aw.agency_id = p_org_legacy_id and aw.worker_id = p_worker_id
+           for update;
+      end if;
+      if not found then
+        return jsonb_build_object('outcome', 'not_found');
+      end if;
+    end if;
 
-  -- ── Authority ladder (the end_org_membership_v1 shape) ────────────────────
-  if public.is_admin() then
-    v_capacity := 'admin';
-  elsif (p_kind = 'company' and public.owns_company(p_org_legacy_id))
-     or (p_kind = 'agency'  and public.owns_agency(p_org_legacy_id)) then
-    v_capacity := 'owner';
-  elsif v_profile is not null and v_profile = uid then
-    v_capacity := 'self';
-  else
-    -- No standing: indistinguishable from a link that does not exist.
-    return jsonb_build_object('outcome', 'not_found');
-  end if;
+    select w.profile_id into v_subject from public.workers w where w.id = p_worker_id;
+    v_bound_org := (select o.id from public.organizations o
+                     where (p_kind = 'company' and o.legacy_company_id = p_org_legacy_id)
+                        or (p_kind = 'agency' and o.legacy_agency_id = p_org_legacy_id));
+    if v_pass = 1 then
+      v_org := v_bound_org;
+      v_profile := v_subject;
+    elsif v_org is distinct from v_bound_org or v_profile is distinct from v_subject then
+      raise exception 'roster_binding_changed' using errcode = '40001';
+    end if;
+
+    if public.is_admin() then
+      v_capacity := 'admin';
+    elsif (p_kind = 'company' and public.owns_company(p_org_legacy_id))
+       or (p_kind = 'agency'  and public.owns_agency(p_org_legacy_id)) then
+      v_capacity := 'owner';
+    elsif v_profile is not null and v_profile = uid then
+      v_capacity := 'self';
+    else
+      -- No standing: indistinguishable from a link that does not exist.
+      return jsonb_build_object('outcome', 'not_found');
+    end if;
+  end loop;
 
   -- ── Idempotency ───────────────────────────────────────────────────────────
   if v_status = 'removed' then
@@ -1747,12 +1787,10 @@ begin
     update public.company_workers
        set status = 'removed', journal_review_enabled = false, updated_at = now()
      where company_id = p_org_legacy_id and worker_id = p_worker_id;
-    select o.id into v_org from public.organizations o where o.legacy_company_id = p_org_legacy_id limit 1;
   else
     update public.agency_workers
        set status = 'removed', journal_review_enabled = false, updated_at = now()
      where agency_id = p_org_legacy_id and worker_id = p_worker_id;
-    select o.id into v_org from public.organizations o where o.legacy_agency_id = p_org_legacy_id limit 1;
   end if;
 
   -- The membership the acceptance provisioned ends with the link it came from.
@@ -1811,6 +1849,10 @@ grant execute on function public.end_roster_link_v1(text, uuid, uuid, text) to a
 -- predicate: equal or narrower, never broader (no membership arm is added). A removed
 -- creator is refused; a genuinely current owner keeps access. Everything else in each
 -- body is the previous revision (20260713120000, 0001_initial_schema) unchanged.
+-- Keep both location RPCs and their grants absent on the work_objects-only stack.
+DO $legacy_locations$
+BEGIN
+  IF to_regclass('public.company_locations') IS NOT NULL THEN
 create or replace function public.save_company_location_v1(
   p_kind      text,
   p_country   text,
@@ -1897,8 +1939,16 @@ grant execute on function public.save_company_location_v1(text, text, text, text
 revoke all on function public.remove_company_location_v1(uuid) from public;
 revoke all on function public.remove_company_location_v1(uuid) from anon;
 grant execute on function public.remove_company_location_v1(uuid) to authenticated;
+  END IF;
+END
+$legacy_locations$;
 
-create or replace function public.can_access_match(m uuid)
+-- Only the reviewed literal below is executable. The two catalog versions differ
+-- solely in the line endings of the stored SQL body. Keep that distinction on rollback.
+DO $match_revision$
+DECLARE
+  v_before constant text := md5(pg_get_functiondef('public.can_access_match(uuid)'::regprocedure));
+  v_ddl constant text := $ddl$create or replace function public.can_access_match(m uuid)
 returns boolean language sql stable security definer set search_path = public as $$
   select exists (
     select 1
@@ -1912,7 +1962,24 @@ returns boolean language sql stable security definer set search_path = public as
            or (co.profile_id = auth.uid()
                and not public.company_creator_governance_ended_v1(co.id)))
   )
-$$;
+$$;$ddl$;
+  v_body constant text := split_part(v_ddl, '$$', 2);
+  v_expected text;
+BEGIN
+  IF v_before = 'f9839edc5414579e9cecfb3d1b52df21' THEN
+    EXECUTE v_ddl;
+    v_expected := '1eb09e5cd4f9a804b9103b649592c3b3';
+  ELSIF v_before = 'ff883888f161519a3a0562ddd213692a' THEN
+    EXECUTE replace(v_ddl, v_body, replace(v_body, chr(10), chr(13) || chr(10)));
+    v_expected := '27ff1091451de0d5104a8f78db348ae1';
+  ELSE
+    RAISE EXCEPTION 'can_access_match changed after preflight; review required';
+  END IF;
+  IF md5(pg_get_functiondef('public.can_access_match(uuid)'::regprocedure)) IS DISTINCT FROM v_expected THEN
+    RAISE EXCEPTION 'can_access_match postcondition failed; review required';
+  END IF;
+END
+$match_revision$;
 
 revoke execute on function public.can_access_match(m uuid) from public;
 revoke execute on function public.can_access_match(m uuid) from anon;

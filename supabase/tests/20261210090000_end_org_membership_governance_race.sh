@@ -17,6 +17,7 @@
 #   D  disband_team_v1 vs membership_revoke_v1 in a brigade: the disband takes the same
 #      lock and decides on the memberships after the wait; every membership but the
 #      owner pointer's ends either way.
+#   W  end_roster_link_v1 vs end_org_membership_v1 on the two remaining engagements.
 #   Z  account erasure (erase_user_account_v3, whose cascade deletes the person's
 #      owner membership and fires the last-owner trigger) vs a revocation of that
 #      membership: one lock order (organization lock, then rows) on both sides, so
@@ -63,7 +64,7 @@ select '00000000-0000-0000-0000-000000000000', ('${X}' || s)::uuid, 'authenticat
        '{"provider":"email","providers":["email"]}'::jsonb,
        jsonb_build_object('role', case when s like '00b%' then 'worker' else 'company' end, 'locale', 'en'),
        '', '', '', '', '', '', '', '', 0, false
-  from unnest(array['00e0','0001','0002','0003','0004','00a1','00a2','00b1','00b2',
+  from unnest(array['00e0','0001','0002','0003','0004','00a1','00a2','00b1','00b2','00b3','00b4',
                     '0102','0103','0202','0203','0302','0303','0402','0403',
                     '0501','0502','0503','0601','0602','0801','0802','0901','0902']) as s;
 insert into public.profiles (id, email)
@@ -114,6 +115,31 @@ select ('${X}' || i)::uuid, ('${X}' || p)::uuid, ('${X}' || o)::uuid, slug, 'act
                ('e0b1','00b1','a000','employee'), ('e0b2','00b2','a000','employee'),
                ('e302','0302','a300','owner'),    ('e402','0402','a400','owner'),
                ('e601','0601','a600','owner'),    ('e602','0602','a700','owner')) as v(i, p, o, slug);
+-- W1 / W2: one ordinary member per order. The roster ends the employee
+-- engagement, and the other command ends a separate collaborator engagement.
+select set_config('lm.claim_link', 'on', false);
+insert into public.companies (id, profile_id, legal_name, display_name)
+values ('${X}c0c0', '${P}', 'Roster race ${RUN}', 'Roster race');
+select set_config('lm.claim_link', '', false);
+update public.organizations set legacy_company_id = '${X}c0c0' where id = '${R}';
+insert into public.workers (profile_id, display_name)
+select ('${X}' || p)::uuid, 'Roster worker ' || p from unnest(array['00b3','00b4']) p
+on conflict (profile_id) do nothing;
+insert into public.company_workers (company_id, worker_id, status)
+select '${X}c0c0', w.id, 'active' from public.workers w where w.profile_id in ('${X}00b3','${X}00b4');
+insert into public.company_memberships (id, organization_id, profile_id, role, status, accepted_at, source)
+select ('${X}f0b' || n)::uuid, '${R}', ('${X}00b' || n)::uuid, 'member', 'active', now(), 'test'
+  from unnest(array['3','4']) n;
+insert into public.engagement_contexts (id, profile_id, organization_id, relationship_slug, status, hash_self)
+select ('${X}' || i)::uuid, ('${X}' || p)::uuid, '${R}', slug, 'active', md5('${X}' || i || slug)
+  from (values ('e0b3','00b3','employee'), ('e1b3','00b3','collaborator'),
+               ('e0b4','00b4','employee'), ('e1b4','00b4','collaborator')) as v(i, p, slug);
+insert into public.conversations (id, kind, created_by, subject)
+values ('${X}c0b3', 'team', '${P}', 'Roster race 1'), ('${X}c0b4', 'team', '${P}', 'Roster race 2');
+insert into public.conversation_participants (conversation_id, profile_id, added_by)
+select ('${X}c0b' || n)::uuid, ('${X}' || p)::uuid, '${P}'
+  from (values ('3','00b3'), ('3','00e0'), ('4','00b4'), ('4','00e0')) as v(n, p);
+
 -- Z: each erased person's confirmed, approved account-deletion request.
 insert into public.customer_requests (id, profile_id, title, status, payload)
 values ('${X}c601', '${X}0601', 'Account deletion', 'approved', '{"privacy_request_type":"account_deletion"}'),
@@ -139,6 +165,10 @@ update public.company_memberships set role = 'admin'
  where organization_id in ('${X}a100', '${X}a200', '${X}a300', '${X}a400')
    and profile_id = '${P}' and status = 'active';
 SQL
+
+W3=$(psql_q -c "select id from public.workers where profile_id = '${X}00b3'")
+W4=$(psql_q -c "select id from public.workers where profile_id = '${X}00b4'")
+[ -n "$W3" ] && [ -n "$W4" ] || fail "W: missing workers"
 
 # A fixed transaction snapshot cannot see a departure committed during a wait.
 # The row trigger permits ordinary edits. Multi-row governance commands need fresh reads.
@@ -178,6 +208,12 @@ begin
     if sqlerrm <> 'governance_requires_read_committed' then raise; end if;
   end;
   begin
+    perform public.end_roster_link_v1('company', '${X}c0c0', '$W3', null);
+    raise exception 'expected fixed snapshot refusal from public.end_roster_link_v1';
+  exception when sqlstate '0A000' then
+    if sqlerrm <> 'governance_requires_read_committed' then raise; end if;
+  end;
+  begin
     perform public.grant_org_manager('${R}', '${X}0001', null);
     raise exception 'expected fixed snapshot refusal from public.grant_org_manager';
   exception when sqlstate '0A000' then
@@ -204,7 +240,7 @@ begin
 end \$\$;
 rollback;
 SQL
-  echo "PASS isolation $isolation owner trigger, ordinary edits and five governance commands"
+  echo "PASS isolation $isolation owner trigger, ordinary edits and six governance commands"
 done
 
 # Run <expression> as <profile> in its own transaction, then hold the locks for <hold> s.
@@ -320,6 +356,24 @@ race D2 "$P" "public.membership_revoke_v1('${X}f902')" "$P" "public.disband_team
 [ "$(brigade_live a900)" = 0 ] && [ "$(owners a900)" = 1 ] && [ "$(mstatus f901)" = owner:revoked ] \
   || fail "D2: live $(brigade_live a900), owners $(owners a900), co-owner $(mstatus f901)"
 echo "PASS D2 revoke first: the disband waited, then ended the remaining memberships"
+
+# ── W. Both orders serialize on the same organization ───────────────────
+roster_closed() {
+  [ "$(estatus e0b$1)" = ended ] && [ "$(estatus e1b$1)" = ended ] &&
+  [ "$(mstatus f0b$1)" = member:revoked ] &&
+  [ "$(q "select count(*) from public.company_workers cw join public.workers w on w.id = cw.worker_id
+           where cw.company_id = '${X}c0c0' and w.profile_id = '${X}00b$1' and cw.status = 'removed'")" = 1 ] &&
+  [ "$(q "select count(*) from public.conversation_participants cp where cp.conversation_id = '${X}c0b$1'
+           and ((cp.profile_id = '${X}00b$1' and cp.revoked_at is not null and cp.revoked_by = '${P}')
+             or (cp.profile_id = '${P}' and cp.revoked_at is null))")" = 2 ]
+}
+race W1 "$P" "public.end_roster_link_v1('company', '${X}c0c0', '$W3', 'race')" "$P" "public.end_org_membership_v1('${X}e1b3', 'race')"
+[ "$FIRST" = removed ] && [ "$SECOND" = ended ] && roster_closed 3 || fail "W1: $FIRST / $SECOND or final state"
+echo "PASS W1 roster first, last engagement closed member access and kept both participants"
+
+race W2 "$P" "public.end_org_membership_v1('${X}e1b4', 'race')" "$P" "public.end_roster_link_v1('company', '${X}c0c0', '$W4', 'race')"
+[ "$FIRST" = ended ] && [ "$SECOND" = removed ] && roster_closed 4 || fail "W2: $FIRST / $SECOND or final state"
+echo "PASS W2 roster last, member access closed and both participants kept"
 
 # ── Z. account erasure vs revocation: one lock order, never a deadlock ───
 # The erasure runs as the database owner (the service runner's path); the token
