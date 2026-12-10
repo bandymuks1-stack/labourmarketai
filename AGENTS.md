@@ -66,6 +66,16 @@ Check the registers, remote and local branches, worktrees, open PRs and
 merged implementations before creating a branch. Use one register item, one
 implementation direction and one executor. Keep fixes on their existing PR.
 
+**Parking (owner order 2026-12-09).** To park work, set its WIP claim to
+WAITING and convert its PR to draft. A parked PR stays open and does not use
+one of the 20 open PR slots; at most 30 PRs may be parked, and above that no
+new work is admitted until parked work is finished or closed. A parked PR
+cannot take commits or be marked ready until it is re-activated through
+admission, which needs a free open slot and a free active slot. A WAITING
+claim on a ready PR, an ACTIVE claim on a draft, or an unclaimed draft still
+counts in the 20. Never close PRs to free slots
+(`.github/scripts/work-in-progress.mjs`).
+
 Follow the reservation and branch preflight in
 [Coordination §1.2](docs/program/COORDINATION_REGISTER.md#12-claiming-and-project-wide-limits).
 Only a separately authorized critical production or security incident may
