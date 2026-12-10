@@ -9889,6 +9889,8 @@
       "notRecordable": "Deze data overlappen met een boeking die u al heeft geaccepteerd en die overlap kan nog niet worden vastgelegd, dus u kunt dit aanbod weigeren of het open laten zodat het bedrijf de data kan wijzigen."
     },
     "proposedBy": "Voorgesteld door {name}",
+    "ledByOther": "Uw bureau {agency} heeft u voorgesteld aan een andere organisatie, die deze plaatsing leidt en met het bedrijf overlegt. Als u accepteert, krijgt ook die organisatie uw naam.",
+    "ledByOtherUnknown": "We konden niet nagaan of een andere organisatie deze plaatsing leidt. Laad de pagina opnieuw voordat u accepteert.",
     "termsChanged": "Het bedrijf heeft de voorwaarden gewijzigd. U ging akkoord met: {previous}. Beslis opnieuw over de nieuwe data."
   },
   "adminReadiness": {
@@ -21613,7 +21615,6 @@
       "already_offered": "Deze medewerker is al aangeboden voor deze behoefte.",
       "rate_limited": "Te veel aanbiedingen. Probeer het later opnieuw.",
       "worker_not_discoverable": "Deze persoon koos er niet voor zichtbaar te zijn voor bedrijven. Dat kan in de privacy-instellingen worden aangezet.",
-      "worker_forbids_agency": "Deze persoon is niet beschikbaar voor deze behoefte.",
       "worker_unavailable": "Deze persoon is niet beschikbaar voor deze behoefte."
     },
     "proposalStatus": {

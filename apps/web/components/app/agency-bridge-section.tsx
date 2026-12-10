@@ -490,7 +490,7 @@ export function AgencyBridgeSection({
                       </span>
                       )}
                       <span className="min-w-0 text-sm text-text-primary" data-testid="agency-bridge-progress-who">
-                        {workerLabel.get(p.workerId) ?? "—"}
+                        {(p.workerId ? workerLabel.get(p.workerId) : null) ?? "—"}
                         {needTitle.get(p.requestId) ? (
                           <span className="text-text-muted"> · {needTitle.get(p.requestId)}</span>
                         ) : null}

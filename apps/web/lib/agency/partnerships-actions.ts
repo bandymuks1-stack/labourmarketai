@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { agencyBoardBurstLimited } from "@/lib/agency/board-abuse-guard";
 import { decideAgencyOffer } from "@/lib/agency/board-abuse-limits";
+import { readWithheldOffers, withheldCounts } from "./withheld-offers";
 import { parseSharePercent, partnershipErrorCode, type PartnershipErrorCode } from "./partnerships-model";
 
 /**
@@ -155,7 +156,7 @@ async function forwardWithinOfferLimits(proposalId: string): Promise<boolean> {
         .maybeSingle();
       if (typeof partnership?.lead_company_id !== "string") return null;
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-      const [onNeed, today] = await Promise.all([
+      const [onNeed, today, clientShare, hiddenRows] = await Promise.all([
         db(supabase)
           .from("agency_candidate_offers")
           .select("id", { count: "exact", head: true })
@@ -166,10 +167,16 @@ async function forwardWithinOfferLimits(proposalId: string): Promise<boolean> {
           .select("id", { count: "exact", head: true })
           .eq("agency_company_id", partnership.lead_company_id)
           .gte("created_at", since),
+        db(supabase).from("agency_client_request_shares").select("request_id").eq("id", share.client_share_id).maybeSingle(),
+        readWithheldOffers(db(supabase)),
       ]);
+      // Partner candidates already forwarded are not readable as rows (the
+      // worker is withheld): counted from the list instead.
+      if (!hiddenRows || typeof clientShare.data?.request_id !== "string") return null;
+      const hidden = withheldCounts(hiddenRows, clientShare.data.request_id, since);
       return {
-        openOnNeed: !onNeed.error && typeof onNeed.count === "number" ? (onNeed.count as number) : null,
-        last24h: !today.error && typeof today.count === "number" ? (today.count as number) : null,
+        openOnNeed: !onNeed.error && typeof onNeed.count === "number" ? (onNeed.count as number) + hidden.openOnNeed : null,
+        last24h: !today.error && typeof today.count === "number" ? (today.count as number) + hidden.last24h : null,
       };
     } catch {
       return null;

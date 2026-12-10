@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { readWithheldOffers, withheldCounts } from "@/lib/agency/withheld-offers";
+
 /**
  * GUARD — agency-to-agency cooperation and commissions (register 4.30, owner
  * decision 2026-11-18; migration 20261210121000, RED, owner-gated).
@@ -19,6 +21,7 @@ const REPO = resolve(WEB, "../..");
 const read = (p: string) => readFileSync(resolve(REPO, p), "utf8");
 const MIG = "supabase/migrations/20261210121000_agency_partnerships_commissions_v1.sql";
 const DOWN = "supabase/rollbacks/20261210121000_agency_partnerships_commissions_v1.down.sql";
+const MIG_TERMS = "supabase/migrations/20261210120000_agency_placement_terms_v1.sql";
 const sql = read(MIG);
 const fn = (name: string): string => {
   const at = sql.indexOf(`create or replace function public.${name}(`);
@@ -106,7 +109,7 @@ describe("agency partnerships — the database keeps every rule", () => {
   it("only the LEAD forwards (owner decision 2026-11-20): the offer is the lead's, with the lead's note, audited", () => {
     const fwd = fn("forward_partner_candidate_v1");
     expect(fwd).toMatch(/if not public\.owns_company\(v_lead\) then raise exception 'not_owner'/);
-    expect(fwd).toMatch(/values\s+\(v_conn, v_share, v_lead, v_client, v_request, v_worker, 'offered', v_note, v_uid, v_pshare\)/);
+    expect(fwd).toMatch(/values\s+\(v_conn, v_share, v_lead, v_client, v_request, v_worker, 'offered', v_note, v_uid, v_pshare, v_pct\)/);
     expect(fwd).toMatch(/on conflict \(agency_company_id, request_id, worker_id\) where \(status = 'offered'\) do nothing/);
     expect(fwd).toMatch(/raise exception 'already_offered'/);
     // The partner's note is never copied into the offer: only p_note (the lead's) is.
@@ -125,9 +128,91 @@ describe("agency partnerships — the database keeps every rule", () => {
     expect(fn("end_agency_partnership_v1")).toMatch(/'revoked_partner_share_ids'/);
   });
 
-  it("names the real order: apply both migrations, then deploy at once (R2 P2-5)", () => {
+  it("names the real order, and 120000 alone leaves no way round the term", () => {
     expect(sql).not.toMatch(/Deploy the app that calls v2 only,\s*-- then apply/);
-    expect(sql).toMatch(/apply 20261210120000, then this file,\s*-- then deploy the app that calls v2 only AT ONCE/);
+    expect(sql).toMatch(/ORDER: deploy the app, then apply\n-- 20261210120000, then this file\./);
+    const REVOKE = "revoke all on function public.respond_agency_candidate_offer_v1(uuid, text, text) from public, anon, authenticated;";
+    expect(read(MIG_TERMS)).toContain(REVOKE);
+    expect(read("supabase/rollbacks/20261210120000_agency_placement_terms_v1.down.sql")).toContain(
+      "grant execute on function public.respond_agency_candidate_offer_v1(uuid, text, text) to authenticated;",
+    );
+    // The app falls back to v1 only while v2 does not exist.
+    expect(read("apps/web/lib/agency/bridge-actions.ts")).toMatch(
+      /error\.code === "PGRST202" \|\| error\.code === "42883"\)\) \{\s*\(\{ data: decided, error \} = await rpc\(supabase\)\.rpc\("respond_agency_candidate_offer_v1"/,
+    );
+  });
+
+  it("every function taken over from main is replaced only at its reviewed revision", () => {
+    expect(read(MIG_TERMS)).toMatch(/md5\(pg_get_functiondef\('public\.select_offer_candidate_v1\(uuid,text\)'/);
+    expect(sql).toMatch(/md5\(pg_get_functiondef\('public\.list_agency_offer_progress_v1\(\)'/);
+    expect(sql).toMatch(/md5\(pg_get_functiondef\('public\.list_agency_placements_v1\(\)'/);
+  });
+
+  it("a company with accepted terms can still be deleted", () => {
+    expect(read(MIG_TERMS)).not.toMatch(/on delete restrict/i);
+  });
+
+  it("before the worker's yes the lead reads nothing that says who a partner's candidate is", () => {
+    expect(sql).toMatch(/owns_company\(agency_company_id\) and not public\.offer_identity_withheld_v1\(id\)/);
+    // The client's arm stands as it was.
+    expect(sql).toMatch(/or \(public\.owns_company\(client_company_id\)\s+and exists/);
+    const withheld = fn("offer_identity_withheld_v1");
+    expect(withheld).toMatch(/owns_company\(o\.agency_company_id\)/);
+    expect(withheld).toMatch(/o\.partner_share_percent is not null/);
+    expect(withheld).toMatch(/cb\.id = o\.booking_id and cb\.status = 'accepted'/);
+    for (const name of ["list_agency_offer_progress_v1", "list_agency_placements_v1"]) {
+      const at = sql.indexOf(`function public.${name}()\nreturns`);
+      expect(at, name).toBeGreaterThan(-1);
+      const body = sql.slice(at, sql.indexOf("\n$", sql.indexOf("as $", at)));
+      expect(body, name).toMatch(/case when o\.partner_share_percent is null[\s\S]*then o\.worker_id end/);
+      expect(body, name).not.toMatch(/select o\.id, o\.request_id, o\.worker_id/);
+    }
+    // The rollback gives main's policy and lists back.
+    const down = read(DOWN);
+    expect(down).not.toContain("not public.offer_identity_withheld_v1");
+    expect(down).toMatch(/select o\.id, o\.request_id, o\.worker_id, o\.status,/);
+    expect(down).toContain("drop function if exists public.offer_identity_withheld_v1(uuid);");
+  });
+
+  it("the caps still count the candidates the lead cannot read", async () => {
+    const rows = [
+      { offerId: "a", requestId: "r", status: "offered", createdAt: "2026-12-10T10:00:00Z" },
+      { offerId: "b", requestId: "r", status: "declined", createdAt: "2026-12-10T10:00:00Z" },
+      { offerId: "c", requestId: "x", status: "offered", createdAt: "2026-12-01T10:00:00Z" },
+    ];
+    expect(withheldCounts(rows, "r", "2026-12-10T00:00:00.000Z")).toEqual({ openOnNeed: 1, last24h: 2 });
+    const client = { rpc: async () => ({ data: [{ offer_id: "a", request_id: "r", worker_id: null, offer_status: "offered", created_at: "t" }, { offer_id: "z", worker_id: "w" }], error: null }) };
+    expect((await readWithheldOffers(client))?.map((r) => r.offerId)).toEqual(["a"]);
+    expect(await readWithheldOffers({ rpc: async () => ({ data: null, error: { code: "x" } }) })).toBeNull();
+    for (const f of ["bridge-actions", "partnerships-actions"]) {
+      expect(read(`apps/web/lib/agency/${f}.ts`), f).toContain("withheldCounts(");
+    }
+  });
+
+  it("a deleted partner never turns its candidate into the lead's own, and cannot be accepted", () => {
+    expect(sql).toMatch(/check \(partner_share_id is null or partner_share_percent is not null\)/);
+    expect(fn("list_agency_commissions_v1")).toMatch(/'direct'::text as role[\s\S]{0,160}where b\.pct is null/);
+    expect(fn("respond_agency_candidate_offer_v2")).toMatch(
+      /partner_share_percent is not null and \(v_offer\.partner_share_id is not null or p_decision = 'accepted'\)/,
+    );
+  });
+
+  it("the worker is told before accepting that another organization leads the placement", () => {
+    expect(fn("list_my_partner_proposals_v1")).toMatch(/select o\.booking_id[\s\S]*o\.id = pr\.offer_id/);
+    expect(fn("list_my_partner_proposals_v1")).not.toMatch(/lead_company_id/);
+    const rows = read("apps/web/lib/booking/booking-actions.ts");
+    expect(rows).toContain('rpc("list_my_partner_proposals_v1")');
+    expect(rows).toMatch(/if \(!ledMissing\) row\.ledByOther = "unknown"/);
+    expect(read("apps/web/app/[locale]/dashboard/bookings/page.tsx")).toContain('data-testid="booking-led-by-other"');
+    const card = read("apps/web/components/app/conversation/worker-booking-action.tsx");
+    expect(card.indexOf("{leadLine}")).toBeGreaterThan(-1);
+    expect(card.indexOf("{leadLine}")).toBeLessThan(card.indexOf('phase.kind === "confirm" ? ('));
+    expect(read("apps/web/lib/capabilities/team-offer-answer.ts")).toContain('"worker.respond-booking"');
+    for (const loc of ["en", "lt", "ru", "uk", "nl", "de", "pl", "sv", "da", "et", "lv", "no"]) {
+      const b = JSON.parse(read(`apps/web/messages/${loc}.json`)).bookings as Record<string, string>;
+      expect(b.ledByOther, loc).toContain("{agency}");
+      expect(b.ledByOtherUnknown, loc).toBeTruthy();
+    }
   });
 
   it("the client sees only its own (lead) agency: no partner column is readable by signed-in callers", () => {
@@ -135,13 +220,11 @@ describe("agency partnerships — the database keeps every rule", () => {
     const grant = sql.match(/grant select \(([^)]*)\)\s+on public\.agency_candidate_offers to authenticated;/);
     expect(grant, "a column-level read grant").not.toBeNull();
     const cols = grant![1].split(",").map((c) => c.trim());
-    for (const hidden of ["created_by", "withdrawn_by", "partner_share_id"]) expect(cols).not.toContain(hidden);
-    // The lead presents a forwarded candidate as its own, so main's agency functions and its offer read
-    // policy stay exactly main's: this migration replaces none of them.
-    for (const name of ["list_agency_offer_progress_v1", "list_agency_placements_v1", "withdraw_agency_candidate_offer_v1", "submit_agency_candidate_offer_v1"]) {
+    for (const hidden of ["created_by", "withdrawn_by", "partner_share_id", "partner_share_percent"]) expect(cols).not.toContain(hidden);
+    // The lead presents a forwarded candidate as its own: main's acting functions stay exactly main's.
+    for (const name of ["withdraw_agency_candidate_offer_v1", "submit_agency_candidate_offer_v1"]) {
       expect(sql).not.toContain(`create or replace function public.${name}(`);
     }
-    expect(sql).not.toMatch(/create policy agency_candidate_offers_select/);
   });
 
   it("a partner's candidate carries the LEAD's term, and needs a live partnership to be accepted", () => {
@@ -162,16 +245,20 @@ describe("agency partnerships — the database keeps every rule", () => {
 
   it("a commission is due only on a placement and is split by the fixed share", () => {
     const c = fn("list_agency_commissions_v1");
-    expect(c).toMatch(/case when g\.started_at is not null then round\(r\.fee_amount \* r\.share \/ 100, 2\) end/);
-    expect(c).toMatch(/'lead', b\.offering, 100 - b\.pct/);
-    expect(c).toMatch(/'partner', b\.lead, b\.pct/);
+    expect(c).toMatch(/case when g\.started_at is not null then r\.due end/);
+    // Rounded ONCE, for the partner; the lead gets the rest, so the parts are the fee exactly.
+    expect(c.match(/round\(/g)).toHaveLength(1);
+    expect(c).toMatch(/round\(t\.fee_amount \* o\.partner_share_percent \/ 100, 2\) as partner_amount/);
+    expect(c).toMatch(/'lead', b\.partner, 100 - b\.pct, b\.fee_amount - b\.partner_amount/);
+    expect(c).toMatch(/'partner', b\.agency, b\.pct, b\.partner_amount/);
     expect(c).toMatch(/where public\.owns_company\(r\.me\)/);
     expect(c).not.toMatch(/\b(insert|update|delete)\b/i);
   });
 
   it("the partner never reads the client's identity, in any read", () => {
     const shape = (name: string) => /returns table \(([\s\S]*?)\)\s*language/.exec(fn(name))?.[1] ?? "";
-    expect(shape("list_partner_shared_requests_v1")).not.toMatch(/client/);
+    // The need's title is the client's own free text: it may name the client.
+    expect(shape("list_partner_shared_requests_v1")).not.toMatch(/client|title/);
     expect(shape("list_partner_candidate_proposals_v1")).not.toMatch(/client/);
   });
 
@@ -188,7 +275,9 @@ describe("agency partnerships — the database keeps every rule", () => {
     for (const name of ["propose_partner_candidate_v1", "forward_partner_candidate_v1"]) {
       const f = fn(name);
       const first = f.indexOf("insert into");
-      for (const code of ["worker_unavailable", "worker_not_discoverable", "worker_forbids_agency"]) {
+      // The ban itself is never named: the refusal is the neutral one.
+      expect(f).not.toContain("'worker_forbids_agency'");
+      for (const code of ["worker_unavailable", "worker_not_discoverable"]) {
         expect(f.indexOf(`'${code}'`), `${name} ${code}`).toBeGreaterThan(-1);
         expect(f.indexOf(`'${code}'`), `${name} ${code}`).toBeLessThan(first);
       }

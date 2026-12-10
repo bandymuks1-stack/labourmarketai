@@ -175,8 +175,8 @@ check "the lead cannot pass a need shared with ANOTHER agency" "share_not_active
 PS=$(as $L - "select share_request_with_partner_v1('$PID', '$SH');")
 checkre "the lead passes its client's need" "^[0-9a-f-]{36}$" "$PS"
 check "passing it again returns the same pass" "$PS" "$(as $L - "select share_request_with_partner_v1('$PID', '$SH');")"
-check "the partner reads the need: lead, title, country, share" "QA-SYNTHETIC Lead agency/QA-SYNTHETIC need/LT/20.00" \
-  "$(as $P - "select lead_name||'/'||title||'/'||country||'/'||partner_share_percent from list_partner_shared_requests_v1();")"
+check "the partner reads the need: lead, country, share" "QA-SYNTHETIC Lead agency/LT/20.00" \
+  "$(as $P - "select lead_name||'/'||country||'/'||partner_share_percent from list_partner_shared_requests_v1();")"
 check "the partner's read has no client column" "0" \
   "$(su "select count(*) from pg_proc p, unnest(p.proargnames) a where p.proname='list_partner_shared_requests_v1' and a like '%client%'")"
 check "a third agency reads no passed need" "0" "$(as $X - "select count(*) from list_partner_shared_requests_v1();")"
@@ -192,7 +192,7 @@ su "insert into proof_hidden_workers values ('$WP1')" >/dev/null
 check "a worker who did not choose to be discoverable cannot be proposed" "worker_not_discoverable" \
   "$(as $P - "select propose_partner_candidate_v1('$PS', '$WP1');")"
 su "delete from proof_hidden_workers; insert into proof_forbids values ('$LC', '$WP1')" >/dev/null
-check "OI-198: a worker who forbade the LEAD cannot be proposed to it" "worker_forbids_agency" \
+check "OI-198: a worker who forbade the LEAD cannot be proposed to it" "worker_unavailable" \
   "$(as $P - "select propose_partner_candidate_v1('$PS', '$WP1');")"
 su "delete from proof_forbids; insert into demand_interest_signals values ('$REQ', '$WP1', 'withdrawn')" >/dev/null
 check "a worker who withdrew from the need cannot be proposed on it" "worker_unavailable" \

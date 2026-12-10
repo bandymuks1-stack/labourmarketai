@@ -21,7 +21,6 @@ export const PARTNERSHIP_ERROR_CODES = [
   "partner_share_not_found",
   "worker_not_on_roster",
   "worker_not_discoverable",
-  "worker_forbids_agency",
   "worker_unavailable",
   "invalid_note",
   "proposal_not_open",

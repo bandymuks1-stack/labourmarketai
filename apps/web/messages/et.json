@@ -3115,6 +3115,8 @@
       "notRecordable": "Need kuupäevad kattuvad broneeringuga, mille oled juba vastu võtnud, ja seda kattuvust ei saa veel salvestada, seega võid selle pakkumise tagasi lükata või jätta selle avatuks, et ettevõte saaks kuupäevi muuta."
     },
     "proposedBy": "Pakub: {name}",
+    "ledByOther": "Sinu agentuur {agency} pakkus sind teisele organisatsioonile, kes juhib seda töölerakendamist ja suhtleb ettevõttega. Kui nõustud, saab ka see organisatsioon teada sinu nime.",
+    "ledByOtherUnknown": "Me ei saanud kontrollida, kas seda töölerakendamist juhib teine organisatsioon. Enne nõustumist laadi leht uuesti.",
     "termsChanged": "Ettevõte muutis tingimusi. Olid nõustunud: {previous}. Otsusta uute kuupäevade üle uuesti."
   },
   "adminBilling": {
@@ -8913,7 +8915,6 @@
       "already_offered": "See töötaja on sellele vajadusele juba pakutud.",
       "rate_limited": "Praegu liiga palju pakkumisi. Proovige hiljem uuesti.",
       "worker_not_discoverable": "See inimene ei ole valinud olla ettevõtetele nähtav. Ta saab selle oma privaatsusseadetes sisse lülitada.",
-      "worker_forbids_agency": "See inimene ei ole selle vajaduse jaoks saadaval.",
       "worker_unavailable": "See inimene ei ole selle vajaduse jaoks saadaval."
     },
     "proposalStatus": {

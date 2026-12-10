@@ -9889,6 +9889,8 @@
       "notRecordable": "Diese Termine überschneiden sich mit einer Buchung, die Sie bereits angenommen haben, und diese Überschneidung kann noch nicht erfasst werden – Sie können dieses Angebot ablehnen oder es offen lassen, damit das Unternehmen die Termine ändern kann."
     },
     "proposedBy": "Vorgeschlagen von {name}",
+    "ledByOther": "Ihre Agentur {agency} hat Sie einer anderen Organisation vorgeschlagen, die diese Vermittlung leitet und mit dem Unternehmen spricht. Wenn Sie zusagen, erfährt auch diese Organisation Ihren Namen.",
+    "ledByOtherUnknown": "Wir konnten nicht prüfen, ob eine andere Organisation diese Vermittlung leitet. Laden Sie die Seite neu, bevor Sie zusagen.",
     "termsChanged": "Das Unternehmen hat die Bedingungen geändert. Sie hatten zugestimmt: {previous}. Entscheiden Sie neu über die neuen Daten."
   },
   "adminReadiness": {
@@ -21613,7 +21615,6 @@
       "already_offered": "Diese Arbeitskraft ist für diesen Bedarf bereits angeboten.",
       "rate_limited": "Zu viele Angebote. Bitte später erneut versuchen.",
       "worker_not_discoverable": "Diese Person hat nicht gewählt, für Unternehmen sichtbar zu sein. Sie kann das in ihren Datenschutzeinstellungen einschalten.",
-      "worker_forbids_agency": "Diese Person ist für diesen Bedarf nicht verfügbar.",
       "worker_unavailable": "Diese Person ist für diesen Bedarf nicht verfügbar."
     },
     "proposalStatus": {

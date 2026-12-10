@@ -3115,6 +3115,8 @@
       "notRecordable": "Disse datoene overlapper en booking du allerede har godtatt, og overlappet kan ikke registreres ennå, så du kan avslå dette tilbudet eller la det stå åpent slik at bedriften kan endre datoene."
     },
     "proposedBy": "Foreslått av {name}",
+    "ledByOther": "Byrået ditt {agency} har foreslått deg til en annen organisasjon, som leder denne plasseringen og snakker med bedriften. Hvis du godtar, får også den organisasjonen vite navnet ditt.",
+    "ledByOtherUnknown": "Vi kunne ikke kontrollere om en annen organisasjon leder denne plasseringen. Last inn siden på nytt før du godtar.",
     "termsChanged": "Bedriften endret vilkårene. Du hadde godtatt: {previous}. Bestem deg på nytt for de nye datoene."
   },
   "adminBilling": {
@@ -8913,7 +8915,6 @@
       "already_offered": "Denne personen er allerede tilbudt til dette behovet.",
       "rate_limited": "For mange tilbud akkurat nå. Prøv igjen senere.",
       "worker_not_discoverable": "Denne personen har ikke valgt å være synlig for bedrifter. Det kan slås på i personverninnstillingene.",
-      "worker_forbids_agency": "Denne personen er ikke tilgjengelig for dette behovet.",
       "worker_unavailable": "Denne personen er ikke tilgjengelig for dette behovet."
     },
     "proposalStatus": {

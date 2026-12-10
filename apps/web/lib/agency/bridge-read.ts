@@ -373,7 +373,7 @@ async function readAgencyOfferProgress(): Promise<OfferProgressState> {
         (r: Record<string, unknown>): OfferProgressRow => ({
           offerId: r.offer_id as string,
           requestId: r.request_id as string,
-          workerId: r.worker_id as string,
+          workerId: typeof r.worker_id === "string" ? r.worker_id : null,
           offerStatus: r.offer_status as OfferProgressRow["offerStatus"],
           reviewStage: r.review_stage as OfferProgressRow["reviewStage"],
           createdAt: r.created_at as string,

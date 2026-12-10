@@ -9889,6 +9889,8 @@
       "notRecordable": "These dates overlap a booking you've already accepted, and that overlap can't be recorded yet, so you can decline this offer or leave it open for the company to change the dates."
     },
     "proposedBy": "Proposed by {name}",
+    "ledByOther": "Your agency {agency} proposed you to another organization, which leads this placement and deals with the company. If you accept, that organization also learns your name.",
+    "ledByOtherUnknown": "We could not check whether another organization leads this placement. Reload before you accept.",
     "termsChanged": "The company changed the terms. You had agreed to: {previous}. Decide again on the new dates."
   },
   "adminReadiness": {
@@ -21613,7 +21615,6 @@
       "already_offered": "This worker is already offered on this need.",
       "rate_limited": "Too many offers for now. Try again later.",
       "worker_not_discoverable": "This person has not chosen to be visible to companies. They can turn it on in their privacy settings.",
-      "worker_forbids_agency": "This person is not available for this need.",
       "worker_unavailable": "This person is not available for this need."
     },
     "proposalStatus": {

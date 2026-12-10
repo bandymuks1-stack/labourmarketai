@@ -497,6 +497,13 @@ function Section({
                       {t("proposedBy", { name: row.proposerName })}
                     </span>
                   ) : null}
+                  {!row.isOwner && row.ledByOther ? (
+                    <span className="text-xs text-state-warning" data-testid="booking-led-by-other">
+                      {row.ledByOther === "unknown"
+                        ? t("ledByOtherUnknown")
+                        : t("ledByOther", { agency: row.ledByOther.agencyName })}
+                    </span>
+                  ) : null}
                   {!row.isOwner && row.changedFrom ? (
                     <span className="text-xs text-state-warning" data-testid="booking-terms-changed">
                       {t("termsChanged", {

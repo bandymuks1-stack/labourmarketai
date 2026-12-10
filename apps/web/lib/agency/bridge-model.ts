@@ -70,7 +70,8 @@ export interface SharedRequestRow {
 export interface OfferProgressRow {
   readonly offerId: string;
   readonly requestId: string;
-  readonly workerId: string;
+  /** Null: a partner agency's candidate, whose worker has not accepted yet. */
+  readonly workerId: string | null;
   readonly offerStatus: OfferStatus;
   readonly reviewStage: OfferReviewStage;
   readonly createdAt: string;

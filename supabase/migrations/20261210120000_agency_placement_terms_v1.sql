@@ -62,6 +62,16 @@
 -- @plan-cache-proof: n/a — the indexes are a uniqueness rule (one current term per company) and a lookup by company id; no existing RPC filters by them
 -- ============================================================================
 
+-- select_offer_candidate_v1 is replaced below (2b): only its reviewed last definition, so nothing a
+-- later migration added to it can be lost.
+do $guard$
+begin
+  if md5(pg_get_functiondef('public.select_offer_candidate_v1(uuid,text)'::regprocedure))
+       is distinct from '112ae5ccea44413728808d248df12b00' then
+    raise exception 'select_offer_candidate_v1 is not its reviewed revision (20261209233000): re-review before applying';
+  end if;
+end $guard$;
+
 -- ── 1. The agency's placement term ─────────────────────────────────────────
 create table if not exists public.agency_placement_terms (
   id                  uuid primary key default gen_random_uuid(),
@@ -87,9 +97,12 @@ alter table public.agency_placement_terms force row level security;
 
 -- ── 2. The term an employer accepted, on the decision itself ───────────────
 alter table public.agency_candidate_offers
-  add column if not exists accepted_placement_term_id uuid references public.agency_placement_terms(id) on delete restrict,
+  add column if not exists accepted_placement_term_id uuid references public.agency_placement_terms(id),
   add column if not exists placement_term_accepted_at timestamptz;
 
+-- No ON DELETE action on purpose. An accepted term cannot be deleted while the offer stands (checked
+-- when the statement ends), and deleting a COMPANY, which cascades to both its terms and its offers,
+-- still works; a restrict action would refuse that deletion half way.
 comment on column public.agency_candidate_offers.accepted_placement_term_id is
   'The agency placement term the employer accepted when accepting this candidate (respond_agency_candidate_offer_v2). Null when the agency stated no term or the offer was not accepted.';
 
@@ -590,6 +603,10 @@ grant execute on function public.retire_agency_placement_term_v1(uuid) to authen
 revoke all on function public.respond_agency_candidate_offer_v2(uuid, text, text, uuid) from public;
 revoke all on function public.respond_agency_candidate_offer_v2(uuid, text, text, uuid) from anon;
 grant execute on function public.respond_agency_candidate_offer_v2(uuid, text, text, uuid) to authenticated;
+-- v1 decides the same offers without the term, so from the moment a term can be stated it is not
+-- callable by signed-in users; v2 (definer) still calls it as its owner. The app calls v2 and falls
+-- back to v1 only while v2 does not exist: deploy the app first, then apply, and there is no gap.
+revoke all on function public.respond_agency_candidate_offer_v1(uuid, text, text) from public, anon, authenticated;
 revoke all on function public.list_agency_suggestions_for_me_v1() from public;
 revoke all on function public.list_agency_suggestions_for_me_v1() from anon;
 grant execute on function public.list_agency_suggestions_for_me_v1() to authenticated;

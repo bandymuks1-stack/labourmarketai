@@ -9889,6 +9889,8 @@
       "notRecordable": "De här datumen överlappar en bokning som du redan har accepterat, och överlappet kan inte registreras ännu, så du kan tacka nej till erbjudandet eller låta det stå öppet så att företaget kan ändra datumen."
     },
     "proposedBy": "Föreslagen av {name}",
+    "ledByOther": "Din byrå {agency} har föreslagit dig till en annan organisation, som leder den här placeringen och talar med företaget. Om du accepterar får även den organisationen veta ditt namn.",
+    "ledByOtherUnknown": "Vi kunde inte kontrollera om en annan organisation leder den här placeringen. Ladda om sidan innan du accepterar.",
     "termsChanged": "Företaget ändrade villkoren. Du hade godkänt: {previous}. Ta ställning på nytt till de nya datumen."
   },
   "adminReadiness": {
@@ -21613,7 +21615,6 @@
       "already_offered": "Den här personen är redan erbjuden för det här behovet.",
       "rate_limited": "För många erbjudanden. Försök igen senare.",
       "worker_not_discoverable": "Den här personen har inte valt att vara synlig för företag. Det kan slås på i personens integritetsinställningar.",
-      "worker_forbids_agency": "Den här personen är inte tillgänglig för det här behovet.",
       "worker_unavailable": "Den här personen är inte tillgänglig för det här behovet."
     },
     "proposalStatus": {

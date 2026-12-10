@@ -9889,6 +9889,8 @@
       "notRecordable": "Šios datos persidengia su rezervacija, kurią jau priėmėte, o tokio persidengimo kol kas įrašyti negalima, todėl galite šį pasiūlymą atmesti arba palikti atvirą, kad įmonė galėtų pakeisti datas."
     },
     "proposedBy": "Siūlo: {name}",
+    "ledByOther": "Jūsų agentūra „{agency}“ pasiūlė jus kitai organizacijai, kuri veda šį įdarbinimą ir bendrauja su įmone. Jei sutiksite, jūsų vardą sužinos ir ta organizacija.",
+    "ledByOtherUnknown": "Nepavyko patikrinti, ar šį įdarbinimą veda kita organizacija. Prieš sutikdami įkelkite puslapį iš naujo.",
     "termsChanged": "Įmonė pakeitė sąlygas. Anksčiau sutikote: {previous}. Nuspręskite dėl naujų datų iš naujo."
   },
   "adminReadiness": {
@@ -21613,7 +21615,6 @@
       "already_offered": "Šis darbuotojas jau pasiūlytas šiam poreikiui.",
       "rate_limited": "Per daug pasiūlymų. Bandykite vėliau.",
       "worker_not_discoverable": "Šis žmogus nepasirinko būti matomas įmonėms. Tai jis gali įjungti savo privatumo nustatymuose.",
-      "worker_forbids_agency": "Šis žmogus šiam poreikiui nėra prieinamas.",
       "worker_unavailable": "Šis žmogus šiam poreikiui nėra prieinamas."
     },
     "proposalStatus": {

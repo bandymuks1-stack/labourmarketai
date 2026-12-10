@@ -24,8 +24,8 @@
 --    edit, so the share a placement was made under stays readable.
 --
 -- 2. agency_partner_request_shares. While a partnership is active, the lead may pass ONE of the
---    client needs shared with it to the partner. The partner reads only what the lead's own list
---    reads of that need (title, role, country, status) — never the client's identity. Revoking it,
+--    client needs shared with it to the partner. The partner reads only that need's role, country and
+--    status — never its title (it may name the client) and never the client's identity. Revoking it,
 --    ending the partnership, or the client unsharing / ending its connection stops it, and open
 --    offers made through it are withdrawn.
 --
@@ -51,8 +51,8 @@
 -- 5. list_agency_commissions_v1. COMMISSION LOGIC, READ-ONLY. For each accepted offer carrying an
 --    accepted placement term, the caller's agency sees its own role and part:
 --      direct  — its own candidate on its own client: 100 % of its term;
---      lead    — a partner's candidate on its client: (100 − partner share) % of its term;
---      partner — its candidate on the lead's client: partner share % of the lead's term.
+--      lead    — a partner's candidate on its client: the rest of its term after the partner's part;
+--      partner — its candidate on the lead's client: partner share % of the lead's term, rounded.
 --    The amount is DUE only on an actual placement: the worker accepted the booking and an engagement
 --    started (the chain list_agency_placements_v1 reads). Before that it is pending; after a declined
 --    or withdrawn booking it is not due. Nothing is charged, invoiced or paid by this migration.
@@ -68,8 +68,9 @@
 --    must not have forbidden the partner or the lead to propose them (OI-198, 20261210110000).
 --
 -- WHAT IS NOT DONE. No APPLIED table, policy, trigger or function body is altered or dropped, except
--- respond_agency_candidate_offer_v1's grant (R2 P2-1, below). agency_candidate_offers gains one
--- nullable column, and its signed-in read grant narrows to the columns any reader uses (§3b).
+-- the lead's read of a partner's candidate (§3c: agency_candidate_offers_select,
+-- list_agency_offer_progress_v1, list_agency_placements_v1). agency_candidate_offers gains two
+-- nullable columns, and its signed-in read grant narrows to the columns any reader uses (§3b).
 -- Replaced here are only this PR's own, unapplied objects from 20261210120000:
 -- respond_agency_candidate_offer_v2, and agency_placement_terms_select (the partner may read the
 -- lead's term its forwarded candidate was accepted under). No row is written by the migration itself.
@@ -82,6 +83,10 @@ do $$
 begin
   if to_regprocedure('public.worker_forbids_agency_v1(uuid, uuid)') is null then
     raise exception 'apply 20261210110000_worker_forbids_agency_proposals_v1 first';
+  end if;
+  if md5(pg_get_functiondef('public.list_agency_offer_progress_v1()'::regprocedure)) is distinct from '4923e6a93e3f5b1d37109d2312bdbd3a'
+     or md5(pg_get_functiondef('public.list_agency_placements_v1()'::regprocedure)) is distinct from '71d25a4197846111b25bf428c94ec443' then
+    raise exception 'list_agency_offer_progress_v1 or list_agency_placements_v1 is not its reviewed revision: re-review before applying';
   end if;
 end $$;
 
@@ -232,7 +237,16 @@ grant select (id, partner_share_id, status, offer_id, created_at, decided_at, up
 -- ── 3. The offer remembers the step it came through ────────────────────────
 alter table public.agency_candidate_offers
   add column if not exists partner_share_id uuid
-    references public.agency_partner_request_shares(id) on delete set null;
+    references public.agency_partner_request_shares(id) on delete set null,
+  -- That it CAME through a partner, and the share agreed then. Kept when the partner's company is
+  -- deleted and partner_share_id becomes null: such an offer never turns into the lead's own.
+  add column if not exists partner_share_percent numeric(5, 2)
+    check (partner_share_percent is null or (partner_share_percent > 0 and partner_share_percent < 100));
+alter table public.agency_candidate_offers
+  drop constraint if exists agency_candidate_offers_partner_share_kept;
+alter table public.agency_candidate_offers
+  add constraint agency_candidate_offers_partner_share_kept
+    check (partner_share_id is null or partner_share_percent is not null);
 
 comment on column public.agency_candidate_offers.partner_share_id is
   'Set when the lead agency forwarded a partner agency''s candidate to its client (forward_partner_candidate_v1, owner decision 2026-11-20). agency_company_id is the LEAD, which reviewed the candidate, presented it and answers to the client; the client never sees the partner. The partner is agency_partnerships.partner_company_id of this share.';
@@ -242,7 +256,7 @@ create index if not exists agency_candidate_offers_partner_share
 
 -- ── 3b. The client sees only its own agency (owner principle 2026-11-19) ────
 -- Signed-in callers read only the columns any reader uses. Not readable: created_by and withdrawn_by
--- (actor columns no reader uses) and partner_share_id (that a candidate came through a partner). Definer functions and the service role are unaffected. The four app readers
+-- (actor columns no reader uses) and partner_share_id / partner_share_percent (that a candidate came through a partner). Definer functions and the service role are unaffected. The four app readers
 -- (scouting counts, the term on an offer, the marketplace count, the conversation's offer pair) select
 -- only granted columns.
 revoke select on public.agency_candidate_offers from authenticated;
@@ -268,6 +282,157 @@ as $$
 $$;
 revoke all on function public.agency_offer_owner_v1(uuid, uuid) from public, anon, authenticated;
 
+
+-- ── 3c. The lead never reads WHO a partner's candidate is before the worker's yes ─
+-- The forwarded offer is the lead's own row, so its worker_id was readable three ways: the row
+-- itself, list_agency_offer_progress_v1 and list_agency_placements_v1. Until the worker accepted the
+-- booking the row is not the lead's to read, and both lists answer without the worker. Every other
+-- row, reader and column answers exactly as before; the client's arm is unchanged.
+create or replace function public.offer_identity_withheld_v1(p_offer_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  -- About the caller's own agency only: anyone else hears "no", so it tells a client nothing.
+  select exists (
+    select 1 from public.agency_candidate_offers o
+     where o.id = p_offer_id
+       and public.owns_company(o.agency_company_id)
+       and o.partner_share_percent is not null
+       and not exists (select 1 from public.booking_requests cb
+                        where cb.id = o.booking_id and cb.status = 'accepted'));
+$$;
+revoke all on function public.offer_identity_withheld_v1(uuid) from public;
+revoke all on function public.offer_identity_withheld_v1(uuid) from anon;
+grant execute on function public.offer_identity_withheld_v1(uuid) to authenticated;
+
+drop policy if exists agency_candidate_offers_select on public.agency_candidate_offers;
+create policy agency_candidate_offers_select on public.agency_candidate_offers for select
+  using (
+    (public.owns_company(agency_company_id) and not public.offer_identity_withheld_v1(id))
+    or (public.owns_company(client_company_id)
+        and exists (select 1 from public.agency_client_connections c
+                     where c.id = connection_id and c.status = 'active'))
+    or public.is_admin()
+  );
+
+create or replace function public.list_agency_offer_progress_v1()
+returns table (
+  offer_id     uuid,
+  request_id   uuid,
+  worker_id    uuid,
+  offer_status text,
+  review_stage text,
+  created_at   timestamptz
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select o.id, o.request_id,
+         case when o.partner_share_percent is null
+              or exists (select 1 from public.booking_requests cb
+                          where cb.id = o.booking_id and cb.status = 'accepted')
+              then o.worker_id end,
+         o.status,
+    case
+      when exists (select 1 from public.booking_requests b
+                    where b.request_id = o.request_id and b.worker_id = o.worker_id
+                      and b.status = 'accepted') then 'accepted'
+      when exists (select 1 from public.booking_requests b
+                    where b.request_id = o.request_id and b.worker_id = o.worker_id
+                      and b.status = 'proposed') then 'booking_started'
+      when exists (select 1 from public.demand_shortlist d
+                    where d.request_id = o.request_id and d.worker_id = o.worker_id
+                      and d.owner_id = (select r.profile_id from public.customer_requests r where r.id = o.request_id)
+                      and d.status = 'not_fit') then 'rejected'
+      when exists (select 1 from public.conversations cv
+                    join public.workers w on w.id = o.worker_id
+                    join public.conversation_participants cp
+                      on cp.conversation_id = cv.id and cp.profile_id = w.profile_id
+                    where cv.source_type = 'scouting' and cv.source_id = o.request_id) then 'contacted'
+      when exists (select 1 from public.demand_shortlist d
+                    where d.request_id = o.request_id and d.worker_id = o.worker_id
+                      and d.owner_id = (select r.profile_id from public.customer_requests r where r.id = o.request_id)) then 'reviewed'
+      else 'offered'
+    end as review_stage,
+    o.created_at
+    from public.agency_candidate_offers o
+    join public.agency_client_request_shares s on s.id = o.request_share_id
+    join public.agency_client_connections c on c.id = o.connection_id
+   where public.owns_company(o.agency_company_id)  -- caller = agency owner
+     and c.status = 'active'
+     and s.status = 'active'
+   order by o.created_at desc
+   limit 200;
+$$;
+
+create or replace function public.list_agency_placements_v1()
+returns table(
+  offer_id uuid,
+  request_id uuid,
+  worker_id uuid,
+  offered_at timestamptz,
+  client_decided_at timestamptz,
+  booking_status text,
+  start_date date,
+  expected_end_date date,
+  worker_decided_at timestamptz,
+  engagement_status text,
+  engagement_started_at timestamptz,
+  engagement_ended_at timestamptz,
+  assignment_status text,
+  assigned_at timestamptz,
+  assignment_ended_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path to 'public'
+as $function$
+  select o.id, o.request_id,
+         case when o.partner_share_percent is null
+              or exists (select 1 from public.booking_requests cb
+                          where cb.id = o.booking_id and cb.status = 'accepted')
+              then o.worker_id end,
+         o.created_at, o.decided_at,
+         b.status, b.start_date, b.expected_end_date,
+         (select max(e.created_at) from public.booking_request_events e
+           where e.booking_request_id = b.id and e.event_type in ('accepted', 'declined')),
+         g.status, g.started_at, g.ended_at,
+         a.status, a.assigned_at, a.ended_at
+    from public.agency_candidate_offers o
+    left join public.booking_requests b on b.id = o.booking_id
+    left join lateral (
+      select ce.status, ce.started_at, ce.ended_at
+        from public.company_worker_engagements ce
+       where ce.source_booking_id = b.id
+       order by ce.created_at desc limit 1) g on true
+    left join lateral (
+      select pa.status, pa.assigned_at, pa.ended_at
+        from public.project_worker_assignments pa
+        join public.projects p on p.id = pa.project_id
+        left join public.organizations org on org.id = p.organization_id
+       where pa.worker_id = o.worker_id
+         and (org.legacy_company_id = o.client_company_id
+              or (p.organization_id is null and p.company_id = o.client_company_id))
+         and pa.assigned_at >= coalesce(o.decided_at, o.created_at)
+       order by pa.assigned_at desc limit 1) a on true
+   where public.owns_company(o.agency_company_id)
+     and o.status = 'accepted'
+   order by o.decided_at desc nulls last
+   limit 100;
+$function$;
+
+revoke all on function public.list_agency_offer_progress_v1() from public;
+revoke all on function public.list_agency_offer_progress_v1() from anon;
+grant execute on function public.list_agency_offer_progress_v1() to authenticated;
+revoke all on function public.list_agency_placements_v1() from public;
+revoke all on function public.list_agency_placements_v1() from anon;
+grant execute on function public.list_agency_placements_v1() to authenticated;
 
 -- ── 4. Partnership: invite, accept, decline, end ───────────────────────────
 create or replace function public.invite_agency_partner_v1(
@@ -610,7 +775,7 @@ begin
   -- OI-198: the worker forbade either agency to propose them.
   if public.worker_forbids_agency_v1(v_partner, p_worker_id)
      or public.worker_forbids_agency_v1(v_lead, p_worker_id) then
-    raise exception 'worker_forbids_agency' using errcode = '22023';
+    raise exception 'worker_unavailable' using errcode = '22023';
   end if;
 
   -- A proposal, for the lead only. Proposing the same worker again on the same pass re-affirms it.
@@ -660,14 +825,15 @@ declare
   v_client  uuid;
   v_request uuid;
   v_interest text;
+  v_pct     numeric;
   v_id      uuid;
 begin
   if v_uid is null then raise exception 'Not authenticated' using errcode = '42501'; end if;
   if v_note is not null and char_length(v_note) > 500 then raise exception 'invalid_note' using errcode = '22023'; end if;
 
-  select pr.worker_id, pr.partner_share_id, p.lead_company_id, p.partner_company_id, p.id,
+  select pr.worker_id, pr.partner_share_id, p.lead_company_id, p.partner_company_id, p.id, p.partner_share_percent,
          s.id, c.id, c.client_company_id, s.request_id
-    into v_worker, v_pshare, v_lead, v_partner, v_pship, v_share, v_conn, v_client, v_request
+    into v_worker, v_pshare, v_lead, v_partner, v_pship, v_pct, v_share, v_conn, v_client, v_request
     from public.agency_partner_candidate_proposals pr
     join public.agency_partner_request_shares ps on ps.id = pr.partner_share_id
     join public.agency_partnerships p on p.id = ps.partnership_id
@@ -695,15 +861,15 @@ begin
   end if;
   if public.worker_forbids_agency_v1(v_partner, v_worker)
      or public.worker_forbids_agency_v1(v_lead, v_worker) then
-    raise exception 'worker_forbids_agency' using errcode = '22023';
+    raise exception 'worker_unavailable' using errcode = '22023';
   end if;
 
   -- One open candidate per worker and need: a worker the lead already offered is not offered twice.
   insert into public.agency_candidate_offers
     (connection_id, request_share_id, agency_company_id, client_company_id,
-     request_id, worker_id, status, note, created_by, partner_share_id)
+     request_id, worker_id, status, note, created_by, partner_share_id, partner_share_percent)
   values
-    (v_conn, v_share, v_lead, v_client, v_request, v_worker, 'offered', v_note, v_uid, v_pshare)
+    (v_conn, v_share, v_lead, v_client, v_request, v_worker, 'offered', v_note, v_uid, v_pshare, v_pct)
   on conflict (agency_company_id, request_id, worker_id) where (status = 'offered') do nothing
   returning id into v_id;
   if v_id is null then raise exception 'already_offered' using errcode = 'P0004'; end if;
@@ -826,7 +992,7 @@ begin
   -- Whose term: always agency_company_id's, the client's agency of record (for a partner's candidate
   -- that is the lead); a partner's candidate also needs its partnership and share live to be accepted.
   v_term_from := v_offer.agency_company_id;
-  if v_offer.partner_share_id is not null then
+  if v_offer.partner_share_percent is not null and (v_offer.partner_share_id is not null or p_decision = 'accepted') then
     select p.lead_company_id into v_term_from
       from public.agency_partner_request_shares ps
       join public.agency_partnerships p on p.id = ps.partnership_id
@@ -949,7 +1115,6 @@ returns table (
   partnership_id        uuid,
   lead_name             text,
   request_id            uuid,
-  title                 text,
   role_text             text,
   country               text,
   status                text,
@@ -962,7 +1127,7 @@ security definer
 set search_path = ''
 as $$
   select ps.id, p.id, coalesce(lc.display_name, lc.legal_name), s.request_id,
-         r.title, r.role_or_work_type, r.country, r.status, p.partner_share_percent, ps.created_at
+         r.role_or_work_type, r.country, r.status, p.partner_share_percent, ps.created_at
     from public.agency_partner_request_shares ps
     join public.agency_partnerships p on p.id = ps.partnership_id
     join public.companies lc on lc.id = p.lead_company_id
@@ -1054,7 +1219,8 @@ returns table (
   agency_name text,
   status      text,
   created_at  timestamptz,
-  decided_at  timestamptz
+  decided_at  timestamptz,
+  booking_id  uuid
 )
 language sql
 stable
@@ -1062,7 +1228,9 @@ security definer
 set search_path = ''
 as $$
   select pr.id, coalesce(nullif(btrim(pc.display_name), ''), nullif(btrim(pc.legal_name), ''), '-'),
-         pr.status, pr.created_at, pr.decided_at
+         pr.status, pr.created_at, pr.decided_at,
+         -- The booking it led to: the worker is told BEFORE accepting that another agency leads it.
+         (select o.booking_id from public.agency_candidate_offers o where o.id = pr.offer_id)
     from public.agency_partner_candidate_proposals pr
     join public.workers w on w.id = pr.worker_id and w.profile_id = (select auth.uid())
     join public.agency_partner_request_shares ps on ps.id = pr.partner_share_id
@@ -1099,7 +1267,8 @@ security definer
 set search_path = ''
 as $$
   with base as (
-    select o.id, coalesce(p.partner_company_id, o.agency_company_id) as offering, p.lead_company_id as lead, p.partner_share_percent as pct,
+    select o.id, o.agency_company_id as agency, p.partner_company_id as partner, o.partner_share_percent as pct,
+           round(t.fee_amount * o.partner_share_percent / 100, 2) as partner_amount,
            o.request_id, o.booking_id, o.client_company_id, o.placement_term_accepted_at,
            t.id as term_id, t.fee_amount, t.currency
       from public.agency_candidate_offers o
@@ -1110,19 +1279,20 @@ as $$
   ),
   roles as (
     -- direct: the agency's own candidate on its own client
-    select b.*, b.offering as me, 'direct'::text as role, null::uuid as counterpart, 100::numeric as share
-      from base b where b.lead is null
+    select b.*, b.agency as me, 'direct'::text as role, null::uuid as counterpart, 100::numeric as share, b.fee_amount as due
+      from base b where b.pct is null
     union all
-    -- lead: a partner's candidate on the lead's client
-    select b.*, b.lead, 'lead', b.offering, 100 - b.pct from base b where b.lead is not null
+    -- lead: a partner's candidate on the lead's client, also after the partner's company is gone. The
+    -- lead's part is the rest of the fee, so the two parts always add up to it exactly.
+    select b.*, b.agency, 'lead', b.partner, 100 - b.pct, b.fee_amount - b.partner_amount from base b where b.pct is not null
     union all
     -- partner: its candidate on the lead's client
-    select b.*, b.offering, 'partner', b.lead, b.pct from base b where b.lead is not null
+    select b.*, b.partner, 'partner', b.agency, b.pct, b.partner_amount from base b where b.pct is not null and b.partner is not null
   )
   select r.id, r.me, r.role,
          coalesce(cc.display_name, cc.legal_name),
          r.request_id, r.term_id, r.fee_amount, r.currency, r.share,
-         case when g.started_at is not null then round(r.fee_amount * r.share / 100, 2) end,
+         case when g.started_at is not null then r.due end,
          case when g.started_at is not null then 'placed'
               when bk.status in ('declined', 'withdrawn', 'expired') then 'not_placed'
               else 'pending' end,
@@ -1215,13 +1385,8 @@ grant execute on function public.withdraw_partner_candidate_v1(uuid) to authenti
 revoke all on function public.respond_agency_candidate_offer_v2(uuid, text, text, uuid) from public;
 revoke all on function public.respond_agency_candidate_offer_v2(uuid, text, text, uuid) from anon;
 grant execute on function public.respond_agency_candidate_offer_v2(uuid, text, text, uuid) to authenticated;
--- R2 P2-1: v1 decides the same offers WITHOUT the term and live-partnership
--- rules, so a signed-in caller could skip them. Only v2 (definer, which still
--- calls v1 as its owner) remains callable. ORDER (R2 P2-5): apply 20261210120000, then this file,
--- then deploy the app that calls v2 only AT ONCE. Short window between the apply and the deploy:
--- the app on main (which calls v1) gets permission denied on a client's accept/decline of an agency
--- candidate, and nothing is written (the call is refused before any change); every other path works.
-revoke all on function public.respond_agency_candidate_offer_v1(uuid, text, text) from public, anon, authenticated;
+-- v1 is already closed to signed-in callers (20261210120000). ORDER: deploy the app, then apply
+-- 20261210120000, then this file.
 revoke all on function public.list_agency_partnerships_v1() from public;
 revoke all on function public.list_agency_partnerships_v1() from anon;
 grant execute on function public.list_agency_partnerships_v1() to authenticated;

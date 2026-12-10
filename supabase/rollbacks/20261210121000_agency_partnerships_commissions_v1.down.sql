@@ -17,7 +17,7 @@ begin
   select count(*) into n_props from public.agency_partner_candidate_proposals;
   select count(*) into n_part from public.agency_partnerships;
   select count(*) into n_pass from public.agency_partner_request_shares;
-  select count(*) into n_offers from public.agency_candidate_offers where partner_share_id is not null;
+  select count(*) into n_offers from public.agency_candidate_offers where partner_share_id is not null or partner_share_percent is not null;
   if n_part > 0 or n_pass > 0 or n_offers > 0 or n_props > 0 then
     raise exception
       'ROLLBACK REFUSED: % partnership(s), % passed need(s), % partner offer(s), % proposal(s) exist.',
@@ -124,15 +124,134 @@ drop function if exists public.decline_agency_partnership_v1(uuid);
 drop function if exists public.accept_agency_partnership_v1(uuid, uuid);
 drop function if exists public.invite_agency_partner_v1(uuid, text, numeric);
 
+-- §3c: the offer read policy and the two agency lists, verbatim as before this migration.
+drop policy if exists agency_candidate_offers_select on public.agency_candidate_offers;
+create policy agency_candidate_offers_select on public.agency_candidate_offers for select
+  using (
+    public.owns_company(agency_company_id)
+    or (public.owns_company(client_company_id)
+        and exists (select 1 from public.agency_client_connections c
+                     where c.id = connection_id and c.status = 'active'))
+    or public.is_admin()
+  );
+
+create or replace function public.list_agency_offer_progress_v1()
+returns table (
+  offer_id     uuid,
+  request_id   uuid,
+  worker_id    uuid,
+  offer_status text,
+  review_stage text,
+  created_at   timestamptz
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select o.id, o.request_id, o.worker_id, o.status,
+    case
+      when exists (select 1 from public.booking_requests b
+                    where b.request_id = o.request_id and b.worker_id = o.worker_id
+                      and b.status = 'accepted') then 'accepted'
+      when exists (select 1 from public.booking_requests b
+                    where b.request_id = o.request_id and b.worker_id = o.worker_id
+                      and b.status = 'proposed') then 'booking_started'
+      when exists (select 1 from public.demand_shortlist d
+                    where d.request_id = o.request_id and d.worker_id = o.worker_id
+                      and d.owner_id = (select r.profile_id from public.customer_requests r where r.id = o.request_id)
+                      and d.status = 'not_fit') then 'rejected'
+      when exists (select 1 from public.conversations cv
+                    join public.workers w on w.id = o.worker_id
+                    join public.conversation_participants cp
+                      on cp.conversation_id = cv.id and cp.profile_id = w.profile_id
+                    where cv.source_type = 'scouting' and cv.source_id = o.request_id) then 'contacted'
+      when exists (select 1 from public.demand_shortlist d
+                    where d.request_id = o.request_id and d.worker_id = o.worker_id
+                      and d.owner_id = (select r.profile_id from public.customer_requests r where r.id = o.request_id)) then 'reviewed'
+      else 'offered'
+    end as review_stage,
+    o.created_at
+    from public.agency_candidate_offers o
+    join public.agency_client_request_shares s on s.id = o.request_share_id
+    join public.agency_client_connections c on c.id = o.connection_id
+   where public.owns_company(o.agency_company_id)  -- caller = agency owner
+     and c.status = 'active'
+     and s.status = 'active'
+   order by o.created_at desc
+   limit 200;
+$$;
+
+create or replace function public.list_agency_placements_v1()
+returns table(
+  offer_id uuid,
+  request_id uuid,
+  worker_id uuid,
+  offered_at timestamptz,
+  client_decided_at timestamptz,
+  booking_status text,
+  start_date date,
+  expected_end_date date,
+  worker_decided_at timestamptz,
+  engagement_status text,
+  engagement_started_at timestamptz,
+  engagement_ended_at timestamptz,
+  assignment_status text,
+  assigned_at timestamptz,
+  assignment_ended_at timestamptz
+)
+language sql
+stable
+security definer
+set search_path to 'public'
+as $function$
+  select o.id, o.request_id, o.worker_id, o.created_at, o.decided_at,
+         b.status, b.start_date, b.expected_end_date,
+         (select max(e.created_at) from public.booking_request_events e
+           where e.booking_request_id = b.id and e.event_type in ('accepted', 'declined')),
+         g.status, g.started_at, g.ended_at,
+         a.status, a.assigned_at, a.ended_at
+    from public.agency_candidate_offers o
+    left join public.booking_requests b on b.id = o.booking_id
+    left join lateral (
+      select ce.status, ce.started_at, ce.ended_at
+        from public.company_worker_engagements ce
+       where ce.source_booking_id = b.id
+       order by ce.created_at desc limit 1) g on true
+    left join lateral (
+      select pa.status, pa.assigned_at, pa.ended_at
+        from public.project_worker_assignments pa
+        join public.projects p on p.id = pa.project_id
+        left join public.organizations org on org.id = p.organization_id
+       where pa.worker_id = o.worker_id
+         and (org.legacy_company_id = o.client_company_id
+              or (p.organization_id is null and p.company_id = o.client_company_id))
+         and pa.assigned_at >= coalesce(o.decided_at, o.created_at)
+       order by pa.assigned_at desc limit 1) a on true
+   where public.owns_company(o.agency_company_id)
+     and o.status = 'accepted'
+   order by o.decided_at desc nulls last
+   limit 100;
+$function$;
+
+revoke all on function public.list_agency_offer_progress_v1() from public;
+revoke all on function public.list_agency_offer_progress_v1() from anon;
+grant execute on function public.list_agency_offer_progress_v1() to authenticated;
+revoke all on function public.list_agency_placements_v1() from public;
+revoke all on function public.list_agency_placements_v1() from anon;
+grant execute on function public.list_agency_placements_v1() to authenticated;
+
+drop function if exists public.offer_identity_withheld_v1(uuid);
+
 -- Owner principle 2026-11-19 (§3b): the full read grant back, the internal helper dropped.
 drop function if exists public.agency_offer_owner_v1(uuid, uuid);
 grant select on public.agency_candidate_offers to authenticated;
 
--- R2 P2-1: v1 callable again, exactly as on main.
-grant execute on function public.respond_agency_candidate_offer_v1(uuid, text, text) to authenticated;
-
 drop index if exists public.agency_candidate_offers_partner_share;
-alter table public.agency_candidate_offers drop column if exists partner_share_id;
+alter table public.agency_candidate_offers
+  drop constraint if exists agency_candidate_offers_partner_share_kept,
+  drop column if exists partner_share_percent,
+  drop column if exists partner_share_id;
 drop table if exists public.agency_partner_candidate_proposals;
 drop table if exists public.agency_partner_request_shares;
 drop table if exists public.agency_partnerships;

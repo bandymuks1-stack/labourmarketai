@@ -719,6 +719,12 @@ export interface BookingRow {
    *  2026-09-28), read through booking_proposer_names_v1 for parties only.
    *  Null while the read is not installed or the booking has no organization. */
   proposerName: string | null;
+  /** The worker's agency proposed them through ANOTHER organization, which
+   *  leads the placement and learns the worker's name once they accept: told
+   *  before the answer, so the consent is informed. `agencyName` is the
+   *  worker's own agency; the other is not named. "unknown" = the read
+   *  failed. Null: no other organization (or the read is not installed). */
+  ledByOther: { agencyName: string } | "unknown" | null;
   /** The ACCEPTED terms this open proposal replaced — set only while the
    *  worker is asked again after the company changed an accepted booking. */
   changedFrom: { startDate: string | null; expectedEndDate: string | null } | null;
@@ -866,6 +872,7 @@ async function readMyBookings(
       responseDeadlineDate:
         typeof r.response_deadline_date === "string" ? r.response_deadline_date : null,
       proposerName: null,
+      ledByOther: null,
       changedFrom: null,
     };
     if (row.isOwner) outgoing.push(row);
@@ -892,7 +899,7 @@ async function attachProposerAndChangedTerms(
   if (incoming.length === 0) return;
   const ids = incoming.slice(0, 50).map((r) => r.id);
   const reopenedIds = incoming.filter((r) => r.status === "proposed").map((r) => r.id);
-  const [names, events] = await Promise.all([
+  const [names, events, led] = await Promise.all([
     asAny(supabase).rpc("booking_proposer_names_v1", { p_booking_ids: ids }),
     reopenedIds.length > 0
       ? asAny(supabase)
@@ -902,8 +909,26 @@ async function attachProposerAndChangedTerms(
           .eq("to_status", "proposed")
           .order("created_at", { ascending: false })
       : Promise.resolve({ data: [], error: null }),
+    reopenedIds.length > 0
+      ? asAny(supabase).rpc("list_my_partner_proposals_v1")
+      : Promise.resolve({ data: [], error: null }),
   ]);
   const byId = new Map(incoming.map((r) => [r.id, r]));
+  // PGRST202 / 42883: the cooperation migration (20261210121000) is not
+  // applied, so no such placement can exist. Any other failure is UNKNOWN.
+  const ledMissing = led.error?.code === "PGRST202" || led.error?.code === "42883";
+  for (const id of reopenedIds) {
+    const row = byId.get(id);
+    if (!row) continue;
+    if (led.error) {
+      if (!ledMissing) row.ledByOther = "unknown";
+      continue;
+    }
+    const through = ((led.data ?? []) as { booking_id?: string | null; agency_name?: string | null }[]).find(
+      (p) => p.booking_id === id,
+    );
+    if (through) row.ledByOther = { agencyName: through.agency_name ?? "-" };
+  }
   if (!names.error) {
     for (const n of (names.data ?? []) as { booking_id: string; organization_name: string | null }[]) {
       const row = byId.get(n.booking_id);

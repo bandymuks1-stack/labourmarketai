@@ -23,7 +23,6 @@ export type PassedToMe = {
   readonly partnershipId: string;
   readonly leadName: string;
   readonly requestId: string;
-  readonly title: string;
   readonly roleText: string | null;
   readonly country: string | null;
   readonly partnerSharePercent: number;
@@ -82,7 +81,6 @@ export async function readAgencyCooperation(): Promise<AgencyCooperation> {
           partnershipId: pid,
           leadName: typeof r.lead_name === "string" ? r.lead_name : "",
           requestId: req,
-          title: typeof r.title === "string" ? r.title : "",
           roleText: typeof r.role_text === "string" ? r.role_text : null,
           country: typeof r.country === "string" ? r.country : null,
           partnerSharePercent: share,

@@ -9889,6 +9889,8 @@
       "notRecordable": "Te daty pokrywają się z już zaakceptowaną rezerwacją, a takiego nakładania się nie można jeszcze zapisać, więc mogą Państwo odrzucić tę ofertę albo zostawić ją otwartą, aby firma mogła zmienić daty."
     },
     "proposedBy": "Proponuje: {name}",
+    "ledByOther": "Twoja agencja {agency} zaproponowała Cię innej organizacji, która prowadzi to zatrudnienie i rozmawia z firmą. Jeśli się zgodzisz, ta organizacja również pozna Twoje imię i nazwisko.",
+    "ledByOtherUnknown": "Nie udało się sprawdzić, czy to zatrudnienie prowadzi inna organizacja. Odśwież stronę, zanim się zgodzisz.",
     "termsChanged": "Firma zmieniła warunki. Wcześniej zgodzili się Państwo na: {previous}. Proszę zdecydować ponownie co do nowych dat."
   },
   "adminReadiness": {
@@ -21613,7 +21615,6 @@
       "already_offered": "Ten pracownik jest już zaproponowany do tej potrzeby.",
       "rate_limited": "Zbyt wiele ofert. Proszę spróbować później.",
       "worker_not_discoverable": "Ta osoba nie zdecydowała się być widoczna dla firm. Może to włączyć w ustawieniach prywatności.",
-      "worker_forbids_agency": "Ta osoba nie jest dostępna dla tej potrzeby.",
       "worker_unavailable": "Ta osoba nie jest dostępna dla tej potrzeby."
     },
     "proposalStatus": {

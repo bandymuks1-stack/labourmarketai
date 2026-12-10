@@ -547,6 +547,12 @@ async function loadBookingOffers(
               ? [b.startDate, b.expectedEndDate].filter(Boolean).join(" — ")
               : null,
           proposerLine: b.proposerName ? tBookings("proposedBy", { name: b.proposerName }) : null,
+          leadLine:
+            b.ledByOther === "unknown"
+              ? tBookings("ledByOtherUnknown")
+              : b.ledByOther
+                ? tBookings("ledByOther", { agency: b.ledByOther.agencyName })
+                : null,
           startDate: b.startDate ?? null,
           changedLine: b.changedFrom
             ? tBookings("termsChanged", {

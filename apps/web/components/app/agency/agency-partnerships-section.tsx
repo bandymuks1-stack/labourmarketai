@@ -107,7 +107,7 @@ export async function AgencyPartnershipsSection({
   const activeLead = partnerships.filter((p) => p.side === "lead" && p.status === "active");
   const titleByShare = new Map(sharedNeeds.map((n) => [n.shareId, n.title]));
   const titleByRequest = new Map<string, string>([
-    ...passedToMe.map((n) => [n.requestId, n.title] as const),
+    ...passedToMe.map((n) => [n.requestId, n.roleText ?? "—"] as const),
     ...sharedNeeds.map((n) => [n.requestId, n.title] as const),
   ]);
   const partnerNameById = new Map(partnerships.map((p) => [p.id, p.partnerName ?? ""]));
@@ -290,7 +290,7 @@ export async function AgencyPartnershipsSection({
                 className="flex flex-col gap-2 rounded-md border border-ink-500 bg-ink-800/40 p-3"
                 data-testid={`agency-partnership-need-${n.partnerShareId}`}
               >
-                <p className="text-sm font-semibold text-text-primary">{n.title}</p>
+                <p className="text-sm font-semibold text-text-primary">{[n.roleText ?? "—", n.country].filter(Boolean).join(" · ")}</p>
                 <p className="text-sm text-text-secondary">
                   {t("passedToMe.from", { agency: n.leadName, percent: percent(n.partnerSharePercent, locale) })}
                 </p>

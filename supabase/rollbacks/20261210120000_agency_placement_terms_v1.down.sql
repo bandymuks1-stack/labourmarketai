@@ -173,6 +173,8 @@ drop function if exists public.select_offer_candidate_v2(uuid, text, uuid);
 drop function if exists public.join_suggested_agency_v1(uuid, text);
 drop function if exists public.list_agency_suggestions_for_me_v1();
 drop function if exists public.respond_agency_candidate_offer_v2(uuid, text, text, uuid);
+-- v1 callable again, exactly as on main.
+grant execute on function public.respond_agency_candidate_offer_v1(uuid, text, text) to authenticated;
 drop function if exists public.retire_agency_placement_term_v1(uuid);
 drop function if exists public.set_agency_placement_term_v1(uuid, numeric, text, text, text, text);
 
