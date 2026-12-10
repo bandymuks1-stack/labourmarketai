@@ -30,6 +30,7 @@ vi.mock("@/lib/billing/subscription-store", () => ({
   markWebhookFailed: vi.fn(),
   upsertSubscription: vi.fn(),
   applyInvoicePayment: vi.fn(),
+  readSubscriptionState: vi.fn(async () => ({ status: "none" })),
 }));
 // Billing safety v1: the route also books the server-side checkout operation
 // (checkout.session.completed / expired). Mocked so no service-role client is

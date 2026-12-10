@@ -75,6 +75,28 @@ describe("OPTION B - recovery capability flag", () => {
   });
 });
 
+describe("every paid organization plan is found (START, BUSINESS, PREMIUM)", () => {
+  it.each(["company_business", "company_premium"])("a %s subscription is refreshed, not reported missing", async (plan) => {
+    scoped.mockImplementation(async (i) =>
+      i.planKey === plan
+        ? { status: "found", row: { providerSubscriptionId: "sub_big", status: "incomplete", testMode: false } }
+        : { status: "none" });
+    expect(await refreshMyBillingStatus()).toMatchObject({ http: 200 });
+    expect(reconcile).toHaveBeenCalledWith(expect.objectContaining({ stripeSubscriptionId: "sub_big" }));
+    expect(customer).not.toHaveBeenCalled();
+  });
+  it("an ended START row never hides a live BUSINESS one", async () => {
+    scoped.mockImplementation(async (i) =>
+      i.planKey === "company_pilot"
+        ? { status: "found", row: { providerSubscriptionId: "sub_old", status: "cancelled", testMode: false } }
+        : i.planKey === "company_business"
+          ? { status: "found", row: { providerSubscriptionId: "sub_new", status: "active", testMode: false } }
+          : { status: "none" });
+    await refreshMyBillingStatus();
+    expect(reconcile).toHaveBeenCalledWith(expect.objectContaining({ stripeSubscriptionId: "sub_new" }));
+  });
+});
+
 describe("subject binding - the client never chooses anything", () => {
   it("reconciles the workspace's OWN stored subscription with the server-resolved subject", async () => {
     const r = await refreshMyBillingStatus();
