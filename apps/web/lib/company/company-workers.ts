@@ -3,6 +3,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
+import { gatePlanCap } from "@/lib/billing/plan-caps-gate";
+import { planCapRefusal, type PlanCapRefusal } from "@/lib/billing/plan-caps-core";
 import { validateOperationsRoleAssignment } from "@/lib/operations/assign-operations-role";
 import type { ProfessionEntry } from "@/lib/worker/self-declared-profession";
 import type { SetJournalReviewOutcome } from "@/lib/operations/journal-review-actions";
@@ -95,6 +97,8 @@ export type InviteCompanyWorkerResult =
         | "invalid_email";
     }
   | { kind: "needs-migration" }
+  /** FN-7.15: the organization's plan has no room for one more person. */
+  | ({ kind: "over-plan-cap" } & PlanCapRefusal)
   | { kind: "error"; message: string };
 
 /** The roster read's own bound. A caller that derives "everyone" from the
@@ -324,11 +328,26 @@ export async function inviteCompanyWorker(
   companyId: string,
   email: string,
   note: string | null,
+  organizationId?: string | null,
 ): Promise<InviteCompanyWorkerResult> {
   const supabase = await createClient();
   const trimmed = email.trim();
   if (trimmed.length === 0) {
     return { kind: "ok", outcome: "invalid_email" };
+  }
+  // FN-7.15: a pending worker invitation is a person the organization
+  // manages, so the plan's people cap is checked BEFORE it is written.
+  // Nothing already on the roster is touched; only this addition is refused.
+  if (organizationId) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { kind: "ok", outcome: "not_owner" };
+    const room = await gatePlanCap(
+      { supabase, userId: user.id, organizationId },
+      "organization_people",
+    );
+    if (!room.allowed) return { kind: "over-plan-cap", ...planCapRefusal(room) };
   }
   const { data, error } = await asAny(supabase).rpc("invite_company_worker", {
     p_company_id: companyId,

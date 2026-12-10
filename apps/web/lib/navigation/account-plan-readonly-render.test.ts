@@ -59,7 +59,6 @@ vi.mock("@/lib/billing/config", () => ({
   getBillingConfig: () => ({ state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" }),
   getBillingConfigFor: () => ({ state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" }),
   billingTrialEnabled: () => true,
-  billingPilotPassEnabled: () => false,
   billingStripeTaxEnabled: () => false,
 }));
 vi.mock("@/lib/billing/effective-entitlements", () => ({
