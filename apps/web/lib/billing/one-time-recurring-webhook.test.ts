@@ -67,6 +67,8 @@ vi.mock("@/lib/billing/subscription-store", () => ({
   readSubscriptionState: vi.fn(async () => ({ status: "none" })),
   markWebhookReview: vi.fn(),
 }));
+// The sale record has its own tests (sale-records, sale-record-durability).
+vi.mock("@/lib/billing/sale-record-apply", () => ({ recordSaleFromEvent: vi.fn(async () => ({ kind: "skipped", reason: "test" })) }));
 vi.mock("@/lib/billing/checkout-operations-store", () => ({
   completeCheckoutOperationBySession: vi.fn(async () => "ok"),
   expireCheckoutOperationBySession: vi.fn(async () => "ok"),

@@ -65,9 +65,9 @@
 --     those are ever relaxed for repeatable add-ons.
 --
 -- RLS / GRANTS (steps 7 + 8): billing_customers keeps its policy.
--- billing_subscriptions SELECT is TIGHTENED: the payer of an ORGANIZATION's
--- subscription reads that row only while an active owner/admin of it
--- (org_owner_admin_v1); a former member loses it. Personal rows unchanged.
+-- billing_subscriptions keeps its policy too: a person still reads, exports
+-- (lib/privacy/export-data runs under their own RLS) and can cancel the
+-- subscriptions they started themself.
 -- Their existing table grants already cover the new columns. The ONLY new table is billing_sale_records
 -- (section SALE RECORDS below): RLS on, admin SELECT, explicit narrow grants
 -- (service_role SELECT + INSERT only), one erasure registry row for owner_id.
@@ -77,6 +77,13 @@
 -- for a one-time purchase, which no product sells today. Apply before any
 -- one-time product is made sellable.
 --
+-- ROLLBACK LIMITS (honest): the CODE can be rolled back at any time, the
+-- previous build works on this schema. The SCHEMA can be rolled back only
+-- until the first real use: one organization customer (the first checkout
+-- after the apply) or one sale record makes the down file refuse, because
+-- dropping them would lose customer mappings and 10-year VAT records. After
+-- that, fix forward.
+--
 -- ROLLBACK: supabase/rollbacks/20261209210000_billing_subject_customers_one_time_v1.down.sql
 -- (refuses while 'profile' / 'organization' customer rows or one-time rows
 -- other than the retired pilot passes exist).
@@ -85,15 +92,15 @@
 -- @plan-cache-proof: n/a — unique/partial indexes for integrity on billing tables plus two plain indexes on a NEW table (empty at apply) read only by the service-role OSS total; no RPC or SQL function reads any of them.
 
 begin;
+-- Never queue behind a long transaction: with the locks not free in 5 seconds
+-- the apply fails with nothing changed, and is simply run again.
+set local lock_timeout = '5s';
 
 do $$
 begin
   if to_regclass('public.billing_customers') is null
      or to_regclass('public.billing_subscriptions') is null then
     raise exception 'billing tables missing — 20260613200000 expected before this migration';
-  end if;
-  if to_regprocedure('public.org_owner_admin_v1(uuid)') is null then
-    raise exception 'PRECONDITION: public.org_owner_admin_v1(uuid) is missing (migration 20260817140000)';
   end if;
 end $$;
 
@@ -149,17 +156,6 @@ comment on column public.billing_customers.subject_type is
 comment on column public.billing_customers.organization_id is
   'organizations.id of an organization-subject customer; NULL otherwise. No FK '
   'on purpose: a deleted organization''s mapping is never folded into a person''s scope.';
-
--- A former member who once paid must not keep reading the organization's
--- subscription. Strictly narrower than the policy it replaces.
-drop policy if exists billing_subscriptions_select on public.billing_subscriptions;
-create policy billing_subscriptions_select on public.billing_subscriptions
-  for select to authenticated
-  using (
-    (owner_id = auth.uid()
-      and (origin_organization_id is null or public.org_owner_admin_v1(organization_id)))
-    or public.is_admin()
-  );
 
 -- ── STEP 8 ────────────────────────────────────────────────────────────────
 alter table public.billing_subscriptions
@@ -388,5 +384,4 @@ commit;
 --     drop column if exists organization_id,
 --     drop column if exists subject_type;
 --   alter table public.billing_customers alter column owner_id set not null;
---   -- billing_subscriptions_select back to owner_id = auth.uid() or is_admin()
 -- ════════════════════════════════════════════════════════════════════════

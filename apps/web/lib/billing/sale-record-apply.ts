@@ -27,8 +27,8 @@ import { insertSaleRecord, readOssRunningTotal, type SaleInsertResult } from "@/
  *     sale (subscription sessions are never recorded here: their invoice is).
  * Every other event: "skipped".
  *
- * ADDITIVE ONLY: it never changes the event's outcome. It never throws; the
- * route logs a failure and the organization webhook answers exactly as before.
+ * The subscription is already applied when this runs. A record that could not
+ * be stored makes the route answer 500, so Stripe delivers the event again.
  * Its reads (card country, VIES, the OSS total) are bounded and optional.
  */
 export interface SaleRecordDeps {

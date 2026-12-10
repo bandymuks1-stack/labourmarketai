@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { matchTeamToNeed } from "./match-team-v1";
 import {
+  acceptStep,
   offerRefusalOf,
   offerToTeamMatchInput,
   parseHandOffResult,
@@ -10,6 +11,7 @@ import {
   parseReceivedOffer,
   parseSentOffer,
   summarizeTeamMatch,
+  type OfferTermsVersion,
 } from "./team-offer-model";
 
 const RAW = {
@@ -163,5 +165,25 @@ describe("other rows and results", () => {
     expect(offerRefusalOf({ code: "PGRST202", message: "function not found" })).toBe("needs_migration");
     expect(offerRefusalOf({ code: "XX000", message: "boom" })).toBe("error");
     expect(offerRefusalOf(null)).toBe("error");
+  });
+});
+
+describe("acceptStep — nobody agrees to terms they have not seen", () => {
+  const v = (version: number, status: "proposed" | "superseded", mine: boolean) =>
+    ({ version, status, mine }) as unknown as OfferTermsVersion;
+
+  it("no open version: the answer is sent with none", () => {
+    expect(acceptStep([], undefined)).toEqual({ kind: "send", expectedVersion: null });
+    expect(acceptStep([v(1, "superseded", false)], 1)).toEqual({ kind: "send", expectedVersion: null });
+  });
+  it("the other side's version: shown first, then agreed by its number", () => {
+    expect(acceptStep([v(1, "proposed", false)], undefined)).toEqual({ kind: "show", version: 1 });
+    expect(acceptStep([v(1, "proposed", false)], 1)).toEqual({ kind: "send", expectedVersion: 1 });
+  });
+  it("a newer version than the one on screen is shown, never agreed to", () => {
+    expect(acceptStep([v(2, "proposed", false), v(1, "superseded", false)], 1)).toEqual({ kind: "show", version: 2 });
+  });
+  it("my own open version waits for the other side", () => {
+    expect(acceptStep([v(1, "proposed", true)], 1)).toEqual({ kind: "await" });
   });
 });

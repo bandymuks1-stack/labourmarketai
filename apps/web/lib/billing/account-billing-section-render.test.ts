@@ -90,10 +90,16 @@ vi.mock("@/lib/billing/portal-customer", () => ({
   findOrganizationPortalCustomer: vi.fn(async () =>
     portal.found ? { status: "found", customerId: "cus_payer" } : { status: "absent" },
   ),
-  findPayerPortalCustomer: vi.fn(async () =>
+  portalCustomerAccess: vi.fn(async () => portal.access),
+}));
+vi.mock("@/lib/billing/customer-store", () => ({
+  findBillingCustomer: vi.fn(async () =>
     portal.payer ? { status: "found", customerId: "cus_payer" } : { status: "absent" },
   ),
-  portalCustomerAccess: vi.fn(async () => portal.access),
+}));
+const cancelOnly = vi.hoisted(() => ({ list: [] as { id: string; planKey: string; providerSubscriptionId: string }[] }));
+vi.mock("@/lib/billing/own-subscription-cancel", () => ({
+  listCancelOnlySubscriptions: vi.fn(async () => ({ status: "ok", subscriptions: cancelOnly.list })),
 }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -459,5 +465,19 @@ describe("cancelled at period end (registry 7.18, 2026-10-21)", () => {
     paidUntil("2026-11-21T10:00:00Z");
     state.ent = { ...state.ent, active: false, subscriptionStatus: "cancelled" };
     expect(await render(null)).not.toContain('data-testid="account-billing-ends-on"');
+  });
+});
+
+describe("a payer who left the organization", () => {
+  it("gets a cancel-only button for their own subscription: no portal, no provider id", async () => {
+    cancelOnly.list = [{ id: "row-1", planKey: "company_pilot", providerSubscriptionId: "sub_secret" }];
+    try {
+      const html = await render(null);
+      expect(html).toContain('data-testid="billing-cancel-own"');
+      expect(html).not.toContain("sub_secret");
+    } finally {
+      cancelOnly.list = [];
+    }
+    expect(await render(null)).not.toContain('data-testid="billing-cancel-own"');
   });
 });

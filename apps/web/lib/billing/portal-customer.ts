@@ -15,9 +15,10 @@ import { findBillingCustomer, type CustomerLookup } from "@/lib/billing/customer
  * member who does not pay must not. A new plan sits on the organization's OWN
  * Stripe customer; an older one sits on its PAYER's, which may carry several
  * organizations' subscriptions. A customer is opened only when EVERY stored
- * subscription on it is one the caller may manage, or when the caller PAYS
- * every one of them that still bills: whoever pays can always cancel what
- * they pay for, also after losing a role or leaving the organization.
+ * subscription on it is one the caller may manage, or when it is the caller's
+ * OWN customer and they pay every one of them. Whoever started a subscription
+ * on an organization's customer and has left may only cancel it
+ * (own-subscription-cancel.ts).
  *
  * Every id is server-resolved; nothing here comes from a request. Read-only,
  * and an unreadable answer is never a permission.
@@ -31,10 +32,6 @@ function admin(): any {
 const CUSTOMER_ID = /^cus_[a-zA-Z0-9]+$/;
 /** Statuses that bill or may still bill: the subscription there is to manage. */
 const LIVE = new Set(["active", "trialing", "past_due", "unpaid", "incomplete"]);
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const bills = (r: any): boolean =>
-  LIVE.has(String(r.status)) && String(r.provider_subscription_id ?? "").startsWith("sub_");
 
 /** The customer behind the organization's own subscription: a live one first, else the newest. */
 export async function findOrganizationPortalCustomer(
@@ -62,40 +59,6 @@ export async function findOrganizationPortalCustomer(
   }
 }
 
-/**
- * The customer behind what this PERSON pays for: their live subscriptions
- * first (one still renewing before one already ending; the acting
- * organization's before another's), whichever customer those sit on, else the
- * person's own stored customer. `portalCustomerAccess` still decides.
- */
-export async function findPayerPortalCustomer(
-  userId: string,
-  testMode: boolean,
-  actingOrganizationId: string | null = null,
-): Promise<CustomerLookup | { status: "error" }> {
-  try {
-    const { data, error } = await admin()
-      .from("billing_subscriptions")
-      .select("provider_customer_id, provider_subscription_id, status, organization_id, cancel_at_period_end")
-      .eq("provider", "stripe")
-      .eq("owner_id", userId)
-      .eq("test_mode", testMode)
-      .order("updated_at", { ascending: false })
-      .limit(50);
-    if (error) return { status: "error" };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const live = ((data ?? []) as any[]).filter(bills).filter((r) => CUSTOMER_ID.test(String(r.provider_customer_id ?? "")));
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const rank = (r: any) =>
-      (actingOrganizationId && r.organization_id === actingOrganizationId ? 0 : 2) + (r.cancel_at_period_end ? 1 : 0);
-    const best = live.sort((a, b) => rank(a) - rank(b))[0];
-    if (best) return { status: "found", customerId: String(best.provider_customer_id) };
-    return await findBillingCustomer(userId);
-  } catch {
-    return { status: "error" };
-  }
-}
-
 export type PortalCustomerAccess = "allowed" | "refused" | "error";
 
 export async function portalCustomerAccess(input: {
@@ -106,7 +69,7 @@ export async function portalCustomerAccess(input: {
   try {
     const { data, error } = await admin()
       .from("billing_subscriptions")
-      .select("owner_id, organization_id, origin_organization_id, provider_subscription_id, status")
+      .select("owner_id, organization_id, origin_organization_id")
       .eq("provider", "stripe")
       .eq("provider_customer_id", input.customerId)
       .eq("test_mode", input.testMode)
@@ -115,9 +78,13 @@ export async function portalCustomerAccess(input: {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const rows = (data ?? []) as any[];
     if (rows.length > 200) return "error";
-    if (rows.length > 0 && rows.every((r) => r.owner_id === input.caller.userId)) return "allowed";
-    const live = rows.filter(bills);
-    if (live.length > 0 && live.every((r) => r.owner_id === input.caller.userId)) return "allowed";
+    if (rows.length > 0 && rows.every((r) => r.owner_id === input.caller.userId)) {
+      // The caller's OWN customer only: an organization's customer also shows
+      // its cards, billing data and everybody's invoices, and `owner_id` says
+      // who once started the checkout, not who may see that.
+      const own = await findBillingCustomer(input.caller.userId);
+      if (own.status === "found" && own.customerId === input.customerId) return "allowed";
+    }
     const organizations = new Set<string>();
     for (const r of rows) {
       const org = r.organization_id ?? r.origin_organization_id;

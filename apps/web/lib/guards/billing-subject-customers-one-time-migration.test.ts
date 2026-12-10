@@ -33,13 +33,13 @@ describe("migration 20261209210000 — per-subject customers + one-time purchase
     expect(code).toMatch(/owner_id\s+uuid references public\.profiles\(id\) on delete set null/);
   });
 
-  it("step 7: an organization's customer is no person's row; a former member stops reading its subscription", () => {
+  it("step 7: an organization's customer is no person's row; the existing reading policies stay as they are", () => {
     expect(code).toMatch(/subject_type = 'organization' and organization_id is not null and owner_id is null/);
     expect(code).toMatch(/organization_id is null and owner_id is not null/);
-    expect(code).toMatch(/owner_id = auth\.uid\(\)\s+and \(origin_organization_id is null or public\.org_owner_admin_v1\(organization_id\)\)/);
+    expect(code.match(/create policy \w+/g)).toEqual(["create policy billing_sale_records_select"]);
+    expect(code).toMatch(/begin;\s+set local lock_timeout = '5s';/);
     const down = readFileSync(join(ROOT, "rollbacks", `${NAME}.down.sql`), "utf8");
     expect(down).toMatch(/alter column owner_id set not null/);
-    expect(down).toMatch(/using \(owner_id = auth\.uid\(\) or public\.is_admin\(\)\)/);
   });
 
   it("step 8: kind, one-time shape, session + payment idempotency, one active row per subject+product", () => {

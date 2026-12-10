@@ -153,7 +153,9 @@ export type RetrieveChargeCustomerResult =
 
 export type CheckoutSessionResult =
   | { ok: true; url: string; sessionId: string; testMode: boolean }
-  | { ok: false; reason: string };
+  /** `idempotencyMismatch`: the key was first used with other parameters; no
+   *  session was created. */
+  | { ok: false; reason: string; idempotencyMismatch?: boolean };
 
 export interface CreateCustomerInput {
   readonly ownerId: string;
@@ -219,6 +221,17 @@ export interface BillingWebhookEvent {
   readonly previousAttributes?: Record<string, unknown> | null;
 }
 
+/** One provider customer's contact e-mail and our own marker of who set it. */
+export type CustomerContactResult =
+  | { ok: true; email: string | null; metadata: Readonly<Record<string, string>> }
+  | { ok: false; reason: string };
+
+/** An existing Checkout Session: its link only while it can still be paid. */
+export type ResumeCheckoutResult =
+  | { ok: true; state: "open"; url: string }
+  | { ok: true; state: "complete" | "expired" }
+  | { ok: false; reason: string };
+
 export interface BillingProvider {
   readonly id: "noop" | "stripe_test" | "stripe_live";
   readonly active: boolean;
@@ -227,6 +240,16 @@ export interface BillingProvider {
   ): Promise<CheckoutSessionResult>;
   /** Create a provider TEST customer for a profile (canonical metadata). */
   createCustomer(input: CreateCustomerInput): Promise<CreateCustomerResult>;
+  /** READ-ONLY: the session an open checkout operation already produced. */
+  resumeCheckoutSession?(sessionId: string): Promise<ResumeCheckoutResult>;
+  /** End ONE subscription at the end of its paid period (never now, never a refund). */
+  cancelSubscriptionAtPeriodEnd?(providerSubscriptionId: string): Promise<{ ok: true } | { ok: false; reason: string }>;
+  /** READ-ONLY: a customer's contact e-mail. */
+  retrieveCustomerContact?(customerId: string): Promise<CustomerContactResult>;
+  /** Set a customer's contact e-mail and whose it is. */
+  updateCustomerContact?(input: { customerId: string; email: string; contactId: string }): Promise<{ ok: boolean }>;
+  /** READ-ONLY (sale records): paid invoices created since, newest first, one page. */
+  listPaidInvoices?(input: { createdSinceUnix: number; startingAfter?: string }): Promise<ListCustomerInvoicesResult>;
   /** Create a Customer Portal session for the caller's OWN customer. */
   createPortalSession(input: PortalSessionInput): Promise<PortalSessionResult>;
   /**

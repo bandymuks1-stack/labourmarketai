@@ -343,7 +343,10 @@ vi.mock("stripe", async (importOriginal) => {
       };
       // The link alone leaves the row incomplete, so the webhook asks Stripe;
       // here Stripe knows no such object yet and the next event decides.
-      s.subscriptions.retrieve = async () => {
+      s.subscriptions.retrieve = async (id: string) => {
+        if (id === "sub_on_personal_customer") {
+          return { id, object: "subscription", status: "active", customer: "cus_personal", livemode: false, items: { data: [] } };
+        }
         throw Object.assign(new Error("no such subscription"), { code: "resource_missing" });
       };
       s.subscriptions.list = refuse("subscriptions.list");
@@ -656,5 +659,56 @@ describe("test-mode chain: config → checkout → signed webhook → entitlemen
     expect(stripeNet.unexpected).toEqual([]);
     expect(stripeNet.checkoutCreate).toHaveLength(1);
     expect(stripeNet.customersCreate).toHaveLength(1);
+  });
+});
+
+// A START sold on #4048 sits on the PAYER's own Stripe customer. After this
+// change, with 20261209210000 applied or not, it must simply go on.
+describe("a live subscription on a personal customer, sold before the switch", () => {
+  const ORG = ids.PILOT_ORG_LIVE_ROW;
+  const SUB = "sub_on_personal_customer";
+  const sold = () => db.tables.billing_subscriptions.find((r) => r.id === "seed-live-row")!;
+  const now = Math.floor(Date.now() / 1000);
+  const event = (id: string, type: string, created: number, object: Row) =>
+    signedDelivery({ id, object: "event", type, api_version: STRIPE_PINNED_API_VERSION, created, livemode: false, data: { object } });
+  const subscription = (over: Row) => ({
+    id: SUB, object: "subscription", livemode: false, customer: "cus_personal", status: "active", cancel_at_period_end: false,
+    metadata: { plan_key: ORGANIZATION_PLAN_KEY, canonical_plan_key: ORGANIZATION_PLAN_KEY, owner_id: ids.OWNER, organization_id: ORG },
+    items: { data: [{ id: "si_p", price: { id: ids.PRICE, unit_amount: 9900, currency: "eur" }, current_period_start: now, current_period_end: now + 60 * 86400 }] },
+    ...over,
+  });
+
+  it("continues: the organization keeps its paid plan, a second checkout is refused before any Stripe session", async () => {
+    Object.assign(sold(), { test_mode: true, provider_customer_id: "cus_personal", provider_subscription_id: SUB, current_period_end: new Date(Date.now() + 30 * 86400_000).toISOString() });
+    signIn(ORG);
+    expect(await getEffectiveEntitlements()).toMatchObject({ effectivePlanKey: ORGANIZATION_PLAN_KEY, source: "subscription", active: true });
+    const before = [stripeNet.checkoutCreate.length, stripeNet.customersCreate.length];
+    const res = await postCheckout(ORGANIZATION_PLAN_KEY);
+    expect(res.status).toBe(409);
+    expect((await res.json()).reason).toBe("subscription_exists");
+    expect([stripeNet.checkoutCreate.length, stripeNet.customersCreate.length]).toEqual(before);
+  });
+
+  it("renews: the paid invoice lands although the sale record table does not exist yet", async () => {
+    expect(db.tables.billing_sale_records).toBeUndefined();
+    const paid = await webhookPOST(event("evt_renewal", "invoice.paid", now + 10, {
+      id: "in_renewal", object: "invoice", livemode: false, customer: "cus_personal", amount_paid: 9900, currency: "eur", billing_reason: "subscription_cycle", total: 9900, total_taxes: [],
+      customer_address: { country: "LT" },
+      parent: { subscription_details: { subscription: SUB, metadata: { plan_key: ORGANIZATION_PLAN_KEY, owner_id: ids.OWNER, organization_id: ORG } } },
+    }));
+    expect(paid.status).toBe(200);
+    expect((await webhookPOST(event("evt_period", "customer.subscription.updated", now + 11, subscription({})))).status).toBe(200);
+    expect(sold()).toMatchObject({ status: "active", provider_customer_id: "cus_personal", organization_id: ORG, last_payment_status: "succeeded" });
+  });
+
+  it("upgrades and cancels in place, still on the same customer", async () => {
+    const business = { plan_key: "company_business", canonical_plan_key: "company_business", owner_id: ids.OWNER, organization_id: ORG };
+    expect((await webhookPOST(event("evt_up", "customer.subscription.updated", now + 20, subscription({ metadata: business })))).status).toBe(200);
+    expect(sold()).toMatchObject({ plan_key: "company_business", provider_subscription_id: SUB, provider_customer_id: "cus_personal" });
+    expect((await webhookPOST(event("evt_end", "customer.subscription.updated", now + 30, subscription({ metadata: business, cancel_at_period_end: true })))).status).toBe(200);
+    expect(sold()).toMatchObject({ status: "active", cancel_at_period_end: true });
+    expect((await webhookPOST(event("evt_gone", "customer.subscription.deleted", now + 40, subscription({ metadata: business, status: "canceled" })))).status).toBe(200);
+    expect(sold().status).toBe("cancelled");
+    expect(db.tables.billing_subscriptions.filter((r) => r.provider_subscription_id === SUB)).toHaveLength(1);
   });
 });

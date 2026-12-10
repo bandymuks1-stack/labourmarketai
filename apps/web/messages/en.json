@@ -2053,7 +2053,8 @@
     "interestWaiting": "{count, plural, one {# person is waiting for a reply} other {# people are waiting for a reply}}",
     "untitledInquiry": "Untitled inquiry",
     "supplyHeading": "Capacity you have offered",
-    "supplyNote": "These are people you told the market you HAVE, not people you asked for. They are stored and visible to you here. Employers cannot search offered capacity yet, so nobody has been contacted about these.",
+    "supplyNote": "These are people you told the market you HAVE, not people you asked for. Once sent, employers see the kind of work, the country, how many people and when, without your name, so they cannot contact you from there. To offer your organization for a concrete inquiry, open the inquiry board.",
+    "supplyBoardDoor": "Inquiries you can offer on",
     "capacityNeeded": "{count} needed",
     "capacityInterested": "{count} interested"
   },
@@ -5153,6 +5154,11 @@
         "event_team_offer_answered": "Your team's offer was answered",
         "event_team_offer_answered_accepted": "Your team's offer was accepted",
         "event_team_offer_answered_declined": "Your team's offer was declined",
+        "event_team_offer_terms_proposed": "New terms were proposed on an offer",
+        "event_team_offer_terms_confirmed": "The other side confirmed the terms of an offer",
+        "event_team_offer_terms_agreed": "Both sides confirmed the terms of an offer",
+        "event_team_offer_crew_changed": "The crew on an offer changed. Confirm the terms again",
+        "event_team_offer_withdrawn": "An offer for your need was withdrawn",
         "event_candidate_offer_received": "An agency proposed a candidate for your need",
         "event_candidate_offer_answered": "Your candidate proposal was answered",
         "event_candidate_offer_answered_accepted": "Your candidate proposal was accepted",
@@ -11672,6 +11678,15 @@
     "graceNotice": "The last payment failed — the subscription is in a grace period until it is retried.",
     "endsOn": "Cancelled — the plan stays active until {date} and will not renew.",
     "endsAtPeriodEnd": "Cancelled — the plan stays active until the end of the paid period and will not renew.",
+    "cancelOwn": {
+      "open": "Cancel subscription {plan}",
+      "confirm": "Confirm cancellation",
+      "keep": "Keep it",
+      "working": "Cancelling…",
+      "done": "Cancelled. It ends at the end of the paid period.",
+      "error": "Could not cancel. Try again in a few minutes.",
+      "hint": "You started this subscription. It stays active until the end of the paid period."
+    },
     "manage": {
       "open": "Manage subscription",
       "opening": "Opening…",
@@ -14528,6 +14543,30 @@
         "respondTeamOffer": {
           "label": "Answer a brigade's or company's offer",
           "description": "Agree in principle to, or decline, a brigade or company offered for your need."
+        },
+        "offerOrganization": {
+          "label": "Offer our organization for a need",
+          "description": "Offer your organization as the supplier or subcontractor for another organization's open need."
+        },
+        "proposeOfferTerms": {
+          "label": "Propose offer terms",
+          "description": "Propose the next version of one offer's terms; the other side can agree or propose its own."
+        },
+        "withdrawTeamOffer": {
+          "label": "Withdraw our offer",
+          "description": "Withdraw an offer your organization made for another organization's need."
+        },
+        "confirmOfferTerms": {
+          "label": "Confirm the offer terms",
+          "description": "Confirm the latest version of one offer's terms; when both sides confirm, the terms are agreed."
+        },
+        "nameOfferCrew": {
+          "label": "Name the crew for an offer",
+          "description": "Name which of your crews will do the work of an accepted offer."
+        },
+        "startOfferWork": {
+          "label": "Start the work of an offer",
+          "description": "Put the supplier's crew on one of your projects, or on a new one, once both sides confirmed the terms."
         }
       },
       "education": {
@@ -19336,6 +19375,15 @@
       "needsAgency": {
         "title": "Your supply and the market's needs",
         "subtitle": "Which people or teams you offer, what you already published, and where matching happens."
+      },
+      "needsSides": {
+        "heading": "What would you like to do?",
+        "needDoor": "Publish a need",
+        "needNote": "Workers or a subcontractor your organization is looking for.",
+        "offerDoor": "Offer capacity",
+        "offerNote": "People or teams your organization can provide.",
+        "boardDoor": "Open needs you can offer on",
+        "boardNote": "Other organizations' needs for workers or subcontractors. Offer your organization as the supplier."
       }
     },
     "needsAgency": "Supply"
@@ -20235,6 +20283,7 @@
       "note": "Note from the team",
       "noteCompany": "Note from the company",
       "accept": "Agree in principle",
+      "readTermsFirst": "The other side sent terms (version {version}). Read them here, then press the button again to agree.",
       "decline": "Decline",
       "noProjects": "You have no open project to assign the team to yet.",
       "assignIntro": "Agreed in principle (not a contract). When the terms are settled, assign the team to one of your projects.",
@@ -20323,7 +20372,12 @@
       "crewNamed": "Crew named.",
       "crewNamedReconfirm": "Crew named. The terms were confirmed for another crew, so both sides confirm them again.",
       "startNeeds": "The work can start when both sides have confirmed the terms and the company has named its crew.",
-      "startIntro": "Both sides confirmed the terms and the crew is named. Create the project: the crew is added to it and the work starts there.",
+      "startIntro": "Both sides confirmed the terms and the crew is named. Choose one of your projects or create a new one: the crew is added to it and the work starts there.",
+      "projectsUnread": "Your projects could not be read right now. You can still create a new one.",
+      "projectLabel": "Project",
+      "projectNew": "Create a new project",
+      "startSubmitExisting": "Start the work on this project",
+      "openProject": "Open the project",
       "titleLabel": "Project name",
       "startSubmit": "Create the project and start the work",
       "titleInvalid": "The project name needs 2 to 120 characters.",

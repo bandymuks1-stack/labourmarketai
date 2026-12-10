@@ -18,6 +18,7 @@ vi.mock("@/lib/billing/subscription-store", () => ({
   recordWebhookEvent: vi.fn(),
   markWebhookProcessed: vi.fn(),
   markWebhookFailed: vi.fn(),
+  markWebhookReview: vi.fn(),
   upsertSubscription: vi.fn(),
   applyInvoicePayment: vi.fn(),
   readSubscriptionState: vi.fn(async () => ({ status: "none" })),

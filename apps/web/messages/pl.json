@@ -2053,7 +2053,8 @@
     "interestWaiting": "{count, plural, one {# osoba czeka na odpowiedź} few {# osoby czekają na odpowiedź} many {# osób czeka na odpowiedź} other {# osoby czeka na odpowiedź}}",
     "untitledInquiry": "Zapytanie bez nazwy",
     "supplyHeading": "Zaoferowane przez Państwa zasoby",
-    "supplyNote": "To osoby, o których powiedzieli Państwo rynkowi, że je Państwo MAJĄ, a nie te, których Państwo szukają. Są zapisane i widoczne dla Państwa. Pracodawcy nie mogą jeszcze wyszukiwać oferowanych zasobów, więc nikt się w tej sprawie nie skontaktował.",
+    "supplyNote": "To osoby, o których powiedzieli Państwo rynkowi, że je Państwo MAJĄ, a nie te, których Państwo szukają. Po wysłaniu pracodawcy widzą rodzaj pracy, kraj, liczbę osób i termin, ale nie Państwa nazwę, więc nie mogą się tam z Państwem skontaktować. Aby zaproponować swoją organizację do konkretnego zapytania, proszę otworzyć tablicę zapytań.",
+    "supplyBoardDoor": "Zapytania, na które mogą Państwo złożyć ofertę",
     "capacityNeeded": "Potrzeba {count}",
     "capacityInterested": "{count} zainteresowanych"
   },
@@ -5153,6 +5154,11 @@
         "event_team_offer_answered": "Odpowiedziano na ofertę Państwa zespołu",
         "event_team_offer_answered_accepted": "Oferta Państwa zespołu została przyjęta",
         "event_team_offer_answered_declined": "Oferta Państwa zespołu została odrzucona",
+        "event_team_offer_terms_proposed": "Zaproponowano nowe warunki oferty",
+        "event_team_offer_terms_confirmed": "Druga strona potwierdziła warunki oferty",
+        "event_team_offer_terms_agreed": "Obie strony potwierdziły warunki oferty",
+        "event_team_offer_crew_changed": "Zmieniono brygadę w ofercie. Proszę ponownie potwierdzić warunki",
+        "event_team_offer_withdrawn": "Oferta na Państwa zapotrzebowanie została wycofana",
         "event_candidate_offer_received": "Agencja zaproponowała kandydata do Państwa zapotrzebowania",
         "event_candidate_offer_answered": "Odpowiedziano na zaproponowanego przez Państwa kandydata",
         "event_candidate_offer_answered_accepted": "Zaproponowany przez Państwa kandydat został przyjęty",
@@ -11672,6 +11678,15 @@
     "graceNotice": "Ostatnia płatność nie powiodła się — subskrypcja jest w okresie karencji do czasu ponowienia próby.",
     "endsOn": "Anulowano — plan pozostaje aktywny do {date} i nie zostanie odnowiony.",
     "endsAtPeriodEnd": "Anulowano — plan pozostaje aktywny do końca opłaconego okresu i nie zostanie odnowiony.",
+    "cancelOwn": {
+      "open": "Anuluj subskrypcję {plan}",
+      "confirm": "Potwierdź anulowanie",
+      "keep": "Zachowaj",
+      "working": "Anulowanie…",
+      "done": "Anulowano. Subskrypcja zakończy się z końcem opłaconego okresu.",
+      "error": "Nie udało się anulować. Proszę spróbować za kilka minut.",
+      "hint": "Subskrypcja rozpoczęta z tego konta. Działa do końca opłaconego okresu."
+    },
     "manage": {
       "open": "Zarządzaj subskrypcją",
       "opening": "Otwieranie…",
@@ -14528,6 +14543,30 @@
         "respondTeamOffer": {
           "label": "Odpowiedz na ofertę brygady lub firmy",
           "description": "Proszę uzgodnić wstępnie lub odrzucić brygadę albo firmę zaoferowaną do Państwa potrzeby."
+        },
+        "offerOrganization": {
+          "label": "Zaoferować organizację do zapotrzebowania",
+          "description": "Proszę zaoferować Państwa organizację jako dostawcę lub podwykonawcę dla otwartego zapotrzebowania innej organizacji."
+        },
+        "proposeOfferTerms": {
+          "label": "Zaproponować warunki",
+          "description": "Proszę zaproponować kolejną wersję warunków jednej oferty; druga strona może się zgodzić lub zaproponować własne."
+        },
+        "withdrawTeamOffer": {
+          "label": "Wycofać naszą ofertę",
+          "description": "Proszę wycofać ofertę złożoną przez Państwa organizację na zapotrzebowanie innej organizacji."
+        },
+        "confirmOfferTerms": {
+          "label": "Potwierdzić warunki oferty",
+          "description": "Proszę potwierdzić najnowszą wersję warunków; gdy potwierdzą obie strony, warunki są uzgodnione."
+        },
+        "nameOfferCrew": {
+          "label": "Wskazać brygadę do oferty",
+          "description": "Proszę wskazać, która Państwa brygada wykona prace z przyjętej oferty."
+        },
+        "startOfferWork": {
+          "label": "Rozpocząć pracę z oferty",
+          "description": "Proszę dodać brygadę dostawcy do swojego projektu lub do nowego, gdy obie strony potwierdziły warunki."
         }
       },
       "education": {
@@ -19336,6 +19375,15 @@
       "needsAgency": {
         "title": "Państwa podaż i potrzeby rynku",
         "subtitle": "Jakie osoby lub zespoły Państwo oferują, co już Państwo opublikowali i gdzie odbywa się dopasowanie."
+      },
+      "needsSides": {
+        "heading": "Co Państwo chcą zrobić?",
+        "needDoor": "Opublikować zapotrzebowanie",
+        "needNote": "Pracownicy lub podwykonawca, których szuka Państwa organizacja.",
+        "offerDoor": "Zaoferować możliwości",
+        "offerNote": "Osoby lub zespoły, które Państwa organizacja może zapewnić.",
+        "boardDoor": "Otwarte zapotrzebowania, na które mogą Państwo złożyć ofertę",
+        "boardNote": "Zapotrzebowania innych organizacji na pracowników lub podwykonawców. Mogą Państwo zaoferować swoją organizację jako dostawcę."
       }
     },
     "needsAgency": "Podaż"
@@ -20235,6 +20283,7 @@
       "note": "Wiadomość od zespołu",
       "noteCompany": "Wiadomość od firmy",
       "accept": "Uzgodnij wstępnie",
+      "readTermsFirst": "Druga strona przesłała warunki (wersja {version}). Proszę je tutaj przeczytać, a w razie zgody ponownie nacisnąć przycisk.",
       "decline": "Odrzuć",
       "noProjects": "Nie mają Państwo jeszcze otwartego projektu, do którego można przypisać zespół.",
       "assignIntro": "Uzgodnione wstępnie (nie umowa). Gdy warunki będą ustalone, proszę przypisać zespół do jednego ze swoich projektów.",
@@ -20323,7 +20372,12 @@
       "crewNamed": "Brygada wskazana.",
       "crewNamedReconfirm": "Brygada wskazana. Warunki były potwierdzone dla innej brygady, więc obie strony potwierdzają je ponownie.",
       "startNeeds": "Pracę można rozpocząć, gdy obie strony potwierdzą warunki, a firma wskaże swoją brygadę.",
-      "startIntro": "Obie strony potwierdziły warunki, a brygada jest wskazana. Proszę utworzyć projekt: brygada zostanie do niego dodana i tam rozpocznie się praca.",
+      "startIntro": "Obie strony potwierdziły warunki, a brygada jest wskazana. Proszę wybrać jeden ze swoich projektów lub utworzyć nowy: brygada zostanie do niego dodana i tam rozpocznie się praca.",
+      "projectsUnread": "Nie udało się teraz odczytać Państwa projektów. Można utworzyć nowy.",
+      "projectLabel": "Projekt",
+      "projectNew": "Utwórz nowy projekt",
+      "startSubmitExisting": "Rozpocznij pracę w tym projekcie",
+      "openProject": "Otwórz projekt",
       "titleLabel": "Nazwa projektu",
       "startSubmit": "Utwórz projekt i rozpocznij pracę",
       "titleInvalid": "Nazwa projektu musi mieć od 2 do 120 znaków.",

@@ -1,6 +1,6 @@
 /**
  * The organization checkout puts the plan on the ORGANIZATION's Stripe
- * customer and never on the payer's, also while that customer is unavailable.
+ * customer; the payer's is used only until 20261209210000 is applied.
  * Static: the behaviour itself runs in test-mode-chain.integration.test.ts.
  */
 import { readFileSync } from "node:fs";
@@ -13,6 +13,6 @@ describe("organization checkout — whose customer", () => {
     expect(src).toMatch(
       /scope\.type === "organization"\s+\? await ensureSubjectBillingCustomer\(\{ subject: scope, payer, testMode: config\.testMode \}\)\s+: await ensureBillingCustomer\(payer\)/,
     );
-    expect(src.match(/await ensureBillingCustomer\(/g)).toHaveLength(1);
+    expect(src).toMatch(/customer\.reason === "needs-migration"\) \{\s+customer = await ensureBillingCustomer\(payer\);/);
   });
 });

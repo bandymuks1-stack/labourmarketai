@@ -10,7 +10,10 @@ import { readLatestTaxEvidence } from "@/lib/billing/tax-evidence-read";
 import { createClient } from "@/lib/supabase/server";
 import { getEffectiveEntitlements } from "@/lib/billing/effective-entitlements";
 import { VIP_PLAN_LABEL } from "@/lib/billing/vip-organizations";
-import { findOrganizationPortalCustomer, findPayerPortalCustomer, portalCustomerAccess } from "@/lib/billing/portal-customer";
+import { findBillingCustomer } from "@/lib/billing/customer-store";
+import { findOrganizationPortalCustomer, portalCustomerAccess } from "@/lib/billing/portal-customer";
+import { listCancelOnlySubscriptions, type OwnCancellableSubscription } from "@/lib/billing/own-subscription-cancel";
+import { CancelOwnSubscriptionButton } from "@/components/app/cancel-own-subscription-button";
 import { BillingPortalButton } from "@/components/app/billing-portal-button";
 import { RefreshBillingStatusButton } from "@/components/app/refresh-billing-status-button";
 import { TestCheckoutButton } from "@/components/marketing/test-checkout-button";
@@ -151,11 +154,7 @@ export async function AccountBillingSection({
       workspace.subject?.type === "organization" && workspace.billingAuthority ? workspace.subject.id : null;
     const lookup = organizationId
       ? await findOrganizationPortalCustomer(organizationId, portalCfg.testMode)
-      : await findPayerPortalCustomer(
-          ent.profileId,
-          portalCfg.testMode,
-          workspace.subject?.type === "organization" ? workspace.subject.id : null,
-        );
+      : await findBillingCustomer(ent.profileId);
     portalAvailable =
       lookup.status === "found" &&
       (await portalCustomerAccess({
@@ -164,6 +163,18 @@ export async function AccountBillingSection({
         testMode: portalCfg.testMode,
       })) === "allowed";
   }
+  // What the person started on an organization's customer and can no longer
+  // manage there: cancel only, nothing else of that organization.
+  let cancelOnly: readonly OwnCancellableSubscription[] = [];
+  if (portalOn && ent.profileId && !readOnly) {
+    const own = await listCancelOnlySubscriptions({
+      supabase: await createClient(),
+      userId: ent.profileId,
+      testMode: portalCfg.testMode,
+    });
+    if (own.status === "ok") cancelOnly = own.subscriptions;
+  }
+  const tCancelPlan = cancelOnly.some((s) => getPlan(s.planKey)) ? await getTranslations("planBoundary") : null;
   const portalControl = (
     <>
       {portalAvailable && !readOnly ? (
@@ -178,6 +189,24 @@ export async function AccountBillingSection({
           <p className="text-meta text-text-muted">{t("manage.hint")}</p>
         </>
       ) : null}
+      {cancelOnly.map((s) => (
+        <div key={s.id} className="flex flex-col gap-1">
+          <CancelOwnSubscriptionButton
+            subscriptionId={s.id}
+            labels={{
+              open: t("cancelOwn.open", {
+                plan: tCancelPlan && getPlan(s.planKey) ? tCancelPlan(`plans.${s.planKey}` as never) : "",
+              }),
+              confirm: t("cancelOwn.confirm"),
+              keep: t("cancelOwn.keep"),
+              working: t("cancelOwn.working"),
+              done: t("cancelOwn.done"),
+              error: t("cancelOwn.error"),
+            }}
+          />
+          <p className="text-meta text-text-muted">{t("cancelOwn.hint")}</p>
+        </div>
+      ))}
     </>
   );
   // Registry 7.20: the organization's own Stripe invoices, read live for its
