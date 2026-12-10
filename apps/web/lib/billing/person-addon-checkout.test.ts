@@ -99,7 +99,7 @@ describe("startPersonAddOnCheckout", () => {
 
   it.each([
     ["terms record", () => m.record.mockResolvedValue({ kind: "error", reason: "x" }), "terms_acceptance_unavailable"],
-    ["own customer", () => m.customer.mockResolvedValue({ ok: false, reason: "needs-migration" }), "checkout_unavailable"],
+    ["own customer", () => m.customer.mockResolvedValue({ ok: false, reason: "customer_store_error" }), "checkout_unavailable"],
   ])("no %s: the operation is closed and no session exists", async (_n, arrange, reason) => {
     arrange();
     expect(await start()).toMatchObject({ ok: false, status: 503, reason });
