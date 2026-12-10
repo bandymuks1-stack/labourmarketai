@@ -3,6 +3,14 @@ import { z } from "zod";
 import { OPPORTUNITY_TYPES } from "@/lib/demand/structured-demand-v2";
 import { OVERRIDE_REASON_CODES } from "@/lib/projects/override-receipt-model";
 import { PROJECT_CITY_MAX, PROJECT_TITLE_MAX, PROJECT_TITLE_MIN } from "@/lib/projects/project-title-limits";
+import {
+  companyConfirmOfferTermsSchema,
+  companyNameOfferCrewSchema,
+  companyStartOfferWorkSchema,
+  companyWithdrawTeamOfferSchema,
+  companyOfferOrganizationSchema,
+  companyProposeOfferTermsSchema,
+} from "@/lib/conversation/organization-offer-schemas";
 
 /**
  * Zod input schemas for the executable EMPLOYER-side conversation actions
@@ -271,6 +279,9 @@ export const companyRespondOfferSchema = z.object({
 export const companyRespondTeamOfferSchema = z.object({
   offerId: uuid,
   decision: z.enum(["accepted", "declined"]),
+  /** The terms version the person was SHOWN and agrees to. Absent = the offer
+   *  had no open terms. An accept is refused when it is not the current one. */
+  expectedVersion: z.number().int().min(1).nullable().optional(),
 });
 
 /** A work package (task) on the company's project, by sentence — the shape
@@ -394,6 +405,13 @@ export const COMPANY_ACTION_SCHEMAS = {
   "company.create-project": companyCreateProjectSchema,
   "company.respond-offer": companyRespondOfferSchema,
   "company.respond-team-offer": companyRespondTeamOfferSchema,
+  // OI-195: the SUPPLY side answering another organization's open need.
+  "company.offer-organization": companyOfferOrganizationSchema,
+  "company.propose-offer-terms": companyProposeOfferTermsSchema,
+  "company.withdraw-team-offer": companyWithdrawTeamOfferSchema,
+  "company.confirm-offer-terms": companyConfirmOfferTermsSchema,
+  "company.name-offer-crew": companyNameOfferCrewSchema,
+  "company.start-offer-work": companyStartOfferWorkSchema,
   "company.accept-connection": companyAcceptConnectionSchema,
   "company.decline-connection": companyDeclineConnectionSchema,
   "company.share-request": companyShareRequestSchema,

@@ -7,12 +7,14 @@ import { useLocale, useTranslations } from "next-intl";
 import { MessageSquare } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
-import { handOffTeamOfferAction, respondToTeamOfferAction } from "@/lib/company/team-offer-actions";
+import { handOffTeamOfferAction, loadOfferTermsAction, respondToTeamOfferAction } from "@/lib/company/team-offer-actions";
 import { openTeamOfferConversationAction } from "@/lib/company/team-offer-conversation";
 import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
 import { TeamOfferTerms } from "@/components/app/team-offer-terms";
+import { AssignedProjectLink } from "@/components/app/assigned-project-link";
 import { OfferProgressPanel } from "@/components/app/offer-progress-panel";
 import { OfferCandidatesPanel } from "@/components/app/offer-candidates-panel";
+import { acceptStep } from "@/lib/market/team-offer-model";
 import type { OfferMatchView, ReceivedTeamOffer, TeamOfferRefusal } from "@/lib/market/team-offer-model";
 
 /**
@@ -68,9 +70,35 @@ export function TeamOffersReceived({
   const refusalText = (s: TeamOfferRefusal) => t(`refusal.${s}`);
   const note = (offerId: string, ok: boolean, text: string) => setMsg((m) => ({ ...m, [offerId]: { ok, text } }));
 
+  // The other side's terms version each offer has ON SCREEN, and the signal
+  // that unfolds its terms box.
+  const [shownVersion, setShownVersion] = useState<Record<string, number | null>>({});
+  const [openTerms, setOpenTerms] = useState<Record<string, number>>({});
+  const showTerms = (offerId: string) => setOpenTerms((o) => ({ ...o, [offerId]: (o[offerId] ?? 0) + 1 }));
+
   function respond(offerId: string, decision: "accept" | "decline") {
     startTransition(async () => {
-      const r = await respondToTeamOfferAction({ offerId, decision });
+      let expectedVersion: number | null = null;
+      if (decision === "accept") {
+        // Agreeing is agreeing to the terms the person can SEE: terms not yet
+        // opened (or newer than those on screen) are shown first.
+        const terms = await loadOfferTermsAction({ offerId });
+        if (terms.status === "ok") {
+          const step = acceptStep(terms.versions, shownVersion[offerId]);
+          if (step.kind !== "send") {
+            showTerms(offerId);
+            note(
+              offerId,
+              step.kind === "show",
+              step.kind === "show" ? t("received.readTermsFirst", { version: step.version }) : refusalText("terms_await_other_side"),
+            );
+            return;
+          }
+          expectedVersion = step.expectedVersion;
+        }
+      }
+      const r = await respondToTeamOfferAction({ offerId, decision, expectedVersion });
+      if (r.status === "terms_changed") showTerms(offerId);
       if (r.status === "ok") {
         note(offerId, true, t(`received.outcome.${r.outcome}`));
         router.refresh();
@@ -248,7 +276,13 @@ export function TeamOffersReceived({
               ) : null}
 
               {offer.status === "offered" || offer.status === "accepted" || offer.status === "assigned" ? (
-                <TeamOfferTerms offerId={offer.offerId} offerStatus={offer.status} canAgree />
+                <TeamOfferTerms
+                  offerId={offer.offerId}
+                  offerStatus={offer.status}
+                  canAgree
+                  openSignal={openTerms[offer.offerId] ?? 0}
+                  onShown={(version) => setShownVersion((s) => ({ ...s, [offer.offerId]: version }))}
+                />
               ) : null}
 
               {offer.status === "offered" ? (
@@ -338,7 +372,10 @@ export function TeamOffersReceived({
               ) : null}
 
               {offer.status === "assigned" ? (
-                <p className="text-xs text-state-success">{t("received.assignedNote")}</p>
+                <div className="flex flex-col gap-1">
+                  <p className="text-xs text-state-success">{t("received.assignedNote")}</p>
+                  {offer.assignmentId ? <AssignedProjectLink assignmentId={offer.assignmentId} /> : null}
+                </div>
               ) : null}
 
               {m ? (
