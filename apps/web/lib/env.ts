@@ -105,15 +105,16 @@ const schema = z.object({
   // malformed list admits nobody. Exactly ALL_ORGANIZATIONS = the public launch.
   // See config-core.ts.
   BILLING_PILOT_ORGANIZATION_IDS: z.string().optional(),
+  // The instant public sales really opened (ISO, UTC). Organizations created
+  // before it never get the FREE open-need limit (owner 2026-12-09); unset =
+  // nobody gets it. See existing-organization.ts.
+  BILLING_SALES_OPENED_AT: z.string().optional(),
   // TRIAL SWITCH (owner 2026-10-21): "false" = a NEW organization subscription
   // is paid from the first day (no automatic 14-day trial). It changes only
   // checkouts started from now on — an existing subscription keeps its terms.
   // OFF by default since the owner decision of 2026-11-29: no public trial — free use
   // already exists without buying a plan. Only an explicit "true" turns it on.
   BILLING_TRIAL_ENABLED: z.enum(["true", "false"]).default("false"),
-  // The organization pilot pass (pilot-pass-core): 1 € once → the paid
-  // Organization plan for the pilot period. Off unless the owner switches it on.
-  BILLING_PILOT_PASS_ENABLED: z.enum(["true", "false"]).default("false"),
   // STRIPE TAX SWITCH (owner order 2026-10-23): "true" = the webhook stores the
   // tax evidence + review flags (billing_tax_evidence) for the paid plans'
   // payments. It never changes a Checkout Session. OFF by default until the
@@ -122,6 +123,9 @@ const schema = z.object({
   // TEST price ids (price_…) per paid plan — owner sets these in Stripe test.
   STRIPE_PRICE_WORKER_PLUS: z.string().optional(),
   STRIPE_PRICE_COMPANY_PILOT: z.string().optional(),
+  // BUSINESS / PREMIUM (OI-189): empty until the owner sets the Stripe prices.
+  STRIPE_PRICE_COMPANY_BUSINESS: z.string().optional(),
+  STRIPE_PRICE_COMPANY_PREMIUM: z.string().optional(),
   STRIPE_PRICE_AGENCY_PILOT: z.string().optional(),
   // ── Internal LLM Agents (disabled by default; mock for tests/dev) ──────────
   // The runtime is `disabled` unless AI_PROVIDER_MODE is `mock` or `live`.
@@ -250,11 +254,13 @@ const parsed = schema.safeParse({
     process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
   STRIPE_LIVE_ACTIVATION: process.env.STRIPE_LIVE_ACTIVATION,
   BILLING_PILOT_ORGANIZATION_IDS: process.env.BILLING_PILOT_ORGANIZATION_IDS,
+  BILLING_SALES_OPENED_AT: process.env.BILLING_SALES_OPENED_AT,
   BILLING_TRIAL_ENABLED: process.env.BILLING_TRIAL_ENABLED,
-  BILLING_PILOT_PASS_ENABLED: process.env.BILLING_PILOT_PASS_ENABLED,
   BILLING_STRIPE_TAX_ENABLED: process.env.BILLING_STRIPE_TAX_ENABLED,
   STRIPE_PRICE_WORKER_PLUS: process.env.STRIPE_PRICE_WORKER_PLUS,
   STRIPE_PRICE_COMPANY_PILOT: process.env.STRIPE_PRICE_COMPANY_PILOT,
+  STRIPE_PRICE_COMPANY_BUSINESS: process.env.STRIPE_PRICE_COMPANY_BUSINESS,
+  STRIPE_PRICE_COMPANY_PREMIUM: process.env.STRIPE_PRICE_COMPANY_PREMIUM,
   STRIPE_PRICE_AGENCY_PILOT: process.env.STRIPE_PRICE_AGENCY_PILOT,
   AI_PROVIDER_MODE: process.env.AI_PROVIDER_MODE,
   AI_PROVIDER: process.env.AI_PROVIDER,

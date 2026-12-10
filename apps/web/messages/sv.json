@@ -5160,7 +5160,9 @@
         "event_candidate_offer_received": "En byrå har föreslagit en kandidat för ert behov",
         "event_candidate_offer_answered": "Er föreslagna kandidat har besvarats",
         "event_candidate_offer_answered_accepted": "Er föreslagna kandidat har accepterats",
-        "event_candidate_offer_answered_declined": "Er föreslagna kandidat har avböjts"
+        "event_candidate_offer_answered_declined": "Er föreslagna kandidat har avböjts",
+        "event_history_link_ended": "En organisation drog tillbaka sitt erbjudande om ditt registrerade arbete",
+        "event_history_link_withdrawn": "En person tog bort din organisations uppgifter ur sin arbetshistorik"
       },
       "label": "Mina aviseringar",
       "emptyTitle": "Inget kräver din uppmärksamhet just nu.",
@@ -5776,7 +5778,7 @@
     "titleAccent": "satta rättvist.",
     "subcopyLive": "Priserna gäller. Aktivering sker i organisationskontot genom en säker Stripe-betalning; inget debiteras på den här sidan.",
     "subcopy": "Priserna är inte slutgiltiga, och fakturering startas aldrig åt dig på den här sidan. Nivåerna nedan beskriver omfattning; aktiveringen är manuell – hör av dig så bekräftar vi pris och omfattning med dig innan något startar.",
-    "subcopyConfirmed": "Registrering är gratis för personer och för organisationer, och det är gratis att publicera personalbehov. Just nu erbjuds en betald plan, den visas nedan. Den kan ännu inte köpas online, och inget debiteras på den här sidan.",
+    "subcopyConfirmed": "Registrering är gratis för personer och för organisationer, och det är gratis att publicera personalbehov. Fyra planer erbjuds: Gratis och de betalda planerna START, BUSINESS och PREMIUM, de visas nedan. De kan ännu inte köpas online, och inget debiteras på den här sidan.",
     "trialNote": "En organisations första prenumeration börjar med en 14 dagars provperiod. Därefter debiteras kortet månadspriset, och du kan avsluta innan provperioden tar slut.",
     "planCta": "Gå med i väntelistan för den här planen",
     "featuresLabel": "Ingår",
@@ -5804,7 +5806,9 @@
           "Ingen fast gräns för aktiva positioner",
           "Allt i Gratis, i driftskala",
           "För alla typer av organisationer",
-          "Projektdrift, rapporter och CSV-export"
+          "5 användare, 10 öppna projekt, upp till 50 personer",
+          "5 GB filer",
+          "Support via e-post, upp till 30 minuter i månaden"
         ]
       },
       "agency": {
@@ -5826,13 +5830,35 @@
           "SLA",
           "Dedikerad support"
         ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "För växande företag och byråer som arbetar åt kunder",
+        "features": [
+          "Ingen fast gräns för aktiva tjänster",
+          "Allt i START, i större skala",
+          "25 användare, 100 öppna projekt, upp till 500 personer",
+          "50 GB filer",
+          "Support: 2,5 timmar i månaden, introduktion ingår"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "För stora företag och byråer som använder plattformen varje dag",
+        "features": [
+          "Ingen fast gräns för aktiva tjänster",
+          "Allt i BUSINESS, i största skala",
+          "100 användare, 1 000 öppna projekt, upp till 2 000 personer",
+          "150 GB filer",
+          "Prioriterad support: 3 timmar i månaden med en namngiven kontaktperson; era ärenden hanteras före vanliga ärenden"
+        ]
       }
     },
     "faqTitle": "Vanliga frågor om priser",
     "faq": [
       {
-        "q": "Varför bara en betald plan just nu?",
-        "a": "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Det som skiljer är omfattningen: 1 aktiv position gratis, och ingen fast gräns för aktiva positioner för 95 €/månad."
+        "q": "Hur skiljer sig planerna åt?",
+        "a": "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Planerna skiljer sig i omfattning: Gratis är för att komma igång; START (95 €/månad) har ingen fast gräns för aktiva positioner; BUSINESS (495 €/månad) ger större omfattning; PREMIUM (995 €/månad) ger störst omfattning och prioriterad support. Vad varje plan omfattar visas på dess kort. Byråverktygen för att erbjuda arbetstagare till era kunder ingår i varje plan, även Gratis, utan kundgräns."
       },
       {
         "q": "Förblir gratisnivån gratis?",
@@ -5844,7 +5870,7 @@
       },
       {
         "q": "Finns det en gräns för aktiva positioner?",
-        "a": "Gratisplanen omfattar 1 aktiv position. START-planen har ingen fast gräns för aktiva positioner. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
+        "a": "Gratisplanen omfattar 1 aktiv position. Planerna START, BUSINESS och PREMIUM har ingen fast gräns för aktiva positioner. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
       }
     ],
     "priceState": {
@@ -5864,10 +5890,10 @@
     "ctaStartFree": "Kom igång gratis i ditt organisationskonto",
     "ctaSubscribe": "Aktivera i ditt organisationskonto",
     "faqClosed": [
-      "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt och samma betalda plan som erbjuds just nu. Onlinebetalning är inte öppen ännu, så inget debiteras i dag.",
+      "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Planerna skiljer sig i omfattning: START, BUSINESS och PREMIUM är betalda; BUSINESS och PREMIUM ger större omfattning, och PREMIUM lägger till prioriterad support. Onlinebetalning är inte öppen ännu, så inget debiteras i dag. Byråverktygen för att erbjuda arbetstagare till era kunder ingår i varje plan, även Gratis, utan kundgräns.",
       "Ja. Personer förblir kostnadsfria, och det är gratis att registrera en organisation och publicera dess personalbehov.",
       "Onlinebetalning är inte öppen för allmänheten ännu, så inget kan köpas här. Registrering och publicering av personalbehov är gratis.",
-      "START-planen har ingen fast gräns för aktiva positioner. Onlinebetalning är inte öppen ännu; en gräns i gratisplanen gäller bara för en organisation vars konto visar fakturering som aktiv, och då visar kontot gränsen. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
+      "Planerna START, BUSINESS och PREMIUM har ingen fast gräns för aktiva positioner. Onlinebetalning är inte öppen ännu; en gräns i gratisplanen gäller bara för en organisation vars konto visar fakturering som aktiv, och då visar kontot gränsen. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
     ]
   },
   "privacySelfService": {
@@ -8697,7 +8723,7 @@
       "not_found": "Dokumentet hittades inte.",
       "limit_reached": "Gränsen för dokumentlistan är nådd.",
       "version_limit_reached": "Dokumentet har nått sin gräns för versioner.",
-      "storage_quota_exceeded": "Din organisations lagringsgräns (2 GB) är nådd. Ta bort gamla filer eller kontakta supporten innan du laddar upp fler.",
+      "storage_quota_exceeded": "Din organisations fillagring är förbrukad, så den här filen laddades inte upp. Inget som redan är lagrat har tagits bort. Ta bort gamla filer eller välj en större plan.",
       "path_mismatch": "Uppladdningen kunde inte verifieras – inget sparades. Försök igen.",
       "file_too_large": "Filen är större än 5 MB – inget sparades.",
       "unsupported_type": "Den här filtypen stöds inte – använd PDF, Word eller ett foto.",
@@ -9639,7 +9665,7 @@
   },
   "planBoundary": {
     "title": "Vad varje plan omfattar",
-    "subcopy": "Inget på den här sidan kan köpas och inget kort efterfrågas. Den betalda planen visas så att du vet vad den omfattar.",
+    "subcopy": "Inget på den här sidan kan köpas och inget kort efterfrågas. De betalda planerna visas så att du vet vad var och en omfattar.",
     "note": "Planerna beskriver omfattning, inte aktiv debitering. Inget debiteras på den här sidan.",
     "plans": {
       "free_worker": "Arbetstagare gratis",
@@ -9647,7 +9673,9 @@
       "company_pilot": "START",
       "agency_pilot": "Separat plan för bemanningsföretag (erbjuds inte)",
       "admin_internal": "Admin / Intern",
-      "free_organization": "Organisation gratis"
+      "free_organization": "Organisation gratis",
+      "company_business": "BUSINESS",
+      "company_premium": "PREMIUM"
     },
     "access": {
       "free": "Gratis",
@@ -9667,7 +9695,7 @@
     },
     "readiness": {
       "draft_pricing": "Inget pris här är slutgiltigt och inget kan köpas ännu.",
-      "owner_confirmed": "Den betalda planen kan inte köpas förrän onlinebetalning öppnar."
+      "owner_confirmed": "De betalda planerna kan inte köpas förrän onlinebetalning öppnar."
     },
     "featuresLabel": "Ingår",
     "limitValue": "upp till {count} när betalda planer startar",
@@ -9693,6 +9721,10 @@
       "booking_requests": "Bokningsförfrågningar",
       "communication": "Meddelanden",
       "team_matching": "Teammatchning",
+      "organization_users": "Användare i organisationen",
+      "organization_people": "Personer som hanteras",
+      "organization_projects": "Projekt",
+      "organization_storage_gb": "Fillagring (GB)",
       "agency_multi_company": "Hantering av flera företag",
       "worker_pool": "Arbetstagarpool",
       "doc_readiness_tracking": "Uppföljning av dokumentberedskap",
@@ -9919,7 +9951,9 @@
     "body": "Stripes testläge är på. Dessa knappar öppnar ett TESTKÖP – inga riktiga pengar, ingen verklig debitering. Använd bara Stripes testkort.",
     "start": "Starta testköp",
     "starting": "Startar…",
-    "error": "Kunde inte starta"
+    "error": "Kunde inte starta",
+    "openForOtherPlan": "En betalning för en annan plan är redan öppen. Du kan slutföra den, annars upphör den inom {minutes} minuter; därefter kan du välja den här planen.",
+    "openByColleague": "En kollega har redan öppnat betalningen för den här planen. Den kan slutföras, annars löper den ut inom {minutes} minuter; därefter kan du beställa."
   },
   "adminLmc": {
     "title": "LMC-liggare",
@@ -11588,6 +11622,34 @@
     }
   },
   "accountBilling": {
+    "ordersClosed": "Nya betalda beställningar och planbyten är inte öppna ännu: villkoren för betaltjänster är inte publicerade. Inget debiteras.",
+    "invoices": {
+      "title": "Fakturor",
+      "billingOff": "Fakturor visas inte medan betalningar är avstängda för den här organisationen.",
+      "noCustomer": "Inget betalkonto är kopplat till den här organisationen.",
+      "unknown": "Fakturorna kunde inte läsas från betalleverantören just nu. Det betyder inte att det inte finns några – försök igen senare.",
+      "empty": "Inga fakturor för organisationen hittades på de kopplade betalkontona.",
+      "incomplete": "Listan kan vara ofullständig: alla fakturor kunde inte läsas från betalleverantören.",
+      "number": "Fakturanummer",
+      "noNumber": "Faktura utan nummer",
+      "date": "Datum",
+      "period": "Faktureringsperiod",
+      "oneTime": "Engångsbetalning",
+      "excludingVat": "Belopp exkl. moms",
+      "vat": "Moms",
+      "total": "Totalt",
+      "notReported": "inte angivet",
+      "view": "Visa faktura",
+      "pdf": "Ladda ner PDF",
+      "opensStripe": "öppnar Stripe i en ny flik",
+      "status": {
+        "paid": "Betald",
+        "open": "Väntar på betalning",
+        "void": "Makulerad",
+        "uncollectible": "Ej indrivningsbar"
+      },
+      "coverage": "Endast fakturor från kopplade betalkonton visas. Om betalaren har bytts ut kan vissa tidigare fakturor saknas."
+    },
     "title": "Fakturering och abonnemang",
     "testBadge": "Inga riktiga debiteringar",
     "returned": {
@@ -11633,7 +11695,8 @@
       "title": "START-plan",
       "cta": "Aktivera START-planen",
       "note": "Du skickas till Stripe Checkout; abonnemanget knyts till den här organisationen.",
-      "chargedToday": "Ingen gratis provperiod: den första månaden debiteras i Stripe Checkout i dag och sedan varje månad tills du avslutar. Stripe visar det exakta beloppet innan du betalar."
+      "chargedToday": "Ingen gratis provperiod: den första månaden debiteras i Stripe Checkout i dag och sedan varje månad tills du avslutar. Stripe visar det exakta beloppet innan du betalar.",
+      "ctaPlan": "Aktivera planen {plan}"
     },
     "tax": {
       "lastPayment": "Moms på den senaste betalningen",
@@ -11648,6 +11711,18 @@
         "unknown": "inget kontrollresultat mottaget"
       },
       "invoice": "Öppna faktura"
+    },
+    "change": {
+      "title": "Byt plan",
+      "upgrade": "Uppgradera till {plan}",
+      "downgrade": "Byt till {plan} vid periodens slut",
+      "working": "Byter…",
+      "error": "Det gick inte att byta plan",
+      "note": "En uppgradering gäller direkt; Stripe lägger den proportionella skillnaden för resten av perioden på din nästa faktura. En mindre plan gäller från slutet av den betalda perioden. Inget du har registrerat raderas.",
+      "doneNow": "Planen är bytt. Den visas här när betalningsleverantören har bekräftat den.",
+      "donePeriodEnd": "Bytet är planerat till slutet av den aktuella perioden.",
+      "keep": "Behåll {plan} (avbryter ett planerat byte till en mindre plan)",
+      "kept": "Det planerade bytet är avbrutet. Din nuvarande plan fortsätter."
     }
   },
   "accountPlan": {
@@ -13348,7 +13423,8 @@
     "getLink": "Hämta länk",
     "newLink": "Ny länk",
     "messageButton": "Meddelande",
-    "deliveryAccepted": "Levererad – kunden accepterade inbjudan och bekräftar nu kopplingen på sin sida Partner."
+    "deliveryAccepted": "Levererad – kunden accepterade inbjudan och bekräftar nu kopplingen på sin sida Partner.",
+    "openNeedClient": "Beställare från ett öppet behov (valde er kandidat)"
   },
   "clientBridge": {
     "title": "Bemanningsföretag",
@@ -14648,7 +14724,8 @@
         "errorConflict": "Det här värdet skiljer sig redan. Öppna avancerat läge för att ersätta det.",
         "errorOpenNeedLimitUpgrade": "Den här organisationens gratisplan tillåter 1 aktiv position. Stäng en, eller aktivera planen START (95 €/månad) i organisationskontot.",
         "errorOpenNeedLimitIndividual": "Den här organisationen har nått gränsen för aktiva positioner i sin plan. Inget har debiterats eller ändrats. Kontakta oss.",
-        "errorCountryRequired": "Ange platsens land (namn eller kod, t.ex. Sverige eller SE)."
+        "errorCountryRequired": "Ange platsens land (namn eller kod, t.ex. Sverige eller SE).",
+        "errorIntentDirectionConflict": "Detta beskriver ett behov: skapa det som ett behov (söka personal), inte som ett erbjudande. Ett erbjudande är bara för en organisation som erbjuder egen personal eller egna team. Inget skapades."
       },
       "urgency": {
         "flexible": "Flexibel",
@@ -15432,7 +15509,8 @@
       "whatChangedUnavailable": "Jag kunde inte kontrollera vad som ändrades just nu. Dina registreringar är säkra – försök igen om en stund eller öppna journalen.",
       "planIntro": "{count, plural, one {Det är # steg.} other {Det är # steg, i ordning. Här är det första – tryck på nästa när du är redo.}}",
       "planNextOffer": "Nästa steg:",
-      "planStep": "Steg {n} av {count}"
+      "planStep": "Steg {n} av {count}",
+      "agencyClientOpenNeed": "en beställare som valde er kandidat på ett öppet behov"
     },
     "worklog": {
       "understood": "Så här uppfattade jag det – spara?",
@@ -18978,7 +19056,60 @@
         "needs_migration": "Inte tillgängligt just nu"
       }
     },
-    "openHistory": "Öppna historik"
+    "openHistory": "Öppna historik",
+    "historyClaim": {
+      "title": "Historiklänkar för tidigare medarbetare",
+      "intro": "En person som inte längre arbetar här kan ta över det arbete som registrerats om hen. Ange den e-postadress personen använder: länken fungerar bara för den adressen. Du bekräftar vem som öppnade den, och personen godkänner uppgifterna i sin egen profil.",
+      "none": "Inga historiklänkar är öppna.",
+      "unavailable": "Historiklänkarna kunde inte läsas in. Försök igen.",
+      "waiting": "Väntar på ditt svar",
+      "open": "Länken är lämnad",
+      "openHint": "Ingen har öppnat den här länken ännu.",
+      "came": "{name} ({email}) öppnade länken och säger att posten gäller hen.",
+      "approve": "Ja, det är samma person",
+      "reject": "Nej, det är någon annan",
+      "revoke": "Ta tillbaka länken",
+      "noteLabel": "Anteckning (frivillig)",
+      "notePlaceholder": "Hur du kände igen personen",
+      "approved": "Erbjuden. Personen tackar nu ja eller nej på sin egen profil.",
+      "rejected": "Avvisad. Inget ändrades i posten.",
+      "revoked": "Länken fungerar inte längre.",
+      "expires": "Giltig till {date}.",
+      "offer": "Ge en historiklänk",
+      "offering": "Förbereder…",
+      "created": "Länken är klar. Skicka den till den adressen.",
+      "linkLabel": "Engångslänk till historiken",
+      "onceOnly": "Visas en gång och fungerar en gång.",
+      "unlink": {
+        "open": "Dra tillbaka erbjudandet",
+        "reasonLabel": "Skäl",
+        "reasonPlaceholder": "Varför kopplingen är fel",
+        "confirm": "Dra tillbaka",
+        "cancel": "Avbryt",
+        "done": "Tillbakadraget. Personen får besked.",
+        "note": "Uppgifter som personen har godkänt stannar i hens historik. Bara ett erbjudande som inte godkänts kan dras tillbaka.",
+        "reasonRequired": "Ange ett skäl.",
+        "notLinked": "Den här personen är inte kopplad.",
+        "personConfirmed": "Personen har godkänt uppgifterna. De är en del av hens arbetshistorik, och bara hen kan ta bort dem."
+      },
+      "errors": {
+        "auth": "Logga in igen.",
+        "invalid": "Något stämde inte i förfrågan.",
+        "notFound": "Hittades inte.",
+        "notAwaitingDecision": "Den här länken väntar inte på svar.",
+        "cannotDecideOwn": "Du kan inte svara på din egen länk.",
+        "noLongerPossible": "Det går inte längre. Kontrollera posten.",
+        "alreadyOnRoster": "Personen finns redan i listan.",
+        "notLive": "Den här länken är inte öppen längre.",
+        "needsMigration": "Funktionen är inte tillgänglig ännu.",
+        "error": "Det gick inte. Försök igen.",
+        "alreadyLinked": "Posten är redan kopplad.",
+        "awaitingDecision": "Någon har redan öppnat den förra länken. Svara den personen först.",
+        "rateLimited": "För många länkar i dag. Försök i morgon.",
+        "invalidEmail": "Ange en giltig e-postadress."
+      },
+      "recipientLabel": "Personens e-postadress"
+    }
   },
   "peopleImport": {
     "alreadyThere": "{count} finns redan i din lista",
@@ -20004,8 +20135,7 @@
       "heading": "Dina erbjudanden",
       "none": "Inga erbjudanden ännu.",
       "withdraw": "Återkalla",
-      "message": "Skicka meddelande till kunden",
-      "orgNext": "Beställaren har i princip tackat ja (inget avtal). Att starta arbetet från ett företagserbjudande via plattformen är inte tillgängligt än: kom överens om detaljerna och vilka som ska arbeta i samtalet."
+      "message": "Skicka meddelande till kunden"
     },
     "status": {
       "offered": "Väntar på svar",
@@ -20045,7 +20175,29 @@
       "terms_limit_reached": "Det här erbjudandet har redan 50 versioner av villkor.",
       "terms_await_other_side": "Det här är dina egna villkor – den andra parten svarar på dem.",
       "organization_offer_not_a_unit": "Ett företagserbjudande tilldelas inte som ett team; kom överens om personerna i samtalet.",
-      "terms_changed": "Den andra parten har just föreslagit nya villkor. Granska den senaste versionen och svara sedan."
+      "terms_changed": "Den andra parten har just föreslagit nya villkor. Granska den senaste versionen och svara sedan.",
+      "no_company": "Öppna företagets arbetsyta först.",
+      "unit_has_no_members": "Det arbetslaget har inga aktiva medlemmar.",
+      "already_started": "Arbetet med det här erbjudandet har redan startat i ett annat projekt.",
+      "unit_not_of_company": "Det här arbetslaget har ingen medlem på det erbjudande företagets personlista.",
+      "terms_not_agreed": "Båda parter måste först bekräfta samma villkor.",
+      "unit_not_named": "Företaget har inte angett sitt arbetslag ännu.",
+      "unit_not_yours": "Det arbetslaget tillhör inte er egen organisation.",
+      "not_an_organization_offer": "Endast ett företagserbjudande anger ett arbetslag.",
+      "terms_missing": "Det finns inga villkor att bekräfta ännu.",
+      "project_not_created": "Projektet kunde inte skapas.",
+      "invalid_title": "Projektnamnet behöver 2 till 120 tecken.",
+      "worker_not_discoverable": "Den här personen har inte valt att vara synlig för företag. Det kan slås på i personens integritetsinställningar.",
+      "candidate_not_open": "Den här kandidaten kan inte längre väljas.",
+      "candidate_not_available": "Den här kandidaten är inte längre tillgänglig.",
+      "client_company_unknown": "Behovets företag kunde inte fastställas.",
+      "worker_not_on_roster": "Den personen finns inte på er aktiva lista.",
+      "candidate_already_selected": "Kunden har redan valt den här kandidaten.",
+      "connection_conflict": "Kopplingen till den här bemanningsfirman ändrades under tiden. Ladda om och försök igen.",
+      "candidate_limit_reached": "Högst 10 kandidater kan föreslås på ett erbjudande.",
+      "not_an_agency_offer": "Endast en bemanningsbyrås erbjudande kan ange kandidater.",
+      "worker_declined": "Personen har bett att inte föreslås för det här behovet.",
+      "not_need_owner": "Bara den som publicerade behovet kan välja en kandidat."
     },
     "received": {
       "title": "Team som erbjudits för det här behovet",
@@ -20106,7 +20258,7 @@
       "message": "Skicka meddelande till teamet",
       "messageCompany": "Skicka meddelande till företaget",
       "kindOrganization": "Företagserbjudande",
-      "orgNext": "I princip överenskommet (inget avtal). Att starta arbetet från ett företagserbjudande via plattformen är inte tillgängligt än: kom överens om detaljerna och vilka som ska arbeta i samtalet."
+      "orgNext": "Godkänt i princip (inget avtal). Nästa steg: kom överens om villkoren nedan och bekräfta dem båda; företaget anger sitt arbetslag; sedan börjar arbetet i ett projekt."
     },
     "orgHeading": "Erbjud vårt företag till ett öppet behov",
     "orgIntro": "Erbjud själva företaget – era personer, er tjänst eller som underentreprenör – mot ett öppet behov. Inget arbetslag behöver skapas först.",
@@ -20132,19 +20284,107 @@
       "start": "Start",
       "end": "Slut",
       "scope": "Arbetets omfattning",
-      "conditions": "Villkor",
+      "conditions": "Villkor och ansvar",
       "agree": "Godkänn version {version}",
       "agreeNote": "Att godkänna betyder överenskommet i princip – inget undertecknat avtal.",
       "agreed": "Överenskommet i princip.",
       "proposeFirst": "Föreslå villkor",
       "proposeNext": "Föreslå ändrade villkor (en ny version)",
       "propose": "Skicka villkor",
-      "proposed": "Version {version} har skickats."
+      "proposed": "Version {version} har skickats.",
+      "place": "Arbetsplats",
+      "placePlaceholder": "t.ex. Vilnius, Žirmūnų g. 1, kundens plats",
+      "confirm": "Bekräfta version {version}",
+      "confirmedMine": "Bekräftat. Väntar på den andra parten.",
+      "confirmNeedsTerms": "Föreslå villkoren här. Därefter bekräftar båda parter samma version.",
+      "confirmNote": "Båda parter bekräftar samma version. Det registrerar de överenskomna villkoren; det är ingen underskrift och skapar inte i sig ett avtal.",
+      "otherNotConfirmed": "den andra parten har inte bekräftat den ännu",
+      "otherConfirmed": "den andra parten har bekräftat den",
+      "confirmedByYou": "Ni har bekräftat version {version}",
+      "agreedBoth": "Överenskommet av båda parter: version {version}",
+      "notConfirmedByYou": "Ni har inte bekräftat version {version} ännu"
     },
     "threadContext": "Om erbjudandet: {subject}",
     "messageAbout": "Sv: {subject}",
     "threadContextShared": "Alla erbjudanden mellan er diskuteras i det här enda samtalet; det öppnades för erbjudandet ovan.",
-    "profileDisclosure": "Behovets ägare ser din organisations yrkesprofil och arbetslagets storlek. Medlemmarnas cv och kontaktuppgifter delas inte."
+    "profileDisclosure": "Behovets ägare ser din organisations yrkesprofil och arbetslagets storlek. Medlemmarnas cv och kontaktuppgifter delas inte.",
+    "mine": {
+      "heading": "Bemanningsfirmor föreslog dig",
+      "intro": "En bemanningsfirma vars personlista du finns på föreslog dig, utan namn, för ett företags behov. Företaget ser ditt namn bara om det väljer dig och du tackar ja till bokningen. Du kan be att inte föreslås för ett behov.",
+      "role": "för: {role}",
+      "since": "föreslagen {date}",
+      "withdraw": "Föreslå mig inte för detta",
+      "withdrawn": "Du föreslås inte för det här behovet."
+    },
+    "progress": {
+      "heading": "Vägen till arbetsstart",
+      "loading": "Laddar…",
+      "notYet": "Det här steget är inte öppet här ännu.",
+      "agreed": "Villkoren bekräftade av båda parter (version {version}).",
+      "noTerms": "Inga villkor ännu: föreslå dem under Villkor och förhandling.",
+      "waitingOther": "Ni har bekräftat version {version}. Väntar på den andra parten.",
+      "waitingYou": "Version {version} väntar på er bekräftelse.",
+      "crew": "Arbetslag: {name}, {count, plural, one {# person} other {# personer}}",
+      "crewNotNamedSupplier": "Ange arbetslaget som utför arbetet.",
+      "crewNotNamedReceiver": "Företaget har inte angett sitt arbetslag ännu.",
+      "noCrews": "Inget arbetslag kan anges ännu: ett arbetslag behöver minst en medlem som finns på ert företags personlista.",
+      "createCrew": "Skapa ett på sidan Personer",
+      "crewLabel": "Arbetslag",
+      "crewPlaceholder": "Välj arbetslag",
+      "crewSubmit": "Ange detta arbetslag",
+      "crewNamed": "Arbetslaget angivet.",
+      "crewNamedReconfirm": "Arbetslaget är angivet. Villkoren var bekräftade för ett annat arbetslag, så båda parter bekräftar dem igen.",
+      "startNeeds": "Arbetet kan börja när båda parter har bekräftat villkoren och företaget har angett sitt arbetslag.",
+      "startIntro": "Båda parter har bekräftat villkoren och arbetslaget är angivet. Skapa projektet: arbetslaget läggs till och arbetet börjar där.",
+      "titleLabel": "Projektnamn",
+      "startSubmit": "Skapa projektet och påbörja arbetet",
+      "titleInvalid": "Projektnamnet behöver 2 till 120 tecken.",
+      "startedReceiver": "Arbetet har börjat: arbetslaget finns i ert projekt.",
+      "startedSupplier": "Arbetet har börjat: ert arbetslag finns i kundens projekt."
+    },
+    "candidates": {
+      "heading": "Föreslagna kandidater",
+      "introSupplier": "Föreslå specifika personer från er personlista. Bara personer som valt att vara synliga för företag kan föreslås, och var och en ser på sin sida Bokningar att ni föreslog dem. Beställaren ser var och en utan namn: erfarenhet, land, tillgänglighet, språk och färdigheter. Namnet visas först när beställaren väljer personen och personen tackar ja.",
+      "introReceiver": "Personer som byrån föreslår, utan namn eller kontaktuppgifter. Väljer ni en går en bokningsförfrågan till den personen; namnet visas när personen tackar ja. Ni har kontakt med byrån.",
+      "experience": "Erfarenhet",
+      "years": "{count, plural, one {# år} other {# år}}",
+      "country": "Arbetar i",
+      "availability": "Tillgänglighet",
+      "availableFrom": "från {date}",
+      "availabilityValue": {
+        "available": "tillgänglig",
+        "busy": "upptagen",
+        "unavailable": "inte tillgänglig",
+        "unknown": "inte angivet"
+      },
+      "languages": "Språk",
+      "skills": "Färdigheter",
+      "confirmed": "bekräftad",
+      "status": {
+        "offered": "Föreslagen",
+        "withdrawn": "Återkallad",
+        "selected": "Vald av kunden"
+      },
+      "booking": {
+        "proposed": "Bokningsförfrågan skickad, väntar på personen",
+        "accepted": "Personen tackade ja",
+        "declined": "Personen tackade nej",
+        "withdrawn": "Bokningen återkallad",
+        "expired": "Bokningen har gått ut"
+      },
+      "withdraw": "Återkalla",
+      "withdrawn": "Kandidaten återkallad.",
+      "selectNote": "Att välja kopplar ert företag till den här bemanningsfirman, som då ser ert företags namn: en bestående koppling som ni kan avsluta på sidan Partner. Det skickar också en bokningsförfrågan till personen. Det är inget avtal.",
+      "noteLabel": "Meddelande till personen (valfritt)",
+      "select": "Välj denna kandidat",
+      "selected": "Bokningsförfrågan skickad. Personen bestämmer.",
+      "noRoster": "Ingen finns på er lista ännu.",
+      "addLabel": "Person från er lista",
+      "addPlaceholder": "Välj en person",
+      "add": "Föreslå denna person",
+      "added": "Kandidaten föreslagen.",
+      "unavailable": "Inte längre tillgänglig: inte på er personlista eller inte synlig för företag"
+    }
   },
   "teamAssignment": {
     "title": "Team i det här projektet",
@@ -20872,30 +21112,6 @@
     "notAllowed": "Organisationens ägare eller en chef kan göra detta.",
     "notSameWork": "De här posterna stämmer inte längre överens – uppdatera sidan."
   },
-  "pilotPass": {
-    "title": "START-plan – {days} dagars pilot för 1 €",
-    "intro": "Betala 1 € en gång så får din organisation den betalda START-planen i {days} dagar. Detta tillkommer jämfört med gratisplanen: ingen gräns för antalet öppna tjänster och personalbehov samtidigt (gratisplanen tillåter ett). Meddelanden, kandidatsammanfattningar, teamurval och bokningar finns kvar precis som i gratisplanen.",
-    "terms": "Engångsbetalning. Inget förnyas och inget debiteras igen: efter {days} dagar upphör planen av sig själv och organisationen återgår till gratisplanen. Planen visas nedan så snart Stripe bekräftar betalningen.",
-    "pay": "Betala 1 € – {days} dagars pilot",
-    "status": {
-      "pilot_pass_disabled": "Pilotpasset erbjuds inte just nu.",
-      "unauthenticated": "Logga in för att starta piloten.",
-      "no_organization": "Välj din organisations arbetsyta först.",
-      "not_billing_authority": "Endast en person som hanterar organisationens fakturering kan starta piloten.",
-      "billing_not_active": "Betalningar är inte tillgängliga för den här organisationen.",
-      "plan_active": "Din organisation har redan en aktiv plan.",
-      "checkout_failed": "Stripe skapade inte betalningssidan. Inget debiterades; försök igen senare."
-    },
-    "result": {
-      "paid": "Betalningen har tagits emot av Stripe. Planen aktiveras så snart bekräftelsen kommer – uppdatera sidan om en stund om den inte visas ännu.",
-      "cancelled": "Betalningen avbröts – inget debiterades."
-    },
-    "elsewhere": "Välj {organization} i väljaren för arbetsyta högst upp på sidan – piloten startas från den organisationens arbetsyta.",
-    "invite": {
-      "line": "Betala 1 € en gång för {days} dagar av den betalda START-planen. Inget förnyas.",
-      "cta": "Öppna piloten"
-    }
-  },
   "marketLifecycle": {
     "actions": {
       "publish": "Publicera",
@@ -21155,5 +21371,46 @@
     "notFound": "Tjänsten hittades inte",
     "notFoundHint": "Denna tjänst är inte längre offentligt tillgänglig.",
     "allCountries": "Alla länder"
+  },
+  "historyClaim": {
+    "title": "Arbetshistorik från en organisation",
+    "organization": "{name} har uppgifter om arbete du utförde där.",
+    "explain": "Om du fortsätter och organisationen bekräftar att det är du visas uppgifterna i din profil. Du bestämmer om du godkänner dem. När de är godkända ingår de i din arbetshistorik och bara du kan ta bort dem. Du får ingen tillgång till organisationens övriga data.",
+    "disclosure": "{name} ser ditt namn och din e-postadress för att kunna bekräfta att det är du.",
+    "redeem": "Det är jag",
+    "redeeming": "Skickar…",
+    "redeemedTitle": "Skickat till organisationen",
+    "redeemedHint": "Organisationen bekräftar att det är du. Sedan visas uppgifterna i din profil, där du godkänner eller avböjer dem.",
+    "waitingForOrganization": "Organisationen kontrollerar att det är du.",
+    "rejectedByOrganization": "Organisationen bekräftade inte att det är du. Om det är fel, kontakta den direkt.",
+    "unavailable": "Länken fungerar inte längre. Den kan ha använts, dragits tillbaka eller gått ut.",
+    "unnamedOrganization": "En organisation",
+    "errors": {
+      "auth": "Logga in igen.",
+      "unavailable": "Länken fungerar inte längre.",
+      "emailNotVerified": "Bekräfta din e-postadress först och öppna sedan länken igen.",
+      "creatorCannotRedeem": "Du skapade länken själv, så den är inte till dig.",
+      "noWorkerProfile": "Gör klart din profil först och öppna sedan länken igen.",
+      "alreadyOnRoster": "Du finns redan på organisationens lista.",
+      "rateLimited": "För många försök i dag. Försök i morgon.",
+      "needsMigration": "Funktionen är inte tillgänglig ännu.",
+      "error": "Det gick inte. Försök igen.",
+      "wrongAccount": "Länken skapades för en annan e-postadress. Logga in med adressen du gav organisationen."
+    },
+    "wrongAccount": "Länken skapades för en annan e-postadress. Logga in med adressen du gav organisationen."
+  },
+  "planCaps": {
+    "usersReached": "Den här organisationens plan tillåter upp till {limit} användare, och {used} är redan aktiva eller inbjudna. Ingen inbjudan skickades och ingen togs bort. Välj en större plan för att lägga till fler.",
+    "usersAcceptReached": "Den här organisationens plan har ingen ledig användarplats just nu (gräns: {limit}). Inget ändrades: inbjudan väntar fortfarande. Organisationen kan frigöra en plats eller välja en större plan.",
+    "peopleReached": "Den här organisationens plan tillåter upp till {limit} personer, och det finns redan {used}. Ingen lades till och ingen togs bort. Välj en större plan för att lägga till fler.",
+    "peopleBatchReached": "Den här organisationens plan tillåter upp till {limit} personer och det finns redan {used}, så den här listan får inte plats. Inget importerades och ingen togs bort. Importera färre personer eller välj en större plan.",
+    "projectsReached": "Den här organisationens plan tillåter upp till {limit} öppna projekt, och det finns redan {used}. Inget projekt skapades och befintliga projekt rördes inte. Avsluta ett eller välj en större plan.",
+    "generic": "Den här organisationens plan har nått sin gräns här. Inget lades till och inget befintligt togs bort. Välj en större plan för att lägga till fler."
+  },
+  "paidTermsConsent": {
+    "terms": "Jag godkänner Villkoren för betaltjänster (version {version}).",
+    "termsLink": "Läs villkoren",
+    "business": "Jag är behörig att binda denna organisation, som köper som företag, inte som konsument.",
+    "required": "Kryssa i båda rutorna för att gå vidare till betalningen."
   }
 }

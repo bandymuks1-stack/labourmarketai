@@ -31,6 +31,8 @@ describe("pre-payment plan boundary", () => {
       "worker_plus",
       "free_organization",
       "company_pilot",
+      "company_business", // BUSINESS (OI-189)
+      "company_premium", // PREMIUM (OI-189)
       "agency_pilot",
       "admin_internal",
     ]);

@@ -99,7 +99,7 @@ describe("openCheckoutOperation", () => {
 
   it("23505 → reuses the open winner inside its window (same key + same expiry)", async () => {
     const winner = {
-      id: "win", scope_key: "organization:org-1", plan_key: "company_pilot",
+      id: "win", owner_id: "owner-9", scope_key: "organization:org-1", plan_key: "company_pilot",
       idempotency_key: "co2_organization_org-1_company_pilot_win",
       expires_at: "2026-09-05T10:40:00.000Z", provider_session_id: "cs_1", status: "open",
     };
@@ -108,7 +108,7 @@ describe("openCheckoutOperation", () => {
     expect(r).toEqual({
       kind: "reused",
       operation: {
-        id: "win", scopeKey: "organization:org-1", planKey: "company_pilot",
+        id: "win", ownerId: "owner-9", scopeKey: "organization:org-1", planKey: "company_pilot",
         idempotencyKey: "co2_organization_org-1_company_pilot_win",
         expiresAt: "2026-09-05T10:40:00.000Z", providerSessionId: "cs_1",
       },

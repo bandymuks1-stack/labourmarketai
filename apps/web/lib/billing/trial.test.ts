@@ -17,6 +17,12 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 
 // -- mocks shared by B (route) and C (adapter) --------------------------------
 const supa = vi.hoisted(() => ({ user: { id: "user-1", email: "o@example.com" } }));
+// OI-189: the plan row (public.plans via public_plans_v1) is active in these scenarios.
+vi.mock("@/lib/billing/orderable-plans", () => ({
+  readPaidPlanRowActive: vi.fn(async () => true),
+  isPaidPlanOrderableNow: vi.fn(async () => true),
+  readOrderablePaidPlanKeys: vi.fn(async () => ["company_pilot"]),
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({
     auth: { getUser: async () => ({ data: { user: supa.user } }) },
@@ -27,7 +33,6 @@ vi.mock("@/lib/billing/config", () => ({
   getBillingConfig: () => ({ state: "stripe_test", reason: "ok", testMode: true, paymentsEnabled: true, mode: "test" }),
   getBillingConfigFor: () => ({ state: "stripe_test", reason: "ok", testMode: true, paymentsEnabled: true, mode: "test" }),
   billingTrialEnabled: () => true,
-  billingPilotPassEnabled: () => false,
   requireStripeSecret: () => "sk_test_dummy",
   requireStripeWebhookSecret: () => "whsec_dummy",
 }));
@@ -37,9 +42,15 @@ vi.mock("@/lib/billing/billing-subject", () => ({
 }));
 vi.mock("@/lib/billing/customer-store", () => ({ ensureBillingCustomer: vi.fn(async () => ({ ok: true, customerId: "cus_1" })) }));
 vi.mock("@/lib/billing/provider", () => ({ getBillingProvider: vi.fn() }));
+vi.mock("@/lib/billing/paid-terms-store", () => ({ recordPaidTermsAcceptance: vi.fn(async () => ({ kind: "recorded", id: "acc-1" })) }));
+// FN-7.15 pre-charge price check: the approved figure the configured price matches.
+vi.mock("@/lib/marketing/plans", () => ({
+  getPlans: vi.fn(async () => [{ slug: "business", name_lt: null, name_en: null, price_eur_monthly: 99 }]),
+}));
 vi.mock("@/lib/billing/checkout-admission", () => ({ admitCheckout: vi.fn(), readTrialHistory: vi.fn() }));
 vi.mock("@/lib/billing/checkout-operations-store", () => ({
   openCheckoutOperation: vi.fn(),
+  findOpenCheckoutForOtherPlan: vi.fn(async () => ({ kind: "none" })),
   attachProviderSession: vi.fn(async () => undefined),
   markCheckoutOperationFailed: vi.fn(async () => undefined),
 }));
@@ -59,6 +70,7 @@ import { getBillingProvider } from "@/lib/billing/provider";
 import { admitCheckout, readTrialHistory } from "@/lib/billing/checkout-admission";
 import { openCheckoutOperation } from "@/lib/billing/checkout-operations-store";
 import { POST } from "@/app/api/billing/test-checkout/route";
+import { PAID_SERVICES_TERMS } from "@/lib/billing/paid-terms-core";
 import { createStripeProvider } from "@/lib/billing/providers/stripe-test";
 import { decideTrial, trialConsentText, TRIAL_PERIOD_DAYS } from "@/lib/billing/trial-core";
 import { resolveEntitlements } from "@/lib/billing/entitlements-v1";
@@ -117,12 +129,18 @@ function post(planKey = "company_pilot"): Promise<Response> {
   return POST(new Request("http://localhost/api/billing/test-checkout", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ planKey }),
+    body: JSON.stringify({ planKey, acceptedTermsVersion: PAID_SERVICES_TERMS.version, businessBuyerConfirmed: true }),
   }));
 }
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(getBillingProvider).mockResolvedValue({ id: "stripe_test", active: true, createCheckoutSession: createSession } as never);
+  vi.mocked(getBillingProvider).mockResolvedValue({
+    id: "stripe_test", active: true, createCheckoutSession: createSession,
+    retrievePrice: async (id: string) => ({
+      ok: true,
+      price: { id, unitAmountCents: 9900, currency: "eur", interval: "month", intervalCount: 1, taxBehavior: "exclusive", active: true, livemode: false },
+    }),
+  } as never);
   createSession.mockResolvedValue({ ok: true, url: "https://checkout.stripe.com/c/x", sessionId: "cs_1", testMode: true });
   vi.mocked(admitCheckout).mockResolvedValue({ admit: true, reason: "no_local_subscription" });
   vi.mocked(openCheckoutOperation).mockResolvedValue({
@@ -181,6 +199,7 @@ describe("C. Stripe adapter - session params", () => {
     expect(params.subscription_data.trial_period_days).toBe(14);
     expect(params.subscription_data.trial_settings).toEqual({ end_behavior: { missing_payment_method: "cancel" } });
     expect(params.payment_method_collection).toBe("always");
+    expect(params.custom_text.submit.message).toMatch(/^LabourMarket\.ai START plan\. /);
     expect(params.custom_text.submit.message).toContain("€99/month");
     expect(params.custom_text.submit.message).toContain("excl. VAT");
     expect(params.subscription_data.metadata).toEqual(expect.objectContaining({ plan_key: "company_pilot" }));
@@ -190,8 +209,22 @@ describe("C. Stripe adapter - session params", () => {
     await createStripeProvider().createCheckoutSession(baseInput);
     const params = stripeSdk.sessionsCreate.mock.calls[0][0];
     expect(params.subscription_data).not.toHaveProperty("trial_period_days");
-    expect(params).not.toHaveProperty("custom_text");
+    // M5: one Stripe product, three prices, so the plan is named.
+    expect(params.custom_text.submit.message).toBe("LabourMarket.ai START plan");
+    expect(params.subscription_data.description).toBe("LabourMarket.ai START plan");
     expect(stripeSdk.pricesRetrieve).not.toHaveBeenCalled();
+  });
+  it.each([["company_business", "BUSINESS"], ["company_premium", "PREMIUM"]])("M5: %s is named %s", async (planKey, name) => {
+    await createStripeProvider().createCheckoutSession({ ...baseInput, planKey });
+    const params = stripeSdk.sessionsCreate.mock.calls[0][0];
+    expect(params.custom_text.submit.message).toBe(`LabourMarket.ai ${name} plan`);
+    expect(params.subscription_data.description).toBe(`LabourMarket.ai ${name} plan`);
+  });
+  it("M3: Stripe's permission refusal is told apart from any other price read failure", async () => {
+    stripeSdk.pricesRetrieve.mockRejectedValueOnce(Object.assign(new Error("no"), { statusCode: 403, type: "StripePermissionError" }));
+    expect(await createStripeProvider().retrievePrice("price_1")).toMatchObject({ ok: false, missingPermission: true });
+    stripeSdk.pricesRetrieve.mockRejectedValueOnce(Object.assign(new Error("no"), { statusCode: 500 }));
+    expect(await createStripeProvider().retrievePrice("price_1")).not.toHaveProperty("missingPermission");
   });
   it("trial but the price cannot be read -> NO session (never a trial with an unstated charge)", async () => {
     stripeSdk.pricesRetrieve.mockResolvedValue({ unit_amount: null, currency: "eur" });

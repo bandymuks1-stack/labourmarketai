@@ -412,7 +412,9 @@
         "event_candidate_offer_received": "Agentuur pakkus teie vajadusele kandidaadi",
         "event_candidate_offer_answered": "Teie pakutud kandidaadile vastati",
         "event_candidate_offer_answered_accepted": "Teie pakutud kandidaat võeti vastu",
-        "event_candidate_offer_answered_declined": "Teie pakutud kandidaat lükati tagasi"
+        "event_candidate_offer_answered_declined": "Teie pakutud kandidaat lükati tagasi",
+        "event_history_link_ended": "Organisatsioon võttis tagasi pakkumise teie salvestatud töö kohta",
+        "event_history_link_withdrawn": "Inimene eemaldas teie organisatsiooni kirjed oma tööajaloost"
       },
       "email": {
         "open": "Ava LabourMarket.ai-s:",
@@ -1012,8 +1014,8 @@
     "eyebrow": "[EN] Pricing",
     "faq": [
       {
-        "q": "Miks on praegu ainult üks tasuline plaan?",
-        "a": "Iga organisatsioon — tööandja, personaliteenuse pakkuja, töövõtja või koolitaja — saab sama toote. Muutub vaid maht: 1 aktiivne ametikoht tasuta ja hinnaga 95 €/kuu pole aktiivsetel ametikohtadel kindlat piiri."
+        "q": "Mille poolest plaanid erinevad?",
+        "a": "Iga organisatsioon — tööandja, personaliteenuse pakkuja, töövõtja või koolitaja — saab sama toote. Plaanid erinevad mahult: tasuta plaan on alustamiseks; START (95 €/kuu) puhul pole aktiivsetel ametikohtadel kindlat piiri; BUSINESS (495 €/kuu) annab suurema mahu; PREMIUM (995 €/kuu) annab suurima mahu ja eelisabi. Mida iga plaan sisaldab, näitab selle kaart. Agentuuri tööriistad töötajate pakkumiseks oma klientidele kuuluvad igasse plaani, ka tasuta plaani, ilma klientide arvu piiranguta."
       },
       {
         "q": "Kas Tasuta tase jääb tasuta?",
@@ -1025,7 +1027,7 @@
       },
       {
         "q": "Kas aktiivsetel ametikohtadel on piir?",
-        "a": "Tasuta plaan sisaldab 1 aktiivset ametikohta. Plaanil „START“ pole aktiivsetele ametikohtadele kindlat piiri. Tavapärased kuritarvitamise vastased kaitsemeetmed, näiteks päringute piirangud, kehtivad endiselt."
+        "a": "Tasuta plaan sisaldab 1 aktiivset ametikohta. Plaanidel START, BUSINESS ja PREMIUM pole aktiivsetele ametikohtadele kindlat piiri. Tavapärased kuritarvitamise vastased kaitsemeetmed, näiteks päringute piirangud, kehtivad endiselt."
       }
     ],
     "faqTitle": "[EN] Pricing FAQ",
@@ -1049,7 +1051,9 @@
           "Aktiivsete ametikohtade arvul pole kindlat piiri",
           "Kõik Tasuta plaanist, tööskaalas",
           "Igat liiki organisatsioonile",
-          "Projektitöö, aruanded ja CSV-eksport"
+          "5 kasutajat, 10 avatud projekti, kuni 50 inimest",
+          "5 GB failide jaoks",
+          "Tugi e-posti teel, kuni 30 minutit kuus"
         ]
       },
       "enterprise": {
@@ -1070,6 +1074,28 @@
           "Matching shortlist and candidate contact",
           "Bookings, projects, instructions",
           "Work confirmation by the employer"
+        ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "Kasvavatele ettevõtetele ja agentuuridele, kes töötavad klientidele",
+        "features": [
+          "Aktiivsete ametikohtade arvul pole kindlat piiri",
+          "Kõik, mis START-is, suuremas mahus",
+          "25 kasutajat, 100 avatud projekti, kuni 500 inimest",
+          "50 GB failide jaoks",
+          "Tugi: 2,5 tundi kuus, kasutuselevõtt kaasa arvatud"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "Suurtele ettevõtetele ja agentuuridele, kes kasutavad platvormi iga päev",
+        "features": [
+          "Aktiivsete ametikohtade arvul pole kindlat piiri",
+          "Kõik, mis BUSINESS-is, suurimas mahus",
+          "100 kasutajat, 1000 avatud projekti, kuni 2000 inimest",
+          "150 GB failide jaoks",
+          "Eelisabi: 3 tundi kuus nimelise kontaktisikuga; teie päringuid käsitletakse enne tavalisi"
         ]
       }
     },
@@ -2648,6 +2674,34 @@
     "open": "Ava Waze'is"
   },
   "accountBilling": {
+    "ordersClosed": "Uued tasulised tellimused ja plaani vahetamine pole veel avatud: tasuliste teenuste tingimused ei ole veel avaldatud. Midagi ei arvestata maha.",
+    "invoices": {
+      "title": "Arved",
+      "billingOff": "Kui maksed on selle organisatsiooni jaoks välja lülitatud, siis arveid ei kuvata.",
+      "noCustomer": "Selle organisatsiooniga pole seotud ühtegi maksekontot.",
+      "unknown": "Maksepakkujalt ei saanud praegu arveid laadida. See ei tähenda, et arveid pole. Proovige hiljem uuesti.",
+      "empty": "Seotud maksekontodelt ei leitud selle organisatsiooni arveid.",
+      "incomplete": "Loend võib olla puudulik. Kõiki arveid ei õnnestunud laadida.",
+      "number": "Arve number",
+      "noNumber": "Numbrita arve",
+      "date": "Kuupäev",
+      "period": "Periood",
+      "oneTime": "Ühekordne makse",
+      "excludingVat": "Summa käibemaksuta",
+      "vat": "Käibemaks",
+      "total": "Kokku",
+      "notReported": "pole esitatud",
+      "view": "Vaata arvet",
+      "pdf": "Laadi PDF alla",
+      "opensStripe": "avab Stripe’i uuel vahelehel",
+      "status": {
+        "paid": "Makstud",
+        "open": "Ootab maksmist",
+        "void": "Tühistatud",
+        "uncollectible": "Lootusetu nõue"
+      },
+      "coverage": "Kuvatakse ainult seotud maksekontode arved. Kui maksja on vahetunud, võib osa varasemaid arveid puududa."
+    },
     "tax": {
       "lastPayment": "[EN] VAT on the last payment",
       "total": "[EN] total",
@@ -2661,6 +2715,18 @@
         "unknown": "[EN] check result not received"
       },
       "invoice": "[EN] Open invoice"
+    },
+    "change": {
+      "title": "Muuda paketti",
+      "upgrade": "Vaheta paketile {plan}",
+      "downgrade": "Vaheta perioodi lõpus paketile {plan}",
+      "working": "Muudame…",
+      "error": "Paketti ei õnnestunud muuta",
+      "note": "Suurem pakett hakkab kehtima kohe; Stripe lisab ülejäänud perioodi proportsionaalse vahe järgmisele arvele. Väiksem pakett hakkab kehtima tasutud perioodi lõpus. Midagi salvestatust ei kustutata.",
+      "doneNow": "Pakett on muudetud. See ilmub siia, kui makseteenuse pakkuja selle kinnitab.",
+      "donePeriodEnd": "Muudatus on kavandatud jooksva perioodi lõppu.",
+      "keep": "Jää paketile {plan} (tühistab plaanitud ülemineku väiksemale paketile)",
+      "kept": "Plaanitud muudatus on tühistatud. Praegune pakett jätkub."
     }
   },
   "structuredDemand": {
@@ -4100,7 +4166,8 @@
         "errorConflict": "[EN] This value already differs. Open advanced mode to replace it.",
         "errorOpenNeedLimitUpgrade": "Selle organisatsiooni tasuta plaan lubab 1 aktiivse ametikoha. Sulge üks või aktiveeri plaan „START“ (95 €/kuu) organisatsiooni kontol.",
         "errorOpenNeedLimitIndividual": "See organisatsioon on saavutanud oma plaani aktiivsete ametikohtade piiri. Midagi ei võetud ega muudetud. Võta meiega ühendust.",
-        "errorCountryRequired": "Lisage asukoha riik (nimi või kood, nt Rootsi või SE)."
+        "errorCountryRequired": "Lisage asukoha riik (nimi või kood, nt Rootsi või SE).",
+        "errorIntentDirectionConflict": "See kirjeldab vajadust: looge see vajadusena (töötajate otsing), mitte pakkumisena. Pakkumine on ainult organisatsioonile, kes pakub oma inimesi või meeskondi. Midagi ei loodud."
       },
       "urgency": {
         "flexible": "Paindlik",
@@ -4598,7 +4665,8 @@
       "teamOfferThreadFailed": "Seda vestlust ei saa avada.",
       "whatChangedIntro": "{count, plural, one {Siin on ahel sinu hiljutisest tööst: mida tegid, mis muutus, mida see avas.} other {Siin on # ahelat sinu hiljutisest tööst: mida tegid, mis muutus, mida see avas.}}",
       "whatChangedNone": "Viimase 14 päeva jooksul ei tulnud sinu tööst midagi uut. Kui salvestad töö ja see kinnitatakse, näitan, mida see muutis.",
-      "whatChangedUnavailable": "Praegu ei õnnestunud kontrollida, mis muutus. Sinu kirjed on alles — proovi hetke pärast uuesti või ava tööpäevik."
+      "whatChangedUnavailable": "Praegu ei õnnestunud kontrollida, mis muutus. Sinu kirjed on alles — proovi hetke pärast uuesti või ava tööpäevik.",
+      "agencyClientOpenNeed": "tellija, kes valis teie kandidaadi avatud vajaduse juures"
     },
     "worklog": {
       "understood": "[EN] Here's what I understood — save it?",
@@ -5875,7 +5943,7 @@
       "not_found": "[EN] That document was not found.",
       "limit_reached": "[EN] The document list limit was reached.",
       "version_limit_reached": "[EN] This document reached its version limit.",
-      "storage_quota_exceeded": "Teie organisatsiooni salvestuspiir (2 GB) on täis. Eemaldage vanu faile või võtke ühendust toega, enne kui laadite üles juurde.",
+      "storage_quota_exceeded": "Teie organisatsiooni failide salvestusruum on täis, seega seda faili üles ei laaditud. Midagi juba salvestatut ei eemaldatud. Eemaldage vanu faile või valige suurem pakett.",
       "path_mismatch": "[EN] The upload could not be verified — nothing was saved. Please try again.",
       "file_too_large": "[EN] The file is larger than 5 MB — nothing was saved.",
       "unsupported_type": "[EN] This file type is not supported — use PDF, Word or a photo.",
@@ -8601,6 +8669,88 @@
       "signupUnknownLegacy": "TEADMATA, kuni migratsioon 20261208190000 on rakendatud: praegune lugeja loeb toorsündmusi, mitte lõpetatud registreerimisi",
       "signupUnknownDefinition": "TEADMATA: vastus nimetab tundmatut signup_completed määratlust",
       "signupArrivalsLegacy": "Vana lugeja: signup_completed toorsündmused (alustamisse saabumised, kordused kaasa arvatud), mitte lõpetatud registreerimised"
+    }
+  },
+  "historyClaim": {
+    "title": "Tööajalugu organisatsioonilt",
+    "organization": "Organisatsioonil {name} on kirjed teie seal tehtud töö kohta.",
+    "explain": "Kui jätkate ja organisatsioon kinnitab, et see olete teie, ilmuvad need kirjed teie profiilile. Kas need vastu võtta, otsustate teie. Vastu võetuna on need osa teie tööajaloost ja eemaldada saate neid ainult teie. Juurdepääsu organisatsiooni muudele andmetele te ei saa.",
+    "disclosure": "Jätkamisel näeb {name} teie nime ja e-posti aadressi, et kinnitada, et see olete teie.",
+    "redeem": "See olen mina",
+    "redeeming": "[EN] Sending…",
+    "redeemedTitle": "Saadetud organisatsioonile",
+    "redeemedHint": "Organisatsioon kinnitab, et see olete teie. Seejärel ilmuvad kirjed teie profiilile, kus te need vastu võtate või tagasi lükkate.",
+    "waitingForOrganization": "Organisatsioon kontrollib, kas see olete teie.",
+    "rejectedByOrganization": "Organisatsioon ei kinnitanud, et see olete teie. Kui see on viga, võtke temaga otse ühendust.",
+    "unavailable": "See link ei tööta enam. Võib-olla on seda juba kasutatud, see on tagasi võetud või aegunud.",
+    "unnamedOrganization": "Organisatsioon",
+    "errors": {
+      "auth": "[EN] Please sign in again.",
+      "unavailable": "[EN] This link does not work any more.",
+      "emailNotVerified": "[EN] Confirm your e-mail address first, then open this link again.",
+      "creatorCannotRedeem": "[EN] This link was made by you, so it is not for you.",
+      "noWorkerProfile": "[EN] Finish setting up your profile first, then open this link again.",
+      "alreadyOnRoster": "Te olete juba selle organisatsiooni nimekirjas.",
+      "rateLimited": "[EN] Too many attempts today. Try again tomorrow.",
+      "needsMigration": "[EN] This function is not available yet.",
+      "error": "[EN] It did not work. Try again.",
+      "wrongAccount": "See link on loodud teise e-posti aadressi jaoks. Logige sisse aadressiga, mille andsite organisatsioonile."
+    },
+    "wrongAccount": "See link on loodud teise e-posti aadressi jaoks. Logige sisse aadressiga, mille andsite organisatsioonile."
+  },
+  "organizationRoster": {
+    "historyClaim": {
+      "title": "Ajaloolingid endistele töötajatele",
+      "intro": "Inimene, kes siin enam ei tööta, saab üle võtta tema kohta salvestatud töö. Sisestage e-posti aadress, mida ta kasutab: link töötab ainult selle aadressiga. Teie kinnitate, kes selle avas, ja inimene võtab kirjed vastu oma profiilis.",
+      "none": "[EN] No history links are open.",
+      "unavailable": "[EN] The history links could not be loaded. Try again.",
+      "waiting": "[EN] Waiting for your answer",
+      "open": "[EN] Link handed out",
+      "openHint": "[EN] Nobody has opened this link yet.",
+      "came": "[EN] {name} ({email}) opened the link and says this record is theirs.",
+      "approve": "[EN] Yes, this is the same person",
+      "reject": "[EN] No, this is somebody else",
+      "revoke": "[EN] Take the link back",
+      "noteLabel": "[EN] Note (optional)",
+      "notePlaceholder": "[EN] How you recognised them",
+      "approved": "[EN] Offered to them. They now accept or refuse it on their own profile.",
+      "rejected": "[EN] Rejected. Nothing changed on the record.",
+      "revoked": "[EN] The link no longer works.",
+      "expires": "[EN] Valid until {date}.",
+      "offer": "Anna ajalooling",
+      "offering": "[EN] Preparing…",
+      "created": "Link on valmis. Saatke see sellele aadressile.",
+      "linkLabel": "[EN] One-time history link",
+      "onceOnly": "[EN] It is shown once and works once.",
+      "unlink": {
+        "open": "Võta pakkumine tagasi",
+        "reasonLabel": "[EN] Reason",
+        "reasonPlaceholder": "[EN] Why this link is wrong",
+        "confirm": "Võta tagasi",
+        "cancel": "[EN] Cancel",
+        "done": "Tagasi võetud. Inimest teavitatakse.",
+        "note": "Inimese vastu võetud kirjed jäävad tema ajalukku. Tagasi saab võtta ainult veel vastu võtmata pakkumise.",
+        "reasonRequired": "[EN] Please give a reason.",
+        "notLinked": "[EN] This person is not linked.",
+        "personConfirmed": "Inimene on need kirjed vastu võtnud. Need on osa tema tööajaloost ja eemaldada saab neid ainult tema."
+      },
+      "errors": {
+        "auth": "[EN] Please sign in again.",
+        "invalid": "[EN] Something was wrong with the request.",
+        "notFound": "[EN] Not found.",
+        "notAwaitingDecision": "[EN] This link is not waiting for an answer.",
+        "cannotDecideOwn": "[EN] You cannot answer your own link.",
+        "noLongerPossible": "[EN] This is no longer possible. Check the record.",
+        "alreadyOnRoster": "[EN] That person is already on this list.",
+        "notLive": "[EN] This link is no longer open.",
+        "needsMigration": "[EN] This function is not available yet.",
+        "error": "[EN] It did not work. Try again.",
+        "alreadyLinked": "[EN] This record is already linked.",
+        "awaitingDecision": "[EN] Somebody has already opened the previous link. Answer them first.",
+        "rateLimited": "[EN] Too many links for today. Try again tomorrow.",
+        "invalidEmail": "Sisestage kehtiv e-posti aadress."
+      },
+      "recipientLabel": "Tema e-posti aadress"
     }
   }
 }

@@ -93,6 +93,7 @@ const db = vi.hoisted(() => {
     billing_subscriptions: [],
     payment_webhook_events: [],
     billing_checkout_operations: [],
+    billing_paid_terms_acceptances: [],
   };
   const unknownTables: string[] = [];
   let seq = 0;
@@ -250,6 +251,7 @@ function fakeQuery(table: string) {
     is(c: string, v: unknown) { filters.push((r) => (v === null ? r[c] == null : r[c] === v)); return q; },
     in(c: string, vs: unknown[]) { filters.push((r) => vs.includes(r[c])); return q; },
     lt(c: string, v: string) { filters.push((r) => String(r[c]) < v); return q; },
+    gt(c: string, v: string) { filters.push((r) => String(r[c]) > v); return q; },
     gte(c: string, v: string) { filters.push((r) => String(r[c]) >= v); return q; },
     order(col: string, opts?: { ascending?: boolean }) { ordering = { col, asc: opts?.ascending !== false }; return q; },
     limit(n: number) { limit = n; return q; },
@@ -272,9 +274,21 @@ function fakeClient() {
   return {
     auth: { getUser: async () => ({ data: { user: session.user }, error: null }) },
     from: (table: string) => fakeQuery(table),
+    // The ONE allowlisted plans read (lib/marketing/plans.ts): the approved
+    // figure the FN-7.15 pre-charge price check compares the Stripe price with.
+    rpc: async (fn: string) =>
+      fn === "public_plans_v1"
+        ? { data: [{ slug: "free", name_lt: null, name_en: null, price_eur_monthly: 0 }, { slug: "business", name_lt: null, name_en: null, price_eur_monthly: 99 }], error: null }
+        : { data: null, error: { message: `unexpected rpc ${fn}` } },
   };
 }
 
+// OI-189: the plan row (public.plans via public_plans_v1) is active in these scenarios.
+vi.mock("@/lib/billing/orderable-plans", () => ({
+  readPaidPlanRowActive: vi.fn(async () => true),
+  isPaidPlanOrderableNow: vi.fn(async () => true),
+  readOrderablePaidPlanKeys: vi.fn(async () => ["company_pilot"]),
+}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => fakeClient()) }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn(() => fakeClient()) }));
 
@@ -320,13 +334,17 @@ vi.mock("stripe", async (importOriginal) => {
       };
       s.prices.retrieve = async (id: string) => {
         stripeNet.pricesRetrieve.push(id);
-        return { id, object: "price", unit_amount: 9900, currency: "eur", recurring: { interval: "month" }, livemode: false };
+        return { id, object: "price", active: true, unit_amount: 9900, currency: "eur", recurring: { interval: "month", interval_count: 1 }, tax_behavior: "exclusive", livemode: false };
       };
       const refuse = (name: string) => async () => {
         stripeNet.unexpected.push(name);
         throw new Error(`unexpected Stripe network call: ${name}`);
       };
-      s.subscriptions.retrieve = refuse("subscriptions.retrieve");
+      // The link alone leaves the row incomplete, so the webhook asks Stripe;
+      // here Stripe knows no such object yet and the next event decides.
+      s.subscriptions.retrieve = async () => {
+        throw Object.assign(new Error("no such subscription"), { code: "resource_missing" });
+      };
       s.subscriptions.list = refuse("subscriptions.list");
       s.billingPortal.sessions.create = refuse("billingPortal.sessions.create");
       return s;
@@ -347,6 +365,7 @@ import { limitFor } from "@/lib/billing/entitlements";
 import { getPlan, ORGANIZATION_PLAN_KEY, FREE_ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { POST as checkoutPOST } from "@/app/api/billing/test-checkout/route";
+import { PAID_SERVICES_TERMS } from "@/lib/billing/paid-terms-core";
 import { POST as webhookPOST } from "@/app/api/billing/webhook/route";
 
 // The real SDK signs with the SAME secret the env carries — exactly how Stripe
@@ -367,7 +386,7 @@ function postCheckout(planKey: string): Promise<Response> {
   return checkoutPOST(new Request("http://localhost/api/billing/test-checkout", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ planKey }),
+    body: JSON.stringify({ planKey, acceptedTermsVersion: PAID_SERVICES_TERMS.version, businessBuyerConfirmed: true }),
   }));
 }
 
@@ -389,6 +408,8 @@ db.tables.billing_subscriptions.push({
 });
 
 const testRows = (table: string) => db.tables[table].filter((r) => r.test_mode === true);
+/** Stripe deliveries only, without the recovery audit rows. */
+const webhookEvents = () => db.tables.payment_webhook_events.filter((e) => e.event_type !== "reconcile.subscription");
 const ourSubs = () => db.tables.billing_subscriptions.filter((r) => r.organization_id === ids.PILOT_ORG);
 
 // Captured across the ordered steps below.
@@ -463,7 +484,8 @@ describe("test-mode chain: config → checkout → signed webhook → entitlemen
     const subData = params.subscription_data as Record<string, unknown>;
     expect(subData.metadata).toEqual(meta);
     expect(subData.trial_period_days).toBe(14); // first subscription of this org
-    expect(stripeNet.pricesRetrieve).toEqual([ids.PRICE]); // trial text reads the billing price
+    // FN-7.15: the pre-charge price check reads the billing price, then the trial text reads it again.
+    expect(stripeNet.pricesRetrieve).toEqual([ids.PRICE, ids.PRICE]);
 
     // The per-payer TEST customer was created once and persisted in test mode.
     expect(stripeNet.customersCreate).toHaveLength(1);
@@ -485,6 +507,16 @@ describe("test-mode chain: config → checkout → signed webhook → entitlemen
     });
     expect(options).toEqual({ idempotencyKey: op.idempotency_key });
     expect(params.expires_at).toBe(Math.floor(Date.parse(String(op.expires_at)) / 1000));
+    // OI-188: the Paid Services Terms acceptance + business-buyer confirmation
+    // was stored for this organization and user, tied to the operation.
+    expect(db.tables.billing_paid_terms_acceptances).toEqual([
+      expect.objectContaining({
+        subject_type: "organization", buyer_type: "business", withdrawal_acknowledged_at: null,
+        organization_id: ids.PILOT_ORG, user_id: ids.OWNER, plan_key: ORGANIZATION_PLAN_KEY,
+        terms_version: PAID_SERVICES_TERMS.version, terms_document_sha256: PAID_SERVICES_TERMS.documentSha256,
+        business_buyer_confirmed: true, test_mode: true, checkout_operation_id: op.id,
+      }),
+    ]);
     chain.sessionId = String(op.provider_session_id);
     expect(chain.sessionId).toMatch(/^cs_test_chain_/);
     expect(funnel.events).toContain(FUNNEL_EVENTS.checkoutStarted);
@@ -533,7 +565,7 @@ describe("test-mode chain: config → checkout → signed webhook → entitlemen
     expect(await r2.json()).toMatchObject({ ok: true, processed: true, result: "ok" });
 
     // payment_webhook_events: both recorded, test mode, processed.
-    expect(db.tables.payment_webhook_events.map((e) => [e.event_id, e.event_type, e.test_mode, e.processed])).toEqual([
+    expect(webhookEvents().map((e) => [e.event_id, e.event_type, e.test_mode, e.processed])).toEqual([
       ["evt_test_chain_session", "checkout.session.completed", true, true],
       ["evt_test_chain_sub_created", "customer.subscription.created", true, true],
     ]);
@@ -609,7 +641,7 @@ describe("test-mode chain: config → checkout → signed webhook → entitlemen
 
     expect(ourSubs()).toHaveLength(1);
     expect(testRows("billing_subscriptions")).toHaveLength(1);
-    expect(db.tables.payment_webhook_events).toHaveLength(2);
+    expect(webhookEvents()).toHaveLength(2);
     expect(ourSubs()[0]).toMatchObject({ status: "trialing", last_event_id: "evt_test_chain_sub_created" });
 
     // Entitlement is unchanged by the replay.
