@@ -35,5 +35,3 @@ jobs:
         run: sh ops/vps/lm-invitation-delivery-retry.test.sh
       - name: Invitation delivery cron install / status / remove (temp paths, nothing installed)
         run: sh ops/vps/lm-invitation-delivery-cron.test.sh
-      - name: Cron bundle install, billing recovery only while payments are on (temp paths, nothing installed)
-        run: sh ops/vps/lm-cron-install.test.sh

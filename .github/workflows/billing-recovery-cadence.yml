@@ -10,8 +10,8 @@
 # GitHub runner could never succeed — it would only produce a red run, or, worse, be mistaken for a cadence.
 #
 # THE ONE RUNNER is the VPS: `sh /root/lm-prod/bin/lm-cron.sh billing-recovery` (ops/vps/lm-cron.sh), which
-# calls the active release on 127.0.0.1 with CRON_SECRET. ops/vps/lm-cron-install.sh schedules it every 30
-# minutes, and only while /root/lm-prod/env has PAYMENTS_ENABLED=true and BILLING_RECOVERY_ENABLED=true.
+# calls the active release on 127.0.0.1 with CRON_SECRET. Scheduling it is the cron.d line documented in
+# ops/vps/labourmarket.cron, added only with the owner's Stripe GO (lm-cron-install.sh refuses it until then).
 #
 # Two independent server switches still apply there: CRON_SECRET and BILLING_RECOVERY_ENABLED=true
 # (default OFF; a valid CRON_SECRET alone never permits recovery writes).

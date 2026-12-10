@@ -1,6 +1,6 @@
 # /etc/cron.d/labourmarket — the ONE owner of LabourMarket.ai scheduled routes (installed by ops/vps/lm-cron-install.sh).
 # Schedules: the former Vercel Cron (weekly-digest, commercial-handoffs) + the former GitHub cadence (job-alerts).
-# billing-recovery is deliberately not here: lm-cron-install.sh adds its line (every 30 min) to the installed file only while payments and recovery are switched on in /root/lm-prod/env.
+# billing-recovery is deliberately absent while payments are OFF (add `*/30 * * * * root sh /root/lm-prod/bin/lm-cron.sh billing-recovery` with the Stripe GO).
 # VPS timezone is Etc/UTC (checked 2026-10-17), so these times equal Vercel Cron UTC.
 SHELL=/bin/sh
 0 7 * * 1 root sh /root/lm-prod/bin/lm-cron.sh weekly-digest

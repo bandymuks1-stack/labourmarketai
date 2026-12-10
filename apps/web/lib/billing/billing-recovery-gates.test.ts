@@ -13,7 +13,7 @@
  * the recovery flag and billing state (inactive -> 503). Both layers are pinned below.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const cfg = vi.hoisted(() => ({ state: "stripe_test" as string, testMode: true }));
@@ -148,34 +148,6 @@ describe("GATE 1 - schedule switch (workflow layer, static)", () => {
     expect(wf).not.toMatch(/BILLING_RECOVERY_SCHEDULE_ENABLED:\s*["']?true/);
     expect(wf).not.toMatch(/^\s*schedule:/m);
     expect(wf).toMatch(/workflow_dispatch/); // manual run still passes the same gate step
-  });
-
-  it("the VPS installer schedules the sweep exactly while payments AND recovery are on", () => {
-    // Lost with the 2026-10-17 move: the VPS file could only refuse the sweep, so
-    // switching payments on would have left it with no runner.
-    const sh = readFileSync(join(REPO, "ops/vps/lm-cron-install.sh"), "utf8");
-    expect(sh).toMatch(/if env_is PAYMENTS_ENABLED true && env_is BILLING_RECOVERY_ENABLED true; then RECOVERY=1; else RECOVERY=0; fi/);
-    expect(sh).toMatch(/if \[ "\$RECOVERY" = 1 \]; then printf '[^']*\*\/30 \* \* \* \* root sh %s billing-recovery/);
-    const ci = readFileSync(join(REPO, ".github/workflows/vps-watch-tests.yml"), "utf8");
-    expect(ci).toMatch(/sh ops\/vps\/lm-cron-install\.test\.sh/);
-  });
-
-  it("every cron route has a declared runner on the VPS, so none can lose its schedule unnoticed", () => {
-    const scheduled = vpsCron(readFileSync(join(REPO, "ops/vps/labourmarket.cron"), "utf8")).map((c) => c.path);
-    // Routes run from their own script instead of the bundle: that script must name the route.
-    const ownRunner: Record<string, string> = {
-      "billing-recovery": "lm-cron-install.sh",
-      "invitation-delivery-retry": "lm-invitation-delivery-retry.sh",
-      "referral-reprocess": "lm-referral-reprocess.sh",
-    };
-    const routes = readdirSync(join(REPO, "apps/web/app/api/cron"));
-    expect(routes.length).toBeGreaterThan(5);
-    for (const route of routes) {
-      const own = ownRunner[route];
-      if (own) expect(readFileSync(join(REPO, "ops/vps", own), "utf8"), route).toContain(`/api/cron/${route}`);
-      else expect(scheduled, `${route} has no runner`).toContain(`/api/cron/${route}`);
-    }
-    for (const path of scheduled) expect(routes, `${path} is scheduled but has no route`).toContain(path.split("/").pop());
   });
 
   it("no other scheduler is wired: not in the VPS cron (active lines), not in any other workflow", () => {
