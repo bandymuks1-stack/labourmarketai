@@ -4,7 +4,11 @@ import { useActionState } from "react";
 import { Check, X } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
-import { Checkbox } from "@/components/ui/Choice";
+import {
+  OfferPlacementTermBox,
+  type OfferPlacementTerm,
+  type OfferPlacementTermLabels,
+} from "@/components/app/offer-placement-term-box";
 import { Link } from "@/lib/i18n/navigation";
 import {
   respondCandidateOfferAction,
@@ -35,29 +39,6 @@ export type OfferDecisionLabels = {
   readonly limitDaily: string;
   readonly limitUnknown: string;
   readonly openBookings: string;
-};
-
-/** The offering agency's placement term, as the employer must see it before
- *  accepting (migration 20261114235900). Absent when the agency states none. */
-export type OfferPlacementTerm = {
-  readonly id: string;
-  /** "Placement fee – 300 € per successfully placed worker", already worded. */
-  readonly feeLine: string;
-  /** The agency's own condition, in its own words and language. */
-  readonly conditionText: string;
-  readonly conditionLanguage: string;
-  readonly termsUrl: string | null;
-};
-
-export type OfferPlacementTermLabels = {
-  readonly title: string;
-  readonly conditionLabel: string;
-  readonly termsLink: string;
-  readonly termsPending: string;
-  readonly onlyOnPlacement: string;
-  readonly accept: string;
-  readonly mustAccept: string;
-  readonly changed: string;
 };
 
 const IDLE: BridgeActionState = { status: "idle" };
@@ -93,46 +74,7 @@ export function OfferDecisionButtons({
           <input type="hidden" name="offerId" value={offerId} readOnly />
           <input type="hidden" name="decision" value="accepted" readOnly />
           {placementTerm && termLabels ? (
-            <div
-              className="flex max-w-prose flex-col gap-1.5 rounded-md border border-ink-500 bg-ink-800/40 p-3"
-              data-testid={`offer-placement-term-${offerId}`}
-            >
-              <p className="font-mono text-meta uppercase tracking-label text-text-muted">{termLabels.title}</p>
-              <p className="text-sm font-semibold text-text-primary" data-testid={`offer-placement-fee-${offerId}`}>
-                {placementTerm.feeLine}
-              </p>
-              <p className="text-xs text-text-secondary">
-                <span className="text-text-muted">{termLabels.conditionLabel} </span>
-                <span lang={placementTerm.conditionLanguage} data-testid={`offer-placement-condition-${offerId}`}>
-                  {placementTerm.conditionText}
-                </span>
-              </p>
-              <p className="text-xs text-text-muted">{termLabels.onlyOnPlacement}</p>
-              {placementTerm.termsUrl ? (
-                <a
-                  href={placementTerm.termsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-fit text-xs text-brand-blue underline-offset-2 hover:underline"
-                  data-testid={`offer-placement-terms-link-${offerId}`}
-                >
-                  {termLabels.termsLink}
-                </a>
-              ) : (
-                <p className="text-xs text-text-muted" data-testid={`offer-placement-terms-pending-${offerId}`}>
-                  {termLabels.termsPending}
-                </p>
-              )}
-              <input type="hidden" name="acceptedTermId" value={placementTerm.id} readOnly />
-              <Checkbox
-                name="termsAccepted"
-                value="yes"
-                required
-                label={termLabels.accept}
-                className="text-xs"
-                data-testid={`offer-placement-accept-${offerId}`}
-              />
-            </div>
+            <OfferPlacementTermBox id={offerId} term={placementTerm} labels={termLabels} />
           ) : null}
           <Button
             type="submit"

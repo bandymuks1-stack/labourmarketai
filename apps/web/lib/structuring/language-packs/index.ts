@@ -21,6 +21,7 @@ import { FI_PACK } from "./fi";
 import { DA_PACK } from "./da";
 import { NO_PACK } from "./no";
 import { SV_PACK } from "./sv";
+import { UK_PACK } from "./uk";
 
 export const LANGUAGE_PACKS: readonly LanguagePack[] = [
   NL_PACK,
@@ -32,6 +33,7 @@ export const LANGUAGE_PACKS: readonly LanguagePack[] = [
   DA_PACK,
   NO_PACK,
   SV_PACK,
+  UK_PACK,
 ];
 
 /** Languages whose needles live in the base lexicon, not in a pack. */

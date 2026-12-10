@@ -1,6 +1,6 @@
 -- ============================================================================
 -- agency-partnerships-v1 PRELUDE — runs AFTER agency-placement-terms-v1.prelude.sql and the real
--- 20261114235900 migration. Adds the remaining stand-ins the partnership migration touches.
+-- 20261210120000 migration. Adds the remaining stand-ins the partnership migration touches.
 -- Throwaway PostgreSQL 16 only; synthetic data only. What is measured (both migrations, the
 -- rollback and the live respond_agency_candidate_offer_v1) is loaded verbatim by the script.
 -- ============================================================================
@@ -11,10 +11,6 @@ create function auth.jwt() returns jsonb language sql stable as $$
 $$;
 grant execute on function auth.jwt() to authenticated, anon;
 
--- 20260723180000 :48-64 (the columns the functions read)
-create table public.agency_client_connections (
-  id uuid primary key, agency_company_id uuid not null references public.companies(id),
-  client_company_id uuid references public.companies(id), status text not null);
 alter table public.agency_client_request_shares
   add column connection_id uuid references public.agency_client_connections(id),
   add column request_id uuid references public.customer_requests(id);
@@ -31,7 +27,7 @@ create table public.company_worker_engagements (
   status text not null default 'active', started_at timestamptz not null default now(),
   created_at timestamptz default now());
 
--- Read by main's list_agency_offer_progress_v1 / list_agency_placements_v1, which 20261118100000
+-- Read by main's list_agency_offer_progress_v1 / list_agency_placements_v1, which 20261210121000
 -- replaces with one condition changed: only the columns those bodies touch.
 alter table public.company_worker_engagements add column ended_at timestamptz;
 alter table public.booking_requests add column start_date date, add column expected_end_date date;
@@ -52,7 +48,7 @@ create function public.session_email_verified_v1() returns boolean language sql 
 $$;
 grant execute on function public.session_email_verified_v1() to authenticated;
 
--- 20260901052300 :190-198, the offer read policy as main applies it (unchanged by 20261118100000).
+-- 20260901052300 :190-198, the offer read policy as main applies it (unchanged by 20261210121000).
 alter table public.agency_candidate_offers enable row level security;
 grant select on public.agency_client_connections to authenticated;
 create policy agency_candidate_offers_select on public.agency_candidate_offers for select
@@ -63,6 +59,26 @@ create policy agency_candidate_offers_select on public.agency_candidate_offers f
                      where c.id = connection_id and c.status = 'active'))
     or public.is_admin()
   );
+
+-- 20261209233000 / 20261210110000 / 0001: what the proposing functions ask about the worker.
+-- Stand-ins: everyone is discoverable and forbids nobody unless the proof says otherwise.
+create table public.demand_interest_signals (request_id uuid, worker_id uuid, status text);
+create table public.proof_hidden_workers (worker_id uuid);
+create table public.proof_forbids (agency_company_id uuid, worker_id uuid);
+create function public.offer_candidate_available_v1(p_agency_company_id uuid, p_worker_id uuid) returns boolean
+  language sql stable security definer set search_path = public as $$
+  select not exists (select 1 from public.proof_hidden_workers h where h.worker_id = p_worker_id);
+$$;
+create function public.worker_forbids_agency_v1(p_agency_company_id uuid, p_worker_id uuid) returns boolean
+  language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.proof_forbids f
+                  where f.agency_company_id = p_agency_company_id and f.worker_id = p_worker_id);
+$$;
+alter table public.workers add column experience_years integer, add column current_location_country text,
+  add column availability_status text, add column available_from date;
+create table public.worker_languages (worker_id uuid, lang text, level text);
+create table public.skills (id uuid primary key, slug text, is_active boolean);
+create table public.worker_skills (worker_id uuid, skill_id uuid, verified boolean);
 
 -- 0001_initial_schema :625-627: the audit trail is read by an admin only.
 alter table public.audit_logs enable row level security;

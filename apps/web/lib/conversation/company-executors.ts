@@ -1,5 +1,6 @@
 import "server-only";
 
+import { planCapMessage } from "@/lib/billing/plan-caps-core";
 import { submitDemandRequestAction } from "@/lib/demand/demand-request-actions";
 import { saveDemandDraftAction } from "@/lib/demand/demand-drafts-actions";
 import {
@@ -55,6 +56,7 @@ import {
   type ExecCtx,
   type ExecResult,
 } from "@/lib/conversation/executor-contract";
+import { structuredV2FromDeclaredDemand } from "@/lib/demand/structured-demand-v2";
 
 /**
  * CAL-7 — the reservation verdict, carried from the canonical action to the
@@ -203,10 +205,6 @@ export const COMPANY_EXECUTORS: {
     // Teams of a stated size ride along; the canonical submit keeps them only
     // while they still explain the number of workers the person confirmed
     // (3 × 4 = 12) — an edited count drops them, server-side.
-    const team =
-      input.teamCount != null && input.perTeamSize != null
-        ? { count: input.teamCount, per_team: input.perTeamSize }
-        : null;
     const r = await submitDemandRequestAction(input.intent, {
       description: input.description,
       role: input.role ?? undefined,
@@ -222,21 +220,8 @@ export const COMPANY_EXECUTORS: {
       // Declared opportunity type → the structured cluster the worker board
       // and the Learning Compass read (`payload.structured_v2`). Absent when
       // the employer stated none — nothing is inferred.
-      structuredV2:
-        input.opportunityType || input.startDate || input.endDate || team
-          ? {
-              ...(input.opportunityType ? { opportunity_type: input.opportunityType } : {}),
-              ...(team ? { team } : {}),
-              ...(input.startDate || input.endDate
-                ? {
-                    time: {
-                      ...(input.startDate ? { start_earliest: input.startDate } : {}),
-                      ...(input.endDate ? { end_date: input.endDate } : {}),
-                    },
-                  }
-                : {}),
-            }
-          : undefined,
+      // The ONE mapper MCP uses too (lib/demand/structured-demand-v2.ts).
+      structuredV2: structuredV2FromDeclaredDemand(input),
     });
     // The REAL id + status come from the canonical action — never invented.
     if (r.ok) return { ok: true, data: { requestId: r.requestId, status: "submitted" } };
@@ -300,8 +285,13 @@ export const COMPANY_EXECUTORS: {
     });
     if (r.kind === "ok") return { ok: true, data: { status: r.status ?? null } };
     // The RPC's refusal (20261021095200) stays a named, honest code in chat:
-    // worker_not_reachable | need_closed | already_answered.
+    // worker_not_reachable | need_closed | already_answered, and the
+    // app-side interest re-check: worker_withdrew | interest_unreadable.
     if (r.kind === "refused") return { ok: false, code: r.reason.replace(/-/g, "_") };
+    // The plan does not include booking: its own code, so the chat shows the
+    // plan-limit sentence and the plan link like the standalone form. Missing
+    // employer access (or an unlabelled refusal) stays `not_authorized`.
+    if (r.kind === "not-entitled" && r.reason === "plan") return { ok: false, code: "plan_limit" };
     return {
       ok: false,
       code: mapKind(r.kind),
@@ -359,6 +349,11 @@ export const COMPANY_EXECUTORS: {
     // RPC's own words; only `invited` is a new row — the others are honest
     // no-ops reported as such (never "saved" for something that already was).
     const r = await inviteCompanyWorkerAction(null, fd({ email: input.email, note: input.note ?? "" }));
+    // FN-7.15: the plan's people cap (checked in the roster core before the
+    // RPC), said plainly. Nothing was invited; nobody existing was removed.
+    if (!r.ok && r.code === "over_plan_cap") {
+      return { ok: false, code: "over_plan_cap", message: planCapMessage(r) };
+    }
     if (!r.ok) {
       return {
         ok: false,
@@ -400,7 +395,7 @@ export const COMPANY_EXECUTORS: {
     // core (`insertProjectForCompany`) sits behind the canonical server action
     // the company page uses; RLS `projects_insert` (owns_company) gates the
     // row. Never a second insert path.
-    const r = await createProjectAction(null, fd({ title: input.title, city: input.city ?? "" }));
+    const r = await createProjectAction(null, fd({ title: input.title, city: input.city ?? "", country: input.country ?? "" }));
     if (!r.ok) return mapProjectCreate(r);
     emitServerFunnelEvent(FUNNEL_EVENTS.firstRealAction, {
       source: "projects-chat",
@@ -547,6 +542,11 @@ export const COMPANY_EXECUTORS: {
     if (r.status === "needs-migration") return { ok: false, code: "needs_migration" };
     if (r.status === "forbidden") return { ok: false, code: "not_authorized" };
     if (r.status === "not-found" || r.status === "invalid") return { ok: false, code: "invalid" };
+    // The agency states a placement fee: it is read and accepted on the
+    // candidate's card, never by a chat answer alone.
+    if (r.status === "error" && r.reason === "placement_term_not_accepted") {
+      return { ok: false, code: "precondition", message: r.reason };
+    }
     return { ok: false, code: "error", message: r.status === "error" ? r.reason : undefined };
   },
 
@@ -705,8 +705,13 @@ export const COMPANY_EXECUTORS: {
 
 /** The canonical project-create result → the dispatcher's honest codes. */
 function mapProjectCreate(r: Extract<ProjectActionResult, { ok: false }>): ExecResult {
+  // FN-7.15: the plan's project cap, said plainly. Nothing was created.
+  if (r.code === "over_plan_cap") return { ok: false, code: "over_plan_cap", message: planCapMessage(r) };
   if (r.code === "needs_migration") return { ok: false, code: "needs_migration" };
   if (r.code === "invalid") return { ok: false, code: "invalid" };
+  // A place without a (resolvable) country is the person's input to correct,
+  // never a permission refusal.
+  if (r.code === "country_required") return { ok: false, code: "country_required" };
   if (r.code === "error") return { ok: false, code: "error", message: r.message };
   return { ok: false, code: "not_authorized" };
 }

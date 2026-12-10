@@ -1,5 +1,8 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PageBack } from "@/components/app/premium/page-back";
+import { HomeRetry } from "@/components/app/home/home-retry";
+import { Notice } from "@/components/ui/Notice";
+import { isUuid } from "@/lib/journal/counterparty-review-model";
 import { workspaceDisplayLabels } from "@/lib/company/organization-switch";
 import { redirect } from "next/navigation";
 
@@ -12,8 +15,12 @@ import {
 } from "@/lib/company/managed-organizations";
 import { readOrganizationCapabilities } from "@/lib/organizations/capability-read";
 import { listManagedProjects } from "@/lib/projects/projects";
+import { WorkerInvitations } from "@/components/app/worker-invitations";
+import { resolveWorkerInvitations } from "@/lib/worker/invitation-view";
+import { listMyPendingWorkerInvitations } from "@/lib/worker/invitations";
 import {
   listInvitationsForMe,
+  readIncomingInvitationById,
   listMyEngagementsResult,
   listMySentInvitations,
   searchPeopleAndCompanies,
@@ -34,7 +41,7 @@ import {
   MyTeamEnquiriesList,
   TeamEnquiryButton,
 } from "@/components/app/team-enquiry-entry";
-import { isWorkflowNotice } from "@/lib/approvals/approvals-model";
+import { isWorkflowNotice, parseWorkflowInstanceId, workflowApprovalsHref } from "@/lib/approvals/approvals-model";
 import {
   isEmployeeRequestNotice,
   isValidEmployeeRequestStatus,
@@ -43,10 +50,15 @@ import {
 import { DevelopmentReviewsSection } from "@/components/app/development-reviews-section";
 import { ManagementDecisionsSection } from "@/components/app/management-decisions-section";
 import { ApprovalsSection } from "./approvals-section";
+import { EndedEngagementNotice } from "./ended-engagement-notice";
+import { parseEndedEngagementId } from "@/lib/engagements/engagements-result-contract";
 import { RequestsSection } from "./requests-section";
 import { PageTitle } from "@/components/app/premium/page-title";
+import { focusedIncomingInvitationId, incomingInvitationsReturnPath } from "@/lib/planning/planning-model";
+import { resolveFocusedIncomingInvitation } from "@/lib/invitations/model";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 import { NEW_ORGANIZATION_HREF } from "@/lib/navigation/work-areas";
+import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/network", "network.title");
@@ -83,6 +95,8 @@ export default async function NetworkPage({
      *  the empty relationships list offer (no preset, nothing pre-selected). */
     invite?: string;
     wf?: string;
+    instance?: string | string[];
+    engagement?: string | string[];
     req?: string;
     reqStatus?: string;
     reqType?: string;
@@ -97,11 +111,21 @@ export default async function NetworkPage({
      *  (`ok` | `failed`); only ever used to word the prompt, never to claim
      *  a verified state (the database alone establishes that). */
     email_verify?: string;
+    view?: string;
+    sentInvitation?: string | string[];
+    /** The incoming invitation a calendar item points at (review round 21):
+     *  compared with the listed ids only, never rendered. */
+    invitation?: string | string[];
   }>;
 }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const { q, type, org, project, relationship, invite, wf, req, reqStatus, reqType, rev, dec, area, email_verify } =
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
+  const { q, type, org, project, relationship, invite, wf, instance, engagement, req, reqStatus, reqType, rev, dec, area, email_verify, view, sentInvitation, invitation } =
     await searchParams;
   // The invitation door, for the two empty states below. The search text is
   // kept so the reader lands back on the same screen with the panel open.
@@ -162,6 +186,8 @@ export default async function NetworkPage({
     (requestNotice ? "requests" : null) ??
     (rev ? "reviews" : null) ??
     (dec ? "decisions" : null);
+  const approvalInstanceId = openArea === "approvals" ? parseWorkflowInstanceId(instance) : undefined;
+  const engagementId = parseEndedEngagementId(engagement);
 
   // W7 marketplaceHub reconciliation: the three strings the W7-S4 move
   // carried here were the LAST live keys of the `marketplaceHub` namespace —
@@ -177,7 +203,108 @@ export default async function NetworkPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect(`/${locale}/auth/login?next=/${locale}/dashboard/network`);
+  if (!user) {
+    if (!openArea && sentInvitation !== undefined) {
+      const target = isUuid(sentInvitation) ? sentInvitation : "unavailable";
+      redirect(`/${locale}/auth/login?next=${encodeURIComponent(`/${locale}/dashboard/network?sentInvitation=${target}`)}`);
+    }
+    const next = approvalInstanceId
+      ? encodeURIComponent(`/${locale}${workflowApprovalsHref(approvalInstanceId)}`)
+      : encodeURIComponent(`/${locale}/dashboard/network${engagementId ? `?engagement=${engagementId}` : view === "pending-invitations" ? "?view=pending-invitations" : ""}`);
+    redirect(`/${locale}/auth/login?next=${next}`);
+  }
+
+  if (approvalInstanceId) {
+    return (
+      <div className="flex flex-col gap-6" data-testid="network-page">
+        <ApprovalsSection
+          locale={locale}
+          notice={workflowNotice}
+          instanceId={approvalInstanceId}
+        />
+      </div>
+    );
+  }
+
+  if (!openArea && engagement !== undefined) {
+    return <EndedEngagementNotice engagementId={engagementId} backLabel={t("title")} />;
+  }
+
+  if (!openArea && sentInvitation !== undefined) {
+    const notice = await getTranslations("auth.notifications");
+    const result = await listMySentInvitations(isUuid(sentInvitation) ? sentInvitation : "");
+    const invitation = result.status === "ok" ? result.items[0] : null;
+    if (invitation) return <section className="flex flex-col gap-4" data-testid="sent-invitation-notice">
+      <PageTitle>{t("sent.title")}</PageTitle>
+      <SentInvitationList items={[invitation]} locale={locale} />
+    </section>;
+    if (result.status !== "ok") {
+      const retry = await getTranslations("homeRegions");
+      return <Notice tone="warning" title={<h1>{t("sent.title")}</h1>}
+        action={<HomeRetry label={retry("retry")} pendingLabel={retry("retrying")} testid="sent-invitation-retry" />}>
+        {notice("recordReadFailed")}
+      </Notice>;
+    }
+    return <Notice title={<h1>{t("sent.title")}</h1>} destination={{ href: "/dashboard/communication?support=access", label: (await getTranslations("communication.launcher"))("openLabel") }}>
+      {notice("recordUnavailable")}
+    </Notice>;
+  }
+
+  if (!openArea && view === "pending-invitations") {
+    const incoming = await listInvitationsForMe();
+    // A calendar item named an invitation that is no longer on this list
+    // (answered, withdrawn or past its window): one short note, never a list
+    // that silently lacks it (review round 21). A FULL list (the 50-row cap)
+    // proves nothing: the row is asked for by id first, and shown when it is
+    // still the caller's (review round 22).
+    const focusedId = focusedIncomingInvitationId(invitation);
+    const focused = incoming.status === "ok"
+      ? await resolveFocusedIncomingInvitation(
+          focusedId,
+          incoming.items,
+          readIncomingInvitationById,
+        )
+      : { items: [], gone: false, unread: false };
+    const focusedGone = focused.gone;
+    // A FULL list whose by-id read did not answer (review round 28): the
+    // focused row is neither shown nor called gone, and the page says so.
+    const focusedUnread = focused.unread;
+    // The same mailbox proof as the bell gates both sources together.
+    const roster = incoming.status === "ok"
+      ? await resolveWorkerInvitations(locale, await listMyPendingWorkerInvitations())
+      : null;
+    return (
+      <div className="flex flex-col gap-4" data-testid="network-pending-invitations">
+        <PageTitle>{t("incoming.title")}</PageTitle>
+        {incoming.status === "email_unverified" ? (
+          <VerifyEmailPrompt
+            locale={locale}
+            next={incomingInvitationsReturnPath(focusedId)}
+            result={email_verify ?? null}
+          />
+        ) : incoming.status !== "ok" ? (
+          <p role="status" className="text-sm text-text-secondary">{t("incoming.notices.error")}</p>
+        ) : (
+          <>
+            {/* Always in this one place, so a decision's notice survives the
+                refresh that empties the list, and "not found" is not said
+                for the row answered here a moment ago (review round 27). */}
+            <IncomingInvitationList
+              items={focused.items}
+              locale={locale}
+              focusedId={focusedId}
+              focusedGone={focusedGone}
+              focusedUnread={focusedUnread}
+            />
+            {focused.items.length === 0 && !roster && (
+              <p role="status" className="font-mono text-sm tabular-nums text-text-secondary">0</p>
+            )}
+            {roster && <WorkerInvitations invitations={roster.rows} labels={roster.labels} />}
+          </>
+        )}
+      </div>
+    );
+  }
 
   // The organization list is the ONE read both screens need: the relationship
   // screen lists them, and the two org-scoped administration sections are
@@ -191,9 +318,33 @@ export default async function NetworkPage({
   // gating that panel on ownership alone hid it from admin members the
   // server would have accepted. Read ONLY when the approvals area is open —
   // the relationship screen must not pay for the governance stack.
-  const [orgsResult, governedOrganizations] = await Promise.all([
+  //
+  // ONE ROUND TRIP, NOT FIVE (screen-to-screen speed, 2026-12-02). The
+  // relationship screen's own batch (below) and the people search depend on
+  // nothing the organization reads return, so they START here, beside them,
+  // instead of after four serial stages (owned organizations → their
+  // capabilities → invitation organizations → their capabilities). An
+  // administration area still never starts them. A rejection surfaces where
+  // the batch is awaited, exactly as before; the no-op catch only stops an
+  // early return from leaving it unhandled.
+  const readRelationshipScreen = () =>
+    Promise.all([
+      listManagedProjects(),
+      listMyEngagementsResult(),
+      listMySentInvitations(),
+      listInvitationsForMe(),
+      listMyTeamEnquiries(),
+      getEmployerOwnerProfileId(),
+      loadCanonicalDemand(),
+    ]);
+  const relationshipScreenRead = openArea ? null : readRelationshipScreen();
+  relationshipScreenRead?.catch(() => {});
+  const searchRead = !openArea && invite !== "1" && q ? searchPeopleAndCompanies(q) : null;
+  searchRead?.catch(() => {});
+  const [orgsResult, governedOrganizations, invitationOrganizationsRead] = await Promise.all([
     getOwnedOrganizations(),
     openArea === "approvals" ? getGovernedOrganizations() : Promise.resolve([]),
+    getInvitationOrganizations(),
   ]);
   /**
    * ONE LABEL, RESOLVED ONCE, FOR EVERY CONSUMER OF THIS LIST.
@@ -274,27 +425,27 @@ export default async function NetworkPage({
    * empty list, which fails CLOSED — the capacity shows as unavailable rather
    * than being silently offered.
    */
-  const organizationCapabilities = await Promise.all(
-    organizations.map((o) => readOrganizationCapabilities(o.id)),
-  );
-  const organizationsWithCapabilities = organizations.map((o, i) => ({
-    ...o,
-    capabilities: organizationCapabilities[i] ?? [],
-  }));
-
   /**
    * The invite panel's organizations: the owned ones above, plus every other
    * organization whose invitations this person may manage — an owner/admin
    * membership, or a member the owner delegated invitation management to
    * (owner direction 2026-09-24; never a job title). The mirror of
    * `invitation_org_authority_v1`; `create_invitation_v2` re-checks it.
+   * (Read in the organization batch above.)
    */
-  const invitationOrganizations = (await getInvitationOrganizations())
+  const invitationOrganizations = invitationOrganizationsRead
     .filter((g) => !organizations.some((o) => o.id === g.id))
     .map((g) => ({ id: g.id, name: g.name || t("organizations.unnamed") }));
-  const invitationCapabilities = await Promise.all(
-    invitationOrganizations.map((o) => readOrganizationCapabilities(o.id)),
+  // Both capability sets in one round trip.
+  const capabilityReads = await Promise.all(
+    [...organizations, ...invitationOrganizations].map((o) => readOrganizationCapabilities(o.id)),
   );
+  const organizationCapabilities = capabilityReads.slice(0, organizations.length);
+  const invitationCapabilities = capabilityReads.slice(organizations.length);
+  const organizationsWithCapabilities = organizations.map((o, i) => ({
+    ...o,
+    capabilities: organizationCapabilities[i] ?? [],
+  }));
   const inviteOrganizations = [
     ...organizationsWithCapabilities,
     ...invitationOrganizations.map((o, i) => ({
@@ -363,15 +514,9 @@ export default async function NetworkPage({
     // employer → person invitation. Composed from the ONE canonical demand
     // read (never a second `customer_requests` reader).
     canonicalDemand,
-  ] = await Promise.all([
-    listManagedProjects(),
-    listMyEngagementsResult(),
-    listMySentInvitations(),
-    listInvitationsForMe(),
-    listMyTeamEnquiries(),
-    getEmployerOwnerProfileId(),
-    loadCanonicalDemand(),
-  ]);
+    // Started beside the organization reads above; `openArea` returned before
+    // this line, so the started read is always there.
+  ] = await (relationshipScreenRead ?? readRelationshipScreen());
   // A failed engagement read is UNKNOWN: the section says "could not load"
   // rather than showing the empty state that invites a first invitation.
   const engagements = engagementsRead.kind === "ok" ? engagementsRead.rows : [];
@@ -439,7 +584,7 @@ export default async function NetworkPage({
     );
   }
 
-  const search = q ? await searchPeopleAndCompanies(q) : null;
+  const search = q ? await (searchRead ?? searchPeopleAndCompanies(q)) : null;
   // WHICH discovered people may actually be messaged (§8.1, default-closed):
   // the same resolver the open-conversation action uses, so the button is
   // drawn only where pressing it can succeed.

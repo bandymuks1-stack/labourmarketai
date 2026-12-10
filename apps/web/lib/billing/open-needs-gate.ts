@@ -5,14 +5,15 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getEffectiveEntitlements } from "@/lib/billing/effective-entitlements";
 import { entitlementAllows } from "@/lib/billing/entitlements-v1";
 import { limitFor } from "@/lib/billing/entitlements";
-import { getPlan } from "@/lib/billing/plans";
+import { readOrganizationAge } from "@/lib/billing/existing-organization";
+import { FREE_ORGANIZATION_PLAN_KEY, getPlan } from "@/lib/billing/plans";
 import { DEMAND_KIND_OR_FILTER } from "@/lib/demand/market-direction";
 
 /**
  * OPEN-NEEDS ENTITLEMENT SEAM (owner launch pricing 2026-09-05).
  *
  *   ORGANIZATION FREE  — 1 concurrent active position / open workforce need
- *   ORGANIZATION €99   — NO fixed limit (owner decision 2026-10-06: the former
+ *   START €95          — NO fixed limit (owner decision 2026-10-06: the former
  *                        ten-position ceiling is removed, replaced by no other
  *                        commercial cap). The plan's `company_create_needs`
  *                        entitlement is boolean `true`: included, unmetered.
@@ -30,6 +31,12 @@ import { DEMAND_KIND_OR_FILTER } from "@/lib/demand/market-direction";
  * under the caller's RLS. Permissive while billing is disabled (the pilot
  * stays as it is — the same rule the booking gate follows); enforced the
  * moment a Stripe adapter state is active.
+ *
+ * EXISTING ORGANIZATIONS ARE NEVER REFUSED (owner decision 2026-12-09): the
+ * FREE limit applies only to organizations created after public sales opened
+ * (`salesOpenedAt`). An unreadable creation date does not
+ * refuse either, and neither does an unreadable plan
+ * (effective-entitlements.ts, source `unknown`).
  *
  * A NEED IS A NEED, AND AN OFFER IS NOT ONE (2026-09-06). The count used to
  * include every `customer_requests` row of every kind, so an agency's
@@ -89,8 +96,10 @@ export async function countActiveOpenNeeds(
     .in("status", [...ACTIVE_OPEN_NEED_STATUSES])
     .or(`organization_id.eq.${organizationId},and(profile_id.eq.${profileId},organization_id.is.null)`)
     .or(DEMAND_KIND_OR_FILTER)
-    // A privacy request to the platform uses up no open-needs quota.
-    .is("payload->>privacy_request_type", null);
+    // A request TO THE PLATFORM (privacy, help desk) is not a need: the same
+    // rule as `isOperatorRequestPayload` in market-direction.
+    .is("payload->>privacy_request_type", null)
+    .is("payload->>help_type", null);
   if (error) return null;
   return typeof count === "number" ? count : 0;
 }
@@ -138,6 +147,15 @@ export async function gateOpenNeeds(
   // The plan boundary itself — the SAME predicate `hasFeature` applies.
   const included = entitlementAllows(ctx, "company_create_needs");
   const limit = plan ? limitFor(plan, "company_create_needs") : null;
+  // Only the FREE limit has a cutoff, and only an enforced one asks the date.
+  if (
+    ctx.enforced &&
+    ctx.effectivePlanKey === FREE_ORGANIZATION_PLAN_KEY &&
+    limit !== null &&
+    (await readOrganizationAge(organizationId)) !== "new"
+  ) {
+    return { allowed: true, enforced: true, limit: null, used: 0 };
+  }
   if (ctx.enforced && !included) {
     return { allowed: false, reason: "over_open_need_limit", limit: limit ?? 0, used: 0, next: nextStep(ctx.effectivePlanKey), planKey: ctx.effectivePlanKey };
   }

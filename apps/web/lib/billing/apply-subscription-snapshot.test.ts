@@ -7,13 +7,16 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/billing/provider", () => ({ getBillingProvider: vi.fn() }));
 const billingCfg = vi.hoisted(() => ({ state: "stripe_test" as string, testMode: true }));
-vi.mock("@/lib/billing/config", () => ({ getBillingConfig: () => billingCfg }));
+vi.mock("@/lib/billing/config", () => ({ getBillingConfig: () => billingCfg, billingStripeTaxEnabled: () => false }));
 vi.mock("@/lib/billing/subscription-store", () => ({
   recordWebhookEvent: vi.fn(),
   markWebhookProcessed: vi.fn(),
   markWebhookFailed: vi.fn(),
+  markWebhookReview: vi.fn(async () => undefined),
   upsertSubscription: vi.fn(),
   applyInvoicePayment: vi.fn(),
+  readSubscriptionState: vi.fn(async () => ({ status: "none" })),
+  findOtherLivePaidOrganizationSubscription: vi.fn(async () => ({ kind: "none" })),
 }));
 vi.mock("@/lib/billing/checkout-operations-store", () => ({
   completeCheckoutOperationBySession: vi.fn(async () => "ok"),
@@ -25,7 +28,9 @@ import {
   recordWebhookEvent,
   markWebhookProcessed,
   markWebhookFailed,
+  markWebhookReview,
   upsertSubscription,
+  findOtherLivePaidOrganizationSubscription,
 } from "@/lib/billing/subscription-store";
 import {
   applyCheckoutLink,
@@ -208,5 +213,48 @@ describe("webhook route over the primitive - contract unchanged", () => {
     });
     expect(res.status).toBe(200);
     expect(upsert.mock.calls[0][0]).toMatchObject({ transitionKind: "link", status: "incomplete" });
+  });
+});
+
+describe("S1 (review of #4056) — a second paid organization subscription is marked for review", () => {
+  const findOther = vi.mocked(findOtherLivePaidOrganizationSubscription);
+  const SESSION = {
+    id: "cs_2",
+    subscription: "sub_2",
+    customer: "cus_1",
+    client_reference_id: "owner_1",
+    metadata: { plan_key: "company_business", organization_id: "org_1" },
+  };
+
+  it("applyCheckoutLink: another live paid plan in the organization → the link is kept and a review note is returned", async () => {
+    findOther.mockResolvedValueOnce({ kind: "found", providerSubscriptionId: "sub_1", planKey: "company_pilot" });
+    const r = await applyCheckoutLink(SESSION, { testMode: true, evidence: { id: "evt_2", created: 7 } });
+    expect(upsert).toHaveBeenCalledTimes(1);
+    expect(findOther.mock.calls[0][0]).toMatchObject({ organizationId: "org_1", providerSubscriptionId: "sub_2", testMode: true });
+    expect(r).toEqual({
+      result: "ok",
+      providerSubscriptionId: "sub_2",
+      review: "review:second_paid_organization_subscription:sub_1:company_pilot",
+    });
+  });
+
+  it("no other live paid plan → no review note", async () => {
+    const r = await applyCheckoutLink(SESSION, { testMode: true, evidence: { id: "evt_3", created: 7 } });
+    expect(r).toEqual({ result: "ok", providerSubscriptionId: "sub_2" });
+  });
+
+  it("the webhook processes the event (no redelivery) and records the review note on it", async () => {
+    findOther.mockResolvedValueOnce({ kind: "found", providerSubscriptionId: "sub_1", planKey: "company_pilot" });
+    vi.mocked(getBillingProvider).mockResolvedValue({
+      id: "stripe_test",
+      active: true,
+      constructWebhookEvent: vi.fn().mockResolvedValue({ id: "evt_r", type: "checkout.session.completed", testMode: true, created: 9, object: SESSION }),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any);
+    const res = await POST(new Request("http://localhost/api/billing/webhook", { method: "POST", body: "{}", headers: { "stripe-signature": "t=1,v1=x" } }));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ processed: true, review: "second_paid_organization_subscription" });
+    expect(processed).toHaveBeenCalledWith("evt_r");
+    expect(vi.mocked(markWebhookReview)).toHaveBeenCalledWith("evt_r", "review:second_paid_organization_subscription:sub_1:company_pilot");
   });
 });

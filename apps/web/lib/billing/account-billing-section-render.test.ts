@@ -21,7 +21,6 @@ import { activeLocales } from "@/lib/i18n/config";
 const state = vi.hoisted(() => ({
   locale: "en",
   trialEnabled: true,
-  pilotPassEnabled: false,
   config: { state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" },
   ent: {
     effectivePlanKey: "free_organization",
@@ -50,23 +49,36 @@ const catalog = (loc: string) =>
 /** A `getTranslations`-shaped translator over the REAL catalog subtree; a
  *  missing key renders a VISIBLE marker so the assertions catch it. */
 function scoped(loc: string, ns: string) {
-  const root = catalog(loc)[ns] as Record<string, unknown>;
-  return (key: string, values?: Record<string, string>) => {
-    const v = key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], root);
+  // A dotted namespace ("planBoundary.plans") resolves like next-intl does.
+  const root = ns
+    .split(".")
+    .reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], catalog(loc)) as Record<string, unknown>;
+  const lookup = (key: string) =>
+    key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], root);
+  const t = (key: string, values?: Record<string, string>) => {
+    const v = lookup(key);
     if (typeof v !== "string") return `MISSING:${ns}.${key}`;
     return v.replace(/\{(\w+)\}/g, (m, name: string) => values?.[name] ?? m);
   };
+  return Object.assign(t, { has: (key: string) => typeof lookup(key) === "string" });
 }
 
 vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async (ns: string) => scoped(state.locale, ns)),
   getLocale: vi.fn(async () => state.locale),
 }));
+// The terms are published in these scenarios; the draft case sets it to false.
+const termsPublished = vi.hoisted(() => ({ on: true }));
+vi.mock("@/lib/legal/paid-terms", () => ({
+  isPaidTermsPublished: () => termsPublished.on,
+  paidOrdersOpen: (c: { testMode: boolean }) => c.testMode || termsPublished.on,
+}));
 vi.mock("@/lib/billing/config", () => ({
   getBillingConfig: () => state.config,
   getBillingConfigFor: () => state.config,
   billingTrialEnabled: () => state.trialEnabled,
-  billingPilotPassEnabled: () => state.pilotPassEnabled,
+  // Stripe Tax switch OFF (the default): the section reads no tax evidence.
+  billingStripeTaxEnabled: () => false,
 }));
 vi.mock("@/lib/billing/effective-entitlements", () => ({
   getEffectiveEntitlements: vi.fn(async () => state.ent),
@@ -74,11 +86,26 @@ vi.mock("@/lib/billing/effective-entitlements", () => ({
 vi.mock("@/lib/billing/customer-store", () => ({
   findBillingCustomer: vi.fn(async () => ({ status: "absent" })),
 }));
+const portal = vi.hoisted(() => ({ found: false, access: "allowed" }));
+vi.mock("@/lib/billing/portal-customer", () => ({
+  findOrganizationPortalCustomer: vi.fn(async () =>
+    portal.found ? { status: "found", customerId: "cus_payer" } : { status: "absent" },
+  ),
+  portalCustomerAccess: vi.fn(async () => portal.access),
+}));
+vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/lib/billing/billing-subject", () => ({
   resolveBillingSubject: vi.fn(async () => state.subject),
 }));
+// Registry 7.20: the organization's invoices (live Stripe read) are mocked
+// here; their own states and authorization are pinned in org-invoices*.test.ts.
+const invoiceRead = vi.hoisted(() => ({ result: { state: "not_authorized" } as Record<string, unknown> }));
+vi.mock("@/lib/billing/org-invoices", () => ({
+  readOrganizationInvoices: vi.fn(async () => invoiceRead.result),
+}));
 
+import { readOrganizationInvoices } from "@/lib/billing/org-invoices";
 import { AccountBillingSection } from "@/components/app/account-billing-section";
 
 async function render(billingReturn: string | null): Promise<string> {
@@ -89,7 +116,6 @@ async function render(billingReturn: string | null): Promise<string> {
 beforeEach(() => {
   state.locale = "en";
   state.trialEnabled = true;
-  state.pilotPassEnabled = false;
   state.config = { state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" };
   state.ent = {
     ...state.ent,
@@ -101,6 +127,94 @@ beforeEach(() => {
     currentPeriodEnd: null,
   };
   state.subject = { ...state.subject, billingAuthority: true };
+});
+
+describe("M6: the portal control follows billing authority, not who paid", () => {
+  const button = (html: string) => html.includes(JSON.parse(readFileSync(join(WEB, "messages", "en.json"), "utf8")).accountBilling.manage.open);
+  it("a billing manager who did not pay sees it; a refused or customer-less one does not", async () => {
+    portal.found = true;
+    portal.access = "allowed";
+    expect(button(await render(null))).toBe(true);
+    portal.access = "refused";
+    expect(button(await render(null))).toBe(false);
+    portal.access = "allowed";
+    state.subject = { ...state.subject, billingAuthority: false };
+    expect(button(await render(null))).toBe(false);
+    portal.found = false;
+  });
+});
+
+describe("M2: armed billing without published terms says why nothing can be ordered", () => {
+  it.each(activeLocales)("%s: a plain sentence for the billing manager, no order button", async (locale) => {
+    state.locale = locale;
+    termsPublished.on = false;
+    try {
+      const html = await render(null);
+      expect(html).toContain('data-testid="account-billing-orders-closed"');
+      expect(html).not.toContain("MISSING:");
+      expect(html).not.toContain('data-testid="account-billing-order"');
+      state.subject = { ...state.subject, billingAuthority: false };
+      expect(await render(null)).not.toContain("account-billing-orders-closed");
+    } finally {
+      termsPublished.on = true;
+    }
+    state.subject = { ...state.subject, billingAuthority: true };
+    expect(await render(null)).not.toContain("account-billing-orders-closed");
+  });
+});
+
+describe("the organization's invoices sit inside the billing section (registry 7.20)", () => {
+  const paid = {
+    id: "in_1",
+    number: "LM-0001",
+    created: 1_761_200_000,
+    periodStart: null,
+    periodEnd: null,
+    amountExcludingTax: 100,
+    tax: 0,
+    total: 100,
+    currency: "eur",
+    status: "paid",
+    hostedInvoiceUrl: "https://invoice.stripe.com/i/x",
+    invoicePdfUrl: "https://pay.stripe.com/invoice/x/pdf",
+  };
+  it("a billing manager sees the list in every active locale, from the real catalog", async () => {
+    invoiceRead.result = { state: "list", invoices: [paid], incomplete: false };
+    try {
+      for (const loc of activeLocales) {
+        state.locale = loc;
+        const html = await render(null);
+        expect(html, loc).toContain('data-testid="account-billing-invoices"');
+        expect(html, loc).toContain('data-invoice-status="paid"');
+        expect(html, loc).toContain("LM-0001");
+        expect(html, loc).toContain("https://pay.stripe.com/invoice/x/pdf");
+        expect(html, loc).not.toContain("MISSING:");
+      }
+    } finally {
+      invoiceRead.result = { state: "not_authorized" };
+    }
+  });
+  it("the scoped plan view never reads or renders invoice history, even for a manager", async () => {
+    vi.mocked(readOrganizationInvoices).mockClear();
+    const html = renderToStaticMarkup(await AccountBillingSection({ readOnly: true }));
+    expect(readOrganizationInvoices).not.toHaveBeenCalled();
+    expect(html).not.toContain('data-testid="account-billing-invoices"');
+  });
+  it("a member without billing authority sees no invoice block at all", async () => {
+    invoiceRead.result = { state: "not_authorized" };
+    expect(await render(null)).not.toContain('data-testid="account-billing-invoices"');
+  });
+  it("billing off still states why no invoices are shown (not 'none')", async () => {
+    state.config = { state: "disabled", reason: "off", testMode: false, paymentsEnabled: false, mode: "off" } as never;
+    invoiceRead.result = { state: "billing_off" };
+    try {
+      const html = await render(null);
+      expect(html).toContain('data-invoices-state="billing_off"');
+      expect(html).not.toContain("MISSING:");
+    } finally {
+      invoiceRead.result = { state: "not_authorized" };
+    }
+  });
 });
 
 describe("the paid return with no row yet", () => {
@@ -122,6 +236,38 @@ describe("the paid return with no row yet", () => {
       expect(expected, loc).toBeTruthy();
       expect(expected, loc).not.toMatch(/^\[EN\]/);
       expect(html, loc).toContain(expected.replace(/&/g, "&amp;").replace(/'/g, "&#x27;"));
+      expect(html, loc).not.toContain("MISSING:");
+    }
+  });
+});
+
+describe("Paid Services Terms + business buyer before the order (OI-188)", () => {
+  it("LIVE with the terms still a draft: no order button and no link to them (OI-192)", async () => {
+    state.locale = "en";
+    termsPublished.on = false;
+    try {
+      const html = await render(null);
+      expect(html).not.toContain('data-testid="account-billing-order"');
+      expect(html).not.toContain("/legal/terms#");
+      expect(html).not.toContain("MISSING:");
+    } finally {
+      termsPublished.on = true;
+    }
+  });
+
+  it("both checkboxes render from the REAL catalog in every active locale, the terms link carries the locale, and the Order button starts disabled", async () => {
+    for (const loc of activeLocales) {
+      state.locale = loc;
+      const html = await render(null);
+      const c = catalog(loc).paidTermsConsent as Record<string, string>;
+      for (const key of ["terms", "termsLink", "business", "required"]) {
+        expect(c[key], `${loc}.${key}`).toBeTruthy();
+        expect(c[key], `${loc}.${key}`).not.toMatch(/^\[EN\]/);
+      }
+      expect(html, loc).toContain('data-testid="paid-terms-accept-company_pilot"');
+      expect(html, loc).toContain('data-testid="paid-terms-business-company_pilot"');
+      expect(html, loc).toContain(`href="/${loc}/legal/terms#paid-services-terms"`);
+      expect(html, loc).toMatch(/<button[^>]*disabled=""[^>]*data-testid="test-checkout-company_pilot"/);
       expect(html, loc).not.toContain("MISSING:");
     }
   });
@@ -151,11 +297,11 @@ describe("the calm baseline stays", () => {
     expect(html).not.toContain('data-testid="account-billing-syncing"');
   });
 
-  it("while the 1 € pilot pass is switched on, the recurring order is withheld — the pass is the way in", async () => {
-    state.pilotPassEnabled = true;
+  it("the retired pilot pass withholds nothing: the order is gated only by subject, subscription and sync state (FN-7.6)", async () => {
     const html = await render(null);
-    expect(html).not.toContain('data-testid="account-billing-order"');
-    expect(html).not.toContain("MISSING:");
+    expect(html).toContain('data-testid="account-billing-order"');
+    const src = readFileSync(join(__dirname, "..", "..", "components", "app", "account-billing-section.tsx"), "utf8");
+    expect(src).not.toContain("billingPilotPassEnabled");
   });
 
   it("a cancelled return (live or test) keeps the Order button — nothing was bought", async () => {

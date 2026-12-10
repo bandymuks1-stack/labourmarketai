@@ -29,6 +29,12 @@ import { AGENCY_CLIENT_PROPOSED_ROLE } from "@/lib/invitations/model";
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { displayedWorkspaceOf, refuseStaleWorkspace } from "@/lib/company/stale-workspace";
+import { checkWorkerReservation } from "@/lib/planning/worker-reservation";
+import { demandToFutureWork } from "@/lib/workforce/future-work-model";
+import {
+  counterpartySafeVerdict,
+  type ReservationVerdict,
+} from "@/lib/workforce/commitment-reservation";
 
 /**
  * TIME TO FIRST REAL VALUE (real recruiter pilot, 2026-09-04). Every bridge
@@ -92,6 +98,10 @@ export type BridgeActionState =
       /** The invitation delivery beside a connection invite (invite / new
        *  link); absent on every other action. */
       invite?: BridgeInviteDelivery;
+      /** Offer only (CAL-7): is the offered worker already held on the
+       *  need's days? Computed AFTER the offer is recorded; it warns and can
+       *  never refuse (SEP-2). Absent when the check itself could not run. */
+      reservation?: { readonly shareId: string; readonly verdict: ReservationVerdict };
     }
   | { status: "needs-migration" }
   | { status: "invalid" }
@@ -377,22 +387,54 @@ export async function submitOfferAction(
   // write. Resolved from the OFFER ROW, under the agency's own session: its
   // offer names the request, and the share it holds lets it read that
   // request's owner (customer_requests_select_agency_share). Never from input.
+  let reservation: { shareId: string; verdict: ReservationVerdict } | undefined;
   if (typeof offerId === "string" && isBridgeUuid(offerId)) {
     const { data: offerRow } = await rpc(supabase).from("agency_candidate_offers").select("request_id").eq("id", offerId).maybeSingle();
     const requestId = (offerRow as { request_id?: string } | null)?.request_id ?? null;
     const { data: need } = requestId
-      ? await rpc(supabase).from("customer_requests").select("profile_id").eq("id", requestId).maybeSingle()
+      ? await rpc(supabase).from("customer_requests").select("profile_id, organization_id, payload").eq("id", requestId).maybeSingle()
       : { data: null };
+    const needRow = need as { profile_id?: string | null; organization_id?: string | null; payload?: unknown } | null;
+    // CAL-7 at the agency's commitment moment: the need's dates come from
+    // the same payload reading the capacity planner uses, and the worker's
+    // held time from the one reservation composition, under the agency's
+    // own session. An undated need answers `unknown` with its reason. It
+    // runs beside the client's notification, never ahead of it, and what
+    // reaches the agency's browser is the counterparty-safe verdict: kind
+    // and days only, no other party's titles and no row ids (decision 0033).
+    const reservationCheck: Promise<ReservationVerdict | undefined> = requestId
+      ? (async () => {
+          try {
+            const entry = demandToFutureWork({
+              id: requestId,
+              title: null,
+              status: "open",
+              payload: needRow?.payload ?? null,
+            });
+            const verdict = await checkWorkerReservation({
+              workerId,
+              window: { startDate: entry.startDate, endDate: entry.endDate },
+            });
+            return counterpartySafeVerdict(verdict);
+          } catch {
+            return undefined; // the offer stands; the check never fails it
+          }
+        })()
+      : Promise.resolve(undefined);
     await emitOfferReceivedNotification({
       kind: "candidate",
       offerId,
       requestId,
-      recipientProfileId: (need as { profile_id?: string | null } | null)?.profile_id ?? null,
+      recipientProfileId: needRow?.profile_id ?? null,
       actorProfileId: user.id,
+      // The client's workspace the need belongs to: the bell names it.
+      organizationId: needRow?.organization_id ?? null,
     });
+    const verdict = await reservationCheck;
+    if (verdict) reservation = { shareId, verdict };
   }
   revalidatePath("/[locale]/dashboard/company", "page");
-  return { status: "ok" };
+  return reservation ? { status: "ok", reservation } : { status: "ok" };
 }
 
 /** CLIENT: accept (→ canonical booking proposed to the worker) or decline an
@@ -408,7 +450,7 @@ export async function respondCandidateOfferAction(
   if (!isBridgeUuid(offerId)) return { status: "invalid" };
   if (decision !== "accepted" && decision !== "declined") return { status: "invalid" };
   // The agency's placement term the employer was shown and ticked, if the
-  // agency states one (migration 20261114235900). v2 refuses an accept that
+  // agency states one (migration 20261210120000). v2 refuses an accept that
   // does not name the agency's CURRENT term, and records the one accepted.
   const termRaw = String(formData.get("acceptedTermId") ?? "").trim();
   const acceptedTermId = isBridgeUuid(termRaw) ? termRaw : null;
@@ -417,7 +459,7 @@ export async function respondCandidateOfferAction(
   }
   const supabase = await createClient();
   // Who answers. The proposer is resolved AFTER the answer by the notification
-  // module (the client cannot read the offer's `created_by` since 20261118100000).
+  // module (the client cannot read the offer's `created_by` since 20261210121000).
   const { data: auth } = await supabase.auth.getUser();
   const { data: decided, error } = await rpc(supabase).rpc("respond_agency_candidate_offer_v2", {
     p_offer_id: offerId,
@@ -426,7 +468,7 @@ export async function respondCandidateOfferAction(
     p_accepted_term_id: decision === "accepted" ? acceptedTermId : null,
   });
   // v2 is the only decision path (R2 P2-1: v1 is revoked from signed-in callers
-  // in 20261118100000 so the term and live-partnership rules cannot be skipped).
+  // in 20261210121000 so the term and live-partnership rules cannot be skipped).
   if (error) {
     const m = (error.message ?? "").toLowerCase();
     if (m.includes("placement_term_not_accepted")) return { status: "error", reason: "placement_term_not_accepted" };

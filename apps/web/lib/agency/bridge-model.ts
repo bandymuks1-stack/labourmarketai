@@ -26,6 +26,16 @@ export type OfferReviewStage =
   | "booking_started"
   | "accepted";
 
+/**
+ * A connection made when a client CHOSE an agency's candidate on an open need
+ * (20261209233000) carries no person's e-mail: its NOT NULL invite field holds
+ * a non-routable marker (RFC 2606 `.invalid`). Show a label, never the marker.
+ */
+export const OPEN_NEED_CONNECTION_MARKER = /^open-need\+[0-9a-f]{32}@connection\.invalid$/i;
+export function isOpenNeedConnection(invitedEmail: string): boolean {
+  return OPEN_NEED_CONNECTION_MARKER.test(invitedEmail.trim());
+}
+
 export interface AgencyConnection {
   readonly id: string;
   readonly agencyCompanyId: string;
@@ -336,23 +346,6 @@ export const ZERO_BRIDGE_SPINE_COUNTS: BridgeSpineCounts = {
   sharedRequestsAwaitingOffer: 0,
   openCandidateOffers: 0,
 };
-
-/**
- * CLIENT: offers that can still be decided. An offer on a need the caller's
- * own list says is closed cannot be accepted or declined any more, so it is
- * not attention: counted, the bell would never clear. A need the list does
- * not carry is UNKNOWN, not closed, and stays counted.
- */
-export function countDecidableCandidateOffers(
-  offersByRequest: ReadonlyMap<string, number>,
-  closedRequestIds: ReadonlySet<string>,
-): number {
-  let n = 0;
-  for (const [requestId, count] of offersByRequest) {
-    if (!closedRequestIds.has(requestId)) n += count;
-  }
-  return n;
-}
 
 /**
  * CLIENT: the open need with the most offers waiting, so the bell's link

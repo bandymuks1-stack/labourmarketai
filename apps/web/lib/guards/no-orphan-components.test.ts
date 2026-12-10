@@ -67,7 +67,6 @@ const KNOWN_ORPHANS: readonly string[] = [
   "components/ui/ListRow.tsx",
   "components/ui/Placeholder.tsx",
   "components/ui/ResultShell.tsx",
-  "components/ui/StructureTree.tsx",
   "components/ui/Table.tsx",
 ];
 

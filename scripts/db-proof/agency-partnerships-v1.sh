@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # ============================================================================
 # agency-partnerships-v1 — REAL PostgreSQL proof (throwaway local PG16, no Docker, no Supabase).
-# Loads, verbatim from the repository: 20261114235900_agency_placement_terms_v1, the live
-# respond_agency_candidate_offer_v1, 20261118100000_agency_partnerships_commissions_v1 and its
+# Loads, verbatim from the repository: 20261210120000_agency_placement_terms_v1, the live
+# respond_agency_candidate_offer_v1, 20261210121000_agency_partnerships_commissions_v1 and its
 # rollback, over the two preludes' stand-ins. SYNTHETIC companies and people only.
 #
 #   PGPROOF_HOST=127.0.0.1 PGPROOF_PORT=58741 bash scripts/db-proof/agency-partnerships-v1.sh
@@ -13,8 +13,8 @@ set -uo pipefail
 export PGCLIENTENCODING=UTF8
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
-TERMS="$REPO/supabase/migrations/20261114235900_agency_placement_terms_v1.sql"
-NAME=20261118100000_agency_partnerships_commissions_v1
+TERMS="$REPO/supabase/migrations/20261210120000_agency_placement_terms_v1.sql"
+NAME=20261210121000_agency_partnerships_commissions_v1
 MIG="$REPO/supabase/migrations/$NAME.sql"
 DOWN="$REPO/supabase/rollbacks/$NAME.down.sql"
 V1SRC="$REPO/supabase/migrations/20261008090000_chain_proof_unshare_withdraws_offers_v1.sql"
@@ -188,6 +188,16 @@ check "the lead's own worker is not the partner's to propose" "worker_not_on_ros
   "$(as $P - "select propose_partner_candidate_v1('$PS', '$WL');")"
 check "a third agency cannot propose on the pass" "not_owner" \
   "$(as $X - "select propose_partner_candidate_v1('$PS', '$WP1');")"
+su "insert into proof_hidden_workers values ('$WP1')" >/dev/null
+check "a worker who did not choose to be discoverable cannot be proposed" "worker_not_discoverable" \
+  "$(as $P - "select propose_partner_candidate_v1('$PS', '$WP1');")"
+su "delete from proof_hidden_workers; insert into proof_forbids values ('$LC', '$WP1')" >/dev/null
+check "OI-198: a worker who forbade the LEAD cannot be proposed to it" "worker_forbids_agency" \
+  "$(as $P - "select propose_partner_candidate_v1('$PS', '$WP1');")"
+su "delete from proof_forbids; insert into demand_interest_signals values ('$REQ', '$WP1', 'withdrawn')" >/dev/null
+check "a worker who withdrew from the need cannot be proposed on it" "worker_unavailable" \
+  "$(as $P - "select propose_partner_candidate_v1('$PS', '$WP1');")"
+su "delete from demand_interest_signals" >/dev/null
 PR1=$(as $P - "select propose_partner_candidate_v1('$PS', '$WP1', 'QA-SYNTHETIC partner note');")
 checkre "the partner proposes its worker" "^[0-9a-f-]{36}$" "$PR1"
 check "proposing again re-affirms the same proposal" "$PR1" \
@@ -198,9 +208,13 @@ check "(a) the client's candidate list shows nothing" "0" \
   "$(as $EMP - "select count(*) from list_agency_offered_candidates_for_request_v2('$REQ');")"
 check "(a) the client cannot read the proposal, nor list it" "0/0" \
   "$(as $EMP - "select (select count(*) from agency_partner_candidate_proposals)||'/'||(select count(*) from list_partner_candidate_proposals_v1());")"
-check "the lead reviews it: partner, worker, the partner's note" \
-  "lead/QA-SYNTHETIC Partner agency/QA-SYNTHETIC W1/QA-SYNTHETIC partner note/proposed" \
-  "$(as $L - "select side||'/'||counterpart_name||'/'||worker_name||'/'||note||'/'||status from list_partner_candidate_proposals_v1() where proposal_id='$PR1';")"
+check "the lead reviews it: partner, a pseudonym and no worker id, the partner's note" \
+  "lead/QA-SYNTHETIC Partner agency/pseudonym/-/QA-SYNTHETIC partner note/proposed" \
+  "$(as $L - "select side||'/'||counterpart_name||'/'||case when worker_name like 'Candidate %' then 'pseudonym' else worker_name end||'/'||coalesce(worker_id::text,'-')||'/'||note||'/'||status from list_partner_candidate_proposals_v1() where proposal_id='$PR1';")"
+checkre "the lead cannot read the worker's id from the table either" "permission denied" \
+  "$(as $L - "select worker_id from agency_partner_candidate_proposals;")"
+check "the partner reads its own worker's name" "QA-SYNTHETIC W1" \
+  "$(as $P - "select worker_name from list_partner_candidate_proposals_v1() where proposal_id='$PR1';")"
 check "the partner follows it, naming the lead" "partner/QA-SYNTHETIC Lead agency/proposed" \
   "$(as $P - "select side||'/'||counterpart_name||'/'||status from list_partner_candidate_proposals_v1() where proposal_id='$PR1';")"
 check "the proposals read has no client column" "0" \
@@ -423,7 +437,7 @@ SQL
 run_file "$DOWN"
 check "the rollback drops the three tables and the column" "0/0/0/0" \
   "$(su "select (to_regclass('public.agency_partnerships') is not null)::int||'/'||(to_regclass('public.agency_partner_request_shares') is not null)::int||'/'||(to_regclass('public.agency_partner_candidate_proposals') is not null)::int||'/'||count(*) from information_schema.columns where table_name='agency_candidate_offers' and column_name='partner_share_id'")"
-check "the rollback restores 20261114235900's v2 (no partner rule)" "0" \
+check "the rollback restores 20261210120000's v2 (no partner rule)" "0" \
   "$(su "select count(*) from pg_proc where proname='respond_agency_candidate_offer_v2' and prosrc like '%partner_share%'")"
 check "the restored v2 is still executable by signed-in callers only" "f/t" \
   "$(su "select has_function_privilege('anon','public.respond_agency_candidate_offer_v2(uuid,text,text,uuid)','execute')||'/'||has_function_privilege('authenticated','public.respond_agency_candidate_offer_v2(uuid,text,text,uuid)','execute')" | sed 's/true/t/g; s/false/f/g')"

@@ -9,7 +9,7 @@ import { parseSharePercent, partnershipErrorCode, type PartnershipErrorCode } fr
 
 /**
  * AGENCY-TO-AGENCY COOPERATION — the agency's actions (register 4.30,
- * migration 20261118100000, RED, owner-gated). Each one is ONE database
+ * migration 20261210121000, RED, owner-gated). Each one is ONE database
  * function; every rule (who may act, which need, which worker, which share)
  * is checked there and its refusal is passed back as a code.
  */
@@ -138,7 +138,7 @@ async function forwardWithinOfferLimits(proposalId: string): Promise<boolean> {
     try {
       const { data: proposal } = await db(supabase)
         .from("agency_partner_candidate_proposals")
-        .select("partner_share_id, worker_id")
+        .select("partner_share_id")
         .eq("id", proposalId)
         .maybeSingle();
       if (!proposal?.partner_share_id) return null;
@@ -160,8 +160,7 @@ async function forwardWithinOfferLimits(proposalId: string): Promise<boolean> {
           .from("agency_candidate_offers")
           .select("id", { count: "exact", head: true })
           .eq("request_share_id", share.client_share_id)
-          .eq("status", "offered")
-          .neq("worker_id", proposal.worker_id),
+          .eq("status", "offered"),
         db(supabase)
           .from("agency_candidate_offers")
           .select("id", { count: "exact", head: true })

@@ -16,7 +16,7 @@ import {
 
 /**
  * AN AGENCY'S PLACEMENT TERM AND A WORKER'S OWN CHOICE TO JOIN AN AGENCY
- * (migration 20261114235900, RED draft). Local stack only, SYNTHETIC people
+ * (migration 20261210120000, RED draft). Local stack only, SYNTHETIC people
  * and companies only. Every amount and text here is a test value.
  *
  *   P-1  the agency states its term on its own partners page
@@ -31,7 +31,7 @@ import {
  *        is not possible; accepting with it records the exact term
  *   P-6  the fee's trigger is the placement: the worker accepts the booking
  *        and the engagement is the employer's
- *   P-7  agency-to-agency (20261118100000): the lead invites a partner agency
+ *   P-7  agency-to-agency (20261210121000): the lead invites a partner agency
  *        at a share of its fee; the partner accepts; the lead passes its
  *        client's need; the partner offers its OWN roster worker on it
  *   P-8  the client accepts that candidate on the LEAD's term; once the
@@ -395,7 +395,7 @@ test("P-6. the placement is the worker's own acceptance; the engagement is the e
 });
 
 // ── P-7 ────────────────────────────────────────────────────────────────────
-// Agency-to-agency cooperation (register 4.30, migration 20261118100000).
+// Agency-to-agency cooperation (register 4.30, migration 20261210121000).
 
 const p7 = { partnershipId: "", clientShareId: "", partnerShareId: "", w4Worker: "", offerId: "", bookingId: "" };
 
@@ -459,6 +459,15 @@ test("P-7. the lead invites a partner agency, passes its client's need, and the 
     `select id from public.agency_partner_request_shares where partnership_id = ${lit(p7.partnershipId)} and status = 'active'`,
   )[0]!.id;
 
+  // Roster membership alone is not consent to be shown to another agency: the worker chooses to be
+  // discoverable on their own privacy page.
+  const w4Page = as(W4);
+  await w4Page.goto(`${BASE}/en/dashboard/privacy`);
+  const open = w4Page.getByTestId("discoverability-open");
+  if (await open.isVisible().catch(() => false)) await open.click();
+  await w4Page.getByTestId("discoverability-grant").click();
+  await expect(w4Page.getByTestId("discoverability-granted")).toBeVisible({ timeout: 30_000 });
+
   // The partner sees the need (never the client's name) and PROPOSES its own roster worker to the lead.
   await ag2.goto(`${BASE}/en/dashboard/company/partners`);
   const need = ag2.getByTestId(`agency-partnership-need-${p7.partnerShareId}`);
@@ -501,6 +510,9 @@ test("P-7. the lead invites a partner agency, passes its client's need, and the 
   await expect(review).toHaveAttribute("data-status", "proposed", { timeout: 30_000 });
   await expect(review).toContainText(AG2_ORG);
   await expect(ag.getByTestId(`agency-partnership-review-note-${proposalId}`)).toContainText("QA-SYNTHETIC partner note");
+  // The lead reviews a pseudonym: never the name, before the worker's own yes.
+  await expect(review).toContainText("Candidate ");
+  await expect(review).not.toContainText(`QA-SYNTHETIC Represented ${RUN}`);
   await ag.getByTestId(`agency-partnership-forward-${proposalId}-open`).locator("summary").click();
   const fwd = ag.getByTestId(`agency-partnership-forward-${proposalId}`);
   await fwd.locator('textarea[name="note"]').fill("QA-SYNTHETIC lead note");

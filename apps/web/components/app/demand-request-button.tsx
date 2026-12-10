@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
 import { countryOptionsForLocale } from "@/lib/location/country-options";
 import { Link } from "@/lib/i18n/navigation";
+import { PlanLimitLink } from "@/components/app/plan-limit-link";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
@@ -914,17 +915,21 @@ export function DemandRequestButton({
               an employer can DECLARE it in the normal flow (0 of 17 production
               demands carried a type while it was buried). Untouched = omitted
               from the structured cluster; nothing is defaulted or inferred. */}
-          <label className="flex flex-col gap-1.5">
-            <Label>{tsd("opportunityTypeLabel")}</Label>
-            <DarkListbox
-              value={adv.opportunityType}
-              onChange={(v) => patchAdv({ opportunityType: v })}
-              options={OPPORTUNITY_TYPES.map((v) => ({ value: v, label: tsd(`opportunityType.${v}`) }))}
-              ariaLabel={tsd("opportunityTypeLabel")}
-              placeholder="—"
-              testId="demand-opportunity-type"
-            />
-          </label>
+          {/* A NEED's field only: an offer (partner) carrying it is refused
+              as intent_direction_conflict (OI-194), so it is not offered. */}
+          {intent === "hire_workers" && (
+            <label className="flex flex-col gap-1.5">
+              <Label>{tsd("opportunityTypeLabel")}</Label>
+              <DarkListbox
+                value={adv.opportunityType}
+                onChange={(v) => patchAdv({ opportunityType: v })}
+                options={OPPORTUNITY_TYPES.map((v) => ({ value: v, label: tsd(`opportunityType.${v}`) }))}
+                ariaLabel={tsd("opportunityTypeLabel")}
+                placeholder="—"
+                testId="demand-opportunity-type"
+              />
+            </label>
+          )}
           {/* Required tools / equipment (§8.6) — optional toggle chips over the
               CLOSED taxonomy slug set (same real-control pattern as the profile
               skill picker; labels from the existing skillNames catalogue). No
@@ -1025,7 +1030,7 @@ export function DemandRequestButton({
           {/* Advanced structured clusters (structured_v2) — optional
               progressive disclosure; quick entry above stays the minimum
               publishable path. */}
-          <DemandAdvancedSections state={adv} onChange={patchAdv} />
+          <DemandAdvancedSections state={adv} onChange={patchAdv} offer={intent === "partner"} />
         </div>
       )}
 
@@ -1192,6 +1197,9 @@ export function DemandRequestButton({
       {(state === "limitUpgrade" || state === "limitIndividual") && (
         <p className="text-xs text-state-warning" role="alert" data-testid="demand-open-need-limit" data-next={state === "limitIndividual" ? "individual_plan" : "upgrade"}>
           {state === "limitIndividual" ? t("errorOpenNeedLimitIndividual") : t("errorOpenNeedLimitUpgrade")}
+          {state === "limitUpgrade" ? (
+            <PlanLimitLink workspaceId={organizationId} testId="demand-open-need-limit-plan" />
+          ) : null}
         </p>
       )}
       {state === "workspaceChanged" && (

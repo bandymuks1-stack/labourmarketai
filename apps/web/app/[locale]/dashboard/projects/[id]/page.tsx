@@ -1,3 +1,4 @@
+import { chipLinkClassName } from "@/components/ui/Chip";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -22,7 +23,8 @@ import { getProjectStadium } from "@/lib/projects/stadium";
 import { getProjectTeamAssignments } from "@/lib/projects/team-assignment";
 import { projectPageTeams, teamsByPerson } from "@/lib/projects/project-page-teams";
 import { Badge } from "@/components/ui/Badge";
-import { Card } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Notice";
+import { StructureTree } from "@/components/ui/StructureTree";
 import { ProjectCourseTrack } from "@/components/app/projects/project-course-track";
 import { deriveProjectCourse } from "@/lib/projects/project-course";
 import { ProjectForecastPanel } from "@/components/app/projects/project-forecast-panel";
@@ -54,6 +56,8 @@ import { type Role } from "@/lib/auth/actions";
 import { cn } from "@/lib/utils";
 import { PageTitle } from "@/components/app/premium/page-title";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam, workspaceParamOf } from "@/lib/navigation/workspace-href";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/projects/[id]");
@@ -62,6 +66,48 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/projects/[id]"
 export const dynamic = "force-dynamic";
 
 const MANAGER_ROLES = new Set<Role>(["company", "agency"]);
+
+/** Swallow a rejection for the early-return path only; awaiting `p` still rejects. */
+function quiet<T>(p: Promise<T>): Promise<T> {
+  p.catch(() => {});
+  return p;
+}
+
+/**
+ * The manager page's reads that depend only on the project id, started
+ * together. Each one starts the moment its own input is ready: the merged
+ * title after the canonical map, the trace after the stages and tasks, the
+ * forecast after the viewer's day (a cookie). Same readers, same session,
+ * same honest null/"unavailable" results as the former one-by-one waves.
+ */
+function startManagerReads(supabase: Awaited<ReturnType<typeof createClient>>, id: string) {
+  const stages = quiet(listProjectStages(id).catch(() => null));
+  const tasks = quiet(listProjectTasks(id).catch(() => null));
+  const today = quiet(viewerWorkToday());
+  const canonical = quiet(
+    readProjectCanonicalMap(supabase, [id]).then(async ({ canonicalOf, fragmentsOf }) => {
+      const mergedInto = canonicalOf.get(id) ?? null;
+      const mergedIntoTitle = mergedInto
+        ? (((await supabase.from("projects").select("title").eq("id", mergedInto).maybeSingle()).data?.title as
+            | string
+            | null) ?? null)
+        : null;
+      return { canonicalOf, fragmentsOf, mergedIntoTitle };
+    }),
+  );
+  return {
+    linkCandidates: quiet(readLinkCandidates(supabase, id)),
+    teamAssignments: quiet(getProjectTeamAssignments([id])),
+    canonical,
+    stages,
+    tasks,
+    today,
+    trace: quiet(
+      Promise.all([stages, tasks]).then(([s, t]) => loadProjectTrace(id, "manager", s, t)),
+    ),
+    forecast: quiet(today.then((d) => readProjectForecast(id, d.todayIso))),
+  };
+}
 
 /**
  * STADIONAS (TASK 07 slice 3) — the live project visualization. The project
@@ -83,6 +129,13 @@ export default async function ProjectStadiumPage({
   const { locale, id } = await params;
   const { area: rawArea } = await searchParams;
   setRequestLocale(locale);
+  // A `?org=` link naming another workspace: the switch (or "unavailable")
+  // INSTEAD of the page, decided in this request before any read
+  // (lib/navigation/workspace-link-gate.tsx).
+  const linkGate = await workspaceLinkGate(`/dashboard/projects/${id}`, searchParams);
+  if (linkGate) return linkGate;
+  // In-page links keep the `org` this page was opened with (round 7).
+  const currentOrg = workspaceParamOf(await searchParams);
   const t = await getTranslations("projectOps.stadium");
   const tOps = await getTranslations("projectOps");
   const tProf = await getTranslations("professions");
@@ -103,7 +156,16 @@ export default async function ProjectStadiumPage({
   // scoped member view of their own project; only a user with genuinely no
   // relation sees the honest no-access state. Nobody with a valid relation
   // is ever dumped on a dead "this board is for managers" page.
-  const stadium = MANAGER_ROLES.has(role) ? await getProjectStadium(id) : null;
+  const isManagerRole = MANAGER_ROLES.has(role);
+  // A manager's page reads seven more things that depend only on the project
+  // id (and the viewer's day, which is a cookie, not a round trip). They used
+  // to start one wave at a time AFTER the stadium; now they start beside it,
+  // each under the same session/RLS as before. If the stadium says no access,
+  // their results are simply never rendered. Each early promise gets a no-op
+  // catch so an early return never leaves an unhandled rejection; the later
+  // `await` still sees the same value or error as before.
+  const early = isManagerRole ? startManagerReads(supabase, id) : null;
+  const stadium = isManagerRole ? await getProjectStadium(id) : null;
   if (!stadium) {
     const workerView = await getWorkerProjectView(id);
     if (workerView) {
@@ -128,10 +190,12 @@ export default async function ProjectStadiumPage({
   const hasTeam = ops.workers.length > 0;
   // Workers with a real relationship here + their active counterparty link
   // (null = unreadable, rendered as "could not load", never as "none").
-  // The link candidates and the teams are independent reads: one wave.
+  // The link candidates and the teams are independent reads, started beside
+  // the stadium (startManagerReads).
+  const reads = early ?? startManagerReads(supabase, id);
   const [linkCandidates, teamAssignments] = await Promise.all([
-    readLinkCandidates(supabase, id),
-    getProjectTeamAssignments([id]),
+    reads.linkCandidates,
+    reads.teamAssignments,
   ]);
   // WHICH teams work here (not only "N via team"). A read that failed is said
   // as such below - it is never shown as "no teams" (SEP-7).
@@ -141,6 +205,9 @@ export default async function ProjectStadiumPage({
   const tTeam = await getTranslations("projectOps.stadium.teams");
   const teamsOf = (w: { workerId: string; workerProfileId: string }) =>
     personTeams.get(w.workerProfileId) ?? personTeams.get(w.workerId) ?? [];
+  // People assigned one by one (a person who is also in a team stays here:
+  // the individual assignment is the stronger fact, lib/projects/assigned-people.ts).
+  const individuals = ops.workers.filter((w) => !w.viaTeam);
 
   // systemic-ux-project-v1: honest location status (no fake marker) + project
   // place line, reusing the signal-only market-map mappability rule.
@@ -186,7 +253,7 @@ export default async function ProjectStadiumPage({
   const selectedArea = areas.some((a) => a.key === rawArea) ? rawArea! : null;
   const shownAreas = selectedArea ? areas.filter((a) => a.key === selectedArea) : areas;
   const areaHref = (key: string | null) =>
-    `/${locale}/dashboard/projects/${id}${key ? `?area=${encodeURIComponent(key)}` : ""}#stadium-field`;
+    keepWorkspaceParam(`/${locale}/dashboard/projects/${id}${key ? `?area=${encodeURIComponent(key)}` : ""}#stadium-field`, currentOrg);
   const AREA_TONES = [
     "bg-brand-cyan/70",
     "bg-brand-blue/70",
@@ -201,19 +268,17 @@ export default async function ProjectStadiumPage({
   // CONSOLIDATION (marker 20260930120000): a fragment says where it was merged
   // and links there; a canonical project says how many rows it now includes.
   // Both rows and all their records are kept.
-  const { canonicalOf, fragmentsOf } = await readProjectCanonicalMap(supabase, [id]);
+  // The merged-into title is read as soon as the canonical map lands.
+  const { canonicalOf, fragmentsOf, mergedIntoTitle } = await reads.canonical;
   const mergedInto = canonicalOf.get(id) ?? null;
-  const mergedIntoTitle = mergedInto
-    ? (((await supabase.from("projects").select("title").eq("id", mergedInto).maybeSingle()).data?.title as string | null) ?? null)
-    : null;
   const mergedFragments = fragmentsOf.get(id)?.length ?? 0;
 
   // The project course: the stages the manager's session reads (stage RLS),
   // through the same model the assigned workers' view uses.
   const [courseStages, courseToday, courseTasks] = await Promise.all([
-    listProjectStages(id).catch(() => null),
-    viewerWorkToday(),
-    listProjectTasks(id).catch(() => null),
+    reads.stages,
+    reads.today,
+    reads.tasks,
   ]);
   const stadiumCourse = deriveProjectCourse(courseStages, courseToday.todayIso);
   // This week's goal over every task the manager's session reads.
@@ -222,10 +287,7 @@ export default async function ProjectStadiumPage({
   // facts, over the stages and tasks this page already read.
   // The project forecast (SEP-1: a forecast, never a fact), read on demand for
   // this manager from the project's recorded facts — lib/forecast/forecast-read.ts.
-  const [projectTrace, forecastRead] = await Promise.all([
-    loadProjectTrace(id, "manager", courseStages, courseTasks),
-    readProjectForecast(id, courseToday.todayIso),
-  ]);
+  const [projectTrace, forecastRead] = await Promise.all([reads.trace, reads.forecast]);
 
   return (
     <div className="mx-auto flex w-full max-w-content flex-col gap-6" data-testid="project-stadium">
@@ -239,7 +301,7 @@ export default async function ProjectStadiumPage({
         {mergedInto ? (
           <p className="text-sm text-text-secondary" data-testid="project-merged-into">
             {t("merged.into")}{" "}
-            <Link href={`/${locale}/dashboard/projects/${mergedInto}`} className="font-medium text-brand-blue hover:underline">
+            <Link href={keepWorkspaceParam(`/${locale}/dashboard/projects/${mergedInto}`, currentOrg)} className="font-medium text-brand-blue hover:underline">
               {mergedIntoTitle ?? t("merged.canonical")} →
             </Link>
           </p>
@@ -254,7 +316,7 @@ export default async function ProjectStadiumPage({
              reach an empty page. The workspace list is request-cached (the
              layout already read it), so this adds no round trip. */
           <Link
-            href={`/${locale}/dashboard/company/history?org=${ops.project.organizationId}`}
+            href={keepWorkspaceParam(`/${locale}/dashboard/company/history?org=${ops.project.organizationId}`, currentOrg)}
             className="w-fit text-sm font-medium text-brand-blue hover:underline"
             data-testid="project-organization-link"
           >
@@ -299,7 +361,7 @@ export default async function ProjectStadiumPage({
             manager already had. Same route, same manager-only destination;
             only its position changed, so nothing new is claimed. */}
         <Link
-          href={`/${locale}/dashboard/projects/${id}/operations`}
+          href={keepWorkspaceParam(`/${locale}/dashboard/projects/${id}/operations`, currentOrg)}
           data-testid="stadium-open-operations"
           className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md border border-brand-blue/40 px-4 py-2.5 text-sm font-medium text-brand-blue transition-colors duration-fast hover:bg-brand-blue/10"
         >
@@ -340,12 +402,7 @@ export default async function ProjectStadiumPage({
               <Link
                 href={areaHref(null)}
                 aria-current={selectedArea === null ? "true" : undefined}
-                className={cn(
-                  "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 font-mono text-meta uppercase tracking-label transition-colors",
-                  selectedArea === null
-                    ? "border-brand-blue text-brand-blue"
-                    : "border-ink-500 text-text-secondary hover:border-brand-blue",
-                )}
+                className={chipLinkClassName(selectedArea === null)}
               >
                 {t("allAreas")}
                 <span className="tabular-nums text-text-primary">{ops.workers.length}</span>
@@ -356,12 +413,7 @@ export default async function ProjectStadiumPage({
                   href={areaHref(a.key)}
                   aria-current={selectedArea === a.key ? "true" : undefined}
                   data-testid={`stadium-area-${a.key}`}
-                  className={cn(
-                    "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm transition-colors",
-                    selectedArea === a.key
-                      ? "border-brand-blue text-text-primary"
-                      : "border-ink-500 text-text-secondary hover:border-brand-blue",
-                  )}
+                  className={chipLinkClassName(selectedArea === a.key)}
                 >
                   <span aria-hidden className={cn("size-2 rounded-full", toneOf(i, a.key))} />
                   {a.label}
@@ -449,7 +501,7 @@ export default async function ProjectStadiumPage({
                 <div className="flex flex-wrap gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-md border border-ink-600 bg-ink-800/40 px-2 py-1 font-mono text-meta text-text-secondary">
                     <NotebookPen className="h-3 w-3" aria-hidden />
-                    {w.journalEntries}
+                    {w.journalEntries ?? "—"}
                   </span>
                   <span
                     className={cn(
@@ -462,7 +514,7 @@ export default async function ProjectStadiumPage({
                     <ShieldCheck className="h-3 w-3" aria-hidden />
                     {w.confirmedSkills ?? "—"}
                   </span>
-                  {w.openReviewItems > 0 ? (
+                  {w.openReviewItems !== null && w.openReviewItems > 0 ? (
                     <span className="inline-flex items-center gap-1.5 rounded-md border border-state-warning/30 bg-state-warning/10 px-2 py-1 font-mono text-meta text-state-warning">
                       <ClipboardCheck className="h-3 w-3" aria-hidden />
                       {w.openReviewItems}
@@ -508,7 +560,7 @@ export default async function ProjectStadiumPage({
               {t("emptyTeam")}
             </p>
             <Link
-              href={`/${locale}/dashboard/projects`}
+              href={keepWorkspaceParam(`/${locale}/dashboard/projects`, currentOrg)}
               data-testid="stadium-draft-cta"
               className="inline-flex min-h-11 items-center gap-2 rounded-md bg-gradient-cta px-5 py-3 text-sm font-semibold text-text-on-brand transition-transform duration-fast ease-out hover:-translate-y-0.5"
             >
@@ -518,50 +570,78 @@ export default async function ProjectStadiumPage({
         )}
       </section>
 
-      {/* ── THE TEAMS on this project, by name, with who is in each now. The
-            same rows the assignment screen reads; changing them stays there. ── */}
-      {teamAssignments.status !== "ok" || pageTeams.length > 0 ? (
+      {/* ── WHO WORKS HERE, AS A STRUCTURE: project → teams → people, plus the
+            people assigned one by one. The same rows the assignment screen
+            reads; changing them stays there. Shared StructureTree (DESIGN §10). ── */}
+      {teamAssignments.status !== "ok" || hasTeam || pageTeams.length > 0 ? (
         <section id="stadium-teams" className="flex scroll-mt-20 flex-col gap-3" data-testid="stadium-teams">
           <h2 className="font-mono text-meta uppercase tracking-label text-text-muted">
             {tTeam("title")}
           </h2>
           {teamAssignments.status !== "ok" ? (
-            <Card compact variant="empty" data-testid="stadium-teams-unavailable">
-              <p className="text-sm leading-relaxed text-text-secondary">{tTeam("unavailable")}</p>
-            </Card>
-          ) : (
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {pageTeams.map((team) => (
-                <li key={team.teamOrgId} className="min-w-0" data-testid="stadium-team">
-                  <Card compact className="flex h-full flex-col gap-3">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h3 className="min-w-0 break-words font-display text-lg font-semibold leading-tight text-text-primary">
+            <Notice tone="error" testId="stadium-teams-unavailable">
+              {tTeam("unavailable")}
+            </Notice>
+          ) : null}
+          <StructureTree
+            label={tTeam("title")}
+            testId="stadium-structure"
+            openDepth={2}
+            nodes={[
+              {
+                id: "project",
+                label: ops.project.title ?? t("eyebrow"),
+                count: ops.counters.totalAssigned,
+                children: [
+                  ...pageTeams.map((team) => ({
+                    id: `team-${team.teamOrgId}`,
+                    label: (
+                      <span className="break-words" data-testid="stadium-team">
                         {team.name ?? tTeam("unnamed")}
-                      </h3>
-                      <span className="font-mono text-meta tabular-nums text-text-muted" data-testid="stadium-team-count">
-                        {tTeam("members", { n: team.members.length })}
                       </span>
-                    </div>
-                    {team.members.length > 0 ? (
-                      <ul className="flex flex-wrap gap-1.5">
-                        {team.members.map((m) => (
-                          <li key={m.key}>
-                            <Badge tone="neutral" className="max-w-full break-words normal-case">
-                              {m.name ?? tTeam("unnamedMember")}
-                            </Badge>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-sm text-text-secondary">{tTeam("noMembers")}</p>
-                    )}
-                  </Card>
-                </li>
-              ))}
-            </ul>
-          )}
+                    ),
+                    meta: tTeam("kindTeam"),
+                    count: team.members.length,
+                    empty: tTeam("noMembers"),
+                    children: team.members.map((m) => ({
+                      id: `team-${team.teamOrgId}-${m.key}`,
+                      label: (
+                        <span className="break-words" data-testid="stadium-team-member">
+                          {m.name ?? tTeam("unnamedMember")}
+                        </span>
+                      ),
+                    })),
+                  })),
+                  ...(individuals.length > 0
+                    ? [
+                        {
+                          id: "individual",
+                          label: <span data-testid="stadium-individual">{tTeam("individual")}</span>,
+                          count: individuals.length,
+                          children: individuals.map((w) => ({
+                            id: `person-${w.workerId}`,
+                            label: (
+                              <Link
+                                href={`/${locale}/dashboard/people/${w.workerId}`}
+                                className="break-words underline-offset-4 hover:underline focus-visible:underline"
+                              >
+                                {w.name}
+                              </Link>
+                            ),
+                            meta: positionLabel(w.workerId),
+                          })),
+                        },
+                      ]
+                    : []),
+                ],
+                // "No team yet" only when the teams were read: an unreadable
+                // team read (the notice above) never also says "no team".
+                ...(teamAssignments.status === "ok" ? { empty: t("emptyTeam") } : {}),
+              },
+            ]}
+          />
           <Link
-            href={`/${locale}/dashboard/projects#project-teams`}
+            href={keepWorkspaceParam(`/${locale}/dashboard/projects#project-teams`, currentOrg)}
             className="inline-flex min-h-11 items-center self-start text-sm font-medium text-brand-blue underline-offset-4 hover:underline focus-visible:underline"
             data-testid="stadium-teams-manage"
           >

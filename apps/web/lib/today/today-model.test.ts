@@ -179,8 +179,17 @@ describe("open items — what still needs a figure, a name or a look", () => {
     // e1 owes a figure; e2 and e3 carry hours with no kind of work named;
     // the 30 h day is a plausibility check nobody has explained.
     expect(open.items.map((i) => i.kind)).toEqual(["untimed", "unlabelled", "check"]);
-    expect(open.items[0]).toEqual({ kind: "untimed", entries: 1 });
-    expect(open.items[1]).toEqual({ kind: "unlabelled", entries: 2 });
+    const week = wi.periods.find((p) => p.key === "week")!;
+    expect(open.items[0]).toEqual({
+      kind: "untimed",
+      entries: 1,
+      href: `/dashboard/journal?review=untimed&to=${TODAY}&from=${week.startIso}#journal-focused-records`,
+    });
+    expect(open.items[1]).toEqual({
+      kind: "unlabelled",
+      entries: 2,
+      href: `/dashboard/journal?review=unlabelled&to=${TODAY}&from=${TODAY}#journal-focused-records`,
+    });
     expect(open.items.length).toBeLessThanOrEqual(MAX_OPEN_ITEMS);
     // The check is the model's own object, untouched.
     const check = open.items.find((i) => i.kind === "check");
@@ -233,13 +242,13 @@ describe("the doors — who is waiting on the person, from the domain readers' o
 
   it("an offer, an invitation and unread messages each become ONE item with the EXISTING door", () => {
     expect(deriveTodayDoors(ATTENTION)).toEqual([
-      { kind: "offers", count: 2, href: "/dashboard/bookings" },
-      { kind: "invitations", count: 1, href: "/dashboard/network" },
-      { kind: "unread", count: 3, href: "/dashboard/communication" },
+      { kind: "offers", count: 2, href: "/dashboard/bookings?view=incoming-pending" },
+      { kind: "invitations", count: 1, href: "/dashboard/network?view=pending-invitations" },
+      { kind: "unread", count: 3, href: "/dashboard/communication?view=unread" },
     ]);
     expect(TODAY_DOOR_HREFS).toEqual({
-      offers: "/dashboard/bookings",
-      invitations: "/dashboard/network",
+      offers: "/dashboard/bookings?view=incoming-pending",
+      invitations: "/dashboard/network?view=pending-invitations",
       unread: "/dashboard/communication",
     });
   });
@@ -286,7 +295,7 @@ describe("the doors — who is waiting on the person, from the domain readers' o
       "unlabelled",
       "check",
     ]);
-    expect(open.items.filter((i) => !("href" in i)).length).toBeLessThanOrEqual(MAX_OPEN_ITEMS);
+    expect(open.items.filter((i) => ["untimed", "unlabelled", "check"].includes(i.kind))).toHaveLength(MAX_OPEN_ITEMS);
   });
 
   it("a clean week with an open door lists only the door; no attention leaves the journal's answer unchanged", () => {

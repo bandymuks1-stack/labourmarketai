@@ -20,7 +20,9 @@
  * OWNER LAUNCH PRICING (approved 2026-09-05, corrected the same day):
  *   PERSON            €0   — core person / worker / learner participation
  *   ORGANIZATION FREE €0   — 1 concurrent active position / open workforce need
- *   ORGANIZATION      €99  — NO fixed limit on concurrent active positions
+ *   START             €95  — NO fixed limit on concurrent active positions
+ *                            (sold as START since the owner decision of 2026-11-29;
+ *                            formerly ORGANIZATION €99)
  *                            (owner decision 2026-10-06: the former ten-position
  *                            ceiling is removed and replaced by no other cap).
  * Prices live ONLY in `plans.price_eur_monthly` (see lib/marketing/plans.ts);
@@ -31,9 +33,15 @@
 export const FREE_ORGANIZATION_PLAN_KEY = "free_organization" as const;
 /** The ONE paid organization plan key (historical slug kept for the
  *  subscription store, env price slot and admin grants — the label says
- *  "Organization"). */
+ *  "START" since 2026-11-29). */
 export const ORGANIZATION_PLAN_KEY = "company_pilot" as const;
-
+/** BUSINESS and PREMIUM (paid-tiers proposal 2026-11-23, approved #3752; owner
+ *  directive 2026-12-08). Orderable only when the plan's env price slot is set
+ *  AND its `public.plans` row is active (lib/billing/plan-change-core.ts). */
+export const BUSINESS_PLAN_KEY = "company_business" as const;
+export const PREMIUM_PLAN_KEY = "company_premium" as const;
+/** The paid organization plans, lowest first (START, BUSINESS, PREMIUM). */
+export const PAID_ORGANIZATION_PLAN_KEYS = [ORGANIZATION_PLAN_KEY, BUSINESS_PLAN_KEY, PREMIUM_PLAN_KEY] as const;
 
 /** Plans that exist in the registry but are not offered at launch. */
 export const DEFERRED_PLAN_KEYS = ["worker_plus", "agency_pilot"] as const;

@@ -12,7 +12,7 @@ import {
 
 /**
  * THE AGENCY'S PARTNERSHIPS AND COMMISSIONS (register 4.30, migration
- * 20261118100000, RED, owner-gated). Reads only, under the caller's own
+ * 20261210121000, RED, owner-gated). Reads only, under the caller's own
  * session; every rule is the database's.
  *
  * Until the migration is applied every read answers "unavailable" and the

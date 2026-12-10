@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 
 import { Card } from "@/components/ui/Card";
+import { PlanCapRefusal } from "@/components/app/plan-cap-refusal";
 import {
   acceptMembershipAction,
   declineMembershipAction,
@@ -28,6 +29,8 @@ export type InvitationsPanelLabels = {
   readonly roleLabels: Record<MembershipRole, string>;
   readonly accept: string;
   readonly decline: string;
+  /** "Invited by {name}" — `{name}` is replaced with the inviter's name. */
+  readonly invitedBy: string;
   readonly outcomes: Record<string, string>;
 };
 
@@ -50,7 +53,9 @@ export function MembershipInvitationsPanel({
 
   if (invitations.length === 0 && !state) return null;
 
-  const message = state
+  // The plan-cap refusal has its own sentence (PlanCapRefusal, below).
+  const planCap = state && !state.ok && state.code === "over_plan_cap" ? state : null;
+  const message = state && !planCap
     ? (labels.outcomes[state.ok ? state.outcome : state.code] ??
       labels.outcomes.error ??
       null)
@@ -59,7 +64,8 @@ export function MembershipInvitationsPanel({
   return (
     <Card compact>
       <div
-        className="flex flex-col gap-3"
+        id="membership-invitations"
+        className="flex scroll-mt-20 flex-col gap-3"
         data-testid="membership-invitations-panel"
       >
         <header className="flex flex-col gap-1">
@@ -81,6 +87,11 @@ export function MembershipInvitationsPanel({
               <span className="rounded-sm border border-ink-500 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-text-secondary">
                 {labels.roleLabels[inv.role]}
               </span>
+              {inv.inviterName ? (
+                <span className="text-xs text-text-secondary" data-testid={`membership-invitation-inviter-${inv.membershipId}`}>
+                  {labels.invitedBy.replace("{name}", inv.inviterName)}
+                </span>
+              ) : null}
               <form action={action}>
                 <input type="hidden" name="intent" value="accept" />
                 <input type="hidden" name="membershipId" value={inv.membershipId} />
@@ -108,6 +119,16 @@ export function MembershipInvitationsPanel({
             </li>
           ))}
         </ul>
+        {planCap ? (
+          // The invitee cannot change the inviting organization's plan: the
+          // sentence for them, no plan link (FN-7.15).
+          <PlanCapRefusal
+            refusal={planCap}
+            workspaceId={null}
+            audience="invitee"
+            testId="membership-invitations-plan-cap"
+          />
+        ) : null}
         {message && (
           <p
             className="text-xs text-text-secondary"

@@ -37,6 +37,8 @@ function admin(): any {
 
 export interface CheckoutOperation {
   readonly id: string;
+  /** Who opened it: another payer must never reuse the session identity. */
+  readonly ownerId: string | null;
   readonly scopeKey: string;
   readonly planKey: string;
   readonly idempotencyKey: string;
@@ -53,6 +55,7 @@ export type OpenOperationResult =
 
 interface OpRow {
   id: string;
+  owner_id: string | null;
   scope_key: string;
   plan_key: string;
   idempotency_key: string;
@@ -64,6 +67,7 @@ interface OpRow {
 function toOperation(r: OpRow): CheckoutOperation {
   return {
     id: r.id,
+    ownerId: r.owner_id ?? null,
     scopeKey: r.scope_key,
     planKey: r.plan_key,
     idempotencyKey: r.idempotency_key,
@@ -112,6 +116,7 @@ export async function openCheckoutOperation(input: {
         kind: "opened",
         operation: {
           id,
+          ownerId: input.ownerId,
           scopeKey,
           planKey: input.planKey,
           idempotencyKey: checkoutOperationIdempotencyKey({ operationId: id, planKey: input.planKey, scope: input.scope }),
@@ -126,7 +131,7 @@ export async function openCheckoutOperation(input: {
     // Collision: an open operation already exists for this scope + plan.
     const { data: held, error: selErr } = await sb
       .from("billing_checkout_operations")
-      .select("id, scope_key, plan_key, idempotency_key, expires_at, provider_session_id, status")
+      .select("id, owner_id, scope_key, plan_key, idempotency_key, expires_at, provider_session_id, status")
       .eq("scope_key", scopeKey)
       .eq("plan_key", input.planKey)
       .eq("provider", "stripe")
@@ -148,6 +153,37 @@ export async function openCheckoutOperation(input: {
     // held === null: the winner closed between our insert and read → retry.
   }
   return { kind: "error", reason: "contention" };
+}
+
+/**
+ * S1 (review of #4056, 2026-12-09) — is an OPEN, unexpired checkout operation
+ * held for ANOTHER plan in the same billing scope? The one-open index is per
+ * (scope, plan), so a START session and a BUSINESS session could both be open
+ * and both be paid (two subscriptions, double charge). The route refuses a
+ * new checkout while one exists. Read-only. Unreadable → "error" (the route
+ * fails closed); table absent → "needs-migration" (legacy path, no identity
+ * table to read).
+ */
+export async function findOpenCheckoutForOtherPlan(input: {
+  scope: BillingScope;
+  /** The plans that collide with this checkout (every OTHER paid org plan). */
+  otherPlanKeys: readonly string[];
+  now?: Date;
+}): Promise<{ kind: "none" } | { kind: "open"; planKey: string } | { kind: "needs-migration" } | { kind: "error" }> {
+  if (input.otherPlanKeys.length === 0) return { kind: "none" };
+  const now = (input.now ?? new Date()).toISOString();
+  const { data, error } = await admin()
+    .from("billing_checkout_operations")
+    .select("plan_key, expires_at")
+    .eq("scope_key", scopeKeyFor(input.scope))
+    .eq("provider", "stripe")
+    .eq("status", "open")
+    .in("plan_key", [...input.otherPlanKeys])
+    .gt("expires_at", now)
+    .limit(1);
+  if (error) return error.code === RELATION_ABSENT ? { kind: "needs-migration" } : { kind: "error" };
+  const row = Array.isArray(data) ? (data[0] as { plan_key?: unknown } | undefined) : undefined;
+  return row && typeof row.plan_key === "string" ? { kind: "open", planKey: row.plan_key } : { kind: "none" };
 }
 
 /** Record the Stripe session the operation produced (evidence link). */

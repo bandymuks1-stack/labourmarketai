@@ -38,7 +38,7 @@ export async function PrePaymentPlanBoundary() {
 
   return (
     <section
-      className="mx-auto max-w-container px-6 pb-20 sm:px-12"
+      className="mx-auto max-w-container px-6 pb-6 sm:px-12"
       data-testid="plan-boundary"
     >
       <h2 className="font-display text-2xl font-bold tracking-tightest text-text-primary">
@@ -81,9 +81,10 @@ export async function PrePaymentPlanBoundary() {
       </div>
 
       <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {/* The internal administrator plan is staff tooling, not an offer:
-            a public visitor cannot choose it, so the public page never lists it. */}
-        {PRE_PAYMENT_PLANS.filter((plan) => plan.audience !== "admin").map((plan) => {
+        {/* Neither the internal administrator plan (staff tooling) nor a
+            deferred plan (not offered; its functions are free today) can be
+            chosen by a visitor, so the public page never lists them. */}
+        {PRE_PAYMENT_PLANS.filter((plan) => plan.audience !== "admin" && plan.launch !== "deferred").map((plan) => {
           // Registry-derived boundary: only features the plan actually
           // declares (boolean true or limit > 0). `false` entries (e.g.
           // priority_visibility on worker_plus) are never claimed.
@@ -130,8 +131,10 @@ export async function PrePaymentPlanBoundary() {
                   data-features-from="plans-registry"
                 >
                   {features.map((key) => {
-                    const limit = limitFor(plan, key);
                     const enforcement = FEATURE_ENFORCEMENT[key];
+                    // A figure is shown only where the server enforces it: an
+                    // unenforced one would announce a limit nobody has.
+                    const limit = enforcement.kind === "server_gate" ? limitFor(plan, key) : null;
                     return (
                       <li
                         key={key}

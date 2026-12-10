@@ -1,5 +1,6 @@
 "use client";
 
+import { PlanCapRefusal } from "@/components/app/plan-cap-refusal";
 import { useActionState } from "react";
 
 import { Card } from "@/components/ui/Card";
@@ -89,6 +90,8 @@ function outcomeText(
   state: MembershipActionState | null,
 ): string | null {
   if (!state) return null;
+  // The plan-cap refusal has its own sentence and link (PlanCapRefusal).
+  if (!state.ok && state.code === "over_plan_cap") return null;
   const key = state.ok ? state.outcome : state.code;
   return labels.outcomes[key] ?? labels.outcomes.error ?? null;
 }
@@ -383,6 +386,9 @@ export function OrganizationMembersSection({
             {inviteMessage}
           </p>
         )}
+        {inviteState && !inviteState.ok && inviteState.code === "over_plan_cap" ? (
+          <PlanCapRefusal refusal={inviteState} workspaceId={organizationId} testId="org-members-invite-plan-cap" />
+        ) : null}
         {inviteState && !inviteState.ok && inviteState.code === "no_such_user" ? (
           <div
             className="flex flex-col gap-2 rounded-md border border-brand-blue/40 bg-brand-blue/5 p-3"

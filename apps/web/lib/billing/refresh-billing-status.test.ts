@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const cfg = vi.hoisted(() => ({ state: "stripe_live" as string, testMode: false }));
-vi.mock("@/lib/billing/config", () => ({ getBillingConfig: () => cfg }));
+vi.mock("@/lib/billing/config", () => ({ getBillingConfig: () => cfg, billingStripeTaxEnabled: () => false }));
 vi.mock("@/lib/billing/billing-subject", () => ({ resolveBillingSubject: vi.fn() }));
 vi.mock("@/lib/billing/customer-store", () => ({ findBillingCustomer: vi.fn() }));
 vi.mock("@/lib/billing/subscription-store", () => ({ findScopedSubscription: vi.fn(), hasRecentUserRefreshForSubject: vi.fn() }));
@@ -72,6 +72,28 @@ describe("OPTION B - recovery capability flag", () => {
     expect(await refreshMyBillingStatus()).toMatchObject({ http: 401 });
     subject.mockResolvedValue({ ...ORG, billingAuthority: false } as never);
     expect(await refreshMyBillingStatus()).toMatchObject({ http: 403 });
+  });
+});
+
+describe("every paid organization plan is found (START, BUSINESS, PREMIUM)", () => {
+  it.each(["company_business", "company_premium"])("a %s subscription is refreshed, not reported missing", async (plan) => {
+    scoped.mockImplementation(async (i) =>
+      i.planKey === plan
+        ? { status: "found", row: { providerSubscriptionId: "sub_big", status: "incomplete", testMode: false } }
+        : { status: "none" });
+    expect(await refreshMyBillingStatus()).toMatchObject({ http: 200 });
+    expect(reconcile).toHaveBeenCalledWith(expect.objectContaining({ stripeSubscriptionId: "sub_big" }));
+    expect(customer).not.toHaveBeenCalled();
+  });
+  it("an ended START row never hides a live BUSINESS one", async () => {
+    scoped.mockImplementation(async (i) =>
+      i.planKey === "company_pilot"
+        ? { status: "found", row: { providerSubscriptionId: "sub_old", status: "cancelled", testMode: false } }
+        : i.planKey === "company_business"
+          ? { status: "found", row: { providerSubscriptionId: "sub_new", status: "active", testMode: false } }
+          : { status: "none" });
+    await refreshMyBillingStatus();
+    expect(reconcile).toHaveBeenCalledWith(expect.objectContaining({ stripeSubscriptionId: "sub_new" }));
   });
 });
 

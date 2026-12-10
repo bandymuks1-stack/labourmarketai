@@ -150,6 +150,11 @@ export type ConversationIntent =
   //    the owner's rename request was answered with CV / profile / job chips.
   | "rename-organization" // "pervadink agentūrą į X" / "rename my company to X"
   | "lmc" // "kiek turiu LMC?" / "už ką buvo nuskaičiuota?" — the credit ledger
+  // ── ORDERS AND MONEY BY SENTENCE (owner P0 2026-11-12, chat as the one
+  //    control layer). Both had a page and MCP tools and NO sentence: "parodyk
+  //    mano sutartis" and "kokia mano prenumerata?" scored 0 on every rule.
+  | "commercial" // "parodyk mano sutartis" / "my orders" — proposals, contracts, service requests
+  | "billing-plan" // "kokia mano prenumerata?" / "what plan am I on?" — plan + subscription, read-only
   // ── V9 value-intent: a stated OFFER of value (goods to sell, free
   //    capacity) — the structurer (lib/structuring/value-statement.ts)
   //    refines it; the router only opens the door. ─────────────────────────
@@ -3169,6 +3174,13 @@ const RULES: IntentRule[] = [
       p("\\baannemen\\b", 3), // nl "mensen aannemen"
       p("(zatrudni|rekrutacj|rekrutuj)", 3), // pl
       p("\\breikia\\s+žmoni", 3), // "reikia žmonių"
+      // "post a need" / "publish a vacancy" (2026-11-23, owner P0): the
+      // employer names the ACT, not the people. It measured `unknown`. The
+      // object is a need / vacancy / job ad — never "work" or "a job" alone,
+      // which is the person's own search (find-work).
+      // Explicit publication outranks the generic "new job" (15) and
+      // first-person "I want ... job" (10) search readings.
+      p("\\b(post|publish|create|add|place|submit)\\s+(?:(?:a|an|my|our|the|new)\\s+){0,2}(need|vacancy|job\\s+(?:ad|advert|posting|listing))\\b", 18),
       // SOMEBODY, WITHOUT NAMING A TRADE — in the other four locales. The
       // line above has covered Lithuanian since the demand path was built;
       // "we need people in rotterdam" measured `unknown` on 2026-09-08, as
@@ -3538,6 +3550,12 @@ const RULES: IntentRule[] = [
       // common German job-seek sentence; nl "ik zoek werk / een baan".
       p("(ich\\s+)?suche\\s+.{0,12}(arbeit\\b|job\\b|stelle\\b)", 3),
       p("\\bzoek\\s+.{0,12}(baan|werk)\\b", 3),
+      // VERB LAST (2026-11-23, owner P0 "the assistant answers real actions"):
+      // nl "werk zoeken", de "Arbeit finden" are how a person names the goal
+      // as a whole, the infinitive after the noun. Both measured `unknown`.
+      // The noun is WORK, never a person, so this cannot read an employer.
+      p("\\b(werk|een\\s+baan|baan)\\s+(zoeken|vinden)\\b", 3), // nl
+      p("\\b(arbeit|einen\\s+job|job|eine\\s+stelle|stelle)\\s+(finden|suchen)\\b", 3), // de
       p("\\bbaan\\b", 1), // nl job noun
       p("\\bstelle\\b", 1), // de job noun
       p("найди", 3),
@@ -4136,6 +4154,60 @@ const RULES: IntentRule[] = [
         "(už\\s+ką|for\\s+what|за\\s+что|wofür|waarvoor|za\\s+co)\\s*.{0,20}(nuskait|charg|списал|сняли|abgebucht|abgezogen|afgeschreven|pobran|naliczon)",
         5,
       ),
+    ],
+  },
+  /**
+   * ORDERS — commercial proposals, contracts and service requests.
+   *
+   * A ROUTE, not a read and never a write: the answer is the two canonical
+   * screens (`/dashboard/commercial`, `/dashboard/service-requests`). Creating,
+   * sending, accepting or signing anything stays an explicit act there (and,
+   * for an assistant, the draft → confirm capability pair) — a sentence
+   * commits nobody to a commercial obligation.
+   *
+   * The noun alone is NOT enough: "sutartis" / "contract" is also a DOCUMENT
+   * a person uploads (`add-document`) — so every pattern needs a possessive or
+   * a show verb, and none fires when the sentence carries an upload verb.
+   * A STATEMENT about one's own contract ("my contract ends on the 31st")
+   * is not a request to open the orders screen, so an end / expiry verb
+   * keeps the possessive pattern silent.
+   */
+  {
+    intent: "commercial",
+    patterns: [
+      p(
+        "^(?!.*(ikel|pridek|pridet|upload|\\badd\\b|import|загруз|добав|hochlad|hinzufug|uploaden|toevoeg|wgra|dodaj|przesl|ladda upp|lagg till))(?!.*(baigias|\\bends?\\b|expires?|закан|истека|endet|lauft ab|loopt af|kończy|konczy|wygasa|gar ut|upphor)).*\\b(mano|musu|my|our|мои|мой|наши|meine|unsere|mijn|onze|moje|nasze|mina|vara)\\s+.{0,16}(sutart|contracts?\\b|договор|vertrag|vertrage|contracten|umow|avtal)",
+        6,
+      ),
+      p(
+        "^(?!.*(ikel|pridek|pridet|upload|\\badd\\b|import|загруз|добав|hochlad|hinzufug|uploaden|toevoeg|wgra|dodaj|przesl|ladda upp|lagg till)).*(parodyk|rodyk|perziur|atidaryk|\\bshow\\b|\\blist\\b|\\bview\\b|покажи|открой|zeig|toon|pokaz|\\bvisa\\b|\\boppna\\b)[^\\s]*\\s+.{0,24}(sutart|contracts?\\b|договор|vertrag|vertrage|contracten|umow|avtal)",
+        6,
+      ),
+      p("(komercin[^\\s]*\\s+pasiulym|commercial\\s+(proposal|offer)|коммерческ[^\\s]*\\s+предложени|kommerziell[^\\s]*\\s+angebot|commercie[^\\s]*\\s+(voorstel|offerte)|ofert[^\\s]*\\s+handlow)", 6),
+      p(
+        "\\b(mano|musu|my|our|мои|наши|meine|unsere|mijn|onze|moje|nasze|mina|vara)\\s+.{0,12}(uzsakym|orders?\\b|заказ|auftrag|auftrage|bestelling|opdracht|zamowien|bestallning)",
+        5,
+      ),
+    ],
+  },
+  /**
+   * PLAN AND SUBSCRIPTION — what the workspace is on.
+   *
+   * A ROUTE to the one account screen (`/dashboard/account#account-plan`),
+   * and deliberately nothing more: ordering, paying, cancelling or changing a
+   * plan is the person's own click there. No sentence, and no assistant, runs
+   * a financial operation. The LMC credit ledger keeps its own intent above.
+   */
+  {
+    intent: "billing-plan",
+    patterns: [
+      p("(prenumerat|subscription|подписк|\\babonnement|\\babonnemang|subskrypc)", 6),
+      p("(тариф|\\btarif\\b|\\btarifplan)", 5),
+      p("(mokam[^\\s]*|paid|pricing|payment|платн[^\\s]*|bezahl[^\\s]*|betaald[^\\s]*|platn[^\\s]*)\\s+plan", 5),
+      // A bare "mano planas" stays the CALENDAR reading (a plan is first a
+      // schedule); only a named subscription / tariff / paid plan lands here.
+      p("\\b(mano|musu|my|our|мои|наши|meine|unsere|mijn|onze|moje|nasze|mina|vara)\\s+.{0,12}(mokejim|payments?\\b|платеж|zahlung|betaling|platnosc|betalning)", 5),
+      p("\\bbilling\\b", 5),
     ],
   },
   {

@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { clickUntilVisible } from "./click-until-visible";
 import { onboardInvited } from "./isolated-web-a-helpers";
+import { openEducationView } from "./education-view-link";
 
 /**
  * A POSITIVE RECOGNITION FROM REAL EVIDENCE — THE WRITE PATH, on a THROWAWAY LOCAL Supabase stack
@@ -204,9 +205,9 @@ async function submitUntil(button: Locator, stored: () => Promise<boolean>, time
 /** The institution's recognition form with the learner chosen, so the evidence list is theirs. */
 async function recognitionForm(page: Page): Promise<Locator> {
   await page.goto(`${BASE}/en/dashboard/company/education`);
+  await openEducationView(page, "recognition");
   const form = page.getByTestId("record-recognition");
   await expect(form).toBeVisible({ timeout: 30_000 });
-  await form.locator("summary").click();
   const subject = form.locator('select[name="subjectProfileId"]');
   const options = await subject.locator("option").evaluateAll((os) =>
     (os as HTMLOptionElement[]).filter((o) => o.value).map((o) => ({ v: o.value, t: (o.textContent ?? "").trim() })),
@@ -313,10 +314,6 @@ test("I-2. the institution invites a person as a learner by link; they register 
 test("I-3. the institution switches review on for the learner through the audited manual door", async ({ browser }) => {
   const { page, close } = await as(browser, SCHOOL);
   await page.goto(`${BASE}/en/dashboard/company/people#org-members`);
-  // The members panel sits in the page's "more tools" fold; open it as a person would.
-  const fold = page.getByTestId("people-more");
-  await expect(fold).toBeAttached({ timeout: 30_000 });
-  if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
   // The row is the learning relationship itself (engagement_contexts.id from I-2).
   const row = page.getByTestId(`org-member-${s.engagementId}`);
   await expect(row, "the learner is listed among the institution's people").toBeVisible({ timeout: 30_000 });
@@ -438,6 +435,7 @@ test("I-7. the learner sees the recognition among their own", async ({ browser }
 test("I-8. the institution runs a programme, opens a cohort and places the learner in it", async ({ browser }) => {
   const { page, close } = await as(browser, SCHOOL);
   await page.goto(`${BASE}/en/dashboard/company/education`);
+  await openEducationView(page, "programs");
   await expect(page.getByTestId("institution-programs")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("institution-programs-unavailable")).toHaveCount(0);
   await page.waitForLoadState("networkidle").catch(() => undefined);
@@ -623,9 +621,6 @@ test("I-9. a separate employer signs up and invites the same person as an intern
 test("I-10. the employer switches review on for the intern through the audited manual door", async ({ browser }) => {
   const { page, close } = await as(browser, EMPLOYER);
   await page.goto(`${BASE}/en/dashboard/company/people#org-members`);
-  const fold = page.getByTestId("people-more");
-  await expect(fold).toBeAttached({ timeout: 30_000 });
-  if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
   const row = page.getByTestId(`org-member-${s.internEngagementId}`);
   await expect(row, "the intern is listed among the employer's people").toBeVisible({ timeout: 30_000 });
   await expect(row).toHaveAttribute("data-role", "intern");
@@ -712,7 +707,8 @@ test("I-12. the employer confirms the intern's practice day", async ({ browser }
 });
 
 async function openCv(page: Page): Promise<Locator> {
-  await page.goto(`${BASE}/en/cv`);
+  // History, practice and skills sit in the CV's Experience block (decision 0034).
+  await page.goto(`${BASE}/en/cv?tab=experience`);
   const main = page.getByRole("main").first();
   await expect(main.getByTestId("cv-skills"), "the CV renders").toBeAttached({ timeout: 60_000 });
   return main;
@@ -730,7 +726,9 @@ test("I-13. the learner's Living CV shows the practice period and the recognitio
   await expect(main.getByTestId("cv-work-history").getByText(EMPLOYER_ORG), "practice is not listed as employment").toHaveCount(0);
   // The institution's practice, signed off in I-5, stands as confirmed.
   await expect(practice.getByTestId("cv-history-node").filter({ hasText: SCHOOL_ORG })).toHaveAttribute("data-standing", "confirmed");
-  // I-7's recognition is on the CV too, not only in the document centre.
+  // I-7's recognition is on the CV too, not only in the document centre — in its Reviews block.
+  await main.getByTestId("cv-tab-reviews").click();
+  await page.waitForURL(/tab=reviews/, { timeout: 30_000 });
   const recognised = main.getByTestId("recognised-by");
   await expect(recognised, "the recognition is on the CV").toBeVisible({ timeout: 30_000 });
   await expect(recognised).toHaveAttribute("data-evidence-class", "assessor_recognition");

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 /**
  * GUARD — agency-to-agency cooperation and commissions (register 4.30, owner
- * decision 2026-11-18; migration 20261118100000, RED, owner-gated).
+ * decision 2026-11-18; migration 20261210121000, RED, owner-gated).
  *
  * The chain stays the existing one. A partner's candidate is an ordinary
  * offer on the CLIENT's own share and connection, from the partner's own
@@ -17,8 +17,8 @@ import { describe, expect, it } from "vitest";
 const WEB = resolve(__dirname, "../..");
 const REPO = resolve(WEB, "../..");
 const read = (p: string) => readFileSync(resolve(REPO, p), "utf8");
-const MIG = "supabase/migrations/20261118100000_agency_partnerships_commissions_v1.sql";
-const DOWN = "supabase/rollbacks/20261118100000_agency_partnerships_commissions_v1.down.sql";
+const MIG = "supabase/migrations/20261210121000_agency_partnerships_commissions_v1.sql";
+const DOWN = "supabase/rollbacks/20261210121000_agency_partnerships_commissions_v1.down.sql";
 const sql = read(MIG);
 const fn = (name: string): string => {
   const at = sql.indexOf(`create or replace function public.${name}(`);
@@ -65,7 +65,9 @@ describe("agency partnerships — the database keeps every rule", () => {
     for (const t of ["agency_partnerships", "agency_partner_request_shares", "agency_partner_candidate_proposals"]) {
       expect(sql).toContain(`alter table public.${t} force row level security;`);
       expect(sql).toContain(`revoke all on public.${t} from authenticated;`);
-      expect(sql).toContain(`grant select on public.${t} to authenticated;`);
+      // The proposals table hides who the worker is: columns, not the whole row.
+      if (t === "agency_partner_candidate_proposals") expect(sql).not.toContain(`grant select on public.${t} to authenticated;`);
+      else expect(sql).toContain(`grant select on public.${t} to authenticated;`);
       expect(sql).not.toMatch(new RegExp(`grant (insert|update|delete)[^;]*on public\\.${t}`, "i"));
     }
   });
@@ -125,7 +127,7 @@ describe("agency partnerships — the database keeps every rule", () => {
 
   it("names the real order: apply both migrations, then deploy at once (R2 P2-5)", () => {
     expect(sql).not.toMatch(/Deploy the app that calls v2 only,\s*-- then apply/);
-    expect(sql).toMatch(/apply 20261114235900, then this file,\s*-- then deploy the app that calls v2 only AT ONCE/);
+    expect(sql).toMatch(/apply 20261210120000, then this file,\s*-- then deploy the app that calls v2 only AT ONCE/);
   });
 
   it("the client sees only its own (lead) agency: no partner column is readable by signed-in callers", () => {
@@ -173,6 +175,34 @@ describe("agency partnerships — the database keeps every rule", () => {
     expect(shape("list_partner_candidate_proposals_v1")).not.toMatch(/client/);
   });
 
+  it("the lead learns who the worker is only once the worker accepted (owner decision 2026-12-08)", () => {
+    const list = fn("list_partner_candidate_proposals_v1");
+    expect(list).toMatch(/case when k\.shown then pr\.worker_id end/);
+    expect(list).toMatch(/b\.id = o\.booking_id and b\.status = 'accepted'/);
+    const grant = /grant select \(([^)]*)\)\s+on public\.agency_partner_candidate_proposals/.exec(sql)?.[1] ?? "";
+    expect(grant).toContain("partner_share_id");
+    expect(grant).not.toMatch(/worker_id|note|return_reason|_by/);
+  });
+
+  it("the worker's own choices stand on both agencies: withdrawn interest, discoverability, OI-198", () => {
+    for (const name of ["propose_partner_candidate_v1", "forward_partner_candidate_v1"]) {
+      const f = fn(name);
+      const first = f.indexOf("insert into");
+      for (const code of ["worker_unavailable", "worker_not_discoverable", "worker_forbids_agency"]) {
+        expect(f.indexOf(`'${code}'`), `${name} ${code}`).toBeGreaterThan(-1);
+        expect(f.indexOf(`'${code}'`), `${name} ${code}`).toBeLessThan(first);
+      }
+      expect(f).toMatch(/worker_forbids_agency_v1\(v_partner,[\s\S]*worker_forbids_agency_v1\(v_lead,/);
+    }
+  });
+
+  it("an agency's fee is read by its clients, never by a worker, and no choice on an open need skips it", () => {
+    const terms = read("supabase/migrations/20261210120000_agency_placement_terms_v1.sql");
+    for (const s of [terms, sql]) expect(s).toMatch(/retired_at is null and public\.caller_is_agency_client_v1\(company_id\)/);
+    expect(terms).toMatch(/respond_agency_candidate_offer_v2\(v_aco, 'accepted', v_note, p_accepted_term_id\)/);
+    expect(terms).toMatch(/return public\.select_offer_candidate_v2\(p_candidate_id, p_note, null\)/);
+  });
+
   it("no money moves: no billing, invoice or payment object is touched", () => {
     expect(sql.replace(/--[^\n]*/g, "")).not.toMatch(/\b(invoice|payment|billing|charge)s?\b/i);
   });
@@ -215,8 +245,15 @@ describe("agency partnerships — the app holds no rule and no service role", ()
   it("the employer's fee line follows the client's connection, so a partner's candidate shows the lead's term", () => {
     const terms = read("apps/web/lib/agency/placement-terms.ts");
     expect(terms).toContain("connection:agency_client_connections(agency_company_id)");
-    const page = read("apps/web/app/[locale]/dashboard/company/scouting/page.tsx");
-    expect(page).toMatch(/agency: termAgencyByOffer\.get\(oc\.offerId\) \?\? oc\.agencyName/);
+    expect(read("apps/web/lib/agency/placement-term-view.ts")).toMatch(
+      /terms\.agencyNameByOffer\.get\(offerId\) \?\? listed\.get\(offerId\)/,
+    );
+    // Every place an agency's candidate is accepted shows the term first.
+    for (const f of ["scouting/page", "scouting/pending-received-offers", "offer-notice-panel"]) {
+      const src = read(`apps/web/app/[locale]/dashboard/company/${f}.tsx`);
+      expect(src, f).toContain("loadOfferTermViews(");
+      expect(src, f).toMatch(/<OfferDecisionButtons[\s\S]{0,200}placementTerm=/);
+    }
   });
 
   it("the section lives on the agency's partners page only", () => {

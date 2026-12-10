@@ -21,7 +21,7 @@ import {
 
 /**
  * AGENCY-TO-AGENCY COOPERATION AND COMMISSIONS on the agency's partners page
- * (register 4.30, migration 20261118100000, RED, owner-gated).
+ * (register 4.30, migration 20261210121000, RED, owner-gated).
  *
  * Partner agencies (invite, accept for this agency, decline, end); passing one
  * of this agency's client needs to an active partner and taking it back; the
@@ -66,6 +66,8 @@ export async function AgencyPartnershipsSection({
   roster: readonly { readonly workerId: string; readonly label: string }[];
 }) {
   const t = await getTranslations("agencyPartnerships");
+  const tFacts = await getTranslations("teamDemandOffer.candidates");
+  const tSkill = await getTranslations("skillNames");
   const errors = Object.fromEntries(PARTNERSHIP_ERROR_CODES.map((c) => [c, t(`errors.${c}`)]));
   const common = { pending: t("working"), errors };
 
@@ -81,6 +83,21 @@ export async function AgencyPartnershipsSection({
   }
 
   const { partnerships, passedToMe, myPasses, proposals, commissions } = cooperation;
+  const facts = (c: (typeof proposals)[number]) => {
+    const rows: Array<[string, string]> = [];
+    if (c.experienceYears !== null) rows.push([tFacts("experience"), tFacts("years", { count: c.experienceYears })]);
+    if (c.workCountry) rows.push([tFacts("country"), c.workCountry]);
+    if (c.languages.length) rows.push([tFacts("languages"), c.languages.join(", ")]);
+    if (c.skills.length) {
+      rows.push([
+        tFacts("skills"),
+        c.skills
+          .map((s) => `${tSkill.has(s.slug as never) ? tSkill(s.slug as never) : s.slug}${s.confirmed ? ` (${tFacts("confirmed")})` : ""}`)
+          .join(", "),
+      ]);
+    }
+    return rows;
+  };
   const toReview = proposals.filter((p) => p.side === "lead");
   const mineByShare = new Map<string, typeof proposals>();
   for (const p of proposals) {
@@ -304,6 +321,7 @@ export async function AgencyPartnershipsSection({
                     <label className="flex flex-col gap-1">
                       <span className="text-xs font-medium text-text-secondary">{t("passedToMe.note")}</span>
                       <Textarea name="note" rows={2} maxLength={500} />
+                      <span className="text-xs text-text-muted">{t("passedToMe.noteHint")}</span>
                     </label>
                   </PartnershipActionForm>
                 )}
@@ -370,6 +388,20 @@ export async function AgencyPartnershipsSection({
                   </p>
                 </div>
                 <p className="text-sm text-text-secondary">{titleByRequest.get(r.requestId) ?? "—"}</p>
+                {/* Who it is stays unsaid until the worker accepts; what they can do is the review. */}
+                {facts(r).length > 0 ? (
+                  <dl
+                    className="grid gap-x-3 gap-y-0.5 text-xs sm:grid-cols-[auto_1fr]"
+                    data-testid={`agency-partnership-review-facts-${r.proposalId}`}
+                  >
+                    {facts(r).map(([k, v]) => (
+                      <div key={k} className="contents">
+                        <dt className="text-text-muted">{k}</dt>
+                        <dd className="text-text-primary">{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : null}
                 {r.note ? (
                   <p className="text-xs text-text-muted" data-testid={`agency-partnership-review-note-${r.proposalId}`}>
                     {t("review.partnerNote", { note: r.note })}

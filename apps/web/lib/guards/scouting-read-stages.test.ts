@@ -34,7 +34,7 @@ function stage(opener: string): string {
 
 describe("scouting page — the reads after the need is chosen run in stages", () => {
   it("stage 1 batches the scouting run with the reads that need only the need", () => {
-    const s1 = stage("const [result, offeredCandidates, contactRequests] = await Promise.all([");
+    const s1 = stage("const [result, offeredRead, contactRequests] = await Promise.all([");
     expect(s1).toMatch(/runScouting\(selected, requestedFilters\)/);
     expect(s1).toMatch(/listOfferedCandidatesForRequest\(selected\)/);
     expect(s1).toMatch(/getScoutingContactRequestStates\(selected\)/);
@@ -50,8 +50,8 @@ describe("scouting page — the reads after the need is chosen run in stages", (
       "getApplicantIdentity(",
       "readOfferBookingStatuses(",
       "loadDemandPipelineFacts(",
-      // the offering agency's placement term on each open offer (20261114235900)
-      "readPlacementTermsForOffers(",
+      // the offering agency's placement term on each open offer (20261210120000)
+      "loadOfferTermViews(",
       "loadDemandHistory(",
     ]) {
       expect(s2, read).toContain(read);

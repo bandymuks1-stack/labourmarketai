@@ -6,7 +6,7 @@
 > penalty and no damages. Every clause below needs legal review before any use.
 
 Status: draft v1, 2026-11-19. Context: register 4.30, agency-to-agency cooperation (PR #3353,
-migration `20261118100000_agency_partnerships_commissions_v1`, not applied). Follows decision 0033
+migration `20261210121000_agency_partnerships_commissions_v1`, not applied). Follows decision 0033
 (proposed in its own PR):
 - the client deals only with its direct partner;
 - each party answers to its own direct customer for its own obligations and for the partners it uses;
@@ -19,7 +19,7 @@ migration `20261118100000_agency_partnerships_commissions_v1`, not applied). Fol
 | Party | Role in a cooperation | Sees |
 |---|---|---|
 | Client (employer) | shares its own need with its own agency | only its own agency (the **lead**), which presents every candidate and answers for it. Never the partner's name or id, on any surface. |
-| Lead agency | the client's agency; passes the need to a partner, **reviews** the partner's candidate and **forwards** it to the client as its own, or returns it (owner decision 2026-11-20) | its client, its partner, and the partner's candidates it reviews (worker's name, the partner's note) |
+| Lead agency | the client's agency; passes the need to a partner, **reviews** the partner's candidate and **forwards** it to the client as its own, or returns it (owner decision 2026-11-20) | its client, its partner, and the partner's candidates it reviews (a pseudonym, professional facts and the partner's note; the worker's name only once the worker accepts, owner decision 2026-12-08) |
 | Partner agency | **proposes** a worker from its own roster to the lead on the passed need | the lead, the need (title, role, country) and what became of its proposal. Never the client's identity. |
 | Worker | the candidate | the client once a booking is proposed. The worker is **not** a party to these terms. |
 

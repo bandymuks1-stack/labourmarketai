@@ -3,6 +3,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { FIRST_VISIT_CAMPAIGN, refuseOnFirstVisit, storedAnalytics } from "./first-visit-consent";
 import { chooseDemandCountryIfEmpty } from "./demand-country";
 import { onboardInvited } from "./isolated-web-a-helpers";
+import { expectOrgBoundPage, openEducationView } from "./education-view-link";
 
 /**
  * SELF-SERVE SIGN-UP, end to end, on a THROWAWAY LOCAL Supabase stack
@@ -548,7 +549,7 @@ test("M-1. seed: a synthetic worker for the isolated mobile CV forms journey", a
   // The booking journey: the company finds this worker only with their own
   // consent (employer visibility), and offers a start only to someone available.
   await grantEmployerVisibility(page);
-  await page.goto(`${BASE}/en/dashboard/profile#work-card-editor-section`);
+  await page.goto(`${BASE}/en/dashboard/profile?tab=details#work-card-editor-section`);
   const toggle = page.getByRole("main").getByTestId("work-card-editor-toggle");
   await expect(toggle, "the work card editor is on the worker's profile").toBeVisible({ timeout: 60_000 });
   const editor = page.getByRole("main").getByTestId("work-card-editor");
@@ -668,9 +669,6 @@ test("M-3. seed: an employee with one journal entry waiting for the company's re
   if (!(await reviewOn())) {
     await co.goto(`${BASE}/en/dashboard/company/people#org-members`);
     const main = co.getByRole("main");
-    const fold = main.getByTestId("people-more").first();
-    await expect(fold).toBeAttached({ timeout: 30_000 });
-    if ((await fold.getAttribute("open")) === null) await fold.locator("summary").first().click();
     const toggle = main.getByTestId(`toggle-review-${engagementId}`);
     await expect(toggle, "journal review is offered for the employee").toBeVisible({ timeout: 30_000 });
     await toggle.click();
@@ -1121,7 +1119,7 @@ test("ST-1. a student signs up, keeps one worker record with no company, and the
   // beside <main> and the row resolved twice (lib/auth/context.tsx).
   const profileErrors: string[] = [];
   page.on("pageerror", (e) => profileErrors.push(String(e.message).slice(0, 300)));
-  await page.goto(`${BASE}/en/dashboard/profile#cv-education`);
+  await page.goto(`${BASE}/en/dashboard/profile?tab=background#cv-education`);
   await page.reload();
   await expect(page.locator("#cv-education").first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("worker-education-row").filter({ hasText: school })).toBeVisible({ timeout: 30_000 });
@@ -1133,7 +1131,8 @@ test("ST-1. a student signs up, keeps one worker record with no company, and the
   await expect(page.getByTestId("worker-education-self-stated")).toBeVisible();
 
   // CV with zero work history: the education block is there, labelled the same way.
-  await page.goto(`${BASE}/en/cv`);
+  // Education sits in the CV's Documents block (decision 0034).
+  await page.goto(`${BASE}/en/cv?tab=documents`);
   await expect(page.getByTestId("cv-education-row").filter({ hasText: school })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("cv-education-self-stated")).toBeVisible();
 
@@ -1296,14 +1295,29 @@ test("E-1. an institution trains people and invites a learner by link; a student
   const more = inst.getByTestId("header-nav-more");
   const phoneNav = !(await more.isVisible().catch(() => false));
   await (phoneNav ? inst.getByTestId("header-nav-sheet-trigger") : more).click();
-  await expect(
-    inst.getByTestId(phoneNav ? "header-nav-sheet-area:education" : "header-nav-more-area:education"),
-  ).toHaveAttribute("href", "/en/dashboard/company/education", { timeout: 30_000 });
+  let education = inst.getByTestId("header-area-area:education");
+  if (phoneNav) {
+    const hub = inst.getByTestId("organization-areas-link");
+    const company = inst.locator('a[data-menu-group="company"]');
+    await expect(hub.or(company)).toBeInViewport({ ratio: 1 });
+    if (await hub.isVisible()) {
+      await hub.click();
+      education = inst.getByTestId("organization-door-directory").locator('a[data-card-id="education"]');
+    } else {
+      await company.click();
+    }
+    await expect(education).toBeInViewport({ ratio: 1 });
+  }
+  await expect(education).toHaveAttribute("href", "/en/dashboard/company/education", { timeout: 30_000 });
+  if (phoneNav) {
+    await education.click();
+    await expect(inst.getByTestId("company-education")).toBeVisible({ timeout: 30_000 });
+  }
   // UX_GAPS I-2: the institution's home leads with the learner invite, not "Describe a need".
   await inst.goto(`${BASE}/en/dashboard`);
   await expect(inst.getByTestId("company-model-primary")).toHaveAttribute(
     "href",
-    /\/en\/dashboard\/network\?invite=1&type=join_organization&org=[0-9a-f-]+&relationship=student$/,
+    /\/en\/dashboard\/network\?invite=1&type=join_organization&relationship=student&org=[0-9a-f-]+$/,
     { timeout: 30_000 },
   );
   const link = await inviteLearnerLink(inst, EDU.learnerName);
@@ -1330,6 +1344,7 @@ test("E-1. an institution trains people and invites a learner by link; a student
   const again = await c.newPage();
   await signIn(again, EDU.institution, PASSWORD);
   await again.goto(`${BASE}/en/dashboard/company/education`);
+  await openEducationView(again, "learners");
   await expect(again.getByTestId("institution-learners-counts")).toContainText("1 connected", { timeout: 30_000 });
   await c.close();
 });
@@ -1340,7 +1355,7 @@ test("E-3. the student becomes a worker: studies end, work is recorded, and noth
   // details; the page's own hash opener unfolds it for #cv-education (as ST-1
   // and prod P-9 reach it). A real load, never a click on the fold: a click can
   // race the opener and close it again, leaving the row counted but hidden.
-  await page.goto(`${BASE}/en/dashboard/profile#cv-education`);
+  await page.goto(`${BASE}/en/dashboard/profile?tab=background#cv-education`);
   await page.reload();
   const main = page.getByRole("main");
   await expect(main.locator("#cv-education").first()).toBeVisible({ timeout: 30_000 });
@@ -1385,7 +1400,8 @@ test("E-3. the student becomes a worker: studies end, work is recorded, and noth
   if (links) expect(links.map((l) => l.relationship_slug), "the student period is kept").toContain("student");
 
   // One history on the Living CV: the study, the student period at the institution, and the work.
-  await page.goto(`${BASE}/en/cv`);
+  // The history sits in the CV's Experience block (decision 0034).
+  await page.goto(`${BASE}/en/cv?tab=experience`);
   await expect(page.getByTestId("cv-education-row").filter({ hasText: EDU.studiesAt }), "the study on the CV").toHaveCount(1, { timeout: 30_000 });
   const periods = page
     .locator('[data-testid="cv-practice-history"], [data-testid="cv-organizations-roles"], [data-testid="cv-work-history"]')
@@ -1490,22 +1506,13 @@ test("E-4. the institution ends the student link: it loses access, the learner k
   const inst = await a.newPage();
   await signIn(inst, EDU.institution, PASSWORD);
   await inst.goto(`${BASE}/en/dashboard/company/people`);
-  await inst.waitForLoadState("networkidle").catch(() => undefined);
+  await inst.getByRole("main").getByTestId("company-people-back").click();
+  await inst.getByRole("main").getByTestId("company-people-employment-card").click();
+  await expectOrgBoundPage(inst, /^\/en\/dashboard\/company\/people$/, "employment", orgId, "the institution's employment view");
   const member = inst.getByRole("main").getByTestId("lifecycle-member").filter({ hasText: "Student" });
   await expect(member, "the institution's learner is in its people lifecycle").toHaveCount(1, { timeout: 30_000 });
-  // Each member's controls sit in that member's own fold, and the list itself
-  // may sit in folded sections. Open exactly the folds that hold this learner's
-  // controls (its ancestors and its own), by setting `open`: a click on a
-  // summary toggles, so it can close a fold the page has already opened.
-  await member.evaluate((li) => {
-    for (let el: Element | null = li; el; el = el.parentElement) {
-      if (el instanceof HTMLDetailsElement) el.open = true;
-    }
-    li.querySelectorAll("details").forEach((d) => {
-      (d as HTMLDetailsElement).open = true;
-    });
-  });
   const end = member.getByRole("button", { name: "End employment" });
+  if (!(await end.isVisible())) await member.locator("details:not([open]) > summary").click();
   await expect(end, "the institution is offered an end control for its learner").toBeVisible({ timeout: 30_000 });
   await end.click();
 
@@ -1514,7 +1521,7 @@ test("E-4. the institution ends the student link: it loses access, the learner k
   await expect
     .poll(
       async () => {
-        await inst.goto(`${BASE}/en/dashboard/company/education`);
+        await inst.goto(`${BASE}/en/dashboard/company/education?view=learners`);
         return (await inst.getByTestId("institution-learners-counts").innerText().catch(() => "")).trim();
       },
       { message: "no connected learner remains", timeout: 60_000, intervals: [1_000, 2_000, 5_000] },

@@ -6,6 +6,8 @@ import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
+import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam, workspaceLinkHref } from "@/lib/navigation/workspace-href";
 import { actsAsAgency, resolveNeedsAudience } from "@/lib/company/agency-capability";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import {
@@ -31,6 +33,7 @@ import { countReviewablePendingEntries } from "@/lib/journal/reviewable-count";
 import { countCounterpartyToDecide } from "@/lib/journal/counterparty-to-decide-count";
 import { countWorkersWithUnconfirmableWork } from "@/lib/operations/org-members";
 import { countRosterConflicts } from "@/lib/planning/roster-conflicts";
+import { membersWithoutReviewHref, organizationQueueHref } from "@/lib/journal/review-scope";
 import { loadCompanyHomeField } from "@/lib/company/company-home-field";
 import { homeReadbackRows } from "@/lib/company/company-home-field-model";
 import { CompanyHomeFieldSection } from "@/components/app/company-home-field-section";
@@ -42,8 +45,6 @@ import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/company", "roleDashboards.company.title");
-
-
 
 /**
  * DABAR — the organization's first screen (owner IA correction 2026-09-16,
@@ -75,7 +76,13 @@ export default async function CompanyDashboardPage({
 }: { params: Promise<{ locale: string }>; searchParams?: Promise<{ view?: string | string[] }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
+  // `?org=` naming another workspace: answered here, first (lib/navigation/workspace-link-gate.tsx).
+  const linkGate = await workspaceLinkGate("/dashboard/company", searchParams, { roleGate: () => requireRoleOrRedirect(locale, "company") });
+  if (linkGate) return linkGate;
   await requireRoleOrRedirect(locale, "company");
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
 
   const t = await getTranslations("roleDashboards.company");
   const tDoors = await getTranslations("organizationDoors.pages.now");
@@ -180,7 +187,7 @@ export default async function CompanyDashboardPage({
     isStaffingAgency ? listAgencyClients() : null,
     companyRow ? listCompanyWorkerInvitations(companyRow.id) : null,
     companyRow ? getTeamBrigadesData() : Promise.resolve({ applied: false } as const),
-    companyRow ? countReviewablePendingEntries() : Promise.resolve<number | null>(0),
+    companyRow && capabilityOrgId ? countReviewablePendingEntries(capabilityOrgId) : Promise.resolve<number | null>(null),
     companyRow && capabilityOrgId
       ? countWorkersWithUnconfirmableWork(capabilityOrgId)
       : Promise.resolve(null),
@@ -204,7 +211,7 @@ export default async function CompanyDashboardPage({
         : null;
 
   const decisionCandidates: { key: string; count: number | null; href: string }[] = [
-    { key: "review", count: reviewPendingCount, href: `/${locale}/dashboard/inbox` },
+    { key: "review", count: reviewPendingCount, href: `/${locale}${organizationQueueHref(capabilityOrgId)}` },
     // Never summed with the employer count above: its own number and label.
     {
       key: "clientReview",
@@ -218,25 +225,14 @@ export default async function CompanyDashboardPage({
     {
       key: "reviewOff",
       count: reviewOffWorkers,
-      href: `/${locale}/dashboard/company/people#org-members`,
+      href: `/${locale}${membersWithoutReviewHref(capabilityOrgId, "recorded")}`,
     },
     // Planning conflicts (owner programme 2026-10-12, manager clarity in three
     // seconds): who is committed twice on the same days, straight to the list.
-    {
-      key: "conflicts",
-      count: rosterConflicts,
-      href: `/${locale}/dashboard/company/planning#roster-timeline`,
-    },
-    {
-      key: "invitations",
-      count: pendingCount,
-      href: `/${locale}/dashboard/company/people#company-invitations`,
-    },
-    {
-      key: "claims",
-      count: claimableIntakes.length,
-      href: `/${locale}/dashboard/company/needs#company-claims`,
-    },
+    // This organization's counts name it (`org`, PR #4014 round 6): its page's gate says when the workspace moved.
+    { key: "conflicts", count: rosterConflicts, href: `/${locale}${workspaceLinkHref("/dashboard/company/planning#roster-timeline", capabilityOrgId)}` },
+    { key: "invitations", count: pendingCount, href: `/${locale}${workspaceLinkHref("/dashboard/company/people?view=team#company-invitations", capabilityOrgId)}` },
+    { key: "claims", count: claimableIntakes.length, href: `/${locale}${workspaceLinkHref("/dashboard/company/needs#company-claims", capabilityOrgId)}` },
   ];
   // UNKNOWN IS NOT ZERO (SEP-7): an entry whose read failed is never dropped as
   // "nothing waiting" - it is listed apart as "could not be read".
@@ -248,19 +244,19 @@ export default async function CompanyDashboardPage({
   const primaryActions = [
     {
       key: "project",
-      href: "/dashboard/company/projects/new",
+      href: keepWorkspaceParam("/dashboard/company/projects/new", currentOrg),
       label: tDoors("newProject"),
       icon: <FolderPlus className="h-4 w-4" aria-hidden />,
     },
     {
       key: "invite",
-      href: "/dashboard/network?invite=1&type=join_as_employee",
+      href: keepWorkspaceParam("/dashboard/network?invite=1&type=join_as_employee", currentOrg),
       label: tDoors("invite"),
       icon: <UserPlus className="h-4 w-4" aria-hidden />,
     },
     {
       key: "history",
-      href: "/dashboard/company/history",
+      href: keepWorkspaceParam("/dashboard/company/history", currentOrg),
       label: tDoors("importHistory"),
       icon: <History className="h-4 w-4" aria-hidden />,
     },
@@ -374,7 +370,7 @@ export default async function CompanyDashboardPage({
               agencyClientsState && agencyClientsState.kind === "ok"
                 ? agencyClientsState.rows
                 : null,
-            teams: teamBrigades.applied
+            teams: teamBrigades.applied && teamBrigades.error === null
               ? teamBrigades.teams.map((tm) => ({
                   id: tm.id,
                   name: tm.name,

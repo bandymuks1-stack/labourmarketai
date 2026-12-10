@@ -546,12 +546,65 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       "lib/admin/company-need-intakes.ts",
       "lib/admin/launch-readiness.ts",
       "lib/ai/runtime/audit-store.ts",
+      // OI-190 billing notices: reads ONLY billing_subscriptions (org by
+      // provider customer), company_memberships (active owners) and
+      // profiles (their e-mail + locale) from the signed webhook, which has
+      // no user session, to address a billing e-mail through the existing
+      // guarded transactional sender. Its ONE write (review of #4056 N4) is
+      // the per-event notice claim on the event's own payment_webhook_events
+      // payload, so a redelivery never e-mails twice. No chat table.
+      "lib/billing/billing-notices.ts",
       "lib/billing/checkout-operations-store.ts",
       "lib/billing/customer-store.ts",
+      // 2026-12-09 (review of #4056 N3): READ-ONLY dispute hold of ONE
+      // organization (its billing_subscriptions ids, then the dispute records
+      // in payment_webhook_events) for the change-plan route; the organization
+      // is the server-resolved billing subject. Writes nothing; no chat table.
+      "lib/billing/dispute-state.ts",
       "lib/billing/effective-entitlements.ts",
+      // 2026-12-10 (owner decision 2026-12-09, no new limit for existing
+      // organizations): READ-ONLY, one column (organizations.created_at) of
+      // the ONE organization the caller's employer gate proved. Service role
+      // because a governance member without an engagement row cannot see the
+      // row, and "cannot see" must not become "exempt". Returns
+      // existing|new|unknown; writes nothing; touches no chat table.
+      "lib/billing/existing-organization.ts",
+      // 2026-12-09 (OI-188): the checkout route's Paid Services Terms
+      // acceptance writer — billing_paid_terms_acceptances only, insert-only,
+      // service role is the only write path. No chat table, nothing outbound.
+      "lib/billing/paid-terms-store.ts",
+      // 2026-12-09 (FN-7.15, plan caps): ONE head-only COUNT of an
+      // organization's ACTIVE governance memberships, only when a person
+      // ACCEPTS an invitation (they are not a member yet, so RLS hides the
+      // member list from them). Scoped by the organization their OWN
+      // invitation names; returns a number, never a row; writes nothing;
+      // touches no chat table. CHAT_VISIBILITY_AUDIT.md row.
+      "lib/billing/plan-caps-gate.ts",
+      // 2026-12-10 (cancel self-service): READ-ONLY billing_subscriptions,
+      // because their RLS shows a row only to the PAYER and any billing
+      // manager must reach the organization's subscription. The organization
+      // is the server-resolved billing subject; every subscription on the
+      // customer is re-checked against the caller's manage-billing authority.
+      // Writes nothing; touches no chat table.
+      "lib/billing/portal-customer.ts",
       "lib/billing/reconcile.ts",
       "lib/billing/subscription-store.ts",
+      // 2026-10-23 (Stripe Tax, owner order): the tax evidence store. Writes
+      // ONLY billing_tax_evidence from the signed webhook (no user session) —
+      // the same billing-table design: no authenticated write policy, the
+      // service role is the only writer. Its admin review list and "mark
+      // reviewed" re-check isSuperadmin() inside the module. No chat table,
+      // nothing outbound.
+      "lib/billing/tax-evidence-store.ts",
       "lib/commercial/handoff-dispatch.ts",
+      // 2026-12-01: CDN purge after a participant removal (OI-137). Runs only
+      // after the caller's own revoke_conversation_participant succeeded;
+      // reads ONLY storage_path of that one thread with the CALLER's session
+      // (service_role has no grant on the table; paged, never returned or
+      // logged), and uses the service client only for Storage purgeCache,
+      // which accepts only the service key. Writes, copies, moves and deletes
+      // nothing; nothing outbound.
+      "lib/communication/attachment-cdn-purge.ts",
       "lib/communication/communication-core.ts",
       "lib/company/claim-public-intake.ts",
       "lib/email/send-ledger-store.ts",
@@ -566,6 +619,11 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       "lib/forecast/forecast-store.ts",
       "lib/invitations/delivery-attempts.ts",
       "lib/invitations/delivery-retry-run.ts",
+      // 2026-11-30 (P3): "send a new link" on an expired partner invitation,
+      // pressed by the person. Only service_role RPCs: resend_invitation_v1
+      // (partner path), mark_external_referral_delivery_v1 and, via
+      // signup-bridge / delivery-attempts, their own reads. No chat table.
+      "lib/invitations/expired-referral-renewal.ts",
       "lib/invitations/external-referral-receive.ts",
       "lib/invitations/external-referral-reprocess-run.ts",
       "lib/invitations/public-preview.ts",
@@ -576,6 +634,9 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       "lib/profile/avatar.ts",
       "lib/sales/lead-intake.ts",
       "lib/supply-bridge/feed-source.ts",
+      // Owner-approved self opt-in dispatcher: three service-only bounded schedule RPCs;
+      // no chat reads, actor input, direct report writes or approval decisions.
+      "lib/timesheets/timesheet-schedule-runner.ts",
       "lib/usage/usage-cost-store.ts",
       "lib/vacancy-runner/vacancy-admin-actions.ts",
       "lib/vacancy-store/vacancy-translation-entitlement.ts",

@@ -12,6 +12,7 @@ import {
   type CompanyWorkHistoryLoad,
 } from "@/lib/organization-evidence/company-work-history-read";
 import { isPeriodRecord, type PlaceGroup } from "@/lib/organization-evidence/company-work-history";
+import { isImportPlaceholderText, workDescription } from "@/lib/organization-evidence/import-placeholder-text";
 import type { OrganizationProjects } from "@/lib/organization-evidence/organization-projects";
 import type { OrganizationJournal } from "@/lib/organization-evidence/organization-journal";
 import type { WorkForClient } from "@/lib/organization-evidence/work-for-client";
@@ -72,10 +73,13 @@ export function span(first: string | null, last: string | null, locale: string):
 export async function CompanyWorkHistory({
   locale,
   organizationId = null,
+  workspaceNotice = true,
 }: {
   locale: string;
   /** `?org=` — an organization the caller belongs to, opened by name. */
   organizationId?: string | null;
+  /** False when the page already shows the one workspace notice above (round 9). */
+  workspaceNotice?: boolean;
 }) {
   const load = await loadHistory(locale, organizationId);
   if (load.kind === "hidden") return null;
@@ -121,7 +125,6 @@ export async function CompanyWorkHistory({
   const placed = history.places.filter((p) => p.kind !== "none");
   const none = history.places.find((p) => p.kind === "none");
   const maxHours = Math.max(1, ...placed.map((p) => p.dayHours));
-  const periodLabel = span(history.firstDate, history.lastDate, locale);
 
   return (
     <section
@@ -151,22 +154,20 @@ export async function CompanyWorkHistory({
 
       {/* Opened for a named organization that is not the active workspace:
           the people / projects doors read the ACTIVE one, so offer the switch. */}
-      {organizationId ? <WorkspaceNotice organizationId={load.organizationId} name={organizationName} /> : null}
+      {organizationId && workspaceNotice ? <WorkspaceNotice organizationId={load.organizationId} name={organizationName} /> : null}
 
       <BusinessHistoryOverview
         business={load.business}
         organizationId={load.organizationId}
         organizationName={organizationName}
         identity={load.identity}
+        clients={load.clients}
+        performedAsSubcontractor={load.performedAsSubcontractor}
         locale={locale}
       />
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat concept="object" value={String(placed.length)} label={t("stats.places")} />
-        <Stat concept="person" value={String(history.peopleCount)} label={t("stats.people")} />
-        <Stat concept="time" value={`${nf(history.dayHours)} h`} label={t("stats.dayHours")} />
-        <Stat concept="calendar" value={periodLabel ?? "—"} label={t("stats.period")} />
-      </div>
+      {/* ONE set of totals (owner P0 2026-11-24): the overview above is the
+          figure; no second stat row with a different scope beside it. */}
 
       <ClientsBlock clients={load.clients} t={t} />
 
@@ -179,7 +180,9 @@ export async function CompanyWorkHistory({
       <ul id="company-work-history-places" className="grid grid-cols-1 scroll-mt-20 gap-3 md:grid-cols-2" data-testid="company-work-history-places">
         {placed.map((p) => (
           <li key={p.key} className="min-w-0">
-            <PlaceTile p={p} t={t} locale={locale} maxHours={maxHours} organizationId={organizationId} />
+            {/* Bound to the organization this read RESOLVED (round 12): a page
+                opened without `org` still rendered one organization's places. */}
+            <PlaceTile p={p} t={t} locale={locale} maxHours={maxHours} organizationId={load.organizationId} />
           </li>
         ))}
       </ul>
@@ -187,11 +190,6 @@ export async function CompanyWorkHistory({
       {none ? (
         <p className="text-sm text-text-muted" data-testid="company-work-history-noplace">
           {t("noPlace", { count: none.records.length, hours: nf(none.dayHours) })}
-        </p>
-      ) : null}
-      {history.periodHours > 0 ? (
-        <p className="text-sm text-text-muted" data-testid="company-work-history-period">
-          {t("periodAside", { hours: nf(history.periodHours) })}
         </p>
       ) : null}
 
@@ -283,14 +281,11 @@ function WorkForClientBlock({
     >
       <h3 className="font-display text-lg font-semibold text-text-primary">{t("forClient.title")}</h3>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat concept="time" value={`${nf(work.dayHours)} h`} label={t("stats.dayHours")} />
+        <Stat concept="time" value={`${nf(work.hours)} h`} label={t("stats.hours")} />
         <Stat concept="calendar" value={when ?? "—"} label={t("stats.period")} />
         <Stat concept="object" value={String(work.confirmed)} label={t("forClient.confirmed")} />
         <Stat concept="object" value={String(work.unconfirmed)} label={t("forClient.unconfirmed")} />
       </div>
-      {work.periodHours > 0 ? (
-        <p className="text-meta leading-relaxed text-text-muted">{t("forClient.periodHours", { hours: nf(work.periodHours) })}</p>
-      ) : null}
       <p className="text-meta leading-relaxed text-text-muted" data-testid="company-work-history-for-client-basis">
         {t("forClient.basis", { count: work.records })}
       </p>
@@ -404,7 +399,7 @@ function PlaceTile({
 }) {
   const hours = p.dayHours;
   const when = span(p.firstDate, p.lastDate, locale);
-  const latest = p.records.find((r) => r.text);
+  const latest = p.records.map((r) => workDescription(r.text)).find((d) => d !== null) ?? null;
   return (
     <Link
       href={placeHref(p.key, organizationId) as "/dashboard"}
@@ -440,7 +435,7 @@ function PlaceTile({
         ) : null}
       </span>
       {latest ? (
-        <span className="line-clamp-2 break-words text-sm leading-relaxed text-text-secondary">{latest.text}</span>
+        <span className="line-clamp-2 break-words text-sm leading-relaxed text-text-secondary">{latest}</span>
       ) : null}
       <span className="mt-auto text-meta font-semibold text-brand-blue">{t("open")} →</span>
     </Link>
@@ -580,7 +575,7 @@ export async function CompanyPlaceHistory({
                     that cannot open. */}
                 {load.ownPeople[pp.id] && cardsOpen ? (
                   <Link
-                    href={`/dashboard/company/people/${pp.id}${organizationId ? `?org=${encodeURIComponent(organizationId)}` : ""}` as "/dashboard"}
+                    href={`/dashboard/company/people/${pp.id}?org=${encodeURIComponent(load.organizationId)}` as "/dashboard"}
                     data-testid="company-place-person-history-link"
                     data-linked={load.linkedWorkers[pp.id] ? "confirmed" : "no"}
                   >
@@ -617,8 +612,12 @@ export async function CompanyPlaceHistory({
                   <span className="font-mono text-meta text-text-muted">{recordWhen(r, locale) ?? "—"}</span>
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="text-sm font-medium text-text-primary">{r.personName ?? "—"}</span>
-                    {r.text ? (
+                    {workDescription(r.text) ? (
                       <span className="text-sm leading-relaxed text-text-secondary">{r.text}</span>
+                    ) : isImportPlaceholderText(r.text) ? (
+                      <span className="text-meta text-text-muted" data-testid="company-place-entry-no-description">
+                        {t("descriptionNotInSource")}
+                      </span>
                     ) : null}
                   </span>
                   <span className="font-mono text-sm text-text-primary">

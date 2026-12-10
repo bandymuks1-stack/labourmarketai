@@ -129,6 +129,18 @@ export type ExportedRelation = {
    * (never silently empty).
    */
   readonly rpc?: string;
+  /**
+   * The columns to read instead of `*`, for a table whose `authenticated`
+   * grant is column-level: `select *` there is refused (42501) and the
+   * relation would read as unavailable for everyone. Must stay inside the
+   * table's granted columns.
+   */
+  readonly selectColumns?: readonly string[];
+  /**
+   * The stable order column for the paged read when `id` is not readable
+   * (column-level grant). Defaults to `id`.
+   */
+  readonly orderColumn?: string;
 };
 
 /**
@@ -176,6 +188,8 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
   { table: "journal_entry_work_items", key: "worker_id" },
   { table: "journal_entry_photos", key: "profile_id" },
   { table: "timesheets", key: "worker_id" },
+  // Own delivery preferences, self-only RLS; no recipient identities or document content.
+  { table: "timesheet_schedules", key: "profile_id" },
   { table: "work_hour_allocations", key: "worker_id" },
   { table: "worker_documents", key: "worker_id" },
 
@@ -236,9 +250,27 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
   { table: "matches", key: "worker_id" },
   { table: "agency_candidate_offers", key: "worker_id" },
   // A partner agency's proposal of THIS person to a lead agency, before any
-  // client saw it (20261118100000, owner decision 2026-11-20). Theirs: which
-  // agency proposed them, the note and what became of it.
-  { table: "agency_partner_candidate_proposals", key: "worker_id" },
+  // client saw it (20261210121000, owner decision 2026-11-20). Theirs: which
+  // agency proposed them and what became of it. Read through the person's own
+  // function: the agencies' note between themselves is not theirs to read.
+  {
+    table: "agency_partner_candidate_proposals",
+    key: "worker_id",
+    rpc: "list_my_partner_proposals_v1",
+    rlsNote:
+      "Each time an agency whose roster you are on proposed you to another agency: your agency, the status and the dates. The other agency is not named here. Until the read function is applied in production this relation is listed as unavailable.",
+  },
+  // 20261209233000: this person proposed by an agency on a company offer for
+  // an open need (an agency's roster worker) — theirs to see. The table is
+  // RPC-only (no grant), so it is read through the person's own function,
+  // which derives the subject from auth.uid() and never names the client.
+  {
+    table: "team_demand_offer_candidates",
+    key: "worker_id",
+    rpc: "list_my_offer_candidacies_v1",
+    rlsNote:
+      "Each time an agency whose roster you are on proposed you, without your name, for a company's need: the agency, the role, the status and the dates. The client company is not named here. Until the read function is applied in production this relation is listed as unavailable.",
+  },
   // Requests to disclose THIS person's contact details — theirs above all.
   { table: "contact_disclosure_requests", key: "worker_id" },
   { table: "market_intelligence_insight_queries", key: "profile_id" },
@@ -282,6 +314,21 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
   },
   { table: "experience_responses", key: "profile_id", column: "author_profile_id" },
   { table: "organization_people", key: "profile_id", column: "linked_profile_id" },
+  // The person's own act of claiming a former employer's record: that they
+  // opened a one-time link, and what the organization answered. Exported
+  // keyed on the redeemer; `created_by` / `decided_by` are the organization's
+  // actors, not subjects, and are not granted to the reader at all.
+  {
+    table: "organization_person_history_claims",
+    key: "profile_id",
+    column: "redeemed_by_profile_id",
+    // Exactly the columns granted to a signed-in reader: the organization's
+    // actors (created_by, decided_by) and its roster row id are not theirs.
+    selectColumns: [
+      "id", "organization_id", "status", "created_at", "expires_at",
+      "redeemed_by_profile_id", "redeemed_at", "decided_at", "revoked_at",
+    ],
+  },
   { table: "organization_evidence_records", key: "organization_person_id" },
   { table: "organization_evidence_events", key: "organization_evidence_record_id" },
   { table: "candidate_drafts", key: "profile_id", column: "linked_profile_id" },
@@ -365,6 +412,36 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
   { table: "billing_customers", key: "profile_id", column: "owner_id" },
   { table: "billing_subscriptions", key: "profile_id", column: "owner_id" },
   { table: "billing_checkout_operations", key: "profile_id", column: "owner_id" },
+  // Stripe Tax evidence of the person's own payments (2026-10-23); read under
+  // RLS (the payer, while an active member of that organization). The table's
+  // authenticated grant is column-level, so the read names those columns; the
+  // internal review fields (reviewer, reason, provider ids) are not granted.
+  {
+    table: "billing_tax_evidence",
+    key: "profile_id",
+    column: "owner_id",
+    redactActors: ["reviewed_by"],
+    selectColumns: [
+      "owner_id", "organization_id", "test_mode", "amount_tax", "amount_total", "currency",
+      "reverse_charge", "tax_id_value", "tax_id_verification_status", "invoice_url",
+      "created_at", "last_event_created_at", "object_kind", "provider_object_id",
+    ],
+    orderColumn: "provider_object_id",
+    rlsNote:
+      "Payments made for an organization you are no longer an active member of are not shown here; the payment records are kept for accounting.",
+  },
+  // Paid Services Terms acceptances the person gave (OI-188, 2026-12-09);
+  // read under RLS: an organization order's row while an active member of
+  // that organization, a person's own (profile-subject) row always (OI-193).
+  // Contract evidence: kept after the person leaves.
+  {
+    table: "billing_paid_terms_acceptances",
+    key: "profile_id",
+    column: "user_id",
+    orderColumn: "accepted_at",
+    rlsNote:
+      "Terms you accepted for an organization you are no longer an active member of are not shown here; the acceptance record is kept as evidence of the contract.",
+  },
   { table: "lmc_transactions", key: "profile_id", column: "actor_profile_id" },
 
   // -- PER-12 (2026-10-03): children that hang off exported rows ---------
@@ -721,12 +798,12 @@ export const WITHHELD_RELATIONS: readonly WithheldRelation[] = [
 export const ACTOR_ONLY_RELATIONS: readonly string[] = [
   // An agency's placement term and the admin list of agencies suggested to
   // workers: `created_by` is who stated the term or added the row; the
-  // subject is an agency (20261114235900).
+  // subject is an agency (20261210120000).
   "agency_placement_terms",
   "platform_suggested_agencies",
   // Agency-to-agency partnerships and the client needs passed through them:
   // `invited_by` / `decided_by` / `ended_by` / `shared_by` / `revoked_by` are the
-  // agency owners who acted; the subject is a pair of agencies (20261118100000).
+  // agency owners who acted; the subject is a pair of agencies (20261210121000).
   // The invitation address has its own erasure value rule.
   "agency_partnerships",
   "agency_partner_request_shares",

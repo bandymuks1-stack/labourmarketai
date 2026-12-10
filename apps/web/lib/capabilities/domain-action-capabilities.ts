@@ -389,13 +389,17 @@ export const DOMAIN_ACTION_CAPABILITIES: readonly CapabilityDescriptor[] = [
 
   // ── MARKETPLACE: service offerings ────────────────────────────────────────
   read("service_offering.list_own", "My service offerings", "The caller's own service offerings in every status (draft, active, paused).", none, async () => (await offeringsMod()).listOwnServiceOfferings()),
-  read("service_offering.discover", "Discover services", "Active service offerings other providers publish, optionally in one country.", z.object({ country: country.optional() }).strict(), async ({ country: c }) =>
+  read("service_offering.discover", "Discover services", "Active service offerings other providers publish (services, including subcontracting services), optionally in one country. A need for workers or a subcontractor is not here: it is published with demand_create_draft.", z.object({ country: country.optional() }).strict(), async ({ country: c }) =>
     (await requestsMod()).listDiscoverableOfferings(c ? { country: c.toUpperCase() } : undefined),
   ),
   oneStep({
     id: "service_offering.create",
     title: "Create a service offering (draft)",
-    description: "Creates a service offering as a DRAFT (not visible to anyone until published with service_offering_status_set_draft/confirm).",
+    description:
+      "Creates a service offering as a DRAFT (not visible to anyone until published with service_offering_status_set_draft/confirm). " +
+      "This is where an organization OFFERS a service, including subcontracting services. Not for needs: looking for workers " +
+      "or for a subcontractor is demand_create_draft with intent hire_workers; offering the organization's own people or " +
+      "teams as workforce is demand_create_draft with intent partner.",
     inputSchema: serviceOffering,
     run: async (input) => (await offeringsMod()).createServiceOffering(input),
   }),
@@ -689,7 +693,17 @@ export const DOMAIN_ACTION_CAPABILITIES: readonly CapabilityDescriptor[] = [
     // #2349). The report travels whole under `report`.
     async ({ role }) => ({ kind: "ok", report: await (await import("@/lib/reports/reports-hub")).getReportsView(role) }),
   ),
-  read("timesheets.overview.get", "Timesheets", "The caller's timesheets and their approval state.", none, async () => (await import("@/lib/timesheets/timesheets")).getTimesheetsOverview()),
+  read("timesheets.overview.get", "Timesheets", "The caller's timesheets and their approval state.", none, async () => {
+    const overview = await (await import("@/lib/timesheets/timesheets")).getTimesheetsOverview({ syncDecisions: false });
+    if (overview.status !== "ok") return overview;
+    if (overview.error) return { kind: "error" };
+    // The web uses Maps; JSON would otherwise silently discard their entries.
+    return { ...overview,
+      workerNames: Object.fromEntries(overview.workerNames),
+      workflows: Object.fromEntries(overview.workflows),
+      templates: Object.fromEntries(overview.templates),
+    };
+  }),
   read("finance.records.list", "Finance records", "The caller's finance records (costs, invoices, expenses) and the summary.", none, async () => {
     const f = await import("@/lib/finance/finance");
     const [records, summary] = await Promise.all([f.listMyFinanceRecords(), f.getFinanceSummary()]);

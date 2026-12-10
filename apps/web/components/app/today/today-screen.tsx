@@ -16,6 +16,7 @@ import {
 import type { ActiveLocale } from "@/lib/i18n/config";
 import { AreaSwitcher } from "@/components/app/area-switcher";
 import { SignedInGoalNavigation } from "@/components/navigation/signed-in-goal-navigation";
+import { getWorkerCoreRow } from "@/lib/data/worker-core";
 import { deriveTodayState } from "@/lib/today/today-model";
 import { PERSONAL_WORK_AREAS } from "@/lib/navigation/work-areas";
 import { professionDisplayName } from "@/lib/worker/self-declared-profession";
@@ -140,14 +141,17 @@ export function TodayScreen({ locale }: { locale: ActiveLocale }) {
   );
 }
 
-/** Awaits NOTHING slow — translations and the request-cached session name
- *  only (`home-cls-stability.test.ts` pins that no player-card read is
+/** Awaits NOTHING slow — translations, the request-cached session name and
+ *  the request-cached worker row, which the dashboard page starts as soon
+ *  as it knows this is the worker home, ahead of its own read batch
+ *  (`home-cls-stability.test.ts` pins both, and that no player-card read is
  *  awaited here). The slow readers stream inside the frame it draws. */
 async function TodayScreenHead({ locale }: { locale: ActiveLocale }) {
-  const [t, tNav, displayName] = await Promise.all([
+  const [t, tNav, displayName, workerRow] = await Promise.all([
     getTranslations("todayScreen.home"),
     getTranslations("common.nav"),
     loadTodayDisplayName(),
+    getWorkerCoreRow(),
   ]);
 
   return (
@@ -206,7 +210,12 @@ async function TodayScreenHead({ locale }: { locale: ActiveLocale }) {
               for every worker row, so its pending state reserves the compact
               line's height — arriving out of nothing, it pushed the trace,
               the running region and the stations down. */}
-          <Suspense fallback={<HomeLinePending />}>
+          {/* The reserve follows what the line will be: with a worker row it
+              is the consent block (≈220 px on a phone); without one it is
+              either nothing or the one-line "could not be read" answer, so
+              it keeps the one-line reserve and a collapse moves no more
+              than it did before. */}
+          <Suspense fallback={<HomeLinePending reserve={workerRow ? "consent" : "line"} />}>
             <HomeEmployerVisibility locale={locale} />
           </Suspense>
 

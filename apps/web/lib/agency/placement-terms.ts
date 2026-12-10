@@ -3,7 +3,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * AN AGENCY'S PLACEMENT TERM (migration 20261114235900, RED, owner-gated).
+ * AN AGENCY'S PLACEMENT TERM (migration 20261210120000, RED, owner-gated).
  *
  * The agency's own statement to employers: an amount, a currency, the
  * condition under which it applies and, when the agency has one, a link to
@@ -65,8 +65,8 @@ export function placementTermsMissing(code: string | undefined): boolean {
   return code === "42P01" || code === "PGRST205" || code === "PGRST202" || code === "42883";
 }
 
-/** The CURRENT term of each agency asked about (RLS shows current terms to
- *  every signed-in caller). An agency without a term is simply absent. */
+/** The CURRENT term of each agency asked about (RLS shows a current term
+ *  to the agency and to its connected clients, never to a worker). An agency without a term is simply absent. */
 export async function readCurrentPlacementTerms(
   agencyCompanyIds: readonly string[],
 ): Promise<
@@ -90,7 +90,7 @@ export async function readCurrentPlacementTerms(
 
 /** Whose term applies to each offer: the agency of the CLIENT'S connection the
  *  offer was made on. For an agency's own candidate that is the offering
- *  agency; for a partner agency's candidate (20261118100000) it is the lead
+ *  agency; for a partner agency's candidate (20261210121000) it is the lead
  *  agency the client chose — exactly the term respond_agency_candidate_offer_v2
  *  requires. The client reads its own connections and the offers on them. */
 export async function readOfferAgencies(
@@ -177,7 +177,7 @@ export async function readOwnPlacementTerm(
   return { kind: "ok", term: terms.byAgency.get(companyId) ?? null };
 }
 
-/** The amount as the reader's locale writes money ("300 €", "€300"). */
+/** The amount as the reader's locale writes money (sign and grouping). */
 export function formatPlacementFee(term: Pick<PlacementTerm, "feeAmount" | "currency">, locale: string): string {
   try {
     return new Intl.NumberFormat(locale, {
@@ -188,4 +188,28 @@ export function formatPlacementFee(term: Pick<PlacementTerm, "feeAmount" | "curr
   } catch {
     return `${term.feeAmount} ${term.currency}`;
   }
+}
+
+/** The CURRENT term of the agency behind a company offer on the caller's open
+ *  need (offer_placement_term_v1: the need's side only). Null: none stated, or
+ *  the migration is not applied; the database refuses a choice that skips one. */
+export async function readOpenNeedOfferTerm(
+  offerId: string,
+): Promise<{ readonly term: Omit<PlacementTerm, "companyId" | "createdAt">; readonly agencyName: string } | null> {
+  if (!UUID.test(offerId)) return null;
+  const supabase = await createClient();
+  const { data, error } = await db(supabase).rpc("offer_placement_term_v1", { p_offer_id: offerId });
+  const r = error ? null : ((data ?? []) as (Row & { term_id: string; agency_name: string | null })[])[0];
+  if (!r) return null;
+  return {
+    term: {
+      id: r.term_id,
+      feeAmount: Number(r.fee_amount),
+      currency: r.currency,
+      conditionText: r.condition_text,
+      conditionLanguage: r.condition_language,
+      termsUrl: r.terms_url,
+    },
+    agencyName: r.agency_name ?? "",
+  };
 }

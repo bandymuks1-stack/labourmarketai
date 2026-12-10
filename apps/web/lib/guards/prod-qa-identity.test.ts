@@ -66,7 +66,7 @@ describe("exactly the synthetic cast is allowlisted", () => {
     // three +multiw identities beside the worker; owner decision 2026-10-26
     // added the two fresh-activation identities; owner decision 2026-10-28 the
     // one invited worker; owner decision 2026-11-10 the act2 fresh pair, act1
-    // being onboarded; coordinator order 2026-11-23, owner-approved, the one
+    // being onboarded; owner decision 2026-11-30 the act3 company, act2 being onboarded; coordinator order 2026-11-23, owner-approved, the one
     // read-only Living CV screens account). Pinned exactly.
     expect([...PROD_QA_IDENTITIES].sort()).toEqual(
       [
@@ -74,6 +74,7 @@ describe("exactly the synthetic cast is allowlisted", () => {
         "qa.buyer+act1@labourmarket.ai",
         "qa.freshcompany+act1@labourmarket.ai",
         "qa.freshcompany+act2@labourmarket.ai",
+        "qa.freshcompany+act3@labourmarket.ai",
         "qa.freshworker+act1@labourmarket.ai",
         "qa.freshworker+act2@labourmarket.ai",
         "qa.invited@labourmarket.ai",
@@ -97,6 +98,7 @@ describe("exactly the synthetic cast is allowlisted", () => {
       "qa.buyer+act1@labourmarket.ai",
       "qa.freshcompany+act1@labourmarket.ai",
       "qa.freshcompany+act2@labourmarket.ai",
+      "qa.freshcompany+act3@labourmarket.ai",
       "qa.freshworker+act1@labourmarket.ai",
       "qa.freshworker+act2@labourmarket.ai",
       "qa.invited@labourmarket.ai",
@@ -112,7 +114,7 @@ describe("exactly the synthetic cast is allowlisted", () => {
     const walk = readFileSync(join(WEB, "..", "..", ".github", "workflows", "prod-qa-walk.yml"), "utf8");
     const fresh = walk.slice(walk.indexOf("mint_existing()"), walk.indexOf("- name: Walk"));
     expect(fresh).toMatch(/mint_existing "qa\.freshworker\+act2@labourmarket\.ai"\s+freshworker/);
-    expect(fresh).toMatch(/mint_existing "qa\.freshcompany\+act2@labourmarket\.ai"\s+freshcompany/);
+    expect(fresh).toMatch(/mint_existing "qa\.freshcompany\+act3@labourmarket\.ai"\s+freshcompany/);
     const body = fresh.slice(0, fresh.indexOf("}"));
     expect(body).not.toMatch(/prod-qa-provision/);
     // A fresh account starts like a real one: no role in its metadata; the
@@ -121,7 +123,8 @@ describe("exactly the synthetic cast is allowlisted", () => {
     expect(read(PROVISION)).toMatch(/PROD_QA_BUYER_EMAIL\s*\? \{ role: "customer" \}/);
     expect(read(PROVISION)).not.toMatch(/role: "admin"/);
     expect(walk).toMatch(/mint_existing "qa\.buyer\+act1@labourmarket\.ai"\s+buyer/);
-    expect(walk).toMatch(/mint_existing "qa\.livingcv\+read1@labourmarket\.ai"\s+livingcv/);
+    // Owner 2026-12-02: the Living CV screens use the synthetic cast; the read-grant account is not minted.
+    expect(walk).not.toMatch(/mint_existing "qa\.livingcv\+read1@labourmarket\.ai"/);
   });
 
   it("accepts the allowlisted identity against production", () => {
@@ -360,6 +363,9 @@ describe("the production path is a SCRIPT, never a reachable surface", () => {
       // Another guard TEST (never shipped): keeps the service-role key off the
       // browser walk (R2 P3-1 on #3303). Names the key-reading scripts as text.
       "lib/guards/prod-walk-service-key-scope.test.ts",
+      // Another guard TEST (never shipped): pins the Living CV screens account's provisioning
+      // (created past onboarding, onboarded_at only). Reads the script as text.
+      "lib/guards/living-cv-screens.test.ts",
     ]);
     const offenders: string[] = [];
     for (const dir of ["app", "components", "lib"]) {

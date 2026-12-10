@@ -1,4 +1,8 @@
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { loadDashboardDirectory } from "@/components/navigation/dashboard-directory";
+import { selectedDashboardGoal, selectedDashboardMenuGroup } from "@/lib/navigation/dashboard-goal";
+import { SignedInGoalNavigation } from "@/components/navigation/signed-in-goal-navigation";
 
 import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -6,8 +10,9 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { createClient } from "@/lib/supabase/server";
 import { getSessionProfile } from "@/lib/auth/session-profile";
+import { getWorkerCoreRow } from "@/lib/data/worker-core";
 import { type Role } from "@/lib/auth/actions";
-import { listMyBookings } from "@/lib/booking/booking-actions";
+import { listMyPendingIncomingBookings } from "@/lib/booking/booking-actions";
 import {
   ConversationChat,
   type PersonalIntroPayload,
@@ -61,7 +66,6 @@ import {
 import { TodayScreen } from "@/components/app/today/today-screen";
 import { CompanyModelScreen } from "@/components/app/organization/company-model-screen";
 import { isEducationInstitution } from "@/lib/organizations/capabilities";
-import { PilotPassInvite } from "@/components/app/pilot-pass-invite";
 import { conversationOpeningContext } from "@/lib/today/today-route";
 import { AccessRefusalNotice } from "@/components/app/access-refusal-notice";
 import {
@@ -119,6 +123,13 @@ export default async function DashboardHomePage({
   } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/auth/login`);
 
+  const query = await searchParams;
+  const category = selectedDashboardGoal(query);
+  if (category === "menu" || category === "organization") {
+    return loadDashboardDirectory(category, selectedDashboardMenuGroup(query.group));
+  }
+  if (category) return <SignedInGoalNavigation selectedGoal={category} requestedGroup={query.group} />;
+
   const session = await getSessionProfile();
   // WHICH ROLE OPENS THIS SCREEN (W6 honesty, 2026-09-06). The old null-to-
   // worker fallback swallowed a FAILED profile read: a company owner whose row read timed
@@ -156,6 +167,7 @@ export default async function DashboardHomePage({
         <WorkspaceChip />
         <Link
           href="/dashboard"
+          prefetch={false}
           className="text-sm font-medium text-brand-blue underline-offset-4 hover:underline"
         >
           {tRead("retry")}
@@ -191,6 +203,13 @@ export default async function DashboardHomePage({
       activeRole,
       activeWorkspaceId: rootWorkspace.activeWorkspaceId,
     }) === "today";
+  // ŠIANDIEN's frame head picks the employer-visibility reserve from the
+  // worker row (`TodayScreenHead`). Started HERE, unawaited, the moment the
+  // worker home is known — it runs beside the batch below, so the head finds
+  // it answered instead of adding a `workers` round trip before its first
+  // paint. Request-cached (`cache`), so the head's call is this same read;
+  // only the worker home starts it. It never throws (null on any failure).
+  if (workerToday) void getWorkerCoreRow();
 
   // "Mano erdvė" (S2) — resolved on the server from the readers this request
   // already runs (session profile, workspace context, worker activity, the
@@ -298,7 +317,7 @@ export default async function DashboardHomePage({
   // so no message namespace is added to the client bundle and the internal
   // token never travels to the browser. An unknown `?notice=` yields null and
   // renders nothing, rather than echoing whatever was typed into the URL.
-  const noticeParam = (await searchParams).notice;
+  const noticeParam = query.notice;
   const refusedRole = parseAccessNotice(
     typeof noticeParam === "string" ? noticeParam : null,
   );
@@ -390,14 +409,14 @@ export default async function DashboardHomePage({
         other: tChat("workspaceRelationshipMember"),
       })
     : null;
+  // The first screen NAMES the context and lists nothing (owner order
+  // 2026-11-24, decision 0034): "Here I can help with …" was helper text.
   const workspaceContextLine = !workspaceLabel
     ? null
-    : identity === "company" && workspace.organizationName && phraseKeys.length > 0
-      ? tChat("workspaceIntro", { company: workspaceLabel, list: capabilityList })
-      : tChat("workspaceActingAs", {
-          workspace: workspaceLabel,
-          relationship: relationshipLabel ?? tChat("workspaceRelationshipMember"),
-        });
+    : tChat("workspaceActingAs", {
+        workspace: workspaceLabel,
+        relationship: relationshipLabel ?? tChat("workspaceRelationshipMember"),
+      });
   // THE CONVERSATION'S IDENTITY IS THE ACTIVE WORKSPACE. A switch re-renders
   // this page with new props, but React keeps a client component's state
   // across `router.refresh` — the thread, the opening brief, the pins, the
@@ -417,16 +436,10 @@ export default async function DashboardHomePage({
             ? workspace.organizationId
             : null
         }
+        agency={agencyWorkspace}
       />
     ) : null;
-  // The pilot pass pointer leads it — the employer home is where an owner
-  // looks first, and it renders nothing unless the pass is theirs to start.
-  const companyOpeningContext = companyModel ? (
-    <>
-      <PilotPassInvite className="mb-4" />
-      {companyModel}
-    </>
-  ) : null;
+  const companyOpeningContext = companyModel ?? null;
   const conversationKey = `${rootWorkspace.activeWorkspaceId}:${identity}`;
 
   // No overlay: the thin dashboard layout renders no chrome, so the chat simply
@@ -461,6 +474,11 @@ export default async function DashboardHomePage({
         // chat's own opening composition (the worker's "now" above the
         // greeting and the composer). One home, one conversation.
         openingContext={workerToday ? <TodayScreen locale={locale as ActiveLocale} /> : companyOpeningContext}
+        openingNavigation={!workerToday && !companyModel ? (
+          <Suspense fallback={<div className="min-h-[13rem]" aria-hidden />}>
+            <SignedInGoalNavigation />
+          </Suspense>
+        ) : undefined}
         openingContextWide={Boolean(workerToday)}
         countryLabels={countryLabels}
         educationWorkspace={educationWorkspace}
@@ -517,10 +535,9 @@ async function loadBookingOffers(
   if (activeRole !== "worker") return { offers: [], labels: null };
   let offers: BookingOffer[] = [];
   try {
-    const [res, tBookings] = await Promise.all([listMyBookings(), getTranslations("bookings")]);
+    const [res, tBookings] = await Promise.all([listMyPendingIncomingBookings(), getTranslations("bookings")]);
     if (res.kind === "ok") {
       offers = res.incoming
-        .filter((b) => b.status === "proposed")
         .slice(0, 5)
         .map((b) => ({
           bookingId: b.id,
@@ -530,6 +547,7 @@ async function loadBookingOffers(
               ? [b.startDate, b.expectedEndDate].filter(Boolean).join(" — ")
               : null,
           proposerLine: b.proposerName ? tBookings("proposedBy", { name: b.proposerName }) : null,
+          startDate: b.startDate ?? null,
           changedLine: b.changedFrom
             ? tBookings("termsChanged", {
                 previous: [b.changedFrom.startDate, b.changedFrom.expectedEndDate].filter(Boolean).join(" — ") || "—",

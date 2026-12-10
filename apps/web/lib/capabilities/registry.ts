@@ -11,7 +11,6 @@ import {
 } from "@/lib/journal/journal-write-core";
 import { alreadyRecordedJournalEntry } from "@/lib/journal/confirmed-draft-replay";
 import { journalChainFingerprint } from "@/lib/journal/journal-chain-fingerprint";
-import { intakeWorkTimeFields } from "@/lib/journal/intake-work-time";
 import { fd } from "@/lib/conversation/executor-contract";
 import { readProfileRow } from "@/lib/auth/session-profile";
 import { readHeldProfileRoles } from "@/lib/auth/profile-roles";
@@ -53,6 +52,7 @@ import { CONVERSATION_ACTION_BRIDGE_CAPABILITIES } from "./conversation-action-b
 import { WORKSPACE_READ_CAPABILITIES } from "./workspace-read-capabilities";
 import { DOMAIN_ACTION_CAPABILITIES } from "./domain-action-capabilities";
 import { PUBLIC_JOBS_CAPABILITIES } from "./public-jobs-capabilities";
+import { ACCOUNT_HISTORY_READ_CAPABILITIES } from "./account-history-read-capabilities";
 import { FORECAST_CAPABILITIES } from "./forecast-capabilities";
 import {
   workerExpressInterestSchema,
@@ -73,6 +73,12 @@ import {
 import { requireEmployerCompanyForCaller } from "@/lib/company/employer-company-context";
 import { whoIsAvailableCore } from "@/lib/conversation/capacity-core";
 import { companyCreateDemandFields } from "@/lib/conversation/company-schemas";
+import {
+  INTENT_DIRECTION_CONFLICT_MESSAGE,
+  isIntentDirectionConflict,
+  structuredV2FromDeclaredDemand,
+} from "@/lib/demand/structured-demand-v2";
+import { logWorkFields } from "@/lib/journal/log-work-fields";
 import {
   activeOrganizationOf,
   orderContextsForChoice,
@@ -495,6 +501,7 @@ function normalizedDraftForHash(draft: {
   workDate: string;
   siteName?: string | null;
   projectId?: string | null;
+  voice?: { language: string; disclosureVersion: string } | null;
 }): Record<string, unknown> {
   return {
     engagementContextId: draft.engagementContextId,
@@ -504,6 +511,10 @@ function normalizedDraftForHash(draft: {
     // The project the hours belong to ("none" = deliberately not project
     // work) is part of what the human confirmed, so it is part of the hash.
     projectId: draft.projectId ?? null,
+    // Voice provenance is bound too, but only when stated: a typed draft's
+    // hash is unchanged, and a confirm cannot add a voice label the draft
+    // never carried (AI-3).
+    ...(draft.voice ? { voice: { language: draft.voice.language, disclosureVersion: draft.voice.disclosureVersion } } : {}),
   };
 }
 
@@ -770,6 +781,13 @@ const journalCreateDraft: CapabilityDescriptor = {
     }
     if (!draft.projectId) {
       const choices = await projectsToChooseFrom(caller.supabase, caller.userId, engagement.id);
+      if (choices === "unavailable") {
+        return {
+          ok: false,
+          code: "unavailable",
+          message: "The worker's active projects could not be read, so it is not known whether these hours need one. Nothing was drafted — try again.",
+        };
+      }
       if (choices) {
         // NOTHING preselected, NO token minted — same shape as the
         // engagement choice. "none" answers "not project work".
@@ -791,6 +809,8 @@ const journalCreateDraft: CapabilityDescriptor = {
       workDate: draft.workDate,
       siteName: draft.siteName ?? null,
       projectId: draft.projectId ?? null,
+      // Dictated text keeps its provenance through confirm (AI-3).
+      ...(draft.voice ? { voice: draft.voice } : {}),
     };
     const token = mintCapabilityConfirmation({
       actionId: "journal.confirm",
@@ -807,6 +827,7 @@ const journalCreateDraft: CapabilityDescriptor = {
           notes: resolved.notes,
           engagementContextId: resolved.engagementContextId,
           projectId: resolved.projectId,
+          ...(draft.voice ? { inputOrigin: "voice" } : {}),
           // The RESOLVED context, named — the human must SEE which context
           // the entry will land in before confirming (preselect-and-show,
           // never silently assign).
@@ -829,17 +850,10 @@ function journalConfirmFields(
   locale: string,
   draft: z.infer<typeof workerLogWorkSchema>,
 ): Record<string, string> {
-  return {
-    locale,
-    engagement_context_id: draft.engagementContextId,
-    notes: draft.notes,
-    work_date: draft.workDate,
-    site_name: draft.siteName ?? "",
-    project_id: draft.projectId ?? "",
-    // The stated time becomes time on the record — the same derivation
-    // the conversation executor applies (issue #1689).
-    ...intakeWorkTimeFields(draft.notes, draft.workDate),
-  };
+  // THE ONE mapping the chat's worker.log-work sends too (AI-3): the stated
+  // time becomes time on the record (#1689) and a dictated entry keeps its
+  // voice provenance.
+  return logWorkFields(locale, draft);
 }
 
 /**
@@ -1467,7 +1481,9 @@ const workCardSaveDraft: CapabilityDescriptor = {
     "available-from date, salary range, location country, preferred " +
     "countries) and returns a preview of exactly what would change plus a " +
     "one-time confirmation token. NOTHING is saved. Omitted fields keep " +
-    "their current values; a field sent as null clears it. Confirming " +
+    "their current values, and so does a field sent as null (the canonical " +
+    "save keeps a null value). To empty the preferred countries send an " +
+    "empty list []. Confirming " +
     "requires work_card.save_confirm with this exact draft and token.",
   exposed: true,
   // Read-only is HONEST: the draft reads the current card and mints a token —
@@ -1646,6 +1662,12 @@ const DEMAND_FIELDS = [
   "accommodation",
   "transport",
   "opportunityType",
+  // Bound by the token too: a confirm cannot swap in other dates or another
+  // team split than the person saw in the draft.
+  "startDate",
+  "endDate",
+  "teamCount",
+  "perTeamSize",
 ] as const;
 
 /** null-vs-absent must not change the hash for optional fields — absent and
@@ -1670,20 +1692,30 @@ const demandCreateDraft: CapabilityDescriptor = {
   id: "demand.create_draft",
   kind: "draft",
   conversationActionId: "company.create-demand",
-  title: "Draft a worker-need (demand) request",
+  title: "Publish a need: workers or a subcontractor",
   description:
-    "Validates a structured worker-need for the organization the caller is " +
-    "ACTING FOR (their active workspace), and returns a human-readable " +
-    "preview naming that organization plus a one-time confirmation token. " +
-    "NOTHING is created or sent. `description` is the need in the caller's " +
-    "own words (required) and `country` (required: ISO-3166 alpha-2 code, or " +
-    "the country's name in any supported language, which is resolved to the code, of " +
-    "the country where the work is; ASK the person when they have not said " +
-    "it, never guess); role/location/skills/urgency/notes are optional " +
-    "free text; workType/teamSize/accommodation/transport are structured " +
-    "facts a worker's board may later see. Without a country the draft " +
-    "returns missing: [\"country\"] and no token. Confirming requires " +
-    "demand.create_confirm with this exact draft and token.",
+    "Drafts a NEED of the organization the caller is ACTING FOR (their active " +
+    "workspace) and returns a human-readable preview naming that organization " +
+    "plus a one-time confirmation token. NOTHING is created or sent. Four cases, " +
+    "keep them apart: (1) looking for workers = intent hire_workers, " +
+    "opportunityType employment / temporary_assignment / project_work / " +
+    "internship / apprenticeship (or omitted); (2) looking for a subcontractor = " +
+    "intent hire_workers, opportunityType subcontract or service_request (still a " +
+    "need, shown to agencies and subcontractors); (3) offering this " +
+    "organization's own people or teams as workforce = intent partner, no " +
+    "opportunityType (partner together with opportunityType is refused as " +
+    "intent_direction_conflict); (4) offering subcontracting services is NOT this " +
+    "tool: use service_offering_create. `description` is the need in the " +
+    "caller's own words (required) and `country` (required: ISO-3166 alpha-2 " +
+    "code, or the country's name in any supported language, which is resolved " +
+    "to the code, of the country where the work is; ASK the person when they " +
+    "have not said it, never guess); role/location/skills/urgency/notes are " +
+    "optional free text; workType/teamSize/accommodation/transport are " +
+    "structured facts a board may later see. startDate/endDate (YYYY-MM-DD) and " +
+    "teamCount × perTeamSize (teams of a stated size, only when they multiply " +
+    "to teamSize) are kept only when the person stated them. Without a country " +
+    "the draft returns missing: [\"country\"] and no token. Confirming requires " +
+    "demand_create_confirm with this exact draft and token.",
   exposed: true,
   annotations: {
     readOnlyHint: true,
@@ -1697,6 +1729,16 @@ const demandCreateDraft: CapabilityDescriptor = {
     // THE employer-workspace gate — same chain as the web (wagon 3 core).
     const employer = await requireEmployerCompanyForCaller(caller);
     if (!employer.ok) return demandContextRefusal(employer.reason);
+    // OI-194: an offer (partner) carrying a demand-only field contradicts
+    // itself. No token — the canonical core would refuse the confirm anyway,
+    // and the caller must restate the direction, never have it guessed.
+    if (isIntentDirectionConflict(draft.intent, draft.opportunityType)) {
+      return {
+        ok: false,
+        code: "intent_direction_conflict",
+        message: INTENT_DIRECTION_CONFLICT_MESSAGE,
+      };
+    }
     // No country, no token: the canonical submit refuses a need without one
     // (`country_required`), so the draft says what to ask before anything
     // could be confirmed. Never a guessed market.
@@ -1729,6 +1771,10 @@ const demandCreateDraft: CapabilityDescriptor = {
           country: draft.country ?? null,
           workType: draft.workType ?? null,
           urgency: draft.urgency ?? null,
+          startDate: draft.startDate ?? null,
+          endDate: draft.endDate ?? null,
+          teamCount: draft.teamCount ?? null,
+          perTeamSize: draft.perTeamSize ?? null,
         },
         confirmationToken: token,
         note: "Nothing was created. Confirming requires demand.create_confirm with this exact draft and token; the demand will be created for the named organization.",
@@ -1737,7 +1783,7 @@ const demandCreateDraft: CapabilityDescriptor = {
   },
 };
 
-const demandConfirmInput = companyCreateDemandFields.extend({
+const demandConfirmInput = companyCreateDemandFields.safeExtend({
   confirmationToken: z.string().min(10),
 });
 
@@ -1745,13 +1791,18 @@ const demandCreateConfirm: CapabilityDescriptor = {
   id: "demand.create_confirm",
   kind: "confirm",
   conversationActionId: "company.create-demand",
-  title: "Confirm creating the worker-need (demand) request",
+  title: "Confirm publishing the need (workers or a subcontractor)",
   description:
     "Verifies the confirmation token against the exact draft, re-resolves " +
     "the caller's employer organization at write time, then performs the " +
-    "canonical demand submit (status becomes 'submitted' on the one " +
-    "canonical intake). NOT idempotent by nature — the one-time token is " +
-    "what prevents a replay from creating a second demand.",
+    "canonical submit (status becomes 'submitted' on the one canonical " +
+    "intake). intent hire_workers publishes a NEED (workers, or a " +
+    "subcontractor with opportunityType subcontract / service_request); " +
+    "intent partner publishes an OFFER of the organization's own people or " +
+    "teams and is refused with an opportunityType (intent_direction_conflict). " +
+    "Subcontracting services are offered with service_offering_create. NOT " +
+    "idempotent by nature — the one-time token is what prevents a replay from " +
+    "creating a second row.",
   exposed: true,
   annotations: {
     readOnlyHint: false,
@@ -1805,9 +1856,10 @@ const demandCreateConfirm: CapabilityDescriptor = {
         teamSize: draft.teamSize ?? undefined,
         accommodation: draft.accommodation ?? undefined,
         transport: draft.transport ?? undefined,
-        // Declared opportunity type → structured cluster (same as the web
-        // and chat legs); absent when not stated.
-        structuredV2: draft.opportunityType ? { opportunity_type: draft.opportunityType } : undefined,
+        // The ONE mapper the chat uses too: opportunity type, start and end
+        // day, team split. Absent when not stated; the canonical submit drops
+        // a team that no longer explains teamSize.
+        structuredV2: structuredV2FromDeclaredDemand(draft),
       },
     );
     if (!result.ok) {
@@ -1817,6 +1869,8 @@ const demandCreateConfirm: CapabilityDescriptor = {
         message:
           result.code === "country_required"
             ? "The demand needs the country where the work is (ISO-3166 alpha-2 `country`). Nothing was created."
+            : result.code === "intent_direction_conflict"
+            ? INTENT_DIRECTION_CONFLICT_MESSAGE
             : result.code === "needs_migration"
             ? "The demand intake is not enabled on this environment."
             : result.code === "no_company_context"
@@ -2016,6 +2070,12 @@ const CAPABILITIES: readonly CapabilityDescriptor[] = [
   // cadence (draft → confirm, administrators only, audited). See
   // forecast-capabilities.ts.
   ...FORECAST_CAPABILITIES,
+  // What a person ASKS an assistant that had no named tool (owner P0, chat as
+  // the one control layer): the one work history, the plan / subscription /
+  // credit balance (read-only — no money operation exists on this door), and
+  // the finder's own search over the caller's own records. See
+  // account-history-read-capabilities.ts.
+  ...ACCOUNT_HISTORY_READ_CAPABILITIES,
 ];
 
 export function listCapabilities(): readonly CapabilityDescriptor[] {

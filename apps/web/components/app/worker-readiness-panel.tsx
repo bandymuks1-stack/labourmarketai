@@ -25,7 +25,8 @@ export async function WorkerReadinessPanel({ card }: { card: WorkerPlayerCard })
   const readiness = deriveWorkerReadiness(card);
   const steps = readinessNextSteps(readiness);
   const stepKeys = new Set(steps.map((s) => s.pillar));
-  const complete = readiness.met === readiness.total;
+  // Never "all ready" while a pillar could not be read.
+  const complete = readiness.met === readiness.total && !readiness.pillars.some((p) => p.unknown);
 
   // F8 (production UX repair v2): ONE readiness model. When everything is
   // done the improvement checklist may not keep occupying a large section —
@@ -118,7 +119,7 @@ export async function WorkerReadinessPanel({ card }: { card: WorkerPlayerCard })
               key={p.key}
               className="flex items-center justify-between gap-3 rounded-md border border-ink-600 bg-ink-800/40 px-3 py-2"
               data-pillar={p.key}
-              data-met={p.met ? "yes" : "no"}
+              data-met={p.unknown ? "unknown" : p.met ? "yes" : "no"}
             >
               {/* `min-w-0` lets this label shrink. Without it the label's
                   `min-width: auto` floor wins over `justify-between`, and the
@@ -139,6 +140,11 @@ export async function WorkerReadinessPanel({ card }: { card: WorkerPlayerCard })
                   {p.met ? <Check className="h-3 w-3" /> : null}
                 </span>
                 {t(`readinessSteps.pillar.${p.key}`)}
+                {p.unknown ? (
+                  <span className="text-meta text-text-muted" data-testid={`readiness-unknown-${p.key}`}>
+                    — {t("skillsUnavailable")}
+                  </span>
+                ) : null}
               </span>
               {!p.met && isStep && step ? (
                 <Link

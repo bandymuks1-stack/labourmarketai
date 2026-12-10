@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import { viewerWorkToday } from "@/lib/time/viewer-day";
 import type { WorkToday } from "@/lib/time/local-day";
@@ -121,6 +122,8 @@ export function assembleWorkIntelligence(input: {
    *  on their own entry is not a confirmation (review-status.ts); without it
    *  the result is the plain latest decision, as before. */
   subjectProfileId?: string | null;
+  /** Source excerpts are opt-in; default false keeps every non-CV projection aggregate-only. */
+  includeSkillSamples?: boolean;
 }): WorkIntelligence {
   const entries: WorkIntelligenceEntry[] = input.entries.map((e) => ({
     entryId: e.id,
@@ -157,6 +160,7 @@ export function assembleWorkIntelligence(input: {
     focus: input.focus,
     focusRange: input.focusRange ?? null,
     coverage: input.coverage,
+    includeSkillSamples: input.includeSkillSamples,
     organizationRecords: input.organizationRecords ?? null,
     organizationPeriodRecords: input.organizationPeriodRecords ?? null,
     organizationPendingRecords: input.organizationPendingRecords ?? null,
@@ -414,7 +418,7 @@ export async function workIntelligenceToday(): Promise<WorkToday> {
 export async function loadWorkIntelligence(
   caller: DomainCaller,
   workerId: string,
-  opts: { focus?: WorkPeriodKey; focusRange?: WorkRange | null } = {},
+  opts: { focus?: WorkPeriodKey; focusRange?: WorkRange | null; includeSkillSamples?: boolean } = {},
 ): Promise<WorkIntelligence | null> {
   const [entriesRead, linkRead, skillsRead, organizationLedger, subjectRead] = await Promise.all([
     listJournalEntries(caller, { workerId }),
@@ -485,6 +489,10 @@ export async function loadWorkIntelligence(
     organizationPeriodRecords: organizationLedger?.periodRecords ?? null,
     organizationPendingRecords: organizationLedger?.pendingRecords ?? null,
     subjectProfileId,
+    // A caller flag alone is not authority: samples are emitted only when the
+    // authenticated reader is the subject of this reading. Manager/team reads
+    // remain aggregates even for entries visible under their organization scope.
+    includeSkillSamples: opts.includeSkillSamples === true && subjectProfileId === caller.userId,
   });
 }
 
@@ -529,6 +537,20 @@ async function standingSkillRowsFor(
  */
 export async function loadOwnWorkIntelligence(
   opts: { focus?: WorkPeriodKey; focusRange?: WorkRange | null } = {},
+): Promise<WorkIntelligence | null> {
+  // The default reading (no focus) is asked for several times in ONE request
+  // — the Living CV page and its player card both need it (FN-2.26). It reads
+  // the WHOLE journal, so it is read once per request and shared; nothing is
+  // limited or dropped, the second caller simply gets the same reading.
+  if (opts.focus === undefined && (opts.focusRange ?? null) === null) return ownDefaultWorkIntelligence();
+  return readOwnWorkIntelligence(opts);
+}
+
+/** Request-cached default own reading (React `cache`, the request's scope). */
+const ownDefaultWorkIntelligence = cache((): Promise<WorkIntelligence | null> => readOwnWorkIntelligence({}));
+
+async function readOwnWorkIntelligence(
+  opts: { focus?: WorkPeriodKey; focusRange?: WorkRange | null },
 ): Promise<WorkIntelligence | null> {
   const supabase = await createClient();
   const {

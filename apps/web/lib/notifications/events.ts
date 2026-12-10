@@ -1,4 +1,9 @@
 import "server-only";
+import { createHash, createHmac } from "node:crypto";
+
+import { documentNoticeHref } from "@/lib/documents/document-notice-target";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
+import { confirmationKeyMaterial } from "@/lib/security/confirmation-key-material";
 
 /**
  * DURABLE NOTIFICATION EVENTS — the write model behind "this happened to you".
@@ -30,6 +35,8 @@ import "server-only";
  *     preview without leaking what the parties wrote to each other.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { workflowApprovalsHref } from "@/lib/approvals/approvals-model";
+import { historicalJournalReviewHref, journalRecordHref } from "@/lib/journal/journal-record-selection";
 
 type DbClient = Pick<SupabaseClient, "from">;
 
@@ -141,7 +148,13 @@ export type NotificationEventType =
   | "team_offer_received"
   | "team_offer_answered"
   | "candidate_offer_received"
-  | "candidate_offer_answered";
+  | "candidate_offer_answered"
+  // v13 (20261209200000): a link between an organization's roster record and
+  // a person ended. ENDED: the organization withdrew an offer or an
+  // unconfirmed link, the PERSON hears it. WITHDRAWN: the person withdrew a
+  // confirmed link, the organization's MANAGERS hear it. No name, no hours.
+  | "history_link_ended"
+  | "history_link_withdrawn";
 
 export type NotificationEntityType =
   | "booking_request"
@@ -226,6 +239,8 @@ export const NOTIFICATION_EVENT_TYPES = [
   "team_offer_answered",
   "candidate_offer_received",
   "candidate_offer_answered",
+  "history_link_ended",
+  "history_link_withdrawn",
 ] as const satisfies readonly NotificationEventType[];
 
 /** Compile-time exhaustiveness: a union member missing from the runtime list
@@ -265,10 +280,8 @@ export const NOTIFICATION_ENTITY_HREF: Record<NotificationEntityType, string> = 
   booking_request: "/dashboard/bookings",
   worker_absence: "/dashboard/absences",
   engagement: "/dashboard/bookings",
-  // The approvals area lives ON the network page (constitution: expanded
-  // inside an existing surface, the reports?journalWindow precedent — no new
-  // route). The section anchor is #approvals; the stored href stays the
-  // route, which is what the route-existence guard pins.
+  // The approvals area lives on the existing network route. The resolver
+  // opens that area even when an older event has no usable instance ID.
   workflow_instance: "/dashboard/network",
   // The documents page is where all three document entities live: the
   // worker inventory, the org register and the acknowledgement inbox.
@@ -290,10 +303,7 @@ export const NOTIFICATION_ENTITY_HREF: Record<NotificationEntityType, string> = 
   // recomputed live on the opportunities board — the digest row is only the
   // pointer to them (§19: no persisted fit values).
   weekly_digest: "/dashboard/opportunities",
-  // v7: the saved search's answer is the board with its criteria applied.
-  // The href is the plain route — the criteria are the worker's to re-apply
-  // from their own saved list, and putting them in a stored href would
-  // persist the question in a second place.
+  // Saved searches resolve from the worker's own stored question.
   saved_search: "/dashboard/opportunities",
   // v8: the sent-invitations list on the network page is where an inviter
   // already sees each invitation's state (opened / joined / accepted).
@@ -321,7 +331,7 @@ export const NOTIFICATION_ENTITY_HREF: Record<NotificationEntityType, string> = 
   agency_candidate_offer_response: "/dashboard/company/partners",
 };
 
-const VACANCY_ID_RE =
+const ENTITY_ID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The canonical surface for a stored event, or undefined for an unknown
@@ -330,26 +340,84 @@ const VACANCY_ID_RE =
 export function notificationEventHref(
   entityType: string,
   metadata?: NotificationEventMetadata,
+  entityId?: string,
+  eventType?: string,
 ): string | undefined {
-  // A profile-completion digest lands where the person can actually become
-  // matchable (the profile: describe your work → confirm the suggestions),
-  // not on the board that would only say it knows too little.
-  if (entityType === "weekly_digest" && metadata?.focus === "profile_completion") {
-    return "/dashboard/profile";
+  const href = entityHref(entityType, metadata, entityId, eventType);
+  // AN EVENT SENT FOR AN ORGANIZATION NAMES IT (owner 2026-12-04). The bell
+  // and the e-mail mix every organization of a multi-org person; the link
+  // names the organization the event was emitted for (`?org=`, lib/
+  // navigation/workspace-href.ts) so the destination can say "your workspace
+  // changed, open <org>" instead of showing another organization's list.
+  // Only a dashboard page, only a uuid; an older row without it is unchanged.
+  const organizationId = metadata?.organizationId;
+  return href && href.startsWith("/dashboard") && typeof organizationId === "string" && ENTITY_ID_RE.test(organizationId)
+    ? workspaceHref(href, organizationId.toLowerCase())
+    : href;
+}
+
+function entityHref(
+  entityType: string,
+  metadata?: NotificationEventMetadata,
+  entityId?: string,
+  eventType?: string,
+): string | undefined {
+  const id = typeof entityId === "string" && ENTITY_ID_RE.test(entityId) ? entityId.toLowerCase() : undefined;
+  if (entityType === "org_document") {
+    return documentNoticeHref(entityType, id, metadata?.organizationId);
   }
-  // A JOURNAL digest (the cron sweep, which only knows the person logged
-  // work this week) lands on the journal it speaks of — not on the board,
-  // which the bell text never promised. Found while tracing the retention
-  // loop (acquisition loop P0, 2026-09-20).
-  if (entityType === "weekly_digest" && metadata?.focus === "journal") {
-    return "/dashboard/journal";
+  if (entityType === "document_acknowledgement" || entityType === "worker_document") {
+    return documentNoticeHref(entityType, id);
+  }
+  if (id && entityType === "booking_request") return `/dashboard/bookings?booking=${id}`;
+  if (entityType === "engagement" && id) {
+    if (eventType === "engagement_created") return `/dashboard/bookings?booking=${id}`;
+    if (eventType === "engagement_ended") return `/dashboard/network?engagement=${id}`;
+  }
+  if (id && entityType === "worker_absence") return `/dashboard/absences?absence=${id}`;
+  if (entityType === "invitation") return `/dashboard/network?sentInvitation=${id ?? "unavailable"}`;
+  // An ended link has no offer left to open: the person sees their history,
+  // the organization its roster (where the row now reads unlinked).
+  if (entityType === "organization_person" && eventType === "history_link_ended") return "/dashboard/profile";
+  if (entityType === "organization_person" && eventType === "history_link_withdrawn") {
+    return "/dashboard/company/people?view=import";
+  }
+  if (entityType === "organization_person") return `/dashboard/profile?historyOffer=${id ?? "unavailable"}`;
+  if (entityType === "work_task") {
+    return id ? `/dashboard/tasks?task=${id}#task-${id}` : NOTIFICATION_ENTITY_HREF.work_task;
+  }
+  if (entityType === "workflow_instance") {
+    return workflowApprovalsHref(entityId);
+  }
+  if (entityType === "saved_search") {
+    const searchId = metadata?.savedSearchId;
+    const query = typeof searchId === "string" && ENTITY_ID_RE.test(searchId)
+      ? `savedSearch=${searchId.toLowerCase()}`
+      : `savedSearchNotice=${id ?? "unavailable"}`;
+    return `${NOTIFICATION_ENTITY_HREF.saved_search}?${query}#saved-search-results`;
+  }
+  if (entityType === "journal_entry") {
+    if (metadata?.journalEntryId && ENTITY_ID_RE.test(metadata.journalEntryId)) {
+      return journalRecordHref(metadata.journalEntryId.toLowerCase());
+    }
+    // Historical entity IDs are one-way review hashes. The worker's Journal
+    // can try to resolve them only within their own authorized records.
+    return historicalJournalReviewHref(
+      id,
+      JOURNAL_REVIEW_DECISIONS.find((decision) => decision === metadata?.decision),
+    );
+  }
+  if (entityType === "weekly_digest") {
+    if (metadata?.focus === "profile_completion") return "/dashboard/profile?tab=edit#profile-edit";
+    if (metadata?.focus === "journal") return `/dashboard/opportunities?weeklyJournal=${id ?? "unavailable"}`;
+    if (!metadata?.focus && id) return "/dashboard/opportunities?view=weekly";
   }
   // A job alert opens THE JOB it is about, not a list: the click lands on the
   // real ad, where the worker can read it and take the next action.
   if (
     entityType === "public_vacancy" &&
     typeof metadata?.vacancyId === "string" &&
-    VACANCY_ID_RE.test(metadata.vacancyId)
+    ENTITY_ID_RE.test(metadata.vacancyId)
   ) {
     return `/jobs/${metadata.vacancyId}`;
   }
@@ -357,18 +425,29 @@ export function notificationEventHref(
   if (
     entityType === "conversation" &&
     typeof metadata?.conversationId === "string" &&
-    VACANCY_ID_RE.test(metadata.conversationId)
+    ENTITY_ID_RE.test(metadata.conversationId)
   ) {
     return `/dashboard/communication/${metadata.conversationId}`;
   }
-  // v12: an offer received opens scouting ON THE NEED it is for, where the
-  // employer answers it (the page's default selection may be another need).
-  if (
-    (entityType === "team_demand_offer" || entityType === "agency_candidate_offer") &&
-    typeof metadata?.requestId === "string" &&
-    VACANCY_ID_RE.test(metadata.requestId)
-  ) {
-    return `/dashboard/company/scouting?request=${metadata.requestId}`;
+  if (entityType === "demand_interest_signal" || entityType === "demand_interest_response") {
+    const query = new URLSearchParams({ interestNotice: id ?? "unavailable" });
+    if (metadata?.requestId && ENTITY_ID_RE.test(metadata.requestId)) {
+      query.set("request", metadata.requestId.toLowerCase());
+    }
+    const anchor = entityType === "demand_interest_signal" ? "scouting-interest-notice" : "worker-interest-notice";
+    return `${NOTIFICATION_ENTITY_HREF[entityType]}?${query}#${anchor}`;
+  }
+  if (entityType === "team_demand_offer" || entityType === "agency_candidate_offer" ||
+      entityType === "team_demand_offer_response" || entityType === "agency_candidate_offer_response") {
+    const received = entityType === "team_demand_offer" || entityType === "agency_candidate_offer";
+    const params = new URLSearchParams({
+      offerNotice: entityType.startsWith("team_") ? "team" : "candidate",
+    });
+    if (id) params.set("offer", id);
+    if (received && metadata?.requestId && ENTITY_ID_RE.test(metadata.requestId)) {
+      params.set("request", metadata.requestId.toLowerCase());
+    }
+    return `${NOTIFICATION_ENTITY_HREF[entityType]}?${params}`;
   }
   return NOTIFICATION_ENTITY_HREF[entityType as NotificationEntityType];
 }
@@ -424,6 +503,15 @@ const SAFE_METADATA_KEYS = [
   // v12 offer received: the (opaque uuid) id of the need the offer is for,
   // a link target only. Validated as a uuid again when the href is built.
   "requestId",
+  // Opaque journal target for a review notice; the stored event ID dedupes
+  // by review outcome and cannot identify the worker's journal record.
+  "journalEntryId",
+  "savedSearchId",
+  // Org register expiry: the (opaque uuid) id of the organization that owns
+  // the entry, so the link names the workspace (`?org=`) and the document
+  // page can offer to open it when another workspace is active. A link
+  // target only; validated as a uuid on write and again when the href is built.
+  "organizationId",
   // v10 journal review: one of JOURNAL_REVIEW_DECISIONS — which outcome the
   // worker is being told about. Never the reviewer's note.
   "decision",
@@ -471,21 +559,95 @@ export interface NotificationEventInput {
   readonly entityType: NotificationEntityType;
   readonly entityId: string;
   readonly metadata?: NotificationEventMetadata;
+  /**
+   * A fact that recurs for the SAME entity in a new period (a renewed
+   * document that enters its expiry window again) names that period here, as
+   * a calendar day (YYYY-MM-DD). The dedupe key then scopes to it, so the new
+   * period is announced once and the old one is never repeated. Anything that
+   * is not a calendar day is ignored (the plain per-entity key). The key holds
+   * only a short hash of the period, never the day itself: the key is stored
+   * on the recipient's row, and the day (a document's validity end) is not
+   * something the key should carry.
+   */
+  readonly dedupePeriod?: string;
+  /**
+   * A per-entity value the recipient's key alone does not reveal (the
+   * entity row's `created_at`). Used only when no server key is configured,
+   * so the period tag stays opaque without a secret. See `dedupePeriodTag`.
+   */
+  readonly dedupeSalt?: string;
 }
 
+const PERIOD_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
 /** One event per (type, entity) per recipient — a retried action re-emitting
- *  the same fact is a no-op. Pure; exported for tests and emitters. */
+ *  the same fact is a no-op; with a period, one per (type, entity, period).
+ *  Always returns a key: a period that cannot be tagged opaquely falls back
+ *  to the plain per-entity key, so a reminder is never refused.
+ *  Pure; exported for tests and emitters. */
 export function notificationDedupeKey(
   eventType: NotificationEventType,
   entityId: string,
+  period?: string,
+  salt?: string,
 ): string {
-  return `${eventType}:${entityId}`;
+  if (!period || !PERIOD_DAY.test(period)) return `${eventType}:${entityId}`;
+  const tag = dedupePeriodTag(entityId, period, salt);
+  return tag === null ? `${eventType}:${entityId}` : `${eventType}:${entityId}:${tag}`;
+}
+
+/** A short, stable, opaque tag for a dedupe period: the same entity and
+ *  period always give the same tag; the tag does not spell the period.
+ *
+ *  A plain hash of (entity id, day) could be brute-forced by anyone holding
+ *  the entity id: there are only a few thousand plausible days. So:
+ *   1. With a usable server key: an HMAC under a key derived from, and
+ *      domain-separated from, the confirmation-token key
+ *      (`CONVERSATION_TOKEN_SECRET`, the derivation pattern of
+ *      `lib/capabilities/confirmable.ts`). Prefix `p`.
+ *   2. Without one: a hash that also mixes in `salt` — the entity row's
+ *      `created_at` (microsecond precision), which never changes on renewal
+ *      and is not derivable from the key or the entity id. Prefix `s`.
+ *      Whoever can read the row can already read its validity end, so the
+ *      salt adds nothing for them and closes the brute-force for anyone else.
+ *   3. Neither: `null` — the caller uses the plain per-entity key (one
+ *      reminder per document, never a refused one).
+ *  A key that later becomes available (or rotates) changes the tag once:
+ *  at most one repeat reminder for the current period, never a missed one. */
+export function dedupePeriodTag(
+  entityId: string,
+  period: string,
+  salt?: string,
+): string | null {
+  const verdict = confirmationKeyMaterial({
+    dedicated: process.env.CONVERSATION_TOKEN_SECRET,
+  });
+  if (verdict.ok) {
+    const key = createHash("sha256")
+      .update(`notification-dedupe-period:v1:${verdict.material}`)
+      .digest();
+    return `p${createHmac("sha256", key).update(`${entityId}|${period}`).digest("hex").slice(0, 12)}`;
+  }
+  // FALLBACK ONLY. `created_at` is a pseudo-secret, not a key: it is enough
+  // to keep the tag from being brute-forced from the entity id alone, and no
+  // more. Production never takes this branch — `ops/vps/lm-prod-run.sh`
+  // refuses to start a release whose env lacks CONVERSATION_TOKEN_SECRET, so
+  // there the HMAC above always applies. This path exists for local stacks
+  // and previews started without the key.
+  const trimmed = salt?.trim();
+  if (!trimmed) return null;
+  return `s${createHash("sha256")
+    .update(`notification-dedupe-period:salted:v1|${entityId}|${period}|${trimmed}`)
+    .digest("hex")
+    .slice(0, 12)}`;
 }
 
 /** Postgres/PostgREST codes that prove the store is ABSENT (unapplied
  *  migration), as distinct from broken — the same set seen.ts documents. */
 const FEATURE_ABSENT_CODES = new Set(["42P01", "42883", "PGRST202", "PGRST205"]);
 const UNIQUE_VIOLATION = "23505";
+/** The `notification_events_dedupe` unique constraint: one event per recipient and key. */
+const NOTIFICATION_DEDUPE_CONFLICT = "recipient_profile_id,dedupe_key";
 
 /**
  * `42501 insufficient_privilege`: the store EXISTS but the writer role holds
@@ -531,6 +693,7 @@ function sanitizeMetadata(
   if (!metadata) return out;
   for (const key of SAFE_METADATA_KEYS) {
     const value = metadata[key];
+    if ((key === "journalEntryId" || key === "requestId" || key === "savedSearchId" || key === "organizationId") && (typeof value !== "string" || !ENTITY_ID_RE.test(value))) continue;
     if (typeof value === "string" && value.length > 0) {
       out[key] = value.slice(0, 120);
     }
@@ -550,15 +713,21 @@ export async function emitNotificationEvent(
     return { kind: "write_blocked", code: INSUFFICIENT_PRIVILEGE };
   }
   try {
-    const { error } = await admin.from("notification_events").insert({
-      recipient_profile_id: input.recipientProfileId,
-      event_type: input.eventType,
-      entity_type: input.entityType,
-      entity_id: input.entityId,
-      dedupe_key: notificationDedupeKey(input.eventType, input.entityId),
-      metadata: sanitizeMetadata(input.metadata),
-    } as never);
-    if (!error) return { kind: "written" };
+    // ON CONFLICT DO NOTHING on the dedupe key: a repeated emit of the same fact is the
+    // expected no-op, not an error. A plain insert answered it with 23505 / HTTP 409 and an
+    // ERROR line in the database log on every repeat. The returned row tells the two apart:
+    // one row = written, no row = it already existed.
+    const { data, error } = await admin
+      .from("notification_events")
+      .upsert(notificationEventRow(input) as never, {
+        onConflict: NOTIFICATION_DEDUPE_CONFLICT,
+        ignoreDuplicates: true,
+      })
+      .select("id");
+    if (!error) {
+      return Array.isArray(data) && data.length === 0 ? { kind: "duplicate" } : { kind: "written" };
+    }
+    // Not expected with DO NOTHING; kept so a 23505 can never read as a failure.
     if (error.code === UNIQUE_VIOLATION) return { kind: "duplicate" };
     if (error.code && FEATURE_ABSENT_CODES.has(error.code)) {
       return { kind: "feature_unavailable" };
@@ -568,6 +737,64 @@ export async function emitNotificationEvent(
       console.error(
         `[notifications] store refuses writes (42501 insufficient_privilege) — emits skipped for ${STORE_WRITE_BLOCKED_TTL_MS / 60000} min; the INSERT grant is owner-gated (#1566)`,
       );
+      return { kind: "write_blocked", code: INSUFFICIENT_PRIVILEGE };
+    }
+    return { kind: "unexpected_error", code: error.code ?? "unknown" };
+  } catch {
+    return { kind: "unexpected_error", code: "thrown" };
+  }
+}
+
+/** The stored row for one event (the same for a single and a batched emit). */
+function notificationEventRow(input: NotificationEventInput) {
+  return {
+    recipient_profile_id: input.recipientProfileId,
+    event_type: input.eventType,
+    entity_type: input.entityType,
+    entity_id: input.entityId,
+    dedupe_key: notificationDedupeKey(
+      input.eventType,
+      input.entityId,
+      input.dedupePeriod,
+      input.dedupeSalt,
+    ),
+    metadata: sanitizeMetadata(input.metadata),
+  };
+}
+
+/**
+ * Emit SEVERAL durable events in ONE insert (same ON CONFLICT DO NOTHING on
+ * the dedupe key as `emitNotificationEvent`, so a repeat is a no-op, never an
+ * error). For read-time emitters that would otherwise send one request per
+ * reminder. Call with the ADMIN client. Never throws; an empty list writes
+ * nothing. The outcome covers the whole batch: "written" when at least one
+ * row was new, "duplicate" when every row already existed.
+ */
+export async function emitNotificationEvents(
+  admin: DbClient,
+  inputs: readonly NotificationEventInput[],
+): Promise<NotificationWriteOutcome> {
+  if (inputs.length === 0) return { kind: "duplicate" };
+  if (isNotificationStoreWriteBlocked()) {
+    return { kind: "write_blocked", code: INSUFFICIENT_PRIVILEGE };
+  }
+  try {
+    const { data, error } = await admin
+      .from("notification_events")
+      .upsert(inputs.map(notificationEventRow) as never, {
+        onConflict: NOTIFICATION_DEDUPE_CONFLICT,
+        ignoreDuplicates: true,
+      })
+      .select("id");
+    if (!error) {
+      return Array.isArray(data) && data.length === 0 ? { kind: "duplicate" } : { kind: "written" };
+    }
+    if (error.code === UNIQUE_VIOLATION) return { kind: "duplicate" };
+    if (error.code && FEATURE_ABSENT_CODES.has(error.code)) {
+      return { kind: "feature_unavailable" };
+    }
+    if (error.code === INSUFFICIENT_PRIVILEGE) {
+      storeWriteBlockedUntil = Date.now() + STORE_WRITE_BLOCKED_TTL_MS;
       return { kind: "write_blocked", code: INSUFFICIENT_PRIVILEGE };
     }
     return { kind: "unexpected_error", code: error.code ?? "unknown" };

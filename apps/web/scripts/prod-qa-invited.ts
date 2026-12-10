@@ -6,7 +6,7 @@
  *   --provision  1. stores ONE synthetic partner referral for
  *                   `qa.invited@labourmarket.ai` through the SAME database
  *                   function the partner door calls (`receive_external_referral_v1`,
- *                   service_role only). Reference `QA-SYNTHETIC-invited-mbx1`,
+ *                   service_role only). Reference `QA-SYNTHETIC-invited-mbx2`,
  *                   consent text marked QA-SYNTHETIC, empty declared context.
  *                   That function writes the invitation and an audit row and
  *                   calls nobody — the partner is not contacted.
@@ -37,7 +37,11 @@ import {
 import { findAuthUserByEmail } from "../lib/testing/prod-qa-find-user";
 
 const ACK = "--i-understand-production";
-export const QA_INVITED_REFERENCE = "QA-SYNTHETIC-invited-mbx1";
+// mbx2 (2026-12-02): the mbx1 referral expired after the 2026-11-03 cycle and its
+// owner clean-up (docs/qa/invited-worker-invitation-cleanup.sql) was not run, so a
+// replay answered `duplicate` and the new account met no live invitation. A new
+// reference starts a clean cycle; the clean-up and purge SQL name it.
+export const QA_INVITED_REFERENCE = "QA-SYNTHETIC-invited-mbx2";
 
 function fail(message: string): void {
   console.error(`[prod-qa-invited] ${message}`);
@@ -75,6 +79,22 @@ async function main(): Promise<void> {
     return;
   }
 
+  // 0. A used account is refused BEFORE anything is written: an account that
+  //    has signed in before is not a new person, so it is not a valid fixture
+  //    (an earlier run may have completed onboarding with it), and no referral
+  //    is stored for a run that cannot go ahead.
+  if (existing) {
+    // Any sign-in at all means a walk already used it.
+    const { data: current, error: readError } = await admin.auth.admin.getUserById(existing.id);
+    if (readError || !current?.user) return fail(`account not readable: ${readError?.message ?? "no user"}`);
+    if (current.user.last_sign_in_at) {
+      return fail(
+        `the account (id=${existing.id.slice(0, 8)}…) was already used by an earlier walk, so it is no longer a new, ` +
+          "unverified person. Run --revoke, delete it with docs/qa/invited-worker-purge.sql, then provision again.",
+      );
+    }
+  }
+
   // 1. The synthetic partner referral FIRST — a real referred person is invited
   //    before they register. Replays answer `duplicate` (idempotent).
   const source = findExternalReferralSource("nonstop");
@@ -104,7 +124,7 @@ async function main(): Promise<void> {
 
   // 2. The account, like the fresh pair: no role, no locale, no link.
   if (existing) {
-    return console.info(`[prod-qa-invited] account already provisioned (id=${existing.id.slice(0, 8)}…). Nothing modified.`);
+    return console.info(`[prod-qa-invited] account already provisioned and unused (id=${existing.id.slice(0, 8)}…). Nothing modified.`);
   }
   const created = await admin.auth.admin.createUser({
     email: target.email,

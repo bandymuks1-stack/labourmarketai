@@ -14,7 +14,7 @@ set -uo pipefail
 export PGCLIENTENCODING=UTF8
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
-NAME=20261114235900_agency_placement_terms_v1
+NAME=20261210120000_agency_placement_terms_v1
 MIG="$REPO/supabase/migrations/$NAME.sql"
 DOWN="$REPO/supabase/rollbacks/$NAME.down.sql"
 V1SRC="$REPO/supabase/migrations/20261008090000_chain_proof_unshare_withdraws_offers_v1.sql"
@@ -79,6 +79,12 @@ insert into company_workers (company_id, worker_id, status) values
  ('$AGC2','$WK2','active'), ('$AGC','$WK3','removed');
 insert into customer_requests (id, title) values ('$REQ','QA-SYNTHETIC need');
 insert into agency_client_request_shares (id, status) values ('$SH','active');
+insert into agency_client_connections (id, agency_company_id, client_company_id, status) values
+ ('30000000-0000-4000-8000-000000000001','$AGC','$EC','active');
+insert into customer_requests (id, title, payload) values
+ ('30000000-0000-4000-8000-000000000002','QA-SYNTHETIC open need', jsonb_build_object('client_company','$EC2'));
+insert into team_demand_offers (id, team_org_id, request_id) values
+ ('30000000-0000-4000-8000-000000000003','$AGC','30000000-0000-4000-8000-000000000002');
 SQL
 
 run_file "$MIG"
@@ -109,8 +115,14 @@ check "nobody can write the table directly" "DENIED" \
   "$(as $AG "insert into agency_placement_terms (company_id, fee_amount, currency, condition_text, condition_language) values ('$AGC', 1, 'EUR', 'x', 'en');" | grep -q 'permission denied' && echo DENIED || echo ALLOWED)"
 
 echo; echo "== 2. WHO READS IT =============================================================="
-check "an employer reads the agency's CURRENT term" "1" \
+check "a connected client reads the agency's CURRENT term" "1" \
   "$(as $EMP "select count(*) from agency_placement_terms where company_id='$AGC';")"
+check "an employer with no link to the agency reads none" "0" \
+  "$(as $EMP2 "select count(*) from agency_placement_terms where company_id='$AGC';")"
+check "a worker reads no agency's fee" "0" \
+  "$(as $W1 "select count(*) from agency_placement_terms;")"
+check "on an open need the client reads the term of the agency that offered; the agency and others read none" "$CUR/0/0" \
+  "$(as $EMP2 "select term_id from offer_placement_term_v1('30000000-0000-4000-8000-000000000003');")/$(as $AG "select count(*) from offer_placement_term_v1('30000000-0000-4000-8000-000000000003');")/$(as $W1 "select count(*) from offer_placement_term_v1('30000000-0000-4000-8000-000000000003');")"
 check "an employer does not read a retired term it never accepted" "0" \
   "$(as $EMP "select count(*) from agency_placement_terms where id='$OLD';")"
 check "the agency reads its own history" "2" \

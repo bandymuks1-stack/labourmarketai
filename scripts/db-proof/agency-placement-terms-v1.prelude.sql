@@ -59,6 +59,24 @@ create table public.agency_candidate_offers (
   booking_id uuid references public.booking_requests(id),
   created_at timestamptz default now(), updated_at timestamptz default now());
 
+-- 20260723180000 :48-64 (the columns the functions read)
+create table public.agency_client_connections (
+  id uuid primary key, agency_company_id uuid not null references public.companies(id),
+  client_company_id uuid references public.companies(id), status text not null);
+-- 20261209233000: the agency's offer on an open need (what offer_placement_term_v1 reads).
+create table public.team_demand_offers (
+  id uuid primary key, team_org_id uuid, request_id uuid, status text not null default 'offered');
+create function public.offer_agency_company_v1(p_team_org_id uuid) returns uuid language sql stable as $$
+  select c.id from public.companies c where c.id = p_team_org_id;
+$$;
+create function public.team_offer_party_side_v1(p_offer_id uuid) returns text language sql stable security definer
+  set search_path = public as $$
+  select case when c.profile_id = auth.uid() then 'receiver' end
+    from public.team_demand_offers o join public.customer_requests r on r.id = o.request_id
+    join public.companies c on c.id::text = r.payload->>'client_company'
+   where o.id = p_offer_id;
+$$;
+
 -- Authority helpers, reduced to their meaning.
 create function public.owns_company(p uuid) returns boolean language sql stable security definer
   set search_path = public as $$

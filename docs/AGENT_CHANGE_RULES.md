@@ -13,14 +13,16 @@ Owner order 2026-11-23 (P0 architecture audit, issue #3679, item 8): *"Skirtingi
 agentams draudžiama nepriklausomai kurti tos pačios funkcijos, nežinant apie
 kitų darbą."*
 
+Before starting or resuming a change, apply the [project-wide work limits and reservation](program/COORDINATION_REGISTER.md#12-claiming-and-project-wide-limits) in the existing coordination register.
+
 ## 1. The check, before any new function, page, route, component, navigation, store, API/RPC, SQL function, table, agent tool or AI assistant
 
 | # | Step | Where | What the PR body must show |
 |---|---|---|---|
 | 1 | Find the function in the registers | `docs/program/FUNCTION_REGISTER.md` (per-function status, owner order 2026-10-28) and `apps/web/lib/product-gate/capability-register.ts` + `docs/CAPABILITY_INVENTORY.md` §6 (machine-checked capabilities); `node .github/scripts/product-truth.mjs` | The function row(s) and capability id(s) touched, or "none — new" |
-| 2 | Find similar existing implementations | `git grep` for the user action, route segment, component name, RPC/SQL name and i18n keys; `docs/audits/DUPLICATION_AUDIT.md` and `docs/architecture/TECHNICAL_ARCHITECTURE_MAP.md` (to be added: #3679 items C and B; until they land, `docs/audits/duplication-freeze-register-2026-08-17.md` and `docs/architecture/SCHEMA_INVENTORY.md`) | The files found and why each one does or does not fit |
+| 2 | Find similar existing implementations | `git grep` for the user action, route segment, component name, RPC/SQL name and i18n keys; `docs/audits/DUPLICATION_AUDIT.md` and `docs/architecture/TECHNICAL_ARCHITECTURE_MAP.md` (#3679 items C and B; they replace `docs/audits/duplication-freeze-register-2026-08-17.md` as the register, and `docs/architecture/SCHEMA_INVENTORY.md` stays a detail source) | The files found and why each one does or does not fit |
 | 3 | Check open PRs and other lanes' work | Open PRs touching the same paths (`gh api --paginate 'repos/<repo>/pulls?state=open&per_page=100'`, then each PR's `/files`), `docs/program/COORDINATION_REGISTER.md` and the active coordination issue (currently #3679; lane register #3265) | The overlapping PRs, or "none found" with the query used |
-| 4 | Check approved decisions | `docs/OWNER_TARGET_ARCHITECTURE_V1.md`, `docs/DECISIONS/*.md`, `docs/PLATFORM_DOCTRINE.md`; for navigation `docs/design/CAROUSEL_NAVIGATION_SPEC.md` (to be added: #3679 item D; until then `docs/launch/role-aware-navigation-contract-v1.md`) | The decision(s) that govern the change |
+| 4 | Check approved decisions | `docs/OWNER_TARGET_ARCHITECTURE_V1.md` (first §1.14: the foundational principles P1–P11 with their decisions and the document hierarchy), `docs/DECISIONS/*.md`, `docs/PLATFORM_DOCTRINE.md`; for navigation and pages `docs/design/CAROUSEL_NAVIGATION_SPEC.md` and decision 0034 (one screen per block) | The decision(s) that govern the change |
 | 5 | Decide extend vs new | Classification from `AGENTS.md`: `CONNECT` · `FIX` · `EXTEND` · `REPLACE` · `NEW` | The class, and for `EXTEND` the existing module extended |
 | 6 | `NEW` only with proof | — | Why each existing implementation from step 2 cannot be extended without degrading UX, architecture or security (decision 0016), and the new row/capability added to the registers **in the same PR** |
 
@@ -38,8 +40,16 @@ is filled with evidence.
 - **One module.** A capability has one canonical module; the register's
   `anchors` name it. New surfaces call that module; they do not copy it.
 - **One change path.** Code reaches `main` only through a reviewed PR
-  (GREEN: independent review on the current head + green required checks;
-  RED: draft + `needs-human-gate` + owner approval). No direct pushes that
+  (ordinary PRs: the coordinator merges only when the change fits the approved
+  product concept, all required checks pass, the required independent review is
+  done, no conflicts or review comments are open, nothing duplicates existing
+  functionality, and the foundational principles and security mechanisms are
+  unchanged; critical changes to architecture, security, access rights, database
+  migrations and control mechanisms need the owner's own `owner-approve <sha>`
+  comment and, until identity separation (OI-172), the owner's own words in
+  chat quoted by the agent; agents never post `owner-*` or slot-granting `WIP:`
+  lines; `CLAUDE.md` / `AGENTS.md` "Merge model"). RED remains draft with
+  `needs-human-gate`. No direct pushes that
   bypass review, no second branch carrying the same change.
 - **Collision rule.** If step 3 finds another open PR on the same capability,
   stop and ask the coordinator which one continues. The other is closed or
@@ -53,14 +63,16 @@ the reason:
 | Structure | The one place | Source |
 |---|---|---|
 | Architecture | `docs/OWNER_TARGET_ARCHITECTURE_V1.md` | CLAUDE.md, ARCH precedence |
-| Function status | `docs/program/FUNCTION_REGISTER.md` (per function) with `lib/product-gate/capability-register.ts` + `CAPABILITY_INVENTORY.md` §6 (machine-checked capabilities). Two registers exist today; their reconciliation into one source is item 1 of `docs/audits/DUPLICATION_AUDIT.md` (to be added: #3679 item C) — until it lands, update both | owner order 2026-10-28; AGENTS.md |
+| Function status | `docs/program/FUNCTION_REGISTER.md` (per function) with `lib/product-gate/capability-register.ts` + `CAPABILITY_INVENTORY.md` §6 (machine-checked capabilities). Two registers exist today; their reconciliation into one source is REG-1 of `docs/audits/DUPLICATION_AUDIT.md` and open item OI-181 — until it lands, update both | owner order 2026-10-28; AGENTS.md |
 | Coordination (who does what) | `docs/program/COORDINATION_REGISTER.md` + the active coordination issue | owner order 2026-10-28 |
-| Main navigation | the three-level carousel system in `docs/design/CAROUSEL_NAVIGATION_SPEC.md` (to be added: #3679 item D) | owner design principle, #3679 item 4 |
+| Main navigation | the three-level carousel system in `docs/design/CAROUSEL_NAVIGATION_SPEC.md` | owner design principle, #3679 item 4 |
 | Long-term memory / AI context | canonical tables under RLS | decision 0024 |
 | A person's professional history | `lib/journal/professional-experience.ts` | decision 0025 |
 | Living CV inference | `apps/web/lib/skills/potential-skills.ts` (guarded by `lib/guards/living-cv-potential-inference.test.ts`) | decision 0023 |
-| Production acceptance evidence | `docs/qa/PRODUCTION_ACCEPTANCE_MATRIX.md` (to be added: #3679 item F, from `docs/qa/LAUNCH_MATRIX_2026-11-23.md`) | #3679 item 10F |
-| Duplicate register | `docs/audits/DUPLICATION_AUDIT.md` (to be added: #3679 item C) | #3679 item 10C |
+| Production acceptance evidence | `docs/qa/PRODUCTION_ACCEPTANCE_MATRIX.md` (#3679 item F, from `docs/qa/LAUNCH_MATRIX_2026-11-23.md`) | #3679 item 10F |
+| Duplicate register | `docs/audits/DUPLICATION_AUDIT.md` | #3679 item 10C |
+| Foundational principles and the document hierarchy | `docs/OWNER_TARGET_ARCHITECTURE_V1.md` §1.14 | owner decision 2026-12-05 |
+| Work and audit findings register | `docs/program/COORDINATION_REGISTER.md` §7 Open items | owner 2026-11-29 and 2026-12-05 |
 | Internal authority term | `lib/authority/internal-authority-validity.mjs` | owner P0 2026-10-22 |
 
 ## 4. Removing or merging something

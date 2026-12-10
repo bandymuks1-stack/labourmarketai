@@ -214,7 +214,7 @@ describe("org checkout fails closed until the linkage migration is applied", () 
     expect(route).toMatch(/checkoutMetadata/);
     expect(route).toMatch(/checkoutIdempotencyKey/);
     // the client can never supply an organization or price
-    expect(route).toMatch(/z\.object\(\{ planKey/);
+    expect(route).toMatch(/z\s*\.object\(\{\s*planKey/);
   });
 });
 
@@ -238,9 +238,15 @@ describe("portal + checkout structural safety", () => {
   it("the portal route never reads a request body (no caller-supplied ids)", () => {
     const src = read("app/api/billing/portal/route.ts");
     expect(src).not.toMatch(/req\.json|req\.text|formData/);
-    // Lookup is by the AUTHENTICATED user's own id; the provider gets ONLY
-    // that stored id — no other customer id source exists in the route.
+    // Two server-side lookups only: the AUTHENTICATED user's own customer, or
+    // the customer behind the ORGANIZATION the server resolved them to act for
+    // (its billing manager, whoever paid). Either is opened only after the
+    // per-subscription authority check; the provider gets ONLY that stored id.
     expect(src).toMatch(/findBillingCustomer\(user\.id\)/);
+    expect(src).toMatch(/findOrganizationPortalCustomer\(organizationId, config\.testMode\)/);
+    expect(src).toMatch(/await resolveBillingSubject\(\)/);
+    expect(src.indexOf('access !== "allowed"')).toBeGreaterThan(-1);
+    expect(src.indexOf('access !== "allowed"')).toBeLessThan(src.indexOf("createPortalSession({"));
     expect(src).toMatch(/customerId:\s*lookup\.customerId/);
   });
 

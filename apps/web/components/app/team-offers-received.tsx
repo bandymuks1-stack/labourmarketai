@@ -11,6 +11,8 @@ import { handOffTeamOfferAction, respondToTeamOfferAction } from "@/lib/company/
 import { openTeamOfferConversationAction } from "@/lib/company/team-offer-conversation";
 import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
 import { TeamOfferTerms } from "@/components/app/team-offer-terms";
+import { OfferProgressPanel } from "@/components/app/offer-progress-panel";
+import { OfferCandidatesPanel } from "@/components/app/offer-candidates-panel";
 import type { OfferMatchView, ReceivedTeamOffer, TeamOfferRefusal } from "@/lib/market/team-offer-model";
 
 /**
@@ -30,11 +32,16 @@ import type { OfferMatchView, ReceivedTeamOffer, TeamOfferRefusal } from "@/lib/
  */
 export function TeamOffersReceived({
   requestId,
+  demandTitle,
   offers,
   projects,
   needOpen,
+  needTitle = null,
 }: {
   requestId: string;
+  demandTitle?: string;
+  /** The need's title, prefilled as the new project's name. */
+  needTitle?: string | null;
   offers: readonly { offer: ReceivedTeamOffer; match: OfferMatchView | null }[];
   projects: readonly { id: string; title: string | null }[];
   needOpen: boolean;
@@ -88,9 +95,9 @@ export function TeamOffersReceived({
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-ink-600 p-4" data-testid="scouting-team-offers">
+    <section aria-labelledby={`${uid}-title`} className="flex flex-col gap-3 rounded-lg border border-ink-600 p-4" data-testid="scouting-team-offers">
       <header className="flex flex-col gap-1">
-        <h2 className="font-display text-base font-semibold text-text-primary">{t("received.title")}</h2>
+        <h2 id={`${uid}-title`} className="font-display text-base font-semibold text-text-primary">{demandTitle ?? t("received.title")}</h2>
         <p className="text-xs leading-relaxed text-text-secondary">{t("received.subtitle")}</p>
         <p className="text-meta leading-relaxed text-text-muted">{t("received.privacy")}</p>
       </header>
@@ -241,7 +248,7 @@ export function TeamOffersReceived({
               ) : null}
 
               {offer.status === "offered" || offer.status === "accepted" || offer.status === "assigned" ? (
-                <TeamOfferTerms offerId={offer.offerId} offerOpen={offer.status === "offered"} canAgree />
+                <TeamOfferTerms offerId={offer.offerId} offerStatus={offer.status} canAgree />
               ) : null}
 
               {offer.status === "offered" ? (
@@ -249,6 +256,7 @@ export function TeamOffersReceived({
                   <Button
                     type="button"
                     size="sm"
+                    className="min-h-11 sm:min-h-9"
                     disabled={pending || !needOpen}
                     onClick={() => respond(offer.offerId, "accept")}
                     data-testid={`team-offer-accept-${offer.offerId}`}
@@ -259,6 +267,7 @@ export function TeamOffersReceived({
                     type="button"
                     size="sm"
                     variant="ghost"
+                    className="min-h-11 sm:min-h-9"
                     disabled={pending}
                     onClick={() => respond(offer.offerId, "decline")}
                     data-testid={`team-offer-decline-${offer.offerId}`}
@@ -268,10 +277,23 @@ export function TeamOffersReceived({
                 </div>
               ) : null}
 
-              {offer.status === "accepted" && offer.offerKind === "organization" ? (
-                <p className="text-xs text-text-secondary" data-testid={`team-offer-org-next-${offer.offerId}`}>
-                  {t("received.orgNext")}
-                </p>
+              {offer.offerKind === "organization" && (offer.status === "offered" || offer.status === "accepted") ? (
+                // Candidates the agency named: a pseudonym and facts; the
+                // client's choice proposes a booking to the worker.
+                <OfferCandidatesPanel offerId={offer.offerId} side="receiver" />
+              ) : null}
+
+              {(offer.status === "accepted" || offer.status === "assigned") && offer.offerKind === "organization" ? (
+                // After the preliminary yes: confirm the terms together, the
+                // company names its crew, then the work starts on a project.
+                <div className="flex flex-col gap-2">
+                  {offer.status === "accepted" ? (
+                    <p className="text-xs text-text-secondary" data-testid={`team-offer-org-next-${offer.offerId}`}>
+                      {t("received.orgNext")}
+                    </p>
+                  ) : null}
+                  <OfferProgressPanel offerId={offer.offerId} side="receiver" needTitle={needTitle} />
+                </div>
               ) : offer.status === "accepted" ? (
                 projects.length === 0 ? (
                   <p className="text-xs text-text-muted">
@@ -303,6 +325,7 @@ export function TeamOffersReceived({
                       <Button
                         type="button"
                         size="sm"
+                        className="min-h-11 sm:min-h-9"
                         disabled={pending || !projectByOffer[offer.offerId]}
                         onClick={() => assign(offer.offerId)}
                         data-testid={`team-offer-assign-submit-${offer.offerId}`}

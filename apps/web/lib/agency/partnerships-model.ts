@@ -1,6 +1,6 @@
 /**
  * AGENCY-TO-AGENCY COOPERATION AND COMMISSIONS as pure data (register 4.30,
- * migration 20261118100000, RED, owner-gated). Every rule is the database's;
+ * migration 20261210121000, RED, owner-gated). Every rule is the database's;
  * this module only names the refusals and shapes the rows the reads return.
  */
 
@@ -20,6 +20,9 @@ export const PARTNERSHIP_ERROR_CODES = [
   "share_not_active",
   "partner_share_not_found",
   "worker_not_on_roster",
+  "worker_not_discoverable",
+  "worker_forbids_agency",
+  "worker_unavailable",
   "invalid_note",
   "proposal_not_open",
   "already_offered",
@@ -169,8 +172,16 @@ export type CandidateProposal = {
   readonly side: "lead" | "partner";
   /** The other agency: the partner for the lead, the lead for the partner. Never the client. */
   readonly counterpartName: string;
-  readonly workerId: string;
+  /** For the lead: null, and the name a pseudonym, until the worker accepted the booking
+   *  (owner decision 2026-12-08). The partner always reads its own worker. */
+  readonly workerId: string | null;
   readonly workerName: string | null;
+  readonly identityShown: boolean;
+  /** Professional facts only. */
+  readonly experienceYears: number | null;
+  readonly workCountry: string | null;
+  readonly languages: readonly string[];
+  readonly skills: readonly { readonly slug: string; readonly confirmed: boolean }[];
   /** The partner's note, for the lead's review only; it never reaches the client. */
   readonly note: string | null;
   readonly status: ProposalStatus;
@@ -185,18 +196,30 @@ export function proposalFromRow(r: Record<string, unknown>): CandidateProposal |
   const id = str(r.proposal_id);
   const share = str(r.partner_share_id);
   const req = str(r.request_id);
-  const worker = str(r.worker_id);
   const status = PROPOSAL_STATUSES.find((s) => s === r.status);
   const side = r.side === "lead" || r.side === "partner" ? r.side : null;
-  if (!id || !share || !req || !worker || !status || !side) return null;
+  if (!id || !share || !req || !status || !side) return null;
+  const list = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
   return {
     proposalId: id,
     partnerShareId: share,
     requestId: req,
     side,
     counterpartName: str(r.counterpart_name) ?? "",
-    workerId: worker,
+    workerId: str(r.worker_id),
     workerName: str(r.worker_name),
+    identityShown: r.identity_shown === true,
+    experienceYears: num(r.experience_years),
+    workCountry: str(r.work_country),
+    languages: list(r.languages).flatMap((l) => {
+      const lang = str(l.lang);
+      const level = str(l.level);
+      return lang ? [`${lang.toUpperCase()}${level ? ` ${level}` : ""}`] : [];
+    }),
+    skills: list(r.skills).flatMap((s) => {
+      const slug = str(s.slug);
+      return slug ? [{ slug, confirmed: s.confirmed === true }] : [];
+    }),
     note: str(r.note),
     status,
     returnReason: str(r.return_reason),

@@ -44,8 +44,8 @@ export const MONITOR_INTERVAL = "hourly (GitHub Actions cron, ±15 min)";
 const RESPONDER = "owner via GitHub issue (label monitor) → Claude Code session fixes";
 
 export const SIGNALS: readonly SignalDefinition[] = [
-  { id: "signup-broken", severity: "P1", condition: "registration_started ≥ 3 in 7 days AND signup_completed = 0 in 7 days", interval: MONITOR_INTERVAL, responder: RESPONDER },
-  { id: "signup-unfinished", severity: "P2", condition: "registration_started ≥ 10 in 7 days AND signup_completed / registration_started < 20 %", interval: MONITOR_INTERVAL, responder: RESPONDER },
+  { id: "signup-broken", severity: "P1", condition: "registration_started ≥ 3 in 7 days AND onboarding_completed = 0 in 7 days", interval: MONITOR_INTERVAL, responder: RESPONDER },
+  { id: "signup-unfinished", severity: "P2", condition: "registration_started ≥ 10 in 7 days AND onboarding_completed / registration_started < 20 %", interval: MONITOR_INTERVAL, responder: RESPONDER },
   { id: "invites-failing", severity: "P2", condition: "invitations with delivery_failed in 90 days ≥ 1", interval: MONITOR_INTERVAL, responder: RESPONDER },
   { id: "invites-expiring-unused", severity: "P3", condition: "REAL invitations still pending past expiry in 90 days ≥ 5", interval: MONITOR_INTERVAL, responder: RESPONDER },
   { id: "team-formation-stalled", severity: "P2", condition: "REAL brigades exist AND none has an active member", interval: MONITOR_INTERVAL, responder: RESPONDER },
@@ -53,7 +53,7 @@ export const SIGNALS: readonly SignalDefinition[] = [
   { id: "review-queue-stale", severity: "P3", condition: "journal entries waiting > 14 days for confirmation ≥ 1", interval: MONITOR_INTERVAL, responder: RESPONDER },
   { id: "living-cv-not-refreshing", severity: "P2", condition: "journal entries in 7 days ≥ 3 AND no worker_skills row refreshed in 7 days", interval: MONITOR_INTERVAL, responder: RESPONDER },
   { id: "search-slow", severity: "P2", condition: "public free-text job search median of 3 > 3000 ms (or unreachable)", interval: MONITOR_INTERVAL, responder: RESPONDER },
-  { id: "ai-failing", severity: "P2", condition: "AI runs in 7 days ≥ 10 AND (failed validation + blocked) / runs > 30 %", interval: MONITOR_INTERVAL, responder: RESPONDER },
+  { id: "ai-failing", severity: "P2", condition: "attempted AI runs in 7 days ≥ 10 AND technical failures / attempted > 30 % (intentional refusals and provider 'disabled' excluded — lib/ops/ai-run-outcome.ts)", interval: MONITOR_INTERVAL, responder: RESPONDER },
   { id: "ai-runtime-disabled", severity: "P2", condition: "AI runs in 7 days answered by no provider (ai_runs.provider = 'disabled') ≥ 1: people reached an AI surface while the AI runtime was switched off or had no key", interval: MONITOR_INTERVAL, responder: RESPONDER },
   { id: "vacancy-sync-lagging", severity: "P2", condition: "oldest successful vacancy import > 30 h", interval: MONITOR_INTERVAL, responder: RESPONDER },
   { id: "data-integrity", severity: "P1", condition: "any of: accepted invitation without acceptor, brigade offer on a missing need, confirmation on a deleted entry, an accepted staff or partner invitation whose acceptor has no relationship with that organization", interval: MONITOR_INTERVAL, responder: RESPONDER },
@@ -72,18 +72,33 @@ export function evaluateSignals(s: MetricsSnapshot, p: MonitorProbes): SignalRes
   };
   const val = (n: number | null) => (n === null ? "unknown" : String(n));
 
+  // SIGNUP HEALTH COMPARES LIKE WITH LIKE (Codex P2, round 16). The
+  // completion side is `onboarding_completed_7d`: accounts whose onboarding
+  // completed (profiles.onboarded_at), server-side, NOT consent-gated, an
+  // aggregate from the ops function. Never the consent-gated
+  // `signup_completed_7d`: a person who starts with analytics consent and
+  // finishes without it (another device, a withdrawal) would make it 0 while
+  // registration works, a false P1. The started side (consent-gated) can only
+  // be SMALLER than the people who really finished, so a mismatch can never
+  // raise a BREACH by itself. Missing (the ops body before migration
+  // 20261208190000) → UNKNOWN, never a guess.
+  // RESIDUAL (Codex P2, 2026-12-05; stated, no code change): onboarded_at
+  // has no environment, so onboardings finished on a PREVIEW deployment
+  // (same database) count as completions too and can keep this alert at OK
+  // while production registration is broken. Same root as the open owner
+  // decision on environment trust (no trusted per-deployment credential).
   {
     const started = metricTotal(metric(s, "registration_started_7d"));
-    const done = metricTotal(metric(s, "signup_completed_7d"));
-    set("signup-broken", started === null || done === null ? "UNKNOWN" : started >= 3 && done === 0 ? "BREACH" : "OK", `started ${val(started)}, completed ${val(done)} (7 d)`);
+    const done = metricTotal(metric(s, "onboarding_completed_7d"));
+    set("signup-broken", started === null || done === null ? "UNKNOWN" : started >= 3 && done === 0 ? "BREACH" : "OK", `started ${val(started)}, onboarding completed ${val(done)} (7 d)`);
   }
   {
     const started = metricTotal(metric(s, "registration_started_7d"));
-    const done = metricTotal(metric(s, "signup_completed_7d"));
+    const done = metricTotal(metric(s, "onboarding_completed_7d"));
     set(
       "signup-unfinished",
       started === null || done === null ? "UNKNOWN" : started >= 10 && done / started < 0.2 ? "BREACH" : "OK",
-      `started ${val(started)}, completed ${val(done)} (7 d)`,
+      `started ${val(started)}, onboarding completed ${val(done)} (7 d)`,
     );
   }
   {
@@ -114,9 +129,17 @@ export function evaluateSignals(s: MetricsSnapshot, p: MonitorProbes): SignalRes
   }
   set("search-slow", p.searchMedianMs === null ? "BREACH" : p.searchMedianMs > 3000 ? "BREACH" : "OK", p.searchMedianMs === null ? "search unreachable" : `median ${Math.round(p.searchMedianMs)} ms`);
   {
-    const runs = metricTotal(metric(s, "ai_runs_7d"));
-    const bad = (metricTotal(metric(s, "ai_runs_failed_validation_7d")) ?? 0) + (metricTotal(metric(s, "ai_runs_blocked_7d")) ?? 0);
-    set("ai-failing", runs === null ? "UNKNOWN" : runs >= 10 && bad / runs > 0.3 ? "BREACH" : "OK", `${val(runs)} runs, ${bad} failed/blocked (7 d)`);
+    // Technical failures over ATTEMPTED runs (lib/ops/ai-run-outcome.ts): an
+    // intentional refusal (egress #2433, human confirmation, budget) is never
+    // a fault, and provider 'disabled' is ai-runtime-disabled's signal.
+    const attempted = metricTotal(metric(s, "ai_runs_attempted_7d"));
+    const bad = metricTotal(metric(s, "ai_technical_failures_7d"));
+    const refused = metricTotal(metric(s, "ai_outcome_privacy_refused_7d"));
+    set(
+      "ai-failing",
+      attempted === null || bad === null ? "UNKNOWN" : attempted >= 10 && bad / attempted > 0.3 ? "BREACH" : "OK",
+      `${val(attempted)} attempted, ${val(bad)} technical failures, ${val(refused)} privacy refusals (intentional) (7 d)`,
+    );
   }
   {
     const runs = metricTotal(metric(s, "ai_runs_7d"));
