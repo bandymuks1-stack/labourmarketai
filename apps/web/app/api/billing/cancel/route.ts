@@ -48,6 +48,7 @@ export async function POST(req: Request) {
   if (!provider.cancelSubscriptionAtPeriodEnd) return refuse("payments_disabled", 400);
   const result = await provider.cancelSubscriptionAtPeriodEnd(target.providerSubscriptionId);
   if (!result.ok) {
+    if (result.reason === "already_cancelled_once") return refuse(result.reason, 409);
     console.error("[billing/cancel] provider refused", { reason: result.reason });
     return refuse("cancel_failed", 502);
   }

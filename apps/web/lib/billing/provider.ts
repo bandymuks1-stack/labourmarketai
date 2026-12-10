@@ -242,7 +242,8 @@ export interface BillingProvider {
   createCustomer(input: CreateCustomerInput): Promise<CreateCustomerResult>;
   /** READ-ONLY: the session an open checkout operation already produced. */
   resumeCheckoutSession?(sessionId: string): Promise<ResumeCheckoutResult>;
-  /** End ONE subscription at the end of its paid period (never now, never a refund). */
+  /** End ONE subscription at the end of its paid period (never now, never a
+   *  refund), ONCE: after a manager resumed it, `already_cancelled_once`. */
   cancelSubscriptionAtPeriodEnd?(providerSubscriptionId: string): Promise<{ ok: true } | { ok: false; reason: string }>;
   /** READ-ONLY: a customer's contact e-mail. */
   retrieveCustomerContact?(customerId: string): Promise<CustomerContactResult>;

@@ -475,7 +475,9 @@ describe("P10 — nothing here can touch real money by accident", () => {
     // The cancel: only "end at the end of the paid period" (never now, no
     // amount, no refund), called only by the person's own cancel route.
     const cancelBody = adapter.slice(adapter.indexOf("async cancelSubscriptionAtPeriodEnd("), adapter.indexOf("async retrieveCustomerContact("));
-    expect(cancelBody.match(/subscriptions\.update\([^)]*\)/g)).toEqual(["subscriptions.update(sub.id, { cancel_at_period_end: true })"]);
+    expect(cancelBody.match(/subscriptions\.update\([^)]*\)/g)).toEqual([
+      'subscriptions.update(sub.id, { cancel_at_period_end: true, metadata: { starter_cancelled: "1" } })',
+    ]);
     expect(cancelBody).not.toMatch(/subscriptions\.(create|cancel|del|resume)\(|invoices\.|paymentIntents\.|charges\.|refunds\./);
     const cancelCallers = prodSources().filter((f) => /\.cancelSubscriptionAtPeriodEnd\(/.test(readFileSync(f, "utf8"))).map(rel);
     expect(cancelCallers).toEqual(["app/api/billing/cancel/route.ts"]);

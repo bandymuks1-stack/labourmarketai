@@ -93,7 +93,7 @@ describe("catalogue (step 3): person audience + add-on kind, nothing sold", () =
       expect(JSON.stringify([a, personAddOnDisplayPrice(a.slug)])).not.toMatch(/price_[A-Za-z0-9]{8,}|STRIPE_/);
       // Owner approval is done; a consumer add-on still waits on B2C terms and OSS VAT.
       expect(a.blockedBy).not.toContain("owner_approval");
-      expect(a.blockedBy).toEqual(expect.arrayContaining(["b2c_terms", "oss_vat_registration"]));
+      expect(a.blockedBy).toEqual(expect.arrayContaining(["b2c_terms", "oss_vat_registration", "addon_card_and_invoices_access"]));
     }
     const price = (slug: string) => personAddOnDisplayPrice(slug);
     // AI Plus EUR 2.99 / month or EUR 24.99 / year; CV languages EUR 2.49; bundle EUR 3.99.

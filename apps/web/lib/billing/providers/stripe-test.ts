@@ -297,10 +297,12 @@ export function createStripeProvider(): BillingProvider {
         const stripe = client();
         const sub = await stripe.subscriptions.retrieve(providerSubscriptionId);
         if (sub.status === "canceled" || sub.cancel_at_period_end) return { ok: true as const };
+        // Once per subscription: what a manager resumed afterwards stays theirs.
+        if (sub.metadata?.starter_cancelled === "1") return { ok: false as const, reason: "already_cancelled_once" };
         // A scheduled downgrade owns the subscription's end: release it first.
         const scheduleId = typeof sub.schedule === "string" ? sub.schedule : (sub.schedule?.id ?? null);
         if (scheduleId) await stripe.subscriptionSchedules.release(scheduleId);
-        await stripe.subscriptions.update(sub.id, { cancel_at_period_end: true });
+        await stripe.subscriptions.update(sub.id, { cancel_at_period_end: true, metadata: { starter_cancelled: "1" } });
         return { ok: true as const };
       } catch (e) {
         return { ok: false as const, reason: reasonFrom(e) };

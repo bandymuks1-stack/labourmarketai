@@ -97,6 +97,8 @@ describe("POST /api/billing/cancel", () => {
     s.access = {};
     s.cancel.mockResolvedValue({ ok: false, reason: "down" });
     expect((await call()).status).toBe(502);
+    s.cancel.mockResolvedValue({ ok: false, reason: "already_cancelled_once" });
+    expect(await call()).toEqual({ status: 409, body: { ok: false, reason: "already_cancelled_once" } });
     s.readError = true;
     expect((await call()).status).toBe(503);
   });

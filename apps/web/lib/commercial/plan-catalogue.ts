@@ -623,6 +623,10 @@ export type PersonAddOnBlocker =
   /** The order box a consumer sees: gross price, seller, withdrawal right and
    *  an "order with obligation to pay" button (consumer-terms-core.ts has the data). */
   | "consumer_order_ui"
+  /** An add-on sits on the person's OWN Stripe customer, which the billing portal
+   *  does not open yet: the buyer can cancel, but cannot change the card or see
+   *  invoices. */
+  | "addon_card_and_invoices_access"
   /** The online withdrawal function (Directive (EU) 2023/2673) and the refund
    *  it triggers: the code ends access on a full refund, the refund rule is
    *  the owner's and the lawyer's to set. */
@@ -665,6 +669,7 @@ const OWNER_APPROVED_PRICE: DecidedPersonAddOnPrice = {
 const CONSUMER_LAUNCH_BLOCKERS: readonly PersonAddOnBlocker[] = [
   "b2c_terms",
   "consumer_order_ui",
+  "addon_card_and_invoices_access",
   "consumer_withdrawal_function",
   "oss_vat_registration",
 ];
