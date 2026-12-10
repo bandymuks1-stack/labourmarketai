@@ -63,10 +63,13 @@ export async function readPersonAddOns(
     const customerIds = rows
       .map((r) => (typeof r.provider_customer_id === "string" ? r.provider_customer_id : ""))
       .filter((v) => v.length > 0);
+    const subscriptionIds = rows
+      .map((r) => (typeof r.provider_subscription_id === "string" ? r.provider_subscription_id : ""))
+      .filter((v) => v.length > 0);
     if (customerIds.length > 0 && opts.disputeReader) {
       try {
         const admin = opts.disputeReader();
-        const hold = await readDisputeHold(admin, customerIds, config.testMode);
+        const hold = await readDisputeHold(admin, { subscriptionIds, customerIds }, config.testMode);
         disputeHold = hold.kind !== "none";
       } catch {
         disputeHold = false;
