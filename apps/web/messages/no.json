@@ -2670,6 +2670,7 @@
     "open": "Åpne i Waze"
   },
   "accountBilling": {
+    "ordersClosed": "Nye betalte bestillinger og planbytter er ikke åpne ennå: vilkårene for betalte tjenester er ikke publisert. Ingenting belastes.",
     "invoices": {
       "title": "Fakturaer",
       "billingOff": "Fakturaer vises ikke når betalinger er slått av for denne organisasjonen.",

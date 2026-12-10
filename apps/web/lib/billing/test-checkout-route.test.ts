@@ -10,7 +10,11 @@
  *     idempotency key + the operation's expires_at; a reused operation hands
  *     Stripe the SAME key; a failed provider call closes the operation;
  *   - degrade: needs-migration on the operations table → legacy deterministic
- *     key, no expires_at; an unreadable operations store → 503, no session.
+ *     key, no expires_at; an unreadable operations store → 503, no session;
+ *   - pre-charge price check (FN-7.15): the configured price must equal the
+ *     catalogue (plans figure, EUR, month, exclusive) BEFORE admission, the
+ *     operation row, the customer and the session; a mismatch → 503
+ *     price_mismatch, an unreadable figure or price → 503 checkout_unavailable.
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
@@ -38,12 +42,24 @@ vi.mock("@/lib/billing/config", () => ({
   getBillingConfigFor: () => ({ state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" }),
   billingTrialEnabled: () => trialSwitch.on,
 }));
+// The terms are published in these scenarios; the draft case sets it to false.
+const termsPublished = vi.hoisted(() => ({ on: true }));
+vi.mock("@/lib/legal/paid-terms", () => ({
+  isPaidTermsPublished: () => termsPublished.on,
+  paidOrdersOpen: (c: { testMode: boolean }) => c.testMode || termsPublished.on,
+}));
 vi.mock("@/lib/billing/prices", () => ({ testPriceIdFor: (k: string) => (k === "company_pilot" ? "price_SERVER" : null) }));
 vi.mock("@/lib/billing/billing-subject", () => ({
   resolveBillingSubject: vi.fn(async () => ({ subject: { type: "organization", id: "org-1" }, payerProfileId: "user-1", billingAuthority: true, role: "owner" })),
 }));
 vi.mock("@/lib/billing/customer-store", () => ({ ensureBillingCustomer: vi.fn(async () => ({ ok: true, customerId: "cus_1" })) }));
 vi.mock("@/lib/billing/provider", () => ({ getBillingProvider: vi.fn() }));
+const plansRead = vi.hoisted(() => ({
+  rows: [{ slug: "business", name_lt: null, name_en: null, price_eur_monthly: 95 }] as
+    | { slug: string; name_lt: string | null; name_en: string | null; price_eur_monthly: number | null }[]
+    | null,
+}));
+vi.mock("@/lib/marketing/plans", () => ({ getPlans: vi.fn(async () => plansRead.rows) }));
 vi.mock("@/lib/billing/checkout-admission", () => ({ admitCheckout: vi.fn(), readTrialHistory: vi.fn(async () => "has_history") }));
 vi.mock("@/lib/billing/paid-terms-store", () => ({ recordPaidTermsAcceptance: vi.fn() }));
 vi.mock("@/lib/billing/checkout-operations-store", () => ({
@@ -55,6 +71,7 @@ vi.mock("@/lib/billing/checkout-operations-store", () => ({
 
 import { getBillingProvider } from "@/lib/billing/provider";
 import { admitCheckout } from "@/lib/billing/checkout-admission";
+import { ensureBillingCustomer } from "@/lib/billing/customer-store";
 import {
   attachProviderSession,
   findOpenCheckoutForOtherPlan,
@@ -70,9 +87,15 @@ const open = vi.mocked(openCheckoutOperation);
 const recordTerms = vi.mocked(recordPaidTermsAcceptance);
 const CONSENT = { acceptedTermsVersion: PAID_SERVICES_TERMS.version, businessBuyerConfirmed: true };
 const createSession = vi.fn();
+const retrievePrice = vi.fn();
+const MATCHING_PRICE = {
+  id: "price_SERVER", unitAmountCents: 9500, currency: "eur", interval: "month", intervalCount: 1,
+  taxBehavior: "exclusive", active: true, livemode: false,
+};
 
 const OP = {
   id: "op-1",
+  ownerId: "user-1",
   scopeKey: "organization:org-1",
   planKey: "company_pilot",
   idempotencyKey: "co2_organization_org-1_company_pilot_op-1",
@@ -94,13 +117,15 @@ beforeEach(() => {
   vi.clearAllMocks();
   supa.user = { id: "user-1", email: "o@example.com" };
   vi.mocked(getBillingProvider).mockResolvedValue({
-    id: "stripe_live", active: true, createCheckoutSession: createSession,
+    id: "stripe_live", active: true, createCheckoutSession: createSession, retrievePrice,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } as any);
   createSession.mockResolvedValue({ ok: true, url: "https://checkout.stripe.com/c/x", sessionId: "cs_1", testMode: false });
   admit.mockResolvedValue({ admit: true, reason: "no_local_subscription" });
   open.mockResolvedValue({ kind: "opened", operation: OP });
   recordTerms.mockResolvedValue({ kind: "recorded", id: "acc-1" });
+  retrievePrice.mockResolvedValue({ ok: true, price: MATCHING_PRICE });
+  plansRead.rows = [{ slug: "business", name_lt: null, name_en: null, price_eur_monthly: 95 }];
 });
 
 describe("amount authority — the browser never supplies a price", () => {
@@ -119,6 +144,36 @@ describe("amount authority — the browser never supplies a price", () => {
     expect(res.status).toBe(200);
     expect(createSession).toHaveBeenCalledTimes(1);
     expect(createSession.mock.calls[0][0]).toEqual(expect.objectContaining({ priceId: "price_SERVER", planKey: "company_pilot" }));
+  });
+});
+
+describe("M3: a restricted key without Prices: Read is named to the operator", () => {
+  it("503 for the buyer, one clear error line with the permission and no key material", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    retrievePrice.mockResolvedValue({ ok: false, reason: "The key rk_live_x lacks access", missingPermission: true });
+    const res = await post({ planKey: "company_pilot" });
+    expect(res.status).toBe(503);
+    expect((await res.json()).reason).toBe("checkout_unavailable");
+    const line = err.mock.calls.flat().join(" ");
+    expect(line).toContain('"Prices: Read"');
+    expect(line).not.toContain("rk_live");
+    err.mockRestore();
+  });
+});
+
+describe("LIVE orders wait for the published terms (OI-192)", () => {
+  it("draft → 503 terms_not_published: no price read, no record, no operation, no session", async () => {
+    termsPublished.on = false;
+    try {
+      const res = await post({ planKey: "company_pilot" });
+      expect(res.status).toBe(503);
+      expect(await res.json()).toMatchObject({ ok: false, reason: "terms_not_published", testMode: false });
+      for (const f of [retrievePrice, admit, open, recordTerms, createSession]) expect(f).not.toHaveBeenCalled();
+    } finally {
+      termsPublished.on = true;
+    }
+    expect((await post({ planKey: "company_pilot" })).status).toBe(200);
   });
 });
 
@@ -217,6 +272,25 @@ describe("operation identity → Stripe idempotency key + expires_at", () => {
     expect((await res.json()).reused).toBe(true);
     expect(createSession.mock.calls[0][0].idempotencyKey).toBe(OP.idempotencyKey);
     expect(createSession.mock.calls[0][0].expiresAt).toBe(Math.floor(Date.parse(OP.expiresAt) / 1000));
+  });
+
+  it("M1: a COLLEAGUE's open operation → 409 checkout_open_by_colleague, no session, no acceptance, nothing closed", async () => {
+    open.mockResolvedValue({ kind: "reused", operation: { ...OP, ownerId: "user-2" } });
+    const res = await post({ planKey: "company_pilot" });
+    expect(res.status).toBe(409);
+    expect((await res.json()).reason).toBe("checkout_open_by_colleague");
+    expect(createSession).not.toHaveBeenCalled();
+    expect(recordTerms).not.toHaveBeenCalled();
+    expect(markCheckoutOperationFailed).not.toHaveBeenCalled();
+  });
+
+  it("M1: a failure on a REUSED operation never closes it (its payable session may exist)", async () => {
+    open.mockResolvedValue({ kind: "reused", operation: OP });
+    createSession.mockResolvedValue({ ok: false, reason: "idempotency_error" });
+    expect((await post({ planKey: "company_pilot" })).status).toBe(400);
+    recordTerms.mockResolvedValue({ kind: "error" } as never);
+    expect((await post({ planKey: "company_pilot" })).status).toBe(503);
+    expect(markCheckoutOperationFailed).not.toHaveBeenCalled();
   });
 
   it("a provider refusal closes the operation (fresh identity next time) and answers 400", async () => {
@@ -342,6 +416,85 @@ describe("Paid Services Terms + business buyer (OI-188) — the server is author
       expect((await res.json()).reason).toBe("terms_acceptance_unavailable");
       expect(markCheckoutOperationFailed).toHaveBeenCalledWith("op-1", "terms_acceptance_unavailable");
       expect(createSession).not.toHaveBeenCalled();
+    }
+  });
+});
+
+describe("pre-charge price check (FN-7.15) — refuse BEFORE the charge, write nothing", () => {
+  function expectNothingWritten(): void {
+    expect(admit).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
+    expect(ensureBillingCustomer).not.toHaveBeenCalled();
+    expect(createSession).not.toHaveBeenCalled();
+    expect(attachProviderSession).not.toHaveBeenCalled();
+    expect(markCheckoutOperationFailed).not.toHaveBeenCalled();
+  }
+
+  it("a matching price → the checkout proceeds; the SERVER price id is the one read", async () => {
+    const res = await post({ planKey: "company_pilot" });
+    expect(res.status).toBe(200);
+    expect(retrievePrice).toHaveBeenCalledTimes(1);
+    expect(retrievePrice).toHaveBeenCalledWith("price_SERVER");
+    expect(createSession).toHaveBeenCalledTimes(1);
+    // the check runs before admission
+    expect(retrievePrice.mock.invocationCallOrder[0]).toBeLessThan(admit.mock.invocationCallOrder[0]);
+  });
+
+  it.each([
+    ["archived price", { active: false }, "inactive"],
+    ["unit amount (old figure)", { unitAmountCents: 9900 }, "unit_amount"],
+    ["currency", { currency: "usd" }, "currency"],
+    ["interval (yearly)", { interval: "year" }, "interval"],
+    ["interval (one-time price)", { interval: null, intervalCount: null }, "interval"],
+    ["interval count", { intervalCount: 3 }, "interval"],
+    ["tax behaviour (inclusive)", { taxBehavior: "inclusive" }, "tax_behavior"],
+    ["tax behaviour (unspecified)", { taxBehavior: "unspecified" }, "tax_behavior"],
+  ])("mismatch on %s → 503 price_mismatch, nothing written", async (_name, over, kind) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      retrievePrice.mockResolvedValue({ ok: true, price: { ...MATCHING_PRICE, ...over } });
+      const res = await post({ planKey: "company_pilot" });
+      expect(res.status).toBe(503);
+      expect(await res.json()).toEqual({ ok: false, reason: "price_mismatch", testMode: false });
+      expectNothingWritten();
+      // the log names the plan and the mismatch kind only — no price id
+      expect(warn).toHaveBeenCalledTimes(1);
+      const logged = JSON.stringify(warn.mock.calls[0]);
+      expect(logged).toContain(kind);
+      expect(logged).not.toContain("price_SERVER");
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("the catalogue figure changed but the provider price did not → refused (the page and the charge never disagree)", async () => {
+    plansRead.rows = [{ slug: "business", name_lt: null, name_en: null, price_eur_monthly: 99 }];
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const res = await post({ planKey: "company_pilot" });
+    expect(res.status).toBe(503);
+    expect((await res.json()).reason).toBe("price_mismatch");
+    expectNothingWritten();
+  });
+
+  it("provider price retrieval fails → 503 checkout_unavailable (fail closed), nothing written", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    retrievePrice.mockResolvedValue({ ok: false, reason: "No such price: 'price_SERVER'" });
+    const res = await post({ planKey: "company_pilot" });
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ ok: false, reason: "checkout_unavailable", testMode: false });
+    expectNothingWritten();
+  });
+
+  it("the approved figure is unreadable (plans read failed / row missing / null) → 503, the provider is not even asked", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    for (const rows of [null, [], [{ slug: "business", name_lt: null, name_en: null, price_eur_monthly: null }]]) {
+      vi.clearAllMocks();
+      plansRead.rows = rows;
+      const res = await post({ planKey: "company_pilot" });
+      expect(res.status, JSON.stringify(rows)).toBe(503);
+      expect((await res.json()).reason).toBe("checkout_unavailable");
+      expect(retrievePrice).not.toHaveBeenCalled();
+      expectNothingWritten();
     }
   });
 });

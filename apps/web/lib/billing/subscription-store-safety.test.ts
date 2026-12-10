@@ -213,12 +213,15 @@ describe("applyInvoicePayment — ordering", () => {
     expect(calls.filter((c) => c.op === "update")).toHaveLength(0);
   });
 
-  it("a newer failure applies past_due + evidence; legacy callers (no event) still apply", async () => {
+  it("a newer failure applies past_due, without the ordering stamp; legacy callers (no event) still apply", async () => {
     const calls = installFakeAdmin((c) => (c.op === "select" ? { data: EXISTING } : {}));
     expect(await applyInvoicePayment("sub_1", "failed", { id: "evt_f", created: T0 + 10 })).toBe("ok");
     const patch = calls.find((c) => c.op === "update")!.args[0] as Record<string, unknown>;
     expect(patch.status).toBe("past_due");
-    expect(patch.last_event_id).toBe("evt_f");
+    // The invoice never stamps the ordering: a subscription event created just
+    // before it but delivered after it must still apply (review of #4048, H1).
+    expect(patch).not.toHaveProperty("last_event_id");
+    expect(patch).not.toHaveProperty("last_event_created_at");
     installFakeAdmin((c) => (c.op === "select" ? { data: EXISTING } : {}));
     expect(await applyInvoicePayment("sub_1", "succeeded")).toBe("ok");
   });
