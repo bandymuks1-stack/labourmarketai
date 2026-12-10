@@ -9,7 +9,6 @@ import {
 } from "@/lib/billing/config";
 import { trialConsentText } from "@/lib/billing/trial-core";
 import { subscriptionIdFromInvoice } from "@/lib/billing/webhook-core";
-import { PAID_ORGANIZATION_PLAN_NAMES } from "@/lib/billing/plans";
 import { downgradePhaseCarryOver, type CurrentSchedulePhase } from "@/lib/billing/plan-change-core";
 import type {
   BillingProvider,
@@ -106,9 +105,16 @@ function viewOf(sub: Stripe.Subscription): ProviderSubscriptionView {
   };
 }
 
+/** The sold plan names, for the text Stripe shows the buyer. */
+const PLAN_NAMES: Readonly<Record<string, string | undefined>> = {
+  company_pilot: "START",
+  company_business: "BUSINESS",
+  company_premium: "PREMIUM",
+};
+
 /** "LabourMarket.ai START plan": which of the plans on the one Stripe product. */
 function planDescription(planKey: string): string | null {
-  const name = PAID_ORGANIZATION_PLAN_NAMES[planKey];
+  const name = PLAN_NAMES[planKey];
   return name ? `LabourMarket.ai ${name} plan` : null;
 }
 
