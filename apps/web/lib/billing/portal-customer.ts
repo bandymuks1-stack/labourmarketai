@@ -43,7 +43,7 @@ export async function findOrganizationPortalCustomer(
       .eq("test_mode", testMode)
       .order("updated_at", { ascending: false })
       .limit(50);
-    if (error) return error.code === "42P01" ? { status: "needs-migration" } : { status: "error" };
+    if (error) return { status: "error" };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const rows = ((data ?? []) as any[]).filter(
       (r) => CUSTOMER_ID.test(String(r.provider_customer_id ?? "")) && String(r.provider_subscription_id ?? "").startsWith("sub_"),
