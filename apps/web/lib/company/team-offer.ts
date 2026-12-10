@@ -8,11 +8,10 @@ import { createClient } from "@/lib/supabase/server";
 import {
   emitOfferAnsweredNotification,
   emitOfferReceivedNotification,
-  emitTeamOfferChangeNotification,
   resolveTeamOfferCounterpart,
 } from "@/lib/notifications/event-emitters";
 
-import type { TeamOfferChange } from "@/lib/notifications/events";
+import { announceOfferChange } from "./offer-change-notice";
 import type { MatchNeed } from "@/lib/market/match-v1";
 import { matchTeamToNeed } from "@/lib/market/match-team-v1";
 import {
@@ -91,45 +90,6 @@ async function authed(): Promise<{ supabase: SupabaseClient; userId: string } | 
  * (decision 0033).
  */
 const teamOfferCounterpart = resolveTeamOfferCounterpart;
-
-/**
- * The other party hears that the offer CHANGED (new terms, a confirmation, a
- * withdrawal). Awaited, never fails the write. The recipient comes from the
- * party-gated read the offer's own thread uses (`team_offer_thread_party_v1`,
- * under the caller's session: rows only for a party); the id addresses one
- * notification row and is never returned to the client (decision 0033).
- */
-async function announceOfferChange(
-  ctx: { supabase: SupabaseClient; userId: string },
-  offerId: string,
-  change: TeamOfferChange,
-  version: number | null,
-): Promise<void> {
-  try {
-    const { data: rows } = await asAny(ctx.supabase).rpc("team_offer_thread_party_v1", { p_offer_id: offerId });
-    const party = (Array.isArray(rows) ? rows[0] : null) as { side?: unknown; counterpart_profile_id?: unknown } | null;
-    if (party?.side !== "supplier" && party?.side !== "receiver") return;
-    let requestId: string | null = null;
-    if (party.side === "supplier") {
-      // The client's bell opens the need this offer is for; the supplier
-      // reads its own offer row under RLS.
-      const { data: offer } = await asAny(ctx.supabase)
-        .from("team_demand_offers").select("request_id").eq("id", offerId).maybeSingle();
-      requestId = typeof offer?.request_id === "string" ? offer.request_id : null;
-    }
-    await emitTeamOfferChangeNotification({
-      offerId,
-      to: party.side === "supplier" ? "client" : "supplier",
-      change,
-      version,
-      requestId,
-      recipientProfileId: typeof party.counterpart_profile_id === "string" ? party.counterpart_profile_id : null,
-      actorProfileId: ctx.userId,
-    });
-  } catch (error) {
-    console.error("[team-offer] change notice failed:", error);
-  }
-}
 
 async function readRows<T>(
   rpc: string,
