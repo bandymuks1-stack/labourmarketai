@@ -11678,7 +11678,17 @@
     "graceNotice": "Den senaste betalningen misslyckades – abonnemanget är i en anståndsperiod tills betalningen görs om.",
     "endsOn": "Avslutat – planen är aktiv till och med {date} och förnyas inte.",
     "endsAtPeriodEnd": "Avslutat – planen är aktiv till slutet av den betalda perioden och förnyas inte.",
+    "cancelOwn": {
+      "open": "Avsluta abonnemanget {plan}",
+      "confirm": "Bekräfta uppsägningen",
+      "keep": "Behåll",
+      "working": "Avslutar…",
+      "done": "Uppsagt. Abonnemanget upphör när den betalda perioden är slut.",
+      "error": "Det gick inte att avsluta. Försök igen om några minuter.",
+      "hint": "Du startade det här abonnemanget. Det gäller till slutet av den betalda perioden."
+    },
     "manage": {
+      "personalOpen": "Betalningsmetoder och fakturor för privata köp",
       "open": "Hantera abonnemang",
       "opening": "Öppnar…",
       "error": "Det gick inte att öppna faktureringsportalen",

@@ -115,6 +115,11 @@ const schema = z.object({
   // OFF by default since the owner decision of 2026-11-29: no public trial — free use
   // already exists without buying a plan. Only an explicit "true" turns it on.
   BILLING_TRIAL_ENABLED: z.enum(["true", "false"]).default("false"),
+  // PERSON PURCHASES SWITCH (OI-197, coordinator decision 2026-12-09): "true" =
+  // a person may start a checkout for a person add-on (still refused until the
+  // B2C terms exist). Independent of BILLING_PILOT_ORGANIZATION_IDS. OFF by
+  // default; only an explicit "true" turns it on.
+  BILLING_PERSON_ENABLED: z.enum(["true", "false"]).default("false"),
   // STRIPE TAX SWITCH (owner order 2026-10-23): "true" = the webhook stores the
   // tax evidence + review flags (billing_tax_evidence) for the paid plans'
   // payments. It never changes a Checkout Session. OFF by default until the
@@ -127,6 +132,11 @@ const schema = z.object({
   STRIPE_PRICE_COMPANY_BUSINESS: z.string().optional(),
   STRIPE_PRICE_COMPANY_PREMIUM: z.string().optional(),
   STRIPE_PRICE_AGENCY_PILOT: z.string().optional(),
+  // Person add-ons (OI-197): VAT-inclusive prices, empty until they are sold.
+  STRIPE_PRICE_PERSON_AI_PLUS_MONTHLY: z.string().optional(),
+  STRIPE_PRICE_PERSON_AI_PLUS_YEARLY: z.string().optional(),
+  STRIPE_PRICE_PERSON_CV_LANGUAGES_MONTHLY: z.string().optional(),
+  STRIPE_PRICE_PERSON_AI_CV_BUNDLE_MONTHLY: z.string().optional(),
   // ── Internal LLM Agents (disabled by default; mock for tests/dev) ──────────
   // The runtime is `disabled` unless AI_PROVIDER_MODE is `mock` or `live`.
   // `live` additionally requires AI_API_KEY (owner-set in Vercel env / .env.local,
@@ -256,12 +266,17 @@ const parsed = schema.safeParse({
   BILLING_PILOT_ORGANIZATION_IDS: process.env.BILLING_PILOT_ORGANIZATION_IDS,
   BILLING_SALES_OPENED_AT: process.env.BILLING_SALES_OPENED_AT,
   BILLING_TRIAL_ENABLED: process.env.BILLING_TRIAL_ENABLED,
+  BILLING_PERSON_ENABLED: process.env.BILLING_PERSON_ENABLED,
   BILLING_STRIPE_TAX_ENABLED: process.env.BILLING_STRIPE_TAX_ENABLED,
   STRIPE_PRICE_WORKER_PLUS: process.env.STRIPE_PRICE_WORKER_PLUS,
   STRIPE_PRICE_COMPANY_PILOT: process.env.STRIPE_PRICE_COMPANY_PILOT,
   STRIPE_PRICE_COMPANY_BUSINESS: process.env.STRIPE_PRICE_COMPANY_BUSINESS,
   STRIPE_PRICE_COMPANY_PREMIUM: process.env.STRIPE_PRICE_COMPANY_PREMIUM,
   STRIPE_PRICE_AGENCY_PILOT: process.env.STRIPE_PRICE_AGENCY_PILOT,
+  STRIPE_PRICE_PERSON_AI_PLUS_MONTHLY: process.env.STRIPE_PRICE_PERSON_AI_PLUS_MONTHLY,
+  STRIPE_PRICE_PERSON_AI_PLUS_YEARLY: process.env.STRIPE_PRICE_PERSON_AI_PLUS_YEARLY,
+  STRIPE_PRICE_PERSON_CV_LANGUAGES_MONTHLY: process.env.STRIPE_PRICE_PERSON_CV_LANGUAGES_MONTHLY,
+  STRIPE_PRICE_PERSON_AI_CV_BUNDLE_MONTHLY: process.env.STRIPE_PRICE_PERSON_AI_CV_BUNDLE_MONTHLY,
   AI_PROVIDER_MODE: process.env.AI_PROVIDER_MODE,
   AI_PROVIDER: process.env.AI_PROVIDER,
   AI_API_KEY: process.env.AI_API_KEY,

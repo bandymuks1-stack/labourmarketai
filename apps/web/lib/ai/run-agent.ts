@@ -125,12 +125,21 @@ export interface RunAgentOptions {
    */
   readonly monthlyCostCapEur?: number | null;
   readonly monthAiSpendEur?: number | null;
+  /**
+   * The person's own monthly AI allowance (OI-197,
+   * lib/billing/person-ai-allowance-core.ts). Supplied by the server wrapper
+   * only for a METERED task in the person's own workspace while the meter is
+   * live (person switch on + owner figures set); absent = not applied. Only
+   * `allowed: false` refuses, and only for a vendor tier.
+   */
+  readonly personAiAllowance?: { readonly allowed: boolean };
   /** Language of the run — a routing dimension (activates languageRouting). */
   readonly language?: string;
   /** Input-source LABEL for the audit trail (e.g. "cv_upload") — never content. */
   readonly inputSource?: string;
-  /** Profile the run relates to — used ONLY by the server wrapper for the
-   *  ai_runs audit row (the core never reads it). */
+  /** Profile the run relates to — used ONLY by the server wrapper (the
+   *  ai_runs audit row, the cost row, the per-person allowance meter); the
+   *  core never reads it. */
   readonly profileId?: string;
   /**
    * Observed readiness of every chain provider (runtime/provider-health.ts).
@@ -393,6 +402,22 @@ export async function runAiAgentCore<T = unknown>(
       // A pre-dispatch refusal: named as a block so the cost row lands as
       // `rejected` (no vendor ran) and never counts as this month's spend.
       routing: skippedAudit({ ...decision, blocked: "monthly_cost_cap" }),
+    };
+  }
+
+  // The person's own monthly AI allowance (OI-197) — vendor tiers only, and
+  // only when the server wrapper supplied a live meter that says no.
+  if (
+    opts.personAiAllowance !== undefined &&
+    !opts.personAiAllowance.allowed &&
+    decision.tier !== "deterministic"
+  ) {
+    return {
+      status: "needs_review",
+      reason: "budget_exceeded",
+      detail: "personal monthly AI allowance reached; resets on the 1st, 00:00 UTC",
+      // Pre-dispatch refusal: persisted as `rejected`, never as spend.
+      routing: skippedAudit({ ...decision, blocked: "person_monthly_allowance" }),
     };
   }
 

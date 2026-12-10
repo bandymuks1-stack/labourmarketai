@@ -34,7 +34,9 @@ export type BillingDisabledReason =
   | "missing_test_secret"
   | "missing_webhook_secret"
   | "invalid_test_secret"
-  | "not_in_pilot";
+  | "not_in_pilot"
+  /** OI-197: person purchases are behind their own switch, default off. */
+  | "person_billing_disabled";
 
 export interface BillingConfig {
   readonly state: BillingProviderState;
@@ -247,4 +249,27 @@ export function billingConfigForSubject(
 ): BillingConfig {
   if (!isStripeActive(cfg) || pilotAdmits(pilot, organizationId)) return cfg;
   return { ...cfg, state: "disabled", paymentsEnabled: false, testMode: false, reason: "not_in_pilot" };
+}
+
+// ── Person purchases (OI-197, coordinator decision 2026-12-09) ───────────────
+// A person buys an add-on for themself through the SAME adapter (same keys, same
+// mode, same webhook), behind a SEPARATE switch, `BILLING_PERSON_ENABLED`. It is
+// independent of the organization pilot list in BOTH directions: listing an
+// organization never opens person purchases, and the person switch never opens
+// billing for an organization (`billingConfigForSubject` is not consulted).
+
+/** Only the exact string "true" turns person purchases on. Unset/blank/other = off. */
+export function parsePersonBillingEnabled(raw: string | undefined): boolean {
+  return raw === "true";
+}
+
+/**
+ * The billing config for a PERSON's own purchase (add-on): the adapter as
+ * resolved when the person switch is on, otherwise disabled with the explicit
+ * reason `person_billing_disabled`. An adapter that is itself off or blocked
+ * stays exactly as it is (a blocked live adapter is never reported as "off").
+ */
+export function billingConfigForPerson(cfg: BillingConfig, personEnabled: boolean): BillingConfig {
+  if (!isStripeActive(cfg) || personEnabled) return cfg;
+  return { ...cfg, state: "disabled", paymentsEnabled: false, testMode: false, reason: "person_billing_disabled" };
 }

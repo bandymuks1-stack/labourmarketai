@@ -59,6 +59,7 @@ vi.mock("next-intl/server", () => ({
 vi.mock("@/lib/billing/config", () => ({
   getBillingConfig: () => ({ state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" }),
   getBillingConfigFor: () => ({ state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" }),
+  getPortalBillingConfig: () => ({ state: "stripe_live", testMode: false }),
   billingTrialEnabled: () => true,
   billingStripeTaxEnabled: () => false,
 }));
@@ -69,9 +70,17 @@ vi.mock("@/lib/legal/paid-terms", async (original) => ({
 vi.mock("@/lib/billing/effective-entitlements", () => ({
   getEffectiveEntitlements: vi.fn(async () => state.ent),
 }));
+vi.mock("@/lib/billing/portal-customer", () => ({
+  findOrganizationPortalCustomer: vi.fn(async () => ({ status: "absent" })),
+  portalCustomerAccess: vi.fn(async () => "allowed"),
+}));
 vi.mock("@/lib/billing/customer-store", () => ({
   findBillingCustomer: vi.fn(async () => ({ status: "absent" })),
 }));
+vi.mock("@/lib/billing/own-subscription-cancel", () => ({
+  listCancelOnlySubscriptions: vi.fn(async () => ({ status: "ok", subscriptions: [] })),
+}));
+vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/lib/billing/billing-subject", () => ({
   resolveBillingSubject: vi.fn(async () => ({

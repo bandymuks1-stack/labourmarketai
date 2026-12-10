@@ -4,13 +4,17 @@ import {
   billingStripeTaxEnabled,
   billingTrialEnabled,
   getBillingConfigFor,
+  getPortalBillingConfig,
+  getPersonBillingConfig,
 } from "@/lib/billing/config";
 import { readLatestTaxEvidence } from "@/lib/billing/tax-evidence-read";
 import { createClient } from "@/lib/supabase/server";
 import { getEffectiveEntitlements } from "@/lib/billing/effective-entitlements";
 import { VIP_PLAN_LABEL } from "@/lib/billing/vip-organizations";
+import { findBillingCustomer, findSubjectBillingCustomer } from "@/lib/billing/customer-store";
 import { findOrganizationPortalCustomer, portalCustomerAccess } from "@/lib/billing/portal-customer";
-import { findBillingCustomer } from "@/lib/billing/customer-store";
+import { listCancelOnlySubscriptions, type OwnCancellableSubscription } from "@/lib/billing/own-subscription-cancel";
+import { CancelOwnSubscriptionButton } from "@/components/app/cancel-own-subscription-button";
 import { BillingPortalButton } from "@/components/app/billing-portal-button";
 import { RefreshBillingStatusButton } from "@/components/app/refresh-billing-status-button";
 import { TestCheckoutButton } from "@/components/marketing/test-checkout-button";
@@ -139,23 +143,92 @@ export async function AccountBillingSection({
 
   // The portal opens ONLY for a stored billing customer — never offered
   // while payments are disabled, and never a dead button.
+  // Like the route, it does not follow the pilot list: whoever still pays can
+  // always cancel, also acting personally or after leaving the organization.
+  const portalCfg = getPortalBillingConfig();
+  const portalOn = portalCfg.state === "stripe_test" || portalCfg.state === "stripe_live";
+  // The payer and profile can both have purchases. Keep their actions distinct
+  // and resolve them concurrently. No personal lookup in an organization view.
+  const profileCheck = portalOn && !readOnly && ent.profileId && ent.source !== "vip" &&
+    workspace.subject?.type === "profile" && workspace.subject.id === ent.profileId &&
+    workspace.payerProfileId === ent.profileId && workspace.billingAuthority
+    ? canOpenPersonalPortal(ent.profileId, portalCfg.testMode)
+    : false;
+  const organizationId =
+    workspace.subject?.type === "organization" && workspace.billingAuthority ? workspace.subject.id : null;
   let portalAvailable = false;
-  if (billingOn && ent.profileId && !readOnly) {
+  if (portalOn && ent.profileId && !readOnly) {
     // The route's own resolution: an organization's billing manager reaches the
     // organization's customer whoever paid; anyone else only their own.
-    const organizationId =
-      workspace.subject?.type === "organization" && workspace.billingAuthority ? workspace.subject.id : null;
     const lookup = organizationId
-      ? await findOrganizationPortalCustomer(organizationId, cfg.testMode)
+      ? await findOrganizationPortalCustomer(organizationId, portalCfg.testMode)
       : await findBillingCustomer(ent.profileId);
     portalAvailable =
       lookup.status === "found" &&
       (await portalCustomerAccess({
         caller: { supabase: await createClient(), userId: ent.profileId },
         customerId: lookup.customerId,
-        testMode: cfg.testMode,
+        testMode: portalCfg.testMode,
       })) === "allowed";
   }
+  // What the person started on an organization's customer and can no longer
+  // manage there: cancel only, nothing else of that organization.
+  let cancelOnly: readonly OwnCancellableSubscription[] = [];
+  if (portalOn && ent.profileId && !readOnly) {
+    const own = await listCancelOnlySubscriptions({
+      supabase: await createClient(),
+      userId: ent.profileId,
+      testMode: portalCfg.testMode,
+    });
+    if (own.status === "ok") cancelOnly = own.subscriptions;
+  }
+  const tCancelPlan = cancelOnly.some((s) => getPlan(s.planKey)) ? await getTranslations("planBoundary") : null;
+  const personalPortalAvailable = await profileCheck;
+  const portalControl = (
+    <>
+      {portalAvailable && !readOnly ? (
+        <>
+          <BillingPortalButton
+            subject={organizationId ? "organization" : undefined}
+            labels={{
+              open: t("manage.open"),
+              opening: t("manage.opening"),
+              error: t("manage.error"),
+            }}
+          />
+          <p className="text-meta text-text-muted">{t("manage.hint")}</p>
+        </>
+      ) : null}
+      {personalPortalAvailable ? (
+        <BillingPortalButton
+          subject="profile"
+          labels={{
+            open: t("manage.personalOpen"),
+            opening: t("manage.opening"),
+            error: t("manage.error"),
+          }}
+        />
+      ) : null}
+      {cancelOnly.map((s) => (
+        <div key={s.id} className="flex flex-col gap-1">
+          <CancelOwnSubscriptionButton
+            subscriptionId={s.id}
+            labels={{
+              open: t("cancelOwn.open", {
+                plan: tCancelPlan && getPlan(s.planKey) ? tCancelPlan(`plans.${s.planKey}` as never) : "",
+              }),
+              confirm: t("cancelOwn.confirm"),
+              keep: t("cancelOwn.keep"),
+              working: t("cancelOwn.working"),
+              done: t("cancelOwn.done"),
+              error: t("cancelOwn.error"),
+            }}
+          />
+          <p className="text-meta text-text-muted">{t("cancelOwn.hint")}</p>
+        </div>
+      ))}
+    </>
+  );
   // Registry 7.20: the organization's own Stripe invoices, read live for its
   // billing managers only (org-invoices.ts resolves the organization, the
   // authority and the customers on the server; a non-manager gets nothing).
@@ -252,7 +325,7 @@ export async function AccountBillingSection({
         <p className="font-mono text-meta uppercase tracking-label text-text-muted">
           {t("title")}
         </p>
-        {cfg.testMode ? (
+        {cfg.testMode || (personalPortalAvailable && portalCfg.testMode) ? (
           <span className="rounded-sm border border-state-amber/50 bg-state-amber/10 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-state-amber">
             {t("testBadge")}
           </span>
@@ -287,9 +360,12 @@ export async function AccountBillingSection({
           {t("planLabel")}: {VIP_PLAN_LABEL}
         </p>
       ) : !billingOn ? (
-        <p className="mt-2 text-sm leading-relaxed text-text-secondary">
-          {t("disabled")}
-        </p>
+        <div className="mt-2 flex flex-col gap-2">
+          {!personalPortalAvailable ? (
+            <p className="text-sm leading-relaxed text-text-secondary">{t("disabled")}</p>
+          ) : null}
+          {portalControl}
+        </div>
       ) : (
         <div className="mt-2 flex flex-col gap-2">
           {hasSubscription ? (
@@ -455,18 +531,7 @@ export async function AccountBillingSection({
             </>
           ) : null}
 
-          {portalAvailable && !readOnly ? (
-            <>
-              <BillingPortalButton
-                labels={{
-                  open: t("manage.open"),
-                  opening: t("manage.opening"),
-                  error: t("manage.error"),
-                }}
-              />
-              <p className="text-meta text-text-muted">{t("manage.hint")}</p>
-            </>
-          ) : null}
+          {portalControl}
         </div>
       )}
 
@@ -504,6 +569,26 @@ export async function AccountBillingSection({
       </section>
     </Card>
   );
+}
+
+/** Only offer the same self-only portal that the POST route will re-authorize. */
+async function canOpenPersonalPortal(profileId: string, testMode: boolean): Promise<boolean> {
+  const config = getPersonBillingConfig();
+  if ((config.state !== "stripe_test" && config.state !== "stripe_live") || config.testMode !== testMode) {
+    return false;
+  }
+  try {
+    const lookup = await findSubjectBillingCustomer({ subject: { type: "profile", id: profileId }, testMode });
+    return lookup.status === "found" && (await portalCustomerAccess({
+      caller: { supabase: await createClient(), userId: profileId },
+      customerId: lookup.customerId,
+      testMode,
+      profileOnly: true,
+    })) === "allowed";
+  } catch {
+    // An unavailable personal mapping must not remove access to the payer's portal.
+    return false;
+  }
 }
 
 /** The provider's period end as a calendar date in the page's language; null if absent or unparsable. */

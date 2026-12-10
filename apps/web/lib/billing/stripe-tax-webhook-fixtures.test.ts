@@ -171,6 +171,8 @@ function fakeAdmin() {
   };
 }
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => fakeAdmin() }));
+// The sale record has its own tests (sale-records, sale-record-durability).
+vi.mock("@/lib/billing/sale-record-apply", () => ({ recordSaleFromEvent: vi.fn(async () => ({ kind: "skipped", reason: "test" })) }));
 vi.mock("@/lib/auth/superadmin", () => ({ isSuperadmin: vi.fn(async () => false) }));
 
 // ─── Not the subject: plan grants, operation bookkeeping, telemetry ─────────

@@ -348,7 +348,7 @@ async function proveTestTotal(page: Page): Promise<void> {
  * (the portal configuration decides; the app is not asked).
  */
 async function cancelInPortal(page: Page): Promise<"immediately" | "at_period_end" | "unknown"> {
-  await page.getByTestId("billing-portal-open").click();
+  await page.getByTestId("account-billing-status").getByTestId("billing-organization-portal-open").click();
   await page.waitForURL((u) => u.hostname === STRIPE_PORTAL_HOST, { timeout: 60_000 });
   await proveStripeTestMode(page, "portal");
   const cancelName = /^\s*cancel (plan|subscription)\s*$/i;
@@ -399,7 +399,7 @@ test("0 (7.4). precondition: the pilot organization has billing armed in Stripe 
   // A subscription an earlier failed run left behind: cancel it through the
   // same portal a person uses, so this run starts from the free plan.
   if (HOLDS_SUBSCRIPTION.includes(view.status)) {
-    const portal = page.getByTestId("billing-portal-open");
+    const portal = page.getByTestId("account-billing-status").getByTestId("billing-organization-portal-open");
     expect(
       await portal.isVisible().catch(() => false),
       `leftover_subscription: status=${view.status} and no portal to cancel it`,
@@ -491,7 +491,7 @@ test("3 (7.16, 7.18, 7.17). the webhook activates the plan; a second checkout is
   paidStatus = view.status;
   await expect(page.getByTestId("account-billing-plan"), "the paid plan is named").toContainText(PLAN_NAME);
   await expect(page.getByTestId("account-billing-order"), "no second order button while subscribed").toHaveCount(0);
-  await expect(page.getByTestId("billing-portal-open"), "the payer can manage the subscription").toBeVisible();
+  await expect(page.getByTestId("account-billing-status").getByTestId("billing-organization-portal-open"), "the payer can manage the subscription").toBeVisible();
 
   // 7.17 — the route itself refuses a second subscription for this organization
   // (admission reads only; no Stripe session is created on refusal).
@@ -535,7 +535,8 @@ test("6 (7.21, 7.15). other people never see or act on this organization's billi
     const { ctx, page } = await as(browser, "worker");
     const view = await openAccount(page);
     await expect(page.getByTestId("account-billing-plan"), "the worker sees no organization plan").toHaveCount(0);
-    await expect(page.getByTestId("billing-portal-open"), "the worker gets no portal").toHaveCount(0);
+    await expect(page.getByTestId("billing-portal-open"), "the worker gets no payer portal").toHaveCount(0);
+    await expect(page.getByTestId("billing-organization-portal-open"), "the worker gets no organization portal").toHaveCount(0);
     await expect(page.getByTestId("account-billing-order"), "the worker gets no order button").toHaveCount(0);
     const portal = (await (await page.request.post("/api/billing/portal")).json().catch(() => ({}))) as { ok?: boolean; reason?: string };
     const order = (await (

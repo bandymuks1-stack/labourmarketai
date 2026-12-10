@@ -17,6 +17,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { PERSON_ADDON_DISPLAY_PRICES } from "@/lib/commercial/person-addon-prices";
 import { BUSINESS_PLAN_KEY, DEFERRED_PLAN_KEYS, FREE_ORGANIZATION_PLAN_KEY, ORGANIZATION_PLAN_KEY, PREMIUM_PLAN_KEY, PRE_PAYMENT_PLANS, isSellablePlan } from "@/lib/billing/plans";
 
 const WEB = join(__dirname, "..", "..");
@@ -103,8 +104,20 @@ describe("Stripe price slots <-> code plans", () => {
     for (const k of DEFERRED_PLAN_KEYS) expect(Object.keys(DEFERRED_STRIPE_SLOTS)).toContain(k);
   });
 
+  // OI-197: one slot per approved add-on price, named after its slug.
+  const addOnSlots = Object.entries(PERSON_ADDON_DISPLAY_PRICES).flatMap(([slug, p]) =>
+    (p.yearlyCents === null ? ["month"] : ["month", "year"]).map(
+      (i) => [`${slug}:${i}`, `STRIPE_PRICE_${slug.toUpperCase()}_${i.toUpperCase()}LY`] as const,
+    ),
+  );
+
+  it("every person add-on price resolves to its own slot, and no other does", () => {
+    const cases = [...prices.matchAll(/case "([a-z_]+:(?:month|year))":\s*return env\.(STRIPE_PRICE_[A-Z_]+)/g)].map((m) => [m[1], m[2]]);
+    expect(cases.sort()).toEqual(addOnSlots.map((a) => [...a]).sort());
+  });
+
   it("every STRIPE_PRICE_* slot is declared in env.ts (schema + process.env) and documented in .env.example", () => {
-    const slots = [...Object.values(DEFERRED_STRIPE_SLOTS), ...Object.values(MAPPING).map((m) => m.stripeEnv).filter(Boolean)] as string[];
+    const slots = [...addOnSlots.map(([, s]) => s), ...Object.values(DEFERRED_STRIPE_SLOTS), ...Object.values(MAPPING).map((m) => m.stripeEnv).filter(Boolean)] as string[];
     for (const s of slots) {
       expect(envTs.split(s).length - 1, `${s} in env.ts`).toBeGreaterThanOrEqual(2);
       expect(envExample, `${s} in .env.example`).toContain(s);

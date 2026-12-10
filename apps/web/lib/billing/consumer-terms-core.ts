@@ -1,0 +1,129 @@
+/**
+ * CONSUMER purchase rules for person add-ons (OI-197) — PURE core. No IO.
+ *
+ * A person add-on is a distance contract with a consumer (Directive
+ * 2011/83/EU). Before an order the buyer gets the pre-contract information
+ * with the GROSS price, accepts the consumer terms, and, because the service
+ * starts at once, expressly asks for that start inside the withdrawal period
+ * (Art. 7(3)). The right of withdrawal itself is never waived here: 14 days.
+ *
+ * SWITCHED OFF. `CONSUMER_TERMS` is null until the lawyer-approved consumer
+ * text exists; every consumer order is then refused with
+ * `consumer_checkout_not_offered`. Publishing the text = filling this constant
+ * (slug, version, sha256, path) in the PR that publishes the page.
+ */
+import { personAddOnDisplayPrice } from "@/lib/commercial/person-addon-prices";
+import { PLATFORM_OPERATOR } from "@/lib/legal/entity-identity";
+
+export interface ConsumerTerms {
+  readonly slug: string;
+  readonly version: string;
+  readonly documentSha256: string;
+  readonly path: string;
+}
+
+/** The consumer terms in force. null = no consumer order is possible. */
+export const CONSUMER_TERMS: ConsumerTerms | null = null as ConsumerTerms | null;
+
+export type ConsumerRejectReason =
+  | "consumer_checkout_not_offered"
+  | "terms_not_accepted"
+  | "terms_version_stale"
+  | "immediate_start_required";
+
+export type ConsumerAcceptanceVerdict =
+  | { readonly ok: true; readonly terms: ConsumerTerms }
+  | { readonly ok: false; readonly status: number; readonly reason: ConsumerRejectReason };
+
+/** Server verdict on a consumer order. Only literal `true` counts as the request to start now. */
+export function evaluateConsumerAcceptance(input: {
+  readonly terms: ConsumerTerms | null;
+  readonly acceptedTermsVersion?: string | null;
+  readonly immediateStartRequested?: unknown;
+}): ConsumerAcceptanceVerdict {
+  if (!input.terms) return { ok: false, status: 403, reason: "consumer_checkout_not_offered" };
+  if (!input.acceptedTermsVersion) return { ok: false, status: 400, reason: "terms_not_accepted" };
+  if (input.acceptedTermsVersion !== input.terms.version) {
+    return { ok: false, status: 409, reason: "terms_version_stale" };
+  }
+  if (input.immediateStartRequested !== true) {
+    return { ok: false, status: 400, reason: "immediate_start_required" };
+  }
+  return { ok: true, terms: input.terms };
+}
+
+export type AddOnInterval = "month" | "year";
+
+/** The approved gross price of an add-on for one interval; null = not sold that way. */
+export function personAddOnGrossCents(slug: string, interval: AddOnInterval): number | null {
+  const p = personAddOnDisplayPrice(slug);
+  if (!p) return null;
+  return interval === "year" ? p.yearlyCents : p.monthlyCents;
+}
+
+export const WITHDRAWAL_PERIOD_DAYS = 14;
+
+/**
+ * The last moment to withdraw: 14 days, not counting the day of the contract,
+ * until the end of the last day (Regulation 1182/71 Art. 3). A period ending
+ * on a Saturday or Sunday runs to Monday. UTC days; public holidays are not
+ * known here, so support must read a holiday in the buyer's favour.
+ */
+export function withdrawalDeadline(contractAt: Date): Date {
+  const d = new Date(
+    Date.UTC(contractAt.getUTCFullYear(), contractAt.getUTCMonth(), contractAt.getUTCDate() + WITHDRAWAL_PERIOD_DAYS, 23, 59, 59),
+  );
+  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() + 1);
+  return d;
+}
+
+export interface PersonAddOnPreContract {
+  /** The contracting seller: PLATFORM_OPERATOR only, never the IP owner. */
+  readonly seller: typeof PLATFORM_OPERATOR;
+  readonly slug: string;
+  readonly currency: "EUR";
+  /** The total the buyer pays per interval, VAT included. */
+  readonly grossCents: number;
+  readonly vat: "included";
+  readonly interval: AddOnInterval;
+  readonly renewsAutomatically: true;
+  readonly withdrawalDays: number;
+}
+
+/** What must be shown right before the order button; null = there is nothing to sell. */
+export function personAddOnPreContract(slug: string, interval: AddOnInterval): PersonAddOnPreContract | null {
+  const grossCents = personAddOnGrossCents(slug, interval);
+  if (grossCents === null) return null;
+  return {
+    seller: PLATFORM_OPERATOR,
+    slug,
+    currency: "EUR",
+    grossCents,
+    vat: "included",
+    interval,
+    renewsAutomatically: true,
+    withdrawalDays: WITHDRAWAL_PERIOD_DAYS,
+  };
+}
+
+/** Does the configured provider price charge exactly the gross price shown? Absent facts never pass. */
+export function consumerPriceMatches(
+  expected: { readonly grossCents: number; readonly interval: AddOnInterval },
+  observed: {
+    readonly unitAmountCents: number | null;
+    readonly currency: string | null;
+    readonly interval: string | null;
+    readonly intervalCount: number | null;
+    readonly taxBehavior: string | null;
+    readonly active: boolean;
+  },
+): boolean {
+  return (
+    observed.active === true &&
+    observed.unitAmountCents === expected.grossCents &&
+    (observed.currency ?? "").toLowerCase() === "eur" &&
+    observed.interval === expected.interval &&
+    observed.intervalCount === 1 &&
+    observed.taxBehavior === "inclusive"
+  );
+}

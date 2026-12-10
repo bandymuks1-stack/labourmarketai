@@ -579,6 +579,10 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       // member list from them). Scoped by the organization their OWN
       // invitation names; returns a number, never a row; writes nothing;
       // touches no chat table. CHAT_VISIBILITY_AUDIT.md row.
+      // 2026-12-10 (OI-197): READ-ONLY chargeback-hold read for the caller's OWN
+      // add-ons (dispute-state.ts, the same read effective-entitlements makes).
+      // Runs only with BILLING_PERSON_ENABLED on (off). No chat table.
+      "lib/billing/person-ai-allowance.ts",
       "lib/billing/plan-caps-gate.ts",
       // 2026-12-10 (cancel self-service): READ-ONLY billing_subscriptions,
       // because their RLS shows a row only to the PAYER and any billing
@@ -588,6 +592,11 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       // Writes nothing; touches no chat table.
       "lib/billing/portal-customer.ts",
       "lib/billing/reconcile.ts",
+      // 2026-12-09 (owner decision, SELLER_AND_VAT): the sale-record store.
+      // Writes ONLY billing_sale_records (append-only: SELECT + INSERT) from the
+      // signed webhook, which has no user session, and reads the same table for
+      // the OSS running total. No chat table, nothing outbound.
+      "lib/billing/sale-record-store.ts",
       "lib/billing/subscription-store.ts",
       // 2026-10-23 (Stripe Tax, owner order): the tax evidence store. Writes
       // ONLY billing_tax_evidence from the signed webhook (no user session) —
@@ -631,6 +640,10 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       "lib/lmc/compensation.ts",
       "lib/lmc/wallet.ts",
       "lib/notifications/event-emitters.ts",
+      // 2026-12-10 (OI-197): READ-ONLY chargeback-hold read for the caller's OWN
+      // add-ons (dispute-state.ts, the same read effective-entitlements makes).
+      // Runs only with BILLING_PERSON_ENABLED on (off). No chat table.
+      "lib/person-addons/cv-translation.ts",
       "lib/profile/avatar.ts",
       "lib/sales/lead-intake.ts",
       "lib/supply-bridge/feed-source.ts",

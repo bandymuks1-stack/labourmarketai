@@ -11678,7 +11678,17 @@
     "graceNotice": "The last payment failed — the subscription is in a grace period until it is retried.",
     "endsOn": "Cancelled — the plan stays active until {date} and will not renew.",
     "endsAtPeriodEnd": "Cancelled — the plan stays active until the end of the paid period and will not renew.",
+    "cancelOwn": {
+      "open": "Cancel subscription {plan}",
+      "confirm": "Confirm cancellation",
+      "keep": "Keep it",
+      "working": "Cancelling…",
+      "done": "Cancelled. It ends at the end of the paid period.",
+      "error": "Could not cancel. Try again in a few minutes.",
+      "hint": "You started this subscription. It stays active until the end of the paid period."
+    },
     "manage": {
+      "personalOpen": "Payment methods and invoices for personal purchases",
       "open": "Manage subscription",
       "opening": "Opening…",
       "error": "Could not open the billing portal",

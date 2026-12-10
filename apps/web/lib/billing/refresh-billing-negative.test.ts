@@ -9,7 +9,7 @@ const cfg = vi.hoisted(() => ({ state: "stripe_test" as string, testMode: true }
 vi.mock("@/lib/billing/config", () => ({ getBillingConfig: () => cfg }));
 vi.mock("@/lib/billing/provider", () => ({ getBillingProvider: vi.fn() }));
 vi.mock("@/lib/billing/billing-subject", () => ({ resolveBillingSubject: vi.fn() }));
-vi.mock("@/lib/billing/customer-store", () => ({ findBillingCustomer: vi.fn() }));
+vi.mock("@/lib/billing/customer-store", () => ({ findBillingCustomer: vi.fn(), findSubjectBillingCustomer: vi.fn(async () => ({ status: "absent" })) }));
 vi.mock("@/lib/billing/subscription-store", () => ({
   findScopedSubscription: vi.fn(),
   hasRecentUserRefreshForSubject: vi.fn(),

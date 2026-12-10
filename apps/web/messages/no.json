@@ -2676,6 +2676,18 @@
     "open": "Åpne i Waze"
   },
   "accountBilling": {
+    "manage": {
+      "personalOpen": "Betalingsmåter og fakturaer for private kjøp"
+    },
+    "cancelOwn": {
+      "open": "Si opp abonnementet {plan}",
+      "confirm": "Bekreft oppsigelsen",
+      "keep": "Behold",
+      "working": "Sier opp…",
+      "done": "Oppsagt. Abonnementet avsluttes når den betalte perioden er over.",
+      "error": "Kunne ikke si opp. Prøv igjen om noen minutter.",
+      "hint": "Du startet dette abonnementet. Det gjelder til slutten av den betalte perioden."
+    },
     "ordersClosed": "Nye betalte bestillinger og planbytter er ikke åpne ennå: vilkårene for betalte tjenester er ikke publisert. Ingenting belastes.",
     "invoices": {
       "title": "Fakturaer",

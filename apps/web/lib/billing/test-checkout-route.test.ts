@@ -48,11 +48,11 @@ vi.mock("@/lib/legal/paid-terms", () => ({
   isPaidTermsPublished: () => termsPublished.on,
   paidOrdersOpen: (c: { testMode: boolean }) => c.testMode || termsPublished.on,
 }));
-vi.mock("@/lib/billing/prices", () => ({ testPriceIdFor: (k: string) => (k === "company_pilot" ? "price_SERVER" : null) }));
+vi.mock("@/lib/billing/prices", () => ({ personAddOnPriceIdFor: () => "price_ADDON", testPriceIdFor: (k: string) => (k === "company_pilot" ? "price_SERVER" : null) }));
 vi.mock("@/lib/billing/billing-subject", () => ({
   resolveBillingSubject: vi.fn(async () => ({ subject: { type: "organization", id: "org-1" }, payerProfileId: "user-1", billingAuthority: true, role: "owner" })),
 }));
-vi.mock("@/lib/billing/customer-store", () => ({ ensureBillingCustomer: vi.fn(async () => ({ ok: true, customerId: "cus_1" })) }));
+vi.mock("@/lib/billing/customer-store", () => ({ ensureBillingCustomer: vi.fn(async () => ({ ok: true, customerId: "cus_1" })), ensureSubjectBillingCustomer: vi.fn(async () => ({ ok: true, customerId: "cus_1" })) }));
 vi.mock("@/lib/billing/provider", () => ({ getBillingProvider: vi.fn() }));
 const plansRead = vi.hoisted(() => ({
   rows: [{ slug: "business", name_lt: null, name_en: null, price_eur_monthly: 95 }] as
@@ -71,7 +71,7 @@ vi.mock("@/lib/billing/checkout-operations-store", () => ({
 
 import { getBillingProvider } from "@/lib/billing/provider";
 import { admitCheckout } from "@/lib/billing/checkout-admission";
-import { ensureBillingCustomer } from "@/lib/billing/customer-store";
+import { ensureBillingCustomer, ensureSubjectBillingCustomer } from "@/lib/billing/customer-store";
 import {
   attachProviderSession,
   findOpenCheckoutForOtherPlan,
@@ -496,5 +496,65 @@ describe("pre-charge price check (FN-7.15) — refuse BEFORE the charge, write n
       expect(retrievePrice).not.toHaveBeenCalled();
       expectNothingWritten();
     }
+  });
+});
+
+describe("the switch to the organization's own customer (20261209210000)", () => {
+  const resume = vi.fn();
+  const withResume = () =>
+    vi.mocked(getBillingProvider).mockResolvedValue({
+      id: "stripe_live", active: true, createCheckoutSession: createSession, retrievePrice, resumeCheckoutSession: resume,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any);
+  const orgCustomer = vi.mocked(ensureSubjectBillingCustomer);
+  beforeEach(() => {
+    resume.mockReset();
+    withResume();
+  });
+
+  it("deployed, not applied: the payer's customer, exactly as before; the sale goes through", async () => {
+    orgCustomer.mockResolvedValueOnce({ ok: false, reason: "needs-migration" });
+    vi.mocked(ensureBillingCustomer).mockResolvedValueOnce({ ok: true, customerId: "cus_payer" });
+    expect((await post({ planKey: "company_pilot" })).status).toBe(200);
+    expect(createSession.mock.calls[0][0]).toMatchObject({ providerCustomerId: "cus_payer" });
+  });
+
+  it("applied: the organization's customer, and the payer's is not touched", async () => {
+    orgCustomer.mockResolvedValueOnce({ ok: true, customerId: "cus_org" });
+    expect((await post({ planKey: "company_pilot" })).status).toBe(200);
+    expect(createSession.mock.calls[0][0]).toMatchObject({ providerCustomerId: "cus_org" });
+    expect(vi.mocked(ensureBillingCustomer)).not.toHaveBeenCalled();
+  });
+
+  it("a checkout opened before the switch: its own session again, never a second one", async () => {
+    open.mockResolvedValue({ kind: "reused", operation: { ...OP, providerSessionId: "cs_old" } });
+    resume.mockResolvedValue({ ok: true, state: "open", url: "https://checkout.stripe.com/c/old" });
+    const res = await post({ planKey: "company_pilot" });
+    expect(await res.json()).toMatchObject({ ok: true, reused: true, url: "https://checkout.stripe.com/c/old" });
+    expect(createSession).not.toHaveBeenCalled();
+    resume.mockResolvedValue({ ok: true, state: "complete" });
+    const paid = await post({ planKey: "company_pilot" });
+    expect(paid.status).toBe(409);
+    expect((await paid.json()).reason).toBe("subscription_exists");
+    expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it("its session id is not stored yet: the SAME key with the first attempt's customer, the operation stays open", async () => {
+    open.mockResolvedValue({ kind: "reused", operation: OP });
+    orgCustomer.mockResolvedValueOnce({ ok: true, customerId: "cus_org" });
+    vi.mocked(ensureBillingCustomer).mockResolvedValueOnce({ ok: true, customerId: "cus_payer" });
+    createSession.mockResolvedValueOnce({ ok: false, reason: "key reused", idempotencyMismatch: true });
+    expect((await post({ planKey: "company_pilot" })).status).toBe(200);
+    expect(createSession.mock.calls.map((c) => [c[0].providerCustomerId, c[0].idempotencyKey])).toEqual([
+      ["cus_org", OP.idempotencyKey], ["cus_payer", OP.idempotencyKey],
+    ]);
+    expect(markCheckoutOperationFailed).not.toHaveBeenCalled();
+  });
+
+  it("an ordinary refusal is not retried with another customer", async () => {
+    open.mockResolvedValue({ kind: "reused", operation: OP });
+    createSession.mockResolvedValueOnce({ ok: false, reason: "card_error" });
+    expect((await post({ planKey: "company_pilot" })).status).toBe(400);
+    expect(createSession).toHaveBeenCalledTimes(1);
   });
 });

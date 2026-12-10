@@ -22,6 +22,7 @@ import type {
   ListCustomerInvoicesResult,
   ListSubscriptionsResult,
   RetrieveChargeCustomerResult,
+  RetrievePaymentLocationResult,
   RetrieveRawSubscriptionResult,
   RetrievePriceResult,
   PortalSessionInput,
@@ -79,6 +80,11 @@ function isPermissionError(e: unknown): boolean {
   if (!e || typeof e !== "object") return false;
   const o = e as { statusCode?: unknown; type?: unknown };
   return o.statusCode === 403 || o.type === "StripePermissionError";
+}
+
+/** The idempotency key was first used with different parameters. */
+function isIdempotencyMismatch(e: unknown): boolean {
+  return Boolean(e && typeof e === "object" && (e as { type?: unknown }).type === "StripeIdempotencyError");
 }
 
 /** 429 / 5xx / connection-level failures are transient; everything else is not. */
@@ -145,6 +151,47 @@ export function createStripeProvider(): BillingProvider {
           ...(input.metadata ?? { plan_key: input.planKey }),
           ...environmentStamp,
         };
+        // OI-197 step 9: a ONE-TIME purchase (a person's add-on whose catalogue
+        // billing is "one_time"). Its own parameter set; the subscription
+        // session below is untouched and stays the default for every caller
+        // that sends no mode (every organization plan).
+        if (input.mode === "payment") {
+          // A one-time payment has no subscription and therefore no trial.
+          if (typeof input.trialPeriodDays === "number" && input.trialPeriodDays > 0) {
+            return { ok: false, reason: "trial_not_allowed_for_one_time" };
+          }
+          const session = await client().checkout.sessions.create(
+            {
+              mode: "payment",
+              line_items: [{ price: input.priceId, quantity: 1 }],
+              client_reference_id: input.clientReferenceId,
+              customer: input.providerCustomerId ?? undefined,
+              customer_email: input.providerCustomerId
+                ? undefined
+                : (input.customerEmail ?? undefined),
+              // Without a stored customer, Stripe must still create one so the
+              // refund / dispute of this payment links to a customer.
+              ...(input.providerCustomerId ? {} : { customer_creation: "always" as const }),
+              success_url: input.successUrl,
+              cancel_url: input.cancelUrl,
+              automatic_tax: { enabled: true },
+              billing_address_collection: "required",
+              ...(input.buyerType === "consumer" ? {} : { tax_id_collection: { enabled: true } }),
+              ...(input.providerCustomerId
+                ? { customer_update: { address: "auto", name: "auto" } }
+                : {}),
+              metadata,
+              // The same canonical metadata on the payment (refund / dispute
+              // forensics) and on the post-payment invoice (the receipt).
+              payment_intent_data: { metadata },
+              invoice_creation: { enabled: true, invoice_data: { metadata } },
+              ...(input.expiresAt ? { expires_at: input.expiresAt } : {}),
+            },
+            input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : undefined,
+          );
+          if (!session.url) return { ok: false, reason: "no_session_url" };
+          return { ok: true, url: session.url, sessionId: session.id, testMode };
+        }
         // 14-day trial (owner decision): the hosted page must say that the card
         // is charged the price after the trial. The figure is READ from the
         // Stripe price that will bill — if it cannot be read, no trial session
@@ -200,7 +247,9 @@ export function createStripeProvider(): BillingProvider {
             // computation; a reused customer must allow Stripe to store it.
             automatic_tax: { enabled: true },
             billing_address_collection: "required",
-            tax_id_collection: { enabled: true },
+            // OI-197: a consumer (B2C) has no VAT id to collect; every
+            // business checkout (no buyerType) keeps collecting it.
+            ...(input.buyerType === "consumer" ? {} : { tax_id_collection: { enabled: true } }),
             ...(input.providerCustomerId
               ? { customer_update: { address: "auto", name: "auto" } }
               : {}),
@@ -229,6 +278,80 @@ export function createStripeProvider(): BillingProvider {
         if (!session.url) return { ok: false, reason: "no_session_url" };
         return { ok: true, url: session.url, sessionId: session.id, testMode };
       } catch (e) {
+        return { ok: false, reason: reasonFrom(e), ...(isIdempotencyMismatch(e) ? { idempotencyMismatch: true } : {}) };
+      }
+    },
+
+    async resumeCheckoutSession(sessionId: string) {
+      try {
+        const session = await client().checkout.sessions.retrieve(sessionId, {}, { timeout: 8000, maxNetworkRetries: 1 });
+        if (session.status === "open" && session.url) return { ok: true as const, state: "open" as const, url: session.url };
+        return { ok: true as const, state: session.status === "complete" ? ("complete" as const) : ("expired" as const) };
+      } catch (e) {
+        return { ok: false as const, reason: reasonFrom(e) };
+      }
+    },
+
+    async cancelSubscriptionAtPeriodEnd(providerSubscriptionId: string) {
+      try {
+        const stripe = client();
+        const sub = await stripe.subscriptions.retrieve(providerSubscriptionId);
+        if (sub.status === "canceled" || sub.cancel_at_period_end) return { ok: true as const };
+        // Once per subscription: what a manager resumed afterwards stays theirs.
+        if (sub.metadata?.starter_cancelled === "1") return { ok: false as const, reason: "already_cancelled_once" };
+        // A scheduled downgrade owns the subscription's end: release it first.
+        const scheduleId = typeof sub.schedule === "string" ? sub.schedule : (sub.schedule?.id ?? null);
+        if (scheduleId) await stripe.subscriptionSchedules.release(scheduleId);
+        await stripe.subscriptions.update(sub.id, { cancel_at_period_end: true, metadata: { starter_cancelled: "1" } });
+        return { ok: true as const };
+      } catch (e) {
+        return { ok: false as const, reason: reasonFrom(e) };
+      }
+    },
+
+    async retrieveCustomerContact(customerId: string) {
+      try {
+        const c = await client().customers.retrieve(customerId, {}, { timeout: 8000, maxNetworkRetries: 1 });
+        if (c.deleted) return { ok: false as const, reason: "customer_deleted" };
+        return { ok: true as const, email: c.email ?? null, metadata: { ...(c.metadata ?? {}) } };
+      } catch (e) {
+        return { ok: false as const, reason: reasonFrom(e) };
+      }
+    },
+
+    async updateCustomerContact(input: { customerId: string; email: string; contactId: string }) {
+      try {
+        await client().customers.update(
+          input.customerId,
+          {
+            email: input.email,
+            metadata: { billing_contact_id: input.contactId, billing_contact_email: input.email },
+          },
+          { timeout: 8000, maxNetworkRetries: 1 },
+        );
+        return { ok: true };
+      } catch {
+        return { ok: false };
+      }
+    },
+
+    async listPaidInvoices(input: { createdSinceUnix: number; startingAfter?: string }): Promise<ListCustomerInvoicesResult> {
+      try {
+        const page = await client().invoices.list(
+          {
+            status: "paid",
+            created: { gte: input.createdSinceUnix },
+            limit: 100,
+            ...(input.startingAfter ? { starting_after: input.startingAfter } : {}),
+          },
+          { timeout: 15000, maxNetworkRetries: 1 },
+        );
+        return {
+          ok: true,
+          invoices: page.data.map((inv) => inv as unknown as Record<string, unknown>),
+          hasMore: page.has_more === true,
+        };
+      } catch (e) {
         return { ok: false, reason: reasonFrom(e) };
       }
     },
@@ -243,7 +366,8 @@ export function createStripeProvider(): BillingProvider {
             metadata: { ...input.metadata, ...environmentStamp },
           },
           // One customer per profile — a retry must not mint a second one.
-          { idempotencyKey: `cus1_${input.ownerId}` },
+          // A per-subject customer (OI-197 step 7) brings its own key.
+          { idempotencyKey: input.idempotencyKey ?? `cus1_${input.ownerId}` },
         );
         return { ok: true, customerId: customer.id, testMode };
       } catch (e) {
@@ -556,6 +680,21 @@ export function createStripeProvider(): BillingProvider {
       } catch (e) {
         if (isResourceMissing(e)) return { ok: true, customerId: null };
         return { ok: false, reason: reasonFrom(e), retryable: isTransient(e) };
+      }
+    },
+
+    // READ-ONLY (sale records): the card issuer country of the payment's
+    // latest charge — the second location proof next to the billing address.
+    async retrievePaymentLocation(paymentIntentId: string): Promise<RetrievePaymentLocationResult> {
+      try {
+        const pi = await client().paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge"] });
+        const charge = pi.latest_charge && typeof pi.latest_charge === "object" ? pi.latest_charge : null;
+        const cardCountry = charge?.payment_method_details?.card?.country ?? null;
+        const chargeId = typeof pi.latest_charge === "string" ? pi.latest_charge : charge?.id ?? null;
+        return { ok: true, chargeId, cardCountry: cardCountry ? cardCountry.toUpperCase() : null };
+      } catch (e) {
+        if (isResourceMissing(e)) return { ok: true, chargeId: null, cardCountry: null };
+        return { ok: false, reason: reasonFrom(e) };
       }
     },
   };

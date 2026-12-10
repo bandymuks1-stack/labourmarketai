@@ -103,7 +103,9 @@ const PAGE_ROWS = 1000;
 /** How long one instance trusts its month total before reading the ledger again. */
 export const RESYNC_MS = 5 * 60 * 1000;
 
-function centsOf(cost: Record<string, unknown> | null): number {
+/** One ledger row's spend in EUR cents: actual, else estimate, else 0.
+ *  Shared with the per-person AI allowance meter (lib/billing/person-ai-allowance). */
+export function centsOf(cost: Record<string, unknown> | null): number {
   const actual = cost?.["actualCents"];
   if (typeof actual === "number" && Number.isFinite(actual)) return actual;
   const estimated = cost?.["estimatedCents"];

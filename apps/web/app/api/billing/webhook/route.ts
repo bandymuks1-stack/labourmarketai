@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 
 import { getBillingProvider } from "@/lib/billing/provider";
 import { billingStripeTaxEnabled, getBillingConfig } from "@/lib/billing/config";
@@ -20,9 +20,15 @@ import {
 } from "@/lib/billing/subscription-store";
 import {
   applyCheckoutLink,
+  applyOneTimeAddOn,
   applyPilotPass,
   applyRawSubscriptionObject,
 } from "@/lib/billing/apply-subscription-snapshot";
+import { endOneTimePurchaseByPaymentIntent } from "@/lib/billing/subscription-store";
+import { decideOneTimeRefund, ONE_TIME_ID_PREFIX, parseOneTimeAddOnGrant } from "@/lib/billing/purchase-kind-core";
+import { syncOrganizationCustomerEmail } from "@/lib/billing/customer-store";
+import { runSaleBackfill } from "@/lib/billing/sale-record-backfill";
+import { recordSaleFromEvent } from "@/lib/billing/sale-record-apply";
 import {
   invoiceBillingReason,
   invoiceHadPayment,
@@ -143,6 +149,31 @@ export async function POST(req: Request) {
   // state change arrives via the customer.subscription.* / invoice.* events
   // this route already applies conservatively. See webhook-core RECORD_ONLY.
   if (isRecordOnlyEventType(event.type)) {
+    // OI-197 step 9: a FULL refund ends a person's ONE-TIME purchase (consumer
+    // terms). The store matches only kind = 'one_time' rows of a person, so a
+    // refund of any subscription invoice — every organization plan — changes
+    // no state, as before. A store failure keeps the event open (Stripe retries).
+    if (event.type === "charge.refunded") {
+      const refund = decideOneTimeRefund(summary);
+      if (refund.end) {
+        let ended: string;
+        try {
+          ended = await endOneTimePurchaseByPaymentIntent({
+            paymentIntentId: refund.paymentIntentId,
+            event: { id: event.id, created },
+          });
+        } catch (e) {
+          ended = e instanceof Error ? e.message : "process_error";
+        }
+        if (ended !== "ok") {
+          await markWebhookFailed(event.id, ended);
+          return NextResponse.json(
+            { ok: false, received: true, processed: false, reason: ended },
+            { status: ended === "needs-migration" ? 200 : 500 },
+          );
+        }
+      }
+    }
     // OI-190: the dispute notice (opened / won / lost) to the organization's
     // billing contact. The record above IS the hold (dispute-state reads it);
     // the e-mail never decides the outcome and never fails the event.
@@ -160,6 +191,8 @@ export async function POST(req: Request) {
   let funnelTrialStarted = false;
   // S1: a second paid organization subscription linked → operator review.
   let reviewNote: string | null = null;
+  // A paid event no sale record could be built from → operator review.
+  let saleNote: string | null = null;
   // The subscription this event is about, when it may carry a paid state.
   let settleId: string | null = null;
   try {
@@ -172,7 +205,22 @@ export async function POST(req: Request) {
         evidence: { id: event.id, created },
       });
       if (pass !== null) result = pass;
-      const linked = pass !== null ? null : await applyCheckoutLink(event.object, {
+      // OI-197 step 9: a person's paid ONE-TIME add-on session (payment mode,
+      // marked one_time, no organization). Every subscription session — every
+      // organization plan — fails the PURE parse, never reaches the store, and
+      // is linked below exactly as before.
+      const oneTime = pass !== null || !parseOneTimeAddOnGrant(event.object, created) ? null : await applyOneTimeAddOn(event.object, {
+        testMode: event.testMode,
+        evidence: { id: event.id, created },
+      });
+      if (oneTime !== null) {
+        result = oneTime;
+        const sessionId = typeof event.object.id === "string" ? event.object.id : null;
+        if (sessionId && (oneTime === "ok" || oneTime === "stale-event")) {
+          await completeCheckoutOperationBySession({ sessionId, providerSubscriptionId: `${ONE_TIME_ID_PREFIX}${sessionId}` });
+        }
+      }
+      const linked = pass !== null || oneTime !== null ? null : await applyCheckoutLink(event.object, {
         testMode: event.testMode,
         evidence: { id: event.id, created },
       });
@@ -261,6 +309,48 @@ export async function POST(req: Request) {
     // "stale-event" (billing safety v1): the event is OLDER than the one that
     // last moved the row, or the row is terminal — skipped ON PURPOSE and
     // acknowledged as processed, so a replay does not re-apply it either.
+    // Sale record (owner decision 2026-12-09, SELLER_AND_VAT): a paid invoice
+    // or a paid one-time session becomes one append-only VAT record. The plan
+    // itself is already applied above. A record that could not be stored keeps
+    // the event open and answers 500, so Stripe delivers it again (the apply
+    // is idempotent). Until the table exists nothing fails: those sales are
+    // read back from Stripe later (sale-record-backfill). A stale event is
+    // still a payment that happened.
+    if (event.type === "invoice.paid" || event.type === "checkout.session.completed") {
+      let saleFailed = false;
+      try {
+        const sale = await recordSaleFromEvent(event, provider);
+        if (sale.kind === "recorded" && sale.result !== "ok" && sale.result !== "duplicate") {
+          console.error("[billing/webhook] sale record not stored", { type: event.type, result: sale.result });
+          saleFailed = sale.result === "error";
+        }
+        if (sale.kind === "skipped" && (sale.reason === "unparsed" || sale.reason === "unlinked")) {
+          console.error("[billing/webhook] paid event without a sale record", { eventId: event.id, reason: sale.reason });
+          saleNote = `sale_record_${sale.reason}`;
+        }
+        if (sale.kind === "recorded" && sale.ossCrossed) {
+          console.warn("[billing/webhook] OSS running total crossed", { threshold: sale.ossCrossed, testMode: event.testMode });
+        }
+        if (sale.kind === "recorded" && sale.result === "ok") {
+          // Any earlier sale still without its record: after the answer.
+          try {
+            after(() => runSaleBackfill(provider, { testMode: event.testMode }));
+          } catch {
+            // Outside a request there is no "after"; the sweep does it.
+          }
+        }
+      } catch (e) {
+        saleFailed = true;
+        console.error("[billing/webhook] sale record failed", { type: event.type, error: e instanceof Error ? e.message : "error" });
+      }
+      if (saleFailed) {
+        await markWebhookFailed(event.id, "sale_record_not_stored");
+        return NextResponse.json(
+          { ok: false, received: true, processed: false, reason: "sale_record_not_stored" },
+          { status: 500 },
+        );
+      }
+    }
     if (shouldEmitBillingFunnel(result, event.testMode)) {
       // Fire-and-forget; a lost telemetry row never fails the webhook. No
       // ids, amounts or customer data in the payload.
@@ -295,7 +385,13 @@ export async function POST(req: Request) {
     // (never "stale-event", never a duplicate: the event-id record is the
     // idempotency key). The send never fails the webhook.
     if (result === "ok") {
-      const notice = billingNoticeFor(event.type, event.object, summary, event.previousAttributes ?? null);
+      let notice = billingNoticeFor(event.type, event.object, summary, event.previousAttributes ?? null);
+      // An organization's Stripe customer must not keep the e-mail of someone
+      // who no longer manages its billing: corrected before the notice goes.
+      if (notice && event.type.startsWith("invoice.") && typeof event.object.customer === "string") {
+        const contact = await syncOrganizationCustomerEmail({ customerId: event.object.customer });
+        if (contact) notice = { ...notice, billingEmail: contact };
+      }
       if (notice) await sendBillingNotice(notice, { testMode: event.testMode, eventId: event.id });
     }
     if (reviewNote) {
@@ -307,6 +403,11 @@ export async function POST(req: Request) {
         eventId: event.id,
       });
       return NextResponse.json({ ok: true, received: true, processed: true, result, review: "second_paid_organization_subscription" });
+    }
+    if (saleNote) {
+      await markWebhookProcessed(event.id);
+      await markWebhookReview(event.id, saleNote);
+      return NextResponse.json({ ok: true, received: true, processed: true, result, review: saleNote });
     }
     await markWebhookProcessed(event.id);
     return NextResponse.json({ ok: true, received: true, processed: true, result });

@@ -30,6 +30,9 @@ vi.mock("@/lib/billing/subscription-store", () => ({
   markWebhookFailed: vi.fn(),
   upsertSubscription: vi.fn(),
   applyInvoicePayment: vi.fn(),
+  // OI-197: a full refund ends a person ONE-TIME purchase only; for every
+  // other refund (every organization plan) the store matches no row: "ok".
+  endOneTimePurchaseByPaymentIntent: vi.fn(async () => "ok"),
   readSubscriptionState: vi.fn(async () => ({ status: "none" })),
 }));
 // Billing safety v1: the route also books the server-side checkout operation

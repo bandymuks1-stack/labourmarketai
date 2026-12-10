@@ -11678,7 +11678,17 @@
     "graceNotice": "Ostatnia płatność nie powiodła się — subskrypcja jest w okresie karencji do czasu ponowienia próby.",
     "endsOn": "Anulowano — plan pozostaje aktywny do {date} i nie zostanie odnowiony.",
     "endsAtPeriodEnd": "Anulowano — plan pozostaje aktywny do końca opłaconego okresu i nie zostanie odnowiony.",
+    "cancelOwn": {
+      "open": "Anuluj subskrypcję {plan}",
+      "confirm": "Potwierdź anulowanie",
+      "keep": "Zachowaj",
+      "working": "Anulowanie…",
+      "done": "Anulowano. Subskrypcja zakończy się z końcem opłaconego okresu.",
+      "error": "Nie udało się anulować. Proszę spróbować za kilka minut.",
+      "hint": "Subskrypcja rozpoczęta z tego konta. Działa do końca opłaconego okresu."
+    },
     "manage": {
+      "personalOpen": "Metody płatności i faktury za zakupy prywatne",
       "open": "Zarządzaj subskrypcją",
       "opening": "Otwieranie…",
       "error": "Nie udało się otworzyć portalu rozliczeniowego",
