@@ -1,0 +1,194 @@
+/**
+ * POST /api/billing/portal — any authorised billing manager of the
+ * organization reaches ITS subscription, whoever paid; a former member and a
+ * member without billing authority never do. Real route + real
+ * portal-customer; session, workspace, stores and provider are fakes.
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+type Row = {
+  provider_customer_id: string;
+  provider_subscription_id: string;
+  status: string;
+  organization_id: string | null;
+  origin_organization_id?: string | null;
+  owner_id: string;
+  test_mode: boolean;
+};
+
+const s = vi.hoisted(() => ({
+  user: { id: "u-manager" } as { id: string } | null,
+  config: { state: "stripe_live", testMode: false } as Record<string, unknown>,
+  subject: null as unknown,
+  ownCustomer: { status: "absent" } as unknown,
+  rows: [] as unknown[],
+  readError: null as { code: string } | null,
+  roles: {} as Record<string, string>,
+  opened: [] as string[],
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({ auth: { getUser: async () => ({ data: { user: s.user } }) } }),
+}));
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({
+    from() {
+      const f: Record<string, unknown> = {};
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const b: any = {
+        select: () => b,
+        eq: (c: string, v: unknown) => (c === "provider" ? b : ((f[c] = v), b)),
+        order: () => b,
+        limit: async () =>
+          s.readError
+            ? { data: null, error: s.readError }
+            : { data: (s.rows as Record<string, unknown>[]).filter((r) => Object.entries(f).every(([k, v]) => r[k] === v)), error: null },
+      };
+      return b;
+    },
+  }),
+}));
+vi.mock("@/lib/billing/config", () => ({ getBillingConfig: () => s.config }));
+vi.mock("@/lib/billing/billing-subject", () => ({ resolveBillingSubject: async () => s.subject }));
+vi.mock("@/lib/billing/customer-store", () => ({ findBillingCustomer: async () => s.ownCustomer }));
+vi.mock("@/lib/company/active-organization", () => ({
+  getWorkspaceContext: async () => ({ activeWorkspaceId: "personal", workspaces: [] }),
+}));
+vi.mock("@/lib/company/employer-company-context", () => ({
+  resolveEmployerCompanyCore: async (_c: unknown, w: { activeWorkspaceId: string }) =>
+    s.roles[w.activeWorkspaceId]
+      ? { kind: "ok", organizationId: w.activeWorkspaceId, role: s.roles[w.activeWorkspaceId] }
+      : { kind: "unavailable", reason: "not-a-member" },
+}));
+vi.mock("@/lib/billing/provider", () => ({
+  getBillingProvider: async () => ({
+    createPortalSession: async ({ customerId }: { customerId: string }) => {
+      s.opened.push(customerId);
+      return { ok: true, url: "https://portal.example.test" };
+    },
+  }),
+}));
+vi.mock("@/lib/mcp/public-origin", () => ({ requestPublicOrigin: () => "https://app.example.test" }));
+
+import { POST } from "@/app/api/billing/portal/route";
+
+const row = (over: Partial<Row> = {}): Row => ({
+  provider_customer_id: "cus_payer",
+  provider_subscription_id: "sub_1",
+  status: "active",
+  organization_id: "org-1",
+  origin_organization_id: null,
+  owner_id: "u-payer",
+  test_mode: false,
+  ...over,
+});
+const acting = (id: string, billingAuthority = true) => ({ subject: { type: "organization", id }, payerProfileId: s.user?.id, billingAuthority });
+const personal = () => ({ subject: { type: "profile", id: s.user?.id }, payerProfileId: s.user?.id, billingAuthority: true });
+
+async function post() {
+  const res = await POST(new Request("http://localhost/api/billing/portal", { method: "POST", body: JSON.stringify({ customerId: "cus_evil" }) }));
+  return { status: res.status, body: await res.json() };
+}
+
+beforeEach(() => {
+  s.user = { id: "u-manager" };
+  s.config = { state: "stripe_live", testMode: false };
+  s.subject = acting("org-1");
+  s.ownCustomer = { status: "absent" };
+  s.rows = [row()];
+  s.readError = null;
+  s.roles = { "org-1": "admin" };
+  s.opened = [];
+});
+
+describe("organization", () => {
+  it("a billing manager who did not pay opens the organization's subscription", async () => {
+    expect(await post()).toMatchObject({ status: 200, body: { ok: true } });
+    expect(s.opened).toEqual(["cus_payer"]);
+  });
+
+  it("after the payer changed, the LIVE subscription's customer is opened, not the ended one", async () => {
+    s.rows = [row({ provider_customer_id: "cus_old", status: "cancelled" }), row({ provider_customer_id: "cus_new" })];
+    await post();
+    expect(s.opened).toEqual(["cus_new"]);
+  });
+
+  it("a member without billing authority is refused before anything is read", async () => {
+    s.subject = acting("org-1", false);
+    expect(await post()).toMatchObject({ status: 403, body: { reason: "not_billing_manager" } });
+    expect(s.opened).toEqual([]);
+  });
+
+  it("no subscription for this organization → 404, never the caller's own customer", async () => {
+    s.rows = [];
+    s.ownCustomer = { status: "found", customerId: "cus_mine" };
+    expect(await post()).toMatchObject({ status: 404, body: { reason: "no_billing_customer" } });
+    expect(s.opened).toEqual([]);
+  });
+
+  it("the payer's customer also carries ANOTHER organization → its subscriptions are not exposed", async () => {
+    s.rows = [row(), row({ provider_subscription_id: "sub_2", organization_id: "org-2" })];
+    expect(await post()).toMatchObject({ status: 403 });
+    expect(s.opened).toEqual([]);
+  });
+
+  it("the same person managing both organizations still reaches them", async () => {
+    s.rows = [row(), row({ provider_subscription_id: "sub_2", organization_id: "org-2" })];
+    s.roles = { "org-1": "owner", "org-2": "owner" };
+    expect((await post()).status).toBe(200);
+  });
+
+  it("the payer's PERSONAL subscription on the same customer is not exposed to a colleague", async () => {
+    s.rows = [row(), row({ provider_subscription_id: "sub_p", organization_id: null })];
+    expect(await post()).toMatchObject({ status: 403 });
+  });
+
+  it("another mode's row never opens a portal", async () => {
+    s.rows = [row({ test_mode: true })];
+    expect((await post()).status).toBe(404);
+  });
+
+  it("an unreadable store is 'try later', never a permission and never 'no subscription'", async () => {
+    s.readError = { code: "57014" };
+    expect(await post()).toMatchObject({ status: 503, body: { reason: "billing_unavailable" } });
+    expect(s.opened).toEqual([]);
+  });
+});
+
+describe("personal workspace", () => {
+  beforeEach(() => {
+    s.user = { id: "u-payer" };
+    s.subject = personal();
+    s.ownCustomer = { status: "found", customerId: "cus_payer" };
+  });
+
+  it("a FORMER member who once paid cannot reach the organization's subscription", async () => {
+    s.roles = {};
+    expect(await post()).toMatchObject({ status: 403, body: { reason: "not_billing_manager" } });
+    expect(s.opened).toEqual([]);
+  });
+
+  it("a payer demoted below billing authority cannot either", async () => {
+    s.roles = { "org-1": "member" };
+    expect((await post()).status).toBe(403);
+  });
+
+  it("a payer who still manages the organization can", async () => {
+    s.roles = { "org-1": "owner" };
+    expect((await post()).status).toBe(200);
+  });
+
+  it("the person's own customer with only their own rows opens", async () => {
+    s.rows = [row({ organization_id: null })];
+    expect((await post()).status).toBe(200);
+  });
+});
+
+it("signed out → 401; payments off → 400", async () => {
+  s.user = null;
+  expect((await post()).status).toBe(401);
+  s.user = { id: "u-manager" };
+  s.config = { state: "disabled", testMode: false };
+  expect(await post()).toMatchObject({ status: 400, body: { reason: "payments_disabled" } });
+});
