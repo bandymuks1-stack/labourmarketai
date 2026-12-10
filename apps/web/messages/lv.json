@@ -2676,6 +2676,9 @@
     "open": "Atvērt Waze"
   },
   "accountBilling": {
+    "manage": {
+      "personalOpen": "Personīgo pirkumu maksājumu veidi un rēķini"
+    },
     "cancelOwn": {
       "open": "Atcelt abonementu {plan}",
       "confirm": "Apstiprināt atcelšanu",

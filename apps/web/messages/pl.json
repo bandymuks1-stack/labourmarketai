@@ -11688,6 +11688,7 @@
       "hint": "Subskrypcja rozpoczęta z tego konta. Działa do końca opłaconego okresu."
     },
     "manage": {
+      "personalOpen": "Metody płatności i faktury za zakupy prywatne",
       "open": "Zarządzaj subskrypcją",
       "opening": "Otwieranie…",
       "error": "Nie udało się otworzyć portalu rozliczeniowego",

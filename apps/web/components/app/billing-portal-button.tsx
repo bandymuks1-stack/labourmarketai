@@ -20,7 +20,9 @@ const PORTAL_TIMEOUT_MS = 15_000;
 
 export function BillingPortalButton({
   labels,
+  subject,
 }: {
+  subject?: "profile";
   labels: { open: string; opening: string; error: string };
 }) {
   const [pending, startTransition] = useTransition();
@@ -30,7 +32,8 @@ export function BillingPortalButton({
     setError(null);
     startTransition(async () => {
       try {
-        const res = await fetch("/api/billing/portal", {
+        const path = subject === "profile" ? "/api/billing/portal?subject=profile" : "/api/billing/portal";
+        const res = await fetch(path, {
           method: "POST",
           // Bounded: a hanging request must not leave the button spinning
           // forever on a mobile connection.
@@ -58,8 +61,8 @@ export function BillingPortalButton({
         type="button"
         onClick={open}
         disabled={pending}
-        className="w-fit rounded-md border border-brand-blue/50 px-3 py-1.5 text-xs font-medium text-brand-blue hover:bg-brand-blue/10 disabled:opacity-50"
-        data-testid="billing-portal-open"
+        className="w-fit max-w-full rounded-md border border-brand-blue/50 px-3 py-1.5 text-xs font-medium text-brand-blue hover:bg-brand-blue/10 disabled:opacity-50"
+        data-testid={subject === "profile" ? "billing-profile-portal-open" : "billing-portal-open"}
       >
         {pending ? labels.opening : labels.open}
       </button>

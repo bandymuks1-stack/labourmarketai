@@ -11688,6 +11688,7 @@
       "hint": "Šią prenumeratą pradėjote jūs. Ji veiks iki apmokėto laikotarpio pabaigos."
     },
     "manage": {
+      "personalOpen": "Asmeninių pirkimų mokėjimo priemonės ir sąskaitos",
       "open": "Tvarkyti prenumeratą",
       "opening": "Atidaroma…",
       "error": "Nepavyko atidaryti mokėjimų portalo",

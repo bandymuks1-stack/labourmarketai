@@ -11688,6 +11688,7 @@
       "hint": "Sie haben dieses Abo abgeschlossen. Es bleibt bis zum Ende des bezahlten Zeitraums aktiv."
     },
     "manage": {
+      "personalOpen": "Zahlungsmethoden und Rechnungen für persönliche Käufe",
       "open": "Abonnement verwalten",
       "opening": "Wird geöffnet…",
       "error": "Das Abrechnungsportal konnte nicht geöffnet werden",

@@ -16,7 +16,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { activeLocales } from "@/lib/i18n/config";
+import { activeLocales, locales } from "@/lib/i18n/config";
 
 const state = vi.hoisted(() => ({
   locale: "en",
@@ -78,6 +78,7 @@ vi.mock("@/lib/billing/config", () => ({
   getBillingConfig: () => state.config,
   getBillingConfigFor: () => state.config,
   getPortalBillingConfig: () => state.portalConfig,
+  getPersonBillingConfig: () => profile.config,
   billingTrialEnabled: () => state.trialEnabled,
   // Stripe Tax switch OFF (the default): the section reads no tax evidence.
   billingStripeTaxEnabled: () => false,
@@ -85,14 +86,22 @@ vi.mock("@/lib/billing/config", () => ({
 vi.mock("@/lib/billing/effective-entitlements", () => ({
   getEffectiveEntitlements: vi.fn(async () => state.ent),
 }));
+const profile = vi.hoisted(() => ({
+  config: { state: "disabled", testMode: false },
+  lookup: vi.fn(),
+  access: vi.fn(),
+}));
 const portal = vi.hoisted(() => ({ found: false, payer: false, access: "allowed" }));
 vi.mock("@/lib/billing/portal-customer", () => ({
   findOrganizationPortalCustomer: vi.fn(async () =>
     portal.found ? { status: "found", customerId: "cus_payer" } : { status: "absent" },
   ),
-  portalCustomerAccess: vi.fn(async () => portal.access),
+  portalCustomerAccess: vi.fn(async (input: { profileOnly?: boolean }) =>
+    input.profileOnly ? profile.access(input) : portal.access,
+  ),
 }));
 vi.mock("@/lib/billing/customer-store", () => ({
+  findSubjectBillingCustomer: profile.lookup,
   findBillingCustomer: vi.fn(async () =>
     portal.payer ? { status: "found", customerId: "cus_payer" } : { status: "absent" },
   ),
@@ -123,6 +132,9 @@ async function render(billingReturn: string | null): Promise<string> {
 
 beforeEach(() => {
   state.locale = "en";
+  profile.config = { state: "disabled", testMode: false };
+  profile.lookup.mockReset().mockResolvedValue({ status: "found", customerId: "cus_profile" });
+  profile.access.mockReset().mockResolvedValue("allowed");
   state.trialEnabled = true;
   state.config = { state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" };
   state.ent = {
@@ -135,6 +147,90 @@ beforeEach(() => {
     currentPeriodEnd: null,
   };
   state.subject = { ...state.subject, billingAuthority: true };
+});
+
+describe("personal purchase portal", () => {
+  const personalButton = 'data-testid="billing-profile-portal-open"';
+  const payerButton = 'data-testid="billing-portal-open"';
+
+  beforeEach(() => {
+    const previous = state.subject;
+    state.subject = { ...previous, subject: { type: "profile", id: "member-2" }, billingAuthority: true };
+    profile.config = { state: "stripe_live", testMode: false };
+    return () => {
+      state.subject = previous;
+      state.portalConfig = { state: "stripe_live", testMode: false };
+      portal.payer = false;
+    };
+  });
+
+  it.each(locales)("%s: has a personal purchase label distinct from the payer action", (locale) => {
+    const t = scoped(locale, "accountBilling");
+    expect(t.has("manage.personalOpen")).toBe(true);
+    expect(t("manage.personalOpen")).not.toBe(t("manage.open"));
+  });
+
+  it.each(activeLocales)("%s: both actions remain distinct even outside the organization pilot", async (locale) => {
+    state.locale = locale;
+    state.config = { ...state.config, state: "disabled" };
+    portal.payer = true;
+    const html = await render(null);
+    const t = scoped(locale, "accountBilling");
+    expect(html).toContain(personalButton);
+    expect(html).toContain(payerButton);
+    expect(html).toContain(t("manage.personalOpen"));
+    expect(html).not.toContain(t("disabled"));
+    expect(html).not.toContain("cus_");
+    expect(html).not.toContain("account-billing-order");
+    expect(profile.lookup).toHaveBeenCalledWith({ subject: { type: "profile", id: "member-2" }, testMode: false });
+    expect(profile.access).toHaveBeenCalledWith(expect.objectContaining({
+      caller: expect.objectContaining({ userId: "member-2" }), customerId: "cus_profile", testMode: false, profileOnly: true,
+    }));
+  });
+
+  it("only opens a profile in its own mode and shows the test badge", async () => {
+    state.config = { ...state.config, state: "disabled" };
+    profile.config = { state: "stripe_test", testMode: true };
+    expect(await render(null)).not.toContain(personalButton);
+    expect(profile.lookup).not.toHaveBeenCalled();
+    state.portalConfig = { state: "stripe_test", testMode: true };
+    const html = await render(null);
+    expect(html).toContain(personalButton);
+    expect(html).not.toContain(payerButton);
+    expect(html).toContain(scoped("en", "accountBilling")("testBadge"));
+    expect(profile.lookup).toHaveBeenCalledWith({ subject: { type: "profile", id: "member-2" }, testMode: true });
+  });
+
+  it("does not look up a profile when disabled, read-only, mismatched or in an organization", async () => {
+    profile.config.state = "disabled";
+    expect(await render(null)).not.toContain(personalButton);
+    profile.config.state = "stripe_live";
+    expect(renderToStaticMarkup(await AccountBillingSection({ readOnly: true }))).not.toContain(personalButton);
+    const own = state.subject;
+    for (const context of [
+      { ...own, billingAuthority: false }, { ...own, payerProfileId: "other" },
+      { ...own, subject: { type: "profile", id: "other" } },
+      { ...own, subject: { type: "organization", id: "org-1" } },
+    ]) {
+      state.subject = context;
+      expect(await render(null)).not.toContain(personalButton);
+    }
+    expect(profile.lookup).not.toHaveBeenCalled();
+    expect(profile.access).not.toHaveBeenCalled();
+  });
+
+  it("missing or unreadable personal evidence leaves the payer's own control intact", async () => {
+    portal.payer = true;
+    profile.lookup.mockResolvedValueOnce({ status: "absent" }).mockResolvedValueOnce({ status: "needs-migration" })
+      .mockRejectedValueOnce(new Error("unavailable"));
+    profile.access.mockResolvedValueOnce("refused").mockResolvedValueOnce("error");
+    for (let i = 0; i < 5; i++) {
+      const html = await render(null);
+      expect(html).not.toContain(personalButton);
+      expect(html).toContain(payerButton);
+    }
+    expect(profile.access).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("M6: the portal control follows billing authority, not who paid", () => {

@@ -11688,6 +11688,7 @@
       "hint": "U hebt dit abonnement gestart. Het blijft actief tot het einde van de betaalde periode."
     },
     "manage": {
+      "personalOpen": "Betaalmethoden en facturen voor persoonlijke aankopen",
       "open": "Abonnement beheren",
       "opening": "Openen…",
       "error": "Het factureringsportaal kon niet worden geopend",

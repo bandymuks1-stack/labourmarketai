@@ -2676,6 +2676,9 @@
     "open": "Ava Waze'is"
   },
   "accountBilling": {
+    "manage": {
+      "personalOpen": "Isiklike ostude makseviisid ja arved"
+    },
     "cancelOwn": {
       "open": "Tühista tellimus {plan}",
       "confirm": "Kinnita tühistamine",

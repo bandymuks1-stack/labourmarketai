@@ -11688,6 +11688,7 @@
       "hint": "You started this subscription. It stays active until the end of the paid period."
     },
     "manage": {
+      "personalOpen": "Payment methods and invoices for personal purchases",
       "open": "Manage subscription",
       "opening": "Opening…",
       "error": "Could not open the billing portal",

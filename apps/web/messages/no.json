@@ -2676,6 +2676,9 @@
     "open": "Åpne i Waze"
   },
   "accountBilling": {
+    "manage": {
+      "personalOpen": "Betalingsmåter og fakturaer for private kjøp"
+    },
     "cancelOwn": {
       "open": "Si opp abonnementet {plan}",
       "confirm": "Bekreft oppsigelsen",

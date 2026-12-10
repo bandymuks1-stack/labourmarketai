@@ -11688,6 +11688,7 @@
       "hint": "Du startade det här abonnemanget. Det gäller till slutet av den betalda perioden."
     },
     "manage": {
+      "personalOpen": "Betalningsmetoder och fakturor för privata köp",
       "open": "Hantera abonnemang",
       "opening": "Öppnar…",
       "error": "Det gick inte att öppna faktureringsportalen",

@@ -11223,6 +11223,7 @@
       "hint": "Du startede dette abonnement. Det gælder til slutningen af den betalte periode."
     },
     "manage": {
+      "personalOpen": "Betalingsmetoder og fakturaer for private køb",
       "open": "Administrer abonnement",
       "opening": "Åbner…",
       "error": "Faktureringsportalen kunne ikke åbnes",
