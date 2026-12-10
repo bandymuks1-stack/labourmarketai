@@ -866,7 +866,7 @@
     "projectsUnreadable": "Ihre Projekte konnten gerade nicht gelesen werden, daher wurde nichts gespeichert. Versuchen Sie es gleich noch einmal.",
     "projectAmbiguous": "Sie sind mehreren Projekten zugeordnet. Wählen Sie vor dem Speichern, zu welchem Projekt diese Stunden gehören (oder markieren Sie sie als keine Projektarbeit).",
     "sessionExpired": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
-    "noWorkerProfile": "Kein Arbeitnehmerprofil gefunden. Öffnen Sie die Kontoeinstellungen und aktivieren Sie die Arbeitnehmerrolle.",
+    "noWorkerProfile": "Ihr persönlicher Datensatz konnte nicht geöffnet werden, daher kann derzeit keine Arbeit erfasst werden. Versuchen Sie es später erneut oder schreiben Sie dem Support, wenn sich nichts ändert.",
     "engagementRequired": "Wählen Sie den Arbeitskontext (Organisation oder Projekt), zu dem dieser Eintrag gehört.",
     "projectNotAssignable": "Das gewählte Projekt ist Ihnen nicht zugeordnet oder gehört zu einer anderen Organisation. Wählen Sie ein Projekt aus der Liste.",
     "notesRequired": "Beschreiben Sie, was Sie gearbeitet haben — der Freitext ist der Kern dieses Eintrags.",
