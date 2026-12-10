@@ -17994,6 +17994,14 @@
       "not_found": "Not found.",
       "limit_reached": "There is too much here already.",
       "error": "Something went wrong. Nothing was saved."
+    },
+    "skills": {
+      "supports": "Skill this course supports: {skills}",
+      "note": "A suggestion from a finished course, not a confirmed skill. You decide whether to add it.",
+      "managerNote": "A suggestion from a finished course, not a confirmed skill.",
+      "openMine": "Open my skills",
+      "choose": "Skill this course supports",
+      "link": "Link skill"
     }
   },
   "developmentReviews": {

@@ -17994,6 +17994,14 @@
       "not_found": "Niet gevonden.",
       "limit_reached": "Er staat hier al te veel.",
       "error": "Er ging iets mis. Er is niets opgeslagen."
+    },
+    "skills": {
+      "supports": "Vaardigheid die deze cursus ondersteunt: {skills}",
+      "note": "Een suggestie op basis van een afgeronde cursus, geen bevestigde vaardigheid. U bepaalt of u die toevoegt.",
+      "managerNote": "Een suggestie op basis van een afgeronde cursus, geen bevestigde vaardigheid.",
+      "openMine": "Mijn vaardigheden openen",
+      "choose": "Vaardigheid die deze cursus ondersteunt",
+      "link": "Vaardigheid koppelen"
     }
   },
   "developmentReviews": {
