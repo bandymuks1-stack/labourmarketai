@@ -423,11 +423,14 @@ describe("upsertSubscription — (owner, plan, provider) collision fallback", ()
       { id: "row_live", owner_id: "owner_1", organization_id: ORG, plan_key: "company_business", provider_subscription_id: "sub_live", status: "active" },
     ]);
     expect(await upsertSubscription(ORG_SUB)).toBe("ok");
-    const snapshot = JSON.stringify(world.rows);
+    // The write time is the one field a redelivery may move (it did, whenever
+    // the two upserts fell in different milliseconds).
+    const stored = () => JSON.stringify(world.rows.map((r) => ({ ...r, updated_at: null })));
+    const snapshot = stored();
     world.calls.length = 0;
     expect(await upsertSubscription(ORG_SUB)).toBe("ok");
     expect(world.calls.filter((c) => c.op === "update")).toHaveLength(0);
-    expect(JSON.stringify(world.rows)).toBe(snapshot);
+    expect(stored()).toBe(snapshot);
   });
 
   it("a plan change onto a slot held by ANOTHER LIVE subscription is still refused (conflict-live-subscription, nothing re-keyed)", async () => {
