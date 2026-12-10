@@ -424,8 +424,18 @@ export const BEHAVIOR_CONFORMANCE = {
   // door of the knowing override the project page already offers (one keep
   // core behind the page action, this action and the MCP assignment.keep_*
   // tools). Anchored to /dashboard/projects; keyed to the company actor type.
-  conversationActions: 58, // +1 company.respond-team-offer (2026-10-11: the receiver answers a brigade / company offer in the chat)
-  actionsAnchoredToAPage: 58,
+  // 58 → 60 (2026-12-09, OI-195): +2 `company.offer-organization` and
+  // `company.propose-offer-terms` — the SUPPLY side answering another
+  // organization's need over the canonical team-offer actions (the MCP
+  // organization_offer.* tools). Anchored to /dashboard/services; keyed to
+  // the company actor type.
+  // 60 → 64 (2026-12-10, OI-195): +4 — the same offer carried on to work:
+  // `company.withdraw-team-offer`, `company.confirm-offer-terms`,
+  // `company.name-offer-crew`, `company.start-offer-work`, each the offer
+  // card's own canonical action. Anchored to the services board or scouting;
+  // keyed to the company actor type; verdict unchanged.
+  conversationActions: 64, // +1 company.respond-team-offer (2026-10-11: the receiver answers a brigade / company offer in the chat)
+  actionsAnchoredToAPage: 64,
   /** The one action keyed to a relationship rather than to an RBAC role. */
   actionsKeyedToARelationship: 1,
   actionsThatOnlyDeepLink: 11,

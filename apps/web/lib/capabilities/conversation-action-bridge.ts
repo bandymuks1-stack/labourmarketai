@@ -11,6 +11,7 @@ import { ENGAGEMENT_ACTION_SCHEMAS } from "@/lib/engagements/engagement-schemas"
 import type { ExecResult } from "@/lib/conversation/executor-contract";
 import enMessages from "@/messages/en.json";
 
+import { OFFER_PREPARES } from "./team-offer-answer";
 import type { CapabilityAnnotations, CapabilityCaller, CapabilityDescriptor } from "./contract";
 
 /**
@@ -70,6 +71,14 @@ export const ALREADY_CAPABILITIES: Readonly<Record<string, readonly string[]>> =
   "company.assign-worker": ["assignment.create_draft", "assignment.create_confirm"],
   "company.keep-assignment": ["assignment.keep_draft", "assignment.keep_confirm"],
   "company.shortlist-candidate": ["shortlist.add_draft", "shortlist.add_confirm", "shortlist.remove_draft", "shortlist.remove_confirm"],
+  // OI-195: the same dispatcher, under the names of the supply-side family
+  // (`organization-offer-capabilities.ts`, built by `bridgeConversationActionAs`).
+  "company.offer-organization": ["organization_offer.prepare", "organization_offer.confirm"],
+  "company.propose-offer-terms": ["organization_offer.terms_propose.prepare", "organization_offer.terms_propose.confirm"],
+  "company.withdraw-team-offer": ["organization_offer.withdraw.prepare", "organization_offer.withdraw.confirm"],
+  "company.confirm-offer-terms": ["organization_offer.terms_confirm.prepare", "organization_offer.terms_confirm.confirm"],
+  "company.name-offer-crew": ["organization_offer.crew_name.prepare", "organization_offer.crew_name.confirm"],
+  "company.start-offer-work": ["organization_offer.start_work.prepare", "organization_offer.start_work.confirm"],
 };
 
 /**
@@ -90,7 +99,20 @@ export const OVERWRITES: ReadonlySet<string> = new Set([
   "company.enable-journal-review",
   "company.rename-organization",
   "company.move-worker", // ends the previous assignment
+  "company.name-offer-crew", // replaces the named crew and clears both confirmations
   "engagement.end", // final: an ended engagement cannot be reopened
+]);
+
+/**
+ * Actions on ONE offer, authorized by the database by which PARTY of that
+ * offer the caller is - not by the active workspace. Their tool text says so.
+ */
+export const PARTY_SCOPED: ReadonlySet<string> = new Set([
+  "company.respond-team-offer",
+  "company.propose-offer-terms",
+  "company.withdraw-team-offer",
+  "company.confirm-offer-terms",
+  "company.name-offer-crew",
 ]);
 
 /** Actions that send an e-mail to someone outside the product. */
@@ -221,15 +243,31 @@ function topLevel(schema: AnySchema): { schema: AnySchema; unwrap: (v: unknown) 
   return { schema: wrapped, unwrap: (v) => (v as { input: unknown }).input };
 }
 
-function bridgeOne(action: ConversationActionDescriptor, actionSchema: AnySchema): CapabilityDescriptor[] {
+/** Optional names and wording for a bridged pair owned by a named family. */
+interface BridgeNaming {
+  readonly prepareId: string;
+  readonly confirmId: string;
+  /** Replaces the web chat's one-line description in the tool text. */
+  readonly description: string;
+}
+
+function bridgeOne(
+  action: ConversationActionDescriptor,
+  actionSchema: AnySchema,
+  naming?: BridgeNaming,
+): CapabilityDescriptor[] {
   const { schema, unwrap } = topLevel(actionSchema);
   const label = englishText(action.labelKey) ?? action.id;
-  const description = englishText(action.descriptionKey) ?? "";
+  const description = naming?.description ?? englishText(action.descriptionKey) ?? "";
   const overwrites = OVERWRITES.has(action.id);
+  const offerPrepare = OFFER_PREPARES[action.id];
   const openWorld = SENDS_EMAIL.has(action.id);
   const sameAsWeb =
     `The SAME action, validation, role gate and confirmation as the LabourMarket.ai web chat action "${action.id}" ` +
-    `(web screen: ${action.advancedRoute}). Acts in the caller's ACTIVE workspace (see context_list).`;
+    `(web screen: ${action.advancedRoute}). ` +
+    (PARTY_SCOPED.has(action.id)
+      ? "Acts on the offer named by its id: any offer the caller is a party to, whichever workspace is active (the role is checked in the active one)."
+      : "Acts in the caller's ACTIVE workspace (see context_list).");
 
   if (!NEEDS_CONFIRMATION.has(action.confirmation)) {
     const annotations: CapabilityAnnotations = {
@@ -260,8 +298,8 @@ function bridgeOne(action: ConversationActionDescriptor, actionSchema: AnySchema
   }
 
   const singleUse = SINGLE_USE_FINGERPRINTED.has(action.id);
-  const prepareId = bridgeCapabilityId(action.id, "prepare");
-  const confirmId = bridgeCapabilityId(action.id, "confirm");
+  const prepareId = naming?.prepareId ?? bridgeCapabilityId(action.id, "prepare");
+  const confirmId = naming?.confirmId ?? bridgeCapabilityId(action.id, "confirm");
   const confirmToolName = confirmId.replace(/\./g, "_");
   const confirmInput = z
     .object({
@@ -284,7 +322,9 @@ function bridgeOne(action: ConversationActionDescriptor, actionSchema: AnySchema
       description:
         `${label}. ${description} ${strength} This PREPARE step validates the input, checks the caller's role in the ` +
         `active workspace and returns a one-time confirmation token bound to the current state. NOTHING is written. ` +
-        `Show the person what will happen, then call ${confirmToolName} with {input, confirmationToken}. ${sameAsWeb} ${roleText(action)}`,
+        `Show the person what will happen, then call ${confirmToolName} with {input, confirmationToken}. ` +
+        (offerPrepare ? `${offerPrepare.prepareNote} ` : "") +
+        `${sameAsWeb} ${roleText(action)}`,
       exposed: true,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       inputSchema: schema,
@@ -292,7 +332,14 @@ function bridgeOne(action: ConversationActionDescriptor, actionSchema: AnySchema
         const refused = await scopedCallerRefusal(caller);
         if (refused) return refused;
         const { prepareConfirmationAction } = await import("@/lib/conversation/dispatch");
-        const actionInput = unwrap(input);
+        let actionInput = unwrap(input);
+        let shown: Record<string, unknown> = {};
+        if (offerPrepare) {
+          const offer = await offerPrepare.read(actionInput);
+          if (!offer.ok) return offer;
+          actionInput = offer.input;
+          shown = offer.shown;
+        }
         const r = await prepareConfirmationAction(action.id, actionInput);
         if (!r.ok) return withMessage({ ok: false, code: r.code });
         return {
@@ -301,8 +348,9 @@ function bridgeOne(action: ConversationActionDescriptor, actionSchema: AnySchema
             action: action.id,
             label,
             tier: action.confirmation,
-            actingIn: await activeWorkspaceLabel(),
+            actingIn: PARTY_SCOPED.has(action.id) ? null : await activeWorkspaceLabel(),
             input: actionInput,
+            ...shown,
             confirmationToken: r.token,
             confirmWith: confirmToolName,
             note: `Nothing was written. To carry it out, call ${confirmToolName} with this exact input and token after the person agrees.`,
@@ -321,6 +369,7 @@ function bridgeOne(action: ConversationActionDescriptor, actionSchema: AnySchema
         (singleUse
           ? "The token is bound to the record's CURRENT state, so once used (or once the state changes) it is refused. "
           : "Call it ONCE per prepare: repeating it within the token's lifetime may repeat the action. ") +
+        (offerPrepare ? `${offerPrepare.confirmNote} ` : "") +
         sameAsWeb,
       exposed: true,
       annotations: { readOnlyHint: false, destructiveHint: overwrites, idempotentHint: singleUse, openWorldHint: openWorld },
@@ -335,6 +384,22 @@ function bridgeOne(action: ConversationActionDescriptor, actionSchema: AnySchema
       },
     },
   ];
+}
+
+/**
+ * ONE important/strong conversation action as a prepare → confirm pair under
+ * the names of the capability family that owns it (the action is then listed
+ * in `ALREADY_CAPABILITIES`, so the generic bridge does not publish it twice).
+ * Everything else is the generic bridge: the SAME dispatcher, schema, role
+ * gate, workspace-bound one-time token and executor as the web chat.
+ */
+export function bridgeConversationActionAs(actionId: string, naming: BridgeNaming): CapabilityDescriptor[] {
+  const action = CONVERSATION_ACTIONS.find((a) => a.id === actionId);
+  const schema = SCHEMAS.get(actionId);
+  if (!action || !schema || !NEEDS_CONFIRMATION.has(action.confirmation)) {
+    throw new Error(`bridgeConversationActionAs: ${actionId} is not an executable confirm-tier action`);
+  }
+  return bridgeOne(action, schema, naming);
 }
 
 /** The bridged conversation actions, in registry order. */
