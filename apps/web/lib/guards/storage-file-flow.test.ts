@@ -403,7 +403,6 @@ describe("reads are short-TTL signed URLs only — getPublicUrl is banned", () =
     "lib/journal/personal-gallery.ts",
     "lib/journal/project-gallery.ts",
     "lib/profile/avatar.ts",
-    "lib/buyer/customer-request-attachments.ts",
     "app/api/documents/file/[fileId]/route.ts",
   ] as const;
   const WRITE_PATHS = [
@@ -431,6 +430,20 @@ describe("reads are short-TTL signed URLs only — getPublicUrl is banned", () =
     expect(door).toMatch(/\.download\(row\.storage_path\)/);
     expect(door).toMatch(/private, no-store/);
     expect(door).not.toMatch(/createSignedUrls?\(|getPublicUrl|redirect\(/i);
+  });
+  // Buyer-request files: uploadable and listed since 0029, but nothing opened
+  // them. Both surfaces that list a file must link the door, or the function
+  // is lost again.
+  it("buyer request files: the buyer and the reviewing admin can open them; the door streams with no-store", () => {
+    for (const rel of ["components/app/buyer-request-attachment-uploader.tsx", "app/[locale]/dashboard/admin/page.tsx"]) {
+      expect(stripComments(read(rel)), rel).toMatch(/href=\{`\/api\/buyer\/attachments\/\$\{\w+\.id\}`\}/);
+    }
+    const door = stripComments(read("app/api/buyer/attachments/[attachmentId]/route.ts"));
+    expect(door).toMatch(/\.from\("customer_request_attachments"\)/);
+    expect(door).toMatch(/\.download\(row\.storage_path\)/);
+    expect(door).toMatch(/private, no-store/);
+    expect(door).not.toMatch(/createSignedUrls?\(|getPublicUrl|redirect\(|service_?role|admin-client/i);
+    expect(stripComments(read("lib/buyer/customer-request-attachments.ts"))).not.toMatch(/getPublicUrl/i);
   });
   for (const rel of WRITE_PATHS) {
     it(`${rel}: upload path never mints a public URL`, () => {
