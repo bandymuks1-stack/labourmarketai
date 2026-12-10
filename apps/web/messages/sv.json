@@ -17966,6 +17966,7 @@
     "skills": {
       "supports": "Färdighet som kursen stöder: {skills}",
       "note": "Ett förslag från en avslutad kurs, inte en bekräftad färdighet. Du bestämmer om den ska läggas till.",
+      "managerNote": "Ett förslag från en avslutad kurs, inte en bekräftad färdighet.",
       "openMine": "Öppna mina färdigheter",
       "choose": "Färdighet som kursen stöder",
       "link": "Koppla färdighet"

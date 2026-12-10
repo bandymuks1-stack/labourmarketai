@@ -17966,6 +17966,7 @@
     "skills": {
       "supports": "Umiejętność, którą wspiera ten kurs: {skills}",
       "note": "To sugestia po ukończonym kursie, a nie potwierdzona umiejętność. O jej dodaniu decydują Państwo.",
+      "managerNote": "To sugestia po ukończonym kursie, a nie potwierdzona umiejętność.",
       "openMine": "Otwórz moje umiejętności",
       "choose": "Umiejętność, którą wspiera ten kurs",
       "link": "Powiąż umiejętność"

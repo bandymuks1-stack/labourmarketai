@@ -56,9 +56,8 @@ export const PRIORITY_MARKETS: readonly string[] = [
   "CH",
 ];
 
-/** Markets whose job ads ARE on the public board. Measured 2026-11-04: Sweden
- *  46,022 and Norway 8,457 live ads, and no other country. Their evidence page
- *  links to the board. */
+/** Markets whose job ads ARE on the public board. Their evidence page links to
+ *  the board. */
 export const MARKETS_WITH_PUBLIC_JOB_ADS: readonly string[] = ["SE", "NO"];
 
 export interface CountrySignal {

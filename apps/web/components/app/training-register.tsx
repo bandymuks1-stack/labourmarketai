@@ -540,9 +540,12 @@ export async function TrainingRegister({
                     </form>
                   ) : null}
                   {linkedSkills.has(a.id) ? (
-                    <p className="text-xs text-text-secondary" data-testid="training-managed-skills">
-                      {t("skills.supports", { skills: linkedSkills.get(a.id)!.join(", ") })}
-                    </p>
+                    <div className="flex flex-col gap-1" data-testid="training-managed-skills">
+                      <p className="text-xs text-text-secondary">
+                        {t("skills.supports", { skills: linkedSkills.get(a.id)!.join(", ") })}
+                      </p>
+                      <p className="text-meta text-text-muted">{t("skills.managerNote")}</p>
+                    </div>
                   ) : null}
                   {canLink(a) && skillOptions.length > 0 ? (
                     <form

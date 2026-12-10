@@ -17496,6 +17496,7 @@
     "skills": {
       "supports": "Færdighed, som kurset understøtter: {skills}",
       "note": "Et forslag fra et gennemført kursus, ikke en bekræftet færdighed. Du bestemmer, om den skal tilføjes.",
+      "managerNote": "Et forslag fra et gennemført kursus, ikke en bekræftet færdighed.",
       "openMine": "Åbn mine færdigheder",
       "choose": "Færdighed, som kurset understøtter",
       "link": "Forbind færdighed"
