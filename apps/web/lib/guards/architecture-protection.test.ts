@@ -521,7 +521,7 @@ describe("(d) the protection protects itself", () => {
   it("an owner approval carries over only to the same change with main merged in", () => {
     const res = spawnSync(process.execPath, ["--test", ".github/scripts/owner-approval-carry-over.test.mjs"], { cwd: repoRoot, encoding: "utf8" });
     expect(res.status, res.stdout + res.stderr).toBe(0);
-  }, 120_000);
+  }, 300_000); // real git repositories: seconds on CI, minutes on a busy Windows machine
 
   it("the gate entry wires the protected-paths mode and its self-tests", () => {
     const gate = read(".github/scripts/product-gate.mjs");

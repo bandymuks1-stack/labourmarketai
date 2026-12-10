@@ -993,9 +993,9 @@ function protectedPathsGate() {
     baseList,
     headList,
     body,
+    carriedOver,
     headSha,
     comments,
-    carriedOver,
   });
   console.log(`protected-paths: PR #${pr}, ${changedFiles.length} changed file(s), ${v.hits.length} protected.`);
   for (const h of v.hits) console.log(`  • ${h.tier.padEnd(9)} ${h.file}  (${h.pattern})`);
