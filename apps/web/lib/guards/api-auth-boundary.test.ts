@@ -168,7 +168,7 @@ const CLASSIFICATION: Record<
   },
   "buyer/attachments/[attachmentId]/route.ts": {
     class: "shared",
-    why: "Opens a file attached to a buyer request. The row's RLS and the bucket policy (owner or platform admin, migration 0029) decide under the caller's own client; bytes are streamed no-store, no link is minted. A bearer client reads what its person reads on the web: their own files, and for a platform admin any request's files, each of those openings written to audit_logs first.",
+    why: "Opens a file attached to a buyer request. The row's RLS and the bucket policy (owner or platform admin, migration 0029) decide under the caller's own client; bytes are streamed no-store, no link is minted. A bearer client reads what its person reads on the web: their own files, and for a platform admin any request's files, each of those openings left as a server log line.",
   },
   "documents/file/[fileId]/route.ts": {
     class: "shared",

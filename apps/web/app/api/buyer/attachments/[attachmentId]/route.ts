@@ -18,8 +18,9 @@ export const dynamic = "force-dynamic";
  * 404 for "missing" and "not yours", and the bytes are streamed with no-store
  * so no storage link exists that could outlive a removal.
  *
- * An admin opening someone else's file leaves an `audit_logs` row (0001: admin
- * insert, append-only). No record, no bytes.
+ * An admin opening someone else's file leaves a server log line: ids only. No
+ * role may insert into `audit_logs`, so a durable row needs a migration with a
+ * SECURITY DEFINER writer.
  */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -65,16 +66,9 @@ export async function GET(
 
   // RLS returns another person's row to a platform admin only.
   if (row.profile_id !== userId) {
-    const logged = await asAny(supabase).from("audit_logs").insert({
-      actor_id: userId,
-      action: "admin_open_request_attachment",
-      entity: "customer_request_attachments",
-      entity_id: attachmentId,
-    });
-    if (logged.error) {
-      console.error("[buyer-attachment] admin opening not recorded", logged.error.code);
-      return refuse(503);
-    }
+    console.info(
+      JSON.stringify({ event: "admin_open_request_attachment", actorId: userId, attachmentId }),
+    );
   }
 
   return new Response(file.data, {
