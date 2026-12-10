@@ -67,6 +67,12 @@ vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async (ns: string) => scoped(state.locale, ns)),
   getLocale: vi.fn(async () => state.locale),
 }));
+// The terms are published in these scenarios; the draft case sets it to false.
+const termsPublished = vi.hoisted(() => ({ on: true }));
+vi.mock("@/lib/legal/paid-terms", () => ({
+  isPaidTermsPublished: () => termsPublished.on,
+  paidOrdersOpen: (c: { testMode: boolean }) => c.testMode || termsPublished.on,
+}));
 vi.mock("@/lib/billing/config", () => ({
   getBillingConfig: () => state.config,
   getBillingConfigFor: () => state.config,
@@ -92,7 +98,6 @@ vi.mock("@/lib/billing/org-invoices", () => ({
 }));
 
 import { readOrganizationInvoices } from "@/lib/billing/org-invoices";
-import { isPaidTermsPublished } from "@/lib/legal/paid-terms";
 import { AccountBillingSection } from "@/components/app/account-billing-section";
 
 async function render(billingReturn: string | null): Promise<string> {
@@ -195,6 +200,19 @@ describe("the paid return with no row yet", () => {
 });
 
 describe("Paid Services Terms + business buyer before the order (OI-188)", () => {
+  it("LIVE with the terms still a draft: no order button and no link to them (OI-192)", async () => {
+    state.locale = "en";
+    termsPublished.on = false;
+    try {
+      const html = await render(null);
+      expect(html).not.toContain('data-testid="account-billing-order"');
+      expect(html).not.toContain("/legal/terms#");
+      expect(html).not.toContain("MISSING:");
+    } finally {
+      termsPublished.on = true;
+    }
+  });
+
   it("both checkboxes render from the REAL catalog in every active locale, the terms link carries the locale, and the Order button starts disabled", async () => {
     for (const loc of activeLocales) {
       state.locale = loc;
@@ -206,9 +224,7 @@ describe("Paid Services Terms + business buyer before the order (OI-188)", () =>
       }
       expect(html, loc).toContain('data-testid="paid-terms-accept-company_pilot"');
       expect(html, loc).toContain('data-testid="paid-terms-business-company_pilot"');
-      // Linked only once the text is published: never a link to the 404 page.
-      if (isPaidTermsPublished()) expect(html, loc).toContain(`href="/${loc}/legal/paid-terms"`);
-      else expect(html, loc).not.toContain("/legal/paid-terms");
+      expect(html, loc).toContain(`href="/${loc}/legal/terms#paid-services-terms"`);
       expect(html, loc).toMatch(/<button[^>]*disabled=""[^>]*data-testid="test-checkout-company_pilot"/);
       expect(html, loc).not.toContain("MISSING:");
     }

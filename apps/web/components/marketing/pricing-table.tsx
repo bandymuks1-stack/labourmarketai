@@ -3,6 +3,7 @@ import { TrackedCta } from "@/components/app/tracked-cta";
 import { WaitlistModal } from "@/components/marketing/waitlist-modal";
 import { getPlans, PLAN_SLUGS } from "@/lib/marketing/plans";
 import { pricingCardOpen } from "@/lib/marketing/pricing-cards-core";
+import { paidOrdersOpen } from "@/lib/legal/paid-terms";
 import { readOrderablePaidPlanKeys } from "@/lib/billing/orderable-plans";
 import { PAID_ORGANIZATION_PLAN_KEYS } from "@/lib/billing/plans";
 import { paidOrganizationPlanDbSlug } from "@/lib/billing/plan-change-core";
@@ -34,14 +35,15 @@ export async function PricingTable() {
   const locale = await getLocale();
   const rows = await getPlans(); // null if Supabase unreachable in preview
   const confirmed = PRICING_READINESS_STATE === "owner_confirmed";
-  const billingOn = isStripeActive(getBillingConfigFor(null));
+  const billing = getBillingConfigFor(null);
+  const billingOn = isStripeActive(billing);
   const trialOn = billingTrialEnabled();
   const cardClass = "flex flex-col card-border p-6";
   // OI-189: every plan with an active, priced row is SHOWN, so the cards match
   // the intro's "four plans". The ORDER link needs more — price slot set,
   // billing armed, table confirmed — and is absent otherwise (deny by default).
   const orderable = new Set(
-    (await readOrderablePaidPlanKeys())
+    (paidOrdersOpen(billing) ? await readOrderablePaidPlanKeys() : [])
       .filter((k) => (PAID_ORGANIZATION_PLAN_KEYS as readonly string[]).includes(k))
       .map((k) => paidOrganizationPlanDbSlug(k)),
   );

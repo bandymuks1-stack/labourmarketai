@@ -1,28 +1,30 @@
 /**
  * Publication of the Paid Services Terms — deny by default (OI-192).
  *
- * The page, the footer link, the sitemap entries and the consent-box link all
- * ask `isPaidTermsPublished()`. It is true only when the pinned version is
+ * The terms section, the consent-box link and LIVE orders all ask
+ * `isPaidTermsPublished()`. It is true only when the pinned version is
  * `approved` (lib/billing/paid-terms-core.ts) AND the approved text is in
  * content/legal/paid-terms-text.ts. Pure.
  */
 import { PAID_TERMS_STATUS, type PaidTermsStatus } from "@/lib/billing/paid-terms-core";
 import { PAID_TERMS_TEXT, type PaidTermsText } from "@/content/legal/paid-terms-text";
-import { activeLocales, type ActiveLocale } from "@/lib/i18n/config";
 
 export function isPaidTermsPublished(): boolean {
   return PAID_TERMS_STATUS === "approved" && PAID_TERMS_TEXT !== null;
 }
 
-/** The active locales the published text exists in; empty while unpublished. */
-export function paidTermsLocales(): readonly ActiveLocale[] {
-  if (!isPaidTermsPublished() || !PAID_TERMS_TEXT) return [];
-  return activeLocales.filter((l) => l in PAID_TERMS_TEXT!);
+/**
+ * Whether paid orders may be taken: TEST always, LIVE only once the buyer can
+ * read the approved terms they accept. One rule for the checkout, the plan
+ * change and the order buttons.
+ */
+export function paidOrdersOpen(config: { readonly testMode: boolean }): boolean {
+  return config.testMode || isPaidTermsPublished();
 }
 
 /**
  * The text a reader of `locale` gets: their own language where the text exists
- * in it, English otherwise (`lang` says which). null = not published → 404.
+ * in it, English otherwise (`lang` says which). null = not published.
  */
 export function readPublishedPaidTerms(
   locale: string,

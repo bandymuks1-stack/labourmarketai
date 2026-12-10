@@ -6408,10 +6408,6 @@
       "dpoLine": "Duomenų apsaugos pareigūnas nepaskirtas. Privatumo klausimai: info@labourmarket.ai.",
       "openSourceNote": "Platformoje naudojami atvirojo kodo komponentai lieka galioti pagal jų pačių licencijas ir nepriklauso nė vienai iš įmonių."
     },
-    "paidTerms": {
-      "title": "Mokamų paslaugų sąlygos",
-      "metaDescription": "Mokamų LabourMarket.ai planų organizacijoms sąlygos: planai, kainos, mokėjimas, nutraukimas ir grąžinimai."
-    },
     "dataDeletion": {
       "title": "Paskyros ir duomenų ištrynimas",
       "description": "Kaip paprašyti ištrinti savo LabourMarket.ai paskyrą ir asmens duomenis.",

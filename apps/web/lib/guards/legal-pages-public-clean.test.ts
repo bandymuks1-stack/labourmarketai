@@ -29,7 +29,6 @@ const PAGES = [
   "data-deletion",
   "marketplace-rules",
   "legal-notice",
-  "paid-terms",
 ] as const;
 
 /** Drafting-state meta-text, per language. Tight phrases on purpose: honest

@@ -18,6 +18,7 @@ import { AccountBillingInvoices } from "@/components/app/account-billing-invoice
 import { readOrganizationInvoices } from "@/lib/billing/org-invoices";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { getPlan, ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
+import { paidOrdersOpen } from "@/lib/legal/paid-terms";
 import { readOrderablePaidPlanKeys } from "@/lib/billing/orderable-plans";
 import { paidOrganizationPlanRank } from "@/lib/billing/plan-change-core";
 import { ChangePlanButton } from "@/components/app/change-plan-button";
@@ -192,7 +193,8 @@ export async function AccountBillingSection({
   // only when a control could be shown at all.
   const mayManage =
     billingOn && !readOnly && Boolean(subject?.subject?.type === "organization" && subject.billingAuthority);
-  const orderablePaid = mayManage ? await readOrderablePaidPlanKeys() : [];
+  const ordersOpen = paidOrdersOpen(cfg);
+  const orderablePaid = mayManage && ordersOpen ? await readOrderablePaidPlanKeys() : [];
   // Order: START keeps its own button above; the larger plans follow.
   const extraOrder = canOrder ? orderablePaid.filter((k) => k !== ORGANIZATION_PLAN_KEY) : [];
   // Change: an active (not past-due) paid organization subscription moves to
@@ -361,7 +363,7 @@ export async function AccountBillingSection({
               ) : (
                 <p className="text-sm text-text-secondary">{t("none")}</p>
               )}
-              {canOrder && !readOnly ? (
+              {canOrder && ordersOpen && !readOnly ? (
                 <div className="flex flex-col gap-1" data-testid="account-billing-order">
                   <p className="text-sm font-semibold text-text-primary">{t("subscribe.title")}</p>
                   <TestCheckoutButton

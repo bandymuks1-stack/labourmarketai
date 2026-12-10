@@ -1,7 +1,8 @@
 /**
- * The Paid Services Terms page is deny by default (OI-192): while the pinned
- * version is a draft, `/legal/paid-terms` is a 404 and nothing links to it.
- * `approved` needs the final text, its version and its hash in the same PR.
+ * The Paid Services Terms are deny by default (OI-192): while the pinned
+ * version is a draft, /legal/terms shows none of it, nothing links to it and
+ * no LIVE order is taken. `approved` needs the final text, its version and its
+ * hash in the same PR.
  */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -11,7 +12,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LegalDocument } from "@/components/marketing/legal-document";
-import { PAID_SERVICES_TERMS, PAID_TERMS_STATUS } from "@/lib/billing/paid-terms-core";
+import { PAID_SERVICES_TERMS, PAID_TERMS_ANCHOR, PAID_TERMS_STATUS } from "@/lib/billing/paid-terms-core";
 import { PAID_TERMS_V4 } from "@/content/legal/paid-terms-v4";
 import { PAID_TERMS_TEXT } from "@/content/legal/paid-terms-text";
 import { PLATFORM_OPERATOR } from "@/lib/legal/entity-identity";
@@ -19,7 +20,7 @@ import { activeLocales } from "@/lib/i18n/config";
 import { legalRuns, parseLegalText } from "@/lib/legal/legal-text";
 import {
   isPaidTermsPublished,
-  paidTermsLocales,
+  paidOrdersOpen,
   paidTermsPublicationProblems,
   readPublishedPaidTerms,
 } from "@/lib/legal/paid-terms";
@@ -63,19 +64,30 @@ describe("the switch on this commit", () => {
     } else {
       expect(PAID_TERMS_TEXT, "a draft text is never in the app").toBeNull();
       expect(isPaidTermsPublished()).toBe(false);
-      expect(paidTermsLocales()).toEqual([]);
+      expect(paidOrdersOpen({ testMode: false })).toBe(false);
       for (const locale of activeLocales) expect(readPublishedPaidTerms(locale)).toBeNull();
     }
   });
 
   it("every surface asks the one switch", () => {
-    const page = read("app/[locale]/(marketing)/legal/paid-terms/page.tsx");
-    expect(page.match(/if \(!terms\) notFound\(\);/g)).toHaveLength(2); // metadata + page
-    expect(read("components/layouts/site-footer.tsx")).toMatch(/isPaidTermsPublished\(\) \? \(\s*<Link href="\/legal\/paid-terms"/);
-    expect(read("app/sitemap.ts")).toMatch(/const publishedIn = paidTermsLocales\(\);/);
-    expect(read("app/sitemap.ts")).not.toContain('"/legal/paid-terms"');
+    const page = read("app/[locale]/(marketing)/legal/terms/page.tsx");
+    expect(page).toMatch(/const paidTerms = readPublishedPaidTerms\(locale\);/);
+    expect(page).toMatch(/\{paidTerms \? \(\s*<section\s+id=\{PAID_TERMS_ANCHOR\}/);
+    expect(PAID_SERVICES_TERMS.path).toBe(`/legal/terms#${PAID_TERMS_ANCHOR}`);
     expect(read("lib/billing/paid-terms-labels.ts")).toMatch(/termsHref: isPaidTermsPublished\(\) \?/);
+    for (const [file, order] of [
+      ["app/api/billing/test-checkout/route.ts", "verifyCheckoutPrice({"],
+      ["app/api/billing/change-plan/route.ts", "provider.changeSubscriptionPlan({"],
+    ]) {
+      const src = read(file);
+      expect(src.indexOf("!paidOrdersOpen(config)"), file).toBeGreaterThan(0);
+      expect(src.indexOf("!paidOrdersOpen(config)"), file).toBeLessThan(src.indexOf(order));
+    }
+    expect(read("components/app/account-billing-section.tsx")).toMatch(/canOrder && ordersOpen/);
+    expect(read("components/marketing/pricing-table.tsx")).toMatch(/paidOrdersOpen\(billing\) \? await readOrderablePaidPlanKeys/);
   });
+
+  it("TEST orders never wait", () => expect(paidOrdersOpen({ testMode: true })).toBe(true));
 });
 
 describe("what `approved` requires", () => {
@@ -116,41 +128,32 @@ describe("what `approved` requires", () => {
   });
 });
 
-describe("the page with the switch on (mocked), and off", () => {
+describe("the Terms page with the switch on and off", () => {
   afterEach(() => {
     vi.doUnmock("@/lib/legal/paid-terms");
     vi.doUnmock("next-intl/server");
-    vi.doUnmock("next/navigation");
     vi.resetModules();
   });
 
-  async function page(locale: string, terms: { lang: string; markdown: string } | null) {
+  async function page(terms: { lang: string; markdown: string } | null) {
     vi.resetModules();
-    vi.doMock("next-intl/server", () => ({ getTranslations: async () => (k: string) => k, setRequestLocale: () => {} }));
-    vi.doMock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND"); } }));
-    vi.doMock("@/lib/legal/paid-terms", () => ({ readPublishedPaidTerms: () => terms, paidTermsLocales: () => ["lt", "en"] }));
-    const mod = await import("@/app/[locale]/(marketing)/legal/paid-terms/page");
-    const params = Promise.resolve({ locale });
-    return { mod, params };
+    const t = Object.assign((k: string) => k, { has: () => false });
+    vi.doMock("next-intl/server", () => ({ getTranslations: async () => t, setRequestLocale: () => {} }));
+    vi.doMock("@/lib/legal/paid-terms", () => ({ readPublishedPaidTerms: () => terms }));
+    const mod = await import("@/app/[locale]/(marketing)/legal/terms/page");
+    return renderToStaticMarkup(await mod.default({ params: Promise.resolve({ locale: "de" }) }));
   }
 
-  it("off → 404 for the page and its metadata", async () => {
-    const { mod, params } = await page("lt", null);
-    await expect(mod.default({ params })).rejects.toThrow("NOT_FOUND");
-    await expect(mod.generateMetadata({ params })).rejects.toThrow("NOT_FOUND");
+  it("off → nothing of the paid terms", async () => {
+    expect(await page(null)).not.toContain("paid-services-terms");
   });
 
-  it("on → the text, its language and its version; a locale without its own text is not indexed", async () => {
-    const { mod, params } = await page("de", { lang: "en", markdown: APPROVED.en });
-    const html = renderToStaticMarkup(await mod.default({ params }));
-    expect(html).toContain('lang="en"');
+  it("on → the text under its anchor, with its language and version, and one h1", async () => {
+    const html = await page({ lang: "en", markdown: APPROVED.en });
+    expect(html).toMatch(/<section id="paid-services-terms" lang="en"/);
     expect(html).toContain(PAID_SERVICES_TERMS.version);
     expect(html).toContain("Text.");
-    expect(await mod.generateMetadata({ params })).toMatchObject({ robots: { index: false } });
-    const lt = await page("lt", { lang: "lt", markdown: APPROVED.lt });
-    const meta = await lt.mod.generateMetadata({ params: lt.params });
-    expect(meta).toMatchObject({ robots: { index: true } });
-    expect(Object.keys(meta.alternates!.languages!)).toEqual(["lt", "en"]);
+    expect(html.match(/<h1/g)).toHaveLength(1);
   });
 });
 

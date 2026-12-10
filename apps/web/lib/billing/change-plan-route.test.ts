@@ -18,13 +18,17 @@ const state = vi.hoisted(() => ({
   current: { planKey: "company_pilot", status: "active", sub: "sub_1" } as { planKey: string; status: string; sub: string } | null,
   vip: false,
   termsStoreUp: true,
+  live: false,
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({ auth: { getUser: async () => ({ data: { user: state.user } }) } })),
 }));
 vi.mock("@/lib/billing/config", () => ({
-  getBillingConfigFor: () => ({ state: "stripe_test", reason: "ok", testMode: true, paymentsEnabled: true, mode: "test" }),
+  getBillingConfigFor: () =>
+    state.live
+      ? { state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" }
+      : { state: "stripe_test", reason: "ok", testMode: true, paymentsEnabled: true, mode: "test" },
 }));
 vi.mock("@/lib/billing/prices", () => ({
   testPriceIdFor: (k: string) => ({ company_pilot: "price_START", company_business: "price_BUS", company_premium: "price_PRE" })[k] ?? null,
@@ -32,6 +36,8 @@ vi.mock("@/lib/billing/prices", () => ({
 vi.mock("@/lib/billing/billing-subject", () => ({
   resolveBillingSubject: vi.fn(async () => ({ subject: { type: "organization", id: "org-1" }, billingAuthority: state.authority })),
 }));
+// The terms text is a draft here: only LIVE orders are refused for it.
+vi.mock("@/lib/legal/paid-terms", () => ({ paidOrdersOpen: (c: { testMode: boolean }) => c.testMode }));
 vi.mock("@/lib/billing/vip-organizations", () => ({ isVipOrganization: () => state.vip }));
 vi.mock("@/lib/billing/orderable-plans", () => ({
   isPaidPlanOrderableNow: vi.fn(async (k: string) => state.orderable.includes(k)),
@@ -104,6 +110,7 @@ beforeEach(() => {
   state.current = { planKey: "company_pilot", status: "active", sub: "sub_1" };
   state.vip = false;
   state.termsStoreUp = true;
+  state.live = false;
   acceptTerms.mockReset();
   acceptTerms.mockImplementation(async (i: { acceptedTermsVersion?: string; businessBuyerConfirmed?: unknown }) => {
     const v = evaluatePaidTermsAcceptance(i);
@@ -321,5 +328,16 @@ describe("acceptPaidTermsForOrder (terms v4 M6, buyer-neutral record OI-193)", (
     const res = await accept({ ...ORDER, businessBuyerConfirmed: false, organizationId: "org-1" });
     expect(res).toMatchObject({ ok: false, status: 400, reason: "business_buyer_required" });
     expect(inserted).toHaveLength(0);
+  });
+});
+
+describe("LIVE plan changes wait for the published terms (OI-192)", () => {
+  it("draft → 503 terms_not_published, nothing recorded or changed", async () => {
+    state.live = true;
+    const res = await post({ planKey: "company_business" });
+    expect(res.status).toBe(503);
+    expect((await res.json()).reason).toBe("terms_not_published");
+    expect(acceptTerms).not.toHaveBeenCalled();
+    expect(change).not.toHaveBeenCalled();
   });
 });

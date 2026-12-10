@@ -5,8 +5,6 @@ import { localizedUrl, hreflangAlternates } from "@/lib/seo/metadata";
 import { SUPPORTED_COUNTRIES, isCountryPageIndexable } from "@/lib/labour-market/country-evidence";
 import { isVisionPublic } from "@/lib/config/vision-publication";
 import { localesPublishingAnyAnswer, publishedCategories } from "@/lib/answer-engine/publishing";
-import { PAID_SERVICES_TERMS } from "@/lib/billing/paid-terms-core";
-import { paidTermsLocales } from "@/lib/legal/paid-terms";
 import { EMPLOYER_INTENT_PATHS, EMPLOYER_MARKET_PATHS } from "@/lib/marketing/employer-markets";
 
 /**
@@ -115,21 +113,6 @@ function answerHubEntries(): MetadataRoute.Sitemap {
   }));
 }
 
-/** Paid Services Terms, in each language the approved text exists in; none
- *  while it is a draft (the page is a 404 then). */
-function paidTermsEntries(): MetadataRoute.Sitemap {
-  const publishedIn = paidTermsLocales();
-  const languages: Record<string, string> = {};
-  for (const locale of publishedIn) languages[locale] = localizedUrl(locale, PAID_SERVICES_TERMS.path);
-  if (publishedIn.includes("en")) languages["x-default"] = localizedUrl("en", PAID_SERVICES_TERMS.path);
-  return publishedIn.map((locale) => ({
-    url: localizedUrl(locale, PAID_SERVICES_TERMS.path),
-    changeFrequency: "monthly" as const,
-    priority: priorityFor(PAID_SERVICES_TERMS.path),
-    alternates: { languages },
-  }));
-}
-
 /** Per-country labour-market evidence pages, e.g. /labour-market/lt — only the
  *  ones with enough text of their own to be indexed (IDX-20). */
 const COUNTRY_PATHS: readonly string[] = SUPPORTED_COUNTRIES.filter(isCountryPageIndexable).map(
@@ -200,7 +183,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }
   }
 
-  entries.push(...paidTermsEntries());
   entries.push(...answerHubEntries());
   entries.push(...answerCategoryEntries());
   entries.push(...workerGuideEntries());

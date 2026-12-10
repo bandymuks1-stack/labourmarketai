@@ -6408,10 +6408,6 @@
       "dpoLine": "Något dataskyddsombud har inte utsetts. Integritetsfrågor: info@labourmarket.ai.",
       "openSourceNote": "Plattformen innehåller komponenter med öppen källkod som omfattas av sina respektive licenser och inte ägs av något av företagen."
     },
-    "paidTerms": {
-      "title": "Villkor för betaltjänster",
-      "metaDescription": "Villkor för LabourMarket.ai:s betalplaner för organisationer: planer, priser, betalning, uppsägning och återbetalning."
-    },
     "dataDeletion": {
       "title": "Radering av konto och uppgifter",
       "description": "Så begär du radering av ditt LabourMarket.ai-konto och dina personuppgifter.",

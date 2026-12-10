@@ -1,6 +1,7 @@
 import { legalRuns, parseLegalText } from "@/lib/legal/legal-text";
 
-/** A published legal text, rendered as plain React text (no HTML input). */
+/** A published legal text, rendered as plain React text (no HTML input).
+ *  Its own title is an h2: the page it stands on has the h1. */
 function Runs({ text }: { text: string }) {
   return (
     <>
@@ -24,25 +25,25 @@ export function LegalDocument({ markdown }: { markdown: string }) {
         if (block.kind === "heading") {
           if (block.level === 1) {
             return (
-              <h1
+              <h2
                 key={i}
                 className="font-display text-3xl font-bold tracking-tightest text-text-primary break-words hyphens-auto sm:text-4xl"
               >
                 <Runs text={block.text} />
-              </h1>
+              </h2>
             );
           }
           if (block.level === 2) {
             return (
-              <h2 key={i} className="mt-6 font-display text-xl font-semibold text-text-primary">
+              <h3 key={i} className="mt-6 font-display text-xl font-semibold text-text-primary">
                 <Runs text={block.text} />
-              </h2>
+              </h3>
             );
           }
           return (
-            <h3 key={i} className="mt-2 font-display text-base font-semibold text-text-primary">
+            <h4 key={i} className="mt-2 font-display text-base font-semibold text-text-primary">
               <Runs text={block.text} />
-            </h3>
+            </h4>
           );
         }
         if (block.kind === "list") {

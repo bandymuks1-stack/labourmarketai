@@ -29,6 +29,7 @@ import {
 import { admitCheckout, readTrialHistory } from "@/lib/billing/checkout-admission";
 import { decideTrial } from "@/lib/billing/trial-core";
 import { evaluatePaidTermsAcceptance, resolveCheckoutBuyerType } from "@/lib/billing/paid-terms-core";
+import { paidOrdersOpen } from "@/lib/legal/paid-terms";
 import { recordPaidTermsAcceptance } from "@/lib/billing/paid-terms-store";
 import { isActiveLocale } from "@/lib/i18n/config";
 import { verifyCheckoutPrice } from "@/lib/billing/checkout-price-check";
@@ -152,6 +153,12 @@ export async function POST(req: Request) {
       { ok: false, reason: gate.reason, testMode: config.testMode },
       { status: gate.status },
     );
+  }
+
+  // No LIVE order while the terms text is a draft: the buyer could not read
+  // what they accept (OI-192).
+  if (!paidOrdersOpen(config)) {
+    return NextResponse.json({ ok: false, reason: "terms_not_published", testMode: config.testMode }, { status: 503 });
   }
 
   // Paid Services Terms + business buyer (OI-188). The server is authoritative:

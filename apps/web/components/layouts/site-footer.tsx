@@ -1,7 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/lib/i18n/navigation";
 import { LocaleSwitcher } from "@/components/marketing/locale-switcher";
-import { isPaidTermsPublished } from "@/lib/legal/paid-terms";
 import { copyrightLine, PRIVACY_CONTACT_EMAIL } from "@/lib/legal/entity-identity";
 
 /** Decorative live-market activity map (brief §10.4): glowing dot grid.
@@ -158,11 +157,6 @@ export async function SiteFooter({
             <Link href="/legal/terms" className={footerLink}>
               {legal("terms.title")}
             </Link>
-            {isPaidTermsPublished() ? (
-              <Link href="/legal/paid-terms" className={footerLink}>
-                {legal("paidTerms.title")}
-              </Link>
-            ) : null}
             <Link href="/legal/privacy" className={footerLink}>
               {legal("privacy.title")}
             </Link>

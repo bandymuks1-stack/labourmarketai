@@ -42,6 +42,12 @@ vi.mock("@/lib/billing/config", () => ({
   getBillingConfigFor: () => ({ state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" }),
   billingTrialEnabled: () => trialSwitch.on,
 }));
+// The terms are published in these scenarios; the draft case sets it to false.
+const termsPublished = vi.hoisted(() => ({ on: true }));
+vi.mock("@/lib/legal/paid-terms", () => ({
+  isPaidTermsPublished: () => termsPublished.on,
+  paidOrdersOpen: (c: { testMode: boolean }) => c.testMode || termsPublished.on,
+}));
 vi.mock("@/lib/billing/prices", () => ({ testPriceIdFor: (k: string) => (k === "company_pilot" ? "price_SERVER" : null) }));
 vi.mock("@/lib/billing/billing-subject", () => ({
   resolveBillingSubject: vi.fn(async () => ({ subject: { type: "organization", id: "org-1" }, payerProfileId: "user-1", billingAuthority: true, role: "owner" })),
@@ -137,6 +143,21 @@ describe("amount authority — the browser never supplies a price", () => {
     expect(res.status).toBe(200);
     expect(createSession).toHaveBeenCalledTimes(1);
     expect(createSession.mock.calls[0][0]).toEqual(expect.objectContaining({ priceId: "price_SERVER", planKey: "company_pilot" }));
+  });
+});
+
+describe("LIVE orders wait for the published terms (OI-192)", () => {
+  it("draft → 503 terms_not_published: no price read, no record, no operation, no session", async () => {
+    termsPublished.on = false;
+    try {
+      const res = await post({ planKey: "company_pilot" });
+      expect(res.status).toBe(503);
+      expect(await res.json()).toMatchObject({ ok: false, reason: "terms_not_published", testMode: false });
+      for (const f of [retrievePrice, admit, open, recordTerms, createSession]) expect(f).not.toHaveBeenCalled();
+    } finally {
+      termsPublished.on = true;
+    }
+    expect((await post({ planKey: "company_pilot" })).status).toBe(200);
   });
 });
 

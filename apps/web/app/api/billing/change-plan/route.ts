@@ -16,6 +16,7 @@ import {
   planChangeIdempotencyKey,
 } from "@/lib/billing/plan-change-core";
 import type { SubStatus } from "@/lib/billing/webhook-core";
+import { paidOrdersOpen } from "@/lib/legal/paid-terms";
 import { acceptPaidTermsForOrder } from "@/lib/billing/paid-terms-store";
 import { readOrganizationDisputeHold } from "@/lib/billing/dispute-state";
 
@@ -126,6 +127,12 @@ export async function POST(req: Request) {
   });
   if (!gate.ok) {
     return NextResponse.json({ ok: false, reason: gate.reason, testMode: config.testMode }, { status: gate.status });
+  }
+
+  // No LIVE move to another paid plan while the terms text is a draft
+  // (OI-192). "keep" orders nothing.
+  if (gate.direction !== "keep" && !paidOrdersOpen(config)) {
+    return NextResponse.json({ ok: false, reason: "terms_not_published", testMode: config.testMode }, { status: 503 });
   }
 
   const priceId = testPriceIdFor(gate.toPlanKey);

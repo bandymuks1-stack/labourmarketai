@@ -28,6 +28,8 @@
  * final text = a new version + hash here (and the public page at `path`).
  */
 
+export const PAID_TERMS_ANCHOR = "paid-services-terms";
+
 export const PAID_SERVICES_TERMS = {
   slug: "paid-services-terms",
   /** Dated version of the text the buyer accepts (v3 draft of 2026-11-29, corrected to the built product on 2026-12-09, OI-193). */
@@ -37,18 +39,18 @@ export const PAID_SERVICES_TERMS = {
   /** Repository source of the text the hash covers. */
   sourcePath: "docs/legal/drafts/paid-services-terms-draft-v1.lt.md",
   /**
-   * The public route the terms are published at (checklist F1/F3). A 404 until
-   * PAID_TERMS_STATUS is `approved`: the draft is never published.
+   * Where the terms are published (checklist F1/F3): a section of the Terms of
+   * Service page, absent until PAID_TERMS_STATUS is `approved`.
    */
-  path: "/legal/paid-terms",
+  path: `/legal/terms#${PAID_TERMS_ANCHOR}`,
 } as const;
 
 /**
  * Whether the pinned version above is the APPROVED text — the ONE switch.
  *
- * `draft` (deny by default): nothing is published. `/legal/paid-terms` is a
- * 404, the footer, the sitemap and the consent box carry no link to it.
- * `approved`: set ONLY by the PR that publishes the lawyer-approved text
+ * `draft` (deny by default): nothing is published, the consent box carries no
+ * link, and no LIVE order or plan change is accepted.
+ * `approved`: set ONLY by the PR that publishes the approved text
  * (docs/legal/drafts/paid-b2b-services-terms-v4-open-questions.md): the text in
  * content/legal/paid-terms-text.ts, its version and hash above, this constant.
  * lib/guards/paid-terms-publication.test.ts refuses `approved` without them.
