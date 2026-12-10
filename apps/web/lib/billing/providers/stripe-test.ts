@@ -421,7 +421,7 @@ export function createStripeProvider(): BillingProvider {
     // the route can refuse a price that disagrees with the plan catalogue.
     async retrievePrice(priceId: string): Promise<RetrievePriceResult> {
       try {
-        const price = await client().prices.retrieve(priceId);
+        const price = await client().prices.retrieve(priceId, {}, { timeout: 8000, maxNetworkRetries: 1 });
         return {
           ok: true,
           price: {

@@ -385,6 +385,7 @@ describe("pre-charge price check (FN-7.15) — refuse BEFORE the charge, write n
   });
 
   it.each([
+    ["archived price", { active: false }, "inactive"],
     ["unit amount (old figure)", { unitAmountCents: 9900 }, "unit_amount"],
     ["currency", { currency: "usd" }, "currency"],
     ["interval (yearly)", { interval: "year" }, "interval"],

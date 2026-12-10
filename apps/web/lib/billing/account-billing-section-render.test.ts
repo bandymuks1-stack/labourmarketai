@@ -205,7 +205,8 @@ describe("Paid Services Terms + business buyer before the order (OI-188)", () =>
       }
       expect(html, loc).toContain('data-testid="paid-terms-accept-company_pilot"');
       expect(html, loc).toContain('data-testid="paid-terms-business-company_pilot"');
-      expect(html, loc).toContain(`href="/${loc}/legal/paid-terms"`);
+      // The terms text is a draft: the box never links to the 404 page.
+      expect(html, loc).not.toContain("/legal/paid-terms");
       expect(html, loc).toMatch(/<button[^>]*disabled=""[^>]*data-testid="test-checkout-company_pilot"/);
       expect(html, loc).not.toContain("MISSING:");
     }

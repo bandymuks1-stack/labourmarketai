@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getBillingConfigFor } from "@/lib/billing/config";
 import { getBillingProvider } from "@/lib/billing/provider";
 import { testPriceIdFor } from "@/lib/billing/prices";
+import { verifyCheckoutPrice } from "@/lib/billing/checkout-price-check";
 import { PAID_ORGANIZATION_PLAN_KEYS } from "@/lib/billing/plans";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { isVipOrganization } from "@/lib/billing/vip-organizations";
@@ -134,6 +135,24 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, reason: "plan_not_orderable" }, { status: 400 });
   }
 
+  const provider = await getBillingProvider();
+  if (!provider.changeSubscriptionPlan) {
+    return NextResponse.json({ ok: false, reason: "payments_disabled" }, { status: 400 });
+  }
+
+  // FN-7.15 (runbook gap G-1): the target plan's configured Stripe price must
+  // equal the published figure (EUR, monthly, excluding VAT) before anything
+  // is recorded or changed; unreadable → refused. "keep" moves to no price.
+  if (gate.direction !== "keep") {
+    const priceCheck = await verifyCheckoutPrice({ planKey: gate.toPlanKey, priceId, provider });
+    if (!priceCheck.ok) {
+      return NextResponse.json(
+        { ok: false, reason: priceCheck.reason, testMode: config.testMode },
+        { status: 503 },
+      );
+    }
+  }
+
   // A move to ANOTHER paid plan is a new paid order: the current Paid Services
   // Terms are accepted and recorded first (terms v4 M6; the same helper and
   // table as the checkout). "keep" orders nothing new: it only cancels a
@@ -154,10 +173,6 @@ export async function POST(req: Request) {
     }
   }
 
-  const provider = await getBillingProvider();
-  if (!provider.changeSubscriptionPlan) {
-    return NextResponse.json({ ok: false, reason: "payments_disabled" }, { status: 400 });
-  }
   const result = await provider.changeSubscriptionPlan({
     providerSubscriptionId,
     priceId,

@@ -1,7 +1,7 @@
 /**
  * Pre-charge price check (FN-7.15, owner directive 2026-12-08 payments queue
  * step 1). Before a Checkout Session is created, the configured provider price
- * must agree with the plan catalogue on all four commercial facts:
+ * must be active and agree with the plan catalogue on all four commercial facts:
  *
  *   - unit amount  = `plans.price_eur_monthly` x 100 (the ONE home of the
  *                    figure, referenced by the catalogue's `source: "db"`);
@@ -9,6 +9,12 @@
  *   - interval     = the catalogue's decided interval (month, count 1);
  *   - tax behaviour = the catalogue's decided tax basis (exclusive, VAT
  *                    decision 2026-09-05, re-confirmed 2026-10-23/2026-11-30).
+ *                    `unspecified` is refused too: the checkout asks for
+ *                    automatic tax, and Stripe then falls back to the account's
+ *                    default tax behaviour, which can treat a EUR price as VAT
+ *                    INCLUDED while the page says "excluding VAT".
+ *
+ * The same check runs before a plan change (app/api/billing/change-plan).
  *
  * Until this check existed the figure was compared only in reconciliation,
  * i.e. after the card was charged. Anything the catalogue has not decided, or
@@ -79,7 +85,7 @@ export function resolveExpectedCheckoutPrice(
   };
 }
 
-export type PriceMismatchKind = "unit_amount" | "currency" | "interval" | "tax_behavior";
+export type PriceMismatchKind = "inactive" | "unit_amount" | "currency" | "interval" | "tax_behavior";
 
 export type PriceComparison =
   | { readonly ok: true }
@@ -94,6 +100,7 @@ export function compareCheckoutPrice(
   observed: ProviderPriceView,
 ): PriceComparison {
   const mismatches: PriceMismatchKind[] = [];
+  if (observed.active !== true) mismatches.push("inactive");
   if (observed.unitAmountCents !== expected.unitAmountCents) mismatches.push("unit_amount");
   if ((observed.currency ?? "").toLowerCase() !== expected.currency) mismatches.push("currency");
   if (observed.interval !== expected.interval || observed.intervalCount !== 1) mismatches.push("interval");

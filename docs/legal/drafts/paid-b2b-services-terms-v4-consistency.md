@@ -1,20 +1,11 @@
 # Paid B2B Services Terms v4: consistency with the built product
 
 Work item OI-192. Checks every plan fact in `paid-b2b-services-terms-v4.{lt,en}.md` against the code
-and the pricing copy. Read on 2026-12-09.
+and the pricing copy. Read on 2026-12-09; updated 2026-12-10 after the whole payment chain (#4056: #4042,
+#4043, #4044, #4045, #4046, #4047 and #2704) landed on `main` @ `1b2ad1ad97`. The `#40xx` file references
+below now all resolve on `main`; line numbers are those of the original reading.
 
-**Where the code was read**
-- `main` = `origin/main` @ `0135baac5a`.
-- `#4042` = `fix/cc/billing-retire-pilot-pass` @ `1f3c35e8f8`.
-- `#4043` = `feat/cc/plan-caps-users-people-projects` @ `cc5aca2db8`.
-- `#4044` = `feat/cc/business-premium-sellable` @ `82fe9d6f98` (stacked on #4043).
-- `#4045` = `feat/cc/billing-emails-disputes` @ `26cb72c251`.
-- `#4046` = `feat/cc/paid-terms-consent` @ `d6745b744b`.
-- `#4047` = `feat/cc/paid-tiers-sale-gate` (stacked on #4044; holds #4043 + #4044 + #4047).
-- `#2704` = `feat/cc/org-invoices-in-app` @ `dcd122a1d2`.
-
-Pricing copy keys are in `apps/web/messages/en.json` on `#4047` unless marked `main`. “Match” compares the
-**v4 text** with the code. “ext.” means the behaviour is set in the Stripe dashboard, not in the repository,
+“Match” compares the **v4 text** with the code. “ext.” means the behaviour is set in the Stripe dashboard, not in the repository,
 so it cannot be verified from code.
 
 ## Prices and billing
@@ -35,7 +26,7 @@ so it cannot be verified from code.
 | VAT calculated by Stripe Tax | 6.3 | `main` `stripe-test.ts:167` (`automatic_tax` on); `docs/billing/stripe-tax-rollout.md` §2 (switch `BILLING_STRIPE_TAX_ENABLED` OFF, no live registration) | none (guard forbids public mention) | partial (M5) |
 | LT VAT / EU reverse charge / others | 6.2 | ext. (Stripe Tax registrations); `docs/billing/OWNER_DECISION_VAT_STRIPE_TAX_2026-10-23.md` | — | ext.; 6.2(c) open |
 | Payment-received e-mail with hosted invoice link | 5.4(a) | `#4045` `apps/web/lib/billing/billing-notice-core.ts:8, 43-52` | — | yes |
-| Invoices in the account | 5.4(b) | `#2704` `apps/web/lib/billing/org-invoices-core.ts:1-30` | `pricing.faq.2.a` | yes after #2704 (M10) |
+| Invoices in the account | 5.4(b) | `#2704` `apps/web/lib/billing/org-invoices-core.ts:1-30` | `pricing.faq.2.a` | yes (M10) |
 | Billing portal (“Manage subscription”) | 5.4(c), 9.1 | `main` `stripe-test.ts:256-263`; `components/app/account-billing-section.tsx:14` | `pricing.faq.2.a` | yes |
 | Billing e-mail recipient and language | 5.4 | `#4045` `apps/web/lib/billing/billing-notices.ts:9-17` | — | yes |
 
@@ -43,14 +34,15 @@ so it cannot be verified from code.
 
 | Fact | Terms clause | Code location | Pricing copy key | Match |
 |---|---|---|---|---|
-| Terms checkbox with version | 4.2(a) | `#4046` `apps/web/lib/billing/paid-terms-core.ts:21-34, 51-61` | `paidTermsConsent.terms`, `.termsLink` | yes (version still a v3 draft, `2026-12-09.v3.1-draft`, M11) |
-| B2B checkbox | 4.2(b), 2.2 | `#4046` `paid-terms-core.ts:62-64` | `paidTermsConsent.business` | partial (M14) |
+| Terms checkbox with version | 4.2(a) | `#4046` `apps/web/lib/billing/paid-terms-core.ts:21-34, 51-61` | `paidTermsConsent.terms`, `.termsLink` | yes (version still a v3 draft, M11; no link while the text is unpublished) |
+| B2B checkbox | 4.2(b), 2.2 | `#4046` `paid-terms-core.ts:62-64` | `paidTermsConsent.business` | yes (M14 fixed) |
 | Server refuses missing / stale acceptance | 4.2 | `#4046` `paid-terms-core.ts:51-64`; route `app/api/billing/test-checkout/route.ts` | `paidTermsConsent.required` | yes |
 | Acceptance record contents | 4.3 | `#4046` `supabase/migrations/20261209080000_billing_paid_terms_acceptances_v1.sql:76-88` | — | yes |
 | Record stored before any payment page; else no order | 4.3 | `#4046` route (503 `terms_acceptance_unavailable`) | — | yes |
 | Only a Billing Manager orders | 4.1 | `main` `apps/web/lib/billing/billing-subject.ts:32` (`manage-billing`) | — | yes |
-| Accepted version e-mailed | 4.5 | not built | — | no (M13; v4 states archive only) |
-| Plan change records an acceptance | 4.6 | `#4044` `app/api/billing/change-plan/route.ts` (no terms check) | — | no (M6) |
+| Accepted version named in the first payment e-mail | 4.5 | `lib/billing/billing-notices.ts` (version + SHA-256; not the full text) | — | yes (M13 fixed) |
+| Plan change records an acceptance | 4.6 | `app/api/billing/change-plan/route.ts` (`acceptPaidTermsForOrder`; not for `keep`) | same as the order | yes (M6 fixed) |
+| Configured Stripe price equals the plan figure (EUR, monthly, excl. VAT), or the order is refused | 5.1, Annex A | `lib/billing/checkout-price-check.ts`, before checkout and before a plan change | — | yes |
 
 ## Limits and features
 
@@ -64,11 +56,11 @@ so it cannot be verified from code.
 | People counted | Annex A | `#4047` `plan-caps-gate.ts:40-42, 115-153` | — | yes |
 | Open projects 10 / 100 / 1,000; FREE none | Annex A | `#4047` `plan-catalogue.ts:300, 347, 393, 432`; count `plan-caps-gate.ts:161-166` (`status <> completed`) | same keys | yes |
 | Unreadable count refuses | Annex A part 2 | `#4047` `lib/billing/plan-caps-core.ts:112-113` | — | yes |
-| Limit refuses only the new action; nothing deleted | 3.3, 8.5 | `#4047` `plan-caps-core.ts:19-22`; `agency-tools-core.ts:27-29` | — | yes |
-| Storage START 5 / BUSINESS 50 / PREMIUM 150 GB, 1 GB = 10⁹ B | Annex A | `#4047` `plan-catalogue.ts:348, 394, 433`; `lib/billing/storage-allowance-core.ts:8, 11` | `pricing.plans.org_premium.features.3` only | partial (M7) |
+| Limit refuses only the new action; nothing deleted | 3.3, 8.5 | `#4047` `plan-caps-core.ts:19-22` | — | yes |
+| Storage START 5 / BUSINESS 50 / PREMIUM 150 GB, 1 GB = 10⁹ B | Annex A | `#4047` `plan-catalogue.ts:348, 394, 433`; `lib/billing/storage-allowance-core.ts:8, 11` | `pricing.plans.{business,org_business,org_premium}.features` | yes (M7 fixed) |
 | FREE storage: fair-use limit | Annex A note 1 | `main` `lib/storage/org-storage-quota.ts:34` (default 2 GiB); `#4047` `storage-allowance-core.ts:12-14` | — | yes vs code; no vs proposal 1 GB (M8) |
-| Agency tools BUSINESS+ | Annex A | `#4047` `plan-catalogue.ts:292, 339, 386, 425`; `lib/billing/agency-tools-core.ts:18-29` | `pricing.plans.org_business.features.3` | yes |
-| Support per plan | 13.3, Annex A | `#4047` `docs/commercial/priority-support-process.md` §1-§2 (process, not code) | `pricing.plans.org_premium.features.4` only | partial (M7) |
+| Agency tools in every plan, no client limit | Annex A note 2 | `lib/commercial/plan-catalogue.ts` (`agency_multi_company: true` on every plan; the BUSINESS-only gate was removed) | — | yes |
+| Support per plan | 13.3, Annex A | `#4047` `docs/commercial/priority-support-process.md` §1-§2 (process, not code) | same | yes (M7 fixed) |
 | Priority = order, not response time | 13.3(d) | `#4047` `priority-support-process.md` §2 | `org_premium.features.4` | yes |
 | AI not sold | Annex A part 3 | AI switched off (owner order 2026-10-27; `docs/commercial/paid-tiers-proposal-2026-11-23.md` §4.1) | no card lists AI | yes |
 | Integrations, automations, calendar, webhooks not sold | Annex A part 3 | proposal §4.1 (no per-plan counter) | no card lists them | yes |
@@ -82,11 +74,11 @@ so it cannot be verified from code.
 | Upgrade now, pro rata on next invoice | 8.2 | `#4044` `lib/billing/providers/stripe-test.ts:278-279, 310-314` (Stripe default proration, no `proration_behavior`) | — | yes (differs from v3 5.4, M1) |
 | Downgrade at period end | 8.3 | `#4044` `stripe-test.ts:316-351` (subscription schedule, `effective: "period_end"`) | — | yes |
 | Plan change only while active | 8.6 | `#4044` `lib/billing/plan-change-core.ts:125-130` | — | yes |
-| Undo a pending downgrade | 8.6 | `#4044` PR known limitation (no undo path) | — | yes (on request; M15) |
+| Undo a pending downgrade | 8.6 | `change-plan/route.ts`, direction `keep` | `accountBilling.planChange` | yes (M15 fixed) |
 | Renewal reminder e-mail | 7.2 | `#4045` `billing-notice-core.ts:10, 43-47` (`invoice.upcoming`) + ext. Stripe setting | — | ext. (M4) |
 | Cancel at any time in the portal | 9.1 | `main` `stripe-test.ts:256-263` | `pricing.faq.2.a` | yes |
 | Cancellation at period end, access until then | 9.2 | `main` `lib/billing/webhook-core.ts:247` (`cancel_at_period_end` read); `effective-entitlements.ts:234-235`; portal mode ext. | — | ext. (M2) |
-| Cancellation confirmation e-mail | 9.3 | not built | — | no in v3; v4 drops the promise pending decision (M3) |
+| Cancellation confirmation e-mail | 9.3 | `lib/billing/billing-notice-core.ts` (`cancellation_scheduled`) | — | yes (M3 fixed) |
 | After the period: back to FREE | 9.2, 11.3 | `main` `lib/billing/entitlements-v1.ts:129-136`; `webhook-core.ts:95-97` (`canceled` → `cancelled`) | — | yes |
 | No refund for a started period; error refunds | 10.1-10.2 | `main` `webhook-core.ts:78-85` (`charge.refunded` record-only; refunds made manually in Stripe) | — | yes (policy, not code) |
 | Provider-fault refund | 10.4 | not built (manual) | — | proposal only, `[OWNER DECISION]` |
@@ -98,11 +90,14 @@ so it cannot be verified from code.
 | Dispute lost → held until a new payment | 12.4 | `#4045` `dispute-state-core.ts:15-17, 74-92` | — | yes (differs from v3 10.3, M12) |
 | Dispute e-mails | 12.5 | `#4045` `billing-notice-core.ts:11-13, 56-65` | — | yes |
 | Data kept after cancellation / downgrade | 8.5, 14.4 | `#4047` `plan-caps-core.ts:19-22`; `#4045` PR (hold deletes nothing) | — | yes |
-| Pilot pass not offered | (removed) | `#4042` `app/api/billing/pilot-pass/route.ts` (410 `offer_ended`) | pass copy removed | yes after #4042 |
+| Pilot pass not offered | (removed) | `#4042` `app/api/billing/pilot-pass/route.ts` (410 `offer_ended`) | pass copy removed | yes |
 
 ## Mismatches found
 
-Code is not changed here. Each item names who must act.
+Each item names who must act. **Closed by the payment chain on `main` (2026-12-10):** M3 (cancellation
+e-mail), M6 (a plan change records the acceptance), M7 (cards match Annex A), M10 (invoices in the account),
+M13 (the first payment e-mail names the version), M14 (the box confirms authority), M15 (self-service undo
+of a downgrade). **Still open:** M2, M4, M5, M8, M9, M11. The notes below are the original reading.
 
 - **M1 — v3 upgrade wording was wrong.** v3 5.4 said the prorated difference is charged at once. #4044 sends no
   `proration_behavior`, so Stripe adds the proration to the next invoice. v4 8.2 follows the code. If the owner

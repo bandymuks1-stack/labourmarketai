@@ -48,6 +48,14 @@ describe("resolveExpectedCheckoutPrice — from the ONE catalogue + plans row", 
     }
   });
 
+  it("BUSINESS and PREMIUM follow their own plans rows", () => {
+    const rows = [{ slug: "org_business", price_eur_monthly: 495 }, { slug: "org_premium", price_eur_monthly: 995 }];
+    for (const [key, cents] of [["company_business", 49500], ["company_premium", 99500]] as const) {
+      const r = resolveExpectedCheckoutPrice(key, rows);
+      expect(r.ok && r.expected.unitAmountCents, key).toBe(cents);
+    }
+  });
+
   it("a deferred / free plan (undecided commercial facts) → catalogue_undecided", () => {
     for (const key of ["worker_plus", "agency_pilot", "free_worker"]) {
       expect(resolveExpectedCheckoutPrice(key, ROWS), key).toEqual({ ok: false, reason: "catalogue_undecided" });
@@ -79,6 +87,7 @@ describe("compareCheckoutPrice — exact match or a named mismatch", () => {
   });
 
   it.each([
+    ["archived in Stripe", { active: false }, ["inactive"]],
     ["old figure", { unitAmountCents: 9900 }, ["unit_amount"]],
     ["one cent off", { unitAmountCents: 9501 }, ["unit_amount"]],
     ["no figure (metered / tiered)", { unitAmountCents: null }, ["unit_amount"]],

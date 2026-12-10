@@ -6406,6 +6406,10 @@
       "dpoLine": "Inspektor ochrony danych nie został wyznaczony. Pytania dotyczące prywatności: info@labourmarket.ai.",
       "openSourceNote": "Platforma zawiera komponenty open source, które pozostają na swoich licencjach i nie należą do żadnej z tych spółek."
     },
+    "paidTerms": {
+      "title": "Warunki usług płatnych",
+      "metaDescription": "Warunki płatnych planów LabourMarket.ai dla organizacji: plany, ceny, płatność, rezygnacja i zwroty."
+    },
     "dataDeletion": {
       "title": "Usunięcie konta i danych",
       "description": "Jak poprosić o usunięcie konta LabourMarket.ai i danych osobowych.",

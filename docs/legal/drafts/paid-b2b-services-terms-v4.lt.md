@@ -11,12 +11,9 @@
 >   sako tą patį, numeracija sutampa.
 > - Pakeičia v3 juodraštį (`paid-services-terms-draft-v1.lt.md` / `.en.md`). Kas pakeista — dokumento
 >   pabaigoje.
-> - Parašyta pagal produktą **tokį, koks sukurtas**: `main` @ `0135baac5a` ir atviri PR #4042
->   (piloto leidimas panaikintas), #4043 (ribos), #4044 (BUSINESS / PREMIUM ir plano keitimas),
->   #4045 (atsiskaitymo laiškai, ginčo sustabdymas), #4046 (sąlygų priėmimas), #4047 (agentūros
->   įrankiai, saugykla, prioritetinė pagalba) ir #2704 (sąskaitos paskyroje). Jei kuris nors iš jų
->   nebus sujungtas publikavimo metu, atitikties lentelė
->   (`paid-b2b-services-terms-v4-consistency.md`) parodo, kuris punktas būtų netikslus.
+> - Parašyta pagal produktą **tokį, koks sukurtas**: `main` @ `1b2ad1ad97` (mokėjimų grandinė #4056
+>   sujungta). Patikra pagal punktus — `paid-b2b-services-terms-v4-consistency.md`. Klausimai
+>   teisininkui ir buhalteriui — `paid-b2b-services-terms-v4-open-questions.md`.
 > - Žymės: **[TEISININKAS: …]** reikia teisinio vertinimo; **[TEISININKAS/BUHALTERIS: …]** mokesčių
 >   ar apskaitos vertinimo; **[SAVININKO SPRENDIMAS: …]** dar nepriimtas verslo sprendimas.
 > - Teisės aktų nuorodos orientacinės; jas turi patikrinti teisininkas.
@@ -124,14 +121,15 @@ valdyti atsiskaitymų, užsakyti negali.
 4.2. Prieš atidarant mokėjimo puslapį, užsakantis asmuo privalo:
 a) pažymėti langelį, kuriuo priima šias sąlygas ir kuriame nurodyta sąlygų versija (pvz., „Sutinku su
 Mokamų paslaugų sąlygomis (versija 2026-12-09.v4)“), su nuoroda į paskelbtą tekstą; ir
-b) pažymėti atskirą langelį, patvirtinantį, kad perkama verslo tikslais, o ne kaip vartotojui.
+b) pažymėti atskirą langelį, patvirtinantį, kad asmuo turi teisę įpareigoti organizaciją ir kad
+organizacija perka verslo tikslais, o ne kaip vartotoja.
 Užsakymo mygtukas neaktyvus, kol nepažymėti abu langeliai, o Platformos serveris užsakymą atmeta, jei
 kurio nors patvirtinimo trūksta arba jis nurodo kitą nei galiojanti versiją.
 
 4.3. **Priėmimo įrašas.** Prieš sukuriant bet kokį mokėjimo puslapį, Platforma įrašo: organizaciją,
 priėmusį asmenį, Planą, sąlygų pavadinimą ir versiją, tos versijos viršesnio lietuviško teksto
 kontrolinę sumą (SHA-256), verslo kliento patvirtinimą, puslapio kalbą ir laiką. Įrašo keisti
-negalima. Jei įrašo išsaugoti nepavyksta, užsakymas nevykdomas. Kliento Įgalioti naudotojai įrašą
+negalima. Jei įrašo išsaugoti nepavyksta, užsakymas nevykdomas. Kliento Atsiskaitymų valdytojai įrašą
 gali peržiūrėti; Teikėjas jį saugo kaip sutarties įrodymą.
 
 4.4. **Sutarties sudarymas.** Mokamo plano sutartis sudaroma, kai Mokėjimų paslaugų teikėjas
@@ -139,14 +137,13 @@ patvirtina pirmąjį Prenumeratos mokėjimą. Iki tol nieko nemokėtina.
 **[TEISININKAS: patvirtinti sutarties sudarymo momentą (akceptas apmokant) ir kad pažymėtas
 langelis kartu su išsaugotu įrašu atitinka B2B elektroninės sutarties formos reikalavimus.]**
 
-4.5. Kiekviena šių sąlygų versija turi datą ir yra saugoma. Kliento priimta versija lieka jam
-prieinama paskelbtame versijų archyve.
-**[SAVININKO SPRENDIMAS: v3 žadėjo pirkėjui el. paštu išsiųsti priimtą versiją; tai nesukurta.
-Arba sukurti, arba palikti šį punktą (tik archyvas).]**
+4.5. Kiekviena šių sąlygų versija turi datą ir yra saugoma. Pirmąjį mokėjimą patvirtinančiame laiške
+nurodoma priimta versija ir jos kontrolinė suma (SHA-256). Kliento priimta versija lieka jam prieinama
+paskelbtame versijų archyve.
 
-4.6. Plano keitimas pagal 8 skyrių atliekamas pagal keitimo metu galiojančią šių sąlygų versiją.
-**[SAVININKO SPRENDIMAS: plano keitimo maršrutas (#4044) neprašo ir neįrašo naujo sąlygų
-priėmimo; nuspręsti, ar turi; žr. atitikties lentelę.]**
+4.6. Plano keitimas pagal 8 skyrių yra naujo Plano užsakymas: prieš jį užsakantis asmuo priima tuo metu
+galiojančią šių sąlygų versiją taip pat, kaip nurodyta 4.2 punkte, o Platforma tai įrašo kaip 4.3
+punkte. Atšaukiant laukiantį plano sumažinimą (8.6 punktas) naujo priėmimo nereikia.
 
 ## 5. Kainos, sąskaitos ir mokėjimas
 
@@ -248,13 +245,12 @@ negrąžinama.
 
 8.5. **Duomenys sumažinus planą.** Pakeitus Planą į mažesnį ar į FREE, niekas neištrinama,
 neslepiama ir neatšaukiama. Jei organizacija viršija naujo Plano ribą, tai, kas jau yra, lieka, tačiau
-toje srityje **atmetami tik nauji papildymai** (pvz., naujas naudotojas, asmuo ar projektas, naujas
-agentūros veiksmas ar naujas failas), kol organizacija vėl tilps į ribą arba pereis į didesnį Planą.
+toje srityje **atmetami tik nauji papildymai** (pvz., naujas naudotojas, asmuo, projektas ar
+failas), kol organizacija vėl tilps į ribą arba pereis į didesnį Planą.
 
-8.6. Planą keisti galima tik tada, kai Prenumerata aktyvi (ne tada, kai yra nesumokėtas mokėjimas).
-Laukiantį plano sumažinimą galima atšaukti, kreipusis į Teikėją, kol jis neįsigaliojo.
-**[SAVININKO SPRENDIMAS: produkte nėra savitarnos būdo atšaukti laukiantį plano sumažinimą (#4044,
-žinomas apribojimas); nuspręsti, ar jį sukurti.]**
+8.6. Planą keisti galima tik tada, kai Prenumerata aktyvi, o ne tada, kai yra nesumokėtas mokėjimas ar
+dėl mokėjimo ginčo (12 skyrius) ji sustabdyta. Atsiskaitymų valdytojas laukiantį plano sumažinimą gali
+atšaukti atsiskaitymo skiltyje, kol jis neįsigaliojo.
 
 ## 9. Nutraukimas
 
@@ -268,10 +264,8 @@ lieka prieinamos, daugiau nieko nenuskaičiuojama, o po to organizacija toliau n
 klientų portalo nustatymuose, ne kode; patvirtinti, kad nustatyta „atsiskaitymo laikotarpio
 pabaigoje“.]**
 
-9.3. Nutraukimas ir jo įsigaliojimo data rodomi atsiskaitymo skiltyje.
-**[SAVININKO SPRENDIMAS: v3 žadėjo nutraukimo patvirtinimą el. paštu; Platforma tokio laiško
-nesiunčia. Arba įjungti Mokėjimų paslaugų teikėjo nutraukimo laišką, arba jį sukurti, arba palikti šį
-punktą tokį, koks yra.]**
+9.3. Nutraukimas ir jo įsigaliojimo data rodomi atsiskaitymo skiltyje, o patvirtinimas išsiunčiamas el.
+paštu, kaip nurodyta 5.4 punkte.
 
 9.4. **Teikėjo iniciatyva.** Teikėjas gali nedelsdamas nutraukti ar sustabdyti Mokamą planą, raštu
 pranešęs ir nurodęs priežastį, jei Klientas:
@@ -524,7 +518,7 @@ sąraše esantys asmenys, dar nesusieti su paskyra. „Projektai“ — neužbai
 | **Failų saugykla** | Teikėjo nustatyta sąžiningo naudojimo riba | 5 GB | 50 GB | 150 GB | pagal sutartį |
 | **Paieška, atranka, susisiekimas, žinutės, pasiūlymai, užsakymai, projektai, darbo žurnalas, pasirengimas** | ✓ | ✓ | ✓ | ✓ | ✓ |
 | **Ataskaitos ir CSV eksportas** | ✓ (kiek yra produkte) | ✓ | ✓ | ✓ | ✓ |
-| **Agentūros įrankiai** (klientų organizacijų kvietimas, darbuotojų siūlymas klientams, klientų poreikiai) | — | — | ✓ | ✓ | ✓ |
+| **Agentūros įrankiai** (klientų organizacijų kvietimas, darbuotojų siūlymas klientams, klientų poreikiai) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | **Pagalba** | pagalbos puslapiai | el. paštas, iki 30 min. per mėn. | 2,5 val. per mėn., įskaitant įvedimą | 3 val. per mėn., prioritetas, paskirtas kontaktinis asmuo | pagal sutartį |
 | **Atsiskaitymas** | — | kas mėnesį iš anksto, automatinis atnaujinimas | kas mėnesį iš anksto, automatinis atnaujinimas | kas mėnesį iš anksto, automatinis atnaujinimas | pagal sutartį |
 
@@ -533,9 +527,8 @@ Pastabos:
    projektams plano ribos nėra. **[SAVININKO SPRENDIMAS: pasiūlymo nuostata „1 GB naujoms FREE
    organizacijoms“ netaikoma; taikoma esama sąžiningo naudojimo riba (numatytoji 2 GiB, keičiama).
    Nuspręsti skaičių ir taikymo pradžios datą arba palikti „sąžiningo naudojimo riba“.]**
-2. FREE ir START planuose jau esamas agentūros darbas išsaugomas; atmetami tik nauji agentūros
-   veiksmai (8.5 punktas). Kliento pusės agentūros darbas (pasiūlymo priėmimas, atmetimas,
-   atsakymas) prieinamas visuose Planuose.
+2. Agentūros įrankiai yra visuose Planuose, klientų skaičius neribojamas. Tai, ką turi pačios agentūros
+   organizacija, į kitas jos Plano ribas įskaičiuojama įprastai.
 3. Teikėjo konkrečiai organizacijai suteikta nuolatinė lengvatinė prieiga nėra Mokamas planas ir
    šioms sąlygoms nepriklauso.
 
@@ -553,7 +546,7 @@ tik tada, kai veiks ir jų riba bus užtikrinama (3.5 punktas):
 - **Integracijos** (MCP jungtis ir kitos jungtys) kaip skaičiuojamas plano skirtumas: jungtis yra,
   tačiau jų skaičius pagal planą neribojamas; kaip plano skirtumas neparduodama.
 - **Kalendoriaus srautai, webhook'ai, automatizacijos**: nesukurta.
-- **Keli objektai / keli klientai kaip plano skirtumas**: pagal planą neribojama.
+- **Objektų ar klientų skaičius kaip plano skirtumas**: neribojama nė viename Plane.
 - **Metinis atsiskaitymas**: nesiūlomas.
 
 ---
@@ -564,9 +557,10 @@ tik tada, kai veiks ir jų riba bus užtikrinama (3.5 punktas):
   IN, konfidencialumas, nenugalima jėga, pranešimai); planų skaičiai perkelti į A priedą.
 - Vartotojų skyrius pakeistas tik B2B taisykle ir vartotojų teisės netaikymu, kiek leidžia įstatymas
   (2.2–2.3).
-- Piloto leidimas pašalintas (kaip pasiūlymas panaikintas #4042).
-- BUSINESS ir PREMIUM funkcijos ir ribos nurodytos taip, kaip sukurta (#4043, #4044, #4047).
-- Užsakymas: du langeliai ir priėmimo įrašas (#4046).
+- Piloto leidimas pašalintas (pasiūlymas panaikintas).
+- BUSINESS ir PREMIUM funkcijos ir ribos nurodytos taip, kaip sukurta; agentūros įrankiai yra
+  visuose Planuose, klientų skaičius neribojamas.
+- Užsakymas: du langeliai ir priėmimo įrašas, taip pat ir keičiant planą.
 - Plano didinimo proporcingas perskaičiavimas pataisytas pagal sukurtą elgseną: įtraukiamas į kitą
   sąskaitą, o ne nuskaičiuojamas iš karto (8.2).
 - Nepavykę mokėjimai: malonės laikotarpis yra Stripe pakartotinių bandymų laikotarpis (11.2); ginčo
@@ -585,17 +579,13 @@ tik tada, kai veiks ir jų riba bus užtikrinama (3.5 punktas):
    skaičių (7.2).
 3. **Nutraukimo būdas portale**: patvirtinti, kad Stripe klientų portalas nutraukia laikotarpio
    pabaigoje (9.2).
-4. **Nutraukimo laiškas**: įjungti Stripe laišką, sukurti savą arba atsisakyti pažado (9.3).
-5. **Grąžinimas dėl Teikėjo kaltės**: palikti 10.4 punktą ar ne; riba.
-6. **Plano keitimas ir sąlygų priėmimas**: ar plano keitimas turi įrašyti naują priėmimą (4.6)?
-7. **Priimtos versijos siuntimas el. paštu** pirkėjui (4.5).
-8. **Įspėjimo terminas** apie kainos ir nepalankius pakeitimus: 30 dienų ar ilgesnis (15.7.1);
+4. **Grąžinimas dėl Teikėjo kaltės**: palikti 10.4 punktą ar ne; riba.
+5. **Įspėjimo terminas** apie kainos ir nepalankius pakeitimus: 30 dienų ar ilgesnis (15.7.1);
    įspėjimas apie Plano nutraukimą (9.5).
-9. **Atsiskaitymų / pretenzijų pašto dėžutė**, gavimo patvirtinimo ir atsakymo terminai (15.10, 13.3).
-10. **FREE saugyklos** skaičius ir taikymo pradžios data (A priedo 1 pastaba).
-11. **Pilnas organizacijos duomenų eksportas**: žadėti ar ne (14.6).
-12. **Neišnaudotas pagalbos laikas**: neperkeliamas (13.3).
-13. Prieš publikavimą: buhalterio patvirtintas PVM modelis, įjungtas Stripe Tax ir vienas tikras
-    mokėjimas su teisinga PVM eilute (6.3); tada viešas puslapis `/legal/paid-terms` ir nauja versija
-    bei kontrolinė suma `paid-terms-core.ts` (atskiras PR).
-14. **Laukiančio plano sumažinimo atšaukimas**: sukurti savitarną ar palikti „kreipusis“ (8.6).
+6. **Atsiskaitymų / pretenzijų pašto dėžutė**, gavimo patvirtinimo ir atsakymo terminai (15.10, 13.3).
+7. **FREE saugyklos** skaičius ir taikymo pradžios data (A priedo 1 pastaba).
+8. **Pilnas organizacijos duomenų eksportas**: žadėti ar ne (14.6).
+9. **Neišnaudotas pagalbos laikas**: neperkeliamas (13.3).
+10. Prieš publikavimą: teisininko ir buhalterio atsakymai
+    (`paid-b2b-services-terms-v4-open-questions.md`), įjungtas Stripe Tax ir vienas tikras mokėjimas su
+    teisinga PVM eilute (6.3).

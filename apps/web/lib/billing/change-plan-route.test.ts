@@ -61,8 +61,26 @@ vi.mock("@/lib/supabase/admin", () => ({
 const hold = vi.hoisted(() => ({ kind: "none" as string }));
 vi.mock("@/lib/billing/dispute-state", () => ({ readOrganizationDisputeHold: vi.fn(async () => ({ kind: hold.kind })) }));
 const change = vi.fn();
+// FN-7.15: the real price check; the plans read and the Stripe price mocked.
+const priceRead = vi.hoisted(() => ({ calls: [] as string[], over: {} as Record<string, unknown>, ok: true }));
+vi.mock("@/lib/marketing/plans", () => ({
+  getPlans: vi.fn(async () => [
+    { slug: "business", price_eur_monthly: 95 },
+    { slug: "org_business", price_eur_monthly: 495 },
+    { slug: "org_premium", price_eur_monthly: 995 },
+  ]),
+}));
+const retrievePrice = async (id: string) => {
+  priceRead.calls.push(id);
+  if (!priceRead.ok) return { ok: false, reason: "stripe_error" };
+  const unitAmountCents = ({ price_START: 9500, price_BUS: 49500, price_PRE: 99500 } as Record<string, number>)[id] ?? null;
+  return {
+    ok: true,
+    price: { id, unitAmountCents, currency: "eur", interval: "month", intervalCount: 1, taxBehavior: "exclusive", active: true, livemode: false, ...priceRead.over },
+  };
+};
 vi.mock("@/lib/billing/provider", () => ({
-  getBillingProvider: vi.fn(async () => ({ id: "stripe_test", active: true, changeSubscriptionPlan: change })),
+  getBillingProvider: vi.fn(async () => ({ id: "stripe_test", active: true, changeSubscriptionPlan: change, retrievePrice })),
 }));
 
 import { POST } from "@/app/api/billing/change-plan/route";
@@ -95,6 +113,45 @@ beforeEach(() => {
   change.mockReset();
   change.mockResolvedValue({ ok: true, effective: "now", effectiveAt: null });
   hold.kind = "none";
+  priceRead.calls.length = 0;
+  priceRead.over = {};
+  priceRead.ok = true;
+});
+
+describe("FN-7.15: the target plan's Stripe price must equal the published figure", () => {
+  it.each([
+    ["another amount", { unitAmountCents: 49900 }],
+    ["archived", { active: false }],
+    ["yearly", { interval: "year" }],
+    ["VAT included", { taxBehavior: "inclusive" }],
+    ["tax behaviour unspecified", { taxBehavior: "unspecified" }],
+  ])("%s → 503 price_mismatch, no terms recorded, NO provider change", async (_n, over) => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    priceRead.over = over;
+    const res = await post({ planKey: "company_business" });
+    expect(res.status).toBe(503);
+    expect((await res.json()).reason).toBe("price_mismatch");
+    expect(priceRead.calls).toEqual(["price_BUS"]);
+    expect(acceptTerms).not.toHaveBeenCalled();
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  it("an unreadable price → 503 checkout_unavailable (fail closed), also on a downgrade", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    priceRead.ok = false;
+    state.current = { planKey: "company_premium", status: "active", sub: "sub_9" };
+    const res = await post({ planKey: "company_pilot" });
+    expect(res.status).toBe(503);
+    expect((await res.json()).reason).toBe("checkout_unavailable");
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  it("keep reads no price: it only cancels a scheduled downgrade", async () => {
+    priceRead.ok = false;
+    state.current = { planKey: "company_premium", status: "active", sub: "sub_7" };
+    expect((await post({ planKey: "company_premium" })).status).toBe(200);
+    expect(priceRead.calls).toEqual([]);
+  });
 });
 
 describe("N3 (review of #4056): no plan change under a dispute hold", () => {

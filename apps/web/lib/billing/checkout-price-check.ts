@@ -12,7 +12,8 @@ import {
  * FN-7.15 pre-charge price check: reads the approved figure (`public_plans_v1`)
  * and the configured provider price (read-only), and compares them through the
  * pure core. Runs BEFORE admission, the checkout operation row and the
- * provider session, so a refusal writes nothing and charges nothing.
+ * provider session (or, for a plan change, before the terms record and the
+ * subscription update), so a refusal writes nothing and charges nothing.
  *
  *   `price_mismatch`        the configured price disagrees with the catalogue;
  *   `checkout_unavailable`  the figure or the provider price could not be read
@@ -43,7 +44,7 @@ export async function verifyCheckoutPrice(input: {
 }
 
 function refuse(planKey: string, verdict: Exclude<CheckoutPriceVerdict, { ok: true }>): CheckoutPriceVerdict {
-  console.warn("[billing] checkout refused before charge", {
+  console.warn("[billing] order refused before charge", {
     planKey,
     reason: verdict.reason,
     detail: verdict.reason === "price_mismatch" ? verdict.mismatches.join(",") : verdict.cause,

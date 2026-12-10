@@ -10,11 +10,9 @@
 >   English text says the same thing with the same numbering.
 > - Supersedes the v3 draft (`paid-services-terms-draft-v1.en.md` / `.lt.md`). What changed is listed
 >   at the end.
-> - Written against the product **as built**: `main` @ `0135baac5a` plus the open PRs #4042 (pilot
->   pass retired), #4043 (caps), #4044 (BUSINESS / PREMIUM and plan change), #4045 (billing e-mails,
->   dispute hold), #4046 (terms acceptance), #4047 (agency tools, storage, priority support) and
->   #2704 (invoices in the account). If any of them is not merged when this text is published, the
->   consistency table (`paid-b2b-services-terms-v4-consistency.md`) shows which clause would be wrong.
+> - Written against the product **as built**: `main` @ `1b2ad1ad97` (the payment chain #4056 is merged).
+>   Clause-by-clause check: `paid-b2b-services-terms-v4-consistency.md`. Questions for the lawyer and the
+>   accountant: `paid-b2b-services-terms-v4-open-questions.md`.
 > - Markers: **[LAWYER: …]** legal judgement needed; **[LAWYER/ACCOUNTANT: …]** tax or accounting
 >   judgement; **[OWNER DECISION: …]** a business decision not yet taken.
 > - Legal references are indicative and must be verified by the lawyer.
@@ -120,7 +118,8 @@ billing authority cannot order.
 4.2. Before the payment page opens, the person ordering must:
 (a) tick a box accepting these terms, which names the version of the terms (for example
 “I accept the Paid Services Terms (version 2026-12-09.v4)”), with a link to the published text; and
-(b) tick a separate box confirming the purchase is for a business and not as a consumer.
+(b) tick a separate box confirming that the person may bind the organization and that the
+organization buys as a business and not as a consumer.
 The order button stays inactive until both boxes are ticked, and the Platform's server refuses the
 order if either confirmation is missing or refers to a version other than the one in force.
 
@@ -128,7 +127,7 @@ order if either confirmation is missing or refers to a version other than the on
 organization, the person who accepted, the Plan, the name and version of the terms, a fingerprint
 (SHA-256) of the governing Lithuanian text of that version, the business confirmation, the
 language of the page and the time. The record cannot be edited. If it cannot be stored, the order
-does not proceed. The Customer's Authorised Users can view the record; the Provider keeps it as
+does not proceed. The Customer's Billing Managers can view the record; the Provider keeps it as
 evidence of the contract.
 
 4.4. **Conclusion of the contract.** The contract for a Paid Plan is concluded when the Payment
@@ -136,14 +135,13 @@ Provider confirms the first payment of the Subscription. Before that nothing is 
 **[LAWYER: confirm the moment of conclusion (acceptance on payment) and that the checkbox plus the
 stored record satisfy the form requirements for a B2B electronic contract.]**
 
-4.5. Each version of these terms is dated and kept. The version the Customer accepted stays
-available to it in the published archive of versions.
-**[OWNER DECISION: v3 promised to e-mail the accepted version to the buyer; this is not built.
-Either build it or keep this clause (archive only).]**
+4.5. Each version of these terms is dated and kept. The e-mail confirming the first payment names the
+accepted version and its fingerprint (SHA-256). The version the Customer accepted stays available to
+it in the published archive of versions.
 
-4.6. A change of Plan under section 8 is made under the version of these terms in force at the time
-of the change. **[OWNER DECISION: the plan-change route (#4044) does not ask for or record a new
-acceptance; decide whether it must, see the consistency table.]**
+4.6. A change of Plan under section 8 is an order of the new Plan: before it, the person ordering
+accepts the version of these terms in force at that time, in the same way as in 4.2, and the Platform
+records it as in 4.3. Undoing a pending downgrade (8.6) needs no new acceptance.
 
 ## 5. Prices, billing and payment
 
@@ -242,13 +240,11 @@ the rest of the period.
 
 8.5. **Data on a downgrade.** Nothing is deleted, hidden or revoked when a Plan changes to a smaller
 one or to FREE. If the organization is above a limit of its new Plan, what already exists stays, but
-**only new additions** on that axis (for example a new user, person or project, a new agency action,
-or a new file) are refused until it is back under the limit or on a larger Plan.
+**only new additions** on that axis (for example a new user, person, project or file) are refused until it is back under the limit or on a larger Plan.
 
-8.6. A plan change can be made only while the Subscription is active (not while a payment is
-outstanding). A pending downgrade can be undone on request to the Provider before it takes effect.
-**[OWNER DECISION: the product has no self-service way to undo a pending downgrade (#4044, known
-limitation); decide whether to build one.]**
+8.6. A plan change can be made only while the Subscription is active, not while a payment is
+outstanding or a payment dispute (section 12) holds it. A Billing Manager can undo a pending downgrade
+in the billing section before it takes effect.
 
 ## 9. Cancellation and termination
 
@@ -260,9 +256,8 @@ available until then, nothing more is charged, and the organization then continu
 **[OWNER DECISION: the cancellation mode (at period end, not immediate) is set in the Stripe
 customer-portal settings, not in the code; confirm it is set to “at end of billing period”.]**
 
-9.3. The cancellation and its end date are shown in the billing section.
-**[OWNER DECISION: v3 promised a cancellation e-mail; the Platform does not send one. Either enable
-the Payment Provider's cancellation e-mail, build one, or keep this clause as it is.]**
+9.3. The cancellation and its end date are shown in the billing section, and an e-mail confirming it is
+sent as stated in 5.4.
 
 9.4. **By the Provider.** The Provider may end or suspend a Paid Plan with immediate effect by
 written notice with the reason, if the Customer:
@@ -512,7 +507,7 @@ list not yet linked to an account. “Projects” = projects that are not comple
 | **File storage** | fair-use limit set by the Provider | 5 GB | 50 GB | 150 GB | by contract |
 | **Search, matching, contact, messaging, offers, bookings, projects, work journal, readiness** | ✓ | ✓ | ✓ | ✓ | ✓ |
 | **Reports and CSV export** | ✓ (as available in the product) | ✓ | ✓ | ✓ | ✓ |
-| **Agency tools** (inviting client organizations, offering workers to clients, client needs) | — | — | ✓ | ✓ | ✓ |
+| **Agency tools** (inviting client organizations, offering workers to clients, client needs) | ✓ | ✓ | ✓ | ✓ | ✓ |
 | **Support** | help pages | e-mail, up to 30 min / month | 2.5 h / month incl. onboarding | 3 h / month, priority, named contact | by contract |
 | **Billing** | — | monthly in advance, auto-renewal | monthly in advance, auto-renewal | monthly in advance, auto-renewal | by contract |
 
@@ -521,9 +516,8 @@ Notes:
    or projects. **[OWNER DECISION: the proposal's “1 GB for new FREE organizations” is not applied; the
    existing fair-use limit (default 2 GiB, configurable) applies. Decide the figure and a cut-off date,
    or keep “fair-use limit”.]**
-2. On FREE and START, agency work that already exists is kept; only new agency actions are refused
-   (8.5). The client side of agency work (accepting, declining, answering an offer) is open on every
-   Plan.
+2. The agency tools are in every Plan, without a limit on the number of clients. What the agency's own
+   organization holds counts towards its Plan's other limits as usual.
 3. A permanent courtesy arrangement granted by the Provider to a specific organization is not a Paid
    Plan and is outside these terms.
 
@@ -541,7 +535,7 @@ Annex A only when they work and their limit is enforced (3.5):
 - **Integrations** (MCP connector and other connectors) as a counted plan difference: the connector
   exists, but its per-plan count is not enforced; it is not sold as a plan difference.
 - **Calendar feeds, webhooks, automations**: not built.
-- **Several sites / several clients as a plan difference**: not restricted by plan.
+- **Number of sites or clients as a plan difference**: not restricted on any Plan.
 - **Annual billing**: not offered.
 
 ---
@@ -552,9 +546,10 @@ Annex A only when they work and their limit is enforced (3.5):
   confidentiality, force majeure, notices); the plan figures moved to Annex A.
 - Consumer section replaced by the B2B-only rule and the exclusion of consumer law to the extent the
   law allows (2.2–2.3).
-- Pilot pass removed (retired as an offer by #4042).
-- BUSINESS and PREMIUM functions and limits stated as built (#4043, #4044, #4047).
-- Ordering: the two checkboxes and the acceptance record (#4046).
+- Pilot pass removed (the offer is retired).
+- BUSINESS and PREMIUM functions and limits stated as built; the agency tools are in every
+  Plan, with no client limit.
+- Ordering: the two checkboxes and the acceptance record, also for a plan change.
 - Upgrade proration corrected to the built behaviour: added to the next invoice, not charged at once
   (8.2).
 - Failed payments: the grace period is the Stripe retry window (11.2); dispute hold, restore and
@@ -572,17 +567,13 @@ Annex A only when they work and their limit is enforced (3.5):
 2. **Renewal reminder**: switch on Stripe upcoming-renewal events and choose the days before renewal
    (7.2).
 3. **Portal cancellation mode**: confirm Stripe's customer portal cancels at period end (9.2).
-4. **Cancellation e-mail**: enable Stripe's, build one, or drop the promise (9.3).
-5. **Provider-fault refund**: keep 10.4 or not; threshold.
-6. **Plan change and terms acceptance**: should a plan change record a fresh acceptance (4.6)?
-7. **E-mailing the accepted version** to the buyer (4.5).
-8. **Notice period** for price and unfavourable changes: 30 days or longer (15.7.1); notice for ending
+4. **Provider-fault refund**: keep 10.4 or not; threshold.
+5. **Notice period** for price and unfavourable changes: 30 days or longer (15.7.1); notice for ending
    a Plan (9.5).
-9. **Billing / complaints mailbox**, acknowledgement and reply times (15.10, 13.3).
-10. **FREE storage** figure and cut-off date (Annex A note 1).
-11. **Full organization data export**: promise or not (14.6).
-12. **Unused support time**: no carry-over (13.3).
-13. Before publication: accountant confirmation of the VAT model, Stripe Tax switched on, and one live
-    payment with a correct VAT line (6.3); then the public page `/legal/paid-terms` and a new version
-    and hash in `paid-terms-core.ts` (separate PR).
-14. **Undoing a pending downgrade**: build a self-service undo or keep “on request” (8.6).
+6. **Billing / complaints mailbox**, acknowledgement and reply times (15.10, 13.3).
+7. **FREE storage** figure and cut-off date (Annex A note 1).
+8. **Full organization data export**: promise or not (14.6).
+9. **Unused support time**: no carry-over (13.3).
+10. Before publication: the lawyer's and accountant's answers
+    (`paid-b2b-services-terms-v4-open-questions.md`), Stripe Tax switched on, and one live payment with
+    a correct VAT line (6.3).

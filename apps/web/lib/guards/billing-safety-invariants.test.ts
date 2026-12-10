@@ -302,7 +302,16 @@ describe("P6 — amount authority: the server resolves the price; the browser ne
     expect(check).toMatch(/getPlans\(\)/);
     expect(check).toMatch(/provider\.retrievePrice\(/);
     // the read is read-only in the adapter
-    expect(read("lib/billing/providers/stripe-test.ts")).toMatch(/async retrievePrice\([\s\S]{0,200}prices\.retrieve\(priceId\)/);
+    expect(read("lib/billing/providers/stripe-test.ts")).toMatch(/async retrievePrice\([\s\S]{0,200}prices\.retrieve\(priceId,/);
+  });
+  it("FN-7.15: a plan change checks the configured price before the terms record and the subscription update", () => {
+    const route = read("app/api/billing/change-plan/route.ts");
+    const at = route.indexOf("verifyCheckoutPrice({");
+    expect(at).toBeGreaterThan(0);
+    for (const later of ["acceptPaidTermsForOrder({", "provider.changeSubscriptionPlan({"]) {
+      expect(at, later).toBeLessThan(route.indexOf(later));
+    }
+    expect(route).toMatch(/if \(!priceCheck\.ok\)[\s\S]{0,160}status: 503/);
   });
   it("the operation records the SERVER-resolved price id as evidence and reconciliation compares against the ONE slot", () => {
     expect(read("lib/billing/checkout-operations-store.ts")).toMatch(/provider_price_id: input\.priceId/);

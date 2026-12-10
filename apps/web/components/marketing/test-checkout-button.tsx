@@ -9,7 +9,7 @@ import { PAID_SERVICES_TERMS } from "@/lib/billing/paid-terms-core";
  * redirects to the Stripe session. Honest errors; never claims a real payment.
  *
  * OI-188 (owner directive 2026-12-08): two explicit checkboxes come first —
- * the Paid Services Terms (current version, with a link to the text) and "I
+ * the Paid Services Terms (current version, linked once published) and "I
  * buy for my business". The button stays disabled until both are ticked. The
  * server check in the route is authoritative; this only spares a round trip.
  */
@@ -24,7 +24,8 @@ export interface PaidTermsConsentLabels {
   required: string;
   /** The page locale (evidence of the language shown) and the terms URL. */
   locale: string;
-  termsHref: string;
+  /** null = the terms text is not published yet, so there is nothing to link to. */
+  termsHref: string | null;
 }
 
 /**
@@ -163,15 +164,20 @@ export function PaidTermsConsentFields({
             data-testid={`paid-terms-accept-${testIdPrefix}${planKey}`}
           />
           <span>
-            {consent.terms}{" "}
-            <a
-              href={consent.termsHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-brand-blue underline underline-offset-2"
-            >
-              {consent.termsLink}
-            </a>
+            {consent.terms}
+            {consent.termsHref ? (
+              <>
+                {" "}
+                <a
+                  href={consent.termsHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-brand-blue underline underline-offset-2"
+                >
+                  {consent.termsLink}
+                </a>
+              </>
+            ) : null}
           </span>
         </label>
         <label htmlFor={`${idBase}-b2b`} className="flex items-start gap-2 text-xs text-text-secondary">

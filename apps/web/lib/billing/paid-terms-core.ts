@@ -37,11 +37,24 @@ export const PAID_SERVICES_TERMS = {
   /** Repository source of the text the hash covers. */
   sourcePath: "docs/legal/drafts/paid-services-terms-draft-v1.lt.md",
   /**
-   * The public route the terms are published at (checklist F1/F3). NOT built
-   * yet: the page ships with the lawyer-approved text, never the draft.
+   * The public route the terms are published at (checklist F1/F3). A 404 until
+   * PAID_TERMS_STATUS is `approved`: the draft is never published.
    */
   path: "/legal/paid-terms",
 } as const;
+
+/**
+ * Whether the pinned version above is the APPROVED text — the ONE switch.
+ *
+ * `draft` (deny by default): nothing is published. `/legal/paid-terms` is a
+ * 404, the footer, the sitemap and the consent box carry no link to it.
+ * `approved`: set ONLY by the PR that publishes the lawyer-approved text
+ * (docs/legal/drafts/paid-b2b-services-terms-v4-open-questions.md): the text in
+ * content/legal/paid-terms-text.ts, its version and hash above, this constant.
+ * lib/guards/paid-terms-publication.test.ts refuses `approved` without them.
+ */
+export type PaidTermsStatus = "draft" | "approved";
+export const PAID_TERMS_STATUS: PaidTermsStatus = "draft" as PaidTermsStatus;
 
 /** Mirrors `billing_paid_terms_acceptances.buyer_type`. */
 export type PaidTermsBuyerType = "business" | "consumer";

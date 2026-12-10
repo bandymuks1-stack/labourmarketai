@@ -71,6 +71,8 @@ export async function AccountBillingSection({
   // The 409 `checkout_open_for_other_plan` in plain words (review of #4056
   // N-d); absent in a locale → the button's English fallback.
   const tCheckout = await getTranslations("billingTest");
+  // A refused order says it could not start, not that the portal did not open.
+  const checkoutError = tCheckout("error");
   const openForOtherPlan = tCheckout.has("openForOtherPlan")
     ? tCheckout("openForOtherPlan", { minutes: CHECKOUT_WINDOW_MINUTES })
     : undefined;
@@ -364,14 +366,14 @@ export async function AccountBillingSection({
                   <p className="text-sm font-semibold text-text-primary">{t("subscribe.title")}</p>
                   <TestCheckoutButton
                     planKey={ORGANIZATION_PLAN_KEY}
-                    labels={{ start: t("subscribe.cta"), starting: t("manage.opening"), error: t("manage.error"), openForOtherPlan }}
+                    labels={{ start: t("subscribe.cta"), starting: t("manage.opening"), error: checkoutError, openForOtherPlan }}
                     consent={consentLabels}
                   />
                   {extraOrder.map((k) => (
                     <TestCheckoutButton
                       key={k}
                       planKey={k}
-                      labels={{ start: t("subscribe.ctaPlan", { plan: nameOf(k) }), starting: t("manage.opening"), error: t("manage.error"), openForOtherPlan }}
+                      labels={{ start: t("subscribe.ctaPlan", { plan: nameOf(k) }), starting: t("manage.opening"), error: checkoutError, openForOtherPlan }}
                       consent={consentLabels}
                     />
                   ))}
