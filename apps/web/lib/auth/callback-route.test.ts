@@ -39,6 +39,8 @@ vi.mock("@/lib/onboarding/invited-worker-context", () => ({
 }));
 
 import { GET, POST } from "@/app/[locale]/auth/callback/route";
+import { confirmFormFields } from "@/lib/auth/email-confirm";
+import { buildVerifyEmailRedirectTo } from "@/lib/auth/email-verification";
 
 const ORIGIN = "https://labourmarket.ai";
 
@@ -990,6 +992,41 @@ describe("recovery-compatible magiclink / email token hashes", () => {
     expect(res.status).toBe(303);
     expect(new URL(res.headers.get("location")!).pathname).toBe("/lt/jobs");
     expect(res.headers.get("set-cookie")).toMatch(/__Host-lm-auth-confirm=;.*Max-Age=0/i);
+  });
+
+  /** The documented *Magic Link* template (docs/human-gates/email-delivery-gate.md,
+   *  Step 3): nothing but token_hash, type and rt at the top level. */
+  const mailedLink = (rt: string) =>
+    buildRequest(`token_hash=${HASH}&type=magiclink&rt=${encodeURIComponent(rt)}`);
+
+  it("the REAL verify-email mail (flow only inside rt) ends in the mailbox proof", async () => {
+    const opened = await GET(mailedLink(buildVerifyEmailRedirectTo(ORIGIN, "en", "/en/jobs")), params());
+    const form = new URL(opened.headers.get("location")!);
+    expect(form.pathname).toBe("/en/auth/forgot-password");
+    expectNoSignInWork();
+    // The page renders exactly these query fields as the form's hidden fields.
+    expect(confirmFormFields(Object.fromEntries(form.searchParams))).toEqual([
+      ["token_hash", HASH], ["type", "magiclink"], ["next", "/en/jobs"], ["flow", "verify_email"],
+    ]);
+    verifyOtpMock.mockResolvedValue({ data: { session: {} }, error: null });
+    getUserMock.mockResolvedValue({ data: { user: { id: "u" } } });
+    profile("2025-01-01T00:00:00Z");
+    rpcMock.mockResolvedValue({ data: { outcome: "verified" }, error: null });
+    const res = await post(form.searchParams.toString(), { origin: ORIGIN }, "en");
+    expect(rpcMock).toHaveBeenCalledExactlyOnceWith("confirm_my_email_v1");
+    const landed = new URL(res.headers.get("location")!);
+    expect([landed.pathname, landed.searchParams.get("email_verify")]).toEqual(["/en/jobs", "ok"]);
+  });
+
+  it.each([
+    ["a foreign origin", "https://elsewhere.example/en/auth/callback?flow=verify_email"],
+    ["a look-alike host", `${ORIGIN}.elsewhere.example/en/auth/callback?flow=verify_email`],
+    ["a flow outside the list", `${ORIGIN}/en/auth/callback?flow=admin`],
+    ["a relative value", "/en/auth/callback?flow=verify_email"],
+  ])("rt from %s carries no flow", async (_name, rt) => {
+    const res = await GET(mailedLink(rt), params());
+    expect(new URL(res.headers.get("location")!).searchParams.has("flow")).toBe(false);
+    expectNoSignInWork();
   });
 
   it("flow=verify_email after the POST records the progressive mailbox proof", async () => {

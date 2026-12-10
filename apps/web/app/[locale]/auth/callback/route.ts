@@ -16,6 +16,7 @@ import {
   isEmailConfirmFlow,
   parseEmailVerification,
   parseRedirectToHint,
+  parseRedirectToFlow,
   classifyMissingCode,
   recoveryToken,
   confirmableToken,
@@ -118,7 +119,7 @@ export async function GET(
         token_hash: token.tokenHash,
         type: token.type,
         next: nextParam ?? undefined,
-        flow: url.searchParams.get("flow") ?? undefined,
+        flow: url.searchParams.get("flow") ?? parseRedirectToFlow(url.searchParams.get("rt"), origin) ?? undefined,
       });
     if (!fields) {
       const expired = new URL(`/${confirmLocale}/auth/login`, origin);
@@ -638,7 +639,13 @@ async function emailLinkPost(
  *     (constant-time). This is the path for Safari < 16.4, which sends
  *     `Origin: null` and no Sec-Fetch-Site. A cross-site POST carries no Lax
  *     cookie and cannot read it, so it can never present a pair.
- *  A foreign `Origin` is refused even with a matching pair. */
+ *  A foreign `Origin` is refused even with a matching pair.
+ *
+ *  WHAT THIS DOES NOT STOP: a page elsewhere cannot post the form, but anyone
+ *  can send a person a link minted for ANOTHER account (theirs). Pressing
+ *  Continue, or opening a signup link, then signs the person into that
+ *  account. The token is opaque until it is spent, so the page cannot name the
+ *  account first. Inherent to e-mailed links; signup links on `main` too. */
 function isSameOriginPost(request: Request, origin: string, formToken: string | null): boolean {
   const o = request.headers.get("origin");
   if (o && o !== "null") return o === origin;

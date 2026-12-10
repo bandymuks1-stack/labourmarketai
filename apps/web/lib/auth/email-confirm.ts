@@ -122,6 +122,25 @@ export function parseRedirectToHint(
   return { locale, next: next && next.length > 0 ? next : null };
 }
 
+/**
+ * The sign-in `flow` marker our own `emailRedirectTo` carries. With a
+ * `token_hash` template it arrives INSIDE `rt` ({{ .RedirectTo }}), not at the
+ * top level. Read only from a same-origin `rt` and only from the closed list;
+ * it chooses which existing proof door is asked, never what is proved.
+ */
+export function parseRedirectToFlow(rt: string | null | undefined, origin: string): string | null {
+  if (!rt) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(rt);
+  } catch {
+    return null;
+  }
+  if (parsed.origin !== origin) return null;
+  const flow = parsed.searchParams.get("flow");
+  return flow !== null && CONFIRM_FORM_FLOWS.includes(flow) ? flow : null;
+}
+
 /** Callback `?error=` outcomes the login form knows how to render. */
 export type AuthRedirectOutcome =
   | "cancelled"
