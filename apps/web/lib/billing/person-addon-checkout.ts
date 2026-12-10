@@ -117,6 +117,11 @@ export async function startPersonAddOnCheckout(input: {
   });
   if (opened.kind !== "opened" && opened.kind !== "reused") return refuse(503, "checkout_unavailable");
   const { operation } = opened;
+  // A REUSED operation may already have a payable session: only the request
+  // that opened it may close it, else the next click mints a second one.
+  const closeOwn = async (reason: string) => {
+    if (opened.kind === "opened") await markCheckoutOperationFailed(operation.id, reason);
+  };
 
   // The evidence: which terms, and the express request to start at once.
   const recorded = await recordPaidTermsAcceptance({
@@ -131,7 +136,7 @@ export async function startPersonAddOnCheckout(input: {
     consumerTerms: verdict.terms,
   });
   if (recorded.kind !== "recorded") {
-    await markCheckoutOperationFailed(operation.id, "terms_acceptance_unavailable");
+    await closeOwn("terms_acceptance_unavailable");
     return refuse(503, "terms_acceptance_unavailable");
   }
 
@@ -139,7 +144,7 @@ export async function startPersonAddOnCheckout(input: {
   // plan may sit on. Without it there is no order (fail closed).
   const customer = await ensureSubjectBillingCustomer({ subject: scope, payer: user, testMode });
   if (!customer.ok) {
-    await markCheckoutOperationFailed(operation.id, "customer_unavailable");
+    await closeOwn("customer_unavailable");
     return refuse(503, "checkout_unavailable");
   }
 
@@ -160,7 +165,7 @@ export async function startPersonAddOnCheckout(input: {
     cancelUrl: `${CANONICAL_ORIGIN}/dashboard/account?billing=${testMode ? "test_cancelled" : "cancelled"}`,
   });
   if (!session.ok) {
-    await markCheckoutOperationFailed(operation.id, session.reason);
+    await closeOwn(session.reason);
     return refuse(400, session.reason);
   }
   await attachProviderSession(operation.id, session.sessionId);

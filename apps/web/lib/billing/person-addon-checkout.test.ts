@@ -106,4 +106,16 @@ describe("startPersonAddOnCheckout", () => {
     expect(m.failed).toHaveBeenCalledTimes(1);
     expect(m.createCheckoutSession).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["terms record", () => m.record.mockResolvedValue({ kind: "error", reason: "x" })],
+    ["own customer", () => m.customer.mockResolvedValue({ ok: false, reason: "x" })],
+    ["session", () => m.createCheckoutSession.mockResolvedValue({ ok: false, reason: "x" })],
+  ])("a REUSED operation is never closed (no %s): its session may still be paid", async (_n, arrange) => {
+    const operation = { id: "op-1", idempotencyKey: "k", expiresAt: "2026-12-10T10:45:00.000Z" };
+    m.open.mockResolvedValue({ kind: "reused", operation });
+    arrange();
+    expect(await start()).toMatchObject({ ok: false });
+    expect(m.failed).not.toHaveBeenCalled();
+  });
 });
