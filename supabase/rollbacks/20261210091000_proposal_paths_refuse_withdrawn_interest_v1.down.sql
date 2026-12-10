@@ -1,5 +1,5 @@
 -- @human-gate-approved — MARKER ONLY, NOT AN OWNER APPROVAL (see the forward migration).
--- ROLLBACK: restore the nine preceding function bodies of
+-- ROLLBACK: restore the ten preceding function bodies of
 -- 20261210091000_proposal_paths_refuse_withdrawn_interest_v1: propose_booking_request_v3 (byte for byte the production body,
 -- md5 a4a190e20cbbef4c8d951098deb168d2), submit_agency_candidate_offer_v1
 -- (20260928180000), propose_contact_disclosure_request_v1 (20260716120000),
@@ -7,7 +7,8 @@
 -- (20260807140000), respond_booking_request_v4 (20261025190000),
 -- respond_contact_disclosure_request_v1 (20260716120000),
 -- set_booking_response_deadline_v1 (20260711290000) and
--- grant_employer_data_disclosure (20260922140000), each as pg_get_functiondef
+-- grant_employer_data_disclosure (20260922140000) and
+-- add_offer_candidate_v1 (20261209233000), each as pg_get_functiondef
 -- prints the replay of that migration; and the counterparty read: drops
 -- demand_interest_counterparty_states_v1 (new in the forward migration) and
 -- restores demand_interest_signals_demand_owner_select exactly as
@@ -16,11 +17,11 @@
 -- No row, owner or signature change. Grants are re-stated exactly as the
 -- forward migration leaves them, including its explicit anon revoke on
 -- set_booking_response_deadline_v1, so a rollback never re-opens anon reach. Refuses to overwrite a later
--- revision of any of the nine (exact md5 of the forward migration's result),
+-- revision of any of the ten (exact md5 of the forward migration's result),
 -- and refuses to keep a result whose exact md5 is not the previous body's.
 --
 -- HOW TO ROLL BACK (owner channel only; never `db push`):
---   1. Read-only check: md5(pg_get_functiondef(...)) of the nine functions
+--   1. Read-only check: md5(pg_get_functiondef(...)) of the ten functions
 --      must equal the forward migration's "after" hashes (its last block).
 --      Any other hash means a later revision exists: stop and review.
 --   2. Run this file through Supabase MCP apply_migration, as one
@@ -79,6 +80,10 @@ BEGIN
   v_md5 := md5(pg_get_functiondef('public.grant_employer_data_disclosure(text,text,text,text,uuid,text,uuid,jsonb)'::regprocedure));
   IF v_md5 NOT IN ('070868186f2c12639073ab75e3e3ea2d') THEN
     RAISE EXCEPTION 'grant_employer_data_disclosure is not the 20261210091000 revision; review required (md5 %)', v_md5;
+  END IF;
+  v_md5 := md5(pg_get_functiondef('public.add_offer_candidate_v1(uuid,uuid)'::regprocedure));
+  IF v_md5 NOT IN ('3d0fd706abfd2d3f41bf019cf0db20d0') THEN
+    RAISE EXCEPTION 'add_offer_candidate_v1 is not the 20261210091000 revision; review required (md5 %)', v_md5;
   END IF;
   v_md5 := NULL;
   SELECT md5(p.polcmd::text || p.polpermissive::text || p.polroles::text
@@ -972,6 +977,86 @@ end;
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION public.add_offer_candidate_v1(p_offer_id uuid, p_worker_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  uid      uuid := auth.uid();
+  o        record;
+  v_agency uuid;
+  v_id     uuid;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  select t.id, t.status, t.offer_kind, t.team_org_id, t.request_id into o
+    from public.team_demand_offers t where t.id = p_offer_id for update;
+  if not found then
+    raise exception 'Not authorized to propose candidates on this offer' using errcode = '42501';
+  end if;
+  v_agency := public.offer_agency_company_v1(o.team_org_id);
+  if v_agency is null then
+    -- Not an agency's offer: its own supplier is told so; anyone else learns nothing.
+    if public.team_offer_party_side_v1(o.id) is distinct from 'supplier' then
+      raise exception 'Not authorized to propose candidates on this offer' using errcode = '42501';
+    end if;
+    raise exception 'not_an_agency_offer' using errcode = '22023';
+  end if;
+  -- The same authority as submit_agency_candidate_offer_v1: the agency's owner.
+  if not public.owns_company(v_agency) then
+    raise exception 'Not authorized to propose candidates on this offer' using errcode = '42501';
+  end if;
+  if o.offer_kind <> 'organization' then
+    raise exception 'not_an_agency_offer' using errcode = '22023';
+  end if;
+  if o.status not in ('offered', 'accepted') then
+    raise exception 'offer_not_open' using errcode = '22023';
+  end if;
+  -- Only the agency's OWN active roster: a person it represents.
+  if p_worker_id is null or not exists (
+       select 1 from public.company_workers cw
+        where cw.company_id = v_agency and cw.worker_id = p_worker_id and cw.status = 'active') then
+    raise exception 'worker_not_on_roster' using errcode = '22023';
+  end if;
+  -- Roster membership is not consent to be shown to a stranger: the worker's
+  -- own discoverability choice is.
+  if not public.offer_candidate_available_v1(v_agency, p_worker_id) then
+    raise exception 'worker_not_discoverable' using errcode = '22023';
+  end if;
+
+  -- The worker said "do not propose me" to this agency for this need: never
+  -- again on it — not on this offer, nor on a later re-offer on the same need.
+  if exists (select 1 from public.team_demand_offer_candidates c
+               join public.team_demand_offers t2 on t2.id = c.offer_id
+              where c.worker_id = p_worker_id and c.withdrawn_by_worker
+                and t2.request_id = o.request_id
+                and public.offer_agency_company_v1(t2.team_org_id) = v_agency) then
+    raise exception 'worker_declined' using errcode = '22023';
+  end if;
+  select c.id into v_id from public.team_demand_offer_candidates c
+   where c.offer_id = o.id and c.worker_id = p_worker_id and c.status <> 'withdrawn';
+  if v_id is not null then
+    return jsonb_build_object('outcome', 'already_added', 'candidate_id', v_id);
+  end if;
+  if (select count(*) from public.team_demand_offer_candidates c
+       where c.offer_id = o.id and c.status = 'offered') >= 10 then
+    raise exception 'candidate_limit_reached' using errcode = '22023';
+  end if;
+
+  insert into public.team_demand_offer_candidates (offer_id, worker_id, added_by)
+    values (o.id, p_worker_id, uid)
+  returning id into v_id;
+  insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+  values (uid, 'offer_candidate_added_v1', 'team_demand_offers', o.id,
+    jsonb_build_object('candidate_id', v_id, 'agency_company_id', v_agency));
+  return jsonb_build_object('outcome', 'added', 'candidate_id', v_id);
+end;
+$function$
+;
+
 -- Grants re-stated, unchanged.
 revoke all on function public.propose_booking_request_v3(uuid, uuid, text, text, text, text, text) from public;
 revoke all on function public.propose_booking_request_v3(uuid, uuid, text, text, text, text, text) from anon;
@@ -1000,6 +1085,9 @@ grant execute on function public.set_booking_response_deadline_v1(uuid, date) to
 revoke all on function public.grant_employer_data_disclosure(text, text, text, text, uuid, text, uuid, jsonb) from public;
 revoke all on function public.grant_employer_data_disclosure(text, text, text, text, uuid, text, uuid, jsonb) from anon;
 grant execute on function public.grant_employer_data_disclosure(text, text, text, text, uuid, text, uuid, jsonb) to authenticated;
+revoke all on function public.add_offer_candidate_v1(uuid, uuid) from public;
+revoke all on function public.add_offer_candidate_v1(uuid, uuid) from anon;
+grant execute on function public.add_offer_candidate_v1(uuid, uuid) to authenticated;
 
 -- The counterparty read, as before 20261210091000: the function goes, and
 -- the select policy is re-created verbatim from 20261021095000.
@@ -1058,6 +1146,10 @@ BEGIN
   v_md5 := md5(pg_get_functiondef('public.grant_employer_data_disclosure(text,text,text,text,uuid,text,uuid,jsonb)'::regprocedure));
   IF v_md5 NOT IN ('bac3cca4fb6a28cd234e1c169978404e') THEN
     RAISE EXCEPTION 'grant_employer_data_disclosure did not return to the previous revision; nothing is kept (md5 %)', v_md5;
+  END IF;
+  v_md5 := md5(pg_get_functiondef('public.add_offer_candidate_v1(uuid,uuid)'::regprocedure));
+  IF v_md5 NOT IN ('bd0ad2f62b526f9195f6616f5e5b222f') THEN
+    RAISE EXCEPTION 'add_offer_candidate_v1 did not return to the previous revision; nothing is kept (md5 %)', v_md5;
   END IF;
   v_md5 := NULL;
   SELECT md5(p.polcmd::text || p.polpermissive::text || p.polroles::text

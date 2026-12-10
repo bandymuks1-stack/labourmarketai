@@ -1,7 +1,7 @@
 -- @human-gate-approved — MARKER ONLY, NOT AN OWNER APPROVAL. It lets the
 -- migration-safety job pass on this draft; the PR stays RED (draft +
 -- needs-human-gate) until the owner approves this exact SQL. Findings this
--- marker acknowledges: security-definer-function (body swaps of nine existing
+-- marker acknowledges: security-definer-function (body swaps of ten existing
 -- SECURITY DEFINER functions; owner, grants and signatures unchanged; one new
 -- read-only SECURITY DEFINER function, demand_interest_counterparty_states_v1),
 -- the drop and re-create of ONE select policy (demand_interest_signals_demand_owner_select,
@@ -16,7 +16,7 @@
 -- authenticated only.
 -- Rollback: supabase/rollbacks/20261210091000_proposal_paths_refuse_withdrawn_interest_v1.down.sql
 -- Version: 20261210091000 (re-stamped 2026-12-09 so it sorts after every
--- migration on main, the newest being 20261209120000). Earlier stamps of
+-- migration on main, the newest being 20261209233000 on 2026-12-10). Earlier stamps of
 -- this same file: 20261207120000 (that version is #3991's), then
 -- 20261207213000. The comments inside eight function bodies still say
 -- 20261207120000, and those inside set_booking_response_deadline_v1 (rewritten
@@ -54,7 +54,11 @@
 --   8. respond_contact_disclosure_request_v1 — accepting a contact ask.
 --   9. grant_employer_data_disclosure — the contact-detail grant for a need
 --      (context 'company_need' only; the caller's own hand on that need).
--- 1-3 and 5-7 raise 'worker_withdrew' (P0001); 4, 8 and 9 answer in their
+-- One more ask, added 2026-12-10 when 20261209233000 brought a new door:
+--  10. add_offer_candidate_v1 — an agency attaches its roster worker to its
+--      offer on an open need. (The client's choice, select_offer_candidate_v1,
+--      goes through respond_agency_candidate_offer_v1 and so through door 1.)
+-- 1-3, 5-7 and 10 raise 'worker_withdrew' (P0001); 4, 8 and 9 answer in their
 -- own jsonb style, {"ok": false, "error": "worker_withdrew"}. The code is
 -- internal: the app shows the other side only a neutral "not available for
 -- this need" (owner decision 2026-12-07). Same rule as the app's
@@ -65,7 +69,7 @@
 -- COUNTERPARTY READ (owner decision 2026-12-07: the other side gets neutral
 -- wording and is never told the worker withdrew; owner order 2026-12-09:
 -- make that status consistent across every related process):
---  10. demand_interest_signals_demand_owner_select — the need's creator and
+--  11. demand_interest_signals_demand_owner_select — the need's creator and
 --      its organization's demand managers no longer read a withdrawn row.
 --      Every surface that reads the table under the employer's session (the
 --      interest-notice page, the hand-raiser list, the pending counts, the
@@ -74,7 +78,7 @@
 --      reads every row; the worker's own select policy is untouched, so the
 --      worker keeps their own 'withdrawn'. A hand raised again reads as
 --      'interested' and is visible again at once.
---  11. demand_interest_counterparty_states_v1(request, worker default null) —
+--  12. demand_interest_counterparty_states_v1(request, worker default null) —
 --      NEW, read-only, SECURITY DEFINER, same two parties as the policy. It
 --      answers the need's side with the neutral 'unavailable' for a
 --      withdrawn hand (every other status as stored), so the scouting list,
@@ -98,7 +102,7 @@
 -- their owner check; the accepts after the subject-worker check.
 --
 -- NOT CHANGED: no table, column, trigger, owner or existing signature, no
--- policy other than (10), and
+-- policy other than (11), and
 -- no row; grants as before except the explicit anon revoke on
 -- set_booking_response_deadline_v1 (above). Each door still writes exactly
 -- the journal/audit rows it wrote before (one canonical entry per accepted
@@ -117,7 +121,7 @@
 -- lines). Every other function has one: the replay of the last migration
 -- that defined it; production must match it before apply (read-only check
 -- in the PR). The last block refuses (and the transaction rolls back) unless
--- all nine reached exactly the reviewed result (the hashes in that block).
+-- all ten reached exactly the reviewed result (the hashes in that block).
 -- The counterparty policy is guarded the same way (md5 of its command,
 -- permissive flag, roles, USING and WITH CHECK as pg_get_expr prints them:
 -- before 5d0e88eee34031903337eb47dff531fa, the 20261021095000 policy; after
@@ -168,6 +172,10 @@ BEGIN
   v_md5 := md5(pg_get_functiondef('public.grant_employer_data_disclosure(text,text,text,text,uuid,text,uuid,jsonb)'::regprocedure));
   IF v_md5 NOT IN ('bac3cca4fb6a28cd234e1c169978404e') THEN
     RAISE EXCEPTION 'grant_employer_data_disclosure is not the reviewed revision; re-review required (md5 %)', v_md5;
+  END IF;
+  v_md5 := md5(pg_get_functiondef('public.add_offer_candidate_v1(uuid,uuid)'::regprocedure));
+  IF v_md5 NOT IN ('bd0ad2f62b526f9195f6616f5e5b222f') THEN
+    RAISE EXCEPTION 'add_offer_candidate_v1 is not the reviewed revision; re-review required (md5 %)', v_md5;
   END IF;
   -- The counterparty read policy, as 20261021095000 left it (command,
   -- permissive, roles, USING and WITH CHECK, as pg_get_expr prints them).
@@ -1185,6 +1193,97 @@ end;
 $function$
 ;
 
+CREATE OR REPLACE FUNCTION public.add_offer_candidate_v1(p_offer_id uuid, p_worker_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  uid      uuid := auth.uid();
+  o        record;
+  v_agency uuid;
+  v_id     uuid;
+  v_interest text;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  select t.id, t.status, t.offer_kind, t.team_org_id, t.request_id into o
+    from public.team_demand_offers t where t.id = p_offer_id for update;
+  if not found then
+    raise exception 'Not authorized to propose candidates on this offer' using errcode = '42501';
+  end if;
+  v_agency := public.offer_agency_company_v1(o.team_org_id);
+  if v_agency is null then
+    -- Not an agency's offer: its own supplier is told so; anyone else learns nothing.
+    if public.team_offer_party_side_v1(o.id) is distinct from 'supplier' then
+      raise exception 'Not authorized to propose candidates on this offer' using errcode = '42501';
+    end if;
+    raise exception 'not_an_agency_offer' using errcode = '22023';
+  end if;
+  -- The same authority as submit_agency_candidate_offer_v1: the agency's owner.
+  if not public.owns_company(v_agency) then
+    raise exception 'Not authorized to propose candidates on this offer' using errcode = '42501';
+  end if;
+  if o.offer_kind <> 'organization' then
+    raise exception 'not_an_agency_offer' using errcode = '22023';
+  end if;
+  if o.status not in ('offered', 'accepted') then
+    raise exception 'offer_not_open' using errcode = '22023';
+  end if;
+  -- Only the agency's OWN active roster: a person it represents.
+  if p_worker_id is null or not exists (
+       select 1 from public.company_workers cw
+        where cw.company_id = v_agency and cw.worker_id = p_worker_id and cw.status = 'active') then
+    raise exception 'worker_not_on_roster' using errcode = '22023';
+  end if;
+  -- 20261210091000: the worker withdrew their own interest in this need.
+  select lower(btrim(s.status)) into v_interest
+    from public.demand_interest_signals s
+   where s.request_id = o.request_id
+     and s.worker_id = p_worker_id
+     for share of s;
+  if v_interest = 'withdrawn' then
+    raise exception 'worker_withdrew' using errcode = 'P0001';
+  end if;
+
+  -- Roster membership is not consent to be shown to a stranger: the worker's
+  -- own discoverability choice is.
+  if not public.offer_candidate_available_v1(v_agency, p_worker_id) then
+    raise exception 'worker_not_discoverable' using errcode = '22023';
+  end if;
+
+  -- The worker said "do not propose me" to this agency for this need: never
+  -- again on it — not on this offer, nor on a later re-offer on the same need.
+  if exists (select 1 from public.team_demand_offer_candidates c
+               join public.team_demand_offers t2 on t2.id = c.offer_id
+              where c.worker_id = p_worker_id and c.withdrawn_by_worker
+                and t2.request_id = o.request_id
+                and public.offer_agency_company_v1(t2.team_org_id) = v_agency) then
+    raise exception 'worker_declined' using errcode = '22023';
+  end if;
+  select c.id into v_id from public.team_demand_offer_candidates c
+   where c.offer_id = o.id and c.worker_id = p_worker_id and c.status <> 'withdrawn';
+  if v_id is not null then
+    return jsonb_build_object('outcome', 'already_added', 'candidate_id', v_id);
+  end if;
+  if (select count(*) from public.team_demand_offer_candidates c
+       where c.offer_id = o.id and c.status = 'offered') >= 10 then
+    raise exception 'candidate_limit_reached' using errcode = '22023';
+  end if;
+
+  insert into public.team_demand_offer_candidates (offer_id, worker_id, added_by)
+    values (o.id, p_worker_id, uid)
+  returning id into v_id;
+  insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+  values (uid, 'offer_candidate_added_v1', 'team_demand_offers', o.id,
+    jsonb_build_object('candidate_id', v_id, 'agency_company_id', v_agency));
+  return jsonb_build_object('outcome', 'added', 'candidate_id', v_id);
+end;
+$function$
+;
+
 -- Grants re-stated exactly as they are today (20260716121000,
 -- 20260928180000, 20260716120000, 20260928140000, 20260807140000,
 -- 20261025190000, 20260711290000, 20260922140000): CREATE OR REPLACE keeps
@@ -1219,6 +1318,9 @@ grant execute on function public.set_booking_response_deadline_v1(uuid, date) to
 revoke all on function public.grant_employer_data_disclosure(text, text, text, text, uuid, text, uuid, jsonb) from public;
 revoke all on function public.grant_employer_data_disclosure(text, text, text, text, uuid, text, uuid, jsonb) from anon;
 grant execute on function public.grant_employer_data_disclosure(text, text, text, text, uuid, text, uuid, jsonb) to authenticated;
+revoke all on function public.add_offer_candidate_v1(uuid, uuid) from public;
+revoke all on function public.add_offer_candidate_v1(uuid, uuid) from anon;
+grant execute on function public.add_offer_candidate_v1(uuid, uuid) to authenticated;
 
 -- ── Counterparty read: a withdrawn hand reads as neutral ─────────────────────
 -- The need's side (creator, or a demand manager of its organization) no
@@ -1314,6 +1416,10 @@ BEGIN
   v_md5 := md5(pg_get_functiondef('public.grant_employer_data_disclosure(text,text,text,text,uuid,text,uuid,jsonb)'::regprocedure));
   IF v_md5 NOT IN ('070868186f2c12639073ab75e3e3ea2d') THEN
     RAISE EXCEPTION 'grant_employer_data_disclosure did not reach the reviewed result; nothing is kept (md5 %)', v_md5;
+  END IF;
+  v_md5 := md5(pg_get_functiondef('public.add_offer_candidate_v1(uuid,uuid)'::regprocedure));
+  IF v_md5 NOT IN ('3d0fd706abfd2d3f41bf019cf0db20d0') THEN
+    RAISE EXCEPTION 'add_offer_candidate_v1 did not reach the reviewed result; nothing is kept (md5 %)', v_md5;
   END IF;
   v_md5 := NULL;
   SELECT md5(p.polcmd::text || p.polpermissive::text || p.polroles::text

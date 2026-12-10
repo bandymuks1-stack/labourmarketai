@@ -24,7 +24,7 @@
 -- Journal/audit: every successful decision writes exactly ONE canonical
 -- entry (booking_request_events / contact_disclosure_request_events +
 -- audit_logs / privacy_consent_events) and every refused one writes none.
--- W8 is the ACL matrix of all nine doors, the respond-by date included.
+-- W8 is the ACL matrix of all ten doors, the respond-by date included.
 -- W15: the counterparty reads (owner decision 2026-12-07, order 2026-12-09):
 -- the need's creator and its organization's demand managers never read
 -- 'withdrawn' -- the table hides the row and demand_interest_counterparty_states_v1
@@ -737,7 +737,55 @@ begin
   raise notice 'PASS W15g grants: authenticated may execute the counterparty read, anon and PUBLIC may not';
 end $$;
 
--- ── W8. The nine doors keep their grants ──────────────────────────────
+-- ── W16. An agency attaches its worker to its offer on an OPEN need
+--         (add_offer_candidate_v1, 20261209233000): refused after the
+--         withdrawal, not refused for that after the hand is raised again ─
+do $$
+declare
+  v_worker uuid := (select w_withdrew from t_ids);
+  v_org uuid;
+  v_offer uuid;
+begin
+  -- W13's agency; its organization is the company's own mirror.
+  select o.id into v_org
+    from public.organizations o
+    join public.companies c on c.id = o.legacy_company_id
+   where c.profile_id = 'a1d4d000-0000-4000-8000-0000000000e3'
+     and c.display_name = 'Withdrawn-interest regression agency';
+  if v_org is null then
+    raise exception 'FAIL W16: the agency has no organization';
+  end if;
+  insert into public.team_demand_offers (team_org_id, request_id, offer_kind, member_count_at_offer, offered_by)
+  values (v_org, 'a1d4d000-0000-4000-8000-000000000103', 'organization', 0, 'a1d4d000-0000-4000-8000-0000000000e3')
+  returning id into v_offer;
+
+  update public.demand_interest_signals set status = 'withdrawn'
+   where request_id = 'a1d4d000-0000-4000-8000-000000000103' and worker_id = v_worker;
+  perform pg_temp.act_as('a1d4d000-0000-4000-8000-0000000000e3');
+  begin
+    perform public.add_offer_candidate_v1(v_offer, v_worker);
+    raise exception 'FAIL W16: a worker who withdrew was attached to an open-need offer';
+  exception when sqlstate 'P0001' then
+    if sqlerrm <> 'worker_withdrew' then raise; end if;
+  end;
+  if exists (select 1 from public.team_demand_offer_candidates where offer_id = v_offer) then
+    raise exception 'FAIL W16: a refused candidate was stored';
+  end if;
+
+  update public.demand_interest_signals set status = 'interested'
+   where request_id = 'a1d4d000-0000-4000-8000-000000000103' and worker_id = v_worker;
+  begin
+    perform public.add_offer_candidate_v1(v_offer, v_worker);
+  exception when others then
+    -- The worker's own discoverability may still refuse; this rule must not.
+    if sqlerrm = 'worker_withdrew' then
+      raise exception 'FAIL W16: a raised-again hand is still refused';
+    end if;
+  end;
+  raise notice 'PASS W16 open-need candidate: worker who withdrew refused, nothing stored; open again after a re-raise';
+end $$;
+
+-- ── W8. The ten doors keep their grants ──────────────────────────────
 do $$
 declare v_fn text;
 begin
@@ -750,14 +798,15 @@ begin
     'public.respond_booking_request_v4(uuid,text,text,text,boolean)',
     'public.respond_contact_disclosure_request_v1(uuid,text)',
     'public.set_booking_response_deadline_v1(uuid,date)',
-    'public.grant_employer_data_disclosure(text,text,text,text,uuid,text,uuid,jsonb)'] loop
+    'public.grant_employer_data_disclosure(text,text,text,text,uuid,text,uuid,jsonb)',
+    'public.add_offer_candidate_v1(uuid,uuid)'] loop
     if not has_function_privilege('authenticated', v_fn, 'execute')
        or has_function_privilege('anon', v_fn, 'execute')
        or has_function_privilege('public', v_fn, 'execute') then
       raise exception 'FAIL W8: grants changed on %', v_fn;
     end if;
   end loop;
-  raise notice 'PASS W8 grants (all nine, the respond-by date included): authenticated may execute, anon and PUBLIC may not';
+  raise notice 'PASS W8 grants (all ten, the respond-by date included): authenticated may execute, anon and PUBLIC may not';
 end $$;
 
 rollback;

@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { offerRefusalOf } from "@/lib/market/team-offer-model";
 import { isInterestWithdrawn } from "@/lib/scouting/candidate-actionability";
 
 /**
@@ -15,7 +16,8 @@ import { isInterestWithdrawn } from "@/lib/scouting/candidate-actionability";
  *   - submit_agency_candidate_offer_v1 (an agency puts its worker forward);
  *   - reschedule_booking_proposal_v1 (new dates are a new ask);
  *   - propose_contact_disclosure_request_v1 (an ask for contact details);
- *   - set_booking_response_deadline_v1 (a respond-by date is no way around it).
+ *   - set_booking_response_deadline_v1 (a respond-by date is no way around it);
+ *   - add_offer_candidate_v1 (an agency attaches its worker to an open need).
  * And, owner decision 2026-12-07, every door that ACCEPTS something made
  * earlier (it stays in history, but is not accepted around the worker's
  * current decision; a decline is never refused):
@@ -171,6 +173,21 @@ const DOORS = [
     pre: ["bac3cca4fb6a28cd234e1c169978404e"],
     restored: "bac3cca4fb6a28cd234e1c169978404e",
     post: "070868186f2c12639073ab75e3e3ea2d",
+  },
+  // 2026-12-10: the new door of 20261209233000 (agency candidates on an open need).
+  {
+    fn: "add_offer_candidate_v1",
+    regproc: "public.add_offer_candidate_v1(uuid,uuid)",
+    sig: "add_offer_candidate_v1(p_offer_id uuid, p_worker_id uuid)",
+    ret: "jsonb",
+    grant: "public.add_offer_candidate_v1(uuid, uuid)",
+    write: "insert into public.team_demand_offer_candidates",
+    refusal: "raise",
+    anon: true,
+    replay: "bd0ad2f62b526f9195f6616f5e5b222f",
+    pre: ["bd0ad2f62b526f9195f6616f5e5b222f"],
+    restored: "bd0ad2f62b526f9195f6616f5e5b222f",
+    post: "3d0fd706abfd2d3f41bf019cf0db20d0",
   },
 ] as const;
 
@@ -379,6 +396,17 @@ describe("proposal and accept paths refuse a worker who withdrew from the need",
     );
     expect(accept).toContain("v_booking := public.propose_booking_request_v3(");
     expect(accept.indexOf("public.propose_booking_request_v3(")).toBeLessThan(accept.indexOf("update public.agency_candidate_offers"));
+  });
+
+  it("the client's choice of an open-need candidate reaches propose v3 through the agency accept", () => {
+    const choose = replayedDefinition(
+      "select_offer_candidate_v1",
+      "jsonb",
+      "select_offer_candidate_v1(p_candidate_id uuid, p_note text DEFAULT NULL::text)",
+    );
+    expect(choose).toContain("v_booking := public.respond_agency_candidate_offer_v1(v_aco, 'accepted', v_note);");
+    // Both sides of that flow are told only that the candidate is not available.
+    expect(offerRefusalOf({ code: "P0001", message: "worker_withdrew" })).toBe("candidate_not_available");
   });
 
   it("changes only these bodies and the counterparty read: v1, the agency accept, tables untouched", () => {

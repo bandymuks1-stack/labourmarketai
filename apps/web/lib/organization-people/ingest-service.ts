@@ -3,6 +3,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { DomainCaller } from "@/lib/domain/caller";
+import { gatePlanCap } from "@/lib/billing/plan-caps-gate";
+import { isHistoricalPeopleRelationship, planCapRefusal, type PlanCapRefusal } from "@/lib/billing/plan-caps-core";
 import { resolveEvidenceOrganization } from "@/lib/organization-evidence/evidence-org-context";
 import type { RosterPerson } from "@/lib/organization-evidence/person-matching";
 import {
@@ -51,6 +53,9 @@ export type IngestFailure =
   /** The `candidate` relationship needs migration 20260910120000. NOT "no data". */
   | { readonly kind: "needs-migration"; readonly relationship: IngestRelationship }
   | { readonly kind: "too-many-rows"; readonly limit: number }
+  /** The organization's plan has no room for this many more people
+   *  (FN-7.15). Nothing was written; nobody already here was removed. */
+  | ({ readonly kind: "over-plan-cap" } & PlanCapRefusal)
   | { readonly kind: "unresolved"; readonly plan: IngestPlan }
   | { readonly kind: "error" };
 
@@ -200,6 +205,20 @@ export async function commitPeopleIngest(
 
     let created = 0;
     if (rows.length > 0) {
+      // FN-7.15: the plan's people cap, for the WHOLE batch, before any row
+      // is written — an import is all or nothing against the figure, never a
+      // silently truncated roster. People recorded as FORMER are history and
+      // take no place in the plan (the count leaves them out too).
+      const managed = rows.filter((r) => !isHistoricalPeopleRelationship(r.relationshipKind)).length;
+      if (managed > 0) {
+        const room = await gatePlanCap(
+          { supabase: caller.supabase as unknown as SupabaseClient, userId: caller.userId, organizationId: org.id },
+          "organization_people",
+          { adding: managed },
+        );
+        if (!room.allowed) return { kind: "over-plan-cap", ...planCapRefusal(room) };
+      }
+
       // ONE batch insert with EXACTLY the column set `createRosterPerson`
       // writes for a single person — a guard pins the two together, so the
       // batch path can never drift from the audited one-person writer. It is

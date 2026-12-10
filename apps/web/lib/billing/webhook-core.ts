@@ -48,6 +48,11 @@ const HANDLED = new Set([
   // collected VAT id. Moves no subscription state — it records the
   // verification on the tax evidence rows (lib/billing/tax-evidence-apply.ts).
   "customer.tax_id.updated",
+  // Billing notices (OI-190): Stripe's "upcoming renewal" reminder. Moves no
+  // state — it only triggers the renewal notice to the organization's billing
+  // contact. Delivered ONLY if the Stripe account sends upcoming-renewal
+  // events and the endpoint subscribes to them; otherwise it never arrives.
+  "invoice.upcoming",
 ]);
 
 export function isHandledEventType(type: string): boolean {
@@ -189,7 +194,7 @@ function periodFromSubscription(
  *    (id string or expanded object);
  *  - pre-Basil (legacy): `invoice.subscription` (id string or expanded object).
  */
-function subscriptionIdFromInvoice(
+export function subscriptionIdFromInvoice(
   obj: Record<string, unknown> | null | undefined,
 ): string | null {
   if (!obj) return null;
@@ -301,6 +306,16 @@ export function decideSubscriptionTransition(
     existing.lastEventCreatedAt !== null &&
     incoming.eventCreated !== null &&
     incoming.eventCreated * 1000 < Date.parse(existing.lastEventCreatedAt)
+  ) {
+    return { apply: false, reason: "stale_event" };
+  }
+  // Stripe's "incomplete" is only ever the FIRST state (nothing paid yet); it
+  // never follows a paid one. Two events inside one second can arrive swapped.
+  if (
+    incoming.kind === "subscription" &&
+    incoming.status === "incomplete" &&
+    existing.status !== "incomplete" &&
+    existing.status !== "none"
   ) {
     return { apply: false, reason: "stale_event" };
   }
@@ -421,10 +436,58 @@ export function summarizeRecordedEvent(
     const d = parseDisputeObject(obj);
     return d ? { ...d } : null;
   }
+  // A PAID invoice (OI-190): the customer and subscription it belongs to, so a
+  // lost dispute can see whether a NEW payment followed it (dispute-state-core).
+  // Ids only — no amount, no address. Deliberately no `invoiceId` key: the
+  // reconciliation report keys its duplicate check on that field and this
+  // summary must not change what it reports.
+  if (type === "invoice.paid") return summarizePaidInvoice(obj);
   // The organization pilot pass: the database row itself shows what was paid,
   // by which organization, in which mode, for which plan (pilot-pass-core).
   if (type === "checkout.session.completed") return summarizePilotPassSession(obj);
   return null;
+}
+
+/** The summary a paid invoice persists (see summarizeRecordedEvent). */
+export function summarizePaidInvoice(
+  obj: Record<string, unknown> | null | undefined,
+): Record<string, unknown> | null {
+  if (!obj) return null;
+  const amountPaid = obj.amount_paid;
+  return {
+    providerCustomerId: idFrom(obj.customer),
+    providerSubscriptionId: subscriptionIdFromInvoice(obj),
+    paid: typeof amountPaid === "number" && Number.isFinite(amountPaid) && amountPaid > 0,
+  };
+}
+
+/**
+ * Stripe's own hosted invoice page (the invoice / receipt the customer pays or
+ * downloads from), or null. Only an https URL on a stripe.com host is accepted:
+ * a billing e-mail must never carry a link the payload could point anywhere.
+ */
+export function safeHostedInvoiceUrl(v: unknown): string | null {
+  if (typeof v !== "string" || v.length === 0 || v.length > 2048) return null;
+  try {
+    const u = new URL(v);
+    if (u.protocol !== "https:") return null;
+    const host = u.hostname.toLowerCase();
+    if (host !== "stripe.com" && !host.endsWith(".stripe.com")) return null;
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
+/** What a billing notice needs from an invoice object: whose, and Stripe's own link. */
+export function parseNoticeInvoice(
+  obj: Record<string, unknown> | null | undefined,
+): { providerCustomerId: string | null; providerSubscriptionId: string | null; hostedInvoiceUrl: string | null } {
+  return {
+    providerCustomerId: idFrom(obj?.customer),
+    providerSubscriptionId: subscriptionIdFromInvoice(obj),
+    hostedInvoiceUrl: safeHostedInvoiceUrl(obj?.hosted_invoice_url),
+  };
 }
 
 /** A test event MUST be test-mode — a live event is rejected. */
