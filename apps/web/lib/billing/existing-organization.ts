@@ -2,6 +2,7 @@ import "server-only";
 
 import { env } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isAcceptanceMode } from "@/lib/testing/acceptance-mode";
 
 /**
  * EXISTING ORGANIZATIONS KEEP WHAT THEY HAD (owner decision 2026-12-09: no new
@@ -14,7 +15,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * `organizations.created_at` is server-written and never user-editable.
  */
 export function salesOpenedAt(): string | null {
-  return env.BILLING_SALES_OPENED_AT?.trim() || null;
+  const set = env.BILLING_SALES_OPENED_AT?.trim();
+  if (set) return set;
+  // The throwaway local stack has no launch: its walk checks the limit itself.
+  // Acceptance mode refuses to boot against any non-local database (lib/env.ts).
+  return isAcceptanceMode(process.env) ? "1970-01-01T00:00:00Z" : null;
 }
 
 /** `unknown` = the creation date could not be read; callers must not refuse on it. */

@@ -43,6 +43,12 @@ describe("R0 — existing organizations are outside the FREE limit", () => {
       expect(organizationAgeFrom(at)).toBe("existing");
     }
   });
+  it("the local acceptance stack (never production) meets the limit, so its walk can prove it", () => {
+    vi.stubEnv("LM_ACCEPTANCE_MODE", "1");
+    expect(organizationAgeFrom("2026-12-11T00:00:00Z")).toBe("new");
+    vi.unstubAllEnvs();
+    expect(organizationAgeFrom("2026-12-11T00:00:00Z")).toBe("existing");
+  });
   it("an unreadable launch date limits nobody", () => {
     expect(organizationAgeFrom("2031-01-01T00:00:00Z", "soon")).toBe("unknown");
   });

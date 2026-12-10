@@ -55,8 +55,6 @@ jobs:
       # Every organization on THIS throwaway stack is in the pilot; the
       # production list is a server value this job cannot read or change.
       BILLING_PILOT_ORGANIZATION_IDS: ALL_ORGANIZATIONS
-      # Sales are open on this stack, so a new organization meets the FREE limit.
-      BILLING_SALES_OPENED_AT: "2026-01-01T00:00:00Z"
       AI_PROVIDER_MODE: disabled
       OWNER_TELEGRAM_ALERTS_ENABLED: "false"
       AGENTAI_OS_ALERTS_ENABLED: "false"
