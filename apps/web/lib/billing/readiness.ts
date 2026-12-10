@@ -141,9 +141,12 @@ export const FEATURE_ENFORCEMENT: Readonly<
   // 150 GB; FREE keeps the existing fair-use cap.
   organization_storage_gb: { kind: "server_gate", site: "lib/billing/storage-allowance-gate.ts" },
   // agency
-  // Agency tools on BUSINESS and above (OI-191, proposal §4.2): enforced on the
-  // agency side of the bridge and the agency client list.
-  agency_multi_company: { kind: "server_gate", site: "lib/billing/agency-tools-gate.ts" },
+  // Agency tools: included in every organization plan with no client limit
+  // (owner decision 2026-12-09), so there is no server gate to cite.
+  agency_multi_company: {
+    kind: "declared_boundary_only",
+    site: ENTITLEMENT_SEAM,
+  },
   worker_pool: { kind: "declared_boundary_only", site: ENTITLEMENT_SEAM },
   doc_readiness_tracking: {
     kind: "declared_boundary_only",

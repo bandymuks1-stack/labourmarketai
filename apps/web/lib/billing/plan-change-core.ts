@@ -88,7 +88,9 @@ export type PlanChangeRejectReason =
   | "not_a_paid_organization_plan"
   | "plan_not_orderable"
   | "no_active_subscription"
-  | "same_plan";
+  | "same_plan"
+  /** N3: an open (or lost, unpaid) dispute holds the organization's paid plan. */
+  | "dispute_hold";
 
 export type PlanChangeGate =
   | { ok: true; direction: PlanChangeDirection; fromPlanKey: string; toPlanKey: string }
@@ -107,6 +109,8 @@ export function evaluatePlanChangeRequest(input: {
   targetOrderable: boolean;
   /** The organization's current paid subscription in THIS mode, if any. */
   current: { planKey: string; status: SubStatus; providerSubscriptionId: string | null } | null;
+  /** N3: a dispute hold is active on the organization (open or lost unpaid). */
+  disputeHold?: boolean;
 }): PlanChangeGate {
   if (input.config.state === "stripe_live_blocked") return { ok: false, status: 403, reason: "live_blocked" };
   if (input.config.state !== "stripe_test" && input.config.state !== "stripe_live") {
@@ -115,6 +119,9 @@ export function evaluatePlanChangeRequest(input: {
   if (!input.authenticated) return { ok: false, status: 401, reason: "not_authenticated" };
   if (input.orgBinding === "not_member") return { ok: false, status: 403, reason: "not_organization_member" };
   if (input.orgBinding !== "verified") return { ok: false, status: 400, reason: "organization_required" };
+  // N3 (review of #4056): no plan change while a dispute holds the paid plan —
+  // an upgrade would charge a proration for features that stay suspended.
+  if (input.disputeHold) return { ok: false, status: 409, reason: "dispute_hold" };
 
   const to = paidOrganizationPlanRank(input.targetPlanKey);
   if (to < 0) return { ok: false, status: 400, reason: "not_a_paid_organization_plan" };
@@ -155,4 +162,100 @@ export function planChangeIdempotencyKey(input: {
 }): string {
   const window = Math.floor(input.nowMs / 600_000);
   return `lm_plan_change_${input.providerSubscriptionId}_${input.fromPlanKey}_${input.toPlanKey}_${window}`;
+}
+
+// ─── S3 (review of #4056): a downgrade keeps the current phase's settings ───
+
+type IdRef = string | { readonly id: string } | null | undefined;
+const idOf = (v: IdRef): string | null => (typeof v === "string" ? v : v && typeof v.id === "string" ? v.id : null);
+
+/** The fields of a retrieved schedule phase the downgrade must carry over. */
+export interface CurrentSchedulePhase {
+  readonly start_date: number;
+  readonly end_date: number;
+  readonly trial_end?: number | null;
+  readonly automatic_tax?: {
+    readonly enabled: boolean;
+    readonly liability?: { readonly type: string; readonly account?: IdRef } | null;
+  } | null;
+  readonly default_tax_rates?: ReadonlyArray<IdRef> | null;
+  readonly discounts?: ReadonlyArray<{ readonly coupon?: IdRef; readonly discount?: IdRef; readonly promotion_code?: IdRef }> | null;
+  readonly billing_cycle_anchor?: "automatic" | "phase_start" | null;
+}
+
+export type DowngradePhaseCarryOver =
+  | {
+      readonly ok: true;
+      /** Spread into the CURRENT phase sent back to Stripe. */
+      readonly current: Record<string, unknown>;
+      /** Spread into the NEXT (smaller plan) phase: tax settings and the
+       *  discounts already applied — never a new coupon redemption. */
+      readonly next: Record<string, unknown>;
+    }
+  | { readonly ok: false; readonly reason: "trial_carry_over_impossible" };
+
+/**
+ * Re-sending the current phase with only items / dates / metadata would end a
+ * running trial now (and invoice), drop automatic tax (VAT) and drop a coupon.
+ * Everything Stripe reported on the retrieved current phase goes back as it
+ * was. A TRIALING subscription whose trial end cannot be established is
+ * refused rather than guessed.
+ */
+export function downgradePhaseCarryOver(input: {
+  readonly phase: CurrentSchedulePhase;
+  readonly subscriptionStatus: string;
+  /** The subscription's own trial_end (unix seconds), as a fallback. */
+  readonly subscriptionTrialEnd: number | null;
+  readonly nowSec: number;
+}): DowngradePhaseCarryOver {
+  const { phase } = input;
+  const current: Record<string, unknown> = {};
+  const next: Record<string, unknown> = {};
+
+  const trialEnd =
+    typeof phase.trial_end === "number" ? phase.trial_end : input.subscriptionTrialEnd;
+  if (input.subscriptionStatus === "trialing") {
+    if (typeof trialEnd !== "number" || trialEnd <= input.nowSec) {
+      return { ok: false, reason: "trial_carry_over_impossible" };
+    }
+    current.trial_end = trialEnd;
+  } else if (typeof trialEnd === "number" && trialEnd > input.nowSec) {
+    current.trial_end = trialEnd;
+  }
+
+  if (phase.automatic_tax) {
+    const liability = phase.automatic_tax.liability;
+    const tax: Record<string, unknown> = { enabled: phase.automatic_tax.enabled === true };
+    if (liability && typeof liability.type === "string") {
+      const account = idOf(liability.account);
+      tax.liability = account ? { type: liability.type, account } : { type: liability.type };
+    }
+    current.automatic_tax = tax;
+    next.automatic_tax = tax;
+  }
+
+  const rates = (phase.default_tax_rates ?? []).map(idOf).filter((v): v is string => v !== null);
+  if (rates.length > 0) {
+    current.default_tax_rates = rates;
+    next.default_tax_rates = rates;
+  }
+
+  const discounts: Array<Record<string, string>> = [];
+  const applied: Array<Record<string, string>> = [];
+  for (const d of phase.discounts ?? []) {
+    const discount = idOf(d.discount);
+    const coupon = idOf(d.coupon);
+    const promo = idOf(d.promotion_code);
+    if (discount) {
+      discounts.push({ discount });
+      applied.push({ discount });
+    } else if (coupon) discounts.push({ coupon });
+    else if (promo) discounts.push({ promotion_code: promo });
+  }
+  if (discounts.length > 0) current.discounts = discounts;
+  if (applied.length > 0) next.discounts = applied;
+
+  if (phase.billing_cycle_anchor) current.billing_cycle_anchor = phase.billing_cycle_anchor;
+
+  return { ok: true, current, next };
 }

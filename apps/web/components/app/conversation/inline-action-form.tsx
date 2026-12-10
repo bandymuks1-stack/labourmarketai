@@ -46,6 +46,9 @@ const REFUSAL_KEYS: Readonly<Record<string, string>> = {
   workspace_changed: "conversation.forms.ui.errorStale",
   // A place was given without a country the server can resolve.
   country_required: "conversation.forms.ui.errorCountryRequired",
+  // An offer (partner) carrying a demand-only field — the direction is the
+  // person's to restate, never guessed (OI-194). Nothing was created.
+  intent_direction_conflict: "conversation.forms.ui.errorIntentDirectionConflict",
 };
 function refusalMessageKey(code: string): string | null {
   return Object.prototype.hasOwnProperty.call(REFUSAL_KEYS, code) ? REFUSAL_KEYS[code] : null;

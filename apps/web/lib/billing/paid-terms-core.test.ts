@@ -102,10 +102,12 @@ describe("buyer-neutral record (OI-193)", () => {
       expect(flat).toContain("check (buyer_type = 'consumer' or withdrawal_acknowledged_at is null)");
     });
 
-    it("RLS: organization members read organization rows, the person reads their own profile rows", () => {
+    it("RLS (N1, review of #4056): only billing managers (owner/admin) read organization rows, the person reads their own profile rows", () => {
       expect(flat).toContain(
-        "(subject_type = 'organization' and organization_id is not null and public.is_active_org_member(organization_id))",
+        "(subject_type = 'organization' and organization_id is not null and public.org_owner_admin_v1(organization_id))",
       );
+      // A plain member is never a reader of the terms acceptance evidence.
+      expect(flat).not.toContain("is_active_org_member(organization_id)");
       expect(flat).toContain("(subject_type = 'profile' and user_id = (select auth.uid()))");
     });
   });

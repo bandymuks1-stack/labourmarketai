@@ -1,12 +1,19 @@
 import "server-only";
 import { parsePilotPassGrant } from "@/lib/billing/pilot-pass-core";
+import { parseOneTimeAddOnGrant } from "@/lib/billing/purchase-kind-core";
 
 import {
   parseCheckoutSessionObject,
   parseSubscriptionObject,
   type SubscriptionUpsert,
 } from "@/lib/billing/webhook-core";
-import { upsertSubscription, type StoreResult } from "@/lib/billing/subscription-store";
+import {
+  findOtherLivePaidOrganizationSubscription,
+  upsertSubscription,
+  type StoreResult,
+} from "@/lib/billing/subscription-store";
+import { PAID_ORGANIZATION_PLAN_KEYS } from "@/lib/billing/plans";
+import { isPaidOrganizationPlanKey } from "@/lib/billing/plan-change-core";
 
 /**
  * THE canonical subscription-apply primitive.
@@ -104,10 +111,46 @@ export async function applyPilotPass(
   });
 }
 
+/**
+ * OI-197 step 9 — a completed, PAID one-time session of a PERSON add-on
+ * (purchase-kind-core.parseOneTimeAddOnGrant) becomes the person's ACTIVE
+ * ledger row `onetime_<session>`, kind one_time. Nothing renews it
+ * (cancel_at_period_end = true, no period end: it lasts until a full refund
+ * ends it). Null for every other session — every organization plan session is
+ * a subscription session and never matches.
+ */
+export async function applyOneTimeAddOn(
+  session: Record<string, unknown> | null | undefined,
+  input: { readonly testMode: boolean; readonly evidence: SnapshotEvidence },
+): Promise<ApplyResult | null> {
+  const grant = parseOneTimeAddOnGrant(session, input.evidence.created);
+  if (!grant) return null;
+  return upsertSubscription({
+    providerSubscriptionId: grant.providerSubscriptionId,
+    providerCustomerId: grant.providerCustomerId,
+    ownerId: grant.ownerId,
+    planKey: grant.planKey,
+    organizationId: null,
+    status: "active",
+    currentPeriodStart: grant.periodStart,
+    currentPeriodEnd: null,
+    cancelAtPeriodEnd: true,
+    testMode: input.testMode,
+    eventId: input.evidence.id,
+    eventCreated: input.evidence.created,
+    unitAmountCents: grant.amountTotal,
+    currency: grant.currency,
+    lastPaymentStatus: "succeeded",
+    kind: "one_time",
+    providerCheckoutSessionId: grant.providerCheckoutSessionId,
+    providerPaymentIntentId: grant.providerPaymentIntentId,
+  });
+}
+
 export async function applyCheckoutLink(
   session: Record<string, unknown> | null | undefined,
   input: { readonly testMode: boolean; readonly evidence: SnapshotEvidence },
-): Promise<{ result: ApplyResult; providerSubscriptionId: string } | null> {
+): Promise<{ result: ApplyResult; providerSubscriptionId: string; review?: string } | null> {
   const link = parseCheckoutSessionObject(session, input.testMode);
   if (!link) return null;
   const result = await upsertSubscription({
@@ -125,5 +168,36 @@ export async function applyCheckoutLink(
     eventId: input.evidence.id,
     eventCreated: input.evidence.created,
   });
+  // S1 (review of #4056): a SECOND paid organization plan for the same
+  // organization still linked (two sessions opened before admission could
+  // see each other). The link stays recorded — the payment is real — and the
+  // entitlement remains ONE plan (the newest row); the event is marked for an
+  // operator refund/review decision instead of passing silently.
+  if (result === "ok" && link.organizationId && isPaidOrganizationPlanKey(link.planKey)) {
+    let other: Awaited<ReturnType<typeof findOtherLivePaidOrganizationSubscription>>;
+    try {
+      other = await findOtherLivePaidOrganizationSubscription({
+        organizationId: link.organizationId,
+        providerSubscriptionId: link.providerSubscriptionId,
+        planKeys: PAID_ORGANIZATION_PLAN_KEYS,
+        testMode: link.testMode,
+      });
+    } catch {
+      other = { kind: "error" };
+    }
+    // The link itself succeeded; an unreadable check is logged, never fatal.
+    if (other.kind === "error") {
+      console.warn("[billing/webhook] second paid organization subscription check unavailable", {
+        eventId: input.evidence.id,
+      });
+    }
+    if (other.kind === "found") {
+      return {
+        result,
+        providerSubscriptionId: link.providerSubscriptionId,
+        review: `review:second_paid_organization_subscription:${other.providerSubscriptionId}:${other.planKey}`,
+      };
+    }
+  }
   return { result, providerSubscriptionId: link.providerSubscriptionId };
 }

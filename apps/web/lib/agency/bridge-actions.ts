@@ -3,8 +3,6 @@
 import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
-import { gateAgencyTools } from "@/lib/billing/agency-tools-gate";
-import type { PlanCapTier } from "@/lib/billing/plan-caps-core";
 import { agencyBoardBurstLimited } from "@/lib/agency/board-abuse-guard";
 import { decideAgencyOffer } from "@/lib/agency/board-abuse-limits";
 import { proposalLimitOf, type ProposalLimit } from "@/lib/booking/proposal-limit";
@@ -116,11 +114,6 @@ export type BridgeActionState =
   /** Too many offers: in a short burst, on one need, or in 24 h (owner
    *  decision 2026-11-22: protection against floods and fake offers). */
   | { status: "rate-limited" }
-  /** OI-191: agency tools are on BUSINESS and above, and this agency's plan
-   *  is lower. Nothing was sent or added; nothing existing was removed.
-   *  `organizationId` is the caller's own agency organization (the plan
-   *  link names it); `next` is the plan that includes agency tools. */
-  | { status: "plan-required"; organizationId: string | null; next: PlanCapTier | "enterprise" }
   | { status: "error"; reason?: string };
 
 function mapErr(code: string | undefined, message: string | undefined): BridgeActionState {
@@ -177,40 +170,6 @@ async function deliverClientInvitation(
   }
 }
 
-/**
- * OI-191 — agency tools are on BUSINESS and above (paid-tiers proposal §1,
- * §4.2). Checked on the server BEFORE a NEW agency write; `null` = go on.
- * Only new agency actions are refused: withdrawing an offer, revoking a
- * connection and refreshing an existing invitation's link stay open on every
- * plan, and nothing already recorded is touched.
- */
-async function agencyPlanRefusal(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  agencyCompanyId: string | null,
-  userId?: string,
-): Promise<BridgeActionState | null> {
-  const gate = await gateAgencyTools({ supabase, userId, agencyCompanyId });
-  if (gate.allowed) return null;
-  return { status: "plan-required", organizationId: gate.organizationId, next: gate.next };
-}
-
-/** The agency company of a connection, read under the caller's own RLS. */
-async function agencyCompanyOfConnection(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  connectionId: string,
-): Promise<string | null> {
-  try {
-    const { data } = await rpc(supabase)
-      .from("agency_client_connections")
-      .select("agency_company_id")
-      .eq("id", connectionId)
-      .maybeSingle();
-    return typeof data?.agency_company_id === "string" ? (data.agency_company_id as string) : null;
-  } catch {
-    return null;
-  }
-}
-
 /** AGENCY: invite a client company by email — the connection row PLUS the
  *  invitation that delivers it. */
 export async function inviteClientAction(
@@ -221,9 +180,6 @@ export async function inviteClientAction(
   const email = validateInviteEmail(String(formData.get("email") ?? ""));
   if (!isBridgeUuid(agencyCompanyId) || !email.ok) return { status: "invalid" };
   const supabase = await createClient();
-  // OI-191: a NEW client connection is an agency tool (BUSINESS+).
-  const refused = await agencyPlanRefusal(supabase, agencyCompanyId);
-  if (refused) return refused;
   const { error } = await rpc(supabase).rpc("create_agency_client_connection_v1", {
     p_agency_company_id: agencyCompanyId,
     p_invited_email: email.value,
@@ -399,9 +355,6 @@ export async function submitOfferAction(
       return null;
     }
   })();
-  // OI-191: offering a worker to a client is an agency tool (BUSINESS+).
-  const refused = await agencyPlanRefusal(supabase, agencyCompanyId, user.id);
-  if (refused) return refused;
   const [onNeed, today] = agencyCompanyId
     ? await Promise.all([
         rpc(supabase)
@@ -579,9 +532,6 @@ export async function draftClientNeedAction(
   }
   const size = Number.parseInt(String(formData.get("teamSize") ?? ""), 10);
   const supabase = await createClient();
-  // OI-191: drafting a need for a client is an agency tool (BUSINESS+).
-  const refused = await agencyPlanRefusal(supabase, await agencyCompanyOfConnection(supabase, connectionId));
-  if (refused) return refused;
   const { error } = await rpc(supabase).rpc("draft_client_need_v1", {
     p_connection_id: connectionId,
     p_title: title,

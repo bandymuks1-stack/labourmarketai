@@ -22,7 +22,7 @@ import {
  *   subject_type = profile       ⇔ billing_subscriptions.origin_organization_id IS NULL
  *   subject_type = organization  ⇔ billing_subscriptions.organization_id = <org>
  *   payer profile                =  billing_subscriptions.owner_id (always a real person)
- *   Stripe customer              =  per PAYER profile (billing_customers.owner_id)
+ *   Stripe customer              =  per SUBJECT (billing_customers.subject_type; older rows: the payer)
  *   plan / provider ids          =  plan_key / provider_customer_id / provider_subscription_id
  *
  * DOCTRINE ENFORCED HERE:

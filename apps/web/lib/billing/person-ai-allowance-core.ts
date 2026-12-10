@@ -46,21 +46,19 @@ import type { OpenMarker, PersonAddOnGrant } from "@/lib/commercial/plan-catalog
 /**
  * The allowance figures, EUR cents of METERED vendor cost per UTC month.
  * `base` is what every person has for free; `plusExtra` is what AI Plus ADDS
- * on top (total 110 with AI Plus).
+ * on top.
  *
- * DECISION: coordinator decision 2026-12-09 under the owner's delegation
- * (OI-197). Basis: the production ledger read of 2026-12-09 showed that no
- * existing user exceeds the free base, so it limits nobody today; the AI Plus
- * extra cost stays well inside the add-on's net price (margin >= 75%).
- * A figure may be set back to an `OpenMarker`: the meter then counts and
- * never refuses.
+ * OPEN (owner directives 2026-12-09 and 2026-12-10: what is free stays free,
+ * a change takes nothing away): a monthly allowance would be a new limit for
+ * a person who has none today, so no figure is set. While a figure is open the
+ * meter counts and never refuses.
  */
 export const PERSON_AI_ALLOWANCE: {
   readonly baseMonthlyCents: number | OpenMarker;
   readonly plusExtraMonthlyCents: number | OpenMarker;
 } = {
-  baseMonthlyCents: 50,
-  plusExtraMonthlyCents: 60,
+  baseMonthlyCents: { status: "open", decision: "owner: no new limit on a free function" },
+  plusExtraMonthlyCents: { status: "open", decision: "owner: what AI Plus adds, without limiting the free base" },
 };
 
 /** The grant that raises the allowance. */

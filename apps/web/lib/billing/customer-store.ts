@@ -3,7 +3,12 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getBillingConfig } from "@/lib/billing/config";
 import { getBillingProvider } from "@/lib/billing/provider";
-import { customerMetadata } from "@/lib/billing/metadata-core";
+import {
+  customerMetadata,
+  subjectCustomerIdempotencyKey,
+  subjectCustomerMetadata,
+} from "@/lib/billing/metadata-core";
+import type { BillingSubject } from "@/lib/billing/billing-subject";
 
 /**
  * Billing customer store (Stripe TEST subscriptions v1) — the SERVER-only
@@ -20,6 +25,7 @@ import { customerMetadata } from "@/lib/billing/metadata-core";
 
 const RELATION_ABSENT = "42P01";
 const UNIQUE_VIOLATION = "23505";
+const UNDEFINED_COLUMN = "42703";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function admin(): any {
@@ -41,13 +47,22 @@ export type CustomerLookup =
 export async function findBillingCustomer(
   ownerId: string,
 ): Promise<CustomerLookup> {
-  const { data, error } = await admin()
-    .from("billing_customers")
-    .select("provider_customer_id")
-    .eq("owner_id", ownerId)
-    .eq("provider", "stripe")
-    .eq("test_mode", getBillingConfig().testMode)
-    .maybeSingle();
+  const payerQuery = () =>
+    admin()
+      .from("billing_customers")
+      .select("provider_customer_id")
+      .eq("owner_id", ownerId)
+      .eq("provider", "stripe")
+      .eq("test_mode", getBillingConfig().testMode);
+  // OI-197 step 7: the PAYER customer only — the row this lookup always read.
+  // A person's own customer (subject_type 'profile') or an organization's
+  // (subject_type 'organization') may sit next to it for the same owner and
+  // must never be picked up here. Until 20261209210000 is applied the column
+  // does not exist (42703) and the legacy query is the same row set.
+  let { data, error } = await payerQuery().eq("subject_type", "payer").maybeSingle();
+  if (error?.code === UNDEFINED_COLUMN) {
+    ({ data, error } = await payerQuery().maybeSingle());
+  }
   if (error) {
     if (error.code === RELATION_ABSENT) return { status: "needs-migration" };
     return { status: "absent" };
@@ -104,6 +119,94 @@ export async function ensureBillingCustomer(user: {
       }
     }
     if (error.code === RELATION_ABSENT) {
+      return { ok: false, reason: "needs-migration" };
+    }
+    return { ok: false, reason: "store_error" };
+  }
+  return { ok: true, customerId: created.customerId };
+}
+
+// ── OI-197 step 7: a Stripe customer per BILLING SUBJECT ─────────────────────
+// A person's own purchases (subject `profile` = profiles.id) and an
+// organization's (subject `organization` = organizations.id) each get their
+// OWN Stripe customer, never the payer customer above and never each other's
+// (unique (provider, provider_customer_id) in the database). The organization
+// checkout uses `ensureSubjectBillingCustomer`: a plan belongs to the
+// organization. Subscriptions sold before that stay on the payer customer they
+// were bought with and are still managed through the organization's row.
+
+/** The subject's OWN stored customer in the given mode, or absent. */
+export async function findSubjectBillingCustomer(input: {
+  subject: BillingSubject;
+  testMode: boolean;
+}): Promise<CustomerLookup> {
+  let q = admin()
+    .from("billing_customers")
+    .select("provider_customer_id")
+    .eq("provider", "stripe")
+    .eq("test_mode", input.testMode)
+    .eq("subject_type", input.subject.type);
+  q = input.subject.type === "organization"
+    ? q.eq("organization_id", input.subject.id)
+    : q.eq("owner_id", input.subject.id);
+  const { data, error } = await q.maybeSingle();
+  if (error) {
+    // Until 20261209210000 is applied there is no per-subject customer at all.
+    if (error.code === RELATION_ABSENT || error.code === UNDEFINED_COLUMN) {
+      return { status: "needs-migration" };
+    }
+    return { status: "absent" };
+  }
+  if (!data?.provider_customer_id) return { status: "absent" };
+  return { status: "found", customerId: data.provider_customer_id };
+}
+
+/**
+ * Find-or-create the subject's own customer. `payer` is the signed-in person
+ * acting (for a profile subject: the person themself — enforced here). The
+ * subject is always server-resolved (resolveBillingSubject), never a client
+ * value. Fails closed while the schema is not applied (no fallback to the
+ * payer customer: that would share it between a person and an organization).
+ */
+export async function ensureSubjectBillingCustomer(input: {
+  subject: BillingSubject;
+  payer: { id: string; email?: string | null };
+  testMode: boolean;
+}): Promise<EnsureCustomerResult> {
+  if (input.subject.type === "profile" && input.subject.id !== input.payer.id) {
+    return { ok: false, reason: "subject_payer_mismatch" };
+  }
+  const existing = await findSubjectBillingCustomer(input);
+  if (existing.status === "needs-migration") return { ok: false, reason: "needs-migration" };
+  if (existing.status === "found") return { ok: true, customerId: existing.customerId };
+
+  const provider = await getBillingProvider();
+  if (!provider.active) return { ok: false, reason: "provider_inactive" };
+  const created = await provider.createCustomer({
+    ownerId: input.payer.id,
+    email: input.payer.email ?? null,
+    metadata: subjectCustomerMetadata({ subject: input.subject, ownerId: input.payer.id }),
+    idempotencyKey: subjectCustomerIdempotencyKey(input.subject),
+  });
+  if (!created.ok) return { ok: false, reason: created.reason };
+  if (created.testMode !== input.testMode) return { ok: false, reason: "mode_mismatch" };
+
+  const { error } = await admin().from("billing_customers").insert({
+    // An organization's customer belongs to no person: erasing or losing the
+    // person who started the checkout never touches it.
+    owner_id: input.subject.type === "organization" ? null : input.payer.id,
+    provider: "stripe",
+    provider_customer_id: created.customerId,
+    test_mode: created.testMode,
+    subject_type: input.subject.type,
+    organization_id: input.subject.type === "organization" ? input.subject.id : null,
+  });
+  if (error) {
+    if (error.code === UNIQUE_VIOLATION) {
+      const raced = await findSubjectBillingCustomer(input);
+      if (raced.status === "found") return { ok: true, customerId: raced.customerId };
+    }
+    if (error.code === RELATION_ABSENT || error.code === UNDEFINED_COLUMN) {
       return { ok: false, reason: "needs-migration" };
     }
     return { ok: false, reason: "store_error" };

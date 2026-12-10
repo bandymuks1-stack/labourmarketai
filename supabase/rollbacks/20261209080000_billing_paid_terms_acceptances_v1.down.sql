@@ -6,7 +6,9 @@
 -- session without this table).
 -- The buyer-neutral columns (subject_type, buyer_type, withdrawal_acknowledged_at)
 -- and the five billing_paid_terms_acceptances_* CHECK constraints (OI-193) go
--- with the table: nothing else to undo.
+-- with the table: nothing else to undo. The SELECT policy (billing managers:
+-- public.org_owner_admin_v1, review of #4056 N1) is dropped below; the helper
+-- function belongs to 20260817140000 and is NOT dropped here.
 begin;
 set local lock_timeout = '5s';
 do $$

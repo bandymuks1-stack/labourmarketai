@@ -8,6 +8,8 @@ import {
   requireStripeWebhookSecret,
 } from "@/lib/billing/config";
 import { trialConsentText } from "@/lib/billing/trial-core";
+import { subscriptionIdFromInvoice } from "@/lib/billing/webhook-core";
+import { downgradePhaseCarryOver, type CurrentSchedulePhase } from "@/lib/billing/plan-change-core";
 import type {
   BillingProvider,
   ChangeSubscriptionPlanInput,
@@ -20,7 +22,9 @@ import type {
   ListCustomerInvoicesResult,
   ListSubscriptionsResult,
   RetrieveChargeCustomerResult,
+  RetrievePaymentLocationResult,
   RetrieveRawSubscriptionResult,
+  RetrievePriceResult,
   PortalSessionInput,
   PortalSessionResult,
   ProviderSubscriptionView,
@@ -117,6 +121,47 @@ export function createStripeProvider(): BillingProvider {
           ...(input.metadata ?? { plan_key: input.planKey }),
           ...environmentStamp,
         };
+        // OI-197 step 9: a ONE-TIME purchase (a person's add-on whose catalogue
+        // billing is "one_time"). Its own parameter set; the subscription
+        // session below is untouched and stays the default for every caller
+        // that sends no mode (every organization plan).
+        if (input.mode === "payment") {
+          // A one-time payment has no subscription and therefore no trial.
+          if (typeof input.trialPeriodDays === "number" && input.trialPeriodDays > 0) {
+            return { ok: false, reason: "trial_not_allowed_for_one_time" };
+          }
+          const session = await client().checkout.sessions.create(
+            {
+              mode: "payment",
+              line_items: [{ price: input.priceId, quantity: 1 }],
+              client_reference_id: input.clientReferenceId,
+              customer: input.providerCustomerId ?? undefined,
+              customer_email: input.providerCustomerId
+                ? undefined
+                : (input.customerEmail ?? undefined),
+              // Without a stored customer, Stripe must still create one so the
+              // refund / dispute of this payment links to a customer.
+              ...(input.providerCustomerId ? {} : { customer_creation: "always" as const }),
+              success_url: input.successUrl,
+              cancel_url: input.cancelUrl,
+              automatic_tax: { enabled: true },
+              billing_address_collection: "required",
+              ...(input.buyerType === "consumer" ? {} : { tax_id_collection: { enabled: true } }),
+              ...(input.providerCustomerId
+                ? { customer_update: { address: "auto", name: "auto" } }
+                : {}),
+              metadata,
+              // The same canonical metadata on the payment (refund / dispute
+              // forensics) and on the post-payment invoice (the receipt).
+              payment_intent_data: { metadata },
+              invoice_creation: { enabled: true, invoice_data: { metadata } },
+              ...(input.expiresAt ? { expires_at: input.expiresAt } : {}),
+            },
+            input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : undefined,
+          );
+          if (!session.url) return { ok: false, reason: "no_session_url" };
+          return { ok: true, url: session.url, sessionId: session.id, testMode };
+        }
         // 14-day trial (owner decision): the hosted page must say that the card
         // is charged the price after the trial. The figure is READ from the
         // Stripe price that will bill — if it cannot be read, no trial session
@@ -169,7 +214,9 @@ export function createStripeProvider(): BillingProvider {
             // computation; a reused customer must allow Stripe to store it.
             automatic_tax: { enabled: true },
             billing_address_collection: "required",
-            tax_id_collection: { enabled: true },
+            // OI-197: a consumer (B2C) has no VAT id to collect; every
+            // business checkout (no buyerType) keeps collecting it.
+            ...(input.buyerType === "consumer" ? {} : { tax_id_collection: { enabled: true } }),
             ...(input.providerCustomerId
               ? { customer_update: { address: "auto", name: "auto" } }
               : {}),
@@ -205,7 +252,8 @@ export function createStripeProvider(): BillingProvider {
             metadata: { ...input.metadata, ...environmentStamp },
           },
           // One customer per profile — a retry must not mint a second one.
-          { idempotencyKey: `cus1_${input.ownerId}` },
+          // A per-subject customer (OI-197 step 7) brings its own key.
+          { idempotencyKey: input.idempotencyKey ?? `cus1_${input.ownerId}` },
         );
         return { ok: true, customerId: customer.id, testMode };
       } catch (e) {
@@ -318,6 +366,16 @@ export function createStripeProvider(): BillingProvider {
           (p) => phase !== null && p.start_date === phase.start_date,
         );
         if (!phase || !currentPhase) return { ok: false, reason: "schedule_without_current_phase" };
+        // S3 (review of #4056): the current phase goes back with its trial,
+        // automatic tax, tax rates, discounts and billing-cycle anchor; a
+        // trialing subscription whose trial end is unknown is refused.
+        const carry = downgradePhaseCarryOver({
+          phase: currentPhase as unknown as CurrentSchedulePhase,
+          subscriptionStatus: sub.status,
+          subscriptionTrialEnd: typeof sub.trial_end === "number" ? sub.trial_end : null,
+          nowSec: Math.floor(Date.now() / 1000),
+        });
+        if (!carry.ok) return { ok: false, reason: carry.reason };
         await stripe.subscriptionSchedules.update(
           schedule.id,
           {
@@ -328,14 +386,16 @@ export function createStripeProvider(): BillingProvider {
                 start_date: currentPhase.start_date,
                 end_date: currentPhase.end_date,
                 metadata: currentMeta,
+                ...carry.current,
               },
               {
                 items: [{ price: input.priceId, quantity }],
                 duration: { interval: "month", interval_count: 1 },
                 metadata: nextMeta,
+                ...carry.next,
               },
             ],
-          },
+          } as Stripe.SubscriptionScheduleUpdateParams,
           { idempotencyKey: input.idempotencyKey },
         );
         return {
@@ -402,6 +462,29 @@ export function createStripeProvider(): BillingProvider {
       }
     },
 
+    // FN-7.15: the configured price, read BEFORE a checkout session exists so
+    // the route can refuse a price that disagrees with the plan catalogue.
+    async retrievePrice(priceId: string): Promise<RetrievePriceResult> {
+      try {
+        const price = await client().prices.retrieve(priceId, {}, { timeout: 8000, maxNetworkRetries: 1 });
+        return {
+          ok: true,
+          price: {
+            id: price.id,
+            unitAmountCents: typeof price.unit_amount === "number" ? price.unit_amount : null,
+            currency: price.currency ?? null,
+            interval: price.recurring?.interval ?? null,
+            intervalCount: typeof price.recurring?.interval_count === "number" ? price.recurring.interval_count : null,
+            taxBehavior: price.tax_behavior ?? null,
+            active: price.active === true,
+            livemode: price.livemode === true,
+          },
+        };
+      } catch (e) {
+        return { ok: false, reason: reasonFrom(e) };
+      }
+    },
+
     async listCustomerSubscriptions(
       providerCustomerId: string,
     ): Promise<ListSubscriptionsResult> {
@@ -453,13 +536,50 @@ export function createStripeProvider(): BillingProvider {
     // customer — this read links the two. A missing charge is an answer.
     async retrieveChargeCustomer(chargeId: string): Promise<RetrieveChargeCustomerResult> {
       try {
-        const charge = await client().charges.retrieve(chargeId);
+        const stripe = client();
+        const charge = await stripe.charges.retrieve(chargeId);
         const c = charge.customer;
         const customerId = typeof c === "string" ? c : c && typeof c === "object" ? c.id : null;
-        return { ok: true, customerId: customerId ?? null };
+        // S2 (review of #4056): the dispute hold is scoped to the disputed
+        // charge's OWN subscription. Charge → its payment intent → the invoice
+        // payment that paid an invoice (post-Basil: charges carry no invoice)
+        // → that invoice's subscription. Read-only.
+        const pi = charge.payment_intent;
+        const paymentIntentId = typeof pi === "string" ? pi : pi && typeof pi === "object" ? pi.id : null;
+        let subscriptionId: string | null = null;
+        if (paymentIntentId) {
+          const payments = await stripe.invoicePayments.list({
+            payment: { type: "payment_intent", payment_intent: paymentIntentId },
+            limit: 1,
+            expand: ["data.invoice"],
+          });
+          const inv = payments.data[0]?.invoice;
+          if (inv && typeof inv === "object") {
+            subscriptionId = subscriptionIdFromInvoice(inv as unknown as Record<string, unknown>);
+          } else if (typeof inv === "string") {
+            const full = await stripe.invoices.retrieve(inv);
+            subscriptionId = subscriptionIdFromInvoice(full as unknown as Record<string, unknown>);
+          }
+        }
+        return { ok: true, customerId: customerId ?? null, subscriptionId };
       } catch (e) {
         if (isResourceMissing(e)) return { ok: true, customerId: null };
         return { ok: false, reason: reasonFrom(e), retryable: isTransient(e) };
+      }
+    },
+
+    // READ-ONLY (sale records): the card issuer country of the payment's
+    // latest charge — the second location proof next to the billing address.
+    async retrievePaymentLocation(paymentIntentId: string): Promise<RetrievePaymentLocationResult> {
+      try {
+        const pi = await client().paymentIntents.retrieve(paymentIntentId, { expand: ["latest_charge"] });
+        const charge = pi.latest_charge && typeof pi.latest_charge === "object" ? pi.latest_charge : null;
+        const cardCountry = charge?.payment_method_details?.card?.country ?? null;
+        const chargeId = typeof pi.latest_charge === "string" ? pi.latest_charge : charge?.id ?? null;
+        return { ok: true, chargeId, cardCountry: cardCountry ? cardCountry.toUpperCase() : null };
+      } catch (e) {
+        if (isResourceMissing(e)) return { ok: true, chargeId: null, cardCountry: null };
+        return { ok: false, reason: reasonFrom(e) };
       }
     },
   };

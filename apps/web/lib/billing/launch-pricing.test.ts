@@ -46,8 +46,8 @@ describe("the registry IS the approved launch table (limits, not figures)", () =
     for (const key of ["booking_requests", "communication", "team_matching", "worker_pool", "doc_readiness_tracking", "booking_pipeline"] as const) {
       expect(planIncludes(p, key), key).toBe(true);
     }
-    // OI-191 (paid-tiers proposal §1, §4.2): agency tools are BUSINESS and above.
-    expect(planIncludes(p, "agency_multi_company")).toBe(false);
+    // Agency tools with NO client limit (owner decision 2026-12-09).
+    expect(p.entitlements.agency_multi_company).toBe(true);
     expect(defaultPlanFor("company").slug).toBe(FREE_ORGANIZATION_PLAN_KEY);
     expect(defaultPlanFor("agency").slug).toBe(FREE_ORGANIZATION_PLAN_KEY); // no role tunnel
   });

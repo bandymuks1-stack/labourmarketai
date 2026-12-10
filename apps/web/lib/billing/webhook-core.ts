@@ -142,6 +142,15 @@ export interface SubscriptionUpsert {
    * regresses an existing row's status); default "subscription".
    */
   transitionKind?: "link" | "subscription";
+  /**
+   * OI-197 step 8 — set ONLY for a one-time purchase ("one_time"), with its
+   * Checkout Session (idempotency) and PaymentIntent (what a refund names).
+   * Omitted = a recurring row: the write carries none of these columns, so
+   * every subscription row (all organization plans) is written as before.
+   */
+  kind?: "one_time";
+  providerCheckoutSessionId?: string | null;
+  providerPaymentIntentId?: string | null;
 }
 
 function isoFromUnix(v: unknown): string | null {
@@ -194,7 +203,7 @@ function periodFromSubscription(
  *    (id string or expanded object);
  *  - pre-Basil (legacy): `invoice.subscription` (id string or expanded object).
  */
-function subscriptionIdFromInvoice(
+export function subscriptionIdFromInvoice(
   obj: Record<string, unknown> | null | undefined,
 ): string | null {
   if (!obj) return null;

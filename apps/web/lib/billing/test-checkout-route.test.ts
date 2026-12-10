@@ -38,16 +38,17 @@ vi.mock("@/lib/billing/config", () => ({
   getBillingConfigFor: () => ({ state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" }),
   billingTrialEnabled: () => trialSwitch.on,
 }));
-vi.mock("@/lib/billing/prices", () => ({ testPriceIdFor: (k: string) => (k === "company_pilot" ? "price_SERVER" : null) }));
+vi.mock("@/lib/billing/prices", () => ({ personAddOnPriceIdFor: () => "price_ADDON", testPriceIdFor: (k: string) => (k === "company_pilot" ? "price_SERVER" : null) }));
 vi.mock("@/lib/billing/billing-subject", () => ({
   resolveBillingSubject: vi.fn(async () => ({ subject: { type: "organization", id: "org-1" }, payerProfileId: "user-1", billingAuthority: true, role: "owner" })),
 }));
-vi.mock("@/lib/billing/customer-store", () => ({ ensureBillingCustomer: vi.fn(async () => ({ ok: true, customerId: "cus_1" })) }));
+vi.mock("@/lib/billing/customer-store", () => ({ ensureBillingCustomer: vi.fn(async () => ({ ok: true, customerId: "cus_1" })), ensureSubjectBillingCustomer: vi.fn(async () => ({ ok: true, customerId: "cus_1" })) }));
 vi.mock("@/lib/billing/provider", () => ({ getBillingProvider: vi.fn() }));
 vi.mock("@/lib/billing/checkout-admission", () => ({ admitCheckout: vi.fn(), readTrialHistory: vi.fn(async () => "has_history") }));
 vi.mock("@/lib/billing/paid-terms-store", () => ({ recordPaidTermsAcceptance: vi.fn() }));
 vi.mock("@/lib/billing/checkout-operations-store", () => ({
   openCheckoutOperation: vi.fn(),
+  findOpenCheckoutForOtherPlan: vi.fn(async () => ({ kind: "none" })),
   attachProviderSession: vi.fn(async () => undefined),
   markCheckoutOperationFailed: vi.fn(async () => undefined),
 }));
@@ -56,6 +57,7 @@ import { getBillingProvider } from "@/lib/billing/provider";
 import { admitCheckout } from "@/lib/billing/checkout-admission";
 import {
   attachProviderSession,
+  findOpenCheckoutForOtherPlan,
   markCheckoutOperationFailed,
   openCheckoutOperation,
 } from "@/lib/billing/checkout-operations-store";
@@ -155,6 +157,42 @@ describe("admission — one active subscription per subject + plan", () => {
     expect(admit).toHaveBeenCalledWith(expect.objectContaining({
       scope: { type: "organization", id: "org-1" }, planKey: "company_pilot", testMode: false,
     }));
+  });
+});
+
+describe("S1 (review of #4056) — no second paid organization subscription", () => {
+  const otherOpen = vi.mocked(findOpenCheckoutForOtherPlan);
+
+  it("another paid plan's checkout still open for the organization → 409, NO operation, NO session", async () => {
+    otherOpen.mockResolvedValueOnce({ kind: "open", planKey: "company_business" });
+    const res = await post({ planKey: "company_pilot" });
+    expect(res.status).toBe(409);
+    expect((await res.json()).reason).toBe("checkout_open_for_other_plan");
+    expect(otherOpen.mock.calls[0][0]).toEqual({
+      scope: { type: "organization", id: "org-1" },
+      otherPlanKeys: ["company_business", "company_premium"],
+    });
+    expect(open).not.toHaveBeenCalled();
+    expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it("the open-checkout state cannot be read → 503 (fail closed), NO session", async () => {
+    otherOpen.mockResolvedValueOnce({ kind: "error" });
+    const res = await post({ planKey: "company_pilot" });
+    expect(res.status).toBe(503);
+    expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it("another paid plan's LIVE subscription → 409 plan_change_required (unchanged)", async () => {
+    admit.mockImplementation(async (a: { planKey: string }) =>
+      a.planKey === "company_business"
+        ? { admit: false, reason: "subscription_exists", localStatus: "active", provider: "confirmed_live" }
+        : { admit: true, reason: "no_local_subscription" },
+    );
+    const res = await post({ planKey: "company_pilot" });
+    expect(res.status).toBe(409);
+    expect((await res.json()).reason).toBe("plan_change_required");
+    expect(createSession).not.toHaveBeenCalled();
   });
 });
 

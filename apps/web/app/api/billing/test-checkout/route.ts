@@ -11,7 +11,8 @@ import {
   getPersonBillingConfig,
 } from "@/lib/billing/config";
 import { getBillingProvider } from "@/lib/billing/provider";
-import { testPriceIdFor } from "@/lib/billing/prices";
+import { personAddOnPriceIdFor, testPriceIdFor } from "@/lib/billing/prices";
+import { startPersonAddOnCheckout } from "@/lib/billing/person-addon-checkout";
 import {
   evaluateCheckoutRequest,
   evaluatePersonAddOnCheckout,
@@ -24,7 +25,7 @@ import { isPaidOrganizationPlanKey } from "@/lib/billing/plan-change-core";
 import { readPaidPlanRowActive } from "@/lib/billing/orderable-plans";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { isVipOrganization } from "@/lib/billing/vip-organizations";
-import { ensureBillingCustomer } from "@/lib/billing/customer-store";
+import { ensureBillingCustomer, ensureSubjectBillingCustomer } from "@/lib/billing/customer-store";
 import {
   checkoutIdempotencyKey,
   checkoutMetadata,
@@ -36,6 +37,7 @@ import { recordPaidTermsAcceptance } from "@/lib/billing/paid-terms-store";
 import { isActiveLocale } from "@/lib/i18n/config";
 import {
   attachProviderSession,
+  findOpenCheckoutForOtherPlan,
   markCheckoutOperationFailed,
   openCheckoutOperation,
 } from "@/lib/billing/checkout-operations-store";
@@ -65,6 +67,10 @@ const Schema = z
     acceptedTermsVersion: z.string().max(60).optional(),
     businessBuyerConfirmed: z.boolean().optional(),
     locale: z.string().max(5).optional(),
+    // Person add-ons only (consumer order): the billing interval and the
+    // express request to start within the 14-day consumer period.
+    interval: z.enum(["month", "year"]).optional(),
+    immediateStartRequested: z.boolean().optional(),
   })
   .strict();
 
@@ -107,7 +113,7 @@ export async function POST(req: Request) {
       config: personConfig,
       authenticated: Boolean(user),
       addOn,
-      priceConfigured: Boolean(testPriceIdFor(planKey)),
+      priceConfigured: Boolean(personAddOnPriceIdFor(planKey, parsed.data.interval ?? "month")),
     });
     if (!personGate.ok) {
       return NextResponse.json(
@@ -115,26 +121,37 @@ export async function POST(req: Request) {
         { status: personGate.status },
       );
     }
-    // A person add-on is a CONSUMER purchase (server-decided). The B2B terms
-    // a buyer may have ticked never cover a consumer, so the consumer path is
-    // refused with one clear code until the B2C terms exist.
-    const personBuyerType = resolveCheckoutBuyerType({ subjectType: "profile", productKind: "addon" });
-    // TODO(OI-197 RED steps 6-8 + B2C terms): once the consumer terms are
-    // published, this branch checks their acceptance (evaluatePaidTermsAcceptance
-    // with buyerType "consumer"), records a consumer acceptance (step 6:
-    // buyer_type-aware CHECK + person-readable RLS), opens the operation on the
-    // PROFILE scope with a per-subject Stripe customer and a VAT-inclusive price
-    // without tax-id collection (step 7), and lets repeatable / one-time add-ons
-    // share the ledger (step 8: `kind` + unique index). Until then nothing below
-    // is reachable for an add-on.
-    return NextResponse.json(
-      {
-        ok: false,
-        reason: personBuyerType === "consumer" ? "consumer_checkout_not_offered" : "checkout_unavailable",
-        testMode: personConfig.testMode,
-      },
-      { status: 403 },
-    );
+    // A person add-on is a CONSUMER purchase: its own terms, its own customer,
+    // the gross price. Refused (`consumer_checkout_not_offered`) until the
+    // consumer terms are published (lib/billing/consumer-terms-core.ts).
+    const order = await startPersonAddOnCheckout({
+      addOn,
+      user: { id: user!.id, email: user!.email },
+      interval: parsed.data.interval ?? "month",
+      acceptedTermsVersion: parsed.data.acceptedTermsVersion,
+      immediateStartRequested: parsed.data.immediateStartRequested,
+      locale: isActiveLocale(parsed.data.locale) ? parsed.data.locale! : null,
+      testMode: personConfig.testMode,
+    });
+    if (!order.ok) {
+      return NextResponse.json(
+        { ok: false, reason: order.reason, testMode: personConfig.testMode },
+        { status: order.status },
+      );
+    }
+    emitServerFunnelEvent(FUNNEL_EVENTS.checkoutStarted, {
+      source: "billing",
+      route: "/api/billing/test-checkout",
+      metadata: { entity_type: "checkout", surface: addOn.slug, success: true },
+    });
+    return NextResponse.json({
+      ok: true,
+      url: order.url,
+      testMode: personConfig.testMode,
+      operationId: order.operationId,
+      reused: order.reused,
+      trialDays: null,
+    });
   }
 
   let userRoles: string[] = [];
@@ -258,11 +275,38 @@ export async function POST(req: Request) {
         );
       }
     }
+    // S1 (review of #4056): an OPEN checkout for another paid organization
+    // plan of this organization (another tab, another billing manager) would
+    // become a second paid subscription if both were paid. Refused until that
+    // session completes or expires; the same plan's open session is reused
+    // below (same identity, same Stripe session). Fail closed when unreadable.
+    const otherOpen = await findOpenCheckoutForOtherPlan({
+      scope,
+      otherPlanKeys: PAID_ORGANIZATION_PLAN_KEYS.filter((k) => k !== planKey),
+    });
+    if (otherOpen.kind === "open") {
+      return NextResponse.json(
+        { ok: false, reason: "checkout_open_for_other_plan", testMode: config.testMode },
+        { status: 409 },
+      );
+    }
+    if (otherOpen.kind === "error") {
+      return NextResponse.json({ ok: false, reason: "checkout_unavailable", testMode: config.testMode }, { status: 503 });
+    }
   }
 
-  // Per-payer customer for the ACTIVE mode (find-or-create, idempotent).
-  // Degrades to email prefill when unavailable — never blocks a valid checkout.
-  const customer = await ensureBillingCustomer({ id: user.id, email: user.email });
+  // The billing SUBJECT's own customer for the ACTIVE mode (find-or-create,
+  // idempotent). An organization's plan sits on the ORGANIZATION's customer, so
+  // any of its billing managers can manage and cancel it, whoever pays, and a
+  // payer with two organizations never mixes them. Degrades to email prefill
+  // when unavailable — never blocks a valid checkout, and never falls back to
+  // the payer's customer: without one Stripe makes a customer for this session
+  // alone, and the portal finds it through the organization's subscription row.
+  const payer = { id: user.id, email: user.email };
+  const customer =
+    scope.type === "organization"
+      ? await ensureSubjectBillingCustomer({ subject: scope, payer, testMode: config.testMode })
+      : await ensureBillingCustomer(payer);
 
   // 2. OPERATION IDENTITY — the server-side record every Checkout Session is
   //    derived from. Concurrent/duplicate requests collide on the one-open-

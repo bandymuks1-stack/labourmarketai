@@ -128,6 +128,11 @@ const schema = z.object({
   STRIPE_PRICE_COMPANY_BUSINESS: z.string().optional(),
   STRIPE_PRICE_COMPANY_PREMIUM: z.string().optional(),
   STRIPE_PRICE_AGENCY_PILOT: z.string().optional(),
+  // Person add-ons (OI-197): VAT-inclusive prices, empty until they are sold.
+  STRIPE_PRICE_PERSON_AI_PLUS_MONTHLY: z.string().optional(),
+  STRIPE_PRICE_PERSON_AI_PLUS_YEARLY: z.string().optional(),
+  STRIPE_PRICE_PERSON_CV_LANGUAGES_MONTHLY: z.string().optional(),
+  STRIPE_PRICE_PERSON_AI_CV_BUNDLE_MONTHLY: z.string().optional(),
   // ── Internal LLM Agents (disabled by default; mock for tests/dev) ──────────
   // The runtime is `disabled` unless AI_PROVIDER_MODE is `mock` or `live`.
   // `live` additionally requires AI_API_KEY (owner-set in Vercel env / .env.local,
@@ -263,6 +268,10 @@ const parsed = schema.safeParse({
   STRIPE_PRICE_COMPANY_BUSINESS: process.env.STRIPE_PRICE_COMPANY_BUSINESS,
   STRIPE_PRICE_COMPANY_PREMIUM: process.env.STRIPE_PRICE_COMPANY_PREMIUM,
   STRIPE_PRICE_AGENCY_PILOT: process.env.STRIPE_PRICE_AGENCY_PILOT,
+  STRIPE_PRICE_PERSON_AI_PLUS_MONTHLY: process.env.STRIPE_PRICE_PERSON_AI_PLUS_MONTHLY,
+  STRIPE_PRICE_PERSON_AI_PLUS_YEARLY: process.env.STRIPE_PRICE_PERSON_AI_PLUS_YEARLY,
+  STRIPE_PRICE_PERSON_CV_LANGUAGES_MONTHLY: process.env.STRIPE_PRICE_PERSON_CV_LANGUAGES_MONTHLY,
+  STRIPE_PRICE_PERSON_AI_CV_BUNDLE_MONTHLY: process.env.STRIPE_PRICE_PERSON_AI_CV_BUNDLE_MONTHLY,
   AI_PROVIDER_MODE: process.env.AI_PROVIDER_MODE,
   AI_PROVIDER: process.env.AI_PROVIDER,
   AI_API_KEY: process.env.AI_API_KEY,

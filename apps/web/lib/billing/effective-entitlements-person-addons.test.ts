@@ -177,8 +177,9 @@ describe("stack, never extend", () => {
     const ent = await getEffectiveEntitlements();
     expect(ent.effectivePlanKey).toBe("free_organization");
     expect(ent.personAddOns?.addOns.has("test_fixture_addon")).toBe(true);
-    // a paid organization feature stays exactly as the free organization plan says
-    expect(entitlementAllows(ent, "agency_multi_company")).toBe(false);
+    // a feature the free organization plan does not carry stays off (agency
+    // tools are on every plan since the owner decision 2026-12-09)
+    expect(entitlementAllows(ent, "expanded_cv")).toBe(false);
   });
 
   it("an add-on row is never read as the person's base plan (the free base stays)", async () => {

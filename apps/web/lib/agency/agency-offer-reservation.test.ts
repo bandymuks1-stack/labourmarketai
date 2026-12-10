@@ -3,11 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/telemetry/server-funnel", () => ({ emitServerFunnelEvent: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
-// OI-191: the agency-tools plan gate (its own tests: lib/billing/agency-tools-*.test.ts).
-const agencyGate = vi.hoisted(() => ({
-  gateAgencyTools: vi.fn(async () => ({ allowed: true, enforced: false, organizationId: null }) as unknown),
-}));
-vi.mock("@/lib/billing/agency-tools-gate", () => agencyGate);
 vi.mock("@/lib/invitations/actions", () => ({
   createShareableInvitationAction: vi.fn(),
   resendInvitationAction: vi.fn(),
@@ -186,23 +181,5 @@ describe("agency offer → reservation warning (CAL-7)", () => {
     const state = await submitOfferAction({ status: "idle" }, fd({ shareId: SHARE, workerId: WORKER, note: "" }));
     expect(state).toEqual({ status: "not-found" });
     expect(checkWorkerReservation).not.toHaveBeenCalled();
-  });
-
-  it("OI-191: an agency whose plan lacks agency tools is refused BEFORE the offer is written", async () => {
-    agencyGate.gateAgencyTools.mockResolvedValueOnce({
-      allowed: false,
-      reason: "agency_tools_not_in_plan",
-      next: "business",
-      planKey: "free_organization",
-      organizationId: "org-a1",
-    });
-    const state = await submitOfferAction({ status: "idle" }, fd({ shareId: SHARE, workerId: WORKER, note: "" }));
-    expect(state).toEqual({ status: "plan-required", organizationId: "org-a1", next: "business" });
-    expect(rpc).not.toHaveBeenCalled();
-    expect(checkWorkerReservation).not.toHaveBeenCalled();
-    // The plan asked about is the AGENCY's (the share's connection names it).
-    expect(agencyGate.gateAgencyTools).toHaveBeenCalledWith(
-      expect.objectContaining({ agencyCompanyId: "a1", userId: "agency-user" }),
-    );
   });
 });

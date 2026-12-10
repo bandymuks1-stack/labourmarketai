@@ -92,8 +92,9 @@ export type FeatureKey =
   // agency
   /**
    * Agency tools (paid-tiers proposal §1: supply workers to clients, client
-   * view): BUSINESS and above only (OI-191). Enforced on the agency side of
-   * the bridge and the agency client list by lib/billing/agency-tools-gate.ts.
+   * view). Included in EVERY organization plan with NO client limit (owner
+   * decision 2026-12-09: no additional commercial restrictions without an
+   * economic reason; organizations are to be attracted, not limited).
    */
   | "agency_multi_company"
   | "worker_pool"
@@ -288,10 +289,8 @@ export const PLAN_CATALOGUE: readonly PlanCatalogueEntry[] = [
       booking_requests: true,
       communication: true,
       team_matching: true,
-      // Agency tools are BUSINESS+ (paid-tiers proposal §1, §4.2; OI-191).
-      // Nothing an organization already has is removed: only NEW agency
-      // actions are refused (lib/billing/agency-tools-core.ts).
-      agency_multi_company: false,
+      // Agency tools with no client limit (owner decision 2026-12-09).
+      agency_multi_company: true,
       worker_pool: true,
       doc_readiness_tracking: true,
       booking_pipeline: true,
@@ -338,7 +337,7 @@ export const PLAN_CATALOGUE: readonly PlanCatalogueEntry[] = [
       booking_requests: true,
       communication: true,
       team_matching: true,
-      agency_multi_company: false, // agency tools are BUSINESS+ (OI-191)
+      agency_multi_company: true, // no client limit (owner decision 2026-12-09)
       worker_pool: true,
       doc_readiness_tracking: true,
       booking_pipeline: true,
@@ -601,8 +600,14 @@ export interface PersonAddOnProduct {
   readonly grants: readonly PersonAddOnGrant[];
   /** Consumer products: the price shown to the buyer includes VAT (B2C). */
   readonly priceDisplay: "vat_inclusive";
-  /** Subscription add-ons only until the one-time purchase ledger exists (RED step 8). */
-  readonly billing: "subscription";
+  /**
+   * How it is paid (OI-197 step 9, lib/billing/purchase-kind-core.ts):
+   * "subscription" = recurring Checkout (ends at period end when cancelled);
+   * "one_time" = one paid Checkout in payment mode (a full refund ends it).
+   * A one-time add-on needs RED step 8 (20261209210000) applied before it may
+   * become sellable.
+   */
+  readonly billing: "subscription" | "one_time";
   /** Decided: the display figure lives in person-addon-prices.ts. `open` while undecided. */
   readonly price: PersonAddOnPrice;
   /** What must exist before the add-on may become `sellable`. Empty = nothing left. */
@@ -615,6 +620,13 @@ export type PersonAddOnBlocker =
   | "owner_approval"
   /** Lawyer-approved B2C terms with withdrawal handling (architecture §3). */
   | "b2c_terms"
+  /** The order box a consumer sees: gross price, seller, withdrawal right and
+   *  an "order with obligation to pay" button (consumer-terms-core.ts has the data). */
+  | "consumer_order_ui"
+  /** The online withdrawal function (Directive (EU) 2023/2673) and the refund
+   *  it triggers: the code ends access on a full refund, the refund rule is
+   *  the owner's and the lawyer's to set. */
+  | "consumer_withdrawal_function"
   /** OSS (Union scheme) VAT registration for consumer sales in other EU states. */
   | "oss_vat_registration"
   /** `AI_PROVIDER_MODE=live` with an owner-approved provider (AI is off today). */
@@ -652,6 +664,8 @@ const OWNER_APPROVED_PRICE: DecidedPersonAddOnPrice = {
  *  `owner_approval` is done: the owner approved the set and its prices 2026-12-09. */
 const CONSUMER_LAUNCH_BLOCKERS: readonly PersonAddOnBlocker[] = [
   "b2c_terms",
+  "consumer_order_ui",
+  "consumer_withdrawal_function",
   "oss_vat_registration",
 ];
 

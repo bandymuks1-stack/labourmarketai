@@ -5156,7 +5156,9 @@
         "event_candidate_offer_received": "Agencja zaproponowała kandydata do Państwa zapotrzebowania",
         "event_candidate_offer_answered": "Odpowiedziano na zaproponowanego przez Państwa kandydata",
         "event_candidate_offer_answered_accepted": "Zaproponowany przez Państwa kandydat został przyjęty",
-        "event_candidate_offer_answered_declined": "Zaproponowany przez Państwa kandydat został odrzucony"
+        "event_candidate_offer_answered_declined": "Zaproponowany przez Państwa kandydat został odrzucony",
+        "event_history_link_ended": "Organizacja wycofała ofertę przejęcia Państwa zapisanej pracy",
+        "event_history_link_withdrawn": "Osoba usunęła zapisy Państwa organizacji ze swojej historii pracy"
       },
       "label": "Moje powiadomienia",
       "emptyTitle": "Nic nie wymaga teraz Państwa uwagi.",
@@ -5832,7 +5834,6 @@
           "Bez stałego limitu aktywnych stanowisk",
           "Wszystko z planu START, w większej skali",
           "25 użytkowników, 100 otwartych projektów, do 500 osób",
-          "Narzędzia agencji: proponowanie pracowników klientom",
           "50 GB na pliki",
           "Wsparcie: 2,5 godziny miesięcznie, z wdrożeniem"
         ]
@@ -5853,7 +5854,7 @@
     "faq": [
       {
         "q": "Czym różnią się plany?",
-        "a": "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Plany różnią się skalą: bezpłatny jest na start; START (95 €/mies.) nie ma stałego limitu aktywnych stanowisk; BUSINESS (495 €/mies.) dodaje narzędzia agencji do proponowania pracowników klientom; PREMIUM (995 €/mies.) daje największą skalę i priorytetowe wsparcie. Co obejmuje każdy plan, pokazuje jego karta."
+        "a": "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Plany różnią się skalą: bezpłatny jest na start; START (95 €/mies.) nie ma stałego limitu aktywnych stanowisk; BUSINESS (495 €/mies.) daje większą skalę; PREMIUM (995 €/mies.) daje największą skalę i priorytetowe wsparcie. Co obejmuje każdy plan, pokazuje jego karta. Narzędzia agencji do proponowania pracowników klientom są w każdym planie, także bezpłatnym, bez limitu klientów."
       },
       {
         "q": "Czy plan bezpłatny pozostanie bezpłatny?",
@@ -5885,7 +5886,7 @@
     "ctaStartFree": "Zacznij bezpłatnie na koncie organizacji",
     "ctaSubscribe": "Aktywuj na koncie organizacji",
     "faqClosed": [
-      "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Plany różnią się skalą: START, BUSINESS i PREMIUM są płatne; narzędzia agencji do proponowania pracowników klientom są dostępne od planu BUSINESS, a PREMIUM dodaje priorytetowe wsparcie. Płatność online nie jest jeszcze otwarta, więc dziś nic nie jest pobierane.",
+      "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Plany różnią się skalą: START, BUSINESS i PREMIUM są płatne; BUSINESS i PREMIUM dają większą skalę, a PREMIUM dodaje priorytetowe wsparcie. Płatność online nie jest jeszcze otwarta, więc dziś nic nie jest pobierane. Narzędzia agencji do proponowania pracowników klientom są w każdym planie, także bezpłatnym, bez limitu klientów.",
       "Tak. Dla osób fizycznych pozostaje bezpłatny, a rejestracja organizacji i publikowanie jej zapotrzebowania na pracowników są bezpłatne.",
       "Płatność online nie jest jeszcze publicznie dostępna, więc nic tu nie można kupić. Rejestracja i publikowanie zapotrzebowania na pracowników są bezpłatne.",
       "Plany START, BUSINESS i PREMIUM nie mają stałego limitu aktywnych stanowisk. Płatność online nie jest jeszcze otwarta; limit planu bezpłatnego dotyczy tylko organizacji, której konto pokazuje rozliczenia jako aktywne, i wtedy to konto pokazuje ten limit. Nadal obowiązują zwykłe zabezpieczenia przed nadużyciami, takie jak limity liczby zapytań."
@@ -9946,7 +9947,8 @@
     "body": "Tryb testowy Stripe jest włączony. Te przyciski otwierają TESTOWĄ płatność — bez prawdziwych pieniędzy, bez rzeczywistego obciążenia. Należy używać wyłącznie testowych kart Stripe.",
     "start": "Rozpocznij testową płatność",
     "starting": "Rozpoczynanie…",
-    "error": "Nie udało się rozpocząć"
+    "error": "Nie udało się rozpocząć",
+    "openForOtherPlan": "Płatność za inny plan jest już otwarta. Można ją dokończyć albo wygaśnie w ciągu {minutes} minut; potem można wybrać ten plan."
   },
   "adminLmc": {
     "title": "Rejestr LMC",
@@ -13415,7 +13417,8 @@
     "getLink": "Pobierz link",
     "newLink": "Nowy link",
     "messageButton": "Wiadomość",
-    "deliveryAccepted": "Dostarczone — klient zaakceptował zaproszenie i teraz potwierdza połączenie na swojej stronie Partnerzy."
+    "deliveryAccepted": "Dostarczone — klient zaakceptował zaproszenie i teraz potwierdza połączenie na swojej stronie Partnerzy.",
+    "openNeedClient": "Zleceniodawca z otwartej potrzeby (wybrał Państwa kandydata)"
   },
   "clientBridge": {
     "title": "Agencje pracy",
@@ -14715,7 +14718,8 @@
         "errorConflict": "Ta wartość jest już inna. Proszę otworzyć tryb zaawansowany, aby ją zastąpić.",
         "errorOpenNeedLimitUpgrade": "Plan bezpłatny tej organizacji pozwala na 1 aktywną pozycję. Proszę zamknąć jedną lub aktywować plan START (95 €/mies.) na koncie organizacji.",
         "errorOpenNeedLimitIndividual": "Ta organizacja osiągnęła limit aktywnych pozycji swojego planu. Nic nie pobrano ani nie zmieniono. Proszę skontaktować się z nami.",
-        "errorCountryRequired": "Podaj kraj miejsca (nazwę lub kod, np. Szwecja lub SE)."
+        "errorCountryRequired": "Podaj kraj miejsca (nazwę lub kod, np. Szwecja lub SE).",
+        "errorIntentDirectionConflict": "To opisuje zapotrzebowanie: utwórz je jako zapotrzebowanie (szukanie pracowników), a nie jako ofertę. Oferta jest tylko dla organizacji oferującej własnych ludzi lub zespoły. Nic nie zostało utworzone."
       },
       "urgency": {
         "flexible": "Elastycznie",
@@ -15499,7 +15503,8 @@
       "whatChangedUnavailable": "Nie udało się teraz sprawdzić, co się zmieniło. Państwa wpisy są bezpieczne — proszę spróbować za chwilę lub otworzyć dziennik.",
       "planIntro": "{count, plural, one {To # krok.} few {To # kroki, po kolei. Oto pierwszy — proszę dotknąć następnego, gdy będą Państwo gotowi.} many {To # kroków, po kolei. Oto pierwszy — proszę dotknąć następnego, gdy będą Państwo gotowi.} other {To # kroku, po kolei. Oto pierwszy — proszę dotknąć następnego, gdy będą Państwo gotowi.}}",
       "planNextOffer": "Następny krok:",
-      "planStep": "Krok {n} z {count}"
+      "planStep": "Krok {n} z {count}",
+      "agencyClientOpenNeed": "zleceniodawca, który wybrał Państwa kandydata w otwartej potrzebie"
     },
     "worklog": {
       "understood": "Oto, co zrozumiałem — zapisać?",
@@ -19045,7 +19050,60 @@
         "needs_migration": "Chwilowo niedostępne"
       }
     },
-    "openHistory": "Otwórz historię"
+    "openHistory": "Otwórz historię",
+    "historyClaim": {
+      "title": "Linki do historii dla byłych pracowników",
+      "intro": "Osoba, która już tu nie pracuje, może przejąć zapisaną o niej pracę. Proszę wpisać adres e-mail, którego używa: link działa tylko dla tego adresu. Państwo potwierdzają, kto go otworzył, a ta osoba przyjmuje zapisy w swoim profilu.",
+      "none": "Nie ma otwartych linków.",
+      "unavailable": "Nie udało się wczytać linków. Spróbuj ponownie.",
+      "waiting": "Czeka na Państwa odpowiedź",
+      "open": "Link przekazany",
+      "openHint": "Nikt jeszcze nie otworzył tego linku.",
+      "came": "{name} ({email}) otworzył link i mówi, że ten wpis dotyczy jego.",
+      "approve": "Tak, to ta sama osoba",
+      "reject": "Nie, to ktoś inny",
+      "revoke": "Wycofaj link",
+      "noteLabel": "Notatka (opcjonalnie)",
+      "notePlaceholder": "Po czym rozpoznano osobę",
+      "approved": "Zaproponowano. Teraz sama przyjmie lub odrzuci w swoim profilu.",
+      "rejected": "Odrzucono. We wpisie nic się nie zmieniło.",
+      "revoked": "Link już nie działa.",
+      "expires": "Ważny do {date}.",
+      "offer": "Daj link do historii",
+      "offering": "Przygotowywanie…",
+      "created": "Link gotowy. Proszę wysłać go na ten adres.",
+      "linkLabel": "Jednorazowy link do historii",
+      "onceOnly": "Pokazywany raz i działa raz.",
+      "unlink": {
+        "open": "Wycofaj ofertę",
+        "reasonLabel": "Powód",
+        "reasonPlaceholder": "Dlaczego to powiązanie jest błędne",
+        "confirm": "Wycofaj",
+        "cancel": "Anuluj",
+        "done": "Wycofano. Osoba zostanie powiadomiona.",
+        "note": "Zapisy przyjęte przez tę osobę pozostają w jej historii. Wycofać można tylko nieprzyjętą ofertę.",
+        "reasonRequired": "Podaj powód.",
+        "notLinked": "Ta osoba nie jest powiązana.",
+        "personConfirmed": "Ta osoba przyjęła te zapisy. Są częścią jej historii pracy i tylko ona może je usunąć."
+      },
+      "errors": {
+        "auth": "Zaloguj się ponownie.",
+        "invalid": "Coś było nie tak z żądaniem.",
+        "notFound": "Nie znaleziono.",
+        "notAwaitingDecision": "Ten link nie czeka na odpowiedź.",
+        "cannotDecideOwn": "Nie mogą Państwo odpowiedzieć na własny link.",
+        "noLongerPossible": "To już niemożliwe. Sprawdź wpis.",
+        "alreadyOnRoster": "Ta osoba jest już na liście.",
+        "notLive": "Ten link nie jest już otwarty.",
+        "needsMigration": "Ta funkcja jeszcze nie działa.",
+        "error": "Nie udało się. Spróbuj ponownie.",
+        "alreadyLinked": "Ten wpis jest już powiązany.",
+        "awaitingDecision": "Ktoś już otworzył poprzedni link. Najpierw mu odpowiedz.",
+        "rateLimited": "Za dużo linków na dziś. Spróbuj jutro.",
+        "invalidEmail": "Proszę wpisać prawidłowy adres e-mail."
+      },
+      "recipientLabel": "Adres e-mail tej osoby"
+    }
   },
   "peopleImport": {
     "alreadyThere": "{count} jest już na Państwa liście",
@@ -20071,8 +20129,7 @@
       "heading": "Państwa oferty",
       "none": "Brak ofert.",
       "withdraw": "Wycofaj",
-      "message": "Napisz do zleceniodawcy",
-      "orgNext": "Zleceniodawca wstępnie się zgodził (to nie jest umowa). Rozpoczęcie prac z oferty firmy przez platformę nie jest jeszcze dostępne: szczegóły i osoby, które będą pracować, prosimy ustalić w rozmowie."
+      "message": "Napisz do zleceniodawcy"
     },
     "status": {
       "offered": "Czeka na odpowiedź",
@@ -20112,7 +20169,29 @@
       "terms_limit_reached": "Ta oferta ma już 50 wersji warunków.",
       "terms_await_other_side": "To Państwa własne warunki — odpowiada druga strona.",
       "organization_offer_not_a_unit": "Oferta firmy nie jest przypisywana jako zespół; ludzi proszę ustalić w rozmowie.",
-      "terms_changed": "Druga strona właśnie zaproponowała nowe warunki. Proszę sprawdzić najnowszą wersję, a potem odpowiedzieć."
+      "terms_changed": "Druga strona właśnie zaproponowała nowe warunki. Proszę sprawdzić najnowszą wersję, a potem odpowiedzieć.",
+      "no_company": "Proszę najpierw otworzyć przestrzeń firmy.",
+      "unit_has_no_members": "Ta brygada nie ma aktywnych członków.",
+      "already_started": "Prace w ramach tej oferty zostały już rozpoczęte w innym projekcie.",
+      "unit_not_of_company": "Ta brygada nie ma żadnego członka z listy osób firmy składającej ofertę.",
+      "terms_not_agreed": "Najpierw obie strony muszą potwierdzić te same warunki.",
+      "unit_not_named": "Firma nie wskazała jeszcze swojej brygady.",
+      "unit_not_yours": "Ta brygada nie należy do Państwa organizacji.",
+      "not_an_organization_offer": "Brygadę wskazuje tylko oferta firmy.",
+      "terms_missing": "Nie ma jeszcze warunków do potwierdzenia.",
+      "project_not_created": "Nie udało się utworzyć projektu.",
+      "invalid_title": "Nazwa projektu musi mieć od 2 do 120 znaków.",
+      "worker_not_discoverable": "Ta osoba nie zdecydowała się być widoczna dla firm. Może to włączyć w ustawieniach prywatności.",
+      "candidate_not_open": "Tego kandydata nie można już wybrać.",
+      "candidate_not_available": "Ten kandydat nie jest już dostępny.",
+      "client_company_unknown": "Nie udało się ustalić firmy potrzeby.",
+      "worker_not_on_roster": "Tej osoby nie ma na Państwa aktywnej liście.",
+      "candidate_already_selected": "Klient już wybrał tego kandydata.",
+      "connection_conflict": "Połączenie z tą agencją w międzyczasie się zmieniło. Prosimy odświeżyć stronę i spróbować ponownie.",
+      "candidate_limit_reached": "W jednej ofercie można zaproponować najwyżej 10 kandydatów.",
+      "not_an_agency_offer": "Kandydatów może wskazać tylko oferta agencji pracy.",
+      "worker_declined": "Ta osoba poprosiła, by nie proponować jej do tej potrzeby.",
+      "not_need_owner": "Kandydata może wybrać tylko osoba, która opublikowała tę potrzebę."
     },
     "received": {
       "title": "Zespoły zaproponowane do tego zapotrzebowania",
@@ -20173,7 +20252,7 @@
       "message": "Napisz do zespołu",
       "messageCompany": "Napisz do firmy",
       "kindOrganization": "Oferta firmy",
-      "orgNext": "Uzgodnione wstępnie (to nie jest umowa). Rozpoczęcie prac z oferty firmy przez platformę nie jest jeszcze dostępne: szczegóły i osoby, które będą pracować, prosimy ustalić w rozmowie."
+      "orgNext": "Wstępna zgoda (to nie umowa). Dalej: proszę uzgodnić warunki poniżej i oboje je potwierdzić; firma wskazuje swoją brygadę; następnie praca rozpoczyna się w projekcie."
     },
     "orgHeading": "Zaoferuj naszą firmę do otwartej potrzeby",
     "orgIntro": "Proszę zaoferować samą firmę — swoich ludzi, swoją usługę lub jako podwykonawca — do jednej otwartej potrzeby. Nie trzeba najpierw tworzyć brygady.",
@@ -20199,19 +20278,107 @@
       "start": "Początek",
       "end": "Koniec",
       "scope": "Zakres prac",
-      "conditions": "Warunki",
+      "conditions": "Warunki i odpowiedzialność",
       "agree": "Zgoda na wersję {version}",
       "agreeNote": "Zgoda oznacza uzgodnienie wstępne — nie podpisaną umowę.",
       "agreed": "Uzgodnione wstępnie.",
       "proposeFirst": "Zaproponuj warunki",
       "proposeNext": "Zaproponuj zmienione warunki (nowa wersja)",
       "propose": "Wyślij warunki",
-      "proposed": "Wersja {version} wysłana."
+      "proposed": "Wersja {version} wysłana.",
+      "place": "Miejsce pracy",
+      "placePlaceholder": "np. Wilno, ul. Žirmūnų 1, budowa klienta",
+      "confirm": "Potwierdź wersję {version}",
+      "confirmedMine": "Potwierdzone. Oczekiwanie na drugą stronę.",
+      "confirmNeedsTerms": "Proszę zaproponować tu warunki. Następnie obie strony potwierdzają tę samą wersję.",
+      "confirmNote": "Obie strony potwierdzają tę samą wersję. W ten sposób zapisane zostają uzgodnione warunki; nie jest to podpis i samo w sobie nie tworzy umowy.",
+      "otherNotConfirmed": "druga strona jeszcze jej nie potwierdziła",
+      "otherConfirmed": "druga strona ją potwierdziła",
+      "confirmedByYou": "Potwierdzili Państwo wersję {version}",
+      "agreedBoth": "Uzgodnione przez obie strony: wersja {version}",
+      "notConfirmedByYou": "Nie potwierdzili Państwo jeszcze wersji {version}"
     },
     "threadContext": "Dotyczy oferty: {subject}",
     "messageAbout": "Dotyczy oferty: {subject}",
     "threadContextShared": "Wszystkie oferty między stronami są omawiane w tej jednej rozmowie; otwarto ją dla oferty powyżej.",
-    "profileDisclosure": "Właściciel zapotrzebowania zobaczy profil zawodowy Państwa organizacji i wielkość brygady. CV i dane kontaktowe członków nie są udostępniane."
+    "profileDisclosure": "Właściciel zapotrzebowania zobaczy profil zawodowy Państwa organizacji i wielkość brygady. CV i dane kontaktowe członków nie są udostępniane.",
+    "progress": {
+      "heading": "Droga do rozpoczęcia pracy",
+      "loading": "Wczytywanie…",
+      "notYet": "Ten krok nie jest tu jeszcze dostępny.",
+      "agreed": "Warunki potwierdzone przez obie strony (wersja {version}).",
+      "noTerms": "Brak warunków: proszę je zaproponować w sekcji Warunki i negocjacje.",
+      "waitingOther": "Potwierdzili Państwo wersję {version}. Oczekiwanie na drugą stronę.",
+      "waitingYou": "Wersja {version} czeka na Państwa potwierdzenie.",
+      "crew": "Brygada: {name}, {count, plural, one {# osoba} few {# osoby} many {# osób} other {# osoby}}",
+      "crewNotNamedSupplier": "Proszę wskazać brygadę, która wykona tę pracę.",
+      "crewNotNamedReceiver": "Firma nie wskazała jeszcze swojej brygady.",
+      "noCrews": "Nie można jeszcze wskazać brygady: brygada potrzebuje co najmniej jednego członka z listy osób Państwa firmy.",
+      "createCrew": "Proszę ją utworzyć na stronie Ludzie",
+      "crewLabel": "Brygada",
+      "crewPlaceholder": "Wybierz brygadę",
+      "crewSubmit": "Wskaż tę brygadę",
+      "crewNamed": "Brygada wskazana.",
+      "crewNamedReconfirm": "Brygada wskazana. Warunki były potwierdzone dla innej brygady, więc obie strony potwierdzają je ponownie.",
+      "startNeeds": "Pracę można rozpocząć, gdy obie strony potwierdzą warunki, a firma wskaże swoją brygadę.",
+      "startIntro": "Obie strony potwierdziły warunki, a brygada jest wskazana. Proszę utworzyć projekt: brygada zostanie do niego dodana i tam rozpocznie się praca.",
+      "titleLabel": "Nazwa projektu",
+      "startSubmit": "Utwórz projekt i rozpocznij pracę",
+      "titleInvalid": "Nazwa projektu musi mieć od 2 do 120 znaków.",
+      "startedReceiver": "Praca rozpoczęta: brygada jest w Państwa projekcie.",
+      "startedSupplier": "Praca rozpoczęta: Państwa brygada jest w projekcie klienta."
+    },
+    "candidates": {
+      "heading": "Proponowani kandydaci",
+      "introSupplier": "Prosimy proponować konkretne osoby z Państwa listy. Zaproponować można tylko osoby, które zdecydowały się być widoczne dla firm, a każda widzi na stronie Rezerwacje, że ją zaproponowano. Zleceniodawca widzi każdą bez nazwiska: doświadczenie, kraj, dostępność, języki i umiejętności. Nazwisko jest pokazywane dopiero, gdy zleceniodawca wybierze osobę, a ona się zgodzi.",
+      "introReceiver": "Osoby proponowane przez agencję, bez nazwiska i kontaktów. Wybór wysyła prośbę o zatrudnienie do tej osoby; nazwisko pojawia się, gdy się zgodzi. Kontakt prowadzą Państwo z agencją.",
+      "experience": "Doświadczenie",
+      "years": "{count, plural, one {# rok} few {# lata} many {# lat} other {# roku}}",
+      "country": "Pracuje w",
+      "availability": "Dostępność",
+      "availableFrom": "od {date}",
+      "availabilityValue": {
+        "available": "dostępny",
+        "busy": "zajęty",
+        "unavailable": "niedostępny",
+        "unknown": "nie podano"
+      },
+      "languages": "Języki",
+      "skills": "Umiejętności",
+      "confirmed": "potwierdzone",
+      "status": {
+        "offered": "Zaproponowany",
+        "withdrawn": "Wycofany",
+        "selected": "Wybrany przez klienta"
+      },
+      "booking": {
+        "proposed": "Prośba wysłana, czeka na odpowiedź osoby",
+        "accepted": "Osoba się zgodziła",
+        "declined": "Osoba odmówiła",
+        "withdrawn": "Prośba wycofana",
+        "expired": "Prośba wygasła"
+      },
+      "withdraw": "Wycofaj",
+      "withdrawn": "Kandydat wycofany.",
+      "selectNote": "Wybór łączy Państwa firmę z tą agencją, która zobaczy wtedy nazwę Państwa firmy: to trwałe połączenie, które można zakończyć na stronie Partnerzy. Wysyła też tej osobie prośbę o rezerwację. To nie jest umowa.",
+      "noteLabel": "Wiadomość do osoby (opcjonalnie)",
+      "select": "Wybierz tego kandydata",
+      "selected": "Prośba wysłana. Decyduje sama osoba.",
+      "noRoster": "Na Państwa liście nie ma jeszcze nikogo.",
+      "addLabel": "Osoba z Państwa listy",
+      "addPlaceholder": "Wybierz osobę",
+      "add": "Zaproponuj tę osobę",
+      "added": "Kandydat zaproponowany.",
+      "unavailable": "Już niedostępny: nie ma na Państwa liście lub nie jest widoczny dla firm"
+    },
+    "mine": {
+      "heading": "Agencje zaproponowały Państwa kandydaturę",
+      "intro": "Agencja, na której liście Państwo są, zaproponowała Państwa bez nazwiska do potrzeby firmy. Firma zobaczy Państwa nazwisko tylko, jeśli Państwa wybierze, a Państwo przyjmą rezerwację. Można poprosić, aby nie proponowano Państwa do tej potrzeby.",
+      "role": "do: {role}",
+      "since": "zaproponowano {date}",
+      "withdraw": "Proszę mnie do tego nie proponować",
+      "withdrawn": "Nie będą Państwo proponowani do tej potrzeby."
+    }
   },
   "teamAssignment": {
     "title": "Zespoły w tym projekcie",
@@ -21199,6 +21366,33 @@
     "notFoundHint": "Ta usługa nie jest już publicznie dostępna.",
     "allCountries": "Wszystkie kraje"
   },
+  "historyClaim": {
+    "title": "Historia pracy od organizacji",
+    "organization": "{name} ma zapisy pracy, którą Państwo tam wykonywali.",
+    "explain": "Jeśli Państwo kontynuują, a organizacja potwierdzi Państwa tożsamość, zapisy pojawią się w Państwa profilu. O ich przyjęciu decydują Państwo. Po przyjęciu stają się częścią Państwa historii pracy i tylko Państwo mogą je usunąć. Nie otrzymują Państwo dostępu do innych danych organizacji.",
+    "disclosure": "{name} zobaczy imię i nazwisko oraz adres e-mail Państwa, aby potwierdzić, że to Państwo.",
+    "redeem": "To ja",
+    "redeeming": "Wysyłanie…",
+    "redeemedTitle": "Wysłano do organizacji",
+    "redeemedHint": "Organizacja potwierdzi, że to Państwo. Następnie zapisy pojawią się w Państwa profilu, gdzie Państwo je przyjmą lub odrzucą.",
+    "waitingForOrganization": "Organizacja sprawdza, czy to Państwo.",
+    "rejectedByOrganization": "Organizacja nie potwierdziła, że to Państwo. Jeśli to pomyłka, prosimy o bezpośredni kontakt z organizacją.",
+    "unavailable": "Ten link już nie działa. Mógł zostać użyty, wycofany lub wygasnąć.",
+    "unnamedOrganization": "Organizacja",
+    "errors": {
+      "auth": "Zaloguj się ponownie.",
+      "unavailable": "Ten link już nie działa.",
+      "emailNotVerified": "Najpierw potwierdź adres e-mail, a potem otwórz link ponownie.",
+      "creatorCannotRedeem": "Ten link utworzyli Państwo sami, więc nie jest przeznaczony dla Państwa.",
+      "noWorkerProfile": "Najpierw dokończ konfigurację profilu, a potem otwórz link ponownie.",
+      "alreadyOnRoster": "Są Państwo już na liście tej organizacji.",
+      "rateLimited": "Za dużo prób dzisiaj. Spróbuj jutro.",
+      "needsMigration": "Ta funkcja jeszcze nie działa.",
+      "error": "Nie udało się. Spróbuj ponownie.",
+      "wrongAccount": "Ten link utworzono dla innego adresu e-mail. Proszę zalogować się adresem podanym organizacji."
+    },
+    "wrongAccount": "Ten link utworzono dla innego adresu e-mail. Proszę zalogować się adresem podanym organizacji."
+  },
   "planCaps": {
     "usersReached": "Limit użytkowników w planie tej organizacji: {limit}, aktywnych i zaproszonych jest już: {used}. Zaproszenie nie zostało wysłane, nikt z obecnych nie został usunięty. Aby dodać więcej, prosimy wybrać większy plan.",
     "usersAcceptReached": "Plan tej organizacji nie ma teraz wolnego miejsca dla użytkownika (limit: {limit}). Nic się nie zmieniło: zaproszenie nadal czeka. Organizacja może zwolnić miejsce lub wybrać większy plan.",
@@ -21206,9 +21400,6 @@
     "peopleBatchReached": "Limit osób w planie tej organizacji: {limit}, jest już: {used}, więc ta lista się nie mieści. Nic nie zaimportowano, nikt z obecnych nie został usunięty. Prosimy zaimportować mniej osób lub wybrać większy plan.",
     "projectsReached": "Limit otwartych projektów w planie tej organizacji: {limit}, jest już: {used}. Projekt nie został utworzony, istniejące projekty pozostały bez zmian. Prosimy zakończyć jeden lub wybrać większy plan.",
     "generic": "Plan tej organizacji osiągnął tu limit. Nic nie dodano i nic z istniejącego nie usunięto. Aby dodać więcej, prosimy wybrać większy plan."
-  },
-  "agencyTools": {
-    "refused": "Narzędzia agencji (zapraszanie firm-klientów, proponowanie pracowników klientom, lista klientów) są dostępne w planie BUSINESS i wyższych. Nic nie zostało wysłane ani dodane, a dotychczasowe połączenia, oferty i klienci pozostają bez zmian. Aby korzystać z narzędzi agencji, proszę wybrać plan BUSINESS."
   },
   "paidTermsConsent": {
     "terms": "Akceptuję Warunki usług płatnych (wersja {version}).",

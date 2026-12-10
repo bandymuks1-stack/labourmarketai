@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import {
+  isOpenNeedConnection,
   clientInviteRowState,
   deliveryByEmail,
   effectiveReviewStage,
@@ -31,7 +32,6 @@ import {
   withdrawOfferAction,
   type BridgeActionState,
 } from "@/lib/agency/bridge-actions";
-import { AgencyToolsRefusal } from "@/components/app/agency-tools-refusal";
 import { openAgencyConnectionConversationAction } from "@/lib/agency/bridge-conversation";
 import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -61,6 +61,8 @@ export interface AgencyBridgeLabels {
   readonly gatedHeading: string;
   readonly gatedBody: string;
   readonly connectionsHeading: string;
+  /** A connection made by the client choosing a candidate on an open need (no address). */
+  readonly openNeedClient: string;
   readonly inviteEmailLabel: string;
   readonly inviteButton: string;
   readonly revokeButton: string;
@@ -288,7 +290,9 @@ export function AgencyBridgeSection({
                   return (
                     <li key={c.id} className="flex flex-col gap-1.5 rounded-md border border-ink-600 bg-ink-800/40 px-3 py-2" data-testid="agency-bridge-connection-row">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="min-w-0 flex-1 truncate text-sm text-text-primary">{c.invitedEmail}</span>
+                        <span className="min-w-0 flex-1 truncate text-sm text-text-primary">
+                          {isOpenNeedConnection(c.invitedEmail) ? labels.openNeedClient : c.invitedEmail}
+                        </span>
                         <span className="shrink-0 rounded-full border border-ink-500 px-2 py-0.5 font-mono text-meta uppercase tracking-label text-text-muted">
                           {labels.statusLabels[c.status] ?? c.status}
                         </span>
@@ -530,14 +534,6 @@ export function AgencyBridgeSection({
               invalid client e-mail or a vanished share used to produce no
               feedback at all, and a failed revoke / withdraw / link refresh
               was discarded outright (its action state was never read). */}
-          {/* OI-191: agency tools are on BUSINESS and above. The plan's own
-              sentence and link, never the generic error. */}
-          {(() => {
-            const planRefusal = [inviteState, offerState].find((s) => s.status === "plan-required");
-            return planRefusal && planRefusal.status === "plan-required" ? (
-              <AgencyToolsRefusal organizationId={planRefusal.organizationId} testId="agency-bridge-plan-required" />
-            ) : null;
-          })()}
           {[inviteState, offerState, revokeState, withdrawState, linkState].some(failed) && (
             <p className="text-xs text-state-danger" role="alert" data-testid="agency-bridge-error">
               {[inviteState, offerState, revokeState, withdrawState, linkState].some((s) => s.status === "invalid")

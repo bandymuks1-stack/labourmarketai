@@ -8,6 +8,7 @@ import {
   type SubscriptionUpsert,
 } from "@/lib/billing/webhook-core";
 import type { BillingScope } from "@/lib/billing/checkout-operations-core";
+import { isOneTimePurchaseId } from "@/lib/billing/purchase-kind-core";
 
 /**
  * Subscription store (Stripe sprint PR4) — the SERVER-only write path for the
@@ -138,6 +139,52 @@ export async function markWebhookFailed(eventId: string, err: string): Promise<v
     .eq("event_id", eventId);
 }
 
+/**
+ * S1 (review of #4056): keep the processed record but put a REVIEW note in its
+ * `error` column — an operator must decide a refund. Called only AFTER
+ * `markWebhookProcessed` (which clears the column).
+ */
+export async function markWebhookReview(eventId: string, note: string): Promise<void> {
+  await admin()
+    .from("payment_webhook_events")
+    .update({ error: note.slice(0, 500) })
+    .eq("event_id", eventId)
+    .eq("processed", true);
+}
+
+/** Statuses that bill (or will): a second one of these is a double charge. */
+const LIVE_BILLING_STATUSES = ["trialing", "active", "past_due"] as const;
+
+/**
+ * S1 (review of #4056) — does the organization ALREADY hold another live paid
+ * organization subscription besides `providerSubscriptionId`? Read-only.
+ * Placeholder rows (manual_ overrides, pilotpass_ passes) are not payments.
+ */
+export async function findOtherLivePaidOrganizationSubscription(input: {
+  organizationId: string;
+  providerSubscriptionId: string;
+  planKeys: readonly string[];
+  testMode: boolean;
+}): Promise<{ kind: "none" } | { kind: "found"; providerSubscriptionId: string; planKey: string } | { kind: "error" }> {
+  const { data, error } = await admin()
+    .from("billing_subscriptions")
+    .select("provider_subscription_id, plan_key, status")
+    .eq("provider", "stripe")
+    .eq("organization_id", input.organizationId)
+    .eq("test_mode", input.testMode)
+    .in("plan_key", [...input.planKeys])
+    .in("status", [...LIVE_BILLING_STATUSES]);
+  if (error) return { kind: "error" };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  for (const r of (data ?? []) as any[]) {
+    const id = typeof r.provider_subscription_id === "string" ? r.provider_subscription_id : "";
+    if (!id || id === input.providerSubscriptionId) continue;
+    if (id.startsWith("manual_") || id.startsWith("pilotpass_")) continue;
+    return { kind: "found", providerSubscriptionId: id, planKey: String(r.plan_key) };
+  }
+  return { kind: "none" };
+}
+
 // ─── Billing safety v1 helpers ──────────────────────────────────────────────
 
 /** The ordering + amount evidence columns an upsert carries (when known). */
@@ -160,6 +207,16 @@ function safetyColumnsFor(u: SubscriptionUpsert): Record<string, unknown> {
     cols.currency = u.currency ?? null;
   }
   return cols;
+}
+
+/** The one-time columns a write carries (empty for every recurring row). */
+function oneTimeColumnsFor(u: SubscriptionUpsert): Record<string, unknown> {
+  if (u.kind !== "one_time") return {};
+  return {
+    kind: "one_time",
+    provider_checkout_session_id: u.providerCheckoutSessionId ?? null,
+    provider_payment_intent_id: u.providerPaymentIntentId ?? null,
+  };
 }
 
 interface ExistingRow {
@@ -267,6 +324,12 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
   // Only when the caller KNOWS the outcome (a paid one-time session); every
   // subscription keeps receiving it from its invoice events, as before.
   if (u.lastPaymentStatus) row.last_payment_status = u.lastPaymentStatus;
+  // OI-197 step 8: a one-time purchase carries its kind and ids. Without the
+  // columns (20261209210000 unapplied, 42703) it is never stored as a
+  // recurring row: the write below ends in needs-migration and the event
+  // stays open for a redelivery after the apply.
+  const oneTime = oneTimeColumnsFor(u);
+  Object.assign(row, oneTime);
   const safety = safetyAvailable ? safetyColumnsFor(u) : {};
   const hasSafety = Object.keys(safety).length > 0;
 
@@ -300,24 +363,25 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
     //   loss on a paid row — refuse instead, keep the event unprocessed, and
     //   surface `conflict-live-subscription` for an operator decision.
     if (!ownerId || !planKey) return "error";
-    // Conflict lookup is scoped to the BILLING SUBJECT (M-P0-7): an org-bound
-    // event collides only within its organization's scope; a personal event
-    // only within the personal (origin-null) scope. Falls back to the legacy
-    // unscoped lookup while the multi-subject schema is unapplied (42703).
+    // Conflict lookup is scoped to the BILLING SUBJECT (M-P0-7), exactly as
+    // the colliding unique index is: an org-bound event collides on
+    // (organization_id, plan_key, provider) — whoever paid for the old row —
+    // and a personal event on (owner_id, plan_key, provider) within the
+    // personal (origin-null) scope. Falls back to the legacy unscoped lookup
+    // while the multi-subject schema is unapplied (42703).
     let heldQuery = sb
       .from("billing_subscriptions")
-      .select("provider_subscription_id, status")
+      .select("id, owner_id, provider_subscription_id, status")
       .eq("provider", "stripe")
-      .eq("owner_id", ownerId)
       .eq("plan_key", planKey);
     heldQuery = u.organizationId
       ? heldQuery.eq("organization_id", u.organizationId)
-      : heldQuery.is("origin_organization_id", null);
+      : heldQuery.eq("owner_id", ownerId).is("origin_organization_id", null);
     let { data: held, error: heldErr } = await heldQuery.maybeSingle();
     if (heldErr?.code === UNDEFINED_COLUMN) {
       ({ data: held, error: heldErr } = await sb
         .from("billing_subscriptions")
-        .select("provider_subscription_id, status")
+        .select("id, owner_id, provider_subscription_id, status")
         .eq("provider", "stripe")
         .eq("owner_id", ownerId)
         .eq("plan_key", planKey)
@@ -336,6 +400,39 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
       heldSubId.startsWith("pilotpass_") ||
       DEAD_STATUSES.has(String(held.status));
     if (!replaceable) return "conflict-live-subscription";
+
+    // B1 (review of #4056, 2026-12-09) — PLAN CHANGE onto a plan the subject
+    // once held. When THIS provider subscription already has its own row (a
+    // plan change re-points it), or the dead row belongs to another payer of
+    // the same organization, moving the live subscription id onto the dead
+    // row is impossible (the live row already holds the id) and wrong (it
+    // would mix two histories). The dead row is RE-KEYED out of the way
+    // instead — kept as a history row under a unique historical plan_key that
+    // no plan uses — and the original upsert is retried ONCE. Idempotent: a
+    // redelivery finds the slot already free and the upsert simply applies.
+    const heldRowId = typeof held.id === "string" ? held.id : null;
+    const heldOwner = typeof held.owner_id === "string" ? held.owner_id : null;
+    if (existing || (heldOwner !== null && heldOwner !== ownerId)) {
+      if (!heldRowId || heldSubId === u.providerSubscriptionId) return "error";
+      const retired = await retireDeadPlanRow(sb, {
+        rowId: heldRowId,
+        planKey,
+        heldSubId,
+        heldStatus: String(held.status),
+      });
+      if (retired !== "ok") return retired;
+      let { error: retryErr } = await sb
+        .from("billing_subscriptions")
+        .upsert({ ...row, ...safety }, { onConflict: "provider,provider_subscription_id" });
+      if (retryErr?.code === UNDEFINED_COLUMN && hasSafety) {
+        ({ error: retryErr } = await sb
+          .from("billing_subscriptions")
+          .upsert(row, { onConflict: "provider,provider_subscription_id" }));
+      }
+      if (!retryErr) return "ok";
+      if (retryErr.code === RELATION_ABSENT || retryErr.code === UNDEFINED_COLUMN) return "needs-migration";
+      return "error";
+    }
     // Supersede-in-place, scoped to the SAME billing subject (never a row of
     // another organization or of the personal scope). Same 42703 fallback.
     const patch: Record<string, unknown> = {
@@ -351,6 +448,19 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
     // The superseded row's old outcome (possibly "failed") must not survive a
     // paid one-time session: no later invoice event would correct it.
     if (u.lastPaymentStatus) patch.last_payment_status = u.lastPaymentStatus;
+    // OI-197 step 8: a new one-time purchase brings its kind and ids; a
+    // subscription superseding an ended ONE-TIME row turns it back into a
+    // recurring row (its old session / payment ids no longer describe it).
+    // Superseding any other row patches exactly what it did before.
+    if (u.kind === "one_time") {
+      Object.assign(patch, oneTime);
+    } else if (isOneTimePurchaseId(heldSubId)) {
+      Object.assign(patch, {
+        kind: "recurring",
+        provider_checkout_session_id: null,
+        provider_payment_intent_id: null,
+      });
+    }
     const scoped = (p: Record<string, unknown>) => {
       let q = sb
         .from("billing_subscriptions")
@@ -382,6 +492,90 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
   return "error";
 }
 
+/**
+ * OI-197 step 9 — a FULL refund ends a person's ONE-TIME purchase. Matches
+ * only `kind = 'one_time'` rows of a PERSON (no organization) paid by this
+ * PaymentIntent and still live; a refund of a subscription invoice (every
+ * organization plan, every recurring add-on) matches nothing and stays the
+ * record-only event it always was. Moves the row to `cancelled` (terminal:
+ * the ordering guard never revives it), stamped with the refund event.
+ * Idempotent: a redelivery finds the row already cancelled and changes nothing.
+ */
+export async function endOneTimePurchaseByPaymentIntent(input: {
+  paymentIntentId: string;
+  event: { id: string; created?: number | null };
+}): Promise<StoreResult> {
+  const createdIso = isoFromUnixSeconds(input.event.created ?? null);
+  const patch: Record<string, unknown> = {
+    status: "cancelled",
+    cancel_at_period_end: true,
+    updated_at: new Date().toISOString(),
+    last_event_id: input.event.id,
+  };
+  if (createdIso) {
+    patch.current_period_end = createdIso;
+    patch.last_event_created_at = createdIso;
+  }
+  const { error } = await admin()
+    .from("billing_subscriptions")
+    .update(patch)
+    .eq("provider", "stripe")
+    .eq("kind", "one_time")
+    .eq("provider_payment_intent_id", input.paymentIntentId)
+    .is("origin_organization_id", null)
+    .not("status", "in", "(cancelled,expired)");
+  if (!error) return "ok";
+  if (error.code === RELATION_ABSENT) return "needs-migration";
+  // Before 20261209210000 no one-time row can exist: nothing to end.
+  if (error.code === UNDEFINED_COLUMN) return "ok";
+  return "error";
+}
+
+/**
+ * The historical plan_key a retired row is moved to (B1). Unique per row (the
+ * row id is part of it), never a sellable plan key, at most 64 characters
+ * (the plan_key budget used elsewhere). Entitlement reads map an unknown key to no
+ * paid plan, and a retired row is dead anyway.
+ */
+export function retiredPlanKey(planKey: string, rowId: string): string {
+  return `retired:${planKey.slice(0, 19)}:${rowId}`;
+}
+
+/**
+ * Move a NON-LIVE row (cancelled / expired, a manual_ override or a pilot
+ * pass) off its plan slot so a live subscription can take the slot. The row
+ * stays as history: only plan_key changes (to `retiredPlanKey`), and a
+ * still-"active" override/pass is closed as `expired` (the live paid plan
+ * replaces it). `updated_at` is NOT touched, so the newest-row entitlement
+ * read never picks the history row. Guarded on id AND the old plan_key, so a
+ * second run is a no-op. Never touches a live provider subscription row.
+ */
+async function retireDeadPlanRow(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  sb: any,
+  input: { rowId: string; planKey: string; heldSubId: string | null; heldStatus: string },
+): Promise<"ok" | "error" | "needs-migration"> {
+  const patch: Record<string, unknown> = { plan_key: retiredPlanKey(input.planKey, input.rowId) };
+  const placeholder =
+    input.heldSubId === null ||
+    input.heldSubId.startsWith("manual_") ||
+    input.heldSubId.startsWith("pilotpass_");
+  if (!DEAD_STATUSES.has(input.heldStatus)) {
+    // Only a placeholder (no provider id, override, pass) may be live here;
+    // anything else was refused as conflict-live-subscription before.
+    if (!placeholder) return "error";
+    patch.status = "expired";
+  }
+  const { error } = await sb
+    .from("billing_subscriptions")
+    .update(patch)
+    .eq("id", input.rowId)
+    .eq("plan_key", input.planKey);
+  if (!error) return "ok";
+  if (error.code === RELATION_ABSENT) return "needs-migration";
+  return "error";
+}
+
 /** Update the last payment status for a subscription (invoice events). */
 export async function applyInvoicePayment(
   providerSubscriptionId: string | null,
@@ -395,6 +589,14 @@ export async function applyInvoicePayment(
     updated_at: new Date().toISOString(),
   };
   // A failed payment moves an active subscription to past_due (honest signal).
+  // Retry / dunning terms are NOT decided here (OI-197): how many retries and
+  // when the subscription finally ends are the Stripe account's settings, and
+  // the final outcome arrives as customer.subscription.updated/deleted.
+  // TODO(OI-197 dunning): no retry/dunning configuration exists in this
+  // repository. Record the owner's Stripe Smart Retries setting (Dashboard ->
+  // Billing -> Revenue recovery -> Retries: retry count/window and the final
+  // action — cancel or mark unpaid) in config before any wording or behaviour
+  // depends on it; never hard-code a schedule here.
   if (status === "failed") patch.status = "past_due";
 
   // Billing safety v1 — ORDERING: an old invoice.payment_failed must not drag

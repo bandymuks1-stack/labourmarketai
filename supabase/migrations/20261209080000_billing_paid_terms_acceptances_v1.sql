@@ -63,8 +63,11 @@
 --   the consumer withdrawal acknowledgement (nullable), the page locale, test
 --   mode, the server-side checkout operation, accepted_at.
 --
--- RLS: SELECT for an active member of the row's organization on an
---   organization-subject row (`public.is_active_org_member(organization_id)`),
+-- RLS: SELECT for a BILLING MANAGER of the row's organization (an active
+--   owner or admin: `public.org_owner_admin_v1(organization_id)`, the same
+--   roles as the app's `manage-billing` capability; review of #4056 N1 —
+--   a plain member never reads who accepted which paid terms) on an
+--   organization-subject row,
 --   the person themself on a profile-subject row (`user_id = auth.uid()`), or
 --   a platform admin.
 --   NO insert/update/delete policy; grants: authenticated SELECT only,
@@ -99,6 +102,14 @@ begin;
 -- The foreign keys below briefly lock profiles, organizations and the
 -- checkout operations: give up rather than queue writes behind a long holder.
 set local lock_timeout = '5s';
+
+-- N1 (review of #4056): the SELECT policy relies on the owner/admin helper.
+do $$
+begin
+  if to_regprocedure('public.org_owner_admin_v1(uuid)') is null then
+    raise exception 'PRECONDITION: public.org_owner_admin_v1(uuid) is missing (migration 20260817140000)';
+  end if;
+end $$;
 
 create table if not exists public.billing_paid_terms_acceptances (
   id                        uuid primary key default gen_random_uuid(),
@@ -146,8 +157,8 @@ comment on table public.billing_paid_terms_acceptances is
   'Checkout Session is created (owner directives 2026-12-08 OI-188, 2026-12-09 OI-193). Buyer-neutral: '
   'subject_type organization|profile, buyer_type business|consumer (business requires the B2B '
   'confirmation; consumer supported by the schema, not sold yet). Append-only: written only by the '
-  'checkout route (service role), no update or delete grant. Readable by active members of the '
-  'organization (organization subject), the person themself (profile subject) and platform admins.';
+  'checkout route (service role), no update or delete grant. Readable by the organization''s billing '
+  'managers (active owner/admin, organization subject), the person themself (profile subject) and platform admins.';
 
 alter table public.billing_paid_terms_acceptances enable row level security;
 
@@ -156,7 +167,7 @@ create policy billing_paid_terms_acceptances_select on public.billing_paid_terms
   using (
     (subject_type = 'organization'
       and organization_id is not null
-      and public.is_active_org_member(organization_id))
+      and public.org_owner_admin_v1(organization_id))
     or (subject_type = 'profile' and user_id = (select auth.uid()))
     or public.is_admin()
   );

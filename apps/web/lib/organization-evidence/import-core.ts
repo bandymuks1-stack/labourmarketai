@@ -1785,6 +1785,8 @@ export interface RosterPersonView {
   readonly externalRef: string | null;
   readonly relationshipKind: string | null;
   readonly linkState: string | null;
+  /** How a link was made (`worker_confirmed` = the person accepted it). */
+  readonly linkMethod: string | null;
 }
 
 /**
@@ -1814,7 +1816,7 @@ export async function listRosterPeople(
 
   let q = db(caller.supabase)
     .from("organization_people")
-    .select("id, display_name, external_ref, relationship_kind, link_state")
+    .select("id, display_name, external_ref, relationship_kind, link_state, link_method")
     .eq("organization_id", org.organizationId)
     .order("display_name", { ascending: true })
     .limit(Math.min(Math.max(input.limit ?? 200, 1), 500));
@@ -1834,6 +1836,7 @@ export async function listRosterPeople(
       externalRef: (p.external_ref as string | null) ?? null,
       relationshipKind: (p.relationship_kind as string | null) ?? null,
       linkState: (p.link_state as string | null) ?? null,
+      linkMethod: (p.link_method as string | null) ?? null,
     })),
   };
 }
@@ -3909,7 +3912,7 @@ export async function listSubjectRosterLinks(
   const peopleRes = await query.limit(personId ? 1 : 200);
   if (peopleRes.error) return classify(peopleRes.error);
 
-  const links: SubjectRosterLink[] = (
+  const joined: SubjectRosterLink[] = (
     (peopleRes.data ?? []) as Record<string, unknown>[]
   ).map((r) => {
     const org = r.organizations as {
@@ -3927,6 +3930,32 @@ export async function listSubjectRosterLinks(
       linkMethod: (r.link_method as string | null) ?? null,
     };
   });
+
+  // WHO NAMED ME. The join above reads the organization only for its owner or
+  // members; a FORMER worker is neither, and their own offer and history then
+  // read "an organization". The existing reader of the names behind the
+  // caller's OWN links (`my_historical_organization_names_v2`) names them, and
+  // nothing else. Asked only when a name is missing; where it cannot answer,
+  // the name stays unknown, exactly as before.
+  let links = joined;
+  const unnamed = [
+    ...new Set(joined.filter((l) => !l.organizationName && l.linkState !== "unlinked").map((l) => l.organizationId)),
+  ];
+  if (unnamed.length > 0) {
+    const namesRes = await db(caller.supabase).rpc("my_historical_organization_names_v2", {
+      p_org_ids: unnamed.slice(0, 100),
+    });
+    if (!namesRes.error) {
+      const names = new Map(
+        ((namesRes.data ?? []) as { organization_id: string; display_name: string | null; legal_name: string | null }[]).map(
+          (n) => [n.organization_id, orgDisplayName(n.display_name, n.legal_name)] as const,
+        ),
+      );
+      links = joined.map((l) =>
+        l.organizationName ? l : { ...l, organizationName: names.get(l.organizationId) ?? null },
+      );
+    }
+  }
 
   return { kind: "ok", links };
 }

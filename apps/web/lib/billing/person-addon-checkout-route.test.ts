@@ -46,15 +46,17 @@ vi.mock("@/lib/billing/config", () => ({
 }));
 vi.mock("@/lib/billing/prices", () => ({
   testPriceIdFor: (k: string) => (k === "test_fixture_addon" ? "price_ADDON" : k === "company_pilot" ? "price_SERVER" : null),
+  personAddOnPriceIdFor: (k: string) => (k === "test_fixture_addon" ? "price_ADDON" : null),
 }));
 vi.mock("@/lib/billing/orderable-plans", () => ({ readPaidPlanRowActive: vi.fn(async () => true) }));
 vi.mock("@/lib/billing/billing-subject", () => ({ resolveBillingSubject: vi.fn() }));
-vi.mock("@/lib/billing/customer-store", () => ({ ensureBillingCustomer: vi.fn() }));
+vi.mock("@/lib/billing/customer-store", () => ({ ensureBillingCustomer: vi.fn(), ensureSubjectBillingCustomer: vi.fn() }));
 vi.mock("@/lib/billing/provider", () => ({ getBillingProvider: vi.fn() }));
 vi.mock("@/lib/billing/checkout-admission", () => ({ admitCheckout: vi.fn(), readTrialHistory: vi.fn() }));
 vi.mock("@/lib/billing/paid-terms-store", () => ({ recordPaidTermsAcceptance: vi.fn() }));
 vi.mock("@/lib/billing/checkout-operations-store", () => ({
   openCheckoutOperation: vi.fn(),
+  findOpenCheckoutForOtherPlan: vi.fn(async () => ({ kind: "none" })),
   attachProviderSession: vi.fn(),
   markCheckoutOperationFailed: vi.fn(),
 }));

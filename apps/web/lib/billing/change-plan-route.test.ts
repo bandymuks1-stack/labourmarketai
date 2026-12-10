@@ -58,6 +58,8 @@ vi.mock("@/lib/supabase/admin", () => ({
     }),
   }),
 }));
+const hold = vi.hoisted(() => ({ kind: "none" as string }));
+vi.mock("@/lib/billing/dispute-state", () => ({ readOrganizationDisputeHold: vi.fn(async () => ({ kind: hold.kind })) }));
 const change = vi.fn();
 vi.mock("@/lib/billing/provider", () => ({
   getBillingProvider: vi.fn(async () => ({ id: "stripe_test", active: true, changeSubscriptionPlan: change })),
@@ -92,6 +94,24 @@ beforeEach(() => {
   });
   change.mockReset();
   change.mockResolvedValue({ ok: true, effective: "now", effectiveAt: null });
+  hold.kind = "none";
+});
+
+describe("N3 (review of #4056): no plan change under a dispute hold", () => {
+  it("an open dispute → 409 dispute_hold, no terms recorded, NO provider call", async () => {
+    hold.kind = "open";
+    const res = await post({ planKey: "company_business" });
+    expect(res.status).toBe(409);
+    expect((await res.json()).reason).toBe("dispute_hold");
+    expect(acceptTerms).not.toHaveBeenCalled();
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  it("a lost, unpaid dispute → refused as well", async () => {
+    hold.kind = "lost_unpaid";
+    expect((await post({ planKey: "company_premium" })).status).toBe(409);
+    expect(change).not.toHaveBeenCalled();
+  });
 });
 
 describe("change-plan route", () => {
