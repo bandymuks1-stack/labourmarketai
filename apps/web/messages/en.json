@@ -19348,7 +19348,7 @@
         "offerDoor": "Offer capacity",
         "offerNote": "People or teams your organization can provide.",
         "boardDoor": "Open needs you can offer on",
-        "boardNote": "Other organizations' needs for workers or subcontractors. Offer your organization as the supplier; the client is not named until it accepts."
+        "boardNote": "Other organizations' needs for workers or subcontractors. Offer your organization as the supplier."
       }
     },
     "needsAgency": "Supply"

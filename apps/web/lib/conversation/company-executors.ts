@@ -601,7 +601,19 @@ export const COMPANY_EXECUTORS: {
       terms: input.terms ?? null,
     });
     if (r.status === "ok") {
-      return { ok: true, data: { offerId: r.offerId, outcome: r.outcome, requestId: input.requestId } };
+      return {
+        ok: true,
+        data: {
+          offerId: r.offerId,
+          outcome: r.outcome,
+          requestId: input.requestId,
+          // Terms travel with a NEW offer only and can be refused on their
+          // own; the caller is told, and proposes them again.
+          ...(r.terms === "not_saved"
+            ? { terms: "not_saved", next: "The offer stands, but its terms were not saved. Propose them with organization_offer_terms_propose_prepare." }
+            : {}),
+        },
+      };
     }
     return mapTeamOfferRefusal(r.status);
   },

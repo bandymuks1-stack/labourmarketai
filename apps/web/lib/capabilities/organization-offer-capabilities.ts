@@ -198,8 +198,8 @@ const sentOffersList = read(
   "organization_offers.sent_list",
   "Offers our organization has sent",
   "The offers YOUR active organization has made against other organizations' needs, each with its status: " +
-    "offered (waiting for the need owner), accepted (agreed in principle — not a signed contract), declined, " +
-    "withdrawn. Each row: offerId, requestId, roleOrWorkType, country, status, offeredAt, respondedAt. The client's " +
+    "offered (waiting for the need owner), accepted (agreed in principle — not a signed contract), assigned (work started on the client's project), " +
+    "declined, withdrawn. Each row: offerId, requestId, roleOrWorkType, country, status, offeredAt, respondedAt. The client's " +
     "identity is not carried. Read the negotiated terms with organization_offer_terms_get. " +
     DIRECTION,
   none,
@@ -290,7 +290,8 @@ const threadOpen: CapabilityDescriptor = {
     "organization whose need it is can ask questions, clarify the need, negotiate the price and send a revised " +
     "offer. It works while the offer is offered, accepted or assigned - acceptance is the agreement stage, not " +
     "permission to talk. Only the two parties can open it; anyone else is refused. It sends no message and " +
-    "discloses no contact details or person: it returns the conversationId; read it with conversation_get and " +
+    "discloses no contact details: it returns the conversationId. Like every in-app conversation, the thread " +
+    "itself shows each party the other's account name. Read it with conversation_get and " +
     "write with message_send_draft / message_send_confirm (the normal sending limits apply). Opening the same " +
     "offer's thread twice returns the same conversation.",
   exposed: true,

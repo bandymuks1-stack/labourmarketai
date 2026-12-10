@@ -65,6 +65,12 @@ describe("company.offer-organization", () => {
     expect(r).toEqual({ ok: true, data: { offerId: OFFER, outcome: "created", requestId: REQUEST } });
   });
 
+  it("terms the database did not keep are reported, never passed off as sent", async () => {
+    offerTeamToDemandAction.mockResolvedValue({ status: "ok", outcome: "already_offered", offerId: OFFER, terms: "not_saved" });
+    const r = await COMPANY_EXECUTORS["company.offer-organization"]({ requestId: REQUEST, terms: { capacity: 4 } }, ctx);
+    expect(r).toMatchObject({ ok: true, data: { offerId: OFFER, outcome: "already_offered", terms: "not_saved" } });
+  });
+
   it("no organization: refused, the canonical action is never called", async () => {
     employer = { ok: false, reason: "personal-workspace" };
     const r = await COMPANY_EXECUTORS["company.offer-organization"]({ requestId: REQUEST }, ctx);

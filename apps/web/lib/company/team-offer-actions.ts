@@ -47,12 +47,15 @@ export async function offerTeamToDemandAction(input: {
   });
   // The first terms version travels with a NEW offer. A refused terms write
   // never undoes the offer: the supplier can still propose them in the thread.
+  // `terms` says whether they were kept, so no caller reports lost terms as sent.
   const terms = input.terms ? normalizeTermsInput(input.terms) : null;
-  if (result.status === "ok" && result.outcome === "created" && terms) {
-    await proposeOfferTerms(result.offerId, terms);
-  }
-  if (result.status === "ok") revalidatePath("/", "layout");
-  return result;
+  const written =
+    result.status === "ok" && result.outcome === "created" && terms
+      ? await proposeOfferTerms(result.offerId, terms)
+      : null;
+  if (result.status !== "ok") return result;
+  revalidatePath("/", "layout");
+  return { ...result, terms: !terms ? ("none" as const) : written?.status === "ok" ? ("saved" as const) : ("not_saved" as const) };
 }
 
 export async function proposeOfferTermsAction(input: {
