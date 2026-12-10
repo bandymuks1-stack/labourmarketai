@@ -96,7 +96,7 @@ const CLASSIFICATION: Record<
   },
   "cron/billing-recovery/route.ts": {
     class: "public",
-    why: "Scheduled on the VPS by ops/vps/lm-cron-install.sh only while payments and recovery are switched on; identity is the CRON_SECRET machine secret (lib/api/cron-auth.ts), not a user - 401 while unset, so never an open trigger. It only READS Stripe and applies through the canonical subscription-apply primitive; it never creates, changes, cancels or refunds a payment. Answers counts and a reason code only, no ids.",
+    why: "Delivered by the VPS cron bundle (ops/vps/labourmarket.cron) once payments are on — absent from it while they are off; identity is the CRON_SECRET machine secret (lib/api/cron-auth.ts), not a user - 401 while unset, so never an open trigger. It only READS Stripe and applies through the canonical subscription-apply primitive; it never creates, changes, cancels or refunds a payment. Answers counts and a reason code only, no ids.",
   },
   "cron/invitation-delivery-retry/route.ts": {
     class: "public",
