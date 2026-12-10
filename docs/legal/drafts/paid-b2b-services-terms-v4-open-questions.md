@@ -2,40 +2,45 @@
 
 OI-192. The candidate text is [`paid-services-terms-v4.lt.md`](../paid-services-terms-v4.lt.md)
 (governing) and `.en.md`, version `2026-12-10.v4`. It carries no markers and **waits for the owner's
-approval**. The seller and the VAT basis are settled (owner, 2026-12-10). No lawyer or accountant has
-confirmed the points below; each clause already has a wording, and an answer may change it.
+approval**. The seller, its VAT registration and the use of Stripe Tax are decided
+([owner, 2026-10-23](../../billing/OWNER_DECISION_VAT_STRIPE_TAX_2026-10-23.md)) and are not asked again.
 
-## Lawyer
+## Clauses with no recorded owner decision and no code
 
-| Clause | Question |
+The text proposes these; approving it decides them. None is a limit on free use.
+
+| Clause | What the text promises or sets |
 |---|---|
-| 1.1 | Do the Provider's details match the Register of Legal Entities on publication day? |
-| 2.3 | Is consumer law validly excluded for a B2B-only offer, and may the Provider end the contract on a false B2B statement? Is any consumer text still needed? |
-| 4.4 | Is the contract concluded at the first payment, and do the two ticked boxes plus the stored record meet the form rules? |
-| 5.6 | Keep "no late interest", or reserve statutory interest for late commercial payments? |
-| 9.4 | Are the Provider's termination grounds, the 10-day cure period and the insolvency ground valid? |
-| 11.4 | Claim or waive the unpaid amount for the grace period? |
-| 12.4, 12.6 | Is it right that a lost dispute keeps paid functions off until a new payment; may the disputed sum and fee be recovered? |
-| 14.2 | Is this wording enough as the data processing terms (GDPR Art. 28), or is a separate agreement needed? |
-| 14.5 | How long a closed organization account's data is kept, and the deletion procedure. |
-| 15.3 | Liability cap (12 months of fees), exclusions and their validity under Lithuanian law. |
-| 15.4 | Scope and procedure of the Customer's indemnity. |
-| 15.7.5 | Does continued use accept a new version, or must the box be ticked again? |
-| 15.9 | Name a specific court, or keep the Provider's seat? |
-| 15.11 | Lithuanian text governs, other languages are translations: acceptable? |
+| 5.6, 11.4 | No late interest; unpaid amounts stay owed |
+| 9.4 | 10 days to remedy a breach; insolvency ground |
+| 9.5 | 30 days' notice before a plan is withdrawn |
+| 10.4 | Refund or credit when paid functions fail for more than 3 days in a row (the 2026-11-29 decision was: no refund except by law or payment error) |
+| 10.5 | Refund within 14 days of the decision |
+| 11.2 | Grace of up to 14 days (the code follows Stripe's retries and sets no number) |
+| 12.1 | Contact the Provider before a chargeback |
+| 12.6 | Recovery of an unfounded chargeback and its fee |
+| 13.3 | Unused support time does not carry over. Also: support by e-mail only, while `priority-support-process.md` includes the in-app conversation for BUSINESS and PREMIUM |
+| 14.1 | "Customer Data remains the Customer's" does not say that each person's own work history stays with that person; the owner's principle keeps the two apart |
+| 15.1 | Ban on sharing accounts and reselling access |
+| 15.2 | No refund for paid time lost to a justified suspension |
+| 15.3 | Liability capped at 12 months of fees; indirect loss excluded |
+| 15.4 | Customer's indemnity |
+| 15.6 | Confidentiality for 3 years |
+| 15.7.1 | 30 days' notice of a price rise, by e-mail and in the account (no such notice is built; it would be sent by hand) |
+| 15.7.5 | Continued use accepts a new version |
+| 15.9 | 30 days of negotiation, then the court of the Provider's seat |
+| 15.10 | Receipt confirmed in 2 working days, answer in 14 days |
 
-## Accountant
+## Legal review
 
-| Clause | Question |
-|---|---|
-| 5.4 | Does the Stripe invoice with the Provider's VAT code meet Lithuanian invoice rules and i.SAF? |
-| 6.4 | How a corrected invoice is issued, and its deadline. |
+No lawyer has reviewed the text. Points to check: 1.1 register details on publication day; 2.3 consumer
+law in a B2B-only offer; 4.4 moment of contract; 5.6 late interest; 11.4 unpaid grace amount; 12.4 lost
+dispute; 14.2 data processing terms (GDPR Art. 28); 14.5 retention after closure; 15.11 language.
 
-## Stripe settings the text relies on
+## Clauses that depend on a Stripe setting
 
 Set them before the first live order: cancellation at period end in the customer portal (9.2); renewal
-reminder 7 days before (7.2); payment retries that end within 14 days (11.2); Stripe Tax on, with the
-Lithuanian registration (6.3).
+reminder 7 days before (7.2); payment retries that end within 14 days (11.2).
 
 ## Publishing, once the owner approves (one small PR)
 
