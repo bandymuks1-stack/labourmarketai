@@ -2053,7 +2053,8 @@
     "interestWaiting": "{count, plural, one {# Person wartet auf eine Antwort} other {# Personen warten auf eine Antwort}}",
     "untitledInquiry": "Anfrage ohne Titel",
     "supplyHeading": "Von Ihnen angebotene Kapazität",
-    "supplyNote": "Das sind Menschen, von denen Sie dem Markt gesagt haben, dass Sie sie HABEN — nicht solche, die Sie suchen. Sie sind gespeichert und für Sie sichtbar. Arbeitgeber können angebotene Kapazität noch nicht durchsuchen, daher hat sich dazu noch niemand gemeldet.",
+    "supplyNote": "Das sind Menschen, von denen Sie dem Markt gesagt haben, dass Sie sie HABEN, nicht solche, die Sie suchen. Nach dem Absenden sehen Arbeitgeber die Art der Arbeit, das Land, die Personenzahl und den Zeitraum, aber nicht Ihren Namen, und können Sie dort nicht kontaktieren. Um Ihre Organisation für eine konkrete Anfrage anzubieten, öffnen Sie die Anfragenübersicht.",
+    "supplyBoardDoor": "Anfragen, für die Sie anbieten können",
     "capacityNeeded": "{count} benötigt",
     "capacityInterested": "{count} interessiert"
   },
@@ -2153,6 +2154,8 @@
           "chooseLearner": "Lernende/n wählen",
           "assign": "Zuweisen",
           "remove": "entfernen",
+          "removeMember": "{name} entfernen",
+          "removeMemberQuestion": "{name} aus dieser Gruppe entfernen?",
           "saving": "Speichern…",
           "saved": "Gespeichert.",
           "forbidden": "Das kann nur eine Leitung dieser Einrichtung.",
@@ -3715,11 +3718,11 @@
   },
   "profileIdentityNotice": {
     "title": "Dies ist Ihr Personenprofil",
-    "bodySectionsEmpty": "Ihr Konto hat derzeit nur eine Organisationsidentität — die Personenidentität wurde nicht hinzugefügt. Die Personenbereiche unten (Lebenslauf, Verfügbarkeit und Arbeitspräferenzen, Sprachen, Ausbildung, Erfolge, Vertrauenssignale) gehören zu dieser Seite, sind aber leer, weil es noch keine Personendaten gibt. Es wird nichts automatisch ausgefüllt.",
-    "bodySectionsHidden": "Ihr Konto hat derzeit nur eine Organisationsidentität — eine Personenidentität existiert noch nicht. Personenbereiche (Lebenslauf, Verfügbarkeit und Arbeitspräferenzen, Sprachen, Ausbildung, Erfolge, Vertrauenssignale) werden nicht angezeigt, weil es keine Personendaten gibt. Nichts ist versehentlich verborgen und nichts ist verloren gegangen.",
+    "bodySectionsEmpty": "Diese Seite gehört Ihnen, unabhängig von der Rolle Ihres Kontos. Ihr eigenes Arbeitsjournal und Ihren Lebenslauf können Sie führen, ohne die Arbeitnehmerrolle hinzuzufügen. Noch nicht ausgefüllte Bereiche bleiben leer. Arbeitgeber, die Personal suchen, finden Ihr Profil nur, wenn Sie das selbst einschalten.",
+    "bodySectionsHidden": "Diese Seite gehört Ihnen, unabhängig von der Rolle Ihres Kontos. Ihr persönlicher Datensatz konnte jedoch nicht geöffnet werden, daher werden Arbeitsjournal und Lebenslauf derzeit nicht angezeigt. Versuchen Sie es später erneut oder schreiben Sie dem Support, wenn sich nichts ändert.",
     "companyProfileHint": "Die Angaben Ihrer Organisation finden Sie im Unternehmensprofil.",
     "companyProfileLink": "Unternehmensprofil öffnen",
-    "addIdentityHint": "Um auch als Person zu arbeiten, fügen Sie die Personenidentität im Rollenwechsler oben auf der Seite hinzu. Es wird nichts automatisch angelegt oder ausgefüllt."
+    "addIdentityHint": "Fügen Sie die Arbeitnehmerrolle nur hinzu, wenn Sie hier auch Arbeit suchen möchten. Das geht im Rollenwechsler oben auf der Seite."
   },
   "skillGroups": {
     "profession": "Beruf / Arbeitsrichtung",
@@ -5151,10 +5154,17 @@
         "event_team_offer_answered": "Auf das Angebot Ihres Teams wurde geantwortet",
         "event_team_offer_answered_accepted": "Das Angebot Ihres Teams wurde angenommen",
         "event_team_offer_answered_declined": "Das Angebot Ihres Teams wurde abgelehnt",
+        "event_team_offer_terms_proposed": "Zu einem Angebot wurden neue Bedingungen vorgeschlagen",
+        "event_team_offer_terms_confirmed": "Die andere Seite hat die Bedingungen eines Angebots bestätigt",
+        "event_team_offer_terms_agreed": "Beide Seiten haben die Bedingungen eines Angebots bestätigt",
+        "event_team_offer_crew_changed": "Das Team eines Angebots hat sich geändert. Bestätigen Sie die Bedingungen erneut",
+        "event_team_offer_withdrawn": "Ein Angebot für Ihren Bedarf wurde zurückgezogen",
         "event_candidate_offer_received": "Eine Agentur hat einen Kandidaten für Ihren Bedarf vorgeschlagen",
         "event_candidate_offer_answered": "Auf Ihren vorgeschlagenen Kandidaten wurde geantwortet",
         "event_candidate_offer_answered_accepted": "Ihr vorgeschlagener Kandidat wurde angenommen",
-        "event_candidate_offer_answered_declined": "Ihr vorgeschlagener Kandidat wurde abgelehnt"
+        "event_candidate_offer_answered_declined": "Ihr vorgeschlagener Kandidat wurde abgelehnt",
+        "event_history_link_ended": "Eine Organisation hat ihr Angebot Ihrer erfassten Arbeit zurückgezogen",
+        "event_history_link_withdrawn": "Eine Person hat die Einträge Ihrer Organisation aus ihrer Arbeitshistorie entfernt"
       },
       "label": "Meine Benachrichtigungen",
       "emptyTitle": "Im Moment erfordert nichts Ihre Aufmerksamkeit.",
@@ -5770,7 +5780,7 @@
     "titleAccent": "fair angesetzt.",
     "subcopyLive": "Die Preise sind gültig. Die Aktivierung erfolgt im Organisationskonto über eine sichere Stripe-Zahlung; auf dieser Seite wird nichts abgebucht.",
     "subcopy": "Die Preise sind noch nicht endgültig, und die Abrechnung wird auf dieser Seite niemals für Sie gestartet. Die Stufen unten beschreiben den Umfang; die Aktivierung erfolgt manuell — melden Sie sich, und wir bestätigen Preis und Umfang mit Ihnen, bevor irgendetwas startet.",
-    "subcopyConfirmed": "Die Registrierung ist für Personen und für Organisationen kostenlos, und das Veröffentlichen von Personalbedarf ist kostenlos. Derzeit wird ein bezahlter Plan angeboten, er ist unten dargestellt. Er kann noch nicht online gekauft werden, und auf dieser Seite wird nichts belastet.",
+    "subcopyConfirmed": "Die Registrierung ist für Personen und für Organisationen kostenlos, und das Veröffentlichen von Personalbedarf ist kostenlos. Angeboten werden vier Pläne: Kostenlos sowie die bezahlten Pläne START, BUSINESS und PREMIUM, sie sind unten dargestellt. Sie können noch nicht online gekauft werden, und auf dieser Seite wird nichts belastet.",
     "trialNote": "Das erste Abonnement einer Organisation beginnt mit einer 14-tägigen Testphase. Danach wird Ihre Karte mit dem Monatspreis belastet; vor Ablauf können Sie kündigen.",
     "planCta": "Für diesen Plan auf die Warteliste",
     "featuresLabel": "Enthält",
@@ -5798,7 +5808,9 @@
           "Keine feste Obergrenze für aktive Positionen",
           "Alles aus Kostenlos, im Betriebsmaßstab",
           "Für jede Art von Organisation",
-          "Projektbetrieb, Berichte und CSV-Export"
+          "5 Nutzer, 10 offene Projekte, bis zu 50 Personen",
+          "5 GB für Dateien",
+          "Support per E-Mail, bis zu 30 Minuten im Monat"
         ]
       },
       "agency": {
@@ -5820,13 +5832,35 @@
           "SLA",
           "Dedizierter Support"
         ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "Für wachsende Unternehmen und Agenturen, die für Kunden arbeiten",
+        "features": [
+          "Keine feste Grenze für aktive Positionen",
+          "Alles aus START, in größerem Umfang",
+          "25 Nutzer, 100 offene Projekte, bis zu 500 Personen",
+          "50 GB für Dateien",
+          "Support: 2,5 Stunden im Monat, Einführung inbegriffen"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "Für große Unternehmen und Agenturen, die die Plattform täglich nutzen",
+        "features": [
+          "Keine feste Grenze für aktive Positionen",
+          "Alles aus BUSINESS, im größten Umfang",
+          "100 Nutzer, 1.000 offene Projekte, bis zu 2.000 Personen",
+          "150 GB für Dateien",
+          "Priorisierter Support: 3 Stunden im Monat mit einer festen Ansprechperson; Ihre Anfragen werden vor regulären bearbeitet"
+        ]
       }
     },
     "faqTitle": "FAQ zu den Preisen",
     "faq": [
       {
-        "q": "Warum derzeit nur ein bezahlter Plan?",
-        "a": "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Nur der Umfang unterscheidet sich: 1 aktive Position kostenlos, für 95 €/Monat ohne feste Obergrenze für aktive Positionen."
+        "q": "Worin unterscheiden sich die Pläne?",
+        "a": "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Die Pläne unterscheiden sich im Umfang: Kostenlos ist für den Einstieg; START (95 €/Monat) hat keine feste Obergrenze für aktive Positionen; BUSINESS (495 €/Monat) bietet einen größeren Umfang; PREMIUM (995 €/Monat) bietet den größten Umfang und priorisierten Support. Was ein Plan umfasst, zeigt seine Karte. Die Agentur-Werkzeuge, mit denen Sie Ihren Kunden Arbeitskräfte anbieten, sind in jedem Plan enthalten, auch im kostenlosen, ohne Kundengrenze."
       },
       {
         "q": "Bleibt der kostenlose Plan kostenlos?",
@@ -5838,7 +5872,7 @@
       },
       {
         "q": "Gibt es eine Obergrenze für aktive Positionen?",
-        "a": "Kostenlos ist 1 aktive Position enthalten. Der Plan „START“ hat keine feste Obergrenze für aktive Positionen. Übliche Schutzmaßnahmen gegen Missbrauch, etwa technische Begrenzungen der Zugriffshäufigkeit, gelten weiterhin."
+        "a": "Kostenlos ist 1 aktive Position enthalten. Die Pläne START, BUSINESS und PREMIUM haben keine feste Obergrenze für aktive Positionen. Übliche Schutzmaßnahmen gegen Missbrauch, etwa technische Begrenzungen der Zugriffshäufigkeit, gelten weiterhin."
       }
     ],
     "priceState": {
@@ -5858,10 +5892,10 @@
     "ctaStartFree": "Kostenlos im Organisationskonto starten",
     "ctaSubscribe": "Im Organisationskonto aktivieren",
     "faqClosed": [
-      "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt und denselben derzeit angebotenen bezahlten Plan. Die Online-Zahlung ist noch nicht geöffnet, daher wird heute nichts belastet.",
+      "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Die Pläne unterscheiden sich im Umfang: START, BUSINESS und PREMIUM sind bezahlt; BUSINESS und PREMIUM bieten einen größeren Umfang, und PREMIUM ergänzt priorisierten Support. Die Online-Zahlung ist noch nicht geöffnet, daher wird heute nichts belastet. Die Agentur-Werkzeuge, mit denen Sie Ihren Kunden Arbeitskräfte anbieten, sind in jedem Plan enthalten, auch im kostenlosen, ohne Kundengrenze.",
       "Ja. Personen bleiben kostenlos, und die Registrierung einer Organisation sowie das Veröffentlichen ihres Personalbedarfs sind kostenlos.",
       "Die Online-Zahlung ist für die Öffentlichkeit noch nicht geöffnet, hier kann also nichts gekauft werden. Registrierung und das Veröffentlichen von Personalbedarf sind kostenlos.",
-      "Der Plan „START“ hat keine feste Obergrenze für aktive Positionen. Die Online-Zahlung ist noch nicht geöffnet; eine Obergrenze des kostenlosen Plans gilt nur für eine Organisation, deren Konto die Abrechnung als aktiv zeigt, und dieses Konto zeigt die Obergrenze dann an. Übliche Schutzmaßnahmen gegen Missbrauch, etwa Anfragelimits, gelten weiterhin."
+      "Die Pläne START, BUSINESS und PREMIUM haben keine feste Obergrenze für aktive Positionen. Die Online-Zahlung ist noch nicht geöffnet; eine Obergrenze des kostenlosen Plans gilt nur für eine Organisation, deren Konto die Abrechnung als aktiv zeigt, und dieses Konto zeigt die Obergrenze dann an. Übliche Schutzmaßnahmen gegen Missbrauch, etwa Anfragelimits, gelten weiterhin."
     ]
   },
   "privacySelfService": {
@@ -6086,7 +6120,7 @@
     },
     "cookies": {
       "title": "Cookie-Richtlinie",
-      "intro": "Diese Seite listet auf, was die Plattform heute tatsächlich in Ihrem Browser speichert. Es ist absichtlich wenig.",
+      "intro": "Erforderliche Anmelde-Cookies halten Sie beim Seitenwechsel angemeldet. Der technische Eintrag lm.consent.analytics.v1 speichert Ihre Entscheidung zur Analyse und das Datum lokal, damit wir sie berücksichtigen können. Nach 365 Tagen fragen wir erneut. Gespeicherte Einträge werden dadurch nicht automatisch gelöscht.",
       "items": [
         {
           "name": "Anmelde-Cookies",
@@ -6102,33 +6136,33 @@
         },
         {
           "name": "Anmeldeversuch-Marker (lm.oauth.trace)",
-          "purpose": "Tab-Speicher, wird beim Schließen des Tabs entfernt. Ein zufälliger Code, der einen Anmeldeversuch mit seinem Ergebnis verknüpft, damit eine fehlgeschlagene Anmeldung untersucht werden kann. Für die von Ihnen begonnene Anmeldung erforderlich; er enthält keine Kontodaten."
+          "purpose": "Tab-Speicher, wird beim Schließen des Tabs entfernt. Ein zufälliger Code, der einen Anmeldeversuch mit seinem Ergebnis verknüpft, damit eine fehlgeschlagene Anmeldung untersucht werden kann."
         }
       ],
       "localStorageNote": "Im eigenen Speicher Ihres Browsers (keine Cookies) liegen außerdem einige Einträge, die Sie selbst gewählt haben: Ihre Wahl des hellen oder dunklen Designs, Ihre Entscheidung zur Nutzungsmessung und kleine Annehmlichkeiten wie ausgeblendete Hinweise, zuletzt angesehene Einträge und Ihre Spracheingabesprache. Sie bleiben auf Ihrem Gerät, und Sie können sie jederzeit über Ihren Browser löschen.",
       "noTracking": "Auf der Plattform gibt es keine Werbe- oder Drittanbieter-Tracking-Cookies, und nichts wird zu Werbezwecken an Dritte weitergegeben.",
       "settingsLink": "Cookie-Einstellungen",
       "analyticsTitle": "Nutzungsmessung — nur mit Ihrer Einwilligung",
-      "analyticsIntro": "Mit Ihrer Einwilligung messen wir, wie das Produkt genutzt wird: welche Seiten und Schritte erreicht werden, die Schritte der Registrierung, die tägliche Aktivität und welche Kampagne einen Besucher gebracht hat. Die Ereignisse werden auf unseren eigenen Servern gespeichert und, wenn Sie angemeldet sind, Ihrem Konto zugeordnet. Ohne Ihre Einwilligung wird keiner der folgenden Einträge geschrieben und kein Messereignis aus Ihrem Browser gesendet.",
+      "analyticsIntro": "Wir verarbeiten Analysedaten aus diesem Browser und erfassen den Abschluss der Registrierung als optionales Analyseereignis erst, wenn Sie der Analyse in diesem Browser ausdrücklich zugestimmt haben. Wir erfassen Seitenaufrufe, Registrierungsschritte, tägliche Aktivität und die Kampagne, über die Sie zu uns gekommen sind. Die Ereignisse werden auf unseren eigenen Servern gespeichert und, wenn Sie angemeldet sind, Ihrem Konto zugeordnet. Um Probleme bei der Registrierung zu erkennen, zählen wir gesondert, wie viele Konten in den letzten 7 Tagen fertig eingerichtet wurden. Dafür verwenden wir den Zeitpunkt des Einrichtungsabschlusses und zählen auch Konten bei abgelehnter Analyse mit.",
       "analyticsItems": [
         {
           "name": "Kampagne des ersten Besuchs (lm.attr.first)",
-          "purpose": "Browserspeicher. Die Kampagnen-Tags (utm_*), die verweisende Website und die Einstiegsseite Ihres ersten Besuchs. Bei der Registrierung werden sie in Ihren eigenen Kontodatensatz übernommen, damit die Kampagne, die Sie gebracht hat, gezählt werden kann."
+          "purpose": "Lokaler Speicher. Beim ersten erfassten Besuch können Kampagnenparameter (utm_source, utm_medium, utm_campaign, utm_content), die verweisende Website, das Adressmuster der Einstiegsseite und der Erfassungszeitpunkt gespeichert werden. Kampagnendaten können in ein neues Konto übernommen werden. Anhand des Zeitpunkts prüfen wir, ob der Besuch vor der Registrierung lag."
         },
         {
           "name": "Sitzungskennung (lm.pilot.session)",
-          "purpose": "Tab-Speicher, wird beim Schließen des Tabs entfernt. Eine zufällige Kennung, die mit jedem Messereignis gesendet wird, damit die Schritte in einem Tab zusammen gezählt werden können."
+          "purpose": "Tab-Speicher, wird beim Schließen des Tabs entfernt. Eine zufällige Kennung ordnet Messereignisse im Browser demselben Tab zu."
         },
         {
-          "name": "Aktivitätsmarker (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
-          "purpose": "Browserspeicher. Der letzte Tag, an dem Sie aktiv waren, und ein Marker, dass eine Registrierung läuft."
+          "name": "Aktivitätsmarker (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
+          "purpose": "Der lokale Speicher enthält den letzten aktiven Tag und für jedes Konto einen Marker. Er zeigt, ob die Registrierung abschließend geprüft wurde (gezählt oder nicht zählbar) oder die Prüfung noch aussteht. Der Name enthält einen aus der Kontokennung berechneten Hashwert. Er lässt sich dem Konto zuordnen. Bis zu 30 Tage nach Abschluss der Ersteinrichtung können wir eine fehlende Registrierung bei einem späteren Besuch nachträglich erfassen. Wir zählen jedes Konto einmal. Die Frist gilt für die Prüfung."
         },
         {
-          "name": "Einmal-Zählmarker (lm.funnel.*)",
-          "purpose": "Tab-Speicher. Verhindert, dass dasselbe Messereignis doppelt gezählt wird."
+          "name": "Einmal-Zählmarker (lm.funnel.login_succeeded, lm.funnel.landing_fired, lm.funnel.<event>)",
+          "purpose": "Tab-Speicher. Verhindert, dass dasselbe Messereignis, etwa ein Seitenaufruf (lm.funnel.pricing_viewed.pricing), doppelt gezählt wird."
         }
       ],
-      "analyticsBasis": "Eine Ablehnung oder ein Widerruf entfernt diese Einträge sofort von diesem Gerät; wenn Sie angemeldet sind, wird auch die bei Ihrem Konto gespeicherte Kampagne gelöscht. Die Messung selbst beruht auf unserem berechtigten Interesse an der Verbesserung des Produkts (Art. 6 Abs. 1 lit. f DSGVO), und Sie können ihr wie in der Datenschutzerklärung beschrieben widersprechen."
+      "analyticsBasis": "Lokale Analyseeinträge haben kein automatisches Ablaufdatum. Einträge im Tab bleiben bis zum Schließen des Tabs erhalten. Sie können beide vorher löschen. Bei Ablehnung oder Widerruf entfernen wir die zugänglichen Analyseeinträge aus diesem Browser und dem aktuellen Tab. Wenn Sie angemeldet sind, fordern wir außerdem den Server auf, die Kampagnendaten aus Ihrem Konto zu entfernen. Wir verarbeiten Analysedaten aus Ihrem Browser nur mit Ihrer ausdrücklichen Einwilligung. Sie können Ihre Einwilligung jederzeit widerrufen."
     },
     "requestContact": "Um eine Frage zu stellen oder einen Antrag zu Ihren Daten zu stellen, kontaktieren Sie uns — ein Mensch wird ihn prüfen.",
     "related": "Verwandte Seiten",
@@ -6953,14 +6987,16 @@
         "includes": "{count, plural, one {Enthält # zusammengeführte Projektzeile — ihre Nachweise stehen hier.} other {Enthält # zusammengeführte Projektzeilen — ihre Nachweise stehen hier.}}"
       },
       "teams": {
-        "title": "Teams in diesem Projekt",
+        "title": "Wer in diesem Projekt arbeitet",
         "members": "{n, plural, one {# Person} other {# Personen}}",
         "personTeam": "Team: {team}",
         "unnamed": "Team ohne Namen",
         "unnamedMember": "Mitglied",
         "noMembers": "Derzeit keine Mitglieder.",
         "unavailable": "Die Teams konnten nicht geladen werden. Bitte erneut versuchen.",
-        "manage": "Teams ändern"
+        "manage": "Teams ändern",
+        "kindTeam": "Team",
+        "individual": "Einzeln zugewiesen"
       },
       "organizationLink": "Geschichte und Projekte der Organisation"
     },
@@ -7798,6 +7834,31 @@
       "failed": "Nicht aufgelöst: Eine Mitgliedschaft konnte nicht beendet werden. Es wurde nichts geändert.",
       "historyTitle": "{count, plural, one {# aufgelöste Brigade} other {# aufgelöste Brigaden}}",
       "historyLine": "aufgelöst am {date}"
+    },
+    "structure": {
+      "title": "Teamstruktur",
+      "scopeNote": "Zeigt die Teams, die Sie verwalten, und die aktiven Personen des Unternehmens.",
+      "kindTeam": "Team",
+      "teamEmpty": "Noch keine Mitglieder.",
+      "company": "Unternehmen",
+      "teamsCount": "{count, plural, one {Team} other {Teams}}",
+      "noTeams": "Noch keine Teams.",
+      "outside": "In keinem Team",
+      "outsideCapped": "Grundlage sind die ersten {count} Personen der Liste – weitere Personen sind hier möglicherweise nicht aufgeführt.",
+      "outsideIncomplete": "Die per Einladung beigetretenen Personen konnten nicht gelesen werden – die Liste ist möglicherweise unvollständig.",
+      "ownerRoot": "Ihre Teams",
+      "ownerScopeNote": "Teams sind keinem einzelnen Unternehmen zugeordnet und werden daher als Ihre eigenen angezeigt, nicht unter {company}."
+    },
+    "addSearch": "Personen suchen",
+    "addSearchNone": "Keine Treffer.",
+    "removeMember": {
+      "label": "Entfernen",
+      "question": "{name} aus diesem Team entfernen? Der Arbeitsverlauf bleibt. Ist das Team in einem Projekt, gehört die Person über das Team nicht mehr dazu.",
+      "confirm": "Ja, entfernen",
+      "cancel": "Abbrechen",
+      "done": "Aus dem Team entfernt.",
+      "notAllowed": "Sie können dieses Mitglied nicht entfernen.",
+      "failed": "Entfernen fehlgeschlagen. Bitte erneut versuchen."
     }
   },
   "teamEnquiries": {
@@ -7999,14 +8060,14 @@
     "campaigns": {
       "title": "Kampagne → Stelle → Konto",
       "empty": "In diesem Zeitfenster gibt es noch keine Ereignisse mit Kampagnenkennung.",
-      "help": "First-Touch utm_campaign × utm_content im selben Zeitfenster und mit derselben Populationsfilterung. Das sind Ereigniszahlen, keine eindeutigen Besucher — eine spätere Spalte ist keine Teilmenge einer früheren, daher ist ein Verhältnis zwischen zwei Spalten keine Conversion. Höchstens 25 Zeilen nach Aufrufen; nicht gekennzeichneter (organischer) Verkehr wird nicht gelistet. Die Interesse-Spalte wird serverseitig gesendet, wo keine Kampagne verfügbar ist, und bleibt daher konstruktionsbedingt 0 — das ist eine fehlende Messung, keine gemessene Null. Die vier Spalten nach der Registrierung zählen Ereignisse, nicht Personen (Journaleinträge sind jeder gespeicherte Eintrag, nicht der erste), und nur für Konten, deren eigener Datensatz die Kampagne trägt: Registrierungen mit erlaubter Analyse, Google-Registrierungen erst ab 2026-11-03. Besucher, die die Analyse abgelehnt haben, sind in dieser Tabelle gar nicht enthalten.",
+      "help": "First-Touch utm_campaign × utm_content im selben Zeitfenster und mit derselben Populationsfilterung. Das sind Ereigniszahlen, keine eindeutigen Besucher (abgeschlossene Registrierungen werden einmal pro Konto gezählt) — eine spätere Spalte ist keine Teilmenge einer früheren, daher ist ein Verhältnis zwischen zwei Spalten keine Conversion. Höchstens 25 Zeilen nach Aufrufen; nicht gekennzeichneter (organischer) Verkehr wird nicht gelistet. Die Interesse-Spalte wird serverseitig gesendet, wo keine Kampagne verfügbar ist, und bleibt daher konstruktionsbedingt 0 — das ist eine fehlende Messung, keine gemessene Null. Die vier Spalten nach der Registrierung zählen Ereignisse, nicht Personen (Journaleinträge sind jeder gespeicherte Eintrag, nicht der erste), und nur für Konten, deren eigener Datensatz die Kampagne trägt: Registrierungen mit erlaubter Analyse, Google-Registrierungen erst ab 2026-11-03. Besucher, die die Analyse abgelehnt haben, sind in dieser Tabelle gar nicht enthalten.",
       "col": {
         "campaign": "Kampagne / Variante",
         "landing": "Aufrufe",
         "jobOpened": "Stelle geöffnet",
         "ctaClicked": "CTA geklickt",
         "registrationStarted": "Registrierung gestartet",
-        "signupCompleted": "Konto erstellt",
+        "registrationCompleted": "Abgeschlossene Registrierungen",
         "returnedToJob": "Zurück zur Stelle",
         "compared": "Verglichen",
         "interest": "Interesse",
@@ -8664,7 +8725,7 @@
       "not_found": "Das Dokument wurde nicht gefunden.",
       "limit_reached": "Das Limit der Dokumentenliste wurde erreicht.",
       "version_limit_reached": "Dieses Dokument hat sein Versionslimit erreicht.",
-      "storage_quota_exceeded": "Das Speicherlimit Ihrer Organisation (2 GB) ist erreicht. Entfernen Sie alte Dateien oder wenden Sie sich an den Support, bevor Sie weitere hochladen.",
+      "storage_quota_exceeded": "Der Dateispeicher Ihrer Organisation ist ausgeschöpft, daher wurde diese Datei nicht hochgeladen. Bereits Gespeichertes wurde nicht entfernt. Entfernen Sie alte Dateien oder wählen Sie einen größeren Tarif.",
       "path_mismatch": "Der Upload konnte nicht überprüft werden — nichts wurde gespeichert. Bitte erneut versuchen.",
       "file_too_large": "Die Datei ist größer als 5 MB — nichts wurde gespeichert.",
       "unsupported_type": "Dieser Dateityp wird nicht unterstützt — verwenden Sie PDF, Word oder ein Foto.",
@@ -8825,7 +8886,7 @@
     "proofRole": "Bestätigt von (Rolle)",
     "proofEmpty": "Noch keine bestätigten Einträge.",
     "generatedAt": "Erstellt",
-    "notWorker": "Der Lebenslauf-Export ist für Arbeitskraft-Profile verfügbar — er wird aus dem Arbeitsjournal und bestätigten Fähigkeiten erstellt.",
+    "notWorker": "Ihr persönlicher Datensatz konnte nicht geöffnet werden, daher kann der Lebenslauf derzeit nicht angezeigt werden. Versuchen Sie es später erneut oder schreiben Sie dem Support, wenn sich nichts ändert.",
     "unavailable": "Ihr Lebenslauf konnte gerade nicht gelesen werden. Versuchen Sie es gleich noch einmal.",
     "summaryTitle": "Berufliches Profil",
     "facts": {
@@ -9606,7 +9667,7 @@
   },
   "planBoundary": {
     "title": "Was jeder Plan umfasst",
-    "subcopy": "Auf dieser Seite kann nichts gekauft werden, und es wird keine Karte verlangt. Der bezahlte Plan wird gezeigt, damit Sie wissen, was er umfasst.",
+    "subcopy": "Auf dieser Seite kann nichts gekauft werden, und es wird keine Karte verlangt. Die bezahlten Pläne werden gezeigt, damit Sie wissen, was jeder umfasst.",
     "note": "Die Pläne beschreiben den Umfang, keine aktive Abrechnung. Auf dieser Seite wird nichts berechnet.",
     "plans": {
       "free_worker": "Arbeitskraft (kostenlos)",
@@ -9614,7 +9675,9 @@
       "company_pilot": "START",
       "agency_pilot": "Eigener Agenturplan (nicht angeboten)",
       "admin_internal": "Admin / Intern",
-      "free_organization": "Organisation (kostenlos)"
+      "free_organization": "Organisation (kostenlos)",
+      "company_business": "BUSINESS",
+      "company_premium": "PREMIUM"
     },
     "access": {
       "free": "Kostenlos",
@@ -9634,7 +9697,7 @@
     },
     "readiness": {
       "draft_pricing": "Kein Preis hier ist endgültig, und es kann noch nichts gekauft werden.",
-      "owner_confirmed": "Der bezahlte Plan kann nicht gekauft werden, bis die Online-Zahlung geöffnet ist."
+      "owner_confirmed": "Die bezahlten Pläne können nicht gekauft werden, bis die Online-Zahlung geöffnet ist."
     },
     "featuresLabel": "Enthält",
     "limitValue": "bis zu {count}, sobald bezahlte Pläne starten",
@@ -9660,6 +9723,10 @@
       "booking_requests": "Buchungsanfragen",
       "communication": "Nachrichten",
       "team_matching": "Team-Matching",
+      "organization_users": "Nutzer der Organisation",
+      "organization_people": "Verwaltete Personen",
+      "organization_projects": "Projekte",
+      "organization_storage_gb": "Dateispeicher (GB)",
       "agency_multi_company": "Verwaltung mehrerer Unternehmen",
       "worker_pool": "Arbeitskräftepool",
       "doc_readiness_tracking": "Verfolgung der Dokumentenbereitschaft",
@@ -9886,7 +9953,9 @@
     "body": "Der Stripe-Testmodus ist aktiv. Diese Buttons öffnen einen TEST-Checkout — kein echtes Geld, keine echte Abbuchung. Verwenden Sie nur Stripe-Testkarten.",
     "start": "Test-Checkout starten",
     "starting": "Wird gestartet…",
-    "error": "Konnte nicht gestartet werden"
+    "error": "Konnte nicht gestartet werden",
+    "openForOtherPlan": "Eine Zahlung für einen anderen Plan ist bereits offen. Sie können sie abschließen, sonst läuft sie innerhalb von {minutes} Minuten ab; danach können Sie diesen Plan wählen.",
+    "openByColleague": "Jemand aus Ihrem Unternehmen hat die Zahlung für diesen Tarif bereits geöffnet. Sie kann abgeschlossen werden oder läuft innerhalb von {minutes} Minuten ab; danach können Sie bestellen."
   },
   "adminLmc": {
     "title": "LMC-Hauptbuch",
@@ -10172,6 +10241,13 @@
       "source": "Quelle",
       "rule": "Regel",
       "window": "Zeitraum"
+    },
+    "rules": {
+      "signupCompletedAccounts": "Konten, deren erste abgeschlossene Registrierung (signup_completed) im Zeitraum liegt, jeweils einmal gezählt",
+      "onboardingCompleted": "Konten, deren Onboarding im Zeitraum abgeschlossen wurde (onboarded_at; serverseitig erfasst, nicht von der Einwilligung abhängig; synthetische Testkonten ausgenommen)",
+      "signupUnknownLegacy": "UNBEKANNT, bis Migration 20261208190000 angewendet ist: der aktuelle Leser zählt Rohereignisse, keine abgeschlossenen Registrierungen",
+      "signupUnknownDefinition": "UNBEKANNT: die Antwort nennt eine unbekannte Definition von signup_completed",
+      "signupArrivalsLegacy": "Alter Leser: rohe signup_completed-Ereignisse (Ankünfte im Onboarding, Wiederholungen eingeschlossen), keine abgeschlossenen Registrierungen"
     },
     "signals": {
       "title": "Alarmregeln",
@@ -11548,6 +11624,34 @@
     }
   },
   "accountBilling": {
+    "ordersClosed": "Neue kostenpflichtige Bestellungen und Tarifwechsel sind noch nicht möglich: Die Bedingungen für kostenpflichtige Dienste sind noch nicht veröffentlicht. Es wird nichts berechnet.",
+    "invoices": {
+      "title": "Rechnungen",
+      "billingOff": "Solange Zahlungen für diese Organisation ausgeschaltet sind, werden keine Rechnungen angezeigt.",
+      "noCustomer": "Für diese Organisation wurde kein verknüpftes Zahlungskonto gefunden.",
+      "unknown": "Die Rechnungen konnten gerade nicht vom Zahlungsanbieter gelesen werden. Das heißt nicht, dass es keine gibt — bitte später erneut versuchen.",
+      "empty": "In den verknüpften Zahlungskonten wurden keine Rechnungen für diese Organisation gefunden.",
+      "incomplete": "Diese Liste ist möglicherweise unvollständig: Nicht jede Rechnung konnte vom Zahlungsanbieter gelesen werden.",
+      "number": "Rechnungsnummer",
+      "noNumber": "Rechnung ohne Nummer",
+      "date": "Datum",
+      "period": "Zeitraum",
+      "oneTime": "Einmalzahlung",
+      "excludingVat": "Betrag ohne USt.",
+      "vat": "USt.",
+      "total": "Gesamt",
+      "notReported": "nicht angegeben",
+      "view": "Rechnung ansehen",
+      "pdf": "PDF herunterladen",
+      "opensStripe": "Stripe öffnet sich in einem neuen Tab",
+      "status": {
+        "paid": "Bezahlt",
+        "open": "Zahlung ausstehend",
+        "void": "Storniert",
+        "uncollectible": "Uneinbringlich"
+      },
+      "coverage": "Angezeigt werden Rechnungen aus verknüpften Zahlungskonten. Nach einem Wechsel des Zahlers können frühere Rechnungen fehlen."
+    },
     "title": "Abrechnung & Abonnement",
     "testBadge": "Keine echten Abbuchungen",
     "returned": {
@@ -11593,7 +11697,8 @@
       "title": "Plan „START“",
       "cta": "Plan „START“ aktivieren",
       "note": "Sie werden zu Stripe Checkout weitergeleitet; das Abonnement ist an diese Organisation gebunden.",
-      "chargedToday": "Keine kostenlose Testphase: Der erste Monat wird heute im Stripe Checkout berechnet, danach monatlich bis zur Kündigung. Stripe zeigt vor der Zahlung den genauen Betrag inklusive MwSt."
+      "chargedToday": "Keine kostenlose Testphase: Der erste Monat wird heute im Stripe Checkout berechnet, danach monatlich bis zur Kündigung. Stripe zeigt vor der Zahlung den genauen Betrag.",
+      "ctaPlan": "Tarif {plan} aktivieren"
     },
     "tax": {
       "lastPayment": "USt. der letzten Zahlung",
@@ -11608,6 +11713,18 @@
         "unknown": "Prüfergebnis nicht erhalten"
       },
       "invoice": "Rechnung öffnen"
+    },
+    "change": {
+      "title": "Tarif wechseln",
+      "upgrade": "Auf {plan} upgraden",
+      "downgrade": "Zum Periodenende zu {plan} wechseln",
+      "working": "Wird gewechselt…",
+      "error": "Der Tarif konnte nicht gewechselt werden",
+      "note": "Ein Upgrade gilt sofort; Stripe setzt die anteilige Differenz für den Rest der Periode auf Ihre nächste Rechnung. Ein kleinerer Tarif gilt ab dem Ende der bezahlten Periode. Nichts, was Sie erfasst haben, wird gelöscht.",
+      "doneNow": "Tarif gewechselt. Er erscheint hier, sobald der Zahlungsanbieter ihn bestätigt.",
+      "donePeriodEnd": "Der Wechsel ist zum Ende der laufenden Periode geplant.",
+      "keep": "Bei {plan} bleiben (storniert einen geplanten Wechsel zu einem kleineren Tarif)",
+      "kept": "Der geplante Wechsel ist storniert. Ihr aktueller Tarif läuft weiter."
     }
   },
   "accountPlan": {
@@ -11849,6 +11966,8 @@
       "plan": "Geplante Arbeit"
     },
     "sourceNotes": {
+      "bookingError": "Buchungen konnten gerade nicht geladen werden. Der Plan ist möglicherweise unvollständig.",
+      "planError": "Geplante Arbeit konnte gerade nicht geladen werden. Der Plan ist möglicherweise unvollständig.",
       "taskError": "Aufgaben konnten gerade nicht geladen werden. Der Rest des Plans wird normal angezeigt.",
       "projectError": "Projekte konnten gerade nicht geladen werden. Der Rest des Plans wird normal angezeigt.",
       "journalError": "Journaleinträge konnten gerade nicht geladen werden. Der restliche Plan wird normal angezeigt.",
@@ -12037,7 +12156,8 @@
       }
     },
     "skills": {
-      "title": "Fehlende Fähigkeiten"
+      "title": "Fehlende Fähigkeiten",
+      "unknownTitle": "Abdeckung der Fähigkeiten unbekannt"
     },
     "action": {
       "title": "Empfohlener nächster Schritt",
@@ -12835,6 +12955,7 @@
       "notices": {
         "accepted": "Einladung angenommen.",
         "already_accepted": "Diese Einladung wurde bereits angenommen.",
+        "same_partner_already_accepted": "Sie haben bereits eine Vermittlung dieses Partners angenommen.",
         "expired": "Diese Einladung ist abgelaufen.",
         "revoked": "Diese Einladung wurde widerrufen.",
         "declined": "Einladung abgelehnt.",
@@ -13050,6 +13171,7 @@
       "notices": {
         "not_enabled": "Derzeit nicht verfügbar.",
         "already_accepted": "Bereits angenommen.",
+        "same_partner_already_accepted": "Sie haben bereits eine Vermittlung dieses Partners angenommen.",
         "expired": "Diese Einladung ist abgelaufen.",
         "revoked": "Diese Einladung wurde widerrufen.",
         "declined": "Einladung abgelehnt.",
@@ -13211,6 +13333,10 @@
       "planWork": "Angenommenes Angebot ansehen",
       "reviewOthers": "Weitere Kandidaten prüfen",
       "assignToProject": "Einem Projekt zuweisen"
+    },
+    "recheck": {
+      "withdrew": "Diese Person hat sich von diesem Bedarf zurückgezogen. Es wurde nichts gesendet.",
+      "interestUnread": "Gemeldetes Interesse konnte gerade nicht gelesen werden, daher wurde nichts gesendet. Versuchen Sie es gleich noch einmal."
     }
   },
   "agencyClients": {
@@ -13299,7 +13425,8 @@
     "getLink": "Link holen",
     "newLink": "Neuer Link",
     "messageButton": "Nachricht",
-    "deliveryAccepted": "Zugestellt — der Kunde hat die Einladung angenommen und bestätigt die Verbindung nun auf seiner Partnerseite."
+    "deliveryAccepted": "Zugestellt — der Kunde hat die Einladung angenommen und bestätigt die Verbindung nun auf seiner Partnerseite.",
+    "openNeedClient": "Auftraggeber aus einem offenen Bedarf (hat Ihren Kandidaten gewählt)"
   },
   "clientBridge": {
     "title": "Personalagenturen",
@@ -13392,6 +13519,9 @@
       "edit": "Bearbeiten",
       "cancel": "Abbrechen",
       "remove": "Entfernen",
+      "editNamed": "{name} bearbeiten",
+      "removeNamed": "{name} entfernen",
+      "removeQuestion": "„{name}“ aus der Ausbildung entfernen?",
       "empty": "Noch keine Ausbildungseinträge.",
       "notEnabled": "Derzeit nicht verfügbar.",
       "error": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
@@ -14404,6 +14534,30 @@
         "respondTeamOffer": {
           "label": "Auf das Angebot eines Teams oder Unternehmens antworten",
           "description": "Einem für Ihren Bedarf angebotenen Team oder Unternehmen grundsätzlich zustimmen oder es ablehnen."
+        },
+        "offerOrganization": {
+          "label": "Unsere Organisation für einen Bedarf anbieten",
+          "description": "Bieten Sie Ihre Organisation als Lieferant oder Subunternehmer für einen offenen Bedarf einer anderen Organisation an."
+        },
+        "proposeOfferTerms": {
+          "label": "Konditionen vorschlagen",
+          "description": "Schlagen Sie die nächste Version der Konditionen eines Angebots vor; die andere Seite kann zustimmen oder selbst einen Vorschlag machen."
+        },
+        "withdrawTeamOffer": {
+          "label": "Unser Angebot zurückziehen",
+          "description": "Ziehen Sie ein Angebot zurück, das Ihre Organisation für den Bedarf einer anderen Organisation abgegeben hat."
+        },
+        "confirmOfferTerms": {
+          "label": "Bedingungen des Angebots bestätigen",
+          "description": "Bestätigen Sie die neueste Version der Bedingungen; bestätigen beide Seiten, gelten sie als vereinbart."
+        },
+        "nameOfferCrew": {
+          "label": "Team für ein Angebot benennen",
+          "description": "Benennen Sie, welches Ihrer Teams die Arbeit eines angenommenen Angebots ausführt."
+        },
+        "startOfferWork": {
+          "label": "Arbeit aus einem Angebot beginnen",
+          "description": "Fügen Sie das Team des Anbieters einem Ihrer Projekte oder einem neuen hinzu, sobald beide Seiten die Bedingungen bestätigt haben."
         }
       },
       "education": {
@@ -14596,7 +14750,8 @@
         "errorConflict": "Dieser Wert weicht bereits ab. Öffnen Sie den erweiterten Modus zum Ersetzen.",
         "errorOpenNeedLimitUpgrade": "Der kostenlose Plan dieser Organisation erlaubt 1 aktive Position. Schließen Sie eine oder aktivieren Sie den Plan „START“ (95 €/Monat) im Organisationskonto.",
         "errorOpenNeedLimitIndividual": "Diese Organisation hat die Grenze für aktive Positionen ihres Plans erreicht. Nichts wurde belastet oder geändert. Kontaktieren Sie uns.",
-        "errorCountryRequired": "Geben Sie das Land des Ortes an (Name oder Code, z. B. Schweden oder SE)."
+        "errorCountryRequired": "Geben Sie das Land des Ortes an (Name oder Code, z. B. Schweden oder SE).",
+        "errorIntentDirectionConflict": "Dies beschreibt einen Bedarf: Legen Sie ihn als Bedarf (Arbeitskräfte suchen) an, nicht als Angebot. Ein Angebot ist nur für eine Organisation, die eigene Leute oder Teams anbietet. Es wurde nichts erstellt."
       },
       "urgency": {
         "flexible": "Flexibel",
@@ -15124,7 +15279,7 @@
       "cvStateSubstantive": "Sie haben bereits einen Lebenslauf. Berufserfahrung: {work}. Fähigkeiten: {skills}, davon bestätigt: {confirmed}. Bestätigte Arbeitsnachweise: {proof}. Es wurde nichts hochgeladen und nichts geändert — öffnen und ansehen.",
       "cvStateStarted": "Ihr Lebenslauf wurde begonnen, enthält aber noch keine Berufserfahrung und keine bestätigte Arbeit. Derzeit enthält er: Fähigkeiten {skills}, Ausbildungen {education}, Zertifikate {certificates}, Sprachen {languages}.",
       "cvStateEmpty": "Sie haben noch keinen Lebenslauf — der Eintrag ist leer. Ich kann ihn aus einer vorhandenen Datei oder aus Ihrem Profil erstellen.",
-      "cvStateNotWorker": "Es gibt noch keinen persönlichen Arbeitseintrag, daher ist kein Lebenslauf vorhanden. Er entsteht, sobald Sie Ihren persönlichen Bereich starten.",
+      "cvStateNotWorker": "Ihr persönlicher Datensatz konnte nicht geöffnet werden, daher kann der Lebenslauf derzeit nicht angezeigt werden. Versuchen Sie es später erneut oder schreiben Sie dem Support, wenn sich nichts ändert.",
       "cvStateUnreadable": "Ihr Lebenslauf konnte gerade nicht gelesen werden — das ist ein Fehler auf unserer Seite, kein leerer Lebenslauf. Es wurde nichts geändert. Bitte gleich noch einmal versuchen.",
       "capIntroPerson": "Das ist Ihr eigener Bereich. Am nützlichsten ist gerade:",
       "capIntroEmployer": "Sie arbeiten als Arbeitgeber. Am nützlichsten ist gerade:",
@@ -15380,14 +15535,15 @@
       "whatChangedUnavailable": "Ich konnte gerade nicht prüfen, was sich geändert hat. Ihre Einträge sind sicher – versuchen Sie es gleich erneut oder öffnen Sie das Journal.",
       "planIntro": "{count, plural, one {Das ist # Schritt.} other {Das sind # Schritte, der Reihe nach. Hier ist der erste — tippen Sie auf den nächsten, wenn Sie so weit sind.}}",
       "planNextOffer": "Nächster Schritt:",
-      "planStep": "Schritt {n} von {count}"
+      "planStep": "Schritt {n} von {count}",
+      "agencyClientOpenNeed": "ein Auftraggeber, der Ihren Kandidaten bei einem offenen Bedarf gewählt hat"
     },
     "worklog": {
       "understood": "So habe ich es verstanden — speichern?",
       "loading": "Wird geladen…",
       "noContext": "Um Arbeitszeit zu erfassen, brauchen Sie zuerst einen Arbeitskontext (Organisation oder Projekt). Richten Sie einen ein und kommen Sie zurück.",
       "noContextCta": "Arbeitskontext einrichten",
-      "noWorker": "Kein Arbeitnehmerprofil gefunden. Aktivieren Sie die Arbeitnehmerrolle in den Kontoeinstellungen.",
+      "noWorker": "Ihr persönlicher Datensatz konnte nicht geöffnet werden, daher kann derzeit keine Arbeit erfasst werden. Versuchen Sie es später erneut oder schreiben Sie dem Support, wenn sich nichts ändert.",
       "notAuthed": "Sitzung beendet. Bitte melden Sie sich erneut an.",
       "labelDate": "Datum",
       "labelTime": "Zeit",
@@ -17157,7 +17313,8 @@
       "refresh": "Aus dem Journal aktualisieren",
       "submit": "Zur Freigabe einreichen",
       "sync": "Status aktualisieren",
-      "exportCsv": "CSV herunterladen"
+      "exportCsv": "CSV herunterladen",
+      "exportXlsx": "Excel herunterladen"
     },
     "org": {
       "title": "Stundenzettel des Teams",
@@ -17837,6 +17994,14 @@
       "not_found": "Nicht gefunden.",
       "limit_reached": "Hier steht bereits zu viel.",
       "error": "Etwas ist schiefgelaufen. Es wurde nichts gespeichert."
+    },
+    "skills": {
+      "supports": "Fähigkeit, die dieser Kurs unterstützt: {skills}",
+      "note": "Ein Vorschlag aus einem abgeschlossenen Kurs, keine bestätigte Fähigkeit. Sie entscheiden, ob Sie sie hinzufügen.",
+      "managerNote": "Ein Vorschlag aus einem abgeschlossenen Kurs, keine bestätigte Fähigkeit.",
+      "openMine": "Meine Fähigkeiten öffnen",
+      "choose": "Fähigkeit, die dieser Kurs unterstützt",
+      "link": "Fähigkeit verknüpfen"
     }
   },
   "developmentReviews": {
@@ -18925,7 +19090,60 @@
         "needs_migration": "Derzeit nicht verfügbar"
       }
     },
-    "openHistory": "Historie öffnen"
+    "openHistory": "Historie öffnen",
+    "historyClaim": {
+      "title": "Verlaufs-Links für ehemalige Mitarbeitende",
+      "intro": "Eine Person, die hier nicht mehr arbeitet, kann die über sie erfasste Arbeit übernehmen. Geben Sie die E-Mail-Adresse ein, die sie nutzt: Der Link funktioniert nur für diese Adresse. Sie bestätigen, wer ihn geöffnet hat, und die Person nimmt die Einträge in ihrem eigenen Profil an.",
+      "none": "Es sind keine Verlaufs-Links offen.",
+      "unavailable": "Die Verlaufs-Links konnten nicht geladen werden. Bitte erneut versuchen.",
+      "waiting": "Wartet auf Ihre Antwort",
+      "open": "Link übergeben",
+      "openHint": "Diesen Link hat noch niemand geöffnet.",
+      "came": "{name} ({email}) hat den Link geöffnet und sagt, dieser Eintrag gehöre ihr oder ihm.",
+      "approve": "Ja, dieselbe Person",
+      "reject": "Nein, jemand anderes",
+      "revoke": "Link zurückziehen",
+      "noteLabel": "Notiz (optional)",
+      "notePlaceholder": "Woran Sie die Person erkannt haben",
+      "approved": "Angeboten. Die Person nimmt es nun im eigenen Profil an oder lehnt ab.",
+      "rejected": "Abgelehnt. Am Eintrag hat sich nichts geändert.",
+      "revoked": "Der Link funktioniert nicht mehr.",
+      "expires": "Gültig bis {date}.",
+      "offer": "Verlaufs-Link geben",
+      "offering": "Wird vorbereitet…",
+      "created": "Link bereit. Senden Sie ihn an diese Adresse.",
+      "linkLabel": "Einmaliger Verlaufs-Link",
+      "onceOnly": "Wird einmal gezeigt und funktioniert einmal.",
+      "unlink": {
+        "open": "Angebot zurückziehen",
+        "reasonLabel": "Grund",
+        "reasonPlaceholder": "Warum diese Verknüpfung falsch ist",
+        "confirm": "Zurückziehen",
+        "cancel": "Abbrechen",
+        "done": "Zurückgezogen. Die Person wird informiert.",
+        "note": "Von der Person angenommene Einträge bleiben in ihrer Historie. Nur ein noch nicht angenommenes Angebot kann zurückgezogen werden.",
+        "reasonRequired": "Bitte geben Sie einen Grund an.",
+        "notLinked": "Diese Person ist nicht verknüpft.",
+        "personConfirmed": "Die Person hat diese Einträge angenommen. Sie sind Teil ihrer Arbeitshistorie, und nur sie kann sie entfernen."
+      },
+      "errors": {
+        "auth": "Bitte melden Sie sich erneut an.",
+        "invalid": "An der Anfrage stimmte etwas nicht.",
+        "notFound": "Nicht gefunden.",
+        "notAwaitingDecision": "Dieser Link wartet auf keine Antwort.",
+        "cannotDecideOwn": "Sie können Ihren eigenen Link nicht beantworten.",
+        "noLongerPossible": "Das ist nicht mehr möglich. Prüfen Sie den Eintrag.",
+        "alreadyOnRoster": "Diese Person steht bereits auf der Liste.",
+        "notLive": "Dieser Link ist nicht mehr offen.",
+        "needsMigration": "Diese Funktion ist noch nicht verfügbar.",
+        "error": "Es hat nicht geklappt. Bitte erneut versuchen.",
+        "alreadyLinked": "Dieser Eintrag ist bereits verknüpft.",
+        "awaitingDecision": "Den vorherigen Link hat bereits jemand geöffnet. Antworten Sie zuerst dort.",
+        "rateLimited": "Zu viele Links für heute. Versuchen Sie es morgen.",
+        "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein."
+      },
+      "recipientLabel": "Ihre E-Mail-Adresse"
+    }
   },
   "peopleImport": {
     "alreadyThere": "{count} stehen bereits auf Ihrer Liste",
@@ -19156,6 +19374,15 @@
       "needsAgency": {
         "title": "Ihr Angebot und der Bedarf des Marktes",
         "subtitle": "Welche Personen oder Teams Sie anbieten, was Sie bereits veröffentlicht haben und wo das Matching stattfindet."
+      },
+      "needsSides": {
+        "heading": "Was möchten Sie tun?",
+        "needDoor": "Bedarf veröffentlichen",
+        "needNote": "Arbeitskräfte oder ein Subunternehmer, die Ihre Organisation sucht.",
+        "offerDoor": "Kapazität anbieten",
+        "offerNote": "Personen oder Teams, die Ihre Organisation stellen kann.",
+        "boardDoor": "Offene Bedarfe, auf die Sie anbieten können",
+        "boardNote": "Bedarfe anderer Organisationen an Arbeitskräften oder Subunternehmern. Bieten Sie Ihre Organisation als Lieferant an."
       }
     },
     "needsAgency": "Angebot"
@@ -19951,8 +20178,7 @@
       "heading": "Ihre Angebote",
       "none": "Noch keine Angebote.",
       "withdraw": "Zurückziehen",
-      "message": "Dem Auftraggeber schreiben",
-      "orgNext": "Der Auftraggeber hat grundsätzlich zugestimmt (kein Vertrag). Die Arbeit aus einem Firmenangebot über die Plattform zu starten ist noch nicht verfügbar: Klären Sie die Details und die ausführenden Personen im Gespräch."
+      "message": "Dem Auftraggeber schreiben"
     },
     "status": {
       "offered": "Wartet auf Antwort",
@@ -19992,7 +20218,29 @@
       "terms_limit_reached": "Dieses Angebot hat bereits 50 Versionen.",
       "terms_await_other_side": "Das sind Ihre eigenen Bedingungen — die andere Seite antwortet.",
       "organization_offer_not_a_unit": "Ein Unternehmensangebot wird nicht als Team zugewiesen; klären Sie die Personen im Gespräch.",
-      "terms_changed": "Die andere Seite hat gerade neue Bedingungen vorgeschlagen. Prüfen Sie die neueste Version und antworten Sie dann."
+      "terms_changed": "Die andere Seite hat gerade neue Bedingungen vorgeschlagen. Prüfen Sie die neueste Version und antworten Sie dann.",
+      "no_company": "Öffnen Sie zuerst den Unternehmensbereich.",
+      "unit_has_no_members": "Diese Kolonne hat keine aktiven Mitglieder.",
+      "already_started": "Die Arbeit zu diesem Angebot wurde bereits in einem anderen Projekt begonnen.",
+      "unit_not_of_company": "Diese Kolonne hat kein Mitglied auf der Personenliste des anbietenden Unternehmens.",
+      "terms_not_agreed": "Zuerst müssen beide Seiten dieselben Bedingungen bestätigen.",
+      "unit_not_named": "Das Unternehmen hat seine Kolonne noch nicht benannt.",
+      "unit_not_yours": "Diese Kolonne gehört nicht zu Ihrer eigenen Organisation.",
+      "not_an_organization_offer": "Nur ein Unternehmensangebot benennt eine Kolonne.",
+      "terms_missing": "Es gibt noch keine Bedingungen zu bestätigen.",
+      "project_not_created": "Das Projekt konnte nicht angelegt werden.",
+      "invalid_title": "Der Projektname braucht 2 bis 120 Zeichen.",
+      "worker_not_discoverable": "Diese Person hat nicht gewählt, für Unternehmen sichtbar zu sein. Sie kann das in ihren Datenschutzeinstellungen einschalten.",
+      "candidate_not_open": "Dieser Kandidat kann nicht mehr gewählt werden.",
+      "candidate_not_available": "Dieser Kandidat ist nicht mehr verfügbar.",
+      "client_company_unknown": "Das Unternehmen des Bedarfs konnte nicht bestimmt werden.",
+      "worker_not_on_roster": "Diese Person ist nicht in Ihrem aktiven Bestand.",
+      "candidate_already_selected": "Der Kunde hat diesen Kandidaten bereits gewählt.",
+      "connection_conflict": "Die Verbindung mit dieser Agentur hat sich inzwischen geändert. Laden Sie neu und versuchen Sie es erneut.",
+      "candidate_limit_reached": "Auf einem Angebot können höchstens 10 Kandidaten vorgeschlagen werden.",
+      "not_an_agency_offer": "Nur das Angebot einer Personalagentur kann Kandidaten nennen.",
+      "worker_declined": "Diese Person hat gebeten, für diesen Bedarf nicht vorgeschlagen zu werden.",
+      "not_need_owner": "Nur die Person, die diesen Bedarf veröffentlicht hat, kann einen Kandidaten wählen."
     },
     "received": {
       "title": "Für diesen Bedarf angebotene Teams",
@@ -20034,6 +20282,7 @@
       "note": "Hinweis des Teams",
       "noteCompany": "Hinweis des Unternehmens",
       "accept": "Grundsätzlich zustimmen",
+      "readTermsFirst": "Die andere Seite hat Bedingungen gesendet (Version {version}). Lesen Sie sie hier und drücken Sie zum Zustimmen noch einmal auf die Schaltfläche.",
       "decline": "Ablehnen",
       "noProjects": "Sie haben noch kein offenes Projekt, dem Sie das Team zuweisen können.",
       "assignIntro": "Grundsätzlich vereinbart (kein Vertrag). Wenn die Bedingungen geklärt sind, weisen Sie das Team einem Ihrer Projekte zu.",
@@ -20053,7 +20302,7 @@
       "message": "Dem Team schreiben",
       "messageCompany": "Dem Unternehmen schreiben",
       "kindOrganization": "Unternehmensangebot",
-      "orgNext": "Grundsätzlich vereinbart (kein Vertrag). Die Arbeit aus einem Firmenangebot über die Plattform zu starten ist noch nicht verfügbar: Klären Sie die Details und die ausführenden Personen im Gespräch."
+      "orgNext": "Grundsätzlich zugestimmt (kein Vertrag). Als Nächstes: Bedingungen unten vereinbaren und beidseitig bestätigen; das Unternehmen benennt seine Kolonne; dann beginnt die Arbeit in einem Projekt."
     },
     "orgHeading": "Unser Unternehmen für einen offenen Bedarf anbieten",
     "orgIntro": "Bieten Sie Ihr Unternehmen selbst an — Ihre Leute, Ihre Leistung oder als Subunternehmer — für einen offenen Bedarf. Kein Team muss zuerst angelegt werden.",
@@ -20079,19 +20328,112 @@
       "start": "Beginn",
       "end": "Ende",
       "scope": "Leistungsumfang",
-      "conditions": "Bedingungen",
+      "conditions": "Bedingungen und Verantwortlichkeiten",
       "agree": "Version {version} zustimmen",
       "agreeNote": "Zustimmung heißt grundsätzlich vereinbart — kein unterschriebener Vertrag.",
       "agreed": "Grundsätzlich vereinbart.",
       "proposeFirst": "Bedingungen vorschlagen",
       "proposeNext": "Geänderte Bedingungen vorschlagen (neue Version)",
       "propose": "Bedingungen senden",
-      "proposed": "Version {version} gesendet."
+      "proposed": "Version {version} gesendet.",
+      "place": "Arbeitsort",
+      "placePlaceholder": "z. B. Vilnius, Žirmūnų g. 1, Baustelle des Kunden",
+      "confirm": "Version {version} bestätigen",
+      "confirmedMine": "Bestätigt. Warten auf die andere Seite.",
+      "confirmNeedsTerms": "Schlagen Sie hier die Bedingungen vor. Danach bestätigen beide Seiten dieselbe Version.",
+      "confirmNote": "Beide Seiten bestätigen dieselbe Version. Damit werden die vereinbarten Bedingungen festgehalten; das ist keine Unterschrift und begründet für sich keinen Vertrag.",
+      "otherNotConfirmed": "die andere Seite hat sie noch nicht bestätigt",
+      "otherConfirmed": "die andere Seite hat sie bestätigt",
+      "confirmedByYou": "Sie haben Version {version} bestätigt",
+      "agreedBoth": "Von beiden Seiten vereinbart: Version {version}",
+      "notConfirmedByYou": "Sie haben Version {version} noch nicht bestätigt"
     },
     "threadContext": "Zum Angebot: {subject}",
     "messageAbout": "Betrifft Angebot: {subject}",
     "threadContextShared": "Alle Angebote zwischen Ihnen werden in diesem einen Gespräch besprochen; es wurde für das obige geöffnet.",
-    "profileDisclosure": "Der Inhaber des Bedarfs sieht das Berufsprofil Ihrer Organisation und die Größe der Kolonne. Lebensläufe und Kontaktdaten der Mitglieder werden nicht geteilt."
+    "profileDisclosure": "Der Inhaber des Bedarfs sieht das Berufsprofil Ihrer Organisation und die Größe der Kolonne. Lebensläufe und Kontaktdaten der Mitglieder werden nicht geteilt.",
+    "progress": {
+      "heading": "Weg zum Arbeitsbeginn",
+      "loading": "Wird geladen…",
+      "notYet": "Dieser Schritt ist hier noch nicht offen.",
+      "agreed": "Bedingungen von beiden Seiten bestätigt (Version {version}).",
+      "noTerms": "Noch keine Bedingungen: schlagen Sie sie unter Bedingungen und Verhandlung vor.",
+      "waitingOther": "Sie haben Version {version} bestätigt. Warten auf die andere Seite.",
+      "waitingYou": "Version {version} wartet auf Ihre Bestätigung.",
+      "crew": "Kolonne: {name}, {count, plural, one {# Person} other {# Personen}}",
+      "crewNotNamedSupplier": "Benennen Sie die Kolonne, die diese Arbeit ausführt.",
+      "crewNotNamedReceiver": "Das Unternehmen hat seine Kolonne noch nicht benannt.",
+      "noCrews": "Noch keine Kolonne benennbar: Eine Kolonne braucht mindestens ein Mitglied, das auf der Personenliste Ihres Unternehmens steht.",
+      "createCrew": "Legen Sie eine auf der Seite Personen an",
+      "crewLabel": "Kolonne",
+      "crewPlaceholder": "Kolonne wählen",
+      "crewSubmit": "Diese Kolonne benennen",
+      "crewNamed": "Kolonne benannt.",
+      "crewNamedReconfirm": "Kolonne benannt. Die Bedingungen waren für eine andere Kolonne bestätigt, daher bestätigen beide Seiten sie erneut.",
+      "startNeeds": "Die Arbeit kann beginnen, wenn beide Seiten die Bedingungen bestätigt haben und das Unternehmen seine Kolonne benannt hat.",
+      "startIntro": "Beide Seiten haben die Bedingungen bestätigt, und das Team ist benannt. Wählen Sie eines Ihrer Projekte oder legen Sie ein neues an: Das Team wird hinzugefügt, und die Arbeit beginnt dort.",
+      "projectsUnread": "Ihre Projekte konnten gerade nicht gelesen werden. Sie können ein neues anlegen.",
+      "projectLabel": "Projekt",
+      "projectNew": "Neues Projekt anlegen",
+      "startSubmitExisting": "Arbeit in diesem Projekt beginnen",
+      "openProject": "Projekt öffnen",
+      "titleLabel": "Projektname",
+      "startSubmit": "Projekt anlegen und Arbeit beginnen",
+      "titleInvalid": "Der Projektname braucht 2 bis 120 Zeichen.",
+      "startedReceiver": "Die Arbeit hat begonnen: die Kolonne ist in Ihrem Projekt.",
+      "startedSupplier": "Die Arbeit hat begonnen: Ihre Kolonne ist im Projekt des Kunden."
+    },
+    "mine": {
+      "heading": "Agenturen haben Sie vorgeschlagen",
+      "intro": "Eine Agentur, in deren Bestand Sie sind, hat Sie ohne Namen für den Bedarf eines Unternehmens vorgeschlagen. Das Unternehmen sieht Ihren Namen nur, wenn es Sie wählt und Sie die Buchung annehmen. Sie können bitten, für einen Bedarf nicht vorgeschlagen zu werden.",
+      "role": "für: {role}",
+      "since": "vorgeschlagen am {date}",
+      "withdraw": "Mich hierfür nicht vorschlagen",
+      "withdrawn": "Sie werden für diesen Bedarf nicht vorgeschlagen."
+    },
+    "candidates": {
+      "heading": "Vorgeschlagene Kandidaten",
+      "introSupplier": "Schlagen Sie bestimmte Personen aus Ihrem Bestand vor. Vorgeschlagen werden können nur Personen, die für Unternehmen sichtbar sein wollen, und jede sieht auf ihrer Seite Buchungen, dass Sie sie vorgeschlagen haben. Der Auftraggeber sieht jede Person ohne Namen: Erfahrung, Land, Verfügbarkeit, Sprachen und Fähigkeiten. Der Name wird erst angezeigt, wenn der Auftraggeber die Person wählt und sie zusagt.",
+      "introReceiver": "Personen, die diese Agentur vorschlägt, ohne Namen oder Kontaktdaten. Wenn Sie eine wählen, geht eine Buchungsanfrage an diese Person; der Name wird gezeigt, sobald sie zustimmt. Sie verhandeln mit der Agentur.",
+      "experience": "Erfahrung",
+      "years": "{count, plural, one {# Jahr} other {# Jahre}}",
+      "country": "Arbeitet in",
+      "availability": "Verfügbarkeit",
+      "availableFrom": "ab {date}",
+      "availabilityValue": {
+        "available": "verfügbar",
+        "busy": "ausgelastet",
+        "unavailable": "nicht verfügbar",
+        "unknown": "nicht angegeben"
+      },
+      "languages": "Sprachen",
+      "skills": "Fähigkeiten",
+      "confirmed": "bestätigt",
+      "status": {
+        "offered": "Vorgeschlagen",
+        "withdrawn": "Zurückgezogen",
+        "selected": "Vom Kunden gewählt"
+      },
+      "booking": {
+        "proposed": "Buchungsanfrage gesendet, wartet auf die Person",
+        "accepted": "Die Person hat zugestimmt",
+        "declined": "Die Person hat abgelehnt",
+        "withdrawn": "Buchung zurückgezogen",
+        "expired": "Buchung abgelaufen"
+      },
+      "withdraw": "Zurückziehen",
+      "withdrawn": "Kandidat zurückgezogen.",
+      "selectNote": "Die Wahl verbindet Ihr Unternehmen mit dieser Agentur, die dann den Namen Ihres Unternehmens sieht: eine dauerhafte Verbindung, die Sie auf der Seite Partner beenden können. Außerdem geht eine Buchungsanfrage an diese Person. Es ist kein Vertrag.",
+      "noteLabel": "Nachricht an die Person (optional)",
+      "select": "Diesen Kandidaten wählen",
+      "selected": "Buchungsanfrage gesendet. Die Person entscheidet.",
+      "noRoster": "In Ihrem Bestand ist noch niemand.",
+      "addLabel": "Person aus Ihrem Bestand",
+      "addPlaceholder": "Person wählen",
+      "add": "Diese Person vorschlagen",
+      "added": "Kandidat vorgeschlagen.",
+      "unavailable": "Nicht mehr verfügbar: nicht in Ihrem Bestand oder nicht für Unternehmen sichtbar"
+    }
   },
   "teamAssignment": {
     "title": "Teams in diesem Projekt",
@@ -20819,30 +21161,6 @@
     "notAllowed": "Das kann der Inhaber oder eine Führungskraft der Organisation tun.",
     "notSameWork": "Diese Einträge passen nicht mehr zusammen — laden Sie die Seite neu."
   },
-  "pilotPass": {
-    "title": "Plan „START“ — {days}-Tage-Pilot für 1 €",
-    "intro": "Zahlen Sie einmal 1 €, und Ihre Organisation erhält {days} Tage lang den kostenpflichtigen Plan „START“. Was er gegenüber dem kostenlosen Plan hinzufügt: kein Limit für gleichzeitig offene Stellen und Personalbedarfe (im kostenlosen Plan eine). Nachrichten, Kandidatenübersichten, Teamauswahl und Buchungen bleiben wie im kostenlosen Plan verfügbar.",
-    "terms": "Einmalzahlung. Nichts verlängert sich und nichts wird erneut belastet: Nach {days} Tagen endet der Plan von selbst, und die Organisation kehrt zum kostenlosen Plan zurück. Der Plan erscheint unten, sobald Stripe die Zahlung bestätigt.",
-    "pay": "1 € bezahlen — {days}-Tage-Pilot",
-    "status": {
-      "pilot_pass_disabled": "Der Pilot wird derzeit nicht angeboten.",
-      "unauthenticated": "Melden Sie sich an, um den Pilot zu starten.",
-      "no_organization": "Wählen Sie zuerst den Arbeitsbereich Ihrer Organisation.",
-      "not_billing_authority": "Nur wer die Zahlungen dieser Organisation verwaltet, kann den Pilot starten.",
-      "billing_not_active": "Für diese Organisation sind keine Zahlungen verfügbar.",
-      "plan_active": "Ihre Organisation hat bereits einen aktiven Plan.",
-      "checkout_failed": "Stripe hat keine Zahlungsseite erstellt. Es wurde nichts belastet; versuchen Sie es später erneut."
-    },
-    "result": {
-      "paid": "Stripe hat die Zahlung erhalten. Der Plan wird aktiv, sobald die Bestätigung eintrifft — laden Sie die Seite gleich neu, falls er noch nicht angezeigt wird.",
-      "cancelled": "Zahlung abgebrochen — es wurde nichts belastet."
-    },
-    "elsewhere": "Wählen Sie {organization} in der Arbeitsbereichsauswahl oben auf der Seite — der Pilot wird im Arbeitsbereich dieser Organisation gestartet.",
-    "invite": {
-      "line": "Zahlen Sie einmal 1 € für {days} Tage des kostenpflichtigen Plans „START“. Nichts verlängert sich.",
-      "cta": "Pilot öffnen"
-    }
-  },
   "marketLifecycle": {
     "actions": {
       "publish": "Veröffentlichen",
@@ -20944,9 +21262,9 @@
     },
     "control": {
       "title": "Nutzungsmessung und Kampagnenzuordnung",
-      "granted": "Sie haben zugestimmt. Sie können jederzeit widerrufen; die Einträge werden dann von diesem Gerät entfernt.",
-      "refused": "Sie haben abgelehnt. Auf diesem Gerät wird für die Messung nichts gespeichert.",
-      "undecided": "Sie haben noch nicht gewählt, daher wird für die Messung nichts gespeichert.",
+      "granted": "Sie haben der Messung zugestimmt. Sie können Ihre Einwilligung jederzeit widerrufen.",
+      "refused": "Sie haben die Messung in diesem Browser abgelehnt.",
+      "undecided": "Es liegt keine gültige Entscheidung vor. Die Messung in diesem Browser ist ausgeschaltet.",
       "allow": "Erlauben",
       "refuse": "Ablehnen"
     }
@@ -21102,5 +21420,46 @@
     "notFound": "Dienstleistung nicht gefunden",
     "notFoundHint": "Diese Dienstleistung ist nicht mehr öffentlich verfügbar.",
     "allCountries": "Alle Länder"
+  },
+  "historyClaim": {
+    "title": "Arbeitshistorie von einer Organisation",
+    "organization": "{name} hat Einträge über Ihre Arbeit dort.",
+    "explain": "Wenn Sie fortfahren und die Organisation bestätigt, dass Sie es sind, erscheinen diese Einträge in Ihrem Profil. Sie entscheiden, ob Sie sie annehmen. Angenommen sind sie Teil Ihrer Arbeitshistorie, und nur Sie können sie entfernen. Zugang zu anderen Daten der Organisation erhalten Sie nicht.",
+    "disclosure": "{name} sieht Ihren Namen und Ihre E-Mail-Adresse, um zu bestätigen, dass Sie es sind.",
+    "redeem": "Das bin ich",
+    "redeeming": "Wird gesendet…",
+    "redeemedTitle": "An die Organisation gesendet",
+    "redeemedHint": "Die Organisation bestätigt, dass Sie es sind. Danach erscheinen die Einträge in Ihrem Profil, wo Sie sie annehmen oder ablehnen.",
+    "waitingForOrganization": "Die Organisation prüft, ob Sie es sind.",
+    "rejectedByOrganization": "Die Organisation hat nicht bestätigt, dass Sie es sind. Wenn das ein Irrtum ist, wenden Sie sich direkt an sie.",
+    "unavailable": "Dieser Link funktioniert nicht mehr. Er wurde vielleicht schon verwendet, zurückgezogen oder ist abgelaufen.",
+    "unnamedOrganization": "Eine Organisation",
+    "errors": {
+      "auth": "Bitte melden Sie sich erneut an.",
+      "unavailable": "Dieser Link funktioniert nicht mehr.",
+      "emailNotVerified": "Bestätigen Sie zuerst Ihre E-Mail-Adresse und öffnen Sie den Link dann erneut.",
+      "creatorCannotRedeem": "Diesen Link haben Sie erstellt, er ist also nicht für Sie.",
+      "noWorkerProfile": "Richten Sie zuerst Ihr Profil fertig ein und öffnen Sie den Link dann erneut.",
+      "alreadyOnRoster": "Sie stehen bereits auf der Liste dieser Organisation.",
+      "rateLimited": "Zu viele Versuche heute. Versuchen Sie es morgen.",
+      "needsMigration": "Diese Funktion ist noch nicht verfügbar.",
+      "error": "Es hat nicht geklappt. Bitte erneut versuchen.",
+      "wrongAccount": "Dieser Link wurde für eine andere E-Mail-Adresse erstellt. Melden Sie sich mit der Adresse an, die Sie der Organisation genannt haben."
+    },
+    "wrongAccount": "Dieser Link wurde für eine andere E-Mail-Adresse erstellt. Melden Sie sich mit der Adresse an, die Sie der Organisation genannt haben."
+  },
+  "planCaps": {
+    "usersReached": "Der Plan dieser Organisation erlaubt bis zu {limit} Nutzer, und {used} sind bereits aktiv oder eingeladen. Es wurde keine Einladung gesendet, und niemand wurde entfernt. Um mehr hinzuzufügen, wählen Sie einen größeren Plan.",
+    "usersAcceptReached": "Im Plan dieser Organisation ist gerade kein Nutzerplatz frei (Grenze: {limit}). Nichts hat sich geändert: Die Einladung wartet weiter. Die Organisation kann einen Platz freigeben oder einen größeren Plan wählen.",
+    "peopleReached": "Der Plan dieser Organisation erlaubt bis zu {limit} Personen, und es sind bereits {used}. Niemand wurde hinzugefügt, und niemand wurde entfernt. Um mehr hinzuzufügen, wählen Sie einen größeren Plan.",
+    "peopleBatchReached": "Der Plan dieser Organisation erlaubt bis zu {limit} Personen, und es sind bereits {used}, daher passt diese Liste nicht. Nichts wurde importiert, und niemand wurde entfernt. Importieren Sie weniger Personen oder wählen Sie einen größeren Plan.",
+    "projectsReached": "Der Plan dieser Organisation erlaubt bis zu {limit} offene Projekte, und es sind bereits {used}. Es wurde kein Projekt angelegt, und bestehende Projekte bleiben unverändert. Schließen Sie eines ab oder wählen Sie einen größeren Plan.",
+    "generic": "Der Plan dieser Organisation hat hier seine Grenze erreicht. Nichts wurde hinzugefügt, und nichts Bestehendes wurde entfernt. Um mehr hinzuzufügen, wählen Sie einen größeren Plan."
+  },
+  "paidTermsConsent": {
+    "terms": "Ich akzeptiere die Bedingungen für kostenpflichtige Leistungen (Version {version}).",
+    "termsLink": "Bedingungen lesen",
+    "business": "Ich bin berechtigt, diese Organisation zu verpflichten, die als Unternehmen kauft, nicht als Verbraucher.",
+    "required": "Bitte beide Kästchen ankreuzen, um zur Zahlung zu gelangen."
   }
 }

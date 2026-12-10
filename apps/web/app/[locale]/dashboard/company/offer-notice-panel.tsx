@@ -3,6 +3,8 @@ import { getTranslations } from "next-intl/server";
 import { OfferDecisionButtons } from "@/components/app/offer-decision-buttons";
 import { PageBack } from "@/components/app/premium/page-back";
 import { PageTitle } from "@/components/app/premium/page-title";
+import { OfferProgressPanel } from "@/components/app/offer-progress-panel";
+import { TeamOfferTerms } from "@/components/app/team-offer-terms";
 import { TeamOffersReceived } from "@/components/app/team-offers-received";
 import { Card } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Notice";
@@ -14,6 +16,7 @@ import {
 } from "@/lib/company/offer-notice-read";
 import { resolveDemandTitle } from "@/lib/demand/sanitize-demand-title";
 import { listManagedProjects } from "@/lib/projects/projects";
+import { linkedWorkspaceNotice } from "@/lib/navigation/linked-workspace-notice";
 import { anonymizedToken } from "@/lib/scouting/scout-safe-view";
 import { anonymizedWorkerLabel } from "@/lib/visibility/worker-profile-visibility";
 import { offerDecisionLabels } from "./scouting/pending-received-offers";
@@ -27,13 +30,15 @@ async function demandTitle(value: string) {
 }
 
 export async function OfferNoticePanel({
-  employer, surface, rawKind, rawOfferId, rawRequestId, backLabel,
+  employer, surface, rawKind, rawOfferId, rawRequestId, rawOrganizationId, backLabel,
 }: {
   employer: EmployerCompanyContext | null;
   surface: "scouting" | "people" | "partners";
   rawKind: unknown;
   rawOfferId: unknown;
   rawRequestId?: unknown;
+  /** `?org=`: the organization the notice was sent for (workspace-href.ts). */
+  rawOrganizationId?: unknown;
   backLabel: string;
 }) {
   const offerId = offerNoticeId(rawOfferId);
@@ -93,14 +98,28 @@ export async function OfferNoticePanel({
   } else if (result?.kind === "sent-team" || result?.kind === "sent-candidate") {
     const summary = result.kind === "sent-team" ? result.summary : undefined;
     const label = result.kind === "sent-team" ? tTeam(`status.${result.status}`) : tCandidate(`status.${result.status}`);
-    content = (
+    const row = (
       <Card compact className="flex flex-wrap items-center gap-3" data-testid="supplier-offer-notice-row" data-status={result.status}>
         {summary?.roleText ? <span className="text-sm font-semibold">{summary.roleText}</span> : null}
         {summary?.companyName && (result.status === "accepted" || result.status === "assigned") ? <span className="text-sm">{summary.companyName}</span> : null}
         <StatusChip variant="neutral">{label}</StatusChip>
       </Card>
     );
+    // The notice is about the offer's terms or its next step: the supplier
+    // reads and answers it here, on the same panels its offer list shows.
+    content = result.kind === "sent-team" && offerId && (result.status === "offered" || result.status === "accepted") ? (
+      <div className="flex flex-col gap-3">
+        {row}
+        <TeamOfferTerms offerId={offerId} offerStatus={result.status} canAgree />
+        <OfferProgressPanel offerId={offerId} side="supplier" />
+      </div>
+    ) : row;
   }
+  // Not readable here, and the notice named ANOTHER of the person's
+  // workspaces: the record lives there. Say so and offer that workspace,
+  // never "not enabled" (audit 2026-12-04 P2).
+  const elsewhere = content || result?.kind === "unavailable" ? null
+    : await linkedWorkspaceNotice(rawOrganizationId, { testId: "offer-notice-workspace" });
   const unavailable = result?.kind === "unavailable" || (employer?.kind === "unavailable" && employer.reason === "error");
   const tWaiting = unavailable ? await getTranslations("homeRegions.waiting") : null;
   return (
@@ -109,7 +128,7 @@ export async function OfferNoticePanel({
         <PageBack href={`/dashboard/company/${surface}`} prefetch={false}>{backLabel}</PageBack>
         <PageTitle>{title}</PageTitle>
       </header>
-      {content ?? <Notice tone="warning">{tWaiting ? tWaiting("unknown") : tTeam("refusal.needs_migration")}</Notice>}
+      {content ?? elsewhere ?? <Notice tone="warning">{tWaiting ? tWaiting("unknown") : tTeam("refusal.needs_migration")}</Notice>}
     </div>
   );
 }

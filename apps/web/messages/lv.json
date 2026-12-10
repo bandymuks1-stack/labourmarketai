@@ -24,7 +24,8 @@
     "interestWaiting": "{count, plural, zero {# cilvēku gaida atbildi} one {# cilvēks gaida atbildi} other {# cilvēki gaida atbildi}}",
     "untitledInquiry": "Pieprasījums bez nosaukuma",
     "supplyHeading": "Jūsu piedāvātā kapacitāte",
-    "supplyNote": "Šie ir cilvēki, kurus jūs tirgum norādījāt kā PIEEJAMUS, nevis tie, kurus meklējat. Tie ir saglabāti un redzami jums. Darba devēji pagaidām nevar meklēt piedāvāto kapacitāti, tāpēc par tiem vēl neviens nav sazinājies.",
+    "supplyNote": "Šie ir cilvēki, kurus jūs tirgum norādījāt kā PIEEJAMUS, nevis tie, kurus meklējat. Pēc nosūtīšanas darba devēji redz darba veidu, valsti, cilvēku skaitu un laiku, bet ne jūsu nosaukumu, tāpēc tur ar jums sazināties nevar. Lai piedāvātu savu organizāciju konkrētai vajadzībai, atveriet vajadzību sarakstu.",
+    "supplyBoardDoor": "Atvērtās vajadzības, kurām varat pieteikties",
     "capacityNeeded": "Nepieciešami {count}",
     "capacityInterested": "{count} ieinteresēti"
   },
@@ -409,10 +410,17 @@
         "event_team_offer_answered": "Uz jūsu komandas piedāvājumu ir atbildēts",
         "event_team_offer_answered_accepted": "Jūsu komandas piedāvājums ir pieņemts",
         "event_team_offer_answered_declined": "Jūsu komandas piedāvājums ir noraidīts",
+        "event_team_offer_terms_proposed": "Piedāvājumam ierosināti jauni nosacījumi",
+        "event_team_offer_terms_confirmed": "Otra puse apstiprināja piedāvājuma nosacījumus",
+        "event_team_offer_terms_agreed": "Abas puses apstiprināja piedāvājuma nosacījumus",
+        "event_team_offer_crew_changed": "Piedāvājumā mainīta brigāde. Apstipriniet nosacījumus vēlreiz",
+        "event_team_offer_withdrawn": "Piedāvājums jūsu vajadzībai ir atsaukts",
         "event_candidate_offer_received": "Aģentūra piedāvāja kandidātu jūsu vajadzībai",
         "event_candidate_offer_answered": "Uz jūsu piedāvāto kandidātu ir atbildēts",
         "event_candidate_offer_answered_accepted": "Jūsu piedāvātais kandidāts ir pieņemts",
-        "event_candidate_offer_answered_declined": "Jūsu piedāvātais kandidāts ir noraidīts"
+        "event_candidate_offer_answered_declined": "Jūsu piedāvātais kandidāts ir noraidīts",
+        "event_history_link_ended": "Organizācija atsauca piedāvājumu pārņemt jūsu ierakstīto darbu",
+        "event_history_link_withdrawn": "Cilvēks noņēma jūsu organizācijas ierakstus no savas darba vēstures"
       },
       "email": {
         "open": "Atvērt LabourMarket.ai:",
@@ -1008,8 +1016,8 @@
     "eyebrow": "Cenas",
     "faq": [
       {
-        "q": "Kāpēc pašlaik tikai viens maksas plāns?",
-        "a": "Katra organizācija — darba devējs, personāla nodrošinātājs, darbuzņēmējs vai mācību iestāde — saņem to pašu produktu. Atšķiras tikai mērogs: 1 aktīva pozīcija bez maksas, bet par 95 €/mēn. — bez noteikta aktīvo pozīciju ierobežojuma."
+        "q": "Ar ko plāni atšķiras?",
+        "a": "Katra organizācija — darba devējs, personāla nodrošinātājs, darbuzņēmējs vai mācību iestāde — saņem to pašu produktu. Plāni atšķiras pēc mēroga: bezmaksas plāns ir darba sākšanai; START (95 €/mēn.) nav noteikta aktīvo pozīciju ierobežojuma; BUSINESS (495 €/mēn.) dod lielāku mērogu; PREMIUM (995 €/mēn.) dod lielāko mērogu un prioritāru atbalstu. Ko ietver katrs plāns, parādīts tā kartītē. Aģentūras rīki darbinieku piedāvāšanai saviem klientiem ir iekļauti katrā plānā, arī bezmaksas plānā, bez klientu skaita ierobežojuma."
       },
       {
         "q": "Vai bezmaksas līmenis paliks bezmaksas?",
@@ -1021,7 +1029,7 @@
       },
       {
         "q": "Vai aktīvajām pozīcijām ir ierobežojums?",
-        "a": "Bezmaksas plānā ir 1 aktīva pozīcija. Plānam „START” nav noteikta aktīvo pozīciju ierobežojuma. Joprojām darbojas ierastā aizsardzība pret ļaunprātīgu izmantošanu, piemēram, pieprasījumu biežuma ierobežojumi."
+        "a": "Bezmaksas plānā ir 1 aktīva pozīcija. Plāniem START, BUSINESS un PREMIUM nav noteikta aktīvo pozīciju ierobežojuma. Joprojām darbojas ierastā aizsardzība pret ļaunprātīgu izmantošanu, piemēram, pieprasījumu biežuma ierobežojumi."
       }
     ],
     "faqTitle": "Biežāk uzdotie jautājumi par cenām",
@@ -1045,7 +1053,9 @@
           "Bez noteikta aktīvo pozīciju ierobežojuma",
           "Viss no bezmaksas plāna — darbības mērogā",
           "Jebkura veida organizācijai",
-          "Projektu vadība, atskaites un CSV eksports"
+          "5 lietotāji, 10 atvērti projekti, līdz 50 cilvēkiem",
+          "5 GB failiem",
+          "Atbalsts e-pastā, līdz 30 minūtēm mēnesī"
         ]
       },
       "enterprise": {
@@ -1066,6 +1076,28 @@
           "Atbilstības īsais saraksts un saziņa ar kandidātiem",
           "Rezervācijas, projekti, norādījumi",
           "Darba apstiprināšana no darba devēja puses"
+        ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "Augošiem uzņēmumiem un aģentūrām, kas strādā klientiem",
+        "features": [
+          "Nav fiksēta aktīvo pozīciju limita",
+          "Viss, kas plānā START, lielākā mērogā",
+          "25 lietotāji, 100 atvērti projekti, līdz 500 cilvēkiem",
+          "50 GB failiem",
+          "Atbalsts: 2,5 stundas mēnesī, ieskaitot ieviešanu"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "Lieliem uzņēmumiem un aģentūrām, kas platformu lieto katru dienu",
+        "features": [
+          "Nav fiksēta aktīvo pozīciju limita",
+          "Viss, kas plānā BUSINESS, lielākajā mērogā",
+          "100 lietotāji, 1000 atvērti projekti, līdz 2000 cilvēkiem",
+          "150 GB failiem",
+          "Prioritārs atbalsts: 3 stundas mēnesī ar norīkotu kontaktpersonu; jūsu pieprasījumi tiek izskatīti pirms parastajiem"
         ]
       }
     },
@@ -1833,7 +1865,7 @@
     "proofEmpty": "Apstiprinātu ierakstu vēl nav.",
     "generatedAt": "Izveidots",
     "verifyNote": "Apstiprinājumus var pārbaudīt platformā.",
-    "notWorker": "CV eksports ir pieejams darbinieka profilam — to veido no darba žurnāla un apstiprinātām prasmēm.",
+    "notWorker": "Jūsu personīgo ierakstu neizdevās atvērt, tāpēc CV pašlaik nevar parādīt. Mēģiniet vēlāk vai rakstiet atbalstam, ja nekas nemainās.",
     "unavailable": "[EN] Your CV could not be read right now. Try again in a moment.",
     "claimFromJournal": "[EN] from work journal",
     "blocks": {
@@ -2154,14 +2186,16 @@
         "includes": "{count, plural, zero {Ietver # apvienotu projekta rindu — ieraksti redzami šeit.} one {Ietver # apvienotu projekta rindu — tās ieraksti redzami šeit.} other {Ietver # apvienotas projekta rindas — to ieraksti redzami šeit.}}"
       },
       "teams": {
-        "title": "Komandas šajā projektā",
+        "title": "Kas strādā šajā projektā",
         "members": "{n, plural, zero {# cilvēku} one {# cilvēks} other {# cilvēki}}",
         "personTeam": "Komanda: {team}",
         "unnamed": "Komanda",
         "unnamedMember": "Dalībnieks",
         "noMembers": "Pašlaik dalībnieku nav.",
         "unavailable": "Komandas neizdevās ielādēt. Mēģiniet vēlreiz.",
-        "manage": "Mainīt komandas"
+        "manage": "Mainīt komandas",
+        "kindTeam": "komanda",
+        "individual": "Piešķirti pa vienam"
       },
       "organizationLink": "Organizācijas vēsture un projekti"
     },
@@ -2642,6 +2676,34 @@
     "open": "Atvērt Waze"
   },
   "accountBilling": {
+    "ordersClosed": "Jauni maksas pasūtījumi un plāna maiņa vēl nav atvērta: maksas pakalpojumu noteikumi vēl nav publicēti. Nekas netiek iekasēts.",
+    "invoices": {
+      "title": "Rēķini",
+      "billingOff": "Rēķini netiek rādīti, kamēr šai organizācijai ir izslēgti maksājumi.",
+      "noCustomer": "Šai organizācijai nav piesaistīts neviens maksājumu konts.",
+      "unknown": "Pašlaik neizdevās saņemt rēķinus no maksājumu pakalpojumu sniedzēja. Tas nenozīmē, ka rēķinu nav. Vēlāk mēģiniet vēlreiz.",
+      "empty": "Piesaistītajos maksājumu kontos šīs organizācijas rēķini netika atrasti.",
+      "incomplete": "Saraksts var būt nepilnīgs. Neizdevās saņemt visus rēķinus.",
+      "number": "Rēķina numurs",
+      "noNumber": "Rēķins bez numura",
+      "date": "Datums",
+      "period": "Periods",
+      "oneTime": "Vienreizējs maksājums",
+      "excludingVat": "Summa bez PVN",
+      "vat": "PVN",
+      "total": "Kopā",
+      "notReported": "nav norādīts",
+      "view": "Skatīt rēķinu",
+      "pdf": "Lejupielādēt PDF",
+      "opensStripe": "atver Stripe jaunā cilnē",
+      "status": {
+        "paid": "Apmaksāts",
+        "open": "Gaida apmaksu",
+        "void": "Anulēts",
+        "uncollectible": "Neatgūstams"
+      },
+      "coverage": "Tiek rādīti tikai piesaistīto maksājumu kontu rēķini. Ja maksātājs ir mainījies, daļa agrāko rēķinu var nebūt pieejama."
+    },
     "tax": {
       "lastPayment": "[EN] VAT on the last payment",
       "total": "[EN] total",
@@ -2655,6 +2717,18 @@
         "unknown": "[EN] check result not received"
       },
       "invoice": "[EN] Open invoice"
+    },
+    "change": {
+      "title": "Mainīt plānu",
+      "upgrade": "Pāriet uz {plan}",
+      "downgrade": "Pāriet uz {plan} perioda beigās",
+      "working": "Mainām…",
+      "error": "Plānu neizdevās mainīt",
+      "note": "Lielāks plāns stājas spēkā uzreiz; Stripe proporcionālo starpību par atlikušo periodu pievieno nākamajam rēķinam. Mazāks plāns stājas spēkā apmaksātā perioda beigās. Nekas no ierakstītā netiek dzēsts.",
+      "doneNow": "Plāns ir mainīts. Tas šeit parādīsies, kad maksājumu pakalpojumu sniedzējs to apstiprinās.",
+      "donePeriodEnd": "Izmaiņas ir ieplānotas pašreizējā perioda beigās.",
+      "keep": "Palikt plānā {plan} (atceļ ieplānoto pāreju uz mazāku plānu)",
+      "kept": "Ieplānotās izmaiņas ir atceltas. Pašreizējais plāns turpinās."
     }
   },
   "structuredDemand": {
@@ -3175,7 +3249,8 @@
       }
     },
     "skills": {
-      "title": "[EN] Missing skills"
+      "title": "[EN] Missing skills",
+      "unknownTitle": "Prasmju pārklājums nav zināms"
     },
     "action": {
       "title": "[EN] Recommended next step",
@@ -4093,7 +4168,8 @@
         "errorConflict": "[EN] This value already differs. Open advanced mode to replace it.",
         "errorOpenNeedLimitUpgrade": "Šīs organizācijas bezmaksas plāns ļauj 1 aktīvu pozīciju. Aizveriet vienu vai aktivizējiet plānu „START” (95 €/mēn.) organizācijas kontā.",
         "errorOpenNeedLimitIndividual": "Šī organizācija ir sasniegusi sava plāna aktīvo pozīciju ierobežojumu. Nekas netika iekasēts vai mainīts. Sazinieties ar mums.",
-        "errorCountryRequired": "Norādiet vietas valsti (nosaukumu vai kodu, piem., Zviedrija vai SE)."
+        "errorCountryRequired": "Norādiet vietas valsti (nosaukumu vai kodu, piem., Zviedrija vai SE).",
+        "errorIntentDirectionConflict": "Tas apraksta vajadzību: izveidojiet to kā vajadzību (darbinieku meklēšana), nevis kā piedāvājumu. Piedāvājums ir tikai organizācijai, kas piedāvā savus cilvēkus vai komandas. Nekas netika izveidots."
       },
       "urgency": {
         "flexible": "Elastīgi",
@@ -4591,14 +4667,15 @@
       "teamOfferThreadFailed": "Šo saraksti nevar atvērt.",
       "whatChangedIntro": "{count, plural, zero {Lūk, # ķēdes no jūsu nesenā darba: ko izdarījāt, kas mainījās, ko tas atvēra.} one {Lūk, # ķēde no jūsu nesenā darba: ko izdarījāt, kas mainījās, ko tas atvēra.} other {Lūk, # ķēdes no jūsu nesenā darba: ko izdarījāt, kas mainījās, ko tas atvēra.}}",
       "whatChangedNone": "Pēdējās 14 dienās no jūsu darba nekas jauns neradās. Kad ierakstīsiet darbu un to apstiprinās, parādīšu, ko tas mainīja.",
-      "whatChangedUnavailable": "Pašlaik neizdevās pārbaudīt, kas mainījās. Jūsu ieraksti ir drošībā — mēģiniet pēc brīža vai atveriet žurnālu."
+      "whatChangedUnavailable": "Pašlaik neizdevās pārbaudīt, kas mainījās. Jūsu ieraksti ir drošībā — mēģiniet pēc brīža vai atveriet žurnālu.",
+      "agencyClientOpenNeed": "pasūtītājs, kurš izvēlējās jūsu kandidātu atvērtā vajadzībā"
     },
     "worklog": {
       "understood": "[EN] Here's what I understood — save it?",
       "loading": "[EN] Loading…",
       "noContext": "[EN] To log work time you first need a work context (an organization or project). Set one up and come back.",
       "noContextCta": "[EN] Set up a work context",
-      "noWorker": "[EN] No worker profile found. Enable the worker role in account settings.",
+      "noWorker": "Jūsu personīgo ierakstu neizdevās atvērt, tāpēc darbu pašlaik nevar pierakstīt. Mēģiniet vēlāk vai rakstiet atbalstam, ja nekas nemainās.",
       "notAuthed": "[EN] Session ended. Please sign in again.",
       "labelDate": "[EN] Date",
       "labelTime": "[EN] Time",
@@ -5589,11 +5666,11 @@
   },
   "profileIdentityNotice": {
     "title": "[EN] This is your person profile",
-    "bodySectionsEmpty": "[EN] Your account currently has an organisation identity only — the person identity has not been added. The person sections below (CV, availability and work preferences, languages, education, achievements, trust signals) belong to this page but are empty, because there is no person data yet. Nothing is filled in automatically.",
-    "bodySectionsHidden": "[EN] Your account currently has an organisation identity only — a person identity does not exist yet. Person sections (CV, availability and work preferences, languages, education, achievements, trust signals) are not shown because there is no person data to show. Nothing is hidden by mistake and nothing was lost.",
+    "bodySectionsEmpty": "Šī lapa ir jūsu neatkarīgi no konta lomas. Savu darba žurnālu un CV varat veidot, nepievienojot darbinieka lomu. Neaizpildītās sadaļas paliek tukšas. Darba devēji, kas meklē cilvēkus, jūsu profilu neatrod, ja vien pats to neieslēdzat.",
+    "bodySectionsHidden": "Šī lapa ir jūsu neatkarīgi no konta lomas, taču jūsu personīgo ierakstu neizdevās atvērt, tāpēc darba žurnāls un CV pašlaik nav redzami. Mēģiniet vēlāk vai rakstiet atbalstam, ja nekas nemainās.",
     "companyProfileHint": "[EN] Your organisation's details live in the company profile.",
     "companyProfileLink": "[EN] Open company profile",
-    "addIdentityHint": "[EN] To also work as a person, add the person identity in the role switcher at the top of the page. Nothing is created or filled in for you automatically."
+    "addIdentityHint": "Darbinieka lomu pievienojiet tikai tad, ja šeit vēlaties arī meklēt darbu. To var izdarīt lomu pārslēgā lapas augšdaļā."
   },
   "approvals": {
     "title": "Apstiprinājumi",
@@ -5868,7 +5945,7 @@
       "not_found": "[EN] That document was not found.",
       "limit_reached": "[EN] The document list limit was reached.",
       "version_limit_reached": "[EN] This document reached its version limit.",
-      "storage_quota_exceeded": "Jūsu organizācijas krātuves limits (2 GB) ir sasniegts. Izdzēsiet vecus failus vai sazinieties ar atbalstu, pirms augšupielādējat vairāk.",
+      "storage_quota_exceeded": "Jūsu organizācijas failu krātuves limits ir izsmelts, tāpēc šis fails netika augšupielādēts. Nekas no jau saglabātā netika dzēsts. Izdzēsiet vecus failus vai izvēlieties lielāku plānu.",
       "path_mismatch": "[EN] The upload could not be verified — nothing was saved. Please try again.",
       "file_too_large": "[EN] The file is larger than 5 MB — nothing was saved.",
       "unsupported_type": "[EN] This file type is not supported — use PDF, Word or a photo.",
@@ -6033,7 +6110,8 @@
       "refresh": "[EN] Refresh from journal",
       "submit": "[EN] Submit for approval",
       "sync": "[EN] Update status",
-      "exportCsv": "[EN] Download CSV"
+      "exportCsv": "[EN] Download CSV",
+      "exportXlsx": "[EN] Download Excel"
     },
     "org": {
       "title": "[EN] Team timesheets",
@@ -6730,6 +6808,14 @@
       "not_found": "[EN] Not found.",
       "limit_reached": "[EN] There is too much here already.",
       "error": "[EN] Something went wrong. Nothing was saved."
+    },
+    "skills": {
+      "supports": "[EN] Skill this course supports: {skills}",
+      "note": "[EN] A suggestion from a finished course, not a confirmed skill. You decide whether to add it.",
+      "managerNote": "[EN] A suggestion from a finished course, not a confirmed skill.",
+      "openMine": "[EN] Open my skills",
+      "choose": "[EN] Skill this course supports",
+      "link": "[EN] Link skill"
     }
   },
   "developmentReviews": {
@@ -8328,9 +8414,9 @@
     },
     "control": {
       "title": "Lietošanas mērīšana un kampaņas piesaiste",
-      "granted": "Jūs atļāvāt. Jūs varat jebkurā laikā atsaukt piekrišanu; tad ieraksti tiek noņemti no šīs ierīces.",
-      "refused": "Jūs atteicāties. Šajā ierīcē mērīšanai nekas netiek glabāts.",
-      "undecided": "Jūs vēl neesat izvēlējušies, tāpēc mērīšanai nekas netiek glabāts.",
+      "granted": "Jūs atļāvāt mērīšanu. Piekrišanu varat atsaukt jebkurā laikā.",
+      "refused": "Jūs atteicāties no mērīšanas šajā pārlūkprogrammā.",
+      "undecided": "Pašlaik nav spēkā esošas izvēles. Mērīšana šajā pārlūkprogrammā ir izslēgta.",
       "allow": "Atļaut",
       "refuse": "Atteikties"
     }
@@ -8464,6 +8550,33 @@
       "error": "[EN] Something went wrong. Please try again."
     }
   },
+  "teamBrigades": {
+    "structure": {
+      "title": "Komandu struktūra",
+      "scopeNote": "Rāda komandas, kuras vadāt, un uzņēmuma aktīvos cilvēkus.",
+      "kindTeam": "komanda",
+      "teamEmpty": "Dalībnieku vēl nav.",
+      "company": "Uzņēmums",
+      "teamsCount": "{count, plural, zero {komandu} one {komanda} other {komandas}}",
+      "noTeams": "Komandu vēl nav.",
+      "outside": "Nav komandā",
+      "outsideCapped": "Pēc pirmajiem {count} cilvēkiem sarakstā – citi cilvēki šeit var nebūt parādīti.",
+      "outsideIncomplete": "Neizdevās nolasīt cilvēkus, kas pievienojās ar ielūgumu, – saraksts var būt nepilnīgs.",
+      "ownerRoot": "Jūsu komandas",
+      "ownerScopeNote": "Komandas nav piesaistītas vienam uzņēmumam, tāpēc tās ir parādītas kā jūsu, nevis zem {company}."
+    },
+    "addSearch": "Meklēt cilvēkus",
+    "addSearchNone": "Neviens neatbilst.",
+    "removeMember": {
+      "label": "Noņemt",
+      "question": "Noņemt {name} no šīs komandas? Darba vēsture paliek. Ja komanda strādā projektā, šis cilvēks tajā caur komandu vairs nepiedalās.",
+      "confirm": "Jā, noņemt",
+      "cancel": "Atcelt",
+      "done": "Noņemts no komandas.",
+      "notAllowed": "Šo dalībnieku nevarat noņemt.",
+      "failed": "Neizdevās noņemt. Mēģiniet vēlreiz."
+    }
+  },
   "publicServices": {
     "title": "[EN] Find personal services",
     "lead": "[EN] Services published by individuals.",
@@ -8517,6 +8630,24 @@
       "errorCountry": "Izvēlieties valsti, kurā atrodas projekta vieta."
     }
   },
+  "network": {
+    "incoming": {
+      "notices": {
+        "same_partner_already_accepted": "Jūs jau esat pieņēmuši šī partnera ieteikumu."
+      }
+    },
+    "invitePage": {
+      "notices": {
+        "same_partner_already_accepted": "Jūs jau esat pieņēmuši šī partnera ieteikumu."
+      }
+    }
+  },
+  "candidatePipeline": {
+    "recheck": {
+      "withdrew": "Šī persona atsauca savu interesi par šo vajadzību. Nekas netika nosūtīts.",
+      "interestUnread": "Paceltās rokas šobrīd neizdevās nolasīt, tāpēc nekas netika nosūtīts. Mēģiniet vēlreiz pēc brīža."
+    }
+  },
   "companyModel": {
     "today": {
       "workspaceChanged": "Jūsu aktīvā darbvieta ir mainījusies. Izvēlieties organizāciju, kurā atvērāt šo paziņojumu.",
@@ -8528,6 +8659,108 @@
     "day": {
       "focusMissing": "Atvērtā rezervācija vairs neaizņem šo dienu.",
       "focusUnread": "Rezervācijas pašlaik neizdevās ielādēt, tāpēc atvērto rezervāciju nevar parādīt."
+    },
+    "sourceNotes": {
+      "bookingError": "Rezervācijas pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs.",
+      "planError": "Plānoto darbu pašlaik neizdevās ielādēt. Plāns var būt nepilnīgs."
     }
+  },
+  "telemetry": {
+    "campaigns": {
+      "col": {
+        "registrationCompleted": "Pabeigtās reģistrācijas"
+      }
+    }
+  },
+  "adminMetrics": {
+    "rules": {
+      "signupCompletedAccounts": "konti, kuru pirmā pabeigtā reģistrācija (signup_completed) ietilpst periodā; katrs konts tiek skaitīts vienu reizi",
+      "onboardingCompleted": "konti, kuru sākotnējā iestatīšana pabeigta periodā (onboarded_at; reģistrē serverī, nav atkarīgs no piekrišanas; sintētiskie testa konti izslēgti)",
+      "signupUnknownLegacy": "NEZINĀMS, līdz tiek piemērota migrācija 20261208190000: pašreizējais lasītājs skaita neapstrādātus notikumus, nevis pabeigtas reģistrācijas",
+      "signupUnknownDefinition": "NEZINĀMS: atbildē norādīta nezināma signup_completed definīcija",
+      "signupArrivalsLegacy": "Vecais lasītājs: neapstrādāti signup_completed notikumi (ierašanās sākotnējā iestatīšanā, ieskaitot atkārtojumus), nevis pabeigtas reģistrācijas"
+    }
+  },
+  "organizationRoster": {
+    "historyClaim": {
+      "title": "Vēstures saites bijušajiem darbiniekiem",
+      "intro": "Cilvēks, kurš šeit vairs nestrādā, var pārņemt par viņu ierakstīto darbu. Ievadiet e-pasta adresi, ko viņš lieto: saite darbojas tikai šai adresei. Jūs apstiprināt, kurš to atvēra, un cilvēks pieņem ierakstus savā profilā.",
+      "none": "[EN] No history links are open.",
+      "unavailable": "[EN] The history links could not be loaded. Try again.",
+      "waiting": "[EN] Waiting for your answer",
+      "open": "[EN] Link handed out",
+      "openHint": "[EN] Nobody has opened this link yet.",
+      "came": "[EN] {name} ({email}) opened the link and says this record is theirs.",
+      "approve": "[EN] Yes, this is the same person",
+      "reject": "[EN] No, this is somebody else",
+      "revoke": "[EN] Take the link back",
+      "noteLabel": "[EN] Note (optional)",
+      "notePlaceholder": "[EN] How you recognised them",
+      "approved": "[EN] Offered to them. They now accept or refuse it on their own profile.",
+      "rejected": "[EN] Rejected. Nothing changed on the record.",
+      "revoked": "[EN] The link no longer works.",
+      "expires": "[EN] Valid until {date}.",
+      "offer": "Dot vēstures saiti",
+      "offering": "[EN] Preparing…",
+      "created": "Saite gatava. Nosūtiet to uz šo adresi.",
+      "linkLabel": "[EN] One-time history link",
+      "onceOnly": "[EN] It is shown once and works once.",
+      "unlink": {
+        "open": "Atsaukt piedāvājumu",
+        "reasonLabel": "[EN] Reason",
+        "reasonPlaceholder": "[EN] Why this link is wrong",
+        "confirm": "Atsaukt",
+        "cancel": "[EN] Cancel",
+        "done": "Atsaukts. Cilvēks tiks informēts.",
+        "note": "Cilvēka pieņemtie ieraksti paliek viņa vēsturē. Atsaukt var tikai vēl nepieņemtu piedāvājumu.",
+        "reasonRequired": "[EN] Please give a reason.",
+        "notLinked": "[EN] This person is not linked.",
+        "personConfirmed": "Cilvēks šos ierakstus ir pieņēmis. Tie ir daļa no viņa darba vēstures, un noņemt tos var tikai viņš."
+      },
+      "errors": {
+        "auth": "[EN] Please sign in again.",
+        "invalid": "[EN] Something was wrong with the request.",
+        "notFound": "[EN] Not found.",
+        "notAwaitingDecision": "[EN] This link is not waiting for an answer.",
+        "cannotDecideOwn": "[EN] You cannot answer your own link.",
+        "noLongerPossible": "[EN] This is no longer possible. Check the record.",
+        "alreadyOnRoster": "[EN] That person is already on this list.",
+        "notLive": "[EN] This link is no longer open.",
+        "needsMigration": "[EN] This function is not available yet.",
+        "error": "[EN] It did not work. Try again.",
+        "alreadyLinked": "[EN] This record is already linked.",
+        "awaitingDecision": "[EN] Somebody has already opened the previous link. Answer them first.",
+        "rateLimited": "[EN] Too many links for today. Try again tomorrow.",
+        "invalidEmail": "Ievadiet derīgu e-pasta adresi."
+      },
+      "recipientLabel": "Viņa e-pasta adrese"
+    }
+  },
+  "historyClaim": {
+    "title": "Darba vēsture no organizācijas",
+    "organization": "{name} ir ieraksti par jūsu tur paveikto darbu.",
+    "explain": "Ja turpināsiet un organizācija apstiprinās, ka tas esat jūs, šie ieraksti parādīsies jūsu profilā. Vai tos pieņemt, izlemjat jūs. Pieņemti tie kļūst par daļu no jūsu darba vēstures, un noņemt tos varat tikai jūs. Piekļuvi citiem organizācijas datiem jūs nesaņemat.",
+    "disclosure": "{name} redzēs jūsu vārdu un e-pasta adresi, lai apstiprinātu, ka tas esat jūs.",
+    "redeem": "Tas esmu es",
+    "redeeming": "[EN] Sending…",
+    "redeemedTitle": "Nosūtīts organizācijai",
+    "redeemedHint": "Organizācija apstiprinās, ka tas esat jūs. Tad ieraksti parādīsies jūsu profilā, kur tos pieņemsiet vai noraidīsiet.",
+    "waitingForOrganization": "Organizācija pārbauda, vai tas esat jūs.",
+    "rejectedByOrganization": "Organizācija neapstiprināja, ka tas esat jūs. Ja tā ir kļūda, sazinieties ar to tieši.",
+    "unavailable": "Šī saite vairs nedarbojas. Tā, iespējams, jau izmantota, atsaukta vai beigusies.",
+    "unnamedOrganization": "Organizācija",
+    "errors": {
+      "auth": "[EN] Please sign in again.",
+      "unavailable": "[EN] This link does not work any more.",
+      "emailNotVerified": "[EN] Confirm your e-mail address first, then open this link again.",
+      "creatorCannotRedeem": "[EN] This link was made by you, so it is not for you.",
+      "noWorkerProfile": "[EN] Finish setting up your profile first, then open this link again.",
+      "alreadyOnRoster": "Jūs jau esat šīs organizācijas sarakstā.",
+      "rateLimited": "[EN] Too many attempts today. Try again tomorrow.",
+      "needsMigration": "[EN] This function is not available yet.",
+      "error": "[EN] It did not work. Try again.",
+      "wrongAccount": "Šī saite izveidota citai e-pasta adresei. Piesakieties ar adresi, ko norādījāt organizācijai."
+    },
+    "wrongAccount": "Šī saite izveidota citai e-pasta adresei. Piesakieties ar adresi, ko norādījāt organizācijai."
   }
 }

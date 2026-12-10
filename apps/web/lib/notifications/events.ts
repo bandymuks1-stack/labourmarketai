@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, createHmac } from "node:crypto";
 
 import { documentNoticeHref } from "@/lib/documents/document-notice-target";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 import { confirmationKeyMaterial } from "@/lib/security/confirmation-key-material";
 
 /**
@@ -147,7 +148,13 @@ export type NotificationEventType =
   | "team_offer_received"
   | "team_offer_answered"
   | "candidate_offer_received"
-  | "candidate_offer_answered";
+  | "candidate_offer_answered"
+  // v13 (20261209200000): a link between an organization's roster record and
+  // a person ended. ENDED: the organization withdrew an offer or an
+  // unconfirmed link, the PERSON hears it. WITHDRAWN: the person withdrew a
+  // confirmed link, the organization's MANAGERS hear it. No name, no hours.
+  | "history_link_ended"
+  | "history_link_withdrawn";
 
 export type NotificationEntityType =
   | "booking_request"
@@ -232,6 +239,8 @@ export const NOTIFICATION_EVENT_TYPES = [
   "team_offer_answered",
   "candidate_offer_received",
   "candidate_offer_answered",
+  "history_link_ended",
+  "history_link_withdrawn",
 ] as const satisfies readonly NotificationEventType[];
 
 /** Compile-time exhaustiveness: a union member missing from the runtime list
@@ -334,6 +343,25 @@ export function notificationEventHref(
   entityId?: string,
   eventType?: string,
 ): string | undefined {
+  const href = entityHref(entityType, metadata, entityId, eventType);
+  // AN EVENT SENT FOR AN ORGANIZATION NAMES IT (owner 2026-12-04). The bell
+  // and the e-mail mix every organization of a multi-org person; the link
+  // names the organization the event was emitted for (`?org=`, lib/
+  // navigation/workspace-href.ts) so the destination can say "your workspace
+  // changed, open <org>" instead of showing another organization's list.
+  // Only a dashboard page, only a uuid; an older row without it is unchanged.
+  const organizationId = metadata?.organizationId;
+  return href && href.startsWith("/dashboard") && typeof organizationId === "string" && ENTITY_ID_RE.test(organizationId)
+    ? workspaceHref(href, organizationId.toLowerCase())
+    : href;
+}
+
+function entityHref(
+  entityType: string,
+  metadata?: NotificationEventMetadata,
+  entityId?: string,
+  eventType?: string,
+): string | undefined {
   const id = typeof entityId === "string" && ENTITY_ID_RE.test(entityId) ? entityId.toLowerCase() : undefined;
   if (entityType === "org_document") {
     return documentNoticeHref(entityType, id, metadata?.organizationId);
@@ -348,6 +376,12 @@ export function notificationEventHref(
   }
   if (id && entityType === "worker_absence") return `/dashboard/absences?absence=${id}`;
   if (entityType === "invitation") return `/dashboard/network?sentInvitation=${id ?? "unavailable"}`;
+  // An ended link has no offer left to open: the person sees their history,
+  // the organization its roster (where the row now reads unlinked).
+  if (entityType === "organization_person" && eventType === "history_link_ended") return "/dashboard/profile";
+  if (entityType === "organization_person" && eventType === "history_link_withdrawn") {
+    return "/dashboard/company/people?view=import";
+  }
   if (entityType === "organization_person") return `/dashboard/profile?historyOffer=${id ?? "unavailable"}`;
   if (entityType === "work_task") {
     return id ? `/dashboard/tasks?task=${id}#task-${id}` : NOTIFICATION_ENTITY_HREF.work_task;
@@ -406,6 +440,12 @@ export function notificationEventHref(
   if (entityType === "team_demand_offer" || entityType === "agency_candidate_offer" ||
       entityType === "team_demand_offer_response" || entityType === "agency_candidate_offer_response") {
     const received = entityType === "team_demand_offer" || entityType === "agency_candidate_offer";
+    // A withdrawn offer has no card left on the client's side (the received
+    // list holds live offers only): its notice opens the need itself.
+    if (entityType === "team_demand_offer" && metadata?.decision === "withdrawn" &&
+        metadata.requestId && ENTITY_ID_RE.test(metadata.requestId)) {
+      return `${NOTIFICATION_ENTITY_HREF[entityType]}?request=${metadata.requestId.toLowerCase()}`;
+    }
     const params = new URLSearchParams({
       offerNotice: entityType.startsWith("team_") ? "team" : "candidate",
     });
@@ -440,6 +480,13 @@ export function notificationRenderedType(
     (OFFER_DECISIONS as readonly string[]).includes(metadata.decision)
   ) {
     return `event_${eventType}_${metadata.decision}`;
+  }
+  if (
+    (eventType === "team_offer_received" || eventType === "team_offer_answered") &&
+    metadata?.decision &&
+    (TEAM_OFFER_CHANGES as readonly string[]).includes(metadata.decision)
+  ) {
+    return `event_team_offer_${metadata.decision}`;
   }
   if (
     eventType === "weekly_digest" &&
@@ -488,6 +535,12 @@ const SAFE_METADATA_KEYS = [
 /** v12: the two answers an offer can get — rendered as
  *  `event_<team|candidate>_offer_answered_<decision>`. */
 export const OFFER_DECISIONS = ["accepted", "declined"] as const;
+
+/** What changed on a live team / company offer, carried as `decision` on the
+ *  two existing team-offer types (no new stored type): rendered as
+ *  `event_team_offer_<change>`, so the bell says exactly what happened. */
+export const TEAM_OFFER_CHANGES = ["terms_proposed", "terms_confirmed", "terms_agreed", "crew_changed", "withdrawn"] as const;
+export type TeamOfferChange = (typeof TEAM_OFFER_CHANGES)[number];
 
 export const JOURNAL_REVIEW_DECISIONS = [
   "approved",
@@ -542,8 +595,15 @@ export interface NotificationEventInput {
    * so the period tag stays opaque without a secret. See `dedupePeriodTag`.
    */
   readonly dedupeSalt?: string;
+  /**
+   * A different FACT about the same entity (a later terms version of one
+   * offer): announced once per detail. A short closed word, never text from
+   * a person; anything else is ignored (the plain per-entity key).
+   */
+  readonly dedupeDetail?: string;
 }
 
+const DEDUPE_DETAIL = /^[a-z][a-z0-9_-]{0,39}$/;
 const PERIOD_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** One event per (type, entity) per recipient — a retried action re-emitting
@@ -718,12 +778,13 @@ function notificationEventRow(input: NotificationEventInput) {
     event_type: input.eventType,
     entity_type: input.entityType,
     entity_id: input.entityId,
-    dedupe_key: notificationDedupeKey(
-      input.eventType,
-      input.entityId,
-      input.dedupePeriod,
-      input.dedupeSalt,
-    ),
+    dedupe_key:
+      notificationDedupeKey(
+        input.eventType,
+        input.entityId,
+        input.dedupePeriod,
+        input.dedupeSalt,
+      ) + (input.dedupeDetail && DEDUPE_DETAIL.test(input.dedupeDetail) ? `:${input.dedupeDetail}` : ""),
     metadata: sanitizeMetadata(input.metadata),
   };
 }

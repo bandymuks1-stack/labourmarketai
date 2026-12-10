@@ -45,7 +45,6 @@ const KNOWN_ORPHANS: readonly string[] = [
   "components/app/labour-market-world-map.tsx",
   "components/app/live-map.tsx",
   "components/app/market-counters.tsx",
-  "components/app/open-in-waze.tsx",
   "components/app/role-catalogue-card.tsx",
   "components/app/setup-role-choice.tsx",
   "components/marketing/draft-board.tsx",
@@ -68,7 +67,6 @@ const KNOWN_ORPHANS: readonly string[] = [
   "components/ui/ListRow.tsx",
   "components/ui/Placeholder.tsx",
   "components/ui/ResultShell.tsx",
-  "components/ui/StructureTree.tsx",
   "components/ui/Table.tsx",
 ];
 

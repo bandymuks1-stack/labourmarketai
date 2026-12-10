@@ -78,13 +78,12 @@ describe("the pass runs for a fixed period and ends by itself", () => {
 
 describe("nothing renews the pass or charges again", () => {
   const adapter = read("lib/billing/providers/stripe-test.ts");
-  const oneTime = adapter.slice(adapter.indexOf("async createOneTimeCheckoutSession("), adapter.indexOf("async createCustomer("));
 
-  it("the session is a single payment: no subscription and no card kept for later charges", () => {
-    expect(oneTime).toContain('mode: "payment"');
-    for (const forbidden of ["subscription_data", "setup_future_usage", "off_session", "recurring"]) {
-      expect(oneTime, forbidden).not.toContain(forbidden);
-    }
+  it("the one-time pass session no longer exists in the provider: no new pass can be paid (FN-7.6)", () => {
+    expect(adapter).not.toContain("createOneTimeCheckoutSession");
+    expect(adapter).not.toContain('mode: "payment"');
+    expect(adapter).not.toContain("setup_future_usage");
+    expect(adapter).not.toContain("off_session");
   });
 
   it("no module charges without a hosted checkout the customer completes themselves", () => {
@@ -92,15 +91,14 @@ describe("nothing renews the pass or charges again", () => {
     for (const call of [/subscriptions\.(create|resume)\(/, /invoices\.(pay|create)\(/, /paymentIntents\.(create|confirm)\(/, /charges\.create\(/]) {
       expect(all.filter(([, src]) => call.test(src)).map(([f]) => f), String(call)).toEqual([]);
     }
-  });
+    // A whole-tree read: slow on a cold or loaded disk, so it gets its own timeout.
+  }, 120_000);
 
-  it("only the pilot-pass route can create the one-time session, and it refuses while a plan is active", () => {
-    const callers = [...sources("lib"), ...sources("app")]
-      .filter((f) => /\.createOneTimeCheckoutSession\(/.test(read(f)))
-      .sort();
-    expect(callers).toEqual(["app/api/billing/pilot-pass/route.ts"]);
-    // A permanent VIP organization counts as holding the plan too (owner 2026-11-15).
-    expect(read("app/api/billing/pilot-pass/route.ts")).toContain('planActive = (ent.source === "subscription" || ent.source === "vip") && ent.active');
+  it("nothing can create a one-time session any more, and the old pass route answers 410 offer_ended", () => {
+    // The method is gone from the provider interface itself, so tsc refuses any caller.
+    expect(read("lib/billing/provider.ts")).not.toContain("createOneTimeCheckoutSession");
+    expect(read("lib/billing/providers/noop.ts")).not.toContain("createOneTimeCheckoutSession");
+    expect(read("app/api/billing/pilot-pass/route.ts")).toContain('{ ok: false, reason: "offer_ended" }, { status: 410 }');
   });
 
   it("recovery and reconciliation never look a pass up at the provider or move its row", () => {

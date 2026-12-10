@@ -19,7 +19,6 @@ import { readActiveProfileRoles } from "@/lib/auth/profile-roles";
 import { readAdminUiHidden } from "@/lib/auth/admin-ui-pref";
 import { LmcBalanceSection } from "@/components/app/lmc-balance-section";
 import { AccountBillingSection } from "@/components/app/account-billing-section";
-import { PilotPassSection } from "@/components/app/pilot-pass-section";
 import { ConnectedAppsSection } from "@/components/app/connected-apps-section";
 import { parseConnectedAppsFeedback } from "@/lib/auth/connected-apps";
 import { AdminUiToggle } from "@/components/app/admin-ui-toggle";
@@ -51,9 +50,11 @@ import { Fold } from "@/components/app/premium/grammar";
 import { DetailsHashOpener } from "@/components/app/details-hash-opener";
 import { Notice } from "@/components/ui/Notice";
 import { HomeRetry } from "@/components/app/home/home-retry";
-import { OpenWorkspaceButton } from "@/components/app/organization/open-workspace-button";
+import { WorkspaceChangedNotice } from "@/components/app/organization/workspace-changed-notice";
+import { workspaceNoticeLabels } from "@/lib/navigation/workspace-notice-labels";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
+import { repeatedWorkspaceParamNotice } from "@/lib/navigation/workspace-link-gate";
 
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/account", "auth.dashboard.tabs.account");
@@ -75,7 +76,7 @@ export default async function AccountPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ billing?: string; apps?: string; pilot_pass?: string; pilot_pass_refused?: string; org?: string }>;
+  searchParams: Promise<{ billing?: string; apps?: string; org?: string }>;
 }) {
   const { locale } = await params;
   // Native-nav `?billing=` return feedback (same idiom as planning's plain
@@ -88,8 +89,13 @@ export default async function AccountPage({
   // organization's plan status and limits, or the existing switch /
   // "unavailable" notice — never a purchase, refresh or LMC control (those
   // stay on the plain account page, unchanged).
-  const { billing, apps, pilot_pass, pilot_pass_refused, org } = await searchParams;
+  const { billing, apps, org } = await searchParams;
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
   const t = await getTranslations("auth.dashboard");
   const tRoot = await getTranslations();
   const tRole = await getTranslations("auth.signup.role");
@@ -225,6 +231,7 @@ export default async function AccountPage({
   const planReadFailed = planNotice === "read-failed";
   const tReview = planElsewhere ? await getTranslations("companyModel.today") : null;
   const tOpenWorkspace = planTarget ? await getTranslations("companyWorkHistory.business.workspace") : null;
+  const planNoticeLabels = planTarget ? await workspaceNoticeLabels() : null;
   const tBillingRead = planReadFailed ? await getTranslations("accountBilling.refresh") : null;
   const tRetry = planReadFailed ? await getTranslations("homeRegions") : null;
   // The named organization IS the billing subject: its plan is shown
@@ -244,14 +251,6 @@ export default async function AccountPage({
         </p>
       </header>
 
-      {/* Organization pilot pass (1 € once → the paid plan for the pilot
-          period) — first on the page, never inside the collapsed plan fold
-          (owner measured 2026-10-22: the pay control could not be found
-          there). Renders nothing unless the owner switched it on and billing
-          is active for an organization this person can act for. */}
-      {/* The organization-scoped view (`?org=`) is read-only: no purchase. */}
-      {org ? null : <PilotPassSection result={pilot_pass ?? null} refused={pilot_pass_refused ?? null} />}
-
       {/* Plan, billing and balance are ONE question ("what am I on?") and
           payments are not live — one line, open on demand (owner 2026-10-10). */}
       {/* Open while billing is live: the plan and its order/portal controls are
@@ -266,15 +265,10 @@ export default async function AccountPage({
       <DetailsHashOpener targetId="account-plan" />
       <Fold id="account-plan" title={tRoot("accountPlan.title")} testId="account-plan-fold" defaultOpen={billingLive}>
         {planElsewhere && tReview ? (
-          planTarget && tOpenWorkspace ? (
-            <Notice
+          planTarget && tOpenWorkspace && planNoticeLabels ? (
+            <WorkspaceChangedNotice state="changed" organizationId={planTarget.id} labels={planNoticeLabels}
               testId="account-plan-workspace-changed"
-              action={<OpenWorkspaceButton organizationId={planTarget.id}
-                label={planTarget.name ? tOpenWorkspace("open", { name: planTarget.name }) : tReview("openWorkspace")}
-                pendingLabel={tOpenWorkspace("opening")} errorLabel={tOpenWorkspace("error")} />}
-            >
-              {tReview("workspaceChanged")}
-            </Notice>
+              openLabel={planTarget.name ? tOpenWorkspace("open", { name: planTarget.name }) : undefined} />
           ) : planReadFailed && tBillingRead && tRetry ? (
             // The check itself failed: try again, never "unavailable". The retry
             // re-runs the server reads (router.refresh) — a link to this same

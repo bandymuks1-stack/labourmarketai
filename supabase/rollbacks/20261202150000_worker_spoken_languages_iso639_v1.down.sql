@@ -36,9 +36,8 @@ begin
   if uid is null then
     raise exception 'Not authenticated' using errcode = '42501';
   end if;
-  if p_lang is null or p_lang not in (
-    'en','lt','lv','et','nl','de','da','no','sv','pl','ru','uk'
-  ) then
+  if p_lang is null or p_lang not in
+       ('en','lt','lv','et','nl','de','da','no','sv','pl','ru','uk') then
     raise exception 'Invalid language' using errcode = '22023';
   end if;
   if p_level is null or p_level not in

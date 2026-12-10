@@ -6,6 +6,11 @@ import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { resolveNeedsAudience } from "@/lib/company/agency-capability";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+import { linkedWorkspaceNotice } from "@/lib/navigation/linked-workspace-notice";
+import { pageWorkspaceOf, repeatedWorkspaceParamNotice, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
+import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { linkedOrganizationAdmissible } from "@/lib/auth/org-link-recovery";
 import { readOrganizationCapabilitiesState } from "@/lib/organizations/capability-read";
 import { EmployerContextNotice } from "@/components/app/employer-context-notice";
 import { NeedDoorLink } from "@/components/app/need-door-link";
@@ -163,13 +168,15 @@ export default async function CompanyScoutingPage({
     pendingOffers?: string;
     offerNotice?: string | string[];
     offer?: string | string[];
+    /** The organization a notice was sent for (lib/navigation/workspace-href.ts). */
+    org?: string | string[];
     skill?: string;
     country?: string;
     available?: string;
   }>;
 }) {
   const { locale } = await params;
-  const { request, interestNotice, needs, pendingOffers, offerNotice, offer, ...rawFilterParams } = await searchParams;
+  const { request, interestNotice, needs, pendingOffers, offerNotice, offer, org, ...rawFilterParams } = await searchParams;
   // On a phone the need picker shows the first few needs and the chosen one;
   // "Show all" opens the rest (design audit 2026-11-22: 14 needs took ~750 px).
   const PICKER_VISIBLE = 5;
@@ -178,9 +185,49 @@ export default async function CompanyScoutingPage({
   // against the visible supply inside runScouting — never widening.
   const requestedFilters = parseScoutFilterParams(rawFilterParams);
   setRequestLocale(locale);
+  // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
+  // "unavailable" instead of the page, before any read — never the active
+  // workspace's data for a link that named another.
+  const repeatedOrg = await repeatedWorkspaceParamNotice(searchParams);
+  if (repeatedOrg) return repeatedOrg;
+  // A `?org=` link naming another workspace, outside the offer and interest
+  // notices: the switch (or "unavailable") INSTEAD of the page, decided in
+  // this request before any read (lib/navigation/workspace-link-gate.tsx).
+  const linkGate = await workspaceLinkGate("/dashboard/company/scouting", searchParams, {
+    roleGate: () => requireRoleOrRedirect(locale, "company"),
+  });
+  if (linkGate) return linkGate;
+  // In-page links keep the workspace this page rendered for: its `org`, else
+  // the active organization of this request (rounds 7–8).
+  const currentOrg = await pageWorkspaceOf(searchParams);
+  const t = await getTranslations("scouting");
+  // NOTICE RECOVERY BEFORE THE ROLE GATE (PR #4014): a `?org=` link
+  // naming an organization the person governs while another workspace is
+  // active answers "open <org>" here — a manager whose access is that
+  // membership (no `profile_roles.company`) is never redirected by the role
+  // gate first, and nothing of the active workspace renders. A membership list
+  // that could not be read in full answers "try again" here the same way
+  // (`linkedOrganizationAdmissible`, round 6). Anyone else, and
+  // any link without `?org=`, meets the unchanged role gate.
+  const requestedOrg = Array.isArray(org) ? org[0] : org;
+  const recoveryWorkspace = requestedOrg ? await getWorkspaceContext() : null;
+  if (
+    recoveryWorkspace && requestedOrg
+    && linkedOrganizationAdmissible(recoveryWorkspace, requestedOrg)
+    && requestedOrg.toLowerCase() !== recoveryWorkspace.activeWorkspaceId.toLowerCase()
+  ) {
+    const elsewhere = await linkedWorkspaceNotice(requestedOrg);
+    if (elsewhere) {
+      return (
+        <section className="mx-auto flex w-full max-w-content flex-col gap-4" data-testid="scouting-workspace-recovery">
+          <PageTitle>{t("title")}</PageTitle>
+          {elsewhere}
+        </section>
+      );
+    }
+  }
   const viewerId = await requireRoleOrRedirect(locale, "company");
 
-  const t = await getTranslations("scouting");
   const tDisclosure = await getTranslations("common.disclosure");
 
   // W8 slice 1 — ACTING CONTEXT FIRST. Holding the company role gets you onto
@@ -191,9 +238,21 @@ export default async function CompanyScoutingPage({
   const employerContext = await resolveEmployerCompanyContext();
   if (interestNotice === undefined && offerNotice !== undefined) {
     return <OfferNoticePanel employer={employerContext} surface="scouting" rawKind={offerNotice}
-      rawOfferId={offer} rawRequestId={request} backLabel={t("title")} />;
+      rawOfferId={offer} rawRequestId={request} rawOrganizationId={org} backLabel={t("title")} />;
   }
+  // An interest notice sent for ANOTHER of the person's organizations: the
+  // signal lives there. Say so and offer it, before any "no company" or
+  // "not available" answer (audit 2026-12-04 P2).
+  const interestElsewhere = interestNotice !== undefined ? await linkedWorkspaceNotice(org) : null;
   if (employerContext.kind !== "ok") {
+    if (interestElsewhere) {
+      return (
+        <section id="scouting-interest-notice" className="mx-auto flex w-full max-w-content scroll-mt-20 flex-col gap-4" data-testid="scouting-interest-notice">
+          <PageTitle>{t("title")}</PageTitle>
+          {interestElsewhere}
+        </section>
+      );
+    }
     return (
       <div className="mx-auto flex w-full max-w-content flex-col gap-6">
         <header className="flex flex-col gap-1">
@@ -246,13 +305,13 @@ export default async function CompanyScoutingPage({
                 <p className="text-sm text-text-secondary">
                   {signal.status === "withdrawn" ? tPersonal("status.withdrawn") : t(`ack.status.${signal.status}`)}
                 </p>
-                <Link href={`/${locale}/dashboard/company/scouting?request=${signal.requestId}`} className="inline-flex min-h-11 items-center text-sm text-brand-blue hover:underline" data-testid="scouting-interest-open-need">
+                <Link href={keepWorkspaceParam(`/${locale}/dashboard/company/scouting?request=${signal.requestId}`, currentOrg)} className="inline-flex min-h-11 items-center text-sm text-brand-blue hover:underline" data-testid="scouting-interest-open-need">
                   {tPersonal("viewDemand")} →
                 </Link>
               </>
             )}
           </Card>
-        ) : (
+        ) : interestElsewhere ?? (
           <div className="flex flex-col items-start gap-2">
             <p role="status" className="text-sm text-text-secondary">{t("ack.notAvailable")}</p>
             <Link href={`/${locale}/dashboard/communication`} className="inline-flex min-h-11 items-center text-sm text-brand-blue hover:underline" data-testid="scouting-interest-recovery">
@@ -445,14 +504,14 @@ export default async function CompanyScoutingPage({
 
   // Shareable filter links: preserve the selected demand, toggle one facet.
   const filterHref = (next: Partial<ScoutFilters>): string => {
-    if (!selected) return `/${locale}/dashboard/company/scouting`;
+    if (!selected) return keepWorkspaceParam(`/${locale}/dashboard/company/scouting`, currentOrg);
     const active = result?.kind === "ok" ? result.filters : requestedFilters;
     const merged = { ...active, ...next };
     const params = new URLSearchParams({ request: selected });
     if (merged.skill) params.set("skill", merged.skill);
     if (merged.country) params.set("country", merged.country);
     if (merged.availableNow) params.set("available", "1");
-    return `/${locale}/dashboard/company/scouting?${params.toString()}`;
+    return keepWorkspaceParam(`/${locale}/dashboard/company/scouting?${params.toString()}`, currentOrg);
   };
 
   // W10 slice 3: "we did not compare everyone" is true when the pool budget
@@ -658,7 +717,7 @@ export default async function CompanyScoutingPage({
             <>
               <p className="text-sm text-text-secondary">{tPartners("subtitle")}</p>
               <Link
-                href={`/${locale}/dashboard/company/partners`}
+                href={keepWorkspaceParam(`/${locale}/dashboard/company/partners`, currentOrg)}
                 className={buttonLinkClassName("secondary", "sm")}
                 data-testid="scouting-no-demands-partners"
               >
@@ -667,7 +726,7 @@ export default async function CompanyScoutingPage({
             </>
           ) : tOrganization ? (
             <Link
-              href={`/${locale}/dashboard/company/needs`}
+              href={keepWorkspaceParam(`/${locale}/dashboard/company/needs`, currentOrg)}
               className={buttonLinkClassName("secondary", "sm")}
               data-testid="scouting-no-demands-needs"
             >
@@ -690,7 +749,7 @@ export default async function CompanyScoutingPage({
           {demands.map((d, i) => (
             <Link
               key={d.id}
-              href={`/${locale}/dashboard/company/scouting?request=${d.id}`}
+              href={keepWorkspaceParam(`/${locale}/dashboard/company/scouting?request=${d.id}`, currentOrg)}
               aria-current={selected === d.id ? "page" : undefined}
               className={`${chipLinkClassName(selected === d.id)} max-w-full${
                 !showAllNeeds && i >= PICKER_VISIBLE && selected !== d.id ? " max-sm:hidden" : ""
@@ -732,7 +791,7 @@ export default async function CompanyScoutingPage({
           ))}
           {!showAllNeeds && demands.length > PICKER_VISIBLE ? (
             <Link
-              href={`/${locale}/dashboard/company/scouting?${selected ? `request=${selected}&` : ""}needs=all`}
+              href={keepWorkspaceParam(`/${locale}/dashboard/company/scouting?${selected ? `request=${selected}&` : ""}needs=all`, currentOrg)}
               className={`${chipLinkClassName(false)} sm:hidden`}
               data-testid="scouting-needs-show-all"
             >
@@ -1122,7 +1181,7 @@ export default async function CompanyScoutingPage({
                       {actsForClient ? (
                         <p className="text-meta text-text-muted" data-testid={`scout-agency-present-${h.workerId}`}>
                           {t("agencyPresent.note")}{" "}
-                          <Link href={`/${locale}/dashboard/company/partners`} className="text-brand-blue hover:underline">
+                          <Link href={keepWorkspaceParam(`/${locale}/dashboard/company/partners`, currentOrg)} className="text-brand-blue hover:underline">
                             {t("agencyPresent.link")} →
                           </Link>
                         </p>
@@ -1277,7 +1336,7 @@ export default async function CompanyScoutingPage({
               Rendered in every empty case, so the page never ends without a
               next action. */}
           <Link
-            href={`/${locale}/dashboard/company/needs#demand-intake`}
+            href={keepWorkspaceParam(`/${locale}/dashboard/company/needs#demand-intake`, currentOrg)}
             className="inline-flex min-h-11 items-center text-sm font-medium text-brand-blue hover:text-brand-champagne"
             data-testid="scouting-empty-edit-need"
           >
@@ -1443,7 +1502,13 @@ export default async function CompanyScoutingPage({
       ) : null}
 
       {teamOffers && teamOffers.offers.length > 0 ? (
-        <TeamOffersReceived requestId={selected!} offers={teamOffers.offers} projects={teamOfferProjects} needOpen={needOpen} />
+        <TeamOffersReceived
+          requestId={selected!}
+          offers={teamOffers.offers}
+          projects={teamOfferProjects}
+          needOpen={needOpen}
+          needTitle={result?.kind === "ok" ? result.demand.title : null}
+        />
       ) : null}
 
       {result?.kind === "ok" && result.candidates.length > 0 ? (
@@ -1616,7 +1681,7 @@ export default async function CompanyScoutingPage({
                 {actsForClient ? (
                   <p className="text-meta text-text-muted" data-testid={`scout-agency-present-${c.workerId}`}>
                     {t("agencyPresent.note")}{" "}
-                    <Link href={`/${locale}/dashboard/company/partners`} className="text-brand-blue hover:underline">
+                    <Link href={keepWorkspaceParam(`/${locale}/dashboard/company/partners`, currentOrg)} className="text-brand-blue hover:underline">
                       {t("agencyPresent.link")} →
                     </Link>
                   </p>

@@ -2053,7 +2053,8 @@
     "interestWaiting": "{count, plural, one {# persoon wacht op een reactie} other {# personen wachten op een reactie}}",
     "untitledInquiry": "Naamloze aanvraag",
     "supplyHeading": "Door u aangeboden capaciteit",
-    "supplyNote": "Dit zijn mensen waarvan u de markt hebt verteld dat u ze HEEFT, niet mensen die u zoekt. Ze zijn opgeslagen en voor u zichtbaar. Werkgevers kunnen aangeboden capaciteit nog niet doorzoeken, dus hierover heeft nog niemand contact opgenomen.",
+    "supplyNote": "Dit zijn mensen waarvan u de markt hebt verteld dat u ze HEEFT, niet mensen die u zoekt. Na verzending zien werkgevers het soort werk, het land, het aantal mensen en de periode, maar niet uw naam, dus ze kunnen daar geen contact met u opnemen. Wilt u uw organisatie aanbieden voor een concrete aanvraag, open dan het overzicht van aanvragen.",
+    "supplyBoardDoor": "Aanvragen waarop u kunt aanbieden",
     "capacityNeeded": "{count} nodig",
     "capacityInterested": "{count} geïnteresseerd"
   },
@@ -2153,6 +2154,8 @@
           "chooseLearner": "Kies een lerende",
           "assign": "Toewijzen",
           "remove": "verwijderen",
+          "removeMember": "{name} verwijderen",
+          "removeMemberQuestion": "{name} uit deze groep verwijderen?",
           "saving": "Opslaan…",
           "saved": "Opgeslagen.",
           "forbidden": "Alleen een beheerder van deze instelling kan dit doen.",
@@ -3715,11 +3718,11 @@
   },
   "profileIdentityNotice": {
     "title": "Dit is uw persoonsprofiel",
-    "bodySectionsEmpty": "Uw account heeft op dit moment alleen een organisatie-identiteit — de persoonsidentiteit is niet toegevoegd. De persoonssecties hieronder (cv, beschikbaarheid en werkvoorkeuren, talen, opleiding, prestaties, vertrouwenssignalen) horen bij deze pagina maar zijn leeg, omdat er nog geen persoonsgegevens zijn. Er wordt niets automatisch ingevuld.",
-    "bodySectionsHidden": "Uw account heeft op dit moment alleen een organisatie-identiteit — er is nog geen persoonsidentiteit. Persoonssecties (cv, beschikbaarheid en werkvoorkeuren, talen, opleiding, prestaties, vertrouwenssignalen) worden niet getoond omdat er geen persoonsgegevens zijn. Er is niets per ongeluk verborgen en niets verloren gegaan.",
+    "bodySectionsEmpty": "Deze pagina is van u, welke rol uw account ook heeft. U kunt uw eigen werkjournaal en cv bijhouden zonder de werknemersrol toe te voegen. Onderdelen die u nog niet hebt ingevuld, blijven leeg. Werkgevers die mensen zoeken, vinden uw profiel alleen als u dat zelf aanzet.",
+    "bodySectionsHidden": "Deze pagina is van u, welke rol uw account ook heeft, maar uw persoonlijke gegevens konden niet worden geopend. Daarom worden het werkjournaal en het cv nu niet getoond. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
     "companyProfileHint": "De gegevens van uw organisatie staan in het bedrijfsprofiel.",
     "companyProfileLink": "Bedrijfsprofiel openen",
-    "addIdentityHint": "Wilt u ook als persoon werken, voeg dan de persoonsidentiteit toe via de rolwisselaar bovenaan de pagina. Er wordt niets automatisch aangemaakt of ingevuld."
+    "addIdentityHint": "Voeg de werknemersrol alleen toe als u hier ook werk wilt zoeken. Dat doet u in de rolwisselaar bovenaan de pagina."
   },
   "skillGroups": {
     "profession": "Beroep / werkrichting",
@@ -5151,10 +5154,17 @@
         "event_team_offer_answered": "Er is gereageerd op het aanbod van uw team",
         "event_team_offer_answered_accepted": "Het aanbod van uw team is geaccepteerd",
         "event_team_offer_answered_declined": "Het aanbod van uw team is afgewezen",
+        "event_team_offer_terms_proposed": "Er zijn nieuwe voorwaarden voorgesteld voor een aanbod",
+        "event_team_offer_terms_confirmed": "De andere partij heeft de voorwaarden van een aanbod bevestigd",
+        "event_team_offer_terms_agreed": "Beide partijen hebben de voorwaarden van een aanbod bevestigd",
+        "event_team_offer_crew_changed": "De ploeg in een aanbod is gewijzigd. Bevestig de voorwaarden opnieuw",
+        "event_team_offer_withdrawn": "Een aanbod voor uw behoefte is ingetrokken",
         "event_candidate_offer_received": "Een bureau heeft een kandidaat voorgesteld voor uw vraag",
         "event_candidate_offer_answered": "Er is gereageerd op uw voorgestelde kandidaat",
         "event_candidate_offer_answered_accepted": "Uw voorgestelde kandidaat is geaccepteerd",
-        "event_candidate_offer_answered_declined": "Uw voorgestelde kandidaat is afgewezen"
+        "event_candidate_offer_answered_declined": "Uw voorgestelde kandidaat is afgewezen",
+        "event_history_link_ended": "Een organisatie heeft haar aanbod van uw vastgelegde werk ingetrokken",
+        "event_history_link_withdrawn": "Iemand heeft de gegevens van uw organisatie uit diens werkgeschiedenis verwijderd"
       },
       "label": "Mijn meldingen",
       "emptyTitle": "Er is nu niets dat uw aandacht nodig heeft.",
@@ -5770,7 +5780,7 @@
     "titleAccent": "eerlijk vastgesteld.",
     "subcopyLive": "De prijzen gelden. Activering gebeurt in het organisatieaccount via een veilige Stripe-betaling; op deze pagina wordt niets afgeschreven.",
     "subcopy": "De prijzen zijn nog niet definitief en facturering wordt op deze pagina nooit voor je gestart. De niveaus hieronder beschrijven de omvang; activering gebeurt handmatig — neem contact op en we bevestigen prijs en omvang met je voordat er iets start.",
-    "subcopyConfirmed": "Registreren is gratis voor personen en voor organisaties, en personeelsbehoeften plaatsen is gratis. Op dit moment wordt één betaald plan aangeboden, het staat hieronder. Het kan nog niet online worden gekocht, en op deze pagina wordt niets afgeschreven.",
+    "subcopyConfirmed": "Registreren is gratis voor personen en voor organisaties, en personeelsbehoeften plaatsen is gratis. Er worden vier plannen aangeboden: Gratis en de betaalde plannen START, BUSINESS en PREMIUM, ze staan hieronder. Ze kunnen nog niet online worden gekocht, en op deze pagina wordt niets afgeschreven.",
     "trialNote": "Het eerste abonnement van een organisatie begint met een proefperiode van 14 dagen. Daarna wordt je kaart belast met de maandprijs; je kunt opzeggen voordat de proefperiode eindigt.",
     "planCta": "Zet je op de wachtlijst voor dit plan",
     "featuresLabel": "Inbegrepen",
@@ -5798,7 +5808,9 @@
           "Geen vaste limiet op actieve posities",
           "Alles uit Gratis, op werkschaal",
           "Voor elke soort organisatie",
-          "Projectbeheer, rapporten en CSV-export"
+          "5 gebruikers, 10 open projecten, tot 50 personen",
+          "5 GB aan bestanden",
+          "Ondersteuning per e-mail, tot 30 minuten per maand"
         ]
       },
       "agency": {
@@ -5820,13 +5832,35 @@
           "SLA",
           "Toegewijde support"
         ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "Voor groeiende bedrijven en bureaus die voor klanten werken",
+        "features": [
+          "Geen vaste limiet op actieve posities",
+          "Alles uit START, op grotere schaal",
+          "25 gebruikers, 100 open projecten, tot 500 mensen",
+          "50 GB aan bestanden",
+          "Ondersteuning: 2,5 uur per maand, onboarding inbegrepen"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "Voor grote bedrijven en bureaus die het platform elke dag gebruiken",
+        "features": [
+          "Geen vaste limiet op actieve posities",
+          "Alles uit BUSINESS, op de grootste schaal",
+          "100 gebruikers, 1.000 open projecten, tot 2.000 mensen",
+          "150 GB aan bestanden",
+          "Prioriteitsondersteuning: 3 uur per maand met een vaste contactpersoon; uw vragen worden vóór gewone vragen behandeld"
+        ]
       }
     },
     "faqTitle": "Prijzen-FAQ",
     "faq": [
       {
-        "q": "Waarom op dit moment maar één betaald plan?",
-        "a": "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. Alleen de schaal verschilt: 1 actieve positie gratis, en voor €95/maand geen vaste limiet op actieve posities."
+        "q": "Waarin verschillen de plannen?",
+        "a": "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. De plannen verschillen in schaal: Gratis is om te beginnen; START (€95/maand) kent geen vaste limiet op actieve posities; BUSINESS (€495/maand) biedt een grotere schaal; PREMIUM (€995/maand) biedt de grootste schaal en prioriteitsondersteuning. Wat een plan omvat, staat op de kaart van dat plan. De bureautools om werknemers aan uw klanten aan te bieden zitten in elk plan, ook in Gratis, zonder klantenlimiet."
       },
       {
         "q": "Blijft Gratis gratis?",
@@ -5838,7 +5872,7 @@
       },
       {
         "q": "Is er een limiet op actieve posities?",
-        "a": "Gratis bevat 1 actieve positie. Het plan START kent geen vaste limiet op actieve posities. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
+        "a": "Gratis bevat 1 actieve positie. De plannen START, BUSINESS en PREMIUM kennen geen vaste limiet op actieve posities. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
       }
     ],
     "priceState": {
@@ -5858,10 +5892,10 @@
     "ctaStartFree": "Gratis starten in uw organisatieaccount",
     "ctaSubscribe": "Activeren in uw organisatieaccount",
     "faqClosed": [
-      "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product en hetzelfde betaalde plan dat op dit moment wordt aangeboden. Online betalen is nog niet open, dus vandaag wordt niets in rekening gebracht.",
+      "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. De plannen verschillen in schaal: START, BUSINESS en PREMIUM zijn betaald; BUSINESS en PREMIUM bieden een grotere schaal, en PREMIUM voegt prioriteitsondersteuning toe. Online betalen is nog niet open, dus vandaag wordt niets in rekening gebracht. De bureautools om werknemers aan uw klanten aan te bieden zitten in elk plan, ook in Gratis, zonder klantenlimiet.",
       "Ja. Personen blijven gratis, en een organisatie registreren en haar personeelsbehoeften plaatsen is gratis.",
       "Online betalen is nog niet open voor het publiek, dus hier kan niets worden gekocht. Registratie en het plaatsen van personeelsbehoeften zijn gratis.",
-      "Het plan START kent geen vaste limiet op actieve posities. Online betalen is nog niet open; een limiet van het gratis plan geldt alleen voor een organisatie waarvan het account facturering als actief toont, en dat account toont dan die limiet. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
+      "De plannen START, BUSINESS en PREMIUM kennen geen vaste limiet op actieve posities. Online betalen is nog niet open; een limiet van het gratis plan geldt alleen voor een organisatie waarvan het account facturering als actief toont, en dat account toont dan die limiet. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
     ]
   },
   "privacySelfService": {
@@ -6086,7 +6120,7 @@
     },
     "cookies": {
       "title": "Cookiebeleid",
-      "intro": "Deze pagina toont wat het platform vandaag daadwerkelijk in je browser opslaat. Dat is bewust weinig.",
+      "intro": "Noodzakelijke aanmeldcookies houden je ingelogd als je van pagina wisselt. De technische vermelding lm.consent.analytics.v1 bewaart je keuze over analyse en de datum lokaal zodat we je keuze kunnen respecteren. Na 365 dagen vragen we het opnieuw. Opgeslagen gegevens worden dan niet automatisch gewist.",
       "items": [
         {
           "name": "Inlogcookies",
@@ -6102,33 +6136,33 @@
         },
         {
           "name": "Inlogpoging-markering (lm.oauth.trace)",
-          "purpose": "Tabbladopslag, verwijderd als het tabblad sluit. Een willekeurige code die één inlogpoging aan het resultaat koppelt, zodat een mislukte inlog kan worden onderzocht. Nodig voor de inlog die je startte; bevat geen accountgegevens."
+          "purpose": "Tabbladopslag, verwijderd als het tabblad sluit. Een willekeurige code die één inlogpoging aan het resultaat koppelt, zodat een mislukte inlog kan worden onderzocht."
         }
       ],
       "localStorageNote": "De eigen opslag van je browser (geen cookies) bevat daarnaast een paar items waar je zelf om vroeg: je keuze voor een licht of donker thema, je keuze over gebruiksmeting en kleine gemakken zoals weggeklikte meldingen, recent bekeken items en de taal van spraakinvoer. Ze blijven op je apparaat en je kunt ze op elk moment via je browser wissen.",
       "noTracking": "Er zijn op het platform geen advertentie- of trackingcookies van derden, en niets wordt voor advertenties met derden gedeeld.",
       "settingsLink": "Cookie-instellingen",
       "analyticsTitle": "Gebruiksmeting — alleen met je toestemming",
-      "analyticsIntro": "Met je toestemming meten we hoe het product wordt gebruikt: welke pagina's en stappen mensen bereiken, de stappen van de registratie, dagelijkse activiteit en welke campagne een bezoeker bracht. Gebeurtenissen worden op onze eigen servers bewaard en, als je bent ingelogd, aan je account gekoppeld. Zonder je toestemming wordt geen van de onderstaande items geschreven en wordt er geen meetgebeurtenis vanuit je browser verzonden.",
+      "analyticsIntro": "We verwerken analysegegevens uit deze browser en registreren een afgeronde registratie als optionele analysegebeurtenis pas nadat je in deze browser uitdrukkelijk toestemming voor analyse hebt gegeven. We meten paginabezoeken, registratiestappen en dagelijkse activiteit en bekijken via welke campagne je hier kwam. Gebeurtenissen worden op onze eigen servers bewaard en, als je bent ingelogd, aan je account gekoppeld. Om problemen bij de registratie te signaleren, tellen we apart hoeveel accounts in de afgelopen 7 dagen volledig zijn ingesteld. Hiervoor gebruiken we het tijdstip waarop de inrichting is voltooid. Ook accounts waarvoor analyse is geweigerd tellen mee.",
       "analyticsItems": [
         {
           "name": "Campagne van het eerste bezoek (lm.attr.first)",
-          "purpose": "Browseropslag. De campagnetags (utm_*), de verwijzende site en de landingspagina van je eerste bezoek. Bij registratie worden ze naar je eigen accountgegevens gekopieerd, zodat de campagne die je bracht kan worden geteld."
+          "purpose": "Lokale opslag. Van het eerste vastgelegde bezoek kunnen we campagnetags (utm_source, utm_medium, utm_campaign, utm_content), de verwijzende website, het adrespatroon van de landingspagina en het tijdstip bewaren. We kunnen campagnegegevens naar een nieuw account kopiëren. Met het tijdstip controleren we of het bezoek aan de registratie voorafging."
         },
         {
           "name": "Sessie-ID (lm.pilot.session)",
-          "purpose": "Tabbladopslag, verwijderd als het tabblad sluit. Een willekeurige code die met elke meetgebeurtenis wordt meegestuurd, zodat de stappen in één tabblad samen kunnen worden geteld."
+          "purpose": "Tabbladopslag, verwijderd als het tabblad sluit. Een willekeurige code koppelt meetgebeurtenissen in hetzelfde browsertabblad aan elkaar."
         },
         {
-          "name": "Activiteitsmarkeringen (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
-          "purpose": "Browseropslag. De laatste dag dat je actief was, en een markering dat een registratie bezig is."
+          "name": "Activiteitsmarkeringen (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
+          "purpose": "De lokale opslag bevat de laatste actieve dag en een markering per account. Die geeft aan of de controle van de registratie is afgerond (geteld of niet telbaar) of nog openstaat. De naam van de markering bevat een verwijzing die is afgeleid van de account-ID. Deze verwijzing kan aan het account worden gekoppeld. Bij een later bezoek kunnen we de registratie tot 30 dagen na de eerste inrichting alsnog meetellen. We tellen één keer per account. Deze termijn geldt voor de controle."
         },
         {
-          "name": "Eenmaal-tellen-markeringen (lm.funnel.*)",
-          "purpose": "Tabbladopslag. Voorkomt dat dezelfde meetgebeurtenis twee keer wordt geteld."
+          "name": "Eenmaal-tellen-markeringen (lm.funnel.login_succeeded, lm.funnel.landing_fired, lm.funnel.<event>)",
+          "purpose": "Tabbladopslag. Voorkomt dat dezelfde meetgebeurtenis, zoals een paginaweergave (lm.funnel.pricing_viewed.pricing), twee keer wordt geteld."
         }
       ],
-      "analyticsBasis": "Weigeren of intrekken verwijdert deze items direct van dit apparaat; als je bent ingelogd, wordt ook de campagne bij je account gewist. De meting zelf is gebaseerd op ons gerechtvaardigd belang bij het verbeteren van het product (art. 6, lid 1, onder f, AVG), en je kunt er bezwaar tegen maken zoals beschreven in het privacybeleid."
+      "analyticsBasis": "Lokale analysegegevens verlopen niet automatisch. Gegevens in een tabblad blijven bewaard tot het sluit. Je kunt beide eerder wissen. Bij weigering of intrekking verwijderen we de toegankelijke analysegegevens uit deze browser en het huidige tabblad. Als je bent ingelogd, vragen we de server ook de campagnegegevens uit je account te verwijderen. We verwerken analysegegevens uit de browser alleen met uitdrukkelijke toestemming. Die toestemming kan op elk moment worden ingetrokken."
     },
     "requestContact": "Neem contact met ons op om een vraag te stellen of een verzoek over je gegevens in te dienen — een persoon zal het beoordelen.",
     "related": "Gerelateerde pagina's",
@@ -6953,14 +6987,16 @@
         "includes": "{count, plural, one {Bevat # samengevoegde projectregel — de registraties staan hier.} other {Bevat # samengevoegde projectregels — de registraties staan hier.}}"
       },
       "teams": {
-        "title": "Ploegen op dit project",
+        "title": "Wie werkt er op dit project",
         "members": "{n, plural, one {# persoon} other {# personen}}",
         "personTeam": "Ploeg: {team}",
         "unnamed": "Ploeg zonder naam",
         "unnamedMember": "Lid",
         "noMembers": "Nu geen leden.",
         "unavailable": "De ploegen konden niet worden geladen. Probeer het opnieuw.",
-        "manage": "Ploegen wijzigen"
+        "manage": "Ploegen wijzigen",
+        "kindTeam": "ploeg",
+        "individual": "Eén voor één toegewezen"
       },
       "organizationLink": "Geschiedenis en projecten van de organisatie"
     },
@@ -7798,6 +7834,31 @@
       "failed": "Niet opgeheven: een lidmaatschap kon niet worden beëindigd. Er is niets gewijzigd.",
       "historyTitle": "{count, plural, one {# opgeheven ploeg} other {# opgeheven ploegen}}",
       "historyLine": "opgeheven {date}"
+    },
+    "structure": {
+      "title": "Ploegstructuur",
+      "scopeNote": "Toont de ploegen die u beheert en de actieve mensen van het bedrijf.",
+      "kindTeam": "ploeg",
+      "teamEmpty": "Nog geen leden.",
+      "company": "Bedrijf",
+      "teamsCount": "{count, plural, one {ploeg} other {ploegen}}",
+      "noTeams": "Nog geen ploegen.",
+      "outside": "Niet in een ploeg",
+      "outsideCapped": "Gebaseerd op de eerste {count} mensen van de lijst – anderen staan hier mogelijk niet bij.",
+      "outsideIncomplete": "De mensen die via een uitnodiging zijn toegetreden, konden niet worden gelezen – deze lijst is mogelijk onvolledig.",
+      "ownerRoot": "Uw ploegen",
+      "ownerScopeNote": "Ploegen zijn niet aan één bedrijf gekoppeld en worden daarom als de uwe getoond, niet onder {company}."
+    },
+    "addSearch": "Mensen zoeken",
+    "addSearchNone": "Niemand gevonden.",
+    "removeMember": {
+      "label": "Verwijderen",
+      "question": "{name} uit deze ploeg verwijderen? De werkgeschiedenis blijft. Staat de ploeg op een project, dan zit deze persoon er via de ploeg niet meer op.",
+      "confirm": "Ja, verwijderen",
+      "cancel": "Annuleren",
+      "done": "Uit de ploeg verwijderd.",
+      "notAllowed": "U kunt dit lid niet verwijderen.",
+      "failed": "Verwijderen is mislukt. Probeer het opnieuw."
     }
   },
   "teamEnquiries": {
@@ -7999,14 +8060,14 @@
     "campaigns": {
       "title": "Campagne → vacature → account",
       "empty": "Nog geen gebeurtenissen met een campagnelabel in dit venster.",
-      "help": "First-touch utm_campaign × utm_content over hetzelfde venster en dezelfde populatiefilter. Dit zijn aantallen gebeurtenissen, geen unieke bezoekers — een latere kolom is geen deelverzameling van een eerdere, dus een verhouding tussen twee kolommen is geen conversie. Maximaal 25 rijen op bezoeken; verkeer zonder label (organisch) wordt niet getoond. De interessekolom wordt server-side verstuurd, waar geen campagne beschikbaar is, dus hij blijft per constructie 0 — dat is een ontbrekende meting, geen gemeten nul. De vier kolommen na registratie tellen gebeurtenissen, geen mensen (logboekregels zijn elke opgeslagen regel, niet de eerste), en alleen voor accounts waarvan het eigen record de campagne draagt: registraties die analyse toestonden, en Google-registraties pas vanaf 2026-11-03. Bezoekers die analyse weigerden staan helemaal niet in deze tabel.",
+      "help": "First-touch utm_campaign × utm_content over hetzelfde venster en dezelfde populatiefilter. Dit zijn aantallen gebeurtenissen, geen unieke bezoekers (voltooide registraties worden één keer per account geteld) — een latere kolom is geen deelverzameling van een eerdere, dus een verhouding tussen twee kolommen is geen conversie. Maximaal 25 rijen op bezoeken; verkeer zonder label (organisch) wordt niet getoond. De interessekolom wordt server-side verstuurd, waar geen campagne beschikbaar is, dus hij blijft per constructie 0 — dat is een ontbrekende meting, geen gemeten nul. De vier kolommen na registratie tellen gebeurtenissen, geen mensen (logboekregels zijn elke opgeslagen regel, niet de eerste), en alleen voor accounts waarvan het eigen record de campagne draagt: registraties die analyse toestonden, en Google-registraties pas vanaf 2026-11-03. Bezoekers die analyse weigerden staan helemaal niet in deze tabel.",
       "col": {
         "campaign": "Campagne / variant",
         "landing": "Bezoeken",
         "jobOpened": "Vacature geopend",
         "ctaClicked": "CTA geklikt",
         "registrationStarted": "Registratie gestart",
-        "signupCompleted": "Account aangemaakt",
+        "registrationCompleted": "Voltooide registraties",
         "returnedToJob": "Terug naar vacature",
         "compared": "Vergeleken",
         "interest": "Interesse",
@@ -8664,7 +8725,7 @@
       "not_found": "Het document is niet gevonden.",
       "limit_reached": "De limiet van de documentenlijst is bereikt.",
       "version_limit_reached": "Dit document heeft zijn versielimiet bereikt.",
-      "storage_quota_exceeded": "De opslaglimiet van uw organisatie (2 GB) is bereikt. Verwijder oude bestanden of neem contact op met support voordat u meer uploadt.",
+      "storage_quota_exceeded": "De bestandsopslag van uw organisatie is vol, daarom is dit bestand niet geüpload. Er is niets verwijderd van wat al is opgeslagen. Verwijder oude bestanden of kies een groter abonnement.",
       "path_mismatch": "De upload kon niet worden geverifieerd — er is niets opgeslagen. Probeer opnieuw.",
       "file_too_large": "Het bestand is groter dan 5 MB — er is niets opgeslagen.",
       "unsupported_type": "Dit bestandstype wordt niet ondersteund — gebruik PDF, Word of een foto.",
@@ -8825,7 +8886,7 @@
     "proofRole": "Bevestigd door (rol)",
     "proofEmpty": "Nog geen bevestigde registraties.",
     "generatedAt": "Gegenereerd",
-    "notWorker": "CV-export is beschikbaar voor werknemersprofielen — het wordt opgebouwd uit het werkjournaal en bevestigde vaardigheden.",
+    "notWorker": "Uw persoonlijke gegevens konden niet worden geopend, dus het cv kan nu niet worden getoond. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
     "unavailable": "Uw cv kon nu niet worden gelezen. Probeer het zo opnieuw.",
     "summaryTitle": "Professionele samenvatting",
     "facts": {
@@ -9606,7 +9667,7 @@
   },
   "planBoundary": {
     "title": "Wat elk plan omvat",
-    "subcopy": "Op deze pagina kan niets worden gekocht en er wordt geen kaart gevraagd. Het betaalde plan wordt getoond zodat je weet wat het omvat.",
+    "subcopy": "Op deze pagina kan niets worden gekocht en er wordt geen kaart gevraagd. De betaalde plannen worden getoond zodat je weet wat elk plan omvat.",
     "note": "Plannen beschrijven omvang, geen actieve facturering. Op deze pagina wordt niets in rekening gebracht.",
     "plans": {
       "free_worker": "Gratis Werknemer",
@@ -9614,7 +9675,9 @@
       "company_pilot": "START",
       "agency_pilot": "Apart bureauplan (niet aangeboden)",
       "admin_internal": "Admin / Intern",
-      "free_organization": "Organisatie (gratis)"
+      "free_organization": "Organisatie (gratis)",
+      "company_business": "BUSINESS",
+      "company_premium": "PREMIUM"
     },
     "access": {
       "free": "Gratis",
@@ -9634,7 +9697,7 @@
     },
     "readiness": {
       "draft_pricing": "Geen enkele prijs hier is definitief en er kan nog niets worden gekocht.",
-      "owner_confirmed": "Het betaalde plan kan niet worden gekocht totdat online betalen is geopend."
+      "owner_confirmed": "De betaalde plannen kunnen niet worden gekocht totdat online betalen is geopend."
     },
     "featuresLabel": "Omvat",
     "limitValue": "tot {count} zodra betaalde plannen starten",
@@ -9660,6 +9723,10 @@
       "booking_requests": "Boekingsaanvragen",
       "communication": "Berichten",
       "team_matching": "Ploegmatching",
+      "organization_users": "Gebruikers in de organisatie",
+      "organization_people": "Beheerde personen",
+      "organization_projects": "Projecten",
+      "organization_storage_gb": "Bestandsopslag (GB)",
       "agency_multi_company": "Beheer van meerdere bedrijven",
       "worker_pool": "Werknemerspool",
       "doc_readiness_tracking": "Volgen van documentgereedheid",
@@ -9886,7 +9953,9 @@
     "body": "De Stripe-testmodus staat aan. Deze knoppen openen een TEST-checkout — geen echt geld, geen echte afschrijving. Gebruik alleen Stripe-testkaarten.",
     "start": "Start testcheckout",
     "starting": "Starten…",
-    "error": "Kon niet starten"
+    "error": "Kon niet starten",
+    "openForOtherPlan": "Er staat al een betaling voor een ander abonnement open. U kunt die afronden, anders verloopt die binnen {minutes} minuten; daarna kunt u dit abonnement kiezen.",
+    "openByColleague": "Een collega heeft de betaling voor dit abonnement al geopend. Die kan de betaling afronden, of ze verloopt binnen {minutes} minuten; daarna kunt u bestellen."
   },
   "adminLmc": {
     "title": "LMC-grootboek",
@@ -10172,6 +10241,13 @@
       "source": "Bron",
       "rule": "Regel",
       "window": "Periode"
+    },
+    "rules": {
+      "signupCompletedAccounts": "accounts waarvan de eerste voltooide registratie (signup_completed) in de periode valt, elk één keer geteld",
+      "onboardingCompleted": "accounts waarvan de onboarding in de periode is voltooid (onboarded_at; op de server vastgelegd, niet afhankelijk van toestemming; synthetische testaccounts uitgesloten)",
+      "signupUnknownLegacy": "ONBEKEND totdat migratie 20261208190000 is toegepast: de huidige lezer telt ruwe gebeurtenissen, geen voltooide registraties",
+      "signupUnknownDefinition": "ONBEKEND: het antwoord noemt een onbekende definitie van signup_completed",
+      "signupArrivalsLegacy": "Oude lezer: ruwe signup_completed-gebeurtenissen (aankomsten bij de onboarding, herhalingen inbegrepen), geen voltooide registraties"
     },
     "signals": {
       "title": "Alarmregels",
@@ -11548,6 +11624,34 @@
     }
   },
   "accountBilling": {
+    "ordersClosed": "Nieuwe betaalde bestellingen en wijzigingen van abonnement zijn nog niet mogelijk: de voorwaarden voor betaalde diensten zijn nog niet gepubliceerd. Er wordt niets in rekening gebracht.",
+    "invoices": {
+      "title": "Facturen",
+      "billingOff": "Zolang betalingen voor deze organisatie uit staan, worden er geen facturen getoond.",
+      "noCustomer": "Er is geen betaalaccount aan deze organisatie gekoppeld.",
+      "unknown": "De facturen konden nu niet bij de betaalprovider worden gelezen. Dat betekent niet dat er geen zijn — probeer het later opnieuw.",
+      "empty": "In de gekoppelde betaalaccounts zijn geen facturen voor deze organisatie gevonden.",
+      "incomplete": "Deze lijst is mogelijk onvolledig: niet elke factuur kon bij de betaalprovider worden gelezen.",
+      "number": "Factuurnummer",
+      "noNumber": "Factuur zonder nummer",
+      "date": "Datum",
+      "period": "Periode",
+      "oneTime": "Eenmalige betaling",
+      "excludingVat": "Bedrag excl. btw",
+      "vat": "Btw",
+      "total": "Totaal",
+      "notReported": "niet opgegeven",
+      "view": "Factuur bekijken",
+      "pdf": "PDF downloaden",
+      "opensStripe": "Stripe opent in een nieuw tabblad",
+      "status": {
+        "paid": "Betaald",
+        "open": "Wacht op betaling",
+        "void": "Geannuleerd",
+        "uncollectible": "Oninbaar"
+      },
+      "coverage": "Alleen facturen van gekoppelde betaalaccounts worden getoond. Als de betaler is gewijzigd, kunnen eerdere facturen ontbreken."
+    },
     "title": "Facturering & abonnement",
     "testBadge": "Geen echte afschrijvingen",
     "returned": {
@@ -11593,7 +11697,8 @@
       "title": "Plan START",
       "cta": "Plan START activeren",
       "note": "U gaat naar Stripe Checkout; het abonnement is gekoppeld aan deze organisatie.",
-      "chargedToday": "Geen gratis proefperiode: de eerste maand wordt vandaag bij Stripe Checkout afgerekend, daarna maandelijks tot u opzegt. Stripe toont vóór betaling het exacte bedrag met btw."
+      "chargedToday": "Geen gratis proefperiode: de eerste maand wordt vandaag bij Stripe Checkout afgerekend, daarna maandelijks tot u opzegt. Stripe toont vóór betaling het exacte bedrag.",
+      "ctaPlan": "Het {plan}-abonnement activeren"
     },
     "tax": {
       "lastPayment": "Btw op de laatste betaling",
@@ -11608,6 +11713,18 @@
         "unknown": "controleresultaat niet ontvangen"
       },
       "invoice": "Factuur openen"
+    },
+    "change": {
+      "title": "Abonnement wijzigen",
+      "upgrade": "Upgraden naar {plan}",
+      "downgrade": "Aan het einde van de periode naar {plan}",
+      "working": "Bezig met wijzigen…",
+      "error": "Het abonnement kon niet worden gewijzigd",
+      "note": "Een upgrade gaat direct in; Stripe zet het naar rato berekende verschil voor de rest van de periode op uw volgende factuur. Een kleiner abonnement gaat in aan het einde van de betaalde periode. Niets wat u hebt vastgelegd wordt verwijderd.",
+      "doneNow": "Abonnement gewijzigd. Het verschijnt hier zodra de betaalprovider het bevestigt.",
+      "donePeriodEnd": "De wijziging staat gepland voor het einde van de huidige periode.",
+      "keep": "{plan} houden (annuleert een geplande overstap naar een kleiner abonnement)",
+      "kept": "De geplande wijziging is geannuleerd. Uw huidige abonnement loopt door."
     }
   },
   "accountPlan": {
@@ -11849,6 +11966,8 @@
       "plan": "Gepland werk"
     },
     "sourceNotes": {
+      "bookingError": "Boekingen konden nu niet worden geladen. De planning is mogelijk onvolledig.",
+      "planError": "Gepland werk kon nu niet worden geladen. Het plan is mogelijk onvolledig.",
       "taskError": "Taken konden nu niet worden geladen. De rest van de planning blijft gewoon zichtbaar.",
       "projectError": "Projecten konden nu niet worden geladen. De rest van de planning blijft gewoon zichtbaar.",
       "journalError": "Journaalregistraties konden nu niet worden geladen. De rest van de planning wordt normaal getoond.",
@@ -12037,7 +12156,8 @@
       }
     },
     "skills": {
-      "title": "Ontbrekende vaardigheden"
+      "title": "Ontbrekende vaardigheden",
+      "unknownTitle": "Dekking van vaardigheden onbekend"
     },
     "action": {
       "title": "Aanbevolen volgende stap",
@@ -12835,6 +12955,7 @@
       "notices": {
         "accepted": "Uitnodiging geaccepteerd.",
         "already_accepted": "Deze uitnodiging is al geaccepteerd.",
+        "same_partner_already_accepted": "U hebt al een doorverwijzing van deze partner aangenomen.",
         "expired": "Deze uitnodiging is verlopen.",
         "revoked": "Deze uitnodiging is ingetrokken.",
         "declined": "Uitnodiging afgewezen.",
@@ -13050,6 +13171,7 @@
       "notices": {
         "not_enabled": "Momenteel niet beschikbaar.",
         "already_accepted": "Al geaccepteerd.",
+        "same_partner_already_accepted": "U hebt al een doorverwijzing van deze partner aangenomen.",
         "expired": "Deze uitnodiging is verlopen.",
         "revoked": "Deze uitnodiging is ingetrokken.",
         "declined": "Uitnodiging afgewezen.",
@@ -13211,6 +13333,10 @@
       "planWork": "Geaccepteerd aanbod bekijken",
       "reviewOthers": "Andere kandidaten beoordelen",
       "assignToProject": "Aan een project toewijzen"
+    },
+    "recheck": {
+      "withdrew": "Deze persoon heeft zich teruggetrokken van deze behoefte. Er is niets verzonden.",
+      "interestUnread": "Opgestoken handen konden nu niet worden gelezen, dus er is niets verzonden. Probeer het zo opnieuw."
     }
   },
   "agencyClients": {
@@ -13299,7 +13425,8 @@
     "getLink": "Link ophalen",
     "newLink": "Nieuwe link",
     "messageButton": "Bericht",
-    "deliveryAccepted": "Bezorgd — de klant heeft de uitnodiging geaccepteerd en bevestigt de verbinding nu op zijn pagina Partners."
+    "deliveryAccepted": "Bezorgd — de klant heeft de uitnodiging geaccepteerd en bevestigt de verbinding nu op zijn pagina Partners.",
+    "openNeedClient": "Opdrachtgever via een open behoefte (koos uw kandidaat)"
   },
   "clientBridge": {
     "title": "Uitzendbureaus",
@@ -13392,6 +13519,9 @@
       "edit": "Bewerken",
       "cancel": "Annuleren",
       "remove": "Verwijderen",
+      "editNamed": "{name} bewerken",
+      "removeNamed": "{name} verwijderen",
+      "removeQuestion": "{name} uit de opleiding verwijderen?",
       "empty": "Nog geen opleidingsitems.",
       "notEnabled": "Momenteel niet beschikbaar.",
       "error": "Opslaan mislukt. Probeer opnieuw.",
@@ -14404,6 +14534,30 @@
         "respondTeamOffer": {
           "label": "Antwoorden op het aanbod van een ploeg of bedrijf",
           "description": "In principe akkoord gaan met, of afwijzen van, een ploeg of bedrijf aangeboden voor uw behoefte."
+        },
+        "offerOrganization": {
+          "label": "Onze organisatie aanbieden voor een behoefte",
+          "description": "Bied uw organisatie aan als leverancier of onderaannemer voor een open behoefte van een andere organisatie."
+        },
+        "proposeOfferTerms": {
+          "label": "Voorwaarden voorstellen",
+          "description": "Stel de volgende versie van de voorwaarden van één aanbod voor; de andere partij kan akkoord gaan of zelf een voorstel doen."
+        },
+        "withdrawTeamOffer": {
+          "label": "Ons aanbod intrekken",
+          "description": "Trek een aanbod in dat uw organisatie deed voor de behoefte van een andere organisatie."
+        },
+        "confirmOfferTerms": {
+          "label": "Voorwaarden van het aanbod bevestigen",
+          "description": "Bevestig de nieuwste versie van de voorwaarden; als beide partijen bevestigen, zijn ze overeengekomen."
+        },
+        "nameOfferCrew": {
+          "label": "Ploeg voor een aanbod noemen",
+          "description": "Noem welke van uw ploegen het werk van een aanvaard aanbod doet."
+        },
+        "startOfferWork": {
+          "label": "Het werk van een aanbod starten",
+          "description": "Zet de ploeg van de aanbieder op een van uw projecten of op een nieuw project, zodra beide partijen de voorwaarden hebben bevestigd."
         }
       },
       "education": {
@@ -14596,7 +14750,8 @@
         "errorConflict": "Deze waarde verschilt al. Open geavanceerde modus om te vervangen.",
         "errorOpenNeedLimitUpgrade": "Het gratis plan van deze organisatie staat 1 actieve positie toe. Sluit er een, of activeer het plan START (€95/maand) in uw organisatieaccount.",
         "errorOpenNeedLimitIndividual": "Deze organisatie heeft de limiet voor actieve posities van haar plan bereikt. Er is niets afgeschreven of gewijzigd. Neem contact met ons op.",
-        "errorCountryRequired": "Vul het land van de locatie in (naam of code, bijv. Zweden of SE)."
+        "errorCountryRequired": "Vul het land van de locatie in (naam of code, bijv. Zweden of SE).",
+        "errorIntentDirectionConflict": "Dit beschrijft een behoefte: maak het aan als behoefte (personeel zoeken), niet als aanbod. Een aanbod is alleen voor een organisatie die eigen mensen of teams aanbiedt. Er is niets aangemaakt."
       },
       "urgency": {
         "flexible": "Flexibel",
@@ -15124,7 +15279,7 @@
       "cvStateSubstantive": "U heeft al een cv. Werkervaring: {work}. Vaardigheden: {skills}, waarvan bevestigd: {confirmed}. Bevestigde werkregistraties: {proof}. Er is niets geüpload en niets gewijzigd — open het en bekijk het.",
       "cvStateStarted": "Uw cv is begonnen, maar bevat nog geen werkervaring en geen bevestigd werk. Nu bevat het: vaardigheden {skills}, opleidingen {education}, certificaten {certificates}, talen {languages}.",
       "cvStateEmpty": "U heeft nog geen cv — de registratie is leeg. Ik kan het opbouwen uit een bestand dat u al heeft, of uit uw profiel.",
-      "cvStateNotWorker": "U heeft nog geen persoonlijke werkregistratie, dus er is geen cv om te tonen. Die ontstaat zodra u uw persoonlijke ruimte start.",
+      "cvStateNotWorker": "Uw persoonlijke gegevens konden niet worden geopend, dus het cv kan nu niet worden getoond. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
       "cvStateUnreadable": "Ik kon uw cv nu niet lezen — dat is een storing aan onze kant, geen leeg cv. Er is niets gewijzigd. Probeer het zo nog eens.",
       "capIntroPerson": "Dit is uw eigen ruimte. Het nuttigst op dit moment:",
       "capIntroEmployer": "U werkt als werkgever. Het nuttigst op dit moment:",
@@ -15380,14 +15535,15 @@
       "whatChangedUnavailable": "Ik kon nu niet nagaan wat er veranderde. Uw registraties zijn veilig — probeer het zo opnieuw of open het logboek.",
       "planIntro": "{count, plural, one {Dat is # stap.} other {Dat zijn # stappen, op volgorde. Hier is de eerste — tik op de volgende wanneer u klaar bent.}}",
       "planNextOffer": "Volgende stap:",
-      "planStep": "Stap {n} van {count}"
+      "planStep": "Stap {n} van {count}",
+      "agencyClientOpenNeed": "een opdrachtgever die uw kandidaat koos op een open behoefte"
     },
     "worklog": {
       "understood": "Dit heb ik begrepen — opslaan?",
       "loading": "Laden…",
       "noContext": "Om werktijd vast te leggen heeft u eerst een werkcontext (organisatie of project) nodig. Stel er een in en kom terug.",
       "noContextCta": "Werkcontext instellen",
-      "noWorker": "Geen werknemersprofiel gevonden. Schakel de werknemersrol in bij accountinstellingen.",
+      "noWorker": "Uw persoonlijke gegevens konden niet worden geopend, dus er kan nu geen werk worden vastgelegd. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
       "notAuthed": "Sessie beëindigd. Log opnieuw in.",
       "labelDate": "Datum",
       "labelTime": "Tijd",
@@ -17157,7 +17313,8 @@
       "refresh": "Vernieuwen uit journaal",
       "submit": "Indienen ter goedkeuring",
       "sync": "Status bijwerken",
-      "exportCsv": "CSV downloaden"
+      "exportCsv": "CSV downloaden",
+      "exportXlsx": "Excel downloaden"
     },
     "org": {
       "title": "Urenstaten van het team",
@@ -17837,6 +17994,14 @@
       "not_found": "Niet gevonden.",
       "limit_reached": "Er staat hier al te veel.",
       "error": "Er ging iets mis. Er is niets opgeslagen."
+    },
+    "skills": {
+      "supports": "Vaardigheid die deze cursus ondersteunt: {skills}",
+      "note": "Een suggestie op basis van een afgeronde cursus, geen bevestigde vaardigheid. U bepaalt of u die toevoegt.",
+      "managerNote": "Een suggestie op basis van een afgeronde cursus, geen bevestigde vaardigheid.",
+      "openMine": "Mijn vaardigheden openen",
+      "choose": "Vaardigheid die deze cursus ondersteunt",
+      "link": "Vaardigheid koppelen"
     }
   },
   "developmentReviews": {
@@ -18925,7 +19090,60 @@
         "needs_migration": "Nu niet beschikbaar"
       }
     },
-    "openHistory": "Open geschiedenis"
+    "openHistory": "Open geschiedenis",
+    "historyClaim": {
+      "title": "Historielinks voor oud-medewerkers",
+      "intro": "Iemand die hier niet meer werkt, kan het over hem of haar vastgelegde werk overnemen. Vul het e-mailadres in dat die persoon gebruikt: de link werkt alleen voor dat adres. U bevestigt wie hem opende, en de persoon accepteert de gegevens in het eigen profiel.",
+      "none": "Er staan geen historielinks open.",
+      "unavailable": "De historielinks konden niet worden geladen. Probeer het opnieuw.",
+      "waiting": "Wacht op uw antwoord",
+      "open": "Link afgegeven",
+      "openHint": "Niemand heeft deze link nog geopend.",
+      "came": "{name} ({email}) opende de link en zegt dat dit record van hem is.",
+      "approve": "Ja, dit is dezelfde persoon",
+      "reject": "Nee, dit is iemand anders",
+      "revoke": "Link intrekken",
+      "noteLabel": "Notitie (optioneel)",
+      "notePlaceholder": "Hoe u de persoon herkende",
+      "approved": "Aangeboden. Hij accepteert of weigert nu op zijn eigen profiel.",
+      "rejected": "Afgewezen. Aan het record is niets veranderd.",
+      "revoked": "De link werkt niet meer.",
+      "expires": "Geldig tot {date}.",
+      "offer": "Historielink geven",
+      "offering": "Bezig…",
+      "created": "Link klaar. Stuur hem naar dat adres.",
+      "linkLabel": "Eenmalige historielink",
+      "onceOnly": "Wordt één keer getoond en werkt één keer.",
+      "unlink": {
+        "open": "Aanbod intrekken",
+        "reasonLabel": "Reden",
+        "reasonPlaceholder": "Waarom deze koppeling fout is",
+        "confirm": "Intrekken",
+        "cancel": "Annuleren",
+        "done": "Ingetrokken. De persoon krijgt bericht.",
+        "note": "Gegevens die de persoon heeft geaccepteerd, blijven in diens geschiedenis. Alleen een nog niet geaccepteerd aanbod kan worden ingetrokken.",
+        "reasonRequired": "Geef een reden op.",
+        "notLinked": "Deze persoon is niet gekoppeld.",
+        "personConfirmed": "De persoon heeft deze gegevens geaccepteerd. Ze horen bij diens werkgeschiedenis en alleen die persoon kan ze verwijderen."
+      },
+      "errors": {
+        "auth": "Log opnieuw in.",
+        "invalid": "Er klopte iets niet aan het verzoek.",
+        "notFound": "Niet gevonden.",
+        "notAwaitingDecision": "Deze link wacht niet op een antwoord.",
+        "cannotDecideOwn": "U kunt uw eigen link niet beantwoorden.",
+        "noLongerPossible": "Dit kan niet meer. Controleer het record.",
+        "alreadyOnRoster": "Die persoon staat al op deze lijst.",
+        "notLive": "Deze link staat niet meer open.",
+        "needsMigration": "Deze functie is nog niet beschikbaar.",
+        "error": "Het is niet gelukt. Probeer het opnieuw.",
+        "alreadyLinked": "Dit record is al gekoppeld.",
+        "awaitingDecision": "Iemand heeft de vorige link al geopend. Beantwoord hem eerst.",
+        "rateLimited": "Te veel links voor vandaag. Probeer het morgen.",
+        "invalidEmail": "Vul een geldig e-mailadres in."
+      },
+      "recipientLabel": "Diens e-mailadres"
+    }
   },
   "peopleImport": {
     "alreadyThere": "{count} staan al op uw lijst",
@@ -19156,6 +19374,15 @@
       "needsAgency": {
         "title": "Uw aanbod en de behoeften van de markt",
         "subtitle": "Welke mensen of teams u aanbiedt, wat u al hebt gepubliceerd en waar de matching plaatsvindt."
+      },
+      "needsSides": {
+        "heading": "Wat wilt u doen?",
+        "needDoor": "Een behoefte plaatsen",
+        "needNote": "Medewerkers of een onderaannemer die uw organisatie zoekt.",
+        "offerDoor": "Capaciteit aanbieden",
+        "offerNote": "Mensen of teams die uw organisatie kan leveren.",
+        "boardDoor": "Open behoeften waarop u kunt aanbieden",
+        "boardNote": "Behoeften van andere organisaties aan medewerkers of onderaannemers. Bied uw organisatie aan als leverancier."
       }
     },
     "needsAgency": "Aanbod"
@@ -19951,8 +20178,7 @@
       "heading": "Uw aanbiedingen",
       "none": "Nog geen aanbiedingen.",
       "withdraw": "Intrekken",
-      "message": "Bericht aan de opdrachtgever",
-      "orgNext": "De opdrachtgever ging in principe akkoord (geen contract). Het werk starten vanuit een bedrijfsaanbod via het platform is nog niet beschikbaar: spreek de details en de mensen die het werk doen af in het gesprek."
+      "message": "Bericht aan de opdrachtgever"
     },
     "status": {
       "offered": "Wacht op antwoord",
@@ -19992,7 +20218,29 @@
       "terms_limit_reached": "Dit aanbod heeft al 50 versies van voorwaarden.",
       "terms_await_other_side": "Dit zijn uw eigen voorwaarden — de andere partij antwoordt.",
       "organization_offer_not_a_unit": "Een bedrijfsaanbod wordt niet als ploeg toegewezen; spreek de mensen af in het gesprek.",
-      "terms_changed": "De andere partij heeft zojuist nieuwe voorwaarden voorgesteld. Bekijk de nieuwste versie en antwoord dan."
+      "terms_changed": "De andere partij heeft zojuist nieuwe voorwaarden voorgesteld. Bekijk de nieuwste versie en antwoord dan.",
+      "no_company": "Open eerst de werkruimte van het bedrijf.",
+      "unit_has_no_members": "Die ploeg heeft geen actieve leden.",
+      "already_started": "Het werk voor dit aanbod is al gestart in een ander project.",
+      "unit_not_of_company": "Deze ploeg heeft geen lid op de personenlijst van het aanbiedende bedrijf.",
+      "terms_not_agreed": "Beide partijen moeten eerst dezelfde voorwaarden bevestigen.",
+      "unit_not_named": "Het bedrijf heeft zijn ploeg nog niet genoemd.",
+      "unit_not_yours": "Die ploeg is geen ploeg van uw eigen organisatie.",
+      "not_an_organization_offer": "Alleen een bedrijfsaanbod noemt een ploeg.",
+      "terms_missing": "Er zijn nog geen voorwaarden om te bevestigen.",
+      "project_not_created": "Het project kon niet worden aangemaakt.",
+      "invalid_title": "De projectnaam moet 2 tot 120 tekens hebben.",
+      "worker_not_discoverable": "Deze persoon koos er niet voor zichtbaar te zijn voor bedrijven. Dat kan in de privacy-instellingen worden aangezet.",
+      "candidate_not_open": "Deze kandidaat kan niet meer worden gekozen.",
+      "candidate_not_available": "Deze kandidaat is niet meer beschikbaar.",
+      "client_company_unknown": "Het bedrijf van de behoefte kon niet worden bepaald.",
+      "worker_not_on_roster": "Die persoon staat niet in uw actieve bestand.",
+      "candidate_already_selected": "De klant heeft deze kandidaat al gekozen.",
+      "connection_conflict": "De verbinding met dit bureau is intussen gewijzigd. Laad opnieuw en probeer het nog eens.",
+      "candidate_limit_reached": "Op één aanbod kunnen hoogstens 10 kandidaten worden voorgesteld.",
+      "not_an_agency_offer": "Alleen het aanbod van een uitzendbureau kan kandidaten noemen.",
+      "worker_declined": "Deze persoon vroeg om niet voor deze behoefte te worden voorgesteld.",
+      "not_need_owner": "Alleen wie deze behoefte plaatste, kan een kandidaat kiezen."
     },
     "received": {
       "title": "Voor deze vraag aangeboden teams",
@@ -20034,6 +20282,7 @@
       "note": "Bericht van het team",
       "noteCompany": "Bericht van het bedrijf",
       "accept": "In principe akkoord",
+      "readTermsFirst": "De andere partij heeft voorwaarden gestuurd (versie {version}). Lees ze hier en druk nogmaals op de knop als u akkoord gaat.",
       "decline": "Afwijzen",
       "noProjects": "U heeft nog geen open project om het team aan toe te wijzen.",
       "assignIntro": "In principe akkoord (geen contract). Wijs het team toe aan een van uw projecten zodra de voorwaarden rond zijn.",
@@ -20053,7 +20302,7 @@
       "message": "Bericht aan het team",
       "messageCompany": "Bericht aan het bedrijf",
       "kindOrganization": "Bedrijfsaanbod",
-      "orgNext": "In principe akkoord (geen contract). Het werk starten vanuit een bedrijfsaanbod via het platform is nog niet beschikbaar: spreek de details en de mensen die het werk doen af in het gesprek."
+      "orgNext": "In principe akkoord (geen contract). Volgende stap: spreek hieronder de voorwaarden af en bevestig ze allebei; het bedrijf noemt zijn ploeg; daarna begint het werk in een project."
     },
     "orgHeading": "Ons bedrijf aanbieden voor een open behoefte",
     "orgIntro": "Bied uw bedrijf zelf aan — uw mensen, uw dienst of als onderaannemer — voor één open behoefte. Eerst een ploeg aanmaken is niet nodig.",
@@ -20079,19 +20328,112 @@
       "start": "Begin",
       "end": "Einde",
       "scope": "Omvang van het werk",
-      "conditions": "Voorwaarden",
+      "conditions": "Voorwaarden en verantwoordelijkheden",
       "agree": "Akkoord met versie {version}",
       "agreeNote": "Akkoord betekent in principe akkoord — geen getekend contract.",
       "agreed": "In principe akkoord.",
       "proposeFirst": "Voorwaarden voorstellen",
       "proposeNext": "Gewijzigde voorwaarden voorstellen (nieuwe versie)",
       "propose": "Voorwaarden versturen",
-      "proposed": "Versie {version} verstuurd."
+      "proposed": "Versie {version} verstuurd.",
+      "place": "Werklocatie",
+      "placePlaceholder": "bijv. Vilnius, Žirmūnų g. 1, de locatie van de klant",
+      "confirm": "Versie {version} bevestigen",
+      "confirmedMine": "Bevestigd. Wachten op de andere partij.",
+      "confirmNeedsTerms": "Stel hier de voorwaarden voor. Daarna bevestigen beide partijen dezelfde versie.",
+      "confirmNote": "Beide partijen bevestigen dezelfde versie. Zo worden de afgesproken voorwaarden vastgelegd; het is geen handtekening en vormt op zich geen contract.",
+      "otherNotConfirmed": "de andere partij heeft die nog niet bevestigd",
+      "otherConfirmed": "de andere partij heeft die bevestigd",
+      "confirmedByYou": "U hebt versie {version} bevestigd",
+      "agreedBoth": "Door beide partijen afgesproken: versie {version}",
+      "notConfirmedByYou": "U hebt versie {version} nog niet bevestigd"
     },
     "threadContext": "Over het aanbod: {subject}",
     "messageAbout": "Betreft aanbod: {subject}",
     "threadContextShared": "Alle aanbiedingen tussen u beiden worden in dit ene gesprek besproken; het is geopend voor het aanbod hierboven.",
-    "profileDisclosure": "De eigenaar van de vraag ziet het professionele profiel van uw organisatie en de grootte van de ploeg. Cv's en contactgegevens van leden worden niet gedeeld."
+    "profileDisclosure": "De eigenaar van de vraag ziet het professionele profiel van uw organisatie en de grootte van de ploeg. Cv's en contactgegevens van leden worden niet gedeeld.",
+    "progress": {
+      "heading": "Weg naar de start van het werk",
+      "loading": "Laden…",
+      "notYet": "Deze stap is hier nog niet open.",
+      "agreed": "Voorwaarden door beide partijen bevestigd (versie {version}).",
+      "noTerms": "Nog geen voorwaarden: stel ze voor onder Voorwaarden en onderhandeling.",
+      "waitingOther": "U hebt versie {version} bevestigd. Wachten op de andere partij.",
+      "waitingYou": "Versie {version} wacht op uw bevestiging.",
+      "crew": "Ploeg: {name}, {count, plural, one {# persoon} other {# personen}}",
+      "crewNotNamedSupplier": "Noem de ploeg die dit werk doet.",
+      "crewNotNamedReceiver": "Het bedrijf heeft zijn ploeg nog niet genoemd.",
+      "noCrews": "Er kan nog geen ploeg worden aangewezen: een ploeg heeft minstens één lid nodig dat op de personenlijst van uw bedrijf staat.",
+      "createCrew": "Maak er een aan op de pagina Mensen",
+      "crewLabel": "Ploeg",
+      "crewPlaceholder": "Kies een ploeg",
+      "crewSubmit": "Deze ploeg noemen",
+      "crewNamed": "Ploeg genoemd.",
+      "crewNamedReconfirm": "Ploeg aangewezen. De voorwaarden waren bevestigd voor een andere ploeg, dus beide partijen bevestigen ze opnieuw.",
+      "startNeeds": "Het werk kan beginnen wanneer beide partijen de voorwaarden hebben bevestigd en het bedrijf zijn ploeg heeft genoemd.",
+      "startIntro": "Beide partijen hebben de voorwaarden bevestigd en de ploeg is genoemd. Kies een van uw projecten of maak een nieuw project aan: de ploeg wordt toegevoegd en het werk begint daar.",
+      "projectsUnread": "Uw projecten konden nu niet worden gelezen. U kunt wel een nieuw project maken.",
+      "projectLabel": "Kies een project",
+      "projectNew": "Nieuw project aanmaken",
+      "startSubmitExisting": "Het werk in dit project starten",
+      "openProject": "Project openen",
+      "titleLabel": "Projectnaam",
+      "startSubmit": "Project aanmaken en het werk starten",
+      "titleInvalid": "De projectnaam moet 2 tot 120 tekens hebben.",
+      "startedReceiver": "Het werk is gestart: de ploeg staat op uw project.",
+      "startedSupplier": "Het werk is gestart: uw ploeg staat op het project van de klant."
+    },
+    "mine": {
+      "heading": "Bureaus stelden u voor",
+      "intro": "Een bureau in wiens bestand u staat, stelde u zonder naam voor bij de behoefte van een bedrijf. Het bedrijf ziet uw naam alleen als het u kiest en u de boeking accepteert. U kunt vragen om niet voor een behoefte te worden voorgesteld.",
+      "role": "voor: {role}",
+      "since": "voorgesteld op {date}",
+      "withdraw": "Stel mij hiervoor niet voor",
+      "withdrawn": "U wordt niet voor deze behoefte voorgesteld."
+    },
+    "candidates": {
+      "heading": "Voorgestelde kandidaten",
+      "introSupplier": "Stel specifieke mensen uit uw bestand voor. Alleen mensen die ervoor kozen zichtbaar te zijn voor bedrijven kunnen worden voorgesteld, en ieder ziet op de pagina Boekingen dat u hen voorstelde. De opdrachtgever ziet ieder zonder naam: ervaring, land, beschikbaarheid, talen en vaardigheden. De naam wordt pas getoond nadat de opdrachtgever de persoon kiest en die accepteert.",
+      "introReceiver": "Mensen die dit bureau voorstelt, zonder naam of contactgegevens. Als u er een kiest, gaat er een boekingsverzoek naar die persoon; de naam wordt getoond zodra die akkoord gaat. U handelt met het bureau.",
+      "experience": "Ervaring",
+      "years": "{count, plural, one {# jaar} other {# jaar}}",
+      "country": "Werkt in",
+      "availability": "Beschikbaarheid",
+      "availableFrom": "vanaf {date}",
+      "availabilityValue": {
+        "available": "beschikbaar",
+        "busy": "bezet",
+        "unavailable": "niet beschikbaar",
+        "unknown": "niet opgegeven"
+      },
+      "languages": "Talen",
+      "skills": "Vaardigheden",
+      "confirmed": "bevestigd",
+      "status": {
+        "offered": "Voorgesteld",
+        "withdrawn": "Ingetrokken",
+        "selected": "Gekozen door de klant"
+      },
+      "booking": {
+        "proposed": "Boekingsverzoek verzonden, wacht op de persoon",
+        "accepted": "De persoon heeft geaccepteerd",
+        "declined": "De persoon heeft geweigerd",
+        "withdrawn": "Boeking ingetrokken",
+        "expired": "Boeking verlopen"
+      },
+      "withdraw": "Intrekken",
+      "withdrawn": "Kandidaat ingetrokken.",
+      "selectNote": "Kiezen verbindt uw bedrijf met dit bureau, dat dan de naam van uw bedrijf ziet: een blijvende verbinding, die u op de pagina Partners kunt beëindigen. Het stuurt ook een boekingsverzoek naar deze persoon. Het is geen contract.",
+      "noteLabel": "Bericht aan de persoon (optioneel)",
+      "select": "Deze kandidaat kiezen",
+      "selected": "Boekingsverzoek verzonden. De persoon beslist.",
+      "noRoster": "Er staat nog niemand in uw bestand.",
+      "addLabel": "Persoon uit uw bestand",
+      "addPlaceholder": "Kies een persoon",
+      "add": "Deze persoon voorstellen",
+      "added": "Kandidaat voorgesteld.",
+      "unavailable": "Niet meer beschikbaar: niet in uw bestand of niet zichtbaar voor bedrijven"
+    }
   },
   "teamAssignment": {
     "title": "Teams in dit project",
@@ -20819,30 +21161,6 @@
     "notAllowed": "De eigenaar of een leidinggevende van de organisatie kan dit doen.",
     "notSameWork": "Deze regels komen niet meer overeen — vernieuw de pagina."
   },
-  "pilotPass": {
-    "title": "Plan START — pilot van {days} dagen voor 1 €",
-    "intro": "Betaal eenmalig 1 € en uw organisatie krijgt {days} dagen lang het betaalde plan START. Wat het toevoegt aan het gratis plan: geen limiet op gelijktijdig open posities en personeelsbehoeften (het gratis plan staat er één toe). Berichten, kandidaatoverzichten, teamselectie en boekingen blijven beschikbaar zoals in het gratis plan.",
-    "terms": "Eenmalige betaling. Er wordt niets verlengd en niets opnieuw afgeschreven: na {days} dagen eindigt het plan vanzelf en keert de organisatie terug naar het gratis plan. Het plan verschijnt hieronder zodra Stripe de betaling bevestigt.",
-    "pay": "1 € betalen — pilot van {days} dagen",
-    "status": {
-      "pilot_pass_disabled": "De pilot wordt nu niet aangeboden.",
-      "unauthenticated": "Log in om de pilot te starten.",
-      "no_organization": "Kies eerst de werkruimte van uw organisatie.",
-      "not_billing_authority": "Alleen wie de betalingen van deze organisatie beheert, kan de pilot starten.",
-      "billing_not_active": "Betalingen zijn niet beschikbaar voor deze organisatie.",
-      "plan_active": "Uw organisatie heeft al een actief plan.",
-      "checkout_failed": "Stripe heeft geen betaalpagina aangemaakt. Er is niets afgeschreven; probeer het later opnieuw."
-    },
-    "result": {
-      "paid": "Stripe heeft de betaling ontvangen. Het plan wordt actief zodra de bevestiging binnenkomt — vernieuw de pagina zo als het nog niet zichtbaar is.",
-      "cancelled": "Betaling geannuleerd — er is niets afgeschreven."
-    },
-    "elsewhere": "Kies {organization} in de werkruimtekiezer bovenaan de pagina — de pilot start u vanuit de werkruimte van die organisatie.",
-    "invite": {
-      "line": "Betaal eenmalig 1 € voor {days} dagen van het betaalde plan START. Er wordt niets verlengd.",
-      "cta": "Pilot openen"
-    }
-  },
   "marketLifecycle": {
     "actions": {
       "publish": "Publiceren",
@@ -20944,9 +21262,9 @@
     },
     "control": {
       "title": "Gebruiksmeting en campagnetoewijzing",
-      "granted": "Je hebt toestemming gegeven. Je kunt die altijd intrekken; de items worden dan van dit apparaat verwijderd.",
-      "refused": "Je hebt geweigerd. Op dit apparaat wordt niets voor meting opgeslagen.",
-      "undecided": "Je hebt nog niet gekozen, dus er wordt niets voor meting opgeslagen.",
+      "granted": "Je hebt meting toegestaan. Je kunt je toestemming altijd intrekken.",
+      "refused": "Je hebt meting in deze browser geweigerd.",
+      "undecided": "Er is geen geldige keuze. Meting in deze browser staat uit.",
       "allow": "Toestaan",
       "refuse": "Weigeren"
     }
@@ -21102,5 +21420,46 @@
     "notFound": "Dienst niet gevonden",
     "notFoundHint": "Deze dienst is niet meer openbaar beschikbaar.",
     "allCountries": "Alle landen"
+  },
+  "historyClaim": {
+    "title": "Werkgeschiedenis van een organisatie",
+    "organization": "{name} heeft gegevens over werk dat u daar deed.",
+    "explain": "Als u doorgaat en de organisatie bevestigt dat u het bent, verschijnen deze gegevens in uw profiel. U beslist of u ze accepteert. Eenmaal geaccepteerd horen ze bij uw werkgeschiedenis en kunt alleen u ze verwijderen. U krijgt geen toegang tot andere gegevens van de organisatie.",
+    "disclosure": "{name} ziet uw naam en e-mailadres om te bevestigen dat u het bent.",
+    "redeem": "Dit ben ik",
+    "redeeming": "Versturen…",
+    "redeemedTitle": "Verstuurd naar de organisatie",
+    "redeemedHint": "De organisatie bevestigt dat u het bent. Daarna verschijnen de gegevens in uw profiel, waar u ze accepteert of weigert.",
+    "waitingForOrganization": "De organisatie controleert of u het bent.",
+    "rejectedByOrganization": "De organisatie heeft niet bevestigd dat u het bent. Is dat een vergissing, neem dan rechtstreeks contact op.",
+    "unavailable": "Deze link werkt niet meer. Hij is mogelijk gebruikt, ingetrokken of verlopen.",
+    "unnamedOrganization": "Een organisatie",
+    "errors": {
+      "auth": "Log opnieuw in.",
+      "unavailable": "Deze link werkt niet meer.",
+      "emailNotVerified": "Bevestig eerst uw e-mailadres en open deze link daarna opnieuw.",
+      "creatorCannotRedeem": "Deze link heeft u zelf gemaakt, dus hij is niet voor u.",
+      "noWorkerProfile": "Maak eerst uw profiel af en open deze link daarna opnieuw.",
+      "alreadyOnRoster": "U staat al op de lijst van deze organisatie.",
+      "rateLimited": "Te veel pogingen vandaag. Probeer het morgen.",
+      "needsMigration": "Deze functie is nog niet beschikbaar.",
+      "error": "Het is niet gelukt. Probeer het opnieuw.",
+      "wrongAccount": "Deze link is gemaakt voor een ander e-mailadres. Log in met het adres dat u aan de organisatie gaf."
+    },
+    "wrongAccount": "Deze link is gemaakt voor een ander e-mailadres. Log in met het adres dat u aan de organisatie gaf."
+  },
+  "planCaps": {
+    "usersReached": "Het abonnement van deze organisatie staat tot {limit} gebruikers toe, en er zijn er al {used} actief of uitgenodigd. Er is geen uitnodiging verstuurd en niemand is verwijderd. Kies een groter abonnement om meer toe te voegen.",
+    "usersAcceptReached": "Het abonnement van deze organisatie heeft nu geen vrije gebruikersplaats (limiet: {limit}). Er is niets veranderd: de uitnodiging staat nog open. De organisatie kan een plaats vrijmaken of een groter abonnement kiezen.",
+    "peopleReached": "Het abonnement van deze organisatie staat tot {limit} personen toe, en er zijn er al {used}. Er is niemand toegevoegd en niemand verwijderd. Kies een groter abonnement om meer toe te voegen.",
+    "peopleBatchReached": "Het abonnement van deze organisatie staat tot {limit} personen toe en er zijn er al {used}, dus deze lijst past niet. Er is niets geïmporteerd en niemand verwijderd. Importeer minder personen of kies een groter abonnement.",
+    "projectsReached": "Het abonnement van deze organisatie staat tot {limit} open projecten toe, en er zijn er al {used}. Er is geen project aangemaakt en bestaande projecten zijn niet aangeraakt. Rond er een af of kies een groter abonnement.",
+    "generic": "Het abonnement van deze organisatie heeft hier zijn limiet bereikt. Er is niets toegevoegd en niets bestaands verwijderd. Kies een groter abonnement om meer toe te voegen."
+  },
+  "paidTermsConsent": {
+    "terms": "Ik ga akkoord met de Voorwaarden voor betaalde diensten (versie {version}).",
+    "termsLink": "Lees de voorwaarden",
+    "business": "Ik ben bevoegd deze organisatie te binden, die als bedrijf koopt, niet als consument.",
+    "required": "Vink beide vakjes aan om naar de betaling te gaan."
   }
 }

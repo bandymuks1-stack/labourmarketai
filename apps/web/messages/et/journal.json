@@ -116,7 +116,8 @@
       "entryDeleted": "Sissekanne on kustutatud — kaart ei ole enam aktuaalne ja eemaldatakse loendist.",
       "staleTerminalHint": "Midagi ei salvestatud. Kui töötaja salvestas uuema versiooni, ilmub see postkasti uue kaardina."
     },
-    "loadFailed": "Ülevaatuse järjekorda ei õnnestunud laadida. See ei tähenda, et üle vaadata pole midagi — proovi uuesti."
+    "loadFailed": "Ülevaatuse järjekorda ei õnnestunud laadida. See ei tähenda, et üle vaadata pole midagi — proovi uuesti.",
+    "mayBeIncomplete": "Kirjeid on korraga lugemiseks liiga palju, seega võib see loend olla puudulik."
   },
   "listEmpty": "[EN] No entries yet.",
   "listTitle": "[EN] Entries",
@@ -294,7 +295,7 @@
     "projectsUnreadable": "[EN] Your projects could not be read right now, so nothing was saved. Try again in a moment.",
     "projectAmbiguous": "Sind on määratud mitmele projektile. Enne salvestamist vali, millisele projektile need tunnid kuuluvad (või märgi, et see pole projektitöö).",
     "sessionExpired": "Seanss on aegunud. Palun logi uuesti sisse.",
-    "noWorkerProfile": "Töötaja profiili ei leitud. Ava konto seaded ja lülita töötaja roll sisse.",
+    "noWorkerProfile": "Sinu isiklikku kirjet ei õnnestunud avada, seega ei saa tööd praegu kirja panna. Proovi hiljem uuesti või kirjuta kasutajatoele, kui midagi ei muutu.",
     "engagementRequired": "Vali töökontekst (organisatsioon või projekt), kuhu see sissekanne kuulub.",
     "projectNotAssignable": "Valitud projekt pole sulle määratud või kuulub teisele organisatsioonile. Vali projekt nimekirjast.",
     "notesRequired": "Kirjelda, mida tegid — vaba tekst on sissekande alus.",

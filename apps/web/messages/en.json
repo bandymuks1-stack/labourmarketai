@@ -2053,7 +2053,8 @@
     "interestWaiting": "{count, plural, one {# person is waiting for a reply} other {# people are waiting for a reply}}",
     "untitledInquiry": "Untitled inquiry",
     "supplyHeading": "Capacity you have offered",
-    "supplyNote": "These are people you told the market you HAVE, not people you asked for. They are stored and visible to you here. Employers cannot search offered capacity yet, so nobody has been contacted about these.",
+    "supplyNote": "These are people you told the market you HAVE, not people you asked for. Once sent, employers see the kind of work, the country, how many people and when, without your name, so they cannot contact you from there. To offer your organization for a concrete inquiry, open the inquiry board.",
+    "supplyBoardDoor": "Inquiries you can offer on",
     "capacityNeeded": "{count} needed",
     "capacityInterested": "{count} interested"
   },
@@ -2153,6 +2154,8 @@
           "chooseLearner": "Choose a learner",
           "assign": "Assign",
           "remove": "remove",
+          "removeMember": "Remove {name}",
+          "removeMemberQuestion": "Remove {name} from this group?",
           "saving": "Saving…",
           "saved": "Saved.",
           "forbidden": "Only a manager of this institution can do this.",
@@ -3715,11 +3718,11 @@
   },
   "profileIdentityNotice": {
     "title": "This is your person profile",
-    "bodySectionsEmpty": "Your account currently has an organisation identity only — the person identity has not been added. The person sections below (CV, availability and work preferences, languages, education, achievements, trust signals) belong to this page but are empty, because there is no person data yet. Nothing is filled in automatically.",
-    "bodySectionsHidden": "Your account currently has an organisation identity only — a person identity does not exist yet. Person sections (CV, availability and work preferences, languages, education, achievements, trust signals) are not shown because there is no person data to show. Nothing is hidden by mistake and nothing was lost.",
+    "bodySectionsEmpty": "This page is yours whatever role your account has. You can keep your own journal and CV without adding the worker role. Sections you have not filled in yet stay empty. Employers looking for people do not find your profile unless you turn that on yourself.",
+    "bodySectionsHidden": "This page is yours whatever role your account has, but your personal record could not be opened, so the journal and CV sections are not shown right now. Try again later, or write to support if this does not change.",
     "companyProfileHint": "Your organisation's details live in the company profile.",
     "companyProfileLink": "Open company profile",
-    "addIdentityHint": "To also work as a person, add the person identity in the role switcher at the top of the page. Nothing is created or filled in for you automatically."
+    "addIdentityHint": "Add the worker role only if you also want to look for work here. You do this in the role switcher at the top of the page."
   },
   "skillGroups": {
     "profession": "Profession / work direction",
@@ -5151,10 +5154,17 @@
         "event_team_offer_answered": "Your team's offer was answered",
         "event_team_offer_answered_accepted": "Your team's offer was accepted",
         "event_team_offer_answered_declined": "Your team's offer was declined",
+        "event_team_offer_terms_proposed": "New terms were proposed on an offer",
+        "event_team_offer_terms_confirmed": "The other side confirmed the terms of an offer",
+        "event_team_offer_terms_agreed": "Both sides confirmed the terms of an offer",
+        "event_team_offer_crew_changed": "The crew on an offer changed. Confirm the terms again",
+        "event_team_offer_withdrawn": "An offer for your need was withdrawn",
         "event_candidate_offer_received": "An agency proposed a candidate for your need",
         "event_candidate_offer_answered": "Your candidate proposal was answered",
         "event_candidate_offer_answered_accepted": "Your candidate proposal was accepted",
-        "event_candidate_offer_answered_declined": "Your candidate proposal was declined"
+        "event_candidate_offer_answered_declined": "Your candidate proposal was declined",
+        "event_history_link_ended": "An organization withdrew its offer of your recorded work",
+        "event_history_link_withdrawn": "A person removed your organization's records from their work history"
       },
       "label": "My notifications",
       "emptyTitle": "Nothing needs your attention right now.",
@@ -5770,7 +5780,7 @@
     "titleAccent": "set fairly.",
     "subcopyLive": "Prices are in force. Activation happens in the organization account through a secure Stripe payment; nothing is charged on this page.",
     "subcopy": "Prices are not finalised yet and billing is never started for you on this page. The tiers below describe scope; activation is manual — reach out and we'll confirm pricing and scope with you before anything starts.",
-    "subcopyConfirmed": "Registration is free for people and for organizations, and posting workforce needs is free. One paid plan is offered at present, shown below. It cannot be bought online yet, and nothing is charged on this page.",
+    "subcopyConfirmed": "Registration is free for people and for organizations, and posting workforce needs is free. Four plans are offered: Free and the paid START, BUSINESS and PREMIUM plans, shown below. They cannot be bought online yet, and nothing is charged on this page.",
     "trialNote": "An organization's first subscription starts with a 14-day trial. Your card is charged the monthly price after the trial, and you can cancel before it ends.",
     "planCta": "Join the waitlist for this plan",
     "featuresLabel": "Includes",
@@ -5798,7 +5808,9 @@
           "No fixed limit on active positions",
           "Everything in Free, at operating scale",
           "For every kind of organization",
-          "Project operations, reports and CSV export"
+          "5 users, 10 open projects, up to 50 people",
+          "5 GB of files",
+          "E-mail support, up to 30 minutes a month"
         ]
       },
       "agency": {
@@ -5820,13 +5832,35 @@
           "SLA",
           "Dedicated support"
         ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "For growing companies and agencies that work for clients",
+        "features": [
+          "No fixed limit on active positions",
+          "Everything in START, at a larger scale",
+          "25 users, 100 open projects, up to 500 people",
+          "50 GB of files",
+          "Support: 2.5 hours a month, onboarding included"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "For large companies and agencies that use the platform every day",
+        "features": [
+          "No fixed limit on active positions",
+          "Everything in BUSINESS, at the largest scale",
+          "100 users, 1,000 open projects, up to 2,000 people",
+          "150 GB of files",
+          "Priority support: 3 hours a month with a named contact; your requests are handled before standard ones"
+        ]
       }
     },
     "faqTitle": "Pricing FAQ",
     "faq": [
       {
-        "q": "Why only one paid plan at present?",
-        "a": "Every organization — employer, staffing provider, contractor or training provider — gets the same product. What changes is scale: 1 active position free, and no fixed limit on active positions for €95/month."
+        "q": "How do the plans differ?",
+        "a": "Every organization — employer, staffing provider, contractor or training provider — gets the same product. The plans differ in scale: Free is for getting started; START (€95/month) has no fixed limit on active positions; BUSINESS (€495/month) gives a larger scale; PREMIUM (€995/month) gives the largest scale and priority support. Each plan's card shows what it includes. Agency tools, for offering workers to your clients, are included in every plan, Free included, with no client limit."
       },
       {
         "q": "Will the Free tier stay free?",
@@ -5838,7 +5872,7 @@
       },
       {
         "q": "Is there a limit on active positions?",
-        "a": "Free includes 1 active position. The START plan has no fixed limit on active positions. Normal protections against abuse, such as request rate limits, still apply."
+        "a": "Free includes 1 active position. The START, BUSINESS and PREMIUM plans have no fixed limit on active positions. Normal protections against abuse, such as request rate limits, still apply."
       }
     ],
     "priceState": {
@@ -5858,10 +5892,10 @@
     "ctaStartFree": "Start free in your organization account",
     "ctaSubscribe": "Activate in your organization account",
     "faqClosed": [
-      "Every organization — employer, staffing provider, contractor or training provider — gets the same product and the same paid plan offered at present. Online payment is not open yet, so nothing is charged today.",
+      "Every organization — employer, staffing provider, contractor or training provider — gets the same product. The plans differ in scale: START, BUSINESS and PREMIUM are paid; BUSINESS and PREMIUM give a larger scale, and PREMIUM adds priority support. Online payment is not open yet, so nothing is charged today. Agency tools, for offering workers to your clients, are included in every plan, Free included, with no client limit.",
       "Yes. Persons stay free, and registering an organization and posting its workforce needs are free.",
       "Online payment is not open to the public yet, so nothing can be bought here. Registration and posting workforce needs are free.",
-      "The START plan has no fixed limit on active positions. Online payment is not open yet; a free-plan limit applies only to an organization whose account shows billing as active, and that account then shows the limit. Normal protections against abuse, such as request rate limits, still apply."
+      "The START, BUSINESS and PREMIUM plans have no fixed limit on active positions. Online payment is not open yet; a free-plan limit applies only to an organization whose account shows billing as active, and that account then shows the limit. Normal protections against abuse, such as request rate limits, still apply."
     ]
   },
   "privacySelfService": {
@@ -6086,7 +6120,7 @@
     },
     "cookies": {
       "title": "Cookie Policy",
-      "intro": "This page lists what the platform actually stores in your browser today. There is deliberately little of it.",
+      "intro": "Essential sign-in cookies keep you signed in as you move between pages. The technical entry lm.consent.analytics.v1 saves your analytics choice and its date locally so we can respect it. We ask again after 365 days. This does not automatically delete stored entries.",
       "items": [
         {
           "name": "Sign-in cookies",
@@ -6102,33 +6136,33 @@
         },
         {
           "name": "Sign-in attempt marker (lm.oauth.trace)",
-          "purpose": "Tab storage, removed when the tab closes. A random code that links one sign-in attempt to its result, so a failed sign-in can be diagnosed. Essential for the sign-in you started; it carries no account data."
+          "purpose": "Tab storage, removed when the tab closes. A random code that links one sign-in attempt to its result, so a failed sign-in can be diagnosed."
         }
       ],
       "localStorageNote": "Your browser's own storage (not cookies) also holds a few items you asked for: your light or dark theme choice, your choice about usage measurement, and small conveniences such as dismissed notices, recently viewed items and your speech-input language. They stay on your device and you can clear them at any time through your browser.",
       "noTracking": "There are no advertising or third-party tracking cookies on the platform, and nothing is shared with a third party for advertising.",
       "settingsLink": "Cookie settings",
       "analyticsTitle": "Usage measurement — only with your consent",
-      "analyticsIntro": "With your consent we measure how the product is used: which pages and steps people reach, sign-up steps, daily activity and which campaign brought a visitor. Events are stored on our own servers, linked to your account if you are signed in. Without your consent none of the items below is written and no measurement event is sent from your browser.",
+      "analyticsIntro": "We process browser analytics data and record the optional sign-up completion event only after you explicitly agree to analytics in this browser. We measure page visits, sign-up steps, daily activity and which campaign brought you here. Events are stored on our own servers, linked to your account if you are signed in. To detect sign-up problems, we separately count how many accounts completed setup in the past 7 days. This total uses account setup timestamps and includes accounts even when analytics was declined.",
       "analyticsItems": [
         {
           "name": "First-visit campaign (lm.attr.first)",
-          "purpose": "Browser storage. The campaign tags (utm_*), the referring site and the landing page of your first visit. At sign-up they are copied into your own account record, so the campaign that brought you can be counted."
+          "purpose": "Local storage. The first recorded visit can include campaign tags (utm_source, utm_medium, utm_campaign, utm_content), the referring site, the general path of the landing page and the capture time. Campaign details may be copied to a new account. The time helps check whether the visit preceded sign-up."
         },
         {
           "name": "Session identifier (lm.pilot.session)",
-          "purpose": "Tab storage, removed when the tab closes. A random identifier sent with each measurement event, so the steps in one tab can be counted together."
+          "purpose": "Tab storage, removed when the tab closes. A random identifier groups browser measurement events in one tab."
         },
         {
-          "name": "Activity markers (lm.funnel.last_seen_day, lm.funnel.signup_pending)",
-          "purpose": "Browser storage. The last day you were active, and a marker that a sign-up is in progress."
+          "name": "Activity markers (lm.funnel.last_seen_day, lm.funnel.signup_repair.*)",
+          "purpose": "Local storage records the last active day and, for each account, that this browser has finished checking its sign-up (counted, or not countable) or that the check is still pending. The marker name contains a reference derived from the account ID. It can be linked to the account. For 30 days after onboarding, we can count a missed sign-up on a later visit. Each account counts once. This limit applies to the check."
         },
         {
-          "name": "Count-once markers (lm.funnel.*)",
-          "purpose": "Tab storage. Stops the same measurement event being counted twice."
+          "name": "Count-once markers (lm.funnel.login_succeeded, lm.funnel.landing_fired, lm.funnel.<event>)",
+          "purpose": "Tab storage. Stops the same measurement event, such as a page view (lm.funnel.pricing_viewed.pricing), being counted twice."
         }
       ],
-      "analyticsBasis": "Refusing or withdrawing removes these items from this device at once; if you are signed in, the campaign kept with your account is cleared too. The measurement itself is based on our legitimate interest in improving the product (GDPR Art. 6(1)(f)), and you can object to it as described in the Privacy Policy."
+      "analyticsBasis": "Local analytics entries have no automatic expiry. Tab entries last until the tab closes. You can clear either earlier. If you decline or withdraw, we remove available analytics entries from this browser and the current tab. If you are signed in, we also ask the server to clear campaign details from your account. We process browser analytics data only with your explicit consent. You can withdraw your consent at any time."
     },
     "requestContact": "To ask a question or make a request about your data, get in touch with us — a person will review it.",
     "related": "Related pages",
@@ -6953,14 +6987,16 @@
         "includes": "{count, plural, one {Includes # merged project row — its records are shown here.} other {Includes # merged project rows — their records are shown here.}}"
       },
       "teams": {
-        "title": "Teams on this project",
+        "title": "Who works on this project",
         "members": "{n, plural, one {# person} other {# people}}",
         "personTeam": "On team: {team}",
         "unnamed": "Unnamed team",
         "unnamedMember": "Member",
         "noMembers": "No members right now.",
         "unavailable": "The teams could not be loaded. Try again.",
-        "manage": "Change teams"
+        "manage": "Change teams",
+        "kindTeam": "team",
+        "individual": "Assigned one by one"
       },
       "organizationLink": "Organization's history and projects"
     },
@@ -7798,6 +7834,31 @@
       "failed": "Not disbanded: a membership could not be ended. Nothing was changed.",
       "historyTitle": "{count, plural, one {# disbanded brigade} other {# disbanded brigades}}",
       "historyLine": "disbanded {date}"
+    },
+    "structure": {
+      "title": "Team structure",
+      "scopeNote": "Shows the teams you manage and the company's active people.",
+      "kindTeam": "team",
+      "teamEmpty": "No members yet.",
+      "company": "Company",
+      "teamsCount": "{count, plural, one {team} other {teams}}",
+      "noTeams": "No teams yet.",
+      "outside": "Not in a team",
+      "outsideCapped": "Based on the first {count} people on the roster — more people may not be listed here.",
+      "outsideIncomplete": "The people who joined by invitation could not be read — this list may be incomplete.",
+      "ownerRoot": "Your teams",
+      "ownerScopeNote": "Teams are not linked to one company, so they are shown as your own, not under {company}."
+    },
+    "addSearch": "Search people",
+    "addSearchNone": "No one matches.",
+    "removeMember": {
+      "label": "Remove",
+      "question": "Remove {name} from this team? Their work history stays. If the team is on a project, they are no longer on it through the team.",
+      "confirm": "Yes, remove",
+      "cancel": "Cancel",
+      "done": "Removed from the team.",
+      "notAllowed": "You cannot remove this member.",
+      "failed": "Could not remove. Try again."
     }
   },
   "teamEnquiries": {
@@ -7999,14 +8060,14 @@
     "campaigns": {
       "title": "Campaign → job → account",
       "empty": "No campaign-tagged events in this window yet.",
-      "help": "First-touch utm_campaign × utm_content over the same window, same population filter. These are event occurrences, not unique visitors — a later column is not a subset of an earlier one, so no ratio between two columns is a conversion rate. Top 25 by landings; untagged (organic) traffic is not listed. The interest column is emitted server-side, where no campaign is available, so it stays 0 by construction — that is a missing measurement, not a measured zero. The four columns after sign-up count occurrences, not people (journal entries are every saved entry, not a first entry), and only for accounts whose own record carries the campaign: sign-ups that allowed analytics, and Google sign-ups only from 2026-11-03. Visitors who refused analytics are not in this table at all.",
+      "help": "First-touch utm_campaign × utm_content over the same window, same population filter. These are event occurrences, not unique visitors (registrations completed are counted once per account) — a later column is not a subset of an earlier one, so no ratio between two columns is a conversion rate. Top 25 by landings; untagged (organic) traffic is not listed. The interest column is emitted server-side, where no campaign is available, so it stays 0 by construction — that is a missing measurement, not a measured zero. The four columns after sign-up count occurrences, not people (journal entries are every saved entry, not a first entry), and only for accounts whose own record carries the campaign: sign-ups that allowed analytics, and Google sign-ups only from 2026-11-03. Visitors who refused analytics are not in this table at all.",
       "col": {
         "campaign": "Campaign / variant",
         "landing": "Landings",
         "jobOpened": "Job opened",
         "ctaClicked": "CTA clicked",
         "registrationStarted": "Registration started",
-        "signupCompleted": "Account created",
+        "registrationCompleted": "Registrations completed",
         "returnedToJob": "Returned to job",
         "compared": "Compared",
         "interest": "Interest",
@@ -8664,7 +8725,7 @@
       "not_found": "That document was not found.",
       "limit_reached": "The document list limit was reached.",
       "version_limit_reached": "This document reached its version limit.",
-      "storage_quota_exceeded": "Your organization's storage limit (2 GB) is reached. Remove old files or contact support before uploading more.",
+      "storage_quota_exceeded": "Your organization's file storage allowance is used up, so this file was not uploaded. Nothing already stored was removed. Remove old files or choose a larger plan.",
       "path_mismatch": "The upload could not be verified — nothing was saved. Please try again.",
       "file_too_large": "The file is larger than 5 MB — nothing was saved.",
       "unsupported_type": "This file type is not supported — use PDF, Word or a photo.",
@@ -8825,7 +8886,7 @@
     "proofRole": "Record link",
     "proofEmpty": "No linked records yet.",
     "generatedAt": "Generated",
-    "notWorker": "CV export is available for worker profiles.",
+    "notWorker": "Your personal record could not be opened, so the CV cannot be shown right now. Try again later, or write to support if this does not change.",
     "unavailable": "Your CV could not be read right now. Try again in a moment.",
     "summaryTitle": "Professional summary",
     "facts": {
@@ -9606,7 +9667,7 @@
   },
   "planBoundary": {
     "title": "What each plan covers",
-    "subcopy": "Nothing on this page can be bought and no card is asked for. The paid plan is shown so you know what it covers.",
+    "subcopy": "Nothing on this page can be bought and no card is asked for. The paid plans are shown so you know what each covers.",
     "note": "Plans describe scope, not active billing. Nothing is charged on this page.",
     "plans": {
       "free_worker": "Free Worker",
@@ -9614,7 +9675,9 @@
       "company_pilot": "START",
       "agency_pilot": "Separate agency plan (not offered)",
       "admin_internal": "Admin / Internal",
-      "free_organization": "Organization Free"
+      "free_organization": "Organization Free",
+      "company_business": "BUSINESS",
+      "company_premium": "PREMIUM"
     },
     "access": {
       "free": "Free",
@@ -9634,7 +9697,7 @@
     },
     "readiness": {
       "draft_pricing": "No price here is final and nothing can be bought yet.",
-      "owner_confirmed": "The paid plan cannot be bought until online payment opens."
+      "owner_confirmed": "The paid plans cannot be bought until online payment opens."
     },
     "featuresLabel": "Includes",
     "limitValue": "up to {count} once paid plans start",
@@ -9660,6 +9723,10 @@
       "booking_requests": "Booking requests",
       "communication": "Messaging",
       "team_matching": "Team matching",
+      "organization_users": "Users in the organization",
+      "organization_people": "People managed",
+      "organization_projects": "Projects",
+      "organization_storage_gb": "File storage (GB)",
       "agency_multi_company": "Multi-company management",
       "worker_pool": "Worker pool",
       "doc_readiness_tracking": "Document readiness tracking",
@@ -9886,7 +9953,9 @@
     "body": "Stripe test mode is on. These buttons open a TEST checkout — no real money, no live charge. Use Stripe test cards only.",
     "start": "Start test checkout",
     "starting": "Starting…",
-    "error": "Could not start"
+    "error": "Could not start",
+    "openForOtherPlan": "A payment for another plan is already open. You can finish it, or it will expire within {minutes} minutes; after that you can choose this plan.",
+    "openByColleague": "A colleague has already opened the payment for this plan. They can finish it, or it will expire within {minutes} minutes; after that you can order."
   },
   "adminLmc": {
     "title": "LMC ledger",
@@ -10172,6 +10241,13 @@
       "source": "Source",
       "rule": "Rule",
       "window": "Window"
+    },
+    "rules": {
+      "signupCompletedAccounts": "accounts whose first completed registration (signup_completed) is in the window, each counted once",
+      "onboardingCompleted": "accounts whose onboarding completed in the window (onboarded_at; recorded on the server, not consent-gated; synthetic test accounts excluded)",
+      "signupUnknownLegacy": "UNKNOWN until 20261208190000 is live: the current reader counts raw events, not completed registrations",
+      "signupUnknownDefinition": "UNKNOWN: the response names an unknown signup_completed definition",
+      "signupArrivalsLegacy": "Legacy reader: raw signup_completed events (onboarding arrivals, repeats included), not completed registrations"
     },
     "signals": {
       "title": "Alert rules",
@@ -11548,6 +11624,34 @@
     }
   },
   "accountBilling": {
+    "ordersClosed": "New paid orders and plan changes are not open yet: the Paid Services Terms are not published. Nothing is charged.",
+    "invoices": {
+      "title": "Invoices",
+      "billingOff": "Invoices are not shown while payments are off for this organization.",
+      "noCustomer": "No payment account is linked to this organization.",
+      "unknown": "The invoices could not be read from the payment provider right now. This does not mean there are none — please try again later.",
+      "empty": "No invoices for this organization were found in the linked payment accounts.",
+      "incomplete": "This list may be incomplete: not every invoice could be read from the payment provider.",
+      "number": "Invoice number",
+      "noNumber": "Invoice without a number",
+      "date": "Date",
+      "period": "Period",
+      "oneTime": "One-time payment",
+      "excludingVat": "Amount excl. VAT",
+      "vat": "VAT",
+      "total": "Total",
+      "notReported": "not reported",
+      "view": "View invoice",
+      "pdf": "Download PDF",
+      "opensStripe": "opens Stripe in a new tab",
+      "status": {
+        "paid": "Paid",
+        "open": "Awaiting payment",
+        "void": "Voided",
+        "uncollectible": "Uncollectible"
+      },
+      "coverage": "Only invoices from linked payment accounts are shown. If the payer changed, some earlier invoices may be missing."
+    },
     "title": "Billing & subscription",
     "testBadge": "No real charges",
     "returned": {
@@ -11593,7 +11697,8 @@
       "title": "START plan",
       "cta": "Activate the START plan",
       "note": "You will be taken to Stripe Checkout; the subscription is bound to this organization.",
-      "chargedToday": "No free trial: the first month is charged at Stripe Checkout today, then monthly until you cancel. Stripe shows the exact amount with VAT before you pay."
+      "chargedToday": "No free trial: the first month is charged at Stripe Checkout today, then monthly until you cancel. Stripe shows the exact amount before you pay.",
+      "ctaPlan": "Activate the {plan} plan"
     },
     "tax": {
       "lastPayment": "VAT on the last payment",
@@ -11608,6 +11713,18 @@
         "unknown": "check result not received"
       },
       "invoice": "Open invoice"
+    },
+    "change": {
+      "title": "Change plan",
+      "upgrade": "Upgrade to {plan}",
+      "downgrade": "Move to {plan} at the end of the period",
+      "working": "Changing…",
+      "error": "Could not change the plan",
+      "note": "An upgrade applies now; Stripe adds the prorated difference for the rest of the period to your next invoice. A move to a smaller plan applies at the end of the paid period. Nothing you have recorded is deleted.",
+      "doneNow": "Plan changed. It shows here once the payment provider confirms it.",
+      "donePeriodEnd": "The change is scheduled for the end of the current period.",
+      "keep": "Keep {plan} (cancels a scheduled move to a smaller plan)",
+      "kept": "The scheduled change is cancelled. Your current plan continues."
     }
   },
   "accountPlan": {
@@ -11849,6 +11966,8 @@
       "plan": "Planned work"
     },
     "sourceNotes": {
+      "bookingError": "Bookings could not be loaded right now. The plan may be incomplete.",
+      "planError": "Planned work could not be loaded right now. The plan may be incomplete.",
       "taskError": "Tasks could not be loaded right now. The rest of the plan is unaffected.",
       "projectError": "Projects could not be loaded right now. The rest of the plan is unaffected.",
       "journalError": "Journal entries could not be loaded right now. The rest of the plan renders as usual.",
@@ -12037,7 +12156,8 @@
       }
     },
     "skills": {
-      "title": "Missing skills"
+      "title": "Missing skills",
+      "unknownTitle": "Skill coverage unknown"
     },
     "action": {
       "title": "Recommended next step",
@@ -12835,6 +12955,7 @@
       "notices": {
         "accepted": "Invitation accepted.",
         "already_accepted": "This invitation was already accepted.",
+        "same_partner_already_accepted": "You already accepted a referral from this partner.",
         "expired": "This invitation has expired.",
         "revoked": "This invitation was revoked.",
         "declined": "Invitation declined.",
@@ -13050,6 +13171,7 @@
       "notices": {
         "not_enabled": "Not available right now.",
         "already_accepted": "Already accepted.",
+        "same_partner_already_accepted": "You already accepted a referral from this partner.",
         "expired": "This invitation has expired.",
         "revoked": "This invitation was revoked.",
         "declined": "Invitation declined.",
@@ -13211,6 +13333,10 @@
       "planWork": "Review the accepted booking",
       "reviewOthers": "Review other candidates",
       "assignToProject": "Assign to a project"
+    },
+    "recheck": {
+      "withdrew": "This person withdrew from this need. Nothing was sent.",
+      "interestUnread": "Raised hands could not be read just now, so nothing was sent. Try again in a moment."
     }
   },
   "agencyClients": {
@@ -13299,7 +13425,8 @@
     "getLink": "Get link",
     "newLink": "New link",
     "messageButton": "Message",
-    "deliveryAccepted": "Delivered — the client accepted the invitation and now confirms the connection on their Partners page."
+    "deliveryAccepted": "Delivered — the client accepted the invitation and now confirms the connection on their Partners page.",
+    "openNeedClient": "Client from an open need (chose your candidate)"
   },
   "clientBridge": {
     "title": "Staffing agencies",
@@ -13392,6 +13519,9 @@
       "edit": "Edit",
       "cancel": "Cancel",
       "remove": "Remove",
+      "editNamed": "Edit {name}",
+      "removeNamed": "Remove {name}",
+      "removeQuestion": "Remove {name} from your education?",
       "empty": "No education entries yet.",
       "notEnabled": "Not available right now.",
       "error": "Could not save. Try again.",
@@ -14404,6 +14534,30 @@
         "respondTeamOffer": {
           "label": "Answer a brigade's or company's offer",
           "description": "Agree in principle to, or decline, a brigade or company offered for your need."
+        },
+        "offerOrganization": {
+          "label": "Offer our organization for a need",
+          "description": "Offer your organization as the supplier or subcontractor for another organization's open need."
+        },
+        "proposeOfferTerms": {
+          "label": "Propose offer terms",
+          "description": "Propose the next version of one offer's terms; the other side can agree or propose its own."
+        },
+        "withdrawTeamOffer": {
+          "label": "Withdraw our offer",
+          "description": "Withdraw an offer your organization made for another organization's need."
+        },
+        "confirmOfferTerms": {
+          "label": "Confirm the offer terms",
+          "description": "Confirm the latest version of one offer's terms; when both sides confirm, the terms are agreed."
+        },
+        "nameOfferCrew": {
+          "label": "Name the crew for an offer",
+          "description": "Name which of your crews will do the work of an accepted offer."
+        },
+        "startOfferWork": {
+          "label": "Start the work of an offer",
+          "description": "Put the supplier's crew on one of your projects, or on a new one, once both sides confirmed the terms."
         }
       },
       "education": {
@@ -14596,7 +14750,8 @@
         "errorConflict": "This value already differs. Open advanced mode to replace it.",
         "errorOpenNeedLimitUpgrade": "This organization's free plan allows 1 active position. Close one, or activate the START plan (€95/month) in your organization account.",
         "errorOpenNeedLimitIndividual": "This organization has reached the active-position limit of its plan. Nothing was charged or changed. Contact us.",
-        "errorCountryRequired": "Add the country of the place (a name or a code, e.g. Sweden or SE)."
+        "errorCountryRequired": "Add the country of the place (a name or a code, e.g. Sweden or SE).",
+        "errorIntentDirectionConflict": "This describes a need: create it as a need (looking for workers), not as an offer. An offer is only for an organization offering its own people or teams. Nothing was created."
       },
       "urgency": {
         "flexible": "Flexible",
@@ -15124,7 +15279,7 @@
       "cvStateSubstantive": "You already have a CV. Work history: {work}. Skills: {skills}, of which {confirmed} confirmed. Confirmed work records: {proof}. Nothing was uploaded and nothing was changed — open it and look.",
       "cvStateStarted": "Your CV has been started, but it holds no work history and no confirmed work yet. Right now it has: skills {skills}, education {education}, certificates {certificates}, languages {languages}.",
       "cvStateEmpty": "You do not have a CV yet — the record is empty. I can build it from a file you already have, or from your profile.",
-      "cvStateNotWorker": "You do not have a personal work record yet, so there is no CV to show. It is created when you start your personal space.",
+      "cvStateNotWorker": "Your personal record could not be opened, so the CV cannot be shown right now. Try again later, or write to support if this does not change.",
       "cvStateUnreadable": "I could not read your CV just now — that is a failure on our side, not an empty CV. Nothing was changed. Try again in a moment.",
       "capIntroPerson": "This is your own space. The most useful things you can do right now:",
       "capIntroEmployer": "You are working as an employer. The most useful things you can do right now:",
@@ -15380,14 +15535,15 @@
       "whatChangedUnavailable": "I couldn't check what changed right now. Your records are safe; try again in a moment or open the journal.",
       "planIntro": "{count, plural, one {That is # step.} other {That is # steps, in order. Here is the first — tap the next one when you are ready.}}",
       "planNextOffer": "Next step:",
-      "planStep": "Step {n} of {count}"
+      "planStep": "Step {n} of {count}",
+      "agencyClientOpenNeed": "a client who chose your candidate on an open need"
     },
     "worklog": {
       "understood": "Here's what I understood — save it?",
       "loading": "Loading…",
       "noContext": "To log work time you first need a work context (an organization or project). Set one up and come back.",
       "noContextCta": "Set up a work context",
-      "noWorker": "No worker profile found. Enable the worker role in account settings.",
+      "noWorker": "Your personal record could not be opened, so work cannot be recorded right now. Try again later, or write to support if this does not change.",
       "notAuthed": "Session ended. Please sign in again.",
       "labelDate": "Date",
       "labelTime": "Time",
@@ -17157,7 +17313,8 @@
       "refresh": "Refresh from journal",
       "submit": "Submit for approval",
       "sync": "Update status",
-      "exportCsv": "Download CSV"
+      "exportCsv": "Download CSV",
+      "exportXlsx": "Download Excel"
     },
     "org": {
       "title": "Team timesheets",
@@ -17837,6 +17994,14 @@
       "not_found": "Not found.",
       "limit_reached": "There is too much here already.",
       "error": "Something went wrong. Nothing was saved."
+    },
+    "skills": {
+      "supports": "Skill this course supports: {skills}",
+      "note": "A suggestion from a finished course, not a confirmed skill. You decide whether to add it.",
+      "managerNote": "A suggestion from a finished course, not a confirmed skill.",
+      "openMine": "Open my skills",
+      "choose": "Skill this course supports",
+      "link": "Link skill"
     }
   },
   "developmentReviews": {
@@ -18925,7 +19090,60 @@
         "needs_migration": "Not available right now"
       }
     },
-    "openHistory": "Open history"
+    "openHistory": "Open history",
+    "historyClaim": {
+      "title": "History links for former workers",
+      "intro": "A person who no longer works here can take over the work recorded about them. Enter the e-mail address they use: the link works only for that address. You confirm who opened it, and they accept the records on their own profile.",
+      "none": "No history links are open.",
+      "unavailable": "The history links could not be loaded. Try again.",
+      "waiting": "Waiting for your answer",
+      "open": "Link handed out",
+      "openHint": "Nobody has opened this link yet.",
+      "came": "{name} ({email}) opened the link and says this record is theirs.",
+      "approve": "Yes, this is the same person",
+      "reject": "No, this is somebody else",
+      "revoke": "Take the link back",
+      "noteLabel": "Note (optional)",
+      "notePlaceholder": "How you recognised them",
+      "approved": "Offered to them. They now accept or refuse it on their own profile.",
+      "rejected": "Rejected. Nothing changed on the record.",
+      "revoked": "The link no longer works.",
+      "expires": "Valid until {date}.",
+      "offer": "Give a history link",
+      "offering": "Preparing…",
+      "created": "Link ready. Send it to that address.",
+      "linkLabel": "One-time history link",
+      "onceOnly": "It is shown once and works once.",
+      "unlink": {
+        "open": "Withdraw the offer",
+        "reasonLabel": "Reason",
+        "reasonPlaceholder": "Why this link is wrong",
+        "confirm": "Withdraw",
+        "cancel": "Cancel",
+        "done": "Withdrawn. The person is told.",
+        "note": "Records the person has accepted stay in their history. Only an offer they have not accepted can be withdrawn.",
+        "reasonRequired": "Please give a reason.",
+        "notLinked": "This person is not linked.",
+        "personConfirmed": "The person has accepted these records. They are part of their work history, and only they can remove them."
+      },
+      "errors": {
+        "auth": "Please sign in again.",
+        "invalid": "Something was wrong with the request.",
+        "notFound": "Not found.",
+        "notAwaitingDecision": "This link is not waiting for an answer.",
+        "cannotDecideOwn": "You cannot answer your own link.",
+        "noLongerPossible": "This is no longer possible. Check the record.",
+        "alreadyOnRoster": "That person is already on this list.",
+        "notLive": "This link is no longer open.",
+        "needsMigration": "This function is not available yet.",
+        "error": "It did not work. Try again.",
+        "alreadyLinked": "This record is already linked.",
+        "awaitingDecision": "Somebody has already opened the previous link. Answer them first.",
+        "rateLimited": "Too many links for today. Try again tomorrow.",
+        "invalidEmail": "Enter a valid e-mail address."
+      },
+      "recipientLabel": "Their e-mail address"
+    }
   },
   "peopleImport": {
     "alreadyThere": "{count} are already on your list",
@@ -19156,6 +19374,15 @@
       "needsAgency": {
         "title": "Your supply and the market's needs",
         "subtitle": "Which people or teams you offer, what you already published, and where matching happens."
+      },
+      "needsSides": {
+        "heading": "What would you like to do?",
+        "needDoor": "Publish a need",
+        "needNote": "Workers or a subcontractor your organization is looking for.",
+        "offerDoor": "Offer capacity",
+        "offerNote": "People or teams your organization can provide.",
+        "boardDoor": "Open needs you can offer on",
+        "boardNote": "Other organizations' needs for workers or subcontractors. Offer your organization as the supplier."
       }
     },
     "needsAgency": "Supply"
@@ -19951,8 +20178,7 @@
       "heading": "Your offers",
       "none": "No offers yet.",
       "withdraw": "Withdraw",
-      "message": "Message the client",
-      "orgNext": "The client agreed in principle (not a contract). Starting the work from a company offer through the platform is not available yet: settle the details and the people who will work in the conversation."
+      "message": "Message the client"
     },
     "status": {
       "offered": "Waiting for an answer",
@@ -19992,7 +20218,29 @@
       "terms_limit_reached": "This offer already has 50 versions of terms.",
       "terms_await_other_side": "These are your own terms — the other side answers them.",
       "organization_offer_not_a_unit": "A company offer is not assigned as a team; agree the people in the conversation.",
-      "terms_changed": "The other side has just proposed new terms. Review the latest version, then answer."
+      "terms_changed": "The other side has just proposed new terms. Review the latest version, then answer.",
+      "no_company": "Open the company workspace first.",
+      "unit_has_no_members": "That crew has no active members.",
+      "already_started": "The work on this offer has already started on another project.",
+      "unit_not_of_company": "This crew has no member on the offering company's people list.",
+      "terms_not_agreed": "Both sides must confirm the same terms first.",
+      "unit_not_named": "The company has not named its crew yet.",
+      "unit_not_yours": "That crew is not one of your organization's own brigades.",
+      "not_an_organization_offer": "Only a company offer names a crew.",
+      "terms_missing": "There are no terms to confirm yet.",
+      "project_not_created": "The project could not be created.",
+      "invalid_title": "The project name needs 2 to 120 characters.",
+      "worker_not_discoverable": "This person has not chosen to be visible to companies. They can turn it on in their privacy settings.",
+      "candidate_not_open": "This candidate can no longer be chosen.",
+      "candidate_not_available": "This candidate is no longer available.",
+      "client_company_unknown": "The need's company could not be identified.",
+      "worker_not_on_roster": "That person is not on your active roster.",
+      "candidate_already_selected": "The client has already chosen this candidate.",
+      "connection_conflict": "The connection with this agency changed meanwhile. Reload and try again.",
+      "candidate_limit_reached": "At most 10 candidates can be proposed on one offer.",
+      "not_an_agency_offer": "Only a staffing agency's offer can name candidates.",
+      "worker_declined": "This person asked not to be proposed for this need.",
+      "not_need_owner": "Only the person who posted this need can choose a candidate."
     },
     "received": {
       "title": "Teams offered for this need",
@@ -20034,6 +20282,7 @@
       "note": "Note from the team",
       "noteCompany": "Note from the company",
       "accept": "Agree in principle",
+      "readTermsFirst": "The other side sent terms (version {version}). Read them here, then press the button again to agree.",
       "decline": "Decline",
       "noProjects": "You have no open project to assign the team to yet.",
       "assignIntro": "Agreed in principle (not a contract). When the terms are settled, assign the team to one of your projects.",
@@ -20053,7 +20302,7 @@
       "message": "Message the team",
       "messageCompany": "Message the company",
       "kindOrganization": "Company offer",
-      "orgNext": "Agreed in principle (not a contract). Starting the work from a company offer through the platform is not available yet: settle the details and the people who will work in the conversation."
+      "orgNext": "Agreed in principle (not a contract). Next: agree the terms below and both confirm them; the company names its crew; then the work starts on a project."
     },
     "orgHeading": "Offer our company to an open need",
     "orgIntro": "Offer your company itself — your people, your service, or as a subcontractor — against one open need. No brigade to set up first.",
@@ -20079,19 +20328,112 @@
       "start": "Start",
       "end": "End",
       "scope": "Scope of work",
-      "conditions": "Conditions",
+      "conditions": "Conditions and responsibilities",
       "agree": "Agree to version {version}",
       "agreeNote": "Agreeing means agreed in principle — not a signed contract.",
       "agreed": "Agreed in principle.",
       "proposeFirst": "Propose terms",
       "proposeNext": "Propose changed terms (a new version)",
       "propose": "Send terms",
-      "proposed": "Version {version} sent."
+      "proposed": "Version {version} sent.",
+      "place": "Place of work",
+      "placePlaceholder": "e.g. Vilnius, Žirmūnų g. 1, the client's site",
+      "confirm": "Confirm version {version}",
+      "confirmedMine": "Confirmed. Waiting for the other side.",
+      "confirmNeedsTerms": "Propose the terms here. Both sides then confirm the same version.",
+      "confirmNote": "Both sides confirm the same version. That records the agreed terms; it is not a signature and does not create a contract by itself.",
+      "otherNotConfirmed": "the other side has not confirmed it yet",
+      "otherConfirmed": "the other side confirmed it",
+      "confirmedByYou": "You confirmed version {version}",
+      "agreedBoth": "Agreed by both sides: version {version}",
+      "notConfirmedByYou": "You have not confirmed version {version}"
     },
     "threadContext": "About the offer: {subject}",
     "messageAbout": "Re: {subject}",
     "threadContextShared": "Every offer between you is discussed in this one conversation; it was opened for the one above.",
-    "profileDisclosure": "The need's owner will see your organization's professional profile and the crew size. Members' CVs and contact details are not shared."
+    "profileDisclosure": "The need's owner will see your organization's professional profile and the crew size. Members' CVs and contact details are not shared.",
+    "progress": {
+      "heading": "Way to the start of work",
+      "loading": "Loading…",
+      "notYet": "This step is not open here yet.",
+      "agreed": "Terms agreed by both sides (version {version}).",
+      "noTerms": "No terms yet: propose them under Terms and negotiation.",
+      "waitingOther": "You confirmed version {version}. Waiting for the other side.",
+      "waitingYou": "Version {version} is waiting for your confirmation.",
+      "crew": "Crew: {name}, {count, plural, one {# person} other {# people}}",
+      "crewNotNamedSupplier": "Name the crew that will do this work.",
+      "crewNotNamedReceiver": "The company has not named its crew yet.",
+      "noCrews": "No crew can be named yet: a crew (brigade) needs at least one member who is on your company's people list.",
+      "createCrew": "Create one on the People page",
+      "crewLabel": "Crew",
+      "crewPlaceholder": "Choose a crew",
+      "crewSubmit": "Name this crew",
+      "crewNamed": "Crew named.",
+      "crewNamedReconfirm": "Crew named. The terms were confirmed for another crew, so both sides confirm them again.",
+      "startNeeds": "The work can start when both sides have confirmed the terms and the company has named its crew.",
+      "startIntro": "Both sides confirmed the terms and the crew is named. Choose one of your projects or create a new one: the crew is added to it and the work starts there.",
+      "projectsUnread": "Your projects could not be read right now. You can still create a new one.",
+      "projectLabel": "Project",
+      "projectNew": "Create a new project",
+      "startSubmitExisting": "Start the work on this project",
+      "openProject": "Open the project",
+      "titleLabel": "Project name",
+      "startSubmit": "Create the project and start the work",
+      "titleInvalid": "The project name needs 2 to 120 characters.",
+      "startedReceiver": "The work has started: the crew is on your project.",
+      "startedSupplier": "The work has started: your crew is on the client's project."
+    },
+    "mine": {
+      "heading": "Agencies proposed you",
+      "intro": "An agency whose roster you are on proposed you, without your name, for a company's need. The company sees your name only if it chooses you and you accept the booking. You can ask not to be proposed for a need.",
+      "role": "for: {role}",
+      "since": "proposed on {date}",
+      "withdraw": "Do not propose me for this",
+      "withdrawn": "You will not be proposed for this need."
+    },
+    "candidates": {
+      "heading": "Named candidates",
+      "introSupplier": "Propose specific people from your roster. Only people who chose to be visible to companies can be proposed, and each one sees on their Bookings page that you proposed them. The client sees each one without a name: experience, country, availability, languages and skills. The name is shown only after the client chooses the person and the person accepts.",
+      "introReceiver": "People this agency proposes, shown without a name or contact. Choosing one sends a booking request to that person; the name is shown once they accept. You deal with the agency.",
+      "experience": "Experience",
+      "years": "{count, plural, one {# year} other {# years}}",
+      "country": "Works in",
+      "availability": "Availability",
+      "availableFrom": "from {date}",
+      "availabilityValue": {
+        "available": "available",
+        "busy": "busy",
+        "unavailable": "not available",
+        "unknown": "not stated"
+      },
+      "languages": "Languages",
+      "skills": "Skills",
+      "confirmed": "confirmed",
+      "status": {
+        "offered": "Proposed",
+        "withdrawn": "Withdrawn",
+        "selected": "Chosen by the client"
+      },
+      "booking": {
+        "proposed": "Booking request sent, waiting for the person",
+        "accepted": "The person accepted",
+        "declined": "The person declined",
+        "withdrawn": "Booking withdrawn",
+        "expired": "Booking expired"
+      },
+      "withdraw": "Withdraw",
+      "withdrawn": "Candidate withdrawn.",
+      "selectNote": "Choosing connects your company with this agency, which will then see your company's name: a lasting connection, which you can end on the Partners page. It also sends a booking request to this person. It is not a contract.",
+      "noteLabel": "Note to the person (optional)",
+      "select": "Choose this candidate",
+      "selected": "Booking request sent. The person decides.",
+      "noRoster": "No one is on your roster yet.",
+      "addLabel": "Person from your roster",
+      "addPlaceholder": "Choose a person",
+      "add": "Propose this person",
+      "added": "Candidate proposed.",
+      "unavailable": "No longer available: not on your roster or not visible to companies"
+    }
   },
   "teamAssignment": {
     "title": "Teams on this project",
@@ -20819,30 +21161,6 @@
     "notAllowed": "The organization's owner or a manager can do this.",
     "notSameWork": "These records no longer match — refresh the page."
   },
-  "pilotPass": {
-    "title": "START plan — {days}-day pilot for 1 €",
-    "intro": "Pay 1 € once and your organization gets the paid START plan for {days} days. What it adds over the free plan: no limit on open positions and workforce needs at the same time (the free plan allows one). Messaging, candidate summaries, team selection and bookings stay available as on the free plan.",
-    "terms": "One-time payment. Nothing renews and nothing is charged again: after {days} days the plan ends by itself and the organization returns to the free plan. The plan appears below as soon as Stripe confirms the payment.",
-    "pay": "Pay 1 € — {days}-day pilot",
-    "status": {
-      "pilot_pass_disabled": "The pilot pass is not offered right now.",
-      "unauthenticated": "Sign in to start the pilot.",
-      "no_organization": "Choose your organization's workspace first.",
-      "not_billing_authority": "Only a person who manages this organization's billing can start the pilot.",
-      "billing_not_active": "Payments are not available for this organization.",
-      "plan_active": "Your organization already has an active plan.",
-      "checkout_failed": "Stripe did not create the payment page. Nothing was charged; try again later."
-    },
-    "result": {
-      "paid": "Payment received by Stripe. The plan activates as soon as the confirmation arrives — refresh in a moment if it is not shown yet.",
-      "cancelled": "Payment cancelled — nothing was charged."
-    },
-    "elsewhere": "Choose {organization} in the workspace selector at the top of the page — the pilot is started from that organization's workspace.",
-    "invite": {
-      "line": "Pay 1 € once for {days} days of the paid START plan. Nothing renews.",
-      "cta": "Open the pilot"
-    }
-  },
   "marketLifecycle": {
     "actions": {
       "publish": "Publish",
@@ -20944,9 +21262,9 @@
     },
     "control": {
       "title": "Usage measurement and campaign attribution",
-      "granted": "You allowed it. You can withdraw at any time; the items are then removed from this device.",
-      "refused": "You refused it. Nothing for measurement is stored on this device.",
-      "undecided": "You have not chosen yet, so nothing for measurement is stored.",
+      "granted": "You allowed measurement. You can withdraw consent at any time.",
+      "refused": "You declined measurement in this browser.",
+      "undecided": "There is no current choice. Measurement in this browser is off.",
       "allow": "Allow",
       "refuse": "Refuse"
     }
@@ -21102,5 +21420,46 @@
     "notFound": "Service not found",
     "notFoundHint": "This service is no longer publicly available.",
     "allCountries": "All countries"
+  },
+  "historyClaim": {
+    "title": "Work history from an organization",
+    "organization": "{name} has records of work you did there.",
+    "explain": "If you continue and the organization confirms it is you, these records appear on your profile. You decide whether to accept them. Once accepted, they are part of your work history and only you can remove them. You get no access to the organization's other data.",
+    "disclosure": "{name} will see your name and e-mail address so it can confirm it is you.",
+    "redeem": "This is me",
+    "redeeming": "Sending…",
+    "redeemedTitle": "Sent to the organization",
+    "redeemedHint": "The organization will confirm it is you. Then the records appear on your profile, where you accept or decline them.",
+    "waitingForOrganization": "The organization is checking that it is you.",
+    "rejectedByOrganization": "The organization did not confirm that it is you. If this is a mistake, contact it directly.",
+    "unavailable": "This link no longer works. It may have been used, withdrawn or expired.",
+    "unnamedOrganization": "An organization",
+    "errors": {
+      "auth": "Please sign in again.",
+      "unavailable": "This link does not work any more.",
+      "emailNotVerified": "Confirm your e-mail address first, then open this link again.",
+      "creatorCannotRedeem": "This link was made by you, so it is not for you.",
+      "noWorkerProfile": "Finish setting up your profile first, then open this link again.",
+      "alreadyOnRoster": "You are already on this organization's list.",
+      "rateLimited": "Too many attempts today. Try again tomorrow.",
+      "needsMigration": "This function is not available yet.",
+      "error": "It did not work. Try again.",
+      "wrongAccount": "This link was made for another e-mail address. Sign in with the address you gave the organization."
+    },
+    "wrongAccount": "This link was made for another e-mail address. Sign in with the address you gave the organization."
+  },
+  "planCaps": {
+    "usersReached": "This organization's plan allows up to {limit} users, and {used} are already active or invited. No invitation was sent, and nobody already here was removed. To add more, choose a larger plan.",
+    "usersAcceptReached": "This organization's plan has no free user seat right now (limit {limit}). Nothing changed: the invitation is still waiting. The organization can free a seat or choose a larger plan.",
+    "peopleReached": "This organization's plan allows up to {limit} people, and it already has {used}. Nobody was added, and nobody already here was removed. To add more, choose a larger plan.",
+    "peopleBatchReached": "This organization's plan allows up to {limit} people and it already has {used}, so this list does not fit. Nothing was imported, and nobody already here was removed. Import fewer people, or choose a larger plan.",
+    "projectsReached": "This organization's plan allows up to {limit} open projects, and it already has {used}. No project was created, and no existing project was touched. Complete one, or choose a larger plan.",
+    "generic": "This organization's plan has reached its limit here. Nothing was added, and nothing already here was removed. To add more, choose a larger plan."
+  },
+  "paidTermsConsent": {
+    "terms": "I accept the Paid Services Terms (version {version}).",
+    "termsLink": "Read the terms",
+    "business": "I am authorised to bind this organisation, which buys as a business, not as a consumer.",
+    "required": "Tick both boxes to continue to payment."
   }
 }

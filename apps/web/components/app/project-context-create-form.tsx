@@ -1,5 +1,6 @@
 "use client";
 
+import { PlanCapRefusal } from "@/components/app/plan-cap-refusal";
 import type { CountryOption } from "@/lib/location/country-options";
 import { useActionState } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -10,14 +11,21 @@ import {
   createProjectContextAction,
   type CreateProjectContextState,
 } from "@/lib/company/project-context-actions";
-import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
+import { RenderedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
 
 /**
  * Minimal company-side project/client context create form. Required: project
  * name. Optional: location + client name (both backed by real columns). No
  * journal linking, no worker assignment — and the form says so explicitly.
  */
-export function ProjectContextCreateForm({ countryOptions }: { countryOptions: readonly CountryOption[] }) {
+export function ProjectContextCreateForm({
+  countryOptions,
+  workspaceId,
+}: {
+  countryOptions: readonly CountryOption[];
+  /** The workspace the PAGE render resolved (no shell fallback). */
+  workspaceId: string;
+}) {
   const t = useTranslations("companyOps.createProject");
   const locale = useLocale();
   const [state, action, pending] = useActionState<
@@ -57,7 +65,7 @@ export function ProjectContextCreateForm({ countryOptions }: { countryOptions: r
   // refused write of a manager or member is a fact about their role in a
   // real organization, never "could not create" (SEP-7).
   const errorText =
-    state && !state.ok
+    state && !state.ok && state.code !== "over_plan_cap"
       ? state.code === "invalid_name"
         ? t("errorName")
         : state.code === "no_company"
@@ -71,7 +79,7 @@ export function ProjectContextCreateForm({ countryOptions }: { countryOptions: r
 
   return (
     <form action={action} className="card-border flex flex-col gap-3 p-4">
-      <DisplayedWorkspaceField />
+      <RenderedWorkspaceField workspaceId={workspaceId} />
       <input type="hidden" name="locale" value={locale} />
 
       <label className="flex flex-col gap-1 text-xs text-text-secondary">
@@ -118,6 +126,11 @@ export function ProjectContextCreateForm({ countryOptions }: { countryOptions: r
       <p className="text-meta leading-relaxed text-text-muted">
         {t("journalLinkingDisabled")}
       </p>
+
+      {state && !state.ok && state.code === "over_plan_cap" ? (
+        // FN-7.15: the plan's project cap — the figure and the plan link.
+        <PlanCapRefusal refusal={state} workspaceId={workspaceId} testId="project-create-plan-cap" />
+      ) : null}
 
       {errorText && (
         <p

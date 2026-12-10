@@ -37,6 +37,7 @@ on:
   # required check. A per-file path list let a PR that changed shared
   # components, navigation, auth, data or an API skip every journey.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -51,6 +52,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       run: ${{ steps.filter.outputs.run }}
+      draft: ${{ steps.filter.outputs.draft }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,11 +62,20 @@ jobs:
         id: filter
         env:
           EVENT: ${{ github.event_name }}
+          DRAFT: ${{ github.event.pull_request.draft }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           if [ "$EVENT" != "pull_request" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # A DRAFT pull request does not walk (runner load, 2026-11-24: 88 % of the open PRs were
+          # drafts and their walks starved the production deploy). Marking it ready for review
+          # starts a fresh run (`ready_for_review`), and `core-journeys` stays red until then.
+          if [ "$DRAFT" = "true" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"; echo "draft=true" >> "$GITHUB_OUTPUT"
+            echo "Draft pull request: the core journeys run when it is marked ready for review." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           base="$(git merge-base "$BASE_SHA" "$HEAD_SHA")"
           git diff --name-only "$base" "$HEAD_SHA" > "$RUNNER_TEMP/changed.txt"
           # Markdown alone never runs the journeys; everything else under these roots does.
@@ -109,8 +120,8 @@ jobs:
       # chain that production no longer writes (recognition-chain-isolated.spec.ts), and job fit from evidence
       # (job-fit-evidence-isolated.spec.ts).
       # Shard 1 and shard 2 (see the strategy above). Together they are the whole walk.
-      SPEC_1: tests/e2e/signup-isolated.spec.ts tests/e2e/agency-roles-isolated.spec.ts tests/e2e/experience-integration-isolated.spec.ts tests/e2e/history-client-aggregate-isolated.spec.ts tests/e2e/recognition-chain-isolated.spec.ts tests/e2e/phone-journeys-isolated.spec.ts tests/e2e/phone-header-fit-isolated.spec.ts tests/e2e/client-review-isolated.spec.ts tests/e2e/public-paths-isolated.spec.ts tests/e2e/training-groups-isolated.spec.ts tests/e2e/journeys-coverage-isolated.spec.ts tests/e2e/experience-dispute-isolated.spec.ts tests/e2e/cv-examples-isolated.spec.ts
-      SPEC_2: tests/e2e/sv-journey-isolated.spec.ts tests/e2e/public-need-isolated-web-a.spec.ts tests/e2e/audit-trail-isolated-web-a.spec.ts tests/e2e/notifications-isolated-web-a.spec.ts tests/e2e/role-journeys-isolated.spec.ts tests/e2e/skills-chain-isolated.spec.ts tests/e2e/job-fit-evidence-isolated.spec.ts tests/e2e/teams-projects-isolated.spec.ts tests/e2e/journal-template-isolated.spec.ts tests/e2e/former-employer-access-isolated.spec.ts tests/e2e/assistant-intent-isolated.spec.ts tests/e2e/acceptance-matrix-isolated.spec.ts tests/e2e/journal-day-choice-isolated.spec.ts tests/e2e/header-desktop-fit-isolated.spec.ts tests/e2e/journal-reach-isolated.spec.ts tests/e2e/pay-placeholder-isolated.spec.ts tests/e2e/hiring-chain-isolated.spec.ts tests/e2e/employer-journey-isolated.spec.ts tests/e2e/need-confirmation-isolated.spec.ts tests/e2e/worker-cv-isolated.spec.ts
+      SPEC_1: tests/e2e/signup-isolated.spec.ts tests/e2e/agency-roles-isolated.spec.ts tests/e2e/experience-integration-isolated.spec.ts tests/e2e/history-client-aggregate-isolated.spec.ts tests/e2e/recognition-chain-isolated.spec.ts tests/e2e/phone-journeys-isolated.spec.ts tests/e2e/phone-header-fit-isolated.spec.ts tests/e2e/client-review-isolated.spec.ts tests/e2e/public-paths-isolated.spec.ts tests/e2e/training-groups-isolated.spec.ts tests/e2e/journeys-coverage-isolated.spec.ts tests/e2e/experience-dispute-isolated.spec.ts tests/e2e/cv-examples-isolated.spec.ts tests/e2e/history-claim-isolated.spec.ts tests/e2e/company-offer-to-work-isolated.spec.ts
+      SPEC_2: tests/e2e/sv-journey-isolated.spec.ts tests/e2e/public-need-isolated-web-a.spec.ts tests/e2e/audit-trail-isolated-web-a.spec.ts tests/e2e/notifications-isolated-web-a.spec.ts tests/e2e/role-journeys-isolated.spec.ts tests/e2e/skills-chain-isolated.spec.ts tests/e2e/job-fit-evidence-isolated.spec.ts tests/e2e/teams-projects-isolated.spec.ts tests/e2e/journal-template-isolated.spec.ts tests/e2e/former-employer-access-isolated.spec.ts tests/e2e/assistant-intent-isolated.spec.ts tests/e2e/acceptance-matrix-isolated.spec.ts tests/e2e/journal-day-choice-isolated.spec.ts tests/e2e/header-desktop-fit-isolated.spec.ts tests/e2e/journal-reach-isolated.spec.ts tests/e2e/pay-placeholder-isolated.spec.ts tests/e2e/hiring-chain-isolated.spec.ts tests/e2e/employer-journey-isolated.spec.ts tests/e2e/need-confirmation-isolated.spec.ts tests/e2e/worker-cv-isolated.spec.ts tests/e2e/agency-open-need-candidates-isolated.spec.ts
       # One production DATA migration is not replayable on an empty database
       # (see the OAuth isolated job); pinned by hash, set aside, and the job
       # fails if it changes so a human re-decides.
@@ -259,12 +270,62 @@ jobs:
       - name: Closed need refuses an accept — concurrent close and accept
         run: bash supabase/tests/20261114100000_booking_refuses_closed_need_race.sh
 
+      # ONE COMPLETED REGISTRATION, ONE signup_completed ROW
+      # (20261208190000_signup_completed_once_per_account). Synthetic rows in one
+      # rolled-back transaction, this stack only.
+      - name: signup_completed once per account — database cases
+        run: |
+          set -euo pipefail
+          docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -v ON_ERROR_STOP=1 \
+            < supabase/tests/20261208190000_signup_completed_once_per_account_regression.sql
+
+      # The same migration as a first apply over pre-cutover rows labelled
+      # 'server:signup' (a client's claim): step 2 relabels them untrusted, the
+      # index still builds, and the recorder can write the real completion. One
+      # rolled-back transaction: part 1, the migration file itself, part 3.
+      - name: signup_completed once per account — dedupe before the index
+        run: |
+          set -euo pipefail
+          cat supabase/tests/20261208190000_signup_completed_once_per_account_dedupe_before.sql \
+              supabase/migrations/20261208190000_signup_completed_once_per_account.sql \
+              supabase/tests/20261208190000_signup_completed_once_per_account_dedupe_after.sql \
+            | docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -v ON_ERROR_STOP=1
+
+      # Two real sessions race the recorder for one account: A records without a
+      # campaign and holds its transaction open; B (with a campaign) loses on the
+      # unique index when A commits and must fill its campaign into A's row.
+      # One synthetic account, committed, removed by B at the end.
+      - name: signup_completed once per account — two sessions racing
+        run: |
+          set -euo pipefail
+          P="docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -v ON_ERROR_STOP=1"
+          $P < supabase/tests/20261208190000_signup_completed_once_per_account_race_a.sql > "$RUNNER_TEMP/signup-race-a.log" 2>&1 &
+          A=$!
+          $P < supabase/tests/20261208190000_signup_completed_once_per_account_race_b.sql
+          wait "$A" || { cat "$RUNNER_TEMP/signup-race-a.log"; exit 1; }
+
+      # D7: the REAL rollback, then the REAL migration again, on this throwaway
+      # stack (Codex P2, 2026-12-05): the rollback never deletes the cutover
+      # row, and the re-apply keeps the first apply's cutover_at. The stack
+      # ends with the migration applied, as before this step.
+      - name: signup_completed once per account — rollback keeps the cutover
+        run: |
+          set -euo pipefail
+          cat supabase/tests/20261208190000_signup_completed_once_per_account_rollback_cutover_before.sql \
+              supabase/rollbacks/20261208190000_signup_completed_once_per_account.down.sql \
+              supabase/tests/20261208190000_signup_completed_once_per_account_rollback_cutover_between.sql \
+              supabase/migrations/20261208190000_signup_completed_once_per_account.sql \
+              supabase/tests/20261208190000_signup_completed_once_per_account_rollback_cutover_after.sql \
+            | docker exec -i supabase_db_labourmarketai psql -U postgres -X -q -v ON_ERROR_STOP=1
+
       # The same heap the other build jobs give `next build` (quality.yml, e2e-smoke.yml,
       # deploy-vps.yml). Its type-check worker passes 2 GB on this code base; without the
       # setting the build depends on Node's default for the runner's memory, next to a
       # running Supabase stack.
       - name: Build
         env:
+          # Same heap as e2e-smoke.yml and deploy-vps.yml: the default of about
+          # 2 GB runs out during the production build now and then.
           NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm -F web build
 
@@ -388,6 +449,9 @@ jobs:
         if: matrix.shard == 2
         env:
           PRE_JOBFIT_SHA: 88a60b567edbe5c6894d087d0c679da54c90ea67
+          # The same heap as the main build above: the default of about 2 GB
+          # runs out building this app too.
+          NODE_OPTIONS: --max-old-space-size=6144
         run: |
           set -euo pipefail
           git fetch --no-tags --depth=1 origin "$PRE_JOBFIT_SHA"
@@ -454,10 +518,13 @@ jobs:
         env:
           CHANGES: ${{ needs.changes.result }}
           RUN: ${{ needs.changes.outputs.run }}
+          DRAFT: ${{ needs.changes.outputs.draft }}
           WALK: ${{ needs.signup-isolated.result }}
         run: |
           set -euo pipefail
           if [ "$CHANGES" != "success" ]; then echo "::error::the change filter did not finish ($CHANGES)"; exit 1; fi
+          # Never green on a draft: nothing was walked. Marking the PR ready runs the journeys.
+          if [ "$DRAFT" = "true" ]; then echo "::error::DRAFT: the core journeys did not run; they run when this PR is marked ready for review (a re-run does not lift it)"; exit 1; fi
           if [ "$RUN" != "true" ]; then echo "No web app, database or package change: the core journeys are not needed."; exit 0; fi
           if [ "$WALK" != "success" ]; then echo "::error::core journeys: $WALK"; exit 1; fi
           echo "core journeys passed on both shards"

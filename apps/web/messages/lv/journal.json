@@ -116,7 +116,8 @@
       "entryDeleted": "Ieraksts ir izdzēsts — kartīte vairs nav aktuāla un tiks noņemta no saraksta.",
       "staleTerminalHint": "Nekas netika ierakstīts. Ja darbinieks saglabāja jaunāku versiju, tā parādīsies iesūtnē kā jauna kartīte."
     },
-    "loadFailed": "Neizdevās ielādēt pārskatīšanas rindu. Tas nenozīmē, ka nav ko pārskatīt — mēģiniet vēlreiz."
+    "loadFailed": "Neizdevās ielādēt pārskatīšanas rindu. Tas nenozīmē, ka nav ko pārskatīt — mēģiniet vēlreiz.",
+    "mayBeIncomplete": "Ierakstu ir pārāk daudz, lai tos nolasītu uzreiz, tāpēc šis saraksts var būt nepilnīgs."
   },
   "listEmpty": "[EN] No entries yet.",
   "listTitle": "[EN] Entries",
@@ -294,7 +295,7 @@
     "projectsUnreadable": "[EN] Your projects could not be read right now, so nothing was saved. Try again in a moment.",
     "projectAmbiguous": "Jūs esat piešķirts vairākiem projektiem. Pirms saglabāšanas izvēlieties, kuram projektam pieder šīs stundas (vai atzīmējiet, ka tas nav projekta darbs).",
     "sessionExpired": "Sesija ir beigusies. Lūdzu, pierakstieties vēlreiz.",
-    "noWorkerProfile": "Darbinieka profils nav atrasts. Atveriet konta iestatījumus un ieslēdziet darbinieka lomu.",
+    "noWorkerProfile": "Jūsu personīgo ierakstu neizdevās atvērt, tāpēc darbu pašlaik nevar pierakstīt. Mēģiniet vēlāk vai rakstiet atbalstam, ja nekas nemainās.",
     "engagementRequired": "Izvēlieties darba kontekstu (organizāciju vai projektu), kuram pieder šis ieraksts.",
     "projectNotAssignable": "Izvēlētais projekts jums nav piešķirts vai pieder citai organizācijai. Izvēlieties projektu no saraksta.",
     "notesRequired": "Aprakstiet, ko darījāt — brīvais teksts ir ieraksta pamats.",

@@ -31,6 +31,8 @@ import {
 } from "@/lib/organization-evidence/evidence-state";
 import { mintCommitToken } from "@/lib/organization-evidence/commit-confirmation";
 import { resolveEvidenceOrganization } from "@/lib/organization-evidence/evidence-org-context";
+import { readImportTargetOwners } from "@/lib/organization-evidence/import-target-workspace";
+import { linkedWorkspaceNotice } from "@/lib/navigation/linked-workspace-notice";
 import {
   EvidenceAttestForm,
   EvidenceCommitForm,
@@ -264,6 +266,8 @@ export async function EvidenceImportSection({
   errors.needs_migration = t("context.needsMigration");
   errors.choice_required = t("context.chooseOrganization");
   errors.unauthenticated = t("context.unauthenticated");
+  // FN-7.15: a person the plan has no room for (the plan's people cap).
+  errors.over_plan_cap = (await getTranslations("planCaps"))("generic");
 
   const RELATIONSHIP_KINDS = [
     "employee",
@@ -288,6 +292,7 @@ export async function EvidenceImportSection({
           {t("nothingWrittenYet")}
         </p>
         <EvidenceSourceForm
+          workspaceId={org.organizationId}
           action={startEvidenceImportAction}
           labels={{
             dropzone: t("form.dropzone"),
@@ -341,6 +346,20 @@ export async function EvidenceImportSection({
         {sourceForm}
       </>,
     );
+
+  // THE SESSION'S OWN ORGANIZATION (PR #4014 round 12). A source staged in A
+  // and reopened while B is active must not render A's rows under B's
+  // workspace (RLS lets a manager of both read both). The session is shown
+  // only when it belongs to the ACTIVE organization; otherwise the one
+  // "your workspace changed" notice, and no data. A failed owner read is
+  // "unavailable", never a pass.
+  const sessionOwners = await readImportTargetOwners(caller, { sessionId });
+  if (sessionOwners === null) return notice("unavailable");
+  const sessionOrg = sessionOwners[0] ?? null;
+  if (sessionOrg !== null && sessionOrg.toLowerCase() !== org.organizationId.toLowerCase()) {
+    const changed = await linkedWorkspaceNotice(sessionOrg, { testId: "evidence-import-workspace-notice" });
+    return changed ? shell(changed) : notice("unavailable");
+  }
 
   // ── a staged source: preview, roster, records ────────────────────────────
   const [previewRes, rosterRes, recordsRes] = await Promise.all([
@@ -537,6 +556,7 @@ export async function EvidenceImportSection({
         </p>
       )}
       <EvidenceCommitForm
+        workspaceId={org.organizationId}
         action={commitEvidenceImportAction}
         sessionId={sessionId}
         confirmationToken={commitToken}
@@ -596,6 +616,7 @@ export async function EvidenceImportSection({
       </p>
 
       <EvidenceImportReconstruction
+        workspaceId={org.organizationId}
         locale={locale}
         sessionId={sessionId}
         projection={projection}
@@ -759,6 +780,7 @@ export async function EvidenceImportSection({
                           {!row.ready && !row.readyWithPlan && row.duplicateState !== "duplicate" && (
                             <div className="mt-2">
                               <EvidenceRowResolve
+                                workspaceId={org.organizationId}
                                 resolveAction={resolveEvidenceRowAction}
                                 createAction={createEvidencePersonAction}
                                 sessionId={sessionId}
@@ -826,6 +848,7 @@ export async function EvidenceImportSection({
                 })}
               </p>
               <EvidenceAttestForm
+                workspaceId={org.organizationId}
                 action={attestSessionRecordsAction}
                 sessionId={sessionId}
                 // The organization attests in the capacity it supplied the
@@ -944,6 +967,7 @@ export async function EvidenceImportSection({
                   )}
                   {!rec.attestation && !rec.withdrawn && (
                     <EvidenceAttestForm
+                      workspaceId={org.organizationId}
                       action={attestEvidenceRecordAction}
                       recordId={rec.id}
                       sessionId={sessionId}
@@ -968,6 +992,7 @@ export async function EvidenceImportSection({
         <section className={SECTION}>
           <h2 className={HEADING}>{t("withdraw.title")}</h2>
           <EvidenceWithdrawForm
+            workspaceId={org.organizationId}
             action={withdrawEvidenceImportAction}
             sessionId={sessionId}
             labels={{

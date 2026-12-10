@@ -58,6 +58,10 @@ const CLASSIFICATION: Record<
     class: "public",
     why: "The pre-auth funnel. Anonymous by design, rate-limited, its own client.",
   },
+  "telemetry/signup-repair/route.ts": {
+    class: "cookie-only",
+    why: "The signup_completed later-visit repair (Codex P2, round 15): a same-origin fetch from the signed-in dashboard instead of a Server Action, so it never queues ahead of a form action. Rate-limited, 4 KB body, the person's own account only (the recorder reads auth.uid()); a non-browser client has no analytics consent to state.",
+  },
   "billing/portal/route.ts": {
     class: "cookie-only",
     why: "Money surface. It redirects a BROWSER to Stripe's hosted portal, so a non-browser caller has nothing to do with the response. No product need, and billing is where a mistake is least recoverable.",
@@ -70,9 +74,13 @@ const CLASSIFICATION: Record<
     class: "cookie-only",
     why: "Same reasoning as the portal, and test-mode only on top of it: it starts a Stripe Checkout a browser then completes.",
   },
-  "billing/pilot-pass/route.ts": {
+  "billing/change-plan/route.ts": {
     class: "cookie-only",
-    why: "The organization pilot pass (1 EUR once -> the paid plan for the pilot period): a plain form POST from the signed-in account page, answered with a 303 to Stripe's hosted page that a BROWSER completes. No input; owner switch + pilot organization + billing authority + no active plan gate it. Money surface - a non-browser caller has no product reason to start it.",
+    why: "Money surface (OI-189): moves the organization's ONE existing subscription between START, BUSINESS and PREMIUM from the signed-in account page. Input is the target plan key only; organization, billing authority, subscription, price and direction are resolved server-side. A non-browser caller has no product reason to change a paid plan, and billing is where a mistake is least recoverable.",
+  },
+  "billing/pilot-pass/route.ts": {
+    class: "public",
+    why: "RETIRED offer (FN-7.6): the 1 EUR organization pilot pass ended 2026-11-22. The route only answers 410 Gone, reason offer_ended, so an old bookmark or cached form gets an honest answer. It reads no request, resolves no identity, touches no database and creates no provider session (the one-time session was removed from the billing provider).",
   },
   "billing/refresh/route.ts": {
     class: "cookie-only",
@@ -157,6 +165,10 @@ const CLASSIFICATION: Record<
   "communication/attachments/[attachmentId]/route.ts": {
     class: "shared",
     why: "The one door to a chat attachment's bytes (#3878 owner condition: a removed participant loses access). Access is decided per request by the attachment row's RLS under the caller's own client and the bytes are streamed with no-store, because a storage URL the CDN has cached outlives a removal. A bearer client reads the same files the web thread shows, no more.",
+  },
+  "buyer/attachments/[attachmentId]/route.ts": {
+    class: "shared",
+    why: "Opens a file attached to a buyer request. The row's RLS and the bucket policy (owner or platform admin, migration 0029) decide under the caller's own client; bytes are streamed no-store, no link is minted. A bearer client reads what its person reads on the web: their own files, and for a platform admin any request's files, each of those openings left as a server log line.",
   },
   "documents/file/[fileId]/route.ts": {
     class: "shared",

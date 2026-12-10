@@ -15,6 +15,7 @@ import {
   buildPlanningZoneView,
   requirementsForEntry,
   resolveActionTarget,
+  planningActionEmptyState,
 } from "@/lib/workforce/planning-zone-view";
 
 /* ------------------------------------------------------------------ */
@@ -41,6 +42,7 @@ function sources(over: Partial<WorkforceSources> = {}): WorkforceSources {
     professions: OK,
     languages: OK,
     certificates: OK,
+    claims: OK,
     brigades: OK,
     ...over,
   };
@@ -230,6 +232,41 @@ describe("month buckets + capacity numbers", () => {
     expect(view.totals.shortfallHours).toBe(480);
   });
 
+  it("a skill nobody could be checked for is UNKNOWN, not missing", () => {
+    // Three electricians fill the headcount, but the skills source did not
+    // answer: each could have the skill, so the gap is not proven.
+    const unread = (id: string) =>
+      worker({ workerId: id, skills: [], skillsKnown: false });
+    const view = build({
+      entries: [demandEntry()],
+      workers: [unread("w1"), unread("w2"), unread("w3")],
+    });
+    expect(view.missingSkills).toEqual([]);
+    expect(view.unknownSkills).toEqual(["electrical-install"]);
+  });
+
+  it("a shortfall larger than the unknown workers is still a proven miss", () => {
+    const view = build({
+      entries: [demandEntry()],
+      workers: [worker({ workerId: "w1", skills: [], skillsKnown: false })],
+    });
+    expect(view.missingSkills).toEqual(["electrical-install"]);
+    expect(view.unknownSkills).toEqual([]);
+  });
+
+  it("with the skills source read, an absent skill is missing, never unknown", () => {
+    const view = build({
+      entries: [demandEntry()],
+      workers: [
+        worker({ workerId: "w1", skills: [] }),
+        worker({ workerId: "w2", skills: [] }),
+        worker({ workerId: "w3", skills: [] }),
+      ],
+    });
+    expect(view.missingSkills).toEqual(["electrical-install"]);
+    expect(view.unknownSkills).toEqual([]);
+  });
+
   it("bar percentages stay within 0–100", () => {
     const view = build({
       entries: [demandEntry({ teamSize: 1 })],
@@ -348,6 +385,32 @@ describe("primary + secondary actions", () => {
       kind: "route",
       href: "/dashboard/company/scouting",
     });
+  });
+
+  it("a shortfall that is only UNKNOWN recommends no hiring", () => {
+    // Three workers whose skills and professions were not read: none is
+    // capacity, none is a proven miss — hiring could duplicate them.
+    const unread = (id: string) =>
+      worker({ workerId: id, skills: [], professions: [], skillsKnown: false, professionsKnown: false });
+    const view = build({
+      entries: [demandEntry()],
+      workers: [unread("w1"), unread("w2"), unread("w3")],
+    });
+    const kinds = [view.primaryAction, ...view.secondaryActions].map((a) => a?.type);
+    expect(kinds).not.toContain("engage_staffing_agency");
+    expect(kinds).not.toContain("create_position");
+  });
+
+  it("hiring is sized on the shortfall that remains with every unknown worker counted", () => {
+    const view = build({
+      entries: [demandEntry()],
+      workers: [
+        worker({ workerId: "w1", skills: [], professions: [], skillsKnown: false, professionsKnown: false }),
+      ],
+    });
+    // 3 needed, 1 unknown: 2 short even if that worker fits (2/3 >= half).
+    expect(view.primaryAction?.type).toBe("engage_staffing_agency");
+    expect(view.primaryAction?.shortfall).toBe(2);
   });
 
   it("secondary list deduplicates kinds and never repeats the primary", () => {
@@ -489,5 +552,32 @@ describe("an unassessable person is counted and said, not silently absorbed", ()
     // the headcount dimension's own "cannot tell" — it reaches the same count.
     expect(src).toContain("...r.headcountGap.unknownWorkerIds");
     expect(src).toContain("...(r.supervisorGap?.unknownWorkerIds ?? [])");
+  });
+});
+
+describe("planningActionEmptyState", () => {
+  const totals = (n: number) => ({ unknownCapacityWorkers: n }) as never;
+  it("no recommendation and every fit unknown → the unknown note, not an all-clear", () => {
+    expect(planningActionEmptyState({ primaryAction: null, totals: totals(3) })).toBe("unknown");
+  });
+  it("no recommendation and nothing unknown → nothing needs action", () => {
+    expect(planningActionEmptyState({ primaryAction: null, totals: totals(0) })).toBe("none");
+  });
+  it("the planning page shows the all-clear only when nothing is unknown, and never repeats the summary's unknown line", () => {
+    const page = readFileSync(
+      join(__dirname, "../../app/[locale]/dashboard/company/planning/page.tsx"),
+      "utf8",
+    );
+    const noneAt = page.indexOf('planningActionEmptyState(view) === "none"');
+    expect(noneAt).toBeGreaterThan(-1);
+    expect(page.indexOf('t("action.none")')).toBeGreaterThan(noneAt);
+    // The unknown-capacity line renders once (the summary), never again in
+    // the action panel (decision 0032).
+    expect(page.split('t("summary.unknownCapacity"').length - 1).toBe(1);
+  });
+  it("a recommendation → no empty state", () => {
+    expect(
+      planningActionEmptyState({ primaryAction: {} as never, totals: totals(3) }),
+    ).toBeNull();
   });
 });

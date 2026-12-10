@@ -208,7 +208,7 @@ export async function JournalCalendar({
                 data-day={cell.iso}
                 data-state={cell.inScope ? "future" : "outside"}
                 className={`${shared.join(" ")} border-transparent text-xs ${
-                  cell.inScope ? "text-text-muted" : "text-text-muted/40"
+                  cell.inScope ? "text-text-muted" : "italic text-text-muted"
                 }`}
               >
                 {cell.dayOfMonth}
@@ -282,7 +282,7 @@ export async function JournalCalendar({
                   className="flex items-center gap-0.5 leading-none"
                 >
                   {cell.totalMinutes > 0 ? (
-                    <span className="font-mono text-[0.5625rem] text-text-secondary">
+                    <span className="font-mono text-meta text-text-secondary">
                       {hoursLabel(cell.totalMinutes)}
                     </span>
                   ) : null}
@@ -310,7 +310,7 @@ export async function JournalCalendar({
                   className="flex items-center gap-0.5 leading-none"
                 >
                   {cell.entryCount === 0 ? (
-                    <span className="font-mono text-[0.5625rem] text-text-secondary">
+                    <span className="font-mono text-meta text-text-secondary">
                       {hoursLabel(cell.reportedMinutes)}
                     </span>
                   ) : null}
@@ -367,6 +367,18 @@ export async function JournalCalendar({
             download
             className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-medium text-brand-blue hover:underline"
             data-testid={`journal-hours-export-${period}`}
+          >
+            {t(`exportPeriod.${period}`)}
+          </a>
+        ))}
+        <span>{t("exportHoursExcel")}</span>
+        {(["week", "2weeks", "month"] as const).map((period) => (
+          <a
+            key={`xlsx-${period}`}
+            href={`/${locale}/dashboard/journal/hours?period=${period}&date=${exportDay}&format=xlsx`}
+            download
+            className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 font-medium text-brand-blue hover:underline"
+            data-testid={`journal-hours-export-xlsx-${period}`}
           >
             {t(`exportPeriod.${period}`)}
           </a>

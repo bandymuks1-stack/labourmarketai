@@ -59,7 +59,10 @@ import {
 } from "@/lib/conversation/education-question";
 import { readStatedProgress, type StatedProgress } from "@/lib/conversation/progress-status-phrase";
 import { loadAgencyBridgeForChat } from "@/lib/conversation/agency-workspace";
+import { isOpenNeedConnection } from "@/lib/agency/bridge-model";
 import { loadClientOffersForChat } from "@/lib/conversation/client-offers";
+import { loadOfferTermsAction } from "@/lib/company/team-offer-actions";
+import { acceptStep } from "@/lib/market/team-offer-model";
 import { openTeamOfferThreadForChat } from "@/lib/company/team-offer-conversation";
 import { TeamDemandOfferForm } from "@/components/app/team-demand-offer-form";
 import { listDiscoverableOfferings } from "@/lib/marketplace/service-requests";
@@ -739,6 +742,7 @@ export type ChatLabels = {
   agencyClientDemandIntro: string;
   agencyClientsLine: string;
   agencyClientActive: string;
+  agencyClientOpenNeed: string;
   agencyClientPending: string;
   agencyClientDemandNone: string;
   agencyProposalsIntro: string;
@@ -1105,6 +1109,7 @@ export function ConversationChat({
    * invented one.
    */
   const t = useTranslations("conversation.chat");
+  const tOfferTerms = useTranslations("teamDemandOffer.terms");
   const tSummary = useTranslations("conversation.summary");
   /** V9 value-intent: slug → localized work-type label for honest readbacks
    *  and demand-form prefill (the ONE taxonomy label map, not a new list). */
@@ -3527,10 +3532,51 @@ export function ConversationChat({
   /** The receiver's answer to a brigade / company offer — the same confirmed
    *  canonical action as the scouting page's buttons (2026-10-11). */
   const runTeamOfferDecision = useCallback(
-    (offerId: string, decision: "accepted" | "declined") => {
+    async (offerId: string, decision: "accepted" | "declined", shownVersion?: number): Promise<void> => {
       setTyping(true);
-      const input = { offerId, decision };
-      prepareConfirmationAction("company.respond-team-offer", input)
+      // Nobody agrees to terms they have not seen: open terms are shown first,
+      // and the answer then carries exactly the version that was shown.
+      let expectedVersion: number | null = null;
+      if (decision === "accepted") {
+        const terms = await loadOfferTermsAction({ offerId }).catch(() => ({ status: "error" as const }));
+        if (terms.status !== "ok") {
+          setTyping(false);
+          assistant(tOfferTerms("unavailable"));
+          return;
+        }
+        const step = acceptStep(terms.versions, shownVersion);
+        if (step.kind !== "send") {
+          setTyping(false);
+          const v = terms.versions.find((x) => x.status === "proposed")!;
+          const row = (label: string, value: string | number | null) => (value === null ? [] : [`• ${label}: ${value}`]);
+          assistant(
+            [
+              v.mine ? tOfferTerms("byYou") : tOfferTerms("byOther"),
+              ...row(tOfferTerms("capacity"), v.capacity),
+              ...row(tOfferTerms("rate"), v.rateText),
+              ...row(tOfferTerms("start"), v.startDate),
+              ...row(tOfferTerms("end"), v.endDate),
+              ...row(tOfferTerms("place"), v.placeText),
+              ...row(tOfferTerms("scope"), v.scopeText),
+              ...row(tOfferTerms("conditions"), v.conditionsText),
+              ...(v.mine ? [] : [tOfferTerms("agreeNote")]),
+            ].join("\n"),
+            [
+              ...(step.kind === "show"
+                ? [
+                    { id: `team-offer-agree:${offerId}:${step.version}`, label: tOfferTerms("agree", { version: step.version }) },
+                    { id: `team-offer-decline:${offerId}`, label: labels.chipOfferDecline },
+                  ]
+                : []),
+              { id: `team-offer-thread:${offerId}`, label: labels.chipTeamOfferThread },
+            ],
+          );
+          return;
+        }
+        expectedVersion = step.expectedVersion;
+      }
+      const input = { offerId, decision, ...(expectedVersion === null ? {} : { expectedVersion }) };
+      return prepareConfirmationAction("company.respond-team-offer", input)
         .then((prep) => {
           if (!prep.ok) {
             setTyping(false);
@@ -3557,7 +3603,7 @@ export function ConversationChat({
           assistant(labels.offerDecisionFailed);
         });
     },
-    [assistant, locale, labels.teamOfferAgreed, labels.teamOfferDeclined, labels.offerDecisionFailed, labels.chipTeamOfferThread, labels.chipCandidates, expectedWorkspaceId, answeredStaleContext],
+    [assistant, locale, tOfferTerms, labels.chipOfferDecline, labels.teamOfferAgreed, labels.teamOfferDeclined, labels.offerDecisionFailed, labels.chipTeamOfferThread, labels.chipCandidates, expectedWorkspaceId, answeredStaleContext],
   );
 
   /**
@@ -4041,7 +4087,8 @@ export function ConversationChat({
               : s.kind === "log-today"
                 ? { id: "logwork", label: labels.chipLogWork }
                 : {
-                    id: `link:/dashboard/planning?view=day&date=${s.day}`,
+                    // The server bound the day to its deadlines' organization (round 9).
+                    id: `link:${s.href}`,
                     label: labels.navCalendar,
                   },
           );
@@ -4140,13 +4187,13 @@ export function ConversationChat({
           setTyping(false);
           if (res.kind === "not-agency") {
             assistant(labels.agencyNotAgencyWorkspace, [
-              { id: "link:/dashboard/company", label: labels.chipCompanyHub },
+              { id: `link:${res.hubHref}`, label: labels.chipCompanyHub },
             ]);
             return;
           }
           if (res.kind !== "ok") {
             assistant(labels.agencyUnavailable, [
-              { id: "link:/dashboard/company", label: labels.chipCompanyHub },
+              { id: `link:${res.kind === "no-company" ? "/dashboard/company" : res.hubHref}`, label: labels.chipCompanyHub },
             ]);
             return;
           }
@@ -4165,7 +4212,7 @@ export function ConversationChat({
             );
             assistant([labels.agencyProposalsIntro, ...lines].join("\n"), [
               { id: "agency:demand", label: labels.chipClientDemand },
-              { id: "link:/dashboard/company", label: labels.chipCompanyHub },
+              { id: `link:${res.hubHref}`, label: labels.chipCompanyHub },
             ]);
             return;
           }
@@ -4177,7 +4224,7 @@ export function ConversationChat({
               ? labels.agencyClientsLine.replace(
                   "{list}",
                   res.connections
-                    .map((c) => `${c.invitedEmail} (${c.status === "active" ? labels.agencyClientActive : labels.agencyClientPending})`)
+                    .map((c) => `${isOpenNeedConnection(c.invitedEmail) ? labels.agencyClientOpenNeed : c.invitedEmail} (${c.status === "active" ? labels.agencyClientActive : labels.agencyClientPending})`)
                     .join(", "),
                 )
               : null;
@@ -4500,13 +4547,13 @@ export function ConversationChat({
         setTyping(false);
         if (res.kind !== "ok") {
           assistant(labels.agencyUnavailable, [
-            { id: "link:/dashboard/company/partners", label: labels.chipCompanyHub },
+            { id: `link:${res.kind === "no-company" ? "/dashboard/company/partners" : res.partnersHref}`, label: labels.chipCompanyHub },
           ]);
           return;
         }
         if (res.invites.length === 0 && res.shareable.length === 0) {
           assistant(labels.clientBridgeNone, [
-            { id: "link:/dashboard/company/partners", label: labels.chipCompanyHub },
+            { id: `link:${res.partnersHref}`, label: labels.chipCompanyHub },
           ]);
           return;
         }
@@ -5496,13 +5543,13 @@ export function ConversationChat({
             }
             if (res.kind === "not-institution") {
               assistant(labels.eduNotInstitution, [
-                { id: "link:/dashboard/company", label: labels.chipEduCapabilities },
+                { id: `link:${res.capabilitiesHref}`, label: labels.chipEduCapabilities },
               ]);
               return;
             }
             if (res.kind !== "ok") {
               assistant(res.line, [
-                { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
+                { id: `link:${res.programmesHref}`, label: labels.chipProgrammes },
               ]);
               return;
             }
@@ -5546,13 +5593,13 @@ export function ConversationChat({
           }
           if (res.kind === "not-institution") {
             assistant(labels.eduNotInstitution, [
-              { id: "link:/dashboard/company", label: labels.chipEduCapabilities },
+              { id: `link:${res.capabilitiesHref}`, label: labels.chipEduCapabilities },
             ]);
             return;
           }
           if (res.kind !== "ok") {
             assistant(labels.eduUnavailable, [
-              { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
+              { id: `link:${res.programmesHref}`, label: labels.chipProgrammes },
             ]);
             return;
           }
@@ -5588,7 +5635,7 @@ export function ConversationChat({
             // membership — say so instead of "no learners yet".
             if (!res.membersVisible) {
               assistant(labels.eduMembersNotForRole, [
-                { id: "link:/dashboard/company/education?view=programs#institution-programs-title", label: labels.chipProgrammes },
+                { id: `link:${res.programmesHref}`, label: labels.chipProgrammes },
               ]);
               return;
             }
@@ -6230,9 +6277,11 @@ export function ConversationChat({
             // A brigade / company offer: the chip carries the offer id only;
             // the RPC re-checks that the caller receives the need.
             user(chip.label);
-            runTeamOfferDecision(
-              chip.id.slice(chip.id.indexOf(":") + 1),
+            const [, offerId, version] = chip.id.split(":");
+            void runTeamOfferDecision(
+              offerId,
               chip.id.startsWith("team-offer-agree:") ? "accepted" : "declined",
+              version ? Number(version) : undefined,
             );
           } else if (chip.id.startsWith("team-offer-thread:")) {
             // The negotiation thread of one offer — the same server gate as
@@ -6331,8 +6380,15 @@ export function ConversationChat({
           } else if (chip.id.startsWith("link:")) {
             // Contextual navigation to a REAL canonical surface (rebuild W4)
             // — the chat routes to the one existing screen, it never grows a
-            // duplicate view of it.
-            router.push(chip.id.slice(5) as "/dashboard");
+            // duplicate view of it. The chip's path is opened EXACTLY as the
+            // server wrote it (PR #4014 round 5): a server answer that knows
+            // the one organization its link shows binds it there, at ANSWER
+            // time (`org=` in the chip id, workspace-href.ts). The tab's
+            // workspace at CLICK time is never added — after a switch it is
+            // not the workspace the answer was produced for — so a link the
+            // server left bare stays bare and the page reads the active one.
+            const href: string = chip.id.slice(5);
+            router.push(href as "/dashboard");
           }
       }
     },

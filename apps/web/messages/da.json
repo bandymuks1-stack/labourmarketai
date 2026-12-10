@@ -2053,7 +2053,8 @@
     "interestWaiting": "{count, plural, one {# person venter på svar} other {# personer venter på svar}}",
     "untitledInquiry": "Forespørgsel uden titel",
     "supplyHeading": "Kapacitet du har tilbudt",
-    "supplyNote": "Det er personer, du har fortalt markedet, at du HAR, ikke personer du søger. De er gemt og synlige for dig. Arbejdsgivere kan endnu ikke søge i tilbudt kapacitet, så ingen har henvendt sig om disse.",
+    "supplyNote": "Det er personer, du har fortalt markedet, at du HAR, ikke personer du søger. Når det er sendt, ser arbejdsgivere arbejdets art, land, antal personer og tidspunkt, men ikke dit navn, så de kan ikke kontakte dig der. Åbn behovstavlen for at tilbyde din organisation til et konkret behov.",
+    "supplyBoardDoor": "Åbne behov, du kan give tilbud på",
     "capacityNeeded": "{count} behøves",
     "capacityInterested": "{count} interesserede"
   },
@@ -2153,6 +2154,8 @@
           "chooseLearner": "Vælg en elev",
           "assign": "Tildel",
           "remove": "fjern",
+          "removeMember": "Fjern {name}",
+          "removeMemberQuestion": "Fjern {name} fra denne gruppe?",
           "saving": "Gemmer…",
           "saved": "Gemt.",
           "forbidden": "Kun en leder ved denne institution kan gøre dette.",
@@ -3715,11 +3718,11 @@
   },
   "profileIdentityNotice": {
     "title": "Dette er din personprofil",
-    "bodySectionsEmpty": "Din konto har i øjeblikket kun en organisationsidentitet — personidentiteten er ikke tilføjet. Personsektionerne nedenfor (CV, tilgængelighed og arbejdspræferencer, sprog, uddannelse, resultater, tillidssignaler) hører til denne side, men er tomme, fordi der endnu ikke er persondata. Intet udfyldes automatisk.",
-    "bodySectionsHidden": "Din konto har i øjeblikket kun en organisationsidentitet — der findes endnu ingen personidentitet. Personsektioner (CV, tilgængelighed og arbejdspræferencer, sprog, uddannelse, resultater, tillidssignaler) vises ikke, fordi der ikke er persondata. Intet er skjult ved en fejl, og intet er gået tabt.",
+    "bodySectionsEmpty": "Denne side er din, uanset hvilken rolle kontoen har. Du kan føre din egen arbejdsjournal og dit eget CV uden at tilføje arbejdstagerrollen. Sektioner, du ikke har udfyldt, forbliver tomme. Arbejdsgivere, der søger folk, finder ikke din profil, medmindre du selv slår det til.",
+    "bodySectionsHidden": "Denne side er din, uanset hvilken rolle kontoen har, men dine personlige oplysninger kunne ikke åbnes. Derfor vises arbejdsjournalen og CV'et ikke lige nu. Prøv igen senere, eller skriv til support, hvis intet ændrer sig.",
     "companyProfileHint": "Din organisations oplysninger findes i virksomhedsprofilen.",
     "companyProfileLink": "Åbn virksomhedsprofil",
-    "addIdentityHint": "Vil du også arbejde som person, kan du tilføje personidentiteten i rolleskifteren øverst på siden. Intet oprettes eller udfyldes automatisk."
+    "addIdentityHint": "Tilføj kun arbejdstagerrollen, hvis du også vil søge arbejde her. Det gør du i rolleskifteren øverst på siden."
   },
   "skillGroups": {
     "profession": "Erhverv / arbejdsretning",
@@ -5146,10 +5149,17 @@
         "event_team_offer_answered": "Dit teams tilbud er besvaret",
         "event_team_offer_answered_accepted": "Dit teams tilbud er accepteret",
         "event_team_offer_answered_declined": "Dit teams tilbud er afvist",
+        "event_team_offer_terms_proposed": "Der er foreslået nye vilkår for et tilbud",
+        "event_team_offer_terms_confirmed": "Den anden part har bekræftet vilkårene for et tilbud",
+        "event_team_offer_terms_agreed": "Begge parter har bekræftet vilkårene for et tilbud",
+        "event_team_offer_crew_changed": "Holdet i et tilbud er ændret. Bekræft vilkårene igen",
+        "event_team_offer_withdrawn": "Et tilbud til dit behov er trukket tilbage",
         "event_candidate_offer_received": "Et bureau har foreslået en kandidat til dit behov",
         "event_candidate_offer_answered": "Den kandidat, du foreslog, er besvaret",
         "event_candidate_offer_answered_accepted": "Den kandidat, du foreslog, er accepteret",
-        "event_candidate_offer_answered_declined": "Den kandidat, du foreslog, er afvist"
+        "event_candidate_offer_answered_declined": "Den kandidat, du foreslog, er afvist",
+        "event_history_link_ended": "En organisation trak sit tilbud om dit registrerede arbejde tilbage",
+        "event_history_link_withdrawn": "En person fjernede din organisations oplysninger fra sin arbejdshistorik"
       },
       "label": "Mine notifikationer",
       "emptyTitle": "Intet kræver din opmærksomhed lige nu.",
@@ -5793,7 +5803,9 @@
           "Ingen fast grænse for aktive stillinger",
           "Alt fra Gratis, i driftsskala",
           "Til alle slags organisationer",
-          "Projektdrift, rapporter og CSV-eksport"
+          "5 brugere, 10 åbne projekter, op til 50 personer",
+          "5 GB til filer",
+          "Support via e-mail, op til 30 minutter om måneden"
         ]
       },
       "agency": {
@@ -5815,13 +5827,35 @@
           "SLA",
           "Dedikeret support"
         ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "Til voksende virksomheder og bureauer, der arbejder for kunder",
+        "features": [
+          "Ingen fast grænse for aktive stillinger",
+          "Alt i START, i større skala",
+          "25 brugere, 100 åbne projekter, op til 500 personer",
+          "50 GB til filer",
+          "Support: 2,5 timer om måneden, introduktion inkluderet"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "Til store virksomheder og bureauer, der bruger platformen hver dag",
+        "features": [
+          "Ingen fast grænse for aktive stillinger",
+          "Alt i BUSINESS, i største skala",
+          "100 brugere, 1.000 åbne projekter, op til 2.000 personer",
+          "150 GB til filer",
+          "Prioriteret support: 3 timer om måneden med en navngiven kontaktperson; jeres henvendelser behandles før almindelige"
+        ]
       }
     },
     "faqTitle": "FAQ om priser",
     "faq": [
       {
-        "q": "Hvorfor kun én betalt plan lige nu?",
-        "a": "Alle organisationer — arbejdsgivere, vikarbureauer, entreprenører og uddannelsesudbydere — får det samme produkt. Det, der ændrer sig, er omfanget: 1 aktiv stilling gratis og ingen fast grænse for aktive stillinger for 95 €/måned."
+        "q": "Hvordan adskiller planerne sig?",
+        "a": "Alle organisationer — arbejdsgivere, vikarbureauer, entreprenører og uddannelsesudbydere — får det samme produkt. Planerne adskiller sig i omfang: Gratis er til at komme i gang; START (95 €/md.) har ingen fast grænse for aktive stillinger; BUSINESS (495 €/md.) giver et større omfang; PREMIUM (995 €/md.) giver det største omfang og prioriteret support. Hvad hver plan omfatter, står på dens kort. Bureauværktøjerne til at tilbyde medarbejdere til jeres kunder indgår i alle planer, også Gratis, uden kundegrænse."
       },
       {
         "q": "Forbliver gratisniveauet gratis?",
@@ -5833,7 +5867,7 @@
       },
       {
         "q": "Er der en grænse for aktive stillinger?",
-        "a": "Gratis omfatter 1 aktiv stilling. Planen „START“ har ingen fast grænse for aktive stillinger. Almindelig beskyttelse mod misbrug, f.eks. begrænsning af antal forespørgsler, gælder stadig."
+        "a": "Gratis omfatter 1 aktiv stilling. Planerne START, BUSINESS og PREMIUM har ingen fast grænse for aktive stillinger. Almindelig beskyttelse mod misbrug, f.eks. begrænsning af antal forespørgsler, gælder stadig."
       }
     ],
     "priceState": {
@@ -5853,10 +5887,10 @@
     "ctaStartFree": "Start gratis på din organisationskonto",
     "ctaSubscribe": "Aktivér i din organisationskonto",
     "faqClosed": [
-      "Alle organisationer — arbejdsgiver, udbyder af bemanding, entreprenør eller uddannelsesudbyder — får det samme produkt og det samme betalte abonnement, der tilbydes lige nu. Onlinebetaling er ikke åben endnu, så intet opkræves i dag.",
+      "Alle organisationer — arbejdsgiver, udbyder af bemanding, entreprenør eller uddannelsesudbyder — får det samme produkt. Planerne adskiller sig i omfang: START, BUSINESS og PREMIUM er betalte; BUSINESS og PREMIUM giver et større omfang, og PREMIUM tilføjer prioriteret support. Onlinebetaling er ikke åben endnu, så intet opkræves i dag. Bureauværktøjerne til at tilbyde medarbejdere til jeres kunder indgår i alle planer, også Gratis, uden kundegrænse.",
       "Ja. Personer forbliver gratis, og det er gratis at registrere en organisation og angive dens behov for arbejdskraft.",
       "Onlinebetaling er endnu ikke åben for offentligheden, så intet kan købes her. Registrering og angivelse af behov for arbejdskraft er gratis.",
-      "START-abonnementet har ingen fast grænse for aktive stillinger. Onlinebetaling er ikke åben endnu; en grænse for det gratis abonnement gælder kun for en organisation, hvis konto viser fakturering som aktiv, og den konto viser så grænsen. Normal beskyttelse mod misbrug, såsom grænser for antal forespørgsler, gælder stadig."
+      "Abonnementerne START, BUSINESS og PREMIUM har ingen fast grænse for aktive stillinger. Onlinebetaling er ikke åben endnu; en grænse for det gratis abonnement gælder kun for en organisation, hvis konto viser fakturering som aktiv, og den konto viser så grænsen. Normal beskyttelse mod misbrug, såsom grænser for antal forespørgsler, gælder stadig."
     ]
   },
   "privacySelfService": {
@@ -6492,14 +6526,16 @@
         "includes": "{count, plural, one {Omfatter # sammenlagt projektrække — dens poster vises her.} other {Omfatter # sammenlagte projektrækker — deres poster vises her.}}"
       },
       "teams": {
-        "title": "Hold på dette projekt",
+        "title": "Hvem arbejder på projektet",
         "members": "{n, plural, one {# person} other {# personer}}",
         "personTeam": "Hold: {team}",
         "unnamed": "Hold",
         "unnamedMember": "Medlem",
         "noMembers": "Ingen medlemmer lige nu.",
         "unavailable": "Holdene kunne ikke indlæses. Prøv igen.",
-        "manage": "Skift hold"
+        "manage": "Skift hold",
+        "kindTeam": "hold",
+        "individual": "Tildelt enkeltvis"
       },
       "organizationLink": "Organisationens historik og projekter"
     },
@@ -7337,6 +7373,31 @@
       "failed": "Ikke opløst: Et medlemskab kunne ikke afsluttes. Intet blev ændret.",
       "historyTitle": "{count, plural, one {# opløst sjak} other {# opløste sjak}}",
       "historyLine": "opløst {date}"
+    },
+    "structure": {
+      "title": "Holdstruktur",
+      "scopeNote": "Viser de hold, du leder, og virksomhedens aktive personer.",
+      "kindTeam": "hold",
+      "teamEmpty": "Ingen medlemmer endnu.",
+      "company": "Virksomhed",
+      "teamsCount": "{count, plural, one {hold} other {hold}}",
+      "noTeams": "Ingen hold endnu.",
+      "outside": "Ikke på et hold",
+      "outsideCapped": "Ud fra de første {count} personer på listen – flere personer vises måske ikke her.",
+      "outsideIncomplete": "Personer, der kom med via invitation, kunne ikke læses – listen er måske ikke komplet.",
+      "ownerRoot": "Dine hold",
+      "ownerScopeNote": "Holdene er ikke knyttet til én virksomhed og vises derfor som dine, ikke under {company}."
+    },
+    "addSearch": "Søg personer",
+    "addSearchNone": "Ingen matcher.",
+    "removeMember": {
+      "label": "Fjern",
+      "question": "Fjern {name} fra holdet? Arbejdshistorikken bliver. Hvis holdet er på et projekt, er personen ikke længere med via holdet.",
+      "confirm": "Ja, fjern",
+      "cancel": "Annuller",
+      "done": "Fjernet fra holdet.",
+      "notAllowed": "Du kan ikke fjerne dette medlem.",
+      "failed": "Kunne ikke fjerne. Prøv igen."
     }
   },
   "teamEnquiries": {
@@ -7538,14 +7599,14 @@
     "campaigns": {
       "title": "Kampagne → job → konto",
       "empty": "Ingen kampagnemærkede hændelser i dette vindue endnu.",
-      "help": "Første berøring utm_campaign × utm_content over samme vindue med samme populationsfilter. Det er forekomster af hændelser, ikke unikke besøgende — en senere kolonne er ikke en delmængde af en tidligere, så intet forhold mellem to kolonner er en konverteringsrate. Top 25 efter landinger; umærket (organisk) trafik vises ikke. Interessekolonnen udsendes på serversiden, hvor ingen kampagne er tilgængelig, så den forbliver 0 som følge af konstruktionen — det er en manglende måling, ikke et målt nul. De fire kolonner efter tilmelding tæller forekomster, ikke personer (journalposter er hver gemt journalpost, ikke en første journalpost), og kun for konti, hvis egen registrering bærer kampagnen: tilmeldinger, der tillod analyse, og Google-tilmeldinger først fra 2026-11-03. Besøgende, der afviste analyse, er slet ikke med i denne tabel.",
+      "help": "Første berøring utm_campaign × utm_content over samme vindue med samme populationsfilter. Det er forekomster af hændelser, ikke unikke besøgende (gennemførte registreringer tælles én gang pr. konto) — en senere kolonne er ikke en delmængde af en tidligere, så intet forhold mellem to kolonner er en konverteringsrate. Top 25 efter landinger; umærket (organisk) trafik vises ikke. Interessekolonnen udsendes på serversiden, hvor ingen kampagne er tilgængelig, så den forbliver 0 som følge af konstruktionen — det er en manglende måling, ikke et målt nul. De fire kolonner efter tilmelding tæller forekomster, ikke personer (journalposter er hver gemt journalpost, ikke en første journalpost), og kun for konti, hvis egen registrering bærer kampagnen: tilmeldinger, der tillod analyse, og Google-tilmeldinger først fra 2026-11-03. Besøgende, der afviste analyse, er slet ikke med i denne tabel.",
       "col": {
         "campaign": "Kampagne / variant",
         "landing": "Landinger",
         "jobOpened": "Job åbnet",
         "ctaClicked": "CTA klikket",
         "registrationStarted": "Registrering påbegyndt",
-        "signupCompleted": "Konto oprettet",
+        "registrationCompleted": "Gennemførte registreringer",
         "returnedToJob": "Vendte tilbage til job",
         "compared": "Sammenlignet",
         "interest": "Interesse",
@@ -8203,7 +8264,7 @@
       "not_found": "Dokumentet blev ikke fundet.",
       "limit_reached": "Grænsen for dokumentlisten er nået.",
       "version_limit_reached": "Dokumentet har nået sin versionsgrænse.",
-      "storage_quota_exceeded": "Din organisations lagergrænse (2 GB) er nået. Fjern gamle filer, eller kontakt support, før du uploader flere.",
+      "storage_quota_exceeded": "Din organisations fillager er opbrugt, så denne fil blev ikke uploadet. Intet, der allerede er gemt, er fjernet. Fjern gamle filer, eller vælg en større plan.",
       "path_mismatch": "Uploaden kunne ikke verificeres — intet blev gemt. Prøv igen.",
       "file_too_large": "Filen er større end 5 MB — intet blev gemt.",
       "unsupported_type": "Denne filtype understøttes ikke — brug PDF, Word eller et foto.",
@@ -8364,7 +8425,7 @@
     "proofRole": "Bekræftet af (rolle)",
     "proofEmpty": "Ingen bekræftede registreringer endnu.",
     "generatedAt": "Genereret",
-    "notWorker": "CV-eksport er tilgængelig for medarbejderprofiler — det opbygges af arbejdsjournalen og bekræftede færdigheder.",
+    "notWorker": "Dine personlige oplysninger kunne ikke åbnes, så CV'et kan ikke vises lige nu. Prøv igen senere, eller skriv til support, hvis intet ændrer sig.",
     "unavailable": "Dit CV kunne ikke læses lige nu. Prøv igen om et øjeblik.",
     "summaryTitle": "Faglig sammenfatning",
     "facts": {
@@ -9145,7 +9206,7 @@
   },
   "planBoundary": {
     "title": "Hvad hvert abonnement omfatter",
-    "subcopy": "Intet på denne side kan købes, og der bedes ikke om et kort. Det betalte abonnement vises, så du ved, hvad det omfatter.",
+    "subcopy": "Intet på denne side kan købes, og der bedes ikke om et kort. De betalte abonnementer vises, så du ved, hvad hvert af dem omfatter.",
     "note": "Abonnementerne beskriver omfang, ikke aktiv fakturering. Intet opkræves på denne side.",
     "plans": {
       "free_worker": "Arbejdstager gratis",
@@ -9153,7 +9214,9 @@
       "company_pilot": "START",
       "agency_pilot": "Separat abonnement for bureauer (tilbydes ikke)",
       "admin_internal": "Admin / Intern",
-      "free_organization": "Organisation gratis"
+      "free_organization": "Organisation gratis",
+      "company_business": "BUSINESS",
+      "company_premium": "PREMIUM"
     },
     "access": {
       "free": "Gratis",
@@ -9173,7 +9236,7 @@
     },
     "readiness": {
       "draft_pricing": "Ingen pris her er endelig, og intet kan købes endnu.",
-      "owner_confirmed": "Det betalte abonnement kan ikke købes, før onlinebetaling åbner."
+      "owner_confirmed": "De betalte abonnementer kan ikke købes, før onlinebetaling åbner."
     },
     "featuresLabel": "Inkluderer",
     "limitValue": "op til {count}, når betalte abonnementer starter",
@@ -9425,7 +9488,9 @@
     "body": "Stripe-testtilstand er slået til. Disse knapper åbner et TESTKØB — ingen rigtige penge, ingen reel opkrævning. Brug kun Stripe-testkort.",
     "start": "Start testkøb",
     "starting": "Starter…",
-    "error": "Kunne ikke starte"
+    "error": "Kunne ikke starte",
+    "openForOtherPlan": "En betaling for en anden plan er allerede åben. Du kan gøre den færdig, ellers udløber den inden for {minutes} minutter; derefter kan du vælge denne plan.",
+    "openByColleague": "En kollega har allerede åbnet betalingen for denne plan. Den kan gennemføres, ellers udløber den inden for {minutes} minutter; derefter kan du bestille."
   },
   "adminLmc": {
     "title": "LMC-regnskab",
@@ -9711,6 +9776,13 @@
       "source": "Kilde",
       "rule": "Regel",
       "window": "Vindue"
+    },
+    "rules": {
+      "signupCompletedAccounts": "konti, hvis første gennemførte registrering (signup_completed) ligger i perioden, hver talt én gang",
+      "onboardingCompleted": "konti, hvis onboarding blev gennemført i perioden (onboarded_at; registreret på serveren, ikke afhængigt af samtykke; syntetiske testkonti udeladt)",
+      "signupUnknownLegacy": "UKENDT, indtil migration 20261208190000 er anvendt: den aktuelle læser tæller rå hændelser, ikke gennemførte registreringer",
+      "signupUnknownDefinition": "UKENDT: svaret angiver en ukendt definition af signup_completed",
+      "signupArrivalsLegacy": "Ældre læser: rå signup_completed-hændelser (ankomster til onboarding, gentagelser medregnet), ikke gennemførte registreringer"
     },
     "signals": {
       "title": "Alarmregler",
@@ -11087,6 +11159,34 @@
     }
   },
   "accountBilling": {
+    "ordersClosed": "Nye betalte bestillinger og planskift er ikke åbne endnu: vilkårene for betalte tjenester er ikke offentliggjort. Intet opkræves.",
+    "invoices": {
+      "title": "Fakturaer",
+      "billingOff": "Fakturaer vises ikke, når betalinger er slået fra for denne organisation.",
+      "noCustomer": "Der er ikke knyttet en betalingskonto til denne organisation.",
+      "unknown": "Fakturaerne kunne ikke hentes fra betalingsudbyderen lige nu. Det betyder ikke, at der ikke er nogen. Prøv igen senere.",
+      "empty": "Der blev ikke fundet fakturaer for denne organisation på de tilknyttede betalingskonti.",
+      "incomplete": "Listen kan være ufuldstændig. Det var ikke muligt at hente alle fakturaer.",
+      "number": "Fakturanummer",
+      "noNumber": "Faktura uden nummer",
+      "date": "Dato",
+      "period": "Periode",
+      "oneTime": "Engangsbetaling",
+      "excludingVat": "Beløb ekskl. moms",
+      "vat": "Moms",
+      "total": "I alt",
+      "notReported": "ikke oplyst",
+      "view": "Vis faktura",
+      "pdf": "Hent PDF",
+      "opensStripe": "åbner Stripe i en ny fane",
+      "status": {
+        "paid": "Betalt",
+        "open": "Afventer betaling",
+        "void": "Annulleret",
+        "uncollectible": "Uerholdelig"
+      },
+      "coverage": "Kun fakturaer fra tilknyttede betalingskonti vises. Hvis betaleren er skiftet, kan nogle tidligere fakturaer mangle."
+    },
     "title": "Fakturering og abonnement",
     "testBadge": "Ingen rigtige opkrævninger",
     "returned": {
@@ -11132,7 +11232,8 @@
       "title": "START-abonnement",
       "cta": "Aktivér START-abonnementet",
       "note": "Du sendes videre til Stripe Checkout; abonnementet knyttes til denne organisation.",
-      "chargedToday": "Ingen gratis prøveperiode: den første måned opkræves i Stripe Checkout i dag og derefter hver måned, indtil du opsiger. Stripe viser det præcise beløb inklusive moms, før du betaler."
+      "chargedToday": "Ingen gratis prøveperiode: den første måned opkræves i Stripe Checkout i dag og derefter hver måned, indtil du opsiger. Stripe viser det præcise beløb, før du betaler.",
+      "ctaPlan": "Aktivér planen {plan}"
     },
     "tax": {
       "lastPayment": "Moms på den seneste betaling",
@@ -11147,6 +11248,18 @@
         "unknown": "kontrolresultat ikke modtaget"
       },
       "invoice": "Åbn faktura"
+    },
+    "change": {
+      "title": "Skift plan",
+      "upgrade": "Opgradér til {plan}",
+      "downgrade": "Skift til {plan} ved periodens udløb",
+      "working": "Skifter…",
+      "error": "Planen kunne ikke skiftes",
+      "note": "En opgradering gælder med det samme; Stripe lægger den forholdsmæssige forskel for resten af perioden på din næste faktura. En mindre plan gælder fra udløbet af den betalte periode. Intet, du har registreret, slettes.",
+      "doneNow": "Planen er skiftet. Den vises her, når betalingsudbyderen har bekræftet den.",
+      "donePeriodEnd": "Skiftet er planlagt til udløbet af den aktuelle periode.",
+      "keep": "Behold {plan} (annullerer et planlagt skift til en mindre plan)",
+      "kept": "Det planlagte skift er annulleret. Din nuværende plan fortsætter."
     }
   },
   "accountPlan": {
@@ -11388,6 +11501,8 @@
       "plan": "Planlagt arbejde"
     },
     "sourceNotes": {
+      "bookingError": "Bookinger kunne ikke indlæses lige nu. Planen kan være ufuldstændig.",
+      "planError": "Planlagt arbejde kunne ikke indlæses lige nu. Planen kan være ufuldstændig.",
       "taskError": "Opgaver kunne ikke indlæses lige nu. Resten af planen påvirkes ikke.",
       "projectError": "Projekter kunne ikke indlæses lige nu. Resten af planen påvirkes ikke.",
       "journalError": "Journalposter kunne ikke indlæses lige nu. Resten af planen vises som normalt.",
@@ -11576,7 +11691,8 @@
       }
     },
     "skills": {
-      "title": "Manglende færdigheder"
+      "title": "Manglende færdigheder",
+      "unknownTitle": "Ukendt dækning af færdigheder"
     },
     "action": {
       "title": "Anbefalet næste skridt",
@@ -12374,6 +12490,7 @@
       "notices": {
         "accepted": "Invitationen er accepteret.",
         "already_accepted": "Denne invitation er allerede accepteret.",
+        "same_partner_already_accepted": "Du har allerede accepteret en henvisning fra denne partner.",
         "expired": "Denne invitation er udløbet.",
         "revoked": "Denne invitation er tilbagekaldt.",
         "declined": "Invitationen er afvist.",
@@ -12589,6 +12706,7 @@
       "notices": {
         "not_enabled": "Ikke tilgængelig lige nu.",
         "already_accepted": "Allerede accepteret.",
+        "same_partner_already_accepted": "Du har allerede accepteret en henvisning fra denne partner.",
         "expired": "Denne invitation er udløbet.",
         "revoked": "Denne invitation blev trukket tilbage.",
         "declined": "Invitationen er afvist.",
@@ -12750,6 +12868,10 @@
       "planWork": "Gennemgå den accepterede booking",
       "reviewOthers": "Gennemgå andre kandidater",
       "assignToProject": "Tildel til et projekt"
+    },
+    "recheck": {
+      "withdrew": "Denne person har trukket sig fra dette behov. Intet blev sendt.",
+      "interestUnread": "Rakte hænder kunne ikke læses lige nu, så intet blev sendt. Prøv igen om et øjeblik."
     }
   },
   "agencyClients": {
@@ -12931,6 +13053,9 @@
       "edit": "Rediger",
       "cancel": "Annuller",
       "remove": "Fjern",
+      "editNamed": "Rediger {name}",
+      "removeNamed": "Fjern {name}",
+      "removeQuestion": "Fjern {name} fra uddannelsen?",
       "empty": "Ingen uddannelser endnu.",
       "notEnabled": "Ikke tilgængelig lige nu.",
       "error": "Kunne ikke gemme. Prøv igen.",
@@ -14135,7 +14260,8 @@
         "errorConflict": "Denne værdi er allerede anderledes. Åbn avanceret tilstand for at erstatte den.",
         "errorOpenNeedLimitUpgrade": "Denne organisations gratis plan tillader 1 aktiv stilling. Luk én, eller aktivér planen „START“ (95 €/md.) i din organisationskonto.",
         "errorOpenNeedLimitIndividual": "Denne organisation har nået grænsen for aktive stillinger i sin plan. Intet blev opkrævet eller ændret. Kontakt os.",
-        "errorCountryRequired": "Angiv stedets land (navn eller kode, f.eks. Sverige eller SE)."
+        "errorCountryRequired": "Angiv stedets land (navn eller kode, f.eks. Sverige eller SE).",
+        "errorIntentDirectionConflict": "Dette beskriver et behov: opret det som et behov (søge medarbejdere), ikke som et tilbud. Et tilbud er kun for en organisation, der tilbyder egne folk eller hold. Intet blev oprettet."
       },
       "urgency": {
         "flexible": "Fleksibel",
@@ -14659,7 +14785,7 @@
       "cvStateSubstantive": "Du har allerede et CV. Arbejdshistorik: {work}. Færdigheder: {skills}, heraf {confirmed} bekræftede. Bekræftede arbejdsregistreringer: {proof}. Intet blev uploadet, og intet blev ændret — åbn det og se.",
       "cvStateStarted": "Dit CV er påbegyndt, men det indeholder endnu ingen arbejdshistorik og intet bekræftet arbejde. Lige nu indeholder det: færdigheder {skills}, uddannelse {education}, certifikater {certificates}, sprog {languages}.",
       "cvStateEmpty": "Du har endnu ikke et CV — registreringen er tom. Jeg kan bygge det ud fra en fil, du allerede har, eller ud fra din profil.",
-      "cvStateNotWorker": "Du har endnu ingen personlig arbejdsregistrering, så der er intet CV at vise. Det oprettes, når du starter dit personlige område.",
+      "cvStateNotWorker": "Dine personlige oplysninger kunne ikke åbnes, så CV'et kan ikke vises lige nu. Prøv igen senere, eller skriv til support, hvis intet ændrer sig.",
       "cvStateUnreadable": "Jeg kunne ikke læse dit CV lige nu — det er en fejl hos os, ikke et tomt CV. Intet blev ændret. Prøv igen om lidt.",
       "capIntroPerson": "Dette er dit eget område. Det mest nyttige, du kan gøre lige nu:",
       "capIntroEmployer": "Du arbejder som arbejdsgiver. Det mest nyttige, du kan gøre lige nu:",
@@ -14915,14 +15041,15 @@
       "whatChangedUnavailable": "Jeg kunne ikke tjekke, hvad der ændrede sig lige nu. Dine registreringer er i sikkerhed – prøv igen om lidt eller åbn journalen.",
       "planIntro": "{count, plural, one {Det er # trin.} other {Det er # trin i rækkefølge. Her er det første — tryk på det næste, når du er klar.}}",
       "planNextOffer": "Næste trin:",
-      "planStep": "Trin {n} af {count}"
+      "planStep": "Trin {n} af {count}",
+      "agencyClientOpenNeed": "en kunde, der valgte jeres kandidat på et åbent behov"
     },
     "worklog": {
       "understood": "Sådan forstod jeg det — gem?",
       "loading": "Indlæser…",
       "noContext": "For at registrere arbejdstid skal du først have en arbejdskontekst (en organisation eller et projekt). Opret en, og kom tilbage.",
       "noContextCta": "Opret en arbejdskontekst",
-      "noWorker": "Ingen arbejdstagerprofil fundet. Aktivér arbejdstagerrollen i kontoindstillingerne.",
+      "noWorker": "Dine personlige oplysninger kunne ikke åbnes, så arbejde kan ikke registreres lige nu. Prøv igen senere, eller skriv til support, hvis intet ændrer sig.",
       "notAuthed": "Sessionen er afsluttet. Log ind igen.",
       "labelDate": "Dato",
       "labelTime": "Tid",
@@ -16692,7 +16819,8 @@
       "refresh": "Opdatér fra journalen",
       "submit": "Indsend til godkendelse",
       "sync": "Opdatér status",
-      "exportCsv": "Hent CSV"
+      "exportCsv": "Hent CSV",
+      "exportXlsx": "Hent Excel"
     },
     "org": {
       "title": "Holdets timesedler",
@@ -17372,6 +17500,14 @@
       "not_found": "Ikke fundet.",
       "limit_reached": "Der er allerede for meget her.",
       "error": "Noget gik galt. Intet blev gemt."
+    },
+    "skills": {
+      "supports": "Færdighed, som kurset understøtter: {skills}",
+      "note": "Et forslag fra et gennemført kursus, ikke en bekræftet færdighed. Du bestemmer, om den skal tilføjes.",
+      "managerNote": "Et forslag fra et gennemført kursus, ikke en bekræftet færdighed.",
+      "openMine": "Åbn mine færdigheder",
+      "choose": "Færdighed, som kurset understøtter",
+      "link": "Forbind færdighed"
     }
   },
   "developmentReviews": {
@@ -18460,7 +18596,60 @@
         "needs_migration": "Ikke tilgængelig lige nu"
       }
     },
-    "openHistory": "Åbn historik"
+    "openHistory": "Åbn historik",
+    "historyClaim": {
+      "title": "Historiklinks til tidligere medarbejdere",
+      "intro": "En person, der ikke længere arbejder her, kan overtage det arbejde, der er registreret om vedkommende. Indtast den e-mailadresse, personen bruger: linket virker kun for den adresse. Du bekræfter, hvem der åbnede det, og personen accepterer oplysningerne på sin egen profil.",
+      "none": "Ingen historiklinks er åbne.",
+      "unavailable": "Historiklinkene kunne ikke indlæses. Prøv igen.",
+      "waiting": "Venter på dit svar",
+      "open": "Link udleveret",
+      "openHint": "Ingen har åbnet dette link endnu.",
+      "came": "{name} ({email}) åbnede linket og siger, at posten gælder vedkommende.",
+      "approve": "Ja, det er den samme person",
+      "reject": "Nej, det er en anden",
+      "revoke": "Træk linket tilbage",
+      "noteLabel": "Bemærkning (valgfri)",
+      "notePlaceholder": "Hvordan du genkendte personen",
+      "approved": "Tilbudt. Personen accepterer eller afviser det nu på sin egen profil.",
+      "rejected": "Afvist. Intet er ændret i posten.",
+      "revoked": "Linket virker ikke længere.",
+      "expires": "Gyldigt til {date}.",
+      "offer": "Giv et historiklink",
+      "offering": "Forbereder…",
+      "created": "Linket er klar. Send det til den adresse.",
+      "linkLabel": "Engangslink til historikken",
+      "onceOnly": "Det vises én gang og virker én gang.",
+      "unlink": {
+        "open": "Træk tilbuddet tilbage",
+        "reasonLabel": "Begrundelse",
+        "reasonPlaceholder": "Hvorfor koblingen er forkert",
+        "confirm": "Træk tilbage",
+        "cancel": "Annuller",
+        "done": "Trukket tilbage. Personen får besked.",
+        "note": "Oplysninger, som personen har accepteret, bliver i vedkommendes historik. Kun et tilbud, der ikke er accepteret, kan trækkes tilbage.",
+        "reasonRequired": "Angiv en begrundelse.",
+        "notLinked": "Denne person er ikke koblet.",
+        "personConfirmed": "Personen har accepteret oplysningerne. De er en del af vedkommendes arbejdshistorik, og kun personen selv kan fjerne dem."
+      },
+      "errors": {
+        "auth": "Log ind igen.",
+        "invalid": "Der var noget galt med anmodningen.",
+        "notFound": "Ikke fundet.",
+        "notAwaitingDecision": "Dette link venter ikke på et svar.",
+        "cannotDecideOwn": "Du kan ikke svare på dit eget link.",
+        "noLongerPossible": "Det er ikke længere muligt. Tjek posten.",
+        "alreadyOnRoster": "Personen er allerede på denne liste.",
+        "notLive": "Dette link er ikke længere åbent.",
+        "needsMigration": "Denne funktion er ikke tilgængelig endnu.",
+        "error": "Det lykkedes ikke. Prøv igen.",
+        "alreadyLinked": "Denne post er allerede koblet.",
+        "awaitingDecision": "Nogen har allerede åbnet det forrige link. Svar personen først.",
+        "rateLimited": "For mange links i dag. Prøv igen i morgen.",
+        "invalidEmail": "Indtast en gyldig e-mailadresse."
+      },
+      "recipientLabel": "Personens e-mailadresse"
+    }
   },
   "peopleImport": {
     "alreadyThere": "{count} er allerede på din liste",
@@ -19486,8 +19675,7 @@
       "heading": "Dine tilbud",
       "none": "Ingen tilbud endnu.",
       "withdraw": "Træk tilbage",
-      "message": "Send besked til kunden",
-      "orgNext": "Kunden har sagt ja i princippet (ikke en kontrakt). Det er endnu ikke muligt at starte arbejdet fra et virksomhedstilbud via platformen: aftal detaljerne og hvem der skal arbejde i samtalen."
+      "message": "Send besked til kunden"
     },
     "status": {
       "offered": "Venter på svar",
@@ -19527,7 +19715,9 @@
       "terms_limit_reached": "Dette tilbud har allerede 50 versioner af vilkår.",
       "terms_await_other_side": "Det er dine egne vilkår — den anden part besvarer dem.",
       "organization_offer_not_a_unit": "Et virksomhedstilbud tildeles ikke som et team; aftal personerne i samtalen.",
-      "terms_changed": "Den anden part har netop foreslået nye vilkår. Gennemgå den seneste version, og svar derefter."
+      "terms_changed": "Den anden part har netop foreslået nye vilkår. Gennemgå den seneste version, og svar derefter.",
+      "worker_declined": "Personen har bedt om ikke at blive foreslået til dette behov.",
+      "not_need_owner": "Kun den, der har slået behovet op, kan vælge en kandidat."
     },
     "received": {
       "title": "Teams tilbudt til dette behov",
@@ -19569,6 +19759,7 @@
       "note": "Note fra teamet",
       "noteCompany": "Note fra virksomheden",
       "accept": "Aftal i princippet",
+      "readTermsFirst": "Den anden part har sendt vilkår (version {version}). Læs dem her, og tryk på knappen igen for at acceptere.",
       "decline": "Afvis",
       "noProjects": "Du har endnu intet åbent projekt at tildele teamet til.",
       "assignIntro": "Aftalt i princippet (ikke en kontrakt). Når vilkårene er på plads, tildeler du teamet et af dine projekter.",
@@ -20354,30 +20545,6 @@
     "notAllowed": "Organisationens ejer eller en leder kan gøre dette.",
     "notSameWork": "Disse registreringer stemmer ikke længere overens — opdater siden."
   },
-  "pilotPass": {
-    "title": "START-abonnement — {days} dages pilot for 1 €",
-    "intro": "Betal 1 € én gang, så får din organisation det betalte START-abonnement i {days} dage. Det tilføjer i forhold til det gratis abonnement: ingen grænse for åbne stillinger og arbejdskraftbehov på samme tid (det gratis abonnement tillader ét). Beskeder, kandidatresuméer, teamudvælgelse og bookinger forbliver tilgængelige som i det gratis abonnement.",
-    "terms": "Engangsbetaling. Intet fornyes, og intet opkræves igen: efter {days} dage ophører abonnementet af sig selv, og organisationen vender tilbage til det gratis abonnement. Abonnementet vises nedenfor, så snart Stripe bekræfter betalingen.",
-    "pay": "Betal 1 € — {days} dages pilot",
-    "status": {
-      "pilot_pass_disabled": "Pilotpasset tilbydes ikke lige nu.",
-      "unauthenticated": "Log ind for at starte piloten.",
-      "no_organization": "Vælg først din organisations arbejdsområde.",
-      "not_billing_authority": "Kun en person, der administrerer organisationens fakturering, kan starte piloten.",
-      "billing_not_active": "Betalinger er ikke tilgængelige for denne organisation.",
-      "plan_active": "Din organisation har allerede et aktivt abonnement.",
-      "checkout_failed": "Stripe oprettede ikke betalingssiden. Intet blev opkrævet; prøv igen senere."
-    },
-    "result": {
-      "paid": "Betalingen er modtaget af Stripe. Abonnementet aktiveres, så snart bekræftelsen ankommer — opdater om et øjeblik, hvis det ikke vises endnu.",
-      "cancelled": "Betalingen er annulleret — intet blev opkrævet."
-    },
-    "elsewhere": "Vælg {organization} i vælgeren for arbejdsområde øverst på siden — piloten startes fra den organisations arbejdsområde.",
-    "invite": {
-      "line": "Betal 1 € én gang for {days} dage med det betalte START-abonnement. Intet fornyes.",
-      "cta": "Åbn piloten"
-    }
-  },
   "marketLifecycle": {
     "actions": {
       "publish": "Udgiv",
@@ -20479,9 +20646,9 @@
     },
     "control": {
       "title": "Brugsmåling og kampagnetilskrivning",
-      "granted": "Du har givet tilladelse. Du kan til enhver tid trække den tilbage; elementerne fjernes så fra denne enhed.",
-      "refused": "Du har afvist. Intet til måling gemmes på denne enhed.",
-      "undecided": "Du har ikke valgt endnu, så intet til måling gemmes.",
+      "granted": "Du har tilladt måling. Du kan når som helst trække dit samtykke tilbage.",
+      "refused": "Du har afvist måling i denne browser.",
+      "undecided": "Der er ikke noget gyldigt valg. Måling i denne browser er slået fra.",
       "allow": "Tillad",
       "refuse": "Afvis"
     }
@@ -20637,5 +20804,32 @@
     "notFound": "Ydelsen blev ikke fundet",
     "notFoundHint": "Denne ydelse er ikke længere offentligt tilgængelig.",
     "allCountries": "Alle lande"
+  },
+  "historyClaim": {
+    "title": "Arbejdshistorik fra en organisation",
+    "organization": "{name} har oplysninger om arbejde, du udførte der.",
+    "explain": "Hvis du fortsætter, og organisationen bekræfter, at det er dig, vises oplysningerne på din profil. Du bestemmer, om du accepterer dem. Når de er accepteret, er de en del af din arbejdshistorik, og kun du kan fjerne dem. Du får ikke adgang til organisationens øvrige data.",
+    "disclosure": "{name} kan se dit navn og din e-mailadresse for at bekræfte, at det er dig.",
+    "redeem": "Det er mig",
+    "redeeming": "Sender…",
+    "redeemedTitle": "Sendt til organisationen",
+    "redeemedHint": "Organisationen bekræfter, at det er dig. Derefter vises oplysningerne på din profil, hvor du accepterer eller afviser dem.",
+    "waitingForOrganization": "Organisationen tjekker, at det er dig.",
+    "rejectedByOrganization": "Organisationen bekræftede ikke, at det er dig. Hvis det er en fejl, så kontakt den direkte.",
+    "unavailable": "Linket virker ikke længere. Det kan være brugt, trukket tilbage eller udløbet.",
+    "unnamedOrganization": "En organisation",
+    "errors": {
+      "auth": "Log ind igen.",
+      "unavailable": "Dette link virker ikke længere.",
+      "emailNotVerified": "Bekræft først din e-mailadresse, og åbn så linket igen.",
+      "creatorCannotRedeem": "Du har selv lavet dette link, så det er ikke til dig.",
+      "noWorkerProfile": "Gør først din profil færdig, og åbn så linket igen.",
+      "alreadyOnRoster": "Du er allerede på organisationens liste.",
+      "rateLimited": "For mange forsøg i dag. Prøv igen i morgen.",
+      "needsMigration": "Denne funktion er ikke tilgængelig endnu.",
+      "error": "Det lykkedes ikke. Prøv igen.",
+      "wrongAccount": "Linket er oprettet til en anden e-mailadresse. Log ind med den adresse, du gav organisationen."
+    },
+    "wrongAccount": "Linket er oprettet til en anden e-mailadresse. Log ind med den adresse, du gav organisationen."
   }
 }

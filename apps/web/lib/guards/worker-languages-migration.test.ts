@@ -59,7 +59,7 @@ describe("worker_languages migration pair", () => {
     // or policy change, requires a new review. Neither file can go missing.
     const vocabularyPair = new Map([
       [`migrations/${ISO}.sql`, "c974eef8932010cc53d597e3ea04da350e3c7123795f7bd0ff7dea8ecda81457"],
-      [`rollbacks/${ISO}.down.sql`, "34b644a255b8b8908f1ce821ca922ab2dd3501ad6569243d174a9a48746de82b"],
+      [`rollbacks/${ISO}.down.sql`, "93ac3b5a591ecfc6c890bde26a704e381bf716f48fa222f12636b2855d9d370e"],
     ]);
     for (const dir of ["migrations", "rollbacks"]) {
       const abs = join(REPO, "supabase", dir);

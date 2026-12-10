@@ -11,6 +11,7 @@ import {
   resolveTeamOfferCounterpart,
 } from "@/lib/notifications/event-emitters";
 
+import { announceOfferChange } from "./offer-change-notice";
 import type { MatchNeed } from "@/lib/market/match-v1";
 import { matchTeamToNeed } from "@/lib/market/match-team-v1";
 import {
@@ -24,6 +25,12 @@ import {
   parseReceivedOffer,
   parseSentOffer,
   parseTermsVersion,
+  parseOfferProgress,
+  parseOfferCandidate,
+  parseMyOfferCandidacy,
+  type MyOfferCandidacy,
+  type OfferCandidate,
+  type OfferProgress,
   type OfferTermsInput,
   type OfferTermsVersion,
   type OfferWriteOutcome,
@@ -147,8 +154,86 @@ async function readReceivedOffers(requestId: string): Promise<ReadResult<Receive
 }
 
 /** Every terms version of one offer, for either party; zero rows for anyone else. */
-export function listOfferTerms(offerId: string): Promise<ReadResult<OfferTermsVersion>> {
+/** v2 (20261209230000) = v1 + place + the two confirmations; v1 while it is missing. */
+export async function listOfferTerms(offerId: string): Promise<ReadResult<OfferTermsVersion>> {
+  const v2 = await readRows("list_team_demand_offer_terms_v2", { p_offer_id: offerId }, parseTermsVersion);
+  if (v2.status !== "needs_migration") return v2;
   return readRows("list_team_demand_offer_terms_v1", { p_offer_id: offerId }, parseTermsVersion);
+}
+
+/** Where one offer stands, for either party; null when unreadable or not a party. */
+export async function loadOfferProgress(offerId: string): Promise<ReadResult<OfferProgress>> {
+  return readRows("team_demand_offer_progress_v1", { p_offer_id: offerId }, parseOfferProgress);
+}
+
+/** A step that can truly happen again on the same version (confirm, crew
+ *  change, confirm): the database says when it did, so each is its own notice. */
+const freshFact = () => Date.now().toString(36);
+
+const MISSING_FN = new Set(["42883", "PGRST202"]);
+const missingFn = (error: unknown) => MISSING_FN.has(((error as { code?: string } | null)?.code) ?? "");
+
+/** A party confirms the LATEST terms version it has on screen (after the
+ *  client's preliminary yes). Both confirmations on one version = agreed. */
+export async function confirmOfferTerms(
+  offerId: string,
+  expectedVersion: number,
+): Promise<TeamOfferWriteResult<{ outcome: "confirmed" | "agreed" | "already_confirmed"; version: number }>> {
+  const ctx = await authed();
+  if (!ctx) return { status: "not_authed" };
+  const { data, error } = await asAny(ctx.supabase).rpc("confirm_team_demand_offer_terms_v1", {
+    p_offer_id: offerId,
+    p_expected_version: expectedVersion,
+  });
+  if (error) return { status: offerRefusalOf(error) };
+  const d = (data ?? {}) as { outcome?: unknown; version?: unknown };
+  const outcome = d.outcome === "agreed" || d.outcome === "already_confirmed" ? d.outcome : d.outcome === "confirmed" ? "confirmed" : null;
+  if (!outcome || typeof d.version !== "number") return { status: "error" };
+  if (outcome !== "already_confirmed") {
+    await announceOfferChange(ctx, offerId, outcome === "agreed" ? "terms_agreed" : "terms_confirmed", d.version, freshFact());
+  }
+  return { status: "ok", outcome, version: d.version };
+}
+
+/** The supplier names the crew (one of its own brigades) a company offer works with. */
+export async function nameOfferUnit(
+  offerId: string,
+  unitTeamOrgId: string,
+): Promise<TeamOfferWriteResult<{ outcome: "named" | "unchanged"; confirmationsCleared: boolean }>> {
+  const ctx = await authed();
+  if (!ctx) return { status: "not_authed" };
+  const { data, error } = await asAny(ctx.supabase).rpc("name_team_demand_offer_unit_v1", {
+    p_offer_id: offerId,
+    p_unit_team_org_id: unitTeamOrgId,
+  });
+  if (error) return { status: offerRefusalOf(error) };
+  const d = data as { outcome?: unknown; confirmations_cleared?: unknown } | null;
+  const outcome = d?.outcome;
+  // Both confirmations are gone: the other side must hear it has to confirm again.
+  if (outcome === "named" && d?.confirmations_cleared === true) {
+    await announceOfferChange(ctx, offerId, "crew_changed", null, freshFact());
+  }
+  return outcome === "named" || outcome === "unchanged"
+    ? { status: "ok", outcome, confirmationsCleared: d?.confirmations_cleared === true }
+    : { status: "error" };
+}
+
+/**
+ * The crews the supplier may name for THIS offer — by the database's own rule
+ * (offer_crew_eligible_v1: a brigade of the offering organization's owner
+ * with a member on the offering company's active roster), so the picker
+ * never offers a brigade the naming would refuse.
+ */
+export function listOfferCrewOptions(offerId: string): Promise<ReadResult<{ id: string; name: string; memberCount: number }>> {
+  return readRows("list_offer_crew_options_v1", { p_offer_id: offerId }, (raw) => {
+    const r = raw as { unit_team_org_id?: unknown; name?: unknown; member_count?: unknown } | null;
+    if (!r || typeof r.unit_team_org_id !== "string") return null;
+    return {
+      id: r.unit_team_org_id,
+      name: typeof r.name === "string" && r.name.trim() ? r.name.trim() : "-",
+      memberCount: typeof r.member_count === "number" ? r.member_count : 0,
+    };
+  });
 }
 
 /** Whether the negotiation migration is live (a nil-id read answers zero rows when it is). */
@@ -251,6 +336,10 @@ export async function offerTeamToDemand(input: {
       requestId: input.requestId,
       recipientProfileId: await teamOfferCounterpart(parsed.offerId, ctx.userId, "offered"),
       actorProfileId: ctx.userId,
+      // No organizationId: the offering team's session cannot read the
+      // buyer's unshared need (RLS), and `offer_team_to_demand_v1` does not
+      // return the need's organization, so the owner's bell stays unbound
+      // (SQL follow-up: return `organization_id` from the RPC).
     });
   }
   return { status: "ok", ...parsed };
@@ -263,7 +352,9 @@ export async function withdrawTeamOffer(
   if (!ctx) return { status: "not_authed" };
   const { data, error } = await asAny(ctx.supabase).rpc("withdraw_team_demand_offer_v1", { p_offer_id: offerId });
   if (error) return { status: offerRefusalOf(error) };
-  return { status: "ok", outcome: data === "already_withdrawn" ? "already_withdrawn" : "withdrawn" };
+  const outcome = data === "already_withdrawn" ? "already_withdrawn" : "withdrawn";
+  if (outcome === "withdrawn") await announceOfferChange(ctx, offerId, "withdrawn", null);
+  return { status: "ok", outcome };
 }
 
 export async function respondToTeamOffer(input: {
@@ -298,6 +389,10 @@ export async function respondToTeamOffer(input: {
         recipientProfileId: await teamOfferCounterpart(input.offerId, ctx.userId, data),
         actorProfileId: ctx.userId,
         decision: data,
+        // No organizationId: the responding buyer cannot SELECT the offer row
+        // (RLS) and `respond_team_demand_offer_v2` does not return the offering
+        // team's organization, so the team's bell stays unbound (SQL
+        // follow-up: return `team_org_id` from the RPC).
       });
     }
     return { status: "ok", outcome: data };
@@ -313,12 +408,18 @@ export async function handOffTeamOffer(input: {
 }): Promise<TeamOfferWriteResult<{ outcome: "created" | "already_assigned"; assignmentId: string }>> {
   const ctx = await authed();
   if (!ctx) return { status: "not_authed" };
-  const { data, error } = await asAny(ctx.supabase).rpc("hand_off_team_demand_offer_v1", {
+  const args = {
     p_offer_id: input.offerId,
     p_project_id: input.projectId,
     p_work_object_id: input.workObjectId ?? null,
     p_task_id: input.taskId ?? null,
-  });
+  };
+  // v2 (20261209230000): a company offer hands off its named crew once the
+  // terms are agreed by both; a brigade exactly as v1. v1 while v2 is missing.
+  let { data, error } = await asAny(ctx.supabase).rpc("hand_off_team_demand_offer_v2", args);
+  if (error && missingFn(error)) {
+    ({ data, error } = await asAny(ctx.supabase).rpc("hand_off_team_demand_offer_v1", args));
+  }
   if (error) return { status: offerRefusalOf(error) };
   const parsed = parseHandOffResult(data);
   return parsed ? { status: "ok", ...parsed } : { status: "error" };
@@ -327,10 +428,11 @@ export async function handOffTeamOffer(input: {
 export async function proposeOfferTerms(
   offerId: string,
   terms: OfferTermsInput,
+  opts: { readonly announce?: boolean } = {},
 ): Promise<TeamOfferWriteResult<{ version: number }>> {
   const ctx = await authed();
   if (!ctx) return { status: "not_authed" };
-  const { data, error } = await asAny(ctx.supabase).rpc("propose_team_demand_offer_terms_v1", {
+  const v1Args = {
     p_offer_id: offerId,
     p_capacity: terms.capacity,
     p_rate_text: terms.rateText,
@@ -338,8 +440,73 @@ export async function proposeOfferTerms(
     p_end_date: terms.endDate,
     p_scope_text: terms.scopeText,
     p_conditions_text: terms.conditionsText,
+  };
+  // v2 (20261209230000) = v1 + place, and also after the preliminary yes.
+  let { data, error } = await asAny(ctx.supabase).rpc("propose_team_demand_offer_terms_v2", {
+    ...v1Args,
+    p_place_text: terms.placeText,
   });
+  if (error && missingFn(error)) {
+    ({ data, error } = await asAny(ctx.supabase).rpc("propose_team_demand_offer_terms_v1", v1Args));
+  }
   if (error) return { status: offerRefusalOf(error) };
   const version = data && typeof data === "object" ? (data as { version?: unknown }).version : null;
-  return typeof version === "number" ? { status: "ok", version } : { status: "error" };
+  if (typeof version !== "number") return { status: "error" };
+  if (opts.announce !== false) await announceOfferChange(ctx, offerId, "terms_proposed", version);
+  return { status: "ok", version };
+}
+
+// ── Agency candidates on an open need (20261209233000) ────────────────────
+
+/** Either party: the candidates on one offer (a pseudonym and facts for the client). */
+export function listOfferCandidates(offerId: string): Promise<ReadResult<OfferCandidate>> {
+  return readRows("list_offer_candidates_v1", { p_offer_id: offerId }, parseOfferCandidate);
+}
+
+/** The worker: every time an agency proposed them (their notice; never the client). */
+export function listMyOfferCandidacies(): Promise<ReadResult<MyOfferCandidacy>> {
+  return readRows("list_my_offer_candidacies_v1", {}, parseMyOfferCandidacy);
+}
+
+/** The agency attaches one worker of its own active roster to its company offer. */
+export async function addOfferCandidate(
+  offerId: string,
+  workerId: string,
+): Promise<TeamOfferWriteResult<{ outcome: "added" | "already_added" }>> {
+  const ctx = await authed();
+  if (!ctx) return { status: "not_authed" };
+  const { data, error } = await asAny(ctx.supabase).rpc("add_offer_candidate_v1", {
+    p_offer_id: offerId,
+    p_worker_id: workerId,
+  });
+  if (error) return { status: offerRefusalOf(error) };
+  const outcome = (data as { outcome?: unknown } | null)?.outcome;
+  return outcome === "added" || outcome === "already_added" ? { status: "ok", outcome } : { status: "error" };
+}
+
+export async function withdrawOfferCandidate(
+  candidateId: string,
+): Promise<TeamOfferWriteResult<{ outcome: "withdrawn" | "already_withdrawn" }>> {
+  const ctx = await authed();
+  if (!ctx) return { status: "not_authed" };
+  const { data, error } = await asAny(ctx.supabase).rpc("withdraw_offer_candidate_v1", { p_candidate_id: candidateId });
+  if (error) return { status: offerRefusalOf(error) };
+  return { status: "ok", outcome: data === "already_withdrawn" ? "already_withdrawn" : "withdrawn" };
+}
+
+/** The CLIENT chooses a candidate: the existing connection / share / candidate
+ *  offer, and the existing accept path proposes the booking to the worker. */
+export async function selectOfferCandidate(
+  candidateId: string,
+  note: string | null,
+): Promise<TeamOfferWriteResult<{ outcome: "selected" | "already_selected" }>> {
+  const ctx = await authed();
+  if (!ctx) return { status: "not_authed" };
+  const { data, error } = await asAny(ctx.supabase).rpc("select_offer_candidate_v1", {
+    p_candidate_id: candidateId,
+    p_note: note,
+  });
+  if (error) return { status: offerRefusalOf(error) };
+  const outcome = (data as { outcome?: unknown } | null)?.outcome;
+  return outcome === "selected" || outcome === "already_selected" ? { status: "ok", outcome } : { status: "error" };
 }
