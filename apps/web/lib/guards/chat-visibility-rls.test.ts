@@ -550,10 +550,17 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       // provider customer), company_memberships (active owners) and
       // profiles (their e-mail + locale) from the signed webhook, which has
       // no user session, to address a billing e-mail through the existing
-      // guarded transactional sender. Writes nothing; no chat table.
+      // guarded transactional sender. Its ONE write (review of #4056 N4) is
+      // the per-event notice claim on the event's own payment_webhook_events
+      // payload, so a redelivery never e-mails twice. No chat table.
       "lib/billing/billing-notices.ts",
       "lib/billing/checkout-operations-store.ts",
       "lib/billing/customer-store.ts",
+      // 2026-12-09 (review of #4056 N3): READ-ONLY dispute hold of ONE
+      // organization (its billing_subscriptions ids, then the dispute records
+      // in payment_webhook_events) for the change-plan route; the organization
+      // is the server-resolved billing subject. Writes nothing; no chat table.
+      "lib/billing/dispute-state.ts",
       "lib/billing/effective-entitlements.ts",
       // 2026-12-09 (OI-188): the checkout route's Paid Services Terms
       // acceptance writer — billing_paid_terms_acceptances only, insert-only,

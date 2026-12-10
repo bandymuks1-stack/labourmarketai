@@ -33,7 +33,7 @@ import { PAID_SERVICES_TERMS } from "@/lib/billing/paid-terms-core";
 
 export type BillingNoticeOutcome =
   | { readonly kind: "sent"; readonly recipients: number }
-  | { readonly kind: "skipped"; readonly reason: "no_customer" | "no_organization" | "no_recipient" | "not_configured" }
+  | { readonly kind: "skipped"; readonly reason: "no_customer" | "no_organization" | "no_recipient" | "not_configured" | "already_sent" }
   | { readonly kind: "failed"; readonly reason: string };
 
 /** Greppable marker for a billing notice that did not reach anyone. Codes only. */
@@ -46,17 +46,47 @@ function validEmail(v: unknown): v is string {
   return typeof v === "string" && v.length <= 320 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
 }
 
-async function organizationForCustomer(db: AnyClient, customerId: string, testMode: boolean): Promise<string | null> {
+/**
+ * The ONE organization a notice is about (S2, review of #4056). By the event's
+ * subscription when it names one (exact). Otherwise by the provider customer —
+ * but only when that customer pays for exactly ONE organization: a payer of
+ * several organizations cannot be attributed, and a notice to the wrong
+ * organization's owners is worse than none (logged as no_organization).
+ */
+export async function organizationForNotice(
+  db: AnyClient,
+  ref: { readonly providerSubscriptionId?: string | null; readonly providerCustomerId: string | null },
+  testMode: boolean,
+): Promise<string | null> {
+  if (ref.providerSubscriptionId) {
+    const { data, error } = await db
+      .from("billing_subscriptions")
+      .select("organization_id")
+      .eq("provider", "stripe")
+      .eq("provider_subscription_id", ref.providerSubscriptionId)
+      .eq("test_mode", testMode)
+      .not("organization_id", "is", null)
+      .limit(1);
+    if (!error && Array.isArray(data) && data.length > 0) {
+      const id = (data[0] as { organization_id?: unknown }).organization_id;
+      if (typeof id === "string") return id;
+    }
+  }
+  if (!ref.providerCustomerId) return null;
   const { data, error } = await db
     .from("billing_subscriptions")
     .select("organization_id")
-    .eq("provider_customer_id", customerId)
+    .eq("provider_customer_id", ref.providerCustomerId)
     .eq("test_mode", testMode)
     .not("organization_id", "is", null)
-    .limit(1);
+    .limit(50);
   if (error || !Array.isArray(data) || data.length === 0) return null;
-  const id = (data[0] as { organization_id?: unknown }).organization_id;
-  return typeof id === "string" ? id : null;
+  const orgs = new Set(
+    (data as { organization_id?: unknown }[])
+      .map((r) => r.organization_id)
+      .filter((v): v is string => typeof v === "string"),
+  );
+  return orgs.size === 1 ? [...orgs][0] : null;
 }
 
 export type BillingNoticeRecipients = { readonly emails: readonly string[]; readonly locale: string | null };
@@ -92,20 +122,69 @@ export async function resolveBillingNoticeRecipients(
   return { emails: [...new Set(owners.map((e) => e.toLowerCase()))], locale };
 }
 
+/**
+ * N4 (review of #4056): claim the ONE billing notice of an event (per event
+ * id and template) before it is sent, so a redelivery (or a concurrent delivery) never sends it twice. The
+ * claim is a conditional write on the event's own record
+ * (`payload.noticeClaim`, set only while still empty — one winner); the notice
+ * template is stored as the claim value. A claim that cannot be written sends
+ * nothing (a missed notice is logged; a double one cannot be undone).
+ */
+export async function claimWebhookNotice(
+  db: AnyClient,
+  eventId: string,
+  template: string,
+): Promise<"claimed" | "already" | "error"> {
+  try {
+    const sb = db;
+    const { data: rec, error } = await sb
+      .from("payment_webhook_events")
+      .select("payload")
+      .eq("event_id", eventId)
+      .maybeSingle();
+    if (error || !rec) return "error";
+    const payload =
+      rec.payload && typeof rec.payload === "object" ? (rec.payload as Record<string, unknown>) : {};
+    if (typeof payload.noticeClaim === "string") return "already";
+    const { data: won, error: updErr } = await sb
+      .from("payment_webhook_events")
+      .update({ payload: { ...payload, noticeClaim: template } })
+      .eq("event_id", eventId)
+      .is("payload->>noticeClaim", null)
+      .select("event_id");
+    if (updErr) return "error";
+    return Array.isArray(won) && won.length > 0 ? "claimed" : "already";
+  } catch {
+    return "error";
+  }
+}
+
 export async function sendBillingNotice(
   notice: BillingNotice,
-  ctx: { readonly testMode: boolean },
+  ctx: {
+    readonly testMode: boolean;
+    /** The webhook event id: the notice is sent at most once per event (N4). */
+    readonly eventId?: string;
+  },
 ): Promise<BillingNoticeOutcome> {
   try {
-    if (!notice.providerCustomerId) return { kind: "skipped", reason: "no_customer" };
+    if (!notice.providerCustomerId && !notice.providerSubscriptionId) return { kind: "skipped", reason: "no_customer" };
     let db: AnyClient;
     try {
       db = createAdminClient();
     } catch {
       return { kind: "skipped", reason: "not_configured" };
     }
-    const organizationId = await organizationForCustomer(db, notice.providerCustomerId, ctx.testMode);
+    const organizationId = await organizationForNotice(db, notice, ctx.testMode);
     if (!organizationId) return { kind: "skipped", reason: "no_organization" };
+    if (ctx.eventId) {
+      const claim = await claimWebhookNotice(db, ctx.eventId, notice.kind);
+      if (claim === "already") return { kind: "skipped", reason: "already_sent" };
+      if (claim === "error") {
+        console.warn(BILLING_NOTICE_FAILED, { kind: notice.kind, reason: "claim_failed" });
+        return { kind: "failed", reason: "claim_failed" };
+      }
+    }
     const recipients = await resolveBillingNoticeRecipients(db, organizationId, notice.billingEmail ?? null);
     if (recipients.emails.length === 0) {
       console.warn(BILLING_NOTICE_FAILED, { kind: notice.kind, reason: "no_recipient" });

@@ -16,6 +16,7 @@ import {
 } from "@/lib/billing/plan-change-core";
 import type { SubStatus } from "@/lib/billing/webhook-core";
 import { acceptPaidTermsForOrder } from "@/lib/billing/paid-terms-store";
+import { readOrganizationDisputeHold } from "@/lib/billing/dispute-state";
 
 /**
  * PLAN CHANGE between paid organization plans (OI-189): START ⇄ BUSINESS ⇄
@@ -116,6 +117,11 @@ export async function POST(req: Request) {
     targetPlanKey,
     targetOrderable: await isPaidPlanOrderableNow(targetPlanKey),
     current,
+    // N3 (review of #4056): the organization's own dispute hold (S2 scope).
+    disputeHold:
+      organizationId !== null && current !== null
+        ? (await readOrganizationDisputeHold(organizationId, config.testMode)).kind !== "none"
+        : false,
   });
   if (!gate.ok) {
     return NextResponse.json({ ok: false, reason: gate.reason, testMode: config.testMode }, { status: gate.status });

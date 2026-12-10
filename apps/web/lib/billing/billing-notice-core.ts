@@ -23,6 +23,9 @@ export type BillingNotice = {
   readonly kind: BillingNoticeKind;
   /** The provider customer the event is about — resolves the organization. */
   readonly providerCustomerId: string | null;
+  /** S2 (review of #4056): the subscription the event is about — resolves the
+   *  organization exactly (one payer can pay for several organizations). */
+  readonly providerSubscriptionId?: string | null;
   readonly hostedInvoiceUrl: string | null;
   /** The billing e-mail Stripe holds for the customer (invoice events only). Never persisted. */
   readonly billingEmail?: string | null;
@@ -30,6 +33,11 @@ export type BillingNotice = {
    *  subscription_create): the notice also states the accepted terms (M13). */
   readonly firstPayment?: boolean;
 };
+
+/** The subscription key only when known (the notice shape stays as before otherwise). */
+function withSub(sub: string | null): { providerSubscriptionId?: string } {
+  return sub ? { providerSubscriptionId: sub } : {};
+}
 
 function amountPaid(obj: Record<string, unknown>): boolean {
   const v = obj.amount_paid;
@@ -50,11 +58,12 @@ export function billingNoticeFor(
   // the subscription is deleted. Any other update sends nothing.
   if (eventType === "customer.subscription.updated" || eventType === "customer.subscription.deleted") {
     const customer = typeof obj.customer === "string" ? obj.customer : null;
+    const sub = typeof obj.id === "string" && obj.id.length > 0 ? obj.id : null;
     if (eventType === "customer.subscription.deleted") {
-      return { kind: "subscription_ended", providerCustomerId: customer, hostedInvoiceUrl: null };
+      return { kind: "subscription_ended", providerCustomerId: customer, ...withSub(sub), hostedInvoiceUrl: null };
     }
     const turnedOn = obj.cancel_at_period_end === true && previousAttributes?.cancel_at_period_end === false;
-    return turnedOn ? { kind: "cancellation_scheduled", providerCustomerId: customer, hostedInvoiceUrl: null } : null;
+    return turnedOn ? { kind: "cancellation_scheduled", providerCustomerId: customer, ...withSub(sub), hostedInvoiceUrl: null } : null;
   }
   if (eventType === "invoice.paid" || eventType === "invoice.payment_failed" || eventType === "invoice.upcoming") {
     if (eventType === "invoice.paid" && !amountPaid(obj)) return null;
@@ -64,6 +73,7 @@ export function billingNoticeFor(
     return {
       kind,
       providerCustomerId: inv.providerCustomerId,
+      ...withSub(inv.providerSubscriptionId),
       // An upcoming invoice is a preview: it has no hosted page yet.
       hostedInvoiceUrl: eventType === "invoice.upcoming" ? null : inv.hostedInvoiceUrl,
       billingEmail: typeof obj.customer_email === "string" ? obj.customer_email : null,
@@ -72,14 +82,18 @@ export function billingNoticeFor(
   }
   if (eventType === "charge.dispute.created" || eventType === "charge.dispute.closed") {
     const customer = typeof summary?.providerCustomerId === "string" ? summary.providerCustomerId : null;
+    const sub =
+      typeof summary?.providerSubscriptionId === "string" && summary.providerSubscriptionId.length > 0
+        ? summary.providerSubscriptionId
+        : null;
     if (eventType === "charge.dispute.created") {
-      return { kind: "dispute_opened", providerCustomerId: customer, hostedInvoiceUrl: null };
+      return { kind: "dispute_opened", providerCustomerId: customer, ...withSub(sub), hostedInvoiceUrl: null };
     }
     const status = typeof summary?.status === "string" ? summary.status : typeof obj.status === "string" ? obj.status : null;
     if (status === "won" || status === "warning_closed") {
-      return { kind: "dispute_won", providerCustomerId: customer, hostedInvoiceUrl: null };
+      return { kind: "dispute_won", providerCustomerId: customer, ...withSub(sub), hostedInvoiceUrl: null };
     }
-    if (status === "lost") return { kind: "dispute_lost", providerCustomerId: customer, hostedInvoiceUrl: null };
+    if (status === "lost") return { kind: "dispute_lost", providerCustomerId: customer, ...withSub(sub), hostedInvoiceUrl: null };
     return null;
   }
   return null;

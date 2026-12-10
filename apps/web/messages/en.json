@@ -5832,7 +5832,6 @@
           "No fixed limit on active positions",
           "Everything in START, at a larger scale",
           "25 users, 100 open projects, up to 500 people",
-          "Agency tools: offer workers to your clients",
           "50 GB of files",
           "Support: 2.5 hours a month, onboarding included"
         ]
@@ -5853,7 +5852,7 @@
     "faq": [
       {
         "q": "How do the plans differ?",
-        "a": "Every organization — employer, staffing provider, contractor or training provider — gets the same product. The plans differ in scale: Free is for getting started; START (€95/month) has no fixed limit on active positions; BUSINESS (€495/month) adds agency tools for offering workers to your clients; PREMIUM (€995/month) gives the largest scale and priority support. Each plan's card shows what it includes."
+        "a": "Every organization — employer, staffing provider, contractor or training provider — gets the same product. The plans differ in scale: Free is for getting started; START (€95/month) has no fixed limit on active positions; BUSINESS (€495/month) gives a larger scale; PREMIUM (€995/month) gives the largest scale and priority support. Each plan's card shows what it includes. Agency tools, for offering workers to your clients, are included in every plan, Free included, with no client limit."
       },
       {
         "q": "Will the Free tier stay free?",
@@ -5885,7 +5884,7 @@
     "ctaStartFree": "Start free in your organization account",
     "ctaSubscribe": "Activate in your organization account",
     "faqClosed": [
-      "Every organization — employer, staffing provider, contractor or training provider — gets the same product. The plans differ in scale: START, BUSINESS and PREMIUM are paid; agency tools for offering workers to your clients come with BUSINESS and above, and PREMIUM adds priority support. Online payment is not open yet, so nothing is charged today.",
+      "Every organization — employer, staffing provider, contractor or training provider — gets the same product. The plans differ in scale: START, BUSINESS and PREMIUM are paid; BUSINESS and PREMIUM give a larger scale, and PREMIUM adds priority support. Online payment is not open yet, so nothing is charged today. Agency tools, for offering workers to your clients, are included in every plan, Free included, with no client limit.",
       "Yes. Persons stay free, and registering an organization and posting its workforce needs are free.",
       "Online payment is not open to the public yet, so nothing can be bought here. Registration and posting workforce needs are free.",
       "The START, BUSINESS and PREMIUM plans have no fixed limit on active positions. Online payment is not open yet; a free-plan limit applies only to an organization whose account shows billing as active, and that account then shows the limit. Normal protections against abuse, such as request rate limits, still apply."
@@ -9946,7 +9945,8 @@
     "body": "Stripe test mode is on. These buttons open a TEST checkout — no real money, no live charge. Use Stripe test cards only.",
     "start": "Start test checkout",
     "starting": "Starting…",
-    "error": "Could not start"
+    "error": "Could not start",
+    "openForOtherPlan": "A payment for another plan is already open. You can finish it, or it will expire within {minutes} minutes; after that you can choose this plan."
   },
   "adminLmc": {
     "title": "LMC ledger",
@@ -14715,7 +14715,8 @@
         "errorConflict": "This value already differs. Open advanced mode to replace it.",
         "errorOpenNeedLimitUpgrade": "This organization's free plan allows 1 active position. Close one, or activate the START plan (€95/month) in your organization account.",
         "errorOpenNeedLimitIndividual": "This organization has reached the active-position limit of its plan. Nothing was charged or changed. Contact us.",
-        "errorCountryRequired": "Add the country of the place (a name or a code, e.g. Sweden or SE)."
+        "errorCountryRequired": "Add the country of the place (a name or a code, e.g. Sweden or SE).",
+        "errorIntentDirectionConflict": "This describes a need: create it as a need (looking for workers), not as an offer. An offer is only for an organization offering its own people or teams. Nothing was created."
       },
       "urgency": {
         "flexible": "Flexible",
@@ -21206,9 +21207,6 @@
     "peopleBatchReached": "This organization's plan allows up to {limit} people and it already has {used}, so this list does not fit. Nothing was imported, and nobody already here was removed. Import fewer people, or choose a larger plan.",
     "projectsReached": "This organization's plan allows up to {limit} open projects, and it already has {used}. No project was created, and no existing project was touched. Complete one, or choose a larger plan.",
     "generic": "This organization's plan has reached its limit here. Nothing was added, and nothing already here was removed. To add more, choose a larger plan."
-  },
-  "agencyTools": {
-    "refused": "Agency tools (inviting client companies, offering workers to clients, the client list) are part of the BUSINESS plan and above. Nothing was sent or added, and your existing connections, offers and clients stay as they are. To use agency tools, choose BUSINESS."
   },
   "paidTermsConsent": {
     "terms": "I accept the Paid Services Terms (version {version}).",

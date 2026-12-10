@@ -31,7 +31,6 @@ import {
   withdrawOfferAction,
   type BridgeActionState,
 } from "@/lib/agency/bridge-actions";
-import { AgencyToolsRefusal } from "@/components/app/agency-tools-refusal";
 import { openAgencyConnectionConversationAction } from "@/lib/agency/bridge-conversation";
 import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -530,14 +529,6 @@ export function AgencyBridgeSection({
               invalid client e-mail or a vanished share used to produce no
               feedback at all, and a failed revoke / withdraw / link refresh
               was discarded outright (its action state was never read). */}
-          {/* OI-191: agency tools are on BUSINESS and above. The plan's own
-              sentence and link, never the generic error. */}
-          {(() => {
-            const planRefusal = [inviteState, offerState].find((s) => s.status === "plan-required");
-            return planRefusal && planRefusal.status === "plan-required" ? (
-              <AgencyToolsRefusal organizationId={planRefusal.organizationId} testId="agency-bridge-plan-required" />
-            ) : null;
-          })()}
           {[inviteState, offerState, revokeState, withdrawState, linkState].some(failed) && (
             <p className="text-xs text-state-danger" role="alert" data-testid="agency-bridge-error">
               {[inviteState, offerState, revokeState, withdrawState, linkState].some((s) => s.status === "invalid")

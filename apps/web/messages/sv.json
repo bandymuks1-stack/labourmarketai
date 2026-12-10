@@ -5832,7 +5832,6 @@
           "Ingen fast gräns för aktiva tjänster",
           "Allt i START, i större skala",
           "25 användare, 100 öppna projekt, upp till 500 personer",
-          "Byråverktyg: erbjud arbetstagare till era kunder",
           "50 GB filer",
           "Support: 2,5 timmar i månaden, introduktion ingår"
         ]
@@ -5853,7 +5852,7 @@
     "faq": [
       {
         "q": "Hur skiljer sig planerna åt?",
-        "a": "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Planerna skiljer sig i omfattning: Gratis är för att komma igång; START (95 €/månad) har ingen fast gräns för aktiva positioner; BUSINESS (495 €/månad) lägger till byråverktyg för att erbjuda arbetstagare till era kunder; PREMIUM (995 €/månad) ger störst omfattning och prioriterad support. Vad varje plan omfattar visas på dess kort."
+        "a": "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Planerna skiljer sig i omfattning: Gratis är för att komma igång; START (95 €/månad) har ingen fast gräns för aktiva positioner; BUSINESS (495 €/månad) ger större omfattning; PREMIUM (995 €/månad) ger störst omfattning och prioriterad support. Vad varje plan omfattar visas på dess kort. Byråverktygen för att erbjuda arbetstagare till era kunder ingår i varje plan, även Gratis, utan kundgräns."
       },
       {
         "q": "Förblir gratisnivån gratis?",
@@ -5885,7 +5884,7 @@
     "ctaStartFree": "Kom igång gratis i ditt organisationskonto",
     "ctaSubscribe": "Aktivera i ditt organisationskonto",
     "faqClosed": [
-      "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Planerna skiljer sig i omfattning: START, BUSINESS och PREMIUM är betalda; byråverktyg för att erbjuda arbetstagare till era kunder ingår från BUSINESS, och PREMIUM lägger till prioriterad support. Onlinebetalning är inte öppen ännu, så inget debiteras i dag.",
+      "Varje organisation – arbetsgivare, bemanningsföretag, entreprenör eller utbildningsanordnare – får samma produkt. Planerna skiljer sig i omfattning: START, BUSINESS och PREMIUM är betalda; BUSINESS och PREMIUM ger större omfattning, och PREMIUM lägger till prioriterad support. Onlinebetalning är inte öppen ännu, så inget debiteras i dag. Byråverktygen för att erbjuda arbetstagare till era kunder ingår i varje plan, även Gratis, utan kundgräns.",
       "Ja. Personer förblir kostnadsfria, och det är gratis att registrera en organisation och publicera dess personalbehov.",
       "Onlinebetalning är inte öppen för allmänheten ännu, så inget kan köpas här. Registrering och publicering av personalbehov är gratis.",
       "Planerna START, BUSINESS och PREMIUM har ingen fast gräns för aktiva positioner. Onlinebetalning är inte öppen ännu; en gräns i gratisplanen gäller bara för en organisation vars konto visar fakturering som aktiv, och då visar kontot gränsen. Vanligt skydd mot missbruk, till exempel begränsning av antalet förfrågningar, gäller fortfarande."
@@ -9946,7 +9945,8 @@
     "body": "Stripes testläge är på. Dessa knappar öppnar ett TESTKÖP – inga riktiga pengar, ingen verklig debitering. Använd bara Stripes testkort.",
     "start": "Starta testköp",
     "starting": "Startar…",
-    "error": "Kunde inte starta"
+    "error": "Kunde inte starta",
+    "openForOtherPlan": "En betalning för en annan plan är redan öppen. Du kan slutföra den, annars upphör den inom {minutes} minuter; därefter kan du välja den här planen."
   },
   "adminLmc": {
     "title": "LMC-liggare",
@@ -14715,7 +14715,8 @@
         "errorConflict": "Det här värdet skiljer sig redan. Öppna avancerat läge för att ersätta det.",
         "errorOpenNeedLimitUpgrade": "Den här organisationens gratisplan tillåter 1 aktiv position. Stäng en, eller aktivera planen START (95 €/månad) i organisationskontot.",
         "errorOpenNeedLimitIndividual": "Den här organisationen har nått gränsen för aktiva positioner i sin plan. Inget har debiterats eller ändrats. Kontakta oss.",
-        "errorCountryRequired": "Ange platsens land (namn eller kod, t.ex. Sverige eller SE)."
+        "errorCountryRequired": "Ange platsens land (namn eller kod, t.ex. Sverige eller SE).",
+        "errorIntentDirectionConflict": "Detta beskriver ett behov: skapa det som ett behov (söka personal), inte som ett erbjudande. Ett erbjudande är bara för en organisation som erbjuder egen personal eller egna team. Inget skapades."
       },
       "urgency": {
         "flexible": "Flexibel",
@@ -21206,9 +21207,6 @@
     "peopleBatchReached": "Den här organisationens plan tillåter upp till {limit} personer och det finns redan {used}, så den här listan får inte plats. Inget importerades och ingen togs bort. Importera färre personer eller välj en större plan.",
     "projectsReached": "Den här organisationens plan tillåter upp till {limit} öppna projekt, och det finns redan {used}. Inget projekt skapades och befintliga projekt rördes inte. Avsluta ett eller välj en större plan.",
     "generic": "Den här organisationens plan har nått sin gräns här. Inget lades till och inget befintligt togs bort. Välj en större plan för att lägga till fler."
-  },
-  "agencyTools": {
-    "refused": "Byråverktyg (bjuda in kundföretag, erbjuda arbetstagare till kunder, kundlistan) ingår i BUSINESS-planen och högre. Inget skickades eller lades till, och era befintliga kopplingar, erbjudanden och kunder finns kvar som de är. Välj BUSINESS för att använda byråverktygen."
   },
   "paidTermsConsent": {
     "terms": "Jag godkänner Villkoren för betaltjänster (version {version}).",

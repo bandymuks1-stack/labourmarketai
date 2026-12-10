@@ -5832,7 +5832,6 @@
           "Geen vaste limiet op actieve posities",
           "Alles uit START, op grotere schaal",
           "25 gebruikers, 100 open projecten, tot 500 mensen",
-          "Bureautools: bied werknemers aan uw klanten aan",
           "50 GB aan bestanden",
           "Ondersteuning: 2,5 uur per maand, onboarding inbegrepen"
         ]
@@ -5853,7 +5852,7 @@
     "faq": [
       {
         "q": "Waarin verschillen de plannen?",
-        "a": "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. De plannen verschillen in schaal: Gratis is om te beginnen; START (€95/maand) kent geen vaste limiet op actieve posities; BUSINESS (€495/maand) voegt bureautools toe om werknemers aan uw klanten aan te bieden; PREMIUM (€995/maand) biedt de grootste schaal en prioriteitsondersteuning. Wat een plan omvat, staat op de kaart van dat plan."
+        "a": "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. De plannen verschillen in schaal: Gratis is om te beginnen; START (€95/maand) kent geen vaste limiet op actieve posities; BUSINESS (€495/maand) biedt een grotere schaal; PREMIUM (€995/maand) biedt de grootste schaal en prioriteitsondersteuning. Wat een plan omvat, staat op de kaart van dat plan. De bureautools om werknemers aan uw klanten aan te bieden zitten in elk plan, ook in Gratis, zonder klantenlimiet."
       },
       {
         "q": "Blijft Gratis gratis?",
@@ -5885,7 +5884,7 @@
     "ctaStartFree": "Gratis starten in uw organisatieaccount",
     "ctaSubscribe": "Activeren in uw organisatieaccount",
     "faqClosed": [
-      "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. De plannen verschillen in schaal: START, BUSINESS en PREMIUM zijn betaald; bureautools om werknemers aan uw klanten aan te bieden horen bij BUSINESS en hoger, en PREMIUM voegt prioriteitsondersteuning toe. Online betalen is nog niet open, dus vandaag wordt niets in rekening gebracht.",
+      "Elke organisatie — werkgever, uitzender, aannemer of opleider — krijgt hetzelfde product. De plannen verschillen in schaal: START, BUSINESS en PREMIUM zijn betaald; BUSINESS en PREMIUM bieden een grotere schaal, en PREMIUM voegt prioriteitsondersteuning toe. Online betalen is nog niet open, dus vandaag wordt niets in rekening gebracht. De bureautools om werknemers aan uw klanten aan te bieden zitten in elk plan, ook in Gratis, zonder klantenlimiet.",
       "Ja. Personen blijven gratis, en een organisatie registreren en haar personeelsbehoeften plaatsen is gratis.",
       "Online betalen is nog niet open voor het publiek, dus hier kan niets worden gekocht. Registratie en het plaatsen van personeelsbehoeften zijn gratis.",
       "De plannen START, BUSINESS en PREMIUM kennen geen vaste limiet op actieve posities. Online betalen is nog niet open; een limiet van het gratis plan geldt alleen voor een organisatie waarvan het account facturering als actief toont, en dat account toont dan die limiet. Gebruikelijke bescherming tegen misbruik, zoals limieten op het aantal verzoeken, blijft gelden."
@@ -9946,7 +9945,8 @@
     "body": "De Stripe-testmodus staat aan. Deze knoppen openen een TEST-checkout — geen echt geld, geen echte afschrijving. Gebruik alleen Stripe-testkaarten.",
     "start": "Start testcheckout",
     "starting": "Starten…",
-    "error": "Kon niet starten"
+    "error": "Kon niet starten",
+    "openForOtherPlan": "Er staat al een betaling voor een ander abonnement open. U kunt die afronden, anders verloopt die binnen {minutes} minuten; daarna kunt u dit abonnement kiezen."
   },
   "adminLmc": {
     "title": "LMC-grootboek",
@@ -14715,7 +14715,8 @@
         "errorConflict": "Deze waarde verschilt al. Open geavanceerde modus om te vervangen.",
         "errorOpenNeedLimitUpgrade": "Het gratis plan van deze organisatie staat 1 actieve positie toe. Sluit er een, of activeer het plan START (€95/maand) in uw organisatieaccount.",
         "errorOpenNeedLimitIndividual": "Deze organisatie heeft de limiet voor actieve posities van haar plan bereikt. Er is niets afgeschreven of gewijzigd. Neem contact met ons op.",
-        "errorCountryRequired": "Vul het land van de locatie in (naam of code, bijv. Zweden of SE)."
+        "errorCountryRequired": "Vul het land van de locatie in (naam of code, bijv. Zweden of SE).",
+        "errorIntentDirectionConflict": "Dit beschrijft een behoefte: maak het aan als behoefte (personeel zoeken), niet als aanbod. Een aanbod is alleen voor een organisatie die eigen mensen of teams aanbiedt. Er is niets aangemaakt."
       },
       "urgency": {
         "flexible": "Flexibel",
@@ -21206,9 +21207,6 @@
     "peopleBatchReached": "Het abonnement van deze organisatie staat tot {limit} personen toe en er zijn er al {used}, dus deze lijst past niet. Er is niets geïmporteerd en niemand verwijderd. Importeer minder personen of kies een groter abonnement.",
     "projectsReached": "Het abonnement van deze organisatie staat tot {limit} open projecten toe, en er zijn er al {used}. Er is geen project aangemaakt en bestaande projecten zijn niet aangeraakt. Rond er een af of kies een groter abonnement.",
     "generic": "Het abonnement van deze organisatie heeft hier zijn limiet bereikt. Er is niets toegevoegd en niets bestaands verwijderd. Kies een groter abonnement om meer toe te voegen."
-  },
-  "agencyTools": {
-    "refused": "Bureautools (klantbedrijven uitnodigen, werknemers aan klanten aanbieden, de klantenlijst) horen bij het BUSINESS-abonnement en hoger. Er is niets verzonden of toegevoegd, en uw bestaande verbindingen, aanbiedingen en klanten blijven zoals ze zijn. Kies BUSINESS om de bureautools te gebruiken."
   },
   "paidTermsConsent": {
     "terms": "Ik ga akkoord met de Voorwaarden voor betaalde diensten (versie {version}).",

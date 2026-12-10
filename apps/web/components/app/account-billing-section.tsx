@@ -21,7 +21,7 @@ import { getPlan, ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
 import { readOrderablePaidPlanKeys } from "@/lib/billing/orderable-plans";
 import { paidOrganizationPlanRank } from "@/lib/billing/plan-change-core";
 import { ChangePlanButton } from "@/components/app/change-plan-button";
-import { subscriptionBlocksCheckout } from "@/lib/billing/checkout-operations-core";
+import { CHECKOUT_WINDOW_MINUTES, subscriptionBlocksCheckout } from "@/lib/billing/checkout-operations-core";
 import {
   awaitingProviderSync,
   classifyCheckoutReturn,
@@ -68,6 +68,12 @@ export async function AccountBillingSection({
   openNeedsUsage?: OpenNeedsUsageView | null;
 }) {
   const t = await getTranslations("accountBilling");
+  // The 409 `checkout_open_for_other_plan` in plain words (review of #4056
+  // N-d); absent in a locale → the button's English fallback.
+  const tCheckout = await getTranslations("billingTest");
+  const openForOtherPlan = tCheckout.has("openForOtherPlan")
+    ? tCheckout("openForOtherPlan", { minutes: CHECKOUT_WINDOW_MINUTES })
+    : undefined;
   // Pilot-aware (2026-10-21): the workspace's organization decides whether
   // billing is on for this section; outside a pilot list it reads as off.
   // resolveBillingSubject is request-cached (the entitlement read uses it too).
@@ -358,14 +364,14 @@ export async function AccountBillingSection({
                   <p className="text-sm font-semibold text-text-primary">{t("subscribe.title")}</p>
                   <TestCheckoutButton
                     planKey={ORGANIZATION_PLAN_KEY}
-                    labels={{ start: t("subscribe.cta"), starting: t("manage.opening"), error: t("manage.error") }}
+                    labels={{ start: t("subscribe.cta"), starting: t("manage.opening"), error: t("manage.error"), openForOtherPlan }}
                     consent={consentLabels}
                   />
                   {extraOrder.map((k) => (
                     <TestCheckoutButton
                       key={k}
                       planKey={k}
-                      labels={{ start: t("subscribe.ctaPlan", { plan: nameOf(k) }), starting: t("manage.opening"), error: t("manage.error") }}
+                      labels={{ start: t("subscribe.ctaPlan", { plan: nameOf(k) }), starting: t("manage.opening"), error: t("manage.error"), openForOtherPlan }}
                       consent={consentLabels}
                     />
                   ))}

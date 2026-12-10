@@ -117,7 +117,14 @@ export type TaxEvidenceSourcesResult =
  * non-2xx so Stripe redelivers the event.
  */
 export type RetrieveChargeCustomerResult =
-  | { ok: true; customerId: string | null }
+  | {
+      ok: true;
+      customerId: string | null;
+      /** S2 (review of #4056): the subscription the disputed charge paid for
+       *  (charge → invoice payment → invoice → subscription); null when the
+       *  charge paid no subscription invoice. */
+      subscriptionId?: string | null;
+    }
   | { ok: false; reason: string; retryable: boolean };
 
 export type CheckoutSessionResult =

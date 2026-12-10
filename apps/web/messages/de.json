@@ -5832,7 +5832,6 @@
           "Keine feste Grenze für aktive Positionen",
           "Alles aus START, in größerem Umfang",
           "25 Nutzer, 100 offene Projekte, bis zu 500 Personen",
-          "Agentur-Werkzeuge: Arbeitskräfte Ihren Kunden anbieten",
           "50 GB für Dateien",
           "Support: 2,5 Stunden im Monat, Einführung inbegriffen"
         ]
@@ -5853,7 +5852,7 @@
     "faq": [
       {
         "q": "Worin unterscheiden sich die Pläne?",
-        "a": "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Die Pläne unterscheiden sich im Umfang: Kostenlos ist für den Einstieg; START (95 €/Monat) hat keine feste Obergrenze für aktive Positionen; BUSINESS (495 €/Monat) ergänzt Agentur-Werkzeuge, um Ihren Kunden Arbeitskräfte anzubieten; PREMIUM (995 €/Monat) bietet den größten Umfang und priorisierten Support. Was ein Plan umfasst, zeigt seine Karte."
+        "a": "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Die Pläne unterscheiden sich im Umfang: Kostenlos ist für den Einstieg; START (95 €/Monat) hat keine feste Obergrenze für aktive Positionen; BUSINESS (495 €/Monat) bietet einen größeren Umfang; PREMIUM (995 €/Monat) bietet den größten Umfang und priorisierten Support. Was ein Plan umfasst, zeigt seine Karte. Die Agentur-Werkzeuge, mit denen Sie Ihren Kunden Arbeitskräfte anbieten, sind in jedem Plan enthalten, auch im kostenlosen, ohne Kundengrenze."
       },
       {
         "q": "Bleibt der kostenlose Plan kostenlos?",
@@ -5885,7 +5884,7 @@
     "ctaStartFree": "Kostenlos im Organisationskonto starten",
     "ctaSubscribe": "Im Organisationskonto aktivieren",
     "faqClosed": [
-      "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Die Pläne unterscheiden sich im Umfang: START, BUSINESS und PREMIUM sind bezahlt; Agentur-Werkzeuge, um Ihren Kunden Arbeitskräfte anzubieten, gibt es ab BUSINESS, und PREMIUM ergänzt priorisierten Support. Die Online-Zahlung ist noch nicht geöffnet, daher wird heute nichts belastet.",
+      "Jede Organisation — Arbeitgeber, Personaldienstleister, Auftragnehmer oder Bildungsträger — erhält dasselbe Produkt. Die Pläne unterscheiden sich im Umfang: START, BUSINESS und PREMIUM sind bezahlt; BUSINESS und PREMIUM bieten einen größeren Umfang, und PREMIUM ergänzt priorisierten Support. Die Online-Zahlung ist noch nicht geöffnet, daher wird heute nichts belastet. Die Agentur-Werkzeuge, mit denen Sie Ihren Kunden Arbeitskräfte anbieten, sind in jedem Plan enthalten, auch im kostenlosen, ohne Kundengrenze.",
       "Ja. Personen bleiben kostenlos, und die Registrierung einer Organisation sowie das Veröffentlichen ihres Personalbedarfs sind kostenlos.",
       "Die Online-Zahlung ist für die Öffentlichkeit noch nicht geöffnet, hier kann also nichts gekauft werden. Registrierung und das Veröffentlichen von Personalbedarf sind kostenlos.",
       "Die Pläne START, BUSINESS und PREMIUM haben keine feste Obergrenze für aktive Positionen. Die Online-Zahlung ist noch nicht geöffnet; eine Obergrenze des kostenlosen Plans gilt nur für eine Organisation, deren Konto die Abrechnung als aktiv zeigt, und dieses Konto zeigt die Obergrenze dann an. Übliche Schutzmaßnahmen gegen Missbrauch, etwa Anfragelimits, gelten weiterhin."
@@ -9946,7 +9945,8 @@
     "body": "Der Stripe-Testmodus ist aktiv. Diese Buttons öffnen einen TEST-Checkout — kein echtes Geld, keine echte Abbuchung. Verwenden Sie nur Stripe-Testkarten.",
     "start": "Test-Checkout starten",
     "starting": "Wird gestartet…",
-    "error": "Konnte nicht gestartet werden"
+    "error": "Konnte nicht gestartet werden",
+    "openForOtherPlan": "Eine Zahlung für einen anderen Plan ist bereits offen. Sie können sie abschließen, sonst läuft sie innerhalb von {minutes} Minuten ab; danach können Sie diesen Plan wählen."
   },
   "adminLmc": {
     "title": "LMC-Hauptbuch",
@@ -14715,7 +14715,8 @@
         "errorConflict": "Dieser Wert weicht bereits ab. Öffnen Sie den erweiterten Modus zum Ersetzen.",
         "errorOpenNeedLimitUpgrade": "Der kostenlose Plan dieser Organisation erlaubt 1 aktive Position. Schließen Sie eine oder aktivieren Sie den Plan „START“ (95 €/Monat) im Organisationskonto.",
         "errorOpenNeedLimitIndividual": "Diese Organisation hat die Grenze für aktive Positionen ihres Plans erreicht. Nichts wurde belastet oder geändert. Kontaktieren Sie uns.",
-        "errorCountryRequired": "Geben Sie das Land des Ortes an (Name oder Code, z. B. Schweden oder SE)."
+        "errorCountryRequired": "Geben Sie das Land des Ortes an (Name oder Code, z. B. Schweden oder SE).",
+        "errorIntentDirectionConflict": "Dies beschreibt einen Bedarf: Legen Sie ihn als Bedarf (Arbeitskräfte suchen) an, nicht als Angebot. Ein Angebot ist nur für eine Organisation, die eigene Leute oder Teams anbietet. Es wurde nichts erstellt."
       },
       "urgency": {
         "flexible": "Flexibel",
@@ -21206,9 +21207,6 @@
     "peopleBatchReached": "Der Plan dieser Organisation erlaubt bis zu {limit} Personen, und es sind bereits {used}, daher passt diese Liste nicht. Nichts wurde importiert, und niemand wurde entfernt. Importieren Sie weniger Personen oder wählen Sie einen größeren Plan.",
     "projectsReached": "Der Plan dieser Organisation erlaubt bis zu {limit} offene Projekte, und es sind bereits {used}. Es wurde kein Projekt angelegt, und bestehende Projekte bleiben unverändert. Schließen Sie eines ab oder wählen Sie einen größeren Plan.",
     "generic": "Der Plan dieser Organisation hat hier seine Grenze erreicht. Nichts wurde hinzugefügt, und nichts Bestehendes wurde entfernt. Um mehr hinzuzufügen, wählen Sie einen größeren Plan."
-  },
-  "agencyTools": {
-    "refused": "Agentur-Werkzeuge (Kundenunternehmen einladen, Kunden Arbeitskräfte anbieten, die Kundenliste) gehören zum Tarif BUSINESS und höher. Es wurde nichts gesendet oder hinzugefügt, und Ihre bestehenden Verbindungen, Angebote und Kunden bleiben unverändert. Um die Agentur-Werkzeuge zu nutzen, wählen Sie BUSINESS."
   },
   "paidTermsConsent": {
     "terms": "Ich akzeptiere die Bedingungen für kostenpflichtige Leistungen (Version {version}).",

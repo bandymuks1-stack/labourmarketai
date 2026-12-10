@@ -5832,7 +5832,6 @@
           "Be fiksuoto aktyvių pozicijų limito",
           "Viskas, kas plane „START“ — didesniu mastu",
           "25 naudotojai, 100 atvirų projektų, iki 500 žmonių",
-          "Agentūros įrankiai: siūlykite darbuotojus savo klientams",
           "50 GB failų",
           "Pagalba: 2,5 valandos per mėnesį, įskaitant pradinį įvedimą"
         ]
@@ -5853,7 +5852,7 @@
     "faq": [
       {
         "q": "Kuo skiriasi planai?",
-        "a": "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Planai skiriasi mastu: nemokamas skirtas pradžiai, START (95 €/mėn.) neturi fiksuoto aktyvių pozicijų limito, BUSINESS (495 €/mėn.) prideda agentūros įrankius darbuotojams siūlyti savo klientams, o PREMIUM (995 €/mėn.) suteikia didžiausią mastą ir prioritetinę pagalbą. Ką apima kiekvienas planas, parodyta jo kortelėje."
+        "a": "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Planai skiriasi mastu: nemokamas skirtas pradžiai, START (95 €/mėn.) neturi fiksuoto aktyvių pozicijų limito, BUSINESS (495 €/mėn.) suteikia didesnį mastą, o PREMIUM (995 €/mėn.) suteikia didžiausią mastą ir prioritetinę pagalbą. Ką apima kiekvienas planas, parodyta jo kortelėje. Agentūros įrankiai darbuotojams siūlyti savo klientams įtraukti į kiekvieną planą, taip pat ir nemokamą, be klientų skaičiaus ribos."
       },
       {
         "q": "Ar nemokamas planas liks nemokamas?",
@@ -5885,7 +5884,7 @@
     "ctaStartFree": "Pradėti nemokamai organizacijos paskyroje",
     "ctaSubscribe": "Aktyvuoti organizacijos paskyroje",
     "faqClosed": [
-      "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Planai skiriasi mastu: START, BUSINESS ir PREMIUM yra mokami, nuo BUSINESS plano prieinami agentūros įrankiai darbuotojams siūlyti savo klientams, o PREMIUM dar suteikia prioritetinę pagalbą. Mokėjimas internetu dar neatidarytas, todėl šiandien niekas nenuskaičiuojama.",
+      "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Planai skiriasi mastu: START, BUSINESS ir PREMIUM yra mokami, BUSINESS ir PREMIUM suteikia didesnį mastą, o PREMIUM dar suteikia prioritetinę pagalbą. Mokėjimas internetu dar neatidarytas, todėl šiandien niekas nenuskaičiuojama. Agentūros įrankiai darbuotojams siūlyti savo klientams įtraukti į kiekvieną planą, taip pat ir nemokamą, be klientų skaičiaus ribos.",
       "Taip. Asmenims viskas nemokama, o organizacijos registracija ir darbuotojų poreikių skelbimas — nemokami.",
       "Mokėjimas internetu viešai dar neatidarytas, todėl čia nieko nusipirkti negalima. Registracija ir darbuotojų poreikių skelbimas nemokami.",
       "Planuose START, BUSINESS ir PREMIUM nėra fiksuoto aktyvių pozicijų limito. Mokėjimas internetu dar neatidarytas; nemokamo plano limitas taikomas tik organizacijai, kurios paskyroje atsiskaitymai rodomi kaip aktyvūs, ir tada paskyra tą limitą parodo. Įprastos apsaugos nuo piktnaudžiavimo, pavyzdžiui, užklausų skaičiaus ribos, ir toliau galioja."
@@ -9946,7 +9945,8 @@
     "body": "Stripe test mode įjungtas. Šie mygtukai atidaro TESTINĮ apmokėjimą — jokių realių pinigų, jokio realaus nuskaitymo. Naudokite tik Stripe test korteles.",
     "start": "Pradėti testinį apmokėjimą",
     "starting": "Pradedama…",
-    "error": "Nepavyko pradėti"
+    "error": "Nepavyko pradėti",
+    "openForOtherPlan": "Kito plano mokėjimas jau atidarytas. Galite jį užbaigti, arba jis nustos galioti per {minutes} min.; tada galėsite pasirinkti šį planą."
   },
   "adminLmc": {
     "title": "LMC žurnalas",
@@ -14715,7 +14715,8 @@
         "errorConflict": "Ši reikšmė jau skiriasi. Atidarykite išplėstinį režimą, kad pakeistumėte.",
         "errorOpenNeedLimitUpgrade": "Šios organizacijos nemokamas planas leidžia 1 aktyvią poziciją. Uždarykite vieną arba aktyvuokite planą „START“ (95 €/mėn.) organizacijos paskyroje.",
         "errorOpenNeedLimitIndividual": "Ši organizacija pasiekė savo plano aktyvių pozicijų ribą. Niekas nenuskaičiuota ir nepakeista. Susisiekite su mumis.",
-        "errorCountryRequired": "Nurodykite vietos šalį (pavadinimą arba kodą, pvz., Švedija arba SE)."
+        "errorCountryRequired": "Nurodykite vietos šalį (pavadinimą arba kodą, pvz., Švedija arba SE).",
+        "errorIntentDirectionConflict": "Tai aprašo poreikį: sukurkite jį kaip poreikį (darbuotojų paieška), o ne kaip pasiūlymą. Pasiūlymas skirtas tik organizacijai, siūlančiai savo žmones ar komandas. Niekas nesukurta."
       },
       "urgency": {
         "flexible": "Lankstu",
@@ -21206,9 +21207,6 @@
     "peopleBatchReached": "Šios organizacijos plano žmonių riba: {limit}, o jau yra {used}, todėl šis sąrašas netelpa. Niekas neimportuota, nė vienas esamas žmogus nepašalintas. Importuokite mažiau žmonių arba pasirinkite didesnį planą.",
     "projectsReached": "Šios organizacijos plano atvirų projektų riba: {limit}, o jau yra {used}. Projektas nesukurtas, esami projektai nepaliesti. Užbaikite vieną arba pasirinkite didesnį planą.",
     "generic": "Šios organizacijos planas čia pasiekė ribą. Niekas nepridėta, niekas iš esamų nepašalinta. Norėdami pridėti daugiau, pasirinkite didesnį planą."
-  },
-  "agencyTools": {
-    "refused": "Agentūros įrankiai (klientų įmonių kvietimas, darbuotojų siūlymas klientams, klientų sąrašas) yra BUSINESS ir aukštesniuose planuose. Niekas neišsiųsta ir nepridėta, o esami ryšiai, pasiūlymai ir klientai lieka kaip buvę. Norėdami naudoti agentūros įrankius, pasirinkite BUSINESS."
   },
   "paidTermsConsent": {
     "terms": "Sutinku su Mokamų paslaugų sąlygomis (versija {version}).",

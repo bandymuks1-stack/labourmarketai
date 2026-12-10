@@ -124,9 +124,6 @@ export const CLIENT_MESSAGE_ROOTS = [
   // The plan-cap refusal (FN-7.15: users, people, projects) rendered inside
   // client forms (components/app/plan-cap-refusal.tsx).
   "planCaps",
-  // The agency-tools refusal (OI-191: agency tools on BUSINESS and above),
-  // rendered inside the agency's client forms (components/app/agency-tools-refusal.tsx).
-  "agencyTools",
   // The work behind an organization's record (HistoryContextBlock). It renders
   // inside client sections (the profile's organization history), so its words
   // must reach the browser or the person reads raw keys.

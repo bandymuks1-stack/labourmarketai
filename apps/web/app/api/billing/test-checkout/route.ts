@@ -36,6 +36,7 @@ import { recordPaidTermsAcceptance } from "@/lib/billing/paid-terms-store";
 import { isActiveLocale } from "@/lib/i18n/config";
 import {
   attachProviderSession,
+  findOpenCheckoutForOtherPlan,
   markCheckoutOperationFailed,
   openCheckoutOperation,
 } from "@/lib/billing/checkout-operations-store";
@@ -257,6 +258,24 @@ export async function POST(req: Request) {
           { status: held.reason === "subscription_exists" ? 409 : 503 },
         );
       }
+    }
+    // S1 (review of #4056): an OPEN checkout for another paid organization
+    // plan of this organization (another tab, another billing manager) would
+    // become a second paid subscription if both were paid. Refused until that
+    // session completes or expires; the same plan's open session is reused
+    // below (same identity, same Stripe session). Fail closed when unreadable.
+    const otherOpen = await findOpenCheckoutForOtherPlan({
+      scope,
+      otherPlanKeys: PAID_ORGANIZATION_PLAN_KEYS.filter((k) => k !== planKey),
+    });
+    if (otherOpen.kind === "open") {
+      return NextResponse.json(
+        { ok: false, reason: "checkout_open_for_other_plan", testMode: config.testMode },
+        { status: 409 },
+      );
+    }
+    if (otherOpen.kind === "error") {
+      return NextResponse.json({ ok: false, reason: "checkout_unavailable", testMode: config.testMode }, { status: 503 });
     }
   }
 

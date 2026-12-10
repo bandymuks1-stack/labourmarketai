@@ -112,8 +112,9 @@ describe("webhook → billing notice mapping", () => {
     expect(res.status).toBe(200);
     expect(send).toHaveBeenCalledTimes(1);
     expect(send).toHaveBeenCalledWith(
-      { kind, providerCustomerId: "cus_1", hostedInvoiceUrl: link, billingEmail: null },
-      { testMode: false },
+      { kind, providerCustomerId: "cus_1", providerSubscriptionId: "sub_1", hostedInvoiceUrl: link, billingEmail: null },
+      // N4: the event id makes the send at most once per event.
+      { testMode: false, eventId: `evt_${type}` },
     );
     expect(processed).toHaveBeenCalledWith(`evt_${type}`);
   });
@@ -148,7 +149,7 @@ describe("webhook → billing notice mapping", () => {
     );
     expect(send).toHaveBeenCalledWith(
       { kind, providerCustomerId: "cus_1", hostedInvoiceUrl: null },
-      { testMode: false },
+      { testMode: false, eventId: `evt_${type}_${status}` },
     );
     expect(invoicePay).not.toHaveBeenCalled();
   });

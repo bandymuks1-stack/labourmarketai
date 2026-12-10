@@ -32,7 +32,14 @@ export async function linkDisputeCustomer(
       return r.retryable ? { kind: "retry", reason: r.reason } : { kind: "unlinked", summary };
     }
     if (!r.customerId) return { kind: "unlinked", summary };
-    return { kind: "linked", summary: { ...summary, providerCustomerId: r.customerId } };
+    // S2 (review of #4056): the subscription the disputed charge paid for —
+    // the hold and the notice are scoped to ITS organization, never to every
+    // organization the same payer pays for.
+    const sub = typeof r.subscriptionId === "string" && r.subscriptionId.length > 0 ? r.subscriptionId : null;
+    return {
+      kind: "linked",
+      summary: { ...summary, providerCustomerId: r.customerId, ...(sub ? { providerSubscriptionId: sub } : {}) },
+    };
   } catch {
     return { kind: "retry", reason: "thrown" };
   }

@@ -1009,7 +1009,7 @@
     "faq": [
       {
         "q": "Mille poolest plaanid erinevad?",
-        "a": "Iga organisatsioon — tööandja, personaliteenuse pakkuja, töövõtja või koolitaja — saab sama toote. Plaanid erinevad mahult: tasuta plaan on alustamiseks; START (95 €/kuu) puhul pole aktiivsetel ametikohtadel kindlat piiri; BUSINESS (495 €/kuu) lisab agentuuri tööriistad töötajate pakkumiseks oma klientidele; PREMIUM (995 €/kuu) annab suurima mahu ja eelisabi. Mida iga plaan sisaldab, näitab selle kaart."
+        "a": "Iga organisatsioon — tööandja, personaliteenuse pakkuja, töövõtja või koolitaja — saab sama toote. Plaanid erinevad mahult: tasuta plaan on alustamiseks; START (95 €/kuu) puhul pole aktiivsetel ametikohtadel kindlat piiri; BUSINESS (495 €/kuu) annab suurema mahu; PREMIUM (995 €/kuu) annab suurima mahu ja eelisabi. Mida iga plaan sisaldab, näitab selle kaart. Agentuuri tööriistad töötajate pakkumiseks oma klientidele kuuluvad igasse plaani, ka tasuta plaani, ilma klientide arvu piiranguta."
       },
       {
         "q": "Kas Tasuta tase jääb tasuta?",
@@ -1077,7 +1077,6 @@
           "Aktiivsete ametikohtade arvul pole kindlat piiri",
           "Kõik, mis START-is, suuremas mahus",
           "25 kasutajat, 100 avatud projekti, kuni 500 inimest",
-          "Agentuuri tööriistad: pakkuge töötajaid oma klientidele",
           "50 GB failide jaoks",
           "Tugi: 2,5 tundi kuus, kasutuselevõtt kaasa arvatud"
         ]
@@ -4160,7 +4159,8 @@
         "errorConflict": "[EN] This value already differs. Open advanced mode to replace it.",
         "errorOpenNeedLimitUpgrade": "Selle organisatsiooni tasuta plaan lubab 1 aktiivse ametikoha. Sulge üks või aktiveeri plaan „START“ (95 €/kuu) organisatsiooni kontol.",
         "errorOpenNeedLimitIndividual": "See organisatsioon on saavutanud oma plaani aktiivsete ametikohtade piiri. Midagi ei võetud ega muudetud. Võta meiega ühendust.",
-        "errorCountryRequired": "Lisage asukoha riik (nimi või kood, nt Rootsi või SE)."
+        "errorCountryRequired": "Lisage asukoha riik (nimi või kood, nt Rootsi või SE).",
+        "errorIntentDirectionConflict": "See kirjeldab vajadust: looge see vajadusena (töötajate otsing), mitte pakkumisena. Pakkumine on ainult organisatsioonile, kes pakub oma inimesi või meeskondi. Midagi ei loodud."
       },
       "urgency": {
         "flexible": "Paindlik",

@@ -41,7 +41,9 @@ describe("owner 2026-11-24 — public pages", () => {
         expect(s, `${locale}: ${s}`).not.toMatch(figure);
       }
       for (const plan of ["START", "BUSINESS", "PREMIUM"]) expect(p.faq[0].a, `${locale} faq[0]`).toContain(plan);
-      // Only the owner-decided prices may appear in the plans answer.
+      // Only owner-decided figures may appear in the plans answer: the prices.
+      // Agency tools carry NO client limit on any plan (owner decision
+      // 2026-12-09), so no client figure or cutover date is stated.
       const numbers = (p.faq[0].a.match(/\d+/g) ?? []).map(Number);
       expect(numbers.every((n: number) => [95, 495, 995].includes(n)), `${locale}: ${numbers}`).toBe(true);
     }

@@ -203,7 +203,7 @@ function periodFromSubscription(
  *    (id string or expanded object);
  *  - pre-Basil (legacy): `invoice.subscription` (id string or expanded object).
  */
-function subscriptionIdFromInvoice(
+export function subscriptionIdFromInvoice(
   obj: Record<string, unknown> | null | undefined,
 ): string | null {
   if (!obj) return null;

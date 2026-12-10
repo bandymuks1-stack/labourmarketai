@@ -5827,7 +5827,6 @@
           "Ingen fast grænse for aktive stillinger",
           "Alt i START, i større skala",
           "25 brugere, 100 åbne projekter, op til 500 personer",
-          "Bureauværktøjer: tilbyd medarbejdere til jeres kunder",
           "50 GB til filer",
           "Support: 2,5 timer om måneden, introduktion inkluderet"
         ]
@@ -5848,7 +5847,7 @@
     "faq": [
       {
         "q": "Hvordan adskiller planerne sig?",
-        "a": "Alle organisationer — arbejdsgivere, vikarbureauer, entreprenører og uddannelsesudbydere — får det samme produkt. Planerne adskiller sig i omfang: Gratis er til at komme i gang; START (95 €/md.) har ingen fast grænse for aktive stillinger; BUSINESS (495 €/md.) tilføjer bureauværktøjer til at tilbyde medarbejdere til jeres kunder; PREMIUM (995 €/md.) giver det største omfang og prioriteret support. Hvad hver plan omfatter, står på dens kort."
+        "a": "Alle organisationer — arbejdsgivere, vikarbureauer, entreprenører og uddannelsesudbydere — får det samme produkt. Planerne adskiller sig i omfang: Gratis er til at komme i gang; START (95 €/md.) har ingen fast grænse for aktive stillinger; BUSINESS (495 €/md.) giver et større omfang; PREMIUM (995 €/md.) giver det største omfang og prioriteret support. Hvad hver plan omfatter, står på dens kort. Bureauværktøjerne til at tilbyde medarbejdere til jeres kunder indgår i alle planer, også Gratis, uden kundegrænse."
       },
       {
         "q": "Forbliver gratisniveauet gratis?",
@@ -5880,7 +5879,7 @@
     "ctaStartFree": "Start gratis på din organisationskonto",
     "ctaSubscribe": "Aktivér i din organisationskonto",
     "faqClosed": [
-      "Alle organisationer — arbejdsgiver, udbyder af bemanding, entreprenør eller uddannelsesudbyder — får det samme produkt. Planerne adskiller sig i omfang: START, BUSINESS og PREMIUM er betalte; bureauværktøjer til at tilbyde medarbejdere til jeres kunder følger med fra BUSINESS, og PREMIUM tilføjer prioriteret support. Onlinebetaling er ikke åben endnu, så intet opkræves i dag.",
+      "Alle organisationer — arbejdsgiver, udbyder af bemanding, entreprenør eller uddannelsesudbyder — får det samme produkt. Planerne adskiller sig i omfang: START, BUSINESS og PREMIUM er betalte; BUSINESS og PREMIUM giver et større omfang, og PREMIUM tilføjer prioriteret support. Onlinebetaling er ikke åben endnu, så intet opkræves i dag. Bureauværktøjerne til at tilbyde medarbejdere til jeres kunder indgår i alle planer, også Gratis, uden kundegrænse.",
       "Ja. Personer forbliver gratis, og det er gratis at registrere en organisation og angive dens behov for arbejdskraft.",
       "Onlinebetaling er endnu ikke åben for offentligheden, så intet kan købes her. Registrering og angivelse af behov for arbejdskraft er gratis.",
       "Abonnementerne START, BUSINESS og PREMIUM har ingen fast grænse for aktive stillinger. Onlinebetaling er ikke åben endnu; en grænse for det gratis abonnement gælder kun for en organisation, hvis konto viser fakturering som aktiv, og den konto viser så grænsen. Normal beskyttelse mod misbrug, såsom grænser for antal forespørgsler, gælder stadig."
@@ -9481,7 +9480,8 @@
     "body": "Stripe-testtilstand er slået til. Disse knapper åbner et TESTKØB — ingen rigtige penge, ingen reel opkrævning. Brug kun Stripe-testkort.",
     "start": "Start testkøb",
     "starting": "Starter…",
-    "error": "Kunne ikke starte"
+    "error": "Kunne ikke starte",
+    "openForOtherPlan": "En betaling for en anden plan er allerede åben. Du kan gøre den færdig, ellers udløber den inden for {minutes} minutter; derefter kan du vælge denne plan."
   },
   "adminLmc": {
     "title": "LMC-regnskab",
@@ -14250,7 +14250,8 @@
         "errorConflict": "Denne værdi er allerede anderledes. Åbn avanceret tilstand for at erstatte den.",
         "errorOpenNeedLimitUpgrade": "Denne organisations gratis plan tillader 1 aktiv stilling. Luk én, eller aktivér planen „START“ (95 €/md.) i din organisationskonto.",
         "errorOpenNeedLimitIndividual": "Denne organisation har nået grænsen for aktive stillinger i sin plan. Intet blev opkrævet eller ændret. Kontakt os.",
-        "errorCountryRequired": "Angiv stedets land (navn eller kode, f.eks. Sverige eller SE)."
+        "errorCountryRequired": "Angiv stedets land (navn eller kode, f.eks. Sverige eller SE).",
+        "errorIntentDirectionConflict": "Dette beskriver et behov: opret det som et behov (søge medarbejdere), ikke som et tilbud. Et tilbud er kun for en organisation, der tilbyder egne folk eller hold. Intet blev oprettet."
       },
       "urgency": {
         "flexible": "Fleksibel",

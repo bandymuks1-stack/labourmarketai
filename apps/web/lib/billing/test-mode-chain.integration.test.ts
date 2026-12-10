@@ -251,6 +251,7 @@ function fakeQuery(table: string) {
     is(c: string, v: unknown) { filters.push((r) => (v === null ? r[c] == null : r[c] === v)); return q; },
     in(c: string, vs: unknown[]) { filters.push((r) => vs.includes(r[c])); return q; },
     lt(c: string, v: string) { filters.push((r) => String(r[c]) < v); return q; },
+    gt(c: string, v: string) { filters.push((r) => String(r[c]) > v); return q; },
     gte(c: string, v: string) { filters.push((r) => String(r[c]) >= v); return q; },
     order(col: string, opts?: { ascending?: boolean }) { ordering = { col, asc: opts?.ascending !== false }; return q; },
     limit(n: number) { limit = n; return q; },
