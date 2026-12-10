@@ -6,7 +6,8 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/Button";
 import {
-  confirmOfferTermsAction,
+  confirmShownOfferTermsAction,
+  loadOfferProgressAction,
   loadOfferTermsAction,
   proposeOfferTermsAction,
   respondToTeamOfferAction,
@@ -15,6 +16,8 @@ import {
 import {
   answerableTerms,
   confirmableTerms,
+  offerCrewToken,
+  type OfferProgress,
   type OfferTermsVersion,
   type TeamOfferRefusal,
   type TeamOfferStatus,
@@ -53,17 +56,25 @@ export function TeamOfferTerms({
   const canPropose = offerStatus === "offered" || offerStatus === "accepted";
   const t = useTranslations("teamDemandOffer.terms");
   const tRefusal = useTranslations("teamDemandOffer.refusal");
+  const tProgress = useTranslations("teamDemandOffer.progress");
   const router = useRouter();
   const uid = useId();
   const [pending, startTransition] = useTransition();
   const [data, setData] = useState<OfferTermsData | null>(null);
+  // The crew the confirmation is for, as this box shows it. Null = not read:
+  // then there is nothing to confirm on.
+  const [crew, setCrew] = useState<OfferProgress | null>(null);
   const EMPTY = { capacity: "", rateText: "", startDate: "", endDate: "", scopeText: "", conditionsText: "", placeText: "" };
   const [form, setForm] = useState(EMPTY);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const [open, setOpen] = useState(false);
   const reload = async () => {
-    const next = await loadOfferTermsAction({ offerId });
+    const [next, progress] = await Promise.all([
+      loadOfferTermsAction({ offerId }),
+      offerStatus === "accepted" ? loadOfferProgressAction({ offerId }) : null,
+    ]);
+    setCrew(progress?.status === "ok" ? progress.progress : null);
     setData(next);
     if (next.status === "ok") onShown?.(answerableTerms(next.versions)?.version ?? null);
   };
@@ -118,15 +129,23 @@ export function TeamOfferTerms({
   }
 
   function confirm() {
-    if (!confirmable) return;
+    if (!confirmable || !crew) return;
     setMsg(null);
     startTransition(async () => {
-      // Confirm the version ON THE SCREEN — a newer one refuses and reloads.
-      const r = await confirmOfferTermsAction({ offerId, expectedVersion: confirmable.version });
+      // Confirm the version AND the crew ON THE SCREEN — a newer version or
+      // another crew refuses and reloads.
+      const r = await confirmShownOfferTermsAction({
+        offerId,
+        expectedVersion: confirmable.version,
+        crewToken: offerCrewToken(crew),
+      });
       if (r.status === "ok") {
         setMsg({ ok: true, text: r.outcome === "agreed" ? t("agreedBoth", { version: r.version }) : t("confirmedMine") });
         await reload();
         router.refresh();
+      } else if (r.status === "crew_changed") {
+        setMsg({ ok: false, text: tRefusal("crew_changed") });
+        await reload();
       } else {
         setMsg({ ok: false, text: refusal(r.status) });
         if (r.status === "terms_changed") await reload();
@@ -219,7 +238,18 @@ export function TeamOfferTerms({
                       {" · "}
                       {otherConfirmed(confirmable) ? t("otherConfirmed") : t("otherNotConfirmed")}
                     </p>
-                    {!confirmable.confirmedByMe ? (
+                    {crew?.offerKind === "organization" ? (
+                      <p className="text-xs text-text-primary" data-testid={`team-offer-terms-crew-${offerId}`}>
+                        {crew.unitNamed
+                          ? tProgress("crew", { name: crew.unitName ?? "-", count: crew.unitMemberCount })
+                          : crew.mySide === "supplier"
+                            ? tProgress("crewNotNamedSupplier")
+                            : tProgress("crewNotNamedReceiver")}
+                      </p>
+                    ) : null}
+                    {!confirmable.confirmedByMe && crew === null ? (
+                      <p className="text-xs text-text-muted">{t("unavailable")}</p>
+                    ) : !confirmable.confirmedByMe ? (
                       <div>
                         <Button className="min-h-11" type="button" size="sm" disabled={pending} onClick={confirm}
                           data-testid={`team-offer-terms-confirm-submit-${offerId}`}>

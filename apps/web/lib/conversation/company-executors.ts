@@ -175,6 +175,9 @@ function mapTeamOfferRefusal(status: string): ExecResult {
   if (status === "needs_migration") return { ok: false, code: "needs_migration" };
   if (status === "not_authorized" || status === "not_authed") return { ok: false, code: "not_authorized" };
   if (status === "error") return { ok: false, code: "error" };
+  if (status === "need_unreadable") {
+    return { ok: false, code: "unavailable", message: "The offer could not be checked just now. Nothing was changed; try again." };
+  }
   return { ok: false, code: "invalid", message: status };
 }
 

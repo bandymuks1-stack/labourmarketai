@@ -112,7 +112,7 @@ export function TeamOffersReceived({
     const projectId = projectByOffer[offerId];
     if (!projectId) return;
     startTransition(async () => {
-      const r = await handOffTeamOfferAction({ offerId, projectId });
+      const r = await handOffTeamOfferAction({ offerId, projectId, requestId });
       if (r.status === "ok") {
         note(offerId, true, t(`received.outcome.${r.outcome === "created" ? "assigned" : "already_assigned"}`));
         router.refresh();
@@ -326,7 +326,7 @@ export function TeamOffersReceived({
                       {t("received.orgNext")}
                     </p>
                   ) : null}
-                  <OfferProgressPanel offerId={offer.offerId} side="receiver" needTitle={needTitle} />
+                  <OfferProgressPanel offerId={offer.offerId} side="receiver" requestId={requestId} needTitle={needTitle} />
                 </div>
               ) : offer.status === "accepted" ? (
                 projects.length === 0 ? (

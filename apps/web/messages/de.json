@@ -20194,6 +20194,8 @@
       "offer_not_accepted": "Nehmen Sie das Angebot an, bevor Sie das Team zuweisen.",
       "demand_closed": "Dieser Bedarf ist geschlossen, das Angebot kann nicht angenommen werden.",
       "project_not_of_demand_owner": "Wählen Sie eines Ihrer eigenen Projekte.",
+      "need_unreadable": "Das Angebot konnte gerade nicht geprüft werden. Nichts wurde geändert; versuchen Sie es erneut.",
+      "crew_changed": "Die Kolonne in diesem Angebot hat sich geändert. Sehen Sie sich die Kolonne an und bestätigen Sie erneut.",
       "project_completed": "Dieses Projekt ist abgeschlossen.",
       "task_not_assignable": "Dieser Aufgabe kann kein Team zugewiesen werden.",
       "object_not_assignable": "Diesem Einsatzort kann kein Team zugewiesen werden.",

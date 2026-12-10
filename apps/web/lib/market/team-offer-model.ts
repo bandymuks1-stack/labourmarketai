@@ -234,6 +234,8 @@ export type TeamOfferRefusal =
   | "offer_not_accepted"
   | "demand_closed"
   | "project_not_of_demand_owner"
+  /** Whose need the offer is for could not be read just now: try again. */
+  | "need_unreadable"
   | "project_completed"
   | "task_not_assignable"
   | "object_not_assignable"

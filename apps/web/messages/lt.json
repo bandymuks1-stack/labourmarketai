@@ -20194,6 +20194,8 @@
       "offer_not_accepted": "Prieš priskiriant komandą, priimkite pasiūlymą.",
       "demand_closed": "Šis poreikis uždarytas, todėl pasiūlymo priimti negalima.",
       "project_not_of_demand_owner": "Pasirinkite vieną iš savo projektų.",
+      "need_unreadable": "Dabar nepavyko patikrinti pasiūlymo. Niekas nepakeista; bandykite dar kartą.",
+      "crew_changed": "Šio pasiūlymo brigada pasikeitė. Peržiūrėkite brigadą ir patvirtinkite iš naujo.",
       "project_completed": "Šis projektas užbaigtas.",
       "task_not_assignable": "Šiai užduočiai komandos priskirti negalima.",
       "object_not_assignable": "Šiai darbo vietai komandos priskirti negalima.",

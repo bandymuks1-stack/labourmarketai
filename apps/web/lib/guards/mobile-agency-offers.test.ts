@@ -59,6 +59,33 @@ describe("mobile agency offers", () => {
     expect(screen).toContain("{unreadNotes}");
   });
 
+  it("agreeing shows the offer's terms first and names their version", () => {
+    const readAt = screen.indexOf('name: "organization_offer.terms.get"');
+    expect(readAt).toBeGreaterThan(-1);
+    expect(screen.indexOf("name: `${capabilityOf(answer)}.prepare`")).toBeGreaterThan(readAt);
+    expect(screen).toContain("...(terms !== null ? { expectedVersion: terms.version } : {})");
+    const shown = screen.indexOf("<OfferTerms terms={flow.terms} />");
+    expect(shown).toBeGreaterThan(-1);
+    expect(screen.indexOf('testID="agency-offers-confirm"')).toBeGreaterThan(shown);
+    // Newer terms at the confirm: prepared again (read, shown), never re-sent.
+    expect(screen).toMatch(/code === "terms_changed"\) \{\s*await prepare\(answer, true\);/);
+  });
+
+  it("the terms read in the web's own words in every locale", () => {
+    const messages = read("apps/mobile/src/i18n/messages.ts");
+    for (const locale of LOCALES) {
+      const { terms, refusal } = JSON.parse(read(`apps/web/messages/${locale}.json`)).teamDemandOffer;
+      for (const [key, text] of [
+        ["termsByOther", terms.byOther], ["termsCapacity", terms.capacity], ["termsRate", terms.rate],
+        ["termsPeriod", terms.period], ["termsPlace", terms.place], ["termsScope", terms.scope],
+        ["termsConditions", terms.conditions], ["termsAgreeNote", terms.agreeNote],
+        ["termsChanged", refusal.terms_changed], ["termsAwaitOther", refusal.terms_await_other_side],
+      ]) {
+        expect(messages, `${locale} ${key}`).toContain(`"agencyOffers.${key}": ${JSON.stringify(text)},`);
+      }
+    }
+  });
+
   it("only an open team offer can be answered", () => {
     expect(screen).toContain('offer.status === "offered"');
   });

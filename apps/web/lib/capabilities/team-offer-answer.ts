@@ -3,15 +3,16 @@ import { offerCrewToken, projectTermsVersion } from "@/lib/market/team-offer-mod
 
 /**
  * Agreeing to a brigade / company offer through an assistant: nobody agrees
- * to terms they were not shown. PREPARE reads the open terms, returns them
- * and puts their version into the input the token signs; CONFIRM carries
- * that exact version and the database refuses any other.
+ * to terms they were not shown. PREPARE reads the open terms; a caller that
+ * does not name their version gets the terms back and NO token, whatever the
+ * client (an older app or assistant included). Only a caller naming the open
+ * version gets a token, which signs it; the database refuses any other.
  */
 const ANSWER_NOTES = {
   prepareNote:
-    "For an acceptance it also returns `currentTerms` (the open terms, or null when none were proposed) and `termsVersion`, " +
-    "and puts that version into the returned `input` as `expectedVersion`: SHOW the person those terms first, and pass that " +
-    "returned input unchanged.",
+    "An acceptance of an offer with open terms must name their version as `expectedVersion`. Without it, or with another " +
+    "version, it is refused with `terms_not_shown`, NO token, `currentTerms` and `termsVersion`: SHOW the person those terms, " +
+    "then prepare again with that version. Pass the returned `input` unchanged.",
   confirmNote:
     "An acceptance agrees to exactly the terms version in the input; if the terms changed since, it is refused with " +
     "`terms_changed` and `currentTerms` (the new terms): show them and prepare again.",
@@ -40,6 +41,17 @@ async function withCurrentOfferTerms(input: Answer): Promise<Prepared> {
       code: "awaiting_other_side",
       message: "The open terms are your own proposal; the other side answers them. Nothing was changed.",
       currentTerms: projectTermsVersion(open),
+    };
+  }
+  if ((input.expectedVersion ?? null) !== (open?.version ?? null)) {
+    return {
+      ok: false,
+      code: "terms_not_shown",
+      message: open
+        ? "The other side proposed terms the person must see first. Show `currentTerms`, then prepare again with `expectedVersion` set to `termsVersion`. Nothing was changed."
+        : "The terms this names are no longer open. Read the offer again, then prepare without `expectedVersion`. Nothing was changed.",
+      currentTerms: open ? projectTermsVersion(open) : null,
+      termsVersion: open?.version ?? null,
     };
   }
   return {

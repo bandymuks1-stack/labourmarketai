@@ -507,9 +507,25 @@ describe("answering a received offer: the terms are shown before they are agreed
     expect(ids).toContain("company.respond-team-offer.confirm");
   });
 
-  it("prepare returns the open terms and signs their version, whatever the client sent", async () => {
+  it("a client that did not name the open version gets the terms and NO token", async () => {
     listOfferTerms.mockResolvedValue({ status: "ok", rows: [terms()] });
-    const r = await answer({ offerId: OFFER, decision: "accepted", expectedVersion: 1 });
+    // an older app or assistant (no version), and one that saw another version
+    for (const named of [{}, { expectedVersion: 1 }]) {
+      const r = await answer({ offerId: OFFER, decision: "accepted", ...named });
+      expect(r).toMatchObject({ ok: false, code: "terms_not_shown", termsVersion: 2, currentTerms: { version: 2, rateText: "24 EUR/h" } });
+      expect(JSON.stringify(r)).not.toContain("tok-");
+    }
+    // a version that is no longer open
+    listOfferTerms.mockResolvedValue({ status: "ok", rows: [] });
+    expect(await answer({ offerId: OFFER, decision: "accepted", expectedVersion: 2 })).toMatchObject({
+      ok: false, code: "terms_not_shown", termsVersion: null, currentTerms: null,
+    });
+    expect(prepare).not.toHaveBeenCalled();
+  });
+
+  it("naming the open version prepares exactly that version", async () => {
+    listOfferTerms.mockResolvedValue({ status: "ok", rows: [terms()] });
+    const r = await answer({ offerId: OFFER, decision: "accepted", expectedVersion: 2 });
     const input = { offerId: OFFER, decision: "accepted", expectedVersion: 2 };
     expect(prepare).toHaveBeenCalledWith("company.respond-team-offer", input);
     expect(r).toMatchObject({ ok: true, data: { input, termsVersion: 2, currentTerms: { version: 2, rateText: "24 EUR/h" } } });

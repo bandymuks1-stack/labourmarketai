@@ -22,6 +22,8 @@ export type ExecResult =
       /** The offer terms as they stand now (code "terms_changed"), to be shown
        *  to the person before preparing again. */
       currentTerms?: Record<string, unknown> | null;
+      /** Their version (code "terms_not_shown"); null = none are open. */
+      termsVersion?: number | null;
       /** The supplier's crew as it stands now (code "crew_changed"). */
       currentCrew?: { readonly name: string | null; readonly memberCount: number };
     };
