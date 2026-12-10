@@ -513,6 +513,19 @@ async function AdminRequestReview() {
           </span>
           <span className="text-text-secondary">{fileSummary}</span>
         </div>
+        {/* The reviewer opens each attached file; the door re-checks access. */}
+        {r.files.map((f) => (
+          <a
+            key={f.id}
+            href={`/api/buyer/attachments/${f.id}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 w-fit items-center text-xs text-brand-blue hover:underline [overflow-wrap:anywhere]"
+            data-testid={`admin-request-review-file-${f.id}`}
+          >
+            {f.fileName}
+          </a>
+        ))}
         <p className="text-meta font-medium text-text-primary">
           {tReview(`action.${r.priority}`)}
         </p>

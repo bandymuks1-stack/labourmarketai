@@ -96,7 +96,7 @@ const CLASSIFICATION: Record<
   },
   "cron/billing-recovery/route.ts": {
     class: "public",
-    why: "Delivered by the VPS cron bundle (ops/vps/labourmarket.cron) once payments are on — absent from it while they are off; identity is the CRON_SECRET machine secret (lib/api/cron-auth.ts), not a user - 401 while unset, so never an open trigger. It only READS Stripe and applies through the canonical subscription-apply primitive; it never creates, changes, cancels or refunds a payment. Answers counts and a reason code only, no ids.",
+    why: "Scheduled on the VPS by ops/vps/lm-cron-install.sh only while payments and recovery are switched on; identity is the CRON_SECRET machine secret (lib/api/cron-auth.ts), not a user - 401 while unset, so never an open trigger. It only READS Stripe and applies through the canonical subscription-apply primitive; it never creates, changes, cancels or refunds a payment. Answers counts and a reason code only, no ids.",
   },
   "cron/invitation-delivery-retry/route.ts": {
     class: "public",
@@ -165,6 +165,10 @@ const CLASSIFICATION: Record<
   "communication/attachments/[attachmentId]/route.ts": {
     class: "shared",
     why: "The one door to a chat attachment's bytes (#3878 owner condition: a removed participant loses access). Access is decided per request by the attachment row's RLS under the caller's own client and the bytes are streamed with no-store, because a storage URL the CDN has cached outlives a removal. A bearer client reads the same files the web thread shows, no more.",
+  },
+  "buyer/attachments/[attachmentId]/route.ts": {
+    class: "shared",
+    why: "Opens a file attached to a buyer request. The row's RLS and the bucket policy (owner or platform admin, migration 0029) decide under the caller's own client; bytes are streamed no-store, no link is minted. A bearer client reads only the files its own person attached.",
   },
   "documents/file/[fileId]/route.ts": {
     class: "shared",
