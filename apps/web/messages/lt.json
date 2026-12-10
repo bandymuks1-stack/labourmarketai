@@ -2053,7 +2053,8 @@
     "interestWaiting": "{count, plural, one {# žmogus laukia atsakymo} few {# žmonės laukia atsakymo} other {# žmonių laukia atsakymo}}",
     "untitledInquiry": "Užklausa be pavadinimo",
     "supplyHeading": "Jūsų pasiūlyti pajėgumai",
-    "supplyNote": "Čia žmonės, kuriuos rinkai nurodėte TURINTYS, o ne tie, kurių ieškote. Jie išsaugoti ir matomi jums. Darbdaviai kol kas negali ieškoti pasiūlytų pajėgumų, todėl dėl jų dar niekas nesusisiekė.",
+    "supplyNote": "Čia žmonės, kuriuos rinkai nurodėte TURINTYS, o ne tie, kurių ieškote. Išsiuntus darbdaviai mato darbo rūšį, šalį, žmonių skaičių ir laiką, bet ne jūsų pavadinimą, todėl ten su jumis susisiekti negali. Norėdami pasiūlyti savo organizaciją konkrečiai užklausai, atverkite užklausų lentą.",
+    "supplyBoardDoor": "Užklausos, kurioms galite pasiūlyti savo organizaciją",
     "capacityNeeded": "Reikia {count}",
     "capacityInterested": "{count} pareiškė norą"
   },
@@ -5153,6 +5154,11 @@
         "event_team_offer_answered": "Į jūsų komandos pasiūlymą atsakyta",
         "event_team_offer_answered_accepted": "Jūsų komandos pasiūlymas priimtas",
         "event_team_offer_answered_declined": "Jūsų komandos pasiūlymas atmestas",
+        "event_team_offer_terms_proposed": "Pasiūlymui pasiūlytos naujos sąlygos",
+        "event_team_offer_terms_confirmed": "Kita pusė patvirtino pasiūlymo sąlygas",
+        "event_team_offer_terms_agreed": "Pasiūlymo sąlygas patvirtino abi pusės",
+        "event_team_offer_crew_changed": "Pasiūlyme pakeista brigada. Patvirtinkite sąlygas iš naujo",
+        "event_team_offer_withdrawn": "Pasiūlymas jūsų poreikiui atšauktas",
         "event_candidate_offer_received": "Agentūra pasiūlė kandidatą jūsų poreikiui",
         "event_candidate_offer_answered": "Į jūsų pasiūlytą kandidatą atsakyta",
         "event_candidate_offer_answered_accepted": "Jūsų pasiūlytas kandidatas priimtas",
@@ -14532,6 +14538,30 @@
         "respondTeamOffer": {
           "label": "Atsakyti į brigados ar įmonės pasiūlymą",
           "description": "Sutarti iš esmės arba atmesti brigadą ar įmonę, pasiūlytą jūsų poreikiui."
+        },
+        "offerOrganization": {
+          "label": "Pasiūlyti savo organizaciją poreikiui",
+          "description": "Pasiūlykite savo organizaciją kaip tiekėją ar subrangovą kitos organizacijos atviram poreikiui."
+        },
+        "proposeOfferTerms": {
+          "label": "Pasiūlyti sąlygas",
+          "description": "Pasiūlykite kitą vieno pasiūlymo sąlygų versiją; kita pusė gali sutikti arba pasiūlyti savo."
+        },
+        "withdrawTeamOffer": {
+          "label": "Atšaukti mūsų pasiūlymą",
+          "description": "Atšaukite pasiūlymą, kurį jūsų organizacija pateikė kitos organizacijos poreikiui."
+        },
+        "confirmOfferTerms": {
+          "label": "Patvirtinti pasiūlymo sąlygas",
+          "description": "Patvirtinkite naujausią pasiūlymo sąlygų versiją; kai patvirtina abi pusės, sąlygos sutartos."
+        },
+        "nameOfferCrew": {
+          "label": "Nurodyti pasiūlymo brigadą",
+          "description": "Nurodykite, kuri jūsų brigada atliks priimto pasiūlymo darbus."
+        },
+        "startOfferWork": {
+          "label": "Pradėti pasiūlymo darbus",
+          "description": "Įtraukite tiekėjo brigadą į savo projektą arba į naują, kai abi pusės patvirtino sąlygas."
         }
       },
       "education": {
@@ -19340,6 +19370,15 @@
       "needsAgency": {
         "title": "Jūsų pasiūla ir rinkos poreikiai",
         "subtitle": "Kokius žmones ar komandas siūlote, ką jau paskelbėte ir kur vyksta atranka."
+      },
+      "needsSides": {
+        "heading": "Ką norite daryti?",
+        "needDoor": "Paskelbti poreikį",
+        "needNote": "Darbuotojai ar subrangovas, kurių ieško jūsų organizacija.",
+        "offerDoor": "Pasiūlyti pajėgumus",
+        "offerNote": "Žmonės ar komandos, kuriuos gali pasiūlyti jūsų organizacija.",
+        "boardDoor": "Atviri poreikiai, kuriems galite pasiūlyti",
+        "boardNote": "Kitų organizacijų darbuotojų ar subrangovų poreikiai. Pasiūlykite savo organizaciją kaip tiekėją."
       }
     },
     "needsAgency": "Pasiūla"
@@ -20241,6 +20280,7 @@
       "note": "Komandos pastaba",
       "noteCompany": "Įmonės pastaba",
       "accept": "Sutarti iš esmės",
+      "readTermsFirst": "Kita pusė pateikė sąlygas ({version} versija). Perskaitykite jas čia ir, jei sutinkate, paspauskite mygtuką dar kartą.",
       "decline": "Atmesti",
       "noProjects": "Dar neturite atviro projekto, kuriam galėtumėte priskirti komandą.",
       "assignIntro": "Sutarta iš esmės (ne sutartis). Suderinus sąlygas priskirkite komandą vienam iš savo projektų.",
@@ -20329,7 +20369,12 @@
       "crewNamed": "Brigada nurodyta.",
       "crewNamedReconfirm": "Brigada nurodyta. Sąlygos buvo patvirtintos kitai brigadai, todėl abi pusės jas patvirtina iš naujo.",
       "startNeeds": "Darbus galima pradėti, kai abi šalys patvirtina sąlygas ir įmonė nurodo savo brigadą.",
-      "startIntro": "Abi šalys patvirtino sąlygas, brigada nurodyta. Sukurkite projektą: brigada bus į jį įtraukta ir darbai prasidės ten.",
+      "startIntro": "Abi šalys patvirtino sąlygas, brigada nurodyta. Pasirinkite vieną iš savo projektų arba sukurkite naują: brigada bus į jį įtraukta ir darbai prasidės ten.",
+      "projectsUnread": "Jūsų projektų dabar nepavyko perskaityti. Galite sukurti naują.",
+      "projectLabel": "Projektas",
+      "projectNew": "Sukurti naują projektą",
+      "startSubmitExisting": "Pradėti darbus šiame projekte",
+      "openProject": "Atverti projektą",
       "titleLabel": "Projekto pavadinimas",
       "startSubmit": "Sukurti projektą ir pradėti darbus",
       "titleInvalid": "Projekto pavadinimas turi būti nuo 2 iki 120 simbolių.",

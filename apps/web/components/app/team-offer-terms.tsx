@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -34,6 +34,8 @@ export function TeamOfferTerms({
   offerId,
   offerStatus,
   canAgree,
+  openSignal = 0,
+  onShown,
 }: {
   offerId: string;
   /** offered: propose + the preliminary yes; accepted (after the client's
@@ -42,6 +44,10 @@ export function TeamOfferTerms({
   offerStatus: TeamOfferStatus;
   /** This reader may agree to the OTHER side's open version. */
   canAgree: boolean;
+  /** Raised by the caller to unfold the box and read the versions again. */
+  openSignal?: number;
+  /** The OTHER side's open version now on screen (null = none). */
+  onShown?: (version: number | null) => void;
 }) {
   const offerOpen = offerStatus === "offered";
   const canPropose = offerStatus === "offered" || offerStatus === "accepted";
@@ -55,7 +61,19 @@ export function TeamOfferTerms({
   const [form, setForm] = useState(EMPTY);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const reload = async () => setData(await loadOfferTermsAction({ offerId }));
+  const [open, setOpen] = useState(false);
+  const reload = async () => {
+    const next = await loadOfferTermsAction({ offerId });
+    setData(next);
+    if (next.status === "ok") onShown?.(answerableTerms(next.versions)?.version ?? null);
+  };
+  useEffect(() => {
+    if (openSignal === 0) return;
+    setOpen(true);
+    startTransition(reload);
+    // Only the caller's signal unfolds and re-reads; `reload` is per render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openSignal]);
   const refusal = (s: TeamOfferRefusal) => tRefusal(s);
 
   function load() {
@@ -126,8 +144,11 @@ export function TeamOfferTerms({
     <details
       className="rounded-md border border-ink-600 bg-ink-800/30 p-3"
       data-testid={`team-offer-terms-${offerId}`}
+      open={open}
       onToggle={(e) => {
-        if ((e.currentTarget as HTMLDetailsElement).open) load();
+        const now = (e.currentTarget as HTMLDetailsElement).open;
+        setOpen(now);
+        if (now) load();
       }}
     >
       <summary className="cursor-pointer text-xs font-medium text-text-secondary">{t("heading")}</summary>
