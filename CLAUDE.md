@@ -105,6 +105,15 @@
 > "tik job board / tik recruitment / tik CV / tik marketplace / tik ERP /
 > tik žurnalas / tik chatbot" struktūrą.
 
+## Finish the platform — no artificial blockers (binding, owner directive 2026-12-09)
+
+Finish required functionality, check, merge and deploy under the approval rules in force;
+production functionality, payments and revenue come first. Check earlier decisions, the
+register and permissions before asking the owner; never re-raise a settled question or
+invent an approval round; fix related gaps inside the current work; the coordinator
+organizes all agents so none is idle. Full text:
+[AGENTS.md](AGENTS.md#finish-the-platform--no-artificial-blockers-binding-owner-directive-2026-12-09).
+
 ## Finish existing work first
 
 Apply [AGENTS.md](AGENTS.md#finish-existing-work-first) and the
