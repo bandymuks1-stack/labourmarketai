@@ -138,7 +138,7 @@ import { readSkillStatement } from "@/lib/conversation/skill-statement";
 import { projectNamedInSentence } from "@/lib/conversation/project-mention";
 import { loadSavedOpportunitiesForChat } from "@/lib/conversation/saved-opportunities";
 import { saveStatedSkillAction } from "@/lib/profile/stated-skill-actions";
-import { WORKER_LANGUAGE_NATIVE_NAMES } from "@/lib/worker/worker-languages-model";
+import { workerLanguageName } from "@/lib/worker/worker-languages-model";
 import { pastWorkOwnWords, readPastWorkPeriod } from "@/lib/conversation/past-work-period";
 import { correctionHref, readCorrectionAsk } from "@/lib/conversation/correct-work-model";
 import { loadLatestOwnEntryForCorrection } from "@/lib/conversation/correct-work";
@@ -7399,7 +7399,7 @@ export function ConversationChat({
           }
           assistant(
             t("languageStatement.understood", {
-              list: langs.map((l) => WORKER_LANGUAGE_NATIVE_NAMES[l.lang]).join(", "),
+              list: langs.map((l) => workerLanguageName(l.lang)).join(", "),
             }),
           );
           for (const l of langs) {

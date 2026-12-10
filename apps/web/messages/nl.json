@@ -13216,19 +13216,38 @@
     },
     "referralReview": {
       "title": "Wat {source} over u heeft opgegeven",
-      "intro": "Deze regels zijn met uw toestemming verstuurd. Het zijn verklaringen, geen gecontroleerde feiten. Bevestig, corrigeer of wijs elke regel af. Een bevestigd beroep, vaardigheid of taal wordt aan uw profiel toegevoegd, een afgewezen niet.",
+      "intro": "Deze regels zijn met uw toestemming verstuurd. Het zijn verklaringen, geen gecontroleerde feiten. Bevestig, corrigeer of wijs elke regel af. Een bevestigde regel wordt aan uw profiel toegevoegd als daar een veld voor is, een afgewezen niet.",
       "groups": {
         "professions": "Vakken",
         "sectors": "Werkgebieden",
         "skills": "Vaardigheden",
+        "experience": "Opgegeven ervaring, jaren",
         "languages": "Talen",
-        "destinations": "Landen",
+        "residence": "Woonplaats",
+        "work_status": "Werkstatus",
+        "destinations": "Waar u wilt werken",
         "freeText": "In uw eigen woorden"
       },
       "decisions": {
         "accepted": "Bevestigd",
         "rejected": "Afgewezen",
         "corrected": "Gecorrigeerd"
+      },
+      "workStatuses": {
+        "EU_CITIZEN": "EU-burger",
+        "EU_LONG_TERM_OR_PERMANENT_RESIDENT": "Langdurig of permanent ingezetene van de EU",
+        "TEMPORARY_RESIDENCE": "Tijdelijke verblijfsvergunning",
+        "TEMPORARY_PROTECTION": "Tijdelijke bescherming",
+        "WORK_PERMIT_BASED_RESIDENCE": "Verblijf op basis van een werkvergunning",
+        "EMPLOYED_IN_EU": "Werkzaam in de EU",
+        "OTHER": "Anders"
+      },
+      "results": {
+        "added": "Aan profiel toegevoegd",
+        "already": "Al in profiel",
+        "kept": "Profiel ongewijzigd",
+        "pending": "Nog niet toegevoegd",
+        "not_added": "Niet in profiel"
       },
       "accept": "Klopt",
       "reject": "Niet ik",
@@ -13239,7 +13258,8 @@
       "failed": {
         "not_enabled": "Momenteel niet beschikbaar.",
         "error": "Uw antwoord kon niet worden opgeslagen. Probeer het opnieuw.",
-        "profile": "Uw antwoord is opgeslagen, maar kon niet aan uw profiel worden toegevoegd. Probeer het opnieuw."
+        "profile": "Uw antwoord is opgeslagen, maar kon niet aan uw profiel worden toegevoegd. Probeer het opnieuw.",
+        "changed": "Uw profiel is intussen gewijzigd. Probeer het opnieuw."
       },
       "boundary": "Bevestigde regels staan in uw profiel als uw eigen verklaring, niet als gecontroleerde feiten. Een regel afwijzen verwijdert niets uit uw profiel.",
       "toProfile": "mijn profiel openen"

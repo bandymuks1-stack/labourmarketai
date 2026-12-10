@@ -13216,19 +13216,38 @@
     },
     "referralReview": {
       "title": "What {source} declared about you",
-      "intro": "These lines were sent with your consent. They are declarations, not verified facts. Confirm, correct or reject each one. A confirmed trade, skill or language is added to your profile; a rejected one is not.",
+      "intro": "These lines were sent with your consent. They are declarations, not verified facts. Confirm, correct or reject each one. A confirmed line is added to your profile where it has a field for it; a rejected one is not.",
       "groups": {
         "professions": "Trades",
         "sectors": "Fields of work",
         "skills": "Skills",
+        "experience": "Declared experience, years",
         "languages": "Languages",
-        "destinations": "Countries",
+        "residence": "Place of residence",
+        "work_status": "Work status",
+        "destinations": "Where you want to work",
         "freeText": "In your own words"
       },
       "decisions": {
         "accepted": "Confirmed",
         "rejected": "Rejected",
         "corrected": "Corrected"
+      },
+      "workStatuses": {
+        "EU_CITIZEN": "EU citizen",
+        "EU_LONG_TERM_OR_PERMANENT_RESIDENT": "EU long-term or permanent resident",
+        "TEMPORARY_RESIDENCE": "Temporary residence permit",
+        "TEMPORARY_PROTECTION": "Temporary protection",
+        "WORK_PERMIT_BASED_RESIDENCE": "Residence based on a work permit",
+        "EMPLOYED_IN_EU": "Employed in the EU",
+        "OTHER": "Other"
+      },
+      "results": {
+        "added": "Added to profile",
+        "already": "Already in profile",
+        "kept": "Profile kept",
+        "pending": "Not added yet",
+        "not_added": "Not in profile"
       },
       "accept": "Correct",
       "reject": "Not me",
@@ -13239,7 +13258,8 @@
       "failed": {
         "not_enabled": "Not available right now.",
         "error": "Could not save your answer. Please try again.",
-        "profile": "Your answer is saved, but it could not be added to your profile. Please try again."
+        "profile": "Your answer is saved, but it could not be added to your profile. Please try again.",
+        "changed": "Your profile changed meanwhile. Please try again."
       },
       "boundary": "Confirmed lines appear in your profile as your own statement, not as verified facts. Rejecting a line does not remove anything from your profile.",
       "toProfile": "open my profile"

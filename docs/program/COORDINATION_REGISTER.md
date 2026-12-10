@@ -266,6 +266,26 @@ Binding until the owner changes them. Full text, conditions and parameters: priv
 | F | Codex | No credits bought |
 | G | PR body files | Kept per PR in the worktree `.tmp`; the PR number and branch are checked before any `gh pr edit` |
 
+### Owner decisions, 2026-12-02 (Nonstop referral review)
+
+| # | Decision (owner's words) | What the code does |
+|---|---|---|
+| H | „Darbuotojo patvirtintas pageidaujamas darbo šalis įrašyti į esamą profilį." | A confirmed country to work in is ADDED to `workers.preferred_countries` through the work card's one writer (`saveWorkerCardCore` → `save_worker_card`); the stored list is never replaced (#3903) |
+| I | „Išplėsti darbuotojo kalbų pasirinkimą, naudojant esamą kalbų klasifikaciją. Nepainioti darbuotojo mokamų kalbų su platformos sąsajos kalbomis. RED migraciją pateikti atskiram patvirtinimui." | Spoken languages = ISO 639-1 (`SPOKEN_LANGUAGE_CODES`, names from CLDR, the country model's pattern), apart from the UI locales. RED migration `worker_spoken_languages_iso639_v1` in draft #3904 (`needs-human-gate`), NOT applied; the switch `WORKER_SPOKEN_LANGUAGES_WIDENED` stays off until it is, and a guard refuses it on before the ledger lists it |
+| J | „Peržiūroje rodyti patirties metus, gyvenamąją vietą ir darbo statusą. Į profilį perkelti darbuotojo patvirtintus duomenis." | Years, residence (country + city) and work status are review lines (confirm / correct / reject). A confirmed residence country fills an empty `workers.current_location_country`. City and work status have no profile field and are recorded only. **Years are recorded only: decision 0025 (`workers.experience_years` is written by nothing) — open for the owner, see below** |
+| K | „Neperrašyti jau patvirtintų profilio duomenų ir nekurti dubliuojančių laukų." | A residence country already on the profile, or a full country list, is never overwritten (`not_written_profile_kept`, the line is settled). No new field or table |
+
+Open for the owner (from J): writing the partner's `yearsClaimed` into `workers.experience_years` would create a second experience figure beside the one derived history of decision 0025, so it is not written. If the owner wants the declared years kept on the profile, that needs an amendment of 0025 (for example a separate, labelled "declared years" fact), not a write into `experience_years`. City and work status likewise have no existing profile field; adding one is an owner decision.
+
+### Owner decisions on the #3903 review, 2026-12-02
+
+| # | Decision (owner's words) | What the code does |
+|---|---|---|
+| L | „P2 – patvirtinu 1 variantą. Naudok esamą save_worker_card funkciją. Dalinis duomenų patvirtinimas neturi atnaujinti visos darbo kortelės patvirtinimo datos." | The EXISTING `save_worker_card` gains `p_stamp_confirmed boolean default true` (RED migration `20261202160000_save_worker_card_partial_stamp_v1`, in #3904, NOT applied). The review passes false. Until it is applied (`WORK_CARD_PARTIAL_STAMP_AVAILABLE` off), the review writes no residence or destination; those lines are recorded and shown as "not added yet" |
+| M | „Neprarasti anksčiau įrašytų šalių" / „Apsaugoti nuo vienu metu atliekamų profilio pakeitimų" / „Darbuotojui aiškiai parodyti, kurie duomenys įrašyti, o kurie liko nepakeisti" | Every stored `preferred_countries` entry is sent back exactly as stored, also one that no longer resolves. The same migration adds `p_expected_updated_at timestamptz default null` (refused with SQLSTATE 40001 when the row changed); the review re-reads once and otherwise reports it. Each confirmed line shows its result: added, already in profile, profile kept, not added yet, not in profile |
+| N | „darbuotojo deklaruota patirtis turi būti atskirta nuo Living CV patvirtintos darbo patirties. Deklaruota patirtis negali tapti patvirtinta vien darbuotojui ją įrašius. Sprendimo 0025 nekeisti, kol nepateiktas tikslus jo turinys." | Years stay a recorded, declared fact, labelled "Declared experience, years", never read by the Living CV experience reading (pinned by a test). Decision 0025 is unchanged |
+| O | „pirmiausia patikrink esamus profilio laukus. Naudok juos, jeigu jie jau egzistuoja. Naujų laukų nekurk be pagrįsto poreikio." | Searched: no existing field holds a residence city or a declared work status (see #3903). Nothing created; both stay recorded in the review only |
+
 ### Production result, 2026-11-29 evening — owner-approved merges
 
 - **Merged (owner approval by number, Codex clean on the head, required checks green):** #2356 (Next.js 15.5.29 security), #1617, #3708, #3709, #3721, #3713, #2970, #3701, #3731, #3737, #3350, #3866, #3796, #3238, #3864, #3863, #3249, #3862, #3239, #3166. #1619 closed as a duplicate of #1617.

@@ -51,7 +51,7 @@ import {
   buildEuFormatCv,
   resolveEuFormatDocument,
 } from "@/lib/cv-export/eu-format";
-import { WORKER_LANGUAGE_NATIVE_NAMES } from "@/lib/worker/worker-languages-model";
+import { workerLanguageName } from "@/lib/worker/worker-languages-model";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
 import { RecognisedByBlock } from "@/components/app/recognised-by-block";
 import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
@@ -1047,9 +1047,7 @@ export default async function VerifiedCvPage({
               // standard template uses, so the two documents never disagree
               // about which language it is.
               language: (code) =>
-                WORKER_LANGUAGE_NATIVE_NAMES[
-                  code as keyof typeof WORKER_LANGUAGE_NATIVE_NAMES
-                ] ?? code.toUpperCase(),
+                workerLanguageName(code),
               certificateType: (slug) =>
                 tDocTypes.has(slug) ? tDocTypes(slug) : slug,
               // The on-screen CV labels a declared certificate; the EU CV
@@ -1469,9 +1467,7 @@ export default async function VerifiedCvPage({
                 >
                   {/* The language's own name, as on the EU template and
                       the profile; the code only when no name is known. */}
-                  {WORKER_LANGUAGE_NATIVE_NAMES[
-                    l.lang as keyof typeof WORKER_LANGUAGE_NATIVE_NAMES
-                  ] ?? l.lang.toUpperCase()}{" "}
+                  {workerLanguageName(l.lang)}{" "}
                   · {l.level}
                 </span>
               ))}
