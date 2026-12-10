@@ -30,6 +30,7 @@ import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { anonClient } from "@/lib/supabase/anon";
+import { withTimeout } from "@/lib/async/with-timeout";
 
 /**
  * These three functions were applied to production on 2026-08-18 but are not in
@@ -393,24 +394,51 @@ export const getPublicVacancyPreview = cache(async function getPublicVacancyPrev
     if (Date.now() < hit.until) return hit.value;
     previewCache.delete(key);
   }
-  const pending = previewInFlight.get(key);
-  if (pending) return pending;
-  const run = (async () => {
-    // The cookie-less anon client: the read is shared by every waiter, so it
-    // must not ride one caller's session (an expired token would fail them all).
-    const read = await readPreviewRowWith(anonClient(), key);
-    // Only a found, live ad is kept: "not found" and "not provisioned" are
-    // re-asked every time, so a new or reopened ad is never hidden by a cache.
-    if (read && read !== "not_provisioned") rememberPreview(key, read.preview, read.expiresAt);
-    return read && read !== "not_provisioned" ? read.preview : read;
-  })();
-  previewInFlight.set(key, run);
+  let shared = previewInFlight.get(key);
+  if (!shared) {
+    shared = withTimeout(
+      readAnonymousPreview(key),
+      PREVIEW_SHARED_READ_MS,
+      PREVIEW_TIMEOUT_LABEL,
+    )
+      .then(({ value, remember }) => {
+        // Runs only when the read beat the bound: a read that answers after it
+        // is never kept.
+        remember();
+        return value;
+      })
+      .finally(() => previewInFlight.delete(key));
+    previewInFlight.set(key, shared);
+  }
   try {
-    return await run;
-  } finally {
-    previewInFlight.delete(key);
+    return await shared;
+  } catch (error) {
+    if (!isSharedReadTimeout(error)) throw error;
+    // The shared read hung. It no longer holds anybody: this visitor asks for
+    // themselves, exactly as before the read was shared.
+    return (await readAnonymousPreview(key)).value;
   }
 });
+
+/**
+ * One anonymous read. The cookie-less anon client: the read is shared by every
+ * waiter, so it must not ride one caller's session (an expired token would
+ * fail them all). `remember` keeps a found, live ad; "not found" and "not
+ * provisioned" are re-asked every time, so a new or reopened ad is never
+ * hidden by a cache. Freshness counts from before the read, not from its answer.
+ */
+async function readAnonymousPreview(key: string): Promise<{
+  readonly value: PublicVacancyPreview | null | "not_provisioned";
+  readonly remember: () => void;
+}> {
+  const askedAt = Date.now();
+  const read = await readPreviewRowWith(anonClient(), key);
+  if (!read || read === "not_provisioned") return { value: read, remember: () => {} };
+  return {
+    value: read.preview,
+    remember: () => rememberPreview(key, read.preview, read.expiresAt, askedAt),
+  };
+}
 
 /**
  * ── THE ANONYMOUS PREVIEW, SHARED ACROSS REQUESTS (DB load, 2026-12-02) ────
@@ -426,20 +454,33 @@ export const getPublicVacancyPreview = cache(async function getPublicVacancyPrev
  * anonymous projection (no employer, no place, no apply URL; `title_raw` is
  * NULL). Two callers asking for the same id are entitled to identical bytes.
  *
- * FRESHNESS. An entry lives at most PREVIEW_FRESH_MS and never past the ad's
- * own `expires_at` when the row carries it: an ad that expires inside the
- * window is not kept at all, and a kept entry is a miss at read time once
- * either bound passes.
- * REMAINING WINDOW, documented: (1) an ad withdrawn at the source
- * (`is_active` turned false) leaves the page within PREVIEW_FRESH_MS, the
- * same order as the 10-minute supply counters the board already shows;
- * (2) the anonymous projection does not return `expires_at` today, so until
- * it does (an anonymous-disclosure change, owner-gated) an expiry inside the
- * window is also honoured only within PREVIEW_FRESH_MS. Nothing on the page
- * claims to be newer than that.
+ * FRESHNESS. Only a source on PREVIEW_CACHEABLE_SOURCES is kept, for at most
+ * PREVIEW_FRESH_MS (the window the search cache above already uses), and never
+ * past the ad's own `expires_at` when the row carries it.
+ *   NAV is NOT on that list: its terms, accepted by the company, require an ad
+ *   to disappear immediately when NAV removes it
+ *   (docs/human-gates/nav-activation-gate.md, obligation 1). Every NAV render
+ *   asks the database, whose own filter drops withdrawn and expired ads.
+ *   An UNLABELLED source is not kept either: it cannot be shown not to be NAV.
+ * Simultaneous renders still share one read, whatever the source; that read is
+ * bounded by PREVIEW_SHARED_READ_MS, so it never serves an older answer and a
+ * hung one never holds the visitors behind it.
  * Bounded: at most PREVIEW_MAX_ENTRIES ids (small records), oldest out first.
  */
-const PREVIEW_FRESH_MS = 5 * 60_000;
+const PREVIEW_FRESH_MS = FRESH_MS;
+/** Just past the `anon` role's 3 s statement timeout: the database has given
+ *  up by then, so a shared read still pending is hung, not slow. */
+const PREVIEW_SHARED_READ_MS = 4_000;
+/** The label `withTimeout` is given, so its rejection is recognisable. */
+const PREVIEW_TIMEOUT_LABEL = "public-vacancy-preview";
+function isSharedReadTimeout(error: unknown): boolean {
+  return error instanceof Error && error.message === `${PREVIEW_TIMEOUT_LABEL}-timeout`;
+}
+/** The sources whose terms allow a short-lived copy. An allow-list: a source
+ *  added later is not cached until its terms are read. */
+const PREVIEW_CACHEABLE_SOURCES: ReadonlySet<string> = new Set([
+  "vacancySources.attribution.arbetsformedlingen",
+]);
 const PREVIEW_MAX_ENTRIES = 2_000;
 const previewCache = new Map<string, { readonly until: number; readonly value: PublicVacancyPreview }>();
 const previewInFlight = new Map<string, Promise<PublicVacancyPreview | null | "not_provisioned">>();
@@ -455,9 +496,14 @@ export function previewKey(id: string): string {
   return UUID_SHAPE.test(id) ? id.toLowerCase() : id;
 }
 
-function rememberPreview(id: string, value: PublicVacancyPreview, expiresAt: string | null): void {
-  const now = Date.now();
-  const until = now + PREVIEW_FRESH_MS;
+function rememberPreview(
+  id: string,
+  value: PublicVacancyPreview,
+  expiresAt: string | null,
+  askedAt: number,
+): void {
+  if (!value.attributionCode || !PREVIEW_CACHEABLE_SOURCES.has(value.attributionCode)) return;
+  const until = askedAt + PREVIEW_FRESH_MS;
   if (expiresAt) {
     const expiry = Date.parse(expiresAt);
     // An unreadable expiry is not trusted to be far away: do not keep it.

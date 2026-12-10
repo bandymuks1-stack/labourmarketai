@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * The anonymous job preview is shared across requests for a few minutes
+ * The anonymous job preview is shared across requests for 30 seconds
  * (DB load, 2026-12-02): crawlers render the job pages often (measured in
  * production; evidence in the private record). These tests drive the real
  * reader and count the RPCs that reach the database.
@@ -10,6 +10,8 @@ const state = vi.hoisted(() => ({
   calls: [] as string[],
   rows: [] as Record<string, unknown>[],
   error: null as { code: string } | null,
+  /** The first N reads never answer. */
+  hang: 0,
 }));
 
 // The shared read goes through the cookie-less anon client, never a caller's
@@ -23,6 +25,10 @@ vi.mock("@/lib/supabase/anon", () => ({
   anonClient: () => ({
     rpc: async (name: string, params: { p_id: string }) => {
       state.calls.push(`${name}:${params.p_id}`);
+      if (state.hang > 0) {
+        state.hang -= 1;
+        return new Promise<never>(() => {});
+      }
       await new Promise((r) => setTimeout(r, 5));
       return { data: state.rows, error: state.error };
     },
@@ -43,6 +49,7 @@ const ROW = {
   compensation_min: null,
   compensation_max: null,
   source_language: "sv",
+  attribution_code: "vacancySources.attribution.arbetsformedlingen",
   published_at: "2026-09-01T00:00:00Z",
 };
 
@@ -51,6 +58,7 @@ beforeEach(() => {
   state.calls = [];
   state.rows = [ROW];
   state.error = null;
+  state.hang = 0;
   vi.useRealTimers();
 });
 
@@ -71,7 +79,7 @@ describe("the anonymous preview is shared across requests", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-02T12:00:00Z"));
     await getPublicVacancyPreview(ID);
-    vi.setSystemTime(new Date("2026-12-02T12:05:01Z"));
+    vi.setSystemTime(new Date("2026-12-02T12:00:30Z"));
     state.rows = [];
     expect(await getPublicVacancyPreview(ID)).toBeNull();
     expect(state.calls).toHaveLength(2);
@@ -104,9 +112,9 @@ describe("the anonymous preview is shared across requests", () => {
   it("does not cache an ad that expires inside the window, so it leaves the page on time", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-02T12:00:00Z"));
-    state.rows = [{ ...ROW, expires_at: "2026-12-02T12:01:00Z" }];
+    state.rows = [{ ...ROW, expires_at: "2026-12-02T12:00:20Z" }];
     expect(await getPublicVacancyPreview(ID)).not.toBeNull();
-    vi.setSystemTime(new Date("2026-12-02T12:01:01Z"));
+    vi.setSystemTime(new Date("2026-12-02T12:00:21Z"));
     state.rows = [];
     expect(await getPublicVacancyPreview(ID)).toBeNull();
     expect(state.calls).toHaveLength(2);
@@ -117,6 +125,47 @@ describe("the anonymous preview is shared across requests", () => {
     await getPublicVacancyPreview(ID);
     await getPublicVacancyPreview(ID);
     expect(state.calls).toHaveLength(2);
+  });
+
+  it.each([
+    ["NAV", "vacancySources.attribution.nav"],
+    ["an unlabelled source", null],
+    ["a source nobody reviewed", "vacancySources.attribution.other"],
+  ])("never keeps an ad from %s: once removed it is gone on the next render", async (_name, code) => {
+    state.rows = [{ ...ROW, attribution_code: code }];
+    expect(await getPublicVacancyPreview(ID)).not.toBeNull();
+    state.rows = [];
+    expect(await getPublicVacancyPreview(ID)).toBeNull();
+    expect(state.calls).toHaveLength(2);
+  });
+
+  it("simultaneous renders of a NAV ad still share one query", async () => {
+    state.rows = [{ ...ROW, attribution_code: "vacancySources.attribution.nav" }];
+    await Promise.all(Array.from({ length: 8 }, () => getPublicVacancyPreview(ID)));
+    expect(state.calls).toHaveLength(1);
+  });
+
+  describe("a hung shared read", () => {
+    it("releases every waiter to a direct read, and a later visitor never joins it", async () => {
+      vi.useFakeTimers();
+      state.hang = 1;
+      const waiting = Promise.all(Array.from({ length: 3 }, () => getPublicVacancyPreview(ID)));
+      await vi.advanceTimersByTimeAsync(3_999);
+      expect(state.calls).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(100);
+      for (const p of await waiting) expect(p).toMatchObject({ id: ID });
+      expect(state.calls).toHaveLength(4);
+      const later = getPublicVacancyPreview(ID);
+      await vi.advanceTimersByTimeAsync(10);
+      expect(await later).toMatchObject({ id: ID });
+      expect(state.calls).toHaveLength(5);
+    });
+
+    it("a failed read is reported, not repeated", async () => {
+      state.error = { code: "XX000" };
+      await expect(getPublicVacancyPreview(ID)).rejects.toMatchObject({ code: "XX000" });
+      expect(state.calls).toHaveLength(1);
+    });
   });
 
   describe("one entry per ad, whatever the spelling of its id", () => {
