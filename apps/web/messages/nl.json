@@ -9948,7 +9948,8 @@
     "start": "Start testcheckout",
     "starting": "Starten…",
     "error": "Kon niet starten",
-    "openForOtherPlan": "Er staat al een betaling voor een ander abonnement open. U kunt die afronden, anders verloopt die binnen {minutes} minuten; daarna kunt u dit abonnement kiezen."
+    "openForOtherPlan": "Er staat al een betaling voor een ander abonnement open. U kunt die afronden, anders verloopt die binnen {minutes} minuten; daarna kunt u dit abonnement kiezen.",
+    "openByColleague": "Een collega heeft de betaling voor dit abonnement al geopend. Die kan de betaling afronden, of ze verloopt binnen {minutes} minuten; daarna kunt u bestellen."
   },
   "adminLmc": {
     "title": "LMC-grootboek",
@@ -11617,6 +11618,7 @@
     }
   },
   "accountBilling": {
+    "ordersClosed": "Nieuwe betaalde bestellingen en wijzigingen van abonnement zijn nog niet mogelijk: de voorwaarden voor betaalde diensten zijn nog niet gepubliceerd. Er wordt niets in rekening gebracht.",
     "invoices": {
       "title": "Facturen",
       "billingOff": "Zolang betalingen voor deze organisatie uit staan, worden er geen facturen getoond.",

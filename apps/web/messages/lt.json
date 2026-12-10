@@ -9948,7 +9948,8 @@
     "start": "Pradėti testinį apmokėjimą",
     "starting": "Pradedama…",
     "error": "Nepavyko pradėti",
-    "openForOtherPlan": "Kito plano mokėjimas jau atidarytas. Galite jį užbaigti, arba jis nustos galioti per {minutes} min.; tada galėsite pasirinkti šį planą."
+    "openForOtherPlan": "Kito plano mokėjimas jau atidarytas. Galite jį užbaigti, arba jis nustos galioti per {minutes} min.; tada galėsite pasirinkti šį planą.",
+    "openByColleague": "Kolega jau atidarė šio plano mokėjimą. Jis gali jį užbaigti, arba mokėjimas nustos galioti per {minutes} min.; tada galėsite užsakyti."
   },
   "adminLmc": {
     "title": "LMC žurnalas",
@@ -11617,6 +11618,7 @@
     }
   },
   "accountBilling": {
+    "ordersClosed": "Nauji mokami užsakymai ir plano keitimas dar neatidaryti: Mokamų paslaugų sąlygos dar nepaskelbtos. Niekas nenuskaičiuojama.",
     "invoices": {
       "title": "Sąskaitos faktūros",
       "billingOff": "Kol šiai organizacijai mokėjimai išjungti, sąskaitos faktūros nerodomos.",

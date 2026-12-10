@@ -9948,7 +9948,8 @@
     "start": "Test-Checkout starten",
     "starting": "Wird gestartet…",
     "error": "Konnte nicht gestartet werden",
-    "openForOtherPlan": "Eine Zahlung für einen anderen Plan ist bereits offen. Sie können sie abschließen, sonst läuft sie innerhalb von {minutes} Minuten ab; danach können Sie diesen Plan wählen."
+    "openForOtherPlan": "Eine Zahlung für einen anderen Plan ist bereits offen. Sie können sie abschließen, sonst läuft sie innerhalb von {minutes} Minuten ab; danach können Sie diesen Plan wählen.",
+    "openByColleague": "Jemand aus Ihrem Unternehmen hat die Zahlung für diesen Tarif bereits geöffnet. Sie kann abgeschlossen werden oder läuft innerhalb von {minutes} Minuten ab; danach können Sie bestellen."
   },
   "adminLmc": {
     "title": "LMC-Hauptbuch",
@@ -11617,6 +11618,7 @@
     }
   },
   "accountBilling": {
+    "ordersClosed": "Neue kostenpflichtige Bestellungen und Tarifwechsel sind noch nicht möglich: Die Bedingungen für kostenpflichtige Dienste sind noch nicht veröffentlicht. Es wird nichts berechnet.",
     "invoices": {
       "title": "Rechnungen",
       "billingOff": "Solange Zahlungen für diese Organisation ausgeschaltet sind, werden keine Rechnungen angezeigt.",

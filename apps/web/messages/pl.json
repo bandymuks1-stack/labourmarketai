@@ -9948,7 +9948,8 @@
     "start": "Rozpocznij testową płatność",
     "starting": "Rozpoczynanie…",
     "error": "Nie udało się rozpocząć",
-    "openForOtherPlan": "Płatność za inny plan jest już otwarta. Można ją dokończyć albo wygaśnie w ciągu {minutes} minut; potem można wybrać ten plan."
+    "openForOtherPlan": "Płatność za inny plan jest już otwarta. Można ją dokończyć albo wygaśnie w ciągu {minutes} minut; potem można wybrać ten plan.",
+    "openByColleague": "Inna osoba z Państwa organizacji otworzyła już płatność za ten plan. Może ją dokończyć albo płatność wygaśnie w ciągu {minutes} minut; potem można złożyć zamówienie."
   },
   "adminLmc": {
     "title": "Rejestr LMC",
@@ -11617,6 +11618,7 @@
     }
   },
   "accountBilling": {
+    "ordersClosed": "Nowe płatne zamówienia i zmiana planu nie są jeszcze dostępne: Warunki usług płatnych nie zostały jeszcze opublikowane. Nic nie jest pobierane.",
     "invoices": {
       "title": "Faktury",
       "billingOff": "Dopóki płatności dla tej organizacji są wyłączone, faktury nie są wyświetlane.",

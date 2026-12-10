@@ -105,6 +105,10 @@ const schema = z.object({
   // malformed list admits nobody. Exactly ALL_ORGANIZATIONS = the public launch.
   // See config-core.ts.
   BILLING_PILOT_ORGANIZATION_IDS: z.string().optional(),
+  // The instant public sales really opened (ISO, UTC). Organizations created
+  // before it never get the FREE open-need limit (owner 2026-12-09); unset =
+  // nobody gets it. See existing-organization.ts.
+  BILLING_SALES_OPENED_AT: z.string().optional(),
   // TRIAL SWITCH (owner 2026-10-21): "false" = a NEW organization subscription
   // is paid from the first day (no automatic 14-day trial). It changes only
   // checkouts started from now on — an existing subscription keeps its terms.
@@ -250,6 +254,7 @@ const parsed = schema.safeParse({
     process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
   STRIPE_LIVE_ACTIVATION: process.env.STRIPE_LIVE_ACTIVATION,
   BILLING_PILOT_ORGANIZATION_IDS: process.env.BILLING_PILOT_ORGANIZATION_IDS,
+  BILLING_SALES_OPENED_AT: process.env.BILLING_SALES_OPENED_AT,
   BILLING_TRIAL_ENABLED: process.env.BILLING_TRIAL_ENABLED,
   BILLING_STRIPE_TAX_ENABLED: process.env.BILLING_STRIPE_TAX_ENABLED,
   STRIPE_PRICE_WORKER_PLUS: process.env.STRIPE_PRICE_WORKER_PLUS,
