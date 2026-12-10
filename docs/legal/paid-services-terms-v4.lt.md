@@ -243,10 +243,7 @@ visa, ta pačia mokėjimo priemone.
 
 10.3. Grąžinama taip pat tada, kai to reikalauja **privalomos teisės normos**.
 
-10.4. **Teikėjo kaltė.** Jei dėl Teikėjo kaltės mokamos funkcijos neveikė ilgiau kaip 3 dienas iš
-eilės, Teikėjas Kliento prašymu grąžina ar įskaito atitinkamą to laikotarpio kainos dalį.
-
-10.5. Grąžinama per 14 dienų nuo sprendimo grąžinti. Kada lėšos pasieks Klientą, priklauso nuo banko
+10.4. Grąžinama per 14 dienų nuo sprendimo grąžinti. Kada lėšos pasieks Klientą, priklauso nuo banko
 ar kortelės išdavėjo. Grąžinimas pats savaime Prenumeratos nenutraukia ir nekeičia.
 
 ## 11. Nepavykę mokėjimai
@@ -304,9 +301,9 @@ sutartyje.
 13.3. **Pagalba** teikiama, kaip nurodyta A priede, šiais kanalais:
 a) FREE: pagalbos puslapiai produkte;
 b) START: pagalba el. paštu, iki 30 minučių per mėnesį;
-c) BUSINESS: pagalba el. paštu, iki 2,5 valandos per mėnesį,
+c) BUSINESS: pagalba el. paštu ir pagalbos pokalbyje Platformoje, iki 2,5 valandos per mėnesį,
 įskaitant pradinį įvedimą;
-d) PREMIUM: pagalba el. paštu ir **paskirtas kontaktinis asmuo**, iki
+d) PREMIUM: pagalba el. paštu ir pagalbos pokalbyje Platformoje bei **paskirtas kontaktinis asmuo**, iki
 3 valandų per mėnesį, **prioritetine tvarka**, t. y. PREMIUM užklausos nagrinėjamos anksčiau už
 laukiančias kitų Planų užklausas. Prioritetas reiškia nagrinėjimo eilę, ne atsakymo terminą.
 Užklausos nagrinėjamos Darbo dienomis. Atsakymo ar išsprendimo terminas nežadamas. Išnaudojus
@@ -321,6 +318,10 @@ sudaryta sutartis ar pasiektas koks nors verslo rezultatas, ir nesukuria darbo s
 
 14.1. **Nuosavybė.** Kliento duomenys lieka Kliento. Teikėjas juos naudoja tik Platformai Klientui
 teikti, jos saugumui užtikrinti ir teisinėms pareigoms vykdyti, kaip aprašyta Privatumo politikoje.
+Kiekvieno asmens darbo istorija, darbo žurnalas, gyvenimo aprašymas (CV) ir patvirtinta patirtis
+priklauso tam asmeniui, o ne Klientui, ir pasibaigus Prenumeratai ar asmens ryšiui su Klientu iš
+asmens nepašalinami, o Klientas išsaugo savo įrašus. Tai neriboja duomenų ištrynimo paties asmens
+prašymu ar pagal įstatymą (14.5 punktas).
 
 14.2. **Asmens duomenys.** Asmens duomenys tvarkomi pagal BDAR ir Privatumo politiką. Kiek Klientas
 pats nustato savo įvedamų asmens duomenų tvarkymo tikslus, jis yra tų duomenų valdytojas, o

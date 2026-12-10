@@ -242,11 +242,7 @@ refunded in full, to the payment method used.
 
 10.3. A refund is also made where **mandatory law** requires one.
 
-10.4. **Provider fault.** If paid functions did not work for more than 3 consecutive days through the
-Provider's fault, the Provider refunds or credits the corresponding part of the price for that period
-at the Customer's request.
-
-10.5. Refunds are made within 14 days of the decision to refund. When the money reaches the Customer
+10.4. Refunds are made within 14 days of the decision to refund. When the money reaches the Customer
 depends on the bank or card issuer. A refund does not by itself end or change the Subscription.
 
 ## 11. Failed payments
@@ -303,8 +299,8 @@ ENTERPRISE contract.
 13.3. **Support** is given as stated in Annex A, through the channels named there:
 (a) FREE: help pages in the product;
 (b) START: support by e-mail, up to 30 minutes a month;
-(c) BUSINESS: support by e-mail, up to 2.5 hours a month, onboarding included;
-(d) PREMIUM: support by e-mail and a **named contact**, up to 3
+(c) BUSINESS: support by e-mail and in the in-app support conversation, up to 2.5 hours a month, onboarding included;
+(d) PREMIUM: support by e-mail and in the in-app support conversation, and a **named contact**, up to 3
 hours a month, with **priority**, meaning PREMIUM requests are handled before waiting requests of
 other Plans. Priority is an order of handling, not a response time.
 Requests are handled on Business Days. No response or resolution time is promised. When the included
@@ -321,6 +317,10 @@ employment relationship.
 14.1. **Ownership.** Customer Data remains the Customer's. The Provider uses it only to provide the
 Platform to the Customer, to keep it secure and to meet legal obligations, as described in the Privacy
 Policy.
+Each person's own work history, work journal, CV and confirmed experience belong to that person, not to
+the Customer, and are not removed from the person when the Subscription or the person's relationship
+with the Customer ends; the Customer keeps its own records. This does not limit erasure at the
+person's own request or under the law (14.5).
 
 14.2. **Personal data.** Personal data is processed under the GDPR and the Privacy Policy. To the extent
 that the Customer itself decides the purposes of processing the personal data it enters, it is the

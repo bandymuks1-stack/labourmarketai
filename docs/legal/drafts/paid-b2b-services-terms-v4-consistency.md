@@ -79,7 +79,6 @@ so it cannot be verified from code.
 | Cancellation confirmation e-mail | 9.3 | `lib/billing/billing-notice-core.ts` (`cancellation_scheduled`) | — | yes |
 | After the period: back to FREE | 9.2, 11.3 | `main` `lib/billing/entitlements-v1.ts:129-136`; `webhook-core.ts:95-97` (`canceled` → `cancelled`) | — | yes |
 | No refund for a started period; error refunds | 10.1-10.2 | `main` `webhook-core.ts:78-85` (`charge.refunded` record-only; refunds made manually in Stripe) | — | yes (policy, not code) |
-| Provider-fault refund | 10.4 | not built (manual); no owner decision | — | open, see the open-questions file |
 | Failed payment → retries + e-mail | 11.1 | `main` `subscription-store.ts:397-398`; `#4045` `billing-notice-core.ts:9, 43-52` | — | yes |
 | Grace while past_due | 11.2 | `main` `entitlements-v1.ts:8-9, 103-116` | `accountBilling.graceNotice` (`main`) | yes; length ext. |
 | After retries end → FREE | 11.3 | `main` `webhook-core.ts:93-97`; `entitlements-v1.ts:129-136` | — | yes; timing ext. |

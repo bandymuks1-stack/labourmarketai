@@ -33,7 +33,7 @@ const candidate = (lang: "lt" | "en") =>
   readFileSync(join(REPO, `docs/legal/paid-services-terms-v4.${lang}.md`), "utf8").replace(/\r\n/g, "\n");
 
 /** sha256 of docs/legal/paid-services-terms-v4.lt.md: what the owner was shown. */
-const CANDIDATE_LT_SHA256 = "d0363396ef985a69d0ef9583d978f3ccc93b1c8c8b0cdc540b19b5054913d133";
+const CANDIDATE_LT_SHA256 = "f8788ce964327ec0abb387d937722e50e649a252cdcb549a1ce253109b97d287";
 
 const APPROVED = { lt: "# Sąlygos\n\nTekstas.", en: "# Terms\n\nText." };
 const GOOD = {

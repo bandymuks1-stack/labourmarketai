@@ -14,13 +14,11 @@ The text proposes these; approving it decides them. None is a limit on free use.
 | 5.6, 11.4 | No late interest; unpaid amounts stay owed |
 | 9.4 | 10 days to remedy a breach; insolvency ground |
 | 9.5 | 30 days' notice before a plan is withdrawn |
-| 10.4 | Refund or credit when paid functions fail for more than 3 days in a row (the 2026-11-29 decision was: no refund except by law or payment error) |
-| 10.5 | Refund within 14 days of the decision |
+| 10.4 | Refund within 14 days of the decision |
 | 11.2 | Grace of up to 14 days (the code follows Stripe's retries and sets no number) |
 | 12.1 | Contact the Provider before a chargeback |
 | 12.6 | Recovery of an unfounded chargeback and its fee |
-| 13.3 | Unused support time does not carry over. Also: support by e-mail only, while `priority-support-process.md` includes the in-app conversation for BUSINESS and PREMIUM |
-| 14.1 | "Customer Data remains the Customer's" does not say that each person's own work history stays with that person; the owner's principle keeps the two apart |
+| 13.3 | Unused support time does not carry over |
 | 15.1 | Ban on sharing accounts and reselling access |
 | 15.2 | No refund for paid time lost to a justified suspension |
 | 15.3 | Liability capped at 12 months of fees; indirect loss excluded |
@@ -30,6 +28,11 @@ The text proposes these; approving it decides them. None is a limit on free use.
 | 15.7.5 | Continued use accepts a new version |
 | 15.9 | 30 days of negotiation, then the court of the Provider's seat |
 | 15.10 | Receipt confirmed in 2 working days, answer in 14 days |
+
+Brought into line with recorded owner decisions on 2026-12-10: the provider-fault refund was removed
+(no refund except by law or payment error, 2026-11-29); 13.3 names the in-app support conversation for
+BUSINESS and PREMIUM (`docs/commercial/priority-support-process.md`); 14.1 says that a person's own work
+history stays with that person.
 
 ## Legal review
 
@@ -50,7 +53,7 @@ Approving shows the text on `/legal/terms` and opens LIVE orders.
 1. `apps/web/content/legal/paid-terms-text.ts`: `PAID_TERMS_TEXT = PAID_TERMS_V4`.
 2. `apps/web/lib/billing/paid-terms-core.ts`: version `2026-12-10.v4`; source
    `docs/legal/paid-services-terms-v4.lt.md`; `PAID_TERMS_STATUS = "approved"`; SHA-256
-   `d0363396ef985a69d0ef9583d978f3ccc93b1c8c8b0cdc540b19b5054913d133`.
+   `f8788ce964327ec0abb387d937722e50e649a252cdcb549a1ce253109b97d287`.
 
 If the owner changes the text, change the `.md`, its copy in `apps/web/content/legal/paid-terms-v4.ts` and
 the hash together. CI refuses a mismatch (`apps/web/lib/guards/paid-terms-publication.test.ts`).
