@@ -9948,7 +9948,8 @@
     "start": "Start test checkout",
     "starting": "Starting…",
     "error": "Could not start",
-    "openForOtherPlan": "A payment for another plan is already open. You can finish it, or it will expire within {minutes} minutes; after that you can choose this plan."
+    "openForOtherPlan": "A payment for another plan is already open. You can finish it, or it will expire within {minutes} minutes; after that you can choose this plan.",
+    "openByColleague": "A colleague has already opened the payment for this plan. They can finish it, or it will expire within {minutes} minutes; after that you can order."
   },
   "adminLmc": {
     "title": "LMC ledger",
@@ -11617,6 +11618,7 @@
     }
   },
   "accountBilling": {
+    "ordersClosed": "New paid orders and plan changes are not open yet: the Paid Services Terms are not published. Nothing is charged.",
     "invoices": {
       "title": "Invoices",
       "billingOff": "Invoices are not shown while payments are off for this organization.",

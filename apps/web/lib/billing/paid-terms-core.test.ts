@@ -17,6 +17,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   PAID_SERVICES_TERMS,
+  PAID_TERMS_STATUS,
   evaluatePaidTermsAcceptance,
   resolveCheckoutBuyerType,
 } from "@/lib/billing/paid-terms-core";
@@ -30,6 +31,7 @@ describe("version identity", () => {
   });
 
   it("while the text is the unreviewed draft, the version says so", () => {
+    if (PAID_TERMS_STATUS !== "draft") return; // published: lib/guards/paid-terms-publication.test.ts
     expect(PAID_SERVICES_TERMS.sourcePath).toMatch(/drafts\//);
     expect(PAID_SERVICES_TERMS.version).toMatch(/draft/);
   });
