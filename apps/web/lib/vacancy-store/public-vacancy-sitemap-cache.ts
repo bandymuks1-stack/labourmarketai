@@ -1,8 +1,7 @@
 import "server-only";
 
-import { createClient as createSupabaseClient, type SupabaseClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
-import { requireSupabaseClientEnv } from "@/lib/env";
+import { anonClient } from "@/lib/supabase/anon";
 import {
   listPublicVacancySitemapEntries,
   readPublicVacancySupplyCounts,
@@ -36,17 +35,6 @@ import {
 const QUERY_CANCELED = "57014";
 const TTL_SECONDS = 3600;
 
-let anon: SupabaseClient | null = null;
-function anonClient(): SupabaseClient {
-  if (!anon) {
-    // Throws when the client env is missing; the routes answer 503, never 500.
-    const { url, anonKey } = requireSupabaseClientEnv();
-    anon = createSupabaseClient(url, anonKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-  }
-  return anon;
-}
 
 let queue: Promise<unknown> = Promise.resolve();
 /** Run `fn` after every miss already queued has settled (one at a time). */
