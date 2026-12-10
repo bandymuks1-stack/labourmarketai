@@ -12,16 +12,41 @@ const read = (p: string): string => readFileSync(join(process.cwd(), p), "utf8")
 describe("owner 2026-11-24 — public pages", () => {
   it("no locale says the paid offer is a single plan for good", () => {
     // Owner-approved structure: FREE, START, BUSINESS, PREMIUM; the last two are
-    // not sold until they are complete. The page may say one paid plan is offered
-    // at present; it may not say only one exists.
+    // not sold until they are complete. It may never say only one paid plan exists.
     const banned = /Yra vienas mokamas planas|vienintelį mokamą planą|There is one paid plan|the same one paid plan|One plan for every kind/;
     for (const locale of ["lt", "en", "de", "pl", "ru", "nl", "sv", "da", "et", "lv", "no"]) {
       const pricing = JSON.stringify(JSON.parse(read(`messages/${locale}.json`)).pricing);
       expect(pricing, locale).not.toMatch(banned);
     }
+    // Owner permission 2026-12-09 (OI-193), verbatim: "Kainodaros puslapio DUK
+    // ir kitus tekstus leidžiu atnaujinti pagal faktinį parduodamų planų
+    // funkcionalumą." The page now names the four plans on sale (FREE, START,
+    // BUSINESS, PREMIUM) instead of "one paid plan at present".
     const lt = JSON.parse(read("messages/lt.json")).pricing;
-    expect(lt.subcopyConfirmed).toContain("Šiuo metu siūlomas vienas mokamas planas");
-    expect(lt.faq[0].q).toBe("Kodėl šiuo metu tik vienas mokamas planas?");
+    expect(lt.subcopyConfirmed).toContain("Siūlomi keturi planai — nemokamas ir mokami START, BUSINESS bei PREMIUM");
+    expect(lt.faq[0].q).toBe("Kuo skiriasi planai?");
+  });
+
+  it("the plans FAQ and subcopy name all four plans and state no unconfirmed figure (owner 2026-12-09)", () => {
+    // "Only one paid plan" is no longer true anywhere. Numeric limits, storage
+    // and support hours are not owner-confirmed for this copy, so the plans
+    // answer and the subcopy carry no figure other than the four prices.
+    const onePaid = /vienas mokamas planas|tik vienas mokamas|one paid plan|ein bezahlter Plan|jeden płatny plan|один платный план|één betaald plan|en betald plan|én betalt plan|üks tasuline plaan|viens maksas plāns|один платний/i;
+    const figure = /\d+(?:[.,]\d+)?\s*(?:GB|h\b|val|hour|Stunden|godzin|час|uur|timm|timer|tund|stund|годин|users?|naudotoj)/i;
+    for (const locale of ["lt", "en", "de", "pl", "ru", "nl", "sv", "da", "et", "lv", "no", "uk"]) {
+      const p = JSON.parse(read(`messages/${locale}.json`)).pricing;
+      const copy: string[] = [p.subcopyConfirmed, p.faq[0].q, p.faq[0].a, ...(p.faqClosed ?? [])];
+      for (const s of copy) {
+        expect(s, `${locale}: ${s}`).not.toMatch(onePaid);
+        expect(s, `${locale}: ${s}`).not.toMatch(figure);
+      }
+      for (const plan of ["START", "BUSINESS", "PREMIUM"]) expect(p.faq[0].a, `${locale} faq[0]`).toContain(plan);
+      // Only owner-decided figures may appear in the plans answer: the prices.
+      // Agency tools carry NO client limit on any plan (owner decision
+      // 2026-12-09), so no client figure or cutover date is stated.
+      const numbers = (p.faq[0].a.match(/\d+/g) ?? []).map(Number);
+      expect(numbers.every((n: number) => [95, 495, 995].includes(n)), `${locale}: ${numbers}`).toBe(true);
+    }
   });
 
   it("the pricing questions are folds; every answer stays in the document", () => {

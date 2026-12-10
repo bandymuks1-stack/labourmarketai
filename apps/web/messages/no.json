@@ -412,7 +412,9 @@
         "event_candidate_offer_received": "Et byrå har foreslått en kandidat til behovet ditt",
         "event_candidate_offer_answered": "Kandidaten du foreslo er besvart",
         "event_candidate_offer_answered_accepted": "Kandidaten du foreslo er akseptert",
-        "event_candidate_offer_answered_declined": "Kandidaten du foreslo er avslått"
+        "event_candidate_offer_answered_declined": "Kandidaten du foreslo er avslått",
+        "event_history_link_ended": "En organisasjon trakk tilbake tilbudet om ditt registrerte arbeid",
+        "event_history_link_withdrawn": "En person fjernet organisasjonens opplysninger fra sin arbeidshistorikk"
       },
       "email": {
         "open": "Åpne i LabourMarket.ai:",
@@ -1008,8 +1010,8 @@
     "eyebrow": "Priser",
     "faq": [
       {
-        "q": "Hvorfor bare én betalt plan akkurat nå?",
-        "a": "Hver organisasjon – arbeidsgiver, bemanningsleverandør, entreprenør eller opplæringstilbyder – får det samme produktet. Det som endres er omfanget: 1 aktiv stilling gratis, og ingen fast grense for aktive stillinger for 95 €/måned."
+        "q": "Hvordan skiller planene seg?",
+        "a": "Hver organisasjon – arbeidsgiver, bemanningsleverandør, entreprenør eller opplæringstilbyder – får det samme produktet. Planene skiller seg i omfang: Gratis er for å komme i gang; START (95 €/måned) har ingen fast grense for aktive stillinger; BUSINESS (495 €/måned) gir større omfang; PREMIUM (995 €/måned) gir størst omfang og prioritert støtte. Hva hver plan omfatter, står på kortet for planen. Byråverktøyene for å tilby arbeidstakere til kundene deres er med i alle planer, også Gratis, uten kundegrense."
       },
       {
         "q": "Forblir gratisnivået gratis?",
@@ -1021,7 +1023,7 @@
       },
       {
         "q": "Finnes det en grense for aktive stillinger?",
-        "a": "Gratisplanen inkluderer 1 aktiv stilling. START-planen har ingen fast grense for aktive stillinger. Vanlig beskyttelse mot misbruk, for eksempel begrensninger på antall forespørsler, gjelder fortsatt."
+        "a": "Gratisplanen inkluderer 1 aktiv stilling. Planene START, BUSINESS og PREMIUM har ingen fast grense for aktive stillinger. Vanlig beskyttelse mot misbruk, for eksempel begrensninger på antall forespørsler, gjelder fortsatt."
       }
     ],
     "faqTitle": "Vanlige spørsmål om priser",
@@ -1045,7 +1047,9 @@
           "Ingen fast grense for aktive stillinger",
           "Alt i Gratis, i driftsskala",
           "For alle typer organisasjoner",
-          "Prosjektdrift, rapporter og CSV-eksport"
+          "5 brukere, 10 åpne prosjekter, opptil 50 personer",
+          "5 GB til filer",
+          "Støtte på e-post, opptil 30 minutter i måneden"
         ]
       },
       "enterprise": {
@@ -1066,6 +1070,28 @@
           "Kortliste med treff og kontakt med kandidater",
           "Bookinger, prosjekter, instruksjoner",
           "Arbeidsbekreftelse fra arbeidsgiveren"
+        ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "For voksende bedrifter og byråer som jobber for kunder",
+        "features": [
+          "Ingen fast grense for aktive stillinger",
+          "Alt i START, i større skala",
+          "25 brukere, 100 åpne prosjekter, opptil 500 personer",
+          "50 GB til filer",
+          "Støtte: 2,5 timer i måneden, opplæring inkludert"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "For store bedrifter og byråer som bruker plattformen hver dag",
+        "features": [
+          "Ingen fast grense for aktive stillinger",
+          "Alt i BUSINESS, i største skala",
+          "100 brukere, 1 000 åpne prosjekter, opptil 2 000 personer",
+          "150 GB til filer",
+          "Prioritert støtte: 3 timer i måneden med en navngitt kontaktperson; henvendelsene deres behandles før vanlige"
         ]
       }
     },
@@ -2644,6 +2670,33 @@
     "open": "Åpne i Waze"
   },
   "accountBilling": {
+    "invoices": {
+      "title": "Fakturaer",
+      "billingOff": "Fakturaer vises ikke når betalinger er slått av for denne organisasjonen.",
+      "noCustomer": "Ingen betalingskonto er knyttet til denne organisasjonen.",
+      "unknown": "Fakturaene kunne ikke hentes fra betalingsleverandøren nå. Det betyr ikke at det ikke finnes noen. Prøv igjen senere.",
+      "empty": "Ingen fakturaer for denne organisasjonen ble funnet på de tilknyttede betalingskontoene.",
+      "incomplete": "Listen kan være ufullstendig. Vi kunne ikke hente alle fakturaene.",
+      "number": "Fakturanummer",
+      "noNumber": "Faktura uten nummer",
+      "date": "Dato",
+      "period": "Periode",
+      "oneTime": "Engangsbetaling",
+      "excludingVat": "Beløp ekskl. mva.",
+      "vat": "Mva.",
+      "total": "Totalt",
+      "notReported": "ikke oppgitt",
+      "view": "Vis faktura",
+      "pdf": "Last ned PDF",
+      "opensStripe": "åpner Stripe i en ny fane",
+      "status": {
+        "paid": "Betalt",
+        "open": "Venter på betaling",
+        "void": "Annullert",
+        "uncollectible": "Ikke mulig å kreve inn"
+      },
+      "coverage": "Bare fakturaer fra tilknyttede betalingskontoer vises. Hvis betaleren er endret, kan noen tidligere fakturaer mangle."
+    },
     "tax": {
       "lastPayment": "[EN] VAT on the last payment",
       "total": "[EN] total",
@@ -2657,6 +2710,18 @@
         "unknown": "[EN] check result not received"
       },
       "invoice": "[EN] Open invoice"
+    },
+    "change": {
+      "title": "Bytt plan",
+      "upgrade": "Oppgrader til {plan}",
+      "downgrade": "Bytt til {plan} ved periodens slutt",
+      "working": "Bytter…",
+      "error": "Kunne ikke bytte plan",
+      "note": "En oppgradering gjelder med en gang; Stripe legger den forholdsmessige differansen for resten av perioden på neste faktura. En mindre plan gjelder fra slutten av den betalte perioden. Ingenting du har registrert, slettes.",
+      "doneNow": "Planen er byttet. Den vises her når betalingsleverandøren har bekreftet den.",
+      "donePeriodEnd": "Byttet er planlagt til slutten av gjeldende periode.",
+      "keep": "Behold {plan} (avbryter et planlagt bytte til en mindre plan)",
+      "kept": "Det planlagte byttet er avbrutt. Den nåværende planen fortsetter."
     }
   },
   "structuredDemand": {
@@ -4096,7 +4161,8 @@
         "errorConflict": "[EN] This value already differs. Open advanced mode to replace it.",
         "errorOpenNeedLimitUpgrade": "Gratisplanen til denne organisasjonen tillater 1 aktiv stilling. Lukk én, eller aktiver START-planen (95 €/måned) i organisasjonskontoen.",
         "errorOpenNeedLimitIndividual": "Denne organisasjonen har nådd grensen for aktive stillinger i planen sin. Ingenting ble belastet eller endret. Kontakt oss.",
-        "errorCountryRequired": "Oppgi stedets land (navn eller kode, f.eks. Sverige eller SE)."
+        "errorCountryRequired": "Oppgi stedets land (navn eller kode, f.eks. Sverige eller SE).",
+        "errorIntentDirectionConflict": "Dette beskriver et behov: opprett det som et behov (søke arbeidere), ikke som et tilbud. Et tilbud er bare for en organisasjon som tilbyr egne folk eller team. Ingenting ble opprettet."
       },
       "urgency": {
         "flexible": "Fleksibel",
@@ -5871,7 +5937,7 @@
       "not_found": "[EN] That document was not found.",
       "limit_reached": "[EN] The document list limit was reached.",
       "version_limit_reached": "[EN] This document reached its version limit.",
-      "storage_quota_exceeded": "Organisasjonens lagringsgrense (2 GB) er nådd. Fjern gamle filer eller kontakt support før du laster opp flere.",
+      "storage_quota_exceeded": "Organisasjonens fillagring er brukt opp, så denne filen ble ikke lastet opp. Ingenting som allerede er lagret, er fjernet. Fjern gamle filer eller velg en større plan.",
       "path_mismatch": "[EN] The upload could not be verified — nothing was saved. Please try again.",
       "file_too_large": "[EN] The file is larger than 5 MB — nothing was saved.",
       "unsupported_type": "[EN] This file type is not supported — use PDF, Word or a photo.",
@@ -8597,6 +8663,88 @@
       "signupUnknownLegacy": "UKJENT til migrering 20261208190000 er tatt i bruk: den nåværende leseren teller rå hendelser, ikke fullførte registreringer",
       "signupUnknownDefinition": "UKJENT: svaret oppgir en ukjent signup_completed-definisjon",
       "signupArrivalsLegacy": "Eldre leser: rå signup_completed-hendelser (ankomster til oppstarten, gjentakelser inkludert), ikke fullførte registreringer"
+    }
+  },
+  "historyClaim": {
+    "title": "Arbeidshistorikk fra en organisasjon",
+    "organization": "{name} har opplysninger om arbeid du gjorde der.",
+    "explain": "Hvis du fortsetter og organisasjonen bekrefter at det er deg, vises opplysningene på profilen din. Du bestemmer om du godtar dem. Når de er godtatt, er de en del av arbeidshistorikken din, og bare du kan fjerne dem. Du får ikke tilgang til organisasjonens øvrige data.",
+    "disclosure": "{name} ser navnet ditt og e-postadressen din for å kunne bekrefte at det er deg.",
+    "redeem": "Det er meg",
+    "redeeming": "[EN] Sending…",
+    "redeemedTitle": "Sendt til organisasjonen",
+    "redeemedHint": "Organisasjonen bekrefter at det er deg. Deretter vises opplysningene på profilen din, der du godtar eller avslår dem.",
+    "waitingForOrganization": "Organisasjonen sjekker at det er deg.",
+    "rejectedByOrganization": "Organisasjonen bekreftet ikke at det er deg. Hvis det er feil, kontakt den direkte.",
+    "unavailable": "Lenken virker ikke lenger. Den kan være brukt, trukket tilbake eller utløpt.",
+    "unnamedOrganization": "En organisasjon",
+    "errors": {
+      "auth": "[EN] Please sign in again.",
+      "unavailable": "[EN] This link does not work any more.",
+      "emailNotVerified": "[EN] Confirm your e-mail address first, then open this link again.",
+      "creatorCannotRedeem": "[EN] This link was made by you, so it is not for you.",
+      "noWorkerProfile": "[EN] Finish setting up your profile first, then open this link again.",
+      "alreadyOnRoster": "Du står allerede på organisasjonens liste.",
+      "rateLimited": "[EN] Too many attempts today. Try again tomorrow.",
+      "needsMigration": "[EN] This function is not available yet.",
+      "error": "[EN] It did not work. Try again.",
+      "wrongAccount": "Lenken ble laget for en annen e-postadresse. Logg inn med adressen du ga organisasjonen."
+    },
+    "wrongAccount": "Lenken ble laget for en annen e-postadresse. Logg inn med adressen du ga organisasjonen."
+  },
+  "organizationRoster": {
+    "historyClaim": {
+      "title": "Historikklenker for tidligere ansatte",
+      "intro": "En person som ikke lenger jobber her, kan overta arbeidet som er registrert om vedkommende. Skriv inn e-postadressen personen bruker: lenken virker bare for den adressen. Du bekrefter hvem som åpnet den, og personen godtar opplysningene på sin egen profil.",
+      "none": "[EN] No history links are open.",
+      "unavailable": "[EN] The history links could not be loaded. Try again.",
+      "waiting": "[EN] Waiting for your answer",
+      "open": "[EN] Link handed out",
+      "openHint": "[EN] Nobody has opened this link yet.",
+      "came": "[EN] {name} ({email}) opened the link and says this record is theirs.",
+      "approve": "[EN] Yes, this is the same person",
+      "reject": "[EN] No, this is somebody else",
+      "revoke": "[EN] Take the link back",
+      "noteLabel": "[EN] Note (optional)",
+      "notePlaceholder": "[EN] How you recognised them",
+      "approved": "[EN] Offered to them. They now accept or refuse it on their own profile.",
+      "rejected": "[EN] Rejected. Nothing changed on the record.",
+      "revoked": "[EN] The link no longer works.",
+      "expires": "[EN] Valid until {date}.",
+      "offer": "Gi en historikklenke",
+      "offering": "[EN] Preparing…",
+      "created": "Lenken er klar. Send den til den adressen.",
+      "linkLabel": "[EN] One-time history link",
+      "onceOnly": "[EN] It is shown once and works once.",
+      "unlink": {
+        "open": "Trekk tilbake tilbudet",
+        "reasonLabel": "[EN] Reason",
+        "reasonPlaceholder": "[EN] Why this link is wrong",
+        "confirm": "Trekk tilbake",
+        "cancel": "[EN] Cancel",
+        "done": "Trukket tilbake. Personen får beskjed.",
+        "note": "Opplysninger personen har godtatt, blir i vedkommendes historikk. Bare et tilbud som ikke er godtatt, kan trekkes tilbake.",
+        "reasonRequired": "[EN] Please give a reason.",
+        "notLinked": "[EN] This person is not linked.",
+        "personConfirmed": "Personen har godtatt opplysningene. De er en del av vedkommendes arbeidshistorikk, og bare personen selv kan fjerne dem."
+      },
+      "errors": {
+        "auth": "[EN] Please sign in again.",
+        "invalid": "[EN] Something was wrong with the request.",
+        "notFound": "[EN] Not found.",
+        "notAwaitingDecision": "[EN] This link is not waiting for an answer.",
+        "cannotDecideOwn": "[EN] You cannot answer your own link.",
+        "noLongerPossible": "[EN] This is no longer possible. Check the record.",
+        "alreadyOnRoster": "[EN] That person is already on this list.",
+        "notLive": "[EN] This link is no longer open.",
+        "needsMigration": "[EN] This function is not available yet.",
+        "error": "[EN] It did not work. Try again.",
+        "alreadyLinked": "[EN] This record is already linked.",
+        "awaitingDecision": "[EN] Somebody has already opened the previous link. Answer them first.",
+        "rateLimited": "[EN] Too many links for today. Try again tomorrow.",
+        "invalidEmail": "Skriv inn en gyldig e-postadresse."
+      },
+      "recipientLabel": "Personens e-postadresse"
     }
   }
 }

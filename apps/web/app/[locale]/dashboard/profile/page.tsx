@@ -99,6 +99,10 @@ import { RosterHistoryNotice } from "./roster-history-notice";
 import { OrganizationHistorySkillSuggestionsSection } from "@/components/app/organization-history-skill-suggestions-section";
 import { listMyTeamLinks } from "@/lib/company/team-links";
 import { TeamLinkWithdrawals } from "@/components/app/roster-link-end";
+import {
+  HistoryClaimAnswer,
+  historyClaimTokenFrom,
+} from "@/components/app/organization/history-claim-answer";
 import { loadOwnWorkIntelligence } from "@/lib/journal/work-intelligence-read";
 import type { ContextWorkTime, WorkPeriodTotals } from "@/lib/journal/work-intelligence";
 import {
@@ -188,9 +192,12 @@ export default async function ProfilePage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ tab?: string | string[]; historyOffer?: string | string[] }>;
+  searchParams?: Promise<{ tab?: string | string[]; historyOffer?: string | string[]; history_claim?: string | string[] }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
+  // A former employer's one-time history link lands here (`?history_claim=`):
+  // this page is where roster links are decided, so it is answered here too.
+  const historyClaimToken = historyClaimTokenFrom(query?.history_claim);
   const rawTab = query?.tab;
   const tab: ProfileTab = (PROFILE_TABS as readonly string[]).includes(
     typeof rawTab === "string" ? rawTab : "",
@@ -1270,6 +1277,7 @@ export default async function ProfilePage({
           target opened this page and saw nothing to accept or refuse. Same
           read, same offer, same action; only where it stands changed. Empty
           when nothing is pending. */}
+      {historyClaimToken ? <HistoryClaimAnswer token={historyClaimToken} /> : null}
       <RosterLinkOffers
         offers={myOrgEvidence.kind === "ok" ? myOrgEvidence.pendingOffers : []}
       />

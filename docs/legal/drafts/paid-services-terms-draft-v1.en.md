@@ -9,7 +9,11 @@
 > v1: 2026-10-27 (QA matrix 7.28, 7.19). v2: 2026-11-03. v3: 2026-11-29, plan
 > structure from the decision record
 > `docs/commercial/paid-tiers-proposal-2026-11-23.md` (#3752) and the owner
-> decisions of 2026-11-29.
+> decisions of 2026-11-29. v3.1: 2026-12-09 (OI-193), corrected to the product
+> as built: pilot pass removed (3.6), upgrade proration on the next invoice
+> (5.4), plan limits, storage and support stated (2.2, 3.1–3.3), BUSINESS
+> promise of AI actions and integrations removed (3.2); figures from
+> `lib/commercial/plan-catalogue.ts`.
 >
 > - An accountant must check the VAT calculation, and a lawyer the final legal
 >   text.
@@ -29,8 +33,7 @@
    registered for VAT in another EU member state who gives a valid VAT number;
    the applicable rules for a buyer outside the EU. Confirm the Stripe Tax
    settings and i.SAF reporting as well (4.1, 4.4).
-2. **Pilot pass**: for individually invited organizations only, or public
-   with a price (3.6).
+2. **Pilot pass**: closed. Retired as an offer and not sold (3.6).
 3. The other open decisions are in the table at the end.
 
 **Decided on 2026-11-29** (markers removed):
@@ -71,7 +74,9 @@ bookings and work card stay free.
 
 2.2. **FREE: EUR 0.** An organization can, free of charge, create its space,
 search for and contact workers, create projects and confirm work. An
-organization may have **1 open work need** at a time.
+organization may have **1 open work need** at a time. FREE has no plan
+figure for users, people managed or projects; file storage is under the
+fair-use limit set by the Seller. Support: the help pages in the product.
 **[DECISION: if RED #2474 is approved, add "3 unique worker-profile opens per organization; re-opens are free"]**
 
 2.3. Free features are never switched off because a paid service was not
@@ -84,34 +89,43 @@ All prices are **per month, excluding VAT**.
 3.1. **START: EUR 95 per month excluding VAT (on sale now).** Includes
 everything in 2.2 at operating scale: no fixed limit on open work needs,
 project operations, readiness, reports, CSV export and journal review.
+Limits: up to **5 users**, **50 people managed** and **10 open projects**;
+**5 GB** of file storage. Support: e-mail, up to **30 minutes a month**.
 Technical limits that protect against abuse apply (for example the number of
 AI actions per organization per day). Copy says "no fixed limit", never
 "unlimited".
 **[DECISION: whether the existing request limits and the daily AI cap count as the fair-use bound (FIN-1 c), or a numeric fair-use limit must be stated]**
 
 3.2. **BUSINESS: EUR 495 per month excluding VAT.** Offered only when the
-function is available. For growing companies and agencies: more users,
-projects and people managed, agency tools, more AI actions and integrations,
-onboarding support.
+function is available. For growing companies and agencies: everything in
+START, with up to **25 users**, **500 people managed** and **100 open
+projects**; **50 GB** of file storage; agency tools (inviting client
+organizations and offering workers to them). Support: up to **2.5 hours a
+month**, onboarding included.
 
 3.3. **PREMIUM: EUR 995 per month excluding VAT.** Offered only when the
 function is available. For large companies and agencies that use the
-platform every day: the highest allowances, priority support and a named
-contact.
+platform every day: everything in BUSINESS, with up to **100 users**,
+**2,000 people managed** and **1,000 open projects**; **150 GB** of file
+storage. Support: up to **3 hours a month**, with priority and a named
+contact. Priority means an order of handling, not a response time.
 
 3.4. **ENTERPRISE: by contract.** Offered only when the function is
 available. Scope, allowances, support level and price are set in a separate
 contract.
+
+In 2.2 and 3.1–3.3, "users" are active members plus pending invitations,
+"open projects" are projects that are not completed, and 1 GB is
+1,000,000,000 bytes. Reaching a limit refuses only the new addition that would
+pass it; nothing that already exists is deleted.
 
 3.5. A plan, or a function in a plan, is sold only once the function really
 works (the sale gate in #3752 §4). The allowances of each plan are shown on
 the plan card before payment. A function that does not work yet is marked
 "coming" on the card or left out, and is not charged for.
 
-3.6. **Pilot pass**: a one-off payment for **30 days** of the START plan. It
-does not renew and nothing more is charged. When it ends, the organization
-returns to FREE unless it subscribes.
-**[DECISION: keep the pilot pass for individually invited organizations only, or put it in the public terms with a price; if public, state the price excluding VAT]**
+3.6. **Pilot pass**: not offered. The one-off pilot pass has been retired
+and cannot be bought; paid use is by subscription only (section 5).
 
 ## 4. Prices, VAT and invoices
 
@@ -144,14 +158,17 @@ cancelled (section 7).
 **[DECISION: whether to offer annual billing (deferred today)]**
 
 5.3. **Failed payment.** If a payment fails, Stripe retries it and the Seller
-informs the buyer by e-mail. If payment still fails after **[DECISION: grace
-period of N days]**, paid features are suspended and the organization returns
+informs the buyer by e-mail. If payment still fails after **[N] days**
+**[PLACEHOLDER — OWNER TO FILL IN: N = the number of days of the retry
+schedule set in the Stripe account; the two must match]**, paid features are
+suspended and the organization returns
 to FREE (section 10).
 
-5.4. **Changing plan.** Moving to a more expensive plan charges the prorated
-difference for the rest of the period immediately. Moving to a cheaper plan
-takes effect from the next period.
-**[DECISION: confirm proration (Stripe proration), or "next period" in both directions]**
+5.4. **Changing plan.** Moving to a more expensive plan takes effect
+immediately. The prorated difference for the rest of the current period is
+not charged at once: it is added to the **next invoice**. Moving to a cheaper
+plan takes effect from the next period.
+**[DECISION: keep this, which is how the product works today, or change the code; an immediate charge of the difference would need a code change]**
 
 ## 6. Who the buyer is
 
@@ -305,13 +322,13 @@ The numbering matches the Lithuanian list.
 | # | Where | Decision | Who |
 |---|---|---|---|
 | 1 | 4.1 | VAT treatment: the Seller has a VAT number. Confirm LT VAT, EU reverse charge, non-EU rules; Stripe Tax settings; i.SAF; #2685, #2701 | accountant |
-| 2 | 3.6 | Pilot pass individually only, or public with a price | owner |
+| 2 | 3.6 | Closed: the pilot pass is retired and not sold | — |
 | 3 | 1.2 | Contact address for payments and complaints; phone | owner |
 | 4 | 2.2 | Add 3 free profile opens if RED #2474 is approved | owner |
 | 5 | 3.1 | Do existing limits count as the fair-use bound (FIN-1 c) | owner |
 | 6 | 5.2 | Annual billing | owner |
-| 7 | 5.3 | Grace period after a failed payment (days) | owner |
-| 8 | 5.4 | Plan change: prorated or next period | owner |
+| 7 | 5.3 | Fill in [N] days after a failed payment, equal to the Stripe retry setting | owner |
+| 8 | 5.4 | Plan change: keep the built rule (upgrade now, proration on the next invoice; downgrade from the next period) or change the code | owner |
 | 9 | 8.1 | Is the mandatory consumer minimum enough for B2B selling; Civil Code articles; VVTAT details | lawyer |
 | 10 | 11.2 | Acknowledgement time; complaint answer time | owner |
 | 11 | 12.2 | Liability cap and indirect-loss exclusion | owner + lawyer |
