@@ -519,7 +519,7 @@ async function AdminRequestReview() {
             key={f.id}
             href={`/api/buyer/attachments/${f.id}`}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="inline-flex min-h-11 w-fit items-center text-xs text-brand-blue hover:underline [overflow-wrap:anywhere]"
             data-testid={`admin-request-review-file-${f.id}`}
           >

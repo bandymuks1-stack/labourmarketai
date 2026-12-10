@@ -222,7 +222,7 @@ export function BuyerRequestAttachmentUploader({
               <a
                 href={`/api/buyer/attachments/${a.id}`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex min-h-11 min-w-0 items-center text-brand-blue hover:underline [overflow-wrap:anywhere]"
                 data-testid={`buyer-request-attachment-open-${a.id}`}
               >
