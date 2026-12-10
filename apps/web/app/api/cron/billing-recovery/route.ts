@@ -11,10 +11,9 @@ import { isBillingRecoveryEnabled } from "@/lib/billing/recovery-flag";
  * (lib/billing/apply-subscription-snapshot), at most a small bounded batch per
  * run. It never creates, changes, cancels or refunds a payment.
  *
- * Triggered by .github/workflows/billing-recovery-cadence.yml (inert until the
- * owner sets BILLING_RECOVERY_SCHEDULE_ENABLED=true AND the server runs with
- * BILLING_RECOVERY_ENABLED=true; the Vercel Hobby cron slots
- * are full). AUTH: `authorizeCronRequest` — CRON_SECRET bearer, fail-closed while
+ * Triggered by the VPS cron: ops/vps/lm-cron-install.sh schedules it every 30
+ * minutes only while the server runs with PAYMENTS_ENABLED=true and
+ * BILLING_RECOVERY_ENABLED=true. AUTH: `authorizeCronRequest` — CRON_SECRET bearer, fail-closed while
  * unset. Responses carry counts and a reason code only: no ids, no secrets.
  */
 export const runtime = "nodejs";
