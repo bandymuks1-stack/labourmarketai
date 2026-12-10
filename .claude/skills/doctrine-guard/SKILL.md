@@ -17,7 +17,10 @@ doctrine, the doctrine wins — do not silently override. Add a
 `## Doctrine conflict` section to your PR description, propose a reconciled
 approach, and ask DI to confirm.
 
-Vision context (the *why* behind everything): [`docs/PROJECT_VISION.md`](../../../docs/PROJECT_VISION.md).
+What the product is: [`docs/OWNER_TARGET_ARCHITECTURE_V1.md`](../../../docs/OWNER_TARGET_ARCHITECTURE_V1.md),
+including the owner vision mandate in its §1.15.
+
+Older vision context: [`docs/PROJECT_VISION.md`](../../../docs/PROJECT_VISION.md).
 
 Work through the five checks below **in order**. They are ordered by blast
 radius: essence violations poison the product, parallel structures poison the

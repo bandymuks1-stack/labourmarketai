@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -335,6 +336,31 @@ describe("owner target architecture — one file, and it stays reconciled", () =
       expect(doc, f).toMatch(/RED class → hard human gate/);
       expect(doc, f).not.toMatch(/GREEN class → zero-human auto-merge/);
       expect(doc, f).not.toMatch(/Chat-Claude approval|need no individual owner approval|Review changes → Approve/);
+    }
+  });
+
+  it("§1.15 carries the owner vision mandate whole, as TARGET, and agents are sent to it (owner 2026-12-10)", () => {
+    // The owner's mandate XX: the vision is never replaced by an agent's summary.
+    const s = read(CANONICAL).replace(/\r\n/g, "\n");
+    const start = s.indexOf("<!-- owner-mandate:start -->");
+    const end = s.indexOf("<!-- owner-mandate:end -->");
+    expect(start).toBeGreaterThan(s.indexOf("### 1.15 Owner vision mandate"));
+    expect(end).toBeGreaterThan(start);
+    // TARGET, never STATUS.
+    expect(end).toBeLessThan(s.indexOf("## 2. THE ELEVEN REDUCTIONS"));
+    const text = s
+      .slice(start + "<!-- owner-mandate:start -->".length, end)
+      .replace(/^##### /gm, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    const sections = s.slice(start, end).match(/^##### [IVX]+\. /gm) ?? [];
+    expect(sections).toHaveLength(26);
+    // The exact words. A change here needs the owner's own new text.
+    expect(createHash("sha256").update(text, "utf8").digest("hex")).toBe(
+      "8f7fd2bba26375cab17e7b432dfacab1ea5cd854e7ee74f8da9e841e20134543",
+    );
+    for (const f of ["CLAUDE.md", "AGENTS.md", "docs/AGENT_CHANGE_RULES.md", ".claude/skills/doctrine-guard/SKILL.md"]) {
+      expect(read(f), `${f} does not send agents to §1.15`).toContain("§1.15");
     }
   });
 

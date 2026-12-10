@@ -61,6 +61,10 @@
 > numbered decisions → supporting documents. Superseded provisions are
 > annotated, never deleted.
 >
+> **Owner vision mandate (2026-12-10):** its §1.15 holds the owner's full text,
+> 26 sections. Read it and place your task inside it. Never narrow a person to a
+> worker, or the product to the current commercial stage.
+>
 > **TARGET is not STATUS.** Missing code never weakens the target architecture;
 > existing code never silently redefines an owner decision. Current status is a
 > separate section and a separate document.

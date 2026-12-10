@@ -13,6 +13,8 @@ Owner order 2026-11-23 (P0 architecture audit, issue #3679, item 8): *"Skirtingi
 agentams draudžiama nepriklausomai kurti tos pačios funkcijos, nežinant apie
 kitų darbą."*
 
+Read the owner vision mandate first ([§1.15](OWNER_TARGET_ARCHITECTURE_V1.md#115-owner-vision-mandate-owner-text-2026-12-10-binding--target)) and place the change inside it.
+
 Before starting or resuming a change, apply the [project-wide work limits and reservation](program/COORDINATION_REGISTER.md#12-claiming-and-project-wide-limits) in the existing coordination register.
 
 ## 1. The check, before any new function, page, route, component, navigation, store, API/RPC, SQL function, table, agent tool or AI assistant

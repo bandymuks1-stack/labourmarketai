@@ -717,8 +717,8 @@ Owner decisions of 2026-12-08/09, in one place. They apply to every agent,
 coordinator, session and model. Do not re-ask them; build on them.
 
 - **Owner vision mandate (2026-12-10):** read
-  `docs/owner/OWNER_MANDATE_2026-12-10.lt.md` before starting work, and place
-  your task inside it. It binds every agent, model and session. Search earlier
+  `docs/OWNER_TARGET_ARCHITECTURE_V1.md` §1.15 (the full text, 26 sections)
+  before starting work, and place your task inside it. It binds every agent, model and session. Search earlier
   owner decisions before asking the owner anything; a decided matter is never
   asked again.
 - **Organization prices are fixed (2026-12-08):** FREE €0, START €95,
