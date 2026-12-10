@@ -721,6 +721,7 @@ coordinator, session and model. Do not re-ask them; build on them.
   before starting work, and place your task inside it. It binds every agent, model and session. Search earlier
   owner decisions before asking the owner anything; a decided matter is never
   asked again.
+- **Crystal growth (2026-12-10):** every change extends the existing structure and keeps what works: `docs/OWNER_TARGET_ARCHITECTURE_V1.md` §1.15.3.
 - **Organization prices are fixed (2026-12-08):** FREE €0, START €95,
   BUSINESS €495, PREMIUM €995 per month (B2B, excl. VAT). FREE stays free;
   existing users get no new limits.

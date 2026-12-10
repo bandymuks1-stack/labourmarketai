@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **Version** | V1.4 |
-| **Date** | 2026-12-10 (V1.4 — §1.15, the owner vision mandate in full, 26 sections). 2026-12-05 (V1.3 — §1.14 person-centred foundational principles P1–P11 and the document hierarchy, owner decision 2026-12-05; the foundational concept is unchanged). V1.2: 2026-09-14 — ARCH-1, ARCH-2 and ARCH-4 resolved same day |
+| **Date** | 2026-12-10 (V1.4 — §1.15, the owner vision mandate in full, 26 sections, with §1.15.3 crystal growth and §11.1 CURRENT). 2026-12-05 (V1.3 — §1.14 person-centred foundational principles P1–P11 and the document hierarchy, owner decision 2026-12-05; the foundational concept is unchanged). V1.2: 2026-09-14 — ARCH-1, ARCH-2 and ARCH-4 resolved same day |
 | **Status** | **ACTIVE — THE canonical architecture. Read this first, before any other architecture, product, vision or completion document.** |
 | **Sources** | Owner text 2026-09-07 (`PRODUCT_CONSTITUTION` §14–16) + owner text 2026-09-14 (§1.2 below) + **owner decisions ARCH-1, ARCH-2 and ARCH-4, 2026-09-14**, reconciled. Every earlier owner lock is preserved, not replaced |
 | **Supersedes as ENTRY POINT** | `docs/ARCHITECTURE.md` (now SUPPORTING — navigation and process), `docs/ARCHITECTURE_UNIVERSAL_LABOURMARKETAI.md` (now SUPPORTING — one vertical) |
@@ -1179,6 +1179,29 @@ this public file on purpose.
 | Ordinary people must be able to offer ordinary things; recruitment stays the foundation | 2026-09 |
 | Temporary disables are unfinished work, not rules | 2026-10-09, 2026-12-08 |
 
+#### 1.15.3 Crystal growth (owner directive 2026-12-10)
+
+Standing rule for every change. It supplements the mandate in §1.15.1 and
+replaces none of it.
+
+- **Understand first.** Know the component's role in the whole system before
+  changing it, and establish its functional state: what works, for whom.
+- **Grow the existing structure.** No duplicate mechanism, no parallel
+  architecture. Working functions, data and its history, user flows and
+  integrations are kept. Afterwards, prove they were kept and extended.
+- **Limits.** No commercial or functional limit without the owner's approval.
+  A temporary technical limit never becomes a product rule: it states its
+  removal condition and who removes it.
+- **Restore.** Lost or disabled functionality returns inside the one
+  architecture. An unsafe old version is not revived.
+- **Refactor** only for a justified gain, with function, data, flows,
+  integrations, security and user experience kept.
+- A permission already given is not asked for again, and investigating is no
+  reason to stop building.
+
+A PR that removes, disables or limits a function fills "Functional state" in
+the PR template; `product-gate.mjs --protected-paths` checks it.
+
 
 ---
 
@@ -1497,6 +1520,32 @@ tests passing — and CI has **no database**, so 5 of 95 e2e specs run and the
 entire authenticated product has no automated end-to-end proof. 642 of 867
 guard files assert over source text without executing product code. A green
 suite here means less than it looks like.
+
+### 11.1 CURRENT against the owner vision mandate (2026-12-10)
+
+Summary at `main` `80f3d32b3`. "Works" means a recorded production walk; dates
+and evidence are in [`FUNCTION_REGISTER.md`](program/FUNCTION_REGISTER.md), and
+nothing was walked again for this table. A gap here never narrows §1.15.
+
+| Mandate | Built and working | Built, but off, limited or incomplete | Not built |
+|---|---|---|---|
+| III–V Person, journal, Living CV | one account with several roles; journal with photos and review; Living CV and player card; visibility control | history claim by a former worker (#3311: merged, SQL applied, not walked); a journal entry still needs a worker profile (OI-164); learning counted as work (OI-148); voice | linking two sign-ins; whole-life history beyond work; evidence levels 4–5 |
+| VI World map | map, privacy, demand, supply and project layers | other layers; a new object type still needs a code change | person avatars on the map; time layer |
+| VII–VIII AI, agents | chat with confirmations; ChatGPT and Claude connector (MCP); deterministic router | **AI CV reading and message translation: off since the 2026-10-17 move** (below) | user automations; shared agent runtime; agents as participants |
+| IX–X Organizations, projects | people, projects, hours, documents, approvals, reports; agency–client chain | agency candidates on open needs (#3651: merged, SQL applied, not walked); what-if for one person between two projects; forecast; team roles | moving avatars between projects; agency-to-agency |
+| XI Market | jobs, services, goods and rental listings; subcontracting as demand | an organization answering a need (#4050, #4052) | order dispute and rating; housing; partnership and investment as opportunity types |
+| XII Education | institution, cohort, practice, recognition, learning compass | public programme catalogue (design) | recognition of prior learning; future skills; minors |
+| XIII, XV Investment, research centre | — | — | not started |
+| XIV, XVI Market intelligence, international | Swedish and Norwegian vacancies; country pages; six languages; cross-border requirements | Ukrainian and Swedish interface; Eurostat | permits, tenders and investment signals; EURES |
+| XVII Finance | plans, seller and payment chain in code | **live paid checkout: a pilot organization only** (below); person add-ons | — |
+| XVIII Design, mobile | web, PWA, chat home | Android and iOS apps, not in stores; public vision page | project square |
+
+Two temporary limits, neither a product rule (§1.15.3):
+
+| Limit | Cause | Removed when, by whom |
+|---|---|---|
+| Live paid checkout works for a pilot organization only | the Stripe configuration was lost in the 2026-10-17 move from Vercel to the VPS; #2617 (2026-10-21) then restricted billing | the legal, technical and security checks in `AGENTS.md` ("full operation") are evidenced: agents prepare them, the owner activates |
+| AI CV reading and message translation do not run | not working since the same move; Gemini stays off by owner decision, and personal-data egress is not granted | the owner decides the provider and grants egress; agents then reconnect the existing functions |
 
 ---
 

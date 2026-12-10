@@ -364,6 +364,18 @@ describe("owner target architecture — one file, and it stays reconciled", () =
     }
   });
 
+  it("§1.15.3 crystal growth and §11.1 CURRENT exist, and agents are sent to them (owner 2026-12-10)", () => {
+    const s = read(CANONICAL);
+    const rule = s.indexOf("#### 1.15.3 Crystal growth");
+    expect(rule).toBeGreaterThan(s.indexOf("<!-- owner-mandate:end -->"));
+    expect(rule).toBeLessThan(s.indexOf("## 2. THE ELEVEN REDUCTIONS"));
+    // §1.15 points at §11.1 as CURRENT; it must be there, in the STATUS section.
+    expect(s.indexOf("### 11.1 CURRENT")).toBeGreaterThan(s.indexOf("## 11. CURRENT IMPLEMENTATION STATUS"));
+    for (const f of ["CLAUDE.md", "AGENTS.md", "docs/AGENT_CHANGE_RULES.md"]) {
+      expect(read(f), f).toContain("§1.15.3");
+    }
+  });
+
   it("keeps the open owner decisions visible and unresolved by agents", () => {
     const s = read(CANONICAL);
     for (const id of ["PER-11", "ORG-2", "EVID-2", "EVID-6", "MKT-7", "GOV-1"]) {

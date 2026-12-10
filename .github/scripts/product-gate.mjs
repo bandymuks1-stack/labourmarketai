@@ -49,8 +49,14 @@ import {
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import {
+  CAPABILITY_REGISTER_FILE,
+  FUNCTIONAL_STATE_RULE,
+  PLAN_CATALOGUE_FILE,
   PROTECTED_LIST_FILE,
   evaluateProtectedChange,
+  functionalStateBinds,
+  functionalStateProblems,
+  functionalStateSignals,
   matchesPattern,
   ownerApproval,
   parsePrinciplesSection,
@@ -847,6 +853,13 @@ function selfTest() {
       headSha: "a".repeat(40),
       comments: [],
     }).pass],
+    // Removing a function needs the functional state before and after (§1.15.3).
+    ["functional_state_route_removed", functionalStateProblems(
+      functionalStateSignals({ deleted: ["apps/web/app/[locale]/x/page.tsx"] }), "").length === 1],
+    ["functional_state_route_moved_group", functionalStateSignals({
+      deleted: ["apps/web/app/[locale]/x/page.tsx"], added: ["apps/web/app/[locale]/(g)/x/page.tsx"] }).length === 0],
+    ["functional_state_switch_off", functionalStateSignals({
+      switchDiff: "-export const X_ENABLED = true;\n+export const X_ENABLED: boolean = false;" }).length === 1],
     // Only base-branch waivers count (§1.14 P11).
     ["waiver_added_in_pr_ignored", waiversOnBase([{ id: "w", files: ["x"] }], []).length === 0],
     ["waiver_edited_in_pr_ignored", waiversOnBase([{ id: "w", files: ["y"] }], [{ id: "w", files: ["x"] }]).length === 0],
@@ -910,6 +923,33 @@ function readListAt(ref) {
   }
 }
 
+/** Owner directive 2026-12-10 (§1.15.3): the rules are in protected-paths.mjs. */
+function functionalStateGate({ base, head, body, openedAt }) {
+  const range = `${base}...${head}`;
+  const mergeBase = git(["merge-base", base, head]).trim();
+  const list = (filter) => gitNames(["diff", "--no-renames", `--diff-filter=${filter}`, "--name-only", range]);
+  const textAt = (ref, file) => (gitNames(["ls-tree", "--name-only", ref, "--", file]).length ? git(["show", `${ref}:${file}`]) : null);
+  const signals = functionalStateSignals({
+    added: list("A"),
+    deleted: list("D"),
+    switchDiff: git(["diff", "--unified=0", range, "--", "apps/web/lib", "apps/web/app", "apps/web/components"]),
+    registerBefore: textAt(mergeBase, CAPABILITY_REGISTER_FILE),
+    registerAfter: textAt(head, CAPABILITY_REGISTER_FILE),
+    plansBefore: textAt(mergeBase, PLAN_CATALOGUE_FILE),
+    plansAfter: textAt(head, PLAN_CATALOGUE_FILE),
+  });
+  const problems = functionalStateProblems(signals, body);
+  if (problems.length === 0) return [];
+  // The commit that brought the rule to the base: PRs opened earlier are not blocked.
+  const ruleSince = git([
+    "log", "--first-parent", "-m", "--reverse", "--format=%cI", `-S${FUNCTIONAL_STATE_RULE}`, base, "--",
+    ".github/scripts/protected-paths.mjs",
+  ]).split("\n")[0];
+  if (functionalStateBinds({ openedAt, ruleSince })) return problems;
+  for (const p of problems) console.log(`::notice::functional state (PR opened before the rule, not blocking): ${p}`);
+  return [];
+}
+
 function protectedPathsGate() {
   const pr = process.env.PR_NUMBER || "";
   if (!pr) {
@@ -931,6 +971,7 @@ function protectedPathsGate() {
   }
   let body = process.env.PR_BODY || "";
   let comments = [];
+  let openedAt = process.env.PR_CREATED_AT || "";
   if (prJsonFile) {
     let pr;
     try {
@@ -948,6 +989,7 @@ function protectedPathsGate() {
       process.exit(1);
     }
     body = String(pr?.body ?? "");
+    openedAt = String(pr?.created_at ?? "");
   } else {
     try {
       const parsed = JSON.parse(process.env.PR_COMMENTS || "[]");
@@ -1000,11 +1042,22 @@ function protectedPathsGate() {
     const state = v.ownerApproved ? "APPROVED" : `MISSING (${v.ownerApprovalReason})`;
     console.log(`protected-paths: protection mechanism changed — owner approval of ${headSha || "the head"}: ${state}.`);
   }
-  if (v.pass) {
+  let functional;
+  try {
+    functional = functionalStateGate({ base, head, body, openedAt });
+  } catch (e) {
+    functional = [`functional state could not be read from ${base}...${head}: ${e.message} — fail closed`];
+  }
+  for (const p of functional) console.log(`::error::${p}`);
+  if (v.pass && functional.length === 0) {
     console.log("protected-paths: PASS");
     process.exit(0);
   }
   for (const p of v.problems) console.log(`::error::${p}`);
+  if (v.pass) {
+    console.log('protected-paths: BLOCKED — fill the "Functional state" section of the PR description.');
+    process.exit(1);
+  }
   console.log("protected-paths: BLOCKED — fill the Foundational principles (§1.14) section; a protection-mechanism change also waits for the owner's comment `owner-approve <head sha>`.");
   process.exit(1);
 }

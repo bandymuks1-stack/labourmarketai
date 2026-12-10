@@ -65,6 +65,8 @@
 > 26 sections. Read it and place your task inside it. Never narrow a person to a
 > worker, or the product to the current commercial stage.
 >
+> **Crystal growth (2026-12-10):** every change extends the existing structure and keeps what works: its §1.15.3.
+>
 > **TARGET is not STATUS.** Missing code never weakens the target architecture;
 > existing code never silently redefines an owner decision. Current status is a
 > separate section and a separate document.
