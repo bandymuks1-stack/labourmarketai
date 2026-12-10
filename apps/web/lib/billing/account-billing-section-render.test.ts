@@ -67,6 +67,12 @@ vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async (ns: string) => scoped(state.locale, ns)),
   getLocale: vi.fn(async () => state.locale),
 }));
+// The terms are published in these scenarios; the draft case sets it to false.
+const termsPublished = vi.hoisted(() => ({ on: true }));
+vi.mock("@/lib/legal/paid-terms", () => ({
+  isPaidTermsPublished: () => termsPublished.on,
+  paidOrdersOpen: (c: { testMode: boolean }) => c.testMode || termsPublished.on,
+}));
 vi.mock("@/lib/billing/config", () => ({
   getBillingConfig: () => state.config,
   getBillingConfigFor: () => state.config,
@@ -80,6 +86,14 @@ vi.mock("@/lib/billing/effective-entitlements", () => ({
 vi.mock("@/lib/billing/customer-store", () => ({
   findBillingCustomer: vi.fn(async () => ({ status: "absent" })),
 }));
+const portal = vi.hoisted(() => ({ found: false, access: "allowed" }));
+vi.mock("@/lib/billing/portal-customer", () => ({
+  findOrganizationPortalCustomer: vi.fn(async () =>
+    portal.found ? { status: "found", customerId: "cus_payer" } : { status: "absent" },
+  ),
+  portalCustomerAccess: vi.fn(async () => portal.access),
+}));
+vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/lib/billing/billing-subject", () => ({
   resolveBillingSubject: vi.fn(async () => state.subject),
@@ -113,6 +127,40 @@ beforeEach(() => {
     currentPeriodEnd: null,
   };
   state.subject = { ...state.subject, billingAuthority: true };
+});
+
+describe("M6: the portal control follows billing authority, not who paid", () => {
+  const button = (html: string) => html.includes(JSON.parse(readFileSync(join(WEB, "messages", "en.json"), "utf8")).accountBilling.manage.open);
+  it("a billing manager who did not pay sees it; a refused or customer-less one does not", async () => {
+    portal.found = true;
+    portal.access = "allowed";
+    expect(button(await render(null))).toBe(true);
+    portal.access = "refused";
+    expect(button(await render(null))).toBe(false);
+    portal.access = "allowed";
+    state.subject = { ...state.subject, billingAuthority: false };
+    expect(button(await render(null))).toBe(false);
+    portal.found = false;
+  });
+});
+
+describe("M2: armed billing without published terms says why nothing can be ordered", () => {
+  it.each(activeLocales)("%s: a plain sentence for the billing manager, no order button", async (locale) => {
+    state.locale = locale;
+    termsPublished.on = false;
+    try {
+      const html = await render(null);
+      expect(html).toContain('data-testid="account-billing-orders-closed"');
+      expect(html).not.toContain("MISSING:");
+      expect(html).not.toContain('data-testid="account-billing-order"');
+      state.subject = { ...state.subject, billingAuthority: false };
+      expect(await render(null)).not.toContain("account-billing-orders-closed");
+    } finally {
+      termsPublished.on = true;
+    }
+    state.subject = { ...state.subject, billingAuthority: true };
+    expect(await render(null)).not.toContain("account-billing-orders-closed");
+  });
 });
 
 describe("the organization's invoices sit inside the billing section (registry 7.20)", () => {
@@ -194,6 +242,19 @@ describe("the paid return with no row yet", () => {
 });
 
 describe("Paid Services Terms + business buyer before the order (OI-188)", () => {
+  it("LIVE with the terms still a draft: no order button and no link to them (OI-192)", async () => {
+    state.locale = "en";
+    termsPublished.on = false;
+    try {
+      const html = await render(null);
+      expect(html).not.toContain('data-testid="account-billing-order"');
+      expect(html).not.toContain("/legal/terms#");
+      expect(html).not.toContain("MISSING:");
+    } finally {
+      termsPublished.on = true;
+    }
+  });
+
   it("both checkboxes render from the REAL catalog in every active locale, the terms link carries the locale, and the Order button starts disabled", async () => {
     for (const loc of activeLocales) {
       state.locale = loc;
@@ -205,7 +266,7 @@ describe("Paid Services Terms + business buyer before the order (OI-188)", () =>
       }
       expect(html, loc).toContain('data-testid="paid-terms-accept-company_pilot"');
       expect(html, loc).toContain('data-testid="paid-terms-business-company_pilot"');
-      expect(html, loc).toContain(`href="/${loc}/legal/paid-terms"`);
+      expect(html, loc).toContain(`href="/${loc}/legal/terms#paid-services-terms"`);
       expect(html, loc).toMatch(/<button[^>]*disabled=""[^>]*data-testid="test-checkout-company_pilot"/);
       expect(html, loc).not.toContain("MISSING:");
     }

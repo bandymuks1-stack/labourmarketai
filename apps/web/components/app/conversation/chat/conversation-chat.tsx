@@ -61,6 +61,8 @@ import { readStatedProgress, type StatedProgress } from "@/lib/conversation/prog
 import { loadAgencyBridgeForChat } from "@/lib/conversation/agency-workspace";
 import { isOpenNeedConnection } from "@/lib/agency/bridge-model";
 import { loadClientOffersForChat } from "@/lib/conversation/client-offers";
+import { loadOfferTermsAction } from "@/lib/company/team-offer-actions";
+import { acceptStep } from "@/lib/market/team-offer-model";
 import { openTeamOfferThreadForChat } from "@/lib/company/team-offer-conversation";
 import { TeamDemandOfferForm } from "@/components/app/team-demand-offer-form";
 import { listDiscoverableOfferings } from "@/lib/marketplace/service-requests";
@@ -1107,6 +1109,7 @@ export function ConversationChat({
    * invented one.
    */
   const t = useTranslations("conversation.chat");
+  const tOfferTerms = useTranslations("teamDemandOffer.terms");
   const tSummary = useTranslations("conversation.summary");
   /** V9 value-intent: slug → localized work-type label for honest readbacks
    *  and demand-form prefill (the ONE taxonomy label map, not a new list). */
@@ -3529,10 +3532,51 @@ export function ConversationChat({
   /** The receiver's answer to a brigade / company offer — the same confirmed
    *  canonical action as the scouting page's buttons (2026-10-11). */
   const runTeamOfferDecision = useCallback(
-    (offerId: string, decision: "accepted" | "declined") => {
+    async (offerId: string, decision: "accepted" | "declined", shownVersion?: number): Promise<void> => {
       setTyping(true);
-      const input = { offerId, decision };
-      prepareConfirmationAction("company.respond-team-offer", input)
+      // Nobody agrees to terms they have not seen: open terms are shown first,
+      // and the answer then carries exactly the version that was shown.
+      let expectedVersion: number | null = null;
+      if (decision === "accepted") {
+        const terms = await loadOfferTermsAction({ offerId }).catch(() => ({ status: "error" as const }));
+        if (terms.status !== "ok") {
+          setTyping(false);
+          assistant(tOfferTerms("unavailable"));
+          return;
+        }
+        const step = acceptStep(terms.versions, shownVersion);
+        if (step.kind !== "send") {
+          setTyping(false);
+          const v = terms.versions.find((x) => x.status === "proposed")!;
+          const row = (label: string, value: string | number | null) => (value === null ? [] : [`• ${label}: ${value}`]);
+          assistant(
+            [
+              v.mine ? tOfferTerms("byYou") : tOfferTerms("byOther"),
+              ...row(tOfferTerms("capacity"), v.capacity),
+              ...row(tOfferTerms("rate"), v.rateText),
+              ...row(tOfferTerms("start"), v.startDate),
+              ...row(tOfferTerms("end"), v.endDate),
+              ...row(tOfferTerms("place"), v.placeText),
+              ...row(tOfferTerms("scope"), v.scopeText),
+              ...row(tOfferTerms("conditions"), v.conditionsText),
+              ...(v.mine ? [] : [tOfferTerms("agreeNote")]),
+            ].join("\n"),
+            [
+              ...(step.kind === "show"
+                ? [
+                    { id: `team-offer-agree:${offerId}:${step.version}`, label: tOfferTerms("agree", { version: step.version }) },
+                    { id: `team-offer-decline:${offerId}`, label: labels.chipOfferDecline },
+                  ]
+                : []),
+              { id: `team-offer-thread:${offerId}`, label: labels.chipTeamOfferThread },
+            ],
+          );
+          return;
+        }
+        expectedVersion = step.expectedVersion;
+      }
+      const input = { offerId, decision, ...(expectedVersion === null ? {} : { expectedVersion }) };
+      return prepareConfirmationAction("company.respond-team-offer", input)
         .then((prep) => {
           if (!prep.ok) {
             setTyping(false);
@@ -3559,7 +3603,7 @@ export function ConversationChat({
           assistant(labels.offerDecisionFailed);
         });
     },
-    [assistant, locale, labels.teamOfferAgreed, labels.teamOfferDeclined, labels.offerDecisionFailed, labels.chipTeamOfferThread, labels.chipCandidates, expectedWorkspaceId, answeredStaleContext],
+    [assistant, locale, tOfferTerms, labels.chipOfferDecline, labels.teamOfferAgreed, labels.teamOfferDeclined, labels.offerDecisionFailed, labels.chipTeamOfferThread, labels.chipCandidates, expectedWorkspaceId, answeredStaleContext],
   );
 
   /**
@@ -6233,9 +6277,11 @@ export function ConversationChat({
             // A brigade / company offer: the chip carries the offer id only;
             // the RPC re-checks that the caller receives the need.
             user(chip.label);
-            runTeamOfferDecision(
-              chip.id.slice(chip.id.indexOf(":") + 1),
+            const [, offerId, version] = chip.id.split(":");
+            void runTeamOfferDecision(
+              offerId,
               chip.id.startsWith("team-offer-agree:") ? "accepted" : "declined",
+              version ? Number(version) : undefined,
             );
           } else if (chip.id.startsWith("team-offer-thread:")) {
             // The negotiation thread of one offer — the same server gate as

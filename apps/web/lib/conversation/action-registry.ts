@@ -761,6 +761,103 @@ export const CONVERSATION_ACTIONS: readonly ConversationActionDescriptor[] = [
     advancedRoute: "/dashboard/company/scouting",
     handler: { kind: "server_action", ref: "respondToTeamOfferAction" },
   },
+  {
+    /**
+     * OI-195 (owner 2026-12-09): the SUPPLY side. The active organization
+     * (any type the database admits: company / agency, no agency role
+     * required) offers ITSELF against another organization's open need —
+     * the same `offerTeamToDemandAction` the "What we offer" page and the
+     * People door post (`offer_team_to_demand_v1`, offer_kind
+     * 'organization'). Token-confirmed; the need owner then answers with
+     * `company.respond-team-offer`.
+     */
+    id: "company.offer-organization",
+    subject: "company",
+    allowedRoles: ["company", "agency"],
+    labelKey: "conversation.actions.company.offerOrganization.label",
+    descriptionKey: "conversation.actions.company.offerOrganization.description",
+    confirmation: "important_write",
+    precondition: "has_company",
+    migrationSensitive: true,
+    telemetryEvent: E.companyDemandActionClicked,
+    advancedRoute: "/dashboard/services",
+    handler: { kind: "server_action", ref: "offerTeamToDemandAction" },
+  },
+  {
+    /**
+     * OI-195: the next VERSION of one offer's terms, by either party — the
+     * same `proposeOfferTermsAction` the offer's terms box posts
+     * (`propose_team_demand_offer_terms_v1`; the database decides who is a
+     * party and which side). Agreeing stays `company.respond-team-offer`.
+     */
+    id: "company.propose-offer-terms",
+    subject: "company",
+    allowedRoles: ["company", "agency"],
+    labelKey: "conversation.actions.company.proposeOfferTerms.label",
+    descriptionKey: "conversation.actions.company.proposeOfferTerms.description",
+    confirmation: "important_write",
+    precondition: "has_company",
+    migrationSensitive: true,
+    telemetryEvent: E.companyDemandActionClicked,
+    advancedRoute: "/dashboard/services",
+    handler: { kind: "server_action", ref: "proposeOfferTermsAction" },
+  },
+  {
+    // OI-195: the supplier takes back its own offer.
+    id: "company.withdraw-team-offer",
+    subject: "company",
+    allowedRoles: ["company", "agency"],
+    labelKey: "conversation.actions.company.withdrawTeamOffer.label",
+    descriptionKey: "conversation.actions.company.withdrawTeamOffer.description",
+    confirmation: "important_write",
+    precondition: "has_company",
+    migrationSensitive: true,
+    telemetryEvent: E.companyDemandActionClicked,
+    advancedRoute: "/dashboard/services",
+    handler: { kind: "server_action", ref: "withdrawTeamOfferAction" },
+  },
+  {
+    // OI-195: either party confirms the terms version it has read.
+    id: "company.confirm-offer-terms",
+    subject: "company",
+    allowedRoles: ["company", "agency"],
+    labelKey: "conversation.actions.company.confirmOfferTerms.label",
+    descriptionKey: "conversation.actions.company.confirmOfferTerms.description",
+    confirmation: "important_write",
+    precondition: "has_company",
+    migrationSensitive: true,
+    telemetryEvent: E.companyDemandActionClicked,
+    advancedRoute: "/dashboard/company/scouting",
+    handler: { kind: "server_action", ref: "confirmOfferTermsAction" },
+  },
+  {
+    // OI-195: the supplier names which of its own crews does the work.
+    id: "company.name-offer-crew",
+    subject: "company",
+    allowedRoles: ["company", "agency"],
+    labelKey: "conversation.actions.company.nameOfferCrew.label",
+    descriptionKey: "conversation.actions.company.nameOfferCrew.description",
+    confirmation: "important_write",
+    precondition: "has_company",
+    migrationSensitive: true,
+    telemetryEvent: E.companyDemandActionClicked,
+    advancedRoute: "/dashboard/services",
+    handler: { kind: "server_action", ref: "nameOfferUnitAction" },
+  },
+  {
+    // OI-195: the client puts the named crew on one of its projects.
+    id: "company.start-offer-work",
+    subject: "company",
+    allowedRoles: ["company", "agency"],
+    labelKey: "conversation.actions.company.startOfferWork.label",
+    descriptionKey: "conversation.actions.company.startOfferWork.description",
+    confirmation: "important_write",
+    precondition: "has_company",
+    migrationSensitive: true,
+    telemetryEvent: E.companyDemandActionClicked,
+    advancedRoute: "/dashboard/company/scouting",
+    handler: { kind: "server_action", ref: "startWorkFromOfferAction" },
+  },
   // The CLIENT's other two bridge edges (2026-09-19). Same canonical actions
   // the partners page posts; same RPC authority (owns_company of the client
   // side + the invited e-mail = the caller's own for the accept).

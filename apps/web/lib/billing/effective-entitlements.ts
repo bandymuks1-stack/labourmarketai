@@ -23,6 +23,8 @@ import { readDisputeHold } from "@/lib/billing/dispute-state";
  * their real (test) subscription / manual override into an EntitlementContext.
  * Degrades to free/permissive when the billing tables are absent (PR2 pending)
  * or billing is disabled — the existing pilot is never retroactively locked.
+ * A FAILED subscription read is `unknown`: no limit is enforced on it and no
+ * paid plan is claimed.
  */
 
 const RELATION_ABSENT = "42P01";
@@ -155,6 +157,9 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
   let currentPeriodEnd: string | null = null;
   let manualOverridePlanKey: string | null = null;
   let disputeHold: "open" | "lost_unpaid" | null = null;
+  // The subscription could not be read: UNKNOWN, never free (owner rule: a
+  // payer does not lose the plan to a technical read failure).
+  let subscriptionReadFailed = false;
   // The service-role reader of an ORGANIZATION subject (set below); the
   // dispute records are admin-read only and are read through it.
   let orgReader: SupabaseClient | null = null;
@@ -270,7 +275,19 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
       }
     }
   } else if (error.code !== RELATION_ABSENT) {
-    // a non-absent error → stay free/permissive, never throw into a page
+    // Never throw into a page; never call it free. No id is logged.
+    subscriptionReadFailed = true;
+  }
+  // The service-role reader was unavailable: the user client sees only the
+  // payer's own rows, so "no rows" is not an answer about the organization.
+  if (!error && actsForOrganization && !orgReader && (subs ?? []).length === 0) {
+    subscriptionReadFailed = true;
+  }
+  if (subscriptionReadFailed && billingActive) {
+    console.error("[billing/entitlements] subscription unreadable; plan unknown, limits not enforced on this read", {
+      code: error?.code ?? "service_reader_unavailable",
+      subject: subject?.type ?? null,
+    });
   }
 
   const ctx = resolveEntitlements({
@@ -280,6 +297,7 @@ export async function getEffectiveEntitlements(caller?: EntitlementCaller): Prom
     subscriptionPlanKey,
     subscriptionStatus,
     manualOverridePlanKey,
+    subscriptionReadFailed,
     // The PROVEN organization subject, never a client value (owner 2026-11-15).
     vip: actsForOrganization && isVipOrganization(subject?.id),
   });

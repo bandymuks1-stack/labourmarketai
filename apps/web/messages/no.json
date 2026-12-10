@@ -24,7 +24,8 @@
     "interestWaiting": "{count, plural, one {# person venter på svar} other {# personer venter på svar}}",
     "untitledInquiry": "Forespørsel uten tittel",
     "supplyHeading": "Kapasitet du har tilbudt",
-    "supplyNote": "Dette er personer du har fortalt markedet at du HAR, ikke personer du søker etter. De er lagret og synlige for deg. Arbeidsgivere kan ennå ikke søke i tilbudt kapasitet, så ingen har tatt kontakt om disse.",
+    "supplyNote": "Dette er personer du har fortalt markedet at du HAR, ikke personer du søker etter. Når det er sendt, ser arbeidsgivere type arbeid, land, antall personer og tidspunkt, men ikke navnet ditt, så de kan ikke kontakte deg der. Åpne behovstavlen for å tilby organisasjonen din til et konkret behov.",
+    "supplyBoardDoor": "Åpne behov du kan gi tilbud på",
     "capacityNeeded": "{count} trengs",
     "capacityInterested": "{count} interesserte"
   },
@@ -409,6 +410,11 @@
         "event_team_offer_answered": "Teamets tilbud er besvart",
         "event_team_offer_answered_accepted": "Teamets tilbud er akseptert",
         "event_team_offer_answered_declined": "Teamets tilbud er avslått",
+        "event_team_offer_terms_proposed": "Det er foreslått nye vilkår for et tilbud",
+        "event_team_offer_terms_confirmed": "Den andre parten har bekreftet vilkårene for et tilbud",
+        "event_team_offer_terms_agreed": "Begge parter har bekreftet vilkårene for et tilbud",
+        "event_team_offer_crew_changed": "Laget i et tilbud er endret. Bekreft vilkårene på nytt",
+        "event_team_offer_withdrawn": "Et tilbud på ditt behov er trukket tilbake",
         "event_candidate_offer_received": "Et byrå har foreslått en kandidat til behovet ditt",
         "event_candidate_offer_answered": "Kandidaten du foreslo er besvart",
         "event_candidate_offer_answered_accepted": "Kandidaten du foreslo er akseptert",
@@ -1859,7 +1865,7 @@
     "proofEmpty": "Ingen bekreftede oppføringer ennå.",
     "generatedAt": "Generert",
     "verifyNote": "Bekreftelser kan kontrolleres på plattformen.",
-    "notWorker": "CV-eksport er tilgjengelig for arbeiderprofiler — den bygges av arbeidsjournalen og bekreftede ferdigheter.",
+    "notWorker": "Dine personlige opplysninger kunne ikke åpnes, så CV-en kan ikke vises akkurat nå. Prøv igjen senere, eller skriv til support hvis ingenting endrer seg.",
     "unavailable": "[EN] Your CV could not be read right now. Try again in a moment.",
     "claimFromJournal": "[EN] from work journal",
     "blocks": {
@@ -2670,6 +2676,7 @@
     "open": "Åpne i Waze"
   },
   "accountBilling": {
+    "ordersClosed": "Nye betalte bestillinger og planbytter er ikke åpne ennå: vilkårene for betalte tjenester er ikke publisert. Ingenting belastes.",
     "invoices": {
       "title": "Fakturaer",
       "billingOff": "Fakturaer vises ikke når betalinger er slått av for denne organisasjonen.",
@@ -4668,7 +4675,7 @@
       "loading": "[EN] Loading…",
       "noContext": "[EN] To log work time you first need a work context (an organization or project). Set one up and come back.",
       "noContextCta": "[EN] Set up a work context",
-      "noWorker": "[EN] No worker profile found. Enable the worker role in account settings.",
+      "noWorker": "Dine personlige opplysninger kunne ikke åpnes, så arbeid kan ikke registreres akkurat nå. Prøv igjen senere, eller skriv til support hvis ingenting endrer seg.",
       "notAuthed": "[EN] Session ended. Please sign in again.",
       "labelDate": "[EN] Date",
       "labelTime": "[EN] Time",
@@ -5659,11 +5666,11 @@
   },
   "profileIdentityNotice": {
     "title": "[EN] This is your person profile",
-    "bodySectionsEmpty": "[EN] Your account currently has an organisation identity only — the person identity has not been added. The person sections below (CV, availability and work preferences, languages, education, achievements, trust signals) belong to this page but are empty, because there is no person data yet. Nothing is filled in automatically.",
-    "bodySectionsHidden": "[EN] Your account currently has an organisation identity only — a person identity does not exist yet. Person sections (CV, availability and work preferences, languages, education, achievements, trust signals) are not shown because there is no person data to show. Nothing is hidden by mistake and nothing was lost.",
+    "bodySectionsEmpty": "Denne siden er din, uansett hvilken rolle kontoen har. Du kan føre din egen arbeidsjournal og din egen CV uten å legge til arbeidstakerrollen. Deler du ikke har fylt ut, forblir tomme. Arbeidsgivere som søker folk, finner ikke profilen din med mindre du selv slår det på.",
+    "bodySectionsHidden": "Denne siden er din, uansett hvilken rolle kontoen har, men dine personlige opplysninger kunne ikke åpnes. Derfor vises ikke arbeidsjournalen og CV-en akkurat nå. Prøv igjen senere, eller skriv til support hvis ingenting endrer seg.",
     "companyProfileHint": "[EN] Your organisation's details live in the company profile.",
     "companyProfileLink": "[EN] Open company profile",
-    "addIdentityHint": "[EN] To also work as a person, add the person identity in the role switcher at the top of the page. Nothing is created or filled in for you automatically."
+    "addIdentityHint": "Legg til arbeidstakerrollen bare hvis du også vil søke arbeid her. Det gjør du i rollevelgeren øverst på siden."
   },
   "approvals": {
     "title": "Godkjenninger",
@@ -6801,6 +6808,14 @@
       "not_found": "[EN] Not found.",
       "limit_reached": "[EN] There is too much here already.",
       "error": "[EN] Something went wrong. Nothing was saved."
+    },
+    "skills": {
+      "supports": "[EN] Skill this course supports: {skills}",
+      "note": "[EN] A suggestion from a finished course, not a confirmed skill. You decide whether to add it.",
+      "managerNote": "[EN] A suggestion from a finished course, not a confirmed skill.",
+      "openMine": "[EN] Open my skills",
+      "choose": "[EN] Skill this course supports",
+      "link": "[EN] Link skill"
     }
   },
   "developmentReviews": {
