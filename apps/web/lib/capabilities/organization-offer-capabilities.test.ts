@@ -206,7 +206,15 @@ describe("OI-195 family — registered on the live path, nothing parallel", () =
 
 describe("open_needs.list", () => {
   it("lists the live board for the ACTIVE organization, as what-is-needed only", async () => {
-    listOfferableDemand.mockResolvedValue({ status: "ok", rows: [parseOfferableDemand(RAW_NEED)] });
+    listOfferableDemand.mockResolvedValue({
+      status: "ok",
+      rows: [parseOfferableDemand({
+        ...RAW_NEED,
+        opportunity_type: "subcontract",
+        target_supply: "team",
+        engagement_form: "company_subcontract",
+      })],
+    });
     const r = await inScope(() => runCapability("open_needs.list", bearer, {}));
     expect(listOfferableDemand).toHaveBeenCalledWith("org-1");
     expect(r.ok).toBe(true);
@@ -215,6 +223,9 @@ describe("open_needs.list", () => {
       {
         requestId: REQUEST,
         roleOrWorkType: "tiler",
+        opportunityType: "subcontract",
+        targetSupply: "team",
+        engagementForm: "company_subcontract",
         country: "NL",
         teamSize: 4,
         start: "next_month",
@@ -387,16 +398,30 @@ describe("a construction-type organization with NO agency role can list and offe
 });
 
 describe("pure projections", () => {
+  it.each([
+    RAW_NEED,
+    { ...RAW_NEED, opportunity_type: "unknown", target_supply: "unknown", engagement_form: "unknown" },
+  ])("keeps unavailable or unknown need classifications null", (raw) => {
+    expect(projectOpenNeed(parseOfferableDemand(raw)!)).toMatchObject({
+      opportunityType: null,
+      targetSupply: null,
+      engagementForm: null,
+    });
+  });
+
   it("project only the closed list of fields", () => {
     expect(Object.keys(projectOpenNeed(parseOfferableDemand(RAW_NEED)!)).sort()).toEqual(
       [
         "country",
         "duration",
+        "engagementForm",
         "languageRequirement",
+        "opportunityType",
         "requestId",
         "roleOrWorkType",
         "skills",
         "start",
+        "targetSupply",
         "teamSize",
         "tools",
         "yourOpenOfferId",
