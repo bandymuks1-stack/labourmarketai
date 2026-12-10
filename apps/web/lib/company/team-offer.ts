@@ -11,6 +11,7 @@ import {
   resolveTeamOfferCounterpart,
 } from "@/lib/notifications/event-emitters";
 
+import { announceOfferChange } from "./offer-change-notice";
 import type { MatchNeed } from "@/lib/market/match-v1";
 import { matchTeamToNeed } from "@/lib/market/match-team-v1";
 import {
@@ -170,6 +171,10 @@ export async function loadOfferProgress(offerId: string): Promise<ReadResult<Off
   return readRows("team_demand_offer_progress_v1", { p_offer_id: offerId }, parseOfferProgress);
 }
 
+/** A step that can truly happen again on the same version (confirm, crew
+ *  change, confirm): the database says when it did, so each is its own notice. */
+const freshFact = () => Date.now().toString(36);
+
 const MISSING_FN = new Set(["42883", "PGRST202"]);
 const missingFn = (error: unknown) => MISSING_FN.has(((error as { code?: string } | null)?.code) ?? "");
 
@@ -188,7 +193,11 @@ export async function confirmOfferTerms(
   if (error) return { status: offerRefusalOf(error) };
   const d = (data ?? {}) as { outcome?: unknown; version?: unknown };
   const outcome = d.outcome === "agreed" || d.outcome === "already_confirmed" ? d.outcome : d.outcome === "confirmed" ? "confirmed" : null;
-  return outcome && typeof d.version === "number" ? { status: "ok", outcome, version: d.version } : { status: "error" };
+  if (!outcome || typeof d.version !== "number") return { status: "error" };
+  if (outcome !== "already_confirmed") {
+    await announceOfferChange(ctx, offerId, outcome === "agreed" ? "terms_agreed" : "terms_confirmed", d.version, freshFact());
+  }
+  return { status: "ok", outcome, version: d.version };
 }
 
 /** The supplier names the crew (one of its own brigades) a company offer works with. */
@@ -205,6 +214,10 @@ export async function nameOfferUnit(
   if (error) return { status: offerRefusalOf(error) };
   const d = data as { outcome?: unknown; confirmations_cleared?: unknown } | null;
   const outcome = d?.outcome;
+  // Both confirmations are gone: the other side must hear it has to confirm again.
+  if (outcome === "named" && d?.confirmations_cleared === true) {
+    await announceOfferChange(ctx, offerId, "crew_changed", null, freshFact());
+  }
   return outcome === "named" || outcome === "unchanged"
     ? { status: "ok", outcome, confirmationsCleared: d?.confirmations_cleared === true }
     : { status: "error" };
@@ -344,7 +357,9 @@ export async function withdrawTeamOffer(
   if (!ctx) return { status: "not_authed" };
   const { data, error } = await asAny(ctx.supabase).rpc("withdraw_team_demand_offer_v1", { p_offer_id: offerId });
   if (error) return { status: offerRefusalOf(error) };
-  return { status: "ok", outcome: data === "already_withdrawn" ? "already_withdrawn" : "withdrawn" };
+  const outcome = data === "already_withdrawn" ? "already_withdrawn" : "withdrawn";
+  if (outcome === "withdrawn") await announceOfferChange(ctx, offerId, "withdrawn", null);
+  return { status: "ok", outcome };
 }
 
 export async function respondToTeamOffer(input: {
@@ -418,6 +433,7 @@ export async function handOffTeamOffer(input: {
 export async function proposeOfferTerms(
   offerId: string,
   terms: OfferTermsInput,
+  opts: { readonly announce?: boolean } = {},
 ): Promise<TeamOfferWriteResult<{ version: number }>> {
   const ctx = await authed();
   if (!ctx) return { status: "not_authed" };
@@ -440,7 +456,9 @@ export async function proposeOfferTerms(
   }
   if (error) return { status: offerRefusalOf(error) };
   const version = data && typeof data === "object" ? (data as { version?: unknown }).version : null;
-  return typeof version === "number" ? { status: "ok", version } : { status: "error" };
+  if (typeof version !== "number") return { status: "error" };
+  if (opts.announce !== false) await announceOfferChange(ctx, offerId, "terms_proposed", version);
+  return { status: "ok", version };
 }
 
 // ── Agency candidates on an open need (20261209233000) ────────────────────

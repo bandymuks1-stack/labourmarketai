@@ -230,6 +230,18 @@ describe("1. TRAINING — evidence never fabricates competence", () => {
     );
   });
 
+  it("the skill link is written AND read, and is shown only as a suggestion", () => {
+    expect(trainingUi).toContain("action={linkTrainingSkillAction}");
+    expect(trainingReads).toContain('.from("training_skill_links")');
+    expect(trainingUi).toMatch(/linkedSkills\.has\(a\.id\)[\s\S]{0,500}t\("skills\.note"\)/);
+    expect(trainingUi).toMatch(/training-managed-skills[\s\S]{0,400}t\("skills\.managerNote"\)/);
+    // Offered only for a finished course with a certificate (the RPC's own rule).
+    expect(trainingUi).toMatch(/a\.completedAt !== null &&\s*a\.certificateDocumentFileId !== null/);
+    const en = JSON.parse(readFileSync(join(WEB, "messages/en.json"), "utf8"));
+    expect(en.training.skills.note).toMatch(/suggestion/);
+    expect(en.training.skills.note).toMatch(/not a confirmed skill/);
+  });
+
   it("the acknowledgement mechanism is the document engine's, not a second one", () => {
     // No ack table, no ack command anywhere in this module.
     expect(sqlTraining).not.toMatch(/create table if not exists public\.\w*acknowledge/i);

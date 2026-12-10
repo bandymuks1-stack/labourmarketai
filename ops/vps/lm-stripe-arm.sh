@@ -12,7 +12,7 @@
 #
 # KEEP WHAT IS THERE (owner 2026-10-21): at every prompt, Enter keeps the value already in
 # /root/lm-prod/env when it is valid for the mode being armed (secret key prefix; webhook
-# secret and price only when STRIPE_MODE already equals that mode, because neither carries
+# secret and prices only when STRIPE_MODE already equals that mode, because neither carries
 # its mode in its own text). Nothing is re-typed, nothing new is created in Stripe.
 #
 # SNAPSHOT + RESTORE: every arm/off run first copies the whole env file to
@@ -34,7 +34,11 @@ BIN="$(cd "$(dirname "$0")" && pwd)"
 SET="$BIN/lm-env-set.sh"
 MODE="${1:?usage: lm-stripe-arm.sh test|live|off|pilot-pass-off|restore [FILE]}"
 [ -f "$SET" ] || { echo "STOP: $SET missing"; exit 1; }
-grep -q BILLING_PILOT_ORGANIZATION_IDS "$SET" || { echo "STOP: $SET is older than the pilot validation; update it first"; exit 1; }
+# Only arming needs the newer validations; switching off and restoring must always work.
+case "$MODE" in test|live)
+  grep -q STRIPE_PRICE_COMPANY_PREMIUM "$SET" || { echo "STOP: $SET is older than the BUSINESS / PREMIUM price validation; update it first"; exit 1; }
+  grep -q BILLING_PILOT_ORGANIZATION_IDS "$SET" || { echo "STOP: $SET is older than the pilot validation; update it first"; exit 1; }
+;; esac
 
 ENVF=/root/lm-prod/env
 put() { printf '%s' "$2" | sh "$SET" "$1"; }
@@ -68,6 +72,25 @@ echo "snapshot: $SNAP (undo: sh $BIN/lm-stripe-arm.sh restore $SNAP)" >&2
 OLDMODE=$(cur STRIPE_MODE)
 secret() { # $1 prompt → the value on stdout; echo off while typing
   printf '%s: ' "$1" >&2; stty -echo; IFS= read -r v; stty echo; printf '\n' >&2; printf '%s' "$v"
+}
+
+# $1 plan  $2 EUR  $3 variable → the price id on stdout, empty = the plan stays unsold. Enter keeps
+# the current id only when STRIPE_MODE already equals the mode being armed (a price id does not
+# carry its mode), otherwise it leaves the plan unset.
+optional_price() {
+  KEEP=""; [ "$OLDMODE" != "$MODE" ] || KEEP=$(cur "$3")
+  printf 'Stripe %s price id of %s EUR %s/month, VAT excluded (price_...; Enter %s): ' "$MODE" "$1" "$2" \
+    "$([ -n "$KEEP" ] && echo 'keeps the current one' || echo 'leaves the plan not sold')" >&2
+  IFS= read -r v || v=""
+  [ -n "$v" ] || v="$KEEP"
+  case "$v" in ""|price_*) printf '%s' "$v";; *) return 1;; esac
+}
+# Write a price slot, or remove a leftover one (for example the other mode's id).
+put_optional() {
+  if [ -z "$2" ]; then
+    if grep -q "^$1=" "$ENVF"; then sh "$SET" "$1" --unset; fi
+  elif [ "$2" = "$(cur "$1")" ]; then echo "$1: kept"
+  else put "$1" "$2"; fi
 }
 
 case "$MODE" in
@@ -106,18 +129,27 @@ case "$MODE" in
       WH=$(cur STRIPE_WEBHOOK_SECRET); KEPT_WH=1
     else KEPT_WH=0; fi
     case "$WH" in "$WPFX"*) ;; *) echo "STOP: no valid webhook signing secret ($WPFX...)"; exit 1;; esac
-    printf 'Stripe %s price id of ORGANIZATION EUR 99/month (price_...; Enter keeps the current one): ' "$MODE" >&2
+    printf 'Stripe %s price id of START EUR 95/month, VAT excluded (price_...; Enter keeps the current one): ' "$MODE" >&2
     IFS= read -r PRICE
     if [ -z "$PRICE" ]; then
       [ "$OLDMODE" = "$MODE" ] || { echo "STOP: the current price was set for STRIPE_MODE=${OLDMODE:-unset}, not $MODE; type the $MODE one"; exit 1; }
       PRICE=$(cur STRIPE_PRICE_COMPANY_PILOT); KEPT_PRICE=1
     else KEPT_PRICE=0; fi
     case "$PRICE" in price_*) ;; *) echo "STOP: no valid price id (price_...)"; exit 1;; esac
+    # BUSINESS / PREMIUM are optional: an empty slot means the plan is not sold yet.
+    BUSINESS=$(optional_price BUSINESS 495 STRIPE_PRICE_COMPANY_BUSINESS) || { echo "STOP: no valid BUSINESS price id (price_...)"; exit 1; }
+    PREMIUM=$(optional_price PREMIUM 995 STRIPE_PRICE_COMPANY_PREMIUM) || { echo "STOP: no valid PREMIUM price id (price_...)"; exit 1; }
+    # Two plans on one price would charge one of them the other's figure.
+    for PAIR in "$PRICE:$BUSINESS" "$PRICE:$PREMIUM" "$BUSINESS:$PREMIUM"; do
+      case "$PAIR" in :*) ;; *) [ "${PAIR%%:*}" != "${PAIR#*:}" ] || { echo "STOP: two plans have the same price id"; exit 1; };; esac
+    done
     # 1. the pilot first: from here on, nobody else can ever see billing
     put BILLING_PILOT_ORGANIZATION_IDS "$PILOT"
     [ "$KEPT_SK" = 1 ] && echo "STRIPE_SECRET_KEY: kept" || put STRIPE_SECRET_KEY "$SK"
     [ "$KEPT_WH" = 1 ] && echo "STRIPE_WEBHOOK_SECRET: kept" || put STRIPE_WEBHOOK_SECRET "$WH"
     [ "$KEPT_PRICE" = 1 ] && echo "STRIPE_PRICE_COMPANY_PILOT: kept" || put STRIPE_PRICE_COMPANY_PILOT "$PRICE"
+    put_optional STRIPE_PRICE_COMPANY_BUSINESS "$BUSINESS"
+    put_optional STRIPE_PRICE_COMPANY_PREMIUM "$PREMIUM"
     SK=""; WH=""
     put BILLING_PROVIDER stripe
     # Owner 2026-10-21: the first paying customer pays from day one (no automatic

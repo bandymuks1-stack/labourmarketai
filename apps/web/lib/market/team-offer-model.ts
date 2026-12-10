@@ -463,6 +463,45 @@ export function answerableTerms(versions: readonly OfferTermsVersion[]): OfferTe
   return open && !open.mine ? open : null;
 }
 
+/** What the main "agree" button does, given the freshly read versions and the
+ *  version the person has ON SCREEN (undefined = the terms were never opened).
+ *  Nobody agrees to terms they have not seen: an unseen version of the other
+ *  side is shown first; the person's own open version waits for the other side. */
+export type AcceptStep =
+  | { readonly kind: "send"; readonly expectedVersion: number | null }
+  | { readonly kind: "show"; readonly version: number }
+  | { readonly kind: "await" };
+
+export function acceptStep(versions: readonly OfferTermsVersion[], shownVersion: number | null | undefined): AcceptStep {
+  const open = versions.find((v) => v.status === "proposed");
+  if (!open) return { kind: "send", expectedVersion: null };
+  if (open.mine) return { kind: "await" };
+  return shownVersion === open.version
+    ? { kind: "send", expectedVersion: open.version }
+    : { kind: "show", version: open.version };
+}
+
+/** One version of an offer's terms: the side that wrote it, never a person. */
+export function projectTermsVersion(v: OfferTermsVersion) {
+  return {
+    version: v.version,
+    proposedBy: v.proposedSide,
+    yours: v.mine,
+    status: v.status,
+    capacity: v.capacity,
+    rateText: v.rateText,
+    startDate: v.startDate,
+    endDate: v.endDate,
+    scopeText: v.scopeText,
+    conditionsText: v.conditionsText,
+    placeText: v.placeText,
+    supplierConfirmed: v.supplierConfirmed,
+    receiverConfirmed: v.receiverConfirmed,
+    createdAt: v.createdAt,
+    decidedAt: v.decidedAt,
+  };
+}
+
 export interface OfferTermsInput {
   readonly capacity: number | null;
   readonly rateText: string | null;
@@ -534,6 +573,12 @@ export function parseOfferProgress(raw: unknown): OfferProgress | null {
     receiverConfirmed: raw.receiver_confirmed === true,
     agreed: raw.agreed === true,
   };
+}
+
+/** The crew as a party sees it (name and size). A confirmation carries it, so
+ *  it cannot land on a crew that changed after it was shown. */
+export function offerCrewToken(p: Pick<OfferProgress, "unitNamed" | "unitName" | "unitMemberCount">): string {
+  return p.unitNamed ? `crew:${p.unitMemberCount}:${p.unitName ?? "-"}` : "crew:none";
 }
 
 /** What a company offer still needs before the client can start the work. */

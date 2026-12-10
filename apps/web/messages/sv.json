@@ -2053,7 +2053,8 @@
     "interestWaiting": "{count, plural, one {# person väntar på svar} other {# personer väntar på svar}}",
     "untitledInquiry": "Förfrågan utan titel",
     "supplyHeading": "Kapacitet du har erbjudit",
-    "supplyNote": "Det här är personer som du har sagt till marknaden att du HAR, inte personer du har efterfrågat. De är sparade och synliga för dig här. Arbetsgivare kan ännu inte söka bland erbjuden kapacitet, så ingen har kontaktats om dessa.",
+    "supplyNote": "Det här är personer som du har sagt till marknaden att du HAR, inte personer du har efterfrågat. När det är skickat ser arbetsgivare typ av arbete, land, antal personer och tid, men inte ert namn, så de kan inte kontakta er där. Öppna förfrågningstavlan för att erbjuda er organisation till en konkret förfrågan.",
+    "supplyBoardDoor": "Förfrågningar som ni kan lämna erbjudande på",
     "capacityNeeded": "{count} behövs",
     "capacityInterested": "{count} intresserade"
   },
@@ -3717,11 +3718,11 @@
   },
   "profileIdentityNotice": {
     "title": "Det här är din personprofil",
-    "bodySectionsEmpty": "Ditt konto har för närvarande bara en organisationsidentitet – personidentiteten har inte lagts till. Personavsnitten nedan (CV, tillgänglighet och arbetspreferenser, språk, utbildning, prestationer, förtroendesignaler) hör till den här sidan men är tomma, eftersom det ännu inte finns några personuppgifter. Inget fylls i automatiskt.",
-    "bodySectionsHidden": "Ditt konto har för närvarande bara en organisationsidentitet – någon personidentitet finns inte ännu. Personavsnitt (CV, tillgänglighet och arbetspreferenser, språk, utbildning, prestationer, förtroendesignaler) visas inte eftersom det inte finns några personuppgifter att visa. Inget är dolt av misstag och inget har gått förlorat.",
+    "bodySectionsEmpty": "Den här sidan är din oavsett vilken roll kontot har. Du kan ha en egen arbetsjournal och ett eget CV utan att lägga till arbetstagarrollen. Avsnitt som du inte har fyllt i förblir tomma. Arbetsgivare som söker folk hittar inte din profil om du inte själv slår på det.",
+    "bodySectionsHidden": "Den här sidan är din oavsett vilken roll kontot har, men dina personliga uppgifter kunde inte öppnas. Därför visas inte arbetsjournalen och CV:t just nu. Försök igen senare eller skriv till supporten om inget ändras.",
     "companyProfileHint": "Din organisations uppgifter finns i företagsprofilen.",
     "companyProfileLink": "Öppna företagsprofilen",
-    "addIdentityHint": "Om du även vill arbeta som person lägger du till personidentiteten i rollväljaren högst upp på sidan. Inget skapas eller fylls i automatiskt åt dig."
+    "addIdentityHint": "Lägg till arbetstagarrollen bara om du också vill söka arbete här. Det gör du i rollväljaren högst upp på sidan."
   },
   "skillGroups": {
     "profession": "Yrke/arbetsinriktning",
@@ -5153,6 +5154,11 @@
         "event_team_offer_answered": "Ert teams erbjudande har besvarats",
         "event_team_offer_answered_accepted": "Ert teams erbjudande har accepterats",
         "event_team_offer_answered_declined": "Ert teams erbjudande har avböjts",
+        "event_team_offer_terms_proposed": "Nya villkor har föreslagits för ett erbjudande",
+        "event_team_offer_terms_confirmed": "Den andra parten har bekräftat villkoren för ett erbjudande",
+        "event_team_offer_terms_agreed": "Båda parter har bekräftat villkoren för ett erbjudande",
+        "event_team_offer_crew_changed": "Arbetslaget i ett erbjudande har ändrats. Bekräfta villkoren igen",
+        "event_team_offer_withdrawn": "Ett erbjudande för ert behov har dragits tillbaka",
         "event_candidate_offer_received": "En byrå har föreslagit en kandidat för ert behov",
         "event_candidate_offer_answered": "Er föreslagna kandidat har besvarats",
         "event_candidate_offer_answered_accepted": "Er föreslagna kandidat har accepterats",
@@ -8880,7 +8886,7 @@
     "proofRole": "Postens koppling",
     "proofEmpty": "Inga kopplade poster ännu.",
     "generatedAt": "Genererad",
-    "notWorker": "CV-export är tillgänglig för arbetstagarprofiler.",
+    "notWorker": "Dina personliga uppgifter kunde inte öppnas, så CV:t kan inte visas just nu. Försök igen senare eller skriv till supporten om inget ändras.",
     "unavailable": "Ditt cv kunde inte läsas just nu. Försök igen om en stund.",
     "summaryTitle": "Yrkesmässig sammanfattning",
     "facts": {
@@ -9948,7 +9954,8 @@
     "start": "Starta testköp",
     "starting": "Startar…",
     "error": "Kunde inte starta",
-    "openForOtherPlan": "En betalning för en annan plan är redan öppen. Du kan slutföra den, annars upphör den inom {minutes} minuter; därefter kan du välja den här planen."
+    "openForOtherPlan": "En betalning för en annan plan är redan öppen. Du kan slutföra den, annars upphör den inom {minutes} minuter; därefter kan du välja den här planen.",
+    "openByColleague": "En kollega har redan öppnat betalningen för den här planen. Den kan slutföras, annars löper den ut inom {minutes} minuter; därefter kan du beställa."
   },
   "adminLmc": {
     "title": "LMC-liggare",
@@ -11617,6 +11624,7 @@
     }
   },
   "accountBilling": {
+    "ordersClosed": "Nya betalda beställningar och planbyten är inte öppna ännu: villkoren för betaltjänster är inte publicerade. Inget debiteras.",
     "invoices": {
       "title": "Fakturor",
       "billingOff": "Fakturor visas inte medan betalningar är avstängda för den här organisationen.",
@@ -14526,6 +14534,30 @@
         "respondTeamOffer": {
           "label": "Svara på ett arbetslags eller företags erbjudande",
           "description": "Godta i princip, eller avböj, ett arbetslag eller företag som erbjudits för din förfrågan."
+        },
+        "offerOrganization": {
+          "label": "Erbjud vår organisation för ett behov",
+          "description": "Erbjud din organisation som leverantör eller underentreprenör för ett öppet behov hos en annan organisation."
+        },
+        "proposeOfferTerms": {
+          "label": "Föreslå villkor",
+          "description": "Föreslå nästa version av villkoren för ett erbjudande; den andra parten kan godkänna eller lägga ett eget förslag."
+        },
+        "withdrawTeamOffer": {
+          "label": "Dra tillbaka vårt erbjudande",
+          "description": "Dra tillbaka ett erbjudande som er organisation lämnat på en annan organisations behov."
+        },
+        "confirmOfferTerms": {
+          "label": "Bekräfta erbjudandets villkor",
+          "description": "Bekräfta den senaste versionen av villkoren; när båda parter bekräftar är de överenskomna."
+        },
+        "nameOfferCrew": {
+          "label": "Ange arbetslag för ett erbjudande",
+          "description": "Ange vilket av era arbetslag som utför arbetet i ett godkänt erbjudande."
+        },
+        "startOfferWork": {
+          "label": "Påbörja arbetet i ett erbjudande",
+          "description": "Lägg till leverantörens arbetslag i ett av era projekt eller i ett nytt, när båda parter bekräftat villkoren."
         }
       },
       "education": {
@@ -15247,7 +15279,7 @@
       "cvStateSubstantive": "Du har redan ett CV. Arbetshistorik: {work}. Färdigheter: {skills}, varav {confirmed} bekräftade. Bekräftade arbetsposter: {proof}. Inget har laddats upp och inget har ändrats – öppna och titta.",
       "cvStateStarted": "Ditt CV är påbörjat, men det innehåller ingen arbetshistorik och inget bekräftat arbete ännu. Just nu innehåller det: färdigheter {skills}, utbildning {education}, certifikat {certificates}, språk {languages}.",
       "cvStateEmpty": "Du har inget CV ännu – posten är tom. Jag kan bygga det utifrån en fil du redan har, eller utifrån din profil.",
-      "cvStateNotWorker": "Du har ingen personlig arbetspost ännu, så det finns inget CV att visa. Det skapas när du startar ditt personliga utrymme.",
+      "cvStateNotWorker": "Dina personliga uppgifter kunde inte öppnas, så CV:t kan inte visas just nu. Försök igen senare eller skriv till supporten om inget ändras.",
       "cvStateUnreadable": "Jag kunde inte läsa ditt CV just nu – det är ett fel hos oss, inte ett tomt CV. Inget har ändrats. Försök igen om en stund.",
       "capIntroPerson": "Det här är ditt eget utrymme. Det mest användbara du kan göra just nu:",
       "capIntroEmployer": "Du arbetar som arbetsgivare. Det mest användbara du kan göra just nu:",
@@ -15511,7 +15543,7 @@
       "loading": "Laddar…",
       "noContext": "För att registrera arbetstid behöver du först ett arbetssammanhang (en organisation eller ett projekt). Skapa ett och kom tillbaka.",
       "noContextCta": "Skapa ett arbetssammanhang",
-      "noWorker": "Ingen arbetstagarprofil hittades. Aktivera arbetstagarrollen i kontoinställningarna.",
+      "noWorker": "Dina personliga uppgifter kunde inte öppnas, så arbete kan inte registreras just nu. Försök igen senare eller skriv till supporten om inget ändras.",
       "notAuthed": "Sessionen har avslutats. Logga in igen.",
       "labelDate": "Datum",
       "labelTime": "Tid",
@@ -17962,6 +17994,14 @@
       "not_found": "Hittades inte.",
       "limit_reached": "Det finns redan för mycket här.",
       "error": "Något gick fel. Inget sparades."
+    },
+    "skills": {
+      "supports": "Färdighet som kursen stöder: {skills}",
+      "note": "Ett förslag från en avslutad kurs, inte en bekräftad färdighet. Du bestämmer om den ska läggas till.",
+      "managerNote": "Ett förslag från en avslutad kurs, inte en bekräftad färdighet.",
+      "openMine": "Öppna mina färdigheter",
+      "choose": "Färdighet som kursen stöder",
+      "link": "Koppla färdighet"
     }
   },
   "developmentReviews": {
@@ -19334,6 +19374,15 @@
       "needsAgency": {
         "title": "Ditt utbud och marknadens behov",
         "subtitle": "Vilka personer eller team du erbjuder, vad du redan har publicerat och var matchningen sker."
+      },
+      "needsSides": {
+        "heading": "Vad vill du göra?",
+        "needDoor": "Publicera ett behov",
+        "needNote": "Personal eller en underentreprenör som din organisation söker.",
+        "offerDoor": "Erbjud kapacitet",
+        "offerNote": "Personer eller team som din organisation kan ställa till förfogande.",
+        "boardDoor": "Öppna behov du kan lämna erbjudande på",
+        "boardNote": "Andra organisationers behov av personal eller underentreprenörer. Erbjud din organisation som leverantör."
       }
     },
     "needsAgency": "Utbud"
@@ -20233,6 +20282,7 @@
       "note": "Meddelande från teamet",
       "noteCompany": "Meddelande från företaget",
       "accept": "Godkänn i princip",
+      "readTermsFirst": "Den andra parten har skickat villkor (version {version}). Läs dem här och tryck på knappen igen om ni godkänner.",
       "decline": "Avböj",
       "noProjects": "Du har inget öppet projekt att tilldela teamet till ännu.",
       "assignIntro": "Överenskommet i princip (inget avtal). När villkoren är klara tilldelar du teamet ett av dina projekt.",
@@ -20329,7 +20379,12 @@
       "crewNamed": "Arbetslaget angivet.",
       "crewNamedReconfirm": "Arbetslaget är angivet. Villkoren var bekräftade för ett annat arbetslag, så båda parter bekräftar dem igen.",
       "startNeeds": "Arbetet kan börja när båda parter har bekräftat villkoren och företaget har angett sitt arbetslag.",
-      "startIntro": "Båda parter har bekräftat villkoren och arbetslaget är angivet. Skapa projektet: arbetslaget läggs till och arbetet börjar där.",
+      "startIntro": "Båda parter har bekräftat villkoren och arbetslaget är angivet. Välj ett av era projekt eller skapa ett nytt: laget läggs till och arbetet börjar där.",
+      "projectsUnread": "Era projekt kunde inte läsas just nu. Ni kan skapa ett nytt.",
+      "projectLabel": "Projekt",
+      "projectNew": "Skapa ett nytt projekt",
+      "startSubmitExisting": "Påbörja arbetet i det här projektet",
+      "openProject": "Öppna projektet",
       "titleLabel": "Projektnamn",
       "startSubmit": "Skapa projektet och påbörja arbetet",
       "titleInvalid": "Projektnamnet behöver 2 till 120 tecken.",

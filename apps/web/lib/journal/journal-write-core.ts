@@ -741,11 +741,20 @@ export async function createJournalEntryCore(
 ): Promise<CreateJournalEntryResult> {
   const { supabase, userId, t } = deps;
 
-  const { data: worker } = await supabase
+  const { data: worker, error: workerError } = await supabase
     .from("workers")
     .select("id")
     .eq("profile_id", userId)
     .maybeSingle();
+  // A read that did not answer is never "you have no personal record": every
+  // account has one (0009 trigger). Nothing is saved either way.
+  if (workerError) {
+    return {
+      ok: false,
+      code: "entry_insert_failed",
+      message: t("saveFailed", { reason: t("unknownReason") }),
+    };
+  }
   if (!worker) {
     return {
       ok: false,

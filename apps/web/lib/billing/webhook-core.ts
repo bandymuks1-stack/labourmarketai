@@ -309,6 +309,16 @@ export function decideSubscriptionTransition(
   ) {
     return { apply: false, reason: "stale_event" };
   }
+  // Stripe's "incomplete" is only ever the FIRST state (nothing paid yet); it
+  // never follows a paid one. Two events inside one second can arrive swapped.
+  if (
+    incoming.kind === "subscription" &&
+    incoming.status === "incomplete" &&
+    existing.status !== "incomplete" &&
+    existing.status !== "none"
+  ) {
+    return { apply: false, reason: "stale_event" };
+  }
   if (isTerminalSubStatus(existing.status) && !isTerminalSubStatus(incoming.status)) {
     return { apply: false, reason: "terminal_state" };
   }
