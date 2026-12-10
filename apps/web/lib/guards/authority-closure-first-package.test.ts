@@ -228,6 +228,8 @@ describe("the four migrations ship paired, gated and stated", () => {
       "20261111230000_",
       // 20261112213100 (team_offer_counterpart_v1: gated SECURITY DEFINER recipient of a team offer; RED draft, needs-human-gate, NOT applied).
       "20261112213100_",
+      // Lane H (renumbered 2026-12-08 from 20261113100000): the former-worker history claim (new table, claim functions; RED draft, needs-human-gate, NOT applied).
+      "20261209200000_",
       // 2026-11-13 owner P0 invitation delivery reliability: codes-only send diagnostics, retry /
       // dead-letter / bounce fields (RED draft #3318, needs-human-gate, NOT applied).
       "20261113190000_",

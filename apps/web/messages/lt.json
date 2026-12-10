@@ -5156,7 +5156,9 @@
         "event_candidate_offer_received": "Agentūra pasiūlė kandidatą jūsų poreikiui",
         "event_candidate_offer_answered": "Į jūsų pasiūlytą kandidatą atsakyta",
         "event_candidate_offer_answered_accepted": "Jūsų pasiūlytas kandidatas priimtas",
-        "event_candidate_offer_answered_declined": "Jūsų pasiūlytas kandidatas atmestas"
+        "event_candidate_offer_answered_declined": "Jūsų pasiūlytas kandidatas atmestas",
+        "event_history_link_ended": "Organizacija atšaukė pasiūlymą perimti jūsų įrašytą darbą",
+        "event_history_link_withdrawn": "Žmogus pašalino jūsų organizacijos įrašus iš savo darbo istorijos"
       },
       "label": "Mano pranešimai",
       "emptyTitle": "Šiuo metu nieko nereikia daryti.",
@@ -19048,7 +19050,60 @@
         "needs_migration": "Šiuo metu nepasiekiama"
       }
     },
-    "openHistory": "Atidaryti istoriją"
+    "openHistory": "Atidaryti istoriją",
+    "historyClaim": {
+      "title": "Istorijos nuorodos buvusiems darbuotojams",
+      "intro": "Žmogus, kuris čia nebedirba, gali perimti apie jį įrašytą darbą. Įveskite jo naudojamą el. pašto adresą: nuoroda veikia tik tam adresui. Jūs patvirtinate, kas ją atidarė, o jis įrašus priima savo profilyje.",
+      "none": "Atvirų istorijos nuorodų nėra.",
+      "unavailable": "Istorijos nuorodų įkelti nepavyko. Bandykite dar kartą.",
+      "waiting": "Laukia jūsų atsakymo",
+      "open": "Nuoroda perduota",
+      "openHint": "Šios nuorodos dar niekas neatidarė.",
+      "came": "{name} ({email}) atidarė nuorodą ir sako, kad šis įrašas yra jo.",
+      "approve": "Taip, tai tas pats žmogus",
+      "reject": "Ne, tai kitas žmogus",
+      "revoke": "Atšaukti nuorodą",
+      "noteLabel": "Pastaba (nebūtina)",
+      "notePlaceholder": "Kaip atpažinote",
+      "approved": "Pasiūlyta jam. Dabar jis pats priima arba atsisako savo profilyje.",
+      "rejected": "Atmesta. Įraše niekas nepasikeitė.",
+      "revoked": "Nuoroda nebeveikia.",
+      "expires": "Galioja iki {date}.",
+      "offer": "Duoti istorijos nuorodą",
+      "offering": "Kuriama…",
+      "created": "Nuoroda paruošta. Išsiųskite ją tuo adresu.",
+      "linkLabel": "Vienkartinė istorijos nuoroda",
+      "onceOnly": "Parodoma vieną kartą ir veikia vieną kartą.",
+      "unlink": {
+        "open": "Atšaukti pasiūlymą",
+        "reasonLabel": "Priežastis",
+        "reasonPlaceholder": "Kodėl šis susiejimas klaidingas",
+        "confirm": "Atšaukti",
+        "cancel": "Atšaukti",
+        "done": "Atšaukta. Žmogui pranešta.",
+        "note": "Žmogaus priimti įrašai lieka jo istorijoje. Atšaukti galima tik dar nepriimtą pasiūlymą.",
+        "reasonRequired": "Nurodykite priežastį.",
+        "notLinked": "Šis žmogus nesusietas.",
+        "personConfirmed": "Žmogus šiuos įrašus priėmė. Jie yra jo darbo istorijos dalis, ir pašalinti juos gali tik jis."
+      },
+      "errors": {
+        "auth": "Prisijunkite dar kartą.",
+        "invalid": "Užklausoje kažkas buvo ne taip.",
+        "notFound": "Nerasta.",
+        "notAwaitingDecision": "Ši nuoroda nelaukia atsakymo.",
+        "cannotDecideOwn": "Negalite atsakyti į savo nuorodą.",
+        "noLongerPossible": "Tai nebeįmanoma. Patikrinkite įrašą.",
+        "alreadyOnRoster": "Tas žmogus jau yra šiame sąraše.",
+        "notLive": "Ši nuoroda nebegalioja.",
+        "needsMigration": "Ši funkcija dar neveikia.",
+        "error": "Nepavyko. Bandykite dar kartą.",
+        "alreadyLinked": "Šis įrašas jau susietas.",
+        "awaitingDecision": "Ankstesnę nuorodą jau kažkas atidarė. Pirmiau atsakykite jam.",
+        "rateLimited": "Per daug nuorodų šiandien. Bandykite rytoj.",
+        "invalidEmail": "Įveskite tinkamą el. pašto adresą."
+      },
+      "recipientLabel": "Jo el. pašto adresas"
+    }
   },
   "peopleImport": {
     "alreadyThere": "Jau yra jūsų sąraše: {count}",
@@ -21310,6 +21365,33 @@
     "notFound": "Paslauga nerasta",
     "notFoundHint": "Ši paslauga nebėra viešai prieinama.",
     "allCountries": "Visos šalys"
+  },
+  "historyClaim": {
+    "title": "Darbo istorija iš organizacijos",
+    "organization": "{name} turi įrašų apie jūsų ten atliktą darbą.",
+    "explain": "Jei tęsite ir organizacija patvirtins, kad tai jūs, šie įrašai atsiras jūsų profilyje. Ar juos priimti, sprendžiate jūs. Priimti jie tampa jūsų darbo istorijos dalimi, ir pašalinti juos galite tik jūs. Prieigos prie kitų organizacijos duomenų negaunate.",
+    "disclosure": "{name} matys jūsų vardą, pavardę ir el. pašto adresą, kad galėtų patvirtinti, jog tai jūs.",
+    "redeem": "Tai aš",
+    "redeeming": "Siunčiama…",
+    "redeemedTitle": "Išsiųsta organizacijai",
+    "redeemedHint": "Organizacija patvirtins, kad tai jūs. Tada įrašai atsiras jūsų profilyje, kur juos priimsite arba atmesite.",
+    "waitingForOrganization": "Organizacija tikrina, ar tai jūs.",
+    "rejectedByOrganization": "Organizacija nepatvirtino, kad tai jūs. Jei tai klaida, susisiekite su ja tiesiogiai.",
+    "unavailable": "Ši nuoroda nebeveikia. Ji galėjo būti panaudota, atšaukta arba pasibaigusi.",
+    "unnamedOrganization": "Organizacija",
+    "errors": {
+      "auth": "Prisijunkite dar kartą.",
+      "unavailable": "Ši nuoroda nebeveikia.",
+      "emailNotVerified": "Pirmiau patvirtinkite savo el. pašto adresą ir atidarykite nuorodą iš naujo.",
+      "creatorCannotRedeem": "Šią nuorodą sukūrėte jūs, todėl ji ne jums.",
+      "noWorkerProfile": "Pirmiau užbaikite profilio kūrimą ir atidarykite nuorodą iš naujo.",
+      "alreadyOnRoster": "Jūs jau esate šios organizacijos sąraše.",
+      "rateLimited": "Per daug bandymų šiandien. Bandykite rytoj.",
+      "needsMigration": "Ši funkcija dar neveikia.",
+      "error": "Nepavyko. Bandykite dar kartą.",
+      "wrongAccount": "Ši nuoroda sukurta kitam el. pašto adresui. Prisijunkite adresu, kurį nurodėte organizacijai."
+    },
+    "wrongAccount": "Ši nuoroda sukurta kitam el. pašto adresui. Prisijunkite adresu, kurį nurodėte organizacijai."
   },
   "planCaps": {
     "usersReached": "Šios organizacijos plano naudotojų riba: {limit}, o aktyvių ir pakviestų jau yra {used}. Kvietimas neišsiųstas, nė vienas esamas narys nepašalintas. Norėdami pridėti daugiau, pasirinkite didesnį planą.",

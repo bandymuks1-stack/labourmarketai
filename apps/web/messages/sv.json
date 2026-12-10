@@ -5156,7 +5156,9 @@
         "event_candidate_offer_received": "En byrå har föreslagit en kandidat för ert behov",
         "event_candidate_offer_answered": "Er föreslagna kandidat har besvarats",
         "event_candidate_offer_answered_accepted": "Er föreslagna kandidat har accepterats",
-        "event_candidate_offer_answered_declined": "Er föreslagna kandidat har avböjts"
+        "event_candidate_offer_answered_declined": "Er föreslagna kandidat har avböjts",
+        "event_history_link_ended": "En organisation drog tillbaka sitt erbjudande om ditt registrerade arbete",
+        "event_history_link_withdrawn": "En person tog bort din organisations uppgifter ur sin arbetshistorik"
       },
       "label": "Mina aviseringar",
       "emptyTitle": "Inget kräver din uppmärksamhet just nu.",
@@ -19048,7 +19050,60 @@
         "needs_migration": "Inte tillgängligt just nu"
       }
     },
-    "openHistory": "Öppna historik"
+    "openHistory": "Öppna historik",
+    "historyClaim": {
+      "title": "Historiklänkar för tidigare medarbetare",
+      "intro": "En person som inte längre arbetar här kan ta över det arbete som registrerats om hen. Ange den e-postadress personen använder: länken fungerar bara för den adressen. Du bekräftar vem som öppnade den, och personen godkänner uppgifterna i sin egen profil.",
+      "none": "Inga historiklänkar är öppna.",
+      "unavailable": "Historiklänkarna kunde inte läsas in. Försök igen.",
+      "waiting": "Väntar på ditt svar",
+      "open": "Länken är lämnad",
+      "openHint": "Ingen har öppnat den här länken ännu.",
+      "came": "{name} ({email}) öppnade länken och säger att posten gäller hen.",
+      "approve": "Ja, det är samma person",
+      "reject": "Nej, det är någon annan",
+      "revoke": "Ta tillbaka länken",
+      "noteLabel": "Anteckning (frivillig)",
+      "notePlaceholder": "Hur du kände igen personen",
+      "approved": "Erbjuden. Personen tackar nu ja eller nej på sin egen profil.",
+      "rejected": "Avvisad. Inget ändrades i posten.",
+      "revoked": "Länken fungerar inte längre.",
+      "expires": "Giltig till {date}.",
+      "offer": "Ge en historiklänk",
+      "offering": "Förbereder…",
+      "created": "Länken är klar. Skicka den till den adressen.",
+      "linkLabel": "Engångslänk till historiken",
+      "onceOnly": "Visas en gång och fungerar en gång.",
+      "unlink": {
+        "open": "Dra tillbaka erbjudandet",
+        "reasonLabel": "Skäl",
+        "reasonPlaceholder": "Varför kopplingen är fel",
+        "confirm": "Dra tillbaka",
+        "cancel": "Avbryt",
+        "done": "Tillbakadraget. Personen får besked.",
+        "note": "Uppgifter som personen har godkänt stannar i hens historik. Bara ett erbjudande som inte godkänts kan dras tillbaka.",
+        "reasonRequired": "Ange ett skäl.",
+        "notLinked": "Den här personen är inte kopplad.",
+        "personConfirmed": "Personen har godkänt uppgifterna. De är en del av hens arbetshistorik, och bara hen kan ta bort dem."
+      },
+      "errors": {
+        "auth": "Logga in igen.",
+        "invalid": "Något stämde inte i förfrågan.",
+        "notFound": "Hittades inte.",
+        "notAwaitingDecision": "Den här länken väntar inte på svar.",
+        "cannotDecideOwn": "Du kan inte svara på din egen länk.",
+        "noLongerPossible": "Det går inte längre. Kontrollera posten.",
+        "alreadyOnRoster": "Personen finns redan i listan.",
+        "notLive": "Den här länken är inte öppen längre.",
+        "needsMigration": "Funktionen är inte tillgänglig ännu.",
+        "error": "Det gick inte. Försök igen.",
+        "alreadyLinked": "Posten är redan kopplad.",
+        "awaitingDecision": "Någon har redan öppnat den förra länken. Svara den personen först.",
+        "rateLimited": "För många länkar i dag. Försök i morgon.",
+        "invalidEmail": "Ange en giltig e-postadress."
+      },
+      "recipientLabel": "Personens e-postadress"
+    }
   },
   "peopleImport": {
     "alreadyThere": "{count} finns redan i din lista",
@@ -21310,6 +21365,33 @@
     "notFound": "Tjänsten hittades inte",
     "notFoundHint": "Denna tjänst är inte längre offentligt tillgänglig.",
     "allCountries": "Alla länder"
+  },
+  "historyClaim": {
+    "title": "Arbetshistorik från en organisation",
+    "organization": "{name} har uppgifter om arbete du utförde där.",
+    "explain": "Om du fortsätter och organisationen bekräftar att det är du visas uppgifterna i din profil. Du bestämmer om du godkänner dem. När de är godkända ingår de i din arbetshistorik och bara du kan ta bort dem. Du får ingen tillgång till organisationens övriga data.",
+    "disclosure": "{name} ser ditt namn och din e-postadress för att kunna bekräfta att det är du.",
+    "redeem": "Det är jag",
+    "redeeming": "Skickar…",
+    "redeemedTitle": "Skickat till organisationen",
+    "redeemedHint": "Organisationen bekräftar att det är du. Sedan visas uppgifterna i din profil, där du godkänner eller avböjer dem.",
+    "waitingForOrganization": "Organisationen kontrollerar att det är du.",
+    "rejectedByOrganization": "Organisationen bekräftade inte att det är du. Om det är fel, kontakta den direkt.",
+    "unavailable": "Länken fungerar inte längre. Den kan ha använts, dragits tillbaka eller gått ut.",
+    "unnamedOrganization": "En organisation",
+    "errors": {
+      "auth": "Logga in igen.",
+      "unavailable": "Länken fungerar inte längre.",
+      "emailNotVerified": "Bekräfta din e-postadress först och öppna sedan länken igen.",
+      "creatorCannotRedeem": "Du skapade länken själv, så den är inte till dig.",
+      "noWorkerProfile": "Gör klart din profil först och öppna sedan länken igen.",
+      "alreadyOnRoster": "Du finns redan på organisationens lista.",
+      "rateLimited": "För många försök i dag. Försök i morgon.",
+      "needsMigration": "Funktionen är inte tillgänglig ännu.",
+      "error": "Det gick inte. Försök igen.",
+      "wrongAccount": "Länken skapades för en annan e-postadress. Logga in med adressen du gav organisationen."
+    },
+    "wrongAccount": "Länken skapades för en annan e-postadress. Logga in med adressen du gav organisationen."
   },
   "planCaps": {
     "usersReached": "Den här organisationens plan tillåter upp till {limit} användare, och {used} är redan aktiva eller inbjudna. Ingen inbjudan skickades och ingen togs bort. Välj en större plan för att lägga till fler.",

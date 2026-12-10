@@ -5156,7 +5156,9 @@
         "event_candidate_offer_received": "An agency proposed a candidate for your need",
         "event_candidate_offer_answered": "Your candidate proposal was answered",
         "event_candidate_offer_answered_accepted": "Your candidate proposal was accepted",
-        "event_candidate_offer_answered_declined": "Your candidate proposal was declined"
+        "event_candidate_offer_answered_declined": "Your candidate proposal was declined",
+        "event_history_link_ended": "An organization withdrew its offer of your recorded work",
+        "event_history_link_withdrawn": "A person removed your organization's records from their work history"
       },
       "label": "My notifications",
       "emptyTitle": "Nothing needs your attention right now.",
@@ -19048,7 +19050,60 @@
         "needs_migration": "Not available right now"
       }
     },
-    "openHistory": "Open history"
+    "openHistory": "Open history",
+    "historyClaim": {
+      "title": "History links for former workers",
+      "intro": "A person who no longer works here can take over the work recorded about them. Enter the e-mail address they use: the link works only for that address. You confirm who opened it, and they accept the records on their own profile.",
+      "none": "No history links are open.",
+      "unavailable": "The history links could not be loaded. Try again.",
+      "waiting": "Waiting for your answer",
+      "open": "Link handed out",
+      "openHint": "Nobody has opened this link yet.",
+      "came": "{name} ({email}) opened the link and says this record is theirs.",
+      "approve": "Yes, this is the same person",
+      "reject": "No, this is somebody else",
+      "revoke": "Take the link back",
+      "noteLabel": "Note (optional)",
+      "notePlaceholder": "How you recognised them",
+      "approved": "Offered to them. They now accept or refuse it on their own profile.",
+      "rejected": "Rejected. Nothing changed on the record.",
+      "revoked": "The link no longer works.",
+      "expires": "Valid until {date}.",
+      "offer": "Give a history link",
+      "offering": "Preparing…",
+      "created": "Link ready. Send it to that address.",
+      "linkLabel": "One-time history link",
+      "onceOnly": "It is shown once and works once.",
+      "unlink": {
+        "open": "Withdraw the offer",
+        "reasonLabel": "Reason",
+        "reasonPlaceholder": "Why this link is wrong",
+        "confirm": "Withdraw",
+        "cancel": "Cancel",
+        "done": "Withdrawn. The person is told.",
+        "note": "Records the person has accepted stay in their history. Only an offer they have not accepted can be withdrawn.",
+        "reasonRequired": "Please give a reason.",
+        "notLinked": "This person is not linked.",
+        "personConfirmed": "The person has accepted these records. They are part of their work history, and only they can remove them."
+      },
+      "errors": {
+        "auth": "Please sign in again.",
+        "invalid": "Something was wrong with the request.",
+        "notFound": "Not found.",
+        "notAwaitingDecision": "This link is not waiting for an answer.",
+        "cannotDecideOwn": "You cannot answer your own link.",
+        "noLongerPossible": "This is no longer possible. Check the record.",
+        "alreadyOnRoster": "That person is already on this list.",
+        "notLive": "This link is no longer open.",
+        "needsMigration": "This function is not available yet.",
+        "error": "It did not work. Try again.",
+        "alreadyLinked": "This record is already linked.",
+        "awaitingDecision": "Somebody has already opened the previous link. Answer them first.",
+        "rateLimited": "Too many links for today. Try again tomorrow.",
+        "invalidEmail": "Enter a valid e-mail address."
+      },
+      "recipientLabel": "Their e-mail address"
+    }
   },
   "peopleImport": {
     "alreadyThere": "{count} are already on your list",
@@ -21310,6 +21365,33 @@
     "notFound": "Service not found",
     "notFoundHint": "This service is no longer publicly available.",
     "allCountries": "All countries"
+  },
+  "historyClaim": {
+    "title": "Work history from an organization",
+    "organization": "{name} has records of work you did there.",
+    "explain": "If you continue and the organization confirms it is you, these records appear on your profile. You decide whether to accept them. Once accepted, they are part of your work history and only you can remove them. You get no access to the organization's other data.",
+    "disclosure": "{name} will see your name and e-mail address so it can confirm it is you.",
+    "redeem": "This is me",
+    "redeeming": "Sending…",
+    "redeemedTitle": "Sent to the organization",
+    "redeemedHint": "The organization will confirm it is you. Then the records appear on your profile, where you accept or decline them.",
+    "waitingForOrganization": "The organization is checking that it is you.",
+    "rejectedByOrganization": "The organization did not confirm that it is you. If this is a mistake, contact it directly.",
+    "unavailable": "This link no longer works. It may have been used, withdrawn or expired.",
+    "unnamedOrganization": "An organization",
+    "errors": {
+      "auth": "Please sign in again.",
+      "unavailable": "This link does not work any more.",
+      "emailNotVerified": "Confirm your e-mail address first, then open this link again.",
+      "creatorCannotRedeem": "This link was made by you, so it is not for you.",
+      "noWorkerProfile": "Finish setting up your profile first, then open this link again.",
+      "alreadyOnRoster": "You are already on this organization's list.",
+      "rateLimited": "Too many attempts today. Try again tomorrow.",
+      "needsMigration": "This function is not available yet.",
+      "error": "It did not work. Try again.",
+      "wrongAccount": "This link was made for another e-mail address. Sign in with the address you gave the organization."
+    },
+    "wrongAccount": "This link was made for another e-mail address. Sign in with the address you gave the organization."
   },
   "planCaps": {
     "usersReached": "This organization's plan allows up to {limit} users, and {used} are already active or invited. No invitation was sent, and nobody already here was removed. To add more, choose a larger plan.",
