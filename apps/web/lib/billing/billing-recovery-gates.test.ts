@@ -155,7 +155,9 @@ describe("GATE 1 - schedule switch (workflow layer, static)", () => {
     // switching payments on would have left it with no runner.
     const sh = readFileSync(join(REPO, "ops/vps/lm-cron-install.sh"), "utf8");
     expect(sh).toMatch(/if env_is PAYMENTS_ENABLED true && env_is BILLING_RECOVERY_ENABLED true; then RECOVERY=1; else RECOVERY=0; fi/);
-    expect(sh).toMatch(/if \[ "\$RECOVERY" = 1 \]; then printf '[^']*\*\/30 \* \* \* \* root sh %s billing-recovery/);
+    expect(sh).toMatch(/if \[ "\$RECOVERY" = 1 \] && ! own_recovery; then printf '[^']*\*\/30 \* \* \* \* root sh %s billing-recovery/);
+    // The owner's launch command writes its own file; the installer must not double it.
+    expect(sh).toContain("/etc/cron.d/labourmarket-billing-recovery");
     const ci = readFileSync(join(REPO, ".github/workflows/vps-watch-tests.yml"), "utf8");
     expect(ci).toMatch(/sh ops\/vps\/lm-cron-install\.test\.sh/);
   });

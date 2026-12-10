@@ -22,7 +22,7 @@ case "$U" in
 esac
 STUB
 chmod +x "$T/bin/curl"
-export PATH="$T/bin:$PATH" LM_ROOT="$R" CRON_DST="$T/cron.d-labourmarket"
+export PATH="$T/bin:$PATH" LM_ROOT="$R" CRON_DST="$T/cron.d-labourmarket" RECOVERY_DST="$T/cron.d-recovery"
 env_file() { { printf 'CRON_SECRET=%s\n' "$(printf 'x%.0s' $(seq 1 40))"; for l in "$@"; do echo "$l"; done; } > "$R/env"; chmod 600 "$R/env"; }
 run() { : > "$R/runs"; sh "$S" "$@" > "$T/out" 2>&1; echo $?; }
 recovery() { grep -c '^\*/30 \* \* \* \* root sh .*/bin/lm-cron.sh billing-recovery$' "$CRON_DST"; }
@@ -34,6 +34,15 @@ check "both switches on: the whole bundle plus exactly one recovery line" '[ "$(
 check "the installed file is 0644" '[ "$(stat -c %a "$CRON_DST")" = 644 ]'
 check "both switches on: the sweep is called once at install" '[ "$(grep -c "^billing-recovery$" "$R/runs")" = 1 ]'
 check "re-install does not add it twice" '[ "$(run)" = 0 ] && [ "$(recovery)" = 1 ]'
+printf 'SHELL=/bin/sh
+*/30 * * * * root sh /root/lm-prod/bin/lm-cron.sh billing-recovery
+' > "$RECOVERY_DST"; cp "$RECOVERY_DST" "$T/own"
+check "the owner's own recovery file: not scheduled twice, and that file is untouched" '[ "$(run)" = 0 ] && bundle && [ "$(recovery)" = 0 ] && grep -q "already scheduled by" "$T/out" && cmp -s "$RECOVERY_DST" "$T/own"'
+check "--remove leaves the owner's own file and says so" '[ "$(run --remove)" = 0 ] && [ ! -f "$CRON_DST" ] && cmp -s "$RECOVERY_DST" "$T/own" && grep -q "left in place" "$T/out"'
+sed 's/^\*/# */' "$T/own" > "$RECOVERY_DST"
+check "a commented-out recovery file does not count as scheduled" '[ "$(run)" = 0 ] && [ "$(recovery)" = 1 ]'
+rm -f "$RECOVERY_DST"
+check "without that file the installer's own line is back, once" '[ "$(run)" = 0 ] && [ "$(recovery)" = 1 ]'
 RECOVERY_NOAUTH=200; export RECOVERY_NOAUTH; cp "$CRON_DST" "$T/before"
 check "STOP when the sweep answers without the secret; the installed file is unchanged" '[ "$(run)" = 1 ] && cmp -s "$CRON_DST" "$T/before"'
 RECOVERY_NOAUTH=401
