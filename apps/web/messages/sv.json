@@ -3718,11 +3718,11 @@
   },
   "profileIdentityNotice": {
     "title": "Det här är din personprofil",
-    "bodySectionsEmpty": "Ditt konto har för närvarande bara en organisationsidentitet – personidentiteten har inte lagts till. Personavsnitten nedan (CV, tillgänglighet och arbetspreferenser, språk, utbildning, prestationer, förtroendesignaler) hör till den här sidan men är tomma, eftersom det ännu inte finns några personuppgifter. Inget fylls i automatiskt.",
-    "bodySectionsHidden": "Ditt konto har för närvarande bara en organisationsidentitet – någon personidentitet finns inte ännu. Personavsnitt (CV, tillgänglighet och arbetspreferenser, språk, utbildning, prestationer, förtroendesignaler) visas inte eftersom det inte finns några personuppgifter att visa. Inget är dolt av misstag och inget har gått förlorat.",
+    "bodySectionsEmpty": "Den här sidan är din oavsett vilken roll kontot har. Du kan ha en egen arbetsjournal och ett eget CV utan att lägga till arbetstagarrollen. Avsnitt som du inte har fyllt i förblir tomma. Arbetsgivare som söker folk hittar inte din profil om du inte själv slår på det.",
+    "bodySectionsHidden": "Den här sidan är din oavsett vilken roll kontot har, men dina personliga uppgifter kunde inte öppnas. Därför visas inte arbetsjournalen och CV:t just nu. Försök igen senare eller skriv till supporten om inget ändras.",
     "companyProfileHint": "Din organisations uppgifter finns i företagsprofilen.",
     "companyProfileLink": "Öppna företagsprofilen",
-    "addIdentityHint": "Om du även vill arbeta som person lägger du till personidentiteten i rollväljaren högst upp på sidan. Inget skapas eller fylls i automatiskt åt dig."
+    "addIdentityHint": "Lägg till arbetstagarrollen bara om du också vill söka arbete här. Det gör du i rollväljaren högst upp på sidan."
   },
   "skillGroups": {
     "profession": "Yrke/arbetsinriktning",
@@ -8886,7 +8886,7 @@
     "proofRole": "Postens koppling",
     "proofEmpty": "Inga kopplade poster ännu.",
     "generatedAt": "Genererad",
-    "notWorker": "CV-export är tillgänglig för arbetstagarprofiler.",
+    "notWorker": "Dina personliga uppgifter kunde inte öppnas, så CV:t kan inte visas just nu. Försök igen senare eller skriv till supporten om inget ändras.",
     "unavailable": "Ditt cv kunde inte läsas just nu. Försök igen om en stund.",
     "summaryTitle": "Yrkesmässig sammanfattning",
     "facts": {
@@ -15288,7 +15288,7 @@
       "cvStateSubstantive": "Du har redan ett CV. Arbetshistorik: {work}. Färdigheter: {skills}, varav {confirmed} bekräftade. Bekräftade arbetsposter: {proof}. Inget har laddats upp och inget har ändrats – öppna och titta.",
       "cvStateStarted": "Ditt CV är påbörjat, men det innehåller ingen arbetshistorik och inget bekräftat arbete ännu. Just nu innehåller det: färdigheter {skills}, utbildning {education}, certifikat {certificates}, språk {languages}.",
       "cvStateEmpty": "Du har inget CV ännu – posten är tom. Jag kan bygga det utifrån en fil du redan har, eller utifrån din profil.",
-      "cvStateNotWorker": "Du har ingen personlig arbetspost ännu, så det finns inget CV att visa. Det skapas när du startar ditt personliga utrymme.",
+      "cvStateNotWorker": "Dina personliga uppgifter kunde inte öppnas, så CV:t kan inte visas just nu. Försök igen senare eller skriv till supporten om inget ändras.",
       "cvStateUnreadable": "Jag kunde inte läsa ditt CV just nu – det är ett fel hos oss, inte ett tomt CV. Inget har ändrats. Försök igen om en stund.",
       "capIntroPerson": "Det här är ditt eget utrymme. Det mest användbara du kan göra just nu:",
       "capIntroEmployer": "Du arbetar som arbetsgivare. Det mest användbara du kan göra just nu:",
@@ -15552,7 +15552,7 @@
       "loading": "Laddar…",
       "noContext": "För att registrera arbetstid behöver du först ett arbetssammanhang (en organisation eller ett projekt). Skapa ett och kom tillbaka.",
       "noContextCta": "Skapa ett arbetssammanhang",
-      "noWorker": "Ingen arbetstagarprofil hittades. Aktivera arbetstagarrollen i kontoinställningarna.",
+      "noWorker": "Dina personliga uppgifter kunde inte öppnas, så arbete kan inte registreras just nu. Försök igen senare eller skriv till supporten om inget ändras.",
       "notAuthed": "Sessionen har avslutats. Logga in igen.",
       "labelDate": "Datum",
       "labelTime": "Tid",

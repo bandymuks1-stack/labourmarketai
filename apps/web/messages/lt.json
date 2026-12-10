@@ -3718,11 +3718,11 @@
   },
   "profileIdentityNotice": {
     "title": "Čia — jūsų asmens profilis",
-    "bodySectionsEmpty": "Šiuo metu jūsų paskyra turi tik organizacijos tapatybę — asmens tapatybė nepridėta. Žemiau esančios asmens skiltys (CV, prieinamumas ir darbo nuostatos, kalbos, išsilavinimas, pasiekimai, pasitikėjimo signalai) priklauso šiam puslapiui, bet yra tuščios, nes asmens duomenų dar nėra. Automatiškai niekas neužpildoma.",
-    "bodySectionsHidden": "Šiuo metu jūsų paskyra turi tik organizacijos tapatybę — asmens tapatybės dar nėra. Asmens skiltys (CV, prieinamumas ir darbo nuostatos, kalbos, išsilavinimas, pasiekimai, pasitikėjimo signalai) nerodomos, nes nėra asmens duomenų. Niekas nepaslėpta per klaidą ir niekas neprarasta.",
+    "bodySectionsEmpty": "Šis puslapis yra jūsų, kad ir koks būtų paskyros vaidmuo. Savo žurnalą ir CV galite turėti nepridėję darbuotojo vaidmens. Neužpildytos skiltys lieka tuščios. Žmonių ieškantys darbdaviai jūsų profilio neranda, kol patys to neįjungiate.",
+    "bodySectionsHidden": "Šis puslapis yra jūsų, kad ir koks būtų paskyros vaidmuo, bet jūsų asmeninio įrašo atidaryti nepavyko, todėl žurnalo ir CV skiltys dabar nerodomos. Pabandykite vėliau, o jei niekas nepasikeis, parašykite pagalbai.",
     "companyProfileHint": "Jūsų organizacijos informacija yra įmonės profilyje.",
     "companyProfileLink": "Atidaryti įmonės profilį",
-    "addIdentityHint": "Jei norite veikti ir kaip asmuo, pridėkite asmens tapatybę vaidmenų perjungiklyje puslapio viršuje. Automatiškai niekas nesukuriama ir neužpildoma."
+    "addIdentityHint": "Darbuotojo vaidmenį pridėkite tik tada, jei čia norite ir ieškoti darbo. Tai padarysite vaidmenų perjungiklyje puslapio viršuje."
   },
   "skillGroups": {
     "profession": "Profesija / darbo kryptis",
@@ -8886,7 +8886,7 @@
     "proofRole": "Įrašo ryšys",
     "proofEmpty": "Susietų įrašų dar nėra.",
     "generatedAt": "Sugeneruota",
-    "notWorker": "CV eksportas galimas tik darbuotojo profiliui.",
+    "notWorker": "Jūsų asmeninio įrašo atidaryti nepavyko, todėl CV dabar parodyti negalima. Pabandykite vėliau, o jei niekas nepasikeis, parašykite pagalbai.",
     "unavailable": "Jūsų CV dabar nepavyko perskaityti. Bandykite dar kartą po akimirkos.",
     "summaryTitle": "Profesinis aprašymas",
     "facts": {
@@ -15288,7 +15288,7 @@
       "cvStateSubstantive": "Jūsų CV jau yra. Darbo istorija: {work}. Įgūdžiai: {skills}, iš jų patvirtinti: {confirmed}. Patvirtinti darbo įrašai: {proof}. Nieko neįkėlėme ir nekeitėme — atidarykite ir peržiūrėkite.",
       "cvStateStarted": "Jūsų CV pradėtas, bet jame kol kas nėra darbo istorijos ir patvirtintų darbų. Šiuo metu jame yra: įgūdžių {skills}, išsilavinimo įrašų {education}, sertifikatų {certificates}, kalbų {languages}.",
       "cvStateEmpty": "CV dar neturite — įrašas tuščias. Galiu jį sudaryti iš jau turimo failo arba iš jūsų profilio.",
-      "cvStateNotWorker": "Asmeninio darbo įrašo dar neturite, todėl CV nėra ko parodyti. Jis sukuriamas pradėjus asmeninę erdvę.",
+      "cvStateNotWorker": "Jūsų asmeninio įrašo atidaryti nepavyko, todėl CV dabar parodyti negalima. Pabandykite vėliau, o jei niekas nepasikeis, parašykite pagalbai.",
       "cvStateUnreadable": "Nepavyko perskaityti jūsų CV — tai mūsų pusės klaida, o ne tuščias CV. Niekas nepakeista. Pabandykite po akimirkos.",
       "capIntroPerson": "Tai jūsų asmeninė erdvė. Naudingiausia dabar:",
       "capIntroEmployer": "Dirbate kaip darbdavys. Naudingiausia dabar:",
@@ -15552,7 +15552,7 @@
       "loading": "Kraunama…",
       "noContext": "Kad įrašyčiau darbo laiką, pirmiausia reikia darbo konteksto (organizacijos ar projekto). Nustatykite jį ir grįžkite.",
       "noContextCta": "Nustatyti darbo kontekstą",
-      "noWorker": "Nerastas darbuotojo profilis. Įjunkite darbuotojo vaidmenį paskyros nustatymuose.",
+      "noWorker": "Jūsų asmeninio įrašo atidaryti nepavyko, todėl darbo dabar įrašyti negalima. Pabandykite vėliau, o jei niekas nepasikeis, parašykite pagalbai.",
       "notAuthed": "Sesija nutrūko. Prisijunkite iš naujo.",
       "labelDate": "Data",
       "labelTime": "Laikas",

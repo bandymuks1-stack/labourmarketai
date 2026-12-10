@@ -3718,11 +3718,11 @@
   },
   "profileIdentityNotice": {
     "title": "Dit is uw persoonsprofiel",
-    "bodySectionsEmpty": "Uw account heeft op dit moment alleen een organisatie-identiteit — de persoonsidentiteit is niet toegevoegd. De persoonssecties hieronder (cv, beschikbaarheid en werkvoorkeuren, talen, opleiding, prestaties, vertrouwenssignalen) horen bij deze pagina maar zijn leeg, omdat er nog geen persoonsgegevens zijn. Er wordt niets automatisch ingevuld.",
-    "bodySectionsHidden": "Uw account heeft op dit moment alleen een organisatie-identiteit — er is nog geen persoonsidentiteit. Persoonssecties (cv, beschikbaarheid en werkvoorkeuren, talen, opleiding, prestaties, vertrouwenssignalen) worden niet getoond omdat er geen persoonsgegevens zijn. Er is niets per ongeluk verborgen en niets verloren gegaan.",
+    "bodySectionsEmpty": "Deze pagina is van u, welke rol uw account ook heeft. U kunt uw eigen werkjournaal en cv bijhouden zonder de werknemersrol toe te voegen. Onderdelen die u nog niet hebt ingevuld, blijven leeg. Werkgevers die mensen zoeken, vinden uw profiel alleen als u dat zelf aanzet.",
+    "bodySectionsHidden": "Deze pagina is van u, welke rol uw account ook heeft, maar uw persoonlijke gegevens konden niet worden geopend. Daarom worden het werkjournaal en het cv nu niet getoond. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
     "companyProfileHint": "De gegevens van uw organisatie staan in het bedrijfsprofiel.",
     "companyProfileLink": "Bedrijfsprofiel openen",
-    "addIdentityHint": "Wilt u ook als persoon werken, voeg dan de persoonsidentiteit toe via de rolwisselaar bovenaan de pagina. Er wordt niets automatisch aangemaakt of ingevuld."
+    "addIdentityHint": "Voeg de werknemersrol alleen toe als u hier ook werk wilt zoeken. Dat doet u in de rolwisselaar bovenaan de pagina."
   },
   "skillGroups": {
     "profession": "Beroep / werkrichting",
@@ -8886,7 +8886,7 @@
     "proofRole": "Bevestigd door (rol)",
     "proofEmpty": "Nog geen bevestigde registraties.",
     "generatedAt": "Gegenereerd",
-    "notWorker": "CV-export is beschikbaar voor werknemersprofielen — het wordt opgebouwd uit het werkjournaal en bevestigde vaardigheden.",
+    "notWorker": "Uw persoonlijke gegevens konden niet worden geopend, dus het cv kan nu niet worden getoond. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
     "unavailable": "Uw cv kon nu niet worden gelezen. Probeer het zo opnieuw.",
     "summaryTitle": "Professionele samenvatting",
     "facts": {
@@ -15288,7 +15288,7 @@
       "cvStateSubstantive": "U heeft al een cv. Werkervaring: {work}. Vaardigheden: {skills}, waarvan bevestigd: {confirmed}. Bevestigde werkregistraties: {proof}. Er is niets geüpload en niets gewijzigd — open het en bekijk het.",
       "cvStateStarted": "Uw cv is begonnen, maar bevat nog geen werkervaring en geen bevestigd werk. Nu bevat het: vaardigheden {skills}, opleidingen {education}, certificaten {certificates}, talen {languages}.",
       "cvStateEmpty": "U heeft nog geen cv — de registratie is leeg. Ik kan het opbouwen uit een bestand dat u al heeft, of uit uw profiel.",
-      "cvStateNotWorker": "U heeft nog geen persoonlijke werkregistratie, dus er is geen cv om te tonen. Die ontstaat zodra u uw persoonlijke ruimte start.",
+      "cvStateNotWorker": "Uw persoonlijke gegevens konden niet worden geopend, dus het cv kan nu niet worden getoond. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
       "cvStateUnreadable": "Ik kon uw cv nu niet lezen — dat is een storing aan onze kant, geen leeg cv. Er is niets gewijzigd. Probeer het zo nog eens.",
       "capIntroPerson": "Dit is uw eigen ruimte. Het nuttigst op dit moment:",
       "capIntroEmployer": "U werkt als werkgever. Het nuttigst op dit moment:",
@@ -15552,7 +15552,7 @@
       "loading": "Laden…",
       "noContext": "Om werktijd vast te leggen heeft u eerst een werkcontext (organisatie of project) nodig. Stel er een in en kom terug.",
       "noContextCta": "Werkcontext instellen",
-      "noWorker": "Geen werknemersprofiel gevonden. Schakel de werknemersrol in bij accountinstellingen.",
+      "noWorker": "Uw persoonlijke gegevens konden niet worden geopend, dus er kan nu geen werk worden vastgelegd. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
       "notAuthed": "Sessie beëindigd. Log opnieuw in.",
       "labelDate": "Datum",
       "labelTime": "Tijd",
