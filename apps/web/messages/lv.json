@@ -1008,8 +1008,8 @@
     "eyebrow": "Cenas",
     "faq": [
       {
-        "q": "Kāpēc pašlaik tikai viens maksas plāns?",
-        "a": "Katra organizācija — darba devējs, personāla nodrošinātājs, darbuzņēmējs vai mācību iestāde — saņem to pašu produktu. Atšķiras tikai mērogs: 1 aktīva pozīcija bez maksas, bet par 95 €/mēn. — bez noteikta aktīvo pozīciju ierobežojuma."
+        "q": "Ar ko plāni atšķiras?",
+        "a": "Katra organizācija — darba devējs, personāla nodrošinātājs, darbuzņēmējs vai mācību iestāde — saņem to pašu produktu. Plāni atšķiras pēc mēroga: bezmaksas plāns ir darba sākšanai; START (95 €/mēn.) nav noteikta aktīvo pozīciju ierobežojuma; BUSINESS (495 €/mēn.) dod lielāku mērogu; PREMIUM (995 €/mēn.) dod lielāko mērogu un prioritāru atbalstu. Ko ietver katrs plāns, parādīts tā kartītē. Aģentūras rīki darbinieku piedāvāšanai saviem klientiem ir iekļauti katrā plānā, arī bezmaksas plānā, bez klientu skaita ierobežojuma."
       },
       {
         "q": "Vai bezmaksas līmenis paliks bezmaksas?",
@@ -1021,7 +1021,7 @@
       },
       {
         "q": "Vai aktīvajām pozīcijām ir ierobežojums?",
-        "a": "Bezmaksas plānā ir 1 aktīva pozīcija. Plānam „START” nav noteikta aktīvo pozīciju ierobežojuma. Joprojām darbojas ierastā aizsardzība pret ļaunprātīgu izmantošanu, piemēram, pieprasījumu biežuma ierobežojumi."
+        "a": "Bezmaksas plānā ir 1 aktīva pozīcija. Plāniem START, BUSINESS un PREMIUM nav noteikta aktīvo pozīciju ierobežojuma. Joprojām darbojas ierastā aizsardzība pret ļaunprātīgu izmantošanu, piemēram, pieprasījumu biežuma ierobežojumi."
       }
     ],
     "faqTitle": "Biežāk uzdotie jautājumi par cenām",
@@ -1045,7 +1045,9 @@
           "Bez noteikta aktīvo pozīciju ierobežojuma",
           "Viss no bezmaksas plāna — darbības mērogā",
           "Jebkura veida organizācijai",
-          "Projektu vadība, atskaites un CSV eksports"
+          "5 lietotāji, 10 atvērti projekti, līdz 50 cilvēkiem",
+          "5 GB failiem",
+          "Atbalsts e-pastā, līdz 30 minūtēm mēnesī"
         ]
       },
       "enterprise": {
@@ -1066,6 +1068,28 @@
           "Atbilstības īsais saraksts un saziņa ar kandidātiem",
           "Rezervācijas, projekti, norādījumi",
           "Darba apstiprināšana no darba devēja puses"
+        ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "Augošiem uzņēmumiem un aģentūrām, kas strādā klientiem",
+        "features": [
+          "Nav fiksēta aktīvo pozīciju limita",
+          "Viss, kas plānā START, lielākā mērogā",
+          "25 lietotāji, 100 atvērti projekti, līdz 500 cilvēkiem",
+          "50 GB failiem",
+          "Atbalsts: 2,5 stundas mēnesī, ieskaitot ieviešanu"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "Lieliem uzņēmumiem un aģentūrām, kas platformu lieto katru dienu",
+        "features": [
+          "Nav fiksēta aktīvo pozīciju limita",
+          "Viss, kas plānā BUSINESS, lielākajā mērogā",
+          "100 lietotāji, 1000 atvērti projekti, līdz 2000 cilvēkiem",
+          "150 GB failiem",
+          "Prioritārs atbalsts: 3 stundas mēnesī ar norīkotu kontaktpersonu; jūsu pieprasījumi tiek izskatīti pirms parastajiem"
         ]
       }
     },
@@ -2644,6 +2668,33 @@
     "open": "Atvērt Waze"
   },
   "accountBilling": {
+    "invoices": {
+      "title": "Rēķini",
+      "billingOff": "Rēķini netiek rādīti, kamēr šai organizācijai ir izslēgti maksājumi.",
+      "noCustomer": "Šai organizācijai nav piesaistīts neviens maksājumu konts.",
+      "unknown": "Pašlaik neizdevās saņemt rēķinus no maksājumu pakalpojumu sniedzēja. Tas nenozīmē, ka rēķinu nav. Vēlāk mēģiniet vēlreiz.",
+      "empty": "Piesaistītajos maksājumu kontos šīs organizācijas rēķini netika atrasti.",
+      "incomplete": "Saraksts var būt nepilnīgs. Neizdevās saņemt visus rēķinus.",
+      "number": "Rēķina numurs",
+      "noNumber": "Rēķins bez numura",
+      "date": "Datums",
+      "period": "Periods",
+      "oneTime": "Vienreizējs maksājums",
+      "excludingVat": "Summa bez PVN",
+      "vat": "PVN",
+      "total": "Kopā",
+      "notReported": "nav norādīts",
+      "view": "Skatīt rēķinu",
+      "pdf": "Lejupielādēt PDF",
+      "opensStripe": "atver Stripe jaunā cilnē",
+      "status": {
+        "paid": "Apmaksāts",
+        "open": "Gaida apmaksu",
+        "void": "Anulēts",
+        "uncollectible": "Neatgūstams"
+      },
+      "coverage": "Tiek rādīti tikai piesaistīto maksājumu kontu rēķini. Ja maksātājs ir mainījies, daļa agrāko rēķinu var nebūt pieejama."
+    },
     "tax": {
       "lastPayment": "[EN] VAT on the last payment",
       "total": "[EN] total",
@@ -2657,6 +2708,18 @@
         "unknown": "[EN] check result not received"
       },
       "invoice": "[EN] Open invoice"
+    },
+    "change": {
+      "title": "Mainīt plānu",
+      "upgrade": "Pāriet uz {plan}",
+      "downgrade": "Pāriet uz {plan} perioda beigās",
+      "working": "Mainām…",
+      "error": "Plānu neizdevās mainīt",
+      "note": "Lielāks plāns stājas spēkā uzreiz; Stripe proporcionālo starpību par atlikušo periodu pievieno nākamajam rēķinam. Mazāks plāns stājas spēkā apmaksātā perioda beigās. Nekas no ierakstītā netiek dzēsts.",
+      "doneNow": "Plāns ir mainīts. Tas šeit parādīsies, kad maksājumu pakalpojumu sniedzējs to apstiprinās.",
+      "donePeriodEnd": "Izmaiņas ir ieplānotas pašreizējā perioda beigās.",
+      "keep": "Palikt plānā {plan} (atceļ ieplānoto pāreju uz mazāku plānu)",
+      "kept": "Ieplānotās izmaiņas ir atceltas. Pašreizējais plāns turpinās."
     }
   },
   "structuredDemand": {
@@ -5873,7 +5936,7 @@
       "not_found": "[EN] That document was not found.",
       "limit_reached": "[EN] The document list limit was reached.",
       "version_limit_reached": "[EN] This document reached its version limit.",
-      "storage_quota_exceeded": "Jūsu organizācijas krātuves limits (2 GB) ir sasniegts. Izdzēsiet vecus failus vai sazinieties ar atbalstu, pirms augšupielādējat vairāk.",
+      "storage_quota_exceeded": "Jūsu organizācijas failu krātuves limits ir izsmelts, tāpēc šis fails netika augšupielādēts. Nekas no jau saglabātā netika dzēsts. Izdzēsiet vecus failus vai izvēlieties lielāku plānu.",
       "path_mismatch": "[EN] The upload could not be verified — nothing was saved. Please try again.",
       "file_too_large": "[EN] The file is larger than 5 MB — nothing was saved.",
       "unsupported_type": "[EN] This file type is not supported — use PDF, Word or a photo.",

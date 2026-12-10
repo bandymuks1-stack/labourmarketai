@@ -1,5 +1,6 @@
 "use client";
 
+import { PlanCapRefusal } from "@/components/app/plan-cap-refusal";
 import { Explain } from "@/components/app/premium/grammar";
 import { useActionState, useState } from "react";
 import { Link } from "@/lib/i18n/navigation";
@@ -236,6 +237,8 @@ export function CompanyWorkersSection({
           return labels.statusInvalidEmail;
       }
     }
+    // The plan-cap refusal has its own sentence and plan link (below).
+    if (state.code === "over_plan_cap") return null;
     if (state.code === "no_company") return labels.statusNoCompany;
     if (state.code === "needs_migration") return labels.migrationBlockerHeading;
     return state.message ?? labels.statusError;
@@ -305,6 +308,11 @@ export function CompanyWorkersSection({
               >
                 {outcomeLabel}
               </p>
+            ) : null}
+            {shouldShowOutcome && state && !state.ok && state.code === "over_plan_cap" ? (
+              // FN-7.15: the people cap. The action acted for the ACTIVE
+              // workspace, so the plan link names no other organization.
+              <PlanCapRefusal refusal={state} workspaceId={null} testId="company-workers-invite-plan-cap" />
             ) : null}
             {shouldShowOutcome && state?.ok && (state.outcome === "invited" || state.outcome === "already_pending") && labels.inviteShareLinkLabel && typeof window !== "undefined" ? (
               <InviteShareLink

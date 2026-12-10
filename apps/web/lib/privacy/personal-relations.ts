@@ -404,6 +404,18 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
     rlsNote:
       "Payments made for an organization you are no longer an active member of are not shown here; the payment records are kept for accounting.",
   },
+  // Paid Services Terms acceptances the person gave (OI-188, 2026-12-09);
+  // read under RLS: an organization order's row while an active member of
+  // that organization, a person's own (profile-subject) row always (OI-193).
+  // Contract evidence: kept after the person leaves.
+  {
+    table: "billing_paid_terms_acceptances",
+    key: "profile_id",
+    column: "user_id",
+    orderColumn: "accepted_at",
+    rlsNote:
+      "Terms you accepted for an organization you are no longer an active member of are not shown here; the acceptance record is kept as evidence of the contract.",
+  },
   { table: "lmc_transactions", key: "profile_id", column: "actor_profile_id" },
 
   // -- PER-12 (2026-10-03): children that hang off exported rows ---------

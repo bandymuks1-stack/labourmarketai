@@ -5772,7 +5772,7 @@
     "titleAccent": "sąžininga kaina.",
     "subcopyLive": "Kainos galioja. Aktyvavimas vyksta organizacijos paskyroje per saugų Stripe mokėjimą; šiame puslapyje niekas nenuskaičiuojama.",
     "subcopy": "Kainos dar nėra galutinės ir sąskaitos už tave šiame puslapyje niekada nepradedamos. Žemiau pateikti planai apibūdina apimtį; aktyvavimas vyksta rankiniu būdu — susisiek ir prieš pradedant suderinsime kainą bei apimtį.",
-    "subcopyConfirmed": "Registracija nemokama ir žmonėms, ir organizacijoms, o darbuotojų poreikių skelbimas nemokamas. Šiuo metu siūlomas vienas mokamas planas, jis parodytas žemiau. Internetu jo įsigyti dar negalima, ir šiame puslapyje niekas nenuskaičiuojama.",
+    "subcopyConfirmed": "Registracija nemokama ir žmonėms, ir organizacijoms, o darbuotojų poreikių skelbimas nemokamas. Siūlomi keturi planai — nemokamas ir mokami START, BUSINESS bei PREMIUM, jie parodyti žemiau. Internetu jų įsigyti dar negalima, ir šiame puslapyje niekas nenuskaičiuojama.",
     "trialNote": "Pirmoji organizacijos prenumerata prasideda 14 dienų bandomuoju laikotarpiu. Po jo kortelė apmokestinama mėnesio kaina, o atšaukti gali iki jo pabaigos.",
     "planCta": "Užsirašyti į šio plano sąrašą",
     "featuresLabel": "Apima",
@@ -5800,7 +5800,9 @@
           "Be fiksuoto aktyvių pozicijų limito",
           "Viskas, kas nemokamame plane — darbiniu mastu",
           "Tinka visoms organizacijų rūšims",
-          "Projektų valdymas, ataskaitos ir CSV eksportas"
+          "5 naudotojai, 10 atvirų projektų, iki 50 žmonių",
+          "5 GB failų",
+          "Pagalba el. paštu, iki 30 minučių per mėnesį"
         ]
       },
       "agency": {
@@ -5822,13 +5824,35 @@
           "SLA",
           "Skirta pagalba"
         ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "Augančioms įmonėms ir agentūroms, dirbančioms klientams",
+        "features": [
+          "Be fiksuoto aktyvių pozicijų limito",
+          "Viskas, kas plane „START“ — didesniu mastu",
+          "25 naudotojai, 100 atvirų projektų, iki 500 žmonių",
+          "50 GB failų",
+          "Pagalba: 2,5 valandos per mėnesį, įskaitant pradinį įvedimą"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "Didelėms įmonėms ir agentūroms, kurios platforma naudojasi kasdien",
+        "features": [
+          "Be fiksuoto aktyvių pozicijų limito",
+          "Viskas, kas plane „BUSINESS“ — didžiausiu mastu",
+          "100 naudotojų, 1 000 atvirų projektų, iki 2 000 žmonių",
+          "150 GB failų",
+          "Prioritetinė pagalba: 3 valandos per mėnesį su paskirtu kontaktiniu asmeniu; jūsų užklausos sprendžiamos pirmiau už įprastas"
+        ]
       }
     },
     "faqTitle": "Kainų DUK",
     "faq": [
       {
-        "q": "Kodėl šiuo metu tik vienas mokamas planas?",
-        "a": "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Skiriasi tik mastas: 1 aktyvi pozicija nemokamai, o už 95 €/mėn. — be fiksuoto aktyvių pozicijų limito."
+        "q": "Kuo skiriasi planai?",
+        "a": "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Planai skiriasi mastu: nemokamas skirtas pradžiai, START (95 €/mėn.) neturi fiksuoto aktyvių pozicijų limito, BUSINESS (495 €/mėn.) suteikia didesnį mastą, o PREMIUM (995 €/mėn.) suteikia didžiausią mastą ir prioritetinę pagalbą. Ką apima kiekvienas planas, parodyta jo kortelėje. Agentūros įrankiai darbuotojams siūlyti savo klientams įtraukti į kiekvieną planą, taip pat ir nemokamą, be klientų skaičiaus ribos."
       },
       {
         "q": "Ar nemokamas planas liks nemokamas?",
@@ -5840,7 +5864,7 @@
       },
       {
         "q": "Ar yra aktyvių pozicijų limitas?",
-        "a": "Nemokamas planas apima 1 aktyvią poziciją. Plane „START“ nėra fiksuoto aktyvių pozicijų limito. Įprastos apsaugos nuo piktnaudžiavimo, pavyzdžiui, užklausų skaičiaus ribos, ir toliau galioja."
+        "a": "Nemokamas planas apima 1 aktyvią poziciją. Planuose START, BUSINESS ir PREMIUM nėra fiksuoto aktyvių pozicijų limito. Įprastos apsaugos nuo piktnaudžiavimo, pavyzdžiui, užklausų skaičiaus ribos, ir toliau galioja."
       }
     ],
     "priceState": {
@@ -5860,10 +5884,10 @@
     "ctaStartFree": "Pradėti nemokamai organizacijos paskyroje",
     "ctaSubscribe": "Aktyvuoti organizacijos paskyroje",
     "faqClosed": [
-      "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą ir tą patį šiuo metu siūlomą mokamą planą. Mokėjimas internetu dar neatidarytas, todėl šiandien niekas nenuskaičiuojama.",
+      "Kiekviena organizacija — darbdavys, personalo tiekėjas, rangovas ar mokymo įstaiga — gauna tą patį produktą. Planai skiriasi mastu: START, BUSINESS ir PREMIUM yra mokami, BUSINESS ir PREMIUM suteikia didesnį mastą, o PREMIUM dar suteikia prioritetinę pagalbą. Mokėjimas internetu dar neatidarytas, todėl šiandien niekas nenuskaičiuojama. Agentūros įrankiai darbuotojams siūlyti savo klientams įtraukti į kiekvieną planą, taip pat ir nemokamą, be klientų skaičiaus ribos.",
       "Taip. Asmenims viskas nemokama, o organizacijos registracija ir darbuotojų poreikių skelbimas — nemokami.",
       "Mokėjimas internetu viešai dar neatidarytas, todėl čia nieko nusipirkti negalima. Registracija ir darbuotojų poreikių skelbimas nemokami.",
-      "Plane „START“ nėra fiksuoto aktyvių pozicijų limito. Mokėjimas internetu dar neatidarytas; nemokamo plano limitas taikomas tik organizacijai, kurios paskyroje atsiskaitymai rodomi kaip aktyvūs, ir tada paskyra tą limitą parodo. Įprastos apsaugos nuo piktnaudžiavimo, pavyzdžiui, užklausų skaičiaus ribos, ir toliau galioja."
+      "Planuose START, BUSINESS ir PREMIUM nėra fiksuoto aktyvių pozicijų limito. Mokėjimas internetu dar neatidarytas; nemokamo plano limitas taikomas tik organizacijai, kurios paskyroje atsiskaitymai rodomi kaip aktyvūs, ir tada paskyra tą limitą parodo. Įprastos apsaugos nuo piktnaudžiavimo, pavyzdžiui, užklausų skaičiaus ribos, ir toliau galioja."
     ]
   },
   "privacySelfService": {
@@ -8693,7 +8717,7 @@
       "not_found": "Dokumentas nerastas.",
       "limit_reached": "Pasiektas dokumentų sąrašo limitas.",
       "version_limit_reached": "Šis dokumentas pasiekė versijų limitą.",
-      "storage_quota_exceeded": "Pasiektas jūsų organizacijos saugyklos limitas (2 GB). Pašalinkite senus failus arba susisiekite su pagalba, kad galėtumėte įkelti daugiau.",
+      "storage_quota_exceeded": "Jūsų organizacijos failų saugyklos limitas išnaudotas, todėl šis failas neįkeltas. Niekas, kas jau saugoma, nepašalinta. Pašalinkite senus failus arba pasirinkite didesnį planą.",
       "path_mismatch": "Įkėlimo nepavyko patikrinti — niekas neišsaugota. Bandykite dar kartą.",
       "file_too_large": "Failas didesnis nei 5 MB — niekas neišsaugota.",
       "unsupported_type": "Šis failo tipas nepalaikomas — naudokite PDF, Word arba nuotrauką.",
@@ -9635,7 +9659,7 @@
   },
   "planBoundary": {
     "title": "Ką apima kiekvienas planas",
-    "subcopy": "Šiame puslapyje nieko nusipirkti negalima ir kortelės niekas neprašo. Mokamas planas rodomas, kad žinotum, ką jis apima.",
+    "subcopy": "Šiame puslapyje nieko nusipirkti negalima ir kortelės niekas neprašo. Mokami planai rodomi, kad žinotum, ką kiekvienas apima.",
     "note": "Planai aprašo apimtį, ne aktyvų mokėjimą. Šiame puslapyje pinigai neimami.",
     "plans": {
       "free_worker": "Nemokamas darbuotojas",
@@ -9643,7 +9667,9 @@
       "company_pilot": "START",
       "agency_pilot": "Atskiras agentūrų planas (nesiūlomas)",
       "admin_internal": "Administratorius / vidinis",
-      "free_organization": "Organizacija (nemokamas)"
+      "free_organization": "Organizacija (nemokamas)",
+      "company_business": "BUSINESS",
+      "company_premium": "PREMIUM"
     },
     "access": {
       "free": "Nemokama",
@@ -9663,7 +9689,7 @@
     },
     "readiness": {
       "draft_pricing": "Nė viena kaina čia nėra galutinė ir nieko dar negalima nusipirkti.",
-      "owner_confirmed": "Mokamo plano įsigyti negalima, kol neatidarytas mokėjimas internetu."
+      "owner_confirmed": "Mokamų planų įsigyti negalima, kol neatidarytas mokėjimas internetu."
     },
     "featuresLabel": "Apima",
     "limitValue": "iki {count}, kai prasidės mokami planai",
@@ -9689,6 +9715,10 @@
       "booking_requests": "Rezervacijos užklausos",
       "communication": "Susirašinėjimas",
       "team_matching": "Komandų parinkimas",
+      "organization_users": "Organizacijos naudotojai",
+      "organization_people": "Valdomi žmonės",
+      "organization_projects": "Projektai",
+      "organization_storage_gb": "Failų saugykla (GB)",
       "agency_multi_company": "Kelių įmonių valdymas",
       "worker_pool": "Darbuotojų rezervas",
       "doc_readiness_tracking": "Dokumentų pasirengimo sekimas",
@@ -9915,7 +9945,8 @@
     "body": "Stripe test mode įjungtas. Šie mygtukai atidaro TESTINĮ apmokėjimą — jokių realių pinigų, jokio realaus nuskaitymo. Naudokite tik Stripe test korteles.",
     "start": "Pradėti testinį apmokėjimą",
     "starting": "Pradedama…",
-    "error": "Nepavyko pradėti"
+    "error": "Nepavyko pradėti",
+    "openForOtherPlan": "Kito plano mokėjimas jau atidarytas. Galite jį užbaigti, arba jis nustos galioti per {minutes} min.; tada galėsite pasirinkti šį planą."
   },
   "adminLmc": {
     "title": "LMC žurnalas",
@@ -11584,6 +11615,33 @@
     }
   },
   "accountBilling": {
+    "invoices": {
+      "title": "Sąskaitos faktūros",
+      "billingOff": "Kol šiai organizacijai mokėjimai išjungti, sąskaitos faktūros nerodomos.",
+      "noCustomer": "Nerasta su šia organizacija susietos mokėjimo paskyros.",
+      "unknown": "Šiuo metu nepavyko nuskaityti sąskaitų faktūrų iš mokėjimų teikėjo. Tai nereiškia, kad jų nėra — bandykite dar kartą vėliau.",
+      "empty": "Susietose mokėjimo paskyrose šios organizacijos sąskaitų faktūrų nerasta.",
+      "incomplete": "Sąrašas gali būti nepilnas: ne visas sąskaitas faktūras pavyko nuskaityti iš mokėjimų teikėjo.",
+      "number": "Sąskaitos faktūros numeris",
+      "noNumber": "Sąskaita faktūra be numerio",
+      "date": "Data",
+      "period": "Laikotarpis",
+      "oneTime": "Vienkartinis mokėjimas",
+      "excludingVat": "Suma be PVM",
+      "vat": "PVM",
+      "total": "Iš viso",
+      "notReported": "nenurodyta",
+      "view": "Peržiūrėti sąskaitą faktūrą",
+      "pdf": "Atsisiųsti PDF",
+      "opensStripe": "Stripe atsidaro naujame skirtuke",
+      "status": {
+        "paid": "Apmokėta",
+        "open": "Laukiama apmokėjimo",
+        "void": "Anuliuota",
+        "uncollectible": "Neišieškotina"
+      },
+      "coverage": "Rodomos susietų mokėjimo paskyrų sąskaitos faktūros. Pasikeitus mokėtojui, dalies ankstesnių sąskaitų gali nebūti."
+    },
     "title": "Mokėjimai ir prenumerata",
     "testBadge": "Tikri mokesčiai nenuskaičiuojami",
     "returned": {
@@ -11629,7 +11687,8 @@
       "title": "Planas „START“",
       "cta": "Aktyvuoti planą „START“",
       "note": "Nukreipsime jus į Stripe Checkout; prenumerata susiejama su šia organizacija.",
-      "chargedToday": "Be nemokamo bandomojo laikotarpio: pirmas mėnuo apmokamas šiandien per Stripe Checkout, vėliau kas mėnesį, kol atšauksite. Prieš mokant Stripe parodys tikslią sumą."
+      "chargedToday": "Be nemokamo bandomojo laikotarpio: pirmas mėnuo apmokamas šiandien per Stripe Checkout, vėliau kas mėnesį, kol atšauksite. Prieš mokant Stripe parodys tikslią sumą.",
+      "ctaPlan": "Aktyvuoti planą „{plan}“"
     },
     "tax": {
       "lastPayment": "PVM paskutiniame mokėjime",
@@ -11644,6 +11703,18 @@
         "unknown": "patikros rezultatas negautas"
       },
       "invoice": "Atidaryti sąskaitą"
+    },
+    "change": {
+      "title": "Keisti planą",
+      "upgrade": "Pereiti į „{plan}“",
+      "downgrade": "Pereiti į „{plan}“ laikotarpio pabaigoje",
+      "working": "Keičiama…",
+      "error": "Nepavyko pakeisti plano",
+      "note": "Didesnis planas įsigalioja iš karto; Stripe proporcingą skirtumą už likusį laikotarpį prideda prie kitos sąskaitos. Mažesnis planas įsigalioja apmokėto laikotarpio pabaigoje. Niekas, ką įrašėte, neištrinama.",
+      "doneNow": "Planas pakeistas. Jis čia atsiras, kai mokėjimų tiekėjas patvirtins.",
+      "donePeriodEnd": "Pakeitimas suplanuotas dabartinio laikotarpio pabaigai.",
+      "keep": "Likti plane „{plan}“ (atšaukia suplanuotą perėjimą į mažesnį planą)",
+      "kept": "Suplanuotas pakeitimas atšauktas. Dabartinis planas tęsiasi."
     }
   },
   "accountPlan": {
@@ -20980,30 +21051,6 @@
     "notAllowed": "Tai gali padaryti organizacijos savininkas arba vadovas.",
     "notSameWork": "Šie įrašai jau nebeatitinka vienas kito — atnaujinkite puslapį."
   },
-  "pilotPass": {
-    "title": "Planas „START“ — {days} dienų pilotas už 1 €",
-    "intro": "Sumokėkite 1 € vieną kartą ir jūsų organizacija {days} dienas gauna mokamą planą „START“. Ką jis prideda prie nemokamo plano: be ribos vienu metu atvirų pozicijų ir darbuotojų poreikių (nemokamame plane – vienas). Susirašinėjimas, kandidatų santraukos, komandų parinkimas ir rezervacijos lieka prieinami kaip ir nemokamame plane.",
-    "terms": "Vienkartinis mokėjimas. Niekas neatsinaujina ir daugiau nenuskaičiuojama: po {days} dienų planas baigiasi savaime ir organizacija grįžta į nemokamą planą. Planas pasirodo žemiau, kai tik Stripe patvirtina mokėjimą.",
-    "pay": "Mokėti 1 € — {days} dienų pilotas",
-    "status": {
-      "pilot_pass_disabled": "Pilotas šiuo metu nesiūlomas.",
-      "unauthenticated": "Prisijunkite, kad pradėtumėte pilotą.",
-      "no_organization": "Pirma pasirinkite savo organizacijos erdvę.",
-      "not_billing_authority": "Pilotą gali pradėti tik organizacijos mokėjimus valdantis asmuo.",
-      "billing_not_active": "Šiai organizacijai mokėjimai nepasiekiami.",
-      "plan_active": "Jūsų organizacija jau turi aktyvų planą.",
-      "checkout_failed": "Stripe nesukūrė mokėjimo puslapio. Niekas nenuskaičiuota; bandykite vėliau."
-    },
-    "result": {
-      "paid": "Stripe gavo mokėjimą. Planas įsijungia, kai tik ateina patvirtinimas — jei dar nematote, po akimirkos atnaujinkite puslapį.",
-      "cancelled": "Mokėjimas atšauktas — niekas nenuskaičiuota."
-    },
-    "elsewhere": "Viršuje esančiame erdvių pasirinkime pasirinkite {organization} — pilotas pradedamas iš tos organizacijos erdvės.",
-    "invite": {
-      "line": "Sumokėkite 1 € vieną kartą ir gaukite mokamą planą „START“ {days} dienoms. Niekas neatsinaujina.",
-      "cta": "Atidaryti pilotą"
-    }
-  },
   "marketLifecycle": {
     "actions": {
       "publish": "Paskelbti",
@@ -21263,5 +21310,19 @@
     "notFound": "Paslauga nerasta",
     "notFoundHint": "Ši paslauga nebėra viešai prieinama.",
     "allCountries": "Visos šalys"
+  },
+  "planCaps": {
+    "usersReached": "Šios organizacijos plano naudotojų riba: {limit}, o aktyvių ir pakviestų jau yra {used}. Kvietimas neišsiųstas, nė vienas esamas narys nepašalintas. Norėdami pridėti daugiau, pasirinkite didesnį planą.",
+    "usersAcceptReached": "Šios organizacijos plane šiuo metu nėra laisvos naudotojo vietos (riba: {limit}). Niekas nepasikeitė: kvietimas tebelaukia. Organizacija gali atlaisvinti vietą arba pasirinkti didesnį planą.",
+    "peopleReached": "Šios organizacijos plano žmonių riba: {limit}, o jau yra {used}. Niekas nepridėtas, nė vienas esamas žmogus nepašalintas. Norėdami pridėti daugiau, pasirinkite didesnį planą.",
+    "peopleBatchReached": "Šios organizacijos plano žmonių riba: {limit}, o jau yra {used}, todėl šis sąrašas netelpa. Niekas neimportuota, nė vienas esamas žmogus nepašalintas. Importuokite mažiau žmonių arba pasirinkite didesnį planą.",
+    "projectsReached": "Šios organizacijos plano atvirų projektų riba: {limit}, o jau yra {used}. Projektas nesukurtas, esami projektai nepaliesti. Užbaikite vieną arba pasirinkite didesnį planą.",
+    "generic": "Šios organizacijos planas čia pasiekė ribą. Niekas nepridėta, niekas iš esamų nepašalinta. Norėdami pridėti daugiau, pasirinkite didesnį planą."
+  },
+  "paidTermsConsent": {
+    "terms": "Sutinku su Mokamų paslaugų sąlygomis (versija {version}).",
+    "termsLink": "Skaityti sąlygas",
+    "business": "Esu įgaliotas (-a) įpareigoti šią organizaciją, kuri perka kaip verslo klientas, ne kaip vartotojas.",
+    "required": "Pažymėkite abu langelius, kad galėtumėte pereiti prie mokėjimo."
   }
 }
