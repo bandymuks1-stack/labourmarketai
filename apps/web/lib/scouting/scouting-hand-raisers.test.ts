@@ -329,8 +329,21 @@ describe("hand-raisers on a need that names no trade (owner decision 2026-10-22)
     expect(new Set(r.handRaisers.map((h) => h.workerId)).size).toBe(501);
   });
 
-  it("no hand-raisers → the plain not-structured state, as before", async () => {
+  it("an empty fallback after 42883 keeps the interest list unreadable", async () => {
     const c = client({ interest: [] });
+    expect(await scout(c)).toEqual({
+      kind: "not-structured",
+      demand: expect.objectContaining({ id: REQ, needSource: null }),
+      handRaisers: [],
+      statesUnreadable: ["interest"],
+    });
+    expect(c.fake.queries.some((q) => q.table === "demand_interest_signals")).toBe(true);
+    expect(c.fake.queries.some((q) => q.table === "workers")).toBe(false);
+    expect(c.rpcCalls.map((x) => x.name)).toEqual(["demand_interest_counterparty_states_v1"]);
+  });
+
+  it("no hand-raisers → the plain not-structured state, as before", async () => {
+    const c = client({ interest: [], counterparty: [] });
     const r = await scout(c);
     expect(r).toEqual({
       kind: "not-structured",
@@ -339,7 +352,7 @@ describe("hand-raisers on a need that names no trade (owner decision 2026-10-22)
     });
     // Nobody was looked up: no worker read and no discovery read.
     expect(c.fake.queries.some((q) => q.table === "workers")).toBe(false);
-    // Only the interest read itself (it falls back to the table here).
+    expect(c.fake.queries.some((q) => q.table === "demand_interest_signals")).toBe(false);
     expect(c.rpcCalls.map((x) => x.name)).toEqual(["demand_interest_counterparty_states_v1"]);
   });
 });

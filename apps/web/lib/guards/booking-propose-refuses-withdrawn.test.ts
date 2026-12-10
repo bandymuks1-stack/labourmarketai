@@ -41,6 +41,9 @@ const md5 = (s: string) => createHash("md5").update(s).digest("hex");
 const header = (sig: string, ret: string) =>
   `CREATE OR REPLACE FUNCTION public.${sig}\n RETURNS ${ret}\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$`;
 
+// Exact input lists only. The additional variants for agency submission,
+// booking response v3 and both contact requests differ from replay by
+// whole-line comments. Rollback always restores their canonical replay.
 const DOORS = [
   {
     fn: "propose_booking_request_v3",
@@ -67,7 +70,7 @@ const DOORS = [
     refusal: "raise",
     anon: true,
     replay: "34bc5bf256717684dc227fd29aa69cba",
-    pre: ["34bc5bf256717684dc227fd29aa69cba"],
+    pre: ["34bc5bf256717684dc227fd29aa69cba", "0dc5206d216df9047f86ece0dcd9dbe6"],
     restored: "34bc5bf256717684dc227fd29aa69cba",
     post: "9bb927594e991e10cb91a04fc594060a",
   },
@@ -81,7 +84,7 @@ const DOORS = [
     refusal: "jsonb",
     anon: true,
     replay: "bd1619669896536ec334191849a8c8f4",
-    pre: ["bd1619669896536ec334191849a8c8f4"],
+    pre: ["bd1619669896536ec334191849a8c8f4", "d17a838369c71ffeb76ff0102ecbfcba"],
     restored: "bd1619669896536ec334191849a8c8f4",
     post: "162c13979375e4c2bde5a0128a141f97",
   },
@@ -110,7 +113,7 @@ const DOORS = [
     refusal: "raise",
     anon: true,
     replay: "378229aa0d2939dac337db6335b47a3e",
-    pre: ["378229aa0d2939dac337db6335b47a3e"],
+    pre: ["378229aa0d2939dac337db6335b47a3e", "5cb1a2adab96571191b41ef655fcbdb9"],
     restored: "378229aa0d2939dac337db6335b47a3e",
     post: "7e8426220c6bb39c818d5b50c6f0e09c",
   },
@@ -139,7 +142,7 @@ const DOORS = [
     refusal: "jsonb",
     anon: true,
     replay: "45d19e80a7e2eabd0d6ffdc217d0a8a5",
-    pre: ["45d19e80a7e2eabd0d6ffdc217d0a8a5"],
+    pre: ["45d19e80a7e2eabd0d6ffdc217d0a8a5", "84374a4c3a3402aa360d079420577196"],
     restored: "45d19e80a7e2eabd0d6ffdc217d0a8a5",
     post: "c68410c3b9920d344371f46192a75686",
   },
@@ -428,10 +431,19 @@ describe("proposal and accept paths refuse a worker who withdrew from the need",
     expect(readdirSync(MIGRATIONS).some((f) => f.startsWith("20261203120000_"))).toBe(false);
   });
 
-  it("the version sorts after every other migration, and the earlier stamps are gone", () => {
+  it("the migration follows its policy and latest function source, with one unique version", () => {
     const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql"));
-    const others = files.filter((f) => f !== `${NAME}.sql`).sort();
-    expect(`${NAME}.sql` > others[others.length - 1]!).toBe(true);
+    const version = NAME.slice(0, 14);
+    expect(files.filter((f) => f.startsWith(version + "_"))).toEqual([NAME + ".sql"]);
+    // The replay checks above hash all ten incoming definitions. Later,
+    // unrelated migrations do not change the inputs to this transaction.
+    for (const source of [
+      "20261021095000_demand_interest_org_managers_v1.sql",
+      "20261209233000_agency_open_need_candidates_v1.sql",
+    ]) {
+      expect(files).toContain(source);
+      expect(source.slice(0, 14) < version).toBe(true);
+    }
     expect(files.some((f) => /^20261207(120000|213000)_proposal_paths/.test(f))).toBe(false);
   });
 });
@@ -593,7 +605,7 @@ describe("the other side never reads the word 'withdrawn' (counterparty reads)",
     const pair = read("lib/opportunities/need-interest.ts");
     expect(pair).toContain('rpc("demand_interest_counterparty_states_v1"');
     expect(pair).toMatch(/isInterestWithdrawn\(r\.status\) \? COUNTERPARTY_UNAVAILABLE : r\.status/);
-    expect(pair).toContain('const FUNCTION_ABSENT = new Set(["42883", "PGRST202"]);');
+    expect(pair).toContain('const FUNCTION_FALLBACK = new Set(["42883", "PGRST202"]);');
     const scouting = read("lib/scouting/scouting.ts");
     expect(scouting).toContain("await readCounterpartyInterest(supabase, requestId)");
     expect(scouting).toMatch(/interestByWorker: Object\.fromEntries\(\s*Object\.entries\(interestByWorker\)\.filter\(\(\[, status\]\) => !isInterestWithdrawn\(status\)\),/);

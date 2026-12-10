@@ -118,9 +118,13 @@
 -- of the SAME code: production a4a190e20cbbef4c8d951098deb168d2 (no
 -- comments, read 2026-12-03) and the replay of 20260806120000
 -- 4851e78f6934fcd66853bc958dfd04cb (the same code plus three source comment
--- lines). Every other function has one: the replay of the last migration
--- that defined it; production must match it before apply (read-only check
--- in the PR). The last block refuses (and the transaction rolls back) unless
+-- lines). Four other definitions have a second reviewed input differing
+-- only in whole-line comments: submit_agency_candidate_offer_v1,
+-- propose_contact_disclosure_request_v1, respond_booking_request_v3 and
+-- respond_contact_disclosure_request_v1. Rollback restores their canonical
+-- replay text, including comments. All checks use exact raw definitions.
+-- The other five inputs accept their replay form only. The last block refuses
+-- (and the transaction rolls back) unless
 -- all ten reached exactly the reviewed result (the hashes in that block).
 -- The counterparty policy is guarded the same way (md5 of its command,
 -- permissive flag, roles, USING and WITH CHECK as pg_get_expr prints them:
@@ -142,11 +146,11 @@ BEGIN
     RAISE EXCEPTION 'propose_booking_request_v3 is not the reviewed revision; re-review required (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.submit_agency_candidate_offer_v1(uuid,uuid,text)'::regprocedure));
-  IF v_md5 NOT IN ('34bc5bf256717684dc227fd29aa69cba') THEN
+  IF v_md5 NOT IN ('34bc5bf256717684dc227fd29aa69cba', '0dc5206d216df9047f86ece0dcd9dbe6') THEN
     RAISE EXCEPTION 'submit_agency_candidate_offer_v1 is not the reviewed revision; re-review required (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.propose_contact_disclosure_request_v1(uuid,uuid,uuid,jsonb,text)'::regprocedure));
-  IF v_md5 NOT IN ('bd1619669896536ec334191849a8c8f4') THEN
+  IF v_md5 NOT IN ('bd1619669896536ec334191849a8c8f4', 'd17a838369c71ffeb76ff0102ecbfcba') THEN
     RAISE EXCEPTION 'propose_contact_disclosure_request_v1 is not the reviewed revision; re-review required (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.reschedule_booking_proposal_v1(uuid,date,date,text)'::regprocedure));
@@ -154,7 +158,7 @@ BEGIN
     RAISE EXCEPTION 'reschedule_booking_proposal_v1 is not the reviewed revision; re-review required (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.respond_booking_request_v3(uuid,text,text,text)'::regprocedure));
-  IF v_md5 NOT IN ('378229aa0d2939dac337db6335b47a3e') THEN
+  IF v_md5 NOT IN ('378229aa0d2939dac337db6335b47a3e', '5cb1a2adab96571191b41ef655fcbdb9') THEN
     RAISE EXCEPTION 'respond_booking_request_v3 is not the reviewed revision; re-review required (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.respond_booking_request_v4(uuid,text,text,text,boolean)'::regprocedure));
@@ -162,7 +166,7 @@ BEGIN
     RAISE EXCEPTION 'respond_booking_request_v4 is not the reviewed revision; re-review required (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.respond_contact_disclosure_request_v1(uuid,text)'::regprocedure));
-  IF v_md5 NOT IN ('45d19e80a7e2eabd0d6ffdc217d0a8a5') THEN
+  IF v_md5 NOT IN ('45d19e80a7e2eabd0d6ffdc217d0a8a5', '84374a4c3a3402aa360d079420577196') THEN
     RAISE EXCEPTION 'respond_contact_disclosure_request_v1 is not the reviewed revision; re-review required (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.set_booking_response_deadline_v1(uuid,date)'::regprocedure));
