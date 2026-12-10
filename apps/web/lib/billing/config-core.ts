@@ -49,10 +49,15 @@ export interface BillingConfig {
 
 export const LIVE_KEY = /^(sk|pk|rk)_live_/i;
 // The live SECRET may be a full key (sk_live_) or a LIVE RESTRICTED key
-// (rk_live_) — least privilege in production: the runtime needs only
-// Checkout Sessions / Customers / Customer-portal sessions (write) and
-// Subscriptions (read). A restricted key lacking a permission fails the API
-// call honestly (checkout_failed), never silently. Owner decision 2026-09-05.
+// (rk_live_) — least privilege in production (owner decision 2026-09-05).
+// The permissions the code needs on a restricted key:
+//   Write: Checkout Sessions, Customers, Customer portal, Subscriptions and
+//          Subscription Schedules (plan change);
+//   Read:  Prices (the check before EVERY order and plan change), Invoices,
+//          Charges and Payment Intents (dispute link), Tax IDs.
+// A missing permission fails that call honestly, never silently; without
+// "Prices: Read" no order can start, and the log names that permission
+// (checkout-price-check).
 const LIVE_SECRET = /^(sk|rk)_live_/;
 const LIVE_PUBLISHABLE = /^pk_live_/;
 const TEST_SECRET = /^sk_test_/;

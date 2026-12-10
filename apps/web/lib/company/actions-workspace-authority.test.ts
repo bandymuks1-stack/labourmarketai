@@ -99,14 +99,14 @@ describe("workspace selection decides the write target (A vs B)", () => {
     requireEmployerCompanyMock.mockResolvedValue(okContext(COMPANY_A));
     const r = await inviteCompanyWorkerAction(null, form({ email: "w@x.lt" }));
     expect(r.ok).toBe(true);
-    expect(inviteMock).toHaveBeenCalledWith(COMPANY_A, "w@x.lt", null);
+    expect(inviteMock).toHaveBeenCalledWith(COMPANY_A, "w@x.lt", null, "org-cccc"); // FN-7.15: the org whose plan caps people
   });
 
   it("the SAME invite action binds to B after the workspace switches to B", async () => {
     requireEmployerCompanyMock.mockResolvedValue(okContext(COMPANY_B));
     const r = await inviteCompanyWorkerAction(null, form({ email: "w@x.lt" }));
     expect(r.ok).toBe(true);
-    expect(inviteMock).toHaveBeenCalledWith(COMPANY_B, "w@x.lt", null);
+    expect(inviteMock).toHaveBeenCalledWith(COMPANY_B, "w@x.lt", null, "org-dddd");
   });
 
   it("role assignment is bound to the active workspace's company only", async () => {

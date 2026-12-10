@@ -17,7 +17,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { DEFERRED_PLAN_KEYS, FREE_ORGANIZATION_PLAN_KEY, ORGANIZATION_PLAN_KEY, PRE_PAYMENT_PLANS, isSellablePlan } from "@/lib/billing/plans";
+import { BUSINESS_PLAN_KEY, DEFERRED_PLAN_KEYS, FREE_ORGANIZATION_PLAN_KEY, ORGANIZATION_PLAN_KEY, PREMIUM_PLAN_KEY, PRE_PAYMENT_PLANS, isSellablePlan } from "@/lib/billing/plans";
 
 const WEB = join(__dirname, "..", "..");
 const REPO = join(WEB, "..", "..");
@@ -34,6 +34,10 @@ const MAPPING = {
   [FREE_ORGANIZATION_PLAN_KEY]: { dbSlug: "free", stripeEnv: null, approvedEurMonthly: 0 },
   // START €95 (owner decision 2026-11-29, docs/commercial/paid-tiers-proposal-2026-11-23.md); formerly 99.
   [ORGANIZATION_PLAN_KEY]: { dbSlug: "business", stripeEnv: "STRIPE_PRICE_COMPANY_PILOT", approvedEurMonthly: 95 },
+  // BUSINESS €495 / PREMIUM €995 (paid-tiers proposal 2026-11-23 §1, approved #3752; owner directive
+  // 2026-12-08; OI-189). Rows added by the RED migration in ROW_MIGRATIONS below.
+  [BUSINESS_PLAN_KEY]: { dbSlug: "org_business", stripeEnv: "STRIPE_PRICE_COMPANY_BUSINESS", approvedEurMonthly: 495 },
+  [PREMIUM_PLAN_KEY]: { dbSlug: "org_premium", stripeEnv: "STRIPE_PRICE_COMPANY_PREMIUM", approvedEurMonthly: 995 },
 } as const;
 
 /**
@@ -45,6 +49,17 @@ const PRICE_MIGRATIONS = {
   "20261129124056_plans_start_95_v1.sql": { dbSlug: "business", from: 99, to: 95 },
 } as const;
 
+/**
+ * The ONE kind of migration allowed to ADD a priced plan row: an owner-approved, guarded,
+ * idempotent insert-or-activate listed here with the rows and figures it sets. Until it is
+ * applied and recorded in docs/APPLIED_LEDGER.md, the ledger carries no row for those slugs.
+ */
+const ROW_MIGRATIONS = {
+  "20261209090000_plans_business_premium_v1.sql": { org_business: 495, org_premium: 995 },
+} as const;
+const pendingRow = (dbSlug: string) =>
+  Object.values(ROW_MIGRATIONS).some((m) => dbSlug in m);
+
 /** Slots that exist in env but are deliberately unset (deferred plans). */
 const DEFERRED_STRIPE_SLOTS = { worker_plus: "STRIPE_PRICE_WORKER_PLUS", agency_pilot: "STRIPE_PRICE_AGENCY_PILOT" } as const;
 /** DB rows retired as public tiers (applied 2026-09-05): must stay unpriced. */
@@ -53,7 +68,7 @@ const RETIRED_DB_SLUGS = ["agency", "enterprise"] as const;
 describe("code catalogue <-> mapping", () => {
   it("every sellable code plan is in the mapping with a Stripe slot and a DB slug; nothing else is sellable", () => {
     const sellable = PRE_PAYMENT_PLANS.filter(isSellablePlan).map((p) => p.slug);
-    expect(sellable).toEqual([ORGANIZATION_PLAN_KEY]);
+    expect(sellable).toEqual([ORGANIZATION_PLAN_KEY, BUSINESS_PLAN_KEY, PREMIUM_PLAN_KEY]);
     for (const slug of sellable) {
       const m = MAPPING[slug as keyof typeof MAPPING];
       expect(m, slug).toBeDefined();
@@ -102,7 +117,7 @@ describe("Stripe price slots <-> code plans", () => {
 describe("DB plans <-> approved figures (read from the repo, never from prod)", () => {
   const ledger = read(join(REPO, "docs/APPLIED_LEDGER.md"));
   const section = ledger.slice(ledger.indexOf("launch pricing DATA update on `public.plans`"));
-  const rows = [...section.slice(0, 2500).matchAll(/^\| `([a-z]+)` \| (NULL|\d+) \| \*{0,2}(true|false)\*{0,2} \|/gm)].map((m) => ({
+  const rows = [...section.slice(0, 2500).matchAll(/^\| `([a-z_]+)` \| (NULL|\d+) \| \*{0,2}(true|false)\*{0,2} \|/gm)].map((m) => ({
     slug: m[1],
     price: m[2] === "NULL" ? null : Number(m[2]),
     active: m[3] === "true",
@@ -111,6 +126,8 @@ describe("DB plans <-> approved figures (read from the repo, never from prod)", 
   it("the applied-ledger plans update records exactly the mapped DB slugs at the approved figures", () => {
     for (const m of Object.values(MAPPING)) {
       const row = rows.find((r) => r.slug === m.dbSlug);
+      // A row added by a listed, not-yet-applied row migration is not in the 2026-09-05 table.
+      if (!row && pendingRow(m.dbSlug)) continue;
       expect(row, m.dbSlug).toBeDefined();
       // applied figure, or the figure a listed (not yet applied) price migration replaces
       const pending = Object.values(PRICE_MIGRATIONS).find((x) => x.dbSlug === m.dbSlug && x.to === m.approvedEurMonthly);
@@ -129,13 +146,34 @@ describe("DB plans <-> approved figures (read from the repo, never from prod)", 
     const seed = read(join(REPO, "supabase/migrations/0002_reference_data.sql"));
     const block = seed.slice(seed.indexOf("insert into public.plans"));
     const seeded = [...block.slice(0, 1500).matchAll(/^\s*\('([a-z]+)',/gm)].map((m) => m[1]).sort();
-    expect(seeded).toEqual([...Object.values(MAPPING).map((m) => m.dbSlug), ...RETIRED_DB_SLUGS].sort());
+    expect(seeded).toEqual(
+      [...Object.values(MAPPING).map((m) => m.dbSlug).filter((d) => !pendingRow(d)), ...RETIRED_DB_SLUGS].sort(),
+    );
     // the seed is price-free (figures are data-applied, ledger-recorded)
     expect(block.slice(0, 1500)).not.toMatch(/,\s*\d+(\.\d+)?,\s*'\{/);
     const dir = join(REPO, "supabase/migrations");
     for (const f of readdirSync(dir).filter((x) => x.endsWith(".sql"))) {
       const t = read(join(dir, f));
       const sets = /update\s+(public\.)?plans\s+set[^;]*price_eur_monthly/i.test(t);
+      const inserts = /insert\s+into\s+(public\.)?plans\b/i.test(t);
+      const rowMig = ROW_MIGRATIONS[f as keyof typeof ROW_MIGRATIONS];
+      if (rowMig) {
+        // guarded insert-or-activate: exactly its rows at exactly the mapped figures, a drift
+        // check, row-count assertions and a read-back; a paired rollback that deactivates.
+        for (const [slug, eur] of Object.entries(rowMig)) {
+          expect(t).toMatch(new RegExp(`\\('${slug}'::text,\\s+'[A-Z]+'::text,\\s+'[A-Z]+'::text,\\s+${eur}\\)`));
+          const mapped = Object.values(MAPPING).find((m) => m.dbSlug === slug);
+          expect(mapped?.approvedEurMonthly, `${f} ${slug}`).toBe(eur);
+        }
+        expect(t).toMatch(/raise exception 'plans_business_premium_v1: drift/);
+        expect(t.match(/get diagnostics n = row_count;\s*if n <> 1 then/g)?.length).toBe(2);
+        expect(t).toMatch(/read-back expected 2 active rows/);
+        const down = read(join(REPO, "supabase/rollbacks", f.replace(/\.sql$/, ".down.sql")));
+        expect(down).toMatch(/set active = false,\s*price_eur_monthly = null/);
+        expect(down).not.toMatch(/delete\s+from/i);
+        continue;
+      }
+      if (f !== "0002_reference_data.sql") expect(inserts, `${f} inserts a plan row outside ROW_MIGRATIONS`).toBe(false);
       const allowed = PRICE_MIGRATIONS[f as keyof typeof PRICE_MIGRATIONS];
       if (!allowed) {
         expect(sets, `${f} sets a plan price outside the ledger`).toBe(false);
@@ -152,7 +190,7 @@ describe("DB plans <-> approved figures (read from the repo, never from prod)", 
 
   it("the public pricing registry lists only mapped, priced DB slugs", () => {
     const m = read(join(WEB, "lib/marketing/plans.ts")).match(/PLAN_SLUGS = \[([^\]]+)\] as const/);
-    const slugs = [...(m?.[1] ?? "").matchAll(/"([a-z]+)"/g)].map((x) => x[1]);
+    const slugs = [...(m?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((x) => x[1]);
     expect(slugs).toEqual(Object.values(MAPPING).map((x) => x.dbSlug));
   });
 });

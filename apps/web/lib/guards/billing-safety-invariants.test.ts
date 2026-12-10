@@ -257,9 +257,11 @@ describe("P5 — DB uniqueness + status-guarded writes protect against concurren
 // ─── P6 amount authority ────────────────────────────────────────────────────
 
 describe("P6 — amount authority: the server resolves the price; the browser never supplies one", () => {
-  it("the checkout body is strict and carries only planKey", () => {
+  it("the checkout body is strict and carries only planKey + the OI-188 declarations (no price)", () => {
     const route = read("app/api/billing/test-checkout/route.ts");
-    expect(route).toMatch(/z\.object\(\{ planKey: z\.string\(\)\.min\(1\)\.max\(40\) \}\)\.strict\(\)/);
+    // OI-188 (2026-12-09): the body also carries the accepted terms version, the
+    // business-buyer confirmation and the page locale — declarations, never money.
+    expect(route).toMatch(/z\s*\.object\(\{\s*planKey: z\.string\(\)\.min\(1\)\.max\(40\),\s*acceptedTermsVersion: z\.string\(\)\.max\(60\)\.optional\(\),\s*businessBuyerConfirmed: z\.boolean\(\)\.optional\(\),\s*locale: z\.string\(\)\.max\(5\)\.optional\(\),\s*\}\)\s*\.strict\(\)/);
     expect(route).not.toMatch(/priceId\s*:\s*z\./);
     expect(route).not.toMatch(/amount/i);
     expect(route).toMatch(/const priceId = testPriceIdFor\(planKey\)/);
@@ -280,6 +282,36 @@ describe("P6 — amount authority: the server resolves the price; the browser ne
       if (/["'`]price_[A-Za-z0-9]{10,}["'`]/.test(txt)) offenders.push(`${r} [price literal]`);
     }
     expect(offenders, offenders.join("\n")).toEqual([]);
+  });
+  it("FN-7.15: the configured price is checked against the catalogue BEFORE admission, the operation row, the customer and the session", () => {
+    const route = read("app/api/billing/test-checkout/route.ts");
+    expect(route).toMatch(/verifyCheckoutPrice\(\{ planKey, priceId, provider \}\)/);
+    const at = route.indexOf("verifyCheckoutPrice({");
+    for (const later of ["admitCheckout(", "ensureBillingCustomer(", "openCheckoutOperation(", "provider.createCheckoutSession("]) {
+      expect(at, later).toBeLessThan(route.indexOf(later));
+    }
+    // a refusal is 503 (price_mismatch / checkout_unavailable), never a pass
+    expect(route).toMatch(/if \(!priceCheck\.ok\)[\s\S]{0,160}status: 503/);
+    // the expected price is DERIVED from the catalogue + plans row, never a literal
+    const core = read("lib/billing/checkout-price-check-core.ts");
+    expect(core).toMatch(/getCatalogueEntry\(planKey\)/);
+    expect(core).toMatch(/price_eur_monthly/);
+    expect(core).toMatch(/taxBehavior/);
+    expect(core).not.toMatch(/\b(95|99|9500|9900)\b/);
+    const check = read("lib/billing/checkout-price-check.ts");
+    expect(check).toMatch(/getPlans\(\)/);
+    expect(check).toMatch(/provider\.retrievePrice\(/);
+    // the read is read-only in the adapter
+    expect(read("lib/billing/providers/stripe-test.ts")).toMatch(/async retrievePrice\([\s\S]{0,200}prices\.retrieve\(priceId,/);
+  });
+  it("FN-7.15: a plan change checks the configured price before the terms record and the subscription update", () => {
+    const route = read("app/api/billing/change-plan/route.ts");
+    const at = route.indexOf("verifyCheckoutPrice({");
+    expect(at).toBeGreaterThan(0);
+    for (const later of ["acceptPaidTermsForOrder({", "provider.changeSubscriptionPlan({"]) {
+      expect(at, later).toBeLessThan(route.indexOf(later));
+    }
+    expect(route).toMatch(/if \(!priceCheck\.ok\)[\s\S]{0,160}status: 503/);
   });
   it("the operation records the SERVER-resolved price id as evidence and reconciliation compares against the ONE slot", () => {
     expect(read("lib/billing/checkout-operations-store.ts")).toMatch(/provider_price_id: input\.priceId/);
@@ -406,12 +438,32 @@ describe("P10 — nothing here can touch real money by accident", () => {
   });
   it("the reconcile/admission provider reads are NOT capture-shaped and stay inside the adapter", () => {
     const CAPTURE = [/paymentIntents\s*\.\s*(create|capture|confirm)/, /charges\s*\.\s*(create|capture)/, /subscriptions\s*\.\s*create/, /invoices\s*\.\s*pay\s*\(/, /setupIntents\s*\.\s*create/, /refunds\s*\.\s*create/, /subscriptions\s*\.\s*(update|cancel|del)\s*\(/];
+    // OI-189 plan change (owner directive 2026-12-08): the ONE subscription write
+    // is `changeSubscriptionPlan` in the adapter — it moves the EXISTING
+    // subscription between paid organization plans and is reached only from
+    // the server-gated /api/billing/change-plan route. Its body is cut out
+    // before the scan, so a capture-shaped call anywhere else still fails.
+    const withoutPlanChange = (f: string, txt: string) => {
+      if (rel(f) !== "lib/billing/providers/stripe-test.ts") return txt;
+      const start = txt.indexOf("async changeSubscriptionPlan(");
+      const end = txt.indexOf("async constructWebhookEvent(", start);
+      return start >= 0 && end > start ? txt.slice(0, start) + txt.slice(end) : txt;
+    };
     const offenders: string[] = [];
     for (const f of prodSources()) {
-      const txt = readFileSync(f, "utf8");
+      const txt = withoutPlanChange(f, readFileSync(f, "utf8"));
       for (const rx of CAPTURE) if (rx.test(txt)) offenders.push(`${rel(f)} [${rx.source}]`);
     }
     expect(offenders).toEqual([]);
+    // The plan change itself: an update of the existing subscription (never a
+    // create, cancel or invoice pay), called only by the change-plan route.
+    const adapter = read("lib/billing/providers/stripe-test.ts");
+    const body = adapter.slice(adapter.indexOf("async changeSubscriptionPlan("), adapter.indexOf("async constructWebhookEvent("));
+    expect(body).toMatch(/stripe\.subscriptions\.update\(/);
+    expect(body).not.toMatch(/subscriptions\.(create|cancel|del|resume)\(|invoices\.|paymentIntents\.|charges\.|refunds\./);
+    expect(body).not.toMatch(/proration_behavior/); // Stripe's default proration
+    const changeCallers = prodSources().filter((f) => /\.changeSubscriptionPlan\(/.test(readFileSync(f, "utf8"))).map(rel);
+    expect(changeCallers).toEqual(["app/api/billing/change-plan/route.ts"]);
     const sdkUsers = prodSources().filter((f) => /subscriptions\s*\.\s*(retrieve|list)\s*\(/.test(readFileSync(f, "utf8"))).map(rel);
     expect(sdkUsers).toEqual(["lib/billing/providers/stripe-test.ts"]);
   });

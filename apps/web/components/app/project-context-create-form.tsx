@@ -1,5 +1,6 @@
 "use client";
 
+import { PlanCapRefusal } from "@/components/app/plan-cap-refusal";
 import type { CountryOption } from "@/lib/location/country-options";
 import { useActionState } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -64,7 +65,7 @@ export function ProjectContextCreateForm({
   // refused write of a manager or member is a fact about their role in a
   // real organization, never "could not create" (SEP-7).
   const errorText =
-    state && !state.ok
+    state && !state.ok && state.code !== "over_plan_cap"
       ? state.code === "invalid_name"
         ? t("errorName")
         : state.code === "no_company"
@@ -125,6 +126,11 @@ export function ProjectContextCreateForm({
       <p className="text-meta leading-relaxed text-text-muted">
         {t("journalLinkingDisabled")}
       </p>
+
+      {state && !state.ok && state.code === "over_plan_cap" ? (
+        // FN-7.15: the plan's project cap — the figure and the plan link.
+        <PlanCapRefusal refusal={state} workspaceId={workspaceId} testId="project-create-plan-cap" />
+      ) : null}
 
       {errorText && (
         <p

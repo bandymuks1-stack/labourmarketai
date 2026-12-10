@@ -35,9 +35,10 @@ if [ "$MODE" != unset ]; then case "$NAME" in
   STRIPE_SECRET_KEY) case "$VALUE" in sk_test_*|sk_live_*|rk_live_*) ;; *) echo "STOP: STRIPE_SECRET_KEY must start sk_test_, sk_live_ or rk_live_"; exit 1;; esac;;
   STRIPE_WEBHOOK_SECRET) case "$VALUE" in whsec_*) ;; *) echo "STOP: STRIPE_WEBHOOK_SECRET must start whsec_"; exit 1;; esac;;
   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) case "$VALUE" in pk_test_*|pk_live_*) ;; *) echo "STOP: the publishable key must start pk_test_ or pk_live_"; exit 1;; esac;;
-  STRIPE_PRICE_COMPANY_PILOT|STRIPE_PRICE_WORKER_PLUS|STRIPE_PRICE_AGENCY_PILOT) case "$VALUE" in price_*) ;; *) echo "STOP: $NAME must be a Stripe price id (price_...)"; exit 1;; esac;;
+  STRIPE_PRICE_COMPANY_PILOT|STRIPE_PRICE_COMPANY_BUSINESS|STRIPE_PRICE_COMPANY_PREMIUM|STRIPE_PRICE_WORKER_PLUS|STRIPE_PRICE_AGENCY_PILOT) case "$VALUE" in price_*) ;; *) echo "STOP: $NAME must be a Stripe price id (price_...)"; exit 1;; esac;;
   STRIPE_LIVE_ACTIVATION) enum "$NAME" "approved-by-owner";;
   BILLING_PILOT_ORGANIZATION_IDS) [ "$VALUE" = ALL_ORGANIZATIONS ] || printf '%s' "$VALUE" | grep -qiE '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(,[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})*$' || { echo "STOP: $NAME must be organization uuids separated by commas (or ALL_ORGANIZATIONS)"; exit 1; };;
+  BILLING_SALES_OPENED_AT) printf '%s' "$VALUE" | grep -qE '^20[0-9]{2}-[01][0-9]-[0-3][0-9]T[0-2][0-9]:[0-5][0-9]:[0-5][0-9]Z$' || { echo "STOP: $NAME must be a UTC time like YYYY-MM-DDTHH:MM:SSZ"; exit 1; };;
   SUPABASE_SERVICE_ROLE_KEY|NEXT_PUBLIC_SUPABASE_ANON_KEY) printf '%s' "$VALUE" | grep -qE '^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$' || { echo "STOP: $NAME is not a JWT"; exit 1; };;
 esac; fi
 BAK="$ENVF.bak-$(date -u +%Y%m%dT%H%M%SZ)"; cp -p "$ENVF" "$BAK"; chmod 600 "$BAK"

@@ -21,11 +21,13 @@
  *   avatars (profiles.avatar_url), worker-scope documents (worker_documents),
  *   CV imports (no storage at all). Their per-file caps remain the only bound.
  *
- * ENFORCEMENT: document uploads go through a server action (hard gate).
- * Journal photos upload browser-direct under per-user storage RLS, so the
- * check there is a client pre-check against the same RPC (fair-use guard, not
- * a tamper-proof one; a hard gate would need register_journal_entry_photo to
- * call the usage RPC — see the migration header).
+ * ENFORCEMENT: organization document uploads go through a server action
+ * (hard gate). Journal photos are COUNTED in the total above (accounting) but
+ * are NEVER refused by this cap (OI-196, owner rule 2026-12-09: no plan,
+ * add-on or organization limit may restrict a person's professional history,
+ * competences or Living CV). A worker's photo is the worker's own record, so
+ * lib/journal/photo-upload.ts does not call this module; pinned by
+ * lib/guards/personal-history-never-plan-capped.test.ts.
  *
  * FAILURE POLICY: if neither the RPC nor the documents-only fallback can be
  * read, fail OPEN (per-file caps and RLS still apply), warned under the
@@ -172,19 +174,4 @@ export async function resolveJournalEntryOrganizationId(
   } catch {
     return null;
   }
-}
-
-/**
- * Journal-photo pre-check: true = refuse. Personal entries (no organization)
- * are never counted against any organization, so they are never refused here.
- */
-export async function journalPhotoQuotaExceeded(
-  db: unknown,
-  entryId: string,
-  incomingBytes: number,
-  capBytes: number = resolveOrgStorageCapBytes(),
-): Promise<boolean> {
-  const orgId = await resolveJournalEntryOrganizationId(db, entryId);
-  if (!orgId) return false;
-  return orgStorageQuotaExceeded(db, orgId, incomingBytes, capBytes);
 }

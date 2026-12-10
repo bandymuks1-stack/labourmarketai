@@ -5156,7 +5156,9 @@
         "event_candidate_offer_received": "Agencja zaproponowała kandydata do Państwa zapotrzebowania",
         "event_candidate_offer_answered": "Odpowiedziano na zaproponowanego przez Państwa kandydata",
         "event_candidate_offer_answered_accepted": "Zaproponowany przez Państwa kandydat został przyjęty",
-        "event_candidate_offer_answered_declined": "Zaproponowany przez Państwa kandydat został odrzucony"
+        "event_candidate_offer_answered_declined": "Zaproponowany przez Państwa kandydat został odrzucony",
+        "event_history_link_ended": "Organizacja wycofała ofertę przejęcia Państwa zapisanej pracy",
+        "event_history_link_withdrawn": "Osoba usunęła zapisy Państwa organizacji ze swojej historii pracy"
       },
       "label": "Moje powiadomienia",
       "emptyTitle": "Nic nie wymaga teraz Państwa uwagi.",
@@ -5772,7 +5774,7 @@
     "titleAccent": "ustalone uczciwie.",
     "subcopyLive": "Ceny obowiązują. Aktywacja odbywa się na koncie organizacji poprzez bezpieczną płatność Stripe; na tej stronie nic nie jest pobierane.",
     "subcopy": "Ceny nie są jeszcze ostateczne, a rozliczenie nigdy nie jest tu uruchamiane za Ciebie. Poniższe plany opisują zakres; aktywacja jest ręczna — skontaktuj się, a przed rozpoczęciem potwierdzimy z Tobą cenę i zakres.",
-    "subcopyConfirmed": "Rejestracja jest bezpłatna dla osób i dla organizacji, a publikowanie zapotrzebowania na pracowników jest bezpłatne. Obecnie oferowany jest jeden płatny plan, pokazany poniżej. Nie można go jeszcze kupić online i na tej stronie nic nie jest pobierane.",
+    "subcopyConfirmed": "Rejestracja jest bezpłatna dla osób i dla organizacji, a publikowanie zapotrzebowania na pracowników jest bezpłatne. Oferowane są cztery plany: bezpłatny oraz płatne START, BUSINESS i PREMIUM, pokazane poniżej. Nie można ich jeszcze kupić online i na tej stronie nic nie jest pobierane.",
     "trialNote": "Pierwsza subskrypcja organizacji zaczyna się od 14-dniowego okresu próbnego. Po nim z karty pobierana jest cena miesięczna; można zrezygnować przed jego końcem.",
     "planCta": "Dołącz do listy oczekujących na ten plan",
     "featuresLabel": "Zawiera",
@@ -5800,7 +5802,9 @@
           "Bez stałego limitu aktywnych stanowisk",
           "Wszystko z planu bezpłatnego, w skali operacyjnej",
           "Dla każdego rodzaju organizacji",
-          "Operacje projektowe, raporty i eksport CSV"
+          "5 użytkowników, 10 otwartych projektów, do 50 osób",
+          "5 GB na pliki",
+          "Wsparcie e-mailowe, do 30 minut miesięcznie"
         ]
       },
       "agency": {
@@ -5822,13 +5826,35 @@
           "SLA",
           "Dedykowane wsparcie"
         ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "Dla rosnących firm i agencji pracujących dla klientów",
+        "features": [
+          "Bez stałego limitu aktywnych stanowisk",
+          "Wszystko z planu START, w większej skali",
+          "25 użytkowników, 100 otwartych projektów, do 500 osób",
+          "50 GB na pliki",
+          "Wsparcie: 2,5 godziny miesięcznie, z wdrożeniem"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "Dla dużych firm i agencji, które korzystają z platformy codziennie",
+        "features": [
+          "Bez stałego limitu aktywnych stanowisk",
+          "Wszystko z planu BUSINESS, w największej skali",
+          "100 użytkowników, 1000 otwartych projektów, do 2000 osób",
+          "150 GB na pliki",
+          "Priorytetowe wsparcie: 3 godziny miesięcznie z wyznaczoną osobą kontaktową; Państwa zgłoszenia są obsługiwane przed zwykłymi"
+        ]
       }
     },
     "faqTitle": "FAQ dotyczące cennika",
     "faq": [
       {
-        "q": "Dlaczego obecnie tylko jeden płatny plan?",
-        "a": "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Zmienia się tylko skala: 1 aktywne stanowisko bezpłatnie, a za 95 €/miesiąc — bez stałego limitu aktywnych stanowisk."
+        "q": "Czym różnią się plany?",
+        "a": "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Plany różnią się skalą: bezpłatny jest na start; START (95 €/mies.) nie ma stałego limitu aktywnych stanowisk; BUSINESS (495 €/mies.) daje większą skalę; PREMIUM (995 €/mies.) daje największą skalę i priorytetowe wsparcie. Co obejmuje każdy plan, pokazuje jego karta. Narzędzia agencji do proponowania pracowników klientom są w każdym planie, także bezpłatnym, bez limitu klientów."
       },
       {
         "q": "Czy plan bezpłatny pozostanie bezpłatny?",
@@ -5840,7 +5866,7 @@
       },
       {
         "q": "Czy jest limit aktywnych stanowisk?",
-        "a": "Plan bezpłatny obejmuje 1 aktywne stanowisko. Plan START nie ma stałego limitu aktywnych stanowisk. Nadal obowiązują zwykłe zabezpieczenia przed nadużyciami, takie jak techniczne limity częstotliwości żądań."
+        "a": "Plan bezpłatny obejmuje 1 aktywne stanowisko. Plany START, BUSINESS i PREMIUM nie mają stałego limitu aktywnych stanowisk. Nadal obowiązują zwykłe zabezpieczenia przed nadużyciami, takie jak techniczne limity częstotliwości żądań."
       }
     ],
     "priceState": {
@@ -5860,10 +5886,10 @@
     "ctaStartFree": "Zacznij bezpłatnie na koncie organizacji",
     "ctaSubscribe": "Aktywuj na koncie organizacji",
     "faqClosed": [
-      "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt i ten sam obecnie oferowany płatny plan. Płatność online nie jest jeszcze otwarta, więc dziś nic nie jest pobierane.",
+      "Każda organizacja — pracodawca, dostawca pracowników, wykonawca czy instytucja szkoleniowa — otrzymuje ten sam produkt. Plany różnią się skalą: START, BUSINESS i PREMIUM są płatne; BUSINESS i PREMIUM dają większą skalę, a PREMIUM dodaje priorytetowe wsparcie. Płatność online nie jest jeszcze otwarta, więc dziś nic nie jest pobierane. Narzędzia agencji do proponowania pracowników klientom są w każdym planie, także bezpłatnym, bez limitu klientów.",
       "Tak. Dla osób fizycznych pozostaje bezpłatny, a rejestracja organizacji i publikowanie jej zapotrzebowania na pracowników są bezpłatne.",
       "Płatność online nie jest jeszcze publicznie dostępna, więc nic tu nie można kupić. Rejestracja i publikowanie zapotrzebowania na pracowników są bezpłatne.",
-      "Plan START nie ma stałego limitu aktywnych stanowisk. Płatność online nie jest jeszcze otwarta; limit planu bezpłatnego dotyczy tylko organizacji, której konto pokazuje rozliczenia jako aktywne, i wtedy to konto pokazuje ten limit. Nadal obowiązują zwykłe zabezpieczenia przed nadużyciami, takie jak limity liczby zapytań."
+      "Plany START, BUSINESS i PREMIUM nie mają stałego limitu aktywnych stanowisk. Płatność online nie jest jeszcze otwarta; limit planu bezpłatnego dotyczy tylko organizacji, której konto pokazuje rozliczenia jako aktywne, i wtedy to konto pokazuje ten limit. Nadal obowiązują zwykłe zabezpieczenia przed nadużyciami, takie jak limity liczby zapytań."
     ]
   },
   "privacySelfService": {
@@ -8693,7 +8719,7 @@
       "not_found": "Nie znaleziono tego dokumentu.",
       "limit_reached": "Osiągnięto limit listy dokumentów.",
       "version_limit_reached": "Ten dokument osiągnął limit wersji.",
-      "storage_quota_exceeded": "Osiągnięto limit miejsca na dane Państwa organizacji (2 GB). Proszę usunąć stare pliki lub skontaktować się z pomocą, zanim prześlą Państwo kolejne.",
+      "storage_quota_exceeded": "Limit miejsca na pliki Państwa organizacji został wykorzystany, dlatego ten plik nie został przesłany. Nic z już zapisanych plików nie zostało usunięte. Proszę usunąć stare pliki lub wybrać większy plan.",
       "path_mismatch": "Nie udało się zweryfikować przesłanego pliku — nic nie zostało zapisane. Proszę spróbować ponownie.",
       "file_too_large": "Plik jest większy niż 5 MB — nic nie zostało zapisane.",
       "unsupported_type": "Ten typ pliku nie jest obsługiwany — proszę użyć PDF, Word lub zdjęcia.",
@@ -9635,7 +9661,7 @@
   },
   "planBoundary": {
     "title": "Co obejmuje każdy plan",
-    "subcopy": "Na tej stronie nic nie można kupić i nikt nie prosi o kartę. Płatny plan jest pokazany, abyś wiedział, co obejmuje.",
+    "subcopy": "Na tej stronie nic nie można kupić i nikt nie prosi o kartę. Płatne plany są pokazane, abyś wiedział, co obejmuje każdy z nich.",
     "note": "Plany opisują zakres, a nie aktywne rozliczenia. Na tej stronie nic nie jest naliczane.",
     "plans": {
       "free_worker": "Darmowy pracownik",
@@ -9643,7 +9669,9 @@
       "company_pilot": "START",
       "agency_pilot": "Osobny plan dla agencji (niedostępny)",
       "admin_internal": "Administrator / Wewnętrzny",
-      "free_organization": "Organizacja darmowa"
+      "free_organization": "Organizacja darmowa",
+      "company_business": "BUSINESS",
+      "company_premium": "PREMIUM"
     },
     "access": {
       "free": "Darmowe",
@@ -9663,7 +9691,7 @@
     },
     "readiness": {
       "draft_pricing": "Żadna cena tutaj nie jest ostateczna i nic nie można jeszcze kupić.",
-      "owner_confirmed": "Płatnego planu nie można kupić, dopóki płatność online nie zostanie otwarta."
+      "owner_confirmed": "Płatnych planów nie można kupić, dopóki płatność online nie zostanie otwarta."
     },
     "featuresLabel": "Obejmuje",
     "limitValue": "do {count}, gdy ruszą płatne plany",
@@ -9689,6 +9717,10 @@
       "booking_requests": "Zapytania o rezerwację",
       "communication": "Wiadomości",
       "team_matching": "Dopasowanie zespołów",
+      "organization_users": "Użytkownicy organizacji",
+      "organization_people": "Zarządzane osoby",
+      "organization_projects": "Projekty",
+      "organization_storage_gb": "Miejsce na pliki (GB)",
       "agency_multi_company": "Zarządzanie wieloma firmami",
       "worker_pool": "Pula pracowników",
       "doc_readiness_tracking": "Śledzenie gotowości dokumentów",
@@ -9915,7 +9947,9 @@
     "body": "Tryb testowy Stripe jest włączony. Te przyciski otwierają TESTOWĄ płatność — bez prawdziwych pieniędzy, bez rzeczywistego obciążenia. Należy używać wyłącznie testowych kart Stripe.",
     "start": "Rozpocznij testową płatność",
     "starting": "Rozpoczynanie…",
-    "error": "Nie udało się rozpocząć"
+    "error": "Nie udało się rozpocząć",
+    "openForOtherPlan": "Płatność za inny plan jest już otwarta. Można ją dokończyć albo wygaśnie w ciągu {minutes} minut; potem można wybrać ten plan.",
+    "openByColleague": "Inna osoba z Państwa organizacji otworzyła już płatność za ten plan. Może ją dokończyć albo płatność wygaśnie w ciągu {minutes} minut; potem można złożyć zamówienie."
   },
   "adminLmc": {
     "title": "Rejestr LMC",
@@ -11584,6 +11618,34 @@
     }
   },
   "accountBilling": {
+    "ordersClosed": "Nowe płatne zamówienia i zmiana planu nie są jeszcze dostępne: Warunki usług płatnych nie zostały jeszcze opublikowane. Nic nie jest pobierane.",
+    "invoices": {
+      "title": "Faktury",
+      "billingOff": "Dopóki płatności dla tej organizacji są wyłączone, faktury nie są wyświetlane.",
+      "noCustomer": "Nie znaleziono konta płatniczego powiązanego z tą organizacją.",
+      "unknown": "Nie udało się teraz odczytać faktur od dostawcy płatności. To nie znaczy, że ich nie ma — prosimy spróbować ponownie później.",
+      "empty": "Na powiązanych kontach płatniczych nie znaleziono faktur tej organizacji.",
+      "incomplete": "Ta lista może być niepełna: nie wszystkie faktury udało się odczytać od dostawcy płatności.",
+      "number": "Numer faktury",
+      "noNumber": "Faktura bez numeru",
+      "date": "Data",
+      "period": "Okres",
+      "oneTime": "Płatność jednorazowa",
+      "excludingVat": "Kwota netto (bez VAT)",
+      "vat": "Podatek VAT",
+      "total": "Razem",
+      "notReported": "nie podano",
+      "view": "Zobacz fakturę",
+      "pdf": "Pobierz PDF",
+      "opensStripe": "Stripe otworzy się w nowej karcie",
+      "status": {
+        "paid": "Opłacona",
+        "open": "Oczekuje na płatność",
+        "void": "Unieważniona",
+        "uncollectible": "Nieściągalna"
+      },
+      "coverage": "Widoczne są faktury z powiązanych kont płatniczych. Po zmianie płatnika może brakować części wcześniejszych faktur."
+    },
     "title": "Rozliczenia i subskrypcja",
     "testBadge": "Bez rzeczywistych obciążeń",
     "returned": {
@@ -11629,7 +11691,8 @@
       "title": "Plan START",
       "cta": "Aktywuj plan START",
       "note": "Zostaną Państwo przekierowani do Stripe Checkout; subskrypcja jest przypisana do tej organizacji.",
-      "chargedToday": "Bez darmowego okresu próbnego: pierwszy miesiąc jest płatny dziś w Stripe Checkout, potem co miesiąc do czasu anulowania. Przed płatnością Stripe pokaże dokładną kwotę."
+      "chargedToday": "Bez darmowego okresu próbnego: pierwszy miesiąc jest płatny dziś w Stripe Checkout, potem co miesiąc do czasu anulowania. Przed płatnością Stripe pokaże dokładną kwotę.",
+      "ctaPlan": "Aktywuj plan {plan}"
     },
     "tax": {
       "lastPayment": "VAT w ostatniej płatności",
@@ -11644,6 +11707,18 @@
         "unknown": "brak wyniku sprawdzenia"
       },
       "invoice": "Otwórz fakturę"
+    },
+    "change": {
+      "title": "Zmień plan",
+      "upgrade": "Przejdź na {plan}",
+      "downgrade": "Przejdź na {plan} z końcem okresu",
+      "working": "Zmieniamy…",
+      "error": "Nie udało się zmienić planu",
+      "note": "Większy plan obowiązuje od razu; Stripe dolicza proporcjonalną różnicę za resztę okresu do następnej faktury. Mniejszy plan obowiązuje od końca opłaconego okresu. Nic z tego, co zapisano, nie jest usuwane.",
+      "doneNow": "Plan zmieniony. Pojawi się tutaj, gdy operator płatności to potwierdzi.",
+      "donePeriodEnd": "Zmiana jest zaplanowana na koniec bieżącego okresu.",
+      "keep": "Zostań przy {plan} (anuluje zaplanowane przejście na mniejszy plan)",
+      "kept": "Zaplanowana zmiana została anulowana. Obecny plan obowiązuje dalej."
     }
   },
   "accountPlan": {
@@ -13344,7 +13419,8 @@
     "getLink": "Pobierz link",
     "newLink": "Nowy link",
     "messageButton": "Wiadomość",
-    "deliveryAccepted": "Dostarczone — klient zaakceptował zaproszenie i teraz potwierdza połączenie na swojej stronie Partnerzy."
+    "deliveryAccepted": "Dostarczone — klient zaakceptował zaproszenie i teraz potwierdza połączenie na swojej stronie Partnerzy.",
+    "openNeedClient": "Zleceniodawca z otwartej potrzeby (wybrał Państwa kandydata)"
   },
   "clientBridge": {
     "title": "Agencje pracy",
@@ -15429,7 +15505,8 @@
       "whatChangedUnavailable": "Nie udało się teraz sprawdzić, co się zmieniło. Państwa wpisy są bezpieczne — proszę spróbować za chwilę lub otworzyć dziennik.",
       "planIntro": "{count, plural, one {To # krok.} few {To # kroki, po kolei. Oto pierwszy — proszę dotknąć następnego, gdy będą Państwo gotowi.} many {To # kroków, po kolei. Oto pierwszy — proszę dotknąć następnego, gdy będą Państwo gotowi.} other {To # kroku, po kolei. Oto pierwszy — proszę dotknąć następnego, gdy będą Państwo gotowi.}}",
       "planNextOffer": "Następny krok:",
-      "planStep": "Krok {n} z {count}"
+      "planStep": "Krok {n} z {count}",
+      "agencyClientOpenNeed": "zleceniodawca, który wybrał Państwa kandydata w otwartej potrzebie"
     },
     "worklog": {
       "understood": "Oto, co zrozumiałem — zapisać?",
@@ -18975,7 +19052,60 @@
         "needs_migration": "Chwilowo niedostępne"
       }
     },
-    "openHistory": "Otwórz historię"
+    "openHistory": "Otwórz historię",
+    "historyClaim": {
+      "title": "Linki do historii dla byłych pracowników",
+      "intro": "Osoba, która już tu nie pracuje, może przejąć zapisaną o niej pracę. Proszę wpisać adres e-mail, którego używa: link działa tylko dla tego adresu. Państwo potwierdzają, kto go otworzył, a ta osoba przyjmuje zapisy w swoim profilu.",
+      "none": "Nie ma otwartych linków.",
+      "unavailable": "Nie udało się wczytać linków. Spróbuj ponownie.",
+      "waiting": "Czeka na Państwa odpowiedź",
+      "open": "Link przekazany",
+      "openHint": "Nikt jeszcze nie otworzył tego linku.",
+      "came": "{name} ({email}) otworzył link i mówi, że ten wpis dotyczy jego.",
+      "approve": "Tak, to ta sama osoba",
+      "reject": "Nie, to ktoś inny",
+      "revoke": "Wycofaj link",
+      "noteLabel": "Notatka (opcjonalnie)",
+      "notePlaceholder": "Po czym rozpoznano osobę",
+      "approved": "Zaproponowano. Teraz sama przyjmie lub odrzuci w swoim profilu.",
+      "rejected": "Odrzucono. We wpisie nic się nie zmieniło.",
+      "revoked": "Link już nie działa.",
+      "expires": "Ważny do {date}.",
+      "offer": "Daj link do historii",
+      "offering": "Przygotowywanie…",
+      "created": "Link gotowy. Proszę wysłać go na ten adres.",
+      "linkLabel": "Jednorazowy link do historii",
+      "onceOnly": "Pokazywany raz i działa raz.",
+      "unlink": {
+        "open": "Wycofaj ofertę",
+        "reasonLabel": "Powód",
+        "reasonPlaceholder": "Dlaczego to powiązanie jest błędne",
+        "confirm": "Wycofaj",
+        "cancel": "Anuluj",
+        "done": "Wycofano. Osoba zostanie powiadomiona.",
+        "note": "Zapisy przyjęte przez tę osobę pozostają w jej historii. Wycofać można tylko nieprzyjętą ofertę.",
+        "reasonRequired": "Podaj powód.",
+        "notLinked": "Ta osoba nie jest powiązana.",
+        "personConfirmed": "Ta osoba przyjęła te zapisy. Są częścią jej historii pracy i tylko ona może je usunąć."
+      },
+      "errors": {
+        "auth": "Zaloguj się ponownie.",
+        "invalid": "Coś było nie tak z żądaniem.",
+        "notFound": "Nie znaleziono.",
+        "notAwaitingDecision": "Ten link nie czeka na odpowiedź.",
+        "cannotDecideOwn": "Nie mogą Państwo odpowiedzieć na własny link.",
+        "noLongerPossible": "To już niemożliwe. Sprawdź wpis.",
+        "alreadyOnRoster": "Ta osoba jest już na liście.",
+        "notLive": "Ten link nie jest już otwarty.",
+        "needsMigration": "Ta funkcja jeszcze nie działa.",
+        "error": "Nie udało się. Spróbuj ponownie.",
+        "alreadyLinked": "Ten wpis jest już powiązany.",
+        "awaitingDecision": "Ktoś już otworzył poprzedni link. Najpierw mu odpowiedz.",
+        "rateLimited": "Za dużo linków na dziś. Spróbuj jutro.",
+        "invalidEmail": "Proszę wpisać prawidłowy adres e-mail."
+      },
+      "recipientLabel": "Adres e-mail tej osoby"
+    }
   },
   "peopleImport": {
     "alreadyThere": "{count} jest już na Państwa liście",
@@ -20001,8 +20131,7 @@
       "heading": "Państwa oferty",
       "none": "Brak ofert.",
       "withdraw": "Wycofaj",
-      "message": "Napisz do zleceniodawcy",
-      "orgNext": "Zleceniodawca wstępnie się zgodził (to nie jest umowa). Rozpoczęcie prac z oferty firmy przez platformę nie jest jeszcze dostępne: szczegóły i osoby, które będą pracować, prosimy ustalić w rozmowie."
+      "message": "Napisz do zleceniodawcy"
     },
     "status": {
       "offered": "Czeka na odpowiedź",
@@ -20042,7 +20171,29 @@
       "terms_limit_reached": "Ta oferta ma już 50 wersji warunków.",
       "terms_await_other_side": "To Państwa własne warunki — odpowiada druga strona.",
       "organization_offer_not_a_unit": "Oferta firmy nie jest przypisywana jako zespół; ludzi proszę ustalić w rozmowie.",
-      "terms_changed": "Druga strona właśnie zaproponowała nowe warunki. Proszę sprawdzić najnowszą wersję, a potem odpowiedzieć."
+      "terms_changed": "Druga strona właśnie zaproponowała nowe warunki. Proszę sprawdzić najnowszą wersję, a potem odpowiedzieć.",
+      "no_company": "Proszę najpierw otworzyć przestrzeń firmy.",
+      "unit_has_no_members": "Ta brygada nie ma aktywnych członków.",
+      "already_started": "Prace w ramach tej oferty zostały już rozpoczęte w innym projekcie.",
+      "unit_not_of_company": "Ta brygada nie ma żadnego członka z listy osób firmy składającej ofertę.",
+      "terms_not_agreed": "Najpierw obie strony muszą potwierdzić te same warunki.",
+      "unit_not_named": "Firma nie wskazała jeszcze swojej brygady.",
+      "unit_not_yours": "Ta brygada nie należy do Państwa organizacji.",
+      "not_an_organization_offer": "Brygadę wskazuje tylko oferta firmy.",
+      "terms_missing": "Nie ma jeszcze warunków do potwierdzenia.",
+      "project_not_created": "Nie udało się utworzyć projektu.",
+      "invalid_title": "Nazwa projektu musi mieć od 2 do 120 znaków.",
+      "worker_not_discoverable": "Ta osoba nie zdecydowała się być widoczna dla firm. Może to włączyć w ustawieniach prywatności.",
+      "candidate_not_open": "Tego kandydata nie można już wybrać.",
+      "candidate_not_available": "Ten kandydat nie jest już dostępny.",
+      "client_company_unknown": "Nie udało się ustalić firmy potrzeby.",
+      "worker_not_on_roster": "Tej osoby nie ma na Państwa aktywnej liście.",
+      "candidate_already_selected": "Klient już wybrał tego kandydata.",
+      "connection_conflict": "Połączenie z tą agencją w międzyczasie się zmieniło. Prosimy odświeżyć stronę i spróbować ponownie.",
+      "candidate_limit_reached": "W jednej ofercie można zaproponować najwyżej 10 kandydatów.",
+      "not_an_agency_offer": "Kandydatów może wskazać tylko oferta agencji pracy.",
+      "worker_declined": "Ta osoba poprosiła, by nie proponować jej do tej potrzeby.",
+      "not_need_owner": "Kandydata może wybrać tylko osoba, która opublikowała tę potrzebę."
     },
     "received": {
       "title": "Zespoły zaproponowane do tego zapotrzebowania",
@@ -20103,7 +20254,7 @@
       "message": "Napisz do zespołu",
       "messageCompany": "Napisz do firmy",
       "kindOrganization": "Oferta firmy",
-      "orgNext": "Uzgodnione wstępnie (to nie jest umowa). Rozpoczęcie prac z oferty firmy przez platformę nie jest jeszcze dostępne: szczegóły i osoby, które będą pracować, prosimy ustalić w rozmowie."
+      "orgNext": "Wstępna zgoda (to nie umowa). Dalej: proszę uzgodnić warunki poniżej i oboje je potwierdzić; firma wskazuje swoją brygadę; następnie praca rozpoczyna się w projekcie."
     },
     "orgHeading": "Zaoferuj naszą firmę do otwartej potrzeby",
     "orgIntro": "Proszę zaoferować samą firmę — swoich ludzi, swoją usługę lub jako podwykonawca — do jednej otwartej potrzeby. Nie trzeba najpierw tworzyć brygady.",
@@ -20129,19 +20280,107 @@
       "start": "Początek",
       "end": "Koniec",
       "scope": "Zakres prac",
-      "conditions": "Warunki",
+      "conditions": "Warunki i odpowiedzialność",
       "agree": "Zgoda na wersję {version}",
       "agreeNote": "Zgoda oznacza uzgodnienie wstępne — nie podpisaną umowę.",
       "agreed": "Uzgodnione wstępnie.",
       "proposeFirst": "Zaproponuj warunki",
       "proposeNext": "Zaproponuj zmienione warunki (nowa wersja)",
       "propose": "Wyślij warunki",
-      "proposed": "Wersja {version} wysłana."
+      "proposed": "Wersja {version} wysłana.",
+      "place": "Miejsce pracy",
+      "placePlaceholder": "np. Wilno, ul. Žirmūnų 1, budowa klienta",
+      "confirm": "Potwierdź wersję {version}",
+      "confirmedMine": "Potwierdzone. Oczekiwanie na drugą stronę.",
+      "confirmNeedsTerms": "Proszę zaproponować tu warunki. Następnie obie strony potwierdzają tę samą wersję.",
+      "confirmNote": "Obie strony potwierdzają tę samą wersję. W ten sposób zapisane zostają uzgodnione warunki; nie jest to podpis i samo w sobie nie tworzy umowy.",
+      "otherNotConfirmed": "druga strona jeszcze jej nie potwierdziła",
+      "otherConfirmed": "druga strona ją potwierdziła",
+      "confirmedByYou": "Potwierdzili Państwo wersję {version}",
+      "agreedBoth": "Uzgodnione przez obie strony: wersja {version}",
+      "notConfirmedByYou": "Nie potwierdzili Państwo jeszcze wersji {version}"
     },
     "threadContext": "Dotyczy oferty: {subject}",
     "messageAbout": "Dotyczy oferty: {subject}",
     "threadContextShared": "Wszystkie oferty między stronami są omawiane w tej jednej rozmowie; otwarto ją dla oferty powyżej.",
-    "profileDisclosure": "Właściciel zapotrzebowania zobaczy profil zawodowy Państwa organizacji i wielkość brygady. CV i dane kontaktowe członków nie są udostępniane."
+    "profileDisclosure": "Właściciel zapotrzebowania zobaczy profil zawodowy Państwa organizacji i wielkość brygady. CV i dane kontaktowe członków nie są udostępniane.",
+    "progress": {
+      "heading": "Droga do rozpoczęcia pracy",
+      "loading": "Wczytywanie…",
+      "notYet": "Ten krok nie jest tu jeszcze dostępny.",
+      "agreed": "Warunki potwierdzone przez obie strony (wersja {version}).",
+      "noTerms": "Brak warunków: proszę je zaproponować w sekcji Warunki i negocjacje.",
+      "waitingOther": "Potwierdzili Państwo wersję {version}. Oczekiwanie na drugą stronę.",
+      "waitingYou": "Wersja {version} czeka na Państwa potwierdzenie.",
+      "crew": "Brygada: {name}, {count, plural, one {# osoba} few {# osoby} many {# osób} other {# osoby}}",
+      "crewNotNamedSupplier": "Proszę wskazać brygadę, która wykona tę pracę.",
+      "crewNotNamedReceiver": "Firma nie wskazała jeszcze swojej brygady.",
+      "noCrews": "Nie można jeszcze wskazać brygady: brygada potrzebuje co najmniej jednego członka z listy osób Państwa firmy.",
+      "createCrew": "Proszę ją utworzyć na stronie Ludzie",
+      "crewLabel": "Brygada",
+      "crewPlaceholder": "Wybierz brygadę",
+      "crewSubmit": "Wskaż tę brygadę",
+      "crewNamed": "Brygada wskazana.",
+      "crewNamedReconfirm": "Brygada wskazana. Warunki były potwierdzone dla innej brygady, więc obie strony potwierdzają je ponownie.",
+      "startNeeds": "Pracę można rozpocząć, gdy obie strony potwierdzą warunki, a firma wskaże swoją brygadę.",
+      "startIntro": "Obie strony potwierdziły warunki, a brygada jest wskazana. Proszę utworzyć projekt: brygada zostanie do niego dodana i tam rozpocznie się praca.",
+      "titleLabel": "Nazwa projektu",
+      "startSubmit": "Utwórz projekt i rozpocznij pracę",
+      "titleInvalid": "Nazwa projektu musi mieć od 2 do 120 znaków.",
+      "startedReceiver": "Praca rozpoczęta: brygada jest w Państwa projekcie.",
+      "startedSupplier": "Praca rozpoczęta: Państwa brygada jest w projekcie klienta."
+    },
+    "candidates": {
+      "heading": "Proponowani kandydaci",
+      "introSupplier": "Prosimy proponować konkretne osoby z Państwa listy. Zaproponować można tylko osoby, które zdecydowały się być widoczne dla firm, a każda widzi na stronie Rezerwacje, że ją zaproponowano. Zleceniodawca widzi każdą bez nazwiska: doświadczenie, kraj, dostępność, języki i umiejętności. Nazwisko jest pokazywane dopiero, gdy zleceniodawca wybierze osobę, a ona się zgodzi.",
+      "introReceiver": "Osoby proponowane przez agencję, bez nazwiska i kontaktów. Wybór wysyła prośbę o zatrudnienie do tej osoby; nazwisko pojawia się, gdy się zgodzi. Kontakt prowadzą Państwo z agencją.",
+      "experience": "Doświadczenie",
+      "years": "{count, plural, one {# rok} few {# lata} many {# lat} other {# roku}}",
+      "country": "Pracuje w",
+      "availability": "Dostępność",
+      "availableFrom": "od {date}",
+      "availabilityValue": {
+        "available": "dostępny",
+        "busy": "zajęty",
+        "unavailable": "niedostępny",
+        "unknown": "nie podano"
+      },
+      "languages": "Języki",
+      "skills": "Umiejętności",
+      "confirmed": "potwierdzone",
+      "status": {
+        "offered": "Zaproponowany",
+        "withdrawn": "Wycofany",
+        "selected": "Wybrany przez klienta"
+      },
+      "booking": {
+        "proposed": "Prośba wysłana, czeka na odpowiedź osoby",
+        "accepted": "Osoba się zgodziła",
+        "declined": "Osoba odmówiła",
+        "withdrawn": "Prośba wycofana",
+        "expired": "Prośba wygasła"
+      },
+      "withdraw": "Wycofaj",
+      "withdrawn": "Kandydat wycofany.",
+      "selectNote": "Wybór łączy Państwa firmę z tą agencją, która zobaczy wtedy nazwę Państwa firmy: to trwałe połączenie, które można zakończyć na stronie Partnerzy. Wysyła też tej osobie prośbę o rezerwację. To nie jest umowa.",
+      "noteLabel": "Wiadomość do osoby (opcjonalnie)",
+      "select": "Wybierz tego kandydata",
+      "selected": "Prośba wysłana. Decyduje sama osoba.",
+      "noRoster": "Na Państwa liście nie ma jeszcze nikogo.",
+      "addLabel": "Osoba z Państwa listy",
+      "addPlaceholder": "Wybierz osobę",
+      "add": "Zaproponuj tę osobę",
+      "added": "Kandydat zaproponowany.",
+      "unavailable": "Już niedostępny: nie ma na Państwa liście lub nie jest widoczny dla firm"
+    },
+    "mine": {
+      "heading": "Agencje zaproponowały Państwa kandydaturę",
+      "intro": "Agencja, na której liście Państwo są, zaproponowała Państwa bez nazwiska do potrzeby firmy. Firma zobaczy Państwa nazwisko tylko, jeśli Państwa wybierze, a Państwo przyjmą rezerwację. Można poprosić, aby nie proponowano Państwa do tej potrzeby.",
+      "role": "do: {role}",
+      "since": "zaproponowano {date}",
+      "withdraw": "Proszę mnie do tego nie proponować",
+      "withdrawn": "Nie będą Państwo proponowani do tej potrzeby."
+    }
   },
   "teamAssignment": {
     "title": "Zespoły w tym projekcie",
@@ -20869,30 +21108,6 @@
     "notAllowed": "Może to zrobić właściciel lub kierownik organizacji.",
     "notSameWork": "Te wpisy już do siebie nie pasują — proszę odświeżyć stronę."
   },
-  "pilotPass": {
-    "title": "Plan START — {days}-dniowy pilotaż za 1 €",
-    "intro": "Po jednorazowej płatności 1 € Państwa organizacja na {days} dni otrzyma płatny plan START. Co dodaje do planu bezpłatnego: brak limitu jednocześnie otwartych stanowisk i potrzeb kadrowych (w planie bezpłatnym – jedno). Wiadomości, podsumowania kandydatów, dobór zespołów i rezerwacje pozostają dostępne jak w planie bezpłatnym.",
-    "terms": "Płatność jednorazowa. Nic się nie odnawia i nic nie jest pobierane ponownie: po {days} dniach plan kończy się sam, a organizacja wraca do planu bezpłatnego. Plan pojawi się poniżej, gdy tylko Stripe potwierdzi płatność.",
-    "pay": "Zapłać 1 € — {days}-dniowy pilotaż",
-    "status": {
-      "pilot_pass_disabled": "Pilotaż nie jest teraz oferowany.",
-      "unauthenticated": "Proszę się zalogować, aby rozpocząć pilotaż.",
-      "no_organization": "Najpierw proszę wybrać przestrzeń swojej organizacji.",
-      "not_billing_authority": "Pilotaż może rozpocząć tylko osoba zarządzająca płatnościami organizacji.",
-      "billing_not_active": "Płatności nie są dostępne dla tej organizacji.",
-      "plan_active": "Państwa organizacja ma już aktywny plan.",
-      "checkout_failed": "Stripe nie utworzył strony płatności. Nic nie pobrano; proszę spróbować później."
-    },
-    "result": {
-      "paid": "Stripe otrzymał płatność. Plan włączy się, gdy tylko nadejdzie potwierdzenie — jeśli go jeszcze nie widać, proszę odświeżyć stronę za chwilę.",
-      "cancelled": "Płatność anulowana — nic nie pobrano."
-    },
-    "elsewhere": "Proszę wybrać {organization} w przełączniku przestrzeni u góry strony — pilotaż uruchamia się z przestrzeni tej organizacji.",
-    "invite": {
-      "line": "Jednorazowa płatność 1 € za {days} dni płatnego planu START. Nic się nie odnawia.",
-      "cta": "Otwórz pilotaż"
-    }
-  },
   "marketLifecycle": {
     "actions": {
       "publish": "Opublikuj",
@@ -21152,5 +21367,46 @@
     "notFound": "Nie znaleziono usługi",
     "notFoundHint": "Ta usługa nie jest już publicznie dostępna.",
     "allCountries": "Wszystkie kraje"
+  },
+  "historyClaim": {
+    "title": "Historia pracy od organizacji",
+    "organization": "{name} ma zapisy pracy, którą Państwo tam wykonywali.",
+    "explain": "Jeśli Państwo kontynuują, a organizacja potwierdzi Państwa tożsamość, zapisy pojawią się w Państwa profilu. O ich przyjęciu decydują Państwo. Po przyjęciu stają się częścią Państwa historii pracy i tylko Państwo mogą je usunąć. Nie otrzymują Państwo dostępu do innych danych organizacji.",
+    "disclosure": "{name} zobaczy imię i nazwisko oraz adres e-mail Państwa, aby potwierdzić, że to Państwo.",
+    "redeem": "To ja",
+    "redeeming": "Wysyłanie…",
+    "redeemedTitle": "Wysłano do organizacji",
+    "redeemedHint": "Organizacja potwierdzi, że to Państwo. Następnie zapisy pojawią się w Państwa profilu, gdzie Państwo je przyjmą lub odrzucą.",
+    "waitingForOrganization": "Organizacja sprawdza, czy to Państwo.",
+    "rejectedByOrganization": "Organizacja nie potwierdziła, że to Państwo. Jeśli to pomyłka, prosimy o bezpośredni kontakt z organizacją.",
+    "unavailable": "Ten link już nie działa. Mógł zostać użyty, wycofany lub wygasnąć.",
+    "unnamedOrganization": "Organizacja",
+    "errors": {
+      "auth": "Zaloguj się ponownie.",
+      "unavailable": "Ten link już nie działa.",
+      "emailNotVerified": "Najpierw potwierdź adres e-mail, a potem otwórz link ponownie.",
+      "creatorCannotRedeem": "Ten link utworzyli Państwo sami, więc nie jest przeznaczony dla Państwa.",
+      "noWorkerProfile": "Najpierw dokończ konfigurację profilu, a potem otwórz link ponownie.",
+      "alreadyOnRoster": "Są Państwo już na liście tej organizacji.",
+      "rateLimited": "Za dużo prób dzisiaj. Spróbuj jutro.",
+      "needsMigration": "Ta funkcja jeszcze nie działa.",
+      "error": "Nie udało się. Spróbuj ponownie.",
+      "wrongAccount": "Ten link utworzono dla innego adresu e-mail. Proszę zalogować się adresem podanym organizacji."
+    },
+    "wrongAccount": "Ten link utworzono dla innego adresu e-mail. Proszę zalogować się adresem podanym organizacji."
+  },
+  "planCaps": {
+    "usersReached": "Limit użytkowników w planie tej organizacji: {limit}, aktywnych i zaproszonych jest już: {used}. Zaproszenie nie zostało wysłane, nikt z obecnych nie został usunięty. Aby dodać więcej, prosimy wybrać większy plan.",
+    "usersAcceptReached": "Plan tej organizacji nie ma teraz wolnego miejsca dla użytkownika (limit: {limit}). Nic się nie zmieniło: zaproszenie nadal czeka. Organizacja może zwolnić miejsce lub wybrać większy plan.",
+    "peopleReached": "Limit osób w planie tej organizacji: {limit}, jest już: {used}. Nikogo nie dodano, nikt z obecnych nie został usunięty. Aby dodać więcej, prosimy wybrać większy plan.",
+    "peopleBatchReached": "Limit osób w planie tej organizacji: {limit}, jest już: {used}, więc ta lista się nie mieści. Nic nie zaimportowano, nikt z obecnych nie został usunięty. Prosimy zaimportować mniej osób lub wybrać większy plan.",
+    "projectsReached": "Limit otwartych projektów w planie tej organizacji: {limit}, jest już: {used}. Projekt nie został utworzony, istniejące projekty pozostały bez zmian. Prosimy zakończyć jeden lub wybrać większy plan.",
+    "generic": "Plan tej organizacji osiągnął tu limit. Nic nie dodano i nic z istniejącego nie usunięto. Aby dodać więcej, prosimy wybrać większy plan."
+  },
+  "paidTermsConsent": {
+    "terms": "Akceptuję Warunki usług płatnych (wersja {version}).",
+    "termsLink": "Przeczytaj warunki",
+    "business": "Jestem upoważniony(-a) do zaciągania zobowiązań w imieniu tej organizacji, która kupuje jako przedsiębiorca, nie jako konsument.",
+    "required": "Aby przejść do płatności, należy zaznaczyć oba pola."
   }
 }
