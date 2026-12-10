@@ -1895,6 +1895,9 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261209120000_reclassify_subcontract_needs_v1.sql",
       // Lane H #3311: the former-worker history claim (RED draft, needs-human-gate, NOT applied).
       "20261209200000_roster_history_claim_v1.sql",
+      // Lane H #3651: company offer to work + agency named candidates (RED draft, needs-human-gate, NOT applied).
+      "20261209230000_company_offer_to_work_v1.sql",
+      "20261209233000_agency_open_need_candidates_v1.sql",
     ]);
   });
 
