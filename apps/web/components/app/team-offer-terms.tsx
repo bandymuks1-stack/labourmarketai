@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -69,11 +69,16 @@ export function TeamOfferTerms({
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const [open, setOpen] = useState(false);
+  // Only the newest read may land: one started before the status changed
+  // carries no crew.
+  const newestRead = useRef(0);
   const reload = async () => {
+    const read = ++newestRead.current;
     const [next, progress] = await Promise.all([
       loadOfferTermsAction({ offerId }),
       offerStatus === "accepted" ? loadOfferProgressAction({ offerId }) : null,
     ]);
+    if (read !== newestRead.current) return;
     setCrew(progress?.status === "ok" ? progress.progress : null);
     setData(next);
     if (next.status === "ok") onShown?.(answerableTerms(next.versions)?.version ?? null);
@@ -85,6 +90,20 @@ export function TeamOfferTerms({
     // Only the caller's signal unfolds and re-reads; `reload` is per render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openSignal]);
+  // The box stays mounted when the offer is answered: what it read before is
+  // read again (now, or when it is next unfolded).
+  const readFor = useRef(offerStatus);
+  useEffect(() => {
+    if (readFor.current === offerStatus) return;
+    readFor.current = offerStatus;
+    if (open) startTransition(reload);
+    else {
+      newestRead.current += 1;
+      setData(null);
+    }
+    // Only a changed status re-reads; `reload` and `open` are per render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offerStatus]);
   const refusal = (s: TeamOfferRefusal) => tRefusal(s);
 
   function load() {

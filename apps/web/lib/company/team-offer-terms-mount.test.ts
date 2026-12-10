@@ -1,0 +1,113 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * The terms box stays mounted while the offer goes from "offered" to
+ * "accepted" (router.refresh only changes its props). The crew the
+ * confirmation needs must then be read without a page reload. The suite has
+ * no DOM, so the component runs on a minimal set of hooks.
+ */
+const hooks = vi.hoisted(() => ({ cells: [] as unknown[], at: 0, effects: [] as (() => void)[] }));
+vi.mock("react", async (orig) => {
+  const cell = <T,>(init: () => T) => {
+    const i = hooks.at++;
+    if (!(i in hooks.cells)) hooks.cells[i] = init();
+    return i;
+  };
+  return {
+    ...(await orig<typeof import("react")>()),
+    useId: () => "id",
+    useRef: (v: unknown) => hooks.cells[cell(() => ({ current: v }))],
+    useState: (v: unknown) => {
+      const i = cell(() => v);
+      return [hooks.cells[i], (n: unknown) => { hooks.cells[i] = typeof n === "function" ? n(hooks.cells[i]) : n; }];
+    },
+    useTransition: () => [false, (f: () => void) => f()],
+    useEffect: (f: () => void, deps: unknown[]) => {
+      const first = !(hooks.at in hooks.cells);
+      const i = cell<unknown[]>(() => deps);
+      if (first || (hooks.cells[i] as unknown[]).some((d, k) => d !== deps[k])) hooks.effects.push(f);
+      hooks.cells[i] = deps;
+    },
+  };
+});
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+const terms = vi.hoisted(() => vi.fn());
+const progress = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/company/team-offer-actions", () => ({
+  loadOfferTermsAction: terms,
+  loadOfferProgressAction: progress,
+  confirmShownOfferTermsAction: vi.fn(),
+  proposeOfferTermsAction: vi.fn(),
+  respondToTeamOfferAction: vi.fn(),
+}));
+
+import { TeamOfferTerms } from "@/components/app/team-offer-terms";
+
+type El = { props?: Record<string, unknown> & { children?: unknown } };
+const render = (offerStatus: "offered" | "accepted") => {
+  hooks.at = 0;
+  const el = TeamOfferTerms({ offerId: "o1", offerStatus, canAgree: true }) as unknown as El;
+  for (const f of hooks.effects.splice(0)) f();
+  return el;
+};
+const find = (node: unknown, id: string): El | null => {
+  if (Array.isArray(node)) return node.map((n) => find(n, id)).find(Boolean) ?? null;
+  const el = node as El | null;
+  if (!el?.props) return null;
+  return el.props["data-testid"] === id ? el : find(el.props.children, id);
+};
+const toggle = (el: El, open: boolean) =>
+  (el.props!.onToggle as (e: unknown) => void)({ currentTarget: { open } });
+const settle = () => new Promise((r) => setTimeout(r, 0));
+const CONFIRM = "team-offer-terms-confirm-submit-o1";
+
+beforeEach(() => {
+  hooks.cells = [];
+  hooks.effects = [];
+  terms.mockReset().mockResolvedValue({
+    status: "ok",
+    versions: [{ version: 1, status: "accepted", mine: false, capacity: null, rateText: "x", startDate: null, endDate: null,
+      scopeText: null, conditionsText: null, placeText: null, supplierConfirmed: false, receiverConfirmed: false, confirmedByMe: false }],
+  });
+  progress.mockReset().mockResolvedValue({
+    status: "ok",
+    progress: { mySide: "receiver", offerKind: "organization", unitNamed: true, unitName: "North crew", unitMemberCount: 5 },
+  });
+});
+
+describe("the terms box, mounted before the offer was accepted", () => {
+  it.each([["left open", true], ["folded meanwhile", false]])("%s: Confirm is there once it is accepted", async (_n, stayOpen) => {
+    toggle(render("offered"), true);
+    await settle();
+    let el = render("offered");
+    expect(find(el, CONFIRM)).toBeNull();
+    if (!stayOpen) toggle(el, false);
+
+    render("accepted");
+    await settle();
+    el = render("accepted");
+    if (!stayOpen) toggle(el, true);
+    await settle();
+    expect(find(render("accepted"), CONFIRM)).not.toBeNull();
+  });
+
+  it("a read still running when it is accepted does not win over the new one", async () => {
+    let late: (v: unknown) => void = () => {};
+    terms.mockImplementationOnce(() => new Promise((r) => { late = r; }));
+    toggle(render("offered"), true);
+    render("offered");
+    render("accepted");
+    await settle();
+    late({ status: "ok", versions: [] });
+    await settle();
+    expect(find(render("accepted"), CONFIRM)).not.toBeNull();
+  });
+
+  it("a crew that cannot be read is never confirmed on", async () => {
+    progress.mockResolvedValue({ status: "unavailable" });
+    toggle(render("accepted"), true);
+    await settle();
+    expect(find(render("accepted"), CONFIRM)).toBeNull();
+  });
+});
