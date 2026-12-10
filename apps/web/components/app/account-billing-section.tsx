@@ -154,7 +154,10 @@ export async function AccountBillingSection({
   // row sits in ANY billing state (incomplete / unpaid included) — the route
   // refuses those with `subscription_exists` regardless; this keeps the UI
   // honest about it. The Customer Portal is the path to fix or cancel.
+  // No LIVE order while the paid terms are a draft (the server refuses it too).
+  const ordersOpen = paidOrdersOpen(cfg);
   const canOrder =
+    ordersOpen &&
     Boolean(subject && subject.subject?.type === "organization" && subject.billingAuthority) &&
     !hasSubscription &&
     !subscriptionBlocksCheckout(status) &&
@@ -193,7 +196,6 @@ export async function AccountBillingSection({
   // only when a control could be shown at all.
   const mayManage =
     billingOn && !readOnly && Boolean(subject?.subject?.type === "organization" && subject.billingAuthority);
-  const ordersOpen = paidOrdersOpen(cfg);
   const orderablePaid = mayManage && ordersOpen ? await readOrderablePaidPlanKeys() : [];
   // Order: START keeps its own button above; the larger plans follow.
   const extraOrder = canOrder ? orderablePaid.filter((k) => k !== ORGANIZATION_PLAN_KEY) : [];
@@ -363,7 +365,7 @@ export async function AccountBillingSection({
               ) : (
                 <p className="text-sm text-text-secondary">{t("none")}</p>
               )}
-              {canOrder && ordersOpen && !readOnly ? (
+              {canOrder && !readOnly ? (
                 <div className="flex flex-col gap-1" data-testid="account-billing-order">
                   <p className="text-sm font-semibold text-text-primary">{t("subscribe.title")}</p>
                   <TestCheckoutButton

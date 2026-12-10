@@ -83,7 +83,7 @@ describe("the switch on this commit", () => {
       expect(src.indexOf("!paidOrdersOpen(config)"), file).toBeGreaterThan(0);
       expect(src.indexOf("!paidOrdersOpen(config)"), file).toBeLessThan(src.indexOf(order));
     }
-    expect(read("components/app/account-billing-section.tsx")).toMatch(/canOrder && ordersOpen/);
+    expect(read("components/app/account-billing-section.tsx")).toMatch(/const canOrder =\s+ordersOpen &&/);
     expect(read("components/marketing/pricing-table.tsx")).toMatch(/paidOrdersOpen\(billing\) \? await readOrderablePaidPlanKeys/);
   });
 
