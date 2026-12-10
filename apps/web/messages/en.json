@@ -3717,11 +3717,11 @@
   },
   "profileIdentityNotice": {
     "title": "This is your person profile",
-    "bodySectionsEmpty": "Your account currently has an organisation identity only — the person identity has not been added. The person sections below (CV, availability and work preferences, languages, education, achievements, trust signals) belong to this page but are empty, because there is no person data yet. Nothing is filled in automatically.",
-    "bodySectionsHidden": "Your account currently has an organisation identity only — a person identity does not exist yet. Person sections (CV, availability and work preferences, languages, education, achievements, trust signals) are not shown because there is no person data to show. Nothing is hidden by mistake and nothing was lost.",
+    "bodySectionsEmpty": "This page is yours whatever role your account has. You can keep your own journal and CV without adding the worker role. Sections you have not filled in yet stay empty. Employers looking for people do not find your profile unless you turn that on yourself.",
+    "bodySectionsHidden": "This page is yours whatever role your account has, but your personal record could not be opened, so the journal and CV sections are not shown right now. Try again later, or write to support if this does not change.",
     "companyProfileHint": "Your organisation's details live in the company profile.",
     "companyProfileLink": "Open company profile",
-    "addIdentityHint": "To also work as a person, add the person identity in the role switcher at the top of the page. Nothing is created or filled in for you automatically."
+    "addIdentityHint": "Add the worker role only if you also want to look for work here. You do this in the role switcher at the top of the page."
   },
   "skillGroups": {
     "profession": "Profession / work direction",
@@ -8880,7 +8880,7 @@
     "proofRole": "Record link",
     "proofEmpty": "No linked records yet.",
     "generatedAt": "Generated",
-    "notWorker": "CV export is available for worker profiles.",
+    "notWorker": "Your personal record could not be opened, so the CV cannot be shown right now. Try again later, or write to support if this does not change.",
     "unavailable": "Your CV could not be read right now. Try again in a moment.",
     "summaryTitle": "Professional summary",
     "facts": {
@@ -15246,7 +15246,7 @@
       "cvStateSubstantive": "You already have a CV. Work history: {work}. Skills: {skills}, of which {confirmed} confirmed. Confirmed work records: {proof}. Nothing was uploaded and nothing was changed — open it and look.",
       "cvStateStarted": "Your CV has been started, but it holds no work history and no confirmed work yet. Right now it has: skills {skills}, education {education}, certificates {certificates}, languages {languages}.",
       "cvStateEmpty": "You do not have a CV yet — the record is empty. I can build it from a file you already have, or from your profile.",
-      "cvStateNotWorker": "You do not have a personal work record yet, so there is no CV to show. It is created when you start your personal space.",
+      "cvStateNotWorker": "Your personal record could not be opened, so the CV cannot be shown right now. Try again later, or write to support if this does not change.",
       "cvStateUnreadable": "I could not read your CV just now — that is a failure on our side, not an empty CV. Nothing was changed. Try again in a moment.",
       "capIntroPerson": "This is your own space. The most useful things you can do right now:",
       "capIntroEmployer": "You are working as an employer. The most useful things you can do right now:",
@@ -15509,7 +15509,7 @@
       "loading": "Loading…",
       "noContext": "To log work time you first need a work context (an organization or project). Set one up and come back.",
       "noContextCta": "Set up a work context",
-      "noWorker": "No worker profile found. Enable the worker role in account settings.",
+      "noWorker": "Your personal record could not be opened, so work cannot be recorded right now. Try again later, or write to support if this does not change.",
       "notAuthed": "Session ended. Please sign in again.",
       "labelDate": "Date",
       "labelTime": "Time",

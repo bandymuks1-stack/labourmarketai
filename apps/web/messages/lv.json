@@ -1859,7 +1859,7 @@
     "proofEmpty": "Apstiprinātu ierakstu vēl nav.",
     "generatedAt": "Izveidots",
     "verifyNote": "Apstiprinājumus var pārbaudīt platformā.",
-    "notWorker": "CV eksports ir pieejams darbinieka profilam — to veido no darba žurnāla un apstiprinātām prasmēm.",
+    "notWorker": "Jūsu personīgo ierakstu neizdevās atvērt, tāpēc CV pašlaik nevar parādīt. Mēģiniet vēlāk vai rakstiet atbalstam, ja nekas nemainās.",
     "unavailable": "[EN] Your CV could not be read right now. Try again in a moment.",
     "claimFromJournal": "[EN] from work journal",
     "blocks": {
@@ -4667,7 +4667,7 @@
       "loading": "[EN] Loading…",
       "noContext": "[EN] To log work time you first need a work context (an organization or project). Set one up and come back.",
       "noContextCta": "[EN] Set up a work context",
-      "noWorker": "[EN] No worker profile found. Enable the worker role in account settings.",
+      "noWorker": "Jūsu personīgo ierakstu neizdevās atvērt, tāpēc darbu pašlaik nevar pierakstīt. Mēģiniet vēlāk vai rakstiet atbalstam, ja nekas nemainās.",
       "notAuthed": "[EN] Session ended. Please sign in again.",
       "labelDate": "[EN] Date",
       "labelTime": "[EN] Time",
@@ -5658,11 +5658,11 @@
   },
   "profileIdentityNotice": {
     "title": "[EN] This is your person profile",
-    "bodySectionsEmpty": "[EN] Your account currently has an organisation identity only — the person identity has not been added. The person sections below (CV, availability and work preferences, languages, education, achievements, trust signals) belong to this page but are empty, because there is no person data yet. Nothing is filled in automatically.",
-    "bodySectionsHidden": "[EN] Your account currently has an organisation identity only — a person identity does not exist yet. Person sections (CV, availability and work preferences, languages, education, achievements, trust signals) are not shown because there is no person data to show. Nothing is hidden by mistake and nothing was lost.",
+    "bodySectionsEmpty": "Šī lapa ir jūsu neatkarīgi no konta lomas. Savu darba žurnālu un CV varat veidot, nepievienojot darbinieka lomu. Neaizpildītās sadaļas paliek tukšas. Darba devēji, kas meklē cilvēkus, jūsu profilu neatrod, ja vien pats to neieslēdzat.",
+    "bodySectionsHidden": "Šī lapa ir jūsu neatkarīgi no konta lomas, taču jūsu personīgo ierakstu neizdevās atvērt, tāpēc darba žurnāls un CV pašlaik nav redzami. Mēģiniet vēlāk vai rakstiet atbalstam, ja nekas nemainās.",
     "companyProfileHint": "[EN] Your organisation's details live in the company profile.",
     "companyProfileLink": "[EN] Open company profile",
-    "addIdentityHint": "[EN] To also work as a person, add the person identity in the role switcher at the top of the page. Nothing is created or filled in for you automatically."
+    "addIdentityHint": "Darbinieka lomu pievienojiet tikai tad, ja šeit vēlaties arī meklēt darbu. To var izdarīt lomu pārslēgā lapas augšdaļā."
   },
   "approvals": {
     "title": "Apstiprinājumi",
