@@ -89,7 +89,7 @@ describe("ensureSubjectBillingCustomer — a customer per billing subject", () =
     await ensureSubjectBillingCustomer({ subject: { type: "organization", id: "org-1" }, payer: { id: "user-1" }, testMode: true });
     expect(db.calls[0].ops).toContainEqual(["eq", ["organization_id", "org-1"]]);
     expect(provider.createCustomer.mock.calls[0][0].idempotencyKey).toBe("cus2_org_org-1");
-    expect((db.calls[1].ops[0][1][0] as Record<string, unknown>).organization_id).toBe("org-1");
+    expect(db.calls[1].ops[0][1][0]).toMatchObject({ organization_id: "org-1", owner_id: null });
   });
   it("a person can only open their OWN customer", async () => {
     const r = await ensureSubjectBillingCustomer({ subject: { type: "profile", id: "someone-else" }, payer: { id: "user-1" }, testMode: true });

@@ -49,7 +49,7 @@ vi.mock("@/lib/billing/prices", () => ({
 }));
 vi.mock("@/lib/billing/orderable-plans", () => ({ readPaidPlanRowActive: vi.fn(async () => true) }));
 vi.mock("@/lib/billing/billing-subject", () => ({ resolveBillingSubject: vi.fn() }));
-vi.mock("@/lib/billing/customer-store", () => ({ ensureBillingCustomer: vi.fn() }));
+vi.mock("@/lib/billing/customer-store", () => ({ ensureBillingCustomer: vi.fn(), ensureSubjectBillingCustomer: vi.fn() }));
 vi.mock("@/lib/billing/provider", () => ({ getBillingProvider: vi.fn() }));
 vi.mock("@/lib/billing/checkout-admission", () => ({ admitCheckout: vi.fn(), readTrialHistory: vi.fn() }));
 vi.mock("@/lib/billing/paid-terms-store", () => ({ recordPaidTermsAcceptance: vi.fn() }));

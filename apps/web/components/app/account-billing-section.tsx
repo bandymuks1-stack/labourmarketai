@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getEffectiveEntitlements } from "@/lib/billing/effective-entitlements";
 import { VIP_PLAN_LABEL } from "@/lib/billing/vip-organizations";
 import { findBillingCustomer } from "@/lib/billing/customer-store";
+import { findOrganizationPortalCustomer, portalCustomerAccess } from "@/lib/billing/portal-customer";
 import { BillingPortalButton } from "@/components/app/billing-portal-button";
 import { RefreshBillingStatusButton } from "@/components/app/refresh-billing-status-button";
 import { TestCheckoutButton } from "@/components/marketing/test-checkout-button";
@@ -134,8 +135,19 @@ export async function AccountBillingSection({
   // while payments are disabled, and never a dead button.
   let portalAvailable = false;
   if (billingOn && ent.profileId) {
-    const lookup = await findBillingCustomer(ent.profileId);
-    portalAvailable = lookup.status === "found";
+    // The same decision as /api/billing/portal, so the button is never dead.
+    const lookup = !taxOrganizationId
+      ? await findBillingCustomer(ent.profileId)
+      : workspace.billingAuthority
+        ? await findOrganizationPortalCustomer(taxOrganizationId, cfg.testMode)
+        : ({ status: "absent" } as const);
+    portalAvailable =
+      lookup.status === "found" &&
+      (await portalCustomerAccess({
+        caller: { supabase: await createClient(), userId: ent.profileId },
+        customerId: lookup.customerId,
+        testMode: cfg.testMode,
+      })) === "allowed";
   }
   // Registry 7.20: the organization's own Stripe invoices, read live for its
   // billing managers only (org-invoices.ts resolves the organization, the

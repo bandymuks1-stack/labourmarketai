@@ -64,6 +64,10 @@ vi.mock("@/lib/billing/config", () => ({
 vi.mock("@/lib/billing/effective-entitlements", () => ({
   getEffectiveEntitlements: vi.fn(async () => state.ent),
 }));
+vi.mock("@/lib/billing/portal-customer", () => ({
+  findOrganizationPortalCustomer: vi.fn(async () => ({ status: "absent" })),
+  portalCustomerAccess: vi.fn(async () => "allowed"),
+}));
 vi.mock("@/lib/billing/customer-store", () => ({
   findBillingCustomer: vi.fn(async () => ({ status: "absent" })),
 }));

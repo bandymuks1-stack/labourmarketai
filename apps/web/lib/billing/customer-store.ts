@@ -131,8 +131,9 @@ export async function ensureBillingCustomer(user: {
 // organization's (subject `organization` = organizations.id) each get their
 // OWN Stripe customer, never the payer customer above and never each other's
 // (unique (provider, provider_customer_id) in the database). The organization
-// checkout keeps using `ensureBillingCustomer` (the payer customer) until the
-// owner decides to move it — its behaviour is unchanged by this section.
+// checkout uses `ensureSubjectBillingCustomer`: a plan belongs to the
+// organization. Subscriptions sold before that stay on the payer customer they
+// were bought with and are still managed through the organization's row.
 
 /** The subject's OWN stored customer in the given mode, or absent. */
 export async function findSubjectBillingCustomer(input: {
@@ -191,7 +192,9 @@ export async function ensureSubjectBillingCustomer(input: {
   if (created.testMode !== input.testMode) return { ok: false, reason: "mode_mismatch" };
 
   const { error } = await admin().from("billing_customers").insert({
-    owner_id: input.payer.id,
+    // An organization's customer belongs to no person: erasing or losing the
+    // person who started the checkout never touches it.
+    owner_id: input.subject.type === "organization" ? null : input.payer.id,
     provider: "stripe",
     provider_customer_id: created.customerId,
     test_mode: created.testMode,

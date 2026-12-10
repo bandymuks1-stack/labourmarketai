@@ -573,6 +573,10 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       // invitation names; returns a number, never a row; writes nothing;
       // touches no chat table. CHAT_VISIBILITY_AUDIT.md row.
       "lib/billing/plan-caps-gate.ts",
+      // 2026-12-10: which Stripe customer the portal may open. READ-ONLY over
+      // billing_subscriptions, behind the caller's own proven manage-billing
+      // membership. No chat table, nothing outbound.
+      "lib/billing/portal-customer.ts",
       "lib/billing/reconcile.ts",
       // 2026-12-09 (owner decision, SELLER_AND_VAT): the sale-record store.
       // Writes ONLY billing_sale_records (append-only: SELECT + INSERT) from the

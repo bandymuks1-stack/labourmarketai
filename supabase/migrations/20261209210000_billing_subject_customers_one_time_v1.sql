@@ -23,17 +23,18 @@
 -- B2B purchases (different terms, VAT treatment, invoices, disputes).
 --   subject_type
 --     'payer'        — the EXISTING rows: the payer's customer that the
---                      organization checkout uses today. Kept as is, so the
---                      organization checkout reads exactly the row it reads
---                      today (behaviour unchanged). Default of the column, so
---                      the unchanged insert path keeps writing 'payer'.
+--                      organization checkout used before. Kept as is: the
+--                      subscriptions bought on it keep working. Default of the
+--                      column, so an older build's insert stays valid.
 --     'profile'      — a person's OWN customer (subject = profiles.id =
 --                      owner_id), used only for the person's purchases.
 --     'organization' — an organization's own customer (subject =
---                      organization_id; owner_id = the payer who created it).
---                      Schema only: switching the organization checkout to it
---                      is a separate owner decision (it changes which Stripe
---                      customer new organization invoices land on).
+--                      organization_id). New organization checkouts use it, so
+--                      every billing manager can manage and cancel the plan.
+--                      owner_id is NULL: it is nobody's personal row, so the
+--                      erasure of the person who paid (owner_id cascade /
+--                      registry 'delete_rows') never removes it, and the
+--                      owner_id RLS never shows it to a former member.
 --   organization_id — NO foreign key on purpose (same doctrine as
 --     billing_subscriptions.origin_organization_id): the mapping of a deleted
 --     organization must not be nulled into a person's scope.
@@ -63,9 +64,11 @@
 --     one row per subject + plan; this index keeps the ACTIVE rule even if
 --     those are ever relaxed for repeatable add-ons.
 --
--- RLS / GRANTS (steps 7 + 8): billing_customers / billing_subscriptions keep
--- RLS and their policies (owner or admin SELECT); their existing table grants
--- already cover the new columns. The ONLY new table is billing_sale_records
+-- RLS / GRANTS (steps 7 + 8): billing_customers keeps its policy.
+-- billing_subscriptions SELECT is TIGHTENED: the payer of an ORGANIZATION's
+-- subscription reads that row only while an active owner/admin of it
+-- (org_owner_admin_v1); a former member loses it. Personal rows unchanged.
+-- Their existing table grants already cover the new columns. The ONLY new table is billing_sale_records
 -- (section SALE RECORDS below): RLS on, admin SELECT, explicit narrow grants
 -- (service_role SELECT + INSERT only), one erasure registry row for owner_id.
 --
@@ -89,6 +92,9 @@ begin
      or to_regclass('public.billing_subscriptions') is null then
     raise exception 'billing tables missing — 20260613200000 expected before this migration';
   end if;
+  if to_regprocedure('public.org_owner_admin_v1(uuid)') is null then
+    raise exception 'PRECONDITION: public.org_owner_admin_v1(uuid) is missing (migration 20260817140000)';
+  end if;
 end $$;
 
 -- ── STEP 7 ────────────────────────────────────────────────────────────────
@@ -102,13 +108,17 @@ alter table public.billing_customers
   add constraint billing_customers_subject_type_check
   check (subject_type in ('payer', 'profile', 'organization'));
 
+-- An organization's customer has no owning person (owner_id NULL, see above).
+alter table public.billing_customers
+  alter column owner_id drop not null;
+
 alter table public.billing_customers
   drop constraint if exists billing_customers_subject_shape_check;
 alter table public.billing_customers
   add constraint billing_customers_subject_shape_check
   check (
-    (subject_type = 'organization' and organization_id is not null)
-    or (subject_type in ('payer', 'profile') and organization_id is null)
+    (subject_type = 'organization' and organization_id is not null and owner_id is null)
+    or (subject_type in ('payer', 'profile') and organization_id is null and owner_id is not null)
   );
 
 -- Uniqueness remodel: the payer key becomes one of three partial keys. The
@@ -130,7 +140,7 @@ create unique index if not exists billing_customers_organization_mode_uniq
 
 comment on column public.billing_customers.subject_type is
   'Which billing subject this Stripe customer belongs to (OI-197 step 7): '
-  'payer = the payer profile''s customer the organization checkout uses today; '
+  'payer = the payer profile''s customer (organization checkouts before this migration); '
   'profile = a person''s own customer (owner_id = the person), used only for '
   'the person''s purchases; organization = the organization''s own customer '
   '(organization_id). One provider customer id maps to ONE row (unique '
@@ -139,6 +149,17 @@ comment on column public.billing_customers.subject_type is
 comment on column public.billing_customers.organization_id is
   'organizations.id of an organization-subject customer; NULL otherwise. No FK '
   'on purpose: a deleted organization''s mapping is never folded into a person''s scope.';
+
+-- A former member who once paid must not keep reading the organization's
+-- subscription. Strictly narrower than the policy it replaces.
+drop policy if exists billing_subscriptions_select on public.billing_subscriptions;
+create policy billing_subscriptions_select on public.billing_subscriptions
+  for select to authenticated
+  using (
+    (owner_id = auth.uid()
+      and (origin_organization_id is null or public.org_owner_admin_v1(organization_id)))
+    or public.is_admin()
+  );
 
 -- ── STEP 8 ────────────────────────────────────────────────────────────────
 alter table public.billing_subscriptions
@@ -366,4 +387,6 @@ commit;
 --     drop constraint if exists billing_customers_subject_type_check,
 --     drop column if exists organization_id,
 --     drop column if exists subject_type;
+--   alter table public.billing_customers alter column owner_id set not null;
+--   -- billing_subscriptions_select back to owner_id = auth.uid() or is_admin()
 -- ════════════════════════════════════════════════════════════════════════

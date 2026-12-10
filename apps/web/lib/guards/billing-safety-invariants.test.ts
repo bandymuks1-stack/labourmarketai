@@ -127,7 +127,7 @@ describe("P2 — one active subscription per organization + plan", () => {
   it("the route runs admission BEFORE the customer/session calls and answers 409 subscription_exists", () => {
     const route = read("app/api/billing/test-checkout/route.ts");
     expect(route).toMatch(/admitCheckout\(\{ scope, planKey, testMode: config\.testMode, provider \}\)/);
-    expect(route.indexOf("admitCheckout(")).toBeLessThan(route.indexOf("ensureBillingCustomer("));
+    expect(route.indexOf("admitCheckout(")).toBeLessThan(route.search(/await ensure(Subject)?BillingCustomer\(/));
     expect(route.indexOf("admitCheckout(")).toBeLessThan(route.indexOf("provider.createCheckoutSession("));
     expect(route).toMatch(/subscription_exists/);
     expect(route).toMatch(/409/);

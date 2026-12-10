@@ -60,4 +60,11 @@ alter table public.billing_customers
   drop constraint if exists billing_customers_subject_type_check,
   drop column if exists organization_id,
   drop column if exists subject_type;
+-- No organization row is left (refused above), so every row has its person.
+alter table public.billing_customers alter column owner_id set not null;
+
+drop policy if exists billing_subscriptions_select on public.billing_subscriptions;
+create policy billing_subscriptions_select on public.billing_subscriptions
+  for select to authenticated
+  using (owner_id = auth.uid() or public.is_admin());
 commit;

@@ -3,7 +3,7 @@ import "server-only";
 import { getBillingConfig } from "@/lib/billing/config";
 import { isBillingRecoveryEnabled } from "@/lib/billing/recovery-flag";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
-import { findBillingCustomer } from "@/lib/billing/customer-store";
+import { findBillingCustomer, findSubjectBillingCustomer } from "@/lib/billing/customer-store";
 import { findScopedSubscription, hasRecentUserRefreshForSubject } from "@/lib/billing/subscription-store";
 import { ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
 import {
@@ -151,7 +151,12 @@ export async function refreshMyBillingStatus(opts: { readonly nowMs?: number } =
   } else {
     // 2) No row yet (the webhook never landed): the PAYER's own stored customer.
     //    Each subscription it holds is bound to the subject via signed metadata.
-    const customer = await findBillingCustomer(ctx.payerProfileId);
+    //    An organization's own customer first (new checkouts use it).
+    let customer = await findBillingCustomer(ctx.payerProfileId);
+    if (subject.type === "organization") {
+      const own = await findSubjectBillingCustomer({ subject, testMode: cfg.testMode });
+      if (own.status === "found") customer = own;
+    }
     if (customer.status === "needs-migration") {
       return { http: 200, body: { ok: true, status: "try_later" } };
     }

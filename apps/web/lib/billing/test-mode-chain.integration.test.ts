@@ -104,7 +104,8 @@ const UNIQUES: Record<string, Unique[]> = {
   // 20260613200000 + 20260905200000 (owner, provider, MODE)
   billing_customers: [
     { cols: ["provider", "provider_customer_id"] },
-    { cols: ["owner_id", "provider", "test_mode"] },
+    { cols: ["owner_id", "provider", "test_mode"], where: (r) => r.subject_type === "payer" },
+    { cols: ["organization_id", "provider", "test_mode"], where: (r) => r.subject_type === "organization" },
   ],
   // 20260613200000 + 20260806220000 (partial per-subject indexes)
   billing_subscriptions: [
@@ -122,7 +123,7 @@ const UNIQUES: Record<string, Unique[]> = {
 };
 
 const DEFAULTS: Record<string, () => Row> = {
-  billing_customers: () => ({ provider: "stripe", test_mode: true }),
+  billing_customers: () => ({ provider: "stripe", test_mode: true, subject_type: "payer", organization_id: null }),
   billing_subscriptions: () => ({
     provider: "stripe", status: "none", cancel_at_period_end: false, test_mode: true,
     organization_id: null, origin_organization_id: null, last_payment_status: null,
@@ -474,11 +475,11 @@ describe("test-mode chain: config → checkout → signed webhook → entitlemen
     expect(subData.trial_period_days).toBe(14); // first subscription of this org
     expect(stripeNet.pricesRetrieve).toEqual([ids.PRICE]); // trial text reads the billing price
 
-    // The per-payer TEST customer was created once and persisted in test mode.
+    // The ORGANIZATION's TEST customer was created once and persisted in test mode.
     expect(stripeNet.customersCreate).toHaveLength(1);
     expect(params.customer).toBe("cus_test_chain_owner");
     expect(db.tables.billing_customers).toEqual([
-      expect.objectContaining({ owner_id: ids.OWNER, provider: "stripe", provider_customer_id: "cus_test_chain_owner", test_mode: true }),
+      expect.objectContaining({ owner_id: null, subject_type: "organization", organization_id: ids.PILOT_ORG, provider: "stripe", provider_customer_id: "cus_test_chain_owner", test_mode: true }),
     ]);
     chain.customerId = "cus_test_chain_owner";
 

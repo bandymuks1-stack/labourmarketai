@@ -24,7 +24,7 @@ import { isPaidOrganizationPlanKey } from "@/lib/billing/plan-change-core";
 import { readPaidPlanRowActive } from "@/lib/billing/orderable-plans";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { isVipOrganization } from "@/lib/billing/vip-organizations";
-import { ensureBillingCustomer } from "@/lib/billing/customer-store";
+import { ensureBillingCustomer, ensureSubjectBillingCustomer } from "@/lib/billing/customer-store";
 import {
   checkoutIdempotencyKey,
   checkoutMetadata,
@@ -279,9 +279,18 @@ export async function POST(req: Request) {
     }
   }
 
-  // Per-payer customer for the ACTIVE mode (find-or-create, idempotent).
-  // Degrades to email prefill when unavailable — never blocks a valid checkout.
-  const customer = await ensureBillingCustomer({ id: user.id, email: user.email });
+  // The billing SUBJECT's own customer for the ACTIVE mode (find-or-create,
+  // idempotent). An organization's plan sits on the ORGANIZATION's customer, so
+  // any of its billing managers can manage and cancel it, whoever pays, and a
+  // payer with two organizations never mixes them. Degrades to email prefill
+  // when unavailable — never blocks a valid checkout, and never falls back to
+  // the payer's customer: without one Stripe makes a customer for this session
+  // alone, and the portal finds it through the organization's subscription row.
+  const payer = { id: user.id, email: user.email };
+  const customer =
+    scope.type === "organization"
+      ? await ensureSubjectBillingCustomer({ subject: scope, payer, testMode: config.testMode })
+      : await ensureBillingCustomer(payer);
 
   // 2. OPERATION IDENTITY — the server-side record every Checkout Session is
   //    derived from. Concurrent/duplicate requests collide on the one-open-
