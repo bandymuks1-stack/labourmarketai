@@ -404,8 +404,12 @@ export async function POST(req: Request) {
       });
       return NextResponse.json({ ok: true, received: true, processed: true, result, review: "second_paid_organization_subscription" });
     }
+    if (saleNote) {
+      await markWebhookProcessed(event.id);
+      await markWebhookReview(event.id, saleNote);
+      return NextResponse.json({ ok: true, received: true, processed: true, result, review: saleNote });
+    }
     await markWebhookProcessed(event.id);
-    if (saleNote) await markWebhookReview(event.id, saleNote);
     return NextResponse.json({ ok: true, received: true, processed: true, result });
   }
   if (result === "needs-migration") {

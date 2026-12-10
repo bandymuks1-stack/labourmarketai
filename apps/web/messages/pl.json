@@ -11678,8 +11678,8 @@
       "keep": "Zachowaj",
       "working": "Anulowanie…",
       "done": "Anulowano. Subskrypcja zakończy się z końcem opłaconego okresu.",
-      "error": "Nie udało się anulować. Spróbuj za kilka minut.",
-      "hint": "Tę subskrypcję rozpoczęto z Twojego konta. Działa do końca opłaconego okresu."
+      "error": "Nie udało się anulować. Proszę spróbować za kilka minut.",
+      "hint": "Subskrypcja rozpoczęta z tego konta. Działa do końca opłaconego okresu."
     },
     "manage": {
       "open": "Zarządzaj subskrypcją",
