@@ -30,6 +30,7 @@ function provider(retrieve: BillingProvider["retrieveSubscription"]): BillingPro
     listCustomerSubscriptions: vi.fn(),
     retrieveSubscription: retrieve,
     retrieveSubscriptionRaw: vi.fn(),
+    retrievePrice: vi.fn(),
   };
 }
 

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PlanCapGate, PlanCapKey } from "@/lib/billing/plan-caps-core";
@@ -194,6 +196,37 @@ describe("people: roster invite, roster add, roster import", () => {
     const r = await createRosterPerson(domainCaller, { displayName: "Jonas Jonaitis" });
     expect(r).toMatchObject({ kind: "ok" });
     expect(writes).toEqual(["insert:organization_people"]);
+  });
+
+  it("professional history is never capped: a former worker, and a person named by imported work", async () => {
+    gateAnswer = (cap) => refuse(cap, 50, 50);
+    expect(await createRosterPerson(domainCaller, { displayName: "Jonas Jonaitis", relationshipKind: "former_employee" })).toMatchObject({ kind: "ok" });
+    expect(await createRosterPerson(domainCaller, { displayName: "Ona Onaitė" }, { namedByImportedWork: true })).toMatchObject({ kind: "ok" });
+    expect(gateCalls).toEqual([]);
+    // Adding someone the organization manages NOW still meets the cap.
+    expect(await createRosterPerson(domainCaller, { displayName: "Petras Petraitis", relationshipKind: "employee" })).toMatchObject({ kind: "over-plan-cap" });
+  });
+
+  it("the evidence import commit and one staged row are the only places that name imported work; no transport forwards it", () => {
+    const core = readFileSync("lib/organization-evidence/import-core.ts", "utf8");
+    const plan = core.slice(core.indexOf("async function applyPlan("));
+    expect(plan).toContain("{ namedByImportedWork: true }");
+    const actions = readFileSync("lib/organization-evidence/import-actions.ts", "utf8");
+    const door = actions.slice(actions.indexOf("export async function createEvidencePersonAction"));
+    expect(door.indexOf("refuseForeignTarget(")).toBeLessThan(door.indexOf("namedByImportedWork"));
+    expect(door).toContain('rowId !== "" ? { namedByImportedWork: true } : undefined');
+    expect(readFileSync("lib/capabilities/evidence-import-capabilities.ts", "utf8")).not.toContain("namedByImportedWork");
+  });
+
+  it("roster import of FORMER people asks for no room", async () => {
+    gateAnswer = (cap) => refuse(cap, 50, 50);
+    const r = await commitPeopleIngest(domainCaller, {
+      sources: [{ name: "Ona Onaitė" }, { name: "Petras Petraitis" }] as never,
+      relationship: "former_employee",
+    });
+    expect(r.kind).not.toBe("over-plan-cap");
+    expect(gateCalls).toEqual([]);
+    expect(writes).toContain("insert:organization_people");
   });
 
   it("roster import: the whole batch is checked once, refused as a whole, nothing inserted", async () => {
