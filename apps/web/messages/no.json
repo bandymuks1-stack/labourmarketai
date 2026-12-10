@@ -1008,8 +1008,8 @@
     "eyebrow": "Priser",
     "faq": [
       {
-        "q": "Hvorfor bare én betalt plan akkurat nå?",
-        "a": "Hver organisasjon – arbeidsgiver, bemanningsleverandør, entreprenør eller opplæringstilbyder – får det samme produktet. Det som endres er omfanget: 1 aktiv stilling gratis, og ingen fast grense for aktive stillinger for 95 €/måned."
+        "q": "Hvordan skiller planene seg?",
+        "a": "Hver organisasjon – arbeidsgiver, bemanningsleverandør, entreprenør eller opplæringstilbyder – får det samme produktet. Planene skiller seg i omfang: Gratis er for å komme i gang; START (95 €/måned) har ingen fast grense for aktive stillinger; BUSINESS (495 €/måned) gir større omfang; PREMIUM (995 €/måned) gir størst omfang og prioritert støtte. Hva hver plan omfatter, står på kortet for planen. Byråverktøyene for å tilby arbeidstakere til kundene deres er med i alle planer, også Gratis, uten kundegrense."
       },
       {
         "q": "Forblir gratisnivået gratis?",
@@ -1021,7 +1021,7 @@
       },
       {
         "q": "Finnes det en grense for aktive stillinger?",
-        "a": "Gratisplanen inkluderer 1 aktiv stilling. START-planen har ingen fast grense for aktive stillinger. Vanlig beskyttelse mot misbruk, for eksempel begrensninger på antall forespørsler, gjelder fortsatt."
+        "a": "Gratisplanen inkluderer 1 aktiv stilling. Planene START, BUSINESS og PREMIUM har ingen fast grense for aktive stillinger. Vanlig beskyttelse mot misbruk, for eksempel begrensninger på antall forespørsler, gjelder fortsatt."
       }
     ],
     "faqTitle": "Vanlige spørsmål om priser",
@@ -1045,7 +1045,9 @@
           "Ingen fast grense for aktive stillinger",
           "Alt i Gratis, i driftsskala",
           "For alle typer organisasjoner",
-          "Prosjektdrift, rapporter og CSV-eksport"
+          "5 brukere, 10 åpne prosjekter, opptil 50 personer",
+          "5 GB til filer",
+          "Støtte på e-post, opptil 30 minutter i måneden"
         ]
       },
       "enterprise": {
@@ -1066,6 +1068,28 @@
           "Kortliste med treff og kontakt med kandidater",
           "Bookinger, prosjekter, instruksjoner",
           "Arbeidsbekreftelse fra arbeidsgiveren"
+        ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "For voksende bedrifter og byråer som jobber for kunder",
+        "features": [
+          "Ingen fast grense for aktive stillinger",
+          "Alt i START, i større skala",
+          "25 brukere, 100 åpne prosjekter, opptil 500 personer",
+          "50 GB til filer",
+          "Støtte: 2,5 timer i måneden, opplæring inkludert"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "For store bedrifter og byråer som bruker plattformen hver dag",
+        "features": [
+          "Ingen fast grense for aktive stillinger",
+          "Alt i BUSINESS, i største skala",
+          "100 brukere, 1 000 åpne prosjekter, opptil 2 000 personer",
+          "150 GB til filer",
+          "Prioritert støtte: 3 timer i måneden med en navngitt kontaktperson; henvendelsene deres behandles før vanlige"
         ]
       }
     },
@@ -2644,6 +2668,33 @@
     "open": "Åpne i Waze"
   },
   "accountBilling": {
+    "invoices": {
+      "title": "Fakturaer",
+      "billingOff": "Fakturaer vises ikke når betalinger er slått av for denne organisasjonen.",
+      "noCustomer": "Ingen betalingskonto er knyttet til denne organisasjonen.",
+      "unknown": "Fakturaene kunne ikke hentes fra betalingsleverandøren nå. Det betyr ikke at det ikke finnes noen. Prøv igjen senere.",
+      "empty": "Ingen fakturaer for denne organisasjonen ble funnet på de tilknyttede betalingskontoene.",
+      "incomplete": "Listen kan være ufullstendig. Vi kunne ikke hente alle fakturaene.",
+      "number": "Fakturanummer",
+      "noNumber": "Faktura uten nummer",
+      "date": "Dato",
+      "period": "Periode",
+      "oneTime": "Engangsbetaling",
+      "excludingVat": "Beløp ekskl. mva.",
+      "vat": "Mva.",
+      "total": "Totalt",
+      "notReported": "ikke oppgitt",
+      "view": "Vis faktura",
+      "pdf": "Last ned PDF",
+      "opensStripe": "åpner Stripe i en ny fane",
+      "status": {
+        "paid": "Betalt",
+        "open": "Venter på betaling",
+        "void": "Annullert",
+        "uncollectible": "Ikke mulig å kreve inn"
+      },
+      "coverage": "Bare fakturaer fra tilknyttede betalingskontoer vises. Hvis betaleren er endret, kan noen tidligere fakturaer mangle."
+    },
     "tax": {
       "lastPayment": "[EN] VAT on the last payment",
       "total": "[EN] total",
@@ -2657,6 +2708,18 @@
         "unknown": "[EN] check result not received"
       },
       "invoice": "[EN] Open invoice"
+    },
+    "change": {
+      "title": "Bytt plan",
+      "upgrade": "Oppgrader til {plan}",
+      "downgrade": "Bytt til {plan} ved periodens slutt",
+      "working": "Bytter…",
+      "error": "Kunne ikke bytte plan",
+      "note": "En oppgradering gjelder med en gang; Stripe legger den forholdsmessige differansen for resten av perioden på neste faktura. En mindre plan gjelder fra slutten av den betalte perioden. Ingenting du har registrert, slettes.",
+      "doneNow": "Planen er byttet. Den vises her når betalingsleverandøren har bekreftet den.",
+      "donePeriodEnd": "Byttet er planlagt til slutten av gjeldende periode.",
+      "keep": "Behold {plan} (avbryter et planlagt bytte til en mindre plan)",
+      "kept": "Det planlagte byttet er avbrutt. Den nåværende planen fortsetter."
     }
   },
   "structuredDemand": {
@@ -5872,7 +5935,7 @@
       "not_found": "[EN] That document was not found.",
       "limit_reached": "[EN] The document list limit was reached.",
       "version_limit_reached": "[EN] This document reached its version limit.",
-      "storage_quota_exceeded": "Organisasjonens lagringsgrense (2 GB) er nådd. Fjern gamle filer eller kontakt support før du laster opp flere.",
+      "storage_quota_exceeded": "Organisasjonens fillagring er brukt opp, så denne filen ble ikke lastet opp. Ingenting som allerede er lagret, er fjernet. Fjern gamle filer eller velg en større plan.",
       "path_mismatch": "[EN] The upload could not be verified — nothing was saved. Please try again.",
       "file_too_large": "[EN] The file is larger than 5 MB — nothing was saved.",
       "unsupported_type": "[EN] This file type is not supported — use PDF, Word or a photo.",

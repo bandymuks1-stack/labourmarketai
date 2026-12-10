@@ -75,7 +75,25 @@ export type FeatureKey =
   | "booking_requests"
   | "communication"
   | "team_matching"
+  // organization size caps (FN-7.15; the figures live on the plan entries below,
+  // ./plan-caps-ladder.ts derives the ladder from them)
+  | "organization_users" // numeric: governance members (active + invited)
+  | "organization_people" // numeric: people managed (roster, crew, workers)
+  | "organization_projects" // numeric: projects
+  /**
+   * File storage allowance in GB (1 GB = 1,000,000,000 bytes), paid-tiers
+   * proposal §1 "File storage" row (OI-191). Enforced at the organization
+   * upload doors by lib/billing/storage-allowance-gate.ts. `true` = no plan
+   * figure: the existing fair-use cap (ORG_STORAGE_CAP_BYTES) applies.
+   */
+  | "organization_storage_gb"
   // agency
+  /**
+   * Agency tools (paid-tiers proposal §1: supply workers to clients, client
+   * view). Included in EVERY organization plan with NO client limit (owner
+   * decision 2026-12-09: no additional commercial restrictions without an
+   * economic reason; organizations are to be attracted, not limited).
+   */
   | "agency_multi_company"
   | "worker_pool"
   | "doc_readiness_tracking"
@@ -171,8 +189,20 @@ export interface RetiredDbRow {
 export const CATALOGUE_FREE_ORGANIZATION_KEY = "free_organization" as const;
 export const CATALOGUE_ORGANIZATION_KEY = "company_pilot" as const;
 export const CATALOGUE_DEFERRED_KEYS = ["worker_plus", "agency_pilot"] as const;
+/** BUSINESS and PREMIUM (paid-tiers proposal 2026-11-23, approved #3752; owner
+ *  directive 2026-12-08: every paid plan must work). */
+export const CATALOGUE_BUSINESS_KEY = "company_business" as const;
+export const CATALOGUE_PREMIUM_KEY = "company_premium" as const;
+/** The paid organization plans, lowest first: START, BUSINESS, PREMIUM. The
+ *  order is the upgrade direction (plan change) and the cap ladder order. */
+export const CATALOGUE_PAID_ORGANIZATION_KEYS = [
+  CATALOGUE_ORGANIZATION_KEY,
+  CATALOGUE_BUSINESS_KEY,
+  CATALOGUE_PREMIUM_KEY,
+] as const;
 
 const GATE = "docs/human-gates/payments-price-table-gate.md (owner launch pricing 2026-09-05)";
+const TIERS = "docs/commercial/paid-tiers-proposal-2026-11-23.md (approved #3752; owner directive 2026-12-08)";
 const free: NotApplicable = { status: "not_applicable", reason: "free" };
 const internal: NotApplicable = { status: "not_applicable", reason: "internal" };
 const deferred = (what: string): OpenMarker => ({ status: "open", decision: `deferred: ${what}` });
@@ -257,10 +287,19 @@ export const PLAN_CATALOGUE: readonly PlanCatalogueEntry[] = [
       booking_requests: true,
       communication: true,
       team_matching: true,
+      // Agency tools with no client limit (owner decision 2026-12-09).
       agency_multi_company: true,
       worker_pool: true,
       doc_readiness_tracking: true,
       booking_pipeline: true,
+      // FREE gets NO new limit on users, people or projects (paid-tiers
+      // proposal §1): included, unmetered — exactly what it can do today.
+      organization_users: true,
+      organization_people: true,
+      organization_projects: true,
+      // No plan figure: the existing fair-use cap applies (the proposal's
+      // "1 GB for new organizations" waits for the owner's cut-off date).
+      organization_storage_gb: true,
     },
     commercial: {
       price: { source: "db", dbSlug: "free", column: "price_eur_monthly" },
@@ -296,10 +335,16 @@ export const PLAN_CATALOGUE: readonly PlanCatalogueEntry[] = [
       booking_requests: true,
       communication: true,
       team_matching: true,
-      agency_multi_company: true,
+      agency_multi_company: true, // no client limit (owner decision 2026-12-09)
       worker_pool: true,
       doc_readiness_tracking: true,
       booking_pipeline: true,
+      // START caps (paid-tiers proposal §1/§2/§4.2 build item 1). THE figures:
+      // ./plan-caps-ladder.ts reads them from here.
+      organization_users: 5,
+      organization_people: 50,
+      organization_projects: 10,
+      organization_storage_gb: 5, // proposal §1 "File storage" (OI-191)
     },
     commercial: {
       price: { source: "db", dbSlug: "business", column: "price_eur_monthly" },
@@ -313,6 +358,87 @@ export const PLAN_CATALOGUE: readonly PlanCatalogueEntry[] = [
       annual: annualDeferred,
       dbSlug: "business",
       stripeSlot: "company_pilot",
+      lmc: lmcOpen,
+    },
+  },
+  {
+    // BUSINESS (paid-tiers proposal 2026-11-23 §1/§2, approved #3752; owner
+    // directive 2026-12-08). Everything START includes, at a larger size. The
+    // monthly figure lives ONLY in `public.plans` row `org_business`
+    // (migration 20261209090000_plans_business_premium_v1); the Stripe price is
+    // the env slot `company_business` (lib/billing/prices.ts). Orderable only
+    // when that slot is set AND the row is active (lib/billing/plan-change-core.ts
+    // isPlanOrderable): deny by default.
+    slug: CATALOGUE_BUSINESS_KEY,
+    audience: "company",
+    accessState: "payment_not_enabled",
+    cta: "request_pilot_access",
+    labelKey: "company_business",
+    launch: "sellable",
+    entitlements: {
+      company_create_needs: true,
+      vacancy_translations: false, // quantities NOT set by the owner yet
+      candidate_readiness_summaries: true,
+      booking_requests: true,
+      communication: true,
+      team_matching: true,
+      agency_multi_company: true,
+      worker_pool: true,
+      doc_readiness_tracking: true,
+      booking_pipeline: true,
+      // BUSINESS caps (proposal §1 users / people / projects rows).
+      organization_users: 25,
+      organization_people: 500,
+      organization_projects: 100,
+      organization_storage_gb: 50, // proposal §1 "File storage" (OI-191)
+    },
+    commercial: {
+      price: { source: "db", dbSlug: "org_business", column: "price_eur_monthly" },
+      currency: { status: "decided", value: "EUR", provenance: TIERS },
+      interval: { status: "decided", value: "month", provenance: TIERS },
+      taxBasis: { status: "decided", value: "exclusive", provenance: `${TIERS}; same tax basis as START (owner decision 2026-10-23)` },
+      annual: annualDeferred,
+      dbSlug: "org_business",
+      stripeSlot: CATALOGUE_BUSINESS_KEY,
+      lmc: lmcOpen,
+    },
+  },
+  {
+    // PREMIUM (paid-tiers proposal 2026-11-23 §1/§2, approved #3752; owner
+    // directive 2026-12-08). Everything BUSINESS includes, at the largest
+    // size. Figure in `public.plans` row `org_premium`; Stripe slot
+    // `company_premium`. Same deny-by-default rule as BUSINESS.
+    slug: CATALOGUE_PREMIUM_KEY,
+    audience: "company",
+    accessState: "payment_not_enabled",
+    cta: "request_pilot_access",
+    labelKey: "company_premium",
+    launch: "sellable",
+    entitlements: {
+      company_create_needs: true,
+      vacancy_translations: false, // quantities NOT set by the owner yet
+      candidate_readiness_summaries: true,
+      booking_requests: true,
+      communication: true,
+      team_matching: true,
+      agency_multi_company: true,
+      worker_pool: true,
+      doc_readiness_tracking: true,
+      booking_pipeline: true,
+      // PREMIUM caps (proposal §1 users / people / projects rows).
+      organization_users: 100,
+      organization_people: 2000,
+      organization_projects: 1000,
+      organization_storage_gb: 150, // proposal §1/§2 "150 GB of files" (OI-191)
+    },
+    commercial: {
+      price: { source: "db", dbSlug: "org_premium", column: "price_eur_monthly" },
+      currency: { status: "decided", value: "EUR", provenance: TIERS },
+      interval: { status: "decided", value: "month", provenance: TIERS },
+      taxBasis: { status: "decided", value: "exclusive", provenance: `${TIERS}; same tax basis as START (owner decision 2026-10-23)` },
+      annual: annualDeferred,
+      dbSlug: "org_premium",
+      stripeSlot: CATALOGUE_PREMIUM_KEY,
       lmc: lmcOpen,
     },
   },
@@ -336,6 +462,10 @@ export const PLAN_CATALOGUE: readonly PlanCatalogueEntry[] = [
       candidate_readiness_summaries: true,
       booking_requests: true,
       communication: true,
+      // Deferred, never sold: historical rows keep what they can do today.
+      organization_users: true,
+      organization_people: true,
+      organization_projects: true,
     },
     commercial: {
       price: deferred("agency tiers not sold at launch"),
