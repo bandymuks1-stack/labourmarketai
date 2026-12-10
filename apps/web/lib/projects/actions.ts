@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { callerCompanyId } from "./projects";
 import { insertProjectForCompany } from "@/lib/projects/create-project-core";
+import type { PlanCapRefusal } from "@/lib/billing/plan-caps-core";
 import { emitServerFunnelEvent } from "@/lib/telemetry/server-funnel";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
 import { freeColleagues } from "@/lib/projects/free-colleagues";
@@ -59,7 +60,9 @@ export type ProjectActionResult =
       ok: false;
       code: "needs_migration" | "invalid" | "country_required" | "auth" | "no_company" | "not_authorized" | "error";
       message?: string;
-    };
+    }
+  /** FN-7.15: the organization's plan has no room for one more open project. */
+  | ({ ok: false; message?: string } & PlanCapRefusal);
 
 /** The success branch, named. Callers that map a successful assignment into
  *  another shape (the chat executors) need this type; spelling it inline as
@@ -106,8 +109,13 @@ export async function createProjectAction(
 
   // Rebuild W5: BOTH project-create entry points insert through the ONE core
   // (validation + W10 org binding + insert shape live in exactly one place).
-  const created = await insertProjectForCompany(supabase, companyId, { title, city, country });
+  const created = await insertProjectForCompany(supabase, companyId, { title, city, country }, { userId: user.id });
   if (!created.ok) {
+    // FN-7.15: the plan's project cap — the refusal carries the figure and
+    // the next plan; nothing was written.
+    if (created.reason === "over_plan_cap") {
+      return { ok: false, code: "over_plan_cap", cap: created.cap, limit: created.limit, used: created.used, next: created.next };
+    }
     if (created.reason === "invalid_title") return { ok: false, code: "invalid" };
     if (created.reason === "country_required") return { ok: false, code: "country_required" };
     if (migMissing(created.code)) return { ok: false, code: "needs_migration" };

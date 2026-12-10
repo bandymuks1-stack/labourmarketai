@@ -1889,6 +1889,17 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261208190000_signup_completed_once_per_account.sql",
       // 2026-12-08 FN-1.12 D1 (stable Google facts for revival). RED draft, needs-human-gate, NOT applied.
       "20261209060000_invitation_revival_stable_identity_v1.sql",
+      // 2026-12-09 Paid Services Terms acceptance + business buyer (OI-188). RED draft, needs-human-gate, NOT applied; owner approves and applies.
+      "20261209080000_billing_paid_terms_acceptances_v1.sql",
+      // 2026-12-09 BUSINESS / PREMIUM plan rows (OI-189). RED draft, needs-human-gate, NOT applied; owner approves and applies.
+      "20261209090000_plans_business_premium_v1.sql",
+      // 2026-12-09 OI-194: subcontracting needs stored as supply reclassified as demand. RED; APPLIED 2026-12-09 on the owner's order (ledger version 20261209083254).
+      "20261209120000_reclassify_subcontract_needs_v1.sql",
+      // Lane H #3311: the former-worker history claim (RED draft, needs-human-gate, NOT applied).
+      "20261209200000_roster_history_claim_v1.sql",
+      // Lane H #3651: company offer to work + agency named candidates (RED draft, needs-human-gate, NOT applied).
+      "20261209230000_company_offer_to_work_v1.sql",
+      "20261209233000_agency_open_need_candidates_v1.sql",
     ]);
   });
 
