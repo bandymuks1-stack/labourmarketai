@@ -52,6 +52,7 @@ export function TeamDemandOfferForm({
   const tStart = useTranslations("opportunities.urgency");
   const tSkill = useTranslations("skillNames");
   const tDisclosure = useTranslations("common.disclosure");
+  const tKind = useTranslations("structuredDemand");
   const locale = useLocale();
   const router = useRouter();
   const uid = useId();
@@ -170,7 +171,12 @@ export function TeamDemandOfferForm({
                   <option value="">{t("demandPlaceholder")}</option>
                   {data.demands.map((d) => (
                     <option key={d.requestId} value={d.requestId} disabled={d.openOfferId !== null}>
-                      {[d.roleText ?? "-", d.country ?? "-", d.startPeriod ? startLabel(d.startPeriod) : null]
+                      {[
+                        d.roleText ?? "-",
+                        d.country ?? "-",
+                        d.startPeriod ? startLabel(d.startPeriod) : null,
+                        d.opportunityType ? tKind(`opportunityType.${d.opportunityType}`) : null,
+                      ]
                         .filter(Boolean)
                         .join(" / ")}
                       {d.teamSize ? ` (${d.teamSize})` : ""}
@@ -183,6 +189,11 @@ export function TeamDemandOfferForm({
                   const d = data.demands.find((x) => x.requestId === requestId);
                   if (!d) return null;
                   const rows: Array<[string, string]> = [];
+                  // The need's kind (v3): closed vocabularies, so a subcontract
+                  // need is told apart from a hiring need.
+                  if (d.opportunityType) rows.push([tKind("opportunityTypeLabel"), tKind(`opportunityType.${d.opportunityType}`)]);
+                  if (d.targetSupply) rows.push([tKind("targetSupplyLabel"), tKind(`targetSupply.${d.targetSupply}`)]);
+                  if (d.engagementForm) rows.push([tKind("engagementFormLabel"), tKind(`engagementForm.${d.engagementForm}`)]);
                   if (d.teamSize) rows.push([t("need.people"), String(d.teamSize)]);
                   if (d.startPeriod) rows.push([t("need.start"), startLabel(d.startPeriod)]);
                   if (d.duration) rows.push([t("need.duration"), d.duration]);

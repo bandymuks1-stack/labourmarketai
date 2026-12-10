@@ -1893,6 +1893,8 @@ describe("the migration set is exactly what this slice declared", () => {
       "20261209090000_plans_business_premium_v1.sql",
       // 2026-12-09 OI-194: subcontracting needs stored as supply reclassified as demand. RED; APPLIED 2026-12-09 on the owner's order (ledger version 20261209083254).
       "20261209120000_reclassify_subcontract_needs_v1.sql",
+      // 2026-12-09 OI-195 F4+F8: open-needs board v3 (need kind) + synthetic offerer refusal. RED draft, needs-human-gate, NOT applied.
+      "20261209150000_needs_board_type_synthetic_offer_guard_v1.sql",
       // Lane H #3311: the former-worker history claim (RED draft, needs-human-gate, NOT applied).
       "20261209200000_roster_history_claim_v1.sql",
       // Lane H #3651: company offer to work + agency named candidates (RED draft, needs-human-gate, NOT applied).
