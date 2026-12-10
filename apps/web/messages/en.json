@@ -3841,20 +3841,20 @@
     },
     "preparingReason": {
       "default": "This role is not available yet.",
-      "startAvailable": "The setup path already works: one field, the legal name, and your account is created. The full workspace is still being filled out.",
+      "startAvailable": "The setup path already works: one field, the legal name, and your company space is created.",
       "customerPartial": "The full buyer space is not available yet. You can add the buyer role and fill in a request."
     },
     "worker": {
       "description": "Working as a person: text-first profile, skills, and work journal. Active today."
     },
     "company": {
-      "description": "Your company: team, project and need management. Will be enabled later."
+      "description": "Your company: team, project and need management. Active today."
     },
     "agency": {
-      "description": "A company capability — offer candidates or teams and find work requests. Will be enabled later."
+      "description": "A company capability — offer candidates or teams and find work requests. Active today."
     },
     "customer": {
-      "description": "An action — submit and manage requests for services, specialists or teams. Will be enabled later."
+      "description": "An action — submit and manage requests for services, specialists or teams. Active today."
     },
     "freelancer": {
       "description": "Freelancer: services and work history in one profile. Not available yet."
