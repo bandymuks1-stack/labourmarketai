@@ -237,7 +237,7 @@ describe("booking proposal (company.propose-booking, scouting button)", () => {
     supabase.rpc = async (name: string, args?: { p_worker_id?: string }) => {
       if (name === "demand_interest_counterparty_states_v1") return okRpc(name, args);
       rpcCalls.push(name);
-      return { data: null, error: { code: "P0001", message: "worker_withdrew" } };
+      return { data: null, error: { code: "P0001", message: "worker_unavailable" } };
     };
     try {
       expect(await propose()).toEqual({ kind: "refused", reason: "worker-unavailable" });
@@ -262,7 +262,7 @@ describe("new dates for a worker who withdrew (reschedule)", () => {
   it("the database's refusal (20261210091000) is the same answer as a new proposal", async () => {
     supabase.rpc = async (name: string) => {
       rpcCalls.push(name);
-      return { data: null, error: { code: "P0001", message: "worker_withdrew" } };
+      return { data: null, error: { code: "P0001", message: "worker_unavailable" } };
     };
     try {
       expect(await reschedule()).toEqual({ kind: "refused", reason: "worker-unavailable" });
@@ -296,7 +296,7 @@ describe("new dates for a worker who withdrew (reschedule)", () => {
 async function withDbRefusal<T>(run: () => Promise<T>): Promise<T> {
   supabase.rpc = async (name: string) => {
     rpcCalls.push(name);
-    return { data: null, error: { code: "P0001", message: "worker_withdrew" } };
+    return { data: null, error: { code: "P0001", message: "worker_unavailable" } };
   };
   try {
     return await run();

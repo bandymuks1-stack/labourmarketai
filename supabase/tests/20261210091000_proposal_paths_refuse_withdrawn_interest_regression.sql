@@ -98,13 +98,13 @@ begin
                                               (current_date + 14)::text, '', '', 'Test role', '');
     raise exception 'FAIL W1: a proposal to a worker who withdrew was stored';
   exception when sqlstate 'P0001' then
-    if sqlerrm <> 'worker_withdrew' then raise; end if;
+    if sqlerrm <> 'worker_unavailable' then raise; end if;
   end;
   if exists (select 1 from public.booking_requests b
               where b.request_id = 'a1d4d000-0000-4000-8000-000000000101' and b.worker_id = v_worker) then
     raise exception 'FAIL W1: a booking row exists for the worker who withdrew';
   end if;
-  raise notice 'PASS W1 propose v3: worker who withdrew refused (worker_withdrew), nothing written';
+  raise notice 'PASS W1 propose v3: worker who withdrew refused (worker_unavailable), nothing written';
 end $$;
 
 -- ── W2/W3. A standing hand, or no hand at all, is not refused for that ─
@@ -118,7 +118,7 @@ begin
                                                 (current_date + 14)::text, '', '', 'Test role', '');
     exception when others then
       -- Other gates (reachability, plan) may still refuse; this rule must not.
-      if sqlerrm = 'worker_withdrew' then
+      if sqlerrm = 'worker_unavailable' then
         raise exception 'FAIL W2/W3: worker % refused as withdrawn without a withdrawn row', v_worker;
       end if;
     end;
@@ -135,7 +135,7 @@ begin
                                               (current_date + 14)::text, '', '', 'Test role', '');
     raise exception 'FAIL W4: a non-owner proposal was stored';
   exception when others then
-    if sqlerrm = 'worker_withdrew' then
+    if sqlerrm = 'worker_unavailable' then
       raise exception 'FAIL W4: a non-owner was told the worker withdrew';
     end if;
     if sqlerrm <> 'Not your demand' then raise; end if;
@@ -158,7 +158,7 @@ begin
     perform public.reschedule_booking_proposal_v1(v_id, current_date + 20, null, null);
     raise exception 'FAIL W5: new dates for a worker who withdrew were stored';
   exception when sqlstate 'P0001' then
-    if sqlerrm <> 'worker_withdrew' then raise; end if;
+    if sqlerrm <> 'worker_unavailable' then raise; end if;
   end;
   select start_date into v_start from public.booking_requests where id = v_id;
   if v_start is distinct from current_date + 10 then
@@ -204,7 +204,7 @@ begin
     perform public.set_booking_response_deadline_v1(v_a, current_date + 5);
     raise exception 'FAIL W9: a respond-by date for a worker who withdrew was stored';
   exception when sqlstate 'P0001' then
-    if sqlerrm <> 'worker_withdrew' then raise; end if;
+    if sqlerrm <> 'worker_unavailable' then raise; end if;
   end;
   select response_deadline_date into v_deadline from public.booking_requests where id = v_a;
   if v_deadline is not null then
@@ -234,7 +234,7 @@ begin
       end case;
       raise exception 'FAIL W9: an accept through % by a worker who withdrew was stored', v_door;
     exception when sqlstate 'P0001' then
-      if sqlerrm <> 'worker_withdrew' then raise; end if;
+      if sqlerrm <> 'worker_unavailable' then raise; end if;
     end;
   end loop;
   select status into v_status from public.booking_requests where id = v_a;
@@ -312,7 +312,7 @@ begin
 
   perform pg_temp.act_as('a1d4d000-0000-4000-8000-0000000000a1');
   v_result := public.respond_contact_disclosure_request_v1(v_ask, 'accepted');
-  if (v_result ->> 'ok')::boolean or v_result ->> 'error' <> 'worker_withdrew' then
+  if (v_result ->> 'ok')::boolean or v_result ->> 'error' <> 'worker_unavailable' then
     raise exception 'FAIL W11: a contact ask was accepted by a worker who withdrew (%)', v_result;
   end if;
   if (select status from public.contact_disclosure_requests where id = v_ask) <> 'created' then
@@ -330,7 +330,7 @@ begin
   v_result := public.grant_employer_data_disclosure(
     v_purpose.current_version, v_purpose.current_text_hash, 'en', 'regression_test',
     v_org, 'company_need', 'a1d4d000-0000-4000-8000-000000000101', '["phone"]'::jsonb);
-  if (v_result ->> 'ok')::boolean or v_result ->> 'error' <> 'worker_withdrew' then
+  if (v_result ->> 'ok')::boolean or v_result ->> 'error' <> 'worker_unavailable' then
     raise exception 'FAIL W11: a contact grant for the need was stored for a worker who withdrew (%)', v_result;
   end if;
   if exists (select 1 from public.privacy_consent_events e
@@ -351,7 +351,7 @@ begin
     perform public.propose_booking_request_v3('a1d4d000-0000-4000-8000-000000000101', (select w_withdrew from t_ids),
                                               (current_date + 14)::text, '', '', 'Test role', '');
   exception when others then
-    if sqlerrm = 'worker_withdrew' then
+    if sqlerrm = 'worker_unavailable' then
       raise exception 'FAIL W7: a raised-again hand is still refused as withdrawn';
     end if;
   end;
@@ -466,14 +466,14 @@ begin
     perform public.submit_agency_candidate_offer_v1(v_share, v_worker, null);
     raise exception 'FAIL W13: an agency offer of a worker who withdrew was stored';
   exception when sqlstate 'P0001' then
-    if sqlerrm <> 'worker_withdrew' then raise; end if;
+    if sqlerrm <> 'worker_unavailable' then raise; end if;
   end;
   perform pg_temp.act_as('a1d4d000-0000-4000-8000-0000000000e1');
   begin
     perform public.respond_agency_candidate_offer_v1(v_offer, 'accepted', null);
     raise exception 'FAIL W13: the client accepted an agency offer of a worker who withdrew';
   exception when sqlstate 'P0001' then
-    if sqlerrm <> 'worker_withdrew' then raise; end if;
+    if sqlerrm <> 'worker_unavailable' then raise; end if;
   end;
   if (select status from public.agency_candidate_offers where id = v_offer) <> 'offered'
      or (select count(*) from public.agency_candidate_offers
@@ -503,7 +503,7 @@ begin
     perform public.respond_agency_candidate_offer_v1(v_offer, 'accepted', null);
   exception when others then
     -- Other gates (plan, reachability) may still refuse; this rule must not.
-    if sqlerrm = 'worker_withdrew' then
+    if sqlerrm = 'worker_unavailable' then
       raise exception 'FAIL W13: a raised-again hand is still refused on the client accept';
     end if;
   end;
@@ -544,7 +544,7 @@ begin
    where request_id = 'a1d4d000-0000-4000-8000-000000000103' and worker_id = v_worker;
   v_result := public.propose_contact_disclosure_request_v1(
     'a1d4d000-0000-4000-8000-000000000103', v_worker, v_org, '["phone"]'::jsonb, null);
-  if coalesce((v_result ->> 'ok')::boolean, true) or v_result ->> 'error' <> 'worker_withdrew' then
+  if coalesce((v_result ->> 'ok')::boolean, true) or v_result ->> 'error' <> 'worker_unavailable' then
     raise exception 'FAIL W14: a contact ask for a worker who withdrew was not refused (%)', v_result;
   end if;
   if (select status from public.contact_disclosure_requests where id = v_ask) <> 'created'
@@ -766,7 +766,7 @@ begin
     perform public.add_offer_candidate_v1(v_offer, v_worker);
     raise exception 'FAIL W16: a worker who withdrew was attached to an open-need offer';
   exception when sqlstate 'P0001' then
-    if sqlerrm <> 'worker_withdrew' then raise; end if;
+    if sqlerrm <> 'worker_unavailable' then raise; end if;
   end;
   if exists (select 1 from public.team_demand_offer_candidates where offer_id = v_offer) then
     raise exception 'FAIL W16: a refused candidate was stored';
@@ -778,7 +778,7 @@ begin
     perform public.add_offer_candidate_v1(v_offer, v_worker);
   exception when others then
     -- The worker's own discoverability may still refuse; this rule must not.
-    if sqlerrm = 'worker_withdrew' then
+    if sqlerrm = 'worker_unavailable' then
       raise exception 'FAIL W16: a raised-again hand is still refused';
     end if;
   end;
