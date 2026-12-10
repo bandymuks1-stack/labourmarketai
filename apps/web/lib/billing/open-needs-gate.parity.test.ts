@@ -13,6 +13,10 @@ const state = vi.hoisted(() => ({
   activeNeeds: 0,
   needsReadFails: false,
   orgFiltersSeen: [] as unknown[],
+  subsError: null as { code?: string } | null,
+  orgCreatedAt: "2026-12-11T00:00:00+00:00" as string | null,
+  orgReadFails: false,
+  needFilters: [] as unknown[][],
 }));
 
 function client(kind: "user" | "admin") {
@@ -24,13 +28,23 @@ function client(kind: "user" | "admin") {
       const b: any = {
         select() { return b; },
         eq(c: string, v: unknown) { f[c] = v; return b; },
-        is() { return b; }, order() { return b; }, in() { return b; }, or() { return b; },
+        is(c: string, v: unknown) { if (table === "customer_requests") state.needFilters.push([c, v]); return b; },
+        order() { return b; }, in() { return b; }, or() { return b; },
+        // Only the service-role reader sees the organization row here.
+        async maybeSingle() {
+          if (table !== "organizations" || kind !== "admin") return { data: null, error: null };
+          return state.orgReadFails
+            ? { data: null, error: { code: "57014" } }
+            : { data: state.orgCreatedAt === null ? null : { created_at: state.orgCreatedAt }, error: null };
+        },
         then(ok: (v: unknown) => unknown, err?: (e: unknown) => unknown) {
           let out: unknown;
           if (table === "profile_roles") out = { data: [{ role: "company" }], error: null };
           else if (table === "billing_subscriptions") {
             state.orgFiltersSeen.push(f.organization_id);
-            out = { data: state.subsByOrg[String(f.organization_id)] ?? [], error: null };
+            out = state.subsError
+              ? { data: null, error: state.subsError }
+              : { data: state.subsByOrg[String(f.organization_id)] ?? [], error: null };
           } else if (table === "customer_requests") {
             out = state.needsReadFails ? { count: null, error: { code: "x" } } : { count: state.activeNeeds, error: null };
           } else out = { data: [], error: null };
@@ -59,6 +73,7 @@ vi.mock("@/lib/billing/billing-subject", () => ({
 }));
 
 import { gateOpenNeeds } from "./open-needs-gate";
+import { openNeedsUsageView } from "./open-needs-usage";
 
 const PAID = { plan_key: "company_pilot", status: "active", provider_subscription_id: "sub_1", updated_at: "2026-10-01T00:00:00Z" };
 const bearer = () => client("user") as never;
@@ -70,6 +85,66 @@ beforeEach(() => {
   state.activeNeeds = 0;
   state.needsReadFails = false;
   state.orgFiltersSeen = [];
+  state.subsError = null;
+  state.orgCreatedAt = "2026-12-11T00:00:00+00:00";
+  state.orgReadFails = false;
+  state.needFilters = [];
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("existing organizations are never refused by the FREE limit (owner decision 2026-12-09)", () => {
+  it.each(["2026-12-10T23:59:59.999+00:00", "2026-09-01T00:00:00Z", "2026-12-11T01:30:00+02:00"])(
+    "created %s (before the cutoff), many active needs → allowed, uncounted, no usage line",
+    async (createdAt) => {
+      state.orgCreatedAt = createdAt;
+      state.activeNeeds = 12;
+      const g = await gateOpenNeeds(bearer(), "org-1", "u-1");
+      expect(g).toEqual({ allowed: true, enforced: true, limit: null, used: 0 });
+      expect(openNeedsUsageView(g)).toEqual({ visible: false });
+      expect(state.needFilters).toEqual([]);
+    },
+  );
+  it("an unreadable count cannot refuse an existing organization", async () => {
+    state.orgCreatedAt = "2026-09-01T00:00:00Z";
+    state.needsReadFails = true;
+    expect((await gateOpenNeeds(bearer(), "org-1", "u-1")).allowed).toBe(true);
+  });
+  it("the cutoff instant itself is a NEW organization: the limit applies", async () => {
+    state.activeNeeds = 1;
+    expect((await gateOpenNeeds(bearer(), "org-1", "u-1")).allowed).toBe(false);
+  });
+  it.each([
+    ["read error", () => { state.orgReadFails = true; }],
+    ["no row", () => { state.orgCreatedAt = null; }],
+    ["unparseable date", () => { state.orgCreatedAt = "soon"; }],
+  ])("creation date unreadable (%s) → not refused, and logged", async (_n, arrange) => {
+    arrange();
+    state.activeNeeds = 5;
+    expect((await gateOpenNeeds(bearer(), "org-1", "u-1")).allowed).toBe(true);
+    expect(console.error).toHaveBeenCalled();
+  });
+});
+
+describe("the plan could not be read → never refused as FREE (owner rule: no plan lost to a read failure)", () => {
+  it("a new organization whose subscription read fails is not refused, gets no paid plan, and the next read decides", async () => {
+    state.activeNeeds = 3;
+    state.subsError = { code: "57014" };
+    const g = await gateOpenNeeds(bearer(), "org-1", "u-1");
+    expect(g.allowed).toBe(true);
+    expect(g.allowed && g.enforced).toBe(false);
+    state.subsError = null;
+    expect((await gateOpenNeeds(bearer(), "org-1", "u-1")).allowed).toBe(false);
+  });
+});
+
+describe("what counts as a need", () => {
+  it("requests to the platform (help desk, privacy) are left out of the count", async () => {
+    await gateOpenNeeds(bearer(), "org-1", "u-1");
+    expect(state.needFilters).toEqual([
+      ["payload->>privacy_request_type", null],
+      ["payload->>help_type", null],
+    ]);
+  });
 });
 
 describe("gateOpenNeeds without a cookie session (bearer / MCP / mobile)", () => {

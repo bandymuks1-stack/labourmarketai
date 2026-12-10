@@ -5,15 +5,20 @@ import { getBillingConfig } from "@/lib/billing/config";
 import { getBillingProvider } from "@/lib/billing/provider";
 import { evaluatePortalRequest } from "@/lib/billing/portal-core";
 import { findBillingCustomer } from "@/lib/billing/customer-store";
+import { findOrganizationPortalCustomer, portalCustomerAccess } from "@/lib/billing/portal-customer";
+import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { requestPublicOrigin } from "@/lib/mcp/public-origin";
 
 /**
  * Customer Portal route (Stripe TEST subscriptions v1) — server-side only.
- * Opens a Stripe TEST Customer Portal session for the AUTHENTICATED caller's
- * OWN stored billing customer. The request body is ignored entirely: a caller
- * can never supply a customer id (their own or anyone else's) — the mapping
- * is looked up by the authenticated profile id. Possible only in a valid
- * stripe_test config; live is structurally blocked upstream.
+ * Opens a Customer Portal session. The request body is ignored entirely: a
+ * caller can never supply a customer id — it is resolved on the server:
+ *   - acting for an ORGANIZATION: the customer behind that organization's own
+ *     subscription, for any member holding `manage-billing`, whoever paid;
+ *   - acting personally: the caller's OWN stored customer.
+ * Either way the customer is opened only when every subscription on it is the
+ * caller's to manage (lib/billing/portal-customer.ts), so a former member
+ * never reaches the organization they left.
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,9 +33,26 @@ export async function POST(req: Request) {
   } = await supabase.auth.getUser();
 
   const config = getBillingConfig();
-  const lookup = user
-    ? await findBillingCustomer(user.id)
-    : ({ status: "absent" } as const);
+  const workspace = user ? await resolveBillingSubject() : null;
+  const organizationId = workspace?.subject?.type === "organization" ? workspace.subject.id : null;
+  const billingOn = config.state === "stripe_test" || config.state === "stripe_live";
+  if (user && billingOn && organizationId && !workspace?.billingAuthority) {
+    return NextResponse.json(
+      { ok: false, reason: "not_billing_manager", testMode: config.testMode },
+      { status: 403 },
+    );
+  }
+  const lookup = !user
+    ? ({ status: "absent" } as const)
+    : organizationId
+      ? await findOrganizationPortalCustomer(organizationId, config.testMode)
+      : await findBillingCustomer(user.id);
+  if (billingOn && lookup.status === "error") {
+    return NextResponse.json(
+      { ok: false, reason: "billing_unavailable", testMode: config.testMode },
+      { status: 503 },
+    );
+  }
 
   const gate = evaluatePortalRequest({
     config,
@@ -51,6 +73,22 @@ export async function POST(req: Request) {
   if (lookup.status !== "found" || !user) {
     // Defensive — the gate already covers these.
     return NextResponse.json({ ok: false, reason: "no_billing_customer" }, { status: 404 });
+  }
+
+  const access = await portalCustomerAccess({
+    caller: { supabase, userId: user.id },
+    customerId: lookup.customerId,
+    testMode: config.testMode,
+  });
+  if (access !== "allowed") {
+    return NextResponse.json(
+      {
+        ok: false,
+        reason: access === "error" ? "billing_unavailable" : "not_billing_manager",
+        testMode: config.testMode,
+      },
+      { status: access === "error" ? 503 : 403 },
+    );
   }
 
   const provider = await getBillingProvider();
