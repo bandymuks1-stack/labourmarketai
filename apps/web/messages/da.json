@@ -12722,6 +12722,10 @@
       "selfStart": "Opret din egen konto",
       "renewLink": "Send et nyt link",
       "renewRequested": "Hvis invitationen kan fornyes, er et nyt link på vej til den adresse, den blev sendt til.",
+      "renewSignedIn": {
+        "hint": "Tryk på „Send et nyt link“, så sendes en ny invitation til den adresse, denne blev sendt til. Åbn den, mens du er logget ind, for at acceptere den.",
+        "toNetwork": "Mine invitationer"
+      },
       "anonExplainer": "Tilmeld dig eller log ind for at svare på denne invitation. Din konto, din profil og din arbejdshistorik forbliver dine: en accept skaber kun forbindelsen, aldrig en verificeret færdighed, en ansættelse eller en tildeling.",
       "register": "Tilmeld dig og fortsæt",
       "signIn": "Jeg har allerede en konto",

@@ -13187,6 +13187,10 @@
       "selfStart": "Eigenes Konto anlegen",
       "renewLink": "Neuen Link senden",
       "renewRequested": "Wenn diese Einladung erneuert werden kann, ist ein neuer Link an die Adresse unterwegs, an die sie gesendet wurde.",
+      "renewSignedIn": {
+        "hint": "Tippen Sie auf „Neuen Link senden“: Eine neue Einladung geht an die Adresse, an die diese gesendet wurde. Öffnen Sie sie angemeldet, um sie anzunehmen.",
+        "toNetwork": "Meine Einladungen"
+      },
       "anonExplainer": "Registrieren Sie sich oder melden Sie sich an, um diese Einladung zu beantworten. Konto, Profil und Arbeitsgeschichte bleiben Ihre: Das Annehmen stellt nur die Verbindung her, nie eine verifizierte Fähigkeit, ein Arbeitsverhältnis oder eine Zuweisung.",
       "register": "Registrieren und fortfahren",
       "signIn": "Ich habe bereits ein Konto",

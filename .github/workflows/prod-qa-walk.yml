@@ -117,7 +117,8 @@ on:
           # The synthetic INVITED worker registers WITHOUT the link (owner
           # decision 2026-10-28). Dispatch only, never in the rotation; the
           # account and its referral are created by the owner
-          # (prod-qa-invited-provision.yml).
+          # (prod-qa-invited-provision.yml, action provision-registration).
+          # FN-1.12: on qa.registration@, never qa.invited@.
           - invited-worker
           # Owner decision 2026-10-26: the buyer workspace (6.4) with the one owner-created buyer. Dispatch only.
           - buyer-workspace
@@ -558,8 +559,13 @@ jobs:
             mint_existing "qa.buyer+act1@labourmarket.ai" buyer \
               || echo "::warning::qa.buyer+act1 not mintable — the buyer role of ux-metrics is recorded BLOCKED"
           fi
-          if [ "${{ needs.debounce.outputs.spec }}" = "invited-worker" ] || [ "${{ needs.debounce.outputs.spec }}" = "alert-mail" ] || [ "${{ needs.debounce.outputs.spec }}" = "digest-setup" ] || [ "${{ needs.debounce.outputs.spec }}" = "digest-check" ]; then
+          if [ "${{ needs.debounce.outputs.spec }}" = "alert-mail" ] || [ "${{ needs.debounce.outputs.spec }}" = "digest-setup" ] || [ "${{ needs.debounce.outputs.spec }}" = "digest-check" ]; then
             mint_existing "qa.invited@labourmarket.ai" invited
+          fi
+          # FN-1.12: the invited-worker walk moved to the registration walks' own address (owner-provisioned
+          # with provision-registration); qa.invited@ is not minted for it any more.
+          if [ "${{ needs.debounce.outputs.spec }}" = "invited-worker" ]; then
+            mint_existing "qa.registration@labourmarket.ai" registration
           fi
           # employee-beta-gate.spec.ts reads the original single-worker file.
           install -m 600 tests/e2e/.storage-state.prod-qa.worker2.json tests/e2e/.storage-state.prod-qa.json
@@ -591,7 +597,8 @@ jobs:
           PROD_QA_IMAP_HOST: ${{ (needs.debounce.outputs.spec == 'mail-reset' || needs.debounce.outputs.spec == 'invited-worker' || needs.debounce.outputs.spec == 'alert-mail' || needs.debounce.outputs.spec == 'digest-setup' || needs.debounce.outputs.spec == 'digest-check' || needs.debounce.outputs.spec == 'signup-form') && secrets.PROD_QA_IMAP_HOST || '' }}
           PROD_QA_IMAP_USER: ${{ (needs.debounce.outputs.spec == 'mail-reset' || needs.debounce.outputs.spec == 'invited-worker' || needs.debounce.outputs.spec == 'alert-mail' || needs.debounce.outputs.spec == 'digest-setup' || needs.debounce.outputs.spec == 'digest-check' || needs.debounce.outputs.spec == 'signup-form') && secrets.PROD_QA_IMAP_USER || '' }}
           PROD_QA_IMAP_PASS: ${{ (needs.debounce.outputs.spec == 'mail-reset' || needs.debounce.outputs.spec == 'invited-worker' || needs.debounce.outputs.spec == 'alert-mail' || needs.debounce.outputs.spec == 'digest-setup' || needs.debounce.outputs.spec == 'digest-check' || needs.debounce.outputs.spec == 'signup-form') && secrets.PROD_QA_IMAP_PASS || '' }}
-          PROD_QA_MAIL_ADDRESS: qa.invited@labourmarket.ai
+          # FN-1.12: mail-reset reads the registration walks' own address (an owner-made alias of the mailbox).
+          PROD_QA_MAIL_ADDRESS: qa.registration@labourmarket.ai
           # Each of the two writing walks runs only under its own name.
           PROD_QA_SIGNUP_WALK: ${{ needs.debounce.outputs.spec == 'signup-form' && '1' || '0' }}
           PROD_QA_NEED_WALK: ${{ needs.debounce.outputs.spec == 'need-intake' && '1' || '0' }}
@@ -808,9 +815,10 @@ jobs:
       # assertion message names the testid and the expected text, nothing more.
       # `prod-qa-walk.log` is the list reporter's text — exactly what used to be
       # glued to the front of prod-qa-result.json, now in its own file.
-      # signup-form: the account the walk created is deleted, pass or fail, and the job fails when anything is left.
+      # signup-form: the account the walk created is marked synthetic and must carry its own confirmed
+      # deletion (the platform's erasure; a plain delete is refused once audit rows name it), pass or fail.
       # Only after a precheck that passed — otherwise the account found is not this run's.
-      - name: "Sign-up walk: delete the account it created and check for orphans"
+      - name: "Sign-up walk: mark the account it created and check its erasure is confirmed"
         if: always() && needs.debounce.outputs.spec == 'signup-form' && steps.signup_precheck.outcome == 'success'
         timeout-minutes: 3
         shell: bash

@@ -227,13 +227,22 @@ export default async function InvitePage({
             {t("invalidTitle")}
           </h1>
           <p className="text-sm text-text-secondary">{t("invalidBody")}</p>
-          <Link
-            href="/auth/signup"
-            className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
-            data-testid="invite-selfstart"
-          >
-            {t("selfStart")}
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={signInHref}
+              className="inline-flex min-h-11 w-fit items-center rounded-md border border-ink-500 px-4 py-2 text-sm text-text-secondary hover:border-brand-blue hover:text-text-primary"
+              data-testid="invite-invalid-signin"
+            >
+              {t("signIn")}
+            </Link>
+            <Link
+              href="/auth/signup"
+              className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
+              data-testid="invite-selfstart"
+            >
+              {t("selfStart")}
+            </Link>
+          </div>
         </>,
       );
     }
@@ -300,17 +309,17 @@ export default async function InvitePage({
                 </button>
               </form>
             )}
-            {/* Beside the renewal, the same for every visitor: a person who
-                already has an account signs in here. */}
-            {renewable ? (
-              <Link
-                href={signInHref}
-                className="inline-flex min-h-11 w-fit items-center rounded-md border border-ink-500 px-4 py-2 text-sm text-text-secondary hover:border-brand-blue hover:text-text-primary"
-                data-testid="invite-closed-signin"
-              >
-                {t("signIn")}
-              </Link>
-            ) : (
+            {/* The same for every visitor of a closed link: a person who
+                already has an account signs in here. Offering only a new
+                account made a returning person open a second one. */}
+            <Link
+              href={signInHref}
+              className="inline-flex min-h-11 w-fit items-center rounded-md border border-ink-500 px-4 py-2 text-sm text-text-secondary hover:border-brand-blue hover:text-text-primary"
+              data-testid="invite-closed-signin"
+            >
+              {t("signIn")}
+            </Link>
+            {!renewable && (
               <Link
                 href="/auth/signup"
                 className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
@@ -374,6 +383,35 @@ export default async function InvitePage({
             })}
           </p>
         )}
+      </>,
+    );
+  }
+
+  // SIGNED IN, AFTER "Send a new link" (FN-1.12 D2): the same ONE answer as
+  // for a visitor, read without touching the invitation. The renewal retired
+  // THIS token, so the next step is the Network list, where the renewed
+  // invitation is listed by id and the new link reaches the inbox. The marker
+  // makes that list accept nothing by itself.
+  if (notice === "renew_requested") {
+    return shell(
+      <>
+        <p className="font-mono text-meta uppercase tracking-label text-text-muted">
+          {t("eyebrow")}
+        </p>
+        <p
+          role="status"
+          className="rounded-md border border-ink-600 bg-ink-800/40 p-4 text-sm text-text-secondary"
+          data-testid="invite-renew-requested"
+        >
+          {t("renewRequested")}
+        </p>
+        <Link
+          href={`/dashboard/network?${AFTER_RENEWAL_QUERY}`}
+          className="inline-flex min-h-11 w-fit items-center rounded-md border border-ink-500 px-4 py-2 text-sm text-text-secondary hover:border-brand-blue hover:text-text-primary"
+          data-testid="invite-renew-network"
+        >
+          {t("renewSignedIn.toNetwork")}
+        </Link>
       </>,
     );
   }
@@ -493,6 +531,23 @@ export default async function InvitePage({
     tokenInvitationLapsed({ status, expiresAt: preview.expires_at ?? null });
   const revivable =
     lapsed && preview.invitation_id ? await invitationRegisteredInTime(preview.invitation_id) : false;
+  // LAPSED AND NOT REVIVABLE (FN-1.12 D2): my own partner referral (no
+  // inviter, no organization) whose date passed and which the database does
+  // not find registered for in time. The dead end gets the SAME renewal a
+  // visitor has ("Send a new link", renewInviteFormAction): the database
+  // decides whether a new link goes out, only on this press, never by itself.
+  // Only for the invited address itself: a referral with no address shows to
+  // any holder of the link, and a renewal mails nobody there.
+  const invitedAddress = (preview.invited_email ?? "").trim().toLowerCase();
+  const signedInAddress = (user.email ?? "").trim().toLowerCase();
+  const addressedToMe = invitedAddress.length > 0 && invitedAddress === signedInAddress;
+  const renewableSignedIn =
+    lapsed &&
+    !revivable &&
+    Boolean(preview.external_source_slug) &&
+    !preview.inviter_name &&
+    !preview.organization_name &&
+    addressedToMe;
   // A campaign link stays open for others after MY answer; my own answer is
   // what closes it for me.
   const closed =
@@ -548,8 +603,6 @@ export default async function InvitePage({
     invitationType: preview.invitation_type,
     proposedRole: preview.proposed_role,
   });
-  const invitedAddress = (preview.invited_email ?? "").trim().toLowerCase();
-  const signedInAddress = (user.email ?? "").trim().toLowerCase();
   const addressedToOther =
     agencyClient && invitedAddress.length > 0 && invitedAddress !== signedInAddress;
   // Resolved here, on the server: the /invite tree ships no `network`
@@ -726,13 +779,33 @@ export default async function InvitePage({
           >
             {t(`closed.${closedKey}`)}
           </p>
-          <Link
-            href="/dashboard"
-            className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
-            data-testid="invite-closed-dashboard"
-          >
-            {t("toDashboard")}
-          </Link>
+          {renewableSignedIn && (
+            <p className="text-sm text-text-secondary" data-testid="invite-renew-signed-in-hint">
+              {t("renewSignedIn.hint")}
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {renewableSignedIn && (
+              <form action={renewInviteFormAction}>
+                <input type="hidden" name="token" value={token} />
+                <input type="hidden" name="locale" value={locale} />
+                <button
+                  type="submit"
+                  data-testid="invite-renew-signed-in"
+                  className="inline-flex min-h-11 items-center rounded-md bg-gradient-cta px-5 py-2 text-sm font-semibold text-text-on-brand transition-opacity hover:opacity-90"
+                >
+                  {t("renewLink")}
+                </button>
+              </form>
+            )}
+            <Link
+              href="/dashboard"
+              className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
+              data-testid="invite-closed-dashboard"
+            >
+              {t("toDashboard")}
+            </Link>
+          </div>
         </div>
       ) : answeredByPartner ? (
         <div className="flex flex-col gap-3">

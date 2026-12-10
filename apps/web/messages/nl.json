@@ -13187,6 +13187,10 @@
       "selfStart": "Eigen account aanmaken",
       "renewLink": "Nieuwe link sturen",
       "renewRequested": "Als deze uitnodiging kan worden vernieuwd, is er een nieuwe link onderweg naar het adres waarnaar ze is verstuurd.",
+      "renewSignedIn": {
+        "hint": "Druk op ‘Nieuwe link sturen’: er gaat een nieuwe uitnodiging naar het adres waarnaar deze is verstuurd. Open die terwijl u bent ingelogd om te accepteren.",
+        "toNetwork": "Mijn uitnodigingen"
+      },
       "anonExplainer": "Registreer of log in om deze uitnodiging te beantwoorden. Uw account, profiel en werkgeschiedenis blijven van u: aannemen legt alleen de verbinding, nooit een geverifieerde vaardigheid, dienstverband of toewijzing.",
       "register": "Registreren en doorgaan",
       "signIn": "Ik heb al een account",
