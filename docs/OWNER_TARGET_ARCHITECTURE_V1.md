@@ -1147,6 +1147,39 @@ Pradėti vykdyti nedelsiant.
 
 <!-- owner-mandate:end -->
 
+#### 1.15.2 Earlier owner decisions recovered on 2026-12-10
+
+Read from the owner's own messages since 2026-07-21. They add to the mandate.
+Prices, seller, VAT and queue rules are in `AGENTS.md` ("Owner decisions
+register") and are not repeated here. Private commercial detail is kept out of
+this public file on purpose.
+
+| Decision | Date |
+|---|---|
+| A person takes part free: job search, applying, journal, CV and document reading need no payment and no paid AI | 2026-09-05 |
+| Payment never overrides consent. One organization's subscription never unlocks another organization | 2026-09 |
+| One plan covers every role an organization plays; agencies have no separate subscription | 2026-09 |
+| "Vien jų egzistavimas kode nėra savininko patvirtinimo įrodymas": a limit in code is not an owner approval | 2026-12-09 |
+| A brigade is offered, matched and assigned as one unit, with each member's consent, and is never recorded as one person | 2026-09 |
+| No stars, trust scores, rankings or unfounded match percentages. After a "no", matching shows how to close the gap | 2026-09 |
+| A profession is a signal, never a gate. Nationality and country are never access gates | 2026-09 |
+| A schedule overlap warns; it does not block | 2026-09 |
+| An employer always sees who is interested, in which need, and the next step | 2026-09 |
+| An agency may draft a client's need; the client owns and confirms it. An agency never reviews its own proposal | 2026-09 |
+| Acceptance covers only the exact terms seen. A work relationship never gives management rights | 2026-09 |
+| Imported companies are unclaimed; an e-mail domain is not proof of ownership | 2026-09 |
+| Corrections add versions and never erase. Missing detail is never invented, and totals are never spread across days | 2026-09 |
+| A person may confirm their own journal, labelled self-declared. Past work never needs an invoice to count | 2026-11-02, 2026-10 |
+| Free workers are discoverable by default with a one-click opt-out, after the legal balancing test and notice. Identity stays hidden until the worker allows it | 2026-10-25 |
+| Supplier and buyer may talk before an offer is accepted | 2026-12-09 |
+| Parties transact directly; no escrow between participants for now | 2026-09-15 |
+| Independent Expert Evaluation Service for disputes; admin power does not replace it | 2026-09 |
+| Chat is the primary journal and acts, but "CHAT-FIRST DOES NOT MEAN CHAT-ONLY" | 2026-09 |
+| "SHOW → LABEL → EXPLAIN ON REQUEST": no text walls and no internal explanations on screen | 2026-09 |
+| Ordinary people must be able to offer ordinary things; recruitment stays the foundation | 2026-09 |
+| Temporary disables are unfinished work, not rules | 2026-10-09, 2026-12-08 |
+
+
 ---
 
 ## 2. THE ELEVEN REDUCTIONS — each is one edge, never the product
