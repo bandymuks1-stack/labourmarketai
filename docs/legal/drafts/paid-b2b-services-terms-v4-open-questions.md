@@ -42,7 +42,10 @@ dispute; 14.2 data processing terms (GDPR Art. 28); 14.5 retention after closure
 Set them before the first live order: cancellation at period end in the customer portal (9.2); renewal
 reminder 7 days before (7.2); payment retries that end within 14 days (11.2).
 
-## Publishing, once the owner approves (one small PR)
+## Publishing, once the owner approves (two files)
+
+Until then no LIVE order or plan change is accepted (`paidOrdersOpen` in `apps/web/lib/legal/paid-terms.ts`).
+Approving shows the text on `/legal/terms` and opens LIVE orders.
 
 1. `apps/web/content/legal/paid-terms-text.ts`: `PAID_TERMS_TEXT = PAID_TERMS_V4`.
 2. `apps/web/lib/billing/paid-terms-core.ts`: version `2026-12-10.v4`; source
