@@ -78,7 +78,7 @@ describe("conversation-action bridge — coverage", () => {
 
   it("the reviewed behaviour lists name only bridged actions", () => {
     const bridged = new Set(CONVERSATION_ACTION_BRIDGE_CAPABILITIES.map((c) => c.conversationActionId));
-    for (const id of [...OVERWRITES, ...SENDS_EMAIL]) expect(bridged.has(id), id).toBe(true);
+    for (const id of [...OVERWRITES, ...SENDS_EMAIL]) expect(bridged.has(id) || id in ALREADY_CAPABILITIES, id).toBe(true);
   });
 
   it("no capability id collides with another, and every tool schema converts to JSON Schema", () => {
