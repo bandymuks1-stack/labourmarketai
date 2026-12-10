@@ -4,6 +4,7 @@ const h = vi.hoisted(() => ({
   auth: null as unknown,
   row: null as unknown,
   download: vi.fn(),
+  insert: vi.fn(),
 }));
 vi.mock("@/lib/api/api-identity", async (orig) => ({
   ...(await orig<typeof import("@/lib/api/api-identity")>()),
@@ -18,11 +19,12 @@ const open = (id = ID) =>
 
 beforeEach(() => {
   h.download.mockReset().mockResolvedValue({ data: new Blob(["bytes"]), error: null });
-  h.row = { storage_path: "owner/request/file/plan.pdf", mime_type: "application/pdf", file_name: "plan.pdf" };
-  const query = { select: () => query, eq: () => query, maybeSingle: async () => ({ data: h.row, error: null }) };
+  h.insert.mockReset().mockResolvedValue({ error: null });
+  h.row = { profile_id: "me", storage_path: "owner/request/file/plan.pdf", mime_type: "application/pdf", file_name: "plan.pdf" };
+  const query = { select: () => query, eq: () => query, maybeSingle: async () => ({ data: h.row, error: null }), insert: h.insert };
   h.auth = {
     ok: true,
-    identity: { supabase: { from: () => query, storage: { from: () => ({ download: h.download }) } } },
+    identity: { userId: "me", supabase: { from: () => query, storage: { from: () => ({ download: h.download }) } } },
   };
 });
 
@@ -44,6 +46,22 @@ describe("the buyer-request file door", () => {
     arrange();
     expect((await open(id)).status).toBe(404);
     expect(h.download).not.toHaveBeenCalled();
+  });
+
+  it("the person's own file is not logged; an admin opening another's is, or is refused", async () => {
+    await open();
+    expect(h.insert).not.toHaveBeenCalled();
+    h.row = { ...(h.row as object), profile_id: "buyer" };
+    expect((await open()).status).toBe(200);
+    expect(h.insert).toHaveBeenCalledWith({
+      actor_id: "me",
+      action: "admin_open_request_attachment",
+      entity: "customer_request_attachments",
+      entity_id: ID,
+    });
+    h.insert.mockResolvedValue({ error: { code: "42501" } });
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    expect((await open()).status).toBe(503);
   });
 
   it("no session is refused before any read", async () => {
