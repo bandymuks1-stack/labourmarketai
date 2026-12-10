@@ -1,10 +1,8 @@
 import type { PaidTermsText } from "./paid-terms-text";
 
 /**
- * Paid Services Terms, version 2026-12-10.v4: the CANDIDATE, waiting for the
- * owner's approval. Nothing imports it, so nothing publishes it; the steps that
- * do are in docs/legal/drafts/paid-b2b-services-terms-v4-open-questions.md.
- * A copy of docs/legal/paid-services-terms-v4.{lt,en}.md, held equal by
+ * Paid Services Terms, version 2026-12-10.v4. A copy of
+ * docs/legal/paid-services-terms-v4.{lt,en}.md, held equal by
  * lib/guards/paid-terms-publication.test.ts. Edit the .md and this together.
  */
 export const PAID_TERMS_V4: PaidTermsText = {

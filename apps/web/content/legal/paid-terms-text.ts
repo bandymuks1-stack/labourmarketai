@@ -1,3 +1,5 @@
+import { PAID_TERMS_V4 } from "./paid-terms-v4";
+
 /**
  * The PUBLISHED text of the Paid Services Terms (a section of `/legal/terms`), as
  * Markdown, per language. Lithuanian is the governing text.
@@ -12,4 +14,4 @@ export interface PaidTermsText {
   readonly en: string;
 }
 
-export const PAID_TERMS_TEXT: PaidTermsText | null = null as PaidTermsText | null;
+export const PAID_TERMS_TEXT: PaidTermsText | null = PAID_TERMS_V4 as PaidTermsText | null;
