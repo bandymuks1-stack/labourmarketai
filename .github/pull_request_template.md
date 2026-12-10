@@ -17,7 +17,7 @@ Required when this PR adds a function, page, route, component, navigation, store
 
 ## Foundational principles (§1.14)
 
-Required when the PR touches a path in `.github/protected-paths.json` (the `architecture-protection` check enforces it). Tick every principle the change touches and answer both questions on the same line. A change to a protection mechanism (CI, workflows, CODEOWNERS, gate scripts, owner waivers, deploy gates, agent rules, principle guards) also waits for the owner's approval of the exact head commit: the owner comments `owner-approve <full head sha>` (unedited; any new push needs a new approval). Agents never post it. Otherwise write "No protected path".
+Required when the PR touches a path in `.github/protected-paths.json` (the `architecture-protection` check enforces it). Tick every principle the change touches and answer both questions on the same line. A change to a protection mechanism (CI, workflows, CODEOWNERS, gate scripts, owner waivers, deploy gates, agent rules, principle guards) also waits for the owner's approval of the exact head commit: the owner comments `owner-approve <full head sha>` (unedited; any new push needs a new approval, except merging main into an unchanged PR). Agents never post it. Otherwise write "No protected path".
 
 - [ ] P1 One person, one lifelong identity
 - [ ] P2 Roles are context and access attributes, not identities

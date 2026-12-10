@@ -17,7 +17,8 @@
 //                App holding the owner's user token could submit one.
 //
 // HONESTY ABOUT WHAT THIS ENFORCES. The approval is bound to the owner's LOGIN
-// and to one SHA, so it cannot outlive a push. But while agent sessions act
+// and to one SHA; it outlives a push only as owner-approval-carry-over.mjs
+// proves (main merged in, same change). But while agent sessions act
 // through the owner's own GitHub account, GitHub cannot tell the owner's
 // comment from an agent's: until then this is an honour-system control, and
 // agents never post `owner-approve` (§1.14 P11). It becomes binding the day
@@ -141,7 +142,8 @@ export function parsePrinciplesSection(body) {
 //   - the direct GitHub User matches the pinned account ID and the base owner's login;
 //   - the SHA equals the head SHA being evaluated (any new head — a push, a
 //     fast-forward to a descendant that already ran CI, a force-push back to
-//     an older commit — has a different SHA and needs a new approval);
+//     an older commit — has a different SHA and needs a new approval, except
+//     the same change with main merged in: owner-approval-carry-over.mjs);
 //   - the comment was never edited (`updated_at === created_at`), so an old
 //     approval cannot be re-pointed at a new SHA.
 // No label, push time or event order is consulted: the SHA is the binding.

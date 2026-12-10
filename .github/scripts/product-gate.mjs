@@ -923,7 +923,7 @@ function protectedPathsGate() {
   // In CI the workflow re-reads the PR from the API at run time (PR_JSON_FILE):
   // the CURRENT body, never the event's copy, plus the PR's issue comments,
   // where the owner's `owner-approve <head sha>` lives. The approval binds to
-  // the exact head SHA, so any new head needs a new approval.
+  // the exact head SHA; owner-approval-carry-over.mjs is the one exception.
   // In Actions that data is mandatory — fail closed without it.
   const prJsonFile = process.env.PR_JSON_FILE || "";
   if (!prJsonFile && process.env.GITHUB_ACTIONS === "true") {

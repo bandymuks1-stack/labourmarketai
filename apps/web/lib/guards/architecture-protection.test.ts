@@ -21,7 +21,8 @@
  *       `**` crosses a newline and a path with a control character is refused;
  *   (g) the owner approves one exact head SHA by login (unedited comment
  *       `owner-approve <sha>` with no App provenance); any new head needs a
- *       new approval, and a GitHub review never approves.
+ *       new approval, except the same change with main merged in
+ *       (owner-approval-carry-over.mjs); a GitHub review never approves.
  *
  * This guard is itself a protected mechanism. STRENGTHENED, never disabled.
  */
@@ -521,7 +522,7 @@ describe("(d) the protection protects itself", () => {
   it("an owner approval carries over only to the same change with main merged in", () => {
     const res = spawnSync(process.execPath, ["--test", ".github/scripts/owner-approval-carry-over.test.mjs"], { cwd: repoRoot, encoding: "utf8" });
     expect(res.status, res.stdout + res.stderr).toBe(0);
-  }, 300_000); // real git repositories: seconds on CI, minutes on a busy Windows machine
+  }, 600_000); // real git repositories: seconds on CI, minutes on a busy Windows machine
 
   it("the gate entry wires the protected-paths mode and its self-tests", () => {
     const gate = read(".github/scripts/product-gate.mjs");

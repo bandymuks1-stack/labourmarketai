@@ -12,8 +12,9 @@ name: Architecture protection
 #     owner-approve <full 40-character head sha>
 #
 # and which was never edited. Any new head (push, fast-forward to an already
-# CI'd descendant, force-push) has another SHA and needs a new approval; no
-# label, push time or event order is consulted.
+# CI'd descendant, force-push) has another SHA and needs a new approval,
+# except the same change with main merged in (owner-approval-carry-over.mjs);
+# no label, push time or event order is consulted.
 #
 # The comment must come from the pinned owner account (type User, owner id and
 # login) with no App provenance (`performed_via_github_app` null). A GitHub

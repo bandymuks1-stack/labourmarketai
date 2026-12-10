@@ -10,8 +10,9 @@
 //   - the PR's COMPLETE own change against main (every path, mode and blob,
 //     before and after) is byte-identical. Main may therefore not have touched
 //     any file of the PR: no conflict and no automatic merge can be hidden;
-//   - the PR does not touch the gate's own files, and main changed neither those
-//     nor anything in a protected area the PR touches since the approval.
+//   - the PR does not touch the gate's own files, and the LIVE main, not only
+//     the part merged into the PR, has changed no protected path of either tier
+//     and no file of the PR since the approval.
 //
 // Any doubt or git error means no carry-over: the owner approves the new head.
 // Imported by product-gate.mjs, which runs from the trusted main checkout. PR
@@ -26,7 +27,7 @@ const MAX_MERGES = 100;
 
 /** Head SHAs the owner approved with a direct, unedited comment. */
 function approvals(owner, comments) {
-  const re = new RegExp(`^${OWNER_APPROVE_COMMAND}[ \\t]+([0-9a-f]{40})$`, "i");
+  const re = new RegExp(`^${OWNER_APPROVE_COMMAND}[ \\t]+([0-9a-fA-F]{40})$`);
   return (Array.isArray(comments) ? comments : []).flatMap((c) => {
     if (!isOwnerComment(c, owner)) return [];
     if (!c.created_at || c.updated_at !== c.created_at) return [];
@@ -80,8 +81,8 @@ function refusal({ git, approved, head, base, list }) {
   const files = pathsOf(own);
   const isGate = (f) => GATE_PATTERNS.some((p) => matchesPattern(f, p));
   if (files.some(isGate)) return "the PR changes the gate's own files";
-  const area = list.paths.map((e) => e.pattern).filter((p) => files.some((f) => matchesPattern(f, p)));
-  const moved = pathsOf(diff(approvedBase, headBase)).find((f) => isGate(f) || area.some((p) => matchesPattern(f, p)));
+  const held = (f) => isGate(f) || files.includes(f) || list.paths.some((e) => matchesPattern(f, e.pattern));
+  const moved = pathsOf(diff(approvedBase, baseSha)).find(held);
   return moved ? `the base branch changed ${moved} since the approval` : null;
 }
 

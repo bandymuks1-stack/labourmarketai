@@ -18,6 +18,7 @@ const LIST = {
     { pattern: "supabase/migrations/**", tier: "mechanism" },
     { pattern: "AGENTS.md", tier: "mechanism" },
     { pattern: ".github/**", tier: "mechanism" },
+    { pattern: "app/principle.ts", tier: "principle" },
   ],
 };
 const BODY = [
@@ -244,18 +245,65 @@ test("a rewritten history is refused: rebase, or an approval of another branch",
   refused(r, [approve(r.sha("main"))], /commit of the base branch/);
 });
 
-test("the protected area or the gate moving on main underneath the PR is refused", (t) => {
-  for (const file of ["supabase/migrations/2_main.sql", ".github/workflows/quality.yml"]) {
+test("any protected path of either tier changing on main since the approval is refused", (t) => {
+  for (const file of ["supabase/migrations/2_main.sql", ".github/workflows/quality.yml", "AGENTS.md", "app/principle.ts"]) {
     const r = repo(t);
-    r.onMain({ [file]: "x\n" });
+    r.onMain({ [file]: "changed\n" });
     r.mergeMain();
     refused(r, [approve(r.approved)], /base branch changed/);
   }
-  // A protected area this PR does not touch may move.
+});
+
+test("main is read LIVE: merging only up to just before the protected change is refused", (t) => {
+  for (const file of ["AGENTS.md", "app/a.ts"]) {
+    const r = repo(t);
+    r.onMain({ "other.md": "y\n" });
+    r.mergeMain();
+    assert.equal(r.verdict([approve(r.approved)]).approved, true);
+    r.onMain({ [file]: "changed on main, not merged into the PR\n" });
+    refused(r, [approve(r.approved)], /base branch changed/);
+  }
+});
+
+test("a symlink or a submodule swapped in by the merge is refused; unchanged ones carry over", (t) => {
+  const link = (r, mode, text) => {
+    const id = mode === "160000" ? text.repeat(40) : execFileSync("git", ["hash-object", "-w", "--stdin"], { cwd: r.dir, encoding: "utf8", input: text }).trim();
+    r.g("update-index", "--add", "--cacheinfo", `${mode},${id},app/link`);
+  };
+  for (const mode of ["120000", "160000"]) {
+    const r = repo(t);
+    link(r, mode, "a");
+    r.g("commit", "-q", "-m", "link");
+    const approved = r.sha();
+    const tip = (text) => {
+      const commit = r.g("commit-tree", r.g("write-tree"), "-p", approved, "-p", r.sha("main"), "-m", text);
+      return commit;
+    };
+    r.g("checkout", "-q", "-f", "main");
+    r.commit({ "other.md": "y\n" });
+    r.g("read-tree", approved);
+    const other = r.g("rev-parse", "main:other.md");
+    r.g("update-index", "--cacheinfo", `100644,${other},other.md`);
+    assert.equal(r.verdict([approve(approved)], tip("same")).approved, true);
+    link(r, mode, "b");
+    refused(r, [approve(approved)], /differs/, tip("other target"));
+    r.g("update-index", "--cacheinfo", `${mode === "120000" ? "100644" : "120000"},${other},app/link`);
+    refused(r, [approve(approved)], /differs/, tip("other type"));
+  }
+});
+
+test("a path that is not valid UTF-8 is refused, though nothing changed", (t) => {
   const r = repo(t);
-  r.onMain({ "AGENTS.md": "new rules\n" });
+  const raw = (args, input) => execFileSync("git", args, { cwd: r.dir, input });
+  const withBadName = (ref) => {
+    const entry = Buffer.concat([Buffer.from(`100644 blob ${r.g("rev-parse", "main:other.md")}\tbad`), Buffer.from([0xff, 0])]);
+    return raw(["mktree", "-z"], Buffer.concat([raw(["ls-tree", "-z", ref]), entry])).toString().trim();
+  };
+  const approved = r.g("commit-tree", withBadName(r.approved), "-p", r.approved, "-m", "bad name");
+  r.onMain({ "app/b.ts": "y\n" });
   r.mergeMain();
-  assert.equal(r.verdict([approve(r.approved)]).approved, true);
+  const head = r.g("commit-tree", withBadName("pr"), "-p", approved, "-p", r.sha("main"), "-m", "merge");
+  refused(r, [approve(approved)], /not valid UTF-8/, head);
 });
 
 test("a PR that changes the gate's own files never carries over", (t) => {
@@ -282,6 +330,7 @@ test("only a direct, unedited, complete owner comment counts", (t) => {
     approve(a, { body: `owner-approve ${a.slice(0, 12)}` }),
     approve(a, { body: `owner-approve ${a} and later heads` }),
     approve(a, { body: `> owner-approve ${a}` }),
+    approve(a, { body: `Owner-Approve ${a}` }),
   ]) refused(r, [c], /no earlier owner approval/);
   // The owner comes from main's list: the PR cannot name one.
   refused(r, [approve(a, { user: { ...user, login: "agent" } })], /no earlier/, undefined, { headList: { ...LIST, owner: "@agent" } });
