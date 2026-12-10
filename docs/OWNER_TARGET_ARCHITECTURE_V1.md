@@ -456,6 +456,36 @@ provision is replaced, by which owner decision, and when. The §9 registry
 lists every such annotation. `AGENTS.md` and `CLAUDE.md` say HOW agents work,
 never WHAT the product is (§9 ACTIVE).
 
+### 1.15 Owner vision mandate (owner text 2026-12-10, binding)
+
+The owner's full text, kept word for word in Lithuanian, is
+[`docs/owner/OWNER_MANDATE_2026-12-10.lt.md`](owner/OWNER_MANDATE_2026-12-10.lt.md).
+It applies to every present and future agent, model, session and tool. **No
+summary replaces it, including this one.** It extends §1.1 to §1.14, deletes no
+earlier decision, and a newer date alone never cancels an earlier, wider vision
+(mandate XX).
+
+Where it widens what agents have tended to narrow:
+
+- **A person is more than a worker.** History covers the whole life from its
+  first days (mandate II, III, XXVI). P1, P3 and P6 in §1.14 are read that way:
+  "professional history" there is one part of a person's history, not its limit.
+  The person controls visibility.
+- **The Living CV is a projection** of that history for a purpose, not the
+  history itself (mandate V). No universal score of a person's worth.
+- **The World Map, conversation, projects, education, investment chain and
+  market intelligence are parts of one system** (mandate VI to XIV). Current
+  commercial priorities never delete them (mandate XXIII).
+- **Temporary blockers are removed**, never turned into permanent limits; agents
+  add no commercial limit of their own (mandate XVII, XXII).
+- **Done** means deployed, reachable by the intended user and verified in
+  production along the whole user path (mandate XXIV).
+- **Agents coordinate themselves.** The owner is asked only in the cases listed
+  in mandate XXI, in one consolidated package with a recommendation.
+
+Existing safety rules stay in force: privacy, lawful basis, consent, protection
+of minors, authorization, and the owner's approvals (mandate III, VII, XII, XXI).
+
 ---
 
 ## 2. THE ELEVEN REDUCTIONS — each is one edge, never the product
@@ -643,6 +673,7 @@ second document reads as the canonical architecture.
 | Document | Role |
 |---|---|
 | **`docs/OWNER_TARGET_ARCHITECTURE_V1.md`** (this file) | **THE architecture. Entry point.** |
+| `docs/owner/OWNER_MANDATE_2026-12-10.lt.md` | Owner vision mandate, verbatim (§1.15) |
 | `docs/PLATFORM_DOCTRINE.md` | Supreme for technical/legal safety |
 | `docs/PRODUCT_CONSTITUTION.md` | Axioms, Product Gate, §14–17 |
 | `docs/product/PRODUCT_UNIVERSE_LOCK_V2.md` | World architecture, four pillars |
