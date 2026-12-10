@@ -2053,8 +2053,8 @@
     "interestWaiting": "{count, plural, one {# žmogus laukia atsakymo} few {# žmonės laukia atsakymo} other {# žmonių laukia atsakymo}}",
     "untitledInquiry": "Užklausa be pavadinimo",
     "supplyHeading": "Jūsų pasiūlyti pajėgumai",
-    "supplyNote": "Čia žmonės, kuriuos rinkai nurodėte TURINTYS, o ne tie, kurių ieškote. Išsiuntus darbdaviai mato darbo rūšį, šalį, žmonių skaičių ir laiką, bet ne jūsų pavadinimą, todėl ten su jumis susisiekti negali. Norėdami pasiūlyti savo organizaciją konkrečiam poreikiui, atverkite poreikių lentą.",
-    "supplyBoardDoor": "Atviri poreikiai, kuriems galite pasiūlyti savo organizaciją",
+    "supplyNote": "Čia žmonės, kuriuos rinkai nurodėte TURINTYS, o ne tie, kurių ieškote. Išsiuntus darbdaviai mato darbo rūšį, šalį, žmonių skaičių ir laiką, bet ne jūsų pavadinimą, todėl ten su jumis susisiekti negali. Norėdami pasiūlyti savo organizaciją konkrečiai užklausai, atverkite užklausų lentą.",
+    "supplyBoardDoor": "Užklausos, kurioms galite pasiūlyti savo organizaciją",
     "capacityNeeded": "Reikia {count}",
     "capacityInterested": "{count} pareiškė norą"
   },

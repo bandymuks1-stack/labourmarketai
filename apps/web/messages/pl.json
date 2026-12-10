@@ -2053,8 +2053,8 @@
     "interestWaiting": "{count, plural, one {# osoba czeka na odpowiedź} few {# osoby czekają na odpowiedź} many {# osób czeka na odpowiedź} other {# osoby czeka na odpowiedź}}",
     "untitledInquiry": "Zapytanie bez nazwy",
     "supplyHeading": "Zaoferowane przez Państwa zasoby",
-    "supplyNote": "To osoby, o których powiedzieli Państwo rynkowi, że je Państwo MAJĄ, a nie te, których Państwo szukają. Po wysłaniu pracodawcy widzą rodzaj pracy, kraj, liczbę osób i termin, ale nie Państwa nazwę, więc nie mogą się tam z Państwem skontaktować. Aby zaproponować swoją organizację do konkretnego zapotrzebowania, proszę otworzyć tablicę zapotrzebowań.",
-    "supplyBoardDoor": "Otwarte zapotrzebowania, na które mogą Państwo złożyć ofertę",
+    "supplyNote": "To osoby, o których powiedzieli Państwo rynkowi, że je Państwo MAJĄ, a nie te, których Państwo szukają. Po wysłaniu pracodawcy widzą rodzaj pracy, kraj, liczbę osób i termin, ale nie Państwa nazwę, więc nie mogą się tam z Państwem skontaktować. Aby zaproponować swoją organizację do konkretnego zapytania, proszę otworzyć tablicę zapytań.",
+    "supplyBoardDoor": "Zapytania, na które mogą Państwo złożyć ofertę",
     "capacityNeeded": "Potrzeba {count}",
     "capacityInterested": "{count} zainteresowanych"
   },

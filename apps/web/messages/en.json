@@ -2053,8 +2053,8 @@
     "interestWaiting": "{count, plural, one {# person is waiting for a reply} other {# people are waiting for a reply}}",
     "untitledInquiry": "Untitled inquiry",
     "supplyHeading": "Capacity you have offered",
-    "supplyNote": "These are people you told the market you HAVE, not people you asked for. Once sent, employers see the kind of work, the country, how many people and when, without your name, so they cannot contact you from there. To offer your organization for a concrete need, open the needs board.",
-    "supplyBoardDoor": "Open needs you can offer on",
+    "supplyNote": "These are people you told the market you HAVE, not people you asked for. Once sent, employers see the kind of work, the country, how many people and when, without your name, so they cannot contact you from there. To offer your organization for a concrete inquiry, open the inquiry board.",
+    "supplyBoardDoor": "Inquiries you can offer on",
     "capacityNeeded": "{count} needed",
     "capacityInterested": "{count} interested"
   },

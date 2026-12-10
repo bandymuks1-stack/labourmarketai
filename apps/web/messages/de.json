@@ -2053,8 +2053,8 @@
     "interestWaiting": "{count, plural, one {# Person wartet auf eine Antwort} other {# Personen warten auf eine Antwort}}",
     "untitledInquiry": "Anfrage ohne Titel",
     "supplyHeading": "Von Ihnen angebotene Kapazität",
-    "supplyNote": "Das sind Menschen, von denen Sie dem Markt gesagt haben, dass Sie sie HABEN, nicht solche, die Sie suchen. Nach dem Absenden sehen Arbeitgeber die Art der Arbeit, das Land, die Personenzahl und den Zeitraum, aber nicht Ihren Namen, und können Sie dort nicht kontaktieren. Um Ihre Organisation für einen konkreten Bedarf anzubieten, öffnen Sie die Bedarfsübersicht.",
-    "supplyBoardDoor": "Offene Bedarfe, für die Sie anbieten können",
+    "supplyNote": "Das sind Menschen, von denen Sie dem Markt gesagt haben, dass Sie sie HABEN, nicht solche, die Sie suchen. Nach dem Absenden sehen Arbeitgeber die Art der Arbeit, das Land, die Personenzahl und den Zeitraum, aber nicht Ihren Namen, und können Sie dort nicht kontaktieren. Um Ihre Organisation für eine konkrete Anfrage anzubieten, öffnen Sie die Anfragenübersicht.",
+    "supplyBoardDoor": "Anfragen, für die Sie anbieten können",
     "capacityNeeded": "{count} benötigt",
     "capacityInterested": "{count} interessiert"
   },
