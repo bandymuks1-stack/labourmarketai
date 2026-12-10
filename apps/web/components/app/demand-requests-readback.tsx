@@ -63,10 +63,12 @@ export interface DemandRequestsReadbackLabels {
   /** Heading for the OTHER direction: capacity this organisation has offered,
    *  which is not something it asked for. */
   readonly supplyHeading: string;
-  /** Honest statement of what happens to an offer today — employer-facing
-   *  discovery of offered capacity is not live yet, and the surface says so
-   *  rather than implying a route that does not exist. */
+  /** Honest statement of what happens to an offer today — employers discover
+   *  it without the supplier's name (`list_open_supply_for_employers`), so it
+   *  carries no contact; the door below leads to the needs board. */
   readonly supplyNote: string;
+  /** The way on: the board of open needs an organization offers itself on. */
+  readonly supplyBoardDoor: string;
   /** Honest gap statement: workers cannot see submitted needs until the
    *  approved-route migration is applied (audit finding F-E1). */
   readonly workerVisibilityNote: string;
@@ -410,9 +412,10 @@ export function DemandRequestsReadback({
 
       {/* THE OTHER DIRECTION. Rendered only when this organisation has actually
           offered capacity — an empty supply section would be noise for every
-          employer who never offers any. The note states the honest gap: the
-          offer is stored and readable here, and employer-facing discovery of
-          it is not live yet. `#agency-offers` is the address the company
+          employer who never offers any. The note says what
+          employers see of it (no name, so no contact), and the door leads to
+          the board where the organization offers itself on a concrete need.
+          `#agency-offers` is the address the company
           home's "what you offer" block links to (COMPANY_OFFERS_HREF). */}
       {offers.length > 0 && (
         <Card compact>
@@ -435,6 +438,13 @@ export function DemandRequestsReadback({
             >
               {labels.supplyNote}
             </p>
+            <Link
+              href={`/${locale}/dashboard/services`}
+              className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-brand-blue underline-offset-2 hover:underline sm:min-h-9"
+              data-testid="supply-readback-board-door"
+            >
+              {labels.supplyBoardDoor}
+            </Link>
           </div>
           <FoldedRows
             rows={offers}

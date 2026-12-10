@@ -3,6 +3,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { OfferDecisionButtons } from "@/components/app/offer-decision-buttons";
 import { PageBack } from "@/components/app/premium/page-back";
 import { PageTitle } from "@/components/app/premium/page-title";
+import { OfferProgressPanel } from "@/components/app/offer-progress-panel";
+import { TeamOfferTerms } from "@/components/app/team-offer-terms";
 import { TeamOffersReceived } from "@/components/app/team-offers-received";
 import { Card } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Notice";
@@ -107,13 +109,22 @@ export async function OfferNoticePanel({
   } else if (result?.kind === "sent-team" || result?.kind === "sent-candidate") {
     const summary = result.kind === "sent-team" ? result.summary : undefined;
     const label = result.kind === "sent-team" ? tTeam(`status.${result.status}`) : tCandidate(`status.${result.status}`);
-    content = (
+    const row = (
       <Card compact className="flex flex-wrap items-center gap-3" data-testid="supplier-offer-notice-row" data-status={result.status}>
         {summary?.roleText ? <span className="text-sm font-semibold">{summary.roleText}</span> : null}
         {summary?.companyName && (result.status === "accepted" || result.status === "assigned") ? <span className="text-sm">{summary.companyName}</span> : null}
         <StatusChip variant="neutral">{label}</StatusChip>
       </Card>
     );
+    // The notice is about the offer's terms or its next step: the supplier
+    // reads and answers it here, on the same panels its offer list shows.
+    content = result.kind === "sent-team" && offerId && (result.status === "offered" || result.status === "accepted") ? (
+      <div className="flex flex-col gap-3">
+        {row}
+        <TeamOfferTerms offerId={offerId} offerStatus={result.status} canAgree />
+        <OfferProgressPanel offerId={offerId} side="supplier" />
+      </div>
+    ) : row;
   }
   // Not readable here, and the notice named ANOTHER of the person's
   // workspaces: the record lives there. Say so and offer that workspace,
