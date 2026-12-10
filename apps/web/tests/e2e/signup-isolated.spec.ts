@@ -379,12 +379,106 @@ test("S-6. a forgotten password: the reset mail arrives, the new password works,
   await page.locator('input[type="email"][name="email"]').fill(address);
   await page.locator('form button[type="submit"]').first().click();
   const link = await lastMailLink(address);
-  await page.goto(link);
-  await page.waitForURL(/reset-password/, { timeout: 60_000 });
-  await page.locator('input[name="password"]').fill(NEW_PASSWORD);
-  await page.locator('input[name="confirm_password"]').fill(NEW_PASSWORD);
-  await page.locator('form button[type="submit"]').first().click();
-  await page.waitForURL(/\/en\/(auth\/login|dashboard)/, { timeout: 60_000 });
+  await openRecoveryLink(page, link, /reset-password/);
+  await changePasswordAndVerify(page, address);
+});
+
+test("S-6b. a recovery template link waits for confirmation before the password can change", async ({ page }) => {
+  // S-3b created this local account. The company still uses S-6's password in S-8.
+  const address = email("student");
+  // Use the local Auth API directly, like userId(). This fixture needs no
+  // Realtime client or WebSocket. S-6 covers the separate mail delivery path.
+  const hashedToken = await localRecoveryToken(address);
+  const callback = new URL("/en/auth/callback", BASE);
+  callback.searchParams.set("token_hash", hashedToken);
+  callback.searchParams.set("type", "recovery");
+  await openRecoveryLink(page, callback.href, `${BASE}/en/auth/forgot-password`);
+
+  const confirm = page.locator("form[data-recovery-confirm]")
+    .getByRole("button", { name: "Continue", exact: true });
+  await expect(confirm).toBeVisible();
+  await expect(page.locator('input[name="confirm_password"]')).toHaveCount(0);
+
+  // A failed POST can redirect back to a URL containing the unspent token.
+  let status: number | undefined;
+  try {
+    const [posted] = await Promise.all([
+      page.waitForResponse((response) =>
+        response.url() === `${BASE}/en/auth/callback` && response.request().method() === "POST",
+      ),
+      confirm.click(),
+    ]);
+    await page.waitForURL(`${BASE}/en/auth/reset-password`, { timeout: 60_000 });
+    status = posted.status();
+  } catch {
+    status = undefined;
+  }
+  if (status === undefined) throw new Error("Recovery confirmation did not open the password form");
+  expect(status).toBe(303);
+  await changePasswordAndVerify(page, address);
+});
+
+test("S-6c. a recovery link rewritten to type=magiclink still waits for confirmation", async ({ page }) => {
+  // Codex P2 (PR #4007): GoTrue verifies a recovery token under `magiclink`
+  // too. The relabelled link must show the same form, spend nothing and set
+  // no session until Continue. Continue is not pressed: the token stays unspent.
+  const address = email("student");
+  const hashedToken = await localRecoveryToken(address);
+  const callback = new URL("/en/auth/callback", BASE);
+  callback.searchParams.set("token_hash", hashedToken);
+  callback.searchParams.set("type", "magiclink");
+  await openRecoveryLink(page, callback.href, `${BASE}/en/auth/forgot-password`);
+
+  await expect(page.locator("form[data-recovery-confirm]")
+    .getByRole("button", { name: "Continue", exact: true })).toBeVisible();
+  await expect(page.locator('form[data-recovery-confirm] input[name="type"]')).toHaveValue("magiclink");
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
+  const cookies = await page.context().cookies();
+  expect(cookies.filter((c) => c.name.includes("auth-token"))).toHaveLength(0);
+});
+
+async function localRecoveryToken(address: string): Promise<string> {
+  try {
+    const response = await fetch(`${SB_URL}/auth/v1/admin/generate_link`, {
+      method: "POST",
+      redirect: "error",
+      headers: { apikey: SB_SERVICE, Authorization: `Bearer ${SB_SERVICE}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "recovery", email: address }),
+    });
+    if (response.ok) {
+      const data = (await response.json()) as { hashed_token?: unknown };
+      if (typeof data?.hashed_token === "string" && data.hashed_token.trim()) return data.hashed_token;
+    }
+  } catch {
+    // Never include response content, request credentials or a token in the report.
+  }
+  throw new Error("Local recovery link was not issued");
+}
+
+// Playwright errors may include the full recovery URL. Like the mail-reset
+// walk, surface only a fixed message, with no original error or call log.
+async function openRecoveryLink(page: Page, link: string, destination: string | RegExp): Promise<void> {
+  let opened = true;
+  try {
+    await page.goto(link, { timeout: 30_000 });
+    await page.waitForURL(destination, { timeout: 60_000 });
+  } catch {
+    opened = false;
+  }
+  if (!opened) throw new Error("Recovery link did not reach its expected page");
+}
+
+async function changePasswordAndVerify(page: Page, address: string): Promise<void> {
+  let saved = true;
+  try {
+    await page.locator('input[name="password"]').fill(NEW_PASSWORD);
+    await page.locator('input[name="confirm_password"]').fill(NEW_PASSWORD);
+    await page.locator('form button[type="submit"]').first().click();
+    await page.waitForURL(/\/en\/(auth\/login|dashboard)/, { timeout: 60_000 });
+  } catch {
+    saved = false;
+  }
+  if (!saved) throw new Error("The local recovery form did not save the new password");
   await page.goto(`${BASE}/en/auth/logout`);
   // The old password is refused…
   await page.goto(`${BASE}/en/auth/login`);
@@ -398,7 +492,7 @@ test("S-6. a forgotten password: the reset mail arrives, the new password works,
   await expect(page).toHaveURL(/\/en\/auth\/login/);
   // …the new one works.
   await signIn(page, address, NEW_PASSWORD);
-});
+}
 
 // ── Worker: Work Journal → Living CV ────────────────────────────────────────
 

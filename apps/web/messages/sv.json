@@ -4414,6 +4414,10 @@
       "error_password_mismatch": "Lösenorden stämmer inte överens.",
       "error_generic": "Något gick fel. Försök igen om en stund."
     },
+    "confirm": {
+      "headline": "Bekräfta att det är du",
+      "submit_label": "Fortsätt"
+    },
     "callback": {
       "verifying": "Verifierar din inloggningslänk...",
       "error_title": "Inloggningen misslyckades",

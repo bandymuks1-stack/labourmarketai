@@ -532,6 +532,10 @@
       "subcopy": "[EN] Choose a new password for your account.",
       "submit_label": "[EN] Save password"
     },
+    "confirm": {
+      "headline": "Kinnitage, et see olete teie",
+      "submit_label": "Jätka"
+    },
     "roleSwitcher": {
       "active_label": "[EN] Active",
       "addRoleDescription": "[EN] Pick a role to add to your account.",

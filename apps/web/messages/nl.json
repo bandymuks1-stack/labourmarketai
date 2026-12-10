@@ -4414,6 +4414,10 @@
       "error_password_mismatch": "Wachtwoorden komen niet overeen.",
       "error_generic": "Er is iets misgegaan. Probeer het zo opnieuw."
     },
+    "confirm": {
+      "headline": "Bevestig dat u het bent",
+      "submit_label": "Doorgaan"
+    },
     "callback": {
       "verifying": "Uw inloglink wordt gecontroleerd...",
       "error_title": "Inloggen mislukt",

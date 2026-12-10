@@ -104,7 +104,9 @@ describe("option B: the invitation surfaces offer that existing confirmation, ne
   it("the Google callback only asks the database; it never calls the ordinary confirmation for Google", () => {
     const src = strip(readFileSync(join(WEB, "app", "[locale]", "auth", "callback", "route.ts"), "utf8"));
     const google = src.slice(src.indexOf('identity.provider === "google"'));
-    const block = google.slice(0, google.indexOf("}\n    }") + 1);
+    // PR #4007 moved this block into the shared post-sign-in step (one
+    // indentation level less): end at the first closing pair at any indent.
+    const block = google.slice(0, google.search(/\}\n\s*\}/) + 1);
     expect(block).toContain('rpc("confirm_my_email_v1", { p_invitation_google: true })');
     expect(block).not.toMatch(/rpc\(\s*"confirm_my_email_v1"\s*\)/);
   });
