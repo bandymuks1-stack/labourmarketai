@@ -558,7 +558,9 @@ describe("P6.1 — opened (render) and started (human press) are separate", () =
   it("M2: the expired partner page and the result page show Sign in for every visitor", () => {
     const page = read("apps/web/app/[locale]/invite/[token]/page.tsx");
     // Before renewal the sign-in comes back to THIS link (review P1).
-    expect(page).toMatch(/\{renewable \? \(\s+<Link\s+href=\{signInHref\}[\s\S]*?data-testid="invite-closed-signin"/);
+    expect(page).toMatch(/<Link\s+href=\{signInHref\}\s+className="[^"]*"\s+data-testid="invite-closed-signin"/);
+    // Shown on no condition (FN-1.12, 2026-12-10): every closed link, not only a renewable one.
+    expect(page).not.toMatch(/(\?|&&) \(\s+<Link\s+href=\{signInHref\}/);
     // After renewal THIS token is retired (review round 13): the result page's
     // sign-in goes to the Network list, never back to the dead token.
     const branch = page.slice(page.indexOf('notice === "renew_requested"'), page.indexOf("readPublicInvitationPreview(token)"));
@@ -578,6 +580,14 @@ describe("P6.1 — opened (render) and started (human press) are separate", () =
     const branch = page.slice(page.indexOf('notice === "renew_requested"'), page.indexOf("readPublicInvitationPreview(token)"));
     expect(branch).toMatch(/renewRequested/);
     expect(branch).not.toMatch(/rpc\(|readPublicInvitationPreview/);
+  });
+
+  it("FN-1.12: every closed or unknown link offers sign-in beside a new account (no second account for a returning person)", () => {
+    const page = read("apps/web/app/[locale]/invite/[token]/page.tsx");
+    const anon = page.slice(page.indexOf('pub.kind === "not_found"'), page.indexOf("readClaimInvitationPreview(token)"));
+    expect(anon).toMatch(/href=\{signInHref\}\s+className="[^"]*"\s+data-testid="invite-invalid-signin"[\s\S]*data-testid="invite-selfstart"/);
+    // On a closed link the sign-in depends on no condition; only the new account does.
+    expect(anon).toMatch(/data-testid="invite-closed-signin"\s*>\s*\{t\("signIn"\)\}\s*<\/Link>\s*\{!renewable && \(/);
   });
 
   it("FN-1.12 D2: a signed-in person on a lapsed, not revivable referral gets the SAME renewal", () => {

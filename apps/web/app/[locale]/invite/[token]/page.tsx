@@ -227,13 +227,22 @@ export default async function InvitePage({
             {t("invalidTitle")}
           </h1>
           <p className="text-sm text-text-secondary">{t("invalidBody")}</p>
-          <Link
-            href="/auth/signup"
-            className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
-            data-testid="invite-selfstart"
-          >
-            {t("selfStart")}
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={signInHref}
+              className="inline-flex min-h-11 w-fit items-center rounded-md border border-ink-500 px-4 py-2 text-sm text-text-secondary hover:border-brand-blue hover:text-text-primary"
+              data-testid="invite-invalid-signin"
+            >
+              {t("signIn")}
+            </Link>
+            <Link
+              href="/auth/signup"
+              className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
+              data-testid="invite-selfstart"
+            >
+              {t("selfStart")}
+            </Link>
+          </div>
         </>,
       );
     }
@@ -300,17 +309,17 @@ export default async function InvitePage({
                 </button>
               </form>
             )}
-            {/* Beside the renewal, the same for every visitor: a person who
-                already has an account signs in here. */}
-            {renewable ? (
-              <Link
-                href={signInHref}
-                className="inline-flex min-h-11 w-fit items-center rounded-md border border-ink-500 px-4 py-2 text-sm text-text-secondary hover:border-brand-blue hover:text-text-primary"
-                data-testid="invite-closed-signin"
-              >
-                {t("signIn")}
-              </Link>
-            ) : (
+            {/* The same for every visitor of a closed link: a person who
+                already has an account signs in here. Offering only a new
+                account made a returning person open a second one. */}
+            <Link
+              href={signInHref}
+              className="inline-flex min-h-11 w-fit items-center rounded-md border border-ink-500 px-4 py-2 text-sm text-text-secondary hover:border-brand-blue hover:text-text-primary"
+              data-testid="invite-closed-signin"
+            >
+              {t("signIn")}
+            </Link>
+            {!renewable && (
               <Link
                 href="/auth/signup"
                 className="inline-flex min-h-11 w-fit items-center rounded-md border border-brand-blue/50 px-4 py-2 text-sm text-brand-blue hover:border-brand-blue"
