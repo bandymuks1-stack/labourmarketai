@@ -20188,6 +20188,7 @@
       "already_withdrawn": "This offer was already withdrawn."
     },
     "refusal": {
+      "crew_not_available": "This crew is not available for this need. Nothing was changed.",
       "not_authed": "Sign in again to continue.",
       "not_authorized": "You cannot do this for this team or demand.",
       "demand_not_offerable": "This demand cannot take a team offer (it is closed, not a need for people, or your own).",

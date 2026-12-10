@@ -8755,5 +8755,10 @@
       "wrongAccount": "Šī saite izveidota citai e-pasta adresei. Piesakieties ar adresi, ko norādījāt organizācijai."
     },
     "wrongAccount": "Šī saite izveidota citai e-pasta adresei. Piesakieties ar adresi, ko norādījāt organizācijai."
+  },
+  "teamDemandOffer": {
+    "refusal": {
+      "crew_not_available": "Šī brigāde šai vajadzībai nav pieejama. Nekas netika mainīts."
+    }
   }
 }

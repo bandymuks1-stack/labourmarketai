@@ -8755,5 +8755,10 @@
       },
       "recipientLabel": "Tema e-posti aadress"
     }
+  },
+  "teamDemandOffer": {
+    "refusal": {
+      "crew_not_available": "See brigaad ei ole selle vajaduse jaoks saadaval. Midagi ei muudetud."
+    }
   }
 }

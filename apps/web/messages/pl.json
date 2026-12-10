@@ -20188,6 +20188,7 @@
       "already_withdrawn": "Ta oferta była już wycofana."
     },
     "refusal": {
+      "crew_not_available": "Ta brygada nie jest dostępna dla tej potrzeby. Nic nie zmieniono.",
       "not_authed": "Proszę zalogować się ponownie, aby kontynuować.",
       "not_authorized": "Nie mogą Państwo tego zrobić dla tego zespołu ani zapotrzebowania.",
       "demand_not_offerable": "Do tego zapotrzebowania nie można zaproponować zespołu (jest zamknięte, nie dotyczy ludzi albo jest Państwa własne).",

@@ -19685,6 +19685,7 @@
       "already_withdrawn": "Dette tilbud var allerede trukket tilbage."
     },
     "refusal": {
+      "crew_not_available": "Dette team er ikke tilgængeligt for dette behov. Intet blev ændret.",
       "not_authed": "Log ind igen for at fortsætte.",
       "not_authorized": "Du kan ikke gøre dette for dette team eller denne efterspørgsel.",
       "demand_not_offerable": "Denne efterspørgsel kan ikke modtage et teamtilbud (den er lukket, ikke et behov for personer eller din egen).",

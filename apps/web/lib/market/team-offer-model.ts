@@ -267,6 +267,8 @@ export type TeamOfferRefusal =
   | "worker_not_discoverable"
   /** The worker left the agency's roster or withdrew their consent. */
   | "candidate_not_available"
+  /** The brigade or crew cannot be offered for this need; nobody is named. */
+  | "crew_not_available"
   /** The worker asked not to be proposed for this need. */
   | "worker_declined"
   | "agency_not_yours"
@@ -334,6 +336,13 @@ export function offerRefusalOf(error: { code?: string | null; message?: string |
   for (const word of STABLE_WORDS) if (message.includes(word)) return word;
   if (error.code === "42501" || /Not authorized/i.test(message)) return "not_authorized";
   return "error";
+}
+
+/** The same refusal where a whole brigade or crew was offered: it is about the
+ *  crew, not a candidate, and says nothing of who or why. */
+export function crewRefusalOf(error: Parameters<typeof offerRefusalOf>[0]): TeamOfferRefusal {
+  const refusal = offerRefusalOf(error);
+  return refusal === "candidate_not_available" ? "crew_not_available" : refusal;
 }
 
 export type OfferWriteOutcome = "created" | "already_offered";

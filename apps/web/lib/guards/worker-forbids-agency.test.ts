@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { offerRefusalOf, parseMyAgencyProposalChoice } from "@/lib/market/team-offer-model";
+import { crewRefusalOf, offerRefusalOf, parseMyAgencyProposalChoice } from "@/lib/market/team-offer-model";
 
 /**
  * OI-198 (owner 2026-12-09): a worker forbids an agency to propose them, in
@@ -69,6 +69,22 @@ describe("OI-198 — a worker forbids an agency to propose them", () => {
     expect(own).toMatch(/set lifted_at = now\(\)/);
     expect(own).not.toMatch(/delete from public\.worker_agency_proposal_blocks/);
     expect(DOWN).toMatch(/rollback refused/);
+  });
+
+  it("a refused brigade reads as a brigade, neutrally and naming nobody, in every language", () => {
+    expect(crewRefusalOf({ code: "P0001", message: "worker_unavailable" })).toBe("crew_not_available");
+    expect(crewRefusalOf({ code: "P0001", message: "demand_closed" })).toBe("demand_closed");
+    const offer = read("lib/company/team-offer.ts");
+    for (const rpc of ["offer_team_to_demand_v1", "name_team_demand_offer_unit_v1"]) {
+      const at = offer.indexOf(`rpc("${rpc}"`);
+      expect(offer.slice(at, at + 350), rpc).toContain("crewRefusalOf(error)");
+    }
+    const texts = ["en", "lt", "ru", "uk", "nl", "de", "pl", "sv", "da", "no", "et", "lv"].map(
+      (l) => JSON.parse(read(join("messages", `${l}.json`))).teamDemandOffer.refusal.crew_not_available as string,
+    );
+    expect(new Set(texts).size).toBe(12);
+    expect(texts[0]).toBe("This crew is not available for this need. Nothing was changed.");
+    for (const s of texts) expect(s).not.toMatch(/candidate|worker|member|forbid|agency|\[EN\]/i);
   });
 
   it("the refusal is the neutral one, and the worker's read is parsed", () => {

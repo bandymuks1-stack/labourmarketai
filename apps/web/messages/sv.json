@@ -20188,6 +20188,7 @@
       "already_withdrawn": "Det här erbjudandet var redan återkallat."
     },
     "refusal": {
+      "crew_not_available": "Det här arbetslaget är inte tillgängligt för det här behovet. Inget ändrades.",
       "not_authed": "Logga in igen för att fortsätta.",
       "not_authorized": "Du kan inte göra detta för det här teamet eller behovet.",
       "demand_not_offerable": "Det här behovet kan inte ta emot ett teamerbjudande (det är stängt, inte ett behov av personer, eller ditt eget).",

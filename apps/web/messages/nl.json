@@ -20188,6 +20188,7 @@
       "already_withdrawn": "Dit aanbod was al ingetrokken."
     },
     "refusal": {
+      "crew_not_available": "Deze ploeg is niet beschikbaar voor deze behoefte. Er is niets gewijzigd.",
       "not_authed": "Meld u opnieuw aan om door te gaan.",
       "not_authorized": "U mag dit niet doen voor dit team of deze vraag.",
       "demand_not_offerable": "Voor deze vraag kan geen team worden aangeboden (gesloten, geen personeelsvraag of uw eigen vraag).",

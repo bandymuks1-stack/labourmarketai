@@ -20188,6 +20188,7 @@
       "already_withdrawn": "Dieses Angebot war bereits zurückgezogen."
     },
     "refusal": {
+      "crew_not_available": "Diese Kolonne ist für diesen Bedarf nicht verfügbar. Es wurde nichts geändert.",
       "not_authed": "Bitte melden Sie sich erneut an.",
       "not_authorized": "Das dürfen Sie für dieses Team oder diesen Bedarf nicht tun.",
       "demand_not_offerable": "Für diesen Bedarf kann kein Team angeboten werden (geschlossen, kein Personalbedarf oder Ihr eigener).",

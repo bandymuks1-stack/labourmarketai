@@ -20188,6 +20188,7 @@
       "already_withdrawn": "Šis pasiūlymas jau buvo atšauktas."
     },
     "refusal": {
+      "crew_not_available": "Ši brigada šiam poreikiui neprieinama. Niekas nepakeista.",
       "not_authed": "Prisijunkite iš naujo, kad tęstumėte.",
       "not_authorized": "Šio veiksmo su šia komanda ar paklausa atlikti negalite.",
       "demand_not_offerable": "Šiai paklausai komandos pasiūlyti negalima (ji uždaryta, nėra žmonių poreikis arba yra jūsų).",

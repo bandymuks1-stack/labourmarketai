@@ -18,6 +18,7 @@ import {
   offerToTeamMatchInput,
   summarizeTeamMatch,
   type OfferMatchView,
+  crewRefusalOf,
   offerRefusalOf,
   parseHandOffResult,
   parseOfferResult,
@@ -208,7 +209,7 @@ export async function nameOfferUnit(
     p_offer_id: offerId,
     p_unit_team_org_id: unitTeamOrgId,
   });
-  if (error) return { status: offerRefusalOf(error) };
+  if (error) return { status: crewRefusalOf(error) };
   const d = data as { outcome?: unknown; confirmations_cleared?: unknown } | null;
   const outcome = d?.outcome;
   // Both confirmations are gone: the other side must hear it has to confirm again.
@@ -326,7 +327,7 @@ export async function offerTeamToDemand(input: {
     p_request_id: input.requestId,
     p_note: input.note ?? null,
   });
-  if (error) return { status: offerRefusalOf(error) };
+  if (error) return { status: crewRefusalOf(error) };
   const parsed = parseOfferResult(data);
   if (!parsed) return { status: "error" };
   // The demand owner hears of a NEW offer, after the write (an existing open

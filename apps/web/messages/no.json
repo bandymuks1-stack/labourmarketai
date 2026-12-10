@@ -8755,5 +8755,10 @@
       },
       "recipientLabel": "Personens e-postadresse"
     }
+  },
+  "teamDemandOffer": {
+    "refusal": {
+      "crew_not_available": "Dette arbeidslaget er ikke tilgjengelig for dette behovet. Ingenting ble endret."
+    }
   }
 }
