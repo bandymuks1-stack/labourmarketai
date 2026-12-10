@@ -20,7 +20,7 @@
  *  4. applyInvoicePayment is a no-op-safe repeated write (invoice.paid +
  *     invoice.payment_succeeded pairs are harmless).
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
 
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 
@@ -418,6 +418,11 @@ describe("upsertSubscription — (owner, plan, provider) collision fallback", ()
   });
 
   it("redelivery of the same plan-change event is idempotent (no second re-key, still ok)", async () => {
+    // A frozen clock: both deliveries stamp the same `updated_at`, so the
+    // snapshot compares the re-key outcome, not the millisecond between calls.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-10T09:00:00.000Z"));
+    onTestFinished(() => vi.useRealTimers());
     const world = planSlotWorld([
       { id: "row_old_start", owner_id: "owner_1", organization_id: ORG, plan_key: "company_start", provider_subscription_id: "sub_old", status: "cancelled" },
       { id: "row_live", owner_id: "owner_1", organization_id: ORG, plan_key: "company_business", provider_subscription_id: "sub_live", status: "active" },
