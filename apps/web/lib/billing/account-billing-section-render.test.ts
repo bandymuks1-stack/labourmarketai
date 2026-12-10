@@ -238,7 +238,11 @@ describe("M6: the portal control follows billing authority, not who paid", () =>
   it("a billing manager who did not pay sees it; a refused or customer-less one does not", async () => {
     portal.found = true;
     portal.access = "allowed";
-    expect(button(await render(null))).toBe(true);
+    const html = await render(null);
+    expect(button(html)).toBe(true);
+    expect(html).toContain('data-testid="billing-organization-portal-open"');
+    expect(html).not.toContain('data-testid="billing-portal-open"');
+    expect(html).not.toContain('data-testid="billing-profile-portal-open"');
     portal.access = "refused";
     expect(button(await render(null))).toBe(false);
     portal.access = "allowed";

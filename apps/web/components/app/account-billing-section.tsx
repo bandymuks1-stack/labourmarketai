@@ -154,12 +154,12 @@ export async function AccountBillingSection({
     workspace.payerProfileId === ent.profileId && workspace.billingAuthority
     ? canOpenPersonalPortal(ent.profileId, portalCfg.testMode)
     : false;
+  const organizationId =
+    workspace.subject?.type === "organization" && workspace.billingAuthority ? workspace.subject.id : null;
   let portalAvailable = false;
   if (portalOn && ent.profileId && !readOnly) {
     // The route's own resolution: an organization's billing manager reaches the
     // organization's customer whoever paid; anyone else only their own.
-    const organizationId =
-      workspace.subject?.type === "organization" && workspace.billingAuthority ? workspace.subject.id : null;
     const lookup = organizationId
       ? await findOrganizationPortalCustomer(organizationId, portalCfg.testMode)
       : await findBillingCustomer(ent.profileId);
@@ -189,6 +189,7 @@ export async function AccountBillingSection({
       {portalAvailable && !readOnly ? (
         <>
           <BillingPortalButton
+            subject={organizationId ? "organization" : undefined}
             labels={{
               open: t("manage.open"),
               opening: t("manage.opening"),
