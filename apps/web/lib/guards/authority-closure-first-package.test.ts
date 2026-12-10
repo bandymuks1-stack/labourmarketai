@@ -42,7 +42,11 @@ describe("the four migrations ship paired, gated and stated", () => {
   }
 
   it("timestamps sort after the last pending migration (apply order is preserved)", () => {
-    const names = readdirSync(resolve(REPO, "supabase/migrations")).filter((f) => f.endsWith(".sql"));
+    const allNames = readdirSync(resolve(REPO, "supabase/migrations")).filter((f) => f.endsWith(".sql"));
+    // #4064 is a separate RED offer migration. Keep the historical baseline intact.
+    const offerConsent = "20261210161629_offer_shown_crew_consent_v2.sql";
+    expect(allNames.filter((f) => f.startsWith("20261210161629_"))).toEqual([offerConsent]);
+    const names = allNames.filter((f) => f !== offerConsent);
     // Sibling migrations that landed from other PRs of the same 2026-10-06
     // train carry later versions but are NOT pending work this package must
     // sort behind: 100400 (append-only privilege closure, #2164, which itself

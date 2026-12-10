@@ -104,9 +104,12 @@ describe("owner view wired; public/cross-user aggregate NOT", () => {
 describe("NO new DB migration in this PR", () => {
   it("adds no migration file (read layer is pure TS on existing tables)", () => {
     const dir = join(REPO, "supabase", "migrations");
-    const count = existsSync(dir)
-      ? readdirSync(dir).filter((f) => f.endsWith(".sql")).length
-      : 0;
+    const migrations = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".sql")) : [];
+    // #4064 is a separate RED offer migration. Keep the historical baseline intact.
+    const offerConsent = "20261210161629_offer_shown_crew_consent_v2.sql";
+    expect(migrations.filter((f) => f.startsWith("20261210161629_"))).toEqual([offerConsent]);
+    const historical = migrations.filter((f) => f !== offerConsent);
+    const count = historical.length;
     // 87 = baseline after W6 human_in_loop_learning (20260627132759) — ONE
     // additive RED migration, human-gated, NOT applied (previous: 86 for W8
     // service_offerings). The read layer itself adds no migration; the global
