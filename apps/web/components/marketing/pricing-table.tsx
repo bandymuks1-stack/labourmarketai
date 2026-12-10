@@ -1,7 +1,10 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { TrackedCta } from "@/components/app/tracked-cta";
 import { WaitlistModal } from "@/components/marketing/waitlist-modal";
-import { getPlans, PLAN_SLUGS } from "@/lib/marketing/plans";
+import { getPlans, ORDERABLE_ONLY_PLAN_SLUGS, PLAN_SLUGS } from "@/lib/marketing/plans";
+import { readOrderablePaidPlanKeys } from "@/lib/billing/orderable-plans";
+import { PAID_ORGANIZATION_PLAN_KEYS } from "@/lib/billing/plans";
+import { paidOrganizationPlanDbSlug } from "@/lib/billing/plan-change-core";
 import { PRICING_READINESS_STATE } from "@/lib/billing/readiness";
 import { billingTrialEnabled, getBillingConfigFor } from "@/lib/billing/config";
 import { isStripeActive } from "@/lib/billing/config-core";
@@ -32,10 +35,21 @@ export async function PricingTable() {
   const billingOn = isStripeActive(getBillingConfigFor(null));
   const trialOn = billingTrialEnabled();
   const cardClass = "flex flex-col card-border p-6";
+  // OI-189: BUSINESS / PREMIUM cards exist only while the plan can really be
+  // ordered — price slot set, plan row active, billing armed and the table
+  // confirmed. Anything missing → the card is not rendered (deny by default).
+  const orderable = new Set(
+    (await readOrderablePaidPlanKeys())
+      .filter((k) => (PAID_ORGANIZATION_PLAN_KEYS as readonly string[]).includes(k))
+      .map((k) => paidOrganizationPlanDbSlug(k)),
+  );
+  const slugs = PLAN_SLUGS.filter(
+    (slug) => !ORDERABLE_ONLY_PLAN_SLUGS.includes(slug) || (billingOn && confirmed && orderable.has(slug)),
+  );
 
   return (
     <section className="mx-auto grid max-w-container gap-6 px-6 pb-16 sm:px-12 lg:grid-cols-3">
-      {PLAN_SLUGS.map((slug) => {
+      {slugs.map((slug) => {
         const row = rows?.find((r) => r.slug === slug);
         // The plans table carries a name in LT and EN only. Every other locale
         // reads its own catalog name — a German reader was shown the English

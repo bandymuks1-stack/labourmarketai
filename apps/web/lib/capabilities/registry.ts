@@ -74,7 +74,11 @@ import {
 import { requireEmployerCompanyForCaller } from "@/lib/company/employer-company-context";
 import { whoIsAvailableCore } from "@/lib/conversation/capacity-core";
 import { companyCreateDemandFields } from "@/lib/conversation/company-schemas";
-import { structuredV2FromDeclaredDemand } from "@/lib/demand/structured-demand-v2";
+import {
+  INTENT_DIRECTION_CONFLICT_MESSAGE,
+  isIntentDirectionConflict,
+  structuredV2FromDeclaredDemand,
+} from "@/lib/demand/structured-demand-v2";
 import { logWorkFields } from "@/lib/journal/log-work-fields";
 import {
   activeOrganizationOf,
@@ -1689,22 +1693,30 @@ const demandCreateDraft: CapabilityDescriptor = {
   id: "demand.create_draft",
   kind: "draft",
   conversationActionId: "company.create-demand",
-  title: "Draft a worker-need (demand) request",
+  title: "Publish a need: workers or a subcontractor",
   description:
-    "Validates a structured worker-need for the organization the caller is " +
-    "ACTING FOR (their active workspace), and returns a human-readable " +
-    "preview naming that organization plus a one-time confirmation token. " +
-    "NOTHING is created or sent. `description` is the need in the caller's " +
-    "own words (required) and `country` (required: ISO-3166 alpha-2 code, or " +
-    "the country's name in any supported language, which is resolved to the code, of " +
-    "the country where the work is; ASK the person when they have not said " +
-    "it, never guess); role/location/skills/urgency/notes are optional " +
-    "free text; workType/teamSize/accommodation/transport are structured " +
-    "facts a worker's board may later see. startDate/endDate (YYYY-MM-DD) and " +
+    "Drafts a NEED of the organization the caller is ACTING FOR (their active " +
+    "workspace) and returns a human-readable preview naming that organization " +
+    "plus a one-time confirmation token. NOTHING is created or sent. Four cases, " +
+    "keep them apart: (1) looking for workers = intent hire_workers, " +
+    "opportunityType employment / temporary_assignment / project_work / " +
+    "internship / apprenticeship (or omitted); (2) looking for a subcontractor = " +
+    "intent hire_workers, opportunityType subcontract or service_request (still a " +
+    "need, shown to agencies and subcontractors); (3) offering this " +
+    "organization's own people or teams as workforce = intent partner, no " +
+    "opportunityType (partner together with opportunityType is refused as " +
+    "intent_direction_conflict); (4) offering subcontracting services is NOT this " +
+    "tool: use service_offering_create. `description` is the need in the " +
+    "caller's own words (required) and `country` (required: ISO-3166 alpha-2 " +
+    "code, or the country's name in any supported language, which is resolved " +
+    "to the code, of the country where the work is; ASK the person when they " +
+    "have not said it, never guess); role/location/skills/urgency/notes are " +
+    "optional free text; workType/teamSize/accommodation/transport are " +
+    "structured facts a board may later see. startDate/endDate (YYYY-MM-DD) and " +
     "teamCount × perTeamSize (teams of a stated size, only when they multiply " +
-    "to teamSize) are kept only when the person stated them. Without a country the draft " +
-    "returns missing: [\"country\"] and no token. Confirming requires " +
-    "demand.create_confirm with this exact draft and token.",
+    "to teamSize) are kept only when the person stated them. Without a country " +
+    "the draft returns missing: [\"country\"] and no token. Confirming requires " +
+    "demand_create_confirm with this exact draft and token.",
   exposed: true,
   annotations: {
     readOnlyHint: true,
@@ -1718,6 +1730,16 @@ const demandCreateDraft: CapabilityDescriptor = {
     // THE employer-workspace gate — same chain as the web (wagon 3 core).
     const employer = await requireEmployerCompanyForCaller(caller);
     if (!employer.ok) return demandContextRefusal(employer.reason);
+    // OI-194: an offer (partner) carrying a demand-only field contradicts
+    // itself. No token — the canonical core would refuse the confirm anyway,
+    // and the caller must restate the direction, never have it guessed.
+    if (isIntentDirectionConflict(draft.intent, draft.opportunityType)) {
+      return {
+        ok: false,
+        code: "intent_direction_conflict",
+        message: INTENT_DIRECTION_CONFLICT_MESSAGE,
+      };
+    }
     // No country, no token: the canonical submit refuses a need without one
     // (`country_required`), so the draft says what to ask before anything
     // could be confirmed. Never a guessed market.
@@ -1770,13 +1792,18 @@ const demandCreateConfirm: CapabilityDescriptor = {
   id: "demand.create_confirm",
   kind: "confirm",
   conversationActionId: "company.create-demand",
-  title: "Confirm creating the worker-need (demand) request",
+  title: "Confirm publishing the need (workers or a subcontractor)",
   description:
     "Verifies the confirmation token against the exact draft, re-resolves " +
     "the caller's employer organization at write time, then performs the " +
-    "canonical demand submit (status becomes 'submitted' on the one " +
-    "canonical intake). NOT idempotent by nature — the one-time token is " +
-    "what prevents a replay from creating a second demand.",
+    "canonical submit (status becomes 'submitted' on the one canonical " +
+    "intake). intent hire_workers publishes a NEED (workers, or a " +
+    "subcontractor with opportunityType subcontract / service_request); " +
+    "intent partner publishes an OFFER of the organization's own people or " +
+    "teams and is refused with an opportunityType (intent_direction_conflict). " +
+    "Subcontracting services are offered with service_offering_create. NOT " +
+    "idempotent by nature — the one-time token is what prevents a replay from " +
+    "creating a second row.",
   exposed: true,
   annotations: {
     readOnlyHint: false,
@@ -1843,6 +1870,8 @@ const demandCreateConfirm: CapabilityDescriptor = {
         message:
           result.code === "country_required"
             ? "The demand needs the country where the work is (ISO-3166 alpha-2 `country`). Nothing was created."
+            : result.code === "intent_direction_conflict"
+            ? INTENT_DIRECTION_CONFLICT_MESSAGE
             : result.code === "needs_migration"
             ? "The demand intake is not enabled on this environment."
             : result.code === "no_company_context"

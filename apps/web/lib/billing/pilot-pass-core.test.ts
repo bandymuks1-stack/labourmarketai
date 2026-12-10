@@ -1,74 +1,47 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import * as core from "@/lib/billing/pilot-pass-core";
 import {
-  PILOT_PASS_AMOUNT_CENTS,
-  PILOT_PASS_CURRENCY,
   PILOT_PASS_DAYS,
   PILOT_PASS_PLAN_KEY,
   PILOT_PASS_PURPOSE,
   effectivePilotPassStatus,
-  evaluatePilotPass,
   isPilotPassSubscriptionId,
   parsePilotPassGrant,
-  pilotPassIdempotencyKey,
-  pilotPassMetadata,
   summarizePilotPassSession,
 } from "@/lib/billing/pilot-pass-core";
 import { ORGANIZATION_PLAN_KEY, getPlan } from "@/lib/billing/plans";
 import { summarizeRecordedEvent } from "@/lib/billing/webhook-core";
 
+/**
+ * The organization pilot pass ENDED 2026-11-22 and is retired as an offer
+ * (FN-7.6). These tests pin both halves: nothing can sell it any more, and
+ * the history of past passes still reads correctly.
+ */
 const ORG = "11111111-2222-3333-4444-555555555555";
-const ready = {
-  enabled: true,
-  authenticated: true,
-  organizationId: ORG,
-  billingAuthority: true,
-  billingState: "stripe_live",
-  planActive: false,
-};
 
-describe("the pilot pass gate", () => {
-  it("opens when switched on, signed in, in an organization with billing authority, billing active, no plan yet", () => {
-    expect(evaluatePilotPass(ready)).toEqual({ ok: true, organizationId: ORG });
-    expect(evaluatePilotPass({ ...ready, billingState: "stripe_test" })).toEqual({ ok: true, organizationId: ORG });
-  });
-  it("refuses every missing condition with its own reason", () => {
-    expect(evaluatePilotPass({ ...ready, enabled: false })).toMatchObject({ ok: false, reason: "pilot_pass_disabled" });
-    expect(evaluatePilotPass({ ...ready, authenticated: false })).toMatchObject({ ok: false, reason: "unauthenticated" });
-    expect(evaluatePilotPass({ ...ready, organizationId: null })).toMatchObject({ ok: false, reason: "no_organization" });
-    expect(evaluatePilotPass({ ...ready, billingAuthority: false })).toMatchObject({ ok: false, reason: "not_billing_authority" });
-    expect(evaluatePilotPass({ ...ready, planActive: true })).toMatchObject({ ok: false, reason: "plan_active" });
-  });
-  it("never runs with billing off, a blocked live config, or an organization outside the pilot", () => {
-    for (const state of ["stripe_live_blocked", "disabled"]) {
-      expect(evaluatePilotPass({ ...ready, billingState: state })).toMatchObject({ ok: false, reason: "billing_not_active" });
-    }
-  });
-  it("1 € once, for the one paid Organization plan, for a stated period", () => {
-    expect(PILOT_PASS_AMOUNT_CENTS).toBe(100);
-    expect(PILOT_PASS_CURRENCY).toBe("eur");
+describe("a past pass: the plan and period it granted", () => {
+  it("was for the one paid Organization plan, for 30 days", () => {
     expect(PILOT_PASS_DAYS).toBe(30);
     expect(PILOT_PASS_PLAN_KEY).toBe(ORGANIZATION_PLAN_KEY);
     expect(getPlan(PILOT_PASS_PLAN_KEY)).toBeTruthy();
   });
 });
 
-describe("one payable session per organization per UTC day", () => {
-  it("derives the Stripe idempotency key from the organization and the date", () => {
-    const a = pilotPassIdempotencyKey(ORG, new Date("2026-10-22T08:00:00Z"));
-    expect(a).toBe(pilotPassIdempotencyKey(ORG, new Date("2026-10-22T23:59:00Z")));
-    expect(a).not.toBe(pilotPassIdempotencyKey(ORG, new Date("2026-10-23T00:00:00Z")));
-  });
-  it("stamps purpose, plan, period and organization on the session", () => {
-    expect(pilotPassMetadata({ organizationId: ORG, ownerId: "p1" })).toEqual({
-      lm_purpose: PILOT_PASS_PURPOSE,
-      plan_key: PILOT_PASS_PLAN_KEY,
-      pilot_days: "30",
-      organization_id: ORG,
-      owner_id: "p1",
-    });
+describe("the offer is retired: nothing in the core can start or gate a sale", () => {
+  it("exports no gate, no idempotency key, no session metadata and no price", () => {
+    for (const gone of [
+      "evaluatePilotPass",
+      "pilotPassIdempotencyKey",
+      "pilotPassMetadata",
+      "PILOT_PASS_AMOUNT_CENTS",
+      "PILOT_PASS_CURRENCY",
+      "PILOT_PASS_PRODUCT_NAME",
+    ]) {
+      expect(Object.keys(core), gone).not.toContain(gone);
+    }
   });
 });
 
@@ -145,45 +118,51 @@ describe("the pass ends by itself", () => {
 
 describe("source pins", () => {
   const read = (...p: string[]) => readFileSync(join(__dirname, ...p), "utf8");
-  const adapter = read("providers", "stripe-test.ts");
-  const block = adapter.slice(adapter.indexOf("async createOneTimeCheckoutSession("), adapter.indexOf("async createCustomer("));
-  it("the session is payment mode with inline price data and an invoice — no subscription, no saved price, no tax", () => {
-    expect(block).toContain('mode: "payment"');
-    expect(block).toContain("unit_amount: input.amountCents");
-    expect(block).toContain("invoice_creation: { enabled: true");
-    expect(block).not.toContain("subscription_data");
-    expect(block).not.toContain("automatic_tax");
-    expect(block).toContain("idempotencyKey: input.idempotencyKey");
+  const WEB = join(__dirname, "..", "..");
+  const sources = (dir: string): string[] =>
+    readdirSync(join(WEB, dir)).flatMap((name) => {
+      const rel = `${dir}/${name}`;
+      if (statSync(join(WEB, rel)).isDirectory()) return sources(rel);
+      return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [rel] : [];
+    });
+  const product = () => [...sources("lib"), ...sources("app"), ...sources("components")];
+
+  it("the billing provider has no one-time payment session any more", () => {
+    for (const f of ["provider.ts", "providers/stripe-test.ts", "providers/noop.ts"]) {
+      const src = read(...f.split("/"));
+      expect(src, f).not.toContain("createOneTimeCheckoutSession");
+      expect(src, f).not.toContain("OneTimeCheckoutInput");
+      expect(src, f).not.toContain('mode: "payment"');
+    }
   });
-  it("the route reads no request body and refuses an organization that already has a plan", () => {
+  it("the route answers 410 offer_ended and reads no request, user, database or provider", () => {
     const route = read("..", "..", "app", "api", "billing", "pilot-pass", "route.ts");
-    expect(route).not.toMatch(/req\.(json|formData|text)\(/);
-    expect(route).toContain("PILOT_PASS_AMOUNT_CENTS");
-    expect(route).toContain("planActive");
+    expect(route).toContain('{ ok: false, reason: "offer_ended" }, { status: 410 }');
+    expect(route).not.toMatch(/req\.(json|formData|text)\(|createClient|getBillingProvider|Session\(|redirect\(/);
   });
-  it("the webhook activates the pass before the subscription link, and the entitlement read expires it", () => {
+  // One pass over every product source (lib, app, components): a whole-tree
+  // read is slow on a cold disk, so it gets its own timeout.
+  it("the switch and every surface are gone: no source reads the switch, offers the pass or posts to the route", () => {
+    const offenders: string[] = [];
+    for (const f of product()) {
+      const src = readFileSync(join(WEB, f), "utf8");
+      if (/BILLING_PILOT_PASS_ENABLED|billingPilotPassEnabled|pilot_pass_active/.test(src)) offenders.push(`switch: ${f}`);
+      if (/PilotPassInvite|PilotPassSection|readPilotPassOffer|action="\/api\/billing\/pilot-pass"/.test(src)) offenders.push(`offer: ${f}`);
+    }
+    expect(offenders).toEqual([]);
+  }, 120_000);
+  it("the webhook still records a late event for an old pass before the subscription link, and the entitlement read expires it", () => {
     const hook = read("..", "..", "app", "api", "billing", "webhook", "route.ts");
     expect(hook.indexOf("applyPilotPass(")).toBeGreaterThan(0);
     expect(hook.indexOf("applyPilotPass(")).toBeLessThan(hook.indexOf("applyCheckoutLink(event.object"));
     expect(read("effective-entitlements.ts")).toContain("effectivePilotPassStatus(real, new Date())");
     expect(read("apply-subscription-snapshot.ts")).toMatch(/status: "active",[\s\S]*cancelAtPeriodEnd: true/);
   });
-  it("the owner can find the pass: first on the account page, never inside the collapsed plan fold", () => {
+  it("the account page keeps the plan fold as it was", () => {
     const page = read("..", "..", "app", "[locale]", "dashboard", "account", "page.tsx");
-    const at = page.indexOf("<PilotPassSection");
-    expect(at).toBeGreaterThan(0);
-    expect(at).toBeLessThan(page.indexOf("<Fold"));
     expect(page).toContain('testId="account-plan-fold" defaultOpen={billingLive}');
     // "everything is free" only while billing is off
     expect(page.indexOf('accountPlan.freePilot')).toBeGreaterThan(page.indexOf("{!billingLive && ("));
-  });
-  it("the pricing page and the employer home point to it; the €99 order is withheld while the pass runs", () => {
-    expect(read("..", "..", "app", "[locale]", "(marketing)", "pricing", "page.tsx")).toContain("<PilotPassInvite />");
-    expect(read("..", "..", "app", "[locale]", "dashboard", "page.tsx")).toContain("<PilotPassInvite ");
-    expect(read("..", "..", "components", "app", "account-billing-section.tsx")).toMatch(/canOrder =[\s\S]*!billingPilotPassEnabled\(\);/);
-    const invite = read("..", "..", "components", "app", "pilot-pass-invite.tsx");
-    expect(invite).toContain('href="/dashboard/account#pilot-pass"');
-    expect(invite).not.toContain("/api/billing/pilot-pass");
   });
   it("a pass is never treated as a provider subscription by admission, replacement or reconciliation", () => {
     expect(read("checkout-operations-core.ts")).toContain('startsWith("pilotpass_")');

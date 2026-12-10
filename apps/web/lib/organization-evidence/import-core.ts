@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
+
 import type { DomainCaller } from "@/lib/domain/caller";
 import { isUuid } from "@/lib/journal/counterparty-review-model";
 import {
@@ -7,6 +9,7 @@ import {
   type ResolveEntity,
 } from "@/lib/timesheet-import/resolve-entities";
 import { orgDisplayName } from "@/lib/company/org-display";
+import { planCapRefusal, type PlanCapRefusal } from "@/lib/billing/plan-caps-core";
 import {
   anyStandingDispute,
   contestWithdrawnBy,
@@ -151,6 +154,9 @@ export type EvidenceImportFailure =
   | { readonly kind: "invalid"; readonly problems: readonly string[] }
   | { readonly kind: "not-found" }
   | { readonly kind: "too-many-rows"; readonly limit: number }
+  /** The organization's plan has no room for one more person (FN-7.15).
+   *  Nothing was written; nobody already on the roster was removed. */
+  | ({ readonly kind: "over-plan-cap" } & PlanCapRefusal)
   | { readonly kind: "error" };
 
 export type EvidenceImportResult<T> =
@@ -1779,6 +1785,8 @@ export interface RosterPersonView {
   readonly externalRef: string | null;
   readonly relationshipKind: string | null;
   readonly linkState: string | null;
+  /** How a link was made (`worker_confirmed` = the person accepted it). */
+  readonly linkMethod: string | null;
 }
 
 /**
@@ -1808,7 +1816,7 @@ export async function listRosterPeople(
 
   let q = db(caller.supabase)
     .from("organization_people")
-    .select("id, display_name, external_ref, relationship_kind, link_state")
+    .select("id, display_name, external_ref, relationship_kind, link_state, link_method")
     .eq("organization_id", org.organizationId)
     .order("display_name", { ascending: true })
     .limit(Math.min(Math.max(input.limit ?? 200, 1), 500));
@@ -1828,6 +1836,7 @@ export async function listRosterPeople(
       externalRef: (p.external_ref as string | null) ?? null,
       relationshipKind: (p.relationship_kind as string | null) ?? null,
       linkState: (p.link_state as string | null) ?? null,
+      linkMethod: (p.link_method as string | null) ?? null,
     })),
   };
 }
@@ -1839,15 +1848,49 @@ export async function listRosterPeople(
  * This is not a platform identity and asserts nothing about who the human is;
  * the real person may later claim it (they propose, a manager confirms).
  */
+type RosterPersonInput = {
+  readonly organizationId?: string | null;
+  readonly displayName: string;
+  readonly externalRef?: string | null;
+  readonly relationshipKind?: string | null;
+  readonly sourceNote?: string | null;
+};
+
+/**
+ * FN-7.15: may this organization add `adding` more people under its plan?
+ * Only a real transport caller is gated — the synthetic in-memory store used
+ * by the acceptance fixtures carries no plan (and no billing) at all.
+ */
+async function rosterRoom(
+  caller: EvidenceCaller,
+  organizationId: string,
+  adding: number,
+): Promise<{ ok: true; limit: number | null; used: number } | EvidenceImportFailure> {
+  if (isEvidenceStore(caller)) return { ok: true, limit: null, used: 0 };
+  // Loaded when a person is actually about to be written, not at module load:
+  // this module is also reached by READ paths (the journal save reads worker
+  // evidence through it), and the gate brings the entitlement resolver and
+  // its auth imports with it. Nothing on a read path needs them.
+  const { gatePlanCap } = await import("@/lib/billing/plan-caps-gate");
+  const gate = await gatePlanCap(
+    { supabase: caller.supabase as unknown as SupabaseClient, userId: caller.userId, organizationId },
+    "organization_people",
+    { adding },
+  );
+  if (!gate.allowed) return { kind: "over-plan-cap", ...planCapRefusal(gate) };
+  return { ok: true, limit: gate.enforced ? gate.limit : null, used: gate.used };
+}
+
+/** Proof that the plan commit below has ALREADY checked the plan's room for
+ *  this person (it checks once per commit and counts what it creates). The
+ *  symbol is not exported, so no other module can claim it. */
+const COMMIT_CHECKED_ROOM: unique symbol = Symbol("commit-checked-room");
+type CommitCheckedRoom = { readonly [COMMIT_CHECKED_ROOM]: true };
+
 export async function createRosterPerson(
   caller: EvidenceCaller,
-  input: {
-    readonly organizationId?: string | null;
-    readonly displayName: string;
-    readonly externalRef?: string | null;
-    readonly relationshipKind?: string | null;
-    readonly sourceNote?: string | null;
-  },
+  input: RosterPersonInput,
+  checked?: CommitCheckedRoom,
 ): Promise<EvidenceImportResult<{ personId: string; displayName: string }>> {
   const name = tidy(input.displayName);
   if (name.length < 1 || name.length > 200) {
@@ -1859,6 +1902,11 @@ export async function createRosterPerson(
   const store = storeOf(caller);
   const org = await store.resolveOrganization(input.organizationId);
   if (!org.ok) return refuseOrg(org);
+  // FN-7.15: the plan's people cap, checked BEFORE the person is written.
+  if (checked?.[COMMIT_CHECKED_ROOM] !== true) {
+    const room = await rosterRoom(caller, org.organizationId, 1);
+    if (!("ok" in room)) return room;
+  }
 
   const res = await store.insertRosterPerson({
     organization_id: org.organizationId,
@@ -2165,6 +2213,7 @@ async function applyPlan(
   const staged = rowsRes.data;
 
   if (plan.createPeople) {
+    let peopleRoom: { readonly limit: number | null; readonly used: number } | undefined;
     const roster = await readRoster(store, session.organizationId);
     if (!roster.ok) return roster.failure;
     const current = [...roster.value];
@@ -2185,13 +2234,30 @@ async function applyPlan(
         if (m.kind === "matched") personId = m.personId;
         else if (m.kind === "ambiguous") continue;
         else {
+          // FN-7.15: the plan's people cap. Resolved ONCE per commit (one
+          // entitlement read and one count), then every person this commit
+          // creates is counted against the same room — an import is never
+          // N entitlement reads, and never one person over the figure.
+          if (peopleRoom === undefined) {
+            const r = await rosterRoom(caller, session.organizationId, 1);
+            if (!("ok" in r)) return r;
+            peopleRoom = r;
+          }
+          if (peopleRoom.limit !== null && peopleRoom.used + createdPeople + 1 > peopleRoom.limit) {
+            // Out of room by this commit's own count: ask once more with a
+            // fresh count (a colleague may have freed a place meanwhile). The
+            // fresh count already includes what this commit created.
+            const fresh = await rosterRoom(caller, session.organizationId, 1);
+            if (!("ok" in fresh)) return fresh;
+            peopleRoom = { limit: fresh.limit, used: fresh.used - createdPeople };
+          }
           const created = await createRosterPerson(caller, {
             organizationId: session.organizationId,
             displayName: label,
             externalRef,
             relationshipKind: plan.relationshipKind ?? "other",
             sourceNote: `evidence import ${sessionId}`,
-          });
+          }, { [COMMIT_CHECKED_ROOM]: true });
           if (created.kind !== "ok") return created;
           personId = created.personId;
           createdPeople += 1;
@@ -3846,7 +3912,7 @@ export async function listSubjectRosterLinks(
   const peopleRes = await query.limit(personId ? 1 : 200);
   if (peopleRes.error) return classify(peopleRes.error);
 
-  const links: SubjectRosterLink[] = (
+  const joined: SubjectRosterLink[] = (
     (peopleRes.data ?? []) as Record<string, unknown>[]
   ).map((r) => {
     const org = r.organizations as {
@@ -3864,6 +3930,32 @@ export async function listSubjectRosterLinks(
       linkMethod: (r.link_method as string | null) ?? null,
     };
   });
+
+  // WHO NAMED ME. The join above reads the organization only for its owner or
+  // members; a FORMER worker is neither, and their own offer and history then
+  // read "an organization". The existing reader of the names behind the
+  // caller's OWN links (`my_historical_organization_names_v2`) names them, and
+  // nothing else. Asked only when a name is missing; where it cannot answer,
+  // the name stays unknown, exactly as before.
+  let links = joined;
+  const unnamed = [
+    ...new Set(joined.filter((l) => !l.organizationName && l.linkState !== "unlinked").map((l) => l.organizationId)),
+  ];
+  if (unnamed.length > 0) {
+    const namesRes = await db(caller.supabase).rpc("my_historical_organization_names_v2", {
+      p_org_ids: unnamed.slice(0, 100),
+    });
+    if (!namesRes.error) {
+      const names = new Map(
+        ((namesRes.data ?? []) as { organization_id: string; display_name: string | null; legal_name: string | null }[]).map(
+          (n) => [n.organization_id, orgDisplayName(n.display_name, n.legal_name)] as const,
+        ),
+      );
+      links = joined.map((l) =>
+        l.organizationName ? l : { ...l, organizationName: names.get(l.organizationId) ?? null },
+      );
+    }
+  }
 
   return { kind: "ok", links };
 }
