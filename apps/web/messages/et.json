@@ -24,7 +24,8 @@
     "interestWaiting": "{count, plural, one {# inimene ootab vastust} other {# inimest ootab vastust}}",
     "untitledInquiry": "Nimeta päring",
     "supplyHeading": "Teie pakutud võimekus",
-    "supplyNote": "Need on inimesed, kelle kohta ütlesite turule, et teil ON, mitte need, keda otsite. Need on salvestatud ja teile nähtavad. Tööandjad ei saa pakutud võimekust veel otsida, seega pole nende pärast keegi ühendust võtnud.",
+    "supplyNote": "Need on inimesed, kelle kohta ütlesite turule, et teil ON, mitte need, keda otsite. Pärast saatmist näevad tööandjad töö liiki, riiki, inimeste arvu ja aega, kuid mitte teie nime, seega ei saa nad seal teiega ühendust võtta. Oma organisatsiooni konkreetsele vajadusele pakkumiseks avage vajaduste tahvel.",
+    "supplyBoardDoor": "Avatud vajadused, millele saate pakkumise teha",
     "capacityNeeded": "{count} vajall",
     "capacityInterested": "{count} huvitatud"
   },
@@ -409,6 +410,11 @@
         "event_team_offer_answered": "Teie meeskonna pakkumisele vastati",
         "event_team_offer_answered_accepted": "Teie meeskonna pakkumine võeti vastu",
         "event_team_offer_answered_declined": "Teie meeskonna pakkumine lükati tagasi",
+        "event_team_offer_terms_proposed": "Pakkumisele esitati uued tingimused",
+        "event_team_offer_terms_confirmed": "Teine pool kinnitas pakkumise tingimused",
+        "event_team_offer_terms_agreed": "Mõlemad pooled kinnitasid pakkumise tingimused",
+        "event_team_offer_crew_changed": "Pakkumise meeskond muutus. Kinnitage tingimused uuesti",
+        "event_team_offer_withdrawn": "Teie vajadusele tehtud pakkumine võeti tagasi",
         "event_candidate_offer_received": "Agentuur pakkus teie vajadusele kandidaadi",
         "event_candidate_offer_answered": "Teie pakutud kandidaadile vastati",
         "event_candidate_offer_answered_accepted": "Teie pakutud kandidaat võeti vastu",
@@ -1859,7 +1865,7 @@
     "proofEmpty": "Kinnitatud sissekandeid pole veel.",
     "generatedAt": "Loodud",
     "verifyNote": "Kinnitusi saab kontrollida platvormil.",
-    "notWorker": "CV eksport on saadaval töötaja profiilile — see koostatakse tööpäevikust ja kinnitatud oskustest.",
+    "notWorker": "Sinu isiklikku kirjet ei õnnestunud avada, seega ei saa CV-d praegu näidata. Proovi hiljem uuesti või kirjuta kasutajatoele, kui midagi ei muutu.",
     "unavailable": "[EN] Your CV could not be read right now. Try again in a moment.",
     "claimFromJournal": "[EN] from work journal",
     "blocks": {
@@ -4669,7 +4675,7 @@
       "loading": "[EN] Loading…",
       "noContext": "[EN] To log work time you first need a work context (an organization or project). Set one up and come back.",
       "noContextCta": "[EN] Set up a work context",
-      "noWorker": "[EN] No worker profile found. Enable the worker role in account settings.",
+      "noWorker": "Sinu isiklikku kirjet ei õnnestunud avada, seega ei saa tööd praegu kirja panna. Proovi hiljem uuesti või kirjuta kasutajatoele, kui midagi ei muutu.",
       "notAuthed": "[EN] Session ended. Please sign in again.",
       "labelDate": "[EN] Date",
       "labelTime": "[EN] Time",
@@ -5660,11 +5666,11 @@
   },
   "profileIdentityNotice": {
     "title": "[EN] This is your person profile",
-    "bodySectionsEmpty": "[EN] Your account currently has an organisation identity only — the person identity has not been added. The person sections below (CV, availability and work preferences, languages, education, achievements, trust signals) belong to this page but are empty, because there is no person data yet. Nothing is filled in automatically.",
-    "bodySectionsHidden": "[EN] Your account currently has an organisation identity only — a person identity does not exist yet. Person sections (CV, availability and work preferences, languages, education, achievements, trust signals) are not shown because there is no person data to show. Nothing is hidden by mistake and nothing was lost.",
+    "bodySectionsEmpty": "See leht on sinu oma, olenemata konto rollist. Oma tööpäevikut ja CV-d saad pidada töötaja rolli lisamata. Täitmata osad jäävad tühjaks. Inimesi otsivad tööandjad ei leia sinu profiili, kui sa seda ise sisse ei lülita.",
+    "bodySectionsHidden": "See leht on sinu oma, olenemata konto rollist, kuid sinu isiklikku kirjet ei õnnestunud avada. Seetõttu tööpäevikut ja CV-d praegu ei näidata. Proovi hiljem uuesti või kirjuta kasutajatoele, kui midagi ei muutu.",
     "companyProfileHint": "[EN] Your organisation's details live in the company profile.",
     "companyProfileLink": "[EN] Open company profile",
-    "addIdentityHint": "[EN] To also work as a person, add the person identity in the role switcher at the top of the page. Nothing is created or filled in for you automatically."
+    "addIdentityHint": "Lisa töötaja roll ainult siis, kui soovid siin ka tööd otsida. Seda saad teha lehe ülaosas olevas rollivahetajas."
   },
   "approvals": {
     "title": "Kinnitused",
