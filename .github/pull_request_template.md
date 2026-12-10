@@ -34,6 +34,14 @@ Required when the PR touches a path in `.github/protected-paths.json` (the `arch
 - (A) Did we break something that worked?
 - (B) Did we make impossible something the architecture allowed?
 
+## Functional state (§1.15.3)
+
+Required when the PR removes, disables or newly limits an existing function (the `architecture-protection` check blocks the cases it can see). Otherwise write "Nothing removed, disabled or limited".
+
+- Before: <!-- what a user could do, and the evidence -->
+- After: <!-- what they can do now, and the evidence that it is kept or extended -->
+- Temporary limit: <!-- "none", or the removal condition and who removes it -->
+
 ## Class
 
 GREEN / RED (RED: draft + `needs-human-gate`, exact SQL and RLS diff below)
