@@ -25,6 +25,7 @@ export const offerTermsFieldsSchema = z
     endDate: isoDate.nullable().optional(),
     scopeText: z.string().trim().max(2000).nullable().optional(),
     conditionsText: z.string().trim().max(2000).nullable().optional(),
+    placeText: z.string().trim().max(300).nullable().optional(),
   })
   .strict();
 

@@ -100,6 +100,7 @@ describe("company.offer-organization", () => {
   it("the schema takes no organization id and no unknown field", () => {
     const s = COMPANY_ACTION_SCHEMAS["company.offer-organization"];
     expect(s.safeParse({ requestId: REQUEST }).success).toBe(true);
+    expect(s.safeParse({ requestId: REQUEST, terms: { placeText: "Site A" } }).success).toBe(true);
     expect(s.safeParse({ requestId: REQUEST, teamId: REQUEST }).success).toBe(false);
     expect(s.safeParse({ requestId: "not-a-uuid" }).success).toBe(false);
     expect(s.safeParse({ requestId: REQUEST, note: "x".repeat(501) }).success).toBe(false);

@@ -106,6 +106,9 @@ export function projectTermsVersion(v: OfferTermsVersion) {
     endDate: v.endDate,
     scopeText: v.scopeText,
     conditionsText: v.conditionsText,
+    placeText: v.placeText,
+    supplierConfirmed: v.supplierConfirmed,
+    receiverConfirmed: v.receiverConfirmed,
     createdAt: v.createdAt,
     decidedAt: v.decidedAt,
   };
@@ -218,9 +221,10 @@ const termsGet = read(
   "organization_offer.terms.get",
   "Terms of one offer",
   "Every version of the commercial terms of ONE offer made against a need (capacity, rate as written, start and " +
-    "end date, scope, conditions), newest first, for either party of that offer: the supplier that offered or the " +
+    "end date, place, scope, conditions), newest first, for either party of that offer: the supplier that offered or the " +
     "organization whose need it is. Each version says which side proposed it (supplier / receiver), whether it is " +
-    "yours, and its status (proposed, superseded, accepted, declined); `answerableVersion` is the open version the " +
+    "yours, its status (proposed, superseded, accepted, declined), and whether each side has confirmed it " +
+    "(supplierConfirmed, receiverConfirmed; both on the latest version = agreed terms); `answerableVersion` is the open version the " +
     "OTHER side proposed, if any. No person is named. Anyone who is not a party gets no versions. Propose the next " +
     "version with organization_offer_terms_propose_prepare; the need owner agrees with " +
     "company_respond-team-offer_prepare.",
@@ -258,7 +262,7 @@ const termsProposePair = bridgeConversationActionAs("company.propose-offer-terms
   confirmId: "organization_offer.terms_propose.confirm",
   description:
     "Proposes the NEXT version of the commercial terms of ONE offer (offerId from organization_offers_sent_list, " +
-    "or an offer received on your own need): capacity, rate as written, start and end date, scope, conditions. " +
+    "or an offer received on your own need): capacity, rate as written, start and end date, place, scope, conditions. " +
     "Either party may propose while the offer is open; the other side then agrees or proposes again. The terms are " +
     "shown to the other party of that offer only. Read the current versions first with organization_offer_terms_get.",
 });
