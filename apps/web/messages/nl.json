@@ -5156,7 +5156,9 @@
         "event_candidate_offer_received": "Een bureau heeft een kandidaat voorgesteld voor uw vraag",
         "event_candidate_offer_answered": "Er is gereageerd op uw voorgestelde kandidaat",
         "event_candidate_offer_answered_accepted": "Uw voorgestelde kandidaat is geaccepteerd",
-        "event_candidate_offer_answered_declined": "Uw voorgestelde kandidaat is afgewezen"
+        "event_candidate_offer_answered_declined": "Uw voorgestelde kandidaat is afgewezen",
+        "event_history_link_ended": "Een organisatie heeft haar aanbod van uw vastgelegde werk ingetrokken",
+        "event_history_link_withdrawn": "Iemand heeft de gegevens van uw organisatie uit diens werkgeschiedenis verwijderd"
       },
       "label": "Mijn meldingen",
       "emptyTitle": "Er is nu niets dat uw aandacht nodig heeft.",
@@ -19046,7 +19048,60 @@
         "needs_migration": "Nu niet beschikbaar"
       }
     },
-    "openHistory": "Open geschiedenis"
+    "openHistory": "Open geschiedenis",
+    "historyClaim": {
+      "title": "Historielinks voor oud-medewerkers",
+      "intro": "Iemand die hier niet meer werkt, kan het over hem of haar vastgelegde werk overnemen. Vul het e-mailadres in dat die persoon gebruikt: de link werkt alleen voor dat adres. U bevestigt wie hem opende, en de persoon accepteert de gegevens in het eigen profiel.",
+      "none": "Er staan geen historielinks open.",
+      "unavailable": "De historielinks konden niet worden geladen. Probeer het opnieuw.",
+      "waiting": "Wacht op uw antwoord",
+      "open": "Link afgegeven",
+      "openHint": "Niemand heeft deze link nog geopend.",
+      "came": "{name} ({email}) opende de link en zegt dat dit record van hem is.",
+      "approve": "Ja, dit is dezelfde persoon",
+      "reject": "Nee, dit is iemand anders",
+      "revoke": "Link intrekken",
+      "noteLabel": "Notitie (optioneel)",
+      "notePlaceholder": "Hoe u de persoon herkende",
+      "approved": "Aangeboden. Hij accepteert of weigert nu op zijn eigen profiel.",
+      "rejected": "Afgewezen. Aan het record is niets veranderd.",
+      "revoked": "De link werkt niet meer.",
+      "expires": "Geldig tot {date}.",
+      "offer": "Historielink geven",
+      "offering": "Bezig…",
+      "created": "Link klaar. Stuur hem naar dat adres.",
+      "linkLabel": "Eenmalige historielink",
+      "onceOnly": "Wordt één keer getoond en werkt één keer.",
+      "unlink": {
+        "open": "Aanbod intrekken",
+        "reasonLabel": "Reden",
+        "reasonPlaceholder": "Waarom deze koppeling fout is",
+        "confirm": "Intrekken",
+        "cancel": "Annuleren",
+        "done": "Ingetrokken. De persoon krijgt bericht.",
+        "note": "Gegevens die de persoon heeft geaccepteerd, blijven in diens geschiedenis. Alleen een nog niet geaccepteerd aanbod kan worden ingetrokken.",
+        "reasonRequired": "Geef een reden op.",
+        "notLinked": "Deze persoon is niet gekoppeld.",
+        "personConfirmed": "De persoon heeft deze gegevens geaccepteerd. Ze horen bij diens werkgeschiedenis en alleen die persoon kan ze verwijderen."
+      },
+      "errors": {
+        "auth": "Log opnieuw in.",
+        "invalid": "Er klopte iets niet aan het verzoek.",
+        "notFound": "Niet gevonden.",
+        "notAwaitingDecision": "Deze link wacht niet op een antwoord.",
+        "cannotDecideOwn": "U kunt uw eigen link niet beantwoorden.",
+        "noLongerPossible": "Dit kan niet meer. Controleer het record.",
+        "alreadyOnRoster": "Die persoon staat al op deze lijst.",
+        "notLive": "Deze link staat niet meer open.",
+        "needsMigration": "Deze functie is nog niet beschikbaar.",
+        "error": "Het is niet gelukt. Probeer het opnieuw.",
+        "alreadyLinked": "Dit record is al gekoppeld.",
+        "awaitingDecision": "Iemand heeft de vorige link al geopend. Beantwoord hem eerst.",
+        "rateLimited": "Te veel links voor vandaag. Probeer het morgen.",
+        "invalidEmail": "Vul een geldig e-mailadres in."
+      },
+      "recipientLabel": "Diens e-mailadres"
+    }
   },
   "peopleImport": {
     "alreadyThere": "{count} staan al op uw lijst",
@@ -21199,6 +21254,33 @@
     "notFound": "Dienst niet gevonden",
     "notFoundHint": "Deze dienst is niet meer openbaar beschikbaar.",
     "allCountries": "Alle landen"
+  },
+  "historyClaim": {
+    "title": "Werkgeschiedenis van een organisatie",
+    "organization": "{name} heeft gegevens over werk dat u daar deed.",
+    "explain": "Als u doorgaat en de organisatie bevestigt dat u het bent, verschijnen deze gegevens in uw profiel. U beslist of u ze accepteert. Eenmaal geaccepteerd horen ze bij uw werkgeschiedenis en kunt alleen u ze verwijderen. U krijgt geen toegang tot andere gegevens van de organisatie.",
+    "disclosure": "{name} ziet uw naam en e-mailadres om te bevestigen dat u het bent.",
+    "redeem": "Dit ben ik",
+    "redeeming": "Versturen…",
+    "redeemedTitle": "Verstuurd naar de organisatie",
+    "redeemedHint": "De organisatie bevestigt dat u het bent. Daarna verschijnen de gegevens in uw profiel, waar u ze accepteert of weigert.",
+    "waitingForOrganization": "De organisatie controleert of u het bent.",
+    "rejectedByOrganization": "De organisatie heeft niet bevestigd dat u het bent. Is dat een vergissing, neem dan rechtstreeks contact op.",
+    "unavailable": "Deze link werkt niet meer. Hij is mogelijk gebruikt, ingetrokken of verlopen.",
+    "unnamedOrganization": "Een organisatie",
+    "errors": {
+      "auth": "Log opnieuw in.",
+      "unavailable": "Deze link werkt niet meer.",
+      "emailNotVerified": "Bevestig eerst uw e-mailadres en open deze link daarna opnieuw.",
+      "creatorCannotRedeem": "Deze link heeft u zelf gemaakt, dus hij is niet voor u.",
+      "noWorkerProfile": "Maak eerst uw profiel af en open deze link daarna opnieuw.",
+      "alreadyOnRoster": "U staat al op de lijst van deze organisatie.",
+      "rateLimited": "Te veel pogingen vandaag. Probeer het morgen.",
+      "needsMigration": "Deze functie is nog niet beschikbaar.",
+      "error": "Het is niet gelukt. Probeer het opnieuw.",
+      "wrongAccount": "Deze link is gemaakt voor een ander e-mailadres. Log in met het adres dat u aan de organisatie gaf."
+    },
+    "wrongAccount": "Deze link is gemaakt voor een ander e-mailadres. Log in met het adres dat u aan de organisatie gaf."
   },
   "planCaps": {
     "usersReached": "Het abonnement van deze organisatie staat tot {limit} gebruikers toe, en er zijn er al {used} actief of uitgenodigd. Er is geen uitnodiging verstuurd en niemand is verwijderd. Kies een groter abonnement om meer toe te voegen.",

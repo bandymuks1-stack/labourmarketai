@@ -292,6 +292,21 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
   },
   { table: "experience_responses", key: "profile_id", column: "author_profile_id" },
   { table: "organization_people", key: "profile_id", column: "linked_profile_id" },
+  // The person's own act of claiming a former employer's record: that they
+  // opened a one-time link, and what the organization answered. Exported
+  // keyed on the redeemer; `created_by` / `decided_by` are the organization's
+  // actors, not subjects, and are not granted to the reader at all.
+  {
+    table: "organization_person_history_claims",
+    key: "profile_id",
+    column: "redeemed_by_profile_id",
+    // Exactly the columns granted to a signed-in reader: the organization's
+    // actors (created_by, decided_by) and its roster row id are not theirs.
+    selectColumns: [
+      "id", "organization_id", "status", "created_at", "expires_at",
+      "redeemed_by_profile_id", "redeemed_at", "decided_at", "revoked_at",
+    ],
+  },
   { table: "organization_evidence_records", key: "organization_person_id" },
   { table: "organization_evidence_events", key: "organization_evidence_record_id" },
   { table: "candidate_drafts", key: "profile_id", column: "linked_profile_id" },

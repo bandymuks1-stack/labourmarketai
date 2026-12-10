@@ -412,7 +412,9 @@
         "event_candidate_offer_received": "Et byrå har foreslått en kandidat til behovet ditt",
         "event_candidate_offer_answered": "Kandidaten du foreslo er besvart",
         "event_candidate_offer_answered_accepted": "Kandidaten du foreslo er akseptert",
-        "event_candidate_offer_answered_declined": "Kandidaten du foreslo er avslått"
+        "event_candidate_offer_answered_declined": "Kandidaten du foreslo er avslått",
+        "event_history_link_ended": "En organisasjon trakk tilbake tilbudet om ditt registrerte arbeid",
+        "event_history_link_withdrawn": "En person fjernet organisasjonens opplysninger fra sin arbeidshistorikk"
       },
       "email": {
         "open": "Åpne i LabourMarket.ai:",
@@ -8661,6 +8663,88 @@
       "signupUnknownLegacy": "UKJENT til migrering 20261208190000 er tatt i bruk: den nåværende leseren teller rå hendelser, ikke fullførte registreringer",
       "signupUnknownDefinition": "UKJENT: svaret oppgir en ukjent signup_completed-definisjon",
       "signupArrivalsLegacy": "Eldre leser: rå signup_completed-hendelser (ankomster til oppstarten, gjentakelser inkludert), ikke fullførte registreringer"
+    }
+  },
+  "historyClaim": {
+    "title": "Arbeidshistorikk fra en organisasjon",
+    "organization": "{name} har opplysninger om arbeid du gjorde der.",
+    "explain": "Hvis du fortsetter og organisasjonen bekrefter at det er deg, vises opplysningene på profilen din. Du bestemmer om du godtar dem. Når de er godtatt, er de en del av arbeidshistorikken din, og bare du kan fjerne dem. Du får ikke tilgang til organisasjonens øvrige data.",
+    "disclosure": "{name} ser navnet ditt og e-postadressen din for å kunne bekrefte at det er deg.",
+    "redeem": "Det er meg",
+    "redeeming": "[EN] Sending…",
+    "redeemedTitle": "Sendt til organisasjonen",
+    "redeemedHint": "Organisasjonen bekrefter at det er deg. Deretter vises opplysningene på profilen din, der du godtar eller avslår dem.",
+    "waitingForOrganization": "Organisasjonen sjekker at det er deg.",
+    "rejectedByOrganization": "Organisasjonen bekreftet ikke at det er deg. Hvis det er feil, kontakt den direkte.",
+    "unavailable": "Lenken virker ikke lenger. Den kan være brukt, trukket tilbake eller utløpt.",
+    "unnamedOrganization": "En organisasjon",
+    "errors": {
+      "auth": "[EN] Please sign in again.",
+      "unavailable": "[EN] This link does not work any more.",
+      "emailNotVerified": "[EN] Confirm your e-mail address first, then open this link again.",
+      "creatorCannotRedeem": "[EN] This link was made by you, so it is not for you.",
+      "noWorkerProfile": "[EN] Finish setting up your profile first, then open this link again.",
+      "alreadyOnRoster": "Du står allerede på organisasjonens liste.",
+      "rateLimited": "[EN] Too many attempts today. Try again tomorrow.",
+      "needsMigration": "[EN] This function is not available yet.",
+      "error": "[EN] It did not work. Try again.",
+      "wrongAccount": "Lenken ble laget for en annen e-postadresse. Logg inn med adressen du ga organisasjonen."
+    },
+    "wrongAccount": "Lenken ble laget for en annen e-postadresse. Logg inn med adressen du ga organisasjonen."
+  },
+  "organizationRoster": {
+    "historyClaim": {
+      "title": "Historikklenker for tidligere ansatte",
+      "intro": "En person som ikke lenger jobber her, kan overta arbeidet som er registrert om vedkommende. Skriv inn e-postadressen personen bruker: lenken virker bare for den adressen. Du bekrefter hvem som åpnet den, og personen godtar opplysningene på sin egen profil.",
+      "none": "[EN] No history links are open.",
+      "unavailable": "[EN] The history links could not be loaded. Try again.",
+      "waiting": "[EN] Waiting for your answer",
+      "open": "[EN] Link handed out",
+      "openHint": "[EN] Nobody has opened this link yet.",
+      "came": "[EN] {name} ({email}) opened the link and says this record is theirs.",
+      "approve": "[EN] Yes, this is the same person",
+      "reject": "[EN] No, this is somebody else",
+      "revoke": "[EN] Take the link back",
+      "noteLabel": "[EN] Note (optional)",
+      "notePlaceholder": "[EN] How you recognised them",
+      "approved": "[EN] Offered to them. They now accept or refuse it on their own profile.",
+      "rejected": "[EN] Rejected. Nothing changed on the record.",
+      "revoked": "[EN] The link no longer works.",
+      "expires": "[EN] Valid until {date}.",
+      "offer": "Gi en historikklenke",
+      "offering": "[EN] Preparing…",
+      "created": "Lenken er klar. Send den til den adressen.",
+      "linkLabel": "[EN] One-time history link",
+      "onceOnly": "[EN] It is shown once and works once.",
+      "unlink": {
+        "open": "Trekk tilbake tilbudet",
+        "reasonLabel": "[EN] Reason",
+        "reasonPlaceholder": "[EN] Why this link is wrong",
+        "confirm": "Trekk tilbake",
+        "cancel": "[EN] Cancel",
+        "done": "Trukket tilbake. Personen får beskjed.",
+        "note": "Opplysninger personen har godtatt, blir i vedkommendes historikk. Bare et tilbud som ikke er godtatt, kan trekkes tilbake.",
+        "reasonRequired": "[EN] Please give a reason.",
+        "notLinked": "[EN] This person is not linked.",
+        "personConfirmed": "Personen har godtatt opplysningene. De er en del av vedkommendes arbeidshistorikk, og bare personen selv kan fjerne dem."
+      },
+      "errors": {
+        "auth": "[EN] Please sign in again.",
+        "invalid": "[EN] Something was wrong with the request.",
+        "notFound": "[EN] Not found.",
+        "notAwaitingDecision": "[EN] This link is not waiting for an answer.",
+        "cannotDecideOwn": "[EN] You cannot answer your own link.",
+        "noLongerPossible": "[EN] This is no longer possible. Check the record.",
+        "alreadyOnRoster": "[EN] That person is already on this list.",
+        "notLive": "[EN] This link is no longer open.",
+        "needsMigration": "[EN] This function is not available yet.",
+        "error": "[EN] It did not work. Try again.",
+        "alreadyLinked": "[EN] This record is already linked.",
+        "awaitingDecision": "[EN] Somebody has already opened the previous link. Answer them first.",
+        "rateLimited": "[EN] Too many links for today. Try again tomorrow.",
+        "invalidEmail": "Skriv inn en gyldig e-postadresse."
+      },
+      "recipientLabel": "Personens e-postadresse"
     }
   }
 }

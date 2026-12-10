@@ -5156,7 +5156,9 @@
         "event_candidate_offer_received": "Agencja zaproponowała kandydata do Państwa zapotrzebowania",
         "event_candidate_offer_answered": "Odpowiedziano na zaproponowanego przez Państwa kandydata",
         "event_candidate_offer_answered_accepted": "Zaproponowany przez Państwa kandydat został przyjęty",
-        "event_candidate_offer_answered_declined": "Zaproponowany przez Państwa kandydat został odrzucony"
+        "event_candidate_offer_answered_declined": "Zaproponowany przez Państwa kandydat został odrzucony",
+        "event_history_link_ended": "Organizacja wycofała ofertę przejęcia Państwa zapisanej pracy",
+        "event_history_link_withdrawn": "Osoba usunęła zapisy Państwa organizacji ze swojej historii pracy"
       },
       "label": "Moje powiadomienia",
       "emptyTitle": "Nic nie wymaga teraz Państwa uwagi.",
@@ -19046,7 +19048,60 @@
         "needs_migration": "Chwilowo niedostępne"
       }
     },
-    "openHistory": "Otwórz historię"
+    "openHistory": "Otwórz historię",
+    "historyClaim": {
+      "title": "Linki do historii dla byłych pracowników",
+      "intro": "Osoba, która już tu nie pracuje, może przejąć zapisaną o niej pracę. Proszę wpisać adres e-mail, którego używa: link działa tylko dla tego adresu. Państwo potwierdzają, kto go otworzył, a ta osoba przyjmuje zapisy w swoim profilu.",
+      "none": "Nie ma otwartych linków.",
+      "unavailable": "Nie udało się wczytać linków. Spróbuj ponownie.",
+      "waiting": "Czeka na Państwa odpowiedź",
+      "open": "Link przekazany",
+      "openHint": "Nikt jeszcze nie otworzył tego linku.",
+      "came": "{name} ({email}) otworzył link i mówi, że ten wpis dotyczy jego.",
+      "approve": "Tak, to ta sama osoba",
+      "reject": "Nie, to ktoś inny",
+      "revoke": "Wycofaj link",
+      "noteLabel": "Notatka (opcjonalnie)",
+      "notePlaceholder": "Po czym rozpoznano osobę",
+      "approved": "Zaproponowano. Teraz sama przyjmie lub odrzuci w swoim profilu.",
+      "rejected": "Odrzucono. We wpisie nic się nie zmieniło.",
+      "revoked": "Link już nie działa.",
+      "expires": "Ważny do {date}.",
+      "offer": "Daj link do historii",
+      "offering": "Przygotowywanie…",
+      "created": "Link gotowy. Proszę wysłać go na ten adres.",
+      "linkLabel": "Jednorazowy link do historii",
+      "onceOnly": "Pokazywany raz i działa raz.",
+      "unlink": {
+        "open": "Wycofaj ofertę",
+        "reasonLabel": "Powód",
+        "reasonPlaceholder": "Dlaczego to powiązanie jest błędne",
+        "confirm": "Wycofaj",
+        "cancel": "Anuluj",
+        "done": "Wycofano. Osoba zostanie powiadomiona.",
+        "note": "Zapisy przyjęte przez tę osobę pozostają w jej historii. Wycofać można tylko nieprzyjętą ofertę.",
+        "reasonRequired": "Podaj powód.",
+        "notLinked": "Ta osoba nie jest powiązana.",
+        "personConfirmed": "Ta osoba przyjęła te zapisy. Są częścią jej historii pracy i tylko ona może je usunąć."
+      },
+      "errors": {
+        "auth": "Zaloguj się ponownie.",
+        "invalid": "Coś było nie tak z żądaniem.",
+        "notFound": "Nie znaleziono.",
+        "notAwaitingDecision": "Ten link nie czeka na odpowiedź.",
+        "cannotDecideOwn": "Nie mogą Państwo odpowiedzieć na własny link.",
+        "noLongerPossible": "To już niemożliwe. Sprawdź wpis.",
+        "alreadyOnRoster": "Ta osoba jest już na liście.",
+        "notLive": "Ten link nie jest już otwarty.",
+        "needsMigration": "Ta funkcja jeszcze nie działa.",
+        "error": "Nie udało się. Spróbuj ponownie.",
+        "alreadyLinked": "Ten wpis jest już powiązany.",
+        "awaitingDecision": "Ktoś już otworzył poprzedni link. Najpierw mu odpowiedz.",
+        "rateLimited": "Za dużo linków na dziś. Spróbuj jutro.",
+        "invalidEmail": "Proszę wpisać prawidłowy adres e-mail."
+      },
+      "recipientLabel": "Adres e-mail tej osoby"
+    }
   },
   "peopleImport": {
     "alreadyThere": "{count} jest już na Państwa liście",
@@ -21199,6 +21254,33 @@
     "notFound": "Nie znaleziono usługi",
     "notFoundHint": "Ta usługa nie jest już publicznie dostępna.",
     "allCountries": "Wszystkie kraje"
+  },
+  "historyClaim": {
+    "title": "Historia pracy od organizacji",
+    "organization": "{name} ma zapisy pracy, którą Państwo tam wykonywali.",
+    "explain": "Jeśli Państwo kontynuują, a organizacja potwierdzi Państwa tożsamość, zapisy pojawią się w Państwa profilu. O ich przyjęciu decydują Państwo. Po przyjęciu stają się częścią Państwa historii pracy i tylko Państwo mogą je usunąć. Nie otrzymują Państwo dostępu do innych danych organizacji.",
+    "disclosure": "{name} zobaczy imię i nazwisko oraz adres e-mail Państwa, aby potwierdzić, że to Państwo.",
+    "redeem": "To ja",
+    "redeeming": "Wysyłanie…",
+    "redeemedTitle": "Wysłano do organizacji",
+    "redeemedHint": "Organizacja potwierdzi, że to Państwo. Następnie zapisy pojawią się w Państwa profilu, gdzie Państwo je przyjmą lub odrzucą.",
+    "waitingForOrganization": "Organizacja sprawdza, czy to Państwo.",
+    "rejectedByOrganization": "Organizacja nie potwierdziła, że to Państwo. Jeśli to pomyłka, prosimy o bezpośredni kontakt z organizacją.",
+    "unavailable": "Ten link już nie działa. Mógł zostać użyty, wycofany lub wygasnąć.",
+    "unnamedOrganization": "Organizacja",
+    "errors": {
+      "auth": "Zaloguj się ponownie.",
+      "unavailable": "Ten link już nie działa.",
+      "emailNotVerified": "Najpierw potwierdź adres e-mail, a potem otwórz link ponownie.",
+      "creatorCannotRedeem": "Ten link utworzyli Państwo sami, więc nie jest przeznaczony dla Państwa.",
+      "noWorkerProfile": "Najpierw dokończ konfigurację profilu, a potem otwórz link ponownie.",
+      "alreadyOnRoster": "Są Państwo już na liście tej organizacji.",
+      "rateLimited": "Za dużo prób dzisiaj. Spróbuj jutro.",
+      "needsMigration": "Ta funkcja jeszcze nie działa.",
+      "error": "Nie udało się. Spróbuj ponownie.",
+      "wrongAccount": "Ten link utworzono dla innego adresu e-mail. Proszę zalogować się adresem podanym organizacji."
+    },
+    "wrongAccount": "Ten link utworzono dla innego adresu e-mail. Proszę zalogować się adresem podanym organizacji."
   },
   "planCaps": {
     "usersReached": "Limit użytkowników w planie tej organizacji: {limit}, aktywnych i zaproszonych jest już: {used}. Zaproszenie nie zostało wysłane, nikt z obecnych nie został usunięty. Aby dodać więcej, prosimy wybrać większy plan.",
