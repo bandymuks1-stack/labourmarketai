@@ -115,7 +115,8 @@ export default async function WorkAbroadPage({
           language's list is shown on EVERY locale's hub, in its own language
           and marked with `lang`, so a Turkish reader who lands on /de or /ru
           still finds the Turkish guides. Links carry the guide's own UI locale
-          (a Turkish guide lives under /en). */}
+          (a Turkish guide lives under /en) and declare their language with
+          `hreflang`, so the crossing is a declared language choice, not a leak. */}
       {GUIDE_LANGUAGES.map((language) => (
         <section key={language} lang={language} className="mt-12" data-guide-hub={language}>
           <h2 className="font-display text-2xl font-bold text-text-primary">
@@ -127,6 +128,7 @@ export default async function WorkAbroadPage({
                 <Link
                   href={g.path}
                   locale={g.homeLocale}
+                  hrefLang={language}
                   className="text-sm font-semibold text-brand-blue hover:text-brand-champagne"
                 >
                   {g.h1} →
