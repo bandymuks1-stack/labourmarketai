@@ -33,8 +33,10 @@ import {
 import { admitCheckout, readTrialHistory } from "@/lib/billing/checkout-admission";
 import { decideTrial } from "@/lib/billing/trial-core";
 import { evaluatePaidTermsAcceptance, resolveCheckoutBuyerType } from "@/lib/billing/paid-terms-core";
+import { paidOrdersOpen } from "@/lib/legal/paid-terms";
 import { recordPaidTermsAcceptance } from "@/lib/billing/paid-terms-store";
 import { isActiveLocale } from "@/lib/i18n/config";
+import { verifyCheckoutPrice } from "@/lib/billing/checkout-price-check";
 import {
   attachProviderSession,
   findOpenCheckoutForOtherPlan,
@@ -214,6 +216,12 @@ export async function POST(req: Request) {
     );
   }
 
+  // No LIVE order while the terms text is a draft: the buyer could not read
+  // what they accept (OI-192).
+  if (!paidOrdersOpen(config)) {
+    return NextResponse.json({ ok: false, reason: "terms_not_published", testMode: config.testMode }, { status: 503 });
+  }
+
   // Paid Services Terms + business buyer (OI-188). The server is authoritative:
   // no session without the CURRENT terms version accepted and the B2B
   // confirmation, whatever the UI showed. The billing subject and buyer type
@@ -240,6 +248,20 @@ export async function POST(req: Request) {
   }
 
   const provider = await getBillingProvider();
+
+  // ── Pre-charge price check (FN-7.15) ─────────────────────────────────────
+  // The configured provider price must equal the plan catalogue (figure from
+  // plans.price_eur_monthly, EUR, monthly, tax-exclusive) BEFORE anything is
+  // admitted, recorded or charged. A disagreement → 503 price_mismatch; an
+  // unreadable figure or price → 503 checkout_unavailable (fail closed). No
+  // operation row, no customer, no session on either refusal.
+  const priceCheck = await verifyCheckoutPrice({ planKey, priceId, provider });
+  if (!priceCheck.ok) {
+    return NextResponse.json(
+      { ok: false, reason: priceCheck.reason, testMode: config.testMode },
+      { status: 503 },
+    );
+  }
 
   // ── Billing safety v1 (owner directive 2026-09-05) ────────────────────────
   // 1. ADMISSION — one active subscription per billing subject + plan. A local
@@ -327,6 +349,18 @@ export async function POST(req: Request) {
   if (opened.kind === "error") {
     return NextResponse.json({ ok: false, reason: "checkout_unavailable", testMode: config.testMode }, { status: 503 });
   }
+  // M1: the open session belongs to a COLLEAGUE (another billing manager). Its
+  // identity carries their Stripe customer, so replaying it with ours is an
+  // idempotency error, and opening a second one would allow paying twice.
+  if (opened.kind === "reused" && opened.operation.ownerId !== null && opened.operation.ownerId !== user.id) {
+    return NextResponse.json(
+      { ok: false, reason: "checkout_open_by_colleague", testMode: config.testMode },
+      { status: 409 },
+    );
+  }
+  // A REUSED operation may already have a payable session: only the request
+  // that opened it may close it, else the next click mints a second one.
+  const ownsOperation = opened.kind === "opened";
   const operation = opened.kind === "needs-migration" ? null : opened.operation;
   const operationKey = operation
     ? operation.idempotencyKey
@@ -364,7 +398,7 @@ export async function POST(req: Request) {
     checkoutOperationId: operation?.id ?? null,
   });
   if (acceptance.kind !== "recorded") {
-    if (operation) await markCheckoutOperationFailed(operation.id, "terms_acceptance_unavailable");
+    if (operation && ownsOperation) await markCheckoutOperationFailed(operation.id, "terms_acceptance_unavailable");
     return NextResponse.json(
       { ok: false, reason: "terms_acceptance_unavailable", testMode: config.testMode },
       { status: 503 },
@@ -388,7 +422,7 @@ export async function POST(req: Request) {
   if (!result.ok) {
     // Close the identity so the next attempt gets a fresh one (an honest
     // provider refusal must not pin a dead key for 45 minutes).
-    if (operation) await markCheckoutOperationFailed(operation.id, result.reason);
+    if (operation && ownsOperation) await markCheckoutOperationFailed(operation.id, result.reason);
     return NextResponse.json({ ok: false, reason: result.reason }, { status: 400 });
   }
   if (operation) await attachProviderSession(operation.id, result.sessionId);

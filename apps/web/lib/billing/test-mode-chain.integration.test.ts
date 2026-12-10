@@ -275,6 +275,12 @@ function fakeClient() {
   return {
     auth: { getUser: async () => ({ data: { user: session.user }, error: null }) },
     from: (table: string) => fakeQuery(table),
+    // The ONE allowlisted plans read (lib/marketing/plans.ts): the approved
+    // figure the FN-7.15 pre-charge price check compares the Stripe price with.
+    rpc: async (fn: string) =>
+      fn === "public_plans_v1"
+        ? { data: [{ slug: "free", name_lt: null, name_en: null, price_eur_monthly: 0 }, { slug: "business", name_lt: null, name_en: null, price_eur_monthly: 99 }], error: null }
+        : { data: null, error: { message: `unexpected rpc ${fn}` } },
   };
 }
 
@@ -329,13 +335,17 @@ vi.mock("stripe", async (importOriginal) => {
       };
       s.prices.retrieve = async (id: string) => {
         stripeNet.pricesRetrieve.push(id);
-        return { id, object: "price", unit_amount: 9900, currency: "eur", recurring: { interval: "month" }, livemode: false };
+        return { id, object: "price", active: true, unit_amount: 9900, currency: "eur", recurring: { interval: "month", interval_count: 1 }, tax_behavior: "exclusive", livemode: false };
       };
       const refuse = (name: string) => async () => {
         stripeNet.unexpected.push(name);
         throw new Error(`unexpected Stripe network call: ${name}`);
       };
-      s.subscriptions.retrieve = refuse("subscriptions.retrieve");
+      // The link alone leaves the row incomplete, so the webhook asks Stripe;
+      // here Stripe knows no such object yet and the next event decides.
+      s.subscriptions.retrieve = async () => {
+        throw Object.assign(new Error("no such subscription"), { code: "resource_missing" });
+      };
       s.subscriptions.list = refuse("subscriptions.list");
       s.billingPortal.sessions.create = refuse("billingPortal.sessions.create");
       return s;
@@ -399,6 +409,8 @@ db.tables.billing_subscriptions.push({
 });
 
 const testRows = (table: string) => db.tables[table].filter((r) => r.test_mode === true);
+/** Stripe deliveries only, without the recovery audit rows. */
+const webhookEvents = () => db.tables.payment_webhook_events.filter((e) => e.event_type !== "reconcile.subscription");
 const ourSubs = () => db.tables.billing_subscriptions.filter((r) => r.organization_id === ids.PILOT_ORG);
 
 // Captured across the ordered steps below.
@@ -473,7 +485,8 @@ describe("test-mode chain: config → checkout → signed webhook → entitlemen
     const subData = params.subscription_data as Record<string, unknown>;
     expect(subData.metadata).toEqual(meta);
     expect(subData.trial_period_days).toBe(14); // first subscription of this org
-    expect(stripeNet.pricesRetrieve).toEqual([ids.PRICE]); // trial text reads the billing price
+    // FN-7.15: the pre-charge price check reads the billing price, then the trial text reads it again.
+    expect(stripeNet.pricesRetrieve).toEqual([ids.PRICE, ids.PRICE]);
 
     // The ORGANIZATION's TEST customer was created once and persisted in test mode.
     expect(stripeNet.customersCreate).toHaveLength(1);
@@ -553,7 +566,7 @@ describe("test-mode chain: config → checkout → signed webhook → entitlemen
     expect(await r2.json()).toMatchObject({ ok: true, processed: true, result: "ok" });
 
     // payment_webhook_events: both recorded, test mode, processed.
-    expect(db.tables.payment_webhook_events.map((e) => [e.event_id, e.event_type, e.test_mode, e.processed])).toEqual([
+    expect(webhookEvents().map((e) => [e.event_id, e.event_type, e.test_mode, e.processed])).toEqual([
       ["evt_test_chain_session", "checkout.session.completed", true, true],
       ["evt_test_chain_sub_created", "customer.subscription.created", true, true],
     ]);
@@ -629,7 +642,7 @@ describe("test-mode chain: config → checkout → signed webhook → entitlemen
 
     expect(ourSubs()).toHaveLength(1);
     expect(testRows("billing_subscriptions")).toHaveLength(1);
-    expect(db.tables.payment_webhook_events).toHaveLength(2);
+    expect(webhookEvents()).toHaveLength(2);
     expect(ourSubs()[0]).toMatchObject({ status: "trialing", last_event_id: "evt_test_chain_sub_created" });
 
     // Entitlement is unchanged by the replay.

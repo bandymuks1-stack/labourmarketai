@@ -418,19 +418,24 @@ describe("upsertSubscription — (owner, plan, provider) collision fallback", ()
   });
 
   it("redelivery of the same plan-change event is idempotent (no second re-key, still ok)", async () => {
-    const world = planSlotWorld([
-      { id: "row_old_start", owner_id: "owner_1", organization_id: ORG, plan_key: "company_start", provider_subscription_id: "sub_old", status: "cancelled" },
-      { id: "row_live", owner_id: "owner_1", organization_id: ORG, plan_key: "company_business", provider_subscription_id: "sub_live", status: "active" },
-    ]);
-    expect(await upsertSubscription(ORG_SUB)).toBe("ok");
-    // The write time is the one field a redelivery may move (it did, whenever
-    // the two upserts fell in different milliseconds).
-    const stored = () => JSON.stringify(world.rows.map((r) => ({ ...r, updated_at: null })));
-    const snapshot = stored();
-    world.calls.length = 0;
-    expect(await upsertSubscription(ORG_SUB)).toBe("ok");
-    expect(world.calls.filter((c) => c.op === "update")).toHaveLength(0);
-    expect(stored()).toBe(snapshot);
+    // The store stamps `updated_at` from the clock: frozen, so the snapshot
+    // compares every column and cannot differ by a millisecond.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-10T00:00:00.000Z") });
+    try {
+      const world = planSlotWorld([
+        { id: "row_old_start", owner_id: "owner_1", organization_id: ORG, plan_key: "company_start", provider_subscription_id: "sub_old", status: "cancelled" },
+        { id: "row_live", owner_id: "owner_1", organization_id: ORG, plan_key: "company_business", provider_subscription_id: "sub_live", status: "active" },
+      ]);
+      expect(await upsertSubscription(ORG_SUB)).toBe("ok");
+      const snapshot = JSON.stringify(world.rows);
+      expect(snapshot).toContain('"updated_at":"2026-12-10T00:00:00.000Z"');
+      world.calls.length = 0;
+      expect(await upsertSubscription(ORG_SUB)).toBe("ok");
+      expect(world.calls.filter((c) => c.op === "update")).toHaveLength(0);
+      expect(JSON.stringify(world.rows)).toBe(snapshot);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("a plan change onto a slot held by ANOTHER LIVE subscription is still refused (conflict-live-subscription, nothing re-keyed)", async () => {

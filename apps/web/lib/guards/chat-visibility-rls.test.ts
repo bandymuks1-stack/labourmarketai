@@ -562,6 +562,13 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       // is the server-resolved billing subject. Writes nothing; no chat table.
       "lib/billing/dispute-state.ts",
       "lib/billing/effective-entitlements.ts",
+      // 2026-12-10 (owner decision 2026-12-09, no new limit for existing
+      // organizations): READ-ONLY, one column (organizations.created_at) of
+      // the ONE organization the caller's employer gate proved. Service role
+      // because a governance member without an engagement row cannot see the
+      // row, and "cannot see" must not become "exempt". Returns
+      // existing|new|unknown; writes nothing; touches no chat table.
+      "lib/billing/existing-organization.ts",
       // 2026-12-09 (OI-188): the checkout route's Paid Services Terms
       // acceptance writer — billing_paid_terms_acceptances only, insert-only,
       // service role is the only write path. No chat table, nothing outbound.
@@ -577,9 +584,12 @@ describe("chat visibility — no service-role bypass in user-facing chat paths",
       // Runs only with BILLING_PERSON_ENABLED on (off). No chat table.
       "lib/billing/person-ai-allowance.ts",
       "lib/billing/plan-caps-gate.ts",
-      // 2026-12-10: which Stripe customer the portal may open. READ-ONLY over
-      // billing_subscriptions, behind the caller's own proven manage-billing
-      // membership. No chat table, nothing outbound.
+      // 2026-12-10 (cancel self-service): READ-ONLY billing_subscriptions,
+      // because their RLS shows a row only to the PAYER and any billing
+      // manager must reach the organization's subscription. The organization
+      // is the server-resolved billing subject; every subscription on the
+      // customer is re-checked against the caller's manage-billing authority.
+      // Writes nothing; touches no chat table.
       "lib/billing/portal-customer.ts",
       "lib/billing/reconcile.ts",
       // 2026-12-09 (owner decision, SELLER_AND_VAT): the sale-record store.

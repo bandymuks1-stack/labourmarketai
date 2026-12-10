@@ -2670,6 +2670,7 @@
     "open": "Atvērt Waze"
   },
   "accountBilling": {
+    "ordersClosed": "Jauni maksas pasūtījumi un plāna maiņa vēl nav atvērta: maksas pakalpojumu noteikumi vēl nav publicēti. Nekas netiek iekasēts.",
     "invoices": {
       "title": "Rēķini",
       "billingOff": "Rēķini netiek rādīti, kamēr šai organizācijai ir izslēgti maksājumi.",

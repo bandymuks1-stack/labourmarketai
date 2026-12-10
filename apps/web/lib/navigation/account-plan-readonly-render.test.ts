@@ -18,6 +18,7 @@ import type { OpenNeedsUsageView } from "@/lib/billing/open-needs-usage";
 
 const state = vi.hoisted(() => ({
   locale: "en",
+  ordersOpen: true,
   ent: {
     effectivePlanKey: "free_organization",
     source: "free",
@@ -58,14 +59,20 @@ vi.mock("next-intl/server", () => ({
 vi.mock("@/lib/billing/config", () => ({
   getBillingConfig: () => ({ state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" }),
   getBillingConfigFor: () => ({ state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" }),
+  getPortalBillingConfig: () => ({ state: "stripe_live", testMode: false }),
   billingTrialEnabled: () => true,
   billingStripeTaxEnabled: () => false,
+}));
+vi.mock("@/lib/legal/paid-terms", async (original) => ({
+  ...(await original<typeof import("@/lib/legal/paid-terms")>()),
+  paidOrdersOpen: () => state.ordersOpen,
 }));
 vi.mock("@/lib/billing/effective-entitlements", () => ({
   getEffectiveEntitlements: vi.fn(async () => state.ent),
 }));
 vi.mock("@/lib/billing/portal-customer", () => ({
   findOrganizationPortalCustomer: vi.fn(async () => ({ status: "absent" })),
+  findPayerPortalCustomer: vi.fn(async () => ({ status: "absent" })),
   portalCustomerAccess: vi.fn(async () => "allowed"),
 }));
 vi.mock("@/lib/billing/customer-store", () => ({
@@ -91,6 +98,7 @@ async function render(readOnly: boolean, openNeedsUsage: OpenNeedsUsageView | nu
 
 beforeEach(() => {
   state.locale = "en";
+  state.ordersOpen = true;
   state.ent = { ...state.ent, source: "free", effectivePlanKey: "free_organization", subscriptionStatus: null, active: false };
 });
 
@@ -165,6 +173,13 @@ describe("the org-scoped plan view names the plan the gate applies", () => {
     expect(html).not.toContain('data-testid="account-billing-open-needs-usage"');
     expect(html).toContain(at(catalog("en"), "accountBilling.none") as string);
     expect(html).toContain('data-testid="account-billing-order"');
+  });
+
+  it("a LIVE account shows no order control while the paid terms are a draft (OI-192)", async () => {
+    state.ordersOpen = false;
+    const html = await render(false, AT_LIMIT);
+    expect(html).toContain(at(catalog("en"), "accountBilling.none") as string);
+    expect(html).not.toContain('data-testid="account-billing-order"');
   });
 
   it("a subscribed organization keeps the subscription view, its plan by localized name in every active locale", async () => {

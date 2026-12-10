@@ -5,7 +5,8 @@ import { isSuperadmin } from "@/lib/auth/superadmin";
 import { getBillingConfig } from "@/lib/billing/config";
 import { getBillingProvider } from "@/lib/billing/provider";
 import { testPriceIdFor } from "@/lib/billing/prices";
-import { ORGANIZATION_PLAN_KEY } from "@/lib/billing/plans";
+import { ORGANIZATION_PLAN_KEY, PAID_ORGANIZATION_PLAN_KEYS } from "@/lib/billing/plans";
+import { paidOrganizationPlanDbSlug } from "@/lib/billing/plan-change-core";
 import { getPlans } from "@/lib/marketing/plans";
 import { mapStripeStatus } from "@/lib/billing/webhook-core";
 import { isOneTimePurchaseId } from "@/lib/billing/purchase-kind-core";
@@ -14,6 +15,7 @@ import {
   summarizeAnomalies,
   type Anomaly,
   type CheckoutOperationRecord,
+  type ExpectedPlanPrice,
   type LocalCustomerRecord,
   type LocalSubscriptionRecord,
   type ProviderSubscriptionRecord,
@@ -59,6 +61,8 @@ export interface ReconciliationReport {
     readonly priceId: string | null;
     readonly unitAmountCents: number | null;
     readonly currency: "eur";
+    /** Every paid organization plan's own figures (START, BUSINESS, PREMIUM). */
+    readonly byPlan: Readonly<Record<string, ExpectedPlanPrice>>;
   };
   readonly counts: {
     readonly subscriptions: number;
@@ -102,15 +106,24 @@ export async function runBillingReconciliation(): Promise<ReconciliationReport> 
     cfg.state === "stripe_live" ? "live" : cfg.state === "stripe_test" ? "test" : "inactive";
   const ranAt = new Date().toISOString();
 
-  // The approved figure lives ONLY in plans.price_eur_monthly ("business" row
-  // renders as Organization); the price id ONLY in the env slot.
+  // The approved figures live ONLY in plans.price_eur_monthly, the price ids
+  // ONLY in the env slots: each subscription is judged by its OWN plan's.
   const plans = await getPlans();
-  const business = plans?.find((p) => p.slug === "business") ?? null;
+  const byPlan: Record<string, ExpectedPlanPrice> = {};
+  for (const planKey of PAID_ORGANIZATION_PLAN_KEYS) {
+    const dbSlug = paidOrganizationPlanDbSlug(planKey);
+    const price = plans?.find((p) => p.slug === dbSlug)?.price_eur_monthly ?? null;
+    byPlan[planKey] = {
+      priceId: testPriceIdFor(planKey),
+      unitAmountCents: price !== null ? Math.round(price * 100) : null,
+    };
+  }
   const expected = {
     planKey: ORGANIZATION_PLAN_KEY,
     priceId: testPriceIdFor(ORGANIZATION_PLAN_KEY),
-    unitAmountCents: business?.price_eur_monthly != null ? Math.round(business.price_eur_monthly * 100) : null,
+    unitAmountCents: byPlan[ORGANIZATION_PLAN_KEY].unitAmountCents,
     currency: "eur" as const,
+    byPlan,
   };
 
   const empty: ReconciliationReport = {
@@ -176,7 +189,8 @@ export async function runBillingReconciliation(): Promise<ReconciliationReport> 
   const custRows = ((custRes.data ?? []) as any[]);
   truncated = truncated || custRows.length > LIMIT;
   const customers: LocalCustomerRecord[] = custRows.slice(0, LIMIT).map((r) => ({
-    ownerId: String(r.owner_id),
+    // An organization's own customer has no owning person (OI-197 step 7).
+    ownerId: r.owner_id ? String(r.owner_id) : `organization-customer:${r.provider_customer_id}`,
     providerCustomerId: String(r.provider_customer_id),
     testMode: r.test_mode === true,
   }));
@@ -275,6 +289,7 @@ export async function runBillingReconciliation(): Promise<ReconciliationReport> 
     expectedPriceId: expected.priceId,
     expectedUnitAmountCents: expected.unitAmountCents,
     expectedCurrency: expected.currency,
+    expectedByPlan: byPlan,
     liveMode: mode === "live",
     now: new Date(),
   });

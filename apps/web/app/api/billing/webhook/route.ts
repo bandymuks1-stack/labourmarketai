@@ -39,6 +39,7 @@ import {
   completeCheckoutOperationBySession,
   expireCheckoutOperationBySession,
 } from "@/lib/billing/checkout-operations-store";
+import { settleIncompleteSubscription } from "@/lib/billing/settle-incomplete-subscription";
 import { isDisputeEventType, linkDisputeCustomer } from "@/lib/billing/dispute-link";
 import { billingNoticeFor } from "@/lib/billing/billing-notice-core";
 import { sendBillingNotice } from "@/lib/billing/billing-notices";
@@ -188,6 +189,8 @@ export async function POST(req: Request) {
   let funnelTrialStarted = false;
   // S1: a second paid organization subscription linked → operator review.
   let reviewNote: string | null = null;
+  // The subscription this event is about, when it may carry a paid state.
+  let settleId: string | null = null;
   try {
     if (event.type === "checkout.session.completed") {
       // Organization pilot pass (retired offer, FN-7.6): nothing sells it any
@@ -219,6 +222,7 @@ export async function POST(req: Request) {
       });
       if (linked) {
         result = linked.result;
+        settleId = linked.providerSubscriptionId;
         funnelSubscriptionStarted = true;
         if (linked.review) reviewNote = linked.review;
         // Bookkeeping: the server-side checkout operation behind this session
@@ -242,6 +246,7 @@ export async function POST(req: Request) {
         deleted: event.type === "customer.subscription.deleted",
       });
       if (applied !== null) result = applied;
+      if (typeof event.object.id === "string") settleId = event.object.id;
       if (isTrialStart(event.type, event.object)) funnelTrialStarted = true;
     } else if (
       event.type === "invoice.paid" ||
@@ -256,6 +261,7 @@ export async function POST(req: Request) {
         id: event.id,
         created,
       });
+      if (event.type !== "invoice.payment_failed") settleId = inv.providerSubscriptionId;
       // Count the payment ONCE per invoice (invoice.paid only — Stripe also
       // sends invoice.payment_succeeded for the same invoice) and only when
       // money actually moved (a zero-amount trial invoice is not a payment).
@@ -269,6 +275,12 @@ export async function POST(req: Request) {
       // rows of that customer (only rows that exist; no subscription state).
       const verified = await applyTaxIdUpdate(event, provider);
       if (verified === "error") result = "tax-evidence-error";
+    }
+
+    // Delivery order never decides whether a paying customer is served: a row
+    // still `incomplete` here takes its state from Stripe's own object.
+    if (settleId && (result === "ok" || result === "stale-event")) {
+      if ((await settleIncompleteSubscription(settleId, event.id)) === "retry") result = "settle-retry";
     }
 
     // Stripe Tax evidence (owner order 2026-10-23) — only while the switch is
