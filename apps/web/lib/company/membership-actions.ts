@@ -6,6 +6,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { PERSONAL_WORKSPACE_ID } from "@/lib/company/organization-switch";
+import { gatePlanCap } from "@/lib/billing/plan-caps-gate";
+import { planCapRefusal, type PlanCapRefusal } from "@/lib/billing/plan-caps-core";
 import {
   MEMBERSHIP_ROLES,
   acceptMembership,
@@ -14,6 +16,7 @@ import {
   declineMembership,
   inviteMembership,
   leaveOrganization,
+  listMyMembershipInvitations,
   revokeMembership,
   setMembershipInvitationManager,
   type MembershipCommandOutcome,
@@ -52,7 +55,9 @@ export type MembershipActionState =
         | MembershipCommandOutcome
         | "error";
       message?: string;
-    };
+    }
+  /** The organization's plan has no seat left (FN-7.15). Nothing was written. */
+  | ({ ok: false } & PlanCapRefusal);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function asAny(supabase: SupabaseClient): any {
@@ -128,6 +133,18 @@ export async function inviteMembershipAction(
   const orgId = await activeOrganizationId();
   if (!orgId) return { ok: false, code: "no_workspace" };
 
+  // FN-7.15: a pending invitation holds a seat, so the plan's user cap is
+  // checked BEFORE the invitation is written (active + invited < cap).
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, code: "no_workspace" };
+  const seat = await gatePlanCap({ supabase, userId: user.id, organizationId: orgId }, "organization_users", {
+    memberStage: "invite",
+  });
+  if (!seat.allowed) return { ok: false, ...planCapRefusal(seat) };
+
   const r = await inviteMembership(orgId, email, role);
   const state = mapResult(r);
   if (state.ok) revalidatePath("/", "layout");
@@ -140,6 +157,30 @@ export async function acceptMembershipAction(
 ): Promise<MembershipActionState> {
   const membershipId = String(formData.get("membershipId") ?? "").trim();
   if (membershipId === "") return { ok: false, code: "invalid" };
+
+  // FN-7.15: accepting turns a held seat into an active one. An organization
+  // that moved to a smaller plan after inviting (a downgrade) keeps everyone
+  // already active; only this NEW activation is refused while active >= cap.
+  // The organization is the one the caller's OWN invitation names — an id the
+  // caller cannot choose (the invitations read returns only rows addressed to
+  // them). Not found here = the accept command answers it as before.
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (user) {
+    const mine = await listMyMembershipInvitations();
+    const invitation = mine.kind === "ok" ? mine.invitations.find((i) => i.membershipId === membershipId) : undefined;
+    if (invitation) {
+      const seat = await gatePlanCap(
+        { supabase, userId: user.id, organizationId: invitation.organizationId },
+        "organization_users",
+        { memberStage: "accept", countWithServiceRole: true },
+      );
+      if (!seat.allowed) return { ok: false, ...planCapRefusal(seat) };
+    }
+  }
+
   const state = mapResult(await acceptMembership(membershipId));
   if (state.ok) revalidatePath("/", "layout");
   return state;

@@ -69,11 +69,6 @@ export function billingTrialEnabled(): boolean {
   return env.BILLING_TRIAL_ENABLED === "true";
 }
 
-/** Server-only: whether the organization pilot pass (1 € → the plan for the pilot period) is on. */
-export function billingPilotPassEnabled(): boolean {
-  return env.BILLING_PILOT_PASS_ENABLED === "true";
-}
-
 /**
  * Server-only: whether Stripe Tax evidence is switched on (owner order
  * 2026-10-23, default OFF). On = the webhook records the tax evidence and the

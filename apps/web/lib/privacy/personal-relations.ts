@@ -249,6 +249,17 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
   { table: "invitation_acceptances", key: "profile_id" },
   { table: "matches", key: "worker_id" },
   { table: "agency_candidate_offers", key: "worker_id" },
+  // 20261209233000: this person proposed by an agency on a company offer for
+  // an open need (an agency's roster worker) — theirs to see. The table is
+  // RPC-only (no grant), so it is read through the person's own function,
+  // which derives the subject from auth.uid() and never names the client.
+  {
+    table: "team_demand_offer_candidates",
+    key: "worker_id",
+    rpc: "list_my_offer_candidacies_v1",
+    rlsNote:
+      "Each time an agency whose roster you are on proposed you, without your name, for a company's need: the agency, the role, the status and the dates. The client company is not named here. Until the read function is applied in production this relation is listed as unavailable.",
+  },
   // Requests to disclose THIS person's contact details — theirs above all.
   { table: "contact_disclosure_requests", key: "worker_id" },
   { table: "market_intelligence_insight_queries", key: "profile_id" },
@@ -292,6 +303,21 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
   },
   { table: "experience_responses", key: "profile_id", column: "author_profile_id" },
   { table: "organization_people", key: "profile_id", column: "linked_profile_id" },
+  // The person's own act of claiming a former employer's record: that they
+  // opened a one-time link, and what the organization answered. Exported
+  // keyed on the redeemer; `created_by` / `decided_by` are the organization's
+  // actors, not subjects, and are not granted to the reader at all.
+  {
+    table: "organization_person_history_claims",
+    key: "profile_id",
+    column: "redeemed_by_profile_id",
+    // Exactly the columns granted to a signed-in reader: the organization's
+    // actors (created_by, decided_by) and its roster row id are not theirs.
+    selectColumns: [
+      "id", "organization_id", "status", "created_at", "expires_at",
+      "redeemed_by_profile_id", "redeemed_at", "decided_at", "revoked_at",
+    ],
+  },
   { table: "organization_evidence_records", key: "organization_person_id" },
   { table: "organization_evidence_events", key: "organization_evidence_record_id" },
   { table: "candidate_drafts", key: "profile_id", column: "linked_profile_id" },
@@ -392,6 +418,18 @@ export const EXPORTED_RELATIONS: readonly ExportedRelation[] = [
     orderColumn: "provider_object_id",
     rlsNote:
       "Payments made for an organization you are no longer an active member of are not shown here; the payment records are kept for accounting.",
+  },
+  // Paid Services Terms acceptances the person gave (OI-188, 2026-12-09);
+  // read under RLS: an organization order's row while an active member of
+  // that organization, a person's own (profile-subject) row always (OI-193).
+  // Contract evidence: kept after the person leaves.
+  {
+    table: "billing_paid_terms_acceptances",
+    key: "profile_id",
+    column: "user_id",
+    orderColumn: "accepted_at",
+    rlsNote:
+      "Terms you accepted for an organization you are no longer an active member of are not shown here; the acceptance record is kept as evidence of the contract.",
   },
   { table: "lmc_transactions", key: "profile_id", column: "actor_profile_id" },
 

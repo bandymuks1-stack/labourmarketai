@@ -2742,6 +2742,102 @@ export async function emitHistoryLinkOfferedNotification(
   }
 }
 
+/**
+ * HISTORY LINK ENDED / WITHDRAWN (owner decision 2026-12-09 #1): when a link
+ * between an organization's roster record and a person ends, the other side
+ * is told.
+ *
+ *  - ENDED: the organization withdrew an offer, or a link the person never
+ *    confirmed. RECIPIENT: the person the row named. Never the acting manager.
+ *  - WITHDRAWN: the person withdrew a link they had confirmed. RECIPIENTS: the
+ *    organization's active managers (the roles `manages_organization` reads),
+ *    never the person who acted.
+ *
+ * Neither carries a name, hours or a reason: only that a link ended, and a
+ * door to where it is seen under the recipient's own access.
+ */
+export interface HistoryLinkEndedFacts {
+  /** `organization_people.id` - the roster record. */
+  readonly personId: string;
+  /** The person the row named. */
+  readonly profileId: string;
+  /** auth.uid() of the manager who ended it. */
+  readonly actorProfileId: string;
+  readonly organizationId: string | null;
+}
+
+export async function emitHistoryLinkEndedNotification(
+  facts: HistoryLinkEndedFacts,
+): Promise<NotificationEmitResult> {
+  try {
+    if (facts.profileId === facts.actorProfileId) {
+      return { delivered: false, reason: "self_action" };
+    }
+    const admin = createAdminClient();
+    const d = await deliverDetailed(admin, {
+      recipientProfileId: facts.profileId,
+      eventType: "history_link_ended",
+      entityType: "organization_person",
+      entityId: facts.personId,
+    });
+    return resultFromOutcome(d.outcome, d.email?.kind ?? null);
+  } catch (err) {
+    return undeliveredResult(
+      "history_link_ended",
+      "threw",
+      err instanceof Error ? err.message.slice(0, 200) : undefined,
+    );
+  }
+}
+
+export interface HistoryLinkWithdrawnFacts {
+  /** `organization_people.id` - the roster record. */
+  readonly personId: string;
+  readonly organizationId: string;
+  /** auth.uid() of the person who withdrew. */
+  readonly actorProfileId: string;
+}
+
+/** The membership roles `manages_organization` accepts. */
+const ORGANIZATION_MANAGER_ROLES = ["owner", "admin", "manager", "external_manager"] as const;
+
+export async function emitHistoryLinkWithdrawnNotification(
+  facts: HistoryLinkWithdrawnFacts,
+): Promise<void> {
+  try {
+    const admin = createAdminClient();
+    const { data: members } = await asWorkflowClient(admin)
+      .from("company_memberships")
+      .select("profile_id")
+      .eq("organization_id", facts.organizationId)
+      .eq("status", "active")
+      .in("role", [...ORGANIZATION_MANAGER_ROLES]);
+    const recipients = new Set<string>();
+    for (const raw of (members ?? []) as { profile_id?: string }[]) {
+      if (raw.profile_id && raw.profile_id !== facts.actorProfileId) recipients.add(raw.profile_id);
+    }
+    if (recipients.size === 0) {
+      notDelivered("history_link_withdrawn", "recipient_unresolved");
+      return;
+    }
+    for (const recipientProfileId of recipients) {
+      await deliver(admin, {
+        recipientProfileId,
+        eventType: "history_link_withdrawn",
+        entityType: "organization_person",
+        entityId: facts.personId,
+        metadata: { organizationId: facts.organizationId },
+      });
+    }
+  } catch (err) {
+    notDelivered(
+      "history_link_withdrawn",
+      "threw",
+      err instanceof Error ? err.message.slice(0, 200) : undefined,
+    );
+  }
+}
+
 /* ═════════════════════════════════════════════════════════════════════════
  * JOB ALERTS (stream N, 2026-10-01) — a REAL active job that fits what the
  * worker said they want reaches them in the bell, once.

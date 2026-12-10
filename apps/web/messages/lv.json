@@ -412,7 +412,9 @@
         "event_candidate_offer_received": "Aģentūra piedāvāja kandidātu jūsu vajadzībai",
         "event_candidate_offer_answered": "Uz jūsu piedāvāto kandidātu ir atbildēts",
         "event_candidate_offer_answered_accepted": "Jūsu piedāvātais kandidāts ir pieņemts",
-        "event_candidate_offer_answered_declined": "Jūsu piedāvātais kandidāts ir noraidīts"
+        "event_candidate_offer_answered_declined": "Jūsu piedāvātais kandidāts ir noraidīts",
+        "event_history_link_ended": "Organizācija atsauca piedāvājumu pārņemt jūsu ierakstīto darbu",
+        "event_history_link_withdrawn": "Cilvēks noņēma jūsu organizācijas ierakstus no savas darba vēstures"
       },
       "email": {
         "open": "Atvērt LabourMarket.ai:",
@@ -1008,8 +1010,8 @@
     "eyebrow": "Cenas",
     "faq": [
       {
-        "q": "Kāpēc pašlaik tikai viens maksas plāns?",
-        "a": "Katra organizācija — darba devējs, personāla nodrošinātājs, darbuzņēmējs vai mācību iestāde — saņem to pašu produktu. Atšķiras tikai mērogs: 1 aktīva pozīcija bez maksas, bet par 95 €/mēn. — bez noteikta aktīvo pozīciju ierobežojuma."
+        "q": "Ar ko plāni atšķiras?",
+        "a": "Katra organizācija — darba devējs, personāla nodrošinātājs, darbuzņēmējs vai mācību iestāde — saņem to pašu produktu. Plāni atšķiras pēc mēroga: bezmaksas plāns ir darba sākšanai; START (95 €/mēn.) nav noteikta aktīvo pozīciju ierobežojuma; BUSINESS (495 €/mēn.) dod lielāku mērogu; PREMIUM (995 €/mēn.) dod lielāko mērogu un prioritāru atbalstu. Ko ietver katrs plāns, parādīts tā kartītē. Aģentūras rīki darbinieku piedāvāšanai saviem klientiem ir iekļauti katrā plānā, arī bezmaksas plānā, bez klientu skaita ierobežojuma."
       },
       {
         "q": "Vai bezmaksas līmenis paliks bezmaksas?",
@@ -1021,7 +1023,7 @@
       },
       {
         "q": "Vai aktīvajām pozīcijām ir ierobežojums?",
-        "a": "Bezmaksas plānā ir 1 aktīva pozīcija. Plānam „START” nav noteikta aktīvo pozīciju ierobežojuma. Joprojām darbojas ierastā aizsardzība pret ļaunprātīgu izmantošanu, piemēram, pieprasījumu biežuma ierobežojumi."
+        "a": "Bezmaksas plānā ir 1 aktīva pozīcija. Plāniem START, BUSINESS un PREMIUM nav noteikta aktīvo pozīciju ierobežojuma. Joprojām darbojas ierastā aizsardzība pret ļaunprātīgu izmantošanu, piemēram, pieprasījumu biežuma ierobežojumi."
       }
     ],
     "faqTitle": "Biežāk uzdotie jautājumi par cenām",
@@ -1045,7 +1047,9 @@
           "Bez noteikta aktīvo pozīciju ierobežojuma",
           "Viss no bezmaksas plāna — darbības mērogā",
           "Jebkura veida organizācijai",
-          "Projektu vadība, atskaites un CSV eksports"
+          "5 lietotāji, 10 atvērti projekti, līdz 50 cilvēkiem",
+          "5 GB failiem",
+          "Atbalsts e-pastā, līdz 30 minūtēm mēnesī"
         ]
       },
       "enterprise": {
@@ -1066,6 +1070,28 @@
           "Atbilstības īsais saraksts un saziņa ar kandidātiem",
           "Rezervācijas, projekti, norādījumi",
           "Darba apstiprināšana no darba devēja puses"
+        ]
+      },
+      "org_business": {
+        "name": "BUSINESS",
+        "tagline": "Augošiem uzņēmumiem un aģentūrām, kas strādā klientiem",
+        "features": [
+          "Nav fiksēta aktīvo pozīciju limita",
+          "Viss, kas plānā START, lielākā mērogā",
+          "25 lietotāji, 100 atvērti projekti, līdz 500 cilvēkiem",
+          "50 GB failiem",
+          "Atbalsts: 2,5 stundas mēnesī, ieskaitot ieviešanu"
+        ]
+      },
+      "org_premium": {
+        "name": "PREMIUM",
+        "tagline": "Lieliem uzņēmumiem un aģentūrām, kas platformu lieto katru dienu",
+        "features": [
+          "Nav fiksēta aktīvo pozīciju limita",
+          "Viss, kas plānā BUSINESS, lielākajā mērogā",
+          "100 lietotāji, 1000 atvērti projekti, līdz 2000 cilvēkiem",
+          "150 GB failiem",
+          "Prioritārs atbalsts: 3 stundas mēnesī ar norīkotu kontaktpersonu; jūsu pieprasījumi tiek izskatīti pirms parastajiem"
         ]
       }
     },
@@ -2644,6 +2670,33 @@
     "open": "Atvērt Waze"
   },
   "accountBilling": {
+    "invoices": {
+      "title": "Rēķini",
+      "billingOff": "Rēķini netiek rādīti, kamēr šai organizācijai ir izslēgti maksājumi.",
+      "noCustomer": "Šai organizācijai nav piesaistīts neviens maksājumu konts.",
+      "unknown": "Pašlaik neizdevās saņemt rēķinus no maksājumu pakalpojumu sniedzēja. Tas nenozīmē, ka rēķinu nav. Vēlāk mēģiniet vēlreiz.",
+      "empty": "Piesaistītajos maksājumu kontos šīs organizācijas rēķini netika atrasti.",
+      "incomplete": "Saraksts var būt nepilnīgs. Neizdevās saņemt visus rēķinus.",
+      "number": "Rēķina numurs",
+      "noNumber": "Rēķins bez numura",
+      "date": "Datums",
+      "period": "Periods",
+      "oneTime": "Vienreizējs maksājums",
+      "excludingVat": "Summa bez PVN",
+      "vat": "PVN",
+      "total": "Kopā",
+      "notReported": "nav norādīts",
+      "view": "Skatīt rēķinu",
+      "pdf": "Lejupielādēt PDF",
+      "opensStripe": "atver Stripe jaunā cilnē",
+      "status": {
+        "paid": "Apmaksāts",
+        "open": "Gaida apmaksu",
+        "void": "Anulēts",
+        "uncollectible": "Neatgūstams"
+      },
+      "coverage": "Tiek rādīti tikai piesaistīto maksājumu kontu rēķini. Ja maksātājs ir mainījies, daļa agrāko rēķinu var nebūt pieejama."
+    },
     "tax": {
       "lastPayment": "[EN] VAT on the last payment",
       "total": "[EN] total",
@@ -2657,6 +2710,18 @@
         "unknown": "[EN] check result not received"
       },
       "invoice": "[EN] Open invoice"
+    },
+    "change": {
+      "title": "Mainīt plānu",
+      "upgrade": "Pāriet uz {plan}",
+      "downgrade": "Pāriet uz {plan} perioda beigās",
+      "working": "Mainām…",
+      "error": "Plānu neizdevās mainīt",
+      "note": "Lielāks plāns stājas spēkā uzreiz; Stripe proporcionālo starpību par atlikušo periodu pievieno nākamajam rēķinam. Mazāks plāns stājas spēkā apmaksātā perioda beigās. Nekas no ierakstītā netiek dzēsts.",
+      "doneNow": "Plāns ir mainīts. Tas šeit parādīsies, kad maksājumu pakalpojumu sniedzējs to apstiprinās.",
+      "donePeriodEnd": "Izmaiņas ir ieplānotas pašreizējā perioda beigās.",
+      "keep": "Palikt plānā {plan} (atceļ ieplānoto pāreju uz mazāku plānu)",
+      "kept": "Ieplānotās izmaiņas ir atceltas. Pašreizējais plāns turpinās."
     }
   },
   "structuredDemand": {
@@ -4595,7 +4660,8 @@
       "teamOfferThreadFailed": "Šo saraksti nevar atvērt.",
       "whatChangedIntro": "{count, plural, zero {Lūk, # ķēdes no jūsu nesenā darba: ko izdarījāt, kas mainījās, ko tas atvēra.} one {Lūk, # ķēde no jūsu nesenā darba: ko izdarījāt, kas mainījās, ko tas atvēra.} other {Lūk, # ķēdes no jūsu nesenā darba: ko izdarījāt, kas mainījās, ko tas atvēra.}}",
       "whatChangedNone": "Pēdējās 14 dienās no jūsu darba nekas jauns neradās. Kad ierakstīsiet darbu un to apstiprinās, parādīšu, ko tas mainīja.",
-      "whatChangedUnavailable": "Pašlaik neizdevās pārbaudīt, kas mainījās. Jūsu ieraksti ir drošībā — mēģiniet pēc brīža vai atveriet žurnālu."
+      "whatChangedUnavailable": "Pašlaik neizdevās pārbaudīt, kas mainījās. Jūsu ieraksti ir drošībā — mēģiniet pēc brīža vai atveriet žurnālu.",
+      "agencyClientOpenNeed": "pasūtītājs, kurš izvēlējās jūsu kandidātu atvērtā vajadzībā"
     },
     "worklog": {
       "understood": "[EN] Here's what I understood — save it?",
@@ -5872,7 +5938,7 @@
       "not_found": "[EN] That document was not found.",
       "limit_reached": "[EN] The document list limit was reached.",
       "version_limit_reached": "[EN] This document reached its version limit.",
-      "storage_quota_exceeded": "Jūsu organizācijas krātuves limits (2 GB) ir sasniegts. Izdzēsiet vecus failus vai sazinieties ar atbalstu, pirms augšupielādējat vairāk.",
+      "storage_quota_exceeded": "Jūsu organizācijas failu krātuves limits ir izsmelts, tāpēc šis fails netika augšupielādēts. Nekas no jau saglabātā netika dzēsts. Izdzēsiet vecus failus vai izvēlieties lielāku plānu.",
       "path_mismatch": "[EN] The upload could not be verified — nothing was saved. Please try again.",
       "file_too_large": "[EN] The file is larger than 5 MB — nothing was saved.",
       "unsupported_type": "[EN] This file type is not supported — use PDF, Word or a photo.",
@@ -8599,5 +8665,87 @@
       "signupUnknownDefinition": "NEZINĀMS: atbildē norādīta nezināma signup_completed definīcija",
       "signupArrivalsLegacy": "Vecais lasītājs: neapstrādāti signup_completed notikumi (ierašanās sākotnējā iestatīšanā, ieskaitot atkārtojumus), nevis pabeigtas reģistrācijas"
     }
+  },
+  "organizationRoster": {
+    "historyClaim": {
+      "title": "Vēstures saites bijušajiem darbiniekiem",
+      "intro": "Cilvēks, kurš šeit vairs nestrādā, var pārņemt par viņu ierakstīto darbu. Ievadiet e-pasta adresi, ko viņš lieto: saite darbojas tikai šai adresei. Jūs apstiprināt, kurš to atvēra, un cilvēks pieņem ierakstus savā profilā.",
+      "none": "[EN] No history links are open.",
+      "unavailable": "[EN] The history links could not be loaded. Try again.",
+      "waiting": "[EN] Waiting for your answer",
+      "open": "[EN] Link handed out",
+      "openHint": "[EN] Nobody has opened this link yet.",
+      "came": "[EN] {name} ({email}) opened the link and says this record is theirs.",
+      "approve": "[EN] Yes, this is the same person",
+      "reject": "[EN] No, this is somebody else",
+      "revoke": "[EN] Take the link back",
+      "noteLabel": "[EN] Note (optional)",
+      "notePlaceholder": "[EN] How you recognised them",
+      "approved": "[EN] Offered to them. They now accept or refuse it on their own profile.",
+      "rejected": "[EN] Rejected. Nothing changed on the record.",
+      "revoked": "[EN] The link no longer works.",
+      "expires": "[EN] Valid until {date}.",
+      "offer": "Dot vēstures saiti",
+      "offering": "[EN] Preparing…",
+      "created": "Saite gatava. Nosūtiet to uz šo adresi.",
+      "linkLabel": "[EN] One-time history link",
+      "onceOnly": "[EN] It is shown once and works once.",
+      "unlink": {
+        "open": "Atsaukt piedāvājumu",
+        "reasonLabel": "[EN] Reason",
+        "reasonPlaceholder": "[EN] Why this link is wrong",
+        "confirm": "Atsaukt",
+        "cancel": "[EN] Cancel",
+        "done": "Atsaukts. Cilvēks tiks informēts.",
+        "note": "Cilvēka pieņemtie ieraksti paliek viņa vēsturē. Atsaukt var tikai vēl nepieņemtu piedāvājumu.",
+        "reasonRequired": "[EN] Please give a reason.",
+        "notLinked": "[EN] This person is not linked.",
+        "personConfirmed": "Cilvēks šos ierakstus ir pieņēmis. Tie ir daļa no viņa darba vēstures, un noņemt tos var tikai viņš."
+      },
+      "errors": {
+        "auth": "[EN] Please sign in again.",
+        "invalid": "[EN] Something was wrong with the request.",
+        "notFound": "[EN] Not found.",
+        "notAwaitingDecision": "[EN] This link is not waiting for an answer.",
+        "cannotDecideOwn": "[EN] You cannot answer your own link.",
+        "noLongerPossible": "[EN] This is no longer possible. Check the record.",
+        "alreadyOnRoster": "[EN] That person is already on this list.",
+        "notLive": "[EN] This link is no longer open.",
+        "needsMigration": "[EN] This function is not available yet.",
+        "error": "[EN] It did not work. Try again.",
+        "alreadyLinked": "[EN] This record is already linked.",
+        "awaitingDecision": "[EN] Somebody has already opened the previous link. Answer them first.",
+        "rateLimited": "[EN] Too many links for today. Try again tomorrow.",
+        "invalidEmail": "Ievadiet derīgu e-pasta adresi."
+      },
+      "recipientLabel": "Viņa e-pasta adrese"
+    }
+  },
+  "historyClaim": {
+    "title": "Darba vēsture no organizācijas",
+    "organization": "{name} ir ieraksti par jūsu tur paveikto darbu.",
+    "explain": "Ja turpināsiet un organizācija apstiprinās, ka tas esat jūs, šie ieraksti parādīsies jūsu profilā. Vai tos pieņemt, izlemjat jūs. Pieņemti tie kļūst par daļu no jūsu darba vēstures, un noņemt tos varat tikai jūs. Piekļuvi citiem organizācijas datiem jūs nesaņemat.",
+    "disclosure": "{name} redzēs jūsu vārdu un e-pasta adresi, lai apstiprinātu, ka tas esat jūs.",
+    "redeem": "Tas esmu es",
+    "redeeming": "[EN] Sending…",
+    "redeemedTitle": "Nosūtīts organizācijai",
+    "redeemedHint": "Organizācija apstiprinās, ka tas esat jūs. Tad ieraksti parādīsies jūsu profilā, kur tos pieņemsiet vai noraidīsiet.",
+    "waitingForOrganization": "Organizācija pārbauda, vai tas esat jūs.",
+    "rejectedByOrganization": "Organizācija neapstiprināja, ka tas esat jūs. Ja tā ir kļūda, sazinieties ar to tieši.",
+    "unavailable": "Šī saite vairs nedarbojas. Tā, iespējams, jau izmantota, atsaukta vai beigusies.",
+    "unnamedOrganization": "Organizācija",
+    "errors": {
+      "auth": "[EN] Please sign in again.",
+      "unavailable": "[EN] This link does not work any more.",
+      "emailNotVerified": "[EN] Confirm your e-mail address first, then open this link again.",
+      "creatorCannotRedeem": "[EN] This link was made by you, so it is not for you.",
+      "noWorkerProfile": "[EN] Finish setting up your profile first, then open this link again.",
+      "alreadyOnRoster": "Jūs jau esat šīs organizācijas sarakstā.",
+      "rateLimited": "[EN] Too many attempts today. Try again tomorrow.",
+      "needsMigration": "[EN] This function is not available yet.",
+      "error": "[EN] It did not work. Try again.",
+      "wrongAccount": "Šī saite izveidota citai e-pasta adresei. Piesakieties ar adresi, ko norādījāt organizācijai."
+    },
+    "wrongAccount": "Šī saite izveidota citai e-pasta adresei. Piesakieties ar adresi, ko norādījāt organizācijai."
   }
 }
