@@ -9489,7 +9489,8 @@
     "start": "Start testkøb",
     "starting": "Starter…",
     "error": "Kunne ikke starte",
-    "openForOtherPlan": "En betaling for en anden plan er allerede åben. Du kan gøre den færdig, ellers udløber den inden for {minutes} minutter; derefter kan du vælge denne plan."
+    "openForOtherPlan": "En betaling for en anden plan er allerede åben. Du kan gøre den færdig, ellers udløber den inden for {minutes} minutter; derefter kan du vælge denne plan.",
+    "openByColleague": "En kollega har allerede åbnet betalingen for denne plan. Den kan gennemføres, ellers udløber den inden for {minutes} minutter; derefter kan du bestille."
   },
   "adminLmc": {
     "title": "LMC-regnskab",
@@ -11158,6 +11159,7 @@
     }
   },
   "accountBilling": {
+    "ordersClosed": "Nye betalte bestillinger og planskift er ikke åbne endnu: vilkårene for betalte tjenester er ikke offentliggjort. Intet opkræves.",
     "invoices": {
       "title": "Fakturaer",
       "billingOff": "Fakturaer vises ikke, når betalinger er slået fra for denne organisation.",

@@ -32,8 +32,8 @@ const POSITION_COUNT =
   /\b(1|one|eine|één|jedno|одна|viena|en)\s+(aktyvi|active|aktive|actieve|aktywne|активная|aktiv)/i;
 
 describe("closed online payment is said as closed", () => {
-  it("the plan card uses the closed sentence when billing is not armed", () => {
-    expect(table).toMatch(/confirmed && !billingOn\s*\?\s*t\("priceState\.owner_confirmed_closed"\)/);
+  it("a plan card that cannot be ordered uses the closed sentence (billing not armed, or that plan has no price slot)", () => {
+    expect(table).toMatch(/confirmed && !open\s*\?\s*t\("priceState\.owner_confirmed_closed"\)/);
   });
 
   it("the free card lists its closed-state features while activation is closed", () => {
