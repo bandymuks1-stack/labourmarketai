@@ -203,7 +203,7 @@ export async function requestContactDisclosureAction(input: {
   if (!data?.ok) {
     if (data?.error === "already_accepted") return { kind: "already-accepted" };
     // 20261210091000 (RED, once applied): the database's own refusal.
-    if (data?.error === "worker_withdrew") return { kind: "worker-unavailable" };
+    if (data?.error === "worker_unavailable") return { kind: "worker-unavailable" };
     if (data?.error === "limit_reached" || data?.error === "rate_limited") {
       return { kind: "rate-limited" };
     }
@@ -486,7 +486,7 @@ export async function respondContactDisclosureAction(input: {
   if (!resp?.ok) {
     if (resp?.error === "expired") return { kind: "expired" };
     if (resp?.error === "not_open") return { kind: "not-open" };
-    if (resp?.error === "worker_withdrew") return { kind: "interest-withdrawn" };
+    if (resp?.error === "worker_unavailable") return { kind: "interest-withdrawn" };
     return { kind: "error" };
   }
   revalidatePath(`/${input.locale}/dashboard/privacy`);
@@ -566,7 +566,7 @@ export async function grantContactDisclosureAction(input: {
   }
   if (!grant?.ok) {
     if (grant?.error === "stale_consent_version") return { kind: "stale-version" };
-    if (grant?.error === "worker_withdrew") return { kind: "interest-withdrawn" };
+    if (grant?.error === "worker_unavailable") return { kind: "interest-withdrawn" };
     return { kind: "error" };
   }
   revalidatePath(`/${input.locale}/dashboard/privacy`);

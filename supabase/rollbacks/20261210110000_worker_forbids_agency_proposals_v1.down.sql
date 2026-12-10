@@ -64,7 +64,7 @@ begin
      and s.worker_id = p_worker_id
      for share of s;
   if v_interest = 'withdrawn' then
-    raise exception 'worker_withdrew' using errcode = 'P0001';
+    raise exception 'worker_unavailable' using errcode = 'P0001';
   end if;
 
   -- Roster membership is not consent to be shown to a stranger: the worker's
@@ -154,7 +154,7 @@ begin
      and s.worker_id = p_worker_id
      for share of s;
   if v_interest = 'withdrawn' then
-    raise exception 'worker_withdrew' using errcode = 'P0001';
+    raise exception 'worker_unavailable' using errcode = 'P0001';
   end if;
 
   -- Idempotent: re-affirm an existing active offer, never duplicate.

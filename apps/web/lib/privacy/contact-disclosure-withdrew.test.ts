@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * An ask for a worker's contact details is scoped to one need. A worker who
  * withdrew from that need is not asked: the action re-reads the hand (an
  * unread hand fails closed), and the database refuses the same
- * (20261210091000, `{ ok: false, error: "worker_withdrew" }`), so a stale page
+ * (20261210091000, `{ ok: false, error: "worker_unavailable" }`), so a stale page
  * or a race between the read and the call gets the same answer.
  */
 type Answer = { data: unknown; error: unknown; count?: number };
@@ -74,7 +74,7 @@ describe("a contact-details ask for a worker who withdrew from the need", () => 
   });
 
   it("the database's own refusal reads as the same answer", async () => {
-    rpcAnswer = { data: { ok: false, error: "worker_withdrew" }, error: null };
+    rpcAnswer = { data: { ok: false, error: "worker_unavailable" }, error: null };
     expect(await ask()).toEqual({ kind: "worker-unavailable" });
     expect(rpcCalls).toEqual(["propose_contact_disclosure_request_v1"]);
   });

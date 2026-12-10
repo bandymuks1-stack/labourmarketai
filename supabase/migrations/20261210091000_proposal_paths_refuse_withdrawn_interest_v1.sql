@@ -58,10 +58,10 @@
 --  10. add_offer_candidate_v1 — an agency attaches its roster worker to its
 --      offer on an open need. (The client's choice, select_offer_candidate_v1,
 --      goes through respond_agency_candidate_offer_v1 and so through door 1.)
--- 1-3, 5-7 and 10 raise 'worker_withdrew' (P0001); 4, 8 and 9 answer in their
--- own jsonb style, {"ok": false, "error": "worker_withdrew"}. The code is
--- internal: the app shows the other side only a neutral "not available for
--- this need" (owner decision 2026-12-07). Same rule as the app's
+-- 1-3, 5-7 and 10 raise 'worker_unavailable' (P0001); 4, 8 and 9 answer in their
+-- own jsonb style, {"ok": false, "error": "worker_unavailable"}. The code is
+-- neutral, so a direct RPC caller learns no more than the app shows: "not
+-- available for this need" (owner decision 2026-12-07). Same rule as the app's
 -- isInterestWithdrawn (lib/scouting/candidate-actionability.ts):
 -- lower(btrim(status)) = 'withdrawn'. No interest row is not a refusal, and
 -- a hand raised again ('interested') opens every door again.
@@ -231,7 +231,7 @@ begin
      and s.worker_id = p_worker_id
      for share of s;
   if v_interest = 'withdrawn' then
-    raise exception 'worker_withdrew' using errcode = 'P0001';
+    raise exception 'worker_unavailable' using errcode = 'P0001';
   end if;
 
   return public.propose_booking_request(
@@ -293,7 +293,7 @@ begin
      and s.worker_id = p_worker_id
      for share of s;
   if v_interest = 'withdrawn' then
-    raise exception 'worker_withdrew' using errcode = 'P0001';
+    raise exception 'worker_unavailable' using errcode = 'P0001';
   end if;
 
   -- Idempotent: re-affirm an existing active offer, never duplicate.
@@ -364,7 +364,7 @@ begin
      and s.worker_id = p_worker_id
      for share of s;
   if v_interest = 'withdrawn' then
-    return jsonb_build_object('ok', false, 'error', 'worker_withdrew');
+    return jsonb_build_object('ok', false, 'error', 'worker_unavailable');
   end if;
 
   -- Closed field whitelist (exactly the applied disclosure whitelist);
@@ -490,7 +490,7 @@ begin
        and s.worker_id = br.worker_id
        for share of s;
     if v_interest = 'withdrawn' then
-      raise exception 'worker_withdrew' using errcode = 'P0001';
+      raise exception 'worker_unavailable' using errcode = 'P0001';
     end if;
   end if;
 
@@ -626,7 +626,7 @@ begin
        and s.worker_id = br.worker_id
        for share of s;
     if v_interest = 'withdrawn' then
-      raise exception 'worker_withdrew' using errcode = 'P0001';
+      raise exception 'worker_unavailable' using errcode = 'P0001';
     end if;
   end if;
 
@@ -832,7 +832,7 @@ begin
        and s.worker_id = br.worker_id
        for share of s;
     if v_interest = 'withdrawn' then
-      raise exception 'worker_withdrew' using errcode = 'P0001';
+      raise exception 'worker_unavailable' using errcode = 'P0001';
     end if;
   end if;
 
@@ -1014,7 +1014,7 @@ begin
        and s.worker_id = v_row.worker_id
        for share of s;
     if v_interest = 'withdrawn' then
-      return jsonb_build_object('ok', false, 'error', 'worker_withdrew');
+      return jsonb_build_object('ok', false, 'error', 'worker_unavailable');
     end if;
   end if;
 
@@ -1075,7 +1075,7 @@ begin
        and s.worker_id = br.worker_id
        for share of s;
     if v_interest = 'withdrawn' then
-      raise exception 'worker_withdrew' using errcode = 'P0001';
+      raise exception 'worker_unavailable' using errcode = 'P0001';
     end if;
   end if;
 
@@ -1161,7 +1161,7 @@ begin
        and w.profile_id = v_uid
        for share of s;
     if v_interest = 'withdrawn' then
-      return jsonb_build_object('ok', false, 'error', 'worker_withdrew');
+      return jsonb_build_object('ok', false, 'error', 'worker_unavailable');
     end if;
   end if;
 
@@ -1245,7 +1245,7 @@ begin
      and s.worker_id = p_worker_id
      for share of s;
   if v_interest = 'withdrawn' then
-    raise exception 'worker_withdrew' using errcode = 'P0001';
+    raise exception 'worker_unavailable' using errcode = 'P0001';
   end if;
 
   -- Roster membership is not consent to be shown to a stranger: the worker's
@@ -1382,43 +1382,43 @@ DECLARE
   v_md5 text;
 BEGIN
   v_md5 := md5(pg_get_functiondef('public.propose_booking_request_v3(uuid,uuid,text,text,text,text,text)'::regprocedure));
-  IF v_md5 NOT IN ('b052fbf39838d0f9b47d474d4f9731fa') THEN
+  IF v_md5 NOT IN ('cad5b31b35560001f062baf9b3e0be16') THEN
     RAISE EXCEPTION 'propose_booking_request_v3 did not reach the reviewed result; nothing is kept (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.submit_agency_candidate_offer_v1(uuid,uuid,text)'::regprocedure));
-  IF v_md5 NOT IN ('e5040ce02cdd9eb05294aa8a922f1b92') THEN
+  IF v_md5 NOT IN ('9bb927594e991e10cb91a04fc594060a') THEN
     RAISE EXCEPTION 'submit_agency_candidate_offer_v1 did not reach the reviewed result; nothing is kept (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.propose_contact_disclosure_request_v1(uuid,uuid,uuid,jsonb,text)'::regprocedure));
-  IF v_md5 NOT IN ('f482b27e2a62741cebcac301d070ddee') THEN
+  IF v_md5 NOT IN ('162c13979375e4c2bde5a0128a141f97') THEN
     RAISE EXCEPTION 'propose_contact_disclosure_request_v1 did not reach the reviewed result; nothing is kept (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.reschedule_booking_proposal_v1(uuid,date,date,text)'::regprocedure));
-  IF v_md5 NOT IN ('6ae20e0f7eccad0adb3f033405cb8ea7') THEN
+  IF v_md5 NOT IN ('9321bf75bf09d5708c0372d03c1a3ace') THEN
     RAISE EXCEPTION 'reschedule_booking_proposal_v1 did not reach the reviewed result; nothing is kept (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.respond_booking_request_v3(uuid,text,text,text)'::regprocedure));
-  IF v_md5 NOT IN ('3110b206fb6ec1f12cf95330ed25fa6c') THEN
+  IF v_md5 NOT IN ('7e8426220c6bb39c818d5b50c6f0e09c') THEN
     RAISE EXCEPTION 'respond_booking_request_v3 did not reach the reviewed result; nothing is kept (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.respond_booking_request_v4(uuid,text,text,text,boolean)'::regprocedure));
-  IF v_md5 NOT IN ('a94b53a0ff433b5fc97377116e4d5d3b') THEN
+  IF v_md5 NOT IN ('1a34ed26da9104b5fc9ce71a7dca9261') THEN
     RAISE EXCEPTION 'respond_booking_request_v4 did not reach the reviewed result; nothing is kept (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.respond_contact_disclosure_request_v1(uuid,text)'::regprocedure));
-  IF v_md5 NOT IN ('62596b180d52402624bb6db8a1a079ca') THEN
+  IF v_md5 NOT IN ('c68410c3b9920d344371f46192a75686') THEN
     RAISE EXCEPTION 'respond_contact_disclosure_request_v1 did not reach the reviewed result; nothing is kept (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.set_booking_response_deadline_v1(uuid,date)'::regprocedure));
-  IF v_md5 NOT IN ('90ed9619fb80dec57ebb2944ea948ec4') THEN
+  IF v_md5 NOT IN ('2537aa3ac9d12d1ed776319afcdeba51') THEN
     RAISE EXCEPTION 'set_booking_response_deadline_v1 did not reach the reviewed result; nothing is kept (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.grant_employer_data_disclosure(text,text,text,text,uuid,text,uuid,jsonb)'::regprocedure));
-  IF v_md5 NOT IN ('070868186f2c12639073ab75e3e3ea2d') THEN
+  IF v_md5 NOT IN ('6572422eabd1f46ae6eff89a474cdd7a') THEN
     RAISE EXCEPTION 'grant_employer_data_disclosure did not reach the reviewed result; nothing is kept (md5 %)', v_md5;
   END IF;
   v_md5 := md5(pg_get_functiondef('public.add_offer_candidate_v1(uuid,uuid)'::regprocedure));
-  IF v_md5 NOT IN ('3d0fd706abfd2d3f41bf019cf0db20d0') THEN
+  IF v_md5 NOT IN ('7f9f84251633200381e0f4b7b04102c8') THEN
     RAISE EXCEPTION 'add_offer_candidate_v1 did not reach the reviewed result; nothing is kept (md5 %)', v_md5;
   END IF;
   v_md5 := NULL;

@@ -8,12 +8,12 @@
 #
 #   R1 withdrawal first, then new dates (reschedule_booking_proposal_v1):
 #      the reschedule must WAIT for the withdrawal, then be refused
-#      ('worker_withdrew'); the proposal keeps its old dates.
+#      ('worker_unavailable'); the proposal keeps its old dates.
 #   R2 new dates first, then withdrawal: the withdrawal must WAIT for the
 #      reschedule (it holds FOR SHARE on the interest row), then succeed;
 #      the new dates were stored while the hand still stood.
 #   R3 withdrawal first, then a new proposal (propose_booking_request_v3):
-#      the proposal must WAIT, then be refused ('worker_withdrew'); no
+#      the proposal must WAIT, then be refused ('worker_unavailable'); no
 #      booking row is written.
 #   R4 withdrawal first, then the worker's ACCEPT of an earlier proposal
 #      (respond_booking_request_v3): the accept must WAIT, then be refused;
@@ -135,7 +135,7 @@ waited=$(( $(date +%s) - start ))
 wait "$WITHDRAWER"
 echo "R1 reschedule: rc=$rc waited=${waited}s output=$(echo "$out" | tr '\n' ' ')"
 [ "$rc" -ne 0 ] || fail "R1: new dates after a concurrent withdrawal were stored"
-echo "$out" | grep -q 'worker_withdrew' || fail "R1: refused for another reason: $out"
+echo "$out" | grep -q 'worker_unavailable' || fail "R1: refused for another reason: $out"
 [ "$waited" -ge $((HOLD - 1)) ] || fail "R1: the reschedule did not wait for the withdrawal (${waited}s)"
 [ "$(start_of "$N1")" = "10" ] || fail "R1: the proposal dates changed"
 echo "PASS R1 withdrawal first: reschedule waited, then refused; dates unchanged"
@@ -171,7 +171,7 @@ waited=$(( $(date +%s) - start ))
 wait "$WITHDRAWER"
 echo "R3 propose: rc=$rc waited=${waited}s output=$(echo "$out" | tr '\n' ' ')"
 [ "$rc" -ne 0 ] || fail "R3: a proposal after a concurrent withdrawal was stored"
-echo "$out" | grep -q 'worker_withdrew' || fail "R3: refused for another reason: $out"
+echo "$out" | grep -q 'worker_unavailable' || fail "R3: refused for another reason: $out"
 [ "$waited" -ge $((HOLD - 1)) ] || fail "R3: the proposal did not wait for the withdrawal (${waited}s)"
 [ -z "$(booking_of "$N3")" ] || fail "R3: a booking row exists"
 echo "PASS R3 withdrawal first: proposal waited, then refused; no booking written"
@@ -191,7 +191,7 @@ waited=$(( $(date +%s) - start ))
 wait "$WITHDRAWER"
 echo "R4 accept: rc=$rc waited=${waited}s output=$(echo "$out" | tr '\n' ' ')"
 [ "$rc" -ne 0 ] || fail "R4: an accept after a concurrent withdrawal was stored"
-echo "$out" | grep -q 'worker_withdrew' || fail "R4: refused for another reason: $out"
+echo "$out" | grep -q 'worker_unavailable' || fail "R4: refused for another reason: $out"
 [ "$waited" -ge $((HOLD - 1)) ] || fail "R4: the accept did not wait for the withdrawal (${waited}s)"
 [ "$(status_of "$N4")" = "proposed" ] || fail "R4: the proposal did not stay open in history"
 [ "$(events_of "$N4" accepted)" = "0" ] || fail "R4: a refused accept wrote an event row"
@@ -212,7 +212,7 @@ waited=$(( $(date +%s) - start ))
 wait "$WITHDRAWER"
 echo "R5 respond-by date: rc=$rc waited=${waited}s output=$(echo "$out" | tr '\n' ' ')"
 [ "$rc" -ne 0 ] || fail "R5: a respond-by date after a concurrent withdrawal was stored"
-echo "$out" | grep -q 'worker_withdrew' || fail "R5: refused for another reason: $out"
+echo "$out" | grep -q 'worker_unavailable' || fail "R5: refused for another reason: $out"
 [ "$waited" -ge $((HOLD - 1)) ] || fail "R5: the respond-by date did not wait for the withdrawal (${waited}s)"
 [ "$(deadline_of "$N5")" = "none" ] || fail "R5: a respond-by date was stored"
 [ "$(events_of "$N5" deadline_set)" = "0" ] || fail "R5: a refused respond-by date wrote an event row"

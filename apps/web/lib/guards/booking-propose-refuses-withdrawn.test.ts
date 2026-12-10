@@ -55,7 +55,7 @@ const DOORS = [
     replay: "4851e78f6934fcd66853bc958dfd04cb",
     pre: ["a4a190e20cbbef4c8d951098deb168d2", "4851e78f6934fcd66853bc958dfd04cb"],
     restored: "a4a190e20cbbef4c8d951098deb168d2",
-    post: "b052fbf39838d0f9b47d474d4f9731fa",
+    post: "cad5b31b35560001f062baf9b3e0be16",
   },
   {
     fn: "submit_agency_candidate_offer_v1",
@@ -69,7 +69,7 @@ const DOORS = [
     replay: "34bc5bf256717684dc227fd29aa69cba",
     pre: ["34bc5bf256717684dc227fd29aa69cba"],
     restored: "34bc5bf256717684dc227fd29aa69cba",
-    post: "e5040ce02cdd9eb05294aa8a922f1b92",
+    post: "9bb927594e991e10cb91a04fc594060a",
   },
   {
     fn: "propose_contact_disclosure_request_v1",
@@ -83,7 +83,7 @@ const DOORS = [
     replay: "bd1619669896536ec334191849a8c8f4",
     pre: ["bd1619669896536ec334191849a8c8f4"],
     restored: "bd1619669896536ec334191849a8c8f4",
-    post: "f482b27e2a62741cebcac301d070ddee",
+    post: "162c13979375e4c2bde5a0128a141f97",
   },
   {
     fn: "reschedule_booking_proposal_v1",
@@ -97,7 +97,7 @@ const DOORS = [
     replay: "cf239bca188e3e8e12fc976a05d1162b",
     pre: ["cf239bca188e3e8e12fc976a05d1162b"],
     restored: "cf239bca188e3e8e12fc976a05d1162b",
-    post: "6ae20e0f7eccad0adb3f033405cb8ea7",
+    post: "9321bf75bf09d5708c0372d03c1a3ace",
   },
   // ── Accepts of something made earlier, and the respond-by date ─────────
   {
@@ -112,7 +112,7 @@ const DOORS = [
     replay: "378229aa0d2939dac337db6335b47a3e",
     pre: ["378229aa0d2939dac337db6335b47a3e"],
     restored: "378229aa0d2939dac337db6335b47a3e",
-    post: "3110b206fb6ec1f12cf95330ed25fa6c",
+    post: "7e8426220c6bb39c818d5b50c6f0e09c",
   },
   {
     fn: "respond_booking_request_v4",
@@ -126,7 +126,7 @@ const DOORS = [
     replay: "a374208fb280fb16a7176ae24440ebbd",
     pre: ["a374208fb280fb16a7176ae24440ebbd"],
     restored: "a374208fb280fb16a7176ae24440ebbd",
-    post: "a94b53a0ff433b5fc97377116e4d5d3b",
+    post: "1a34ed26da9104b5fc9ce71a7dca9261",
   },
   {
     fn: "respond_contact_disclosure_request_v1",
@@ -141,7 +141,7 @@ const DOORS = [
     replay: "45d19e80a7e2eabd0d6ffdc217d0a8a5",
     pre: ["45d19e80a7e2eabd0d6ffdc217d0a8a5"],
     restored: "45d19e80a7e2eabd0d6ffdc217d0a8a5",
-    post: "62596b180d52402624bb6db8a1a079ca",
+    post: "c68410c3b9920d344371f46192a75686",
   },
   {
     fn: "set_booking_response_deadline_v1",
@@ -158,7 +158,7 @@ const DOORS = [
     replay: "254b5fe002784f0f8f7e9b73b5843633",
     pre: ["254b5fe002784f0f8f7e9b73b5843633"],
     restored: "254b5fe002784f0f8f7e9b73b5843633",
-    post: "90ed9619fb80dec57ebb2944ea948ec4",
+    post: "2537aa3ac9d12d1ed776319afcdeba51",
   },
   {
     fn: "grant_employer_data_disclosure",
@@ -172,7 +172,7 @@ const DOORS = [
     replay: "bac3cca4fb6a28cd234e1c169978404e",
     pre: ["bac3cca4fb6a28cd234e1c169978404e"],
     restored: "bac3cca4fb6a28cd234e1c169978404e",
-    post: "070868186f2c12639073ab75e3e3ea2d",
+    post: "6572422eabd1f46ae6eff89a474cdd7a",
   },
   // 2026-12-10: the new door of 20261209233000 (agency candidates on an open need).
   {
@@ -187,7 +187,7 @@ const DOORS = [
     replay: "bd0ad2f62b526f9195f6616f5e5b222f",
     pre: ["bd0ad2f62b526f9195f6616f5e5b222f"],
     restored: "bd0ad2f62b526f9195f6616f5e5b222f",
-    post: "3d0fd706abfd2d3f41bf019cf0db20d0",
+    post: "7f9f84251633200381e0f4b7b04102c8",
   },
 ] as const;
 
@@ -285,7 +285,7 @@ describe("proposal and accept paths refuse a worker who withdrew from the need",
       it("the rollback restores a reviewed previous body and has no refusal", () => {
         expect(md5(restored)).toBe(d.restored);
         expect(d.pre).toContain(d.restored);
-        expect(restored).not.toContain("worker_withdrew");
+        expect(restored).not.toContain("worker_unavailable");
       });
 
       it("reads the interest row under a row lock, with the app's rule, before its write", () => {
@@ -295,8 +295,8 @@ describe("proposal and accept paths refuse a worker who withdrew from the need",
         // The jsonb doors answer in their own style; the others raise.
         const refuse =
           d.refusal === "jsonb"
-            ? after.indexOf("return jsonb_build_object('ok', false, 'error', 'worker_withdrew');")
-            : after.indexOf("raise exception 'worker_withdrew' using errcode = 'P0001'");
+            ? after.indexOf("return jsonb_build_object('ok', false, 'error', 'worker_unavailable');")
+            : after.indexOf("raise exception 'worker_unavailable' using errcode = 'P0001'");
         expect(refuse).toBeGreaterThan(-1);
         expect(after.indexOf(d.write)).toBeGreaterThan(refuse);
         // Only lines were added: every line of the previous body is still there, in order.
@@ -377,7 +377,7 @@ describe("proposal and accept paths refuse a worker who withdrew from the need",
     expect(lock).toBeLessThan(after.indexOf("Only the proposing company may set a deadline"));
     expect(after.indexOf("Only the proposing company may set a deadline")).toBeLessThan(after.indexOf("into v_interest"));
     expect(after.indexOf("Booking is no longer open")).toBeLessThan(after.indexOf("into v_interest"));
-    expect(after.indexOf("raise exception 'worker_withdrew'")).toBeLessThan(after.indexOf("set response_deadline_date = p_deadline"));
+    expect(after.indexOf("raise exception 'worker_unavailable'")).toBeLessThan(after.indexOf("set response_deadline_date = p_deadline"));
     expect(after.indexOf("set response_deadline_date = p_deadline")).toBeLessThan(after.indexOf("'deadline_set'"));
     expect(count(after, "'deadline_set'")).toBe(1);
   });
@@ -406,7 +406,11 @@ describe("proposal and accept paths refuse a worker who withdrew from the need",
     );
     expect(choose).toContain("v_booking := public.respond_agency_candidate_offer_v1(v_aco, 'accepted', v_note);");
     // Both sides of that flow are told only that the candidate is not available.
-    expect(offerRefusalOf({ code: "P0001", message: "worker_withdrew" })).toBe("candidate_not_available");
+    expect(offerRefusalOf({ code: "P0001", message: "worker_unavailable" })).toBe("candidate_not_available");
+  });
+
+  it("a direct RPC caller is told only that the worker is unavailable, never why", () => {
+    expect(up).not.toContain("worker_withdrew");
   });
 
   it("changes only these bodies and the counterparty read: v1, the agency accept, tables untouched", () => {
@@ -426,12 +430,10 @@ describe("proposal and accept paths refuse a worker who withdrew from the need",
 
   it("the version sorts after every other migration, and the earlier stamps are gone", () => {
     const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql"));
-    // Except a migration that says in its own text that it applies AFTER this
-    // one (OI-198 is stacked on it and refuses any other body).
-    const others = files
-      .filter((f) => f !== `${NAME}.sql`)
-      .filter((f) => !readFileSync(join(MIGRATIONS, f), "utf8").includes(`apply ${NAME} first`))
-      .sort();
+    // Except exactly the one migration stacked on this one, by its file name
+    // (OI-198: its own precondition block refuses any other base).
+    const STACKED = ["20261210110000_worker_forbids_agency_proposals_v1.sql"];
+    const others = files.filter((f) => f !== `${NAME}.sql` && !STACKED.includes(f)).sort();
     expect(`${NAME}.sql` > others[others.length - 1]!).toBe(true);
     expect(files.some((f) => /^20261207(120000|213000)_proposal_paths/.test(f))).toBe(false);
   });
@@ -496,9 +498,9 @@ describe("the other side is told only that the person is not available", () => {
     // The propose, reschedule and respond-by doors map the database code to the
     // neutral refusal before the generic classifier (which gives the worker's own answer).
     expect(booking.match(/proposeRefusal\(error\) === "worker-unavailable"/g)?.length).toBe(2);
-    expect(booking).toMatch(/if \(\/\\bworker_withdrew\\b\/\.test\(m\)\) return "worker-unavailable";/);
+    expect(booking).toMatch(/if \(\/\\bworker_unavailable\\b\/\.test\(m\)\) return "worker-unavailable";/);
     const contact = read("lib/privacy/contact-disclosure-actions.ts");
-    expect(contact).toContain('if (data?.error === "worker_withdrew") return { kind: "worker-unavailable" };');
+    expect(contact).toContain('if (data?.error === "worker_unavailable") return { kind: "worker-unavailable" };');
   });
 
   it("the worker's own surfaces keep their own sentence", () => {

@@ -116,7 +116,7 @@ export type BridgeActionState =
   | { status: "rate-limited" }
   /** The worker withdrew from this need: the database refuses an agency's
    *  offer of them and a client's accept of one (20261210091000,
-   *  `worker_withdrew`). */
+   *  `worker_unavailable`). */
   | { status: "worker-unavailable" }
   /** The worker forbade this agency to propose them (OI-198). */
   | { status: "worker-forbids" }
@@ -130,7 +130,7 @@ function mapErr(code: string | undefined, message: string | undefined): BridgeAc
   if (m.includes("not_owner") || m.includes("not_agency") || m.includes("connection_not_active") || m.includes("share_not_active"))
     return { status: "forbidden" };
   // 20261210091000 (RED, once applied): the worker withdrew from this need.
-  if (/\bworker_withdrew\b/.test(m)) return { status: "worker-unavailable" };
+  if (/\bworker_unavailable\b/.test(m)) return { status: "worker-unavailable" };
   if (m.includes("worker_forbids_agency")) return { status: "worker-forbids" };
   if (m.includes("request_not_found") || m.includes("worker_not_on_roster")) return { status: "not-found" };
   if (m.includes("invalid") || m.includes("same_company")) return { status: "invalid" };
@@ -473,7 +473,7 @@ export async function respondCandidateOfferAction(
   if (error) {
     const m = (error.message ?? "").toLowerCase();
     if (m.includes("offer_not_open") || m.includes("offer_not_found")) return { status: "not-found" };
-    if (/\bworker_withdrew\b/.test(m)) return { status: "worker-unavailable" };
+    if (/\bworker_unavailable\b/.test(m)) return { status: "worker-unavailable" };
     const limit = proposalLimitOf(error.code, error.message);
     if (limit) return { status: "proposal-limit", limit };
     return mapErr(error.code, error.message);

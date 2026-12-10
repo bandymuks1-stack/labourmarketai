@@ -107,7 +107,7 @@ export type BookingActionResult =
    *  accept ('demand_closed', 20261114100000). Declining stays possible. */
   | { kind: "need-closed" }
   /** The worker withdrew their own interest in this need: the database
-   *  refuses the ACCEPT of an earlier proposal ('worker_withdrew',
+   *  refuses the ACCEPT of an earlier proposal ('worker_unavailable',
    *  20261210091000; owner decision 2026-12-07). The proposal stays in
    *  history; declining stays possible, and showing interest again re-opens
    *  the accept. Only the worker ever gets this answer. */
@@ -164,7 +164,7 @@ function proposeRefusal(error: { message?: string }): ProposeRefusal | null {
   // 20261210091000 (RED, once applied): the database twin of the app
   // re-check in proposeBookingAction — a race between that read and the RPC
   // gets the same answer.
-  if (/\bworker_withdrew\b/.test(m)) return "worker-unavailable";
+  if (/\bworker_unavailable\b/.test(m)) return "worker-unavailable";
   if (/\bworker_forbids_agency\b/.test(m)) return "worker-forbids";
   return null;
 }
@@ -178,7 +178,7 @@ function classify(error: { code?: string; message?: string }): BookingActionResu
   // 20261210091000 (RED, once applied). Reached only from the worker's own
   // respond paths: the company-side doors map this code to the neutral
   // refusal before they get here.
-  if (/\bworker_withdrew\b/.test(error.message ?? "")) return { kind: "interest-withdrawn" };
+  if (/\bworker_unavailable\b/.test(error.message ?? "")) return { kind: "interest-withdrawn" };
   return { kind: "error", message: error.message ?? "unknown" };
 }
 

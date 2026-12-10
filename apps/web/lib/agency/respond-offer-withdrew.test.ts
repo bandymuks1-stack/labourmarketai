@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 /**
  * Accepting an agency's candidate proposes a booking through
  * propose_booking_request_v3. Once 20261210091000 is applied, v3 refuses a
- * worker who withdrew from that need (`worker_withdrew`). The client must be
+ * worker who withdrew from that need (`worker_unavailable`). The client must be
  * told that — never a generic error — on the page and in the chat.
  */
 let rpcAnswer: { data: unknown; error: { code?: string; message?: string } | null } = { data: null, error: null };
@@ -64,7 +64,7 @@ beforeEach(() => {
 
 describe("accepting an agency offer for a worker who withdrew", () => {
   it("the database refusal is its own state, and nobody is notified", async () => {
-    rpcAnswer = { data: null, error: { code: "P0001", message: "worker_withdrew" } };
+    rpcAnswer = { data: null, error: { code: "P0001", message: "worker_unavailable" } };
     expect(await respondCandidateOfferAction({ status: "idle" }, form("accepted"))).toEqual({ status: "worker-unavailable" });
     expect(notified).toEqual([]);
   });
@@ -100,7 +100,7 @@ describe("an agency offering a worker who withdrew from the need", () => {
   }
 
   it("the database refusal (20261210091000) is its own state, and the client is not told of an offer", async () => {
-    rpcAnswer = { data: null, error: { code: "P0001", message: "worker_withdrew" } };
+    rpcAnswer = { data: null, error: { code: "P0001", message: "worker_unavailable" } };
     expect(await submitOfferAction({ status: "idle" }, offerForm())).toEqual({ status: "worker-unavailable" });
     expect(notified).toEqual([]);
   });

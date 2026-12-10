@@ -42,8 +42,8 @@ begin;
 -- migration added can be lost.
 do $guard$
 begin
-  if md5(pg_get_functiondef('public.add_offer_candidate_v1(uuid,uuid)'::regprocedure)) is distinct from '3d0fd706abfd2d3f41bf019cf0db20d0'
-     or md5(pg_get_functiondef('public.submit_agency_candidate_offer_v1(uuid,uuid,text)'::regprocedure)) is distinct from 'e5040ce02cdd9eb05294aa8a922f1b92' then
+  if md5(pg_get_functiondef('public.add_offer_candidate_v1(uuid,uuid)'::regprocedure)) is distinct from '7f9f84251633200381e0f4b7b04102c8'
+     or md5(pg_get_functiondef('public.submit_agency_candidate_offer_v1(uuid,uuid,text)'::regprocedure)) is distinct from '9bb927594e991e10cb91a04fc594060a' then
     raise exception 'apply 20261210091000_proposal_paths_refuse_withdrawn_interest_v1 first, or re-review: a proposing function is not its reviewed revision';
   end if;
 end $guard$;
@@ -269,7 +269,7 @@ begin
      and s.worker_id = p_worker_id
      for share of s;
   if v_interest = 'withdrawn' then
-    raise exception 'worker_withdrew' using errcode = 'P0001';
+    raise exception 'worker_unavailable' using errcode = 'P0001';
   end if;
 
   -- Roster membership is not consent to be shown to a stranger: the worker's
@@ -365,7 +365,7 @@ begin
      and s.worker_id = p_worker_id
      for share of s;
   if v_interest = 'withdrawn' then
-    raise exception 'worker_withdrew' using errcode = 'P0001';
+    raise exception 'worker_unavailable' using errcode = 'P0001';
   end if;
 
   -- OI-198: the worker forbade THIS agency to propose them (add_offer_candidate_v1
