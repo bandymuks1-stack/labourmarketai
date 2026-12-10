@@ -12,6 +12,7 @@ import {
   setUpCompany,
   signUp,
   sql,
+  sqlExec,
   stackMailLink,
   verifyCompanyAsLocalAdmin,
 } from "./isolated-web-a-helpers";
@@ -176,6 +177,48 @@ test("4. the contractor proposes the terms with the place, names its crew and co
   await shot(sub, "c4-sub-terms-confirmed");
 });
 
+test("4b. the parties must have seen the same crew summary for one agreement", async () => {
+  // Synthetic fixture only. Each party reads its OWN current display before
+  // deciding. Distinct presentations of the same version cannot be combined.
+  const read = async (party: string) => {
+    const result = await rpcAs(party, "team_demand_offer_progress_v2", { p_offer_id: s.offer });
+    expect(result.status).toBe(200);
+    const [row] = result.json as Array<{
+      crew_token: string; unit_name: string; latest_version: number;
+      supplier_confirmed: boolean; receiver_confirmed: boolean; agreed: boolean;
+    }>;
+    expect(row?.crew_token).toMatch(/^[a-f0-9]{64}$/);
+    return row!;
+  };
+  const confirm = async (party: string, shown: Awaited<ReturnType<typeof read>>) => {
+    const result = await rpcAs(party, "confirm_team_demand_offer_terms_v2", {
+      p_offer_id: s.offer, p_expected_version: shown.latest_version, p_expected_crew_token: shown.crew_token,
+    });
+    expect(result.status).toBe(200);
+    expect(result.json).toMatchObject({ outcome: "confirmed", version: shown.latest_version });
+  };
+  const original = await read(SUB);
+  expect(original).toMatchObject({ supplier_confirmed: true, receiver_confirmed: false });
+  const renamed = CREW + " West";
+  const setName = (name: string) => sqlExec(
+    `update public.organizations set display_name = ${lit(name)} where id = ${lit(s.team)} and organization_type = 'team'`,
+  );
+  setName(renamed);
+  try {
+    const shown = await read(CO);
+    expect(shown.unit_name).toBe(renamed);
+    expect(shown.crew_token).not.toBe(original.crew_token);
+    await confirm(CO, shown);
+    expect(await read(CO)).toMatchObject({ supplier_confirmed: false, receiver_confirmed: true, agreed: false });
+  } finally {
+    setName(original.unit_name);
+  }
+  const restored = await read(SUB);
+  expect(restored.unit_name).toBe(original.unit_name);
+  await confirm(SUB, restored);
+  expect(await read(SUB)).toMatchObject({ supplier_confirmed: true, receiver_confirmed: false, agreed: false });
+});
+
 test("5. the client confirms the same version, creates the project and the work starts", async () => {
   await co.goto(`${B}/en/dashboard/company/scouting?request=${s.need}`); await co.waitForLoadState("networkidle").catch(() => {});
   const blocked = co.getByTestId(`offer-progress-blocked-${s.offer}`);
@@ -218,6 +261,7 @@ test("7. decision 0033: the crew member and an outside company read nothing of t
   const readers: Array<[string, Record<string, unknown>]> = [
     ["list_team_demand_offer_terms_v2", { p_offer_id: s.offer }],
     ["team_demand_offer_progress_v1", { p_offer_id: s.offer }],
+    ["team_demand_offer_progress_v2", { p_offer_id: s.offer }],
     ["list_offer_crew_options_v1", { p_offer_id: s.offer }],
   ];
   for (const who of [W, OUT]) {

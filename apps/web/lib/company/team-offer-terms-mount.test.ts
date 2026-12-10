@@ -72,7 +72,7 @@ beforeEach(() => {
   });
   progress.mockReset().mockResolvedValue({
     status: "ok",
-    progress: { mySide: "receiver", offerKind: "organization", unitNamed: true, unitName: "North crew", unitMemberCount: 5 },
+    progress: { mySide: "receiver", offerKind: "organization", unitNamed: true, unitName: "North crew", unitMemberCount: 5, latestVersion: 1, crewToken: "a".repeat(64) },
   });
 });
 
@@ -100,6 +100,59 @@ describe("the terms box, mounted before the offer was accepted", () => {
     render("accepted");
     await settle();
     late({ status: "ok", versions: [] });
+    await settle();
+    expect(find(render("accepted"), CONFIRM)).not.toBeNull();
+  });
+
+  it.each([{ latestVersion: 1, crewToken: null }, { latestVersion: 2, crewToken: "a".repeat(64) }])(
+    "cannot confirm unmatched progress and terms: %o", async (snapshot) => {
+      progress.mockResolvedValue({ status: "ok", progress: { ...snapshot, offerKind: "organization", unitNamed: false } });
+      toggle(render("accepted"), true);
+      await settle();
+      expect(find(render("accepted"), CONFIRM)).toBeNull();
+    },
+  );
+
+  it.each([
+    { status: "unavailable" },
+    { status: "ok", progress: { latestVersion: 2, crewToken: "a".repeat(64), unitNamed: false } },
+  ])("reopening retries unmatched or absent progress without a page refresh: %o", async (snapshot) => {
+    progress.mockResolvedValueOnce(snapshot);
+    toggle(render("accepted"), true);
+    await settle();
+    const first = render("accepted");
+    expect(find(first, CONFIRM)).toBeNull();
+    toggle(first, false);
+    toggle(render("accepted"), true);
+    await settle();
+    expect(find(render("accepted"), CONFIRM)).not.toBeNull();
+    expect(terms).toHaveBeenCalledTimes(2);
+    expect(progress).toHaveBeenCalledTimes(2);
+  });
+
+  it("reopening discovers a previously confirmed decision was cleared without a status change", async () => {
+    terms.mockResolvedValueOnce({ status: "ok", versions: [{
+      version: 1, status: "accepted", confirmedByMe: true, receiverConfirmed: true, supplierConfirmed: false,
+    }] });
+    toggle(render("accepted"), true);
+    await settle();
+    const first = render("accepted");
+    expect(find(first, CONFIRM)).toBeNull();
+    toggle(first, false);
+    toggle(render("accepted"), true);
+    await settle();
+    expect(find(render("accepted"), CONFIRM)).not.toBeNull();
+  });
+
+  it("a delayed read from a previous opening cannot replace the retry", async () => {
+    let finish: (v: unknown) => void = () => {};
+    progress.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    toggle(render("accepted"), true);
+    toggle(render("accepted"), false);
+    toggle(render("accepted"), true);
+    await settle();
+    expect(find(render("accepted"), CONFIRM)).not.toBeNull();
+    finish({ status: "unavailable" });
     await settle();
     expect(find(render("accepted"), CONFIRM)).not.toBeNull();
   });

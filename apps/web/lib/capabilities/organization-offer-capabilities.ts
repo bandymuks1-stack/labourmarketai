@@ -31,7 +31,7 @@ import { bridgeConversationActionAs, scopedCallerRefusal } from "./conversation-
  *   organization_offer.terms.get     → listOfferTerms       → list_team_demand_offer_terms_v1
  *   organization_offer.terms_propose.prepare/confirm
  *                                    → company.propose-offer-terms → propose_team_demand_offer_terms_v1
- *   organization_offer.progress.get  → loadOfferProgressAction → team_demand_offer_progress_v1
+ *   organization_offer.progress.get  → loadOfferProgressAction → team_demand_offer_progress_v2
  *   organization_offer.withdraw / terms_confirm / crew_name / start_work (.prepare/.confirm)
  *                                    → the offer card's own actions, one dispatcher
  *

@@ -16,6 +16,7 @@ import {
 import {
   answerableTerms,
   confirmableTerms,
+  offerCrewReference,
   offerCrewToken,
   type OfferProgress,
   type OfferTermsVersion,
@@ -86,8 +87,8 @@ export function TeamOfferTerms({
   useEffect(() => {
     if (openSignal === 0) return;
     setOpen(true);
-    startTransition(reload);
-    // Only the caller's signal unfolds and re-reads; `reload` is per render.
+    load();
+    // Only the caller's signal unfolds and re-reads; `load` is per render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openSignal]);
   // The box stays mounted when the offer is answered: what it read before is
@@ -107,7 +108,11 @@ export function TeamOfferTerms({
   const refusal = (s: TeamOfferRefusal) => tRefusal(s);
 
   function load() {
-    if (data) return;
+    // The other party may have changed the assignment while this stayed
+    // mounted. Do not display or act on a previous read during a retry.
+    setData(null);
+    setCrew(null);
+    setMsg(null);
     startTransition(reload);
   }
 
@@ -148,7 +153,8 @@ export function TeamOfferTerms({
   }
 
   function confirm() {
-    if (!confirmable || !crew) return;
+    const crewToken = crew && offerCrewToken(crew);
+    if (!confirmable || !crewToken || crew?.latestVersion !== confirmable.version) return;
     setMsg(null);
     startTransition(async () => {
       // Confirm the version AND the crew ON THE SCREEN — a newer version or
@@ -156,7 +162,7 @@ export function TeamOfferTerms({
       const r = await confirmShownOfferTermsAction({
         offerId,
         expectedVersion: confirmable.version,
-        crewToken: offerCrewToken(crew),
+        crewToken,
       });
       if (r.status === "ok") {
         setMsg({ ok: true, text: r.outcome === "agreed" ? t("agreedBoth", { version: r.version }) : t("confirmedMine") });
@@ -186,7 +192,12 @@ export function TeamOfferTerms({
       onToggle={(e) => {
         const now = (e.currentTarget as HTMLDetailsElement).open;
         setOpen(now);
-        if (now) load();
+        if (now && !open) load();
+        if (!now) {
+          newestRead.current += 1;
+          setData(null);
+          setCrew(null);
+        }
       }}
     >
       <summary className="cursor-pointer text-xs font-medium text-text-secondary">{t("heading")}</summary>
@@ -264,9 +275,10 @@ export function TeamOfferTerms({
                           : crew.mySide === "supplier"
                             ? tProgress("crewNotNamedSupplier")
                             : tProgress("crewNotNamedReceiver")}
+                        {offerCrewReference(crew) ? <bdi className="whitespace-nowrap"> · #{offerCrewReference(crew)}</bdi> : null}
                       </p>
                     ) : null}
-                    {!confirmable.confirmedByMe && crew === null ? (
+                    {!confirmable.confirmedByMe && (!crew?.crewToken || crew.latestVersion !== confirmable.version) ? (
                       <p className="text-xs text-text-muted">{t("unavailable")}</p>
                     ) : !confirmable.confirmedByMe ? (
                       <div>

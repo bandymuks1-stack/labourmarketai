@@ -659,7 +659,7 @@ export const COMPANY_EXECUTORS: {
         ok: false,
         code: "crew_changed",
         message: "The supplier's crew changed after it was shown. Nothing was confirmed. Show the person the current crew, then prepare again.",
-        currentCrew: { name: r.crewName, memberCount: r.crewMemberCount },
+        ...(r.currentCrew ? { currentCrew: r.currentCrew } : {}),
       };
     }
     if (r.status === "ok") return { ok: true, data: { offerId: input.offerId, outcome: r.outcome, version: r.version } };

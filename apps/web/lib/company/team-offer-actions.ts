@@ -33,7 +33,7 @@ import {
 } from "@/lib/company/team-offer";
 import {
   normalizeTermsInput,
-  offerCrewToken,
+  offerCrewReference,
   projectTermsVersion,
   startWorkBlockers,
   type OfferCandidate,
@@ -195,29 +195,20 @@ export async function loadTeamOfferPanelAction(input: {
 
 // ── Company offer to work (owner decision 2026-11-22, item 2) ─────────────
 
-export async function confirmOfferTermsAction(input: { offerId: string; expectedVersion: number }) {
-  if (!UUID.test(input.offerId) || !Number.isInteger(input.expectedVersion) || input.expectedVersion < 1) return BAD;
-  const result = await confirmOfferTerms(input.offerId, input.expectedVersion);
-  if (result.status === "ok") revalidatePath("/", "layout");
-  return result;
-}
-
-/**
- * Confirm a terms version together with the CREW the person was shown (the
- * assistant's door). Naming another crew clears both confirmations, so a
- * confirmation must never land on a crew nobody saw. The database checks the
- * version atomically; the crew is checked here, just before it.
- */
+/** The displayed version and assignment travel together to the locked RPC.
+ * A fresh read may explain a refusal, but must never choose consent for us. */
 export async function confirmShownOfferTermsAction(input: { offerId: string; expectedVersion: number; crewToken: string }) {
-  if (!UUID.test(input.offerId)) return BAD;
+  if (!UUID.test(input.offerId) || !Number.isInteger(input.expectedVersion) || input.expectedVersion < 1 ||
+      typeof input.crewToken !== "string" || !/^[a-f0-9]{64}$/.test(input.crewToken)) return BAD;
+  const result = await confirmOfferTerms(input.offerId, input.expectedVersion, input.crewToken);
+  if (result.status === "ok") revalidatePath("/", "layout");
+  if (result.status !== "crew_changed") return result;
   const r = await loadOfferProgress(input.offerId);
-  if (r.status !== "ok") return BAD;
-  const progress = r.rows[0];
-  if (!progress) return { status: "not_authorized" as const };
-  if (offerCrewToken(progress) !== input.crewToken) {
-    return { status: "crew_changed" as const, crewName: progress.unitName, crewMemberCount: progress.unitMemberCount };
-  }
-  return confirmOfferTermsAction({ offerId: input.offerId, expectedVersion: input.expectedVersion });
+  const p = r.status === "ok" ? r.rows[0] : undefined;
+  return {
+    status: "crew_changed" as const,
+    currentCrew: p ? { name: p.unitName, memberCount: p.unitMemberCount, reference: offerCrewReference(p) } : undefined,
+  };
 }
 
 export async function nameOfferUnitAction(input: { offerId: string; unitTeamOrgId: string }) {

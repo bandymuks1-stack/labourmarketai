@@ -529,6 +529,8 @@ export interface OfferProgress {
   readonly mySide: "supplier" | "receiver";
   readonly offerKind: OfferKind;
   readonly status: TeamOfferStatus;
+  /** Opaque, offer-scoped revision of the displayed assignment and terms. */
+  readonly crewToken: string | null;
   readonly unitNamed: boolean;
   readonly unitName: string | null;
   readonly unitMemberCount: number;
@@ -547,6 +549,7 @@ export function parseOfferProgress(raw: unknown): OfferProgress | null {
     mySide: side,
     offerKind: raw.offer_kind === "organization" ? "organization" : "team",
     status: raw.status,
+    crewToken: typeof raw.crew_token === "string" && /^[a-f0-9]{64}$/.test(raw.crew_token) ? raw.crew_token : null,
     unitNamed: raw.unit_named === true,
     unitName: str(raw.unit_name),
     unitMemberCount: num(raw.unit_member_count) ?? 0,
@@ -557,10 +560,13 @@ export function parseOfferProgress(raw: unknown): OfferProgress | null {
   };
 }
 
-/** The crew as a party sees it (name and size). A confirmation carries it, so
- *  it cannot land on a crew that changed after it was shown. */
-export function offerCrewToken(p: Pick<OfferProgress, "unitNamed" | "unitName" | "unitMemberCount">): string {
-  return p.unitNamed ? `crew:${p.unitMemberCount}:${p.unitName ?? "-"}` : "crew:none";
+/** Never reconstruct consent from a non-unique crew name and count. */
+export function offerCrewToken(p: Pick<OfferProgress, "crewToken">): string | null {
+  return p.crewToken;
+}
+
+export function offerCrewReference(p: Pick<OfferProgress, "crewToken" | "unitNamed">): string | null {
+  return p.unitNamed && p.crewToken ? p.crewToken.slice(0, 12) : null;
 }
 
 /** What a company offer still needs before the client can start the work. */

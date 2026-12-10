@@ -229,13 +229,30 @@ describe("the client's project list", () => {
 });
 
 describe("confirming terms on the crew that was shown", () => {
-  it("the same crew confirms; a changed crew (or size) refuses and says which it is now", async () => {
+  const input = { offerId: OFFER, expectedVersion: 2, crewToken: "a".repeat(64) };
+
+  it("passes the exact displayed revision to the write without a check-then-write read", async () => {
     confirm.mockResolvedValue({ status: "ok", outcome: "confirmed", version: 2 });
-    const input = { offerId: OFFER, expectedVersion: 2, crewToken: "crew:5:North crew" };
     expect(await confirmShownOfferTermsAction(input)).toMatchObject({ status: "ok" });
-    confirm.mockClear();
-    progress.mockResolvedValue({ status: "ok", rows: [row({ unitName: "South crew", unitMemberCount: 3 })] });
-    expect(await confirmShownOfferTermsAction(input)).toEqual({ status: "crew_changed", crewName: "South crew", crewMemberCount: 3 });
+    expect(confirm).toHaveBeenCalledWith(OFFER, 2, input.crewToken);
+    expect(progress).not.toHaveBeenCalled();
+  });
+
+  it("an identically named and sized replacement requires a fresh decision, never an automatic retry", async () => {
+    confirm.mockResolvedValue({ status: "crew_changed" });
+    progress.mockResolvedValue({ status: "ok", rows: [row({ crewToken: "b".repeat(64) })] });
+    expect(await confirmShownOfferTermsAction(input)).toEqual({
+      status: "crew_changed", currentCrew: { name: "North crew", memberCount: 5, reference: "b".repeat(12) },
+    });
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(confirm.mock.invocationCallOrder[0]).toBeLessThan(progress.mock.invocationCallOrder[0]!);
+  });
+
+  it("a legacy label or missing revision cannot be upgraded by reading the current crew", async () => {
+    for (const crewToken of ["crew:5:North crew", "crew:none", ""]) {
+      expect(await confirmShownOfferTermsAction({ ...input, crewToken })).toMatchObject({ status: "error" });
+    }
+    expect(progress).not.toHaveBeenCalled();
     expect(confirm).not.toHaveBeenCalled();
   });
 });
@@ -245,7 +262,9 @@ describe("the web terms box", () => {
     const { readFileSync } = await import("node:fs");
     const { resolve } = await import("node:path");
     const box = readFileSync(resolve(__dirname, "../../components/app/team-offer-terms.tsx"), "utf8");
-    expect(box).toContain("crewToken: offerCrewToken(crew)");
+    expect(box).toContain("crew && offerCrewToken(crew)");
+    expect(box).toContain("offerCrewReference(crew)");
+    expect(box).toContain("crew.latestVersion !== confirmable.version");
     expect(box).not.toMatch(/\bconfirmOfferTermsAction\b/);
     expect(box).toContain("team-offer-terms-crew-");
     expect(box).toMatch(/=== "crew_changed"\) \{\s*setMsg\([^;]*\);\s*await reload\(\)/);

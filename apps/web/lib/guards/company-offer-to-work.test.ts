@@ -208,3 +208,69 @@ describe("model", () => {
     expect(startWorkBlockers({ ...base, offerKind: "team" })).toEqual([]);
   });
 });
+
+describe("OI-195: company confirmation is bound inside the same locked write", () => {
+  const name = "20261210161629_offer_shown_crew_consent_v2";
+  const up = read(join(ROOT, "supabase/migrations", name + ".sql"));
+  const down = read(join(ROOT, "supabase/rollbacks", name + ".down.sql"));
+  const sql = code(up);
+  const confirm = sql.slice(sql.indexOf("create function public.confirm_team_demand_offer_terms_v2("));
+  const order = (tokens: string[]) => {
+    let last = -1;
+    for (const token of tokens) {
+      const start = confirm.indexOf(token, last + 1);
+      expect(start, token).toBeGreaterThan(last);
+      last = start;
+    }
+  };
+
+  it("checks side, displayed version and assignment after locking, before either write", () => {
+    order(["from public.team_demand_offers t", "for update", "team_offer_party_side_v1(o.id)",
+      "from public.team_demand_offer_terms t", "for update", "is distinct from p_expected_version",
+      "o.offer_kind = 'organization'", "team_demand_offer_progress_v2(o.id)",
+      "v_token is null or v_token is distinct from p_expected_crew_token", "raise exception 'crew_changed'",
+      "update public.team_demand_offer_terms", "supplier_confirmed_by = uid", "receiver_confirmed_by = uid"]);
+    expect(confirm).toContain("confirm_team_demand_offer_terms_v2(p_offer_id, p_expected_version, null::text)");
+    expect(confirm).not.toContain("default null");
+  });
+
+  it("binds even equal summaries, return to a previous assignment, and FK clear without replacing the naming RPC", () => {
+    expect(sql).toContain("old.unit_team_org_id is distinct from new.unit_team_org_id");
+    expect(sql).toContain("new.crew_revision := pg_catalog.gen_random_uuid()");
+    expect(sql).toContain("new.unit_team_org_id is null and old.status in ('offered', 'accepted')");
+    expect(sql).toContain("o.id, o.crew_revision, o.unit_team_org_id, p.unit_named");
+    expect(sql).toContain("p.unit_name, p.unit_member_count, p.latest_version");
+    expect(sql).toContain("from public.team_demand_offer_progress_v1(p_offer_id) p");
+    expect(sql).not.toContain("name_team_demand_offer_unit_v1");
+    expect(sql).not.toMatch(/grant .* to (public|anon|service_role)/i);
+    expect(sql.match(/grant execute .* to authenticated/g)).toHaveLength(2);
+  });
+
+  it("a changed name or size between decisions cannot carry over the first side's confirmation", () => {
+    order(["v_terms.confirmed_crew_token is distinct from v_token",
+      "(v_terms.supplier_confirmed_at is not null) <> (v_terms.receiver_confirmed_at is not null)",
+      "supplier_confirmed_at = null", "receiver_confirmed_at = null",
+      "v_terms.supplier_confirmed_at := null", "v_terms.receiver_confirmed_at := null",
+      "supplier_confirmed_by = uid, confirmed_crew_token = v_token",
+      "receiver_confirmed_by = uid, confirmed_crew_token = v_token", "'replaced_partial_confirmation', v_reset"]);
+  });
+
+  it("restores the original routine only before use and refuses drift", () => {
+    expect(down).toContain(fnBlock(UP, "confirm_team_demand_offer_terms_v1"));
+    expect(down).toContain("md5(p.prosrc)");
+    expect(up).toContain("p.proowner = current_user::regrole");
+    expect(up).toContain("p.proconfig = array['search_path=public']");
+    expect(up).toContain("pg_catalog.aclexplode(p.proacl)");
+    for (const sql of [up, down]) {
+      expect(sql).toContain("pg_get_functiondef(p.oid), p.proowner, p.proacl");
+      expect(sql).toContain("pg_get_triggerdef(t.oid), t.tgenabled");
+      expect(sql).toContain("'public.team_demand_offer_progress_v1(uuid)'::regprocedure");
+    }
+    expect(down).toContain("obj_description(trigger_oid, 'pg_trigger') is distinct from");
+    for (const use of ["crew_revision is not null", "confirmed_crew_token is not null", "payload ->> 'crew_token' is not null"]) {
+      expect(down.indexOf(use)).toBeGreaterThan(0);
+      expect(down.indexOf(use)).toBeLessThan(down.indexOf("raise exception 'Offer consent revisions in use"));
+    }
+    expect(down).not.toMatch(/\bcascade\b/i);
+  });
+});

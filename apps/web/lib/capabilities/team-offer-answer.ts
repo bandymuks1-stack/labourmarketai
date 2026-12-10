@@ -1,5 +1,5 @@
 import type { ExecResult } from "@/lib/conversation/executor-contract";
-import { offerCrewToken, projectTermsVersion } from "@/lib/market/team-offer-model";
+import { confirmableTerms, offerCrewReference, offerCrewToken, projectTermsVersion } from "@/lib/market/team-offer-model";
 
 /**
  * Agreeing to a brigade / company offer through an assistant: nobody agrees
@@ -63,7 +63,7 @@ async function withCurrentOfferTerms(input: Answer): Promise<Prepared> {
 
 /** Confirming terms names the crew the person was shown, the same way. */
 async function withCurrentCrew(input: { offerId: string; version: number }): Promise<Prepared> {
-  const { loadOfferProgress } = await import("@/lib/company/team-offer");
+  const { loadOfferProgress, listOfferTerms } = await import("@/lib/company/team-offer");
   const r = await loadOfferProgress(input.offerId);
   const p = r.status === "ok" ? r.rows[0] : undefined;
   if (!p) {
@@ -73,10 +73,28 @@ async function withCurrentCrew(input: { offerId: string; version: number }): Pro
       message: "This offer could not be read for this account, so its terms cannot be confirmed now. Nothing was changed.",
     };
   }
+  const crewToken = offerCrewToken(p);
+  if (!crewToken || p.status !== "accepted") {
+    return { ok: false, code: "unavailable", message: "Refresh this offer before confirming. Nothing was changed." };
+  }
+  const terms = await listOfferTerms(input.offerId);
+  if (terms.status !== "ok") return { ok: false, code: terms.status };
+  const latest = confirmableTerms(terms.rows);
+  if (!latest || latest.version !== p.latestVersion || latest.version !== input.version) {
+    return {
+      ok: false, code: "terms_changed",
+      message: "Read the current terms and prepare again. Nothing was confirmed.",
+      currentTerms: latest ? projectTermsVersion(latest) : null,
+    };
+  }
   return {
     ok: true,
-    input: { offerId: input.offerId, version: input.version, crewToken: offerCrewToken(p) },
-    shown: { crewName: p.unitName, crewMemberCount: p.unitNamed ? p.unitMemberCount : null, latestTermsVersion: p.latestVersion },
+    input: { offerId: input.offerId, version: latest.version, crewToken },
+    shown: {
+      currentTerms: projectTermsVersion(latest), latestTermsVersion: latest.version,
+      crewName: p.unitName, crewMemberCount: p.unitNamed ? p.unitMemberCount : null,
+      crewReference: offerCrewReference(p),
+    },
   };
 }
 
