@@ -6817,6 +6817,14 @@
       "not_found": "[EN] Not found.",
       "limit_reached": "[EN] There is too much here already.",
       "error": "[EN] Something went wrong. Nothing was saved."
+    },
+    "skills": {
+      "supports": "[EN] Skill this course supports: {skills}",
+      "note": "[EN] A suggestion from a finished course, not a confirmed skill. You decide whether to add it.",
+      "managerNote": "[EN] A suggestion from a finished course, not a confirmed skill.",
+      "openMine": "[EN] Open my skills",
+      "choose": "[EN] Skill this course supports",
+      "link": "[EN] Link skill"
     }
   },
   "developmentReviews": {

@@ -18003,6 +18003,14 @@
       "not_found": "Nerasta.",
       "limit_reached": "Čia jau per daug įrašų.",
       "error": "Kažkas nepavyko. Nieko neišsaugota."
+    },
+    "skills": {
+      "supports": "Gebėjimas, kurį stiprina šie kursai: {skills}",
+      "note": "Tai pasiūlymas iš baigtų kursų, o ne patvirtintas gebėjimas. Ar jį pridėti, sprendžiate jūs.",
+      "managerNote": "Tai pasiūlymas iš baigtų kursų, o ne patvirtintas gebėjimas.",
+      "openMine": "Atidaryti mano gebėjimus",
+      "choose": "Gebėjimas, kurį stiprina šie kursai",
+      "link": "Susieti gebėjimą"
     }
   },
   "developmentReviews": {

@@ -18003,6 +18003,14 @@
       "not_found": "Nicht gefunden.",
       "limit_reached": "Hier steht bereits zu viel.",
       "error": "Etwas ist schiefgelaufen. Es wurde nichts gespeichert."
+    },
+    "skills": {
+      "supports": "Fähigkeit, die dieser Kurs unterstützt: {skills}",
+      "note": "Ein Vorschlag aus einem abgeschlossenen Kurs, keine bestätigte Fähigkeit. Sie entscheiden, ob Sie sie hinzufügen.",
+      "managerNote": "Ein Vorschlag aus einem abgeschlossenen Kurs, keine bestätigte Fähigkeit.",
+      "openMine": "Meine Fähigkeiten öffnen",
+      "choose": "Fähigkeit, die dieser Kurs unterstützt",
+      "link": "Fähigkeit verknüpfen"
     }
   },
   "developmentReviews": {
