@@ -9836,8 +9836,7 @@
       "refusedNotReachable": "Deze persoon kan hier geen boekingsvoorstel krijgen — het profiel is niet zichtbaar voor werkgevers en er is geen werkrelatie met u.",
       "refusedNeedClosed": "Deze behoefte is gesloten — heropen hem voordat u een boeking voorstelt.",
       "refusedAnswered": "De werknemer heeft dit voorstel geweigerd; zonder nieuwe toestemming wordt het niet heropend. Ga verder in het gesprek of zoek een andere werknemer.",
-      "unconfirmed": "Nog geen antwoord van de server. Het voorstel is mogelijk al verstuurd — kijk bij Boekingen of verstuur het opnieuw (hetzelfde voorstel wordt nooit dubbel aangemaakt).",
-      "refusedForbids": "Deze persoon staat niet toe dat uw bureau hem of haar voorstelt."
+      "unconfirmed": "Nog geen antwoord van de server. Het voorstel is mogelijk al verstuurd — kijk bij Boekingen of verstuur het opnieuw (hetzelfde voorstel wordt nooit dubbel aangemaakt)."
     },
     "reason": {
       "optionalTitle": "Reden (optioneel)",
@@ -13429,8 +13428,7 @@
     "newLink": "Nieuwe link",
     "messageButton": "Bericht",
     "deliveryAccepted": "Bezorgd — de klant heeft de uitnodiging geaccepteerd en bevestigt de verbinding nu op zijn pagina Partners.",
-    "openNeedClient": "Opdrachtgever via een open behoefte (koos uw kandidaat)",
-    "workerForbidsLabel": "Deze persoon staat niet toe dat uw bureau hem of haar voorstelt."
+    "openNeedClient": "Opdrachtgever via een open behoefte (koos uw kandidaat)"
   },
   "clientBridge": {
     "title": "Uitzendbureaus",
@@ -20237,7 +20235,6 @@
       "not_an_agency_offer": "Alleen het aanbod van een uitzendbureau kan kandidaten noemen.",
       "worker_declined": "Deze persoon vroeg om niet voor deze behoefte te worden voorgesteld.",
       "not_need_owner": "Alleen wie deze behoefte plaatste, kan een kandidaat kiezen.",
-      "worker_forbids_agency": "Deze persoon staat niet toe dat uw bureau hem of haar voorstelt.",
       "agency_not_yours": "Dat bedrijf is niet uw bureau."
     },
     "received": {

@@ -225,7 +225,6 @@ export async function readAgencyBridgeLabels() {
     noRoster: tAB("noRoster"),
     goToRoster: tAB("goToRoster"),
     invalidLabel: tAB("invalidLabel"),
-    workerForbidsLabel: tAB("workerForbidsLabel"),
     offerLimitLabel: tAB("offerLimitLabel"),
     progressHeading: tAB("progressHeading"),
     noOffers: tAB("noOffers"),

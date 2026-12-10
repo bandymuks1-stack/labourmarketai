@@ -9836,8 +9836,7 @@
       "refusedNotReachable": "Dieser Person kann hier keine Buchung vorgeschlagen werden — ihr Profil ist für Arbeitgeber nicht sichtbar und es besteht keine Arbeitsbeziehung mit Ihnen.",
       "refusedNeedClosed": "Dieser Bedarf ist geschlossen — öffnen Sie ihn erneut, bevor Sie eine Buchung vorschlagen.",
       "refusedAnswered": "Die Arbeitskraft hat diesen Vorschlag abgelehnt; ohne ihre neue Zustimmung wird er nicht wieder geöffnet. Schreiben Sie im Gespräch weiter oder finden Sie eine andere Arbeitskraft.",
-      "unconfirmed": "Noch keine Antwort vom Server. Der Vorschlag wurde möglicherweise schon gesendet — prüfen Sie Buchungen oder senden Sie ihn erneut (derselbe Vorschlag wird nie doppelt angelegt).",
-      "refusedForbids": "Diese Person erlaubt Ihrer Agentur nicht, sie vorzuschlagen."
+      "unconfirmed": "Noch keine Antwort vom Server. Der Vorschlag wurde möglicherweise schon gesendet — prüfen Sie Buchungen oder senden Sie ihn erneut (derselbe Vorschlag wird nie doppelt angelegt)."
     },
     "reason": {
       "optionalTitle": "Grund (optional)",
@@ -13429,8 +13428,7 @@
     "newLink": "Neuer Link",
     "messageButton": "Nachricht",
     "deliveryAccepted": "Zugestellt — der Kunde hat die Einladung angenommen und bestätigt die Verbindung nun auf seiner Partnerseite.",
-    "openNeedClient": "Auftraggeber aus einem offenen Bedarf (hat Ihren Kandidaten gewählt)",
-    "workerForbidsLabel": "Diese Person erlaubt Ihrer Agentur nicht, sie vorzuschlagen."
+    "openNeedClient": "Auftraggeber aus einem offenen Bedarf (hat Ihren Kandidaten gewählt)"
   },
   "clientBridge": {
     "title": "Personalagenturen",
@@ -20237,7 +20235,6 @@
       "not_an_agency_offer": "Nur das Angebot einer Personalagentur kann Kandidaten nennen.",
       "worker_declined": "Diese Person hat gebeten, für diesen Bedarf nicht vorgeschlagen zu werden.",
       "not_need_owner": "Nur die Person, die diesen Bedarf veröffentlicht hat, kann einen Kandidaten wählen.",
-      "worker_forbids_agency": "Diese Person erlaubt Ihrer Agentur nicht, sie vorzuschlagen.",
       "agency_not_yours": "Dieses Unternehmen ist nicht Ihre Agentur."
     },
     "received": {

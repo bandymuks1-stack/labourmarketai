@@ -147,8 +147,6 @@ export type ProposeRefusal =
   | "worker-not-reachable"
   | "need-closed"
   | "already-answered"
-  /** The worker forbade this agency to propose them (OI-198). */
-  | "worker-forbids"
   /** The worker withdrew from THIS need (candidateActionability rule 3). */
   | "worker-unavailable"
   /** Their raised hand could not be read: nothing was proposed. */
@@ -165,7 +163,6 @@ function proposeRefusal(error: { message?: string }): ProposeRefusal | null {
   // re-check in proposeBookingAction — a race between that read and the RPC
   // gets the same answer.
   if (/\bworker_unavailable\b/.test(m)) return "worker-unavailable";
-  if (/\bworker_forbids_agency\b/.test(m)) return "worker-forbids";
   return null;
 }
 

@@ -9836,8 +9836,7 @@
       "refusedNotReachable": "This person can't be offered a booking from here — they haven't made their profile visible to employers and have no working relationship with you.",
       "refusedNeedClosed": "This need is closed — reopen it before proposing a booking.",
       "refusedAnswered": "The worker declined this proposal, so it is not reopened without their new consent. Continue in the conversation or find another worker.",
-      "unconfirmed": "No answer from the server yet. The proposal may already have been sent — check Bookings, or send it again (the same proposal is never duplicated).",
-      "refusedForbids": "This person does not allow your agency to propose them."
+      "unconfirmed": "No answer from the server yet. The proposal may already have been sent — check Bookings, or send it again (the same proposal is never duplicated)."
     },
     "reason": {
       "optionalTitle": "Reason (optional)",
@@ -13429,8 +13428,7 @@
     "newLink": "New link",
     "messageButton": "Message",
     "deliveryAccepted": "Delivered — the client accepted the invitation and now confirms the connection on their Partners page.",
-    "openNeedClient": "Client from an open need (chose your candidate)",
-    "workerForbidsLabel": "This person does not allow your agency to propose them."
+    "openNeedClient": "Client from an open need (chose your candidate)"
   },
   "clientBridge": {
     "title": "Staffing agencies",
@@ -20237,7 +20235,6 @@
       "not_an_agency_offer": "Only a staffing agency's offer can name candidates.",
       "worker_declined": "This person asked not to be proposed for this need.",
       "not_need_owner": "Only the person who posted this need can choose a candidate.",
-      "worker_forbids_agency": "This person does not allow your agency to propose them.",
       "agency_not_yours": "That company is not your agency."
     },
     "received": {

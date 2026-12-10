@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -21,6 +21,8 @@ const BASED_ON: Record<string, string> = {
   add_offer_candidate_v1: "20261210091000_proposal_paths_refuse_withdrawn_interest_v1",
   submit_agency_candidate_offer_v1: "20261210091000_proposal_paths_refuse_withdrawn_interest_v1",
   propose_booking_request: "20261021095200_booking_propose_reachable_open_v1",
+  offer_team_to_demand_v1: "20261020010000_demand_company_one_rule_v1",
+  name_team_demand_offer_unit_v1: "20261209230000_company_offer_to_work_v1",
 };
 
 function body(sql: string, fn: string): string {
@@ -37,8 +39,10 @@ describe("OI-198 — a worker forbids an agency to propose them", () => {
     for (const [fn, from] of Object.entries(BASED_ON)) {
       const now = body(UP, fn);
       const was = body(mig(from), fn);
-      expect(now.indexOf("worker_forbids_agency"), fn).toBeGreaterThan(-1);
-      expect(now.indexOf("worker_forbids_agency"), fn).toBeLessThan(now.indexOf("insert into"));
+      const asks = now.search(/worker_forbids_agency_v1|worker_agency_proposal_blocks|crew_member_forbids_agency_v1/);
+      expect(asks, fn).toBeGreaterThan(-1);
+      expect(asks, fn).toBeLessThan(now.search(/insert into|update public/));
+      expect(now.slice(asks), fn).toMatch(/raise exception 'worker_unavailable' using errcode = 'P0001'/);
       const added = now.split("\n");
       for (const line of was.split("\n")) {
         const at = added.indexOf(line);
@@ -67,13 +71,56 @@ describe("OI-198 — a worker forbids an agency to propose them", () => {
     expect(DOWN).toMatch(/rollback refused/);
   });
 
-  it("the refusal has its own word, and the worker's read is parsed", () => {
-    expect(offerRefusalOf({ code: "22023", message: "worker_forbids_agency" })).toBe("worker_forbids_agency");
+  it("the refusal is the neutral one, and the worker's read is parsed", () => {
+    expect(offerRefusalOf({ code: "P0001", message: "worker_unavailable" })).toBe("candidate_not_available");
     expect(parseMyAgencyProposalChoice({ agency_company_id: "a", agency_name: "Agency", forbidden: true })).toEqual({
       agencyCompanyId: "a",
       agencyName: "Agency",
       forbidden: true,
     });
     expect(parseMyAgencyProposalChoice({ agency_company_id: "a" })).toBeNull();
+  });
+
+  it("the agency is never told of a ban: no code, key or sentence names one", () => {
+    expect(UP).not.toMatch(/raise exception '[^']*forbid/);
+    for (const f of readdirSync(join(process.cwd(), "messages")).filter((n) => n.endsWith(".json"))) {
+      const text = read(join(process.cwd(), "messages", f));
+      expect(text, f).not.toMatch(/"(refusedForbids|workerForbidsLabel|worker_forbids_agency)"/);
+    }
+    for (const f of [
+      "lib/agency/bridge-actions.ts",
+      "lib/booking/booking-actions.ts",
+      "lib/booking/propose-outcome.ts",
+      "lib/market/team-offer-model.ts",
+      "lib/conversation/company-executors.ts",
+      "components/app/agency-bridge-section.tsx",
+      "components/app/propose-booking-button.tsx",
+    ]) {
+      expect(read(join(process.cwd(), f)), f).not.toMatch(/worker[-_]forbids|refused_forbids/);
+    }
+  });
+
+  it("a booking is checked on the caller's own agencies, whatever organization the need has", () => {
+    const fn = body(UP, "propose_booking_request");
+    const check = fn.slice(fn.indexOf("-- OI-198"), fn.indexOf("-- A proposal is made on an OPEN need"));
+    expect(check).toMatch(/c\.profile_id = uid/);
+    expect(check).toMatch(/public\.owns_company\(c\.id\)/);
+    expect(check).toMatch(/g\.owner_profile_id = uid/);
+    // Never conditional on the need naming an organization.
+    expect(check).not.toMatch(/organization_id is not null|join public\.organizations/);
+  });
+
+  it("a concurrent ban cannot slip past: the question locks the worker's row and then reads what is committed", () => {
+    const q = body(UP, "worker_forbids_agency_v1");
+    expect(q).toMatch(/\nvolatile\n/);
+    expect(q.indexOf("for key share")).toBeLessThan(q.indexOf("return exists"));
+    expect(body(UP, "crew_member_forbids_agency_v1")).toMatch(/for key share of w/);
+    expect(body(UP, "propose_booking_request")).toMatch(/where w\.id = p_worker_id for key share;/);
+    expect(body(UP, "set_my_agency_proposal_choice_v1")).toMatch(/w\.profile_id = uid for update;/);
+  });
+
+  it("every re-based function is refused unless it is its reviewed revision", () => {
+    const guard = UP.slice(UP.indexOf("do $guard$"), UP.indexOf("end $guard$"));
+    for (const fn of Object.keys(BASED_ON)) expect(guard).toMatch(new RegExp(`public\\.${fn}\\([^']*', '[0-9a-f]{32}'`));
   });
 });

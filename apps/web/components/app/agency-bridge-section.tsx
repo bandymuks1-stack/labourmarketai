@@ -88,7 +88,6 @@ export interface AgencyBridgeLabels {
   /** Too many offers in a short time, on one need or in 24 h. */
   readonly offerLimitLabel: string;
   /** The worker forbade this agency to propose them (OI-198). */
-  readonly workerForbidsLabel: string;
   readonly statusLabels: Record<string, string>;
   readonly stageLabels: Record<string, string>;
   // Delivery through the invitation primitive.
@@ -130,8 +129,7 @@ function failed(s: BridgeActionState): boolean {
     s.status === "invalid" ||
     s.status === "not-found" ||
     s.status === "rate-limited" ||
-    s.status === "worker-unavailable" ||
-    s.status === "worker-forbids"
+    s.status === "worker-unavailable"
   );
 }
 
@@ -549,8 +547,6 @@ export function AgencyBridgeSection({
                   : offerState.status === "worker-unavailable"
                     ? // The worker withdrew from this need (20261210091000).
                       tRecheck("notAvailable")
-                  : offerState.status === "worker-forbids"
-                    ? labels.workerForbidsLabel
                     : labels.errorLabel}
             </p>
           )}

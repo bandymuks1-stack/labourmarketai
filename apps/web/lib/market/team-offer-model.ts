@@ -269,8 +269,6 @@ export type TeamOfferRefusal =
   | "candidate_not_available"
   /** The worker asked not to be proposed for this need. */
   | "worker_declined"
-  /** The worker forbade this agency to propose them at all (OI-198). */
-  | "worker_forbids_agency"
   | "agency_not_yours"
   /** Only the need's own poster can choose a candidate. */
   | "not_need_owner"
@@ -316,7 +314,6 @@ const STABLE_WORDS: readonly TeamOfferRefusal[] = [
   "worker_not_discoverable",
   "candidate_not_available",
   "worker_declined",
-  "worker_forbids_agency",
   "agency_not_yours",
   "not_need_owner",
   "connection_conflict",

@@ -118,8 +118,6 @@ export type BridgeActionState =
    *  offer of them and a client's accept of one (20261210091000,
    *  `worker_unavailable`). */
   | { status: "worker-unavailable" }
-  /** The worker forbade this agency to propose them (OI-198). */
-  | { status: "worker-forbids" }
   | { status: "error"; reason?: string };
 
 function mapErr(code: string | undefined, message: string | undefined): BridgeActionState {
@@ -131,7 +129,6 @@ function mapErr(code: string | undefined, message: string | undefined): BridgeAc
     return { status: "forbidden" };
   // 20261210091000 (RED, once applied): the worker withdrew from this need.
   if (/\bworker_unavailable\b/.test(m)) return { status: "worker-unavailable" };
-  if (m.includes("worker_forbids_agency")) return { status: "worker-forbids" };
   if (m.includes("request_not_found") || m.includes("worker_not_on_roster")) return { status: "not-found" };
   if (m.includes("invalid") || m.includes("same_company")) return { status: "invalid" };
   return { status: "error", reason: code };

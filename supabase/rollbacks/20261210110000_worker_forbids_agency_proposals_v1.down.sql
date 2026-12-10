@@ -1,6 +1,6 @@
 -- ROLLBACK of 20261210110000_worker_forbids_agency_proposals_v1
 -- Refuses while any worker's setting exists: dropping it would silently undo a
--- person's own "do not propose me". Restores the three functions verbatim
+-- person's own "do not propose me". Restores the five functions verbatim
 -- (add_offer_candidate_v1 and submit_agency_candidate_offer_v1 as 20261210091000 leaves them).
 begin;
 
@@ -323,7 +323,181 @@ revoke all on function public.propose_booking_request(uuid, uuid, text, text, te
 
 drop function if exists public.set_my_agency_proposal_choice_v1(uuid, boolean);
 drop function if exists public.list_my_agency_proposal_choices_v1();
+create or replace function public.offer_team_to_demand_v1(p_team_org_id uuid, p_request_id uuid, p_note text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  uid       uuid := auth.uid();
+  v_note    text := nullif(left(btrim(coalesce(p_note, '')), 500), '');
+  v_members integer;
+  v_id      uuid;
+  v_existing uuid;
+  v_kind    text;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  if p_team_org_id is null or p_request_id is null then
+    raise exception 'team_and_demand_required' using errcode = '22023';
+  end if;
+
+  if not coalesce((
+       exists (select 1 from public.organizations o
+                where o.id = p_team_org_id
+                  and o.organization_type in ('team', 'company', 'agency'))
+       and (public.manages_organization(p_team_org_id)
+            or exists (select 1 from public.organizations o
+                        where o.id = p_team_org_id and o.owner_profile_id = uid))
+     ), false) then
+    raise exception 'Not authorized to offer this team' using errcode = '42501';
+  end if;
+
+  if not exists (
+    select 1
+      from public.customer_requests cr
+      join public.companies c
+        on c.id = public.demand_company_id_v1(cr.organization_id, cr.profile_id)
+       and c.verification_status = 'verified'
+     where cr.id = p_request_id
+       and cr.status = 'submitted'
+       and (cr.kind is null or cr.kind in ('company_request', 'buyer_request'))
+       and cr.profile_id <> uid
+       and not coalesce(public.has_org_demand_access(cr.organization_id), false)
+       and cr.organization_id is distinct from p_team_org_id
+  ) then
+    raise exception 'demand_not_offerable' using errcode = '22023';
+  end if;
+
+  select count(*)::integer into v_members
+    from public.engagement_contexts ec
+   where ec.organization_id = p_team_org_id
+     and ec.relationship_slug = 'employee'
+     and ec.status = 'active';
+  select case when o.organization_type = 'team' then 'team' else 'organization' end
+    into v_kind
+    from public.organizations o where o.id = p_team_org_id;
+  if v_kind = 'team' and v_members < 2 then
+    raise exception 'team_too_small' using errcode = '22023';
+  end if;
+
+  if exists (select 1 from public.team_demand_offers o
+              where o.team_org_id = p_team_org_id
+                and o.request_id = p_request_id
+                and o.status = 'declined') then
+    raise exception 'previously_declined' using errcode = '22023';
+  end if;
+
+  if (select count(*) from public.team_demand_offers o
+       where o.team_org_id = p_team_org_id
+         and o.status in ('offered', 'accepted')) >= 20 then
+    raise exception 'offer_limit_reached' using errcode = '22023';
+  end if;
+
+  insert into public.team_demand_offers
+      (team_org_id, request_id, note, member_count_at_offer, offered_by, offer_kind)
+    values (p_team_org_id, p_request_id, v_note, v_members, uid, v_kind)
+  on conflict (team_org_id, request_id) where status in ('offered', 'accepted')
+  do nothing
+  returning id into v_id;
+
+  if v_id is null then
+    select o.id into v_existing
+      from public.team_demand_offers o
+     where o.team_org_id = p_team_org_id and o.request_id = p_request_id
+       and o.status in ('offered', 'accepted');
+    return jsonb_build_object('outcome', 'already_offered', 'offer_id', v_existing);
+  end if;
+
+  insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+  values (uid, 'team_demand_offered_v1', 'team_demand_offers', v_id,
+    jsonb_build_object('team_org_id', p_team_org_id, 'request_id', p_request_id,
+                       'member_count', v_members, 'offer_kind', v_kind));
+  return jsonb_build_object('outcome', 'created', 'offer_id', v_id);
+end;
+$function$;
+
+create or replace function public.name_team_demand_offer_unit_v1(
+  p_offer_id         uuid,
+  p_unit_team_org_id uuid
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  uid       uuid := auth.uid();
+  o         record;
+  v_owner   uuid;
+  v_cleared integer := 0;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  select t.id, t.status, t.offer_kind, t.team_org_id, t.unit_team_org_id into o
+    from public.team_demand_offers t where t.id = p_offer_id for update;
+  if not found or public.team_offer_party_side_v1(o.id) is distinct from 'supplier' then
+    raise exception 'Not authorized to name the crew' using errcode = '42501';
+  end if;
+  if o.offer_kind <> 'organization' then
+    raise exception 'not_an_organization_offer' using errcode = '22023';
+  end if;
+  if o.status not in ('offered', 'accepted') then
+    raise exception 'offer_not_open' using errcode = '22023';
+  end if;
+  select g.owner_profile_id into v_owner from public.organizations g where g.id = o.team_org_id;
+  -- The crew is one of the offering organization's OWN brigades.
+  if p_unit_team_org_id is null or not exists (
+       select 1 from public.organizations u
+        where u.id = p_unit_team_org_id
+          and u.organization_type = 'team'
+          and u.archived_at is null
+          and u.owner_profile_id is not distinct from v_owner
+          and v_owner is not null) then
+    raise exception 'unit_not_yours' using errcode = '22023';
+  end if;
+  if not exists (
+       select 1 from public.engagement_contexts ec
+        where ec.organization_id = p_unit_team_org_id
+          and ec.relationship_slug = 'employee'
+          and ec.status = 'active') then
+    raise exception 'unit_has_no_members' using errcode = '22023';
+  end if;
+  -- The crew belongs to the offering COMPANY, not only to its owner.
+  if not public.offer_crew_eligible_v1(o.team_org_id, p_unit_team_org_id) then
+    raise exception 'unit_not_of_company' using errcode = '22023';
+  end if;
+  if o.unit_team_org_id is not distinct from p_unit_team_org_id then
+    return jsonb_build_object('outcome', 'unchanged', 'confirmations_cleared', false);
+  end if;
+
+  update public.team_demand_offers set unit_team_org_id = p_unit_team_org_id where id = o.id;
+  -- A different crew is a different agreement: what either side confirmed
+  -- before is no longer what will happen, so both confirm again.
+  update public.team_demand_offer_terms
+     set supplier_confirmed_at = null, supplier_confirmed_by = null,
+         receiver_confirmed_at = null, receiver_confirmed_by = null
+   where offer_id = o.id
+     and (supplier_confirmed_at is not null or receiver_confirmed_at is not null);
+  get diagnostics v_cleared = row_count;
+  insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+  values (uid, 'team_demand_offer_unit_named_v1', 'team_demand_offers', o.id,
+    jsonb_build_object('unit_team_org_id', p_unit_team_org_id, 'previous', o.unit_team_org_id,
+      'confirmations_cleared', v_cleared > 0));
+  return jsonb_build_object('outcome', 'named', 'confirmations_cleared', v_cleared > 0);
+end;
+$$;
+
+revoke all on function public.offer_team_to_demand_v1(uuid, uuid, text) from public, anon;
+grant execute on function public.offer_team_to_demand_v1(uuid, uuid, text) to authenticated;
+revoke all on function public.name_team_demand_offer_unit_v1(uuid, uuid) from public;
+revoke all on function public.name_team_demand_offer_unit_v1(uuid, uuid) from anon;
+grant execute on function public.name_team_demand_offer_unit_v1(uuid, uuid) to authenticated;
+
 drop function if exists public.worker_forbids_agency_v1(uuid, uuid);
+drop function if exists public.crew_member_forbids_agency_v1(uuid, uuid);
 
 do $$
 begin

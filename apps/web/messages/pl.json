@@ -9836,8 +9836,7 @@
       "refusedNotReachable": "Tej osobie nie można stąd zaproponować rezerwacji — nie udostępniła profilu pracodawcom i nie łączy jej z Państwem relacja zawodowa.",
       "refusedNeedClosed": "To zapotrzebowanie jest zamknięte — proszę otworzyć je ponownie, zanim zaproponują Państwo rezerwację.",
       "refusedAnswered": "Pracownik odrzucił tę propozycję, więc bez jego nowej zgody nie zostanie ona ponownie otwarta. Można kontynuować w rozmowie lub znaleźć innego pracownika.",
-      "unconfirmed": "Serwer jeszcze nie odpowiedział. Propozycja mogła już zostać wysłana — proszę sprawdzić sekcję Rezerwacje albo wysłać ją ponownie (ta sama propozycja nigdy nie jest dublowana).",
-      "refusedForbids": "Ta osoba nie zezwala Państwa agencji na proponowanie jej kandydatury."
+      "unconfirmed": "Serwer jeszcze nie odpowiedział. Propozycja mogła już zostać wysłana — proszę sprawdzić sekcję Rezerwacje albo wysłać ją ponownie (ta sama propozycja nigdy nie jest dublowana)."
     },
     "reason": {
       "optionalTitle": "Powód (opcjonalnie)",
@@ -13429,8 +13428,7 @@
     "newLink": "Nowy link",
     "messageButton": "Wiadomość",
     "deliveryAccepted": "Dostarczone — klient zaakceptował zaproszenie i teraz potwierdza połączenie na swojej stronie Partnerzy.",
-    "openNeedClient": "Zleceniodawca z otwartej potrzeby (wybrał Państwa kandydata)",
-    "workerForbidsLabel": "Ta osoba nie zezwala Państwa agencji na proponowanie jej kandydatury."
+    "openNeedClient": "Zleceniodawca z otwartej potrzeby (wybrał Państwa kandydata)"
   },
   "clientBridge": {
     "title": "Agencje pracy",
@@ -20237,7 +20235,6 @@
       "not_an_agency_offer": "Kandydatów może wskazać tylko oferta agencji pracy.",
       "worker_declined": "Ta osoba poprosiła, by nie proponować jej do tej potrzeby.",
       "not_need_owner": "Kandydata może wybrać tylko osoba, która opublikowała tę potrzebę.",
-      "worker_forbids_agency": "Ta osoba nie zezwala Państwa agencji na proponowanie jej kandydatury.",
       "agency_not_yours": "Ta firma nie jest Państwa agencją."
     },
     "received": {

@@ -20,12 +20,23 @@
 --      proposed them before; lifting is always possible.
 --      list_my_agency_proposal_choices_v1(): the worker's agencies with the
 --      setting (also the privacy export's read of the table).
---   4. Re-based on their last definitions, each with ONE added refusal
---      ('worker_forbids_agency') and nothing else changed:
+--   4. Re-based on their last definitions, each with ONE added refusal and
+--      nothing else changed. The refusal is 'worker_unavailable' (P0001), the
+--      same code and words as 20261210091000: nobody but the worker learns
+--      that the worker forbade them anything.
 --        add_offer_candidate_v1            (20261210091000)
 --        submit_agency_candidate_offer_v1  (20261210091000)
---        propose_booking_request           (20261021095200), only when the
---          need belongs to the agency's own organization.
+--        propose_booking_request           (20261021095200): the caller owns
+--          the forbidden agency, whatever organization the need carries (or
+--          none), or a need of that agency's own organization.
+--        offer_team_to_demand_v1           (20261020010000): a brigade with a
+--          member who forbade an agency of the brigade's owner.
+--        name_team_demand_offer_unit_v1    (20261209230000): a crew with a
+--          member who forbade the offering company, or another agency of the
+--          same owner.
+--   5. The question locks the worker's row (key share); setting a ban locks it
+--      for update. A proposal that started before a ban is finished before the
+--      ban is answered; one that starts after it is refused.
 --
 -- NOT CHANGED: nothing already made is touched. Open proposals, candidate
 -- offers and bookings stay; the worker withdraws or declines each of them by
@@ -37,15 +48,26 @@
 
 begin;
 
--- APPLY AFTER 20261210091000: the two functions below are its bodies plus one
+-- APPLY AFTER 20261210091000: the two functions below are its bodies plus one (the other three
+-- are the revisions named above)
 -- refusal. Any other body aborts here (its own result hashes), so nothing that
 -- migration added can be lost.
 do $guard$
+declare
+  r record;
 begin
-  if md5(pg_get_functiondef('public.add_offer_candidate_v1(uuid,uuid)'::regprocedure)) is distinct from '7f9f84251633200381e0f4b7b04102c8'
-     or md5(pg_get_functiondef('public.submit_agency_candidate_offer_v1(uuid,uuid,text)'::regprocedure)) is distinct from '9bb927594e991e10cb91a04fc594060a' then
-    raise exception 'apply 20261210091000_proposal_paths_refuse_withdrawn_interest_v1 first, or re-review: a proposing function is not its reviewed revision';
-  end if;
+  for r in select * from (values
+      ('public.add_offer_candidate_v1(uuid,uuid)', '7f9f84251633200381e0f4b7b04102c8'),
+      ('public.submit_agency_candidate_offer_v1(uuid,uuid,text)', '9bb927594e991e10cb91a04fc594060a'),
+      ('public.propose_booking_request(uuid,uuid,text,text,text,text,text)', 'cfcf1dcdc51d4d38d7544a5a5ff5c729'),
+      ('public.offer_team_to_demand_v1(uuid,uuid,text)', 'aea1737fa9e13d6b84e9fd036c3fb336'),
+      ('public.name_team_demand_offer_unit_v1(uuid,uuid)', '5118816b0047082487db32f23ddf7ea4')
+    ) v(sig, reviewed)
+  loop
+    if md5(pg_get_functiondef(r.sig::regprocedure)) is distinct from r.reviewed then
+      raise exception 'apply 20261210091000_proposal_paths_refuse_withdrawn_interest_v1 first, or re-review: % is not its reviewed revision', r.sig;
+    end if;
+  end loop;
 end $guard$;
 
 create table if not exists public.worker_agency_proposal_blocks (
@@ -74,23 +96,70 @@ begin
   on conflict (schema_name, table_name, column_name) do nothing;
 end $$;
 
--- The one question. Internal (no grant).
+-- The one question. Internal (no grant). Volatile on purpose: after waiting
+-- for the worker's row it reads what is committed now, not the snapshot the
+-- calling statement began with.
 create or replace function public.worker_forbids_agency_v1(p_agency_company_id uuid, p_worker_id uuid)
 returns boolean
-language sql
-stable
+language plpgsql
+volatile
 security definer
 set search_path = public
 as $$
-  select exists (
+begin
+  perform 1 from public.workers w where w.id = p_worker_id for key share;
+  return exists (
     select 1 from public.worker_agency_proposal_blocks b
      where b.worker_id = p_worker_id
        and b.agency_company_id = p_agency_company_id
-       and b.lifted_at is null)
+       and b.lifted_at is null);
+end;
 $$;
 revoke all on function public.worker_forbids_agency_v1(uuid, uuid) from public;
 revoke all on function public.worker_forbids_agency_v1(uuid, uuid) from anon;
 revoke all on function public.worker_forbids_agency_v1(uuid, uuid) from authenticated;
+
+-- The same question for a crew: an active member of the unit forbade the
+-- offering organization's company, or a company of the owner of either.
+create or replace function public.crew_member_forbids_agency_v1(p_offering_org_id uuid, p_unit_org_id uuid)
+returns boolean
+language plpgsql
+volatile
+security definer
+set search_path = public
+as $$
+begin
+  perform 1
+     from public.workers w
+    where w.profile_id in (
+            select ec.profile_id from public.engagement_contexts ec
+             where ec.organization_id = p_unit_org_id
+               and ec.relationship_slug = 'employee'
+               and ec.status = 'active')
+    order by w.id
+      for key share of w;
+  return exists (
+    select 1
+      from public.engagement_contexts ec
+      join public.workers w on w.profile_id = ec.profile_id
+      join public.worker_agency_proposal_blocks b on b.worker_id = w.id and b.lifted_at is null
+      join public.companies c on c.id = b.agency_company_id
+     where ec.organization_id = p_unit_org_id
+       and ec.relationship_slug = 'employee'
+       and ec.status = 'active'
+       and exists (
+         select 1 from public.organizations g
+          where g.id in (p_offering_org_id, p_unit_org_id)
+            and (g.legacy_company_id = c.id
+                 or g.owner_profile_id = c.profile_id
+                 or exists (select 1 from public.organizations a
+                             where a.legacy_company_id = c.id
+                               and a.owner_profile_id = g.owner_profile_id))));
+end;
+$$;
+revoke all on function public.crew_member_forbids_agency_v1(uuid, uuid) from public;
+revoke all on function public.crew_member_forbids_agency_v1(uuid, uuid) from anon;
+revoke all on function public.crew_member_forbids_agency_v1(uuid, uuid) from authenticated;
 
 -- ── the worker: my agencies and my setting for each ─────────────────────
 create or replace function public.list_my_agency_proposal_choices_v1()
@@ -281,7 +350,7 @@ begin
   -- OI-198: the worker forbade THIS agency to propose them, in advance and
   -- for every need, until the worker lifts it.
   if public.worker_forbids_agency_v1(v_agency, p_worker_id) then
-    raise exception 'worker_forbids_agency' using errcode = '22023';
+    raise exception 'worker_unavailable' using errcode = 'P0001';
   end if;
 
   -- The worker said "do not propose me" to this agency for this need: never
@@ -371,7 +440,7 @@ begin
   -- OI-198: the worker forbade THIS agency to propose them (add_offer_candidate_v1
   -- asks the same question). An offer already made is left as it is.
   if public.worker_forbids_agency_v1(v_agency, p_worker_id) then
-    raise exception 'worker_forbids_agency' using errcode = '22023';
+    raise exception 'worker_unavailable' using errcode = 'P0001';
   end if;
 
   -- Idempotent: re-affirm an existing active offer, never duplicate.
@@ -444,18 +513,27 @@ begin
   if not exists (select 1 from public.workers w where w.id = p_worker_id) then
     raise exception 'Unknown worker' using errcode = 'P0002';
   end if;
-  -- OI-198: a need posted by an AGENCY's own organization: the booking is the
-  -- agency proposing this worker. The worker's own "do not propose me" stands.
-  -- A client's choice of a candidate is on the CLIENT's need: not this path.
+  -- OI-198: the caller is an agency this worker forbade to propose them: the
+  -- need's organization, or any company the caller owns (a need with no
+  -- organization, or one of a sibling company, is no way round). A client's
+  -- choice of a candidate is the CLIENT's own call: not this path.
+  perform 1 from public.workers w where w.id = p_worker_id for key share;
   if exists (
        select 1
-         from public.customer_requests cr
-         join public.organizations g on g.id = cr.organization_id
-        where cr.id = p_request_id
-          and g.legacy_company_id is not null
-          and public.company_acts_as_agency(g.legacy_company_id)
-          and public.worker_forbids_agency_v1(g.legacy_company_id, p_worker_id)) then
-    raise exception 'worker_forbids_agency' using errcode = '22023';
+         from public.worker_agency_proposal_blocks b
+         join public.companies c on c.id = b.agency_company_id
+        where b.worker_id = p_worker_id
+          and b.lifted_at is null
+          and (c.profile_id = uid
+               or public.owns_company(c.id)
+               or exists (select 1
+                            from public.organizations g
+                           where g.legacy_company_id = c.id
+                             and (g.owner_profile_id = uid
+                                  or g.id = (select cr.organization_id
+                                               from public.customer_requests cr
+                                              where cr.id = p_request_id))))) then
+    raise exception 'worker_unavailable' using errcode = 'P0001';
   end if;
   -- A proposal is made on an OPEN need.
   if v_need_status is not distinct from 'closed' then
@@ -550,5 +628,188 @@ grant execute on function public.submit_agency_candidate_offer_v1(uuid, uuid, te
 -- The bypassed first door stays closed (20261123060000): only the definer
 -- propose_booking_request_v3 calls it.
 revoke all on function public.propose_booking_request(uuid, uuid, text, text, text, text, text) from public, anon, authenticated;
+
+create or replace function public.offer_team_to_demand_v1(p_team_org_id uuid, p_request_id uuid, p_note text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  uid       uuid := auth.uid();
+  v_note    text := nullif(left(btrim(coalesce(p_note, '')), 500), '');
+  v_members integer;
+  v_id      uuid;
+  v_existing uuid;
+  v_kind    text;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  if p_team_org_id is null or p_request_id is null then
+    raise exception 'team_and_demand_required' using errcode = '22023';
+  end if;
+
+  if not coalesce((
+       exists (select 1 from public.organizations o
+                where o.id = p_team_org_id
+                  and o.organization_type in ('team', 'company', 'agency'))
+       and (public.manages_organization(p_team_org_id)
+            or exists (select 1 from public.organizations o
+                        where o.id = p_team_org_id and o.owner_profile_id = uid))
+     ), false) then
+    raise exception 'Not authorized to offer this team' using errcode = '42501';
+  end if;
+
+  if not exists (
+    select 1
+      from public.customer_requests cr
+      join public.companies c
+        on c.id = public.demand_company_id_v1(cr.organization_id, cr.profile_id)
+       and c.verification_status = 'verified'
+     where cr.id = p_request_id
+       and cr.status = 'submitted'
+       and (cr.kind is null or cr.kind in ('company_request', 'buyer_request'))
+       and cr.profile_id <> uid
+       and not coalesce(public.has_org_demand_access(cr.organization_id), false)
+       and cr.organization_id is distinct from p_team_org_id
+  ) then
+    raise exception 'demand_not_offerable' using errcode = '22023';
+  end if;
+
+  select count(*)::integer into v_members
+    from public.engagement_contexts ec
+   where ec.organization_id = p_team_org_id
+     and ec.relationship_slug = 'employee'
+     and ec.status = 'active';
+  select case when o.organization_type = 'team' then 'team' else 'organization' end
+    into v_kind
+    from public.organizations o where o.id = p_team_org_id;
+  if v_kind = 'team' and v_members < 2 then
+    raise exception 'team_too_small' using errcode = '22023';
+  end if;
+  -- OI-198: a brigade is its members. One of them forbade this owner's agency
+  -- to propose them: the brigade is not offered, and nobody is named.
+  if v_kind = 'team' and public.crew_member_forbids_agency_v1(p_team_org_id, p_team_org_id) then
+    raise exception 'worker_unavailable' using errcode = 'P0001';
+  end if;
+
+  if exists (select 1 from public.team_demand_offers o
+              where o.team_org_id = p_team_org_id
+                and o.request_id = p_request_id
+                and o.status = 'declined') then
+    raise exception 'previously_declined' using errcode = '22023';
+  end if;
+
+  if (select count(*) from public.team_demand_offers o
+       where o.team_org_id = p_team_org_id
+         and o.status in ('offered', 'accepted')) >= 20 then
+    raise exception 'offer_limit_reached' using errcode = '22023';
+  end if;
+
+  insert into public.team_demand_offers
+      (team_org_id, request_id, note, member_count_at_offer, offered_by, offer_kind)
+    values (p_team_org_id, p_request_id, v_note, v_members, uid, v_kind)
+  on conflict (team_org_id, request_id) where status in ('offered', 'accepted')
+  do nothing
+  returning id into v_id;
+
+  if v_id is null then
+    select o.id into v_existing
+      from public.team_demand_offers o
+     where o.team_org_id = p_team_org_id and o.request_id = p_request_id
+       and o.status in ('offered', 'accepted');
+    return jsonb_build_object('outcome', 'already_offered', 'offer_id', v_existing);
+  end if;
+
+  insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+  values (uid, 'team_demand_offered_v1', 'team_demand_offers', v_id,
+    jsonb_build_object('team_org_id', p_team_org_id, 'request_id', p_request_id,
+                       'member_count', v_members, 'offer_kind', v_kind));
+  return jsonb_build_object('outcome', 'created', 'offer_id', v_id);
+end;
+$function$;
+
+create or replace function public.name_team_demand_offer_unit_v1(
+  p_offer_id         uuid,
+  p_unit_team_org_id uuid
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  uid       uuid := auth.uid();
+  o         record;
+  v_owner   uuid;
+  v_cleared integer := 0;
+begin
+  if uid is null then
+    raise exception 'Not authenticated' using errcode = '42501';
+  end if;
+  select t.id, t.status, t.offer_kind, t.team_org_id, t.unit_team_org_id into o
+    from public.team_demand_offers t where t.id = p_offer_id for update;
+  if not found or public.team_offer_party_side_v1(o.id) is distinct from 'supplier' then
+    raise exception 'Not authorized to name the crew' using errcode = '42501';
+  end if;
+  if o.offer_kind <> 'organization' then
+    raise exception 'not_an_organization_offer' using errcode = '22023';
+  end if;
+  if o.status not in ('offered', 'accepted') then
+    raise exception 'offer_not_open' using errcode = '22023';
+  end if;
+  select g.owner_profile_id into v_owner from public.organizations g where g.id = o.team_org_id;
+  -- The crew is one of the offering organization's OWN brigades.
+  if p_unit_team_org_id is null or not exists (
+       select 1 from public.organizations u
+        where u.id = p_unit_team_org_id
+          and u.organization_type = 'team'
+          and u.archived_at is null
+          and u.owner_profile_id is not distinct from v_owner
+          and v_owner is not null) then
+    raise exception 'unit_not_yours' using errcode = '22023';
+  end if;
+  if not exists (
+       select 1 from public.engagement_contexts ec
+        where ec.organization_id = p_unit_team_org_id
+          and ec.relationship_slug = 'employee'
+          and ec.status = 'active') then
+    raise exception 'unit_has_no_members' using errcode = '22023';
+  end if;
+  -- The crew belongs to the offering COMPANY, not only to its owner.
+  if not public.offer_crew_eligible_v1(o.team_org_id, p_unit_team_org_id) then
+    raise exception 'unit_not_of_company' using errcode = '22023';
+  end if;
+  -- OI-198: a crew member forbade this agency to propose them. A crew named
+  -- before that stays as it is.
+  if o.unit_team_org_id is not distinct from p_unit_team_org_id then
+    return jsonb_build_object('outcome', 'unchanged', 'confirmations_cleared', false);
+  end if;
+  if public.crew_member_forbids_agency_v1(o.team_org_id, p_unit_team_org_id) then
+    raise exception 'worker_unavailable' using errcode = 'P0001';
+  end if;
+
+  update public.team_demand_offers set unit_team_org_id = p_unit_team_org_id where id = o.id;
+  -- A different crew is a different agreement: what either side confirmed
+  -- before is no longer what will happen, so both confirm again.
+  update public.team_demand_offer_terms
+     set supplier_confirmed_at = null, supplier_confirmed_by = null,
+         receiver_confirmed_at = null, receiver_confirmed_by = null
+   where offer_id = o.id
+     and (supplier_confirmed_at is not null or receiver_confirmed_at is not null);
+  get diagnostics v_cleared = row_count;
+  insert into public.audit_logs (actor_id, action, entity, entity_id, payload)
+  values (uid, 'team_demand_offer_unit_named_v1', 'team_demand_offers', o.id,
+    jsonb_build_object('unit_team_org_id', p_unit_team_org_id, 'previous', o.unit_team_org_id,
+      'confirmations_cleared', v_cleared > 0));
+  return jsonb_build_object('outcome', 'named', 'confirmations_cleared', v_cleared > 0);
+end;
+$$;
+
+revoke all on function public.offer_team_to_demand_v1(uuid, uuid, text) from public, anon;
+grant execute on function public.offer_team_to_demand_v1(uuid, uuid, text) to authenticated;
+revoke all on function public.name_team_demand_offer_unit_v1(uuid, uuid) from public;
+revoke all on function public.name_team_demand_offer_unit_v1(uuid, uuid) from anon;
+grant execute on function public.name_team_demand_offer_unit_v1(uuid, uuid) to authenticated;
 
 commit;

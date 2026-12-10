@@ -432,7 +432,11 @@ describe("proposal and accept paths refuse a worker who withdrew from the need",
     const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql"));
     // Except exactly the one migration stacked on this one, by its file name
     // (OI-198: its own precondition block refuses any other base).
-    const STACKED = ["20261210110000_worker_forbids_agency_proposals_v1.sql"];
+    const STACKED = [
+      "20261210110000_worker_forbids_agency_proposals_v1.sql",
+      "20261210120000_agency_placement_terms_v1.sql",
+      "20261210121000_agency_partnerships_commissions_v1.sql",
+    ];
     const others = files.filter((f) => f !== `${NAME}.sql` && !STACKED.includes(f)).sort();
     expect(`${NAME}.sql` > others[others.length - 1]!).toBe(true);
     expect(files.some((f) => /^20261207(120000|213000)_proposal_paths/.test(f))).toBe(false);

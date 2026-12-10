@@ -9371,8 +9371,7 @@
       "refusedNotReachable": "Denne person kan ikke få et bookingforslag herfra — profilen er ikke synlig for arbejdsgivere, og der er ingen arbejdsrelation med dig.",
       "refusedNeedClosed": "Dette behov er lukket — genåbn det, før du foreslår en booking.",
       "refusedAnswered": "Medarbejderen har afvist dette forslag, så det genåbnes ikke uden medarbejderens nye samtykke. Fortsæt i samtalen, eller find en anden medarbejder.",
-      "unconfirmed": "Intet svar fra serveren endnu. Forslaget kan allerede være sendt — tjek Bookinger, eller send det igen (det samme forslag oprettes aldrig to gange).",
-      "refusedForbids": "Personen tillader ikke, at jeres bureau foreslår dem."
+      "unconfirmed": "Intet svar fra serveren endnu. Forslaget kan allerede være sendt — tjek Bookinger, eller send det igen (det samme forslag oprettes aldrig to gange)."
     },
     "reason": {
       "optionalTitle": "Årsag (valgfrit)",
@@ -12963,8 +12962,7 @@
     "getLink": "Hent link",
     "newLink": "Nyt link",
     "messageButton": "Besked",
-    "deliveryAccepted": "Leveret — kunden accepterede invitationen og bekræfter nu forbindelsen på sin side Partnere.",
-    "workerForbidsLabel": "Personen tillader ikke, at jeres bureau foreslår dem."
+    "deliveryAccepted": "Leveret — kunden accepterede invitationen og bekræfter nu forbindelsen på sin side Partnere."
   },
   "clientBridge": {
     "title": "Bemandingsbureauer",
@@ -19714,7 +19712,6 @@
       "terms_changed": "Den anden part har netop foreslået nye vilkår. Gennemgå den seneste version, og svar derefter.",
       "worker_declined": "Personen har bedt om ikke at blive foreslået til dette behov.",
       "not_need_owner": "Kun den, der har slået behovet op, kan vælge en kandidat.",
-      "worker_forbids_agency": "Personen tillader ikke, at jeres bureau foreslår dem.",
       "agency_not_yours": "Den virksomhed er ikke dit bureau."
     },
     "received": {

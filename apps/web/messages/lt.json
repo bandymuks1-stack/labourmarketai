@@ -9836,8 +9836,7 @@
       "refusedNotReachable": "Šiam žmogui rezervacijos iš čia pasiūlyti negalima — jis nėra atvėręs profilio darbdaviams ir neturi su jumis darbo ryšio.",
       "refusedNeedClosed": "Šis poreikis uždarytas — prieš siūlant rezervaciją, atidarykite jį iš naujo.",
       "refusedAnswered": "Darbuotojas šį pasiūlymą atmetė, todėl be jo naujo sutikimo jis iš naujo neatveriamas. Tęskite pokalbyje arba raskite kitą darbuotoją.",
-      "unconfirmed": "Serveris dar neatsakė. Pasiūlymas galėjo būti jau išsiųstas — patikrinkite skiltį „Rezervacijos“ arba siųskite dar kartą (tas pats pasiūlymas nedubliuojamas).",
-      "refusedForbids": "Šis žmogus neleidžia jūsų agentūrai jo siūlyti."
+      "unconfirmed": "Serveris dar neatsakė. Pasiūlymas galėjo būti jau išsiųstas — patikrinkite skiltį „Rezervacijos“ arba siųskite dar kartą (tas pats pasiūlymas nedubliuojamas)."
     },
     "reason": {
       "optionalTitle": "Priežastis (nebūtina)",
@@ -13429,8 +13428,7 @@
     "newLink": "Nauja nuoroda",
     "messageButton": "Parašyti žinutę",
     "deliveryAccepted": "Pristatyta — klientas priėmė kvietimą ir dabar patvirtina ryšį savo puslapyje „Klientai ir partneriai“.",
-    "openNeedClient": "Užsakovas iš atviro poreikio (pasirinko jūsų kandidatą)",
-    "workerForbidsLabel": "Šis žmogus neleidžia jūsų agentūrai jo siūlyti."
+    "openNeedClient": "Užsakovas iš atviro poreikio (pasirinko jūsų kandidatą)"
   },
   "clientBridge": {
     "title": "Personalo agentūros",
@@ -20237,7 +20235,6 @@
       "not_an_agency_offer": "Kandidatus gali nurodyti tik įdarbinimo agentūros pasiūlymas.",
       "worker_declined": "Šis žmogus paprašė jo nesiūlyti šiam poreikiui.",
       "not_need_owner": "Kandidatą pasirinkti gali tik šį poreikį paskelbęs asmuo.",
-      "worker_forbids_agency": "Šis žmogus neleidžia jūsų agentūrai jo siūlyti.",
       "agency_not_yours": "Ši įmonė nėra jūsų agentūra."
     },
     "received": {
