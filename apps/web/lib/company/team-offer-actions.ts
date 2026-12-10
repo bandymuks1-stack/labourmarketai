@@ -34,6 +34,7 @@ import {
 import {
   normalizeTermsInput,
   offerCrewToken,
+  projectTermsVersion,
   startWorkBlockers,
   type OfferCandidate,
   type MyOfferCandidacy,
@@ -101,6 +102,13 @@ export async function loadOfferTermsAction(input: { offerId: string }): Promise<
   if (!UUID.test(input.offerId)) return { status: "error" };
   const r = await listOfferTerms(input.offerId);
   return r.status === "ok" ? { status: "ok", versions: r.rows } : { status: r.status };
+}
+
+/** The offer's open terms as a refusal shows them; null = none, or unreadable. */
+export async function openOfferTermsAction(input: { offerId: string }) {
+  const r = await loadOfferTermsAction(input);
+  const open = r.status === "ok" ? r.versions.find((v) => v.status === "proposed") : undefined;
+  return open ? projectTermsVersion(open) : null;
 }
 
 export async function withdrawTeamOfferAction(input: { offerId: string }) {

@@ -31,12 +31,12 @@ const confirmShownOfferTermsAction = vi.fn();
 const nameOfferUnitAction = vi.fn();
 const startWorkFromOfferAction = vi.fn();
 const respondToTeamOfferAction = vi.fn();
-const loadOfferTermsAction = vi.fn();
+const openOfferTermsAction = vi.fn();
 vi.mock("@/lib/company/team-offer-actions", () => ({
   offerTeamToDemandAction: (...a: unknown[]) => offerTeamToDemandAction(...a),
   proposeOfferTermsAction: (...a: unknown[]) => proposeOfferTermsAction(...a),
   respondToTeamOfferAction: (...a: unknown[]) => respondToTeamOfferAction(...a),
-  loadOfferTermsAction: (...a: unknown[]) => loadOfferTermsAction(...a),
+  openOfferTermsAction: (...a: unknown[]) => openOfferTermsAction(...a),
   withdrawTeamOfferAction: (...a: unknown[]) => withdrawTeamOfferAction(...a),
   confirmShownOfferTermsAction: (...a: unknown[]) => confirmShownOfferTermsAction(...a),
   nameOfferUnitAction: (...a: unknown[]) => nameOfferUnitAction(...a),
@@ -67,15 +67,15 @@ describe("company.respond-team-offer: only terms the person was shown", () => {
 
   it("passes on exactly the version the confirmation carries and never looks one up", async () => {
     respondToTeamOfferAction.mockReset().mockResolvedValue({ status: "ok", outcome: "accepted" });
-    loadOfferTermsAction.mockReset();
+    openOfferTermsAction.mockReset();
     await COMPANY_EXECUTORS["company.respond-team-offer"]({ offerId: OFFER, decision: "accepted", expectedVersion: 2 }, ctx);
     expect(respondToTeamOfferAction).toHaveBeenCalledWith({ offerId: OFFER, decision: "accept", expectedVersion: 2 });
-    expect(loadOfferTermsAction).not.toHaveBeenCalled();
+    expect(openOfferTermsAction).not.toHaveBeenCalled();
   });
 
   it.each([2, undefined])("terms changed (confirmation names %s): refused, with the new terms", async (expectedVersion) => {
     respondToTeamOfferAction.mockReset().mockResolvedValue({ status: "terms_changed" });
-    loadOfferTermsAction.mockReset().mockResolvedValue({ status: "ok", versions: [V3] });
+    openOfferTermsAction.mockReset().mockResolvedValue(V3);
     const r = await COMPANY_EXECUTORS["company.respond-team-offer"]({ offerId: OFFER, decision: "accepted", expectedVersion }, ctx);
     expect(respondToTeamOfferAction).toHaveBeenCalledTimes(1);
     expect(r).toMatchObject({ ok: false, code: "terms_changed", currentTerms: { version: 3, rateText: "26 EUR/h" } });

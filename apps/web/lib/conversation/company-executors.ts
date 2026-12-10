@@ -25,7 +25,7 @@ import {
 import { inviteCompanyWorkerAction } from "@/lib/company/actions";
 import {
   confirmShownOfferTermsAction,
-  loadOfferTermsAction,
+  openOfferTermsAction,
   nameOfferUnitAction,
   offerTeamToDemandAction,
   proposeOfferTermsAction,
@@ -33,7 +33,6 @@ import {
   startWorkFromOfferAction,
   withdrawTeamOfferAction,
 } from "@/lib/company/team-offer-actions";
-import { projectTermsVersion } from "@/lib/market/team-offer-model";
 import { renameActiveOrganization } from "@/lib/company/organization-rename";
 import { createWorkTaskForChatAction, setWorkTaskStatusForChatAction } from "@/lib/tasks/task-chat-actions";
 import { updateStageStatusAction } from "@/lib/projects/stages-actions";
@@ -578,14 +577,12 @@ export const COMPANY_EXECUTORS: {
       expectedVersion: input.decision === "accepted" ? (input.expectedVersion ?? null) : null,
     });
     if (r.status === "terms_changed") {
-      const now = await loadOfferTermsAction({ offerId: input.offerId });
-      const open = now.status === "ok" ? (now.versions.find((v) => v.status === "proposed") ?? null) : null;
       return {
         ok: false,
         code: "terms_changed",
         message:
           "The offer's terms are not the version this confirmation names. Nothing was agreed. Show the person the current terms, then prepare again.",
-        currentTerms: open ? projectTermsVersion(open) : null,
+        currentTerms: await openOfferTermsAction({ offerId: input.offerId }),
       };
     }
     if (r.status === "ok") return { ok: true, data: { decision: input.decision, outcome: r.outcome } };
