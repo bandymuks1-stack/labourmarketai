@@ -13,13 +13,20 @@
  *     key, no expires_at; an unreadable operations store → 503, no session.
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const supa = vi.hoisted(() => ({
   user: { id: "user-1", email: "o@example.com" } as { id: string; email: string } | null,
   roles: [{ role: "company" }],
 }));
 const trialSwitch = vi.hoisted(() => ({ on: true }));
-const pilotPass = vi.hoisted(() => ({ on: false }));
+// OI-189: the plan row (public.plans via public_plans_v1) is active in these scenarios.
+vi.mock("@/lib/billing/orderable-plans", () => ({
+  readPaidPlanRowActive: vi.fn(async () => true),
+  isPaidPlanOrderableNow: vi.fn(async () => true),
+  readOrderablePaidPlanKeys: vi.fn(async () => ["company_pilot"]),
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({
     auth: { getUser: async () => ({ data: { user: supa.user } }) },
@@ -30,7 +37,6 @@ vi.mock("@/lib/billing/config", () => ({
   getBillingConfig: () => ({ state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" }),
   getBillingConfigFor: () => ({ state: "stripe_live", reason: "ok", testMode: false, paymentsEnabled: true, mode: "live" }),
   billingTrialEnabled: () => trialSwitch.on,
-  billingPilotPassEnabled: () => pilotPass.on,
 }));
 vi.mock("@/lib/billing/prices", () => ({ testPriceIdFor: (k: string) => (k === "company_pilot" ? "price_SERVER" : null) }));
 vi.mock("@/lib/billing/billing-subject", () => ({
@@ -39,8 +45,10 @@ vi.mock("@/lib/billing/billing-subject", () => ({
 vi.mock("@/lib/billing/customer-store", () => ({ ensureBillingCustomer: vi.fn(async () => ({ ok: true, customerId: "cus_1" })) }));
 vi.mock("@/lib/billing/provider", () => ({ getBillingProvider: vi.fn() }));
 vi.mock("@/lib/billing/checkout-admission", () => ({ admitCheckout: vi.fn(), readTrialHistory: vi.fn(async () => "has_history") }));
+vi.mock("@/lib/billing/paid-terms-store", () => ({ recordPaidTermsAcceptance: vi.fn() }));
 vi.mock("@/lib/billing/checkout-operations-store", () => ({
   openCheckoutOperation: vi.fn(),
+  findOpenCheckoutForOtherPlan: vi.fn(async () => ({ kind: "none" })),
   attachProviderSession: vi.fn(async () => undefined),
   markCheckoutOperationFailed: vi.fn(async () => undefined),
 }));
@@ -49,13 +57,18 @@ import { getBillingProvider } from "@/lib/billing/provider";
 import { admitCheckout } from "@/lib/billing/checkout-admission";
 import {
   attachProviderSession,
+  findOpenCheckoutForOtherPlan,
   markCheckoutOperationFailed,
   openCheckoutOperation,
 } from "@/lib/billing/checkout-operations-store";
+import { recordPaidTermsAcceptance } from "@/lib/billing/paid-terms-store";
+import { PAID_SERVICES_TERMS } from "@/lib/billing/paid-terms-core";
 import { POST } from "@/app/api/billing/test-checkout/route";
 
 const admit = vi.mocked(admitCheckout);
 const open = vi.mocked(openCheckoutOperation);
+const recordTerms = vi.mocked(recordPaidTermsAcceptance);
+const CONSENT = { acceptedTermsVersion: PAID_SERVICES_TERMS.version, businessBuyerConfirmed: true };
 const createSession = vi.fn();
 
 const OP = {
@@ -67,11 +80,13 @@ const OP = {
   providerSessionId: null,
 };
 
-function post(body: unknown): Promise<Response> {
+/** Posts with the two OI-188 declarations unless the body is raw or `bare`. */
+function post(body: unknown, opts: { bare?: boolean } = {}): Promise<Response> {
+  const payload = typeof body === "string" || opts.bare ? body : { ...CONSENT, ...(body as object) };
   return POST(new Request("http://localhost/api/billing/test-checkout", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: typeof body === "string" ? body : JSON.stringify(body),
+    body: typeof payload === "string" ? payload : JSON.stringify(payload),
   }));
 }
 
@@ -85,6 +100,7 @@ beforeEach(() => {
   createSession.mockResolvedValue({ ok: true, url: "https://checkout.stripe.com/c/x", sessionId: "cs_1", testMode: false });
   admit.mockResolvedValue({ admit: true, reason: "no_local_subscription" });
   open.mockResolvedValue({ kind: "opened", operation: OP });
+  recordTerms.mockResolvedValue({ kind: "recorded", id: "acc-1" });
 });
 
 describe("amount authority — the browser never supplies a price", () => {
@@ -107,18 +123,15 @@ describe("amount authority — the browser never supplies a price", () => {
 });
 
 describe("admission — one active subscription per subject + plan", () => {
-  it("while the pilot pass runs a direct request → 409, NO admission, NO operation, NO provider session", async () => {
-    pilotPass.on = true;
-    try {
-      const res = await post({ planKey: "company_pilot" });
-      expect(res.status).toBe(409);
-      expect((await res.json()).reason).toBe("pilot_pass_active");
-      expect(admit).not.toHaveBeenCalled();
-      expect(open).not.toHaveBeenCalled();
-      expect(createSession).not.toHaveBeenCalled();
-    } finally {
-      pilotPass.on = false;
-    }
+  it("the retired pilot pass no longer blocks the subscription order: no pilot_pass_active refusal exists (FN-7.6)", async () => {
+    const res = await post({ planKey: "company_pilot" });
+    expect(res.status).toBe(200);
+    // OI-189: the START order is admitted, then the other paid organization
+    // plans are checked (one paid plan per organization) — 1 + 2 reads.
+    expect(admit.mock.calls[0][0]).toEqual(expect.objectContaining({ planKey: "company_pilot" }));
+    const src = readFileSync(join(__dirname, "..", "..", "app", "api", "billing", "test-checkout", "route.ts"), "utf8");
+    expect(src).not.toContain("pilot_pass_active");
+    expect(src).not.toContain("billingPilotPassEnabled");
   });
 
   it("subscription_exists → 409, NO operation opened, NO provider session", async () => {
@@ -144,6 +157,42 @@ describe("admission — one active subscription per subject + plan", () => {
     expect(admit).toHaveBeenCalledWith(expect.objectContaining({
       scope: { type: "organization", id: "org-1" }, planKey: "company_pilot", testMode: false,
     }));
+  });
+});
+
+describe("S1 (review of #4056) — no second paid organization subscription", () => {
+  const otherOpen = vi.mocked(findOpenCheckoutForOtherPlan);
+
+  it("another paid plan's checkout still open for the organization → 409, NO operation, NO session", async () => {
+    otherOpen.mockResolvedValueOnce({ kind: "open", planKey: "company_business" });
+    const res = await post({ planKey: "company_pilot" });
+    expect(res.status).toBe(409);
+    expect((await res.json()).reason).toBe("checkout_open_for_other_plan");
+    expect(otherOpen.mock.calls[0][0]).toEqual({
+      scope: { type: "organization", id: "org-1" },
+      otherPlanKeys: ["company_business", "company_premium"],
+    });
+    expect(open).not.toHaveBeenCalled();
+    expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it("the open-checkout state cannot be read → 503 (fail closed), NO session", async () => {
+    otherOpen.mockResolvedValueOnce({ kind: "error" });
+    const res = await post({ planKey: "company_pilot" });
+    expect(res.status).toBe(503);
+    expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it("another paid plan's LIVE subscription → 409 plan_change_required (unchanged)", async () => {
+    admit.mockImplementation(async (a: { planKey: string }) =>
+      a.planKey === "company_business"
+        ? { admit: false, reason: "subscription_exists", localStatus: "active", provider: "confirmed_live" }
+        : { admit: true, reason: "no_local_subscription" },
+    );
+    const res = await post({ planKey: "company_pilot" });
+    expect(res.status).toBe(409);
+    expect((await res.json()).reason).toBe("plan_change_required");
+    expect(createSession).not.toHaveBeenCalled();
   });
 });
 
@@ -221,5 +270,78 @@ describe("gates that precede everything (unchanged)", () => {
     const res = await post({ planKey: "worker_plus" });
     expect(res.status).toBe(400);
     expect(admit).not.toHaveBeenCalled();
+  });
+});
+
+describe("Paid Services Terms + business buyer (OI-188) — the server is authoritative", () => {
+  it("no terms acceptance → 400 terms_not_accepted; nothing recorded, no operation, no session", async () => {
+    const res = await post({ planKey: "company_pilot" }, { bare: true });
+    expect(res.status).toBe(400);
+    expect((await res.json()).reason).toBe("terms_not_accepted");
+    expect(recordTerms).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
+    expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it("another terms version (an old tab) → 409 terms_version_stale, no session", async () => {
+    const res = await post({ planKey: "company_pilot", acceptedTermsVersion: "2026-10-27.v1" });
+    expect(res.status).toBe(409);
+    expect((await res.json()).reason).toBe("terms_version_stale");
+    expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it("no business-buyer confirmation (absent or false) → 400 business_buyer_required, no session", async () => {
+    for (const businessBuyerConfirmed of [undefined, false]) {
+      const res = await post({ planKey: "company_pilot", acceptedTermsVersion: PAID_SERVICES_TERMS.version, businessBuyerConfirmed }, { bare: true });
+      expect(res.status).toBe(400);
+      expect((await res.json()).reason).toBe("business_buyer_required");
+    }
+    expect(recordTerms).not.toHaveBeenCalled();
+    expect(createSession).not.toHaveBeenCalled();
+  });
+
+  it("a non-boolean confirmation is a bad request (strict schema)", async () => {
+    const res = await post({ planKey: "company_pilot", businessBuyerConfirmed: "yes" });
+    expect(res.status).toBe(400);
+    expect((await res.json()).reason).toBe("bad_request");
+  });
+
+  it("the acceptance is recorded for the org + user + operation BEFORE the provider session is created", async () => {
+    const res = await post({ planKey: "company_pilot", locale: "lt" });
+    expect(res.status).toBe(200);
+    expect(recordTerms).toHaveBeenCalledWith({
+      subjectType: "organization", organizationId: "org-1", userId: "user-1", buyerType: "business",
+      planKey: "company_pilot", locale: "lt", testMode: false, checkoutOperationId: "op-1",
+    });
+    expect(recordTerms.mock.invocationCallOrder[0]).toBeLessThan(createSession.mock.invocationCallOrder[0]);
+  });
+
+  it("the organization plan is a BUSINESS purchase; the client cannot choose a buyer or subject type (OI-193)", async () => {
+    for (const extra of [{ buyerType: "consumer" }, { subjectType: "profile" }]) {
+      const res = await post({ planKey: "company_pilot", ...extra });
+      expect(res.status).toBe(400);
+      expect((await res.json()).reason).toBe("bad_request");
+    }
+    expect(recordTerms).not.toHaveBeenCalled();
+  });
+
+  it("an inactive or made-up locale is stored as null, never trusted", async () => {
+    await post({ planKey: "company_pilot", locale: "xx" });
+    expect(recordTerms.mock.calls[0][0].locale).toBeNull();
+  });
+
+  it("acceptance not stored (table absent or write error) → 503, operation closed, NO session", async () => {
+    // 42P01 = the table is not applied yet; 42501 = a refused write.
+    for (const r of [{ kind: "error" as const, reason: "42P01" }, { kind: "error" as const, reason: "42501" }]) {
+      vi.clearAllMocks();
+      open.mockResolvedValue({ kind: "opened", operation: OP });
+      admit.mockResolvedValue({ admit: true, reason: "no_local_subscription" });
+      recordTerms.mockResolvedValue(r);
+      const res = await post({ planKey: "company_pilot" });
+      expect(res.status).toBe(503);
+      expect((await res.json()).reason).toBe("terms_acceptance_unavailable");
+      expect(markCheckoutOperationFailed).toHaveBeenCalledWith("op-1", "terms_acceptance_unavailable");
+      expect(createSession).not.toHaveBeenCalled();
+    }
   });
 });

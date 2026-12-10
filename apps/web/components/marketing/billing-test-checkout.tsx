@@ -1,9 +1,12 @@
 import { getTranslations } from "next-intl/server";
 
+import { CHECKOUT_WINDOW_MINUTES } from "@/lib/billing/checkout-operations-core";
+
 import { getBillingConfigFor } from "@/lib/billing/config";
 import { PRE_PAYMENT_PLANS } from "@/lib/billing/plans";
 import { testPriceIdFor } from "@/lib/billing/prices";
 import { TestCheckoutButton } from "@/components/marketing/test-checkout-button";
+import { paidTermsConsentLabels } from "@/lib/billing/paid-terms-labels";
 
 /**
  * Billing test-checkout block (Stripe sprint PR3). Renders ONLY when billing is
@@ -21,6 +24,7 @@ export async function BillingTestCheckout() {
     (p) => p.accessState === "payment_not_enabled" && testPriceIdFor(p.slug),
   );
   if (paidPlans.length === 0) return null;
+  const consent = await paidTermsConsentLabels();
 
   return (
     <section
@@ -49,7 +53,11 @@ export async function BillingTestCheckout() {
                   start: t("start"),
                   starting: t("starting"),
                   error: t("error"),
+                  openForOtherPlan: t.has("openForOtherPlan")
+                    ? t("openForOtherPlan", { minutes: CHECKOUT_WINDOW_MINUTES })
+                    : undefined,
                 }}
+                consent={consent}
               />
             </div>
           ))}

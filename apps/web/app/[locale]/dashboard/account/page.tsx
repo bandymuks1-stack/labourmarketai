@@ -19,7 +19,6 @@ import { readActiveProfileRoles } from "@/lib/auth/profile-roles";
 import { readAdminUiHidden } from "@/lib/auth/admin-ui-pref";
 import { LmcBalanceSection } from "@/components/app/lmc-balance-section";
 import { AccountBillingSection } from "@/components/app/account-billing-section";
-import { PilotPassSection } from "@/components/app/pilot-pass-section";
 import { ConnectedAppsSection } from "@/components/app/connected-apps-section";
 import { parseConnectedAppsFeedback } from "@/lib/auth/connected-apps";
 import { AdminUiToggle } from "@/components/app/admin-ui-toggle";
@@ -77,7 +76,7 @@ export default async function AccountPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ billing?: string; apps?: string; pilot_pass?: string; pilot_pass_refused?: string; org?: string }>;
+  searchParams: Promise<{ billing?: string; apps?: string; org?: string }>;
 }) {
   const { locale } = await params;
   // Native-nav `?billing=` return feedback (same idiom as planning's plain
@@ -90,7 +89,7 @@ export default async function AccountPage({
   // organization's plan status and limits, or the existing switch /
   // "unavailable" notice — never a purchase, refresh or LMC control (those
   // stay on the plain account page, unchanged).
-  const { billing, apps, pilot_pass, pilot_pass_refused, org } = await searchParams;
+  const { billing, apps, org } = await searchParams;
   setRequestLocale(locale);
   // A repeated `org` (`?org=A&org=B`) names no workspace (PR #4014 round 15):
   // "unavailable" instead of the page, before any read — never the active
@@ -251,14 +250,6 @@ export default async function AccountPage({
           {t("empty.account_intro")}
         </p>
       </header>
-
-      {/* Organization pilot pass (1 € once → the paid plan for the pilot
-          period) — first on the page, never inside the collapsed plan fold
-          (owner measured 2026-10-22: the pay control could not be found
-          there). Renders nothing unless the owner switched it on and billing
-          is active for an organization this person can act for. */}
-      {/* The organization-scoped view (`?org=`) is read-only: no purchase. */}
-      {org ? null : <PilotPassSection result={pilot_pass ?? null} refused={pilot_pass_refused ?? null} />}
 
       {/* Plan, billing and balance are ONE question ("what am I on?") and
           payments are not live — one line, open on demand (owner 2026-10-10). */}
