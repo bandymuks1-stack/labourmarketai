@@ -154,6 +154,8 @@ function mapBridge(r: BridgeActionState): ExecResult {
       ? "needs_migration"
       : r.status === "rate-limited"
         ? "rate_limited"
+      : r.status === "worker-unavailable"
+        ? "worker_unavailable"
       : r.status === "forbidden"
         ? "not_authorized"
         : r.status === "not-found"
@@ -305,7 +307,8 @@ export const COMPANY_EXECUTORS: {
     if (r.kind === "ok") return { ok: true, data: { status: r.status ?? null } };
     // The RPC's refusal (20261021095200) stays a named, honest code in chat:
     // worker_not_reachable | need_closed | already_answered, and the
-    // app-side interest re-check: worker_withdrew | interest_unreadable.
+    // app-side interest re-check: worker_unavailable | interest_unreadable (neutral: the
+    // other side is never told the worker withdrew, owner decision 2026-12-07).
     if (r.kind === "refused") return { ok: false, code: r.reason.replace(/-/g, "_") };
     // The plan does not include booking: its own code, so the chat shows the
     // plan-limit sentence and the plan link like the standalone form. Missing
@@ -561,6 +564,7 @@ export const COMPANY_EXECUTORS: {
     if (r.status === "needs-migration") return { ok: false, code: "needs_migration" };
     if (r.status === "forbidden") return { ok: false, code: "not_authorized" };
     if (r.status === "not-found" || r.status === "invalid") return { ok: false, code: "invalid" };
+    if (r.status === "worker-unavailable") return { ok: false, code: "worker_unavailable" };
     return { ok: false, code: "error", message: r.status === "error" ? r.reason : undefined };
   },
 

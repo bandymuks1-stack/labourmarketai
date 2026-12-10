@@ -46,6 +46,9 @@ const REFUSAL_KEYS: Readonly<Record<string, string>> = {
   workspace_changed: "conversation.forms.ui.errorStale",
   // A place was given without a country the server can resolve.
   country_required: "conversation.forms.ui.errorCountryRequired",
+  // The worker withdrew from this need (app re-check or the database,
+  // 20261210091000): the same sentence the buttons show.
+  worker_unavailable: "candidatePipeline.recheck.notAvailable",
   // An offer (partner) carrying a demand-only field — the direction is the
   // person's to restate, never guessed (OI-194). Nothing was created.
   intent_direction_conflict: "conversation.forms.ui.errorIntentDirectionConflict",

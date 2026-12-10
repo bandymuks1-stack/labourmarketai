@@ -232,7 +232,7 @@ describe("the scouting reader consults the canonical verdict", () => {
    */
   it("a withdrawal reaches the verdict instead of being filtered away", () => {
     expect(src).not.toMatch(/if \(r\.status !== "withdrawn"\) interestByWorker/);
-    expect(src).toContain("interestByWorker[r.worker_id] = r.status;");
+    expect(src).toContain("interestByWorker[r.workerId] = r.status;");
   });
 
   it("every candidate is filtered through the one verdict", () => {

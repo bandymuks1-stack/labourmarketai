@@ -9814,6 +9814,7 @@
       "findAnother": "Find another worker",
       "proposeAgain": "Propose again with new dates",
       "needClosed": "The employer closed this need, so it can no longer be accepted. You can still decline it.",
+      "interestWithdrawn": "You withdrew your interest in this need, so this proposal cannot be accepted now. Show interest in the need again to accept it, or decline it.",
       "planning": "View in calendar"
     },
     "connections": {
@@ -11844,6 +11845,7 @@
       "withdrawGrant": "Withdraw contact details",
       "withdrawGrantNote": "You can withdraw this at any time. The company then loses access to the details you shared; what it already read is not unread.",
       "withdrawnNote": "Withdrawn. This company no longer has access to your contact details.",
+      "interestWithdrawn": "You withdrew your interest in this need, so this cannot be accepted now. Show interest in the need again first.",
       "grantedNote": "Allowed. This permission is recorded in your consent history below.",
       "declinedNote": "Declined. Nothing was shared.",
       "error": "Could not save your answer. Please try again.",
@@ -13339,7 +13341,7 @@
       "assignToProject": "Assign to a project"
     },
     "recheck": {
-      "withdrew": "This person withdrew from this need. Nothing was sent.",
+      "notAvailable": "This person is not available for this need. Nothing was sent or changed.",
       "interestUnread": "Raised hands could not be read just now, so nothing was sent. Try again in a moment."
     }
   },

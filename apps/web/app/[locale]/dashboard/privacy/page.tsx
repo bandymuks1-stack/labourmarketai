@@ -354,6 +354,7 @@ export default async function PrivacyPage({
               withdrawGrant: tc("contactRequests.withdrawGrant"),
               withdrawGrantNote: tc("contactRequests.withdrawGrantNote"),
               withdrawnNote: tc("contactRequests.withdrawnNote"),
+              interestWithdrawn: tc("contactRequests.interestWithdrawn"),
               error: tc("contactRequests.error"),
             }}
           />

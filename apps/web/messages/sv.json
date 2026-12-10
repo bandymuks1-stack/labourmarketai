@@ -9814,7 +9814,8 @@
       "findAnother": "Hitta en annan arbetstagare",
       "proposeAgain": "Föreslå igen med nya datum",
       "planning": "Visa i kalendern",
-      "needClosed": "Arbetsgivaren har stängt detta behov, så förslaget kan inte längre accepteras. Du kan fortfarande tacka nej."
+      "needClosed": "Arbetsgivaren har stängt detta behov, så förslaget kan inte längre accepteras. Du kan fortfarande tacka nej.",
+      "interestWithdrawn": "Du har dragit tillbaka ditt intresse för det här behovet, så förslaget kan inte accepteras nu. Visa intresse för behovet igen för att acceptera det, eller avböj det."
     },
     "connections": {
       "title": "Kalenderkopplingar",
@@ -11844,6 +11845,7 @@
       "withdrawGrant": "Återkalla kontaktuppgifter",
       "withdrawGrantNote": "Du kan återkalla detta när som helst. Företaget förlorar då åtkomsten till de uppgifter du delade; det som redan har lästs blir inte oläst.",
       "withdrawnNote": "Återkallat. Det här företaget har inte längre åtkomst till dina kontaktuppgifter.",
+      "interestWithdrawn": "Du har dragit tillbaka ditt intresse för det här behovet, så detta kan inte accepteras nu. Visa först intresse för behovet igen.",
       "grantedNote": "Tillåtet. Den här behörigheten registreras i din samtyckeshistorik nedan.",
       "declinedNote": "Avböjt. Inget delades.",
       "error": "Det gick inte att spara ditt svar. Försök igen.",
@@ -13339,7 +13341,7 @@
       "assignToProject": "Tilldela till ett projekt"
     },
     "recheck": {
-      "withdrew": "Den här personen har dragit sig ur det här behovet. Inget skickades.",
+      "notAvailable": "Den här personen är inte tillgänglig för det här behovet. Inget skickades eller ändrades.",
       "interestUnread": "Uppräckta händer kunde inte läsas just nu, så inget skickades. Försök igen om en stund."
     }
   },

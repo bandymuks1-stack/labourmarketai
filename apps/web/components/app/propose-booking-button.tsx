@@ -237,9 +237,9 @@ export function ProposeBookingButton({
         <span className="text-meta text-state-warning" data-testid="propose-booking-refused">
           {tPropose("refusedAnswered")}
         </span>
-      ) : state === "refused_withdrew" ? (
+      ) : state === "refused_unavailable" ? (
         <span className="text-meta text-state-warning" data-testid="propose-booking-refused">
-          {tRecheck("withdrew")}
+          {tRecheck("notAvailable")}
         </span>
       ) : state === "refused_interest_unread" ? (
         <span className="text-meta text-state-warning" data-testid="propose-booking-refused">

@@ -1898,6 +1898,9 @@ describe("the migration set is exactly what this slice declared", () => {
       // Lane H #3651: company offer to work + agency named candidates (RED draft, needs-human-gate, NOT applied).
       "20261209230000_company_offer_to_work_v1.sql",
       "20261209233000_agency_open_need_candidates_v1.sql",
+      // 2026-12-07 proposal paths (propose v3, agency offer, reschedule) refuse a withdrawn worker
+      // (#3979 follow-up, PR #3980). RED draft, needs-human-gate, NOT applied.
+      "20261210091000_proposal_paths_refuse_withdrawn_interest_v1.sql",
     ]);
   });
 

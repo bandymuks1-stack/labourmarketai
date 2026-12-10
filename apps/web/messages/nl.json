@@ -9814,6 +9814,7 @@
       "findAnother": "Andere werknemer zoeken",
       "proposeAgain": "Opnieuw voorstellen met nieuwe datums",
       "needClosed": "De werkgever heeft deze vraag gesloten, dus u kunt het voorstel niet meer accepteren. Afwijzen kan nog wel.",
+      "interestWithdrawn": "U hebt uw interesse in deze behoefte ingetrokken, dus dit voorstel kan nu niet worden geaccepteerd. U kunt opnieuw interesse in de behoefte tonen om het te accepteren, of het afwijzen.",
       "planning": "Bekijk in kalender"
     },
     "connections": {
@@ -11844,6 +11845,7 @@
       "withdrawGrant": "Contactgegevens intrekken",
       "withdrawGrantNote": "Je kunt dit op elk moment intrekken. Het bedrijf verliest dan de toegang tot de gegevens die je deelde; wat het al gelezen heeft, wordt niet ongedaan gemaakt.",
       "withdrawnNote": "Ingetrokken. Dit bedrijf heeft geen toegang meer tot je contactgegevens.",
+      "interestWithdrawn": "U hebt uw interesse in deze behoefte ingetrokken, dus dit kan nu niet worden geaccepteerd. U kunt eerst opnieuw interesse in de behoefte tonen.",
       "grantedNote": "Toegestaan. Deze toestemming staat in je toestemmingsgeschiedenis hieronder.",
       "declinedNote": "Afgewezen. Er is niets gedeeld.",
       "error": "Je antwoord kon niet worden opgeslagen. Probeer het opnieuw.",
@@ -13339,7 +13341,7 @@
       "assignToProject": "Aan een project toewijzen"
     },
     "recheck": {
-      "withdrew": "Deze persoon heeft zich teruggetrokken van deze behoefte. Er is niets verzonden.",
+      "notAvailable": "Deze persoon is niet beschikbaar voor deze behoefte. Er is niets verzonden of gewijzigd.",
       "interestUnread": "Opgestoken handen konden nu niet worden gelezen, dus er is niets verzonden. Probeer het zo opnieuw."
     }
   },

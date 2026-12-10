@@ -7,8 +7,8 @@ import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { isLabourDemandRow } from "@/lib/demand/market-direction";
 import { parseStructuredNeed } from "@/lib/market/fit";
 import {
-  INTEREST_STATUSES,
-  type InterestStatus,
+  COUNTERPARTY_INTEREST_STATUSES,
+  type CounterpartyInterestStatus,
 } from "@/lib/opportunities/interest-snapshot";
 import { createClient } from "@/lib/supabase/server";
 
@@ -68,11 +68,15 @@ export type OrgDemandRollup =
       readonly structured: number;
       /** `demand_shortlist` rows attributed to the organization. */
       readonly shortlisted: number;
-      /** Worker interest signals on the org's demands, by status. */
+      /** Worker interest signals on the org's demands, by status: standing
+       *  hands only. A hand the worker lowered is not counted under any
+       *  name (owner decision 2026-12-07: the organization is the other
+       *  side and is never told; since 20261210091000 its session cannot
+       *  read such a row at all). */
       readonly interest:
         | {
             readonly state: "ok";
-            readonly byStatus: Readonly<Record<InterestStatus, number>>;
+            readonly byStatus: Readonly<Record<CounterpartyInterestStatus, number>>;
             readonly total: number;
           }
         | { readonly state: "unavailable" };
@@ -173,12 +177,12 @@ export async function getOrgDemandRollup(): Promise<OrgDemandRollup> {
     interest = { state: "unavailable" };
   } else {
     const interestByStatus = Object.fromEntries(
-      INTEREST_STATUSES.map((s) => [s, 0]),
-    ) as Record<InterestStatus, number>;
+      COUNTERPARTY_INTEREST_STATUSES.map((s) => [s, 0]),
+    ) as Record<CounterpartyInterestStatus, number>;
     let interestTotal = 0;
     for (const r of (interestRes.data ?? []) as { status: string }[]) {
-      if ((INTEREST_STATUSES as readonly string[]).includes(r.status)) {
-        interestByStatus[r.status as InterestStatus] += 1;
+      if ((COUNTERPARTY_INTEREST_STATUSES as readonly string[]).includes(r.status)) {
+        interestByStatus[r.status as CounterpartyInterestStatus] += 1;
         interestTotal += 1;
       }
     }

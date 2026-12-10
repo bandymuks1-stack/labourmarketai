@@ -3053,7 +3053,8 @@
     "actions": {
       "planning": "[EN] View in planning",
       "proposeAgain": "[EN] Propose again with new dates",
-      "needClosed": "Tööandja sulges selle vajaduse, seega ei saa pakkumist enam vastu võtta. Saate selle siiski tagasi lükata."
+      "needClosed": "Tööandja sulges selle vajaduse, seega ei saa pakkumist enam vastu võtta. Saate selle siiski tagasi lükata.",
+      "interestWithdrawn": "Võtsite oma huvi selle vajaduse vastu tagasi, seega ei saa seda pakkumist praegu vastu võtta. Vastuvõtmiseks näidake vajaduse vastu uuesti huvi või lükake pakkumine tagasi."
     },
     "propose": {
       "modeNote": "[EN] This is a booking proposal with dates — the worker confirms or declines it. Nothing is booked until the worker accepts.",
@@ -8648,7 +8649,7 @@
   },
   "candidatePipeline": {
     "recheck": {
-      "withdrew": "See inimene loobus sellest vajadusest. Midagi ei saadetud.",
+      "notAvailable": "See inimene ei ole selle vajaduse jaoks saadaval. Midagi ei saadetud ega muudetud.",
       "interestUnread": "Tõstetud käsi ei õnnestunud praegu lugeda, seega midagi ei saadetud. Proovige hetke pärast uuesti."
     }
   },

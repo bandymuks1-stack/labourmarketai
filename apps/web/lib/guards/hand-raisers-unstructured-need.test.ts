@@ -42,7 +42,8 @@ function between(src: string, start: string, end: string): string {
 
 describe("the scouting core looks at hand-raisers before giving up on structure", () => {
   it("interest is read BEFORE the not-structured return, and the return carries them", () => {
-    const read = CORE.indexOf('.from("demand_interest_signals")');
+    // The need's side reads hands through the counterparty read (20261210091000).
+    const read = CORE.indexOf("await readCounterpartyInterest(supabase, requestId)");
     const giveUp = CORE.indexOf("if (source === null)");
     expect(read).toBeGreaterThan(-1);
     expect(giveUp).toBeGreaterThan(read);
@@ -66,7 +67,7 @@ describe("the scouting core looks at hand-raisers before giving up on structure"
     // Same live-proposal verdict; withdrawn hands are not even fetched.
     expect(fn).toMatch(/candidateActionability\(/);
     expect(fn).toMatch(/mayOfferEmployerActions\(actionability\)/);
-    expect(fn).toMatch(/status !== "withdrawn"/);
+    expect(fn).toMatch(/!isInterestWithdrawn\(status\)/);
     // Same Step 3A safe view.
     expect(fn).toMatch(/toUnassessedHandRaiser\(/);
     // No match, no ranking, no demotion.

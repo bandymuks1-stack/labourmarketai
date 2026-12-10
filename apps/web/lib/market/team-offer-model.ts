@@ -326,6 +326,9 @@ export function offerRefusalOf(error: { code?: string | null; message?: string |
   const message = error.message ?? "";
   if (error.code && MISSING_CODES.has(error.code)) return "needs_migration";
   if (/Not authenticated/i.test(message)) return "not_authed";
+  // 20261210091000: the worker withdrew from this need. Nobody but the worker is
+  // told so (owner decision 2026-12-07): the neutral refusal.
+  if (message.includes("worker_unavailable")) return "candidate_not_available";
   for (const word of STABLE_WORDS) if (message.includes(word)) return word;
   if (error.code === "42501" || /Not authorized/i.test(message)) return "not_authorized";
   return "error";
