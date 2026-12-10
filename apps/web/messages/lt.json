@@ -11672,6 +11672,15 @@
     "graceNotice": "Paskutinis mokėjimas nepavyko — prenumerata veikia lengvatiniu laikotarpiu, kol mokėjimas bus pakartotas.",
     "endsOn": "Atšaukta — planas galioja iki {date} ir nebus pratęstas.",
     "endsAtPeriodEnd": "Atšaukta — planas galioja iki apmokėto laikotarpio pabaigos ir nebus pratęstas.",
+    "cancelOwn": {
+      "open": "Atšaukti prenumeratą {plan}",
+      "confirm": "Patvirtinti atšaukimą",
+      "keep": "Palikti",
+      "working": "Atšaukiama…",
+      "done": "Atšaukta. Prenumerata baigsis apmokėto laikotarpio pabaigoje.",
+      "error": "Nepavyko atšaukti. Bandykite po kelių minučių.",
+      "hint": "Šią prenumeratą pradėjote jūs. Ji veiks iki apmokėto laikotarpio pabaigos."
+    },
     "manage": {
       "open": "Tvarkyti prenumeratą",
       "opening": "Atidaroma…",

@@ -1,6 +1,6 @@
 /**
  * Who may open which Stripe customer (the portal): the organization's billing
- * managers reach its subscription whoever paid, whoever pays can always cancel, and
+ * managers reach its subscription whoever paid, a payer who left only cancels their own, and
  * a customer shared with someone else's subscription is never opened.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -42,6 +42,7 @@ vi.mock("@/lib/billing/config", () => ({
 }));
 vi.mock("@/lib/billing/provider", () => ({ getBillingProvider: async () => ({ createPortalSession: s.portal }) }));
 vi.mock("@/lib/billing/customer-store", () => ({
+  syncOrganizationCustomerEmail: async () => null,
   findBillingCustomer: async () =>
     s.payerCustomer ? { status: "found", customerId: s.payerCustomer } : { status: "absent" },
 }));
@@ -58,6 +59,7 @@ vi.mock("@/lib/company/employer-company-context", () => ({
 vi.mock("@/lib/mcp/public-origin", () => ({ requestPublicOrigin: () => "https://labourmarket.ai" }));
 
 import { POST } from "@/app/api/billing/portal/route";
+import { portalCustomerAccess } from "@/lib/billing/portal-customer";
 
 const row = (o: Record<string, unknown>) => ({
   provider: "stripe", test_mode: false, status: "active", provider_subscription_id: "sub_1",
@@ -96,14 +98,23 @@ describe("POST /api/billing/portal", () => {
     expect(s.portal.mock.calls[0][0]).toMatchObject({ customerId: "cus_org" });
   });
 
-  it("a payer who left reaches what they still pay for on the ORGANIZATION's own customer", async () => {
+  it("a payer who left never opens the ORGANIZATION's customer, even when every row on it is theirs", async () => {
     s.roles = {};
     s.subject = { type: "profile", id: "payer" };
     s.payerCustomer = null;
     const own = { provider_customer_id: "cus_org", organization_id: "org-a", origin_organization_id: "org-a" };
+    s.rows = [row(own)];
+    expect(await call()).toMatchObject({ status: 404, reason: "no_billing_customer" });
     s.rows = [row({ ...own, owner_id: "earlier", status: "cancelled", provider_subscription_id: "sub_0" }), row(own)];
-    expect(await call()).toMatchObject({ status: 200, ok: true });
-    expect(s.portal.mock.calls[0][0]).toMatchObject({ customerId: "cus_org" });
+    expect(await call()).toMatchObject({ status: 404 });
+    const access = (userId: string) =>
+      portalCustomerAccess({ caller: { supabase: {} as never, userId }, customerId: "cus_org", testMode: false });
+    expect(await access("payer")).toBe("refused");
+    s.rows = [row(own)];
+    expect(await access("payer")).toBe("refused");
+    s.roles = { "org-a": "admin" };
+    expect(await access("payer")).toBe("allowed");
+    expect(s.portal).not.toHaveBeenCalled();
   });
 
   it("once someone else pays for the organization, the payer who left no longer reaches it", async () => {
@@ -128,14 +139,11 @@ describe("POST /api/billing/portal", () => {
     expect(s.portal.mock.calls[0][0]).toMatchObject({ customerId: "cus_org" });
   });
 
-  it("of two own subscriptions the one still renewing opens first, so each can be cancelled", async () => {
+  it("a payer who left keeps the whole portal of their OWN customer (sold before organizations had one)", async () => {
+    s.roles = {};
     s.subject = { type: "profile", id: "payer" };
-    s.rows = [
-      row({ provider_customer_id: "cus_one", organization_id: "org-a", cancel_at_period_end: true }),
-      row({ provider_customer_id: "cus_two", provider_subscription_id: "sub_2", organization_id: "org-b", cancel_at_period_end: false }),
-    ];
     expect(await call()).toMatchObject({ status: 200, ok: true });
-    expect(s.portal.mock.calls[0][0]).toMatchObject({ customerId: "cus_two" });
+    expect(s.portal.mock.calls[0][0]).toMatchObject({ customerId: "cus_payer" });
   });
 
   it("a member without billing authority who does not pay is refused", async () => {

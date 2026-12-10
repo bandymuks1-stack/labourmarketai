@@ -9,7 +9,8 @@ import { ossStatus, type OssTotalRow, type SaleRecordRow } from "@/lib/billing/s
  * redelivery collides on (provider, object_kind, provider_object_id) and is
  * answered "duplicate". Until 20261209210000 is applied: "needs-migration".
  */
-const RELATION_ABSENT = "42P01";
+/** Not applied yet: Postgres' own answer, or PostgREST's schema cache. */
+const NOT_APPLIED = new Set(["42P01", "PGRST205"]);
 const UNIQUE_VIOLATION = "23505";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -23,8 +24,23 @@ export async function insertSaleRecord(row: SaleRecordRow): Promise<SaleInsertRe
   const { error } = await admin().from("billing_sale_records").insert(row);
   if (!error) return "ok";
   if (error.code === UNIQUE_VIOLATION) return "duplicate";
-  if (error.code === RELATION_ABSENT) return "needs-migration";
+  if (NOT_APPLIED.has(error.code)) return "needs-migration";
   return "error";
+}
+
+/** Which of these invoices already have their record. */
+export async function recordedInvoiceIds(
+  invoiceIds: readonly string[],
+): Promise<{ status: "ok"; ids: ReadonlySet<string> } | { status: "not-applied" | "error" }> {
+  if (invoiceIds.length === 0) return { status: "ok", ids: new Set() };
+  const { data, error } = await admin()
+    .from("billing_sale_records")
+    .select("provider_object_id")
+    .eq("provider", "stripe")
+    .eq("object_kind", "invoice")
+    .in("provider_object_id", [...invoiceIds]);
+  if (error) return { status: NOT_APPLIED.has(error.code) ? "not-applied" : "error" };
+  return { status: "ok", ids: new Set(((data ?? []) as { provider_object_id: string }[]).map((r) => r.provider_object_id)) };
 }
 
 /**
@@ -51,7 +67,7 @@ export async function readOssRunningTotal(input: { year: number; testMode: boole
       .lt("sold_at", to)
       .order("sold_at", { ascending: true })
       .range(offset, offset + PAGE - 1);
-    if (error) return { ok: false, reason: error.code === RELATION_ABSENT ? "needs-migration" : "store_error" };
+    if (error) return { ok: false, reason: NOT_APPLIED.has(error.code) ? "needs-migration" : "store_error" };
     const page = (data ?? []) as OssTotalRow[];
     rows.push(...page.map((r) => ({ ...r, amount_net: Number(r.amount_net) })));
     if (page.length < PAGE) break;

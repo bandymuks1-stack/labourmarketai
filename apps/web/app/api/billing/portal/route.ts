@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getBillingConfig } from "@/lib/billing/config";
 import { getBillingProvider } from "@/lib/billing/provider";
 import { evaluatePortalRequest } from "@/lib/billing/portal-core";
-import { findOrganizationPortalCustomer, findPayerPortalCustomer, portalCustomerAccess } from "@/lib/billing/portal-customer";
+import { findBillingCustomer, syncOrganizationCustomerEmail } from "@/lib/billing/customer-store";
+import { findOrganizationPortalCustomer, portalCustomerAccess } from "@/lib/billing/portal-customer";
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { requestPublicOrigin } from "@/lib/mcp/public-origin";
 
@@ -14,12 +15,11 @@ import { requestPublicOrigin } from "@/lib/mcp/public-origin";
  * caller can never supply a customer id — it is resolved on the server:
  *   - acting for an ORGANIZATION: the customer behind that organization's own
  *     subscription, for any member holding `manage-billing`, whoever paid;
- *   - otherwise: the customer of what the caller personally pays for (on their
- *     own customer, or on the organization's own one).
+ *   - otherwise: the caller's OWN stored customer. What they started on an
+ *     organization's customer they can only cancel (/api/billing/cancel).
  * Either way the customer is opened only when every subscription on it is the
- * caller's to manage or paid by the caller (lib/billing/portal-customer.ts),
- * so a former member never reaches the billing of an organization they left,
- * unless they themselves still pay for it.
+ * caller's to manage, or it is the caller's own customer
+ * (lib/billing/portal-customer.ts).
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
     ? ({ status: "absent" } as const)
     : organizationId && manages
       ? await findOrganizationPortalCustomer(organizationId, config.testMode)
-      : await findPayerPortalCustomer(user.id, config.testMode, organizationId);
+      : await findBillingCustomer(user.id);
   if (billingOn && lookup.status === "error") {
     return NextResponse.json(
       { ok: false, reason: "billing_unavailable", testMode: config.testMode },
@@ -96,6 +96,7 @@ export async function POST(req: Request) {
     );
   }
 
+  if (manages) await syncOrganizationCustomerEmail({ customerId: lookup.customerId, actorId: user.id });
   const provider = await getBillingProvider();
   const result = await provider.createPortalSession({
     customerId: lookup.customerId,

@@ -9,6 +9,7 @@ import {
   subjectCustomerMetadata,
 } from "@/lib/billing/metadata-core";
 import type { BillingSubject } from "@/lib/billing/billing-subject";
+import { hasOrganizationCapability, type GovernanceRole } from "@/lib/company/role-capabilities";
 
 /**
  * Billing customer store (Stripe TEST subscriptions v1) — the SERVER-only
@@ -178,14 +179,23 @@ export async function ensureSubjectBillingCustomer(input: {
   }
   const existing = await findSubjectBillingCustomer(input);
   if (existing.status === "needs-migration") return { ok: false, reason: "needs-migration" };
-  if (existing.status === "found") return { ok: true, customerId: existing.customerId };
+  if (existing.status === "found") {
+    if (input.subject.type === "organization") {
+      await syncOrganizationCustomerEmail({ customerId: existing.customerId, actorId: input.payer.id });
+    }
+    return { ok: true, customerId: existing.customerId };
+  }
 
   const provider = await getBillingProvider();
   if (!provider.active) return { ok: false, reason: "provider_inactive" };
   const created = await provider.createCustomer({
     ownerId: input.payer.id,
     email: input.payer.email ?? null,
-    metadata: subjectCustomerMetadata({ subject: input.subject, ownerId: input.payer.id }),
+    metadata: {
+      ...subjectCustomerMetadata({ subject: input.subject, ownerId: input.payer.id }),
+      // The marker syncOrganizationCustomerEmail compares with.
+      ...(input.subject.type === "organization" && input.payer.email ? { billing_contact_email: input.payer.email } : {}),
+    },
     idempotencyKey: subjectCustomerIdempotencyKey(input.subject),
   });
   if (!created.ok) return { ok: false, reason: created.reason };
@@ -212,4 +222,59 @@ export async function ensureSubjectBillingCustomer(input: {
     return { ok: false, reason: "store_error" };
   }
   return { ok: true, customerId: created.customerId };
+}
+
+/**
+ * An ORGANIZATION's Stripe customer is created with the e-mail of whoever
+ * started the first checkout; invoices and payment reminders go there. Once
+ * that person no longer manages the organization's billing the address becomes
+ * the acting manager's, else the first owner's. An address the organization
+ * set itself in the portal (it differs from the one we stamped) is left alone.
+ * Returns the new address, or null when nothing changed. Never throws.
+ */
+export async function syncOrganizationCustomerEmail(input: {
+  customerId: string;
+  actorId?: string;
+}): Promise<string | null> {
+  try {
+    const db = admin();
+    const { data: mapping, error: mappingError } = await db
+      .from("billing_customers")
+      .select("organization_id")
+      .eq("provider", "stripe")
+      .eq("provider_customer_id", input.customerId)
+      .eq("subject_type", "organization")
+      .maybeSingle();
+    if (mappingError || !mapping?.organization_id) return null;
+
+    const { data: members, error: membersError } = await db
+      .from("company_memberships")
+      .select("profile_id, role")
+      .eq("organization_id", mapping.organization_id)
+      .eq("status", "active");
+    if (membersError) return null;
+    const managers = ((members ?? []) as { profile_id: string; role: GovernanceRole }[])
+      .filter((m) => hasOrganizationCapability(m.role, "manage-billing"))
+      .sort((a, b) => Number(b.role === "owner") - Number(a.role === "owner"))
+      .map((m) => m.profile_id);
+    if (managers.length === 0) return null;
+
+    const provider = await getBillingProvider();
+    if (!provider.retrieveCustomerContact || !provider.updateCustomerContact) return null;
+    const contact = await provider.retrieveCustomerContact(input.customerId);
+    if (!contact.ok) return null;
+    const setBy = contact.metadata.billing_contact_id ?? contact.metadata.owner_id ?? null;
+    if (setBy && managers.includes(setBy)) return null;
+    const current = contact.email?.trim().toLowerCase() ?? null;
+    if (current && current !== (contact.metadata.billing_contact_email ?? "").trim().toLowerCase()) return null;
+
+    const nextId = input.actorId && managers.includes(input.actorId) ? input.actorId : managers[0];
+    const { data: profile } = await db.from("profiles").select("email").eq("id", nextId).maybeSingle();
+    const email = typeof profile?.email === "string" && profile.email.includes("@") ? profile.email.trim() : null;
+    if (!email) return null;
+    const updated = await provider.updateCustomerContact({ customerId: input.customerId, email, contactId: nextId });
+    return updated.ok ? email : null;
+  } catch {
+    return null;
+  }
 }

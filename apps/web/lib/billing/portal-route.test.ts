@@ -51,7 +51,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 }));
 vi.mock("@/lib/billing/config", () => ({ getBillingConfig: () => s.config }));
 vi.mock("@/lib/billing/billing-subject", () => ({ resolveBillingSubject: async () => s.subject }));
-vi.mock("@/lib/billing/customer-store", () => ({ findBillingCustomer: async () => s.ownCustomer }));
+vi.mock("@/lib/billing/customer-store", () => ({ findBillingCustomer: async () => s.ownCustomer, syncOrganizationCustomerEmail: async () => null }));
 vi.mock("@/lib/company/active-organization", () => ({
   getWorkspaceContext: async () => ({ activeWorkspaceId: "personal", workspaces: [] }),
 }));

@@ -2670,6 +2670,15 @@
     "open": "Ava Waze'is"
   },
   "accountBilling": {
+    "cancelOwn": {
+      "open": "Tühista tellimus {plan}",
+      "confirm": "Kinnita tühistamine",
+      "keep": "Jäta alles",
+      "working": "Tühistamine…",
+      "done": "Tühistatud. Tellimus lõpeb makstud perioodi lõpus.",
+      "error": "Tühistamine ebaõnnestus. Proovige mõne minuti pärast uuesti.",
+      "hint": "Selle tellimuse alustasite teie. See kehtib makstud perioodi lõpuni."
+    },
     "ordersClosed": "Uued tasulised tellimused ja plaani vahetamine pole veel avatud: tasuliste teenuste tingimused ei ole veel avaldatud. Midagi ei arvestata maha.",
     "invoices": {
       "title": "Arved",

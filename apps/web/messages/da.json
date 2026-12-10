@@ -11207,6 +11207,15 @@
     "graceNotice": "Den seneste betaling mislykkedes — abonnementet er i en henstandsperiode, indtil betalingen forsøges igen.",
     "endsOn": "Opsagt — abonnementet er aktivt til og med {date} og fornyes ikke.",
     "endsAtPeriodEnd": "Opsagt — abonnementet er aktivt indtil udgangen af den betalte periode og fornyes ikke.",
+    "cancelOwn": {
+      "open": "Opsig abonnementet {plan}",
+      "confirm": "Bekræft opsigelsen",
+      "keep": "Behold",
+      "working": "Opsiger…",
+      "done": "Opsagt. Abonnementet slutter, når den betalte periode udløber.",
+      "error": "Kunne ikke opsige. Prøv igen om nogle minutter.",
+      "hint": "Du startede dette abonnement. Det gælder til slutningen af den betalte periode."
+    },
     "manage": {
       "open": "Administrer abonnement",
       "opening": "Åbner…",

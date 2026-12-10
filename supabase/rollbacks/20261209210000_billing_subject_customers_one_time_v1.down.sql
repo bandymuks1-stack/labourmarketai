@@ -3,6 +3,8 @@
 -- customer mapping, or a one-time purchase row other than a retired pilot pass
 -- (archive them first — nothing is dropped silently). Apply ONLY via Supabase
 -- MCP apply_migration after human approval; never `db push`.
+-- LIMITS: usable only until the first checkout or sale after the apply; from
+-- then on it refuses and the way is forward: roll the code back instead.
 -- Deploy the previous billing code first (the current one reads subject_type
 -- and writes the one-time columns).
 begin;
@@ -63,8 +65,4 @@ alter table public.billing_customers
 -- No organization row is left (refused above), so every row has its person.
 alter table public.billing_customers alter column owner_id set not null;
 
-drop policy if exists billing_subscriptions_select on public.billing_subscriptions;
-create policy billing_subscriptions_select on public.billing_subscriptions
-  for select to authenticated
-  using (owner_id = auth.uid() or public.is_admin());
 commit;

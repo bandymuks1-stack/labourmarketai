@@ -304,15 +304,18 @@ export async function POST(req: Request) {
   // The billing SUBJECT's own customer for the ACTIVE mode (find-or-create,
   // idempotent). An organization's plan sits on the ORGANIZATION's customer, so
   // any of its billing managers can manage and cancel it, whoever pays, and a
-  // payer with two organizations never mixes them. Degrades to email prefill
-  // when unavailable — never blocks a valid checkout, and never falls back to
-  // the payer's customer: without one Stripe makes a customer for this session
-  // alone, and the portal finds it through the organization's subscription row.
+  // payer with two organizations never mixes them. Until 20261209210000 is
+  // applied there is no such customer: the payer's is used, exactly as before
+  // this change. Degrades to email prefill when unavailable — never blocks a
+  // valid checkout.
   const payer = { id: user.id, email: user.email };
-  const customer =
+  let customer =
     scope.type === "organization"
       ? await ensureSubjectBillingCustomer({ subject: scope, payer, testMode: config.testMode })
       : await ensureBillingCustomer(payer);
+  if (scope.type === "organization" && !customer.ok && customer.reason === "needs-migration") {
+    customer = await ensureBillingCustomer(payer);
+  }
 
   // 2. OPERATION IDENTITY — the server-side record every Checkout Session is
   //    derived from. Concurrent/duplicate requests collide on the one-open-
@@ -389,12 +392,33 @@ export async function POST(req: Request) {
     );
   }
 
-  const result = await provider.createCheckoutSession({
+  // A REUSED operation already has its payable session: that very session is
+  // given back. It may have been opened before the organization had its own
+  // customer, and rebuilding it with another customer would be refused by
+  // Stripe (same key, other parameters). Never a second session.
+  if (!ownsOperation && operation?.providerSessionId && provider.resumeCheckoutSession) {
+    const resumed = await provider.resumeCheckoutSession(operation.providerSessionId);
+    if (resumed.ok && resumed.state === "open") {
+      return NextResponse.json({
+        ok: true,
+        url: resumed.url,
+        testMode: config.testMode,
+        operationId: operation.id,
+        reused: true,
+        trialDays: trial.trial ? trial.days : null,
+      });
+    }
+    if (resumed.ok && resumed.state === "complete") {
+      return NextResponse.json({ ok: false, reason: "subscription_exists", testMode: config.testMode }, { status: 409 });
+    }
+  }
+
+  const createSession = (providerCustomerId: string | null) => provider.createCheckoutSession({
     planKey,
     priceId,
     clientReferenceId: user.id,
     customerEmail: user.email ?? null,
-    providerCustomerId: customer.ok ? customer.customerId : null,
+    providerCustomerId,
     organizationId,
     metadata: checkoutMetadata({ planKey, ownerId: user.id, organizationId }),
     idempotencyKey,
@@ -403,6 +427,15 @@ export async function POST(req: Request) {
     successUrl: `${origin}/dashboard/account?billing=${config.testMode ? "test_success" : "success"}`,
     cancelUrl: `${origin}/pricing?billing=${config.testMode ? "test_cancelled" : "cancelled"}`,
   });
+  let result = await createSession(customer.ok ? customer.customerId : null);
+  // The same operation's first attempt may have named the payer's customer, or
+  // none (before the organization had its own): the same key with those
+  // parameters replays that one session. Stripe creates nothing on a mismatch.
+  if (!result.ok && result.idempotencyMismatch && !ownsOperation && scope.type === "organization") {
+    const own = await ensureBillingCustomer(payer);
+    if (own.ok) result = await createSession(own.customerId);
+    if (!result.ok && result.idempotencyMismatch) result = await createSession(null);
+  }
   if (!result.ok) {
     // Close the identity so the next attempt gets a fresh one (an honest
     // provider refusal must not pin a dead key for 45 minutes).

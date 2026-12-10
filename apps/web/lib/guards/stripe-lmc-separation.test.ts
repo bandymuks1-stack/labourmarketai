@@ -238,12 +238,12 @@ describe("portal + checkout structural safety", () => {
   it("the portal route never reads a request body (no caller-supplied ids)", () => {
     const src = read("app/api/billing/portal/route.ts");
     expect(src).not.toMatch(/req\.json|req\.text|formData/);
-    // Two server-side lookups only: the customer of what the AUTHENTICATED
-    // user pays for (findPayerPortalCustomer, keyed by their id), or
+    // Two server-side lookups only: the AUTHENTICATED user's own customer
+    // (findBillingCustomer, keyed by their id), or
     // the customer behind the ORGANIZATION the server resolved them to act for
     // (its billing manager, whoever paid). Either is opened only after the
     // per-subscription authority check; the provider gets ONLY that stored id.
-    expect(src).toMatch(/findPayerPortalCustomer\(user\.id, config\.testMode, organizationId\)/);
+    expect(src).toMatch(/findBillingCustomer\(user\.id\)/);
     expect(src).toMatch(/findOrganizationPortalCustomer\(organizationId, config\.testMode\)/);
     expect(src).toMatch(/await resolveBillingSubject\(\)/);
     expect(src.indexOf('access !== "allowed"')).toBeGreaterThan(-1);

@@ -82,6 +82,11 @@ function isPermissionError(e: unknown): boolean {
   return o.statusCode === 403 || o.type === "StripePermissionError";
 }
 
+/** The idempotency key was first used with different parameters. */
+function isIdempotencyMismatch(e: unknown): boolean {
+  return Boolean(e && typeof e === "object" && (e as { type?: unknown }).type === "StripeIdempotencyError");
+}
+
 /** 429 / 5xx / connection-level failures are transient; everything else is not. */
 function isTransient(e: unknown): boolean {
   if (!e || typeof e !== "object") return false;
@@ -272,6 +277,78 @@ export function createStripeProvider(): BillingProvider {
         );
         if (!session.url) return { ok: false, reason: "no_session_url" };
         return { ok: true, url: session.url, sessionId: session.id, testMode };
+      } catch (e) {
+        return { ok: false, reason: reasonFrom(e), ...(isIdempotencyMismatch(e) ? { idempotencyMismatch: true } : {}) };
+      }
+    },
+
+    async resumeCheckoutSession(sessionId: string) {
+      try {
+        const session = await client().checkout.sessions.retrieve(sessionId, {}, { timeout: 8000, maxNetworkRetries: 1 });
+        if (session.status === "open" && session.url) return { ok: true as const, state: "open" as const, url: session.url };
+        return { ok: true as const, state: session.status === "complete" ? ("complete" as const) : ("expired" as const) };
+      } catch (e) {
+        return { ok: false as const, reason: reasonFrom(e) };
+      }
+    },
+
+    async cancelSubscriptionAtPeriodEnd(providerSubscriptionId: string) {
+      try {
+        const stripe = client();
+        const sub = await stripe.subscriptions.retrieve(providerSubscriptionId);
+        if (sub.status === "canceled" || sub.cancel_at_period_end) return { ok: true as const };
+        // A scheduled downgrade owns the subscription's end: release it first.
+        const scheduleId = typeof sub.schedule === "string" ? sub.schedule : (sub.schedule?.id ?? null);
+        if (scheduleId) await stripe.subscriptionSchedules.release(scheduleId);
+        await stripe.subscriptions.update(sub.id, { cancel_at_period_end: true });
+        return { ok: true as const };
+      } catch (e) {
+        return { ok: false as const, reason: reasonFrom(e) };
+      }
+    },
+
+    async retrieveCustomerContact(customerId: string) {
+      try {
+        const c = await client().customers.retrieve(customerId, {}, { timeout: 8000, maxNetworkRetries: 1 });
+        if (c.deleted) return { ok: false as const, reason: "customer_deleted" };
+        return { ok: true as const, email: c.email ?? null, metadata: { ...(c.metadata ?? {}) } };
+      } catch (e) {
+        return { ok: false as const, reason: reasonFrom(e) };
+      }
+    },
+
+    async updateCustomerContact(input: { customerId: string; email: string; contactId: string }) {
+      try {
+        await client().customers.update(
+          input.customerId,
+          {
+            email: input.email,
+            metadata: { billing_contact_id: input.contactId, billing_contact_email: input.email },
+          },
+          { timeout: 8000, maxNetworkRetries: 1 },
+        );
+        return { ok: true };
+      } catch {
+        return { ok: false };
+      }
+    },
+
+    async listPaidInvoices(input: { createdSinceUnix: number; startingAfter?: string }): Promise<ListCustomerInvoicesResult> {
+      try {
+        const page = await client().invoices.list(
+          {
+            status: "paid",
+            created: { gte: input.createdSinceUnix },
+            limit: 100,
+            ...(input.startingAfter ? { starting_after: input.startingAfter } : {}),
+          },
+          { timeout: 15000, maxNetworkRetries: 1 },
+        );
+        return {
+          ok: true,
+          invoices: page.data.map((inv) => inv as unknown as Record<string, unknown>),
+          hasMore: page.has_more === true,
+        };
       } catch (e) {
         return { ok: false, reason: reasonFrom(e) };
       }

@@ -2670,6 +2670,15 @@
     "open": "Atvērt Waze"
   },
   "accountBilling": {
+    "cancelOwn": {
+      "open": "Atcelt abonementu {plan}",
+      "confirm": "Apstiprināt atcelšanu",
+      "keep": "Paturēt",
+      "working": "Atceļ…",
+      "done": "Atcelts. Abonements beigsies apmaksātā perioda beigās.",
+      "error": "Neizdevās atcelt. Mēģiniet pēc dažām minūtēm.",
+      "hint": "Šo abonementu sākāt jūs. Tas darbojas līdz apmaksātā perioda beigām."
+    },
     "ordersClosed": "Jauni maksas pasūtījumi un plāna maiņa vēl nav atvērta: maksas pakalpojumu noteikumi vēl nav publicēti. Nekas netiek iekasēts.",
     "invoices": {
       "title": "Rēķini",

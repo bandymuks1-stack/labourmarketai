@@ -447,7 +447,12 @@ describe("P10 — nothing here can touch real money by accident", () => {
       if (rel(f) !== "lib/billing/providers/stripe-test.ts") return txt;
       const start = txt.indexOf("async changeSubscriptionPlan(");
       const end = txt.indexOf("async constructWebhookEvent(", start);
-      return start >= 0 && end > start ? txt.slice(0, start) + txt.slice(end) : txt;
+      const cut = start >= 0 && end > start ? txt.slice(0, start) + txt.slice(end) : txt;
+      // The second (2026-12-10): a person ends a subscription they started
+      // themself. Its body is pinned on its own below.
+      const cancelStart = cut.indexOf("async cancelSubscriptionAtPeriodEnd(");
+      const cancelEnd = cut.indexOf("async retrieveCustomerContact(", cancelStart);
+      return cancelStart >= 0 && cancelEnd > cancelStart ? cut.slice(0, cancelStart) + cut.slice(cancelEnd) : cut;
     };
     const offenders: string[] = [];
     for (const f of prodSources()) {
@@ -464,6 +469,13 @@ describe("P10 — nothing here can touch real money by accident", () => {
     expect(body).not.toMatch(/proration_behavior/); // Stripe's default proration
     const changeCallers = prodSources().filter((f) => /\.changeSubscriptionPlan\(/.test(readFileSync(f, "utf8"))).map(rel);
     expect(changeCallers).toEqual(["app/api/billing/change-plan/route.ts"]);
+    // The cancel: only "end at the end of the paid period" (never now, no
+    // amount, no refund), called only by the person's own cancel route.
+    const cancelBody = adapter.slice(adapter.indexOf("async cancelSubscriptionAtPeriodEnd("), adapter.indexOf("async retrieveCustomerContact("));
+    expect(cancelBody.match(/subscriptions\.update\([^)]*\)/g)).toEqual(["subscriptions.update(sub.id, { cancel_at_period_end: true })"]);
+    expect(cancelBody).not.toMatch(/subscriptions\.(create|cancel|del|resume)\(|invoices\.|paymentIntents\.|charges\.|refunds\./);
+    const cancelCallers = prodSources().filter((f) => /\.cancelSubscriptionAtPeriodEnd\(/.test(readFileSync(f, "utf8"))).map(rel);
+    expect(cancelCallers).toEqual(["app/api/billing/cancel/route.ts"]);
     const sdkUsers = prodSources().filter((f) => /subscriptions\s*\.\s*(retrieve|list)\s*\(/.test(readFileSync(f, "utf8"))).map(rel);
     expect(sdkUsers).toEqual(["lib/billing/providers/stripe-test.ts"]);
   });
