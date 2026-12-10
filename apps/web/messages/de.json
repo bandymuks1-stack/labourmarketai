@@ -3718,11 +3718,11 @@
   },
   "profileIdentityNotice": {
     "title": "Dies ist Ihr Personenprofil",
-    "bodySectionsEmpty": "Ihr Konto hat derzeit nur eine Organisationsidentität — die Personenidentität wurde nicht hinzugefügt. Die Personenbereiche unten (Lebenslauf, Verfügbarkeit und Arbeitspräferenzen, Sprachen, Ausbildung, Erfolge, Vertrauenssignale) gehören zu dieser Seite, sind aber leer, weil es noch keine Personendaten gibt. Es wird nichts automatisch ausgefüllt.",
-    "bodySectionsHidden": "Ihr Konto hat derzeit nur eine Organisationsidentität — eine Personenidentität existiert noch nicht. Personenbereiche (Lebenslauf, Verfügbarkeit und Arbeitspräferenzen, Sprachen, Ausbildung, Erfolge, Vertrauenssignale) werden nicht angezeigt, weil es keine Personendaten gibt. Nichts ist versehentlich verborgen und nichts ist verloren gegangen.",
+    "bodySectionsEmpty": "Diese Seite gehört Ihnen, unabhängig von der Rolle Ihres Kontos. Ihr eigenes Arbeitsjournal und Ihren Lebenslauf können Sie führen, ohne die Arbeitnehmerrolle hinzuzufügen. Noch nicht ausgefüllte Bereiche bleiben leer. Arbeitgeber, die Personal suchen, finden Ihr Profil nur, wenn Sie das selbst einschalten.",
+    "bodySectionsHidden": "Diese Seite gehört Ihnen, unabhängig von der Rolle Ihres Kontos. Ihr persönlicher Datensatz konnte jedoch nicht geöffnet werden, daher werden Arbeitsjournal und Lebenslauf derzeit nicht angezeigt. Versuchen Sie es später erneut oder schreiben Sie dem Support, wenn sich nichts ändert.",
     "companyProfileHint": "Die Angaben Ihrer Organisation finden Sie im Unternehmensprofil.",
     "companyProfileLink": "Unternehmensprofil öffnen",
-    "addIdentityHint": "Um auch als Person zu arbeiten, fügen Sie die Personenidentität im Rollenwechsler oben auf der Seite hinzu. Es wird nichts automatisch angelegt oder ausgefüllt."
+    "addIdentityHint": "Fügen Sie die Arbeitnehmerrolle nur hinzu, wenn Sie hier auch Arbeit suchen möchten. Das geht im Rollenwechsler oben auf der Seite."
   },
   "skillGroups": {
     "profession": "Beruf / Arbeitsrichtung",
@@ -8886,7 +8886,7 @@
     "proofRole": "Bestätigt von (Rolle)",
     "proofEmpty": "Noch keine bestätigten Einträge.",
     "generatedAt": "Erstellt",
-    "notWorker": "Der Lebenslauf-Export ist für Arbeitskraft-Profile verfügbar — er wird aus dem Arbeitsjournal und bestätigten Fähigkeiten erstellt.",
+    "notWorker": "Ihr persönlicher Datensatz konnte nicht geöffnet werden, daher kann der Lebenslauf derzeit nicht angezeigt werden. Versuchen Sie es später erneut oder schreiben Sie dem Support, wenn sich nichts ändert.",
     "unavailable": "Ihr Lebenslauf konnte gerade nicht gelesen werden. Versuchen Sie es gleich noch einmal.",
     "summaryTitle": "Berufliches Profil",
     "facts": {
@@ -15279,7 +15279,7 @@
       "cvStateSubstantive": "Sie haben bereits einen Lebenslauf. Berufserfahrung: {work}. Fähigkeiten: {skills}, davon bestätigt: {confirmed}. Bestätigte Arbeitsnachweise: {proof}. Es wurde nichts hochgeladen und nichts geändert — öffnen und ansehen.",
       "cvStateStarted": "Ihr Lebenslauf wurde begonnen, enthält aber noch keine Berufserfahrung und keine bestätigte Arbeit. Derzeit enthält er: Fähigkeiten {skills}, Ausbildungen {education}, Zertifikate {certificates}, Sprachen {languages}.",
       "cvStateEmpty": "Sie haben noch keinen Lebenslauf — der Eintrag ist leer. Ich kann ihn aus einer vorhandenen Datei oder aus Ihrem Profil erstellen.",
-      "cvStateNotWorker": "Es gibt noch keinen persönlichen Arbeitseintrag, daher ist kein Lebenslauf vorhanden. Er entsteht, sobald Sie Ihren persönlichen Bereich starten.",
+      "cvStateNotWorker": "Ihr persönlicher Datensatz konnte nicht geöffnet werden, daher kann der Lebenslauf derzeit nicht angezeigt werden. Versuchen Sie es später erneut oder schreiben Sie dem Support, wenn sich nichts ändert.",
       "cvStateUnreadable": "Ihr Lebenslauf konnte gerade nicht gelesen werden — das ist ein Fehler auf unserer Seite, kein leerer Lebenslauf. Es wurde nichts geändert. Bitte gleich noch einmal versuchen.",
       "capIntroPerson": "Das ist Ihr eigener Bereich. Am nützlichsten ist gerade:",
       "capIntroEmployer": "Sie arbeiten als Arbeitgeber. Am nützlichsten ist gerade:",
@@ -15543,7 +15543,7 @@
       "loading": "Wird geladen…",
       "noContext": "Um Arbeitszeit zu erfassen, brauchen Sie zuerst einen Arbeitskontext (Organisation oder Projekt). Richten Sie einen ein und kommen Sie zurück.",
       "noContextCta": "Arbeitskontext einrichten",
-      "noWorker": "Kein Arbeitnehmerprofil gefunden. Aktivieren Sie die Arbeitnehmerrolle in den Kontoeinstellungen.",
+      "noWorker": "Ihr persönlicher Datensatz konnte nicht geöffnet werden, daher kann derzeit keine Arbeit erfasst werden. Versuchen Sie es später erneut oder schreiben Sie dem Support, wenn sich nichts ändert.",
       "notAuthed": "Sitzung beendet. Bitte melden Sie sich erneut an.",
       "labelDate": "Datum",
       "labelTime": "Zeit",
