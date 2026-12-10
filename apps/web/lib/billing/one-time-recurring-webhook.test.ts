@@ -64,6 +64,8 @@ vi.mock("@/lib/billing/subscription-store", () => ({
   upsertSubscription: vi.fn(),
   applyInvoicePayment: vi.fn(),
   endOneTimePurchaseByPaymentIntent: vi.fn(),
+  readSubscriptionState: vi.fn(async () => ({ status: "none" })),
+  markWebhookReview: vi.fn(),
 }));
 vi.mock("@/lib/billing/checkout-operations-store", () => ({
   completeCheckoutOperationBySession: vi.fn(async () => "ok"),

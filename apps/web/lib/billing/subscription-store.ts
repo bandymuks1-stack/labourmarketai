@@ -191,7 +191,10 @@ export async function findOtherLivePaidOrganizationSubscription(input: {
 function safetyColumnsFor(u: SubscriptionUpsert): Record<string, unknown> {
   const cols: Record<string, unknown> = {};
   const created = isoFromUnixSeconds(u.eventCreated);
-  if (created) {
+  // A LINK knows no state, so it never stamps the ordering: its timestamp is
+  // usually NEWER than the subscription event that carries the payment, and
+  // that event would then be skipped as stale (paid, but left on FREE).
+  if (created && u.transitionKind !== "link") {
     cols.last_event_created_at = created;
     cols.last_event_id = u.eventId ?? null;
   }
@@ -282,9 +285,14 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
   const { row: existing, safetyAvailable, error: selErr } = await readExisting(sb, u.providerSubscriptionId);
   if (selErr && selErr.code === RELATION_ABSENT) return "needs-migration";
 
-  const ownerId = u.ownerId ?? existing?.owner_id ?? null;
-  const planKey = u.planKey ?? existing?.plan_key ?? null;
-  const customerId = u.providerCustomerId ?? existing?.provider_customer_id ?? null;
+  // A checkout.session.completed LINK only fills what is missing: a plan
+  // change or a customer a subscription event already wrote is kept.
+  const isLink = u.transitionKind === "link";
+  const pick = (incoming: string | null | undefined, held: string | null | undefined) =>
+    (isLink ? (held ?? incoming) : (incoming ?? held)) ?? null;
+  const ownerId = pick(u.ownerId, existing?.owner_id);
+  const planKey = pick(u.planKey, existing?.plan_key);
+  const customerId = pick(u.providerCustomerId, existing?.provider_customer_id);
   if (!ownerId || !planKey) {
     // Can't create a subscription row without an owner+plan link (set at
     // checkout). A bare subscription event before checkout is ignored safely.
@@ -333,15 +341,19 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
   const safety = safetyAvailable ? safetyColumnsFor(u) : {};
   const hasSafety = Object.keys(safety).length > 0;
 
-  let { error } = await sb
-    .from("billing_subscriptions")
-    .upsert({ ...row, ...safety }, { onConflict: "provider,provider_subscription_id" });
-  if (error?.code === UNDEFINED_COLUMN && hasSafety) {
+  // A link that found no row must not overwrite one a subscription event wrote
+  // between our read and this write: INSERT ... ON CONFLICT DO NOTHING.
+  const conflict = {
+    onConflict: "provider,provider_subscription_id",
+    ...(isLink && !existing ? { ignoreDuplicates: true } : {}),
+  };
+  const write = async (): Promise<{ code?: string } | null> => {
+    const first = await sb.from("billing_subscriptions").upsert({ ...row, ...safety }, conflict);
+    if (first.error?.code !== UNDEFINED_COLUMN || !hasSafety) return first.error ?? null;
     // Safety columns not applied — persist the signed state without them.
-    ({ error } = await sb
-      .from("billing_subscriptions")
-      .upsert(row, { onConflict: "provider,provider_subscription_id" }));
-  }
+    return (await sb.from("billing_subscriptions").upsert(row, conflict)).error ?? null;
+  };
+  const error = await write();
   if (!error) return "ok";
   if (error.code === RELATION_ABSENT) return "needs-migration";
   if (error.code === UNDEFINED_COLUMN) return "needs-migration";
@@ -371,7 +383,7 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
     // while the multi-subject schema is unapplied (42703).
     let heldQuery = sb
       .from("billing_subscriptions")
-      .select("id, owner_id, provider_subscription_id, status")
+      .select("id, owner_id, provider_subscription_id, status, test_mode")
       .eq("provider", "stripe")
       .eq("plan_key", planKey);
     heldQuery = u.organizationId
@@ -381,7 +393,7 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
     if (heldErr?.code === UNDEFINED_COLUMN) {
       ({ data: held, error: heldErr } = await sb
         .from("billing_subscriptions")
-        .select("id, owner_id, provider_subscription_id, status")
+        .select("id, owner_id, provider_subscription_id, status, test_mode")
         .eq("provider", "stripe")
         .eq("owner_id", ownerId)
         .eq("plan_key", planKey)
@@ -392,7 +404,13 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
       typeof held.provider_subscription_id === "string"
         ? held.provider_subscription_id
         : null;
+    // The unique index does not know test_mode, admission does: a TEST row was
+    // invisible to it, so the LIVE payment exists already and must land. The
+    // reverse never holds: a TEST event cannot displace a LIVE subscription.
+    const testRowHeld = held.test_mode === true && !u.testMode;
+    const otherMode = testRowHeld || (held.test_mode === false && u.testMode);
     const replaceable =
+      testRowHeld ||
       heldSubId === null ||
       heldSubId === u.providerSubscriptionId ||
       heldSubId.startsWith("manual_") ||
@@ -412,23 +430,23 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
     // redelivery finds the slot already free and the upsert simply applies.
     const heldRowId = typeof held.id === "string" ? held.id : null;
     const heldOwner = typeof held.owner_id === "string" ? held.owner_id : null;
-    if (existing || (heldOwner !== null && heldOwner !== ownerId)) {
+    // The same re-key keeps the history of an ended pilot pass (a real payment)
+    // and of a row of the other mode, instead of overwriting their ids.
+    const passHeld =
+      heldSubId !== null &&
+      heldSubId.startsWith("pilotpass_") &&
+      !u.providerSubscriptionId.startsWith("pilotpass_");
+    if (existing || passHeld || otherMode || (heldOwner !== null && heldOwner !== ownerId)) {
       if (!heldRowId || heldSubId === u.providerSubscriptionId) return "error";
       const retired = await retireDeadPlanRow(sb, {
         rowId: heldRowId,
         planKey,
         heldSubId,
         heldStatus: String(held.status),
+        testRowHeld,
       });
       if (retired !== "ok") return retired;
-      let { error: retryErr } = await sb
-        .from("billing_subscriptions")
-        .upsert({ ...row, ...safety }, { onConflict: "provider,provider_subscription_id" });
-      if (retryErr?.code === UNDEFINED_COLUMN && hasSafety) {
-        ({ error: retryErr } = await sb
-          .from("billing_subscriptions")
-          .upsert(row, { onConflict: "provider,provider_subscription_id" }));
-      }
+      const retryErr = await write();
       if (!retryErr) return "ok";
       if (retryErr.code === RELATION_ABSENT || retryErr.code === UNDEFINED_COLUMN) return "needs-migration";
       return "error";
@@ -473,8 +491,11 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
         : q.is("origin_organization_id", null);
       return q;
     };
-    let { error: updErr } = await scoped({ ...patch, ...safety });
-    if (updErr?.code === UNDEFINED_COLUMN && hasSafety) {
+    // The old subscription's ordering must not outlive it: a link carries no
+    // stamp of its own, so the superseded row starts unordered.
+    const ordering = isLink && safetyAvailable ? { last_event_created_at: null, last_event_id: null } : {};
+    let { error: updErr } = await scoped({ ...patch, ...ordering, ...safety });
+    if (updErr?.code === UNDEFINED_COLUMN && (hasSafety || isLink)) {
       ({ error: updErr } = await scoped(patch));
     }
     if (updErr?.code === UNDEFINED_COLUMN) {
@@ -542,8 +563,8 @@ export function retiredPlanKey(planKey: string, rowId: string): string {
 }
 
 /**
- * Move a NON-LIVE row (cancelled / expired, a manual_ override or a pilot
- * pass) off its plan slot so a live subscription can take the slot. The row
+ * Move a NON-LIVE row (cancelled / expired, a manual_ override, a pilot pass
+ * or a TEST-mode row a LIVE payment replaces) off its plan slot so a live subscription can take the slot. The row
  * stays as history: only plan_key changes (to `retiredPlanKey`), and a
  * still-"active" override/pass is closed as `expired` (the live paid plan
  * replaces it). `updated_at` is NOT touched, so the newest-row entitlement
@@ -553,7 +574,7 @@ export function retiredPlanKey(planKey: string, rowId: string): string {
 async function retireDeadPlanRow(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   sb: any,
-  input: { rowId: string; planKey: string; heldSubId: string | null; heldStatus: string },
+  input: { rowId: string; planKey: string; heldSubId: string | null; heldStatus: string; testRowHeld: boolean },
 ): Promise<"ok" | "error" | "needs-migration"> {
   const patch: Record<string, unknown> = { plan_key: retiredPlanKey(input.planKey, input.rowId) };
   const placeholder =
@@ -561,9 +582,10 @@ async function retireDeadPlanRow(
     input.heldSubId.startsWith("manual_") ||
     input.heldSubId.startsWith("pilotpass_");
   if (!DEAD_STATUSES.has(input.heldStatus)) {
-    // Only a placeholder (no provider id, override, pass) may be live here;
-    // anything else was refused as conflict-live-subscription before.
-    if (!placeholder) return "error";
+    // Only a placeholder (no provider id, override, pass) or a TEST row a LIVE
+    // payment replaces may be live here; anything else was refused as
+    // conflict-live-subscription before.
+    if (!placeholder && !input.testRowHeld) return "error";
     patch.status = "expired";
   }
   const { error } = await sb
@@ -588,22 +610,12 @@ export async function applyInvoicePayment(
     last_payment_status: status,
     updated_at: new Date().toISOString(),
   };
-  // A failed payment moves an active subscription to past_due (honest signal).
-  // Retry / dunning terms are NOT decided here (OI-197): how many retries and
-  // when the subscription finally ends are the Stripe account's settings, and
-  // the final outcome arrives as customer.subscription.updated/deleted.
-  // TODO(OI-197 dunning): no retry/dunning configuration exists in this
-  // repository. Record the owner's Stripe Smart Retries setting (Dashboard ->
-  // Billing -> Revenue recovery -> Retries: retry count/window and the final
-  // action — cancel or mark unpaid) in config before any wording or behaviour
-  // depends on it; never hard-code a schedule here.
-  if (status === "failed") patch.status = "past_due";
 
   // Billing safety v1 — ORDERING: an old invoice.payment_failed must not drag
   // a row back to past_due after a newer subscription event made it active,
   // and no invoice event revives a terminal row.
   const eventCreated = typeof event?.created === "number" ? event.created : null;
-  const { row: existing, safetyAvailable, error: selErr } = await readExisting(sb, providerSubscriptionId);
+  const { row: existing, error: selErr } = await readExisting(sb, providerSubscriptionId);
   if (selErr && selErr.code === RELATION_ABSENT) return "needs-migration";
   if (existing) {
     const decision = decideSubscriptionTransition(
@@ -612,22 +624,17 @@ export async function applyInvoicePayment(
     );
     if (!decision.apply) return "stale-event";
   }
-  const safety: Record<string, unknown> = {};
-  const createdIso = isoFromUnixSeconds(eventCreated);
-  if (safetyAvailable && createdIso) {
-    safety.last_event_created_at = createdIso;
-    safety.last_event_id = event?.id ?? null;
-  }
-  const write = (p: Record<string, unknown>) =>
-    sb
-      .from("billing_subscriptions")
-      .update(p)
-      .eq("provider", "stripe")
-      .eq("provider_subscription_id", providerSubscriptionId);
-  let { error } = await write({ ...patch, ...safety });
-  if (error?.code === UNDEFINED_COLUMN && Object.keys(safety).length > 0) {
-    ({ error } = await write(patch));
-  }
+  // A failed payment moves a subscription to past_due (honest signal), but not
+  // one whose FIRST payment failed: it was never paid, and past_due is grace.
+  if (status === "failed" && existing?.status !== "incomplete") patch.status = "past_due";
+  // The ordering columns are NOT stamped: the subscription event is the
+  // authority on status, and one created just before this invoice event but
+  // delivered after it must still apply.
+  const { error } = await sb
+    .from("billing_subscriptions")
+    .update(patch)
+    .eq("provider", "stripe")
+    .eq("provider_subscription_id", providerSubscriptionId);
   if (!error) return "ok";
   if (error.code === RELATION_ABSENT) return "needs-migration";
   return "error";

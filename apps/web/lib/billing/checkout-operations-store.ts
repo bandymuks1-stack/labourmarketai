@@ -37,6 +37,8 @@ function admin(): any {
 
 export interface CheckoutOperation {
   readonly id: string;
+  /** Who opened it: another payer must never reuse the session identity. */
+  readonly ownerId: string | null;
   readonly scopeKey: string;
   readonly planKey: string;
   readonly idempotencyKey: string;
@@ -53,6 +55,7 @@ export type OpenOperationResult =
 
 interface OpRow {
   id: string;
+  owner_id: string | null;
   scope_key: string;
   plan_key: string;
   idempotency_key: string;
@@ -64,6 +67,7 @@ interface OpRow {
 function toOperation(r: OpRow): CheckoutOperation {
   return {
     id: r.id,
+    ownerId: r.owner_id ?? null,
     scopeKey: r.scope_key,
     planKey: r.plan_key,
     idempotencyKey: r.idempotency_key,
@@ -112,6 +116,7 @@ export async function openCheckoutOperation(input: {
         kind: "opened",
         operation: {
           id,
+          ownerId: input.ownerId,
           scopeKey,
           planKey: input.planKey,
           idempotencyKey: checkoutOperationIdempotencyKey({ operationId: id, planKey: input.planKey, scope: input.scope }),
@@ -126,7 +131,7 @@ export async function openCheckoutOperation(input: {
     // Collision: an open operation already exists for this scope + plan.
     const { data: held, error: selErr } = await sb
       .from("billing_checkout_operations")
-      .select("id, scope_key, plan_key, idempotency_key, expires_at, provider_session_id, status")
+      .select("id, owner_id, scope_key, plan_key, idempotency_key, expires_at, provider_session_id, status")
       .eq("scope_key", scopeKey)
       .eq("plan_key", input.planKey)
       .eq("provider", "stripe")

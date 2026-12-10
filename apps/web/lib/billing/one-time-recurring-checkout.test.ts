@@ -42,6 +42,7 @@ vi.mock("@/lib/billing/billing-subject", () => ({
   resolveBillingSubject: vi.fn(async () => ({ subject: { type: "organization", id: "org-1" }, payerProfileId: "user-1", billingAuthority: true, role: "owner" })),
 }));
 vi.mock("@/lib/billing/customer-store", () => ({ ensureBillingCustomer: vi.fn(async () => ({ ok: true, customerId: "cus_1" })), ensureSubjectBillingCustomer: vi.fn(async () => ({ ok: true, customerId: "cus_1" })) }));
+vi.mock("@/lib/billing/checkout-price-check", () => ({ verifyCheckoutPrice: vi.fn(async () => ({ ok: true })) }));
 vi.mock("@/lib/billing/provider", () => ({ getBillingProvider: vi.fn() }));
 vi.mock("@/lib/billing/paid-terms-store", () => ({ recordPaidTermsAcceptance: vi.fn(async () => ({ kind: "recorded", id: "acc-1" })) }));
 vi.mock("@/lib/billing/checkout-admission", () => ({ admitCheckout: vi.fn(), readTrialHistory: vi.fn() }));
@@ -187,15 +188,16 @@ describe("B. organization plan checkout is unchanged (regression)", () => {
         billing_address_collection: "required",
         tax_id_collection: { enabled: true },
         customer_update: { address: "auto", name: "auto" },
+        custom_text: { submit: { message: "LabourMarket.ai START plan" } },
         metadata: stamped,
-        subscription_data: { metadata: stamped },
+        subscription_data: { metadata: stamped, description: "LabourMarket.ai START plan" },
         expires_at: 1_800_000_000,
       },
       { idempotencyKey: "k" },
     );
     // toHaveBeenCalledWith ignores key order but not extra keys; pin both.
     expect(Object.keys(stripeSdk.sessionsCreate.mock.calls[0][0]).sort()).toEqual([
-      "automatic_tax", "billing_address_collection", "cancel_url", "client_reference_id", "customer",
+      "automatic_tax", "billing_address_collection", "cancel_url", "client_reference_id", "custom_text", "customer",
       "customer_email", "customer_update", "expires_at", "line_items", "metadata", "mode",
       "subscription_data", "success_url", "tax_id_collection",
     ]);

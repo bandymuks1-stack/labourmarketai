@@ -97,6 +97,11 @@ export interface Anomaly {
   readonly detail: string;
 }
 
+export interface ExpectedPlanPrice {
+  readonly priceId: string | null;
+  readonly unitAmountCents: number | null;
+}
+
 export interface ReconcileInput {
   readonly subscriptions: readonly LocalSubscriptionRecord[];
   readonly customers: readonly LocalCustomerRecord[];
@@ -111,6 +116,10 @@ export interface ReconcileInput {
   /** The approved figure in cents, from plans.price_eur_monthly (null = unknown). */
   readonly expectedUnitAmountCents: number | null;
   readonly expectedCurrency: string;
+  /** The same two figures per plan key (START / BUSINESS / PREMIUM). A plan
+   *  named here is judged by its OWN figures, null = no claim; any other plan
+   *  by the two fields above. */
+  readonly expectedByPlan?: Readonly<Record<string, ExpectedPlanPrice>>;
   /** The adapter mode the reconciliation ran under. */
   readonly liveMode: boolean;
   readonly now: Date;
@@ -217,20 +226,23 @@ export function detectAnomalies(input: ReconcileInput): Anomaly[] {
         detail: "local test_mode disagrees with the provider object's livemode",
       });
     }
-    if (input.expectedPriceId && p.priceId && p.priceId !== input.expectedPriceId) {
+    const named = input.expectedByPlan && Object.hasOwn(input.expectedByPlan, s.planKey) ? input.expectedByPlan[s.planKey] : null;
+    const expectedPriceId = named ? named.priceId : input.expectedPriceId;
+    const expectedUnitAmountCents = named ? named.unitAmountCents : input.expectedUnitAmountCents;
+    if (expectedPriceId && p.priceId && p.priceId !== expectedPriceId) {
       out.push({
         kind: "unexpected_price",
-        refs: { providerSubscriptionId: subId, priceId: p.priceId, expectedPriceId: input.expectedPriceId },
+        refs: { providerSubscriptionId: subId, priceId: p.priceId, expectedPriceId },
         detail: "subscription bills a price id other than the configured one",
       });
     }
     if (
-      (input.expectedUnitAmountCents !== null && p.unitAmountCents !== null && p.unitAmountCents !== input.expectedUnitAmountCents) ||
+      (expectedUnitAmountCents !== null && p.unitAmountCents !== null && p.unitAmountCents !== expectedUnitAmountCents) ||
       (p.currency !== null && p.currency.toLowerCase() !== input.expectedCurrency.toLowerCase())
     ) {
       out.push({
         kind: "unexpected_amount_or_currency",
-        refs: { providerSubscriptionId: subId, unitAmountCents: p.unitAmountCents, currency: p.currency, expectedUnitAmountCents: input.expectedUnitAmountCents, expectedCurrency: input.expectedCurrency },
+        refs: { providerSubscriptionId: subId, unitAmountCents: p.unitAmountCents, currency: p.currency, expectedUnitAmountCents, expectedCurrency: input.expectedCurrency },
         detail: "subscription amount/currency differs from the approved figure",
       });
     }

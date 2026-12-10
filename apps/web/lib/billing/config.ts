@@ -66,6 +66,14 @@ export function getBillingConfigFor(organizationId: string | null): BillingConfi
 }
 
 /**
+ * Server-only: the billing config of the customer portal, which ignores the
+ * pilot list: whoever still pays can always cancel. It offers no purchase.
+ */
+export function getPortalBillingConfig(): BillingConfig {
+  return getBillingConfig();
+}
+
+/**
  * Server-only: whether a person may buy a person add-on (OI-197). OFF unless
  * `BILLING_PERSON_ENABLED` is exactly "true". Independent of the organization
  * pilot list.

@@ -1,6 +1,6 @@
 /**
  * Who may open which Stripe customer (the portal): the organization's billing
- * managers reach its subscription whoever paid, a former member does not, and
+ * managers reach its subscription whoever paid, whoever pays can always cancel, and
  * a customer shared with someone else's subscription is never opened.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -96,20 +96,57 @@ describe("POST /api/billing/portal", () => {
     expect(s.portal.mock.calls[0][0]).toMatchObject({ customerId: "cus_org" });
   });
 
-  it("a former member who paid is refused, also from the personal workspace", async () => {
+  it("a payer who left reaches what they still pay for on the ORGANIZATION's own customer", async () => {
     s.roles = {};
     s.subject = { type: "profile", id: "payer" };
+    s.payerCustomer = null;
+    const own = { provider_customer_id: "cus_org", organization_id: "org-a", origin_organization_id: "org-a" };
+    s.rows = [row({ ...own, owner_id: "earlier", status: "cancelled", provider_subscription_id: "sub_0" }), row(own)];
+    expect(await call()).toMatchObject({ status: 200, ok: true });
+    expect(s.portal.mock.calls[0][0]).toMatchObject({ customerId: "cus_org" });
+  });
+
+  it("once someone else pays for the organization, the payer who left no longer reaches it", async () => {
+    s.roles = {};
+    s.subject = { type: "profile", id: "payer" };
+    const own = { provider_customer_id: "cus_org", organization_id: "org-a", origin_organization_id: "org-a" };
+    s.payerCustomer = "cus_org";
+    s.rows = [row({ ...own, status: "cancelled" }), row({ ...own, owner_id: "successor", provider_subscription_id: "sub_2" })];
     expect(await call()).toMatchObject({ status: 403, reason: "not_billing_manager" });
     expect(s.portal).not.toHaveBeenCalled();
   });
 
-  it("a member without billing authority is refused", async () => {
+  it("a colleague cancels the organization's plan although its payer also pays for another organization", async () => {
+    s.user = { id: "co-manager" };
+    s.payerCustomer = null;
+    s.roles = { "org-a": "admin" };
+    s.rows = [
+      row({ provider_customer_id: "cus_org", organization_id: "org-a", origin_organization_id: "org-a" }),
+      row({ provider_customer_id: "cus_payer", provider_subscription_id: "sub_2", organization_id: "org-b", origin_organization_id: "org-b" }),
+    ];
+    expect(await call()).toMatchObject({ status: 200, ok: true });
+    expect(s.portal.mock.calls[0][0]).toMatchObject({ customerId: "cus_org" });
+  });
+
+  it("of two own subscriptions the one still renewing opens first, so each can be cancelled", async () => {
+    s.subject = { type: "profile", id: "payer" };
+    s.rows = [
+      row({ provider_customer_id: "cus_one", organization_id: "org-a", cancel_at_period_end: true }),
+      row({ provider_customer_id: "cus_two", provider_subscription_id: "sub_2", organization_id: "org-b", cancel_at_period_end: false }),
+    ];
+    expect(await call()).toMatchObject({ status: 200, ok: true });
+    expect(s.portal.mock.calls[0][0]).toMatchObject({ customerId: "cus_two" });
+  });
+
+  it("a member without billing authority who does not pay is refused", async () => {
     s.authority = false;
+    s.payerCustomer = null;
+    s.rows = [row({ provider_customer_id: "cus_x", owner_id: "someone", organization_id: "org-a" })];
     expect(await call()).toMatchObject({ status: 403, reason: "not_billing_manager" });
   });
 
   it("a customer that also carries another organization's plan opens only for a manager of both", async () => {
-    s.rows.push(row({ provider_customer_id: "cus_payer", provider_subscription_id: "sub_2", organization_id: "org-b", origin_organization_id: "org-b" }));
+    s.rows.push(row({ provider_customer_id: "cus_payer", owner_id: "someone", provider_subscription_id: "sub_2", organization_id: "org-b", origin_organization_id: "org-b" }));
     expect(await call()).toMatchObject({ status: 403 });
     s.roles["org-b"] = "admin";
     expect(await call()).toMatchObject({ status: 200, ok: true });

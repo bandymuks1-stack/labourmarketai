@@ -2670,6 +2670,7 @@
     "open": "Ava Waze'is"
   },
   "accountBilling": {
+    "ordersClosed": "Uued tasulised tellimused ja plaani vahetamine pole veel avatud: tasuliste teenuste tingimused ei ole veel avaldatud. Midagi ei arvestata maha.",
     "invoices": {
       "title": "Arved",
       "billingOff": "Kui maksed on selle organisatsiooni jaoks välja lülitatud, siis arveid ei kuvata.",
