@@ -191,6 +191,28 @@
         "title": "Efterspørgslen efter digitale færdigheder stiger",
         "summary": "Cedefops Skills Forecast peger på stigende efterspørgsel efter digitale og højere færdigheder på tværs af erhverv, også i Nederlandene."
       }
+    },
+    "SE": {
+      "intro": "Sverige — kildebaserede signaler for arbejdstagere og arbejdsgivere.",
+      "shortages": {
+        "title": "Mangel inden for sundhed og byggeri",
+        "summary": "Ifølge EURES var mangelerhverv i Sverige i 2024 hyppigst blandt sundhedsfaglige specialister, bygningshåndværkere og beslægtede fag (undtagen elektrikere) og øvrigt sundhedspersonale."
+      },
+      "surplus": {
+        "title": "Overskud inden for forretning og administration og blandt ufaglærte",
+        "summary": "Ifølge EURES var overskudserhverv i 2024 hyppigst blandt specialister og medarbejdere inden for forretning og administration samt ufaglærte i minedrift, byggeri, industri og transport."
+      }
+    },
+    "NO": {
+      "intro": "Norge — kildebaserede signaler for arbejdstagere og arbejdsgivere.",
+      "shortages": {
+        "title": "Mangel inden for byggeri, ingeniørarbejde og undervisning",
+        "summary": "Ifølge EURES var mangelerhverv i Norge i 2024 hyppigst blandt bygningshåndværkere og beslægtede fag (undtagen elektrikere), specialister inden for naturvidenskab og ingeniørarbejde samt undervisere."
+      },
+      "surplus": {
+        "title": "Overskud blandt rengøringspersonale, ufaglærte og registreringspersonale",
+        "summary": "Ifølge EURES var overskudserhverv i 2024 hyppigst blandt rengøringspersonale og medhjælpere, ufaglærte i minedrift, byggeri, industri og transport samt tal- og lagerregistreringspersonale."
+      }
     }
   }
 }

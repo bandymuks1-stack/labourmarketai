@@ -5,6 +5,7 @@ import {
   attachTrainingCertificateAction,
   completeTrainingAction,
   createTrainingProgramAction,
+  linkTrainingSkillAction,
   markTrainingExpiredAction,
   updateTrainingProgramAction,
 } from "@/lib/training/training-actions";
@@ -13,6 +14,8 @@ import {
   getTrainingAssignees,
   getTrainingAuthority,
   getTrainingOverview,
+  getTrainingSkillLinks,
+  getTrainingSkillOptions,
 } from "@/lib/training/training";
 import {
   TRAINING_COMPLETION_NOTE_MAX,
@@ -22,6 +25,7 @@ import {
   deriveExpiryState,
   isTrainingNotice,
 } from "@/lib/training/training-model";
+import { Link } from "@/lib/i18n/navigation";
 import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
 import { getWorkspaceContext } from "@/lib/company/active-organization";
 import { listOrganizationMembers } from "@/lib/company/memberships";
@@ -63,6 +67,11 @@ import { getOrgDocumentRegister } from "@/lib/documents/document-files";
  * add and assign forms the database then refused. Each form now renders from
  * `getTrainingAuthority()`, which asks the database the same predicates the
  * write commands enforce. A reader without authority keeps the read view.
+ *
+ * A FINISHED COURSE LEADS TO THE SKILL IT SUPPORTS. Once a course is done and
+ * certified, the organization names the skill it belongs to, and the person
+ * sees it here with the way to their own skills. It stays a suggestion: nothing
+ * is added to the person's skills and nothing is confirmed by it.
  *
  * Pure server component, NATIVE-NAV forms: every submit is a server action
  * that redirects back with an honest `?trn=` outcome.
@@ -167,6 +176,30 @@ export async function TrainingRegister({
         )
       : [];
 
+  // Skills the finished courses were linked to, and (for a reader who may link)
+  // the catalogue to pick from. A skill without a name in this language is left
+  // out rather than shown as a code.
+  const tSkill = await getTranslations("skillNames");
+  const skillName = (slug: string) => (tSkill.has(slug as never) ? tSkill(slug as never) : null);
+  const shown = [...overview.mine, ...managed].filter((a) => a.certificateDocumentFileId);
+  const linkedSkills = new Map<string, string[]>();
+  for (const link of await getTrainingSkillLinks(shown.map((a) => a.id))) {
+    const name = skillName(link.skillSlug);
+    if (name) linkedSkills.set(link.assignmentId, [...(linkedSkills.get(link.assignmentId) ?? []), name]);
+  }
+  const canLink = (a: (typeof managed)[number]) =>
+    authority.assignOrganizationIds.has(a.organizationId) &&
+    a.completedAt !== null &&
+    a.certificateDocumentFileId !== null;
+  const skillOptions = managed.some(canLink)
+    ? (await getTrainingSkillOptions())
+        .flatMap((s) => {
+          const name = skillName(s.slug);
+          return name ? [{ id: s.id, name }] : [];
+        })
+        .sort((a, b) => a.name.localeCompare(b.name, locale))
+    : [];
+
   return (
     <section
       id="training"
@@ -237,6 +270,20 @@ export async function TrainingRegister({
                     {a.completionNote ?? t("mine.completedNote")}
                   </p>
                 )}
+                {linkedSkills.has(a.id) ? (
+                  <div className="flex flex-col gap-1" data-testid="training-mine-skills">
+                    <p className="text-xs text-text-secondary">
+                      {t("skills.supports", { skills: linkedSkills.get(a.id)!.join(", ") })}
+                    </p>
+                    <p className="text-meta text-text-muted">{t("skills.note")}</p>
+                    <Link
+                      href="/dashboard/profile#candidate-skills"
+                      className="inline-flex min-h-11 w-fit items-center text-sm font-semibold text-brand-blue hover:underline"
+                    >
+                      {t("skills.openMine")} →
+                    </Link>
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -489,6 +536,43 @@ export async function TrainingRegister({
                         className="rounded-md border border-brand-blue px-3 py-1 text-sm font-semibold text-brand-blue disabled:opacity-50"
                       >
                         {t("org.attachCertificate")}
+                      </button>
+                    </form>
+                  ) : null}
+                  {linkedSkills.has(a.id) ? (
+                    <p className="text-xs text-text-secondary" data-testid="training-managed-skills">
+                      {t("skills.supports", { skills: linkedSkills.get(a.id)!.join(", ") })}
+                    </p>
+                  ) : null}
+                  {canLink(a) && skillOptions.length > 0 ? (
+                    <form
+                      action={linkTrainingSkillAction}
+                      className="flex flex-col gap-2 sm:flex-row"
+                      data-testid="training-skill-form"
+                    >
+                      <input type="hidden" name="locale" value={locale} />
+                      <input type="hidden" name="assignmentId" value={a.id} />
+                      <select
+                        name="skillId"
+                        required
+                        defaultValue=""
+                        aria-label={t("skills.choose")}
+                        className="min-w-0 flex-1 rounded-md border border-ink-500 bg-ink-900 px-2 py-1 text-sm text-text-primary"
+                      >
+                        <option value="" disabled>
+                          {t("skills.choose")}
+                        </option>
+                        {skillOptions.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.name}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="submit"
+                        className="rounded-md border border-ink-500 px-3 py-1 text-sm text-text-primary"
+                      >
+                        {t("skills.link")}
                       </button>
                     </form>
                   ) : null}

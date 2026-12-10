@@ -191,6 +191,28 @@
         "title": "Digital skills demand is rising",
         "summary": "Cedefop's Skills Forecast points to growing demand for digital and higher-level skills across occupations, including in the Netherlands."
       }
+    },
+    "SE": {
+      "intro": "Sweden — source-backed signals for workers and employers.",
+      "shortages": {
+        "title": "Shortages in health and building trades",
+        "summary": "EURES reports that in 2024 Sweden's shortage occupations were most common among health professionals, building and related trades workers (excluding electricians) and health associate professionals."
+      },
+      "surplus": {
+        "title": "Surpluses in business and administration roles and among labourers",
+        "summary": "EURES reports that in 2024 surplus occupations were most common among business and administration professionals and associate professionals, and among labourers in mining, construction, manufacturing and transport."
+      }
+    },
+    "NO": {
+      "intro": "Norway — source-backed signals for workers and employers.",
+      "shortages": {
+        "title": "Shortages in building trades, engineering and teaching",
+        "summary": "EURES reports that in 2024 Norway's shortage occupations were most common among building and related trades workers (excluding electricians), science and engineering professionals and teaching professionals."
+      },
+      "surplus": {
+        "title": "Surpluses among cleaners, labourers and recording clerks",
+        "summary": "EURES reports that in 2024 surplus occupations were most common among cleaners and helpers, labourers in mining, construction, manufacturing and transport, and numerical and material recording clerks."
+      }
     }
   }
 }
