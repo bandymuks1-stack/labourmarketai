@@ -243,6 +243,90 @@ grant execute on function public.list_agency_placements_v1() to authenticated;
 
 drop function if exists public.offer_identity_withheld_v1(uuid);
 
+-- submit_agency_candidate_offer_v1, verbatim as 20261210110000 left it.
+create or replace function public.submit_agency_candidate_offer_v1(p_request_share_id uuid, p_worker_id uuid, p_note text DEFAULT NULL::text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_uid       uuid := auth.uid();
+  v_note      text := nullif(btrim(coalesce(p_note, '')), '');
+  v_conn      uuid;
+  v_agency    uuid;
+  v_client    uuid;
+  v_request   uuid;
+  v_id        uuid;
+  v_interest  text;
+begin
+  if v_uid is null then raise exception 'Not authenticated' using errcode = '42501'; end if;
+  if v_note is not null and char_length(v_note) > 500 then
+    raise exception 'invalid_note' using errcode = '22023';
+  end if;
+
+  -- Resolve the connection + request from the SHARE (client cannot forge these).
+  -- Everything must be live at submit time.
+  select c.id, c.agency_company_id, c.client_company_id, s.request_id
+    into v_conn, v_agency, v_client, v_request
+    from public.agency_client_request_shares s
+    join public.agency_client_connections c on c.id = s.connection_id
+   where s.id = p_request_share_id
+     and s.status = 'active'
+     and c.status = 'active';
+  if v_conn is null then raise exception 'share_not_active' using errcode = '42501'; end if;
+
+  -- The caller must OWN the agency company, and it must act as an agency.
+  if not public.owns_company(v_agency) then raise exception 'not_owner' using errcode = '42501'; end if;
+  if not public.company_acts_as_agency(v_agency) then
+    raise exception 'not_agency' using errcode = '42501';
+  end if;
+
+  -- The worker must be an ACTIVE roster member of THAT agency company.
+  if not exists (
+    select 1 from public.company_workers cw
+    where cw.company_id = v_agency and cw.worker_id = p_worker_id and cw.status = 'active'
+  ) then
+    raise exception 'worker_not_on_roster' using errcode = '42501';
+  end if;
+
+  select lower(btrim(s.status)) into v_interest
+    from public.demand_interest_signals s
+   where s.request_id = v_request
+     and s.worker_id = p_worker_id
+     for share of s;
+  if v_interest = 'withdrawn' then
+    raise exception 'worker_unavailable' using errcode = 'P0001';
+  end if;
+
+  -- OI-198: the worker forbade THIS agency to propose them (add_offer_candidate_v1
+  -- asks the same question). An offer already made is left as it is.
+  if public.worker_forbids_agency_v1(v_agency, p_worker_id) then
+    raise exception 'worker_unavailable' using errcode = 'P0001';
+  end if;
+
+  -- Idempotent: re-affirm an existing active offer, never duplicate.
+  insert into public.agency_candidate_offers
+    (connection_id, request_share_id, agency_company_id, client_company_id,
+     request_id, worker_id, status, note, created_by)
+  values
+    (v_conn, p_request_share_id, v_agency, v_client, v_request, p_worker_id, 'offered', v_note, v_uid)
+  -- A re-offer re-binds to the CURRENT active share/connection (a stale row
+  -- from a previously revoked connection must never keep the old provenance).
+  on conflict (agency_company_id, request_id, worker_id) where (status = 'offered')
+  do update set connection_id     = excluded.connection_id,
+                request_share_id  = excluded.request_share_id,
+                client_company_id = excluded.client_company_id,
+                note              = coalesce(excluded.note, public.agency_candidate_offers.note),
+                updated_at        = now()
+  returning id into v_id;
+  return v_id;
+end;
+$function$;
+revoke all on function public.submit_agency_candidate_offer_v1(uuid, uuid, text) from public, anon;
+grant execute on function public.submit_agency_candidate_offer_v1(uuid, uuid, text) to authenticated;
+
+
 -- Owner principle 2026-11-19 (§3b): the full read grant back, the internal helper dropped.
 drop function if exists public.agency_offer_owner_v1(uuid, uuid);
 grant select on public.agency_candidate_offers to authenticated;

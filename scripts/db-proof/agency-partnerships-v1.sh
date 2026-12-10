@@ -108,7 +108,7 @@ su "update customer_requests set profile_id = '$EMP' where id in ('$REQ','$REQX'
 # offer, its withdrawal, and the agency's own reads, which now also carry its FORWARDED candidates.
 cut_fn() { awk -v fn="$2" 'index($0, "create or replace function public." fn "(")==1{p=1} p{print} p&&/^\$(function)?\$;/{exit}' "$REPO/supabase/migrations/$1" > "$TMP/$2.sql"
   [ -s "$TMP/$2.sql" ] || { echo "could not cut $2"; exit 1; }; run_file "$TMP/$2.sql"; }
-cut_fn 20260928180000_agency_capability_one_rule_v1.sql submit_agency_candidate_offer_v1
+cut_fn 20261210110000_worker_forbids_agency_proposals_v1.sql submit_agency_candidate_offer_v1
 cut_fn 20260723180000_agency_real_client_bridge_v1.sql withdraw_agency_candidate_offer_v1
 cut_fn 20260901052300_agency_disclosure_revocation_v1.sql list_agency_offer_progress_v1
 cut_fn 20260928190000_agency_delegated_demand_and_placement_v1.sql list_agency_placements_v1
@@ -286,7 +286,7 @@ check "(a) nor any partnership read or commission" "0/0" \
   "$(as $EMP - "select (select count(*) from list_agency_partnerships_v1())||'/'||(select count(*) from list_agency_commissions_v1());")"
 check "partner: no direct read of the offer row, nor of any row naming the client" "0/0" \
   "$(as $P - "select (select count(*) from agency_candidate_offers where id='$OP')||'/'||(select count(*) from agency_candidate_offers where client_company_id='$EC');")"
-check "the lead follows the forwarded candidate as its own, and reads its row" "1/1" \
+check "the lead follows the forwarded candidate, and cannot read its row before the worker's yes" "1/0" \
   "$(as $L - "select (select count(*) from list_agency_offer_progress_v1() where offer_id='$OP')||'/'||(select count(*) from agency_candidate_offers where id='$OP');")"
 
 echo "== 4c. (d) THE DIRECT AGENCY FLOW, UNCHANGED ===================================="
@@ -302,7 +302,7 @@ check "(d) the client sees it under the lead, the lead follows it" "QA-SYNTHETIC
 # same worker on the same need cannot become a second offer.
 su "insert into company_workers (company_id, worker_id, status) values ('$PC','$WL','active')" >/dev/null
 PRW=$(as $P - "select propose_partner_candidate_v1('$PS', '$WL');")
-check "(d) a forward never makes a second offer of a worker the lead already offered" "already_offered" \
+check "(d) a forward never makes a second offer of a worker the lead already offered" "worker_unavailable" \
   "$(as $L - "select forward_partner_candidate_v1('$PRW', null);")"
 check "(d) the refused forward changed nothing" "proposed/true" \
   "$(su "select (select status from agency_partner_candidate_proposals where id='$PRW')||'/'||(select partner_share_id is null from agency_candidate_offers where id='$ODIR')")"

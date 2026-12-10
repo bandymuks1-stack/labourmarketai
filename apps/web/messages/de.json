@@ -21612,7 +21612,6 @@
       "needs_migration": "Partneragenturen sind noch nicht verfügbar.",
       "error": "Das hat nicht geklappt. Versuchen Sie es erneut.",
       "proposal_not_open": "Dieser Kandidat wartet nicht mehr auf Prüfung.",
-      "already_offered": "Diese Arbeitskraft ist für diesen Bedarf bereits angeboten.",
       "rate_limited": "Zu viele Angebote. Bitte später erneut versuchen.",
       "worker_not_discoverable": "Diese Person hat nicht gewählt, für Unternehmen sichtbar zu sein. Sie kann das in ihren Datenschutzeinstellungen einschalten.",
       "worker_unavailable": "Diese Person ist für diesen Bedarf nicht verfügbar."

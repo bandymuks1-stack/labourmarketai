@@ -24,7 +24,6 @@ export const PARTNERSHIP_ERROR_CODES = [
   "worker_unavailable",
   "invalid_note",
   "proposal_not_open",
-  "already_offered",
   "rate_limited",
   "needs_migration",
   "error",

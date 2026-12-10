@@ -8912,7 +8912,6 @@
       "needs_migration": "Partnerbyråer er ikke tilgjengelige ennå.",
       "error": "Det gikk ikke. Prøv igjen.",
       "proposal_not_open": "Kandidaten venter ikke lenger på gjennomgang.",
-      "already_offered": "Denne personen er allerede tilbudt til dette behovet.",
       "rate_limited": "For mange tilbud akkurat nå. Prøv igjen senere.",
       "worker_not_discoverable": "Denne personen har ikke valgt å være synlig for bedrifter. Det kan slås på i personverninnstillingene.",
       "worker_unavailable": "Denne personen er ikke tilgjengelig for dette behovet."

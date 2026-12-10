@@ -69,7 +69,8 @@
 --
 -- WHAT IS NOT DONE. No APPLIED table, policy, trigger or function body is altered or dropped, except
 -- the lead's read of a partner's candidate (§3c: agency_candidate_offers_select,
--- list_agency_offer_progress_v1, list_agency_placements_v1). agency_candidate_offers gains two
+-- list_agency_offer_progress_v1, list_agency_placements_v1) and its own offer of the same worker
+-- (submit_agency_candidate_offer_v1). agency_candidate_offers gains two
 -- nullable columns, and its signed-in read grant narrows to the columns any reader uses (§3b).
 -- Replaced here are only this PR's own, unapplied objects from 20261210120000:
 -- respond_agency_candidate_offer_v2, and agency_placement_terms_select (the partner may read the
@@ -83,6 +84,9 @@ do $$
 begin
   if to_regprocedure('public.worker_forbids_agency_v1(uuid, uuid)') is null then
     raise exception 'apply 20261210110000_worker_forbids_agency_proposals_v1 first';
+  end if;
+  if md5(pg_get_functiondef('public.submit_agency_candidate_offer_v1(uuid,uuid,text)'::regprocedure)) is distinct from '759ff6f30299649b2ab5e4d07f69bde7' then
+    raise exception 'apply 20261210110000_worker_forbids_agency_proposals_v1 first, or re-review: submit_agency_candidate_offer_v1 is not its reviewed revision';
   end if;
   if md5(pg_get_functiondef('public.list_agency_offer_progress_v1()'::regprocedure)) is distinct from '4923e6a93e3f5b1d37109d2312bdbd3a'
      or md5(pg_get_functiondef('public.list_agency_placements_v1()'::regprocedure)) is distinct from '71d25a4197846111b25bf428c94ec443' then
@@ -433,6 +437,104 @@ grant execute on function public.list_agency_offer_progress_v1() to authenticate
 revoke all on function public.list_agency_placements_v1() from public;
 revoke all on function public.list_agency_placements_v1() from anon;
 grant execute on function public.list_agency_placements_v1() to authenticated;
+
+-- The lead offering its OWN roster worker, who is also a hidden partner's candidate on that need.
+-- 20261210110000's function plus the neutral answer; nothing else changed.
+create or replace function public.submit_agency_candidate_offer_v1(p_request_share_id uuid, p_worker_id uuid, p_note text DEFAULT NULL::text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_uid       uuid := auth.uid();
+  v_note      text := nullif(btrim(coalesce(p_note, '')), '');
+  v_conn      uuid;
+  v_agency    uuid;
+  v_client    uuid;
+  v_request   uuid;
+  v_id        uuid;
+  v_interest  text;
+begin
+  if v_uid is null then raise exception 'Not authenticated' using errcode = '42501'; end if;
+  if v_note is not null and char_length(v_note) > 500 then
+    raise exception 'invalid_note' using errcode = '22023';
+  end if;
+
+  -- Resolve the connection + request from the SHARE (client cannot forge these).
+  -- Everything must be live at submit time.
+  select c.id, c.agency_company_id, c.client_company_id, s.request_id
+    into v_conn, v_agency, v_client, v_request
+    from public.agency_client_request_shares s
+    join public.agency_client_connections c on c.id = s.connection_id
+   where s.id = p_request_share_id
+     and s.status = 'active'
+     and c.status = 'active';
+  if v_conn is null then raise exception 'share_not_active' using errcode = '42501'; end if;
+
+  -- The caller must OWN the agency company, and it must act as an agency.
+  if not public.owns_company(v_agency) then raise exception 'not_owner' using errcode = '42501'; end if;
+  if not public.company_acts_as_agency(v_agency) then
+    raise exception 'not_agency' using errcode = '42501';
+  end if;
+
+  -- The worker must be an ACTIVE roster member of THAT agency company.
+  if not exists (
+    select 1 from public.company_workers cw
+    where cw.company_id = v_agency and cw.worker_id = p_worker_id and cw.status = 'active'
+  ) then
+    raise exception 'worker_not_on_roster' using errcode = '42501';
+  end if;
+
+  select lower(btrim(s.status)) into v_interest
+    from public.demand_interest_signals s
+   where s.request_id = v_request
+     and s.worker_id = p_worker_id
+     for share of s;
+  if v_interest = 'withdrawn' then
+    raise exception 'worker_unavailable' using errcode = 'P0001';
+  end if;
+
+  -- OI-198: the worker forbade THIS agency to propose them (add_offer_candidate_v1
+  -- asks the same question). An offer already made is left as it is.
+  if public.worker_forbids_agency_v1(v_agency, p_worker_id) then
+    raise exception 'worker_unavailable' using errcode = 'P0001';
+  end if;
+
+  -- A partner agency's candidate the caller may not know yet (§3c): its answer must not say that the
+  -- candidate is this worker, so it is the neutral refusal, and no second offer is made. The same while
+  -- the client has chosen the candidate and the worker has not answered.
+  if exists (select 1 from public.agency_candidate_offers o
+               left join public.booking_requests b on b.id = o.booking_id
+              where o.agency_company_id = v_agency and o.request_id = v_request
+                and o.worker_id = p_worker_id and o.partner_share_percent is not null
+                and (o.status = 'offered' or (o.status = 'accepted' and b.status = 'proposed'))) then
+    raise exception 'worker_unavailable' using errcode = 'P0001';
+  end if;
+
+  -- Idempotent: re-affirm an existing active offer, never duplicate.
+  insert into public.agency_candidate_offers
+    (connection_id, request_share_id, agency_company_id, client_company_id,
+     request_id, worker_id, status, note, created_by)
+  values
+    (v_conn, p_request_share_id, v_agency, v_client, v_request, p_worker_id, 'offered', v_note, v_uid)
+  -- A re-offer re-binds to the CURRENT active share/connection (a stale row
+  -- from a previously revoked connection must never keep the old provenance).
+  on conflict (agency_company_id, request_id, worker_id) where (status = 'offered')
+  do update set connection_id     = excluded.connection_id,
+                request_share_id  = excluded.request_share_id,
+                client_company_id = excluded.client_company_id,
+                note              = coalesce(excluded.note, public.agency_candidate_offers.note),
+                updated_at        = now()
+  -- A partner's candidate forwarded at this very moment is not re-affirmed either.
+  where public.agency_candidate_offers.partner_share_percent is null
+  returning id into v_id;
+  if v_id is null then raise exception 'worker_unavailable' using errcode = 'P0001'; end if;
+  return v_id;
+end;
+$function$;
+revoke all on function public.submit_agency_candidate_offer_v1(uuid, uuid, text) from public, anon;
+grant execute on function public.submit_agency_candidate_offer_v1(uuid, uuid, text) to authenticated;
 
 -- ── 4. Partnership: invite, accept, decline, end ───────────────────────────
 create or replace function public.invite_agency_partner_v1(
@@ -872,7 +974,8 @@ begin
     (v_conn, v_share, v_lead, v_client, v_request, v_worker, 'offered', v_note, v_uid, v_pshare, v_pct)
   on conflict (agency_company_id, request_id, worker_id) where (status = 'offered') do nothing
   returning id into v_id;
-  if v_id is null then raise exception 'already_offered' using errcode = 'P0004'; end if;
+  -- Neutral, never "already offered": that would say which of the lead's own candidates this is.
+  if v_id is null then raise exception 'worker_unavailable' using errcode = '22023'; end if;
 
   update public.agency_partner_candidate_proposals
      set status = 'forwarded', offer_id = v_id, decided_by = v_uid, decided_at = now(), updated_at = now()

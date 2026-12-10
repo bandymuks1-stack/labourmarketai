@@ -8912,7 +8912,6 @@
       "needs_migration": "Partnerbürood pole veel saadaval.",
       "error": "See ei õnnestunud. Proovige uuesti.",
       "proposal_not_open": "See kandidaat ei oota enam ülevaatust.",
-      "already_offered": "See töötaja on sellele vajadusele juba pakutud.",
       "rate_limited": "Praegu liiga palju pakkumisi. Proovige hiljem uuesti.",
       "worker_not_discoverable": "See inimene ei ole valinud olla ettevõtetele nähtav. Ta saab selle oma privaatsusseadetes sisse lülitada.",
       "worker_unavailable": "See inimene ei ole selle vajaduse jaoks saadaval."

@@ -21612,7 +21612,6 @@
       "needs_migration": "Partner agencies are not available yet.",
       "error": "This did not work. Try again.",
       "proposal_not_open": "This candidate is no longer awaiting review.",
-      "already_offered": "This worker is already offered on this need.",
       "rate_limited": "Too many offers for now. Try again later.",
       "worker_not_discoverable": "This person has not chosen to be visible to companies. They can turn it on in their privacy settings.",
       "worker_unavailable": "This person is not available for this need."

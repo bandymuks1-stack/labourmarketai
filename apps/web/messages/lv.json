@@ -8912,7 +8912,6 @@
       "needs_migration": "Partneraģentūras vēl nav pieejamas.",
       "error": "Neizdevās. Mēģiniet vēlreiz.",
       "proposal_not_open": "Šis kandidāts vairs negaida izvērtējumu.",
-      "already_offered": "Šis darbinieks jau ir piedāvāts šai vajadzībai.",
       "rate_limited": "Pārāk daudz piedāvājumu. Lūdzu, mēģiniet vēlāk.",
       "worker_not_discoverable": "Šī persona nav izvēlējusies būt redzama uzņēmumiem. To var ieslēgt privātuma iestatījumos.",
       "worker_unavailable": "Šī persona šai vajadzībai nav pieejama."

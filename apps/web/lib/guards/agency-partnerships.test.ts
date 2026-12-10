@@ -111,7 +111,7 @@ describe("agency partnerships — the database keeps every rule", () => {
     expect(fwd).toMatch(/if not public\.owns_company\(v_lead\) then raise exception 'not_owner'/);
     expect(fwd).toMatch(/values\s+\(v_conn, v_share, v_lead, v_client, v_request, v_worker, 'offered', v_note, v_uid, v_pshare, v_pct\)/);
     expect(fwd).toMatch(/on conflict \(agency_company_id, request_id, worker_id\) where \(status = 'offered'\) do nothing/);
-    expect(fwd).toMatch(/raise exception 'already_offered'/);
+    expect(fwd).toMatch(/if v_id is null then raise exception 'worker_unavailable'/);
     // The partner's note is never copied into the offer: only p_note (the lead's) is.
     expect(fwd).not.toMatch(/pr\.note/);
     // Decision 0033: presenter_to_client is a real act of the lead, with the whole chain.
@@ -174,6 +174,26 @@ describe("agency partnerships — the database keeps every rule", () => {
     expect(down).toContain("drop function if exists public.offer_identity_withheld_v1(uuid);");
   });
 
+  it("an own offer of a worker who is a hidden candidate is refused neutrally and never doubled", () => {
+    expect(sql).not.toMatch(/raise exception 'already_offered'/);
+    const cut = (s: string) => {
+      const at = s.indexOf("create or replace function public.submit_agency_candidate_offer_v1(");
+      expect(at).toBeGreaterThan(-1);
+      return s.slice(at, s.indexOf("$function$;", at));
+    };
+    const submit = cut(sql);
+    const hidden = submit.indexOf("o.partner_share_percent is not null");
+    expect(hidden).toBeGreaterThan(-1);
+    expect(hidden).toBeLessThan(submit.indexOf("insert into public.agency_candidate_offers"));
+    expect(submit).toMatch(/o\.status = 'accepted' and b\.status = 'proposed'[\s\S]{0,60}raise exception 'worker_unavailable'/);
+    // The race: an offer forwarded meanwhile is not updated, so it answers the same.
+    expect(submit).toMatch(/where public\.agency_candidate_offers\.partner_share_percent is null\s+returning id into v_id;\s+if v_id is null then raise exception 'worker_unavailable'/);
+    // What the reviewed function refuses, it still refuses; the rollback gives it back.
+    for (const rule of ["'share_not_active'", "'not_owner'", "'not_agency'", "'worker_not_on_roster'", "worker_forbids_agency_v1(v_agency, p_worker_id)"]) expect(submit).toContain(rule);
+    expect(cut(read(DOWN))).not.toContain("partner_share_percent");
+    expect(sql).toMatch(/md5\(pg_get_functiondef\('public\.submit_agency_candidate_offer_v1\(uuid,uuid,text\)'/);
+  });
+
   it("the caps still count the candidates the lead cannot read", async () => {
     const rows = [
       { offerId: "a", requestId: "r", status: "offered", createdAt: "2026-12-10T10:00:00Z" },
@@ -222,7 +242,7 @@ describe("agency partnerships — the database keeps every rule", () => {
     const cols = grant![1].split(",").map((c) => c.trim());
     for (const hidden of ["created_by", "withdrawn_by", "partner_share_id", "partner_share_percent"]) expect(cols).not.toContain(hidden);
     // The lead presents a forwarded candidate as its own: main's acting functions stay exactly main's.
-    for (const name of ["withdraw_agency_candidate_offer_v1", "submit_agency_candidate_offer_v1"]) {
+    for (const name of ["withdraw_agency_candidate_offer_v1"]) {
       expect(sql).not.toContain(`create or replace function public.${name}(`);
     }
   });

@@ -20982,7 +20982,6 @@
       "needs_migration": "Partnerbureauer er ikke tilgængelige endnu.",
       "error": "Det lykkedes ikke. Prøv igen.",
       "proposal_not_open": "Kandidaten afventer ikke længere gennemgang.",
-      "already_offered": "Denne medarbejder er allerede tilbudt til dette behov.",
       "rate_limited": "For mange tilbud lige nu. Prøv igen senere.",
       "worker_not_discoverable": "Personen har ikke valgt at være synlig for virksomheder. Det kan slås til i personens privatlivsindstillinger.",
       "worker_unavailable": "Denne person er ikke tilgængelig for dette behov."
