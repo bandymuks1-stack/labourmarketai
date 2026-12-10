@@ -15033,7 +15033,8 @@
       "whatChangedUnavailable": "Jeg kunne ikke tjekke, hvad der ændrede sig lige nu. Dine registreringer er i sikkerhed – prøv igen om lidt eller åbn journalen.",
       "planIntro": "{count, plural, one {Det er # trin.} other {Det er # trin i rækkefølge. Her er det første — tryk på det næste, når du er klar.}}",
       "planNextOffer": "Næste trin:",
-      "planStep": "Trin {n} af {count}"
+      "planStep": "Trin {n} af {count}",
+      "agencyClientOpenNeed": "en kunde, der valgte jeres kandidat på et åbent behov"
     },
     "worklog": {
       "understood": "Sådan forstod jeg det — gem?",
@@ -19658,8 +19659,7 @@
       "heading": "Dine tilbud",
       "none": "Ingen tilbud endnu.",
       "withdraw": "Træk tilbage",
-      "message": "Send besked til kunden",
-      "orgNext": "Kunden har sagt ja i princippet (ikke en kontrakt). Det er endnu ikke muligt at starte arbejdet fra et virksomhedstilbud via platformen: aftal detaljerne og hvem der skal arbejde i samtalen."
+      "message": "Send besked til kunden"
     },
     "status": {
       "offered": "Venter på svar",
@@ -19699,7 +19699,9 @@
       "terms_limit_reached": "Dette tilbud har allerede 50 versioner af vilkår.",
       "terms_await_other_side": "Det er dine egne vilkår — den anden part besvarer dem.",
       "organization_offer_not_a_unit": "Et virksomhedstilbud tildeles ikke som et team; aftal personerne i samtalen.",
-      "terms_changed": "Den anden part har netop foreslået nye vilkår. Gennemgå den seneste version, og svar derefter."
+      "terms_changed": "Den anden part har netop foreslået nye vilkår. Gennemgå den seneste version, og svar derefter.",
+      "worker_declined": "Personen har bedt om ikke at blive foreslået til dette behov.",
+      "not_need_owner": "Kun den, der har slået behovet op, kan vælge en kandidat."
     },
     "received": {
       "title": "Teams tilbudt til dette behov",

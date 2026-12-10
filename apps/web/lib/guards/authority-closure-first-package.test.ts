@@ -341,9 +341,14 @@ describe("the four migrations ship paired, gated and stated", () => {
       // (guarded UPDATE in a DO block). Independent of the 2026-10-06 closure. RED; APPLIED 2026-12-09 on the
       // owner's order as ledger version 20261209083254 (name reclassify_subcontract_needs_v1).
       "20261209120000_reclassify_subcontract_needs_v1.sql",
-      // 2026-12-09 OI-195 F4+F8: list_open_needs_for_offer_v3 (need kind) and the synthetic-offerer
-      // refusal in offer_team_to_demand_v1. Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      // 2026-12-09 OI-195 F4+F8: open-needs board v3 (need kind) + synthetic offerer refusal. RED draft, needs-human-gate, NOT applied.
       "20261209150000_needs_board_type_synthetic_offer_guard_v1.sql",
+      // 2026-11-22 owner decision (company offer to work): terms confirmed by both, the supplier's named crew,
+      // hand-off v2. Additive columns + six new SECURITY DEFINER functions; draft, NOT applied.
+      "20261209230000_",
+      // 2026-11-22 owner decision (agency named candidates on an open need): a candidates table + five
+      // SECURITY DEFINER functions; the client's choice uses the existing connection, share, offer and booking. Draft, NOT applied.
+      "20261209233000_",
     ];
     const before = names.filter(
       (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),
