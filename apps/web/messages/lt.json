@@ -9158,7 +9158,8 @@
       "photos": "Nuotraukos",
       "documents": "Dokumentai",
       "reviews": "Atsiliepimai"
-    }
+    },
+    "skillsEmptyCta": "Pridėti įgūdžių"
   },
   "todayScreen": {
     "eyebrow": "Šiandien",
@@ -13529,7 +13530,7 @@
       "empty": "Išsilavinimo įrašų dar nėra.",
       "notEnabled": "Šiuo metu nepasiekiama.",
       "error": "Nepavyko išsaugoti. Bandykite dar kartą.",
-      "invalid": "Netinkama reikšmė.",
+      "invalid": "Įrašykite mokymo įstaigos pavadinimą (bent 2 simboliai). Metai turi būti nuo 1900 iki 2100, o pabaigos metai negali būti ankstesni už pradžios metus. Toks pat įrašas jau gali būti išsaugotas.",
       "limit": "Pasiektas įrašų limitas.",
       "selfStated": "Įrašėte jūs.",
       "institutionPlaceholder": "Pvz., Vilniaus kolegija, profesinio mokymo centras",
@@ -13563,7 +13564,7 @@
       "empty": "Pasiekimų dar nėra.",
       "notEnabled": "Šiuo metu nepasiekiama.",
       "error": "Nepavyko išsaugoti. Bandykite dar kartą.",
-      "invalid": "Netinkama reikšmė.",
+      "invalid": "Įrašykite pavadinimą (2–160 simbolių). Toks pat įrašas jau gali būti išsaugotas.",
       "limit": "Pasiektas įrašų limitas.",
       "selfStated": "Įrašėte jūs.",
       "declaredBadge": "Pateikta paties",
