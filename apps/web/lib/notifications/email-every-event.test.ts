@@ -271,7 +271,7 @@ describe("every notification event type produces its e-mail", () => {
         expect(expected, `${locale} has copy for ${key}`).toBeTruthy();
         expect(m.subject, `${type}/${locale}: the bell's own words`).toBe(expected);
 
-        const link = m.text.match(new RegExp(`${CANONICAL_ORIGIN.replace(/[.]/g, "\\.")}/[^\\s]+`))?.[0];
+        const link = m.text.match(new RegExp(`${CANONICAL_ORIGIN.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/[^\\s]+`))?.[0];
         expect(link, `${type}/${locale}: the body carries an absolute link`).toBeTruthy();
         const url = new URL(link!);
         expect(url.origin).toBe(CANONICAL_ORIGIN);
