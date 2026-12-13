@@ -53,6 +53,7 @@ import { WORKSPACE_READ_CAPABILITIES } from "./workspace-read-capabilities";
 import { DOMAIN_ACTION_CAPABILITIES } from "./domain-action-capabilities";
 import { PUBLIC_JOBS_CAPABILITIES } from "./public-jobs-capabilities";
 import { ACCOUNT_HISTORY_READ_CAPABILITIES } from "./account-history-read-capabilities";
+import { ORGANIZATION_OFFER_CAPABILITIES } from "./organization-offer-capabilities";
 import { FORECAST_CAPABILITIES } from "./forecast-capabilities";
 import {
   workerExpressInterestSchema,
@@ -2076,6 +2077,11 @@ const CAPABILITIES: readonly CapabilityDescriptor[] = [
   // the finder's own search over the caller's own records. See
   // account-history-read-capabilities.ts.
   ...ACCOUNT_HISTORY_READ_CAPABILITIES,
+  // OI-195: the SUPPLY side answering another organization's need — browse
+  // open needs, offer the organization itself, read the offers sent and the
+  // negotiated terms, over the live board and the ONE dispatcher. See
+  // organization-offer-capabilities.ts.
+  ...ORGANIZATION_OFFER_CAPABILITIES,
 ];
 
 export function listCapabilities(): readonly CapabilityDescriptor[] {

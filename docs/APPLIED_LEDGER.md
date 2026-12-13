@@ -2968,6 +2968,27 @@ Not re-verified here: each migration's own read-back, which its PR recorded when
 - Merged as `175d657cfc86ec91da9040d0db751627c06f672a`.
 - Rollback: `supabase/rollbacks/20261204120000_public_vacancy_board_page_on_index_v1.down.sql`, SHA256 `919664ad6a6c416747aa47b1c19705d04d5295e805ab612da7f4f24e14ee6869` (guarded; restores the 20261127 body only if the live definition is the one this migration installs).
 
+## 2026-12-09 — signup_completed once per account (#4001)
+
+- APPLIED TO PROD on 2026-12-09 at 04:18 UTC through Supabase MCP `apply_migration`, in one transaction, on the first attempt. The app deploy of build `9b4535cc` was healthy first, so the 2-hour apply window was kept.
+- File: `supabase/migrations/20261208190000_signup_completed_once_per_account.sql`, SHA256 `985429c651ec6514f7662994bd1f384a8b18981ff03dc0f4f0849e17fd237b87`, from main `9b4535cc` (squash of #4001).
+- Owner approval 2026-12-09, given in chat: "Patvirtinu #4001 SQL produkcijoje."
+- Production ledger: name `signup_completed_once_per_account`, version `20261209041815`. Never re-apply it by repository filename.
+- Prechecks passed:
+  - `ops_product_metrics_v1` md5(prosrc) `1c73da29…`;
+  - `trg_profiles_onboarded_at_keep` present;
+  - no new objects existed beforehand;
+  - the previous ledger head was `20261208144808`.
+- Read-back:
+  - The ledger statement equals the file once comments and whitespace are removed from both.
+  - `ops_product_metrics_v1` md5 is now `cddffee16871f6bcdd2f3bf789f9f3ed`, the md5 the file declares.
+  - All 7 functions exist. The cutover table has 1 row. `uq_pilot_events_signup_completed_once` is unique and valid. `trg_pilot_events_signup_completed` is enabled.
+  - `record_signup_completed_v1` is executable by `authenticated` and not by `anon`.
+  - 0 accounts have more than one canonical row.
+  - A direct `authenticated` insert of `signup_completed`, made in a rolled-back transaction, is refused with `P0001 signup_completed_refused`.
+  - The reader reports `signup_completed_definition = accounts_v1`.
+- Rollback: `supabase/rollbacks/20261208190000_signup_completed_once_per_account.down.sql`, SHA256 `0f76c2466868e9a88c980feccfa989db17a69d652f178eb1a614738f06a594ae` (guarded). Not run.
+
 ## 2026-12-09 — OI-194 subcontracting needs stored as supply (#4049)
 
 - APPLIED TO PROD 2026-12-09 on the owner's order through Supabase MCP `apply_migration`: the DO block of `supabase/migrations/20261209120000_reclassify_subcontract_needs_v1.sql` (without the outer begin/commit), from #4049 head `b031a5b4a284ae65ac254c18db21f6ea705e82d7`.

@@ -91,6 +91,7 @@ import {
   type NotificationEntityType,
   type NotificationEventMetadata,
   type NotificationEventType,
+  type TeamOfferChange,
 } from "./events";
 import {
   hasCurrentWeekDigest,
@@ -3136,6 +3137,7 @@ async function deliverOfferEvent(
   entityType: NotificationEntityType,
   facts: OfferNotificationFacts,
   metadata?: NotificationEventMetadata,
+  dedupeDetail?: string,
 ): Promise<NotificationEmitResult> {
   if (!facts.recipientProfileId) return undeliveredResult(eventType, "recipient_unresolved");
   if (facts.recipientProfileId === facts.actorProfileId) return { delivered: false, reason: "self_action" };
@@ -3149,6 +3151,7 @@ async function deliverOfferEvent(
         entityType,
         entityId: facts.offerId,
         ...(metadata ? { metadata } : {}),
+        ...(dedupeDetail ? { dedupeDetail } : {}),
       }),
     );
   } catch (err) {
@@ -3164,6 +3167,33 @@ export async function emitOfferReceivedNotification(
 ): Promise<NotificationEmitResult> {
   const { eventType, entityType } = OFFER_RECEIVED[facts.kind];
   return deliverOfferEvent(eventType, entityType, facts, facts.requestId ? { requestId: facts.requestId } : undefined);
+}
+
+/**
+ * A live team / company offer CHANGED: new terms, a confirmation, agreed
+ * terms, a withdrawal. The stored type is the existing one that opens the
+ * recipient's own side of the offer (client = received, supplier = answered);
+ * `decision` names the change, and each terms version is its own fact.
+ */
+export async function emitTeamOfferChangeNotification(facts: {
+  readonly offerId: string;
+  readonly to: "client" | "supplier";
+  readonly change: TeamOfferChange;
+  readonly version: number | null;
+  /** Set when the same change can truly recur on one version. */
+  readonly occurrence?: string;
+  readonly requestId: string | null;
+  readonly recipientProfileId: string | null;
+  readonly actorProfileId: string;
+}): Promise<NotificationEmitResult> {
+  const { eventType, entityType } = facts.to === "client" ? OFFER_RECEIVED.team : OFFER_ANSWERED.team;
+  return deliverOfferEvent(
+    eventType,
+    entityType,
+    { kind: "team", offerId: facts.offerId, recipientProfileId: facts.recipientProfileId, actorProfileId: facts.actorProfileId },
+    { decision: facts.change, ...(facts.to === "client" && facts.requestId ? { requestId: facts.requestId } : {}) },
+    [facts.change, facts.version, facts.occurrence].filter((x) => x !== null && x !== undefined).join("-"),
+  );
 }
 
 /** The company answered; the one who offered hears which answer. */

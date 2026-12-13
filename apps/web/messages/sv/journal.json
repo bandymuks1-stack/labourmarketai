@@ -866,7 +866,7 @@
     "projectsUnreadable": "Dina projekt kunde inte läsas just nu, så inget sparades. Försök igen om en stund.",
     "projectAmbiguous": "Du är tilldelad flera projekt. Välj innan du sparar vilket projekt dessa timmar hör till (eller markera dem som inte projektarbete).",
     "sessionExpired": "Din session har gått ut. Logga in igen.",
-    "noWorkerProfile": "Ingen arbetarprofil hittades. Öppna kontoinställningarna och aktivera arbetarrollen.",
+    "noWorkerProfile": "Dina personliga uppgifter kunde inte öppnas, så arbete kan inte registreras just nu. Försök igen senare eller skriv till supporten om inget ändras.",
     "engagementRequired": "Välj det arbetssammanhang (organisation eller projekt) som denna post tillhör.",
     "projectNotAssignable": "Det valda projektet är inte tilldelat dig eller tillhör en annan organisation. Välj ett projekt i listan.",
     "notesRequired": "Beskriv vad du arbetade med — fritexten är kärnan i posten.",

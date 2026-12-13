@@ -35,6 +35,7 @@ export async function readDemandReadbackLabels() {
     // OFFERED, which is the opposite direction to what it asked for.
     supplyHeading: tReadback("supplyHeading"),
     supplyNote: tReadback("supplyNote"),
+    supplyBoardDoor: tReadback("supplyBoardDoor"),
     workerVisibilityNote: tReadback("workerVisibilityNote"),
     empty: tReadback("empty"),
     created: tReadback("created"),

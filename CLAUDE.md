@@ -61,6 +61,12 @@
 > numbered decisions → supporting documents. Superseded provisions are
 > annotated, never deleted.
 >
+> **Owner vision mandate (2026-12-10):** its §1.15 holds the owner's full text,
+> 26 sections. Read it and place your task inside it. Never narrow a person to a
+> worker, or the product to the current commercial stage.
+>
+> **Crystal growth (2026-12-10):** every change extends the existing structure and keeps what works: its §1.15.3.
+>
 > **TARGET is not STATUS.** Missing code never weakens the target architecture;
 > existing code never silently redefines an owner decision. Current status is a
 > separate section and a separate document.
@@ -104,6 +110,15 @@
 > (axiom A-13). Joks feature/UX/copy sprendimas negali produkto suvesti į
 > "tik job board / tik recruitment / tik CV / tik marketplace / tik ERP /
 > tik žurnalas / tik chatbot" struktūrą.
+
+## Finish the platform — no artificial blockers (binding, owner directive 2026-12-09)
+
+Finish required functionality, check, merge and deploy under the approval rules in force;
+production functionality, payments and revenue come first. Check earlier decisions, the
+register and permissions before asking the owner; never re-raise a settled question or
+invent an approval round; fix related gaps inside the current work; the coordinator
+organizes all agents so none is idle. Full text:
+[AGENTS.md](AGENTS.md#finish-the-platform--no-artificial-blockers-binding-owner-directive-2026-12-09).
 
 ## Finish existing work first
 
