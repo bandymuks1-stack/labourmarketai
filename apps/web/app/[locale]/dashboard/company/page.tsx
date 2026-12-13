@@ -1,6 +1,6 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { PageBack } from "@/components/app/premium/page-back";
-import { FolderPlus, History, UserPlus, UserSearch } from "lucide-react";
+import { FolderPlus, Handshake, History, UserPlus, UserSearch } from "lucide-react";
 
 import { TelemetryView } from "@/components/app/telemetry-view";
 import { FUNNEL_EVENTS } from "@/lib/telemetry/funnel-events";
@@ -10,6 +10,8 @@ import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-l
 import { keepWorkspaceParam, workspaceLinkHref } from "@/lib/navigation/workspace-href";
 import { actsAsAgency, resolveNeedsAudience } from "@/lib/company/agency-capability";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
+import { projectOrganizationAuthority } from "@/lib/company/organization-authority";
+import { OPEN_NEEDS_BOARD_HREF } from "@/lib/company/needs-page-doors";
 import {
   getAccessibleCompanyById,
   type CompanyReadResult,
@@ -88,6 +90,7 @@ export default async function CompanyDashboardPage({
   const tDoors = await getTranslations("organizationDoors.pages.now");
   const tSpaces = await getTranslations("spaces");
   const tRooms = await getTranslations("companyActionRooms");
+  const tSides = await getTranslations("organizationDoors.pages.needsSides");
 
   // The ACTIVE WORKSPACE's company (membership-validated; the by-id read
   // re-checks the caller's own membership row-side — READ access, so the
@@ -164,6 +167,17 @@ export default async function CompanyDashboardPage({
   // workforce role), never the company TYPE alone. A capability answer only —
   // `listAgencyClients` is still fenced by owns_company + the RPC/RLS.
   const isStaffingAgency = actsAsAgency(companyRow?.companyType, declaredCapabilities);
+  // An agency's first job is finding work to offer on (owner 2026-12-13,
+  // first-time agency). The open-needs board door, under the SAME authority
+  // the Needs page and the board itself check (the database re-checks).
+  const showOpenNeedsBoard =
+    isStaffingAgency &&
+    employerCtx.kind === "ok" &&
+    projectOrganizationAuthority({
+      role: employerCtx.role,
+      isCreator: employerCtx.isCreator,
+      invitationDelegate: employerCtx.invitationDelegate,
+    }).canManageInvitations;
 
   // ONE parallel batch. The roster read is shared with the home field's
   // who-is-free answer (QA Q-3), so it is created once and both subscribe.
@@ -393,6 +407,16 @@ export default async function CompanyDashboardPage({
             icon={<UserSearch className="h-4 w-4" aria-hidden />}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-brand-blue/50 bg-brand-blue/10 px-3 py-2 text-sm font-semibold text-brand-blue transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
           />
+        ) : null}
+        {showOpenNeedsBoard ? (
+          <Link
+            href={keepWorkspaceParam(OPEN_NEEDS_BOARD_HREF, currentOrg) as "/dashboard"}
+            data-testid="company-primary-action-open-needs"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-brand-blue/50 bg-brand-blue/10 px-3 py-2 text-sm font-semibold text-brand-blue transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+          >
+            <Handshake className="h-4 w-4" aria-hidden />
+            {tSides("boardDoor")}
+          </Link>
         ) : null}
         {primaryActions.map((a) => (
           <Link

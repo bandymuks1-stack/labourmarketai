@@ -2285,7 +2285,7 @@
         "actions": {
           "roster": {
             "label": "Arbetstagarlista och inbjudningar",
-            "note": "Lägg till eller bjud in dina egna arbetstagare i teamavsnittet nedan."
+            "note": "Öppnar Personer och team: lägg till eller bjud in dina egna arbetstagare där."
           },
           "offer": {
             "label": "Erbjud arbetstagare",

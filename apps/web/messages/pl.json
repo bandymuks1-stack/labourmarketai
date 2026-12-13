@@ -2285,7 +2285,7 @@
         "actions": {
           "roster": {
             "label": "Lista pracowników i zaproszenia",
-            "note": "Proszę dodać lub zaprosić własnych pracowników w sekcji zespołu poniżej."
+            "note": "Otwiera „Ludzie i zespół”: tam można dodać lub zaprosić własnych pracowników."
           },
           "offer": {
             "label": "Oferuj pracowników",

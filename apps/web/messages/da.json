@@ -2285,7 +2285,7 @@
         "actions": {
           "roster": {
             "label": "Liste over arbejdstagere og invitationer",
-            "note": "Tilføj eller inviter dine egne arbejdstagere i teamsektionen nedenfor."
+            "note": "Åbner Personer og team: tilføj eller inviter dine egne arbejdstagere der."
           },
           "offer": {
             "label": "Tilbyd arbejdstagere",

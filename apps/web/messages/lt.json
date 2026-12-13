@@ -2285,7 +2285,7 @@
         "actions": {
           "roster": {
             "label": "Darbuotojų sąrašas ir pakvietimai",
-            "note": "Pridėkite arba pakvieskite savo darbuotojus komandos skiltyje žemiau."
+            "note": "Atidaro skyrių „Žmonės ir komanda“: ten pridėkite arba pakvieskite savo darbuotojus."
           },
           "offer": {
             "label": "Pasiūlyti darbuotojus",

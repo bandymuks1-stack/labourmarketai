@@ -31,7 +31,7 @@ export const NEEDS_SIDE_HREF: Readonly<Record<NeedsAudience, string>> = {
   offer: "/dashboard/company/needs?audience=offer#demand-intake",
 };
 
-export const OPEN_NEEDS_BOARD_HREF = "/dashboard/services";
+export const OPEN_NEEDS_BOARD_HREF = "/dashboard/services#open-needs";
 
 export function needsPageDoors(input: {
   readonly sides: readonly NeedsAudience[];

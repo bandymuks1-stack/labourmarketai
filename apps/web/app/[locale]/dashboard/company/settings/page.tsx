@@ -5,6 +5,7 @@ import { Link } from "@/lib/i18n/navigation";
 import { requireRoleOrRedirect } from "@/lib/auth/require-role";
 import { pageWorkspaceOf, workspaceLinkGate } from "@/lib/navigation/workspace-link-gate";
 import { keepWorkspaceParam } from "@/lib/navigation/workspace-href";
+import { accountPlanHref } from "@/lib/navigation/account-plan-href";
 import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import {
@@ -278,6 +279,19 @@ export default async function CompanySettingsPage({
           verificationStatus: companyRow.verificationStatus,
         }}
       />
+
+      {/* The plan is the organization's (one plan covers every role it
+          plays). A first-time owner looks for it here, in Settings; it was
+          reachable only from the avatar menu. The ONE plan address. */}
+      {capabilityOrgId ? (
+        <Link
+          href={accountPlanHref(capabilityOrgId) as "/dashboard"}
+          className="inline-flex min-h-11 w-fit items-center text-sm font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+          data-testid="company-settings-plan-link"
+        >
+          {tRoot("accountPlan.title")} →
+        </Link>
+      ) : null}
 
       {/* WHO GOVERNS THIS ORGANIZATION — the member directory (role-distinct
           controls inside) and the invitations addressed to me. */}

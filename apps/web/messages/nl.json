@@ -2285,7 +2285,7 @@
         "actions": {
           "roster": {
             "label": "Werknemersbestand & uitnodigingen",
-            "note": "Voeg uw eigen werknemers toe of nodig ze uit in het teamgedeelte hieronder."
+            "note": "Opent Mensen & team: voeg daar uw eigen werknemers toe of nodig ze uit."
           },
           "offer": {
             "label": "Werknemers aanbieden",

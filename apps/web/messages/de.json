@@ -2285,7 +2285,7 @@
         "actions": {
           "roster": {
             "label": "Arbeitskräfte-Liste & Einladungen",
-            "note": "Fügen Sie Ihre eigenen Arbeitskräfte im Teambereich unten hinzu oder laden Sie sie ein."
+            "note": "Öffnet „Personen & Team“: Dort fügen Sie Ihre eigenen Arbeitskräfte hinzu oder laden sie ein."
           },
           "offer": {
             "label": "Arbeitskräfte anbieten",

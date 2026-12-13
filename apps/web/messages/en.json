@@ -2285,7 +2285,7 @@
         "actions": {
           "roster": {
             "label": "Worker roster & invitations",
-            "note": "Add or invite your own workers in the team section below."
+            "note": "Opens People & team: add or invite your own workers there."
           },
           "offer": {
             "label": "Offer workers",
