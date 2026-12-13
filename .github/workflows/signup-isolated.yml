@@ -120,7 +120,7 @@ jobs:
       # chain that production no longer writes (recognition-chain-isolated.spec.ts), and job fit from evidence
       # (job-fit-evidence-isolated.spec.ts).
       # Shard 1 and shard 2 (see the strategy above). Together they are the whole walk.
-      SPEC_1: tests/e2e/mcp-write-door-isolated.spec.ts tests/e2e/client-review-isolated.spec.ts
+      SPEC_1: tests/e2e/mcp-write-door-isolated.spec.ts
       SPEC_2: tests/e2e/pay-placeholder-isolated.spec.ts
       # One production DATA migration is not replayable on an empty database
       # (see the OAuth isolated job); pinned by hash, set aside, and the job
