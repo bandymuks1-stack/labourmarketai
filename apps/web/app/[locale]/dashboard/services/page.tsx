@@ -114,7 +114,12 @@ export default async function ServicesPage({
         labels={labels}
       />
       {canOfferOrganization && employerCtx.kind === "ok" ? (
-        <TeamDemandOfferForm teamId={employerCtx.organizationId} memberCount={0} kind="organization" />
+        // `#open-needs`: the board's stable anchor, the target of every
+        // "open needs you can offer on" door (OPEN_NEEDS_BOARD_HREF). Below
+        // the offerings list it was out of sight on a phone.
+        <div id="open-needs" className="scroll-mt-20">
+          <TeamDemandOfferForm teamId={employerCtx.organizationId} memberCount={0} kind="organization" />
+        </div>
       ) : null}
       {/* Cross-link to the other half of the loop — where requests for these
           services arrive and are answered. Quiet, secondary affordance. */}

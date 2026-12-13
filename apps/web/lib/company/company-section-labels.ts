@@ -146,6 +146,10 @@ export async function readAgencyClientsLabels() {
     noteLabel: tAgencyClients("noteLabel"),
     addButton: tAgencyClients("addButton"),
     removeButton: tAgencyClients("removeButton"),
+    // `{name}` left for the row to fill (client component: labels are strings).
+    removeQuestion: tAgencyClients("removeQuestion", { name: "{name}" }),
+    removeConfirm: tAgencyClients("removeConfirm"),
+    removeCancel: tAgencyClients("removeCancel"),
     assignLabel: tAgencyClients("assignLabel"),
     assignNone: tAgencyClients("assignNone"),
     assignButton: tAgencyClients("assignButton"),

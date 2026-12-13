@@ -2285,7 +2285,7 @@
         "actions": {
           "roster": {
             "label": "Werknemersbestand & uitnodigingen",
-            "note": "Voeg uw eigen werknemers toe of nodig ze uit in het teamgedeelte hieronder."
+            "note": "Opent Mensen & team: voeg daar uw eigen werknemers toe of nodig ze uit."
           },
           "offer": {
             "label": "Werknemers aanbieden",
@@ -13364,6 +13364,9 @@
     "contactEmailLabel": "Contact-e-mail (optioneel)",
     "noteLabel": "Notitie (optioneel)",
     "removeButton": "Klant verwijderen",
+    "removeQuestion": "{name} uit uw klantenlijst verwijderen?",
+    "removeConfirm": "Ja, verwijderen",
+    "removeCancel": "Annuleren",
     "assignLabel": "Aan klant koppelen",
     "assignNone": "— geen klant —",
     "assignButton": "Koppelen",

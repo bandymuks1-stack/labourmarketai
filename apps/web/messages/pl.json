@@ -2285,7 +2285,7 @@
         "actions": {
           "roster": {
             "label": "Lista pracowników i zaproszenia",
-            "note": "Proszę dodać lub zaprosić własnych pracowników w sekcji zespołu poniżej."
+            "note": "Otwiera „Ludzie i zespół”: tam można dodać lub zaprosić własnych pracowników."
           },
           "offer": {
             "label": "Oferuj pracowników",
@@ -13364,6 +13364,9 @@
     "contactEmailLabel": "E-mail kontaktowy (opcjonalnie)",
     "noteLabel": "Uwaga (opcjonalnie)",
     "removeButton": "Usuń klienta",
+    "removeQuestion": "Usunąć {name} z listy klientów?",
+    "removeConfirm": "Tak, usuń",
+    "removeCancel": "Anuluj",
     "assignLabel": "Powiąż z klientem",
     "assignNone": "— brak klienta —",
     "assignButton": "Powiąż",

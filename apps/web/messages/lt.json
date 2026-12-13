@@ -2285,7 +2285,7 @@
         "actions": {
           "roster": {
             "label": "Darbuotojų sąrašas ir pakvietimai",
-            "note": "Pridėkite arba pakvieskite savo darbuotojus komandos skiltyje žemiau."
+            "note": "Atidaro skyrių „Žmonės ir komanda“: ten pridėkite arba pakvieskite savo darbuotojus."
           },
           "offer": {
             "label": "Pasiūlyti darbuotojus",
@@ -13364,6 +13364,9 @@
     "contactEmailLabel": "Kontaktinis el. paštas (nebūtina)",
     "noteLabel": "Pastaba (nebūtina)",
     "removeButton": "Pašalinti klientą",
+    "removeQuestion": "Pašalinti „{name}“ iš jūsų klientų sąrašo?",
+    "removeConfirm": "Taip, pašalinti",
+    "removeCancel": "Atšaukti",
     "assignLabel": "Susieti su klientu",
     "assignNone": "— be kliento —",
     "assignButton": "Susieti",
