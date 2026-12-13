@@ -19346,7 +19346,9 @@
         "invitationAccepted": "Zaproszenie zaakceptowane. Proszę potwierdzić poniżej prośbę agencji o połączenie w imieniu swojej firmy."
       },
       "education": {
-        "title": "Nauka i programy"
+        "title": "Nauka i programy",
+        "reviewDoor": "Przegląd wpisów z praktyki",
+        "reviewHint": "Tutaj zatwierdzają Państwo wpisy z praktyki uczestników. Wpisy pojawiają się, gdy w sekcji „Ludzie” włączono przegląd dziennika dla danego uczestnika."
       },
       "history": {
         "title": "Import danych i historia",

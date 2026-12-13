@@ -19346,7 +19346,9 @@
         "invitationAccepted": "Einladung angenommen. Bestätigen Sie unten die Verbindungsanfrage der Agentur mit Ihrem Unternehmen."
       },
       "education": {
-        "title": "Ausbildung und Programme"
+        "title": "Ausbildung und Programme",
+        "reviewDoor": "Prüfung der Praxiseinträge",
+        "reviewHint": "Hier zeichnen Sie die Praxiseinträge Ihrer Lernenden ab. Einträge erscheinen, sobald die Journalprüfung für die lernende Person unter „Personen“ eingeschaltet ist."
       },
       "history": {
         "title": "Datenimport und Verlauf",

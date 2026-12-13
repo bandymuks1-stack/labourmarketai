@@ -18852,7 +18852,9 @@
         "invitationAccepted": "Invitationen er accepteret. Bekræft bureauets forbindelsesanmodning nedenfor med din virksomhed."
       },
       "education": {
-        "title": "Læring og programmer"
+        "title": "Læring og programmer",
+        "reviewDoor": "Gennemgang af praktikposter",
+        "reviewHint": "Her godkender du elevernes praktikposter. Posterne vises, når journalgennemgang er slået til for eleven under Personer."
       },
       "history": {
         "title": "Dataimport og historik",

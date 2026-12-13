@@ -19346,7 +19346,9 @@
         "invitationAccepted": "Uitnodiging geaccepteerd. Bevestig hieronder het verbindingsverzoek van het bureau met uw bedrijf."
       },
       "education": {
-        "title": "Opleiding en programma's"
+        "title": "Opleiding en programma's",
+        "reviewDoor": "Beoordeling van praktijkvermeldingen",
+        "reviewHint": "Teken hier de praktijkvermeldingen van uw lerenden af. Vermeldingen verschijnen zodra journaalbeoordeling voor de lerende is ingeschakeld bij Mensen."
       },
       "history": {
         "title": "Gegevens importeren en geschiedenis",

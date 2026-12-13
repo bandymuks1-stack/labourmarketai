@@ -19346,7 +19346,9 @@
         "invitationAccepted": "Invitation accepted. Confirm the agency's connection request below with your company."
       },
       "education": {
-        "title": "Learning and programmes"
+        "title": "Learning and programmes",
+        "reviewDoor": "Practice entry review",
+        "reviewHint": "Sign off your learners' practice entries here. Entries appear once journal review is switched on for the learner in People."
       },
       "history": {
         "title": "Data import and history",

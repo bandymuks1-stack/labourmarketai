@@ -19346,7 +19346,9 @@
         "invitationAccepted": "Kvietimas priimtas. Žemiau patvirtinkite agentūros ryšio prašymą savo įmonės vardu."
       },
       "education": {
-        "title": "Mokymai ir programos"
+        "title": "Mokymai ir programos",
+        "reviewDoor": "Praktikos įrašų peržiūra",
+        "reviewHint": "Čia pažymite besimokančiųjų praktikos įrašus. Įrašai atsiranda, kai skiltyje „Žmonės“ besimokančiajam įjungta žurnalo peržiūra."
       },
       "history": {
         "title": "Duomenų įkėlimas ir istorija",

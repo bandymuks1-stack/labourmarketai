@@ -19346,7 +19346,9 @@
         "invitationAccepted": "Inbjudan accepterad. Bekräfta bemanningsföretagets kopplingsförfrågan nedan med ditt företag."
       },
       "education": {
-        "title": "Lärande och program"
+        "title": "Lärande och program",
+        "reviewDoor": "Granskning av praktikposter",
+        "reviewHint": "Här godkänner du deltagarnas praktikposter. Poster visas när journalgranskning är påslagen för deltagaren under Personer."
       },
       "history": {
         "title": "Dataimport och historik",
