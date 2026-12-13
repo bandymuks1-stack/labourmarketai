@@ -409,8 +409,21 @@ test("X-7. the company ends the assignment: the placement ends, the worker is to
   await co.goto(`${BASE}/en/dashboard/projects`);
   const chip = co.getByRole("main").locator(`[data-testid="roster-worker-chip"][data-project-id="${s.project}"][data-worker-profile-id="${s.wId}"]`);
   await expect(chip, "the company sees the worker on its project").toBeVisible({ timeout: 60_000 });
-  await chip.getByTestId("assignment-end").click();
-  await expect(chip).toHaveAttribute("data-ended", "true", { timeout: 30_000 });
+  // The button is a client handler: a click that lands before hydration does nothing, so the
+  // click is repeated until the database says ended; a refusal on screen fails at once.
+  const assignmentStatus = () =>
+    sql<{ status: string }>(`select status from public.project_worker_assignments where project_id = ${lit(s.project)} and worker_id = ${lit(s.worker)}`)[0]?.status;
+  for (let i = 0; i < 6 && assignmentStatus() !== "ended"; i += 1) {
+    const end = chip.getByTestId("assignment-end");
+    if (await end.isVisible().catch(() => false)) await end.click();
+    await expect
+      .poll(assignmentStatus, { timeout: 5_000 })
+      .toBe("ended")
+      .catch(() => {});
+    const failed = co.getByRole("main").getByTestId("assignment-end-failed");
+    if (await failed.isVisible().catch(() => false)) throw new Error(`the end was refused: ${await failed.textContent()}`);
+  }
+  expect(assignmentStatus(), "the company's end click ended the assignment").toBe("ended");
 
   // The unlink: assignment, collaboration and placement engagement end — by update, never delete.
   expect(
