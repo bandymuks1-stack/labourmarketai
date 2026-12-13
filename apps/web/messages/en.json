@@ -2173,7 +2173,7 @@
         "inviteLearners": "Invite learners",
         "exportReport": "Download the report (CSV)",
         "exportReportHint": "Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
-        "unassignedLearners": "Accepted learners not in a cohort yet: {count}. Add them from a cohort above.",
+        "unassignedLearners": "Accepted learners not in a cohort yet: {count}. Add them from a cohort below.",
         "recognition": {
           "title": "Record a recognition",
           "hint": "An independent assessor's decision that the capability a person has shown answers a formal requirement. It is not a certificate, and it is never created from work evidence alone.",
@@ -2185,7 +2185,7 @@
           "kindProfession": "Profession",
           "key": "Requirement key (slug)",
           "country": "Country (2 letters)",
-          "evidence": "Evidence entry IDs",
+          "evidence": "Signed-off practice entries",
           "evidenceHint": "Practice entries of this learner that someone other than the learner has signed off. Select the ones that support the decision.",
           "decision": "Decision",
           "recognised": "Recognised",
@@ -2219,7 +2219,7 @@
         "pending": "{count} invited, not yet accepted",
         "declined": "{count} declined or expired",
         "invite": "Invite students",
-        "none": "No students invited yet — start with a bounded list of real learners.",
+        "none": "No students invited yet. Invite the first ones: each accepts the invitation with their own account.",
         "statusAccepted": "connected",
         "statusPending": "invited",
         "statusDeclined": "declined",
@@ -19347,7 +19347,9 @@
         "invitationAccepted": "Invitation accepted. Confirm the agency's connection request below with your company."
       },
       "education": {
-        "title": "Learning and programmes"
+        "title": "Learning and programmes",
+        "reviewDoor": "Practice entry review",
+        "reviewHint": "Sign off your learners' practice entries here. Entries appear once you turn on journal review for the learner in People."
       },
       "history": {
         "title": "Data import and history",

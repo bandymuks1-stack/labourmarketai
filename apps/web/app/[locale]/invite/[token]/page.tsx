@@ -26,6 +26,7 @@ import {
   AFTER_RENEWAL_QUERY,
   isAgencyClientInvitation,
   maskEmail,
+  STUDENT_ACCEPTED_DESTINATION,
   tokenInvitationLapsed,
 } from "@/lib/invitations/model";
 import { readSameSourceAccepted } from "@/lib/invitations/network";
@@ -681,7 +682,11 @@ export default async function InvitePage({
               : t("acceptedByYou.plain")}
           </p>
           <Link
-            href="/dashboard"
+            href={
+              preview.invitation_type === "join_organization" && relationshipSlug === "student"
+                ? (STUDENT_ACCEPTED_DESTINATION as "/dashboard/profile")
+                : "/dashboard"
+            }
             className="inline-flex min-h-11 w-fit items-center rounded-md bg-gradient-cta px-5 py-2 text-sm font-semibold text-text-on-brand transition-opacity hover:opacity-90"
             data-testid="invite-accepted-continue"
           >
@@ -774,6 +779,10 @@ export default async function InvitePage({
             {showReviewNotice && <input type="hidden" name="reviewNotice" value={REVIEW_NOTICE_VERSION} />}
             {agencyClient && (
               <input type="hidden" name="proposedRole" value={AGENCY_CLIENT_PROPOSED_ROLE} />
+            )}
+            {/* Only decides where a learner lands after accepting. */}
+            {relationshipSlug === "student" && (
+              <input type="hidden" name="relationshipSlug" value="student" />
             )}
             <button
               type="submit"

@@ -2173,7 +2173,7 @@
         "inviteLearners": "Lernende einladen",
         "exportReport": "Bericht herunterladen (CSV)",
         "exportReportHint": "Programme, Kohorten, Lernendenzahlen und aktuelle Nachfrage — zusammen mit den Ergebnissen Ihrer Lernenden. Unbekannte Zahlen werden als unknown geschrieben, niemals als Null.",
-        "unassignedLearners": "Angenommene Lernende, die noch keiner Kohorte angehören: {count}. Weisen Sie sie oben einer Kohorte zu.",
+        "unassignedLearners": "Angenommene Lernende, die noch keiner Kohorte angehören: {count}. Weisen Sie sie unten einer Kohorte zu.",
         "recognition": {
           "title": "Anerkennung erfassen",
           "hint": "Die Entscheidung einer unabhängigen Prüfstelle, dass die gezeigte Kompetenz einer Person eine formale Anforderung erfüllt. Das ist kein Zertifikat und entsteht nie allein aus Arbeitsnachweisen.",
@@ -2185,7 +2185,7 @@
           "kindProfession": "Beruf",
           "key": "Anforderungsschlüssel (Slug)",
           "country": "Land (2 Buchstaben)",
-          "evidence": "IDs der Nachweiseinträge",
+          "evidence": "Bestätigte Praxiseinträge",
           "evidenceHint": "Praxiseinträge dieser lernenden Person, die jemand anderes bestätigt hat. Wählen Sie die aus, die die Entscheidung stützen.",
           "decision": "Entscheidung",
           "recognised": "Anerkannt",
@@ -2219,7 +2219,7 @@
         "pending": "{count} eingeladen, noch nicht angenommen",
         "declined": "{count} abgelehnt oder abgelaufen",
         "invite": "Studierende einladen",
-        "none": "Noch keine Studierenden eingeladen — beginnen Sie mit einer begrenzten Liste echter Lernender.",
+        "none": "Noch keine Studierenden eingeladen. Laden Sie die ersten ein: Jede Person nimmt die Einladung mit ihrem eigenen Konto an.",
         "statusAccepted": "verbunden",
         "statusPending": "eingeladen",
         "statusDeclined": "abgelehnt",
@@ -19347,7 +19347,9 @@
         "invitationAccepted": "Einladung angenommen. Bestätigen Sie unten die Verbindungsanfrage der Agentur mit Ihrem Unternehmen."
       },
       "education": {
-        "title": "Ausbildung und Programme"
+        "title": "Ausbildung und Programme",
+        "reviewDoor": "Prüfung der Praxiseinträge",
+        "reviewHint": "Hier zeichnen Sie die Praxiseinträge Ihrer Lernenden ab. Einträge erscheinen, sobald die Journalprüfung für die lernende Person unter „Personen“ eingeschaltet ist."
       },
       "history": {
         "title": "Datenimport und Verlauf",

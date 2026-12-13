@@ -2173,7 +2173,7 @@
         "inviteLearners": "Bjud in deltagare",
         "exportReport": "Ladda ner rapporten (CSV)",
         "exportReportHint": "Program, grupper, antal deltagare och aktuell efterfrågan – plus dina deltagares resultat. Antal som inte är kända skrivs som okända, aldrig som noll.",
-        "unassignedLearners": "Accepterade deltagare som ännu inte är i en grupp: {count}. Lägg till dem från en grupp ovan.",
+        "unassignedLearners": "Accepterade deltagare som ännu inte är i en grupp: {count}. Lägg till dem från en grupp nedan.",
         "recognition": {
           "title": "Registrera en validering",
           "hint": "En oberoende bedömares beslut att den förmåga en person har visat uppfyller ett formellt krav. Det är inget certifikat, och det skapas aldrig enbart utifrån belägg från arbete.",
@@ -2185,7 +2185,7 @@
           "kindProfession": "Yrke",
           "key": "Kravnyckel (slug)",
           "country": "Land (2 bokstäver)",
-          "evidence": "ID för beläggposter",
+          "evidence": "Godkända praktikposter",
           "evidenceHint": "Praktikposter för den här deltagaren som någon annan än deltagaren har godkänt. Välj de som stöder beslutet.",
           "decision": "Beslut",
           "recognised": "Validerad",
@@ -2219,7 +2219,7 @@
         "pending": "{count} inbjudna, ännu inte accepterat",
         "declined": "{count} avböjda eller utgångna",
         "invite": "Bjud in studerande",
-        "none": "Inga studerande inbjudna ännu – börja med en avgränsad lista över verkliga deltagare.",
+        "none": "Inga studerande inbjudna ännu. Bjud in de första: var och en tar emot inbjudan med sitt eget konto.",
         "statusAccepted": "ansluten",
         "statusPending": "inbjuden",
         "statusDeclined": "avböjd",
@@ -19347,7 +19347,9 @@
         "invitationAccepted": "Inbjudan accepterad. Bekräfta bemanningsföretagets kopplingsförfrågan nedan med ditt företag."
       },
       "education": {
-        "title": "Lärande och program"
+        "title": "Lärande och program",
+        "reviewDoor": "Granskning av praktikposter",
+        "reviewHint": "Här godkänner du deltagarnas praktikposter. Poster visas när journalgranskning är påslagen för deltagaren under Personer."
       },
       "history": {
         "title": "Dataimport och historik",

@@ -2173,7 +2173,7 @@
         "inviteLearners": "Zaproś uczestników",
         "exportReport": "Pobierz raport (CSV)",
         "exportReportHint": "Programy, grupy, liczba uczestników i aktualny popyt — a także wyniki Państwa uczestników. Liczby, których nie znamy, są zapisywane jako nieznane, nigdy jako zero.",
-        "unassignedLearners": "Przyjęci uczestnicy, którzy nie należą jeszcze do żadnej grupy: {count}. Proszę przypisać ich powyżej do grupy.",
+        "unassignedLearners": "Przyjęci uczestnicy, którzy nie należą jeszcze do żadnej grupy: {count}. Proszę przypisać ich poniżej do grupy.",
         "recognition": {
           "title": "Zapisz uznanie",
           "hint": "Decyzja niezależnego oceniającego, że wykazane kompetencje osoby spełniają formalne wymaganie. To nie jest certyfikat i nigdy nie powstaje wyłącznie z dowodów pracy.",
@@ -2185,7 +2185,7 @@
           "kindProfession": "Zawód",
           "key": "Klucz wymagania (slug)",
           "country": "Kraj (2 litery)",
-          "evidence": "ID wpisów dowodowych",
+          "evidence": "Potwierdzone wpisy z praktyki",
           "evidenceHint": "Wpisy praktyki tej osoby uczącej się, które potwierdziła inna osoba. Proszę zaznaczyć te, które uzasadniają decyzję.",
           "decision": "Decyzja",
           "recognised": "Uznano",
@@ -2219,7 +2219,7 @@
         "pending": "{count} zaproszonych, jeszcze nie zaakceptowano",
         "declined": "{count} odrzuconych lub wygasłych",
         "invite": "Zaproś uczniów",
-        "none": "Nie zaproszono jeszcze żadnych uczniów — proszę zacząć od ograniczonej listy realnych uczestników.",
+        "none": "Nie zaproszono jeszcze żadnych uczniów. Proszę zaprosić pierwszych: każdy przyjmuje zaproszenie na własnym koncie.",
         "statusAccepted": "połączony",
         "statusPending": "zaproszony",
         "statusDeclined": "odrzucony",
@@ -19347,7 +19347,9 @@
         "invitationAccepted": "Zaproszenie zaakceptowane. Proszę potwierdzić poniżej prośbę agencji o połączenie w imieniu swojej firmy."
       },
       "education": {
-        "title": "Nauka i programy"
+        "title": "Nauka i programy",
+        "reviewDoor": "Przegląd wpisów z praktyki",
+        "reviewHint": "Tutaj zatwierdzają Państwo wpisy z praktyki uczestników. Wpisy pojawiają się, gdy w sekcji „Ludzie” włączono przegląd dziennika dla danego uczestnika."
       },
       "history": {
         "title": "Import danych i historia",
