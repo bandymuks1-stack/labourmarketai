@@ -27,6 +27,14 @@ import {
   CANONICAL_ORIGIN,
   isLegacyRedirectHost,
 } from "@/lib/domain/canonical";
+import {
+  CONFIRM_CSRF_COOKIE,
+  CONFIRM_CSRF_COOKIE_OPTIONS,
+  CONFIRM_CSRF_HEADER,
+  CONFIRM_CSRF_MAX_AGE_SECONDS,
+  isLocaleAuthConfirmPath,
+  newConfirmCsrfToken,
+} from "@/lib/auth/confirm-csrf";
 
 const intl = createIntlMiddleware(routing);
 
@@ -346,6 +354,29 @@ function withGateHeaders(request: NextRequest): NextRequest {
   return new NextRequest(request, { headers });
 }
 
+/**
+ * The e-mail link confirm page's double-submit token (lib/auth/confirm-csrf.ts).
+ * Every GET of `/<locale>/auth/forgot-password` gets a fresh random token: handed to
+ * the page through a request header this function sets (an inbound one is
+ * REPLACED, never trusted) and returned in an httpOnly cookie below. GET only,
+ * for the same body-adoption reason as `withGateHeaders`; only that page reads
+ * the header.
+ */
+function confirmCsrfTokenFor(request: NextRequest): string | null {
+  if (request.method !== "GET") return null;
+  if (!request.nextUrl.searchParams.has("token_hash")) return null;
+  if (!isLocaleAuthConfirmPath(request.nextUrl.pathname, routing.locales as readonly string[])) {
+    return null;
+  }
+  return newConfirmCsrfToken();
+}
+
+function withConfirmCsrfHeader(request: NextRequest, token: string): NextRequest {
+  const headers = new Headers(request.headers);
+  headers.set(CONFIRM_CSRF_HEADER, token);
+  return new NextRequest(request, { headers });
+}
+
 export async function middleware(request: NextRequest) {
   // 0. Host normalization runs BEFORE locale/intl + auth so legacy
   //    aliases (www + app) never reach the app shell — they 308
@@ -378,8 +409,19 @@ export async function middleware(request: NextRequest) {
   //    issues its own redirect (e.g. `/` → `/lt`, `/dashboard` → `/lt/dashboard`)
   //    we return it as-is; the redirected request re-enters middleware with a
   //    locale prefix and the session/auth logic runs then.
+  //    The confirm page's double-submit token rides on the request first.
+  const confirmCsrfToken = confirmCsrfTokenFor(request);
+  if (confirmCsrfToken) request = withConfirmCsrfHeader(request, confirmCsrfToken);
   const intlResponse = intl(withGateHeaders(request));
   if (intlResponse.headers.get("location")) return intlResponse;
+  if (confirmCsrfToken) {
+    intlResponse.headers.set("Cache-Control", "private, no-store");
+    intlResponse.headers.set("Referrer-Policy", "no-referrer");
+    intlResponse.cookies.set(CONFIRM_CSRF_COOKIE, confirmCsrfToken, {
+      ...CONFIRM_CSRF_COOKIE_OPTIONS,
+      maxAge: CONFIRM_CSRF_MAX_AGE_SECONDS,
+    });
+  }
 
   const { locale, rest } = stripLocale(request.nextUrl.pathname);
 

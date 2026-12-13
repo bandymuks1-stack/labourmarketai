@@ -4409,6 +4409,10 @@
       "error_password_mismatch": "Adgangskoderne stemmer ikke overens.",
       "error_generic": "Noget gik galt. Prøv igen om lidt."
     },
+    "confirm": {
+      "headline": "Bekræft, at det er dig",
+      "submit_label": "Fortsæt"
+    },
     "callback": {
       "verifying": "Verificerer dit loginlink...",
       "error_title": "Login mislykkedes",
