@@ -12,19 +12,17 @@ import { isInterestWithdrawn } from "@/lib/scouting/candidate-actionability";
  * `demand_interest_counterparty_states_v1` (20261210091000): a withdrawn
  * hand comes back as the neutral `unavailable`, every other status as
  * stored, and the table itself no longer shows that side a withdrawn row.
- * Until that migration is applied the function is absent, and this reads
- * the table under the caller's own RLS as before — mapping `withdrawn` to
- * `unavailable` itself, so every consumer receives the same neutral state
- * before and after the apply. `isInterestWithdrawn` treats both spellings
- * as the worker's step back, so every refusal stays exactly as it was.
+ * If the function cannot be resolved, the caller's RLS may already hide
+ * withdrawn rows. A visible pair still gives a neutral answer. Missing
+ * pairs and incomplete lists stay unreadable until the RPC answers.
  */
 
 /** Only a table that is not installed (42P01) answers "no rows". Anything
  *  else — including a schema-cache miss (PGRST205) on a table that does
  *  exist — is a read that did not answer, and the gate fails closed. */
 const TABLE_ABSENT = new Set(["42P01"]);
-/** The counterparty function is not applied yet: read the table instead. */
-const FUNCTION_ABSENT = new Set(["42883", "PGRST202"]);
+/** Neither a stale function cache nor a missing SQL dependency establishes the schema version. */
+const FUNCTION_FALLBACK = new Set(["42883", "PGRST202"]);
 
 /** The neutral state the need's side reads for a withdrawn hand. */
 export const COUNTERPARTY_UNAVAILABLE = "unavailable";
@@ -72,18 +70,26 @@ export async function readCounterpartyInterest(
       ...(workerId ? { p_worker_id: workerId } : {}),
     });
     if (!rpc.error) return { rows: neutral(rpc.data), error: null };
-    if (!FUNCTION_ABSENT.has((rpc.error as ReadError).code ?? "")) {
+    if (!FUNCTION_FALLBACK.has((rpc.error as ReadError).code ?? "")) {
       return { rows: [], error: rpc.error as ReadError };
     }
-    // Before 20261210091000: the table, under the caller's own RLS.
+    // The fallback always runs under the caller's own RLS.
     let q = asAny(supabase)
       .from("demand_interest_signals")
       .select("worker_id, status")
       .eq("request_id", requestId);
     if (workerId) q = q.eq("worker_id", workerId);
     const { data, error } = await q;
-    if (error) return { rows: [], error: error as ReadError };
-    return { rows: neutral(data), error: null };
+    // A failed fallback cannot turn an unanswered RPC into a confirmed absence.
+    if (error) return { rows: [], error: rpc.error as ReadError };
+    const rows = neutral(data);
+    // The new policy may already hide rows when either lookup fails.
+    // Only a visible answer for this exact pair is conclusive. A list can
+    // still show its visible rows but cannot authorize actions by omission.
+    if (!workerId || !rows.some((r) => r.workerId === workerId)) {
+      return { rows, error: rpc.error as ReadError };
+    }
+    return { rows, error: null };
   } catch {
     return { rows: [], error: { message: "interest read threw" } };
   }
@@ -98,9 +104,9 @@ export async function readCounterpartyInterest(
  * server action can be called directly. The action itself must ask again.
  *
  * The rule is not decided here: a withdrawal is `isInterestWithdrawn`, the
- * same rule `candidateActionability` applies on every surface. No row is not
- * a refusal — a scouted worker who never raised a hand is contacted under the
- * existing shortlist and availability gates, exactly as before.
+ * same rule `candidateActionability` applies on every surface. An authoritative
+ * empty answer lets a scouted worker who never raised a hand retain the
+ * existing shortlist and availability gates.
  */
 export type NeedInterestRead =
   | { readonly kind: "ok"; readonly status: string | null }

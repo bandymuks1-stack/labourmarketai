@@ -295,7 +295,7 @@
     "projectsUnreadable": "[EN] Your projects could not be read right now, so nothing was saved. Try again in a moment.",
     "projectAmbiguous": "Du er tildelt flere prosjekter. Velg før du lagrer hvilket prosjekt disse timene hører til (eller marker dem som ikke prosjektarbeid).",
     "sessionExpired": "Økten er utløpt. Logg inn på nytt.",
-    "noWorkerProfile": "Fant ikke arbeidstakerprofil. Åpne kontoinnstillingene og aktiver arbeidstakerrollen.",
+    "noWorkerProfile": "Dine personlige opplysninger kunne ikke åpnes, så arbeid kan ikke registreres akkurat nå. Prøv igjen senere, eller skriv til support hvis ingenting endrer seg.",
     "engagementRequired": "Velg arbeidskonteksten (organisasjon eller prosjekt) som denne oppføringen hører til.",
     "projectNotAssignable": "Det valgte prosjektet er ikke tildelt deg eller tilhører en annen organisasjon. Velg et prosjekt fra listen.",
     "notesRequired": "Beskriv hva du jobbet med — friteksten er kjernen i oppføringen.",

@@ -75,7 +75,7 @@ vi.mock("@/lib/communication/direct-conversation", () => ({
   },
 }));
 
-import { interestGateForEmployerAction, readWorkerInterestOnNeed } from "./need-interest";
+import { interestGateForEmployerAction, readCounterpartyInterest, readWorkerInterestOnNeed } from "./need-interest";
 import { requestWorkerConversationAction } from "@/lib/communication/request-worker-conversation";
 import {
   proposeBookingAction,
@@ -132,8 +132,29 @@ describe("the pair reader", () => {
     expect(reads).toEqual(["demand_interest_signals", "demand_interest_signals"]);
   });
 
+  it.each(["PGRST202", "42883"])("%s requires a visible pair until the RPC answers again", async (code) => {
+    const rpcError = { code };
+    const refreshing = { ...supabase, rpc: async () => ({ data: null, error: rpcError }) };
+    const gate = () => interestGateForEmployerAction(refreshing as never, "need-1", "worker-1");
+    answers.demand_interest_signals = { data: [], error: null };
+    expect(await gate()).toBe("unreadable");
+    answers.demand_interest_signals = { data: [{ worker_id: "worker-2", status: "reviewed" }], error: null };
+    expect(await gate()).toBe("unreadable");
+    expect(await readCounterpartyInterest(refreshing as never, "need-1")).toEqual({
+      rows: [{ workerId: "worker-2", status: "reviewed" }],
+      error: rpcError,
+    });
+    answers.demand_interest_signals = { data: null, error: { code: "42P01" } };
+    expect(await gate()).toBe("unreadable");
+    answers.demand_interest_signals = { data: [{ worker_id: "worker-1", status: "withdrawn" }], error: null };
+    expect(await gate()).toBe("withdrawn");
+    answers.demand_interest_signals = { data: [{ worker_id: "worker-1", status: "interested" }], error: null };
+    expect(await gate()).toBe("allowed");
+    const refreshed = { rpc: async () => ({ data: [], error: null }) };
+    expect(await interestGateForEmployerAction(refreshed as never, "need-1", "worker-1")).toBe("allowed");
+  });
+
   it("the read never hands the need's side the word 'withdrawn'", async () => {
-    const { readCounterpartyInterest } = await import("./need-interest");
     const raw = {
       rpc: async () => ({ data: [{ worker_id: "w", status: "withdrawn" }, { worker_id: "v", status: "interested" }], error: null }),
     };
