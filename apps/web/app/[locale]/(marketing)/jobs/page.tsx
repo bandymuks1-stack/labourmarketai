@@ -120,7 +120,7 @@ const H1: L = {
 
 const INTRO: L = {
   en: "Live vacancies imported from official public employment sources. Sign in to see the employer, the location and how to apply.",
-  lt: "Gyvos darbo vietos iš oficialių viešų užimtumo šaltinių. Prisijunk, kad matytum darbdavį, vietovę ir kaip kandidatuoti.",
+  lt: "Gyvos darbo vietos iš oficialių viešų užimtumo šaltinių. Prisijunkite, kad matytumėte darbdavį, vietovę ir kaip kandidatuoti.",
   ru: "Актуальные вакансии из официальных публичных источников занятости. Войдите, чтобы увидеть работодателя, местоположение и способ подачи заявки.",
   nl: "Actuele vacatures uit officiële openbare arbeidsbronnen. Log in om de werkgever, de locatie en de sollicitatiewijze te zien.",
   de: "Aktuelle Stellen aus offiziellen öffentlichen Arbeitsmarktquellen. Melden Sie sich an, um Arbeitgeber, Ort und Bewerbungsweg zu sehen.",
@@ -134,7 +134,7 @@ const INTRO: L = {
  *  such, but the sentence did). They get the same facts, one tap away. */
 const INTRO_MEMBER: L = {
   en: "Live vacancies imported from official public employment sources. Open a vacancy to see the employer, the location and how to apply.",
-  lt: "Gyvos darbo vietos iš oficialių viešų užimtumo šaltinių. Atidaryk skelbimą — pamatysi darbdavį, vietovę ir kaip kandidatuoti.",
+  lt: "Gyvos darbo vietos iš oficialių viešų užimtumo šaltinių. Atidarykite skelbimą — pamatysite darbdavį, vietovę ir kaip kandidatuoti.",
   ru: "Актуальные вакансии из официальных публичных источников занятости. Откройте вакансию, чтобы увидеть работодателя, местоположение и способ подачи заявки.",
   nl: "Actuele vacatures uit officiële openbare arbeidsbronnen. Open een vacature om de werkgever, de locatie en de sollicitatiewijze te zien.",
   de: "Aktuelle Stellen aus offiziellen öffentlichen Arbeitsmarktquellen. Öffnen Sie eine Stelle, um Arbeitgeber, Ort und Bewerbungsweg zu sehen.",
@@ -261,7 +261,7 @@ const EMPTY_FOR_PROFESSION_AND_QUERY: Record<
 
 const EMPTY: L = {
   en: "No vacancies match this search right now. Try a broader job title.",
-  lt: "Pagal šią paiešką darbo vietų nerasta. Pabandyk platesnį pareigų pavadinimą.",
+  lt: "Pagal šią paiešką darbo vietų nerasta. Pabandykite platesnį pareigų pavadinimą.",
   ru: "По этому запросу вакансий не найдено. Попробуйте более общее название.",
   nl: "Geen vacatures voor deze zoekopdracht. Probeer een bredere functietitel.",
   de: "Keine Stellen für diese Suche. Versuchen Sie eine breitere Bezeichnung.",
@@ -277,7 +277,7 @@ const EMPTY: L = {
  */
 const SAME_JOB_SEARCH: L = {
   en: "Search the same job:",
-  lt: "Ieškok to paties darbo:",
+  lt: "Ieškokite to paties darbo:",
   ru: "Искать ту же работу:",
   nl: "Zoek dezelfde functie:",
   de: "Dieselbe Tätigkeit suchen:",
@@ -303,7 +303,7 @@ const NOT_PROVISIONED: L = {
  *  is always possible and its SHAPE must never regress into a fake zero. */
 const UNAVAILABLE: L = {
   en: "The job board did not answer in time. Please try again in a moment.",
-  lt: "Darbo skelbimų lenta laiku neatsakė. Pabandyk dar kartą po akimirkos.",
+  lt: "Darbo skelbimų lenta laiku neatsakė. Pabandykite dar kartą po akimirkos.",
   ru: "Доска вакансий не ответила вовремя. Попробуйте ещё раз через минуту.",
   nl: "Het vacaturebord antwoordde niet op tijd. Probeer het zo opnieuw.",
   de: "Das Stellenboard hat nicht rechtzeitig geantwortet. Bitte gleich noch einmal versuchen.",
@@ -352,21 +352,21 @@ const ALL_TAB: L = {
  *  application or an expression of interest. */
 const SAVED_NOTE: L = {
   en: "Your private bookmarks. Only you can see this list — saving tells the employer nothing.",
-  lt: "Tavo privatūs žymekliai. Šį sąrašą matai tik tu — išsaugojimas darbdaviui nieko nepraneša.",
+  lt: "Jūsų privatūs žymekliai. Šį sąrašą matote tik jūs — išsaugojimas darbdaviui nieko nepraneša.",
   ru: "Ваши личные закладки. Этот список видите только вы — сохранение ничего не сообщает работодателю.",
-  nl: "Je privé-bladwijzers. Alleen jij ziet deze lijst — bewaren laat de werkgever niets weten.",
+  nl: "Uw privé-bladwijzers. Alleen u ziet deze lijst — bewaren laat de werkgever niets weten.",
   de: "Ihre privaten Lesezeichen. Nur Sie sehen diese Liste — das Merken teilt dem Arbeitgeber nichts mit.",
-  pl: "Twoje prywatne zakładki. Tylko Ty widzisz tę listę — zapisanie nic nie mówi pracodawcy.",
+  pl: "Państwa prywatne zakładki. Tę listę widzą tylko Państwo — zapisanie nic nie mówi pracodawcy.",
   sv: "Dina privata bokmärken. Bara du ser den här listan – att spara säger ingenting till arbetsgivaren.",
 };
 
 const SAVED_EMPTY: L = {
   en: "You have not saved any job yet. Open a job and use Save to keep it here.",
-  lt: "Kol kas neišsaugojai nė vienos darbo vietos. Atidaryk skelbimą ir paspausk „Išsaugoti“.",
+  lt: "Kol kas neišsaugojote nė vienos darbo vietos. Atidarykite skelbimą ir paspauskite „Išsaugoti“.",
   ru: "Вы ещё ничего не сохранили. Откройте вакансию и нажмите «Сохранить».",
-  nl: "Je hebt nog niets bewaard. Open een vacature en gebruik Bewaren.",
+  nl: "U hebt nog niets bewaard. Open een vacature en gebruik Bewaren.",
   de: "Sie haben noch nichts gemerkt. Öffnen Sie eine Stelle und nutzen Sie Merken.",
-  pl: "Nie masz jeszcze zapisanej żadnej oferty pracy. Otwórz ofertę i użyj „Zapisz”.",
+  pl: "Nie zapisali Państwo jeszcze żadnej oferty pracy. Proszę otworzyć ofertę i użyć „Zapisz”.",
   sv: "Du har inte sparat något jobb än. Öppna ett jobb och tryck på ”Spara jobbet” så hamnar det här.",
 };
 

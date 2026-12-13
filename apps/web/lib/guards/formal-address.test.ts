@@ -75,7 +75,7 @@ const NL_INFORMAL = [/(?<![\wÀ-ÿ'])(je|jij|jou|jouw|jouwe|jezelf|jullie)(?![\w
 // 2nd-person singular past (-łeś / -łaś). Short button commands ("Zapisz") are the
 // standard UI imperative and are not listed.
 const PL_INFORMAL = [
-  /(?<![\p{L}])(ty|ciebie|tobie|cię|twój|twoja|twoje|twojego|twojej|twojemu|twoim|twoich|twoimi|twoją|jesteś|masz|możesz|chcesz)(?![\p{L}])/iu,
+  /(?<![\p{L}])(ty|ciebie|tobie|cię|twój|twoja|twoje|twojego|twojej|twojemu|twoim|twoich|twoimi|twoją|jesteś|masz|możesz|chcesz|abyś)(?![\p{L}])/iu,
   /(?<![\p{L}])\p{L}{2,}(łeś|łaś)(?![\p{L}])/iu,
 ];
 /** Namespaces left as written IN EVERY LOCALE: hash-pinned or legally fixed texts
@@ -84,13 +84,13 @@ const PL_INFORMAL = [
  *  process (owner rule: legal texts are not edited), so the address rule does not
  *  judge them. */
 const FIXED_NAMESPACES: readonly string[] = ["consent", "privacyConsent", "legal", "oauthConsent"];
-/** The pricing copy of #3302 (owner-approved, merged 2026-11-16) is kept exactly as
+/** The agency and company FAQ copy of #3302 (owner-approved, merged 2026-11-16) is kept exactly as
  *  it landed on main; it is outside this register pass and changes only with the
  *  owner's approval of that copy. */
 const OWNER_APPROVED_COPY: readonly string[] = [
-  "pricing",
-  "planBoundary",
-  "conciergeOffer",
+  // pricing, planBoundary and conciergeOffer were exempt here until 2026-12-13;
+  // they now speak formally too (the 2026-11-15 decision governs all copy), with
+  // the meaning, prices and plan facts unchanged.
   "agencies.faq",
   "companies.faq",
 ];
@@ -165,6 +165,7 @@ describe("one form of address — formal, in every catalog the web app loads (ow
     expect(PL_INFORMAL.some((r) => r.test("Twój profil jest gotowy."))).toBe(true);
     expect(PL_INFORMAL.some((r) => r.test("Możesz to zmienić w każdej chwili."))).toBe(true);
     expect(PL_INFORMAL.some((r) => r.test("Co dziś robiłeś?"))).toBe(true);
+    expect(PL_INFORMAL.some((r) => r.test("Pokazujemy tutaj, abyś mógł je znaleźć."))).toBe(true);
     // …and leave the formal wording and third person alone.
     expect(LT_INFORMAL.some((r) => r.test("Pasirinkite kalbą ir lygį, tada išsaugokite."))).toBe(false);
     expect(LT_INFORMAL.some((r) => r.test("Administratorius gali prisijungti prie pokalbio."))).toBe(false);
@@ -173,5 +174,20 @@ describe("one form of address — formal, in every catalog the web app loads (ow
     expect(PL_INFORMAL.some((r) => r.test("Mogą Państwo to zmienić w każdej chwili."))).toBe(false);
     expect(PL_INFORMAL.some((r) => r.test("Ci członkowie zespołu pracowali wczoraj."))).toBe(false);
     expect(PL_INFORMAL.some((r) => r.test("Zapisz"))).toBe(false);
+    expect(PL_INFORMAL.some((r) => r.test("Pokazujemy je tutaj, abyśmy mogli pomóc."))).toBe(false);
+  });
+
+  // The public job board keeps its copy in the page file, not in a catalog, so
+  // the catalog pass above never read it ("Prisijunk, kad matytum…" reached
+  // production in the first-visit walk of 2026-12-13). Same rules, same file.
+  it("the job board's inline copy speaks formally (lt, nl, pl, ru)", () => {
+    const src = readFileSync(join(__dirname, "..", "..", "app", "[locale]", "(marketing)", "jobs", "page.tsx"), "utf8");
+    const rules: Record<string, readonly RegExp[]> = { lt: LT_INFORMAL, nl: NL_INFORMAL, pl: PL_INFORMAL, ru: RU_INFORMAL };
+    const informal: string[] = [];
+    for (const m of src.matchAll(/^\s*(lt|nl|pl|ru): (.+)$/gm)) {
+      const [, locale, line] = m;
+      if (rules[locale].some((rule) => rule.test(line))) informal.push(`${locale}: ${line}`);
+    }
+    expect(informal, informal.join("\n")).toEqual([]);
   });
 });

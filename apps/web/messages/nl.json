@@ -5777,16 +5777,16 @@
   },
   "pricing": {
     "checkoutReturn": {
-      "cancelled": "De checkout is geannuleerd — er is niets afgeschreven en er is niets veranderd aan je account."
+      "cancelled": "De checkout is geannuleerd — er is niets afgeschreven en er is niets veranderd aan uw account."
     },
     "eyebrow": "Prijzen",
     "title": "Eenvoudige niveaus,",
     "titleAccent": "eerlijk vastgesteld.",
     "subcopyLive": "De prijzen gelden. Activering gebeurt in het organisatieaccount via een veilige Stripe-betaling; op deze pagina wordt niets afgeschreven.",
-    "subcopy": "De prijzen zijn nog niet definitief en facturering wordt op deze pagina nooit voor je gestart. De niveaus hieronder beschrijven de omvang; activering gebeurt handmatig — neem contact op en we bevestigen prijs en omvang met je voordat er iets start.",
+    "subcopy": "De prijzen zijn nog niet definitief en facturering wordt op deze pagina nooit voor u gestart. De niveaus hieronder beschrijven de omvang; activering gebeurt handmatig — neem contact op en we bevestigen prijs en omvang met u voordat er iets start.",
     "subcopyConfirmed": "Registreren is gratis voor personen en voor organisaties, en personeelsbehoeften plaatsen is gratis. Er worden vier plannen aangeboden: Gratis en de betaalde plannen START, BUSINESS en PREMIUM, ze staan hieronder. Ze kunnen nog niet online worden gekocht, en op deze pagina wordt niets afgeschreven.",
-    "trialNote": "Het eerste abonnement van een organisatie begint met een proefperiode van 14 dagen. Daarna wordt je kaart belast met de maandprijs; je kunt opzeggen voordat de proefperiode eindigt.",
-    "planCta": "Zet je op de wachtlijst voor dit plan",
+    "trialNote": "Het eerste abonnement van een organisatie begint met een proefperiode van 14 dagen. Daarna wordt uw kaart belast met de maandprijs; u kunt opzeggen voordat de proefperiode eindigt.",
+    "planCta": "Zet uzelf op de wachtlijst voor dit plan",
     "featuresLabel": "Inbegrepen",
     "plans": {
       "free": {
@@ -5872,7 +5872,7 @@
       },
       {
         "q": "Hoe verloopt de facturering?",
-        "a": "Kaartbetaling via Stripe. Facturen, betalingsgeschiedenis en opzegging vind je in je organisatieaccount."
+        "a": "Kaartbetaling via Stripe. Facturen, betalingsgeschiedenis en opzegging vindt u in uw organisatieaccount."
       },
       {
         "q": "Is er een limiet op actieve posities?",
@@ -5888,7 +5888,7 @@
       "name": "Bijzondere wensen",
       "tagline": "Voor behoeften buiten de standaardplannen",
       "question": "Iets specifieks in gedachten?",
-      "body": "Neem contact op als je bijzondere wensen hebt — we spreken ze samen af. Geen automatisch niveau, geen gepubliceerde prijs.",
+      "body": "Neem contact op als u bijzondere wensen hebt — we spreken ze samen af. Geen automatisch niveau, geen gepubliceerde prijs.",
       "cta": "Neem contact op"
     },
     "priceFree": "€ 0",
@@ -9671,7 +9671,7 @@
   },
   "planBoundary": {
     "title": "Wat elk plan omvat",
-    "subcopy": "Op deze pagina kan niets worden gekocht en er wordt geen kaart gevraagd. De betaalde plannen worden getoond zodat je weet wat elk plan omvat.",
+    "subcopy": "Op deze pagina kan niets worden gekocht en er wordt geen kaart gevraagd. De betaalde plannen worden getoond zodat u weet wat elk plan omvat.",
     "note": "Plannen beschrijven omvang, geen actieve facturering. Op deze pagina wordt niets in rekening gebracht.",
     "plans": {
       "free_worker": "Gratis Werknemer",
@@ -9707,7 +9707,7 @@
     "limitValue": "tot {count} zodra betaalde plannen starten",
     "freeToday": {
       "freeTitle": "Vandaag gratis",
-      "free": "Alles wat je vandaag in het product kunt gebruiken is gratis, en er wordt geen kaart gevraagd.",
+      "free": "Alles wat u vandaag in het product kunt gebruiken is gratis, en er wordt geen kaart gevraagd.",
       "paidTitle": "Betaald plan",
       "paid": "Nog niet te koop.",
       "preparedTitle": "Betaald, nog niet te koop",
@@ -10124,27 +10124,27 @@
     "banner": {
       "badge": "Vroege toegang",
       "bodyLive": "Het plan START kan in het account via een veilige betaling worden geactiveerd. De eerste klanten bedienen we nog steeds rechtstreeks: een personeelsaanvraag indienen is gratis en de definitieve omvang wordt vóór de start afgesproken.",
-      "body": "Publieke betalingen zijn nog niet ingeschakeld. De eerste klanten worden direct bediend: een personeelsaanvraag indienen is gratis, en de definitieve prijs wordt altijd met je bevestigd voordat betaald werk begint.",
+      "body": "Publieke betalingen zijn nog niet ingeschakeld. De eerste klanten worden direct bediend: een personeelsaanvraag indienen is gratis, en de definitieve prijs wordt altijd met u bevestigd voordat betaald werk begint.",
       "cta": "Dien een personeelsaanvraag in"
     },
     "title": "Wervingsdienst van UAB “Nonstop Group”",
     "separate": "Dit is een aparte dienst en geen LabourMarket.ai-plan. De platformplannen hierboven bevatten deze dienst niet, en voor het gebruik van het platform is hij niet nodig.",
     "steps": [
       {
-        "title": "Dien je aanvraag gratis in",
-        "body": "Beschrijf welke mensen of welk team je nodig hebt. Geen kosten, geen kaart, niets wordt automatisch gepubliceerd."
+        "title": "Dien uw aanvraag gratis in",
+        "body": "Beschrijf welke mensen of welk team u nodig hebt. Geen kosten, geen kaart, niets wordt automatisch gepubliceerd."
       },
       {
         "title": "Een mens beoordeelt hem",
-        "body": "Een operator leest elke aanvraag, neemt contact met je op en verheldert omvang, timing en voorwaarden voordat er iets in gang wordt gezet."
+        "body": "Een operator leest elke aanvraag, neemt contact met u op en verheldert omvang, timing en voorwaarden voordat er iets in gang wordt gezet."
       },
       {
-        "title": "Je krijgt een handmatig gecontroleerde shortlist",
-        "body": "Echte kandidaten of teams, door een mens gecontroleerd aan de hand van jouw aanvraag. Als we geen geschikte shortlist kunnen samenstellen, betaal je niets — en we beloven nooit dat er altijd een kandidaat wordt gevonden."
+        "title": "U krijgt een handmatig gecontroleerde shortlist",
+        "body": "Echte kandidaten of teams, door een mens gecontroleerd aan de hand van uw aanvraag. Als we geen geschikte shortlist kunnen samenstellen, betaalt u niets — en we beloven nooit dat er altijd een kandidaat wordt gevonden."
       },
       {
-        "title": "Je betaalt alleen voor geleverde dienstverlening",
-        "body": "Een vergoeding voor een geslaagde aanname geldt alleen wanneer die vooraf met je is afgesproken. Het bedrag en de voorwaarden worden schriftelijk bevestigd voordat betaald werk begint. Een aparte coördinatievergoeding geldt alleen wanneer document- of onboardingcoördinatie daadwerkelijk wordt geleverd."
+        "title": "U betaalt alleen voor geleverde dienstverlening",
+        "body": "Een vergoeding voor een geslaagde aanname geldt alleen wanneer die vooraf met u is afgesproken. Het bedrag en de voorwaarden worden schriftelijk bevestigd voordat betaald werk begint. Een aparte coördinatievergoeding geldt alleen wanneer document- of onboardingcoördinatie daadwerkelijk wordt geleverd."
       }
     ],
     "note": "Er lopen twee dingen naast elkaar, en deze pagina beschrijft het tweede. Het platform zelf werkt automatisch: het vacatureoverzicht is openbaar, de match-preview is open zonder account, en een ingediende aanvraag levert een gerangschikte kandidatenlijst met uitleg waarom iemand past — een aanvraag indienen is kosteloos. De betaalde dienst hierboven is het menselijke deel: een medewerker leest uw aanvraag, neemt contact op en controleert de lijst met de hand voordat iemand wordt voorgesteld. Een heel team kan zich al als één geheel op uw aanvraag aanbieden en, zodra beide kanten akkoord zijn, als één team in uw project instappen; de automatische kandidatenlijst stelt nog niet hele teams voor — ze rangschikt mensen één voor één.",
