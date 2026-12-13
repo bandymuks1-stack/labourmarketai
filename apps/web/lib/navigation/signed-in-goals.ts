@@ -33,6 +33,7 @@
 
 import { getDashboardModule, getModuleRoute } from "@/lib/dashboard/dashboard-module-registry";
 import { routeRequirement } from "@/lib/auth/role-gated-routes";
+import { ROLE_BY_ID } from "@/lib/config/roles";
 import { FUNCTION_ICONS, type NavCardIconKey } from "@/lib/navigation/nav-card-icons";
 import {
   PUBLIC_INTENTS,
@@ -76,7 +77,7 @@ export type SignedInFunction = {
   /** Full message key (root translator). */
   readonly labelKey: string;
   /** Where the card comes from — decides its admission rule. */
-  readonly source: "personal" | "organization" | "education" | "agency" | "invitation" | "customer" | "public";
+  readonly source: "personal" | "organization" | "education" | "agency" | "invitation" | "customer" | "customer-setup" | "public";
 };
 
 /** A work area's icon in the card system (one icon set per surface). */
@@ -137,6 +138,26 @@ const customerRequests: SignedInFunction = {
   iconKey: "shoppingBag",
   labelKey: CUSTOMER_HEADER_DOORS[0].tabLabelKey,
   source: "customer",
+};
+
+/**
+ * EVERY SIGNED-IN PERSON CAN CREATE THEIR OWN NEED (owner instruction
+ * 2026-12-13: a person arriving for the first time must easily create their
+ * own needs). The request page itself stays behind the held customer role
+ * (`ROLE_GATED_PREFIXES`); a person without it is offered the EXISTING
+ * activation in place — the customer role's own `setupRoute`
+ * (/dashboard/start/buyer, `save_customer_setup` grants the role and takes the
+ * first need summary). Not a second intake: once the role is held, this card
+ * gives way to "Mano užklausos". Server side needs no role:
+ * `save_customer_request` writes only `profile_id = auth.uid()` rows, with
+ * `customer_id` optional.
+ */
+const customerSetup: SignedInFunction = {
+  id: "customer-setup",
+  href: ROLE_BY_ID.customer.setupRoute ?? CUSTOMER_HEADER_DOORS[0].href,
+  iconKey: "shoppingBag",
+  labelKey: "roleDashboards.buyer.requests.newRequestHeading",
+  source: "customer-setup",
 };
 
 const workPublicFunctions = publicFunctions("work");
@@ -219,7 +240,7 @@ export const SIGNED_IN_GOAL_FUNCTIONS: Readonly<Record<PublicIntentId, readonly 
     ...publicFunctions("workers"),
   ],
   services: [org("offer"), org("market"), ...publicFunctions("services")],
-  contractors: [customerRequests, ...publicFunctions("contractors")],
+  contractors: [customerRequests, customerSetup, ...publicFunctions("contractors")],
   partners: [
     org("clients"),
     fromArea(ORGANIZATION_EDUCATION_AREA, "education"),
@@ -254,7 +275,8 @@ export function routePath(href: string): string {
  * May this person open this card? The ONE gate table first (an operator route
  * is never offered); then the card's own rule: an organization's area only
  * inside an organization the person may run, the education area only with
- * the capability, the customer door only for a customer.
+ * the capability, the customer door only for a customer, and the customer
+ * activation (owner 2026-12-13) for every person who does not hold it yet.
  */
 export function functionIsAdmitted(fn: SignedInFunction, admission: GoalAdmission): boolean {
   const path = routePath(fn.href);
@@ -276,6 +298,8 @@ export function functionIsAdmitted(fn: SignedInFunction, admission: GoalAdmissio
       return admission.opensCompanySpace && admission.education && admission.canOpenEducation === true;
     case "customer":
       return admission.heldRoles.includes("customer");
+    case "customer-setup":
+      return !admission.heldRoles.includes("customer");
     default:
       return true;
   }

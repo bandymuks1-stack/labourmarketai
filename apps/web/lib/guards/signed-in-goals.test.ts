@@ -153,6 +153,20 @@ describe("functions adapted to the role, never a page that turns the person away
     expect(ids(CUSTOMER, "contractors")[0]).toBe("area-buyer");
   });
 
+  // Owner instruction 2026-12-13: every person arriving for the first time
+  // must easily create their own needs. The held-role gate on /dashboard/buyer
+  // no longer hides that from a person: without the customer role they are
+  // offered the role's EXISTING activation (its setupRoute), first in the
+  // category; with it, their requests. Never both, never neither.
+  it("every signed-in person can start their own need from the contractors goal", () => {
+    for (const a of [WORKER, EMPLOYER, INSTITUTION, NOBODY]) {
+      const fns = signedInGoals(a).find((g) => g.id === "contractors")!.functions;
+      expect(fns[0]).toMatchObject({ id: "customer-setup", href: "/dashboard/start/buyer" });
+      expect(fns.map((f) => f.id)).not.toContain("area-buyer");
+    }
+    expect(ids(CUSTOMER, "contractors")).not.toContain("customer-setup");
+  });
+
   it("keeps operator routes private and offers each addressed function once per goal", () => {
     for (const a of [WORKER, EMPLOYER, INSTITUTION, CUSTOMER]) {
       for (const g of signedInGoals(a)) {
