@@ -6,7 +6,8 @@
     "sameAsInterface": "Zelfde als de interface",
     "saved": "Opgeslagen.",
     "error": "De wijziging kon niet worden opgeslagen en is teruggedraaid. Probeer het opnieuw.",
-    "unavailable": "Deze instelling is nog niet beschikbaar — berichten volgen tot die tijd de interfacetaal."
+    "unavailable": "Deze instelling is nog niet beschikbaar — berichten volgen tot die tijd de interfacetaal.",
+    "readError": "Uw opgeslagen keuze kon niet worden gelezen. Laad de pagina opnieuw om deze te wijzigen."
   },
   "companyModel": {
     "today": {

@@ -6,7 +6,8 @@
     "sameAsInterface": "Wie die Oberfläche",
     "saved": "Gespeichert.",
     "error": "Die Änderung konnte nicht gespeichert werden und wurde zurückgesetzt. Bitte erneut versuchen.",
-    "unavailable": "Diese Einstellung ist noch nicht verfügbar — bis dahin folgen Nachrichten der Oberflächensprache."
+    "unavailable": "Diese Einstellung ist noch nicht verfügbar — bis dahin folgen Nachrichten der Oberflächensprache.",
+    "readError": "Ihre gespeicherte Auswahl konnte nicht gelesen werden. Laden Sie die Seite neu, um sie zu ändern."
   },
   "companyModel": {
     "today": {

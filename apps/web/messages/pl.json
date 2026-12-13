@@ -6,7 +6,8 @@
     "sameAsInterface": "Taki sam jak interfejs",
     "saved": "Zapisano.",
     "error": "Nie udało się zapisać zmiany i została cofnięta. Spróbuj ponownie.",
-    "unavailable": "To ustawienie nie jest jeszcze dostępne — do tego czasu wiadomości są w języku interfejsu."
+    "unavailable": "To ustawienie nie jest jeszcze dostępne — do tego czasu wiadomości są w języku interfejsu.",
+    "readError": "Nie udało się odczytać zapisanego wyboru. Odśwież stronę, aby go zmienić."
   },
   "companyModel": {
     "today": {

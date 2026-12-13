@@ -6,7 +6,8 @@
     "sameAsInterface": "Tokia pati kaip sąsajos",
     "saved": "Išsaugota.",
     "error": "Pakeitimo nepavyko išsaugoti, jis atšauktas. Bandykite dar kartą.",
-    "unavailable": "Šis nustatymas dar neveikia — kol kas žinutės rodomos sąsajos kalba."
+    "unavailable": "Šis nustatymas dar neveikia — kol kas žinutės rodomos sąsajos kalba.",
+    "readError": "Nepavyko nuskaityti išsaugoto pasirinkimo. Perkraukite puslapį, kad galėtumėte jį pakeisti."
   },
   "companyModel": {
     "today": {
