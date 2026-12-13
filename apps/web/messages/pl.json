@@ -2410,11 +2410,11 @@
         "inviteDescription": "Konto nie jest tworzone automatycznie — zaproszona osoba rejestruje się lub loguje sama. Rzeczywiste wysyłanie e-maili nie jest jeszcze włączone.",
         "operations": {
           "columnHeading": "Rola i dziennik",
-          "setupNote": "Role operacyjne nie są jeszcze przypisane. Przegląd dziennika pracy zostanie włączony dopiero po bezpiecznej konfiguracji.",
+          "setupNote": "Role operacyjne nie są jeszcze przypisane. Rolę i przegląd dziennika pracy ustawiają Państwo dla każdej osoby w sekcji „Rola i dziennik”.",
           "nextActionLabels": {
             "assign_role": "Dalej: proszę przypisać rolę operacyjną (wymagana konfiguracja)",
             "await_role_enablement": "Dalej: rola zostanie włączona później",
-            "enable_review": "Dalej: przegląd zostanie włączony później (wymagana konfiguracja)",
+            "enable_review": "Dalej: włączyć przegląd dziennika pracy",
             "review_entries": "Dalej: proszę przejrzeć wpisy w dzienniku pracy",
             "link_worker": "Dalej: proszę połączyć pracownika"
           },
@@ -2494,8 +2494,8 @@
           }
         },
         "coordinationHeading": "Koordynacja ról",
-        "coordinationBody": "Obecnie każda połączona osoba jest pracownikiem. Przypisywanie ról brygadzisty, majstra czy kierownika oraz koordynacja zespołów nie są jeszcze włączone.",
-        "coordinationNextAction": "Mogą Państwo zaprosić pracowników poniżej. Przypisywanie ról zostanie dodane później.",
+        "coordinationBody": "Role brygadzisty, majstra i kierownika nie są jeszcze włączone. Zespoły tworzą Państwo na tej stronie.",
+        "coordinationNextAction": "Mogą Państwo zaprosić pracowników poniżej i przypisać każdemu rolę operacyjną.",
         "inviteEmailLabel": "Adres e-mail",
         "inviteEmailPlaceholder": "np. jan@example.com",
         "inviteNoteLabel": "Notatka dla zaproszonej osoby (opcjonalnie)",
@@ -6953,7 +6953,7 @@
       "emptyTeam": "Ten projekt nie ma jeszcze zespołu — proszę rozpocząć dobór i wprowadzić pierwsze osoby na plac.",
       "emptyTeamCta": "Rozpocznij dobór",
       "positionsTitle": "Brakujące stanowiska",
-      "positionsEmpty": "Potrzeby dotyczące stanowisk nie są jeszcze dostępne. Gdy będą, zobaczą Państwo tutaj, kogo brakuje.",
+      "positionsEmpty": "Brakujące w projekcie osoby proszę opisać jako zapotrzebowanie; agencje i podwykonawcy mogą przesłać na nie oferty.",
       "openOps": "Otwórz zarządzanie projektem",
       "gallery": {
         "title": "Galeria pracy",

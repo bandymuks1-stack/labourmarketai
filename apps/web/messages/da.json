@@ -2410,11 +2410,11 @@
         "inviteDescription": "Der oprettes ingen konto automatisk — den inviterede person tilmelder sig eller logger selv ind. Rigtig afsendelse af e-mails er endnu ikke aktiveret.",
         "operations": {
           "columnHeading": "Rolle og journal",
-          "setupNote": "Operationelle roller er endnu ikke tildelt. Gennemgang af arbejdsjournalen aktiveres først efter en sikker opsætning.",
+          "setupNote": "Operationelle roller er endnu ikke tildelt. Indstil hver persons rolle og gennemgang af arbejdsjournalen under „Rolle og journal“.",
           "nextActionLabels": {
             "assign_role": "Næste: tildel en driftsrolle (opsætning påkrævet)",
             "await_role_enablement": "Næste: rollen aktiveres senere",
-            "enable_review": "Næste: gennemgang aktiveres senere (opsætning påkrævet)",
+            "enable_review": "Næste: slå gennemgang af arbejdsjournalen til",
             "review_entries": "Næste: gennemgå arbejdsposter",
             "link_worker": "Næste: tilknyt en arbejdstager"
           },
@@ -2494,8 +2494,8 @@
           }
         },
         "coordinationHeading": "Rollekoordinering",
-        "coordinationBody": "Lige nu er alle tilknyttede personer arbejdstagere. Tildeling af roller som formand, sjakbejs eller leder og koordinering af teams er ikke aktiveret endnu.",
-        "coordinationNextAction": "Du kan invitere arbejdstagere nedenfor. Rolletildeling tilføjes senere.",
+        "coordinationBody": "Roller som formand, sjakbejs og leder er ikke aktiveret endnu. Teams sammensættes på denne side.",
+        "coordinationNextAction": "Invitér arbejdstagere nedenfor, og giv hver af dem en operationel rolle.",
         "inviteEmailLabel": "E-mailadresse",
         "inviteEmailPlaceholder": "f.eks. john@example.com",
         "inviteNoteLabel": "Besked til den inviterede (valgfrit)",
@@ -6492,7 +6492,7 @@
       "emptyTeam": "Dette projekt har endnu intet hold — start draften og få de første folk på banen.",
       "emptyTeamCta": "Start draften",
       "positionsTitle": "Manglende positioner",
-      "positionsEmpty": "Positionsbehov er ikke tilgængelige endnu. Når de er, kan du her se, hvilke folk der mangler.",
+      "positionsEmpty": "Beskriv de personer, projektet mangler, som et behov; bureauer og underleverandører kan sende tilbud på det.",
       "openOps": "Åbn management-arenaen",
       "gallery": {
         "title": "Arbejdsgalleri",

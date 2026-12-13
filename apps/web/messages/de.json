@@ -2410,11 +2410,11 @@
         "inviteDescription": "Es wird kein Konto automatisch erstellt — die eingeladene Person registriert sich selbst oder meldet sich an. Echter E-Mail-Versand ist noch nicht aktiviert.",
         "operations": {
           "columnHeading": "Rolle und Journal",
-          "setupNote": "Betriebsrollen sind noch nicht zugewiesen. Die Arbeitsjournal-Prüfung wird erst nach sicherer Einrichtung aktiviert.",
+          "setupNote": "Betriebsrollen sind noch nicht zugewiesen. Rolle und Arbeitsjournal-Prüfung legen Sie bei jeder Person unter „Rolle und Journal“ fest.",
           "nextActionLabels": {
             "assign_role": "Weiter: Betriebsrolle zuweisen (Einrichtung erforderlich)",
             "await_role_enablement": "Weiter: Rolle wird später aktiviert",
-            "enable_review": "Weiter: Prüfung wird später aktiviert (Einrichtung erforderlich)",
+            "enable_review": "Weiter: Arbeitsjournal-Prüfung einschalten",
             "review_entries": "Weiter: Arbeitseinträge prüfen",
             "link_worker": "Weiter: Arbeitskraft verknüpfen"
           },
@@ -2494,8 +2494,8 @@
           }
         },
         "coordinationHeading": "Rollenkoordination",
-        "coordinationBody": "Derzeit ist jede verknüpfte Person eine Arbeitskraft. Die Zuweisung von Polier-, Brigadier- oder Manager-Rollen und die Koordination von Teams ist noch nicht aktiviert.",
-        "coordinationNextAction": "Sie können unten Arbeitskräfte einladen. Die Rollenzuweisung wird später hinzugefügt.",
+        "coordinationBody": "Polier-, Brigadier- und Manager-Rollen sind noch nicht aktiviert. Teams stellen Sie auf dieser Seite zusammen.",
+        "coordinationNextAction": "Laden Sie unten Arbeitskräfte ein und weisen Sie jeder eine Betriebsrolle zu.",
         "inviteEmailLabel": "E-Mail-Adresse",
         "inviteEmailPlaceholder": "z. B. john@example.com",
         "inviteNoteLabel": "Notiz an die eingeladene Person (optional)",
@@ -6953,7 +6953,7 @@
       "emptyTeam": "Dieses Projekt hat noch kein Team — starten Sie den Draft und holen Sie die ersten Leute aufs Feld.",
       "emptyTeamCta": "Draft starten",
       "positionsTitle": "Fehlende Positionen",
-      "positionsEmpty": "Der Positionsbedarf ist noch nicht verfügbar. Sobald er es ist, sehen Sie hier, welche Leute fehlen.",
+      "positionsEmpty": "Beschreiben Sie die Personen, die diesem Projekt fehlen, als Bedarf; Agenturen und Subunternehmer können darauf Angebote senden.",
       "openOps": "Management-Arena öffnen",
       "gallery": {
         "title": "Arbeitsgalerie",
