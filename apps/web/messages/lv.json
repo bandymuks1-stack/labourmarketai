@@ -398,6 +398,7 @@
         "event_weekly_digest": "Jūsu nedēļas darba un iespēju kopsavilkums ir gatavs",
         "event_saved_search_match": "Saglabātajā meklējumā ir jauni rezultāti",
         "event_job_alert": "Parādījies jauns darbs, kas atbilst jūsu kritērijiem",
+        "event_invitation_accepted": "Kāds pieņēma jūsu ielūgumu",
         "event_message_received": "Jums ir jauna ziņa",
         "event_journal_review_decided": "Jūsu darba žurnāla ieraksts ir pārskatīts",
         "event_journal_review_decided_approved": "Jūsu darba žurnāla ieraksts ir apstiprināts",

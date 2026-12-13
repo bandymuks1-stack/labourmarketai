@@ -398,6 +398,7 @@
         "event_weekly_digest": "Din ukentlige oversikt over arbeid og muligheter er klar",
         "event_saved_search_match": "Et lagret søk har nye resultater",
         "event_job_alert": "Det er en ny jobb som passer til det du ser etter",
+        "event_invitation_accepted": "Noen har godtatt invitasjonen din",
         "event_message_received": "Du har en ny melding",
         "event_journal_review_decided": "Journalinnlegget ditt er gjennomgått",
         "event_journal_review_decided_approved": "Journalinnlegget ditt er bekreftet",
