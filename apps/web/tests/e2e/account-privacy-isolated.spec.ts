@@ -156,12 +156,8 @@ test("L2-4. a failed read: the error keeps the shell, and an unread history is n
     const after = sql<{ acl: string | null }>(
       `select relacl::text as acl from pg_class where oid = 'public.profile_roles'::regclass`,
     )[0]?.acl ?? null;
-    if (after !== tableAcl) {
-      sqlExec(
-        `update pg_catalog.pg_class set relacl = ${tableAcl === null ? "null" : `${lit(tableAcl)}::aclitem[]`}
-          where oid = 'public.profile_roles'::regclass`,
-      );
-    }
+    // The local `postgres` role cannot write the catalog: the grant is restored by GRANT and checked.
+    expect(after, "the profile_roles grant is restored exactly").toBe(tableAcl);
   }
   await page.goto(`${BASE}/en/dashboard/account`);
   await expect(page.getByTestId("account-security")).toBeVisible({ timeout: 60_000 });
@@ -169,7 +165,7 @@ test("L2-4. a failed read: the error keeps the shell, and an unread history is n
   const fnAcl = sql<{ acl: string | null }>(
     `select proacl::text as acl from pg_proc where oid = 'public.my_privacy_consent_history()'::regprocedure`,
   )[0]?.acl ?? null;
-  sqlExec(`revoke execute on function public.my_privacy_consent_history() from public, anon, authenticated;`);
+  sqlExec(`revoke execute on function public.my_privacy_consent_history() from authenticated;`);
   try {
     await page.goto(`${BASE}/en/dashboard/privacy#history`);
     const history = page.getByTestId("privacy-history");
@@ -177,10 +173,11 @@ test("L2-4. a failed read: the error keeps the shell, and an unread history is n
     await expect(history.getByTestId("history-unavailable")).toBeVisible({ timeout: 30_000 });
     await expect(history.getByTestId("history-empty"), "a failed read never reads as empty").toHaveCount(0);
   } finally {
-    sqlExec(
-      `update pg_catalog.pg_proc set proacl = ${fnAcl === null ? "null" : `${lit(fnAcl)}::aclitem[]`}
-        where oid = 'public.my_privacy_consent_history()'::regprocedure`,
-    );
+    sqlExec(`grant execute on function public.my_privacy_consent_history() to authenticated;`);
+    const restored = sql<{ acl: string | null }>(
+      `select proacl::text as acl from pg_proc where oid = 'public.my_privacy_consent_history()'::regprocedure`,
+    )[0]?.acl ?? null;
+    expect(restored, "the history function grant is restored exactly").toBe(fnAcl);
   }
   await page.reload();
   await expect(page.getByTestId("privacy-history").getByTestId("history-unavailable")).toHaveCount(0, { timeout: 30_000 });
