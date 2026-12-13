@@ -3718,11 +3718,11 @@
   },
   "profileIdentityNotice": {
     "title": "Dies ist Ihr Personenprofil",
-    "bodySectionsEmpty": "Ihr Konto hat derzeit nur eine Organisationsidentität — die Personenidentität wurde nicht hinzugefügt. Die Personenbereiche unten (Lebenslauf, Verfügbarkeit und Arbeitspräferenzen, Sprachen, Ausbildung, Erfolge, Vertrauenssignale) gehören zu dieser Seite, sind aber leer, weil es noch keine Personendaten gibt. Es wird nichts automatisch ausgefüllt.",
-    "bodySectionsHidden": "Ihr Konto hat derzeit nur eine Organisationsidentität — eine Personenidentität existiert noch nicht. Personenbereiche (Lebenslauf, Verfügbarkeit und Arbeitspräferenzen, Sprachen, Ausbildung, Erfolge, Vertrauenssignale) werden nicht angezeigt, weil es keine Personendaten gibt. Nichts ist versehentlich verborgen und nichts ist verloren gegangen.",
+    "bodySectionsEmpty": "Diese Seite gehört Ihnen, unabhängig von der Rolle Ihres Kontos. Ihr eigenes Arbeitsjournal und Ihren Lebenslauf können Sie führen, ohne die Arbeitnehmerrolle hinzuzufügen. Noch nicht ausgefüllte Bereiche bleiben leer. Arbeitgeber, die Personal suchen, finden Ihr Profil nur, wenn Sie das selbst einschalten.",
+    "bodySectionsHidden": "Diese Seite gehört Ihnen, unabhängig von der Rolle Ihres Kontos. Ihr persönlicher Datensatz konnte jedoch nicht geöffnet werden, daher werden Arbeitsjournal und Lebenslauf derzeit nicht angezeigt. Versuchen Sie es später erneut oder schreiben Sie dem Support, wenn sich nichts ändert.",
     "companyProfileHint": "Die Angaben Ihrer Organisation finden Sie im Unternehmensprofil.",
     "companyProfileLink": "Unternehmensprofil öffnen",
-    "addIdentityHint": "Um auch als Person zu arbeiten, fügen Sie die Personenidentität im Rollenwechsler oben auf der Seite hinzu. Es wird nichts automatisch angelegt oder ausgefüllt."
+    "addIdentityHint": "Fügen Sie die Arbeitnehmerrolle nur hinzu, wenn Sie hier auch Arbeit suchen möchten. Das geht im Rollenwechsler oben auf der Seite."
   },
   "skillGroups": {
     "profession": "Beruf / Arbeitsrichtung",
@@ -4413,6 +4413,10 @@
       "request_new": "Neuen Link anfordern",
       "error_password_mismatch": "Die Passwörter stimmen nicht überein.",
       "error_generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es gleich erneut."
+    },
+    "confirm": {
+      "headline": "Bestätigen Sie, dass Sie es sind",
+      "submit_label": "Weiter"
     },
     "callback": {
       "verifying": "Ihr Anmeldelink wird überprüft...",
@@ -8886,7 +8890,7 @@
     "proofRole": "Bestätigt von (Rolle)",
     "proofEmpty": "Noch keine bestätigten Einträge.",
     "generatedAt": "Erstellt",
-    "notWorker": "Der Lebenslauf-Export ist für Arbeitskraft-Profile verfügbar — er wird aus dem Arbeitsjournal und bestätigten Fähigkeiten erstellt.",
+    "notWorker": "Ihr persönlicher Datensatz konnte nicht geöffnet werden, daher kann der Lebenslauf derzeit nicht angezeigt werden. Versuchen Sie es später erneut oder schreiben Sie dem Support, wenn sich nichts ändert.",
     "unavailable": "Ihr Lebenslauf konnte gerade nicht gelesen werden. Versuchen Sie es gleich noch einmal.",
     "summaryTitle": "Berufliches Profil",
     "facts": {
@@ -9810,6 +9814,7 @@
       "findAnother": "Andere Arbeitskraft finden",
       "proposeAgain": "Erneut mit neuen Terminen vorschlagen",
       "needClosed": "Der Arbeitgeber hat diesen Bedarf geschlossen, daher kann der Vorschlag nicht mehr angenommen werden. Ablehnen ist weiterhin möglich.",
+      "interestWithdrawn": "Sie haben Ihr Interesse an diesem Bedarf zurückgezogen, daher kann dieser Vorschlag jetzt nicht angenommen werden. Zeigen Sie erneut Interesse am Bedarf, um ihn anzunehmen, oder lehnen Sie ihn ab.",
       "planning": "Im Kalender ansehen"
     },
     "connections": {
@@ -11842,6 +11847,7 @@
       "withdrawGrant": "Kontaktdaten zurückziehen",
       "withdrawGrantNote": "Sie können dies jederzeit zurückziehen. Das Unternehmen verliert dann den Zugriff auf die geteilten Daten; was es bereits gelesen hat, bleibt gelesen.",
       "withdrawnNote": "Zurückgezogen. Dieses Unternehmen hat keinen Zugriff mehr auf Ihre Kontaktdaten.",
+      "interestWithdrawn": "Sie haben Ihr Interesse an diesem Bedarf zurückgezogen, daher kann dies jetzt nicht angenommen werden. Zeigen Sie zuerst erneut Interesse am Bedarf.",
       "grantedNote": "Erlaubt. Diese Erlaubnis steht unten in Ihrer Einwilligungshistorie.",
       "declinedNote": "Abgelehnt. Es wurde nichts weitergegeben.",
       "error": "Ihre Antwort konnte nicht gespeichert werden. Bitte erneut versuchen.",
@@ -13337,7 +13343,7 @@
       "assignToProject": "Einem Projekt zuweisen"
     },
     "recheck": {
-      "withdrew": "Diese Person hat sich von diesem Bedarf zurückgezogen. Es wurde nichts gesendet.",
+      "notAvailable": "Diese Person ist für diesen Bedarf nicht verfügbar. Es wurde nichts gesendet oder geändert.",
       "interestUnread": "Gemeldetes Interesse konnte gerade nicht gelesen werden, daher wurde nichts gesendet. Versuchen Sie es gleich noch einmal."
     }
   },
@@ -15292,7 +15298,7 @@
       "cvStateSubstantive": "Sie haben bereits einen Lebenslauf. Berufserfahrung: {work}. Fähigkeiten: {skills}, davon bestätigt: {confirmed}. Bestätigte Arbeitsnachweise: {proof}. Es wurde nichts hochgeladen und nichts geändert — öffnen und ansehen.",
       "cvStateStarted": "Ihr Lebenslauf wurde begonnen, enthält aber noch keine Berufserfahrung und keine bestätigte Arbeit. Derzeit enthält er: Fähigkeiten {skills}, Ausbildungen {education}, Zertifikate {certificates}, Sprachen {languages}.",
       "cvStateEmpty": "Sie haben noch keinen Lebenslauf — der Eintrag ist leer. Ich kann ihn aus einer vorhandenen Datei oder aus Ihrem Profil erstellen.",
-      "cvStateNotWorker": "Es gibt noch keinen persönlichen Arbeitseintrag, daher ist kein Lebenslauf vorhanden. Er entsteht, sobald Sie Ihren persönlichen Bereich starten.",
+      "cvStateNotWorker": "Ihr persönlicher Datensatz konnte nicht geöffnet werden, daher kann der Lebenslauf derzeit nicht angezeigt werden. Versuchen Sie es später erneut oder schreiben Sie dem Support, wenn sich nichts ändert.",
       "cvStateUnreadable": "Ihr Lebenslauf konnte gerade nicht gelesen werden — das ist ein Fehler auf unserer Seite, kein leerer Lebenslauf. Es wurde nichts geändert. Bitte gleich noch einmal versuchen.",
       "capIntroPerson": "Das ist Ihr eigener Bereich. Am nützlichsten ist gerade:",
       "capIntroEmployer": "Sie arbeiten als Arbeitgeber. Am nützlichsten ist gerade:",
@@ -15556,7 +15562,7 @@
       "loading": "Wird geladen…",
       "noContext": "Um Arbeitszeit zu erfassen, brauchen Sie zuerst einen Arbeitskontext (Organisation oder Projekt). Richten Sie einen ein und kommen Sie zurück.",
       "noContextCta": "Arbeitskontext einrichten",
-      "noWorker": "Kein Arbeitnehmerprofil gefunden. Aktivieren Sie die Arbeitnehmerrolle in den Kontoeinstellungen.",
+      "noWorker": "Ihr persönlicher Datensatz konnte nicht geöffnet werden, daher kann derzeit keine Arbeit erfasst werden. Versuchen Sie es später erneut oder schreiben Sie dem Support, wenn sich nichts ändert.",
       "notAuthed": "Sitzung beendet. Bitte melden Sie sich erneut an.",
       "labelDate": "Datum",
       "labelTime": "Zeit",
@@ -18007,6 +18013,14 @@
       "not_found": "Nicht gefunden.",
       "limit_reached": "Hier steht bereits zu viel.",
       "error": "Etwas ist schiefgelaufen. Es wurde nichts gespeichert."
+    },
+    "skills": {
+      "supports": "Fähigkeit, die dieser Kurs unterstützt: {skills}",
+      "note": "Ein Vorschlag aus einem abgeschlossenen Kurs, keine bestätigte Fähigkeit. Sie entscheiden, ob Sie sie hinzufügen.",
+      "managerNote": "Ein Vorschlag aus einem abgeschlossenen Kurs, keine bestätigte Fähigkeit.",
+      "openMine": "Meine Fähigkeiten öffnen",
+      "choose": "Fähigkeit, die dieser Kurs unterstützt",
+      "link": "Fähigkeit verknüpfen"
     }
   },
   "developmentReviews": {
@@ -20199,6 +20213,7 @@
       "already_withdrawn": "Dieses Angebot war bereits zurückgezogen."
     },
     "refusal": {
+      "crew_not_available": "Diese Kolonne ist für diesen Bedarf nicht verfügbar. Es wurde nichts geändert.",
       "not_authed": "Bitte melden Sie sich erneut an.",
       "not_authorized": "Das dürfen Sie für dieses Team oder diesen Bedarf nicht tun.",
       "demand_not_offerable": "Für diesen Bedarf kann kein Team angeboten werden (geschlossen, kein Personalbedarf oder Ihr eigener).",
@@ -20246,7 +20261,8 @@
       "not_an_agency_offer": "Nur das Angebot einer Personalagentur kann Kandidaten nennen.",
       "worker_declined": "Diese Person hat gebeten, für diesen Bedarf nicht vorgeschlagen zu werden.",
       "not_need_owner": "Nur die Person, die diesen Bedarf veröffentlicht hat, kann einen Kandidaten wählen.",
-      "placement_term_not_accepted": "Um diesen Kandidaten anzunehmen, akzeptieren Sie zuerst die Vermittlungsgebühr der Agentur."
+      "placement_term_not_accepted": "Um diesen Kandidaten anzunehmen, akzeptieren Sie zuerst die Vermittlungsgebühr der Agentur.",
+      "agency_not_yours": "Dieses Unternehmen ist nicht Ihre Agentur."
     },
     "received": {
       "title": "Für diesen Bedarf angebotene Teams",
@@ -20439,6 +20455,16 @@
       "add": "Diese Person vorschlagen",
       "added": "Kandidat vorgeschlagen.",
       "unavailable": "Nicht mehr verfügbar: nicht in Ihrem Bestand oder nicht für Unternehmen sichtbar"
+    },
+    "agencyChoice": {
+      "heading": "Welche Agenturen Sie vorschlagen dürfen",
+      "intro": "Sie entscheiden, ob eine Agentur Sie Unternehmen vorschlagen darf. Wenn Sie es untersagen, kann die Agentur Sie nicht mehr vorschlagen, bis Sie es wieder erlauben. Bereits gemachte Vorschläge und Buchungen bleiben, wie sie sind.",
+      "allowed": "darf Sie vorschlagen",
+      "forbidden": "darf Sie nicht vorschlagen",
+      "forbid": "Mich nicht vorschlagen",
+      "allow": "Wieder erlauben",
+      "savedForbidden": "Diese Agentur kann Sie nicht mehr vorschlagen.",
+      "savedAllowed": "Diese Agentur darf Sie wieder vorschlagen."
     }
   },
   "teamAssignment": {

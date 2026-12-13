@@ -18,6 +18,7 @@ import {
   offerToTeamMatchInput,
   summarizeTeamMatch,
   type OfferMatchView,
+  crewRefusalOf,
   offerRefusalOf,
   parseHandOffResult,
   parseOfferResult,
@@ -28,6 +29,8 @@ import {
   parseOfferProgress,
   parseOfferCandidate,
   parseMyOfferCandidacy,
+  parseMyAgencyProposalChoice,
+  type MyAgencyProposalChoice,
   type MyOfferCandidacy,
   type OfferCandidate,
   type OfferProgress,
@@ -206,7 +209,7 @@ export async function nameOfferUnit(
     p_offer_id: offerId,
     p_unit_team_org_id: unitTeamOrgId,
   });
-  if (error) return { status: offerRefusalOf(error) };
+  if (error) return { status: crewRefusalOf(error) };
   const d = data as { outcome?: unknown; confirmations_cleared?: unknown } | null;
   const outcome = d?.outcome;
   // Both confirmations are gone: the other side must hear it has to confirm again.
@@ -324,7 +327,7 @@ export async function offerTeamToDemand(input: {
     p_request_id: input.requestId,
     p_note: input.note ?? null,
   });
-  if (error) return { status: offerRefusalOf(error) };
+  if (error) return { status: crewRefusalOf(error) };
   const parsed = parseOfferResult(data);
   if (!parsed) return { status: "error" };
   // The demand owner hears of a NEW offer, after the write (an existing open
@@ -466,6 +469,26 @@ export function listOfferCandidates(offerId: string): Promise<ReadResult<OfferCa
 /** The worker: every time an agency proposed them (their notice; never the client). */
 export function listMyOfferCandidacies(): Promise<ReadResult<MyOfferCandidacy>> {
   return readRows("list_my_offer_candidacies_v1", {}, parseMyOfferCandidacy);
+}
+
+/** The worker: their agencies and whether each may propose them (OI-198). */
+export function listMyAgencyProposalChoices(): Promise<ReadResult<MyAgencyProposalChoice>> {
+  return readRows("list_my_agency_proposal_choices_v1", {}, parseMyAgencyProposalChoice);
+}
+
+/** The worker forbids one agency to propose them, or allows it again. */
+export async function setMyAgencyProposalChoice(
+  agencyCompanyId: string,
+  forbidden: boolean,
+): Promise<TeamOfferWriteResult<{ forbidden: boolean }>> {
+  const ctx = await authed();
+  if (!ctx) return { status: "not_authed" };
+  const { data, error } = await asAny(ctx.supabase).rpc("set_my_agency_proposal_choice_v1", {
+    p_agency_company_id: agencyCompanyId,
+    p_forbidden: forbidden,
+  });
+  if (error) return { status: offerRefusalOf(error) };
+  return data === "forbidden" || data === "allowed" ? { status: "ok", forbidden: data === "forbidden" } : { status: "error" };
 }
 
 /** The agency attaches one worker of its own active roster to its company offer. */

@@ -3718,11 +3718,11 @@
   },
   "profileIdentityNotice": {
     "title": "Det här är din personprofil",
-    "bodySectionsEmpty": "Ditt konto har för närvarande bara en organisationsidentitet – personidentiteten har inte lagts till. Personavsnitten nedan (CV, tillgänglighet och arbetspreferenser, språk, utbildning, prestationer, förtroendesignaler) hör till den här sidan men är tomma, eftersom det ännu inte finns några personuppgifter. Inget fylls i automatiskt.",
-    "bodySectionsHidden": "Ditt konto har för närvarande bara en organisationsidentitet – någon personidentitet finns inte ännu. Personavsnitt (CV, tillgänglighet och arbetspreferenser, språk, utbildning, prestationer, förtroendesignaler) visas inte eftersom det inte finns några personuppgifter att visa. Inget är dolt av misstag och inget har gått förlorat.",
+    "bodySectionsEmpty": "Den här sidan är din oavsett vilken roll kontot har. Du kan ha en egen arbetsjournal och ett eget CV utan att lägga till arbetstagarrollen. Avsnitt som du inte har fyllt i förblir tomma. Arbetsgivare som söker folk hittar inte din profil om du inte själv slår på det.",
+    "bodySectionsHidden": "Den här sidan är din oavsett vilken roll kontot har, men dina personliga uppgifter kunde inte öppnas. Därför visas inte arbetsjournalen och CV:t just nu. Försök igen senare eller skriv till supporten om inget ändras.",
     "companyProfileHint": "Din organisations uppgifter finns i företagsprofilen.",
     "companyProfileLink": "Öppna företagsprofilen",
-    "addIdentityHint": "Om du även vill arbeta som person lägger du till personidentiteten i rollväljaren högst upp på sidan. Inget skapas eller fylls i automatiskt åt dig."
+    "addIdentityHint": "Lägg till arbetstagarrollen bara om du också vill söka arbete här. Det gör du i rollväljaren högst upp på sidan."
   },
   "skillGroups": {
     "profession": "Yrke/arbetsinriktning",
@@ -4413,6 +4413,10 @@
       "request_new": "Begär en ny länk",
       "error_password_mismatch": "Lösenorden stämmer inte överens.",
       "error_generic": "Något gick fel. Försök igen om en stund."
+    },
+    "confirm": {
+      "headline": "Bekräfta att det är du",
+      "submit_label": "Fortsätt"
     },
     "callback": {
       "verifying": "Verifierar din inloggningslänk...",
@@ -8886,7 +8890,7 @@
     "proofRole": "Postens koppling",
     "proofEmpty": "Inga kopplade poster ännu.",
     "generatedAt": "Genererad",
-    "notWorker": "CV-export är tillgänglig för arbetstagarprofiler.",
+    "notWorker": "Dina personliga uppgifter kunde inte öppnas, så CV:t kan inte visas just nu. Försök igen senare eller skriv till supporten om inget ändras.",
     "unavailable": "Ditt cv kunde inte läsas just nu. Försök igen om en stund.",
     "summaryTitle": "Yrkesmässig sammanfattning",
     "facts": {
@@ -9810,7 +9814,8 @@
       "findAnother": "Hitta en annan arbetstagare",
       "proposeAgain": "Föreslå igen med nya datum",
       "planning": "Visa i kalendern",
-      "needClosed": "Arbetsgivaren har stängt detta behov, så förslaget kan inte längre accepteras. Du kan fortfarande tacka nej."
+      "needClosed": "Arbetsgivaren har stängt detta behov, så förslaget kan inte längre accepteras. Du kan fortfarande tacka nej.",
+      "interestWithdrawn": "Du har dragit tillbaka ditt intresse för det här behovet, så förslaget kan inte accepteras nu. Visa intresse för behovet igen för att acceptera det, eller avböj det."
     },
     "connections": {
       "title": "Kalenderkopplingar",
@@ -11842,6 +11847,7 @@
       "withdrawGrant": "Återkalla kontaktuppgifter",
       "withdrawGrantNote": "Du kan återkalla detta när som helst. Företaget förlorar då åtkomsten till de uppgifter du delade; det som redan har lästs blir inte oläst.",
       "withdrawnNote": "Återkallat. Det här företaget har inte längre åtkomst till dina kontaktuppgifter.",
+      "interestWithdrawn": "Du har dragit tillbaka ditt intresse för det här behovet, så detta kan inte accepteras nu. Visa först intresse för behovet igen.",
       "grantedNote": "Tillåtet. Den här behörigheten registreras i din samtyckeshistorik nedan.",
       "declinedNote": "Avböjt. Inget delades.",
       "error": "Det gick inte att spara ditt svar. Försök igen.",
@@ -13337,7 +13343,7 @@
       "assignToProject": "Tilldela till ett projekt"
     },
     "recheck": {
-      "withdrew": "Den här personen har dragit sig ur det här behovet. Inget skickades.",
+      "notAvailable": "Den här personen är inte tillgänglig för det här behovet. Inget skickades eller ändrades.",
       "interestUnread": "Uppräckta händer kunde inte läsas just nu, så inget skickades. Försök igen om en stund."
     }
   },
@@ -15292,7 +15298,7 @@
       "cvStateSubstantive": "Du har redan ett CV. Arbetshistorik: {work}. Färdigheter: {skills}, varav {confirmed} bekräftade. Bekräftade arbetsposter: {proof}. Inget har laddats upp och inget har ändrats – öppna och titta.",
       "cvStateStarted": "Ditt CV är påbörjat, men det innehåller ingen arbetshistorik och inget bekräftat arbete ännu. Just nu innehåller det: färdigheter {skills}, utbildning {education}, certifikat {certificates}, språk {languages}.",
       "cvStateEmpty": "Du har inget CV ännu – posten är tom. Jag kan bygga det utifrån en fil du redan har, eller utifrån din profil.",
-      "cvStateNotWorker": "Du har ingen personlig arbetspost ännu, så det finns inget CV att visa. Det skapas när du startar ditt personliga utrymme.",
+      "cvStateNotWorker": "Dina personliga uppgifter kunde inte öppnas, så CV:t kan inte visas just nu. Försök igen senare eller skriv till supporten om inget ändras.",
       "cvStateUnreadable": "Jag kunde inte läsa ditt CV just nu – det är ett fel hos oss, inte ett tomt CV. Inget har ändrats. Försök igen om en stund.",
       "capIntroPerson": "Det här är ditt eget utrymme. Det mest användbara du kan göra just nu:",
       "capIntroEmployer": "Du arbetar som arbetsgivare. Det mest användbara du kan göra just nu:",
@@ -15556,7 +15562,7 @@
       "loading": "Laddar…",
       "noContext": "För att registrera arbetstid behöver du först ett arbetssammanhang (en organisation eller ett projekt). Skapa ett och kom tillbaka.",
       "noContextCta": "Skapa ett arbetssammanhang",
-      "noWorker": "Ingen arbetstagarprofil hittades. Aktivera arbetstagarrollen i kontoinställningarna.",
+      "noWorker": "Dina personliga uppgifter kunde inte öppnas, så arbete kan inte registreras just nu. Försök igen senare eller skriv till supporten om inget ändras.",
       "notAuthed": "Sessionen har avslutats. Logga in igen.",
       "labelDate": "Datum",
       "labelTime": "Tid",
@@ -18007,6 +18013,14 @@
       "not_found": "Hittades inte.",
       "limit_reached": "Det finns redan för mycket här.",
       "error": "Något gick fel. Inget sparades."
+    },
+    "skills": {
+      "supports": "Färdighet som kursen stöder: {skills}",
+      "note": "Ett förslag från en avslutad kurs, inte en bekräftad färdighet. Du bestämmer om den ska läggas till.",
+      "managerNote": "Ett förslag från en avslutad kurs, inte en bekräftad färdighet.",
+      "openMine": "Öppna mina färdigheter",
+      "choose": "Färdighet som kursen stöder",
+      "link": "Koppla färdighet"
     }
   },
   "developmentReviews": {
@@ -20199,6 +20213,7 @@
       "already_withdrawn": "Det här erbjudandet var redan återkallat."
     },
     "refusal": {
+      "crew_not_available": "Det här arbetslaget är inte tillgängligt för det här behovet. Inget ändrades.",
       "not_authed": "Logga in igen för att fortsätta.",
       "not_authorized": "Du kan inte göra detta för det här teamet eller behovet.",
       "demand_not_offerable": "Det här behovet kan inte ta emot ett teamerbjudande (det är stängt, inte ett behov av personer, eller ditt eget).",
@@ -20246,7 +20261,8 @@
       "not_an_agency_offer": "Endast en bemanningsbyrås erbjudande kan ange kandidater.",
       "worker_declined": "Personen har bett att inte föreslås för det här behovet.",
       "not_need_owner": "Bara den som publicerade behovet kan välja en kandidat.",
-      "placement_term_not_accepted": "Godta först bemanningsföretagets förmedlingsavgift för att acceptera den här kandidaten."
+      "placement_term_not_accepted": "Godta först bemanningsföretagets förmedlingsavgift för att acceptera den här kandidaten.",
+      "agency_not_yours": "Det företaget är inte ditt bemanningsföretag."
     },
     "received": {
       "title": "Team som erbjudits för det här behovet",
@@ -20439,6 +20455,16 @@
       "add": "Föreslå denna person",
       "added": "Kandidaten föreslagen.",
       "unavailable": "Inte längre tillgänglig: inte på er personlista eller inte synlig för företag"
+    },
+    "agencyChoice": {
+      "heading": "Vilka bemanningsföretag som får föreslå dig",
+      "intro": "Du bestämmer om ett bemanningsföretag får föreslå dig för företag. Om du förbjuder det kan företaget inte föreslå dig igen förrän du tillåter det. Förslag och bokningar som redan gjorts ligger kvar.",
+      "allowed": "får föreslå dig",
+      "forbidden": "får inte föreslå dig",
+      "forbid": "Föreslå mig inte",
+      "allow": "Tillåt igen",
+      "savedForbidden": "Det här företaget kan inte längre föreslå dig.",
+      "savedAllowed": "Det här företaget får föreslå dig igen."
     }
   },
   "teamAssignment": {

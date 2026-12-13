@@ -166,8 +166,8 @@ export default async function VerifiedCvPage({
   const generatedAt = formatUtcDate(new Date(), locale) ?? "";
 
   if (!result.ok) {
-    // Honest worker-only gate: the Verified CV is built from the worker's
-    // journal/skills chain; other roles have no such data to export.
+    // Never a role gate: every account has a personal record (0009 trigger),
+    // so whoever is signed in has a CV. This is the unreadable/missing state.
     return (
       <main className="cv-doc min-h-screen bg-ink-900 px-6 py-10 text-text-primary">
         <div className="mx-auto flex max-w-2xl flex-col gap-4">

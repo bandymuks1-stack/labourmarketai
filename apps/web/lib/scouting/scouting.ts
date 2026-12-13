@@ -29,8 +29,10 @@ import { freshnessDemotionRank } from "@/lib/scouting/profile-freshness";
 import {
   candidateActionability,
   isClosedNeedHistory,
+  isInterestWithdrawn,
   mayOfferEmployerActions,
 } from "@/lib/scouting/candidate-actionability";
+import { readCounterpartyInterest } from "@/lib/opportunities/need-interest";
 import { readStructuredDemandV2 } from "@/lib/demand/structured-demand-v2";
 import {
   withNeedCountryFacet,
@@ -201,7 +203,8 @@ export type ScoutResult =
       candidates: ScoutSafeCandidate[];
       /** worker_id → interest status for THIS demand (worker-initiated,
        *  internal-only signals; empty until the owner-gated interest table
-       *  is applied). Withdrawn signals are never shown. */
+       *  is applied). Standing hands only: a hand the worker lowered is
+       *  never in it, under any name. */
       interestByWorker: Record<string, string>;
       /** The facet allowlists derived from the visible (RLS-scoped, bounded)
        *  supply — the ONLY values the filter chips offer (Wagon 1). */
@@ -407,19 +410,21 @@ export async function runScoutingCore(
   const interestByWorker: Record<string, string> = {};
   const statesUnreadable: ScoutStateRead[] = [];
   try {
-    const { data: ints, error: intsError } = await asAny(supabase)
-      .from("demand_interest_signals")
-      .select("worker_id, status")
-      .eq("request_id", requestId);
-    if (stateReadFailed(intsError)) statesUnreadable.push("interest");
-    for (const r of (ints ?? []) as { worker_id: string; status: string }[]) {
-      // WITHDRAWN IS KEPT, not dropped (owner ruling 2026-09-22). Filtering
-      // it out here turned "this person withdrew from your opportunity" into
-      // "this person never answered" — the same screen, two opposite facts.
-      // `candidateActionability` needs to SEE the withdrawal to refuse the
-      // proposal; the display map below still hides it from the interest
-      // chip, which is a presentation choice, not a loss of the fact.
-      interestByWorker[r.worker_id] = r.status;
+    // The need's side reads hands through the counterparty read
+    // (lib/opportunities/need-interest.ts, demand_interest_counterparty_states_v1):
+    // a withdrawn hand arrives only as the neutral 'unavailable' (owner
+    // decision 2026-12-07 — the other side is never told the worker withdrew;
+    // before the migration is applied it falls back to
+    // `.from("demand_interest_signals")` and maps the same way).
+    const ints = await readCounterpartyInterest(supabase, requestId);
+    if (stateReadFailed(ints.error)) statesUnreadable.push("interest");
+    for (const r of ints.rows) {
+      // THE STEP BACK IS KEPT, not dropped (owner ruling 2026-09-22).
+      // Filtering it out here turned "this person is not available for your
+      // opportunity" into "this person never answered" — the same screen,
+      // two opposite facts. `candidateActionability` needs to SEE it to
+      // refuse the proposal; the result map below leaves it out.
+      interestByWorker[r.workerId] = r.status;
     }
   } catch {
     // A thrown read did not answer either (decision 0022).
@@ -476,7 +481,7 @@ export async function runScoutingCore(
     excludeFixtures: !isSyntheticFixtureLabel(employer.organizationName),
     viewerProfileId: user.id,
     alwaysInclude: Object.entries(interestByWorker)
-      .filter(([, status]) => status !== "withdrawn")
+      .filter(([, status]) => !isInterestWithdrawn(status))
       .map(([workerId]) => workerId),
   });
 
@@ -601,7 +606,11 @@ export async function runScoutingCore(
     kind: "ok",
     demand,
     candidates: interestUnknown ? candidates.map((c) => ({ ...c, canContact: false })) : candidates,
-    interestByWorker,
+    // Standing hands only: a hand the worker lowered is not part of what the
+    // need's side receives (it already refused every candidate above).
+    interestByWorker: Object.fromEntries(
+      Object.entries(interestByWorker).filter(([, status]) => !isInterestWithdrawn(status)),
+    ),
     facets,
     filters,
     retrieval,
@@ -673,7 +682,7 @@ async function readUnassessedHandRaisers(
   },
 ): Promise<{ handRaisers: UnassessedHandRaiser[]; shortlistUnreadable: boolean }> {
   const raised = Object.entries(input.interestByWorker)
-    .filter(([, status]) => status !== "withdrawn")
+    .filter(([, status]) => !isInterestWithdrawn(status))
     .map(([workerId]) => workerId);
   if (raised.length === 0) return { handRaisers: [], shortlistUnreadable: false };
 

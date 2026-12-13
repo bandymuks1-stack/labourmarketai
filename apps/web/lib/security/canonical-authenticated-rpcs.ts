@@ -103,6 +103,8 @@ export const CANONICAL_APP_RPCS = [
   "withdraw_offer_candidate_v1",
   "list_offer_candidates_v1",
   "list_my_offer_candidacies_v1",
+  "list_my_agency_proposal_choices_v1",
+  "set_my_agency_proposal_choice_v1",
   "select_offer_candidate_v1",
   "accept_agency_partnership_v1",
   "decline_agency_partnership_v1",

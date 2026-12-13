@@ -3718,11 +3718,11 @@
   },
   "profileIdentityNotice": {
     "title": "To jest Państwa profil osobisty",
-    "bodySectionsEmpty": "Państwa konto ma obecnie tylko tożsamość organizacji — tożsamość osobista nie została jeszcze dodana. Poniższe sekcje osobiste (CV, dostępność i preferencje pracy, języki, wykształcenie, osiągnięcia, sygnały zaufania) należą do tej strony, ale są puste, ponieważ nie ma jeszcze danych osobowych. Nic nie jest wypełniane automatycznie.",
-    "bodySectionsHidden": "Państwa konto ma obecnie tylko tożsamość organizacji — tożsamość osobista jeszcze nie istnieje. Sekcje osobiste (CV, dostępność i preferencje pracy, języki, wykształcenie, osiągnięcia, sygnały zaufania) nie są pokazywane, ponieważ nie ma danych osobowych do pokazania. Nic nie zostało ukryte przez pomyłkę ani utracone.",
+    "bodySectionsEmpty": "Ta strona należy do Państwa bez względu na rolę konta. Własny dziennik i CV można prowadzić bez dodawania roli pracownika. Niewypełnione sekcje pozostają puste. Pracodawcy szukający ludzi nie znajdą Państwa profilu, dopóki sami Państwo tego nie włączą.",
+    "bodySectionsHidden": "Ta strona należy do Państwa bez względu na rolę konta, ale nie udało się otworzyć Państwa zapisu osobistego, dlatego sekcje dziennika i CV nie są teraz widoczne. Proszę spróbować później, a jeśli nic się nie zmieni, napisać do pomocy.",
     "companyProfileHint": "Dane Państwa organizacji znajdują się w profilu firmy.",
     "companyProfileLink": "Otwórz profil firmy",
-    "addIdentityHint": "Aby pracować także jako osoba prywatna, proszę dodać tożsamość osobistą w przełączniku ról u góry strony. Nic nie jest tworzone ani wypełniane za Państwa automatycznie."
+    "addIdentityHint": "Rolę pracownika warto dodać tylko wtedy, gdy chcą Państwo także szukać tu pracy. Można to zrobić w przełączniku ról u góry strony."
   },
   "skillGroups": {
     "profession": "Zawód / kierunek pracy",
@@ -4413,6 +4413,10 @@
       "request_new": "Poproś o nowy link",
       "error_password_mismatch": "Hasła nie są takie same.",
       "error_generic": "Coś poszło nie tak. Proszę spróbować ponownie za chwilę."
+    },
+    "confirm": {
+      "headline": "Proszę potwierdzić tożsamość",
+      "submit_label": "Dalej"
     },
     "callback": {
       "verifying": "Weryfikowanie Państwa linku logowania...",
@@ -8886,7 +8890,7 @@
     "proofRole": "Potwierdził (rola)",
     "proofEmpty": "Brak potwierdzonych wpisów.",
     "generatedAt": "Wygenerowano",
-    "notWorker": "Eksport CV jest dostępny dla profili pracowników — powstaje z dziennika pracy i potwierdzonych umiejętności.",
+    "notWorker": "Nie udało się otworzyć Państwa zapisu osobistego, dlatego nie można teraz pokazać CV. Proszę spróbować później, a jeśli nic się nie zmieni, napisać do pomocy.",
     "unavailable": "Nie udało się teraz odczytać Państwa CV. Proszę spróbować za chwilę.",
     "summaryTitle": "Podsumowanie zawodowe",
     "facts": {
@@ -9810,6 +9814,7 @@
       "findAnother": "Znajdź innego pracownika",
       "proposeAgain": "Zaproponuj ponownie z nowymi datami",
       "needClosed": "Pracodawca zamknął to zapotrzebowanie, więc nie można go już przyjąć. Nadal mogą Państwo je odrzucić.",
+      "interestWithdrawn": "Zainteresowanie tą potrzebą zostało wycofane, więc tej propozycji nie można teraz przyjąć. Aby ją przyjąć, prosimy ponownie zgłosić zainteresowanie potrzebą albo ją odrzucić.",
       "planning": "Zobacz w kalendarzu"
     },
     "connections": {
@@ -11842,6 +11847,7 @@
       "withdrawGrant": "Wycofaj dane kontaktowe",
       "withdrawGrantNote": "Możesz to wycofać w każdej chwili. Firma traci wtedy dostęp do udostępnionych danych; tego, co już odczytała, nie da się cofnąć.",
       "withdrawnNote": "Wycofane. Ta firma nie ma już dostępu do Twoich danych kontaktowych.",
+      "interestWithdrawn": "Zainteresowanie tą potrzebą zostało wycofane, więc nie można tego teraz przyjąć. Prosimy najpierw ponownie zgłosić zainteresowanie potrzebą.",
       "grantedNote": "Zezwolono. To pozwolenie jest zapisane w Twojej historii zgód poniżej.",
       "declinedNote": "Odrzucone. Nic nie zostało udostępnione.",
       "error": "Nie udało się zapisać Twojej odpowiedzi. Spróbuj ponownie.",
@@ -13337,7 +13343,7 @@
       "assignToProject": "Przypisz do projektu"
     },
     "recheck": {
-      "withdrew": "Ta osoba wycofała się z tej potrzeby. Nic nie zostało wysłane.",
+      "notAvailable": "Ta osoba nie jest dostępna dla tej potrzeby. Nic nie zostało wysłane ani zmienione.",
       "interestUnread": "Nie udało się teraz odczytać zgłoszeń zainteresowania, więc nic nie zostało wysłane. Spróbuj ponownie za chwilę."
     }
   },
@@ -15292,7 +15298,7 @@
       "cvStateSubstantive": "Mają Państwo już CV. Doświadczenie zawodowe: {work}. Umiejętności: {skills}, z czego {confirmed} potwierdzonych. Potwierdzone zapisy pracy: {proof}. Nic nie zostało przesłane ani zmienione — proszę je otworzyć i zobaczyć.",
       "cvStateStarted": "Państwa CV zostało rozpoczęte, ale nie ma jeszcze doświadczenia zawodowego ani potwierdzonej pracy. Obecnie zawiera: umiejętności {skills}, wykształcenie {education}, certyfikaty {certificates}, języki {languages}.",
       "cvStateEmpty": "Nie mają Państwo jeszcze CV — zapis jest pusty. Mogę je zbudować z pliku, który Państwo już mają, albo z Państwa profilu.",
-      "cvStateNotWorker": "Nie mają Państwo jeszcze osobistego zapisu pracy, więc nie ma CV do pokazania. Powstaje ono, gdy zakładają Państwo swoją przestrzeń osobistą.",
+      "cvStateNotWorker": "Nie udało się otworzyć Państwa zapisu osobistego, dlatego nie można teraz pokazać CV. Proszę spróbować później, a jeśli nic się nie zmieni, napisać do pomocy.",
       "cvStateUnreadable": "Nie udało się teraz odczytać Państwa CV — to błąd po naszej stronie, a nie puste CV. Nic nie zostało zmienione. Proszę spróbować ponownie za chwilę.",
       "capIntroPerson": "To Państwa własna przestrzeń. Najbardziej przydatne rzeczy, które mogą Państwo teraz zrobić:",
       "capIntroEmployer": "Działają Państwo jako pracodawca. Najbardziej przydatne rzeczy, które mogą Państwo teraz zrobić:",
@@ -15556,7 +15562,7 @@
       "loading": "Wczytywanie…",
       "noContext": "Aby zapisać czas pracy, potrzebują Państwo najpierw kontekstu pracy (organizacji lub projektu). Proszę go skonfigurować i wrócić.",
       "noContextCta": "Skonfiguruj kontekst pracy",
-      "noWorker": "Nie znaleziono profilu pracownika. Proszę włączyć rolę pracownika w ustawieniach konta.",
+      "noWorker": "Nie udało się otworzyć Państwa zapisu osobistego, dlatego nie można teraz zapisać pracy. Proszę spróbować później, a jeśli nic się nie zmieni, napisać do pomocy.",
       "notAuthed": "Sesja się zakończyła. Proszę zalogować się ponownie.",
       "labelDate": "Data",
       "labelTime": "Godzina",
@@ -18007,6 +18013,14 @@
       "not_found": "Nie znaleziono.",
       "limit_reached": "Jest tu już zbyt dużo.",
       "error": "Coś poszło nie tak. Nic nie zostało zapisane."
+    },
+    "skills": {
+      "supports": "Umiejętność, którą wspiera ten kurs: {skills}",
+      "note": "To sugestia po ukończonym kursie, a nie potwierdzona umiejętność. O jej dodaniu decydują Państwo.",
+      "managerNote": "To sugestia po ukończonym kursie, a nie potwierdzona umiejętność.",
+      "openMine": "Otwórz moje umiejętności",
+      "choose": "Umiejętność, którą wspiera ten kurs",
+      "link": "Powiąż umiejętność"
     }
   },
   "developmentReviews": {
@@ -20199,6 +20213,7 @@
       "already_withdrawn": "Ta oferta była już wycofana."
     },
     "refusal": {
+      "crew_not_available": "Ta brygada nie jest dostępna dla tej potrzeby. Nic nie zmieniono.",
       "not_authed": "Proszę zalogować się ponownie, aby kontynuować.",
       "not_authorized": "Nie mogą Państwo tego zrobić dla tego zespołu ani zapotrzebowania.",
       "demand_not_offerable": "Do tego zapotrzebowania nie można zaproponować zespołu (jest zamknięte, nie dotyczy ludzi albo jest Państwa własne).",
@@ -20246,7 +20261,8 @@
       "not_an_agency_offer": "Kandydatów może wskazać tylko oferta agencji pracy.",
       "worker_declined": "Ta osoba poprosiła, by nie proponować jej do tej potrzeby.",
       "not_need_owner": "Kandydata może wybrać tylko osoba, która opublikowała tę potrzebę.",
-      "placement_term_not_accepted": "Aby przyjąć tego kandydata, najpierw zaakceptuj opłatę agencji za zatrudnienie."
+      "placement_term_not_accepted": "Aby przyjąć tego kandydata, najpierw zaakceptuj opłatę agencji za zatrudnienie.",
+      "agency_not_yours": "Ta firma nie jest Państwa agencją."
     },
     "received": {
       "title": "Zespoły zaproponowane do tego zapotrzebowania",
@@ -20439,6 +20455,16 @@
       "since": "zaproponowano {date}",
       "withdraw": "Proszę mnie do tego nie proponować",
       "withdrawn": "Nie będą Państwo proponowani do tej potrzeby."
+    },
+    "agencyChoice": {
+      "heading": "Które agencje mogą Państwa proponować",
+      "intro": "Decydują Państwo, czy agencja może proponować Państwa kandydaturę firmom. Po zakazie agencja nie może tego robić, dopóki nie zezwolą Państwo ponownie. Złożone już propozycje i rezerwacje pozostają bez zmian.",
+      "allowed": "może Państwa proponować",
+      "forbidden": "nie może Państwa proponować",
+      "forbid": "Nie proponuj mnie",
+      "allow": "Zezwól ponownie",
+      "savedForbidden": "Ta agencja nie może już Państwa proponować.",
+      "savedAllowed": "Ta agencja może znów Państwa proponować."
     }
   },
   "teamAssignment": {

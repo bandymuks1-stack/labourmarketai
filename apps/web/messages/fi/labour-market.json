@@ -191,6 +191,28 @@
         "title": "Digitaitojen kysyntä kasvaa",
         "summary": "Cedefopin taitoennuste viittaa digitaalisten ja korkeamman tason taitojen kasvavaan kysyntään eri ammateissa, myös Alankomaissa."
       }
+    },
+    "SE": {
+      "intro": "Ruotsi — lähteisiin perustuvia signaaleja työntekijöille ja työnantajille.",
+      "shortages": {
+        "title": "Pulaa terveydenhuollossa ja rakentamisessa",
+        "summary": "EURESin mukaan pula-ammatteja oli Ruotsissa vuonna 2024 eniten terveydenhuollon erityisasiantuntijoissa, rakennusalan ja lähialojen työntekijöissä (pois lukien sähköasentajat) ja terveydenhuollon asiantuntijoissa."
+      },
+      "surplus": {
+        "title": "Ylitarjontaa liike-elämän ja hallinnon tehtävissä sekä avustavissa töissä",
+        "summary": "EURESin mukaan ylitarjonta-ammatteja oli vuonna 2024 eniten liike-elämän ja hallinnon erityisasiantuntijoissa ja asiantuntijoissa sekä kaivos-, rakennus-, teollisuus- ja kuljetusalan avustavissa työntekijöissä."
+      }
+    },
+    "NO": {
+      "intro": "Norja — lähteisiin perustuvia signaaleja työntekijöille ja työnantajille.",
+      "shortages": {
+        "title": "Pulaa rakentamisessa, tekniikassa ja opetuksessa",
+        "summary": "EURESin mukaan pula-ammatteja oli Norjassa vuonna 2024 eniten rakennusalan ja lähialojen työntekijöissä (pois lukien sähköasentajat), luonnontieteiden ja tekniikan erityisasiantuntijoissa sekä opettajissa."
+      },
+      "surplus": {
+        "title": "Ylitarjontaa siivoojissa, avustavissa työntekijöissä ja kirjaustehtävissä",
+        "summary": "EURESin mukaan ylitarjonta-ammatteja oli vuonna 2024 eniten siivoojissa ja avustajissa, kaivos-, rakennus-, teollisuus- ja kuljetusalan avustavissa työntekijöissä sekä laskennan ja varastoinnin toimistotyöntekijöissä."
+      }
     }
   }
 }

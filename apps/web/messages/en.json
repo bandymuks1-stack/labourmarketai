@@ -3718,11 +3718,11 @@
   },
   "profileIdentityNotice": {
     "title": "This is your person profile",
-    "bodySectionsEmpty": "Your account currently has an organisation identity only — the person identity has not been added. The person sections below (CV, availability and work preferences, languages, education, achievements, trust signals) belong to this page but are empty, because there is no person data yet. Nothing is filled in automatically.",
-    "bodySectionsHidden": "Your account currently has an organisation identity only — a person identity does not exist yet. Person sections (CV, availability and work preferences, languages, education, achievements, trust signals) are not shown because there is no person data to show. Nothing is hidden by mistake and nothing was lost.",
+    "bodySectionsEmpty": "This page is yours whatever role your account has. You can keep your own journal and CV without adding the worker role. Sections you have not filled in yet stay empty. Employers looking for people do not find your profile unless you turn that on yourself.",
+    "bodySectionsHidden": "This page is yours whatever role your account has, but your personal record could not be opened, so the journal and CV sections are not shown right now. Try again later, or write to support if this does not change.",
     "companyProfileHint": "Your organisation's details live in the company profile.",
     "companyProfileLink": "Open company profile",
-    "addIdentityHint": "To also work as a person, add the person identity in the role switcher at the top of the page. Nothing is created or filled in for you automatically."
+    "addIdentityHint": "Add the worker role only if you also want to look for work here. You do this in the role switcher at the top of the page."
   },
   "skillGroups": {
     "profession": "Profession / work direction",
@@ -4413,6 +4413,10 @@
       "request_new": "Request a new link",
       "error_password_mismatch": "Passwords don't match.",
       "error_generic": "Something went wrong. Please try again shortly."
+    },
+    "confirm": {
+      "headline": "Confirm it’s you",
+      "submit_label": "Continue"
     },
     "callback": {
       "verifying": "Verifying your sign-in link...",
@@ -8886,7 +8890,7 @@
     "proofRole": "Record link",
     "proofEmpty": "No linked records yet.",
     "generatedAt": "Generated",
-    "notWorker": "CV export is available for worker profiles.",
+    "notWorker": "Your personal record could not be opened, so the CV cannot be shown right now. Try again later, or write to support if this does not change.",
     "unavailable": "Your CV could not be read right now. Try again in a moment.",
     "summaryTitle": "Professional summary",
     "facts": {
@@ -9810,6 +9814,7 @@
       "findAnother": "Find another worker",
       "proposeAgain": "Propose again with new dates",
       "needClosed": "The employer closed this need, so it can no longer be accepted. You can still decline it.",
+      "interestWithdrawn": "You withdrew your interest in this need, so this proposal cannot be accepted now. Show interest in the need again to accept it, or decline it.",
       "planning": "View in calendar"
     },
     "connections": {
@@ -11842,6 +11847,7 @@
       "withdrawGrant": "Withdraw contact details",
       "withdrawGrantNote": "You can withdraw this at any time. The company then loses access to the details you shared; what it already read is not unread.",
       "withdrawnNote": "Withdrawn. This company no longer has access to your contact details.",
+      "interestWithdrawn": "You withdrew your interest in this need, so this cannot be accepted now. Show interest in the need again first.",
       "grantedNote": "Allowed. This permission is recorded in your consent history below.",
       "declinedNote": "Declined. Nothing was shared.",
       "error": "Could not save your answer. Please try again.",
@@ -13337,7 +13343,7 @@
       "assignToProject": "Assign to a project"
     },
     "recheck": {
-      "withdrew": "This person withdrew from this need. Nothing was sent.",
+      "notAvailable": "This person is not available for this need. Nothing was sent or changed.",
       "interestUnread": "Raised hands could not be read just now, so nothing was sent. Try again in a moment."
     }
   },
@@ -15292,7 +15298,7 @@
       "cvStateSubstantive": "You already have a CV. Work history: {work}. Skills: {skills}, of which {confirmed} confirmed. Confirmed work records: {proof}. Nothing was uploaded and nothing was changed — open it and look.",
       "cvStateStarted": "Your CV has been started, but it holds no work history and no confirmed work yet. Right now it has: skills {skills}, education {education}, certificates {certificates}, languages {languages}.",
       "cvStateEmpty": "You do not have a CV yet — the record is empty. I can build it from a file you already have, or from your profile.",
-      "cvStateNotWorker": "You do not have a personal work record yet, so there is no CV to show. It is created when you start your personal space.",
+      "cvStateNotWorker": "Your personal record could not be opened, so the CV cannot be shown right now. Try again later, or write to support if this does not change.",
       "cvStateUnreadable": "I could not read your CV just now — that is a failure on our side, not an empty CV. Nothing was changed. Try again in a moment.",
       "capIntroPerson": "This is your own space. The most useful things you can do right now:",
       "capIntroEmployer": "You are working as an employer. The most useful things you can do right now:",
@@ -15556,7 +15562,7 @@
       "loading": "Loading…",
       "noContext": "To log work time you first need a work context (an organization or project). Set one up and come back.",
       "noContextCta": "Set up a work context",
-      "noWorker": "No worker profile found. Enable the worker role in account settings.",
+      "noWorker": "Your personal record could not be opened, so work cannot be recorded right now. Try again later, or write to support if this does not change.",
       "notAuthed": "Session ended. Please sign in again.",
       "labelDate": "Date",
       "labelTime": "Time",
@@ -18007,6 +18013,14 @@
       "not_found": "Not found.",
       "limit_reached": "There is too much here already.",
       "error": "Something went wrong. Nothing was saved."
+    },
+    "skills": {
+      "supports": "Skill this course supports: {skills}",
+      "note": "A suggestion from a finished course, not a confirmed skill. You decide whether to add it.",
+      "managerNote": "A suggestion from a finished course, not a confirmed skill.",
+      "openMine": "Open my skills",
+      "choose": "Skill this course supports",
+      "link": "Link skill"
     }
   },
   "developmentReviews": {
@@ -20199,6 +20213,7 @@
       "already_withdrawn": "This offer was already withdrawn."
     },
     "refusal": {
+      "crew_not_available": "This crew is not available for this need. Nothing was changed.",
       "not_authed": "Sign in again to continue.",
       "not_authorized": "You cannot do this for this team or demand.",
       "demand_not_offerable": "This demand cannot take a team offer (it is closed, not a need for people, or your own).",
@@ -20246,7 +20261,8 @@
       "not_an_agency_offer": "Only a staffing agency's offer can name candidates.",
       "worker_declined": "This person asked not to be proposed for this need.",
       "not_need_owner": "Only the person who posted this need can choose a candidate.",
-      "placement_term_not_accepted": "To accept this candidate, first accept the agency's placement fee."
+      "placement_term_not_accepted": "To accept this candidate, first accept the agency's placement fee.",
+      "agency_not_yours": "That company is not your agency."
     },
     "received": {
       "title": "Teams offered for this need",
@@ -20439,6 +20455,16 @@
       "add": "Propose this person",
       "added": "Candidate proposed.",
       "unavailable": "No longer available: not on your roster or not visible to companies"
+    },
+    "agencyChoice": {
+      "heading": "Which agencies may propose you",
+      "intro": "You decide whether an agency may propose you to companies. If you forbid it, the agency cannot propose you again until you allow it. Proposals and bookings already made stay as they are.",
+      "allowed": "may propose you",
+      "forbidden": "may not propose you",
+      "forbid": "Do not propose me",
+      "allow": "Allow again",
+      "savedForbidden": "This agency can no longer propose you.",
+      "savedAllowed": "This agency may propose you again."
     }
   },
   "teamAssignment": {

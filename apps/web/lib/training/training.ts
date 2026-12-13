@@ -19,6 +19,7 @@ import {
   type TrainingAssignmentRow,
   type TrainingAuthority,
   type TrainingProgramRow,
+  type TrainingSkillLink,
 } from "@/lib/training/training-model";
 
 /**
@@ -387,4 +388,37 @@ export async function getTrainingAssignees(
       relationship: v.relationship,
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * The skills finished courses were linked to, for the assignments the register
+ * already shows. RLS (`training_can_view_assignment_v1`) answers per row: the
+ * person themselves and the organization that ran the course.
+ */
+export async function getTrainingSkillLinks(
+  assignmentIds: readonly string[],
+): Promise<readonly TrainingSkillLink[]> {
+  const ids = assignmentIds.filter((id) => UUID_RX.test(id)).slice(0, TRAINING_READ_LIMIT);
+  if (ids.length === 0) return [];
+  const supabase = await createClient();
+  const { data, error } = await asAny(supabase)
+    .from("training_skill_links")
+    .select("training_assignment_id, skills(slug)")
+    .in("training_assignment_id", ids)
+    .limit(TRAINING_READ_LIMIT);
+  if (error) return [];
+  return ((data ?? []) as RawRow[]).flatMap((r) => {
+    const skillSlug = (r.skills as { slug?: string | null } | null)?.slug;
+    return skillSlug ? [{ assignmentId: String(r.training_assignment_id), skillSlug }] : [];
+  });
+}
+
+/** The public skill catalogue, for the picker that links a finished course. */
+export async function getTrainingSkillOptions(): Promise<readonly { id: string; slug: string }[]> {
+  const supabase = await createClient();
+  const { data, error } = await asAny(supabase).from("skills").select("id, slug").limit(1000);
+  if (error) return [];
+  return ((data ?? []) as RawRow[]).flatMap((r) =>
+    r.slug ? [{ id: String(r.id), slug: String(r.slug) }] : [],
+  );
 }

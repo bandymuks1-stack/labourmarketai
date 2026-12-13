@@ -3718,11 +3718,11 @@
   },
   "profileIdentityNotice": {
     "title": "Čia — jūsų asmens profilis",
-    "bodySectionsEmpty": "Šiuo metu jūsų paskyra turi tik organizacijos tapatybę — asmens tapatybė nepridėta. Žemiau esančios asmens skiltys (CV, prieinamumas ir darbo nuostatos, kalbos, išsilavinimas, pasiekimai, pasitikėjimo signalai) priklauso šiam puslapiui, bet yra tuščios, nes asmens duomenų dar nėra. Automatiškai niekas neužpildoma.",
-    "bodySectionsHidden": "Šiuo metu jūsų paskyra turi tik organizacijos tapatybę — asmens tapatybės dar nėra. Asmens skiltys (CV, prieinamumas ir darbo nuostatos, kalbos, išsilavinimas, pasiekimai, pasitikėjimo signalai) nerodomos, nes nėra asmens duomenų. Niekas nepaslėpta per klaidą ir niekas neprarasta.",
+    "bodySectionsEmpty": "Šis puslapis yra jūsų, kad ir koks būtų paskyros vaidmuo. Savo žurnalą ir CV galite turėti nepridėję darbuotojo vaidmens. Neužpildytos skiltys lieka tuščios. Žmonių ieškantys darbdaviai jūsų profilio neranda, kol patys to neįjungiate.",
+    "bodySectionsHidden": "Šis puslapis yra jūsų, kad ir koks būtų paskyros vaidmuo, bet jūsų asmeninio įrašo atidaryti nepavyko, todėl žurnalo ir CV skiltys dabar nerodomos. Pabandykite vėliau, o jei niekas nepasikeis, parašykite pagalbai.",
     "companyProfileHint": "Jūsų organizacijos informacija yra įmonės profilyje.",
     "companyProfileLink": "Atidaryti įmonės profilį",
-    "addIdentityHint": "Jei norite veikti ir kaip asmuo, pridėkite asmens tapatybę vaidmenų perjungiklyje puslapio viršuje. Automatiškai niekas nesukuriama ir neužpildoma."
+    "addIdentityHint": "Darbuotojo vaidmenį pridėkite tik tada, jei čia norite ir ieškoti darbo. Tai padarysite vaidmenų perjungiklyje puslapio viršuje."
   },
   "skillGroups": {
     "profession": "Profesija / darbo kryptis",
@@ -4413,6 +4413,10 @@
       "request_new": "Prašyti naujos nuorodos",
       "error_password_mismatch": "Slaptažodžiai nesutampa.",
       "error_generic": "Įvyko klaida. Pabandykite dar kartą vėliau."
+    },
+    "confirm": {
+      "headline": "Patvirtinkite, kad tai jūs",
+      "submit_label": "Tęsti"
     },
     "callback": {
       "verifying": "Tikrinama jūsų prisijungimo nuoroda...",
@@ -8886,7 +8890,7 @@
     "proofRole": "Įrašo ryšys",
     "proofEmpty": "Susietų įrašų dar nėra.",
     "generatedAt": "Sugeneruota",
-    "notWorker": "CV eksportas galimas tik darbuotojo profiliui.",
+    "notWorker": "Jūsų asmeninio įrašo atidaryti nepavyko, todėl CV dabar parodyti negalima. Pabandykite vėliau, o jei niekas nepasikeis, parašykite pagalbai.",
     "unavailable": "Jūsų CV dabar nepavyko perskaityti. Bandykite dar kartą po akimirkos.",
     "summaryTitle": "Profesinis aprašymas",
     "facts": {
@@ -9810,6 +9814,7 @@
       "findAnother": "Ieškoti kito darbuotojo",
       "proposeAgain": "Siūlyti iš naujo su naujomis datomis",
       "needClosed": "Darbdavys šį poreikį uždarė, todėl pasiūlymo priimti nebegalite. Vis dar galite jį atmesti.",
+      "interestWithdrawn": "Atsiėmėte susidomėjimą šiuo poreikiu, todėl šio pasiūlymo dabar priimti negalima. Norėdami jį priimti, vėl parodykite susidomėjimą poreikiu arba jį atmeskite.",
       "planning": "Peržiūrėti kalendoriuje"
     },
     "connections": {
@@ -11842,6 +11847,7 @@
       "withdrawGrant": "Atšaukti kontaktinių duomenų dalijimąsi",
       "withdrawGrantNote": "Gali atšaukti bet kada. Įmonė netenka prieigos prie duomenų, kuriais pasidalijai; to, ką ji jau perskaitė, atšaukti negalima.",
       "withdrawnNote": "Atšaukta. Ši įmonė nebeturi prieigos prie tavo kontaktinių duomenų.",
+      "interestWithdrawn": "Atsiėmėte susidomėjimą šiuo poreikiu, todėl to dabar priimti negalima. Pirmiausia vėl parodykite susidomėjimą poreikiu.",
       "grantedNote": "Leista. Šis leidimas įrašytas sutikimų istorijoje žemiau.",
       "declinedNote": "Atmesta. Niekas nebuvo perduota.",
       "error": "Nepavyko išsaugoti tavo atsakymo. Bandyk dar kartą.",
@@ -13337,7 +13343,7 @@
       "assignToProject": "Priskirti projektui"
     },
     "recheck": {
-      "withdrew": "Šis žmogus atsiėmė susidomėjimą šiuo poreikiu. Niekas neišsiųsta.",
+      "notAvailable": "Šis žmogus šiam poreikiui nėra prieinamas. Niekas neišsiųsta ir nepakeista.",
       "interestUnread": "Šiuo metu nepavyko perskaityti pakeltų rankų, todėl niekas neišsiųsta. Bandykite po akimirkos."
     }
   },
@@ -15292,7 +15298,7 @@
       "cvStateSubstantive": "Jūsų CV jau yra. Darbo istorija: {work}. Įgūdžiai: {skills}, iš jų patvirtinti: {confirmed}. Patvirtinti darbo įrašai: {proof}. Nieko neįkėlėme ir nekeitėme — atidarykite ir peržiūrėkite.",
       "cvStateStarted": "Jūsų CV pradėtas, bet jame kol kas nėra darbo istorijos ir patvirtintų darbų. Šiuo metu jame yra: įgūdžių {skills}, išsilavinimo įrašų {education}, sertifikatų {certificates}, kalbų {languages}.",
       "cvStateEmpty": "CV dar neturite — įrašas tuščias. Galiu jį sudaryti iš jau turimo failo arba iš jūsų profilio.",
-      "cvStateNotWorker": "Asmeninio darbo įrašo dar neturite, todėl CV nėra ko parodyti. Jis sukuriamas pradėjus asmeninę erdvę.",
+      "cvStateNotWorker": "Jūsų asmeninio įrašo atidaryti nepavyko, todėl CV dabar parodyti negalima. Pabandykite vėliau, o jei niekas nepasikeis, parašykite pagalbai.",
       "cvStateUnreadable": "Nepavyko perskaityti jūsų CV — tai mūsų pusės klaida, o ne tuščias CV. Niekas nepakeista. Pabandykite po akimirkos.",
       "capIntroPerson": "Tai jūsų asmeninė erdvė. Naudingiausia dabar:",
       "capIntroEmployer": "Dirbate kaip darbdavys. Naudingiausia dabar:",
@@ -15556,7 +15562,7 @@
       "loading": "Kraunama…",
       "noContext": "Kad įrašyčiau darbo laiką, pirmiausia reikia darbo konteksto (organizacijos ar projekto). Nustatykite jį ir grįžkite.",
       "noContextCta": "Nustatyti darbo kontekstą",
-      "noWorker": "Nerastas darbuotojo profilis. Įjunkite darbuotojo vaidmenį paskyros nustatymuose.",
+      "noWorker": "Jūsų asmeninio įrašo atidaryti nepavyko, todėl darbo dabar įrašyti negalima. Pabandykite vėliau, o jei niekas nepasikeis, parašykite pagalbai.",
       "notAuthed": "Sesija nutrūko. Prisijunkite iš naujo.",
       "labelDate": "Data",
       "labelTime": "Laikas",
@@ -18007,6 +18013,14 @@
       "not_found": "Nerasta.",
       "limit_reached": "Čia jau per daug įrašų.",
       "error": "Kažkas nepavyko. Nieko neišsaugota."
+    },
+    "skills": {
+      "supports": "Gebėjimas, kurį stiprina šie kursai: {skills}",
+      "note": "Tai pasiūlymas iš baigtų kursų, o ne patvirtintas gebėjimas. Ar jį pridėti, sprendžiate jūs.",
+      "managerNote": "Tai pasiūlymas iš baigtų kursų, o ne patvirtintas gebėjimas.",
+      "openMine": "Atidaryti mano gebėjimus",
+      "choose": "Gebėjimas, kurį stiprina šie kursai",
+      "link": "Susieti gebėjimą"
     }
   },
   "developmentReviews": {
@@ -20199,6 +20213,7 @@
       "already_withdrawn": "Šis pasiūlymas jau buvo atšauktas."
     },
     "refusal": {
+      "crew_not_available": "Ši brigada šiam poreikiui neprieinama. Niekas nepakeista.",
       "not_authed": "Prisijunkite iš naujo, kad tęstumėte.",
       "not_authorized": "Šio veiksmo su šia komanda ar paklausa atlikti negalite.",
       "demand_not_offerable": "Šiai paklausai komandos pasiūlyti negalima (ji uždaryta, nėra žmonių poreikis arba yra jūsų).",
@@ -20246,7 +20261,8 @@
       "not_an_agency_offer": "Kandidatus gali nurodyti tik įdarbinimo agentūros pasiūlymas.",
       "worker_declined": "Šis žmogus paprašė jo nesiūlyti šiam poreikiui.",
       "not_need_owner": "Kandidatą pasirinkti gali tik šį poreikį paskelbęs asmuo.",
-      "placement_term_not_accepted": "Kad priimtumėte šį kandidatą, pirmiausia sutikite su agentūros įdarbinimo mokesčiu."
+      "placement_term_not_accepted": "Kad priimtumėte šį kandidatą, pirmiausia sutikite su agentūros įdarbinimo mokesčiu.",
+      "agency_not_yours": "Ši įmonė nėra jūsų agentūra."
     },
     "received": {
       "title": "Šiam poreikiui pasiūlytos komandos",
@@ -20439,6 +20455,16 @@
       "since": "pasiūlyta {date}",
       "withdraw": "Manęs šiam poreikiui nesiūlyti",
       "withdrawn": "Jūsų nebesiūlys šiam poreikiui."
+    },
+    "agencyChoice": {
+      "heading": "Kurios agentūros gali jus siūlyti",
+      "intro": "Jūs sprendžiate, ar agentūra gali jus siūlyti įmonėms. Uždraudus, agentūra jūsų nebegalės siūlyti, kol vėl neleisite. Jau pateikti pasiūlymai ir rezervacijos lieka tokie, kokie yra.",
+      "allowed": "gali jus siūlyti",
+      "forbidden": "negali jūsų siūlyti",
+      "forbid": "Manęs nesiūlyti",
+      "allow": "Vėl leisti",
+      "savedForbidden": "Ši agentūra jūsų nebegali siūlyti.",
+      "savedAllowed": "Ši agentūra vėl gali jus siūlyti."
     }
   },
   "teamAssignment": {

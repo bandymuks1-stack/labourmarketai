@@ -113,14 +113,20 @@ function answerOf(section, letter) {
   return afterQuestion.replace(/^[\s:*\-—–]+/, "").trim();
 }
 
-/** Parse the "Foundational principles" section of a PR body. */
-export function parsePrinciplesSection(body) {
+/** The text under one `## ` heading of a PR body, or null when the heading is absent. */
+function bodySection(body, heading) {
   const text = stripComments(String(body ?? "")).replace(/\r\n/g, "\n");
-  const head = /^##[ \t]+Foundational principles\b.*$/m.exec(text);
-  if (!head) return { present: false, ticked: [], answerA: "", answerB: "" };
+  const head = heading.exec(text);
+  if (!head) return null;
   const after = text.slice(head.index + head[0].length);
   const next = /^##[ \t]/m.exec(after);
-  const section = next ? after.slice(0, next.index) : after;
+  return next ? after.slice(0, next.index) : after;
+}
+
+/** Parse the "Foundational principles" section of a PR body. */
+export function parsePrinciplesSection(body) {
+  const section = bodySection(body, /^##[ \t]+Foundational principles\b.*$/m);
+  if (section === null) return { present: false, ticked: [], answerA: "", answerB: "" };
   const ticked = [
     ...new Set(
       [...section.matchAll(/^\s*[-*]\s*\[[xX]\]\s*\**\s*(P\d{1,2})\b/gm)]
@@ -258,4 +264,114 @@ export function evaluateProtectedChange({ changedFiles, baseList, headList, body
     problems,
     pass: problems.length === 0,
   };
+}
+
+// ── functional state (owner directive 2026-12-10, §1.15.3) ──────────────────
+//
+// A PR that removes, disables or newly limits an existing function states the
+// functional state before and after and, for a temporary limit, its removal
+// condition. Only signals the diff proves are gated here; a limit the diff
+// cannot show (a new condition in code, a SQL check) is the reviewer's duty
+// (docs/AGENT_CHANGE_RULES.md §5).
+//
+// Not retroactive: the gate finds the base commit that first carried
+// FUNCTIONAL_STATE_RULE. A PR opened before that commit gets a notice only.
+
+export const FUNCTIONAL_STATE_RULE = "functional-state-rule-2026-12-10";
+export const CAPABILITY_REGISTER_FILE = "apps/web/lib/product-gate/capability-register.ts";
+export const PLAN_CATALOGUE_FILE = "apps/web/lib/commercial/plan-catalogue.ts";
+
+const ROUTE_FILE = /^apps\/web\/app\/(.*\/)?(page\.tsx|route\.tsx?)$/;
+const CAPABILITY_RANK = { BUILT_AND_USABLE: 2, PARTIAL: 1 };
+const SWITCH_RE = /^([+-])\s*export const ([A-Z][A-Z0-9_]*_(?:ENABLED|ENABLE|LIVE|PUBLIC|AVAILABLE|OPEN))\b[^=]*=\s*(true|false)\b/;
+
+/** The URL a route file answers; route groups `(x)` are not part of it. */
+function routeKey(file) {
+  return file.replace(/^apps\/web\/app\//, "").replace(/\([^)/]+\)\//g, "");
+}
+
+function capabilityStatuses(src) {
+  return new Map(
+    [...String(src ?? "").matchAll(/\bid:\s*"([A-Z]+-\d+)",[\s\S]*?\bstatus:\s*"([A-Z_]+)"/g)].map((m) => [m[1], m[2]]),
+  );
+}
+
+/** `plan/key` -> value for every `key: <number|true|false>` under a plan's `slug:`. `true` means no ceiling. */
+function planValues(src) {
+  const out = new Map();
+  let plan = "";
+  for (const m of String(src ?? "").matchAll(/\bslug:\s*([\w"-]+),|\b([a-z][a-z_]*):\s*(\d[\d_]*|true|false)\b/g)) {
+    if (m[1]) plan = m[1].replace(/"/g, "");
+    else out.set(`${plan}/${m[2]}`, m[3] === "true" ? Infinity : m[3] === "false" ? 0 : Number(m[3].replace(/_/g, "")));
+  }
+  return out;
+}
+
+/**
+ * What the diff proves was removed, disabled or limited.
+ * `switchDiff` is a `git diff --unified=0` of the application code.
+ */
+export function functionalStateSignals({ added, deleted, switchDiff, registerBefore, registerAfter, plansBefore, plansAfter }) {
+  const signals = [];
+  const kept = new Set((added ?? []).filter((f) => ROUTE_FILE.test(f)).map(routeKey));
+  for (const f of deleted ?? []) {
+    if (ROUTE_FILE.test(f) && !kept.has(routeKey(f))) signals.push(`route removed: ${f}`);
+  }
+  if (registerBefore) {
+    const after = capabilityStatuses(registerAfter);
+    for (const [id, was] of capabilityStatuses(registerBefore)) {
+      const now = after.get(id);
+      if ((CAPABILITY_RANK[now] ?? 0) < (CAPABILITY_RANK[was] ?? 0)) {
+        signals.push(`capability ${id}: ${was} -> ${now ?? "removed"}`);
+      }
+    }
+  }
+  const was = new Set();
+  const now = new Set();
+  for (const line of String(switchDiff ?? "").split(/\r?\n/)) {
+    const m = SWITCH_RE.exec(line);
+    if (m?.[1] === "-" && m[3] === "true") was.add(m[2]);
+    if (m?.[1] === "+" && m[3] === "false") now.add(m[2]);
+  }
+  for (const name of was) if (now.has(name)) signals.push(`switch turned off: ${name}`);
+  if (plansBefore) {
+    const after = planValues(plansAfter);
+    for (const [key, v] of planValues(plansBefore)) {
+      if ((after.get(key) ?? 0) < v) signals.push(`plan value lowered or removed: ${key}`);
+    }
+  }
+  return signals;
+}
+
+/** Parse the "Functional state" section of a PR body. */
+export function parseFunctionalState(body) {
+  const section = bodySection(body, /^##[ \t]+Functional state\b.*$/m);
+  const answer = (label) => {
+    const re = new RegExp(
+      `^[ \\t]*[-*][ \\t]*\\**${label}\\b[^:\\n]*:([\\s\\S]*?)(?=^[ \\t]*[-*][ \\t]*\\**(?:Before|After|Temporary limit)\\b|(?![\\s\\S]))`,
+      "m",
+    );
+    return (re.exec(section ?? "")?.[1] ?? "").replace(/^[\s*]+/, "").trim();
+  };
+  return { present: section !== null, before: answer("Before"), after: answer("After"), limit: answer("Temporary limit") };
+}
+
+/** Does the rule bind this PR? Unknown dates bind (fail closed). */
+export function functionalStateBinds({ openedAt, ruleSince }) {
+  const opened = Date.parse(openedAt ?? "");
+  const since = Date.parse(ruleSince ?? "");
+  return !(opened < since);
+}
+
+export function functionalStateProblems(signals, body) {
+  if (signals.length === 0) return [];
+  const s = parseFunctionalState(body);
+  const why = `this PR removes, disables or limits an existing function (${signals.join("; ")})`;
+  if (!s.present) return [`${why}; the PR body has no "## Functional state" section (see .github/pull_request_template.md)`];
+  const problems = [];
+  if (s.before.length < MIN_ANSWER_LENGTH) problems.push(`${why}; "Before" is not answered in the Functional state section`);
+  if (s.after.length < MIN_ANSWER_LENGTH) problems.push(`${why}; "After" is not answered in the Functional state section`);
+  if (!/^none\b/i.test(s.limit) && s.limit.length < MIN_ANSWER_LENGTH)
+    problems.push(`${why}; "Temporary limit" needs "none" or its removal condition and who removes it`);
+  return problems;
 }

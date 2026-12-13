@@ -3718,11 +3718,11 @@
   },
   "profileIdentityNotice": {
     "title": "Dit is uw persoonsprofiel",
-    "bodySectionsEmpty": "Uw account heeft op dit moment alleen een organisatie-identiteit — de persoonsidentiteit is niet toegevoegd. De persoonssecties hieronder (cv, beschikbaarheid en werkvoorkeuren, talen, opleiding, prestaties, vertrouwenssignalen) horen bij deze pagina maar zijn leeg, omdat er nog geen persoonsgegevens zijn. Er wordt niets automatisch ingevuld.",
-    "bodySectionsHidden": "Uw account heeft op dit moment alleen een organisatie-identiteit — er is nog geen persoonsidentiteit. Persoonssecties (cv, beschikbaarheid en werkvoorkeuren, talen, opleiding, prestaties, vertrouwenssignalen) worden niet getoond omdat er geen persoonsgegevens zijn. Er is niets per ongeluk verborgen en niets verloren gegaan.",
+    "bodySectionsEmpty": "Deze pagina is van u, welke rol uw account ook heeft. U kunt uw eigen werkjournaal en cv bijhouden zonder de werknemersrol toe te voegen. Onderdelen die u nog niet hebt ingevuld, blijven leeg. Werkgevers die mensen zoeken, vinden uw profiel alleen als u dat zelf aanzet.",
+    "bodySectionsHidden": "Deze pagina is van u, welke rol uw account ook heeft, maar uw persoonlijke gegevens konden niet worden geopend. Daarom worden het werkjournaal en het cv nu niet getoond. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
     "companyProfileHint": "De gegevens van uw organisatie staan in het bedrijfsprofiel.",
     "companyProfileLink": "Bedrijfsprofiel openen",
-    "addIdentityHint": "Wilt u ook als persoon werken, voeg dan de persoonsidentiteit toe via de rolwisselaar bovenaan de pagina. Er wordt niets automatisch aangemaakt of ingevuld."
+    "addIdentityHint": "Voeg de werknemersrol alleen toe als u hier ook werk wilt zoeken. Dat doet u in de rolwisselaar bovenaan de pagina."
   },
   "skillGroups": {
     "profession": "Beroep / werkrichting",
@@ -4413,6 +4413,10 @@
       "request_new": "Nieuwe link aanvragen",
       "error_password_mismatch": "Wachtwoorden komen niet overeen.",
       "error_generic": "Er is iets misgegaan. Probeer het zo opnieuw."
+    },
+    "confirm": {
+      "headline": "Bevestig dat u het bent",
+      "submit_label": "Doorgaan"
     },
     "callback": {
       "verifying": "Uw inloglink wordt gecontroleerd...",
@@ -8886,7 +8890,7 @@
     "proofRole": "Bevestigd door (rol)",
     "proofEmpty": "Nog geen bevestigde registraties.",
     "generatedAt": "Gegenereerd",
-    "notWorker": "CV-export is beschikbaar voor werknemersprofielen — het wordt opgebouwd uit het werkjournaal en bevestigde vaardigheden.",
+    "notWorker": "Uw persoonlijke gegevens konden niet worden geopend, dus het cv kan nu niet worden getoond. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
     "unavailable": "Uw cv kon nu niet worden gelezen. Probeer het zo opnieuw.",
     "summaryTitle": "Professionele samenvatting",
     "facts": {
@@ -9810,6 +9814,7 @@
       "findAnother": "Andere werknemer zoeken",
       "proposeAgain": "Opnieuw voorstellen met nieuwe datums",
       "needClosed": "De werkgever heeft deze vraag gesloten, dus u kunt het voorstel niet meer accepteren. Afwijzen kan nog wel.",
+      "interestWithdrawn": "U hebt uw interesse in deze behoefte ingetrokken, dus dit voorstel kan nu niet worden geaccepteerd. U kunt opnieuw interesse in de behoefte tonen om het te accepteren, of het afwijzen.",
       "planning": "Bekijk in kalender"
     },
     "connections": {
@@ -11842,6 +11847,7 @@
       "withdrawGrant": "Contactgegevens intrekken",
       "withdrawGrantNote": "Je kunt dit op elk moment intrekken. Het bedrijf verliest dan de toegang tot de gegevens die je deelde; wat het al gelezen heeft, wordt niet ongedaan gemaakt.",
       "withdrawnNote": "Ingetrokken. Dit bedrijf heeft geen toegang meer tot je contactgegevens.",
+      "interestWithdrawn": "U hebt uw interesse in deze behoefte ingetrokken, dus dit kan nu niet worden geaccepteerd. U kunt eerst opnieuw interesse in de behoefte tonen.",
       "grantedNote": "Toegestaan. Deze toestemming staat in je toestemmingsgeschiedenis hieronder.",
       "declinedNote": "Afgewezen. Er is niets gedeeld.",
       "error": "Je antwoord kon niet worden opgeslagen. Probeer het opnieuw.",
@@ -13337,7 +13343,7 @@
       "assignToProject": "Aan een project toewijzen"
     },
     "recheck": {
-      "withdrew": "Deze persoon heeft zich teruggetrokken van deze behoefte. Er is niets verzonden.",
+      "notAvailable": "Deze persoon is niet beschikbaar voor deze behoefte. Er is niets verzonden of gewijzigd.",
       "interestUnread": "Opgestoken handen konden nu niet worden gelezen, dus er is niets verzonden. Probeer het zo opnieuw."
     }
   },
@@ -15292,7 +15298,7 @@
       "cvStateSubstantive": "U heeft al een cv. Werkervaring: {work}. Vaardigheden: {skills}, waarvan bevestigd: {confirmed}. Bevestigde werkregistraties: {proof}. Er is niets geüpload en niets gewijzigd — open het en bekijk het.",
       "cvStateStarted": "Uw cv is begonnen, maar bevat nog geen werkervaring en geen bevestigd werk. Nu bevat het: vaardigheden {skills}, opleidingen {education}, certificaten {certificates}, talen {languages}.",
       "cvStateEmpty": "U heeft nog geen cv — de registratie is leeg. Ik kan het opbouwen uit een bestand dat u al heeft, of uit uw profiel.",
-      "cvStateNotWorker": "U heeft nog geen persoonlijke werkregistratie, dus er is geen cv om te tonen. Die ontstaat zodra u uw persoonlijke ruimte start.",
+      "cvStateNotWorker": "Uw persoonlijke gegevens konden niet worden geopend, dus het cv kan nu niet worden getoond. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
       "cvStateUnreadable": "Ik kon uw cv nu niet lezen — dat is een storing aan onze kant, geen leeg cv. Er is niets gewijzigd. Probeer het zo nog eens.",
       "capIntroPerson": "Dit is uw eigen ruimte. Het nuttigst op dit moment:",
       "capIntroEmployer": "U werkt als werkgever. Het nuttigst op dit moment:",
@@ -15556,7 +15562,7 @@
       "loading": "Laden…",
       "noContext": "Om werktijd vast te leggen heeft u eerst een werkcontext (organisatie of project) nodig. Stel er een in en kom terug.",
       "noContextCta": "Werkcontext instellen",
-      "noWorker": "Geen werknemersprofiel gevonden. Schakel de werknemersrol in bij accountinstellingen.",
+      "noWorker": "Uw persoonlijke gegevens konden niet worden geopend, dus er kan nu geen werk worden vastgelegd. Probeer het later opnieuw of schrijf naar support als dit niet verandert.",
       "notAuthed": "Sessie beëindigd. Log opnieuw in.",
       "labelDate": "Datum",
       "labelTime": "Tijd",
@@ -18007,6 +18013,14 @@
       "not_found": "Niet gevonden.",
       "limit_reached": "Er staat hier al te veel.",
       "error": "Er ging iets mis. Er is niets opgeslagen."
+    },
+    "skills": {
+      "supports": "Vaardigheid die deze cursus ondersteunt: {skills}",
+      "note": "Een suggestie op basis van een afgeronde cursus, geen bevestigde vaardigheid. U bepaalt of u die toevoegt.",
+      "managerNote": "Een suggestie op basis van een afgeronde cursus, geen bevestigde vaardigheid.",
+      "openMine": "Mijn vaardigheden openen",
+      "choose": "Vaardigheid die deze cursus ondersteunt",
+      "link": "Vaardigheid koppelen"
     }
   },
   "developmentReviews": {
@@ -20199,6 +20213,7 @@
       "already_withdrawn": "Dit aanbod was al ingetrokken."
     },
     "refusal": {
+      "crew_not_available": "Deze ploeg is niet beschikbaar voor deze behoefte. Er is niets gewijzigd.",
       "not_authed": "Meld u opnieuw aan om door te gaan.",
       "not_authorized": "U mag dit niet doen voor dit team of deze vraag.",
       "demand_not_offerable": "Voor deze vraag kan geen team worden aangeboden (gesloten, geen personeelsvraag of uw eigen vraag).",
@@ -20246,7 +20261,8 @@
       "not_an_agency_offer": "Alleen het aanbod van een uitzendbureau kan kandidaten noemen.",
       "worker_declined": "Deze persoon vroeg om niet voor deze behoefte te worden voorgesteld.",
       "not_need_owner": "Alleen wie deze behoefte plaatste, kan een kandidaat kiezen.",
-      "placement_term_not_accepted": "Accepteer eerst de plaatsingsvergoeding van het bureau om deze kandidaat aan te nemen."
+      "placement_term_not_accepted": "Accepteer eerst de plaatsingsvergoeding van het bureau om deze kandidaat aan te nemen.",
+      "agency_not_yours": "Dat bedrijf is niet uw bureau."
     },
     "received": {
       "title": "Voor deze vraag aangeboden teams",
@@ -20439,6 +20455,16 @@
       "add": "Deze persoon voorstellen",
       "added": "Kandidaat voorgesteld.",
       "unavailable": "Niet meer beschikbaar: niet in uw bestand of niet zichtbaar voor bedrijven"
+    },
+    "agencyChoice": {
+      "heading": "Welke bureaus u mogen voorstellen",
+      "intro": "U beslist of een bureau u aan bedrijven mag voorstellen. Verbiedt u het, dan kan het bureau u niet meer voorstellen tot u het weer toestaat. Voorstellen en boekingen die al gedaan zijn, blijven zoals ze zijn.",
+      "allowed": "mag u voorstellen",
+      "forbidden": "mag u niet voorstellen",
+      "forbid": "Stel mij niet voor",
+      "allow": "Weer toestaan",
+      "savedForbidden": "Dit bureau kan u niet meer voorstellen.",
+      "savedAllowed": "Dit bureau mag u weer voorstellen."
     }
   },
   "teamAssignment": {

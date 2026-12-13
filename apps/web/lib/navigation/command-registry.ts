@@ -62,7 +62,10 @@ export type CommandEntry = {
    *  - "public"  — every finder viewer (the finder ships only inside the
    *                authenticated dashboard; marketing/legal routes are
    *                additionally reachable logged-out);
-   *  - "worker"  — shown when the viewer has the worker role;
+   *  - "worker"  — shown when the viewer has the worker role (looking for
+   *                work). A person's OWN record — journal, CV, skills,
+   *                experience — is "public": it belongs to every signed-in
+   *                person whatever role they hold (owner 2026-12-10);
    *  - "company" — shown when the viewer has the company or agency role;
    *  - "admin"   — shown ONLY for admin viewers (server-derived signal).
    */
@@ -234,7 +237,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
     // Canonical professional-card home is the profile (the old /dashboard/player-card
     // route is a REDIRECT_STUB — we link the real destination directly).
     route: "/dashboard/profile",
-    audience: "worker",
+    audience: "public",
     labels: {
       en: "Professional profile (work card)",
       lt: "Profesinė kortelė (darbo kortelė)",
@@ -257,7 +260,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
   {
     id: "cv",
     route: "/cv",
-    audience: "worker",
+    audience: "public",
     labels: {
       en: "CV (print / export)",
       lt: "CV (gyvenimo aprašymas)",
@@ -283,7 +286,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
   {
     id: "add_experience",
     route: getModuleRoute("profile"),
-    audience: "worker",
+    audience: "public",
     labels: {
       en: "Add experience (profile)",
       lt: "Pridėti patirtį (profilyje)",
@@ -306,7 +309,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
   {
     id: "work_journal",
     route: getModuleRoute("journal"),
-    audience: "worker",
+    audience: "public",
     labels: {
       en: "Work journal",
       lt: "Darbo žurnalas",
@@ -332,7 +335,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
   {
     id: "photo_report",
     route: getModuleRoute("journal"),
-    audience: "worker",
+    audience: "public",
     labels: {
       en: "Photo report (work journal)",
       lt: "Foto ataskaita (darbo žurnale)",
@@ -384,7 +387,7 @@ export const COMMAND_REGISTRY: readonly CommandEntry[] = [
     id: "skills",
     // Skills live on the profile (journal feeds them) — no separate page.
     route: getModuleRoute("profile"),
-    audience: "worker",
+    audience: "public",
     labels: {
       en: "Skills",
       lt: "Įgūdžiai",
