@@ -9158,7 +9158,8 @@
       "photos": "Zdjęcia",
       "documents": "Dokumenty",
       "reviews": "Opinie"
-    }
+    },
+    "skillsEmptyCta": "Dodaj umiejętności"
   },
   "todayScreen": {
     "eyebrow": "Dzisiaj",
@@ -13529,7 +13530,7 @@
       "empty": "Brak wpisów o wykształceniu.",
       "notEnabled": "Chwilowo niedostępne.",
       "error": "Nie udało się zapisać. Proszę spróbować ponownie.",
-      "invalid": "Nieprawidłowa wartość.",
+      "invalid": "Wpisz nazwę placówki (co najmniej 2 znaki). Lata muszą mieścić się między 1900 a 2100, a rok zakończenia nie może być wcześniejszy niż rok rozpoczęcia. Taki sam wpis może być już zapisany.",
       "limit": "Osiągnięto limit wpisów.",
       "selfStated": "Wprowadzone przez Państwa.",
       "institutionPlaceholder": "np. kolegium w Wilnie, centrum kształcenia technicznego",
@@ -13563,7 +13564,7 @@
       "empty": "Brak osiągnięć.",
       "notEnabled": "Chwilowo niedostępne.",
       "error": "Nie udało się zapisać. Proszę spróbować ponownie.",
-      "invalid": "Nieprawidłowa wartość.",
+      "invalid": "Wpisz tytuł (2–160 znaków). Taki sam wpis może być już zapisany.",
       "limit": "Osiągnięto limit wpisów.",
       "selfStated": "Wprowadzone przez Państwa.",
       "declaredBadge": "Zadeklarowane",

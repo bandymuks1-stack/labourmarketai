@@ -9158,7 +9158,8 @@
       "photos": "Photos",
       "documents": "Documents",
       "reviews": "Reviews"
-    }
+    },
+    "skillsEmptyCta": "Add skills"
   },
   "todayScreen": {
     "eyebrow": "Today",
@@ -13529,7 +13530,7 @@
       "empty": "No education entries yet.",
       "notEnabled": "Not available right now.",
       "error": "Could not save. Try again.",
-      "invalid": "Invalid value.",
+      "invalid": "Enter the institution name (at least 2 characters). Years must be between 1900 and 2100, and the end year cannot be before the start year. An identical entry may already be saved.",
       "limit": "Entry limit reached.",
       "selfStated": "Entered by you.",
       "institutionPlaceholder": "e.g. Vilnius College, technical training centre",
@@ -13563,7 +13564,7 @@
       "empty": "No achievements yet.",
       "notEnabled": "Not available right now.",
       "error": "Could not save. Try again.",
-      "invalid": "Invalid value.",
+      "invalid": "Enter a title (2–160 characters). An identical entry may already be saved.",
       "limit": "Entry limit reached.",
       "selfStated": "Entered by you.",
       "declaredBadge": "Self-declared",

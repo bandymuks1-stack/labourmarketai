@@ -9158,7 +9158,8 @@
       "photos": "Foton",
       "documents": "Dokument",
       "reviews": "Omdömen"
-    }
+    },
+    "skillsEmptyCta": "Lägg till färdigheter"
   },
   "todayScreen": {
     "eyebrow": "Idag",
@@ -13529,7 +13530,7 @@
       "empty": "Inga utbildningsposter än.",
       "notEnabled": "Inte tillgängligt just nu.",
       "error": "Det gick inte att spara. Försök igen.",
-      "invalid": "Ogiltigt värde.",
+      "invalid": "Ange lärosätets namn (minst 2 tecken). Årtal ska vara mellan 1900 och 2100, och slutåret kan inte vara före startåret. En likadan post kan redan vara sparad.",
       "limit": "Gränsen för poster är nådd.",
       "selfStated": "Angivet av dig.",
       "institutionPlaceholder": "t.ex. Vilnius College, tekniskt utbildningscenter",
@@ -13563,7 +13564,7 @@
       "empty": "Inga prestationer än.",
       "notEnabled": "Inte tillgängligt just nu.",
       "error": "Det gick inte att spara. Försök igen.",
-      "invalid": "Ogiltigt värde.",
+      "invalid": "Ange en titel (2–160 tecken). En likadan post kan redan vara sparad.",
       "limit": "Gränsen för poster är nådd.",
       "selfStated": "Angivet av dig.",
       "declaredBadge": "Egen uppgift",

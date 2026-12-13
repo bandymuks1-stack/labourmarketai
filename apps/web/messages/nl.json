@@ -9158,7 +9158,8 @@
       "photos": "Foto's",
       "documents": "Documenten",
       "reviews": "Beoordelingen"
-    }
+    },
+    "skillsEmptyCta": "Vaardigheden toevoegen"
   },
   "todayScreen": {
     "eyebrow": "Vandaag",
@@ -13529,7 +13530,7 @@
       "empty": "Nog geen opleidingsitems.",
       "notEnabled": "Momenteel niet beschikbaar.",
       "error": "Opslaan mislukt. Probeer opnieuw.",
-      "invalid": "Ongeldige waarde.",
+      "invalid": "Vul de naam van de instelling in (minstens 2 tekens). Jaartallen liggen tussen 1900 en 2100, en het eindjaar kan niet vóór het beginjaar liggen. Een gelijke vermelding is mogelijk al opgeslagen.",
       "limit": "Limiet bereikt.",
       "selfStated": "Door u ingevuld.",
       "institutionPlaceholder": "Bijv. hogeschool, opleidingscentrum",
@@ -13563,7 +13564,7 @@
       "empty": "Nog geen prestaties.",
       "notEnabled": "Momenteel niet beschikbaar.",
       "error": "Opslaan mislukt. Probeer opnieuw.",
-      "invalid": "Ongeldige waarde.",
+      "invalid": "Vul een titel in (2–160 tekens). Een gelijke vermelding is mogelijk al opgeslagen.",
       "limit": "Limiet bereikt.",
       "selfStated": "Door u ingevuld.",
       "declaredBadge": "Zelf opgegeven",

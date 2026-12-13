@@ -125,6 +125,13 @@ describe("functions adapted to the role, never a page that turns the person away
     }
   });
 
+  it("offers the person's own documents in the Work category, for every person", () => {
+    for (const a of [WORKER, CUSTOMER, NOBODY]) {
+      const fn = signedInGoals(a).find((goal) => goal.id === "work")!.functions.find((f) => f.id === "documents");
+      expect(fn).toMatchObject({ href: "/dashboard/documents", source: "personal" });
+    }
+  });
+
   it("puts the canonical job board first in the worker's Work category", () => {
     const functions = signedInGoals(WORKER).find((goal) => goal.id === "work")!.functions;
     expect(functions[0]).toMatchObject({ id: "jobs", href: "/jobs" });

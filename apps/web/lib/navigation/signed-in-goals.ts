@@ -173,6 +173,16 @@ export const SIGNED_IN_GOAL_FUNCTIONS: Readonly<Record<PublicIntentId, readonly 
       iconKey: "graduationCap",
       source: "personal",
     },
+    // The person's own documents (certificates, permits, work-proof exports):
+    // an existing page open to every signed-in person, previously reachable
+    // only from the full menu, never from the Work goal itself.
+    {
+      id: "documents",
+      href: getModuleRoute("documents"),
+      labelKey: getDashboardModule("documents").labelKey,
+      iconKey: "folder",
+      source: "personal",
+    },
     {
       id: "my-experiences",
       href: "/dashboard?result=experiences&full=1",

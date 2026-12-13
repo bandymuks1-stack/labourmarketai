@@ -8697,7 +8697,8 @@
       "photos": "Billeder",
       "documents": "Dokumenter",
       "reviews": "Anbefalinger"
-    }
+    },
+    "skillsEmptyCta": "Tilføj færdigheder"
   },
   "todayScreen": {
     "eyebrow": "I dag",
@@ -13063,7 +13064,7 @@
       "empty": "Ingen uddannelser endnu.",
       "notEnabled": "Ikke tilgængelig lige nu.",
       "error": "Kunne ikke gemme. Prøv igen.",
-      "invalid": "Ugyldig værdi.",
+      "invalid": "Skriv institutionens navn (mindst 2 tegn). Årstal skal ligge mellem 1900 og 2100, og slutåret kan ikke ligge før startåret. En identisk post er måske allerede gemt.",
       "limit": "Grænsen for poster er nået.",
       "selfStated": "Angivet af dig.",
       "institutionPlaceholder": "f.eks. Vilnius College, teknisk uddannelsescenter",
@@ -13097,7 +13098,7 @@
       "empty": "Ingen præstationer endnu.",
       "notEnabled": "Ikke tilgængelig lige nu.",
       "error": "Kunne ikke gemme. Prøv igen.",
-      "invalid": "Ugyldig værdi.",
+      "invalid": "Skriv en titel (2–160 tegn). En identisk post er måske allerede gemt.",
       "limit": "Grænsen for poster er nået.",
       "selfStated": "Angivet af dig.",
       "declaredBadge": "Selvangivet",

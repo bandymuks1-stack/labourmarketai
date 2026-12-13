@@ -9158,7 +9158,8 @@
       "photos": "Fotos",
       "documents": "Dokumente",
       "reviews": "Bewertungen"
-    }
+    },
+    "skillsEmptyCta": "Fähigkeiten hinzufügen"
   },
   "todayScreen": {
     "eyebrow": "Heute",
@@ -13529,7 +13530,7 @@
       "empty": "Noch keine Ausbildungseinträge.",
       "notEnabled": "Derzeit nicht verfügbar.",
       "error": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
-      "invalid": "Ungültiger Wert.",
+      "invalid": "Geben Sie den Namen der Einrichtung ein (mindestens 2 Zeichen). Jahre müssen zwischen 1900 und 2100 liegen, und das Endjahr darf nicht vor dem Startjahr liegen. Ein gleicher Eintrag ist möglicherweise schon gespeichert.",
       "limit": "Limit erreicht.",
       "selfStated": "Von Ihnen eingetragen.",
       "institutionPlaceholder": "z. B. Hochschule, Berufsbildungszentrum",
@@ -13563,7 +13564,7 @@
       "empty": "Noch keine Erfolge.",
       "notEnabled": "Derzeit nicht verfügbar.",
       "error": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
-      "invalid": "Ungültiger Wert.",
+      "invalid": "Geben Sie einen Titel ein (2–160 Zeichen). Ein gleicher Eintrag ist möglicherweise schon gespeichert.",
       "limit": "Limit erreicht.",
       "selfStated": "Von Ihnen eingetragen.",
       "declaredBadge": "Selbst angegeben",
