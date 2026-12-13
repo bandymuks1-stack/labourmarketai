@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { notifyBooking } from "@/lib/booking/booking-notify";
 import {
+  emitCandidateOfferAnsweredNotification,
   emitOfferAnsweredNotification,
   emitOfferReceivedNotification,
   resolveTeamOfferCounterpart,
@@ -525,16 +526,10 @@ export async function selectOfferCandidate(
     if (bookingId && bookingId !== offerId) {
       await notifyBooking(ctx.supabase, bookingId, "booking_proposed");
     }
+    // The proposer is resolved server-side from the decided offer: the
+    // client cannot read `created_by` once the agency column is closed.
     if (offerId) {
-      const { data: offerRow } = await asAny(ctx.supabase)
-        .from("agency_candidate_offers").select("created_by").eq("id", offerId).maybeSingle();
-      await emitOfferAnsweredNotification({
-        kind: "candidate",
-        offerId,
-        recipientProfileId: (offerRow as { created_by?: string | null } | null)?.created_by ?? null,
-        actorProfileId: ctx.userId,
-        decision: "accepted",
-      });
+      await emitCandidateOfferAnsweredNotification({ offerId, actorProfileId: ctx.userId, decision: "accepted" });
     }
   }
   return { status: "ok", outcome };

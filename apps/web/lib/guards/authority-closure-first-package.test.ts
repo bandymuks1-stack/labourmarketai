@@ -42,11 +42,7 @@ describe("the four migrations ship paired, gated and stated", () => {
   }
 
   it("timestamps sort after the last pending migration (apply order is preserved)", () => {
-    const allNames = readdirSync(resolve(REPO, "supabase/migrations")).filter((f) => f.endsWith(".sql"));
-    // #4064 is a separate RED offer migration. Keep the historical baseline intact.
-    const offerConsent = "20261210161629_offer_shown_crew_consent_v2.sql";
-    expect(allNames.filter((f) => f.startsWith("20261210161629_"))).toEqual([offerConsent]);
-    const names = allNames.filter((f) => f !== offerConsent);
+    const names = readdirSync(resolve(REPO, "supabase/migrations")).filter((f) => f.endsWith(".sql"));
     // Sibling migrations that landed from other PRs of the same 2026-10-06
     // train carry later versions but are NOT pending work this package must
     // sort behind: 100400 (append-only privilege closure, #2164, which itself
@@ -351,6 +347,9 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-11-22 owner decision (agency named candidates on an open need): a candidates table + five
       // SECURITY DEFINER functions; the client's choice uses the existing connection, share, offer and booking. Draft, NOT applied.
       "20261209233000_",
+      // 2026-12-10 OI-195 (#4064): a company confirmation names the shown terms version and crew token;
+      // two columns, a crew-revision trigger, progress/confirm v2. RED draft, needs-human-gate, NOT applied.
+      "20261210161629_",
     ];
     const before = names.filter(
       (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),
