@@ -191,6 +191,28 @@
         "title": "Skaitmeninių įgūdžių paklausa auga",
         "summary": "Cedefop įgūdžių prognozė rodo augančią skaitmeninių ir aukštesnio lygio įgūdžių paklausą įvairiose profesijose, taip pat ir Nyderlanduose."
       }
+    },
+    "SE": {
+      "intro": "Švedija — šaltiniais pagrįsti signalai darbuotojams ir darbdaviams.",
+      "shortages": {
+        "title": "Trūksta sveikatos specialistų ir statybininkų",
+        "summary": "EURES duomenimis, 2024 m. Švedijoje labiausiai trūko sveikatos priežiūros specialistų, statybos ir susijusių sričių darbininkų (išskyrus elektrikus) ir jaunesniųjų sveikatos specialistų."
+      },
+      "surplus": {
+        "title": "Perteklius verslo ir administravimo srityje bei tarp nekvalifikuotų darbininkų",
+        "summary": "EURES duomenimis, 2024 m. didžiausias perteklius buvo tarp verslo ir administravimo specialistų bei jaunesniųjų specialistų ir tarp nekvalifikuotų kasybos, statybos, gamybos ir transporto darbininkų."
+      }
+    },
+    "NO": {
+      "intro": "Norvegija — šaltiniais pagrįsti signalai darbuotojams ir darbdaviams.",
+      "shortages": {
+        "title": "Trūksta statybininkų, inžinierių ir mokytojų",
+        "summary": "EURES duomenimis, 2024 m. Norvegijoje labiausiai trūko statybos ir susijusių sričių darbininkų (išskyrus elektrikus), mokslo ir inžinerijos specialistų bei mokytojų."
+      },
+      "surplus": {
+        "title": "Perteklius tarp valytojų, nekvalifikuotų darbininkų ir apskaitos tarnautojų",
+        "summary": "EURES duomenimis, 2024 m. didžiausias perteklius buvo tarp valytojų ir pagalbininkų, nekvalifikuotų kasybos, statybos, gamybos ir transporto darbininkų bei skaičių ir medžiagų apskaitos tarnautojų."
+      }
     }
   }
 }

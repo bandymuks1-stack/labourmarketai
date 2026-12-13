@@ -27,12 +27,25 @@ import { env } from "@/lib/env";
  * test against them would point at production.
  */
 export function requestPublicOrigin(req: Request): string {
+  return publicOriginFrom(req.headers, new URL(req.url));
+}
+
+/**
+ * The same rule for a server component, which has the request HEADERS
+ * (`next/headers`) but no Request. Without `X-Forwarded-Proto` the scheme is
+ * https, the production scheme; the host still has to be one of ours.
+ */
+export function headersPublicOrigin(headers: Pick<Headers, "get">): string {
+  return publicOriginFrom(headers, null);
+}
+
+function publicOriginFrom(headers: Pick<Headers, "get">, url: URL | null): string {
   const configured = env.PUBLIC_ORIGIN?.replace(/\/$/, "");
   if (configured) return configured;
-  const forwardedHost = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
-  const rawHost = forwardedHost || req.headers.get("host") || new URL(req.url).host;
-  const forwardedProto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-  const proto = forwardedProto || new URL(req.url).protocol.replace(/:$/, "");
+  const forwardedHost = headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const rawHost = forwardedHost || headers.get("host") || url?.host || "";
+  const forwardedProto = headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  const proto = forwardedProto || url?.protocol.replace(/:$/, "") || "https";
   return outboundLinkOrigin(withoutDefaultPort(rawHost, proto), proto);
 }
 

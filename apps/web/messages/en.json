@@ -4414,6 +4414,10 @@
       "error_password_mismatch": "Passwords don't match.",
       "error_generic": "Something went wrong. Please try again shortly."
     },
+    "confirm": {
+      "headline": "Confirm it’s you",
+      "submit_label": "Continue"
+    },
     "callback": {
       "verifying": "Verifying your sign-in link...",
       "error_title": "Sign-in failed",
@@ -17994,6 +17998,14 @@
       "not_found": "Not found.",
       "limit_reached": "There is too much here already.",
       "error": "Something went wrong. Nothing was saved."
+    },
+    "skills": {
+      "supports": "Skill this course supports: {skills}",
+      "note": "A suggestion from a finished course, not a confirmed skill. You decide whether to add it.",
+      "managerNote": "A suggestion from a finished course, not a confirmed skill.",
+      "openMine": "Open my skills",
+      "choose": "Skill this course supports",
+      "link": "Link skill"
     }
   },
   "developmentReviews": {
