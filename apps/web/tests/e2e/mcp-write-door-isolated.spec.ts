@@ -280,9 +280,18 @@ test("D-0. the cast: two verified employers with a need each, an agency, an inst
   await school.locator('input[name="confirm_password"]').fill("Synthetic-Pass-2026!");
   await school.locator('form button[type="submit"]').click();
   await school.waitForURL(/\/en\/onboarding/, { timeout: 60_000 });
-  await expect(school.getByTestId("onboarding-intents")).toBeVisible({ timeout: 30_000 });
+  // The door hands "education" to onboarding already selected (landing-handoff.ts), so a tap
+  // would switch it off: choose it only if the hand-off has not (acceptance-matrix-isolated).
+  const card = school.getByTestId("onboarding-intent-education");
+  await expect(card).toBeVisible({ timeout: 30_000 });
   await school.waitForLoadState("networkidle").catch(() => {});
-  await onboard(school, "education", `Door Lecturer ${RUN}`);
+  if ((await card.getAttribute("aria-pressed")) !== "true") await card.click();
+  await expect(card, "the institution door selects education").toHaveAttribute("aria-pressed", "true");
+  await school.getByTestId("onboarding-intents-continue").click();
+  await school.getByTestId("onboarding-display-name").fill(`Door Lecturer ${RUN}`);
+  await school.getByTestId("onboarding-country").click();
+  await school.getByRole("option", { name: /Lithuania/ }).first().click();
+  await school.getByTestId("onboarding-submit").click();
   await setUpCompany(school, I_ORG);
   pages.I = school;
 
