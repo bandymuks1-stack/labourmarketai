@@ -174,4 +174,18 @@ describe("one form of address — formal, in every catalog the web app loads (ow
     expect(PL_INFORMAL.some((r) => r.test("Ci członkowie zespołu pracowali wczoraj."))).toBe(false);
     expect(PL_INFORMAL.some((r) => r.test("Zapisz"))).toBe(false);
   });
+
+  // The public job board keeps its copy in the page file, not in a catalog, so
+  // the catalog pass above never read it ("Prisijunk, kad matytum…" reached
+  // production; first-visit walk 2026-12-13). Same rules, same file.
+  it("the job board's inline copy speaks formally (lt, nl, pl, ru)", () => {
+    const src = readFileSync(join(__dirname, "..", "..", "app", "[locale]", "(marketing)", "jobs", "page.tsx"), "utf8");
+    const rules: Record<string, readonly RegExp[]> = { lt: LT_INFORMAL, nl: NL_INFORMAL, pl: PL_INFORMAL, ru: RU_INFORMAL };
+    const informal: string[] = [];
+    for (const m of src.matchAll(/^\s*(lt|nl|pl|ru): (.+)$/gm)) {
+      const [, locale, line] = m;
+      if (rules[locale].some((rule) => rule.test(line))) informal.push(`${locale}: ${line}`);
+    }
+    expect(informal, informal.join("\n")).toEqual([]);
+  });
 });
