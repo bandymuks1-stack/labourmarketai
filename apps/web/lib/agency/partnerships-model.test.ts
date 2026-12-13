@@ -35,6 +35,10 @@ describe("agency partnerships — the share the lead offers", () => {
     expect(parseSharePercent("12.345")).toBeNull();
     expect(parseSharePercent("ten")).toBeNull();
   });
+  it("accepts every two-decimal share the database stores, without float error (16.67, 19.99)", () => {
+    for (const s of ["16.67", "19.99", "33.33", "0.29", "99.99", "57.7"]) expect(parseSharePercent(s), s).toBe(Number(s));
+    for (const s of ["-1", "1e1", "12.", ".5", "", " ", "100.00"]) expect(parseSharePercent(s), JSON.stringify(s)).toBeNull();
+  });
 });
 
 describe("agency partnerships — rows", () => {

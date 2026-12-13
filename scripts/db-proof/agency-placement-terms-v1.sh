@@ -87,6 +87,12 @@ insert into team_demand_offers (id, team_org_id, request_id) values
  ('30000000-0000-4000-8000-000000000003','$AGC','30000000-0000-4000-8000-000000000002');
 SQL
 
+# 20261210120000 replaces #3651's select_offer_candidate_v1 and first checks it is the reviewed
+# revision (md5): load that revision verbatim from 20261209233000.
+awk '/^create or replace function public.select_offer_candidate_v1\(/{p=1} p{print} p&&/^\$\$;/{exit}' \
+  "$REPO/supabase/migrations/20261209233000_agency_open_need_candidates_v1.sql" > "$TMP/selcand.sql"
+[ -s "$TMP/selcand.sql" ] || { echo "could not cut select_offer_candidate_v1"; exit 1; }
+PGOPTIONS='-c check_function_bodies=off' run_file "$TMP/selcand.sql"
 run_file "$MIG"
 COND="QA-SYNTHETIC condition: applies to companies that keep their work journal"
 

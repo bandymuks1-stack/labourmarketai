@@ -113,7 +113,9 @@ create table if not exists public.agency_partnerships (
   ended_at              timestamptz,
   expires_at            timestamptz not null default (now() + interval '14 days'),
   check (partner_company_id is null or partner_company_id <> lead_company_id),
-  check (status = 'pending' or status = 'declined' or partner_company_id is not null)
+  -- A partner is named once accepted. Pending, declined and an invitation the
+  -- lead withdrew before any answer (ended while pending) never had one.
+  check (status in ('pending', 'declined', 'ended') or partner_company_id is not null)
 );
 
 comment on table public.agency_partnerships is

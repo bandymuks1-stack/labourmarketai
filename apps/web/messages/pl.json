@@ -9894,7 +9894,7 @@
       "notRecordable": "Te daty pokrywają się z już zaakceptowaną rezerwacją, a takiego nakładania się nie można jeszcze zapisać, więc mogą Państwo odrzucić tę ofertę albo zostawić ją otwartą, aby firma mogła zmienić daty."
     },
     "proposedBy": "Proponuje: {name}",
-    "ledByOther": "Twoja agencja {agency} zaproponowała Cię innej organizacji, która prowadzi to zatrudnienie i rozmawia z firmą. Jeśli się zgodzisz, ta organizacja również pozna Twoje imię i nazwisko.",
+    "ledByOther": "Agencja {agency} zaproponowała Pana/Panią innej organizacji, która prowadzi to zatrudnienie i rozmawia z firmą. Jeśli Pan/Pani się zgodzi, ta organizacja również pozna Pana/Pani imię i nazwisko.",
     "ledByOtherUnknown": "Nie udało się sprawdzić, czy to zatrudnienie prowadzi inna organizacja. Odśwież stronę, zanim się zgodzisz.",
     "termsChanged": "Firma zmieniła warunki. Wcześniej zgodzili się Państwo na: {previous}. Proszę zdecydować ponownie co do nowych dat."
   },

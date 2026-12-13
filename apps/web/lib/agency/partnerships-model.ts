@@ -142,10 +142,12 @@ export function commissionFromRow(r: Record<string, unknown>): Commission | null
 
 /** The share a partner may be offered: (0, 100), at most two decimals. */
 export function parseSharePercent(raw: string): number | null {
-  const n = Number(raw.replace(",", ".").trim());
-  if (!Number.isFinite(n) || n <= 0 || n >= 100) return null;
-  if (Math.round(n * 100) !== n * 100) return null;
-  return n;
+  // Checked on the written decimal, never by float arithmetic (16.67 * 100 is
+  // not 1667 in binary floating point): the database stores numeric(5, 2).
+  const s = raw.replace(",", ".").trim();
+  if (!/^\d{1,2}(\.\d{1,2})?$/.test(s)) return null;
+  const n = Number(s);
+  return n > 0 && n < 100 ? n : null;
 }
 
 /** Totals per currency of what is DUE (placed rows only) — never adds currencies together. */

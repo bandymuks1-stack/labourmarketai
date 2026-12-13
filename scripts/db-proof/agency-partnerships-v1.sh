@@ -68,6 +68,12 @@ run_file "$TMP/v1.sql"
 # as main leaves it (20260928210000 :84-85): not public, not anon, signed-in callers only
 su "revoke all on function public.respond_agency_candidate_offer_v1(uuid,text,text) from public" >/dev/null
 su "grant execute on function public.respond_agency_candidate_offer_v1(uuid,text,text) to authenticated" >/dev/null
+# 20261210120000 replaces #3651's select_offer_candidate_v1 and first checks it is the reviewed
+# revision (md5): load that revision verbatim from 20261209233000.
+awk '/^create or replace function public.select_offer_candidate_v1\(/{p=1} p{print} p&&/^\$\$;/{exit}' \
+  "$REPO/supabase/migrations/20261209233000_agency_open_need_candidates_v1.sql" > "$TMP/selcand.sql"
+[ -s "$TMP/selcand.sql" ] || { echo "could not cut select_offer_candidate_v1"; exit 1; }
+PGOPTIONS='-c check_function_bodies=off' run_file "$TMP/selcand.sql"
 run_file "$TERMS"
 run_file "$HERE/agency-partnerships-v1.prelude.sql"
 
@@ -408,6 +414,15 @@ check "the partner no longer reads the need" "0" "$(as $P - "select count(*) fro
 check "the commission rows remain readable to both after the end" "1/1" \
   "$(echo "$(as $L - "select count(*) from list_agency_commissions_v1() where offer_id='$OP';")/$(as $P - "select count(*) from list_agency_commissions_v1();")")"
 
+# A PENDING invitation the lead withdraws before any answer: it ends with no
+# partner (the CHECK allows it), and the addressee can no longer accept it.
+WPID=$(as $L - "select invite_agency_partner_v1('$LC', 'withdrawn-invite@example.test', 15);")
+check "the lead withdraws a pending invitation (no partner yet)" "$WPID" "$(as $L - "select end_agency_partnership_v1('$WPID');")"
+check "...it is ended, with no partner and the lead recorded as ending it" "ended//$L" \
+  "$(su "select status||'/'||coalesce(partner_company_id::text,'')||'/'||ended_by from agency_partnerships where id='$WPID'")"
+check "...and it can no longer be accepted" "invitation_not_found" \
+  "$(as $P withdrawn-invite@example.test "select accept_agency_partnership_v1('$WPID', '$PC');" | grep -o 'invitation_not_found' | head -1)"
+
 echo "== 9. GRANTS ======================================================================"
 for f in "invite_agency_partner_v1(uuid,text,numeric)" "accept_agency_partnership_v1(uuid,uuid)" \
          "decline_agency_partnership_v1(uuid)" "end_agency_partnership_v1(uuid)" \
@@ -429,9 +444,9 @@ checkre "R2 P2-1: a direct v1 call on the term-carrying partner offer is refused
 echo "== 10. ROLLBACK =================================================================="
 checkre "the rollback refuses while partnerships exist" "ROLLBACK REFUSED" \
   "$($PSQL -v ON_ERROR_STOP=1 -f "$DOWN" 2>&1 | tr -d '\r' | grep -m1 'REFUSED')"
-check "a refused rollback changed nothing" "2" "$(su "select count(*) from agency_partnerships")"
+check "a refused rollback changed nothing (two partnerships and the withdrawn invitation)" "3" "$(su "select count(*) from agency_partnerships")"
 $PSQL -v ON_ERROR_STOP=1 >/dev/null <<SQL
-delete from company_worker_engagements; update agency_candidate_offers set partner_share_id = null;
+delete from company_worker_engagements; update agency_candidate_offers set partner_share_id = null, partner_share_percent = null;
 delete from agency_partner_candidate_proposals; delete from agency_partner_request_shares; delete from agency_partnerships;
 SQL
 run_file "$DOWN"
@@ -443,7 +458,7 @@ check "the restored v2 is still executable by signed-in callers only" "f/t" \
   "$(su "select has_function_privilege('anon','public.respond_agency_candidate_offer_v2(uuid,text,text,uuid)','execute')||'/'||has_function_privilege('authenticated','public.respond_agency_candidate_offer_v2(uuid,text,text,uuid)','execute')" | sed 's/true/t/g; s/false/f/g')"
 check "the rollback restores the term policy without the offering-agency arm" "0" \
   "$(su "select count(*) from pg_policies where policyname='agency_placement_terms_select' and qual like '%agency_company_id%'")"
-check "the rollback gives signed-in callers v1 back, as on main" "t" \
+check "rolling back only 20261210121000 keeps 20261210120000's revoke of v1 (signed-in callers still use v2)" "f" \
   "$(su "select has_function_privilege('authenticated','public.respond_agency_candidate_offer_v1(uuid,text,text)','execute')" | sed 's/true/t/g; s/false/f/g')"
 check "the rollback restores the full read grant" "t" \
   "$(su "select has_column_privilege('authenticated','public.agency_candidate_offers','created_by','select')" | sed 's/true/t/g; s/false/f/g')"
