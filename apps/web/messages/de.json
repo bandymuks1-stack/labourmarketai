@@ -4414,6 +4414,10 @@
       "error_password_mismatch": "Die Passwörter stimmen nicht überein.",
       "error_generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es gleich erneut."
     },
+    "confirm": {
+      "headline": "Bestätigen Sie, dass Sie es sind",
+      "submit_label": "Weiter"
+    },
     "callback": {
       "verifying": "Ihr Anmeldelink wird überprüft...",
       "error_title": "Anmeldung fehlgeschlagen",

@@ -98,14 +98,43 @@ Then **Authentication → Rate Limits → Emails per hour**: raise from the buil
 works (default 3600 s).
 
 ### Step 3 — templates (Authentication → Emails → Templates)
-*Confirm signup* body link (recommended; the callback verifies the token on any device):
+
+**Order (binding, PR #4007):** change these templates only AFTER PR #4007 is approved, merged and deployed
+to production (the deployed callback must already show the confirmation form for recovery links). PR #4007
+carries no SQL, so there is no database step. Until then keep every template at its default
+`{{ .ConfirmationURL }}`: the callback keeps handling the PKCE `?code=` return.
+
+All three links go to the EXISTING callback; there is no other sign-in page. The locale in the path is only a
+fallback: the callback uses the locale of a same-origin `rt`.
+
+| Template | Body link |
+|---|---|
+| *Confirm signup* | `{{ .SiteURL }}/lt/auth/callback?token_hash={{ .TokenHash }}&type=signup&rt={{ .RedirectTo }}` |
+| *Magic Link* | `{{ .SiteURL }}/lt/auth/callback?token_hash={{ .TokenHash }}&type=magiclink&rt={{ .RedirectTo }}` |
+| *Reset password* | `{{ .SiteURL }}/lt/auth/callback?token_hash={{ .TokenHash }}&type=recovery&rt={{ .RedirectTo }}` |
+| *Invite user*, *Change email address*, *Reauthentication* | **leave the default** (the app sends no Supabase invites; e-mail change and reauthentication keep their default links) |
+
+Example (*Reset password*):
 
 ```html
-<a href="{{ .SiteURL }}/lt/auth/callback?token_hash={{ .TokenHash }}&type=signup&rt={{ .RedirectTo }}">Patvirtinti el. paštą / Confirm your email</a>
+<a href="{{ .SiteURL }}/lt/auth/callback?token_hash={{ .TokenHash }}&type=recovery&rt={{ .RedirectTo }}">Nustatyti naują slaptažodį / Set a new password</a>
 ```
 
-*Magic Link*: same shape with `type=magiclink`; *Reset password*: `type=recovery`. Leaving the defaults also
-works (the callback handles the PKCE `?code=` path and tells a cross-device user "confirmed — sign in here").
+What each link does:
+- `recovery`, `magiclink` (and `email`): opening the link spends nothing. The callback answers 303 to the
+  existing forgot-password page, which shows one **Continue** button. Only that same-origin POST verifies the
+  token (mail scanners and link previews cannot use up the link). Recovery then opens `/reset-password`; a
+  magic link ends like any sign-in. An expired or used recovery link opens the forgot-password form with
+  "This password reset link is invalid or has expired."
+- `signup`: verified when opened (as the default link is), the person lands signed in on any device.
+  **Mailbox proof caveat:** the database proof door (`confirm_my_email_v1`) records the signup click as mailbox
+  proof only for the PKCE return (`amr` `email/signup`). A `token_hash` signup session carries `amr` `otp`, so
+  that click is NOT recorded as proof; the person proves the mailbox later through the existing
+  "verify your e-mail" flow. PR #4007 no longer changes the function. If the signup click must stay a proof,
+  keep *Confirm signup* at its default and switch only *Magic Link* and *Reset password*: the owner decides.
+
+Rollback: put the default `{{ .ConfirmationURL }}` back in the template. Links already mailed in `token_hash`
+form keep working with the deployed callback.
 
 ### Step 4 — product mail (Vercel → Project → Settings → Environment Variables, Production)
 `INVITE_EMAIL_PROVIDER=resend` · `INVITE_EMAIL_API_KEY=<the same API key>` ·
@@ -144,6 +173,9 @@ confirm the entries are `e2e-*@labourmarket.ai` only and use an address that has
    "Patvirtinkite registraciją / Confirm …". Tap the link.
 6. Expected result: you land signed in on onboarding / the dashboard (same device = `?code=` path). If you open
    it on a different device instead, the expected result is "address confirmed — sign in here", then login works.
+   After the Step 3 `token_hash` switch: signed in on any device. A *Reset password* mail then first shows one
+   **Continue** button (no password field; the address bar no longer shows the `token_hash`), and
+   Continue opens the new-password form.
 7. Do NOT: paste the link anywhere, forward the mail, use an address that was ever registered, register with
    Google, or repeat the signup with the same address (a second attempt hits the 60 s resend cooldown and
    rotates the token).
