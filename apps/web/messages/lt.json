@@ -2410,11 +2410,11 @@
         "inviteDescription": "Jokia paskyra nesukuriama automatiškai — pakviestas žmogus pats užsiregistruoja arba prisijungia. Realių laiškų siuntimas dar neaktyvuotas.",
         "operations": {
           "columnHeading": "Rolė ir žurnalas",
-          "setupNote": "Operacinės rolės dar nepriskirtos. Darbo žurnalo peržiūros ryšys bus įjungiamas tik po saugaus nustatymo.",
+          "setupNote": "Operacinės rolės dar nepriskirtos. Rolę ir darbo žurnalo peržiūrą nustatote kiekvieno žmogaus skiltyje „Rolė ir žurnalas“.",
           "nextActionLabels": {
             "assign_role": "Tolesnis žingsnis: priskirti operacinę rolę (reikia nustatymo)",
             "await_role_enablement": "Tolesnis žingsnis: rolė bus įjungta vėliau",
-            "enable_review": "Tolesnis žingsnis: peržiūra bus įjungta vėliau (reikia nustatymo)",
+            "enable_review": "Tolesnis žingsnis: įjunkite darbo žurnalo peržiūrą",
             "review_entries": "Tolesnis žingsnis: peržiūrėti darbo įrašus",
             "link_worker": "Tolesnis žingsnis: susieti darbuotoją"
           },
@@ -2494,8 +2494,8 @@
           }
         },
         "coordinationHeading": "Rolių koordinavimas",
-        "coordinationBody": "Šiuo metu visi susieti žmonės yra darbuotojai. Meistro, brigadininko ar vadovo rolių priskyrimas ir komandų koordinavimas dar neįjungtas.",
-        "coordinationNextAction": "Galite pakviesti darbuotojus žemiau. Rolių priskyrimas bus pridėtas vėliau.",
+        "coordinationBody": "Meistro, brigadininko ir vadovo rolės dar neįjungtos. Komandas sudarote šiame puslapyje.",
+        "coordinationNextAction": "Pakvieskite darbuotojus žemiau ir kiekvienam priskirkite operacinę rolę.",
         "inviteEmailLabel": "El. pašto adresas",
         "inviteEmailPlaceholder": "pvz. jonas@example.com",
         "inviteNoteLabel": "Žinutė pakviestajam (neprivaloma)",
@@ -6953,7 +6953,7 @@
       "emptyTeam": "Projektas dar be komandos — pradėkite draftą ir pakvieskite pirmus žmones į aikštę.",
       "emptyTeamCta": "Pradėti draftą",
       "positionsTitle": "Trūkstamos pozicijos",
-      "positionsEmpty": "Pozicijų poreikiai dar neprieinami. Kai bus, čia matysite, kokių žmonių trūksta.",
+      "positionsEmpty": "Trūkstamus žmones aprašykite kaip poreikį — agentūros ir subrangovai galės atsiųsti pasiūlymus.",
       "openOps": "Atidaryti projekto valdymą",
       "gallery": {
         "title": "Darbų galerija",

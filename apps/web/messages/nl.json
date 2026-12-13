@@ -2410,11 +2410,11 @@
         "inviteDescription": "Er wordt geen account automatisch aangemaakt — de uitgenodigde persoon registreert zich zelf of logt in. Echt e-mails versturen is nog niet geactiveerd.",
         "operations": {
           "columnHeading": "Rol en logboek",
-          "setupNote": "Operationele rollen zijn nog niet toegewezen. Werkjournaalbeoordeling wordt pas ingeschakeld na veilige configuratie.",
+          "setupNote": "Operationele rollen zijn nog niet toegewezen. Stel per persoon de rol en de werkjournaalbeoordeling in onder „Rol en logboek”.",
           "nextActionLabels": {
             "assign_role": "Volgende: wijs een operationele rol toe (configuratie vereist)",
             "await_role_enablement": "Volgende: rol wordt later ingeschakeld",
-            "enable_review": "Volgende: beoordeling wordt later ingeschakeld (configuratie vereist)",
+            "enable_review": "Volgende: zet werkjournaalbeoordeling aan",
             "review_entries": "Volgende: beoordeel werkvermeldingen",
             "link_worker": "Volgende: koppel een werknemer"
           },
@@ -2494,8 +2494,8 @@
           }
         },
         "coordinationHeading": "Rolcoördinatie",
-        "coordinationBody": "Op dit moment is elke gekoppelde persoon een werknemer. Het toewijzen van voorman-, ploegleider- of managerrollen en het coördineren van ploegen is nog niet ingeschakeld.",
-        "coordinationNextAction": "U kunt hieronder werknemers uitnodigen. Roltoewijzing wordt later toegevoegd.",
+        "coordinationBody": "Voorman-, ploegleider- en managerrollen zijn nog niet ingeschakeld. Ploegen stelt u op deze pagina samen.",
+        "coordinationNextAction": "Nodig hieronder werknemers uit en geef ieder een operationele rol.",
         "inviteEmailLabel": "E-mailadres",
         "inviteEmailPlaceholder": "bv. john@example.com",
         "inviteNoteLabel": "Notitie voor de genodigde (optioneel)",
@@ -6953,7 +6953,7 @@
       "emptyTeam": "Dit project heeft nog geen team — start de draft en breng de eerste mensen het veld op.",
       "emptyTeamCta": "Start de draft",
       "positionsTitle": "Ontbrekende posities",
-      "positionsEmpty": "Positiebehoeften zijn nog niet beschikbaar. Zodra ze dat zijn, ziet u hier welke mensen ontbreken.",
+      "positionsEmpty": "Beschrijf de mensen die dit project mist als behoefte; bureaus en onderaannemers kunnen daarop aanbiedingen sturen.",
       "openOps": "Open projectbeheer",
       "gallery": {
         "title": "Werkgalerij",

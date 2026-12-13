@@ -2410,11 +2410,11 @@
         "inviteDescription": "Inget konto skapas automatiskt – den inbjudna personen registrerar sig eller loggar in själv. Riktig e-postutskick är inte aktiverat ännu.",
         "operations": {
           "columnHeading": "Roll och journal",
-          "setupNote": "Operativa roller har inte tilldelats ännu. Granskning av arbetsjournalen aktiveras först efter en säker inställning.",
+          "setupNote": "Operativa roller har inte tilldelats ännu. Ställ in varje persons roll och granskning av arbetsjournalen under ”Roll och journal”.",
           "nextActionLabels": {
             "assign_role": "Nästa: tilldela en operativ roll (inställning krävs)",
             "await_role_enablement": "Nästa: rollen aktiveras senare",
-            "enable_review": "Nästa: granskning aktiveras senare (inställning krävs)",
+            "enable_review": "Nästa: slå på granskning av arbetsjournalen",
             "review_entries": "Nästa: granska arbetsposter",
             "link_worker": "Nästa: koppla en arbetstagare"
           },
@@ -2494,8 +2494,8 @@
           }
         },
         "coordinationHeading": "Rollkoordinering",
-        "coordinationBody": "Just nu är varje kopplad person en arbetstagare. Att tilldela roller som arbetsledare, lagbas eller chef och att koordinera team är inte aktiverat ännu.",
-        "coordinationNextAction": "Du kan bjuda in arbetstagare nedan. Rolltilldelning läggs till senare.",
+        "coordinationBody": "Roller som arbetsledare, lagbas och chef är inte aktiverade ännu. Team sätter du ihop på den här sidan.",
+        "coordinationNextAction": "Bjud in arbetstagare nedan och ge var och en en operativ roll.",
         "inviteEmailLabel": "E-postadress",
         "inviteEmailPlaceholder": "t.ex. john@example.com",
         "inviteNoteLabel": "Meddelande till den inbjudna (valfritt)",
@@ -6953,7 +6953,7 @@
       "emptyTeam": "Det här projektet har inget lag än – starta uttagningen och ta in de första personerna på planen.",
       "emptyTeamCta": "Starta uttagningen",
       "positionsTitle": "Saknade positioner",
-      "positionsEmpty": "Behov av positioner är inte tillgängliga än. När de är det ser du här vilka personer som saknas.",
+      "positionsEmpty": "Beskriv de personer projektet saknar som ett behov; bemanningsföretag och underentreprenörer kan skicka erbjudanden på det.",
       "openOps": "Öppna projekthantering",
       "gallery": {
         "title": "Arbetsgalleri",
