@@ -227,7 +227,7 @@ test("ML-5. the owner renames the organization; the member's switcher reads the 
   }).toPass({ timeout: 60_000 });
 
   await expect
-    .poll(() => sql<{ name: string }>(`select name from public.organizations where id = ${lit(state.orgId)}`)[0]?.name, {
+    .poll(() => sql<{ name: string }>(`select display_name as name from public.organizations where id = ${lit(state.orgId)}`)[0]?.name, {
       timeout: 30_000,
     })
     .toBe(ORG_RENAMED);
