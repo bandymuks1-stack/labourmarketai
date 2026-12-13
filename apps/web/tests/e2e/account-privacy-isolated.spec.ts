@@ -241,6 +241,7 @@ test("L2-6. deletion: request, confirm, admin queue, waiting period, scheduled e
   const adminPage = await signedIn(browser, ADMIN);
   await adminPage.goto(`${BASE}/en/dashboard/admin?view=privacy`);
   await expect(adminPage.getByTestId("admin-privacy-requests")).toBeVisible({ timeout: 60_000 });
+  await expect(adminPage.getByTestId("admin-privacy-requests-empty"), "the queue is not empty").toHaveCount(0);
   await expect(adminPage.getByTestId(`admin-privacy-request-${request!.id}`)).toBeVisible({ timeout: 30_000 });
   await adminPage.context().close();
 
