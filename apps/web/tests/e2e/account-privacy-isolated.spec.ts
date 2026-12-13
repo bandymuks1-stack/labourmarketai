@@ -63,6 +63,11 @@ async function signedIn(browser: Browser, address: string): Promise<Page> {
   return page;
 }
 
+/** An ACL as a sorted list of entries: GRANT may append an entry in another order. */
+function aclSet(acl: string | null): string[] {
+  return (acl ?? "").replace(/^\{|\}$/g, "").split(",").filter(Boolean).sort();
+}
+
 const state: { person?: Page } = {};
 
 test("L2-1. the message language is stored, survives a reload and clears", async ({ browser }) => {
@@ -157,7 +162,7 @@ test("L2-4. a failed read: the error keeps the shell, and an unread history is n
       `select relacl::text as acl from pg_class where oid = 'public.profile_roles'::regclass`,
     )[0]?.acl ?? null;
     // The local `postgres` role cannot write the catalog: the grant is restored by GRANT and checked.
-    expect(after, "the profile_roles grant is restored exactly").toBe(tableAcl);
+    expect(aclSet(after), "the profile_roles grant is restored exactly").toEqual(aclSet(tableAcl));
   }
   await page.goto(`${BASE}/en/dashboard/account`);
   await expect(page.getByTestId("account-security")).toBeVisible({ timeout: 60_000 });
@@ -177,7 +182,7 @@ test("L2-4. a failed read: the error keeps the shell, and an unread history is n
     const restored = sql<{ acl: string | null }>(
       `select proacl::text as acl from pg_proc where oid = 'public.my_privacy_consent_history()'::regprocedure`,
     )[0]?.acl ?? null;
-    expect(restored, "the history function grant is restored exactly").toBe(fnAcl);
+    expect(aclSet(restored), "the history function grant is restored exactly").toEqual(aclSet(fnAcl));
   }
   await page.reload();
   await expect(page.getByTestId("privacy-history").getByTestId("history-unavailable")).toHaveCount(0, { timeout: 30_000 });
