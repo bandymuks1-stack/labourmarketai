@@ -167,17 +167,9 @@ export default async function CompanyDashboardPage({
   // workforce role), never the company TYPE alone. A capability answer only —
   // `listAgencyClients` is still fenced by owns_company + the RPC/RLS.
   const isStaffingAgency = actsAsAgency(companyRow?.companyType, declaredCapabilities);
-  // An agency's first job is finding work to offer on (owner 2026-12-13,
-  // first-time agency). The open-needs board door, under the SAME authority
-  // the Needs page and the board itself check (the database re-checks).
-  const showOpenNeedsBoard =
-    isStaffingAgency &&
-    employerCtx.kind === "ok" &&
-    projectOrganizationAuthority({
-      role: employerCtx.role,
-      isCreator: employerCtx.isCreator,
-      invitationDelegate: employerCtx.invitationDelegate,
-    }).canManageInvitations;
+  // First-time agency (2026-12-13): the open-needs board, under the Needs page's and board's authority.
+  const showOpenNeedsBoard = isStaffingAgency && employerCtx.kind === "ok" &&
+    projectOrganizationAuthority({ role: employerCtx.role, isCreator: employerCtx.isCreator, invitationDelegate: employerCtx.invitationDelegate }).canManageInvitations;
 
   // ONE parallel batch. The roster read is shared with the home field's
   // who-is-free answer (QA Q-3), so it is created once and both subscribe.
@@ -256,6 +248,7 @@ export default async function CompanyDashboardPage({
     .filter((e) => e.count > 0);
 
   const primaryActions = [
+    ...(showOpenNeedsBoard ? [{ key: "open-needs", href: keepWorkspaceParam(OPEN_NEEDS_BOARD_HREF, currentOrg), label: tSides("boardDoor"), icon: <Handshake className="h-4 w-4" aria-hidden /> }] : []),
     {
       key: "project",
       href: keepWorkspaceParam("/dashboard/company/projects/new", currentOrg),
@@ -274,7 +267,7 @@ export default async function CompanyDashboardPage({
       label: tDoors("importHistory"),
       icon: <History className="h-4 w-4" aria-hidden />,
     },
-  ] as const;
+  ];
 
   return (
     <div className="flex flex-col gap-6" data-testid="company-dashboard">
@@ -407,16 +400,6 @@ export default async function CompanyDashboardPage({
             icon={<UserSearch className="h-4 w-4" aria-hidden />}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-brand-blue/50 bg-brand-blue/10 px-3 py-2 text-sm font-semibold text-brand-blue transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
           />
-        ) : null}
-        {showOpenNeedsBoard ? (
-          <Link
-            href={keepWorkspaceParam(OPEN_NEEDS_BOARD_HREF, currentOrg) as "/dashboard"}
-            data-testid="company-primary-action-open-needs"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-brand-blue/50 bg-brand-blue/10 px-3 py-2 text-sm font-semibold text-brand-blue transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
-          >
-            <Handshake className="h-4 w-4" aria-hidden />
-            {tSides("boardDoor")}
-          </Link>
         ) : null}
         {primaryActions.map((a) => (
           <Link
