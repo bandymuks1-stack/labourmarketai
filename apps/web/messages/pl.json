@@ -5777,13 +5777,13 @@
   },
   "pricing": {
     "checkoutReturn": {
-      "cancelled": "Płatność została anulowana — nic nie pobrano i nic się nie zmieniło na Twoim koncie."
+      "cancelled": "Płatność została anulowana — nic nie pobrano i nic się nie zmieniło na Państwa koncie."
     },
     "eyebrow": "Cennik",
     "title": "Proste plany,",
     "titleAccent": "ustalone uczciwie.",
     "subcopyLive": "Ceny obowiązują. Aktywacja odbywa się na koncie organizacji poprzez bezpieczną płatność Stripe; na tej stronie nic nie jest pobierane.",
-    "subcopy": "Ceny nie są jeszcze ostateczne, a rozliczenie nigdy nie jest tu uruchamiane za Ciebie. Poniższe plany opisują zakres; aktywacja jest ręczna — skontaktuj się, a przed rozpoczęciem potwierdzimy z Tobą cenę i zakres.",
+    "subcopy": "Ceny nie są jeszcze ostateczne, a rozliczenie nigdy nie jest tu uruchamiane za Państwa. Poniższe plany opisują zakres; aktywacja jest ręczna — prosimy o kontakt, a przed rozpoczęciem potwierdzimy z Państwem cenę i zakres.",
     "subcopyConfirmed": "Rejestracja jest bezpłatna dla osób i dla organizacji, a publikowanie zapotrzebowania na pracowników jest bezpłatne. Oferowane są cztery plany: bezpłatny oraz płatne START, BUSINESS i PREMIUM, pokazane poniżej. Nie można ich jeszcze kupić online i na tej stronie nic nie jest pobierane.",
     "trialNote": "Pierwsza subskrypcja organizacji zaczyna się od 14-dniowego okresu próbnego. Po nim z karty pobierana jest cena miesięczna; można zrezygnować przed jego końcem.",
     "planCta": "Dołącz do listy oczekujących na ten plan",
@@ -5872,7 +5872,7 @@
       },
       {
         "q": "Jak przebiegają rozliczenia?",
-        "a": "Płatność kartą przez Stripe. Faktury, historia płatności i rezygnacja znajdują się na koncie Twojej organizacji."
+        "a": "Płatność kartą przez Stripe. Faktury, historia płatności i rezygnacja znajdują się na koncie Państwa organizacji."
       },
       {
         "q": "Czy jest limit aktywnych stanowisk?",
@@ -5887,8 +5887,8 @@
     "individual": {
       "name": "Szczególne wymagania",
       "tagline": "Dla potrzeb wykraczających poza standardowe plany",
-      "question": "Masz coś konkretnego na myśli?",
-      "body": "Skontaktuj się z nami, jeśli masz szczególne wymagania — ustalamy je wspólnie. Bez automatycznego progu, bez publikowanej ceny.",
+      "question": "Mają Państwo coś konkretnego na myśli?",
+      "body": "Prosimy o kontakt, jeśli mają Państwo szczególne wymagania — ustalamy je wspólnie. Bez automatycznego progu, bez publikowanej ceny.",
       "cta": "Skontaktuj się"
     },
     "priceFree": "0 €",
@@ -9671,7 +9671,7 @@
   },
   "planBoundary": {
     "title": "Co obejmuje każdy plan",
-    "subcopy": "Na tej stronie nic nie można kupić i nikt nie prosi o kartę. Płatne plany są pokazane, abyś wiedział, co obejmuje każdy z nich.",
+    "subcopy": "Na tej stronie nic nie można kupić i nikt nie prosi o kartę. Płatne plany są pokazane, aby wiedzieli Państwo, co obejmuje każdy z nich.",
     "note": "Plany opisują zakres, a nie aktywne rozliczenia. Na tej stronie nic nie jest naliczane.",
     "plans": {
       "free_worker": "Darmowy pracownik",
@@ -9707,7 +9707,7 @@
     "limitValue": "do {count}, gdy ruszą płatne plany",
     "freeToday": {
       "freeTitle": "Darmowe dziś",
-      "free": "Wszystko, z czego możesz dziś korzystać w produkcie, jest bezpłatne i nikt nie prosi o kartę.",
+      "free": "Wszystko, z czego mogą Państwo dziś korzystać w produkcie, jest bezpłatne i nikt nie prosi o kartę.",
       "paidTitle": "Płatny plan",
       "paid": "Nie można go jeszcze kupić.",
       "preparedTitle": "Płatne, jeszcze niedostępne do zakupu",
@@ -10140,14 +10140,14 @@
       },
       {
         "title": "Otrzymujesz ręcznie sprawdzoną krótką listę",
-        "body": "Prawdziwi kandydaci lub zespoły, sprawdzeni przez człowieka pod kątem Twojego zapytania. Jeśli nie uda nam się zebrać odpowiedniej krótkiej listy, nie ma opłaty — i nigdy nie obiecujemy, że kandydat zawsze się znajdzie."
+        "body": "Prawdziwi kandydaci lub zespoły, sprawdzeni przez człowieka pod kątem Państwa zapytania. Jeśli nie uda nam się zebrać odpowiedniej krótkiej listy, nie ma opłaty — i nigdy nie obiecujemy, że kandydat zawsze się znajdzie."
       },
       {
         "title": "Płacisz tylko za zrealizowaną usługę",
         "body": "Opłata za skuteczne zatrudnienie obowiązuje tylko wtedy, gdy została z Tobą wcześniej uzgodniona. Jej wysokość i warunki są potwierdzane na piśmie przed rozpoczęciem jakichkolwiek płatnych prac. Osobna opłata koordynacyjna obowiązuje wyłącznie wtedy, gdy koordynacja dokumentów lub wdrożenia zostanie faktycznie zrealizowana."
       }
     ],
-    "note": "Dwie rzeczy działają równolegle, a ta strona opisuje drugą z nich. Sama platforma jest automatyczna: tablica ofert pracy jest publiczna, podgląd dopasowania jest otwarty bez konta, a podane zapytanie tworzy uporządkowaną krótką listę, która wyjaśnia, dlaczego każda osoba pasuje — podanie zapytania jest bezpłatne. Powyższa płatna usługa jest usługą ludzką: operator czyta Twoje zapytanie, kontaktuje się z Tobą i ręcznie sprawdza krótką listę, zanim ktokolwiek zostanie Ci zaproponowany. Cała ekipa może już zaoferować się na Twoje zapytanie jako jedna jednostka i, gdy obie strony się porozumieją, dołączyć do Twojego projektu jako jeden zespół; automatyczna krótka lista nie proponuje jeszcze całych ekip — porządkuje osoby pojedynczo.",
+    "note": "Dwie rzeczy działają równolegle, a ta strona opisuje drugą z nich. Sama platforma jest automatyczna: tablica ofert pracy jest publiczna, podgląd dopasowania jest otwarty bez konta, a podane zapytanie tworzy uporządkowaną krótką listę, która wyjaśnia, dlaczego każda osoba pasuje — podanie zapytania jest bezpłatne. Powyższa płatna usługa jest usługą ludzką: operator czyta Państwa zapytanie, kontaktuje się z Państwem i ręcznie sprawdza krótką listę, zanim ktokolwiek zostanie Państwu zaproponowany. Cała ekipa może już zaoferować się na Państwa zapytanie jako jedna jednostka i, gdy obie strony się porozumieją, dołączyć do Państwa projektu jako jeden zespół; automatyczna krótka lista nie proponuje jeszcze całych ekip — porządkuje osoby pojedynczo.",
     "ctaLabel": "Złóż zapytanie o siłę roboczą →"
   },
   "adminLaunchReadiness": {
@@ -16982,7 +16982,7 @@
       "nav": "Źródło: NAV / Arbeidsplassen.no. Treść ogłoszenia należy do publikującego je pracodawcy; aplikowanie odbywa się przez pierwotne ogłoszenie."
     },
     "provenance": {
-      "externalPublicSource": "Opublikowane przez publiczną służbę zatrudnienia. Pokazujemy tutaj, abyś mógł je znaleźć — to nie jest ogłoszenie labourmarket.ai.",
+      "externalPublicSource": "Opublikowane przez publiczną służbę zatrudnienia. Pokazujemy je tutaj, aby mogli je Państwo znaleźć — to nie jest ogłoszenie labourmarket.ai.",
       "employerHasNotClaimed": "Ten pracodawca nie zarządza jeszcze tym ogłoszeniem na labourmarket.ai, więc aplikacja przebiega przez oryginalne ogłoszenie.",
       "employerManagesHere": "Ten pracodawca zarządza tym ogłoszeniem na labourmarket.ai."
     },
