@@ -74,6 +74,9 @@ vi.mock("@/lib/projects/create-project-core", () => ({
 }));
 vi.mock("@/lib/company/company-workers", () => ({ listActiveCompanyWorkers: vi.fn() }));
 vi.mock("@/lib/company/agency-capability-read", () => ({ readActsAsAgency: vi.fn() }));
+// The offer action's workspace checks (PR #4077) are not exercised here.
+vi.mock("@/lib/company/stale-workspace", () => ({ refuseStaleWorkspace: async () => undefined, redirectStaleWorkspace: vi.fn() }));
+vi.mock("@/lib/company/active-organization", () => ({ getWorkspaceContext: vi.fn() }));
 const handOff = vi.fn();
 const progress = vi.fn();
 const confirm = vi.fn();

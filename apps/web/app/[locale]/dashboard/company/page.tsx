@@ -37,7 +37,7 @@ import { countWorkersWithUnconfirmableWork } from "@/lib/operations/org-members"
 import { countRosterConflicts } from "@/lib/planning/roster-conflicts";
 import { membersWithoutReviewHref, organizationQueueHref } from "@/lib/journal/review-scope";
 import { loadCompanyHomeField } from "@/lib/company/company-home-field";
-import { homeReadbackRows } from "@/lib/company/company-home-field-model";
+import { homeReadbackRows, pendingInvitationCount, splitDecisionEntries } from "@/lib/company/company-home-field-model";
 import { CompanyHomeFieldSection } from "@/components/app/company-home-field-section";
 import { CompanyMarketForYou, loadCompanyMarket } from "@/components/app/company-market-for-you";
 import { OrganizationTodayView } from "@/components/app/organization/organization-today-view";
@@ -210,14 +210,8 @@ export default async function CompanyDashboardPage({
     loadCompanyMarket(employerCtx), // what is out there: orders to take, partners who offer
   ] as const);
 
-  // UNKNOWN IS NOT ZERO (SEP-7): a failed invitations read is `null` and is
-  // rendered "could not be read", never as "no pending invitations".
-  const pendingCount: number | null =
-    rInvitations === null
-      ? 0
-      : rInvitations.kind === "ok"
-        ? rInvitations.rows.filter((i) => i.status === "pending").length
-        : null;
+  // UNKNOWN IS NOT ZERO (SEP-7): a failed invitations read is `null` ("could not be read").
+  const pendingCount = pendingInvitationCount(rInvitations);
 
   const decisionCandidates: { key: string; count: number | null; href: string }[] = [
     { key: "review", count: reviewPendingCount, href: `/${locale}${organizationQueueHref(capabilityOrgId)}` },
@@ -243,12 +237,8 @@ export default async function CompanyDashboardPage({
     { key: "invitations", count: pendingCount, href: `/${locale}${workspaceLinkHref("/dashboard/company/people?view=team#company-invitations", capabilityOrgId)}` },
     { key: "claims", count: claimableIntakes.length, href: `/${locale}${workspaceLinkHref("/dashboard/company/needs#company-claims", capabilityOrgId)}` },
   ];
-  // UNKNOWN IS NOT ZERO (SEP-7): an entry whose read failed is never dropped as
-  // "nothing waiting" - it is listed apart as "could not be read".
-  const unreadDecisions = decisionCandidates.filter((e) => e.count === null);
-  const decisionEntries = decisionCandidates
-    .map((e) => ({ ...e, count: e.count ?? 0 }))
-    .filter((e) => e.count > 0);
+  // UNKNOWN IS NOT ZERO (SEP-7): a failed read is listed apart, never dropped as "nothing waiting".
+  const { unread: unreadDecisions, entries: decisionEntries } = splitDecisionEntries(decisionCandidates);
 
   const primaryActions = [
     ...(showOpenNeedsBoard ? [{ key: "open-needs", href: keepWorkspaceParam(OPEN_NEEDS_BOARD_HREF, currentOrg), label: tSides("boardDoor"), icon: <Handshake className="h-4 w-4" aria-hidden /> }] : []),

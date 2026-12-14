@@ -93,7 +93,7 @@ describe("market for you — model", () => {
   it("the doors lead to the canonical surfaces", () => {
     const org = "11111111-1111-4111-8111-111111111111";
     const req = "22222222-2222-4222-8222-222222222222";
-    expect(offerOnNeedHref(req, org)).toBe(`/dashboard/services?need=${req}#team-demand-offer-section-${org}`);
+    expect(offerOnNeedHref(req, org)).toBe(`/dashboard/services?need=${req}&org=${org}#team-demand-offer-section-${org}`);
     expect(requestOfferingHref("abc")).toBe("/dashboard/service-requests#offering-abc");
   });
 });

@@ -31,7 +31,11 @@ export const NEEDS_SIDE_HREF: Readonly<Record<NeedsAudience, string>> = {
   offer: "/dashboard/company/needs?audience=offer#demand-intake",
 };
 
-export const OPEN_NEEDS_BOARD_HREF = "/dashboard/services#open-needs";
+/** The organization's open-needs board on "What we offer". `board=1` marks
+ *  the destination as the organization's (`isOrganizationScopedDestination`),
+ *  so `keepWorkspaceParam` / `workspaceHref` bind it to the organization the
+ *  door was rendered for (PR #4077). */
+export const OPEN_NEEDS_BOARD_HREF = "/dashboard/services?board=1#open-needs";
 
 export function needsPageDoors(input: {
   readonly sides: readonly NeedsAudience[];
