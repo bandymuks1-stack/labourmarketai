@@ -4853,6 +4853,24 @@
       "engagementsEndedStillVisible": "Piezīme: šis uzņēmums joprojām redz jūsu profilu, kamēr esat norīkots tā projektā. Šī piekļuve beigsies, kad norīkojums beigsies.",
       "engagementsAlreadyEnded": "Šīs darba attiecības jau bija beigtas. Nekas netika mainīts.",
       "engagementsAlreadyEndedAt": "Šīs darba attiecības jau bija beigtas {date}. Nekas netika mainīts."
+    },
+    "leave": {
+      "intro": "Pēc Jūsu ziņas sagatavoju atvaļinājuma pieprasījumu. Lūdzu, pārbaudiet to zemāk, ja vajag, mainiet un nosūtiet.",
+      "title": "Atvaļinājuma pieprasījums, sagatavots pēc Jūsu ziņas",
+      "understood": "Aizpildīts pēc tā, ko uzrakstījāt. Nekas netiek nosūtīts, kamēr neapstiprināsiet.",
+      "datesMissing": "No ziņas neizdevās nolasīt dienas. Lūdzu, izvēlieties tās zemāk.",
+      "days": "{count, plural, zero {# kalendāro dienu} one {# kalendārā diena} other {# kalendārās dienas}}",
+      "overlap": "Dažām no šīm dienām Jums jau ir iesniegts vai apstiprināts pieprasījums: {dates}.",
+      "check": "Pārbaudīt pieprasījumu",
+      "later": "Ne tagad",
+      "confirmTitle": "Nosūtīt šo pieprasījumu?",
+      "confirmLine": "{type}: {start} – {end}",
+      "confirmNote": "Jūsu vadītājs saņems paziņojumu un pieņems lēmumu. Līdz tam pieprasījums paliek iesniegts.",
+      "send": "Nosūtīt pieprasījumu",
+      "change": "Mainīt",
+      "sent": "Nosūtīts: {type}, {start} – {end}. Pieprasījums gaida vadītāja lēmumu.",
+      "sentUnverified": "Pieprasījums ir nosūtīts, bet to vēl neizdevās nolasīt. Lūdzu, pārbaudiet atvaļinājumu lapā.",
+      "open": "Atvērt atvaļinājumus un prombūtni"
     }
   },
   "landing": {

@@ -16006,6 +16006,24 @@
       "opportunitiesCounts": "Totaal {total}: {bands}.",
       "opportunitiesDiscoveryOnly": "Nog geen enkele beoordeeld als passend — waarom staat naast elke rij op de pagina met kansen.",
       "calendarThisWeek": "Deze week"
+    },
+    "leave": {
+      "intro": "Op basis van uw bericht heb ik een verlofaanvraag voorbereid. Controleer deze hieronder, pas zo nodig iets aan en verstuur hem.",
+      "title": "Verlofaanvraag, voorbereid op basis van uw bericht",
+      "understood": "Ingevuld op basis van wat u schreef. Er wordt niets verstuurd voordat u bevestigt.",
+      "datesMissing": "Ik kon de dagen niet uit uw bericht halen. Kies ze hieronder.",
+      "days": "{count, plural, one {# kalenderdag} other {# kalenderdagen}}",
+      "overlap": "Voor sommige van deze dagen heeft u al een aangevraagde of goedgekeurde aanvraag: {dates}.",
+      "check": "Aanvraag controleren",
+      "later": "Niet nu",
+      "confirmTitle": "Deze aanvraag versturen?",
+      "confirmLine": "{type}: {start} – {end}",
+      "confirmNote": "Uw leidinggevende krijgt een melding en beslist. Tot dan blijft de aanvraag aangevraagd.",
+      "send": "Aanvraag versturen",
+      "change": "Wijzigen",
+      "sent": "Verstuurd: {type}, {start} – {end}. De aanvraag wacht op de beslissing van uw leidinggevende.",
+      "sentUnverified": "De aanvraag is verstuurd, maar ik kon hem nog niet teruglezen. Controleer hem op de verlofpagina.",
+      "open": "Verlof & afwezigheid openen"
     }
   },
   "landing": {

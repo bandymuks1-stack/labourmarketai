@@ -16006,6 +16006,24 @@
       "opportunitiesCounts": "Total {total}: {bands}.",
       "opportunitiesDiscoveryOnly": "None assessed as a fit yet — the opportunities page says why beside each.",
       "calendarThisWeek": "This week"
+    },
+    "leave": {
+      "intro": "I prepared your leave request from your message. Check it below, change anything, then send it.",
+      "title": "Leave request, prepared from your message",
+      "understood": "Filled in from what you wrote. Nothing is sent until you confirm.",
+      "datesMissing": "I could not read the days from your message. Pick them below.",
+      "days": "{count, plural, one {# calendar day} other {# calendar days}}",
+      "overlap": "You already have leave requested or approved on some of these days: {dates}.",
+      "check": "Check the request",
+      "later": "Not now",
+      "confirmTitle": "Send this request?",
+      "confirmLine": "{type}: {start} – {end}",
+      "confirmNote": "Your manager is notified and decides. Until then the request stays requested.",
+      "send": "Send request",
+      "change": "Change",
+      "sent": "Sent: {type}, {start} – {end}. It is waiting for your manager's decision.",
+      "sentUnverified": "The request was sent, but I could not read it back yet. Check it on the leave page.",
+      "open": "Open leave & absence"
     }
   },
   "landing": {

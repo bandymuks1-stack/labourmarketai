@@ -16006,6 +16006,24 @@
       "opportunitiesCounts": "Gesamt {total}: {bands}.",
       "opportunitiesDiscoveryOnly": "Noch keine als passend bewertet — warum, steht neben jeder Zeile auf der Seite der Möglichkeiten.",
       "calendarThisWeek": "Diese Woche"
+    },
+    "leave": {
+      "intro": "Aus Ihrer Nachricht habe ich einen Urlaubsantrag vorbereitet. Bitte prüfen Sie ihn unten, ändern Sie bei Bedarf etwas und senden Sie ihn ab.",
+      "title": "Urlaubsantrag, vorbereitet aus Ihrer Nachricht",
+      "understood": "Ausgefüllt nach dem, was Sie geschrieben haben. Nichts wird gesendet, bevor Sie bestätigen.",
+      "datesMissing": "Die Tage konnte ich aus Ihrer Nachricht nicht lesen. Bitte wählen Sie sie unten aus.",
+      "days": "{count, plural, one {# Kalendertag} other {# Kalendertage}}",
+      "overlap": "Für einige dieser Tage haben Sie bereits einen beantragten oder genehmigten Antrag: {dates}.",
+      "check": "Antrag prüfen",
+      "later": "Nicht jetzt",
+      "confirmTitle": "Diesen Antrag senden?",
+      "confirmLine": "{type}: {start} – {end}",
+      "confirmNote": "Ihre Führungskraft wird benachrichtigt und entscheidet. Bis dahin bleibt der Antrag beantragt.",
+      "send": "Antrag senden",
+      "change": "Ändern",
+      "sent": "Gesendet: {type}, {start} – {end}. Der Antrag wartet auf die Entscheidung Ihrer Führungskraft.",
+      "sentUnverified": "Der Antrag wurde gesendet, konnte aber noch nicht zurückgelesen werden. Bitte prüfen Sie ihn auf der Urlaubsseite.",
+      "open": "Urlaub & Abwesenheit öffnen"
     }
   },
   "landing": {
