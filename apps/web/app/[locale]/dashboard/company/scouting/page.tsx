@@ -55,6 +55,8 @@ import {
 import { getApplicantIdentity, type ApplicantIdentity } from "@/lib/scouting/applicant-identity";
 import { personMonogram } from "@/lib/visual/avatar-monogram";
 import { ScoutingShortlistButtons } from "@/components/app/scouting-shortlist-buttons";
+import { PreparedShortlistPanel, type PreparedShortlistRow } from "@/components/app/prepared-shortlist-panel";
+import { prepareShortlist } from "@/lib/scouting/prepared-shortlist";
 import { CompanyInterestAck } from "@/components/app/company-interest-ack";
 import { DemandLifecycleControls } from "@/components/app/demand-lifecycle-controls";
 import { JourneyStrip } from "@/components/app/journey-strip";
@@ -583,6 +585,38 @@ export default async function CompanyScoutingPage({
     return t.has(key) ? t(key) : t("availabilityValue.unknown");
   };
 
+  // PREPARED SHORTLIST (owner direction 2026-12-14): the best-fitting people
+  // the company has not decided on yet, saved in one click. The selection is
+  // the pure model over THIS page's own ranked candidates; the confirm selects
+  // again on the server. Owner-side only, open needs only.
+  const preparedPicks =
+    result?.kind === "ok" && !actsForClient && needOpen
+      ? prepareShortlist(result.candidates, {
+          shortlistUnreadable: (result.statesUnreadable ?? []).includes("shortlist"),
+        })
+      : [];
+  const preparedRows: PreparedShortlistRow[] =
+    result?.kind === "ok"
+      ? preparedPicks.flatMap((pick) => {
+          const c = result.candidates.find((x) => x.workerId === pick.workerId);
+          if (!c) return [];
+          return [
+            {
+              workerId: c.workerId,
+              name:
+                applicantIdentity.get(c.workerId)?.name ??
+                `${t("candidate")} ${anonymizedToken(c.preview.anonymizedLabel)}`,
+              profession: c.professionSlug ? professionName(c.professionSlug) : null,
+              fit: statusLabels[pick.status],
+              reasons: c.match.reasons
+                .filter((r) => r.code !== "skill_fit")
+                .slice(0, 2)
+                .map((r) => reason(r.code)),
+            },
+          ];
+        })
+      : [];
+
   // E-1: a structured-less need with nobody's hand up yet offers the available
   // workforce as the action, right under its status card.
   // Not while the raised hands could not be read: "nobody's hand up" would
@@ -831,6 +865,27 @@ export default async function CompanyScoutingPage({
 
       {result?.kind === "ok" ? (
         <AutoMatchReceiptNote receipt={autoMatchReceipt} locale={locale} />
+      ) : null}
+
+      {/* The prepared shortlist: draft here, confirm with one click. Rendered
+          whenever the need is the owner's and open, so its result line
+          survives the refresh that follows a confirm. */}
+      {result?.kind === "ok" && !actsForClient && needOpen ? (
+        <PreparedShortlistPanel
+          locale={locale}
+          requestId={result.demand.id}
+          rows={preparedRows}
+          labels={{
+            title: t("prepared.title"),
+            body: t("prepared.body", { count: preparedRows.length }),
+            confirm: t("prepared.confirm", { count: preparedRows.length }),
+            editable: t("prepared.editable"),
+            done: t("prepared.done", { count: preparedRows.length }),
+            partial: t("prepared.partial"),
+            closed: t("prepared.closed"),
+            error: t("shortlistError"),
+          }}
+        />
       ) : null}
 
       {/* Before any offer or booking for this need: the mutual, neutral
@@ -1278,6 +1333,7 @@ export default async function CompanyScoutingPage({
                             labels={interestAcknowledgementLabels(t)}
                           />
                           <ScoutingShortlistButtons
+                            key={`${h.workerId}:${h.shortlistStatus ?? "none"}`}
                             locale={locale}
                             requestId={result.demand.id}
                             workerId={h.workerId}
@@ -1832,6 +1888,7 @@ export default async function CompanyScoutingPage({
                 <>
                 {needOpen ? (
                 <ScoutingShortlistButtons
+                  key={`${c.workerId}:${c.shortlistStatus ?? "none"}`}
                   locale={locale}
                   requestId={result.demand.id}
                   workerId={c.workerId}

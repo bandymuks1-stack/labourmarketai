@@ -22,6 +22,7 @@ import {
 } from "@/lib/today/today-server";
 
 import { deriveBecause, deriveOutside, deriveRunning, deriveWaiting, type HomeProject } from "./home-state";
+import { deriveOpportunityFocus } from "./opportunity-focus";
 import { derivePersonalRecord } from "./personal-record";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
 
@@ -112,6 +113,10 @@ export const loadHomeRecord = cache(async () => {
 
 export const loadHomeBecause = cache(async () => deriveBecause(await loadHomeEvents()));
 
-export const loadHomeOutside = cache(async () =>
-  deriveOutside(deriveTodayOpportunity(await loadTodayOpportunities())),
-);
+/** The market region: the band reading AND the same rows in names (the
+ *  concrete opportunities, the person's matching skills, the one step that
+ *  opens more) — both from the ONE request-cached opportunities read. */
+export const loadHomeOutside = cache(async () => {
+  const view = await loadTodayOpportunities();
+  return deriveOutside(deriveTodayOpportunity(view), deriveOpportunityFocus(view));
+});

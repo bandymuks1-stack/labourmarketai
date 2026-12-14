@@ -6,7 +6,8 @@
     "sameAsInterface": "Same as the interface",
     "saved": "Saved.",
     "error": "The change could not be saved and was reverted. Please try again.",
-    "unavailable": "This setting is not available yet — messages follow the interface language until it is."
+    "unavailable": "This setting is not available yet — messages follow the interface language until it is.",
+    "readError": "Your saved choice could not be read. Reload the page to change it."
   },
   "companyModel": {
     "today": {
@@ -2024,6 +2025,32 @@
       "invite": "Invite a partner"
     }
   },
+  "companyMarketForYou": {
+    "title": "The market for your company",
+    "lead": "What LabourMarket.ai brings in from outside: open orders from other organisations you could take, and partners who offer services. Each has one next step.",
+    "orders": {
+      "heading": "Orders you could take",
+      "unreadable": "Open orders could not be read right now.",
+      "empty": "No open orders from verified organisations right now. Describe what your company offers, so need owners can find you.",
+      "summary": "{count, plural, =1 {1 open order you could offer on.} other {# open orders you could offer on.}}",
+      "offered": "{count, plural, =1 {You have already offered on 1.} other {You have already offered on #.}}",
+      "people": "{count, plural, =1 {1 person} other {# people}}",
+      "anyRole": "Work of any role",
+      "offer": "Offer our company",
+      "all": "All open orders",
+      "publishOffer": "Describe what we offer"
+    },
+    "partners": {
+      "heading": "Partners offering services",
+      "unreadable": "Service offerings could not be read right now.",
+      "empty": "No partner has published a service yet. Browse requests and services to see when one does.",
+      "summary": "{count, plural, =1 {1 service offered by a partner.} other {# services offered by partners.}}",
+      "remote": "Remote",
+      "anyPlace": "Place not stated",
+      "request": "Request this service",
+      "all": "All services and requests"
+    }
+  },
   "demandReadback": {
     "notVerifiedYet": "Your company is not verified yet, so the inquiries you submit here are not shown to workers until verification is complete.",
     "notVerifiedHowTo": "Add your registration code and request a review",
@@ -2183,7 +2210,7 @@
           "kindDocument": "Document type",
           "kindSkill": "Skill",
           "kindProfession": "Profession",
-          "key": "Requirement key (slug)",
+          "key": "Requirement",
           "country": "Country (2 letters)",
           "evidence": "Signed-off practice entries",
           "evidenceHint": "Practice entries of this learner that someone other than the learner has signed off. Select the ones that support the decision.",
@@ -2204,7 +2231,15 @@
           "evidenceNone": "This learner has no practice entry signed off by someone other than the learner yet. Have their practice signed off first; only then can a recognition cite it.",
           "evidenceUnavailable": "The learner's practice entries could not be read right now. Nothing is recorded.",
           "evidenceRecorded": "Recorded",
-          "evidenceConfirmed": "signed off"
+          "evidenceConfirmed": "signed off",
+          "keySearch": "Search the list",
+          "keyChoose": "Choose a requirement",
+          "keyNoMatch": "Nothing in the list matches this search. Try another word.",
+          "keyCatalogueUnavailable": "The list of requirements could not be loaded right now. Type the requirement key instead; nothing is recorded until you submit.",
+          "keyManual": "Enter the key manually",
+          "keyUseList": "Choose from the list",
+          "keyManualHint": "Type the key exactly as it is recorded, for example one that is not in the list: lowercase letters, digits, - or _.",
+          "keyListCapped": "The list shows only the first {count} entries. If you cannot find the requirement, enter its key manually."
         },
         "requestFrom": "Asks to join: {name}",
         "requestUnverified": "Name typed by the learner — not checked by anyone.",
@@ -9668,6 +9703,15 @@
         "automatic": "automatic",
         "other": "colleague or administrator"
       }
+    },
+    "prepared": {
+      "title": "Ready for your shortlist",
+      "body": "{count, plural, one {# person fits this need best and you have not decided on them yet.} other {# people fit this need best and you have not decided on them yet.}} Save them to your shortlist in one step.",
+      "confirm": "{count, plural, one {Save # to the shortlist} other {Save all # to the shortlist}}",
+      "editable": "You can change each decision on the candidate's card below.",
+      "done": "{count, plural, one {# person saved to your shortlist.} other {# people saved to your shortlist.}}",
+      "partial": "Some were not saved: they were decided on meanwhile or no longer fit. The list below is up to date.",
+      "closed": "This need is closed, so nobody was saved."
     }
   },
   "planBoundary": {
@@ -20616,7 +20660,9 @@
     "stateRevoked": "Revoked by the assessor",
     "stateNotYetValid": "Recognised, not valid yet",
     "validFrom": "from {date}",
-    "validUntil": "until {date}"
+    "validUntil": "until {date}",
+    "seeOnCv": "See it on your Living CV",
+    "seeWork": "Open work for {profession}"
   },
   "recognisedBy": {
     "title": "Recognised by an institution",
@@ -20917,7 +20963,17 @@
     },
     "outside": {
       "title": "Your opportunities",
-      "barLabel": "Opportunities by fit"
+      "barLabel": "Opportunities by fit",
+      "namedTitle": "Open for you now",
+      "newMark": "New",
+      "matchBasis": "{matched} of {need} required skills on your record",
+      "strengthsTitle": "Your skills these jobs ask for",
+      "cvLink": "Open your Living CV",
+      "unlockTitle": "Next step to more opportunities",
+      "unlock": "{skill} is asked for in {opens, plural, one {# job you match} other {# jobs you match}}, but it is not on your record yet.",
+      "unlockAssistNote": "If you already do this work, tell the assistant about it: it prepares a journal entry, and nothing is saved until you confirm it.",
+      "unlockLogWork": "Tell the assistant about this work",
+      "unlockProfile": "Add the skill to your profile"
     },
     "chain": {
       "consequence": {
@@ -21471,5 +21527,66 @@
     "termsLink": "Read the terms",
     "business": "I am authorised to bind this organisation, which buys as a business, not as a consumer.",
     "required": "Tick both boxes to continue to payment."
+  },
+  "agencyBusiness": {
+    "title": "Your agency's business",
+    "unknown": "This could not be read right now. Please reload the page.",
+    "next": {
+      "title": "Next steps",
+      "none": "Nothing needs your action right now."
+    },
+    "actions": {
+      "propose": "Propose {worker}",
+      "proposeWhy": "{worker} fits “{need}”.",
+      "proposeConfirm": "Propose {worker} for “{need}”? The client will see the proposal and decide.",
+      "proposeConfirmButton": "Confirm proposal",
+      "cancel": "Cancel",
+      "working": "Sending…",
+      "proposeDone": "Proposed. The client has been notified.",
+      "proposeRefused": "This proposal is not possible: the need, the client connection or the person is no longer available to you.",
+      "proposeRateLimited": "Too many proposals in a short time. Please try again later.",
+      "proposeFailed": "The proposal could not be saved. Please try again.",
+      "followUp": "Message the client",
+      "followUpWhy": "Your proposal for “{need}” has been waiting for the client's answer for over a week.",
+      "inviteClient": "Invite a client",
+      "inviteClientWhy": "A new client brings new needs your people can fill.",
+      "addWorkers": "Add workers",
+      "addWorkersWhy": "Add people to your pool so you can propose them to clients."
+    },
+    "fitReason": {
+      "profession": "named profession",
+      "available": "available now",
+      "country": "in the need's country"
+    },
+    "needs": {
+      "title": "Client needs you can fill",
+      "none": "No open client need is waiting for a person right now.",
+      "noClients": "No client has shared a need with you yet. Invite a client to start.",
+      "didNotProceed": "The previous candidate did not start, so the need is open again.",
+      "fitsLabel": "Who fits {need}",
+      "noFit": "Nobody in your pool has a declared profession that matches this need yet. Open the need to choose someone yourself.",
+      "nobodyLeft": "Everyone in your pool has already been proposed for this need.",
+      "open": "Open client needs",
+      "onMap": "See client needs on the map"
+    },
+    "pipeline": {
+      "title": "Your proposals",
+      "none": "You have not proposed anyone yet.",
+      "proposed": "Proposed",
+      "accepted": "Accepted by client",
+      "assigned": "Assigned",
+      "declined": "Declined",
+      "didNotProceed": "Did not start",
+      "open": "See every proposal"
+    },
+    "earnings": {
+      "title": "Earnings",
+      "none": "No issued invoice is recorded for this organization yet. Record your invoices to see what you have earned and what clients still owe.",
+      "earned": "Paid:",
+      "owed": "Still owed:",
+      "partlyPaid": "Partly paid invoices (remaining amount not recorded): {count}",
+      "source": "From the invoices you recorded in Finance. Nothing is estimated.",
+      "open": "Open finance"
+    }
   }
 }

@@ -198,7 +198,8 @@ describe("5. the application side is thin, RPC-only and registered", () => {
 
   it("a provider finds open needs where it looks for work: the services door carries the company offer", () => {
     const page = read(join(WEB, "app/[locale]/dashboard/services/page.tsx"));
-    expect(page).toMatch(/<TeamDemandOfferForm teamId=\{employerCtx\.organizationId\} memberCount=\{0\} kind="organization" \/>/);
+    // (`defaultOpen` / `initialRequestId` open it on ONE need: the company home's offer door.)
+    expect(page).toMatch(/<TeamDemandOfferForm\s+teamId=\{employerCtx\.organizationId\}\s+memberCount=\{0\}\s+kind="organization"[\s\S]{0,160}?\/>/);
     // the same authority as the People door (owner/admin), never a job title
     expect(page).toMatch(/projectOrganizationAuthority\([\s\S]*?\)\.canManageInvitations/);
     const areas = read(join(WEB, "lib/navigation/work-areas.ts"));

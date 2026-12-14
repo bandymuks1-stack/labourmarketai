@@ -15,6 +15,8 @@ import { resolveEmployerCompanyContext } from "@/lib/company/employer-company-co
 import { projectOrganizationAuthority } from "@/lib/company/organization-authority";
 import { dashboardPageMetadata } from "@/lib/navigation/dashboard-metadata";
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 // The document title names this page (WCAG 2.4.2) — lib/navigation/dashboard-metadata.ts.
 export const generateMetadata = dashboardPageMetadata("/dashboard/services", "serviceOfferings.pageTitle");
 
@@ -30,10 +32,16 @@ export const generateMetadata = dashboardPageMetadata("/dashboard/services", "se
  */
 export default async function ServicesPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams?: Promise<{ need?: string | string[] }>;
 }) {
   const { locale } = await params;
+  // `?need=` — the company home's "Offer our company" door: the offer form
+  // opens on that ONE need (a preselection only; the form re-checks it).
+  const needParam = (await searchParams)?.need;
+  const focusNeed = typeof needParam === "string" && UUID_RE.test(needParam) ? needParam : undefined;
   setRequestLocale(locale);
 
   const supabase = await createClient();
@@ -114,11 +122,14 @@ export default async function ServicesPage({
         labels={labels}
       />
       {canOfferOrganization && employerCtx.kind === "ok" ? (
-        // `#open-needs`: the board's stable anchor, the target of every
-        // "open needs you can offer on" door (OPEN_NEEDS_BOARD_HREF). Below
-        // the offerings list it was out of sight on a phone.
         <div id="open-needs" className="scroll-mt-20">
-          <TeamDemandOfferForm teamId={employerCtx.organizationId} memberCount={0} kind="organization" />
+          <TeamDemandOfferForm
+            teamId={employerCtx.organizationId}
+            memberCount={0}
+            kind="organization"
+            defaultOpen={focusNeed !== undefined}
+            initialRequestId={focusNeed}
+          />
         </div>
       ) : null}
       {/* Cross-link to the other half of the loop — where requests for these

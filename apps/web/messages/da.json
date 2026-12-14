@@ -6,7 +6,8 @@
     "sameAsInterface": "Samme som grænsefladen",
     "saved": "Gemt.",
     "error": "Ændringen kunne ikke gemmes og blev fortrudt. Prøv igen.",
-    "unavailable": "Denne indstilling er endnu ikke tilgængelig — indtil da følger beskeder grænsefladens sprog."
+    "unavailable": "Denne indstilling er endnu ikke tilgængelig — indtil da følger beskeder grænsefladens sprog.",
+    "readError": "Dit gemte valg kunne ikke læses. Genindlæs siden for at ændre det."
   },
   "companyModel": {
     "today": {
@@ -2024,6 +2025,32 @@
       "invite": "Inviter en partner"
     }
   },
+  "companyMarketForYou": {
+    "title": "Markedet for Deres virksomhed",
+    "lead": "Hvad LabourMarket.ai bringer udefra: åbne ordrer fra andre organisationer, som De kan påtage Dem, og partnere, der tilbyder ydelser. Hver har ét næste skridt.",
+    "orders": {
+      "heading": "Ordrer, De kan påtage Dem",
+      "unreadable": "Åbne ordrer kunne ikke læses lige nu.",
+      "empty": "Der er ingen åbne ordrer fra verificerede organisationer lige nu. Beskriv, hvad Deres virksomhed tilbyder, så ordregivere kan finde Dem.",
+      "summary": "{count, plural, =1 {1 åben ordre, De kan byde på.} other {# åbne ordrer, De kan byde på.}}",
+      "offered": "{count, plural, =1 {De har allerede budt på 1.} other {De har allerede budt på #.}}",
+      "people": "{count, plural, =1 {1 person} other {# personer}}",
+      "anyRole": "Arbejde i enhver rolle",
+      "offer": "Tilbyd vores virksomhed",
+      "all": "Alle åbne ordrer",
+      "publishOffer": "Beskriv, hvad vi tilbyder"
+    },
+    "partners": {
+      "heading": "Partnere, der tilbyder ydelser",
+      "unreadable": "Ydelsestilbud kunne ikke læses lige nu.",
+      "empty": "Ingen partner har endnu offentliggjort en ydelse. Under forespørgsler og ydelser ser De det, når det sker.",
+      "summary": "{count, plural, =1 {1 ydelse tilbudt af en partner.} other {# ydelser tilbudt af partnere.}}",
+      "remote": "Fjernarbejde",
+      "anyPlace": "Sted ikke angivet",
+      "request": "Forespørg denne ydelse",
+      "all": "Alle ydelser og forespørgsler"
+    }
+  },
   "demandReadback": {
     "notVerifiedYet": "Din virksomhed er endnu ikke verificeret, så de behov, du indsender her, vises ikke for arbejdere, før verificeringen er gennemført.",
     "notVerifiedHowTo": "Tilføj registreringsnummer og anmod om en gennemgang",
@@ -2183,7 +2210,7 @@
           "kindDocument": "Dokumenttype",
           "kindSkill": "Færdighed",
           "kindProfession": "Erhverv",
-          "key": "Kravnøgle (slug)",
+          "key": "Krav",
           "country": "Land (2 bogstaver)",
           "evidence": "Godkendte praktikposter",
           "evidenceHint": "Praktikposter for denne elev, som en anden end eleven har godkendt. Vælg dem, der understøtter afgørelsen.",
@@ -2204,7 +2231,15 @@
           "evidenceNone": "Denne elev har endnu ingen praktikpost, der er godkendt af en anden end eleven selv. Få praktikken godkendt først; først derefter kan en anerkendelse henvise til den.",
           "evidenceUnavailable": "Elevens praktikposter kunne ikke læses lige nu. Intet er registreret.",
           "evidenceRecorded": "Registreret",
-          "evidenceConfirmed": "godkendt"
+          "evidenceConfirmed": "godkendt",
+          "keySearch": "Søg i listen",
+          "keyChoose": "Vælg et krav",
+          "keyNoMatch": "Intet i listen passer til denne søgning. Prøv et andet ord.",
+          "keyCatalogueUnavailable": "Listen over krav kunne ikke indlæses lige nu. Skriv kravnøglen i stedet; intet registreres, før De indsender.",
+          "keyManual": "Indtast nøglen manuelt",
+          "keyUseList": "Vælg fra listen",
+          "keyManualHint": "Skriv nøglen præcis som den er registreret, fx en der ikke står på listen: små bogstaver, tal, - eller _.",
+          "keyListCapped": "Listen viser kun de første {count} poster. Hvis De ikke kan finde kravet, så indtast dets nøgle manuelt."
         },
         "requestFrom": "Anmoder om at deltage: {name}",
         "requestUnverified": "Navnet er indtastet af eleven — ikke kontrolleret af nogen.",
@@ -9207,6 +9242,15 @@
         "automatic": "automatisk",
         "other": "kollega eller administrator"
       }
+    },
+    "prepared": {
+      "title": "Klar til jeres shortliste",
+      "body": "{count, plural, one {# person passer bedst til dette behov, og I har ikke taget stilling til personen endnu.} other {# personer passer bedst til dette behov, og I har ikke taget stilling til dem endnu.}} Gem dem på jeres shortliste i ét trin.",
+      "confirm": "{count, plural, one {Gem # på shortlisten} other {Gem alle # på shortlisten}}",
+      "editable": "I kan ændre hver beslutning på kandidatens kort nedenfor.",
+      "done": "{count, plural, one {# person gemt på jeres shortliste.} other {# personer gemt på jeres shortliste.}}",
+      "partial": "Ikke alle blev gemt: Der er taget stilling til nogle i mellemtiden, eller de passer ikke længere. Listen nedenfor er opdateret.",
+      "closed": "Dette behov er lukket, så ingen blev gemt."
     }
   },
   "planBoundary": {
@@ -20155,7 +20199,9 @@
     "stateRevoked": "Tilbagekaldt af bedømmeren",
     "stateNotYetValid": "Anerkendt, endnu ikke gyldig",
     "validFrom": "fra {date}",
-    "validUntil": "til {date}"
+    "validUntil": "til {date}",
+    "seeOnCv": "Se det på Deres levende CV",
+    "seeWork": "Åbent arbejde for {profession}"
   },
   "recognisedBy": {
     "title": "Anerkendt af en institution",
@@ -20456,7 +20502,17 @@
     },
     "outside": {
       "title": "Dine muligheder",
-      "barLabel": "Muligheder efter match"
+      "barLabel": "Muligheder efter match",
+      "namedTitle": "Åbent for dig nu",
+      "newMark": "Ny",
+      "matchBasis": "{matched} af {need} efterspurgte færdigheder er allerede i din historik",
+      "strengthsTitle": "Dine færdigheder, som disse job efterspørger",
+      "cvLink": "Åbn dit Levende CV",
+      "unlockTitle": "Næste skridt mod flere muligheder",
+      "unlock": "{skill} efterspørges i {opens, plural, one {# job, der passer til dig} other {# job, der passer til dig}}, men er endnu ikke i din historik.",
+      "unlockAssistNote": "Hvis du allerede udfører dette arbejde, så fortæl assistenten om det: den forbereder en journalpost, og intet gemmes, før du bekræfter det.",
+      "unlockLogWork": "Fortæl assistenten om arbejdet",
+      "unlockProfile": "Tilføj færdigheden til din profil"
     },
     "chain": {
       "consequence": {
@@ -20996,6 +21052,67 @@
       "wrongAccount": "Linket er oprettet til en anden e-mailadresse. Log ind med den adresse, du gav organisationen."
     },
     "wrongAccount": "Linket er oprettet til en anden e-mailadresse. Log ind med den adresse, du gav organisationen."
+  },
+  "agencyBusiness": {
+    "title": "Bureauets forretning",
+    "unknown": "Dette kunne ikke læses lige nu. Genindlæs venligst siden.",
+    "next": {
+      "title": "Næste skridt",
+      "none": "Der er intet, der kræver handling lige nu."
+    },
+    "actions": {
+      "propose": "Foreslå {worker}",
+      "proposeWhy": "{worker} passer til “{need}”.",
+      "proposeConfirm": "Foreslå {worker} til “{need}”? Kunden ser forslaget og beslutter.",
+      "proposeConfirmButton": "Bekræft forslaget",
+      "cancel": "Annuller",
+      "working": "Sender…",
+      "proposeDone": "Foreslået. Kunden har fået besked.",
+      "proposeRefused": "Forslaget er ikke muligt: behovet, kundeforbindelsen eller personen er ikke længere tilgængelig.",
+      "proposeRateLimited": "For mange forslag på kort tid. Prøv venligst igen senere.",
+      "proposeFailed": "Forslaget kunne ikke gemmes. Prøv venligst igen.",
+      "followUp": "Skriv til kunden",
+      "followUpWhy": "Forslaget til “{need}” har ventet på kundens svar i over en uge.",
+      "inviteClient": "Inviter en kunde",
+      "inviteClientWhy": "En ny kunde giver nye behov, som bureauets folk kan dække.",
+      "addWorkers": "Tilføj arbejdstagere",
+      "addWorkersWhy": "Tilføj personer til puljen, så de kan foreslås til kunder."
+    },
+    "fitReason": {
+      "profession": "angivet fag",
+      "available": "ledig nu",
+      "country": "i behovets land"
+    },
+    "needs": {
+      "title": "Kundebehov, bureauet kan dække",
+      "none": "Intet åbent kundebehov venter på en person lige nu.",
+      "noClients": "Ingen kunde har delt et behov endnu. Begynd med at invitere en kunde.",
+      "didNotProceed": "Den tidligere kandidat startede ikke, så behovet er åbent igen.",
+      "fitsLabel": "Hvem passer til {need}",
+      "noFit": "Ingen i puljen har endnu et angivet fag, der passer til dette behov. Åbn behovet for selv at vælge en person.",
+      "nobodyLeft": "Alle i puljen er allerede foreslået til dette behov.",
+      "open": "Åbn kundebehov",
+      "onMap": "Kundebehov på kortet"
+    },
+    "pipeline": {
+      "title": "Forslag",
+      "none": "Ingen er foreslået endnu.",
+      "proposed": "Foreslået",
+      "accepted": "Accepteret af kunden",
+      "assigned": "Tildelt",
+      "declined": "Afvist",
+      "didNotProceed": "Startede ikke",
+      "open": "Se alle forslag"
+    },
+    "earnings": {
+      "title": "Indtægter",
+      "none": "Der er endnu ikke registreret en udstedt faktura for organisationen. Registrer fakturaerne for at se, hvad der er tjent, og hvad kunderne stadig skylder.",
+      "earned": "Betalt:",
+      "owed": "Udestående:",
+      "partlyPaid": "Delvist betalte fakturaer (restbeløb ikke registreret): {count}",
+      "source": "Ud fra fakturaerne registreret under Økonomi. Intet er anslået.",
+      "open": "Åbn økonomi"
+    }
   },
   "planCaps": {
     "usersReached": "Denne organisations plan tillader op til {limit} brugere, og {used} er allerede aktive eller inviterede. Der blev ikke sendt nogen invitation, og ingen, der allerede er her, blev fjernet. Vælg en større plan for at tilføje flere.",

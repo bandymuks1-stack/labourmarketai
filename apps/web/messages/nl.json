@@ -6,7 +6,8 @@
     "sameAsInterface": "Zelfde als de interface",
     "saved": "Opgeslagen.",
     "error": "De wijziging kon niet worden opgeslagen en is teruggedraaid. Probeer het opnieuw.",
-    "unavailable": "Deze instelling is nog niet beschikbaar — berichten volgen tot die tijd de interfacetaal."
+    "unavailable": "Deze instelling is nog niet beschikbaar — berichten volgen tot die tijd de interfacetaal.",
+    "readError": "Uw opgeslagen keuze kon niet worden gelezen. Laad de pagina opnieuw om deze te wijzigen."
   },
   "companyModel": {
     "today": {
@@ -2024,6 +2025,32 @@
       "invite": "Een partner uitnodigen"
     }
   },
+  "companyMarketForYou": {
+    "title": "De markt voor uw bedrijf",
+    "lead": "Wat LabourMarket.ai van buiten brengt: open opdrachten van andere organisaties die u zou kunnen aannemen, en partners die diensten aanbieden. Elk met één volgende stap.",
+    "orders": {
+      "heading": "Opdrachten die u kunt aannemen",
+      "unreadable": "Open opdrachten konden nu niet worden gelezen.",
+      "empty": "Er zijn nu geen open opdrachten van geverifieerde organisaties. Beschrijf wat uw bedrijf aanbiedt, zodat opdrachtgevers u vinden.",
+      "summary": "{count, plural, =1 {1 open opdracht waarop u kunt aanbieden.} other {# open opdrachten waarop u kunt aanbieden.}}",
+      "offered": "{count, plural, =1 {Op 1 heeft u al aangeboden.} other {Op # heeft u al aangeboden.}}",
+      "people": "{count, plural, =1 {1 persoon} other {# personen}}",
+      "anyRole": "Werk in elke rol",
+      "offer": "Ons bedrijf aanbieden",
+      "all": "Alle open opdrachten",
+      "publishOffer": "Beschrijven wat wij aanbieden"
+    },
+    "partners": {
+      "heading": "Partners die diensten aanbieden",
+      "unreadable": "Dienstaanbiedingen konden nu niet worden gelezen.",
+      "empty": "Nog geen partner heeft een dienst gepubliceerd. Bij aanvragen en diensten ziet u het zodra dat gebeurt.",
+      "summary": "{count, plural, =1 {1 dienst aangeboden door een partner.} other {# diensten aangeboden door partners.}}",
+      "remote": "Op afstand",
+      "anyPlace": "Plaats niet vermeld",
+      "request": "Deze dienst aanvragen",
+      "all": "Alle diensten en aanvragen"
+    }
+  },
   "demandReadback": {
     "notVerifiedYet": "Uw bedrijf is nog niet geverifieerd; de aanvragen die u hier indient worden pas aan werknemers getoond zodra de verificatie is afgerond.",
     "notVerifiedHowTo": "Registratienummer toevoegen en een controle aanvragen",
@@ -2183,7 +2210,7 @@
           "kindDocument": "Documenttype",
           "kindSkill": "Vaardigheid",
           "kindProfession": "Beroep",
-          "key": "Eissleutel (slug)",
+          "key": "Eis",
           "country": "Land (2 letters)",
           "evidence": "Bevestigde praktijkvermeldingen",
           "evidenceHint": "Praktijkvermeldingen van deze cursist die door iemand anders zijn bevestigd. Selecteer de vermeldingen die de beslissing onderbouwen.",
@@ -2204,7 +2231,15 @@
           "evidenceNone": "Deze cursist heeft nog geen praktijkvermelding die door iemand anders is bevestigd. Bevestig eerst de praktijk; pas dan kan een erkenning ernaar verwijzen.",
           "evidenceUnavailable": "De praktijkvermeldingen konden nu niet worden gelezen. Er is niets vastgelegd.",
           "evidenceRecorded": "Vastgelegd",
-          "evidenceConfirmed": "bevestigd"
+          "evidenceConfirmed": "bevestigd",
+          "keySearch": "Zoeken in de lijst",
+          "keyChoose": "Kies een eis",
+          "keyNoMatch": "Niets in de lijst past bij deze zoekopdracht. Probeer een ander woord.",
+          "keyCatalogueUnavailable": "De lijst met eisen kon nu niet worden geladen. Typ in plaats daarvan de eissleutel; er wordt niets vastgelegd tot u verzendt.",
+          "keyManual": "Sleutel handmatig invoeren",
+          "keyUseList": "Kiezen uit de lijst",
+          "keyManualHint": "Voer de sleutel precies in zoals die is vastgelegd, bijvoorbeeld een die niet in de lijst staat: kleine letters, cijfers, - of _.",
+          "keyListCapped": "De lijst toont alleen de eerste {count} items. Vindt u de vereiste niet, voer dan de sleutel handmatig in."
         },
         "requestFrom": "Vraagt om deel te nemen: {name}",
         "requestUnverified": "Naam ingevuld door de lerende — niet geverifieerd.",
@@ -9668,6 +9703,15 @@
         "automatic": "automatisch",
         "other": "collega of beheerder"
       }
+    },
+    "prepared": {
+      "title": "Klaar voor uw shortlist",
+      "body": "{count, plural, one {# persoon past het best bij deze behoefte en u hebt nog niet over deze persoon beslist.} other {# personen passen het best bij deze behoefte en u hebt nog niet over hen beslist.}} Sla ze in één stap op in uw shortlist.",
+      "confirm": "{count, plural, one {# opslaan in de shortlist} other {Alle # opslaan in de shortlist}}",
+      "editable": "U kunt elke beslissing hieronder op de kaart van de kandidaat wijzigen.",
+      "done": "{count, plural, one {# persoon opgeslagen in uw shortlist.} other {# personen opgeslagen in uw shortlist.}}",
+      "partial": "Niet iedereen is opgeslagen: over sommigen is intussen beslist of ze passen niet meer. De lijst hieronder is bijgewerkt.",
+      "closed": "Deze behoefte is gesloten, dus er is niemand opgeslagen."
     }
   },
   "planBoundary": {
@@ -20616,7 +20660,9 @@
     "stateRevoked": "Door de beoordelaar ingetrokken",
     "stateNotYetValid": "Erkend, nog niet geldig",
     "validFrom": "vanaf {date}",
-    "validUntil": "tot {date}"
+    "validUntil": "tot {date}",
+    "seeOnCv": "Bekijk het op uw levende cv",
+    "seeWork": "Open werk voor {profession}"
   },
   "recognisedBy": {
     "title": "Erkend door een instelling",
@@ -20917,7 +20963,17 @@
     },
     "outside": {
       "title": "Uw kansen",
-      "barLabel": "Kansen naar geschiktheid"
+      "barLabel": "Kansen naar geschiktheid",
+      "namedTitle": "Nu voor u open",
+      "newMark": "Nieuw",
+      "matchBasis": "{matched} van {need} gevraagde vaardigheden staan al in uw dossier",
+      "strengthsTitle": "Uw vaardigheden waar deze banen om vragen",
+      "cvLink": "Uw levend cv openen",
+      "unlockTitle": "Volgende stap naar meer kansen",
+      "unlock": "{skill} wordt gevraagd in {opens, plural, one {# baan die bij u past} other {# banen die bij u passen}}, maar staat nog niet in uw dossier.",
+      "unlockAssistNote": "Doet u dit werk al? Vertel het de assistent: die bereidt een journaalregistratie voor, en er wordt niets opgeslagen tot u het bevestigt.",
+      "unlockLogWork": "Vertel de assistent over dit werk",
+      "unlockProfile": "Vaardigheid aan uw profiel toevoegen"
     },
     "chain": {
       "consequence": {
@@ -21471,5 +21527,66 @@
     "termsLink": "Lees de voorwaarden",
     "business": "Ik ben bevoegd deze organisatie te binden, die als bedrijf koopt, niet als consument.",
     "required": "Vink beide vakjes aan om naar de betaling te gaan."
+  },
+  "agencyBusiness": {
+    "title": "De activiteiten van uw bureau",
+    "unknown": "Dit kon nu niet worden gelezen. Laad de pagina opnieuw.",
+    "next": {
+      "title": "Volgende stappen",
+      "none": "Er is op dit moment niets voor u te doen."
+    },
+    "actions": {
+      "propose": "{worker} voorstellen",
+      "proposeWhy": "{worker} past bij „{need}”.",
+      "proposeConfirm": "{worker} voorstellen voor „{need}”? De klant ziet het voorstel en beslist.",
+      "proposeConfirmButton": "Voorstel bevestigen",
+      "cancel": "Annuleren",
+      "working": "Bezig met verzenden…",
+      "proposeDone": "Voorgesteld. De klant is op de hoogte gebracht.",
+      "proposeRefused": "Dit voorstel is niet mogelijk: de behoefte, de klantverbinding of de persoon is niet meer voor u beschikbaar.",
+      "proposeRateLimited": "Te veel voorstellen in korte tijd. Probeer het later opnieuw.",
+      "proposeFailed": "Het voorstel kon niet worden opgeslagen. Probeer het opnieuw.",
+      "followUp": "De klant een bericht sturen",
+      "followUpWhy": "Uw voorstel voor „{need}” wacht al meer dan een week op het antwoord van de klant.",
+      "inviteClient": "Een klant uitnodigen",
+      "inviteClientWhy": "Een nieuwe klant brengt nieuwe behoeften die uw mensen kunnen invullen.",
+      "addWorkers": "Medewerkers toevoegen",
+      "addWorkersWhy": "Voeg mensen toe aan uw pool, zodat u ze aan klanten kunt voorstellen."
+    },
+    "fitReason": {
+      "profession": "genoemd beroep",
+      "available": "nu beschikbaar",
+      "country": "in het land van de behoefte"
+    },
+    "needs": {
+      "title": "Klantbehoeften die u kunt invullen",
+      "none": "Er wacht nu geen open klantbehoefte op een persoon.",
+      "noClients": "Nog geen klant heeft een behoefte met u gedeeld. Nodig een klant uit om te beginnen.",
+      "didNotProceed": "De vorige kandidaat is niet begonnen, dus de behoefte is weer open.",
+      "fitsLabel": "Wie past bij {need}",
+      "noFit": "Niemand in uw pool heeft nog een opgegeven beroep dat bij deze behoefte past. Open de behoefte om zelf iemand te kiezen.",
+      "nobodyLeft": "Iedereen in uw pool is al voor deze behoefte voorgesteld.",
+      "open": "Klantbehoeften openen",
+      "onMap": "Klantbehoeften op de kaart bekijken"
+    },
+    "pipeline": {
+      "title": "Uw voorstellen",
+      "none": "U hebt nog niemand voorgesteld.",
+      "proposed": "Voorgesteld",
+      "accepted": "Aanvaard door klant",
+      "assigned": "Ingezet",
+      "declined": "Afgewezen",
+      "didNotProceed": "Niet begonnen",
+      "open": "Alle voorstellen bekijken"
+    },
+    "earnings": {
+      "title": "Inkomsten",
+      "none": "Voor deze organisatie is nog geen uitgegeven factuur geregistreerd. Registreer uw facturen om te zien wat u hebt verdiend en wat klanten nog verschuldigd zijn.",
+      "earned": "Betaald:",
+      "owed": "Nog te ontvangen:",
+      "partlyPaid": "Gedeeltelijk betaalde facturen (resterend bedrag niet geregistreerd): {count}",
+      "source": "Op basis van de facturen die u in Financiën hebt geregistreerd. Er wordt niets geschat.",
+      "open": "Financiën openen"
+    }
   }
 }
