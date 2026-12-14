@@ -53,6 +53,14 @@ export async function readDemandReadbackLabels() {
     statusOther: tReadback("statusOther"),
     capacityNeeded: (count: number) => tReadback("capacityNeeded", { count }),
     capacityInterested: (count: number) => tReadback("capacityInterested", { count }),
+    progress: {
+      label: tReadback("progress.label"),
+      reviewing: (count: number) => tReadback("progress.reviewing", { count }),
+      awaiting: (count: number) => tReadback("progress.awaiting", { count }),
+      agreed: (count: number) => tReadback("progress.agreed", { count }),
+      declined: (count: number) => tReadback("progress.declined", { count }),
+      unreadable: tReadback("progress.unreadable"),
+    },
     detailsLabel: tReadback("detailsLabel"),
     fields: {
       description: tReadback("fields.description"),

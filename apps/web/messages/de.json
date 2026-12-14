@@ -2083,7 +2083,15 @@
     "supplyNote": "Das sind Menschen, von denen Sie dem Markt gesagt haben, dass Sie sie HABEN, nicht solche, die Sie suchen. Nach dem Absenden sehen Arbeitgeber die Art der Arbeit, das Land, die Personenzahl und den Zeitraum, aber nicht Ihren Namen, und können Sie dort nicht kontaktieren. Um Ihre Organisation für eine konkrete Anfrage anzubieten, öffnen Sie die Anfragenübersicht.",
     "supplyBoardDoor": "Anfragen, für die Sie anbieten können",
     "capacityNeeded": "{count} benötigt",
-    "capacityInterested": "{count} interessiert"
+    "capacityInterested": "{count} interessiert",
+    "progress": {
+      "label": "Fortschritt dieser Anfrage",
+      "reviewing": "In Prüfung: {count}",
+      "awaiting": "Angebote warten auf Antwort: {count}",
+      "agreed": "Mit den Terminen einverstanden: {count} — einem Projekt zuweisen",
+      "declined": "Abgelehnt: {count} — weitere Kandidaten ansehen",
+      "unreadable": "Der Prüf- und Angebotsfortschritt Ihrer Anfragen konnte gerade nicht gelesen werden."
+    }
   },
   "journey": {
     "eyebrow": "So funktioniert es",

@@ -2083,7 +2083,15 @@
     "supplyNote": "To osoby, o których powiedzieli Państwo rynkowi, że je Państwo MAJĄ, a nie te, których Państwo szukają. Po wysłaniu pracodawcy widzą rodzaj pracy, kraj, liczbę osób i termin, ale nie Państwa nazwę, więc nie mogą się tam z Państwem skontaktować. Aby zaproponować swoją organizację do konkretnego zapytania, proszę otworzyć tablicę zapytań.",
     "supplyBoardDoor": "Zapytania, na które mogą Państwo złożyć ofertę",
     "capacityNeeded": "Potrzeba {count}",
-    "capacityInterested": "{count} zainteresowanych"
+    "capacityInterested": "{count} zainteresowanych",
+    "progress": {
+      "label": "Postęp tego zapytania",
+      "reviewing": "W przeglądzie: {count}",
+      "awaiting": "Propozycje rezerwacji czekają na odpowiedź: {count}",
+      "agreed": "Zgoda na terminy: {count} — przypisz do projektu",
+      "declined": "Odmowy: {count} — zobacz innych kandydatów",
+      "unreadable": "Nie udało się teraz odczytać postępu przeglądu i rezerwacji Twoich zapytań."
+    }
   },
   "journey": {
     "eyebrow": "Jak to działa",
