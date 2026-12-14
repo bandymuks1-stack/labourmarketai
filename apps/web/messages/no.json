@@ -7236,7 +7236,18 @@
         "exportReport": "[EN] Download the report (CSV)",
         "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
         "groupUnavailable": "Denne gruppen er ikke lenger tilgjengelig.",
-        "noPendingRequests": "Ingen forespørsler om å bli med venter."
+        "noPendingRequests": "Ingen forespørsler om å bli med venter.",
+        "recognition": {
+          "key": "Krav",
+          "keySearch": "Søk i listen",
+          "keyChoose": "Velg et krav",
+          "keyNoMatch": "Ingenting i listen passer til dette søket. Prøv et annet ord.",
+          "keyCatalogueUnavailable": "Listen over krav kunne ikke lastes akkurat nå. Skriv inn kravnøkkelen i stedet; ingenting registreres før De sender inn.",
+          "keyManual": "Skriv inn nøkkelen manuelt",
+          "keyUseList": "Velg fra listen",
+          "keyManualHint": "Skriv nøkkelen nøyaktig slik den er registrert, for eksempel en som ikke står i listen: små bokstaver, sifre, - eller _.",
+          "keyListCapped": "Listen viser bare de første {count} oppføringene. Finner De ikke kravet, skriv inn nøkkelen manuelt."
+        }
       },
       "setup": {
         "agencyConnectionPending": "[EN] Invitation accepted. A staffing agency wants to connect with your company — create your company profile first; the connection request then waits on your Partners page, where you confirm it with this company.",
@@ -8116,7 +8127,17 @@
     },
     "outside": {
       "title": "Dine muligheter",
-      "barLabel": "Muligheter etter match"
+      "barLabel": "Muligheter etter match",
+      "namedTitle": "Åpent for deg nå",
+      "newMark": "Ny",
+      "matchBasis": "{matched} av {need} etterspurte ferdigheter er allerede i historikken din",
+      "strengthsTitle": "Ferdighetene dine som disse jobbene etterspør",
+      "cvLink": "Åpne Levende CV",
+      "unlockTitle": "Neste steg mot flere muligheter",
+      "unlock": "{skill} etterspørres i {opens, plural, one {# jobb som passer for deg} other {# jobber som passer for deg}}, men er ennå ikke i historikken din.",
+      "unlockAssistNote": "Hvis du allerede gjør dette arbeidet, fortell assistenten om det: den forbereder en journalføring, og ingenting lagres før du bekrefter det.",
+      "unlockLogWork": "Fortell assistenten om arbeidet",
+      "unlockProfile": "Legg til ferdigheten i profilen"
     },
     "chain": {
       "consequence": {
@@ -8776,5 +8797,9 @@
       },
       "recipientLabel": "Personens e-postadresse"
     }
+  },
+  "qualificationRecognitions": {
+    "seeOnCv": "Se det på Deres levende CV",
+    "seeWork": "Åpent arbeid for {profession}"
   }
 }

@@ -2184,7 +2184,7 @@
           "kindDocument": "Documenttype",
           "kindSkill": "Vaardigheid",
           "kindProfession": "Beroep",
-          "key": "Eissleutel (slug)",
+          "key": "Eis",
           "country": "Land (2 letters)",
           "evidence": "ID's van bewijsvermeldingen",
           "evidenceHint": "Praktijkvermeldingen van deze cursist die door iemand anders zijn bevestigd. Selecteer de vermeldingen die de beslissing onderbouwen.",
@@ -2205,7 +2205,15 @@
           "evidenceNone": "Deze cursist heeft nog geen praktijkvermelding die door iemand anders is bevestigd. Bevestig eerst de praktijk; pas dan kan een erkenning ernaar verwijzen.",
           "evidenceUnavailable": "De praktijkvermeldingen konden nu niet worden gelezen. Er is niets vastgelegd.",
           "evidenceRecorded": "Vastgelegd",
-          "evidenceConfirmed": "bevestigd"
+          "evidenceConfirmed": "bevestigd",
+          "keySearch": "Zoeken in de lijst",
+          "keyChoose": "Kies een eis",
+          "keyNoMatch": "Niets in de lijst past bij deze zoekopdracht. Probeer een ander woord.",
+          "keyCatalogueUnavailable": "De lijst met eisen kon nu niet worden geladen. Typ in plaats daarvan de eissleutel; er wordt niets vastgelegd tot u verzendt.",
+          "keyManual": "Sleutel handmatig invoeren",
+          "keyUseList": "Kiezen uit de lijst",
+          "keyManualHint": "Voer de sleutel precies in zoals die is vastgelegd, bijvoorbeeld een die niet in de lijst staat: kleine letters, cijfers, - of _.",
+          "keyListCapped": "De lijst toont alleen de eerste {count} items. Vindt u de vereiste niet, voer dan de sleutel handmatig in."
         },
         "requestFrom": "Vraagt om deel te nemen: {name}",
         "requestUnverified": "Naam ingevuld door de lerende — niet geverifieerd.",
@@ -20620,7 +20628,9 @@
     "stateRevoked": "Door de beoordelaar ingetrokken",
     "stateNotYetValid": "Erkend, nog niet geldig",
     "validFrom": "vanaf {date}",
-    "validUntil": "tot {date}"
+    "validUntil": "tot {date}",
+    "seeOnCv": "Bekijk het op uw levende cv",
+    "seeWork": "Open werk voor {profession}"
   },
   "recognisedBy": {
     "title": "Erkend door een instelling",
@@ -20921,7 +20931,17 @@
     },
     "outside": {
       "title": "Uw kansen",
-      "barLabel": "Kansen naar geschiktheid"
+      "barLabel": "Kansen naar geschiktheid",
+      "namedTitle": "Nu voor u open",
+      "newMark": "Nieuw",
+      "matchBasis": "{matched} van {need} gevraagde vaardigheden staan al in uw dossier",
+      "strengthsTitle": "Uw vaardigheden waar deze banen om vragen",
+      "cvLink": "Uw levend cv openen",
+      "unlockTitle": "Volgende stap naar meer kansen",
+      "unlock": "{skill} wordt gevraagd in {opens, plural, one {# baan die bij u past} other {# banen die bij u passen}}, maar staat nog niet in uw dossier.",
+      "unlockAssistNote": "Doet u dit werk al? Vertel het de assistent: die bereidt een journaalregistratie voor, en er wordt niets opgeslagen tot u het bevestigt.",
+      "unlockLogWork": "Vertel de assistent over dit werk",
+      "unlockProfile": "Vaardigheid aan uw profiel toevoegen"
     },
     "chain": {
       "consequence": {
