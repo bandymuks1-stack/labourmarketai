@@ -2047,6 +2047,59 @@ export const PRODUCT_SURFACES: readonly SurfaceDeclaration[] = [
       ownerRuling: "The owner requires a standalone screen for the selected category and only its functions, using existing navigation components.",
     },
   },
+  {
+    // THE AGENCY'S BUSINESS ON ITS HOME (owner priority 2026-12-14). A section
+    // of the existing company home (CompanyModelScreen), shown only in an
+    // agency workspace. The World-State answers are honest: it is not drawn on
+    // the World Map (NO); everything else holds.
+    id: "components/app/organization/agency-business-card.tsx",
+    kind: "persistent_card",
+    originAxiom: "A-01",
+    purpose:
+      "On sign-in an agency sees the open client needs its own pool can fill and who fits each, every proposal in its furthest proven stage, its recorded earnings, and at most three one-click next steps (propose the best fit, follow up an unanswered proposal, invite a client).",
+    whyNotChat:
+      "The agency must see its whole business at a glance before it knows what to ask; the chat answers one question at a time. Every step on the section is the chat's own action (agency.propose-candidate, agency.offer-status, agency.invite-client), so the conversation stays the place to act in words.",
+    whyNotExistingComponent:
+      "The partners page's bridge section is the full workbench (connections, shares, offer forms) two screens away; the company home had only one primary link and the area doors. This section reuses the bridge's reads and the one offer action and adds no second write path.",
+    owner: "Product owner — agency audience, owner priority 2026-12-14",
+    ownsAction: null,
+
+    worldElement: "organizations",
+    whyNotExistingElement:
+      "Same element: an existing organization's own relationships, offers and invoices, read back to it. No new world element.",
+    chatIntegration:
+      "The propose and follow-up steps are the same server actions the chat dispatches (agency.propose-candidate via submitOfferAction; the connection conversation), and the reads are the chat's agency bridge reads. Proposing here or in chat writes the same offer row.",
+    avatarEffect:
+      "None on a person's profile. A proposal notifies the client; the worker's own consent rules (discoverability, re-proposal) are unchanged.",
+    mapEffect:
+      "None yet — recorded honestly. Placements and open needs could be drawn on the market map, but nothing renders them from this section today.",
+    journalRelation:
+      "None. Proposals and invoices are commercial facts, never evidence of work done; the Work Journal stays the only source of proven skills.",
+
+    pillar: "world_map",
+    objectType: "company",
+    registeredInObjectModel: true,
+    hasTimeline: true,
+    hasHistory: true,
+    addableWithoutMapChange: true,
+
+    changesWorldState: true,
+    reflectedOnMap: false,
+    aiControlled: true,
+    usableWithoutLeavingWorkspace: true,
+    needsNoNewPage: true,
+
+    usesEntity: true,
+    needsNewEntityType: false,
+    registrationIsEnough: true,
+    createsNewRole: false,
+    createsNewRelationship: false,
+    aiCanWorkWithIt: true,
+
+    newBehaviorIsEnough: true,
+    newRelationshipIsEnough: true,
+    worldStateCanControlIt: true,
+  },
 ] as const;
 
 /**
