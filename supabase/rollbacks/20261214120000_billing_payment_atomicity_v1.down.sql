@@ -22,6 +22,8 @@ end $$;
 drop function if exists public.open_person_addon_checkout_operation_v1(uuid, text, text[], text[], text, boolean, text, uuid, text, timestamptz);
 drop function if exists public.record_billing_sale_v1(jsonb, boolean, text[], bigint);
 drop index if exists public.billing_sale_records_payment_intent_uniq;
+drop trigger if exists trg_billing_one_time_order on public.billing_subscriptions;
+drop function if exists public.billing_one_time_status_order_v1();
 drop trigger if exists trg_billing_one_time_refund_guard on public.billing_subscriptions;
 drop function if exists public.billing_one_time_refund_guard_v1();
 drop function if exists public.record_payment_refund_v1(text, bigint, boolean, text, boolean, text, timestamptz);

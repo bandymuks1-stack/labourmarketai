@@ -197,8 +197,12 @@ export function saleFactsFromSession(o: Record<string, unknown> | null | undefin
     euVatNumber: euVatFrom(details?.tax_ids),
     metadata: obj(o.metadata) ?? {},
     // NOT the session's `created` (when the checkout page was opened, up to
-    // 24 h before the payment, possibly in another tax year). The apply step
-    // uses the charge's own date; without it, the completion event's date.
+    // 24 h before the payment, possibly in another tax year), and not the
+    // charge's `created` (when a delayed payment was STARTED). A session
+    // carries no paid time of its own: the sale date is the event that says
+    // it is paid — checkout.session.completed with payment_status "paid", or
+    // async_payment_succeeded (buildSaleRecord falls back to the event's
+    // created). The invoice path uses status_transitions.paid_at.
     paidAtUnix: null,
   };
 }

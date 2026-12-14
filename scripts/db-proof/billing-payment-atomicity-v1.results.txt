@@ -29,6 +29,12 @@
   PASS  checkout in flight, refund concurrent: cancelled                               cancelled
   PASS  refund in flight, checkout concurrent: born cancelled                          cancelled
 
+== 4b. one-time rows never move backwards (pending < live < ended) =============
+  PASS  pending, then paid: active                                                     active
+  PASS  a late pending write never moves it back                                       active
+  PASS  failed (expired) is never revived by a late success                            expired
+  PASS  concurrent pending vs success (both saw no row): active wins                   active
+
 == 5. one sale record per payment intent =======================================
   PASS  session first: recorded                                                        ok
   PASS    then its receipt invoice (same payment): duplicate                           duplicate
@@ -54,7 +60,9 @@
   PASS  the same key in the OTHER mode is never reused                                 conflict
   PASS  the same key for ANOTHER price is never reused                                 conflict
   PASS    still exactly one open operation for the person                              1
-  PASS  an expired one is closed and a fresh one opened                                opened
+  PASS  past its local window WITH a session: held (the caller asks Stripe), never released held_expired|open
+  PASS  past its window WITHOUT a session, inside the 24 h grace: held                 held_expired
+  PASS  without a session and past the grace: closed and a fresh one opened            opened
   PASS  a purchase that completed meanwhile (the bundle) refuses under the lock        subscription_exists
   PASS  a purchase still being paid (incomplete) refuses too                           subscription_exists
   PASS  two concurrent overlapping orders: exactly one opened                          conflict,opened
@@ -63,7 +71,7 @@
   PASS  service_role / authenticated / anon may execute record_payment_refund_v1       true|false|false
   PASS  service_role / authenticated / anon may execute record_billing_sale_v1         true|false|false
   PASS  service_role / authenticated / anon may execute open_person_addon_checkout_operation_v1 true|false|false
-  PASS  the trigger function is callable by no client role                             false|false
+  PASS  the trigger functions are callable by no client role                           false|false|false|false
   PASS  a signed-in non-admin reads no refund row                                      0
   PASS  service_role cannot delete refund state                                        DENIED
 
@@ -72,4 +80,4 @@
   PASS  with none, it removes the table, functions and trigger                         0|0|0
   PASS  and the migration applies again cleanly                                        1
 
-RESULT: 54 passed, 0 failed
+RESULT: 60 passed, 0 failed

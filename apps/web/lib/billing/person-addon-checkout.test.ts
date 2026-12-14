@@ -6,15 +6,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   retrievePrice: vi.fn(), createCheckoutSession: vi.fn(), admit: vi.fn(), open: vi.fn(),
-  failed: vi.fn(), attach: vi.fn(), record: vi.fn(), customer: vi.fn(),
+  failed: vi.fn(), attach: vi.fn(), record: vi.fn(), customer: vi.fn(), resume: vi.fn(), expire: vi.fn(),
 }));
 vi.mock("@/lib/billing/provider", () => ({
-  getBillingProvider: async () => ({ retrievePrice: m.retrievePrice, createCheckoutSession: m.createCheckoutSession }),
+  getBillingProvider: async () => ({
+    retrievePrice: m.retrievePrice, createCheckoutSession: m.createCheckoutSession, resumeCheckoutSession: m.resume,
+  }),
 }));
 vi.mock("@/lib/billing/checkout-admission", () => ({ admitCheckout: m.admit }));
 vi.mock("@/lib/billing/checkout-operations-store", () => ({
   openPersonAddOnCheckoutOperation: m.open,
   markCheckoutOperationFailed: m.failed, attachProviderSession: m.attach,
+  expireCheckoutOperationBySession: m.expire,
 }));
 vi.mock("@/lib/billing/paid-terms-store", () => ({ recordPaidTermsAcceptance: m.record }));
 vi.mock("@/lib/billing/customer-store", () => ({ ensureSubjectBillingCustomer: m.customer }));
@@ -166,5 +169,48 @@ describe("startPersonAddOnCheckout", () => {
     arrange();
     expect(await start()).toMatchObject({ ok: false });
     expect(m.failed).not.toHaveBeenCalled();
+  });
+});
+
+// Review of #4053: a local expires_at is no proof the Stripe session went
+// unpaid (its webhook can be late). Only Stripe's own answer releases it.
+describe("an operation past its local window", () => {
+  const held = { id: "op-old", idempotencyKey: "k-old", expiresAt: "2026-12-10T09:00:00.000Z", providerSessionId: "cs_old" };
+  const fresh = { id: "op-new", idempotencyKey: "k-new", expiresAt: "2026-12-10T10:45:00.000Z", providerSessionId: null };
+
+  it("Stripe says expired: closed by its session, a fresh operation opens", async () => {
+    m.open.mockResolvedValueOnce({ kind: "held-expired", operation: held }).mockResolvedValueOnce({ kind: "opened", operation: fresh });
+    m.resume.mockResolvedValue({ ok: true, state: "expired" });
+    m.expire.mockResolvedValue("ok");
+    expect(await start()).toMatchObject({ ok: true, operationId: "op-new" });
+    expect(m.resume).toHaveBeenCalledWith("cs_old");
+    expect(m.expire).toHaveBeenCalledWith("cs_old");
+    expect(m.open).toHaveBeenCalledTimes(2);
+  });
+
+  it("Stripe says complete (the webhook is late): refused, nothing released, no new session", async () => {
+    m.open.mockResolvedValue({ kind: "held-expired", operation: held });
+    m.resume.mockResolvedValue({ ok: true, state: "complete" });
+    expect(await start()).toMatchObject({ ok: false, status: 409, reason: "subscription_exists" });
+    expect(m.expire).not.toHaveBeenCalled();
+    expect(m.createCheckoutSession).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Stripe unreachable", { ok: false, reason: "provider_unavailable" }],
+    ["Stripe still open", { ok: true, state: "open", url: "https://checkout.example/cs_old" }],
+  ])("%s: KEPT (not released), no new session", async (_n, answer) => {
+    m.open.mockResolvedValue({ kind: "held-expired", operation: held });
+    m.resume.mockResolvedValue(answer);
+    expect(await start()).toMatchObject({ ok: false, status: 503, reason: "checkout_unavailable" });
+    expect(m.expire).not.toHaveBeenCalled();
+    expect(m.createCheckoutSession).not.toHaveBeenCalled();
+  });
+
+  it("no session id to ask about: kept (the database releases it only after a 24 h grace)", async () => {
+    m.open.mockResolvedValue({ kind: "held-expired", operation: { ...held, providerSessionId: null } });
+    expect(await start()).toMatchObject({ ok: false, status: 503, reason: "checkout_unavailable" });
+    expect(m.resume).not.toHaveBeenCalled();
+    expect(m.expire).not.toHaveBeenCalled();
   });
 });

@@ -691,10 +691,9 @@ export function createStripeProvider(): BillingProvider {
         const charge = pi.latest_charge && typeof pi.latest_charge === "object" ? pi.latest_charge : null;
         const cardCountry = charge?.payment_method_details?.card?.country ?? null;
         const chargeId = typeof pi.latest_charge === "string" ? pi.latest_charge : charge?.id ?? null;
-        const paidAtUnix = typeof charge?.created === "number" ? charge.created : null;
-        return { ok: true, chargeId, cardCountry: cardCountry ? cardCountry.toUpperCase() : null, paidAtUnix };
+        return { ok: true, chargeId, cardCountry: cardCountry ? cardCountry.toUpperCase() : null };
       } catch (e) {
-        if (isResourceMissing(e)) return { ok: true, chargeId: null, cardCountry: null, paidAtUnix: null };
+        if (isResourceMissing(e)) return { ok: true, chargeId: null, cardCountry: null };
         return { ok: false, reason: reasonFrom(e) };
       }
     },

@@ -37,6 +37,7 @@ import {
 } from "@/lib/billing/sale-record-core";
 import { createViesLookup, VIES_REST_BASE } from "@/lib/billing/vies-client";
 import { recordSaleFromEvent, type SaleRecordDeps } from "@/lib/billing/sale-record-apply";
+import type { SaleRecordStoreAnswer } from "@/lib/billing/sale-record-store";
 
 const T0 = 1_800_000_000; // 2027-01-15
 const ORG_INVOICE = {
@@ -197,7 +198,7 @@ describe("E. OSS running total", () => {
 });
 
 // -- F ------------------------------------------------------------------------
-const stored = (over: Partial<{ result: string; ossRequired: boolean; ossNetBeforeCents: number; ossLaterSales: number }> = {}) => ({
+const stored = (over: Partial<SaleRecordStoreAnswer> = {}): SaleRecordStoreAnswer => ({
   result: "ok", ossRequired: false, ossNetBeforeCents: 0, ossLaterSales: 0, ...over,
 });
 function deps(over: Partial<SaleRecordDeps> = {}): SaleRecordDeps & { record: ReturnType<typeof vi.fn>; vies: ReturnType<typeof vi.fn> } {
@@ -320,7 +321,7 @@ describe("F. recordSaleFromEvent (doubles only)", () => {
       await apply.recordSaleFromEvent({ id: "evt_i", type: "invoice.paid", testMode: true, created: T0 + 1, object: ONE_TIME_RECEIPT }, provider, d),
     ]);
     expect(results.map((r) => (r.kind === "recorded" ? r.result : r.kind))).toEqual(["ok", "duplicate"]);
-    expect(record.mock.calls.map((c) => [c[0].provider_payment_intent_id, (c[0] as { purchase_kind: string }).purchase_kind])).toEqual([
+    expect(record.mock.calls.map((c) => [c[0].provider_payment_intent_id, (c[0] as unknown as { purchase_kind: string }).purchase_kind])).toEqual([
       ["pi_1", "one_time"], ["pi_1", "one_time"],
     ]);
     // Invoice first (or the backfill), then the session: the session is the duplicate.
@@ -331,27 +332,25 @@ describe("F. recordSaleFromEvent (doubles only)", () => {
     ]);
     expect(reversed.map((r) => (r.kind === "recorded" ? r.result : r.kind))).toEqual(["ok", "duplicate"]);
   });
-  it("the sale date is the PAYMENT date on both paths — never the session's opening time (tax year)", async () => {
-    // Session opened 31 Dec 23:30 UTC, paid 1 Jan 00:10 UTC; receipt invoice paid_at the same moment.
+  it("the sale date is the PAYMENT time on both paths — never the session's opening time nor the charge's start (tax year)", async () => {
+    // Session opened 31 Dec 23:30 UTC; a delayed payment started then, confirmed 1 Jan 00:10 UTC.
     const opened = Date.UTC(2027, 11, 31, 23, 30) / 1000;
     const paid = Date.UTC(2028, 0, 1, 0, 10) / 1000;
     const session = { ...ONE_TIME_SESSION, created: opened };
     const receipt = { ...ONE_TIME_RECEIPT, status_transitions: { paid_at: paid } };
     expect(saleFactsFromSession(session)!.paidAtUnix).toBeNull();
-    const charge = { retrievePaymentLocation: vi.fn(async () => ({ ok: true as const, chargeId: "ch_1", cardCountry: "FR", paidAtUnix: paid })) };
-    const noCharge = { retrievePaymentLocation: vi.fn(async () => ({ ok: false as const, reason: "provider_unavailable" })) };
-    const soldAt = async (p: typeof charge | typeof noCharge, type: string, object: unknown, created: number) => {
+    const soldAt = async (type: string, object: unknown, created: number) => {
       const d = deps();
-      await withOneTimeFixture((apply) => apply.recordSaleFromEvent({ id: "e", type, testMode: true, created, object: object as never }, p, d));
+      await withOneTimeFixture((apply) => apply.recordSaleFromEvent({ id: "e", type, testMode: true, created, object: object as never }, provider, d));
       return (d.record.mock.calls[0][0] as { sold_at: string }).sold_at;
     };
     const iso = new Date(paid * 1000).toISOString();
-    // With the charge: both paths use the charge's own date.
-    expect(await soldAt(charge, "checkout.session.completed", session, paid + 5)).toBe(iso);
-    expect(await soldAt(charge, "invoice.paid", receipt, paid + 30)).toBe(iso);
-    // Without it: the session falls back to its completion event, the invoice to paid_at — both in 2028.
-    expect((await soldAt(noCharge, "checkout.session.completed", session, paid)).slice(0, 4)).toBe("2028");
-    expect(await soldAt(noCharge, "invoice.paid", receipt, paid + 30)).toBe(iso);
+    // The async success event is stamped when Stripe confirmed the payment.
+    expect(await soldAt("checkout.session.async_payment_succeeded", session, paid)).toBe(iso);
+    // The receipt invoice: its own paid_at, whatever the event's delivery time.
+    expect(await soldAt("invoice.paid", receipt, paid + 3600)).toBe(iso);
+    // Both land in 2028, never 2027 (the session's opening).
+    expect((await soldAt("checkout.session.completed", session, paid)).slice(0, 4)).toBe("2028");
   });
   it("a one-time receipt invoice without a payment intent is left to its session (never a second sale)", async () => {
     const d = deps();

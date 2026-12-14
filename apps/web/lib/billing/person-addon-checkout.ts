@@ -5,6 +5,7 @@ import { admitCheckout } from "@/lib/billing/checkout-admission";
 import { expiresAtUnixFromIso, type BillingScope } from "@/lib/billing/checkout-operations-core";
 import {
   attachProviderSession,
+  expireCheckoutOperationBySession,
   openPersonAddOnCheckoutOperation,
 } from "@/lib/billing/checkout-operations-store";
 import {
@@ -99,17 +100,31 @@ export async function startPersonAddOnCheckout(input: {
   // overlapping-session check and the insert happen under one database lock,
   // so two concurrent orders (month + year, a bundle + its part) can never
   // both get a payable session.
-  const opened = await openPersonAddOnCheckoutOperation({
-    ownerId: user.id,
-    planKey: operationKey,
-    conflictingPlanKeys: [addOn.slug, ...overlapping]
-      .flatMap((s) => [personAddOnOperationKey(s, "month"), personAddOnOperationKey(s, "year")])
-      .filter((k) => k !== operationKey),
-    productKeys: [addOn.slug, ...overlapping],
-    priceId,
-    testMode,
-    source: "web",
-  });
+  const open = () =>
+    openPersonAddOnCheckoutOperation({
+      ownerId: user.id,
+      planKey: operationKey,
+      conflictingPlanKeys: [addOn.slug, ...overlapping]
+        .flatMap((s) => [personAddOnOperationKey(s, "month"), personAddOnOperationKey(s, "year")])
+        .filter((k) => k !== operationKey),
+      productKeys: [addOn.slug, ...overlapping],
+      priceId,
+      testMode,
+      source: "web",
+    });
+  let opened = await open();
+  if (opened.kind === "held-expired") {
+    // The local window passed, but only STRIPE knows whether that session was
+    // paid (its webhook can be late). Released only when Stripe says expired;
+    // any other answer, or no answer, keeps it.
+    const sessionId = opened.operation.providerSessionId;
+    if (!sessionId || !provider.resumeCheckoutSession) return refuse(503, "checkout_unavailable");
+    const stripe = await provider.resumeCheckoutSession(sessionId);
+    if (stripe.ok && stripe.state === "complete") return refuse(409, "subscription_exists");
+    if (!stripe.ok || stripe.state !== "expired") return refuse(503, "checkout_unavailable");
+    if ((await expireCheckoutOperationBySession(sessionId)) !== "ok") return refuse(503, "checkout_unavailable");
+    opened = await open();
+  }
   if (opened.kind === "subscription-exists") return refuse(409, "subscription_exists");
   if (opened.kind === "conflict") return refuse(409, "checkout_open_for_other_plan");
   if (opened.kind !== "opened" && opened.kind !== "reused") return refuse(503, "checkout_unavailable");

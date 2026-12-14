@@ -111,10 +111,6 @@ export async function recordSaleFromEvent(
     if (loc.ok) {
       cardCountry = loc.cardCountry;
       chargeId = loc.chargeId;
-      // The sale date is when the money moved — the same charge for a
-      // one-time session and its receipt invoice, so both paths (and the
-      // backfill) land in the same tax year.
-      if (typeof loc.paidAtUnix === "number") facts = { ...facts, paidAtUnix: loc.paidAtUnix };
     }
   }
 

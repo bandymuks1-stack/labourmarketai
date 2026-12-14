@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Review of #4053 — static guard over 20261214120000 (no database). The real
- * PostgreSQL proof is scripts/db-proof/billing-payment-atomicity-v1.sh (54
+ * PostgreSQL proof is scripts/db-proof/billing-payment-atomicity-v1.sh (60
  * checks: both refund orders, replay, partial, subscription-invoice refund,
  * TEST/LIVE separation, concurrency, one sale per payment, chronological OSS,
  * atomic checkout open, grants, rollback). This pins the shape that proof ran.
@@ -49,6 +49,16 @@ describe("migration 20261214120000 — billing payment atomicity", () => {
     expect(code).toMatch(/when \(new\.kind = 'one_time'/);
   });
 
+  it("one-time rows never move backwards at the write (pending < live < ended), before the refund guard", () => {
+    const f = fn("billing_one_time_status_order_v1");
+    expect(f).toMatch(/if v_new < v_old then\s+return old;/);
+    expect(code).toMatch(/create trigger trg_billing_one_time_order\s+before update on public\.billing_subscriptions\s+for each row\s+when \(old\.kind = 'one_time'\)/);
+    // Fires before trg_billing_one_time_refund_guard (PostgreSQL orders BEFORE triggers by name).
+    expect("trg_billing_one_time_order" < "trg_billing_one_time_refund_guard").toBe(true);
+    const down = readFileSync(join(ROOT, "rollbacks", `${NAME}.down.sql`), "utf8");
+    expect(down).toMatch(/drop function if exists public\.billing_one_time_status_order_v1\(\);/);
+  });
+
   it("one sale record per payment intent; OSS decided chronologically under a lock, late sales flagged", () => {
     expect(code).toMatch(/billing_sale_records_payment_intent_uniq\s+on public\.billing_sale_records \(provider, provider_payment_intent_id\)/);
     const f = fn("record_billing_sale_v1");
@@ -69,6 +79,9 @@ describe("migration 20261214120000 — billing payment atomicity", () => {
     expect(f).toMatch(/into v_sub, v_other, v_held_id;/);
     expect(f).toMatch(/b\.status in \('trialing', 'active', 'past_due', 'incomplete', 'unpaid'\)/);
     expect(f).toMatch(/'operation_changed'/);
+    // A local expires_at never releases an operation whose session may be paid.
+    expect(f).toMatch(/'held_expired'/);
+    expect(f).toMatch(/v_held\.provider_session_id is not null\s+or v_held\.expires_at > now\(\) - interval '24 hours'/);
     expect(f).toMatch(/v_held\.test_mode is distinct from coalesce\(p_test_mode, true\)/);
     expect(f).toMatch(/v_held\.provider_price_id is distinct from p_price_id/);
   });

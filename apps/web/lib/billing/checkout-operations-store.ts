@@ -161,7 +161,11 @@ export type OpenPersonAddOnOperationResult =
    *  or this key's open session is of the other mode / another price. */
   | { kind: "conflict"; planKey: string }
   /** A live purchase of this add-on or an overlapping one already exists. */
-  | { kind: "subscription-exists"; planKey: string };
+  | { kind: "subscription-exists"; planKey: string }
+  /** The person's own open operation is past its local window but NOT
+   *  released (its session may still be paid; the webhook can be late): the
+   *  caller asks Stripe, closes it only on Stripe's "expired", and opens again. */
+  | { kind: "held-expired"; operation: CheckoutOperation };
 
 /**
  * Review of #4053 — a PERSON's add-on checkout operation, opened ATOMICALLY
@@ -212,9 +216,10 @@ export async function openPersonAddOnCheckoutOperation(input: {
   const planKey = typeof d.plan_key === "string" ? d.plan_key : input.planKey;
   if (d.outcome === "conflict") return { kind: "conflict", planKey };
   if (d.outcome === "subscription_exists") return { kind: "subscription-exists", planKey };
-  if ((d.outcome === "opened" || d.outcome === "reused") && d.operation && typeof d.operation === "object") {
+  if ((d.outcome === "opened" || d.outcome === "reused" || d.outcome === "held_expired") && d.operation && typeof d.operation === "object") {
     const row = d.operation as OpRow;
     if (typeof row.id !== "string" || typeof row.idempotency_key !== "string") return { kind: "error", reason: "open_failed" };
+    if (d.outcome === "held_expired") return { kind: "held-expired", operation: toOperation(row) };
     return { kind: d.outcome, operation: toOperation(row) };
   }
   return { kind: "error", reason: "open_failed" };

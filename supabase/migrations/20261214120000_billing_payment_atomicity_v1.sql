@@ -1,5 +1,5 @@
 -- @human-gate-approved — acknowledgement ONLY that this is an intentional RED
--- change (a new billing table with GRANT/REVOKE, a BEFORE trigger on
+-- change (a new billing table with GRANT/REVOKE, two BEFORE triggers on
 -- billing_subscriptions, three SQL functions that write billing rows, a unique
 -- index on billing_sale_records). It is NOT the owner's approval: draft PR +
 -- needs-human-gate; the owner approves and applies. Apply ONLY via Supabase MCP
@@ -73,7 +73,12 @@
 --    refuses while an overlapping operation is open; reuses the person's own
 --    open operation of the same key ONLY in the same mode and for the same
 --    price (the open index is mode-blind: another mode's or price's open
---    session is refused, never reused); otherwise inserts.
+--    session is refused, never reused); an operation past its local window
+--    is never released on the clock alone (held_expired: the caller asks
+--    Stripe); otherwise inserts.
+--
+-- 1b. One-time rows never move backwards (pending < live < ended), at the
+--    write (trigger billing_one_time_status_order_v1).
 --
 -- RLS / GRANTS: billing_payment_refunds — RLS on, platform-admin SELECT only,
 -- service_role SELECT + INSERT + UPDATE (no DELETE). The three callable
@@ -258,6 +263,46 @@ create trigger trg_billing_one_time_refund_guard
         and new.origin_organization_id is null
         and new.status in ('trialing', 'active', 'past_due'))
   execute function public.billing_one_time_refund_guard_v1();
+
+-- 1b. ONE-TIME STATUS ORDER, enforced at the write. Two webhook deliveries
+-- (completed-unpaid -> pending, async_payment_succeeded -> active) can both
+-- read "no row" and race; the row lock of the upsert serialises them, and
+-- this trigger (named to fire BEFORE the refund guard) never lets a write
+-- move a one-time row backwards: pending (incomplete/unpaid) < live
+-- (trialing/active/past_due) < ended (cancelled/expired). A lower write keeps
+-- the stored row unchanged.
+create or replace function public.billing_one_time_status_order_v1()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_old int;
+  v_new int;
+begin
+  v_old := case when old.status in ('cancelled', 'expired') then 2
+                when old.status in ('trialing', 'active', 'past_due') then 1
+                else 0 end;
+  v_new := case when new.status in ('cancelled', 'expired') then 2
+                when new.status in ('trialing', 'active', 'past_due') then 1
+                else 0 end;
+  if v_new < v_old then
+    return old;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.billing_one_time_status_order_v1() from public;
+revoke all on function public.billing_one_time_status_order_v1() from anon;
+revoke all on function public.billing_one_time_status_order_v1() from authenticated;
+
+drop trigger if exists trg_billing_one_time_order on public.billing_subscriptions;
+create trigger trg_billing_one_time_order
+  before update on public.billing_subscriptions
+  for each row
+  when (old.kind = 'one_time')
+  execute function public.billing_one_time_status_order_v1();
 
 -- ── 2. One sale record per payment ────────────────────────────────────────
 do $$
@@ -471,6 +516,16 @@ begin
       end if;
       return jsonb_build_object('outcome', 'reused', 'operation', to_jsonb(v_held));
     end if;
+    -- Past its LOCAL window. That is no proof the Stripe session went unpaid:
+    -- its completion webhook can be late. With a session id, the CALLER asks
+    -- Stripe first and closes it (expire by session) only when Stripe says
+    -- expired; here it is kept. Without one (the session call failed, or the
+    -- attach did), Stripe's own expires_at (= this window) bounds payment; it
+    -- is released only after a further 24 h for a late webhook.
+    if v_held.provider_session_id is not null
+       or v_held.expires_at > now() - interval '24 hours' then
+      return jsonb_build_object('outcome', 'held_expired', 'operation', to_jsonb(v_held));
+    end if;
     update public.billing_checkout_operations
        set status = 'expired', updated_at = now()
      where id = v_held.id and status = 'open';
@@ -501,6 +556,8 @@ commit;
 --   drop function if exists public.open_person_addon_checkout_operation_v1(uuid, text, text[], text[], text, boolean, text, uuid, text, timestamptz);
 --   drop function if exists public.record_billing_sale_v1(jsonb, boolean, text[], bigint);
 --   drop index if exists public.billing_sale_records_payment_intent_uniq;
+--   drop trigger if exists trg_billing_one_time_order on public.billing_subscriptions;
+--   drop function if exists public.billing_one_time_status_order_v1();
 --   drop trigger if exists trg_billing_one_time_refund_guard on public.billing_subscriptions;
 --   drop function if exists public.billing_one_time_refund_guard_v1();
 --   drop function if exists public.record_payment_refund_v1(text, bigint, boolean, text, boolean, text, timestamptz);

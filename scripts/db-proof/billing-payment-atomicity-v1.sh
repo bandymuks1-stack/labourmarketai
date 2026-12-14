@@ -113,6 +113,19 @@ check "checkout in flight, refund concurrent: cancelled" "cancelled" "$(status_o
 sleep 0.5
 check "refund in flight, checkout concurrent: born cancelled" "cancelled" "$(onetime pi_H active true)"; wait
 
+echo; echo "== 4b. one-time rows never move backwards (pending < live < ended) ============="
+pend() { svc "insert into billing_subscriptions (owner_id, plan_key, provider_subscription_id, status, test_mode, kind, provider_checkout_session_id, provider_payment_intent_id, cancel_at_period_end)
+  values ('$P1','$2','onetime_cs_$1','$3',true,'one_time','cs_$1','$1',true)
+  on conflict (provider, provider_subscription_id) do update set status = excluded.status returning status;"; }
+check "pending, then paid: active" "active" "$(pend pi_J person_once_j incomplete >/dev/null; pend pi_J person_once_j active)"
+check "a late pending write never moves it back" "active" "$(pend pi_J person_once_j incomplete)"
+check "failed (expired) is never revived by a late success" "expired" "$(pend pi_K person_once_k incomplete >/dev/null; pend pi_K person_once_k expired >/dev/null; pend pi_K person_once_k active)"
+# Concurrent: the success upsert holds the row; the pending upsert waits and must not overwrite it.
+( printf "set role service_role;\nbegin;\ninsert into billing_subscriptions (owner_id, plan_key, provider_subscription_id, status, test_mode, kind, provider_checkout_session_id, provider_payment_intent_id, cancel_at_period_end) values ('$P1','person_once_l','onetime_cs_pi_L','active',true,'one_time','cs_pi_L','pi_L',true) on conflict (provider, provider_subscription_id) do update set status = excluded.status;\nselect pg_sleep(1.5);\ncommit;\n" | $PSQL >/dev/null 2>&1 ) &
+sleep 0.5
+pend pi_L person_once_l incomplete >/dev/null; wait
+check "concurrent pending vs success (both saw no row): active wins" "active" "$(status_of pi_L)"
+
 echo; echo "== 5. one sale record per payment intent ======================================="
 sale() { # object_kind object_id pi country net vat_treatment vat_consumer test_mode sold_at candidate threshold
   svc "select record_billing_sale_v1(jsonb_build_object(
@@ -165,8 +178,14 @@ check "the year (overlapping) is refused while the month is open" "conflict" \
 check "the same key in the OTHER mode is never reused" "conflict" "$(js outcome "$(open_op person_ai_plus "$K" "$PK" price_m false 11111111-0000-4000-8000-000000000004)")"
 check "the same key for ANOTHER price is never reused" "conflict" "$(js outcome "$(open_op person_ai_plus "$K" "$PK" price_new true 11111111-0000-4000-8000-000000000005)")"
 check "  still exactly one open operation for the person" "1" "$(su "select count(*) from billing_checkout_operations where scope_key='profile:$P1' and status='open'")"
-$PSQL -c "update billing_checkout_operations set expires_at = now() - interval '1 minute' where scope_key='profile:$P1'" >/dev/null
-check "an expired one is closed and a fresh one opened" "opened" "$(js outcome "$(open_op person_ai_plus "$K" "$PK" price_m true 11111111-0000-4000-8000-000000000006)")"
+$PSQL -c "update billing_checkout_operations set expires_at = now() - interval '1 minute', provider_session_id = 'cs_held' where scope_key='profile:$P1' and status='open'" >/dev/null
+check "past its local window WITH a session: held (the caller asks Stripe), never released" "held_expired|open" \
+  "$(js outcome "$(open_op person_ai_plus "$K" "$PK" price_m true 11111111-0000-4000-8000-00000000000a)")|$(su "select status from billing_checkout_operations where provider_session_id='cs_held'")"
+$PSQL -c "update billing_checkout_operations set provider_session_id = null where provider_session_id='cs_held'" >/dev/null
+check "past its window WITHOUT a session, inside the 24 h grace: held" "held_expired" \
+  "$(js outcome "$(open_op person_ai_plus "$K" "$PK" price_m true 11111111-0000-4000-8000-00000000000b)")"
+$PSQL -c "update billing_checkout_operations set expires_at = now() - interval '25 hours' where scope_key='profile:$P1' and status='open'" >/dev/null
+check "without a session and past the grace: closed and a fresh one opened" "opened" "$(js outcome "$(open_op person_ai_plus "$K" "$PK" price_m true 11111111-0000-4000-8000-000000000006)")"
 svc "insert into billing_subscriptions (owner_id, plan_key, provider_subscription_id, status, test_mode) values ('$P1','person_ai_cv_bundle','sub_bundle_1','active',true);" >/dev/null
 $PSQL -c "update billing_checkout_operations set status='completed' where scope_key='profile:$P1' and status='open'" >/dev/null
 check "a purchase that completed meanwhile (the bundle) refuses under the lock" "subscription_exists" \
@@ -189,8 +208,8 @@ for f in "record_payment_refund_v1(text,bigint,boolean,text,boolean,text,timesta
   check "service_role / authenticated / anon may execute ${f%%(*}" "true|false|false" \
     "$(su "select has_function_privilege('service_role','$f','execute')||'|'||has_function_privilege('authenticated','$f','execute')||'|'||has_function_privilege('anon','$f','execute')")"
 done
-check "the trigger function is callable by no client role" "false|false" \
-  "$(su "select has_function_privilege('authenticated','billing_one_time_refund_guard_v1()','execute')||'|'||has_function_privilege('anon','billing_one_time_refund_guard_v1()','execute')")"
+check "the trigger functions are callable by no client role" "false|false|false|false" \
+  "$(su "select has_function_privilege('authenticated','billing_one_time_refund_guard_v1()','execute')||'|'||has_function_privilege('anon','billing_one_time_refund_guard_v1()','execute')||'|'||has_function_privilege('authenticated','billing_one_time_status_order_v1()','execute')||'|'||has_function_privilege('anon','billing_one_time_status_order_v1()','execute')")"
 check "a signed-in non-admin reads no refund row" "0" \
   "$(printf "set role authenticated;\nselect count(*) from billing_payment_refunds;\n" | $PSQL -f - 2>&1 | tr -d '\r' | grep -vE '^(SET|$)' | head -1)"
 check "service_role cannot delete refund state" "DENIED" \

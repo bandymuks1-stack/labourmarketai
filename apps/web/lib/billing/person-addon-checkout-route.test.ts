@@ -60,6 +60,7 @@ vi.mock("@/lib/billing/checkout-operations-store", () => ({
   findOpenCheckoutForOtherPlan: vi.fn(async () => ({ kind: "none" })),
   attachProviderSession: vi.fn(),
   markCheckoutOperationFailed: vi.fn(),
+  expireCheckoutOperationBySession: vi.fn(),
 }));
 
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";
