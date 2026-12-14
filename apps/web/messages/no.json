@@ -2675,6 +2675,15 @@
     },
     "filters": {
       "noMatchesCountry": "Ingen i det synlige tilbudet er i {country} ennå. Vis alle, eller utvid behovet."
+    },
+    "prepared": {
+      "title": "Klar for kortlisten deres",
+      "body": "{count, plural, one {# person passer best til dette behovet, og dere har ikke tatt stilling til personen ennå.} other {# personer passer best til dette behovet, og dere har ikke tatt stilling til dem ennå.}} Lagre dem på kortlisten i ett steg.",
+      "confirm": "{count, plural, one {Lagre # på kortlisten} other {Lagre alle # på kortlisten}}",
+      "editable": "Dere kan endre hver beslutning på kandidatens kort nedenfor.",
+      "done": "{count, plural, one {# person lagret på kortlisten deres.} other {# personer lagret på kortlisten deres.}}",
+      "partial": "Ikke alle ble lagret: Noen er det tatt stilling til i mellomtiden, eller de passer ikke lenger. Listen nedenfor er oppdatert.",
+      "closed": "Dette behovet er lukket, så ingen ble lagret."
     }
   },
   "waze": {

@@ -9702,6 +9702,15 @@
         "automatic": "automatisch",
         "other": "Kollege oder Administrator"
       }
+    },
+    "prepared": {
+      "title": "Bereit für Ihre Auswahlliste",
+      "body": "{count, plural, one {# Person passt am besten zu diesem Bedarf, und Sie haben über sie noch nicht entschieden.} other {# Personen passen am besten zu diesem Bedarf, und Sie haben über sie noch nicht entschieden.}} Speichern Sie sie in einem Schritt in Ihrer Auswahlliste.",
+      "confirm": "{count, plural, one {# in der Auswahlliste speichern} other {Alle # in der Auswahlliste speichern}}",
+      "editable": "Jede Entscheidung können Sie unten auf der Karte der Kandidatin oder des Kandidaten ändern.",
+      "done": "{count, plural, one {# Person in Ihrer Auswahlliste gespeichert.} other {# Personen in Ihrer Auswahlliste gespeichert.}}",
+      "partial": "Nicht alle wurden gespeichert: Über einige wurde inzwischen entschieden, oder sie passen nicht mehr. Die Liste unten ist aktuell.",
+      "closed": "Dieser Bedarf ist geschlossen, daher wurde niemand gespeichert."
     }
   },
   "planBoundary": {

@@ -9702,6 +9702,15 @@
         "automatic": "automatisch",
         "other": "collega of beheerder"
       }
+    },
+    "prepared": {
+      "title": "Klaar voor uw shortlist",
+      "body": "{count, plural, one {# persoon past het best bij deze behoefte en u hebt nog niet over deze persoon beslist.} other {# personen passen het best bij deze behoefte en u hebt nog niet over hen beslist.}} Sla ze in één stap op in uw shortlist.",
+      "confirm": "{count, plural, one {# opslaan in de shortlist} other {Alle # opslaan in de shortlist}}",
+      "editable": "U kunt elke beslissing hieronder op de kaart van de kandidaat wijzigen.",
+      "done": "{count, plural, one {# persoon opgeslagen in uw shortlist.} other {# personen opgeslagen in uw shortlist.}}",
+      "partial": "Niet iedereen is opgeslagen: over sommigen is intussen beslist of ze passen niet meer. De lijst hieronder is bijgewerkt.",
+      "closed": "Deze behoefte is gesloten, dus er is niemand opgeslagen."
     }
   },
   "planBoundary": {

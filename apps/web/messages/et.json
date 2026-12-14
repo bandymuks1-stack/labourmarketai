@@ -2675,6 +2675,15 @@
     },
     "filters": {
       "noMatchesCountry": "Nähtavas pakkumises pole veel kedagi riigis {country}. Näita kõiki või laienda vajadust."
+    },
+    "prepared": {
+      "title": "Valmis teie lühinimekirja jaoks",
+      "body": "{count, plural, one {# inimene sobib sellele vajadusele kõige paremini ja te pole tema kohta veel otsustanud.} other {# inimest sobivad sellele vajadusele kõige paremini ja te pole nende kohta veel otsustanud.}} Salvestage nad ühe sammuga lühinimekirja.",
+      "confirm": "{count, plural, one {Salvesta # lühinimekirja} other {Salvesta kõik # lühinimekirja}}",
+      "editable": "Iga otsust saate muuta allpool kandidaadi kaardil.",
+      "done": "{count, plural, one {# inimene salvestati lühinimekirja.} other {# inimest salvestati lühinimekirja.}}",
+      "partial": "Kõiki ei salvestatud: nende kohta on vahepeal otsustatud või nad ei sobi enam. Allolev nimekiri on ajakohane.",
+      "closed": "See vajadus on suletud, seega kedagi ei salvestatud."
     }
   },
   "waze": {

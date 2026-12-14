@@ -2675,6 +2675,15 @@
     },
     "filters": {
       "noMatchesCountry": "Redzamajā piedāvājumā vēl nav neviena valstī {country}. Rādīt visus vai paplašināt vajadzību."
+    },
+    "prepared": {
+      "title": "Gatavs jūsu īsajam sarakstam",
+      "body": "{count, plural, zero {# cilvēki vislabāk atbilst šai vajadzībai, un par viņiem jūs vēl neesat izlēmuši.} one {# cilvēks vislabāk atbilst šai vajadzībai, un par viņu jūs vēl neesat izlēmuši.} other {# cilvēki vislabāk atbilst šai vajadzībai, un par viņiem jūs vēl neesat izlēmuši.}} Saglabājiet viņus īsajā sarakstā ar vienu darbību.",
+      "confirm": "{count, plural, zero {Saglabāt visus # īsajā sarakstā} one {Saglabāt # īsajā sarakstā} other {Saglabāt visus # īsajā sarakstā}}",
+      "editable": "Katru lēmumu varat mainīt kandidāta kartītē zemāk.",
+      "done": "{count, plural, zero {# cilvēki saglabāti īsajā sarakstā.} one {# cilvēks saglabāts īsajā sarakstā.} other {# cilvēki saglabāti īsajā sarakstā.}}",
+      "partial": "Ne visi tika saglabāti: par dažiem jau ir izlemts vai viņi vairs neatbilst. Saraksts zemāk ir atjaunināts.",
+      "closed": "Šī vajadzība ir slēgta, tāpēc neviens netika saglabāts."
     }
   },
   "waze": {

@@ -9241,6 +9241,15 @@
         "automatic": "automatisk",
         "other": "kollega eller administrator"
       }
+    },
+    "prepared": {
+      "title": "Klar til jeres shortliste",
+      "body": "{count, plural, one {# person passer bedst til dette behov, og I har ikke taget stilling til personen endnu.} other {# personer passer bedst til dette behov, og I har ikke taget stilling til dem endnu.}} Gem dem på jeres shortliste i ét trin.",
+      "confirm": "{count, plural, one {Gem # på shortlisten} other {Gem alle # på shortlisten}}",
+      "editable": "I kan ændre hver beslutning på kandidatens kort nedenfor.",
+      "done": "{count, plural, one {# person gemt på jeres shortliste.} other {# personer gemt på jeres shortliste.}}",
+      "partial": "Ikke alle blev gemt: Der er taget stilling til nogle i mellemtiden, eller de passer ikke længere. Listen nedenfor er opdateret.",
+      "closed": "Dette behov er lukket, så ingen blev gemt."
     }
   },
   "planBoundary": {
