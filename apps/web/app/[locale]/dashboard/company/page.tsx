@@ -37,6 +37,7 @@ import { membersWithoutReviewHref, organizationQueueHref } from "@/lib/journal/r
 import { loadCompanyHomeField } from "@/lib/company/company-home-field";
 import { homeReadbackRows } from "@/lib/company/company-home-field-model";
 import { CompanyHomeFieldSection } from "@/components/app/company-home-field-section";
+import { CompanyMarketForYou } from "@/components/app/company-market-for-you";
 import { OrganizationTodayView } from "@/components/app/organization/organization-today-view";
 import { CompanyNoProfileGuide } from "@/components/app/company-next-actions";
 import { NeedDoorLink } from "@/components/app/need-door-link";
@@ -380,6 +381,9 @@ export default async function CompanyDashboardPage({
           }}
         />
       ) : null}
+
+      {/* WHAT IS OUT THERE — orders to take, partners who offer (one step each). */}
+      <CompanyMarketForYou context={employerCtx} companyCountry={companyRow?.country ?? null} needs={homeReadbackRows(demandReadback, "demand")} />
 
       {/* WHAT CAN I DO — the four primary actions, each the canonical one. */}
       <nav

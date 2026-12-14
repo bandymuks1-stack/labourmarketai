@@ -2024,6 +2024,32 @@
       "invite": "Zaproś partnera"
     }
   },
+  "companyMarketForYou": {
+    "title": "Rynek dla Państwa firmy",
+    "lead": "Co LabourMarket.ai przynosi z zewnątrz: otwarte zlecenia innych organizacji, które mogą Państwo przyjąć, oraz partnerów oferujących usługi. Przy każdym jest jeden następny krok.",
+    "orders": {
+      "heading": "Zlecenia, które mogą Państwo przyjąć",
+      "unreadable": "Nie udało się teraz odczytać otwartych zleceń.",
+      "empty": "Obecnie zweryfikowane organizacje nie mają otwartych zleceń. Proszę opisać, co oferuje Państwa firma, aby zleceniodawcy mogli Państwa znaleźć.",
+      "summary": "{count, plural, one {# otwarte zlecenie, na które mogą Państwo złożyć ofertę.} few {# otwarte zlecenia, na które mogą Państwo złożyć ofertę.} many {# otwartych zleceń, na które mogą Państwo złożyć ofertę.} other {# otwartego zlecenia, na które mogą Państwo złożyć ofertę.}}",
+      "offered": "{count, plural, one {Na # złożyli już Państwo ofertę.} few {Na # złożyli już Państwo ofertę.} many {Na # złożyli już Państwo ofertę.} other {Na # złożyli już Państwo ofertę.}}",
+      "people": "{count, plural, one {# osoba} few {# osoby} many {# osób} other {# osoby}}",
+      "anyRole": "Praca w dowolnej roli",
+      "offer": "Zaoferuj naszą firmę",
+      "all": "Wszystkie otwarte zlecenia",
+      "publishOffer": "Opisz, co oferujemy"
+    },
+    "partners": {
+      "heading": "Partnerzy oferujący usługi",
+      "unreadable": "Nie udało się teraz odczytać ofert usług.",
+      "empty": "Żaden partner nie opublikował jeszcze usługi. W zapytaniach i usługach zobaczą Państwo, gdy to nastąpi.",
+      "summary": "{count, plural, one {# usługa oferowana przez partnera.} few {# usługi oferowane przez partnerów.} many {# usług oferowanych przez partnerów.} other {# usługi oferowanej przez partnerów.}}",
+      "remote": "Zdalnie",
+      "anyPlace": "Miejsce nie podane",
+      "request": "Zapytaj o tę usługę",
+      "all": "Wszystkie usługi i zapytania"
+    }
+  },
   "demandReadback": {
     "notVerifiedYet": "Państwa firma nie jest jeszcze zweryfikowana, dlatego zgłoszone tu zapytania nie są pokazywane pracownikom do czasu zakończenia weryfikacji.",
     "notVerifiedHowTo": "Dodaj numer rejestrowy i poproś o weryfikację",

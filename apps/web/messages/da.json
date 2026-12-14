@@ -2024,6 +2024,32 @@
       "invite": "Inviter en partner"
     }
   },
+  "companyMarketForYou": {
+    "title": "Markedet for Deres virksomhed",
+    "lead": "Hvad LabourMarket.ai bringer udefra: åbne ordrer fra andre organisationer, som De kan påtage Dem, og partnere, der tilbyder ydelser. Hver har ét næste skridt.",
+    "orders": {
+      "heading": "Ordrer, De kan påtage Dem",
+      "unreadable": "Åbne ordrer kunne ikke læses lige nu.",
+      "empty": "Der er ingen åbne ordrer fra verificerede organisationer lige nu. Beskriv, hvad Deres virksomhed tilbyder, så ordregivere kan finde Dem.",
+      "summary": "{count, plural, =1 {1 åben ordre, De kan byde på.} other {# åbne ordrer, De kan byde på.}}",
+      "offered": "{count, plural, =1 {De har allerede budt på 1.} other {De har allerede budt på #.}}",
+      "people": "{count, plural, =1 {1 person} other {# personer}}",
+      "anyRole": "Arbejde i enhver rolle",
+      "offer": "Tilbyd vores virksomhed",
+      "all": "Alle åbne ordrer",
+      "publishOffer": "Beskriv, hvad vi tilbyder"
+    },
+    "partners": {
+      "heading": "Partnere, der tilbyder ydelser",
+      "unreadable": "Ydelsestilbud kunne ikke læses lige nu.",
+      "empty": "Ingen partner har endnu offentliggjort en ydelse. Under forespørgsler og ydelser ser De det, når det sker.",
+      "summary": "{count, plural, =1 {1 ydelse tilbudt af en partner.} other {# ydelser tilbudt af partnere.}}",
+      "remote": "Fjernarbejde",
+      "anyPlace": "Sted ikke angivet",
+      "request": "Forespørg denne ydelse",
+      "all": "Alle ydelser og forespørgsler"
+    }
+  },
   "demandReadback": {
     "notVerifiedYet": "Din virksomhed er endnu ikke verificeret, så de behov, du indsender her, vises ikke for arbejdere, før verificeringen er gennemført.",
     "notVerifiedHowTo": "Tilføj registreringsnummer og anmod om en gennemgang",

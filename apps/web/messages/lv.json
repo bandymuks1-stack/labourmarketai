@@ -7205,6 +7205,32 @@
       "invite": "Uzaicināt partneri"
     }
   },
+  "companyMarketForYou": {
+    "title": "Tirgus Jūsu uzņēmumam",
+    "lead": "Ko LabourMarket.ai sniedz no ārpuses: citu organizāciju atvērtus pasūtījumus, kurus Jūs varētu uzņemties, un partnerus, kas piedāvā pakalpojumus. Katram ir viens nākamais solis.",
+    "orders": {
+      "heading": "Pasūtījumi, kurus varat uzņemties",
+      "unreadable": "Atvērtos pasūtījumus pašlaik neizdevās nolasīt.",
+      "empty": "Pašlaik verificētām organizācijām nav atvērtu pasūtījumu. Aprakstiet, ko piedāvā Jūsu uzņēmums, lai vajadzību īpašnieki Jūs atrastu.",
+      "summary": "{count, plural, zero {# atvērtu pasūtījumu, kam varat iesniegt piedāvājumu.} one {# atvērts pasūtījums, kam varat iesniegt piedāvājumu.} other {# atvērti pasūtījumi, kam varat iesniegt piedāvājumu.}}",
+      "offered": "{count, plural, zero {Jūs jau esat iesnieguši piedāvājumu #.} one {Jūs jau esat iesnieguši piedāvājumu #.} other {Jūs jau esat iesnieguši piedāvājumus #.}}",
+      "people": "{count, plural, zero {# cilvēku} one {# cilvēks} other {# cilvēki}}",
+      "anyRole": "Jebkuras lomas darbs",
+      "offer": "Piedāvāt mūsu uzņēmumu",
+      "all": "Visi atvērtie pasūtījumi",
+      "publishOffer": "Aprakstīt, ko piedāvājam"
+    },
+    "partners": {
+      "heading": "Partneri, kas piedāvā pakalpojumus",
+      "unreadable": "Pakalpojumu piedāvājumus pašlaik neizdevās nolasīt.",
+      "empty": "Neviens partneris vēl nav publicējis pakalpojumu. Sadaļā Pieprasījumi un pakalpojumi redzēsiet, kad tas notiks.",
+      "summary": "{count, plural, zero {# partneru piedāvātu pakalpojumu.} one {# partnera piedāvāts pakalpojums.} other {# partneru piedāvāti pakalpojumi.}}",
+      "remote": "Attālināti",
+      "anyPlace": "Vieta nav norādīta",
+      "request": "Pieprasīt šo pakalpojumu",
+      "all": "Visi pakalpojumi un pieprasījumi"
+    }
+  },
   "agencyBridge": {
     "deliveryAccepted": "[EN] Delivered — the client accepted the invitation and now confirms the connection on their Partners page."
   },
