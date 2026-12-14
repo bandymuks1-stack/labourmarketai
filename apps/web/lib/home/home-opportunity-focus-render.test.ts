@@ -226,7 +226,7 @@ describe("the opportunity region names what is open for the person now", () => {
 });
 
 /**
- * "WHERE YOU CAN LEARN THIS" (growth → learning → earning, #4040): the next
+ * "LEARNING GROUPS FOR THE NEXT SKILL" (growth → learning → earning, #4040): the next
  * missing skill is joined to the learning groups an institution opened, and
  * each group opens the EXISTING join request on the profile. No group → said
  * plainly; a failed read → named, never "no groups".

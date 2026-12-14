@@ -791,7 +791,7 @@ async function opportunityFocusBlock(
     getTranslations("professions"),
   ]);
   const professionName = (slug: string) => (tProf.has(slug) ? tProf(slug) : slug);
-  // WHERE YOU CAN LEARN THIS (`lib/home/skill-learning.ts`): the open
+  // LEARNING GROUPS FOR THE NEXT SKILL (`lib/home/skill-learning.ts`): the open
   // learning groups whose programme prepares for a profession that uses the
   // skill, each opening the EXISTING join request on the profile. No group →
   // said plainly, with the journal route; a failed read → named, not hidden.

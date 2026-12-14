@@ -20352,14 +20352,14 @@
       "unlockAssistNote": "Hvis du allerede udfører dette arbejde, så fortæl assistenten om det: den forbereder en journalpost, og intet gemmes, før du bekræfter det.",
       "unlockLogWork": "Fortæl assistenten om arbejdet",
       "unlockProfile": "Tilføj færdigheden til din profil",
-      "learnTitle": "Hvor du kan lære det",
+      "learnTitle": "Læringsgrupper til erhverv, hvor denne færdighed bruges",
       "learnBasis": "Læringsgrupper, der tager imod anmodninger, og hvis program forbereder til et erhverv, hvor denne færdighed bruges.",
       "learnPrepares": "Forbereder til: {profession}",
       "learnStarts": "start {date}",
       "learnAsk": "Anmod om at deltage",
       "learnRequested": "Din anmodning venter på en afgørelse",
       "learnAll": "{n, plural, one {Se # gruppe på din profil} other {Se alle # grupper på din profil}}",
-      "learnNone": "Der er endnu ingen læringsgruppe på platformen, der fører frem til denne færdighed. Din egen registrering tæller stadig: fortæl assistenten om arbejde, hvor du bruger den.",
+      "learnNone": "Der er endnu ingen åben læringsgruppe på platformen, der forbereder til et erhverv, hvor denne færdighed bruges. Din egen registrering tæller stadig: fortæl assistenten om arbejde, hvor du bruger den.",
       "learnUnknown": "Læringsgrupperne kunne ikke læses lige nu. Prøv igen senere."
     },
     "chain": {

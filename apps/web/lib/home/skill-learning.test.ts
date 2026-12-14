@@ -71,6 +71,18 @@ describe("where a person can learn the next missing skill", () => {
     expect(out).toEqual({ kind: "none" });
   });
 
+  it("never offers an OPEN group that already declined this person (a new request may be refused)", () => {
+    const out = deriveSkillLearning(
+      "tig-welding",
+      ok([cohort({ cohortId: "dec", open: true, myStatus: "declined" }), cohort({ cohortId: "fresh" })]),
+    );
+    expect(out?.kind).toBe("groups");
+    if (out?.kind !== "groups") return;
+    expect(out.groups.map((g) => g.cohortId)).toEqual(["fresh"]);
+    expect(out.total).toBe(1);
+    expect(deriveSkillLearning("tig-welding", ok([cohort({ cohortId: "dec", myStatus: "declined" })]))).toEqual({ kind: "none" });
+  });
+
   it("a programme without a declared profession is not guessed into the list", () => {
     expect(deriveSkillLearning("tig-welding", ok([cohort({ cohortId: "x", targetProfessionSlug: null })]))).toEqual({ kind: "none" });
   });

@@ -2,7 +2,7 @@ import type { CohortJoinRead } from "@/lib/education/cohort-join";
 import { professionsForSkill } from "@/lib/taxonomy/profession-skills";
 
 /**
- * "WHERE YOU CAN LEARN THIS" — the pure model that joins the home's next
+ * "LEARNING GROUPS FOR THE NEXT SKILL" — the pure model that joins the home's next
  * missing skill (`UnlockStep`, `lib/home/opportunity-focus.ts`) to the
  * learning groups an institution has opened on the platform (J-12,
  * `list_open_education_cohorts_v1` read through `readJoinableCohorts`).
@@ -20,7 +20,7 @@ import { professionsForSkill } from "@/lib/taxonomy/profession-skills";
  *
  * VISIBILITY. Only what the RPC already returns to this person: groups an
  * institution OPENED for requests, plus the person's own pending request.
- * A declined request on a group that is closed again is not offered.
+ * A group that declined this person is never offered here, open or closed.
  *
  * HONESTY (SEP-7): a failed read is `unknown` (never "no groups"); a database
  * without the join flow gives `null` (nothing to say); an empty answer is
@@ -72,6 +72,10 @@ export function deriveSkillLearning(skillSlug: string, read: CohortJoinRead | nu
     const requested = c.myStatus === "requested";
     // Only a group the person can still ask to join, or already waits on.
     if (!c.open && !requested) continue;
+    // A group that declined this person is not offered from the home: a new
+    // request may be refused for a while after a decline (`request_cooldown`),
+    // and the profile's own list still shows the decline where it stands.
+    if (c.myStatus === "declined") continue;
     matching.push({
       cohortId: c.cohortId,
       cohortName: c.cohortName,

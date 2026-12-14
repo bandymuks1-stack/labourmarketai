@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
-import { readJoinableCohorts } from "@/lib/education/cohort-join";
+import { readJoinableCohorts, type CohortJoinRead } from "@/lib/education/cohort-join";
 import { readMyNotificationEvents, type NotificationEventRow } from "@/lib/notifications/events";
 import { listWorkerProjectsResult } from "@/lib/projects/worker-project-access";
 import { createClient } from "@/lib/supabase/server";
@@ -119,15 +119,19 @@ export const loadHomeBecause = cache(async () => deriveBecause(await loadHomeEve
  *  concrete opportunities, the person's matching skills, the one step that
  *  opens more) — both from the ONE request-cached opportunities read. */
 export const loadHomeOutside = cache(async () => {
-  const view = await loadTodayOpportunities();
-  return deriveOutside(deriveTodayOpportunity(view), await withLearning(deriveOpportunityFocus(view)));
+  // The learning-group read runs beside the opportunities read; it is used
+  // only when the home shows a missing skill.
+  const [view, groups] = await Promise.all([
+    loadTodayOpportunities(),
+    readJoinableCohorts().catch(() => null),
+  ]);
+  return deriveOutside(deriveTodayOpportunity(view), withLearning(deriveOpportunityFocus(view), groups));
 });
 
 /** The next missing skill, joined to the learning groups an institution has
- *  opened (J-12 read, the person's own session). Read only when there IS a
- *  missing skill; a failed read is `unknown`, never "no groups". */
-async function withLearning(focus: OpportunityFocus | null): Promise<OpportunityFocus | null> {
+ *  opened (J-12 read, the person's own session). A failed read is `unknown`,
+ *  never "no groups". */
+function withLearning(focus: OpportunityFocus | null, groups: CohortJoinRead | null): OpportunityFocus | null {
   if (!focus?.unlock) return focus;
-  const read = await readJoinableCohorts().catch(() => null);
-  return { ...focus, unlock: { ...focus.unlock, learn: deriveSkillLearning(focus.unlock.skillSlug, read) } };
+  return { ...focus, unlock: { ...focus.unlock, learn: deriveSkillLearning(focus.unlock.skillSlug, groups) } };
 }
