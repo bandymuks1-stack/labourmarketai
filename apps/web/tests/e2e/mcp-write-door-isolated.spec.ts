@@ -897,16 +897,29 @@ test("D-12. evidence import: attest, correct, reclassify dates, withdraw", async
   ];
   let sessionId = "";
   let recordIds: string[] = [];
+  let employerDeclared = false;
   const setup = async () => {
     if (sessionId) return;
-    const created = await tool(C, "evidence_import_create_session", {
+    const sessionArgs = {
       organization: s.cOrg!,
       sourceKind: "csv",
       supplierRole: "employer",
       sourceLanguage: "en",
       sourceFilename: `door-${RUN}.csv`,
       sourceFingerprint: createHash("sha256").update(JSON.stringify(rows) + RUN).digest("hex"),
-    });
+    };
+    // The supplier speaks as an EMPLOYER only with that capability declared
+    // (M1 P2, hist_p2_sessions_insert); company setup declares none. Until
+    // then the door refuses by name, not as an outage.
+    if (!employerDeclared) {
+      const undeclared = await tool(C, "evidence_import_create_session", sessionArgs);
+      expect(brief(undeclared), "without the employer capability the envelope is refused by name").toBe(
+        brief({ ok: false, code: "not_authorized", message: undeclared.message }),
+      );
+      await act(C, flat("organization_capabilities_declare"), { organizationId: s.cOrg!, capabilities: ["employer"] });
+      employerDeclared = true;
+    }
+    const created = await tool(C, "evidence_import_create_session", sessionArgs);
     expect(created.ok, `create_session: ${brief(created)}`).toBe(true);
     sessionId = String((created.data?.session as Row | undefined)?.id ?? (created.data?.session as Row | undefined)?.sessionId ?? "");
     expect(sessionId, `session id in ${JSON.stringify(created.data).slice(0, 200)}`).toMatch(/^[0-9a-f-]{36}$/);
