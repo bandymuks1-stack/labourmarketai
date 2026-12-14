@@ -123,7 +123,6 @@ export async function HomeFirstValueView({
             {start.workerId ? (
               <FirstValueSkillChips
                 workerId={start.workerId}
-                heldSkillIds={start.heldSkillIds}
                 chips={chips}
                 labels={{
                   add: Object.fromEntries(chips.map((c) => [c.slug, t("skillAdd", { skill: c.label })])),

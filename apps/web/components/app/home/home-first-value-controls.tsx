@@ -4,8 +4,7 @@ import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/Button";
-import { SAVE_TIMEOUT_MS } from "@/lib/async/with-timeout";
-import { skillSetWith } from "@/lib/home/first-value";
+import { addSkillThroughProfile } from "@/lib/home/first-value-skill-add";
 import { cn } from "@/lib/utils";
 import { saveStatedProfessionAction } from "@/lib/worker/stated-profession-actions";
 
@@ -19,8 +18,8 @@ import { saveStatedProfessionAction } from "@/lib/worker/stated-profession-actio
  *   - a skill chip saves through the profile's own skill write
  *     (`POST /api/workers/:id/skills`, the same call the profile's skill
  *     picker makes, scope guard unchanged). That write replaces the whole
- *     set, so every request carries every id already on record plus the
- *     ones added here (`skillSetWith`), and only one save runs at a time.
+ *     set, so the set is read fresh from the same route right before each
+ *     write (`addSkillThroughProfile`), and only one save runs at a time.
  *
  * Neither is a gold action: the one gold action of the home stays the work
  * card's.
@@ -112,12 +111,10 @@ export interface FirstValueSkillChip {
 
 export function FirstValueSkillChips({
   workerId,
-  heldSkillIds,
   chips,
   labels,
 }: {
   readonly workerId: string;
-  readonly heldSkillIds: readonly string[];
   readonly chips: readonly FirstValueSkillChip[];
   readonly labels: {
     /** "Add {skill}" with the name already filled in, per chip. */
@@ -135,20 +132,18 @@ export function FirstValueSkillChips({
     if (saving) return;
     setFailed(false);
     setSaving(skillId);
-    try {
-      const res = await fetch(`/api/workers/${workerId}/skills`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ skillIds: skillSetWith(heldSkillIds, added, skillId) }),
-        signal: AbortSignal.timeout(SAVE_TIMEOUT_MS),
-      });
-      if (!res.ok) throw new Error(`save failed: ${res.status}`);
+    const ok = await addSkillThroughProfile({
+      fetchFn: (input, init) => fetch(input, init),
+      workerId,
+      addedSkillIds: added,
+      skillId,
+    });
+    setSaving(null);
+    if (ok) {
       setAdded((prev) => [...prev, skillId]);
       router.refresh();
-    } catch {
+    } else {
       setFailed(true);
-    } finally {
-      setSaving(null);
     }
   };
 

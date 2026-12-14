@@ -101,7 +101,7 @@ const BASE = {
   addableSkillIds: new Map<string, string>(),
 };
 
-const PICK: HomeFirstValue = { view: deriveFirstValue(BASE), workerId: "w-1", heldSkillIds: [] };
+const PICK: HomeFirstValue = { view: deriveFirstValue(BASE), workerId: "w-1" };
 const MARKET: HomeFirstValue = {
   view: deriveFirstValue({
     ...BASE,
@@ -112,7 +112,7 @@ const MARKET: HomeFirstValue = {
     addableSkillIds: new Map([["first-value-skill-add", "skill-id-add"]]),
   }),
   workerId: "w-1",
-  heldSkillIds: ["skill-id-held"],
+
 };
 
 const render = async (start: HomeFirstValue, locale: ActiveLocale = "en") =>
@@ -152,7 +152,7 @@ describe("first sign-in: one question, then the market on the same screen", () =
   });
 
   it("a hidden block draws nothing", async () => {
-    expect(await render({ view: { kind: "hidden" }, workerId: null, heldSkillIds: [] })).toBe("");
+    expect(await render({ view: { kind: "hidden" }, workerId: null })).toBe("");
   });
 
   it("speaks every active locale, with no missing message", async () => {

@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
-import { getWorkerCoreRow, readWorkerProfessionRows } from "@/lib/data/worker-core";
+import { getWorkerCoreRow, getWorkerProfessionRows, getWorkerSkillRows } from "@/lib/data/worker-core";
 import { getPublicMarketFacts } from "@/lib/market/public-market-facts-read";
 import { workerProfessionSkillIds } from "@/lib/skills";
 import { createClient } from "@/lib/supabase/server";
@@ -14,8 +14,10 @@ import { deriveFirstValue, FIRST_VALUE_SKILL_TARGET, type FirstValueView } from 
  * rules). Every read is an EXISTING one, made under the caller's own session
  * (RLS as the signed-in user; no admin client, no service role):
  *
- *   professions  ← `readWorkerProfessionRows` (the canonical own read)
- *   skills       ← the person's own `worker_skills` ids + catalogue slugs
+ *   worker, professions, skills
+ *                ← the request-cached readers the rest of the home already
+ *                  makes (`getWorkerCoreRow`, `getWorkerProfessionRows`,
+ *                  `getWorkerSkillRows`) — no extra query for anybody;
  *   market       ← `getPublicMarketFacts` (exact counts over the browsable
  *                  public ads; the same read the opportunities board's
  *                  market panel makes)
@@ -24,46 +26,30 @@ import { deriveFirstValue, FIRST_VALUE_SKILL_TARGET, type FirstValueView } from 
  *                  guard the profile's skill write applies, so a chip offered
  *                  as "add" is one the write will accept.
  *
- * The market is read only when the block will show it (a person with a trade
- * and fewer than `FIRST_VALUE_SKILL_TARGET` skills). Any failure hides the
- * block; it never takes the region it lives in down.
+ * Everybody past the first steps (three or more skills on record) leaves here
+ * after the cached reads, before any market or catalogue read. Any failure
+ * hides the block; it never takes the region it lives in down.
  */
 export interface HomeFirstValue {
   readonly view: FirstValueView;
   /** The person's own worker id (the profile's skill write is addressed by it). */
   readonly workerId: string | null;
-  /** Every skill id on the person's record — the write replaces the set. */
-  readonly heldSkillIds: readonly string[];
 }
 
-const HIDDEN: HomeFirstValue = { view: { kind: "hidden" }, workerId: null, heldSkillIds: [] };
-
-type SkillRow = { skill_id: string | null; skills: { slug: string | null } | null };
+const HIDDEN: HomeFirstValue = { view: { kind: "hidden" }, workerId: null };
 
 export const loadHomeFirstValue = cache(async (): Promise<HomeFirstValue> => {
   try {
     const worker = await getWorkerCoreRow();
     if (!worker) return HIDDEN;
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return HIDDEN;
+    const [professionRows, skillRows] = await Promise.all([getWorkerProfessionRows(), getWorkerSkillRows()]);
+    // Past the first steps: no further read.
+    if (skillRows.length >= FIRST_VALUE_SKILL_TARGET) return HIDDEN;
 
-    const [professionRead, skillRead] = await Promise.all([
-      readWorkerProfessionRows({ supabase, userId: user.id }, worker.id),
-      supabase.from("worker_skills").select("skill_id, skills(slug)").eq("worker_id", worker.id),
-    ]);
-    if (!professionRead.ok || skillRead.error || !Array.isArray(skillRead.data)) return HIDDEN;
-
-    const professionRows = professionRead.value;
     const professionSlugs = professionRows
       .map((r) => r.professions?.slug ?? null)
       .filter((s): s is string => typeof s === "string" && s !== "");
     const hasOwnWordsProfession = professionRows.some((r) => !r.professions?.slug && Boolean(r.label));
-
-    const skillRows = skillRead.data as unknown as SkillRow[];
-    const heldSkillIds = [...new Set(skillRows.map((r) => r.skill_id).filter((id): id is string => Boolean(id)))];
     const heldSkillSlugs = skillRows
       .map((r) => r.skills?.slug ?? null)
       .filter((s): s is string => typeof s === "string" && s !== "");
@@ -79,10 +65,7 @@ export const loadHomeFirstValue = cache(async (): Promise<HomeFirstValue> => {
       addableSkillIds: new Map<string, string>(),
     } as const;
 
-    // No market read for a person past the first steps or without a trade.
-    if (skillRows.length >= FIRST_VALUE_SKILL_TARGET || professionSlugs.length === 0) {
-      return { view: deriveFirstValue(base), workerId: worker.id, heldSkillIds };
-    }
+    if (professionSlugs.length === 0) return { view: deriveFirstValue(base), workerId: worker.id };
 
     const market = await getPublicMarketFacts(professionSlugs[0]);
     if (market.kind !== "ok") return HIDDEN;
@@ -92,20 +75,20 @@ export const loadHomeFirstValue = cache(async (): Promise<HomeFirstValue> => {
     const askedSlugs = facts.topSkills.map((s) => s.key).filter((s) => s !== "" && !held.has(s));
     const addableSkillIds = new Map<string, string>();
     if (askedSlugs.length > 0) {
+      const supabase = await createClient();
       const [catalogue, allowed] = await Promise.all([
         supabase.from("skills").select("id, slug").in("slug", askedSlugs),
         workerProfessionSkillIds(supabase, worker.id),
       ]);
-      for (const row of (catalogue.data ?? []) as { id: string; slug: string }[]) {
+      // A catalogue that could not be read would turn every addable skill
+      // into a plain "asked" one: say nothing rather than mislabel.
+      if (catalogue.error || !Array.isArray(catalogue.data)) return HIDDEN;
+      for (const row of catalogue.data as { id: string; slug: string }[]) {
         if (allowed.has(row.id)) addableSkillIds.set(row.slug, row.id);
       }
     }
 
-    return {
-      view: deriveFirstValue({ ...base, facts, addableSkillIds }),
-      workerId: worker.id,
-      heldSkillIds,
-    };
+    return { view: deriveFirstValue({ ...base, facts, addableSkillIds }), workerId: worker.id };
   } catch {
     return HIDDEN;
   }
