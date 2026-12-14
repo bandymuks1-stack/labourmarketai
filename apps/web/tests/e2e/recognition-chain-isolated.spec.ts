@@ -69,7 +69,10 @@ const LEARNER_NAME = `Synthetic Learner ${RUN}`;
 // Run-unique words: the entry is found by them, in the database and on the evidence list.
 const PRACTICE_MARK = `practice${RUN}`;
 const PRACTICE = `Practice day ${PRACTICE_MARK}: built a block partition wall under the master's supervision, 4 hours`;
-const RECOGNITION_KEY = `isolated-practice-${RUN}`;
+// The requirement is PICKED from the skills registry (no typed slug): I-6
+// records the picked slug and the name the picker showed for it, and the later
+// steps look for that name on the learner's own surfaces.
+const picked = { key: "", label: "" };
 // Lane L (owner order 2026-11-16): programme and cohort, then practice at a separate employer.
 const PROGRAM = `Synthetic Programme ${RUN}`;
 const COHORT = `Synthetic Cohort ${RUN}`;
@@ -402,7 +405,13 @@ test("I-6. the institution records a recognition citing THAT signed-off practice
   await expect(ours, "the signed-off practice is offered as evidence").toBeVisible({ timeout: 30_000 });
   await ours.check();
   await form.locator('select[name="requirementKind"]').selectOption("skill");
-  await form.locator('input[name="requirementKey"]').fill(RECOGNITION_KEY);
+  const requirement = form.getByTestId("recognition-requirement-key");
+  await expect(requirement, "the skill is chosen from the registry, not typed").toBeVisible({ timeout: 30_000 });
+  const first = requirement.locator("option:not([disabled])").first();
+  picked.key = (await first.getAttribute("value")) ?? "";
+  picked.label = ((await first.textContent()) ?? "").trim();
+  expect(picked.key, "the skills registry offers a choice").not.toBe("");
+  await requirement.selectOption(picked.key);
   await form.locator('input[name="requirementCountry"]').fill("LT");
   await form.locator('select[name="decision"]').selectOption("recognised");
   await form.locator('button[type="submit"]').click();
@@ -412,7 +421,7 @@ test("I-6. the institution records a recognition citing THAT signed-off practice
   if (!(await ok.isVisible())) throw new Error(`recognition not recorded: ${await alert.first().innerText()}`);
   await close();
   const rows = await db<Array<{ evidence_entry_ids: string[]; assessor_organization_id: string }>>(
-    `competency_recognitions?subject_profile_id=eq.${s.learnerId}&requirement_key=eq.${RECOGNITION_KEY}&select=evidence_entry_ids,assessor_organization_id`,
+    `competency_recognitions?subject_profile_id=eq.${s.learnerId}&requirement_key=eq.${picked.key}&select=evidence_entry_ids,assessor_organization_id`,
   );
   expect(rows, "exactly one recognition is stored").toHaveLength(1);
   expect(rows[0]!.evidence_entry_ids, "it cites the signed-off practice day").toEqual([s.entryId]);
@@ -426,7 +435,10 @@ test("I-7. the learner sees the recognition among their own", async ({ browser }
   // second, hidden copy outside it (CI 2026-11-16, strict-mode match of two).
   const list = page.getByRole("main").getByTestId("own-recognitions-list");
   await expect(list).toBeVisible({ timeout: 30_000 });
-  await expect(list).toContainText(RECOGNITION_KEY, { timeout: 30_000 });
+  // Named as the picker named it, not as a slug.
+  await expect(list).toContainText(picked.label, { timeout: 30_000 });
+  // One click from the recognition to the Living CV that shows it.
+  await expect(page.getByRole("main").getByTestId("own-recognitions-cv-link")).toHaveAttribute("href", /\/cv\?tab=reviews/);
   await close();
 });
 
@@ -732,7 +744,7 @@ test("I-13. the learner's Living CV shows the practice period and the recognitio
   const recognised = main.getByTestId("recognised-by");
   await expect(recognised, "the recognition is on the CV").toBeVisible({ timeout: 30_000 });
   await expect(recognised).toHaveAttribute("data-evidence-class", "assessor_recognition");
-  await expect(recognised.getByTestId("recognised-by-item").filter({ hasText: RECOGNITION_KEY })).toHaveCount(1);
+  await expect(recognised.getByTestId("recognised-by-item").filter({ hasText: picked.label })).toHaveCount(1);
   await expect(recognised, "it names the institution that recognised it").toContainText(SCHOOL_ORG);
   await close();
 });

@@ -2184,7 +2184,7 @@
           "kindDocument": "Dokumento tipas",
           "kindSkill": "Įgūdis",
           "kindProfession": "Profesija",
-          "key": "Reikalavimo raktas (slug)",
+          "key": "Reikalavimas",
           "country": "Šalis (2 raidės)",
           "evidence": "Įrodymų įrašų ID",
           "evidenceHint": "Šio besimokančiojo praktikos įrašai, kuriuos yra pažymėjęs kitas asmuo. Pažymėkite tuos, kurie pagrindžia sprendimą.",
@@ -2205,7 +2205,15 @@
           "evidenceNone": "Šis besimokantysis dar neturi praktikos įrašo, kurį būtų pažymėjęs kitas asmuo. Pirmiausia jo praktika turi būti pažymėta; tik tada pripažinime galima ją nurodyti.",
           "evidenceUnavailable": "Besimokančiojo praktikos įrašų šiuo metu nepavyko nuskaityti. Nieko neįrašyta.",
           "evidenceRecorded": "Įrašyta",
-          "evidenceConfirmed": "pažymėta"
+          "evidenceConfirmed": "pažymėta",
+          "keySearch": "Ieškoti sąraše",
+          "keyChoose": "Pasirinkite reikalavimą",
+          "keyNoMatch": "Sąraše nėra nieko, kas atitiktų šią paiešką. Pabandykite kitą žodį.",
+          "keyCatalogueUnavailable": "Reikalavimų sąrašo šiuo metu nepavyko įkelti. Įveskite reikalavimo raktą ranka; niekas neįrašoma, kol nepateikiate.",
+          "keyManual": "Įvesti raktą ranka",
+          "keyUseList": "Pasirinkti iš sąrašo",
+          "keyManualHint": "Įveskite raktą tiksliai taip, kaip jis įrašytas, pvz., jei jo nėra sąraše: mažosios raidės, skaitmenys, - arba _.",
+          "keyListCapped": "Sąraše rodomi tik pirmieji {count} įrašai. Jei nerandate reikalavimo, įveskite jo raktą ranka."
         },
         "requestFrom": "Prašo prisijungti: {name}",
         "requestUnverified": "Vardą įvedė pats besimokantysis — nepatikrinta.",
@@ -20611,7 +20619,9 @@
     "stateRevoked": "Vertintojo atšaukta",
     "stateNotYetValid": "Pripažinta, dar negalioja",
     "validFrom": "nuo {date}",
-    "validUntil": "iki {date}"
+    "validUntil": "iki {date}",
+    "seeOnCv": "Žiūrėti Jūsų gyvajame CV",
+    "seeWork": "Atviras darbas: {profession}"
   },
   "recognisedBy": {
     "title": "Institucijos pripažinta",
@@ -20912,7 +20922,17 @@
     },
     "outside": {
       "title": "Jūsų galimybės",
-      "barLabel": "Galimybės pagal tinkamumą"
+      "barLabel": "Galimybės pagal tinkamumą",
+      "namedTitle": "Jums atviros dabar",
+      "newMark": "Nauja",
+      "matchBasis": "{matched} iš {need} reikalingų įgūdžių jau yra jūsų įraše",
+      "strengthsTitle": "Jūsų įgūdžiai, kurių prašo šie darbai",
+      "cvLink": "Atidaryti gyvą CV",
+      "unlockTitle": "Kitas žingsnis į daugiau galimybių",
+      "unlock": "Įgūdžio „{skill}“ prašo {opens, plural, one {# jums tinkantis darbas} few {# jums tinkantys darbai} many {# jums tinkančio darbo} other {# jums tinkančių darbų}}, bet jūsų įraše jo dar nėra.",
+      "unlockAssistNote": "Jei šį darbą jau dirbate, papasakokite apie jį asistentui: jis paruoš žurnalo įrašą, o niekas neišsaugoma, kol jūs to nepatvirtinsite.",
+      "unlockLogWork": "Papasakoti asistentui apie šį darbą",
+      "unlockProfile": "Pridėti įgūdį į profilį"
     },
     "chain": {
       "consequence": {
