@@ -7227,7 +7227,18 @@
         "exportReport": "[EN] Download the report (CSV)",
         "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
         "groupUnavailable": "See rühm pole enam saadaval.",
-        "noPendingRequests": "Liitumistaotlusi ei oota."
+        "noPendingRequests": "Liitumistaotlusi ei oota.",
+        "recognition": {
+          "key": "Nõue",
+          "keySearch": "Otsi loendist",
+          "keyChoose": "Valige nõue",
+          "keyNoMatch": "Loendis pole sellele otsingule vastet. Proovige teist sõna.",
+          "keyCatalogueUnavailable": "Nõuete loendit ei õnnestunud praegu laadida. Sisestage nõude võti käsitsi; midagi ei salvestata enne, kui saadate.",
+          "keyManual": "Sisestage võti käsitsi",
+          "keyUseList": "Valige loendist",
+          "keyManualHint": "Sisestage võti täpselt nii, nagu see on salvestatud, näiteks kui seda pole loendis: väiketähed, numbrid, - või _.",
+          "keyListCapped": "Loendis on näidatud ainult esimesed {count} kirjet. Kui Te ei leia nõuet, sisestage selle võti käsitsi."
+        }
       },
       "setup": {
         "agencyConnectionPending": "[EN] Invitation accepted. A staffing agency wants to connect with your company — create your company profile first; the connection request then waits on your Partners page, where you confirm it with this company.",
@@ -8767,5 +8778,9 @@
       },
       "recipientLabel": "Tema e-posti aadress"
     }
+  },
+  "qualificationRecognitions": {
+    "seeOnCv": "Vaadake seda oma elavas CV-s",
+    "seeWork": "Avatud töö: {profession}"
   }
 }

@@ -2184,7 +2184,7 @@
           "kindDocument": "Dokumenttype",
           "kindSkill": "Færdighed",
           "kindProfession": "Erhverv",
-          "key": "Kravnøgle (slug)",
+          "key": "Krav",
           "country": "Land (2 bogstaver)",
           "evidence": "ID for dokumentationsposter",
           "evidenceHint": "Praktikposter for denne elev, som en anden end eleven har godkendt. Vælg dem, der understøtter afgørelsen.",
@@ -2205,7 +2205,15 @@
           "evidenceNone": "Denne elev har endnu ingen praktikpost, der er godkendt af en anden end eleven selv. Få praktikken godkendt først; først derefter kan en anerkendelse henvise til den.",
           "evidenceUnavailable": "Elevens praktikposter kunne ikke læses lige nu. Intet er registreret.",
           "evidenceRecorded": "Registreret",
-          "evidenceConfirmed": "godkendt"
+          "evidenceConfirmed": "godkendt",
+          "keySearch": "Søg i listen",
+          "keyChoose": "Vælg et krav",
+          "keyNoMatch": "Intet i listen passer til denne søgning. Prøv et andet ord.",
+          "keyCatalogueUnavailable": "Listen over krav kunne ikke indlæses lige nu. Skriv kravnøglen i stedet; intet registreres, før De indsender.",
+          "keyManual": "Indtast nøglen manuelt",
+          "keyUseList": "Vælg fra listen",
+          "keyManualHint": "Skriv nøglen præcis som den er registreret, fx en der ikke står på listen: små bogstaver, tal, - eller _.",
+          "keyListCapped": "Listen viser kun de første {count} poster. Hvis De ikke kan finde kravet, så indtast dets nøgle manuelt."
         },
         "requestFrom": "Anmoder om at deltage: {name}",
         "requestUnverified": "Navnet er indtastet af eleven — ikke kontrolleret af nogen.",
@@ -19995,7 +20003,9 @@
     "stateRevoked": "Tilbagekaldt af bedømmeren",
     "stateNotYetValid": "Anerkendt, endnu ikke gyldig",
     "validFrom": "fra {date}",
-    "validUntil": "til {date}"
+    "validUntil": "til {date}",
+    "seeOnCv": "Se det på Deres levende CV",
+    "seeWork": "Åbent arbejde for {profession}"
   },
   "recognisedBy": {
     "title": "Anerkendt af en institution",
