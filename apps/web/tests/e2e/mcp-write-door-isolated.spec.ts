@@ -411,6 +411,9 @@ test("D-3. shortlist, confirm-need, contact-worker (employer on its own need)", 
   await pair("company.contact-worker", async () => {
     const p = bridge("company_contact-worker");
     const args = { requestId: s.n1!, workerId: s.wWorker! };
+    // shortlist.remove above marked W not_fit, and a company contacts only a
+    // person on its need's shortlist (communication-eligibility): put W back.
+    await act(C, flat("shortlist_add"), { requestId: s.n1!, workerId: s.wWorker!, status: "interested", note: `door again ${RUN}` });
     const before = n(`select 1 from public.conversations where created_by = ${lit(s.cId!)}`);
     const wrong = await refused(S, p, args, "another company");
     await act(C, p, args);
@@ -448,6 +451,10 @@ test("D-4. propose-booking, worker respond-booking, reschedule, withdraw", async
   });
   // A proposal to X on the same need, moved and then withdrawn by the company.
   await pair("booking.reschedule", async () => {
+    // A proposal reaches only a worker the company may contact
+    // (propose_booking_request: can_view_worker, else worker_not_reachable).
+    // X stayed hidden for SR-8 (D-2); X now lets companies find them.
+    await grantDiscoverability(pages.X!);
     await act(C, bridge("company_propose-booking"), { requestId: s.n1!, workerId: s.xWorker!, startDate: day(90), expectedEndDate: day(95), note: `QA-SYNTHETIC door ${RUN}` });
     s.b3 = bookingOf(s.cId!, s.xWorker!, s.n1!)!.id;
     const p = flat("booking_reschedule");
@@ -632,6 +639,10 @@ test("D-7. proposal and contract status, contract delete, listing status and del
     const p = flat("marketplace_listing_status_set");
     const args = { listingId: s.listing!, status: "paused" };
     const wrong = await refused(S, p, args, "another company");
+    // A new listing is a draft, and only a published listing can be paused
+    // (listingAdapter: draft -> active -> paused): publish it first.
+    await act(C, p, { listingId: s.listing!, status: "active" });
+    expect(one<{ st: string }>(`select status as st from public.marketplace_listings where id = ${lit(s.listing!)}`)?.st).toBe("active");
     await act(C, p, args);
     expect(one<{ st: string }>(`select status as st from public.marketplace_listings where id = ${lit(s.listing!)}`)?.st).toBe("paused");
     return wrong;
@@ -734,12 +745,30 @@ test("D-9. request-readiness, move-worker, confirm-work, forecast cadence", asyn
     return wrong;
   });
   await pair("company.confirm-work", async () => {
-    // The worker records a day on the company's project; the company confirms it.
-    await recordJournal(pages.W!, BASE, `Tiled the shower walls on site B ${RUN}, 7 hours`);
-    const entry = one<{ id: string }>(
-      `select id from public.journal_entries where worker_id in (${lit(s.wId!)}, ${lit(s.wWorker!)}) and original_text like ${lit(`%site B ${RUN}%`)} order by created_at desc limit 1`,
+    // W's accepted booking with C (D-4) opened their work relationship
+    // (booking_hire_open_relationship_v1): the context an entry on C's
+    // project belongs to.
+    await expect
+      .poll(
+        () =>
+          (s.cContext =
+            one<{ id: string }>(
+              `select ec.id from public.engagement_contexts ec join public.relationship_types rt on rt.slug = ec.relationship_slug and rt.journal_reviewable where ec.profile_id = ${lit(s.wId!)} and ec.organization_id = ${lit(s.cOrg!)} and ec.status = 'active' order by (ec.relationship_slug = 'collaborator') desc, ec.created_at limit 1`,
+            )?.id ?? ""),
+        { message: "W has an active, reviewable work relationship with C", timeout: 30_000 },
+      )
+      .not.toBe("");
+    // The company reviews W's work (the inbox toggle's write, through the door);
+    // W records a day on the company's project in that relationship (W also
+    // works with S since D-5, so the form asks which); the company confirms it.
+    const review = await tool(C, "company_enable-journal-review", { engagementId: s.cContext! });
+    expect(review.ok, `company_enable-journal-review: ${brief(review)}`).toBe(true);
+    await recordJournal(pages.W!, BASE, `Tiled the shower walls on site B ${RUN}, 7 hours`, { contextId: s.cContext!, projectId: s.p2! });
+    const entry = one<{ id: string; c: string | null; p: string | null }>(
+      `select id, engagement_context_id::text as c, project_id::text as p from public.journal_entries where worker_id in (${lit(s.wId!)}, ${lit(s.wWorker!)}) and original_text like ${lit(`%site B ${RUN}%`)} order by created_at desc limit 1`,
     );
     expect(entry?.id, "the entry is stored").toBeTruthy();
+    expect({ c: entry!.c, p: entry!.p }, "the entry belongs to the relationship with C and to project B").toEqual({ c: s.cContext, p: s.p2 });
     const p = bridge("company_confirm-work");
     const args = { entryId: entry!.id, skillIds: [] as string[] };
     const wrong = await refused(S, p, args, "another company");
