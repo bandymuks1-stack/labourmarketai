@@ -21504,7 +21504,8 @@
       "fitsLabel": "Kto pasuje: {need}",
       "noFit": "Nikt z bazy nie pasuje jeszcze pod względem zawodu, dostępności ani kraju. Proszę otworzyć potrzebę i wybrać osobę samodzielnie.",
       "nobodyLeft": "Wszystkie osoby z bazy zostały już zaproponowane do tej potrzeby.",
-      "open": "Otwórz potrzeby klientów"
+      "open": "Otwórz potrzeby klientów",
+      "onMap": "Potrzeby klientów na mapie"
     },
     "pipeline": {
       "title": "Propozycje",

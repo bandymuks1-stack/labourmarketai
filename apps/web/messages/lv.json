@@ -8805,7 +8805,8 @@
       "fitsLabel": "Kas atbilst: {need}",
       "noFit": "Jūsu bāzē vēl neviens neatbilst pēc profesijas, pieejamības vai valsts. Atveriet vajadzību, lai izvēlētos cilvēku paši.",
       "nobodyLeft": "Visi Jūsu bāzes cilvēki šai vajadzībai jau ir piedāvāti.",
-      "open": "Atvērt klientu vajadzības"
+      "open": "Atvērt klientu vajadzības",
+      "onMap": "Klientu vajadzības kartē"
     },
     "pipeline": {
       "title": "Jūsu piedāvājumi",

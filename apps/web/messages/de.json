@@ -21504,7 +21504,8 @@
       "fitsLabel": "Wer zu {need} passt",
       "noFit": "In Ihrem Pool passt noch niemand nach Beruf, Verfügbarkeit oder Land. Öffnen Sie den Bedarf, um selbst jemanden auszuwählen.",
       "nobodyLeft": "Alle Personen in Ihrem Pool wurden für diesen Bedarf bereits vorgeschlagen.",
-      "open": "Kundenbedarf öffnen"
+      "open": "Kundenbedarf öffnen",
+      "onMap": "Kundenbedarf auf der Karte ansehen"
     },
     "pipeline": {
       "title": "Ihre Vorschläge",

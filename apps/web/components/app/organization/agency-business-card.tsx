@@ -13,6 +13,9 @@ export const AGENCY_BUSINESS_HREFS = {
   invite: "/dashboard/company/partners#invite-client",
   roster: "/dashboard/company/people#company-team",
   finance: "/dashboard/finance",
+  /** The ONE map: its demand layer already draws the needs clients shared
+   *  with this agency (customer_requests under the agency-share RLS policy). */
+  map: "/dashboard/market-map",
 } as const;
 
 const PIPELINE_ORDER: readonly (keyof PipelineCounts)[] = ["proposed", "accepted", "assigned", "declined", "didNotProceed"];
@@ -150,9 +153,14 @@ export async function AgencyBusinessCard() {
             ))}
           </ul>
         )}
-        <Link href={AGENCY_BUSINESS_HREFS.needs as "/dashboard/company/partners"} className={linkClass}>
-          {t("needs.open")}
-        </Link>
+        <div className="flex flex-wrap gap-x-4">
+          <Link href={AGENCY_BUSINESS_HREFS.needs as "/dashboard/company/partners"} className={linkClass}>
+            {t("needs.open")}
+          </Link>
+          <Link href={AGENCY_BUSINESS_HREFS.map as "/dashboard/market-map"} className={linkClass} data-testid="agency-business-needs-map">
+            {t("needs.onMap")}
+          </Link>
+        </div>
       </div>
 
       {/* 3. PIPELINE */}

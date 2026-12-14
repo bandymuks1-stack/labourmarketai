@@ -8805,7 +8805,8 @@
       "fitsLabel": "Hvem passer til {need}",
       "noFit": "Ingen i poolen passer ennå etter yrke, tilgjengelighet eller land. Åpne behovet for å velge en person selv.",
       "nobodyLeft": "Alle i poolen er allerede foreslått for dette behovet.",
-      "open": "Åpne kundebehov"
+      "open": "Åpne kundebehov",
+      "onMap": "Kundebehov på kartet"
     },
     "pipeline": {
       "title": "Forslag",

@@ -21504,7 +21504,8 @@
       "fitsLabel": "Who fits {need}",
       "noFit": "Nobody in your pool matches by profession, availability or country yet. Open the need to choose someone yourself.",
       "nobodyLeft": "Everyone in your pool has already been proposed for this need.",
-      "open": "Open client needs"
+      "open": "Open client needs",
+      "onMap": "See client needs on the map"
     },
     "pipeline": {
       "title": "Your proposals",

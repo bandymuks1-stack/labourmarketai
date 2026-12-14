@@ -21504,7 +21504,8 @@
       "fitsLabel": "Kas tinka: {need}",
       "noFit": "Pagal profesiją, užimtumą ar šalį Jūsų bazėje dar niekas netinka. Atidarykite poreikį ir pasirinkite patys.",
       "nobodyLeft": "Visi Jūsų bazės žmonės šiam poreikiui jau pasiūlyti.",
-      "open": "Atidaryti klientų poreikius"
+      "open": "Atidaryti klientų poreikius",
+      "onMap": "Klientų poreikiai žemėlapyje"
     },
     "pipeline": {
       "title": "Jūsų pasiūlymai",

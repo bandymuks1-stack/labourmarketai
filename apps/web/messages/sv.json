@@ -21504,7 +21504,8 @@
       "fitsLabel": "Vem passar för {need}",
       "noFit": "Ingen i poolen matchar ännu på yrke, tillgänglighet eller land. Öppna behovet för att välja någon själv.",
       "nobodyLeft": "Alla i poolen har redan föreslagits för detta behov.",
-      "open": "Öppna kundbehov"
+      "open": "Öppna kundbehov",
+      "onMap": "Kundbehov på kartan"
     },
     "pipeline": {
       "title": "Förslag",

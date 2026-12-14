@@ -8805,7 +8805,8 @@
       "fitsLabel": "Kes sobib: {need}",
       "noFit": "Teie baasis ei sobi veel keegi ameti, saadavuse ega riigi järgi. Avage vajadus, et valida ise sobiv inimene.",
       "nobodyLeft": "Kõik Teie baasi inimesed on sellele vajadusele juba pakutud.",
-      "open": "Ava klientide vajadused"
+      "open": "Ava klientide vajadused",
+      "onMap": "Klientide vajadused kaardil"
     },
     "pipeline": {
       "title": "Teie pakkumised",

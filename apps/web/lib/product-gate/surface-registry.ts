@@ -2050,8 +2050,8 @@ export const PRODUCT_SURFACES: readonly SurfaceDeclaration[] = [
   {
     // THE AGENCY'S BUSINESS ON ITS HOME (owner priority 2026-12-14). A section
     // of the existing company home (CompanyModelScreen), shown only in an
-    // agency workspace. The World-State answers are honest: it is not drawn on
-    // the World Map (NO); everything else holds.
+    // agency workspace. On the World Map: the needs it lists are the ones the
+    // ONE map's demand layer already draws for this agency (see mapEffect).
     id: "components/app/organization/agency-business-card.tsx",
     kind: "persistent_card",
     originAxiom: "A-01",
@@ -2072,7 +2072,7 @@ export const PRODUCT_SURFACES: readonly SurfaceDeclaration[] = [
     avatarEffect:
       "None on a person's profile. A proposal notifies the client; the worker's own consent rules (discoverability, re-proposal) are unchanged.",
     mapEffect:
-      "None yet — recorded honestly. Placements and open needs could be drawn on the market map, but nothing renders them from this section today.",
+      "The needs this section lists are drawn on the ONE map (/dashboard/market-map): its demand layer reads customer_requests under RLS (lib/market-map/world-read.ts, own-demand leg, no profile filter), and the agency-share policy customer_requests_select_agency_share (20260928190000) makes every submitted need a client shared with this agency readable there, so each appears as a demand pin at its city or country. The section links straight to that map; a proposal removes nothing from it, a closed need leaves both. Needs still in review are listed here but not yet drawn (the layer shows submitted needs only).",
     journalRelation:
       "None. Proposals and invoices are commercial facts, never evidence of work done; the Work Journal stays the only source of proven skills.",
 
@@ -2084,7 +2084,7 @@ export const PRODUCT_SURFACES: readonly SurfaceDeclaration[] = [
     addableWithoutMapChange: true,
 
     changesWorldState: true,
-    reflectedOnMap: false,
+    reflectedOnMap: true,
     aiControlled: true,
     usableWithoutLeavingWorkspace: true,
     needsNoNewPage: true,

@@ -20874,7 +20874,8 @@
       "fitsLabel": "Hvem passer til {need}",
       "noFit": "Ingen i puljen matcher endnu på fag, tilgængelighed eller land. Åbn behovet for selv at vælge en person.",
       "nobodyLeft": "Alle i puljen er allerede foreslået til dette behov.",
-      "open": "Åbn kundebehov"
+      "open": "Åbn kundebehov",
+      "onMap": "Kundebehov på kortet"
     },
     "pipeline": {
       "title": "Forslag",

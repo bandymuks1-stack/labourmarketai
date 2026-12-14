@@ -21504,7 +21504,8 @@
       "fitsLabel": "Wie past bij {need}",
       "noFit": "Niemand in uw pool past nog op beroep, beschikbaarheid of land. Open de behoefte om zelf iemand te kiezen.",
       "nobodyLeft": "Iedereen in uw pool is al voor deze behoefte voorgesteld.",
-      "open": "Klantbehoeften openen"
+      "open": "Klantbehoeften openen",
+      "onMap": "Klantbehoeften op de kaart bekijken"
     },
     "pipeline": {
       "title": "Uw voorstellen",
