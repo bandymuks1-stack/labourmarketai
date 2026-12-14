@@ -8163,7 +8163,16 @@
       "unlock": "{skill} etterspørres i {opens, plural, one {# jobb som passer for deg} other {# jobber som passer for deg}}, men er ennå ikke i historikken din.",
       "unlockAssistNote": "Hvis du allerede gjør dette arbeidet, fortell assistenten om det: den forbereder en journalføring, og ingenting lagres før du bekrefter det.",
       "unlockLogWork": "Fortell assistenten om arbeidet",
-      "unlockProfile": "Legg til ferdigheten i profilen"
+      "unlockProfile": "Legg til ferdigheten i profilen",
+      "learnTitle": "Hvor du kan lære dette",
+      "learnBasis": "Læringsgrupper som tar imot forespørsler, og der programmet forbereder til et yrke som bruker denne ferdigheten.",
+      "learnPrepares": "Forbereder til: {profession}",
+      "learnStarts": "start {date}",
+      "learnAsk": "Be om å bli med",
+      "learnRequested": "Forespørselen din venter på en avgjørelse",
+      "learnAll": "{n, plural, one {Se # gruppe på profilen din} other {Se alle # grupper på profilen din}}",
+      "learnNone": "Det finnes ennå ingen læringsgruppe på plattformen som leder fram til denne ferdigheten. Din egen registrering teller likevel: fortell assistenten om arbeid der du bruker den.",
+      "learnUnknown": "Læringsgruppene kunne ikke leses akkurat nå. Prøv igjen senere."
     },
     "chain": {
       "consequence": {

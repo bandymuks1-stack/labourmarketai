@@ -27,6 +27,7 @@ import { deriveTodayOpportunity } from "@/lib/today/today-model";
 
 import { deriveOutside } from "./home-state";
 import { deriveOpportunityFocus } from "./opportunity-focus";
+import { deriveSkillLearning, type SkillLearning } from "./skill-learning";
 
 const state = vi.hoisted(() => ({ locale: "en" }));
 
@@ -39,6 +40,7 @@ const catalog = (loc: string) =>
     ...json(`${loc}.json`),
     skillNames: optional(`${loc}/skill-names.json`),
     labourMarket: optional(`${loc}/labour-market.json`),
+    professions: optional(`${loc}/professions.json`),
   });
 
 const lookup = (loc: string, path: string): unknown =>
@@ -213,6 +215,84 @@ describe("the opportunity region names what is open for the person now", () => {
       "unlockLogWork",
       "unlockProfile",
     ];
+    for (const loc of ["lt", "en", "ru", "uk", "pl", "de", "nl", "sv", "da", "no", "et", "lv"]) {
+      for (const key of keys) {
+        const v = lookup(loc, `homeRegions.outside.${key}`);
+        expect(typeof v, `${loc} ${key}`).toBe("string");
+        if (loc !== "en") expect(v, `${loc} ${key} must be translated`).not.toBe(lookup("en", `homeRegions.outside.${key}`));
+      }
+    }
+  });
+});
+
+/**
+ * "WHERE YOU CAN LEARN THIS" (growth → learning → earning, #4040): the next
+ * missing skill is joined to the learning groups an institution opened, and
+ * each group opens the EXISTING join request on the profile. No group → said
+ * plainly; a failed read → named, never "no groups".
+ */
+describe("the next missing skill says where the person can learn it", () => {
+  const withLearn = (learn: SkillLearning | null) => {
+    const r = region();
+    if (r.kind !== "known" || !r.focus?.unlock) throw new Error("fixture must carry an unlock step");
+    return { ...r, focus: { ...r.focus, unlock: { ...r.focus.unlock, learn } } };
+  };
+  const GROUPS = deriveSkillLearning(
+    "tig-welding",
+    {
+      status: "ok",
+      cohorts: [1, 2, 3].map((n) => ({
+        cohortId: `c${n}`,
+        cohortName: `Spring group ${n}`,
+        programName: `Welding programme ${n}`,
+        institutionName: "Example School",
+        targetProfessionSlug: "welder",
+        startsOn: "2027-02-01",
+        endsOn: null,
+        open: n !== 2,
+        myStatus: n === 2 ? ("requested" as const) : ("none" as const),
+      })),
+    },
+  );
+
+  for (const locale of activeLocales) {
+    it(`${locale}: open groups with a link to the existing join request, with no missing message`, async () => {
+      state.locale = locale;
+      const out = html(await HomeOutsideView({ outside: withLearn(GROUPS), locale }));
+      expect(out, locale).not.toContain("MISSING:");
+      expect(out).toContain('data-testid="home-skill-learning"');
+      expect(out).toContain('data-state="groups"');
+      expect(out).toContain("Welding programme 1");
+      expect(out).toContain("Example School");
+      expect(out).toContain('href="/dashboard/profile?joinCohort=c1#learner-cohort-c1"');
+      // Two named, the third one link away on the profile.
+      expect(out).not.toContain("Welding programme 3");
+      expect(out).toContain('href="/dashboard/profile#learner-cohort-join"');
+      // No gold: the home's one primary action stays the work card's.
+      expect(out).not.toContain("bg-gradient-cta");
+    });
+
+    it(`${locale}: no group and an unreadable list are both said plainly`, async () => {
+      state.locale = locale;
+      const none = html(await HomeOutsideView({ outside: withLearn({ kind: "none" }), locale }));
+      expect(none, locale).not.toContain("MISSING:");
+      expect(none).toContain('data-testid="home-skill-learning-none"');
+      // The journal route stays offered beside it.
+      expect(none).toContain('href="/dashboard?intent=log-work"');
+      const unknown = html(await HomeOutsideView({ outside: withLearn({ kind: "unknown" }), locale }));
+      expect(unknown, locale).not.toContain("MISSING:");
+      expect(unknown).toContain('data-testid="home-skill-learning-unknown"');
+    });
+  }
+
+  it("without a learning read the unlock step is unchanged", async () => {
+    const out = html(await HomeOutsideView({ outside: region(), locale: "en" }));
+    expect(out).toContain('data-testid="home-opportunity-unlock"');
+    expect(out).not.toContain('data-testid="home-skill-learning"');
+  });
+
+  it("every learning message exists in all twelve catalogs and is translated", () => {
+    const keys = ["learnTitle", "learnBasis", "learnPrepares", "learnStarts", "learnAsk", "learnRequested", "learnAll", "learnNone", "learnUnknown"];
     for (const loc of ["lt", "en", "ru", "uk", "pl", "de", "nl", "sv", "da", "no", "et", "lv"]) {
       for (const key of keys) {
         const v = lookup(loc, `homeRegions.outside.${key}`);

@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import { readJoinableCohorts } from "@/lib/education/cohort-join";
 import { readMyNotificationEvents, type NotificationEventRow } from "@/lib/notifications/events";
 import { listWorkerProjectsResult } from "@/lib/projects/worker-project-access";
 import { createClient } from "@/lib/supabase/server";
@@ -22,7 +23,8 @@ import {
 } from "@/lib/today/today-server";
 
 import { deriveBecause, deriveOutside, deriveRunning, deriveWaiting, type HomeProject } from "./home-state";
-import { deriveOpportunityFocus } from "./opportunity-focus";
+import { deriveOpportunityFocus, type OpportunityFocus } from "./opportunity-focus";
+import { deriveSkillLearning } from "./skill-learning";
 import { derivePersonalRecord } from "./personal-record";
 import { viewerWorkToday } from "@/lib/time/viewer-day";
 
@@ -118,5 +120,14 @@ export const loadHomeBecause = cache(async () => deriveBecause(await loadHomeEve
  *  opens more) — both from the ONE request-cached opportunities read. */
 export const loadHomeOutside = cache(async () => {
   const view = await loadTodayOpportunities();
-  return deriveOutside(deriveTodayOpportunity(view), deriveOpportunityFocus(view));
+  return deriveOutside(deriveTodayOpportunity(view), await withLearning(deriveOpportunityFocus(view)));
 });
+
+/** The next missing skill, joined to the learning groups an institution has
+ *  opened (J-12 read, the person's own session). Read only when there IS a
+ *  missing skill; a failed read is `unknown`, never "no groups". */
+async function withLearning(focus: OpportunityFocus | null): Promise<OpportunityFocus | null> {
+  if (!focus?.unlock) return focus;
+  const read = await readJoinableCohorts().catch(() => null);
+  return { ...focus, unlock: { ...focus.unlock, learn: deriveSkillLearning(focus.unlock.skillSlug, read) } };
+}

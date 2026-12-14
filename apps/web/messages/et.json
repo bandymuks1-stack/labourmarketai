@@ -8163,7 +8163,16 @@
       "unlock": "Oskust „{skill}“ nõutakse {opens, plural, one {# Teile sobivas töös} other {# Teile sobivas töös}}, kuid Teie kirjes seda veel ei ole.",
       "unlockAssistNote": "Kui Te juba teete seda tööd, rääkige sellest assistendile: ta valmistab ette päevikukande ja midagi ei salvestata enne, kui Te selle kinnitate.",
       "unlockLogWork": "Rääkige assistendile sellest tööst",
-      "unlockProfile": "Lisage oskus profiilile"
+      "unlockProfile": "Lisage oskus profiilile",
+      "learnTitle": "Kus Te saate seda õppida",
+      "learnBasis": "Õpperühmad, mis võtavad taotlusi vastu ja mille programm valmistab ette ametiks, kus seda oskust kasutatakse.",
+      "learnPrepares": "Valmistab ette ametiks: {profession}",
+      "learnStarts": "algus {date}",
+      "learnAsk": "Taotlege liitumist",
+      "learnRequested": "Teie taotlus ootab otsust",
+      "learnAll": "{n, plural, one {Vaadake # rühma oma profiilis} other {Vaadake kõiki # rühma oma profiilis}}",
+      "learnNone": "Platvormil ei ole veel õpperühma, mis selle oskuseni viiks. Teie enda kanne loeb siiski: rääkige assistendile tööst, kus Te seda kasutate.",
+      "learnUnknown": "Õpperühmi ei õnnestunud praegu lugeda. Proovige hiljem uuesti."
     },
     "chain": {
       "consequence": {

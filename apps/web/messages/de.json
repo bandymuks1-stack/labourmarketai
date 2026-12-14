@@ -20967,7 +20967,16 @@
       "unlock": "{skill} wird in {opens, plural, one {# passenden Stelle} other {# passenden Stellen}} verlangt, steht aber noch nicht in Ihrem Nachweis.",
       "unlockAssistNote": "Wenn Sie diese Arbeit bereits ausführen, erzählen Sie dem Assistenten davon: Er bereitet einen Journaleintrag vor, und nichts wird gespeichert, bevor Sie es bestätigen.",
       "unlockLogWork": "Dem Assistenten von dieser Arbeit erzählen",
-      "unlockProfile": "Fähigkeit zum Profil hinzufügen"
+      "unlockProfile": "Fähigkeit zum Profil hinzufügen",
+      "learnTitle": "Wo Sie das lernen können",
+      "learnBasis": "Lerngruppen, die Anfragen annehmen und deren Programm auf einen Beruf vorbereitet, in dem diese Fähigkeit gebraucht wird.",
+      "learnPrepares": "Bereitet vor auf: {profession}",
+      "learnStarts": "Beginn {date}",
+      "learnAsk": "Aufnahme anfragen",
+      "learnRequested": "Ihre Anfrage wartet auf eine Entscheidung",
+      "learnAll": "{n, plural, one {Die # Gruppe in Ihrem Profil ansehen} other {Alle # Gruppen in Ihrem Profil ansehen}}",
+      "learnNone": "Auf der Plattform gibt es noch keine Lerngruppe, die auf diese Fähigkeit hinführt. Ihr eigener Nachweis zählt trotzdem: Erzählen Sie dem Assistenten von Arbeit, bei der Sie sie einsetzen.",
+      "learnUnknown": "Die Lerngruppen konnten gerade nicht gelesen werden. Bitte versuchen Sie es später erneut."
     },
     "chain": {
       "consequence": {
