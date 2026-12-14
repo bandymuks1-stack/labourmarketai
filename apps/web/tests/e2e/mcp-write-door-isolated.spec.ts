@@ -892,14 +892,25 @@ test("D-11. company ingest, claim invitation and the claim decision (two operato
 
 test("D-12. evidence import: attest, correct, reclassify dates, withdraw", async () => {
   const rows = [
-    { personLabel: "Door Worker One", projectLabel: `Door site A ${RUN}`, workDate: day(-30), hours: 8, workText: "Tiled the bathroom floor", raw: { Name: "Door Worker One", Date: day(-30), Hours: 8, "Date provenance": "reconstructed from ISO week and weekday" }, factFields: ["personLabel", "projectLabel", "hours", "workText"], derived: { workDate: { value: day(-30), method: "iso_week_weekday_reconstruction", confidence: 0.8 } } },
+    // An OLD record: its own source line says the date was reconstructed, but
+    // it was imported before that rule, so it carries the date as a FACT and
+    // no derived.workDate - exactly what the date-provenance sweep corrects
+    // (reconstructedDatePatch, record-correction.ts).
+    { personLabel: "Door Worker One", projectLabel: `Door site A ${RUN}`, workDate: day(-30), hours: 8, workText: "Tiled the bathroom floor", raw: { Name: "Door Worker One", Date: day(-30), Hours: 8, "Date provenance": "reconstructed from ISO week and weekday" }, factFields: ["personLabel", "projectLabel", "workDate", "hours", "workText"], derived: {} },
+    // A date the source stated: it stays a fact and is never a candidate.
     { personLabel: "Door Worker Two", projectLabel: `Door site A ${RUN}`, workDate: day(-29), hours: 7, workText: "Waterproofed the shower", raw: { Name: "Door Worker Two", Date: day(-29), Hours: 7 }, factFields: ["personLabel", "projectLabel", "workDate", "hours", "workText"], derived: {} },
   ];
   let sessionId = "";
-  let recordIds: string[] = [];
+  let oldRecord = ""; // row 1, the reconstructed date
+  let statedRecord = ""; // row 2, the stated date
+  let imported = false; // set only once submit AND commit succeeded
   let employerDeclared = false;
+  const recordOn = (date: string) =>
+    one<{ id: string }>(
+      `select id from public.organization_evidence_records where session_id = ${lit(sessionId)} and activity_date = ${lit(date)}::date and correction_of is null`,
+    )?.id ?? "";
   const setup = async () => {
-    if (sessionId) return;
+    if (imported) return;
     const sessionArgs = {
       organization: s.cOrg!,
       sourceKind: "csv",
@@ -929,13 +940,17 @@ test("D-12. evidence import: attest, correct, reclassify dates, withdraw", async
     expect(preview.ok, `preview: ${brief(preview)}`).toBe(true);
     const commit = await tool(C, "evidence_import_commit", { sessionId, confirmationToken: String(preview.data?.confirmationToken ?? "") });
     expect(commit.ok, `commit: ${brief(commit)}`).toBe(true);
-    recordIds = ((commit.data?.recordIds as string[] | undefined) ?? []).filter(Boolean);
-    expect(recordIds.length, "the import wrote records").toBeGreaterThan(0);
+    const recordIds = ((commit.data?.recordIds as string[] | undefined) ?? []).filter(Boolean);
+    expect(recordIds.length, "the import wrote both records").toBe(2);
+    oldRecord = recordOn(day(-30));
+    statedRecord = recordOn(day(-29));
+    expect([oldRecord, statedRecord].sort(), "the two committed records are the two rows").toEqual([...recordIds].sort());
+    imported = true;
   };
   await pair("evidence.record.attest", async () => {
     await setup();
     const p = flat("evidence_record_attest");
-    const args = { recordId: recordIds[0]!, note: "We stand behind this day" };
+    const args = { recordId: statedRecord, note: "We stand behind this day" };
     const wrong = await refused(W, p, args, "a worker");
     await stolen(C, S, p, args);
     await act(C, p, args);
@@ -946,7 +961,7 @@ test("D-12. evidence import: attest, correct, reclassify dates, withdraw", async
   await pair("evidence.record.correct", async () => {
     await setup();
     const p = flat("evidence_record_correct");
-    const args = { recordId: recordIds[recordIds.length - 1]!, reason: "The source sheet rounded the hours", overrides: { hours: 6.5 } };
+    const args = { recordId: statedRecord, reason: "The source sheet rounded the hours", overrides: { hours: 6.5 } };
     const wrong = await refused(W, p, args, "a worker");
     await act(C, p, args);
     const read = await tool(C, "evidence_records_list", { sessionId });
@@ -958,8 +973,23 @@ test("D-12. evidence import: attest, correct, reclassify dates, withdraw", async
     const p = flat("evidence_session_correct_date_provenance");
     const args = { sessionId, reason: "The sheet reconstructed dates from week numbers" };
     const wrong = await refused(W, p, args, "a worker");
-    const done = await act(C, p, args);
-    return `${wrong}; ${JSON.stringify(done.data ?? {}).slice(0, 160)}`;
+    const drafted = await prepare(C, p, args);
+    expect(drafted.ok, `${p.prepare}: ${brief(drafted)}`).toBe(true);
+    expect(drafted.data?.preview, "exactly the old record is a candidate").toMatchObject({ candidates: 1, alreadyClassified: 0 });
+    const done = await tool(C, p.confirm, confirmArgs(p, args, drafted));
+    expect(done.ok, `${p.confirm}: ${brief(done)}`).toBe(true);
+    expect(done.data, "one correction applied, none failed").toMatchObject({ applied: true, candidates: 1, corrected: 1, failed: [] });
+    const replacement = one<{ m: string | null; d: string | null }>(
+      `select derived->'workDate'->>'method' as m, activity_date::text as d from public.organization_evidence_records where correction_of = ${lit(oldRecord)}`,
+    );
+    expect(replacement, "the replacement records the date as DERIVED, same day").toEqual({ m: "iso_week_weekday_reconstruction", d: day(-30) });
+    expect(
+      n(`select 1 from public.organization_evidence_records where correction_of = ${lit(statedRecord)} and derived ? 'workDate'`),
+      "the stated date is not reclassified",
+    ).toBe(0);
+    const again = await prepare(C, p, args);
+    expect(again.data?.preview, "a second sweep finds nothing left").toMatchObject({ candidates: 0 });
+    return `${wrong}; 1 previewed, 1 corrected`;
   });
   await pair("evidence.import.withdraw", async () => {
     await setup();
