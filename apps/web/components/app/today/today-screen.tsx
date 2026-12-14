@@ -237,7 +237,7 @@ async function TodayScreenHead({ locale }: { locale: ActiveLocale }) {
             that then appears above the stations. */}
         <div className="flex min-w-0 flex-col gap-4 sm:gap-5 lg:col-span-5 lg:gap-6">
           <Suspense fallback={<HomeRegionPending label={t("reading")} />}>
-            <HomeOutside />
+            <HomeOutside locale={locale} />
           </Suspense>
           <Suspense fallback={<HomeRegionPending label={t("reading")} />}>
             <HomeBecause locale={locale} plainOnly />

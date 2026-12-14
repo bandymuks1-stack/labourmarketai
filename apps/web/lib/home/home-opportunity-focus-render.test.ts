@@ -1,0 +1,224 @@
+/**
+ * "Your opportunities" in NAMES — RENDER proof (owner priority 2026-12-14).
+ * The real async server view, rendered to static markup with the REAL message
+ * catalogs of every active locale and the loaders mocked, fed by the pure
+ * models' own outputs. No database.
+ *
+ * Pinned here:
+ *   - the region names the concrete opportunities, the person's matching
+ *     skills and the one step that opens more — in every active locale, with
+ *     no raw key and no missing message;
+ *   - an external ad is never named without its source attribution;
+ *   - the step opens the EXISTING doors (the assistant's work-log flow with
+ *     its confirm, the profile's skills, the Living CV);
+ *   - no gold: the home keeps its ONE primary action;
+ *   - the band-count reading and its test ids are unchanged, and an empty
+ *     answer is still left out ("Tuščia = tvarkinga").
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { createElement, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { activeLocales } from "@/lib/i18n/config";
+import type { OpportunitiesResultView } from "@/lib/marketplace/worker-opportunities-contract";
+import { deriveTodayOpportunity } from "@/lib/today/today-model";
+
+import { deriveOutside } from "./home-state";
+import { deriveOpportunityFocus } from "./opportunity-focus";
+
+const state = vi.hoisted(() => ({ locale: "en" }));
+
+const WEB = join(__dirname, "..", "..");
+const json = (rel: string) => JSON.parse(readFileSync(join(WEB, "messages", rel), "utf8")) as Record<string, unknown>;
+const optional = (rel: string) => (existsSync(join(WEB, "messages", rel)) ? json(rel) : {});
+const catalogs: Record<string, Record<string, unknown>> = {};
+const catalog = (loc: string) =>
+  (catalogs[loc] ??= {
+    ...json(`${loc}.json`),
+    skillNames: optional(`${loc}/skill-names.json`),
+    labourMarket: optional(`${loc}/labour-market.json`),
+  });
+
+const lookup = (loc: string, path: string): unknown =>
+  path.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], catalog(loc));
+
+/** A `getTranslations`-shaped translator over the REAL catalog subtree; a
+ *  missing key renders a VISIBLE marker. ICU plural → its first branch. */
+function scoped(loc: string, ns: string) {
+  const t = (key: string, values: Record<string, unknown> = {}) => {
+    const v = lookup(loc, `${ns}.${key}`);
+    if (typeof v !== "string") return `MISSING:${ns}.${key}`;
+    return v
+      .replace(/\{(\w+), plural,[^{]*\{([^}]*)\}[\s\S]*?\}\s*\}/g, (_, name: string, branch: string) =>
+        branch.replace(/#/g, String(values[name] ?? "")),
+      )
+      .replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ""));
+  };
+  t.has = (key: string) => typeof lookup(loc, `${ns}.${key}`) === "string";
+  return t;
+}
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+vi.mock("@/components/app/verify-email-prompt", () => ({ VerifyEmailPrompt: () => null }));
+vi.mock("next-intl/server", () => ({
+  getTranslations: vi.fn(async (ns: string) => scoped(state.locale, ns)),
+}));
+vi.mock("@/lib/i18n/navigation", () => ({
+  Link: ({ href, children, ...rest }: { href: string; children: unknown }) =>
+    createElement("a", { href, ...rest }, children as never),
+}));
+vi.mock("@/lib/home/home-server", () => ({
+  loadHomeWaiting: vi.fn(),
+  loadHomeRunning: vi.fn(),
+  loadHomeRecord: vi.fn(),
+  loadHomeBecause: vi.fn(),
+  loadHomeOutside: vi.fn(),
+}));
+
+import { HomeOutsideView } from "@/components/app/home/home-regions";
+
+const html = (el: ReactElement | null) => (el ? renderToStaticMarkup(el) : "");
+
+type ReadyView = Extract<OpportunitiesResultView, { kind: "ready" }>;
+
+const VIEW = {
+  kind: "ready",
+  matches: [
+    {
+      requestId: "11111111-1111-4111-8111-111111111111",
+      roleSlug: null,
+      country: "LT",
+      locationLabel: "Vilnius",
+      startPeriod: null,
+      basis: { matchedTotal: 2, needTotal: 3, matchedConfirmed: 1 },
+      salary: "unknown",
+      matchedSkillSlugs: ["focus-skill-a", "focus-skill-b"],
+      missingSkillSlugs: ["focus-skill-missing"],
+      needSkillsUnconfirmed: false,
+      isNew: true,
+      companyName: "Example Build",
+      fitStatus: "possible",
+      interestStatus: null,
+    },
+    {
+      requestId: "22222222-2222-4222-8222-222222222222",
+      roleSlug: null,
+      country: null,
+      locationLabel: null,
+      startPeriod: null,
+      basis: { matchedTotal: 1, needTotal: 2, matchedConfirmed: 0 },
+      salary: "unknown",
+      matchedSkillSlugs: ["focus-skill-a"],
+      missingSkillSlugs: ["focus-skill-missing"],
+      needSkillsUnconfirmed: true,
+      isNew: false,
+      companyName: null,
+      fitStatus: "weak",
+      interestStatus: null,
+    },
+  ],
+  totalRecommendable: 2,
+  newCount: 1,
+  seenDegraded: false,
+  interestLabels: null,
+  external: [
+    {
+      key: "src:ad-1",
+      title: "Public ad title",
+      employerName: "Ad Employer",
+      city: "Kaunas",
+      country: "LT",
+      publishedAt: "2026-12-01",
+      originalUrl: "https://example.invalid/ad-1",
+      attributionText: "ATTRIBUTION-LINE",
+      fitStatus: "insufficient_data",
+      band: "not_assessed",
+      gapCodes: [],
+      missingDataCodes: [],
+    },
+  ],
+  totalExternal: 1,
+} as unknown as ReadyView;
+
+const region = () => deriveOutside(deriveTodayOpportunity(VIEW), deriveOpportunityFocus(VIEW));
+
+beforeEach(() => {
+  state.locale = "en";
+});
+
+describe("the opportunity region names what is open for the person now", () => {
+  for (const locale of activeLocales) {
+    it(`${locale}: rows, strengths and the unlock step, with no missing message`, async () => {
+      state.locale = locale;
+      const out = html(await HomeOutsideView({ outside: region(), locale }));
+      expect(out, locale).not.toContain("MISSING:");
+      for (const id of [
+        "today-opportunity",
+        "today-opportunity-line",
+        "today-opportunity-open",
+        "home-opportunity-focus",
+        "home-opportunity-named",
+        "home-opportunity-row-match",
+        "home-opportunity-row-external",
+        "home-opportunity-attribution",
+        "home-opportunity-strengths",
+        "home-opportunity-cv",
+        "home-opportunity-unlock",
+        "home-opportunity-unlock-log",
+        "home-opportunity-unlock-profile",
+      ]) {
+        expect(out, `${locale} ${id}`).toContain(`data-testid="${id}"`);
+      }
+      // Who is hiring and the place are named; the ad carries its source.
+      expect(out).toContain("Example Build");
+      expect(out).toContain("Public ad title");
+      expect(out).toContain("ATTRIBUTION-LINE");
+      // The step names the skill and the real count (2 of the shown matches).
+      expect(out).toContain('data-skill="focus-skill-missing"');
+      expect(out).toMatch(/focus-skill-missing[^<]*2|2[^<]*focus-skill-missing/);
+      // The doors are the existing ones.
+      expect(out).toContain('href="/dashboard?intent=log-work"');
+      expect(out).toContain('href="/dashboard/profile#capabilities"');
+      expect(out).toContain('href="/cv"');
+      expect(out).toContain('href="/dashboard/opportunities?view=all#opp-11111111-1111-4111-8111-111111111111"');
+      // No gold: the home's one primary action is the work card's.
+      expect(out).not.toContain("bg-gradient-cta");
+    });
+  }
+
+  it("the band reading stays, and an empty answer is still left out", async () => {
+    const out = html(await HomeOutsideView({ outside: region(), locale: "en" }));
+    expect(out).toContain('data-testid="home-opportunity-bar"');
+    expect(await HomeOutsideView({ outside: deriveOutside({ kind: "none" }, deriveOpportunityFocus(VIEW)) })).toBeNull();
+  });
+
+  it("without names the region renders exactly the band reading (no focus block)", async () => {
+    const out = html(await HomeOutsideView({ outside: deriveOutside(deriveTodayOpportunity(VIEW)) }));
+    expect(out).toContain('data-testid="today-opportunity-line"');
+    expect(out).not.toContain('data-testid="home-opportunity-focus"');
+  });
+
+  it("every new message exists in all twelve catalogs with the English arguments", () => {
+    const keys = [
+      "namedTitle",
+      "newMark",
+      "matchBasis",
+      "strengthsTitle",
+      "cvLink",
+      "unlockTitle",
+      "unlock",
+      "unlockAssistNote",
+      "unlockLogWork",
+      "unlockProfile",
+    ];
+    for (const loc of ["lt", "en", "ru", "uk", "pl", "de", "nl", "sv", "da", "no", "et", "lv"]) {
+      for (const key of keys) {
+        const v = lookup(loc, `homeRegions.outside.${key}`);
+        expect(typeof v, `${loc} ${key}`).toBe("string");
+        if (loc !== "en") expect(v, `${loc} ${key} must be translated`).not.toBe(lookup("en", `homeRegions.outside.${key}`));
+      }
+    }
+  });
+});

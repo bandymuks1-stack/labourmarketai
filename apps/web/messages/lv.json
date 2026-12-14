@@ -8118,7 +8118,17 @@
     },
     "outside": {
       "title": "Jūsu iespējas",
-      "barLabel": "Iespējas pēc atbilstības"
+      "barLabel": "Iespējas pēc atbilstības",
+      "namedTitle": "Jums atvērts tagad",
+      "newMark": "Jauns",
+      "matchBasis": "{matched} no {need} prasītajām prasmēm jau ir Jūsu ierakstā",
+      "strengthsTitle": "Jūsu prasmes, ko prasa šie darbi",
+      "cvLink": "Atvērt dzīvo CV",
+      "unlockTitle": "Nākamais solis uz vairāk iespējām",
+      "unlock": "Prasmi „{skill}“ prasa {opens, plural, zero {# Jums piemēroti darbi} one {# Jums piemērots darbs} other {# Jums piemēroti darbi}}, bet Jūsu ierakstā tās vēl nav.",
+      "unlockAssistNote": "Ja Jūs jau veicat šo darbu, pastāstiet par to asistentam: tas sagatavos žurnāla ierakstu, un nekas netiks saglabāts, kamēr Jūs to neapstiprināsiet.",
+      "unlockLogWork": "Pastāstīt asistentam par šo darbu",
+      "unlockProfile": "Pievienot prasmi profilam"
     },
     "chain": {
       "consequence": {
