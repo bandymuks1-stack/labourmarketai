@@ -818,7 +818,7 @@ async function opportunityFocusBlock(
                     href={row.href as "/dashboard"}
                     data-testid={`home-opportunity-row-${row.kind}`}
                     data-band={row.band}
-                    className="group -mx-3 flex min-h-11 items-start justify-between gap-4 rounded-control px-3 py-2 text-support transition-colors hover:bg-ink-700/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue sm:py-2.5 sm:text-body"
+                    className="group -mx-3 flex min-h-11 items-start justify-between gap-4 rounded-control px-3 py-2 text-support text-text-primary transition-colors hover:bg-ink-700/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue sm:py-2.5 sm:text-body"
                     prefetch={false}
                   >
                     <span className="flex min-w-0 flex-col gap-0.5">
@@ -965,7 +965,7 @@ export async function HomeBecauseView({
         {causes.map((c, i) => (
           <li key={c.id} className={cn("relative pl-6", i >= HOME_EVENTS_SHOWN_PHONE && "max-sm:hidden")}>
             <span aria-hidden className="absolute left-0 top-3.5 h-[11px] w-[11px] rounded-full border-2 border-ink-800 bg-text-secondary" />
-            <Link href={c.href as "/dashboard"} data-testid={`home-cause-${c.eventType}`} className="group -mx-3 flex min-h-11 items-start justify-between gap-4 rounded-control px-3 py-2 text-support transition-colors hover:bg-ink-700/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue sm:py-2.5 sm:text-body" prefetch={false}>
+            <Link href={c.href as "/dashboard"} data-testid={`home-cause-${c.eventType}`} className="group -mx-3 flex min-h-11 items-start justify-between gap-4 rounded-control px-3 py-2 text-support text-text-primary transition-colors hover:bg-ink-700/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue sm:py-2.5 sm:text-body" prefetch={false}>
               <span className="flex min-w-0 flex-col gap-1.5">
                 <span className="font-medium">{label(c)}</span>
                 {/* EVENT → CONSEQUENCE → STATE — drawn only because the
