@@ -133,7 +133,6 @@ export function FirstValueSkillChips({
     setFailed(false);
     setSaving(skillId);
     const ok = await addSkillThroughProfile({
-      fetchFn: (input, init) => fetch(input, init),
       workerId,
       addedSkillIds: added,
       skillId,

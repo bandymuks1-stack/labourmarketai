@@ -26,19 +26,29 @@ export function skillIdsFromSkillsAnswer(body: unknown): string[] | null {
     .filter((id): id is string => typeof id === "string" && id !== "");
 }
 
+/** The browser's own fetch, called unbound-safe. */
+const browserFetch: SkillAddFetch = (input, init) => fetch(input, init);
+
+/**
+ * The fresh GET belongs to the WRITE (it is what makes the replace-write
+ * safe), not to rendering: the chip shows its own saving / failed state, and
+ * a failed read writes nothing.
+ */
 export async function addSkillThroughProfile(args: {
-  readonly fetchFn: SkillAddFetch;
+  /** Injected in tests; the browser's fetch otherwise. */
+  readonly fetchFn?: SkillAddFetch;
   readonly workerId: string;
   readonly addedSkillIds: readonly string[];
   readonly skillId: string;
 }): Promise<boolean> {
   const url = `/api/workers/${args.workerId}/skills`;
+  const fetchFn = args.fetchFn ?? browserFetch;
   try {
-    const current = await args.fetchFn(url, { method: "GET", signal: AbortSignal.timeout(SAVE_TIMEOUT_MS) });
+    const current = await fetchFn(url, { method: "GET", signal: AbortSignal.timeout(SAVE_TIMEOUT_MS) });
     if (!current.ok) return false;
     const freshIds = skillIdsFromSkillsAnswer(await current.json());
     if (freshIds === null) return false;
-    const res = await args.fetchFn(url, {
+    const res = await fetchFn(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
