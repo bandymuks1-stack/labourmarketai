@@ -264,7 +264,7 @@ describe("P6 — amount authority: the server resolves the price; the browser ne
     // OI-197 (2026-12-10): a person add-on order adds the billing interval (one
     // of two words, mapped to a server-side price) and the consumer's request to
     // start within the withdrawal period.
-    expect(route).toMatch(/z\s*\.object\(\{\s*planKey: z\.string\(\)\.min\(1\)\.max\(40\),\s*acceptedTermsVersion: z\.string\(\)\.max\(60\)\.optional\(\),\s*businessBuyerConfirmed: z\.boolean\(\)\.optional\(\),\s*locale: z\.string\(\)\.max\(5\)\.optional\(\),\s*(?:\/\/[^\n]*\s*)*interval: z\.enum\(\["month", "year"\]\)\.optional\(\),\s*immediateStartRequested: z\.boolean\(\)\.optional\(\),\s*\}\)\s*\.strict\(\)/);
+    expect(route).toMatch(/z\s*\.object\(\{\s*planKey: z\.string\(\)\.min\(1\)\.max\(40\),\s*acceptedTermsVersion: z\.string\(\)\.max\(60\)\.optional\(\),\s*businessBuyerConfirmed: z\.boolean\(\)\.optional\(\),\s*locale: z\.string\(\)\.max\(5\)\.optional\(\),\s*(?:\/\/[^\r\n]*\r?\n[ \t]*)*interval: z\.enum\(\["month", "year"\]\)\.optional\(\),\s*immediateStartRequested: z\.boolean\(\)\.optional\(\),\s*\}\)\s*\.strict\(\)/);
     expect(route).not.toMatch(/priceId\s*:\s*z\./);
     expect(route).not.toMatch(/amount/i);
     expect(route).toMatch(/const priceId = testPriceIdFor\(planKey\)/);
