@@ -6,7 +6,8 @@
     "sameAsInterface": "Samma som gränssnittet",
     "saved": "Sparat.",
     "error": "Ändringen kunde inte sparas och har ångrats. Försök igen.",
-    "unavailable": "Den här inställningen är inte tillgänglig än — tills dess följer meddelandena gränssnittets språk."
+    "unavailable": "Den här inställningen är inte tillgänglig än — tills dess följer meddelandena gränssnittets språk.",
+    "readError": "Ditt sparade val kunde inte läsas. Ladda om sidan för att ändra det."
   },
   "companyModel": {
     "today": {
@@ -2183,7 +2184,7 @@
           "kindDocument": "Dokumenttyp",
           "kindSkill": "Färdighet",
           "kindProfession": "Yrke",
-          "key": "Kravnyckel (slug)",
+          "key": "Krav",
           "country": "Land (2 bokstäver)",
           "evidence": "ID för beläggposter",
           "evidenceHint": "Praktikposter för den här deltagaren som någon annan än deltagaren har godkänt. Välj de som stöder beslutet.",
@@ -2204,7 +2205,15 @@
           "evidenceNone": "Den här deltagaren har ännu ingen praktikpost som godkänts av någon annan än deltagaren själv. Låt först praktiken godkännas; först då kan en validering hänvisa till den.",
           "evidenceUnavailable": "Deltagarens praktikposter kunde inte läsas just nu. Inget har registrerats.",
           "evidenceRecorded": "Registrerad",
-          "evidenceConfirmed": "godkänd"
+          "evidenceConfirmed": "godkänd",
+          "keySearch": "Sök i listan",
+          "keyChoose": "Välj ett krav",
+          "keyNoMatch": "Inget i listan matchar sökningen. Prova ett annat ord.",
+          "keyCatalogueUnavailable": "Listan över krav kunde inte läsas in just nu. Skriv kravnyckeln i stället; inget registreras förrän Ni skickar in.",
+          "keyManual": "Ange nyckeln manuellt",
+          "keyUseList": "Välj från listan",
+          "keyManualHint": "Skriv nyckeln exakt som den är registrerad, till exempel en som inte finns i listan: små bokstäver, siffror, - eller _.",
+          "keyListCapped": "Listan visar bara de första {count} posterna. Om Ni inte hittar kravet, ange dess nyckel manuellt."
         },
         "requestFrom": "Vill gå med: {name}",
         "requestUnverified": "Namnet har skrivits av deltagaren – inte kontrollerat av någon.",
@@ -20610,7 +20619,9 @@
     "stateRevoked": "Återkallad av bedömaren",
     "stateNotYetValid": "Validerad, inte giltig ännu",
     "validFrom": "från {date}",
-    "validUntil": "till {date}"
+    "validUntil": "till {date}",
+    "seeOnCv": "Se det i Ert levande CV",
+    "seeWork": "Öppet arbete för {profession}"
   },
   "recognisedBy": {
     "title": "Erkänt av en institution",

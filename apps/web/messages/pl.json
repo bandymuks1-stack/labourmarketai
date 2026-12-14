@@ -6,7 +6,8 @@
     "sameAsInterface": "Taki sam jak interfejs",
     "saved": "Zapisano.",
     "error": "Nie udało się zapisać zmiany i została cofnięta. Spróbuj ponownie.",
-    "unavailable": "To ustawienie nie jest jeszcze dostępne — do tego czasu wiadomości są w języku interfejsu."
+    "unavailable": "To ustawienie nie jest jeszcze dostępne — do tego czasu wiadomości są w języku interfejsu.",
+    "readError": "Nie udało się odczytać zapisanego wyboru. Odśwież stronę, aby go zmienić."
   },
   "companyModel": {
     "today": {
@@ -2183,7 +2184,7 @@
           "kindDocument": "Typ dokumentu",
           "kindSkill": "Umiejętność",
           "kindProfession": "Zawód",
-          "key": "Klucz wymagania (slug)",
+          "key": "Wymaganie",
           "country": "Kraj (2 litery)",
           "evidence": "ID wpisów dowodowych",
           "evidenceHint": "Wpisy praktyki tej osoby uczącej się, które potwierdziła inna osoba. Proszę zaznaczyć te, które uzasadniają decyzję.",
@@ -2204,7 +2205,15 @@
           "evidenceNone": "Ta osoba nie ma jeszcze wpisu praktyki potwierdzonego przez kogoś innego. Najpierw proszę potwierdzić jej praktykę; dopiero wtedy uznanie może się na nią powołać.",
           "evidenceUnavailable": "Nie udało się teraz odczytać wpisów praktyki. Nic nie zapisano.",
           "evidenceRecorded": "Zapisano",
-          "evidenceConfirmed": "potwierdzono"
+          "evidenceConfirmed": "potwierdzono",
+          "keySearch": "Szukaj na liście",
+          "keyChoose": "Proszę wybrać wymaganie",
+          "keyNoMatch": "Nic na liście nie pasuje do tego wyszukiwania. Proszę spróbować innego słowa.",
+          "keyCatalogueUnavailable": "Nie udało się teraz wczytać listy wymagań. Proszę wpisać klucz wymagania ręcznie; nic nie zostanie zapisane przed wysłaniem.",
+          "keyManual": "Wpisz klucz ręcznie",
+          "keyUseList": "Wybierz z listy",
+          "keyManualHint": "Proszę wpisać klucz dokładnie tak, jak został zapisany, np. taki, którego nie ma na liście: małe litery, cyfry, - lub _.",
+          "keyListCapped": "Lista pokazuje tylko pierwsze {count} pozycji. Jeśli nie mogą Państwo znaleźć wymagania, proszę wpisać jego klucz ręcznie."
         },
         "requestFrom": "Prosi o dołączenie: {name}",
         "requestUnverified": "Imię wpisane przez uczącego się — niezweryfikowane.",
@@ -20610,7 +20619,9 @@
     "stateRevoked": "Cofnięte przez oceniającego",
     "stateNotYetValid": "Uznano, jeszcze nieważne",
     "validFrom": "od {date}",
-    "validUntil": "do {date}"
+    "validUntil": "do {date}",
+    "seeOnCv": "Zobacz w swoim żywym CV",
+    "seeWork": "Otwarta praca: {profession}"
   },
   "recognisedBy": {
     "title": "Uznane przez instytucję",

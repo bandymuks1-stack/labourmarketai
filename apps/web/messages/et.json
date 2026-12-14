@@ -6,7 +6,8 @@
     "sameAsInterface": "[EN] Same as the interface",
     "saved": "[EN] Saved.",
     "error": "[EN] The change could not be saved and was reverted. Please try again.",
-    "unavailable": "[EN] This setting is not available yet — messages follow the interface language until it is."
+    "unavailable": "[EN] This setting is not available yet — messages follow the interface language until it is.",
+    "readError": "Salvestatud valikut ei õnnestunud lugeda. Selle muutmiseks laadige leht uuesti."
   },
   "demandReadback": {
     "notVerifiedYet": "Teie ettevõte ei ole veel kinnitatud, seega siin esitatud vajadusi töötajatele enne kinnitamise lõppu ei näidata.",
@@ -7226,7 +7227,18 @@
         "exportReport": "[EN] Download the report (CSV)",
         "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
         "groupUnavailable": "See rühm pole enam saadaval.",
-        "noPendingRequests": "Liitumistaotlusi ei oota."
+        "noPendingRequests": "Liitumistaotlusi ei oota.",
+        "recognition": {
+          "key": "Nõue",
+          "keySearch": "Otsi loendist",
+          "keyChoose": "Valige nõue",
+          "keyNoMatch": "Loendis pole sellele otsingule vastet. Proovige teist sõna.",
+          "keyCatalogueUnavailable": "Nõuete loendit ei õnnestunud praegu laadida. Sisestage nõude võti käsitsi; midagi ei salvestata enne, kui saadate.",
+          "keyManual": "Sisestage võti käsitsi",
+          "keyUseList": "Valige loendist",
+          "keyManualHint": "Sisestage võti täpselt nii, nagu see on salvestatud, näiteks kui seda pole loendis: väiketähed, numbrid, - või _.",
+          "keyListCapped": "Loendis on näidatud ainult esimesed {count} kirjet. Kui Te ei leia nõuet, sisestage selle võti käsitsi."
+        }
       },
       "setup": {
         "agencyConnectionPending": "[EN] Invitation accepted. A staffing agency wants to connect with your company — create your company profile first; the connection request then waits on your Partners page, where you confirm it with this company.",
@@ -8827,5 +8839,9 @@
       "source": "Rahanduses registreeritud arvete põhjal. Midagi ei hinnata.",
       "open": "Ava rahandus"
     }
+  },
+  "qualificationRecognitions": {
+    "seeOnCv": "Vaadake seda oma elavas CV-s",
+    "seeWork": "Avatud töö: {profession}"
   }
 }
