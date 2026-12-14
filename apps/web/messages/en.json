@@ -9668,6 +9668,15 @@
         "automatic": "automatic",
         "other": "colleague or administrator"
       }
+    },
+    "prepared": {
+      "title": "Ready for your shortlist",
+      "body": "{count, plural, one {# person fits this need best and you have not decided on them yet.} other {# people fit this need best and you have not decided on them yet.}} Save them to your shortlist in one step.",
+      "confirm": "{count, plural, one {Save # to the shortlist} other {Save all # to the shortlist}}",
+      "editable": "You can change each decision on the candidate's card below.",
+      "done": "{count, plural, one {# person saved to your shortlist.} other {# people saved to your shortlist.}}",
+      "partial": "Some were not saved: they were decided on meanwhile or no longer fit. The list below is up to date.",
+      "closed": "This need is closed, so nobody was saved."
     }
   },
   "planBoundary": {

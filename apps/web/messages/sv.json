@@ -9668,6 +9668,15 @@
         "automatic": "automatiskt",
         "other": "kollega eller administratör"
       }
+    },
+    "prepared": {
+      "title": "Klart för er kortlista",
+      "body": "{count, plural, one {# person passar bäst för det här behovet och ni har inte tagit ställning till personen ännu.} other {# personer passar bäst för det här behovet och ni har inte tagit ställning till dem ännu.}} Spara dem på kortlistan i ett steg.",
+      "confirm": "{count, plural, one {Spara # på kortlistan} other {Spara alla # på kortlistan}}",
+      "editable": "Ni kan ändra varje beslut på kandidatens kort nedan.",
+      "done": "{count, plural, one {# person sparad på er kortlista.} other {# personer sparade på er kortlista.}}",
+      "partial": "Alla sparades inte: Några har ni redan tagit ställning till, eller så passar de inte längre. Listan nedan är uppdaterad.",
+      "closed": "Det här behovet är stängt, så ingen sparades."
     }
   },
   "planBoundary": {
