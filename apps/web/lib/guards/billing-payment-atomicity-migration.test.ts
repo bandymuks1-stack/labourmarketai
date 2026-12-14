@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Review of #4053 — static guard over 20261214120000 (no database). The real
- * PostgreSQL proof is scripts/db-proof/billing-payment-atomicity-v1.sh (72
+ * PostgreSQL proof is scripts/db-proof/billing-payment-atomicity-v1.sh (78
  * checks: both refund orders, replay, partial, subscription-invoice refund,
  * TEST/LIVE separation, concurrency, one sale per payment, chronological OSS,
  * atomic checkout open, grants, rollback). This pins the shape that proof ran.
@@ -90,7 +90,10 @@ describe("migration 20261214120000 — billing payment atomicity", () => {
     // session id, no request stamp) is closed here; every other one is kept.
     expect(f).not.toMatch(/interval '24 hours'/);
     expect(f).toMatch(/if v_held\.provider_session_id is not null or v_held\.provider_request_started_at is not null then\s+return jsonb_build_object\('outcome', 'held_expired'/);
-    expect(f).toMatch(/if v_other\.provider_session_id is null and v_other\.provider_request_started_at is null then/);
+    // Never-sent overlapping operations are closed SET-BASED (all of them)
+    // before the single-snapshot check; any remaining one blocks.
+    expect(f).toMatch(/update public\.billing_checkout_operations o\s+set status = 'expired', updated_at = now\(\)\s+where o\.scope_key = v_scope[\s\S]*?and o\.expires_at <= now\(\)\s+and o\.provider_session_id is null\s+and o\.provider_request_started_at is null;\s+select\s+\(select b\.plan_key/);
+    expect(f.indexOf("and o.expires_at <= now()")).toBeLessThan(f.indexOf("into v_sub, v_other_id, v_held_id;"));
     expect(code).toMatch(/add column if not exists provider_request_started_at timestamptz;/);
     expect(f).toMatch(/v_held\.test_mode is distinct from coalesce\(p_test_mode, true\)/);
     expect(f).toMatch(/v_held\.provider_price_id is distinct from p_price_id/);

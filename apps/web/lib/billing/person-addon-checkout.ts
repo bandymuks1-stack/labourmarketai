@@ -119,8 +119,9 @@ export async function startPersonAddOnCheckout(input: {
   // window: only STRIPE knows whether its session was paid (the webhook can
   // be late). It is released only when Stripe says expired; any other
   // answer, no answer, or no session id to ask about keeps it blocking.
-  // Bounded: own + one overlapping operation at most.
-  for (let round = 0; opened.kind === "held-expired" && round < 3; round++) {
+  // Bounded: its own operation plus every overlapping one (a bundle overlaps
+  // two parts, each with a month and a year key); every call re-checks all.
+  for (let round = 0; opened.kind === "held-expired" && round < 6; round++) {
     const sessionId = opened.operation.providerSessionId;
     if (!sessionId || !provider.resumeCheckoutSession) return refuse(503, "checkout_unavailable");
     const stripe = await provider.resumeCheckoutSession(sessionId);

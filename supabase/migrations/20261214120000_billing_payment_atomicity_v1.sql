@@ -485,6 +485,21 @@ begin
   -- Every person add-on checkout of this person, one at a time.
   perform pg_advisory_xact_lock(hashtextextended('billing_checkout_scope:' || v_scope, 0));
 
+  -- SET-BASED, under the lock, BEFORE the checks: every overlapping operation
+  -- past its window that was provably never sent to Stripe (no session id, no
+  -- request stamp) is closed — all of them, not one. What remains open after
+  -- this statement (unexpired, or possibly sent) blocks below.
+  update public.billing_checkout_operations o
+     set status = 'expired', updated_at = now()
+   where o.scope_key = v_scope
+     and o.provider = 'stripe'
+     and o.status = 'open'
+     and o.plan_key <> p_plan_key
+     and o.plan_key = any (coalesce(p_conflicting_keys, array[]::text[]))
+     and o.expires_at <= now()
+     and o.provider_session_id is null
+     and o.provider_request_started_at is null;
+
   -- ONE statement, so ONE snapshot (READ COMMITTED): the purchase check and
   -- the open-operation checks can never straddle a webhook that grants the
   -- purchase and then completes its operation. The webhook writes the ledger
@@ -502,9 +517,10 @@ begin
         and b.status in ('trialing', 'active', 'past_due', 'incomplete', 'unpaid')
         and b.plan_key = any (coalesce(p_product_keys, array[]::text[]))
       limit 1),
-    -- EVERY open overlapping operation, past its local window or not: a
-    -- session paid just before expiry whose webhook has not arrived yet must
-    -- still block another tariff of the same entitlement.
+    -- EVERY open overlapping operation still open after the release above,
+    -- past its local window or not (a session paid just before expiry whose
+    -- webhook has not arrived must still block another tariff). Any one of
+    -- them blocks; which one is reported does not decide whether to block.
     (select o.id
        from public.billing_checkout_operations o
       where o.scope_key = v_scope
@@ -512,7 +528,7 @@ begin
         and o.status = 'open'
         and o.plan_key <> p_plan_key
         and o.plan_key = any (coalesce(p_conflicting_keys, array[]::text[]))
-      order by o.expires_at desc
+      order by (o.expires_at > now()) desc, o.expires_at desc
       limit 1),
     (select o.id
        from public.billing_checkout_operations o
@@ -530,17 +546,11 @@ begin
     if v_other.expires_at > now() or v_other.status <> 'open' then
       return jsonb_build_object('outcome', 'conflict', 'plan_key', v_other.plan_key);
     end if;
-    if v_other.provider_session_id is null and v_other.provider_request_started_at is null then
-      -- Past its window and provably never sent to Stripe: nothing can be
-      -- paid on it. Closed here, under the lock.
-      update public.billing_checkout_operations
-         set status = 'expired', updated_at = now()
-       where id = v_other.id and status = 'open';
-    else
-      -- Past its window, payment state unknown: kept and blocking. The caller
-      -- asks Stripe and closes it only on Stripe's proof that it is unpaid.
-      return jsonb_build_object('outcome', 'held_expired', 'operation', to_jsonb(v_other));
-    end if;
+    -- Past its window and possibly sent (the never-sent ones were closed
+    -- above): payment state unknown, kept and blocking. The caller asks
+    -- Stripe and closes it only on Stripe's proof that it is unpaid, then
+    -- calls again — and every remaining conflict is checked again.
+    return jsonb_build_object('outcome', 'held_expired', 'operation', to_jsonb(v_other));
   end if;
 
   if v_held_id is not null then

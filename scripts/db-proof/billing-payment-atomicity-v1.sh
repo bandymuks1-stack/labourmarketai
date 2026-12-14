@@ -53,7 +53,8 @@ echo "== apply (real migrations, verbatim) =====================================
 run_file "$HERE/billing-payment-atomicity-v1.prelude.sql"
 run_file "$REPO/supabase/migrations/$BASE.sql"
 run_file "$REPO/supabase/migrations/$NAME.sql"
-$PSQL -c "insert into profiles (id) values ('$P1'),('$P2'); insert into organizations (id) values ('$ORG');" >/dev/null
+P3=a0000000-0000-4000-8000-000000000003   # a third person (bundle scenarios)
+$PSQL -c "insert into profiles (id) values ('$P1'),('$P2'),('$P3'); insert into organizations (id) values ('$ORG');" >/dev/null
 
 echo; echo "== 1. refund state per payment intent =========================================="
 R="$(refund pi_A 990 true true evt_rA)"
@@ -237,6 +238,29 @@ $PSQL -c "update billing_subscriptions set status='cancelled' where provider_sub
 wait
 check "two concurrent overlapping orders: exactly one opened" "conflict,opened" \
   "$(printf '%s\n%s\n' "$(js outcome "$(cat "$TMP/c1")")" "$(js outcome "$(cat "$TMP/c2")")" | sort | paste -sd, -)"
+
+echo; echo "== 7b. the bundle overlaps TWO parts: every conflict is re-checked =============="
+# op <plan> <expired-minutes-ago> <sent: true|false>
+p3op() { $PSQL -c "insert into billing_checkout_operations (owner_id, scope_key, plan_key, provider_price_id, idempotency_key, status, test_mode, expires_at, provider_request_started_at)
+  values ('$P3','profile:$P3','$1','price_$1','k_$1_$RANDOM$RANDOM','open',true, now() - interval '$2 minutes', case when $3 then now() - interval '$2 minutes' - interval '20 minutes' end)" >/dev/null; }
+p3reset() { $PSQL -c "delete from billing_checkout_operations where scope_key='profile:$P3'" >/dev/null; }
+bundle() { svc "select open_person_addon_checkout_operation_v1('$P3','person_ai_cv_bundle',
+  array['person_ai_plus','person_ai_plus:year','person_cv_languages','person_cv_languages:year','person_ai_cv_bundle:year'],
+  array['person_ai_cv_bundle','person_ai_plus','person_cv_languages'],'price_bundle',true,'web',gen_random_uuid(),'kb_'||gen_random_uuid(),now()+interval '30 minutes');"; }
+p3open() { su "select coalesce(string_agg(plan_key, ',' order by plan_key), '-') from billing_checkout_operations where scope_key='profile:$P3' and status='open'"; }
+p3reset; p3op person_ai_plus 120 true; p3op person_cv_languages 1 false
+R="$(bundle)"
+check "AI Plus older + POSSIBLY SENT, CV newer never sent: the bundle is held on AI Plus" "held_expired|person_ai_plus" "$(js outcome "$R")|$(js plan_key "$R")"
+check "  the never-sent CV operation is closed; the AI one stays open; no bundle operation" "person_ai_plus" "$(p3open)"
+p3reset; p3op person_cv_languages 120 true; p3op person_ai_plus 1 false
+R="$(bundle)"
+check "reverse: CV older + POSSIBLY SENT, AI newer never sent: held on CV Languages" "held_expired|person_cv_languages" "$(js outcome "$R")|$(js plan_key "$R")"
+check "  the never-sent AI operation is closed; the CV one stays open; no bundle operation" "person_cv_languages" "$(p3open)"
+p3reset; p3op person_ai_plus 120 false; p3op person_cv_languages 1 false
+check "both never sent: both closed, the bundle opens" "opened|person_ai_cv_bundle" "$(js outcome "$(bundle)")|$(p3open)"
+p3reset; p3op person_ai_plus 120 true; p3op person_cv_languages 1 true
+check "both possibly sent: blocked, both kept, no bundle operation" "held_expired|person_ai_plus,person_cv_languages" "$(js outcome "$(bundle)")|$(p3open)"
+p3reset
 
 echo; echo "== 8. grants ==================================================================="
 for f in "record_payment_refund_v1(text,bigint,boolean,text,boolean,text,timestamptz)" \

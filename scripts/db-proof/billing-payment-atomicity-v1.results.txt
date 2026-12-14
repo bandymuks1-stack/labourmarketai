@@ -79,6 +79,14 @@
   PASS  a purchase still being paid (incomplete) refuses too                           subscription_exists
   PASS  two concurrent overlapping orders: exactly one opened                          conflict,opened
 
+== 7b. the bundle overlaps TWO parts: every conflict is re-checked ==============
+  PASS  AI Plus older + POSSIBLY SENT, CV newer never sent: the bundle is held on AI Plus held_expired|person_ai_plus
+  PASS    the never-sent CV operation is closed; the AI one stays open; no bundle operation person_ai_plus
+  PASS  reverse: CV older + POSSIBLY SENT, AI newer never sent: held on CV Languages   held_expired|person_cv_languages
+  PASS    the never-sent AI operation is closed; the CV one stays open; no bundle operation person_cv_languages
+  PASS  both never sent: both closed, the bundle opens                                 opened|person_ai_cv_bundle
+  PASS  both possibly sent: blocked, both kept, no bundle operation                    held_expired|person_ai_plus,person_cv_languages
+
 == 8. grants ===================================================================
   PASS  service_role / authenticated / anon may execute record_payment_refund_v1       true|false|false
   PASS  service_role / authenticated / anon may execute record_billing_sale_v1         true|false|false
@@ -94,4 +102,4 @@
   PASS    and restores the one-row-per-plan personal index                             f
   PASS  and the migration applies again cleanly                                        1
 
-RESULT: 72 passed, 0 failed
+RESULT: 78 passed, 0 failed
