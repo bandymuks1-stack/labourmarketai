@@ -111,7 +111,8 @@ export async function loadAgencyBusiness(): Promise<AgencyBusinessRead> {
 }
 
 /** The most offers one agency's pipeline counts read; above it, "unknown". */
-const OWN_OFFER_READ_LIMIT = 2000;
+/** Kept under the server's 1000-row cap (the read asks for one more). */
+const OWN_OFFER_READ_LIMIT = 999;
 
 /**
  * Which offers THIS agency made: `agency_candidate_offers` rows of this agency
