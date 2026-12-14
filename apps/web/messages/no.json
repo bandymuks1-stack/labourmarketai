@@ -7206,6 +7206,32 @@
       "invite": "Inviter en partner"
     }
   },
+  "companyMarketForYou": {
+    "title": "Markedet for Deres bedrift",
+    "lead": "Hva LabourMarket.ai bringer utenfra: åpne oppdrag fra andre organisasjoner som De kan påta Dem, og partnere som tilbyr tjenester. Hvert har ett neste steg.",
+    "orders": {
+      "heading": "Oppdrag De kan påta Dem",
+      "unreadable": "Åpne oppdrag kunne ikke leses akkurat nå.",
+      "empty": "Det er ingen åpne oppdrag fra verifiserte organisasjoner akkurat nå. Beskriv hva bedriften Deres tilbyr, slik at oppdragsgivere finner Dem.",
+      "summary": "{count, plural, =1 {1 åpent oppdrag De kan gi tilbud på.} other {# åpne oppdrag De kan gi tilbud på.}}",
+      "offered": "{count, plural, =1 {De har allerede gitt tilbud på 1.} other {De har allerede gitt tilbud på #.}}",
+      "people": "{count, plural, =1 {1 person} other {# personer}}",
+      "anyRole": "Arbeid i enhver rolle",
+      "offer": "Tilby vår bedrift",
+      "all": "Alle åpne oppdrag",
+      "publishOffer": "Beskriv hva vi tilbyr"
+    },
+    "partners": {
+      "heading": "Partnere som tilbyr tjenester",
+      "unreadable": "Tjenestetilbud kunne ikke leses akkurat nå.",
+      "empty": "Ingen partner har publisert en tjeneste ennå. Under forespørsler og tjenester ser De det når det skjer.",
+      "summary": "{count, plural, =1 {1 tjeneste tilbudt av en partner.} other {# tjenester tilbudt av partnere.}}",
+      "remote": "Fjernarbeid",
+      "anyPlace": "Sted ikke oppgitt",
+      "request": "Be om denne tjenesten",
+      "all": "Alle tjenester og forespørsler"
+    }
+  },
   "agencyBridge": {
     "deliveryAccepted": "[EN] Delivered — the client accepted the invitation and now confirms the connection on their Partners page."
   },

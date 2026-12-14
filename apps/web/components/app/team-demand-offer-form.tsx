@@ -39,6 +39,7 @@ export function TeamDemandOfferForm({
   memberCount,
   kind = "team",
   defaultOpen = false,
+  initialRequestId,
 }: {
   teamId: string;
   memberCount: number;
@@ -47,6 +48,10 @@ export function TeamDemandOfferForm({
   /** Opened and loaded at once — the conversation shows it because it was
    *  asked for ("Noriu pasiūlyti savo komandą"), not folded on a page. */
   defaultOpen?: boolean;
+  /** Opened on ONE need (the company home's "Offer our company" door). It is
+   *  only a preselection: kept when that need is in the list and not offered
+   *  yet, cleared otherwise — the offer itself is still the person's click. */
+  initialRequestId?: string;
 }) {
   const t = useTranslations("teamDemandOffer");
   const tStart = useTranslations("opportunities.urgency");
@@ -57,7 +62,7 @@ export function TeamDemandOfferForm({
   const uid = useId();
   const [pending, startTransition] = useTransition();
   const [data, setData] = useState<TeamOfferPanelData | null>(null);
-  const [requestId, setRequestId] = useState("");
+  const [requestId, setRequestId] = useState(initialRequestId ?? "");
   const [note, setNote] = useState("");
   const [terms, setTerms] = useState({ capacity: "", rateText: "", startDate: "", scopeText: "" });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -68,6 +73,14 @@ export function TeamDemandOfferForm({
       setData(await loadTeamOfferPanelAction({ teamId, kind }));
     });
   }
+
+  // A preselected need the list does not offer (gone, or already offered) is
+  // never kept: the select would show the placeholder while the id stayed.
+  useEffect(() => {
+    if (!initialRequestId || data === null) return;
+    const ok = data.status === "ok" && data.demands.some((d) => d.requestId === initialRequestId && d.openOfferId === null);
+    if (!ok) setRequestId((v) => (v === initialRequestId ? "" : v));
+  }, [data, initialRequestId]);
 
   useEffect(() => {
     if (defaultOpen) load();

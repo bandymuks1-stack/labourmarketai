@@ -2025,6 +2025,32 @@
       "invite": "Bjud in en partner"
     }
   },
+  "companyMarketForYou": {
+    "title": "Marknaden för ert företag",
+    "lead": "Vad LabourMarket.ai för in utifrån: öppna uppdrag från andra organisationer som ni kan ta, och partner som erbjuder tjänster. Varje har ett nästa steg.",
+    "orders": {
+      "heading": "Uppdrag ni kan ta",
+      "unreadable": "Öppna uppdrag kunde inte läsas just nu.",
+      "empty": "Det finns inga öppna uppdrag från verifierade organisationer just nu. Beskriv vad ert företag erbjuder, så att beställare hittar er.",
+      "summary": "{count, plural, =1 {1 öppet uppdrag ni kan lämna erbjudande på.} other {# öppna uppdrag ni kan lämna erbjudande på.}}",
+      "offered": "{count, plural, =1 {Ni har redan lämnat erbjudande på 1.} other {Ni har redan lämnat erbjudande på #.}}",
+      "people": "{count, plural, =1 {1 person} other {# personer}}",
+      "anyRole": "Arbete i vilken roll som helst",
+      "offer": "Erbjud vårt företag",
+      "all": "Alla öppna uppdrag",
+      "publishOffer": "Beskriv vad vi erbjuder"
+    },
+    "partners": {
+      "heading": "Partner som erbjuder tjänster",
+      "unreadable": "Tjänsteerbjudanden kunde inte läsas just nu.",
+      "empty": "Ingen partner har publicerat en tjänst ännu. Under förfrågningar och tjänster ser ni när det sker.",
+      "summary": "{count, plural, =1 {1 tjänst som erbjuds av en partner.} other {# tjänster som erbjuds av partner.}}",
+      "remote": "På distans",
+      "anyPlace": "Plats inte angiven",
+      "request": "Fråga efter denna tjänst",
+      "all": "Alla tjänster och förfrågningar"
+    }
+  },
   "demandReadback": {
     "notVerifiedYet": "Ditt företag är ännu inte verifierat, så de förfrågningar du skickar in här visas inte för arbetare förrän verifieringen är klar.",
     "notVerifiedHowTo": "Lägg till organisationsnummer och begär en granskning",

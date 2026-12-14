@@ -2025,6 +2025,32 @@
       "invite": "Pakviesti partnerį"
     }
   },
+  "companyMarketForYou": {
+    "title": "Rinka Jūsų įmonei",
+    "lead": "Ką LabourMarket.ai atneša iš išorės: kitų organizacijų atvirus užsakymus, kuriuos galite prisiimti, ir partnerius, siūlančius paslaugas. Prie kiekvieno – vienas kitas žingsnis.",
+    "orders": {
+      "heading": "Užsakymai, kuriuos galite prisiimti",
+      "unreadable": "Atvirų užsakymų šiuo metu nepavyko perskaityti.",
+      "empty": "Šiuo metu patvirtintos organizacijos atvirų užsakymų neturi. Aprašykite, ką siūlo Jūsų įmonė, kad poreikių savininkai Jus rastų.",
+      "summary": "{count, plural, one {# atviras užsakymas, kuriam galite pateikti pasiūlymą.} few {# atviri užsakymai, kuriems galite pateikti pasiūlymą.} other {# atvirų užsakymų, kuriems galite pateikti pasiūlymą.}}",
+      "offered": "{count, plural, one {Pasiūlymą jau pateikėte #.} few {Pasiūlymus jau pateikėte #.} other {Pasiūlymų jau pateikėte #.}}",
+      "people": "{count, plural, one {# žmogus} few {# žmonės} other {# žmonių}}",
+      "anyRole": "Bet kokios pareigos",
+      "offer": "Pasiūlyti mūsų įmonę",
+      "all": "Visi atviri užsakymai",
+      "publishOffer": "Aprašyti, ką siūlome"
+    },
+    "partners": {
+      "heading": "Partneriai, siūlantys paslaugas",
+      "unreadable": "Paslaugų pasiūlymų šiuo metu nepavyko perskaityti.",
+      "empty": "Kol kas nė vienas partneris nepaskelbė paslaugos. Peržiūrėkite užklausas ir paslaugas, kad pamatytumėte, kai atsiras.",
+      "summary": "{count, plural, one {# partnerio siūloma paslauga.} few {# partnerių siūlomos paslaugos.} other {# partnerių siūlomų paslaugų.}}",
+      "remote": "Nuotoliu",
+      "anyPlace": "Vieta nenurodyta",
+      "request": "Užklausti šios paslaugos",
+      "all": "Visos paslaugos ir užklausos"
+    }
+  },
   "demandReadback": {
     "notVerifiedYet": "Jūsų įmonė dar neverifikuota, todėl čia pateiktos užklausos darbuotojams nerodomos, kol verifikacija nebaigta.",
     "notVerifiedHowTo": "Pridėti registracijos kodą ir prašyti peržiūros",

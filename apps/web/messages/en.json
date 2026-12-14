@@ -2025,6 +2025,32 @@
       "invite": "Invite a partner"
     }
   },
+  "companyMarketForYou": {
+    "title": "The market for your company",
+    "lead": "What LabourMarket.ai brings in from outside: open orders from other organisations you could take, and partners who offer services. Each has one next step.",
+    "orders": {
+      "heading": "Orders you could take",
+      "unreadable": "Open orders could not be read right now.",
+      "empty": "No open orders from verified organisations right now. Describe what your company offers, so need owners can find you.",
+      "summary": "{count, plural, =1 {1 open order you could offer on.} other {# open orders you could offer on.}}",
+      "offered": "{count, plural, =1 {You have already offered on 1.} other {You have already offered on #.}}",
+      "people": "{count, plural, =1 {1 person} other {# people}}",
+      "anyRole": "Work of any role",
+      "offer": "Offer our company",
+      "all": "All open orders",
+      "publishOffer": "Describe what we offer"
+    },
+    "partners": {
+      "heading": "Partners offering services",
+      "unreadable": "Service offerings could not be read right now.",
+      "empty": "No partner has published a service yet. Browse requests and services to see when one does.",
+      "summary": "{count, plural, =1 {1 service offered by a partner.} other {# services offered by partners.}}",
+      "remote": "Remote",
+      "anyPlace": "Place not stated",
+      "request": "Request this service",
+      "all": "All services and requests"
+    }
+  },
   "demandReadback": {
     "notVerifiedYet": "Your company is not verified yet, so the inquiries you submit here are not shown to workers until verification is complete.",
     "notVerifiedHowTo": "Add your registration code and request a review",
