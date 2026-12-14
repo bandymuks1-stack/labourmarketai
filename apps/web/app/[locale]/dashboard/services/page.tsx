@@ -36,7 +36,7 @@ export default async function ServicesPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ need?: string | string[]; org?: string | string[]; board?: string | string[] }>;
+  searchParams?: Promise<{ need?: string | string[] }>;
 }) {
   const { locale } = await params;
   // `?need=` — the company home's "Offer our company" door: the offer form
