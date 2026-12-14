@@ -1333,6 +1333,7 @@ export default async function CompanyScoutingPage({
                             labels={interestAcknowledgementLabels(t)}
                           />
                           <ScoutingShortlistButtons
+                            key={`${h.workerId}:${h.shortlistStatus ?? "none"}`}
                             locale={locale}
                             requestId={result.demand.id}
                             workerId={h.workerId}
@@ -1887,6 +1888,7 @@ export default async function CompanyScoutingPage({
                 <>
                 {needOpen ? (
                 <ScoutingShortlistButtons
+                  key={`${c.workerId}:${c.shortlistStatus ?? "none"}`}
                   locale={locale}
                   requestId={result.demand.id}
                   workerId={c.workerId}

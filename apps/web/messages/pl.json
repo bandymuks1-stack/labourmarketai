@@ -9671,7 +9671,7 @@
     },
     "prepared": {
       "title": "Gotowe do Państwa krótkiej listy",
-      "body": "{count, plural, one {# osoba najlepiej pasuje do tej potrzeby i nie podjęli Państwo jeszcze decyzji w jej sprawie.} few {# osoby najlepiej pasują do tej potrzeby i nie podjęli Państwo jeszcze decyzji w ich sprawie.} many {# osób najlepiej pasuje do tej potrzeby i nie podjęli Państwo jeszcze decyzji w ich sprawie.} other {# osoby najlepiej pasuje do tej potrzeby i nie podjęli Państwo jeszcze decyzji w ich sprawie.}} Proszę zapisać je na krótkiej liście jednym krokiem.",
+      "body": "{count, plural, one {# osoba najlepiej pasuje do tej potrzeby i nie podjęli Państwo jeszcze decyzji w jej sprawie.} few {# osoby najlepiej pasują do tej potrzeby i nie podjęli Państwo jeszcze decyzji w ich sprawie.} many {# osób najlepiej pasuje do tej potrzeby i nie podjęli Państwo jeszcze decyzji w ich sprawie.} other {# osoby najlepiej pasują do tej potrzeby i nie podjęli Państwo jeszcze decyzji w ich sprawie.}} Proszę zapisać je na krótkiej liście jednym krokiem.",
       "confirm": "{count, plural, one {Zapisz # na krótkiej liście} few {Zapisz wszystkie # na krótkiej liście} many {Zapisz wszystkie # na krótkiej liście} other {Zapisz wszystkie # na krótkiej liście}}",
       "editable": "Każdą decyzję można zmienić na karcie kandydata poniżej.",
       "done": "{count, plural, one {# osoba zapisana na krótkiej liście.} few {# osoby zapisane na krótkiej liście.} many {# osób zapisanych na krótkiej liście.} other {# osoby zapisane na krótkiej liście.}}",

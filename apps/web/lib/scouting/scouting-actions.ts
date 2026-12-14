@@ -9,6 +9,7 @@ import {
 } from "@/lib/scouting/scouting";
 import {
   confirmablePicks,
+  PREPARED_SHORTLIST_MAX,
   prepareShortlist,
   type PreparedShortlistResult,
 } from "@/lib/scouting/prepared-shortlist";
@@ -56,10 +57,13 @@ export async function savePreparedShortlistAction(
   if (scout.kind !== "ok") return { kind: scout.kind === "not-found" ? "not-owner" : "error" };
   if (scout.demand.status === "closed") return { kind: "closed" };
 
+  // The page may show a facet-filtered list, so check the requested people
+  // against every eligible candidate, not only the unfiltered top five.
   const fresh = prepareShortlist(scout.candidates, {
+    max: Number.MAX_SAFE_INTEGER,
     shortlistUnreadable: (scout.statesUnreadable ?? []).includes("shortlist"),
   });
-  const toSave = confirmablePicks(workerIds, fresh);
+  const toSave = confirmablePicks(workerIds, fresh).slice(0, PREPARED_SHORTLIST_MAX);
   let saved = 0;
   let failed = 0;
   for (const workerId of toSave) {

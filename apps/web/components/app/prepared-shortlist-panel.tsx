@@ -100,8 +100,8 @@ export function PreparedShortlistPanel({
                 <span className="font-semibold">{r.name}</span>
                 {r.profession ? <span className="text-text-secondary">{r.profession}</span> : null}
                 <StatusChip variant="success">{r.fit}</StatusChip>
-                {r.reasons.map((reason) => (
-                  <span key={reason} className="text-meta text-text-muted">
+                {r.reasons.map((reason, i) => (
+                  <span key={i} className="text-meta text-text-muted">
                     {reason}
                   </span>
                 ))}
