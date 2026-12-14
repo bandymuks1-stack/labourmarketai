@@ -21522,6 +21522,23 @@
     "business": "Esu įgaliotas (-a) įpareigoti šią organizaciją, kuri perka kaip verslo klientas, ne kaip vartotojas.",
     "required": "Pažymėkite abu langelius, kad galėtumėte pereiti prie mokėjimo."
   },
+  "cvMarketReach": {
+    "title": "Kur ieškoma jūsų darbo",
+    "summary": "{count, plural, one {# atviras skelbimas} few {# atviri skelbimai} many {# atviro skelbimo} other {# atvirų skelbimų}} profesijai „{profession}“, {countries, plural, one {# šalyje} few {# šalyse} many {# šalies} other {# šalių}}.",
+    "none": "Šiuo metu profesijai „{profession}“ skelbimų nėra.",
+    "derived": "Profesijos nenurodėte, todėl naudojama ta, kurią rodo jūsų įrašytas darbas.",
+    "countriesTitle": "Šalys — atverkite ten esančius darbus",
+    "ads": "{count, plural, one {# skelbimas} few {# skelbimai} many {# skelbimo} other {# skelbimų}}",
+    "scopeAll": "Skaičiuota iš visų atvirų skelbimų.",
+    "scopeWindow": "Šalys ir įgūdžiai skaičiuoti iš {window} naujausių skelbimų.",
+    "provenTitle": "Jūsų įrodyti įgūdžiai, kurių ieško darbdaviai",
+    "onCvTitle": "Yra jūsų CV, bet dar nepatvirtinti darbu",
+    "notYetTitle": "Dažnai prašoma, bet dar nėra jūsų CV",
+    "askedIn": "{count, plural, one {# skelbime} few {# skelbimuose} many {# skelbimo} other {# skelbimų}}",
+    "allJobs": "Visi darbai: {profession}",
+    "openMap": "Atverti rinkos žemėlapį",
+    "source": "Iš viešų darbo skelbimų, importuotų į LabourMarket.ai. Tai ne visa darbo rinka."
+  },
   "agencyBusiness": {
     "title": "Jūsų agentūros veikla",
     "unknown": "Šiuo metu nepavyko nuskaityti. Prašome perkrauti puslapį.",

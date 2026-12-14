@@ -8824,6 +8824,23 @@
       "recipientLabel": "Tema e-posti aadress"
     }
   },
+  "cvMarketReach": {
+    "title": "Kus teie tööd otsitakse",
+    "summary": "{count, plural, one {# avatud kuulutus} other {# avatud kuulutust}} ametile „{profession}“ {countries, plural, one {# riigis} other {# riigis}}.",
+    "none": "Ametile „{profession}“ praegu kuulutusi ei ole.",
+    "derived": "Te ei ole ametit märkinud, seega kasutatakse seda, mida näitab teie salvestatud töö.",
+    "countriesTitle": "Riigid — avage sealsed tööd",
+    "ads": "{count, plural, one {# kuulutus} other {# kuulutust}}",
+    "scopeAll": "Loetud kõigist avatud kuulutustest.",
+    "scopeWindow": "Riigid ja oskused on loetud {window} uusimast kuulutusest.",
+    "provenTitle": "Teie tõendatud oskused, mida tööandjad küsivad",
+    "onCvTitle": "Teie CV-s, kuid veel kinnitatud tööga tõendamata",
+    "notYetTitle": "Sageli küsitud, kuid veel mitte teie CV-s",
+    "askedIn": "{count, plural, one {# kuulutuses} other {# kuulutuses}}",
+    "allJobs": "Kõik tööd: {profession}",
+    "openMap": "Ava turukaart",
+    "source": "LabourMarket.ai-sse imporditud avalikest töökuulutustest. See ei ole kogu tööturg."
+  },
   "agencyBusiness": {
     "title": "Teie agentuuri tegevus",
     "unknown": "Seda ei õnnestunud praegu lugeda. Palun laadige leht uuesti.",

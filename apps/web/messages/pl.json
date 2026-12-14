@@ -21522,6 +21522,23 @@
     "business": "Jestem upoważniony(-a) do zaciągania zobowiązań w imieniu tej organizacji, która kupuje jako przedsiębiorca, nie jako konsument.",
     "required": "Aby przejść do płatności, należy zaznaczyć oba pola."
   },
+  "cvMarketReach": {
+    "title": "Gdzie jest popyt na tę pracę",
+    "summary": "{count, plural, one {# otwarte ogłoszenie} few {# otwarte ogłoszenia} many {# otwartych ogłoszeń} other {# otwartego ogłoszenia}} dla zawodu {profession} w {countries, plural, one {# kraju} few {# krajach} many {# krajach} other {# kraju}}.",
+    "none": "Obecnie nie ma ogłoszeń dla zawodu {profession}.",
+    "derived": "Nie podano zawodu, więc użyto tego, który wynika z zapisanej pracy.",
+    "countriesTitle": "Kraje — otwórz tamtejsze oferty",
+    "ads": "{count, plural, one {# ogłoszenie} few {# ogłoszenia} many {# ogłoszeń} other {# ogłoszenia}}",
+    "scopeAll": "Policzono ze wszystkich otwartych ogłoszeń.",
+    "scopeWindow": "Kraje i umiejętności policzono z {window} najnowszych ogłoszeń.",
+    "provenTitle": "Potwierdzone umiejętności z CV, o które pytają pracodawcy",
+    "onCvTitle": "W CV, jeszcze niepotwierdzone pracą",
+    "notYetTitle": "Często wymagane, jeszcze nie w CV",
+    "askedIn": "{count, plural, one {w # ogłoszeniu} few {w # ogłoszeniach} many {w # ogłoszeniach} other {w # ogłoszenia}}",
+    "allJobs": "Wszystkie oferty: {profession}",
+    "openMap": "Otwórz mapę rynku",
+    "source": "Z publicznych ogłoszeń o pracę zaimportowanych do LabourMarket.ai. To nie cały rynek pracy."
+  },
   "agencyBusiness": {
     "title": "Działalność agencji",
     "unknown": "Nie udało się tego teraz odczytać. Proszę odświeżyć stronę.",

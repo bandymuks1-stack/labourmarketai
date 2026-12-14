@@ -20892,6 +20892,23 @@
     },
     "wrongAccount": "Linket er oprettet til en anden e-mailadresse. Log ind med den adresse, du gav organisationen."
   },
+  "cvMarketReach": {
+    "title": "Hvor der efterspørges dit arbejde",
+    "summary": "{count, plural, one {# åbent jobopslag} other {# åbne jobopslag}} for {profession} i {countries, plural, one {# land} other {# lande}}.",
+    "none": "Der er ingen opslag for {profession} lige nu.",
+    "derived": "Du har ikke angivet et fag, så her bruges det, dit registrerede arbejde viser.",
+    "countriesTitle": "Lande — åbn jobbene der",
+    "ads": "{count, plural, one {# opslag} other {# opslag}}",
+    "scopeAll": "Talt over alle åbne opslag.",
+    "scopeWindow": "Lande og færdigheder talt over de {window} nyeste opslag.",
+    "provenTitle": "Dine dokumenterede færdigheder, som arbejdsgivere efterspørger",
+    "onCvTitle": "På dit CV, endnu ikke bekræftet af arbejde",
+    "notYetTitle": "Ofte efterspurgt, endnu ikke på dit CV",
+    "askedIn": "{count, plural, one {i # opslag} other {i # opslag}}",
+    "allJobs": "Alle job: {profession}",
+    "openMap": "Åbn markedskortet",
+    "source": "Fra offentlige jobopslag importeret til LabourMarket.ai. Ikke hele arbejdsmarkedet."
+  },
   "agencyBusiness": {
     "title": "Bureauets forretning",
     "unknown": "Dette kunne ikke læses lige nu. Genindlæs venligst siden.",

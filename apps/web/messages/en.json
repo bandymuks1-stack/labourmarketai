@@ -21522,6 +21522,23 @@
     "business": "I am authorised to bind this organisation, which buys as a business, not as a consumer.",
     "required": "Tick both boxes to continue to payment."
   },
+  "cvMarketReach": {
+    "title": "Where your work is asked for",
+    "summary": "{count, plural, one {# open job ad} other {# open job ads}} for {profession} in {countries, plural, one {# country} other {# countries}}.",
+    "none": "Nothing is advertised for {profession} right now.",
+    "derived": "You have not stated a profession, so this uses the one your recorded work shows.",
+    "countriesTitle": "Countries — open the jobs there",
+    "ads": "{count, plural, one {# ad} other {# ads}}",
+    "scopeAll": "Counted over every open ad.",
+    "scopeWindow": "Countries and skills counted over the {window} newest ads.",
+    "provenTitle": "Your proven skills that employers ask for",
+    "onCvTitle": "On your CV, not yet backed by confirmed work",
+    "notYetTitle": "Often asked for, not on your CV yet",
+    "askedIn": "{count, plural, one {in # ad} other {in # ads}}",
+    "allJobs": "All {profession} jobs",
+    "openMap": "Open the market map",
+    "source": "From public job ads imported into LabourMarket.ai. Not the whole labour market."
+  },
   "agencyBusiness": {
     "title": "Your agency's business",
     "unknown": "This could not be read right now. Please reload the page.",
