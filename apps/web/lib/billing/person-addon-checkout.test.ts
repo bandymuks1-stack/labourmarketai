@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   retrievePrice: vi.fn(), createCheckoutSession: vi.fn(), admit: vi.fn(), open: vi.fn(),
-  failed: vi.fn(), attach: vi.fn(), record: vi.fn(), customer: vi.fn(), resume: vi.fn(), expire: vi.fn(),
+  failed: vi.fn(), attach: vi.fn(), record: vi.fn(), customer: vi.fn(), resume: vi.fn(), expire: vi.fn(), sending: vi.fn(), releaseUnsent: vi.fn(),
 }));
 vi.mock("@/lib/billing/provider", () => ({
   getBillingProvider: async () => ({
@@ -18,6 +18,7 @@ vi.mock("@/lib/billing/checkout-operations-store", () => ({
   openPersonAddOnCheckoutOperation: m.open,
   markCheckoutOperationFailed: m.failed, attachProviderSession: m.attach,
   expireCheckoutOperationBySession: m.expire,
+  markCheckoutOperationSending: m.sending, releaseUnsentCheckoutOperation: m.releaseUnsent,
 }));
 vi.mock("@/lib/billing/paid-terms-store", () => ({ recordPaidTermsAcceptance: m.record }));
 vi.mock("@/lib/billing/customer-store", () => ({ ensureSubjectBillingCustomer: m.customer }));
@@ -45,6 +46,8 @@ beforeEach(() => {
   m.record.mockResolvedValue({ kind: "recorded", id: "t" });
   m.customer.mockResolvedValue({ ok: true, customerId: "cus_person" });
   m.createCheckoutSession.mockResolvedValue({ ok: true, url: "https://checkout.stripe.com/c/x", sessionId: "cs_1", testMode: true });
+  m.sending.mockResolvedValue(true);
+  m.releaseUnsent.mockResolvedValue(undefined);
 });
 
 const nothingWritten = () => {
@@ -125,10 +128,27 @@ describe("startPersonAddOnCheckout", () => {
   it.each([
     ["terms record", () => m.record.mockResolvedValue({ kind: "error", reason: "x" }), "terms_acceptance_unavailable"],
     ["own customer", () => m.customer.mockResolvedValue({ ok: false, reason: "customer_store_error" }), "checkout_unavailable"],
-  ])("no %s: no session is created and the operation is NOT released (a concurrent reuse may hold its URL)", async (_n, arrange, reason) => {
+  ])("no %s: never sent to Stripe, so released at once (conditionally: only if still unstamped)", async (_n, arrange, reason) => {
     arrange();
     expect(await start()).toMatchObject({ ok: false, status: 503, reason });
+    expect(m.releaseUnsent).toHaveBeenCalledWith("op-1", expect.any(String));
+    expect(m.sending).not.toHaveBeenCalled();
     expect(m.failed).not.toHaveBeenCalled();
+    expect(m.createCheckoutSession).not.toHaveBeenCalled();
+  });
+
+  it("the request is stamped 'possibly sent' BEFORE the Stripe call", async () => {
+    const order: string[] = [];
+    m.sending.mockImplementation(async () => { order.push("stamp"); return true; });
+    m.createCheckoutSession.mockImplementation(async () => { order.push("stripe"); return { ok: true, url: "https://x", sessionId: "cs_1" }; });
+    expect(await start()).toMatchObject({ ok: true });
+    expect(order).toEqual(["stamp", "stripe"]);
+    expect(m.sending).toHaveBeenCalledWith("op-1");
+  });
+
+  it("released meanwhile by another request (stamp refused): no Stripe call on it", async () => {
+    m.sending.mockResolvedValue(false);
+    expect(await start()).toMatchObject({ ok: false, status: 503, reason: "checkout_unavailable" });
     expect(m.createCheckoutSession).not.toHaveBeenCalled();
   });
 
@@ -136,6 +156,7 @@ describe("startPersonAddOnCheckout", () => {
     m.createCheckoutSession.mockResolvedValue({ ok: false, reason: "provider_unavailable" });
     expect(await start()).toMatchObject({ ok: false, status: 400 });
     expect(m.failed).not.toHaveBeenCalled();
+    expect(m.releaseUnsent).not.toHaveBeenCalled();
   });
 
   it("A fails after B got the URL: C reuses the SAME operation and idempotency key (never a second session)", async () => {
@@ -163,7 +184,7 @@ describe("startPersonAddOnCheckout", () => {
     ["terms record", () => m.record.mockResolvedValue({ kind: "error", reason: "x" })],
     ["own customer", () => m.customer.mockResolvedValue({ ok: false, reason: "x" })],
     ["session", () => m.createCheckoutSession.mockResolvedValue({ ok: false, reason: "x" })],
-  ])("a REUSED operation is never closed (no %s): its session may still be paid", async (_n, arrange) => {
+  ])("a REUSED operation is never closed unconditionally (no %s): only the never-sent release may apply", async (_n, arrange) => {
     const operation = { id: "op-1", idempotencyKey: "k", expiresAt: "2026-12-10T10:45:00.000Z" };
     m.open.mockResolvedValue({ kind: "reused", operation });
     arrange();

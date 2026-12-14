@@ -1,5 +1,6 @@
 -- @human-gate-approved — acknowledgement ONLY that this is an intentional RED
--- change (a new billing table with GRANT/REVOKE, two BEFORE triggers on
+-- change (a new billing table with GRANT/REVOKE, a new column on
+-- billing_checkout_operations, two BEFORE triggers on
 -- billing_subscriptions, three SQL functions that write billing rows, a unique
 -- index on billing_sale_records, a narrowed personal unique index). It is NOT the owner's approval: draft PR +
 -- needs-human-gate; the owner approves and applies. Apply ONLY via Supabase MCP
@@ -114,6 +115,17 @@ begin
     raise exception '20261209210000 expected before this migration';
   end if;
 end $$;
+
+-- ── 0. Checkout operation: "possibly sent to Stripe" ─────────────────────
+-- Stamped (once) right BEFORE the session request leaves. An operation
+-- without a session id and without this stamp was provably never sent: it can
+-- be released at once. One with the stamp may have a session at Stripe and is
+-- kept until Stripe proves it unpaid.
+alter table public.billing_checkout_operations
+  add column if not exists provider_request_started_at timestamptz;
+comment on column public.billing_checkout_operations.provider_request_started_at is
+  'When the Checkout Session request was first sent to the provider (review of #4053). '
+  'NULL and no provider_session_id = never sent, safe to release.';
 
 -- ── 1. Refund state per payment intent ────────────────────────────────────
 create table if not exists public.billing_payment_refunds (
@@ -518,9 +530,17 @@ begin
     if v_other.expires_at > now() or v_other.status <> 'open' then
       return jsonb_build_object('outcome', 'conflict', 'plan_key', v_other.plan_key);
     end if;
-    -- Past its window, payment state unknown: kept and blocking. The caller
-    -- asks Stripe and closes it only on Stripe's proof that it is unpaid.
-    return jsonb_build_object('outcome', 'held_expired', 'operation', to_jsonb(v_other));
+    if v_other.provider_session_id is null and v_other.provider_request_started_at is null then
+      -- Past its window and provably never sent to Stripe: nothing can be
+      -- paid on it. Closed here, under the lock.
+      update public.billing_checkout_operations
+         set status = 'expired', updated_at = now()
+       where id = v_other.id and status = 'open';
+    else
+      -- Past its window, payment state unknown: kept and blocking. The caller
+      -- asks Stripe and closes it only on Stripe's proof that it is unpaid.
+      return jsonb_build_object('outcome', 'held_expired', 'operation', to_jsonb(v_other));
+    end if;
   end if;
 
   if v_held_id is not null then
@@ -547,8 +567,14 @@ begin
     -- its completion webhook can be late. It is NEVER released here, on the
     -- clock: the caller asks Stripe (by its session id) and closes it only
     -- when Stripe says the session expired. Without a session id there is no
-    -- proof either way: it stays blocking (ambiguous = kept).
-    return jsonb_build_object('outcome', 'held_expired', 'operation', to_jsonb(v_held));
+    -- proof either way: it stays blocking (ambiguous = kept) — unless it was
+    -- provably never sent (no session id, no request stamp).
+    if v_held.provider_session_id is not null or v_held.provider_request_started_at is not null then
+      return jsonb_build_object('outcome', 'held_expired', 'operation', to_jsonb(v_held));
+    end if;
+    update public.billing_checkout_operations
+       set status = 'expired', updated_at = now()
+     where id = v_held.id and status = 'open';
   end if;
 
   insert into public.billing_checkout_operations
@@ -584,4 +610,5 @@ commit;
 --   drop function if exists public.billing_one_time_refund_guard_v1();
 --   drop function if exists public.record_payment_refund_v1(text, bigint, boolean, text, boolean, text, timestamptz);
 --   drop table if exists public.billing_payment_refunds;
+--   alter table public.billing_checkout_operations drop column if exists provider_request_started_at;
 -- ════════════════════════════════════════════════════════════════════════

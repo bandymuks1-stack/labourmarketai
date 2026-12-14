@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Review of #4053 — static guard over 20261214120000 (no database). The real
- * PostgreSQL proof is scripts/db-proof/billing-payment-atomicity-v1.sh (68
+ * PostgreSQL proof is scripts/db-proof/billing-payment-atomicity-v1.sh (72
  * checks: both refund orders, replay, partial, subscription-invoice refund,
  * TEST/LIVE separation, concurrency, one sale per payment, chronological OSS,
  * atomic checkout open, grants, rollback). This pins the shape that proof ran.
@@ -52,7 +52,10 @@ describe("migration 20261214120000 — billing payment atomicity", () => {
   it("one-time rows never move backwards at the write (pending < live < ended), before the refund guard", () => {
     const f = fn("billing_one_time_status_order_v1");
     expect(f).toMatch(/if v_new < v_old then\s+return old;/);
-    expect(code).toMatch(/create trigger trg_billing_one_time_order\s+before update on public\.billing_subscriptions\s+for each row\s+when \(old\.kind = 'one_time'\)/);
+    // The SAME purchase only (same provider id): a re-keyed row is a new purchase.
+    expect(code).toMatch(/create trigger trg_billing_one_time_order\s+before update on public\.billing_subscriptions\s+for each row\s+when \(old\.kind = 'one_time'\s+and old\.provider_subscription_id is not distinct from new\.provider_subscription_id\)/);
+    // A new purchase after an ended one-time row gets its own row.
+    expect(code).toMatch(/create unique index billing_subscriptions_personal_plan_uniq\s+on public\.billing_subscriptions \(owner_id, plan_key, provider\)\s+where origin_organization_id is null\s+and not \(kind = 'one_time' and status in \('cancelled', 'expired'\)\);/);
     // Fires before trg_billing_one_time_refund_guard (PostgreSQL orders BEFORE triggers by name).
     expect("trg_billing_one_time_order" < "trg_billing_one_time_refund_guard").toBe(true);
     const down = readFileSync(join(ROOT, "rollbacks", `${NAME}.down.sql`), "utf8");
@@ -76,12 +79,19 @@ describe("migration 20261214120000 — billing payment atomicity", () => {
     expect(f).toMatch(/'subscription_exists'/);
     // ONE statement (one snapshot) reads the purchase AND the open operations,
     // and a purchase still being paid blocks as well as a live one.
-    expect(f).toMatch(/into v_sub, v_other, v_held_id;/);
+    expect(f).toMatch(/into v_sub, v_other_id, v_held_id;/);
+    // EVERY open overlapping operation is read, past its window or not.
+    expect(f).not.toMatch(/o\.expires_at > now\(\)\s+and o\.plan_key <> p_plan_key/);
     expect(f).toMatch(/b\.status in \('trialing', 'active', 'past_due', 'incomplete', 'unpaid'\)/);
     expect(f).toMatch(/'operation_changed'/);
     // A local expires_at never releases an operation whose session may be paid.
     expect(f).toMatch(/'held_expired'/);
-    expect(f).toMatch(/v_held\.provider_session_id is not null\s+or v_held\.expires_at > now\(\) - interval '24 hours'/);
+    // No release on the clock: only a provably never-sent operation (no
+    // session id, no request stamp) is closed here; every other one is kept.
+    expect(f).not.toMatch(/interval '24 hours'/);
+    expect(f).toMatch(/if v_held\.provider_session_id is not null or v_held\.provider_request_started_at is not null then\s+return jsonb_build_object\('outcome', 'held_expired'/);
+    expect(f).toMatch(/if v_other\.provider_session_id is null and v_other\.provider_request_started_at is null then/);
+    expect(code).toMatch(/add column if not exists provider_request_started_at timestamptz;/);
     expect(f).toMatch(/v_held\.test_mode is distinct from coalesce\(p_test_mode, true\)/);
     expect(f).toMatch(/v_held\.provider_price_id is distinct from p_price_id/);
   });

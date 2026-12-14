@@ -394,7 +394,10 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
       : heldQuery.eq("owner_id", ownerId).is("origin_organization_id", null);
     // Review of #4053 (20261214120000): an ENDED one-time row is outside the
     // personal unique index (a new purchase gets its own row), so it is never
-    // the row this conflict is about and is never superseded.
+    // the row this conflict is about and is never superseded. The index's own
+    // predicate is applied IN THE DATABASE, before the limit: any number of
+    // old ended rows can never hide the one row that collides.
+    heldQuery = heldQuery.or("kind.neq.one_time,status.not.in.(cancelled,expired)");
     let { data: heldRows, error: heldErr } = await heldQuery.limit(20);
     if (heldErr?.code === UNDEFINED_COLUMN) {
       ({ data: heldRows, error: heldErr } = await sb

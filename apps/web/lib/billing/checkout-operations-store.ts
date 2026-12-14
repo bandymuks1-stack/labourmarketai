@@ -275,6 +275,40 @@ export async function markCheckoutOperationFailed(operationId: string, reason: s
 
 export type OperationBookkeepingResult = "ok" | "needs-migration" | "error";
 
+/**
+ * Review of #4053 — stamp a person add-on operation as POSSIBLY SENT, right
+ * before the Checkout Session request leaves (20261214120000,
+ * provider_request_started_at). Conditional on the operation still being
+ * open: a request that loses that race (the operation was released as never
+ * sent) gets false and must NOT call Stripe.
+ */
+export async function markCheckoutOperationSending(operationId: string): Promise<boolean> {
+  const now = new Date().toISOString();
+  const { data, error } = await admin()
+    .from("billing_checkout_operations")
+    .update({ provider_request_started_at: now, updated_at: now })
+    .eq("id", operationId)
+    .eq("status", "open")
+    .select("id");
+  if (error) return false;
+  return Array.isArray(data) && data.length === 1;
+}
+
+/**
+ * Review of #4053 — release an operation that was provably NEVER sent to
+ * Stripe (no session id, no request stamp), in ONE conditional statement: if
+ * a concurrent request has stamped it meanwhile, nothing is released.
+ */
+export async function releaseUnsentCheckoutOperation(operationId: string, reason: string): Promise<void> {
+  await admin()
+    .from("billing_checkout_operations")
+    .update({ status: "failed", failure_reason: reason.slice(0, 200), updated_at: new Date().toISOString() })
+    .eq("id", operationId)
+    .eq("status", "open")
+    .is("provider_session_id", null)
+    .is("provider_request_started_at", null);
+}
+
 /** Webhook checkout.session.completed → the operation is complete (idempotent). */
 export async function completeCheckoutOperationBySession(input: {
   sessionId: string;

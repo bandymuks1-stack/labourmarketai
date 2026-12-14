@@ -249,6 +249,20 @@ function fakeQuery(table: string) {
     },
     eq(c: string, v: unknown) { filters.push((r) => r[c] === v); return q; },
     neq(c: string, v: unknown) { filters.push((r) => r[c] !== v); return q; },
+    // PostgREST `or`: the subset the store uses ("col.neq.v" / "col.not.in.(a,b)").
+    or(expr: string) {
+      const parts = expr.match(/[^,(]+(?:\([^)]*\))?/g) ?? [];
+      const tests = parts.map((p) => {
+        const m = p.match(/^(\w+)\.(neq|not\.in)\.(.*)$/);
+        if (!m) throw new Error(`fake or(): unsupported ${p}`);
+        const [, col, opr, val] = m;
+        if (opr === "neq") return (r: Row) => r[col] !== val;
+        const set = val.replace(/^\(|\)$/g, "").split(",");
+        return (r: Row) => !set.includes(String(r[col]));
+      });
+      filters.push((r) => tests.some((t) => t(r)));
+      return q;
+    },
     is(c: string, v: unknown) { filters.push((r) => (v === null ? r[c] == null : r[c] === v)); return q; },
     in(c: string, vs: unknown[]) { filters.push((r) => vs.includes(r[c])); return q; },
     lt(c: string, v: string) { filters.push((r) => String(r[c]) < v); return q; },

@@ -61,6 +61,8 @@ vi.mock("@/lib/billing/checkout-operations-store", () => ({
   attachProviderSession: vi.fn(),
   markCheckoutOperationFailed: vi.fn(),
   expireCheckoutOperationBySession: vi.fn(),
+  markCheckoutOperationSending: vi.fn(async () => true),
+  releaseUnsentCheckoutOperation: vi.fn(),
 }));
 
 import { resolveBillingSubject } from "@/lib/billing/billing-subject";

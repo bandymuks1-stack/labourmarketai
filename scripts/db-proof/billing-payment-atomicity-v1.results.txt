@@ -41,6 +41,7 @@
   PASS    the old row keeps its history (session, payment, cancelled)                  cancelled|cs_pi_M_true|2
   PASS    a second LIVE row of the same add-on is still refused (one active purchase rule) DENIED
   PASS  the order rule binds the SAME purchase only: a re-keyed row (new provider id) may go live active
+  PASS  25 ended rows + the live one: the predicate-first lookup (limit 20) finds exactly the live row 1|onetime_cs_pi_M2
 
 == 5. one sale record per payment intent =======================================
   PASS  session first: recorded                                                        ok
@@ -68,9 +69,12 @@
   PASS  the same key for ANOTHER price is never reused                                 conflict
   PASS    still exactly one open operation for the person                              1
   PASS  past its local window WITH a session: held (the caller asks Stripe), never released held_expired|open
-  PASS  past its window WITHOUT a session (no Stripe proof possible): kept, even days later held_expired|1
+  PASS  past its window, POSSIBLY SENT but no session id (no Stripe proof possible): kept, even days later held_expired|1
   PASS    and it blocks the OTHER tariff too (an overlapping operation past its window) held_expired|person_ai_plus
+  PASS  the conditional never-sent release leaves a STAMPED operation open             1
   PASS  once closed on Stripe's proof, a fresh one opens                               opened
+  PASS  past its window and NEVER SENT (no session, no stamp): closed at once, a fresh one opens opened|1
+  PASS    a never-sent overlapping operation past its window does not block the other tariff opened
   PASS  a purchase that completed meanwhile (the bundle) refuses under the lock        subscription_exists
   PASS  a purchase still being paid (incomplete) refuses too                           subscription_exists
   PASS  two concurrent overlapping orders: exactly one opened                          conflict,opened
@@ -90,4 +94,4 @@
   PASS    and restores the one-row-per-plan personal index                             f
   PASS  and the migration applies again cleanly                                        1
 
-RESULT: 68 passed, 0 failed
+RESULT: 72 passed, 0 failed

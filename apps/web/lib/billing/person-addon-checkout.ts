@@ -6,7 +6,9 @@ import { expiresAtUnixFromIso, type BillingScope } from "@/lib/billing/checkout-
 import {
   attachProviderSession,
   expireCheckoutOperationBySession,
+  markCheckoutOperationSending,
   openPersonAddOnCheckoutOperation,
+  releaseUnsentCheckoutOperation,
 } from "@/lib/billing/checkout-operations-store";
 import {
   CONSUMER_TERMS,
@@ -132,13 +134,14 @@ export async function startPersonAddOnCheckout(input: {
   if (opened.kind === "conflict") return refuse(409, "checkout_open_for_other_plan");
   if (opened.kind !== "opened" && opened.kind !== "reused") return refuse(503, "checkout_unavailable");
   const { operation } = opened;
-  // No failure below ever releases the operation (review of #4053). A
-  // concurrent request may have REUSED it and already handed out its session
-  // URL, and a session call that failed may still have created the session
-  // at Stripe: releasing it would let the next click open a SECOND payable
-  // session. The operation stays open (recoverable): the next click reuses
-  // it with the SAME idempotency key, so Stripe answers with the same
-  // session, and it expires on its own at expires_at.
+  // Review of #4053. A failure BEFORE the Stripe request releases the
+  // operation only if it was provably never sent: one conditional statement
+  // (no session id, no request stamp), so a concurrent request that already
+  // stamped it keeps it. Once stamped (right before the request), nothing
+  // releases it: the session may exist at Stripe, a concurrent reuser may
+  // hold its URL. It stays open (recoverable): the next click reuses it with
+  // the SAME idempotency key, and Stripe answers with the same session.
+  const releaseUnsent = (reason: string) => releaseUnsentCheckoutOperation(operation.id, reason);
 
   // The evidence: which terms, and the express request to start at once.
   const recorded = await recordPaidTermsAcceptance({
@@ -153,6 +156,7 @@ export async function startPersonAddOnCheckout(input: {
     consumerTerms: verdict.terms,
   });
   if (recorded.kind !== "recorded") {
+    await releaseUnsent("terms_acceptance_unavailable");
     return refuse(503, "terms_acceptance_unavailable");
   }
 
@@ -160,8 +164,13 @@ export async function startPersonAddOnCheckout(input: {
   // plan may sit on. Without it there is no order (fail closed).
   const customer = await ensureSubjectBillingCustomer({ subject: scope, payer: user, testMode });
   if (!customer.ok) {
+    await releaseUnsent("customer_unavailable");
     return refuse(503, "checkout_unavailable");
   }
+
+  // "Possibly sent" from here on. If the operation was released meanwhile
+  // (never sent, by another request), no session is requested on it.
+  if (!(await markCheckoutOperationSending(operation.id))) return refuse(503, "checkout_unavailable");
 
   const shape = personAddOnCheckoutShape(addOn);
   const session = await provider.createCheckoutSession({

@@ -44,4 +44,5 @@ drop trigger if exists trg_billing_one_time_refund_guard on public.billing_subsc
 drop function if exists public.billing_one_time_refund_guard_v1();
 drop function if exists public.record_payment_refund_v1(text, bigint, boolean, text, boolean, text, timestamptz);
 drop table if exists public.billing_payment_refunds;
+alter table public.billing_checkout_operations drop column if exists provider_request_started_at;
 commit;

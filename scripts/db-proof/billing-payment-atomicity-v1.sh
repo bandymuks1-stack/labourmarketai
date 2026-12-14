@@ -141,6 +141,12 @@ check "  a second LIVE row of the same add-on is still refused (one active purch
 check "the order rule binds the SAME purchase only: a re-keyed row (new provider id) may go live" "active" \
   "$(svc "insert into billing_subscriptions (owner_id, plan_key, provider_subscription_id, status, test_mode, kind, provider_checkout_session_id, provider_payment_intent_id, cancel_at_period_end) values ('$P2','person_once_n','onetime_cs_pi_N','expired',true,'one_time','cs_pi_N','pi_N',true);" >/dev/null; svc "update billing_subscriptions set provider_subscription_id='onetime_cs_pi_N2', provider_checkout_session_id='cs_pi_N2', provider_payment_intent_id='pi_N2', status='active' where provider_subscription_id='onetime_cs_pi_N' returning status;")"
 
+# Many ended rows never hide the colliding one: the index predicate in the query, before the limit.
+for i in $(seq 1 25); do $PSQL -c "insert into billing_subscriptions (owner_id, plan_key, provider_subscription_id, status, test_mode, kind, provider_checkout_session_id) values ('$P2','person_once_m','onetime_cs_old_$i','cancelled',true,'one_time','cs_old_$i')" >/dev/null; done
+check "25 ended rows + the live one: the predicate-first lookup (limit 20) finds exactly the live row" "1|onetime_cs_pi_M2" \
+  "$(su "select count(*)||'|'||max(provider_subscription_id) from (select provider_subscription_id from billing_subscriptions where provider='stripe' and plan_key='person_once_m' and owner_id='$P2' and origin_organization_id is null and (kind <> 'one_time' or status not in ('cancelled','expired')) limit 20) h")"
+$PSQL -c "delete from billing_subscriptions where provider_subscription_id like 'onetime_cs_old_%'" >/dev/null
+
 echo; echo "== 5. one sale record per payment intent ======================================="
 sale() { # object_kind object_id pi country net vat_treatment vat_consumer test_mode sold_at candidate threshold
   svc "select record_billing_sale_v1(jsonb_build_object(
@@ -197,14 +203,26 @@ $PSQL -c "update billing_checkout_operations set expires_at = now() - interval '
 check "past its local window WITH a session: held (the caller asks Stripe), never released" "held_expired|open" \
   "$(js outcome "$(open_op person_ai_plus "$K" "$PK" price_m true 11111111-0000-4000-8000-00000000000a)")|$(su "select status from billing_checkout_operations where provider_session_id='cs_held'")"
 $PSQL -c "update billing_checkout_operations set provider_session_id = null where provider_session_id='cs_held'" >/dev/null
-$PSQL -c "update billing_checkout_operations set expires_at = now() - interval '30 days' where scope_key='profile:$P1' and status='open'" >/dev/null
-check "past its window WITHOUT a session (no Stripe proof possible): kept, even days later" "held_expired|1" \
+$PSQL -c "update billing_checkout_operations set expires_at = now() - interval '30 days', provider_request_started_at = now() - interval '30 days' where scope_key='profile:$P1' and status='open'" >/dev/null
+check "past its window, POSSIBLY SENT but no session id (no Stripe proof possible): kept, even days later" "held_expired|1" \
   "$(js outcome "$(open_op person_ai_plus "$K" "$PK" price_m true 11111111-0000-4000-8000-00000000000b)")|$(su "select count(*) from billing_checkout_operations where scope_key='profile:$P1' and status='open'")"
 check "  and it blocks the OTHER tariff too (an overlapping operation past its window)" "held_expired|person_ai_plus" \
   "$(R="$(open_op person_ai_plus:year "array['person_ai_plus','person_ai_cv_bundle','person_ai_cv_bundle:year']" "$PK" price_y true 11111111-0000-4000-8000-00000000000c)"; echo "$(js outcome "$R")|$(js plan_key "$R")")"
+# The never-sent release (releaseUnsentCheckoutOperation) is conditional: a stamped one is never released.
+$PSQL -c "update billing_checkout_operations set status='failed' where scope_key='profile:$P1' and status='open' and provider_session_id is null and provider_request_started_at is null" >/dev/null
+check "the conditional never-sent release leaves a STAMPED operation open" "1" "$(su "select count(*) from billing_checkout_operations where scope_key='profile:$P1' and status='open'")"
 # Stripe said expired: the caller closes it by its session (expireCheckoutOperationBySession), then opens.
 $PSQL -c "update billing_checkout_operations set status='expired' where scope_key='profile:$P1' and status='open'" >/dev/null
 check "once closed on Stripe's proof, a fresh one opens" "opened" "$(js outcome "$(open_op person_ai_plus "$K" "$PK" price_m true 11111111-0000-4000-8000-000000000006)")"
+# Never sent (terms/customer failed before the stamp), past its window: released at once, own key...
+$PSQL -c "update billing_checkout_operations set expires_at = now() - interval '1 minute' where scope_key='profile:$P1' and status='open'" >/dev/null
+check "past its window and NEVER SENT (no session, no stamp): closed at once, a fresh one opens" "opened|1" \
+  "$(js outcome "$(open_op person_ai_plus "$K" "$PK" price_m true 11111111-0000-4000-8000-00000000000d)")|$(su "select count(*) from billing_checkout_operations where scope_key='profile:$P1' and status='open'")"
+# ...and as the OTHER tariff's blocker.
+$PSQL -c "update billing_checkout_operations set expires_at = now() - interval '1 minute' where scope_key='profile:$P1' and status='open'" >/dev/null
+check "  a never-sent overlapping operation past its window does not block the other tariff" "opened" \
+  "$(js outcome "$(open_op person_ai_plus:year "array['person_ai_plus','person_ai_cv_bundle','person_ai_cv_bundle:year']" "$PK" price_y true 11111111-0000-4000-8000-00000000000e)")"
+$PSQL -c "update billing_checkout_operations set status='expired' where scope_key='profile:$P1' and status='open'" >/dev/null
 svc "insert into billing_subscriptions (owner_id, plan_key, provider_subscription_id, status, test_mode) values ('$P1','person_ai_cv_bundle','sub_bundle_1','active',true);" >/dev/null
 $PSQL -c "update billing_checkout_operations set status='completed' where scope_key='profile:$P1' and status='open'" >/dev/null
 check "a purchase that completed meanwhile (the bundle) refuses under the lock" "subscription_exists" \
