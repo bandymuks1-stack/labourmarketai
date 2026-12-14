@@ -890,3 +890,51 @@ test("CR-4d. A's employer review is not replaced by K's decision: both stay, as 
   expect(after).toContain(s.e.p375);
   seen("A's owner (employer, through crew T)", { reviewableBefore: ids.length, reviewableAfter: after.length, clientQueue: 0 });
 });
+
+// ── CR-5: the same submission through the MCP door (journey matrix X05, lane L4) ──
+
+/** One `tools/call` on `/api/mcp` with the person's OWN bearer token, as an assistant calls it. */
+async function mcpTool(address: string, name: string, args: Record<string, unknown>): Promise<{ ok: boolean; code?: string; data?: Record<string, unknown> }> {
+  const r = await fetch(`${BASE}/api/mcp`, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${await accessToken(address)}` },
+    body: JSON.stringify({ jsonrpc: "2.0", id: Date.now(), method: "tools/call", params: { name, arguments: args } }),
+  });
+  const text = await r.text();
+  const json = (() => {
+    try {
+      return JSON.parse(text);
+    } catch {
+      const line = text.split("\n").find((l) => l.startsWith("data:"));
+      return line ? JSON.parse(line.slice(5)) : null;
+    }
+  })() as { result?: { structuredContent?: { ok: boolean; code?: string; data?: Record<string, unknown> } } } | null;
+  const out = json?.result?.structuredContent;
+  if (!out) throw new Error(`${name}: no structured result (HTTP ${r.status})`);
+  return out;
+}
+
+test("CR-5. W submits the unsent entry to K through the MCP door; nobody else can", async () => {
+  expect(s.e.unsent, "CR-4a recorded the unsent entry").toBeTruthy();
+  const args = { entryId: s.e.unsent };
+  // Not the author: refused at the draft (the entry is not theirs), and a stolen token is refused.
+  for (const who of [X, R]) {
+    const d = await mcpTool(who, "counterparty_review_submit_draft", args);
+    expect(d.ok, `${who.split("@")[0]} may not submit W's entry`).toBe(false);
+  }
+  const mine = await mcpTool(W, "counterparty_review_submit_draft", args);
+  expect(mine.ok, JSON.stringify(mine)).toBe(true);
+  expect(mine.data?.linkId, "the one registered client is named").toBe(s.linkK);
+  const confirm = { entryId: s.e.unsent, linkId: s.linkK, confirmationToken: String(mine.data?.confirmationToken ?? "") };
+  expect((await mcpTool(X, "counterparty_review_submit_confirm", confirm)).ok, "a stolen token is refused").toBe(false);
+  expect(
+    sql<{ n: number }>(`select count(*)::int as n from public.journal_entry_review_submissions where entry_id = ${lit(s.e.unsent)}`)[0]!.n,
+    "the draft and the refusals submitted nothing",
+  ).toBe(0);
+  const done = await mcpTool(W, "counterparty_review_submit_confirm", confirm);
+  expect(done.ok, JSON.stringify(done)).toBe(true);
+  expect(
+    sql<{ link_id: string; submitted_by: string }>(`select link_id, submitted_by from public.journal_entry_review_submissions where entry_id = ${lit(s.e.unsent)}`),
+    "one stored submission, by the author, to K",
+  ).toEqual([{ link_id: s.linkK, submitted_by: s.wId }]);
+});
