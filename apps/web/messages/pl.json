@@ -21014,6 +21014,30 @@
       "partial": "Część danych jest chwilowo niedostępna ({count} z 4 obszarów).",
       "totalTitle": "Nie udało się teraz wczytać Państwa danych",
       "totalBody": "Państwa wpisy są bezpieczne — to chwilowy problem. Proszę spróbować ponownie za moment."
+    },
+    "start": {
+      "title": "Proszę zacząć tutaj",
+      "pickQuestion": "Jaką pracę Państwo wykonują?",
+      "pickHelp": "Proszę wybrać swój zawód. Zobaczą Państwo otwarte oferty pracy, umiejętności, których wymagają, i gdzie jest praca.",
+      "pickField": "Zawód",
+      "pickPlaceholder": "Proszę wybrać zawód",
+      "pickSubmit": "Proszę pokazać oferty",
+      "pickError": "Nie udało się zapisać zawodu. Proszę spróbować ponownie.",
+      "openJobs": "{profession}: {n, plural, one {# otwarta oferta} few {# otwarte oferty} many {# otwartych ofert} other {# otwartej oferty}} w tej chwili",
+      "noneOpen": "Dla zawodu {profession} nie ma teraz ogłoszonych ofert.",
+      "newThisWeek": "Nowe w ostatnich 7 dniach: {n}",
+      "seeJobs": "Oferty pracy",
+      "changeTrade": "Proszę zmienić lub dodać zawód",
+      "skillsTitle": "Umiejętności, których wymagają te oferty",
+      "skillsHelp": "Proszę dotknąć umiejętności, którą Państwo mają, aby dodać ją do profilu — oferty, które jej wymagają, będą mogły do Państwa pasować.",
+      "skillAdd": "Proszę dodać {skill} do profilu",
+      "skillHeld": "w Państwa profilu",
+      "skillError": "Nie udało się dodać umiejętności. Proszę spróbować ponownie.",
+      "placesTitle": "Gdzie jest praca",
+      "placeJobs": "{n, plural, one {# oferta} few {# oferty} many {# ofert} other {# oferty}}",
+      "cities": "Miasta: {list}",
+      "source": "Policzone z publicznych ogłoszeń o pracę w LabourMarket.ai. To nie jest cały rynek pracy.",
+      "windowNote": "Umiejętności i miejsca policzono w {window} najnowszych ogłoszeniach."
     }
   },
   "homeTrace": {

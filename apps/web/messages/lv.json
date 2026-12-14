@@ -8206,6 +8206,30 @@
       "partial": "Daļa datu īslaicīgi nav pieejama ({count} no 4 sadaļām).",
       "totalTitle": "Šobrīd neizdevās nolasīt jūsu datus",
       "totalBody": "Jūsu ieraksti ir drošībā — tas ir īslaicīgi. Mēģiniet vēlreiz pēc brīža."
+    },
+    "start": {
+      "title": "Sāciet šeit",
+      "pickQuestion": "Kādu darbu Jūs darāt?",
+      "pickHelp": "Izvēlieties savu profesiju. Jūs redzēsiet tai atvērtās vakances, prasītās prasmes un kur ir darbs.",
+      "pickField": "Jūsu profesija",
+      "pickPlaceholder": "Izvēlieties profesiju",
+      "pickSubmit": "Rādīt manas vakances",
+      "pickError": "Profesiju neizdevās saglabāt. Lūdzu, mēģiniet vēlreiz.",
+      "openJobs": "{profession}: {n, plural, zero {# atvērtu vakanču} one {# atvērta vakance} other {# atvērtas vakances}} šobrīd",
+      "noneOpen": "Profesijai {profession} šobrīd vakances netiek izsludinātas.",
+      "newThisWeek": "Jaunas pēdējās 7 dienās: {n}",
+      "seeJobs": "Skatīt vakances",
+      "changeTrade": "Mainīt vai pievienot profesiju",
+      "skillsTitle": "Prasmes, ko prasa šīs vakances",
+      "skillsHelp": "Pieskarieties prasmei, kas Jums ir, lai pievienotu to profilam, — tad vakances, kurās tā prasīta, var Jums atbilst.",
+      "skillAdd": "Pievienot {skill} profilam",
+      "skillHeld": "jau Jūsu profilā",
+      "skillError": "Prasmi neizdevās pievienot. Lūdzu, mēģiniet vēlreiz.",
+      "placesTitle": "Kur ir darbs",
+      "placeJobs": "{n, plural, zero {# vakanču} one {# vakance} other {# vakances}}",
+      "cities": "Pilsētas: {list}",
+      "source": "Saskaitīts no publiskiem darba sludinājumiem LabourMarket.ai. Tas nav viss darba tirgus.",
+      "windowNote": "Prasmes un vietas saskaitītas {window} jaunākajos sludinājumos."
     }
   },
   "homeTrace": {

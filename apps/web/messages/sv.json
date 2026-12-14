@@ -21014,6 +21014,30 @@
       "partial": "En del av dina uppgifter är tillfälligt otillgängliga ({count} av 4 områden).",
       "totalTitle": "Vi kunde inte läsa dina uppgifter just nu",
       "totalBody": "Dina registreringar är säkra – det här är tillfälligt. Försök igen om en stund."
+    },
+    "start": {
+      "title": "Börja här",
+      "pickQuestion": "Vilket arbete gör du?",
+      "pickHelp": "Välj ditt yrke. Du ser de lediga jobben för det, vilka färdigheter de kräver och var arbetet finns.",
+      "pickField": "Ditt yrke",
+      "pickPlaceholder": "Välj ett yrke",
+      "pickSubmit": "Visa mina jobb",
+      "pickError": "Ditt yrke kunde inte sparas. Försök igen.",
+      "openJobs": "{n, plural, one {# ledigt jobb} other {# lediga jobb}} för {profession} just nu",
+      "noneOpen": "Inga jobb för {profession} annonseras just nu.",
+      "newThisWeek": "Nya de senaste 7 dagarna: {n}",
+      "seeJobs": "Se jobben",
+      "changeTrade": "Ändra eller lägg till yrke",
+      "skillsTitle": "Färdigheter som jobben kräver",
+      "skillsHelp": "Tryck på en färdighet du har för att lägga till den i din profil, så att jobb som kräver den kan matcha dig.",
+      "skillAdd": "Lägg till {skill} i din profil",
+      "skillHeld": "i din profil",
+      "skillError": "Färdigheten kunde inte läggas till. Försök igen.",
+      "placesTitle": "Var arbetet finns",
+      "placeJobs": "{n, plural, one {# jobb} other {# jobb}}",
+      "cities": "Städer: {list}",
+      "source": "Räknat från offentliga jobbannonser på LabourMarket.ai. Det är inte hela arbetsmarknaden.",
+      "windowNote": "Färdigheter och platser räknas över de {window} senaste annonserna."
     }
   },
   "homeTrace": {

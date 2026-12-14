@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 
+import { HomeFirstValueView } from "@/components/app/home/home-first-value";
 import { HomeRetry } from "@/components/app/home/home-retry";
 import { LevelMark } from "@/components/app/premium/grammar";
 import { StatusChip } from "@/components/app/status-chip";
@@ -13,6 +14,7 @@ import {
   loadHomeRunning,
   loadHomeWaiting,
 } from "@/lib/home/home-server";
+import { loadHomeFirstValue } from "@/lib/home/first-value-server";
 import type { PersonalRecord } from "@/lib/home/personal-record";
 import type {
   BecauseRegion,
@@ -653,7 +655,20 @@ function PersonalRecordLine({
 // ───────────────────────── 03 · OUTSIDE (Tavo galimybės) ─────────────────────────
 
 export async function HomeOutside({ locale }: { readonly locale?: ActiveLocale } = {}) {
-  return <HomeOutsideView outside={await loadHomeOutside()} locale={locale} />;
+  // FIRST VALUE (owner direction 2026-12-14): for a person who has just
+  // arrived — no trade from the catalogue, or fewer than three skills — the
+  // "start here" block stands above this region, inside the SAME boundary, so
+  // no new placeholder appears or collapses on anyone else's home. It reads in
+  // parallel and is left out once read when it has nothing to say.
+  const [outside, start] = await Promise.all([loadHomeOutside(), loadHomeFirstValue()]);
+  const market = <HomeOutsideView outside={outside} locale={locale} />;
+  if (start.view.kind === "hidden") return market;
+  return (
+    <>
+      <HomeFirstValueView start={start} locale={locale} />
+      {market}
+    </>
+  );
 }
 
 /** Fit bands as luminance steps — strongest brightest; never gold, never green. */

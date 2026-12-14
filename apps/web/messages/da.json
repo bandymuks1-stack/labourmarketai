@@ -20553,6 +20553,30 @@
       "partial": "En del af dine data er midlertidigt utilgængelige ({count} af 4 områder).",
       "totalTitle": "Vi kunne ikke læse dine data lige nu",
       "totalBody": "Dine registreringer er i sikkerhed – det er midlertidigt. Prøv igen om lidt."
+    },
+    "start": {
+      "title": "Start her",
+      "pickQuestion": "Hvilket arbejde laver du?",
+      "pickHelp": "Vælg dit fag. Du ser de ledige job i faget, de færdigheder de kræver, og hvor arbejdet er.",
+      "pickField": "Dit fag",
+      "pickPlaceholder": "Vælg et fag",
+      "pickSubmit": "Vis mine job",
+      "pickError": "Dit fag kunne ikke gemmes. Prøv igen.",
+      "openJobs": "{n, plural, one {# ledigt job} other {# ledige job}} for {profession} lige nu",
+      "noneOpen": "Der er ingen job for {profession} i opslag lige nu.",
+      "newThisWeek": "Nye de seneste 7 dage: {n}",
+      "seeJobs": "Se jobbene",
+      "changeTrade": "Skift eller tilføj fag",
+      "skillsTitle": "Færdigheder, jobbene kræver",
+      "skillsHelp": "Tryk på en færdighed, du har, for at føje den til din profil, så job, der kræver den, kan matche dig.",
+      "skillAdd": "Føj {skill} til din profil",
+      "skillHeld": "på din profil",
+      "skillError": "Færdigheden kunne ikke tilføjes. Prøv igen.",
+      "placesTitle": "Hvor arbejdet er",
+      "placeJobs": "{n, plural, one {# job} other {# job}}",
+      "cities": "Byer: {list}",
+      "source": "Talt fra offentlige jobopslag på LabourMarket.ai. Det er ikke hele arbejdsmarkedet.",
+      "windowNote": "Færdigheder og steder er talt over de {window} nyeste opslag."
     }
   },
   "homeTrace": {
