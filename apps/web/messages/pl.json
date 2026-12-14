@@ -2090,7 +2090,7 @@
       "awaiting": "Propozycje rezerwacji czekają na odpowiedź: {count}",
       "agreed": "Zgoda na terminy: {count} — przypisz do projektu",
       "declined": "Odmowy: {count} — zobacz innych kandydatów",
-      "unreadable": "Nie udało się teraz odczytać postępu przeglądu i rezerwacji Twoich zapytań."
+      "unreadable": "Nie udało się teraz odczytać postępu przeglądu i rezerwacji Państwa zapytań."
     }
   },
   "journey": {

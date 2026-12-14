@@ -27,9 +27,11 @@ function asAny(c: SupabaseClient): any {
   return c;
 }
 
-/** Bound the reads (the needs list is itself bounded upstream). */
+/** Bound the reads (the needs list is itself bounded upstream). The server
+ *  answers at most 1000 rows per request: a full answer may be cut, so it is
+ *  treated as unread rather than counted short. */
 const MAX_NEEDS = 200;
-const MAX_ROWS = 2000;
+const MAX_ROWS = 1000;
 
 const TABLE_ABSENT = new Set(["42P01", "PGRST205"]);
 function readFailed(error: { code?: string } | null | undefined): boolean {
@@ -65,6 +67,9 @@ export async function loadNeedProgress(requestIds: readonly string[]): Promise<N
         .limit(MAX_ROWS),
     ]);
     if (readFailed(shortlist.error) || readFailed(bookings.error)) return { kind: "unreadable" };
+    if ((shortlist.data?.length ?? 0) >= MAX_ROWS || (bookings.data?.length ?? 0) >= MAX_ROWS) {
+      return { kind: "unreadable" };
+    }
 
     type Row = { request_id: string | null; worker_id: string | null; status: string | null };
     const facts: NeedProgressFact[] = [];
