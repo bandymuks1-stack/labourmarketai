@@ -6,7 +6,8 @@
     "sameAsInterface": "Samma som gränssnittet",
     "saved": "Sparat.",
     "error": "Ändringen kunde inte sparas och har ångrats. Försök igen.",
-    "unavailable": "Den här inställningen är inte tillgänglig än — tills dess följer meddelandena gränssnittets språk."
+    "unavailable": "Den här inställningen är inte tillgänglig än — tills dess följer meddelandena gränssnittets språk.",
+    "readError": "Ditt sparade val kunde inte läsas. Ladda om sidan för att ändra det."
   },
   "companyModel": {
     "today": {
