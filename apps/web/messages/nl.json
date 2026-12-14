@@ -20967,7 +20967,16 @@
       "unlock": "{skill} wordt gevraagd in {opens, plural, one {# baan die bij u past} other {# banen die bij u passen}}, maar staat nog niet in uw dossier.",
       "unlockAssistNote": "Doet u dit werk al? Vertel het de assistent: die bereidt een journaalregistratie voor, en er wordt niets opgeslagen tot u het bevestigt.",
       "unlockLogWork": "Vertel de assistent over dit werk",
-      "unlockProfile": "Vaardigheid aan uw profiel toevoegen"
+      "unlockProfile": "Vaardigheid aan uw profiel toevoegen",
+      "learnTitle": "Leergroepen voor beroepen waarin deze vaardigheid wordt gebruikt",
+      "learnBasis": "Leergroepen die aanvragen aannemen en waarvan het programma opleidt tot een beroep waarin deze vaardigheid wordt gebruikt.",
+      "learnPrepares": "Leidt op tot: {profession}",
+      "learnStarts": "start {date}",
+      "learnAsk": "Vragen om deel te nemen",
+      "learnRequested": "Uw aanvraag wacht op een besluit",
+      "learnAll": "{n, plural, one {Bekijk de # groep op uw profiel} other {Bekijk alle # groepen op uw profiel}}",
+      "learnNone": "Er is op het platform nog geen open leergroep die opleidt tot een beroep waarin deze vaardigheid wordt gebruikt. Uw eigen registratie telt toch: vertel de assistent over werk waarbij u haar gebruikt.",
+      "learnUnknown": "De leergroepen konden nu niet worden gelezen. Probeer het later opnieuw."
     },
     "chain": {
       "consequence": {

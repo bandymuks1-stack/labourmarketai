@@ -5,6 +5,8 @@ import type {
 } from "@/lib/marketplace/worker-opportunities-contract";
 import { deriveFitBand, type FitBand } from "@/lib/opportunities/fit-band";
 
+import type { SkillLearning } from "./skill-learning";
+
 /**
  * "TAVO GALIMYBĖS" IN NAMES — the PURE model that turns the opportunity
  * region's band counts into what a person can act on from the home
@@ -96,6 +98,9 @@ export type UnlockStep = {
   readonly logWorkHref: string;
   /** Or state the skill on the profile. */
   readonly profileHref: string;
+  /** Where the platform's open learning groups prepare for a profession
+   *  that uses this skill (`lib/home/skill-learning.ts`). Absent = not read. */
+  readonly learn?: SkillLearning | null;
 };
 
 export type OpportunityFocus = {

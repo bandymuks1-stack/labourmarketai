@@ -20967,7 +20967,16 @@
       "unlock": "Umiejętność „{skill}” jest wymagana w {opens, plural, one {# pasującej ofercie} few {# pasujących ofertach} many {# pasujących ofertach} other {# pasujących ofertach}}, ale nie ma jej jeszcze w Państwa zapisie.",
       "unlockAssistNote": "Jeśli wykonują już Państwo taką pracę, proszę opowiedzieć o niej asystentowi: przygotuje wpis w dzienniku, a nic nie zostanie zapisane bez Państwa potwierdzenia.",
       "unlockLogWork": "Opowiedz asystentowi o tej pracy",
-      "unlockProfile": "Dodaj umiejętność do profilu"
+      "unlockProfile": "Dodaj umiejętność do profilu",
+      "learnTitle": "Grupy szkoleniowe dla zawodów wykorzystujących tę umiejętność",
+      "learnBasis": "Grupy szkoleniowe przyjmujące zgłoszenia, których program przygotowuje do zawodu wykorzystującego tę umiejętność.",
+      "learnPrepares": "Przygotowuje do zawodu: {profession}",
+      "learnStarts": "start {date}",
+      "learnAsk": "Poprosić o przyjęcie",
+      "learnRequested": "Państwa zgłoszenie czeka na decyzję",
+      "learnAll": "{n, plural, one {Zobacz # grupę w profilu} few {Zobacz wszystkie # grupy w profilu} many {Zobacz wszystkie # grup w profilu} other {Zobacz wszystkie # grupy w profilu}}",
+      "learnNone": "Na platformie nie ma jeszcze otwartej grupy szkoleniowej przygotowującej do zawodu, który wykorzystuje tę umiejętność. Państwa własny zapis nadal się liczy: proszę opowiedzieć asystentowi o pracy, w której ją Państwo wykorzystują.",
+      "learnUnknown": "Nie udało się teraz odczytać grup szkoleniowych. Proszę spróbować później."
     },
     "chain": {
       "consequence": {

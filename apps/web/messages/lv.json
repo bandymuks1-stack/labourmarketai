@@ -8163,7 +8163,16 @@
       "unlock": "Prasmi „{skill}“ prasa {opens, plural, zero {# Jums piemēroti darbi} one {# Jums piemērots darbs} other {# Jums piemēroti darbi}}, bet Jūsu ierakstā tās vēl nav.",
       "unlockAssistNote": "Ja Jūs jau veicat šo darbu, pastāstiet par to asistentam: tas sagatavos žurnāla ierakstu, un nekas netiks saglabāts, kamēr Jūs to neapstiprināsiet.",
       "unlockLogWork": "Pastāstīt asistentam par šo darbu",
-      "unlockProfile": "Pievienot prasmi profilam"
+      "unlockProfile": "Pievienot prasmi profilam",
+      "learnTitle": "Mācību grupas profesijām, kurās izmanto šo prasmi",
+      "learnBasis": "Mācību grupas, kas pieņem pieteikumus un kuru programma sagatavo profesijai, kurā izmanto šo prasmi.",
+      "learnPrepares": "Sagatavo profesijai: {profession}",
+      "learnStarts": "sākums {date}",
+      "learnAsk": "Pieteikties dalībai",
+      "learnRequested": "Jūsu pieteikums gaida lēmumu",
+      "learnAll": "{n, plural, zero {Skatīt visas # grupas profilā} one {Skatīt # grupu profilā} other {Skatīt visas # grupas profilā}}",
+      "learnNone": "Platformā vēl nav atvērtas mācību grupas, kas sagatavotu profesijai, kurā izmanto šo prasmi. Jūsu ieraksts tomēr ir svarīgs: pastāstiet asistentam par darbu, kurā to izmantojat.",
+      "learnUnknown": "Mācību grupas pašlaik neizdevās nolasīt. Mēģiniet vēlāk vēlreiz."
     },
     "chain": {
       "consequence": {

@@ -20967,7 +20967,16 @@
       "unlock": "{skill} is asked for in {opens, plural, one {# job you match} other {# jobs you match}}, but it is not on your record yet.",
       "unlockAssistNote": "If you already do this work, tell the assistant about it: it prepares a journal entry, and nothing is saved until you confirm it.",
       "unlockLogWork": "Tell the assistant about this work",
-      "unlockProfile": "Add the skill to your profile"
+      "unlockProfile": "Add the skill to your profile",
+      "learnTitle": "Learning groups for professions that use this skill",
+      "learnBasis": "Learning groups open for requests whose programme prepares for a profession that uses this skill.",
+      "learnPrepares": "Prepares for: {profession}",
+      "learnStarts": "starts {date}",
+      "learnAsk": "Ask to join",
+      "learnRequested": "Your request is waiting",
+      "learnAll": "{n, plural, one {See the # group on your profile} other {See all # groups on your profile}}",
+      "learnNone": "No open learning group on the platform prepares for a profession that uses this skill yet. Your own record still counts: tell the assistant about work where you use it.",
+      "learnUnknown": "Learning groups could not be read right now. Try again later."
     },
     "chain": {
       "consequence": {

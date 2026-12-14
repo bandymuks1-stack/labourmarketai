@@ -27,6 +27,7 @@ import type { GrowthDirection } from "@/lib/journal/growth-reading";
 import { journalCheckRecordsHref } from "@/lib/journal/journal-record-selection";
 import { FIT_BAND_ORDER, type FitBand } from "@/lib/opportunities/fit-band";
 import { LIVING_CV_HREF, type FocusRow, type OpportunityFocus } from "@/lib/home/opportunity-focus";
+import type { SkillLearning } from "@/lib/home/skill-learning";
 import { buildWorkTypeLabelMap } from "@/lib/taxonomy/work-categories";
 import { formatUtcDate } from "@/lib/time/display";
 import {
@@ -781,13 +782,73 @@ async function opportunityFocusBlock(
   focus: OpportunityFocus,
   locale: ActiveLocale | undefined,
 ): Promise<ReactNode> {
-  const [tFocus, tFind, tSkill, tOpp, tlm] = await Promise.all([
+  const [tFocus, tFind, tSkill, tOpp, tlm, tProf] = await Promise.all([
     getTranslations("homeRegions.outside"),
     getTranslations("conversation.findWork"),
     getTranslations("skillNames"),
     getTranslations("opportunities"),
     getTranslations("labourMarket"),
+    getTranslations("professions"),
   ]);
+  const professionName = (slug: string) => (tProf.has(slug) ? tProf(slug) : slug);
+  // LEARNING GROUPS FOR THE NEXT SKILL (`lib/home/skill-learning.ts`): the open
+  // learning groups whose programme prepares for a profession that uses the
+  // skill, each opening the EXISTING join request on the profile. No group →
+  // said plainly, with the journal route; a failed read → named, not hidden.
+  const learnBlock = (learn: SkillLearning): ReactNode => (
+    <div className="flex flex-col gap-2 border-t border-ink-600/60 pt-3" data-testid="home-skill-learning" data-state={learn.kind}>
+      <p className={LABEL}>{tFocus("learnTitle")}</p>
+      {learn.kind === "unknown" ? (
+        <p className="text-meta text-text-muted" data-testid="home-skill-learning-unknown">{tFocus("learnUnknown")}</p>
+      ) : learn.kind === "none" ? (
+        <p className="text-meta text-text-muted" data-testid="home-skill-learning-none">{tFocus("learnNone")}</p>
+      ) : (
+        <>
+          <p className="text-meta text-text-muted">{tFocus("learnBasis")}</p>
+          <ul className="flex flex-col gap-1" data-testid="home-skill-learning-groups">
+            {learn.groups.map((g) => (
+              <li key={g.cohortId}>
+                <Link
+                  href={g.href as "/dashboard"}
+                  data-testid="home-skill-learning-group"
+                  data-cohort={g.cohortId}
+                  className="group -mx-3 flex min-h-11 items-start justify-between gap-4 rounded-control px-3 py-2 text-support text-text-primary transition-colors hover:bg-ink-700/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue sm:py-2.5 sm:text-body"
+                  prefetch={false}
+                >
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="font-medium">{g.programName}</span>
+                    <span className="text-meta text-text-muted">
+                      {[g.cohortName, g.institutionName, g.startsOn ? tFocus("learnStarts", { date: formatUtcDate(g.startsOn, locale ?? "en") ?? g.startsOn }) : null]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                    <span className="text-meta text-text-secondary">
+                      {tFocus("learnPrepares", { profession: professionName(g.professionSlug) })}
+                      {" · "}
+                      {g.requested ? tFocus("learnRequested") : tFocus("learnAsk")}
+                    </span>
+                  </span>
+                  <span aria-hidden className={ARROW}>
+                    →
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {learn.total > learn.groups.length ? (
+            <Link
+              href={learn.allHref as "/dashboard"}
+              data-testid="home-skill-learning-all"
+              className="inline-flex min-h-11 items-center text-support text-text-secondary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+              prefetch={false}
+            >
+              {tFocus("learnAll", { n: learn.total })}
+            </Link>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
   const workLabels: Record<string, string> = locale ? buildWorkTypeLabelMap(locale) : {};
   const skillName = (slug: string) => (tSkill.has(slug) ? tSkill(slug) : slug);
   const countryName = (code: string | null) =>
@@ -905,6 +966,7 @@ async function opportunityFocusBlock(
               {tFocus("unlockProfile")}
             </Link>
           </div>
+          {focus.unlock.learn ? learnBlock(focus.unlock.learn) : null}
         </div>
       ) : null}
     </div>
