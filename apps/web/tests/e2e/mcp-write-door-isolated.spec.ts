@@ -247,8 +247,26 @@ async function company(browser: Browser, address: string, intent: "hire" | "agen
 async function person(browser: Browser, address: string, intent: "work" | "student", name: string): Promise<Page> {
   const p = await fresh(browser);
   await signUp(p, BASE, address);
-  await onboard(p, intent, name);
-  await p.waitForURL(/\/en\/(dashboard|onboarding)/, { timeout: 60_000 });
+  if (intent === "student") {
+    // A student must name the school (onboarding-wizard refuses
+    // institution_missing), so the shared onboard() would never leave the form.
+    await p.getByTestId("onboarding-intent-student").click();
+    await expect(p.getByTestId("onboarding-intent-student")).toHaveAttribute("aria-pressed", "true");
+    await p.getByTestId("onboarding-intents-continue").click();
+    await p.getByTestId("onboarding-display-name").fill(name);
+    await p.getByTestId("onboarding-country").click();
+    await p.getByRole("option", { name: /Lithuania/ }).first().click();
+    await expect(p.getByTestId("onboarding-student-fields")).toBeVisible();
+    await p.getByTestId("onboarding-institution").fill(`Door School ${name}`);
+    await p.getByTestId("onboarding-program").fill("Hospitality and catering");
+    await p.getByTestId("onboarding-submit").click();
+  } else {
+    await onboard(p, intent, name);
+  }
+  // Wait for the profile to exist: only the dashboard proves the submit
+  // finished (an /en/onboarding match is the page we were already on, and a
+  // goto before the redirect can abort the profile creation).
+  await p.waitForURL(/\/en\/dashboard/, { timeout: 60_000 });
   await verifyEmail(p, address);
   return p;
 }
