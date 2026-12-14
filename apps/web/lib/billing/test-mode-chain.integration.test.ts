@@ -265,6 +265,8 @@ function fakeQuery(table: string) {
   return q;
 }
 
+const rpcFault = vi.hoisted(() => ({ saleError: null as { code: string; message: string } | null }));
+
 const session = vi.hoisted(() => ({
   user: null as { id: string; email: string } | null,
   /** The organization the stubbed workspace chain resolves (owner role). */
@@ -277,10 +279,19 @@ function fakeClient() {
     from: (table: string) => fakeQuery(table),
     // The ONE allowlisted plans read (lib/marketing/plans.ts): the approved
     // figure the FN-7.15 pre-charge price check compares the Stripe price with.
-    rpc: async (fn: string) =>
-      fn === "public_plans_v1"
-        ? { data: [{ slug: "free", name_lt: null, name_en: null, price_eur_monthly: 0 }, { slug: "business", name_lt: null, name_en: null, price_eur_monthly: 99 }], error: null }
-        : { data: null, error: { message: `unexpected rpc ${fn}` } },
+    rpc: async (fn: string) => {
+      if (fn === "public_plans_v1") {
+        return { data: [{ slug: "free", name_lt: null, name_en: null, price_eur_monthly: 0 }, { slug: "business", name_lt: null, name_en: null, price_eur_monthly: 99 }], error: null };
+      }
+      // The sale-record function (20261214120000) on the OLD schema: PostgREST's
+      // own answer for a function it does not know. A scenario may instead set
+      // a genuine database error (the route must then answer 500 for a retry).
+      if (fn === "record_billing_sale_v1") {
+        if (rpcFault.saleError) return { data: null, error: rpcFault.saleError };
+        return { data: null, error: { code: "PGRST202", message: `Could not find the function public.${fn}` } };
+      }
+      return { data: null, error: { message: `unexpected rpc ${fn}` } };
+    },
   };
 }
 
@@ -699,6 +710,21 @@ describe("a live subscription on a personal customer, sold before the switch", (
     expect(paid.status).toBe(200);
     expect((await webhookPOST(event("evt_period", "customer.subscription.updated", now + 11, subscription({})))).status).toBe(200);
     expect(sold()).toMatchObject({ status: "active", provider_customer_id: "cus_personal", organization_id: ORG, last_payment_status: "succeeded" });
+  });
+
+  it("a GENUINE store error on the sale record: 500, the event stays open for Stripe's retry", async () => {
+    rpcFault.saleError = { code: "08006", message: "connection failure" };
+    try {
+      const res = await webhookPOST(event("evt_renewal_err", "invoice.paid", now + 12, {
+        id: "in_renewal_err", object: "invoice", livemode: false, customer: "cus_personal", amount_paid: 9900, currency: "eur", billing_reason: "subscription_cycle", total: 9900, total_taxes: [],
+        customer_address: { country: "LT" },
+        parent: { subscription_details: { subscription: SUB, metadata: { plan_key: ORGANIZATION_PLAN_KEY, owner_id: ids.OWNER, organization_id: ORG } } },
+      }));
+      expect(res.status).toBe(500);
+      expect((await res.json()).reason).toBe("sale_record_not_stored");
+    } finally {
+      rpcFault.saleError = null;
+    }
   });
 
   it("upgrades and cancels in place, still on the same customer", async () => {

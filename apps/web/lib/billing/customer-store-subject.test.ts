@@ -41,6 +41,7 @@ vi.mock("@/lib/billing/provider", () => ({ getBillingProvider: async () => provi
 import {
   ensureSubjectBillingCustomer,
   findBillingCustomer,
+  findSubjectBillingCustomer,
 } from "@/lib/billing/customer-store";
 
 beforeEach(() => {
@@ -101,5 +102,27 @@ describe("ensureSubjectBillingCustomer — a customer per billing subject", () =
     const r = await ensureSubjectBillingCustomer({ subject: { type: "profile", id: "user-1" }, payer: { id: "user-1" }, testMode: true });
     expect(r).toEqual({ ok: false, reason: "needs-migration" });
     expect(provider.createCustomer).not.toHaveBeenCalled();
+  });
+});
+
+describe("lookup separation (review of #4053: a person's customer never reaches an organization)", () => {
+  it("a person who holds only their OWN customer: the payer lookup (organization checkout) answers absent", async () => {
+    // The database row set for subject_type = 'payer' is empty for this person.
+    db.answers.push({ data: null, error: null });
+    expect(await findBillingCustomer("user-1")).toEqual({ status: "absent" });
+    expect(db.calls[0].ops).toContainEqual(["eq", ["subject_type", "payer"]]);
+  });
+  it("an organization lookup is keyed by the organization and its subject type, never by a person", async () => {
+    db.answers.push({ data: { provider_customer_id: "cus_org" }, error: null });
+    await findSubjectBillingCustomer({ subject: { type: "organization", id: "org-1" }, testMode: true });
+    const ops = db.calls[0].ops;
+    expect(ops).toContainEqual(["eq", ["subject_type", "organization"]]);
+    expect(ops).toContainEqual(["eq", ["organization_id", "org-1"]]);
+    expect(ops.some(([op, a]) => op === "eq" && a[0] === "owner_id")).toBe(false);
+  });
+  it("a person lookup is keyed by subject type 'profile' and the person", async () => {
+    db.answers.push({ data: null, error: null });
+    await findSubjectBillingCustomer({ subject: { type: "profile", id: "user-1" }, testMode: false });
+    expect(db.calls[0].ops).toEqual(expect.arrayContaining([["eq", ["subject_type", "profile"]], ["eq", ["owner_id", "user-1"]], ["eq", ["test_mode", false]]]));
   });
 });

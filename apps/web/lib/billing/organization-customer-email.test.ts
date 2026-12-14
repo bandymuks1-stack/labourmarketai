@@ -25,7 +25,7 @@ vi.mock("@/lib/billing/config", () => ({ getBillingConfig: () => ({ testMode: fa
 vi.mock("@/lib/billing/provider", () => ({
   getBillingProvider: async () => ({ retrieveCustomerContact: async () => s.contact, updateCustomerContact: s.update }),
 }));
-import { syncOrganizationCustomerEmail } from "@/lib/billing/customer-store";
+import { authorisedOrganizationBillingEmail, syncOrganizationCustomerEmail } from "@/lib/billing/customer-store";
 
 beforeEach(() => {
   s.update.mockClear();
@@ -54,5 +54,32 @@ describe("syncOrganizationCustomerEmail", () => {
     s.mapping = null;
     expect(await run("owner")).toBeNull();
     expect(s.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("authorisedOrganizationBillingEmail (review of #4053: who may receive the invoice link)", () => {
+  const who = () => authorisedOrganizationBillingEmail({ customerId: "cus_1" });
+  it("the starter left: the address moves to a current manager, and that is the one returned", async () => {
+    expect(await who()).toBe("owner@example.test");
+    expect(s.update).toHaveBeenCalledTimes(1);
+  });
+  it("the starter still manages billing: the CURRENT Stripe address, nothing changed", async () => {
+    s.members.push({ profile_id: "first", role: "admin" });
+    expect(await who()).toBe("First@example.test");
+    expect(s.update).not.toHaveBeenCalled();
+  });
+  it("an address the organization set itself in the portal: that current address", async () => {
+    s.contact.email = "accounts@company.test";
+    expect(await who()).toBe("accounts@company.test");
+    expect(s.update).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["no organization customer", () => { s.mapping = null; }],
+    ["no active billing manager", () => { s.members = [{ profile_id: "m", role: "member" }]; }],
+    ["Stripe cannot be read", () => { s.contact = { ...s.contact, ok: false }; }],
+    ["the move to a manager failed", () => { s.update.mockResolvedValueOnce({ ok: false }); }],
+  ])("%s: null (the caller writes to the verified active owners, never a stale address)", async (_n, arrange) => {
+    arrange();
+    expect(await who()).toBeNull();
   });
 });

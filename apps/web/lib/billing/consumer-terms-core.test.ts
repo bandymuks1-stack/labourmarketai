@@ -64,3 +64,26 @@ describe("the charged price is the shown gross price", () => {
     }
   });
 });
+
+describe("the price is validated by the catalogue item's kind (review of #4053)", () => {
+  const recurring = { unitAmountCents: 299, currency: "eur", interval: "month", intervalCount: 1, taxBehavior: "inclusive", active: true };
+  const oneTime = { ...recurring, interval: null, intervalCount: null };
+  it("a genuine one-time price (no interval) passes for a one_time item", () => {
+    expect(consumerPriceMatches({ grossCents: 299, interval: "month", kind: "one_time" }, oneTime)).toBe(true);
+  });
+  it("a recurring price never passes for a one_time item, and a one-time price never for a subscription", () => {
+    expect(consumerPriceMatches({ grossCents: 299, interval: "month", kind: "one_time" }, recurring)).toBe(false);
+    expect(consumerPriceMatches({ grossCents: 299, interval: "month", kind: "subscription" }, oneTime)).toBe(false);
+    expect(consumerPriceMatches({ grossCents: 299, interval: "month" }, oneTime)).toBe(false);
+  });
+  it("a subscription item keeps the exact interval rule", () => {
+    expect(consumerPriceMatches({ grossCents: 299, interval: "month", kind: "subscription" }, recurring)).toBe(true);
+    expect(consumerPriceMatches({ grossCents: 299, interval: "year", kind: "subscription" }, recurring)).toBe(false);
+  });
+  it("a one-time price still needs the exact gross amount, EUR, VAT inclusive, active", () => {
+    const want = { grossCents: 299, interval: "month" as const, kind: "one_time" as const };
+    for (const o of [{ unitAmountCents: 300 }, { currency: "usd" }, { taxBehavior: "exclusive" }, { active: false }, { intervalCount: 1 }]) {
+      expect(consumerPriceMatches(want, { ...oneTime, ...o }), JSON.stringify(o)).toBe(false);
+    }
+  });
+});

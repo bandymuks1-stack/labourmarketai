@@ -19,7 +19,8 @@ vi.mock("@/lib/billing/subscription-store", () => ({
   readSubscriptionState: vi.fn(async () => ({ status: "none" })),
 }));
 vi.mock("@/lib/billing/billing-notices", () => ({ sendBillingNotice: vi.fn() }));
-vi.mock("@/lib/billing/customer-store", () => ({ syncOrganizationCustomerEmail: vi.fn(async () => "new-owner@example.test") }));
+const contact = vi.hoisted(() => ({ email: "new-owner@example.test" as string | null }));
+vi.mock("@/lib/billing/customer-store", () => ({ authorisedOrganizationBillingEmail: vi.fn(async () => contact.email) }));
 vi.mock("@/lib/telemetry/server-funnel", () => ({ emitServerFunnelEvent: vi.fn() }));
 vi.mock("@/lib/billing/sale-record-apply", () => ({ recordSaleFromEvent: vi.fn() }));
 const store = vi.hoisted(() => ({ known: { status: "ok", ids: new Set<string>() } as unknown }));
@@ -28,13 +29,15 @@ vi.mock("@/lib/billing/sale-record-store", async (o) => ({
   recordedInvoiceIds: vi.fn(async () => store.known),
 }));
 const db = vi.hoisted(() => ({ error: null as { code: string } | null }));
-vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ from: () => ({ insert: async () => ({ error: db.error }) }) }) }));
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({ rpc: async () => ({ data: db.error ? null : { outcome: "ok" }, error: db.error }) }),
+}));
 
 import { getBillingProvider } from "@/lib/billing/provider";
 import { applyInvoicePayment, markWebhookFailed, markWebhookProcessed, markWebhookReview } from "@/lib/billing/subscription-store";
 import { sendBillingNotice } from "@/lib/billing/billing-notices";
 import { recordSaleFromEvent } from "@/lib/billing/sale-record-apply";
-import { insertSaleRecord, type SaleInsertResult } from "@/lib/billing/sale-record-store";
+import { recordSaleRecord, type SaleInsertResult } from "@/lib/billing/sale-record-store";
 import { backfillSaleRecords } from "@/lib/billing/sale-record-backfill";
 import { POST } from "@/app/api/billing/webhook/route";
 
@@ -46,6 +49,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   store.known = { status: "ok", ids: new Set<string>() };
   db.error = null;
+  contact.email = "new-owner@example.test";
   vi.mocked(applyInvoicePayment).mockResolvedValue("ok");
   vi.mocked(getBillingProvider).mockResolvedValue({
     id: "stripe_live", active: true,
@@ -70,7 +74,7 @@ describe("webhook", () => {
   });
   it.each(["ok", "duplicate", "not applied yet"] as const)("%s: 200, the payment is applied and processed", async (r) => {
     db.error = { code: "PGRST205" };
-    sale.mockResolvedValueOnce(recorded(r === "not applied yet" ? await insertSaleRecord({} as never) : r));
+    sale.mockResolvedValueOnce(recorded(r === "not applied yet" ? (await recordSaleRecord({} as never, { candidate: false })).result : r));
     expect((await post()).status).toBe(200);
     expect(applyInvoicePayment).toHaveBeenCalledTimes(1);
     expect(markWebhookProcessed).toHaveBeenCalledWith("evt_1");
@@ -91,16 +95,35 @@ describe("webhook", () => {
     await post();
     expect(vi.mocked(sendBillingNotice).mock.calls[0][0]).toMatchObject({ billingEmail: "new-owner@example.test" });
   });
+  it("no authorised contact known: the invoice's stale customer_email never receives the invoice link", async () => {
+    contact.email = null;
+    sale.mockResolvedValueOnce(recorded("ok"));
+    await post();
+    const notice = vi.mocked(sendBillingNotice).mock.calls[0][0];
+    expect(notice.billingEmail).toBeNull();
+    expect(JSON.stringify(notice)).not.toContain("left@example.test");
+  });
+  it("a late sale (later sales already recorded) goes to operator reconciliation, not into retries", async () => {
+    sale.mockResolvedValueOnce({ ...recorded("ok"), ossReconcile: 2 });
+    expect((await post()).status).toBe(200);
+    expect(markWebhookReview).toHaveBeenCalledWith("evt_1", "sale_record_oss_reconcile");
+  });
 });
 
 describe("store before the migration", () => {
-  it.each([["42P01", false], ["PGRST205", false], ["23505", false], ["23514", true], ["08006", true]])(
+  it.each([["42P01", false], ["PGRST205", false], ["42883", false], ["PGRST202", false], ["23514", true], ["08006", true]])(
     "%s: an error Stripe must retry = %s",
     async (code, retry) => {
       db.error = { code };
-      expect((await insertSaleRecord({} as never)) === "error").toBe(retry);
+      expect((await recordSaleRecord({} as never, { candidate: true })).result === "error").toBe(retry);
     },
   );
+  it("a stored answer is read as the database's decision", async () => {
+    db.error = null;
+    expect(await recordSaleRecord({} as never, { candidate: false })).toEqual({
+      result: "ok", ossRequired: false, ossNetBeforeCents: 0, ossLaterSales: 0,
+    });
+  });
 });
 
 describe("backfill from Stripe", () => {
@@ -116,6 +139,13 @@ describe("backfill from Stripe", () => {
     expect(await backfillSaleRecords(provider, { testMode: false })).toEqual({ status: "ok", recorded: 1, failed: 1, truncated: false });
     expect(sale.mock.calls.map((c) => [c[0].object.id, c[0].created])).toEqual([["in_2", 77], ["in_3", undefined]]);
     expect(list.mock.calls[1][0]).toMatchObject({ startingAfter: "in_2" });
+  });
+  it("a one-time receipt invoice whose payment is already recorded counts as recorded (one sale per payment)", async () => {
+    store.known = { status: "ok", ids: new Set<string>() };
+    list.mockReset();
+    list.mockResolvedValueOnce({ ok: true, hasMore: false, invoices: [{ id: "in_once" }] });
+    sale.mockResolvedValueOnce(recorded("duplicate"));
+    expect(await backfillSaleRecords(provider, { testMode: false })).toEqual({ status: "ok", recorded: 1, failed: 0, truncated: false });
   });
   it("does nothing while the table is not applied", async () => {
     store.known = { status: "not-applied" };

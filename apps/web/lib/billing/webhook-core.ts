@@ -44,6 +44,11 @@ const HANDLED = new Set([
   // state is touched). Delivered only if the endpoint subscribes to it; the
   // local window closes the operation regardless.
   "checkout.session.expired",
+  // Review of #4053: the delayed result of an ASYNCHRONOUS payment (e.g. a
+  // bank debit) of a person's one-time add-on — the session completed unpaid
+  // (pending, no entitlement); succeeded grants it, failed ends it.
+  "checkout.session.async_payment_succeeded",
+  "checkout.session.async_payment_failed",
   // Stripe Tax (owner order 2026-10-23): the asynchronous VIES/HMRC result of a
   // collected VAT id. Moves no subscription state — it records the
   // verification on the tax evidence rows (lib/billing/tax-evidence-apply.ts).

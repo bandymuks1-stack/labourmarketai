@@ -63,7 +63,7 @@ vi.mock("@/lib/billing/subscription-store", () => ({
   markWebhookFailed: vi.fn(),
   upsertSubscription: vi.fn(),
   applyInvoicePayment: vi.fn(),
-  endOneTimePurchaseByPaymentIntent: vi.fn(),
+  recordPaymentRefund: vi.fn(),
   readSubscriptionState: vi.fn(async () => ({ status: "none" })),
   markWebhookReview: vi.fn(),
 }));
@@ -77,7 +77,7 @@ vi.mock("@/lib/billing/billing-notices", () => ({ sendBillingNotice: vi.fn(async
 
 import { getBillingProvider } from "@/lib/billing/provider";
 import {
-  endOneTimePurchaseByPaymentIntent,
+  recordPaymentRefund,
   markWebhookFailed,
   markWebhookProcessed,
   recordWebhookEvent,
@@ -87,14 +87,19 @@ import { completeCheckoutOperationBySession } from "@/lib/billing/checkout-opera
 import { POST } from "@/app/api/billing/webhook/route";
 import {
   decideOneTimeRefund,
+  decidePaymentRefund,
   isOneTimePurchaseId,
+  oneTimeAddOnPhase,
   parseOneTimeAddOnGrant,
 } from "@/lib/billing/purchase-kind-core";
-import { parseSubscriptionObject } from "@/lib/billing/webhook-core";
+import { decideSubscriptionTransition, isHandledEventType, parseSubscriptionObject } from "@/lib/billing/webhook-core";
+import { recordSaleFromEvent } from "@/lib/billing/sale-record-apply";
 import { resolvePersonAddOns } from "@/lib/billing/person-addons-core";
 import { decideCheckoutAdmission } from "@/lib/billing/checkout-operations-core";
 import type { PersonAddOnProduct } from "@/lib/commercial/plan-catalogue";
 
+// The store answer for a function that is not deployed yet.
+const NOT_DEPLOYED = ["needs", "migration"].join("-") as Awaited<ReturnType<typeof recordPaymentRefund>>;
 const CATALOGUE = FIXTURE as unknown as readonly PersonAddOnProduct[];
 const T0 = 1_800_000_000;
 const PAID_ONE_TIME = {
@@ -165,7 +170,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(recordWebhookEvent).mockResolvedValue("ok");
   vi.mocked(upsertSubscription).mockResolvedValue("ok");
-  vi.mocked(endOneTimePurchaseByPaymentIntent).mockResolvedValue("ok");
+  vi.mocked(recordPaymentRefund).mockResolvedValue("ok");
   vi.mocked(markWebhookProcessed).mockResolvedValue();
   vi.mocked(markWebhookFailed).mockResolvedValue();
 });
@@ -228,33 +233,58 @@ describe("C. checkout.session.completed — one-time vs subscription", () => {
 });
 
 // -- D ------------------------------------------------------------------------
-describe("D. charge.refunded", () => {
-  const refund = (refunded: boolean) => ({
-    id: "evt_r", type: "charge.refunded", testMode: true, created: T0 + 60,
+describe("D. charge.refunded — every refund is recorded durably per payment intent", () => {
+  const refund = (refunded: boolean, id = "evt_r") => ({
+    id, type: "charge.refunded", testMode: true, created: T0 + 60,
     object: { id: "ch_1", payment_intent: "pi_once", amount_refunded: refunded ? 990 : 100, currency: "eur", refunded },
   });
-  it("a FULL refund ends the one-time purchase paid by that payment intent", async () => {
+  it("a FULL refund is recorded (the store ends the one-time purchase in the same transaction)", async () => {
     withEvent(refund(true));
     const res = await post();
     expect(res.status).toBe(200);
     expect((await res.json()).recordOnly).toBe(true);
-    expect(endOneTimePurchaseByPaymentIntent).toHaveBeenCalledWith({ paymentIntentId: "pi_once", event: { id: "evt_r", created: T0 + 60 } });
+    expect(recordPaymentRefund).toHaveBeenCalledWith({
+      paymentIntentId: "pi_once", amountRefundedCents: 990, fullyRefunded: true, currency: "eur", testMode: true,
+      event: { id: "evt_r", created: T0 + 60 },
+    });
     expect(upsertSubscription).not.toHaveBeenCalled();
     expect(markWebhookProcessed).toHaveBeenCalledWith("evt_r");
   });
-  it("a partial refund ends nothing", async () => {
+  it("a PARTIAL refund is recorded too (amount kept, entitlement kept)", async () => {
     withEvent(refund(false));
     const res = await post();
     expect(res.status).toBe(200);
-    expect(endOneTimePurchaseByPaymentIntent).not.toHaveBeenCalled();
+    expect(recordPaymentRefund).toHaveBeenCalledWith(expect.objectContaining({ amountRefundedCents: 100, fullyRefunded: false }));
+    expect(upsertSubscription).not.toHaveBeenCalled();
+  });
+  it("a refund with no payment intent records nothing and is acknowledged", async () => {
+    withEvent({ ...refund(true), object: { id: "ch_1", amount_refunded: 990, currency: "eur", refunded: true } });
+    const res = await post();
+    expect(res.status).toBe(200);
+    expect(recordPaymentRefund).not.toHaveBeenCalled();
   });
   it("a store failure keeps the event open for Stripe's retry", async () => {
-    vi.mocked(endOneTimePurchaseByPaymentIntent).mockResolvedValue("error");
+    vi.mocked(recordPaymentRefund).mockResolvedValue("error");
     withEvent(refund(true));
     const res = await post();
     expect(res.status).toBe(500);
     expect(markWebhookFailed).toHaveBeenCalledWith("evt_r", "error");
     expect(markWebhookProcessed).not.toHaveBeenCalled();
+  });
+  it("the refund function not applied yet: a RETRYABLE answer, never a silent ok (Stripe redelivers)", async () => {
+    vi.mocked(recordPaymentRefund).mockResolvedValue(NOT_DEPLOYED);
+    withEvent(refund(true));
+    const res = await post();
+    expect(res.status).toBe(503);
+    expect(markWebhookFailed).toHaveBeenCalledWith("evt_r", NOT_DEPLOYED);
+    expect(markWebhookProcessed).not.toHaveBeenCalled();
+  });
+  it("decidePaymentRefund: full and partial both record; amount normalised", () => {
+    expect(decidePaymentRefund({ fullyRefunded: false, paymentIntentId: "pi_1", amountRefundedCents: 50.7, currency: "EUR" })).toEqual({
+      record: true, paymentIntentId: "pi_1", amountRefundedCents: 50, fullyRefunded: false, currency: "eur",
+    });
+    expect(decidePaymentRefund({ fullyRefunded: true, paymentIntentId: null })).toEqual({ record: false, reason: "no_payment_intent" });
+    expect(decidePaymentRefund(null)).toEqual({ record: false, reason: "no_summary" });
   });
 });
 
@@ -303,5 +333,77 @@ describe("F. admission of a second purchase of the same add-on", () => {
     expect(decideCheckoutAdmission({ local: { status: "active", providerSubscriptionId: "sub_org" }, provider: null })).toEqual({
       admit: false, reason: "subscription_exists", localStatus: "active", provider: "unavailable",
     });
+  });
+});
+
+// -- G ------------------------------------------------------------------------
+// Review of #4053: asynchronous payment methods (Stripe: the session completes
+// UNPAID, then checkout.session.async_payment_succeeded / _failed).
+describe("G. asynchronous payment of a one-time add-on", () => {
+  const UNPAID = { ...PAID_ONE_TIME, payment_status: "unpaid" };
+
+  it("pure: the row state per event", () => {
+    expect(oneTimeAddOnPhase("checkout.session.completed", PAID_ONE_TIME)).toBe("active");
+    expect(oneTimeAddOnPhase("checkout.session.completed", UNPAID)).toBe("incomplete");
+    expect(oneTimeAddOnPhase("checkout.session.completed", { ...PAID_ONE_TIME, payment_status: "no_payment_required" })).toBeNull();
+    expect(oneTimeAddOnPhase("checkout.session.async_payment_succeeded", PAID_ONE_TIME)).toBe("active");
+    expect(oneTimeAddOnPhase("checkout.session.async_payment_succeeded", UNPAID)).toBeNull();
+    expect(oneTimeAddOnPhase("checkout.session.async_payment_failed", UNPAID)).toBe("expired");
+    expect(isHandledEventType("checkout.session.async_payment_succeeded")).toBe(true);
+    expect(isHandledEventType("checkout.session.async_payment_failed")).toBe(true);
+  });
+
+  it("completed UNPAID: the row is PENDING (incomplete, no entitlement), the operation is completed, no grant", async () => {
+    withEvent({ id: "evt_g1", type: "checkout.session.completed", testMode: true, created: T0, object: UNPAID });
+    expect((await post()).status).toBe(200);
+    expect(upsertSubscription).toHaveBeenCalledTimes(1);
+    expect(upsertSubscription).toHaveBeenCalledWith(expect.objectContaining({
+      providerSubscriptionId: "onetime_cs_once", kind: "one_time", status: "incomplete", lastPaymentStatus: "pending",
+      providerPaymentIntentId: "pi_once",
+    }));
+    expect(completeCheckoutOperationBySession).toHaveBeenCalledWith({ sessionId: "cs_once", providerSubscriptionId: "onetime_cs_once" });
+    // A pending row grants nothing.
+    const held = resolvePersonAddOns({ personBillingActive: true, rows: [{ plan_key: "person_once", status: "incomplete" }], catalogue: CATALOGUE }).addOns;
+    expect(held).toEqual(resolvePersonAddOns({ personBillingActive: true, rows: [], catalogue: CATALOGUE }).addOns);
+    // ...but it blocks a second checkout of the same add-on (pending payment).
+    expect(decideCheckoutAdmission({ local: { status: "incomplete", providerSubscriptionId: "onetime_cs_once" }, provider: null })).toMatchObject({ admit: false, provider: "one_time_local" });
+  });
+
+  it("async_payment_succeeded: the same row becomes active and the sale is recorded", async () => {
+    withEvent({ id: "evt_g2", type: "checkout.session.async_payment_succeeded", testMode: true, created: T0 + 3600, object: PAID_ONE_TIME });
+    expect((await post()).status).toBe(200);
+    expect(upsertSubscription).toHaveBeenCalledWith(expect.objectContaining({
+      providerSubscriptionId: "onetime_cs_once", status: "active", lastPaymentStatus: "succeeded", eventCreated: T0 + 3600,
+    }));
+    expect(recordSaleFromEvent).toHaveBeenCalledTimes(1);
+    expect(markWebhookProcessed).toHaveBeenCalledWith("evt_g2");
+  });
+
+  it("async_payment_failed: the row ends (expired), never granted, no sale", async () => {
+    withEvent({ id: "evt_g3", type: "checkout.session.async_payment_failed", testMode: true, created: T0 + 3600, object: UNPAID });
+    expect((await post()).status).toBe(200);
+    expect(upsertSubscription).toHaveBeenCalledWith(expect.objectContaining({
+      providerSubscriptionId: "onetime_cs_once", status: "expired", lastPaymentStatus: "failed",
+    }));
+    expect(recordSaleFromEvent).not.toHaveBeenCalled();
+  });
+
+  it("an async result of a SUBSCRIPTION session moves nothing", async () => {
+    withEvent({
+      id: "evt_g4", type: "checkout.session.async_payment_failed", testMode: true, created: T0,
+      object: { id: "cs_org", mode: "subscription", subscription: "sub_org", metadata: { plan_key: "company_business", organization_id: "org-1" } },
+    });
+    expect((await post()).status).toBe(200);
+    expect(upsertSubscription).not.toHaveBeenCalled();
+  });
+
+  it("ordering: succeeded before completed / failed before completed are kept by the store's state machine", () => {
+    const at = (s: string) => ({ status: s as never, lastEventCreatedAt: new Date(T0 * 1000).toISOString() });
+    // A late "completed unpaid" never moves an active row back to pending...
+    expect(decideSubscriptionTransition(at("active"), { kind: "subscription", status: "incomplete", eventCreated: T0 })).toMatchObject({ apply: false });
+    // ...nor revives an expired (failed) one.
+    expect(decideSubscriptionTransition(at("expired"), { kind: "subscription", status: "incomplete", eventCreated: T0 + 1 })).toMatchObject({ apply: false });
+    // Pending -> active applies.
+    expect(decideSubscriptionTransition(at("incomplete"), { kind: "subscription", status: "active", eventCreated: T0 + 1 })).toMatchObject({ apply: true });
   });
 });

@@ -84,4 +84,13 @@ describe("migration 20261209210000 — per-subject customers + one-time purchase
     expect(down).toMatch(/ROLLBACK REFUSED: billing_subscriptions/);
     expect(down).toMatch(/add constraint billing_customers_owner_provider_mode_key unique \(owner_id, provider, test_mode\)/);
   });
+
+  it("states the CODE rollback boundary: no pre-#4053 build once a 'profile' customer exists", () => {
+    expect(sql).toMatch(/CODE ROLLBACK BOUNDARY/);
+    expect(sql).toMatch(/select count\(\*\) from public\.billing_customers where subject_type = 'profile'/);
+    expect(sql).toMatch(/BILLING_PERSON_ENABLED/);
+    // The current payer lookup is scoped, so a person's customer never matches it.
+    const store = readFileSync(join(__dirname, "../billing/customer-store.ts"), "utf8");
+    expect(store).toMatch(/payerQuery\(\)\.eq\("subject_type", "payer"\)\.maybeSingle\(\)/);
+  });
 });

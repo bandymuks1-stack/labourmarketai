@@ -106,9 +106,21 @@ export function personAddOnPreContract(slug: string, interval: AddOnInterval): P
   };
 }
 
-/** Does the configured provider price charge exactly the gross price shown? Absent facts never pass. */
+/**
+ * Does the configured provider price charge exactly the gross price shown?
+ * Absent facts never pass. The KIND comes from the catalogue item (review of
+ * #4053): a "subscription" add-on needs a recurring price of exactly that
+ * interval (every 1 month / year); a "one_time" add-on needs a one-time price
+ * (Stripe reports no interval for it) — a recurring price never passes for a
+ * one-time item, and a one-time price never passes for a subscription.
+ */
 export function consumerPriceMatches(
-  expected: { readonly grossCents: number; readonly interval: AddOnInterval },
+  expected: {
+    readonly grossCents: number;
+    readonly interval: AddOnInterval;
+    /** The catalogue item's billing; absent = "subscription" (the original rule). */
+    readonly kind?: "subscription" | "one_time";
+  },
   observed: {
     readonly unitAmountCents: number | null;
     readonly currency: string | null;
@@ -118,12 +130,14 @@ export function consumerPriceMatches(
     readonly active: boolean;
   },
 ): boolean {
-  return (
+  const basics =
     observed.active === true &&
     observed.unitAmountCents === expected.grossCents &&
     (observed.currency ?? "").toLowerCase() === "eur" &&
-    observed.interval === expected.interval &&
-    observed.intervalCount === 1 &&
-    observed.taxBehavior === "inclusive"
-  );
+    observed.taxBehavior === "inclusive";
+  if (!basics) return false;
+  if ((expected.kind ?? "subscription") === "one_time") {
+    return observed.interval === null && observed.intervalCount === null;
+  }
+  return observed.interval === expected.interval && observed.intervalCount === 1;
 }

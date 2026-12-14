@@ -236,6 +236,36 @@ export async function syncOrganizationCustomerEmail(input: {
   customerId: string;
   actorId?: string;
 }): Promise<string | null> {
+  const contact = await reconcileOrganizationBillingContact(input);
+  return contact.changed ? contact.email : null;
+}
+
+/**
+ * Review of #4053 — the ONE address a billing notice with Stripe's hosted
+ * invoice link may go to: the organization customer's CURRENT, AUTHORISED
+ * billing contact, after the same reconciliation as above —
+ *   - the address an active billing manager stands behind (our stamp of a
+ *     manager, or the address just moved to one), or
+ *   - an address the organization set itself in the portal (only billing
+ *     managers reach the portal), read from Stripe NOW.
+ * Never the `customer_email` an invoice event carries: that is a snapshot from
+ * when the invoice was made and may name someone who left. null = no
+ * authorised address is known (no organization customer, no manager, a read
+ * failed): the caller then writes to the verified active owners instead.
+ */
+export async function authorisedOrganizationBillingEmail(input: { customerId: string }): Promise<string | null> {
+  return (await reconcileOrganizationBillingContact(input)).email;
+}
+
+function cleanEmail(v: unknown): string | null {
+  return typeof v === "string" && v.trim().includes("@") ? v.trim() : null;
+}
+
+async function reconcileOrganizationBillingContact(input: {
+  customerId: string;
+  actorId?: string;
+}): Promise<{ email: string | null; changed: boolean }> {
+  const none = { email: null, changed: false };
   try {
     const db = admin();
     const { data: mapping, error: mappingError } = await db
@@ -245,36 +275,41 @@ export async function syncOrganizationCustomerEmail(input: {
       .eq("provider_customer_id", input.customerId)
       .eq("subject_type", "organization")
       .maybeSingle();
-    if (mappingError || !mapping?.organization_id) return null;
+    if (mappingError || !mapping?.organization_id) return none;
 
     const { data: members, error: membersError } = await db
       .from("company_memberships")
       .select("profile_id, role")
       .eq("organization_id", mapping.organization_id)
       .eq("status", "active");
-    if (membersError) return null;
+    if (membersError) return none;
     const managers = ((members ?? []) as { profile_id: string; role: GovernanceRole }[])
       .filter((m) => hasOrganizationCapability(m.role, "manage-billing"))
       .sort((a, b) => Number(b.role === "owner") - Number(a.role === "owner"))
       .map((m) => m.profile_id);
-    if (managers.length === 0) return null;
+    if (managers.length === 0) return none;
 
     const provider = await getBillingProvider();
-    if (!provider.retrieveCustomerContact || !provider.updateCustomerContact) return null;
+    if (!provider.retrieveCustomerContact || !provider.updateCustomerContact) return none;
     const contact = await provider.retrieveCustomerContact(input.customerId);
-    if (!contact.ok) return null;
+    if (!contact.ok) return none;
+    const currentEmail = cleanEmail(contact.email);
     const setBy = contact.metadata.billing_contact_id ?? contact.metadata.owner_id ?? null;
-    if (setBy && managers.includes(setBy)) return null;
-    const current = contact.email?.trim().toLowerCase() ?? null;
-    if (current && current !== (contact.metadata.billing_contact_email ?? "").trim().toLowerCase()) return null;
+    // An active billing manager stands behind the current address.
+    if (setBy && managers.includes(setBy)) return { email: currentEmail, changed: false };
+    const current = currentEmail?.toLowerCase() ?? null;
+    // Set by the organization itself in the portal: authorised, left alone.
+    if (current && current !== (contact.metadata.billing_contact_email ?? "").trim().toLowerCase()) {
+      return { email: currentEmail, changed: false };
+    }
 
     const nextId = input.actorId && managers.includes(input.actorId) ? input.actorId : managers[0];
     const { data: profile } = await db.from("profiles").select("email").eq("id", nextId).maybeSingle();
-    const email = typeof profile?.email === "string" && profile.email.includes("@") ? profile.email.trim() : null;
-    if (!email) return null;
+    const email = cleanEmail(profile?.email);
+    if (!email) return none;
     const updated = await provider.updateCustomerContact({ customerId: input.customerId, email, contactId: nextId });
-    return updated.ok ? email : null;
+    return updated.ok ? { email, changed: true } : none;
   } catch {
-    return null;
+    return none;
   }
 }

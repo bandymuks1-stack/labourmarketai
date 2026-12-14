@@ -310,7 +310,13 @@ export interface BillingProvider {
 }
 
 export type RetrievePaymentLocationResult =
-  | { ok: true; chargeId: string | null; cardCountry: string | null }
+  | {
+      ok: true;
+      chargeId: string | null;
+      cardCountry: string | null;
+      /** When the money actually moved (the charge's own `created`): the sale date for both event paths. */
+      paidAtUnix?: number | null;
+    }
   | { ok: false; reason: string };
 
 /**

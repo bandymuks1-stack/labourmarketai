@@ -6,8 +6,11 @@ import { resolveCheckoutBuyerType } from "@/lib/billing/paid-terms-core";
 import { parseOneTimeAddOnGrant } from "@/lib/billing/purchase-kind-core";
 import { productKindOf } from "@/lib/commercial/plan-catalogue";
 import {
+  OSS_PREPARE_THRESHOLD_CENTS,
+  OSS_THRESHOLD_CENTS,
   buildSaleRecord,
   isCrossBorderEu,
+  isOneTimeReceiptInvoice,
   parseEuVatNumber,
   saleFactsFromInvoice,
   saleFactsFromSession,
@@ -16,7 +19,7 @@ import {
   type ViesResult,
 } from "@/lib/billing/sale-record-core";
 import { createViesLookup } from "@/lib/billing/vies-client";
-import { insertSaleRecord, readOssRunningTotal, type SaleInsertResult } from "@/lib/billing/sale-record-store";
+import { recordSaleRecord, type SaleInsertResult } from "@/lib/billing/sale-record-store";
 
 /**
  * SALE RECORD from a signed webhook event (owner decision 2026-12-09). Called
@@ -33,21 +36,26 @@ import { insertSaleRecord, readOssRunningTotal, type SaleInsertResult } from "@/
  */
 export interface SaleRecordDeps {
   readonly vies: ViesLookup;
-  readonly insert: typeof insertSaleRecord;
-  readonly readOssTotal: typeof readOssRunningTotal;
+  /** The ONE store write: OSS decision + insert in one transaction. */
+  readonly record: typeof recordSaleRecord;
   readonly now: () => Date;
 }
 
 const defaultDeps = (): SaleRecordDeps => ({
   vies: createViesLookup(),
-  insert: insertSaleRecord,
-  readOssTotal: readOssRunningTotal,
+  record: recordSaleRecord,
   now: () => new Date(),
 });
 
 export type SaleRecordOutcome =
   | { kind: "skipped"; reason: string }
-  | { kind: "recorded"; result: SaleInsertResult; ossCrossed: "prepare" | "threshold" | null };
+  | {
+      kind: "recorded";
+      result: SaleInsertResult;
+      ossCrossed: "prepare" | "threshold" | null;
+      /** Sales sold after this one were already recorded: an operator reconciles them. */
+      ossReconcile?: number;
+    };
 
 const str = (v: unknown) => (typeof v === "string" && v.length > 0 ? v : null);
 
@@ -62,7 +70,18 @@ export async function recordSaleFromEvent(
   if (event.type === "invoice.paid") {
     if (!invoiceHadPayment(event.object)) return { kind: "skipped", reason: "no_payment" };
     facts = saleFactsFromInvoice(event.object);
-  } else if (event.type === "checkout.session.completed") {
+    // The receipt invoice of a ONE-TIME purchase (invoice_creation) is the
+    // same payment as its checkout session: recorded as one-time, and once —
+    // the payment intent is unique per sale record, so whichever of the two
+    // events (or the backfill) arrives first records it. Without a payment
+    // intent it cannot be matched to its session: the session records it.
+    if (facts && isOneTimeReceiptInvoice(facts)) {
+      if (!facts.paymentIntentId) return { kind: "skipped", reason: "one_time_receipt_without_payment" };
+      purchaseKind = "one_time";
+    }
+  } else if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
+    // A session completed UNPAID (asynchronous payment) is no sale yet: the
+    // paid-only parse skips it, and its async_payment_succeeded records it.
     if (!parseOneTimeAddOnGrant(event.object, created)) return { kind: "skipped", reason: "not_one_time" };
     facts = saleFactsFromSession(event.object);
     purchaseKind = "one_time";
@@ -92,6 +111,10 @@ export async function recordSaleFromEvent(
     if (loc.ok) {
       cardCountry = loc.cardCountry;
       chargeId = loc.chargeId;
+      // The sale date is when the money moved — the same charge for a
+      // one-time session and its receipt invoice, so both paths (and the
+      // backfill) land in the same tax year.
+      if (typeof loc.paidAtUnix === "number") facts = { ...facts, paidAtUnix: loc.paidAtUnix };
     }
   }
 
@@ -103,22 +126,14 @@ export async function recordSaleFromEvent(
     vies = { result, checkedAt: deps.now().toISOString() };
   }
 
-  // OSS: is this a consumer-for-VAT sale into another EU state, and does it
-  // reach the threshold (current or previous calendar year, this sale counted)?
+  // OSS candidate: a consumer-for-VAT sale into another EU state, in EUR. The
+  // threshold decision is made by the DATABASE in the same transaction as the
+  // insert (chronologically, under a lock); the row goes in as below-threshold
+  // and the store turns it into oss_destination when the threshold is reached.
+  // A store failure is an error (Stripe retries), never a "domestic" guess.
   const net = facts.gross - facts.vat;
   const consumerForVat = buyerType === "consumer" || vies?.result !== "valid";
-  let ossRequired = false;
-  let ossCrossed: "prepare" | "threshold" | null = null;
-  if (consumerForVat && isCrossBorderEu(facts.billingCountry) && facts.currency === "eur") {
-    const soldYear = new Date(((facts.paidAtUnix ?? created) ?? 0) * 1000).getUTCFullYear();
-    const total = await deps.readOssTotal({ year: soldYear, testMode: event.testMode });
-    if (total.ok) {
-      ossRequired = total.status.ossRequiredWith(net);
-      const before = total.status.current.netEurCents;
-      if (before < 1_000_000 && before + net >= 1_000_000) ossCrossed = "threshold";
-      else if (before < 750_000 && before + net >= 750_000) ossCrossed = "prepare";
-    }
-  }
+  const ossCandidate = consumerForVat && isCrossBorderEu(facts.billingCountry) && facts.currency === "eur";
 
   const row = buildSaleRecord({
     facts,
@@ -130,11 +145,22 @@ export async function recordSaleFromEvent(
     cardCountry,
     ipCountry: null,
     vies,
-    ossRequired,
+    ossRequired: false,
     eventId: event.id,
     eventCreatedUnix: created,
     chargeId,
   });
-  const result = await deps.insert(row);
-  return { kind: "recorded", result, ossCrossed };
+  const stored = await deps.record(row, { candidate: ossCandidate });
+  let ossCrossed: "prepare" | "threshold" | null = null;
+  if (ossCandidate && stored.result === "ok") {
+    const before = stored.ossNetBeforeCents;
+    if (before < OSS_THRESHOLD_CENTS && before + net >= OSS_THRESHOLD_CENTS) ossCrossed = "threshold";
+    else if (before < OSS_PREPARE_THRESHOLD_CENTS && before + net >= OSS_PREPARE_THRESHOLD_CENTS) ossCrossed = "prepare";
+  }
+  return {
+    kind: "recorded",
+    result: stored.result,
+    ossCrossed,
+    ...(stored.ossLaterSales > 0 ? { ossReconcile: stored.ossLaterSales } : {}),
+  };
 }

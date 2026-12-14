@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
-  retrievePrice: vi.fn(), createCheckoutSession: vi.fn(), admit: vi.fn(), open: vi.fn(), other: vi.fn(),
+  retrievePrice: vi.fn(), createCheckoutSession: vi.fn(), admit: vi.fn(), open: vi.fn(),
   failed: vi.fn(), attach: vi.fn(), record: vi.fn(), customer: vi.fn(),
 }));
 vi.mock("@/lib/billing/provider", () => ({
@@ -13,7 +13,7 @@ vi.mock("@/lib/billing/provider", () => ({
 }));
 vi.mock("@/lib/billing/checkout-admission", () => ({ admitCheckout: m.admit }));
 vi.mock("@/lib/billing/checkout-operations-store", () => ({
-  openCheckoutOperation: m.open, findOpenCheckoutForOtherPlan: m.other,
+  openPersonAddOnCheckoutOperation: m.open,
   markCheckoutOperationFailed: m.failed, attachProviderSession: m.attach,
 }));
 vi.mock("@/lib/billing/paid-terms-store", () => ({ recordPaidTermsAcceptance: m.record }));
@@ -38,7 +38,6 @@ beforeEach(() => {
   vi.resetAllMocks();
   m.retrievePrice.mockResolvedValue(price(299));
   m.admit.mockResolvedValue({ admit: true });
-  m.other.mockResolvedValue({ kind: "none" });
   m.open.mockResolvedValue({ kind: "opened", operation: { id: "op-1", idempotencyKey: "k", expiresAt: "2026-12-10T10:45:00.000Z" } });
   m.record.mockResolvedValue({ kind: "recorded", id: "t" });
   m.customer.mockResolvedValue({ ok: true, customerId: "cus_person" });
@@ -77,15 +76,38 @@ describe("startPersonAddOnCheckout", () => {
     },
   );
 
-  it("the yearly price has its own operation, and an open monthly one blocks it", async () => {
+  it("the yearly price has its own operation; the month, the year and every overlap go to ONE atomic open", async () => {
     m.retrievePrice.mockResolvedValue(price(2499, "year"));
     await start({ interval: "year" });
-    expect(m.open.mock.calls[0][0].planKey).toBe("person_ai_plus:year");
-    expect(m.other.mock.calls[0][0].otherPlanKeys).toContain("person_ai_plus");
-    m.open.mockClear();
-    m.other.mockResolvedValue({ kind: "open", planKey: "person_ai_plus" });
-    expect(await start({ interval: "year" })).toMatchObject({ status: 409, reason: "checkout_open_for_other_plan" });
-    expect(m.open).not.toHaveBeenCalled();
+    const call = m.open.mock.calls[0][0];
+    expect(call).toMatchObject({ ownerId: "person-1", planKey: "person_ai_plus:year", priceId: "price_person_ai_plus_year", testMode: true });
+    expect(call.conflictingPlanKeys).toEqual(expect.arrayContaining(["person_ai_plus", "person_ai_cv_bundle", "person_ai_cv_bundle:year"]));
+    expect(call.conflictingPlanKeys).not.toContain("person_ai_plus:year");
+    expect(call.productKeys).toEqual(["person_ai_plus", "person_ai_cv_bundle"]);
+  });
+
+  it.each([
+    [{ kind: "conflict", planKey: "person_ai_plus" }, 409, "checkout_open_for_other_plan"],
+    [{ kind: "subscription-exists", planKey: "person_ai_cv_bundle" }, 409, "subscription_exists"],
+    [{ kind: "error", reason: "open_failed" }, 503, "checkout_unavailable"],
+    [{ kind: ["needs", "migration"].join("-") }, 503, "checkout_unavailable"],
+  ])("the atomic open answers %j: refused, nothing else written", async (answer, status, reason) => {
+    m.open.mockResolvedValue(answer);
+    expect(await start()).toEqual({ ok: false, status, reason });
+    for (const f of [m.record, m.customer, m.createCheckoutSession, m.failed]) expect(f).not.toHaveBeenCalled();
+  });
+
+  it("two concurrent orders: only the one the database opened gets a session", async () => {
+    let opened = false;
+    m.open.mockImplementation(async () => {
+      if (opened) return { kind: "conflict", planKey: "person_ai_plus" };
+      opened = true;
+      return { kind: "opened", operation: { id: "op-1", idempotencyKey: "k", expiresAt: "2026-12-10T10:45:00.000Z" } };
+    });
+    m.retrievePrice.mockImplementation(async (id: string) => (id.endsWith("_year") ? price(2499, "year") : price(299)));
+    const [a, b] = await Promise.all([start(), start({ interval: "year" })]);
+    expect([a.ok, b.ok].filter(Boolean)).toHaveLength(1);
+    expect(m.createCheckoutSession).toHaveBeenCalledTimes(1);
   });
 
   it("a held bundle refuses its part (never both paid)", async () => {
@@ -100,11 +122,38 @@ describe("startPersonAddOnCheckout", () => {
   it.each([
     ["terms record", () => m.record.mockResolvedValue({ kind: "error", reason: "x" }), "terms_acceptance_unavailable"],
     ["own customer", () => m.customer.mockResolvedValue({ ok: false, reason: "customer_store_error" }), "checkout_unavailable"],
-  ])("no %s: the operation is closed and no session exists", async (_n, arrange, reason) => {
+  ])("no %s: no session is created and the operation is NOT released (a concurrent reuse may hold its URL)", async (_n, arrange, reason) => {
     arrange();
     expect(await start()).toMatchObject({ ok: false, status: 503, reason });
-    expect(m.failed).toHaveBeenCalledTimes(1);
+    expect(m.failed).not.toHaveBeenCalled();
     expect(m.createCheckoutSession).not.toHaveBeenCalled();
+  });
+
+  it("a failed session call on an OPENED operation never releases it: the session may exist at Stripe", async () => {
+    m.createCheckoutSession.mockResolvedValue({ ok: false, reason: "provider_unavailable" });
+    expect(await start()).toMatchObject({ ok: false, status: 400 });
+    expect(m.failed).not.toHaveBeenCalled();
+  });
+
+  it("A fails after B got the URL: C reuses the SAME operation and idempotency key (never a second session)", async () => {
+    const operation = { id: "op-1", idempotencyKey: "key-op-1", expiresAt: "2026-12-10T10:45:00.000Z" };
+    // A opened, B reused (got the URL), A's session call then failed.
+    m.open.mockResolvedValueOnce({ kind: "opened", operation })
+      .mockResolvedValueOnce({ kind: "reused", operation })
+      .mockResolvedValueOnce({ kind: "reused", operation });
+    m.createCheckoutSession
+      .mockResolvedValueOnce({ ok: false, reason: "provider_unavailable" })
+      .mockResolvedValueOnce({ ok: true, sessionId: "cs_1", url: "https://checkout.example/cs_1" })
+      .mockResolvedValueOnce({ ok: true, sessionId: "cs_1", url: "https://checkout.example/cs_1" });
+    const a = await start();
+    const b = await start();
+    const c = await start();
+    expect(a).toMatchObject({ ok: false });
+    expect(b).toMatchObject({ ok: true, url: "https://checkout.example/cs_1" });
+    expect(c).toMatchObject({ ok: true, url: "https://checkout.example/cs_1", operationId: "op-1" });
+    expect(m.failed).not.toHaveBeenCalled();
+    const keys = m.createCheckoutSession.mock.calls.map((c: unknown[]) => (c[0] as { idempotencyKey: string }).idempotencyKey);
+    expect(new Set(keys)).toEqual(new Set(["key-op-1"]));
   });
 
   it.each([

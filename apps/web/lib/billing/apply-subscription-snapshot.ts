@@ -1,6 +1,10 @@
 import "server-only";
 import { parsePilotPassGrant } from "@/lib/billing/pilot-pass-core";
-import { parseOneTimeAddOnGrant } from "@/lib/billing/purchase-kind-core";
+import {
+  parseOneTimeAddOnGrant,
+  parseOneTimeAddOnSession,
+  type OneTimeAddOnPhase,
+} from "@/lib/billing/purchase-kind-core";
 
 import {
   parseCheckoutSessionObject,
@@ -121,9 +125,22 @@ export async function applyPilotPass(
  */
 export async function applyOneTimeAddOn(
   session: Record<string, unknown> | null | undefined,
-  input: { readonly testMode: boolean; readonly evidence: SnapshotEvidence },
+  input: {
+    readonly testMode: boolean;
+    readonly evidence: SnapshotEvidence;
+    /**
+     * Review of #4053 (async payments): "incomplete" = completed but not paid
+     * yet (pending, no entitlement); "expired" = the async payment failed.
+     * Default "active" = a paid session.
+     */
+    readonly phase?: OneTimeAddOnPhase;
+  },
 ): Promise<ApplyResult | null> {
-  const grant = parseOneTimeAddOnGrant(session, input.evidence.created);
+  const phase = input.phase ?? "active";
+  const grant =
+    phase === "active"
+      ? parseOneTimeAddOnGrant(session, input.evidence.created)
+      : parseOneTimeAddOnSession(session, input.evidence.created);
   if (!grant) return null;
   return upsertSubscription({
     providerSubscriptionId: grant.providerSubscriptionId,
@@ -131,7 +148,7 @@ export async function applyOneTimeAddOn(
     ownerId: grant.ownerId,
     planKey: grant.planKey,
     organizationId: null,
-    status: "active",
+    status: phase,
     currentPeriodStart: grant.periodStart,
     currentPeriodEnd: null,
     cancelAtPeriodEnd: true,
@@ -140,7 +157,7 @@ export async function applyOneTimeAddOn(
     eventCreated: input.evidence.created,
     unitAmountCents: grant.amountTotal,
     currency: grant.currency,
-    lastPaymentStatus: "succeeded",
+    lastPaymentStatus: phase === "active" ? "succeeded" : phase === "incomplete" ? "pending" : "failed",
     kind: "one_time",
     providerCheckoutSessionId: grant.providerCheckoutSessionId,
     providerPaymentIntentId: grant.providerPaymentIntentId,

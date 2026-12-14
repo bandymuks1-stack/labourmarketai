@@ -5,9 +5,7 @@ import { admitCheckout } from "@/lib/billing/checkout-admission";
 import { expiresAtUnixFromIso, type BillingScope } from "@/lib/billing/checkout-operations-core";
 import {
   attachProviderSession,
-  findOpenCheckoutForOtherPlan,
-  markCheckoutOperationFailed,
-  openCheckoutOperation,
+  openPersonAddOnCheckoutOperation,
 } from "@/lib/billing/checkout-operations-store";
 import {
   CONSUMER_TERMS,
@@ -84,7 +82,7 @@ export async function startPersonAddOnCheckout(input: {
   const provider = await getBillingProvider();
   const read = await provider.retrievePrice(priceId);
   if (!read.ok) return refuse(503, "checkout_unavailable");
-  if (!consumerPriceMatches({ grossCents, interval }, read.price)) return refuse(503, "price_mismatch");
+  if (!consumerPriceMatches({ grossCents, interval, kind: addOn.billing }, read.price)) return refuse(503, "price_mismatch");
 
   const scope: BillingScope = { type: "profile", id: user.id };
   const overlapping = overlappingAddOns(addOn);
@@ -97,31 +95,32 @@ export async function startPersonAddOnCheckout(input: {
     }
   }
   const operationKey = personAddOnOperationKey(addOn.slug, interval);
-  const otherOpen = await findOpenCheckoutForOtherPlan({
-    scope,
-    otherPlanKeys: [addOn.slug, ...overlapping]
+  // ONE atomic step (review of #4053): the live-purchase re-check, the
+  // overlapping-session check and the insert happen under one database lock,
+  // so two concurrent orders (month + year, a bundle + its part) can never
+  // both get a payable session.
+  const opened = await openPersonAddOnCheckoutOperation({
+    ownerId: user.id,
+    planKey: operationKey,
+    conflictingPlanKeys: [addOn.slug, ...overlapping]
       .flatMap((s) => [personAddOnOperationKey(s, "month"), personAddOnOperationKey(s, "year")])
       .filter((k) => k !== operationKey),
-  });
-  if (otherOpen.kind === "open") return refuse(409, "checkout_open_for_other_plan");
-  if (otherOpen.kind !== "none") return refuse(503, "checkout_unavailable");
-
-  const opened = await openCheckoutOperation({
-    ownerId: user.id,
-    organizationId: null,
-    scope,
-    planKey: operationKey,
+    productKeys: [addOn.slug, ...overlapping],
     priceId,
     testMode,
     source: "web",
   });
+  if (opened.kind === "subscription-exists") return refuse(409, "subscription_exists");
+  if (opened.kind === "conflict") return refuse(409, "checkout_open_for_other_plan");
   if (opened.kind !== "opened" && opened.kind !== "reused") return refuse(503, "checkout_unavailable");
   const { operation } = opened;
-  // A REUSED operation may already have a payable session: only the request
-  // that opened it may close it, else the next click mints a second one.
-  const closeOwn = async (reason: string) => {
-    if (opened.kind === "opened") await markCheckoutOperationFailed(operation.id, reason);
-  };
+  // No failure below ever releases the operation (review of #4053). A
+  // concurrent request may have REUSED it and already handed out its session
+  // URL, and a session call that failed may still have created the session
+  // at Stripe: releasing it would let the next click open a SECOND payable
+  // session. The operation stays open (recoverable): the next click reuses
+  // it with the SAME idempotency key, so Stripe answers with the same
+  // session, and it expires on its own at expires_at.
 
   // The evidence: which terms, and the express request to start at once.
   const recorded = await recordPaidTermsAcceptance({
@@ -136,7 +135,6 @@ export async function startPersonAddOnCheckout(input: {
     consumerTerms: verdict.terms,
   });
   if (recorded.kind !== "recorded") {
-    await closeOwn("terms_acceptance_unavailable");
     return refuse(503, "terms_acceptance_unavailable");
   }
 
@@ -144,7 +142,6 @@ export async function startPersonAddOnCheckout(input: {
   // plan may sit on. Without it there is no order (fail closed).
   const customer = await ensureSubjectBillingCustomer({ subject: scope, payer: user, testMode });
   if (!customer.ok) {
-    await closeOwn("customer_unavailable");
     return refuse(503, "checkout_unavailable");
   }
 
@@ -165,7 +162,6 @@ export async function startPersonAddOnCheckout(input: {
     cancelUrl: `${CANONICAL_ORIGIN}/dashboard/account?billing=${testMode ? "test_cancelled" : "cancelled"}`,
   });
   if (!session.ok) {
-    await closeOwn(session.reason);
     return refuse(400, session.reason);
   }
   await attachProviderSession(operation.id, session.sessionId);

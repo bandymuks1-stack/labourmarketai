@@ -35,6 +35,9 @@ import { isOneTimePurchaseId } from "@/lib/billing/purchase-kind-core";
 const RELATION_ABSENT = "42P01";
 const UNIQUE_VIOLATION = "23505";
 const UNDEFINED_COLUMN = "42703";
+/** Postgres: function absent; PostgREST: function not in its schema cache. */
+const UNDEFINED_FUNCTION = "42883";
+const FUNCTION_NOT_IN_SCHEMA_CACHE = "PGRST202";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function admin(): any {
@@ -514,41 +517,47 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
 }
 
 /**
- * OI-197 step 9 — a FULL refund ends a person's ONE-TIME purchase. Matches
- * only `kind = 'one_time'` rows of a PERSON (no organization) paid by this
- * PaymentIntent and still live; a refund of a subscription invoice (every
- * organization plan, every recurring add-on) matches nothing and stays the
- * record-only event it always was. Moves the row to `cancelled` (terminal:
- * the ordering guard never revives it), stamped with the refund event.
- * Idempotent: a redelivery finds the row already cancelled and changes nothing.
+ * OI-197 step 9 (+ review of #4053) — the DURABLE refund state of one Stripe
+ * PaymentIntent. Every charge.refunded that names a payment intent is recorded
+ * (full or partial) in ONE database transaction
+ * (record_payment_refund_v1, 20261214120000), which also ends a PERSON's
+ * one-time row paid by that payment intent when the refund is FULL. A refund
+ * that arrives BEFORE the purchase row exists is kept, not dropped: the trigger
+ * billing_one_time_refund_guard_v1 writes that row `cancelled` when it arrives.
+ * Monotonic (a replay or a late older event never lowers it), so it is
+ * idempotent. A refund of a SUBSCRIPTION invoice is recorded and ends nothing:
+ * only one-time rows carry a payment intent.
+ *
+ * Until 20261214120000 is applied the function is absent: "needs-migration",
+ * which the route answers with a RETRYABLE status (Stripe redelivers until
+ * the apply), never a silent "ok" — a refund is never forgotten. TEST and LIVE
+ * refunds are kept apart by test_mode in the key, the lock and the revocation.
  */
-export async function endOneTimePurchaseByPaymentIntent(input: {
+export async function recordPaymentRefund(input: {
   paymentIntentId: string;
+  amountRefundedCents: number;
+  fullyRefunded: boolean;
+  currency: string | null;
+  testMode: boolean;
   event: { id: string; created?: number | null };
 }): Promise<StoreResult> {
-  const createdIso = isoFromUnixSeconds(input.event.created ?? null);
-  const patch: Record<string, unknown> = {
-    status: "cancelled",
-    cancel_at_period_end: true,
-    updated_at: new Date().toISOString(),
-    last_event_id: input.event.id,
-  };
-  if (createdIso) {
-    patch.current_period_end = createdIso;
-    patch.last_event_created_at = createdIso;
-  }
-  const { error } = await admin()
-    .from("billing_subscriptions")
-    .update(patch)
-    .eq("provider", "stripe")
-    .eq("kind", "one_time")
-    .eq("provider_payment_intent_id", input.paymentIntentId)
-    .is("origin_organization_id", null)
-    .not("status", "in", "(cancelled,expired)");
+  const { error } = await admin().rpc("record_payment_refund_v1", {
+    p_payment_intent_id: input.paymentIntentId,
+    p_amount_refunded_cents: Math.max(0, Math.trunc(input.amountRefundedCents)),
+    p_fully_refunded: input.fullyRefunded,
+    p_currency: input.currency,
+    p_test_mode: input.testMode,
+    p_event_id: input.event.id,
+    p_event_created_at: isoFromUnixSeconds(input.event.created ?? null),
+  });
   if (!error) return "ok";
-  if (error.code === RELATION_ABSENT) return "needs-migration";
-  // Before 20261209210000 no one-time row can exist: nothing to end.
-  if (error.code === UNDEFINED_COLUMN) return "ok";
+  if (
+    error.code === UNDEFINED_FUNCTION ||
+    error.code === FUNCTION_NOT_IN_SCHEMA_CACHE ||
+    error.code === RELATION_ABSENT
+  ) {
+    return "needs-migration";
+  }
   return "error";
 }
 

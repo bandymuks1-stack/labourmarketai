@@ -132,7 +132,13 @@ export function saleFactsFromInvoice(o: Record<string, unknown> | null | undefin
   const parent = obj(o.parent);
   const subDetails = obj(parent?.subscription_details) ?? obj(o.subscription_details);
   const firstLine = Array.isArray(obj(o.lines)?.data) ? obj((obj(o.lines)!.data as unknown[])[0]) : null;
-  const metadata = obj(subDetails?.metadata) ?? obj(firstLine?.metadata) ?? obj(o.metadata) ?? {};
+  // An EMPTY line metadata (a one-time receipt invoice's line) never hides the
+  // invoice's own canonical metadata.
+  const nonEmpty = (v: unknown) => {
+    const m = obj(v);
+    return m && Object.keys(m).length > 0 ? m : null;
+  };
+  const metadata = obj(subDetails?.metadata) ?? nonEmpty(firstLine?.metadata) ?? obj(o.metadata) ?? {};
   // Payment: post-Basil `payments.data[].payment.payment_intent`, legacy `payment_intent` / `charge`.
   let paymentIntentId = idOf(o.payment_intent);
   const payments = obj(o.payments)?.data;
@@ -159,6 +165,16 @@ export function saleFactsFromInvoice(o: Record<string, unknown> | null | undefin
   };
 }
 
+/**
+ * The receipt invoice Stripe creates for a ONE-TIME purchase (Checkout
+ * `invoice_creation`): no subscription, and the canonical one-time marker in
+ * its metadata (metadata-core `purchase_kind`). It is the SAME payment as the
+ * checkout session, never a second sale.
+ */
+export function isOneTimeReceiptInvoice(f: SaleFacts): boolean {
+  return f.objectKind === "invoice" && f.subscriptionId === null && f.metadata.purchase_kind === "one_time";
+}
+
 /** A paid one-time (payment-mode) Checkout Session. */
 export function saleFactsFromSession(o: Record<string, unknown> | null | undefined): SaleFacts | null {
   if (!o) return null;
@@ -180,7 +196,10 @@ export function saleFactsFromSession(o: Record<string, unknown> | null | undefin
     billingCountry: country(obj(details?.address)?.country),
     euVatNumber: euVatFrom(details?.tax_ids),
     metadata: obj(o.metadata) ?? {},
-    paidAtUnix: num(o.created),
+    // NOT the session's `created` (when the checkout page was opened, up to
+    // 24 h before the payment, possibly in another tax year). The apply step
+    // uses the charge's own date; without it, the completion event's date.
+    paidAtUnix: null,
   };
 }
 

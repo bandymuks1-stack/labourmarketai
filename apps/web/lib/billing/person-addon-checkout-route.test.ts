@@ -56,6 +56,7 @@ vi.mock("@/lib/billing/checkout-admission", () => ({ admitCheckout: vi.fn(), rea
 vi.mock("@/lib/billing/paid-terms-store", () => ({ recordPaidTermsAcceptance: vi.fn() }));
 vi.mock("@/lib/billing/checkout-operations-store", () => ({
   openCheckoutOperation: vi.fn(),
+  openPersonAddOnCheckoutOperation: vi.fn(),
   findOpenCheckoutForOtherPlan: vi.fn(async () => ({ kind: "none" })),
   attachProviderSession: vi.fn(),
   markCheckoutOperationFailed: vi.fn(),
@@ -65,7 +66,7 @@ import { resolveBillingSubject } from "@/lib/billing/billing-subject";
 import { admitCheckout } from "@/lib/billing/checkout-admission";
 import { getBillingProvider } from "@/lib/billing/provider";
 import { recordPaidTermsAcceptance } from "@/lib/billing/paid-terms-store";
-import { openCheckoutOperation } from "@/lib/billing/checkout-operations-store";
+import { openCheckoutOperation, openPersonAddOnCheckoutOperation } from "@/lib/billing/checkout-operations-store";
 import { PAID_SERVICES_TERMS } from "@/lib/billing/paid-terms-core";
 import { POST } from "@/app/api/billing/test-checkout/route";
 
@@ -82,6 +83,7 @@ function nothingDownstreamRan() {
   expect(admitCheckout).not.toHaveBeenCalled();
   expect(recordPaidTermsAcceptance).not.toHaveBeenCalled();
   expect(openCheckoutOperation).not.toHaveBeenCalled();
+  expect(openPersonAddOnCheckoutOperation).not.toHaveBeenCalled();
   expect(getBillingProvider).not.toHaveBeenCalled();
 }
 

@@ -77,8 +77,19 @@
 -- for a one-time purchase, which no product sells today. Apply before any
 -- one-time product is made sellable.
 --
--- ROLLBACK LIMITS (honest): the CODE can be rolled back at any time, the
--- previous build works on this schema. The SCHEMA can be rolled back only
+-- ROLLBACK LIMITS (honest): CODE ROLLBACK BOUNDARY (review of #4053). A build
+-- from before this PR looks the payer customer up by (owner_id, provider,
+-- test_mode) only, with no subject_type filter. An 'organization' customer
+-- (owner_id NULL) can never match it. A 'profile' customer (owner_id = the
+-- person) CAN: if that person has no payer row, the old build would hand the
+-- person's OWN consumer customer to an organization checkout. So the code may
+-- be rolled back to a pre-#4053 build ONLY while
+--   select count(*) from public.billing_customers where subject_type = 'profile'
+-- answers 0 — in practice: before BILLING_PERSON_ENABLED is first switched on
+-- (the person add-on checkout is the only writer of 'profile' rows). After
+-- that, fix forward (or roll back only to a build that has the subject_type
+-- filter in findBillingCustomer). The current build's payer lookup reads
+-- subject_type = 'payer' only, so it never picks a person's customer. The SCHEMA can be rolled back only
 -- until the first real use: one organization customer (the first checkout
 -- after the apply) or one sale record makes the down file refuse, because
 -- dropping them would lose customer mappings and 10-year VAT records. After

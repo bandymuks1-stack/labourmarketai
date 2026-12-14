@@ -24,9 +24,16 @@ import {
   applyPilotPass,
   applyRawSubscriptionObject,
 } from "@/lib/billing/apply-subscription-snapshot";
-import { endOneTimePurchaseByPaymentIntent } from "@/lib/billing/subscription-store";
-import { decideOneTimeRefund, ONE_TIME_ID_PREFIX, parseOneTimeAddOnGrant } from "@/lib/billing/purchase-kind-core";
-import { syncOrganizationCustomerEmail } from "@/lib/billing/customer-store";
+import { recordPaymentRefund } from "@/lib/billing/subscription-store";
+import {
+  ASYNC_PAYMENT_FAILED,
+  ASYNC_PAYMENT_SUCCEEDED,
+  decidePaymentRefund,
+  ONE_TIME_ID_PREFIX,
+  oneTimeAddOnPhase,
+  parseOneTimeAddOnSession,
+} from "@/lib/billing/purchase-kind-core";
+import { authorisedOrganizationBillingEmail } from "@/lib/billing/customer-store";
 import { runSaleBackfill } from "@/lib/billing/sale-record-backfill";
 import { recordSaleFromEvent } from "@/lib/billing/sale-record-apply";
 import {
@@ -149,27 +156,38 @@ export async function POST(req: Request) {
   // state change arrives via the customer.subscription.* / invoice.* events
   // this route already applies conservatively. See webhook-core RECORD_ONLY.
   if (isRecordOnlyEventType(event.type)) {
-    // OI-197 step 9: a FULL refund ends a person's ONE-TIME purchase (consumer
-    // terms). The store matches only kind = 'one_time' rows of a person, so a
-    // refund of any subscription invoice — every organization plan — changes
-    // no state, as before. A store failure keeps the event open (Stripe retries).
+    // OI-197 step 9 (+ review of #4053): every refund that names a payment
+    // intent is RECORDED durably — full or partial, even when the purchase row
+    // does not exist yet — and a FULL refund ends the person's ONE-TIME row
+    // paid by it, in either event order, in one database transaction
+    // (record_payment_refund_v1 + its trigger). Only one-time rows carry a
+    // payment intent, so a refund of any subscription invoice — every
+    // organization plan, every recurring add-on — changes no entitlement.
+    // A store failure keeps the event open (Stripe retries; the record is
+    // monotonic, so a retry or replay is a no-op).
     if (event.type === "charge.refunded") {
-      const refund = decideOneTimeRefund(summary);
-      if (refund.end) {
-        let ended: string;
+      const refund = decidePaymentRefund(summary);
+      if (refund.record) {
+        let stored: string;
         try {
-          ended = await endOneTimePurchaseByPaymentIntent({
+          stored = await recordPaymentRefund({
             paymentIntentId: refund.paymentIntentId,
+            amountRefundedCents: refund.amountRefundedCents,
+            fullyRefunded: refund.fullyRefunded,
+            currency: refund.currency,
+            testMode: event.testMode,
             event: { id: event.id, created },
           });
         } catch (e) {
-          ended = e instanceof Error ? e.message : "process_error";
+          stored = e instanceof Error ? e.message : "process_error";
         }
-        if (ended !== "ok") {
-          await markWebhookFailed(event.id, ended);
+        if (stored !== "ok") {
+          // Retryable in EVERY case, the refund store not applied yet
+          // included: a 2xx would end Stripe's retries and lose the refund.
+          await markWebhookFailed(event.id, stored);
           return NextResponse.json(
-            { ok: false, received: true, processed: false, reason: ended },
-            { status: ended === "needs-migration" ? 200 : 500 },
+            { ok: false, received: true, processed: false, reason: stored },
+            { status: stored === "needs-migration" ? 503 : 500 },
           );
         }
       }
@@ -209,9 +227,14 @@ export async function POST(req: Request) {
       // marked one_time, no organization). Every subscription session — every
       // organization plan — fails the PURE parse, never reaches the store, and
       // is linked below exactly as before.
-      const oneTime = pass !== null || !parseOneTimeAddOnGrant(event.object, created) ? null : await applyOneTimeAddOn(event.object, {
+      // Review of #4053: an ASYNCHRONOUS payment completes the session unpaid —
+      // the row is written PENDING (incomplete: no entitlement, a second
+      // checkout refused) and async_payment_succeeded / _failed settles it.
+      const phase = oneTimeAddOnPhase(event.type, event.object);
+      const oneTime = pass !== null || phase === null || !parseOneTimeAddOnSession(event.object, created) ? null : await applyOneTimeAddOn(event.object, {
         testMode: event.testMode,
         evidence: { id: event.id, created },
+        phase,
       });
       if (oneTime !== null) {
         result = oneTime;
@@ -239,6 +262,18 @@ export async function POST(req: Request) {
           });
         }
       }
+    } else if (event.type === ASYNC_PAYMENT_SUCCEEDED || event.type === ASYNC_PAYMENT_FAILED) {
+      // Review of #4053: the delayed result of an asynchronous payment of a
+      // person's ONE-TIME add-on. Succeeded (paid) -> active; failed ->
+      // expired (never granted). Every other session (subscriptions follow
+      // their own customer.subscription.* / invoice.* events) moves nothing.
+      const phase = oneTimeAddOnPhase(event.type, event.object);
+      const settled = phase === null ? null : await applyOneTimeAddOn(event.object, {
+        testMode: event.testMode,
+        evidence: { id: event.id, created },
+        phase,
+      });
+      if (settled !== null) result = settled;
     } else if (event.type === "checkout.session.expired") {
       // Operation bookkeeping only — no subscription state exists to change.
       const sessionId = typeof event.object.id === "string" ? event.object.id : null;
@@ -316,7 +351,7 @@ export async function POST(req: Request) {
     // is idempotent). Until the table exists nothing fails: those sales are
     // read back from Stripe later (sale-record-backfill). A stale event is
     // still a payment that happened.
-    if (event.type === "invoice.paid" || event.type === "checkout.session.completed") {
+    if (event.type === "invoice.paid" || event.type === "checkout.session.completed" || event.type === ASYNC_PAYMENT_SUCCEEDED) {
       let saleFailed = false;
       try {
         const sale = await recordSaleFromEvent(event, provider);
@@ -330,6 +365,12 @@ export async function POST(req: Request) {
         }
         if (sale.kind === "recorded" && sale.ossCrossed) {
           console.warn("[billing/webhook] OSS running total crossed", { threshold: sale.ossCrossed, testMode: event.testMode });
+        }
+        if (sale.kind === "recorded" && sale.ossReconcile) {
+          // A sale recorded after later-sold ones: its row carries the flag,
+          // and the event goes to an operator to re-check the later decisions.
+          console.warn("[billing/webhook] OSS decision out of sale order; reconcile", { laterSales: sale.ossReconcile, testMode: event.testMode });
+          saleNote = "sale_record_oss_reconcile";
         }
         if (sale.kind === "recorded" && sale.result === "ok") {
           // Any earlier sale still without its record: after the answer.
@@ -388,9 +429,16 @@ export async function POST(req: Request) {
       let notice = billingNoticeFor(event.type, event.object, summary, event.previousAttributes ?? null);
       // An organization's Stripe customer must not keep the e-mail of someone
       // who no longer manages its billing: corrected before the notice goes.
-      if (notice && event.type.startsWith("invoice.") && typeof event.object.customer === "string") {
-        const contact = await syncOrganizationCustomerEmail({ customerId: event.object.customer });
-        if (contact) notice = { ...notice, billingEmail: contact };
+      // Review of #4053: the notice (with the hosted invoice link) goes ONLY
+      // to the CURRENT authorised billing contact, never to the invoice's own
+      // `customer_email` snapshot; with none known, to the verified active
+      // owners (billing-notices resolves them).
+      if (notice && event.type.startsWith("invoice.")) {
+        const contact =
+          typeof event.object.customer === "string"
+            ? await authorisedOrganizationBillingEmail({ customerId: event.object.customer })
+            : null;
+        notice = { ...notice, billingEmail: contact };
       }
       if (notice) await sendBillingNotice(notice, { testMode: event.testMode, eventId: event.id });
     }

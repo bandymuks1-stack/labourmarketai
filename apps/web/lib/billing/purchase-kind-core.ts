@@ -102,8 +102,23 @@ export function parseOneTimeAddOnGrant(
   eventCreatedUnix: number | null,
   catalogue: readonly PersonAddOnProduct[] = PERSON_ADDON_CATALOGUE,
 ): OneTimeAddOnGrant | null {
+  if (!obj || obj.payment_status !== "paid") return null;
+  return parseOneTimeAddOnSession(obj, eventCreatedUnix, catalogue);
+}
+
+/**
+ * The same parse WITHOUT the paid check: a person's one-time add-on session
+ * whatever its payment state (an asynchronous payment method, e.g. a bank
+ * debit, completes the session `unpaid` and confirms days later). The row's
+ * state comes from the event (oneTimeAddOnPhase); only a PAID session grants.
+ */
+export function parseOneTimeAddOnSession(
+  obj: Record<string, unknown> | null | undefined,
+  eventCreatedUnix: number | null,
+  catalogue: readonly PersonAddOnProduct[] = PERSON_ADDON_CATALOGUE,
+): OneTimeAddOnGrant | null {
   if (!obj) return null;
-  if (obj.mode !== "payment" || obj.payment_status !== "paid") return null;
+  if (obj.mode !== "payment") return null;
   const metadata = (obj.metadata ?? {}) as Record<string, unknown>;
   if (metadata.purchase_kind !== ONE_TIME_PURCHASE_MARKER) return null;
   if (str(metadata.organization_id)) return null;
@@ -146,4 +161,134 @@ export function decideOneTimeRefund(
   const pi = str(summary.paymentIntentId);
   if (!pi) return { end: false, reason: "no_payment_intent" };
   return { end: true, paymentIntentId: pi };
+}
+
+// ── Asynchronous payments (review of #4053) ─────────────────────────────────
+
+/**
+ * Stripe: checkout.session.async_payment_succeeded / _failed. The ledger row
+ * of a person's one-time purchase, by event:
+ *   - completed + paid               -> "active"     (entitlement)
+ *   - completed + unpaid (async)     -> "incomplete" (PENDING: no entitlement,
+ *                                       but it blocks a second checkout)
+ *   - async_payment_succeeded + paid -> "active"
+ *   - async_payment_failed           -> "expired"    (terminal, never granted)
+ * Null for anything else.
+ */
+export type OneTimeAddOnPhase = "active" | "incomplete" | "expired";
+
+export const ASYNC_PAYMENT_SUCCEEDED = "checkout.session.async_payment_succeeded";
+export const ASYNC_PAYMENT_FAILED = "checkout.session.async_payment_failed";
+
+export function oneTimeAddOnPhase(
+  eventType: string,
+  obj: Record<string, unknown> | null | undefined,
+): OneTimeAddOnPhase | null {
+  const paid = obj?.payment_status === "paid";
+  if (eventType === "checkout.session.completed") {
+    if (paid) return "active";
+    return obj?.payment_status === "unpaid" ? "incomplete" : null;
+  }
+  if (eventType === ASYNC_PAYMENT_SUCCEEDED) return paid ? "active" : null;
+  if (eventType === ASYNC_PAYMENT_FAILED) return "expired";
+  return null;
+}
+
+// ── Webhook: durable refund state per payment intent (review of #4053) ──────
+//
+// A refund can arrive BEFORE the one-time purchase row exists. It is therefore
+// never "matched or dropped": every charge.refunded that names a payment
+// intent is RECORDED (full or partial), and the purchase row is reconciled
+// against that record in BOTH event orders. The database does the same in one
+// transaction (20261214120000: record_payment_refund_v1 + the trigger
+// billing_one_time_refund_guard_v1); these pure functions are its model.
+
+export interface PaymentRefundState {
+  /** Highest cumulative refunded amount Stripe reported (smallest unit). */
+  readonly amountRefundedCents: number;
+  /** Once refunded in full, always refunded in full. */
+  readonly fullyRefunded: boolean;
+}
+
+export type PaymentRefundObservation =
+  | {
+      readonly record: true;
+      readonly paymentIntentId: string;
+      readonly amountRefundedCents: number;
+      readonly fullyRefunded: boolean;
+      readonly currency: string | null;
+    }
+  | { readonly record: false; readonly reason: "no_summary" | "no_payment_intent" };
+
+/** A charge.refunded summary → what is recorded (every refund with a payment intent, full or partial). */
+export function decidePaymentRefund(
+  summary:
+    | {
+        readonly fullyRefunded?: unknown;
+        readonly paymentIntentId?: unknown;
+        readonly amountRefundedCents?: unknown;
+        readonly currency?: unknown;
+      }
+    | null
+    | undefined,
+): PaymentRefundObservation {
+  if (!summary) return { record: false, reason: "no_summary" };
+  const pi = str(summary.paymentIntentId);
+  if (!pi) return { record: false, reason: "no_payment_intent" };
+  const amount =
+    typeof summary.amountRefundedCents === "number" && Number.isFinite(summary.amountRefundedCents)
+      ? Math.max(0, Math.trunc(summary.amountRefundedCents))
+      : 0;
+  const currency = str(summary.currency);
+  return {
+    record: true,
+    paymentIntentId: pi,
+    amountRefundedCents: amount,
+    fullyRefunded: summary.fullyRefunded === true,
+    currency: currency ? currency.toLowerCase() : null,
+  };
+}
+
+/**
+ * Merge a newly observed refund into the stored state. Monotonic: a replay or
+ * an older event delivered late never lowers the amount and never un-refunds.
+ * Order-independent: merge(merge(s, a), b) === merge(merge(s, b), a).
+ */
+export function mergeRefundState(
+  stored: PaymentRefundState | null,
+  observed: PaymentRefundState,
+): PaymentRefundState {
+  if (!stored) return { amountRefundedCents: Math.max(0, observed.amountRefundedCents), fullyRefunded: observed.fullyRefunded };
+  return {
+    amountRefundedCents: Math.max(stored.amountRefundedCents, observed.amountRefundedCents, 0),
+    fullyRefunded: stored.fullyRefunded || observed.fullyRefunded,
+  };
+}
+
+const LIVE_ONE_TIME_STATUSES: ReadonlySet<string> = new Set(["trialing", "active", "past_due"]);
+
+/**
+ * The status a ledger row ends in given the refund state of the payment that
+ * paid it. Only a PERSON's ONE-TIME row paid by THIS payment intent is ever
+ * affected, and only by a FULL refund; a partial refund keeps it; a recurring
+ * row (any subscription, every organization plan) and any row of another
+ * payment are never touched.
+ */
+export function reconcileOneTimeRow(
+  row: {
+    readonly kind: "one_time" | "recurring" | string;
+    readonly status: string;
+    readonly providerPaymentIntentId: string | null;
+    readonly organizationId: string | null;
+  },
+  refund: { readonly paymentIntentId: string; readonly state: PaymentRefundState | null },
+): { readonly status: string; readonly revoked: boolean } {
+  const applies =
+    row.kind === "one_time" &&
+    row.organizationId === null &&
+    row.providerPaymentIntentId !== null &&
+    row.providerPaymentIntentId === refund.paymentIntentId &&
+    refund.state?.fullyRefunded === true &&
+    LIVE_ONE_TIME_STATUSES.has(row.status);
+  return applies ? { status: "cancelled", revoked: true } : { status: row.status, revoked: false };
 }

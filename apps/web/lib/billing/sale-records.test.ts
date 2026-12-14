@@ -197,24 +197,59 @@ describe("E. OSS running total", () => {
 });
 
 // -- F ------------------------------------------------------------------------
-function deps(over: Partial<SaleRecordDeps> = {}): SaleRecordDeps & { insert: ReturnType<typeof vi.fn>; vies: ReturnType<typeof vi.fn> } {
+const stored = (over: Partial<{ result: string; ossRequired: boolean; ossNetBeforeCents: number; ossLaterSales: number }> = {}) => ({
+  result: "ok", ossRequired: false, ossNetBeforeCents: 0, ossLaterSales: 0, ...over,
+});
+function deps(over: Partial<SaleRecordDeps> = {}): SaleRecordDeps & { record: ReturnType<typeof vi.fn>; vies: ReturnType<typeof vi.fn> } {
   return {
     vies: vi.fn(async () => "valid" as const),
-    insert: vi.fn(async () => "ok" as const),
-    readOssTotal: vi.fn(async () => ({ ok: true as const, status: ossStatus([], 2027) })),
+    record: vi.fn(async () => stored()),
     now: () => new Date("2027-01-15T08:00:00.000Z"),
     ...over,
   } as never;
 }
 const provider = { retrievePaymentLocation: vi.fn(async () => ({ ok: true as const, chargeId: "ch_9", cardCountry: "LT" })) };
 
+async function withOneTimeFixture<T>(run: (apply: typeof import("@/lib/billing/sale-record-apply")) => Promise<T>): Promise<T> {
+  vi.resetModules();
+  vi.doMock("@/lib/commercial/plan-catalogue", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@/lib/commercial/plan-catalogue")>();
+    const fixture = [{ ...actual.PERSON_ADDON_CATALOGUE[0], slug: "person_once", billing: "one_time", launch: "sellable", blockedBy: [] }];
+    return {
+      ...actual,
+      PERSON_ADDON_CATALOGUE: fixture,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      getPersonAddOn: (slug: string, catalogue: any = fixture) => actual.getPersonAddOn(slug, catalogue),
+      productKindOf: (slug: string) => (slug === "person_once" ? "addon" : actual.productKindOf(slug)),
+    };
+  });
+  try {
+    return await run(await import("@/lib/billing/sale-record-apply"));
+  } finally {
+    vi.doUnmock("@/lib/commercial/plan-catalogue");
+  }
+}
+const ONE_TIME_META = { plan_key: "person_once", canonical_plan_key: "person_once", owner_id: "person-1", purchase_kind: "one_time" };
+const ONE_TIME_SESSION = {
+  id: "cs_1", mode: "payment", payment_status: "paid", amount_total: 299, currency: "eur", total_details: { amount_tax: 50 },
+  customer_details: { address: { country: "FR" } }, payment_intent: "pi_1", client_reference_id: "person-1", created: T0,
+  metadata: ONE_TIME_META,
+};
+// The receipt invoice Stripe creates for the same one-time payment (invoice_creation).
+const ONE_TIME_RECEIPT = {
+  id: "in_once", customer: "cus_person", amount_paid: 299, currency: "eur", total_taxes: [{ amount: 50 }],
+  customer_address: { country: "FR" }, status_transitions: { paid_at: T0 }, metadata: ONE_TIME_META,
+  lines: { data: [{ metadata: {} }] }, payments: { data: [{ payment: { payment_intent: "pi_1" } }] },
+};
+
 describe("F. recordSaleFromEvent (doubles only)", () => {
-  it("an organization plan invoice in Lithuania: business, domestic, card proof, no VIES call", async () => {
+  it("an organization plan invoice in Lithuania: business, domestic, card proof, no VIES call, not an OSS candidate", async () => {
     const d = deps();
     const out = await recordSaleFromEvent({ id: "evt_1", type: "invoice.paid", testMode: true, created: T0, object: ORG_INVOICE }, provider, d);
     expect(out).toEqual({ kind: "recorded", result: "ok", ossCrossed: null });
     expect(d.vies).not.toHaveBeenCalled();
-    expect(d.insert.mock.calls[0][0]).toEqual(expect.objectContaining({
+    expect(d.record.mock.calls[0][1]).toEqual({ candidate: false });
+    expect(d.record.mock.calls[0][0]).toEqual(expect.objectContaining({
       object_kind: "invoice", provider_object_id: "in_1", purchase_kind: "recurring", subject_type: "organization",
       organization_id: "org-1", owner_id: "user-1", buyer_type: "business", billing_country: "LT", card_country: "LT",
       location_conflict: false, amount_net: 9500, amount_vat: 1995, amount_gross: 11495, vat_rate_bps: 2100,
@@ -223,60 +258,113 @@ describe("F. recordSaleFromEvent (doubles only)", () => {
     }));
   });
   const deInvoice = { ...ORG_INVOICE, total_taxes: [], customer_address: { country: "DE" }, customer_tax_ids: [{ type: "eu_vat", value: "DE123456789" }] };
-  it("a German business: reverse charge after VIES valid (result + time recorded)", async () => {
+  it("a German business: reverse charge after VIES valid (result + time recorded) — B2B, never an OSS candidate", async () => {
     const d = deps();
     await recordSaleFromEvent({ id: "evt_2", type: "invoice.paid", testMode: true, created: T0, object: deInvoice }, provider, d);
     expect(d.vies).toHaveBeenCalledWith({ countryCode: "DE", number: "123456789" });
-    expect(d.insert.mock.calls[0][0]).toEqual(expect.objectContaining({
+    expect(d.record.mock.calls[0][1]).toEqual({ candidate: false });
+    expect(d.record.mock.calls[0][0]).toEqual(expect.objectContaining({
       vat_treatment: "reverse_charge", vies_result: "valid", vies_checked_at: "2027-01-15T08:00:00.000Z", buyer_vat_number: "DE123456789",
     }));
   });
-  it("VIES invalid: never reverse charge — consumer for VAT and flagged for review", async () => {
+  it("VIES invalid: never reverse charge — consumer for VAT, an OSS candidate, flagged for review", async () => {
     const d = deps({ vies: vi.fn(async () => "invalid" as const) });
     await recordSaleFromEvent({ id: "evt_3", type: "invoice.paid", testMode: true, created: T0, object: deInvoice }, provider, d);
-    expect(d.insert.mock.calls[0][0]).toEqual(expect.objectContaining({
+    expect(d.record.mock.calls[0][1]).toEqual({ candidate: true });
+    expect(d.record.mock.calls[0][0]).toEqual(expect.objectContaining({
       vat_treatment: "domestic_standard", vat_consumer: true, vies_result: "invalid", review_required: true,
     }));
   });
-  it("a one-time consumer sale into France that crosses EUR 10,000 is OSS-taxed and reported", async () => {
-    vi.resetModules();
-    vi.doMock("@/lib/commercial/plan-catalogue", async (importOriginal) => {
-      const actual = await importOriginal<typeof import("@/lib/commercial/plan-catalogue")>();
-      const fixture = [{ ...actual.PERSON_ADDON_CATALOGUE[0], slug: "person_once", billing: "one_time", launch: "sellable", blockedBy: [] }];
-      return {
-        ...actual,
-        PERSON_ADDON_CATALOGUE: fixture,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        getPersonAddOn: (slug: string, catalogue: any = fixture) => actual.getPersonAddOn(slug, catalogue),
-        productKindOf: (slug: string) => (slug === "person_once" ? "addon" : actual.productKindOf(slug)),
-      };
-    });
-    const apply = await import("@/lib/billing/sale-record-apply");
-    const core = await import("@/lib/billing/sale-record-core");
-    const d = deps({
-      readOssTotal: vi.fn(async () => ({ ok: true as const, status: core.ossStatus([{ sold_at: "2027-01-01T00:00:00Z", amount_net: 999_900, currency: "eur", billing_country: "DE", vat_consumer: true }], 2027) })),
-    });
-    const out = await apply.recordSaleFromEvent({
-      id: "evt_4", type: "checkout.session.completed", testMode: true, created: T0,
-      object: {
-        id: "cs_1", mode: "payment", payment_status: "paid", amount_total: 299, currency: "eur", total_details: { amount_tax: 50 },
-        customer_details: { address: { country: "FR" } }, payment_intent: "pi_1", client_reference_id: "person-1", created: T0,
-        metadata: { plan_key: "person_once", canonical_plan_key: "person_once", owner_id: "person-1", purchase_kind: "one_time" },
-      },
-    }, provider, d);
+  it("a one-time consumer sale into France: the store decides OSS in the same transaction; crossing reported", async () => {
+    const d = deps({ record: vi.fn(async () => stored({ ossRequired: true, ossNetBeforeCents: 999_900 })) });
+    const out = await withOneTimeFixture((apply) => apply.recordSaleFromEvent({
+      id: "evt_4", type: "checkout.session.completed", testMode: true, created: T0, object: ONE_TIME_SESSION,
+    }, provider, d));
     expect(out).toEqual({ kind: "recorded", result: "ok", ossCrossed: "threshold" });
     expect(d.vies).not.toHaveBeenCalled();
-    expect(d.insert.mock.calls[0][0]).toEqual(expect.objectContaining({
+    // The row goes in below-threshold; the database turns it into oss_destination.
+    expect(d.record.mock.calls[0][1]).toEqual({ candidate: true });
+    expect(d.record.mock.calls[0][0]).toEqual(expect.objectContaining({
       purchase_kind: "one_time", subject_type: "profile", organization_id: null, buyer_type: "consumer",
-      vat_treatment: "oss_destination", vat_consumer: true, amount_net: 249, location_conflict: true, // card LT vs billing FR
+      vat_treatment: "domestic_standard", vat_consumer: true, amount_net: 249, location_conflict: true, // card LT vs billing FR
+      provider_payment_intent_id: "pi_1",
     }));
-    vi.doUnmock("@/lib/commercial/plan-catalogue");
+  });
+  it("the store cannot decide (error): the outcome is an error for Stripe to retry — never a domestic fallback", async () => {
+    const d = deps({ record: vi.fn(async () => stored({ result: "error" })) });
+    const out = await withOneTimeFixture((apply) => apply.recordSaleFromEvent({
+      id: "evt_5", type: "checkout.session.completed", testMode: true, created: T0, object: ONE_TIME_SESSION,
+    }, provider, d));
+    expect(out).toEqual({ kind: "recorded", result: "error", ossCrossed: null });
+    expect(d.record).toHaveBeenCalledTimes(1);
+  });
+  it("a late event (sales sold after it already recorded) is marked for reconciliation", async () => {
+    const d = deps({ record: vi.fn(async () => stored({ ossLaterSales: 3 })) });
+    const out = await withOneTimeFixture((apply) => apply.recordSaleFromEvent({
+      id: "evt_6", type: "checkout.session.completed", testMode: true, created: T0, object: ONE_TIME_SESSION,
+    }, provider, d));
+    expect(out).toEqual({ kind: "recorded", result: "ok", ossCrossed: null, ossReconcile: 3 });
+  });
+  it("the one-time receipt invoice is the SAME payment: one-time, keyed by its payment intent (both orders)", async () => {
+    // Session first, then the receipt invoice: the store answers duplicate for the invoice.
+    const seen = new Set<string>();
+    const record = vi.fn(async (row: { provider_payment_intent_id: string | null }) => {
+      const pi = row.provider_payment_intent_id!;
+      const dup = seen.has(pi);
+      seen.add(pi);
+      return stored({ result: dup ? "duplicate" : "ok" });
+    });
+    const d = deps({ record: record as never });
+    const results = await withOneTimeFixture(async (apply) => [
+      await apply.recordSaleFromEvent({ id: "evt_s", type: "checkout.session.completed", testMode: true, created: T0, object: ONE_TIME_SESSION }, provider, d),
+      await apply.recordSaleFromEvent({ id: "evt_i", type: "invoice.paid", testMode: true, created: T0 + 1, object: ONE_TIME_RECEIPT }, provider, d),
+    ]);
+    expect(results.map((r) => (r.kind === "recorded" ? r.result : r.kind))).toEqual(["ok", "duplicate"]);
+    expect(record.mock.calls.map((c) => [c[0].provider_payment_intent_id, (c[0] as { purchase_kind: string }).purchase_kind])).toEqual([
+      ["pi_1", "one_time"], ["pi_1", "one_time"],
+    ]);
+    // Invoice first (or the backfill), then the session: the session is the duplicate.
+    seen.clear();
+    const reversed = await withOneTimeFixture(async (apply) => [
+      await apply.recordSaleFromEvent({ id: "backfill:in_once", type: "invoice.paid", testMode: true, created: T0, object: ONE_TIME_RECEIPT }, provider, d),
+      await apply.recordSaleFromEvent({ id: "evt_s", type: "checkout.session.completed", testMode: true, created: T0, object: ONE_TIME_SESSION }, provider, d),
+    ]);
+    expect(reversed.map((r) => (r.kind === "recorded" ? r.result : r.kind))).toEqual(["ok", "duplicate"]);
+  });
+  it("the sale date is the PAYMENT date on both paths — never the session's opening time (tax year)", async () => {
+    // Session opened 31 Dec 23:30 UTC, paid 1 Jan 00:10 UTC; receipt invoice paid_at the same moment.
+    const opened = Date.UTC(2027, 11, 31, 23, 30) / 1000;
+    const paid = Date.UTC(2028, 0, 1, 0, 10) / 1000;
+    const session = { ...ONE_TIME_SESSION, created: opened };
+    const receipt = { ...ONE_TIME_RECEIPT, status_transitions: { paid_at: paid } };
+    expect(saleFactsFromSession(session)!.paidAtUnix).toBeNull();
+    const charge = { retrievePaymentLocation: vi.fn(async () => ({ ok: true as const, chargeId: "ch_1", cardCountry: "FR", paidAtUnix: paid })) };
+    const noCharge = { retrievePaymentLocation: vi.fn(async () => ({ ok: false as const, reason: "provider_unavailable" })) };
+    const soldAt = async (p: typeof charge | typeof noCharge, type: string, object: unknown, created: number) => {
+      const d = deps();
+      await withOneTimeFixture((apply) => apply.recordSaleFromEvent({ id: "e", type, testMode: true, created, object: object as never }, p, d));
+      return (d.record.mock.calls[0][0] as { sold_at: string }).sold_at;
+    };
+    const iso = new Date(paid * 1000).toISOString();
+    // With the charge: both paths use the charge's own date.
+    expect(await soldAt(charge, "checkout.session.completed", session, paid + 5)).toBe(iso);
+    expect(await soldAt(charge, "invoice.paid", receipt, paid + 30)).toBe(iso);
+    // Without it: the session falls back to its completion event, the invoice to paid_at — both in 2028.
+    expect((await soldAt(noCharge, "checkout.session.completed", session, paid)).slice(0, 4)).toBe("2028");
+    expect(await soldAt(noCharge, "invoice.paid", receipt, paid + 30)).toBe(iso);
+  });
+  it("a one-time receipt invoice without a payment intent is left to its session (never a second sale)", async () => {
+    const d = deps();
+    const noPayment = { ...ONE_TIME_RECEIPT, payments: { data: [] } };
+    const out = await recordSaleFromEvent({ id: "evt_7", type: "invoice.paid", testMode: true, created: T0, object: noPayment }, provider, d);
+    expect(out).toEqual({ kind: "skipped", reason: "one_time_receipt_without_payment" });
+    expect(d.record).not.toHaveBeenCalled();
   });
   it("subscription sessions, unpaid invoices and other events are not sales", async () => {
     const d = deps();
     expect((await recordSaleFromEvent({ id: "e", type: "checkout.session.completed", testMode: true, created: T0, object: { id: "cs", mode: "subscription" } }, provider, d)).kind).toBe("skipped");
     expect((await recordSaleFromEvent({ id: "e", type: "invoice.paid", testMode: true, created: T0, object: { id: "in", amount_paid: 0 } }, provider, d)).kind).toBe("skipped");
     expect((await recordSaleFromEvent({ id: "e", type: "customer.subscription.updated", testMode: true, created: T0, object: {} }, provider, d)).kind).toBe("skipped");
-    expect(d.insert).not.toHaveBeenCalled();
+    expect(d.record).not.toHaveBeenCalled();
   });
 });
