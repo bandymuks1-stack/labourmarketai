@@ -2025,6 +2025,32 @@
       "invite": "Een partner uitnodigen"
     }
   },
+  "companyMarketForYou": {
+    "title": "De markt voor uw bedrijf",
+    "lead": "Wat LabourMarket.ai van buiten brengt: open opdrachten van andere organisaties die u zou kunnen aannemen, en partners die diensten aanbieden. Elk met één volgende stap.",
+    "orders": {
+      "heading": "Opdrachten die u kunt aannemen",
+      "unreadable": "Open opdrachten konden nu niet worden gelezen.",
+      "empty": "Er zijn nu geen open opdrachten van geverifieerde organisaties. Beschrijf wat uw bedrijf aanbiedt, zodat opdrachtgevers u vinden.",
+      "summary": "{count, plural, =1 {1 open opdracht waarop u kunt aanbieden.} other {# open opdrachten waarop u kunt aanbieden.}}",
+      "offered": "{count, plural, =1 {Op 1 heeft u al aangeboden.} other {Op # heeft u al aangeboden.}}",
+      "people": "{count, plural, =1 {1 persoon} other {# personen}}",
+      "anyRole": "Werk in elke rol",
+      "offer": "Ons bedrijf aanbieden",
+      "all": "Alle open opdrachten",
+      "publishOffer": "Beschrijven wat wij aanbieden"
+    },
+    "partners": {
+      "heading": "Partners die diensten aanbieden",
+      "unreadable": "Dienstaanbiedingen konden nu niet worden gelezen.",
+      "empty": "Nog geen partner heeft een dienst gepubliceerd. Bij aanvragen en diensten ziet u het zodra dat gebeurt.",
+      "summary": "{count, plural, =1 {1 dienst aangeboden door een partner.} other {# diensten aangeboden door partners.}}",
+      "remote": "Op afstand",
+      "anyPlace": "Plaats niet vermeld",
+      "request": "Deze dienst aanvragen",
+      "all": "Alle diensten en aanvragen"
+    }
+  },
   "demandReadback": {
     "notVerifiedYet": "Uw bedrijf is nog niet geverifieerd; de aanvragen die u hier indient worden pas aan werknemers getoond zodra de verificatie is afgerond.",
     "notVerifiedHowTo": "Registratienummer toevoegen en een controle aanvragen",
