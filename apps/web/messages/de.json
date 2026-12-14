@@ -6,7 +6,8 @@
     "sameAsInterface": "Wie die Oberfläche",
     "saved": "Gespeichert.",
     "error": "Die Änderung konnte nicht gespeichert werden und wurde zurückgesetzt. Bitte erneut versuchen.",
-    "unavailable": "Diese Einstellung ist noch nicht verfügbar — bis dahin folgen Nachrichten der Oberflächensprache."
+    "unavailable": "Diese Einstellung ist noch nicht verfügbar — bis dahin folgen Nachrichten der Oberflächensprache.",
+    "readError": "Ihre gespeicherte Auswahl konnte nicht gelesen werden. Laden Sie die Seite neu, um sie zu ändern."
   },
   "companyModel": {
     "today": {
@@ -2183,7 +2184,7 @@
           "kindDocument": "Dokumenttyp",
           "kindSkill": "Fähigkeit",
           "kindProfession": "Beruf",
-          "key": "Anforderungsschlüssel (Slug)",
+          "key": "Anforderung",
           "country": "Land (2 Buchstaben)",
           "evidence": "IDs der Nachweiseinträge",
           "evidenceHint": "Praxiseinträge dieser lernenden Person, die jemand anderes bestätigt hat. Wählen Sie die aus, die die Entscheidung stützen.",
@@ -2204,7 +2205,15 @@
           "evidenceNone": "Diese Person hat noch keinen Praxiseintrag, den jemand anderes bestätigt hat. Bestätigen Sie zuerst die Praxis; erst dann kann eine Anerkennung sie nennen.",
           "evidenceUnavailable": "Die Praxiseinträge konnten gerade nicht gelesen werden. Es wurde nichts erfasst.",
           "evidenceRecorded": "Erfasst",
-          "evidenceConfirmed": "bestätigt"
+          "evidenceConfirmed": "bestätigt",
+          "keySearch": "In der Liste suchen",
+          "keyChoose": "Anforderung auswählen",
+          "keyNoMatch": "Nichts in der Liste passt zu dieser Suche. Versuchen Sie ein anderes Wort.",
+          "keyCatalogueUnavailable": "Die Liste der Anforderungen konnte gerade nicht geladen werden. Geben Sie den Anforderungsschlüssel stattdessen ein; erst beim Absenden wird etwas gespeichert.",
+          "keyManual": "Schlüssel manuell eingeben",
+          "keyUseList": "Aus der Liste wählen",
+          "keyManualHint": "Geben Sie den Schlüssel genau so ein, wie er erfasst ist, etwa einen, der nicht in der Liste steht: Kleinbuchstaben, Ziffern, - oder _.",
+          "keyListCapped": "Die Liste zeigt nur die ersten {count} Einträge. Wenn Sie die Anforderung nicht finden, geben Sie ihren Schlüssel manuell ein."
         },
         "requestFrom": "Bittet um Aufnahme: {name}",
         "requestUnverified": "Vom Lernenden selbst eingegebener Name — nicht überprüft.",
@@ -20610,7 +20619,9 @@
     "stateRevoked": "Von der Prüfstelle widerrufen",
     "stateNotYetValid": "Anerkannt, noch nicht gültig",
     "validFrom": "ab {date}",
-    "validUntil": "bis {date}"
+    "validUntil": "bis {date}",
+    "seeOnCv": "In Ihrem lebendigen Lebenslauf ansehen",
+    "seeWork": "Offene Arbeit für {profession}"
   },
   "recognisedBy": {
     "title": "Von einer Einrichtung anerkannt",

@@ -6,7 +6,8 @@
     "sameAsInterface": "[EN] Same as the interface",
     "saved": "[EN] Saved.",
     "error": "[EN] The change could not be saved and was reverted. Please try again.",
-    "unavailable": "[EN] This setting is not available yet — messages follow the interface language until it is."
+    "unavailable": "[EN] This setting is not available yet — messages follow the interface language until it is.",
+    "readError": "Det lagrede valget ditt kunne ikke leses. Last inn siden på nytt for å endre det."
   },
   "demandReadback": {
     "notVerifiedYet": "Bedriften din er ennå ikke verifisert, så behovene du sender inn her vises ikke for arbeidere før verifiseringen er fullført.",
@@ -7226,7 +7227,18 @@
         "exportReport": "[EN] Download the report (CSV)",
         "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
         "groupUnavailable": "Denne gruppen er ikke lenger tilgjengelig.",
-        "noPendingRequests": "Ingen forespørsler om å bli med venter."
+        "noPendingRequests": "Ingen forespørsler om å bli med venter.",
+        "recognition": {
+          "key": "Krav",
+          "keySearch": "Søk i listen",
+          "keyChoose": "Velg et krav",
+          "keyNoMatch": "Ingenting i listen passer til dette søket. Prøv et annet ord.",
+          "keyCatalogueUnavailable": "Listen over krav kunne ikke lastes akkurat nå. Skriv inn kravnøkkelen i stedet; ingenting registreres før De sender inn.",
+          "keyManual": "Skriv inn nøkkelen manuelt",
+          "keyUseList": "Velg fra listen",
+          "keyManualHint": "Skriv nøkkelen nøyaktig slik den er registrert, for eksempel en som ikke står i listen: små bokstaver, sifre, - eller _.",
+          "keyListCapped": "Listen viser bare de første {count} oppføringene. Finner De ikke kravet, skriv inn nøkkelen manuelt."
+        }
       },
       "setup": {
         "agencyConnectionPending": "[EN] Invitation accepted. A staffing agency wants to connect with your company — create your company profile first; the connection request then waits on your Partners page, where you confirm it with this company.",
@@ -8776,5 +8788,9 @@
       },
       "recipientLabel": "Personens e-postadresse"
     }
+  },
+  "qualificationRecognitions": {
+    "seeOnCv": "Se det på Deres levende CV",
+    "seeWork": "Åpent arbeid for {profession}"
   }
 }

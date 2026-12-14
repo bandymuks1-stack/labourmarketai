@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { Card } from "@/components/ui/Card";
 import { PageTitle } from "@/components/app/premium/page-title";
@@ -6,6 +6,8 @@ import { Link } from "@/lib/i18n/navigation";
 import { learnerInviteHref } from "@/lib/navigation/work-areas";
 import { readInstitutionPrograms } from "@/lib/education/programs";
 import { readRecognitionEvidence } from "@/lib/education/recognition-evidence";
+import { readRequirementCatalogue } from "@/lib/education/recognition-requirements";
+import { REQUIREMENT_READ_LIMIT } from "@/lib/education/recognition-requirements-model";
 
 import { RecordRecognitionForm, type RecognitionFormLabels } from "./institution-recognition-form";
 
@@ -33,7 +35,12 @@ export async function InstitutionRecognitionSection({ organizationId }: { readon
   }
   // The entries the assessor may cite, read under the institution's own RLS.
   // `null` = could not be read (never shown as "none yet", SEP-7).
-  const evidenceRead = await readRecognitionEvidence(organizationId);
+  // The requirement is picked from the existing registries (document types,
+  // skills, professions) by name — never a hand-typed slug.
+  const [evidenceRead, requirementRead] = await Promise.all([
+    readRecognitionEvidence(organizationId),
+    readRequirementCatalogue(await getLocale()),
+  ]);
   const evidence = evidenceRead.status === "ok" ? evidenceRead.bySubject : null;
 
   const labels: RecognitionFormLabels = {
@@ -46,6 +53,14 @@ export async function InstitutionRecognitionSection({ organizationId }: { readon
     kindSkill: t("kindSkill"),
     kindProfession: t("kindProfession"),
     key: t("key"),
+    keySearch: t("keySearch"),
+    keyChoose: t("keyChoose"),
+    keyNoMatch: t("keyNoMatch"),
+    keyCatalogueUnavailable: t("keyCatalogueUnavailable"),
+    keyManual: t("keyManual"),
+    keyUseList: t("keyUseList"),
+    keyManualHint: t("keyManualHint"),
+    keyListCapped: t("keyListCapped", { count: REQUIREMENT_READ_LIMIT }),
     country: t("country"),
     evidence: t("evidence"),
     evidenceHint: t("evidenceHint"),
@@ -72,7 +87,7 @@ export async function InstitutionRecognitionSection({ organizationId }: { readon
 
   return (
     <Card compact>
-      <RecordRecognitionForm organizationId={organizationId} learners={read.assignable} evidence={evidence} labels={labels} />
+      <RecordRecognitionForm organizationId={organizationId} learners={read.assignable} evidence={evidence} requirements={requirementRead.catalogue} requirementsTruncated={requirementRead.truncated} labels={labels} />
     </Card>
   );
 }
