@@ -38,6 +38,7 @@ import { organizationHistoryLines } from "@/components/app/cv/organization-histo
 import { FORMER_NAME_RELATIONS, periodFor } from "@/lib/journal/professional-experience";
 import { experienceStopsOf, type ExperienceStop } from "@/lib/cv-export/experience-stops";
 import { PremiumLivingCv, type PremiumCvFact } from "@/components/app/cv/premium-living-cv";
+import { Suspense } from "react";
 import { CvMarketReach } from "@/components/app/cv/cv-market-reach";
 import { bestEvidencedProfession } from "@/lib/opportunities/adjacent-directions";
 import { CvSkillOverview, CvEvidenceMix, type CvSkillOverviewRow, type CvEvidenceSlice } from "@/components/app/cv/cv-overview-analytics";
@@ -260,13 +261,16 @@ export default async function VerifiedCvPage({
     });
   const marketReach =
     template !== "eu" ? (
-      <CvMarketReach
-        professionSlug={marketProfession}
-        derived={!marketDeclaredProfession && !!marketProfession}
-        provenSkillSlugs={marketProvenSkills}
-        heldSkillSlugs={marketHeldSkills}
-        locale={locale}
-      />
+      // Streams in after the CV itself: the market read never holds back the document.
+      <Suspense fallback={null}>
+        <CvMarketReach
+          professionSlug={marketProfession}
+          derived={!marketDeclaredProfession && !!marketProfession}
+          provenSkillSlugs={marketProvenSkills}
+          heldSkillSlugs={marketHeldSkills}
+          locale={locale}
+        />
+      </Suspense>
     ) : null;
 
   // ONE presentation for every skill on this document: tiers from the
