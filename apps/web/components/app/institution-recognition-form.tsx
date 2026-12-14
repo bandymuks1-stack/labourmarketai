@@ -9,8 +9,10 @@ import type { EvidenceBySubject } from "@/lib/education/recognition-evidence-mod
 import type { RecognitionActionState } from "@/lib/education/recognition-model";
 import {
   filterRequirementOptions,
+  requirementKeyMode,
   type RequirementCatalogue,
   type RequirementKind,
+  type RequirementTruncation,
 } from "@/lib/education/recognition-requirements-model";
 
 const IDLE: RecognitionActionState = { status: "idle" };
@@ -33,6 +35,14 @@ export type RecognitionFormLabels = {
   readonly keyNoMatch: string;
   /** Said when the registry of this kind could not be read: the key is typed instead. */
   readonly keyCatalogueUnavailable: string;
+  /** Button: leave the list and type the key by hand. */
+  readonly keyManual: string;
+  /** Button: go back to choosing from the list. */
+  readonly keyUseList: string;
+  /** Under the typed key when a list exists: what the box accepts. */
+  readonly keyManualHint: string;
+  /** Said when a registry holds more rows than the list shows. */
+  readonly keyListCapped: string;
   readonly country: string;
   readonly evidence: string;
   readonly evidenceHint: string;
@@ -90,6 +100,8 @@ export function RecordRecognitionForm({
   learners,
   evidence,
   requirements,
+  requirementsTruncated,
+  initialRequirement,
   labels,
 }: {
   readonly organizationId: string;
@@ -98,6 +110,13 @@ export function RecordRecognitionForm({
   readonly evidence: EvidenceBySubject | null;
   /** The existing registries per kind; `null` for a kind that could not be read. */
   readonly requirements: RequirementCatalogue;
+  /** Per kind: the registry holds more rows than the list shows. */
+  readonly requirementsTruncated?: RequirementTruncation;
+  /**
+   * A requirement already recorded (when an existing recognition is edited).
+   * A key not in the list opens the manual box with that key, so it is kept.
+   */
+  readonly initialRequirement?: { readonly kind: RequirementKind; readonly key: string };
   readonly labels: RecognitionFormLabels;
 }) {
   const [state, action, pending] = useActionState(recordRecognitionAction, IDLE);
@@ -107,10 +126,17 @@ export function RecordRecognitionForm({
   const [picked, setPicked] = useState<readonly string[]>([]);
   // The requirement is chosen from the registry of its kind, so the key is a
   // slug that exists and the learner's CV names it; changing the kind clears it.
-  const [kind, setKind] = useState<RequirementKind>("document_type");
-  const [key, setKey] = useState("");
+  // The list is the main path; "enter the key manually" keeps every key that
+  // could be typed before (free-typed, deactivated, beyond the list) enterable.
+  const [kind, setKind] = useState<RequirementKind>(initialRequirement?.kind ?? "document_type");
+  const [key, setKey] = useState(initialRequirement?.key ?? "");
   const [query, setQuery] = useState("");
+  const [manual, setManual] = useState(
+    () => requirementKeyMode(requirements[initialRequirement?.kind ?? "document_type"], initialRequirement?.key ?? "") === "manual",
+  );
   const catalogue = requirements[kind];
+  const hasList = catalogue !== null && catalogue.length > 0;
+  const capped = hasList && requirementsTruncated?.[kind] === true;
   const shownRequirements = catalogue ? filterRequirementOptions(catalogue, query, key) : [];
   if (learners.length === 0) return null;
   const options = subject && evidence ? (evidence[subject] ?? []) : [];
@@ -151,6 +177,7 @@ export function RecordRecognitionForm({
               setKind(e.target.value as RequirementKind);
               setKey("");
               setQuery("");
+              setManual(false);
             }}
             data-testid="recognition-requirement-kind"
           >
@@ -159,7 +186,7 @@ export function RecordRecognitionForm({
             <option value="profession">{labels.kindProfession}</option>
           </select>
         </label>
-        {catalogue && catalogue.length > 0 ? (
+        {hasList && !manual ? (
           <div className="flex flex-col gap-1" data-testid="recognition-requirement-picker">
             <label className="flex flex-col gap-1 text-xs text-text-secondary">
               {labels.keySearch}
@@ -193,25 +220,61 @@ export function RecordRecognitionForm({
                 {labels.keyNoMatch}
               </p>
             ) : null}
+            {capped ? (
+              <p className="text-meta text-state-warning" role="status" data-testid="recognition-requirement-capped">
+                {labels.keyListCapped}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              className="inline-flex min-h-11 w-fit items-center text-xs text-brand-blue hover:underline"
+              onClick={() => setManual(true)}
+              data-testid="recognition-requirement-manual"
+            >
+              {labels.keyManual}
+            </button>
           </div>
         ) : (
-          // The registry of this kind could not be read (or holds nothing):
-          // the key is typed, exactly as before, and the form says why.
-          <label className="flex flex-col gap-1 text-xs text-text-secondary">
-            {labels.key}
-            <input
-              name="requirementKey"
-              required
-              maxLength={80}
-              className={inputCls}
-              value={key}
-              onChange={(e) => setKey(e.target.value)}
-              data-testid="recognition-requirement-key-typed"
-            />
-            <span className="text-meta text-state-warning" data-testid="recognition-requirement-unavailable">
-              {labels.keyCatalogueUnavailable}
-            </span>
-          </label>
+          // Typed key: chosen by the assessor, or the registry of this kind
+          // could not be read (or holds nothing) — then the form says why.
+          <div className="flex flex-col gap-1">
+            <label className="flex flex-col gap-1 text-xs text-text-secondary">
+              {labels.key}
+              <input
+                name="requirementKey"
+                required
+                maxLength={80}
+                className={inputCls}
+                value={key}
+                onChange={(e) => setKey(e.target.value)}
+                data-testid="recognition-requirement-key-typed"
+              />
+            </label>
+            {hasList ? (
+              <>
+                <span className="text-meta text-text-muted" data-testid="recognition-requirement-manual-hint">
+                  {labels.keyManualHint}
+                </span>
+                <button
+                  type="button"
+                  className="inline-flex min-h-11 w-fit items-center text-xs text-brand-blue hover:underline"
+                  onClick={() => {
+                    // Back to the list: a typed key the list does not hold is not carried into the select.
+                    if (catalogue && !catalogue.some((o) => o.value === key.trim())) setKey("");
+                    else setKey(key.trim());
+                    setManual(false);
+                  }}
+                  data-testid="recognition-requirement-use-list"
+                >
+                  {labels.keyUseList}
+                </button>
+              </>
+            ) : (
+              <span className="text-meta text-state-warning" data-testid="recognition-requirement-unavailable">
+                {labels.keyCatalogueUnavailable}
+              </span>
+            )}
+          </div>
         )}
         <label className="flex flex-col gap-1 text-xs text-text-secondary">
           {labels.country}

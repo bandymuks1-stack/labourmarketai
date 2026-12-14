@@ -7,6 +7,7 @@ import { learnerInviteHref } from "@/lib/navigation/work-areas";
 import { readInstitutionPrograms } from "@/lib/education/programs";
 import { readRecognitionEvidence } from "@/lib/education/recognition-evidence";
 import { readRequirementCatalogue } from "@/lib/education/recognition-requirements";
+import { REQUIREMENT_READ_LIMIT } from "@/lib/education/recognition-requirements-model";
 
 import { RecordRecognitionForm, type RecognitionFormLabels } from "./institution-recognition-form";
 
@@ -36,7 +37,7 @@ export async function InstitutionRecognitionSection({ organizationId }: { readon
   // `null` = could not be read (never shown as "none yet", SEP-7).
   // The requirement is picked from the existing registries (document types,
   // skills, professions) by name — never a hand-typed slug.
-  const [evidenceRead, requirements] = await Promise.all([
+  const [evidenceRead, requirementRead] = await Promise.all([
     readRecognitionEvidence(organizationId),
     readRequirementCatalogue(await getLocale()),
   ]);
@@ -56,6 +57,10 @@ export async function InstitutionRecognitionSection({ organizationId }: { readon
     keyChoose: t("keyChoose"),
     keyNoMatch: t("keyNoMatch"),
     keyCatalogueUnavailable: t("keyCatalogueUnavailable"),
+    keyManual: t("keyManual"),
+    keyUseList: t("keyUseList"),
+    keyManualHint: t("keyManualHint"),
+    keyListCapped: t("keyListCapped", { count: REQUIREMENT_READ_LIMIT }),
     country: t("country"),
     evidence: t("evidence"),
     evidenceHint: t("evidenceHint"),
@@ -82,7 +87,7 @@ export async function InstitutionRecognitionSection({ organizationId }: { readon
 
   return (
     <Card compact>
-      <RecordRecognitionForm organizationId={organizationId} learners={read.assignable} evidence={evidence} requirements={requirements} labels={labels} />
+      <RecordRecognitionForm organizationId={organizationId} learners={read.assignable} evidence={evidence} requirements={requirementRead.catalogue} requirementsTruncated={requirementRead.truncated} labels={labels} />
     </Card>
   );
 }

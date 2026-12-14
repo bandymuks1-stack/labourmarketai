@@ -2208,7 +2208,11 @@
           "keySearch": "Sök i listan",
           "keyChoose": "Välj ett krav",
           "keyNoMatch": "Inget i listan matchar sökningen. Prova ett annat ord.",
-          "keyCatalogueUnavailable": "Listan över krav kunde inte läsas in just nu. Skriv kravnyckeln i stället; inget registreras förrän Ni skickar in."
+          "keyCatalogueUnavailable": "Listan över krav kunde inte läsas in just nu. Skriv kravnyckeln i stället; inget registreras förrän Ni skickar in.",
+          "keyManual": "Ange nyckeln manuellt",
+          "keyUseList": "Välj från listan",
+          "keyManualHint": "Skriv nyckeln exakt som den är registrerad, till exempel en som inte finns i listan: små bokstäver, siffror, - eller _.",
+          "keyListCapped": "Listan visar bara de första {count} posterna. Om Ni inte hittar kravet, ange dess nyckel manuellt."
         },
         "requestFrom": "Vill gå med: {name}",
         "requestUnverified": "Namnet har skrivits av deltagaren – inte kontrollerat av någon.",

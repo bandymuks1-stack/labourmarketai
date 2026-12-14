@@ -2208,7 +2208,11 @@
           "keySearch": "Zoeken in de lijst",
           "keyChoose": "Kies een eis",
           "keyNoMatch": "Niets in de lijst past bij deze zoekopdracht. Probeer een ander woord.",
-          "keyCatalogueUnavailable": "De lijst met eisen kon nu niet worden geladen. Typ in plaats daarvan de eissleutel; er wordt niets vastgelegd tot u verzendt."
+          "keyCatalogueUnavailable": "De lijst met eisen kon nu niet worden geladen. Typ in plaats daarvan de eissleutel; er wordt niets vastgelegd tot u verzendt.",
+          "keyManual": "Sleutel handmatig invoeren",
+          "keyUseList": "Kiezen uit de lijst",
+          "keyManualHint": "Voer de sleutel precies in zoals die is vastgelegd, bijvoorbeeld een die niet in de lijst staat: kleine letters, cijfers, - of _.",
+          "keyListCapped": "De lijst toont alleen de eerste {count} items. Vindt u de vereiste niet, voer dan de sleutel handmatig in."
         },
         "requestFrom": "Vraagt om deel te nemen: {name}",
         "requestUnverified": "Naam ingevuld door de lerende — niet geverifieerd.",

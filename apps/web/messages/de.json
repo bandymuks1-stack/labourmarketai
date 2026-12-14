@@ -2208,7 +2208,11 @@
           "keySearch": "In der Liste suchen",
           "keyChoose": "Anforderung auswählen",
           "keyNoMatch": "Nichts in der Liste passt zu dieser Suche. Versuchen Sie ein anderes Wort.",
-          "keyCatalogueUnavailable": "Die Liste der Anforderungen konnte gerade nicht geladen werden. Geben Sie den Anforderungsschlüssel stattdessen ein; erst beim Absenden wird etwas gespeichert."
+          "keyCatalogueUnavailable": "Die Liste der Anforderungen konnte gerade nicht geladen werden. Geben Sie den Anforderungsschlüssel stattdessen ein; erst beim Absenden wird etwas gespeichert.",
+          "keyManual": "Schlüssel manuell eingeben",
+          "keyUseList": "Aus der Liste wählen",
+          "keyManualHint": "Geben Sie den Schlüssel genau so ein, wie er erfasst ist, etwa einen, der nicht in der Liste steht: Kleinbuchstaben, Ziffern, - oder _.",
+          "keyListCapped": "Die Liste zeigt nur die ersten {count} Einträge. Wenn Sie die Anforderung nicht finden, geben Sie ihren Schlüssel manuell ein."
         },
         "requestFrom": "Bittet um Aufnahme: {name}",
         "requestUnverified": "Vom Lernenden selbst eingegebener Name — nicht überprüft.",

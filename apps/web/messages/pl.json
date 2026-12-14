@@ -2208,7 +2208,11 @@
           "keySearch": "Szukaj na liście",
           "keyChoose": "Proszę wybrać wymaganie",
           "keyNoMatch": "Nic na liście nie pasuje do tego wyszukiwania. Proszę spróbować innego słowa.",
-          "keyCatalogueUnavailable": "Nie udało się teraz wczytać listy wymagań. Proszę wpisać klucz wymagania ręcznie; nic nie zostanie zapisane przed wysłaniem."
+          "keyCatalogueUnavailable": "Nie udało się teraz wczytać listy wymagań. Proszę wpisać klucz wymagania ręcznie; nic nie zostanie zapisane przed wysłaniem.",
+          "keyManual": "Wpisz klucz ręcznie",
+          "keyUseList": "Wybierz z listy",
+          "keyManualHint": "Proszę wpisać klucz dokładnie tak, jak został zapisany, np. taki, którego nie ma na liście: małe litery, cyfry, - lub _.",
+          "keyListCapped": "Lista pokazuje tylko pierwsze {count} pozycji. Jeśli nie mogą Państwo znaleźć wymagania, proszę wpisać jego klucz ręcznie."
         },
         "requestFrom": "Prosi o dołączenie: {name}",
         "requestUnverified": "Imię wpisane przez uczącego się — niezweryfikowane.",

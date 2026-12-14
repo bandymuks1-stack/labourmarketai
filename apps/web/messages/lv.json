@@ -7232,7 +7232,11 @@
           "keySearch": "Meklēt sarakstā",
           "keyChoose": "Izvēlieties prasību",
           "keyNoMatch": "Sarakstā nekas neatbilst šai meklēšanai. Mēģiniet citu vārdu.",
-          "keyCatalogueUnavailable": "Prasību sarakstu pašlaik neizdevās ielādēt. Ievadiet prasības atslēgu manuāli; nekas netiek ierakstīts, kamēr neiesniedzat."
+          "keyCatalogueUnavailable": "Prasību sarakstu pašlaik neizdevās ielādēt. Ievadiet prasības atslēgu manuāli; nekas netiek ierakstīts, kamēr neiesniedzat.",
+          "keyManual": "Ievadīt atslēgu manuāli",
+          "keyUseList": "Izvēlēties no saraksta",
+          "keyManualHint": "Ievadiet atslēgu tieši tā, kā tā ir reģistrēta, piemēram, ja tās nav sarakstā: mazie burti, cipari, - vai _.",
+          "keyListCapped": "Sarakstā ir redzami tikai pirmie {count} ieraksti. Ja nevarat atrast prasību, ievadiet tās atslēgu manuāli."
         }
       },
       "setup": {

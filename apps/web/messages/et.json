@@ -7232,7 +7232,11 @@
           "keySearch": "Otsi loendist",
           "keyChoose": "Valige nõue",
           "keyNoMatch": "Loendis pole sellele otsingule vastet. Proovige teist sõna.",
-          "keyCatalogueUnavailable": "Nõuete loendit ei õnnestunud praegu laadida. Sisestage nõude võti käsitsi; midagi ei salvestata enne, kui saadate."
+          "keyCatalogueUnavailable": "Nõuete loendit ei õnnestunud praegu laadida. Sisestage nõude võti käsitsi; midagi ei salvestata enne, kui saadate.",
+          "keyManual": "Sisestage võti käsitsi",
+          "keyUseList": "Valige loendist",
+          "keyManualHint": "Sisestage võti täpselt nii, nagu see on salvestatud, näiteks kui seda pole loendis: väiketähed, numbrid, - või _.",
+          "keyListCapped": "Loendis on näidatud ainult esimesed {count} kirjet. Kui Te ei leia nõuet, sisestage selle võti käsitsi."
         }
       },
       "setup": {

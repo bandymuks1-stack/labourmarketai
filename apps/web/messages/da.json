@@ -2208,7 +2208,11 @@
           "keySearch": "Søg i listen",
           "keyChoose": "Vælg et krav",
           "keyNoMatch": "Intet i listen passer til denne søgning. Prøv et andet ord.",
-          "keyCatalogueUnavailable": "Listen over krav kunne ikke indlæses lige nu. Skriv kravnøglen i stedet; intet registreres, før De indsender."
+          "keyCatalogueUnavailable": "Listen over krav kunne ikke indlæses lige nu. Skriv kravnøglen i stedet; intet registreres, før De indsender.",
+          "keyManual": "Indtast nøglen manuelt",
+          "keyUseList": "Vælg fra listen",
+          "keyManualHint": "Skriv nøglen præcis som den er registreret, fx en der ikke står på listen: små bogstaver, tal, - eller _.",
+          "keyListCapped": "Listen viser kun de første {count} poster. Hvis De ikke kan finde kravet, så indtast dets nøgle manuelt."
         },
         "requestFrom": "Anmoder om at deltage: {name}",
         "requestUnverified": "Navnet er indtastet af eleven — ikke kontrolleret af nogen.",

@@ -7232,7 +7232,11 @@
           "keySearch": "Søk i listen",
           "keyChoose": "Velg et krav",
           "keyNoMatch": "Ingenting i listen passer til dette søket. Prøv et annet ord.",
-          "keyCatalogueUnavailable": "Listen over krav kunne ikke lastes akkurat nå. Skriv inn kravnøkkelen i stedet; ingenting registreres før De sender inn."
+          "keyCatalogueUnavailable": "Listen over krav kunne ikke lastes akkurat nå. Skriv inn kravnøkkelen i stedet; ingenting registreres før De sender inn.",
+          "keyManual": "Skriv inn nøkkelen manuelt",
+          "keyUseList": "Velg fra listen",
+          "keyManualHint": "Skriv nøkkelen nøyaktig slik den er registrert, for eksempel en som ikke står i listen: små bokstaver, sifre, - eller _.",
+          "keyListCapped": "Listen viser bare de første {count} oppføringene. Finner De ikke kravet, skriv inn nøkkelen manuelt."
         }
       },
       "setup": {

@@ -31,6 +31,43 @@ export interface RequirementOption {
  */
 export type RequirementCatalogue = Readonly<Record<RequirementKind, readonly RequirementOption[] | null>>;
 
+/**
+ * How many rows of one registry the picker reads. One more is asked for, so a
+ * registry that outgrows the list is said out loud instead of silently cut.
+ */
+export const REQUIREMENT_READ_LIMIT = 1000;
+
+/** Per kind: `true` when the registry held more rows than the picker shows. */
+export type RequirementTruncation = Readonly<Record<RequirementKind, boolean>>;
+
+/**
+ * Cuts a registry read (asked for `limit + 1` rows) to `limit` and says
+ * whether anything was left out. An unreadable read stays `null`.
+ */
+export function capRequirementRows<T>(
+  rows: readonly T[] | null,
+  limit: number = REQUIREMENT_READ_LIMIT,
+): { readonly rows: readonly T[] | null; readonly truncated: boolean } {
+  if (rows === null) return { rows: null, truncated: false };
+  return rows.length > limit ? { rows: rows.slice(0, limit), truncated: true } : { rows, truncated: false };
+}
+
+/**
+ * Whether the key is chosen from the list or typed by hand. The list is the
+ * main path; the key is typed when there is no list for the kind, and when a
+ * key that is already recorded (an older, free-typed or deactivated one) is
+ * not in it — that key is shown and kept, never dropped.
+ */
+export function requirementKeyMode(
+  options: readonly RequirementOption[] | null,
+  currentKey: string,
+): "pick" | "manual" {
+  if (!options || options.length === 0) return "manual";
+  const key = currentKey.trim();
+  if (key && !options.some((o) => o.value === key)) return "manual";
+  return "pick";
+}
+
 /** The same key shape `parseRecognitionForm` accepts; an option it would refuse is never offered. */
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,79}$/;
 
