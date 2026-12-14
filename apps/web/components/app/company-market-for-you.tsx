@@ -5,7 +5,7 @@ import { Link } from "@/lib/i18n/navigation";
 import type { EmployerCompanyContext } from "@/lib/company/employer-company-context";
 import { projectOrganizationAuthority } from "@/lib/company/organization-authority";
 import type { HomeReadbackSlice } from "@/lib/company/company-home-field-model";
-import { loadTeamOfferPanelAction } from "@/lib/company/team-offer-actions";
+import { listOfferableDemand, offerNegotiationAvailable } from "@/lib/company/team-offer";
 import { listDiscoverableOfferings } from "@/lib/marketplace/service-requests";
 import type { OfferableDemand } from "@/lib/market/team-offer-model";
 import type { DiscoverableOfferingRow } from "@/lib/marketplace/service-requests-shared";
@@ -42,40 +42,38 @@ const ACTION_LINK =
 const PRIMARY_LINK =
   "inline-flex min-h-11 items-center gap-1.5 rounded-control border border-brand-blue/50 bg-brand-blue/10 px-3 py-2 text-xs font-semibold text-brand-blue transition-colors hover:border-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan";
 
-export async function CompanyMarketForYou({
-  context,
-  companyCountry,
-  needs,
-}: {
-  /** The active workspace (not "ok" = no organisation: the section is not shown). */
-  readonly context: EmployerCompanyContext;
-  readonly companyCountry: string | null;
-  /** The organisation's own needs (the home's one read) — only their countries are used. */
-  readonly needs: HomeReadbackSlice;
-}) {
+export interface CompanyMarketData {
+  readonly organizationId: string;
+  readonly orders: ReadState<OfferableDemand>;
+  readonly partners: ReadState<DiscoverableOfferingRow>;
+}
+
+/**
+ * The two market reads, started by the page INSIDE its one parallel batch
+ * (so the home gains no sequential wave). The orders read is the one the
+ * "What we offer" page's form makes (`listOfferableDemand`), with its own
+ * readiness probe run alongside, and only for a person that page lets offer
+ * the organisation (`projectOrganizationAuthority(...).canManageInvitations`;
+ * the database re-checks on the offer itself).
+ */
+export async function loadCompanyMarket(context: EmployerCompanyContext): Promise<CompanyMarketData | null> {
   if (context.kind !== "ok") return null;
   const organizationId = context.organizationId;
-  // The "What we offer" page's own rule for who may offer the organisation;
-  // the database re-checks on the offer itself.
   const canOffer = projectOrganizationAuthority({
     role: context.role,
     isCreator: context.isCreator,
     invitationDelegate: context.invitationDelegate,
   }).canManageInvitations;
-  const needCountries = needs.kind === "ok" ? needs.rows.map((r) => r.country) : [];
-  const [t, tProf, tStart, offerable, offerings] = await Promise.all([
-    getTranslations("companyMarketForYou"),
-    getTranslations("professions"),
-    getTranslations("opportunities.urgency"),
-    canOffer ? loadTeamOfferPanelAction({ teamId: organizationId, kind: "organization" }) : null,
+  const [ready, demands, offerings] = await Promise.all([
+    canOffer ? offerNegotiationAvailable().catch(() => false) : null,
+    canOffer ? listOfferableDemand(organizationId).catch(() => ({ status: "unavailable" as const })) : null,
     listDiscoverableOfferings().catch(() => ({ kind: "unavailable" as const })),
   ]);
-
   const orders: ReadState<OfferableDemand> =
-    offerable === null
+    demands === null
       ? { kind: "hidden" }
-      : offerable.status === "ok"
-        ? { kind: "ok", rows: offerable.demands }
+      : ready && demands.status === "ok"
+        ? { kind: "ok", rows: demands.rows }
         : { kind: "unreadable" };
   const partners: ReadState<DiscoverableOfferingRow> =
     offerings.kind === "ok"
@@ -83,7 +81,29 @@ export async function CompanyMarketForYou({
       : offerings.kind === "not-authed"
         ? { kind: "hidden" }
         : { kind: "unreadable" };
+  return { organizationId, orders, partners };
+}
+
+export async function CompanyMarketForYou({
+  market,
+  companyCountry,
+  needs,
+}: {
+  /** `loadCompanyMarket`'s answer (null = no organisation: not shown). */
+  readonly market: CompanyMarketData | null;
+  readonly companyCountry: string | null;
+  /** The organisation's own needs (the home's one read) — only their countries are used. */
+  readonly needs: HomeReadbackSlice;
+}) {
+  if (!market) return null;
+  const { organizationId, orders, partners } = market;
   if (orders.kind === "hidden" && partners.kind === "hidden") return null;
+  const needCountries = needs.kind === "ok" ? needs.rows.map((r) => r.country) : [];
+  const [t, tProf, tStart] = await Promise.all([
+    getTranslations("companyMarketForYou"),
+    getTranslations("professions"),
+    getTranslations("opportunities.urgency"),
+  ]);
 
   const near = nearCountries(companyCountry, needCountries);
   // A catalogue slug reads as its name; anything else is shown as written.

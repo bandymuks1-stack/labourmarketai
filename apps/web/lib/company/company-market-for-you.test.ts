@@ -18,8 +18,8 @@ import { activeLocales } from "@/lib/i18n/config";
  * THE MARKET FOR YOU (owner priority 2026-12-14) — the company home shows
  * what LabourMarket.ai brings in from outside, each row with ONE next step on
  * the canonical surface:
- *   - orders it could take = the SAME `loadTeamOfferPanelAction` read the
- *     "What we offer" page makes, and "Offer our company" opens THAT page's
+ *   - orders it could take = the SAME `listOfferableDemand` read (and readiness
+ *     probe) the "What we offer" page's form makes, and "Offer our company" opens THAT page's
  *     offer form on the one need (a preselection; the click there is the offer);
  *   - partners who offer = the SAME `listDiscoverableOfferings` read, and
  *     "Request" opens the canonical request surface on that offering;
@@ -105,12 +105,15 @@ describe("market for you — wiring", () => {
   const form = read("components/app/team-demand-offer-form.tsx");
 
   it("the company home mounts the section with the active workspace and its own needs read", () => {
-    expect(page).toMatch(/<CompanyMarketForYou context=\{employerCtx\}/);
+    // Started inside the page's ONE parallel batch: no new sequential wave.
+    expect(page).toMatch(/loadCompanyMarket\(employerCtx\), \/\/ what is out there/);
+    expect(page).toMatch(/<CompanyMarketForYou market=\{market\}/);
     expect(page).toMatch(/needs=\{homeReadbackRows\(demandReadback, "demand"\)\}/);
   });
 
   it("reuses the existing reads and the 'What we offer' page's own authority rule", () => {
-    expect(section).toMatch(/loadTeamOfferPanelAction\(\{ teamId: organizationId, kind: "organization" \}\)/);
+    expect(section).toMatch(/listOfferableDemand\(organizationId\)/);
+    expect(section).toMatch(/offerNegotiationAvailable\(\)/);
     expect(section).toMatch(/listDiscoverableOfferings\(\)/);
     expect(section).toMatch(/projectOrganizationAuthority\(/);
     expect(section).toMatch(/canManageInvitations/);
