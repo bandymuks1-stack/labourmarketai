@@ -347,6 +347,8 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-11-22 owner decision (agency named candidates on an open need): a candidates table + five
       // SECURITY DEFINER functions; the client's choice uses the existing connection, share, offer and booking. Draft, NOT applied.
       "20261209233000_",
+      // 2026-12-13 OI-201: notification type for a worker put on a project (strict CHECK superset). Draft, NOT applied.
+      "20261213120000_",
     ];
     const before = names.filter(
       (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),
