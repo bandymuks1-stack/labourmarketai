@@ -16017,7 +16017,7 @@
       "check": "Kontrollera ansökan",
       "later": "Inte nu",
       "confirmTitle": "Skicka den här ansökan?",
-      "confirmLine": "{type}: {start} – {end}",
+      "confirmLine": "{type} från {start} till {end}",
       "confirmNote": "Din chef får ett meddelande och beslutar. Till dess förblir ansökan begärd.",
       "send": "Skicka ansökan",
       "change": "Ändra",

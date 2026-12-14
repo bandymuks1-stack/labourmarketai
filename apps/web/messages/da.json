@@ -15523,7 +15523,7 @@
       "check": "Tjek anmodningen",
       "later": "Ikke nu",
       "confirmTitle": "Send denne anmodning?",
-      "confirmLine": "{type}: {start} – {end}",
+      "confirmLine": "{type} fra {start} til {end}",
       "confirmNote": "Din leder får besked og beslutter. Indtil da forbliver anmodningen anmodet.",
       "send": "Send anmodning",
       "change": "Ret",

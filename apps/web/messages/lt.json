@@ -16017,7 +16017,7 @@
       "check": "Patikrinti prašymą",
       "later": "Ne dabar",
       "confirmTitle": "Išsiųsti šį prašymą?",
-      "confirmLine": "{type}: {start} – {end}",
+      "confirmLine": "{type} nuo {start} iki {end}",
       "confirmNote": "Jūsų vadovas gaus pranešimą ir priims sprendimą. Iki tol prašymas lieka pateiktas.",
       "send": "Išsiųsti prašymą",
       "change": "Keisti",

@@ -4864,7 +4864,7 @@
       "check": "Pārbaudīt pieprasījumu",
       "later": "Ne tagad",
       "confirmTitle": "Nosūtīt šo pieprasījumu?",
-      "confirmLine": "{type}: {start} – {end}",
+      "confirmLine": "{type} no {start} līdz {end}",
       "confirmNote": "Jūsu vadītājs saņems paziņojumu un pieņems lēmumu. Līdz tam pieprasījums paliek iesniegts.",
       "send": "Nosūtīt pieprasījumu",
       "change": "Mainīt",

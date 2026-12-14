@@ -16017,7 +16017,7 @@
       "check": "Antrag prüfen",
       "later": "Nicht jetzt",
       "confirmTitle": "Diesen Antrag senden?",
-      "confirmLine": "{type}: {start} – {end}",
+      "confirmLine": "{type} vom {start} bis {end}",
       "confirmNote": "Ihre Führungskraft wird benachrichtigt und entscheidet. Bis dahin bleibt der Antrag beantragt.",
       "send": "Antrag senden",
       "change": "Ändern",

@@ -16017,7 +16017,7 @@
       "check": "Sprawdź wniosek",
       "later": "Nie teraz",
       "confirmTitle": "Wysłać ten wniosek?",
-      "confirmLine": "{type}: {start} – {end}",
+      "confirmLine": "{type} od {start} do {end}",
       "confirmNote": "Kierownik otrzyma powiadomienie i podejmie decyzję. Do tego czasu wniosek pozostaje złożony.",
       "send": "Wyślij wniosek",
       "change": "Zmień",

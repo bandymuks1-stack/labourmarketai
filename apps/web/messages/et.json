@@ -4864,7 +4864,7 @@
       "check": "Kontrolli taotlust",
       "later": "Mitte praegu",
       "confirmTitle": "Kas saata see taotlus?",
-      "confirmLine": "{type}: {start} – {end}",
+      "confirmLine": "{type} alates {start} kuni {end}",
       "confirmNote": "Teie juht saab teate ja otsustab. Seni jääb taotlus esitatuks.",
       "send": "Saada taotlus",
       "change": "Muuda",

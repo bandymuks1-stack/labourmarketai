@@ -16017,7 +16017,7 @@
       "check": "Check the request",
       "later": "Not now",
       "confirmTitle": "Send this request?",
-      "confirmLine": "{type}: {start} – {end}",
+      "confirmLine": "{type} from {start} to {end}",
       "confirmNote": "Your manager is notified and decides. Until then the request stays requested.",
       "send": "Send request",
       "change": "Change",

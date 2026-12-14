@@ -4864,7 +4864,7 @@
       "check": "Sjekk søknaden",
       "later": "Ikke nå",
       "confirmTitle": "Sende denne søknaden?",
-      "confirmLine": "{type}: {start} – {end}",
+      "confirmLine": "{type} fra {start} til {end}",
       "confirmNote": "Lederen din får beskjed og bestemmer. Til da forblir søknaden innsendt.",
       "send": "Send søknad",
       "change": "Endre",

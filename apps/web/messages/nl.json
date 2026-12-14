@@ -16017,7 +16017,7 @@
       "check": "Aanvraag controleren",
       "later": "Niet nu",
       "confirmTitle": "Deze aanvraag versturen?",
-      "confirmLine": "{type}: {start} – {end}",
+      "confirmLine": "{type} van {start} tot en met {end}",
       "confirmNote": "Uw leidinggevende krijgt een melding en beslist. Tot dan blijft de aanvraag aangevraagd.",
       "send": "Aanvraag versturen",
       "change": "Wijzigen",
