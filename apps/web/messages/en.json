@@ -21512,5 +21512,66 @@
     "termsLink": "Read the terms",
     "business": "I am authorised to bind this organisation, which buys as a business, not as a consumer.",
     "required": "Tick both boxes to continue to payment."
+  },
+  "agencyBusiness": {
+    "title": "Your agency's business",
+    "unknown": "This could not be read right now. Please reload the page.",
+    "next": {
+      "title": "Next steps",
+      "none": "Nothing needs your action right now."
+    },
+    "actions": {
+      "propose": "Propose {worker}",
+      "proposeWhy": "{worker} fits “{need}”.",
+      "proposeConfirm": "Propose {worker} for “{need}”? The client will see the proposal and decide.",
+      "proposeConfirmButton": "Confirm proposal",
+      "cancel": "Cancel",
+      "working": "Sending…",
+      "proposeDone": "Proposed. The client has been notified.",
+      "proposeRefused": "This proposal is not possible: the need, the client connection or the person is no longer available to you.",
+      "proposeRateLimited": "Too many proposals in a short time. Please try again later.",
+      "proposeFailed": "The proposal could not be saved. Please try again.",
+      "followUp": "Message the client",
+      "followUpWhy": "Your proposal for “{need}” has been waiting for the client's answer for over a week.",
+      "inviteClient": "Invite a client",
+      "inviteClientWhy": "A new client brings new needs your people can fill.",
+      "addWorkers": "Add workers",
+      "addWorkersWhy": "Add people to your pool so you can propose them to clients."
+    },
+    "fitReason": {
+      "profession": "named profession",
+      "available": "available now",
+      "country": "in the need's country"
+    },
+    "needs": {
+      "title": "Client needs you can fill",
+      "none": "No open client need is waiting for a person right now.",
+      "noClients": "No client has shared a need with you yet. Invite a client to start.",
+      "didNotProceed": "The previous candidate did not start, so the need is open again.",
+      "fitsLabel": "Who fits {need}",
+      "noFit": "Nobody in your pool has a declared profession that matches this need yet. Open the need to choose someone yourself.",
+      "nobodyLeft": "Everyone in your pool has already been proposed for this need.",
+      "open": "Open client needs",
+      "onMap": "See client needs on the map"
+    },
+    "pipeline": {
+      "title": "Your proposals",
+      "none": "You have not proposed anyone yet.",
+      "proposed": "Proposed",
+      "accepted": "Accepted by client",
+      "assigned": "Assigned",
+      "declined": "Declined",
+      "didNotProceed": "Did not start",
+      "open": "See every proposal"
+    },
+    "earnings": {
+      "title": "Earnings",
+      "none": "No issued invoice is recorded for this organization yet. Record your invoices to see what you have earned and what clients still owe.",
+      "earned": "Paid:",
+      "owed": "Still owed:",
+      "partlyPaid": "Partly paid invoices (remaining amount not recorded): {count}",
+      "source": "From the invoices you recorded in Finance. Nothing is estimated.",
+      "open": "Open finance"
+    }
   }
 }
