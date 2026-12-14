@@ -7226,7 +7226,14 @@
         "exportReport": "[EN] Download the report (CSV)",
         "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
         "groupUnavailable": "Šī grupa vairs nav pieejama.",
-        "noPendingRequests": "Nav gaidošu pieteikumu pievienoties."
+        "noPendingRequests": "Nav gaidošu pieteikumu pievienoties.",
+        "recognition": {
+          "key": "Prasība",
+          "keySearch": "Meklēt sarakstā",
+          "keyChoose": "Izvēlieties prasību",
+          "keyNoMatch": "Sarakstā nekas neatbilst šai meklēšanai. Mēģiniet citu vārdu.",
+          "keyCatalogueUnavailable": "Prasību sarakstu pašlaik neizdevās ielādēt. Ievadiet prasības atslēgu manuāli; nekas netiek ierakstīts, kamēr neiesniedzat."
+        }
       },
       "setup": {
         "agencyConnectionPending": "[EN] Invitation accepted. A staffing agency wants to connect with your company — create your company profile first; the connection request then waits on your Partners page, where you confirm it with this company.",
@@ -8766,5 +8773,9 @@
       "wrongAccount": "Šī saite izveidota citai e-pasta adresei. Piesakieties ar adresi, ko norādījāt organizācijai."
     },
     "wrongAccount": "Šī saite izveidota citai e-pasta adresei. Piesakieties ar adresi, ko norādījāt organizācijai."
+  },
+  "qualificationRecognitions": {
+    "seeOnCv": "Skatīt savā dzīvajā CV",
+    "seeWork": "Atvērts darbs: {profession}"
   }
 }

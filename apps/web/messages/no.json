@@ -7226,7 +7226,14 @@
         "exportReport": "[EN] Download the report (CSV)",
         "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
         "groupUnavailable": "Denne gruppen er ikke lenger tilgjengelig.",
-        "noPendingRequests": "Ingen forespørsler om å bli med venter."
+        "noPendingRequests": "Ingen forespørsler om å bli med venter.",
+        "recognition": {
+          "key": "Krav",
+          "keySearch": "Søk i listen",
+          "keyChoose": "Velg et krav",
+          "keyNoMatch": "Ingenting i listen passer til dette søket. Prøv et annet ord.",
+          "keyCatalogueUnavailable": "Listen over krav kunne ikke lastes akkurat nå. Skriv inn kravnøkkelen i stedet; ingenting registreres før De sender inn."
+        }
       },
       "setup": {
         "agencyConnectionPending": "[EN] Invitation accepted. A staffing agency wants to connect with your company — create your company profile first; the connection request then waits on your Partners page, where you confirm it with this company.",
@@ -8766,5 +8773,9 @@
       },
       "recipientLabel": "Personens e-postadresse"
     }
+  },
+  "qualificationRecognitions": {
+    "seeOnCv": "Se det på Deres levende CV",
+    "seeWork": "Åpent arbeid for {profession}"
   }
 }

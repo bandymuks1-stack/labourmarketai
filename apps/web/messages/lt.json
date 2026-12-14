@@ -2183,7 +2183,7 @@
           "kindDocument": "Dokumento tipas",
           "kindSkill": "Įgūdis",
           "kindProfession": "Profesija",
-          "key": "Reikalavimo raktas (slug)",
+          "key": "Reikalavimas",
           "country": "Šalis (2 raidės)",
           "evidence": "Įrodymų įrašų ID",
           "evidenceHint": "Šio besimokančiojo praktikos įrašai, kuriuos yra pažymėjęs kitas asmuo. Pažymėkite tuos, kurie pagrindžia sprendimą.",
@@ -2204,7 +2204,11 @@
           "evidenceNone": "Šis besimokantysis dar neturi praktikos įrašo, kurį būtų pažymėjęs kitas asmuo. Pirmiausia jo praktika turi būti pažymėta; tik tada pripažinime galima ją nurodyti.",
           "evidenceUnavailable": "Besimokančiojo praktikos įrašų šiuo metu nepavyko nuskaityti. Nieko neįrašyta.",
           "evidenceRecorded": "Įrašyta",
-          "evidenceConfirmed": "pažymėta"
+          "evidenceConfirmed": "pažymėta",
+          "keySearch": "Ieškoti sąraše",
+          "keyChoose": "Pasirinkite reikalavimą",
+          "keyNoMatch": "Sąraše nėra nieko, kas atitiktų šią paiešką. Pabandykite kitą žodį.",
+          "keyCatalogueUnavailable": "Reikalavimų sąrašo šiuo metu nepavyko įkelti. Įveskite reikalavimo raktą ranka; niekas neįrašoma, kol nepateikiate."
         },
         "requestFrom": "Prašo prisijungti: {name}",
         "requestUnverified": "Vardą įvedė pats besimokantysis — nepatikrinta.",
@@ -20610,7 +20614,9 @@
     "stateRevoked": "Vertintojo atšaukta",
     "stateNotYetValid": "Pripažinta, dar negalioja",
     "validFrom": "nuo {date}",
-    "validUntil": "iki {date}"
+    "validUntil": "iki {date}",
+    "seeOnCv": "Žiūrėti Jūsų gyvajame CV",
+    "seeWork": "Atviras darbas: {profession}"
   },
   "recognisedBy": {
     "title": "Institucijos pripažinta",

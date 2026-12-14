@@ -2183,7 +2183,7 @@
           "kindDocument": "Document type",
           "kindSkill": "Skill",
           "kindProfession": "Profession",
-          "key": "Requirement key (slug)",
+          "key": "Requirement",
           "country": "Country (2 letters)",
           "evidence": "Evidence entry IDs",
           "evidenceHint": "Practice entries of this learner that someone other than the learner has signed off. Select the ones that support the decision.",
@@ -2204,7 +2204,11 @@
           "evidenceNone": "This learner has no practice entry signed off by someone other than the learner yet. Have their practice signed off first; only then can a recognition cite it.",
           "evidenceUnavailable": "The learner's practice entries could not be read right now. Nothing is recorded.",
           "evidenceRecorded": "Recorded",
-          "evidenceConfirmed": "signed off"
+          "evidenceConfirmed": "signed off",
+          "keySearch": "Search the list",
+          "keyChoose": "Choose a requirement",
+          "keyNoMatch": "Nothing in the list matches this search. Try another word.",
+          "keyCatalogueUnavailable": "The list of requirements could not be loaded right now. Type the requirement key instead; nothing is recorded until you submit."
         },
         "requestFrom": "Asks to join: {name}",
         "requestUnverified": "Name typed by the learner — not checked by anyone.",
@@ -20610,7 +20614,9 @@
     "stateRevoked": "Revoked by the assessor",
     "stateNotYetValid": "Recognised, not valid yet",
     "validFrom": "from {date}",
-    "validUntil": "until {date}"
+    "validUntil": "until {date}",
+    "seeOnCv": "See it on your Living CV",
+    "seeWork": "Open work for {profession}"
   },
   "recognisedBy": {
     "title": "Recognised by an institution",

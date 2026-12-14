@@ -7,6 +7,11 @@ import { Link } from "@/lib/i18n/navigation";
 import { recordRecognitionAction } from "@/lib/education/recognition-actions";
 import type { EvidenceBySubject } from "@/lib/education/recognition-evidence-model";
 import type { RecognitionActionState } from "@/lib/education/recognition-model";
+import {
+  filterRequirementOptions,
+  type RequirementCatalogue,
+  type RequirementKind,
+} from "@/lib/education/recognition-requirements-model";
 
 const IDLE: RecognitionActionState = { status: "idle" };
 
@@ -20,6 +25,14 @@ export type RecognitionFormLabels = {
   readonly kindSkill: string;
   readonly kindProfession: string;
   readonly key: string;
+  /** Label of the search box that narrows the requirement list. */
+  readonly keySearch: string;
+  /** First, disabled option of the requirement list. */
+  readonly keyChoose: string;
+  /** Said when the search leaves nothing to choose. */
+  readonly keyNoMatch: string;
+  /** Said when the registry of this kind could not be read: the key is typed instead. */
+  readonly keyCatalogueUnavailable: string;
   readonly country: string;
   readonly evidence: string;
   readonly evidenceHint: string;
@@ -76,12 +89,15 @@ export function RecordRecognitionForm({
   organizationId,
   learners,
   evidence,
+  requirements,
   labels,
 }: {
   readonly organizationId: string;
   readonly learners: ReadonlyArray<{ profileId: string; label: string }>;
   /** Citable entries per learner; `null` when they could not be read. */
   readonly evidence: EvidenceBySubject | null;
+  /** The existing registries per kind; `null` for a kind that could not be read. */
+  readonly requirements: RequirementCatalogue;
   readonly labels: RecognitionFormLabels;
 }) {
   const [state, action, pending] = useActionState(recordRecognitionAction, IDLE);
@@ -89,6 +105,13 @@ export function RecordRecognitionForm({
   // Picks belong to one learner: changing the learner clears them, so an entry
   // of person A can never ride along on a decision about person B.
   const [picked, setPicked] = useState<readonly string[]>([]);
+  // The requirement is chosen from the registry of its kind, so the key is a
+  // slug that exists and the learner's CV names it; changing the kind clears it.
+  const [kind, setKind] = useState<RequirementKind>("document_type");
+  const [key, setKey] = useState("");
+  const [query, setQuery] = useState("");
+  const catalogue = requirements[kind];
+  const shownRequirements = catalogue ? filterRequirementOptions(catalogue, query, key) : [];
   if (learners.length === 0) return null;
   const options = subject && evidence ? (evidence[subject] ?? []) : [];
   const togglePick = (id: string) =>
@@ -119,16 +142,77 @@ export function RecordRecognitionForm({
         </label>
         <label className="flex flex-col gap-1 text-xs text-text-secondary">
           {labels.kind}
-          <select name="requirementKind" required className={inputCls} defaultValue="document_type">
+          <select
+            name="requirementKind"
+            required
+            className={inputCls}
+            value={kind}
+            onChange={(e) => {
+              setKind(e.target.value as RequirementKind);
+              setKey("");
+              setQuery("");
+            }}
+            data-testid="recognition-requirement-kind"
+          >
             <option value="document_type">{labels.kindDocument}</option>
             <option value="skill">{labels.kindSkill}</option>
             <option value="profession">{labels.kindProfession}</option>
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs text-text-secondary">
-          {labels.key}
-          <input name="requirementKey" required maxLength={80} className={inputCls} />
-        </label>
+        {catalogue && catalogue.length > 0 ? (
+          <div className="flex flex-col gap-1" data-testid="recognition-requirement-picker">
+            <label className="flex flex-col gap-1 text-xs text-text-secondary">
+              {labels.keySearch}
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                autoComplete="off"
+                className={inputCls}
+                data-testid="recognition-requirement-search"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-text-secondary">
+              {labels.key}
+              <select
+                name="requirementKey"
+                required
+                className={inputCls}
+                value={key}
+                onChange={(e) => setKey(e.target.value)}
+                data-testid="recognition-requirement-key"
+              >
+                <option value="" disabled>{labels.keyChoose}</option>
+                {shownRequirements.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            </label>
+            {shownRequirements.length === 0 ? (
+              <p className="text-meta text-text-muted" role="status" data-testid="recognition-requirement-no-match">
+                {labels.keyNoMatch}
+              </p>
+            ) : null}
+          </div>
+        ) : (
+          // The registry of this kind could not be read (or holds nothing):
+          // the key is typed, exactly as before, and the form says why.
+          <label className="flex flex-col gap-1 text-xs text-text-secondary">
+            {labels.key}
+            <input
+              name="requirementKey"
+              required
+              maxLength={80}
+              className={inputCls}
+              value={key}
+              onChange={(e) => setKey(e.target.value)}
+              data-testid="recognition-requirement-key-typed"
+            />
+            <span className="text-meta text-state-warning" data-testid="recognition-requirement-unavailable">
+              {labels.keyCatalogueUnavailable}
+            </span>
+          </label>
+        )}
         <label className="flex flex-col gap-1 text-xs text-text-secondary">
           {labels.country}
           <input name="requirementCountry" required minLength={2} maxLength={2} className={inputCls} defaultValue="LT" />
