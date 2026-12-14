@@ -8175,7 +8175,16 @@
       "unlock": "{skill} etterspørres i {opens, plural, one {# jobb som passer for deg} other {# jobber som passer for deg}}, men er ennå ikke i historikken din.",
       "unlockAssistNote": "Hvis du allerede gjør dette arbeidet, fortell assistenten om det: den forbereder en journalføring, og ingenting lagres før du bekrefter det.",
       "unlockLogWork": "Fortell assistenten om arbeidet",
-      "unlockProfile": "Legg til ferdigheten i profilen"
+      "unlockProfile": "Legg til ferdigheten i profilen",
+      "learnTitle": "Læringsgrupper for yrker som bruker denne ferdigheten",
+      "learnBasis": "Læringsgrupper som tar imot forespørsler, og der programmet forbereder til et yrke som bruker denne ferdigheten.",
+      "learnPrepares": "Forbereder til: {profession}",
+      "learnStarts": "start {date}",
+      "learnAsk": "Be om å bli med",
+      "learnRequested": "Forespørselen din venter på en avgjørelse",
+      "learnAll": "{n, plural, one {Se # gruppe på profilen din} other {Se alle # grupper på profilen din}}",
+      "learnNone": "Det finnes ennå ingen åpen læringsgruppe på plattformen som forbereder til et yrke som bruker denne ferdigheten. Din egen registrering teller likevel: fortell assistenten om arbeid der du bruker den.",
+      "learnUnknown": "Læringsgruppene kunne ikke leses akkurat nå. Prøv igjen senere."
     },
     "chain": {
       "consequence": {
@@ -8835,6 +8844,23 @@
       },
       "recipientLabel": "Personens e-postadresse"
     }
+  },
+  "cvMarketReach": {
+    "title": "Hvor arbeidet ditt etterspørres",
+    "summary": "{count, plural, one {# åpen stillingsannonse} other {# åpne stillingsannonser}} for {profession} i {countries, plural, one {# land} other {# land}}.",
+    "none": "Det er ingen annonser for {profession} akkurat nå.",
+    "derived": "Du har ikke oppgitt et yrke, så her brukes det arbeidet ditt viser.",
+    "countriesTitle": "Land — åpne jobbene der",
+    "ads": "{count, plural, one {# annonse} other {# annonser}}",
+    "scopeAll": "Telt over alle åpne annonser.",
+    "scopeWindow": "Land og ferdigheter telt over de {window} nyeste annonsene.",
+    "provenTitle": "Dine dokumenterte ferdigheter som arbeidsgivere spør etter",
+    "onCvTitle": "På CV-en din, ennå ikke bekreftet av arbeid",
+    "notYetTitle": "Ofte etterspurt, ennå ikke på CV-en din",
+    "askedIn": "{count, plural, one {i # annonse} other {i # annonser}}",
+    "allJobs": "Alle jobber: {profession}",
+    "openMap": "Åpne markedskartet",
+    "source": "Fra offentlige stillingsannonser importert til LabourMarket.ai. Ikke hele arbeidsmarkedet."
   },
   "agencyBusiness": {
     "title": "Byråets virksomhet",

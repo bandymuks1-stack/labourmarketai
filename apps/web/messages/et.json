@@ -8175,7 +8175,16 @@
       "unlock": "Oskust „{skill}“ nõutakse {opens, plural, one {# Teile sobivas töös} other {# Teile sobivas töös}}, kuid Teie kirjes seda veel ei ole.",
       "unlockAssistNote": "Kui Te juba teete seda tööd, rääkige sellest assistendile: ta valmistab ette päevikukande ja midagi ei salvestata enne, kui Te selle kinnitate.",
       "unlockLogWork": "Rääkige assistendile sellest tööst",
-      "unlockProfile": "Lisage oskus profiilile"
+      "unlockProfile": "Lisage oskus profiilile",
+      "learnTitle": "Õpperühmad ametitele, kus seda oskust kasutatakse",
+      "learnBasis": "Õpperühmad, mis võtavad taotlusi vastu ja mille programm valmistab ette ametiks, kus seda oskust kasutatakse.",
+      "learnPrepares": "Valmistab ette ametiks: {profession}",
+      "learnStarts": "algus {date}",
+      "learnAsk": "Taotlege liitumist",
+      "learnRequested": "Teie taotlus ootab otsust",
+      "learnAll": "{n, plural, one {Vaadake # rühma oma profiilis} other {Vaadake kõiki # rühma oma profiilis}}",
+      "learnNone": "Platvormil ei ole veel avatud õpperühma, mis valmistaks ette ametiks, kus seda oskust kasutatakse. Teie enda kanne loeb siiski: rääkige assistendile tööst, kus Te seda kasutate.",
+      "learnUnknown": "Õpperühmi ei õnnestunud praegu lugeda. Proovige hiljem uuesti."
     },
     "chain": {
       "consequence": {
@@ -8835,6 +8844,23 @@
       },
       "recipientLabel": "Tema e-posti aadress"
     }
+  },
+  "cvMarketReach": {
+    "title": "Kus teie tööd otsitakse",
+    "summary": "{count, plural, one {# avatud kuulutus} other {# avatud kuulutust}} ametile „{profession}“ {countries, plural, one {# riigis} other {# riigis}}.",
+    "none": "Ametile „{profession}“ praegu kuulutusi ei ole.",
+    "derived": "Te ei ole ametit märkinud, seega kasutatakse seda, mida näitab teie salvestatud töö.",
+    "countriesTitle": "Riigid — avage sealsed tööd",
+    "ads": "{count, plural, one {# kuulutus} other {# kuulutust}}",
+    "scopeAll": "Loetud kõigist avatud kuulutustest.",
+    "scopeWindow": "Riigid ja oskused on loetud {window} uusimast kuulutusest.",
+    "provenTitle": "Teie tõendatud oskused, mida tööandjad küsivad",
+    "onCvTitle": "Teie CV-s, kuid veel kinnitatud tööga tõendamata",
+    "notYetTitle": "Sageli küsitud, kuid veel mitte teie CV-s",
+    "askedIn": "{count, plural, one {# kuulutuses} other {# kuulutuses}}",
+    "allJobs": "Kõik tööd: {profession}",
+    "openMap": "Ava turukaart",
+    "source": "LabourMarket.ai-sse imporditud avalikest töökuulutustest. See ei ole kogu tööturg."
   },
   "agencyBusiness": {
     "title": "Teie agentuuri tegevus",

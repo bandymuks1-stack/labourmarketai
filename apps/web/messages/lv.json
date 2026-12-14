@@ -8175,7 +8175,16 @@
       "unlock": "Prasmi „{skill}“ prasa {opens, plural, zero {# Jums piemēroti darbi} one {# Jums piemērots darbs} other {# Jums piemēroti darbi}}, bet Jūsu ierakstā tās vēl nav.",
       "unlockAssistNote": "Ja Jūs jau veicat šo darbu, pastāstiet par to asistentam: tas sagatavos žurnāla ierakstu, un nekas netiks saglabāts, kamēr Jūs to neapstiprināsiet.",
       "unlockLogWork": "Pastāstīt asistentam par šo darbu",
-      "unlockProfile": "Pievienot prasmi profilam"
+      "unlockProfile": "Pievienot prasmi profilam",
+      "learnTitle": "Mācību grupas profesijām, kurās izmanto šo prasmi",
+      "learnBasis": "Mācību grupas, kas pieņem pieteikumus un kuru programma sagatavo profesijai, kurā izmanto šo prasmi.",
+      "learnPrepares": "Sagatavo profesijai: {profession}",
+      "learnStarts": "sākums {date}",
+      "learnAsk": "Pieteikties dalībai",
+      "learnRequested": "Jūsu pieteikums gaida lēmumu",
+      "learnAll": "{n, plural, zero {Skatīt visas # grupas profilā} one {Skatīt # grupu profilā} other {Skatīt visas # grupas profilā}}",
+      "learnNone": "Platformā vēl nav atvērtas mācību grupas, kas sagatavotu profesijai, kurā izmanto šo prasmi. Jūsu ieraksts tomēr ir svarīgs: pastāstiet asistentam par darbu, kurā to izmantojat.",
+      "learnUnknown": "Mācību grupas pašlaik neizdevās nolasīt. Mēģiniet vēlāk vēlreiz."
     },
     "chain": {
       "consequence": {
@@ -8835,6 +8844,23 @@
       "wrongAccount": "Šī saite izveidota citai e-pasta adresei. Piesakieties ar adresi, ko norādījāt organizācijai."
     },
     "wrongAccount": "Šī saite izveidota citai e-pasta adresei. Piesakieties ar adresi, ko norādījāt organizācijai."
+  },
+  "cvMarketReach": {
+    "title": "Kur pieprasa jūsu darbu",
+    "summary": "{count, plural, zero {# atvērtu sludinājumu} one {# atvērts sludinājums} other {# atvērti sludinājumi}} profesijai “{profession}” {countries, plural, zero {# valstīs} one {# valstī} other {# valstīs}}.",
+    "none": "Profesijai “{profession}” pašlaik sludinājumu nav.",
+    "derived": "Jūs neesat norādījis profesiju, tāpēc izmantota tā, ko rāda jūsu reģistrētais darbs.",
+    "countriesTitle": "Valstis — atveriet tur pieejamos darbus",
+    "ads": "{count, plural, zero {# sludinājumu} one {# sludinājums} other {# sludinājumi}}",
+    "scopeAll": "Skaitīts no visiem atvērtajiem sludinājumiem.",
+    "scopeWindow": "Valstis un prasmes skaitītas no {window} jaunākajiem sludinājumiem.",
+    "provenTitle": "Jūsu pierādītās prasmes, ko meklē darba devēji",
+    "onCvTitle": "Ir jūsu CV, bet vēl nav apstiprinātas ar darbu",
+    "notYetTitle": "Bieži prasītas, bet vēl nav jūsu CV",
+    "askedIn": "{count, plural, zero {# sludinājumos} one {# sludinājumā} other {# sludinājumos}}",
+    "allJobs": "Visi darbi: {profession}",
+    "openMap": "Atvērt tirgus karti",
+    "source": "No publiskiem darba sludinājumiem, kas importēti LabourMarket.ai. Tas nav viss darba tirgus."
   },
   "agencyBusiness": {
     "title": "Jūsu aģentūras darbība",

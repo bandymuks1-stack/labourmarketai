@@ -20977,7 +20977,16 @@
       "unlock": "{skill} is asked for in {opens, plural, one {# job you match} other {# jobs you match}}, but it is not on your record yet.",
       "unlockAssistNote": "If you already do this work, tell the assistant about it: it prepares a journal entry, and nothing is saved until you confirm it.",
       "unlockLogWork": "Tell the assistant about this work",
-      "unlockProfile": "Add the skill to your profile"
+      "unlockProfile": "Add the skill to your profile",
+      "learnTitle": "Learning groups for professions that use this skill",
+      "learnBasis": "Learning groups open for requests whose programme prepares for a profession that uses this skill.",
+      "learnPrepares": "Prepares for: {profession}",
+      "learnStarts": "starts {date}",
+      "learnAsk": "Ask to join",
+      "learnRequested": "Your request is waiting",
+      "learnAll": "{n, plural, one {See the # group on your profile} other {See all # groups on your profile}}",
+      "learnNone": "No open learning group on the platform prepares for a profession that uses this skill yet. Your own record still counts: tell the assistant about work where you use it.",
+      "learnUnknown": "Learning groups could not be read right now. Try again later."
     },
     "chain": {
       "consequence": {
@@ -21531,6 +21540,23 @@
     "termsLink": "Read the terms",
     "business": "I am authorised to bind this organisation, which buys as a business, not as a consumer.",
     "required": "Tick both boxes to continue to payment."
+  },
+  "cvMarketReach": {
+    "title": "Where your work is asked for",
+    "summary": "{count, plural, one {# open job ad} other {# open job ads}} for {profession} in {countries, plural, one {# country} other {# countries}}.",
+    "none": "Nothing is advertised for {profession} right now.",
+    "derived": "You have not stated a profession, so this uses the one your recorded work shows.",
+    "countriesTitle": "Countries — open the jobs there",
+    "ads": "{count, plural, one {# ad} other {# ads}}",
+    "scopeAll": "Counted over every open ad.",
+    "scopeWindow": "Countries and skills counted over the {window} newest ads.",
+    "provenTitle": "Your proven skills that employers ask for",
+    "onCvTitle": "On your CV, not yet backed by confirmed work",
+    "notYetTitle": "Often asked for, not on your CV yet",
+    "askedIn": "{count, plural, one {in # ad} other {in # ads}}",
+    "allJobs": "All {profession} jobs",
+    "openMap": "Open the market map",
+    "source": "From public job ads imported into LabourMarket.ai. Not the whole labour market."
   },
   "agencyBusiness": {
     "title": "Your agency's business",

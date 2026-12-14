@@ -20361,7 +20361,16 @@
       "unlock": "{skill} efterspørges i {opens, plural, one {# job, der passer til dig} other {# job, der passer til dig}}, men er endnu ikke i din historik.",
       "unlockAssistNote": "Hvis du allerede udfører dette arbejde, så fortæl assistenten om det: den forbereder en journalpost, og intet gemmes, før du bekræfter det.",
       "unlockLogWork": "Fortæl assistenten om arbejdet",
-      "unlockProfile": "Tilføj færdigheden til din profil"
+      "unlockProfile": "Tilføj færdigheden til din profil",
+      "learnTitle": "Læringsgrupper til erhverv, hvor denne færdighed bruges",
+      "learnBasis": "Læringsgrupper, der tager imod anmodninger, og hvis program forbereder til et erhverv, hvor denne færdighed bruges.",
+      "learnPrepares": "Forbereder til: {profession}",
+      "learnStarts": "start {date}",
+      "learnAsk": "Anmod om at deltage",
+      "learnRequested": "Din anmodning venter på en afgørelse",
+      "learnAll": "{n, plural, one {Se # gruppe på din profil} other {Se alle # grupper på din profil}}",
+      "learnNone": "Der er endnu ingen åben læringsgruppe på platformen, der forbereder til et erhverv, hvor denne færdighed bruges. Din egen registrering tæller stadig: fortæl assistenten om arbejde, hvor du bruger den.",
+      "learnUnknown": "Læringsgrupperne kunne ikke læses lige nu. Prøv igen senere."
     },
     "chain": {
       "consequence": {
@@ -20901,6 +20910,23 @@
       "wrongAccount": "Linket er oprettet til en anden e-mailadresse. Log ind med den adresse, du gav organisationen."
     },
     "wrongAccount": "Linket er oprettet til en anden e-mailadresse. Log ind med den adresse, du gav organisationen."
+  },
+  "cvMarketReach": {
+    "title": "Hvor der efterspørges dit arbejde",
+    "summary": "{count, plural, one {# åbent jobopslag} other {# åbne jobopslag}} for {profession} i {countries, plural, one {# land} other {# lande}}.",
+    "none": "Der er ingen opslag for {profession} lige nu.",
+    "derived": "Du har ikke angivet et fag, så her bruges det, dit registrerede arbejde viser.",
+    "countriesTitle": "Lande — åbn jobbene der",
+    "ads": "{count, plural, one {# opslag} other {# opslag}}",
+    "scopeAll": "Talt over alle åbne opslag.",
+    "scopeWindow": "Lande og færdigheder talt over de {window} nyeste opslag.",
+    "provenTitle": "Dine dokumenterede færdigheder, som arbejdsgivere efterspørger",
+    "onCvTitle": "På dit CV, endnu ikke bekræftet af arbejde",
+    "notYetTitle": "Ofte efterspurgt, endnu ikke på dit CV",
+    "askedIn": "{count, plural, one {i # opslag} other {i # opslag}}",
+    "allJobs": "Alle job: {profession}",
+    "openMap": "Åbn markedskortet",
+    "source": "Fra offentlige jobopslag importeret til LabourMarket.ai. Ikke hele arbejdsmarkedet."
   },
   "agencyBusiness": {
     "title": "Bureauets forretning",
