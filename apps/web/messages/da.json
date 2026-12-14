@@ -20295,7 +20295,17 @@
     },
     "outside": {
       "title": "Dine muligheder",
-      "barLabel": "Muligheder efter match"
+      "barLabel": "Muligheder efter match",
+      "namedTitle": "Åbent for dig nu",
+      "newMark": "Ny",
+      "matchBasis": "{matched} af {need} efterspurgte færdigheder er allerede i din historik",
+      "strengthsTitle": "Dine færdigheder, som disse job efterspørger",
+      "cvLink": "Åbn dit Levende CV",
+      "unlockTitle": "Næste skridt mod flere muligheder",
+      "unlock": "{skill} efterspørges i {opens, plural, one {# job, der passer til dig} other {# job, der passer til dig}}, men er endnu ikke i din historik.",
+      "unlockAssistNote": "Hvis du allerede udfører dette arbejde, så fortæl assistenten om det: den forbereder en journalpost, og intet gemmes, før du bekræfter det.",
+      "unlockLogWork": "Fortæl assistenten om arbejdet",
+      "unlockProfile": "Tilføj færdigheden til din profil"
     },
     "chain": {
       "consequence": {

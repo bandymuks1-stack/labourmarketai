@@ -8106,7 +8106,17 @@
     },
     "outside": {
       "title": "Sinu võimalused",
-      "barLabel": "Võimalused sobivuse järgi"
+      "barLabel": "Võimalused sobivuse järgi",
+      "namedTitle": "Teile praegu avatud",
+      "newMark": "Uus",
+      "matchBasis": "{need} nõutud oskusest {matched} on juba Teie kirjes",
+      "strengthsTitle": "Teie oskused, mida need tööd nõuavad",
+      "cvLink": "Ava elav CV",
+      "unlockTitle": "Järgmine samm rohkemate võimaluste poole",
+      "unlock": "Oskust „{skill}“ nõutakse {opens, plural, one {# Teile sobivas töös} other {# Teile sobivas töös}}, kuid Teie kirjes seda veel ei ole.",
+      "unlockAssistNote": "Kui Te juba teete seda tööd, rääkige sellest assistendile: ta valmistab ette päevikukande ja midagi ei salvestata enne, kui Te selle kinnitate.",
+      "unlockLogWork": "Rääkige assistendile sellest tööst",
+      "unlockProfile": "Lisage oskus profiilile"
     },
     "chain": {
       "consequence": {

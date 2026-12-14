@@ -20911,7 +20911,17 @@
     },
     "outside": {
       "title": "Uw kansen",
-      "barLabel": "Kansen naar geschiktheid"
+      "barLabel": "Kansen naar geschiktheid",
+      "namedTitle": "Nu voor u open",
+      "newMark": "Nieuw",
+      "matchBasis": "{matched} van {need} gevraagde vaardigheden staan al in uw dossier",
+      "strengthsTitle": "Uw vaardigheden waar deze banen om vragen",
+      "cvLink": "Uw levend cv openen",
+      "unlockTitle": "Volgende stap naar meer kansen",
+      "unlock": "{skill} wordt gevraagd in {opens, plural, one {# baan die bij u past} other {# banen die bij u passen}}, maar staat nog niet in uw dossier.",
+      "unlockAssistNote": "Doet u dit werk al? Vertel het de assistent: die bereidt een journaalregistratie voor, en er wordt niets opgeslagen tot u het bevestigt.",
+      "unlockLogWork": "Vertel de assistent over dit werk",
+      "unlockProfile": "Vaardigheid aan uw profiel toevoegen"
     },
     "chain": {
       "consequence": {
