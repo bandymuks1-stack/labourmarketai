@@ -21521,5 +21521,66 @@
     "termsLink": "Przeczytaj warunki",
     "business": "Jestem upoważniony(-a) do zaciągania zobowiązań w imieniu tej organizacji, która kupuje jako przedsiębiorca, nie jako konsument.",
     "required": "Aby przejść do płatności, należy zaznaczyć oba pola."
+  },
+  "agencyBusiness": {
+    "title": "Działalność agencji",
+    "unknown": "Nie udało się tego teraz odczytać. Proszę odświeżyć stronę.",
+    "next": {
+      "title": "Następne kroki",
+      "none": "W tej chwili nic nie wymaga działania."
+    },
+    "actions": {
+      "propose": "Zaproponuj: {worker}",
+      "proposeWhy": "{worker} pasuje do potrzeby „{need}”.",
+      "proposeConfirm": "Zaproponować {worker} do potrzeby „{need}”? Klient zobaczy propozycję i zdecyduje.",
+      "proposeConfirmButton": "Potwierdź propozycję",
+      "cancel": "Anuluj",
+      "working": "Wysyłanie…",
+      "proposeDone": "Zaproponowano. Klient został powiadomiony.",
+      "proposeRefused": "Ta propozycja nie jest możliwa: potrzeba, połączenie z klientem lub osoba nie są już dostępne.",
+      "proposeRateLimited": "Zbyt wiele propozycji w krótkim czasie. Proszę spróbować później.",
+      "proposeFailed": "Nie udało się zapisać propozycji. Proszę spróbować ponownie.",
+      "followUp": "Napisz do klienta",
+      "followUpWhy": "Propozycja do potrzeby „{need}” czeka na odpowiedź klienta ponad tydzień.",
+      "inviteClient": "Zaproś klienta",
+      "inviteClientWhy": "Nowy klient to nowe potrzeby, które mogą wypełnić ludzie agencji.",
+      "addWorkers": "Dodaj pracowników",
+      "addWorkersWhy": "Proszę dodać osoby do bazy, aby móc proponować je klientom."
+    },
+    "fitReason": {
+      "profession": "wskazany zawód",
+      "available": "dostępny teraz",
+      "country": "w kraju potrzeby"
+    },
+    "needs": {
+      "title": "Potrzeby klientów do wypełnienia",
+      "none": "Obecnie żadna otwarta potrzeba klienta nie czeka na osobę.",
+      "noClients": "Żaden klient nie udostępnił jeszcze potrzeby. Na początek proszę zaprosić klienta.",
+      "didNotProceed": "Poprzedni kandydat nie rozpoczął pracy, więc potrzeba jest znowu otwarta.",
+      "fitsLabel": "Kto pasuje: {need}",
+      "noFit": "Nikt z bazy nie ma jeszcze wskazanego zawodu pasującego do tej potrzeby. Proszę otworzyć potrzebę i wybrać osobę samodzielnie.",
+      "nobodyLeft": "Wszystkie osoby z bazy zostały już zaproponowane do tej potrzeby.",
+      "open": "Otwórz potrzeby klientów",
+      "onMap": "Potrzeby klientów na mapie"
+    },
+    "pipeline": {
+      "title": "Propozycje",
+      "none": "Nikt nie został jeszcze zaproponowany.",
+      "proposed": "Zaproponowano",
+      "accepted": "Przyjęte przez klienta",
+      "assigned": "Przydzielono",
+      "declined": "Odrzucono",
+      "didNotProceed": "Nie rozpoczął",
+      "open": "Zobacz wszystkie propozycje"
+    },
+    "earnings": {
+      "title": "Przychody",
+      "none": "Dla tej organizacji nie zarejestrowano jeszcze żadnej wystawionej faktury. Rejestrowanie faktur pokaże, ile zarobiono i ile klienci jeszcze są winni.",
+      "earned": "Zapłacono:",
+      "owed": "Do zapłaty:",
+      "partlyPaid": "Faktury częściowo opłacone (pozostała kwota niezarejestrowana): {count}",
+      "source": "Na podstawie faktur zarejestrowanych w Finansach. Nic nie jest szacowane.",
+      "open": "Otwórz finanse"
+    }
   }
 }

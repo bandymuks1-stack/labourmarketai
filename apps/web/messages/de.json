@@ -21521,5 +21521,66 @@
     "termsLink": "Bedingungen lesen",
     "business": "Ich bin berechtigt, diese Organisation zu verpflichten, die als Unternehmen kauft, nicht als Verbraucher.",
     "required": "Bitte beide Kästchen ankreuzen, um zur Zahlung zu gelangen."
+  },
+  "agencyBusiness": {
+    "title": "Das Geschäft Ihrer Agentur",
+    "unknown": "Dies konnte gerade nicht gelesen werden. Bitte laden Sie die Seite neu.",
+    "next": {
+      "title": "Nächste Schritte",
+      "none": "Im Moment ist nichts von Ihnen zu tun."
+    },
+    "actions": {
+      "propose": "{worker} vorschlagen",
+      "proposeWhy": "{worker} passt zu „{need}“.",
+      "proposeConfirm": "{worker} für „{need}“ vorschlagen? Der Kunde sieht den Vorschlag und entscheidet.",
+      "proposeConfirmButton": "Vorschlag bestätigen",
+      "cancel": "Abbrechen",
+      "working": "Wird gesendet…",
+      "proposeDone": "Vorgeschlagen. Der Kunde wurde benachrichtigt.",
+      "proposeRefused": "Dieser Vorschlag ist nicht möglich: Der Bedarf, die Kundenverbindung oder die Person steht Ihnen nicht mehr zur Verfügung.",
+      "proposeRateLimited": "Zu viele Vorschläge in kurzer Zeit. Bitte versuchen Sie es später erneut.",
+      "proposeFailed": "Der Vorschlag konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+      "followUp": "Dem Kunden schreiben",
+      "followUpWhy": "Ihr Vorschlag für „{need}“ wartet seit über einer Woche auf die Antwort des Kunden.",
+      "inviteClient": "Kunden einladen",
+      "inviteClientWhy": "Ein neuer Kunde bringt neuen Bedarf, den Ihre Leute decken können.",
+      "addWorkers": "Mitarbeiter hinzufügen",
+      "addWorkersWhy": "Fügen Sie Personen zu Ihrem Pool hinzu, um sie Kunden vorschlagen zu können."
+    },
+    "fitReason": {
+      "profession": "genannter Beruf",
+      "available": "jetzt verfügbar",
+      "country": "im Land des Bedarfs"
+    },
+    "needs": {
+      "title": "Kundenbedarf, den Sie decken können",
+      "none": "Derzeit wartet kein offener Kundenbedarf auf eine Person.",
+      "noClients": "Noch kein Kunde hat einen Bedarf mit Ihnen geteilt. Laden Sie einen Kunden ein, um zu beginnen.",
+      "didNotProceed": "Der vorherige Kandidat hat nicht begonnen, daher ist der Bedarf wieder offen.",
+      "fitsLabel": "Wer zu {need} passt",
+      "noFit": "In Ihrem Pool hat noch niemand einen angegebenen Beruf, der zu diesem Bedarf passt. Öffnen Sie den Bedarf, um selbst jemanden auszuwählen.",
+      "nobodyLeft": "Alle Personen in Ihrem Pool wurden für diesen Bedarf bereits vorgeschlagen.",
+      "open": "Kundenbedarf öffnen",
+      "onMap": "Kundenbedarf auf der Karte ansehen"
+    },
+    "pipeline": {
+      "title": "Ihre Vorschläge",
+      "none": "Sie haben noch niemanden vorgeschlagen.",
+      "proposed": "Vorgeschlagen",
+      "accepted": "Vom Kunden angenommen",
+      "assigned": "Eingesetzt",
+      "declined": "Abgelehnt",
+      "didNotProceed": "Nicht begonnen",
+      "open": "Alle Vorschläge ansehen"
+    },
+    "earnings": {
+      "title": "Einnahmen",
+      "none": "Für diese Organisation ist noch keine ausgestellte Rechnung erfasst. Erfassen Sie Ihre Rechnungen, um zu sehen, was Sie verdient haben und was Kunden noch schulden.",
+      "earned": "Bezahlt:",
+      "owed": "Noch offen:",
+      "partlyPaid": "Teilweise bezahlte Rechnungen (Restbetrag nicht erfasst): {count}",
+      "source": "Aus den Rechnungen, die Sie unter Finanzen erfasst haben. Nichts wird geschätzt.",
+      "open": "Finanzen öffnen"
+    }
   }
 }

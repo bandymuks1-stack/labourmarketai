@@ -21521,5 +21521,66 @@
     "termsLink": "Skaityti sąlygas",
     "business": "Esu įgaliotas (-a) įpareigoti šią organizaciją, kuri perka kaip verslo klientas, ne kaip vartotojas.",
     "required": "Pažymėkite abu langelius, kad galėtumėte pereiti prie mokėjimo."
+  },
+  "agencyBusiness": {
+    "title": "Jūsų agentūros veikla",
+    "unknown": "Šiuo metu nepavyko nuskaityti. Prašome perkrauti puslapį.",
+    "next": {
+      "title": "Kiti žingsniai",
+      "none": "Šiuo metu nieko nereikia atlikti."
+    },
+    "actions": {
+      "propose": "Pasiūlyti: {worker}",
+      "proposeWhy": "{worker} tinka poreikiui „{need}“.",
+      "proposeConfirm": "Pasiūlyti {worker} poreikiui „{need}“? Klientas matys pasiūlymą ir nuspręs.",
+      "proposeConfirmButton": "Patvirtinti pasiūlymą",
+      "cancel": "Atšaukti",
+      "working": "Siunčiama…",
+      "proposeDone": "Pasiūlyta. Klientui pranešta.",
+      "proposeRefused": "Šis pasiūlymas negalimas: poreikis, ryšys su klientu arba žmogus Jums nebeprieinami.",
+      "proposeRateLimited": "Per daug pasiūlymų per trumpą laiką. Prašome bandyti vėliau.",
+      "proposeFailed": "Pasiūlymo išsaugoti nepavyko. Prašome bandyti dar kartą.",
+      "followUp": "Parašyti klientui",
+      "followUpWhy": "Jūsų pasiūlymas poreikiui „{need}“ kliento atsakymo laukia ilgiau nei savaitę.",
+      "inviteClient": "Pakviesti klientą",
+      "inviteClientWhy": "Naujas klientas – nauji poreikiai, kuriuos gali užpildyti Jūsų žmonės.",
+      "addWorkers": "Pridėti darbuotojų",
+      "addWorkersWhy": "Pridėkite žmonių į savo bazę, kad galėtumėte juos siūlyti klientams."
+    },
+    "fitReason": {
+      "profession": "nurodyta profesija",
+      "available": "laisvas dabar",
+      "country": "poreikio šalyje"
+    },
+    "needs": {
+      "title": "Klientų poreikiai, kuriuos galite užpildyti",
+      "none": "Šiuo metu joks atviras kliento poreikis nelaukia žmogaus.",
+      "noClients": "Joks klientas dar nepasidalijo poreikiu su Jumis. Pradėkite pakviesdami klientą.",
+      "didNotProceed": "Ankstesnis kandidatas nepradėjo darbo, todėl poreikis vėl atviras.",
+      "fitsLabel": "Kas tinka: {need}",
+      "noFit": "Jūsų bazėje dar niekas neturi šį poreikį atitinkančios nurodytos profesijos. Atidarykite poreikį ir pasirinkite patys.",
+      "nobodyLeft": "Visi Jūsų bazės žmonės šiam poreikiui jau pasiūlyti.",
+      "open": "Atidaryti klientų poreikius",
+      "onMap": "Klientų poreikiai žemėlapyje"
+    },
+    "pipeline": {
+      "title": "Jūsų pasiūlymai",
+      "none": "Dar nieko nepasiūlėte.",
+      "proposed": "Pasiūlyta",
+      "accepted": "Klientas priėmė",
+      "assigned": "Paskirta",
+      "declined": "Atmesta",
+      "didNotProceed": "Nepradėjo",
+      "open": "Visi pasiūlymai"
+    },
+    "earnings": {
+      "title": "Pajamos",
+      "none": "Šiai organizacijai dar neužregistruota nė viena išrašyta sąskaita. Registruokite sąskaitas, kad matytumėte, ką uždirbote ir ką klientai dar skolingi.",
+      "earned": "Apmokėta:",
+      "owed": "Dar laukiama:",
+      "partlyPaid": "Iš dalies apmokėtos sąskaitos (likutis neužregistruotas): {count}",
+      "source": "Pagal Finansuose užregistruotas sąskaitas. Niekas nėra apskaičiuota apytiksliai.",
+      "open": "Atidaryti finansus"
+    }
   }
 }
