@@ -21466,5 +21466,22 @@
     "termsLink": "Bedingungen lesen",
     "business": "Ich bin berechtigt, diese Organisation zu verpflichten, die als Unternehmen kauft, nicht als Verbraucher.",
     "required": "Bitte beide Kästchen ankreuzen, um zur Zahlung zu gelangen."
+  },
+  "cvMarketReach": {
+    "title": "Wo Ihre Arbeit gefragt ist",
+    "summary": "{count, plural, one {# offene Stellenanzeige} other {# offene Stellenanzeigen}} für {profession} in {countries, plural, one {# Land} other {# Ländern}}.",
+    "none": "Für {profession} wird gerade nichts ausgeschrieben.",
+    "derived": "Sie haben keinen Beruf angegeben, daher wird der Beruf verwendet, den Ihre erfasste Arbeit zeigt.",
+    "countriesTitle": "Länder — die Stellen dort öffnen",
+    "ads": "{count, plural, one {# Anzeige} other {# Anzeigen}}",
+    "scopeAll": "Gezählt über alle offenen Anzeigen.",
+    "scopeWindow": "Länder und Fähigkeiten gezählt über die {window} neuesten Anzeigen.",
+    "provenTitle": "Ihre nachgewiesenen Fähigkeiten, nach denen Arbeitgeber fragen",
+    "onCvTitle": "In Ihrem Lebenslauf, noch nicht durch bestätigte Arbeit belegt",
+    "notYetTitle": "Oft gefragt, noch nicht in Ihrem Lebenslauf",
+    "askedIn": "{count, plural, one {in # Anzeige} other {in # Anzeigen}}",
+    "allJobs": "Alle Stellen: {profession}",
+    "openMap": "Marktkarte öffnen",
+    "source": "Aus öffentlichen Stellenanzeigen, die in LabourMarket.ai importiert wurden. Nicht der gesamte Arbeitsmarkt."
   }
 }
