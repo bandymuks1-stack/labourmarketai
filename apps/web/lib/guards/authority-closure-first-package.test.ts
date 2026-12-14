@@ -340,9 +340,6 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-12-09 billing subject customers, one-time purchases, sale records (OI-197 steps 7-8 +
       // owner SELLER_AND_VAT decision). Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261209210000_billing_subject_customers_one_time_v1.sql",
-      // 2026-12-14 OI-197 #4053: payment atomicity (refund/OSS/checkout/async events). Independent of the
-      // 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
-      "20261214120000_billing_payment_atomicity_v1.sql",
       // 2026-12-09 OI-194: ten subcontracting needs stored as supply are reclassified as demand
       // (guarded UPDATE in a DO block). Independent of the 2026-10-06 closure. RED; APPLIED 2026-12-09 on the
       // owner's order as ledger version 20261209083254 (name reclassify_subcontract_needs_v1).
@@ -354,9 +351,21 @@ describe("the four migrations ship paired, gated and stated", () => {
       // SECURITY DEFINER functions; the client's choice uses the existing connection, share, offer and booking. Draft, NOT applied.
       "20261209233000_",
     ];
-    const before = names.filter(
-      (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),
-    );
+    // Exact-name siblings: matched by the whole file name, never as a prefix, so a
+    // stray copy such as "<name>.copy.sql" is still counted and still has to sort first.
+    const EXACT_SIBLINGS = [
+      // 2026-12-14 OI-197 #4053: payment atomicity (refund/OSS/checkout/async events). Independent of the
+      // 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261214120000_billing_payment_atomicity_v1.sql",
+    ];
+    const excluded = (n: string) =>
+      Object.values(M).some((m) => n.startsWith(m)) ||
+      SIBLINGS.some((s) => n.startsWith(s)) ||
+      EXACT_SIBLINGS.includes(n);
+    expect(excluded("20261214120000_billing_payment_atomicity_v1.sql")).toBe(true);
+    expect(excluded("20261214120000_billing_payment_atomicity_v1.sql.copy.sql")).toBe(false);
+    expect(excluded("20261214120000_billing_payment_atomicity_v1_copy.sql")).toBe(false);
+    const before = names.filter((n) => !excluded(n));
     const latestOther = before.sort().at(-1)!;
     for (const name of Object.values(M)) expect(name > latestOther).toBe(true);
   });
