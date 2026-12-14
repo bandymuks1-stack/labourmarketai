@@ -8833,6 +8833,23 @@
     },
     "wrongAccount": "Šī saite izveidota citai e-pasta adresei. Piesakieties ar adresi, ko norādījāt organizācijai."
   },
+  "cvMarketReach": {
+    "title": "Kur pieprasa jūsu darbu",
+    "summary": "{count, plural, zero {# atvērtu sludinājumu} one {# atvērts sludinājums} other {# atvērti sludinājumi}} profesijai “{profession}” {countries, plural, zero {# valstīs} one {# valstī} other {# valstīs}}.",
+    "none": "Profesijai “{profession}” pašlaik sludinājumu nav.",
+    "derived": "Jūs neesat norādījis profesiju, tāpēc izmantota tā, ko rāda jūsu reģistrētais darbs.",
+    "countriesTitle": "Valstis — atveriet tur pieejamos darbus",
+    "ads": "{count, plural, zero {# sludinājumu} one {# sludinājums} other {# sludinājumi}}",
+    "scopeAll": "Skaitīts no visiem atvērtajiem sludinājumiem.",
+    "scopeWindow": "Valstis un prasmes skaitītas no {window} jaunākajiem sludinājumiem.",
+    "provenTitle": "Jūsu pierādītās prasmes, ko meklē darba devēji",
+    "onCvTitle": "Ir jūsu CV, bet vēl nav apstiprinātas ar darbu",
+    "notYetTitle": "Bieži prasītas, bet vēl nav jūsu CV",
+    "askedIn": "{count, plural, zero {# sludinājumos} one {# sludinājumā} other {# sludinājumos}}",
+    "allJobs": "Visi darbi: {profession}",
+    "openMap": "Atvērt tirgus karti",
+    "source": "No publiskiem darba sludinājumiem, kas importēti LabourMarket.ai. Tas nav viss darba tirgus."
+  },
   "agencyBusiness": {
     "title": "Jūsu aģentūras darbība",
     "unknown": "Pašlaik to neizdevās nolasīt. Lūdzu, pārlādējiet lapu.",

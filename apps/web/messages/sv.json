@@ -21531,6 +21531,23 @@
     "business": "Jag är behörig att binda denna organisation, som köper som företag, inte som konsument.",
     "required": "Kryssa i båda rutorna för att gå vidare till betalningen."
   },
+  "cvMarketReach": {
+    "title": "Var ditt arbete efterfrågas",
+    "summary": "{count, plural, one {# öppen platsannons} other {# öppna platsannonser}} för {profession} i {countries, plural, one {# land} other {# länder}}.",
+    "none": "Inget annonseras för {profession} just nu.",
+    "derived": "Du har inte angett något yrke, så här används det som ditt registrerade arbete visar.",
+    "countriesTitle": "Länder — öppna jobben där",
+    "ads": "{count, plural, one {# annons} other {# annonser}}",
+    "scopeAll": "Räknat över alla öppna annonser.",
+    "scopeWindow": "Länder och färdigheter räknade över de {window} senaste annonserna.",
+    "provenTitle": "Dina styrkta färdigheter som arbetsgivare efterfrågar",
+    "onCvTitle": "På ditt CV, ännu inte bekräftade av arbete",
+    "notYetTitle": "Ofta efterfrågat, ännu inte på ditt CV",
+    "askedIn": "{count, plural, one {i # annons} other {i # annonser}}",
+    "allJobs": "Alla jobb: {profession}",
+    "openMap": "Öppna marknadskartan",
+    "source": "Från offentliga platsannonser importerade till LabourMarket.ai. Inte hela arbetsmarknaden."
+  },
   "agencyBusiness": {
     "title": "Byråns verksamhet",
     "unknown": "Detta kunde inte läsas just nu. Ladda om sidan.",
