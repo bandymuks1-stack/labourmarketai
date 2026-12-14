@@ -6,7 +6,8 @@
     "sameAsInterface": "[EN] Same as the interface",
     "saved": "[EN] Saved.",
     "error": "[EN] The change could not be saved and was reverted. Please try again.",
-    "unavailable": "[EN] This setting is not available yet — messages follow the interface language until it is."
+    "unavailable": "[EN] This setting is not available yet — messages follow the interface language until it is.",
+    "readError": "Salvestatud valikut ei õnnestunud lugeda. Selle muutmiseks laadige leht uuesti."
   },
   "demandReadback": {
     "notVerifiedYet": "Teie ettevõte ei ole veel kinnitatud, seega siin esitatud vajadusi töötajatele enne kinnitamise lõppu ei näidata.",

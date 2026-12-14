@@ -6,7 +6,8 @@
     "sameAsInterface": "Samme som grænsefladen",
     "saved": "Gemt.",
     "error": "Ændringen kunne ikke gemmes og blev fortrudt. Prøv igen.",
-    "unavailable": "Denne indstilling er endnu ikke tilgængelig — indtil da følger beskeder grænsefladens sprog."
+    "unavailable": "Denne indstilling er endnu ikke tilgængelig — indtil da følger beskeder grænsefladens sprog.",
+    "readError": "Dit gemte valg kunne ikke læses. Genindlæs siden for at ændre det."
   },
   "companyModel": {
     "today": {
