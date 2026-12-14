@@ -20948,7 +20948,17 @@
     },
     "outside": {
       "title": "Your opportunities",
-      "barLabel": "Opportunities by fit"
+      "barLabel": "Opportunities by fit",
+      "namedTitle": "Open for you now",
+      "newMark": "New",
+      "matchBasis": "{matched} of {need} required skills on your record",
+      "strengthsTitle": "Your skills these jobs ask for",
+      "cvLink": "Open your Living CV",
+      "unlockTitle": "Next step to more opportunities",
+      "unlock": "{skill} is asked for in {opens, plural, one {# job you match} other {# jobs you match}}, but it is not on your record yet.",
+      "unlockAssistNote": "If you already do this work, tell the assistant about it: it prepares a journal entry, and nothing is saved until you confirm it.",
+      "unlockLogWork": "Tell the assistant about this work",
+      "unlockProfile": "Add the skill to your profile"
     },
     "chain": {
       "consequence": {

@@ -20948,7 +20948,17 @@
     },
     "outside": {
       "title": "Państwa możliwości",
-      "barLabel": "Możliwości według dopasowania"
+      "barLabel": "Możliwości według dopasowania",
+      "namedTitle": "Otwarte dla Państwa teraz",
+      "newMark": "Nowe",
+      "matchBasis": "{matched} z {need} wymaganych umiejętności jest już w Państwa zapisie",
+      "strengthsTitle": "Państwa umiejętności, których wymagają te oferty",
+      "cvLink": "Otwórz żywe CV",
+      "unlockTitle": "Następny krok do większej liczby możliwości",
+      "unlock": "Umiejętność „{skill}” jest wymagana w {opens, plural, one {# pasującej ofercie} few {# pasujących ofertach} many {# pasujących ofertach} other {# pasujących ofertach}}, ale nie ma jej jeszcze w Państwa zapisie.",
+      "unlockAssistNote": "Jeśli wykonują już Państwo taką pracę, proszę opowiedzieć o niej asystentowi: przygotuje wpis w dzienniku, a nic nie zostanie zapisane bez Państwa potwierdzenia.",
+      "unlockLogWork": "Opowiedz asystentowi o tej pracy",
+      "unlockProfile": "Dodaj umiejętność do profilu"
     },
     "chain": {
       "consequence": {

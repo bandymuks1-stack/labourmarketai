@@ -20948,7 +20948,17 @@
     },
     "outside": {
       "title": "Ihre Möglichkeiten",
-      "barLabel": "Möglichkeiten nach Eignung"
+      "barLabel": "Möglichkeiten nach Eignung",
+      "namedTitle": "Jetzt für Sie offen",
+      "newMark": "Neu",
+      "matchBasis": "{matched} von {need} geforderten Fähigkeiten sind bereits in Ihrem Nachweis",
+      "strengthsTitle": "Ihre Fähigkeiten, nach denen diese Stellen fragen",
+      "cvLink": "Lebenden Lebenslauf öffnen",
+      "unlockTitle": "Nächster Schritt zu mehr Möglichkeiten",
+      "unlock": "{skill} wird in {opens, plural, one {# passenden Stelle} other {# passenden Stellen}} verlangt, steht aber noch nicht in Ihrem Nachweis.",
+      "unlockAssistNote": "Wenn Sie diese Arbeit bereits ausführen, erzählen Sie dem Assistenten davon: Er bereitet einen Journaleintrag vor, und nichts wird gespeichert, bevor Sie es bestätigen.",
+      "unlockLogWork": "Dem Assistenten von dieser Arbeit erzählen",
+      "unlockProfile": "Fähigkeit zum Profil hinzufügen"
     },
     "chain": {
       "consequence": {

@@ -20948,7 +20948,17 @@
     },
     "outside": {
       "title": "Dina möjligheter",
-      "barLabel": "Möjligheter efter matchning"
+      "barLabel": "Möjligheter efter matchning",
+      "namedTitle": "Öppet för dig nu",
+      "newMark": "Ny",
+      "matchBasis": "{matched} av {need} efterfrågade färdigheter finns redan i din historik",
+      "strengthsTitle": "Dina färdigheter som de här jobben efterfrågar",
+      "cvLink": "Öppna ditt Levande CV",
+      "unlockTitle": "Nästa steg mot fler möjligheter",
+      "unlock": "{skill} efterfrågas i {opens, plural, one {# jobb som passar dig} other {# jobb som passar dig}}, men finns ännu inte i din historik.",
+      "unlockAssistNote": "Om du redan gör det här arbetet, berätta det för assistenten: den förbereder en journalpost, och inget sparas förrän du bekräftar det.",
+      "unlockLogWork": "Berätta för assistenten om arbetet",
+      "unlockProfile": "Lägg till färdigheten i din profil"
     },
     "chain": {
       "consequence": {
