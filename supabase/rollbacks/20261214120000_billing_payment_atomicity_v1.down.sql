@@ -19,6 +19,22 @@ begin
   end if;
 end $$;
 
+do $$
+declare n bigint;
+begin
+  select count(*) into n from (
+    select 1 from public.billing_subscriptions
+     where origin_organization_id is null
+     group by owner_id, plan_key, provider having count(*) > 1) d;
+  if n > 0 then
+    raise exception 'ROLLBACK REFUSED: % person(s) hold a new purchase beside an ended one-time row - the old one-row-per-plan index cannot be restored', n;
+  end if;
+end $$;
+drop index if exists public.billing_subscriptions_personal_plan_uniq;
+create unique index billing_subscriptions_personal_plan_uniq
+  on public.billing_subscriptions (owner_id, plan_key, provider)
+  where origin_organization_id is null;
+
 drop function if exists public.open_person_addon_checkout_operation_v1(uuid, text, text[], text[], text, boolean, text, uuid, text, timestamptz);
 drop function if exists public.record_billing_sale_v1(jsonb, boolean, text[], bigint);
 drop index if exists public.billing_sale_records_payment_intent_uniq;

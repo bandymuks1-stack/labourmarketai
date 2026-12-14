@@ -35,6 +35,13 @@
   PASS  failed (expired) is never revived by a late success                            expired
   PASS  concurrent pending vs success (both saw no row): active wins                   active
 
+== 4c. a new purchase after an ended one-time purchase gets its OWN row =========
+  PASS  the first purchase is refunded in full: ended                                  cancelled
+  PASS  buying the same add-on again: a NEW row, active                                active
+  PASS    the old row keeps its history (session, payment, cancelled)                  cancelled|cs_pi_M_true|2
+  PASS    a second LIVE row of the same add-on is still refused (one active purchase rule) DENIED
+  PASS  the order rule binds the SAME purchase only: a re-keyed row (new provider id) may go live active
+
 == 5. one sale record per payment intent =======================================
   PASS  session first: recorded                                                        ok
   PASS    then its receipt invoice (same payment): duplicate                           duplicate
@@ -61,8 +68,9 @@
   PASS  the same key for ANOTHER price is never reused                                 conflict
   PASS    still exactly one open operation for the person                              1
   PASS  past its local window WITH a session: held (the caller asks Stripe), never released held_expired|open
-  PASS  past its window WITHOUT a session, inside the 24 h grace: held                 held_expired
-  PASS  without a session and past the grace: closed and a fresh one opened            opened
+  PASS  past its window WITHOUT a session (no Stripe proof possible): kept, even days later held_expired|1
+  PASS    and it blocks the OTHER tariff too (an overlapping operation past its window) held_expired|person_ai_plus
+  PASS  once closed on Stripe's proof, a fresh one opens                               opened
   PASS  a purchase that completed meanwhile (the bundle) refuses under the lock        subscription_exists
   PASS  a purchase still being paid (incomplete) refuses too                           subscription_exists
   PASS  two concurrent overlapping orders: exactly one opened                          conflict,opened
@@ -77,7 +85,9 @@
 
 == 9. rollback =================================================================
   PASS  the rollback refuses while refund state exists                                 refused
+  PASS  it refuses while a person holds a new purchase beside an ended one-time row    refused
   PASS  with none, it removes the table, functions and trigger                         0|0|0
+  PASS    and restores the one-row-per-plan personal index                             f
   PASS  and the migration applies again cleanly                                        1
 
-RESULT: 60 passed, 0 failed
+RESULT: 68 passed, 0 failed

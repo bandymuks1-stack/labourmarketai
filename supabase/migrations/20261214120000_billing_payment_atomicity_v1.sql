@@ -1,7 +1,7 @@
 -- @human-gate-approved — acknowledgement ONLY that this is an intentional RED
 -- change (a new billing table with GRANT/REVOKE, two BEFORE triggers on
 -- billing_subscriptions, three SQL functions that write billing rows, a unique
--- index on billing_sale_records). It is NOT the owner's approval: draft PR +
+-- index on billing_sale_records, a narrowed personal unique index). It is NOT the owner's approval: draft PR +
 -- needs-human-gate; the owner approves and applies. Apply ONLY via Supabase MCP
 -- `apply_migration`, AFTER 20261209210000 and after this file is on main;
 -- never `db push`.
@@ -78,7 +78,10 @@
 --    Stripe); otherwise inserts.
 --
 -- 1b. One-time rows never move backwards (pending < live < ended), at the
---    write (trigger billing_one_time_status_order_v1).
+--    write (trigger billing_one_time_status_order_v1), for the SAME purchase
+--    (same provider id) only.
+-- 1c. A new purchase after an ended one-time purchase gets its own row
+--    (billing_subscriptions_personal_plan_uniq leaves ended one-time rows).
 --
 -- RLS / GRANTS: billing_payment_refunds — RLS on, platform-admin SELECT only,
 -- service_role SELECT + INSERT + UPDATE (no DELETE). The three callable
@@ -95,7 +98,7 @@
 -- (refuses while billing_payment_refunds holds rows).
 -- ════════════════════════════════════════════════════════════════════════
 
--- @plan-cache-proof: n/a — one partial unique index for integrity on billing_sale_records (append-only, empty at apply); the functions read it only by its key.
+-- @plan-cache-proof: n/a — one partial unique index for integrity on billing_sale_records (append-only, empty at apply), read only by its key; and the existing personal unique index on billing_subscriptions re-created with a narrower predicate (integrity only, no RPC or SQL function plans on it).
 
 begin;
 set local lock_timeout = '5s';
@@ -301,8 +304,22 @@ drop trigger if exists trg_billing_one_time_order on public.billing_subscription
 create trigger trg_billing_one_time_order
   before update on public.billing_subscriptions
   for each row
-  when (old.kind = 'one_time')
+  when (old.kind = 'one_time'
+        and old.provider_subscription_id is not distinct from new.provider_subscription_id)
   execute function public.billing_one_time_status_order_v1();
+
+-- 1c. A NEW purchase after an ENDED one-time purchase gets its OWN row. The
+-- personal one-row-per-plan index (20260806220000) made the store supersede
+-- the old row in place, overwriting its history (session, payment, refund
+-- link). Ended one-time rows (cancelled / expired) leave that index; every
+-- other row keeps it exactly. Less restrictive than before: it cannot fail.
+-- The ACTIVE rule (billing_subscriptions_active_subject_product_uniq) is
+-- untouched.
+drop index if exists public.billing_subscriptions_personal_plan_uniq;
+create unique index billing_subscriptions_personal_plan_uniq
+  on public.billing_subscriptions (owner_id, plan_key, provider)
+  where origin_organization_id is null
+    and not (kind = 'one_time' and status in ('cancelled', 'expired'));
 
 -- ── 2. One sale record per payment ────────────────────────────────────────
 do $$
@@ -443,7 +460,8 @@ as $$
 declare
   v_scope   text;
   v_sub     text;
-  v_other   text;
+  v_other_id uuid;
+  v_other   public.billing_checkout_operations;
   v_held_id uuid;
   v_held    public.billing_checkout_operations;
 begin
@@ -472,14 +490,17 @@ begin
         and b.status in ('trialing', 'active', 'past_due', 'incomplete', 'unpaid')
         and b.plan_key = any (coalesce(p_product_keys, array[]::text[]))
       limit 1),
-    (select o.plan_key
+    -- EVERY open overlapping operation, past its local window or not: a
+    -- session paid just before expiry whose webhook has not arrived yet must
+    -- still block another tariff of the same entitlement.
+    (select o.id
        from public.billing_checkout_operations o
       where o.scope_key = v_scope
         and o.provider = 'stripe'
         and o.status = 'open'
-        and o.expires_at > now()
         and o.plan_key <> p_plan_key
         and o.plan_key = any (coalesce(p_conflicting_keys, array[]::text[]))
+      order by o.expires_at desc
       limit 1),
     (select o.id
        from public.billing_checkout_operations o
@@ -488,12 +509,18 @@ begin
         and o.provider = 'stripe'
         and o.status = 'open'
       limit 1)
-  into v_sub, v_other, v_held_id;
+  into v_sub, v_other_id, v_held_id;
   if v_sub is not null then
     return jsonb_build_object('outcome', 'subscription_exists', 'plan_key', v_sub);
   end if;
-  if v_other is not null then
-    return jsonb_build_object('outcome', 'conflict', 'plan_key', v_other);
+  if v_other_id is not null then
+    select o.* into v_other from public.billing_checkout_operations o where o.id = v_other_id;
+    if v_other.expires_at > now() or v_other.status <> 'open' then
+      return jsonb_build_object('outcome', 'conflict', 'plan_key', v_other.plan_key);
+    end if;
+    -- Past its window, payment state unknown: kept and blocking. The caller
+    -- asks Stripe and closes it only on Stripe's proof that it is unpaid.
+    return jsonb_build_object('outcome', 'held_expired', 'operation', to_jsonb(v_other));
   end if;
 
   if v_held_id is not null then
@@ -517,18 +544,11 @@ begin
       return jsonb_build_object('outcome', 'reused', 'operation', to_jsonb(v_held));
     end if;
     -- Past its LOCAL window. That is no proof the Stripe session went unpaid:
-    -- its completion webhook can be late. With a session id, the CALLER asks
-    -- Stripe first and closes it (expire by session) only when Stripe says
-    -- expired; here it is kept. Without one (the session call failed, or the
-    -- attach did), Stripe's own expires_at (= this window) bounds payment; it
-    -- is released only after a further 24 h for a late webhook.
-    if v_held.provider_session_id is not null
-       or v_held.expires_at > now() - interval '24 hours' then
-      return jsonb_build_object('outcome', 'held_expired', 'operation', to_jsonb(v_held));
-    end if;
-    update public.billing_checkout_operations
-       set status = 'expired', updated_at = now()
-     where id = v_held.id and status = 'open';
+    -- its completion webhook can be late. It is NEVER released here, on the
+    -- clock: the caller asks Stripe (by its session id) and closes it only
+    -- when Stripe says the session expired. Without a session id there is no
+    -- proof either way: it stays blocking (ambiguous = kept).
+    return jsonb_build_object('outcome', 'held_expired', 'operation', to_jsonb(v_held));
   end if;
 
   insert into public.billing_checkout_operations
@@ -556,6 +576,8 @@ commit;
 --   drop function if exists public.open_person_addon_checkout_operation_v1(uuid, text, text[], text[], text, boolean, text, uuid, text, timestamptz);
 --   drop function if exists public.record_billing_sale_v1(jsonb, boolean, text[], bigint);
 --   drop index if exists public.billing_sale_records_payment_intent_uniq;
+--   (refuses while two personal rows share owner + plan + provider)
+--   drop index public.billing_subscriptions_personal_plan_uniq; recreate it as in 20260806220000
 --   drop trigger if exists trg_billing_one_time_order on public.billing_subscriptions;
 --   drop function if exists public.billing_one_time_status_order_v1();
 --   drop trigger if exists trg_billing_one_time_refund_guard on public.billing_subscriptions;

@@ -65,6 +65,10 @@ create table public.billing_subscriptions (
   updated_at               timestamptz not null default now(),
   unique (provider, provider_subscription_id)
 );
+-- As 20260806220000: one personal row per owner + plan + provider.
+create unique index billing_subscriptions_personal_plan_uniq
+  on public.billing_subscriptions (owner_id, plan_key, provider)
+  where origin_organization_id is null;
 grant select on public.billing_subscriptions to authenticated;
 grant select, insert, update on public.billing_subscriptions to service_role;
 

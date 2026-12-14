@@ -392,16 +392,24 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
     heldQuery = u.organizationId
       ? heldQuery.eq("organization_id", u.organizationId)
       : heldQuery.eq("owner_id", ownerId).is("origin_organization_id", null);
-    let { data: held, error: heldErr } = await heldQuery.maybeSingle();
+    // Review of #4053 (20261214120000): an ENDED one-time row is outside the
+    // personal unique index (a new purchase gets its own row), so it is never
+    // the row this conflict is about and is never superseded.
+    let { data: heldRows, error: heldErr } = await heldQuery.limit(20);
     if (heldErr?.code === UNDEFINED_COLUMN) {
-      ({ data: held, error: heldErr } = await sb
+      ({ data: heldRows, error: heldErr } = await sb
         .from("billing_subscriptions")
         .select("id, owner_id, provider_subscription_id, status, test_mode")
         .eq("provider", "stripe")
         .eq("owner_id", ownerId)
         .eq("plan_key", planKey)
-        .maybeSingle());
+        .limit(20));
     }
+    const heldList = (Array.isArray(heldRows) ? heldRows : heldRows ? [heldRows] : []) as Array<Record<string, unknown>>;
+    const colliding = heldList.filter(
+      (r) => !(isOneTimePurchaseId(r.provider_subscription_id) && (r.status === "cancelled" || r.status === "expired")),
+    );
+    const held = colliding.length === 1 ? colliding[0] : null;
     if (heldErr || !held) return "error";
     const heldSubId =
       typeof held.provider_subscription_id === "string"
@@ -489,6 +497,9 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
         .eq("provider", "stripe")
         .eq("owner_id", ownerId)
         .eq("plan_key", planKey);
+      // Only the colliding row: an ended one-time row of the same plan (its
+      // own history, 20261214120000) is never overwritten.
+      if (heldRowId) q = q.eq("id", heldRowId);
       q = u.organizationId
         ? q.eq("organization_id", u.organizationId)
         : q.is("origin_organization_id", null);
@@ -502,12 +513,14 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
       ({ error: updErr } = await scoped(patch));
     }
     if (updErr?.code === UNDEFINED_COLUMN) {
-      ({ error: updErr } = await sb
+      let legacy = sb
         .from("billing_subscriptions")
         .update(patch)
         .eq("provider", "stripe")
         .eq("owner_id", ownerId)
-        .eq("plan_key", planKey));
+        .eq("plan_key", planKey);
+      if (heldRowId) legacy = legacy.eq("id", heldRowId);
+      ({ error: updErr } = await legacy);
     }
     if (!updErr) return "ok";
     if (updErr.code === RELATION_ABSENT) return "needs-migration";

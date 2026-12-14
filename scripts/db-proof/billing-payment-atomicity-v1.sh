@@ -126,6 +126,21 @@ sleep 0.5
 pend pi_L person_once_l incomplete >/dev/null; wait
 check "concurrent pending vs success (both saw no row): active wins" "active" "$(status_of pi_L)"
 
+echo; echo "== 4c. a new purchase after an ended one-time purchase gets its OWN row ========="
+onetime pi_M active true "$P2" person_once_m >/dev/null
+refund pi_M 990 true true evt_rM >/dev/null
+check "the first purchase is refunded in full: ended" "cancelled" "$(status_of pi_M)"
+check "buying the same add-on again: a NEW row, active" "active" \
+  "$(svc "insert into billing_subscriptions (owner_id, plan_key, provider_subscription_id, status, test_mode, kind, provider_checkout_session_id, provider_payment_intent_id, cancel_at_period_end)
+     values ('$P2','person_once_m','onetime_cs_pi_M2','active',true,'one_time','cs_pi_M2','pi_M2',true)
+     on conflict (provider, provider_subscription_id) do update set status = excluded.status returning status;")"
+check "  the old row keeps its history (session, payment, cancelled)" "cancelled|cs_pi_M_true|2" \
+  "$(su "select status||'|'||provider_checkout_session_id||'|'||(select count(*) from billing_subscriptions where owner_id='$P2' and plan_key='person_once_m') from billing_subscriptions where provider_payment_intent_id='pi_M'")"
+check "  a second LIVE row of the same add-on is still refused (one active purchase rule)" "DENIED" \
+  "$(svc "insert into billing_subscriptions (owner_id, plan_key, provider_subscription_id, status, test_mode, kind, provider_checkout_session_id, provider_payment_intent_id) values ('$P2','person_once_m','onetime_cs_pi_M3','active',true,'one_time','cs_pi_M3','pi_M3');" | grep -qi "duplicate key" && echo DENIED || echo ALLOWED)"
+check "the order rule binds the SAME purchase only: a re-keyed row (new provider id) may go live" "active" \
+  "$(svc "insert into billing_subscriptions (owner_id, plan_key, provider_subscription_id, status, test_mode, kind, provider_checkout_session_id, provider_payment_intent_id, cancel_at_period_end) values ('$P2','person_once_n','onetime_cs_pi_N','expired',true,'one_time','cs_pi_N','pi_N',true);" >/dev/null; svc "update billing_subscriptions set provider_subscription_id='onetime_cs_pi_N2', provider_checkout_session_id='cs_pi_N2', provider_payment_intent_id='pi_N2', status='active' where provider_subscription_id='onetime_cs_pi_N' returning status;")"
+
 echo; echo "== 5. one sale record per payment intent ======================================="
 sale() { # object_kind object_id pi country net vat_treatment vat_consumer test_mode sold_at candidate threshold
   svc "select record_billing_sale_v1(jsonb_build_object(
@@ -182,10 +197,14 @@ $PSQL -c "update billing_checkout_operations set expires_at = now() - interval '
 check "past its local window WITH a session: held (the caller asks Stripe), never released" "held_expired|open" \
   "$(js outcome "$(open_op person_ai_plus "$K" "$PK" price_m true 11111111-0000-4000-8000-00000000000a)")|$(su "select status from billing_checkout_operations where provider_session_id='cs_held'")"
 $PSQL -c "update billing_checkout_operations set provider_session_id = null where provider_session_id='cs_held'" >/dev/null
-check "past its window WITHOUT a session, inside the 24 h grace: held" "held_expired" \
-  "$(js outcome "$(open_op person_ai_plus "$K" "$PK" price_m true 11111111-0000-4000-8000-00000000000b)")"
-$PSQL -c "update billing_checkout_operations set expires_at = now() - interval '25 hours' where scope_key='profile:$P1' and status='open'" >/dev/null
-check "without a session and past the grace: closed and a fresh one opened" "opened" "$(js outcome "$(open_op person_ai_plus "$K" "$PK" price_m true 11111111-0000-4000-8000-000000000006)")"
+$PSQL -c "update billing_checkout_operations set expires_at = now() - interval '30 days' where scope_key='profile:$P1' and status='open'" >/dev/null
+check "past its window WITHOUT a session (no Stripe proof possible): kept, even days later" "held_expired|1" \
+  "$(js outcome "$(open_op person_ai_plus "$K" "$PK" price_m true 11111111-0000-4000-8000-00000000000b)")|$(su "select count(*) from billing_checkout_operations where scope_key='profile:$P1' and status='open'")"
+check "  and it blocks the OTHER tariff too (an overlapping operation past its window)" "held_expired|person_ai_plus" \
+  "$(R="$(open_op person_ai_plus:year "array['person_ai_plus','person_ai_cv_bundle','person_ai_cv_bundle:year']" "$PK" price_y true 11111111-0000-4000-8000-00000000000c)"; echo "$(js outcome "$R")|$(js plan_key "$R")")"
+# Stripe said expired: the caller closes it by its session (expireCheckoutOperationBySession), then opens.
+$PSQL -c "update billing_checkout_operations set status='expired' where scope_key='profile:$P1' and status='open'" >/dev/null
+check "once closed on Stripe's proof, a fresh one opens" "opened" "$(js outcome "$(open_op person_ai_plus "$K" "$PK" price_m true 11111111-0000-4000-8000-000000000006)")"
 svc "insert into billing_subscriptions (owner_id, plan_key, provider_subscription_id, status, test_mode) values ('$P1','person_ai_cv_bundle','sub_bundle_1','active',true);" >/dev/null
 $PSQL -c "update billing_checkout_operations set status='completed' where scope_key='profile:$P1' and status='open'" >/dev/null
 check "a purchase that completed meanwhile (the bundle) refuses under the lock" "subscription_exists" \
@@ -219,9 +238,14 @@ echo; echo "== 9. rollback =====================================================
 $PSQL -v ON_ERROR_STOP=1 -f "$REPO/supabase/rollbacks/$NAME.down.sql" >/dev/null 2>"$TMP/e"
 check "the rollback refuses while refund state exists" "refused" "$(grep -q 'ROLLBACK REFUSED' "$TMP/e" && echo refused || echo ran)"
 $PSQL -c "delete from billing_payment_refunds" >/dev/null
+$PSQL -v ON_ERROR_STOP=1 -f "$REPO/supabase/rollbacks/$NAME.down.sql" >/dev/null 2>"$TMP/e"
+check "it refuses while a person holds a new purchase beside an ended one-time row" "refused" "$(grep -q 'ROLLBACK REFUSED' "$TMP/e" && echo refused || echo ran)"
+$PSQL -c "delete from billing_subscriptions where provider_subscription_id='onetime_cs_pi_M2'" >/dev/null
 run_file "$REPO/supabase/rollbacks/$NAME.down.sql"
 check "with none, it removes the table, functions and trigger" "0|0|0" \
   "$(su "select (select count(*) from pg_class where relname='billing_payment_refunds')||'|'||(select count(*) from pg_proc where proname like '%_v1' and proname in ('record_payment_refund_v1','record_billing_sale_v1','open_person_addon_checkout_operation_v1','billing_one_time_refund_guard_v1'))||'|'||(select count(*) from pg_trigger where tgname='trg_billing_one_time_refund_guard')")"
+check "  and restores the one-row-per-plan personal index" "f" \
+  "$(su "select pg_get_indexdef('billing_subscriptions_personal_plan_uniq'::regclass) like '%kind%'")"
 run_file "$REPO/supabase/migrations/$NAME.sql"
 check "and the migration applies again cleanly" "1" "$(su "select count(*) from pg_trigger where tgname='trg_billing_one_time_refund_guard'")"
 

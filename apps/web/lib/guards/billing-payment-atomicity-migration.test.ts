@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Review of #4053 — static guard over 20261214120000 (no database). The real
- * PostgreSQL proof is scripts/db-proof/billing-payment-atomicity-v1.sh (60
+ * PostgreSQL proof is scripts/db-proof/billing-payment-atomicity-v1.sh (68
  * checks: both refund orders, replay, partial, subscription-invoice refund,
  * TEST/LIVE separation, concurrency, one sale per payment, chronological OSS,
  * atomic checkout open, grants, rollback). This pins the shape that proof ran.

@@ -207,7 +207,18 @@ describe("an operation past its local window", () => {
     expect(m.createCheckoutSession).not.toHaveBeenCalled();
   });
 
-  it("no session id to ask about: kept (the database releases it only after a 24 h grace)", async () => {
+  it("an OVERLAPPING operation (the other tariff) past its window is checked with Stripe too", async () => {
+    const otherTariff = { ...held, id: "op-year", providerSessionId: "cs_year" };
+    m.open.mockResolvedValueOnce({ kind: "held-expired", operation: otherTariff }).mockResolvedValueOnce({ kind: "opened", operation: fresh });
+    m.resume.mockResolvedValue({ ok: true, state: "complete" });
+    // Paid just before expiry, webhook not here yet: refused, nothing released.
+    expect(await start()).toMatchObject({ ok: false, status: 409, reason: "subscription_exists" });
+    expect(m.resume).toHaveBeenCalledWith("cs_year");
+    expect(m.expire).not.toHaveBeenCalled();
+    expect(m.open).toHaveBeenCalledTimes(1);
+  });
+
+  it("no session id to ask about: kept and blocking (ambiguous = kept, never released on the clock)", async () => {
     m.open.mockResolvedValue({ kind: "held-expired", operation: { ...held, providerSessionId: null } });
     expect(await start()).toMatchObject({ ok: false, status: 503, reason: "checkout_unavailable" });
     expect(m.resume).not.toHaveBeenCalled();

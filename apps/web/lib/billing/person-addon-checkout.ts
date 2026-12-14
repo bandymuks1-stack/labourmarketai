@@ -113,10 +113,12 @@ export async function startPersonAddOnCheckout(input: {
       source: "web",
     });
   let opened = await open();
-  if (opened.kind === "held-expired") {
-    // The local window passed, but only STRIPE knows whether that session was
-    // paid (its webhook can be late). Released only when Stripe says expired;
-    // any other answer, or no answer, keeps it.
+  // An operation (this key's own, or an overlapping one) past its local
+  // window: only STRIPE knows whether its session was paid (the webhook can
+  // be late). It is released only when Stripe says expired; any other
+  // answer, no answer, or no session id to ask about keeps it blocking.
+  // Bounded: own + one overlapping operation at most.
+  for (let round = 0; opened.kind === "held-expired" && round < 3; round++) {
     const sessionId = opened.operation.providerSessionId;
     if (!sessionId || !provider.resumeCheckoutSession) return refuse(503, "checkout_unavailable");
     const stripe = await provider.resumeCheckoutSession(sessionId);
@@ -125,6 +127,7 @@ export async function startPersonAddOnCheckout(input: {
     if ((await expireCheckoutOperationBySession(sessionId)) !== "ok") return refuse(503, "checkout_unavailable");
     opened = await open();
   }
+  if (opened.kind === "held-expired") return refuse(503, "checkout_unavailable");
   if (opened.kind === "subscription-exists") return refuse(409, "subscription_exists");
   if (opened.kind === "conflict") return refuse(409, "checkout_open_for_other_plan");
   if (opened.kind !== "opened" && opened.kind !== "reused") return refuse(503, "checkout_unavailable");
