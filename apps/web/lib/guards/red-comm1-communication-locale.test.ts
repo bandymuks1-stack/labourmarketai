@@ -157,6 +157,8 @@ describe("COMM-1 read path — tolerant select, viewer locale = preference ?? UI
     expect(page).toMatch(/const communicationLocale = await readCommunicationLocale\(supabase, user\.id\);/);
     expect(page).toMatch(/await getTranslations\("communicationLocale"\)/);
     expect(ws(page)).toContain('<CommunicationLocaleSection value={communicationLocale.kind === "ok" ? communicationLocale.value : null} available={communicationLocale.kind !== "unavailable"}');
+    // A failed read is not "same as the interface" (journey matrix R06).
+    expect(ws(page)).toContain('readFailed={communicationLocale.kind === "error"}');
     expect((page.match(/<CommunicationLocaleSection/g) ?? []).length).toBe(1);
   });
 
@@ -169,12 +171,15 @@ describe("COMM-1 read path — tolerant select, viewer locale = preference ?? UI
     expect(cmp).toMatch(/\{communicationLanguageNames\[code\]\}/);
     expect(cmp).toMatch(/persistCommunicationLocaleAction\(next === "" \? null : next\)/);
     expect(cmp).toMatch(/setCurrent\(previous\);/);
-    expect(cmp).toMatch(/disabled=\{status === "unavailable" \|\| pending\}/);
+    expect(cmp).toMatch(/disabled=\{status === "unavailable" \|\| status === "readError" \|\| pending\}/);
+    // A failed read starts disabled and says so; it never starts as the empty choice.
+    expect(cmp).toMatch(/!available \? "unavailable" : readFailed \? "readError" : "idle"/);
+    expect(cmp).toContain('data-testid="account-communication-locale-read-error"');
   });
 });
 
 describe("COMM-1 i18n — keys in all 11 catalogs, real copy in every active locale", () => {
-  const KEYS = ["title", "intro", "label", "sameAsInterface", "saved", "error", "unavailable"];
+  const KEYS = ["title", "intro", "label", "sameAsInterface", "saved", "error", "unavailable", "readError"];
   // The routed UI locales (pl + sv joined after this PR was drafted).
   const ACTIVE: readonly string[] = activeLocales;
   for (const loc of locales) {
