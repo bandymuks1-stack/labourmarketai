@@ -7206,6 +7206,32 @@
       "invite": "Kutsu partner"
     }
   },
+  "companyMarketForYou": {
+    "title": "Turg Teie ettevõttele",
+    "lead": "Mida LabourMarket.ai toob väljastpoolt: teiste organisatsioonide avatud tellimused, mida Te võiksite võtta, ja partnerid, kes pakuvad teenuseid. Igaühel on üks järgmine samm.",
+    "orders": {
+      "heading": "Tellimused, mida võiksite võtta",
+      "unreadable": "Avatud tellimusi ei õnnestunud praegu lugeda.",
+      "empty": "Kinnitatud organisatsioonidel pole praegu avatud tellimusi. Kirjeldage, mida Teie ettevõte pakub, et vajaduse omanikud Teid leiaksid.",
+      "summary": "{count, plural, =1 {1 avatud tellimus, millele saate pakkumise teha.} other {# avatud tellimust, millele saate pakkumise teha.}}",
+      "offered": "{count, plural, =1 {Olete juba teinud pakkumise 1-le.} other {Olete juba teinud pakkumise #-le.}}",
+      "people": "{count, plural, =1 {1 inimene} other {# inimest}}",
+      "anyRole": "Mis tahes rolli töö",
+      "offer": "Pakkuda meie ettevõtet",
+      "all": "Kõik avatud tellimused",
+      "publishOffer": "Kirjeldada, mida pakume"
+    },
+    "partners": {
+      "heading": "Teenuseid pakkuvad partnerid",
+      "unreadable": "Teenusepakkumisi ei õnnestunud praegu lugeda.",
+      "empty": "Ükski partner pole veel teenust avaldanud. Päringute ja teenuste all näete, kui see juhtub.",
+      "summary": "{count, plural, =1 {1 partneri pakutav teenus.} other {# partnerite pakutavat teenust.}}",
+      "remote": "Kaugtöö",
+      "anyPlace": "Koht märkimata",
+      "request": "Küsida seda teenust",
+      "all": "Kõik teenused ja päringud"
+    }
+  },
   "agencyBridge": {
     "deliveryAccepted": "[EN] Delivered — the client accepted the invitation and now confirms the connection on their Partners page."
   },

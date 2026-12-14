@@ -2025,6 +2025,32 @@
       "invite": "Partner einladen"
     }
   },
+  "companyMarketForYou": {
+    "title": "Der Markt für Ihr Unternehmen",
+    "lead": "Was LabourMarket.ai von außen bringt: offene Aufträge anderer Organisationen, die Sie übernehmen könnten, und Partner, die Leistungen anbieten. Zu jedem gibt es einen nächsten Schritt.",
+    "orders": {
+      "heading": "Aufträge, die Sie übernehmen könnten",
+      "unreadable": "Offene Aufträge konnten gerade nicht gelesen werden.",
+      "empty": "Derzeit gibt es keine offenen Aufträge verifizierter Organisationen. Beschreiben Sie, was Ihr Unternehmen anbietet, damit Auftraggeber Sie finden.",
+      "summary": "{count, plural, =1 {1 offener Auftrag, auf den Sie anbieten können.} other {# offene Aufträge, auf die Sie anbieten können.}}",
+      "offered": "{count, plural, =1 {Auf 1 haben Sie bereits angeboten.} other {Auf # haben Sie bereits angeboten.}}",
+      "people": "{count, plural, =1 {1 Person} other {# Personen}}",
+      "anyRole": "Arbeit jeder Rolle",
+      "offer": "Unser Unternehmen anbieten",
+      "all": "Alle offenen Aufträge",
+      "publishOffer": "Beschreiben, was wir anbieten"
+    },
+    "partners": {
+      "heading": "Partner, die Leistungen anbieten",
+      "unreadable": "Leistungsangebote konnten gerade nicht gelesen werden.",
+      "empty": "Noch hat kein Partner eine Leistung veröffentlicht. Unter Anfragen und Leistungen sehen Sie, wenn es so weit ist.",
+      "summary": "{count, plural, =1 {1 Leistung eines Partners.} other {# Leistungen von Partnern.}}",
+      "remote": "Ortsunabhängig",
+      "anyPlace": "Ort nicht angegeben",
+      "request": "Diese Leistung anfragen",
+      "all": "Alle Leistungen und Anfragen"
+    }
+  },
   "demandReadback": {
     "notVerifiedYet": "Ihr Unternehmen ist noch nicht verifiziert; die hier eingereichten Anfragen werden Arbeitskräften erst nach Abschluss der Verifizierung angezeigt.",
     "notVerifiedHowTo": "Registernummer ergänzen und eine Prüfung anfragen",
