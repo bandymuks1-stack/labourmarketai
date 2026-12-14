@@ -392,12 +392,16 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
     heldQuery = u.organizationId
       ? heldQuery.eq("organization_id", u.organizationId)
       : heldQuery.eq("owner_id", ownerId).is("origin_organization_id", null);
-    // Review of #4053 (20261214120000): an ENDED one-time row is outside the
-    // personal unique index (a new purchase gets its own row), so it is never
-    // the row this conflict is about and is never superseded. The index's own
-    // predicate is applied IN THE DATABASE, before the limit: any number of
-    // old ended rows can never hide the one row that collides.
-    heldQuery = heldQuery.or("kind.neq.one_time,status.not.in.(cancelled,expired)");
+    // Review of #4053 (20261214120000): for a PERSON, an ENDED one-time row is
+    // outside the personal unique index (a new purchase gets its own row), so
+    // it is never the row this conflict is about and is never superseded. The
+    // index's own predicate is applied IN THE DATABASE, before the limit: any
+    // number of old ended rows can never hide the one row that collides. An
+    // ORGANIZATION keeps its index exactly (20260806220000): every row of the
+    // organization + plan collides, an ended one-time pass included, and is
+    // superseded / re-keyed by id as before.
+    const personalScope = !u.organizationId;
+    if (personalScope) heldQuery = heldQuery.or("kind.neq.one_time,status.not.in.(cancelled,expired)");
     let { data: heldRows, error: heldErr } = await heldQuery.limit(20);
     if (heldErr?.code === UNDEFINED_COLUMN) {
       ({ data: heldRows, error: heldErr } = await sb
@@ -409,9 +413,11 @@ export async function upsertSubscription(u: SubscriptionUpsert): Promise<StoreRe
         .limit(20));
     }
     const heldList = (Array.isArray(heldRows) ? heldRows : heldRows ? [heldRows] : []) as Array<Record<string, unknown>>;
-    const colliding = heldList.filter(
-      (r) => !(isOneTimePurchaseId(r.provider_subscription_id) && (r.status === "cancelled" || r.status === "expired")),
-    );
+    const colliding = personalScope
+      ? heldList.filter(
+          (r) => !(isOneTimePurchaseId(r.provider_subscription_id) && (r.status === "cancelled" || r.status === "expired")),
+        )
+      : heldList;
     const held = colliding.length === 1 ? colliding[0] : null;
     if (heldErr || !held) return "error";
     const heldSubId =
