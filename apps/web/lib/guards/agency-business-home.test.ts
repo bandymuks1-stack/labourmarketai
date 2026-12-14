@@ -58,10 +58,9 @@ describe("the agency home shows the agency's business", () => {
     const confirm = read("components/app/organization/agency-propose-confirm.tsx");
     expect(confirm).toContain('import { submitOfferAction, type BridgeActionState } from "@/lib/agency/bridge-actions"');
     expect(confirm).toMatch(/!prepared \?[\s\S]*type="button"[\s\S]*setPrepared\(true\)[\s\S]*<form action=\{action\}/);
-    const card = read("components/app/organization/agency-business-card.tsx");
     // The follow-up opens the existing, server-verified connection conversation.
-    expect(card).toContain("openAgencyConnectionConversationAction");
-    expect(card).not.toMatch(/submitOfferAction/);
+    expect(confirm).toContain("<form action={openAgencyConnectionConversationAction}>");
+    expect(read("components/app/organization/agency-business-card.tsx")).not.toMatch(/submitOfferAction|<form\b/);
   });
 
   it("states money only from the finance register, per currency", () => {

@@ -5,6 +5,7 @@ import {
   type OfferProgressState,
   type SharedRequestsState,
 } from "@/lib/agency/bridge-model";
+import { foldText } from "@/lib/structuring/normalize";
 
 /**
  * THE AGENCY'S BUSINESS AT A GLANCE (owner priority 2026-12-14): what a
@@ -140,12 +141,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** `worker_profiles.availability_status` (0001): available | busy | unavailable. */
 const AVAILABLE = new Set(["available"]);
 
-/** Lowercase, accents removed, split into words of 4+ letters. */
+/** The one text fold (`foldText`), split into words of 4+ letters. */
 export function wordsOf(text: string | null | undefined): string[] {
-  return (text ?? "")
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
+  return foldText(text ?? "")
     .split(/[^\p{L}\p{N}]+/u)
     .filter((w) => w.length >= 4);
 }

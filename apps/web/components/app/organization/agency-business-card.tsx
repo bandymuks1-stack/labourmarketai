@@ -1,11 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { MessageSquare } from "lucide-react";
-
 import { Link } from "@/lib/i18n/navigation";
-import { Button, buttonLinkClassName } from "@/components/ui/Button";
-import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
-import { AgencyProposeConfirm } from "@/components/app/organization/agency-propose-confirm";
-import { openAgencyConnectionConversationAction } from "@/lib/agency/bridge-conversation";
+import { buttonLinkClassName } from "@/components/ui/Button";
+import { AgencyFollowUpForm, AgencyProposeConfirm } from "@/components/app/organization/agency-propose-confirm";
 import { loadAgencyBusiness } from "@/lib/agency/agency-business-read";
 import type { FitReason, NextAction, PipelineCounts } from "@/lib/agency/agency-business-model";
 import { formatMinor } from "@/lib/finance/invoice-currency";
@@ -74,14 +70,7 @@ export async function AgencyBusinessCard() {
         return (
           <li key={`follow-${i}`} className="flex flex-col gap-2" data-testid="agency-business-action" data-action="follow-up">
             <p className="text-sm text-text-secondary">{t("actions.followUpWhy", { need: a.needTitle, days: a.days })}</p>
-            <form action={openAgencyConnectionConversationAction}>
-              <DisplayedWorkspaceField />
-              <input type="hidden" name="connectionId" value={a.connectionId} />
-              <input type="hidden" name="locale" value={locale} />
-              <Button type="submit" variant="secondary" size="sm" className="min-h-11">
-                <MessageSquare className="h-4 w-4" aria-hidden /> {t("actions.followUp")}
-              </Button>
-            </form>
+            <AgencyFollowUpForm connectionId={a.connectionId} locale={locale} label={t("actions.followUp")} />
           </li>
         );
       case "invite-client":

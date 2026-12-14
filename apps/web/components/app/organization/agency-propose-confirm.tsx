@@ -2,9 +2,13 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useFormStatus } from "react-dom";
+import { MessageSquare } from "lucide-react";
 
 import { submitOfferAction, type BridgeActionState } from "@/lib/agency/bridge-actions";
 import { Button } from "@/components/ui/Button";
+import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
+import { openAgencyConnectionConversationAction } from "@/lib/agency/bridge-conversation";
 
 export interface AgencyProposeLabels {
   /** "Propose {worker}" — already filled in by the server. */
@@ -117,5 +121,39 @@ export function AgencyProposeConfirm({
         </p>
       ) : null}
     </div>
+  );
+}
+
+function FollowUpSubmit({ label }: { readonly label: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" variant="secondary" size="sm" className="min-h-11 w-fit" disabled={pending} aria-busy={pending || undefined}>
+      <MessageSquare className="h-4 w-4" aria-hidden /> {label}
+    </Button>
+  );
+}
+
+/**
+ * FOLLOW UP an unanswered proposal: opens the conversation with the client
+ * through the existing `openAgencyConnectionConversationAction`, which
+ * re-verifies the active connection and the caller's side server-side and
+ * lands on the conversation (or on the messages list's honest notice).
+ */
+export function AgencyFollowUpForm({
+  connectionId,
+  locale,
+  label,
+}: {
+  readonly connectionId: string;
+  readonly locale: string;
+  readonly label: string;
+}) {
+  return (
+    <form action={openAgencyConnectionConversationAction}>
+      <DisplayedWorkspaceField />
+      <input type="hidden" name="connectionId" value={connectionId} />
+      <input type="hidden" name="locale" value={locale} />
+      <FollowUpSubmit label={label} />
+    </form>
   );
 }
