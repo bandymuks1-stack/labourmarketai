@@ -20973,7 +20973,16 @@
       "unlock": "Umiejętność „{skill}” jest wymagana w {opens, plural, one {# pasującej ofercie} few {# pasujących ofertach} many {# pasujących ofertach} other {# pasujących ofertach}}, ale nie ma jej jeszcze w Państwa zapisie.",
       "unlockAssistNote": "Jeśli wykonują już Państwo taką pracę, proszę opowiedzieć o niej asystentowi: przygotuje wpis w dzienniku, a nic nie zostanie zapisane bez Państwa potwierdzenia.",
       "unlockLogWork": "Opowiedz asystentowi o tej pracy",
-      "unlockProfile": "Dodaj umiejętność do profilu"
+      "unlockProfile": "Dodaj umiejętność do profilu",
+      "learnTitle": "Grupy szkoleniowe dla zawodów wykorzystujących tę umiejętność",
+      "learnBasis": "Grupy szkoleniowe przyjmujące zgłoszenia, których program przygotowuje do zawodu wykorzystującego tę umiejętność.",
+      "learnPrepares": "Przygotowuje do zawodu: {profession}",
+      "learnStarts": "start {date}",
+      "learnAsk": "Poprosić o przyjęcie",
+      "learnRequested": "Państwa zgłoszenie czeka na decyzję",
+      "learnAll": "{n, plural, one {Zobacz # grupę w profilu} few {Zobacz wszystkie # grupy w profilu} many {Zobacz wszystkie # grup w profilu} other {Zobacz wszystkie # grupy w profilu}}",
+      "learnNone": "Na platformie nie ma jeszcze otwartej grupy szkoleniowej przygotowującej do zawodu, który wykorzystuje tę umiejętność. Państwa własny zapis nadal się liczy: proszę opowiedzieć asystentowi o pracy, w której ją Państwo wykorzystują.",
+      "learnUnknown": "Nie udało się teraz odczytać grup szkoleniowych. Proszę spróbować później."
     },
     "chain": {
       "consequence": {
@@ -21527,6 +21536,23 @@
     "termsLink": "Przeczytaj warunki",
     "business": "Jestem upoważniony(-a) do zaciągania zobowiązań w imieniu tej organizacji, która kupuje jako przedsiębiorca, nie jako konsument.",
     "required": "Aby przejść do płatności, należy zaznaczyć oba pola."
+  },
+  "cvMarketReach": {
+    "title": "Gdzie jest popyt na tę pracę",
+    "summary": "{count, plural, one {# otwarte ogłoszenie} few {# otwarte ogłoszenia} many {# otwartych ogłoszeń} other {# otwartego ogłoszenia}} dla zawodu {profession} w {countries, plural, one {# kraju} few {# krajach} many {# krajach} other {# kraju}}.",
+    "none": "Obecnie nie ma ogłoszeń dla zawodu {profession}.",
+    "derived": "Nie podano zawodu, więc użyto tego, który wynika z zapisanej pracy.",
+    "countriesTitle": "Kraje — otwórz tamtejsze oferty",
+    "ads": "{count, plural, one {# ogłoszenie} few {# ogłoszenia} many {# ogłoszeń} other {# ogłoszenia}}",
+    "scopeAll": "Policzono ze wszystkich otwartych ogłoszeń.",
+    "scopeWindow": "Kraje i umiejętności policzono z {window} najnowszych ogłoszeń.",
+    "provenTitle": "Potwierdzone umiejętności z CV, o które pytają pracodawcy",
+    "onCvTitle": "W CV, jeszcze niepotwierdzone pracą",
+    "notYetTitle": "Często wymagane, jeszcze nie w CV",
+    "askedIn": "{count, plural, one {w # ogłoszeniu} few {w # ogłoszeniach} many {w # ogłoszeniach} other {w # ogłoszenia}}",
+    "allJobs": "Wszystkie oferty: {profession}",
+    "openMap": "Otwórz mapę rynku",
+    "source": "Z publicznych ogłoszeń o pracę zaimportowanych do LabourMarket.ai. To nie cały rynek pracy."
   },
   "agencyBusiness": {
     "title": "Działalność agencji",

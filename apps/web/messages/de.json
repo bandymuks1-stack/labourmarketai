@@ -20973,7 +20973,16 @@
       "unlock": "{skill} wird in {opens, plural, one {# passenden Stelle} other {# passenden Stellen}} verlangt, steht aber noch nicht in Ihrem Nachweis.",
       "unlockAssistNote": "Wenn Sie diese Arbeit bereits ausführen, erzählen Sie dem Assistenten davon: Er bereitet einen Journaleintrag vor, und nichts wird gespeichert, bevor Sie es bestätigen.",
       "unlockLogWork": "Dem Assistenten von dieser Arbeit erzählen",
-      "unlockProfile": "Fähigkeit zum Profil hinzufügen"
+      "unlockProfile": "Fähigkeit zum Profil hinzufügen",
+      "learnTitle": "Lerngruppen für Berufe, in denen diese Fähigkeit gebraucht wird",
+      "learnBasis": "Lerngruppen, die Anfragen annehmen und deren Programm auf einen Beruf vorbereitet, in dem diese Fähigkeit gebraucht wird.",
+      "learnPrepares": "Bereitet vor auf: {profession}",
+      "learnStarts": "Beginn {date}",
+      "learnAsk": "Aufnahme anfragen",
+      "learnRequested": "Ihre Anfrage wartet auf eine Entscheidung",
+      "learnAll": "{n, plural, one {Die # Gruppe in Ihrem Profil ansehen} other {Alle # Gruppen in Ihrem Profil ansehen}}",
+      "learnNone": "Auf der Plattform gibt es noch keine offene Lerngruppe, die auf einen Beruf vorbereitet, in dem diese Fähigkeit gebraucht wird. Ihr eigener Nachweis zählt trotzdem: Erzählen Sie dem Assistenten von Arbeit, bei der Sie sie einsetzen.",
+      "learnUnknown": "Die Lerngruppen konnten gerade nicht gelesen werden. Bitte versuchen Sie es später erneut."
     },
     "chain": {
       "consequence": {
@@ -21527,6 +21536,23 @@
     "termsLink": "Bedingungen lesen",
     "business": "Ich bin berechtigt, diese Organisation zu verpflichten, die als Unternehmen kauft, nicht als Verbraucher.",
     "required": "Bitte beide Kästchen ankreuzen, um zur Zahlung zu gelangen."
+  },
+  "cvMarketReach": {
+    "title": "Wo Ihre Arbeit gefragt ist",
+    "summary": "{count, plural, one {# offene Stellenanzeige} other {# offene Stellenanzeigen}} für {profession} in {countries, plural, one {# Land} other {# Ländern}}.",
+    "none": "Für {profession} wird gerade nichts ausgeschrieben.",
+    "derived": "Sie haben keinen Beruf angegeben, daher wird der Beruf verwendet, den Ihre erfasste Arbeit zeigt.",
+    "countriesTitle": "Länder — die Stellen dort öffnen",
+    "ads": "{count, plural, one {# Anzeige} other {# Anzeigen}}",
+    "scopeAll": "Gezählt über alle offenen Anzeigen.",
+    "scopeWindow": "Länder und Fähigkeiten gezählt über die {window} neuesten Anzeigen.",
+    "provenTitle": "Ihre nachgewiesenen Fähigkeiten, nach denen Arbeitgeber fragen",
+    "onCvTitle": "In Ihrem Lebenslauf, noch nicht durch bestätigte Arbeit belegt",
+    "notYetTitle": "Oft gefragt, noch nicht in Ihrem Lebenslauf",
+    "askedIn": "{count, plural, one {in # Anzeige} other {in # Anzeigen}}",
+    "allJobs": "Alle Stellen: {profession}",
+    "openMap": "Marktkarte öffnen",
+    "source": "Aus öffentlichen Stellenanzeigen, die in LabourMarket.ai importiert wurden. Nicht der gesamte Arbeitsmarkt."
   },
   "agencyBusiness": {
     "title": "Das Geschäft Ihrer Agentur",

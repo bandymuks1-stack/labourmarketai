@@ -192,7 +192,7 @@ export default async function ProfilePage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams?: Promise<{ tab?: string | string[]; historyOffer?: string | string[]; history_claim?: string | string[] }>;
+  searchParams?: Promise<{ tab?: string | string[]; historyOffer?: string | string[]; history_claim?: string | string[]; joinCohort?: string | string[] }>;
 }) {
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   // A former employer's one-time history link lands here (`?history_claim=`):
@@ -1377,6 +1377,7 @@ export default async function ProfilePage({
         <LearnerCohortJoinSection
           read={cohortJoin}
           student={learningCompass?.status === "ok" && learningCompass.student}
+          focusCohortId={typeof query?.joinCohort === "string" ? query.joinCohort : null}
         />
       ) : null}
 

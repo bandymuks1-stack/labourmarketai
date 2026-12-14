@@ -20973,7 +20973,16 @@
       "unlock": "{skill} wordt gevraagd in {opens, plural, one {# baan die bij u past} other {# banen die bij u passen}}, maar staat nog niet in uw dossier.",
       "unlockAssistNote": "Doet u dit werk al? Vertel het de assistent: die bereidt een journaalregistratie voor, en er wordt niets opgeslagen tot u het bevestigt.",
       "unlockLogWork": "Vertel de assistent over dit werk",
-      "unlockProfile": "Vaardigheid aan uw profiel toevoegen"
+      "unlockProfile": "Vaardigheid aan uw profiel toevoegen",
+      "learnTitle": "Leergroepen voor beroepen waarin deze vaardigheid wordt gebruikt",
+      "learnBasis": "Leergroepen die aanvragen aannemen en waarvan het programma opleidt tot een beroep waarin deze vaardigheid wordt gebruikt.",
+      "learnPrepares": "Leidt op tot: {profession}",
+      "learnStarts": "start {date}",
+      "learnAsk": "Vragen om deel te nemen",
+      "learnRequested": "Uw aanvraag wacht op een besluit",
+      "learnAll": "{n, plural, one {Bekijk de # groep op uw profiel} other {Bekijk alle # groepen op uw profiel}}",
+      "learnNone": "Er is op het platform nog geen open leergroep die opleidt tot een beroep waarin deze vaardigheid wordt gebruikt. Uw eigen registratie telt toch: vertel de assistent over werk waarbij u haar gebruikt.",
+      "learnUnknown": "De leergroepen konden nu niet worden gelezen. Probeer het later opnieuw."
     },
     "chain": {
       "consequence": {
@@ -21527,6 +21536,23 @@
     "termsLink": "Lees de voorwaarden",
     "business": "Ik ben bevoegd deze organisatie te binden, die als bedrijf koopt, niet als consument.",
     "required": "Vink beide vakjes aan om naar de betaling te gaan."
+  },
+  "cvMarketReach": {
+    "title": "Waar uw werk gevraagd wordt",
+    "summary": "{count, plural, one {# open vacature} other {# open vacatures}} voor {profession} in {countries, plural, one {# land} other {# landen}}.",
+    "none": "Er wordt nu niets geadverteerd voor {profession}.",
+    "derived": "U hebt geen beroep opgegeven, dus dit gebruikt het beroep dat uw vastgelegde werk laat zien.",
+    "countriesTitle": "Landen — open de banen daar",
+    "ads": "{count, plural, one {# vacature} other {# vacatures}}",
+    "scopeAll": "Geteld over alle open vacatures.",
+    "scopeWindow": "Landen en vaardigheden geteld over de {window} nieuwste vacatures.",
+    "provenTitle": "Uw aangetoonde vaardigheden waar werkgevers om vragen",
+    "onCvTitle": "Op uw cv, nog niet bevestigd door werk",
+    "notYetTitle": "Vaak gevraagd, nog niet op uw cv",
+    "askedIn": "{count, plural, one {in # vacature} other {in # vacatures}}",
+    "allJobs": "Alle banen: {profession}",
+    "openMap": "Open de marktkaart",
+    "source": "Uit openbare vacatures die in LabourMarket.ai zijn geïmporteerd. Niet de hele arbeidsmarkt."
   },
   "agencyBusiness": {
     "title": "De activiteiten van uw bureau",
