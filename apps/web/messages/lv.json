@@ -8832,6 +8832,67 @@
     "openMap": "Atvērt tirgus karti",
     "source": "No publiskiem darba sludinājumiem, kas importēti LabourMarket.ai. Tas nav viss darba tirgus."
   },
+  "agencyBusiness": {
+    "title": "Jūsu aģentūras darbība",
+    "unknown": "Pašlaik to neizdevās nolasīt. Lūdzu, pārlādējiet lapu.",
+    "next": {
+      "title": "Nākamie soļi",
+      "none": "Pašlaik nekas nav jādara."
+    },
+    "actions": {
+      "propose": "Piedāvāt: {worker}",
+      "proposeWhy": "{worker} atbilst vajadzībai “{need}”.",
+      "proposeConfirm": "Piedāvāt {worker} vajadzībai “{need}”? Klients redzēs piedāvājumu un pieņems lēmumu.",
+      "proposeConfirmButton": "Apstiprināt piedāvājumu",
+      "cancel": "Atcelt",
+      "working": "Sūta…",
+      "proposeDone": "Piedāvāts. Klients ir informēts.",
+      "proposeRefused": "Šis piedāvājums nav iespējams: vajadzība, saikne ar klientu vai cilvēks Jums vairs nav pieejams.",
+      "proposeRateLimited": "Pārāk daudz piedāvājumu īsā laikā. Lūdzu, mēģiniet vēlāk.",
+      "proposeFailed": "Piedāvājumu neizdevās saglabāt. Lūdzu, mēģiniet vēlreiz.",
+      "followUp": "Rakstīt klientam",
+      "followUpWhy": "Jūsu piedāvājums vajadzībai “{need}” klienta atbildi gaida vairāk nekā nedēļu.",
+      "inviteClient": "Uzaicināt klientu",
+      "inviteClientWhy": "Jauns klients nozīmē jaunas vajadzības, ko var aizpildīt Jūsu cilvēki.",
+      "addWorkers": "Pievienot darbiniekus",
+      "addWorkersWhy": "Pievienojiet cilvēkus savai bāzei, lai varētu tos piedāvāt klientiem."
+    },
+    "fitReason": {
+      "profession": "norādītā profesija",
+      "available": "brīvs tagad",
+      "country": "vajadzības valstī"
+    },
+    "needs": {
+      "title": "Klientu vajadzības, ko varat aizpildīt",
+      "none": "Pašlaik neviena atvērta klienta vajadzība negaida cilvēku.",
+      "noClients": "Neviens klients vēl nav dalījies ar Jums vajadzībā. Sāciet ar klienta uzaicināšanu.",
+      "didNotProceed": "Iepriekšējais kandidāts nesāka darbu, tāpēc vajadzība atkal ir atvērta.",
+      "fitsLabel": "Kas atbilst: {need}",
+      "noFit": "Jūsu bāzē vēl nevienam nav šai vajadzībai atbilstošas norādītās profesijas. Atveriet vajadzību, lai izvēlētos cilvēku paši.",
+      "nobodyLeft": "Visi Jūsu bāzes cilvēki šai vajadzībai jau ir piedāvāti.",
+      "open": "Atvērt klientu vajadzības",
+      "onMap": "Klientu vajadzības kartē"
+    },
+    "pipeline": {
+      "title": "Jūsu piedāvājumi",
+      "none": "Jūs vēl nevienu neesat piedāvājuši.",
+      "proposed": "Piedāvāts",
+      "accepted": "Klients pieņēma",
+      "assigned": "Norīkots",
+      "declined": "Noraidīts",
+      "didNotProceed": "Nesāka",
+      "open": "Skatīt visus piedāvājumus"
+    },
+    "earnings": {
+      "title": "Ienākumi",
+      "none": "Šai organizācijai vēl nav reģistrēts neviens izrakstīts rēķins. Reģistrējiet rēķinus, lai redzētu, ko esat nopelnījuši un ko klienti vēl ir parādā.",
+      "earned": "Apmaksāts:",
+      "owed": "Vēl jāsaņem:",
+      "partlyPaid": "Daļēji apmaksāti rēķini (atlikums nav reģistrēts): {count}",
+      "source": "Pēc rēķiniem, ko reģistrējāt sadaļā Finanses. Nekas netiek novērtēts aptuveni.",
+      "open": "Atvērt finanses"
+    }
+  },
   "qualificationRecognitions": {
     "seeOnCv": "Skatīt savā dzīvajā CV",
     "seeWork": "Atvērts darbs: {profession}"

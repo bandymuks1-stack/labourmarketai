@@ -8832,6 +8832,67 @@
     "openMap": "Åpne markedskartet",
     "source": "Fra offentlige stillingsannonser importert til LabourMarket.ai. Ikke hele arbeidsmarkedet."
   },
+  "agencyBusiness": {
+    "title": "Byråets virksomhet",
+    "unknown": "Dette kunne ikke leses akkurat nå. Last inn siden på nytt.",
+    "next": {
+      "title": "Neste steg",
+      "none": "Ingenting krever handling akkurat nå."
+    },
+    "actions": {
+      "propose": "Foreslå {worker}",
+      "proposeWhy": "{worker} passer til «{need}».",
+      "proposeConfirm": "Foreslå {worker} til «{need}»? Kunden ser forslaget og bestemmer.",
+      "proposeConfirmButton": "Bekreft forslaget",
+      "cancel": "Avbryt",
+      "working": "Sender…",
+      "proposeDone": "Foreslått. Kunden har fått beskjed.",
+      "proposeRefused": "Forslaget er ikke mulig: behovet, kundeforbindelsen eller personen er ikke lenger tilgjengelig.",
+      "proposeRateLimited": "For mange forslag på kort tid. Prøv igjen senere.",
+      "proposeFailed": "Forslaget kunne ikke lagres. Prøv igjen.",
+      "followUp": "Skriv til kunden",
+      "followUpWhy": "Forslaget til «{need}» har ventet på kundens svar i over en uke.",
+      "inviteClient": "Inviter en kunde",
+      "inviteClientWhy": "En ny kunde gir nye behov som byråets folk kan dekke.",
+      "addWorkers": "Legg til arbeidstakere",
+      "addWorkersWhy": "Legg til personer i poolen slik at de kan foreslås for kunder."
+    },
+    "fitReason": {
+      "profession": "oppgitt yrke",
+      "available": "ledig nå",
+      "country": "i behovets land"
+    },
+    "needs": {
+      "title": "Kundebehov byrået kan dekke",
+      "none": "Ingen åpne kundebehov venter på en person akkurat nå.",
+      "noClients": "Ingen kunde har delt et behov ennå. Begynn med å invitere en kunde.",
+      "didNotProceed": "Den forrige kandidaten startet ikke, så behovet er åpent igjen.",
+      "fitsLabel": "Hvem passer til {need}",
+      "noFit": "Ingen i poolen har ennå et oppgitt yrke som passer til dette behovet. Åpne behovet for å velge en person selv.",
+      "nobodyLeft": "Alle i poolen er allerede foreslått for dette behovet.",
+      "open": "Åpne kundebehov",
+      "onMap": "Kundebehov på kartet"
+    },
+    "pipeline": {
+      "title": "Forslag",
+      "none": "Ingen er foreslått ennå.",
+      "proposed": "Foreslått",
+      "accepted": "Akseptert av kunden",
+      "assigned": "Tildelt",
+      "declined": "Avslått",
+      "didNotProceed": "Startet ikke",
+      "open": "Se alle forslag"
+    },
+    "earnings": {
+      "title": "Inntekter",
+      "none": "Ingen utstedt faktura er registrert for organisasjonen ennå. Registrer fakturaene for å se hva som er tjent og hva kundene fortsatt skylder.",
+      "earned": "Betalt:",
+      "owed": "Utestående:",
+      "partlyPaid": "Delvis betalte fakturaer (restbeløp ikke registrert): {count}",
+      "source": "Fra fakturaene registrert under Økonomi. Ingenting er anslått.",
+      "open": "Åpne økonomi"
+    }
+  },
   "qualificationRecognitions": {
     "seeOnCv": "Se det på Deres levende CV",
     "seeWork": "Åpent arbeid for {profession}"
