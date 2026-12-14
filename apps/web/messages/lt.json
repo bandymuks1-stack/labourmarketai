@@ -9702,6 +9702,15 @@
         "automatic": "automatiškai",
         "other": "kolega arba administratorius"
       }
+    },
+    "prepared": {
+      "title": "Paruošta jūsų trumpajam sąrašui",
+      "body": "{count, plural, one {# žmogus geriausiai tinka šiam poreikiui, ir dėl jo dar nesate apsisprendę.} few {# žmonės geriausiai tinka šiam poreikiui, ir dėl jų dar nesate apsisprendę.} many {# žmogaus geriausiai tinka šiam poreikiui, ir dėl jų dar nesate apsisprendę.} other {# žmonių geriausiai tinka šiam poreikiui, ir dėl jų dar nesate apsisprendę.}} Išsaugokite juos trumpajame sąraše vienu veiksmu.",
+      "confirm": "{count, plural, one {Išsaugoti # trumpajame sąraše} few {Išsaugoti visus # trumpajame sąraše} many {Išsaugoti visus # trumpajame sąraše} other {Išsaugoti visus # trumpajame sąraše}}",
+      "editable": "Kiekvieną sprendimą galite pakeisti kandidato kortelėje žemiau.",
+      "done": "{count, plural, one {# žmogus išsaugotas trumpajame sąraše.} few {# žmonės išsaugoti trumpajame sąraše.} many {# žmogaus išsaugota trumpajame sąraše.} other {# žmonių išsaugota trumpajame sąraše.}}",
+      "partial": "Ne visi išsaugoti: dėl kai kurių jau apsispręsta arba jie nebetinka. Sąrašas žemiau atnaujintas.",
+      "closed": "Šis poreikis uždarytas, todėl niekas neišsaugotas."
     }
   },
   "planBoundary": {
