@@ -1,3 +1,5 @@
+import { foldText } from "@/lib/structuring/normalize";
+
 /**
  * Pure half of the SKL-9 requirement picker: what an assessor can choose as
  * the formal requirement a recognition answers, and the human name of a
@@ -55,10 +57,9 @@ export function filterRequirementOptions(
   query: string,
   keep?: string,
 ): readonly RequirementOption[] {
-  const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  const q = fold(query.trim());
+  const q = foldText(query.trim());
   if (!q) return options;
-  return options.filter((o) => o.value === keep || fold(o.label).includes(q) || o.value.includes(q));
+  return options.filter((o) => o.value === keep || foldText(o.label).includes(q) || o.value.includes(q));
 }
 
 /**
