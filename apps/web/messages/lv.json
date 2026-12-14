@@ -6,7 +6,8 @@
     "sameAsInterface": "[EN] Same as the interface",
     "saved": "[EN] Saved.",
     "error": "[EN] The change could not be saved and was reverted. Please try again.",
-    "unavailable": "[EN] This setting is not available yet — messages follow the interface language until it is."
+    "unavailable": "[EN] This setting is not available yet — messages follow the interface language until it is.",
+    "readError": "Saglabāto izvēli neizdevās nolasīt. Pārlādējiet lapu, lai to mainītu."
   },
   "demandReadback": {
     "notVerifiedYet": "Jūsu uzņēmums vēl nav verificēts, tāpēc šeit iesniegtās vajadzības darbiniekiem netiek rādītas, kamēr verifikācija nav pabeigta.",
@@ -2674,6 +2675,15 @@
     },
     "filters": {
       "noMatchesCountry": "Redzamajā piedāvājumā vēl nav neviena valstī {country}. Rādīt visus vai paplašināt vajadzību."
+    },
+    "prepared": {
+      "title": "Gatavs jūsu īsajam sarakstam",
+      "body": "{count, plural, zero {# cilvēki vislabāk atbilst šai vajadzībai, un par viņiem jūs vēl neesat izlēmuši.} one {# cilvēks vislabāk atbilst šai vajadzībai, un par viņu jūs vēl neesat izlēmuši.} other {# cilvēki vislabāk atbilst šai vajadzībai, un par viņiem jūs vēl neesat izlēmuši.}} Saglabājiet viņus īsajā sarakstā ar vienu darbību.",
+      "confirm": "{count, plural, zero {Saglabāt visus # īsajā sarakstā} one {Saglabāt # īsajā sarakstā} other {Saglabāt visus # īsajā sarakstā}}",
+      "editable": "Katru lēmumu varat mainīt kandidāta kartītē zemāk.",
+      "done": "{count, plural, zero {# cilvēki saglabāti īsajā sarakstā.} one {# cilvēks saglabāts īsajā sarakstā.} other {# cilvēki saglabāti īsajā sarakstā.}}",
+      "partial": "Ne visi tika saglabāti: par dažiem jau ir izlemts vai viņi vairs neatbilst. Saraksts zemāk ir atjaunināts.",
+      "closed": "Šī vajadzība ir slēgta, tāpēc neviens netika saglabāts."
     }
   },
   "waze": {
@@ -7217,6 +7227,32 @@
       "invite": "Uzaicināt partneri"
     }
   },
+  "companyMarketForYou": {
+    "title": "Tirgus Jūsu uzņēmumam",
+    "lead": "Ko LabourMarket.ai sniedz no ārpuses: citu organizāciju atvērtus pasūtījumus, kurus Jūs varētu uzņemties, un partnerus, kas piedāvā pakalpojumus. Katram ir viens nākamais solis.",
+    "orders": {
+      "heading": "Pasūtījumi, kurus varat uzņemties",
+      "unreadable": "Atvērtos pasūtījumus pašlaik neizdevās nolasīt.",
+      "empty": "Pašlaik verificētām organizācijām nav atvērtu pasūtījumu. Aprakstiet, ko piedāvā Jūsu uzņēmums, lai vajadzību īpašnieki Jūs atrastu.",
+      "summary": "{count, plural, zero {# atvērtu pasūtījumu, kam varat iesniegt piedāvājumu.} one {# atvērts pasūtījums, kam varat iesniegt piedāvājumu.} other {# atvērti pasūtījumi, kam varat iesniegt piedāvājumu.}}",
+      "offered": "{count, plural, zero {Jūs jau esat iesnieguši piedāvājumu #.} one {Jūs jau esat iesnieguši piedāvājumu #.} other {Jūs jau esat iesnieguši piedāvājumus #.}}",
+      "people": "{count, plural, zero {# cilvēku} one {# cilvēks} other {# cilvēki}}",
+      "anyRole": "Jebkuras lomas darbs",
+      "offer": "Piedāvāt mūsu uzņēmumu",
+      "all": "Visi atvērtie pasūtījumi",
+      "publishOffer": "Aprakstīt, ko piedāvājam"
+    },
+    "partners": {
+      "heading": "Partneri, kas piedāvā pakalpojumus",
+      "unreadable": "Pakalpojumu piedāvājumus pašlaik neizdevās nolasīt.",
+      "empty": "Neviens partneris vēl nav publicējis pakalpojumu. Sadaļā Pieprasījumi un pakalpojumi redzēsiet, kad tas notiks.",
+      "summary": "{count, plural, zero {# partneru piedāvātu pakalpojumu.} one {# partnera piedāvāts pakalpojums.} other {# partneru piedāvāti pakalpojumi.}}",
+      "remote": "Attālināti",
+      "anyPlace": "Vieta nav norādīta",
+      "request": "Pieprasīt šo pakalpojumu",
+      "all": "Visi pakalpojumi un pieprasījumi"
+    }
+  },
   "agencyBridge": {
     "deliveryAccepted": "[EN] Delivered — the client accepted the invitation and now confirms the connection on their Partners page."
   },
@@ -7238,7 +7274,18 @@
         "exportReport": "[EN] Download the report (CSV)",
         "exportReportHint": "[EN] Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
         "groupUnavailable": "Šī grupa vairs nav pieejama.",
-        "noPendingRequests": "Nav gaidošu pieteikumu pievienoties."
+        "noPendingRequests": "Nav gaidošu pieteikumu pievienoties.",
+        "recognition": {
+          "key": "Prasība",
+          "keySearch": "Meklēt sarakstā",
+          "keyChoose": "Izvēlieties prasību",
+          "keyNoMatch": "Sarakstā nekas neatbilst šai meklēšanai. Mēģiniet citu vārdu.",
+          "keyCatalogueUnavailable": "Prasību sarakstu pašlaik neizdevās ielādēt. Ievadiet prasības atslēgu manuāli; nekas netiek ierakstīts, kamēr neiesniedzat.",
+          "keyManual": "Ievadīt atslēgu manuāli",
+          "keyUseList": "Izvēlēties no saraksta",
+          "keyManualHint": "Ievadiet atslēgu tieši tā, kā tā ir reģistrēta, piemēram, ja tās nav sarakstā: mazie burti, cipari, - vai _.",
+          "keyListCapped": "Sarakstā ir redzami tikai pirmie {count} ieraksti. Ja nevarat atrast prasību, ievadiet tās atslēgu manuāli."
+        }
       },
       "setup": {
         "agencyConnectionPending": "[EN] Invitation accepted. A staffing agency wants to connect with your company — create your company profile first; the connection request then waits on your Partners page, where you confirm it with this company.",
@@ -8118,7 +8165,17 @@
     },
     "outside": {
       "title": "Jūsu iespējas",
-      "barLabel": "Iespējas pēc atbilstības"
+      "barLabel": "Iespējas pēc atbilstības",
+      "namedTitle": "Jums atvērts tagad",
+      "newMark": "Jauns",
+      "matchBasis": "{matched} no {need} prasītajām prasmēm jau ir Jūsu ierakstā",
+      "strengthsTitle": "Jūsu prasmes, ko prasa šie darbi",
+      "cvLink": "Atvērt dzīvo CV",
+      "unlockTitle": "Nākamais solis uz vairāk iespējām",
+      "unlock": "Prasmi „{skill}“ prasa {opens, plural, zero {# Jums piemēroti darbi} one {# Jums piemērots darbs} other {# Jums piemēroti darbi}}, bet Jūsu ierakstā tās vēl nav.",
+      "unlockAssistNote": "Ja Jūs jau veicat šo darbu, pastāstiet par to asistentam: tas sagatavos žurnāla ierakstu, un nekas netiks saglabāts, kamēr Jūs to neapstiprināsiet.",
+      "unlockLogWork": "Pastāstīt asistentam par šo darbu",
+      "unlockProfile": "Pievienot prasmi profilam"
     },
     "chain": {
       "consequence": {
@@ -8778,5 +8835,70 @@
       "wrongAccount": "Šī saite izveidota citai e-pasta adresei. Piesakieties ar adresi, ko norādījāt organizācijai."
     },
     "wrongAccount": "Šī saite izveidota citai e-pasta adresei. Piesakieties ar adresi, ko norādījāt organizācijai."
+  },
+  "agencyBusiness": {
+    "title": "Jūsu aģentūras darbība",
+    "unknown": "Pašlaik to neizdevās nolasīt. Lūdzu, pārlādējiet lapu.",
+    "next": {
+      "title": "Nākamie soļi",
+      "none": "Pašlaik nekas nav jādara."
+    },
+    "actions": {
+      "propose": "Piedāvāt: {worker}",
+      "proposeWhy": "{worker} atbilst vajadzībai “{need}”.",
+      "proposeConfirm": "Piedāvāt {worker} vajadzībai “{need}”? Klients redzēs piedāvājumu un pieņems lēmumu.",
+      "proposeConfirmButton": "Apstiprināt piedāvājumu",
+      "cancel": "Atcelt",
+      "working": "Sūta…",
+      "proposeDone": "Piedāvāts. Klients ir informēts.",
+      "proposeRefused": "Šis piedāvājums nav iespējams: vajadzība, saikne ar klientu vai cilvēks Jums vairs nav pieejams.",
+      "proposeRateLimited": "Pārāk daudz piedāvājumu īsā laikā. Lūdzu, mēģiniet vēlāk.",
+      "proposeFailed": "Piedāvājumu neizdevās saglabāt. Lūdzu, mēģiniet vēlreiz.",
+      "followUp": "Rakstīt klientam",
+      "followUpWhy": "Jūsu piedāvājums vajadzībai “{need}” klienta atbildi gaida vairāk nekā nedēļu.",
+      "inviteClient": "Uzaicināt klientu",
+      "inviteClientWhy": "Jauns klients nozīmē jaunas vajadzības, ko var aizpildīt Jūsu cilvēki.",
+      "addWorkers": "Pievienot darbiniekus",
+      "addWorkersWhy": "Pievienojiet cilvēkus savai bāzei, lai varētu tos piedāvāt klientiem."
+    },
+    "fitReason": {
+      "profession": "norādītā profesija",
+      "available": "brīvs tagad",
+      "country": "vajadzības valstī"
+    },
+    "needs": {
+      "title": "Klientu vajadzības, ko varat aizpildīt",
+      "none": "Pašlaik neviena atvērta klienta vajadzība negaida cilvēku.",
+      "noClients": "Neviens klients vēl nav dalījies ar Jums vajadzībā. Sāciet ar klienta uzaicināšanu.",
+      "didNotProceed": "Iepriekšējais kandidāts nesāka darbu, tāpēc vajadzība atkal ir atvērta.",
+      "fitsLabel": "Kas atbilst: {need}",
+      "noFit": "Jūsu bāzē vēl nevienam nav šai vajadzībai atbilstošas norādītās profesijas. Atveriet vajadzību, lai izvēlētos cilvēku paši.",
+      "nobodyLeft": "Visi Jūsu bāzes cilvēki šai vajadzībai jau ir piedāvāti.",
+      "open": "Atvērt klientu vajadzības",
+      "onMap": "Klientu vajadzības kartē"
+    },
+    "pipeline": {
+      "title": "Jūsu piedāvājumi",
+      "none": "Jūs vēl nevienu neesat piedāvājuši.",
+      "proposed": "Piedāvāts",
+      "accepted": "Klients pieņēma",
+      "assigned": "Norīkots",
+      "declined": "Noraidīts",
+      "didNotProceed": "Nesāka",
+      "open": "Skatīt visus piedāvājumus"
+    },
+    "earnings": {
+      "title": "Ienākumi",
+      "none": "Šai organizācijai vēl nav reģistrēts neviens izrakstīts rēķins. Reģistrējiet rēķinus, lai redzētu, ko esat nopelnījuši un ko klienti vēl ir parādā.",
+      "earned": "Apmaksāts:",
+      "owed": "Vēl jāsaņem:",
+      "partlyPaid": "Daļēji apmaksāti rēķini (atlikums nav reģistrēts): {count}",
+      "source": "Pēc rēķiniem, ko reģistrējāt sadaļā Finanses. Nekas netiek novērtēts aptuveni.",
+      "open": "Atvērt finanses"
+    }
+  },
+  "qualificationRecognitions": {
+    "seeOnCv": "Skatīt savā dzīvajā CV",
+    "seeWork": "Atvērts darbs: {profession}"
   }
 }

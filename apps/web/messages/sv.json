@@ -6,7 +6,8 @@
     "sameAsInterface": "Samma som gränssnittet",
     "saved": "Sparat.",
     "error": "Ändringen kunde inte sparas och har ångrats. Försök igen.",
-    "unavailable": "Den här inställningen är inte tillgänglig än — tills dess följer meddelandena gränssnittets språk."
+    "unavailable": "Den här inställningen är inte tillgänglig än — tills dess följer meddelandena gränssnittets språk.",
+    "readError": "Ditt sparade val kunde inte läsas. Ladda om sidan för att ändra det."
   },
   "companyModel": {
     "today": {
@@ -2024,6 +2025,32 @@
       "invite": "Bjud in en partner"
     }
   },
+  "companyMarketForYou": {
+    "title": "Marknaden för ert företag",
+    "lead": "Vad LabourMarket.ai för in utifrån: öppna uppdrag från andra organisationer som ni kan ta, och partner som erbjuder tjänster. Varje har ett nästa steg.",
+    "orders": {
+      "heading": "Uppdrag ni kan ta",
+      "unreadable": "Öppna uppdrag kunde inte läsas just nu.",
+      "empty": "Det finns inga öppna uppdrag från verifierade organisationer just nu. Beskriv vad ert företag erbjuder, så att beställare hittar er.",
+      "summary": "{count, plural, =1 {1 öppet uppdrag ni kan lämna erbjudande på.} other {# öppna uppdrag ni kan lämna erbjudande på.}}",
+      "offered": "{count, plural, =1 {Ni har redan lämnat erbjudande på 1.} other {Ni har redan lämnat erbjudande på #.}}",
+      "people": "{count, plural, =1 {1 person} other {# personer}}",
+      "anyRole": "Arbete i vilken roll som helst",
+      "offer": "Erbjud vårt företag",
+      "all": "Alla öppna uppdrag",
+      "publishOffer": "Beskriv vad vi erbjuder"
+    },
+    "partners": {
+      "heading": "Partner som erbjuder tjänster",
+      "unreadable": "Tjänsteerbjudanden kunde inte läsas just nu.",
+      "empty": "Ingen partner har publicerat en tjänst ännu. Under förfrågningar och tjänster ser ni när det sker.",
+      "summary": "{count, plural, =1 {1 tjänst som erbjuds av en partner.} other {# tjänster som erbjuds av partner.}}",
+      "remote": "På distans",
+      "anyPlace": "Plats inte angiven",
+      "request": "Fråga efter denna tjänst",
+      "all": "Alla tjänster och förfrågningar"
+    }
+  },
   "demandReadback": {
     "notVerifiedYet": "Ditt företag är ännu inte verifierat, så de förfrågningar du skickar in här visas inte för arbetare förrän verifieringen är klar.",
     "notVerifiedHowTo": "Lägg till organisationsnummer och begär en granskning",
@@ -2183,7 +2210,7 @@
           "kindDocument": "Dokumenttyp",
           "kindSkill": "Färdighet",
           "kindProfession": "Yrke",
-          "key": "Kravnyckel (slug)",
+          "key": "Krav",
           "country": "Land (2 bokstäver)",
           "evidence": "ID för beläggposter",
           "evidenceHint": "Praktikposter för den här deltagaren som någon annan än deltagaren har godkänt. Välj de som stöder beslutet.",
@@ -2204,7 +2231,15 @@
           "evidenceNone": "Den här deltagaren har ännu ingen praktikpost som godkänts av någon annan än deltagaren själv. Låt först praktiken godkännas; först då kan en validering hänvisa till den.",
           "evidenceUnavailable": "Deltagarens praktikposter kunde inte läsas just nu. Inget har registrerats.",
           "evidenceRecorded": "Registrerad",
-          "evidenceConfirmed": "godkänd"
+          "evidenceConfirmed": "godkänd",
+          "keySearch": "Sök i listan",
+          "keyChoose": "Välj ett krav",
+          "keyNoMatch": "Inget i listan matchar sökningen. Prova ett annat ord.",
+          "keyCatalogueUnavailable": "Listan över krav kunde inte läsas in just nu. Skriv kravnyckeln i stället; inget registreras förrän Ni skickar in.",
+          "keyManual": "Ange nyckeln manuellt",
+          "keyUseList": "Välj från listan",
+          "keyManualHint": "Skriv nyckeln exakt som den är registrerad, till exempel en som inte finns i listan: små bokstäver, siffror, - eller _.",
+          "keyListCapped": "Listan visar bara de första {count} posterna. Om Ni inte hittar kravet, ange dess nyckel manuellt."
         },
         "requestFrom": "Vill gå med: {name}",
         "requestUnverified": "Namnet har skrivits av deltagaren – inte kontrollerat av någon.",
@@ -9667,6 +9702,15 @@
         "automatic": "automatiskt",
         "other": "kollega eller administratör"
       }
+    },
+    "prepared": {
+      "title": "Klart för er kortlista",
+      "body": "{count, plural, one {# person passar bäst för det här behovet och ni har inte tagit ställning till personen ännu.} other {# personer passar bäst för det här behovet och ni har inte tagit ställning till dem ännu.}} Spara dem på kortlistan i ett steg.",
+      "confirm": "{count, plural, one {Spara # på kortlistan} other {Spara alla # på kortlistan}}",
+      "editable": "Ni kan ändra varje beslut på kandidatens kort nedan.",
+      "done": "{count, plural, one {# person sparad på er kortlista.} other {# personer sparade på er kortlista.}}",
+      "partial": "Alla sparades inte: Några har ni redan tagit ställning till, eller så passar de inte längre. Listan nedan är uppdaterad.",
+      "closed": "Det här behovet är stängt, så ingen sparades."
     }
   },
   "planBoundary": {
@@ -20620,7 +20664,9 @@
     "stateRevoked": "Återkallad av bedömaren",
     "stateNotYetValid": "Validerad, inte giltig ännu",
     "validFrom": "från {date}",
-    "validUntil": "till {date}"
+    "validUntil": "till {date}",
+    "seeOnCv": "Se det i Ert levande CV",
+    "seeWork": "Öppet arbete för {profession}"
   },
   "recognisedBy": {
     "title": "Erkänt av en institution",
@@ -20921,7 +20967,17 @@
     },
     "outside": {
       "title": "Dina möjligheter",
-      "barLabel": "Möjligheter efter matchning"
+      "barLabel": "Möjligheter efter matchning",
+      "namedTitle": "Öppet för dig nu",
+      "newMark": "Ny",
+      "matchBasis": "{matched} av {need} efterfrågade färdigheter finns redan i din historik",
+      "strengthsTitle": "Dina färdigheter som de här jobben efterfrågar",
+      "cvLink": "Öppna ditt Levande CV",
+      "unlockTitle": "Nästa steg mot fler möjligheter",
+      "unlock": "{skill} efterfrågas i {opens, plural, one {# jobb som passar dig} other {# jobb som passar dig}}, men finns ännu inte i din historik.",
+      "unlockAssistNote": "Om du redan gör det här arbetet, berätta det för assistenten: den förbereder en journalpost, och inget sparas förrän du bekräftar det.",
+      "unlockLogWork": "Berätta för assistenten om arbetet",
+      "unlockProfile": "Lägg till färdigheten i din profil"
     },
     "chain": {
       "consequence": {
@@ -21475,5 +21531,66 @@
     "termsLink": "Läs villkoren",
     "business": "Jag är behörig att binda denna organisation, som köper som företag, inte som konsument.",
     "required": "Kryssa i båda rutorna för att gå vidare till betalningen."
+  },
+  "agencyBusiness": {
+    "title": "Byråns verksamhet",
+    "unknown": "Detta kunde inte läsas just nu. Ladda om sidan.",
+    "next": {
+      "title": "Nästa steg",
+      "none": "Inget behöver göras just nu."
+    },
+    "actions": {
+      "propose": "Föreslå {worker}",
+      "proposeWhy": "{worker} passar för ”{need}”.",
+      "proposeConfirm": "Föreslå {worker} för ”{need}”? Kunden ser förslaget och beslutar.",
+      "proposeConfirmButton": "Bekräfta förslaget",
+      "cancel": "Avbryt",
+      "working": "Skickar…",
+      "proposeDone": "Föreslaget. Kunden har meddelats.",
+      "proposeRefused": "Förslaget är inte möjligt: behovet, kundkopplingen eller personen är inte längre tillgänglig.",
+      "proposeRateLimited": "För många förslag på kort tid. Försök igen senare.",
+      "proposeFailed": "Förslaget kunde inte sparas. Försök igen.",
+      "followUp": "Skriv till kunden",
+      "followUpWhy": "Förslaget för ”{need}” har väntat på kundens svar i över en vecka.",
+      "inviteClient": "Bjud in en kund",
+      "inviteClientWhy": "En ny kund ger nya behov som byråns personer kan fylla.",
+      "addWorkers": "Lägg till arbetstagare",
+      "addWorkersWhy": "Lägg till personer i poolen för att kunna föreslå dem för kunder."
+    },
+    "fitReason": {
+      "profession": "angivet yrke",
+      "available": "tillgänglig nu",
+      "country": "i behovets land"
+    },
+    "needs": {
+      "title": "Kundbehov som byrån kan fylla",
+      "none": "Inget öppet kundbehov väntar på en person just nu.",
+      "noClients": "Ingen kund har delat ett behov ännu. Börja med att bjuda in en kund.",
+      "didNotProceed": "Den tidigare kandidaten började inte, så behovet är öppet igen.",
+      "fitsLabel": "Vem passar för {need}",
+      "noFit": "Ingen i poolen har ännu ett angivet yrke som passar detta behov. Öppna behovet för att välja någon själv.",
+      "nobodyLeft": "Alla i poolen har redan föreslagits för detta behov.",
+      "open": "Öppna kundbehov",
+      "onMap": "Kundbehov på kartan"
+    },
+    "pipeline": {
+      "title": "Förslag",
+      "none": "Ingen har föreslagits ännu.",
+      "proposed": "Föreslagen",
+      "accepted": "Accepterad av kunden",
+      "assigned": "Tilldelad",
+      "declined": "Avböjd",
+      "didNotProceed": "Började inte",
+      "open": "Se alla förslag"
+    },
+    "earnings": {
+      "title": "Intäkter",
+      "none": "Ingen utfärdad faktura är registrerad för organisationen ännu. Registrera fakturorna för att se vad som tjänats och vad kunderna fortfarande är skyldiga.",
+      "earned": "Betalt:",
+      "owed": "Återstår:",
+      "partlyPaid": "Delvis betalda fakturor (återstående belopp ej registrerat): {count}",
+      "source": "Från fakturorna som registrerats under Ekonomi. Inget uppskattas.",
+      "open": "Öppna ekonomi"
+    }
   }
 }

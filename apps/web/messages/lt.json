@@ -6,7 +6,8 @@
     "sameAsInterface": "Tokia pati kaip sąsajos",
     "saved": "Išsaugota.",
     "error": "Pakeitimo nepavyko išsaugoti, jis atšauktas. Bandykite dar kartą.",
-    "unavailable": "Šis nustatymas dar neveikia — kol kas žinutės rodomos sąsajos kalba."
+    "unavailable": "Šis nustatymas dar neveikia — kol kas žinutės rodomos sąsajos kalba.",
+    "readError": "Nepavyko nuskaityti išsaugoto pasirinkimo. Perkraukite puslapį, kad galėtumėte jį pakeisti."
   },
   "companyModel": {
     "today": {
@@ -2024,6 +2025,32 @@
       "invite": "Pakviesti partnerį"
     }
   },
+  "companyMarketForYou": {
+    "title": "Rinka Jūsų įmonei",
+    "lead": "Ką LabourMarket.ai atneša iš išorės: kitų organizacijų atvirus užsakymus, kuriuos galite prisiimti, ir partnerius, siūlančius paslaugas. Prie kiekvieno – vienas kitas žingsnis.",
+    "orders": {
+      "heading": "Užsakymai, kuriuos galite prisiimti",
+      "unreadable": "Atvirų užsakymų šiuo metu nepavyko perskaityti.",
+      "empty": "Šiuo metu patvirtintos organizacijos atvirų užsakymų neturi. Aprašykite, ką siūlo Jūsų įmonė, kad poreikių savininkai Jus rastų.",
+      "summary": "{count, plural, one {# atviras užsakymas, kuriam galite pateikti pasiūlymą.} few {# atviri užsakymai, kuriems galite pateikti pasiūlymą.} other {# atvirų užsakymų, kuriems galite pateikti pasiūlymą.}}",
+      "offered": "{count, plural, one {Pasiūlymą jau pateikėte #.} few {Pasiūlymus jau pateikėte #.} other {Pasiūlymų jau pateikėte #.}}",
+      "people": "{count, plural, one {# žmogus} few {# žmonės} other {# žmonių}}",
+      "anyRole": "Bet kokios pareigos",
+      "offer": "Pasiūlyti mūsų įmonę",
+      "all": "Visi atviri užsakymai",
+      "publishOffer": "Aprašyti, ką siūlome"
+    },
+    "partners": {
+      "heading": "Partneriai, siūlantys paslaugas",
+      "unreadable": "Paslaugų pasiūlymų šiuo metu nepavyko perskaityti.",
+      "empty": "Kol kas nė vienas partneris nepaskelbė paslaugos. Peržiūrėkite užklausas ir paslaugas, kad pamatytumėte, kai atsiras.",
+      "summary": "{count, plural, one {# partnerio siūloma paslauga.} few {# partnerių siūlomos paslaugos.} other {# partnerių siūlomų paslaugų.}}",
+      "remote": "Nuotoliu",
+      "anyPlace": "Vieta nenurodyta",
+      "request": "Užklausti šios paslaugos",
+      "all": "Visos paslaugos ir užklausos"
+    }
+  },
   "demandReadback": {
     "notVerifiedYet": "Jūsų įmonė dar neverifikuota, todėl čia pateiktos užklausos darbuotojams nerodomos, kol verifikacija nebaigta.",
     "notVerifiedHowTo": "Pridėti registracijos kodą ir prašyti peržiūros",
@@ -2183,7 +2210,7 @@
           "kindDocument": "Dokumento tipas",
           "kindSkill": "Įgūdis",
           "kindProfession": "Profesija",
-          "key": "Reikalavimo raktas (slug)",
+          "key": "Reikalavimas",
           "country": "Šalis (2 raidės)",
           "evidence": "Įrodymų įrašų ID",
           "evidenceHint": "Šio besimokančiojo praktikos įrašai, kuriuos yra pažymėjęs kitas asmuo. Pažymėkite tuos, kurie pagrindžia sprendimą.",
@@ -2204,7 +2231,15 @@
           "evidenceNone": "Šis besimokantysis dar neturi praktikos įrašo, kurį būtų pažymėjęs kitas asmuo. Pirmiausia jo praktika turi būti pažymėta; tik tada pripažinime galima ją nurodyti.",
           "evidenceUnavailable": "Besimokančiojo praktikos įrašų šiuo metu nepavyko nuskaityti. Nieko neįrašyta.",
           "evidenceRecorded": "Įrašyta",
-          "evidenceConfirmed": "pažymėta"
+          "evidenceConfirmed": "pažymėta",
+          "keySearch": "Ieškoti sąraše",
+          "keyChoose": "Pasirinkite reikalavimą",
+          "keyNoMatch": "Sąraše nėra nieko, kas atitiktų šią paiešką. Pabandykite kitą žodį.",
+          "keyCatalogueUnavailable": "Reikalavimų sąrašo šiuo metu nepavyko įkelti. Įveskite reikalavimo raktą ranka; niekas neįrašoma, kol nepateikiate.",
+          "keyManual": "Įvesti raktą ranka",
+          "keyUseList": "Pasirinkti iš sąrašo",
+          "keyManualHint": "Įveskite raktą tiksliai taip, kaip jis įrašytas, pvz., jei jo nėra sąraše: mažosios raidės, skaitmenys, - arba _.",
+          "keyListCapped": "Sąraše rodomi tik pirmieji {count} įrašai. Jei nerandate reikalavimo, įveskite jo raktą ranka."
         },
         "requestFrom": "Prašo prisijungti: {name}",
         "requestUnverified": "Vardą įvedė pats besimokantysis — nepatikrinta.",
@@ -9667,6 +9702,15 @@
         "automatic": "automatiškai",
         "other": "kolega arba administratorius"
       }
+    },
+    "prepared": {
+      "title": "Paruošta jūsų trumpajam sąrašui",
+      "body": "{count, plural, one {# žmogus geriausiai tinka šiam poreikiui, ir dėl jo dar nesate apsisprendę.} few {# žmonės geriausiai tinka šiam poreikiui, ir dėl jų dar nesate apsisprendę.} many {# žmogaus geriausiai tinka šiam poreikiui, ir dėl jų dar nesate apsisprendę.} other {# žmonių geriausiai tinka šiam poreikiui, ir dėl jų dar nesate apsisprendę.}} Išsaugokite juos trumpajame sąraše vienu veiksmu.",
+      "confirm": "{count, plural, one {Išsaugoti # trumpajame sąraše} few {Išsaugoti visus # trumpajame sąraše} many {Išsaugoti visus # trumpajame sąraše} other {Išsaugoti visus # trumpajame sąraše}}",
+      "editable": "Kiekvieną sprendimą galite pakeisti kandidato kortelėje žemiau.",
+      "done": "{count, plural, one {# žmogus išsaugotas trumpajame sąraše.} few {# žmonės išsaugoti trumpajame sąraše.} many {# žmogaus išsaugota trumpajame sąraše.} other {# žmonių išsaugota trumpajame sąraše.}}",
+      "partial": "Ne visi išsaugoti: dėl kai kurių jau apsispręsta arba jie nebetinka. Sąrašas žemiau atnaujintas.",
+      "closed": "Šis poreikis uždarytas, todėl niekas neišsaugotas."
     }
   },
   "planBoundary": {
@@ -20620,7 +20664,9 @@
     "stateRevoked": "Vertintojo atšaukta",
     "stateNotYetValid": "Pripažinta, dar negalioja",
     "validFrom": "nuo {date}",
-    "validUntil": "iki {date}"
+    "validUntil": "iki {date}",
+    "seeOnCv": "Žiūrėti Jūsų gyvajame CV",
+    "seeWork": "Atviras darbas: {profession}"
   },
   "recognisedBy": {
     "title": "Institucijos pripažinta",
@@ -20921,7 +20967,17 @@
     },
     "outside": {
       "title": "Jūsų galimybės",
-      "barLabel": "Galimybės pagal tinkamumą"
+      "barLabel": "Galimybės pagal tinkamumą",
+      "namedTitle": "Jums atviros dabar",
+      "newMark": "Nauja",
+      "matchBasis": "{matched} iš {need} reikalingų įgūdžių jau yra jūsų įraše",
+      "strengthsTitle": "Jūsų įgūdžiai, kurių prašo šie darbai",
+      "cvLink": "Atidaryti gyvą CV",
+      "unlockTitle": "Kitas žingsnis į daugiau galimybių",
+      "unlock": "Įgūdžio „{skill}“ prašo {opens, plural, one {# jums tinkantis darbas} few {# jums tinkantys darbai} many {# jums tinkančio darbo} other {# jums tinkančių darbų}}, bet jūsų įraše jo dar nėra.",
+      "unlockAssistNote": "Jei šį darbą jau dirbate, papasakokite apie jį asistentui: jis paruoš žurnalo įrašą, o niekas neišsaugoma, kol jūs to nepatvirtinsite.",
+      "unlockLogWork": "Papasakoti asistentui apie šį darbą",
+      "unlockProfile": "Pridėti įgūdį į profilį"
     },
     "chain": {
       "consequence": {
@@ -21475,5 +21531,66 @@
     "termsLink": "Skaityti sąlygas",
     "business": "Esu įgaliotas (-a) įpareigoti šią organizaciją, kuri perka kaip verslo klientas, ne kaip vartotojas.",
     "required": "Pažymėkite abu langelius, kad galėtumėte pereiti prie mokėjimo."
+  },
+  "agencyBusiness": {
+    "title": "Jūsų agentūros veikla",
+    "unknown": "Šiuo metu nepavyko nuskaityti. Prašome perkrauti puslapį.",
+    "next": {
+      "title": "Kiti žingsniai",
+      "none": "Šiuo metu nieko nereikia atlikti."
+    },
+    "actions": {
+      "propose": "Pasiūlyti: {worker}",
+      "proposeWhy": "{worker} tinka poreikiui „{need}“.",
+      "proposeConfirm": "Pasiūlyti {worker} poreikiui „{need}“? Klientas matys pasiūlymą ir nuspręs.",
+      "proposeConfirmButton": "Patvirtinti pasiūlymą",
+      "cancel": "Atšaukti",
+      "working": "Siunčiama…",
+      "proposeDone": "Pasiūlyta. Klientui pranešta.",
+      "proposeRefused": "Šis pasiūlymas negalimas: poreikis, ryšys su klientu arba žmogus Jums nebeprieinami.",
+      "proposeRateLimited": "Per daug pasiūlymų per trumpą laiką. Prašome bandyti vėliau.",
+      "proposeFailed": "Pasiūlymo išsaugoti nepavyko. Prašome bandyti dar kartą.",
+      "followUp": "Parašyti klientui",
+      "followUpWhy": "Jūsų pasiūlymas poreikiui „{need}“ kliento atsakymo laukia ilgiau nei savaitę.",
+      "inviteClient": "Pakviesti klientą",
+      "inviteClientWhy": "Naujas klientas – nauji poreikiai, kuriuos gali užpildyti Jūsų žmonės.",
+      "addWorkers": "Pridėti darbuotojų",
+      "addWorkersWhy": "Pridėkite žmonių į savo bazę, kad galėtumėte juos siūlyti klientams."
+    },
+    "fitReason": {
+      "profession": "nurodyta profesija",
+      "available": "laisvas dabar",
+      "country": "poreikio šalyje"
+    },
+    "needs": {
+      "title": "Klientų poreikiai, kuriuos galite užpildyti",
+      "none": "Šiuo metu joks atviras kliento poreikis nelaukia žmogaus.",
+      "noClients": "Joks klientas dar nepasidalijo poreikiu su Jumis. Pradėkite pakviesdami klientą.",
+      "didNotProceed": "Ankstesnis kandidatas nepradėjo darbo, todėl poreikis vėl atviras.",
+      "fitsLabel": "Kas tinka: {need}",
+      "noFit": "Jūsų bazėje dar niekas neturi šį poreikį atitinkančios nurodytos profesijos. Atidarykite poreikį ir pasirinkite patys.",
+      "nobodyLeft": "Visi Jūsų bazės žmonės šiam poreikiui jau pasiūlyti.",
+      "open": "Atidaryti klientų poreikius",
+      "onMap": "Klientų poreikiai žemėlapyje"
+    },
+    "pipeline": {
+      "title": "Jūsų pasiūlymai",
+      "none": "Dar nieko nepasiūlėte.",
+      "proposed": "Pasiūlyta",
+      "accepted": "Klientas priėmė",
+      "assigned": "Paskirta",
+      "declined": "Atmesta",
+      "didNotProceed": "Nepradėjo",
+      "open": "Visi pasiūlymai"
+    },
+    "earnings": {
+      "title": "Pajamos",
+      "none": "Šiai organizacijai dar neužregistruota nė viena išrašyta sąskaita. Registruokite sąskaitas, kad matytumėte, ką uždirbote ir ką klientai dar skolingi.",
+      "earned": "Apmokėta:",
+      "owed": "Dar laukiama:",
+      "partlyPaid": "Iš dalies apmokėtos sąskaitos (likutis neužregistruotas): {count}",
+      "source": "Pagal Finansuose užregistruotas sąskaitas. Niekas nėra apskaičiuota apytiksliai.",
+      "open": "Atidaryti finansus"
+    }
   }
 }

@@ -6,7 +6,8 @@
     "sameAsInterface": "Taki sam jak interfejs",
     "saved": "Zapisano.",
     "error": "Nie udało się zapisać zmiany i została cofnięta. Spróbuj ponownie.",
-    "unavailable": "To ustawienie nie jest jeszcze dostępne — do tego czasu wiadomości są w języku interfejsu."
+    "unavailable": "To ustawienie nie jest jeszcze dostępne — do tego czasu wiadomości są w języku interfejsu.",
+    "readError": "Nie udało się odczytać zapisanego wyboru. Odśwież stronę, aby go zmienić."
   },
   "companyModel": {
     "today": {
@@ -2024,6 +2025,32 @@
       "invite": "Zaproś partnera"
     }
   },
+  "companyMarketForYou": {
+    "title": "Rynek dla Państwa firmy",
+    "lead": "Co LabourMarket.ai przynosi z zewnątrz: otwarte zlecenia innych organizacji, które mogą Państwo przyjąć, oraz partnerów oferujących usługi. Przy każdym jest jeden następny krok.",
+    "orders": {
+      "heading": "Zlecenia, które mogą Państwo przyjąć",
+      "unreadable": "Nie udało się teraz odczytać otwartych zleceń.",
+      "empty": "Obecnie zweryfikowane organizacje nie mają otwartych zleceń. Proszę opisać, co oferuje Państwa firma, aby zleceniodawcy mogli Państwa znaleźć.",
+      "summary": "{count, plural, one {# otwarte zlecenie, na które mogą Państwo złożyć ofertę.} few {# otwarte zlecenia, na które mogą Państwo złożyć ofertę.} many {# otwartych zleceń, na które mogą Państwo złożyć ofertę.} other {# otwartego zlecenia, na które mogą Państwo złożyć ofertę.}}",
+      "offered": "{count, plural, one {Na # złożyli już Państwo ofertę.} few {Na # złożyli już Państwo ofertę.} many {Na # złożyli już Państwo ofertę.} other {Na # złożyli już Państwo ofertę.}}",
+      "people": "{count, plural, one {# osoba} few {# osoby} many {# osób} other {# osoby}}",
+      "anyRole": "Praca w dowolnej roli",
+      "offer": "Zaoferuj naszą firmę",
+      "all": "Wszystkie otwarte zlecenia",
+      "publishOffer": "Opisz, co oferujemy"
+    },
+    "partners": {
+      "heading": "Partnerzy oferujący usługi",
+      "unreadable": "Nie udało się teraz odczytać ofert usług.",
+      "empty": "Żaden partner nie opublikował jeszcze usługi. W zapytaniach i usługach zobaczą Państwo, gdy to nastąpi.",
+      "summary": "{count, plural, one {# usługa oferowana przez partnera.} few {# usługi oferowane przez partnerów.} many {# usług oferowanych przez partnerów.} other {# usługi oferowanej przez partnerów.}}",
+      "remote": "Zdalnie",
+      "anyPlace": "Miejsce nie podane",
+      "request": "Zapytaj o tę usługę",
+      "all": "Wszystkie usługi i zapytania"
+    }
+  },
   "demandReadback": {
     "notVerifiedYet": "Państwa firma nie jest jeszcze zweryfikowana, dlatego zgłoszone tu zapytania nie są pokazywane pracownikom do czasu zakończenia weryfikacji.",
     "notVerifiedHowTo": "Dodaj numer rejestrowy i poproś o weryfikację",
@@ -2183,7 +2210,7 @@
           "kindDocument": "Typ dokumentu",
           "kindSkill": "Umiejętność",
           "kindProfession": "Zawód",
-          "key": "Klucz wymagania (slug)",
+          "key": "Wymaganie",
           "country": "Kraj (2 litery)",
           "evidence": "ID wpisów dowodowych",
           "evidenceHint": "Wpisy praktyki tej osoby uczącej się, które potwierdziła inna osoba. Proszę zaznaczyć te, które uzasadniają decyzję.",
@@ -2204,7 +2231,15 @@
           "evidenceNone": "Ta osoba nie ma jeszcze wpisu praktyki potwierdzonego przez kogoś innego. Najpierw proszę potwierdzić jej praktykę; dopiero wtedy uznanie może się na nią powołać.",
           "evidenceUnavailable": "Nie udało się teraz odczytać wpisów praktyki. Nic nie zapisano.",
           "evidenceRecorded": "Zapisano",
-          "evidenceConfirmed": "potwierdzono"
+          "evidenceConfirmed": "potwierdzono",
+          "keySearch": "Szukaj na liście",
+          "keyChoose": "Proszę wybrać wymaganie",
+          "keyNoMatch": "Nic na liście nie pasuje do tego wyszukiwania. Proszę spróbować innego słowa.",
+          "keyCatalogueUnavailable": "Nie udało się teraz wczytać listy wymagań. Proszę wpisać klucz wymagania ręcznie; nic nie zostanie zapisane przed wysłaniem.",
+          "keyManual": "Wpisz klucz ręcznie",
+          "keyUseList": "Wybierz z listy",
+          "keyManualHint": "Proszę wpisać klucz dokładnie tak, jak został zapisany, np. taki, którego nie ma na liście: małe litery, cyfry, - lub _.",
+          "keyListCapped": "Lista pokazuje tylko pierwsze {count} pozycji. Jeśli nie mogą Państwo znaleźć wymagania, proszę wpisać jego klucz ręcznie."
         },
         "requestFrom": "Prosi o dołączenie: {name}",
         "requestUnverified": "Imię wpisane przez uczącego się — niezweryfikowane.",
@@ -9667,6 +9702,15 @@
         "automatic": "automatycznie",
         "other": "współpracownik lub administrator"
       }
+    },
+    "prepared": {
+      "title": "Gotowe do Państwa krótkiej listy",
+      "body": "{count, plural, one {# osoba najlepiej pasuje do tej potrzeby i nie podjęli Państwo jeszcze decyzji w jej sprawie.} few {# osoby najlepiej pasują do tej potrzeby i nie podjęli Państwo jeszcze decyzji w ich sprawie.} many {# osób najlepiej pasuje do tej potrzeby i nie podjęli Państwo jeszcze decyzji w ich sprawie.} other {# osoby najlepiej pasują do tej potrzeby i nie podjęli Państwo jeszcze decyzji w ich sprawie.}} Proszę zapisać je na krótkiej liście jednym krokiem.",
+      "confirm": "{count, plural, one {Zapisz # na krótkiej liście} few {Zapisz wszystkie # na krótkiej liście} many {Zapisz wszystkie # na krótkiej liście} other {Zapisz wszystkie # na krótkiej liście}}",
+      "editable": "Każdą decyzję można zmienić na karcie kandydata poniżej.",
+      "done": "{count, plural, one {# osoba zapisana na krótkiej liście.} few {# osoby zapisane na krótkiej liście.} many {# osób zapisanych na krótkiej liście.} other {# osoby zapisane na krótkiej liście.}}",
+      "partial": "Nie wszystkie osoby zostały zapisane: w sprawie niektórych podjęto już decyzję lub przestały pasować. Lista poniżej jest aktualna.",
+      "closed": "Ta potrzeba jest zamknięta, więc nikogo nie zapisano."
     }
   },
   "planBoundary": {
@@ -20620,7 +20664,9 @@
     "stateRevoked": "Cofnięte przez oceniającego",
     "stateNotYetValid": "Uznano, jeszcze nieważne",
     "validFrom": "od {date}",
-    "validUntil": "do {date}"
+    "validUntil": "do {date}",
+    "seeOnCv": "Zobacz w swoim żywym CV",
+    "seeWork": "Otwarta praca: {profession}"
   },
   "recognisedBy": {
     "title": "Uznane przez instytucję",
@@ -20921,7 +20967,17 @@
     },
     "outside": {
       "title": "Państwa możliwości",
-      "barLabel": "Możliwości według dopasowania"
+      "barLabel": "Możliwości według dopasowania",
+      "namedTitle": "Otwarte dla Państwa teraz",
+      "newMark": "Nowe",
+      "matchBasis": "{matched} z {need} wymaganych umiejętności jest już w Państwa zapisie",
+      "strengthsTitle": "Państwa umiejętności, których wymagają te oferty",
+      "cvLink": "Otwórz żywe CV",
+      "unlockTitle": "Następny krok do większej liczby możliwości",
+      "unlock": "Umiejętność „{skill}” jest wymagana w {opens, plural, one {# pasującej ofercie} few {# pasujących ofertach} many {# pasujących ofertach} other {# pasujących ofertach}}, ale nie ma jej jeszcze w Państwa zapisie.",
+      "unlockAssistNote": "Jeśli wykonują już Państwo taką pracę, proszę opowiedzieć o niej asystentowi: przygotuje wpis w dzienniku, a nic nie zostanie zapisane bez Państwa potwierdzenia.",
+      "unlockLogWork": "Opowiedz asystentowi o tej pracy",
+      "unlockProfile": "Dodaj umiejętność do profilu"
     },
     "chain": {
       "consequence": {
@@ -21475,5 +21531,66 @@
     "termsLink": "Przeczytaj warunki",
     "business": "Jestem upoważniony(-a) do zaciągania zobowiązań w imieniu tej organizacji, która kupuje jako przedsiębiorca, nie jako konsument.",
     "required": "Aby przejść do płatności, należy zaznaczyć oba pola."
+  },
+  "agencyBusiness": {
+    "title": "Działalność agencji",
+    "unknown": "Nie udało się tego teraz odczytać. Proszę odświeżyć stronę.",
+    "next": {
+      "title": "Następne kroki",
+      "none": "W tej chwili nic nie wymaga działania."
+    },
+    "actions": {
+      "propose": "Zaproponuj: {worker}",
+      "proposeWhy": "{worker} pasuje do potrzeby „{need}”.",
+      "proposeConfirm": "Zaproponować {worker} do potrzeby „{need}”? Klient zobaczy propozycję i zdecyduje.",
+      "proposeConfirmButton": "Potwierdź propozycję",
+      "cancel": "Anuluj",
+      "working": "Wysyłanie…",
+      "proposeDone": "Zaproponowano. Klient został powiadomiony.",
+      "proposeRefused": "Ta propozycja nie jest możliwa: potrzeba, połączenie z klientem lub osoba nie są już dostępne.",
+      "proposeRateLimited": "Zbyt wiele propozycji w krótkim czasie. Proszę spróbować później.",
+      "proposeFailed": "Nie udało się zapisać propozycji. Proszę spróbować ponownie.",
+      "followUp": "Napisz do klienta",
+      "followUpWhy": "Propozycja do potrzeby „{need}” czeka na odpowiedź klienta ponad tydzień.",
+      "inviteClient": "Zaproś klienta",
+      "inviteClientWhy": "Nowy klient to nowe potrzeby, które mogą wypełnić ludzie agencji.",
+      "addWorkers": "Dodaj pracowników",
+      "addWorkersWhy": "Proszę dodać osoby do bazy, aby móc proponować je klientom."
+    },
+    "fitReason": {
+      "profession": "wskazany zawód",
+      "available": "dostępny teraz",
+      "country": "w kraju potrzeby"
+    },
+    "needs": {
+      "title": "Potrzeby klientów do wypełnienia",
+      "none": "Obecnie żadna otwarta potrzeba klienta nie czeka na osobę.",
+      "noClients": "Żaden klient nie udostępnił jeszcze potrzeby. Na początek proszę zaprosić klienta.",
+      "didNotProceed": "Poprzedni kandydat nie rozpoczął pracy, więc potrzeba jest znowu otwarta.",
+      "fitsLabel": "Kto pasuje: {need}",
+      "noFit": "Nikt z bazy nie ma jeszcze wskazanego zawodu pasującego do tej potrzeby. Proszę otworzyć potrzebę i wybrać osobę samodzielnie.",
+      "nobodyLeft": "Wszystkie osoby z bazy zostały już zaproponowane do tej potrzeby.",
+      "open": "Otwórz potrzeby klientów",
+      "onMap": "Potrzeby klientów na mapie"
+    },
+    "pipeline": {
+      "title": "Propozycje",
+      "none": "Nikt nie został jeszcze zaproponowany.",
+      "proposed": "Zaproponowano",
+      "accepted": "Przyjęte przez klienta",
+      "assigned": "Przydzielono",
+      "declined": "Odrzucono",
+      "didNotProceed": "Nie rozpoczął",
+      "open": "Zobacz wszystkie propozycje"
+    },
+    "earnings": {
+      "title": "Przychody",
+      "none": "Dla tej organizacji nie zarejestrowano jeszcze żadnej wystawionej faktury. Rejestrowanie faktur pokaże, ile zarobiono i ile klienci jeszcze są winni.",
+      "earned": "Zapłacono:",
+      "owed": "Do zapłaty:",
+      "partlyPaid": "Faktury częściowo opłacone (pozostała kwota niezarejestrowana): {count}",
+      "source": "Na podstawie faktur zarejestrowanych w Finansach. Nic nie jest szacowane.",
+      "open": "Otwórz finanse"
+    }
   }
 }
