@@ -3612,23 +3612,6 @@ export function ConversationChat({
   );
 
   /**
-   * MESSAGES IN THE CONVERSATION (owner audit §8.1). The chat reads the real
-   * inbox (same RLS-scoped reads the messages page uses), shows only the
-   * threads that genuinely await this person, and offers a reply that is
-   * SENT ONLY AFTER an explicit confirmation of the exact text.
-   */
-  /**
-   * INVITATIONS ADDRESSED TO ME (owner contract §4D — someone is waiting on
-   * you; §15 the learner's invitation, §9 the employer's). Transactional
-   * e-mail is an owner gate, so the chat is where a signed-in person learns
-   * that an institution, employer or agency invited them. The read is the
-   * ONE domain read (`lib/invitations/attention`: the network page's
-   * canonical invitations + the dashboard card's roster invitations, the
-   * caller's verified e-mail); accepting runs the ONE dispatcher (strong
-   * tier, explicit confirm) through the SAME accept those pages call. The
-   * network page stays one chip away.
-   */
-  /**
    * LEAVE IN A SENTENCE (#4040: the platform prepares, the person confirms).
    * "Noriu atostogų gruodžio 22–24" used to get only the route hint to the
    * requests area, where leave is not filed (the requests engine keeps leave
@@ -3673,6 +3656,23 @@ export function ConversationChat({
     [assistant, pushEmbed, tLeave, labels.adminRouteHint, labels.adminRequestsChip, labels.absencesChip],
   );
 
+  /**
+   * MESSAGES IN THE CONVERSATION (owner audit §8.1). The chat reads the real
+   * inbox (same RLS-scoped reads the messages page uses), shows only the
+   * threads that genuinely await this person, and offers a reply that is
+   * SENT ONLY AFTER an explicit confirmation of the exact text.
+   */
+  /**
+   * INVITATIONS ADDRESSED TO ME (owner contract §4D — someone is waiting on
+   * you; §15 the learner's invitation, §9 the employer's). Transactional
+   * e-mail is an owner gate, so the chat is where a signed-in person learns
+   * that an institution, employer or agency invited them. The read is the
+   * ONE domain read (`lib/invitations/attention`: the network page's
+   * canonical invitations + the dashboard card's roster invitations, the
+   * caller's verified e-mail); accepting runs the ONE dispatcher (strong
+   * tier, explicit confirm) through the SAME accept those pages call. The
+   * network page stays one chip away.
+   */
   /**
    * THE ONE invitation card, wherever the chat shows it — the invitations
    * list and the accept-by-sentence door render the SAME `WorkerInvitationAction`
