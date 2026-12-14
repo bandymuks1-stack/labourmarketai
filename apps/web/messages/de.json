@@ -21018,6 +21018,30 @@
       "partial": "Ein Teil Ihrer Daten ist vorübergehend nicht verfügbar ({count} von 4 Bereichen).",
       "totalTitle": "Ihre Daten konnten gerade nicht gelesen werden",
       "totalBody": "Ihre Einträge sind sicher – das ist vorübergehend. Versuchen Sie es gleich noch einmal."
+    },
+    "start": {
+      "title": "Hier beginnen",
+      "pickQuestion": "Welche Arbeit machen Sie?",
+      "pickHelp": "Wählen Sie Ihren Beruf. Sie sehen dann die offenen Stellen dafür, die gefragten Fähigkeiten und wo die Arbeit ist.",
+      "pickField": "Ihr Beruf",
+      "pickPlaceholder": "Beruf wählen",
+      "pickSubmit": "Meine Stellen zeigen",
+      "pickError": "Ihr Beruf konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+      "openJobs": "{n, plural, one {# offene Stelle} other {# offene Stellen}} für {profession} im Moment",
+      "noneOpen": "Für {profession} sind im Moment keine Stellen ausgeschrieben.",
+      "newThisWeek": "Neu in den letzten 7 Tagen: {n}",
+      "seeJobs": "Stellen ansehen",
+      "changeTrade": "Beruf ändern oder hinzufügen",
+      "skillsTitle": "Fähigkeiten, die diese Stellen verlangen",
+      "skillsHelp": "Tippen Sie auf eine Fähigkeit, die Sie haben, um sie Ihrem Profil hinzuzufügen. Stellen, die sie verlangen, können dann zu Ihnen passen.",
+      "skillAdd": "{skill} zu Ihrem Profil hinzufügen",
+      "skillHeld": "in Ihrem Profil",
+      "skillError": "Die Fähigkeit konnte nicht hinzugefügt werden. Bitte versuchen Sie es erneut.",
+      "placesTitle": "Wo die Arbeit ist",
+      "placeJobs": "{n, plural, one {# Stelle} other {# Stellen}}",
+      "cities": "Städte: {list}",
+      "source": "Gezählt aus öffentlichen Stellenanzeigen auf LabourMarket.ai. Das ist nicht der ganze Arbeitsmarkt.",
+      "windowNote": "Fähigkeiten und Orte werden über die {window} neuesten Anzeigen gezählt."
     }
   },
   "homeTrace": {
