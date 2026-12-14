@@ -8195,6 +8195,30 @@
       "partial": "Osa sinu andmetest pole ajutiselt kättesaadav ({count} valdkonda 4-st).",
       "totalTitle": "Sinu andmeid ei õnnestunud praegu lugeda",
       "totalBody": "Sinu kirjed on alles — see on ajutine. Proovi hetke pärast uuesti."
+    },
+    "start": {
+      "title": "Alustage siit",
+      "pickQuestion": "Mis tööd Te teete?",
+      "pickHelp": "Valige oma amet. Näete selle avatud töökohti, nõutud oskusi ja seda, kus tööd on.",
+      "pickField": "Teie amet",
+      "pickPlaceholder": "Valige amet",
+      "pickSubmit": "Näita minu töökohti",
+      "pickError": "Ametit ei õnnestunud salvestada. Palun proovige uuesti.",
+      "openJobs": "{profession}: praegu {n, plural, one {# avatud töökoht} other {# avatud töökohta}}",
+      "noneOpen": "Ametile {profession} ei ole praegu töökohti välja kuulutatud.",
+      "newThisWeek": "Uusi viimase 7 päeva jooksul: {n}",
+      "seeJobs": "Vaata töökohti",
+      "changeTrade": "Muutke või lisage amet",
+      "skillsTitle": "Oskused, mida need töökohad nõuavad",
+      "skillsHelp": "Puudutage oskust, mis Teil on, et lisada see profiilile — siis võivad seda nõudvad töökohad Teile sobida.",
+      "skillAdd": "Lisage {skill} profiilile",
+      "skillHeld": "Teie profiilis",
+      "skillError": "Oskust ei õnnestunud lisada. Palun proovige uuesti.",
+      "placesTitle": "Kus tööd on",
+      "placeJobs": "{n, plural, one {# töökoht} other {# töökohta}}",
+      "cities": "Linnad: {list}",
+      "source": "Loetud LabourMarket.ai avalikest töökuulutustest. See ei ole kogu tööturg.",
+      "windowNote": "Oskused ja kohad on loetud {window} uusima kuulutuse põhjal."
     }
   },
   "homeTrace": {

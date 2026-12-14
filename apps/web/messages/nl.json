@@ -20999,6 +20999,30 @@
       "partial": "Een deel van uw gegevens is tijdelijk niet beschikbaar ({count} van 4 onderdelen).",
       "totalTitle": "We konden uw gegevens nu niet lezen",
       "totalBody": "Uw registraties zijn veilig — dit is tijdelijk. Probeer het zo opnieuw."
+    },
+    "start": {
+      "title": "Begin hier",
+      "pickQuestion": "Welk werk doet u?",
+      "pickHelp": "Kies uw vak. U ziet dan de open vacatures ervoor, de gevraagde vaardigheden en waar het werk is.",
+      "pickField": "Uw vak",
+      "pickPlaceholder": "Kies een vak",
+      "pickSubmit": "Toon mijn vacatures",
+      "pickError": "Uw vak kon niet worden opgeslagen. Probeer het opnieuw.",
+      "openJobs": "{n, plural, one {# open vacature} other {# open vacatures}} voor {profession} op dit moment",
+      "noneOpen": "Voor {profession} worden op dit moment geen vacatures geadverteerd.",
+      "newThisWeek": "Nieuw in de laatste 7 dagen: {n}",
+      "seeJobs": "Bekijk de vacatures",
+      "changeTrade": "Uw vak wijzigen of toevoegen",
+      "skillsTitle": "Vaardigheden die deze vacatures vragen",
+      "skillsHelp": "Tik op een vaardigheid die u heeft om die aan uw profiel toe te voegen, zodat vacatures die erom vragen bij u passen.",
+      "skillAdd": "{skill} aan uw profiel toevoegen",
+      "skillHeld": "in uw profiel",
+      "skillError": "De vaardigheid kon niet worden toegevoegd. Probeer het opnieuw.",
+      "placesTitle": "Waar het werk is",
+      "placeJobs": "{n, plural, one {# vacature} other {# vacatures}}",
+      "cities": "Steden: {list}",
+      "source": "Geteld uit openbare vacatures op LabourMarket.ai. Dit is niet de hele arbeidsmarkt.",
+      "windowNote": "Vaardigheden en plaatsen zijn geteld over de {window} nieuwste vacatures."
     }
   },
   "homeTrace": {

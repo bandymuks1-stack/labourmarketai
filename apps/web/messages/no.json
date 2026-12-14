@@ -8195,6 +8195,30 @@
       "partial": "En del av dataene dine er midlertidig utilgjengelige ({count} av 4 områder).",
       "totalTitle": "Vi kunne ikke lese dataene dine akkurat nå",
       "totalBody": "Registreringene dine er trygge – dette er midlertidig. Prøv igjen om litt."
+    },
+    "start": {
+      "title": "Start her",
+      "pickQuestion": "Hvilket arbeid gjør du?",
+      "pickHelp": "Velg yrket ditt. Du ser de ledige jobbene for det, ferdighetene de krever og hvor arbeidet er.",
+      "pickField": "Yrket ditt",
+      "pickPlaceholder": "Velg et yrke",
+      "pickSubmit": "Vis jobbene mine",
+      "pickError": "Yrket kunne ikke lagres. Prøv igjen.",
+      "openJobs": "{n, plural, one {# ledig jobb} other {# ledige jobber}} for {profession} akkurat nå",
+      "noneOpen": "Ingen jobber for {profession} er utlyst akkurat nå.",
+      "newThisWeek": "Nye de siste 7 dagene: {n}",
+      "seeJobs": "Se jobbene",
+      "changeTrade": "Endre eller legg til yrke",
+      "skillsTitle": "Ferdigheter disse jobbene krever",
+      "skillsHelp": "Trykk på en ferdighet du har for å legge den til i profilen, så jobber som krever den kan matche deg.",
+      "skillAdd": "Legg til {skill} i profilen",
+      "skillHeld": "i profilen din",
+      "skillError": "Ferdigheten kunne ikke legges til. Prøv igjen.",
+      "placesTitle": "Hvor arbeidet er",
+      "placeJobs": "{n, plural, one {# jobb} other {# jobber}}",
+      "cities": "Byer: {list}",
+      "source": "Telt fra offentlige stillingsannonser på LabourMarket.ai. Dette er ikke hele arbeidsmarkedet.",
+      "windowNote": "Ferdigheter og steder er telt over de {window} nyeste annonsene."
     }
   },
   "homeTrace": {
