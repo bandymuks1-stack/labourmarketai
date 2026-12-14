@@ -2058,7 +2058,7 @@ export const PRODUCT_SURFACES: readonly SurfaceDeclaration[] = [
     purpose:
       "On sign-in an agency sees the open client needs its own pool can fill and who fits each, every proposal in its furthest proven stage, its recorded earnings, and at most three one-click next steps (propose the best fit, follow up an unanswered proposal, invite a client).",
     whyNotChat:
-      "The agency must see its whole business at a glance before it knows what to ask; the chat answers one question at a time. Every step on the section is the chat's own action (agency.propose-candidate, agency.offer-status, agency.invite-client), so the conversation stays the place to act in words.",
+      "The agency must see its whole business at a glance before it knows what to ask; the chat answers one question at a time. Proposing and inviting are the chat's own actions (agency.propose-candidate, agency.invite-client); following up opens the existing agency-client conversation (openAgencyConnectionConversationAction). The conversation stays the place to act in words.",
     whyNotExistingComponent:
       "The partners page's bridge section is the full workbench (connections, shares, offer forms) two screens away; the company home had only one primary link and the area doors. This section reuses the bridge's reads and the one offer action and adds no second write path.",
     owner: "Product owner — agency audience, owner priority 2026-12-14",

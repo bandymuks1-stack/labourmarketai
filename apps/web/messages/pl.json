@@ -21502,7 +21502,7 @@
       "noClients": "Żaden klient nie udostępnił jeszcze potrzeby. Na początek proszę zaprosić klienta.",
       "didNotProceed": "Poprzedni kandydat nie rozpoczął pracy, więc potrzeba jest znowu otwarta.",
       "fitsLabel": "Kto pasuje: {need}",
-      "noFit": "Nikt z bazy nie pasuje jeszcze pod względem zawodu, dostępności ani kraju. Proszę otworzyć potrzebę i wybrać osobę samodzielnie.",
+      "noFit": "Nikt z bazy nie ma jeszcze wskazanego zawodu pasującego do tej potrzeby. Proszę otworzyć potrzebę i wybrać osobę samodzielnie.",
       "nobodyLeft": "Wszystkie osoby z bazy zostały już zaproponowane do tej potrzeby.",
       "open": "Otwórz potrzeby klientów",
       "onMap": "Potrzeby klientów na mapie"
@@ -21522,6 +21522,7 @@
       "none": "Dla tej organizacji nie zarejestrowano jeszcze żadnej wystawionej faktury. Rejestrowanie faktur pokaże, ile zarobiono i ile klienci jeszcze są winni.",
       "earned": "Zapłacono:",
       "owed": "Do zapłaty:",
+      "partlyPaid": "Faktury częściowo opłacone (pozostała kwota niezarejestrowana): {count}",
       "source": "Na podstawie faktur zarejestrowanych w Finansach. Nic nie jest szacowane.",
       "open": "Otwórz finanse"
     }

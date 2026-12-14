@@ -8803,7 +8803,7 @@
       "noClients": "Ükski klient ei ole veel Teiega vajadust jaganud. Alustage kliendi kutsumisest.",
       "didNotProceed": "Eelmine kandidaat ei alustanud, seega on vajadus taas avatud.",
       "fitsLabel": "Kes sobib: {need}",
-      "noFit": "Teie baasis ei sobi veel keegi ameti, saadavuse ega riigi järgi. Avage vajadus, et valida ise sobiv inimene.",
+      "noFit": "Teie baasis ei ole veel kellelgi sellele vajadusele vastavat nimetatud ametit. Avage vajadus, et valida ise sobiv inimene.",
       "nobodyLeft": "Kõik Teie baasi inimesed on sellele vajadusele juba pakutud.",
       "open": "Ava klientide vajadused",
       "onMap": "Klientide vajadused kaardil"
@@ -8823,6 +8823,7 @@
       "none": "Selle organisatsiooni jaoks ei ole veel ühtegi väljastatud arvet registreeritud. Registreerige arved, et näha, mida olete teeninud ja mida kliendid veel võlgnevad.",
       "earned": "Makstud:",
       "owed": "Veel tasumata:",
+      "partlyPaid": "Osaliselt makstud arved (jääksumma registreerimata): {count}",
       "source": "Rahanduses registreeritud arvete põhjal. Midagi ei hinnata.",
       "open": "Ava rahandus"
     }

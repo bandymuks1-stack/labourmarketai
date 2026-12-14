@@ -8803,7 +8803,7 @@
       "noClients": "Ingen kunde har delt et behov ennå. Begynn med å invitere en kunde.",
       "didNotProceed": "Den forrige kandidaten startet ikke, så behovet er åpent igjen.",
       "fitsLabel": "Hvem passer til {need}",
-      "noFit": "Ingen i poolen passer ennå etter yrke, tilgjengelighet eller land. Åpne behovet for å velge en person selv.",
+      "noFit": "Ingen i poolen har ennå et oppgitt yrke som passer til dette behovet. Åpne behovet for å velge en person selv.",
       "nobodyLeft": "Alle i poolen er allerede foreslått for dette behovet.",
       "open": "Åpne kundebehov",
       "onMap": "Kundebehov på kartet"
@@ -8823,6 +8823,7 @@
       "none": "Ingen utstedt faktura er registrert for organisasjonen ennå. Registrer fakturaene for å se hva som er tjent og hva kundene fortsatt skylder.",
       "earned": "Betalt:",
       "owed": "Utestående:",
+      "partlyPaid": "Delvis betalte fakturaer (restbeløp ikke registrert): {count}",
       "source": "Fra fakturaene registrert under Økonomi. Ingenting er anslått.",
       "open": "Åpne økonomi"
     }

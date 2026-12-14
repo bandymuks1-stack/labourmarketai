@@ -21502,7 +21502,7 @@
       "noClients": "Joks klientas dar nepasidalijo poreikiu su Jumis. Pradėkite pakviesdami klientą.",
       "didNotProceed": "Ankstesnis kandidatas nepradėjo darbo, todėl poreikis vėl atviras.",
       "fitsLabel": "Kas tinka: {need}",
-      "noFit": "Pagal profesiją, užimtumą ar šalį Jūsų bazėje dar niekas netinka. Atidarykite poreikį ir pasirinkite patys.",
+      "noFit": "Jūsų bazėje dar niekas neturi šį poreikį atitinkančios nurodytos profesijos. Atidarykite poreikį ir pasirinkite patys.",
       "nobodyLeft": "Visi Jūsų bazės žmonės šiam poreikiui jau pasiūlyti.",
       "open": "Atidaryti klientų poreikius",
       "onMap": "Klientų poreikiai žemėlapyje"
@@ -21522,6 +21522,7 @@
       "none": "Šiai organizacijai dar neužregistruota nė viena išrašyta sąskaita. Registruokite sąskaitas, kad matytumėte, ką uždirbote ir ką klientai dar skolingi.",
       "earned": "Apmokėta:",
       "owed": "Dar laukiama:",
+      "partlyPaid": "Iš dalies apmokėtos sąskaitos (likutis neužregistruotas): {count}",
       "source": "Pagal Finansuose užregistruotas sąskaitas. Niekas nėra apskaičiuota apytiksliai.",
       "open": "Atidaryti finansus"
     }

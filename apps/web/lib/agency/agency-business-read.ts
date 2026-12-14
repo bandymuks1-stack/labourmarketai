@@ -2,6 +2,8 @@ import "server-only";
 
 import { getTranslations } from "next-intl/server";
 
+import { createClient } from "@/lib/supabase/server";
+
 import { requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { getAccessibleCompanyById } from "@/lib/company/company-setup";
 import { readActsAsAgency } from "@/lib/company/agency-capability-read";
@@ -45,13 +47,14 @@ export async function loadAgencyBusiness(): Promise<AgencyBusinessRead> {
     if (!(await readActsAsAgency(companyRead.row.companyType, company.organizationId))) return { kind: "none" };
     const agencyCompanyId = companyRead.row.id;
 
-    const [connections, shared, progress, placements, roster, finance, tProf, tChat] = await Promise.all([
+    const [connections, shared, progress, placements, roster, finance, ownOfferIds, tProf, tChat] = await Promise.all([
       listAgencyConnections(agencyCompanyId),
       listSharedRequestsForAgency(),
       listAgencyOfferProgress(),
       listAgencyPlacements(),
       listActiveCompanyWorkers(agencyCompanyId),
       listMyFinanceRecords({ companyId: agencyCompanyId }),
+      readOwnOfferIds(agencyCompanyId),
       getTranslations("professions"),
       getTranslations("conversation.chat"),
     ]);
@@ -98,10 +101,37 @@ export async function loadAgencyBusiness(): Promise<AgencyBusinessRead> {
       placements: placements.kind === "ok" ? { kind: "ok", rows: placements.rows } : { kind: "error" },
       roster: rosterRead,
       finance: financeRead,
+      ownOfferIds,
       now: new Date(),
     });
     return { kind: "ok", view, agencyCompanyId };
   } catch {
     return { kind: "none" };
+  }
+}
+
+/** The most offers one agency's pipeline counts read; above it, "unknown". */
+const OWN_OFFER_READ_LIMIT = 2000;
+
+/**
+ * Which offers THIS agency made: `agency_candidate_offers` rows of this agency
+ * company, under the person's session (RLS `agency_candidate_offers_select`:
+ * owns_company(agency_company_id)). The progress RPC covers every agency the
+ * account owns, so the pipeline counts only these. A failed or truncated read
+ * is null — the counts then say "could not read", never a mixed figure.
+ */
+async function readOwnOfferIds(agencyCompanyId: string): Promise<ReadonlySet<string> | null> {
+  try {
+    const supabase = await createClient();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error } = await (supabase as any)
+      .from("agency_candidate_offers")
+      .select("id")
+      .eq("agency_company_id", agencyCompanyId)
+      .limit(OWN_OFFER_READ_LIMIT + 1);
+    if (error || !Array.isArray(data) || data.length > OWN_OFFER_READ_LIMIT) return null;
+    return new Set((data as { id: unknown }[]).map((r) => String(r.id)));
+  } catch {
+    return null;
   }
 }

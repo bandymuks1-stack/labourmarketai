@@ -8803,7 +8803,7 @@
       "noClients": "Neviens klients vēl nav dalījies ar Jums vajadzībā. Sāciet ar klienta uzaicināšanu.",
       "didNotProceed": "Iepriekšējais kandidāts nesāka darbu, tāpēc vajadzība atkal ir atvērta.",
       "fitsLabel": "Kas atbilst: {need}",
-      "noFit": "Jūsu bāzē vēl neviens neatbilst pēc profesijas, pieejamības vai valsts. Atveriet vajadzību, lai izvēlētos cilvēku paši.",
+      "noFit": "Jūsu bāzē vēl nevienam nav šai vajadzībai atbilstošas norādītās profesijas. Atveriet vajadzību, lai izvēlētos cilvēku paši.",
       "nobodyLeft": "Visi Jūsu bāzes cilvēki šai vajadzībai jau ir piedāvāti.",
       "open": "Atvērt klientu vajadzības",
       "onMap": "Klientu vajadzības kartē"
@@ -8823,6 +8823,7 @@
       "none": "Šai organizācijai vēl nav reģistrēts neviens izrakstīts rēķins. Reģistrējiet rēķinus, lai redzētu, ko esat nopelnījuši un ko klienti vēl ir parādā.",
       "earned": "Apmaksāts:",
       "owed": "Vēl jāsaņem:",
+      "partlyPaid": "Daļēji apmaksāti rēķini (atlikums nav reģistrēts): {count}",
       "source": "Pēc rēķiniem, ko reģistrējāt sadaļā Finanses. Nekas netiek novērtēts aptuveni.",
       "open": "Atvērt finanses"
     }

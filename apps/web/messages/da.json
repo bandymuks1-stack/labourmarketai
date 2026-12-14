@@ -20872,7 +20872,7 @@
       "noClients": "Ingen kunde har delt et behov endnu. Begynd med at invitere en kunde.",
       "didNotProceed": "Den tidligere kandidat startede ikke, så behovet er åbent igen.",
       "fitsLabel": "Hvem passer til {need}",
-      "noFit": "Ingen i puljen matcher endnu på fag, tilgængelighed eller land. Åbn behovet for selv at vælge en person.",
+      "noFit": "Ingen i puljen har endnu et angivet fag, der passer til dette behov. Åbn behovet for selv at vælge en person.",
       "nobodyLeft": "Alle i puljen er allerede foreslået til dette behov.",
       "open": "Åbn kundebehov",
       "onMap": "Kundebehov på kortet"
@@ -20892,6 +20892,7 @@
       "none": "Der er endnu ikke registreret en udstedt faktura for organisationen. Registrer fakturaerne for at se, hvad der er tjent, og hvad kunderne stadig skylder.",
       "earned": "Betalt:",
       "owed": "Udestående:",
+      "partlyPaid": "Delvist betalte fakturaer (restbeløb ikke registreret): {count}",
       "source": "Ud fra fakturaerne registreret under Økonomi. Intet er anslået.",
       "open": "Åbn økonomi"
     }

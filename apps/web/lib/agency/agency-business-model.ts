@@ -22,9 +22,10 @@ import { foldText } from "@/lib/structuring/normalize";
  * - Money is ONLY what the agency recorded as an issued invoice of this
  *   organization (`finance_records`, integer cents, one total per currency —
  *   currencies are never added together). No invoice recorded = no figure.
+ *   A partly paid invoice is counted, never summed: no paid amount is stored.
  * - "Fits" is a plain, explainable rule over what the worker declared: the
- *   need's words name the worker's profession, the worker says they are
- *   available, the worker is in the need's country. A worker already proposed
+ *   need's words name the worker's profession (required); being available and
+ *   in the need's country only rank among those. A worker already proposed
  *   on that need — in ANY state, declined included — is never suggested again
  *   for it (the client said no; the database rule of #4065 is the enforcement,
  *   this only keeps the home from inviting the attempt).
@@ -99,8 +100,11 @@ export interface CurrencyEarnings {
   readonly currency: string;
   /** Issued invoices marked paid. */
   readonly earnedCents: number;
-  /** Issued / partially paid invoices still awaiting money. */
+  /** Issued invoices with nothing paid yet: their full amount is owed. */
   readonly owedCents: number;
+  /** Partly paid invoices. The register stores no paid amount, so how much of
+   *  them is still owed is unknown: they are counted, never summed. */
+  readonly partlyPaidCount: number;
 }
 
 export type EarningsState =
@@ -165,9 +169,10 @@ export function isAvailable(status: string | null): boolean {
 }
 
 /**
- * Roster workers who fit a need, best first. Only workers with at least one
- * reason are returned — an empty list means "nobody fits by what they
- * declared", and the need still shows how many could be proposed.
+ * Roster workers who fit a need, best first. A worker fits ONLY when the
+ * need's words name a profession they declared; availability and country
+ * rank among those. An empty list means "nobody fits by profession", and the
+ * need still shows how many could be proposed by hand.
  */
 export function fitsForNeed(
   need: { readonly title: string; readonly roleText: string | null; readonly country: string | null },
@@ -183,9 +188,10 @@ export function fitsForNeed(
     if (needNamesProfession(text, w.professionNames)) reasons.push("profession");
     if (isAvailable(w.availabilityStatus)) reasons.push("available");
     if (country && w.locationCountry?.trim().toUpperCase() === country) reasons.push("country");
-    if (reasons.length === 0) continue;
-    // Profession weighs most: a fitter who is busy beats an available cook.
-    const score = (reasons.includes("profession") ? 4 : 0) + (reasons.includes("available") ? 2 : 0) + (reasons.includes("country") ? 1 : 0);
+    // A FIT NEEDS THE PROFESSION: availability or country alone never makes
+    // an unrelated worker a candidate; they only rank within the matches.
+    if (!reasons.includes("profession")) continue;
+    const score = (reasons.includes("available") ? 2 : 0) + (reasons.includes("country") ? 1 : 0);
     scored.push({ fit: { workerId: w.workerId, label: w.label, reasons }, score });
   }
   return scored
@@ -198,11 +204,15 @@ export function fitsForNeed(
 export function pipelineCounts(
   progress: OfferProgressState,
   placements: ReadOf<BusinessPlacement>,
+  /** Ids of the offers THIS agency made (`agency_candidate_offers.agency_company_id`).
+   *  The progress read covers every agency the account owns; unknown = null. */
+  ownOfferIds: ReadonlySet<string> | null,
 ): PipelineCounts | null {
-  if (progress.kind !== "ok") return null;
+  if (progress.kind !== "ok" || ownOfferIds === null) return null;
   const byOffer = new Map(placements.kind === "ok" ? placements.rows.map((p) => [p.offerId, p]) : []);
   const counts = { proposed: 0, accepted: 0, assigned: 0, declined: 0, didNotProceed: 0 };
   for (const o of progress.rows) {
+    if (!ownOfferIds.has(o.offerId)) continue;
     if (o.offerStatus === "offered") counts.proposed += 1;
     else if (o.offerStatus === "declined") counts.declined += 1;
     else if (o.offerStatus === "accepted") {
@@ -226,13 +236,14 @@ export function earningsOf(
   agencyCompanyId: string,
 ): EarningsState {
   if (finance.kind !== "ok") return { kind: "unknown" };
-  const byCurrency = new Map<string, { earnedCents: number; owedCents: number }>();
+  const byCurrency = new Map<string, { earnedCents: number; owedCents: number; partlyPaidCount: number }>();
   for (const r of finance.rows) {
     if (r.recordType !== "invoice_issued" || r.companyId !== agencyCompanyId) continue;
     if (!Number.isSafeInteger(r.amountCents) || r.amountCents < 0) continue;
-    const t = byCurrency.get(r.currency) ?? { earnedCents: 0, owedCents: 0 };
+    const t = byCurrency.get(r.currency) ?? { earnedCents: 0, owedCents: 0, partlyPaidCount: 0 };
     if (r.status === "paid") t.earnedCents += r.amountCents;
-    else if (r.status === "issued" || r.status === "partially_paid") t.owedCents += r.amountCents;
+    else if (r.status === "issued") t.owedCents += r.amountCents;
+    else if (r.status === "partially_paid") t.partlyPaidCount += 1;
     else continue; // a draft is not yet a claim; a cancelled one is none
     byCurrency.set(r.currency, t);
   }
@@ -253,9 +264,19 @@ export function buildAgencyBusinessView(input: {
   placements: ReadOf<BusinessPlacement>;
   roster: ReadOf<BusinessRosterWorker>;
   finance: ReadOf<BusinessFinanceRecord>;
+  /** Ids of the offers this agency made; null = could not be read. */
+  ownOfferIds: ReadonlySet<string> | null;
   now: Date;
 }): AgencyBusinessView {
-  const { connections, progress, placements, now } = input;
+  const { connections, placements, now } = input;
+  // Offers made by THIS agency only (the progress read covers every agency
+  // the account owns). Unknown ownership keeps every row for the "needs" and
+  // "already proposed" rules (safe: it only suppresses suggestions), while the
+  // pipeline counts become unknown rather than mixed.
+  const progress: OfferProgressState =
+    input.progress.kind === "ok" && input.ownOfferIds
+      ? { kind: "ok", rows: input.progress.rows.filter((o) => input.ownOfferIds!.has(o.offerId)) }
+      : input.progress;
   const roster = input.roster.kind === "ok" ? input.roster.rows.filter((w) => w.status === null || w.status === "active") : null;
 
   // The shared-requests read covers every agency the ACCOUNT runs; the home
@@ -271,9 +292,11 @@ export function buildAgencyBusinessView(input: {
         ? { kind: "error" }
         : input.shared;
 
+  // A worker proposed on a need by ANY of the account's agencies is not
+  // suggested again for it (never re-propose someone the client declined).
   const proposedOn = new Map<string, Set<string>>();
-  if (progress.kind === "ok") {
-    for (const o of progress.rows) {
+  if (input.progress.kind === "ok") {
+    for (const o of input.progress.rows) {
       const set = proposedOn.get(o.requestId) ?? new Set<string>();
       set.add(o.workerId);
       proposedOn.set(o.requestId, set);
@@ -343,7 +366,7 @@ export function buildAgencyBusinessView(input: {
 
   return {
     needs: needs ? needs.slice(0, NEEDS_SHOWN) : null,
-    pipeline: pipelineCounts(progress, placements),
+    pipeline: pipelineCounts(progress, placements, input.ownOfferIds),
     earnings: earningsOf(input.finance, input.agencyCompanyId),
     activeClients,
     rosterSize: roster ? roster.length : null,

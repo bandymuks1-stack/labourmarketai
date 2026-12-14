@@ -208,6 +208,15 @@ export async function AgencyBusinessCard() {
             ))}
           </dl>
         )}
+        {view.earnings.kind === "ok"
+          ? view.earnings.totals
+              .filter((c) => c.partlyPaidCount > 0)
+              .map((c) => (
+                <p key={`partly-${c.currency}`} className="text-xs text-text-muted" data-testid="agency-business-partly-paid">
+                  {c.currency} · {t("earnings.partlyPaid", { count: c.partlyPaidCount })}
+                </p>
+              ))
+          : null}
         <p className="text-xs text-text-muted">{t("earnings.source")}</p>
         <Link href={AGENCY_BUSINESS_HREFS.finance as "/dashboard/finance"} className={linkClass}>
           {t("earnings.open")}

@@ -21502,7 +21502,7 @@
       "noClients": "Nog geen klant heeft een behoefte met u gedeeld. Nodig een klant uit om te beginnen.",
       "didNotProceed": "De vorige kandidaat is niet begonnen, dus de behoefte is weer open.",
       "fitsLabel": "Wie past bij {need}",
-      "noFit": "Niemand in uw pool past nog op beroep, beschikbaarheid of land. Open de behoefte om zelf iemand te kiezen.",
+      "noFit": "Niemand in uw pool heeft nog een opgegeven beroep dat bij deze behoefte past. Open de behoefte om zelf iemand te kiezen.",
       "nobodyLeft": "Iedereen in uw pool is al voor deze behoefte voorgesteld.",
       "open": "Klantbehoeften openen",
       "onMap": "Klantbehoeften op de kaart bekijken"
@@ -21522,6 +21522,7 @@
       "none": "Voor deze organisatie is nog geen uitgegeven factuur geregistreerd. Registreer uw facturen om te zien wat u hebt verdiend en wat klanten nog verschuldigd zijn.",
       "earned": "Betaald:",
       "owed": "Nog te ontvangen:",
+      "partlyPaid": "Gedeeltelijk betaalde facturen (resterend bedrag niet geregistreerd): {count}",
       "source": "Op basis van de facturen die u in Financiën hebt geregistreerd. Er wordt niets geschat.",
       "open": "Financiën openen"
     }

@@ -63,8 +63,13 @@ describe("who in the pool fits a need", () => {
     const fits = fitsForNeed({ title: "Welders", roleText: null, country: "no" }, roster, new Set(["d"]));
     expect(fits.map((f) => f.workerId)).toEqual(["c", "b", "e"]);
     expect(fits[0]!.reasons).toEqual(["profession", "available", "country"]);
-    // Nobody with no reason at all is offered as a "fit".
-    expect(fits.some((f) => f.workerId === "f")).toBe(false);
+    // Availability alone ("a") or nothing ("f") never makes a fit.
+    expect(fits.some((f) => f.workerId === "a" || f.workerId === "f")).toBe(false);
+  });
+
+  it("a fit REQUIRES the profession: available and in the need's country is not enough", () => {
+    const roster = [worker("cook", { professionNames: ["Cook"], availabilityStatus: "available", locationCountry: "NO" })];
+    expect(fitsForNeed({ title: "Welders", roleText: null, country: "NO" }, roster, new Set())).toEqual([]);
   });
 });
 
@@ -81,22 +86,29 @@ describe("the pipeline counts each proposal once, in its furthest proven stage",
     ],
   };
   it("proposed / accepted / assigned / declined / did not start", () => {
+    const all = new Set(["o1", "o2", "o3", "o4", "o5", "o6"]);
     const counts = pipelineCounts(progress, {
       kind: "ok",
       rows: [
         { offerId: "o4", bookingStatus: "accepted", engagementStatus: "active", assignmentStatus: "active", assignmentEndedAt: null },
         { offerId: "o5", bookingStatus: "declined", engagementStatus: null, assignmentStatus: null, assignmentEndedAt: null },
       ],
-    });
+    }, all);
     expect(counts).toEqual({ proposed: 1, accepted: 1, assigned: 1, declined: 1, didNotProceed: 1 });
   });
-  it("a failed progress read is unknown, never zero", () => {
-    expect(pipelineCounts({ kind: "error" }, { kind: "ok", rows: [] })).toBeNull();
+  it("counts only THIS agency's own offers (an owner of two agencies never sees them mixed)", () => {
+    expect(pipelineCounts(progress, { kind: "ok", rows: [] }, new Set(["o1", "o2"]))).toEqual({
+      proposed: 1, accepted: 0, assigned: 0, declined: 1, didNotProceed: 0,
+    });
+  });
+  it("a failed progress or ownership read is unknown, never zero or mixed", () => {
+    expect(pipelineCounts({ kind: "error" }, { kind: "ok", rows: [] }, new Set())).toBeNull();
+    expect(pipelineCounts(progress, { kind: "ok", rows: [] }, null)).toBeNull();
   });
 });
 
 describe("earnings are only the agency's own recorded issued invoices", () => {
-  it("paid = earned, issued/partially paid = owed; drafts, cancellations, costs and other companies never count", () => {
+  it("paid = earned, issued = owed, partly paid = counted not summed; drafts, cancellations, costs and other companies never count", () => {
     const e = earningsOf(
       {
         kind: "ok",
@@ -117,8 +129,9 @@ describe("earnings are only the agency's own recorded issued invoices", () => {
     expect(e).toEqual({
       kind: "ok",
       totals: [
-        { currency: "EUR", earnedCents: 150000, owedCents: 51000 },
-        { currency: "NOK", earnedCents: 20000, owedCents: 0 },
+        // The partly paid invoice's remaining amount is not recorded: counted, not summed.
+        { currency: "EUR", earnedCents: 150000, owedCents: 50000, partlyPaidCount: 1 },
+        { currency: "NOK", earnedCents: 20000, owedCents: 0, partlyPaidCount: 0 },
       ],
     });
   });
@@ -162,6 +175,7 @@ describe("the agency's business view", () => {
     placements: { kind: "ok", rows: [] },
     roster,
     finance: { kind: "ok", rows: [] },
+    ownOfferIds: new Set(["o1", "o2"]),
     now: NOW,
   });
 
@@ -183,6 +197,23 @@ describe("the agency's business view", () => {
     expect(view.nextActions.length).toBeLessThanOrEqual(3);
   });
 
+  it("never offers the one-click propose step for a worker of another profession", () => {
+    const v = buildAgencyBusinessView({
+      agencyCompanyId: AGENCY,
+      connections,
+      shared,
+      progress,
+      placements: { kind: "ok", rows: [] },
+      roster: { kind: "ok", rows: [worker("cook", { professionNames: ["Cook"], availabilityStatus: "available", locationCountry: "NO" })] },
+      finance: { kind: "ok", rows: [] },
+      ownOfferIds: new Set(["o1", "o2"]),
+      now: NOW,
+    });
+    expect(v.needs?.[0]?.fits).toEqual([]);
+    expect(v.needs?.[0]?.proposable).toBe(1);
+    expect(v.nextActions.some((a) => a.kind === "propose")).toBe(false);
+  });
+
   it("an agency with no client is guided to invite one; with no people, to add them", () => {
     const empty = buildAgencyBusinessView({
       agencyCompanyId: AGENCY,
@@ -192,6 +223,7 @@ describe("the agency's business view", () => {
       placements: { kind: "ok", rows: [] },
       roster: { kind: "ok", rows: [] },
       finance: { kind: "ok", rows: [] },
+      ownOfferIds: new Set(),
       now: NOW,
     });
     expect(empty.needs).toEqual([]);
@@ -210,6 +242,7 @@ describe("the agency's business view", () => {
       placements: { kind: "error" },
       roster: { kind: "error" },
       finance: { kind: "error" },
+      ownOfferIds: null,
       now: NOW,
     });
     expect(failed.needs).toBeNull();
