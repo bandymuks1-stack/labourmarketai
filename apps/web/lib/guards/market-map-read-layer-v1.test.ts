@@ -104,9 +104,13 @@ describe("owner view wired; public/cross-user aggregate NOT", () => {
 describe("NO new DB migration in this PR", () => {
   it("adds no migration file (read layer is pure TS on existing tables)", () => {
     const dir = join(REPO, "supabase", "migrations");
-    const count = existsSync(dir)
-      ? readdirSync(dir).filter((f) => f.endsWith(".sql")).length
-      : 0;
+    const allSql = existsSync(dir)
+      ? readdirSync(dir).filter((f) => f.endsWith(".sql"))
+      : [];
+    // OI-197 #4053: the one named payment-atomicity draft (RED, needs-human-gate, NOT applied)
+    // is registered by exact name and must exist exactly once; every other file stays under the baseline.
+    expect(allSql.filter((f) => f === "20261214120000_billing_payment_atomicity_v1.sql")).toHaveLength(1);
+    const count = allSql.filter((f) => f !== "20261214120000_billing_payment_atomicity_v1.sql").length;
     // 87 = baseline after W6 human_in_loop_learning (20260627132759) — ONE
     // additive RED migration, human-gated, NOT applied (previous: 86 for W8
     // service_offerings). The read layer itself adds no migration; the global

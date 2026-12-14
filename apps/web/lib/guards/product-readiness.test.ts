@@ -1137,7 +1137,11 @@ describe("no migration files added by this sprint", () => {
     // the count using readdir at test time — adding new migrations bumps
     // this number and fails the test with a clear message.
     const dir = resolve(REPO, "supabase", "migrations");
-    const files = readdirSync(dir).filter((f) => f.endsWith(".sql"));
+    const allSql = readdirSync(dir).filter((f) => f.endsWith(".sql"));
+    // OI-197 #4053: the one named payment-atomicity draft (RED, needs-human-gate, NOT applied)
+    // is registered by exact name and must exist exactly once; every other file stays under the baseline.
+    expect(allSql.filter((f) => f === "20261214120000_billing_payment_atomicity_v1.sql")).toHaveLength(1);
+    const files = allSql.filter((f) => f !== "20261214120000_billing_payment_atomicity_v1.sql");
     // Whatever the baseline count is at the start of the sprint, the
     // count must not grow during it. We capture the baseline here from
     // the merged state at sprint start. Bumped from 13 → 14 on the
