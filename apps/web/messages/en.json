@@ -21008,6 +21008,30 @@
       "partial": "Part of your data is temporarily unavailable ({count} of 4 areas).",
       "totalTitle": "We couldn't read your data right now",
       "totalBody": "Your records are safe — this is temporary. Try again in a moment."
+    },
+    "start": {
+      "title": "Start here",
+      "pickQuestion": "What work do you do?",
+      "pickHelp": "Choose your trade. You will see the open jobs for it, the skills they ask for and where the work is.",
+      "pickField": "Your trade",
+      "pickPlaceholder": "Choose a trade",
+      "pickSubmit": "Show my jobs",
+      "pickError": "Your trade could not be saved. Please try again.",
+      "openJobs": "{n, plural, one {# open job} other {# open jobs}} for {profession} right now",
+      "noneOpen": "No jobs for {profession} are advertised right now.",
+      "newThisWeek": "New in the last 7 days: {n}",
+      "seeJobs": "See the jobs",
+      "changeTrade": "Change or add your trade",
+      "skillsTitle": "Skills these jobs ask for",
+      "skillsHelp": "Tap a skill you have to add it to your profile, so jobs that ask for it can match you.",
+      "skillAdd": "Add {skill} to your profile",
+      "skillHeld": "on your profile",
+      "skillError": "The skill could not be added. Please try again.",
+      "placesTitle": "Where the work is",
+      "placeJobs": "{n, plural, one {# job} other {# jobs}}",
+      "cities": "Cities: {list}",
+      "source": "Counted from public job ads on LabourMarket.ai. This is not the whole labour market.",
+      "windowNote": "Skills and places are counted over the {window} newest ads."
     }
   },
   "homeTrace": {
