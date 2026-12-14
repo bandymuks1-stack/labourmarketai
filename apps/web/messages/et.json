@@ -8766,5 +8766,64 @@
       },
       "recipientLabel": "Tema e-posti aadress"
     }
+  },
+  "agencyBusiness": {
+    "title": "Teie agentuuri tegevus",
+    "unknown": "Seda ei õnnestunud praegu lugeda. Palun laadige leht uuesti.",
+    "next": {
+      "title": "Järgmised sammud",
+      "none": "Praegu ei ole Teil midagi vaja teha."
+    },
+    "actions": {
+      "propose": "Paku välja: {worker}",
+      "proposeWhy": "{worker} sobib vajadusele „{need}“.",
+      "proposeConfirm": "Kas pakkuda {worker} vajadusele „{need}“? Klient näeb pakkumist ja otsustab.",
+      "proposeConfirmButton": "Kinnita pakkumine",
+      "cancel": "Tühista",
+      "working": "Saatmine…",
+      "proposeDone": "Pakutud. Klienti on teavitatud.",
+      "proposeRefused": "See pakkumine ei ole võimalik: vajadus, kliendiühendus või inimene ei ole Teile enam kättesaadav.",
+      "proposeRateLimited": "Liiga palju pakkumisi lühikese aja jooksul. Palun proovige hiljem uuesti.",
+      "proposeFailed": "Pakkumist ei õnnestunud salvestada. Palun proovige uuesti.",
+      "followUp": "Kirjuta kliendile",
+      "followUpWhy": "Teie pakkumine vajadusele „{need}“ on oodanud kliendi vastust üle nädala.",
+      "inviteClient": "Kutsu klient",
+      "inviteClientWhy": "Uus klient toob uusi vajadusi, mida Teie inimesed saavad täita.",
+      "addWorkers": "Lisa töötajaid",
+      "addWorkersWhy": "Lisage inimesi oma baasi, et saaksite neid klientidele pakkuda."
+    },
+    "fitReason": {
+      "profession": "nimetatud amet",
+      "available": "praegu vaba",
+      "country": "vajaduse riigis"
+    },
+    "needs": {
+      "title": "Klientide vajadused, mida saate täita",
+      "none": "Praegu ei oota ükski avatud kliendivajadus inimest.",
+      "noClients": "Ükski klient ei ole veel Teiega vajadust jaganud. Alustage kliendi kutsumisest.",
+      "didNotProceed": "Eelmine kandidaat ei alustanud, seega on vajadus taas avatud.",
+      "fitsLabel": "Kes sobib: {need}",
+      "noFit": "Teie baasis ei sobi veel keegi ameti, saadavuse ega riigi järgi. Avage vajadus, et valida ise sobiv inimene.",
+      "nobodyLeft": "Kõik Teie baasi inimesed on sellele vajadusele juba pakutud.",
+      "open": "Ava klientide vajadused"
+    },
+    "pipeline": {
+      "title": "Teie pakkumised",
+      "none": "Te ei ole veel kedagi pakkunud.",
+      "proposed": "Pakutud",
+      "accepted": "Kliendi poolt vastu võetud",
+      "assigned": "Määratud",
+      "declined": "Tagasi lükatud",
+      "didNotProceed": "Ei alustanud",
+      "open": "Vaata kõiki pakkumisi"
+    },
+    "earnings": {
+      "title": "Tulu",
+      "none": "Selle organisatsiooni jaoks ei ole veel ühtegi väljastatud arvet registreeritud. Registreerige arved, et näha, mida olete teeninud ja mida kliendid veel võlgnevad.",
+      "earned": "Makstud:",
+      "owed": "Veel tasumata:",
+      "source": "Rahanduses registreeritud arvete põhjal. Midagi ei hinnata.",
+      "open": "Ava rahandus"
+    }
   }
 }

@@ -21465,5 +21465,64 @@
     "termsLink": "Lees de voorwaarden",
     "business": "Ik ben bevoegd deze organisatie te binden, die als bedrijf koopt, niet als consument.",
     "required": "Vink beide vakjes aan om naar de betaling te gaan."
+  },
+  "agencyBusiness": {
+    "title": "De activiteiten van uw bureau",
+    "unknown": "Dit kon nu niet worden gelezen. Laad de pagina opnieuw.",
+    "next": {
+      "title": "Volgende stappen",
+      "none": "Er is op dit moment niets voor u te doen."
+    },
+    "actions": {
+      "propose": "{worker} voorstellen",
+      "proposeWhy": "{worker} past bij „{need}”.",
+      "proposeConfirm": "{worker} voorstellen voor „{need}”? De klant ziet het voorstel en beslist.",
+      "proposeConfirmButton": "Voorstel bevestigen",
+      "cancel": "Annuleren",
+      "working": "Bezig met verzenden…",
+      "proposeDone": "Voorgesteld. De klant is op de hoogte gebracht.",
+      "proposeRefused": "Dit voorstel is niet mogelijk: de behoefte, de klantverbinding of de persoon is niet meer voor u beschikbaar.",
+      "proposeRateLimited": "Te veel voorstellen in korte tijd. Probeer het later opnieuw.",
+      "proposeFailed": "Het voorstel kon niet worden opgeslagen. Probeer het opnieuw.",
+      "followUp": "De klant een bericht sturen",
+      "followUpWhy": "Uw voorstel voor „{need}” wacht al meer dan een week op het antwoord van de klant.",
+      "inviteClient": "Een klant uitnodigen",
+      "inviteClientWhy": "Een nieuwe klant brengt nieuwe behoeften die uw mensen kunnen invullen.",
+      "addWorkers": "Medewerkers toevoegen",
+      "addWorkersWhy": "Voeg mensen toe aan uw pool, zodat u ze aan klanten kunt voorstellen."
+    },
+    "fitReason": {
+      "profession": "genoemd beroep",
+      "available": "nu beschikbaar",
+      "country": "in het land van de behoefte"
+    },
+    "needs": {
+      "title": "Klantbehoeften die u kunt invullen",
+      "none": "Er wacht nu geen open klantbehoefte op een persoon.",
+      "noClients": "Nog geen klant heeft een behoefte met u gedeeld. Nodig een klant uit om te beginnen.",
+      "didNotProceed": "De vorige kandidaat is niet begonnen, dus de behoefte is weer open.",
+      "fitsLabel": "Wie past bij {need}",
+      "noFit": "Niemand in uw pool past nog op beroep, beschikbaarheid of land. Open de behoefte om zelf iemand te kiezen.",
+      "nobodyLeft": "Iedereen in uw pool is al voor deze behoefte voorgesteld.",
+      "open": "Klantbehoeften openen"
+    },
+    "pipeline": {
+      "title": "Uw voorstellen",
+      "none": "U hebt nog niemand voorgesteld.",
+      "proposed": "Voorgesteld",
+      "accepted": "Aanvaard door klant",
+      "assigned": "Ingezet",
+      "declined": "Afgewezen",
+      "didNotProceed": "Niet begonnen",
+      "open": "Alle voorstellen bekijken"
+    },
+    "earnings": {
+      "title": "Inkomsten",
+      "none": "Voor deze organisatie is nog geen uitgegeven factuur geregistreerd. Registreer uw facturen om te zien wat u hebt verdiend en wat klanten nog verschuldigd zijn.",
+      "earned": "Betaald:",
+      "owed": "Nog te ontvangen:",
+      "source": "Op basis van de facturen die u in Financiën hebt geregistreerd. Er wordt niets geschat.",
+      "open": "Financiën openen"
+    }
   }
 }

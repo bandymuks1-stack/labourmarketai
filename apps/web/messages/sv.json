@@ -21465,5 +21465,64 @@
     "termsLink": "Läs villkoren",
     "business": "Jag är behörig att binda denna organisation, som köper som företag, inte som konsument.",
     "required": "Kryssa i båda rutorna för att gå vidare till betalningen."
+  },
+  "agencyBusiness": {
+    "title": "Byråns verksamhet",
+    "unknown": "Detta kunde inte läsas just nu. Ladda om sidan.",
+    "next": {
+      "title": "Nästa steg",
+      "none": "Inget behöver göras just nu."
+    },
+    "actions": {
+      "propose": "Föreslå {worker}",
+      "proposeWhy": "{worker} passar för ”{need}”.",
+      "proposeConfirm": "Föreslå {worker} för ”{need}”? Kunden ser förslaget och beslutar.",
+      "proposeConfirmButton": "Bekräfta förslaget",
+      "cancel": "Avbryt",
+      "working": "Skickar…",
+      "proposeDone": "Föreslaget. Kunden har meddelats.",
+      "proposeRefused": "Förslaget är inte möjligt: behovet, kundkopplingen eller personen är inte längre tillgänglig.",
+      "proposeRateLimited": "För många förslag på kort tid. Försök igen senare.",
+      "proposeFailed": "Förslaget kunde inte sparas. Försök igen.",
+      "followUp": "Skriv till kunden",
+      "followUpWhy": "Förslaget för ”{need}” har väntat på kundens svar i över en vecka.",
+      "inviteClient": "Bjud in en kund",
+      "inviteClientWhy": "En ny kund ger nya behov som byråns personer kan fylla.",
+      "addWorkers": "Lägg till arbetstagare",
+      "addWorkersWhy": "Lägg till personer i poolen för att kunna föreslå dem för kunder."
+    },
+    "fitReason": {
+      "profession": "angivet yrke",
+      "available": "tillgänglig nu",
+      "country": "i behovets land"
+    },
+    "needs": {
+      "title": "Kundbehov som byrån kan fylla",
+      "none": "Inget öppet kundbehov väntar på en person just nu.",
+      "noClients": "Ingen kund har delat ett behov ännu. Börja med att bjuda in en kund.",
+      "didNotProceed": "Den tidigare kandidaten började inte, så behovet är öppet igen.",
+      "fitsLabel": "Vem passar för {need}",
+      "noFit": "Ingen i poolen matchar ännu på yrke, tillgänglighet eller land. Öppna behovet för att välja någon själv.",
+      "nobodyLeft": "Alla i poolen har redan föreslagits för detta behov.",
+      "open": "Öppna kundbehov"
+    },
+    "pipeline": {
+      "title": "Förslag",
+      "none": "Ingen har föreslagits ännu.",
+      "proposed": "Föreslagen",
+      "accepted": "Accepterad av kunden",
+      "assigned": "Tilldelad",
+      "declined": "Avböjd",
+      "didNotProceed": "Började inte",
+      "open": "Se alla förslag"
+    },
+    "earnings": {
+      "title": "Intäkter",
+      "none": "Ingen utfärdad faktura är registrerad för organisationen ännu. Registrera fakturorna för att se vad som tjänats och vad kunderna fortfarande är skyldiga.",
+      "earned": "Betalt:",
+      "owed": "Återstår:",
+      "source": "Från fakturorna som registrerats under Ekonomi. Inget uppskattas.",
+      "open": "Öppna ekonomi"
+    }
   }
 }
