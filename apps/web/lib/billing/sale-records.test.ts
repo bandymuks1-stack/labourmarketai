@@ -44,6 +44,7 @@ const ORG_INVOICE = {
   id: "in_1",
   customer: "cus_1",
   amount_paid: 11495,
+  total: 11495,
   currency: "eur",
   total_taxes: [{ amount: 1995 }],
   customer_address: { country: "LT" },
@@ -73,9 +74,9 @@ describe("A. seller and facts", () => {
     });
   });
   it("legacy invoice shape and a zero-amount invoice", () => {
-    const legacy = saleFactsFromInvoice({ id: "in_2", amount_paid: 100, currency: "EUR", tax: 0, payment_intent: "pi_2", charge: "ch_2", subscription: "sub_2" })!;
+    const legacy = saleFactsFromInvoice({ id: "in_2", amount_paid: 100, total: 100, currency: "EUR", tax: 0, payment_intent: "pi_2", charge: "ch_2", subscription: "sub_2" })!;
     expect(legacy).toEqual(expect.objectContaining({ vat: 0, paymentIntentId: "pi_2", chargeId: "ch_2", subscriptionId: "sub_2", currency: "eur" }));
-    expect(saleFactsFromInvoice({ id: "in_3", amount_paid: 0, currency: "eur" })).toBeNull();
+    expect(saleFactsFromInvoice({ id: "in_3", amount_paid: 0, total: 0, currency: "eur" })).toBeNull();
   });
   it("a paid one-time session -> facts", () => {
     const f = saleFactsFromSession({
@@ -205,6 +206,7 @@ function deps(over: Partial<SaleRecordDeps> = {}): SaleRecordDeps & { record: Re
   return {
     vies: vi.fn(async () => "valid" as const),
     record: vi.fn(async () => stored()),
+    queueReview: vi.fn(async () => undefined),
     now: () => new Date("2027-01-15T08:00:00.000Z"),
     ...over,
   } as never;
@@ -238,7 +240,7 @@ const ONE_TIME_SESSION = {
 };
 // The receipt invoice Stripe creates for the same one-time payment (invoice_creation).
 const ONE_TIME_RECEIPT = {
-  id: "in_once", customer: "cus_person", amount_paid: 299, currency: "eur", total_taxes: [{ amount: 50 }],
+  id: "in_once", customer: "cus_person", amount_paid: 299, total: 299, currency: "eur", total_taxes: [{ amount: 50 }],
   customer_address: { country: "FR" }, status_transitions: { paid_at: T0 }, metadata: ONE_TIME_META,
   lines: { data: [{ metadata: {} }] }, payments: { data: [{ payment: { payment_intent: "pi_1" } }] },
 };
@@ -257,6 +259,45 @@ describe("F. recordSaleFromEvent (doubles only)", () => {
       vat_treatment: "domestic_standard", vat_consumer: false, provider_charge_id: "ch_9", provider_payment_intent_id: "pi_inv",
       seller_vat_code: PLATFORM_OPERATOR.vatCode, review_required: false,
     }));
+  });
+  it.each([6100, 0, 15100])("keeps the paid invoice's sale totals when Stripe collects %i cents", async (cash) => {
+    const d = deps();
+    const invoice = { ...ORG_INVOICE, total: 12100, total_taxes: [{ amount: 2100 }], amount_paid: cash,
+      status: "paid", starting_balance: Math.min(0, cash - 12100), ending_balance: 0, amount_remaining: 0, amount_due: cash };
+    await recordSaleFromEvent({ id: "evt_cash", type: "invoice.paid", testMode: true, created: T0, object: invoice }, provider, d);
+    expect(d.record.mock.calls[0][0]).toMatchObject({
+      subject_type: "organization", amount_gross: 12100, amount_net: 10000, amount_vat: 2100, vat_rate_bps: 2100,
+    });
+  });
+  it("refuses a missing total and skips credit notes, trial invoices, carried-forward balances and open invoices", () => {
+    expect(() => saleFactsFromInvoice({ ...ORG_INVOICE, total: undefined })).toThrow("invoice_sale_total_missing_or_invalid");
+    for (const invoice of [
+      { total: -100 }, { total: 0 }, { amount_paid: 0, total: 20, starting_balance: 0, amount_due: 0 },
+      { amount_paid: 0, total: 12100, starting_balance: -12100, amount_due: 0, status: "open" },
+    ]) expect(saleFactsFromInvoice({ ...ORG_INVOICE, status: "paid", ...invoice })).toBeNull();
+  });
+  it.each([
+    [{ pre_payment_credit_notes_amount: 200 }, "credit_note"],
+    [{ post_payment_credit_notes_amount: 100 }, "credit_note"],
+    [{ starting_balance: 25 }, "prior_customer_balance"],
+    [{ total: 0, amount_paid: 25, starting_balance: 25 }, "prior_customer_balance"],
+    [{ total: -25, amount_paid: 0 }, "negative_invoice"],
+    [{ total: 25, amount_paid: 0, starting_balance: 0 }, "unverified_settlement"],
+    [{ amount_paid: 0, starting_balance: -11495, amount_due: 0 }, "unverified_settlement"],
+  ] as const)("routes invoice adjustments to durable review before ordinary recording", async (fields, reason) => {
+    const d = deps();
+    const event = { id: "evt_review", type: "invoice.paid", testMode: true, created: T0,
+      object: { ...ORG_INVOICE, status: "paid", ...fields } };
+    expect(await recordSaleFromEvent(event, provider, d)).toEqual({ kind: "review", reason });
+    expect(d.queueReview).toHaveBeenCalledWith(event, reason);
+    expect(d.record).not.toHaveBeenCalled();
+  });
+  it("propagates a failed review write so the webhook retries", async () => {
+    const d = deps({ queueReview: vi.fn().mockRejectedValue(new Error("invoice_sale_review_not_stored")) });
+    const object = { ...ORG_INVOICE, pre_payment_credit_notes_amount: 25 };
+    await expect(recordSaleFromEvent({ id: "evt", type: "invoice.paid", testMode: true, object }, provider, d))
+      .rejects.toThrow("invoice_sale_review_not_stored");
+    expect(d.record).not.toHaveBeenCalled();
   });
   const deInvoice = { ...ORG_INVOICE, total_taxes: [], customer_address: { country: "DE" }, customer_tax_ids: [{ type: "eu_vat", value: "DE123456789" }] };
   it("a German business: reverse charge after VIES valid (result + time recorded) — B2B, never an OSS candidate", async () => {
@@ -362,7 +403,7 @@ describe("F. recordSaleFromEvent (doubles only)", () => {
   it("subscription sessions, unpaid invoices and other events are not sales", async () => {
     const d = deps();
     expect((await recordSaleFromEvent({ id: "e", type: "checkout.session.completed", testMode: true, created: T0, object: { id: "cs", mode: "subscription" } }, provider, d)).kind).toBe("skipped");
-    expect((await recordSaleFromEvent({ id: "e", type: "invoice.paid", testMode: true, created: T0, object: { id: "in", amount_paid: 0 } }, provider, d)).kind).toBe("skipped");
+    expect((await recordSaleFromEvent({ id: "e", type: "invoice.paid", testMode: true, created: T0, object: { id: "in", total: 0, amount_paid: 0, currency: "eur" } }, provider, d))).toEqual({ kind: "skipped", reason: "no_payment" });
     expect((await recordSaleFromEvent({ id: "e", type: "customer.subscription.updated", testMode: true, created: T0, object: {} }, provider, d)).kind).toBe("skipped");
     expect(d.record).not.toHaveBeenCalled();
   });

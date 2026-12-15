@@ -2,7 +2,8 @@ import "server-only";
 
 import type { BillingProvider } from "@/lib/billing/provider";
 import { recordSaleFromEvent } from "@/lib/billing/sale-record-apply";
-import { recordedInvoiceIds } from "@/lib/billing/sale-record-store";
+import { invoiceSaleReviewReason, saleFactsFromInvoice } from "@/lib/billing/sale-record-core";
+import { queueInvoiceSaleReview, recordedInvoiceGross } from "@/lib/billing/sale-record-store";
 
 /**
  * SALE RECORD BACKFILL: Stripe holds every paid invoice, so a sale whose
@@ -34,23 +35,27 @@ export async function backfillSaleRecords(
     const read = await provider.listPaidInvoices({ createdSinceUnix, startingAfter });
     if (!read.ok) return { status: "error", ...result };
     const ids = read.invoices.map((i) => String(i.id ?? "")).filter((id) => id !== "");
-    const known = await recordedInvoiceIds(ids);
+    const known = await recordedInvoiceGross(ids, opts.testMode);
     if (known.status !== "ok") return { status: known.status, ...result };
     for (const invoice of read.invoices) {
       const id = String(invoice.id ?? "");
-      if (!id || known.ids.has(id)) continue;
+      if (!id) continue;
       const paidAt = (invoice.status_transitions as { paid_at?: unknown } | null | undefined)?.paid_at;
+      const event = {
+        id: `backfill:${id}`, type: "invoice.paid", testMode: opts.testMode,
+        created: typeof paidAt === "number" ? paidAt : undefined, object: invoice,
+      };
       try {
-        const sale = await recordSaleFromEvent(
-          {
-            id: `backfill:${id}`,
-            type: "invoice.paid",
-            testMode: opts.testMode,
-            created: typeof paidAt === "number" ? paidAt : undefined,
-            object: invoice,
-          },
-          provider,
-        );
+        const storedGross = known.amounts.get(id);
+        // Adjustments must be reviewed even if an ordinary sale already exists.
+        if (storedGross !== undefined && !invoiceSaleReviewReason(invoice)) {
+          const facts = saleFactsFromInvoice(invoice);
+          if (facts && facts.gross !== storedGross) {
+            await queueInvoiceSaleReview(event, "historical_gross_mismatch", storedGross);
+          }
+          continue;
+        }
+        const sale = await recordSaleFromEvent(event, provider);
         if (sale.kind !== "recorded") continue;
         if (sale.result === "ok" || sale.result === "duplicate") result.recorded += 1;
         else result.failed += 1;
