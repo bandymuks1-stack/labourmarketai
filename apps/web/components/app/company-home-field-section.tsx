@@ -313,7 +313,14 @@ export async function CompanyHomeFieldSection({
   const projectsHref = "/dashboard/projects" as "/dashboard";
   const planningHref = "/dashboard/company/planning" as "/dashboard";
   const inviteHref = WORKER_INVITE_HREF as "/dashboard";
-  const partnerInviteHref = "/dashboard/network" as "/dashboard";
+  // An agency invites a CLIENT on the partners door (the agency bridge): the
+  // invitation there also creates the agency-client connection the client
+  // confirms. The generic invite page would send a bare company invitation
+  // that never connects the two (first-time agency walk, 2026-12-13).
+  // `partners.clients` is read only in agency mode (the company page).
+  const partnerInviteHref = (
+    partners.clients !== null ? "/dashboard/company/partners#company-agency" : "/dashboard/network"
+  ) as "/dashboard";
   // The doors (IA 2026-09-16): a need is asked for on the Needs door, a
   // partner's invitation is answered on the Partners door — never an anchor
   // into a section this screen no longer holds.
@@ -354,13 +361,15 @@ export async function CompanyHomeFieldSection({
           ) : (
             <span className="text-meta text-text-muted">{t("rolesNone")}</span>
           )}
-          <a
-            href="#company-capabilities"
+          {/* The capability card lives on the settings door, not on this
+              screen: a bare `#company-capabilities` anchor here went nowhere. */}
+          <Link
+            href={"/dashboard/company/settings#company-capabilities" as "/dashboard"}
             className="ml-1 inline-flex min-h-11 items-center text-meta font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
             data-testid="company-home-roles-edit"
           >
             {t("rolesDeclare")} →
-          </a>
+          </Link>
         </div>
       </header>
 

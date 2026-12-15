@@ -1872,7 +1872,18 @@ export default async function VerifiedCvPage({
             );
           })}
           {presentation.visible === 0 ? (
-            <p className={`text-text-muted ${bodyText}`}>{t("skillsEmpty")}</p>
+            <p className={`text-text-muted ${bodyText}`}>
+              {t("skillsEmpty")}{" "}
+              {/* The next step, on screen only: an empty skills block is a
+                  newcomer's first CV state and must not be a dead end. */}
+              <Link
+                href="/dashboard/profile?tab=skills"
+                className="font-medium text-brand-blue hover:underline print:hidden"
+                data-testid="cv-skills-empty-cta"
+              >
+                {t("skillsEmptyCta")}
+              </Link>
+            </p>
           ) : null}
           {/* Possible capabilities (decision 0023) — the person's own view
               only: a hypothesis is labelled as one and never printed onto

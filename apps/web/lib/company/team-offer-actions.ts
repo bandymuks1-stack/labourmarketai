@@ -5,6 +5,9 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isEmployerContextFailure, requireEmployerCompany } from "@/lib/company/employer-company-context";
 import { offerProjectRefusal } from "@/lib/company/offer-need-scope";
+import { redirectStaleWorkspace, refuseStaleWorkspace } from "@/lib/company/stale-workspace";
+import { getWorkspaceContext } from "@/lib/company/active-organization";
+import { linkedWorkspaceState } from "@/lib/navigation/workspace-href";
 import { hasOrganizationCapability } from "@/lib/company/role-capabilities";
 import { listManagedProjectsResult } from "@/lib/projects/projects";
 import { insertProjectForCompany, rollbackCreatedProject } from "@/lib/projects/create-project-core";
@@ -61,8 +64,38 @@ export async function offerTeamToDemandAction(input: {
   requestId: string;
   note?: string | null;
   terms?: Partial<Record<keyof OfferTermsInput, unknown>> | null;
+  /** "organization": `teamId` IS the acting organization (it offers itself). */
+  kind?: "team" | "organization";
+  /** The workspace the form was rendered for (`DISPLAYED_WORKSPACE_FIELD`). */
+  expectedWorkspaceId?: string;
 }) {
+  // A STALE SCREEN NEVER ACTS FOR ANOTHER ORGANIZATION (PR #4077). The form
+  // names the workspace it was rendered for; a switch made in another tab
+  // since then is refused before anything is sent, with the existing "your
+  // workspace changed in another window, nothing was saved" line. First, and
+  // outside any try/catch (the refusal is a redirect).
+  await refuseStaleWorkspace(input.expectedWorkspaceId);
   if (!UUID.test(input.teamId) || !UUID.test(input.requestId)) return BAD;
+  if (input.kind === "organization") {
+    // The acting organization is named explicitly (`teamId`, the one the form
+    // was rendered for) and must be the caller's ACTIVE workspace, compared
+    // by the SAME rule the destination gate uses (`linkedWorkspaceState`, on
+    // the request-cached `getWorkspaceContext`): another of their
+    // organizations → the stale-screen refusal; not one of theirs → refused;
+    // an incomplete membership read → an error, never a yes. It can only
+    // refuse: who may offer stays the database's own check
+    // (`offer_team_to_demand_v1`), unchanged.
+    const workspace = await getWorkspaceContext();
+    const state = linkedWorkspaceState(
+      input.teamId,
+      workspace.workspaces,
+      workspace.activeWorkspaceId,
+      workspace.membershipsComplete,
+    );
+    if (state.kind === "changed") await redirectStaleWorkspace();
+    if (state.kind === "unavailable") return { status: "not_authorized" as const };
+    if (state.kind === "read-failed") return BAD;
+  }
   const result = await offerTeamToDemand({
     teamId: input.teamId,
     requestId: input.requestId,

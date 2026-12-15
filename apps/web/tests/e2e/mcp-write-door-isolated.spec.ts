@@ -247,8 +247,26 @@ async function company(browser: Browser, address: string, intent: "hire" | "agen
 async function person(browser: Browser, address: string, intent: "work" | "student", name: string): Promise<Page> {
   const p = await fresh(browser);
   await signUp(p, BASE, address);
-  await onboard(p, intent, name);
-  await p.waitForURL(/\/en\/(dashboard|onboarding)/, { timeout: 60_000 });
+  if (intent === "student") {
+    // A student must name the school (onboarding-wizard refuses
+    // institution_missing), so the shared onboard() would never leave the form.
+    await p.getByTestId("onboarding-intent-student").click();
+    await expect(p.getByTestId("onboarding-intent-student")).toHaveAttribute("aria-pressed", "true");
+    await p.getByTestId("onboarding-intents-continue").click();
+    await p.getByTestId("onboarding-display-name").fill(name);
+    await p.getByTestId("onboarding-country").click();
+    await p.getByRole("option", { name: /Lithuania/ }).first().click();
+    await expect(p.getByTestId("onboarding-student-fields")).toBeVisible();
+    await p.getByTestId("onboarding-institution").fill(`Door School ${name}`);
+    await p.getByTestId("onboarding-program").fill("Hospitality and catering");
+    await p.getByTestId("onboarding-submit").click();
+  } else {
+    await onboard(p, intent, name);
+  }
+  // Wait for the profile to exist: only the dashboard proves the submit
+  // finished (an /en/onboarding match is the page we were already on, and a
+  // goto before the redirect can abort the profile creation).
+  await p.waitForURL(/\/en\/dashboard/, { timeout: 60_000 });
   await verifyEmail(p, address);
   return p;
 }
@@ -393,6 +411,9 @@ test("D-3. shortlist, confirm-need, contact-worker (employer on its own need)", 
   await pair("company.contact-worker", async () => {
     const p = bridge("company_contact-worker");
     const args = { requestId: s.n1!, workerId: s.wWorker! };
+    // shortlist.remove above marked W not_fit, and a company contacts only a
+    // person on its need's shortlist (communication-eligibility): put W back.
+    await act(C, flat("shortlist_add"), { requestId: s.n1!, workerId: s.wWorker!, status: "interested", note: `door again ${RUN}` });
     const before = n(`select 1 from public.conversations where created_by = ${lit(s.cId!)}`);
     const wrong = await refused(S, p, args, "another company");
     await act(C, p, args);
@@ -430,6 +451,10 @@ test("D-4. propose-booking, worker respond-booking, reschedule, withdraw", async
   });
   // A proposal to X on the same need, moved and then withdrawn by the company.
   await pair("booking.reschedule", async () => {
+    // A proposal reaches only a worker the company may contact
+    // (propose_booking_request: can_view_worker, else worker_not_reachable).
+    // X stayed hidden for SR-8 (D-2); X now lets companies find them.
+    await grantDiscoverability(pages.X!);
     await act(C, bridge("company_propose-booking"), { requestId: s.n1!, workerId: s.xWorker!, startDate: day(90), expectedEndDate: day(95), note: `QA-SYNTHETIC door ${RUN}` });
     s.b3 = bookingOf(s.cId!, s.xWorker!, s.n1!)!.id;
     const p = flat("booking_reschedule");
@@ -614,6 +639,10 @@ test("D-7. proposal and contract status, contract delete, listing status and del
     const p = flat("marketplace_listing_status_set");
     const args = { listingId: s.listing!, status: "paused" };
     const wrong = await refused(S, p, args, "another company");
+    // A new listing is a draft, and only a published listing can be paused
+    // (listingAdapter: draft -> active -> paused): publish it first.
+    await act(C, p, { listingId: s.listing!, status: "active" });
+    expect(one<{ st: string }>(`select status as st from public.marketplace_listings where id = ${lit(s.listing!)}`)?.st).toBe("active");
     await act(C, p, args);
     expect(one<{ st: string }>(`select status as st from public.marketplace_listings where id = ${lit(s.listing!)}`)?.st).toBe("paused");
     return wrong;
@@ -716,12 +745,30 @@ test("D-9. request-readiness, move-worker, confirm-work, forecast cadence", asyn
     return wrong;
   });
   await pair("company.confirm-work", async () => {
-    // The worker records a day on the company's project; the company confirms it.
-    await recordJournal(pages.W!, BASE, `Tiled the shower walls on site B ${RUN}, 7 hours`);
-    const entry = one<{ id: string }>(
-      `select id from public.journal_entries where worker_id in (${lit(s.wId!)}, ${lit(s.wWorker!)}) and original_text like ${lit(`%site B ${RUN}%`)} order by created_at desc limit 1`,
+    // W's accepted booking with C (D-4) opened their work relationship
+    // (booking_hire_open_relationship_v1): the context an entry on C's
+    // project belongs to.
+    await expect
+      .poll(
+        () =>
+          (s.cContext =
+            one<{ id: string }>(
+              `select ec.id from public.engagement_contexts ec join public.relationship_types rt on rt.slug = ec.relationship_slug and rt.journal_reviewable where ec.profile_id = ${lit(s.wId!)} and ec.organization_id = ${lit(s.cOrg!)} and ec.status = 'active' order by (ec.relationship_slug = 'collaborator') desc, ec.created_at limit 1`,
+            )?.id ?? ""),
+        { message: "W has an active, reviewable work relationship with C", timeout: 30_000 },
+      )
+      .not.toBe("");
+    // The company reviews W's work (the inbox toggle's write, through the door);
+    // W records a day on the company's project in that relationship (W also
+    // works with S since D-5, so the form asks which); the company confirms it.
+    const review = await tool(C, "company_enable-journal-review", { engagementId: s.cContext! });
+    expect(review.ok, `company_enable-journal-review: ${brief(review)}`).toBe(true);
+    await recordJournal(pages.W!, BASE, `Tiled the shower walls on site B ${RUN}, 7 hours`, { contextId: s.cContext!, projectId: s.p2! });
+    const entry = one<{ id: string; c: string | null; p: string | null }>(
+      `select id, engagement_context_id::text as c, project_id::text as p from public.journal_entries where worker_id in (${lit(s.wId!)}, ${lit(s.wWorker!)}) and original_text like ${lit(`%site B ${RUN}%`)} order by created_at desc limit 1`,
     );
     expect(entry?.id, "the entry is stored").toBeTruthy();
+    expect({ c: entry!.c, p: entry!.p }, "the entry belongs to the relationship with C and to project B").toEqual({ c: s.cContext, p: s.p2 });
     const p = bridge("company_confirm-work");
     const args = { entryId: entry!.id, skillIds: [] as string[] };
     const wrong = await refused(S, p, args, "another company");
@@ -845,21 +892,45 @@ test("D-11. company ingest, claim invitation and the claim decision (two operato
 
 test("D-12. evidence import: attest, correct, reclassify dates, withdraw", async () => {
   const rows = [
-    { personLabel: "Door Worker One", projectLabel: `Door site A ${RUN}`, workDate: day(-30), hours: 8, workText: "Tiled the bathroom floor", raw: { Name: "Door Worker One", Date: day(-30), Hours: 8, "Date provenance": "reconstructed from ISO week and weekday" }, factFields: ["personLabel", "projectLabel", "hours", "workText"], derived: { workDate: { value: day(-30), method: "iso_week_weekday_reconstruction", confidence: 0.8 } } },
+    // An OLD record: its own source line says the date was reconstructed, but
+    // it was imported before that rule, so it carries the date as a FACT and
+    // no derived.workDate - exactly what the date-provenance sweep corrects
+    // (reconstructedDatePatch, record-correction.ts).
+    { personLabel: "Door Worker One", projectLabel: `Door site A ${RUN}`, workDate: day(-30), hours: 8, workText: "Tiled the bathroom floor", raw: { Name: "Door Worker One", Date: day(-30), Hours: 8, "Date provenance": "reconstructed from ISO week and weekday" }, factFields: ["personLabel", "projectLabel", "workDate", "hours", "workText"], derived: {} },
+    // A date the source stated: it stays a fact and is never a candidate.
     { personLabel: "Door Worker Two", projectLabel: `Door site A ${RUN}`, workDate: day(-29), hours: 7, workText: "Waterproofed the shower", raw: { Name: "Door Worker Two", Date: day(-29), Hours: 7 }, factFields: ["personLabel", "projectLabel", "workDate", "hours", "workText"], derived: {} },
   ];
   let sessionId = "";
-  let recordIds: string[] = [];
+  let oldRecord = ""; // row 1, the reconstructed date
+  let statedRecord = ""; // row 2, the stated date
+  let imported = false; // set only once submit AND commit succeeded
+  let employerDeclared = false;
+  const recordOn = (date: string) =>
+    one<{ id: string }>(
+      `select id from public.organization_evidence_records where session_id = ${lit(sessionId)} and activity_date = ${lit(date)}::date and correction_of is null`,
+    )?.id ?? "";
   const setup = async () => {
-    if (sessionId) return;
-    const created = await tool(C, "evidence_import_create_session", {
+    if (imported) return;
+    const sessionArgs = {
       organization: s.cOrg!,
       sourceKind: "csv",
       supplierRole: "employer",
       sourceLanguage: "en",
       sourceFilename: `door-${RUN}.csv`,
       sourceFingerprint: createHash("sha256").update(JSON.stringify(rows) + RUN).digest("hex"),
-    });
+    };
+    // The supplier speaks as an EMPLOYER only with that capability declared
+    // (M1 P2, hist_p2_sessions_insert); company setup declares none. Until
+    // then the door refuses by name, not as an outage.
+    if (!employerDeclared) {
+      const undeclared = await tool(C, "evidence_import_create_session", sessionArgs);
+      expect(brief(undeclared), "without the employer capability the envelope is refused by name").toBe(
+        brief({ ok: false, code: "not_authorized", message: undeclared.message }),
+      );
+      await act(C, flat("organization_capabilities_declare"), { organizationId: s.cOrg!, capabilities: ["employer"] });
+      employerDeclared = true;
+    }
+    const created = await tool(C, "evidence_import_create_session", sessionArgs);
     expect(created.ok, `create_session: ${brief(created)}`).toBe(true);
     sessionId = String((created.data?.session as Row | undefined)?.id ?? (created.data?.session as Row | undefined)?.sessionId ?? "");
     expect(sessionId, `session id in ${JSON.stringify(created.data).slice(0, 200)}`).toMatch(/^[0-9a-f-]{36}$/);
@@ -869,13 +940,17 @@ test("D-12. evidence import: attest, correct, reclassify dates, withdraw", async
     expect(preview.ok, `preview: ${brief(preview)}`).toBe(true);
     const commit = await tool(C, "evidence_import_commit", { sessionId, confirmationToken: String(preview.data?.confirmationToken ?? "") });
     expect(commit.ok, `commit: ${brief(commit)}`).toBe(true);
-    recordIds = ((commit.data?.recordIds as string[] | undefined) ?? []).filter(Boolean);
-    expect(recordIds.length, "the import wrote records").toBeGreaterThan(0);
+    const recordIds = ((commit.data?.recordIds as string[] | undefined) ?? []).filter(Boolean);
+    expect(recordIds.length, "the import wrote both records").toBe(2);
+    oldRecord = recordOn(day(-30));
+    statedRecord = recordOn(day(-29));
+    expect([oldRecord, statedRecord].sort(), "the two committed records are the two rows").toEqual([...recordIds].sort());
+    imported = true;
   };
   await pair("evidence.record.attest", async () => {
     await setup();
     const p = flat("evidence_record_attest");
-    const args = { recordId: recordIds[0]!, note: "We stand behind this day" };
+    const args = { recordId: statedRecord, note: "We stand behind this day" };
     const wrong = await refused(W, p, args, "a worker");
     await stolen(C, S, p, args);
     await act(C, p, args);
@@ -886,7 +961,7 @@ test("D-12. evidence import: attest, correct, reclassify dates, withdraw", async
   await pair("evidence.record.correct", async () => {
     await setup();
     const p = flat("evidence_record_correct");
-    const args = { recordId: recordIds[recordIds.length - 1]!, reason: "The source sheet rounded the hours", overrides: { hours: 6.5 } };
+    const args = { recordId: statedRecord, reason: "The source sheet rounded the hours", overrides: { hours: 6.5 } };
     const wrong = await refused(W, p, args, "a worker");
     await act(C, p, args);
     const read = await tool(C, "evidence_records_list", { sessionId });
@@ -898,8 +973,23 @@ test("D-12. evidence import: attest, correct, reclassify dates, withdraw", async
     const p = flat("evidence_session_correct_date_provenance");
     const args = { sessionId, reason: "The sheet reconstructed dates from week numbers" };
     const wrong = await refused(W, p, args, "a worker");
-    const done = await act(C, p, args);
-    return `${wrong}; ${JSON.stringify(done.data ?? {}).slice(0, 160)}`;
+    const drafted = await prepare(C, p, args);
+    expect(drafted.ok, `${p.prepare}: ${brief(drafted)}`).toBe(true);
+    expect(drafted.data?.preview, "exactly the old record is a candidate").toMatchObject({ candidates: 1, alreadyClassified: 0 });
+    const done = await tool(C, p.confirm, confirmArgs(p, args, drafted));
+    expect(done.ok, `${p.confirm}: ${brief(done)}`).toBe(true);
+    expect(done.data, "one correction applied, none failed").toMatchObject({ applied: true, candidates: 1, corrected: 1, failed: [] });
+    const replacement = one<{ m: string | null; d: string | null }>(
+      `select derived->'workDate'->>'method' as m, activity_date::text as d from public.organization_evidence_records where correction_of = ${lit(oldRecord)}`,
+    );
+    expect(replacement, "the replacement records the date as DERIVED, same day").toEqual({ m: "iso_week_weekday_reconstruction", d: day(-30) });
+    expect(
+      n(`select 1 from public.organization_evidence_records where correction_of = ${lit(statedRecord)} and derived ? 'workDate'`),
+      "the stated date is not reclassified",
+    ).toBe(0);
+    const again = await prepare(C, p, args);
+    expect(again.data?.preview, "a second sweep finds nothing left").toMatchObject({ candidates: 0 });
+    return `${wrong}; 1 previewed, 1 corrected`;
   });
   await pair("evidence.import.withdraw", async () => {
     await setup();

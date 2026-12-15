@@ -2208,7 +2208,7 @@
         "inviteLearners": "Invite learners",
         "exportReport": "Download the report (CSV)",
         "exportReportHint": "Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
-        "unassignedLearners": "Accepted learners not in a cohort yet: {count}. Add them from a cohort above.",
+        "unassignedLearners": "Accepted learners not in a cohort yet: {count}. Add them from a cohort below.",
         "recognition": {
           "title": "Record a recognition",
           "hint": "An independent assessor's decision that the capability a person has shown answers a formal requirement. It is not a certificate, and it is never created from work evidence alone.",
@@ -2220,7 +2220,7 @@
           "kindProfession": "Profession",
           "key": "Requirement",
           "country": "Country (2 letters)",
-          "evidence": "Evidence entry IDs",
+          "evidence": "Signed-off practice entries",
           "evidenceHint": "Practice entries of this learner that someone other than the learner has signed off. Select the ones that support the decision.",
           "decision": "Decision",
           "recognised": "Recognised",
@@ -2262,7 +2262,7 @@
         "pending": "{count} invited, not yet accepted",
         "declined": "{count} declined or expired",
         "invite": "Invite students",
-        "none": "No students invited yet — start with a bounded list of real learners.",
+        "none": "No students invited yet. Invite the first ones: each accepts the invitation with their own account.",
         "statusAccepted": "connected",
         "statusPending": "invited",
         "statusDeclined": "declined",
@@ -2328,7 +2328,7 @@
         "actions": {
           "roster": {
             "label": "Worker roster & invitations",
-            "note": "Add or invite your own workers in the team section below."
+            "note": "Opens People & team: add or invite your own workers there."
           },
           "offer": {
             "label": "Offer workers",
@@ -2453,11 +2453,11 @@
         "inviteDescription": "No account is created automatically — the invited person registers or signs in themselves. Real email sending is not activated yet.",
         "operations": {
           "columnHeading": "Role and journal",
-          "setupNote": "Operational roles are not assigned yet. Work journal review will be enabled only after safe setup.",
+          "setupNote": "Operational roles are not assigned yet. Set each person's role and work journal review under “Role and journal”.",
           "nextActionLabels": {
             "assign_role": "Next: assign an operations role (setup required)",
             "await_role_enablement": "Next: role will be enabled later",
-            "enable_review": "Next: review will be enabled later (setup required)",
+            "enable_review": "Next: turn on work journal review",
             "review_entries": "Next: review work entries",
             "link_worker": "Next: link a worker"
           },
@@ -2537,8 +2537,8 @@
           }
         },
         "coordinationHeading": "Role coordination",
-        "coordinationBody": "Right now every linked person is a worker. Assigning foreman, brigadier or manager roles and coordinating teams is not enabled yet.",
-        "coordinationNextAction": "You can invite workers below. Role assignment will be added later.",
+        "coordinationBody": "Foreman, brigadier and manager roles are not enabled yet. Teams are formed on this page.",
+        "coordinationNextAction": "Invite workers below and give each one an operations role.",
         "inviteEmailLabel": "Email address",
         "inviteEmailPlaceholder": "e.g. john@example.com",
         "inviteNoteLabel": "Note to the invitee (optional)",
@@ -6996,7 +6996,7 @@
       "emptyTeam": "This project has no team yet — start the draft and bring the first people onto the field.",
       "emptyTeamCta": "Start the draft",
       "positionsTitle": "Missing positions",
-      "positionsEmpty": "Position needs are not available yet. When they are, you will see here which people are missing.",
+      "positionsEmpty": "Describe the people this project is missing as a need; agencies and subcontractors can send offers to it.",
       "openOps": "Open project management",
       "gallery": {
         "title": "Work gallery",
@@ -9201,7 +9201,8 @@
       "photos": "Photos",
       "documents": "Documents",
       "reviews": "Reviews"
-    }
+    },
+    "skillsEmptyCta": "Add skills"
   },
   "todayScreen": {
     "eyebrow": "Today",
@@ -13415,6 +13416,9 @@
     "contactEmailLabel": "Contact email (optional)",
     "noteLabel": "Note (optional)",
     "removeButton": "Remove client",
+    "removeQuestion": "Remove {name} from your client list?",
+    "removeConfirm": "Yes, remove",
+    "removeCancel": "Cancel",
     "assignLabel": "Link to client",
     "assignNone": "— no client —",
     "assignButton": "Link",
@@ -13581,7 +13585,7 @@
       "empty": "No education entries yet.",
       "notEnabled": "Not available right now.",
       "error": "Could not save. Try again.",
-      "invalid": "Invalid value.",
+      "invalid": "Enter the institution name (at least 2 characters). Years must be between 1900 and 2100, and the end year cannot be before the start year. An identical entry may already be saved.",
       "limit": "Entry limit reached.",
       "selfStated": "Entered by you.",
       "institutionPlaceholder": "e.g. Vilnius College, technical training centre",
@@ -13615,7 +13619,7 @@
       "empty": "No achievements yet.",
       "notEnabled": "Not available right now.",
       "error": "Could not save. Try again.",
-      "invalid": "Invalid value.",
+      "invalid": "Enter a title (2–160 characters). An identical entry may already be saved.",
       "limit": "Entry limit reached.",
       "selfStated": "Entered by you.",
       "declaredBadge": "Self-declared",
@@ -19416,7 +19420,9 @@
         "invitationAccepted": "Invitation accepted. Confirm the agency's connection request below with your company."
       },
       "education": {
-        "title": "Learning and programmes"
+        "title": "Learning and programmes",
+        "reviewDoor": "Practice entry review",
+        "reviewHint": "Sign off your learners' practice entries here. Entries appear once you turn on journal review for the learner in People."
       },
       "history": {
         "title": "Data import and history",

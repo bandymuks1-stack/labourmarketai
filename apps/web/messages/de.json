@@ -2208,7 +2208,7 @@
         "inviteLearners": "Lernende einladen",
         "exportReport": "Bericht herunterladen (CSV)",
         "exportReportHint": "Programme, Kohorten, Lernendenzahlen und aktuelle Nachfrage — zusammen mit den Ergebnissen Ihrer Lernenden. Unbekannte Zahlen werden als unknown geschrieben, niemals als Null.",
-        "unassignedLearners": "Angenommene Lernende, die noch keiner Kohorte angehören: {count}. Weisen Sie sie oben einer Kohorte zu.",
+        "unassignedLearners": "Angenommene Lernende, die noch keiner Kohorte angehören: {count}. Weisen Sie sie unten einer Kohorte zu.",
         "recognition": {
           "title": "Anerkennung erfassen",
           "hint": "Die Entscheidung einer unabhängigen Prüfstelle, dass die gezeigte Kompetenz einer Person eine formale Anforderung erfüllt. Das ist kein Zertifikat und entsteht nie allein aus Arbeitsnachweisen.",
@@ -2220,7 +2220,7 @@
           "kindProfession": "Beruf",
           "key": "Anforderung",
           "country": "Land (2 Buchstaben)",
-          "evidence": "IDs der Nachweiseinträge",
+          "evidence": "Bestätigte Praxiseinträge",
           "evidenceHint": "Praxiseinträge dieser lernenden Person, die jemand anderes bestätigt hat. Wählen Sie die aus, die die Entscheidung stützen.",
           "decision": "Entscheidung",
           "recognised": "Anerkannt",
@@ -2262,7 +2262,7 @@
         "pending": "{count} eingeladen, noch nicht angenommen",
         "declined": "{count} abgelehnt oder abgelaufen",
         "invite": "Studierende einladen",
-        "none": "Noch keine Studierenden eingeladen — beginnen Sie mit einer begrenzten Liste echter Lernender.",
+        "none": "Noch keine Studierenden eingeladen. Laden Sie die ersten ein: Jede Person nimmt die Einladung mit ihrem eigenen Konto an.",
         "statusAccepted": "verbunden",
         "statusPending": "eingeladen",
         "statusDeclined": "abgelehnt",
@@ -2328,7 +2328,7 @@
         "actions": {
           "roster": {
             "label": "Arbeitskräfte-Liste & Einladungen",
-            "note": "Fügen Sie Ihre eigenen Arbeitskräfte im Teambereich unten hinzu oder laden Sie sie ein."
+            "note": "Öffnet „Personen & Team“: Dort fügen Sie Ihre eigenen Arbeitskräfte hinzu oder laden sie ein."
           },
           "offer": {
             "label": "Arbeitskräfte anbieten",
@@ -2453,11 +2453,11 @@
         "inviteDescription": "Es wird kein Konto automatisch erstellt — die eingeladene Person registriert sich selbst oder meldet sich an. Echter E-Mail-Versand ist noch nicht aktiviert.",
         "operations": {
           "columnHeading": "Rolle und Journal",
-          "setupNote": "Betriebsrollen sind noch nicht zugewiesen. Die Arbeitsjournal-Prüfung wird erst nach sicherer Einrichtung aktiviert.",
+          "setupNote": "Betriebsrollen sind noch nicht zugewiesen. Rolle und Arbeitsjournal-Prüfung legen Sie bei jeder Person unter „Rolle und Journal“ fest.",
           "nextActionLabels": {
             "assign_role": "Weiter: Betriebsrolle zuweisen (Einrichtung erforderlich)",
             "await_role_enablement": "Weiter: Rolle wird später aktiviert",
-            "enable_review": "Weiter: Prüfung wird später aktiviert (Einrichtung erforderlich)",
+            "enable_review": "Weiter: Arbeitsjournal-Prüfung einschalten",
             "review_entries": "Weiter: Arbeitseinträge prüfen",
             "link_worker": "Weiter: Arbeitskraft verknüpfen"
           },
@@ -2537,8 +2537,8 @@
           }
         },
         "coordinationHeading": "Rollenkoordination",
-        "coordinationBody": "Derzeit ist jede verknüpfte Person eine Arbeitskraft. Die Zuweisung von Polier-, Brigadier- oder Manager-Rollen und die Koordination von Teams ist noch nicht aktiviert.",
-        "coordinationNextAction": "Sie können unten Arbeitskräfte einladen. Die Rollenzuweisung wird später hinzugefügt.",
+        "coordinationBody": "Polier-, Brigadier- und Manager-Rollen sind noch nicht aktiviert. Teams stellen Sie auf dieser Seite zusammen.",
+        "coordinationNextAction": "Laden Sie unten Arbeitskräfte ein und weisen Sie jeder eine Betriebsrolle zu.",
         "inviteEmailLabel": "E-Mail-Adresse",
         "inviteEmailPlaceholder": "z. B. john@example.com",
         "inviteNoteLabel": "Notiz an die eingeladene Person (optional)",
@@ -6996,7 +6996,7 @@
       "emptyTeam": "Dieses Projekt hat noch kein Team — starten Sie den Draft und holen Sie die ersten Leute aufs Feld.",
       "emptyTeamCta": "Draft starten",
       "positionsTitle": "Fehlende Positionen",
-      "positionsEmpty": "Der Positionsbedarf ist noch nicht verfügbar. Sobald er es ist, sehen Sie hier, welche Leute fehlen.",
+      "positionsEmpty": "Beschreiben Sie die Personen, die diesem Projekt fehlen, als Bedarf; Agenturen und Subunternehmer können darauf Angebote senden.",
       "openOps": "Management-Arena öffnen",
       "gallery": {
         "title": "Arbeitsgalerie",
@@ -9201,7 +9201,8 @@
       "photos": "Fotos",
       "documents": "Dokumente",
       "reviews": "Bewertungen"
-    }
+    },
+    "skillsEmptyCta": "Fähigkeiten hinzufügen"
   },
   "todayScreen": {
     "eyebrow": "Heute",
@@ -13415,6 +13416,9 @@
     "contactEmailLabel": "Kontakt-E-Mail (optional)",
     "noteLabel": "Notiz (optional)",
     "removeButton": "Kunde entfernen",
+    "removeQuestion": "{name} aus Ihrer Kundenliste entfernen?",
+    "removeConfirm": "Ja, entfernen",
+    "removeCancel": "Abbrechen",
     "assignLabel": "Mit Kunde verknüpfen",
     "assignNone": "— kein Kunde —",
     "assignButton": "Verknüpfen",
@@ -13581,7 +13585,7 @@
       "empty": "Noch keine Ausbildungseinträge.",
       "notEnabled": "Derzeit nicht verfügbar.",
       "error": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
-      "invalid": "Ungültiger Wert.",
+      "invalid": "Geben Sie den Namen der Einrichtung ein (mindestens 2 Zeichen). Jahre müssen zwischen 1900 und 2100 liegen, und das Endjahr darf nicht vor dem Startjahr liegen. Ein gleicher Eintrag ist möglicherweise schon gespeichert.",
       "limit": "Limit erreicht.",
       "selfStated": "Von Ihnen eingetragen.",
       "institutionPlaceholder": "z. B. Hochschule, Berufsbildungszentrum",
@@ -13615,7 +13619,7 @@
       "empty": "Noch keine Erfolge.",
       "notEnabled": "Derzeit nicht verfügbar.",
       "error": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
-      "invalid": "Ungültiger Wert.",
+      "invalid": "Geben Sie einen Titel ein (2–160 Zeichen). Ein gleicher Eintrag ist möglicherweise schon gespeichert.",
       "limit": "Limit erreicht.",
       "selfStated": "Von Ihnen eingetragen.",
       "declaredBadge": "Selbst angegeben",
@@ -19416,7 +19420,9 @@
         "invitationAccepted": "Einladung angenommen. Bestätigen Sie unten die Verbindungsanfrage der Agentur mit Ihrem Unternehmen."
       },
       "education": {
-        "title": "Ausbildung und Programme"
+        "title": "Ausbildung und Programme",
+        "reviewDoor": "Prüfung der Praxiseinträge",
+        "reviewHint": "Hier zeichnen Sie die Praxiseinträge Ihrer Lernenden ab. Einträge erscheinen, sobald die Journalprüfung für die lernende Person unter „Personen“ eingeschaltet ist."
       },
       "history": {
         "title": "Datenimport und Verlauf",
