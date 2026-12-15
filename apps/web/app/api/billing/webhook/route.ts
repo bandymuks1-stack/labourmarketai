@@ -35,6 +35,7 @@ import {
 } from "@/lib/billing/purchase-kind-core";
 import { authorisedOrganizationBillingEmail } from "@/lib/billing/customer-store";
 import { runSaleBackfill } from "@/lib/billing/sale-record-backfill";
+import { queueCreditNoteReview } from "@/lib/billing/sale-record-store";
 import { recordSaleFromEvent } from "@/lib/billing/sale-record-apply";
 import {
   invoiceBillingReason,
@@ -127,6 +128,21 @@ export async function POST(req: Request) {
     eventCreated: created,
     payload: summary ? { ...lean, summary } : lean,
   });
+  const creditNote = event.type === "credit_note.created" || event.type === "credit_note.updated" || event.type === "credit_note.voided";
+  if (creditNote) {
+    // Capture adjustments independently of the invoice recovery window, even
+    // when an older handler had already acknowledged this event as ignored.
+    if (recorded === "needs-migration" || recorded === "error") {
+      return NextResponse.json({ ok: false, reason: "credit_note_review_not_stored" }, { status: 503 });
+    }
+    try {
+      await queueCreditNoteReview(event);
+    } catch {
+      return NextResponse.json({ ok: false, reason: "credit_note_review_not_stored" }, { status: 500 });
+    }
+    if (recorded !== "duplicate-processed") await markWebhookProcessed(event.id);
+    return NextResponse.json({ ok: true, received: true, processed: true, recordOnly: true });
+  }
   if (recorded === "duplicate-processed") {
     return NextResponse.json({ ok: true, received: true, duplicate: true });
   }
