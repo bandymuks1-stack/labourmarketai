@@ -1058,3 +1058,16 @@ describe("PR #4014 round 8", () => {
     expect(panel).not.toMatch(/needsOrg \? chosenOrganizationId/);
   });
 });
+
+describe("the company home's roles link (P1 after PR #4077)", () => {
+  it("names the organization the home rendered, and is hidden when that organization is unknown", () => {
+    expect(workspaceLinkHref("/dashboard/company/settings#company-capabilities", ORG)).toBe(
+      `/dashboard/company/settings?org=${ORG}#company-capabilities`,
+    );
+    const section = code(join(WEB, "components/app/company-home-field-section.tsx"));
+    expect(section).toContain('workspaceLinkHref("/dashboard/company/settings#company-capabilities", capabilityOrgId)');
+    expect(section).toMatch(/\{capabilityOrgId \? \(\s*<Link/);
+    expect(section).not.toContain('href={"/dashboard/company/settings');
+    expect(code(join(WEB, "app/[locale]/dashboard/company/page.tsx"))).toContain("capabilityOrgId={capabilityOrgId}");
+  });
+});
