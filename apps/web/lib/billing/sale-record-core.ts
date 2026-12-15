@@ -114,13 +114,38 @@ function euVatFrom(list: unknown): string | null {
   return null;
 }
 
+export function invoiceSaleReviewReason(o: Record<string, unknown>) {
+  if (o.status != null && o.status !== "paid") return null;
+  for (const amount of [o.pre_payment_credit_notes_amount, o.post_payment_credit_notes_amount]) {
+    if (amount != null && amount !== 0) return "credit_note";
+  }
+  const start = num(o.starting_balance);
+  if (start !== null && start > 0) return "prior_customer_balance";
+  const gross = num(o.total);
+  if (gross !== null && gross < 0) return "negative_invoice";
+  if (gross === null || gross <= 0 || o.amount_paid !== 0) return null;
+  const end = num(o.ending_balance);
+  // A carry-forward or a payment below Stripe's minimum can also appear paid.
+  // Only an actual decrease of existing credit proves settlement without cash.
+  if (o.status === "paid" && o.amount_due === 0 && o.amount_remaining === 0 &&
+      start !== null && Number.isSafeInteger(start) && start <= -gross &&
+      end !== null && Number.isSafeInteger(end) && end - start === gross) return null;
+  return "unverified_settlement";
+}
+
 /** A paid invoice (subscription payment). Null when it is not a paid, priced invoice. */
 export function saleFactsFromInvoice(o: Record<string, unknown> | null | undefined): SaleFacts | null {
   if (!o) return null;
   const id = str(o.id);
-  const gross = num(o.amount_paid);
+  // Stripe's finalized total is the sale value, including VAT and discounts.
+  // Cash collected can differ when a customer balance settles the invoice.
+  const gross = num(o.total);
+  const cash = num(o.amount_paid);
   const currency = str(o.currency)?.toLowerCase() ?? null;
-  if (!id || gross === null || gross <= 0 || !currency) return null;
+  if (!id || !currency || (o.status != null && o.status !== "paid") || invoiceSaleReviewReason(o)) return null;
+  if (gross === null || !Number.isSafeInteger(gross)) throw new Error("invoice_sale_total_missing_or_invalid");
+  if (gross <= 0) return null;
+  if (cash === null || !Number.isSafeInteger(cash) || cash < 0) throw new Error("invoice_cash_amount_missing_or_invalid");
   // VAT: post-Basil `total_taxes[].amount`, legacy `tax` / `total_tax_amounts[].amount`.
   let vat = 0;
   const totalTaxes = Array.isArray(o.total_taxes) ? o.total_taxes : Array.isArray(o.total_tax_amounts) ? o.total_tax_amounts : null;
