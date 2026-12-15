@@ -2083,7 +2083,15 @@
     "supplyNote": "Det här är personer som du har sagt till marknaden att du HAR, inte personer du har efterfrågat. När det är skickat ser arbetsgivare typ av arbete, land, antal personer och tid, men inte ert namn, så de kan inte kontakta er där. Öppna förfrågningstavlan för att erbjuda er organisation till en konkret förfrågan.",
     "supplyBoardDoor": "Förfrågningar som ni kan lämna erbjudande på",
     "capacityNeeded": "{count} behövs",
-    "capacityInterested": "{count} intresserade"
+    "capacityInterested": "{count} intresserade",
+    "progress": {
+      "label": "Förlopp för den här förfrågan",
+      "reviewing": "Granskas: {count}",
+      "awaiting": "Bokningsförslag väntar på svar: {count}",
+      "agreed": "Har godkänt datumen: {count} — tilldela till ett projekt",
+      "declined": "Avböjt: {count} — se andra kandidater",
+      "unreadable": "Förloppet för granskning och bokningar på dina förfrågningar kunde inte läsas just nu."
+    }
   },
   "journey": {
     "eyebrow": "Så fungerar det",

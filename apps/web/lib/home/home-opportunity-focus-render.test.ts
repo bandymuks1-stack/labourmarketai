@@ -64,6 +64,13 @@ function scoped(loc: string, ns: string) {
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/components/app/verify-email-prompt", () => ({ VerifyEmailPrompt: () => null }));
+// The canonical interest control renders for real; only its server actions
+// (the write itself, guard-pinned elsewhere) are stood in for.
+vi.mock("@/lib/opportunities/interest-actions", () => ({
+  expressInterestAction: vi.fn(),
+  withdrawInterestAction: vi.fn(),
+}));
+vi.mock("@/lib/opportunities/contact-employer", () => ({ contactEmployerAction: vi.fn() }));
 vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async (ns: string) => scoped(state.locale, ns)),
 }));
@@ -300,5 +307,71 @@ describe("the next missing skill says where the person can learn it", () => {
         if (loc !== "en") expect(v, `${loc} ${key} must be translated`).not.toBe(lookup("en", `homeRegions.outside.${key}`));
       }
     }
+  });
+});
+
+/**
+ * ONE TAP FROM THE HOME (person lane, 2026-12-14): a named platform match
+ * carries the SAME canonical `WorkerInterestButton` the board renders, with
+ * the copy the reader resolved (`opportunities.interest.*`) and the person's
+ * real status. External ads never get it; without the interest store the row
+ * stays a plain link.
+ */
+describe("a named match can be answered in one tap from the home", () => {
+  const bag = (loc: string) => {
+    const t = scoped(loc, "opportunities.interest");
+    return {
+      express: t("express"),
+      sent: t("sent"),
+      reviewed: t("reviewed"),
+      contacted: t("contacted"),
+      withdraw: t("withdraw"),
+      internalNote: t("internalNote"),
+      identityConsent: t("identityConsent"),
+      error: t("error"),
+      contactedLink: t("contactedLink"),
+      contactEmployer: t("contactEmployer"),
+      contactError: t("contactError"),
+    };
+  };
+  const withInterest = (loc: string, statuses: (string | null)[]) => {
+    const view = {
+      ...VIEW,
+      interestLabels: bag(loc),
+      matches: VIEW.matches.map((m, i) => ({ ...m, interestStatus: statuses[i] ?? null })),
+    } as unknown as ReadyView;
+    return deriveOutside(deriveTodayOpportunity(view), deriveOpportunityFocus(view));
+  };
+
+  for (const locale of activeLocales) {
+    it(`${locale}: each named match offers the canonical interest control, with no missing message`, async () => {
+      state.locale = locale;
+      const out = html(await HomeOutsideView({ outside: withInterest(locale, [null, "interested"]), locale }));
+      expect(out, locale).not.toContain("MISSING:");
+      // Two named matches → two controls; the external ad gets none.
+      expect(out.match(/data-testid="home-opportunity-interest"/g)).toHaveLength(2);
+      expect(out).toContain('data-testid="interest-11111111-1111-4111-8111-111111111111"');
+      expect(out).toContain('data-testid="interest-22222222-2222-4222-8222-222222222222"');
+      // The first is not answered yet: one tap to express interest.
+      expect(out).toContain('data-testid="interest-express"');
+      // The second was already sent: shown as sent, with withdraw and the thread door.
+      expect(out).toContain('data-testid="interest-sent"');
+      expect(out).toContain('data-testid="interest-withdraw"');
+      // The honest scope lines travel with the control.
+      expect(out).toContain('data-testid="interest-identity-consent"');
+      // No gold: the home's one primary action stays the work card's.
+      expect(out).not.toContain("bg-gradient-cta");
+    });
+  }
+
+  it("without the interest store the named rows stay links and no control is drawn", async () => {
+    const out = html(await HomeOutsideView({ outside: region(), locale: "en" }));
+    expect(out).toContain('data-testid="home-opportunity-row-match"');
+    expect(out).not.toContain('data-testid="home-opportunity-interest"');
+  });
+
+  it("without a locale no control is drawn (its action needs the person's language)", async () => {
+    const out = html(await HomeOutsideView({ outside: withInterest("en", [null, null]) }));
+    expect(out).not.toContain('data-testid="home-opportunity-interest"');
   });
 });

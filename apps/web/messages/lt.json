@@ -2083,7 +2083,15 @@
     "supplyNote": "Čia žmonės, kuriuos rinkai nurodėte TURINTYS, o ne tie, kurių ieškote. Išsiuntus darbdaviai mato darbo rūšį, šalį, žmonių skaičių ir laiką, bet ne jūsų pavadinimą, todėl ten su jumis susisiekti negali. Norėdami pasiūlyti savo organizaciją konkrečiai užklausai, atverkite užklausų lentą.",
     "supplyBoardDoor": "Užklausos, kurioms galite pasiūlyti savo organizaciją",
     "capacityNeeded": "Reikia {count}",
-    "capacityInterested": "{count} pareiškė norą"
+    "capacityInterested": "{count} pareiškė norą",
+    "progress": {
+      "label": "Užklausos eiga",
+      "reviewing": "Peržiūrimi: {count}",
+      "awaiting": "Pasiūlymai laukia atsakymo: {count}",
+      "agreed": "Sutiko su datomis: {count} — priskirti projektui",
+      "declined": "Atsisakė: {count} — žiūrėti kitus kandidatus",
+      "unreadable": "Šiuo metu nepavyko nuskaityti užklausų peržiūros ir pasiūlymų eigos."
+    }
   },
   "journey": {
     "eyebrow": "Kaip tai veikia",

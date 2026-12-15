@@ -28,7 +28,15 @@
     "supplyNote": "Šie ir cilvēki, kurus jūs tirgum norādījāt kā PIEEJAMUS, nevis tie, kurus meklējat. Pēc nosūtīšanas darba devēji redz darba veidu, valsti, cilvēku skaitu un laiku, bet ne jūsu nosaukumu, tāpēc tur ar jums sazināties nevar. Lai piedāvātu savu organizāciju konkrētai vajadzībai, atveriet vajadzību sarakstu.",
     "supplyBoardDoor": "Atvērtās vajadzības, kurām varat pieteikties",
     "capacityNeeded": "Nepieciešami {count}",
-    "capacityInterested": "{count} ieinteresēti"
+    "capacityInterested": "{count} ieinteresēti",
+    "progress": {
+      "label": "Šī pieprasījuma virzība",
+      "reviewing": "Izskatīšanā: {count}",
+      "awaiting": "Rezervācijas piedāvājumi gaida atbildi: {count}",
+      "agreed": "Piekrita datumiem: {count} — piešķirt projektam",
+      "declined": "Atteicās: {count} — skatīt citus kandidātus",
+      "unreadable": "Jūsu pieprasījumu izskatīšanas un rezervāciju virzību pašlaik neizdevās nolasīt."
+    }
   },
   "journey": {
     "eyebrow": "Kā tas darbojas",
