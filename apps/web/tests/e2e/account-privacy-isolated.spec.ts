@@ -220,7 +220,9 @@ test("L2-6. deletion: request, confirm, admin queue, waiting period, scheduled e
   await page.reload();
   await expect(step).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("privacy-deletion-confirm-final").click();
-  await expect(page.getByTestId("privacy-deletion-confirmed").or(page.getByTestId("privacy-deletion-status")).first()).toBeVisible({
+  // The status box is already there BEFORE this click (the request is filed), so it proves nothing:
+  // reloading on it cut off the confirmation still being sent. Only these two exist after it is stored.
+  await expect(page.getByTestId("privacy-deletion-confirmed").or(page.getByTestId("privacy-deletion-scheduled")).first()).toBeVisible({
     timeout: 30_000,
   });
   await page.reload();
