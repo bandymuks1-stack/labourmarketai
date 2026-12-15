@@ -1,8 +1,10 @@
 import type {
+  InterestLabelBag,
   OpportunitiesResultExternalRow,
   OpportunitiesResultMatch,
   OpportunitiesResultView,
 } from "@/lib/marketplace/worker-opportunities-contract";
+import type { InterestStatus } from "@/lib/opportunities/interest-snapshot";
 import { deriveFitBand, type FitBand } from "@/lib/opportunities/fit-band";
 
 import type { SkillLearning } from "./skill-learning";
@@ -73,6 +75,10 @@ export type FocusRow =
       readonly need: number;
       readonly isNew: boolean;
       readonly href: string;
+      /** The person's OWN interest on this need, straight from the reader's
+       *  row (`interestStatus`), never guessed: it seeds the canonical
+       *  `WorkerInterestButton` so a sent interest shows as sent. */
+      readonly interestStatus: InterestStatus | null;
     }
   | {
       readonly kind: "external";
@@ -108,6 +114,15 @@ export type OpportunityFocus = {
   /** The person's own skills the matched needs ask for, most-asked first. */
   readonly strengths: readonly string[];
   readonly unlock: UnlockStep | null;
+  /**
+   * ONE TAP FROM THE HOME (person lane, 2026-12-14): the copy of the
+   * canonical express-interest control, exactly as the reader resolved it for
+   * the same rows (`view.interestLabels`, `lib/opportunities/interest-labels.ts`).
+   * `null` = the interest store is not available, so a named match stays a
+   * link and no button that cannot write is drawn. External ads never carry
+   * it: their only route is the board and the publisher's own advertisement.
+   */
+  readonly interest: InterestLabelBag | null;
 };
 
 /** Count slugs over rows, keeping first-appearance order for ties. */
@@ -139,6 +154,7 @@ function matchRow(m: OpportunitiesResultMatch): FocusRow {
     need: m.basis.needTotal,
     isNew: m.isNew,
     href: opportunityBoardHref(m.requestId),
+    interestStatus: m.interestStatus ?? null,
   };
 }
 
@@ -185,5 +201,7 @@ export function deriveOpportunityFocus(view: OpportunitiesResultView | null): Op
     : null;
 
   if (rows.length === 0 && strengths.length === 0 && !unlock) return null;
-  return { rows, strengths, unlock };
+  // The button is offered only when a named row can carry it.
+  const interest = rows.some((r) => r.kind === "match") ? (view.interestLabels ?? null) : null;
+  return { rows, strengths, unlock, interest };
 }

@@ -189,3 +189,42 @@ describe("the region carries the names only beside its band reading", () => {
     expect(deriveOutside({ kind: "unknown" }, focus)).toEqual({ kind: "unknown" });
   });
 });
+
+describe("one tap from the home — the canonical interest control's inputs", () => {
+  const LABELS = {
+    express: "I'm interested",
+    sent: "Interest sent",
+    reviewed: "Reviewed",
+    contacted: "Contacted",
+    withdraw: "Withdraw",
+    internalNote: "Internal signal only",
+    identityConsent: "The employer sees your name",
+    error: "Could not save",
+    contactedLink: "Open messages",
+    contactEmployer: "Write to the employer",
+    contactError: "Could not open",
+  };
+
+  it("a named match carries the person's OWN interest status from the reader, never guessed", () => {
+    const focus = deriveOpportunityFocus(
+      ready({
+        interestLabels: LABELS,
+        matches: [match("r1", { interestStatus: "interested" }), match("r2")],
+      }),
+    );
+    const rows = focus?.rows ?? [];
+    expect(rows.map((r) => (r.kind === "match" ? r.interestStatus : "x"))).toEqual(["interested", null]);
+    expect(focus?.interest).toBe(LABELS);
+  });
+
+  it("no interest store (labels null) → no button input; the row stays a link", () => {
+    const focus = deriveOpportunityFocus(ready({ matches: [match("r1")] }));
+    expect(focus?.interest).toBeNull();
+  });
+
+  it("only external ads named → no button input (an ad's route is the board and its publisher)", () => {
+    const focus = deriveOpportunityFocus(ready({ interestLabels: LABELS, external: [external("x1")] }));
+    expect(focus?.rows.every((r) => r.kind === "external")).toBe(true);
+    expect(focus?.interest).toBeNull();
+  });
+});

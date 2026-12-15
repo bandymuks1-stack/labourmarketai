@@ -28,7 +28,15 @@
     "supplyNote": "Šie ir cilvēki, kurus jūs tirgum norādījāt kā PIEEJAMUS, nevis tie, kurus meklējat. Pēc nosūtīšanas darba devēji redz darba veidu, valsti, cilvēku skaitu un laiku, bet ne jūsu nosaukumu, tāpēc tur ar jums sazināties nevar. Lai piedāvātu savu organizāciju konkrētai vajadzībai, atveriet vajadzību sarakstu.",
     "supplyBoardDoor": "Atvērtās vajadzības, kurām varat pieteikties",
     "capacityNeeded": "Nepieciešami {count}",
-    "capacityInterested": "{count} ieinteresēti"
+    "capacityInterested": "{count} ieinteresēti",
+    "progress": {
+      "label": "Šī pieprasījuma virzība",
+      "reviewing": "Izskatīšanā: {count}",
+      "awaiting": "Rezervācijas piedāvājumi gaida atbildi: {count}",
+      "agreed": "Piekrita datumiem: {count} — piešķirt projektam",
+      "declined": "Atteicās: {count} — skatīt citus kandidātus",
+      "unreadable": "Jūsu pieprasījumu izskatīšanas un rezervāciju virzību pašlaik neizdevās nolasīt."
+    }
   },
   "journey": {
     "eyebrow": "Kā tas darbojas",
@@ -399,6 +407,7 @@
         "event_weekly_digest": "Jūsu nedēļas darba un iespēju kopsavilkums ir gatavs",
         "event_saved_search_match": "Saglabātajā meklējumā ir jauni rezultāti",
         "event_job_alert": "Parādījies jauns darbs, kas atbilst jūsu kritērijiem",
+        "event_invitation_accepted": "Kāds pieņēma jūsu ielūgumu",
         "event_message_received": "Jums ir jauna ziņa",
         "event_journal_review_decided": "Jūsu darba žurnāla ieraksts ir pārskatīts",
         "event_journal_review_decided_approved": "Jūsu darba žurnāla ieraksts ir apstiprināts",
@@ -1932,7 +1941,8 @@
       "emptyCapabilities": "No skills on record yet. Skills you add — and the work that shows them — appear here.",
       "emptyExperience": "No work history yet. Your journal and the records of organisations you worked for build this.",
       "untitled": "Work without a name in the source"
-    }
+    },
+    "skillsEmptyCta": "Pievienot prasmes"
   },
   "todayScreen": {
     "eyebrow": "[EN] Today",
@@ -2169,7 +2179,7 @@
       "emptyTeam": "[EN] This project has no team yet — start the draft and bring the first people onto the field.",
       "emptyTeamCta": "[EN] Start the draft",
       "positionsTitle": "[EN] Missing positions",
-      "positionsEmpty": "[EN] Position needs are not available yet. When they are, you will see here which people are missing.",
+      "positionsEmpty": "[EN] Describe the people this project is missing as a need; agencies and subcontractors can send offers to it.",
       "openOps": "[EN] Open the management arena",
       "history": {
         "title": "Iepriekšējais darbs šajā projektā",
@@ -2690,6 +2700,18 @@
     "open": "Atvērt Waze"
   },
   "accountBilling": {
+    "manage": {
+      "personalOpen": "Personīgo pirkumu maksājumu veidi un rēķini"
+    },
+    "cancelOwn": {
+      "open": "Atcelt abonementu {plan}",
+      "confirm": "Apstiprināt atcelšanu",
+      "keep": "Paturēt",
+      "working": "Atceļ…",
+      "done": "Atcelts. Abonements beigsies apmaksātā perioda beigās.",
+      "error": "Neizdevās atcelt. Mēģiniet pēc dažām minūtēm.",
+      "hint": "Šo abonementu sākāt jūs. Tas darbojas līdz apmaksātā perioda beigām."
+    },
     "ordersClosed": "Jauni maksas pasūtījumi un plāna maiņa vēl nav atvērta: maksas pakalpojumu noteikumi vēl nav publicēti. Nekas netiek iekasēts.",
     "invoices": {
       "title": "Rēķini",
@@ -4853,6 +4875,24 @@
       "engagementsEndedStillVisible": "Piezīme: šis uzņēmums joprojām redz jūsu profilu, kamēr esat norīkots tā projektā. Šī piekļuve beigsies, kad norīkojums beigsies.",
       "engagementsAlreadyEnded": "Šīs darba attiecības jau bija beigtas. Nekas netika mainīts.",
       "engagementsAlreadyEndedAt": "Šīs darba attiecības jau bija beigtas {date}. Nekas netika mainīts."
+    },
+    "leave": {
+      "intro": "Pēc Jūsu ziņas sagatavoju atvaļinājuma pieprasījumu. Lūdzu, pārbaudiet to zemāk, ja vajag, mainiet un nosūtiet.",
+      "title": "Atvaļinājuma pieprasījums, sagatavots pēc Jūsu ziņas",
+      "understood": "Aizpildīts pēc tā, ko uzrakstījāt. Nekas netiek nosūtīts, kamēr neapstiprināsiet.",
+      "datesMissing": "No ziņas neizdevās nolasīt dienas. Lūdzu, izvēlieties tās zemāk.",
+      "days": "{count, plural, zero {# kalendāro dienu} one {# kalendārā diena} other {# kalendārās dienas}}",
+      "overlap": "Dažām no šīm dienām Jums jau ir iesniegts vai apstiprināts pieprasījums: {dates}.",
+      "check": "Pārbaudīt pieprasījumu",
+      "later": "Ne tagad",
+      "confirmTitle": "Nosūtīt šo pieprasījumu?",
+      "confirmLine": "{type} no {start} līdz {end}",
+      "confirmNote": "Jūsu vadītājs saņems paziņojumu un pieņems lēmumu. Līdz tam pieprasījums paliek iesniegts.",
+      "send": "Nosūtīt pieprasījumu",
+      "change": "Mainīt",
+      "sent": "Nosūtīts: {type}, {start} – {end}. Pieprasījums gaida vadītāja lēmumu.",
+      "sentUnverified": "Pieprasījums ir nosūtīts, bet to vēl neizdevās nolasīt. Lūdzu, pārbaudiet atvaļinājumu lapā.",
+      "open": "Atvērt atvaļinājumus un prombūtni"
     }
   },
   "landing": {

@@ -45,6 +45,7 @@ import {
 } from "@/lib/projects/location";
 import { ConfirmPulse } from "@/components/app/arena/confirm-pulse";
 import { MessageButton } from "@/components/app/message-button";
+import { NeedDoorLink } from "@/components/app/need-door-link";
 import { CountUp } from "@/components/app/today/count-up";
 import { ProjectWorkGallery } from "@/components/app/project-work-gallery";
 import { CounterpartyLinkPanel } from "@/components/app/counterparty-link-panel";
@@ -778,7 +779,10 @@ export default async function ProjectStadiumPage({
       {/* ── Register documents linked to this project (read-only, RLS-scoped) ── */}
       <ProjectLinkedDocuments projectId={id} />
 
-      {/* ── Missing positions: the needs model does not exist yet — say so ── */}
+      {/* ── Missing positions: needs are not bound to a project row, so the
+            people a project lacks are described as a need through THE need
+            door (ux-company 2026-12-13: it used to say "not available yet"
+            while the Needs door already takes needs and receives offers). ── */}
       <section className="flex flex-col gap-2" data-testid="stadium-positions-note">
         <h2 className="font-mono text-meta uppercase tracking-label text-text-muted">
           {t("positionsTitle")}
@@ -786,6 +790,12 @@ export default async function ProjectStadiumPage({
         <p className="rounded-md border border-dashed border-ink-500 px-3 py-2 text-xs leading-relaxed text-text-muted">
           {t("positionsEmpty")}
         </p>
+        <NeedDoorLink
+          surface="project_positions"
+          forceNeedAudience
+          testId="stadium-positions-need-door"
+          className="inline-flex min-h-11 w-fit items-center gap-2 rounded-md border border-brand-blue/40 px-4 py-2.5 text-sm font-medium text-brand-blue transition-colors duration-fast hover:bg-brand-blue/10"
+        />
       </section>
     </div>
   );

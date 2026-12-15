@@ -53,6 +53,14 @@ export async function readDemandReadbackLabels() {
     statusOther: tReadback("statusOther"),
     capacityNeeded: (count: number) => tReadback("capacityNeeded", { count }),
     capacityInterested: (count: number) => tReadback("capacityInterested", { count }),
+    progress: {
+      label: tReadback("progress.label"),
+      reviewing: (count: number) => tReadback("progress.reviewing", { count }),
+      awaiting: (count: number) => tReadback("progress.awaiting", { count }),
+      agreed: (count: number) => tReadback("progress.agreed", { count }),
+      declined: (count: number) => tReadback("progress.declined", { count }),
+      unreadable: tReadback("progress.unreadable"),
+    },
     detailsLabel: tReadback("detailsLabel"),
     fields: {
       description: tReadback("fields.description"),
@@ -146,6 +154,10 @@ export async function readAgencyClientsLabels() {
     noteLabel: tAgencyClients("noteLabel"),
     addButton: tAgencyClients("addButton"),
     removeButton: tAgencyClients("removeButton"),
+    // `{name}` left for the row to fill (client component: labels are strings).
+    removeQuestion: tAgencyClients("removeQuestion", { name: "{name}" }),
+    removeConfirm: tAgencyClients("removeConfirm"),
+    removeCancel: tAgencyClients("removeCancel"),
     assignLabel: tAgencyClients("assignLabel"),
     assignNone: tAgencyClients("assignNone"),
     assignButton: tAgencyClients("assignButton"),

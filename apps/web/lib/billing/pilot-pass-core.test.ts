@@ -132,7 +132,10 @@ describe("source pins", () => {
       const src = read(...f.split("/"));
       expect(src, f).not.toContain("createOneTimeCheckoutSession");
       expect(src, f).not.toContain("OneTimeCheckoutInput");
-      expect(src, f).not.toContain('mode: "payment"');
+      // OI-197 (owner 2026-12-09): ONE payment-mode branch exists again in the
+      // adapter, for catalogue one-time PERSON add-ons only (checkoutModeFor);
+      // the pass method and input type above stay gone.
+      expect((src.match(/mode: "payment"/g) ?? []).length, f).toBe(f === "providers/stripe-test.ts" ? 1 : 0);
     }
   });
   it("the route answers 410 offer_ended and reads no request, user, database or provider", () => {

@@ -15,7 +15,7 @@ import {
 } from "@/lib/company/team-offer-actions";
 import type { TeamOfferRefusal } from "@/lib/market/team-offer-model";
 import { openTeamOfferConversationAction } from "@/lib/company/team-offer-conversation";
-import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
+import { DisplayedWorkspaceField, useDisplayedWorkspaceId } from "@/components/app/workspace/displayed-workspace-field";
 import { TeamOfferTerms } from "@/components/app/team-offer-terms";
 import { OfferProgressPanel } from "@/components/app/offer-progress-panel";
 import { OfferCandidatesPanel } from "@/components/app/offer-candidates-panel";
@@ -66,6 +66,13 @@ export function TeamDemandOfferForm({
   const [note, setNote] = useState("");
   const [terms, setTerms] = useState({ capacity: "", rateText: "", startDate: "", scopeText: "" });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // THE ORGANIZATION THIS FORM ACTS FOR (PR #4077). An organization offering
+  // itself was rendered for `teamId` — the page's own read — so that id is
+  // the workspace the offer is checked against; a brigade's form carries the
+  // workspace the shell displays. The action refuses a stale screen (a switch
+  // made in another tab) before anything is sent.
+  const shellWorkspaceId = useDisplayedWorkspaceId();
+  const expectedWorkspaceId = kind === "organization" ? teamId : shellWorkspaceId;
 
   function load() {
     if (data) return;
@@ -101,7 +108,7 @@ export function TeamDemandOfferForm({
     if (!requestId) return;
     setMsg(null);
     startTransition(async () => {
-      const r = await offerTeamToDemandAction({ teamId, requestId, note, terms });
+      const r = await offerTeamToDemandAction({ teamId, requestId, note, terms, kind, expectedWorkspaceId });
       if (r.status === "ok") {
         setMsg({ ok: true, text: t(`outcome.${r.outcome}`) });
         setRequestId("");

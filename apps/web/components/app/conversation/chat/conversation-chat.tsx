@@ -203,6 +203,9 @@ import { DiscoverabilityConsent } from "@/components/app/discoverability-consent
 import { loadEmployerVisibilityForChat } from "@/lib/conversation/employer-visibility-chat";
 import { EMPLOYER_VISIBILITY_HREF } from "@/lib/privacy/employer-visibility";
 import { WorkerInvitationAction } from "@/components/app/conversation/worker-invitation-action";
+import { LeaveRequestAction } from "@/components/app/conversation/leave-request-action";
+import { readLeaveStatement } from "@/lib/conversation/leave-statement";
+import { loadLeaveChatContextAction } from "@/lib/conversation/leave-request-chat";
 import { showsStaffReviewNotice } from "@/lib/operations/auto-review-model";
 import { loadCriteriaSummaryForChat, loadWorkCardPrefillForChat } from "@/lib/conversation/criteria-summary";
 import { loadProfileSummaryForChat } from "@/lib/conversation/profile-summary";
@@ -1123,6 +1126,8 @@ export function ConversationChat({
   const tRelationships = useTranslations("relationshipTypes");
   const tInvitePage = useTranslations("network.invitePage");
   const tMarket = useTranslations("marketplace");
+  /** The leave request the conversation prepares from a sentence. */
+  const tLeave = useTranslations("conversation.leave");
   /** The AI's hand on World State, published by the bridge inside the provider. */
   const worldRef = useRef<AiWorldStateHandle | null>(null);
   const auth = useAuthOptional();
@@ -3604,6 +3609,51 @@ export function ConversationChat({
         });
     },
     [assistant, locale, tOfferTerms, labels.chipOfferDecline, labels.teamOfferAgreed, labels.teamOfferDeclined, labels.offerDecisionFailed, labels.chipTeamOfferThread, labels.chipCandidates, expectedWorkspaceId, answeredStaleContext],
+  );
+
+  /**
+   * LEAVE IN A SENTENCE (#4040: the platform prepares, the person confirms).
+   * "Noriu atostogų gruodžio 22–24" used to get only the route hint to the
+   * requests area, where leave is not filed (the requests engine keeps leave
+   * out of its vocabulary). Now, when the sentence names an absence and the
+   * person has a worker record, the chat prepares the request on the leave
+   * card with what the sentence said — kind, days, half day — for the person
+   * to check, change and send. The send is the leave page's own write
+   * (`requestAbsenceAction`, via `sendLeaveFromChatAction`); nothing is sent
+   * from here. Anything else — no absence word, no worker record, the leave
+   * store not answering — keeps the reply it always had: the route hint and
+   * the requests-area chip (pinned by the owner's examples). Returns whether
+   * it took the sentence.
+   */
+  const startLeaveRequest = useCallback(
+    (sentence: string): boolean => {
+      const draft = readLeaveStatement(sentence, todayIso());
+      if (!draft) return false;
+      const routeHint = () =>
+        assistant(labels.adminRouteHint, [
+          { id: "link:/dashboard/network?area=requests", label: labels.adminRequestsChip },
+        ]);
+      setTyping(true);
+      loadLeaveChatContextAction()
+        .then((ctx) => {
+          setTyping(false);
+          if (ctx.kind !== "ok") {
+            routeHint();
+            return;
+          }
+          assistant(tLeave("intro"), [
+            { id: "link:/dashboard/absences", label: labels.absencesChip },
+            { id: "link:/dashboard/network?area=requests", label: labels.adminRequestsChip },
+          ]);
+          pushEmbed(<LeaveRequestAction draft={draft} rows={ctx.rows} />);
+        })
+        .catch(() => {
+          setTyping(false);
+          routeHint();
+        });
+      return true;
+    },
+    [assistant, pushEmbed, tLeave, labels.adminRouteHint, labels.adminRequestsChip, labels.absencesChip],
   );
 
   /**
@@ -7964,13 +8014,15 @@ export function ConversationChat({
           ]),
         // "Noriu pateikti atostogų prašymą" — the filing half of the same
         // engine (leave, trip, expense), same routing rule.
-        adminRequests: () =>
+        adminRequests: () => {
+          if (startLeaveRequest(text)) return;
           assistant(labels.adminRouteHint, [
             {
               id: "link:/dashboard/network?area=requests",
               label: labels.adminRequestsChip,
             },
-          ]),
+          ]);
+        },
         // "Parodyk mano tabelį" — the timesheet documents live under the
         // planning page's dedicated timesheets view.
         timesheets: () =>
@@ -8391,7 +8443,7 @@ export function ConversationChat({
           askToClarify(t("answerFailed"));
         });
     },
-    [presentCrossSpace, noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startWhatChanged, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, withTyping, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, workspaceChips, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization, answerNeedsOrganization, answerPersonalOnly],
+    [startLeaveRequest, presentCrossSpace, noteUsage, sentencePinLabel, startCreateProject, startClientOffers, startAddDocument, startInvitations, startAcceptOffer, router, startEvidencePhotos, startWhatChanged, startEmployerVisibility, startCreateTask, startWhoAvailable, startStageStatus, startMoveWorker, user, withTyping, handleChip, assistant, labels, starterChips, runWorkflow, startEducationInvite, runEducationProgrammes, startWorkLog, startProfileSummary, startCompanyNextStep, startCriteria, startAgenda, startPlayerCard, startCvState, startCapabilities, handleReference, handleQuestion, handleFileIntent, startMessages, startExperiences, startEngagements, startSwitchContext, startFindPartners, startOpenConversation, startProjects, startEmployerCandidates, openForm, identity, t, tProfessions, demandPrefill, renderValueStatement, fallbackText, roleContextNow, canActAsEmployer, workspaceChips, startAgencyInvite, runAgencyRead, locale, askToClarify, startRenameOrganization, answerNeedsOrganization, answerPersonalOnly],
   );
 
   /**

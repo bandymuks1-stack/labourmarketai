@@ -155,6 +155,76 @@ export async function openCheckoutOperation(input: {
   return { kind: "error", reason: "contention" };
 }
 
+export type OpenPersonAddOnOperationResult =
+  | OpenOperationResult
+  /** Another overlapping add-on (or the other interval) has an open session,
+   *  or this key's open session is of the other mode / another price. */
+  | { kind: "conflict"; planKey: string }
+  /** A live purchase of this add-on or an overlapping one already exists. */
+  | { kind: "subscription-exists"; planKey: string }
+  /** The person's own open operation is past its local window but NOT
+   *  released (its session may still be paid; the webhook can be late): the
+   *  caller asks Stripe, closes it only on Stripe's "expired", and opens again. */
+  | { kind: "held-expired"; operation: CheckoutOperation };
+
+/**
+ * Review of #4053 — a PERSON's add-on checkout operation, opened ATOMICALLY
+ * (open_person_addon_checkout_operation_v1, 20261214120000). Under one lock per
+ * person, the database refuses while a live purchase of the add-on or an
+ * overlapping one exists (it may have completed after the caller's admission
+ * read), refuses while an overlapping operation (a bundle and its part, the
+ * month and the year of one add-on) is open, reuses the person's own open
+ * operation of the same key ONLY in the same mode and for the same price, and
+ * otherwise inserts. Two concurrent requests can therefore never both open a
+ * payable session. Fails CLOSED: a store error or an absent function opens
+ * nothing (the person checkout needs the 20261209210000 schema anyway).
+ */
+export async function openPersonAddOnCheckoutOperation(input: {
+  ownerId: string;
+  planKey: string;
+  /** Operation keys that must not be open at the same time (overlaps + the other interval). */
+  conflictingPlanKeys: readonly string[];
+  /** Ledger plan keys (add-on slugs) whose LIVE purchase refuses this one. */
+  productKeys: readonly string[];
+  priceId: string;
+  testMode: boolean;
+  source?: string;
+  now?: Date;
+}): Promise<OpenPersonAddOnOperationResult> {
+  const scope: BillingScope = { type: "profile", id: input.ownerId };
+  const id = randomUUID();
+  const window = checkoutWindow(input.now ?? new Date());
+  const { data, error } = await admin().rpc("open_person_addon_checkout_operation_v1", {
+    p_owner_id: input.ownerId,
+    p_plan_key: input.planKey,
+    p_conflicting_keys: [...input.conflictingPlanKeys],
+    p_product_keys: [...input.productKeys],
+    p_price_id: input.priceId,
+    p_test_mode: input.testMode,
+    p_source: input.source ?? "web",
+    p_operation_id: id,
+    p_idempotency_key: checkoutOperationIdempotencyKey({ operationId: id, planKey: input.planKey, scope }),
+    p_expires_at: window.expiresAt.toISOString(),
+  });
+  if (error) {
+    if (error.code === RELATION_ABSENT || error.code === "42883" || error.code === "PGRST202") {
+      return { kind: "needs-migration" };
+    }
+    return { kind: "error", reason: "open_failed" };
+  }
+  const d = (data ?? {}) as { outcome?: unknown; plan_key?: unknown; operation?: unknown };
+  const planKey = typeof d.plan_key === "string" ? d.plan_key : input.planKey;
+  if (d.outcome === "conflict") return { kind: "conflict", planKey };
+  if (d.outcome === "subscription_exists") return { kind: "subscription-exists", planKey };
+  if ((d.outcome === "opened" || d.outcome === "reused" || d.outcome === "held_expired") && d.operation && typeof d.operation === "object") {
+    const row = d.operation as OpRow;
+    if (typeof row.id !== "string" || typeof row.idempotency_key !== "string") return { kind: "error", reason: "open_failed" };
+    if (d.outcome === "held_expired") return { kind: "held-expired", operation: toOperation(row) };
+    return { kind: d.outcome, operation: toOperation(row) };
+  }
+  return { kind: "error", reason: "open_failed" };
+}
+
 /**
  * S1 (review of #4056, 2026-12-09) — is an OPEN, unexpired checkout operation
  * held for ANOTHER plan in the same billing scope? The one-open index is per
@@ -204,6 +274,40 @@ export async function markCheckoutOperationFailed(operationId: string, reason: s
 }
 
 export type OperationBookkeepingResult = "ok" | "needs-migration" | "error";
+
+/**
+ * Review of #4053 — stamp a person add-on operation as POSSIBLY SENT, right
+ * before the Checkout Session request leaves (20261214120000,
+ * provider_request_started_at). Conditional on the operation still being
+ * open: a request that loses that race (the operation was released as never
+ * sent) gets false and must NOT call Stripe.
+ */
+export async function markCheckoutOperationSending(operationId: string): Promise<boolean> {
+  const now = new Date().toISOString();
+  const { data, error } = await admin()
+    .from("billing_checkout_operations")
+    .update({ provider_request_started_at: now, updated_at: now })
+    .eq("id", operationId)
+    .eq("status", "open")
+    .select("id");
+  if (error) return false;
+  return Array.isArray(data) && data.length === 1;
+}
+
+/**
+ * Review of #4053 — release an operation that was provably NEVER sent to
+ * Stripe (no session id, no request stamp), in ONE conditional statement: if
+ * a concurrent request has stamped it meanwhile, nothing is released.
+ */
+export async function releaseUnsentCheckoutOperation(operationId: string, reason: string): Promise<void> {
+  await admin()
+    .from("billing_checkout_operations")
+    .update({ status: "failed", failure_reason: reason.slice(0, 200), updated_at: new Date().toISOString() })
+    .eq("id", operationId)
+    .eq("status", "open")
+    .is("provider_session_id", null)
+    .is("provider_request_started_at", null);
+}
 
 /** Webhook checkout.session.completed → the operation is complete (idempotent). */
 export async function completeCheckoutOperationBySession(input: {

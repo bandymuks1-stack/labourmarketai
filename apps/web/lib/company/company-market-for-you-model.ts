@@ -1,6 +1,8 @@
 import type { OfferableDemand } from "@/lib/market/team-offer-model";
 import type { DiscoverableOfferingRow } from "@/lib/marketplace/service-requests-shared";
+import { OPEN_NEEDS_BOARD_HREF } from "@/lib/company/needs-page-doors";
 import { destinationPathFor } from "@/lib/marketplace/market-model";
+import { workspaceHref } from "@/lib/navigation/workspace-href";
 
 /**
  * THE MARKET FOR YOU — the outward half of the company home (owner priority
@@ -26,8 +28,22 @@ export const MARKET_FOR_YOU_LIMIT = 3;
 /** The offer form on the "What we offer" page, opened on ONE need. */
 export const OFFER_ON_NEED_PARAM = "need";
 
+/**
+ * The door names the organization it was rendered for (`org`, PR #4014's
+ * binding): a switch to another workspace in another tab between the render
+ * and the click makes the services page's gate offer the switch back, never
+ * an offer form that acts for the other organization (PR #4077).
+ */
 export function offerOnNeedHref(requestId: string, organizationId: string): string {
-  return `/dashboard/services?${OFFER_ON_NEED_PARAM}=${encodeURIComponent(requestId)}#team-demand-offer-section-${organizationId}`;
+  return workspaceHref(
+    `/dashboard/services?${OFFER_ON_NEED_PARAM}=${encodeURIComponent(requestId)}#team-demand-offer-section-${organizationId}`,
+    organizationId,
+  );
+}
+
+/** "All open orders": the organization's open-needs board, bound the same way. */
+export function openNeedsBoardHref(organizationId: string): string {
+  return workspaceHref(OPEN_NEEDS_BOARD_HREF, organizationId);
 }
 
 /** The request surface, anchored on the offering — the ONE canonical destination. */
