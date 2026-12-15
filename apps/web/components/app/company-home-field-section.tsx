@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { workspaceLinkHref } from "@/lib/navigation/workspace-href";
 import {
   AlertTriangle,
   ArrowRight,
@@ -223,6 +224,7 @@ const HOME_CAPACITY_VISIBLE = 4;
 export async function CompanyHomeFieldSection({
   locale,
   capabilities,
+  capabilityOrgId,
   field,
   needs,
   offers,
@@ -234,6 +236,7 @@ export async function CompanyHomeFieldSection({
   readonly companyType?: string | null;
   readonly locale: string;
   readonly capabilities: readonly string[];
+  readonly capabilityOrgId: string | null | undefined;
   readonly field: CompanyHomeField;
   readonly needs:
     | { readonly kind: "ok"; readonly rows: readonly CustomerRequestRow[] }
@@ -363,13 +366,15 @@ export async function CompanyHomeFieldSection({
           )}
           {/* The capability card lives on the settings door, not on this
               screen: a bare `#company-capabilities` anchor here went nowhere. */}
-          <Link
-            href={"/dashboard/company/settings#company-capabilities" as "/dashboard"}
-            className="ml-1 inline-flex min-h-11 items-center text-meta font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
-            data-testid="company-home-roles-edit"
-          >
-            {t("rolesDeclare")} →
-          </Link>
+          {capabilityOrgId ? (
+            <Link
+              href={workspaceLinkHref("/dashboard/company/settings#company-capabilities", capabilityOrgId) as "/dashboard"}
+              className="ml-1 inline-flex min-h-11 items-center text-meta font-medium text-brand-blue hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan"
+              data-testid="company-home-roles-edit"
+            >
+              {t("rolesDeclare")} →
+            </Link>
+          ) : null}
         </div>
       </header>
 

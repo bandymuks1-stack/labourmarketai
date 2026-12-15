@@ -358,6 +358,7 @@ export default async function CompanyDashboardPage({
         <CompanyHomeFieldSection
           locale={locale}
           companyType={companyRow?.companyType ?? null}
+          capabilityOrgId={capabilityOrgId}
           capabilities={declaredCapabilities}
           field={rHomeField}
           // ONE read, two directions: its NEEDS are what is missing; an agency's
