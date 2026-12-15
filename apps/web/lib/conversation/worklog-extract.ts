@@ -462,6 +462,45 @@ function wordHours(raw: string, swedish: boolean): number | null {
 }
 
 /**
+ * DANISH, NORWEGIAN, LATVIAN, ESTONIAN, UKRAINIAN — the same reader, through a
+ * small dictionary. The patterns in this file know the other seven languages,
+ * so "вчора працював 6 годин" was drafted for TODAY with no hours: a wrong day
+ * in a person's work record. Rather than a twin of every pattern, the time
+ * words of these five are read as the words the patterns already know.
+ *
+ * Only in a sentence that says "I / we worked" in one of the five: `timer`,
+ * `no`, `til`, `з` are other languages' words too, and no other sentence is
+ * touched. The person's own text is what is kept (`notes`, task, site).
+ */
+const FIVE_WORKED_RE =
+  /(?<!\p{L})(?:arbejdede|arbejdet|arbeidet|jobbet|jobbede|(?:no)?str[āa]d[āa]j(?:u|[āa]m)|t[öo][öo]tasi(?:n|me)|(?:від)?працюва(?:в|ла|ли))(?!\p{L})/giu;
+const FIVE_TIME_WORDS: ReadonlyArray<readonly [RegExp, string]> = [
+  [FIVE_WORKED_RE, "worked"],
+  [/(?<!\p{L})(?:i\s?forg[åa]rs|aizvakar|[üu]leeile|позавчора)(?!\p{L})/giu, "day before yesterday"],
+  [/(?<!\p{L})(?:i\s?g[åa]r|eile|вчора|учора)(?!\p{L})/giu, "yesterday"],
+  [/(?<!\p{L})(?:i\s?dag|[šs]odien|t[äa]na|сьогодні)(?!\p{L})/giu, "today"],
+  [/(?<!\p{L})(?:sidste|forrige|sist|pag[āa]ju[šs]\p{L}*|eelmisel|минул\p{L}*)(?!\p{L})/giu, "last"],
+  [/(?<!\p{L})(?:mandag(?:en)?|pirmdien[āa]?|esmasp[äa]ev(?:al)?|понеділ(?:ок|ка))(?!\p{L})/giu, "monday"],
+  [/(?<!\p{L})(?:tirsdag(?:en)?|otrdien[āa]?|teisip[äa]ev(?:al)?|вівтор(?:ок|ка))(?!\p{L})/giu, "tuesday"],
+  [/(?<!\p{L})(?:onsdag(?:en)?|tre[šs]dien[āa]?|kolmap[äa]ev(?:al)?|серед[уи])(?!\p{L})/giu, "wednesday"],
+  [/(?<!\p{L})(?:torsdag(?:en)?|ceturtdien[āa]?|neljap[äa]ev(?:al)?|четвер(?:га)?)(?!\p{L})/giu, "thursday"],
+  [/(?<!\p{L})(?:fredag(?:en)?|piektdien[āa]?|reede(?:l)?|п['’ʼ]?ятниц[юі])(?!\p{L})/giu, "friday"],
+  [/(?<!\p{L})(?:l[øo]rdag(?:en)?|sestdien[āa]?|laup[äa]ev(?:al)?|субот[уи])(?!\p{L})/giu, "saturday"],
+  [/(?<!\p{L})(?:s[øo]ndag(?:en)?|sv[ēe]tdien[āa]?|p[üu]hap[äa]ev(?:al)?|неділ[юі])(?!\p{L})/giu, "sunday"],
+  [/(?<=\d\s*)(?:timer?|stund(?:as|u|a)|tundi|год(?:ин[иу]?)?\.?)(?!\p{L})/giu, "hours"],
+  [/(?<=\d\s*)(?:хв(?:илин[иу]?)?\.?)(?!\p{L})/giu, "min"],
+  [/(?<!\p{L})(?:p[āa]rtraukum\p{L}*|pusdien[āa]s|l[õo]una\p{L}*|paus|перерв\p{L}*|обід\p{L}*)(?!\p{L})/giu, "break"],
+  // "fra 8 til 17", "no 8 līdz 17", "kella 8st 17ni", "з 8 до 17"
+  [/(?<!\p{L})(?:fra|no|alates|з|від)\s+(?:kl\.?\s*|kella\s+|plkst\.?\s*)?(?=\d)/giu, "from "],
+  [/(?<=\d\s*)(?:til|l[īi]dz|kuni)(?=\s*(?:kl\.?\s*|plkst\.?\s*)?\d)/giu, "to"],
+  [/(\d{1,2})-?st\s+(\d{1,2})-?ni(?!\p{L})/giu, "$1 to $2"],
+];
+function withKnownTimeWords(raw: string): string {
+  if (raw.search(FIVE_WORKED_RE) < 0) return raw;
+  return FIVE_TIME_WORDS.reduce((text, [re, word]) => text.replace(re, word), raw);
+}
+
+/**
  * `defaultDay` is the day the person already chose (the journal calendar's
  * selected day). It is used ONLY when the sentence names no day of its own;
  * "vakar"/"šiandien" stay relative to the real `today`. Omitted → `today`.
@@ -471,6 +510,21 @@ export function extractWorkLog(
   today: string,
   defaultDay: string = today,
 ): WorkLogParse {
+  const own = readWorkLog(text, today, defaultDay);
+  const known = withKnownTimeWords(own.notes);
+  if (known === own.notes) return own;
+  const read = readWorkLog(known, today, defaultDay);
+  return {
+    ...read,
+    site: own.site,
+    // The person's own words, unless the clause turned out to be the break
+    // ("обід 30 хв") or the tail of "7,5 timer" cut at its comma.
+    task: read.task === null || /^\d/u.test(own.task ?? "") ? null : own.task,
+    notes: own.notes,
+  };
+}
+
+function readWorkLog(text: string, today: string, defaultDay: string): WorkLogParse {
   const raw = (text ?? "").trim();
   const q = raw.toLowerCase();
   // Swedish words are read in a Swedish sentence only. They sat inside the

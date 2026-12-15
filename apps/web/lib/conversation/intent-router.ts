@@ -4334,6 +4334,147 @@ const RULES: IntentRule[] = [
 ];
 
 /**
+ * THE DAILY SENTENCES IN DANISH, NORWEGIAN, LATVIAN, ESTONIAN AND UKRAINIAN.
+ *
+ * The product is translated into these five languages, but the table above was
+ * written for the other seven, so "jeg søger arbejde", "vajan töötajaid" or
+ * "сьогодні працював 8 годин" scored 0 and depended on the language model —
+ * which may be switched off, spent or down — for the first thing a person says.
+ *
+ * ASKED ONLY WHEN THE TABLE ABOVE FOUND NOTHING. The words of these languages
+ * are other languages' words too ("no", "vis", "se", "mine", "darbu"), and the
+ * lesson of `sv()` is that such words must never change how another sentence
+ * is routed. Here that holds by construction: a sentence the table reads is
+ * never offered to these rules.
+ *
+ * Each pattern is a VERB + OBJECT shape, never a lone noun: what is not clearly
+ * one of these requests still goes to the model, as before. First match wins.
+ */
+/** A verb + object shape is a clear request, not a lone-keyword hit. */
+const FIVE_LANGUAGE_SCORE = 6;
+/** A statement, not a question about the same words. */
+const NOT_ASKED = "^(?!.*\\?)(?!\\s*(?:hvor|hva|hvad|cik|mitu|kui|скільки)\\b).*";
+/** "Jeg søger ikke arbejde" is the opposite request. */
+const NOT_DENIED = "^(?!.*\\b(?:ikke|ikkje|ei|не)\\b).*";
+/** "Vi søger 5 svejsere" — a number and somebody, whatever the trade is
+ *  called; a duration, a sum or a measure after the number is not people. */
+const COUNTED_PEOPLE =
+  "\\d{1,3}\\s+(?!(?:time|dag|uge|uke|måned|år|minut|kr|kron|euro|eur|kg|km|meter|stund|dien|nedēļ|mēne|gad|tund|päev|nädal|kuu|aasta|год|дн|день|тиж|міс|рок|рік|грн|євро|st|stk|%)[^\\s]*)[^\\s\\d]{4,}";
+const FIVE_LANGUAGE_RULES: IntentRule[] = [
+  {
+    // Questions about hours and leave come before `log-work`: they carry its words.
+    intent: "work-hours",
+    patterns: [
+      p("\\bhvor\\s+mange\\s+timer\\b.{0,40}(arbejd|arbeid|jobb|\\bhar\\s+jeg)"), // da / no
+      p("\\bvis\\b.{0,12}\\btimer\\b|\\bvis\\s+timene\\s+mine\\b"), // da / no
+      p("\\bcik\\b.{0,12}\\bstund.{0,40}(strada|man\\s+ir)|\\bparadi\\b.{0,12}\\bstundas\\b"), // lv
+      p("\\bmitu\\s+tundi\\b.{0,40}(toota|mul\\s+on)|\\bnaita\\b.{0,12}\\b(tunde|tunnid|tootunde)\\b"), // et
+      p("\\bскільки\\s+годин\\b.{0,40}(працюва|відпрацюва|в\\s+мене|у\\s+мене)|\\bпокажи\\b.{0,12}\\bгодини\\b"), // uk
+    ],
+  },
+  {
+    intent: "absences",
+    patterns: [
+      p("\\bhvor\\s+(meget|mye|mange)\\s+ferie"), // da / no
+      p("\\bcik\\b.{0,20}\\batvalinajum"), // lv
+      p("\\b(mitu|palju)\\b.{0,12}\\bpuhkus"), // et
+      p("\\bскільки\\b.{0,24}\\bвідпустк"), // uk
+    ],
+  },
+  {
+    intent: "log-work",
+    patterns: [
+      // Past-tense "worked" + a number of hours, either order.
+      p(NOT_ASKED + "\\b(arbejdede|arbejdet|arbeidet|jobbet|jobbede)\\b.{0,60}\\b\\d{1,2}([.,]\\d{1,2})?\\s*timer?\\b"), // da / no
+      p(NOT_ASKED + "\\b\\d{1,2}([.,]\\d{1,2})?\\s*timer?\\b.{0,60}\\b(arbejdede|arbejdet|arbeidet|jobbet|jobbede)\\b"),
+      // … or a clock span ("fra 8 til 17", "no 8 līdz 17", "з 8 до 17").
+      p(NOT_ASKED + "\\b(arbejdede|arbeidet|jobbet|jobbede|(no)?strādāj(u|ām)|töötasi(n|me)|(від)?працюва(в|ла|ли))\\b.{0,40}\\b\\d{1,2}([:.]\\d{2})?\\s*(til|līdz|kuni|до|-|–)\\s*\\d{1,2}\\b"),
+      // "I worked today", without the hours — they are asked for.
+      p(NOT_ASKED + "\\b(i\\s?dag|i\\s?går)\\b.{0,24}\\b((arbejdede|arbeidet|jobbet|jobbede)\\s+(jeg|vi)|(jeg|vi)\\s+(arbejdede|arbeidet|jobbet|jobbede))\\b"),
+      p(NOT_ASKED + "\\b(jeg|vi)\\s+(arbejdede|arbeidet|jobbet|jobbede)\\b.{0,40}\\b(i\\s?dag|i\\s?går)\\b"),
+      // lv — "strādāju" is also the present tense ("strādāju par metinātāju"),
+      // so a day or hours must say that it is a day's work.
+      p(NOT_ASKED + "\\b(šodien|vakar)\\b.{0,60}\\b(no)?strādāj(u|ām)\\b|" + NOT_ASKED + "\\b(no)?strādāj(u|ām)\\b.{0,60}\\b(šodien|vakar|\\d{1,2}\\s*(h|stund[^\\s]*))\\b"),
+      p(NOT_ASKED + "\\b(täna|eile)\\b.{0,60}\\btöötasi(n|me)\\b|" + NOT_ASKED + "\\btöötasi(n|me)\\b.{0,60}\\b(täna|eile|\\d{1,2}\\s*(h|tundi))\\b"), // et
+      p(NOT_ASKED + "\\b(сьогодні|вчора|учора)\\b.{0,60}\\b(від)?працюва(в|ла|ли)\\b|" + NOT_ASKED + "\\b(від)?працюва(в|ла|ли)\\b.{0,60}\\b(сьогодні|вчора|учора|\\d{1,2}\\s*(год|годин[^\\s]*))\\b"), // uk
+    ],
+  },
+  {
+    intent: "need-workers",
+    patterns: [
+      p(NOT_DENIED + "\\b(søger|leder\\s+efter|leter\\s+etter|har\\s+brug\\s+for|mangler|trenger|behøver|ansætte|ansette|rekruttere|søker)\\b.{0,30}\\b(medarbejder|medarbeider|arbejdere|arbeidere|arbejdskraft|arbeidskraft|arbeidstaker|ansatte\\b|folk\\b|mandskab|mannskap|håndværkere|håndverkere)"), // da / no
+      p(NOT_DENIED + "\\b(vajag|vajadzīg[^\\s]*|meklē[^\\s]*|nepieciešam[^\\s]*)\\b.{0,30}\\b(darbiniek|strādniek|cilvēk)"), // lv
+      p(NOT_DENIED + "\\b(vajan|vajame|otsin|otsime|vaja|palgata)\\b.{0,30}\\b(töötaja|töölis|tööjõud|inimes)|\\b(töötajaid|töölisi|tööjõudu)\\b.{0,12}\\b(vaja|vajame|otsime)\\b"), // et
+      p(NOT_DENIED + "\\b(потріб[^\\s]*|шукаю|шукаємо|треба|найняти|наймаємо)\\b.{0,30}\\b(працівник|робітник|людей|люди|персонал)"), // uk
+      p(NOT_DENIED + "\\b(søger|søker|mangler|trenger|behøver|har\\s+brug\\s+for|meklējam|vajag|vajadzīgi|vajame|otsime|шукаємо|потрібно|потрібні|треба)\\s+" + COUNTED_PEOPLE),
+    ],
+  },
+  {
+    intent: "find-work",
+    patterns: [
+      p(NOT_DENIED + "\\b(søger|søker|leder\\s+efter|leter\\s+etter|finde?|finn|finne|vil\\s+(gerne\\s+|gjerne\\s+)?(have|ha)|ønsker|trenger|har\\s+brug\\s+for|vis)\\b.{0,20}\\b(arbejde|arbeid|jobb?|jobs|jobber|stilling|stillinger)\\b"), // da / no
+      p(NOT_DENIED + "\\b(meklē[^\\s]*|atrast|atrod[^\\s]*|vajag|vēlos|gribu|parādi)\\b.{0,20}\\b(darbu|darbus|vakances)\\b"), // lv
+      p(NOT_DENIED + "\\b(otsin|leia|leida|soovin|tahan|vajan|näita)\\b.{0,20}\\b(tööd|töö|töökoht[^\\s]*|tööpakkumis[^\\s]*)\\b|\\b(tööd|töökohta)\\s+otsin\\b"), // et
+      p(NOT_DENIED + "\\b(шукаю|знайди|знайти|потрібна|хочу|покажи)\\b.{0,20}\\b(робот[ау]|вакансі[^\\s]*)\\b|\\bроботу\\s+шукаю\\b"), // uk
+    ],
+  },
+  {
+    intent: "opportunities",
+    patterns: [
+      p("\\bhvilke\\s+(job|jobb)?muligheder?\\b"), // da / no
+      p("\\bkādas\\b.{0,12}\\b(darba\\s+)?iespējas\\b"), // lv
+      p("\\b(millised|mis)\\b.{0,16}\\b(töö)?võimalused\\b"), // et
+      p("\\bякі\\b.{0,20}\\bможливості\\b"), // uk
+    ],
+  },
+  {
+    intent: "messages-view",
+    patterns: [
+      p("\\b(vis|åbn|åpne|læs|les|se|har\\s+jeg)\\b.{0,16}\\b(beskeder|besked|meldinger|meldingene)\\b"), // da / no
+      p("\\b(parādi|atver|izlasi|vai\\s+man\\s+ir)\\b.{0,16}\\b(ziņas|ziņojum|jaunas\\s+ziņas)"), // lv
+      p("\\b(näita|ava|loe|kas\\s+mul\\s+on)\\b.{0,16}\\b(sõnum)"), // et
+      p("\\b(покажи|відкрий|прочитай|чи\\s+є)\\b.{0,20}\\bповідомлен"), // uk
+    ],
+  },
+  {
+    intent: "projects",
+    patterns: [
+      p("\\b(vis|åbn|åpne|mine|vores|våre)\\b.{0,16}\\b(projekter|projekterne|prosjekter|prosjektene)\\b"), // da / no
+      p("\\b(покажи|мої|наші)\\b.{0,16}\\b(проєкти|проекти)\\b"), // uk
+    ],
+  },
+  {
+    intent: "profile",
+    patterns: [
+      p("\\b(näita|ava|muuda|minu)\\b.{0,12}\\bprofiil"), // et
+      p("\\b(покажи|відкрий|зміни|мій)\\b.{0,12}\\bпрофіл"), // uk
+    ],
+  },
+  {
+    intent: "documents",
+    patterns: [p("\\b(näita|ava|minu|mis|millised)\\b.{0,16}\\bdokumen(t|d)")], // et
+  },
+  {
+    intent: "calendar-view",
+    patterns: [
+      p("\\bvis\\b.{0,12}\\b(kalender|kalenderen|plan|planen|arbejdsplan|arbeidsplan)\\b|\\bhvad?\\s+(skal|har)\\s+jeg\\b.{0,12}\\b(i\\s?dag|i\\s?morgen)\\b"), // da / no
+      p("\\bparādi\\b.{0,12}\\b(kalendār|plānu|grafiku)|\\bkas\\s+man\\s+(ir\\s+)?(šodien|rīt)\\b"), // lv
+      p("\\bnäita\\b.{0,12}\\b(kalendrit|plaani|graafikut|töögraafikut)\\b|\\bmis\\s+mul\\s+(on\\s+)?(täna|homme)\\b"), // et
+      p("\\bпокажи\\b.{0,12}\\b(календар|план|графік)|\\bщо\\s+(в|у)\\s+мене\\s+(сьогодні|завтра)"), // uk
+    ],
+  },
+  {
+    intent: "availability",
+    patterns: [
+      p("\\bjeg\\s+(kan\\s+(arbejde|arbeide|jobbe|starte|begynde|begynne)|er\\s+(ledig|tilgængelig|tilgjengelig))\\s+fra\\b"), // da / no
+      p("\\bvaru\\s+(strādāt|sākt)\\s+no\\b"), // lv
+      p("\\b(saan|võin)\\s+(töötada|tööle\\s+asuda|alustada)\\s+alates\\b"), // et
+      p("\\bможу\\s+(працювати|почати)\\s+(з|із|від)\\b"), // uk
+    ],
+  },
+];
+
+/**
  * Classify a sentence into a single conversation intent. Returns `unknown`
  * (score 0) when nothing matched, so the caller can degrade to an honest
  * fallback + starter chips (never a fabricated action).
@@ -4383,7 +4524,7 @@ export function isAvailabilityChangeRequest(text: string): boolean {
  */
 export function prewarmIntentRouter(): () => void {
   if (typeof window === "undefined") return () => {};
-  const pending = RULES.flatMap((rule) => rule.patterns);
+  const pending = [...RULES, ...FIVE_LANGUAGE_RULES].flatMap((rule) => rule.patterns);
   let cancelled = false;
   let handle: number | undefined;
   const idle: (cb: (d?: IdleDeadline) => void) => number =
@@ -4439,6 +4580,11 @@ export function classifyIntent(text: string): IntentMatch {
     // Strictly-greater keeps the earliest rule on ties, which encodes our
     // specificity ordering (log-work before find-work, etc.).
     if (score > best.score) best = { intent: rule.intent, score, matched };
+  }
+  if (best.score > 0) return best;
+  for (const rule of FIVE_LANGUAGE_RULES) {
+    const hit = rule.patterns.find((pattern) => pattern.re.test(q));
+    if (hit) return { intent: rule.intent, score: FIVE_LANGUAGE_SCORE, matched: [hit.re.source] };
   }
   return best;
 }

@@ -238,3 +238,38 @@ describe("duration preview ignores numbers inside reference codes", () => {
     expect(extractWorkLog("Jag arbetade vid AB5tim, 3 timmar", TODAY).workedMinutes).toBe(180);
   });
 });
+
+describe("extractWorkLog — Danish, Norwegian, Latvian, Estonian, Ukrainian", () => {
+  const TUESDAY = "2026-12-15";
+  it.each([
+    ["i dag arbejdede jeg 8 timer", "2026-12-15", 480],
+    ["i går jobbet jeg 7,5 timer", "2026-12-14", 450],
+    ["jobbet fredag 8 timer", "2026-12-11", 480],
+    ["sidste mandag arbejdede jeg 6 timer", "2026-12-14", 360],
+    ["šodien strādāju 8 stundas", "2026-12-15", 480],
+    ["vakar strādāju no 8 līdz 17", "2026-12-14", 540],
+    ["piektdien strādāju 9 stundas, mūrēju sienu", "2026-12-11", 540],
+    ["täna töötasin 8 tundi", "2026-12-15", 480],
+    ["eile töötasin 8st 17ni", "2026-12-14", 540],
+    ["reedel töötasin 6 tundi", "2026-12-11", 360],
+    ["сьогодні працював 8 годин", "2026-12-15", 480],
+    ["вчора працював 6 годин", "2026-12-14", 360],
+    ["позавчора працював 4 години", "2026-12-13", 240],
+    ["у п'ятницю працювала з 8 до 17, обід 30 хв", "2026-12-11", 510],
+  ])("%s", (sentence, date, workedMinutes) => {
+    const p = extractWorkLog(sentence, TUESDAY);
+    expect(p).toMatchObject({ date, workedMinutes, hasSignal: true });
+    // The person's own words are what is kept.
+    expect(p.notes).toBe(sentence);
+  });
+
+  it("keeps the task in the person's words and reads no task out of a break", () => {
+    expect(extractWorkLog("piektdien strādāju 9 stundas, mūrēju sienu", TUESDAY).task).toBe("mūrēju sienu");
+    expect(extractWorkLog("у п'ятницю працювала з 8 до 17, обід 30 хв", TUESDAY).task).toBeNull();
+  });
+
+  it("touches no sentence that does not say one of the five languages' past verb", () => {
+    expect(extractWorkLog("8 timer", TUESDAY).workedMinutes).toBeNull();
+    expect(extractWorkLog("no 8 workers", TUESDAY).start).toBeNull();
+  });
+});

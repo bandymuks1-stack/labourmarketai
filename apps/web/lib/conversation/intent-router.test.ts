@@ -1687,3 +1687,77 @@ describe("a person's own bookings reach the offers answer in every active langua
     expect(classifyIntent("I want to book a worker").intent).toBe("propose-booking");
   });
 });
+
+describe("the daily sentences in Danish, Norwegian, Latvian, Estonian and Ukrainian", () => {
+  const DAILY: ReadonlyArray<readonly [RoutedIntent, readonly string[]]> = [
+    ["find-work", ["jeg søger arbejde", "jeg søker jobb", "meklēju darbu", "otsin tööd", "шукаю роботу"]],
+    [
+      "need-workers",
+      [
+        "jeg har brug for medarbejdere",
+        "jeg trenger arbeidere",
+        "vajag darbiniekus",
+        "vajan töötajaid",
+        "потрібні працівники",
+        "vi søger 5 svejsere",
+        "meklējam 3 metinātājus",
+        "vajame 10 inimest",
+      ],
+    ],
+    [
+      "log-work",
+      [
+        "i dag arbejdede jeg 8 timer",
+        "i dag jobbet jeg 8 timer",
+        "šodien strādāju 8 stundas",
+        "täna töötasin 8 tundi",
+        "сьогодні працював 8 годин",
+        "у п'ятницю працювала з 8 до 17",
+      ],
+    ],
+    [
+      "work-hours",
+      ["hvor mange timer arbejdede jeg i denne uge?", "cik stundas es nostrādāju?", "mitu tundi ma töötasin?", "скільки годин я працював?"],
+    ],
+    ["absences", ["hvor mye ferie har jeg?", "cik daudz atvaļinājuma dienu man ir?", "mitu puhkusepäeva mul on?", "скільки у мене відпустки?"]],
+    ["messages-view", ["vis mine beskeder", "parādi ziņas", "näita sõnumeid", "покажи повідомлення"]],
+    ["projects", ["vis mine projekter", "vis prosjektene mine", "покажи мої проєкти"]],
+    ["documents", ["minu dokumendid"]],
+    ["profile", ["näita minu profiili", "покажи мій профіль"]],
+    ["calendar-view", ["vis min kalender", "hva skal jeg i dag?", "parādi manu kalendāru", "näita minu kalendrit", "що в мене сьогодні?"]],
+    [
+      "availability",
+      ["jeg kan arbejde fra 5 januar", "varu strādāt no pirmdienas", "saan töötada alates esmaspäevast", "можу працювати з понеділка"],
+    ],
+    ["opportunities", ["hvilke muligheder har jeg?", "kādas iespējas man ir?", "millised võimalused mul on?", "які у мене можливості?"]],
+  ];
+  for (const [intent, sentences] of DAILY) {
+    it.each([...sentences])(`%s → ${intent}`, (sentence) => {
+      expect(classifyIntent(sentence).intent).toBe(intent);
+    });
+  }
+
+  it.each([
+    // present-tense statements of a trade, not a day's work
+    "strādāju par metinātāju",
+    "jeg arbejder som svejser",
+    "працюю зварювальником",
+    // the opposite request
+    "jeg søger ikke arbejde",
+    "ma ei otsi tööd",
+    "я не шукаю роботу",
+    // a question or a remark that only mentions work
+    "hva skjer på jobbet i dag?",
+    "jeg liker ikke jobben min",
+    // a number that is not people
+    "vajag 3 dienas",
+    "jeg har brug for 8 timer fri",
+    "trenger 200 kroner",
+    // other languages' words
+    "No problem",
+    "se you",
+    "visa",
+  ])("%s is left to the model", (sentence) => {
+    expect(classifyIntent(sentence).intent).toBe("unknown");
+  });
+});
