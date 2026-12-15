@@ -2185,7 +2185,9 @@ const RULES: IntentRule[] = [
       p("\\bpranešim", 5), // lt
       p("\\bnotification", 5), // en
       p("\\bуведомлени", 5), // ru
-      p("\\bmelding", 5), // nl — bounded, so "aanmelding" is not a notification
+      // nl — bounded, so "aanmelding" is not a notification; the Norwegian
+      // "meldinger" / "meldingene" are messages, not notifications.
+      p("\\bmelding(?!er\\b|ene\\b)", 5),
       p("benachrichtigung", 7), // de — see the trap above
       // pl — the SAME trap as German: "poWIADOMienia" is not "wiadomości".
       // The two stems share no prefix, so the split needs no weight trick.
@@ -4354,6 +4356,11 @@ const RULES: IntentRule[] = [
 const FIVE_LANGUAGE_SCORE = 6;
 /** A statement, not a question about the same words. */
 const NOT_ASKED = "^(?!.*\\?)(?!\\s*(?:hvor|hva|hvad|cik|mitu|kui|скільки)\\b).*";
+/** "Vis mit CV" — the table knows the word CV but not these verbs, and so
+ *  answered "view, upload or change?" to somebody who had said which. */
+const FIVE_LANGUAGE_CV_VIEW = p(
+  "\\b(vis|åbn|åpne|parādi|atver|näita|ava)\\b\\s*.{0,16}\\bcv\\b",
+);
 /** "Jeg søger ikke arbejde" is the opposite request. */
 const NOT_DENIED = "^(?!.*\\b(?:ikke|ikkje|ei|не)\\b).*";
 /** "Vi søger 5 svejsere" — a number and somebody, whatever the trade is
@@ -4580,6 +4587,9 @@ export function classifyIntent(text: string): IntentMatch {
     // Strictly-greater keeps the earliest rule on ties, which encodes our
     // specificity ordering (log-work before find-work, etc.).
     if (score > best.score) best = { intent: rule.intent, score, matched };
+  }
+  if (best.intent === "cv-choose" && FIVE_LANGUAGE_CV_VIEW.re.test(q)) {
+    return { ...best, intent: "cv-view" };
   }
   if (best.score > 0) return best;
   for (const rule of FIVE_LANGUAGE_RULES) {
