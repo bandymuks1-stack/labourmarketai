@@ -19,14 +19,17 @@ export function noopProvider(): BillingProvider {
     async createCheckoutSession(): Promise<CheckoutSessionResult> {
       return { ok: false, reason: "payments_disabled" };
     },
-    async createOneTimeCheckoutSession(): Promise<CheckoutSessionResult> {
-      return { ok: false, reason: "payments_disabled" };
-    },
     async createCustomer(): Promise<CreateCustomerResult> {
       return { ok: false, reason: "payments_disabled" };
     },
     async createPortalSession(): Promise<PortalSessionResult> {
       return { ok: false, reason: "payments_disabled" };
+    },
+    async changeSubscriptionPlan() {
+      return { ok: false as const, reason: "payments_disabled" };
+    },
+    async listCustomerInvoices() {
+      return { ok: false as const, reason: "payments_disabled" };
     },
     async constructWebhookEvent() {
       throw new Error("Billing disabled — no webhook processing.");
@@ -36,6 +39,9 @@ export function noopProvider(): BillingProvider {
     },
     async retrieveSubscriptionRaw() {
       return { ok: false as const, reason: "payments_disabled", retryable: false };
+    },
+    async retrievePrice() {
+      return { ok: false as const, reason: "payments_disabled" };
     },
     async listCustomerSubscriptions() {
       return { ok: false as const, reason: "payments_disabled" };

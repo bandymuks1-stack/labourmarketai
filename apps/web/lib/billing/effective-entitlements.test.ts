@@ -175,6 +175,41 @@ describe("organization subject — the co-manager resolves the organization's ro
   });
 });
 
+describe("a failed subscription read is UNKNOWN, never FREE (payer keeps the plan)", () => {
+  it.each(["57014", "PGRST301", ""])("organization, error %s: not enforced, no paid plan claimed, logged without ids", async (code) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    state.handler = (c) => (c.table === "billing_subscriptions" ? { error: { code } } : { data: [] });
+    const ent = await getEffectiveEntitlements();
+    expect(ent).toMatchObject({ source: "unknown", enforced: false, active: false, subscriptionStatus: null });
+    expect(ent.effectivePlanKey).toBe("free_organization");
+    expect(entitlementAllows(ent, "company_create_needs")).toBe(true);
+    expect(JSON.stringify(log.mock.calls)).not.toMatch(/org-1|member-2/);
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
+  });
+
+  it("the next successful read decides: an empty answer is FREE and enforced again", async () => {
+    const ent = await getEffectiveEntitlements();
+    expect(ent).toMatchObject({ source: "free", enforced: true });
+  });
+
+  it("no service reader and no visible row is unknown too: the user client sees only the payer's own rows", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    state.adminThrows = true;
+    expect((await getEffectiveEntitlements()).source).toBe("unknown");
+    log.mockRestore();
+  });
+
+  it("billing off: unchanged (billing_disabled), nothing logged", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    state.config = { state: "disabled", reason: "off", testMode: false, paymentsEnabled: false, mode: "off" };
+    state.handler = () => ({ error: { code: "57014" } });
+    expect((await getEffectiveEntitlements()).source).toBe("billing_disabled");
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
+  });
+});
+
 describe("personal subject — stays user-scoped (owner_id = auth.uid() IS the policy)", () => {
   it("reads through the user client by owner + mode + personal origin; the admin client is never asked", async () => {
     state.subject = personalSubject;

@@ -193,11 +193,13 @@ export function InlineActionForm({
                     ? t("conversation.forms.ui.errorOpenNeedLimitUpgrade")
                     : res.code === "over_open_need_limit_individual"
                       ? t("conversation.forms.ui.errorOpenNeedLimitIndividual")
+                      : res.code === "over_plan_cap"
+                        ? t("planCaps.generic")
                       : res.code === "country_required"
                         ? t("auth.dashboard.wow.demand.form.countryRequired")
                       : t(refusalMessageKey(res.code) ?? "conversation.forms.ui.errorGeneric");
         // The free-plan limit has a way forward: the organization's plan.
-        setPhase({ kind: "error", message, planLink: res.code === "over_open_need_limit_upgrade" });
+        setPhase({ kind: "error", message, planLink: res.code === "over_open_need_limit_upgrade" || res.code === "over_plan_cap" });
       }
     });
   }

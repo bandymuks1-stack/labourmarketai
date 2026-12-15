@@ -7,7 +7,11 @@
 > v1 — 2026-10-27 (QA matrica 7.28, 7.19). v2 — 2026-11-03. v3 — 2026-11-29:
 > planų struktūra pagal sprendimo įrašą
 > `docs/commercial/paid-tiers-proposal-2026-11-23.md` (#3752) ir savininko
-> sprendimus 2026-11-29.
+> sprendimus 2026-11-29. v3.1 — 2026-12-09 (OI-193): pataisyta pagal veikiantį
+> produktą — pašalintas piloto leidimas (3.6), plano didinimo proporcinga suma
+> įtraukiama į kitą sąskaitą (5.4), nurodytos planų ribos, saugykla ir pagalba
+> (2.2, 3.1–3.3), pašalintas BUSINESS pažadas dėl DI veiksmų ir integracijų
+> (3.2); skaičiai pagal `lib/commercial/plan-catalogue.ts`.
 >
 > - PVM skaičiavimą turi patikrinti buhalteris, galutinį teisinį tekstą —
 >   teisininkas.
@@ -27,8 +31,8 @@
    PVM mokėtojui, nurodžiusiam galiojantį PVM kodą, taikomas atvirkštinis
    apmokestinimas; ne ES pirkėjui taikomos atitinkamos taisyklės. Taip pat
    reikia patvirtinti Stripe Tax nustatymus ir i.SAF ataskaitas (4.1, 4.4).
-2. **Piloto leidimas** — tik individualiai pakviestoms organizacijoms, ar
-   viešai su kaina (3.6).
+2. **Piloto leidimas** — uždaryta. Kaip pasiūlymas panaikintas ir
+   neparduodamas (3.6).
 3. Kiti atviri sprendimai — dokumento pabaigoje esančioje lentelėje.
 
 **Išspręsta 2026-11-29** (žymės pašalintos):
@@ -69,7 +73,10 @@ užsakymai ir darbo kortelė lieka nemokami.
 
 2.2. **FREE — 0 EUR.** Organizacija nemokamai sukuria savo erdvę, ieško
 darbuotojų, juos susisiekia, kuria projektus ir patvirtina darbą. Vienu metu
-organizacija gali turėti **1 atvirą darbo poreikį**.
+organizacija gali turėti **1 atvirą darbo poreikį**. Planas FREE neturi
+plano ribos naudotojams, valdomiems žmonėms ir projektams; failų saugyklai
+taikoma Pardavėjo nustatyta sąžiningo naudojimo riba. Pagalba — produkto
+pagalbos puslapiai.
 **[SPRENDIMAS: jei bus patvirtintas RED #2474 — įrašyti „3 unikalių darbuotojų profilių atidarymai organizacijai, pakartotiniai atidarymai nemokami“]**
 
 2.3. Nemokamos funkcijos neišjungiamos dėl to, kad mokama paslauga
@@ -82,35 +89,45 @@ Visos kainos nurodytos **per mėnesį, be PVM**.
 3.1. **START — 95 EUR per mėnesį be PVM (parduodamas dabar).** Apima viską,
 kas nurodyta 2.2 punkte, darbo mastu: atvirų darbo poreikių skaičius
 fiksuotai neribojamas, projektų valdymas, pasirengimas, ataskaitos, CSV
-eksportas, darbo žurnalo peržiūra. Taikomos techninės ribos, kurios saugo
+eksportas, darbo žurnalo peržiūra. Ribos: iki **5 naudotojų**, **50 valdomų
+žmonių** ir **10 atvirų projektų**; **5 GB** failų saugyklos. Pagalba el.
+paštu — iki **30 minučių per mėnesį**. Taikomos techninės ribos, kurios saugo
 nuo piktnaudžiavimo (pvz., dirbtinio intelekto veiksmų skaičius per dieną
 organizacijai). Tekstuose sakoma „be fiksuotos ribos“, niekada
 „neribota“.
 **[SPRENDIMAS: ar esamos užklausų ribos ir DI dienos riba laikomos sąžiningo naudojimo riba (FIN-1 c), ar reikia skaičiumi įvardyti sąžiningo naudojimo ribą]**
 
 3.2. **BUSINESS — 495 EUR per mėnesį be PVM.** Siūlomas tik tada, kai
-funkcija veikia. Augančioms įmonėms ir agentūroms: daugiau naudotojų,
-projektų ir valdomų žmonių, agentūros įrankiai, daugiau DI veiksmų ir
-integracijų, pagalba su įvedimu.
+funkcija veikia. Augančioms įmonėms ir agentūroms: viskas, kas yra START,
+su iki **25 naudotojų**, **500 valdomų žmonių** ir **100 atvirų projektų**;
+**50 GB** failų saugyklos; agentūros įrankiai (klientų organizacijų
+kvietimas ir darbuotojų siūlymas joms). Pagalba — iki **2,5 valandos per
+mėnesį**, įskaitant pradinį įvedimą.
 
 3.3. **PREMIUM — 995 EUR per mėnesį be PVM.** Siūlomas tik tada, kai
 funkcija veikia. Didelėms įmonėms ir agentūroms, kurios platformą naudoja
-kasdien: didžiausi leidimai, prioritetinė pagalba, paskirtas kontaktinis
-asmuo.
+kasdien: viskas, kas yra BUSINESS, su iki **100 naudotojų**, **2 000
+valdomų žmonių** ir **1 000 atvirų projektų**; **150 GB** failų saugyklos.
+Pagalba — iki **3 valandų per mėnesį**, su prioritetu ir paskirtu
+kontaktiniu asmeniu. Prioritetas reiškia aptarnavimo eilę, o ne atsakymo
+terminą.
 
 3.4. **ENTERPRISE — pagal sutartį.** Siūlomas tik tada, kai funkcija veikia.
 Apimtis, leidimai, pagalbos lygis ir kaina nustatomi atskiroje sutartyje.
+
+2.2 ir 3.1–3.3 punktuose „naudotojai“ — aktyvūs nariai ir laukiantys
+kvietimai, „atviri projektai“ — neužbaigti projektai, 1 GB —
+1 000 000 000 baitų. Pasiekus ribą atsisakoma tik naujo papildymo, kuris ją
+viršytų; tai, kas jau yra, neištrinama.
 
 3.5. Planas ar jo funkcija parduodami tik tada, kai funkcija iš tikrųjų
 veikia (#3752 §4 pardavimo sąlyga). Konkretūs kiekvieno plano leidimai
 nurodomi plano kortelėje prieš apmokėjimą. Funkcija, kuri dar neveikia,
 kortelėje pažymima „netrukus“ arba nerodoma ir už ją nemokama.
 
-3.6. **Piloto leidimas** — vienkartinis mokėjimas už **30 dienų** plano
-START naudojimą. Jis neatsinaujina ir nieko daugiau nenuskaičiuojama.
-Pasibaigus terminui organizacija grįžta į planą FREE, nebent pati užsisako
-prenumeratą.
-**[SPRENDIMAS: ar piloto leidimas lieka tik individualiai pasiūlytoms organizacijoms, ar įrašomas į viešas sąlygas su kaina; jei viešai — nurodyti kainą be PVM]**
+3.6. **Piloto leidimas** — nesiūlomas. Vienkartinis piloto leidimas
+panaikintas ir jo įsigyti negalima; mokamas naudojimasis galimas tik
+prenumerata (5 skyrius).
 
 ## 4. Kainos, PVM ir sąskaitos
 
@@ -144,13 +161,16 @@ kol prenumerata nenutraukta (7 skyrius).
 
 5.3. **Nepavykęs mokėjimas.** Jei mokėjimas nepavyksta, Stripe bandys jį
 nuskaičiuoti pakartotinai, o Pardavėjas informuos el. paštu. Jei mokėjimas
-nepavyksta per **[SPRENDIMAS: N dienų malonės laikotarpis]**, mokamos
+nepavyksta per **[N] dienų**
+**[VIETOS ŽYMĖ — UŽPILDO SAVININKAS: N — Stripe paskyroje nustatyto
+pakartotinių bandymų grafiko dienų skaičius; jie turi sutapti]**, mokamos
 funkcijos sustabdomos ir organizacija grįžta į planą FREE (10 skyrius).
 
-5.4. **Plano keitimas.** Pereinant į brangesnį planą, skirtumas už likusią
-laikotarpio dalį apskaičiuojamas proporcingai ir nuskaičiuojamas iš karto.
+5.4. **Plano keitimas.** Perėjimas į brangesnį planą įsigalioja iš karto.
+Skirtumas už likusią einamojo laikotarpio dalį apskaičiuojamas proporcingai,
+bet nenuskaičiuojamas iš karto: jis įtraukiamas į **kitą sąskaitą**.
 Pereinant į pigesnį planą, pakeitimas įsigalioja nuo kito laikotarpio.
-**[SPRENDIMAS: patvirtinti proporcingą perskaičiavimą (Stripe proration) arba „pakeitimas nuo kito laikotarpio“ abiem kryptimis]**
+**[SPRENDIMAS: palikti taip, kaip produktas veikia dabar, ar keisti kodą; skirtumo nuskaičiavimui iš karto reikėtų kodo pakeitimo]**
 
 ## 6. Kas yra pirkėjas
 
@@ -309,13 +329,13 @@ versija, kuri galiojo pirkimo metu.
 | # | Kur | Sprendimas | Kas |
 |---|---|---|---|
 | 1 | 4.1 | PVM taikymas: Pardavėjas turi PVM kodą — patvirtinti LT PVM, ES atvirkštinį apmokestinimą, ne ES taisykles; Stripe Tax nustatymai; i.SAF; #2685, #2701 | buhalteris |
-| 2 | 3.6 | Piloto leidimas — tik individualiai ar viešai su kaina | savininkas |
+| 2 | 3.6 | Uždaryta: piloto leidimas panaikintas ir neparduodamas | — |
 | 3 | 1.2 | Kontaktinis adresas mokėjimams ir pretenzijoms; telefonas | savininkas |
 | 4 | 2.2 | Įrašyti 3 nemokamus profilių atidarymus, jei patvirtinamas RED #2474 | savininkas |
 | 5 | 3.1 | Ar esamos ribos laikomos sąžiningo naudojimo riba (FIN-1 c) | savininkas |
 | 6 | 5.2 | Metinis mokėjimas | savininkas |
-| 7 | 5.3 | Malonės laikotarpis nepavykus mokėjimui (dienos) | savininkas |
-| 8 | 5.4 | Plano keitimas: proporcingai ar nuo kito laikotarpio | savininkas |
+| 7 | 5.3 | Įrašyti [N] dienų nepavykus mokėjimui — lygu Stripe pakartotinių bandymų nustatymui | savininkas |
+| 8 | 5.4 | Plano keitimas: palikti veikiančią taisyklę (didinimas iš karto, proporcinga suma kitoje sąskaitoje; mažinimas nuo kito laikotarpio) ar keisti kodą | savininkas |
 | 9 | 8.1 | Ar B2B pardavimui pakanka privalomo vartotojų minimumo; CK straipsniai; VVTAT duomenys | teisininkas |
 | 10 | 11.2 | Gavimo patvirtinimo terminas; pretenzijų nagrinėjimo terminas | savininkas |
 | 11 | 12.2 | Atsakomybės riba ir netiesioginių nuostolių išimtis | savininkas + teisininkas |

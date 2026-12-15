@@ -35,6 +35,7 @@ export async function readDemandReadbackLabels() {
     // OFFERED, which is the opposite direction to what it asked for.
     supplyHeading: tReadback("supplyHeading"),
     supplyNote: tReadback("supplyNote"),
+    supplyBoardDoor: tReadback("supplyBoardDoor"),
     workerVisibilityNote: tReadback("workerVisibilityNote"),
     empty: tReadback("empty"),
     created: tReadback("created"),
@@ -52,6 +53,14 @@ export async function readDemandReadbackLabels() {
     statusOther: tReadback("statusOther"),
     capacityNeeded: (count: number) => tReadback("capacityNeeded", { count }),
     capacityInterested: (count: number) => tReadback("capacityInterested", { count }),
+    progress: {
+      label: tReadback("progress.label"),
+      reviewing: (count: number) => tReadback("progress.reviewing", { count }),
+      awaiting: (count: number) => tReadback("progress.awaiting", { count }),
+      agreed: (count: number) => tReadback("progress.agreed", { count }),
+      declined: (count: number) => tReadback("progress.declined", { count }),
+      unreadable: tReadback("progress.unreadable"),
+    },
     detailsLabel: tReadback("detailsLabel"),
     fields: {
       description: tReadback("fields.description"),
@@ -145,6 +154,10 @@ export async function readAgencyClientsLabels() {
     noteLabel: tAgencyClients("noteLabel"),
     addButton: tAgencyClients("addButton"),
     removeButton: tAgencyClients("removeButton"),
+    // `{name}` left for the row to fill (client component: labels are strings).
+    removeQuestion: tAgencyClients("removeQuestion", { name: "{name}" }),
+    removeConfirm: tAgencyClients("removeConfirm"),
+    removeCancel: tAgencyClients("removeCancel"),
     assignLabel: tAgencyClients("assignLabel"),
     assignNone: tAgencyClients("assignNone"),
     assignButton: tAgencyClients("assignButton"),
@@ -209,6 +222,7 @@ export async function readAgencyBridgeLabels() {
     gatedHeading: tAB("gatedHeading"),
     gatedBody: tAB("gatedBody"),
     connectionsHeading: tAB("connectionsHeading"),
+    openNeedClient: tAB("openNeedClient"),
     inviteEmailLabel: tAB("inviteEmailLabel"),
     inviteButton: tAB("inviteButton"),
     revokeButton: tAB("revokeButton"),

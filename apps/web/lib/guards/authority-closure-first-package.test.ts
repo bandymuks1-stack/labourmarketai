@@ -228,6 +228,8 @@ describe("the four migrations ship paired, gated and stated", () => {
       "20261111230000_",
       // 20261112213100 (team_offer_counterpart_v1: gated SECURITY DEFINER recipient of a team offer; RED draft, needs-human-gate, NOT applied).
       "20261112213100_",
+      // Lane H (renumbered 2026-12-08 from 20261113100000): the former-worker history claim (new table, claim functions; RED draft, needs-human-gate, NOT applied).
+      "20261209200000_",
       // 2026-11-13 owner P0 invitation delivery reliability: codes-only send diagnostics, retry /
       // dead-letter / bounce fields (RED draft #3318, needs-human-gate, NOT applied).
       "20261113190000_",
@@ -329,14 +331,41 @@ describe("the four migrations ship paired, gated and stated", () => {
       // 2026-12-08 signup_completed once per account (#4001): BEFORE INSERT check + unique index on
       // pilot_events. Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
       "20261208190000_signup_completed_once_per_account.sql",
+      // 2026-12-09 Paid Services Terms acceptance + business buyer (OI-188): new billing table.
+      // Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261209080000_billing_paid_terms_acceptances_v1.sql",
+      // 2026-12-09 BUSINESS €495 / PREMIUM €995 plan rows (OI-189): guarded insert-or-activate of two
+      // public.plans rows. Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261209090000_plans_business_premium_v1.sql",
+      // 2026-12-09 billing subject customers, one-time purchases, sale records (OI-197 steps 7-8 +
+      // owner SELLER_AND_VAT decision). Independent of the 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261209210000_billing_subject_customers_one_time_v1.sql",
       // 2026-12-09 OI-194: ten subcontracting needs stored as supply are reclassified as demand
       // (guarded UPDATE in a DO block). Independent of the 2026-10-06 closure. RED; APPLIED 2026-12-09 on the
       // owner's order as ledger version 20261209083254 (name reclassify_subcontract_needs_v1).
       "20261209120000_reclassify_subcontract_needs_v1.sql",
+      // 2026-11-22 owner decision (company offer to work): terms confirmed by both, the supplier's named crew,
+      // hand-off v2. Additive columns + six new SECURITY DEFINER functions; draft, NOT applied.
+      "20261209230000_",
+      // 2026-11-22 owner decision (agency named candidates on an open need): a candidates table + five
+      // SECURITY DEFINER functions; the client's choice uses the existing connection, share, offer and booking. Draft, NOT applied.
+      "20261209233000_",
     ];
-    const before = names.filter(
-      (n) => !Object.values(M).some((m) => n.startsWith(m)) && !SIBLINGS.some((s) => n.startsWith(s)),
-    );
+    // Exact-name siblings: matched by the whole file name, never as a prefix, so a
+    // stray copy such as "<name>.copy.sql" is still counted and still has to sort first.
+    const EXACT_SIBLINGS = [
+      // 2026-12-14 OI-197 #4053: payment atomicity (refund/OSS/checkout/async events). Independent of the
+      // 2026-10-06 closure. RED draft, needs-human-gate, NOT applied.
+      "20261214120000_billing_payment_atomicity_v1.sql",
+    ];
+    const excluded = (n: string) =>
+      Object.values(M).some((m) => n.startsWith(m)) ||
+      SIBLINGS.some((s) => n.startsWith(s)) ||
+      EXACT_SIBLINGS.includes(n);
+    expect(excluded("20261214120000_billing_payment_atomicity_v1.sql")).toBe(true);
+    expect(excluded("20261214120000_billing_payment_atomicity_v1.sql.copy.sql")).toBe(false);
+    expect(excluded("20261214120000_billing_payment_atomicity_v1_copy.sql")).toBe(false);
+    const before = names.filter((n) => !excluded(n));
     const latestOther = before.sort().at(-1)!;
     for (const name of Object.values(M)) expect(name > latestOther).toBe(true);
   });

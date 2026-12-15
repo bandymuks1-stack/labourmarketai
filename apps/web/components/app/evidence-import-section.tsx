@@ -266,6 +266,8 @@ export async function EvidenceImportSection({
   errors.needs_migration = t("context.needsMigration");
   errors.choice_required = t("context.chooseOrganization");
   errors.unauthenticated = t("context.unauthenticated");
+  // FN-7.15: a person the plan has no room for (the plan's people cap).
+  errors.over_plan_cap = (await getTranslations("planCaps"))("generic");
 
   const RELATIONSHIP_KINDS = [
     "employee",

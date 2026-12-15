@@ -21,7 +21,7 @@ import {
   DOCUMENT_FILE_MAX_BYTES,
   type DocumentEngineNotice,
 } from "@/lib/documents/document-file-model";
-import { orgStorageQuotaExceeded } from "@/lib/storage/org-storage-quota";
+import { gateOrgStorage } from "@/lib/billing/storage-allowance-gate";
 import { emitDocumentAckNotification } from "@/lib/notifications/event-emitters";
 
 /**
@@ -262,15 +262,19 @@ export async function uploadOrgDocumentFileAction(
     finish(locale, "not_found");
   }
 
-  // Fair-use cap on the organization's total stored document bytes
-  // (lib/storage/org-storage-quota.ts; default 2 GiB, fail-open if unreadable).
-  if (
-    await orgStorageQuotaExceeded(
-      supabase,
-      ctx.organizationId,
-      prepared.bytes.byteLength,
-    )
-  ) {
+  // The organization's file storage allowance (OI-191): the plan's figure
+  // (START 5 GB, BUSINESS 50 GB, PREMIUM 150 GB) once billing is enforced,
+  // else the existing fair-use cap (lib/billing/storage-allowance-gate.ts).
+  // Nothing stored is deleted; only this new file is refused.
+  const {
+    data: { user: uploader },
+  } = await supabase.auth.getUser();
+  if (!uploader) finish(locale, "not_allowed");
+  const room = await gateOrgStorage(
+    { supabase, userId: uploader.id, organizationId: ctx.organizationId },
+    prepared.bytes.byteLength,
+  );
+  if (!room.allowed) {
     finish(locale, "storage_quota_exceeded");
   }
 

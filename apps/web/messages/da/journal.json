@@ -866,7 +866,7 @@
     "projectsUnreadable": "Dine projekter kunne ikke læses lige nu, så intet blev gemt. Prøv igen om et øjeblik.",
     "projectAmbiguous": "Du er tilknyttet flere projekter. Vælg før du gemmer, hvilket projekt disse timer hører til (eller marker dem som ikke projektarbejde).",
     "sessionExpired": "Din session er udløbet. Log ind igen.",
-    "noWorkerProfile": "Medarbejderprofil ikke fundet. Åbn kontoindstillingerne og aktivér medarbejderrollen.",
+    "noWorkerProfile": "Dine personlige oplysninger kunne ikke åbnes, så arbejde kan ikke registreres lige nu. Prøv igen senere, eller skriv til support, hvis intet ændrer sig.",
     "engagementRequired": "Vælg den arbejdskontekst (organisation eller projekt), som denne post hører til.",
     "projectNotAssignable": "Det valgte projekt er ikke tildelt dig eller hører til en anden organisation. Vælg et projekt fra listen.",
     "notesRequired": "Beskriv hvad du arbejdede med — friteksten er kernen i posten.",

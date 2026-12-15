@@ -279,9 +279,18 @@ describe("command finder — matching + audience behaviour", () => {
 
   it("audience filter hides role-scoped entries from a public-only viewer", () => {
     expect(matchCommands("scouting", "en", PUBLIC_ONLY)).toEqual([]);
-    expect(matchCommands("cv", "en", PUBLIC_ONLY).map((e) => e.id)).not.toContain(
-      "cv",
+    expect(matchCommands("find work", "en", PUBLIC_ONLY).map((e) => e.id)).not.toContain(
+      "find_work",
     );
+  });
+
+  // Owner 2026-12-10: one person = one life history, whatever role is held.
+  it("a person's own journal and CV are found without the worker role", () => {
+    expect(matchCommands("cv", "en", PUBLIC_ONLY).map((e) => e.id)).toContain("cv");
+    expect(matchCommands("journal", "en", PUBLIC_ONLY).map((e) => e.id)).toContain("work_journal");
+    for (const id of ["player_card", "cv", "add_experience", "work_journal", "photo_report", "skills"]) {
+      expect(COMMAND_REGISTRY.find((e) => e.id === id)?.audience, id).toBe("public");
+    }
   });
 
   it("empty query yields no results and result count is capped", () => {
