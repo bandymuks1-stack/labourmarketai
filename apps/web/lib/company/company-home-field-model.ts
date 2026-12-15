@@ -372,3 +372,30 @@ export function deriveOutlookGaps(
     unclear: Math.max(...outlook.map((w) => w.unclear)),
   };
 }
+
+/**
+ * Pending invitations on the company home (moved from the page, PR #4077).
+ * No read (not a company) → 0; a FAILED read → null, rendered "could not be
+ * read", never as "no pending invitations" (UNKNOWN IS NOT ZERO, SEP-7).
+ */
+export function pendingInvitationCount(
+  read: { readonly kind: "ok"; readonly rows: readonly { readonly status: string }[] } | { readonly kind: string } | null,
+): number | null {
+  if (read === null) return 0;
+  return read.kind === "ok" && "rows" in read ? read.rows.filter((i) => i.status === "pending").length : null;
+}
+
+/**
+ * The home's decision entries (moved from the page, PR #4077). UNKNOWN IS
+ * NOT ZERO (SEP-7): an entry whose read failed is never dropped as "nothing
+ * waiting" — it is listed apart as "could not be read"; the rest show only
+ * when something waits.
+ */
+export function splitDecisionEntries<T extends { readonly count: number | null }>(
+  candidates: readonly T[],
+): { unread: T[]; entries: (T & { count: number })[] } {
+  return {
+    unread: candidates.filter((e) => e.count === null),
+    entries: candidates.map((e) => ({ ...e, count: e.count ?? 0 })).filter((e) => e.count > 0),
+  };
+}

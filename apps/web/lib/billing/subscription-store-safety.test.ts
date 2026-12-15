@@ -51,6 +51,7 @@ function installFakeAdmin(handler: (call: Call) => Outcome): Call[] {
           eq(c: string, v: unknown) { call.filters.push([c, v]); return b; },
           is(c: string, v: unknown) { call.filters.push([c, v]); return b; },
           order() { return b; },
+          or(e: string) { call.filters.push(["or", e]); return b; },
           limit() { return b; },
           maybeSingle: () => Promise.resolve(finish()),
           then(ok: (v: unknown) => unknown, err?: (e: unknown) => unknown) {

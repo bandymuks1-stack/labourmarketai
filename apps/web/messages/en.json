@@ -6,7 +6,8 @@
     "sameAsInterface": "Same as the interface",
     "saved": "Saved.",
     "error": "The change could not be saved and was reverted. Please try again.",
-    "unavailable": "This setting is not available yet — messages follow the interface language until it is."
+    "unavailable": "This setting is not available yet — messages follow the interface language until it is.",
+    "readError": "Your saved choice could not be read. Reload the page to change it."
   },
   "companyModel": {
     "today": {
@@ -2024,6 +2025,32 @@
       "invite": "Invite a partner"
     }
   },
+  "companyMarketForYou": {
+    "title": "The market for your company",
+    "lead": "What LabourMarket.ai brings in from outside: open orders from other organisations you could take, and partners who offer services. Each has one next step.",
+    "orders": {
+      "heading": "Orders you could take",
+      "unreadable": "Open orders could not be read right now.",
+      "empty": "No open orders from verified organisations right now. Describe what your company offers, so need owners can find you.",
+      "summary": "{count, plural, =1 {1 open order you could offer on.} other {# open orders you could offer on.}}",
+      "offered": "{count, plural, =1 {You have already offered on 1.} other {You have already offered on #.}}",
+      "people": "{count, plural, =1 {1 person} other {# people}}",
+      "anyRole": "Work of any role",
+      "offer": "Offer our company",
+      "all": "All open orders",
+      "publishOffer": "Describe what we offer"
+    },
+    "partners": {
+      "heading": "Partners offering services",
+      "unreadable": "Service offerings could not be read right now.",
+      "empty": "No partner has published a service yet. Browse requests and services to see when one does.",
+      "summary": "{count, plural, =1 {1 service offered by a partner.} other {# services offered by partners.}}",
+      "remote": "Remote",
+      "anyPlace": "Place not stated",
+      "request": "Request this service",
+      "all": "All services and requests"
+    }
+  },
   "demandReadback": {
     "notVerifiedYet": "Your company is not verified yet, so the inquiries you submit here are not shown to workers until verification is complete.",
     "notVerifiedHowTo": "Add your registration code and request a review",
@@ -2056,7 +2083,15 @@
     "supplyNote": "These are people you told the market you HAVE, not people you asked for. Once sent, employers see the kind of work, the country, how many people and when, without your name, so they cannot contact you from there. To offer your organization for a concrete inquiry, open the inquiry board.",
     "supplyBoardDoor": "Inquiries you can offer on",
     "capacityNeeded": "{count} needed",
-    "capacityInterested": "{count} interested"
+    "capacityInterested": "{count} interested",
+    "progress": {
+      "label": "Progress on this inquiry",
+      "reviewing": "In review: {count}",
+      "awaiting": "Booking proposals awaiting an answer: {count}",
+      "agreed": "Agreed to the dates: {count} — put on a project",
+      "declined": "Declined: {count} — see other candidates",
+      "unreadable": "Review and booking progress on your inquiries could not be read right now."
+    }
   },
   "journey": {
     "eyebrow": "How it works",
@@ -2173,7 +2208,7 @@
         "inviteLearners": "Invite learners",
         "exportReport": "Download the report (CSV)",
         "exportReportHint": "Programmes, cohorts, learner counts and live demand — plus your learner outcomes. Counts that are not known are written as unknown, never as zero.",
-        "unassignedLearners": "Accepted learners not in a cohort yet: {count}. Add them from a cohort above.",
+        "unassignedLearners": "Accepted learners not in a cohort yet: {count}. Add them from a cohort below.",
         "recognition": {
           "title": "Record a recognition",
           "hint": "An independent assessor's decision that the capability a person has shown answers a formal requirement. It is not a certificate, and it is never created from work evidence alone.",
@@ -2183,9 +2218,9 @@
           "kindDocument": "Document type",
           "kindSkill": "Skill",
           "kindProfession": "Profession",
-          "key": "Requirement key (slug)",
+          "key": "Requirement",
           "country": "Country (2 letters)",
-          "evidence": "Evidence entry IDs",
+          "evidence": "Signed-off practice entries",
           "evidenceHint": "Practice entries of this learner that someone other than the learner has signed off. Select the ones that support the decision.",
           "decision": "Decision",
           "recognised": "Recognised",
@@ -2204,7 +2239,15 @@
           "evidenceNone": "This learner has no practice entry signed off by someone other than the learner yet. Have their practice signed off first; only then can a recognition cite it.",
           "evidenceUnavailable": "The learner's practice entries could not be read right now. Nothing is recorded.",
           "evidenceRecorded": "Recorded",
-          "evidenceConfirmed": "signed off"
+          "evidenceConfirmed": "signed off",
+          "keySearch": "Search the list",
+          "keyChoose": "Choose a requirement",
+          "keyNoMatch": "Nothing in the list matches this search. Try another word.",
+          "keyCatalogueUnavailable": "The list of requirements could not be loaded right now. Type the requirement key instead; nothing is recorded until you submit.",
+          "keyManual": "Enter the key manually",
+          "keyUseList": "Choose from the list",
+          "keyManualHint": "Type the key exactly as it is recorded, for example one that is not in the list: lowercase letters, digits, - or _.",
+          "keyListCapped": "The list shows only the first {count} entries. If you cannot find the requirement, enter its key manually."
         },
         "requestFrom": "Asks to join: {name}",
         "requestUnverified": "Name typed by the learner — not checked by anyone.",
@@ -2219,7 +2262,7 @@
         "pending": "{count} invited, not yet accepted",
         "declined": "{count} declined or expired",
         "invite": "Invite students",
-        "none": "No students invited yet — start with a bounded list of real learners.",
+        "none": "No students invited yet. Invite the first ones: each accepts the invitation with their own account.",
         "statusAccepted": "connected",
         "statusPending": "invited",
         "statusDeclined": "declined",
@@ -2285,7 +2328,7 @@
         "actions": {
           "roster": {
             "label": "Worker roster & invitations",
-            "note": "Add or invite your own workers in the team section below."
+            "note": "Opens People & team: add or invite your own workers there."
           },
           "offer": {
             "label": "Offer workers",
@@ -2410,11 +2453,11 @@
         "inviteDescription": "No account is created automatically — the invited person registers or signs in themselves. Real email sending is not activated yet.",
         "operations": {
           "columnHeading": "Role and journal",
-          "setupNote": "Operational roles are not assigned yet. Work journal review will be enabled only after safe setup.",
+          "setupNote": "Operational roles are not assigned yet. Set each person's role and work journal review under “Role and journal”.",
           "nextActionLabels": {
             "assign_role": "Next: assign an operations role (setup required)",
             "await_role_enablement": "Next: role will be enabled later",
-            "enable_review": "Next: review will be enabled later (setup required)",
+            "enable_review": "Next: turn on work journal review",
             "review_entries": "Next: review work entries",
             "link_worker": "Next: link a worker"
           },
@@ -2494,8 +2537,8 @@
           }
         },
         "coordinationHeading": "Role coordination",
-        "coordinationBody": "Right now every linked person is a worker. Assigning foreman, brigadier or manager roles and coordinating teams is not enabled yet.",
-        "coordinationNextAction": "You can invite workers below. Role assignment will be added later.",
+        "coordinationBody": "Foreman, brigadier and manager roles are not enabled yet. Teams are formed on this page.",
+        "coordinationNextAction": "Invite workers below and give each one an operations role.",
         "inviteEmailLabel": "Email address",
         "inviteEmailPlaceholder": "e.g. john@example.com",
         "inviteNoteLabel": "Note to the invitee (optional)",
@@ -6953,7 +6996,7 @@
       "emptyTeam": "This project has no team yet — start the draft and bring the first people onto the field.",
       "emptyTeamCta": "Start the draft",
       "positionsTitle": "Missing positions",
-      "positionsEmpty": "Position needs are not available yet. When they are, you will see here which people are missing.",
+      "positionsEmpty": "Describe the people this project is missing as a need; agencies and subcontractors can send offers to it.",
       "openOps": "Open project management",
       "gallery": {
         "title": "Work gallery",
@@ -9158,7 +9201,8 @@
       "photos": "Photos",
       "documents": "Documents",
       "reviews": "Reviews"
-    }
+    },
+    "skillsEmptyCta": "Add skills"
   },
   "todayScreen": {
     "eyebrow": "Today",
@@ -9667,6 +9711,15 @@
         "automatic": "automatic",
         "other": "colleague or administrator"
       }
+    },
+    "prepared": {
+      "title": "Ready for your shortlist",
+      "body": "{count, plural, one {# person fits this need best and you have not decided on them yet.} other {# people fit this need best and you have not decided on them yet.}} Save them to your shortlist in one step.",
+      "confirm": "{count, plural, one {Save # to the shortlist} other {Save all # to the shortlist}}",
+      "editable": "You can change each decision on the candidate's card below.",
+      "done": "{count, plural, one {# person saved to your shortlist.} other {# people saved to your shortlist.}}",
+      "partial": "Some were not saved: they were decided on meanwhile or no longer fit. The list below is up to date.",
+      "closed": "This need is closed, so nobody was saved."
     }
   },
   "planBoundary": {
@@ -11682,7 +11735,17 @@
     "graceNotice": "The last payment failed — the subscription is in a grace period until it is retried.",
     "endsOn": "Cancelled — the plan stays active until {date} and will not renew.",
     "endsAtPeriodEnd": "Cancelled — the plan stays active until the end of the paid period and will not renew.",
+    "cancelOwn": {
+      "open": "Cancel subscription {plan}",
+      "confirm": "Confirm cancellation",
+      "keep": "Keep it",
+      "working": "Cancelling…",
+      "done": "Cancelled. It ends at the end of the paid period.",
+      "error": "Could not cancel. Try again in a few minutes.",
+      "hint": "You started this subscription. It stays active until the end of the paid period."
+    },
     "manage": {
+      "personalOpen": "Payment methods and invoices for personal purchases",
       "open": "Manage subscription",
       "opening": "Opening…",
       "error": "Could not open the billing portal",
@@ -13363,6 +13426,9 @@
     "contactEmailLabel": "Contact email (optional)",
     "noteLabel": "Note (optional)",
     "removeButton": "Remove client",
+    "removeQuestion": "Remove {name} from your client list?",
+    "removeConfirm": "Yes, remove",
+    "removeCancel": "Cancel",
     "assignLabel": "Link to client",
     "assignNone": "— no client —",
     "assignButton": "Link",
@@ -13529,7 +13595,7 @@
       "empty": "No education entries yet.",
       "notEnabled": "Not available right now.",
       "error": "Could not save. Try again.",
-      "invalid": "Invalid value.",
+      "invalid": "Enter the institution name (at least 2 characters). Years must be between 1900 and 2100, and the end year cannot be before the start year. An identical entry may already be saved.",
       "limit": "Entry limit reached.",
       "selfStated": "Entered by you.",
       "institutionPlaceholder": "e.g. Vilnius College, technical training centre",
@@ -13563,7 +13629,7 @@
       "empty": "No achievements yet.",
       "notEnabled": "Not available right now.",
       "error": "Could not save. Try again.",
-      "invalid": "Invalid value.",
+      "invalid": "Enter a title (2–160 characters). An identical entry may already be saved.",
       "limit": "Entry limit reached.",
       "selfStated": "Entered by you.",
       "declaredBadge": "Self-declared",
@@ -15962,6 +16028,24 @@
       "opportunitiesCounts": "Total {total}: {bands}.",
       "opportunitiesDiscoveryOnly": "None assessed as a fit yet — the opportunities page says why beside each.",
       "calendarThisWeek": "This week"
+    },
+    "leave": {
+      "intro": "I prepared your leave request from your message. Check it below, change anything, then send it.",
+      "title": "Leave request, prepared from your message",
+      "understood": "Filled in from what you wrote. Nothing is sent until you confirm.",
+      "datesMissing": "I could not read the days from your message. Pick them below.",
+      "days": "{count, plural, one {# calendar day} other {# calendar days}}",
+      "overlap": "You already have leave requested or approved on some of these days: {dates}.",
+      "check": "Check the request",
+      "later": "Not now",
+      "confirmTitle": "Send this request?",
+      "confirmLine": "{type} from {start} to {end}",
+      "confirmNote": "Your manager is notified and decides. Until then the request stays requested.",
+      "send": "Send request",
+      "change": "Change",
+      "sent": "Sent: {type}, {start} – {end}. It is waiting for your manager's decision.",
+      "sentUnverified": "The request was sent, but I could not read it back yet. Check it on the leave page.",
+      "open": "Open leave & absence"
     }
   },
   "landing": {
@@ -19346,7 +19430,9 @@
         "invitationAccepted": "Invitation accepted. Confirm the agency's connection request below with your company."
       },
       "education": {
-        "title": "Learning and programmes"
+        "title": "Learning and programmes",
+        "reviewDoor": "Practice entry review",
+        "reviewHint": "Sign off your learners' practice entries here. Entries appear once you turn on journal review for the learner in People."
       },
       "history": {
         "title": "Data import and history",
@@ -20612,7 +20698,9 @@
     "stateRevoked": "Revoked by the assessor",
     "stateNotYetValid": "Recognised, not valid yet",
     "validFrom": "from {date}",
-    "validUntil": "until {date}"
+    "validUntil": "until {date}",
+    "seeOnCv": "See it on your Living CV",
+    "seeWork": "Open work for {profession}"
   },
   "recognisedBy": {
     "title": "Recognised by an institution",
@@ -20913,7 +21001,26 @@
     },
     "outside": {
       "title": "Your opportunities",
-      "barLabel": "Opportunities by fit"
+      "barLabel": "Opportunities by fit",
+      "namedTitle": "Open for you now",
+      "newMark": "New",
+      "matchBasis": "{matched} of {need} required skills on your record",
+      "strengthsTitle": "Your skills these jobs ask for",
+      "cvLink": "Open your Living CV",
+      "unlockTitle": "Next step to more opportunities",
+      "unlock": "{skill} is asked for in {opens, plural, one {# job you match} other {# jobs you match}}, but it is not on your record yet.",
+      "unlockAssistNote": "If you already do this work, tell the assistant about it: it prepares a journal entry, and nothing is saved until you confirm it.",
+      "unlockLogWork": "Tell the assistant about this work",
+      "unlockProfile": "Add the skill to your profile",
+      "learnTitle": "Learning groups for professions that use this skill",
+      "learnBasis": "Learning groups open for requests whose programme prepares for a profession that uses this skill.",
+      "learnPrepares": "Prepares for: {profession}",
+      "learnStarts": "starts {date}",
+      "learnAsk": "Ask to join",
+      "learnRequested": "Your request is waiting",
+      "learnAll": "{n, plural, one {See the # group on your profile} other {See all # groups on your profile}}",
+      "learnNone": "No open learning group on the platform prepares for a profession that uses this skill yet. Your own record still counts: tell the assistant about work where you use it.",
+      "learnUnknown": "Learning groups could not be read right now. Try again later."
     },
     "chain": {
       "consequence": {
@@ -20945,6 +21052,30 @@
       "partial": "Part of your data is temporarily unavailable ({count} of 4 areas).",
       "totalTitle": "We couldn't read your data right now",
       "totalBody": "Your records are safe — this is temporary. Try again in a moment."
+    },
+    "start": {
+      "title": "Start here",
+      "pickQuestion": "What work do you do?",
+      "pickHelp": "Choose your trade. You will see the open jobs for it, the skills they ask for and where the work is.",
+      "pickField": "Your trade",
+      "pickPlaceholder": "Choose a trade",
+      "pickSubmit": "Show my jobs",
+      "pickError": "Your trade could not be saved. Please try again.",
+      "openJobs": "{n, plural, one {# open job} other {# open jobs}} for {profession} right now",
+      "noneOpen": "No jobs for {profession} are advertised right now.",
+      "newThisWeek": "New in the last 7 days: {n}",
+      "seeJobs": "See the jobs",
+      "changeTrade": "Change or add your trade",
+      "skillsTitle": "Skills these jobs ask for",
+      "skillsHelp": "Tap a skill you have to add it to your profile, so jobs that ask for it can match you.",
+      "skillAdd": "Add {skill} to your profile",
+      "skillHeld": "on your profile",
+      "skillError": "The skill could not be added. Please try again.",
+      "placesTitle": "Where the work is",
+      "placeJobs": "{n, plural, one {# job} other {# jobs}}",
+      "cities": "Cities: {list}",
+      "source": "Counted from public job ads on LabourMarket.ai. This is not the whole labour market.",
+      "windowNote": "Skills and places are counted over the {window} newest ads."
     }
   },
   "homeTrace": {
@@ -21467,5 +21598,83 @@
     "termsLink": "Read the terms",
     "business": "I am authorised to bind this organisation, which buys as a business, not as a consumer.",
     "required": "Tick both boxes to continue to payment."
+  },
+  "cvMarketReach": {
+    "title": "Where your work is asked for",
+    "summary": "{count, plural, one {# open job ad} other {# open job ads}} for {profession} in {countries, plural, one {# country} other {# countries}}.",
+    "none": "Nothing is advertised for {profession} right now.",
+    "derived": "You have not stated a profession, so this uses the one your recorded work shows.",
+    "countriesTitle": "Countries — open the jobs there",
+    "ads": "{count, plural, one {# ad} other {# ads}}",
+    "scopeAll": "Counted over every open ad.",
+    "scopeWindow": "Countries and skills counted over the {window} newest ads.",
+    "provenTitle": "Your proven skills that employers ask for",
+    "onCvTitle": "On your CV, not yet backed by confirmed work",
+    "notYetTitle": "Often asked for, not on your CV yet",
+    "askedIn": "{count, plural, one {in # ad} other {in # ads}}",
+    "allJobs": "All {profession} jobs",
+    "openMap": "Open the market map",
+    "source": "From public job ads imported into LabourMarket.ai. Not the whole labour market."
+  },
+  "agencyBusiness": {
+    "title": "Your agency's business",
+    "unknown": "This could not be read right now. Please reload the page.",
+    "next": {
+      "title": "Next steps",
+      "none": "Nothing needs your action right now."
+    },
+    "actions": {
+      "propose": "Propose {worker}",
+      "proposeWhy": "{worker} fits “{need}”.",
+      "proposeConfirm": "Propose {worker} for “{need}”? The client will see the proposal and decide.",
+      "proposeConfirmButton": "Confirm proposal",
+      "cancel": "Cancel",
+      "working": "Sending…",
+      "proposeDone": "Proposed. The client has been notified.",
+      "proposeRefused": "This proposal is not possible: the need, the client connection or the person is no longer available to you.",
+      "proposeRateLimited": "Too many proposals in a short time. Please try again later.",
+      "proposeFailed": "The proposal could not be saved. Please try again.",
+      "followUp": "Message the client",
+      "followUpWhy": "Your proposal for “{need}” has been waiting for the client's answer for over a week.",
+      "inviteClient": "Invite a client",
+      "inviteClientWhy": "A new client brings new needs your people can fill.",
+      "addWorkers": "Add workers",
+      "addWorkersWhy": "Add people to your pool so you can propose them to clients."
+    },
+    "fitReason": {
+      "profession": "named profession",
+      "available": "available now",
+      "country": "in the need's country"
+    },
+    "needs": {
+      "title": "Client needs you can fill",
+      "none": "No open client need is waiting for a person right now.",
+      "noClients": "No client has shared a need with you yet. Invite a client to start.",
+      "didNotProceed": "The previous candidate did not start, so the need is open again.",
+      "fitsLabel": "Who fits {need}",
+      "noFit": "Nobody in your pool has a declared profession that matches this need yet. Open the need to choose someone yourself.",
+      "nobodyLeft": "Everyone in your pool has already been proposed for this need.",
+      "open": "Open client needs",
+      "onMap": "See client needs on the map"
+    },
+    "pipeline": {
+      "title": "Your proposals",
+      "none": "You have not proposed anyone yet.",
+      "proposed": "Proposed",
+      "accepted": "Accepted by client",
+      "assigned": "Assigned",
+      "declined": "Declined",
+      "didNotProceed": "Did not start",
+      "open": "See every proposal"
+    },
+    "earnings": {
+      "title": "Earnings",
+      "none": "No issued invoice is recorded for this organization yet. Record your invoices to see what you have earned and what clients still owe.",
+      "earned": "Paid:",
+      "owed": "Still owed:",
+      "partlyPaid": "Partly paid invoices (remaining amount not recorded): {count}",
+      "source": "From the invoices you recorded in Finance. Nothing is estimated.",
+      "open": "Open finance"
+    }
   }
 }

@@ -15,7 +15,7 @@ import {
 } from "@/lib/company/team-offer-actions";
 import type { TeamOfferRefusal } from "@/lib/market/team-offer-model";
 import { openTeamOfferConversationAction } from "@/lib/company/team-offer-conversation";
-import { DisplayedWorkspaceField } from "@/components/app/workspace/displayed-workspace-field";
+import { DisplayedWorkspaceField, useDisplayedWorkspaceId } from "@/components/app/workspace/displayed-workspace-field";
 import { TeamOfferTerms } from "@/components/app/team-offer-terms";
 import { OfferProgressPanel } from "@/components/app/offer-progress-panel";
 import { OfferCandidatesPanel } from "@/components/app/offer-candidates-panel";
@@ -39,6 +39,7 @@ export function TeamDemandOfferForm({
   memberCount,
   kind = "team",
   defaultOpen = false,
+  initialRequestId,
 }: {
   teamId: string;
   memberCount: number;
@@ -47,6 +48,10 @@ export function TeamDemandOfferForm({
   /** Opened and loaded at once — the conversation shows it because it was
    *  asked for ("Noriu pasiūlyti savo komandą"), not folded on a page. */
   defaultOpen?: boolean;
+  /** Opened on ONE need (the company home's "Offer our company" door). It is
+   *  only a preselection: kept when that need is in the list and not offered
+   *  yet, cleared otherwise — the offer itself is still the person's click. */
+  initialRequestId?: string;
 }) {
   const t = useTranslations("teamDemandOffer");
   const tStart = useTranslations("opportunities.urgency");
@@ -57,10 +62,17 @@ export function TeamDemandOfferForm({
   const uid = useId();
   const [pending, startTransition] = useTransition();
   const [data, setData] = useState<TeamOfferPanelData | null>(null);
-  const [requestId, setRequestId] = useState("");
+  const [requestId, setRequestId] = useState(initialRequestId ?? "");
   const [note, setNote] = useState("");
   const [terms, setTerms] = useState({ capacity: "", rateText: "", startDate: "", scopeText: "" });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // THE ORGANIZATION THIS FORM ACTS FOR (PR #4077). An organization offering
+  // itself was rendered for `teamId` — the page's own read — so that id is
+  // the workspace the offer is checked against; a brigade's form carries the
+  // workspace the shell displays. The action refuses a stale screen (a switch
+  // made in another tab) before anything is sent.
+  const shellWorkspaceId = useDisplayedWorkspaceId();
+  const expectedWorkspaceId = kind === "organization" ? teamId : shellWorkspaceId;
 
   function load() {
     if (data) return;
@@ -68,6 +80,14 @@ export function TeamDemandOfferForm({
       setData(await loadTeamOfferPanelAction({ teamId, kind }));
     });
   }
+
+  // A preselected need the list does not offer (gone, or already offered) is
+  // never kept: the select would show the placeholder while the id stayed.
+  useEffect(() => {
+    if (!initialRequestId || data === null) return;
+    const ok = data.status === "ok" && data.demands.some((d) => d.requestId === initialRequestId && d.openOfferId === null);
+    if (!ok) setRequestId((v) => (v === initialRequestId ? "" : v));
+  }, [data, initialRequestId]);
 
   useEffect(() => {
     if (defaultOpen) load();
@@ -88,7 +108,7 @@ export function TeamDemandOfferForm({
     if (!requestId) return;
     setMsg(null);
     startTransition(async () => {
-      const r = await offerTeamToDemandAction({ teamId, requestId, note, terms });
+      const r = await offerTeamToDemandAction({ teamId, requestId, note, terms, kind, expectedWorkspaceId });
       if (r.status === "ok") {
         setMsg({ ok: true, text: t(`outcome.${r.outcome}`) });
         setRequestId("");

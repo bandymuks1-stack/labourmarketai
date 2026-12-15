@@ -638,6 +638,11 @@ export type WithheldRelation = {
  */
 export const WITHHELD_RELATIONS: readonly WithheldRelation[] = [
   {
+    table: "billing_sale_records",
+    reason:
+      "the seller's VAT record of each payment you made (billing country, card country, amounts, VAT treatment and the VAT-number check), kept 10 years for accounting (20261209210000) — held server-side with no read path for your own session; your payments and invoices are shown to you on the billing page, and the record is available on request through the data-protection channel",
+  },
+  {
     table: "organization_history_read_grants_v1",
     reason:
       "a time-boxed permission an organization's owner gave you to read that organization's work history (20261124053000) — the row names the owner who granted it; ask us and we will tell you which organizations and when",

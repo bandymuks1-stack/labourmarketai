@@ -37,6 +37,8 @@ const WRITE_PATH_EMITTER_FILES = [
   "lib/booking/booking-notify.ts",
   "lib/leave/absences-actions.ts",
   "lib/engagements/end-engagement.ts",
+  // The placement end inside an assignment end (cross-audience chain, 2026-12-13).
+  "lib/projects/actions.ts",
   "lib/tasks/task-actions.ts",
   "lib/tasks/task-approval-actions.ts",
   "lib/documents/org-document-actions.ts",

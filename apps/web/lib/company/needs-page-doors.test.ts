@@ -74,13 +74,13 @@ describe("needsPageDoors", () => {
     expect(needsPageDoors({ sides: ["need", "offer"], primary: "need", canOfferOnBoard: true })).toEqual([
       { key: "need", href: "/dashboard/company/needs?audience=need#demand-intake", active: true },
       { key: "offer", href: "/dashboard/company/needs?audience=offer#demand-intake", active: false },
-      { key: "board", href: "/dashboard/services", active: false },
+      { key: "board", href: "/dashboard/services?board=1#open-needs", active: false },
     ]);
   });
 
   it("one side: no side doors (the intake is that side), the board door stays", () => {
     expect(needsPageDoors({ sides: ["need"], primary: "need", canOfferOnBoard: true })).toEqual([
-      { key: "board", href: "/dashboard/services", active: false },
+      { key: "board", href: "/dashboard/services?board=1#open-needs", active: false },
     ]);
   });
 
