@@ -38,8 +38,10 @@ import { isIsoCountry } from "@/lib/location/country-model";
 import type { DomainCaller } from "@/lib/domain/caller";
 import { NEED_SKILLS_PAYLOAD_KEY, needSkillsForPayload } from "@/lib/market/need-skills-payload";
 import {
+  isIntentDirectionConflict,
   readStructuredDemandV2,
   sanitizeStructuredDemandV2,
+  statedOpportunityType,
   teamCompositionFor,
   type StructuredDemandV2,
 } from "@/lib/demand/structured-demand-v2";
@@ -162,7 +164,11 @@ export type DemandRequestResult =
         // No resolvable ISO country. A need without one is invisible to every
         // country filter (worker board, agency offers, search), so no surface
         // (web, chat, MCP) may create one; the market is never guessed.
-        | "country_required";
+        | "country_required"
+        // OI-194: intent "partner" (an OFFER of the organization's own
+        // people) together with a demand-only field (`opportunity_type`).
+        // The direction is never guessed — nothing is written.
+        | "intent_direction_conflict";
       limit?: number;
       used?: number;
       next?: "upgrade" | "individual_plan";
@@ -266,6 +272,14 @@ export async function submitDemandRequestCore(
   // disables the create action until a description exists).
   const description = clamp(fields?.description, MAX_TEXT);
   if (description.length === 0) return { ok: false, code: "empty_description" };
+  // OI-194 — DIRECTION BEFORE ANY WRITE. `partner` files the row as an
+  // agency_offer (supply, shown to employers); a stated opportunity type is
+  // what a NEED carries. Both at once is a contradiction: refused here, in
+  // the ONE canonical write every surface (web, chat, MCP) reaches, never
+  // resolved by guessing which half was meant.
+  if (isIntentDirectionConflict(intent, statedOpportunityType(fields?.structuredV2))) {
+    return { ok: false, code: "intent_direction_conflict" };
+  }
 
   const supabase = caller.supabase;
   const kind = INTENT_KIND[intent];

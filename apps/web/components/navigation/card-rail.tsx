@@ -16,6 +16,7 @@ import { ChevronLeft, ChevronRight, Pin, PinOff } from "lucide-react";
 
 import { Link } from "@/lib/i18n/navigation";
 import { LocalizedDocumentLink } from "@/components/navigation/localized-document-link";
+import { NativeDocumentLink } from "@/components/navigation/native-document-link";
 import { NAV_CARD_ICONS } from "@/components/navigation/nav-card-icon";
 import { LinkPendingMark } from "@/components/app/nav-link-pending";
 import type { NavCardIconKey } from "@/lib/navigation/nav-card-icons";
@@ -25,10 +26,19 @@ import { rememberGoalOpener } from "@/lib/navigation/goal-focus";
 import { createTraversalMark, currentHistoryEntry } from "@/lib/navigation/history-traversal";
 import { useSignedInHint } from "@/components/layouts/nav-auth-ctas";
 
-/** Fragments stay on the page. Signed-in category entries are client navigations (LocalizedDocumentLink). */
-const CardLink = forwardRef<HTMLAnchorElement, ComponentPropsWithoutRef<"a"> & { href: string; documentLink?: boolean }>(
+/**
+ * Fragments stay on the page. Signed-in category entries are client
+ * navigations (LocalizedDocumentLink); the signed-in HOME goal rail's are
+ * document loads (`"native"`, NativeDocumentLink: production walk M-6).
+ */
+const CardLink = forwardRef<HTMLAnchorElement, ComponentPropsWithoutRef<"a"> & { href: string; documentLink?: boolean | "native" }>(
   function CardLink({ href, documentLink, ...rest }, ref) {
     if (href.startsWith("#")) return <a ref={ref} href={href} {...rest} />;
+    if (documentLink === "native") {
+      // A document load: the browser shows its own progress, and no router
+      // link is around it for a pending mark to read.
+      return <NativeDocumentLink ref={ref} href={href} {...rest} className={cn("relative", rest.className)} />;
+    }
     // A router link shows its own pending mark, so a tap answers at once.
     const { children, className, ...props } = rest;
     const content = (
@@ -161,7 +171,9 @@ export function CardRail({
   /** Accessible name of the rail. */
   label: string;
   cards: readonly RailCard[];
-  documentLinks?: boolean;
+  /** `true`: client navigations (LocalizedDocumentLink). `"native"`: plain
+   *  anchors, every tap a document load (the signed-in home goal rail only). */
+  documentLinks?: boolean | "native";
   /** `compact`: the phone goal card (no description below `sm`). */
   size?: "compact" | "regular";
   layout?: "rail" | "grid";
@@ -427,6 +439,8 @@ export function CardRail({
                         )
                       : compact
                         ? "min-h-[6.5rem] flex-col items-center text-center max-sm:px-2 sm:items-start sm:p-4 sm:text-left"
+                        : horizontalPhoneCards && layout === "grid"
+                        ? "min-h-16 flex-row items-center gap-3 sm:min-h-[7.5rem] sm:flex-col sm:items-start sm:gap-2 sm:p-4"
                         : "min-h-[7.5rem] flex-col sm:p-4",
                     active
                       ? "border-brand-blue bg-ink-800"

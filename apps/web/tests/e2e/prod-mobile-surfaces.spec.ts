@@ -361,7 +361,9 @@ async function openPhoneCategory(page: Page, category: "work" | "workers") {
   const entry = page.getByTestId("goal-rail").locator(`a[data-card-id="${category}"]`);
   const functions = page.getByTestId("function-rail").locator("a[data-rail-card]");
   const origin = new URL(page.url()).origin;
-  const phase = () => ({ started: false, response: false, httpError: false, finished: false, failed: false });
+  // Counts, not booleans: one RSC request that never settles the view (a lost
+  // retry) reads differently from two (Next's lazy refetch). Counts only.
+  const phase = () => ({ started: 0, response: 0, httpError: 0, finished: 0, failed: 0 });
   const documentLoad = phase();
   const rsc = phase();
   const tracked = new WeakMap<Request, typeof rsc>();
@@ -371,18 +373,18 @@ async function openPhoneCategory(page: Page, category: "work" | "workers") {
     if (url.origin !== origin || url.pathname !== "/lt/dashboard" || url.searchParams.get("category") !== category) return;
     const load = request.resourceType() === "document" ? documentLoad : request.headers().rsc === "1" ? rsc : null;
     if (!load) return;
-    load.started = true;
+    load.started += 1;
     tracked.set(request, load);
   };
   const onResponse = (response: Response) => {
     const load = tracked.get(response.request());
     if (load) {
-      load.response = true;
-      load.httpError ||= response.status() >= 400;
+      load.response += 1;
+      if (response.status() >= 400) load.httpError += 1;
     }
   };
-  const onFinished = (request: Request) => { const load = tracked.get(request); if (load) load.finished = true; };
-  const onFailed = (request: Request) => { const load = tracked.get(request); if (load) load.failed = true; };
+  const onFinished = (request: Request) => { const load = tracked.get(request); if (load) load.finished += 1; };
+  const onFailed = (request: Request) => { const load = tracked.get(request); if (load) load.failed += 1; };
   const onError = () => { pageError = true; };
   page.on("request", onRequest).on("response", onResponse).on("requestfinished", onFinished)
     .on("requestfailed", onFailed).on("pageerror", onError);

@@ -87,6 +87,9 @@ export async function acceptInviteFormAction(formData: FormData): Promise<void> 
   // lands afterwards; a forged value lands them on a page whose own reads
   // are RLS-scoped, and never changes what acceptance creates.
   const proposedRole = String(formData.get("proposedRole") ?? "") || null;
+  // The stored relationship, echoed the same way and for the same purpose only:
+  // where the person lands (a learner: their Learning Compass).
+  const relationshipSlug = String(formData.get("relationshipSlug") ?? "") || null;
   if (!token) redirect(`/${locale}/dashboard`);
 
   // The page puts REVIEW_NOTICE_VERSION in the form only when it showed the
@@ -124,8 +127,13 @@ export async function acceptInviteFormAction(formData: FormData): Promise<void> 
       invitationType: result.invitationType ?? "",
       projectId: result.projectId,
       proposedRole,
+      relationshipSlug,
     });
-    redirect(`/${locale}${destination}?notice=invitation_accepted`);
+    // The notice goes before a destination's #anchor, never after it.
+    const [destinationPath, destinationHash] = destination.split("#");
+    redirect(
+      `/${locale}${destinationPath}?notice=invitation_accepted${destinationHash ? `#${destinationHash}` : ""}`,
+    );
   }
   redirect(
     `${invitePath(locale, token)}?notice=${encodeURIComponent(

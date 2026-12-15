@@ -15,7 +15,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env", () => ({
-  env: { CONVERSATION_TOKEN_SECRET: "unit-test-secret-with-enough-length", SUPABASE_SERVICE_ROLE_KEY: undefined },
+  env: { CONVERSATION_TOKEN_SECRET: "unit-test-secret-with-enough-length", SUPABASE_SERVICE_ROLE_KEY: undefined, BILLING_SALES_OPENED_AT: "2026-12-11T00:00:00Z" },
 }));
 vi.mock("react", async () => {
   const actual = await vi.importActual<typeof import("react")>("react");
@@ -97,7 +97,7 @@ const caller = (): CapabilityCaller =>
 function scriptOrg(opts: { role?: string; creator?: string | null }) {
   state.tables = {
     organizations: {
-      data: [{ id: "org-a", display_name: "Org A", legal_name: null, legacy_company_id: "comp-a" }],
+      data: [{ id: "org-a", display_name: "Org A", legal_name: null, legacy_company_id: "comp-a", created_at: "2027-01-01T00:00:00Z" }], // a NEW organization: the FREE limit applies
       error: null,
     },
     companies: { data: [{ id: "comp-a", profile_id: opts.creator ?? "someone-else" }], error: null },
@@ -159,7 +159,7 @@ describe("a caller-supplied organization id never creates authority", () => {
 });
 
 describe("billing / LMC is not bypassed", () => {
-  it("a member of a FREE org at its cap is refused by the gate while billing is enforced", async () => {
+  it("a member of a (new) FREE org at its cap is refused by the gate while billing is enforced", async () => {
     scriptOrg({ role: "owner", creator: USER });
     state.activeNeedCount = 1;
     const { gateOpenNeeds } = await import("@/lib/billing/open-needs-gate");

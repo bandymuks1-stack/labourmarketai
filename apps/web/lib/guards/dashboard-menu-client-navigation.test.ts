@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { basename, join } from "node:path";
 
 /**
  * Dashboard menu entries are client navigations (screen-to-screen speed,
@@ -60,5 +60,56 @@ describe("phone card-rail groups navigate in the app and restore focus on Back",
     // Cleared only after focus is back on the opener.
     expect(code.match(/traversal\.clear\(\)/g)).toHaveLength(1);
     expect(code).toMatch(/if \(document\.activeElement !== opener\) return;\s*consume\(opener\.dataset\.cardId\);\s*traversal\.clear\(\);/);
+  });
+});
+
+/**
+ * The ONE exception (production walk M-6, runs 47941337318 and 47944883782):
+ * the signed-in home goal rail. Home → category changes only the search params
+ * of /dashboard AND switches the dashboard chrome from the conversation home to
+ * the panel; as a client navigation the section loading state stayed and the
+ * function rail never rendered. It is a document load again; the menu's
+ * category entries (panel to panel) stay client navigations.
+ */
+describe("the home goal rail is a document load, and only it", () => {
+  const strip = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\/[^\n]*/g, "");
+  const native = strip(read("components/navigation/native-document-link.tsx"));
+  const rail = strip(read("components/navigation/card-rail.tsx"));
+  const choices = strip(read("components/navigation/dashboard-goal-choices.tsx"));
+
+  it("NativeDocumentLink is a plain localized anchor, never the router Link", () => {
+    expect(native).toMatch(/import \{ getPathname \} from "@\/lib\/i18n\/navigation"/);
+    expect(native).toMatch(/<a \{\.\.\.rest\} href=\{getPathname\(\{ href, locale \}\)\} \/>/);
+    expect(native).not.toMatch(/\bLink\b/);
+    expect(native).not.toMatch(/prefetch/);
+  });
+
+  it("CardRail renders it only for documentLinks=\"native\"", () => {
+    expect(rail).toMatch(/documentLinks\?: boolean \| "native";/);
+    expect(rail).toMatch(/if \(documentLink === "native"\) \{\s*return <NativeDocumentLink\b/);
+    expect(rail.match(/<NativeDocumentLink\b/g)).toHaveLength(1);
+    // documentLinks={true} keeps the client navigation.
+    expect(rail).toMatch(/if \(documentLink\) \{\s*return \(\s*<LocalizedDocumentLink\b/);
+  });
+
+  it("the home goal rail is the only native rail; the menu's categories stay client navigations", () => {
+    expect(choices.match(/documentLinks="native"/g)).toHaveLength(1);
+    expect(choices).toMatch(/<CardRail layout="grid" label=\{menu\.heading\} cards=\{menu\.cards\} documentLinks="native" rememberGoalEntry[^>]*testId="goal-rail" \/>/);
+    expect(choices).toMatch(/<MenuCardList cards=\{menu\.cards\} documentLinks groups=\{groups\} \/>/);
+    expect(choices).toMatch(/const CardLink = documentLinks \|\| areaDirectory \? LocalizedDocumentLink : Link;/);
+    expect(choices).not.toMatch(/NativeDocumentLink/);
+  });
+
+  it("no other component uses the native mode or the native link", () => {
+    const walk = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
+      const full = join(dir, name);
+      return statSync(full).isDirectory() ? walk(full) : /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [full] : [];
+    });
+    const allowed = new Set(["card-rail.tsx", "dashboard-goal-choices.tsx", "native-document-link.tsx"]);
+    const offenders = ["components", "app"].flatMap((root) => walk(join(APP, root)))
+      .filter((file) => /NativeDocumentLink|documentLinks="native"/.test(readFileSync(file, "utf8")))
+      .map((file) => basename(file))
+      .filter((name) => !allowed.has(name));
+    expect(offenders).toEqual([]);
   });
 });

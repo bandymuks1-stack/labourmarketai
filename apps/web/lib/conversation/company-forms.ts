@@ -208,8 +208,10 @@ export function supplyOfferFormSpec(): WorkerFormSpec {
     ...base,
     titleKey: "conversation.actions.company.offerCapacity.label",
     fields: base.fields
-      // The draft checkbox has no meaning for this kind — see above.
-      .filter((f) => f.name !== "asDraft")
+      // The draft checkbox has no meaning for this kind — see above. Nor has
+      // the opportunity type: it describes a NEED, and an offer carrying one
+      // is refused as intent_direction_conflict (OI-194).
+      .filter((f) => f.name !== "asDraft" && f.name !== "opportunityType")
       .map((f) =>
         f.name === "description"
           ? {
@@ -232,6 +234,7 @@ export function supplyOfferFormSpec(): WorkerFormSpec {
     build: (st: FormState) => ({
       ...base.build(st),
       intent: "partner",
+      opportunityType: null,
       // `mode` is fixed: the draft shape is defined for company_request only.
       mode: "submit",
     }),

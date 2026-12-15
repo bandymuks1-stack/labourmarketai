@@ -1,93 +1,34 @@
 /**
- * Organization PILOT PASS — PURE core (owner 2026-10-22).
+ * Organization PILOT PASS — PURE core, READ side only (owner 2026-10-22;
+ * offer RETIRED 2026-11-22, code retired in FN-7.6).
  *
- * One real 1 € payment that gives the pilot organization the FULL paid
- * Organization plan (`company_pilot`) for a fixed period, activated by the
- * signed webhook — so the owner proves the whole chain: payment → webhook →
- * database → plan → access rights → paid features, and then actually uses the
- * plan.
- *
- * Deliberately NOT a subscription: a one-time Checkout Session in `payment`
- * mode. Nothing renews, nothing is charged again, the 99 € price is never
- * touched. The pass is stored as the organization's plan row in
+ * The pass was one real 1 € payment that gave the pilot organization the FULL
+ * paid Organization plan (`company_pilot`) for a fixed period (30 days),
+ * activated by the signed webhook. It was a one-time Checkout Session in
+ * `payment` mode, never a subscription: nothing renews, nothing is charged
+ * again. It is stored as the organization's plan row in
  * `billing_subscriptions` (provider subscription id `pilotpass_<session>`)
  * with `cancel_at_period_end = true` and `current_period_end` = payment time +
- * PILOT_PASS_DAYS, so every existing reader (entitlements, the account billing
- * section's "active until …" line) shows it honestly; once that moment passes
- * the entitlement read treats the row as `expired` (`effectivePilotPassStatus`).
+ * PILOT_PASS_DAYS; once that moment passes the entitlement read treats the row
+ * as `expired` (`effectivePilotPassStatus`).
  *
- * Reachable only when
- *   - the owner switched it on (BILLING_PILOT_PASS_ENABLED=true; off by default),
- *   - billing resolves to an active Stripe state for the caller's workspace
- *     organization (deny-by-default pilot list: other organizations read off),
- *   - the caller holds billing authority there,
- *   - the organization has no active paid plan already.
- * At most one payable session per organization per UTC day: the Stripe
- * idempotency key is derived from the organization and the date.
+ * The offer is no longer SOLD: there is no switch, no gate, no CTA, and the
+ * billing provider has no one-time session any more; /api/billing/pilot-pass
+ * answers 410 `offer_ended`. What stays is what history needs:
+ *   - the webhook still records a late event for an OLD pass session
+ *     (parsePilotPassGrant / summarizePilotPassSession),
+ *   - entitlements, billing history and admin still read a past pass row
+ *     correctly (effectivePilotPassStatus, isPilotPassSubscriptionId),
+ *   - admission, replacement and reconciliation never treat a pass row as a
+ *     provider subscription (the `pilotpass_` prefix).
  */
 
-export const PILOT_PASS_AMOUNT_CENTS = 100;
-export const PILOT_PASS_CURRENCY = "eur";
-/** The pilot period, stated on the button before payment (owner: define it first). */
+/** The pilot period a past pass was granted for. */
 export const PILOT_PASS_DAYS = 30;
-/** The plan the pass grants: the one paid Organization plan (plans.ts ORGANIZATION_PLAN_KEY). */
+/** The plan a past pass granted: the one paid Organization plan (plans.ts ORGANIZATION_PLAN_KEY). */
 export const PILOT_PASS_PLAN_KEY = "company_pilot";
 export const PILOT_PASS_PURPOSE = "lm_pilot_pass";
-export const PILOT_PASS_PRODUCT_NAME = "LabourMarket.ai Organization plan - 30-day pilot (1 EUR, no renewal)";
 export const PILOT_PASS_ID_PREFIX = "pilotpass_";
-
-export type PilotPassRefusal =
-  | "pilot_pass_disabled"
-  | "unauthenticated"
-  | "no_organization"
-  | "not_billing_authority"
-  | "billing_not_active"
-  | "plan_active";
-
-export interface PilotPassGateInput {
-  readonly enabled: boolean;
-  readonly authenticated: boolean;
-  readonly organizationId: string | null;
-  readonly billingAuthority: boolean;
-  /** getBillingConfigFor(organizationId).state */
-  readonly billingState: string;
-  /** The organization already holds an active paid plan (a pass or a subscription). */
-  readonly planActive: boolean;
-}
-
-export type PilotPassGate =
-  | { ok: true; organizationId: string }
-  | { ok: false; reason: PilotPassRefusal; status: number };
-
-export function evaluatePilotPass(input: PilotPassGateInput): PilotPassGate {
-  if (!input.enabled) return { ok: false, reason: "pilot_pass_disabled", status: 404 };
-  if (!input.authenticated) return { ok: false, reason: "unauthenticated", status: 401 };
-  if (!input.organizationId) return { ok: false, reason: "no_organization", status: 403 };
-  if (!input.billingAuthority) return { ok: false, reason: "not_billing_authority", status: 403 };
-  if (input.billingState !== "stripe_live" && input.billingState !== "stripe_test") {
-    return { ok: false, reason: "billing_not_active", status: 409 };
-  }
-  if (input.planActive) return { ok: false, reason: "plan_active", status: 409 };
-  return { ok: true, organizationId: input.organizationId };
-}
-
-/** One payable session per organization per UTC day (Stripe replays it). */
-export function pilotPassIdempotencyKey(organizationId: string, now: Date): string {
-  return `${PILOT_PASS_PURPOSE}:${organizationId}:${now.toISOString().slice(0, 10)}`;
-}
-
-export function pilotPassMetadata(input: {
-  organizationId: string;
-  ownerId: string;
-}): Record<string, string> {
-  return {
-    lm_purpose: PILOT_PASS_PURPOSE,
-    plan_key: PILOT_PASS_PLAN_KEY,
-    pilot_days: String(PILOT_PASS_DAYS),
-    organization_id: input.organizationId,
-    owner_id: input.ownerId,
-  };
-}
 
 export function isPilotPassSubscriptionId(id: unknown): boolean {
   return typeof id === "string" && id.startsWith(PILOT_PASS_ID_PREFIX);
