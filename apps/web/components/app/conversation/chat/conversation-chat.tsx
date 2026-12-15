@@ -7041,26 +7041,8 @@ export function ConversationChat({
        * and the answer is the SAME leave card: prepared here, sent only by
        * the person.
        */
-      if (
-        routedIntent === "unknown" &&
-        identity === "person" &&
-        readOwnLeaveRequest(sent, todayIso()) &&
-        startLeaveRequest(sent)
-      ) {
-        goalRef.current = advanceGoal({
-          goal: goalRef.current,
-          kind: "unrelated",
-          routedIntent: "unknown",
-          text: sent,
-        });
-        trackFunnel(FUNNEL_EVENTS.chatIntentRecognized, {
-          surface: "chat",
-          step: "admin-requests",
-          role_context: roleContextNow,
-          resolution: "deterministic",
-        });
-        return;
-      }
+      const ownLeave =
+        routedIntent === "unknown" && identity === "person" && readOwnLeaveRequest(sent, todayIso()) !== null;
 
       /**
        * ── WHAT KIND OF TURN IS THIS? (owner P0 §4, 2026-09-06) ─────────────
@@ -7075,12 +7057,15 @@ export function ConversationChat({
        * nothing in the loop knew there had been a first time.
        */
       const priorGoal = goalRef.current;
-      const turnKind = classifyTurn({
-        text: sent,
-        routedIntent,
-        routedScore,
-        goal: priorGoal,
-      });
+      // A complete request of its own never continues the goal in flight.
+      const turnKind = ownLeave
+        ? "unrelated"
+        : classifyTurn({
+            text: sent,
+            routedIntent,
+            routedScore,
+            goal: priorGoal,
+          });
       // WORK EVIDENCE ACROSS TURNS (addendum §5). A work-logging goal
       // accumulates an EVIDENCE payload beside the discovery filters, so a
       // second sentence about the same day enriches one account instead of
@@ -7162,6 +7147,10 @@ export function ConversationChat({
         );
       if (intent !== "unknown") {
         trackResolution(intent, continuing ? "goal" : "deterministic");
+      }
+      if (ownLeave && startLeaveRequest(sent)) {
+        trackResolution("admin-requests", "deterministic");
+        return;
       }
 
       // MY SPACE §4C — the typed sentence is a use of the SAME reference its
