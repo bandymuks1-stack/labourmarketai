@@ -14,6 +14,16 @@ run-name: prod-qa-invited-provision ${{ inputs.action }}
 #                      (docs/qa/invited-worker-purge.sql), then checked with the
 #                      read-only docs/qa/invited-worker-orphans.sql.
 #
+# FN-1.12 (2026-12-08): the registration walks' NEW address
+# `qa.registration@labourmarket.ai` (an owner-made alias of the QA mailbox).
+# `qa.invited@` and its rows are not touched by these three:
+#   provision-registration-referral  ONLY its synthetic referral (reference
+#                      QA-SYNTHETIC-registration-reg1), no account: before the
+#                      sign-up walk (spec=signup-form), which creates the account.
+#   provision-registration  referral + account, like provision-invited: before
+#                      the invited-worker walk.
+#   revoke-registration  bans that account.
+#
 # An agent never dispatches this workflow. The script is
 # apps/web/scripts/prod-qa-invited.ts; it refuses every other address.
 # Needs (names only): secrets.NEXT_PUBLIC_SUPABASE_URL,
@@ -24,12 +34,15 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "provision-invited = referral + account; revoke-invited = ban the account"
+        description: "provision-invited = referral + account; revoke-invited = ban the account; *-registration = the same for qa.registration@ (referral only for the sign-up walk)"
         type: choice
         default: provision-invited
         options:
           - provision-invited
           - revoke-invited
+          - provision-registration-referral
+          - provision-registration
+          - revoke-registration
 
 permissions:
   contents: read
@@ -64,6 +77,9 @@ jobs:
           case "${ACTION}" in
             provision-invited) flag="--provision" ;;
             revoke-invited)    flag="--revoke" ;;
+            provision-registration-referral) flag="--provision --address=registration --referral-only" ;;
+            provision-registration) flag="--provision --address=registration" ;;
+            revoke-registration)    flag="--revoke --address=registration" ;;
             *) echo "::error::unknown action"; exit 1 ;;
           esac
           pnpm exec tsx scripts/prod-qa-invited.ts --i-understand-production ${flag}
